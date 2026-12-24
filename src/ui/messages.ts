@@ -455,7 +455,7 @@ export function ageNote(strings: Strings, registry: Registry, item: { readonly t
 
 /**
  * 13 § Corpses: whose a corpse is, in words: the dwarf's name for a dwarf's, else its species' name
- * ("gloam warrior", "the Hollow Maw"); null for an item that is no corpse. A corpse is made in a
+ * ("goblin warrior", "the Hollow Maw"); null for an item that is no corpse. A corpse is made in a
  * stand-in material (`skull_bone`), so neither this nor {@link corpseName} reads its material.
  */
 export function corpseWhose(env: MessageEnv, id: EntityId): string | null {
@@ -466,7 +466,7 @@ export function corpseWhose(env: MessageEnv, id: EntityId): string | null {
 }
 
 /**
- * 13 § Corpses: a corpse's name, after whose it is: "gloam warrior corpse", "wolf corpse"; "corpse
+ * 13 § Corpses: a corpse's name, after whose it is: "goblin warrior corpse", "wolf corpse"; "corpse
  * of Ketil Ironvein" for a dwarf's, and so for a creature whose species' name is a proper name, one
  * with a capital in it ("corpse of the Hollow Maw"). Null for an item that is no corpse.
  */

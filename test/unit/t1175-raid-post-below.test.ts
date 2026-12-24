@@ -13,7 +13,7 @@ import { HALL_Z, Z, checkFortressDefense, innerRingTiles, type FortressState } f
 /**
  * T-1175: under a raid's alert the three-year script stations its melee squads on the gatehouse stair, and
  * the alert locks the gate above them and the second line below: in `three-years-p2-1` at shift 50 (T-1155) a
- * soldier stood twenty hours at a critical thirst there through a four-day alert, while the Gloam worked at the
+ * soldier stood twenty hours at a critical thirst there through a four-day alert, while the goblins worked at the
  * gate. A raid whose party has stood on the map a day is now waited for below the line, as a siege is (T-518):
  * the line opens for the squad while no hostile stands in front of it, and the squad goes down to its drink.
  */

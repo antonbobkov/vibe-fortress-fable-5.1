@@ -93,15 +93,15 @@ describe('T-713 a hostile\'s view: party, role, state', () => {
     const { s, rows, cuts } = view(f, ids[2] as EntityId);
     const rule = rows.findIndex((row) => row.startsWith('─'));
     expect(rows.slice(rule + 1, rule + 6)).toEqual([
-      'Party     Gloam raid, 3 of 4,',
+      'Party     goblin raid, 3 of 4,',
       '          attacking',
       'Morale    steady',
       'Role      warrior',
-      'Leader    gloam captain',
+      'Leader    goblin captain',
     ]);
     expect(field(rows, 'State')).toBe('hostile');
     // The leader is a link, in the value colour; the labels are dim.
-    expect(fgOfText(s, rule + 5, 'gloam captain')).toBe(hexOf(theme.value));
+    expect(fgOfText(s, rule + 5, 'goblin captain')).toBe(hexOf(theme.value));
     expect(fgOfText(s, rule + 1, 'Party')).toBe(hexOf(theme.dim));
     // The activity line stays; no animal section, no dwarf's mood.
     expect(rows).toContain('Activity: Attacking');
@@ -119,7 +119,7 @@ describe('T-713 a hostile\'s view: party, role, state', () => {
     w.game.world.entities.get(log, C.Item)!.carriedBy = captain;
     w.game.world.entities.get(partyId, C.Party)!.loot = [log];
     const { rows, cuts } = view(f, captain);
-    expect(field(rows, 'Party')).toBe('Gloam raid, 4, looting');
+    expect(field(rows, 'Party')).toBe('goblin raid, 4, looting');
     expect(field(rows, 'Role')).toBe('captain, leads the party');
     expect(rows.some((row) => row.startsWith('Leader '))).toBe(false);
     expect(field(rows, 'State')).toBe('hostile, breaking a door, carrying loot');
@@ -148,10 +148,10 @@ describe('T-713 a hostile\'s view: party, role, state', () => {
     const troll = ids[5] as EntityId;
     w.game.world.entities.get(troll, C.Hostile)!.nerveLost = true;
     const { rows, cuts } = view(f, troll);
-    expect(field(rows, 'Party')).toBe('Gloam siege, 18 of 22, attacking');
+    expect(field(rows, 'Party')).toBe('goblin siege, 18 of 22, attacking');
     expect(field(rows, 'Morale')).toBe('wavering');
     expect(field(rows, 'Role')).toBe('warrior');
-    expect(field(rows, 'Leader')).toBe('gloam captain');
+    expect(field(rows, 'Leader')).toBe('goblin captain');
     expect(field(rows, 'State')).toBe('hostile, lost its nerve');
     expect(cuts).toEqual([]);
   });
@@ -166,7 +166,7 @@ describe('T-713 a hostile\'s view: party, role, state', () => {
     expect(field(rows, 'Party')).toBe('ambush, 2, attacking');
     expect(field(rows, 'Morale')).toBe('steady');
     expect(field(rows, 'Role')).toBe('archer');
-    expect(field(rows, 'Leader')).toBe('gloam warrior');
+    expect(field(rows, 'Leader')).toBe('goblin warrior');
     w.game.world.entities.get(partyId, C.Party)!.state = 'retreat';
     ({ rows } = view(f, ids[1] as EntityId));
     expect(field(rows, 'Party')).toBe('ambush, 2, leaving');

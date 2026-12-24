@@ -38,7 +38,7 @@ const SLOTS: readonly CaptainSlot[] = ['weapon', 'shield', 'head', 'body'];
 const TIERS = [1, 2, 3, 4];
 
 const MIREBROW: ArtifactDesign = { type: 'mace', material: 'iron', traits: ['old_edge', 'dread_song'], name: 'Mirebrow' };
-const kept = (design: ArtifactDesign, quality = 2): KeptArtifact => ({ design, quality, road: 'captain', fromTick: 0, from: 'a gloam captain' });
+const kept = (design: ArtifactDesign, quality = 2): KeptArtifact => ({ design, quality, road: 'captain', fromTick: 0, from: 'a goblin captain' });
 const away = (name: string, how: ArtifactLoss, tick: number): ArtifactRecord => ({ name, itemId: 0, had: true, away: { how, tick, item: kept({ ...MIREBROW, name }) } });
 const roll = (more: Partial<CaptainArtRoll> = {}): CaptainArtRoll => ({ kind: 'raid', schedulePeril: 3, year: 3, tier: 3, records: [], pending: [], ...more });
 /** A stream whose chances fall as given, then all fail; its other draws are its own. */
@@ -72,7 +72,7 @@ describe('T-1523 who carries one', () => {
     expect(rollCaptainArt(registry, roll({ schedulePeril: 1 }), () => { throw new Error('asked'); })).toBeNull();
   });
 
-  it('is one of the kit\'s types in its metal, fine, by a Gloam name that is not in use', () => {
+  it('is one of the kit\'s types in its metal, fine, by a goblin name that is not in use', () => {
     for (let seed = 1; seed <= 200; seed += 1) {
       const tier = TIERS[seed % 4]!;
       const art = rollCaptainArt(registry, roll({ tier }), chances(seed, true)) as { design: ArtifactDesign; quality: number };

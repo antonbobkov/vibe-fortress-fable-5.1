@@ -1,5 +1,5 @@
 /**
- * The sweep's seed p4-6 at shift 150 (on the T-639 branch): an eight-strong gloam ambush stayed on
+ * The sweep's seed p4-6 at shift 150 (on the T-639 branch): an eight-strong goblin ambush stayed on
  * the map past ten days. One archer walked into the fortress before its doors shut and the other
  * seven were left outside, cut off; the archer stood in the barracks trading blows with soldiers
  * at drill, whose training weapons do 0 damage and whose wounds from its bow-bash healed. A blow
@@ -21,7 +21,7 @@ import { TestWorld } from '../../scenarios/test-world';
 
 const Z = FLAT_TEST_SURFACE_Z;
 
-/** A sprung ambush of one gloam archer two tiles from a dwarf, engaged, whose every think finds a fresh blow. */
+/** A sprung ambush of one goblin archer two tiles from a dwarf, engaged, whose every think finds a fresh blow. */
 function setup(seed: string) {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
   w.spawnDwarf({ at: w.index(14, 12, Z), name: 'Palnir Wolfaxe', ageYears: 30 });

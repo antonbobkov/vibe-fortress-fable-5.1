@@ -77,7 +77,7 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `no_bedroom` | "I have no room of my own." | −2 | room | no assigned bedroom (checked daily; after the first 14 days) |
 | `unburied_dead` | "The dead lie unburied." | −4 | loss | any dwarf corpse unburied > `UNBURIED_DAYS` |
 | `the_dead_linger` | "Someone has not left." | −1 for each lingerer, min −4 | loss | `dwarves.lingerers()` is not empty (everyone) |
-| `carrying_gloam_thing` | "Carrying a Gloam thing." | −2 | none | bears an artifact with the quirk Gloam-forged ([artifacts.md](artifacts.md)) |
+| `carrying_gloam_thing` | "Carrying a goblin thing." | −2 | none | bears an artifact with the quirk Goblin-forged ([artifacts.md](artifacts.md)) |
 | `unclothed` | "I have no proper clothes." | −3 | comfort | missing any clothing slot |
 | `in_miasma` | "The stench is unbearable." | −5 | comfort | standing in miasma |
 | `in_pain` | "It hurts." | −(pain / 10), min −8 | none | pain ≥ 20 |

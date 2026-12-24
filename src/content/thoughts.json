@@ -447,8 +447,8 @@
   },
   {
     "id": "carrying_gloam_thing",
-    "name": "carrying gloam thing",
-    "text": "Carrying a Gloam thing.",
+    "name": "carrying goblin thing",
+    "text": "Carrying a goblin thing.",
     "value": {
       "formula": "−2"
     },
@@ -457,7 +457,7 @@
     "cap": 1,
     "group": "none",
     "trigger": {
-      "event": "Gloam",
+      "event": "Goblin",
       "target": "-forged ([artifacts.md](artifacts.md))"
     },
     "announce": false

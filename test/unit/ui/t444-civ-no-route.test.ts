@@ -65,6 +65,6 @@ describe('T-444 a civilization with no land route', () => {
     const text = screen.regionLines().join(' ');
     expect(text).not.toContain('no land route');
     expect(text.match(/ regions \(/g)).toHaveLength(CIVS.length);
-    expect(text).toContain(`Gloam 22 regions (${land.nearestEdgeTo.gloam.toUpperCase()})`);
+    expect(text).toContain(`Goblins 22 regions (${land.nearestEdgeTo.gloam.toUpperCase()})`);
   });
 });

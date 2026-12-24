@@ -24,7 +24,7 @@ describe('T-1540 what a raid leaves in the field', () => {
     w.zone('hearth_hall', hall);
     w.spawnDwarf({ at: w.index(7, 7, Z), name: 'Urist Ironvein' });
     const ctx = (w.game.world as unknown as { tickContext(s: GameSystem): TickContext }).tickContext(w.game.world.scheduler.byId('18') as GameSystem);
-    const art = { design: { type: 'mace', material: 'iron', traits: ['old_edge'], name: 'Mirebrow' }, quality: 2, road: 'captain' as const, fromTick: 0, from: 'a gloam captain' };
+    const art = { design: { type: 'mace', material: 'iron', traits: ['old_edge'], name: 'Mirebrow' }, quality: 2, road: 'captain' as const, fromTick: 0, from: 'a goblin captain' };
     const { partyId } = arriveParty(w.game.world, registry, w.game.world.rngFor('18'), 'raid', 'gloam', 3, 'n', w.tick, 0, 2, false, 2, [], art);
     expect(w.game.world.applyCommand({ type: 'SetAlert', level: 'hearth' })).toMatchObject({ ok: true });
     const party = w.game.world.entities.get(partyId, C.Party)!;

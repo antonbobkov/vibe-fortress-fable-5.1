@@ -89,11 +89,11 @@ describe('T-638 the Threats panel lists a warned party until it arrives', () => 
     ]);
   });
 
-  it('"Coming: a horde of Gloam from the north, tomorrow." and a siege in days', () => {
+  it('"Coming: a horde of goblins from the north, tomorrow." and a siege in days', () => {
     const raid: ComingParty = { kind: 'raid', civ: 'gloam', sizeBand: 'horde', edge: 'n', arrivalTick: TICKS_PER_DAY + 10 };
-    expect(comingText(strings, registry, raid, 10)).toBe('Coming: a horde of Gloam from the north, tomorrow.');
-    expect(comingText(strings, registry, { ...raid, sizeBand: 'few', arrivalTick: 20 }, 10)).toBe('Coming: a few Gloam from the north, today.');
-    expect(comingText(strings, registry, { ...raid, kind: 'siege', edge: 'e', arrivalTick: 2 * TICKS_PER_DAY }, 0)).toBe('Coming: a Gloam siege, a horde, from the east, in 2 days.');
+    expect(comingText(strings, registry, raid, 10)).toBe('Coming: a horde of goblins from the north, tomorrow.');
+    expect(comingText(strings, registry, { ...raid, sizeBand: 'few', arrivalTick: 20 }, 10)).toBe('Coming: a few goblins from the north, today.');
+    expect(comingText(strings, registry, { ...raid, kind: 'siege', edge: 'e', arrivalTick: 2 * TICKS_PER_DAY }, 0)).toBe('Coming: a goblin siege, a horde, from the east, in 2 days.');
   });
 
   it('the panel shows the coming party under the Active line', () => {
@@ -103,12 +103,12 @@ describe('T-638 the Threats panel lists a warned party until it arrives', () => 
     drawThreatsPanel(s, { col: 0, row: 0, cols: 60, rows: 30 }, new ThreatsPanel(), ctxOf(readers));
     const text = s.lines().join('\n');
     expect(text).toContain('Active: none');
-    expect(text).toContain('Coming: a band of Gloam from the north, tomorrow.');
+    expect(text).toContain('Coming: a band of goblins from the north, tomorrow.');
   });
 });
 
 describe('T-638 the Active line names the hostiles in view, and a click centres on the first', () => {
-  it('"Active: 2 gloam warriors and a cave crab"', () => {
+  it('"Active: 2 goblin warriors and a cave crab"', () => {
     const w = world('t638-active');
     const first = w.index(20, 20, z);
     for (const [species, at] of [['gloam_warrior', first], ['cave_crab', w.index(22, 20, z)], ['gloam_warrior', w.index(24, 20, z)]] as const) {
@@ -121,14 +121,14 @@ describe('T-638 the Active line names the hostiles in view, and a click centres 
     drawThreatsPanel(s, { col: 0, row: 0, cols: 60, rows: 30 }, new ThreatsPanel(), ctxOf(w.readers, focused));
     const lines = s.lines();
     const row = lines.findIndex((l) => l.includes('Active:'));
-    expect(lines[row]).toContain('Active: 2 gloam warriors and a cave crab');
+    expect(lines[row]).toContain('Active: 2 goblin warriors and a cave crab');
     s.hitAt(5, row)?.action();
     expect(focused).toEqual([first]);
   });
 });
 
 describe('T-638 Military names the squad\'s orders', () => {
-  it('a kill order reads "Orders kill: a gloam captain", a follow order adds the dwarf, and [q] cancels', () => {
+  it('a kill order reads "Orders kill: a goblin captain", a follow order adds the dwarf, and [q] cancels', () => {
     const w = world('t638-orders');
     w.submit({ type: 'CreateSquad', name: 'The Hearthguard' });
     w.step(1);
@@ -143,14 +143,14 @@ describe('T-638 Military names the squad\'s orders', () => {
     w.submit({ type: 'SquadOrder', squadId, order: { kind: 'kill', targetId: captain } });
     w.step(1);
     let lines = draw();
-    expect(lines.join('\n')).toContain('Orders kill: a gloam captain');
+    expect(lines.join('\n')).toContain('Orders kill: a goblin captain');
     expect(lines.join('\n')).toContain('[S-k] kill [f] follow');
     expect(lines.join('\n')).toContain('[q] cancel orders');
     const liv = w.spawnDwarf({ at: w.index(21, 20, z), name: 'Liv Hammerfall' });
     w.submit({ type: 'SquadOrder', squadId, order: { kind: 'follow', dwarfId: liv } });
     w.step(1);
     lines = draw();
-    expect(lines.join(' ').replace(/\s+/g, ' ')).toContain('Orders kill: a gloam captain; follow: Liv H.');
+    expect(lines.join(' ').replace(/\s+/g, ' ')).toContain('Orders kill: a goblin captain; follow: Liv H.');
     w.submit({ type: 'SquadOrder', squadId, order: { kind: 'cancel' } });
     w.step(1);
     expect(draw().join('\n')).not.toContain('Orders kill');
@@ -158,11 +158,11 @@ describe('T-638 Military names the squad\'s orders', () => {
 });
 
 describe('T-638 the end of a raid says what happened', () => {
-  it('looted: "The Gloam raid is over: 6 raiders fled with 14 goods, 3 fell.", an alert', () => {
+  it('looted: "The goblin raid is over: 6 raiders fled with 14 goods, 3 fell.", an alert', () => {
     const w = world('t638-looted');
     const id = party(w, 'raid', goneIds(w, 9), { despawnedCount: 6, escapedLootCount: 14 });
     const done = announcer(w).announce(ended(id, 'looted'), w.readers, 1);
-    expect(done?.line.text).toBe('The Gloam raid is over: 6 raiders fled with 14 goods, 3 fell.');
+    expect(done?.line.text).toBe('The goblin raid is over: 6 raiders fled with 14 goods, 3 fell.');
     expect(done?.severity).toBe('alert');
   });
 
@@ -172,14 +172,14 @@ describe('T-638 the end of a raid says what happened', () => {
     w.game.world.entities.get(caged, C.Creature)!.cagedIn = 999;
     const id = party(w, 'raid', [...goneIds(w, 8), caged], { despawnedCount: 4 });
     const done = announcer(w).announce(ended(id, 'repelled'), w.readers, 1);
-    expect(done?.line.text).toBe('The Gloam raid was driven off: 4 raiders fled, 4 fell, 1 caged.');
+    expect(done?.line.text).toBe('The goblin raid was driven off: 4 raiders fled, 4 fell, 1 caged.');
     expect(done?.severity).toBe('note');
   });
 
   it('wiped, withdrew and a thief', () => {
     const w = world('t638-other');
     const log = announcer(w);
-    expect(log.announce(ended(party(w, 'siege', goneIds(w, 22)), 'wiped'), w.readers, 1)?.line.text).toBe('The Gloam siege was destroyed: all 22 fell.');
+    expect(log.announce(ended(party(w, 'siege', goneIds(w, 22)), 'wiped'), w.readers, 1)?.line.text).toBe('The goblin siege was destroyed: all 22 fell.');
     expect(log.announce(ended(party(w, 'bandits', goneIds(w, 5), { despawnedCount: 5 }), 'withdrew'), w.readers, 2)?.line.text)
       .toBe('The bandit raid has withdrawn: 5 raiders left empty-handed.');
     expect(log.announce(ended(party(w, 'thief', goneIds(w, 1), { despawnedCount: 1 }), 'withdrew'), w.readers, 3)?.line.text).toBe('The thief has gone empty-handed.');

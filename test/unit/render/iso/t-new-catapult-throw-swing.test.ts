@@ -1,5 +1,5 @@
 /**
- * Play-test 31 (T-NEW catapult-throw-unseen): a Gloam catapult's throw (18's `EngineShot`) plays its
+ * Play-test 31 (T-NEW catapult-throw-unseen): a goblin catapult's throw (18's `EngineShot`) plays its
  * arm's swing, as a blow does (23 › Creatures, the catapult), facing the face it threw at; with no throw
  * heard it rests.
  */

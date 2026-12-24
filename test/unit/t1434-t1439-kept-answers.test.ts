@@ -29,7 +29,7 @@ function ctxOf(w: TestWorld, out: GameEvent[] = []): TickContext {
   return { world: w.game.world, readers: w.readers, registry: w.game.registry, tick: w.tick, emit: (e: GameEvent) => out.push(e) } as unknown as TickContext;
 }
 
-/** A gloam archer with a bow and arrows in hand, standing where it is (T-1294's test archer). */
+/** A goblin archer with a bow and arrows in hand, standing where it is (T-1294's test archer). */
 function archer(w: TestWorld, at: TileIndex): EntityId {
   const id = w.spawnCreature('gloam_archer', at, 'hostile:gloam');
   assignHostileSkills(w.game.world.entities, w.game.registry, id, 4, false);

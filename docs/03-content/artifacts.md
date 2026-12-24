@@ -78,11 +78,11 @@ Beyond its group, an item never carries two effects of one kind, its quirk's inc
 
 ## Killer kinds
 
-A Kind-killer's one setting. The trait's name is the stem and "-killer": Gloam-killer. A creature is of the kind when it passes every test the row names: its `species` is listed, its `faction` is the one named, its size is `min size` or more.
+A Kind-killer's one setting. The trait's name is the stem and "-killer": Goblin-killer. A creature is of the kind when it passes every test the row names: its `species` is listed, its `faction` is the one named, its size is `min size` or more.
 
 | id | stem | points | species | faction | min size | phrase | roads | heart | wave |
 |---|---|---|---|---|---|---|---|---|---|
-| `gloam` | Gloam | 4 | `gloam_warrior` `gloam_archer` `gloam_captain` `gloam_hexer` `gloam_snatcher` `gloam_picklock` `gloam_sapper` `gloam_driver` `gloam_blaster` `gloam_bonecaller` `trollkin` | — | — | the Gloam | vault, trader, inspired | 1 `totem` | 1 |
+| `gloam` | Goblin | 4 | `gloam_warrior` `gloam_archer` `gloam_captain` `gloam_hexer` `gloam_snatcher` `gloam_picklock` `gloam_sapper` `gloam_driver` `gloam_blaster` `gloam_bonecaller` `trollkin` | — | — | goblins | vault, trader, inspired | 1 `totem` | 1 |
 | `giant` | Giant | 3 | — | — | 100 | anything of size 100 or more | vault, trader, inspired | 2 `horn` | 1 |
 | `dwarf` | Dwarf | 3 | `dwarf` | — | — | dwarves | captain | — | 1 |
 | `hollow` | Hollow | 2 | — | deep | — | the Hollow-born | vault, trader, inspired | 1 `hollow_ichor` | 1 |
@@ -107,7 +107,7 @@ A quirk is a small, visible drawback. Its points are negative and go back to the
 | `heavy` | Heavy | −1 | melee | — | `size_delta` 1 | Strikes as a weapon one size larger. | vault, trader, inspired | 1 |
 | `jealous` | Jealous | −1 | any | — | `sole_artifact` 1 | Its bearer will carry no other artifact. | vault, trader, captain, inspired | 1 |
 | `bites` | Bites | −1 | edged | — | `first_touch_wound` 1 | Each new bearer is cut the first time: a scratch on the hand. | vault, trader, captain, inspired | 1 |
-| `gloam_forged` | Gloam-forged | −1 | any | — | `bearer_thought` 1 thoughts carrying_gloam_thing | Its bearer does not like carrying it: -2. | captain | 1 |
+| `gloam_forged` | Goblin-forged | −1 | any | — | `bearer_thought` 1 thoughts carrying_gloam_thing | Its bearer does not like carrying it: -2. | captain | 1 |
 | `cold` | Cold | −1 | metal_armor | — | `thought_percent` 100 thoughts bitter_cold | Its wearer minds the cold twice as much. | vault, trader, inspired | 1 |
 | `ill_omened` | Ill-omened | −1 | any | — | `no_trade` 1 | No trader will take it, as goods or as a gift. | vault, captain, inspired | 1 |
 | `proud` | Proud | −1 | melee, launcher | — | `min_skill` 6 | It is borne only by a dwarf Competent or better with its kind. | vault, trader, inspired | 1 |
@@ -140,4 +140,4 @@ What each source of artifacts hands the generator. `budget` is the least budget,
 
 ## Name words
 
-An artifact's name is one of the 40 first words and one of the 32 second words of [names.md](names.md) § Artifact names, joined: Deephand, Stormfell. A captain's takes its first word from the Gloam prefixes: Mirebrow.
+An artifact's name is one of the 40 first words and one of the 32 second words of [names.md](names.md) § Artifact names, joined: Deephand, Stormfell. A captain's takes its first word from the goblin prefixes: Mirebrow.

@@ -41,7 +41,7 @@ describe('T-958 golden: the fortress screen in graphics mode', () => {
     log.append('alert', '2 dwarves are miserable: Solveig, Hakon. "I have not talked to anyone in a while."', tick, centre, undefined, 'announce.miserable_many');
     log.append('alert', 'A wolf has come to the valley.', tick, centre);
     log.append('alert', 'A wolf has come to the valley.', tick, centre);
-    log.append('danger', 'A band of Gloam raiders has been seen at the eastern edge. They will come tomorrow.', tick, centre);
+    log.append('danger', 'A band of goblin raiders has been seen at the eastern edge. They will come tomorrow.', tick, centre);
     now += 500;
     // The pointer over the map: the hover line describes the tile under it.
     const cell = game.atlas.cellPx;

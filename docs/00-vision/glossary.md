@@ -113,8 +113,8 @@ Every document uses these terms with exactly these meanings. When a later wave i
 - **Deep pressure** — the gauge raised by mining deepsilver, or working it at a runeforge or laboratory; thresholds release Hollow-born.
 - **Trap** — a building that triggers on a hostile stepping on it: stone-fall, spike, cage, weapon; or, set off only by its lever or plate, a blast trap (a keg wired through a mechanism).
 - **Captain** — the leader a raid or siege arrives with. A party that has lost every captain it came with goes home once it is out of a fight.
-- **Hexer** — a gloam caster in a late raid or siege: a wand of frost or of dread, and rune that never comes back.
-- **Bone-caller** — a gloam caster in the late raids and sieges of the worst peril: a wand set with bone, which gets the fresh dead up to walk against the hall.
+- **Hexer** — a goblin caster in a late raid or siege: a wand of frost or of dread, and rune that never comes back.
+- **Bone-caller** — a goblin caster in the late raids and sieges of the worst peril: a wand set with bone, which gets the fresh dead up to walk against the hall.
 - **Risen** — a body a bone-caller has raised. It falls within a day, or within the hour of its caller's death.
 - **Held shot** — a shooter does not fire while one of its own stands on the line to its target; it picks another target or waits, unless it is *careless* this time (a chance that falls with shooting skill to none at Proficient).
 - **Put to flight** — sent running for a while by a Dread spell, a fearsome blow or a dread hexer, then back; a *calm* piece of armour prevents it.
@@ -139,7 +139,7 @@ Every document uses these terms with exactly these meanings. When a later wave i
 ### Trade and population
 
 - **Caravan** — a trading party from a civilization arriving on a fixed season.
-- **Civilization** — Mountainhome, Hillfolk, Wildwood, Gloam.
+- **Civilization** — Mountainhome, Hillfolk, Wildwood, Goblins.
 - **Reputation** — the fortress's standing with each civilization, from trades and events.
 - **Immigrant wave** — a group of dwarves arriving when hall spirit and wealth cross thresholds.
 - **Population cap** — a player setting that stops immigration.

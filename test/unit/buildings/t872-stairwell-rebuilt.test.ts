@@ -1,6 +1,6 @@
 /**
  * T-872: a stairwell whose upper levels a blast opened is built again. A cube standing on the level
- * below the surface (a Gloam charge in a sapper's tunnel beside a gatehouse's stair) opens the
+ * below the surface (a goblin charge in a sapper's tunnel beside a gatehouse's stair) opens the
  * stair's top and leaves its lowest level a stair down (03 § Blasting). Nothing could be placed on
  * that open top: a floor there holds a building, which no stair is carved under, and a down stair
  * wanted a floor over open space. A down or up/down stair now goes on an open tile over a stair
@@ -46,7 +46,7 @@ describe('T-872 a stairwell a blast opened is built again', () => {
     w.pathing.connectivity.rebuildDirty();
     expect(w.reachable(outside, hall)).toBe(true);
 
-    // A Gloam charge of one keg in the tunnel: a 3×3×3 cube standing on its level.
+    // A goblin charge of one keg in the tunnel: a 3×3×3 cube standing on its level.
     const terrain = w.game.world.scheduler.byId('03') as TerrainSystem;
     terrain.core.blast({ centre: tunnel, shape: { kind: 'cube' }, strength: 1, cause: 'hostile', byId: 0 }, ctxOf(w));
     w.step(1);

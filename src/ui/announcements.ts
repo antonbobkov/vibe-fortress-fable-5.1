@@ -24,6 +24,7 @@ import type { ItemsReader } from '@systems/items';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
 import { HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS, LIGHTNING_PLACE_RADIUS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
+import { artifactFrom } from './panels/look-artifact';
 import { dayWords, grantedWords, lingererTile } from './panels/look-lingerer';
 import { seasonName } from './panels/calendar';
 import type { MoraleReader } from '@systems/morale';
@@ -45,7 +46,7 @@ import { fishingTrouble } from './fishing';
 import { inspirationParams } from './inspiration';
 import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
-import { bringing, calmTail, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
+import { bringing, calmTail, civAdjective, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
 import { drinkWords, type DrinkStock } from './drink-low';
@@ -283,7 +284,7 @@ export class AnnouncementLog {
     return {
       artifact: artifactWords(this.strings, String(e['name'] ?? ''), row, material?.name ?? ''),
       lines: parts === null ? (Array.isArray(e['lines']) ? e['lines'].join(' ') : '') : [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((p) => p.line).join(' '),
-      from: item?.art?.from ?? this.strings.get('announce.artifact.a_foe'),
+      from: item?.art?.from === undefined ? this.strings.get('announce.artifact.a_foe') : artifactFrom(this.strings, item.art),
       ...(by === undefined || by === null ? {} : { dwarf: by }),
     };
   }
@@ -369,7 +370,8 @@ export class AnnouncementLog {
     const civ = e['civ'];
     if (typeof civ === 'string' && this.registry.hasTable('civilizations')) {
       const name = this.registry.table<NamedRow>('civilizations').byId(civ)?.name ?? civ;
-      out['civ'] = capitalize(name.replace(/^the /, ''));
+      // 18 § Arrival and warning: a warning's stands before a noun, "goblin raiders".
+      out['civ'] = event.type === 'ThreatWarning' ? civAdjective(this.strings, this.registry, civ) : capitalize(name.replace(/^the /, ''));
     }
     // 20 § Movement: a caravan's lines name its depot ("Trade depot #1") and its edge ("west"); so does the goods' return.
     if ((event.type === 'CaravanWaiting' || event.type === 'CaravanAtDepot' || event.type === 'DepotGoodsReturned') && typeof e['depotId'] === 'number') {
@@ -424,7 +426,7 @@ export class AnnouncementLog {
       const zone = (event.type === 'TunnelBroke' || event.type === 'EngravingDefaced') && typeof into === 'number' && into >= 0 && readers.has('14') ? readers.of<BuildingsReader>('14').zoneAt(into) : 0;
       out['place'] = zone === 0 ? '' : zoneName({ readers, strings: this.strings }, zone);
     }
-    // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs."
+    // 18 § Morale, Nerve: "A goblin warrior has lost its nerve and runs."
     if (event.type === 'HostileFled') {
       const species = typeof speciesOf === 'number' ? speciesOf : readers.entities.get(Number(e['id']), C.Creature)?.species;
       const name = this.formatCreatureName(undefined, species);
@@ -584,7 +586,7 @@ export class AnnouncementLog {
       if (thoughtRow?.text !== undefined) out['thought'] = typeof detail === 'string' ? thoughtRow.text.replace(/\{[a-z]+\}/, detail) : thoughtRow.text;
     }
     // A creature with a name of its own by that name (a blow by its first word: "Halvar hits a
-    // gloam archer"), any other by its species with an article, never its content id; one that is
+    // goblin archer"), any other by its species with an article, never its content id; one that is
     // gone by the time the line is drawn is "a creature".
     const short = event.type === 'AttackResolved';
     const attackerId = e['attackerId'] ?? e['attacker'];
@@ -1082,7 +1084,7 @@ export class AnnouncementLog {
 
   /**
    * 16 § Combat log: a blow between a fortress creature and a foe opens the fortress's engagement
-   * line, an alert ("4 dwarves and a dog are fighting 9 gloam warriors and a gloam captain."), or
+   * line, an alert ("4 dwarves and a dog are fighting 9 goblin warriors and a goblin captain."), or
    * refreshes the open one: its text counts everyone who has fought in it, it takes the time and the
    * place of the latest blow, and it keeps its place in the log. A foe is a raider or a creature of
    * the Deep, a wild animal that attacks, or anything that strikes a fortress creature (a fortress
@@ -1169,7 +1171,7 @@ export class AnnouncementLog {
     side.push({ id, species: creature.species, name: creature.name, deep: creature.faction === 'hostile:cavern' || creature.faction === 'deep' });
   }
 
-  /** "Halvar Ironfell is fighting a wolf.", "4 dwarves and a dog are fighting 9 gloam warriors and a gloam captain." */
+  /** "Halvar Ironfell is fighting a wolf.", "4 dwarves and a dog are fighting 9 goblin warriors and a goblin captain." */
   private engagementText(fight: Engagement): Said {
     const ours = this.fightersText(fight.ours);
     const foes = this.fightersText(fight.foes);
@@ -1333,7 +1335,7 @@ export class AnnouncementLog {
   }
 
   /**
-   * 18 § Player-facing behavior: a raid's end by its outcome with the party's counts ("The Gloam
+   * 18 § Player-facing behavior: a raid's end by its outcome with the party's counts ("The goblins
    * raid is over: 6 raiders fled with 14 goods, 3 fell."), an alert when it escaped with loot. When
    * no other raid is left and the alert is still up, an alert says it can come down ("The raid is
    * gone: [m] [1] lowers the alert."), or, while a warned party is still to come, what comes and to

@@ -208,7 +208,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `RockgnawLoose` | `partyId, id, tile, cause` | 18 | ui |
 | `RockgnawGone` | `id, tile` | 18 | ui |
 | `EngravingDefaced` | `partyId, id, tile` | 18 | ui |
-| `PowderPacking` | `partyId, id, tile, kind, material, kegs` | 18 (a Gloam powder crew began packing its charge) | ui |
+| `PowderPacking` | `partyId, id, tile, kind, material, kegs` | 18 (a goblin powder crew began packing its charge) | ui |
 | `PowderFuseLit` | `partyId, id, tile, kind, material, kegs` | 18 (the charge is laid with 03, its fuse lit) | ui |
 | `PowderBlown` | `partyId, tile, kind, material` | 18 (a blast took the lit charge's face) | ui |
 | `PowderMisfired` | `partyId, id, tile, kind, material, caught, slab` | 18 (the charge went off early, centred on the packer) | ui |

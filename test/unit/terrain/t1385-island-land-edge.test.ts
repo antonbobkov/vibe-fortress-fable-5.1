@@ -87,7 +87,7 @@ describe('T-1385 Deephollow, an island with a land edge', () => {
     expect(world.regions[ISLAND]?.nearestEdgeTo.mountainhome).toBe('e');
     expect(spec.seaEdges).toEqual(['n', 's', 'w']);
     expect(spec.arrivalEdge).toBe('e');
-    // The Gloam's nearest edge is the south, which is sea: it comes over the east too.
+    // The goblins' nearest edge is the south, which is sea: it comes over the east too.
     expect(world.regions[ISLAND]?.nearestEdgeTo.gloam).toBe('s');
     expect(spec.civEdges).toEqual({ mountainhome: 'e', gloam: 'e', hillfolk: 'e', wildwood: 'e' });
     for (const e of EDGES) expect(seaAlongEdge(map, e), e).toBe(e !== 'e');
@@ -141,12 +141,12 @@ describe('T-1385 Greenmoor, a coast with the sea to the west', () => {
     const r = world.regions[COAST]!;
     expect(spec.seaEdges).toEqual(['w']);
     expect(r.nearestEdgeTo).toEqual({ mountainhome: 'e', gloam: 'w', hillfolk: 'n', wildwood: 'w' });
-    // The Gloam's home is west and south of it, the Wildwood's west and a little north.
+    // The goblins' home is west and south of it, the Wildwood's west and a little north.
     expect(spec.civEdges).toEqual({ mountainhome: 'e', gloam: 's', hillfolk: 'n', wildwood: 'n' });
     const screen = new WorldMapScreen(world, { embark: () => {}, back: () => {} }, keymap, strings, new WorldMapCompositor(registry, palette), registry);
     screen.cursor = { x: COAST % world.size, y: Math.floor(COAST / world.size) };
     const panel = screen.panelLines(60).map((l) => ('text' in l ? l.text : ''));
-    expect(panel).toContain('Gloam 37 regions (S)');
+    expect(panel).toContain('Goblins 37 regions (S)');
     expect(panel).toContain('Wildwood 20 regions (N)');
     expect(panel).toContain('Mountainhome 12 regions (E)');
   });

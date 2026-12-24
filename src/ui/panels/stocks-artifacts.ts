@@ -30,7 +30,7 @@ export interface ArtifactEntry {
   readonly icon: IconCell | null;
 }
 
-/** How one left that the Gloam or a thief has, and may bring back (18). */
+/** How one left that the goblins or a thief has, and may bring back (18). */
 const WITH_THE_GLOAM: ReadonlySet<string> = new Set(['stolen', 'looted', 'carried_off']);
 
 /** The records the tab lists: held now, or held once. */
@@ -66,7 +66,7 @@ function placeText(ctx: PanelContext, id: EntityId): string {
   return strings.get(b?.zone(zoneId)?.type === 'stockpile' ? 'ui.stocks.art.stockpile' : 'ui.stocks.art.ground', { at: strings.get('ui.stocks.art.at', at) });
 }
 
-/** The rows of the tab: those here, borne ones first and then the strongest; those away, the Gloam's first and then the latest gone. */
+/** The rows of the tab: those here, borne ones first and then the strongest; those away, the goblins' first and then the latest gone. */
 export function artifactEntries(ctx: PanelContext): { here: ArtifactEntry[]; away: ArtifactEntry[] } {
   const { strings, readers, registry } = ctx;
   const it = items(ctx);

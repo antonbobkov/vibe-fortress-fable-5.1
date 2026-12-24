@@ -34,7 +34,7 @@ function walledWithDoor(w: TestWorld): void {
   w.game.world.applyCommand({ type: 'SetDoorMode', buildingId: door, mode: 'locked' });
 }
 
-/** A raid of three Gloam warriors (none breaks doors) just outside the north door. */
+/** A raid of three goblin warriors (none breaks doors) just outside the north door. */
 function raid(w: TestWorld): Party {
   const entities = w.game.world.entities;
   const partyId = entities.create('party');

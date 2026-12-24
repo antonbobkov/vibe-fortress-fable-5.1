@@ -1,6 +1,6 @@
 /**
  * T-943 picture golden `iso/effects-volley` (23 § Graphical mode › Projectiles and effects): a
- * scripted volley on the played fixture's surface by the wagon. Dwarves and Gloam raiders are set
+ * scripted volley on the played fixture's surface by the wagon. Dwarves and goblin raiders are set
  * down by direct setup, and what 16, 25 and 03 say is scripted through readers that say so: a
  * swordsdwarf's blow at a warrior who bleeds (the arc, the hit, the spray), a staff's cast and its
  * Emberbolt in flight with its trail, a hexer's Dread landing on a dwarf, an arrow, a bolt and a

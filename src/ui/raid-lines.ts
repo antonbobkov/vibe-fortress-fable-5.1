@@ -33,10 +33,20 @@ interface NamedRow {
 /** How many goods of one name a theft line lists before "and n more". */
 const THEFT_GROUPS_LISTED = 3;
 
-/** A civilization by its name without the article, as the panels write it ("Gloam", "Hillfolk"). */
+/** A civilization by its name without the article, as the panels write it ("Goblins", "Hillfolk"). */
 export function civWords(registry: Registry, civ: string): string {
   const name = registry.hasTable('civilizations') ? registry.table<NamedRow>('civilizations').byId(civ)?.name ?? civ : civ;
   return capitalize(name.replace(/^the /, ''));
+}
+
+/** Several of a civilization in a sentence: "a horde of goblins"; its name where it has no word for them. */
+function civPeople(strings: Strings, registry: Registry, civ: string): string {
+  return strings.has(`ui.civ.people.${civ}`) ? strings.get(`ui.civ.people.${civ}`) : civWords(registry, civ);
+}
+
+/** A civilization before a noun: "goblin raid"; its name where it has no word for that. */
+export function civAdjective(strings: Strings, registry: Registry, civ: string): string {
+  return strings.has(`ui.civ.adjective.${civ}`) ? strings.get(`ui.civ.adjective.${civ}`) : civWords(registry, civ);
 }
 
 /** "tomorrow", "today", "in 3 days": when a tick comes, counted in days from `now`. */
@@ -65,17 +75,16 @@ export function sizeWords(strings: Strings, sizeBand: string): string {
 }
 
 /**
- * The threats panel's line for a warned party: "Coming: a horde of Gloam from the north, tomorrow.",
- * "Coming: a Gloam siege, a horde, from the east, in 2 days." The size is the warning's band, never a count.
+ * The threats panel's line for a warned party: "Coming: a horde of goblins from the north, tomorrow.",
+ * "Coming: a goblin siege, a horde, from the east, in 2 days." The size is the warning's band, never a count.
  */
 export function comingText(strings: Strings, registry: Registry, coming: ComingParty, now: number): string {
-  const civ = civWords(registry, coming.civ);
   const edge = strings.has(`ui.edge.${coming.edge}`) ? strings.get(`ui.edge.${coming.edge}`) : coming.edge;
   const when = whenWords(strings, coming.arrivalTick, now);
   // The Coming line names only what the warning added to its kind: a siege's trollkin go unsaid.
   const comes = withWords(strings, 'coming', bringing(coming));
-  if (coming.kind === 'siege') return strings.get('ui.threats.coming_siege', { civ, band: sizeWords(strings, coming.sizeBand), edge, with: comes, when });
-  return strings.get('ui.threats.coming', { party: strings.get(`ui.threats.band_${coming.sizeBand}`, { civ }), edge, with: comes, when });
+  if (coming.kind === 'siege') return strings.get('ui.threats.coming_siege', { civ: civAdjective(strings, registry, coming.civ), band: sizeWords(strings, coming.sizeBand), edge, with: comes, when });
+  return strings.get('ui.threats.coming', { party: strings.get(`ui.threats.band_${coming.sizeBand}`, { civ: civPeople(strings, registry, coming.civ) }), edge, with: comes, when });
 }
 
 /** The roles a warning names: its breakers, then a bone-caller (25 § Hexers). */
@@ -312,14 +321,14 @@ function roleStands(readers: ReaderSet, party: Party, role: string): boolean {
 }
 
 /**
- * A party by its purpose in a line: "Gloam raid", "Gloam siege", "bandit raid", "ambush", "thief", "restless
+ * A party by its purpose in a line: "goblin raid", "goblin siege", "bandit raid", "ambush", "thief", "restless
  * dead"; a party of one kind of the dead who rise by its kind, "drowned dead", where the readers are given.
  */
 export function partyWords(strings: Strings, registry: Registry, party: Party, readers?: ReaderSet): string {
   const kind = readers === undefined ? undefined : deadKind(readers, party);
   if (kind !== undefined) return speciesPlural(registry.table<NamedRow>('creatures').byIndex(kind));
   const key = `announce.party.${party.purpose}`;
-  return strings.has(key) ? strings.get(key, { civ: civWords(registry, party.civ) }) : strings.get('announce.party.raid', { civ: civWords(registry, party.civ) });
+  return strings.get(strings.has(key) ? key : 'announce.party.raid', { civ: civAdjective(strings, registry, party.civ) });
 }
 
 /** The species of a party of the dead who rise (18 § Party composition), when its members on the map are of one. */
@@ -373,7 +382,7 @@ export function memberShown(readers: ReaderSet, m: number): boolean {
 
 /**
  * The threats panel's line for a party in view, named as the log names it, with the members still
- * on the map ("7 of 10" when some are dead, fled or caged) and what it is doing: "Active: Gloam
+ * on the map ("7 of 10" when some are dead, fled or caged) and what it is doing: "Active: goblin
  * raid, 7 of 10, attacking", "Active: bandit raid, 4, looting". A member the map hides is left out
  * of both numbers, as in Look's `Party` row: a thief pair with one spotted reads "thief, 1, coming".
  */
@@ -398,7 +407,7 @@ export function partyMakeupText(strings: Strings, registry: Registry, readers: R
     const species = readers.entities.get(m, C.Creature)?.species;
     if (species !== undefined) kinds.set(species, (kinds.get(species) ?? 0) + 1);
   }
-  const prefix = `${civWords(registry, party.civ).toLowerCase()} `;
+  const prefix = `${civAdjective(strings, registry, party.civ).toLowerCase()} `;
   const bare = (name: string): string => (name.startsWith(prefix) && name.length > prefix.length ? name.slice(prefix.length) : name);
   return [...kinds]
     .sort(([a, na], [b, nb]) => nb - na || a - b)
@@ -476,9 +485,9 @@ function goodsWords(strings: Strings, n: number): string {
 }
 
 /**
- * `RaidEnded` by its outcome, with the party's counts: "The Gloam raid is over: 6 raiders fled
- * with 14 goods, 3 fell.", "The Gloam raid was driven off: 4 raiders fled, 5 fell, 1 caught.",
- * "The Gloam siege was destroyed: all 22 fell.", "The bandit raid has withdrawn: 5 raiders left
+ * `RaidEnded` by its outcome, with the party's counts: "The goblin raid is over: 6 raiders fled
+ * with 14 goods, 3 fell.", "The goblin raid was driven off: 4 raiders fled, 5 fell, 1 caught.",
+ * "The goblin siege was destroyed: all 22 fell.", "The bandit raid has withdrawn: 5 raiders left
  * empty-handed." A thief's end says only that it went with nothing (its theft has its own line);
  * the restless dead go back to their rest. Null when the party is gone from the readers, which
  * keeps the plain line. The words come with their string key (T-725).
@@ -564,7 +573,7 @@ export function raidGone(readers: ReaderSet, partyId: number): boolean {
 /**
  * 18 § Player-facing behavior, "The alert can come down": the line said when the raids on the map are
  * gone. With a warned party still to come (`threats.coming()`, the soonest), it says what comes and to
- * keep the alert: "The raid is gone, but a band of Gloam comes from the south, tomorrow: keep the
+ * keep the alert: "The raid is gone, but a band of goblins comes from the south, tomorrow: keep the
  * alert."; with none, "The raid is gone: [m] [1] lowers the alert.". While the alert is Hearth it also
  * names the artifacts the raid left in the field, which wait for that. The key is the string's.
  */
@@ -575,16 +584,15 @@ export function raidGoneLine(strings: Strings, registry: Registry, readers: Read
     const key = left.length === 0 ? 'announce.raid_gone' : 'announce.raid_gone_left';
     return { text: strings.get(key, { list: listText(strings, left, 'and') }), key };
   }
-  const civ = civWords(registry, coming.civ);
   const edge = strings.has(`ui.edge.${coming.edge}`) ? strings.get(`ui.edge.${coming.edge}`) : coming.edge;
   const when = whenWords(strings, coming.arrivalTick, readers.calendar.tick);
   const comes = withWords(strings, 'coming', bringing(coming));
   if (coming.kind === 'siege') {
     const key = 'announce.raid_gone_coming_siege';
-    return { text: strings.get(key, { civ, band: sizeWords(strings, coming.sizeBand), edge, with: comes, when }), key };
+    return { text: strings.get(key, { civ: civAdjective(strings, registry, coming.civ), band: sizeWords(strings, coming.sizeBand), edge, with: comes, when }), key };
   }
   const key = 'announce.raid_gone_coming';
-  return { text: strings.get(key, { party: strings.get(`ui.threats.band_${coming.sizeBand}`, { civ }), edge, with: comes, when }), key };
+  return { text: strings.get(key, { party: strings.get(`ui.threats.band_${coming.sizeBand}`, { civ: civPeople(strings, registry, coming.civ) }), edge, with: comes, when }), key };
 }
 
 /** One stolen thing as `ThiefEscaped` names it: its name, singular, and how many. */

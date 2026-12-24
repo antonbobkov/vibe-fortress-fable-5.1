@@ -1,7 +1,7 @@
 /**
  * T-1205: in T-1178's first sweep (run 49163876447, `three-years-p2-3` at shift 0) Ottar Grimmantle stood two
  * days at his post (`dwarf.frozen-2d (duty/On duty)`) with thirst 72 and rest 88, past both hold marks, while
- * a siege's gloam archers stayed in sight and out of his reach. 10 § Behavior selection step 5: a hostile in
+ * a siege's goblin archers stayed in sight and out of his reach. 10 § Behavior selection step 5: a hostile in
  * sight holds a soldier's wants until critical only while the soldier is engaged (it can come at the hostile:
  * walk to it, or strike it from where it stands). One it cannot come at holds them as an order does, to their
  * hold marks and for one watch; the soldier then serves them from targets outside that hostile's reach.
@@ -21,7 +21,7 @@ import { watchInvariants, type Finding } from '../../scenarios/invariants';
 const Z = FLAT_TEST_SURFACE_Z;
 
 /**
- * A soldier stationed at (20, 20) under the given alert, and a gloam archer with a bow and no arrows on an
+ * A soldier stationed at (20, 20) under the given alert, and a goblin archer with a bow and no arrows on an
  * island at (28, 20) cut off by a trench three levels deep: in the soldier's sight, out of its reach.
  * `far` puts a bed, meals and ale at x 6..8, beyond the archer's reach; `near` puts ale at (17, 22), in it.
  */

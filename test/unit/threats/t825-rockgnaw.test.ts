@@ -1,8 +1,8 @@
 /**
  * T-825: the rockgnaw and its driver (18 § Siege breakers). A blind beast, chained and goaded on by
- * a Gloam driver who walks behind it, gnaws a tunnel through rock, soil and ore on T-824's diggers'
+ * a goblin driver who walks behind it, gnaws a tunnel through rock, soil and ore on T-824's diggers'
  * frame, three to six hours a tile by hardness. On each day it works it may slip its chain, and it
- * slips it at once when its driver falls; loose, it turns on the nearest creature (a Gloam, most
+ * slips it at once when its driver falls; loose, it turns on the nearest creature (a goblin, most
  * often) for a few hours and then burrows away. Its driver stops to deface an engraved wall.
  */
 
@@ -149,7 +149,7 @@ describe('T-825 the rockgnaw', () => {
     expect(g.y).toBeGreaterThanOrEqual(20);
   });
 
-  it('slips its chain at once when its driver falls, turns on the Gloam, and burrows away', () => {
+  it('slips its chain at once when its driver falls, turns on the goblins, and burrows away', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 't825-loose', embark: 'none' });
     rockFort(w);
     const { partyId, gnaw, driver } = raid(w, 6);
@@ -172,7 +172,7 @@ describe('T-825 the rockgnaw', () => {
     expect(breakerLines(strings, w.game.registry, w.readers, party(w, partyId))).toEqual(['The rockgnaw has slipped its chain.']);
     const log = new AnnouncementLog(strings, w.game.registry);
     log.register(w.game.world.registrations.announcements);
-    expect(log.announce(loose!, w.readers, w.tick)?.line.text).toBe("The rockgnaw's driver is down: the beast has slipped its chain and turned on the Gloam!");
+    expect(log.announce(loose!, w.readers, w.tick)?.line.text).toBe("The rockgnaw's driver is down: the beast has slipped its chain and turned on the goblins!");
     w.until((tw) => tw.events('RockgnawGone').length > 0, ROCKGNAW_LOOSE_TICKS + 100);
     expect(w.events('RockgnawGone').length).toBe(1);
     expect(entities.alive(gnaw)).toBe(false);
@@ -228,7 +228,7 @@ describe('T-825 the rockgnaw', () => {
     const strings = new Strings(w.game.registry);
     const log = new AnnouncementLog(strings, w.game.registry);
     log.register(w.game.world.registrations.announcements);
-    expect(log.announce(defaced[0]!, w.readers, w.tick)?.line.text).toBe('A Gloam driver has defaced an engraving north of the hearth.');
+    expect(log.announce(defaced[0]!, w.readers, w.tick)?.line.text).toBe('A goblin driver has defaced an engraving north of the hearth.');
   });
 
   it('is heard as the rock ringing, in the log and the Threats panel', () => {
@@ -249,6 +249,6 @@ describe('T-825 the rockgnaw', () => {
     expect(hostileStateWords(w.readers, strings, driver)).toBe('driving the rockgnaw');
     w.until((tw) => tw.events('TunnelBroke').length > 0, 3000);
     const broke = log.announce(w.events('TunnelBroke')[0]!, w.readers, w.tick);
-    expect(broke?.line.text).toBe('The rockgnaw has gnawed through, north of the hearth, and the Gloam come behind it!');
+    expect(broke?.line.text).toBe('The rockgnaw has gnawed through, north of the hearth, and the goblins come behind it!');
   });
 });

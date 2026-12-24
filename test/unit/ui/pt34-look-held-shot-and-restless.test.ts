@@ -59,14 +59,14 @@ describe('play-test 34: Look on who waits', () => {
     e.add(shooter, C.Brain, { ...e.get(shooter, C.Brain)!, activity: 'Fighting' });
     const draws = w.game.world.rngFor('16').state();
     expect(combat.shotHeldFor(shooter)).toBe(friend);
-    expect(words()).toBe('Aiming at a gloam warrior: waits, Orm Pinedelve is in the way');
+    expect(words()).toBe('Aiming at a goblin warrior: waits, Orm Pinedelve is in the way');
     expect(creatureActivitySpans({ readers: w.readers, registry, strings }, shooter).filter((s) => s.target !== undefined).map((s) => s.target))
       .toEqual([{ kind: 'creature', id: foe }, { kind: 'creature', id: friend }]);
     // Asking draws nothing: Look must not move the game.
     expect(w.game.world.rngFor('16').state()).toEqual(draws);
     place(friend, 34, 34);
     expect(combat.shotHeldFor(shooter)).toBe(0);
-    expect(words()).toBe('Shooting at a gloam warrior');
+    expect(words()).toBe('Shooting at a goblin warrior');
     // A friend on the line is no matter once another foe stands clear, nor beside a foe within reach of a blow.
     place(friend, 30, 34);
     const other = w.spawnCreature('gloam_warrior', w.index(38, 30, Z), 'hostile:gloam');

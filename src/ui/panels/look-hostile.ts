@@ -2,7 +2,7 @@
  * A hostile's sections in its view (18's `creature › hostile`, `ui-screens/fortress-screen.md` §
  * Inspection panel): party, role and state, each a dim label and a value, in the Threats panel's
  * words. `Party` names the party as the log does, with its members on the map and what it is doing
- * ("Gloam raid, 7 of 10, attacking"); `Morale` its morale in words while it has not broken; `Role`
+ * ("goblin raid, 7 of 10, attacking"); `Morale` its morale in words while it has not broken; `Role`
  * the member's part in it ("archer", "captain, leads the party"); `Leader` the member that leads it,
  * a link; `State` "hostile", then "breaking a door", "carrying loot" and "lost its nerve" while they
  * hold; `Carries` each artifact on it, a link, with every sentence of what it does. A creature the map hides (a stealthed hostile not yet spotted) is never counted, named or
@@ -49,7 +49,7 @@ function roleWords(strings: Strings, role: string): string {
   return strings.has(key) ? strings.get(key) : role.replace(/_/g, ' ');
 }
 
-/** A creature by a name of its own, else by its species's name ("gloam captain"), a link to its view. */
+/** A creature by a name of its own, else by its species's name ("goblin captain"), a link to its view. */
 function creatureSpan(ctx: HostileContext, id: EntityId): Span[] {
   return [{ text: creatureNameOf(ctx.readers, ctx.registry, id), target: { kind: 'creature', id } }];
 }

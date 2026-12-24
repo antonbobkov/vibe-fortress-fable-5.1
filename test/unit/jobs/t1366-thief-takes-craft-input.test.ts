@@ -1,6 +1,6 @@
 /**
  * T-1366: a craft job held an item that no longer lived. In the three-year sweep (`three-years-p2-4`,
- * shift 100) a Gloam raider took three steel bars a forge's job had delivered and kept while the smith
+ * shift 100) a goblin raider took three steel bars a forge's job had delivered and kept while the smith
  * sheltered; the job kept them as delivered and reserved for the six days the raider carried them, and
  * when the raider left the map with them (13 destroys escaped loot as `stolen`, in the dispatch, so the
  * jobs hear of it a tick later) the day's invariant check found `job.delivered-item-missing`. An input

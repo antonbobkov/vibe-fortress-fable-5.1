@@ -131,16 +131,16 @@ describe('T-802 the Threats panel says what renown does to the schedule', () => 
     ({ schedulePeril: () => now, nextPerilRenown: () => at }) as unknown as ThreatsReader;
 
   it('names the next step, the step taken, both, or neither', () => {
-    expect(attentionText(strings, 2, reader(2, 60))).toBe('Wealth and population draw attention: at renown 60, the Gloam come as at peril 3.');
-    expect(attentionText(strings, 2, reader(3, 120))).toBe('Wealth and population have drawn the Gloam: they come as at peril 3, and at renown 120 as at peril 4.');
-    expect(attentionText(strings, 3, reader(4, null))).toBe('Wealth and population have drawn the Gloam: they come as at peril 4.');
+    expect(attentionText(strings, 2, reader(2, 60))).toBe('Wealth and population draw attention: at renown 60, the goblins come as at peril 3.');
+    expect(attentionText(strings, 2, reader(3, 120))).toBe('Wealth and population have drawn the goblins: they come as at peril 3, and at renown 120 as at peril 4.');
+    expect(attentionText(strings, 3, reader(4, null))).toBe('Wealth and population have drawn the goblins: they come as at peril 4.');
     expect(attentionText(strings, 4, reader(4, null))).toBe('Wealth and population draw attention.');
     expect(attentionText(strings, 0, null)).toBe('Wealth and population draw attention.');
   });
 
   it('the rise is an alert naming the peril', () => {
     expect(strings.get('announce.peril_rose', { peril: 3 })).toBe(
-      'Word of the fortress\'s riches has spread. The Gloam will come as they do at peril 3: more often, and more of them.');
+      'Word of the fortress\'s riches has spread. The goblins will come as they do at peril 3: more often, and more of them.');
   });
 });
 

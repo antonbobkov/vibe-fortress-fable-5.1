@@ -1,5 +1,5 @@
 /**
- * T-479: Gloam hexers in raids and sieges (`25-runecraft.md` § Hexers; `18` § Party composition;
+ * T-479: Goblin hexers in raids and sieges (`25-runecraft.md` § Hexers; `18` § Party composition;
  * `threat-schedules.md` § Party composition, § Hostile gear by tier).
  */
 import { describe, expect, it } from 'vitest';
@@ -202,7 +202,7 @@ describe('T-479 a hexer', () => {
     const at = w.index(30, 30, Z);
     // A siege's hexer (tier 4, runecraft 10) is never careless (16 § Ranged resolution, Held shot).
     const h = hexer(w, raidParty(w, at), at, 4);
-    // A gloam archer of no party, idle, between the hexer and its target.
+    // A goblin archer of no party, idle, between the hexer and its target.
     const archer = w.spawnCreature('gloam_archer', w.index(30, 33, Z), 'hostile:gloam');
     w.game.world.services.combat?.setTarget(h, target);
     w.step(400);

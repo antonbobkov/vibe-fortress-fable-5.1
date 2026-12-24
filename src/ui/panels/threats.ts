@@ -129,7 +129,7 @@ const ACTIVE_KINDS_NAMED = 3;
 
 /**
  * What the hostiles in view are, by species in the order first seen: "a cave crab", "3 cave
- * crabs", "2 gloam warriors and a blind stalker", "… and 2 more".
+ * crabs", "2 goblin warriors and a blind stalker", "… and 2 more".
  */
 export function hostilesText(ctx: PanelContext, ids: readonly EntityId[]): string {
   const creatures = ctx.registry.table<{ id: string; name: string; plural?: string }>('creatures');

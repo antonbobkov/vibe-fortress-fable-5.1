@@ -1,5 +1,5 @@
 /**
- * T-826: the Gloam powder crew (18 § Siege breakers). A blaster and a porter with a keg pack a
+ * T-826: the goblin powder crew (18 § Siege breakers). A blaster and a porter with a keg pack a
  * charge against a face between their party and the hearth (a door of any metal, a built wall, thin
  * rock), from outdoors, for a day; 03 lays it with its fuse lit, the party steps back, and an hour
  * later 03's one blast opens the face. It may go off early (a roll when packing starts, and the
@@ -113,7 +113,7 @@ function announce(w: TestWorld, event: GameEvent): string | undefined {
   return log.announce(event, w.readers, w.tick)?.line.text;
 }
 
-describe('T-826 the Gloam powder crew', () => {
+describe('T-826 the goblin powder crew', () => {
   it('comes by its row: raids and sieges, peril 4 from autumn of year 3, renown 25; a blaster and a porter last', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 't826-row', embark: 'none' });
     const r = w.game.registry;
@@ -157,7 +157,7 @@ describe('T-826 the Gloam powder crew', () => {
     w.until((tw) => tw.events('PowderPacking').length > 0, 1500);
     const packing = w.events('PowderPacking')[0]!;
     expect(packing).toMatchObject({ tile: gate, kind: 'door', material: 'iron', kegs: 1, id: blaster });
-    expect(announce(w, packing)).toBe('A Gloam powder crew is packing a charge against the north door (iron).');
+    expect(announce(w, packing)).toBe('A goblin powder crew is packing a charge against the north door (iron).');
     const strings = new Strings(w.game.registry);
     w.step(600);
     expect(breakerLines(strings, w.game.registry, w.readers, party(w, partyId))[0]).toMatch(/^Charge at the north door \(iron\): [45]\d% packed\.$/);
@@ -193,7 +193,7 @@ describe('T-826 the Gloam powder crew', () => {
     expect(breakerLines(strings, w.game.registry, w.readers, party(w, partyId))).toEqual(['The charge has blown the north door (iron) open.']);
   });
 
-  it('goes off early at its rolled point, centred on the packer, and says how many Gloam it caught', () => {
+  it('goes off early at its rolled point, centred on the packer, and says how many goblins it caught', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 't826-misfire', embark: 'none' });
     rockFort(w);
     const gate = w.index(24, 20, Z);
@@ -211,7 +211,7 @@ describe('T-826 the Gloam powder crew', () => {
     w.step(2);
     expect(w.map.kindAt(gate) === TileKind.Floor && w.readers.of<{ at(t: TileIndex): EntityId }>('14').at(gate) === 0).toBe(misfired['slab'] === true);
     const text = announce(w, misfired);
-    expect(text).toMatch(/^The Gloam charge at the north door \(iron\) went off early/);
+    expect(text).toMatch(/^The goblin charge at the north door \(iron\) went off early/);
     expect(party(w, partyId).breach?.['powder']?.outcome).toBe('misfired');
   });
 
@@ -231,7 +231,7 @@ describe('T-826 the Gloam powder crew', () => {
     w.setFluid(w.index(24, 21, Z), 3, 'water', true);
     w.until((tw) => tw.events('PowderDrowned').length > 0, 1500);
     const drowned = w.events('PowderDrowned')[0]!;
-    expect(announce(w, drowned)).toBe('The Gloam charge at the north door (iron) has drowned.');
+    expect(announce(w, drowned)).toBe('The goblin charge at the north door (iron) has drowned.');
     w.step(POWDER_PACK_TICKS + 100);
     expect(w.events('PowderFuseLit')).toEqual([]);
     expect(w.map.kindAt(gate)).toBe(TileKind.Floor);

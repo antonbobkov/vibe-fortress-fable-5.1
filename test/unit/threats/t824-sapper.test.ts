@@ -226,11 +226,11 @@ describe('T-824 the sapper', () => {
     const log = new AnnouncementLog(strings, w.game.registry);
     log.register(w.game.world.registrations.announcements);
     const close = log.announce(w.events('TunnelClose')[0]!, w.readers, w.tick);
-    expect(close?.line.text).toBe('The digging north of the hearth is close: the Gloam will break through soon!');
+    expect(close?.line.text).toBe('The digging north of the hearth is close: the goblins will break through soon!');
     expect(close?.severity).toBe('danger');
     w.until((tw) => tw.events('TunnelBroke').length > 0, 3000);
     const broke = log.announce(w.events('TunnelBroke')[0]!, w.readers, w.tick);
-    expect(broke?.line.text).toBe('The Gloam have tunnelled in, north of the hearth!');
+    expect(broke?.line.text).toBe('The goblins have tunnelled in, north of the hearth!');
     expect(breakerLines(strings, w.game.registry, w.readers, party(w, partyId))).toEqual(['Tunnel open: north of the hearth.']);
   });
 });

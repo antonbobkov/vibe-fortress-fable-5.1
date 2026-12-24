@@ -51,39 +51,39 @@ function withComing(readers: ReaderSet, coming: readonly ComingParty[]): ReaderS
 const warning = (kind: string, sizeBand: string): GameEvent => ({ type: 'ThreatWarning', kind, civ: 'gloam', sizeBand, edge: 'n' } as unknown as GameEvent);
 
 describe('T-772 the raid warning names the kind and the band', () => {
-  it('a raid of band size: "A band of Gloam raiders has been seen at the northern edge."', () => {
+  it('a raid of band size: "A band of goblin raiders has been seen at the northern edge."', () => {
     const w = world('t772-raid');
     const readers = withComing(w.readers, [{ kind: 'raid', civ: 'gloam', sizeBand: 'band', edge: 'n', arrivalTick: w.tick + TICKS_PER_DAY }]);
     expect(announcer(w).announce(warning('raid', 'band'), readers, w.tick)?.line.text)
-      .toBe('A band of Gloam raiders has been seen at the northern edge. They will come tomorrow.');
+      .toBe('A band of goblin raiders has been seen at the northern edge. They will come tomorrow.');
   });
 
   it('a few raiders "have been seen", a horde "has been seen"', () => {
     const w = world('t772-bands');
     expect(announcer(w).announce(warning('raid', 'few'), w.readers, w.tick)?.line.text)
-      .toBe('A few Gloam raiders have been seen at the northern edge. They will come tomorrow.');
+      .toBe('A few goblin raiders have been seen at the northern edge. They will come tomorrow.');
     expect(announcer(w).announce(warning('raid', 'horde'), w.readers, w.tick)?.line.text)
-      .toBe('A horde of Gloam raiders has been seen at the northern edge. They will come tomorrow.');
+      .toBe('A horde of goblin raiders has been seen at the northern edge. They will come tomorrow.');
   });
 
   it('a siege of horde size names its band and its trollkin', () => {
     const w = world('t772-siege');
     expect(announcer(w).announce(warning('siege', 'horde'), w.readers, w.tick)?.line.text)
-      .toBe('A Gloam siege, a horde, has been seen at the northern edge, with trollkin. They will come tomorrow.');
+      .toBe('A goblin siege, a horde, has been seen at the northern edge, with trollkin. They will come tomorrow.');
   });
 
   it('a warning whose party comes the same day (fog halved the lead) says "today", as the Coming line does', () => {
     const w = world('t772-fog');
     const readers = withComing(w.readers, [{ kind: 'siege', civ: 'gloam', sizeBand: 'band', edge: 'n', arrivalTick: w.tick }]);
     expect(announcer(w).announce(warning('siege', 'band'), readers, w.tick)?.line.text)
-      .toBe('A Gloam siege, a band, has been seen at the northern edge, with trollkin. They will come today.');
+      .toBe('A goblin siege, a band, has been seen at the northern edge, with trollkin. They will come today.');
   });
 });
 
 describe('T-772 the Coming line gives a siege its band', () => {
-  it('"Coming: a Gloam siege, a horde, from the north, tomorrow."', () => {
+  it('"Coming: a goblin siege, a horde, from the north, tomorrow."', () => {
     const siege: ComingParty = { kind: 'siege', civ: 'gloam', sizeBand: 'horde', edge: 'n', arrivalTick: TICKS_PER_DAY + 10 };
-    expect(comingText(strings, registry, siege, 10)).toBe('Coming: a Gloam siege, a horde, from the north, tomorrow.');
+    expect(comingText(strings, registry, siege, 10)).toBe('Coming: a goblin siege, a horde, from the north, tomorrow.');
   });
 });
 
@@ -119,7 +119,7 @@ describe('T-772 a party in view says what it is made of', () => {
     const f = siege('t772-makeup', party());
     const lines = f.draw();
     const row = lines.findIndex((l) => l.startsWith('Active:'));
-    expect(lines[row]).toBe('Active: Gloam siege, 12, attacking');
+    expect(lines[row]).toBe('Active: goblin siege, 12, attacking');
     expect(lines[row + 1]).toBe('  6 warriors, 3 archers, 2 trollkin, a captain');
     expect(lines[row + 2]).toMatch(/^ {2}Morale: /);
   });
@@ -132,7 +132,7 @@ describe('T-772 a party in view says what it is made of', () => {
     f.w.game.world.entities.destroy(f.ids[0] as number);
     const lines = f.draw();
     const row = lines.findIndex((l) => l.startsWith('Active:'));
-    expect(lines[row]).toBe('Active: Gloam siege, 12 of 13, attacking');
+    expect(lines[row]).toBe('Active: goblin siege, 12 of 13, attacking');
     expect(lines[row + 1]).toBe('  6 warriors, 3 archers, 2 trollkin, a hexer');
   });
 

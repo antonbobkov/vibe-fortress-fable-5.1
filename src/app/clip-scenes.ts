@@ -2,7 +2,7 @@
  * Scenes set down for the clip recorder (`tooling.md` § Clips) and the picture goldens: what a
  * fixture lacks, arranged by direct setup as the goldens arrange it, so a clip shows it happen.
  *
- * - `raid`: {@link raidAtWagon}, a Gloam raid of six by the wagon;
+ * - `raid`: {@link raidAtWagon}, a goblin raid of six by the wagon;
  * - `hexers`: {@link hexersAtWagon}, the same raid with three of its members hexers;
  * - `raising`: {@link raisingScene}, a raid with a bone-caller, whose fallen and a dwarf's it raises;
  * - `storm`: the weather held at `storm` and lightning struck on the trees nearest the clip's
@@ -51,7 +51,7 @@ export interface ClipScene {
 export type ClipSceneFn = (game: HeadlessGame, centre: { x: number; y: number; z: number } | undefined) => ClipScene;
 
 /**
- * A raid at the fortress, set down by direct setup: a Gloam party of six arrives as the threats
+ * A raid at the fortress, set down by direct setup: a goblin party of six arrives as the threats
  * system has a raid arrive, and its members stand on the open ground north-east of the wagon, the
  * nearest free floor tiles of the surface to a point five tiles north and four east of it, rather
  * than at the map's edge. They are raiders (the party's purpose is `raid`), so they wear the
@@ -65,7 +65,7 @@ export function raidAtWagon(game: HeadlessGame): void {
 type Recast = (k: number, member: { species: string; role: string; gearTier: number }) => { species: string; role: string; gearTier: number } | null;
 
 /**
- * A Gloam raid party of `size` set down by the wagon, round the nearest free floor tiles of the
+ * A goblin raid party of `size` set down by the wagon, round the nearest free floor tiles of the
  * surface to the point `(dx, dy)` from it, each member recast by `recast` (null keeps it).
  */
 function partyAtWagon(game: HeadlessGame, size: number, offX: number, offY: number, recast: Recast): EntityId[] {
@@ -107,7 +107,7 @@ function partyAtWagon(game: HeadlessGame, size: number, offX: number, offY: numb
 const HEXERS = 3;
 
 /**
- * The hexers' raid: a Gloam raid of six by the wagon as {@link raidAtWagon} sets it down, its first
+ * The hexers' raid: a goblin raid of six by the wagon as {@link raidAtWagon} sets it down, its first
  * `HEXERS` members hexers with their wands (25 § Hexers), at least of gear tier 1 so they carry one.
  */
 export function hexersAtWagon(game: HeadlessGame): void {
@@ -426,7 +426,7 @@ const BLAST_KEGS = 3;
 const BLAST_LEAD_TICKS = 30;
 
 /**
- * A blast (03 § Blasting): `BLAST_LEAD_TICKS` into the clip, a Gloam crew's charge of `BLAST_KEGS`
+ * A blast (03 § Blasting): `BLAST_LEAD_TICKS` into the clip, a goblin crew's charge of `BLAST_KEGS`
  * kegs laid with its fuse burnt down on the natural wall nearest the centre (on its level or the two
  * above), so it blows then: the rock opens, what it held up collapses, what stood by it is hurt and
  * what burns by it catches.

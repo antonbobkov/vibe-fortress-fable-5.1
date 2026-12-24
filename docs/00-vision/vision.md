@@ -101,7 +101,7 @@ The world is not deeply simulated, but it is consistent. These are the only prop
 - **The Hollow** — a legend of a vast empty dark below the Sea of Fire. Its creatures, the *Hollow-born*, come up through the rock when deepsilver is taken. They are the game's endgame threat.
 - **The Hillfolk** — human farmers and traders of the lowlands. They send the summer caravan. A few of them are bandits.
 - **The Wildwood** — elves of the old forest. They send the autumn caravan, pay poorly for wooden goods, and grumble about felled trees. They never attack.
-- **The Gloam** — goblins of the twilight passes. They raid: first thieves, then ambushes, then full raids with their **trollkin**. They are the game's recurring threat.
+- **The goblins** — raiders out of the twilight passes. They raid: first thieves, then ambushes, then full raids with their **trollkin**. They are the game's recurring threat.
 - **The Thane** — the hall's elected leader, a position the player assigns. **The Warden** is the militia captain. Both are ordinary dwarves with a title.
 - **The Hearth** — a building placed once per fortress, at the center of the main hall. Dwarves gather at it. Its surroundings' quality lifts every dwarf's baseline mood. It is the emotional and literal center of the fortress.
 

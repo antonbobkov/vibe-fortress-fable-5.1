@@ -1,5 +1,5 @@
 /**
- * T-888: a Gloam warrior outlived its party. On three-years-p4-5 at shift 150 an ambush ended before
+ * T-888: a goblin warrior outlived its party. On three-years-p4-5 at shift 150 an ambush ended before
  * all of it had come (its members trickle in over `ARRIVAL_TICKS`): the members already on the map
  * stood at the edge where they arrived, so a retreat took them off the map at once and the party was
  * `gone`. The members still to come then spawned into the ended party, which nobody thinks for, and

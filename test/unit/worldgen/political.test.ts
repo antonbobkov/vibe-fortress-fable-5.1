@@ -73,7 +73,7 @@ describe('T-M1-03 worldgen: stage 6 civilizations', () => {
     expect(edgeTowardHome({ x: 5, y: 5 }, { x: 5, y: 5 })).toBe('n');
   });
 
-  it('a generated world has four homes on land, the Gloam ringed by dark forest', () => {
+  it('a generated world has four homes on land, the goblins ringed by dark forest', () => {
     const world = generate('civs', WORLD_SIZE_STANDARD, registry);
     const reader = worldReader(world);
     for (const civ of CIVS) {

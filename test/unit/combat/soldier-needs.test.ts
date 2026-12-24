@@ -57,7 +57,7 @@ describe('T-195: soldier needs on duty and training', () => {
     w.game.world.applyCommand({ type: 'SetSquadMembers', squadId: squad.id, members: [dwarf] });
     w.game.world.applyCommand({ type: 'SetSquadMode', squadId: squad.id, mode: 'active' });
 
-    // Spawn a hostile gloam warrior adjacent/near the dwarf
+    // Spawn a hostile goblin warrior adjacent/near the dwarf
     const hostile = w.spawnCreature('gloam_warrior', w.index(21, 20, Z), 'hostile:gloam');
     w.step(5);
 

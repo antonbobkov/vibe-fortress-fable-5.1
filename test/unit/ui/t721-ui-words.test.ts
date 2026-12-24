@@ -112,9 +112,9 @@ describe('T-721 single words the UI draws, and the lists, from the strings table
   it("words a warned party's size band, which 18's reader gives as an id", () => {
     expect([1, 5, 6, 15, 16, 40].map(sizeBandOf)).toEqual(['few', 'few', 'band', 'band', 'horde', 'horde']);
     const coming: ComingParty = { kind: 'raid', civ: 'gloam', sizeBand: 'horde', edge: 'n', arrivalTick: 20 };
-    expect(comingText(strings, registry, coming, 10)).toBe('Coming: a horde of Gloam from the north, today.');
+    expect(comingText(strings, registry, coming, 10)).toBe('Coming: a horde of goblins from the north, today.');
     const rows = withRows({ 'ui.threats.band_horde': 'eine Horde {civ}', 'ui.threats.band_few': 'ein paar {civ}' });
-    expect(comingText(rows, registry, coming, 10)).toBe('Coming: eine Horde Gloam from the north, today.');
-    expect(comingText(rows, registry, { ...coming, sizeBand: 'few' }, 10)).toBe('Coming: ein paar Gloam from the north, today.');
+    expect(comingText(rows, registry, coming, 10)).toBe('Coming: eine Horde goblins from the north, today.');
+    expect(comingText(rows, registry, { ...coming, sizeBand: 'few' }, 10)).toBe('Coming: ein paar goblins from the north, today.');
   });
 });

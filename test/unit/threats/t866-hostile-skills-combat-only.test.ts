@@ -15,7 +15,7 @@ import { TestWorld } from '../../scenarios/test-world';
 
 const COMBAT = ['axe', 'bow', 'crossbow', 'dagger', 'dodge', 'hammer', 'mace', 'pick', 'runecraft', 'shield', 'sling', 'spear', 'sword', 'unarmed', 'armor_use'];
 
-/** A member of a Gloam raid at the given gear tier, made as 18 makes it. */
+/** A member of a goblin raid at the given gear tier, made as 18 makes it. */
 function spawn(seed: string, species: string, role: string, tier: number, captain: boolean): { w: TestWorld; id: EntityId } {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none', startTick: 10 * TICKS_PER_DAY });
   const ent = w.game.world.entities;

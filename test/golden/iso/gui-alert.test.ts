@@ -1,6 +1,6 @@
 /**
  * T-962 picture golden `gui-alert`: the alert moment in graphics mode (24 § Graphical interface ›
- * The alert moment). On the played fixture, with its bandits on the map, a Gloam raid of six
+ * The alert moment). On the played fixture, with its bandits on the map, a goblin raid of six
  * arrives from the east: its banner
  * across the map view's top with the arrival's words, the party, its count and its buttons; the map
  * view's red edges; the raiders' name tags, the view centred on them; and the Threats panel with

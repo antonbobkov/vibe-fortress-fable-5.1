@@ -23,7 +23,7 @@ function setUp(seed: string, peril: number): { w: TestWorld; state: FortressStat
 }
 
 /**
- * T-580: an ambush springs on the dwarves at work outdoors and Gloam outrun a dwarf, so where the
+ * T-580: an ambush springs on the dwarves at work outdoors and goblins outrun a dwarf, so where the
  * schedule preview says ambushes are possible the three-year script digs a workshop hall one level
  * below the halls, down a stair from the west corridor, and builds its workshops there.
  */

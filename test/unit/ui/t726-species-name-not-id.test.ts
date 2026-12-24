@@ -1,6 +1,6 @@
 /**
  * T-726: a creature with no name of its own is shown by its species' name, never by the species id
- * spawn stores as its name (24 § Inspection): a gloam captain's view is titled "gloam captain", and
+ * spawn stores as its name (24 § Inspection): a goblin captain's view is titled "goblin captain", and
  * its tile-list row, hover line and Units All row say the same. A named dwarf and a cow are unchanged.
  * T-728: a party member with no target reads its party's state in the Threats panel's words.
  */
@@ -37,7 +37,7 @@ function setup(seed: string) {
   return { w, f: new FortressScreen(host, keymap, strings) };
 }
 
-/** A gloam raid's member on the map at (20 + k, 20), in its party's `state`. */
+/** A goblin raid's member on the map at (20 + k, 20), in its party's `state`. */
 function raider(w: TestWorld, species: string, k: number, state: string, hostile: Partial<Hostile> = {}): EntityId {
   const id = w.spawnCreature(species, w.index(20 + k, 20, z), 'hostile:gloam');
   const partyId = w.game.world.entities.create('party');
@@ -59,27 +59,27 @@ function view(f: FortressScreen, id: EntityId): string[] {
 }
 
 describe('T-726 a creature without a name of its own is shown by its species\' name', () => {
-  it('a gloam captain\'s view, tile-list row, hover line and Units All row read "gloam captain"', () => {
+  it('a goblin captain\'s view, tile-list row, hover line and Units All row read "goblin captain"', () => {
     const { w, f } = setup('t726-captain');
     const captain = raider(w, 'gloam_captain', 0, 'engage');
     // The data keeps the species id as the name (saves and world hashes hold it).
     expect(w.readers.entities.get(captain, C.Creature)?.name).toBe('gloam_captain');
     const rows = view(f, captain);
-    expect(rows[0]?.startsWith('gloam captain ')).toBe(true);
+    expect(rows[0]?.startsWith('goblin captain ')).toBe(true);
     expect(rows.some((row) => row.includes('gloam_captain'))).toBe(false);
     const tile = w.index(20, 20, z);
-    expect(tileListRows(w.readers, w.game.registry, strings, tile).find((r) => r.target?.kind === 'creature')?.name).toBe('gloam captain');
-    expect(creatureSummary(w.readers, w.game.registry, strings, captain)).toBe('gloam captain, Attacking');
-    expect(tileContents(w.readers, w.game.registry, strings, tile)).toMatch(/^gloam captain, Attacking/);
-    expect(allCreatures(w.readers, w.game.registry).find((r) => r.id === captain)?.name).toBe('gloam captain');
+    expect(tileListRows(w.readers, w.game.registry, strings, tile).find((r) => r.target?.kind === 'creature')?.name).toBe('goblin captain');
+    expect(creatureSummary(w.readers, w.game.registry, strings, captain)).toBe('goblin captain, Attacking');
+    expect(tileContents(w.readers, w.game.registry, strings, tile)).toMatch(/^goblin captain, Attacking/);
+    expect(allCreatures(w.readers, w.game.registry).find((r) => r.id === captain)?.name).toBe('goblin captain');
   });
 
-  it('a second creature on the tile is named by its species too ("· gloam archer")', () => {
+  it('a second creature on the tile is named by its species too ("· goblin archer")', () => {
     const { w } = setup('t726-pair');
     raider(w, 'gloam_captain', 0, 'engage');
     w.spawnCreature('gloam_archer', w.index(20, 20, z), 'hostile:gloam');
     const line = tileContents(w.readers, w.game.registry, strings, w.index(20, 20, z));
-    expect(line).toContain('gloam archer');
+    expect(line).toContain('goblin archer');
     expect(line).not.toContain('_');
   });
 
@@ -93,7 +93,7 @@ describe('T-726 a creature without a name of its own is shown by its species\' n
     const s = surface(COLS, ROWS);
     f.draw(s);
     const rows = s.lines().map((line) => Array.from(line).slice(SIDE + 2).join('').trimEnd());
-    expect(rows[0]?.startsWith('gloam captain ')).toBe(true);
+    expect(rows[0]?.startsWith('goblin captain ')).toBe(true);
     expect(rows).toContain('Out of sight.');
   });
 

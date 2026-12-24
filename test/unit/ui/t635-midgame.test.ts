@@ -72,7 +72,7 @@ describe('T-635 a creature in a line is named by its species, never its content 
     const log = announcer(w);
     const archer = w.spawnCreature('gloam_archer', w.index(11, 10, z), 'hostile:gloam');
     const hit = { type: 'AttackResolved', attackerId: archer, defenderId: 987654, part: 'torso', damageType: 'pierce', amount: 13, outcome: 'hit' } as unknown as GameEvent;
-    expect(log.announce(hit, w.readers, 1)?.line.text).toBe('A gloam archer hits a creature: 13 pierce.');
+    expect(log.announce(hit, w.readers, 1)?.line.text).toBe('A goblin archer hits a creature: 13 pierce.');
   });
 
   it('the Jobs panel capitalises a job without a string of its own and names a hunted animal by its species', () => {
@@ -93,7 +93,7 @@ describe('T-635 a raid says where it comes from, once', () => {
     const { w } = setup('t635-warning');
     const log = announcer(w);
     const warning = { type: 'ThreatWarning', kind: 'raid', civ: 'gloam', sizeBand: 'band', edge: 'n' } as unknown as GameEvent;
-    expect(log.announce(warning, w.readers, 1)?.line.text).toBe('A band of Gloam raiders has been seen at the northern edge. They will come tomorrow.');
+    expect(log.announce(warning, w.readers, 1)?.line.text).toBe('A band of goblin raiders has been seen at the northern edge. They will come tomorrow.');
   });
 
   it('a raid, a siege and bandits name their edge; a thief comes unannounced', () => {
@@ -104,16 +104,16 @@ describe('T-635 a raid says where it comes from, once', () => {
     const log = announcer(w);
     const arrived = (kind: string, edge: string, tick: number) =>
       log.announce({ type: 'RaidArrived', partyId: tick, kind, size: 9, tile: 0, edge } as unknown as GameEvent, w.readers, tick);
-    expect(arrived('raid', 'n', 1)?.line.text).toBe('A Gloam raid has come from the north!');
+    expect(arrived('raid', 'n', 1)?.line.text).toBe('A goblin raid has come from the north!');
     expect(arrived('raid', 'n', 1)?.line.severity).toBe('danger');
-    expect(arrived('siege', 'e', 2)?.line.text).toBe('A Gloam siege has come from the east!');
+    expect(arrived('siege', 'e', 2)?.line.text).toBe('A goblin siege has come from the east!');
     expect(arrived('bandits', 'w', 3)?.line.text).toBe('Hillfolk bandits have come from the west!');
     expect(arrived('thief', 'n', 4)).toBeNull();
   });
 });
 
 describe('T-635 a kill order on a shared tile takes the raider', () => {
-  it('a dog fighting a gloam warrior on its tile: the order names the warrior', () => {
+  it('a dog fighting a goblin warrior on its tile: the order names the warrior', () => {
     const f = setup('t635-kill');
     f.w.submit({ type: 'CreateSquad', name: 'The Hearthguard' });
     f.w.step(1);

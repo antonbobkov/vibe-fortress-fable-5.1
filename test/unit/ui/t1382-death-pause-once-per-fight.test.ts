@@ -45,7 +45,7 @@ function setup(seed: string, dwarves = 5) {
   const dwarf = w.game.registry.table('creatures').index('dwarf');
   const blow = (defender: EntityId): GameEvent => ({ type: 'AttackResolved', attackerId: raider, defenderId: defender, part: 0, damageType: 'cut', amount: 1, outcome: 'hit' } as unknown as GameEvent);
   const died = (k: number, cause = 'killed'): GameEvent => ({
-    type: 'CreatureDied', id: ids[k], cause, killerId: cause === 'killed' ? raider : 0, ...(cause === 'killed' ? { killerName: 'Gloam warrior' } : {}),
+    type: 'CreatureDied', id: ids[k], cause, killerId: cause === 'killed' ? raider : 0, ...(cause === 'killed' ? { killerName: 'goblin warrior' } : {}),
     tile: w.index(10 + k, 10, z), species: dwarf, name: names[k], faction: 'fortress',
   } as unknown as GameEvent);
   const texts = (): string[] => screen.log.lines.map((l) => l.text);

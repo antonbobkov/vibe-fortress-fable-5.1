@@ -8,7 +8,7 @@ This document describes the game as the player lives it, from the main menu to t
 
 1. **Main menu** — New world, Continue, Load, Legends (past fortresses), Settings, About.
 2. **World generation** — seed, world size (small / standard / large), and a live preview that fills in as generation runs. Takes about two seconds.
-3. **World map** — the whole world as a colored ASCII map. The cursor shows each region's biome, elevation, rivers, wealth, peril, temper, special traits, and nearest neighbors (Mountainhome, Hillfolk, Wildwood, Gloam). A filter panel highlights regions matching chosen criteria. This is the difficulty selection.
+3. **World map** — the whole world as a colored ASCII map. The cursor shows each region's biome, elevation, rivers, wealth, peril, temper, special traits, and nearest neighbors (Mountainhome, Hillfolk, Wildwood, Goblins). A filter panel highlights regions matching chosen criteria. This is the difficulty selection.
 4. **Embark** — a budget in marks, seven dwarves with editable names and skill points, a supply list with prices, animals, and presets (Balanced, Miner's Guild, Farmstead, Warband). The fortress is named here.
 5. **Fortress** — the main game screen. The map fills the window; a status bar runs along the bottom; a sidebar opens on the right when a panel is active. Everything else in this document happens here.
 6. **Legend** — shown when a fortress ends: years survived, peak population, deepest level, wealth, notable events, cause of end.
@@ -35,9 +35,9 @@ In spring the Mountainhome caravan brings picks, an anvil and news. The first im
 
 The player digs deeper. Granite and marble. Gems in clusters. A vein of malachite. The first cavern is breached at around level 20: a fungal forest, a cave lake, glowing beetles, and, within a few days, a cave crawler that kills a war dog. The player walls the breach with a door and a lever-operated hatch.
 
-A smelter and a forge go up next to a stockpile of ore and charcoal. Bronze first, then iron. Two dwarves are assigned to a squad under the Warden with iron mail and axes. They spar at the barracks. A Gloam thief is spotted stealing a barrel; the alert flashes; the squad chases it off.
+A smelter and a forge go up next to a stockpile of ore and charcoal. Bronze first, then iron. Two dwarves are assigned to a squad under the Warden with iron mail and axes. They spar at the barracks. A goblin thief is spotted stealing a barrel; the alert flashes; the squad chases it off.
 
-Summer: the Hillfolk caravan. Autumn: the first real raid is announced a day ahead. "A band of Gloam raiders has been seen at the eastern edge." The player pulls the lever and raises the drawbridge. Eight goblins cross the moat's edge, find no way in, take bolts from the fortifications, and leave with two dead. The dwarves gain proud thoughts. The player has learned that the map is a weapon.
+Summer: the Hillfolk caravan. Autumn: the first real raid is announced a day ahead. "A band of goblin raiders has been seen at the eastern edge." The player pulls the lever and raises the drawbridge. Eight goblins cross the moat's edge, find no way in, take bolts from the fortifications, and leave with two dead. The dwarves gain proud thoughts. The player has learned that the map is a weapon.
 
 ## Years three and four
 
@@ -62,7 +62,7 @@ A fortress ends when every dwarf is dead ("The hall falls silent") or when the p
 There are no difficulty sliders. The world map's four visible axes are the difficulty setting:
 
 - **Wealth** (0–4): how rich the rock is in ore and gems, and whether there is a volcano or shallow magma.
-- **Peril** (0–4): how near the Gloam are, how soon and how large raids come, how dangerous the caverns are.
+- **Peril** (0–4): how near the goblins are, how soon and how large raids come, how dangerous the caverns are.
 - **Temper** (0–4): how harsh the weather is: long winters, storms, heat, short growing seasons.
 - **Biome**: what grows, what lives there, what the surface is made of.
 

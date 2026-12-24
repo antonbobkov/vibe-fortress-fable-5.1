@@ -22,13 +22,13 @@ import { keymap, press, strings } from './ui-fixture';
 
 const z = FLAT_TEST_SURFACE_Z;
 const LAYOUT = computeLayout(80, 42, true);
-const DANGER: LogLine = { tick: 0, severity: 'danger', text: 'A Gloam siege has come from the north!', count: 1 };
+const DANGER: LogLine = { tick: 0, severity: 'danger', text: 'A goblin siege has come from the north!', count: 1 };
 
 interface Threat { onMap: boolean; coming: boolean }
 
 /**
  * A fortress of three dwarves in an Active squad, at `alert`, with a host that records the
- * questions it is asked and the game menu it is asked to open. `threat` says whether a Gloam party
+ * questions it is asked and the game menu it is asked to open. `threat` says whether a goblin party
  * is on the map (three warriors at the map's far side, looting) and whether a siege is announced:
  * the threats reader is the world's with its parties and warnings replaced.
  */
@@ -153,7 +153,7 @@ describe('T-768 lowering the alert under a threat asks first', () => {
     const { asked, keys, alertNow } = setup('t768-ask', 'hearth', { onMap: true, coming: false });
     keys('m', '1');
     expect(asked.map((a) => a.id)).toEqual(['c_lower_alert']);
-    expect(strings.get(`confirm.${asked[0]!.id}`, asked[0]!.params)).toBe('Active: Gloam siege, 3, waiting. Lower the alert to Calm?');
+    expect(strings.get(`confirm.${asked[0]!.id}`, asked[0]!.params)).toBe('Active: goblin siege, 3, waiting. Lower the alert to Calm?');
     asked[0]!.answer(false);
     keys();
     expect(alertNow()).toBe('hearth');
@@ -186,7 +186,7 @@ describe('T-768 lowering the alert under a threat asks first', () => {
     const { asked, keys, alertNow } = setup('t768-coming', 'hearth', { onMap: false, coming: true });
     keys('m', '2');
     expect(asked.map((a) => a.id)).toEqual(['c_lower_alert_coming']);
-    expect(strings.get(`confirm.${asked[0]!.id}`, asked[0]!.params)).toBe('Coming: a Gloam siege, a horde, from the north, today. Lower the alert to Watchful?');
+    expect(strings.get(`confirm.${asked[0]!.id}`, asked[0]!.params)).toBe('Coming: a goblin siege, a horde, from the north, today. Lower the alert to Watchful?');
     asked[0]!.answer(true);
     keys();
     expect(alertNow()).toBe('watchful');

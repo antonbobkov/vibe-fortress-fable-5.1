@@ -57,7 +57,7 @@ Creature behavior is split by owner: dwarves are driven by 10 (which defers to 1
 - Biome is a lookup on temperature band × rainfall band × elevation band.
 - Rivers start in high, wet regions and follow descending elevation to the sea; each region records inflow and outflow edges.
 - Geology class (sedimentary, igneous, metamorphic, mixed) is noise-driven; wealth rises with igneous and metamorphic rock, volcanoes and a random bonus.
-- Civilizations occupy territories seeded on suitable biomes: Mountainhome on mountains, Hillfolk on grassland, Wildwood on forest, Gloam on badlands and dark forest. Peril rises with proximity to the Gloam and with cavern richness; temper rises with biome extremity and elevation.
+- Civilizations occupy territories seeded on suitable biomes: Mountainhome on mountains, Hillfolk on grassland, Wildwood on forest, Goblins on badlands and dark forest. Peril rises with proximity to the goblins and with cavern richness; temper rises with biome extremity and elevation.
 - Traits are assigned to a small percentage of regions with biome and rating requirements.
 
 **Reads.** Content: regions-biomes-and-traits. **Emits.** `WorldGenerated`.

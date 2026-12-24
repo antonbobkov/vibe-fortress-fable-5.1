@@ -1,7 +1,7 @@
 [
   {
     "id": "gloam",
-    "stem": "Gloam",
+    "stem": "Goblin",
     "points": 4,
     "test": {
       "species": [
@@ -18,7 +18,7 @@
         "trollkin"
       ]
     },
-    "phrase": "the Gloam",
+    "phrase": "goblins",
     "roads": [
       "vault",
       "trader",

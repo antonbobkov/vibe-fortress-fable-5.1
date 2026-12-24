@@ -1,6 +1,6 @@
 /**
  * A creature's name as the screens show it (24 § Inspection): its own name, else its species' name
- * ("gloam captain", "cow"). Spawn gives a creature it names nothing its species' id as its
+ * ("goblin captain", "cow"). Spawn gives a creature it names nothing its species' id as its
  * `Creature.name` (`gloam_captain`); saves and world hashes hold that, so the id stays in the data
  * and is read here as no name at all.
  */
@@ -27,7 +27,7 @@ export function hasOwnName(registry: Registry, c: NamedCreature | undefined): bo
   return row === undefined || (c.name !== row.id && c.name !== row.name);
 }
 
-/** A creature's name as shown: its own, else its species' name ("gloam captain"); '' for none. */
+/** A creature's name as shown: its own, else its species' name ("goblin captain"); '' for none. */
 export function creatureName(registry: Registry, c: NamedCreature | undefined): string {
   if (c === undefined) return '';
   if (hasOwnName(registry, c)) return c.name;

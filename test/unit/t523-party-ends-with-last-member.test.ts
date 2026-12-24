@@ -1,7 +1,7 @@
 /**
  * T-523: a party ends on the tick its last member dies. A retreating party skipped the casualty
  * check, so it ended only at its next think (every THREATS_CADENCE ticks), and the invariant
- * `party.active-with-no-living-member` could sample it in that gap (sweep p2-6, a gloam ambush).
+ * `party.active-with-no-living-member` could sample it in that gap (sweep p2-6, a goblin ambush).
  */
 import { describe, it, expect } from 'vitest';
 import { C } from '@core/components';

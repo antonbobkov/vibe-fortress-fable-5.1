@@ -401,7 +401,7 @@ Long fortress fixtures select trade quantities against the integer available off
 
 | id | Scenario | Expected |
 |---|---|---|
-| `bone_raise` | a caller of an engaged raid with a wand of raising, a dead gloam warrior in its cap 4 tiles off, a fortress dwarf far to the east | one `Raised` with `first`; the corpse is gone and the risen wears the cap, holds no weapon, has no party and fades within a day; 3 rune spent; it walks east; struck down it leaves one `bone_pile` and the cap, and no corpse. A party in `loiter` raises too, one in `approach` does not |
+| `bone_raise` | a caller of an engaged raid with a wand of raising, a dead goblin warrior in its cap 4 tiles off, a fortress dwarf far to the east | one `Raised` with `first`; the corpse is gone and the risen wears the cap, holds no weapon, has no party and fades within a day; 3 rune spent; it walks east; struck down it leaves one `bone_pile` and the cap, and no corpse. A party in `loiter` raises too, one in `approach` does not |
 | `bone_caps` | six bodies about one caller, its risen killed as they stand | never more than `MAX_SUMMONS_PER_CASTER` at once; four raisings, then its rune is spent |
 | `bone_not_raisable` | the bodies of a dog, a troll and a restless dead, a dwarf's child, a warrior in a box, a warrior left to rot | none can be raised; a warrior on the ground can, until it is bones |
 | `bone_caller_dies` | the caller dies; is caged; is gone from the map | its risen has faded within the hour each time, and one `RisenReleased` gives the reason; the dead caller's wand carries no spell |

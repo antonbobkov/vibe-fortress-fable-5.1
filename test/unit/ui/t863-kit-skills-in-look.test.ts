@@ -36,7 +36,7 @@ function setup(seed: string) {
   return { w, f: new FortressScreen(host, keymap, strings) };
 }
 
-/** A Gloam raid at peril 2 (gear tier 2) of a warrior, a rockgnaw and a hexer, made as 18 makes them. */
+/** A goblin raid at peril 2 (gear tier 2) of a warrior, a rockgnaw and a hexer, made as 18 makes them. */
 function raid(w: TestWorld): { warrior: EntityId; rockgnaw: EntityId; hexer: EntityId } {
   const ent = w.game.world.entities;
   const partyId = ent.create('party');
@@ -80,7 +80,7 @@ describe('T-863 Look lists only the skills a creature has a use for', () => {
     expect(rows.some((row) => /Brewing|Gem cutting|Animal care/.test(row))).toBe(false);
   });
 
-  it('a gloam warrior lists the fighting skills of its kit, and no craft', () => {
+  it('a goblin warrior lists the fighting skills of its kit, and no craft', () => {
     const { w, f } = setup('t863-warrior');
     const { warrior } = raid(w);
     const ent = w.game.world.entities;

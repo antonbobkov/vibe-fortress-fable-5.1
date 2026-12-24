@@ -36,7 +36,7 @@ function ring(w: TestWorld, wall: (t: TileIndex) => void, gate: boolean): void {
 const natural = (w: TestWorld) => (t: TileIndex): void => { w.carve(t, TileKind.Wall); w.setBuildingBlock(t, true); };
 const built = (w: TestWorld, material = 'granite') => (t: TileIndex): void => { w.build('wall', t, material); };
 
-/** A siege at (24, 8): a gloam captain leading and two ram trollkin, every one spawned now. */
+/** A siege at (24, 8): a goblin captain leading and two ram trollkin, every one spawned now. */
 function siege(w: TestWorld): { partyId: EntityId; crew: EntityId[]; leader: EntityId } {
   const entities = w.game.world.entities;
   const partyId = entities.create('party');
@@ -139,7 +139,7 @@ describe('T-822 the ram', () => {
   });
 
   it('leaves a door alone whose both sides the party already holds', () => {
-    // A gatehouse: its north door open (the Gloam pass it, the ram's trollkin cannot), its south door
+    // A gatehouse: its north door open (the goblins pass it, the ram's trollkin cannot), its south door
     // locked, and an inner gate of rock with a locked door the crew cannot come to. Breaking the
     // south door would gain nothing: outside and gatehouse are already the party's.
     const w = new TestWorld({ world: 'flat-test', seed: 't822-held', embark: 'none' });

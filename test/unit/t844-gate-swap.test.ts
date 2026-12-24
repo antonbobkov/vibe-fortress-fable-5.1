@@ -96,7 +96,7 @@ describe('T-846 the gate doors witness', () => {
 
 describe('T-1211 a gate door lost any other way', () => {
   it('excuses a door a blast of any cause took, for GATE_WALL_REBUILD_TICKS', () => {
-    // On `three-years-p4-6` at shift 150 a Gloam porter's keg went off by a fire as its blaster packed the north door: cause `fire`, not `hostile`.
+    // On `three-years-p4-6` at shift 150 a goblin porter's keg went off by a fire as its blaster packed the north door: cause `fire`, not `hostile`.
     const g = crewed('t1211-fire');
     checkFortressDefense(g.w, g.state);
     (g.w.game.world.scheduler.byId('14') as BuildingsSystem).buildings.remove(g.north);

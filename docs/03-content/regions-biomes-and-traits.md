@@ -14,7 +14,7 @@ Rows are temperature bands, columns rain bands; the elevation band overrides: `o
 | warm | `desert` | `savanna` | `temperate_forest` | `wetland` |
 | hot | `desert` | `badlands` | `savanna` | `tropical_forest` |
 
-`dark_forest` is painted around the Gloam home (01). The civilisation species wildcard `gloam_*` uses `gloam_warrior` as its representative species.
+`dark_forest` is painted around the goblin home (01). The civilisation species wildcard `gloam_*` uses `gloam_warrior` as its representative species.
 
 ## Biomes
 
@@ -104,7 +104,7 @@ Columns: `freq` permille among eligible regions; `companion` whether a second tr
 | `mountainhome` | the Mountainhome | `dwarf` | `mountain`, `alpine` near the largest mountain cluster | spring (from year 2) | no | `trader_mountainhome` | `☺` | immigration source |
 | `hillfolk` | the Hillfolk | `human` | `temperate_grassland`, `savanna` with a river | summer | bandits only | `trader_hillfolk` | `☺` | |
 | `wildwood` | the Wildwood | `elf` | largest `temperate_forest` or `tropical_forest` | autumn | no | `trader_wildwood` | `☺` | dislikes wood goods |
-| `gloam` | the Gloam | `gloam_*` | `badlands`, `taiga`; paints `dark_forest` | none | yes | `hostile` | `G` | the raider civilization |
+| `gloam` | the Goblins | `gloam_*` | `badlands`, `taiga`; paints `dark_forest` | none | yes | `hostile` | `G` | the raider civilization |
 
 ## Weather
 

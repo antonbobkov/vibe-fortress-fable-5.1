@@ -50,7 +50,7 @@ A thief's size follows the formula above like every kind's; at perils 0 to 3 it 
 | 1 | year 1 autumn | 90–180 | 2 | 0.05 | 4 |
 | 2–4 | year 1 autumn | 120–240 | 3 | 0.05 | 5 |
 
-### Ambushes (Gloam warriors and archers; no warning)
+### Ambushes (goblin warriors and archers; no warning)
 
 | Peril | earliest | interval | base | perRenown | max |
 |---|---|---|---|---|---|
@@ -69,7 +69,7 @@ A thief's size follows the formula above like every kind's; at perils 0 to 3 it 
 | 3 | year 1 autumn | 56–112 | 8 | 0.35 | 20 |
 | 4 | year 1 autumn | 42–84 | 10 | 0.40 | 24 |
 
-### Sieges (warning 1 day; Gloam plus trollkin; never in winter at a region peril ≤ 2)
+### Sieges (warning 1 day; goblins plus trollkin; never in winter at a region peril ≤ 2)
 
 | Peril | earliest | interval | base | perRenown | max | trollkin |
 |---|---|---|---|---|---|---|
@@ -93,7 +93,7 @@ One row a kind of dead ([18](../02-systems/18-threats-monsters-and-raids.md) § 
 
 ### Trait modifiers
 
-`twilight_pass`: all Gloam intervals × 0.5. `serene_vale`: only thieves, at the peril 0 row. Region peril 0 with `serene_vale` never sees bandits.
+`twilight_pass`: all goblin intervals × 0.5. `serene_vale`: only thieves, at the peril 0 row. Region peril 0 with `serene_vale` never sees bandits.
 
 ## Party composition
 

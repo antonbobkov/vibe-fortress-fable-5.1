@@ -12,7 +12,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import { spawnHostileMember } from '@systems/threats/parties';
 import { TestWorld } from '../../scenarios/test-world';
 
-/** A hearth hall over x 14–26, y 14–26 with a dwarf in it, and a Gloam warrior attacking the dwarf at `raiderAt`. */
+/** A hearth hall over x 14–26, y 14–26 with a dwarf in it, and a goblin warrior attacking the dwarf at `raiderAt`. */
 function hall(seed: string, alert: boolean, raiderX: number, raiderY: number) {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
   w.build('hearth', w.index(20, 20, Z), 'granite');

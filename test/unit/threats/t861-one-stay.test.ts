@@ -34,7 +34,7 @@ function walledWithDoor(w: TestWorld, lo: number, hi: number): EntityId {
   return door;
 }
 
-/** A raid of three Gloam warriors (none breaks doors) just outside the north door at (24, 19). */
+/** A raid of three goblin warriors (none breaks doors) just outside the north door at (24, 19). */
 function raid(w: TestWorld): Party {
   const entities = w.game.world.entities;
   const partyId = entities.create('party');

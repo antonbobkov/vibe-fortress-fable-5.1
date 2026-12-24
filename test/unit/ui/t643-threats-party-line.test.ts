@@ -59,13 +59,13 @@ function activeLine(f: Fixture): string {
 describe('T-643 the Threats panel names a party and says what it is doing', () => {
   it('each state in words: coming, attacking, waiting, leaving', () => {
     const f = setup('t643-states', 'raid', 10, 'approach');
-    expect(activeLine(f)).toBe('Active: Gloam raid, 10, coming');
+    expect(activeLine(f)).toBe('Active: goblin raid, 10, coming');
     party(f).state = 'engage';
-    expect(activeLine(f)).toBe('Active: Gloam raid, 10, attacking');
+    expect(activeLine(f)).toBe('Active: goblin raid, 10, attacking');
     party(f).state = 'loiter';
-    expect(activeLine(f)).toBe('Active: Gloam raid, 10, waiting');
+    expect(activeLine(f)).toBe('Active: goblin raid, 10, waiting');
     party(f).state = 'retreat';
-    expect(activeLine(f)).toBe('Active: Gloam raid, 10, leaving');
+    expect(activeLine(f)).toBe('Active: goblin raid, 10, leaving');
   });
 
   it('a loitering party with loot in a member\'s hands is looting; loot no member holds is not', () => {
@@ -85,12 +85,12 @@ describe('T-643 the Threats panel names a party and says what it is doing', () =
     f.w.game.world.entities.destroy(f.members[7]!);
     f.w.game.world.entities.destroy(f.members[8]!);
     f.w.game.world.entities.get(f.members[9]!, C.Creature)!.cagedIn = 1;
-    expect(activeLine(f)).toBe('Active: Gloam raid, 7 of 10, attacking');
+    expect(activeLine(f)).toBe('Active: goblin raid, 7 of 10, attacking');
   });
 
   it('a siege, a thief and the restless dead are named as the log names them', () => {
     const siege = setup('t643-siege', 'siege', 3, 'retreat');
-    expect(activeLine(siege)).toBe('Active: Gloam siege, 3, leaving');
+    expect(activeLine(siege)).toBe('Active: goblin siege, 3, leaving');
     const thief = setup('t643-thief', 'thief', 1, 'approach');
     expect(activeLine(thief)).toBe('Active: thief, 1, coming');
     const restless = setup('t643-restless', 'restless', 2, 'engage');
