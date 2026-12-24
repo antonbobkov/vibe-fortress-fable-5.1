@@ -723,6 +723,16 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.ice_melted` | "The ice walls of {place} have melted." |
 | `announce.roost_found` | "Bats. Hundreds of them. {dwarf} counted." |
 | `announce.flier_swooped` | "{a_species_cap} swoops out of the sky at {dwarf}!" |
+| `announce.sentry.hidden` | "The {animals} are {verb} by {near}: something hides there." |
+| `announce.sentry.dangerous` | "The {animals} are {verb} by {near}: they have seen {target}." |
+| `announce.sentry.stranger` | "The {animals} are {verb}. It is {who}." |
+| `announce.herald_gathered` | "{animals_cap} gather at {edge}." |
+| `announce.animal_habit.eat` | "{a_species_cap} has eaten {thing} in {place}." |
+| `announce.animal_habit.nest` | "{a_species_cap} has taken {thing} to its nest." |
+| `announce.animal_habit.carry_off` | "{a_species_cap} is dragging off {thing}." |
+| `announce.animal_habit.strip` | "{animals_cap} have picked {thing} clean." |
+| `announce.animal_habit.body_taken` | "{a_species_cap} is dragging off the body of {name}!" |
+| `announce.vermin_seen` | "There are {animals} in the larder: {barrels\|barrel\|barrels} would hold what lies loose." |
 | `announce.miasma_from` | "Miasma spreads from {what} in {place}." |
 | `announce.miasma_rotten` | "{n} rotten {material}" |
 | `announce.miasma_corpse` | "a rotting {species} corpse" |
@@ -946,6 +956,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `m_mere_quiet` | `MereQuiet` | "The black mere went quiet." |
 | `m_first_artifact` | first `ArtifactGained` | "{name} was the hall's first artifact." |
 | `m_inspired_work` | first `ArtifactMade` | "A work of inspiration was made." |
+| `m_great_beast` | first `BeastLeft` | "A great beast came to the hall and went." |
 
 ## Confirmations
 

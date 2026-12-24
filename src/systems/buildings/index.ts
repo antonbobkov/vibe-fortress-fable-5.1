@@ -297,6 +297,12 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       const engine = event['engine'] === true;
       const ram = event['ram'] === true || engine;
       const strikes = typeof event['strikes'] === 'number' && event['strikes'] > 0 ? event['strikes'] : ram ? RAM_STRIKES : 1;
+      // 08 § Habits, `eats_metal`: a door (or hatch) eaten is gone at once, and nobody broke it.
+      if (event['eaten'] === true) {
+        this.doorBreakProgress.delete(doorId);
+        if (b?.state === 'built') this.buildings.remove(doorId);
+        return;
+      }
       const need = b === undefined || b.state !== 'built' ? 0 : breakTicksOf(b, ram, _ctx.registry) * RAM_STRIKES;
       if (b !== undefined && need > 0) {
         const progress = (this.doorBreakProgress.get(doorId) ?? 0) + strikes;

@@ -201,6 +201,8 @@ const SCHEDULE_SECTIONS = [
   ['Ambushes', 'ambush', 0],
   ['Raids', 'raid', 1],
   ['Sieges', 'siege', 1],
+  // A chance and no size, and the warning is the beast's own (18 § Great beasts).
+  ['Great beasts', 'beast', 1],
 ];
 
 /** "year 2 spring" / "year 1 spring day 14" / "—". */
@@ -241,7 +243,7 @@ export function exportThreatSchedules() {
       const earliest = parseEarliest(row.earliest);
       const interval = range(row.interval) ?? [0, 0];
       const sizeRange = range(row.size);
-      const extra = isBlank(row.trollkin) ? undefined : { trollkin: plain(row.trollkin) };
+      const extra = !isBlank(row.rest) ? { restDays: int(row.rest) } : isBlank(row.trollkin) ? undefined : { trollkin: plain(row.trollkin) };
       for (const peril of perilRange(row.Peril)) {
         out.push(
           compact({

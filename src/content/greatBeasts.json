@@ -1,0 +1,45 @@
+[
+  {
+    "id": "hill_giant",
+    "species": "hill_giant",
+    "biomes": [
+      "taiga",
+      "mountain",
+      "temperate_hills",
+      "cold_steppe"
+    ],
+    "peril": 1,
+    "weight": 30,
+    "seasons": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "warningDays": 2,
+    "stayDays": 3,
+    "aim": "larder",
+    "perDay": 30,
+    "sated": [
+      {
+        "what": "food",
+        "count": 40
+      },
+      {
+        "what": "drink",
+        "count": 40
+      }
+    ],
+    "livestock": {
+      "perDay": 1,
+      "maxSize": 120,
+      "fromDay": 2
+    },
+    "asleep": "night",
+    "sack": {
+      "count": 3,
+      "min": 50,
+      "max": 200
+    }
+  }
+]

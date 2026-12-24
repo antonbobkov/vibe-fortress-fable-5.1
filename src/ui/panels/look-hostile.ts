@@ -70,17 +70,19 @@ export function hostileFields(ctx: HostileContext, id: EntityId): HostileField[]
   if (party !== undefined && threats !== null) {
     // The Threats panel's words, counting only the members the map does not hide.
     const count = partyCountWords(strings, readers, party, (m) => !hidden(readers, m));
-    row('party', text(strings.get('ui.look.hostile.party', { party: partyWords(strings, ctx.registry, party, readers), count, doing: partyDoingWords(strings, readers, party, ctx.registry) })));
+    row('party', text(party.purpose === 'beast' ? strings.get('ui.look.hostile.beast', { party: partyWords(strings, ctx.registry, party), doing: partyDoingWords(strings, readers, party, ctx.registry) })
+      : strings.get('ui.look.hostile.party', { party: partyWords(strings, ctx.registry, party, readers), count, doing: partyDoingWords(strings, readers, party, ctx.registry) })));
     const morale = party.state === 'retreat' ? '' : threats.moraleWord(hostile.partyId);
     if (morale !== '') row('morale', text(morale));
   }
   const role = roleWords(strings, hostile.keeper === undefined ? hostile.role : 'keeper');
-  const leads = party !== undefined && party.leaderId === id;
+  const leads = party !== undefined && party.purpose !== 'beast' && party.leaderId === id;
   row('role', text(leads ? strings.get('ui.look.hostile.leads', { role }) : role));
-  if (party !== undefined && !leads && party.leaderId !== 0 && readers.entities.alive(party.leaderId) && ctx.shown(party.leaderId)) {
+  if (party !== undefined && !leads && party.leaderId !== 0 && party.leaderId !== id && readers.entities.alive(party.leaderId) && ctx.shown(party.leaderId)) {
     row('leader', creatureSpan(ctx, party.leaderId));
   }
-  const state = [strings.get('ui.look.hostile.hostile')];
+  // 18 § Great beasts: one let be is no foe yet.
+  const state = [strings.get(hostile.quiet === true ? 'ui.look.hostile.quiet' : 'ui.look.hostile.hostile')];
   if (hostile.breakingDoorId !== 0) state.push(strings.get('ui.look.hostile.door'));
   const carries = party !== undefined && party.loot.some((item) => (readers.entities.get(item, C.Item)?.carriedBy ?? party.animalCarriers?.[item] ?? 0) === id);
   if (carries) state.push(strings.get('ui.look.hostile.loot'));

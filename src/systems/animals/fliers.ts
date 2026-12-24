@@ -254,6 +254,8 @@ export function thinkFlier(host: BrainHost, ctx: TickContext, id: EntityId, w: W
   const temper = host.facts.temperOf(species);
   const dweller = roostsAt(host, species);
   const predator = temper === 'aggressive';
+  // 08 § Habits: whatever took it from its errand, it drops what it carried.
+  if (next.forage !== undefined && next.state !== 'forage') host.foraging?.giveUp(ctx, host, id, next);
 
   // Hurt below its flee percent: a roost flier goes home to its roost, any other leaves the map.
   if (next.state !== 'leave' && next.state !== 'flee' && woundedToFlee(host, id)) {
@@ -321,6 +323,12 @@ export function thinkFlier(host: BrainHost, ctx: TickContext, id: EntityId, w: W
       return next;
     }
   }
+  // 08 § Habits, `forage`: an errand is finished before it rests; one is begun by its waking hours.
+  if (next.state === 'forage') {
+    if (host.foraging?.think(host, ctx, id, next) !== true) flyOn(host, ctx, id, next);
+    return next;
+  }
+  if (host.foraging?.start(host, ctx, id, next) === true) return next;
   if (isRestTime(host, species)) {
     delete next.swoopUntil;
     // A roost flier sleeps at its roost; any other comes down to the ground under it.

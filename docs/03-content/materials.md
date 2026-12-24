@@ -87,6 +87,7 @@ All wood is burnable and melts (burns) at 300 °C for the melting rule. Wood's w
 | `horn` | horn | bone | 3 | 120 | `horn_gray` | horn bows, drinking horns, scale |
 | `ivory` | ivory | bone | 13 | 180 | `ivory_cream` | a craft of it is worth about 40 |
 | `soap` | soap | liquid | 3 | 100 | `soap_white` | tallow and potash boiled at the kitchen; a hospital supply |
+| `cinder_shell` | cinder shell | shell | 30 | 130 | `garnet_red` | the slag crab's shell; as armour it lets 50% of fire through to the part it covers |
 
 ## Salt
 
@@ -213,6 +214,7 @@ Fuels (bar materials): `coal` (value 5, density 130, burns), `charcoal` (value 3
 | `hollow_ichor` | hollow ichor | liquid | 60 | `hollow_violet` | |
 | `spider_venom` | spider venom | liquid | 20 | `lizard_green` | |
 | `ember_gland` | ember gland | liquid | 25 | `ember_orange` | |
+| `giant_knuckle` | giant's knuckle | bone | 300 | `bone_white` | |
 
 A wyrmscale, a hollow ichor, a spider venom and an ember gland are items made of the material that shares their id ([items.md](items.md) § Medical and herbs), so one of each is worth 80, 60, 20 and 25 (*unmeasured*). Wyrmscale does not burn in magma.
 

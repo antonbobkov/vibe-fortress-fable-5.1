@@ -116,6 +116,10 @@ function parseFlags(cell, sid) {
       mindless: words.has('mindless') ? true : undefined,
       bloodless: words.has('bloodless') ? true : undefined,
       bodiless: words.has('bodiless') ? true : undefined,
+      // 08 § Fauna and § Vermin: the later animals, the hall's vermin, and what hunts them.
+      fauna: words.has('fauna') ? true : undefined,
+      vermin: words.has('vermin') ? true : undefined,
+      ratter: words.has('ratter') ? true : undefined,
       noCorpse: /\bno corpse\b/.test(plain(cell)) ? true : undefined,
       ownColor: /\bown colour\b/.test(plain(cell)) ? true : undefined,
     }),
@@ -181,6 +185,8 @@ const FACTION_BY_SECTION = {
   'Dwarves and traders': (sid) =>
     sid === 'dwarf' ? 'fortress' : sid === 'human' ? 'trader:hillfolk' : 'trader:wildwood',
   'Domestic animals': () => 'fortress',
+  // 08 § Vermin: what lives in the hall on the food left loose.
+  'Vermin (owned by 08)': () => 'wild',
   'Wild surface animals': () => 'wild',
   'Cavern fauna (non-hostile; owned by 08)': () => 'wild',
   // 22 § Flight: the bats of the roosts and the crag eagle.
@@ -191,6 +197,8 @@ const FACTION_BY_SECTION = {
     sid === 'hillfolk_bandit' ? 'hostile:hillfolk' : sid === 'restless_dead' || sid === 'revenant' || sid === 'drowned_dead' || sid === 'barrow_wight' ? 'wild' : 'hostile:gloam',
   // T-825: beasts a goblin party drives (the rockgnaw), members of the party while chained.
   'Beasts of the goblins (owned by 18)': () => 'hostile:gloam',
+  // 18 § Great beasts: nobody's but their own.
+  'Great beasts (owned by 18)': () => 'hostile:beast',
   // The risen are the goblins': what a bone-caller raises (25 § Summons).
   'Summons (owned by 25)': (sid) => (sid === 'risen' ? 'hostile:gloam' : 'fortress'),
   // 10 § The lingering: the dead who have not left.
@@ -328,6 +336,7 @@ export function exportCreatures() {
           remains: remains.get(sid),
           butcherParts: butcherParts.get(sid),
           herd: herds.get(sid),
+          habit: isBlank(row.habit) ? undefined : id(row.habit),
           roost: roosts.get(sid),
           coldC: coldC.get(sid),
           glyph: glyph(row.glyph),
@@ -350,4 +359,43 @@ export function exportCreatures() {
     if (!out.some((c) => c.id === sid)) throw new Error(`creatures.md § Cold tolerance: unknown species ${sid}`);
   }
   return byId(out);
+}
+
+/** "1 a day of size 120 or less, from day 2" -> { perDay, maxSize, fromDay }; "3 of 50–200" -> { count, min, max }. */
+function beastCell(row, column, pattern, make) {
+  if (isBlank(row[column])) return undefined;
+  const m = pattern.exec(plain(row[column]));
+  if (m === null) throw new Error(`creatures.md § Visits: ${plain(row.id)}: cannot read ${column} "${row[column]}"`);
+  return make(...m.slice(1).map(Number));
+}
+
+/** creatures.md § Great beasts, Visits: one row a beast, in the order their weights are drawn over. */
+export function exportGreatBeasts() {
+  const tables = readTables(join(CONTENT_DIR, 'creatures.md'));
+  return asObjects(findTable(tables, 'Great beasts (owned by 18) / Visits', 'aim')).map((row) => {
+    const rid = id(row.id);
+    const sated = plain(row.sated).split(',').map((part) => {
+      const m = /^(\d+)\s+([a-z_]+)$/.exec(part.trim());
+      if (m === null) throw new Error(`creatures.md § Visits: ${rid}: cannot read sated "${row.sated}"`);
+      return { what: m[2], count: Number(m[1]) };
+    });
+    const season = seasons(row.season);
+    if (season === null) throw new Error(`creatures.md § Visits: ${rid}: cannot read season "${row.season}"`);
+    return compact({
+      id: rid,
+      species: rid,
+      biomes: plain(row.biomes).split(',').map((b) => b.trim()),
+      peril: int(row.peril),
+      weight: int(row.weight),
+      seasons: season,
+      warningDays: int(row.warn),
+      stayDays: int(row.stay),
+      aim: id(row.aim),
+      perDay: int(row['a day']),
+      sated,
+      livestock: beastCell(row, 'livestock', /^(\d+) a day of size (\d+) or less, from day (\d+)$/, (perDay, maxSize, fromDay) => ({ perDay, maxSize, fromDay })),
+      asleep: isBlank(row.asleep) ? undefined : plain(row.asleep),
+      sack: beastCell(row, 'sack', /^(\d+) of (\d+)[–-](\d+)$/, (count, min, max) => ({ count, min, max })),
+    });
+  });
 }

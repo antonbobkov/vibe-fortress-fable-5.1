@@ -365,6 +365,75 @@
     "fg": "boar_brown"
   },
   {
+    "id": "bone_vulture",
+    "name": "bone vulture",
+    "plan": "winged",
+    "size": 12,
+    "speed": 240,
+    "diet": "carnivore",
+    "temper": "timid",
+    "movementClass": "flier",
+    "nocturnal": false,
+    "meatValue": 1,
+    "hideValue": 0,
+    "value": 10,
+    "attacks": [
+      {
+        "name": "beak",
+        "type": "pierce",
+        "damage": 3,
+        "size": 2
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 80,
+    "group": [
+      2,
+      4
+    ],
+    "biomes": [
+      {
+        "biome": "desert",
+        "weight": 12
+      },
+      {
+        "biome": "badlands",
+        "weight": 12
+      },
+      {
+        "biome": "savanna",
+        "weight": 8
+      },
+      {
+        "biome": "mountain",
+        "weight": 5
+      }
+    ],
+    "season": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "flags": {
+      "butcherable": true,
+      "trainable": "none",
+      "fauna": true
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "butcherParts": [
+      {
+        "item": "feather",
+        "material": "feather",
+        "count": 4
+      }
+    ],
+    "habit": "picks_clean",
+    "glyph": "v",
+    "fg": "bone_white"
+  },
+  {
     "id": "camel",
     "name": "camel",
     "plan": "quadruped",
@@ -475,7 +544,8 @@
     "flags": {
       "butcherable": true,
       "tameable": true,
-      "trainable": "none"
+      "trainable": "none",
+      "ratter": true
     },
     "breeding": {
       "gestationDays": 20,
@@ -1073,7 +1143,8 @@
     "flags": {
       "butcherable": true,
       "tameable": true,
-      "trainable": "both"
+      "trainable": "both",
+      "ratter": true
     },
     "breeding": {
       "gestationDays": 20,
@@ -1128,6 +1199,83 @@
     "perception": 12,
     "glyph": "Z",
     "fg": "mere_teal"
+  },
+  {
+    "id": "dune_scorpion",
+    "name": "dune scorpion",
+    "plan": "crawler",
+    "size": 30,
+    "speed": 120,
+    "diet": "carnivore",
+    "temper": "territorial",
+    "movementClass": "walker",
+    "nocturnal": false,
+    "meatValue": 1,
+    "hideValue": 0,
+    "value": 25,
+    "attacks": [
+      {
+        "name": "sting",
+        "type": "pierce",
+        "damage": 12,
+        "size": 3,
+        "onHit": {
+          "kind": "pain",
+          "value": 15,
+          "ticks": 300
+        }
+      },
+      {
+        "name": "pinch",
+        "type": "blunt",
+        "damage": 6,
+        "size": 2
+      }
+    ],
+    "naturalArmor": 4,
+    "fleeBloodPercent": 30,
+    "group": [
+      1,
+      1
+    ],
+    "biomes": [
+      {
+        "biome": "desert",
+        "weight": 12
+      },
+      {
+        "biome": "badlands",
+        "weight": 10
+      }
+    ],
+    "season": [
+      0,
+      1,
+      2
+    ],
+    "flags": {
+      "stealth": true,
+      "butcherable": true,
+      "trainable": "none",
+      "fauna": true
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "remains": [
+      {
+        "item": "spider_venom",
+        "count": 1
+      }
+    ],
+    "butcherParts": [
+      {
+        "item": "shell_piece",
+        "material": "chitin",
+        "count": 2
+      }
+    ],
+    "glyph": "x",
+    "fg": "brimstone_yellow"
   },
   {
     "id": "dwarf",
@@ -1368,7 +1516,8 @@
     "flags": {
       "butcherable": true,
       "tameable": true,
-      "trainable": "none"
+      "trainable": "none",
+      "ratter": true
     },
     "factionDefault": "wild",
     "perception": 12,
@@ -1952,6 +2101,147 @@
     "fg": "goat_gray"
   },
   {
+    "id": "goose",
+    "name": "grey goose",
+    "plural": "grey geese",
+    "plan": "bird",
+    "size": 8,
+    "speed": 150,
+    "diet": "grazer",
+    "temper": "neutral",
+    "movementClass": "walker",
+    "nocturnal": false,
+    "products": [
+      {
+        "kind": "eggs",
+        "intervalDays": 4
+      }
+    ],
+    "meatValue": 2,
+    "hideValue": 0,
+    "value": 15,
+    "attacks": [
+      {
+        "name": "peck",
+        "type": "blunt",
+        "damage": 2,
+        "size": 1
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 60,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "butcherable": true,
+      "tameable": true,
+      "trainable": "none",
+      "fauna": true
+    },
+    "breeding": {
+      "gestationDays": 14,
+      "litter": [
+        3,
+        6
+      ],
+      "growDays": 40,
+      "hatch": true
+    },
+    "factionDefault": "fortress",
+    "perception": 12,
+    "butcherParts": [
+      {
+        "item": "feather",
+        "material": "feather",
+        "count": 2
+      }
+    ],
+    "herd": {
+      "biomes": [
+        {
+          "biome": "wetland",
+          "weight": 15
+        },
+        {
+          "biome": "temperate_grassland",
+          "weight": 10
+        },
+        {
+          "biome": "tundra",
+          "weight": 10
+        },
+        {
+          "biome": "taiga",
+          "weight": 8
+        }
+      ],
+      "group": [
+        4,
+        8
+      ],
+      "season": [
+        0,
+        2
+      ]
+    },
+    "habit": "sentry",
+    "coldC": -30,
+    "glyph": "q",
+    "fg": "feather_white"
+  },
+  {
+    "id": "hill_giant",
+    "name": "hill giant",
+    "plan": "humanoid",
+    "size": 240,
+    "speed": 120,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "large",
+    "nocturnal": false,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "club",
+        "type": "blunt",
+        "damage": 38,
+        "size": 10
+      },
+      {
+        "name": "thrown stone",
+        "type": "blunt",
+        "damage": 20,
+        "size": 6,
+        "range": 8
+      }
+    ],
+    "naturalArmor": 6,
+    "fleeBloodPercent": 50,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "breaksDoors": true,
+      "trainable": "none"
+    },
+    "factionDefault": "hostile:beast",
+    "perception": 12,
+    "remains": [
+      {
+        "item": "giant_knuckle",
+        "count": 1
+      }
+    ],
+    "coldC": -60,
+    "glyph": "J",
+    "fg": "hide_brown"
+  },
+  {
     "id": "hillfolk_bandit",
     "name": "hillfolk bandit",
     "plan": "humanoid",
@@ -2211,6 +2501,64 @@
     "fg": "trader_hillfolk"
   },
   {
+    "id": "hyena",
+    "name": "hyena",
+    "plan": "quadruped",
+    "size": 40,
+    "speed": 210,
+    "diet": "carnivore",
+    "temper": "aggressive",
+    "movementClass": "walker",
+    "nocturnal": true,
+    "meatValue": 2,
+    "hideValue": 4,
+    "value": 20,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 12,
+        "size": 4
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 50,
+    "group": [
+      3,
+      5
+    ],
+    "biomes": [
+      {
+        "biome": "savanna",
+        "weight": 15
+      },
+      {
+        "biome": "badlands",
+        "weight": 10
+      },
+      {
+        "biome": "desert",
+        "weight": 8
+      }
+    ],
+    "season": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "flags": {
+      "butcherable": true,
+      "trainable": "none",
+      "fauna": true
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "habit": "drags_off",
+    "glyph": "h",
+    "fg": "savanna_gold"
+  },
+  {
     "id": "lingerer",
     "name": "lingerer",
     "plan": "humanoid",
@@ -2360,6 +2708,56 @@
     "fg": "wyrm_red"
   },
   {
+    "id": "magpie",
+    "name": "magpie",
+    "plan": "winged",
+    "size": 3,
+    "speed": 270,
+    "diet": "omnivore",
+    "temper": "timid",
+    "movementClass": "flier",
+    "nocturnal": false,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 5,
+    "attacks": [],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 90,
+    "group": [
+      1,
+      2
+    ],
+    "biomes": [
+      {
+        "biome": "temperate_forest",
+        "weight": 10
+      },
+      {
+        "biome": "temperate_grassland",
+        "weight": 8
+      },
+      {
+        "biome": "temperate_hills",
+        "weight": 8
+      }
+    ],
+    "season": [
+      0,
+      1,
+      2
+    ],
+    "flags": {
+      "butcherable": true,
+      "trainable": "none",
+      "fauna": true
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "habit": "steals_shiny",
+    "glyph": "j",
+    "fg": "white"
+  },
+  {
     "id": "mammoth",
     "name": "mammoth",
     "plan": "quadruped",
@@ -2421,6 +2819,61 @@
     "coldC": -60,
     "glyph": "M",
     "fg": "mammoth_brown"
+  },
+  {
+    "id": "marmot",
+    "name": "marmot",
+    "plan": "quadruped",
+    "size": 7,
+    "speed": 165,
+    "diet": "grazer",
+    "temper": "timid",
+    "movementClass": "small",
+    "nocturnal": false,
+    "meatValue": 1,
+    "hideValue": 2,
+    "value": 8,
+    "attacks": [],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 90,
+    "group": [
+      3,
+      6
+    ],
+    "biomes": [
+      {
+        "biome": "mountain",
+        "weight": 15
+      },
+      {
+        "biome": "alpine",
+        "weight": 15
+      },
+      {
+        "biome": "cold_steppe",
+        "weight": 10
+      },
+      {
+        "biome": "temperate_hills",
+        "weight": 10
+      }
+    ],
+    "season": [
+      0,
+      1,
+      2
+    ],
+    "flags": {
+      "butcherable": true,
+      "trainable": "none",
+      "fauna": true
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "habit": "sentry",
+    "coldC": -30,
+    "glyph": "z",
+    "fg": "dust_brown"
   },
   {
     "id": "mole_hound",
@@ -2569,6 +3022,63 @@
     "fg": "mule_brown"
   },
   {
+    "id": "night_cat",
+    "name": "night cat",
+    "plan": "quadruped",
+    "size": 50,
+    "speed": 240,
+    "diet": "carnivore",
+    "temper": "aggressive",
+    "movementClass": "walker",
+    "nocturnal": true,
+    "meatValue": 2,
+    "hideValue": 10,
+    "value": 60,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 16,
+        "size": 4
+      },
+      {
+        "name": "claw",
+        "type": "edge",
+        "damage": 12,
+        "size": 3
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 40,
+    "group": [
+      1,
+      1
+    ],
+    "biomes": [
+      {
+        "biome": "tropical_forest",
+        "weight": 10
+      }
+    ],
+    "season": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "flags": {
+      "stealth": true,
+      "butcherable": true,
+      "tameable": true,
+      "trainable": "none",
+      "fauna": true
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "glyph": "L",
+    "fg": "savanna_gold"
+  },
+  {
     "id": "pig",
     "name": "pig",
     "plan": "quadruped",
@@ -2670,6 +3180,128 @@
     "perception": 12,
     "glyph": "r",
     "fg": "rabbit_gray"
+  },
+  {
+    "id": "rat",
+    "name": "rat",
+    "plan": "quadruped",
+    "size": 2,
+    "speed": 180,
+    "diet": "omnivore",
+    "temper": "timid",
+    "movementClass": "small",
+    "nocturnal": false,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 1,
+        "size": 1
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 95,
+    "group": [
+      1,
+      3
+    ],
+    "flags": {
+      "trainable": "none",
+      "fauna": true,
+      "vermin": true,
+      "noCorpse": true
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "habit": "raids_stores",
+    "glyph": "r",
+    "fg": "dark_gray"
+  },
+  {
+    "id": "raven",
+    "name": "raven",
+    "plan": "winged",
+    "size": 4,
+    "speed": 270,
+    "diet": "omnivore",
+    "temper": "neutral",
+    "movementClass": "flier",
+    "nocturnal": false,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 15,
+    "attacks": [
+      {
+        "name": "peck",
+        "type": "pierce",
+        "damage": 2,
+        "size": 1
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 80,
+    "group": [
+      2,
+      5
+    ],
+    "biomes": [
+      {
+        "biome": "dark_forest",
+        "weight": 12
+      },
+      {
+        "biome": "taiga",
+        "weight": 10
+      },
+      {
+        "biome": "tundra",
+        "weight": 8
+      },
+      {
+        "biome": "temperate_hills",
+        "weight": 8
+      },
+      {
+        "biome": "mountain",
+        "weight": 8
+      },
+      {
+        "biome": "alpine",
+        "weight": 6
+      },
+      {
+        "biome": "temperate_forest",
+        "weight": 6
+      }
+    ],
+    "season": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "flags": {
+      "butcherable": true,
+      "tameable": true,
+      "trainable": "none",
+      "fauna": true
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "butcherParts": [
+      {
+        "item": "feather",
+        "material": "feather",
+        "count": 2
+      }
+    ],
+    "habit": "herald",
+    "coldC": -40,
+    "glyph": "v",
+    "fg": "slate_blue"
   },
   {
     "id": "reindeer",
@@ -2935,6 +3567,52 @@
     "fg": "hostile"
   },
   {
+    "id": "rust_grub",
+    "name": "rust grub",
+    "plan": "crawler",
+    "size": 20,
+    "speed": 75,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "walker",
+    "nocturnal": false,
+    "meatValue": 1,
+    "hideValue": 6,
+    "shell": true,
+    "value": 20,
+    "attacks": [],
+    "naturalArmor": 5,
+    "fleeBloodPercent": 80,
+    "group": [
+      1,
+      2
+    ],
+    "cavern": {
+      "tier": 2,
+      "weight": 10,
+      "cap": 2,
+      "initial": 0,
+      "respawnPermille": 0
+    },
+    "flags": {
+      "butcherable": true,
+      "trainable": "none",
+      "fauna": true
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "butcherParts": [
+      {
+        "item": "shell_piece",
+        "material": "chitin",
+        "count": 1
+      }
+    ],
+    "habit": "eats_metal",
+    "glyph": "i",
+    "fg": "hematite_red"
+  },
+  {
     "id": "sheep",
     "name": "sheep",
     "plural": "sheep",
@@ -2985,6 +3663,59 @@
     "perception": 12,
     "glyph": "s",
     "fg": "sheep_cream"
+  },
+  {
+    "id": "slag_crab",
+    "name": "slag crab",
+    "plan": "crawler",
+    "size": 35,
+    "speed": 120,
+    "diet": "carnivore",
+    "temper": "territorial",
+    "movementClass": "walker",
+    "nocturnal": false,
+    "meatValue": 2,
+    "hideValue": 8,
+    "shell": true,
+    "value": 40,
+    "attacks": [
+      {
+        "name": "pinch",
+        "type": "edge",
+        "damage": 14,
+        "size": 4
+      }
+    ],
+    "naturalArmor": 7,
+    "fleeBloodPercent": 30,
+    "group": [
+      1,
+      2
+    ],
+    "cavern": {
+      "tier": 3,
+      "weight": 15,
+      "cap": 4,
+      "initial": 0,
+      "respawnPermille": 0
+    },
+    "flags": {
+      "magmaSafe": true,
+      "butcherable": true,
+      "trainable": "none",
+      "fauna": true
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "butcherParts": [
+      {
+        "item": "shell_piece",
+        "material": "cinder_shell",
+        "count": 2
+      }
+    ],
+    "glyph": "k",
+    "fg": "garnet_red"
   },
   {
     "id": "snow_leopard",
@@ -3414,6 +4145,69 @@
     "coldC": -50,
     "glyph": "w",
     "fg": "wolf_gray"
+  },
+  {
+    "id": "wolverine",
+    "name": "wolverine",
+    "plan": "quadruped",
+    "size": 22,
+    "speed": 195,
+    "diet": "carnivore",
+    "temper": "aggressive",
+    "movementClass": "walker",
+    "nocturnal": false,
+    "meatValue": 1,
+    "hideValue": 8,
+    "value": 30,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 11,
+        "size": 3
+      }
+    ],
+    "naturalArmor": 1,
+    "fleeBloodPercent": null,
+    "group": [
+      1,
+      1
+    ],
+    "biomes": [
+      {
+        "biome": "taiga",
+        "weight": 8
+      },
+      {
+        "biome": "tundra",
+        "weight": 8
+      },
+      {
+        "biome": "alpine",
+        "weight": 5
+      },
+      {
+        "biome": "mountain",
+        "weight": 5
+      }
+    ],
+    "season": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "flags": {
+      "butcherable": true,
+      "trainable": "none",
+      "fauna": true
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "habit": "plunders",
+    "coldC": -50,
+    "glyph": "u",
+    "fg": "hound_umber"
   },
   {
     "id": "yak",

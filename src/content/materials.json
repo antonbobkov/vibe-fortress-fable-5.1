@@ -436,6 +436,19 @@
     "burnTicks": 0
   },
   {
+    "id": "cinder_shell",
+    "name": "cinder shell",
+    "class": "shell",
+    "value": 30,
+    "density": 130,
+    "hardness": 100,
+    "color": "garnet_red",
+    "meltsAtC": 300,
+    "burnable": false,
+    "burnTicks": 0,
+    "firePercent": 50
+  },
+  {
     "id": "clay",
     "name": "clay",
     "class": "soil",
@@ -808,6 +821,19 @@
     "meltsAtC": 1600,
     "burnable": false,
     "burnTicks": 0
+  },
+  {
+    "id": "giant_knuckle",
+    "name": "giant's knuckle",
+    "class": "bone",
+    "value": 300,
+    "density": 100,
+    "hardness": 100,
+    "color": "bone_white",
+    "meltsAtC": 300,
+    "burnable": false,
+    "burnTicks": 0,
+    "sharpness": 500
   },
   {
     "id": "glass",

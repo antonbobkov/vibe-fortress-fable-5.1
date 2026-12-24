@@ -1,0 +1,148 @@
+[
+  {
+    "id": "drags_off",
+    "hooks": [
+      "forage"
+    ],
+    "params": {
+      "target": [
+        "body"
+      ],
+      "act": "carry_off",
+      "rest": 600,
+      "drawnBy": 3,
+      "drawnTimes": 4
+    },
+    "line": "Comes for bodies left in the open, and takes them."
+  },
+  {
+    "id": "eats_metal",
+    "hooks": [
+      "forage"
+    ],
+    "params": {
+      "target": [
+        "metal_bar",
+        "metal_door"
+      ],
+      "metals": [
+        "iron",
+        "steel"
+      ],
+      "act": "eat",
+      "work": 100,
+      "rest": 1200,
+      "keeps": 2
+    },
+    "line": "Eats iron and steel. Leaves bronze. Nobody knows why."
+  },
+  {
+    "id": "herald",
+    "hooks": [
+      "signal"
+    ],
+    "params": {
+      "trigger": "war_party",
+      "days": 1,
+      "tells": [
+        "wild",
+        "tame"
+      ]
+    },
+    "line": "Gathers where a war party will come from, a day ahead."
+  },
+  {
+    "id": "picks_clean",
+    "hooks": [
+      "forage"
+    ],
+    "params": {
+      "target": [
+        "body"
+      ],
+      "act": "strip",
+      "work": 1200,
+      "rest": 600
+    },
+    "line": "Picks a body clean in a day. Circles where something died."
+  },
+  {
+    "id": "plunders",
+    "hooks": [
+      "forage"
+    ],
+    "params": {
+      "target": [
+        "meat",
+        "body",
+        "refuse"
+      ],
+      "act": "carry_off",
+      "rest": 1200
+    },
+    "line": "Takes meat and bodies left outdoors. Never flees."
+  },
+  {
+    "id": "raids_stores",
+    "hooks": [
+      "infest",
+      "forage"
+    ],
+    "params": {
+      "stock": "loose_food",
+      "perHead": 40,
+      "max": 12,
+      "target": [
+        "loose_food"
+      ],
+      "act": "eat",
+      "rest": 1200,
+      "shy": 3
+    },
+    "line": "Eats food left out of barrels. Where there is one there are more."
+  },
+  {
+    "id": "sentry",
+    "hooks": [
+      "signal"
+    ],
+    "params": {
+      "trigger": "hidden",
+      "radius": 8,
+      "tells": [
+        "tame"
+      ],
+      "strangers": true
+    },
+    "line": "Honks at strangers. All strangers.",
+    "own": [
+      {
+        "species": "marmot",
+        "params": {
+          "radius": 12,
+          "tells": [
+            "wild"
+          ],
+          "strangers": false
+        },
+        "line": "Whistles when something creeps on the slope."
+      }
+    ]
+  },
+  {
+    "id": "steals_shiny",
+    "hooks": [
+      "forage"
+    ],
+    "params": {
+      "target": [
+        "shiny"
+      ],
+      "act": "nest",
+      "worth": 20,
+      "rest": 1200,
+      "trinket": 10
+    },
+    "line": "Takes small bright things to its nest. Fell the tree."
+  }
+]

@@ -65,7 +65,7 @@ interface BiomeRow {
 }
 
 /** `CropDied { tile, reason }`: the reasons this system uses. */
-export type CropDeathReason = 'frost' | 'flooded' | 'tile' | 'zone_removed';
+export type CropDeathReason = 'frost' | 'flooded' | 'tile' | 'zone_removed' | 'eaten';
 
 export class PlantsSystem extends BaseSystem<PlantsStateV1> {
   readonly id = PLANTS_ID;
@@ -79,6 +79,7 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
     'TilesChanged',
     'GrassGrazed',
     'ShrubGrazed',
+    'CropEaten',
     'FireOut',
     'JobCompleted',
   ];
@@ -507,6 +508,12 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
     if (event.type === 'ShrubGrazed') {
       // `07` § Shrubs: a grazed shrub "enters `regrowing` for its `regrowDays`", as gathering does.
       this.startRegrowing(event['tile'] as TileIndex, ctx.tick);
+      return;
+    }
+    if (event.type === 'CropEaten') {
+      // 18 § Great beasts: a beast's crop is 07's to pull.
+      const eaten = this.cropAtTile.get(event['tile'] as TileIndex);
+      if (eaten !== undefined) this.killCrop(ctx, eaten, 'eaten');
       return;
     }
     if (event.type === 'TilesChanged') {

@@ -1,0 +1,56 @@
+/**
+ * The placeholders of the habits' lines (08 § Habits and § Vermin, `announce.sentry`, `announce.animal_habit`,
+ * `announce.herald_gathered`, `announce.vermin_seen`): `{animals}`, the kind as a plural ("grey geese"),
+ * `{animals_cap}`, `{verb}` the kind's voice, `{place}`, `{who}` the strangers, `{target}` the dangerous
+ * animal, `{thing}` what was eaten or taken, `{name}` a dwarf's, `{edge}` and `{barrels}`.
+ */
+
+import { C } from '@core/components';
+import type { EntityId, TileIndex } from '@core/types';
+import { capitalize, itemPlace, materialItemName, nearestPlace, speciesPlural, withArticle, type MessageEnv } from './messages';
+import { sideWords } from './raid-lines';
+
+/** How near a named place is for a sentry's line to name it; beyond, it says the side of the map. */
+const SENTRY_PLACE_RADIUS = 6;
+/** The units of food a barrel holds (13 § Containers in play). */
+const BARREL_UNITS = 20;
+
+interface CreatureName { readonly id: string; readonly name: string; readonly plural?: string }
+interface ItemRowLike { readonly id: string; readonly name: string; readonly plural?: string; readonly category?: string }
+
+export function habitParams(env: MessageEnv, e: Readonly<Record<string, unknown>>): Record<string, string | number> {
+  const { registry, strings, readers } = env;
+  const creatures = registry.table<CreatureName>('creatures');
+  const nameOf = (id: unknown): string => (creatures.byId(String(id))?.name ?? '').toLowerCase();
+  const out: Record<string, string | number> = {};
+  const animals = speciesPlural(creatures.byId(String(e['species'])));
+  out['animals'] = animals;
+  out['animals_cap'] = capitalize(animals);
+  const verb = `ui.sentry.verb.${String(e['species'])}`;
+  out['verb'] = strings.get(strings.has(verb) ? verb : 'ui.sentry.verb.other');
+  const edge = `ui.edge.side.${String(e['edge'])}`;
+  if (strings.has(edge)) out['edge'] = strings.get(edge);
+  const tile = Number(e['tile'] ?? -1) as TileIndex;
+  if (tile >= 0) {
+    out['place'] = itemPlace(env, tile);
+    out['near'] = nearestPlace(env, tile, SENTRY_PLACE_RADIUS) ?? strings.get('ui.sentry.side', { side: sideWords(strings, readers, tile) });
+  }
+  const target = readers.entities.get(Number(e['targetId'] ?? 0) as EntityId, C.Creature);
+  if (target !== undefined) out['target'] = withArticle(strings, (creatures.byIndex(target.species)?.name ?? '').toLowerCase());
+  if (e['who'] !== undefined) {
+    const civ = registry.table<{ id: string; name: string }>('civilizations').byId(String(e['civ'] ?? ''))?.name ?? '';
+    out['who'] = strings.get(`ui.sentry.who.${String(e['who'])}`, { civ: capitalize(civ.replace(/^the /, '')) });
+  }
+  if (typeof e['of'] === 'string') {
+    out['thing'] = typeof e['name'] === 'string' ? strings.get('ui.habit.body_of', { name: e['name'] })
+      : strings.get(e['act'] === 'strip' ? 'ui.habit.dead' : 'ui.habit.carcass', { species: nameOf(e['of']) });
+  } else if (typeof e['itemType'] === 'string') {
+    const n = Number(e['count'] ?? 1);
+    const row = registry.table<ItemRowLike>('items').byId(e['itemType']) ?? registry.table<ItemRowLike>('buildings').byId(e['itemType']) ?? { id: e['itemType'], name: e['itemType'] };
+    const material = registry.table<{ id: string; name: string }>('materials').byId(String(e['material']))?.name ?? '';
+    const words = materialItemName(material.toLowerCase(), { ...row, name: row.name.toLowerCase() }, n);
+    out['thing'] = n === 1 ? withArticle(strings, words) : `${n} ${words}`;
+  }
+  if (e['loose'] !== undefined) out['barrels'] = Math.max(1, Math.ceil((Number(e['loose']) || 0) / BARREL_UNITS));
+  return out;
+}

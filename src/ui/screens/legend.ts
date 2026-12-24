@@ -47,6 +47,8 @@ export interface LegendRecord {
   readonly lingered?: readonly string[];
   /** The artifacts gained and lost, a line each under their own heading; absent when there were none. */
   readonly artifacts?: readonly string[];
+  /** The visits of great beasts, a line each under their own heading, oldest first; absent when there were none (18 § Great beasts). */
+  readonly beasts?: readonly string[];
   readonly lastWords: readonly string[];
   readonly cause: string;
   /** Started in the embark's testing mode (`02` § Testing mode); absent for a normal fortress. */
@@ -152,6 +154,8 @@ function legendEntries(record: LegendRecord, strings: Strings): LegendLine[] {
     ...(record.lingered ?? []).map((entry): LegendLine => ({ text: `${INDENT}${entry}`, hang: INDENT.length * 2, kind: 'line' })),
     ...(record.artifacts === undefined || record.artifacts.length === 0 ? [] : [top(strings.get('ui.legend.artifacts'), 'heading'),
       ...record.artifacts.map((entry): LegendLine => ({ text: `${INDENT}${entry}`, hang: INDENT.length * 2, kind: 'line' }))]),
+    ...(record.beasts === undefined || record.beasts.length === 0 ? [] : [top(strings.get('ui.legend.beasts'), 'heading'),
+      ...record.beasts.map((entry): LegendLine => ({ text: `${INDENT}${entry}`, hang: INDENT.length * 2, kind: 'line' }))]),
     top(strings.get('ui.legend.last_words'), 'heading'),
     ...record.lastWords.map((entry): LegendLine => {
       const mark = /^!+/.exec(entry)?.[0];

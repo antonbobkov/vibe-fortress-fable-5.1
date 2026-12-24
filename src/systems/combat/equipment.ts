@@ -966,7 +966,7 @@ function behindLocks(readers: ReaderSetLike, from: TileIndex): boolean {
   const foes = new Set<TileIndex>();
   for (const foe of entities.with(C.Hostile)) {
     const p = entities.get(foe, C.Position);
-    if (p !== undefined && entities.get(foe, C.Hostile)?.stealthed !== true && (entities.get(foe, C.Creature)?.cagedIn ?? 0) === 0) foes.add(map.index(p.x, p.y, p.z));
+    if (p !== undefined && entities.get(foe, C.Hostile)?.stealthed !== true && entities.get(foe, C.Hostile)?.quiet !== true && (entities.get(foe, C.Creature)?.cagedIn ?? 0) === 0) foes.add(map.index(p.x, p.y, p.z));
   }
   const steps = readers.pathing.searchEdges('walker', { faction: 'fortress' });
   const seen = new Set<TileIndex>([from]);

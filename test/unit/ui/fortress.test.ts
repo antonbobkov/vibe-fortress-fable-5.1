@@ -299,6 +299,11 @@ describe('T-M1-14 announcements', () => {
       ArtifactGained: 'note',
       ArtifactLost: 'note',
       BarrowDisturbed: 'alert',
+      // T-1569: 18 § Registrations, a great beast's visit.
+      BeastArrived: 'danger',
+      BeastEngaged: 'alert',
+      BeastFed: 'note',
+      BeastLeft: 'alert',
       BarrowUnkept: 'note',
       MereKnown: 'note',
       VaultFound: 'note',
@@ -331,6 +336,11 @@ describe('T-M1-14 announcements', () => {
       RoostFound: 'note',
       // Flying creatures: 08 § Fliers (a flier's first dive at the fortress).
       FlierSwooped: 'alert',
+      // T-1566: 08 § Habits and § Vermin (a stranger's call and a habit's act are notes, a dwarf's body taken an alert).
+      SentryCalled: 'note',
+      HeraldGathered: 'alert',
+      HabitActed: 'note',
+      VerminSeen: 'note',
       MasterworkCreated: 'note',
       WorkshopBlocked: 'alert',
       // T-657: 12 § Registrations (an order skipped as out of reach).

@@ -41,6 +41,7 @@ import {
   TAME_AMBLE_SHY_RADIUS,
   TAME_GRAZE_WARY_RADIUS,
   WAR_ANIMAL_RADIUS,
+  RATTER_MAX_SIZE,
 } from './constants';
 import { hashInts } from '@core/noise';
 import { fleeTile, grassNear, movementClassOf, tileOf, type BrainHost } from './brain';
@@ -146,6 +147,8 @@ export interface TameHost extends BrainHost {
   skipGraze(animalId: EntityId, tile: TileIndex, until: Tick): void;
   /** `08` § Grazing shrubs: a mature shrub whose plant row has `graze` stands on the tile. */
   grazableShrub(tile: TileIndex): boolean;
+  /** `08` § Vermin: the nearest vermin a ratter at `at` can come to within `RATTER_RADIUS`; 0 for none. */
+  verminNear?(animalId: EntityId, at: TileIndex, tick: Tick): EntityId;
   /** `06` weather: a cold snap doubles the condition rise. */
   isColdSnap(): boolean;
   /** 19 § War animals: chain, squad or hearth entrance. */
@@ -265,7 +268,7 @@ export function thinkTame(host: TameHost, ctx: TickContext, id: EntityId, t: Tam
   const hostiles = host.readers.spatial.inRadius(at, host.facts.perceptionOf(species), 'creature').filter((other) => {
     const creature = host.entities.get(other, C.Creature);
     const to = tileOf(host, other);
-    return creature !== undefined && (creature.faction.startsWith('hostile') || creature.faction === 'deep') && to >= 0 && host.map.zOf(to) === host.map.zOf(at) && host.readers.pathing.lineOfSight(at, to);
+    return creature !== undefined && (creature.faction.startsWith('hostile') || creature.faction === 'deep') && host.entities.get(other, C.Hostile)?.quiet !== true && to >= 0 && host.map.zOf(to) === host.map.zOf(at) && host.readers.pathing.lineOfSight(at, to);
   });
   if (next.trained === 'war') {
     const station = host.stationTile(id, next.assignedTo);
@@ -298,6 +301,18 @@ export function thinkTame(host: TameHost, ctx: TickContext, id: EntityId, t: Tam
     const away = fleeTile(host, id, hostiles);
     if (away >= 0) movement?.walkTo(id, away, 'flee', ctx);
     return next;
+  }
+
+  // 08 § Vermin, Ratters: a small hunter goes for the vermin near it, hungry or not.
+  if (host.facts.isRatter(species) && host.facts.sizeOf(species) <= RATTER_MAX_SIZE && host.verminNear !== undefined) {
+    const quarry = host.verminNear(id, at, ctx.tick);
+    if (quarry !== 0) {
+      host.setTarget(id, quarry);
+      return next;
+    }
+    // It has gone where the ratter cannot follow.
+    const old = host.targetOf ? host.targetOf(id) : 0;
+    if (old !== 0 && host.facts.isVermin(host.entities.get(old, C.Creature)?.species ?? 0)) host.setTarget(id, 0);
   }
 
   // A pet follows its dwarf loosely (within `PET_FOLLOW_RADIUS`). T-510: while its dwarf is in or beside the

@@ -186,19 +186,25 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `NoMedic` | `id` | 17 | ui |
 | `Frostbitten` | `id` | 17 | ui |
 | `TreatmentDone` | `patientId, medicId, kind` | 17 | 10 (xp) |
-| `ThreatWarning` | `kind, civ, sizeBand, edge, breakers[], bonecaller?` | 18 | 24 (hint), ui |
+| `ThreatWarning` | `kind, civ, sizeBand, edge, breakers[], bonecaller?[, species]` | 18 (`species` a great beast's, `kind` `beast`) | 24 (hint), ui |
 | `BonecallerWarned` | `kind, edge, bodies` | 18 (with a `ThreatWarning` whose party brings a bone-caller; `bodies`: 13's `bodiesInTheOpen`) | ui |
 | `CaptainArtifactWarned` | `kind, edge, name, itemType, material, lines[], returned` | 18 (with a `ThreatWarning` whose captain carries an artifact; `lines`: every sentence of its traits and its quirk; `returned`: it was the hall's) | 24 (hint), ui |
 | `CaptainArtifactLeft` | `name` | 18 (a captain leaves the map with the artifact it carries, not with one it looted) | ui |
 | `RaidArrived` | `partyId, kind, size, edge` | 18 | 15, 16, 20, 21, 25, ui |
 | `RaidEnded` | `partyId, outcome` | 18 | 15, 21, 24 (milestone), ui |
+| `BeastArrived` | `partyId, id, species, edge, tile` | 18 § Great beasts | ui |
+| `BeastSeen` | `partyId, id, species` | 18 § Great beasts (`id` a dwarf who sees the beast for the first time this visit) | 15 |
+| `BeastEngaged` | `partyId, id, species, by` | 18 § Great beasts (the fortress's first blow landed; `by` who struck, 0 for a trap) | ui |
+| `BeastFed` | `partyId, id, species, took[]` | 18 § Great beasts (at the day's end, what it took that day: `[{ what, id, material?, count }]`) | ui |
+| `BeastLeft` | `partyId, species, outcome, took[], engaged, owners[], killed` | 18 § Great beasts (`outcome`: `left`, `sated`, `driven_off` or `slain`; `owners` the dwarves whose own things or pets it took; `killed` the dwarves it killed) | 15, 24 (milestone, legend), ui |
+| `CropEaten` | `tile, id` | 18 § Great beasts (a beast has eaten the ripe crop) | 07 (pulls it) |
 | `ThiefSpotted` / `ThiefEscaped` | `id[, byId]` / `id, partyId, itemId, ownerId, itemType, material, count[, whose]` or `id, partyId, animalId, species` | 18 (`byId`, a lingerer that spotted the thief, § Stealth) | 13 (wealth), 15, ui |
 | `AmbushSprung` | `partyId` | 18 | 21, 25, ui |
 | `HostileSpawned` | `id, partyId` | 18 | 16 |
 | `MonsterSpawned` / `MonsterEmerged` | `id, cavern` / `ids[], tile` | 18 | ui; 25 (`MonsterEmerged`: the `deep` draughts) |
 | `DeepStirred` | `level` | 18 | 15, 25 (the `deep` draughts), ui |
 | `HostileFled` | `id[, nerve, species]` | 18 | ui (a note when `nerve`: a raider that lost its nerve, 18 § Morale) |
-| `DoorBreakAttempt` | `id, doorId[, ram, strikes, engine]` (`strikes`: the strikes it counts, for a catapult's stone; `engine`: a catapult's) | 18 | 14 |
+| `DoorBreakAttempt` | `id, doorId[, ram, strikes, engine, eaten]` (`eaten`: the door is gone at once, into something's belly; `strikes`: the strikes it counts, for a catapult's stone; `engine`: a catapult's) | 18, 08 (`eaten`, § Habits) | 14 |
 | `RamDropped` | `partyId, id, tile` | 18 | ui |
 | `LockPickHeard` | `partyId, id, doorId, tile, kind, material, by` | 18 | ui |
 | `LockPicked` | `partyId, id, doorId, tile, kind, material[, wrong]` | 18 | 14, ui |
@@ -273,6 +279,11 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `Raised` | `id, casterId, corpseItemId, fromSpecies, dwarfId, name, tile, first` | 25 (a bone-caller's Raise answered; `dwarfId` 0 and no name for a stranger; `first`: its caller's first) | 15, 18, ui |
 | `RisenFell` | `id, dwarfId, name, tile, cause, itemId` | 13 (a risen's death; `itemId` its skeleton or bones) | 15, ui |
 | `RisenReleased` | `casterId, count, reason` | 25 (`reason`: `caller_died`, `caller_caged` or `caller_left`) | ui |
+| `SentryCalled` | `id, species, cause, tile[, targetId][, who, civ]` | 08 (§ Habits, signal; `cause`: `hidden`, `dangerous` or `stranger`; `who`: `caravan` or `migrants`) | 18 (`hidden`: `targetId` is spotted), 15 (`stranger`), ui |
+| `HeraldGathered` | `species, edge` | 08 (§ Habits, signal: a war party due) | ui |
+| `HabitActed` | `id, species, habit, act, count, tile, told[, itemType, material][, of, name]` | 08 (§ Habits, forage; `told`: the note's `act`, `alert` for a dwarf's body, or `none`; `of`: a body's species, `name` a dwarf's) | ui |
+| `VerminSeen` | `species, count, loose` | 08 (§ Vermin: the first of a season) | ui |
+| `VerminKilled` | `species, by[, gift]` | 08 (§ Vermin; `gift`: the pet's dwarf, on whose bed it lies) | 15 |
 
 For a need errand's `ItemReleased`, `jobId` carries the eating or drinking dwarf's id; for a job reservation it carries the job id.
 

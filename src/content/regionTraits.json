@@ -18,7 +18,13 @@
       "20": "the Hillfolk's standing falls for it",
       "01": "rolled on its own stream after starfall",
       "03": "BARROWS_MIN–BARROWS_MAX barrows, each a mound with a stone on it, a sealed chamber under it and three grave goods (a bronze weapon, a bronze helm or shield, a gold ring)"
-    }
+    },
+    "fauna": [
+      {
+        "species": "raven",
+        "times": 2
+      }
+    ]
   },
   {
     "id": "beastwood",
@@ -163,7 +169,13 @@
     "hooks": {
       "minerals": "hematite 12, magnetite 6 regardless of wealth",
       "01": "wealth +1"
-    }
+    },
+    "fauna": [
+      {
+        "species": "rust_grub",
+        "cap": 4
+      }
+    ]
   },
   {
     "id": "old_battlefield",
@@ -184,7 +196,13 @@
     "hooks": {
       "18": "restless_dead on autumn nights, and the revenant on the first of them",
       "03": "BATTLEFIELD_ITEM_COUNT rusted (poor quality) iron weapons and armor plus 40 bone_pile and 6 skull on the surface band; one skull with a name"
-    }
+    },
+    "fauna": [
+      {
+        "species": "raven",
+        "times": 2
+      }
+    ]
   },
   {
     "id": "serene_vale",
@@ -210,7 +228,21 @@
       "03": "soil depth +2, loam only",
       "06": "no storm, heatwave, cold snap",
       "08": "herbivore caps ×2, no wolves, bears, snow leopards"
-    }
+    },
+    "fauna": [
+      {
+        "species": "wolverine",
+        "cap": 0
+      },
+      {
+        "species": "night_cat",
+        "cap": 0
+      },
+      {
+        "species": "hyena",
+        "cap": 0
+      }
+    ]
   },
   {
     "id": "starfall",
@@ -299,6 +331,12 @@
     "hooks": {
       "18": "one magma_wyrm asleep in the chamber, wakes on cavern 3 breach or when a dwarf enters within 12 tiles",
       "03": "9×9 chamber in cavern 3 with a deepsilver vein adjacent"
-    }
+    },
+    "fauna": [
+      {
+        "species": "slag_crab",
+        "cap": 6
+      }
+    ]
   }
 ]

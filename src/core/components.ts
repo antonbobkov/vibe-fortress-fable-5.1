@@ -525,7 +525,7 @@ export interface Squad {
 
 export interface Party {
   civ: string;
-  purpose: 'thief' | 'bandits' | 'ambush' | 'raid' | 'siege' | 'restless' | 'caravan';
+  purpose: 'thief' | 'bandits' | 'ambush' | 'raid' | 'siege' | 'restless' | 'caravan' | 'beast';
   members: EntityId[];
   leaderId: EntityId;
   state: string;
@@ -582,6 +582,49 @@ export interface Party {
    * still out of reach, goes on with it. Absent: no such loiter yet.
    */
   lineLoiter?: { since: Tick; hold: number; goal: TileIndex };
+  /** 18 § Great beasts: the visit of a party of purpose `beast`; absent for every other. */
+  beast?: BeastVisit;
+}
+
+/** 18 § Great beasts: one kind of thing a beast has taken, and how many. */
+export interface BeastTook {
+  /** `food`, `drink` or `animal`. */
+  what: string;
+  /** The content id of the item's type, the crop's plant or the animal's species. */
+  id: string;
+  /** An item's material; absent for a crop and an animal. */
+  material?: string;
+  count: number;
+}
+
+/** 18 § Great beasts: a great beast's visit, from its arrival. */
+export interface BeastVisit {
+  /** Its row of `greatBeasts`. */
+  species: string;
+  /** The tick it goes: the dusk of its last day, whatever has happened meanwhile. */
+  stayUntil: Tick;
+  /** The fortress struck it: the tick; absent while it is let be. */
+  engaged?: Tick;
+  /** All it has taken, one entry a thing. */
+  took: BeastTook[];
+  /** What it took since its last note, one entry a thing; absent: nothing. */
+  day?: BeastTook[];
+  /** How much of each thing of its row's `sated` it has taken today, by name; absent: nothing. */
+  eaten?: Record<string, number>;
+  /** Pastured animals it took today; absent: none. */
+  livestock?: number;
+  /** The animal it goes for, since when; absent: none. */
+  prey?: { id: EntityId; since: Tick };
+  /** The fortress dwarves it has killed; absent: none. */
+  killed?: number;
+  /** The next tick it takes a bite, or looks round again; absent: at once. */
+  nextAt?: Tick;
+  /** The dwarves whose own thing or pet it took, ascending; absent: none. */
+  owners?: EntityId[];
+  /** The dwarves who have seen it, ascending (15's `saw_great_beast` is once a visit); absent: none. */
+  seenBy?: EntityId[];
+  /** Why it leaves, once it does: `left`, `sated` or `driven_off`. */
+  leaving?: string;
 }
 
 /**
@@ -709,6 +752,13 @@ export interface Hostile {
   leftFaceId?: EntityId;
   /** 18 § Cavern monsters, the keeper of a barrow; absent for every other hostile. */
   keeper?: Keeper;
+  /**
+   * 18 § Great beasts: a great beast nobody has struck and that holds no quarry: it minds nobody, and nobody goes for
+   * it unasked. Absent: no.
+   */
+  quiet?: true;
+  /** 18 § Great beasts: a great beast nobody has struck walks only on tiles under the open sky. Absent: anywhere. */
+  outdoors?: true;
   /** 18 § Party composition, The dead who rise: the tile a restless dead stood up on; absent for every other hostile, and in older saves. */
   rose?: TileIndex;
 }
@@ -772,6 +822,14 @@ export interface Wild {
   swoops?: number;
   /** 08 § Fliers: its first swoop at a fortress creature has been announced; absent: not yet. */
   swooped?: true;
+  /** 08 § Habits, `forage`: what it has set out for: the target's class, the item (or door), the tile it goes to, the end of its work there, and whether it carries the thing. */
+  forage?: { target: string; id: EntityId; to: TileIndex; doneAt?: Tick; carrying?: true };
+  /** 08 § Habits, `forage`: it looks for nothing before this tick; absent: it may look. */
+  forageAt?: Tick;
+  /** 08 § Habits, `nest`: its nest tree; absent: none yet. */
+  nest?: TileIndex;
+  /** 08 § Habits, `keeps`: units eaten; absent: none. */
+  eaten?: number;
 }
 
 export interface Projectile {

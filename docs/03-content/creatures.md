@@ -22,8 +22,11 @@ Parts with hit weight 0 are never hit. Head and torso destruction kill every pla
 
 ## Column key
 
-`speed` in tiles per tick; `diet` `grazer` / `carnivore` / `omnivore` / `none`; `temper` `timid` / `neutral` / `territorial` / `aggressive`; `class` movement class; `products` with intervals in days; `meat`/`hide` values for generated materials (0 = none); `value` in marks (embark and trade); `attacks` as `name type damage size`, with an optional bracket `(venom: pain +V for T ticks)`: a hit of that attack that does damage pains its target by V for T ticks (16 § Melee resolution; 25 § Effects, `pain`); `armor` natural armor; `flee` blood percent at which the creature flees (`—` never); `group` spawn group size; `season` when the species is seasonal; flags: `S` stealth, `D` breaks doors, `O` opens doors, `M` magma-safe, `N` nocturnal, `B` butcherable, `T` tameable, `W`/`H` trainable war/hunting, `G` glows (lights its tile, and from a built cage the four tiles beside it for a `glow` crop: [07](../02-systems/07-plants-and-farming.md) § Growth). Words beside the letters, each a rule of its own:
+`speed` in tiles per tick; `diet` `grazer` / `carnivore` / `omnivore` / `none`; `temper` `timid` / `neutral` / `territorial` / `aggressive`; `class` movement class; `products` with intervals in days; `meat`/`hide` values for generated materials (0 = none); `value` in marks (embark and trade); `attacks` as `name type damage size`, with an optional bracket `(venom: pain +V for T ticks)`: a hit of that attack that does damage pains its target by V for T ticks (16 § Melee resolution; 25 § Effects, `pain`); `armor` natural armor; `flee` blood percent at which the creature flees (`—` never); `group` spawn group size; `season` when the species is seasonal; `habit` the row of [habits.md](habits.md) it lives by (`—` none); flags: `S` stealth, `D` breaks doors, `O` opens doors, `M` magma-safe, `N` nocturnal, `B` butcherable, `T` tameable, `W`/`H` trainable war/hunting, `G` glows (lights its tile, and from a built cage the four tiles beside it for a `glow` crop: [07](../02-systems/07-plants-and-farming.md) § Growth). Words beside the letters, each a rule of its own:
 
+- `fauna`: an animal of the later waves. It arrives on a stream of its own ([08](../02-systems/08-animals-and-domestication.md) § Fauna), so the animals above it keep their days in an old seed.
+- `vermin`: it lives on what the hall leaves about (08 § Vermin): it springs no trap, is not hunted by the hunters, and a wound of its bite is `clean`, never rolled for infection (17).
+- `ratter`: tame, it hunts vermin near it, hungry or not (08 § Vermin).
 - `bloodless`: it neither bleeds, nor feels pain, nor falls unconscious of its wounds, and none of them festers, so only a destroyed head or torso ends it. A stun still holds it ([17](../02-systems/17-health-and-medicine.md) § Bleeding, pain, consciousness).
 - `construct`: a machine, not a body (the goblin catapult). It is `bloodless`; it leaves no corpse (18 drops its wreck), and is never butchered, caged or named.
 - `dawnbound`: at sunrise it goes back to its rest, by 17's death with the cause `dawn` and no killer, and leaves its `bones` ([18](../02-systems/18-threats-monsters-and-raids.md) § Party composition, the dead who rise).
@@ -36,7 +39,7 @@ Two columns of the hostile table and of § Summons go with them: `bones`, the co
 
 Ids keep `gloam`: they are in saves, the row order and tests. The people are goblins wherever a player reads, and `content:check` fails on a display text that says otherwise.
 
-Species defaults follow their section: dwarves and domestic animals are `fortress`; humans are `trader:hillfolk`, elves and Wildwood bearers `trader:wildwood`; wild surface animals, cavern fauna, cavern monsters, the restless dead, the revenant, the drowned and the barrow wight are `wild`; Hollow-born are `deep`; the goblins, trollkin and the risen are `hostile:gloam`, and the Hillfolk bandit is `hostile:hillfolk`; a lingerer is `fortress`. Perception uses the default of [08 Animals](../02-systems/08-animals-and-domestication.md).
+Species defaults follow their section: dwarves and domestic animals are `fortress`; humans are `trader:hillfolk`, elves and Wildwood bearers `trader:wildwood`; wild surface animals, cavern fauna, cavern monsters, the restless dead, the revenant, the drowned and the barrow wight are `wild`; Hollow-born are `deep`; the goblins, trollkin and the risen are `hostile:gloam`, the Hillfolk bandit is `hostile:hillfolk`, and a great beast is `hostile:beast`; a lingerer is `fortress`. Perception uses the default of [08 Animals](../02-systems/08-animals-and-domestication.md).
 
 ## Dwarves and traders
 
@@ -51,20 +54,21 @@ Traders and guards wear civ gear (see [caravan-goods.md](caravan-goods.md)).
 
 ## Domestic animals
 
-| id | name | plan | size | speed | diet | temper | class | products | meat | hide | value | attacks | armor | flee | gestation / litter / grow (days) | flags | glyph | fg |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `dog` | dog | quadruped | 20 | 0.195 | none | neutral | walker | — | 2 | 3 | 30 | bite edge 8 size 3 | 0 | 50 | 20 / 2–4 / 60 | B T W H | `d` | `dog_tan` |
-| `cat` | cat | quadruped | 6 | 0.195 | none | neutral | small | — | 1 | 2 | 10 | scratch edge 3 size 1 | 0 | 40 | 20 / 2–4 / 45 | B T | `c` | `cat_gray` |
-| `cow` | cow | quadruped | 90 | 0.12 | grazer | timid | walker | milk 4 | 4 | 8 | 60 | kick blunt 12 size 6 | 0 | 60 | 60 / 1 / 120 | B T | `C` | `cow_brown` |
-| `sheep` | sheep | quadruped | 40 | 0.135 | grazer | timid | walker | wool 28 | 3 | 5 | 30 | butt blunt 6 size 4 | 0 | 60 | 45 / 1–2 / 80 | B T | `s` | `sheep_cream` |
-| `goat` | goat | quadruped | 35 | 0.165 | grazer | neutral | walker | milk 5 | 3 | 5 | 25 | butt blunt 7 size 4 | 0 | 55 | 40 / 1–2 / 70 | B T | `g` | `goat_gray` |
-| `chicken` | chicken | bird | 4 | 0.135 | none | timid | small | eggs 3 | 1 | 0 | 6 | peck pierce 1 size 1 | 0 | 40 | egg hatching 12 / 1 / 30 | B T | `h` | `chicken_white` |
-| `pig` | pig | quadruped | 55 | 0.135 | none | neutral | walker | — | 5 | 6 | 35 | bite edge 7 size 4 | 0 | 55 | 35 / 3–6 / 70 | B T | `p` | `pig_pink` |
-| `mule` | mule | quadruped | 90 | 0.15 | grazer | timid | walker | — | 3 | 7 | 50 | kick blunt 12 size 6 | 0 | 60 | — (mules do not breed) | B T | `m` | `mule_brown` |
-| `yak` | yak | quadruped | 120 | 0.12 | grazer | neutral | walker | milk 5, wool 28 | 4 | 10 | 70 | gore pierce 14 size 7 | 1 | 55 | 65 / 1 / 140 | B T | `Y` | `yak_black` |
-| `horse` | horse | quadruped | 110 | 0.24 | grazer | timid | walker | — | 3 | 8 | 120 | kick blunt 14 size 6 | 0 | 65 | 70 / 1 / 120 | B T | `H` | `horse_brown` |
-| `reindeer` | reindeer | quadruped | 70 | 0.195 | grazer | timid | walker | milk 6 | 4 | 7 | 45 | butt blunt 8 size 5 | 0 | 65 | 50 / 1 / 100 | B T | `R` | `reindeer_brown` |
-| `camel` | camel | quadruped | 110 | 0.15 | grazer | neutral | walker | milk 5, wool 28 | 4 | 8 | 80 | kick blunt 12 size 6 | 0 | 60 | 70 / 1 / 140 | B T | `K` | `camel_tan` |
+| id | name | plan | size | speed | diet | temper | class | products | meat | hide | value | attacks | armor | flee | gestation / litter / grow (days) | flags | glyph | fg | habit |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `dog` | dog | quadruped | 20 | 0.195 | none | neutral | walker | — | 2 | 3 | 30 | bite edge 8 size 3 | 0 | 50 | 20 / 2–4 / 60 | B T W H; ratter | `d` | `dog_tan` | — |
+| `cat` | cat | quadruped | 6 | 0.195 | none | neutral | small | — | 1 | 2 | 10 | scratch edge 3 size 1 | 0 | 40 | 20 / 2–4 / 45 | B T; ratter | `c` | `cat_gray` | — |
+| `cow` | cow | quadruped | 90 | 0.12 | grazer | timid | walker | milk 4 | 4 | 8 | 60 | kick blunt 12 size 6 | 0 | 60 | 60 / 1 / 120 | B T | `C` | `cow_brown` | — |
+| `sheep` | sheep | quadruped | 40 | 0.135 | grazer | timid | walker | wool 28 | 3 | 5 | 30 | butt blunt 6 size 4 | 0 | 60 | 45 / 1–2 / 80 | B T | `s` | `sheep_cream` | — |
+| `goat` | goat | quadruped | 35 | 0.165 | grazer | neutral | walker | milk 5 | 3 | 5 | 25 | butt blunt 7 size 4 | 0 | 55 | 40 / 1–2 / 70 | B T | `g` | `goat_gray` | — |
+| `chicken` | chicken | bird | 4 | 0.135 | none | timid | small | eggs 3 | 1 | 0 | 6 | peck pierce 1 size 1 | 0 | 40 | egg hatching 12 / 1 / 30 | B T | `h` | `chicken_white` | — |
+| `pig` | pig | quadruped | 55 | 0.135 | none | neutral | walker | — | 5 | 6 | 35 | bite edge 7 size 4 | 0 | 55 | 35 / 3–6 / 70 | B T | `p` | `pig_pink` | — |
+| `mule` | mule | quadruped | 90 | 0.15 | grazer | timid | walker | — | 3 | 7 | 50 | kick blunt 12 size 6 | 0 | 60 | — (mules do not breed) | B T | `m` | `mule_brown` | — |
+| `yak` | yak | quadruped | 120 | 0.12 | grazer | neutral | walker | milk 5, wool 28 | 4 | 10 | 70 | gore pierce 14 size 7 | 1 | 55 | 65 / 1 / 140 | B T | `Y` | `yak_black` | — |
+| `horse` | horse | quadruped | 110 | 0.24 | grazer | timid | walker | — | 3 | 8 | 120 | kick blunt 14 size 6 | 0 | 65 | 70 / 1 / 120 | B T | `H` | `horse_brown` | — |
+| `reindeer` | reindeer | quadruped | 70 | 0.195 | grazer | timid | walker | milk 6 | 4 | 7 | 45 | butt blunt 8 size 5 | 0 | 65 | 50 / 1 / 100 | B T | `R` | `reindeer_brown` | — |
+| `camel` | camel | quadruped | 110 | 0.15 | grazer | neutral | walker | milk 5, wool 28 | 4 | 8 | 80 | kick blunt 12 size 6 | 0 | 60 | 70 / 1 / 140 | B T | `K` | `camel_tan` | — |
+| `goose` | grey goose | bird | 8 | 0.15 | grazer | neutral | walker | eggs 4 | 2 | 0 | 15 | peck blunt 2 size 1 | 0 | 60 | egg hatching 14 / 3–6 / 40 | B T; fauna | `q` | `feather_white` | `sentry` |
 
 Horses come only from Hillfolk caravans at reputation ≥ 50. Yaks from the Mountainhome and in `frostmarrow` embarks.
 
@@ -78,26 +82,40 @@ Domestic species that also live wild, in herds that spawn on a stream of their o
 |---|---|---|---|
 | `reindeer` | tundra 20, taiga 15 | 4–8 | all |
 | `camel` | desert 20, badlands 15, savanna 8 | 2–4 | all |
+| `goose` | wetland 15, temperate_grassland 10, tundra 10, taiga 8 | 4–8 | spring, autumn |
+
+## Vermin (owned by 08)
+
+What lives in the hall itself on the food left loose ([08](../02-systems/08-animals-and-domestication.md) § Vermin). `lives` says where; it has no biome, no cavern and no season. Its cap follows the stock its habit names.
+
+| id | name | plan | size | speed | diet | temper | class | meat | hide | value | attacks | armor | flee | group | lives | flags | glyph | fg | habit |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `rat` | rat | quadruped | 2 | 0.18 | omnivore | timid | small | 0 | 0 | 0 | bite edge 1 size 1 | 0 | 95 | 1–3 | the hall, by loose food | fauna, vermin, no corpse | `r` | `dark_gray` | `raids_stores` |
 
 ## Wild surface animals
 
-| id | name | plan | size | speed | diet | temper | class | meat | hide | value | attacks | armor | flee | group | biomes (weight) | season | flags | glyph | fg |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `deer` | deer | quadruped | 40 | 0.24 | grazer | timid | walker | 4 | 6 | 25 | kick blunt 6 size 4 | 0 | 70 | 2–5 | temperate_forest 30, temperate_hills 25, temperate_grassland 20, taiga 15, wetland 10 | all | B | `d` | `deer_tan` |
-| `boar` | boar | quadruped | 60 | 0.18 | omnivore | territorial | walker | 5 | 6 | 30 | gore pierce 12 size 5 | 1 | 50 | 1–3 | temperate_forest 25, dark_forest 20, wetland 15, temperate_hills 10 | all | B T | `b` | `boar_brown` |
-| `wolf` | wolf | quadruped | 35 | 0.225 | carnivore | aggressive | walker | 2 | 5 | 20 | bite edge 10 size 3 | 0 | 45 | 3–6 | taiga 30, temperate_forest 15, cold_steppe 20, tundra 15, dark_forest 25, mountain 10 | all | B T W | `w` | `wolf_gray` |
-| `bear` | bear | quadruped | 130 | 0.165 | omnivore | aggressive | walker | 6 | 12 | 80 | claw edge 18 size 6; bite edge 16 size 5 | 2 | 35 | 1 | temperate_forest 10, taiga 15, mountain 10, dark_forest 15, temperate_hills 8 | spring–autumn | B T W | `B` | `bear_brown` |
-| `fox` | fox | quadruped | 12 | 0.225 | carnivore | timid | small | 1 | 3 | 12 | bite edge 4 size 2 | 0 | 60 | 1–2 | temperate_grassland 20, temperate_forest 15, cold_steppe 15, tundra 10, temperate_hills 15 | all | B T | `f` | `fox_orange` |
-| `rabbit` | rabbit | quadruped | 8 | 0.225 | grazer | timid | small | 1 | 2 | 6 | — | 0 | 90 | 3–8 | temperate_grassland 35, temperate_hills 20, cold_steppe 20, savanna 10, temperate_forest 10 | all | B T | `r` | `rabbit_gray` |
-| `elk` | elk | quadruped | 110 | 0.21 | grazer | neutral | walker | 5 | 9 | 50 | gore pierce 14 size 7 | 0 | 60 | 2–4 | taiga 30, cold_steppe 20, tundra 15, temperate_forest 10 | autumn, winter | B | `E` | `elk_brown` |
-| `mountain_goat` | mountain goat | quadruped | 40 | 0.18 | grazer | neutral | walker | 3 | 5 | 25 | butt blunt 8 size 4 | 0 | 60 | 2–5 | mountain 35, alpine 35, temperate_hills 10 | all | B T | `g` | `goat_white` |
-| `snow_leopard` | snow leopard | quadruped | 45 | 0.24 | carnivore | aggressive | walker | 3 | 9 | 60 | bite edge 12 size 3; claw edge 9 size 2 | 0 | 40 | 1 | alpine 20, tundra 10, mountain 15 | all | B N | `L` | `leopard_pale` |
-| `giant_lizard` | giant lizard | serpent | 70 | 0.15 | carnivore | territorial | walker | 4 | 7 | 35 | bite edge 12 size 5 | 2 | 45 | 1–2 | desert 30, badlands 30, savanna 15 | all | B | `l` | `lizard_green` |
-| `crocodile` | crocodile | serpent | 120 | 0.135 | carnivore | aggressive | amphibious | 5 | 10 | 70 | bite edge 22 size 7 | 4 | 30 | 1–2 | wetland 30, tropical_forest 15 (water within 6) | all | B | `A` | `croc_green` |
-| `wild_horse` | wild horse | quadruped | 110 | 0.24 | grazer | timid | walker | 3 | 8 | 60 | kick blunt 14 size 6 | 0 | 70 | 3–6 | temperate_grassland 20, cold_steppe 25, savanna 20 | all | B T | `H` | `horse_dun` |
-| `badger` | badger | quadruped | 15 | 0.15 | omnivore | territorial | small | 1 | 3 | 10 | bite edge 6 size 2 | 1 | 40 | 1 | temperate_forest 15, temperate_grassland 10, temperate_hills 15 | all | B | `b` | `badger_gray` |
-| `lynx` | lynx | quadruped | 25 | 0.225 | carnivore | neutral | walker | 2 | 6 | 30 | bite edge 8 size 3 | 0 | 50 | 1 | taiga 20, temperate_forest 10, mountain 10 | all | B N | `l` | `lynx_tan` |
-| `mammoth` | mammoth | quadruped | 220 | 0.12 | grazer | neutral | large | 8 | 20 | 300 | tusk pierce 30 size 10; trample blunt 25 size 9 | 4 | 40 | 2–4 | tundra 10, glacier-adjacent tundra 15 | winter | B | `M` | `mammoth_brown` |
+| id | name | plan | size | speed | diet | temper | class | meat | hide | value | attacks | armor | flee | group | biomes (weight) | season | flags | glyph | fg | habit |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `deer` | deer | quadruped | 40 | 0.24 | grazer | timid | walker | 4 | 6 | 25 | kick blunt 6 size 4 | 0 | 70 | 2–5 | temperate_forest 30, temperate_hills 25, temperate_grassland 20, taiga 15, wetland 10 | all | B | `d` | `deer_tan` | — |
+| `boar` | boar | quadruped | 60 | 0.18 | omnivore | territorial | walker | 5 | 6 | 30 | gore pierce 12 size 5 | 1 | 50 | 1–3 | temperate_forest 25, dark_forest 20, wetland 15, temperate_hills 10 | all | B T | `b` | `boar_brown` | — |
+| `wolf` | wolf | quadruped | 35 | 0.225 | carnivore | aggressive | walker | 2 | 5 | 20 | bite edge 10 size 3 | 0 | 45 | 3–6 | taiga 30, temperate_forest 15, cold_steppe 20, tundra 15, dark_forest 25, mountain 10 | all | B T W | `w` | `wolf_gray` | — |
+| `bear` | bear | quadruped | 130 | 0.165 | omnivore | aggressive | walker | 6 | 12 | 80 | claw edge 18 size 6; bite edge 16 size 5 | 2 | 35 | 1 | temperate_forest 10, taiga 15, mountain 10, dark_forest 15, temperate_hills 8 | spring–autumn | B T W | `B` | `bear_brown` | — |
+| `fox` | fox | quadruped | 12 | 0.225 | carnivore | timid | small | 1 | 3 | 12 | bite edge 4 size 2 | 0 | 60 | 1–2 | temperate_grassland 20, temperate_forest 15, cold_steppe 15, tundra 10, temperate_hills 15 | all | B T; ratter | `f` | `fox_orange` | — |
+| `rabbit` | rabbit | quadruped | 8 | 0.225 | grazer | timid | small | 1 | 2 | 6 | — | 0 | 90 | 3–8 | temperate_grassland 35, temperate_hills 20, cold_steppe 20, savanna 10, temperate_forest 10 | all | B T | `r` | `rabbit_gray` | — |
+| `elk` | elk | quadruped | 110 | 0.21 | grazer | neutral | walker | 5 | 9 | 50 | gore pierce 14 size 7 | 0 | 60 | 2–4 | taiga 30, cold_steppe 20, tundra 15, temperate_forest 10 | autumn, winter | B | `E` | `elk_brown` | — |
+| `mountain_goat` | mountain goat | quadruped | 40 | 0.18 | grazer | neutral | walker | 3 | 5 | 25 | butt blunt 8 size 4 | 0 | 60 | 2–5 | mountain 35, alpine 35, temperate_hills 10 | all | B T | `g` | `goat_white` | — |
+| `snow_leopard` | snow leopard | quadruped | 45 | 0.24 | carnivore | aggressive | walker | 3 | 9 | 60 | bite edge 12 size 3; claw edge 9 size 2 | 0 | 40 | 1 | alpine 20, tundra 10, mountain 15 | all | B N | `L` | `leopard_pale` | — |
+| `giant_lizard` | giant lizard | serpent | 70 | 0.15 | carnivore | territorial | walker | 4 | 7 | 35 | bite edge 12 size 5 | 2 | 45 | 1–2 | desert 30, badlands 30, savanna 15 | all | B | `l` | `lizard_green` | — |
+| `crocodile` | crocodile | serpent | 120 | 0.135 | carnivore | aggressive | amphibious | 5 | 10 | 70 | bite edge 22 size 7 | 4 | 30 | 1–2 | wetland 30, tropical_forest 15 (water within 6) | all | B | `A` | `croc_green` | — |
+| `wild_horse` | wild horse | quadruped | 110 | 0.24 | grazer | timid | walker | 3 | 8 | 60 | kick blunt 14 size 6 | 0 | 70 | 3–6 | temperate_grassland 20, cold_steppe 25, savanna 20 | all | B T | `H` | `horse_dun` | — |
+| `badger` | badger | quadruped | 15 | 0.15 | omnivore | territorial | small | 1 | 3 | 10 | bite edge 6 size 2 | 1 | 40 | 1 | temperate_forest 15, temperate_grassland 10, temperate_hills 15 | all | B | `b` | `badger_gray` | — |
+| `lynx` | lynx | quadruped | 25 | 0.225 | carnivore | neutral | walker | 2 | 6 | 30 | bite edge 8 size 3 | 0 | 50 | 1 | taiga 20, temperate_forest 10, mountain 10 | all | B N | `l` | `lynx_tan` | — |
+| `mammoth` | mammoth | quadruped | 220 | 0.12 | grazer | neutral | large | 8 | 20 | 300 | tusk pierce 30 size 10; trample blunt 25 size 9 | 4 | 40 | 2–4 | tundra 10, glacier-adjacent tundra 15 | winter | B | `M` | `mammoth_brown` | — |
+| `marmot` | marmot | quadruped | 7 | 0.165 | grazer | timid | small | 1 | 2 | 8 | — | 0 | 90 | 3–6 | mountain 15, alpine 15, cold_steppe 10, temperate_hills 10 | spring–autumn | B; fauna | `z` | `dust_brown` | `sentry` |
+| `wolverine` | wolverine | quadruped | 22 | 0.195 | carnivore | aggressive | walker | 1 | 8 | 30 | bite edge 11 size 3 | 1 | — | 1 | taiga 8, tundra 8, alpine 5, mountain 5 | all | B; fauna | `u` | `hound_umber` | `plunders` |
+| `hyena` | hyena | quadruped | 40 | 0.21 | carnivore | aggressive | walker | 2 | 4 | 20 | bite edge 12 size 4 | 0 | 50 | 3–5 | savanna 15, badlands 10, desert 8 | all | N B; fauna | `h` | `savanna_gold` | `drags_off` |
+| `dune_scorpion` | dune scorpion | crawler | 30 | 0.12 | carnivore | territorial | walker | 1 | 0 | 25 | sting pierce 12 size 3 (venom: pain +15 for 300 ticks); pinch blunt 6 size 2 | 4 | 30 | 1 | desert 12, badlands 10 | spring–autumn | S B; fauna | `x` | `brimstone_yellow` | — |
+| `night_cat` | night cat | quadruped | 50 | 0.24 | carnivore | aggressive | walker | 2 | 10 | 60 | bite edge 16 size 4; claw edge 12 size 3 | 0 | 40 | 1 | tropical_forest 10 | all | S N B T; fauna | `L` | `savanna_gold` | — |
 
 Wildlife follows the region-trait hooks: `beastwood` multiplies all wildlife caps by 1.5, then `wolf` and `bear` caps by 2, and doubles those species' group sizes; `serene_vale` removes `wolf`, `bear`, `snow_leopard` and doubles all grazer caps; `fungal_depths` multiplies cavern caps by 1.5. Cap multipliers round up.
 
@@ -107,24 +125,29 @@ Per-species caps per biome are `cap = weight / 5` (rounded up, minimum 2); the b
 
 The fauna cavern cell accepts an optional `initial N` after its weight and cap. When absent, `cavern.initial` is zero. The shipped rows therefore have zero initial fauna; a later nonzero row is initialized at first breach by 08 without changing code. Monsters use their separate initial/count/respawn cells and belong to 18.
 
-| id | name | plan | size | speed | diet | temper | class | meat | hide/shell | value | attacks | armor | flee | group | cavern (weight, cap) | flags | glyph | fg |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `glow_beetle` | glow beetle | crawler | 5 | 0.12 | none | timid | small | 1 | shell 4 | 8 | — | 1 | 90 | 2–6 | 1 (40, cap 12) | B G; lights its tile | `i` | `glow_green` |
-| `cave_crab` | cave crab | crawler | 12 | 0.105 | none | timid | small | 2 | shell 4 | 12 | pinch blunt 4 size 2 | 3 | 60 | 2–4 | 1 (30, cap 8) | B | `k` | `crab_pale` |
-| `blind_fish` | blind fish | fish | 3 | 0.15 | none | timid | aquatic | 3 | 0 | 5 | — | 0 | 100 | 4–8 | cavern lakes (fish pool species, not spawned as creatures) | B | `f` | `fish_pale` |
-| `cave_ox` | cave ox | quadruped | 100 | 0.12 | grazer | neutral | walker | 5 | 9 | 70 | gore pierce 14 size 7 | 1 | 55 | 2–4 | 2 (25, cap 6) | B T | `O` | `ox_gray` |
-| `mole_hound` | mole hound | quadruped | 30 | 0.18 | omnivore | territorial | walker | 2 | 5 | 40 | bite edge 10 size 3 | 1 | 45 | 1–3 | 2 (25, cap 6) | B T W | `h` | `hound_umber` |
-| `ember_newt` | ember newt | serpent | 8 | 0.135 | none | timid | walker | 1 | 0 | 40 | — | 0 | 80 | 1–3 | 3 (30, cap 8) | M; lives within 5 of magma; sold to the Mountainhome | `n` | `ember_orange` |
+| id | name | plan | size | speed | diet | temper | class | meat | hide/shell | value | attacks | armor | flee | group | cavern (weight, cap) | flags | glyph | fg | habit |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `glow_beetle` | glow beetle | crawler | 5 | 0.12 | none | timid | small | 1 | shell 4 | 8 | — | 1 | 90 | 2–6 | 1 (40, cap 12) | B G; lights its tile | `i` | `glow_green` | — |
+| `cave_crab` | cave crab | crawler | 12 | 0.105 | none | timid | small | 2 | shell 4 | 12 | pinch blunt 4 size 2 | 3 | 60 | 2–4 | 1 (30, cap 8) | B | `k` | `crab_pale` | — |
+| `blind_fish` | blind fish | fish | 3 | 0.15 | none | timid | aquatic | 3 | 0 | 5 | — | 0 | 100 | 4–8 | cavern lakes (fish pool species, not spawned as creatures) | B | `f` | `fish_pale` | — |
+| `cave_ox` | cave ox | quadruped | 100 | 0.12 | grazer | neutral | walker | 5 | 9 | 70 | gore pierce 14 size 7 | 1 | 55 | 2–4 | 2 (25, cap 6) | B T | `O` | `ox_gray` | — |
+| `mole_hound` | mole hound | quadruped | 30 | 0.18 | omnivore | territorial | walker | 2 | 5 | 40 | bite edge 10 size 3 | 1 | 45 | 1–3 | 2 (25, cap 6) | B T W | `h` | `hound_umber` | — |
+| `ember_newt` | ember newt | serpent | 8 | 0.135 | none | timid | walker | 1 | 0 | 40 | — | 0 | 80 | 1–3 | 3 (30, cap 8) | M; lives within 5 of magma; sold to the Mountainhome | `n` | `ember_orange` | — |
+| `rust_grub` | rust grub | crawler | 20 | 0.075 | none | neutral | walker | 1 | shell 6 | 20 | — | 5 | 80 | 1–2 | 2 (10, cap 2) | B; fauna | `i` | `hematite_red` | `eats_metal` |
+| `slag_crab` | slag crab | crawler | 35 | 0.12 | carnivore | territorial | walker | 2 | shell 8 | 40 | pinch edge 14 size 4 | 7 | 30 | 1–2 | 3 (15, cap 4) | M B; fauna | `k` | `garnet_red` | — |
 
 ## Fliers (owned by 08)
 
-The creatures of the `flier` movement class ([22](../02-systems/22-pathfinding-and-spatial.md) § Flight): they fly through open air over chasms, water and the tops of walls, and are stopped by rock, doors and roofs. Wild, as the other animals; 08 drives them by its fliers' rules ([08](../02-systems/08-animals-and-domestication.md) § Fliers). The cave bat and the blood bat live in the bat roosts' colonies (§ Roost colonies below) and so have no biomes and no cavern weight; the crag eagle comes to the surface by the ordinary wild spawning, a dangerous species, its group and cap growing with the schedule peril (08 § Fliers). Every number is *unmeasured*.
+The creatures of the `flier` movement class ([22](../02-systems/22-pathfinding-and-spatial.md) § Flight): they fly through open air over chasms, water and the tops of walls, and are stopped by rock, doors and roofs. Wild, as the other animals; 08 drives them by its fliers' rules ([08](../02-systems/08-animals-and-domestication.md) § Fliers). The cave bat and the blood bat live in the bat roosts' colonies (§ Roost colonies below) and so have no biomes and no cavern weight; the raven, the magpie and the bone vulture come to the surface as the later fauna does (08 § Fauna) and forage from the air (08 § Habits); the crag eagle comes to the surface by the ordinary wild spawning, a dangerous species, its group and cap growing with the schedule peril (08 § Fliers). Every number is *unmeasured*.
 
-| id | name | plan | size | speed | diet | temper | class | meat | hide | value | attacks | armor | flee | group | biomes (weight) | season | flags | glyph | fg |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `cave_bat` | cave bat | winged | 3 | 0.27 | none | timid | flier | 0 | 0 | 2 | bite pierce 1 size 1 | 0 | 90 | 1 | — | all | N | `v` | `bat_brown` |
-| `blood_bat` | blood bat | winged | 10 | 0.24 | carnivore | aggressive | flier | 0 | 0 | 0 | bite edge 5 size 2 (venom: pain +10 for 200 ticks) | 0 | 50 | 1 | — | all | N | `v` | `blood_red` |
-| `crag_eagle` | crag eagle | winged | 25 | 0.27 | carnivore | aggressive | flier | 1 | 0 | 30 | talons edge 9 size 3; beak pierce 7 size 2 | 0 | 50 | 1 | mountain 10, alpine 10, temperate_hills 6, cold_steppe 5, tundra 5, badlands 5 | spring–autumn | B | `e` | `eagle_brown` |
+| id | name | plan | size | speed | diet | temper | class | meat | hide | value | attacks | armor | flee | group | biomes (weight) | season | flags | glyph | fg | habit |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `cave_bat` | cave bat | winged | 3 | 0.27 | none | timid | flier | 0 | 0 | 2 | bite pierce 1 size 1 | 0 | 90 | 1 | — | all | N | `v` | `bat_brown` | — |
+| `blood_bat` | blood bat | winged | 10 | 0.24 | carnivore | aggressive | flier | 0 | 0 | 0 | bite edge 5 size 2 (venom: pain +10 for 200 ticks) | 0 | 50 | 1 | — | all | N | `v` | `blood_red` | — |
+| `crag_eagle` | crag eagle | winged | 25 | 0.27 | carnivore | aggressive | flier | 1 | 0 | 30 | talons edge 9 size 3; beak pierce 7 size 2 | 0 | 50 | 1 | mountain 10, alpine 10, temperate_hills 6, cold_steppe 5, tundra 5, badlands 5 | spring–autumn | B | `e` | `eagle_brown` | — |
+| `raven` | raven | winged | 4 | 0.27 | omnivore | neutral | flier | 0 | 0 | 15 | peck pierce 2 size 1 | 0 | 80 | 2–5 | dark_forest 12, taiga 10, tundra 8, temperate_hills 8, mountain 8, alpine 6, temperate_forest 6 | all | B T; fauna | `v` | `slate_blue` | `herald` |
+| `magpie` | magpie | winged | 3 | 0.27 | omnivore | timid | flier | 0 | 0 | 5 | — | 0 | 90 | 1–2 | temperate_forest 10, temperate_grassland 8, temperate_hills 8 | spring–autumn | B; fauna | `j` | `white` | `steals_shiny` |
+| `bone_vulture` | bone vulture | winged | 12 | 0.24 | carnivore | timid | flier | 1 | 0 | 10 | beak pierce 3 size 2 | 0 | 80 | 2–4 | desert 12, badlands 12, savanna 8, mountain 5 | all | B; fauna | `v` | `bone_white` | `picks_clean` |
 
 ### Roost colonies
 
@@ -207,6 +230,24 @@ Beasts a goblin party drives, as members of the party (faction `hostile:gloam`),
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `rockgnaw` | rockgnaw | quadruped | 120 | 0.105 | none | aggressive | walker | 0 | 10 | 0 | bite edge 30 size 8; claw edge 16 size 5 | 6 | 30 | B | `D` | `hostile` |
 
+## Great beasts (owned by 18)
+
+A great beast comes alone, by the schedule kind `beast` ([18](../02-systems/18-threats-monsters-and-raids.md) § Great beasts; `threat-schedules.md` § Great beasts), stays some days and goes. Faction `hostile:beast`. All are over `CAGE_MAX_SIZE`, so no cage holds one. Every number is *unmeasured* unless 18 says so.
+
+| id | name | plan | size | speed | temper | class | attacks | armor | flee | flags | glyph | fg |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `hill_giant` | hill giant | humanoid | 240 | 0.12 | neutral | large | club blunt 38 size 10; thrown stone blunt 20 ranged 8 size 6 | 6 | 50 | D | `J` | `hide_brown` |
+
+### Visits
+
+What a beast's visit is, one row a beast (`greatBeasts`). `biomes` and `peril` (the least region peril) say which regions send it, `season` when, `weight` how likely it is among those that could come. `warn` is the days between its warning and its arrival, `stay` the days it stays, the day of its arrival counted: it goes at the dusk of the last. `aim` is what it wants, one of the aims 18 knows; `a day` is how many of each thing in `sated` it takes a day at most, and `sated` is how many of each make it go at once. `livestock` is the pastured animals it takes besides. `asleep` is when it lies down, `—` never. `sack` is the trade goods it leaves when it is killed, and what one of them is worth in marks.
+
+| id | biomes | peril | weight | season | warn | stay | aim | a day | sated | livestock | asleep | sack |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `hill_giant` | taiga, mountain, temperate_hills, cold_steppe | 1 | 30 | all | 2 | 3 | `larder` | 30 | 40 food, 40 drink | 1 a day of size 120 or less, from day 2 | night | 3 of 50–200 |
+
+Its lines are the strings `announce.beast.<id>.warned`, `.arrived` and `ui.threats.beast_takes.<id>`; every row has all three.
+
 ## Summons (owned by 25)
 
 What a runecaster's Call brings ([25-runecraft.md](../02-systems/25-runecraft.md) § Summons). A summon is called war-trained, which adds 50% to its attacks and 1 to its armor, so the rows hold the lower numbers. `summoned` in the flags column marks a summoned species: it leaves no corpse, is never butchered, named, assigned or trained, gives no grief, and fades. `turns` marks the species that may come through the call turned. Every number is *unmeasured*.
@@ -241,6 +282,8 @@ What a dead creature leaves on its corpse besides its gear: items made of the ma
 | `hollow_maw` | 1 `hollow_ichor` |
 | `giant_cave_spider` | 1 `spider_venom` |
 | `ember_newt` | 1 `ember_gland` |
+| `hill_giant` | 1 `giant_knuckle` |
+| `dune_scorpion` | 1 `spider_venom` |
 
 ## Butcher parts
 
@@ -259,6 +302,12 @@ What a butchered corpse gives besides meat, hide, bone, fat, skull and shell ([0
 | `cave_crawler` | `shell_piece` | `chitin` | 2 |
 | `rockgnaw` | `tusk` | `ivory` | 2 |
 | `crag_eagle` | `feather` | `feather` | 4 |
+| `goose` | `feather` | `feather` | 2 |
+| `raven` | `feather` | `feather` | 2 |
+| `bone_vulture` | `feather` | `feather` | 4 |
+| `dune_scorpion` | `shell_piece` | `chitin` | 2 |
+| `rust_grub` | `shell_piece` | `chitin` | 1 |
+| `slag_crab` | `shell_piece` | `cinder_shell` | 2 |
 
 ## Cold tolerance
 
@@ -276,6 +325,11 @@ The animals of the cold biomes, furred or fat against it, take frostbite only be
 | `fox` | −50 |
 | `lynx` | −50 |
 | `bear` | −45 |
+| `hill_giant` | −60 |
+| `wolverine` | −50 |
+| `raven` | −40 |
+| `goose` | −30 |
+| `marmot` | −30 |
 
 ## Plurals
 
@@ -294,6 +348,7 @@ More than one of a species is named by the plural of its name's last word: a wor
 | `gloam_bonecaller` | bone-callers |
 | `risen` | risen dead |
 | `drowned_dead` | drowned dead |
+| `goose` | grey geese |
 
 ## Fish pools
 

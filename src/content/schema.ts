@@ -594,6 +594,29 @@ const artifactHeart = opt(obj({ item: itemRef, material: opt(materialRef), count
 const itemClasses = arr(enumOf(ITEM_CLASSES), 1);
 const artifactRoads = arr(enumOf(ARTIFACT_ROADS));
 
+/** habits.md § Creature habits: the parameters a hook may read (08 § Habits). */
+const habitParams = obj({
+  target: opt(arr(enumOf(['loose_food', 'shiny', 'meat', 'body', 'refuse', 'metal_bar', 'metal_door']), 1)),
+  act: opt(enumOf(['eat', 'nest', 'carry_off', 'strip'])),
+  work: opt(int),
+  rest: opt(int),
+  shy: opt(int),
+  worth: opt(int),
+  trinket: opt(int),
+  metals: opt(arr(materialRef, 1)),
+  keeps: opt(int),
+  drawnBy: opt(int),
+  drawnTimes: opt(int),
+  stock: opt(enumOf(['loose_food'])),
+  perHead: opt(int),
+  max: opt(int),
+  trigger: opt(enumOf(['hidden', 'war_party'])),
+  radius: opt(int),
+  days: opt(int),
+  tells: opt(arr(enumOf(['wild', 'tame']), 1)),
+  strangers: opt(bool),
+});
+
 export const SCHEMAS: Record<string, TableSchema> = {
   rowOrder: list({ table: nonEmptyStr, id: nonEmptyStr }),
 
@@ -614,6 +637,8 @@ export const SCHEMAS: Record<string, TableSchema> = {
     burnable: bool,
     burnTicks: int,
     sharpness: opt(int),
+    /** The share of a fire hit that armour of it lets through to the part it covers (16 § Fire and armour). */
+    firePercent: opt(int),
     nextStage: opt(materialRef),
   }),
 
@@ -892,6 +917,9 @@ export const SCHEMAS: Record<string, TableSchema> = {
       bodiless: opt(bool),
       noCorpse: opt(bool),
       ownColor: opt(bool),
+      fauna: opt(bool),
+      vermin: opt(bool),
+      ratter: opt(bool),
     }),
     breeding: opt(
       obj({ gestationDays: int, litter: tupleOf(2, int), growDays: int, hatch: opt(bool) }),
@@ -913,6 +941,17 @@ export const SCHEMAS: Record<string, TableSchema> = {
     /** `creatures.md` § Roost colonies: the bat roosts' colonies this species is of (08 § Bat roosts). */
     roost: opt(arr(obj({ cavern: int, count: tupleOf(2, int), perPeril: opt(int) }), 1)),
     coldC: opt(int),
+    /** The row of `habits.md` it lives by (08 § Habits). */
+    habit: opt(ref('creatureHabits')),
+  }),
+
+  // habits.md: what an animal does that no other does (08 § Habits). A species of `own` differs in its parameters and its line.
+  creatureHabits: rows({
+    id: nonEmptyStr,
+    hooks: arr(enumOf(['forage', 'signal', 'infest']), 1),
+    params: habitParams,
+    line: nonEmptyStr,
+    own: opt(arr(obj({ species: ref('creatures'), params: habitParams, line: nonEmptyStr }), 1)),
   }),
 
   plants: rows({
@@ -1133,6 +1172,8 @@ export const SCHEMAS: Record<string, TableSchema> = {
     freq: int,
     companion: bool,
     hooks: record(anyValue),
+    /** What the trait does to the later fauna (08 § Fauna). */
+    fauna: opt(arr(obj({ species: ref('creatures'), cap: opt(int), times: opt(int) }), 1)),
   }),
 
   // What a biome (`<biome>`), a geology class (`geology:<id>`) or a trait (`trait:<id>`) has and lacks:
@@ -1292,6 +1333,26 @@ export const SCHEMAS: Record<string, TableSchema> = {
     warningDays: int,
     party: bool,
     line: nonEmptyStr,
+  }),
+
+  /** `creatures.md` § Great beasts, Visits (18 § Great beasts); the draw's weights run in this order. */
+  greatBeasts: list({
+    id: nonEmptyStr,
+    species: speciesRef,
+    biomes: arr(ref('biomes'), 1),
+    peril: int,
+    weight: int,
+    seasons: arr(int, 1),
+    warningDays: int,
+    stayDays: int,
+    /** The aims 18 knows (`BEAST_AIMS`). */
+    aim: enumOf(['larder']),
+    perDay: int,
+    /** What it takes, by the kinds its aim knows, and how much of each makes it go. */
+    sated: arr(obj({ what: enumOf(['food', 'drink']), count: int }), 1),
+    livestock: opt(obj({ perDay: int, maxSize: int, fromDay: int })),
+    asleep: opt(enumOf(['night'])),
+    sack: opt(obj({ count: int, min: int, max: int })),
   }),
 
   gearTiers: list({
@@ -1625,6 +1686,16 @@ export function validateAll(data: Readonly<Record<string, unknown>>): Validation
         seen.add(next.id);
       }
     }
+  }
+
+  // habits.md: each hook of a habit has what it reads, and a creature's own way of one is of a creature that has it (08 § Habits).
+  const habitOf = new Map(((data['creatures'] ?? []) as { id: string; habit?: string }[]).map((c) => [c.id, c.habit]));
+  for (const h of (data['creatureHabits'] ?? []) as { id: string; hooks: string[]; params: Record<string, unknown>; own?: { species: string }[] }[]) {
+    const needs: Record<string, readonly string[]> = { forage: ['target', 'act', 'rest'], signal: ['trigger', 'tells'], infest: ['stock', 'perHead', 'max'] };
+    for (const hook of h.hooks) for (const name of needs[hook] ?? []) {
+      if (h.params[name] === undefined) issues.push({ table: 'creatureHabits', row: h.id, field: `params.${name}`, message: `the ${hook} hook reads "${name}"` });
+    }
+    for (const o of h.own ?? []) if (habitOf.get(o.species) !== h.id) issues.push({ table: 'creatureHabits', row: h.id, field: 'own', message: `"${o.species}" does not have this habit` });
   }
 
   // 13 § Corpses: a species' remains are made of the material that shares the item's id.

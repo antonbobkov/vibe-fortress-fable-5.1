@@ -261,6 +261,8 @@ export interface ItemsApi {
   effect?(itemId: EntityId, kind: string): number;
   /** 25's Raise: the body's gear passes to the risen and the body is gone (13 § Corpses); the items passed. */
   raiseBody?(corpseId: EntityId, risenId: EntityId): EntityId[];
+  /** 08 § Habits, `strip`: a dwarf's body becomes its named skeleton (`skeleton`); any other is gone (`gone`), what it wore on its tile. */
+  stripBody?(corpseId: EntityId): 'skeleton' | 'gone' | null;
   setFlag(itemId: EntityId, flag: number, on: boolean): void;
   setOwner(itemId: EntityId, dwarfId: EntityId): void;
   reserve(itemId: EntityId, jobId: number): void;

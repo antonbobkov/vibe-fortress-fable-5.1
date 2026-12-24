@@ -5,13 +5,14 @@
 ## Passability and cost
 
 ```
-passable(i, cls, mover = {}):   // mover: { faction, magmaSafe, size, opensDoors, tame }; every field defaults to "blocks nothing extra"
+passable(i, cls, mover = {}):   // mover: { faction, magmaSafe, size, opensDoors, tame, openSky }; every field defaults to "blocks nothing extra"
   k = kind[i]
   if k in {Wall, Tree, Boulder, Open}: return false
   if k == Fortification and cls != 'small': return false
   b = buildingAt.get(i); if b and buildings.blocksMovementAt(i, cls, mover.faction, mover): return false
   if flags[i] & Burning: return false                                   // before any class-specific answer
   if mover.faction == 'fortress' and forbiddenTiles.has(i): return false
+  if mover.openSky and not flags[i] & Outdoor: return false              // 18 § Great beasts
   f = fluid[i]; lv = level(f)
   if isMagma(f) and lv > 0 and not mover.magmaSafe: return false
   if cls == 'aquatic': return not isMagma(f) and lv >= FLUID_DEEP_LEVEL

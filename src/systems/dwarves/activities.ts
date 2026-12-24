@@ -936,7 +936,7 @@ export class Activities {
     for (const id of entities.with(C.Hostile)) {
       const h = entities.get(id, C.Hostile);
       const p = entities.get(id, C.Position);
-      if (h === undefined || h.partyId === 0 || h.stealthed || p === undefined || (entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0) continue;
+      if (h === undefined || h.partyId === 0 || h.stealthed || h.quiet === true || p === undefined || (entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0) continue;
       ground ??= new Set();
       const at = map.index(p.x, p.y, p.z);
       for (let y = Math.max(0, p.y - THREAT_RADIUS); y <= Math.min(map.h - 1, p.y + THREAT_RADIUS); y += 1) {

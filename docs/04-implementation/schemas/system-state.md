@@ -59,6 +59,8 @@ interface PlantsState { stateVersion: 1; cropAtTile: [TileIndex, EntityId][]; pl
 
 interface AnimalsState { stateVersion: 1; breedingCaps: [Idx<SpeciesDef>, number][]; speciesCounts: [Idx<SpeciesDef>, { wild: number; tame: number }][];
   nestBoxes: EntityId[]; caged: [EntityId /* cage item */, EntityId /* creature, kept as a dormant entity */][]; initializedCaverns?: number[]; lastDangerousTick?: Tick /* T-545 */;
+  lastFaunaDangerousTick?: Tick /* 08 § Fauna */; hoards?: [TileIndex /* nest tree */, EntityId[]][]; actedOnDay?: [string /* species id */, number /* day */][]; verminNoticed?: [string, number /* year × 4 + season */][];
+  called?: [EntityId, Tick][]; calledOut?: EntityId[]; heralded?: Tick[] /* 08 § Habits and § Vermin; each omitted when empty */;
   spatOnDay?: number /* the day of the last camel spit's note; omitted while none */; brokeOutAnnounced?: [EntityId /* pasture zone */, number /* year × 4 + season */][] /* 08 § Pastures and feeding, Breaking out; omitted when none */;
   roosts?: TileIndex[] /* 08 § Bat roosts: the drop tiles, in generation order; omitted on a map without one */; roostFound?: true /* the first roost announced; omitted while not */; colonized?: number[] /* 08 § Fliers: roosts (by index, ascending) whose colony has come; omitted while none */;
   hives?: EntityId[] /* built hives, ascending; omitted when none */; combs?: [EntityId /* comb item */, EntityId /* its hive */][] /* omitted when none */;
@@ -158,6 +160,7 @@ interface HealthState { stateVersion: 1; wounded: EntityId[]; hospitals: EntityI
 interface ThreatsState { stateVersion: 1; schedule: [string, { nextTick: Tick; earliestTick: Tick; pendingSpawnTick: Tick }][]; renown: Fixed;
   renownEarned?: number /* 18 § Renown: renown earned by deeds (a treasure vault opened, RENOWN_TREASURE_VAULT), kept on top of goods, trade and people; omitted at 0, absent in older saves means 0 */;
   mist?: { nextDay: number; count?: number; night?: true; queue: { tile: TileIndex; find?: { type: string; material: string; quality: number } }[]; out: [EntityId, TileIndex][]; buried: number; gone: number; quiet?: true } /* 18 § Mist nights: only on a map with the black mere; absent in an older save of one: its first hour starts it from 03's record */;
+  beasts?: { nextTick: Tick; restUntil?: Tick; last?: string; held?: number; coming?: { species: string; edge: Edge; arrivalTick: Tick }; visits?: { species: string; tick: Tick; outcome: string; took: BeastTook[] }[] } /* 18 § Great beasts: omitted before the first day one could be due and where none comes; absent in an older save past that day: its next day starts it */;
   renownParts?: { goods: number; trade: number; people: number } /* 18 § Renown: the smoothed parts; omitted before the first day, absent in older saves: the next day's parts start the mean */;
   trades?: [number, number][] /* 18 § Renown: [day, marks] of each trade of the last RENOWN_TRADE_DAYS, oldest first; omitted when none */;
   rockgnawYear?: number /* 18 § Siege breakers, the rockgnaw: the year a party was last named with one (at most one a year); omitted at 0, absent in older saves means none */;

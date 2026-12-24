@@ -228,6 +228,22 @@ function inCorridorTile(w: TestWorld, state: DefenceYearState, id: number): bool
   return p !== undefined && state.corridor.includes(w.index(p.x, p.y, p.z));
 }
 
+/**
+ * T-1558: while a gate door waits for a door to be made, the mason's door order leads its list, as a player who
+ * reads "missing door" on the gate moves it up. The three-year script does so only once the short way round the
+ * second line is dug (`keepInnerLine`), and until then the doors stand behind a block order that is never met. That
+ * dig is routine work behind the one miner's crafts and builds: on `defence-year` its last tile was dug on tick
+ * 34,612 of one timeline and 69,812 of the next, and the gate then missed the first alert (tick 88,812).
+ */
+export function raiseGateDoorOrder(w: TestWorld, fortress: FortressState): void {
+  const buildings = w.readers.of<BuildingsReader>('14');
+  if (![fortress.gateDoorId, fortress.gateDoorId2].some((id) => id !== 0 && buildings.get(id)?.state === 'planned')) return;
+  const mason = fortress.placedIds['mason'] ?? 0;
+  const doors = w.game.registry.table('recipes').index('make_door_stone');
+  const at = (w.game.world.entities.get(mason, C.Workshop)?.orders ?? []).findIndex((o) => o.recipe === doors);
+  if (at > 0) command(w, { type: 'ReorderWorkOrder', workshopId: mason, from: at, to: 0 });
+}
+
 /** The defence works, placed and ordered as their inputs and sites allow. */
 export function checkDefenceWorks(w: TestWorld, state: DefenceYearState): void {
   const buildings = w.readers.of<BuildingsReader>('14');
@@ -262,6 +278,7 @@ export function checkDefenceWorks(w: TestWorld, state: DefenceYearState): void {
     const at = carpenterOrders().findIndex((o) => o.recipe === recipes.index(recipe));
     if (at > want) command(w, { type: 'ReorderWorkOrder', workshopId: carpenter, from: at, to: want });
   }
+  raiseGateDoorOrder(w, fortress);
 
   const span = w.map.offset(state.bridgeTile, 0, 1, 0);
   if (!state.cleared) {

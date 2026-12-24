@@ -153,10 +153,20 @@ function parseHooks(cell) {
   return hooks;
 }
 
+/** "`wolverine` none, `rust_grub` cap 4, `raven` ×2" -> what the trait does to the later fauna (08 § Fauna). */
+function parseFauna(cell) {
+  if (isBlank(cell)) return undefined;
+  return plain(cell).split(',').map((part) => {
+    const m = /^\s*([a-z_]+)\s+(?:(none)|cap\s+(\d+)|×(\d+))\s*$/.exec(part);
+    if (m === null) throw new Error(`regions-biomes-and-traits.md: a fauna cell reads "species none", "species cap N" or "species ×N", not "${part}"`);
+    return m[4] !== undefined ? { species: m[1], times: Number(m[4]) } : { species: m[1], cap: m[2] !== undefined ? 0 : Number(m[3]) };
+  });
+}
+
 export function exportRegionTraits() {
   const table = findTable(DOC(), 'Region traits', 'companion');
   return byId(
-    asObjects(table).map((row, order) => ({
+    asObjects(table).map((row, order) => compact({
       id: plain(row.id),
       name: plain(row.name),
       // 01 § Traits rolls "in table order"; the registry sorts rows by id (D-040).
@@ -165,6 +175,7 @@ export function exportRegionTraits() {
       freq: int(row.freq),
       companion: /yes/i.test(plain(row.companion)),
       hooks: parseHooks(row.hooks),
+      fauna: parseFauna(row.fauna),
     })),
   );
 }

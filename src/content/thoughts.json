@@ -302,6 +302,68 @@
     "announce": false
   },
   {
+    "id": "beast_driven_off",
+    "name": "beast driven off",
+    "text": "We sent the {beast} away.",
+    "value": 6,
+    "hours": 96,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "BeastLeft",
+      "target": "driven_off (everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "beast_slain",
+    "name": "beast slain",
+    "text": "We killed the {beast}. There will be a feast.",
+    "value": 10,
+    "hours": 168,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "BeastLeft",
+      "target": "slain (everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "beast_took_mine",
+    "name": "beast took mine",
+    "text": "The {beast} took what was mine.",
+    "value": {
+      "formula": "−4"
+    },
+    "hours": 72,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "BeastLeft",
+      "target": "the owners of what it took"
+    },
+    "announce": false
+  },
+  {
+    "id": "beast_went_away",
+    "name": "beast went away",
+    "text": "The {beast} has gone. We are all still here.",
+    "value": 3,
+    "hours": 96,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "BeastLeft",
+      "target": "left or sated, no dwarf killed by it (everyone)"
+    },
+    "announce": false
+  },
+  {
     "id": "bedridden",
     "name": "bedridden",
     "text": "I cannot leave my bed.",
@@ -459,6 +521,21 @@
     "trigger": {
       "event": "Goblin",
       "target": "-forged ([artifacts.md](artifacts.md))"
+    },
+    "announce": false
+  },
+  {
+    "id": "cat_left_a_rat",
+    "name": "cat left a rat",
+    "text": "Found a rat in the bed. The cat meant well.",
+    "value": 1,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "VerminKilled",
+      "target": "with a gift: the owner of the cat, whose bed it is"
     },
     "announce": false
   },
@@ -1499,6 +1576,23 @@
     "announce": true
   },
   {
+    "id": "rats_in_the_larder",
+    "name": "rats in the larder",
+    "text": "There are rats in the larder.",
+    "value": {
+      "formula": "−2"
+    },
+    "hours": 24,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "MealEaten",
+      "target": "while LARDER_RATS vermin or more live in the hall (08 § Vermin)"
+    },
+    "announce": false
+  },
+  {
     "id": "restless",
     "name": "restless",
     "text": "I have nothing to do.",
@@ -1592,6 +1686,23 @@
     "trigger": {
       "event": "CreatureDied",
       "target": "within 8 tiles and line of sight, fortress creature"
+    },
+    "announce": false
+  },
+  {
+    "id": "saw_great_beast",
+    "name": "saw great beast",
+    "text": "Saw the {beast}. It was not interested in me.",
+    "value": {
+      "formula": "−3"
+    },
+    "hours": 48,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "fear",
+    "trigger": {
+      "event": "BeastSeen",
+      "target": "the dwarf; {beast} is its name, here and below"
     },
     "announce": false
   },
@@ -2465,6 +2576,23 @@
     "group": "none",
     "trigger": {
       "condition": "sulk weep"
+    },
+    "announce": false
+  },
+  {
+    "id": "woken_by_geese",
+    "name": "woken by geese",
+    "text": "The geese woke me. It was the caravan.",
+    "value": {
+      "formula": "−1"
+    },
+    "hours": 12,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "SentryCalled",
+      "target": "for a stranger: each dwarf asleep within GEESE_WAKE_RADIUS of the animal"
     },
     "announce": false
   },

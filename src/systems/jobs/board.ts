@@ -1922,7 +1922,7 @@ export class JobBoard implements JobsApi, JobSink {
     for (const id of entities.with(C.Hostile)) {
       const h = entities.get(id, C.Hostile);
       const p = entities.get(id, C.Position);
-      if (h === undefined || h.partyId === 0 || h.stealthed || p === undefined || (entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0) continue;
+      if (h === undefined || h.partyId === 0 || h.stealthed || h.quiet === true || p === undefined || (entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0) continue;
       const at = map.index(p.x, p.y, p.z);
       if (this.nearTile(at, tile) && walksTo(this.readers, entities, id, at, tile)) n += 1;
     }

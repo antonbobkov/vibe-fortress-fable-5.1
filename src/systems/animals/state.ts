@@ -29,6 +29,20 @@ export interface AnimalsStateV1 {
   lastDangerousTick?: number;
   /** `08` § Products, The camel spits: the day of the last spit's note; omitted while there has been none (older saves too). */
   spatOnDay?: number;
+  /** `08` § Fauna: the tick the last dangerous group of the later fauna arrived; omitted when none has (older saves too). */
+  lastFaunaDangerousTick?: number;
+  /** `08` § Habits, `nest`: each nest tree and the things in it; omitted when none. */
+  hoards?: [TileIndex, EntityId[]][];
+  /** `08` § Habits: the day of each species' last note, by species id; omitted when none. */
+  actedOnDay?: [string, number][];
+  /** `08` § Vermin: the season (year × 4 + season) of each species' last notice, by species id; omitted when none. */
+  verminNoticed?: [string, number][];
+  /** `08` § Habits, `signal`: each sentry's last call; omitted when none. */
+  called?: [EntityId, number][];
+  /** `08` § Habits, `signal`: the dangerous animals already called out; omitted when none. */
+  calledOut?: EntityId[];
+  /** `08` § Habits, `signal`: the due ticks of the war parties told of; omitted when none. */
+  heralded?: number[];
   breedingCaps: [number, number][];
   speciesCounts: [number, SpeciesCount][];
   nestBoxes: EntityId[];

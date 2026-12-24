@@ -139,7 +139,7 @@ describe('T-332 panels: Build, Zones, Stocks, Units, Jobs and Labors', () => {
     // Every category with stock inside can be opened: ammunition files under `ammo` itself (T-774).
     expect(rows.find((row) => row.includes(' ammo '))).toMatch(/^► ammo/);
     expect(rows.find((row) => row.includes(' food '))).toMatch(/^► food/);
-    expect(rows[37]).toBe('Wealth 1,696 ☼   (buildings 2 ☼)');
+    expect(rows[37]).toBe('Wealth 1,716 ☼   (buildings 2 ☼)');
     expect(rows[38]).toBe('[f] forbid  [S-d] dump');
     expect(rows[39]).toBe('[S-m] melt  [t] to depot');
   });

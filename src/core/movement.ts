@@ -203,6 +203,8 @@ export class MovementHelper implements MovementApi {
       opensDoors: this.speciesOpensDoors(creature.species),
       tame: this.entities.has(id, C.Tame),
       ...(zone === 0 ? {} : { zone }),
+      // 18 § Great beasts: a beast let be never sets foot on a tile with a roof over it.
+      ...(this.entities.get<{ outdoors?: true }>(id, C.Hostile)?.outdoors === true ? { openSky: true } : {}),
     };
   }
 

@@ -23,7 +23,7 @@ export const CARAVAN_STAY_DAYS = 5;
 /** A caravan nothing was traded with says it leaves this many days before its stay ends (20 § The session). */
 export const CARAVAN_LEAVING_WARN_DAYS = 1;
 /** The party kinds whose warning or presence stops a stay's clock (20 § Movement step 4): a raid, a siege, bandits. */
-export const RAIDING: readonly string[] = ['raid', 'siege', 'bandits'];
+export const RAIDING: readonly string[] = ['raid', 'siege', 'bandits', 'beast'];
 /** T-517: a leave's limit, and how long within it a guard keeps fighting. */
 export const CARAVAN_LEAVE_DAYS = 2;
 export const CARAVAN_GUARD_FIGHT_DAYS = 1;

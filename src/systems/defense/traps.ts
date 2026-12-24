@@ -1,4 +1,5 @@
 import { C } from '@core/components';
+import { speciesHas } from '@core/species-flags';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { resolveMelee, weightedPickPart } from '@systems/combat';
@@ -13,6 +14,8 @@ export function trapTargets(ctx: TickContext, creatureId: EntityId, mode: TrapRe
   const creature = ctx.world.entities.get(creatureId, C.Creature);
   // What has no body springs nothing, a ruin's old trap neither.
   if (creature === undefined || creature.bodiless === true) return false;
+  // 08 § Vermin: too small to spring one, a ruin's old trap too.
+  if (speciesHas(ctx.registry, creature.species, 'vermin')) return false;
   // A ruin's old trap is no one's: it springs on every creature, the fortress's tame animals too.
   if (mode === 'anyone') return true;
   if (mode === 'all')return ctx.world.entities.get(creatureId, C.Tame) === undefined;
