@@ -1,6 +1,7 @@
 /**
  * Our raids (`ui-screens/panels.md` § Our raids; 27): one page. The party that is away, then the far
- * places the hall has heard of with the chosen one opened, then how the last raids went. The nearest
+ * places the hall has heard of with the chosen one opened, then the grudge book's newest lines, then how the
+ * last raids went; `[g]` turns to the whole book. The nearest
  * place comes first; one that is said to hold what the hall lacks says so in its line.
  */
 
@@ -9,6 +10,8 @@ import { normalizeKey, type KeyPress } from '@platform/input';
 import type { PlaceView, SortiesReader, SortieView } from '@systems/sorties';
 import { acceleratorOf } from '../keymap';
 import { placeGoods, placeHeldBy, placeRoadShort, placeSprite, placeStanding, placeTooFar, takingsText, takingsWorth } from '../place-lines';
+import { drawGrudges, grudgeRows } from '../sorties/grudge-rows';
+import { thingsText } from '../sorties/grudge-words';
 import { placeMark, placeRow } from '../sorties/place-rows';
 import { hallWants, wantMet, wantsLine } from '../sorties/wants';
 import { daysTo, orderText, partyText, placeOf, sortieDate, sortieTitle, toldText } from '../sorties/words';
@@ -31,20 +34,41 @@ export class SortiesPanel {
   readonly view: ScrollView = scrollView();
   /** The key of the chosen place; the nearest while it names none. */
   chosen = '';
-  /** Bring the chosen place into view at the next draw. */
+  /** The number of the chosen line of the grudge book, whose place is then the one meant; 0: none. */
+  grudge = 0;
+  /** The grudge book is open at its own page. */
+  book = false;
+  /** Bring the chosen place or line into view at the next draw. */
   follow = false;
 
+  /** The place that is meant: the chosen line's, else the chosen one. */
   place(ctx: Pick<PanelContext, 'readers'>): PlaceView | undefined {
     const places = reader(ctx)?.seen() ?? [];
-    return places.find((p) => p.key === this.chosen) ?? places[0];
+    const line = this.grudge === 0 ? undefined : reader(ctx)?.grudges().find((l) => l.id === this.grudge);
+    return places.find((p) => p.key === (line?.place ?? this.chosen)) ?? places[0];
   }
 
+  /** Through the places, then the open lines of the grudge book under them; on the book's page through its lines. */
   private move(ctx: PanelContext, by: number): boolean {
-    const places = reader(ctx)?.seen() ?? [];
-    const at = places.findIndex((p) => p.key === this.place(ctx)?.key);
-    if (at < 0) return false;
-    this.chosen = places[Math.max(0, Math.min(places.length - 1, at + by))]?.key ?? '';
+    const places = this.book ? [] : (reader(ctx)?.seen() ?? []).map((p) => ({ place: p.key, grudge: 0 }));
+    const lines = grudgeRows(reader(ctx)?.grudges() ?? [], this.book).lines.filter((l) => l.closed === undefined);
+    const stops = [...places, ...lines.map((l) => ({ place: this.chosen, grudge: l.id }))];
+    const now = this.place(ctx)?.key;
+    const at = stops.findIndex((stop) => stop.grudge === this.grudge && (stop.grudge !== 0 || stop.place === now));
+    const next = stops[Math.max(0, Math.min(stops.length - 1, at + by))];
+    if (next === undefined) return false;
+    this.chosen = next.place;
+    this.grudge = next.grudge;
     this.follow = true;
+    return true;
+  }
+
+  /** `[g]`: the book's page, and back; false while nothing is written. */
+  private turn(ctx: PanelContext): boolean {
+    if ((reader(ctx)?.grudges() ?? []).length === 0) return false;
+    this.book = !this.book;
+    this.grudge = 0;
+    this.view.scroll = 0;
     return true;
   }
 
@@ -69,6 +93,7 @@ export class SortiesPanel {
       ctx.farMap(place?.key ?? '');
       return true;
     }
+    if (letter === 'g' && this.turn(ctx)) return true;
     if (letter === 'c' && this.callOff(ctx)) return true;
     const tale = tales(ctx)[0];
     if (letter === 't' && tale !== undefined && ctx.openTale !== undefined) {
@@ -87,14 +112,34 @@ export function drawSortiesPanel(s: Surface, rect: Rect, panel: SortiesPanel, ct
     const cols = all.cols - 2;
     const away = reader(ctx)?.current();
     let row = all.row;
+    if (panel.book) return drawBook(on, col, row, cols, panel, ctx, rect.rows);
     if (away !== undefined) row = drawAway(on, col, row + 1, cols, away, ctx) + 1;
     // The panel's own title heads the places while nobody is out.
     if (away !== undefined) {
       separator(on, col, row, cols, ctx.strings.get('ui.sorties.places'));
     }
     row = drawPlaces(on, col, row + 1, cols, panel, ctx, rect.rows);
+    row = drawBook(on, col, row, cols, panel, ctx, rect.rows);
     return drawTales(on, col, row, cols, ctx);
   });
+}
+
+/** The grudge book: its newest lines, or its page. */
+function drawBook(s: Surface, col: number, row: number, cols: number, panel: SortiesPanel, ctx: PanelContext, rows: number): number {
+  return drawGrudges(s, col, row, cols, ctx, reader(ctx)?.grudges() ?? [], reader(ctx)?.smallLosses() ?? 0, {
+    page: panel.book,
+    chosen: panel.grudge,
+    choose: (id) => { panel.grudge = id; },
+    at: (first, after) => { bringIn(panel, first, after, rows); },
+  });
+}
+
+/** Scrolls the panel so that what a key has chosen stands in it. */
+function bringIn(panel: SortiesPanel, first: number, after: number, rows: number): void {
+  if (!panel.follow) return;
+  panel.follow = false;
+  const { view } = panel;
+  view.scroll = Math.min(first, Math.max(view.scroll, after - rows));
 }
 
 /** The party that is out: who, how far along it is and when it is due. */
@@ -153,7 +198,8 @@ function drawPlaces(s: Surface, col: number, row: number, cols: number, panel: S
   const t = s.theme;
   const { strings, registry } = ctx;
   const places = reader(ctx)?.seen() ?? [];
-  const chosen = panel.place(ctx);
+  // A chosen line of the grudge book opens there, not here.
+  const chosen = panel.grudge === 0 ? panel.place(ctx) : undefined;
   const say = (text: string, fg: number, at = 0): void => {
     if (text !== '') row += wrapLabel(s, col + at, row, text, { fg, width: cols - at, keys: false });
   };
@@ -165,7 +211,8 @@ function drawPlaces(s: Surface, col: number, row: number, cols: number, panel: S
     const on = place.key === chosen?.key;
     const want = wantMet(wants, place);
     const first = row;
-    placeRow(s, col, row, cols, place, ctx, on, want === undefined ? undefined : { text: want.word, fg: t.good });
+    const note = place.owes === true ? { text: strings.get('ui.sorties.owes'), fg: t.alert } : want === undefined ? undefined : { text: want.word, fg: t.good };
+    placeRow(s, col, row, cols, place, ctx, on, note);
     row += 1;
     if (on) {
       const held = placeHeldBy(strings, registry, place);
@@ -175,18 +222,15 @@ function drawPlaces(s: Surface, col: number, row: number, cols: number, panel: S
       const goods = placeGoods(strings, registry, place);
       if (goods !== '') say(strings.get(place.known === 'scouted' ? 'ui.sorties.holds' : 'ui.sorties.said', { goods }), want === undefined ? t.text : t.good, 2);
       if (goods === '' && place.known === 'scouted') say(strings.get('ui.sorties.nothing_left'), t.dim, 2);
+      if (place.ours !== undefined) say(strings.get('ui.sorties.ours_there', { goods: thingsText(strings, registry, place.ours).text }), t.alert, 2);
       if (placeTooFar(place)) say(strings.get('ui.sorties.round_trip_far', { road: placeRoadShort(strings, place) }), t.alert, 2);
       else if (ctx.sendSortie !== undefined) {
         captionButtons(s, col + 2, row, strings.get(place.known === 'rumoured' ? 'ui.sorties.key.rumour' : 'ui.sorties.key.place'), [() => ctx.ownKey?.('Enter'), () => ctx.ownKey?.('s')], { width: cols - 2 });
         row += 1;
       }
     }
-    s.hit({ col: col - 1, row: first, cols: cols + 1, rows: 1 }, () => { panel.chosen = place.key; });
-    if (on && panel.follow) {
-      panel.follow = false;
-      const { view } = panel;
-      view.scroll = Math.min(first, Math.max(view.scroll, row - rows));
-    }
+    s.hit({ col: col - 1, row: first, cols: cols + 1, rows: 1 }, () => { panel.chosen = place.key; panel.grudge = 0; });
+    if (on) bringIn(panel, first, row, rows);
   }
   row += 1;
   const keys: [string, CaptionRun][] = [

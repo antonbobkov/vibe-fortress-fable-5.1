@@ -1,6 +1,6 @@
 # Places
 
-**Owner:** content (`placeKinds`, `placeGrounds`, `placeHolds`, `placeNames`) · **Depends on:** [`../02-systems/27-sorties.md`](../02-systems/27-sorties.md), [regions-biomes-and-traits.md](regions-biomes-and-traits.md), [creatures.md](creatures.md), [items.md](items.md), [names.md](names.md)
+**Owner:** content (`placeKinds`, `placeGrounds`, `placeHolds`, `placeNames`, `grudgeKinds`) · **Depends on:** [`../02-systems/27-sorties.md`](../02-systems/27-sorties.md), [regions-biomes-and-traits.md](regions-biomes-and-traits.md), [creatures.md](creatures.md), [items.md](items.md), [names.md](names.md)
 
 The far places a hall may raid: the eight kinds, the seven small maps they are fought on, what each holds, and their names. How a region comes to hold a place, how strong its holders are and how a hall hears of it are [27](../02-systems/27-sorties.md)'s. Every kind has its rows here from the start. `wave` says when a kind is built: 27 shows only kinds whose wave is `PLACE_WAVE_BUILT` or lower, and draws the others all the same, so switching a kind on adds places and never moves one.
 
@@ -121,9 +121,9 @@ One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `ma
 | `beast_cave` | item | `ore` | ore of the rock | 6–12 | 500 | rock | — |
 | `beast_cave` | item | `ore` | `brimstone` | 5–10 | 250 | rock | — |
 | `beast_cave` | item | `ore` | `halite` | 5–10 | 250 | rock | — |
-| `beast_cave` | item | `bar` | `tin`, `silver`, `gold`, `bismuth`, `zinc` | 4–10 | 500 | heap | — |
-| `beast_cave` | item | `cut_gem` | `garnet`, `emerald`, `sapphire`, `ruby`, `diamond` | 1–4 | 300 | heap | — |
-| `beast_cave` | item | `cloth` | `silk_cloth` | 3–8 | = 500 | heap | — |
+| `beast_cave` | item | `bar` | `tin`, `silver`, `gold`, `bismuth`, `zinc` | 3–8 | 500 | heap | — |
+| `beast_cave` | item | `cut_gem` | `garnet`, `emerald`, `sapphire`, `ruby`, `diamond` | 1–3 | 300 | heap | — |
+| `beast_cave` | item | `cloth` | `silk_cloth` | 3–6 | = 500 | heap | — |
 | `bandit_camp` | item | `cloth` | `flax_cloth`, `wool_cloth` | 4–10 | 900 | hoard | — |
 | `bandit_camp` | item | `leather_piece` | `leather` | 3–8 | 700 | hoard | — |
 | `bandit_camp` | item | `cheese` | `cheese` | 5–15 | 600 | hoard | — |
@@ -182,3 +182,21 @@ A drawn name is two draws, a first word of the list and a second word of the kin
 | `settlement` | `wildwood` | {first} {second} | — | Ring, Shade, Glade |
 
 An old hall bears its ruin's name; one of the `sunken_halls` takes a fortress name ([names.md](names.md) § Fortress names) by the same two draws. A lair is named for its beast ("the hoard drake's lair").
+
+## The grudge book
+
+What the hall writes in its grudge book, and who has what it lost ([27](../02-systems/27-sorties.md) § The grudge book). `taker` is who did it: a `thief`, `goblins` (of an ambush, a raid or a siege), `bandits` or a great `beast`. `places` are the kinds of place that one goes home to: the nearest in reach that somebody holds has it. A row without a taker is any of theirs, or a raid of our own, and its place is known by that. `years` is how long they keep the things; `—`: until the hall comes for them. A loss whose taker has no place in reach is no line, so a kind of place that is not built yet writes none.
+
+| id | what was lost | taker | places | years |
+|---|---|---|---|---|
+| `theft` | what a thief slipped out with | `thief` | `goblin_camp`, `goblin_hold` | — |
+| `goblin_loot` | what goblins carried off the map | `goblins` | `goblin_camp`, `goblin_hold` | — |
+| `bandit_loot` | what bandits carried off; they sell it on | `bandits` | `bandit_camp` | 2 |
+| `artifact` | an artifact of the hall's | — | — | — |
+| `kin_killed` | a dwarf, killed by one who got away | — | — | — |
+| `kin_held` | a dwarf who sits in a cage there | — | — | — |
+| `kit_left` | what a raid of ours left lying | — | — | — |
+| `body_left` | our dead, left where they fell, and their kit | — | — | — |
+| `beast_took` | what a great beast took to its lair | `beast` | `beast_lair` | — |
+
+What the lines say, in several wordings for each kind, is in the code's strings (`ui.grudge.line.<kind>.<n>`).

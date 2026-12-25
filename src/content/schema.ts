@@ -1437,6 +1437,15 @@ export const SCHEMAS: Record<string, TableSchema> = {
     }),
   },
 
+  grudgeKinds: list({
+    id: nonEmptyStr,
+    /** Who did it; absent: any of them, or a raid of the hall's own. */
+    taker: opt(enumOf(['thief', 'goblins', 'bandits', 'beast'])),
+    places: arr(nonEmptyStr),
+    /** How long they keep the things; absent: until the hall comes for them. */
+    years: opt(int),
+  }),
+
   gearTiers: list({
     tier: int,
     metal: nullable(ref('metals')),
@@ -1658,6 +1667,10 @@ function placeIssues(data: Readonly<Record<string, unknown>>): ValidationIssue[]
     if ((h.what === 'item' || h.what === 'animal') !== (h.goods !== undefined)) issues.push({ table: 'placeHolds', row: `#${i}`, field: 'goods', message: 'an item or an animal is named, and nothing else is' });
     if (h.what === 'item' && h.materials === undefined && h.ofTheRock === undefined) issues.push({ table: 'placeHolds', row: `#${i}`, field: 'materials', message: 'an item has a material' });
   });
+  for (const g of data['grudgeKinds'] as { id: string; taker?: string; places: string[] }[]) {
+    for (const kind of g.places) if (!kinds.has(kind)) issues.push({ table: 'grudgeKinds', row: g.id, field: 'places', message: `"${kind}" is not a kind of place` });
+    if ((g.taker === undefined) !== (g.places.length === 0)) issues.push({ table: 'grudgeKinds', row: g.id, field: 'places', message: 'a taker has a place to go home to, and only a taker does' });
+  }
   for (const form of (data['placeNames'] as { forms: { kinds: string[] }[] }).forms) {
     for (const kind of form.kinds) if (!kinds.has(kind)) issues.push({ table: 'placeNames', row: kind, field: 'kinds', message: `"${kind}" is not a kind of place` });
   }

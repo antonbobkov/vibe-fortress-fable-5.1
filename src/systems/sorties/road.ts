@@ -23,11 +23,13 @@ import { findEdgeTiles } from '@systems/threats/parties';
 import type { Way } from '@systems/worldgen';
 import { carriedBy, heldBy, revived, stepOff, stepOn, writeThings } from './away';
 import {
-  EMPTY_FOR_GOOD, LOST_DAYS, MARCH_DAYS, MUSTER_DAYS, MUSTER_LOOK_TICKS, MUSTER_REACH, OVERDUE_DAYS, ROAD_INFECTION_ROLLS, RUNNER_DAYS_AHEAD, RUNNER_MIN_ROAD, SEAL_TICKS, SORTIE_MIN_FIGHTERS, STRAY_DAYS,
+  CARRY_DWARF, EMPTY_FOR_GOOD, LOST_DAYS, MARCH_DAYS, MUSTER_DAYS, MUSTER_LOOK_TICKS, MUSTER_REACH, OVERDUE_DAYS, ROAD_INFECTION_ROLLS, RUNNER_DAYS_AHEAD, RUNNER_MIN_ROAD, SEAL_TICKS, SORTIE_MIN_FIGHTERS, STRAY_DAYS,
 } from './constants';
+import type { LostThing } from './grudge-things';
+import type { GrudgeBook, LostDwarf } from './grudge';
 import type { Holders } from './holders';
 import type { HeldGood } from './holds';
-import { emptyCages, layNew, layTakings } from './loot';
+import { emptyCages, layNew, layTakings, oursToTake, takingsWeight } from './loot';
 import type { SortieOutcome } from './order';
 import type { Fight, SortiePort } from './port';
 import { carries, DRINK, drinksFor, foesAtTheEdge, FOOD, mealsFor, staysHome, threatNear, tripDays } from './rules';
@@ -45,6 +47,8 @@ export interface RoadHost {
   /** The scouts' report. */
   scouted(place: HeardPlace, ctx: TickContext): void;
   readonly rng: RngStream;
+  /** What was left there is written in it, and what lay there and came home is struck from it. */
+  readonly book: GrudgeBook;
   /** The hall is told of it: the tale is written, and the fight put by. */
   tell(s: Sortie, ctx: TickContext): void;
 }
@@ -74,6 +78,8 @@ export class Road {
   private readonly host: RoadHost;
   /** The fight under way: worked out again from its record after a load, so it is in no save. */
   private fight: { readonly of: number; readonly run: Fight } | null = null;
+  /** § The grudge book: what the raid that is being settled leaves behind. */
+  private left: { readonly things: LostThing[]; readonly dead: LostDwarf[] } = { things: [], dead: [] };
 
   constructor(host: RoadHost) {
     this.host = host;
@@ -371,12 +377,22 @@ export class Road {
       place.known = 'scouted';
       place.scouted = ctx.tick;
     }
+    // Once it is told of, the fight's record is put by.
+    const packs = s.input?.party.beasts ?? [];
     s.told = { outcome, tick: ctx.tick, home, dead: fallen, beasts, ...(takings.length === 0 ? {} : { takings }) };
     this.host.tell(s, ctx);
     s.state = 'returning';
     s.since = ctx.tick;
     this.callTo(s, depot, [...walking, ...beasts], ctx);
     ctx.emit({ type: 'SortieReturned', sortieId: s.id, place: s.order.place, outcome, home, dead: fallen, beasts, sent: peopleOf(s).length, takings, sought: soughtOf(s, takings), left });
+    // All of ours that lay there comes home from a place that is taken; from one that they only stole out of, what they had room for.
+    if (outcome === 'won' || outcome === 'empty') this.host.book.settle(s.order.place, { things: 'all', won: outcome === 'won', at: depot }, ctx);
+    else if (walking.length > 0 && (outcome === 'slipped_out' || takings.length > 0)) {
+      const room = walking.length * CARRY_DWARF + packs.reduce((sum, b) => sum + (beasts.includes(b.id) ? b.carries : 0), 0);
+      const things = oursToTake(ctx.registry, this.host.book.lostAt(s.order.place), room - takingsWeight(ctx.registry, takings));
+      this.host.book.settle(s.order.place, { things, won: false, at: depot }, ctx);
+    }
+    this.writeLeft(s, ctx);
   }
 
   private cagesOf(s: Sortie, ctx: TickContext): EntityId[] {
@@ -404,6 +420,7 @@ export class Road {
     this.host.tell(s, ctx);
     s.state = 'lost';
     ctx.emit({ type: 'SortieLost', sortieId: s.id, place: s.order.place, dead: fallen });
+    this.writeLeft(s, ctx);
   }
 
   private strayHome(s: Sortie, ctx: TickContext): void {
@@ -433,6 +450,8 @@ export class Road {
 
   private leaveThing(id: EntityId, ctx: TickContext): void {
     const items = ctx.world.services.items;
+    const thing = this.host.book.leaving(id, ctx);
+    if (thing !== null) this.left.things.push(thing);
     if (ctx.world.entities.get(id, C.Item)?.art !== undefined) items?.loseArtifact?.(id, 'left_abroad');
     items?.destroy(id, 'left_abroad');
   }
@@ -440,7 +459,21 @@ export class Road {
   /** The dead whose bodies nobody brought, and the animals that did not come home: `at`, where they were last seen. */
   private leaveThere(ids: readonly EntityId[], at: TileIndex, ctx: TickContext): void {
     for (const id of carriedBy(ctx, ids)) if (ctx.world.entities.alive(id)) this.leaveThing(id, ctx);
-    for (const id of ids) killCreature(ctx, id, 'abroad', 0, { noCorpse: true, at });
+    for (const id of ids) {
+      if (ctx.world.entities.has(id, C.Attributes)) {
+        const { thing, who } = this.host.book.fallen(id, ctx);
+        this.left.things.push(thing);
+        this.left.dead.push(who);
+      }
+      killCreature(ctx, id, 'abroad', 0, { noCorpse: true, at });
+    }
+  }
+
+  /** § The grudge book: one line for all that this raid left where it was. */
+  private writeLeft(s: Sortie, ctx: TickContext): void {
+    const { things, dead } = this.left;
+    this.left = { things: [], dead: [] };
+    this.host.book.leftThere(s.order.place, things, dead, ctx);
   }
 
   /** § Wounds on the road: nobody bleeds to death on it; a medic along keeps a wound clean, and an open one is rolled for a day at a time. */

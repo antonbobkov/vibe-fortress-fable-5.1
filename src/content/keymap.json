@@ -1246,6 +1246,11 @@
   },
   {
     "context": "sorties_panel",
+    "key": "g",
+    "action": "the grudge book, and back"
+  },
+  {
+    "context": "sorties_panel",
     "key": "t",
     "action": "the tale of the last of our raids"
   },

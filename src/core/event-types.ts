@@ -352,6 +352,8 @@ export const EVENT_TYPES = [
   'SortieOverdue',
   'SortieLost',
   'StrayCameHome',
+  'GrudgeWritten',
+  'GrudgeStruck',
   'TaleKept',
 ] as const;
 
@@ -708,6 +710,8 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   SortieLost: "sortieId, place, dead",
   TaleKept: "sortieId, on",
   StrayCameHome: "sortieId, place, animalId",
+  GrudgeWritten: "place, lines",
+  GrudgeStruck: "place, lines, how, owners, makers, friends, dead",
 });
 
 const EVENT_TYPE_SET: ReadonlySet<string> = new Set<string>(EVENT_TYPES);

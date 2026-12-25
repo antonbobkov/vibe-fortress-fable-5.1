@@ -72,7 +72,7 @@ export function takingsText(ctx: SortieWords, r: Reckoning): string {
     const beast = beasts.byId(good);
     const item = items.byId(good);
     const n = r.about ? 2 : count;
-    const words = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good : goodName(ctx.registry, good, materials.byId(material ?? '')?.name ?? '', material ?? '', item, n);
+    const words = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good : goodName(ctx.strings, ctx.registry, good, materials.byId(material ?? '')?.name ?? '', material ?? '', item, n);
     return r.about ? words : `${count} ${words}`;
   }), 'and');
 }
