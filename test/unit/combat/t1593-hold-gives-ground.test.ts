@@ -10,13 +10,14 @@ import { gaveGroundText } from '@ui/held-back';
 import { squadStatus } from '@ui/panels/military';
 import type { PanelContext } from '@ui/panels/context';
 import { beastComes, beastHall, DOOR, Z } from '../../scenarios/beast-arena';
+import { describeShadow, runBeside } from '../../scenarios/save-shadow';
 import type { TestWorld } from '../../scenarios/test-world';
 import { equip, makeSquad } from '../../scenarios/wild-squad-arena';
 import { registry, strings } from '../ui/ui-fixture';
 
 /** A squad on hold in the hall's open doorway; `crossbows` arms them so, else spears. */
 function atTheGate(seed: string, n: number, crossbows = false) {
-  const { w, door, dwarves } = beastHall({ seed: `t1593-${seed}`, dwarves: n, locked: false });
+  const { w, door, dwarves } = beastHall({ seed: `t1593-${seed}`, dwarves: n, locked: false, wildlife: true });
   const post = w.index(DOOR.x, DOOR.y, Z);
   for (const id of dwarves) {
     equip(w, id, post, { weapon: crossbows ? ['crossbow', 'oak'] : ['spear', 'iron'], head: ['helm', 'iron'], body: ['mail_shirt', 'iron'], legs: ['greaves', 'iron'] });
@@ -84,6 +85,14 @@ describe('a squad on hold under a fire it cannot answer', () => {
     expect(shots(s.w, s.beast)).toBeLessThan(4);
     expect(told(s.w)).toBe(1);
     expect(s.dwarves.every((id) => s.w.game.world.entities.alive(id))).toBe(true);
+  }, 60_000);
+
+  it('plays on from a save made in cover', () => {
+    const s = giant('save');
+    s.w.step(5);
+    expect(s.squad().cover).toBeDefined();
+    const r = runBeside(s.w.game, () => s.w.step(1), { label: 'in cover', ticks: 500 });
+    expect(r.divergedAt, describeShadow(r)).toBeNull();
   }, 60_000);
 
   it('does the same for goblin archers, and takes its posts again when a warrior comes', () => {
