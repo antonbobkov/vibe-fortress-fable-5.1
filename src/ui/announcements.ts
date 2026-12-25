@@ -918,7 +918,7 @@ export class AnnouncementLog {
     this.drivenOff.add(id);
     const said = this.say('announce.animal_driven_off', { species: (animals.def(creature.species)?.name ?? '').toLowerCase() });
     const p = readers.entities.get(id, C.Position);
-    return this.done(this.append('note', said.text, tick, p === undefined ? undefined : readers.map.index(p.x, p.y, p.z), 'combat', said.key));
+    return this.done(this.append('note', said.text, tick, p === undefined ? undefined : readers.map.index(p.x, p.y, p.z), undefined, said.key));
   }
 
   /** The season's last note of the vermin its animals took: "The cats and dogs took 26 rats this season."; none for a season without. */

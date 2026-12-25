@@ -373,7 +373,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     ctx.register.announcement('VerminSeen', { severity: 'note', stringKey: 'announce.vermin_seen' });
     ctx.register.announcement('FlierSwooped', { severity: 'alert', stringKey: 'announce.flier_swooped', category: 'combat' });
     // T-1623: "A wolf has wounded Urist and lost its nerve: it runs."
-    ctx.register.announcement('AnimalLostNerve', { severity: 'note', stringKey: 'announce.animal_lost_nerve', keyField: 'how', category: 'combat' });
+    ctx.register.announcement('AnimalLostNerve', { severity: 'note', stringKey: 'announce.animal_lost_nerve', keyField: 'how' });
     // `08` § Player-facing behavior: "A pack of wolves has arrived from the north" (note) (T-M7-10).
     // A dangerous surface species is an alert (08 § Player-facing behavior); the first row that matches wins.
     const dangerous: string[] = [];
