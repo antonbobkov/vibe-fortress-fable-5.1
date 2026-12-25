@@ -3,12 +3,13 @@
  * real fight's and its trials' alike, so that they differ in their seed and in nothing else.
  */
 
-import { TICKS_PER_DAY } from '@core/constants';
+import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { PocketHolder, PocketInput } from '@core/pocket';
 import { fightSeed, trialSeed, type WorstCase } from '@core/reckoning';
 import { RngStream, seedFor } from '@core/rng';
 import type { Tick } from '@core/types';
-import type { Holders, SortieOrder, SortiesReader, TurnBack } from '@systems/sorties';
+import type { SortieOrder, SortiesReader, TurnBack } from '@systems/sorties';
+import { caveHolders, hourOfFight, rockOf } from '@systems/sorties/fight';
 import type { HeadlessGame } from './headless';
 import { partyOf } from './pocket';
 import type { TrialSource } from './trial-runner';
@@ -25,16 +26,13 @@ export function turnBackAt(turnBack: TurnBack, n: number): number {
 
 const sorties = (hall: HeadlessGame): SortiesReader => hall.world.readers.of<SortiesReader>('27');
 
-const inTheirDen = (holders: readonly Holders[]): PocketHolder[] =>
-  holders.flatMap(({ species, n }) => Array.from({ length: n }, (): PocketHolder => ({ kind: 'beast', species, asleep: true })));
-
 /** How often the hall has sent a party to fight at a place, this one counted. */
 export function visitOf(hall: HeadlessGame, place: string): number {
   return 1 + sorties(hall).sent().filter((s) => s.order.place === place && s.order.way !== 'scout' && s.left !== undefined).length;
 }
 
 /**
- * The real fight of an order, for the party as it stands in the hall now and there at `arrive`. Null for scouts,
+ * The real fight of an order, for the party as it stands in the hall now and there on the day of `arrive`. Null for scouts,
  * who fight nobody, and for a place the hall has not heard of.
  */
 export function sortieRecord(hall: HeadlessGame, order: SortieOrder, arrive: Tick, visit: number): PocketInput | null {
@@ -43,13 +41,18 @@ export function sortieRecord(hall: HeadlessGame, order: SortieOrder, arrive: Tic
   if (place === undefined || order.way === 'scout') return null;
   const { goes } = reader.check(order);
   const { seed } = hall.world;
+  const region = hall.worldMap?.regions[place.region];
+  const holders = reader.holders(order.place);
   return {
     version: 1,
     seed: fightSeed(seed, order.place, visit),
-    ground: { kind: 'cave', seed: `${hall.worldMap?.seed ?? seed}|${order.place}` },
-    startTick: arrive,
+    ground: {
+      kind: 'cave', seed: `${hall.worldMap?.seed ?? seed}|${order.place}`, volcano: region?.volcano === true,
+      ...(region === undefined ? {} : { rock: rockOf(region, hall.registry) }),
+    },
+    startTick: arrive - (arrive % TICKS_PER_DAY) + hourOfFight(holders, order.way, hall.registry) * TICKS_PER_HOUR,
     party: partyOf(hall, order.squads, order.hands, (id) => goes.includes(id)),
-    holders: inTheirDen(reader.holders(order.place)),
+    holders: caveHolders(holders, order.way, hall.registry),
     turnBack: turnBackAt(order.turnBack, goes.length + order.hands.length),
     way: order.way,
     first: order.first,
@@ -78,11 +81,11 @@ export class SortieTrials implements TrialSource<SortieOrder> {
     return { ...record, goods: view.goods ?? [] };
   }
 
-  patch(order: SortieOrder, k: number): { seed: string; holders: PocketHolder[] } {
+  patch(order: SortieOrder, k: number): { seed: string; holders: readonly PocketHolder[] } {
     const seed = trialSeed(this.hall.world.seed, order.place, visitOf(this.hall, order.place), k);
     const guesses = this.guesses(order.place);
     const pick = guesses.length < 2 ? 0 : new RngStream(seedFor(seed, 'holders')).int(0, guesses.length - 1);
-    return { seed, holders: inTheirDen(guesses[pick] ?? []) };
+    return { seed, holders: caveHolders(guesses[pick] ?? [], order.way === 'sneak' ? 'sneak' : 'storm', this.hall.registry) };
   }
 
   /** Kept for the trials of one order: they all ask the same. */

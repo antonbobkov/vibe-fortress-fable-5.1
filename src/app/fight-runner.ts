@@ -14,7 +14,7 @@ import type { TrialPatch } from '@core/reckoning';
 import { FightBench, type FightAnswer, type FightOrder } from './fight-bench';
 
 /** The most threads: `reports/audits/2026-12-25-raids-estimate.md` § Threads. */
-export const FIGHT_SEATS_MAX = 3;
+export const FIGHT_SEATS_MAX = 2;
 /** What a frame of the game gives to a fight where there are no other threads. */
 export const FIGHT_FRAME_MS = 8;
 
