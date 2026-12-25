@@ -42,6 +42,8 @@ export interface SendSortieHost {
   readonly strings: Strings;
   submit(command: Command): void;
   back(): void;
+  /** The order was given: close, and show the fortress. */
+  sent(): void;
   /** Ask a second yes through the confirmation dialog. */
   confirm(id: string, params: Readonly<Record<string, string | number>>, answer: (yes: boolean) => void): void;
   /** What the hall's site lacks, for what to take first. */
@@ -141,7 +143,7 @@ export class SendSortieScreen implements Screen {
       return;
     }
     this.host.submit({ type: 'SendSortie', ...order, confirmed: order.confirmed.filter((id) => !id.startsWith('odds:')) });
-    this.host.back();
+    this.host.sent();
   }
 
   // ---------- input ----------
@@ -298,8 +300,8 @@ export class SendSortieScreen implements Screen {
       row += 1;
       if (!on) continue;
       for (const id of squad.goes) {
-        const metal = wearsMetal(readers, registry, id);
-        const loud = metal ? strings.get('ui.send_sortie.loud') : '';
+        // Only a sneak cares.
+        const loud = order.way === 'sneak' && wearsMetal(readers, registry, id) ? strings.get('ui.send_sortie.loud') : '';
         const at = big ? col + 4 + (each > 1 ? 3 : 2) : col + 4;
         if (big) markPortrait(s, this.host, { col: col + 4, row, cols: Math.min(2, each), rows: Math.min(2, each) }, id);
         const room = col + cols - at - (loud === '' ? 0 : loud.length + 1);
@@ -308,8 +310,7 @@ export class SendSortieScreen implements Screen {
           label(s, at, row, this.who(id), { width: room, keys: false });
           label(s, at, row + 1, this.kit(id), { fg: t.dim, width: col + cols - at, keys: false });
         }
-        // Only a sneak cares.
-        if (metal) label(s, col + cols - loud.length, row, loud, { fg: order.way === 'sneak' ? t.alert : t.dim, keys: false });
+        if (loud !== '') label(s, col + cols - loud.length, row, loud, { fg: t.alert, keys: false });
         row += each;
       }
       for (const { id, why } of squad.stays) {

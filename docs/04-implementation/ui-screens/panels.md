@@ -922,8 +922,8 @@ A hostile in view that is no raiding party's and cannot walk to the fortress (18
 │ [↑↓] choose  [w] far map            │
 │                                     │
 │ ── How the last ones went ───────── │
-│ ○ Our raid on Salt Hollow   9 Spring│
-│   won: 6 of 6 came home             │
+│ ○ Our raid on Salt Hollow           │
+│   won: 6 of 6 came home     9 Spring│
 ```
 
 One page in three parts, each left out while it has nothing to say; with nobody out the places have no heading. It scrolls as a whole, as Threats does, and follows the chosen place.

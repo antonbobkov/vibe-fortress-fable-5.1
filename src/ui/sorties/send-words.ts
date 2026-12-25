@@ -6,11 +6,11 @@
 import { C } from '@core/components';
 import type { Reckoning, Spread } from '@core/reckoning';
 import type { EntityId } from '@core/types';
-import { SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type SortieCheck, type SortieOrder, type SortieRefusal, type TurnBack } from '@systems/sorties';
+import { SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type SortieCheck, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { listText, materialItemName, speciesPlural } from '../messages';
 import type { Strings } from '../strings';
-import { beastsText, placeOf, sortieTitle, speciesOf, type SortieWords } from './words';
+import { beastsText, sortieTitle, speciesOf, type SortieWords } from './words';
 
 const nameOf = (ctx: SortieWords, id: EntityId): string => ctx.readers.entities.get(id, C.Creature)?.name || ctx.strings.get('announce.unknown_dwarf');
 const FIRST_NAME = /^\S+/u;
@@ -19,27 +19,23 @@ const shortName = (ctx: SortieWords, id: EntityId): string => FIRST_NAME.exec(na
 /** Why an order would be refused, one line. */
 export function refusalText(ctx: SortieWords, order: SortieOrder, refusal: SortieRefusal): string {
   const { strings } = ctx;
-  const n = refusal.n ?? 0;
+  const { reason, n = 0, needs = 0 } = refusal;
   const say = (key: string, params: Record<string, string | number> = {}): string => strings.get(`ui.send_sortie.no.${key}`, params);
-  switch (refusal.reason) {
-    case 'one_out': return say('one_out', { party: sortieTitle(ctx, { place: refusal.place ?? '', way: 'storm' }) });
-    case 'out_of_reach': return say('out_of_reach', { days: n });
-    case 'home_floor': return say('home_floor', { floor: SORTIE_HOME_FLOOR, n });
-    case 'short_supplies': return say(refusal.what === 'drinks' ? 'short_drinks' : 'short_meals', { needs: refusal.needs ?? 0, n, days: SORTIE_LARDER_KEEP_DAYS });
-    case 'too_few': {
-      const only = refusal.ids?.[0];
-      if (order.way === 'scout') return say('no_scout');
-      if (order.squads.length === 0) return say('no_squad');
-      return only === undefined ? say('nobody_fit') : say('one_fit', { dwarf: nameOf(ctx, only), name: shortName(ctx, only) });
-    }
-    case 'threat_near': {
-      const key = `ui.send_sortie.no.threat_near.${refusal.kind ?? ''}`;
-      return strings.has(key) ? strings.get(key) : say('threat_near');
-    }
-    case 'not_known': return say('not_known');
-    case 'winter_closed': return say('winter_closed');
-    default: return say('not_found');
+  if (reason === 'one_out') return say('one_out', { party: sortieTitle(ctx, ctx.readers.of<SortiesReader>('27').current()?.order ?? { place: refusal.place ?? '', way: 'storm' }) });
+  if (reason === 'out_of_reach') return say('out_of_reach', { days: n });
+  if (reason === 'home_floor') return say('home_floor', { floor: SORTIE_HOME_FLOOR, n });
+  if (reason === 'short_supplies') return say(refusal.what === 'drinks' ? 'short_drinks' : 'short_meals', { needs, n, days: SORTIE_LARDER_KEEP_DAYS });
+  if (reason === 'too_few') {
+    const only = refusal.ids?.[0];
+    if (order.way === 'scout') return say('no_scout');
+    if (order.squads.length === 0) return say('no_squad');
+    return only === undefined ? say('nobody_fit') : say('one_fit', { dwarf: nameOf(ctx, only), name: shortName(ctx, only) });
   }
+  if (reason === 'threat_near') {
+    const key = `ui.send_sortie.no.threat_near.${refusal.kind ?? ''}`;
+    return strings.has(key) ? strings.get(key) : say('threat_near');
+  }
+  return say(reason === 'not_known' || reason === 'winter_closed' ? reason : 'not_found');
 }
 
 /** The dwarves down at which a party of `n` turns for home; null for never. */
@@ -97,5 +93,3 @@ export function raidsMeanwhile(ctx: SortieWords, due: { readonly year: number; r
   const from = first.year * 4 + ['spring', 'summer', 'autumn', 'winter'].indexOf(first.season);
   return from <= due.year * 4 + due.season ? ctx.strings.get('ui.send_sortie.raids_meanwhile') : '';
 }
-
-export { placeOf };

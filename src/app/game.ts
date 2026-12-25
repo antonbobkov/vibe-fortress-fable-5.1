@@ -1390,7 +1390,14 @@ export class Game {
     this.host.setSpeed(0);
     const reckoner = new TrialRunner(new SortieTrials(this.host.headless));
     const unhook = reckoner.onChange(() => this.render());
-    const screen = new SendSortieScreen({
+    const close = (): void => {
+      if (this.top() !== screen) return;
+      unhook();
+      reckoner.close();
+      this.popScreen();
+      this.host.setSpeed(speed);
+    };
+    const screen: SendSortieScreen = new SendSortieScreen({
       readers: this.host.readers,
       registry: this.registry,
       strings: this.strings,
@@ -1399,11 +1406,12 @@ export class Game {
       submit: (command) => this.host.submit(command),
       confirm: (id, params, answer) => this.confirm(id, params, answer),
       back: () => {
-        if (this.top() !== screen) return;
-        unhook();
-        reckoner.close();
-        this.popScreen();
-        this.host.setSpeed(speed);
+        close();
+        this.render();
+      },
+      sent: () => {
+        close();
+        if (this.top() instanceof FarMapScreen) this.popScreen();
         this.render();
       },
     }, place, scouts);
@@ -2210,7 +2218,7 @@ export class Game {
     if (!modal(this.top())) return false;
     for (let k = this.stack.length - 1; k >= 0; k -= 1) {
       const e = this.stack[k] as StackEntry;
-      if (!modal(e)) return e === FORTRESS;
+      if (!modal(e) && !(e instanceof FarMapScreen)) return e === FORTRESS;
     }
     return false;
   }

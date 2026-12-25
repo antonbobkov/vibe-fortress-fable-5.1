@@ -3958,5 +3958,13 @@
   {
     "table": "hints",
     "id": "hint_ore"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_sortie_odds"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_sortie_artifact"
   }
 ]

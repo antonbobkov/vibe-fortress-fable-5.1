@@ -53,8 +53,9 @@ function reckoner(ends: readonly (TrialEnd | null)[]): Reckoner<SortieOrder> & {
 function open(from: ReturnType<typeof hall>, scouting = false, over: Partial<SendSortieHost> = {}) {
   const submit = vi.fn();
   const back = vi.fn();
+  const sent = vi.fn();
   const confirm = vi.fn();
-  const screen = new SendSortieScreen({ readers: from.w.readers as ReaderSet, registry, strings, submit, back, confirm, ...over }, from.place, scouting);
+  const screen = new SendSortieScreen({ readers: from.w.readers as ReaderSet, registry, strings, submit, back, sent, confirm, ...over }, from.place, scouting);
   const draw = (mode: 'glyphs' | 'graphics' = 'glyphs'): string => {
     const s = surface(137, 77);
     s.mode = mode;
@@ -62,13 +63,13 @@ function open(from: ReturnType<typeof hall>, scouting = false, over: Partial<Sen
     return s.lines().join('\n');
   };
   draw();
-  return { screen, submit, back, confirm, draw };
+  return { screen, submit, back, sent, confirm, draw };
 }
 
 describe('T-1653 the send screen', () => {
   it('sends the party it opened with on one key, and says who, how long and what is at stake', () => {
     const from = hall();
-    const { screen, submit, back, draw } = open(from);
+    const { screen, submit, back, sent, draw } = open(from);
     for (const mode of ['glyphs', 'graphics'] as const) {
       const text = draw(mode);
       for (const part of ['Our raid on', 'Who goes', 'What they do', 'How it may go', 'If none come home', '2 mules', 'Home by']) expect(text, `${mode}: ${part}`).toContain(part);
@@ -80,7 +81,9 @@ describe('T-1653 the send screen', () => {
     expect(command.hands).toHaveLength(1);
     expect(command.beasts).toHaveLength(2);
     expect(from.w.game.world.applyCommand(command).ok).toBe(true);
-    expect(back).toHaveBeenCalled();
+    expect([sent.mock.calls.length, back.mock.calls.length]).toEqual([1, 0]);
+    screen.key(press('Esc'));
+    expect(back).toHaveBeenCalledTimes(1);
   });
 
   it('changes every line with the keys alone', () => {

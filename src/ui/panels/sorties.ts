@@ -208,10 +208,9 @@ function drawTales(s: Surface, col: number, row: number, cols: number, ctx: Pane
     if (told === null || sortie.told === undefined) continue;
     if (place !== undefined) placeMark(s, col, row, place);
     const date = sortieDate(strings, sortie.told.tick);
-    label(s, col + 2, row, sortieTitle(ctx, sortie.order), { width: cols - date.length - 3, keys: false });
+    row += wrapLabel(s, col + 2, row, sortieTitle(ctx, sortie.order), { width: cols - 2, keys: false });
     label(s, col + cols - date.length, row, date, { fg: t.dim, keys: false });
-    row += 1;
-    row += wrapLabel(s, col + 2, row, told.text, { fg: told.tone === 'bad' ? t.bad : told.tone === 'alert' ? t.alert : t.good, width: cols - 2, keys: false });
+    row += wrapLabel(s, col + 2, row, told.text, { fg: told.tone === 'bad' ? t.bad : told.tone === 'alert' ? t.alert : t.good, width: cols - date.length - 3, keys: false });
   }
   return row;
 }
