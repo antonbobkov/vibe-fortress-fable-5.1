@@ -37,7 +37,7 @@ import type { TerrainReader } from '@systems/terrain';
 import { BARROW_MOUND_REACH } from '@systems/terrain/constants';
 import type { ThreatsReader } from '@systems/threats';
 import { greatSpecies } from '@systems/threats/hidden-eyes';
-import { type DressReader, dressOf } from './dress';
+import { type DressReader, type DressThing, dressOf } from './dress';
 import { MonsterMarks } from './monsters';
 import { MERE_PEAT_RING } from '@systems/terrain/constants';
 import { ISO_HEARTH_REACH, ISO_TALK_REACH } from '../constants';
@@ -437,6 +437,11 @@ export class SceneLayers {
   /** Whether the map is a tale's place, dressed for it (`dress.ts`). */
   get dressed(): boolean {
     return this.dress !== null;
+  }
+
+  /** What a tale's place has on a tile beyond its map, the lights first. */
+  dressAt(i: TileIndex): readonly DressThing[] {
+    return this.dress === null ? [] : [...(this.dress.moving().get(i) ?? []), ...this.dress.at(i)];
   }
 
   /** 06's weather state this frame, or null without 06. */

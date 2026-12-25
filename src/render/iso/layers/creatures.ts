@@ -999,8 +999,9 @@ function drawCarried(ctx: LayerContext, tile: LayerTile, carried: CarriedMemo, l
   const shoulder = carried.place === 'shoulder' && !low;
   // Held before the body, it shows beside the hip it faces; behind it, centred, so both its ends show past the body.
   if (carried.place === 'back') {
-    blit(ctx, tile, 'carry:sack', x - dir * 3, y - Math.round(h * CARRY_FLANK_UP), 'idle', 0, facing, ctx.palette.color('leather_brown'), 1, clip);
-    for (const layer of carried.layers) blit(ctx, tile, layer.key, x - dir * 4, y - Math.round(h * CARRY_BACK_UP), 'idle', 0, facing, layer.tint, 1, clip, gold);
+    // Behind its neck what it carries across its back, and over its flank a bag.
+    if (behind) for (const layer of carried.layers) blit(ctx, tile, layer.key, x - dir * 2, y - Math.round(h * CARRY_BACK_UP), 'idle', 0, facing, layer.tint, 1, clip, gold);
+    else blit(ctx, tile, 'carry:sack', x - dir * 3, y - Math.round(h * CARRY_FLANK_UP), 'idle', 0, facing, ctx.palette.color('leather_brown'), 1, clip);
     return;
   }
   const cx = x + dir * (shoulder ? CARRY_SHOULDER_SIDE : low ? CARRY_FLOOR_SIDE : behind ? 0 : CARRY_HANDS_SIDE);
@@ -1354,14 +1355,15 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   // What it carries: in front of it facing the camera, behind it facing away; not while it lies, works
   // or sits. Bending to take it up, it is at the hands on the floor; bending after it set it down, gone.
   const carried = anim === 'lying' || anim === 'asleep' || atWork || seated || needy || (bend === true && !m.bendUp) ? null : carriedPicture(ctx, st, c);
-  const behind = (facing === 2 || facing === 3) && carried?.place !== 'back';
+  const behind = facing === 2 || facing === 3;
+  const pack = carried?.place === 'back';
   const lead = carried === null || layers[0] === undefined ? null : frameOf(ctx, ctx.atlas.resolve(layers[0].key), anim, tMs, facing);
   const low = bend === true;
   // An artifact on anyone but a foe has the gold rim where it shows: a piece of the kit, or the thing in its arms.
   const mine = c.art !== undefined && !c.hostile ? c.art : null;
   const goldLoad = mine !== null && mine === c.carrying;
   const goldLayer = mine === null || goldLoad ? undefined : artLayer(ctx, layers, mine);
-  if (carried !== null && lead !== null && behind) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, behind, low, clip, goldLoad);
+  if (carried !== null && lead !== null && (behind || pack)) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, true, low, clip, goldLoad);
   for (const layer of layers) {
     const frame = blit(ctx, tile, layer.key, x, y + limp, anim, tMs, facing, layer.tint, ghost ? LINGERER_ALPHA : 1, clip, layer === goldLayer);
     if (layer.body) body.push(frame);
@@ -1371,7 +1373,7 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   // A meal's mug or bread in the hand, standing or seated, over the beard.
   const meal = needy ? (NEED_PROPS[need.pose] ?? null) : seated && seat.eating && bends(ctx, c) ? (seat.drink ? 'mug' : 'bread') : null;
   if (meal !== null && ctx.hasArt(toolKey(meal))) blit(ctx, tile, toolKey(meal), x, y + limp, anim, tMs, facing, null, 1, clip);
-  if (carried !== null && lead !== null && !behind) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, behind, low, clip, goldLoad);
+  if (carried !== null && lead !== null && (!behind || pack)) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, false, low, clip, goldLoad);
   const top = body[0];
   if (top !== undefined) {
     // A hit the ward stopped is its glance (the effects layer's), not the red of an attack.

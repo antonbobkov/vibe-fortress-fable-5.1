@@ -27,8 +27,8 @@ export interface DressThing {
   readonly alpha?: number;
   /** Which way it is turned, 0 to 3. */
   readonly facing?: number;
-  /** How glyph mode shows it, on a tile with nothing else on it; absent, it does not. */
-  readonly glyph?: string;
+  /** How glyph mode shows it, on a tile with nothing else on it, and in which palette colour; absent, it does not. */
+  readonly glyph?: readonly [string, string];
 }
 
 /** A light that is no building's: `fire-light.ts`'s source. */

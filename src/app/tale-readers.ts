@@ -145,7 +145,7 @@ export function taleReaders(live: ReaderSet, place: TalePlace, lights: () => Tal
 
 /** What the place is dressed with now: what always lies there, and the lights of it and of the party. */
 function dressReader(place: TalePlace, now: () => TaleLights): DressReader {
-  const torch: readonly DressThing[] = [{ key: 'place:torch', moves: true, glyph: '¡' }];
+  const torch: readonly DressThing[] = [{ key: 'place:torch', moves: true, glyph: ['¡', 'ember_orange'] }];
   let known: TaleLights | null = null;
   let lights: readonly DressLight[] = [];
   let moving: ReadonlyMap<TileIndex, readonly DressThing[]> = place.alive;

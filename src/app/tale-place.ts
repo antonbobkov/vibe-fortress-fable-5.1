@@ -26,7 +26,7 @@ const LEVELS = POCKET_LEVELS + 1;
 interface Spot { readonly x: number; readonly y: number }
 
 /** The ground of a camp has these besides; a cave's has none of them. */
-type AnyGround = Ground & { readonly gaps?: readonly TileIndex[]; readonly beds?: readonly TileIndex[] };
+type AnyGround = Ground & { readonly gaps?: readonly TileIndex[]; readonly beds?: readonly TileIndex[]; readonly byNight?: readonly TileIndex[] };
 
 interface BiomeLike {
   readonly id: string;
@@ -178,10 +178,12 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
   const goal = cave ? spotOf(ground.way[0] ?? ground.camp) : spotOf(ground.gaps?.[0] ?? ground.goal);
   const way: Spot[] = [{ x: edge.x + rng.int(-9, 9), y: H + 2 }, { x: edge.x + rng.int(-3, 3), y: edge.y + 13 }, edge, camp, goal];
   if (!cave) way.push(spotOf(ground.goal));
-  const off = (x: number, y: number): number => {
+  /** The way round to a camp's small gap, where no path is. */
+  const round = ground.byNight === undefined ? [] : [camp, ...ground.byNight.map(spotOf), spotOf(ground.gaps?.[1] ?? ground.goal)];
+  const off = (x: number, y: number, along: readonly Spot[] = way): number => {
     let best = Infinity;
-    for (let k = 1; k < way.length; k += 1) {
-      const [a, b] = [way[k - 1] as Spot, way[k] as Spot];
+    for (let k = 1; k < along.length; k += 1) {
+      const [a, b] = [along[k - 1] as Spot, along[k] as Spot];
       const [dx, dy] = [b.x - a.x, b.y - a.y];
       const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / Math.max(1, dx * dx + dy * dy)));
       best = Math.min(best, Math.hypot(x - a.x - t * dx, y - a.y - t * dy));
@@ -203,10 +205,10 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
     }
     return rows[0]?.id ?? '';
   };
-  /** A plant or a boulder on a tile: the ground under it is drawn of the rock below, so that is given the floor's own stuff. */
+  /** A plant or a boulder on a tile: the ground under it is drawn of the rock below, so without grass on it that is given the floor's own stuff. */
   const stand = (i: TileIndex, kind: TileKind, material: number): void => {
     const under = map.below(i);
-    if (map.kindAt(under) === TileKind.Wall) map.material[under] = map.materialAt(i);
+    if (map.kindAt(under) === TileKind.Wall && !(map.hasFlag(i, TileFlag.Grass) && map.hasFlag(i, TileFlag.Outdoor))) map.material[under] = map.materialAt(i);
     map.kind[i] = kind;
     map.material[i] = material;
   };
@@ -244,10 +246,10 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
       const bend = Math.min(1, Math.max(Math.abs(y - edge.y), Math.abs(y - camp.y)) / 9) * Math.min(1, Math.abs(y - camp.y) / 5);
       const trail = high ? 20 : off(x + ((drift(50, 0, y, 9) - 500) / 90) * bend, y);
       // They come in a row and straight on, so what stands keeps off the straight way too.
-      const far = high ? 20 : Math.min(trail, off(x, y));
-      if (!high && grass && trail < 0.45 + drift(5, x, y, 3) / 850 + (chance(51, x, y) - 500) / 900) {
+      const far = high ? 20 : Math.min(trail, off(x, y), off(x, y, round) + 2.5);
+      if (!high && grass && trail < 0.6 + drift(5, x, y, 3) / 850 + (chance(51, x, y) - 500) / 900) {
         // Trodden bare, with wheel mud in the low spots.
-        map.flags[i] = (map.flagsAt(i) & ~TileFlag.Grass) | (drift(6, x, y, 4) > 790 ? TileFlag.Mud : 0);
+        map.flags[i] = (map.flagsAt(i) & ~TileFlag.Grass) | (!DRY.has(biome) && drift(6, x, y, 4) > 790 ? TileFlag.Mud : 0);
         map.material[i] = trodden;
         continue;
       }
@@ -281,9 +283,9 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
     if (!floor(i) || things.has(i)) return;
     const which = hashInts(salt, 20, k, s.x) % 10;
     const lie = { dx: (chance(21, s.x, s.y) % 9) - 4, dy: (chance(22, s.x, s.y) % 5) - 2, facing: chance(23, s.x, s.y) % 4 };
-    if (which < 4) put(i, { key: 'item:bone_pile', color: 'bone_white', ...lie, glyph: '%' });
-    else if (which < 6) put(i, { key: 'item:skull', color: 'bone_white', ...lie, glyph: '%' });
-    else put(i, { key: which < 9 ? 'skeleton:quadruped' : 'skeleton:bird', color: 'bone_white', ...lie, glyph: '%' });
+    if (which < 4) put(i, { key: 'item:bone_pile', color: 'bone_white', ...lie, glyph: ['%', 'bone_white'] });
+    else if (which < 6) put(i, { key: 'item:skull', color: 'bone_white', ...lie, glyph: ['%', 'bone_white'] });
+    else put(i, { key: which < 9 ? 'skeleton:quadruped' : 'skeleton:bird', color: 'bone_white', ...lie, glyph: ['%', 'bone_white'] });
   };
 
   if (cave) {
@@ -321,14 +323,18 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
     // Water stands in the corner furthest from where anybody goes.
     const quiet = (s: Spot): number => Math.min(9, ...[fore, door, den].map((p) => apart(p, s)), ...beds.map((b) => 3 * apart(b, s)));
     const pool: Spot[] = [];
-    const from = floors.filter((s) => walls(s, z) >= 2 && !busy(s) && detour(s) > 3).sort((a, b) => quiet(b) - quiet(a) || a.y - b.y || a.x - b.x)[0];
+    const from = floors.filter((s) => walls(s, z) >= 2 && !busy(s) && detour(s) > 3 && beds.every((b) => apart(b, s) > 2)).sort((a, b) => quiet(b) - quiet(a) || a.y - b.y || a.x - b.x)[0];
     if (from !== undefined && !DRY.has(biome)) {
       const most = rng.int(6, 11);
-      const near = floors.filter((s) => apart(s, from) <= 3 && !busy(s) && detour(s) > 1)
-        .sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) + chance(30, a.x, a.y) / 900 - Math.hypot(b.x - from.x, b.y - from.y) - chance(30, b.x, b.y) / 900);
-      pool.push(...near.slice(0, most));
-      pool.forEach((s, k) => { map.fluid[at(s, z)] = (k < most / 2 ? 4 : 2) | FLUID_SETTLED_BIT; });
-      put(at(from, z), { key: 'fx:veil/mist', anim: 'drift', moves: true, dy: -6, alpha: 0.7 }, alive);
+      const far = (s: Spot): number => Math.hypot(s.x - from.x, s.y - from.y) + chance(30, s.x, s.y) / 700;
+      const near = floors.filter((s) => apart(s, from) <= 3 && !busy(s) && detour(s) > 1 && beds.every((b) => apart(b, s) > 1));
+      for (let next: Spot | undefined = from; next !== undefined && pool.length < most;) {
+        pool.push(next);
+        next = near.filter((s) => !pool.includes(s) && pool.some((p) => Math.abs(p.x - s.x) + Math.abs(p.y - s.y) === 1)).sort((a, b) => far(a) - far(b) || a.y - b.y || a.x - b.x)[0];
+      }
+      if (pool.length < 4) pool.length = 0;
+      pool.forEach((s, k) => { map.fluid[at(s, z)] = (k < pool.length / 2 ? 4 : 2) | FLUID_SETTLED_BIT; });
+      if (pool.length > 0) put(at(from, z), { key: 'fx:veil/mist', anim: 'drift', moves: true, dy: -6, alpha: 0.7 }, alive);
     }
     const wet = (s: Spot): number => (pool.length === 0 ? 9 : Math.min(...pool.map((p) => Math.hypot(p.x - s.x, p.y - s.y))));
 
@@ -357,7 +363,7 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
     }
 
     // Where they sleep, and what they have eaten.
-    beds.forEach((b, k) => { put(at(b, z), { key: 'place:nest', variant: k % 3, flat: true, glyph: '≈' }); });
+    beds.forEach((b, k) => { put(at(b, z), { key: 'place:nest', variant: k % 3, flat: true, glyph: ['≈', 'flax_straw'] }); });
     const round = floors.filter((s) => apart(s, den) <= 6 && !busy(s) && wet(s) > 1);
     for (let k = 0; k < 9 && round.length > 0; k += 1) bones(round[rng.int(0, round.length - 1)] as Spot, z, k);
     // One who came here before them.
@@ -366,7 +372,7 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
       const s = before[rng.int(0, before.length - 1)] as Spot;
       const i = at(s, z);
       map.kind[i] = TileKind.Floor;
-      things.set(i, [{ key: 'skeleton:humanoid', color: 'bone_white', glyph: '%' }, { key: 'item:helm', color: 'brown', dx: 9, dy: 4 }, { key: 'item:shield', color: 'oak_brown', dx: -10, dy: 5 }]);
+      things.set(i, [{ key: 'skeleton:humanoid', color: 'bone_white', glyph: ['%', 'bone_white'] }, { key: 'item:helm', color: 'brown', dx: 9, dy: 4 }, { key: 'item:shield', color: 'oak_brown', dx: -10, dy: 5 }]);
     }
     for (let k = 0; k < 4; k += 1) bones({ x: mouth.x + rng.int(-6, 6), y: mouth.y + rng.int(0, 5) }, top, 20 + k);
     // Stones that have come down the hill, on both sides of the mouth.
@@ -396,25 +402,25 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
     for (let i = 0; i < POCKET_W * POCKET_H; i += 7) if (((ground.map.fluid[i] as number) & 7) > 0) fires.push({ tile: toPlace(i), strength: 0.5, reach: 4 });
   } else {
     const fire = spotOf(ground.goal);
-    put(at(fire, top), { key: 'building:hearth', color: 'gray', moves: true, glyph: '☼' }, alive);
+    put(at(fire, top), { key: 'building:hearth', color: 'gray', moves: true, glyph: ['☼', 'ember_orange'] }, alive);
     fires.push({ tile: at(fire, top), strength: 0.9, reach: 8 });
     // Logs to sit on round the fire, and their beds in the tents.
     for (const [dx, dy] of [[-2, 0], [2, 1], [0, 2], [-1, -2]] as const) {
       const i = map.index(fire.x + dx, fire.y + dy, top);
-      if (floor(i)) put(i, { key: 'pile:log', color: 'oak_brown', dy: 2, glyph: '=' });
+      if (floor(i)) put(i, { key: 'pile:log', color: 'oak_brown', dy: 2, glyph: ['=', 'oak_brown'] });
     }
     (ground.beds ?? []).slice(0, Math.max(6, input.holders.length)).forEach((b, k) => {
-      put(toPlace(b), { key: k % 3 === 0 ? 'building:straw_pallet' : 'building:pallet', color: k % 3 === 0 ? 'flax_straw' : 'hide_brown', facing: k % 4, flat: true, glyph: '≈' });
+      put(toPlace(b), { key: k % 3 === 0 ? 'building:straw_pallet' : 'building:pallet', color: k % 3 === 0 ? 'flax_straw' : 'hide_brown', facing: k % 4, flat: true, glyph: ['≈', 'flax_straw'] });
     });
-    (ground.spots['hoard'] ?? []).slice(0, 4).forEach((h, k) => { put(toPlace(h), { key: k % 2 === 0 ? 'building:chest' : 'item:barrel', color: 'oak_brown', dy: k % 2 === 0 ? 0 : -3, glyph: '■' }); });
+    (ground.spots['hoard'] ?? []).slice(0, 4).forEach((h, k) => { put(toPlace(h), { key: k % 2 === 0 ? 'building:chest' : 'item:barrel', color: 'oak_brown', dy: k % 2 === 0 ? 0 : -3, glyph: ['■', 'oak_brown'] }); });
     (ground.spots['pen'] ?? []).forEach((p, k) => { if (k % 2 === 0) put(toPlace(p), { key: 'item:straw', color: 'flax_straw', flat: true, dx: (k % 5) * 2 - 4 }); });
-    for (const c of ground.spots['cage'] ?? []) put(toPlace(c), { key: 'building:cage_building', color: 'dark_gray', glyph: '#' });
+    for (const c of ground.spots['cage'] ?? []) put(toPlace(c), { key: 'building:cage_building', color: 'dark_gray', glyph: ['#', 'gray'] });
     for (const g of ground.gaps ?? []) {
       const s = spotOf(g);
       for (const [dx, dy] of [[-2, 1], [2, 1], [1, -2], [1, 2]] as const) {
         const i = map.index(s.x + dx, s.y + dy, top);
         if (!floor(i) || torches.length >= 12 || things.has(i)) continue;
-        put(i, { key: 'place:torch', moves: true, glyph: '¡' }, alive);
+        put(i, { key: 'place:torch', moves: true, glyph: ['¡', 'ember_orange'] }, alive);
         fires.push({ tile: i, strength: 0.6, reach: 4 });
         break;
       }
@@ -424,7 +430,7 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
       const s = { x: LAND + rng.int(1, POCKET_W - 2), y: LAND + rng.int(1, POCKET_H - 2) };
       const i = at(s, top);
       if (!floor(i) || !map.hasFlag(i, TileFlag.Grass) || off(s.x, s.y) < 3 || pond.has(i) || things.has(i)) continue;
-      put(i, { key: `plant:${pick(trees, hashInts(salt, 40, k))}`, anim: 'stump', glyph: 'o' });
+      put(i, { key: `plant:${pick(trees, hashInts(salt, 40, k))}`, anim: 'stump', glyph: ['o', 'oak_brown'] });
     }
     for (let k = 0; k < 7; k += 1) bones({ x: fire.x + rng.int(-8, 8), y: fire.y + rng.int(-5, 6) }, top, k);
     // Bare ground, and worn to mud between the tents.
