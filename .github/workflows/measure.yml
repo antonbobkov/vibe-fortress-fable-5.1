@@ -541,8 +541,9 @@ jobs:
         shell: bash
       - if: inputs.suite == 'timing'
         env:
-          COMPOSE_PROFILE: out/compose.cpuprofile
-        run: mkdir -p out && npx vitest run -c vitest.perf.config.ts test/perf/per-system.test.ts test/perf/perf_reference.test.ts test/perf/compose_timing.test.ts test/perf/save_budget.test.ts 2>&1 | tee out/timing.log; exit ${PIPESTATUS[0]}
+          GH_TOKEN: ${{ github.token }}
+          PERF_ENV: ${{ inputs.perf_env }}
+        run: mkdir -p out && eval "export $PERF_ENV" && test/perf/tick-cost.sh 2>&1 | tee out/driver.txt; exit ${PIPESTATUS[0]}
         shell: bash
       - if: inputs.suite == 'perf'
         env:
