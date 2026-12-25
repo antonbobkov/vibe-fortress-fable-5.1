@@ -68,7 +68,7 @@ function half(xs: readonly number[]): number {
 
 function play(raid: string, army: string, post: string, name: string, seed: number): Trial {
   const [stance, ...changes] = name.split('-') as [string, ...string[]];
-  for (const c of changes) if (!['close', 'crowd', 'bay', 'one', 'v2', 'v3', 'v4', 'v5'].includes(c)) throw new Error(`hold or pursue: unknown case ${name}`);
+  for (const c of changes) if (!['close', 'crowd', 'bay', 'one', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7'].includes(c)) throw new Error(`hold or pursue: unknown case ${name}`);
   off.close = changes.includes('close');
   off.crowd = changes.includes('crowd');
   off.bay = changes.includes('bay');

@@ -14,7 +14,7 @@ import type { Alert, EntityId, TileIndex } from '@core/types';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { PathingReader } from '@core/readers';
 import { PERCEPTION_RADIUS, STAND_BY_TILES } from './constants';
-import { stepCloseUp, strikeWhoIsBeside } from './close-up';
+import { gap, stepCloseUp, strikeWhoIsBeside, TRY } from './close-up';
 import { shotAtSquads, stepCover, type Posted } from './cover';
 import { isCreatureHostile, isGuest } from './factions';
 import { gathersFor, nearPrey, stepMuster } from './muster';
@@ -444,7 +444,7 @@ function stationPosts(ctx: PostContext, point: TileIndex, count: number): TileIn
       for (const n of map.neighbors8(t)) {
         if (seen.has(n)) continue;
         seen.add(n);
-        if (isSolidBottomed(map.kindAt(n)) && pathing.passable(n, 'walker', { faction: 'fortress' }) && !doorAt(n)) next.push(n);
+        if (isSolidBottomed(map.kindAt(n)) && pathing.passable(n, 'walker', { faction: 'fortress' }) && !doorAt(n) && !(TRY.v >= 6 && gap(ctx, n) && !gap(ctx, t))) next.push(n);
       }
     }
     next.sort((a, b) => a - b);
