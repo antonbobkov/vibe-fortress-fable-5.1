@@ -44,6 +44,7 @@ import { midwinterOf } from '../panels/units-midwinter';
 import { BuildTool, drawBuildPanel } from '../panels/build';
 import { BuildingPanel, drawBuildingLines, drawBuildingPanel } from '../panels/building';
 import { buildings, confirmThen, type PanelContext, type PlaygroundView } from '../panels/context';
+import { MOCK } from '@render/mock-looks';
 import { cellIcon, panelIcon, rowMark } from '../panels/gfx';
 import { drawJobsPanel, JobsPanel, type WaitingOrders } from '../panels/jobs';
 import { drawLaborsPanel, LaborsPanel } from '../panels/labors';
@@ -1134,6 +1135,7 @@ export class FortressScreen implements Screen {
     this.closeCap = null;
     if (layout.sidebar !== null) this.drawSidebar(surface, layout.sidebar);
     else { this.cut = null; this.placed = null; }
+    if (MOCK.data['bare'] !== undefined) { this.minimap.draw(surface, this.boxesArea(layout).under, null); (MOCK.data['bare'] as (s: Surface, l: unknown, c: unknown) => void)(surface, layout, this.ctx); return; }
     // Reduced motion: no flash; the alert line's own `!` and colour mark it (24 § Accessibility and comfort).
     const flash = this.host.now() < this.flashUntil && this.settings.reducedMotion !== true;
     drawLogStrip(surface, layout.log, this.log.lines, this.pinned, flash, this.strings, (line) => this.focusFeedLine(line), this.ctx);
@@ -1338,7 +1340,7 @@ export class FortressScreen implements Screen {
     // 24 § Graphical interface › Marks: the sidebar is a panel, its frame on the rule, its title row the top edge.
     surface.mark({ kind: 'panel', rect, title });
     label(surface, inner.col + 1, inner.row, title, { fg: t.key, width: inner.cols - key.length - 2 });
-    cellIcon(surface, inner.col, inner.row, panelIcon(panel.id));
+    cellIcon(surface, inner.col, inner.row, (MOCK.data['icon'] as string | undefined) ?? panelIcon(panel.id));
     const closeAt = inner.col + inner.cols - key.length - 1;
     label(surface, closeAt, inner.row, key, { relabel: false });
     const closeCells = { col: closeAt, row: inner.row, cols: key.length, rows: 1 };
@@ -2392,6 +2394,7 @@ export class FortressScreen implements Screen {
 
   /** A panel's title, with the filter in use: `Units · filter: xxx (3 of 80)`. */
   private panelTitle(id: string, panelName: string, surface: Surface): string {
+    if (MOCK.data['title'] !== undefined) return MOCK.data['title'] as string;
     if (id === 'look') return this.lookTitle(panelName);
     let title = panelName;
     const ctx = this.ctx;

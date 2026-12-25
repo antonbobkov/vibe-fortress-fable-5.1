@@ -1,16 +1,16 @@
-// `node test/mockups/great-work/run.mjs <outDir> [<scene> ...]` (great-work, not for master): the pictures of the
+// `node test/mockups/T-1647/run.mjs <outDir> [<scene> ...]` (great-work, not for master): the pictures of the
 // named scenes of scenes.ts as PNGs. The saves are play-test saves kept in the main checkout's out/ (SAVES=).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { createServer } from 'vite';
 
 const [outDir, ...names] = process.argv.slice(2);
-globalThis.__SAVES = process.env.SAVES ?? '../../../out';
+globalThis.__SAVES = process.env.SAVES ?? `${process.cwd()}/../../../out`;
 const server = await createServer({ root: process.cwd(), configFile: 'vite.config.ts', logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
 let bad = 0;
 try {
-  const mock = await server.ssrLoadModule('/test/mockups/great-work/mock.ts');
-  const { SCENES } = await server.ssrLoadModule('/test/mockups/great-work/scenes.ts');
+  const mock = await server.ssrLoadModule('/test/mockups/T-1647/mock.ts');
+  const { SCENES } = await server.ssrLoadModule('/test/mockups/T-1647/scenes.ts');
   mkdirSync(outDir, { recursive: true });
   for (const n of names.length > 0 ? names : Object.keys(SCENES)) {
     try {
