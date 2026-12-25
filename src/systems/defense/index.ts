@@ -45,6 +45,7 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
   private readonly heavySet = new Set<TileIndex>();
   /** Those of them on the ground a great beast let be keeps, at the last look. */
   private beastTiles: TileIndex[] = [];
+  private readonly beastSet = new Set<TileIndex>();
   private world: WorldLike | null = null;
   private initCtx: InitContext | null = null;
   private rng: RngStream | null = null;
@@ -77,7 +78,7 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
       retreatTile: (id) => this.retreatOf(id),
       underFire: (tile) => this.fireSet.size > 0 && this.fireSet.has(tile),
       heavyFire: (tile) => this.heavySet.size > 0 && this.heavySet.has(tile),
-      beastGround: (tile) => this.beastTiles.includes(tile),
+      beastGround: (tile) => this.beastSet.size > 0 && this.beastSet.has(tile),
       fireLine: () => this.fireTiles,
       plateActive: (id) => this.plates.get(id)?.lastState ?? false,
       stationOf: (animalId) => this.world?.entities.get(animalId, C.Tame)?.assignedTo ?? 0,
@@ -190,6 +191,8 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
 
   private setFireLine(tiles: readonly TileIndex[], heavy: readonly TileIndex[], beast: readonly TileIndex[]): void {
     this.beastTiles = beast.slice();
+    this.beastSet.clear();
+    for (const tile of beast) this.beastSet.add(tile);
     this.fireTiles = tiles.slice();
     this.fireSet.clear();
     for (const tile of tiles) this.fireSet.add(tile);

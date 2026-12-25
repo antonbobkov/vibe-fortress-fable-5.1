@@ -10,7 +10,9 @@ import { hastedTicks, immuneToBurn } from '@core/effects';
 import type { EntityStore } from '@core/entities';
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import { skyFoot } from '@core/pathfinding';
+import { isQuiet } from '@core/keeper';
 import type { Registry } from '@core/registry';
+import { BEAST_HOLDS_BACK_PERCENT } from '@systems/threats/constants';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import type { BodySlot, DamageType, EntityId, TileIndex } from '@core/types';
@@ -685,6 +687,9 @@ export function fireRanged(
     weaponSkill = w.weaponDef.skill;
     weaponSize = w.weaponDef.size;
   }
+
+  // 18 § Great beasts, The ground a beast keeps: one let be drives off, and holds back.
+  if (isQuiet(entities.get(shooterId, C.Hostile))) rawDamage *= BEAST_HOLDS_BACK_PERCENT / 100;
 
   // Compute hit chance and roll; enchanted ammunition adds its `to_hit` (25 § Enchantments in combat).
   const toHit = effectSum(itemEnchantEffects(entities, registry, projectileItemId), 'to_hit');

@@ -263,7 +263,9 @@ export const BEAST_CHASE_TICKS = 300;
 /** 18 § Great beasts: how near a `territorial` one that charges lets anyone come. */
 export const BEAST_CHARGE_GROUND = 9;
 /** 18 § Great beasts, The ground a beast keeps: how long one let be minds nobody after a blow of its own went home. */
-export const BEAST_POINT_TICKS = 600;
+export const BEAST_POINT_TICKS = 1200;
+/** 18 § Great beasts, The ground a beast keeps: the share of its harm, in percent, that a blow of one let be does: it drives off, and does not mean to kill. */
+export const BEAST_HOLDS_BACK_PERCENT = 50;
 /** 18 § Great beasts, The ground a beast keeps: how long after it went for someone a blow at it still counts as struck in defence. */
 export const BEAST_DEFENCE_TICKS = 50;
 /** 18 § Great beasts: the most tiles of its ground it looks over. */

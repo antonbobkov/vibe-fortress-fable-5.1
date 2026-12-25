@@ -4,6 +4,7 @@ import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { EntityId } from '@core/types';
 import { BEAST_CHARGE_GROUND, BEAST_POINT_TICKS } from '@systems/threats/constants';
+import type { JobsReader } from '@systems/jobs/reader';
 import type { DefenseReader } from '@systems/defense/reader';
 import { beastComes, beastHall, Z } from '../../scenarios/beast-arena';
 import type { TestWorld } from '../../scenarios/test-world';
@@ -41,6 +42,25 @@ describe('the ground a beast keeps (18 § Great beasts)', () => {
     w.game.world.applyCommand({ type: 'SquadOrder', squadId, order: { kind: 'kill', targetId: beast.id } });
     w.until(() => w.events('BeastEngaged').length > 0, 600);
   }, 120_000);
+
+  it('a digger leaves the work when it comes near, and goes back to it once it has gone', () => {
+    const { w } = beastHall({ seed: 't1574-leave', crops: 40, dwarves: 1 });
+    const at = { x: 60, y: 30 };
+    const digger = w.spawnDwarf({ at: w.index(at.x, at.y, Z) });
+    w.game.world.applyCommand({ type: 'SetLabor', dwarfId: digger, labor: 'mining', on: true });
+    w.spawnItem('pick', 'copper', w.index(at.x, at.y, Z));
+    w.game.world.applyCommand({ type: 'Designate', kind: 'channel', tiles: [1, 2, 3, 4, 5, 6].map((k) => w.index(at.x + k, at.y, Z)), priority: 5 });
+    const jobs = w.readers.of<JobsReader>('11');
+    const atWork = (): number => jobs.list().filter((j) => j.workerId === digger && w.map.yOf(j.target.ref) === at.y).length;
+    w.until(() => atWork() === 1, 400);
+    const beast = beastComes(w, 'iron_boar');
+    w.movement.teleport(beast.id, w.index(at.x + 4, at.y - 6, Z));
+    w.step(12);
+    expect(atWork()).toBe(0);
+    // Away from there, it leaves the ground free again.
+    w.movement.teleport(beast.id, w.index(at.x - 40, at.y, Z));
+    w.until(() => atWork() === 1, 600);
+  }, 60_000);
 
   it('civilians keep out of its ground, and the ground goes with it', () => {
     const { w } = beastHall({ seed: 't1574-shun', crops: 40 });
