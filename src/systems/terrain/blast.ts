@@ -485,6 +485,7 @@ export function detonate(core: TerrainCore, request: BlastSpec, ctx: TickContext
     core.engravings.delete(c.tile);
     core.clearDesignation(c.tile);
   }
+  const stairs = brokenStairs(map, changes, box);
   // `03` § Sealed vaults: what lay in a shut chamber's cleared tiles is lost when it opens (but metal).
   core.noteBlast(tiles);
   core.writeMany(changes);
@@ -534,6 +535,7 @@ export function detonate(core: TerrainCore, request: BlastSpec, ctx: TickContext
   const carrier = spec.carried === undefined ? undefined : ctx.world.entities.get(spec.carried.id, C.Creature);
   ctx.emit({ type: 'Blasted', tile: spec.centre, tiles: tiles.slice(), kegs: spec.strength, cause: spec.cause, byId: spec.byId,
     ...(carrier === undefined || spec.carried === undefined ? {} : { carrierId: spec.carried.id, carrierName: carrier.name, carrierSpecies: carrier.species, powder: spec.carried.type }) });
+  if (stairs !== null) ctx.emit({ type: 'StairsBlown', tile: stairs.tile, foot: core.landingTile(stairs.lowest), heads: stairs.heads });
   // § Blasting, the burst rune: each rune spent wakes the Hollow as one worked deepsilver bar does
   // (25 § Deepsilver: one unit of deepsilver's `runePressure`), with the rune's face as its tile.
   if (spec.cause === 'rune') {
@@ -541,6 +543,29 @@ export function detonate(core: TerrainCore, request: BlastSpec, ctx: TickContext
     if (amount > 0) ctx.emit({ type: 'DeepsilverWorked', amount, tile: spec.centre });
   }
   return { cleared: tiles, wounded: inside, knocked, drops, kegs: spec.strength, chained };
+}
+
+const isStair = (kind: TileKind): boolean => kind === TileKind.StairsUp || kind === TileKind.StairsDown || kind === TileKind.StairsUpDown;
+
+/**
+ * § Blasting, a stair broken: the first stairwell the changes break, before they are written. `tile` is its
+ * highest stair lost and `lowest` its lowest; `heads` is where its upper end came out: the stair above, or,
+ * when it led no higher, the tiles round the blast on its level. Null when no stair is lost.
+ */
+function brokenStairs(map: Map3D, changes: readonly { tile: TileIndex; kind: TileKind }[], box: BlastBox | null): { tile: TileIndex; lowest: TileIndex; heads: TileIndex[] } | null {
+  const lost = changes.filter((c) => isStair(map.kindAt(c.tile)) && c.kind !== map.kindAt(c.tile)).map((c) => c.tile);
+  const lowest = lost[0];
+  if (lowest === undefined) return null;
+  // Ascending tile index: the first is on the lowest level, and the levels of its column follow it.
+  const tile = lost.filter((t) => map.xOf(t) === map.xOf(lowest) && map.yOf(t) === map.yOf(lowest)).pop() as TileIndex;
+  if (map.kindAt(tile) !== TileKind.StairsDown) {
+    const above = map.above(tile);
+    return above >= 0 && isStair(map.kindAt(above)) ? { tile, lowest, heads: [above] } : null;
+  }
+  const z = map.zOf(tile);
+  const round = box ?? boxOf(map, [tile], tile);
+  const heads = boxTiles(map, grownBox(map, { ...round, z0: z, z1: z }, 1)).filter((t) => map.zOf(t) === z && (!inBox(map, round, t)));
+  return { tile, lowest, heads };
 }
 
 /** 25 § Deepsilver: what one worked deepsilver bar raises the Deep's pressure by (the metal's `runePressure`). */

@@ -61,7 +61,7 @@ import { CivilizationsPanel, drawCivilizationsPanel } from '../panels/civilizati
 import { DepotPanel, depotGaps, drawDepotPanel } from '../panels/depot';
 import { C, ItemFlag } from '@core/components';
 import { CHARGE_POWDER, powderWayText, TRAP_POWDER } from '../powder-warning';
-import { blockedTiles, mayPart, sealedBy } from '../seal-check';
+import { blockedTiles, mayPart, roomShutBy, sealedBy } from '../seal-check';
 import { ShutOutWatch } from '../shut-out';
 import { openHallNews } from '../open-hall';
 import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
@@ -3264,12 +3264,19 @@ export class FortressScreen implements Screen {
    * 24 § Input model: the status row's words when the blocked tiles of a placement, once built, would
    * shut fortress dwarves away from the hall (the wagon with no hearth): "Coffin placed · seals 4
    * dwarves at (28,20,z28) from the hall", "Wall placed · shuts 3 dwarves out, at (52,40,z32)", also an
-   * alert in the log at the first such dwarf. Null when it shuts no one in or out.
+   * alert in the log at the first such dwarf. With no dwarf shut
+   * away, the room (a zone) it shuts off: "Coffin placed · shuts off Tomb #1 at (30,20,z28)". Null when it shuts none.
    */
   private sealNotice(text: string, blocked: readonly TileIndex[]): string | null {
     const readers = this.host.readers;
     const sealed = sealedBy(readers, blocked);
-    if (sealed === null) return null;
+    if (sealed === null) {
+      const room = roomShutBy(readers, blocked);
+      if (room === null) return null;
+      const line = this.strings.get('ui.build.shuts_room', { text, room: zoneName({ readers, strings: this.strings }, room.zone), ...readers.map.unpack(room.tile) });
+      this.log.append('alert', line, readers.calendar.tick, room.tile);
+      return line;
+    }
     let said = text;
     for (const [key, ids] of [['ui.build.seals', sealed.ids], ['ui.build.shuts_out', sealed.out]] as const) {
       const first = ids[0] === undefined ? undefined : readers.entities.get(ids[0], C.Position);
@@ -3284,7 +3291,7 @@ export class FortressScreen implements Screen {
 
   /**
    * 24 § Input model: what the tiles the build tool would place now would shut in or out once built, for
-   * the status row before the click: "seals 4 dwarves from the hall", "shuts 3 dwarves out"; '' for none.
+   * the status row before the click: "seals 4 dwarves from the hall", "shuts 3 dwarves out", "shuts off Tomb #1"; '' for none.
    * A look round the tiles comes first (`mayPart`), so the pointer on open ground costs no search of the map.
    */
   private wouldSeal(tiles: readonly TileIndex[]): string {
@@ -3295,7 +3302,8 @@ export class FortressScreen implements Screen {
     const key = `${row?.id ?? ''}:${blocked.length}:${blocked[0] ?? -1}:${blocked[blocked.length - 1] ?? -1}:${Math.floor(readers.calendar.tick / SEAL_PREVIEW_TICKS)}`;
     if (key !== this.sealPreview.key) {
       const sealed = mayPart(readers, blocked) ? sealedBy(readers, blocked) : null;
-      const parts = sealed === null ? [] : [
+      const room = sealed === null ? roomShutBy(readers, blocked) : null;
+      const parts = sealed === null ? (room === null ? [] : [this.strings.get('ui.build.would_shut_room', { room: zoneName({ readers, strings: this.strings }, room.zone) })]) : [
         ...(sealed.ids.length === 0 ? [] : [this.strings.get('ui.build.would_seal', { n: sealed.ids.length, home: this.strings.get(`ui.build.seals.${sealed.home}`) })]),
         ...(sealed.out.length === 0 ? [] : [this.strings.get('ui.build.would_shut_out', { n: sealed.out.length })]),
       ];

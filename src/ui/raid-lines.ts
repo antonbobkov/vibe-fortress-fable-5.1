@@ -372,6 +372,11 @@ function onMap(readers: ReaderSet, m: number): boolean {
  * word reads as itself.
  */
 export function partyDoingWords(strings: Strings, readers: ReaderSet, party: Party, registry: Registry): string {
+  // 18 § Party AI: those who lie senseless do nothing, whatever the party is about.
+  const shown = party.members.filter((m) => onMap(readers, m) && memberShown(readers, m));
+  if (party.purpose !== 'beast' && shown.length > 0 && shown.every((m) => readers.entities.get(m, C.Body)?.conscious === false)) {
+    return strings.get(shown.filter((m) => frozenDown(readers, m)).length * 2 > shown.length ? 'ui.threats.doing.frozen' : 'ui.threats.doing.down');
+  }
   // 18 § Great beasts: a beast is told by what it does, "eating", "asleep".
   const beast = party.purpose === 'beast' ? readers.entities.get(party.leaderId, C.Hostile) : undefined;
   if (beast !== undefined && party.state !== 'retreat') {
@@ -705,7 +710,7 @@ export function stolenOf(strings: Strings, registry: Registry, fields: Readonly<
 /**
  * The goods of a theft line: one kind by itself ("an iron short sword", "6 iron bars"); more,
  * counted and listed by kind in the order they went, up to {@link THEFT_GROUPS_LISTED} ("14 goods:
- * iron bars ×6, oak logs ×7 and an iron short sword", "… and 2 more").
+ * iron bars ×6, oak logs ×7 and an iron short sword", "… and 2 more kinds").
  */
 export function stolenGoodsText(strings: Strings, stolen: readonly Stolen[]): string {
   const groups: Stolen[] = [];
@@ -722,7 +727,7 @@ export function stolenGoodsText(strings: Strings, stolen: readonly Stolen[]): st
   const shown = groups.slice(0, THEFT_GROUPS_LISTED).map(word);
   const rest = groups.length - shown.length;
   const list = rest > 0
-    ? strings.get('announce.list_and', { list: shown.join(', '), last: strings.get('announce.theft.more', { n: rest }) })
+    ? strings.get('announce.list_and', { list: shown.join(', '), last: strings.get('announce.theft.more_kinds', { n: rest }) })
     : strings.get('announce.list_and', { list: shown.slice(0, -1).join(', '), last: shown[shown.length - 1] as string });
   return strings.get('announce.theft.goods', { n: total, list });
 }

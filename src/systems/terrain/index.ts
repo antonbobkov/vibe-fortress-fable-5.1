@@ -215,6 +215,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     ctx.register.announcement('Blasted', { severity: 'note', stringKey: 'announce.blasted', oneOf: { field: 'cause', values: ['charge'] } });
     // § Blasting, the hazards: powder or a charge set off by fire or heat, and a charge that water reached.
     ctx.register.announcement('Blasted', { severity: 'alert', stringKey: 'announce.powder_ignited', oneOf: { field: 'cause', values: ['fire'] } });
+    // § Blasting, a stair broken: told when nothing else joins its two ends.
+    ctx.register.announcement('StairsBlown', { severity: 'alert', stringKey: 'announce.stairs_blown' });
     ctx.register.announcement('ChargeDrowned', { severity: 'alert', stringKey: 'announce.charge_drowned' });
     // `03` § Sealed vaults: a vault's wardstone seen, its carving read (by kind), and its opening (by kind).
     ctx.register.announcement('VaultFound', { severity: 'note', stringKey: 'announce.vault_found' });

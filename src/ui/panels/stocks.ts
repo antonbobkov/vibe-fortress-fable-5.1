@@ -60,6 +60,9 @@ export function unusableReason(rec: { flags: number; carriedBy: EntityId; occupa
   return null;
 }
 
+/** What never goes to the depot: a merchant's, a dwarf's own, installed, forbidden, or there already. */
+const NOT_FOR_DEPOT = ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden | ItemFlag.AtDepot;
+
 /** The id prefix of a row of like stacks under a type: `stacks:<type>:<what they share>`. */
 const STACKS_ROW = 'stacks:';
 
@@ -356,8 +359,19 @@ export class StocksPanel {
     if (!node || !reader) return [];
     return this.rowItems(ctx, node).filter((id) => {
       const item = reader.get(id);
-      return item !== undefined && (item.flags & (ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden | ItemFlag.AtDepot)) === 0 && !passedOver(item, node);
+      return item !== undefined && item.carriedBy === 0 && (item.flags & NOT_FOR_DEPOT) === 0 && !passedOver(item, node);
     });
+  }
+
+  /** The units under the current tree row that would go to the depot but for the hands and backs they are on. */
+  private depotCarried(ctx: PanelContext): number {
+    const node = this.selectedNode(ctx);
+    const reader = items(ctx);
+    if (!node || !reader) return 0;
+    return this.rowItems(ctx, node).reduce((n, id) => {
+      const item = reader.get(id);
+      return item !== undefined && item.carriedBy !== 0 && (item.flags & NOT_FOR_DEPOT) === 0 && !passedOver(item, node) ? n + item.count : n;
+    }, 0);
   }
 
   /**
@@ -391,7 +405,7 @@ export class StocksPanel {
     for (const id of this.rowItems(ctx, node)) {
       if (this.depotChosen.has(id)) chosen += 1;
       else if (passedOver(reader?.get(id), node)) continue;
-      else if (((reader?.get(id)?.flags ?? ItemFlag.Merchant) & (ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden | ItemFlag.AtDepot)) === 0) open += 1;
+      else if (((reader?.get(id)?.flags ?? ItemFlag.Merchant) & NOT_FOR_DEPOT) === 0 && reader?.get(id)?.carriedBy === 0) open += 1;
     }
     return chosen === 0 ? 'none' : open === 0 ? 'all' : 'partial';
   }
@@ -411,6 +425,8 @@ export class StocksPanel {
       if (add) this.depotLeft.add(id);
       else this.depotLeft.delete(id);
     }
+    const carried = add || choices.length + left.length === 0 ? this.depotCarried(ctx) : 0;
+    if (carried > 0) ctx.notice?.(ctx.strings.get(choices.length + left.length === 0 ? 'ui.stocks.depot_carried_all' : 'ui.stocks.depot_carried', { n: carried }));
   }
 
   /**
