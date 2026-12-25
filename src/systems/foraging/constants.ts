@@ -18,6 +18,11 @@ export const SKULL_MIN_SIZE = 30;
 export const LARGE_HIDE_SIZE = 120;
 export const AMMO_FETCH = 20;
 export const HUNT_GIVE_UP_TICKS = 300;
+/** `09` § Hunting, somebody on the line: ticks a hunter waits and steps aside for a clear shot before it gives the hunt up (*unmeasured*). */
+export const HUNT_HELD_TICKS = 100;
+/** How far it steps aside for one, in tiles walked, and how often it looks for such a tile (*unmeasured*). */
+export const HUNT_ASIDE_STEPS = 6;
+export const HUNT_ASIDE_LOOK_TICKS = 10;
 export const CARRY_MAX_SIZE = 100;
 export const FIELD_BUTCHER_PERCENT = 60;
 export const CORPSE_WAIT_TICKS = 20;

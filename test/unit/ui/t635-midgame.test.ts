@@ -56,15 +56,15 @@ function ctxOf(w: TestWorld): PanelContext {
 }
 
 describe('T-635 a creature in a line is named by its species, never its content id', () => {
-  it('a blow between a dwarf and a raider names the raider "a hillfolk bandit" and the dwarf by its first name', () => {
+  it('a blow between a dwarf and a raider names the raider "a Hillfolk bandit" and the dwarf by its first name', () => {
     const { w } = setup('t635-blow');
     const log = announcer(w);
     const dwarf = w.spawnDwarf({ at: w.index(10, 10, z), name: 'Halvar Ironfell' });
     const bandit = w.spawnCreature('hillfolk_bandit', w.index(11, 10, z), 'hostile:hillfolk');
     const hit = { type: 'AttackResolved', attackerId: bandit, defenderId: dwarf, part: 'torso', damageType: 'blunt', amount: 3, outcome: 'hit' } as unknown as GameEvent;
-    expect(log.announce(hit, w.readers, 1)?.line.text).toBe('A hillfolk bandit hits Halvar: 3 blunt.');
+    expect(log.announce(hit, w.readers, 1)?.line.text).toBe('A Hillfolk bandit hits Halvar: 3 blunt.');
     const back = { type: 'AttackResolved', attackerId: dwarf, defenderId: bandit, part: 'torso', damageType: 'edge', amount: 5, outcome: 'hit' } as unknown as GameEvent;
-    expect(log.announce(back, w.readers, 2)?.line.text).toBe('Halvar hits a hillfolk bandit: 5 edge.');
+    expect(log.announce(back, w.readers, 2)?.line.text).toBe('Halvar hits a Hillfolk bandit: 5 edge.');
   });
 
   it('a creature gone before its line is drawn is "a creature", not "defender"', () => {

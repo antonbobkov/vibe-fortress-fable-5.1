@@ -648,6 +648,10 @@ export interface BeastVisit {
   stayUntil: Tick;
   /** The fortress struck it: the tick; absent while it is let be. */
   engaged?: Tick;
+  /** Let be, it went for someone on its ground: the tile it stood on as it began, and the last tick it held to it; absent: it never has. */
+  quarrel?: { ground: TileIndex; last: Tick };
+  /** Let be, a blow of its own went home: the tick until which it minds nobody; absent: none has. */
+  calmUntil?: Tick;
   /** All it has taken, one entry a thing. */
   took: BeastTook[];
   /** What it took since its last note, one entry a thing; absent: nothing. */
@@ -1074,11 +1078,23 @@ export interface LingerPlace {
   buildingId?: EntityId;
 }
 
+/** `10` § The lingering, After its habit: what a lingerer stands by, the tile beside it, and whom or which workshop. */
+export interface LingerSeek {
+  kind: 'bed' | 'dwarf' | 'work' | 'weapons' | 'barracks' | 'body' | 'tomb' | 'names';
+  tile: TileIndex;
+  who?: EntityId;
+  buildingId?: EntityId;
+}
+
+/** 10 § The lingering: what a dead dwarf's body was lost to. */
+export type BodyLost = 'blast' | 'fire' | 'eaten' | 'taken' | 'magma';
 /** `10` § The lingering: a dead dwarf that has not left. It has a `Position` only from sunset to sunrise. */
 export interface Lingering {
   dwarfId: EntityId;
   /** Its corpse; 0 when it never had one. */
   corpseId: EntityId;
+  /** What took the corpse, where that is known. Absent: nothing has, or nobody knows. */
+  bodyLost?: BodyLost;
   traits: Idx<'TraitDef'>[];
   profession: string;
   diedTick: Tick;
@@ -1109,6 +1125,14 @@ export interface Lingering {
   company?: true;
   /** When its habit was last told in the log. Absent: never. */
   toldTick?: Tick;
+  /** What it stands by since the last sunset instead of its haunt, its habit's nights being over. Absent: its haunt. */
+  seek?: LingerSeek;
+  /** Its habit since the last line of the week: the nights it was done, the last of them, and the dwarf or door it touched. Absent: not done. */
+  lately?: { habit: string; nights: number; tick: Tick; byId?: EntityId; doorId?: EntityId };
+  /** When the line of the week was last about it. Absent: never. */
+  weekTick?: Tick;
+  /** The last dwarf of the hall the log said it sat with. Absent: none. */
+  satWithLast?: EntityId;
 }
 
 /**

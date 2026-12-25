@@ -47,6 +47,7 @@ import { DepotWatch, type DepotFigures } from './depot_watch';
 import { StudyWatch, type StudyFigures } from './study_watch';
 import { DeadWatch, type DeadFigures } from './dead_watch';
 import { SiegeFlierWatch, type SiegeFlierFigures } from './siege_flier_watch';
+import { MonsterWatch, withoutMonsters, type MonsterFigures } from './monster_watch';
 
 export interface SeedConfig {
   readonly seed: string;
@@ -139,12 +140,18 @@ export interface ThreeYearsSeedResult {
   readonly siegeFliers?: SiegeFlierFigures;
   /** T-1495: the moods, the mourning, the lingerers, the mist nights and the raisings (`dead_watch.ts`). */
   readonly dead?: DeadFigures;
+  /** T-1574: the dangerous arrivals, the killers, what the habits took, the rats and the great beasts (`monster_watch.ts`), and the wall time played. */
+  readonly monsters?: MonsterFigures & { readonly ms: number };
 }
 
 /** `observe`: a read-only look at the world as it is made (a trace of a seed, T-1399); it must not change it. */
 export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHIFT, observe?: (w: ReturnType<typeof threeYearsWorld>) => void): ThreeYearsSeedResult {
   const w = threeYearsWorld(seed, peril);
+  // T-1574: `DEEPHOLM_MONSTERS=0` plays the same code without the later animals, the rats and the great beasts.
+  if (process.env['DEEPHOLM_MONSTERS'] === '0') withoutMonsters(w.game);
   observe?.(w);
+  const startedAt = Date.now();
+  const monsterWatch = new MonsterWatch(w.game);
   // T-1229: from the arrival, so the party's brought workshops are seen.
   const studyWatch = new StudyWatch(w);
   const siegeFlierWatch = new SiegeFlierWatch(w);
@@ -304,6 +311,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   deadWatch.stop();
   studyWatch.stop();
   siegeFlierWatch.stop();
+  monsterWatch.stop();
   stopInvariants();
   stuck.stop();
   if (peril === 2 || peril === 4) keepFindings(checkInvariants(w.game));
@@ -412,6 +420,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
     studies: studyWatch.figures,
     siegeFliers: siegeFlierWatch.figures,
     dead: deadWatch.figures,
+    monsters: { ...monsterWatch.figures, ms: Date.now() - startedAt },
   };
   // Preserve the measurement even when a deterministic guarantee fails.
   console.log(`[three_years_seeds_detail] ${JSON.stringify(result)}`);

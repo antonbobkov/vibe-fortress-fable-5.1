@@ -22,7 +22,7 @@ interface ItemRowLike { readonly id: string; readonly name: string; readonly plu
 export function habitParams(env: MessageEnv, e: Readonly<Record<string, unknown>>): Record<string, string | number> {
   const { registry, strings, readers } = env;
   const creatures = registry.table<CreatureName>('creatures');
-  const nameOf = (id: unknown): string => (creatures.byId(String(id))?.name ?? '').toLowerCase();
+  const nameOf = (id: unknown): string => creatures.byId(String(id))?.name ?? '';
   const out: Record<string, string | number> = {};
   const animals = speciesPlural(creatures.byId(String(e['species'])));
   out['animals'] = animals;
@@ -41,7 +41,7 @@ export function habitParams(env: MessageEnv, e: Readonly<Record<string, unknown>
     out['near'] = nearestPlace(env, tile, SENTRY_PLACE_RADIUS) ?? strings.get('ui.sentry.side', { side: sideWords(strings, readers, tile) });
   }
   const target = readers.entities.get(Number(e['targetId'] ?? 0) as EntityId, C.Creature);
-  if (target !== undefined) out['target'] = withArticle(strings, (creatures.byIndex(target.species)?.name ?? '').toLowerCase());
+  if (target !== undefined) out['target'] = withArticle(strings, creatures.byIndex(target.species)?.name ?? '');
   if (e['who'] !== undefined) {
     const civ = registry.table<{ id: string; name: string }>('civilizations').byId(String(e['civ'] ?? ''))?.name ?? '';
     out['who'] = strings.get(`ui.sentry.who.${String(e['who'])}`, { civ: capitalize(civ.replace(/^the /, '')) });

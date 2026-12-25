@@ -68,6 +68,24 @@ export interface SpeciesRow {
   readonly habit?: string;
 }
 
+/** What a row's temper, diet and class say of its dealings with dwarves (`08` § Registrations). */
+type Manners = Pick<SpeciesRow, 'temper' | 'diet' | 'movementClass'>;
+
+/** Not `timid`, and a carnivore or `aggressive` or `territorial`. */
+function preys(row: Manners): boolean {
+  const temper = row.temper ?? 'timid';
+  return temper !== 'timid' && (row.diet === 'carnivore' || temper === 'aggressive' || temper === 'territorial');
+}
+
+/**
+ * `08` § Registrations: it goes for dwarves, by itself or on its ground, and is told as a danger. A
+ * `neutral` hunter (the lynx) lets them be, and a territorial `small` one (the badger) only nips who
+ * walks into it.
+ */
+export function goesForDwarves(row: Manners): boolean {
+  return preys(row) && row.temper !== 'neutral' && row.movementClass !== 'small';
+}
+
 export class AnimalFacts {
   private readonly rows: (SpeciesRow | undefined)[] = [];
   private readonly index = new Map<string, number>();
@@ -166,18 +184,16 @@ export class AnimalFacts {
    */
   isDangerous(species: number): boolean {
     const row = this.rows[species];
-    if (row === undefined || (row.biomes ?? []).length === 0) return false;
-    const temper = row.temper ?? 'timid';
-    return temper !== 'timid' && (row.diet === 'carnivore' || temper === 'aggressive' || temper === 'territorial');
+    return row !== undefined && (row.biomes ?? []).length > 0 && preys(row);
   }
 
   /**
-   * `08` § Registrations: a species told as a danger: one of {@link isDangerous} that goes for dwarves.
-   * A `neutral` hunter (the lynx) lets them be, and a territorial `small` one (the badger) only nips
-   * who walks into it.
+   * `08` § Registrations: a species told as a danger: one of {@link isDangerous} that goes for dwarves
+   * ({@link goesForDwarves}).
    */
   alarms(species: number): boolean {
-    return this.isDangerous(species) && this.temperOf(species) !== 'neutral' && this.rows[species]?.movementClass !== 'small';
+    const row = this.rows[species];
+    return row !== undefined && this.isDangerous(species) && goesForDwarves(row);
   }
 
   /** `08` § Registrations: a danger that comes for dwarves by itself (`aggressive`), not only on its ground. */

@@ -174,7 +174,7 @@ interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush
                   wreck?: WreckState /* 18 § Siege breakers, Wrecking; absent: it has not looked in vain for a way in */ }
 interface BeastTook { what: string /* food, drink, hoard, crops or animal */; id: string; material?: string; count: number; worth?: number /* the lot, in marks; absent: counted in units */ }
 interface BeastBurn { what: 'building'|'crops'; id: EntityId; typeId: string; number: number; tiles: TileIndex[]; stand: TileIndex; since?: Tick }
-interface BeastVisit { species: string; stayUntil: Tick; engaged?: Tick /* absent: let be */; took: BeastTook[]; day?: BeastTook[] /* since its last note */;
+interface BeastVisit { species: string; stayUntil: Tick; engaged?: Tick /* absent: let be */; quarrel?: { ground: TileIndex; last: Tick } /* let be, whom it went for on its ground: where it stood as it began, the last tick it held to it */; calmUntil?: Tick /* let be, a blow of its own went home: it minds nobody until then */; took: BeastTook[]; day?: BeastTook[] /* since its last note */;
                   eaten?: Record<string, number>; livestock?: number /* today's; absent: none */; prey?: { id: EntityId; since: Tick }; leg?: { goal: TileIndex; tile: TileIndex } /* of a long flight */; landing?: TileIndex; closeSince?: Tick /* a foe stands beside it */; up?: { tile: TileIndex; until: Tick } /* one that dives hangs there after a blow */; work?: { id: EntityId; stand: TileIndex; since?: Tick } /* what it is about to break */; broke?: number /* today */; trod?: { tile: TileIndex; steps: number } /* one that sows */; alight?: Tick /* one that catches fire: when it last did */; cold?: TileIndex /* one that chills: where 05 has its cold */; lair?: TileIndex /* one that lies by the water: where, -1 for the gate; absent: not chosen yet */; marked?: EntityId /* the dwarf it wants */; markOut?: true /* and the player knows they are in reach */; bed?: TileIndex /* the ground it goes to dig in */; under?: TileIndex /* one that comes by night: where it was, while it is gone for the day */;
                   burn?: BeastBurn; burnt?: number /* today's */; fires?: WreckFire[] /* buildings alight */; killed?: number; nextAt?: Tick;
                   owners?: EntityId[]; seenBy?: EntityId[] /* ascending; absent: none */; leaving?: string /* left, sated or driven_off; absent: it stays */ }   // 18 § Great beasts
@@ -227,13 +227,17 @@ interface Risen { fromSpecies: Idx<SpeciesDef>; diedTick: Tick /* when the body 
                   dwarfId?: EntityId; name?: string /* the dwarf of the fortress it was (25 § Summons, The risen); absent: a stranger */ }
 interface LingerPlace { kind: 'work' | 'bed' | 'death'; tile: TileIndex; buildingId?: EntityId /* the workshop of a `work` place */ }
 interface Lingering { dwarfId: EntityId /* the dead dwarf (10 § The lingering); a Position only from sunset to sunrise */; corpseId: EntityId /* 0: it never had one */;
+                      bodyLost?: 'blast' | 'fire' | 'eaten' | 'taken' | 'magma' /* what took the corpse; absent: nothing has, or it is not known */;
                       traits: Idx<TraitDef>[]; profession: string; diedTick: Tick; cause: string /* the death, as CreatureDied gave it */;
                       killerName?: string; killerSpecies?: Idx<SpeciesDef>;
                       places: LingerPlace[]; haunt: number /* index of places */; wish: string /* a row of the wishes table */; since: Tick;
                       wishDwarf?: EntityId; wishName?: string /* whom my_friend and my_grudge wait for */; wishSkill?: Idx<SkillDef> /* the craft of my_work */;
                       seen?: true /* a dwarf has seen it */; tonight?: EntityId[] /* who has seen it tonight */;
                       atRest?: 'grave' | 'wish' /* laid to rest: it goes at the next sunrise */; granted?: string /* what granted the wish: a species or item type id, or a dwarf's name */;
-                      company?: true /* its habit had its company tonight */; toldTick?: Tick /* when the log last told of its habit */ }
+                      company?: true /* its habit had its company tonight */; toldTick?: Tick /* when the log last told of its habit */;
+                      seek?: { kind: 'bed' | 'dwarf' | 'work' | 'weapons' | 'barracks' | 'body' | 'tomb' | 'names'; tile: TileIndex; who?: EntityId; buildingId?: EntityId } /* what it stands by, its habit's nights over; absent: its haunt */;
+                      lately?: { habit: string; nights: number; tick: Tick; byId?: EntityId; doorId?: EntityId } /* its habit since the last line of the week */;
+                      weekTick?: Tick /* when the line of the week was last about it */; satWithLast?: EntityId /* the last dwarf the log said it sat with */ }
 ```
 
 ## Component ownership table

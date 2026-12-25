@@ -3,7 +3,8 @@
  *
  *  - `schedule`: the schedule alone, no world stepped: `T1569_HALLS` (2000) halls a region peril over ten years, with
  *    the raids' and sieges' own schedule beside it so that a siege takes its season, at the renown the measured halls
- *    keep (`T1569_RENOWN`: the renown at the end of years 1 to 4 and after, 20,37,53,66,75);
+ *    keep (`T1569_RENOWN`: the renown at the end of years 1 to 4 and after, 20,37,53,66,75), in each of `T1569_BIOMES`
+ *    (temperate_hills), with every beast that can come there (T-1574);
  *  - `doors`: a hall of thirty behind a shut door with food, ale and goats left out and nobody striking, `T1569_N`
  *    (24) visits: what is lost;
  *  - `squad`: the same hall with its door open and one squad sent to kill him as he comes (`T1569_SQUADS`, the squads of
@@ -32,6 +33,7 @@ const RENOWN = (process.env['T1569_RENOWN'] ?? '20,37,53,66,75').split(',').map(
 const N = Number(process.env['T1569_N'] ?? 24);
 const SQUADS = (process.env['T1569_SQUADS'] ?? 'copper,iron3-full,iron5,iron5-skilled,steel5').split(',') as ArenaSquad[];
 const OUT = 'out/t1569-beasts.txt';
+const BIOMES = (process.env['T1569_BIOMES'] ?? 'temperate_hills').split(',');
 const YEARS = 10;
 
 const say = (line: string): void => { mkdirSync('out', { recursive: true }); appendFileSync(OUT, `${line}\n`); console.log(line); };
@@ -48,11 +50,11 @@ function renownAt(day: number): number {
   return Math.round(from + (to - from) * (year - k));
 }
 
-function scheduleOfHall(peril: number, seed: string): { days: number[]; sieges: number } {
+function scheduleOfHall(peril: number, seed: string, biome: string): { days: number[]; species: string[]; sieges: number } {
   const registry = contentRegistry();
   const beasts = new RngStream(seedFor(seed, '18.beasts'));
   const raids = new RngStream(seedFor(seed, '18'));
-  const entities = { with: () => [] };
+  const entities = { with: () => [], get: () => undefined };
   const map = { w: 4, h: 4, columnSurfaceZ: () => 0, index: (x: number, y: number) => y * 4 + x, kindAt: () => TileKind.Floor, fluidLevelAt: () => 0, validIndex: () => true,
     xOf: (t: number) => t % 4, yOf: (t: number) => Math.floor(t / 4), unpack: (t: number) => ({ x: t % 4, y: Math.floor(t / 4), z: 0 }) };
   let state: BeastState | null = null;
@@ -61,6 +63,7 @@ function scheduleOfHall(peril: number, seed: string): { days: number[]; sieges: 
   let siegeAt = 0;
   let sieges = 0;
   const days: number[] = [];
+  const species: string[] = [];
   let leaves = 0;
   for (let day = 1; day < YEARS * DAYS_PER_YEAR; day += 1) {
     const tick = day * TICKS_PER_DAY;
@@ -75,20 +78,21 @@ function scheduleOfHall(peril: number, seed: string): { days: number[]; sieges: 
       if (state !== null) state.held = seasonCount(tick);
     }
     if (siegeAt > 0 && tick >= siegeAt) { siegeAt = 0; if (state !== null) state.held = seasonCount(tick); }
-    const ctx = { registry, tick, emit: () => undefined, readers: { has: () => false }, world: { rngFor: () => beasts, entities, map } } as unknown as TickContext;
+    const ctx = { registry, tick, emit: () => undefined, readers: { has: (id: string) => id === '10', of: () => ({ adults: () => [1], skill: () => 0 }) }, world: { rngFor: () => beasts, entities, map } } as unknown as TickContext;
     if (leaves > 0 && tick >= leaves && state !== null) {
-      beastVisitOver(state, { species: 'hill_giant', tick, outcome: 'left', took: [] }, { peril, traits: [] }, registry);
+      beastVisitOver(state, { species: species[species.length - 1] ?? '', tick, outcome: 'left', took: [] }, { peril, traits: [] }, registry);
       leaves = 0;
     }
     const before: number = days.length;
-    if (leaves === 0) state = beastDay(state, { peril, biome: 'temperate_hills', traits: [], renown, siegeComing: siegeAt > 0 }, ctx);
+    if (leaves === 0) state = beastDay(state, { peril, biome, traits: [], renown, siegeComing: siegeAt > 0 }, ctx);
     if (state?.coming !== undefined && days.length === before) {
       days.push(day);
-      leaves = state.coming.arrivalTick + (greatBeastRow(registry, 'hill_giant')?.stayDays ?? 3) * TICKS_PER_DAY;
+      species.push(state.coming.species);
+      leaves = state.coming.arrivalTick + (greatBeastRow(registry, state.coming.species)?.stayDays ?? 3) * TICKS_PER_DAY;
       delete state.coming;
     }
   }
-  return { days, sieges };
+  return { days, species, sieges };
 }
 
 interface Trial {
@@ -143,13 +147,17 @@ describe('T-1569: great beasts', () => {
     for (const scale of [1, 0.6]) {
       const kept = [...RENOWN];
       RENOWN.splice(0, RENOWN.length, ...kept.map((x) => Math.round(x * scale)));
-      for (const peril of [1, 2, 3, 4]) {
-        const halls = Array.from({ length: HALLS }, (_, k) => scheduleOfHall(peril, `hall-${k}`));
+      for (const biome of BIOMES) for (const peril of [1, 2, 3, 4]) {
+        const halls = Array.from({ length: HALLS }, (_, k) => scheduleOfHall(peril, `hall-${k}`, biome));
         const first = halls.filter((h) => h.days.length > 0).map((h) => (h.days[0] as number) / DAYS_PER_YEAR + 1);
         const counts = halls.map((h) => h.days.length);
         const gaps = halls.flatMap((h) => h.days.slice(1).map((d, k) => (d - (h.days[k] as number)) / DAYS_PER_YEAR));
         const spread = [0, 1, 2, 3, 4, 5].map((n) => `${n}:${Math.round((100 * counts.filter((c) => (n === 5 ? c >= 5 : c === n)).length) / HALLS)}%`).join(' ');
-        say(`schedule, renown ${RENOWN.join('/')}, peril ${peril}: visits in ${YEARS} years ${r1(mean(counts))} (${spread}); first in Year ${r1(mean(first))} (10% by ${r1(at(first, 0.1))}, half by ${r1(at(first, 0.5))}, 90% by ${r1(at(first, 0.9))}); gap ${r1(mean(gaps))} years (least ${r1(at(gaps, 0))}); sieges ${r1(mean(halls.map((h) => h.sieges)))}`);
+        const drawn = new Map<string, number>();
+        for (const h of halls) for (const s of h.species) drawn.set(s, (drawn.get(s) ?? 0) + 1);
+        const all = [...drawn.values()].reduce((a, b) => a + b, 0);
+        const which = [...drawn].sort((a, b) => b[1] - a[1]).map(([s, n]) => `${s} ${Math.round((100 * n) / all)}%`).join(', ');
+        say(`schedule, ${biome}, renown ${RENOWN.join('/')}, peril ${peril}: visits in ${YEARS} years ${r1(mean(counts))} (${spread}); first in Year ${r1(mean(first))} (10% by ${r1(at(first, 0.1))}, half by ${r1(at(first, 0.5))}, 90% by ${r1(at(first, 0.9))}); gap ${r1(mean(gaps))} years (least ${r1(at(gaps, 0))}); sieges ${r1(mean(halls.map((h) => h.sieges)))}; ${which}`);
       }
       RENOWN.splice(0, RENOWN.length, ...kept);
     }

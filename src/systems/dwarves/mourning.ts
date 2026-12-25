@@ -3,7 +3,7 @@
  */
 import { dayOfSeasonOf, hourOf, seasonOf } from '@core/calendar';
 import { C, type Brain } from '@core/components';
-import { DAYS_PER_SEASON } from '@core/constants';
+import { DAYS_PER_SEASON, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
@@ -13,7 +13,7 @@ import type { HealthReader } from '@systems/health';
 import type { JobsReader } from '@systems/jobs';
 import type { WeatherReader } from '@systems/weather';
 import type { Activities } from './activities';
-import { GRAVE_DAYLIGHT_HOURS, NAMES_READ, NEED_DEFER_PRIORITY, WAKE_MAX } from './constants';
+import { GRAVE_DAYLIGHT_HOURS, NAMES_READ, NAMES_WAIT_TICKS, NEED_DEFER_PRIORITY, WAKE_MAX } from './constants';
 import { firstCritical } from './needs';
 import type { DwarvesReader } from './reader';
 
@@ -42,7 +42,12 @@ export class Mourning {
   /** The dead each dwarf has sat with (saved). */
   readonly visited = new Map<EntityId, EntityId[]>();
 
-  constructor(private readonly activities: Activities, private readonly threatOf: (id: EntityId) => EntityId) {}
+  /** § The Night of Names: who is to read, and since when the hall gathers; null when no reading waits (saved). */
+  reading: { readerId: EntityId; since: number } | null = null;
+
+  constructor(private readonly activities: Activities, private readonly threatOf: (id: EntityId) => EntityId) {
+    activities.namesWait = () => this.reading !== null;
+  }
 
   /** `Buried`: a coffin's burial is noted for the next sunset; a slab has no wake. */
   buried(dwarfId: EntityId, coffinId: EntityId): void {
@@ -58,7 +63,7 @@ export class Mourning {
     if (!ctx.readers.has('14') || hour !== sunset(ctx)) return;
     // Under an alert the wake waits for the next calm sunset.
     if (this.wake.length > 0 && calm(ctx)) this.holdWake(ctx, dwarves);
-    if (seasonOf(ctx.tick) === AUTUMN && dayOfSeasonOf(ctx.tick) === DAYS_PER_SEASON) this.readNames(ctx, dwarves);
+    if (seasonOf(ctx.tick) === AUTUMN && dayOfSeasonOf(ctx.tick) === DAYS_PER_SEASON) this.nightOfNames(ctx, dwarves);
   }
 
   private holdWake(ctx: TickContext, dwarves: DwarvesReader): void {
@@ -124,16 +129,71 @@ export class Mourning {
     return set;
   }
 
-  private readNames(ctx: TickContext, dwarves: DwarvesReader): void {
+  /** Autumn's last sunset. Under a `calm` alert the hall comes to the hearth and the reading waits for its reader; under any other it is read there and then. */
+  private nightOfNames(ctx: TickContext, dwarves: DwarvesReader): void {
     const buildings = ctx.readers.of<BuildingsReader>('14');
+    if (buildings.remembered().length === 0 || buildings.get(buildings.hearth())?.state !== 'built') return;
+    const readerId = calm(ctx) ? this.readers(ctx, dwarves).find((id) => this.atWake(id) || this.callToNames(ctx, id, dwarves)) : undefined;
+    if (readerId === undefined) { this.readNames(ctx, dwarves, []); return; }
+    this.reading = { readerId, since: ctx.tick };
+    const adults = dwarves.adults().filter((id) => id !== readerId && !this.atWake(id));
     const dead = buildings.remembered();
-    if (dead.length === 0 || buildings.get(buildings.hearth())?.state !== 'built') return;
+    const friend = (id: EntityId): boolean => dead.some((entry) => dwarves.isFriend(id, entry.dwarfId));
+    const gregarious = ctx.registry.table('personality').index(GREGARIOUS);
+    // Whom a wake would call, and then whoever has no work in hand: the night is the whole hall's.
+    const rank = (id: EntityId): number => friend(id) ? 0 : ctx.world.entities.get(id, C.Personality)?.traits.includes(gregarious) === true ? 1
+      : (ctx.world.entities.get(id, C.Worker)?.jobId ?? 0) === 0 ? 2 : 3;
+    let came = 0;
+    for (const [, id] of adults.map((id) => [rank(id), id] as const).filter(([r]) => r < 3).sort((a, b) => a[0] - b[0] || a[1] - b[1])) {
+      if (came >= WAKE_MAX) break;
+      if (this.callToNames(ctx, id, dwarves)) came += 1;
+    }
+  }
+
+  /** Who may read, the first choice first: the Thane, then the oldest (the lowest id of equals), of the conscious. */
+  private readers(ctx: TickContext, dwarves: DwarvesReader): EntityId[] {
     const thane = dwarves.holder('thane');
     const age = (id: EntityId): number => ctx.world.entities.get(id, C.Creature)?.ageTicks ?? 0;
-    const reader = thane !== 0 && conscious(ctx, thane) ? thane
-      : dwarves.adults().filter((id) => conscious(ctx, id)).sort((a, b) => age(b) - age(a) || a - b)[0];
-    if (reader === undefined) return;
-    ctx.emit({ type: 'NamesRead', readerId: reader, count: dead.length, names: dead.slice(-NAMES_READ).reverse().map((entry) => entry.name) });
+    const rest = dwarves.adults().filter((id) => id !== thane).sort((a, b) => age(b) - age(a) || a - b);
+    return [...(thane === 0 ? [] : [thane]), ...rest].filter((id) => ctx.world.entities.alive(id) && conscious(ctx, id));
+  }
+
+  /** One at this evening's wake is in the hall already, and stays where it sits. */
+  private atWake(id: EntityId): boolean {
+    return this.activities.plans.get(id)?.wake !== undefined;
+  }
+
+  private callToNames(ctx: TickContext, id: EntityId, dwarves: DwarvesReader): boolean {
+    if (!this.mayMourn(ctx, id, dwarves)) return false;
+    const target = this.activities.hearthside(ctx, id);
+    return target >= 0 && this.callAway(ctx, id, (next) => this.activities.startNames(ctx, id, next, target));
+  }
+
+  /**
+   * Each tick while a reading waits: it is read an hour after the sunset, when its reader is there; without
+   * more ado once the reader has been called off, or when `NAMES_WAIT_TICKS` are over.
+   */
+  tick(ctx: TickContext, dwarves: DwarvesReader, unread: () => readonly string[]): boolean {
+    const reading = this.reading;
+    if (reading === null) return false;
+    const plan = this.activities.plans.get(reading.readerId);
+    const coming = plan !== undefined && (plan.names === true || plan.wake !== undefined);
+    const waited = ctx.tick - reading.since;
+    if (coming && waited < NAMES_WAIT_TICKS && (waited < TICKS_PER_HOUR || plan.phase !== 'use')) return false;
+    this.reading = null;
+    const heard = unread();
+    this.readNames(ctx, dwarves, heard, reading.readerId);
+    this.activities.namesRead(ctx.tick);
+    return heard.length > 0;
+  }
+
+  private readNames(ctx: TickContext, dwarves: DwarvesReader, unread: readonly string[], called: EntityId = 0): void {
+    const dead = ctx.readers.of<BuildingsReader>('14').remembered();
+    const able = this.readers(ctx, dwarves);
+    const reader = able.includes(called) ? called : able[0];
+    if (reader === undefined || dead.length === 0) return;
+    ctx.emit({ type: 'NamesRead', readerId: reader, count: dead.length, names: dead.slice(-NAMES_READ).reverse().map((entry) => entry.name),
+      ...(unread.length === 0 ? {} : { unread: unread.slice() }) });
   }
 
   /**
@@ -190,14 +250,16 @@ export class Mourning {
     ctx.emit({ type: 'SatWithTheDead', id, dwarfId, name: entry.name, tile });
   }
 
-  serialize(): { wake?: EntityId[]; visited?: [EntityId, EntityId[]][] } {
+  serialize(): { reading?: { readerId: EntityId; since: number }; wake?: EntityId[]; visited?: [EntityId, EntityId[]][] } {
     return {
+      ...(this.reading === null ? {} : { reading: { ...this.reading } }),
       ...(this.wake.length > 0 ? { wake: this.wake.slice() } : {}),
       ...(this.visited.size > 0 ? { visited: Array.from(this.visited).sort((a, b) => a[0] - b[0]).map(([id, dead]): [EntityId, EntityId[]] => [id, dead.slice()]) } : {}),
     };
   }
 
-  restore(wake: readonly EntityId[], visited: readonly [EntityId, EntityId[]][]): void {
+  restore(wake: readonly EntityId[], visited: readonly [EntityId, EntityId[]][], reading?: { readerId: EntityId; since: number }): void {
+    this.reading = reading === undefined ? null : { ...reading };
     this.wake = wake.slice();
     this.visited.clear();
     for (const [id, dead] of visited) this.visited.set(id, dead.slice());

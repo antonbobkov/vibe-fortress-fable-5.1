@@ -1,6 +1,8 @@
 # T-1617 — A slab ordered with a name is finished without a word, and gives no rest until it is placed
 
-**Source:** [play-test 41](../../reports/audits/2026-12-25-playtest-41.md), finding 2 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 41](../../../reports/audits/2026-12-25-playtest-41.md), finding 2 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -24,3 +26,7 @@ Load `S14-graves-filled-au16` in `out/t-playtest-41-saves/`: the two orders stan
 ## Done when
 
 A test orders a slab by name and finds the line in the log when it is made.
+
+## Decision
+
+2026-12-25 (build agent): the line only. A slab is not set up by itself in a tomb: it would take the floor a coffin needs, in a tomb the player sized for coffins, and where a slab stands is the player's farewell. The line and the alert both say how to place it.

@@ -118,6 +118,7 @@ import { beastDived, watchBeastFires } from './beast-air';
 import { beastCatches } from './beast-root';
 import { markedAway, markedHour, markedOut } from './beast-marked';
 import { beastsAtDusk, beastsAtSunrise } from './beast-nights';
+import { pointMade } from './beast-ground';
 import { beastArrives, beastDayOver, beastKilled, dropSack, engageBeast } from './beasts';
 import { handleRevenantHour, meetRevenant, prowl, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
 import { buryBody, copyMist, loseBody, mistDawn, mistDusk, mistRises, mistSeen, startMist, type MistState } from './mist';
@@ -340,6 +341,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     });
     // 25 § Hexers, The bone-caller: said under the warning, with the bodies it could raise.
     ctx.register.announcement('ArtifactHums', { severity: 'note', stringKey: 'announce.artifact.hums' });
+    ctx.register.announcement('BonecallerWarned', { severity: 'alert', stringKey: 'announce.threat.bonecaller_drawn', oneOf: { field: 'drawn', values: [true] } });
     ctx.register.announcement('BonecallerWarned', { severity: 'alert', stringKey: 'announce.threat.bonecaller' });
     // 18 § Artifacts in captains' hands: said under the warning, with what it does, or that it was ours.
     ctx.register.announcement('CaptainArtifactWarned', { severity: 'alert', stringKey: 'announce.captain_artifact', oneOf: { field: 'returned', values: [false] } });
@@ -598,6 +600,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         this.peril + this.renownStep,
         a.breakers ?? this.breakersFor(a.kind, ctx.tick, a.size),
         a.captainArt === undefined ? undefined : captainArtifact(a.captainArt, artifactRecords(ctx), ctx.tick),
+        a.bonecaller === true,
       );
       this.pendingSpawns.push(...pendingSpawns);
       const entry = this.schedule.get(a.kind);
@@ -689,9 +692,13 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           // 18 § Arrival and warning: the band counts every member that comes, those on top of
           // `size` (captains, trollkin, hexers, breakers) too.
           const year = yearOf(ctx.tick + leadTicks + 1);
-          const caller = bonecallerCount(kind, this.peril + this.renownStep, year) > 0 ? { bonecaller: true as const } : {};
-          const members = calculatePartyComposition(kind, size, this.renownVal, this.peril + this.renownStep,
-            this.traits.includes('twilight_pass'), year, breakers).length;
+          // 25 § Hexers, Who comes: the peril brings a bone-caller, or the bodies that lie in the open today do.
+          const schedulePeril = this.peril + this.renownStep;
+          const bodies = ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').bodiesInTheOpen() : 0;
+          const callers = bonecallerCount(kind, schedulePeril, year, bodies);
+          const caller = callers > 0 ? { bonecaller: true as const } : {};
+          const members = calculatePartyComposition(kind, size, this.renownVal, schedulePeril,
+            this.traits.includes('twilight_pass'), year, breakers, callers).length;
           const sizeBand = sizeBandOf(members);
           const wary = this.heardOfTraps.has(civ) && (kind === 'raid' || kind === 'siege') ? { wary: true as const } : {};
           // The edge as its id (`n`); the announcement words it (`ui.edge.side.<edge>`).
@@ -705,7 +712,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             ...caller,
             ...wary,
           });
-          if (caller.bonecaller === true) ctx.emit({ type: 'BonecallerWarned', kind, edge, bodies: ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').bodiesInTheOpen() : 0 });
+          if (caller.bonecaller === true) {
+            const drawn = bonecallerCount(kind, schedulePeril, year) === 0 ? { drawn: true as const } : {};
+            ctx.emit({ type: 'BonecallerWarned', kind, edge, bodies, ...drawn });
+          }
           const art = this.captainArtFor(kind, year, ctx);
           if (art !== null) ctx.emit({ type: 'CaptainArtifactWarned', kind, edge, ...captainArtSeen(ctx.registry, art, artifactRecords(ctx)) });
 
@@ -917,6 +927,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       // 18 § Morale: a hit from one of its own (a careless archer's arrow) shakes the party.
       if (event['outcome'] !== 'hit') return;
       beastDived(ctx, event['attackerId'] as EntityId);
+      pointMade(ctx, event['attackerId'] as EntityId);
       // T-826: a blow on a powder crew's packer at work may set its charge off.
       powderHit(event['defenderId'] as EntityId, ctx);
       const a = ctx.world.entities.get(event['attackerId'] as EntityId, C.Hostile);

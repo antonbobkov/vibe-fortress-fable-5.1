@@ -69,6 +69,8 @@ GitHub Actions runs nothing on push. Both workflows start only on demand. Golden
 
 The repository is public, so the runners (4 vCPU, 16 GB) cost nothing. A job stops at 6 hours. Runs on GitHub give the same numbers as local runs: the annual instrument's row matched the local reference exactly on 2026-11-05.
 
+**Slow screens.** `test/perf/slow-screens.mjs` opens every fortress panel and full screen on a copy of a save in headless Chrome at 1920×1080, presses its usual keys, moves the pointer over it and leaves it open while the game runs, and prints the main thread's processor time for the longest key and for a running frame (so other programs on the machine disturb it little): `npx vite build --mode test --minify false --outDir <dist>`, then `node test/perf/slow-screens.mjs <dist> <save> <out.json> [graphics|glyphs]`. `ONLY=orders,mood` picks cases by the start of their names, `PASSES` how often each is run (the quickest counts), `PROFILE=1` adds where the running frames went, and `TEXTS=<file>` writes the screen's text after every key, to compare two builds.
+
 **How the unit suite is split (T-1396).** `vitest.config.ts` sets `sequence.sequencer` to `test/duration-sequencer.ts`, which shards and orders the test files by their recorded durations in `test/unit-durations.json` (seconds of test time per file on a ci.yml runner, the median of several green runs). `--shard=i/4` hands each file, longest first, to the shard with the least recorded time so far, so the four jobs get even shares and the longest files (`m8`, `t184-paused-command-catalog`, `inventory`) land in different jobs; within a job the longest files start first, whichever project (`node` or `jsdom`) they belong to. It changes only where and when a file runs, never what runs. A file the table lacks counts as 2 seconds. Refresh the table when a new long file lands or the shards drift apart: `node scripts/unit-durations.mjs <run-id> <run-id> <run-id>` with three or more green ci.yml runs of the current suite, then commit `test/unit-durations.json`.
 
 ### Running tests on GitHub
@@ -86,6 +88,7 @@ Tests of ten minutes or more locally always run here; five to ten minutes by jud
    gh workflow run measure.yml --ref <branch> -f suite=three_years_main          # the long economy run
    gh workflow run measure.yml --ref <branch> -f suite=scenario -f scenario=defence_year
    gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/<arena>.test.ts -f perf_env="<ARENA_FLAG>=1 <OUT>=out/arena.jsonl"   # an arena or a probe
+   gh workflow run measure.yml --ref <branch> -f suite=cases -f file=test/perf/<probe>.test.ts -f cases='["KEY=a","KEY=b"]' -f max_parallel=4   # one perf file once a case, a job each; a sweep takes max_parallel too
    ```
 
    GitHub's API sometimes answers a start with HTTP 500 or 502. Wait a few seconds and run the same command again; nothing was started.

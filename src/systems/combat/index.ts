@@ -200,6 +200,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
         fetchedFor: (itemId) => fetchedFor(ctx, itemId),
       },
       (id) => this.shotHeldFor(id),
+      (hunterId, quarryId) => this.onHuntLine(hunterId, quarryId),
     );
 
     // Registrations
@@ -336,6 +337,48 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     const ctx = this.shotCtx();
     if (ctx === null || this.shotHeld(ctx, shooterId, targetId)) return false;
     return fireRanged(ctx, shooterId, targetId, this.targets.cooldownUntil, options);
+  }
+
+  /** § Ranged resolution, Held shot, a hunt: the line of a hunter's shot at its quarry from `from` (its own tile when absent), as {@link shotHeld} takes it. */
+  private huntLine(ctx: TickContext, id: EntityId, quarry: EntityId, from?: TileIndex): { tile: TileIndex; ray: readonly TileIndex[] } | null {
+    const entities = ctx.world.entities;
+    const launcher = weaponOf(entities, ctx.registry, id)?.weaponDef.launcher;
+    const pos = entities.get(id, C.Position);
+    if (launcher?.ammo === undefined || pos === undefined) return null;
+    const map = ctx.world.map;
+    const at = from ?? map.index(pos.x, pos.y, pos.z);
+    const line = this.rayFrom(ctx, at, launcher.range)(quarry);
+    if (line === null) return null;
+    const far = Math.max(Math.abs(map.xOf(at) - map.xOf(line.tile)), Math.abs(map.yOf(at) - map.yOf(line.tile))) + Math.abs(map.zOf(at) - map.zOf(line.tile)) * 2;
+    return far > launcher.range ? null : line;
+  }
+
+  /** `combat.onHuntLine`: who stands on the line of a hunter's shot at its quarry; 0 for nobody, or for no line at all. */
+  onHuntLine(hunterId: EntityId, quarryId: EntityId): EntityId {
+    const ctx = this.shotCtx();
+    const line = ctx === null ? null : this.huntLine(ctx, hunterId, quarryId);
+    return ctx === null || line === null ? 0 : allyOn(ctx, hunterId, line.tile, line.ray);
+  }
+
+  /** `combat.clearHuntTile`: breadth first over a fortress walker's steps on the hunter's level, so the nearest, the first found on a tie. */
+  clearHuntTile(hunterId: EntityId, quarryId: EntityId, steps: number): TileIndex {
+    const ctx = this.shotCtx();
+    const pos = ctx?.world.entities.get(hunterId, C.Position);
+    if (ctx === null || pos === undefined) return -1;
+    const map = ctx.world.map;
+    const from = map.index(pos.x, pos.y, pos.z);
+    const walked = new Map<TileIndex, number>([[from, 0]]);
+    for (const [at, n] of walked) {
+      if (at !== from) {
+        const line = this.huntLine(ctx, hunterId, quarryId, at);
+        if (line !== null && allyOn(ctx, hunterId, line.tile, line.ray) === 0) return at;
+      }
+      if (n >= steps) continue;
+      for (const [to] of ctx.readers.pathing.edges(at, 'walker', { faction: 'fortress' })) {
+        if (map.zOf(to) === pos.z && !walked.has(to)) walked.set(to, n + 1);
+      }
+    }
+    return -1;
   }
 
   /** Shoot at a target this system has chosen, its line already checked. */

@@ -64,6 +64,8 @@ export interface ItemsReader {
   raisableBodies(): EntityId[];
   /** How many of them lie under the sky: what a warning and the Threats panel count. */
   bodiesInTheOpen(): number;
+  /** § Putting a grave good back: a good that lies in the chamber of the open barrow it is from. */
+  inGrave(itemId: EntityId): boolean;
   /** § Putting a grave good back: a good of an open barrow that lies free outside its chamber (`ReturnGraveGood`). */
   returnable(itemId: EntityId): boolean;
   /** § Putting a grave good back: how far the order to put it back has come, or null with none. */
@@ -119,6 +121,8 @@ export interface ItemsReader {
   findItems(filter: ItemFilter, count: number, from: TileIndex, movementClass?: MovementClass, opts?: SearchOptions): EntityId[];
   /** `items.countAvailable(filter)`: available units (the stock counts' rule, under any filter). */
   countAvailable(filter: ItemFilter): number;
+  /** `items.availableByMaterial(filter)`: `countAvailable`'s units by material index, in no order; only the materials with some. */
+  availableByMaterial(filter: ItemFilter): ReadonlyMap<number, number>;
   /** Units of matching items whatever their flags. */
   countMatching(filter: ItemFilter): number;
   /** `items.takesNamed(filter)`: some item with a name of its own matches (12 passes over it). */
@@ -167,7 +171,7 @@ export function makeReader(
   rotOutlook: (id: EntityId) => RotOutlook | null = () => null,
   haulState: (id: EntityId) => HaulState = () => 'none',
   bodies: Pick<ItemsReader, 'raisableAt' | 'raisableBodies' | 'bodiesInTheOpen'> = { raisableAt: () => -1, raisableBodies: () => [], bodiesInTheOpen: () => 0 },
-  returns: Pick<ItemsReader, 'returnable' | 'returnOrdered'> = { returnable: () => false, returnOrdered: () => null },
+  returns: Pick<ItemsReader, 'inGrave' | 'returnable' | 'returnOrdered'> = { inGrave: () => false, returnable: () => false, returnOrdered: () => null },
 ): ItemsReader {
   const facts = core.host.facts;
   const typeOf = (typeId: string | number): number => (typeof typeId === 'number' ? typeId : facts.typeIndex(typeId));
@@ -220,6 +224,7 @@ export function makeReader(
     findItem: (filter, from, cls, opts) => search.findItem(filter, from, cls, opts),
     findItems: (filter, count, from, cls, opts) => search.findItems(filter, count, from, cls, opts),
     countAvailable: (filter) => search.countAvailable(filter),
+    availableByMaterial: (filter) => search.availableByMaterial(filter),
     countMatching: (filter) => search.countAll(filter),
     takesNamed: (filter) => search.takesNamed(filter),
     reservableUnits: (filter) => search.reservableUnits(filter),

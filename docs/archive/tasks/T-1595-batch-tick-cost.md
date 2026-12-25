@@ -1,6 +1,8 @@
 # T-1595 — The 12-24 batch may have made a tick a fifth dearer
 
-**Source:** [what the raid changes cost](../../reports/audits/2026-12-24-raid-cost.md), section 4 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25, in a0e9eb960.
+
+**Source:** [what the raid changes cost](../../../reports/audits/2026-12-24-raid-cost.md), section 4 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

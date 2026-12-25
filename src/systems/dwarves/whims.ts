@@ -202,6 +202,27 @@ export function whimMet(readers: ReaderSetLike, registry: Registry, row: WhimRow
   return p.count > 0 && p.have >= p.count;
 }
 
+/** `dwarves.whimBed()`: the building a whim made up with a stuffing is met at, and the stuffing's material. */
+export interface WhimBed {
+  readonly id: EntityId;
+  readonly stuffing: number;
+}
+
+/**
+ * `10` § The Thane's whim, *A bed made up first*: the lowest-numbered built building of a made-up room row's
+ * type in its zone (the Thane's own bed), or null for any other row and while there is none.
+ */
+export function whimBed(readers: ReaderSetLike, registry: Registry, row: WhimRow, thaneId: EntityId): WhimBed | null {
+  const materials = registry.table('materials');
+  if (row.bedding === undefined || row.item === undefined || !materials.has(row.bedding) || !readers.has('14')) return null;
+  const b14 = readers.of<BuildingsReader>('14');
+  const id = b14.byType(row.item).find((b) => {
+    const view = b14.get(b);
+    return view?.state === 'built' && inWhimZone(b14, row, view.footprint, thaneId, new Set());
+  });
+  return id === undefined ? null : { id, stuffing: materials.index(row.bedding) };
+}
+
 /** The Thane's bedroom, or 0. */
 function thaneBedroom(readers: ReaderSetLike, thaneId: EntityId): EntityId {
   return thaneId === 0 || !readers.has('14') ? 0 : readers.of<BuildingsReader>('14').bedroomOf(thaneId);

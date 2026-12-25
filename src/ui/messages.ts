@@ -48,6 +48,7 @@ import { figure } from './panels/context';
 import { actionText, contextTitle } from './panels/help';
 import { HINT_FOOD_DAYS_PER_ITEM } from './constants';
 import { bridgeBlocking } from './bridge-landing';
+import { type Barrier, barriersTo } from './no-way';
 
 /** Parts in a line: "a, b and c" (`ui.list.and`) or "a, b or c" (`ui.list.or`); one part alone, '' for none. */
 export function listText(strings: Strings, parts: readonly string[], conjunction: 'and' | 'or'): string {
@@ -473,14 +474,24 @@ export function corpseWhose(env: MessageEnv, id: EntityId): string | null {
 }
 
 /**
+ * Whether the words for a creature are a proper name, which has a capital in it and takes no article: a
+ * dwarf's, or a species' own ("the Hollow Maw"). A kind named after its people ("Hillfolk bandit") is a kind.
+ */
+export function isProperName(registry: Registry, words: string): boolean {
+  if (words === words.toLowerCase()) return false;
+  const creatures = registry.table<NamedRow>('creatures');
+  return /^the /.test(words) || !creatures.ids().some((id) => creatures.byId(id)?.name === words);
+}
+
+/**
  * 13 § Corpses: a corpse's name, after whose it is: "goblin warrior corpse", "wolf corpse"; "corpse
- * of Ketil Ironvein" for a dwarf's, and so for a creature whose species' name is a proper name, one
- * with a capital in it ("corpse of the Hollow Maw"). Null for an item that is no corpse.
+ * of Ketil Ironvein" for a dwarf's, and so for a creature whose species' name is a proper name
+ * ("corpse of the Hollow Maw"). Null for an item that is no corpse.
  */
 export function corpseName(env: MessageEnv, id: EntityId): string | null {
   const whose = corpseWhose(env, id);
   if (whose === null) return null;
-  const proper = whose !== whose.toLowerCase();
+  const proper = isProperName(env.registry, whose);
   return env.strings.get(proper ? 'ui.item.corpse_of' : 'ui.item.corpse', { whose });
 }
 
@@ -1278,7 +1289,7 @@ function jobPlace(env: MessageEnv, job: BlockedJob): TileIndex {
  * level hold nothing a walker could stand on, forbidden traffic aside: a wall planned over the drop
  * of a slope, open air all round it. Its no-path help names that, not water, a door or rock.
  */
-function nothingToStandOn(env: MessageEnv, job: BlockedJob): boolean {
+export function nothingToStandOn(env: MessageEnv, job: BlockedJob): boolean {
   if (job.id === undefined || !env.readers.has('11') || env.readers.of<JobsReader>('11').standTiles(job.id).length > 0) return false;
   const place = jobPlace(env, job);
   if (place < 0) return false;
@@ -1330,6 +1341,45 @@ function rockAllRound(env: MessageEnv, job: BlockedJob): boolean {
 }
 
 /**
+ * `panels.md` § Jobs, *No path*: what stands between the job and those with its labor, or every dwarf
+ * for a job that asks for none, with what opens the way when it is one thing ("No path: the door at
+ * (12,8,z31) is locked. Unlock it to open the way."), both when it is two; null when the map cannot
+ * tell, or more stands between. `from` names the dwarves who are to reach it, when not all of them are.
+ */
+export function noWayText(env: MessageEnv, job: BlockedJob, from?: readonly EntityId[]): string | null {
+  const { readers, strings: s } = env;
+  if (job.id === undefined || !readers.has('11') || !readers.has('10')) return null;
+  const jobs = readers.of<JobsReader>('11');
+  const map = readers.map;
+  const labor = typeof job.data?.['labor'] === 'string' ? job.data['labor'] : env.registry.table<{ id: string; labor?: string }>('jobTypes').byIndex(job.type)?.labor ?? '';
+  const workers = from ?? (labor === '' || labor === 'none' ? readers.of<DwarvesReader>('10').list() : jobs.workersWithLabor(labor));
+  let starts = jobs.standTiles(job.id);
+  if (starts.length === 0) {
+    // Every place to stand is forbidden traffic, which its own barrier names.
+    const place = jobPlace(env, job);
+    if (place < 0) return null;
+    const { x, y, z } = map.unpack(place);
+    starts = SURROUND.flatMap(([dx, dy]) => (map.inBounds(x + dx, y + dy, z) && readers.pathing.passable(map.index(x + dx, y + dy, z), 'walker') ? [map.index(x + dx, y + dy, z)] : []));
+  }
+  const found = barriersTo(readers, `${job.id}`, starts, workers);
+  if (found === null || found.length > 2) return null;
+  const parts = found.map((b) => barrierText(env, b));
+  const [first, second] = parts as [string, string | undefined];
+  if (second !== undefined) return s.get('ui.no_way.two', { first, second });
+  return s.get('ui.no_way.one', { first, fix: s.get(`ui.no_way.fix.${(found[0] as Barrier).kind}`) });
+}
+
+export const SURROUND = [[0, 0], [0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
+
+/** One thing in the way, in words: "the door at (12,8,z31) is locked". */
+function barrierText(env: MessageEnv, b: Barrier): string {
+  const { x, y, z } = env.readers.map.unpack(b.tile);
+  const type = b.building === 0 ? undefined : buildingsOf(env.readers)?.get(b.building)?.type;
+  const what = type === undefined ? '' : (env.registry.table<NamedRow>('buildings').byIndex(type)?.name ?? '').toLowerCase();
+  return env.strings.get(`ui.no_way.${b.kind}`, { x, y, z, what, to: b.to === undefined ? z : env.readers.map.unpack(b.to).z });
+}
+
+/**
  * The hostile a job remembers and where it stood, in words: "a cave crawler at (18,29,z21)"; '' when
  * the job remembers none (11 § Job steps: a threat's interruption).
  */
@@ -1344,7 +1394,7 @@ export function jobThreatText(env: MessageEnv, data: Readonly<Record<string, unk
 export function threatAtText(env: MessageEnv, hostile: EntityId, tile: TileIndex): string {
   const c = env.readers.entities.get(hostile, C.Creature);
   const species = c === undefined ? undefined : env.registry.table<NamedRow>('creatures').byIndex(c.species);
-  const name = (species?.name ?? env.strings.get('ui.creature.unknown')).toLowerCase();
+  const name = species?.name ?? env.strings.get('ui.creature.unknown');
   const at = env.readers.map.unpack(tile);
   return env.strings.get('ui.jobs.threat_at', { creature: withArticle(env.strings, name), x: at.x, y: at.y, z: at.z });
 }
@@ -1454,7 +1504,7 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): JobBlockText {
         if (nothingToStandOn(env, job) && env.readers.map.designationAt(jobPlace(env, job)) === Designation.HarvestIce) return s.get('ui.jobs.reason_long.unreachable_ice');
         if (nothingToStandOn(env, job)) return s.get(rockAllRound(env, job) ? 'ui.jobs.reason_long.unreachable_rock' : 'ui.jobs.reason_long.unreachable_footing');
         const landing = bridgeBlocking(env.registry, env.readers, jobPlace(env, job));
-        if (landing === null) return s.get('ui.jobs.reason_long.unreachable');
+        if (landing === null) return noWayText(env, job) ?? s.get('ui.jobs.reason_long.unreachable');
         const { x, y } = env.readers.map.unpack(landing.floor);
         return s.get('ui.jobs.reason_long.unreachable_tree', { x, y, tree: landing.name === '' ? s.get('ui.kind.8') : landing.name });
       },
@@ -1802,7 +1852,7 @@ export function tradeWait(env: MessageEnv, depotId: EntityId, prospective = fals
   if (session !== null) return env.strings.get('ui.trade.wait.open', { who: traderName(env, session.traderId) });
   // A trade asked for before the caravan reached the depot (20 § The session).
   const active = env.readers.of<TradeReader>('20').activeCaravan();
-  if (active?.tradeAsked === true && (active.depotId ?? depotId) === depotId) return tradeAskedLine(env, active.civ);
+  if (active?.tradeAsked === true && (active.depotId ?? depotId) === depotId) return tradeAskedLine(env, active);
   const job = env.readers.of<JobsReader>('11').byKey(`trade:${depotId}`);
   if (job === undefined && !prospective) return null;
   const assigned = job === undefined ? brokerFor(env) : typeof job.data['assignedWorker'] === 'number' ? job.data['assignedWorker'] : 0;
@@ -1812,12 +1862,13 @@ export function tradeWait(env: MessageEnv, depotId: EntityId, prospective = fals
 
 /**
  * A trade asked for while the caravan walks to the depot (20 § The session): "Trade asked for: Thurid
- * Ironhand, the Broker, goes when the Wildwood reach the depot. [t] again forgets it."
+ * Ironhand, the Broker, goes when the Wildwood reach the depot. [t] again forgets it." At the depot, with
+ * every merchant unconscious, it says that, and that the trader goes when one wakes.
  */
-export function tradeAskedLine(env: MessageEnv, civ: string): string {
+export function tradeAskedLine(env: MessageEnv, caravan: { readonly civ: string; readonly merchantsDown?: true }): string {
   const broker = brokerFor(env);
   const who = broker === 0 ? env.strings.get('ui.trade.wait.a_trader') : traderName(env, broker);
-  return env.strings.get('ui.trade.wait.asked', { who, civ: civName(civ, env.strings) });
+  return env.strings.get(caravan.merchantsDown === true ? 'ui.trade.wait.merchants_down' : 'ui.trade.wait.asked', { who, civ: civName(caravan.civ, env.strings) });
 }
 
 /** A trader by name, the Broker as "{name}, the Broker,". */
@@ -1923,7 +1974,7 @@ export function pluralName(name: string): string {
 
 /** A species' plural: its creature row's own (`creatures.md` § Plurals: "sheep", "deer"), else {@link pluralName} of its name. */
 export function speciesPlural(row: { readonly name: string; readonly plural?: string } | undefined): string {
-  return row?.plural ?? pluralName((row?.name ?? 'creature').toLowerCase());
+  return row?.plural ?? pluralName(row?.name ?? 'creature');
 }
 
 /**

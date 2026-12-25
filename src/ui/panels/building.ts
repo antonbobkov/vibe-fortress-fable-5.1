@@ -119,8 +119,23 @@ export function itemIcon(registry: Registry, id: string, material?: number): Ico
   return { sprite: `item:${id}`, glyph: row.glyph, fg: row.fg ?? materialColour(registry, material) ?? ICON_FG };
 }
 
+/** The pictures of a registry's categories and matches already looked up: a list asks for each again every frame, and each look reads the items table through. */
+const foundIcons = new WeakMap<Registry, Map<string, IconCell>>();
+
+function iconOnce(registry: Registry, key: string, find: () => IconCell): IconCell {
+  let found = foundIcons.get(registry);
+  if (found === undefined) foundIcons.set(registry, found = new Map());
+  let icon = found.get(key);
+  if (icon === undefined) found.set(key, icon = find());
+  return icon;
+}
+
 /** A stock category's picture (`item-cat:<path>`), falling back to the glyph of the first item filed under it. */
 export function categoryIcon(registry: Registry, path: string): IconCell {
+  return iconOnce(registry, `category:${path}`, () => findCategoryIcon(registry, path));
+}
+
+function findCategoryIcon(registry: Registry, path: string): IconCell {
   const items = registry.table<{ id: string; category: string; glyph: string }>('items');
   const first = items.ids().map((id) => items.byId(id)).find((row) => row !== undefined && (row.category === path || row.category.startsWith(`${path}/`)));
   const own = first === undefined ? null : itemIcon(registry, first.id);
@@ -132,6 +147,10 @@ export function categoryIcon(registry: Registry, path: string): IconCell {
  * alternative's item, else the category it names, else the category it ends ("fuel": `bar/…`).
  */
 export function matchIcon(registry: Registry, match: string): IconCell {
+  return iconOnce(registry, `match:${match}`, () => findMatchIcon(registry, match));
+}
+
+function findMatchIcon(registry: Registry, match: string): IconCell {
   const part = match.split('|')[0] ?? '';
   const own = itemIcon(registry, part);
   if (own !== null) return own;
@@ -412,7 +431,7 @@ export class BuildingPanel {
     // An animal is named after its species until the player names it: "a wolf".
     const species = ctx.registry.table<{ id: string; name: string }>('creatures').byIndex(creature.species);
     if (hasOwnName(ctx.registry, creature)) return creature.name;
-    return species === undefined ? '' : withArticle(ctx.strings, species.name.toLowerCase());
+    return species === undefined ? '' : withArticle(ctx.strings, species.name);
   }
 
   /** The string key of what a caged creature does in a built cage, or '' (14 § Cages). */

@@ -3,18 +3,35 @@
  * Dwarves shelter, flee and work away from them, and the map shows them (23 § Compositor step 8).
  */
 import { C } from '@core/components';
-import { TileKind } from '@core/map3d';
+import { TileFlag, TileKind } from '@core/map3d';
 import type { TickContext } from '@core/system';
-import type { TileIndex } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import { hasAdjacentFortification, lineOfSightRanged } from '@systems/combat/ranged';
 import { hasShotToHand, rangeOf } from '@systems/combat/threats';
+import { shunnedRadius } from '@systems/threats/beast-ground';
 import { RESCUE_MAX_SHOOTERS } from './constants';
 
-/** The tiles under fire, and those of them under heavy fire: more than `RESCUE_MAX_SHOOTERS` shooters can shoot into them. */
+/** The tiles civilians keep out of: those under fire, and those of them under heavy fire: more than `RESCUE_MAX_SHOOTERS` shooters can shoot into them. */
 export interface FireLine {
   readonly tiles: TileIndex[];
   readonly heavy: TileIndex[];
+  /** Those of them on the ground a great beast let be keeps (18 § Great beasts). */
+  readonly shunned: TileIndex[];
+}
+
+/** The ground a great beast let be keeps, on its level under the open sky (18 § Great beasts), into `out`. */
+function shun(ctx: TickContext, id: EntityId, out: Set<TileIndex>): void {
+  const { entities, map } = ctx.world;
+  const radius = shunnedRadius(entities, ctx.registry, id);
+  const at = entities.get(id, C.Position);
+  if (radius === 0 || at === undefined) return;
+  for (let y = Math.max(0, at.y - radius); y <= Math.min(map.h - 1, at.y + radius); y += 1) {
+    for (let x = Math.max(0, at.x - radius); x <= Math.min(map.w - 1, at.x + radius); x += 1) {
+      const tile = map.index(x, y, at.z);
+      if (map.hasFlag(tile, TileFlag.Outdoor) && ctx.readers.pathing.passable(tile, 'walker')) out.add(tile);
+    }
+  }
 }
 
 /**
@@ -28,14 +45,16 @@ export function fireLineTiles(ctx: TickContext): FireLine {
   const entities = ctx.world.entities;
   const map = ctx.world.map;
   const readers = ctx.readers;
-  if (!readers.has('pathing')) return { tiles: [], heavy: [] };
+  if (!readers.has('pathing')) return { tiles: [], heavy: [], shunned: [] };
   const buildings = readers.has('14') ? readers.of<BuildingsReader>('14') : undefined;
   // The shooters by tile and range (T-1438): shooters standing together trace the same lines, so each group is
   // traced once and counts as many as it holds. Only whether a tile is under fire, and under heavy fire, is read.
   const groups = new Map<number, { from: TileIndex; range: number; shooters: number }>();
+  const shunned = new Set<TileIndex>();
   const traced: { from: TileIndex; range: number; shooters: number }[] = [];
   for (const id of entities.with(C.Hostile)) {
     const hostile = entities.get(id, C.Hostile);
+    if (hostile?.quiet === true) shun(ctx, id, shunned);
     if (hostile === undefined || hostile.quiet === true || (hostile.stealthed && hostile.spotted !== true) || !entities.alive(id)) continue;
     const creature = entities.get(id, C.Creature);
     if (creature === undefined || creature.faction === 'fortress' || (creature.cagedIn ?? 0) !== 0) continue;
@@ -75,6 +94,6 @@ export function fireLineTiles(ctx: TickContext): FireLine {
       }
     }
   }
-  const tiles = Array.from(out.keys()).sort((a, b) => a - b);
-  return { tiles, heavy: tiles.filter((tile) => (out.get(tile) as number) > RESCUE_MAX_SHOOTERS) };
+  const tiles = Array.from(new Set([...out.keys(), ...shunned])).sort((a, b) => a - b);
+  return { tiles, heavy: tiles.filter((tile) => (out.get(tile) ?? 0) > RESCUE_MAX_SHOOTERS), shunned: tiles.filter((tile) => shunned.has(tile)) };
 }

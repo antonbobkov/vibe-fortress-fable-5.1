@@ -78,7 +78,7 @@ A thief's size follows the formula above like every kind's; at perils 0 to 3 it 
 
 ### Great beasts (warned by the beast's own row; read at the region's peril)
 
-One great beast ([creatures.md](creatures.md) § Great beasts; [18](../02-systems/18-threats-monsters-and-raids.md) § Great beasts). Here `base`, `perRenown` and `max` are not a size but the chance, in thousandths, that a due date brings one: `min(max, base + floor(renown × perRenown))`, and 0 below renown `BEAST_RENOWN_MIN` (30). `rest` is the days after a visit's end in which no other is rolled for. The row is the region's own peril, never the schedule peril.
+One great beast ([creatures.md](creatures.md) § Great beasts; [18](../02-systems/18-threats-monsters-and-raids.md) § Great beasts). Here `base`, `perRenown` and `max` are not a size but the chance, in thousandths, that a due date brings one: `min(max, base + floor(renown × perRenown))`, and 0 below renown `BEAST_RENOWN_MIN` (30). `rest` is the days after a visit's end in which no other is rolled for. The row is the region's own peril, never the schedule peril. Measured (T-1574, 2,000 halls a peril and biome): 4.4 to 4.6 years between visits at peril 1, 3.3 at 2, 2.7 to 3.2 at 3 and 2.2 at 4.
 
 | Peril | earliest | interval | base | perRenown | max | rest |
 |---|---|---|---|---|---|---|
@@ -108,7 +108,7 @@ One row a kind of dead ([18](../02-systems/18-threats-monsters-and-raids.md) § 
 
 ## Party composition
 
-Fractions of `size` by role; the remainder after rounding goes to warriors. A captain is added on top of `size` for raids and sieges, and so are hexers (`gloam_hexer`, [25 Runecraft](../02-systems/25-runecraft.md) § Hexers): at schedule peril 3 from year 3 and at schedule peril 4 from year 2, never at a lower schedule peril or earlier. A bone-caller (`gloam_bonecaller`, § Hexers there) comes on top too, at schedule peril 4 from year 3, planned after everyone else. A siege's trollkin follow the schedule peril's row too.
+Fractions of `size` by role; the remainder after rounding goes to warriors. A captain is added on top of `size` for raids and sieges, and so are hexers (`gloam_hexer`, [25 Runecraft](../02-systems/25-runecraft.md) § Hexers): at schedule peril 3 from year 3 and at schedule peril 4 from year 2, never at a lower schedule peril or earlier. A bone-caller (`gloam_bonecaller`, § Hexers there) comes on top too, at schedule peril 4 from year 3, or from schedule peril 2 in those years to a hall with ten or more bodies in the open, planned after everyone else. A siege's trollkin follow the schedule peril's row too.
 
 | Kind | Warriors | Archers | Captain | Trollkin | Hexers | Bone-callers |
 |---|---|---|---|---|---|---|

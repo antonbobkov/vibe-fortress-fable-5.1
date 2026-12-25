@@ -120,9 +120,9 @@ A species with a `habit` ([habits.md](../03-content/habits.md)) runs its hook on
 
 ### Vermin
 
-- *The stock.* Loose food: the units of food (salt, wax and tallow are none) indoors, in no container, on no table and in no nest box. The cap is `min(max, floor(loose / perHead))` of the habit: a rat for each 40 units, twelve at most.
+- *The stock.* Loose food: the units of food (salt, wax and tallow are none) indoors, in no container, on no table and in no nest box. The cap is `min(max, floor(loose / perHead))` of the habit: a rat for each 120 units, eight at most (measured, T-1574: at a rat for each 40, twelve at most and a unit a day each, rats ate 12 units for every 100 meals of a hall at peril 0, 18 at peril 2 and 70 at peril 4; now 1, 1.5 and 4).
 - *Coming and going.* Each `DayPassed`, under the cap, one appears on a tile of loose food, drawn on `08.fauna`; over it, one that is not unconscious is gone. The first of a season is a note (`VerminSeen`): "There are rats in the larder: 6 barrels would hold what lies loose."
-- *What it does.* It forages loose food, a unit a day. It flees dwarves, hunters and ratters within its habit's `shy`, and never leaves by the map's edge. It is no hunter's quarry and no predator's, springs no trap (19), its bite never festers (`DamageDealt` with `clean`, 17), and it leaves no body. No disease, ever.
+- *What it does.* It forages loose food, a unit every four days, the first four days after it came: a cat may have it before it has eaten. It flees dwarves, hunters and ratters within its habit's `shy`, and never leaves by the map's edge. It is no hunter's quarry and no predator's, springs no trap (19), its bite never festers (`DamageDealt` with `clean`, 17), and it leaves no body. No disease, ever.
 - *Ratters.* A tame animal of the word `ratter`, of size `RATTER_MAX_SIZE` or less, goes for the nearest vermin it can reach within `RATTER_RADIUS`, hungry or not, before it follows its dwarf. `VerminKilled { species, by }`; one in `RATTER_GIFT_ONE_IN` that a pet kills is a `gift`, on the bed of its dwarf's own room (15).
 - *What is said.* The first of a season, above; and at the season's end what the tame animals took: "The cats and dogs took 26 rats this season." (`announce.vermin_taken`, a note; the kinds in the order they took their first; the count is the log's own state, 24). Nothing else: no line for one that comes, is struck, dies or is killed. A gift on a bed has its thought.
 
@@ -336,7 +336,7 @@ A *dangerous* species is a surface species (it has biomes) that is not `timid` a
 | `ATTACK_PERCEPTION_GRACE_TICKS` | 50 | Consecutive unseen ticks before a held attack ends |
 | `WILD_LIFETIME_DAYS` | 42 | With T-427's fix, a longer stay restores the arrival rate of fresh packs that stuck leavers had kept down (28 before; 56 and 84 measured and not taken); *unmeasured* otherwise |
 | `SPAWN_PERMILLE` | 150 | Per species per day when below cap |
-| `DANGEROUS_QUIET_DAYS` | 28 | Days after a dangerous group arrives in which no dangerous species spawns, except on `beastwood` (T-545): about one dangerous group a season in an ordinary biome; *unmeasured* in play |
+| `DANGEROUS_QUIET_DAYS` | 28 | Days after a dangerous group arrives in which no dangerous species spawns, except on `beastwood` (T-545): measured with the later animals (T-1574, a year in each biome at perils 0 and 3): 1.0 to 3.5 groups a year, 4.2 in the taiga at peril 3 |
 | `SPAWN_MIN_DISTANCE` | 25 | Tiles from any dwarf |
 | `HERD_SPAWN_PERMILLE` | 30 | A herd's chance a day at weight 100, below its cap (§ Wild herds; *unmeasured*) |
 | `SPIT_PERMILLE` | 50 | A milking or shearing of a camel ends in a spit (§ Products; *unmeasured*) |

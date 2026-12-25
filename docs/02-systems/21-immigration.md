@@ -23,7 +23,7 @@ On every `SeasonChanged` (the first evaluation is the change to summer of year 1
 2. A battle on the map or a raid still to come changes nothing here: the season is judged and its wave planned on its day, and the wave waits on the road (§ Arrival).
 3. Guaranteed waves: at summer year 1 and autumn year 1, if `population < cap`, a wave of `GUARANTEED_SIZE_MIN..GUARANTEED_SIZE_MAX` arrives. These are "the cousins": their announcement says so.
 4. Otherwise, eligible if all hold: `hallSpirit ≥ IMMIGRATION_SPIRIT_MIN`, unless the hall is below a founding party (`population < KIN_POPULATION`: a hall that has lost its own calls its kin whatever its spirit, so the grief of a lost fight does not shut out the help that would end it); `population < cap`; `wealth ≥ WEALTH_PER_WAVE × wavesSoFar` (each wave asks a little more renown than the last; `wealth` is 13's, the figure Stocks shows: goods the fortress holds and its buildings, so loot carried off the map lowers it); not winter at temper ≥ 2 (the passes are closed). When eligible, a wave arrives with probability `IMMIGRATION_PERMILLE + reputation(mountainhome) × REP_PERMILLE_PER_POINT`, and `FEAST_WORD_PERMILLE` more in the spring after a great midwinter feast (10 § The midwinter feast, `dwarves.feastWord`). The season's roll is drawn on a stream of its own, `21.roll.<year>.<season>`, seeded from the world seed, the year and the season alone (`seasonRoll`): the first draw of that stream, `int(0, 999)`, brings the wave when it is under the chance. It is never drawn on 21's stream, which plans the waves (§ Composition) and draws a different number of times for a wave of another size, so no earlier wave, skip or deferral moves a later season's roll, and two versions of the code meet the same roll in every season both of them evaluate (T-652). A deferred evaluation rolls its own season's roll on the day it is made.
-5. `ImmigrationSkipped { reason }` is emitted when not eligible, so the panel can say why ("hall spirit below 55": the bar is said as its number, since `IMMIGRATION_SPIRIT_MIN` is no mood tier's edge). A skip for spirit also carries `spirit`, the hall spirit rounded down. A skip for wealth also carries `wealth` (the fortress's, rounded) and `need` (`WEALTH_PER_WAVE × wavesSoFar`), which are kept as `lastSkipWealth` until the next skip or wave.
+5. `ImmigrationSkipped { reason }` is emitted when not eligible, so the panel can say why ("hall spirit below 55": the bar is said as its number, since `IMMIGRATION_SPIRIT_MIN` is no mood tier's edge). A skip for spirit also carries `spirit`, the hall spirit rounded down; while any of the dead linger (10 § The lingering) its line names them ("…, and they have heard who still walks here: Baldr Grimfoot and 3 more."). A skip for wealth also carries `wealth` (the fortress's, rounded) and `need` (`WEALTH_PER_WAVE × wavesSoFar`), which are kept as `lastSkipWealth` until the next skip or wave.
 
 ### Wave size
 
@@ -116,8 +116,8 @@ Panel `population` (population, cap editor, hall spirit, eligibility reasons, la
 | `WAVE_MAX` | 12 | |
 | `WAVE_WAITS_FOR` | raid, siege, bandits | The party kinds newcomers wait for, on the map or warned of (§ Arrival) |
 | `WAVE_WAIT_DAYS` | 14 | The longest a wave waits on the road (§ Arrival; *unmeasured*) |
-| `FEAST_WORD_PERMILLE` | 200 | Added to the chance of a wave in the spring after a great midwinter feast (*unmeasured*) |
-| `FEAST_WORD_SIZE` | 2 | Added to that wave's size (*unmeasured*) |
+| `FEAST_WORD_PERMILLE` | 200 | Added to the chance of a wave in the spring after a great midwinter feast (measured with the row below, T-1574, twelve halls an arm: 6.2 came with no feast, 9.1 after a great one, and no hall ran short of drink or food) |
+| `FEAST_WORD_SIZE` | 2 | Added to that wave's size (measured, T-1574) |
 | `COVERAGE_SKILL` | 5 | *unmeasured* |
 | `UNCOVERED_WEIGHT` | 2 | *unmeasured* |
 | `PEASANT_PERMILLE` | 200 | *unmeasured* |

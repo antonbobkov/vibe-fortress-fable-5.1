@@ -20,6 +20,8 @@ export interface ItemCommandHost {
   readonly core: ItemCore;
   readonly entities: EntityReader;
   readonly jobs: JobsApi;
+  /** Whether an item is a grave good that lies in its open barrow (§ Putting a grave good back). */
+  readonly inGrave?: (id: EntityId) => boolean;
 }
 
 /** The items a command addresses, ascending; `null` when the addressing is malformed. */
@@ -60,10 +62,15 @@ function passOverArtifacts(host: ItemCommandHost, cmd: Command, ids: EntityId[],
   return !on || typeof cmd['itemId'] === 'number' ? ids : ids.filter((id) => host.core.get(id)?.art === undefined);
 }
 
+/** § Forbid, dump, melt, claim (T-1618): goods that lie in their barrow are allowed one by one: an order by tiles or by type leaves them forbidden. */
+function leaveGraves(host: ItemCommandHost, cmd: Command, ids: EntityId[], flag: ItemFlag, on: boolean): EntityId[] {
+  return on || flag !== ItemFlag.Forbidden || typeof cmd['itemId'] === 'number' ? ids : ids.filter((id) => host.inGrave?.(id) !== true);
+}
+
 function flagCommand(host: ItemCommandHost, cmd: Command, flag: ItemFlag, on: boolean): CommandResult {
   const all = addressed(host, cmd);
   if (all === null) return reject('precondition_failed');
-  const ids = passOverArtifacts(host, cmd, all, on);
+  const ids = leaveGraves(host, cmd, passOverArtifacts(host, cmd, all, on), flag, on);
   if (ids.length === 0) return reject('not_found');
   const core = host.core;
   // 16 § Bearing an artifact: what a dwarf bears is taken back before it is given up.
