@@ -99,7 +99,7 @@ The cave is drawn from the place's seed ([27](../02-systems/27-sorties.md) § Th
 
 ## What they hold
 
-One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `material` are ids, or a kind of good a later wave makes by a rule of its own: `products` (what butchering the beasts gives, less the meat), `arms` (what the fallen wore), `captive`, `stolen` (caravan goods worth that many ☼), `wand` (a hexer's), `artifact`, `grave` (03's grave goods, [03](../02-systems/03-terrain-and-mining.md) § Barrows), `trophy` (a great beast's), `took` (what the beast took from this hall), `caravan` (rows of that people's caravan list). Two materials or more: one of them, each as likely. `gem of the rock` and `flux of the rock` are the gems and the flux stones that the layers of the region's geology bear; where they bear none the row holds nothing.
+One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `material` are ids, or a kind of good a later wave makes by a rule of its own: `products` (what butchering the beasts gives, less the meat), `arms` (what the fallen wore), `captive`, `stolen` (caravan goods worth that many ☼), `wand` (a hexer's), `artifact`, `grave` (03's grave goods, [03](../02-systems/03-terrain-and-mining.md) § Barrows), `trophy` (a great beast's), `took` (what the beast took from this hall), `caravan` (rows of that people's caravan list). Two materials or more: one of them, each as likely. `gem of the rock`, `flux of the rock` and `ore of the rock` are the gems, the flux stones and the ores of a metal that the layers of the region's geology bear; where they bear none the row holds nothing.
 
 `count` is for a place at its base strength, and a range grows with the place: `count × strength / base`, rounded down, by the strength the place was found with, before any years. A plain number does not grow. `‰` is the chance the place holds it; `=`: it comes with the row above or not at all, and `= n` with the row above at `n` in a thousand. `where` states what the region must have: a `volcano`, a biome, a gear `tier` or more.
 
@@ -110,14 +110,20 @@ One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `ma
 | `beast_cave` | item | `horn` | `horn` | 2–6 | 600 | heap | — |
 | `beast_cave` | item | `tusk` | `ivory` | 1–3 | 400 | heap | tundra |
 | `beast_cave` | products | — | — | 1 | 1000 | beast | — |
-| `beast_cave` | item | `rough_gem` | gem of the rock | 2–6 | 500 | rock | — |
-| `beast_cave` | item | `raw_stone` | flux of the rock | 4–10 | 700 | rock | — |
+| `beast_cave` | item | `rough_gem` | gem of the rock | 3–8 | 700 | rock | — |
+| `beast_cave` | item | `raw_stone` | flux of the rock | 6–12 | 800 | rock | — |
 | `beast_cave` | item | `ore` | `brimstone` | 8–16 | 1000 | rock | volcano |
 | `beast_cave` | item | `raw_stone` | `obsidian` | 4–8 | 800 | rock | volcano |
 | `beast_cave` | animal | `ember_newt` | — | 1–3 | 700 | pool | volcano |
-| `beast_cave` | item | `pick` | `iron` | 1 | 150 | heap | — |
+| `beast_cave` | item | `pick` | `iron` | 1 | 300 | heap | — |
 | `beast_cave` | item | `bar` | `iron`, `copper` | 1–3 | = | heap | — |
 | `beast_cave` | item | `mug` | `pewter` | 1 | = | heap | — |
+| `beast_cave` | item | `ore` | ore of the rock | 6–12 | 500 | rock | — |
+| `beast_cave` | item | `ore` | `brimstone` | 5–10 | 250 | rock | — |
+| `beast_cave` | item | `ore` | `halite` | 5–10 | 250 | rock | — |
+| `beast_cave` | item | `bar` | `tin`, `silver`, `gold`, `bismuth`, `zinc` | 4–10 | 500 | heap | — |
+| `beast_cave` | item | `cut_gem` | `garnet`, `emerald`, `sapphire`, `ruby`, `diamond` | 1–4 | 300 | heap | — |
+| `beast_cave` | item | `cloth` | `silk_cloth` | 3–8 | = 500 | heap | — |
 | `bandit_camp` | item | `cloth` | `flax_cloth`, `wool_cloth` | 4–10 | 900 | hoard | — |
 | `bandit_camp` | item | `leather_piece` | `leather` | 3–8 | 700 | hoard | — |
 | `bandit_camp` | item | `cheese` | `cheese` | 5–15 | 600 | hoard | — |

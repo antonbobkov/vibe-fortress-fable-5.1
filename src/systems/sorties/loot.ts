@@ -1,0 +1,64 @@
+/**
+ * What a raid of the hall's brings home: `02-systems/27-sorties.md` § Coming home, the takings. The fight hands over
+ * words and counts (`PocketTaking`); here they become things of the hall, laid down at the depot for the haulers.
+ */
+
+import { C, type Item } from '@core/components';
+import { entityIndex } from '@core/entities';
+import type { CrossingRow, PocketTaking } from '@core/pocket';
+import type { TickContext } from '@core/system';
+import type { EntityId, TileIndex } from '@core/types';
+import type { ItemsReader } from '@systems/items/reader';
+import { revived } from './away';
+
+/** Empty cages in the hall's stock, nearest to `from`: at most `n`. */
+export function emptyCages(ctx: TickContext, n: number, from: TileIndex): readonly EntityId[] {
+  if (n <= 0) return [];
+  return ctx.readers.of<ItemsReader>('13').findItems({ type: ctx.registry.table('items').index('cage'), unoccupied: true }, n, from).slice(0, n);
+}
+
+/** Lay the goods down on `at`, the live ones each in one of `cages`. What there was a cage and a use for, as it is laid down. */
+export function layTakings(ctx: TickContext, takings: readonly PocketTaking[], cages: readonly EntityId[], at: TileIndex): PocketTaking[] {
+  const items = ctx.registry.table<{ id: string; stack?: number }>('items');
+  const free = [...cages];
+  const laid: PocketTaking[] = [];
+  for (const taking of takings) {
+    let count = 0;
+    if (taking.what === 'animal') {
+      // One whose cage was lost on the way is let go.
+      while (count < taking.count && free.length > 0) {
+        cage(ctx, taking.good, free.shift() as EntityId, at);
+        count += 1;
+      }
+    } else {
+      const type = items.index(taking.good);
+      const material = taking.material === undefined ? 0 : ctx.registry.table('materials').index(taking.material);
+      const stack = Math.max(1, items.byIndex(type)?.stack ?? 1);
+      for (; count < taking.count; count += Math.min(stack, taking.count - count)) ctx.spawn.item(type, material, at, Math.min(stack, taking.count - count), 1);
+    }
+    if (count > 0) laid.push({ ...taking, count });
+  }
+  return laid;
+}
+
+function cage(ctx: TickContext, species: string, cageId: EntityId, at: TileIndex): void {
+  const { entities, services } = ctx.world;
+  const id = ctx.spawn.creature(ctx.registry.table('creatures').index(species), at, 'wild');
+  const creature = entities.get(id, C.Creature);
+  if (creature !== undefined) entities.add(id, C.Creature, { ...creature, cagedIn: cageId });
+  services.spatial?.remove(id, services.movement?.tileOf(id) ?? at);
+  entities.remove(id, C.Position);
+  services.items?.setOccupant?.(cageId, id);
+}
+
+/** The things that a fight made out of the hall's own (half a sheaf of bolts, gathered up), which no list of goods names. */
+export function layNew(ctx: TickContext, rows: readonly CrossingRow[], firstSlot: number, at: TileIndex): void {
+  for (const row of rows) {
+    const saved = row.components[C.Item.name];
+    if (row.kind !== 'item' || saved === undefined || entityIndex(row.id) < firstSlot) continue;
+    const now = revived<Item>(C.Item.name, saved, ctx.registry);
+    const id = ctx.spawn.item(now.type, now.material, at, now.count, now.quality);
+    // Its maker and its wear come with it. Whoever had it there, it is nobody's here.
+    if (id !== 0) ctx.world.services.items?.cameBack?.(id, now);
+  }
+}

@@ -1421,7 +1421,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     what: enumOf(['item', 'animal', 'products', 'arms', 'captive', 'stolen', 'wand', 'artifact', 'grave', 'trophy', 'took', 'caravan']),
     goods: opt(arr(ref(['items', 'creatures']), 1)),
     materials: opt(arr(materialRef, 1)),
-    ofTheRock: opt(enumOf(['gem', 'flux'])),
+    ofTheRock: opt(enumOf(['gem', 'flux', 'ore'])),
     count: tupleOf(2, int),
     permille: int,
     withAbove: opt(bool),

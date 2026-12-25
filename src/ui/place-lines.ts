@@ -4,8 +4,9 @@
  */
 
 import type { Registry } from '@core/registry';
-import { placeKind, SORTIE_DAYS_PER_COST, SORTIE_REACH, type HeldGood, type PlaceView } from '@systems/sorties';
-import { capitalize, listText, materialItemName, speciesPlural, withArticle } from './messages';
+import type { PocketTaking } from '@core/pocket';
+import { goodWorth, placeKind, SORTIE_DAYS_PER_COST, SORTIE_REACH, type HeldGood, type PlaceView, type SortOfGood } from '@systems/sorties';
+import { capitalize, itemPlural, listText, materialItemName, speciesPlural, withArticle } from './messages';
 import type { Strings } from './strings';
 
 interface NamedRow {
@@ -78,8 +79,15 @@ export function placeHeldBy(strings: Strings, registry: Registry, place: PlaceVi
   return size === 'one' ? counted(species, 1) : strings.get(`ui.threats.band_${size}`, { civ: speciesPlural(creatures.byId(species)) });
 }
 
+/** As one says it of a hoard: "3 rough emeralds", "12 brimstone"; an ore that no smelter takes is its stone's name alone. */
+export function goodName(registry: Registry, good: string, material: string, materialId: string, item: NamedRow, n: number): string {
+  if (good === 'rough_gem') return `rough ${n === 1 || /[sz]$/.test(material) ? material : itemPlural(material)}`;
+  if (good === 'ore' && (registry.table<{ id: string; yields?: readonly unknown[] }>('minerals').byId(materialId)?.yields ?? []).length === 0) return material;
+  return materialItemName(material, item, n);
+}
+
 /** One good: "horns" or "an iron pick" of a known place, "5 horns" once scouts have counted; a sort of good a rule makes has words of its own, '' for none. */
-export function placeGoodText(strings: Strings, registry: Registry, good: HeldGood, counted: boolean): string {
+export function placeGoodText(strings: Strings, registry: Registry, good: SortOfGood & Pick<HeldGood, 'count'>, counted: boolean): string {
   if (good.good === undefined) {
     const key = `ui.sorties.good.${good.what}`;
     return strings.has(key) ? strings.get(key) : '';
@@ -88,9 +96,23 @@ export function placeGoodText(strings: Strings, registry: Registry, good: HeldGo
   const beast = good.what === 'animal' ? registry.table<NamedRow>('creatures').byId(good.good) : undefined;
   const item = registry.table<NamedRow>('items').byId(good.good);
   const material = registry.table<NamedRow>('materials').byId(good.material ?? '')?.name ?? '';
-  const words = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good.good : materialItemName(material, item, n);
+  const words = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good.good : goodName(registry, good.good, material, good.material ?? '', item, n);
   return n === 1 ? withArticle(strings, words) : counted ? `${n} ${words}` : words;
 }
+
+/** The goods a line names before it says "and other things". */
+const TAKINGS_NAMED = 6;
+
+/** What a raid brought: "12 brimstone, 3 ember newts and 7 bones", the dearest lot first; '' for nothing. */
+export function takingsText(strings: Strings, registry: Registry, takings: readonly PocketTaking[]): string {
+  const worth = (t: PocketTaking): number => goodWorth(t, registry) * t.count;
+  const words = [...takings].sort((a, b) => worth(b) - worth(a)).map((t) => placeGoodText(strings, registry, t, true));
+  return listText(strings, words.length > TAKINGS_NAMED ? [...words.slice(0, TAKINGS_NAMED - 1), strings.get('ui.sorties.other_things')] : words, 'and');
+}
+
+/** What it is worth, in marks. */
+export const takingsWorth = (registry: Registry, takings: readonly PocketTaking[]): number =>
+  takings.reduce((sum, t) => sum + goodWorth(t, registry) * t.count, 0);
 
 /** What is said to lie there, the dearest first; '' for a rumour. */
 export function placeGoods(strings: Strings, registry: Registry, place: PlaceView): string {

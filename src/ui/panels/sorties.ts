@@ -8,7 +8,7 @@ import type { Rect } from '@render/cellbuffer';
 import { normalizeKey, type KeyPress } from '@platform/input';
 import type { PlaceView, SortiesReader, SortieView } from '@systems/sorties';
 import { acceleratorOf } from '../keymap';
-import { placeGoods, placeHeldBy, placeRoadShort, placeSprite, placeStanding, placeTooFar } from '../place-lines';
+import { placeGoods, placeHeldBy, placeRoadShort, placeSprite, placeStanding, placeTooFar, takingsText, takingsWorth } from '../place-lines';
 import { placeMark, placeRow } from '../sorties/place-rows';
 import { hallWants, wantMet, wantsLine } from '../sorties/wants';
 import { daysTo, orderText, partyText, placeOf, sortieDate, sortieTitle, toldText } from '../sorties/words';
@@ -211,6 +211,8 @@ function drawTales(s: Surface, col: number, row: number, cols: number, ctx: Pane
     row += wrapLabel(s, col + 2, row, sortieTitle(ctx, sortie.order), { width: cols - 2, keys: false });
     label(s, col + cols - date.length, row, date, { fg: t.dim, keys: false });
     row += wrapLabel(s, col + 2, row, told.text, { fg: told.tone === 'bad' ? t.bad : told.tone === 'alert' ? t.alert : t.good, width: cols - date.length - 3, keys: false });
+    const { takings } = sortie.told;
+    if (takings !== undefined) row += wrapLabel(s, col + 2, row, strings.get('ui.sorties.brought', { goods: takingsText(strings, ctx.registry, takings), worth: takingsWorth(ctx.registry, takings).toLocaleString('en-US') }), { fg: t.dim, width: cols - 2, keys: false });
   }
   return row;
 }

@@ -6,7 +6,7 @@
 
 import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
-import { POCKET_TICKS_PER_HALL_TICK, type CrossingRow, type PocketResult } from '@core/pocket';
+import { POCKET_TICKS_PER_HALL_TICK, type CrossingRow, type PocketResult, type PocketTaking } from '@core/pocket';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import type { Edge, EntityId, Tick, TileIndex } from '@core/types';
@@ -26,6 +26,8 @@ import {
   EMPTY_FOR_GOOD, LOST_DAYS, MARCH_DAYS, MUSTER_DAYS, MUSTER_LOOK_TICKS, MUSTER_REACH, OVERDUE_DAYS, ROAD_INFECTION_ROLLS, RUNNER_DAYS_AHEAD, RUNNER_MIN_ROAD, SEAL_TICKS, SORTIE_MIN_FIGHTERS, STRAY_DAYS,
 } from './constants';
 import type { Holders } from './holders';
+import type { HeldGood } from './holds';
+import { emptyCages, layNew, layTakings } from './loot';
 import type { SortieOutcome } from './order';
 import type { Fight, SortiePort } from './port';
 import { carries, DRINK, drinksFor, FOOD, mealsFor, staysHome, threatNear, tripDays } from './rules';
@@ -215,6 +217,10 @@ export class Road {
       }
     }
     const gone = allOf(s);
+    // The cages for what is to come home alive go along, on an animal where there is one.
+    const cages = emptyCages(ctx, s.input?.cages ?? 0, s.gate as TileIndex);
+    if (cages.length > 0) s.cages = [...cages];
+    for (const cage of cages) ctx.world.services.items?.attachToCarrier(cage, s.beasts[0] ?? s.hands[0] ?? s.members[0] as EntityId);
     for (const job of ctx.readers.of<JobsReader>('11').list()) if (gone.includes(Number(job.target.ref ?? 0)) && job.target.kind === 'entity') ctx.jobs.cancel(job.id, 'target_invalid');
     for (const id of gone) stepOff(ctx, id, s.id);
     ctx.emit({ type: 'SortieLeft', sortieId: s.id, place: s.order.place, way: s.order.way, dwarves: people, beasts: [...s.beasts], dueTick: s.due });
@@ -335,6 +341,8 @@ export class Road {
     const depot = this.gathering(ctx, gate);
 
     this.settleThings(s, [...walking, ...beasts, ...bodies], depot, ctx);
+    for (const cage of this.cagesOf(s, ctx)) ctx.world.services.items?.dropAt(cage, depot);
+    const takings = this.takeIn(s, depot, ctx);
     for (const id of walking) {
       stepOn(ctx, id, gate, rowOf(result, id));
       this.roadWounds(s, id, place.travel, ctx);
@@ -357,12 +365,27 @@ export class Road {
       place.known = 'scouted';
       place.scouted = ctx.tick;
     }
-    s.told = { outcome, tick: ctx.tick, home, dead: fallen, beasts };
+    s.told = { outcome, tick: ctx.tick, home, dead: fallen, beasts, ...(takings.length === 0 ? {} : { takings }) };
     this.closed(s);
     s.state = 'returning';
     s.since = ctx.tick;
     this.callTo(s, depot, [...walking, ...beasts], ctx);
-    ctx.emit({ type: 'SortieReturned', sortieId: s.id, place: s.order.place, outcome, home, dead: fallen, beasts, sent: peopleOf(s).length });
+    ctx.emit({ type: 'SortieReturned', sortieId: s.id, place: s.order.place, outcome, home, dead: fallen, beasts, sent: peopleOf(s).length, takings });
+  }
+
+  private cagesOf(s: Sortie, ctx: TickContext): EntityId[] {
+    return (s.cages ?? []).filter((id) => ctx.world.entities.alive(id));
+  }
+
+  /** § The takings: what they brought is laid down at the depot, and what they left there is what the place holds from now on. */
+  private takeIn(s: Sortie, depot: TileIndex, ctx: TickContext): PocketTaking[] {
+    const { input, result } = s;
+    if (input === undefined || result === undefined) return [];
+    layNew(ctx, result.back, input.party.firstSlot, depot);
+    this.host.place(s.order.place).goods = (result.remains as readonly HeldGood[]).filter((g) => g.count > 0);
+    // A raid that left before cages went along takes what cage it finds here.
+    const caged = result.takings.reduce((sum, t) => (t.what === 'animal' ? sum + t.count : sum), 0);
+    return layTakings(ctx, result.takings, s.cages === undefined ? emptyCages(ctx, caged, depot) : this.cagesOf(s, ctx), depot);
   }
 
   /** § Lost: a trader's boy brings the word, ten days after they were due. */
@@ -380,7 +403,10 @@ export class Road {
   private strayHome(s: Sortie, ctx: TickContext): void {
     const id = s.beasts[0] as EntityId;
     s.stray = id;
-    stepOn(ctx, id, this.arrival(s, ctx));
+    const gate = this.arrival(s, ctx);
+    stepOn(ctx, id, gate);
+    // Its pack is still on it: the empty cages.
+    for (const thing of ctx.readers.of<ItemsReader>('13').carriedItems(id)) ctx.world.services.items?.dropAt(thing, gate);
     ctx.emit({ type: 'StrayCameHome', sortieId: s.id, place: s.order.place, animalId: id });
   }
 

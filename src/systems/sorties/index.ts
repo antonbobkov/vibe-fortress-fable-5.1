@@ -36,7 +36,7 @@ import { placeKind } from './tables';
 
 export * from './constants';
 export { caveBeast, caveBeasts, foundStrength, placeHolders, placeStrength, placeTier, type HeldPlace, type Holders } from './holders';
-export { drawHolds, goodWorth, type HeldGood } from './holds';
+export { drawHolds, goodWorth, type HeldGood, type SortOfGood } from './holds';
 export { builtKinds, drawnPlaces, placeKey, placesInReach, settledBy, type Place, type PlaceInReach } from './places';
 export * from './order';
 export type { Departure, Fight, SortiePort } from './port';

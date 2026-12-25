@@ -4,7 +4,7 @@
  */
 
 import type { RejectReason } from '@core/command-types';
-import type { PocketOutcome } from '@core/pocket';
+import type { PocketOutcome, PocketTaking } from '@core/pocket';
 import type { EntityId, Tick } from '@core/types';
 
 /** How a party goes in; `scout`: one or two go to look and nobody goes in. */
@@ -148,6 +148,8 @@ export interface SortieTold {
   readonly home: readonly EntityId[];
   readonly dead: readonly EntityId[];
   readonly beasts: readonly EntityId[];
+  /** What they brought, by good, what they were to take first first; absent: nothing. */
+  readonly takings?: readonly PocketTaking[];
 }
 
 /** Where one who is not on the map is. */
