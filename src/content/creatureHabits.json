@@ -227,13 +227,13 @@
     ],
     "params": {
       "stock": "loose_food",
-      "perHead": 80,
+      "perHead": 120,
       "max": 8,
       "target": [
         "loose_food"
       ],
       "act": "eat",
-      "rest": 2400,
+      "rest": 4800,
       "shy": 3
     },
     "line": "Eats food left out of barrels. Where there is one there are more."

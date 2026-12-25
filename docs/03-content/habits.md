@@ -12,7 +12,7 @@ What an animal does that no other does: one thing a player can see, and a line t
 
 | id | hook | parameters | line |
 |---|---|---|---|
-| `raids_stores` | infest, forage | stock loose_food; perHead 80; max 8; target loose_food; act eat; rest 2400; shy 3 | "Eats food left out of barrels. Where there is one there are more." |
+| `raids_stores` | infest, forage | stock loose_food; perHead 120; max 8; target loose_food; act eat; rest 4800; shy 3 | "Eats food left out of barrels. Where there is one there are more." |
 | `sentry` | signal | trigger hidden; radius 8; tells tame; strangers yes | "Honks at strangers. All strangers." |
 | `herald` | signal | trigger war_party; days 1; tells wild, tame | "Gathers where a war party will come from, a day ahead." |
 | `steals_shiny` | forage | target shiny; act nest; worth 20; rest 1200; trinket 10 | "Takes small bright things to its nest. Fell the tree." |

@@ -47,6 +47,6 @@ An earlier sweep (51709219950, cancelled after 37 halls) had the boar kill 10 dw
 ## What was changed
 
 - **A beast let be drives off, and does not fight the hall** (18 § The ground a beast keeps). It struck at whoever came near, a soldier on duty struck back, and it then fought everybody: ten dead in one visit of the boar. Now a blow struck in its defence starts no fight, it does half its harm, minds nobody for a day after a hit, and dwarves at work leave its ground.
-- **Rats** (08 § Vermin): one for 80 units and eight at most (from 40 and twelve), a unit every two days (from one), and none in the first two days.
+- **Rats** (08 § Vermin): one for 120 units and eight at most (from 40 and twelve), a unit every four days (from one a day), and none in the first four days.
 - **Monkeys**: they take once a day, from twice.
 - **The three-year script** builds a workshop that raiders wrecked again. Without that a hall died of thirst with its still gone, which was no fault of the game.

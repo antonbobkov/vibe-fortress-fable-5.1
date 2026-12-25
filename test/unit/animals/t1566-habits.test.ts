@@ -271,10 +271,10 @@ describe('08 § Habits, signal', () => {
 });
 
 describe('08 § Vermin', () => {
-  it('the cap: one for eighty units of loose food, eight at most', () => {
+  it('the cap: one for a hundred and twenty units of loose food, eight at most', () => {
     const { perHead, max } = registry.table<{ id: string; params?: Record<string, number> }>('creatureHabits').byId('raids_stores')!.params as { perHead: number; max: number };
-    expect([perHead, max]).toEqual([80, 8]);
-    expect([0, 79, 80, 399, 640, 4000].map((n) => infestCap(n, perHead, max))).toEqual([0, 0, 1, 4, 8, 8]);
+    expect([perHead, max]).toEqual([120, 8]);
+    expect([0, 119, 120, 599, 960, 4000].map((n) => infestCap(n, perHead, max))).toEqual([0, 0, 1, 4, 8, 8]);
   });
 
   /** A roofed larder with loose meals on its floor. */
@@ -287,18 +287,18 @@ describe('08 § Vermin', () => {
   }
 
   it('rats come one a day to a larder of loose food, eat it, and go when it is put away', () => {
-    const w = larder('t1566-rats', 10);
+    const w = larder('t1566-rats', 14);
     const log = logOf(w);
-    expect(reader(w).looseFood()).toBe(200);
+    expect(reader(w).looseFood()).toBe(280);
     // The stocks panel's food row, its first, counts it.
     const stocks = new StocksPanel();
     const ctx = { readers: w.readers, registry, strings } as unknown as PanelContext;
-    expect(stocks.rotLine(ctx).text).toContain('200 lie loose, in no barrel');
+    expect(stocks.rotLine(ctx).text).toContain('280 lie loose, in no barrel');
     w.until(() => w.events('VerminSeen').length > 0, 2 * TICKS_PER_DAY);
     expect(reader(w).verminCount()).toBe(1);
-    expect(said(log)).toContain('note: There are rats in the larder: 10 barrels would hold what lies loose.');
-    // It looks round for two days before its first meal, so that a cat may have it first.
-    w.step(2 * TICKS_PER_DAY - 200);
+    expect(said(log)).toContain('note: There are rats in the larder: 14 barrels would hold what lies loose.');
+    // It looks round for four days before its first meal, so that a cat may have it first.
+    w.step(4 * TICKS_PER_DAY - 200);
     expect(w.events('HabitActed')).toHaveLength(0);
     w.until(() => w.events('HabitActed').length > 0, 2 * TICKS_PER_DAY);
     expect(w.events('HabitActed')[0]).toMatchObject({ species: 'rat', act: 'eat', count: 1, told: 'none' });
