@@ -1,4 +1,4 @@
-# T-NEW — A squad on hold stands by while the hall is killed a few tiles away
+# T-1660 — A squad on hold stands by while the hall is killed a few tiles away
 
 **Source:** [play-test 43](../../reports/audits/2026-12-25-playtest-43.md), "Which defence", and [hold in a siege](../../reports/balance/2026-12-25-hold-in-a-siege.md) · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** open
 

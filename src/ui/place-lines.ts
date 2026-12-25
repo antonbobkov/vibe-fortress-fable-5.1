@@ -1,0 +1,66 @@
+/**
+ * A far place in words, for the log and the panel Our raids (27 § What the hall knows): what the view of
+ * it holds and nothing more. A player reads "our raid"; the code says sortie.
+ */
+
+import type { Registry } from '@core/registry';
+import { placeKind, type HeldGood, type PlaceView } from '@systems/sorties';
+import { capitalize, listText, materialItemName, speciesPlural, withArticle } from './messages';
+import type { Strings } from './strings';
+
+interface NamedRow {
+  readonly id: string;
+  readonly name: string;
+  readonly plural?: string;
+  readonly category?: string;
+}
+
+/** "3 days to the north-west". */
+export function placeRoad(strings: Strings, place: Pick<PlaceView, 'days' | 'way'>): string {
+  return strings.get('ui.sorties.road', { days: place.days, way: strings.get(`ui.sorties.way.${place.way}`) });
+}
+
+/** What the hall calls it: its name, or "a cave" while it is a rumour. */
+export function placeCalled(strings: Strings, registry: Registry, place: PlaceView): string {
+  return place.name ?? withArticle(strings, placeKind(registry, place.kind).rumoured);
+}
+
+/** Its name and what it is, as the panel heads its row: "Cinder Hole, a beast cave", "A cave"; `inLine`, inside a sentence: "a cave". */
+export function placeTitle(strings: Strings, registry: Registry, place: PlaceView, inLine = false): string {
+  const called = placeCalled(strings, registry, place);
+  if (place.name === undefined) return inLine ? called : capitalize(called);
+  return strings.get('ui.item.named', { name: called, item: withArticle(strings, placeKind(registry, place.kind).name) });
+}
+
+/** Who holds it: the count of a fresh scouts' report, "4 wolves", or about how many, "a few wolves"; '' for a rumour. */
+export function placeHeldBy(strings: Strings, registry: Registry, place: PlaceView): string {
+  const creatures = registry.table<NamedRow>('creatures');
+  const counted = (species: string, n: number): string => {
+    const row = creatures.byId(species);
+    return n === 1 ? withArticle(strings, row?.name ?? species) : `${n} ${speciesPlural(row)}`;
+  };
+  if (place.holders !== undefined) return listText(strings, place.holders.map((h) => counted(h.species, h.n)), 'and');
+  if (place.holder === undefined) return '';
+  const { species, size } = place.holder;
+  return size === 'one' ? counted(species, 1) : strings.get(`ui.threats.band_${size}`, { civ: speciesPlural(creatures.byId(species)) });
+}
+
+/** One good: "horns" or "an iron pick" of a known place, "5 horns" once scouts have counted; a sort of good a rule makes has words of its own, '' for none. */
+function goodWords(strings: Strings, registry: Registry, good: HeldGood, counted: boolean): string {
+  if (good.good === undefined) {
+    const key = `ui.sorties.good.${good.what}`;
+    return strings.has(key) ? strings.get(key) : '';
+  }
+  const n = good.count;
+  const beast = good.what === 'animal' ? registry.table<NamedRow>('creatures').byId(good.good) : undefined;
+  const item = registry.table<NamedRow>('items').byId(good.good);
+  const material = registry.table<NamedRow>('materials').byId(good.material ?? '')?.name ?? '';
+  const words = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good.good : materialItemName(material, item, n);
+  return n === 1 ? withArticle(strings, words) : counted ? `${n} ${words}` : words;
+}
+
+/** What is said to lie there, the dearest first; '' for a rumour. */
+export function placeGoods(strings: Strings, registry: Registry, place: PlaceView): string {
+  const words = (place.goods ?? []).map((g) => goodWords(strings, registry, g, place.known === 'scouted')).filter((w) => w !== '');
+  return listText(strings, words, 'and');
+}

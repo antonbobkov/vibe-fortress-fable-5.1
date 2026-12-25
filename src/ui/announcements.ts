@@ -55,7 +55,9 @@ import { openHallSaid, type HallSays } from './open-hall';
 import { wealthFell } from './wealth-mark';
 import { feastTile, wonderKey } from './great-moments';
 import { inDoorway, infectionCare, orderWaitingFor, pileFull, rotPiles } from './small-lines';
+import type { SortiesReader } from '@systems/sorties';
 import type { OpenHall } from '@systems/threats';
+import { placeHeldBy, placeRoad, placeTitle } from './place-lines';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
 import { drinkWords, type DrinkStock, type FoodTold } from './drink-low';
@@ -423,6 +425,11 @@ export class AnnouncementLog {
     if (event.type === 'StandingFaded' && Array.isArray(e['civs'])) {
       const table = this.registry.table<NamedRow>('civilizations');
       out['civs'] = listText(this.strings, (e['civs'] as readonly string[]).map((id) => this.strings.get('announce.standing_faded.people', { civ: capitalize((table.byId(id)?.name ?? id).replace(/^the /, '')) })), 'and');
+    }
+    // 27 § What the hall knows: a far place as the hall may be told of it when the line is drawn.
+    if (event.type === 'PlaceLearned' && readers.has('27')) {
+      const place = readers.of<SortiesReader>('27').seenPlace(String(e['place']));
+      if (place !== undefined) Object.assign(out, { place: placeTitle(this.strings, this.registry, place, true), road: placeRoad(this.strings, place), holders: placeHeldBy(this.strings, this.registry, place) });
     }
     // 19 § Levers: a pull that moved nothing names its lever.
     if (event.type === 'LeverIdle' && typeof e['leverId'] === 'number') out['building'] = buildingName({ readers, registry: this.registry }, e['leverId']);
@@ -1689,7 +1696,7 @@ export class AnnouncementLog {
   /**
    * 18 § Player-facing behavior: a raid's end by its outcome with the party's counts ("The goblins
    * raid is over: 6 raiders fled with 14 goods, 3 fell."), an alert when it escaped with loot. When
-   * no other raid is left and the alert is still up, an alert says it can come down ("The raid is
+   * no other raid is left and the alert is still up, an alert says it can come down ("The goblin raid is
    * gone: [m] [1] lowers the alert."), or, while a warned party is still to come, what comes and to
    * keep the alert (`raidGoneLine`).
    */
@@ -1702,7 +1709,7 @@ export class AnnouncementLog {
     // A thief that got away with something was told by its theft line.
     const told = said ?? this.say(spec.stringKey);
     const line = said === null && purpose === 'thief' ? null : this.append(severity, told.text, tick, undefined, spec.category, told.key);
-    const goneLine = raidGone(readers, partyId) ? raidGoneLine(this.strings, this.registry, readers) : null;
+    const goneLine = raidGone(readers, partyId) ? raidGoneLine(this.strings, this.registry, readers, partyId) : null;
     const gone = goneLine === null ? null : this.append('alert', goneLine.text, tick, undefined, undefined, goneLine.key);
     const shown = gone ?? line;
     return shown === null ? null : { line: shown, severity: shown.severity, focus: undefined };

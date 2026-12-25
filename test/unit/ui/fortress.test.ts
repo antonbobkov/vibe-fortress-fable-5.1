@@ -348,6 +348,8 @@ describe('T-M1-14 announcements', () => {
       FlierSwooped: 'alert',
       // T-1623: 08 § Wild behavior (an animal that has lost its nerve).
       AnimalLostNerve: 'note',
+      // T-1646: 27 § What the hall knows (a far place the hall is told of).
+      PlaceLearned: 'note',
       PartyFreezing: 'alert',
       StairsBlown: 'alert',
       // T-1566: 08 § Habits and § Vermin (a stranger's call and a habit's act are notes, a dwarf's body taken an alert).

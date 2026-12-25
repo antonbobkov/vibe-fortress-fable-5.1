@@ -198,6 +198,11 @@ interface TradeState { stateVersion: 1; schedule: Record<Civ, { nextArrivalTick:
 
 interface MagicState { stateVersion: 1; sessionsToday?: [EntityId, number][]; firstRunecasterDone?: boolean; lastMishaps?: [EntityId, { kind: string; dwarfId: EntityId; tick: Tick }][]; pendingBlooms?: { tile: TileIndex; at: Tick; casterId: EntityId; raw: number }[]; bloomAlertsToday?: EntityId[] }   // 25: attune sessions today by dwarf, sorted by id; the last mishap of each sanctum zone, sorted by zone id; the Fireblooms cast and not yet bloomed, in cast order; the casters whose bloom caught one of their own today, sorted; each omitted when empty or false, absent in older saves means none. Stream `25` is saved in the `rng` section only, since 20's caravan extras draw on it too
 
+interface SortiesState { stateVersion: 1;
+  places?: { kind: Id<PlaceKindDef>; region: number; grain: number; name: string; travel: number; beast?: Id<SpeciesDef> /* a cave's */;
+    goods: { what: string; good?: string; material?: Id<MaterialDef>; count: number; on: string }[]; known: 'rumoured'|'known'|'scouted'; learned: Tick; from: 'traders'|'scouts'; civ?: Civ; scouted?: Tick }[] /* in the order heard of */ }
+// 27 § What the hall knows: omitted while the hall has heard of none; absent in older saves means none, and a save with no state of 27 loads as one with none.
+
 interface ImmigrationState { stateVersion: 1; wavesSoFar: number; guaranteedDone: [boolean, boolean]; lastWave: { tick: Tick; count: number } | null;
   deferredUntilTick: Tick; deferredSeason: Season | -1; deferredYear: number /* a wave put off a day (an arrival still under way; in older saves also a raid on) and the season and year it is for */;
   lastSkipReason: string | null; lastSkipWealth?: { wealth: number; need: number };

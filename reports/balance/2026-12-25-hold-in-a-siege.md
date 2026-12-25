@@ -94,7 +94,7 @@ Both mends hold. In iron the one for Dread is not clear in this set by itself. A
 |---|---|---|
 | 5.0 ± 2.9 | 4.6 ± 2.8 | 3.8 ± 2.8 |
 
-Paired, both rules less neither: −1.2 ± 3.0, no difference that 30 plays can show. On an earlier build of the day hold left 10.6 ± 4.1 and pursue 20.2 ± 6.7. So the play-test is right that hold is the worse order there, and these rules do not change it: the foe is in the hall and at nobody's post. That wants a rule of its own ([T-NEW-hold-answers-a-breach](../../docs/work/T-NEW-hold-answers-a-breach.md)).
+Paired, both rules less neither: −1.2 ± 3.0, no difference that 30 plays can show. On an earlier build of the day hold left 10.6 ± 4.1 and pursue 20.2 ± 6.7. So the play-test is right that hold is the worse order there, and these rules do not change it: the foe is in the hall and at nobody's post. That wants a rule of its own ([T-1660-hold-answers-a-breach](../../docs/work/T-1660-hold-answers-a-breach.md)).
 
 ## Not looked at
 

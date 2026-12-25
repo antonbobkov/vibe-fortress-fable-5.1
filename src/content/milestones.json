@@ -57,7 +57,7 @@
   {
     "id": "m_raid",
     "trigger": "first RaidEnded repelled or wiped",
-    "text": "The first raid was driven off."
+    "text": "The first raiders were driven off."
   },
   {
     "id": "m_royal",
