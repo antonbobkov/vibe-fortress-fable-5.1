@@ -38,11 +38,11 @@ export function stepOff(ctx: TickContext, id: EntityId, sortieId: number): void 
   movement?.stopWalking(id);
   if (tile >= 0) services.spatial?.remove(id, tile);
   entities.remove(id, C.Position);
-  const kept: Record<string, unknown> = {};
+  const kept: Record<string, string> = {};
   for (const type of PUT_AWAY) {
     const value = entities.get(id, type);
     if (value === undefined) continue;
-    kept[type.name] = plain(idsToStrings(type.name, value, ctx.registry));
+    kept[type.name] = JSON.stringify(plain(idsToStrings(type.name, value, ctx.registry)));
     entities.remove(id, type);
   }
   entities.add(id, C.Away, { sortieId, kept });
@@ -59,14 +59,14 @@ export function stepOn(ctx: TickContext, id: EntityId, tile: TileIndex, now?: Cr
     for (const name of [C.Body.name, C.Equipment.name, C.Rune.name, C.Spellbound.name]) {
       const changed = now.components[name];
       if (changed === undefined) delete kept[name];
-      else kept[name] = changed;
+      else kept[name] = JSON.stringify(plain(changed));
     }
     const skills = now.components[C.Skills.name];
     if (skills !== undefined) entities.add(id, C.Skills, revived(C.Skills.name, skills, ctx.registry));
   }
   for (const [name, saved] of Object.entries(kept)) {
     const type = byName.get(name);
-    if (type !== undefined) entities.add(id, type, revived(name, saved, ctx.registry));
+    if (type !== undefined) entities.add(id, type, revived(name, JSON.parse(saved), ctx.registry));
   }
   settle(ctx, id);
   services.movement?.teleport(id, tile);
@@ -87,6 +87,13 @@ function settle(ctx: TickContext, id: EntityId): void {
   }
   const tame = entities.get(id, C.Tame);
   if (tame !== undefined) entities.add(id, C.Tame, { ...tame, petOf: alive(tame.petOf), assignedTo: alive(tame.assignedTo), pastureId: alive(tame.pastureId) });
+  // A slot names a thing in its hands: what it took up there and what it left there is no thing of the hall's.
+  const kit = entities.get(id, C.Equipment);
+  if (kit !== undefined) {
+    const mine = (item: EntityId): EntityId => (entities.get(item, C.Item)?.carriedBy === id ? item : 0);
+    const slots = <T extends object>(worn: T): T => Object.fromEntries(Object.entries(worn).map(([slot, item]) => [slot, mine(item as EntityId)])) as T;
+    entities.add(id, C.Equipment, { ...kit, weapon: mine(kit.weapon), shield: mine(kit.shield), quiver: mine(kit.quiver), armor: slots(kit.armor), clothing: slots(kit.clothing) });
+  }
   const soldier = entities.get(id, C.Soldier);
   if (soldier !== undefined) {
     if (entities.get(soldier.squadId, C.Squad)?.members.includes(id) === true) entities.add(id, C.Soldier, { ...soldier, targetId: 0, cooldownUntil: 0, lastShiftTick: ctx.tick });
@@ -108,23 +115,40 @@ export function carriedBy(ctx: TickContext, owners: readonly EntityId[]): Entity
   return [...out].sort((a, b) => a - b);
 }
 
-/**
- * What the raid did to the hall's own things that come home with `owners`: spent, worn, renamed, and in another's
- * hands when a comrade took them up. Called before their owners step on, whose kit names them.
- */
-export function writeThings(ctx: TickContext, rows: readonly CrossingRow[], owners: readonly EntityId[]): void {
+/** The items of a fight's rows, live, by id. */
+function itemsNow(ctx: TickContext, rows: readonly CrossingRow[]): Map<EntityId, Item> {
   const now = new Map<EntityId, Item>();
   for (const row of rows) {
     const saved = row.components[C.Item.name];
     if (row.kind === 'item' && saved !== undefined) now.set(row.id, revived<Item>(C.Item.name, saved, ctx.registry));
   }
-  const holder = (item: Item | undefined): EntityId => (item === undefined ? 0 : item.containerId !== 0 ? holder(now.get(item.containerId)) : item.carriedBy);
+  return now;
+}
+
+const holderIn = (now: ReadonlyMap<EntityId, Item>, item: Item | undefined): EntityId =>
+  item === undefined ? 0 : item.containerId !== 0 ? holderIn(now, now.get(item.containerId)) : item.carriedBy;
+
+/** The things that `owner` has by a fight's rows. */
+export function heldBy(ctx: TickContext, rows: readonly CrossingRow[], owner: EntityId): EntityId[] {
+  const now = itemsNow(ctx, rows);
+  return [...now].filter(([, item]) => holderIn(now, item) === owner).map(([id]) => id);
+}
+
+/**
+ * What the raid did to the hall's own things that come home with `owners`: spent, worn, renamed. What one took up
+ * that another went with is laid down on `depot`, nobody's. Called before the owners step on, whose kit names them.
+ */
+export function writeThings(ctx: TickContext, rows: readonly CrossingRow[], owners: readonly EntityId[], depot: TileIndex): void {
+  const now = itemsNow(ctx, rows);
   const items = ctx.world.services.items;
   for (const [id, item] of now) {
     const here = ctx.world.entities.get(id, C.Item);
     // A thing that was not the hall's when they left is loot, which T-1650 lays down.
-    if (here === undefined || !owners.includes(holder(item))) continue;
+    if (here === undefined || !owners.includes(holderIn(now, item))) continue;
     items?.cameBack?.(id, item);
-    if (item.containerId === 0 && item.carriedBy !== here.carriedBy) items?.attachToCarrier(id, item.carriedBy);
+    if (item.containerId === 0 && here.containerId === 0 && item.carriedBy !== here.carriedBy) {
+      items?.setOwner(id, 0);
+      items?.dropAt(id, depot);
+    }
   }
 }

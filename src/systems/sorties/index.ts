@@ -134,9 +134,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       severity: 'note',
       category: 'abroad',
       keyField: 'known',
-      // One learned of by a loss is told of by the grudge book's own line.
-      oneOf: { field: 'from', values: ['traders', 'scouts'] },
       stringKey: 'announce.place_learned',
+      oneOf: { field: 'known', values: KNOWINGS },
     });
     ctx.register.announcement('GrudgeWritten', { severity: 'note', category: 'abroad', stringKey: 'announce.grudge.written' });
     ctx.register.announcement('GrudgeStruck', { severity: 'alert', category: 'abroad', keyField: 'how', stringKey: 'announce.grudge' });
@@ -284,7 +283,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     else heard.civ = civ;
     if (known === 'scouted') heard.scouted = ctx.tick;
     this.heard.set(key, heard);
-    ctx.emit({ type: 'PlaceLearned', place: key, kind: heard.kind, known, from, ...(civ === undefined ? {} : { civ }) });
+    // One learned of by a loss is told of by the grudge book's own line.
+    if (from !== 'loss') ctx.emit({ type: 'PlaceLearned', place: key, kind: heard.kind, known, from, ...(civ === undefined ? {} : { civ }) });
   }
 
   /** What a place is, written down the day the hall first hears of it. */
@@ -362,6 +362,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       ...(fresh ? { holders } : {}),
       ...(days === undefined ? {} : { scoutedDays: days }),
       ...(ours.length === 0 ? {} : { ours }),
+      ...(this.book.owes(placeKey(place)) ? { owes: true as const } : {}),
     };
   }
 

@@ -55,6 +55,8 @@ export interface CombatReader extends BearerRules {
    * to stand, and for a creature in no squad.
    */
   postOf(dwarfId: EntityId): TileIndex | null;
+  /** § Squads, a breach: whether a door was broken in on the tile and none has been hung there since. */
+  brokenDoorAt(tile: TileIndex): boolean;
   alert(): Alert;
   weaponOf(id: EntityId): EntityId;
   armorOf(id: EntityId): Record<'head' | 'body' | 'arms' | 'legs' | 'feet', EntityId>;
@@ -78,6 +80,7 @@ export function makeCombatReader(
   bearer: BearerRules = NO_BEARERS,
   shotHeldFor: (id: EntityId) => EntityId = () => 0,
   onHuntLine: (hunterId: EntityId, quarryId: EntityId) => EntityId = () => 0,
+  brokenDoorAt: (tile: TileIndex) => boolean = () => false,
 ): CombatReader {
   return {
     ...bearer,
@@ -132,6 +135,7 @@ export function makeCombatReader(
     },
 
     postOf,
+    brokenDoorAt,
     shotHeldFor,
     onHuntLine,
 

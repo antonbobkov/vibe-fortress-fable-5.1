@@ -21,8 +21,8 @@ import type { Ground } from '@systems/sorties/ground-cave';
 import { VAULT_GUARDIAN_REACH } from '@systems/threats/constants';
 import type { HeadlessGame } from './headless';
 
-/** What the raid needs of the pocket it runs on. */
-export interface RaidHost {
+/** What the party needs of the pocket it runs on. */
+export interface PartyHost {
   readonly game: HeadlessGame;
   readonly input: PocketInput;
   readonly ground: Ground;
@@ -45,7 +45,7 @@ export interface RaidHost {
 }
 
 /** `in`: on the way to the holders; `steal`: a sneak at work; `take`: the ground is theirs; `lift`, `home`: turned back; `off`: done, and going. */
-export type RaidPhase = 'in' | 'steal' | 'fight' | 'take' | 'lift' | 'home' | 'off';
+export type PartyPhase = 'in' | 'steal' | 'fight' | 'take' | 'lift' | 'home' | 'off';
 
 type ErrandKind = 'bind' | 'fetch' | 'thing' | 'body' | 'good' | 'beast' | 'butcher';
 interface Errand { readonly kind: ErrandKind; readonly target: EntityId; readonly ticks: number; readonly since: number; until: number }
@@ -57,8 +57,8 @@ const ERRAND_TICKS = 700;
 const CAGED_WEIGHT = 3;
 const BODY_WEIGHT = 10;
 
-export class Raid {
-  phase: RaidPhase = 'in';
+export class PartyConduct {
+  phase: PartyPhase = 'in';
   /** A holder has known of them: always, in a storm. */
   seen: boolean;
   readonly asleep = new Set<EntityId>();
@@ -100,7 +100,7 @@ export class Raid {
   private upTold = false;
   private steps: Int32Array | null = null;
 
-  constructor(private readonly host: RaidHost) {
+  constructor(private readonly host: PartyHost) {
     this.rng = new RngStream(seedFor(host.input.seed, 'party'));
     this.seen = host.input.way !== 'sneak';
     this.halls = new Set(host.input.party.rows.filter((r) => r.kind === 'item').map((r) => r.id));
@@ -190,7 +190,7 @@ export class Raid {
     return this.phase === 'in' || this.phase === 'steal' || this.phase === 'fight';
   }
 
-  private go(phase: RaidPhase): void {
+  private go(phase: PartyPhase): void {
     this.phase = phase;
     this.phaseSince = this.host.ticks;
     this.quietSince = this.host.ticks;
@@ -406,14 +406,14 @@ export class Raid {
 
   /** While a comrade bleeds and nobody is on the way to him, the nearest leaves what he is at. */
   private tendFirst(): void {
+    const { entities } = this.host.game.world;
+    const open = this.host.people.find((p) => entities.has(p, C.Position) && this.bleeds(p) && !this.taken(p));
+    if (open === undefined) return;
     const medic = this.worker('medic');
     if (medic !== undefined && this.awake(medic)) {
       if (this.errands.get(medic)?.kind !== 'bind') this.errands.delete(medic);
       return;
     }
-    const { entities } = this.host.game.world;
-    const open = this.host.people.find((p) => entities.has(p, C.Position) && this.bleeds(p) && !this.taken(p));
-    if (open === undefined) return;
     const by = this.host.onFeet().filter((id) => id !== open && !this.carrying(id) && this.errands.get(id)?.kind !== 'bind')
       .sort((a, b) => this.apart(this.at(a), this.at(open)) - this.apart(this.at(b), this.at(open)) || a - b)[0];
     if (by !== undefined) this.errands.set(by, this.errand('bind', open, STANCH_TICKS));
@@ -423,8 +423,8 @@ export class Raid {
   private mine(late: boolean): void {
     const { ground, ticks } = this.host;
     const miner = this.worker('miner');
-    const good = [...this.inRock].filter(([, n]) => n > 0).map(([k]) => k).sort((a, b) => this.before(a, b))[0];
-    if (miner === undefined || !this.awake(miner) || good === undefined || late || !this.roomForMore(good)) {
+    const good = [...this.inRock].filter(([, n]) => n > 0).map(([k]) => k).sort((a, b) => this.before(a, b)).find((k) => this.roomForMore(k));
+    if (miner === undefined || !this.awake(miner) || this.hurt(miner) || this.errands.has(miner) || good === undefined || late) {
       this.mining = null;
       return;
     }
@@ -872,10 +872,15 @@ export class Raid {
 
   /** What has been taken and is with `who` (anybody of the party, if not said), what was to be taken first first. */
   takings(who?: readonly EntityId[]): PocketTaking[] {
-    return this.counts(who).map(([k, count]) => {
-      const g = this.goods[k] as PocketGood;
-      return { what: g.what, good: g.good as string, ...(g.material === undefined ? {} : { material: g.material }), count };
-    });
+    const out: PocketTaking[] = [];
+    for (const [k, count] of this.counts(who)) {
+      const { what, good = '', material } = this.goods[k] as PocketGood;
+      const at = out.findIndex((t) => t.what === what && t.good === good && t.material === material);
+      // The bones of the heap and of the beasts are one good.
+      if (at >= 0) out[at] = { ...(out[at] as PocketTaking), count: (out[at] as PocketTaking).count + count };
+      else out.push({ what, good, ...(material === undefined ? {} : { material }), count });
+    }
+    return out;
   }
 
   /** Whether a thing is one of the place's goods, or of the beasts'. */

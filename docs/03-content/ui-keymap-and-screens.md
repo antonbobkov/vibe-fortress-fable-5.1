@@ -478,6 +478,7 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 | `s` | send scouts there |
 | `w` | the far map |
 | `c` | call off the party that has not left yet |
+| `g` | the grudge book, and back |
 
 ### Labor manager
 

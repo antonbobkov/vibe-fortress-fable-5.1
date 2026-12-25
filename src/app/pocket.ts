@@ -7,7 +7,7 @@
  * ids, then each system's own `deserialize`. The holders are what 18 already has, beasts that keep
  * to a den and a party under a captain, and the party is squads of 16 with their stations, so
  * nothing here is a rule of fighting. This file makes the world, runs it and says what came of it;
- * what the party does there is `pocket-raid.ts`.
+ * what the party does there is `pocket-party.ts`.
  *
  * Nothing of the hall is held, read or written after {@link partyOf} has made its copy.
  */
@@ -55,7 +55,7 @@ import { OUTSIDE, caveGround, type Ground } from '@systems/sorties/ground-cave';
 import { MORALE_START } from '@systems/threats/constants';
 import { spawnHostileMember } from '@systems/threats/parties';
 import { HeadlessGame, FLAT_TEST_SPEC } from './headless';
-import { Raid } from './pocket-raid';
+import { PartyConduct } from './pocket-party';
 
 /** The components that cross to the small map. The rest of a dwarf is of the hall: its job, its bed, its path, its post. */
 const CROSSING: readonly ComponentType<unknown>[] = [
@@ -214,7 +214,7 @@ export class Pocket {
   private readonly ground: Ground;
   private readonly people: readonly EntityId[];
   private readonly animals: readonly EntityId[];
-  private readonly raid: Raid;
+  private readonly conduct: PartyConduct;
   private readonly corpses = new Map<EntityId, EntityId>();
   private readonly squads: EntityId[] = [];
   private readonly holders: EntityId[] = [];
@@ -244,7 +244,7 @@ export class Pocket {
     if (input.party.hands.length > 0) this.formSquad('', input.party.hands, this.ground.camp, 'hold');
     world.onEvents((events) => { for (const e of events) this.watch(e); });
     const ticks = (): number => this.ticks;
-    this.raid = new Raid({
+    this.conduct = new PartyConduct({
       game: this.game, input, ground: this.ground, people: this.people, hands: input.party.hands, animals: this.animals, holders: this.holders, squads: this.squads, corpses: this.corpses,
       get ticks() { return ticks(); },
       onFeet: () => this.onFeet(),
@@ -265,7 +265,7 @@ export class Pocket {
 
   /** What the party is about now. */
   get phase(): string {
-    return this.raid.phase;
+    return this.conduct.phase;
   }
 
   /** The people who hold the place have broken and run for their edge (18 § Morale). */
@@ -371,16 +371,16 @@ export class Pocket {
   private step(): void {
     this.game.step(1);
     const { entities } = this.game.world;
-    for (const id of [...this.raid.asleep]) {
-      if (entities.alive(id) && entities.get(id, C.Hostile)?.behaviorState !== 'asleep') this.raid.wake(id, this.nearest(id));
+    for (const id of [...this.conduct.asleep]) {
+      if (entities.alive(id) && entities.get(id, C.Hostile)?.behaviorState !== 'asleep') this.conduct.wake(id, this.nearest(id));
     }
     if (!this.broke && entities.get(this.holderParty, C.Party)?.state === 'retreat') {
       this.broke = true;
       this.note('broke');
     }
     const lost = this.people.filter((id) => this.dead.has(id) || (!this.homeward.has(id) && entities.get(id, C.Body)?.conscious === false)).length;
-    if (this.raid.mayTurn && ((this.input.turnBack > 0 && lost >= this.input.turnBack) || this.ticks >= POCKET_TURN_TICKS)) this.raid.turn();
-    this.raid.step();
+    if (this.conduct.mayTurn && ((this.input.turnBack > 0 && lost >= this.input.turnBack) || this.ticks >= POCKET_TURN_TICKS)) this.conduct.turn();
+    this.conduct.step();
     const awake = this.onFeet();
     if (awake.length > 0 && this.ticks < POCKET_MAX_TICKS) return;
     // Who holds the ground brings everybody living home; else those who can walk, and the rest are left.
@@ -389,7 +389,7 @@ export class Pocket {
     const home = this.people.filter((id) => this.homeward.has(id) && !this.dead.has(id));
     // The animals never left the camp: whoever comes home leads them.
     if (home.length > 0) for (const id of this.animals) if (entities.alive(id)) this.homeward.add(id);
-    this.raid.bindForTheRoad(home);
+    this.conduct.bindForTheRoad(home);
     if (home.length > 0) this.note('away', { n: home.length });
     this.over = true;
   }
@@ -470,16 +470,16 @@ export class Pocket {
     const standing = this.standing().length;
     const down = this.holders.filter((id) => entities.alive(id) && entities.has(id, C.Position)).length - standing;
     const animals = this.animals.filter((id) => this.homeward.has(id));
-    const { raid } = this;
+    const { conduct } = this;
     const way = this.input.way ?? 'storm';
     const turned = this.moments.some((m) => m.kind === 'turned');
     const nothing = this.holders.length === 0 && (this.input.goods ?? []).every((g) => g.count === 0);
-    const outcome: PocketOutcome = home.length === 0 ? 'lost' : turned ? 'turned_back' : nothing ? 'empty' : !raid.seen && standing > 0 ? 'slipped_out' : 'won';
+    const outcome: PocketOutcome = home.length === 0 ? 'lost' : turned ? 'turned_back' : nothing ? 'empty' : !conduct.seen && standing > 0 ? 'slipped_out' : 'won';
     // The dead who are carried home have on what they had on; the bodies themselves are named in `bodies`, and the goods in `takings`.
     const carriers = [...home, ...animals];
-    const bodies = raid.bodies(carriers);
+    const bodies = conduct.bodies(carriers);
     const worn = new Map(bodies.flatMap((id) => carriedBy(this.game, [this.corpses.get(id) ?? 0]).map((it) => [it, id] as const)));
-    const things = [...carriedBy(this.game, carriers).filter((id) => !raid.isGood(id) && !entities.has(id, C.Corpse)), ...worn.keys()];
+    const things = [...carriedBy(this.game, carriers).filter((id) => !conduct.isGood(id) && !entities.has(id, C.Corpse)), ...worn.keys()];
     const came = new Set(things);
     const back = [...carriers, ...came].sort((a, b) => entityIndex(a) - entityIndex(b)).map((id) => {
       const row = rowOf(this.game, id, entityIndex(id) < this.input.party.firstSlot ? RETURNING : CROSSING);
@@ -495,10 +495,10 @@ export class Pocket {
       dead: this.people.filter((id) => this.dead.has(id)).map((id) => ({ id, ...(this.dead.get(id) as { cause: string; tile: TileIndex }) })),
       holders: { came: this.holders.length, dead: this.fallen.size, fled: this.holders.length - this.fallen.size - standing - down, down, standing },
       way,
-      seen: raid.seen,
+      seen: conduct.seen,
       fates: this.people.map((id) => this.fate(id)),
-      takings: raid.takings(carriers),
-      remains: raid.remains(carriers),
+      takings: conduct.takings(carriers),
+      remains: conduct.remains(carriers),
       slain: [...this.fallen].map((id) => this.speciesOf(id)).sort().reduce<{ species: string; n: number }[]>((all, species) => {
         const row = all.find((x) => x.species === species);
         if (row === undefined) all.push({ species, n: 1 });
@@ -514,13 +514,13 @@ export class Pocket {
   }
 
   private fate(id: EntityId): PocketFate {
-    const { raid } = this;
+    const { conduct } = this;
     const end = this.dead.has(id) ? 'dead' : this.homeward.has(id) ? 'home' : 'left';
-    const by = raid.carriedBy.get(id);
+    const by = conduct.carriedBy.get(id);
     return {
       id, end, down: this.downed.has(id), felled: this.moments.filter((m) => m.kind === 'holder_died' && m.by === id).length,
-      ...(end === 'home' && by !== undefined ? { carriedBy: by } : {}), ...(raid.bound.has(id) ? { bound: true } : {}),
-      ...(end === 'left' ? { why: raid.whyLeft.get(id) ?? (this.ticks >= POCKET_MAX_TICKS ? 'time' : 'no_arms') } : {}),
+      ...(end === 'home' && by !== undefined ? { carriedBy: by } : {}), ...(conduct.bound.has(id) ? { bound: true } : {}),
+      ...(end === 'left' ? { why: conduct.whyLeft.get(id) ?? (this.ticks >= POCKET_MAX_TICKS ? 'time' : 'no_arms') } : {}),
     };
   }
 

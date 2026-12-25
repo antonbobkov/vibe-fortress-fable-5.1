@@ -62,6 +62,8 @@ export interface GrudgesState {
 
 /** What a panel shows of a line: what the things are made again from is not its business. */
 export interface GrudgeView extends GrudgeLine {
+  /** How many lines of its kind stand before it: no two that follow each other are worded alike. */
+  readonly nth: number;
   /** An artifact's: a captain has it in his hand, and it is not in the place now. */
   readonly onItsWay?: true;
 }
@@ -89,8 +91,9 @@ const TAKERS: Readonly<Partial<Record<Party['purpose'], GrudgeTaker>>> = { thief
 export const lostKey = (line: Pick<GrudgeLine, 'id'>, index: number): string => `${line.id}:${index}`;
 
 const units = (things: readonly LostThing[]): number => things.reduce((sum, t) => sum + t.count, 0);
-/** The dearest first; what has a name or an owner before what has only a price. */
-const byDearness = (a: LostThing, b: LostThing): number => Number(dear(b)) - Number(dear(a)) || b.worth - a.worth;
+/** The dearest first: a dwarf's body, then what has a name or an owner, then what has only a price. */
+const dearness = (t: LostThing): number => (t.kind === 'body' ? 2 : dear(t) ? 1 : 0);
+const byDearness = (a: LostThing, b: LostThing): number => dearness(b) - dearness(a) || b.worth - a.worth;
 
 export class GrudgeBook {
   private lines: GrudgeLine[] = [];
@@ -178,7 +181,7 @@ export class GrudgeBook {
 
   private line(kind: GrudgeKind, place: string, tick: Tick, things: readonly LostThing[], more: number, dead: readonly LostDwarf[] = [], killer?: string): GrudgeLine {
     const kept = [...things].sort(byDearness);
-    const rest = more + units(kept.splice(GRUDGE_THINGS_KEPT));
+    const rest = more + units(kept.splice(Math.max(GRUDGE_THINGS_KEPT, kept.filter((t) => t.kind === 'body').length)));
     this.small += rest;
     const years = grudgeKinds(this.registry()).find((k) => k.id === kind)?.years;
     const line: GrudgeLine = {
@@ -213,10 +216,7 @@ export class GrudgeBook {
   /** One line for all that a raid left behind: its dead with their kit, or the kit alone. */
   leftThere(place: string, things: readonly LostThing[], dead: readonly LostDwarf[], ctx: TickContext): void {
     if (dead.length === 0 && !this.worthy(things)) return;
-    // The dead before their boots, however many they are.
-    const bodies = things.filter((t) => t.kind === 'body');
-    const kit = things.filter((t) => t.kind !== 'body').sort(byDearness);
-    const line = this.line(dead.length > 0 ? 'body_left' : 'kit_left', place, ctx.tick, [...bodies, ...kit.slice(0, Math.max(0, GRUDGE_THINGS_KEPT - bodies.length))], 0, dead);
+    const line = this.line(dead.length > 0 ? 'body_left' : 'kit_left', place, ctx.tick, things, 0, dead);
     this.told([line], place, ctx);
   }
 
@@ -225,6 +225,11 @@ export class GrudgeBook {
   /** The things that lie in a place now, with the keys {@link settle} knows them by. */
   lostAt(place: string): { readonly key: string; readonly thing: LostThing }[] {
     return this.open().filter((l) => l.place === place).flatMap((l) => (l.things ?? []).map((thing, k) => ({ key: lostKey(l, k), thing })).filter(({ thing }) => thing.home === undefined));
+  }
+
+  /** A line of the book is open against the place. */
+  owes(place: string): boolean {
+    return this.open().some((l) => l.place === place);
   }
 
   private open(): GrudgeLine[] {
@@ -307,8 +312,11 @@ export class GrudgeBook {
 
   /** Every line, the newest first. `there`: whether an artifact of that name is away and may lie in the place. */
   read(there: (artifact: string) => boolean): GrudgeView[] {
+    const nth = new Map<GrudgeKind, number>();
+    const next = (kind: GrudgeKind): number => { const n = nth.get(kind) ?? 0; nth.set(kind, n + 1); return n; };
     return this.lines.map((line) => ({
       ...line,
+      nth: next(line.kind),
       ...(line.things === undefined ? {} : { things: line.things.map(({ item: _item, corpse: _corpse, ...thing }) => thing) }),
       ...(line.closed === undefined && line.kind === 'artifact' && line.things?.some((t) => !there(t.name ?? '')) ? { onItsWay: true as const } : {}),
     })).reverse();

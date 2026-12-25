@@ -37,6 +37,8 @@ export interface PlaceView {
   readonly goods?: readonly HeldGood[];
   /** What lies there that was the hall's (§ The grudge book); absent: nothing. */
   readonly ours?: readonly LostThing[];
+  /** A line of the grudge book is open against it; absent: none. */
+  readonly owes?: true;
 }
 
 export interface SortiesReader {

@@ -1148,8 +1148,8 @@ export interface Lingering {
  */
 export interface Away {
   sortieId: number;
-  /** By component name: the save's form of the components put away. */
-  kept: Record<string, unknown>;
+  /** By component name: the save's form of the components put away, as JSON text, which a load leaves as it is. */
+  kept: Record<string, string>;
 }
 
 /**

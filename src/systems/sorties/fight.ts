@@ -39,7 +39,7 @@ export const LISTEN_TICKS = 10;
 export const HEAR_TILES = 4;
 /** and wakes for one beside it with this chance in a thousand: in leather or cloth, in metal, or in a fight or a storm. */
 export const LOUD_SOFT = 6;
-export const LOUD_METAL = 18;
+export const LOUD_METAL = 20;
 export const LOUD_FIGHT = 400;
 /** How far a storm and a fight are heard. */
 export const UPROAR_TILES = 12;

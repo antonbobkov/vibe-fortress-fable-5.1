@@ -58,7 +58,7 @@ import { inDoorway, infectionCare, orderWaitingFor, pileFull, rotPiles } from '.
 import type { SortiesReader } from '@systems/sorties';
 import type { OpenHall } from '@systems/threats';
 import { placeCalled, placeHeldBy, placeRoad, placeTitle } from './place-lines';
-import { grudgeSubject, grudgeText, struckText, thingsText } from './sorties/grudge-words';
+import { grudgeSubject, struckText, thingsText, writtenText } from './sorties/grudge-words';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
 import { drinkWords, type DrinkStock, type FoodTold } from './drink-low';
@@ -851,7 +851,7 @@ export class AnnouncementLog {
       n: Math.max(1, ids.length),
       what: e['how'] === 'struck' ? struckText(words, lines) : e['how'] === 'some' ? thingsText(this.strings, this.registry, some).text
         : e['how'] === 'sold' ? listText(this.strings, lines.map((l) => grudgeSubject(words, l).text), 'and')
-          : lines.map((l) => grudgeText(words, l, readers.calendar.tick)).join(' '),
+          : writtenText(words, lines, readers.calendar.tick),
     };
   }
 
@@ -1218,6 +1218,7 @@ export class AnnouncementLog {
       key = `announce.attack_astray.${fields['outcome'] === 'hit' && fields['amount'] === 0 ? 'harmless' : fields['outcome']}`;
     }
     if (killTold) this.killsTold.add(creatureId);
+    if (event.type === 'SortieLeft' && key === 'announce.sortie.left.scout' && Number(params['n']) > 1) key = 'announce.sortie.left.scouts';
     if (event.type === 'PlaceLearned' && fields['known'] === 'scouted' && params['holders'] === '') key = 'announce.place_learned.scouted_empty';
     if (event.type === 'ImmigrantsArrived') key = this.immigrantsLine(fields, readers, params) ?? key;
     // A breach that names no cavern or place keeps the plain line.

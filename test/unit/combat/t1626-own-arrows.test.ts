@@ -1,5 +1,5 @@
 /**
- * T-1626: nobody shoots carelessly past one of its own in a melee (16 § Ranged resolution, Held shot); one of the hall
+ * T-1626: nobody of the hall shoots carelessly past one of its own in a melee (16 § Ranged resolution, Held shot); one of the hall
  * hit or killed by one of the hall is told as a mistake, with a thought for the shooter; the Military panel names green
  * archers. T-1627: a raised dwarf is "the risen <name>" in every line, and is put to rest, not slain.
  */
@@ -95,6 +95,22 @@ describe('T-1626 a comrade in a melee', () => {
     w.movement.teleport(ally, w.index(30, 30, Z));
     w.step(60);
     expect(w.events('ProjectileFired').length).toBeGreaterThan(0);
+  });
+
+  it('is shot past by a raider who can hardly shoot: a raid peppers its own front', () => {
+    const w = flat('t1626-raider');
+    const archerAt = w.index(40, 40, Z);
+    for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] as const) w.carve(w.index(40 + dx, 40 + dy, Z), TileKind.Wall);
+    const shooter = w.spawnCreature('gloam_archer', archerAt, 'hostile:gloam');
+    equip(w, shooter, archerAt, { weapon: ['crossbow', 'oak'] });
+    const quiver = w.spawnItem('bolt', 'iron', archerAt, 25, 1);
+    w.items.attachToCarrier(quiver, shooter);
+    w.game.world.entities.add(shooter, C.Equipment, { ...w.game.world.entities.get(shooter, C.Equipment)!, quiver });
+    const target = down(w, w.spawnDwarf({ at: w.index(40, 48, Z) }));
+    down(w, w.spawnCreature('gloam_warrior', w.index(40, 47, Z), 'hostile:gloam'));
+    w.game.world.services.combat!.setTarget(shooter, target);
+    w.step(400);
+    expect(w.events('ProjectileFired').some((e) => e['shooterId'] === shooter)).toBe(true);
   });
 });
 
