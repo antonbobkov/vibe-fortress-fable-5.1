@@ -90,6 +90,7 @@ moveAlongPath(id, ctx):
   m = Motion(id); if no path: return idle
   m.progress += (m.speed × 1000 / cost(nextTile)) × 100 / crowdPercentAt(nextTile, 1)   // Fixed math; speed in tiles per tick × 1000
                  × (100 − slow + haste) / 100      // 25 § Effects; only when some creature has a Spellbound
+  if m.progress ≥ 1000 and id is unconscious (17): return moving, m as it was      // it lies where it is
   while m.progress ≥ 1000 and path remains:
     next = path[m.stepIndex + 1]
     if not passable(next, class) or the step is a diagonal past a corner that blocks the mover (§ Edges):
@@ -102,6 +103,8 @@ moveAlongPath(id, ctx):
 ```
 
 The corner check catches a path found before a door beside its diagonal was locked: the walker stops on the tile before the corner instead of stepping past the lock. `blocked` leaves the goal to the brain that asked for the path: the helper is not told the goal, so it issues no request itself, and the brain re-requests or gives up at `REPATH_LIMIT`. Creatures never block each other: any number may share a tile, a door's included, a dwarf and a hostile too, because a hostile that meets a mover stops it by engaging it in combat (16), not by holding its tile. Falling: from an `open` tile, drop to the first solid-bottomed tile below (or into fluid: a creature landing in deep water is submerged; in magma, burned) and emit `Fell { id, levels }` for 17.
+
+**The unconscious** (T-1605). Whoever lies unconscious (17) takes no step, whichever brain sent it: the one rule for all who walk, asked only where a step is due. It keeps its path, and goes on along it when it wakes, unless its brain has thought better of it. What is not a walk still moves it: `teleport` (a carried patient, a cage, a bridge's push) and `fall`.
 
 **A target that moves** (T-1503). `walkTo(id, target, urgency)` asks for a path and follows it. Called with a target one step (on its level, or one level up or down) from the target it had, it is behind a quarry that walks: a hostile's victim, a pet's dwarf, a raider's captain. The mover then goes on along the path it has, toward where the quarry was, while the new path is found, and changes over to the new one at the tile it stands on. It keeps `progress`, the part of a step it has taken, unless the new path turns it round (its next tile is neither the old next tile nor beside it): then it begins that step afresh. One path is asked for at a time; when the quarry has stepped again before it is found, it is taken and the next is asked for. If the old path ends or is blocked first, the mover waits for the new one. So a mover behind a walking quarry goes at its own speed, whatever that is. Any other target, further from the last, is a new walk: the path and the part-step are dropped, and the mover stands until its new path is found.
 

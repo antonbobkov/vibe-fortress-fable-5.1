@@ -23,3 +23,4 @@ Any hall with stone-fall traps in its only gateway, gate open, squads behind it,
 - The coordinator's pick: the first time stays; after it the people has heard. 18 held no memory of traps by a people to join (only morale, which a trap shakes for the party it hits), so `heardOfTraps` is the one memory.
 - Killed by a trap or caged in one counts; downed by one and finished by a dwarf does not. It is for good, and told only by the parties warned of after it.
 - Measured on a passage with one stone-fall trap and four dwarves behind it: the captain was first on the trap in 8 of 8 raids before, and a warrior in 8 of 8 that had heard.
+- **Corrected the same day** ([what the raid changes cost](../../../reports/audits/2026-12-24-raid-cost.md)): against a raid of 24 that had heard, four traps were worth nothing. Each trap of the hall now costs such a party `MORALE_TRAP_HEARD` (11) morale, once: 91% of the arena's halls lost became 34%.

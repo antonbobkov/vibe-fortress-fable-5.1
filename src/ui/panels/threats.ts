@@ -11,6 +11,7 @@ import type { SchedulePreview, ThreatsReader } from '@systems/threats';
 import { BANDIT_REPUTATION_LIMIT } from '@systems/threats/constants';
 import type { TradeReader } from '@systems/trade';
 import type { TerrainReader, VaultSeen } from '@systems/terrain';
+import { cavernAt } from '@systems/terrain/api';
 import type { Surface } from '../surface';
 import { bar, label, scrolledBody, scrollKey, scrollView, separator, wrapHang, wrapLabel, type ScrollView } from '../widgets';
 import type { Strings } from '../strings';
@@ -127,6 +128,20 @@ export function cavernMonstersText(ctx: PanelContext, threats: ThreatsReader | n
   const labels = fortressLabels(ctx.readers);
   const reach = ids.filter((id) => reachesFortress(ctx.readers, id, labels)).length;
   return ctx.strings.get('ui.threats.cavern_monsters', { n: ids.length, reach: reach === 0 ? ctx.strings.get('ui.threats.reach_none') : reach });
+}
+
+/**
+ * The row of a cavern 03 knows only as seen while one of its monsters can walk to the halls (a way no
+ * dig told of: a wall taken down, an older save): "1: open near (19,43,z21)", the first such monster in
+ * the cavern's band, "1: open" when they have all left it. Null while none can.
+ */
+export function cavernWayText(ctx: PanelContext, threats: ThreatsReader | null, cavern: number): string | null {
+  const labels = fortressLabels(ctx.readers);
+  const reach = (threats?.cavernMonsters(cavern) ?? []).filter((id) => reachesFortress(ctx.readers, id, labels));
+  if (reach.length === 0) return null;
+  const at = reach.map((id) => ctx.readers.entities.get(id, C.Position)).find((p) => p !== undefined && cavernAt(p.z) === cavern);
+  if (at === undefined) return ctx.strings.get('ui.threats.cavern_breached', { n: cavern });
+  return ctx.strings.get('ui.threats.cavern_open_near', { n: cavern, x: at.x, y: at.y, z: at.z });
 }
 
 /** How many kinds of hostile the Active line names before "and n more". */
@@ -452,8 +467,9 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
       const at = tile === undefined ? null : ctx.readers.map.unpack(tile);
       // 03 § Discovery: one seen beside a dig past rock is not open until a walker can cross.
       const open = terrain?.cavernOpen(c) ?? true;
-      label(s, col, row, at === null ? ctx.strings.get('ui.threats.cavern_breached', { n: c })
-        : ctx.strings.get(open ? 'ui.threats.cavern_breached_at' : 'ui.threats.cavern_seen_at', { n: c, x: at.x, y: at.y, z: at.z }), { width });
+      label(s, col, row, (open ? null : cavernWayText(ctx, threats, c))
+        ?? (at === null ? ctx.strings.get('ui.threats.cavern_breached', { n: c })
+          : ctx.strings.get(open ? 'ui.threats.cavern_breached_at' : 'ui.threats.cavern_seen_at', { n: c, x: at.x, y: at.y, z: at.z })), { width });
       row += 1;
       if (row >= rect.row + rect.rows) break;
       // A fact: it wraps under itself rather than being cut (24 § Input model).

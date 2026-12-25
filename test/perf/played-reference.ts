@@ -1,4 +1,5 @@
 /** T-M6-18: saved, played reference fortress used by the M6 performance gate. */
+import { EVERYTHING_WITH_REFUSE } from '../scenarios/script-commands';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { generatedSpec, type HeadlessGame } from '@app/headless';
@@ -110,7 +111,7 @@ export function buildPlayedReference(observe?: (w: TestWorld) => void): { world:
   for (let k = 0; k < 2; k += 1) {
     const tiles = firstZone(w, 'stockpile', used, 16, wagon.x + k * 8, wagon.y + 8);
     const id = w.zone('stockpile', tiles);
-    apply(w, { type: 'SetStockpileFilter', zoneId: id, filter: 'everything' });
+    apply(w, { type: 'SetStockpileFilter', zoneId: id, filter: EVERYTHING_WITH_REFUSE });
   }
   const farm = w.zone('farm_plot', firstZone(w, 'farm_plot', used, 16, wagon.x - 8, wagon.y + 12));
   for (let season = 0; season < 4; season += 1) apply(w, { type: 'SetPlotCrop', zoneId: farm, season, speciesId: 'barley' });

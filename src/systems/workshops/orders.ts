@@ -56,7 +56,7 @@ export function applyOrderCommand(op: WorkshopOperator, cmd: Command): CommandRe
     // 12 § Studies: a study's order changes only its priority; no order becomes one of a recipe not worked out.
     if (recipe === undefined || (!global && recipe.workshop !== op.typeOf(id))) return reject('precondition_failed');
     if ((recipe.study !== undefined) !== (before.recipe < 0) || (recipe.study === undefined && !op.studies.knowsRecipe(recipe.id))) return reject('precondition_failed');
-    const order = recipe.study !== undefined ? studyPriority(before, patch) : parseOrder(op, { ...before, ...patch }, recipe.id);
+    const order = recipe.study !== undefined ? studyPriority(before, patch) : parseOrder(op, { ...before, ...patch }, recipe.id, before.memorialDwarfId);
     if (order === 'bad_setting') return reject('bad_setting');
     if (order === null) return reject('precondition_failed');
     if (global) { op.ensureGlobalSerials(); order.serial = before.serial as number; }
@@ -122,7 +122,8 @@ function studyPriority(before: WorkOrder, patch: Record<string, unknown>): WorkO
   return { ...before, priority: priority as WorkOrder['priority'] };
 }
 
-function parseOrder(op: WorkshopOperator, raw: Record<string, unknown>, recipeId: string): WorkOrder | null | 'bad_setting' {
+/** `kept`: the dead dwarf an edited order names already, whom it may go on naming. */
+function parseOrder(op: WorkshopOperator, raw: Record<string, unknown>, recipeId: string, kept?: EntityId): WorkOrder | null | 'bad_setting' {
   const mode = raw['mode'] ?? 'once';
   const remaining = raw['remaining'] ?? raw['count'] ?? 1;
   const threshold = raw['threshold'] ?? 0;
@@ -139,9 +140,10 @@ function parseOrder(op: WorkshopOperator, raw: Record<string, unknown>, recipeId
     if (materials.has(filter)) filter = materials.index(filter);
     else if (!MATERIAL_CLASSES.includes(filter as (typeof MATERIAL_CLASSES)[number])) return 'bad_setting';
   } else if (filter !== null) return 'bad_setting';
-  const named = raw['memorialDwarfId'];
-  if (named !== undefined && (recipeId !== 'make_memorial_slab' || typeof named !== 'number' ||
-    !op.ctx.readers.of<BuildingsReader>('14').memorialEligible(named))) return null;
+  // 14 § Burial, A name on a slab: one slab for one dead dwarf.
+  const named = raw['memorialDwarfId'] ?? undefined;
+  if (named !== undefined && (recipeId !== 'make_memorial_slab' || typeof named !== 'number' || mode !== 'once' || remaining !== 1 ||
+    (named !== kept && !op.ctx.readers.of<BuildingsReader>('14').memorialFree(named)))) return null;
   // 12 § Work orders: a transform recipe makes nothing to count, so its order is `once` only; its
   // target type is one of input 0's alternatives.
   const recipe = op.recipe(recipeId);
@@ -167,6 +169,16 @@ function targetTypeOf(op: WorkshopOperator, raw: unknown, match: string | null):
     : typeof raw === 'number' && Number.isInteger(raw) && items.byIndex(raw) !== undefined ? raw : 0;
   if (index <= 0 || !match.split('|').includes(items.idOf(index))) return 'bad_setting';
   return index;
+}
+
+/** 14 § Burial, A name on a slab: the dwarf is at rest, so the orders for a slab in its name go, the one being worked at too. */
+export function dropMemorialOrders(op: WorkshopOperator, dwarfId: EntityId): void {
+  const at = (orders: readonly WorkOrder[]): number => orders.findIndex((order) => order.memorialDwarfId === dwarfId);
+  for (const id of [0, ...op.ctx.world.entities.with(C.Workshop)]) {
+    for (let index = at(id === 0 ? op.globalOrders : op.workshop(id)?.orders ?? []); index >= 0; index = at(id === 0 ? op.globalOrders : op.workshop(id)?.orders ?? [])) {
+      if (!applyOrderCommand(op, { type: 'RemoveWorkOrder', workshopId: id, index }).ok) break;
+    }
+  }
 }
 
 export function applyWorkerCommand(op: WorkshopOperator, cmd: Command): CommandResult {

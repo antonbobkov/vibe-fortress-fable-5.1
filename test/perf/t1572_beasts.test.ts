@@ -7,7 +7,7 @@
  *  - `gap`: the same with no door in the doorway: what the black hound does where nobody heeds its warning;
  *  - `help`: `iron5` again, with what the player can do about it besides (`HELP`);
  *  - `gate`: one squad stationed in the open doorway and on hold; the beast is struck as it stands before it, so it
- *    comes for them there; for one that throws or breathes nothing;
+ *    comes for them there, or throws or breathes at them (T-1593);
  *  - `out`: one squad sent from the hall to kill it as it stands before the open door;
  *  - `squad`: one squad (`T1572_SQUADS`, of `wild-squad-arena.ts`) sent to kill it as it comes, the door open.
  *
@@ -46,9 +46,6 @@ const HOUR: Readonly<Record<string, number>> = { dawn_troll: 18, black_hound: 19
 /** The hour the squad is sent out at in `help`: it waits behind the door until the sun is near. */
 const LATE: Readonly<Record<string, number>> = { dawn_troll: 2 };
 
-/** Those that strike only what they stand beside. */
-const MELEE: ReadonlySet<string> = new Set(['roc', 'old_root', 'black_hound', 'iron_boar']);
-
 /** What the player does besides sending soldiers, each tick of the fight: a burning bolt every two hours, which sets old root alight, and the ground under the rime wyrm. */
 const HELP: Readonly<Record<string, (w: TestWorld, beast: EntityId, engaged: boolean) => void>> = {
   old_root(w, beast, engaged) {
@@ -59,7 +56,7 @@ const HELP: Readonly<Record<string, (w: TestWorld, beast: EntityId, engaged: boo
   },
 };
 
-function visit(species: string, kind: 'doors' | 'open' | 'gap' | ArenaSquad, seed: number, help = false, gate: 'gate' | 'out' | null = null): Trial {
+export function visit(species: string, kind: 'doors' | 'open' | 'gap' | ArenaSquad, seed: number, help = false, gate: 'gate' | 'out' | null = null): Trial {
   const squad = kind === 'doors' || kind === 'open' || kind === 'gap' ? null : kind;
   const { w, door, dwarves } = beastHall({ seed: `t1572-${species}-${kind}-${seed}`, dwarves: squad === null ? 30 : 12, yard: 40, larder: 90, goats: 4, silver: [6, 30], crops: 80, logs: 30, locked: kind === 'doors', startTick: (SEASON[species] ?? 0) * DAYS_PER_SEASON * TICKS_PER_DAY + (HOUR[species] ?? 0) * TICKS_PER_HOUR, pool: species === 'rime_wyrm' });
   w.build('carpenter', w.index(YARD.x - 12, YARD.y, Z), 'oak');
@@ -111,7 +108,7 @@ function visit(species: string, kind: 'doors' | 'open' | 'gap' | ArenaSquad, see
     blood: last.blood, pain: last.pain, fight: last.struck < 0 ? 0 : end - last.struck };
 }
 
-function report(name: string, trials: readonly Trial[]): void {
+export function report(name: string, trials: readonly Trial[]): void {
   const outcomes = new Map<string, number>();
   for (const t of trials) outcomes.set(t.outcome, (outcomes.get(t.outcome) ?? 0) + 1);
   const kinds = [...new Set(trials.flatMap((t) => [...t.took.keys()]))].sort();
@@ -131,7 +128,7 @@ describe('T-1572: five more great beasts', () => {
       report(`${species}, squad iron5 with help`, Array.from({ length: N }, (_, k) => visit(species, 'iron5', k, true)));
     }, 3_000_000);
     for (const at of ['gate', 'out'] as const) {
-      it.runIf(KINDS.includes(at) && (at === 'out' || MELEE.has(species)))(`${species}, one squad at the door, ${at}`, () => {
+      it.runIf(KINDS.includes(at))(`${species}, one squad at the door, ${at}`, () => {
         for (const squad of SQUADS) report(`${species}, squad ${squad}, ${at}`, Array.from({ length: N }, (_, k) => visit(species, squad, k, false, at)));
       }, 3_000_000);
     }

@@ -31,6 +31,8 @@ export interface BuildingsStateV1 {
   burialAssignments?: [EntityId, EntityId][];
   /** 14 § Burial, Remains: the items ordered buried, in the order given; omitted when none. */
   remainsOrders?: EntityId[];
+  /** 14 § Burial, A name on a slab: the names ordered cut, `[slab item, dead dwarf]`, ascending slab; omitted when none. */
+  slabNames?: [EntityId, EntityId][];
   /** 14 § The drying rack: the day's weather so far (not clear at some hour; wet), kept while a rack is built. */
   rackDay?: { notClear: boolean; wet: boolean };
   /** 14 § Burial, The remembered: the hall's dead whose coffin or slab stands, in the order they were buried. */

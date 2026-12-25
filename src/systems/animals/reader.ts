@@ -42,12 +42,16 @@ export interface AnimalsReader {
   hiveFlowers(id: EntityId): number;
   /** The combs lying in a hive. */
   hiveCombs(id: EntityId): number;
-  /** Whether a species is dangerous: a surface species that is not timid and hunts or attacks dwarves. */
+  /** Whether a species is told as a danger: a surface species that attacks dwarves, by itself or on its ground (§ Registrations). */
   isDangerous(species: number | string): boolean;
+  /** Whether a dangerous species comes for dwarves by itself, not only for whoever walks onto its ground. */
+  huntsDwarves(species: number | string): boolean;
   /** The species' habit (`habits.md`), with its own way of it; undefined for none (`08` § Habits). */
   habit(species: number | string): Habit | undefined;
   /** `08` § Habits, `nest`: each nest tree with how many things lie in it, from the first brought there until the tree is felled. */
   nests(): ReadonlyMap<TileIndex, number>;
+  /** `08` § Habits, works_terrain: each tile of the beavers' dams, the wall on the bed and the floor on it, with whether it is part of a row from bank to bank. */
+  dams(): ReadonlyMap<TileIndex, boolean>;
   /** `08` § Bestiary: every species of the region and of each breached cavern, and any other that has been seen, with what the hall has learned of it. */
   bestiary(): BestiaryRow[];
   /** `08` § Vermin: it lives on what the hall leaves about. */

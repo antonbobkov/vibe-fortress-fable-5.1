@@ -295,6 +295,8 @@ export const HERD_RING_RADIUS = 2;
 export const DAM_HALL_RADIUS = 8;
 /** `08` § Habits, works_terrain: no dam this near the map's edge, where the brook comes in and goes out. */
 export const DAM_EDGE_TILES = 4;
+/** `08` § Habits, works_terrain: two banks that ground joins within this many tiles are one, and no dam is laid between them (*unmeasured*). */
+export const DAM_ROUND_TILES = 8;
 /** `08` § Habits, passage: the chance that a season of the habit has its passage (*unmeasured*). */
 export const PASSAGE_PERMILLE = 700;
 /** `08` § Habits, passage: the passages' own stream, so no older draw moves. */

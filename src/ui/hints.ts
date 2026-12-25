@@ -1,6 +1,7 @@
 /** 24 § Hints; ui-keymap-and-screens.md § Hints. Presentation state is saved in the ui section. */
 import { C } from '@core/components';
 import { SKILL_MAX_LEVEL, TICKS_PER_DAY } from '@core/constants';
+import type { Command } from '@core/commands';
 import type { GameEvent } from '@core/events';
 import { Designation, TileFlag, TileKind } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
@@ -11,7 +12,8 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import { attacksFromRange } from '@systems/combat/threats';
 import type { ItemsReader } from '@systems/items';
-import type { JobsReader } from '@systems/jobs';
+import type { DwarvesReader } from '@systems/dwarves';
+import type { Job, JobsReader } from '@systems/jobs';
 import type { PlantsReader } from '@systems/plants';
 import { HAULER_WARNING_MIN_WORKERS, IDLE_HAULER_WARNING } from '@systems/jobs/constants';
 import { BUTCHER_ROT_LIMIT } from '@systems/foraging/constants';
@@ -21,6 +23,7 @@ import type { AnnouncementLog } from './announcements';
 import { HINT_ALERT_REPEAT_DAYS, HINT_CHECK_HOURS, HINT_FOOD_DAYS, HINT_FOOD_DAYS_PER_ITEM, QUALITY_HINT_TIER, THANE_HINT_DWARVES, WALK_HINT_ERRANDS, WALK_HINT_TILES } from './constants';
 import { itemName, studyHostOf, withArticle } from './messages';
 import { raidArrival, withRam } from './raid-lines';
+import { DESIGNATION_IDS, fortressReach } from './panels/designate';
 import { foodAtHand } from './food-at-hand';
 import { starvingShutIn } from './shut-in';
 import { anyPowderPileNearFire } from './powder-warning';
@@ -382,7 +385,7 @@ export class HintEngine {
     // A beast that hunts dwarves has come (08 § Registrations), or one has wounded a fortress dwarf.
     if (event.type === 'AnimalSpawned' && typeof fields['species'] === 'string') {
       const creatures = this.registry.table<{ id: string }>('creatures');
-      if (creatures.has(fields['species']) && readers.has('08') && readers.of<AnimalsReader>('08').isDangerous(fields['species'])) {
+      if (creatures.has(fields['species']) && readers.has('08') && readers.of<AnimalsReader>('08').huntsDwarves(fields['species'])) {
         // With no shelter yet the alert would only stop the work (19 § Hearth alert retreat): the hint says a hall comes first.
         this.markId(this.hasShelter(readers) ? 'hint_predator' : 'hint_predator_open');
       }
@@ -578,10 +581,26 @@ export class HintEngine {
     for (let i = 0; i < map.w * map.h * map.d; i++) if (map.designationAt(i) === Designation.Dig) return true;
     return false;
   }
+  /** The digs out of reach only until the digs before them are done: the inside of a room dug from its door. */
+  private waitsForDigs(readers: ReaderSet, jobs: readonly Job[]): ReadonlySet<number> {
+    const digs = jobs.flatMap((j) => {
+      const tile = j.producer === 'terrain' ? j.target.ref : -1;
+      const kind = tile < 0 ? undefined : DESIGNATION_IDS[readers.map.designationAt(tile)];
+      return kind === undefined ? [] : [{ id: j.id, tile, kind }];
+    });
+    if (digs.length === 0 || !readers.has('10')) return new Set();
+    const planned: Command[] = [];
+    for (const d of digs) planned.push({ type: 'Designate', kind: d.kind, tiles: [d.tile] });
+    const reach = fortressReach(readers, readers.of<DwarvesReader>('10').list(), planned);
+    const never = new Set(reach?.unreachable ?? digs.map((d) => d.tile));
+    return new Set(digs.filter((d) => !never.has(d.tile)).map((d) => d.id));
+  }
+
   private noPath(readers: ReaderSet): boolean {
     const since = new Map(this.ui.hintUnreachableSince);
-    const jobs = readers.has('11') ? readers.of<JobsReader>('11').list() : [];
-    this.ui.hintUnreachableSince = jobs.filter(j => j.state === 'blocked' && j.blockedReason === 'unreachable')
+    const jobs = readers.has('11') ? readers.of<JobsReader>('11').list().filter(j => j.state === 'blocked' && j.blockedReason === 'unreachable') : [];
+    const waits = this.waitsForDigs(readers, jobs);
+    this.ui.hintUnreachableSince = jobs.filter(j => !waits.has(j.id))
       .map((j): [number, number] => [j.id, since.get(j.id) ?? readers.calendar.tick]).sort((a, b) => a[0] - b[0]);
     return this.ui.hintUnreachableSince.some(([, tick]) => readers.calendar.tick - tick >= TICKS_PER_DAY);
   }

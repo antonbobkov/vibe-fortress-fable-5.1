@@ -296,6 +296,8 @@ describe('T-M1-14 announcements', () => {
       ArtifactStood: 'note',
       BearerSet: 'alert',
       ArtifactTakenUp: 'note',
+      // T-1593: 16 § Squads, giving ground.
+      SquadGaveGround: 'alert',
       ArtifactGained: 'note',
       ArtifactLost: 'note',
       BarrowDisturbed: 'alert',
@@ -324,7 +326,7 @@ describe('T-M1-14 announcements', () => {
       FortressShutOut: 'danger',
       AlertLocksHeld: 'note',
       AlertLocksCleared: 'note',
-      Buried: 'note', RemainsBuried: 'note',
+      Buried: 'note', RemainsBuried: 'note', SlabNamed: 'note',
       RoomQualityChanged: 'note',
       // T-M4-01: 07 § Registrations ("announcement `PlotNeedsSeeds` as a note").
       PlotNeedsSeeds: 'note',

@@ -43,14 +43,19 @@ function setup(seed: string, dwarves = 3) {
 const spawned = (species: string): GameEvent => ({ type: 'AnimalSpawned', id: 1, species });
 
 describe('T-273 the arrival of a dangerous species', () => {
-  it('is an alert for a bear and a lynx, a note for a deer', () => {
+  it('is an alert for a bear and a boar, a note for a deer and for a lynx or a badger, which let one be', () => {
     const f = setup('t273-alert');
     const log = new AnnouncementLog(strings, f.w.game.registry);
     log.register(f.w.game.world.registrations.announcements);
     const bear = log.announce(spawned('bear'), f.w.readers, 1);
     expect(bear?.severity).toBe('alert');
     expect(bear?.line.text).toBe('A bear has come to the valley.');
-    expect(log.announce(spawned('lynx'), f.w.readers, 2)?.severity).toBe('alert');
+    expect(log.announce(spawned('boar'), f.w.readers, 2)?.severity).toBe('alert');
+    // T-1601: a danger line is for what goes for dwarves.
+    const lynx = log.announce(spawned('lynx'), f.w.readers, 2);
+    expect(lynx?.severity).toBe('note');
+    expect(lynx?.line.text).toBe('A lynx has arrived.');
+    expect(log.announce(spawned('badger'), f.w.readers, 2)?.severity).toBe('note');
     const deer = log.announce(spawned('deer'), f.w.readers, 3);
     expect(deer?.severity).toBe('note');
     expect(deer?.line.text).toBe('A deer has arrived.');
@@ -95,11 +100,11 @@ describe('T-273 the arrival of a dangerous species', () => {
 
 describe('T-273 hints', () => {
   const log = (f: ReturnType<typeof setup>): AnnouncementLog => f.screen.log;
-  it('hint_predator follows the first dangerous arrival, not a deer', () => {
+  it('hint_predator follows the first arrival that hunts dwarves, not a deer, a lynx or a boar', () => {
     const f = setup('t273-predator');
     const ui = defaultUiState(z);
     const hints = new HintEngine(f.w.game.registry, ui, log(f));
-    hints.onEvents([spawned('deer'), { type: 'HourPassed', hour: 0 }], f.w.readers);
+    hints.onEvents([spawned('deer'), spawned('lynx'), spawned('badger'), spawned('boar'), { type: 'HourPassed', hour: 0 }], f.w.readers);
     expect(ui.hintsShown).not.toContain('hint_predator');
     hints.onEvents([spawned('bear'), { type: 'HourPassed', hour: 0 }], f.w.readers);
     // The flat fortress has no shelter: the hint that asks for a hall first (T-624).

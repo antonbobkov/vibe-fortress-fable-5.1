@@ -275,6 +275,14 @@ describe('T-533 presets, keys and leaving', () => {
     }
   });
 
+  it('on a wide screen the keys line ends with what a click does (T-1601)', () => {
+    const { s } = screen();
+    for (const [tab, says] of [['1', 'click a skill to add one'], ['2', 'click a row to add one'], ['3', 'click a row to add one']] as const) {
+      s.key(press(tab));
+      expect(lines(s, 137, 77).some((l) => l.includes('[+][-]') && l.trimEnd().endsWith(says)), tab).toBe(true);
+    }
+  });
+
   it('Esc after edits asks c_leave_embark, default No; without edits it leaves at once', () => {
     const { s, asked, back, answers } = screen();
     s.key(press('2'));

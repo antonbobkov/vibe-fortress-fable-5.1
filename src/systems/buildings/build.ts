@@ -285,6 +285,8 @@ export class BuildingStore {
 
   /** Told the footprint of every building that completes or goes (rooms recompute, T-M2-07). */
   onFootprintChanged: (tiles: readonly TileIndex[]) => void = () => {};
+  /** 14 § Burial, A name on a slab: the slabs of a material (0: any) a builder leaves lying for one that names a dwarf not yet at rest. */
+  slabsToLeave: (material: number) => readonly EntityId[] = () => [];
 
   constructor(host: BuildHost) {
     this.host = host;
@@ -1068,6 +1070,7 @@ export class BuildingStore {
       onWorkTick: (job, done, required) => this.onWorkTick(job as JobLike, done, required),
       extraStandTiles: (job) => this.extraStandTiles(job as JobLike),
       finishingStands: (job, stands) => this.finishingStands(job as JobLike, stands),
+      waitsOff: (_job, tile) => this.toBeShut(tile),
       onJobEvent: (event) => {
         if (event.type === 'JobClaimed' && event['jobType'] === 'build') {
           const id = event['target'] as EntityId;
@@ -1152,7 +1155,13 @@ export class BuildingStore {
         if (made !== undefined || jobs.exists(buildKey(id))) {
           // 12 § Cloth kept for dressings: a build that kept off the cloth takes it again once it is spare,
           // while nothing is reserved for it; until then it is looked at each tick.
-          if (made?.data['clothKept'] === true) {
+          if (row.tags.includes('memorial')) {
+            // 14 § Burial, A name on a slab: which slabs a builder leaves lying is looked at each tick until one is taken.
+            const idle = made !== undefined && made.workerId === 0 && made.inputs.every((input) => input.reserved.length === 0 && input.delivered.length === 0);
+            const leaves = (made?.data['leaves'] as readonly EntityId[] | undefined) ?? [];
+            if (idle && leaves.join() !== this.slabsToLeave(material).join()) sink?.cancelKey(buildKey(id), 'slab_changed');
+            else waiting.push(id);
+          } else if (made?.data['clothKept'] === true) {
             const idle = made.workerId === 0 && made.inputs.every((input) => input.reserved.length === 0 && input.delivered.length === 0);
             if (idle && !this.keepCloth(ctx, this.inputsFor(row, b.footprint.length, material, isOfBlocks(b)))) sink?.cancelKey(buildKey(id), 'cloth_spare');
             else waiting.push(id);
@@ -1162,7 +1171,9 @@ export class BuildingStore {
         if (this.awaitsSupport(b, row) || this.treesStanding(b) > 0) { waiting.push(id); continue; }
         const inputs = this.inputsFor(row, b.footprint.length, material, isOfBlocks(b));
         const clothKept = this.keepCloth(ctx, inputs);
-        if (clothKept) waiting.push(id);
+        const leaves = row.tags.includes('memorial') ? this.slabsToLeave(material) : [];
+        for (const input of leaves.length > 0 ? inputs : []) input.filter['excludeIds'] = leaves;
+        if (clothKept || row.tags.includes('memorial')) waiting.push(id);
         const plants = b.footprint.filter((t) => isClearablePlant(this.map.kindAt(t))).length;
         jobs.create(buildKey(id), {
           type: 'build',
@@ -1180,6 +1191,7 @@ export class BuildingStore {
             inputUnits: inputs.some((i) => i.count > 1),
             ...(plants > 0 ? { clearTicks: plants * CLEAR_PLANT_TICKS } : {}),
             ...(clothKept ? { clothKept: true } : {}),
+            ...(leaves.length > 0 ? { leaves } : {}),
           },
         });
       } else if (b.settings['deconstruct'] === true) {
@@ -1269,6 +1281,17 @@ export class BuildingStore {
     for (const t of b.footprint) {
       if (isClearablePlant(this.map.kindAt(t))) this.host.services.terrain.clearPlant?.(t, this.host.shrubReady(t));
     }
+  }
+
+  /**
+   * Whether a wall or a fortification is still to stand on this tile. Two builders side by side in a line of walls,
+   * each on the tile of the other's, once waited for one another until one of them went to bed.
+   */
+  private toBeShut(tile: TileIndex): boolean {
+    const b = this.get(this.map.buildingAtTile(tile));
+    if (b === undefined || b.state === 'built') return false;
+    const row = this.row(b.type);
+    return row.category === 'construction' && this.sealsTile(b, row, tile);
   }
 
   /**

@@ -521,6 +521,24 @@ export interface Squad {
   barracksZoneId: EntityId;
   /** The stance every member takes (`16` § Squads, `SetSquadStance`); absent: `pursue`, which is never stored. */
   stance?: 'hold' | 'pursue';
+  /**
+   * `16` § Squads, giving ground: the foe the squad on hold gave ground to, the last tick it had a line of fire to
+   * a post, and each member's post and the tile it stands on instead. Absent: it keeps its posts.
+   */
+  cover?: { foe: EntityId; seen: Tick; tiles: [member: EntityId, post: TileIndex, tile: TileIndex][] };
+  /** The party, or the lone foe, the log last told of the squad giving ground to; absent: none yet. */
+  coverTold?: EntityId;
+  /**
+   * `16` § Squads, going together: the creature of the kill order the squad gathers for, the tick the first of it came
+   * within sight, and whether it has gone in (`closed`), after which it waits no more. Absent: nobody is there yet.
+   */
+  muster?: { targetId: EntityId; since: Tick; closed?: true };
+  /**
+   * `16` § Squads, standing by the wounded: the member who lies out in the open, the tick the squad began to stand by,
+   * who of it carries him home, and whether it stands by no more (`over`: the watch is out, or a new order came).
+   * Absent: nobody of the squad lies out.
+   */
+  standBy?: { memberId: EntityId; since: Tick; bearerId?: EntityId; over?: true };
 }
 
 export interface Party {
@@ -546,6 +564,8 @@ export interface Party {
   morale?: number;
   /** 18 § Party AI, Heard of the gateway (T-1562): somebody else goes ahead of its captains; absent: no. */
   wary?: true;
+  /** 18 § Morale: the hall's traps that have shaken a wary party, once each; absent: none. */
+  trapsMet?: EntityId[];
   /** The loss of the last captain has been taken from morale (once); absent: not yet. */
   captainLost?: boolean;
   /** Animal loot has no Position while held; this records its individual carrier. */
@@ -842,6 +862,11 @@ export interface Hostile {
   moraleLoss?: number;
   /** 18 § Morale, Nerve: this raider has lost its nerve and runs for its edge; absent: no. */
   nerveLost?: boolean;
+  /**
+   * 18 § Party AI, Left behind: its party went home while it lay senseless. The last tick it lay so, from which its
+   * own time to leave the map runs. Absent: no.
+   */
+  leftBehind?: Tick;
   /** Stable exit and progress clock for the current retreat; absent in older saves. */
   retreat?: { stateSince: Tick; goalTile: TileIndex; bestDistance: number; progressSince: Tick };
   /** 18 § Siege breakers, the rockgnaw (T-825): the tick it slipped its chain; it is nobody's now (`partyId` 0). Absent: chained, or not a rockgnaw. */

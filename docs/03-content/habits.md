@@ -33,7 +33,7 @@ What an animal does that no other does: one thing a player can see, and a line t
 
 The parameters:
 
-- `target`, the classes in the order it prefers them: `loose_food` (food indoors that is in no barrel, pot or bag and on no table), `shiny` (an item outdoors worth `worth` ☼ or more that a thief could carry), `meat` (meat outdoors), `body` (a corpse outdoors, a dwarf's too), `refuse` (bones, skulls and rotten food outdoors), `metal_bar` (a bar of one of `metals` it can reach), `metal_door` (a built door or hatch of one of `metals`), `fish` (water with a fish left in it, from its bank), `smell` (every smokehouse; with none, every butcher's shop with a body in it; with none, every body and every rotten thing that lies about), `food` (food anywhere that is in no container) and `goods` (a thing worth `worth` ☼ or more that a thief could carry, indoors or out).
+- `target`, the classes in the order it prefers them: `loose_food` (food indoors that is in no barrel, pot or bag and on no table), `shiny` (a craft or a gem outdoors, light and worth `worth` ☼ or more: small bright things, and no meal), `meat` (meat outdoors), `body` (a corpse outdoors, a dwarf's too), `refuse` (bones, skulls and rotten food outdoors), `metal_bar` (a bar of one of `metals` it can reach), `metal_door` (a built door or hatch of one of `metals`), `fish` (water with a fish left in it, from its bank), `smell` (every smokehouse; with none, every butcher's shop with a body in it; with none, every body and every rotten thing that lies about), `food` (food anywhere that is in no container) and `goods` (a thing worth `worth` ☼ or more that a thief could carry, indoors or out).
 - `act`: `eat` (one unit), `nest` (carries it to its nest tree), `carry_off` (carries it off the map and comes back in), `strip` (the body becomes its bones, and what it wore lies on the tile), `pilfer` (food it eats, anything else it carries off and drops outdoors, at most `scatters` tiles away).
 - `work`, the ticks the act takes at the target (none when absent), and `rest`, the ticks from the end of one act to the start of the next.
 - `shy`, the tiles within which a dwarf or a big animal frightens it, in place of its perception.
@@ -49,7 +49,7 @@ The parameters:
 - `brings yes`: tame, it takes what it wants to the hall instead of eating it.
 - `startles`, what stirs the herd: `struck` (one of it is hit), `blast` (within `radius` tiles) or `foe` (a hostile or a hunting beast in sight within `radius`). `response`: `run` (`run` tiles in one line away; whoever is in the way takes a blow of `trample`) or `ring` (it closes up, and none flees while `holds` of it stand).
 - `order`, the quarry of a hungry one, the first kind first: `dwarves`, `tame`, `game`.
-- `every`, the days between two works; `fells`, how near its water it fells a tree; `most`, the dam tiles on one map.
+- `every`, the days between two works; `fells`, how near its water it fells a tree; `most`, the longest row of dam it lays, in tiles.
 - `seasons`, those with a passage; `crossing`, the days it takes; `follower`, the hunter that comes `drawnTimes` as readily while the herd is on the map.
 
 Every number is *unmeasured*.

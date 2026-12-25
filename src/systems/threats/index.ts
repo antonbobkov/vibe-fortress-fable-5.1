@@ -900,8 +900,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           // 18 § Morale: a trap that springs and does not miss shakes the party.
           if (P !== undefined) {
             const outcome = event['outcome'];
-            if (outcome !== 'miss' && outcome !== 'parried' && outcome !== 'blocked') shakeByTrap(P);
-            if (outcome === 'caged' && P.captainIds?.includes(cId) === true && this.ownTrap(Number(event['trapId'] ?? 0), ctx)) this.heardOfTraps.add(P.civ);
+            const own = this.ownTrap(Number(event['trapId'] ?? 0), ctx) ? Number(event['trapId']) : 0;
+            if (outcome !== 'miss' && outcome !== 'parried' && outcome !== 'blocked') shakeByTrap(P, own);
+            if (outcome === 'caged' && P.captainIds?.includes(cId) === true && own !== 0) this.heardOfTraps.add(P.civ);
             if (outcome === 'caged') countCasualty(P, H, 'caged', ctx.tick);
             checkPartyCasualties(H.partyId, P, ctx);
           }

@@ -77,7 +77,7 @@ export class Signals {
     }
     for (const id of host.entities.with(C.Wild)) {
       const c = host.entities.get(id, C.Creature);
-      if (c === undefined || c.cagedIn || !host.facts.isDangerous(c.species) || this.calledOut.has(id)) continue;
+      if (c === undefined || c.cagedIn || !host.facts.alarms(c.species) || this.calledOut.has(id)) continue;
       targets.push({ id, at: tileOf(host, id), cause: 'dangerous' });
     }
     if (targets.length === 0) return;

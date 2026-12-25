@@ -75,6 +75,7 @@ const DOCUMENTED: readonly { event: string; severity: 'note' | 'alert' | 'danger
   { event: 'FortressShutOut', severity: 'danger', doc: '14' },
   { event: 'Buried', severity: 'note', doc: '14' },
   { event: 'RemainsBuried', severity: 'note', doc: '14' },
+  { event: 'SlabNamed', severity: 'note', doc: '14' },
   { event: 'RoomQualityChanged', severity: 'note', doc: '14' },
   // `15` § Registrations ("`SulkHappened` (note or alert per kind)": the registry carries both).
   { event: 'SulkHappened', severity: 'note', doc: '15' },

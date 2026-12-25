@@ -16,7 +16,7 @@ import { contentRegistry } from '@content/loader';
 import { EmbarkSession } from '@systems/embark';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import { TestWorld } from './test-world';
-import { command } from './script-commands';
+import { command, EVERYTHING_WITH_REFUSE } from './script-commands';
 
 export function createHomesteadEmbarkSession(registry: Registry, seed: string): EmbarkSession {
   const session = new EmbarkSession(registry, seed, 0);
@@ -202,7 +202,7 @@ export function runHomesteadYear(w: TestWorld): void {
     tiles: spTiles,
   }).ok).toBe(true);
   const spId = bSystem.lastCreatedZone;
-  command(w, { type: 'SetStockpileFilter', zoneId: spId, filter: 'everything' });
+  command(w, { type: 'SetStockpileFilter', zoneId: spId, filter: EVERYTHING_WITH_REFUSE });
   command(w, { type: 'SetStockpileContainers', zoneId: spId, wants: { barrel: 1, bag: 4, bin: 4 } });
 
   // 4. Dump zone

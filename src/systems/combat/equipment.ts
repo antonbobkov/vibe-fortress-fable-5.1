@@ -19,8 +19,8 @@ import {
   ARTIFACT_CLAIM_BONUS,
   KIT_LOCKS_NODE_LIMIT,
   QUALITY_COMBAT_MULT,
-  SOLDIER_AMMO,
 } from './constants';
+import { ammoOf, shareAmmunition, supplyOf } from './ammunition';
 import { getSkill } from './melee';
 import { channelPower, isChannelRow, spellOfItem } from '@systems/magic/cast';
 import { CASTER_VIALS, ENCHANT_CLAIM_BONUS } from '@systems/magic/constants';
@@ -70,6 +70,8 @@ export interface ItemDefRow {
   readonly tags?: readonly string[];
 }
 
+/** More than any weapon's score: how well a launcher is supplied decides before its class, metal and quality. */
+const SUPPLY_SCORE = 10_000;
 /** 25 § Vials: the tag that makes an item a caster's fuel. */
 const RUNE_FUEL = 'rune_fuel';
 /** 25 § Draughts: the tag of a draught a squad may carry. */
@@ -561,10 +563,14 @@ export function kitPool(ctx: TickContext, previous?: KitPool): KitPool {
   return { items, total };
 }
 
-/**
- * Re-equip an individual soldier according to squad preferences.
- */
-export function reequipSoldier(
+/** Re-equip an individual soldier according to squad preferences; its squad then shares its ammunition. */
+export function reequipSoldier(ctx: TickContext, squad: Squad, soldierId: EntityId): void {
+  lookAtKit(ctx, squad, soldierId);
+  shareAmmunition(ctx, squad);
+}
+
+/** One member's look at its gear, ammunition aside. */
+function lookAtKit(
   ctx: TickContext,
   squad: Squad,
   soldierId: EntityId,
@@ -614,15 +620,23 @@ export function reequipSoldier(
   // 1. Weapon selection. A runecaster first claims the strongest channel, whatever the squad
   // prefers (25 § Channels); holding one, it looks for no other weapon.
   const holdsChannel = keepsWeapon ? channelScore(ctx, equip.weapon) >= 0 : runecasterClaimsChannel(ctx, squad, soldierId, equip, pool, channelAllowed);
-  const currentWeaponScore = equip.weapon !== 0 && entities.alive(equip.weapon)
-    ? scoreWeapon(registry, entities, equip.weapon, preferredWeaponClass, isRanged, drill)
-    : -1;
+  // A launcher with something to shoot comes before one without, whatever the squad prefers (T-1597).
+  const supply = new Map<string, number>();
+  const weaponScore = (itemId: EntityId): number => {
+    const sc = scoreWeapon(registry, entities, itemId, preferredWeaponClass, isRanged, drill);
+    const ammo = isRanged && sc >= 0 ? ammoOf(entities, registry, itemId) : undefined;
+    if (ammo === undefined) return sc;
+    let level = supply.get(ammo);
+    if (level === undefined) supply.set(ammo, level = supplyOf(ctx, squad, soldierId, ammo, pool()));
+    return sc + level * SUPPLY_SCORE;
+  };
+  const currentWeaponScore = equip.weapon !== 0 && entities.alive(equip.weapon) ? weaponScore(equip.weapon) : -1;
   let bestWeaponId = equip.weapon;
   let bestWeaponScore = currentWeaponScore;
 
   for (const itemId of holdsChannel || keepsWeapon ? [] : free()) {
     if (!isAvailableItem(entities, itemId) || neededCivilianTool(ctx, itemId) || !canWieldWeapon(ctx, soldierId, itemId) || !oneHandFree(itemId)) continue;
-    const sc = scoreWeapon(registry, entities, itemId, preferredWeaponClass, isRanged, drill);
+    const sc = weaponScore(itemId);
     if (sc > bestWeaponScore) {
       bestWeaponScore = sc;
       bestWeaponId = itemId;
@@ -631,6 +645,15 @@ export function reequipSoldier(
 
   if (bestWeaponId !== equip.weapon && bestWeaponId !== 0) {
     if (equip.weapon !== 0 && entities.alive(equip.weapon)) {
+      // What the old launcher shot goes back to stock with it.
+      const old = isRanged ? ammoOf(entities, registry, equip.weapon) : undefined;
+      if (old !== undefined && old !== ammoOf(entities, registry, bestWeaponId)) {
+        const type = registry.table('items').index(old);
+        for (const itemId of pool()) {
+          const item = entities.get(itemId, C.Item);
+          if (item?.type === type && item.carriedBy === soldierId && item.ownerId === soldierId) dropItemAtBarracks(ctx, itemId, squad.barracksZoneId, soldierId);
+        }
+      }
       dropItemAtBarracks(ctx, equip.weapon, squad.barracksZoneId, soldierId);
     }
     claimKit(ctx, bestWeaponId, soldierId);
@@ -644,7 +667,6 @@ export function reequipSoldier(
 
   // 2. Shield selection (two-handed/shield exclusion)
   const itemsTable = registry.table<ItemDefRow>('items');
-  const weaponsTable = registry.table<WeaponDefRow>('weapons');
   const isTwoHanded = weaponHands(entities, registry, equip.weapon) === 2;
 
   if (isTwoHanded || !canWield(ctx, soldierId, 2)) {
@@ -726,7 +748,7 @@ export function reequipSoldier(
     }
   }
 
-  // 4. Ranged specific: quiver and SOLDIER_AMMO, for a borne launcher in any squad
+  // 4. A quiver for a ranged member, or for a borne launcher in any squad; the ammunition is the squad's to share out (`shareAmmunition`)
   if (isRanged || keepsWeapon) {
     // Quiver
     if ((equip.quiver === 0 || !entities.alive(equip.quiver)) && (isRanged || ammoOf(entities, registry, equip.weapon) !== undefined)) {
@@ -739,42 +761,6 @@ export function reequipSoldier(
             claimKit(ctx, itemId, soldierId);
             equip.quiver = itemId;
             break;
-          }
-        }
-      }
-    }
-
-    // Ammunition claiming
-    if (equip.weapon !== 0 && entities.alive(equip.weapon)) {
-      const wItem = entities.get(equip.weapon, C.Item);
-      const itemRow = wItem ? itemsTable.byIndex(wItem.type) : undefined;
-      const wRow = itemRow ? weaponsTable.byId(itemRow.id) : undefined;
-      const wantedAmmo = wRow?.launcher?.ammo;
-      if (wantedAmmo) {
-        let currentAmmoCount = 0;
-        for (const itemId of pool()) {
-          const it = entities.get(itemId, C.Item);
-          if (it && it.carriedBy === soldierId && it.count > 0) {
-            const row = itemsTable.byIndex(it.type);
-            if (row?.id === wantedAmmo) {
-              currentAmmoCount += it.count;
-            }
-          }
-        }
-
-        const needed = SOLDIER_AMMO - currentAmmoCount;
-        if (needed > 0) {
-          let toClaim = needed;
-          for (const itemId of free()) {
-            if (toClaim <= 0) break;
-            if (!isAvailableItem(entities, itemId)) continue;
-            const it = entities.get(itemId, C.Item);
-            if (!it) continue;
-            const row = itemsTable.byIndex(it.type);
-            if (row?.id === wantedAmmo && it.count > 0) {
-              claimKit(ctx, itemId, soldierId);
-              toClaim -= it.count;
-            }
           }
         }
       }
@@ -899,9 +885,10 @@ export function reequipSquad(ctx: TickContext, squadId: EntityId, pooled?: KitPo
   if (!squad) return;
   let pool = kitPool(ctx, pooled);
   for (const m of squad.members) {
-    reequipSoldier(ctx, squad, m, pool);
+    lookAtKit(ctx, squad, m, pool);
     pool = kitPool(ctx, pool);
   }
+  shareAmmunition(ctx, squad, pool);
 }
 
 /**
@@ -920,13 +907,6 @@ function weaponHands(entities: EntityStore, registry: Registry, itemId: EntityId
   const item = itemId === 0 ? undefined : entities.get(itemId, C.Item);
   const row = item === undefined ? undefined : registry.table<ItemDefRow>('items').byIndex(item.type);
   return row === undefined ? 0 : registry.table<WeaponDefRow>('weapons').byId(row.id)?.hands ?? 0;
-}
-
-/** The ammunition a launcher shoots; undefined for anything else. */
-function ammoOf(entities: EntityStore, registry: Registry, itemId: EntityId): string | undefined {
-  const item = itemId === 0 ? undefined : entities.get(itemId, C.Item);
-  const row = item === undefined ? undefined : registry.table<ItemDefRow>('items').byIndex(item.type);
-  return row === undefined ? undefined : registry.table<WeaponDefRow>('weapons').byId(row.id)?.launcher?.ammo;
 }
 
 /** The labor whose workers hold a tool of this item category themselves (a pick, an axe), or null. */

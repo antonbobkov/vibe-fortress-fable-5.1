@@ -35,6 +35,8 @@ export const REEQUIP_CHECK_DAYS = 3;
 /** 16 § Equipment, the kit handed in: the most tiles searched for whether a dwarf stands behind the locks. */
 export const KIT_LOCKS_NODE_LIMIT = 16384;
 export const SOLDIER_AMMO = 25;
+/** § Equipment: a launcher with fewer shots than this for its member gives way to one with more (*unmeasured*). */
+export const AMMO_SUPPLIED = 5;
 export const ARMOR_MIN_SPEED_PERCENT = 60;
 export const CREATURE_ATTRIBUTE_DEFAULT = 50;
 export const CREATURE_BASE_SKILL = 2;
@@ -68,6 +70,17 @@ export const CHARGE_KNOCK_TICKS = 50;
 export const CHARGE_REST_TICKS = 150;
 /** The charge: longer than this on one tile and the run is broken (*unmeasured*). */
 export const CHARGE_STOP_TICKS = 30;
+
+/** § Squads, giving ground: the most steps from its post at which a soldier on hold looks for a tile out of the foe's line (*unmeasured*). */
+export const COVER_STEPS = 10;
+/** Giving ground: a squad goes back once its foe has had no line of fire to its posts for this long (*unmeasured*). */
+export const COVER_RETURN_TICKS = 300;
+
+/** § Squads, going together: the longest the first within sight of a kill order's creature wait for the others; twice that while one is walking there (*unmeasured*). */
+export const MUSTER_WAIT_TICKS = 200;
+
+/** § Squads, standing by the wounded: how near its wounded a squad stands (*unmeasured*). */
+export const STAND_BY_TILES = 2;
 
 /** A creature under a `flee` effect walks to a tile this far from the effect's source (25 § Effects). */
 export const FLEE_EFFECT_TILES = 12;

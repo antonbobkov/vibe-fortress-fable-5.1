@@ -131,6 +131,17 @@ describe('08 § Habits, forage', () => {
     expect(tileOf(w, second)).toBeGreaterThanOrEqual(0);
   });
 
+  it('a magpie leaves a lavish meal where it lies, however fine it is (T-1601)', () => {
+    const w = arena('t1601-magpie');
+    noon(w);
+    w.carve(w.index(30, 20, Z), TileKind.Tree, materials.index('oak'));
+    const meal = item(w, 'lavish_meal', 'dimcap', w.index(22, 20, Z), 4);
+    const magpie = w.spawnCreature('magpie', w.index(20, 20, Z), 'wild');
+    w.step(1500);
+    expect(tileOf(w, meal)).toBe(w.index(22, 20, Z));
+    expect(acted(w, magpie)).toBeUndefined();
+  });
+
   it('hyenas take the body of a dwarf, and that is an alert', () => {
     const w = arena('t1566-hyena');
     w.until((t) => t.readers.calendar.hour === 22, 2 * TICKS_PER_DAY);

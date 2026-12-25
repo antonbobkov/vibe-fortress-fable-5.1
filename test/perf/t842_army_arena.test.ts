@@ -21,6 +21,10 @@
  * - `steel12+marks`, `iron12+marks`: twelve and four Proficient marksdwarves in helm, mail shirt and
  *   greaves with crossbows and 40 bolts each, all of the metal, one a squad, each behind a slit of the
  *   gatehouse (16, 20%); `steel10+6marks`: ten and six.
+ * `T842_STANCE=hold` puts every squad on hold (T-1593).
+ * `T842_BOLTS=<n>` makes the marksdwarves one squad with one stack of n bolts in the yard for all of them (T-1597), in
+ * place of 40 each at the slits. Its station is the gatehouse; with the gate locked they stand in the yard behind it,
+ * where few of them have a line of fire.
  * A suffix `@<skill>` sets the trained skill (`steel12@14`). Every melee squad is stationed at the
  * gatehouse mouth (`T842_POST=gate` stations it in the yard behind the gate instead).
  *
@@ -60,7 +64,9 @@ const FROM = Number(process.env['T842_FROM'] ?? 0);
 const THREATS = (process.env['T842_THREATS'] ?? 'p2-raid,p2-siege,p4-raid,p4-siege').split(',');
 const ARMIES = (process.env['T842_ARMIES'] ?? 'none,spears3,iron12,steel12,steel12+marks').split(',');
 const POST = process.env['T842_POST'] ?? 'mouth';
+const STANCE = process.env['T842_STANCE'] ?? 'pursue';
 const TRACE = process.env['T842_TRACE'] === '1';
+const BOLTS = Number(process.env['T842_BOLTS'] ?? 0);
 const Z = FLAT_TEST_SURFACE_Z;
 
 /** The fortress: 80 dwarves (people 16) and the goods and trade of a settled fortress, renown 60 (18 § Renown). */
@@ -178,7 +184,9 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
   }
   for (let k = 0; k < CIVILIANS; k++) civilians.push(w.spawnDwarf({ at: w.index(41 + k, 51, Z) }));
   for (let s = 0; s * 6 < soldiers.length; s++) makeSquad(w, `Guard ${s + 1}`, soldiers.slice(s * 6, s * 6 + 6), false, station);
-  marks.forEach((id, k) => { const [x, y] = MARK_POSTS[k]!; makeSquad(w, `Bolts ${k + 1}`, [id], true, w.index(x, y, Z)); });
+  if (BOLTS > 0 && marks.length > 0) makeSquad(w, 'Bolts', marks, true, w.index(47, 39, Z));
+  else marks.forEach((id, k) => { const [x, y] = MARK_POSTS[k]!; makeSquad(w, `Bolts ${k + 1}`, [id], true, w.index(x, y, Z)); });
+  if (STANCE === 'hold') for (const squadId of [...ent.with(C.Squad)]) w.game.world.applyCommand({ type: 'SetSquadStance', squadId, stance: 'hold' });
   w.step(1);
   const kitOf = (): Kit => {
     const m = spec.metal;
@@ -194,11 +202,13 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
     const tile = w.index(p.x, p.y, p.z);
     const m = spec.metal;
     equip(w, id, tile, { weapon: ['crossbow', m], head: ['helm', m], body: ['mail_shirt', m], legs: ['greaves', m] });
+    if (BOLTS > 0) continue;
     const quiver = w.spawnItem('bolt', m, tile, 40, 1);
     w.items.attachToCarrier(quiver, id);
     w.items.setOwner(quiver, id);
     ent.add(id, C.Equipment, { ...ent.get(id, C.Equipment)!, quiver });
   }
+  if (BOLTS > 0) w.spawnItem('bolt', spec.metal, w.index(47, 45, Z), BOLTS, 1);
   // Let the soldiers reach their posts before the party comes.
   w.step(200);
 

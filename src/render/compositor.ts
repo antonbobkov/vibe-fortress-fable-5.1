@@ -240,6 +240,10 @@ export class Compositor {
   /** A hidden beast's eyes; a nest in its tree, and its colour with something in it and with nothing. */
   private readonly eyesGlyph: number;
   private readonly nestGlyph: number;
+  /** The top of a beavers' dam: its glyph, its logs' colour and the brook's behind them. */
+  private readonly damGlyph: number;
+  private readonly damFg: Rgb;
+  private readonly damBg: Rgb;
   private readonly nestFull: Rgb;
   private readonly nestEmpty: Rgb;
   private readonly registry: Registry;
@@ -326,6 +330,9 @@ export class Compositor {
     this.glyphOf = indexOf;
     this.eyesGlyph = indexOf(':');
     this.nestGlyph = indexOf('Ö');
+    this.damGlyph = indexOf('╪');
+    this.damFg = palette.color('meal_brown');
+    this.damBg = palette.color('water_bg');
     this.nestFull = palette.color('gold_yellow');
     this.nestEmpty = palette.color('nut_brown');
     this.edgeGlyphs = { east: indexOf('│'), south: indexOf('─'), corner: indexOf('┘'), hatch: indexOf('░') };
@@ -490,6 +497,7 @@ export class Compositor {
     if (mound) cell = { ...cell, bg: this.moundGreen };
     const nest = scene.monsters?.nest(i) ?? null;
     if (nest !== null) cell = { ...cell, glyph: this.nestGlyph, fg: nest > 0 ? this.nestFull : this.nestEmpty };
+    if (map.kindAt(i) === TileKind.Floor && (scene.monsters?.dam(i) ?? null) !== null) cell = { ...cell, glyph: this.damGlyph, fg: this.damFg, bg: this.damBg };
     let sky = false;
     if (map.kindAt(i) === TileKind.Open) {
       const before = this.skyCell;

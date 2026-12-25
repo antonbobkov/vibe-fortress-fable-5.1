@@ -69,7 +69,7 @@ import { removeLeavingEquipment } from '@systems/items/leaving';
 import type { DueParty } from '@systems/threats/reader';
 import { AnimalFacts } from './facts';
 import { dropIfDown, flierLanded, flierStruck, isFlier, roostColony, tickFlier } from './fliers';
-import { chunkCentre, fightNoise, hearsNoise, isHeavySleeperId, movementClassOf, packOf, strikeBack, tickAnimal, tileOf, wakeStruck, type BrainHost } from './brain';
+import { chunkCentre, fightNoise, hearsNoise, isHeavySleeperId, movementClassOf, packOf, senseless, strikeBack, tickAnimal, tileOf, wakeStruck, type BrainHost } from './brain';
 import { CONDITION_MAX, STARVE_TICKS, breedRadiusOk, conditionRise, isAdult, isDoorTile, pastureSide, stepOffDoor, thinkTame, type TameHost } from './tame';
 import { AnimalsProducer, productKey, slaughterKey, trainKey, type AnimalsProducerHost } from './producer';
 import { Hives } from './hives';
@@ -166,7 +166,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     told: (species, at, tick) => this.firstToday(species, tick) || this.dwarfTiles().some((t) => this.map.zOf(t) === this.map.zOf(at) &&
       Math.max(Math.abs(this.map.xOf(t) - this.map.xOf(at)), Math.abs(this.map.yOf(t) - this.map.yOf(at))) <= HERD_TOLD_RADIUS),
   });
-  readonly works = new Works({ firstToday: (species, tick) => this.firstToday(species, tick) });
+  readonly works = new Works();
   readonly passages = new Passages();
   /** `08` § Bestiary: what the hall has learned of the beasts of the land. */
   private bestiaryRef: Bestiary | null = null;
@@ -365,6 +365,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     ctx.register.announcement('SentryCalled', { severity: 'note', stringKey: 'announce.sentry.stranger' });
     ctx.register.announcement('HeraldGathered', { severity: 'alert', stringKey: 'announce.herald_gathered' });
     ctx.register.announcement('HabitActed', { severity: 'alert', stringKey: 'announce.animal_habit.body_taken', oneOf: { field: 'told', values: ['alert'] } });
+    ctx.register.announcement('HabitActed', { severity: 'alert', stringKey: 'announce.animal_habit.body_eaten', oneOf: { field: 'told', values: ['eaten'] } });
     ctx.register.announcement('HabitActed', { severity: 'alert', stringKey: 'announce.animal_habit.smell', oneOf: { field: 'told', values: ['smell'] } });
     ctx.register.announcement('HabitActed', { severity: 'note', stringKey: 'announce.animal_habit', keyField: 'told', oneOf: { field: 'told', values: ['eat', 'nest', 'carry_off', 'strip', 'pilfer', 'dam'] } });
     ctx.register.announcement('HerdMoved', { severity: 'alert', stringKey: 'announce.herd_moved', keyField: 'told', oneOf: { field: 'told', values: ['run', 'ring'] } });
@@ -374,7 +375,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     // `08` § Player-facing behavior: "A pack of wolves has arrived from the north" (note) (T-M7-10).
     // A dangerous surface species is an alert (08 § Player-facing behavior); the first row that matches wins.
     const dangerous: string[] = [];
-    for (let s = 1; s <= this.facts.size; s += 1) if (this.facts.isDangerous(s)) dangerous.push(this.facts.idOf(s));
+    for (let s = 1; s <= this.facts.size; s += 1) if (this.facts.alarms(s)) dangerous.push(this.facts.idOf(s));
     if (dangerous.length > 0) ctx.register.announcement('AnimalSpawned', { severity: 'alert', stringKey: 'announce.dangerous_arrived', oneOf: { field: 'species', values: dangerous } });
     ctx.register.announcement('AnimalSpawned', { severity: 'note', stringKey: 'announce.animal_spawned' });
     ctx.register.inspector('creature', { id: 'animal', order: 20 });
@@ -631,7 +632,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       animalCanCome: (id, tile) => {
         const creature = this.entities.get(id, C.Creature);
         const at = this.tileOf(id);
-        if (creature === undefined || creature.faction !== 'fortress' || creature.cagedIn || at < 0 || tile < 0) return false;
+        if (creature === undefined || creature.faction !== 'fortress' || creature.cagedIn || at < 0 || tile < 0 || senseless(this.tameHost, id)) return false;
         return this.readers.pathing.reachable(at, tile, this.entities.get(id, C.Motion)?.movementClass ?? 'walker');
       },
     };
@@ -926,6 +927,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   private errand(ctx: TickContext, id: EntityId, t: Tame, last: number): boolean {
     if (this.facts.habitOf(ctx.world.entities.get(id, C.Creature)?.species ?? 0)?.params.brings !== true) return false;
     const brain = this.brainOf(id);
+    // 17: unconscious, it neither sets out nor picks anything up; its errand waits.
+    if (senseless(brain, id)) return false;
     const was = this.errands.get(id);
     if (was?.state !== 'forage' && (t.slaughter || !isAdult(t, ctx.tick) || this.tameHost.calledIn() || ctx.world.entities.get(id, C.Creature)?.faction !== 'fortress')) return false;
     if (ctx.tick - last >= TAME_THINK_TICKS) {
@@ -1239,7 +1242,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
    * `08` § Fliers, colonies: the first hour a roost's drop tile is discovered and still under its ceiling,
    * its colony comes: for each species with a `creatures.md` § Roost colonies row of the roost's cavern,
    * `count` of them (one draw each) plus one for each `perPeril` steps of 18's schedule peril, hanging
-   * in the open tile over the drop tile. A roost is colonized once a game.
+   * in the open tile over the drop tile, whose level says which cavern it is. A roost is colonized once a game.
    */
   private colonize(ctx: TickContext): void {
     if (this.roosts.length === 0) return;
@@ -1250,7 +1253,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       const drop = this.roosts[k] as TileIndex;
       if (!map.validIndex(drop) || !map.hasFlag(drop, TileFlag.Discovered) || !roostCeilingOver(map, drop)) continue;
       this.colonized.add(k);
-      const z = map.zOf(drop);
+      // The cavern is the air the colony hangs in: a cavern's lowest floors lie just under its band.
+      const z = map.zOf(drop) + 1;
       const tier = CAVERN_BAND.findIndex((band) => z >= band[0] && z <= band[1]) + 1;
       if (tier <= 0) continue;
       for (const group of roostColony(this.brain, ctx, k, drop, tier, peril, (species, at) => this.spawnCreature(species, at))) {
@@ -1679,6 +1683,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     if (event.type === 'BuildingCompleted' || event.type === 'BuildingRemoved' || event.type === 'ZoneChanged') this.fortressNear = null;
     if (event.type === 'TilesChanged') {
       if (this.hoards.size > 0) this.spillHoards(ctx);
+      this.works.tilesChanged(this.brain, ctx, (event['tiles'] as readonly TileIndex[] | undefined) ?? []);
       // 07 has written its change to these tiles (a grazed tile cleared, or later regrown): their claims end.
       if (this.grazeEmitted.length > 0) {
         const changed = new Set((event['tiles'] as readonly TileIndex[] | undefined) ?? []);
@@ -2115,9 +2120,11 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       pastureRoom: () => this.pastureRoom(),
       // Worked out afresh: a read between ticks must not fill the tick's memo the brains use.
       pastureRest: (zoneId) => this.workOutRest(zoneId, new Set(this.readers.has('07') ? this.readers.of<PlantsReader>('07').bareSoil() : [])),
-      isDangerous: (s) => this.facts.isDangerous(asSpecies(s)),
+      isDangerous: (s) => this.facts.alarms(asSpecies(s)),
+      huntsDwarves: (s) => this.facts.huntsDwarves(asSpecies(s)),
       habit: (s) => this.facts.habitOf(asSpecies(s)),
       nests: () => this.nests(),
+      dams: () => this.works.tiles({ map: this.map, readers: this.readers }),
       bestiary: () => this.bestiary.rows(this.spawner),
       isVermin: (s) => this.facts.isVermin(asSpecies(s)),
       verminCount: () => this.infest.living(this.brain).length,

@@ -9,13 +9,17 @@ import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
 import type { GameEvent } from '@core/events';
 import { isSolidBottomed, type Map3D } from '@core/map3d';
-import type { TickContext } from '@core/system';
+import type { ReaderSetLike, TickContext } from '@core/system';
 import type { Alert, EntityId, TileIndex } from '@core/types';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { PathingReader } from '@core/readers';
-import { PERCEPTION_RADIUS } from './constants';
+import { PERCEPTION_RADIUS, STAND_BY_TILES } from './constants';
+import { shotAtSquads, stepCover, type Posted } from './cover';
 import { isCreatureHostile } from './factions';
-import { soldierReaches } from './threats';
+import { gathersFor, nearPrey, stepMuster } from './muster';
+import { carriesHome, standsBy, stepStandBy } from './stand-by';
+import { liesUnderFire } from '@systems/health/wounds';
+import { hasShotToHand, soldierReaches } from './threats';
 import { weaponOf } from './melee';
 import type { TargetManager } from './targets';
 import { soldierTrigger } from '@systems/magic/draughts';
@@ -45,10 +49,11 @@ export function isSquadEffectiveActive(squad: Squad, alert: Alert): boolean {
 
 /**
  * 16 § Squads, kill orders: whether a member goes out for a kill order: one that holds a weapon (a
- * weapon in hand or a tool that is one, 16 § Melee resolution's). An unarmed member stays back.
+ * weapon in hand or a tool that is one, 16 § Melee resolution's), and for a launcher something to shoot
+ * (T-1597). An unarmed member stays back. One already `out` that shoots its last arrow stays with its squad.
  */
-export function goesToKill(entities: Pick<EntityStore, 'get' | 'alive'>, registry: Registry, id: EntityId): boolean {
-  return weaponOf(entities, registry, id) !== null;
+export function goesToKill(entities: EntityStore, registry: Registry, id: EntityId, readers: ReaderSetLike | undefined, out = false): boolean {
+  return weaponOf(entities, registry, id) !== null && (out || readers === undefined || hasShotToHand(readers, entities, registry, id));
 }
 
 /**
@@ -56,20 +61,27 @@ export function goesToKill(entities: Pick<EntityStore, 'get' | 'alive'>, registr
  * an `off` squad on duty for its kill orders alone leaves its unarmed members at work. Without the
  * registry the squad's duty is the member's.
  */
-function memberOnDuty(entities: EntityStore, registry: Registry | undefined, squad: Squad, alert: Alert, id: EntityId): boolean {
+function memberOnDuty(entities: EntityStore, registry: Registry | undefined, squad: Squad, alert: Alert, id: EntityId, readers: ReaderSetLike | undefined, out: boolean): boolean {
   if (!isSquadEffectiveActive(squad, alert)) return false;
   if (registry === undefined || alert === 'watchful' || alert === 'hearth' || squad.mode === 'active' || squad.mode === 'train') return true;
-  return goesToKill(entities, registry, id);
+  return goesToKill(entities, registry, id, readers, out);
 }
 
-export function updateSquadDuty(entities: EntityStore, alert: Alert, registry?: Registry): void {
+/**
+ * `memberOnDuty`, and § Squads, standing by the wounded: whoever is out and stands by stays on duty, though the
+ * squad's kills are done, and the one who carries the wounded home is off it, whatever the alert.
+ */
+export function updateSquadDuty(entities: EntityStore, alert: Alert, registry?: Registry, readers?: ReaderSetLike): void {
   for (const squadId of entities.with(C.Squad)) {
     const squad = entities.get(squadId, C.Squad);
     if (squad === undefined) continue;
+    const hurt = readers !== undefined && squad.members.some((m) => entities.has(m, C.Patient));
     for (const memberId of squad.members) {
       const soldier = entities.get(memberId, C.Soldier);
       if (soldier !== undefined) {
-        const onDuty = memberOnDuty(entities, registry, squad, alert, memberId);
+        const stays = hurt && carriesHome(readers, squad, memberId) ? false
+          : soldier.onDuty && squad.standBy !== undefined && (readers === undefined || standsBy(readers, squad, memberId)) ? true : null;
+        const onDuty = stays ?? memberOnDuty(entities, registry, squad, alert, memberId, readers, soldier.onDuty);
         if (soldier.onDuty !== onDuty) {
           entities.add(memberId, C.Soldier, { ...soldier, onDuty });
         }
@@ -318,6 +330,7 @@ export function squadOrder(
   cmd: Command,
   emit: (event: GameEvent) => void,
   registry: Registry,
+  readers: ReaderSetLike,
 ): CommandResult {
   const squadId = cmd['squadId'] as EntityId;
   const squad = entities.get(squadId, C.Squad);
@@ -339,14 +352,16 @@ export function squadOrder(
     // unarmed stay at work. A squad already on duty takes it whole.
     for (const m of squad.members) {
       const soldier = entities.get(m, C.Soldier);
-      if (soldier !== undefined && !soldier.onDuty && goesToKill(entities, registry, m)) entities.add(m, C.Soldier, { ...soldier, onDuty: true });
+      if (soldier !== undefined && !soldier.onDuty && goesToKill(entities, registry, m, readers)) entities.add(m, C.Soldier, { ...soldier, onDuty: true });
     }
-    for (const m of squad.members) {
-      const soldier = entities.get(m, C.Soldier);
-      if (soldier?.onDuty && followsSquad(entities, m)) {
-        const first = squad.orders[0];
-        if (first?.kind === 'kill') targets.setTarget(m, first.targetId);
-      }
+    const first = squad.orders[0];
+    const sent = first?.kind !== 'kill' ? [] : squad.members.filter((m) => entities.get(m, C.Soldier)?.onDuty === true && followsSquad(entities, m));
+    if (first?.kind === 'kill' && sent.length > 0) {
+      // § Squads, going together: with some there and some not, nobody goes in yet; the squad's next step says who waits.
+      const near = sent.filter((m) => nearPrey(entities, m, first.targetId)).length;
+      const waits = near > 0 && near < sent.length && squad.stance !== 'hold' && gathersFor(entities, first.targetId) &&
+        !(squad.muster?.targetId === first.targetId && squad.muster.closed === true);
+      for (const m of sent) targets.setTarget(m, waits ? 0 : first.targetId);
     }
     emit({ type: 'SquadOrderIssued', squadId, order });
     return OK;
@@ -549,8 +564,13 @@ export function stepSquads(
   const entities = ctx.world.entities;
   const map = ctx.world.map;
 
-  updateSquadDuty(entities, alert, ctx.registry);
+  for (const squadId of entities.with(C.Squad)) {
+    const squad = entities.get(squadId, C.Squad);
+    if (squad !== undefined) stepStandBy(ctx, squad, alert, targets);
+  }
+  updateSquadDuty(entities, alert, ctx.registry, ctx.readers);
   holdPosts.clear();
+  const shotAt = shotAtSquads(ctx, targets);
 
   for (const squadId of entities.with(C.Squad)) {
     const squad = entities.get(squadId, C.Squad);
@@ -583,6 +603,26 @@ export function stepSquads(
 
     const currentOrder = squad.orders.length > 0 ? squad.orders[0] : undefined;
 
+    // § Squads, going together: who is within sight of a kill order's creature and holds back for the others.
+    // § Squads, standing by the wounded: a kill order waits while its creature is out of his sight.
+    const wounded = squad.standBy === undefined || squad.standBy.over === true ? 0 : squad.standBy.memberId;
+    const killWaits = wounded !== 0 && currentOrder?.kind === 'kill' && !nearPrey(entities, wounded, currentOrder.targetId);
+    const waiting = currentOrder?.kind === 'kill' && !killWaits ? stepMuster(ctx, squad, currentOrder.targetId, targets) : null;
+    if (currentOrder?.kind !== 'kill' && squad.muster !== undefined) delete squad.muster;
+
+    // § Squads, giving ground: where a squad on hold stands while a foe it cannot answer shoots at it.
+    let cover: ReadonlyMap<EntityId, TileIndex> | null = null;
+    if (squad.cover !== undefined || shotAt.has(squadId)) {
+      const posted: Posted[] = [];
+      for (const m of squad.stance === 'hold' && currentOrder?.kind !== 'kill' ? squad.members : []) {
+        const pos = entities.get(m, C.Position);
+        if (pos === undefined || entities.get(m, C.Soldier)?.onDuty !== true || entities.get(m, C.Body)?.conscious === false) continue;
+        const post = fixedPost(ctx, squadId, squad, m, map.index(pos.x, pos.y, pos.z), alert, currentOrder);
+        if (post !== null) posted.push({ id: m, post, up: followsSquad(entities, m) });
+      }
+      cover = stepCover(ctx, squadId, squad, posted, shotAt.get(squadId) ?? [], targets);
+    }
+
     for (const m of squad.members) {
       const soldier = entities.get(m, C.Soldier);
       if (!soldier || !soldier.onDuty) continue;
@@ -594,6 +634,8 @@ export function stepSquads(
       // A soldier serving a need, fleeing, retreating or in hospital is not the squad's to move
       // or to give a target, a kill target included; the squad resumes control on its return to duty.
       if (!followsSquad(entities, m)) continue;
+
+      const stands = wounded !== 0 && standsBy(ctx.readers, squad, m);
 
       // § Targeting, a breaker at work (T-839): with no kill order, a soldier whose launcher reaches
       // a hostile breaking a door or wall shoots it first, leaving a held target that is not one
@@ -610,10 +652,13 @@ export function stepSquads(
 
       // If already has an active target, keep engaging. A `hold` soldier with no kill order notes its
       // post: 16's attack step walks it back there while it cannot strike the target (§ Squads, T-502).
+      // One that stands by the wounded lets go a foe that is out of his sight and goes for nobody.
+      if (stands && targets.targetOf(m) !== 0 && !nearPrey(entities, wounded, targets.targetOf(m)) &&
+        entities.get(targets.targetOf(targets.targetOf(m)), C.Creature)?.faction !== 'fortress') targets.clearTarget(m);
       const activeTarget = targets.targetOf(m);
       if (activeTarget !== 0) {
-        if (soldier.stance === 'hold' && currentOrder?.kind !== 'kill') {
-          const post = fixedPost(ctx, squadId, squad, m, tileM, alert, currentOrder);
+        if (!stands && soldier.stance === 'hold' && currentOrder?.kind !== 'kill') {
+          const post = cover?.get(m) ?? fixedPost(ctx, squadId, squad, m, tileM, alert, currentOrder);
           if (post !== null) holdPosts.set(m, post);
         }
         continue;
@@ -621,7 +666,11 @@ export function stepSquads(
 
       // Kill order takes precedence. A target out of perception is walked toward, since the
       // targeting of 16 drops a target beyond perception (§ Squads).
-      if (currentOrder && currentOrder.kind === 'kill' && entities.alive(currentOrder.targetId)) {
+      if (currentOrder && currentOrder.kind === 'kill' && !(stands && killWaits) && entities.alive(currentOrder.targetId)) {
+        if (waiting?.has(m) === true) {
+          ctx.world.services.movement?.stopWalking(m);
+          continue;
+        }
         const posT = entities.get(currentOrder.targetId, C.Position);
         if (posT !== undefined && (Math.abs(posM.z - posT.z) > 2 ||
             Math.max(Math.abs(posM.x - posT.x), Math.abs(posM.y - posT.y)) > PERCEPTION_RADIUS)) {
@@ -672,6 +721,13 @@ export function stepSquads(
       }
 
       // No hostile in perception that it can come at: execute squad positioning
+      const by = stands ? entities.get(wounded, C.Position) : undefined;
+      if (by !== undefined) {
+        if (by.z !== posM.z || Math.max(Math.abs(by.x - posM.x), Math.abs(by.y - posM.y)) > STAND_BY_TILES || liesUnderFire(ctx.readers, m)) {
+          ctx.world.services.movement?.walkTo(m, map.index(by.x, by.y, by.z), 'combat', ctx);
+        } else ctx.world.services.movement?.stopWalking(m);
+        continue;
+      }
 
       let destTile: TileIndex | null = null;
       if (currentOrder?.kind === 'patrol') {
@@ -685,7 +741,7 @@ export function stepSquads(
           squad.patrol !== null && squad.patrol.length > 0) {
         destTile = advancePatrol(m, squad.patrol, tileM, patrolIndices);
       } else {
-        destTile = fixedPost(ctx, squadId, squad, m, tileM, alert, currentOrder);
+        destTile = cover?.get(m) ?? fixedPost(ctx, squadId, squad, m, tileM, alert, currentOrder);
       }
 
       if (destTile !== null && destTile !== tileM) {

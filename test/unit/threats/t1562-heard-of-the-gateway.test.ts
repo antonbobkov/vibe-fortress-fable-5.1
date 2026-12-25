@@ -12,7 +12,8 @@ import { TileKind } from '@core/map3d';
 import type { GameSystem, TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import { killCreature } from '@systems/health/tick';
-import { ARRIVAL_TICKS } from '@systems/threats/constants';
+import { ARRIVAL_TICKS, MORALE_TRAP, MORALE_TRAP_HEARD } from '@systems/threats/constants';
+import { moraleOf, shakeByTrap } from '@systems/threats/morale';
 import { arriveParty } from '@systems/threats/parties';
 import type { ThreatScheduleEntry } from '@systems/threats/schedule';
 import type { PendingArrivalState, PendingSpawnState, ThreatsStateV1 } from '@systems/threats/state';
@@ -75,6 +76,29 @@ describe('T-1562 heard of the gateway', () => {
     killCreature(ctxOf(later.w), party.leaderId, 'crushed', later.trap);
     later.w.step(10);
     expect(party.captainIds).not.toContain(party.leaderId);
+  });
+
+  it('a trap of the hall shakes a party that has heard more, once a trap; one that has not, as ever', () => {
+    const { w, trap } = hall('t1562-shaken');
+    const fresh = w.game.world.entities.get(raid(w, false), C.Party)!;
+    const wary = w.game.world.entities.get(raid(w, true), C.Party)!;
+    const start = moraleOf(wary);
+    shakeByTrap(fresh, trap);
+    expect(start - moraleOf(fresh)).toBe(MORALE_TRAP);
+    shakeByTrap(wary, trap);
+    expect(start - moraleOf(wary)).toBe(MORALE_TRAP_HEARD);
+    shakeByTrap(wary, trap);
+    expect(start - moraleOf(wary)).toBe(MORALE_TRAP_HEARD + MORALE_TRAP);
+    // A trap that is not the hall's, an old one of a ruin: nobody told of it.
+    shakeByTrap(wary);
+    expect(start - moraleOf(wary)).toBe(MORALE_TRAP_HEARD + 2 * MORALE_TRAP);
+  });
+
+  it('the trap itself tells the party so', () => {
+    const { w, trap } = hall('t1562-tells');
+    const party = w.game.world.entities.get(raid(w, true), C.Party)!;
+    w.until(() => party.trapsMet !== undefined, 6_000);
+    expect(party.trapsMet).toEqual([trap]);
   });
 
   it('a siege\'s captains wait at the edge for the one who goes ahead', () => {

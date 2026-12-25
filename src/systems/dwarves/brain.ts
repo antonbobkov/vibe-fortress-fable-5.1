@@ -30,6 +30,7 @@ import { PATIENT_SUMMON_PRIORITY } from '@systems/jobs/constants';
 import type { CombatReader } from '@systems/combat/reader';
 import { HARMLESS_FIGHT_TICKS, PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { fleeSource, stepFled } from '@systems/combat/fled';
+import { standsBy } from '@systems/combat/stand-by';
 import { hasShotToHand, hostileReaches, soldierReaches, walksTo } from '@systems/combat/threats';
 
 /** "Idle dwarves are shown as 'No job' in the units panel." */
@@ -807,10 +808,22 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     // below their marks, or with none takes a turn off its post (`reliefTurn`), and comes back to a
     // new watch; one that left its post for a need starts a new watch on its return.
     const ordered = onWatch(ctx, id, alert);
+    // T-1599: at Calm a kill order holds a soldier from when it sets out; hungry or thirsty, it eats and drinks first.
+    if (ordered && alert === 'calm' && b.watchSince === undefined && n !== undefined && !hasHostileInSight(ctx, id)) {
+      for (const want of wants) {
+        if ((want === 'hunger' || want === 'thirst') && host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), safeTarget)) {
+          host.setCombatTarget(id, 0);
+          return;
+        }
+      }
+    }
     if (!ordered) {
       delete b.watchSince;
       delete b.watchLeft;
     } else if (b.watchSince === undefined) b.watchSince = ctx.tick;
+    // T-1603: who stands by the squad's wounded begins a watch of its own there.
+    const stoodSince = standsBySince(ctx, id);
+    if (stoodSince >= 0 && b.watchSince !== undefined && b.watchSince < stoodSince) b.watchSince = stoodSince;
     // T-1555: by turns, and not while a raid is near: a raider on the stair above is out of sight, and all began their watch with the alert.
     let raidMemo: boolean | undefined;
     const raid = (): boolean => (raidMemo ??= raiderNear(ctx, id));
@@ -916,15 +929,37 @@ export const WATCH_TICKS = WATCH_HOURS * TICKS_PER_HOUR;
 
 /**
  * Whether the soldier stands a watch: its squad has an explicit order (`station`, `patrol`, `follow`,
- * `kill`) under a `watchful` or `hearth` alert, the order that holds its wants back (step 5).
+ * `kill`) under a `watchful` or `hearth` alert, the order that holds its wants back (step 5). Under
+ * `calm` a kill order does the same (T-1599), while the soldier can go to the creature.
  */
 export function onWatch(ctx: TickContext, id: EntityId, alert?: string): boolean {
   if (!ctx.readers.has('16')) return false;
   const combat = ctx.readers.of<CombatReader>('16');
-  if ((alert ?? combat.alert()) === 'calm') return false;
   const squad = combat.squadOf(id);
+  // T-1603: standing by the squad's wounded holds a soldier as an order does.
+  if (standsBySince(ctx, id) >= 0) return true;
+  if ((alert ?? combat.alert()) === 'calm') {
+    const order = squad?.orders[0];
+    return order?.kind === 'kill' && squad?.stance !== 'hold' && canGoTo(ctx, id, order.targetId);
+  }
   return squad !== undefined &&
     (squad.station !== null || (squad.patrol !== null && squad.patrol.length > 0) || squad.orders.length > 0);
+}
+
+/** Since when the soldier stands by its squad's wounded (16 § Squads, T-1603); -1 while it does not. */
+function standsBySince(ctx: TickContext, id: EntityId): number {
+  const squad = ctx.readers.has('16') ? ctx.readers.of<CombatReader>('16').squadOf(id) : undefined;
+  return squad?.standBy !== undefined && standsBy(ctx.readers, squad, id) ? squad.standBy.since : -1;
+}
+
+/** Whether a soldier can set out for a creature: it is on the map, and the soldier can walk to it or it flies. */
+function canGoTo(ctx: TickContext, id: EntityId, other: EntityId): boolean {
+  const { entities, map } = ctx.world;
+  const p = entities.get(id, C.Position);
+  const q = entities.get(other, C.Position);
+  if (p === undefined || q === undefined || !entities.alive(other)) return false;
+  if (entities.get(other, C.Motion)?.movementClass === 'flier' || !ctx.readers.has('pathing')) return true;
+  return walksTo(ctx.readers, entities, id, map.index(p.x, p.y, p.z), map.index(q.x, q.y, q.z));
 }
 
 /**

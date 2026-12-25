@@ -439,12 +439,12 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 | `[c]` | creature or item view: center on it |
 | `[f]` | creature or item view: follow on or off |
 | `[p]` | a tame grazer's view: choose its pasture |
-| `[b]` | the view of a stranger's remains: order them buried; of a barrow's good: order it put back; again: withdraw the order; of an artifact: choose its bearer |
+| `[b]` | the view of a stranger's remains: order them buried; of a barrow's good: order it put back; of a blank memorial slab: have a name cut; again: withdraw the order; of an artifact: choose its bearer |
 | `Backspace` | back to the view before |
 
 `[p]`, in the view of a tame grazer (an animal `AssignPasture` takes: 08 § Pastures and feeding), opens a picker in place of the view's sections: `Off pasture`, then every pasture with what its grass will feed with the animal on it (`Feeds 0 of 6 grazers`, in the alert colour when the grazers will be more than it feeds), the animal's pasture now chosen. `↑` `↓` move, `Enter` or a click on a row puts the animal there, `Esc` or `Backspace` (or `[p]` again) closes it; the status row says what it did as the Animals panel's `[p]` does. In any other view, and in the tile list, `p` keeps its other meaning (Population).
 
-`[b]`, in the view of a stranger's remains (a skull that carries a name: 14 § Burial, Remains), orders them buried, and pressed again withdraws the order until a dwarf has begun. In any other view, and in the tile list, `b` keeps its other meaning (Build).
+`[b]`, in the view of a stranger's remains (a skull that carries a name: 14 § Burial, Remains), orders them buried, and pressed again withdraws the order until a dwarf has begun. In the view of a memorial slab with no name that lies in stock it has a name cut (14 § Burial, A name on a slab): at once when one dead dwarf can be named, else it asks whose. In any other view, and in the tile list, `b` keeps its other meaning (Build).
 
 `[b]`, in an artifact's view, opens a picker in place of the view's sections (24 § Inspection): `Nobody` while someone bears it, then the grown dwarves with what each would put down for it. `↑` `↓` move, `Enter` or a click on a row chooses, `Esc` or `Backspace` (or `[b]` again) closes it.
 
@@ -689,6 +689,8 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.caravan_leaving_waiting` | "The {civ} caravan leaves tomorrow: build a trade depot it can reach." |
 | `announce.caravan_depot_lost` | "The {civ} caravan has no depot to trade at: build another before it leaves." |
 | `announce.caravan_leaving_raiders` | "Raiders are at the depot, and the {civ} caravan has no guard to stand up to them: it packs up and leaves." |
+| `announce.caravan_leaving_downed` | "One of the {civ} caravan lies unconscious and does not get up: it turns back with its goods." |
+| `announce.caravan_given_up` | "Nobody of the {civ} caravan has woken for days: its own people came and took it home, with its beasts and what goods it had left." |
 | `announce.depot_goods_returned` | "{count\|good\|goods} taken back from {depot}." |
 | `announce.immigrants_arrived` | "{count} dwarves have come to join the hall, {children\|of them a child\|of them children}." |
 | `announce.immigration_skipped` | "No immigrants this season: {reason}." |
@@ -752,8 +754,9 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.animal_habit.carry_off` | "{a_species_cap} is dragging off {thing}." |
 | `announce.animal_habit.strip` | "{animals_cap} have picked {thing} clean." |
 | `announce.animal_habit.body_taken` | "{a_species_cap} is dragging off the body of {name}!" |
+| `announce.animal_habit.body_eaten` | "{a_species_cap} has eaten the body of {name}." |
 | `announce.animal_habit.pilfer` | "{animals_cap} have been in {place}." |
-| `announce.animal_habit.dam` | "{animals_cap} have dammed the brook by {near}." |
+| `announce.animal_habit.dam` | "{animals_cap} have dammed the brook by {near}. Anyone can walk across on the dam until a tile of it is removed." |
 | `announce.animal_habit.smell` | "{a_species_cap} has smelled {smell}, and is coming." |
 | `announce.herd_moved.run` | "The {animals} are running, {from} to {to}." |
 | `announce.herd_moved.ring` | "The {animals} have made their ring." |
@@ -885,11 +888,11 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_haulers` | DayPassed: more than IDLE_HAULER_WARNING items want hauling and fewer than HAULER_WARNING_MIN_WORKERS dwarves have hauling enabled | "Items are waiting to be hauled. Enable hauling for more dwarves in the labors panel." |
 | `hint_no_miners` | a dig designation exists, the fortress has a living dwarf and none has mining enabled; hourly | "No one has mining enabled. Turn it on in Labors [l]." |
 | `hint_shelter` | from day 3 of the first spring, no squad exists | "Wild beasts will come. Dig a hall into rock, put a door on it, click the door and choose Lock on alert. Make a squad in [m] and arm it with iron spears: clubs lose to boars. Order a kill when a beast comes." |
-| `hint_predator` | first `AnimalSpawned` of a dangerous species while the fortress has a shelter (a hearth hall, a built door or a bedroom zone) | "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert: civilians go to the hearth and doors set to Lock on alert shut. [n] then [2] says where it is; a click on its row shows it." |
-| `hint_predator_open` | first `AnimalSpawned` of a dangerous species while the fortress has no shelter | "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert once your hall has a door: before that there is nowhere to shelter, and the dwarves work on in the open. [n] then [2] says where it is; a click on its row shows it." |
+| `hint_predator` | first `AnimalSpawned` of a species that hunts dwarves (`animals.huntsDwarves`) while the fortress has a shelter (a hearth hall, a built door or a bedroom zone) | "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert: civilians go to the hearth and doors set to Lock on alert shut. [n] then [2] says where it is; a click on its row shows it." |
+| `hint_predator_open` | first `AnimalSpawned` of a species that hunts dwarves while the fortress has no shelter | "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert once your hall has a door: before that there is nowhere to shelter, and the dwarves work on in the open. [n] then [2] says where it is; a click on its row shows it." |
 | `hint_food` | edible items in stock fall below `HINT_FOOD_DAYS` days for the population, hourly | "Food is running low. Check the farm plots' crops [z], order meals at a kitchen, and gather plants [d]." |
 | `hint_starving` | the first `Starving` of the fortress for hunger, after that day's starving line | "Dwarves are starving, and there is food at hand: {food}." |
-| `hint_no_path` | a job remains blocked unreachable for a whole day from first hourly observation | "Jobs are blocked: no path. Check for doors, water and undug rock." |
+| `hint_no_path` | a job remains blocked unreachable for a whole day from first hourly observation, but for a designation other designations lead to (11) | "Jobs are blocked: no path. Check for doors, water and undug rock." |
 | `hint_glowcap` | glowcap seeds in stock; or a sanctum zone, or a building tagged `rune_circle`, exists with no glowcap seeds in stock | "Glowcap grows in the dark under a glowstone lamp, from seeds the Mountainhome sells in spring or from a glowcap patch in the caverns: order a lamp at a jeweler's ([o], 'Glowstone lamp'), then place it [b > Furniture > Statue] in the middle of a dark plot." |
 | `hint_glowcap_patch` | first glowcap patch discovered (`TilesDiscovered` of a tile whose plant is `glowcap_patch`) | "A glowcap patch: gather it [d g] for glowcap and, sometimes, its seed." |
 | `hint_runeforge` | a runeforge is placed | "The runeforge burns vials, not coal." |

@@ -58,6 +58,7 @@ import { drawSpanRow, spansText, stringSpans, wrapSpans, type LinkSink, type Loo
 import { ideaColours, lookIdeaRows } from './units-ideas';
 import { LINGERER_FIELDS, lingererRows } from './look-lingerer';
 import { creatureGone, drawGoneView, drawLookFoot, footRows, itemGone, type LookFoot } from './look-gone';
+import { isSlab, slabState } from './slab';
 
 interface TileInspection {
   readonly discovered: boolean;
@@ -245,7 +246,8 @@ export function tileContents(readers: ReaderSet, registry: Registry, strings: St
     return `${rest} · ${verminText(readers, registry, strings, vermin)}${beastText(readers, registry, strings, i, marks)}`;
   }
   const first = creatures.length > 0 ? creatureSummary(readers, registry, strings, creatures[0] as EntityId)
-    : nest !== null ? strings.get('ui.look.with_nest', { tile: tileSummary(readers, strings, i), nest: nestText(strings, nest) }) : tileSummary(readers, strings, i);
+    : nest !== null ? strings.get('ui.look.with_nest', { tile: tileSummary(readers, strings, i), nest: nestText(strings, nest) })
+      : (marks?.dam(i) ?? null) !== null ? strings.get('ui.look.with_dam', { tile: tileSummary(readers, strings, i) }) : tileSummary(readers, strings, i);
   const fluid = fluidText(readers, strings, i);
   const summary = fluid === '' ? first : `${first} · ${fluid}`;
   const others = creatures.length - (creatures.length > 0 ? 1 : 0) + items.length;
@@ -675,6 +677,7 @@ export function tileListRows(readers: ReaderSet, registry: Registry, strings: St
     const id = b.at(i);
     const bld = id === 0 ? undefined : b.get(id);
     if (bld !== undefined) {
+      const itemId = readers.entities.get(id, C.Building)?.itemId ?? 0;
       // The goods a building holds lie on one of its tiles (the wagon's at its centre, 02 § Arrival).
       const goods = (it?.inContainer(id) ?? []).filter((g) => it?.tileOf(g) === i && it.get(g) !== undefined).sort((x, y) => x - y);
       const mode = bld.mode === '' ? '' : ` · ${bld.mode.replace(/_/g, ' ')}`;
@@ -682,7 +685,7 @@ export function tileListRows(readers: ReaderSet, registry: Registry, strings: St
       // 24 § Inspection, Epitaphs: under a coffin or a slab, the epitaph of the dwarf it is for.
       const said = epitaphAt(readers, registry, strings, id);
       rows.push({ target: { kind: 'building', id }, glyph: buildingGlyph(readers, registry, id, i), name: buildingName({ readers, registry }, id), fact: `${bld.state}${mode}${inside}`, inner: false,
-        notes: said === '' ? [] : [{ text: said, tone: 'text' }] });
+        notes: said !== '' ? [{ text: said, tone: 'text' }] : isSlab({ readers, registry }, itemId) && bld.state === 'built' ? [{ text: slabState({ readers, registry, strings }, itemId, true).text, tone: 'text' }] : [] });
       for (const g of goods) withContents(g, true);
     }
     const zoneId = b.zoneAt(i);
@@ -722,6 +725,9 @@ function tileLines(readers: ReaderSet, registry: Registry, strings: Strings, i: 
   const marks = discovered(readers, i) ? monsterMarks(readers, registry) : null;
   const nest = marks?.nest(i) ?? null;
   if (nest !== null) out.push(capitalize(nestText(strings, nest)));
+  // 08 § Habits, works_terrain: a dam is a way across for whoever comes, and the player can shut it.
+  const dam = marks?.dam(i) ?? null;
+  if (dam !== null) out.push(strings.get(dam ? 'ui.look.dam_shut' : 'ui.look.dam_begun'));
   if (marks?.eyes(i) === true) out.push(`${strings.get('ui.look.eyes')}.`);
   const up = beastUp(readers, registry, strings, i, marks);
   if (up !== '') out.push(capitalize(up));
@@ -1337,6 +1343,11 @@ export function drawItemView(
   // 14 § Burial, Remains: how far the order to bury them has come.
   const order = has(readers, '14') ? readers.of<BuildingsReader>('14').remainsOrdered(id) : null;
   if (order !== null) pinned(strings.get(`ui.look.remains.${order}`), order === 'waiting' ? t.alert : t.value);
+  // 14 § Burial, A name on a slab: whose name it bears, or that it has none and what can be done.
+  if (has(readers, '14') && isSlab({ readers, registry }, id)) {
+    const slab = slabState({ readers, registry, strings }, id, ((it.get(id)?.flags ?? 0) & ItemFlag.Installed) !== 0);
+    for (const part of wrapHang(slab.text, width, 2)) pinned(part, slab.alert ? t.alert : t.value);
+  }
   // 13 § Putting a grave good back: how far the order has come.
   const back = it.returnOrdered(id);
   if (back !== null) {

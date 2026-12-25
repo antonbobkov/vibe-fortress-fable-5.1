@@ -38,6 +38,8 @@ export const TREAT_TICKS = 200;
 export const BANDAGE_TICKS = 50;
 /** § Patients and hospitals, *The carry*: how far from a hostile shooter's line of fire a carrier lays a bleeding patient down for its bandage. */
 export const LAY_DOWN_CLEAR_TILES = 8;
+/** § Patients and hospitals (T-1603): a patient on its way home, on its feet or in a carrier's arms, waits for a medic who is this near with the bandage in hand (*unmeasured*). */
+export const MEET_MEDIC_TILES = 10;
 /** 17 § Patients and hospitals, Bandages first (T-1556): a bandage more than this many tiles farther from a dwarf that bleeds until it is bandaged gives way to a cloth (unmeasured). */
 export const DRESSING_FARTHER_TILES = 10;
 /** T-1547: with this many foes of a party by a patient nobody sets out to it (unmeasured). */

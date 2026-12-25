@@ -27,6 +27,8 @@ export const RAIDING: readonly string[] = ['raid', 'siege', 'bandits', 'beast'];
 /** T-517: a leave's limit, and how long within it a guard keeps fighting. */
 export const CARAVAN_LEAVE_DAYS = 2;
 export const CARAVAN_GUARD_FIGHT_DAYS = 1;
+/** T-1605: days a caravan lies with nobody of it awake before its people come for it (20 § Movement step 4); *unmeasured*. */
+export const CARAVAN_GIVE_UP_DAYS = 4;
 /** Tiles from the depot at which its guards go for a band sent to wreck it, or a caravan with none packs up (20 § Movement step 5); *unmeasured*. */
 export const DEPOT_DEFEND_RADIUS = 6;
 export const DEPOT_HAUL_PRIORITY = 3;

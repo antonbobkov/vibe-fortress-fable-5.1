@@ -152,12 +152,16 @@ interface Squad { name: string; leaderId: EntityId; members: EntityId[]; mode: '
                   equipment: { weaponClass: string | 'any'; armor: 'metal'|'leather'|'any'; ranged: boolean;
                                draughts?: string[] /* draught item ids in the order they are drunk (25); absent: none */ };
                   orders: SquadOrder[]; barracksZoneId: EntityId;
-                  stance?: 'hold'|'pursue' /* every member's stance (16 § Squads); absent: pursue, which is not stored */ }
+                  stance?: 'hold'|'pursue' /* every member's stance (16 § Squads); absent: pursue, which is not stored */;
+                  cover?: { foe: EntityId; seen: Tick; tiles: [EntityId, TileIndex, TileIndex][] /* member, its post, where it stands instead */ } /* a squad on hold that gave ground (16 § Squads); absent: it keeps its posts */;
+                  coverTold?: EntityId /* the party, or lone foe, the log last told of that for; absent: none */;
+                  muster?: { targetId: EntityId; since: Tick; closed?: true } /* a kill order's squad waiting for its last members within sight of the creature (16 § Squads), closed once it has gone in; absent: nobody is there yet */;
+                  standBy?: { memberId: EntityId; since: Tick; bearerId?: EntityId; over?: true } /* the member who lies hurt outdoors and whom the squad stands by, who of it carries him home, and `over` once it stands by no more (16 § Squads); absent: nobody lies out */ }
 type SquadOrder = { kind: 'kill'; targetId: EntityId } | { kind: 'station'; tile: TileIndex }
                 | { kind: 'patrol'; tiles: TileIndex[] } | { kind: 'follow'; dwarfId: EntityId };
 interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush'|'raid'|'siege'|'restless'|'caravan'|'beast';
                   members: EntityId[]; leaderId: EntityId; state: string; goalTile: TileIndex; goalEntity: EntityId;
-                  arrivedTick: Tick; stateSince: Tick; loot: EntityId[]; edge: Edge; size: number; outcome?: string; despawnedCount?: number; escapedLootCount?: number; captainIds?: EntityId[]; wary?: true /* 18 § Party AI, Heard of the gateway: somebody else goes ahead of its captains; absent: no */;
+                  arrivedTick: Tick; stateSince: Tick; loot: EntityId[]; edge: Edge; size: number; outcome?: string; despawnedCount?: number; escapedLootCount?: number; captainIds?: EntityId[]; wary?: true /* 18 § Party AI, Heard of the gateway: somebody else goes ahead of its captains; absent: no */; trapsMet?: EntityId[] /* 18 § Morale: the hall's traps that have shaken a wary party, once each; absent: none */;
                   morale?: number /* 18 § Morale, 0 to 100; absent: the purpose's starting morale */; captainLost?: boolean /* the last captain's loss has been taken from morale (once); absent: not yet */;
                   animalCarriers?: Record<EntityId, EntityId>; goalUnreachable?: boolean; walkUnreachable?: boolean; goalIdleSince?: Tick; ambushSprung?: boolean; blowSince?: Tick; foughtSince?: Tick; stalled?: boolean;
                   breakers?: string[]; breach?: Record<string, BreachPlan> /* 18 § Siege breakers: the roles it came with and each role's plan; absent: none */;

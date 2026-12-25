@@ -7,6 +7,8 @@
 export const LINK_DELAY_TICKS = 100;
 /** Work at each end of a mechanism link (`jobs.md`). */
 export const LINK_WORK_TICKS = 150;
+/** 14 § Burial, A name on a slab: the work of cutting a dead dwarf's name into a blank slab. */
+export const NAME_CUT_TICKS = 150;
 export const PLATE_RESET_TICKS = 100;
 /** Time a ram needs at a wooden or bone door (half a day); a breaker without one takes `RAM_STRIKES` times as long. */
 export const DOOR_BREAK_TICKS = 600;

@@ -160,15 +160,29 @@ export class AnimalFacts {
   }
 
   /**
-   * `08` § Wild behavior: a surface species that attacks dwarves unprovoked or hunts, which the
-   * player is told about when it arrives: not `timid`, a carnivore or `aggressive` or `territorial`,
-   * and found on the surface (it has biomes; cavern species arrive through a breach).
+   * `08` § Wild spawning, the quiet spell: a surface species that hunts or attacks: not `timid`, a
+   * carnivore or `aggressive` or `territorial`, and found on the surface (it has biomes; cavern
+   * species arrive through a breach). What the player is told is a danger is {@link alarms}.
    */
   isDangerous(species: number): boolean {
     const row = this.rows[species];
     if (row === undefined || (row.biomes ?? []).length === 0) return false;
     const temper = row.temper ?? 'timid';
     return temper !== 'timid' && (row.diet === 'carnivore' || temper === 'aggressive' || temper === 'territorial');
+  }
+
+  /**
+   * `08` § Registrations: a species told as a danger: one of {@link isDangerous} that goes for dwarves.
+   * A `neutral` hunter (the lynx) lets them be, and a territorial `small` one (the badger) only nips
+   * who walks into it.
+   */
+  alarms(species: number): boolean {
+    return this.isDangerous(species) && this.temperOf(species) !== 'neutral' && this.rows[species]?.movementClass !== 'small';
+  }
+
+  /** `08` § Registrations: a danger that comes for dwarves by itself (`aggressive`), not only on its ground. */
+  huntsDwarves(species: number): boolean {
+    return this.isDangerous(species) && this.temperOf(species) === 'aggressive';
   }
 
   fleeBloodPercentOf(species: number): number | null {

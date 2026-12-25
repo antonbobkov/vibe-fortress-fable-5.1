@@ -175,6 +175,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       if (!ctx.readers.has('pathing')) return true;
       return ctx.readers.pathing.edges(from, 'walker').some(([m]) => m === to);
     };
+    core.walkerJoined = (a, b) => ctx.readers.has('pathing') && ctx.readers.pathing.reachable(a, b, 'walker');
     const byKind = core.walkable;
     core.walkable = (i) => (ctx.readers.has('pathing') ? ctx.readers.pathing.passable(i, 'walker') : byKind(i));
     core.craterTiles.push(...[...(this.options.craterTiles ?? [])].sort((a, b) => a - b));

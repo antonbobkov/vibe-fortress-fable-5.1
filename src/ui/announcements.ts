@@ -404,6 +404,11 @@ export class AnnouncementLog {
     if ((event.type === 'CaravanWaiting' || event.type === 'RaidArrived' || event.type === 'BeastArrived') && typeof edge === 'string' && this.strings.has(`ui.edge.${edge}`)) out['edge'] = this.strings.get(`ui.edge.${edge}`);
     // 18 § Arrival and warning: a warning names the edge as a place ("the eastern edge").
     if (event.type === 'ThreatWarning' && typeof edge === 'string' && this.strings.has(`ui.edge.side.${edge}`)) out['edge'] = this.strings.get(`ui.edge.side.${edge}`);
+    // 16 § Squads, giving ground: the squad's name, and the foe's kind ("the hill giant").
+    if (event.type === 'SquadGaveGround') {
+      out['squad'] = readers.entities.get(Number(e['squadId'] ?? 0), C.Squad)?.name ?? '';
+      out['foe'] = theCreature(this.strings, this.registry, readers.entities.get(Number(e['targetId'] ?? 0), C.Creature));
+    }
     // 18 § Great beasts: who struck it, and what it ate.
     if (event.type === 'BeastEngaged') {
       const who = readers.entities.get(Number(e['by'] ?? 0), C.Creature);
@@ -572,6 +577,8 @@ export class AnnouncementLog {
       out['pasture'] = zoneName({ readers, strings: this.strings }, Number(e['zoneId'])) || this.strings.get('ui.zone.type.pasture');
       out['animals'] = speciesPlural(this.registry.table<NamedRow & { plural?: string }>('creatures').byIndex(Number(e['species'] ?? 0)));
     }
+    // 14 § Rooms: which room, by its zone's name ("Hearth hall #1").
+    if (event.type === 'RoomQualityChanged') out['room'] = zoneName({ readers, strings: this.strings }, Number(e['zoneId'])) || this.strings.get('ui.room.unnamed');
     if (event.type === 'PlotNeedsSeeds') out['plot'] = zoneName({ readers, strings: this.strings }, Number(e['zoneId'])) || this.strings.get('ui.zone.type.farm_plot');
     // A workshop waiting for an empty container names the container class (12 § Operation 3).
     if (event.type === 'WorkshopBlocked' && typeof e['container'] === 'string') out['container'] = itemName(this.registry, this.strings, e['container']);
@@ -2034,7 +2041,8 @@ export class AnnouncementLog {
    * for a day (a unit for each `HINT_FOOD_DAYS_PER_ITEM` dwarves), an alert names the units, the
    * largest such stack and its place, and focuses that stack's tile. Merchants' goods are not the
    * fortress's. Returns what it appended, or null when no alert is due. `harvested`: a farm of the
-   * fortress has borne (07's `CropHarvested`); before that the surplus note does not say to farm less.
+   * fortress has borne (07's `CropHarvested`); before that, and before a winter
+   * the stock would not outlast, the surplus note does not say to farm less.
    */
   rotAlert(readers: ReaderSet, tick: number, harvested = true): Announced | null {
     if (!readers.has('13') || !readers.has('10')) return null;
@@ -2062,7 +2070,11 @@ export class AnnouncementLog {
       const since = this.lastOf('announce.rot_surplus');
       if (since !== null && tick - since < ROT_SURPLUS_NOTE_DAYS * TICKS_PER_DAY) return null;
       const days = Math.floor((food * HINT_FOOD_DAYS_PER_ITEM) / population);
-      const key = harvested ? 'announce.rot_surplus' : 'announce.rot_surplus_unfarmed';
+      // From autumn on, a stock is too much only when it outlasts the winter, when no field grows, and the season its crops need.
+      const { season, dayOfSeason } = readers.calendar;
+      const winter = season >= 2 ? (4 - season) * DAYS_PER_SEASON - dayOfSeason : 0;
+      const over = (food - n) * HINT_FOOD_DAYS_PER_ITEM >= population * (DAYS_PER_SEASON + winter);
+      const key = harvested && over ? 'announce.rot_surplus' : 'announce.rot_surplus_unfarmed';
       // Both wordings are one note, keyed as the surplus note, so either keeps the other back.
       const note = this.append('note', this.strings.get(key, { n, days: ROT_ALERT_DAYS, food, eating: days }), tick, tile >= 0 ? tile : undefined, undefined, 'announce.rot_surplus');
       note.subject = largest.id;
@@ -2472,6 +2484,13 @@ export function creatureWords(strings: Strings, registry: Registry, name: string
     return name;
   }
   return withArticle(strings, speciesRow?.name ?? speciesRow?.id ?? strings.get('ui.creature.unknown'));
+}
+
+/** A creature the line has in view: its name, or "the hill giant". */
+export function theCreature(strings: Strings, registry: Registry, creature: { readonly name?: string; readonly species?: number } | undefined): string {
+  const words = creatureWords(strings, registry, creature?.name, creature?.species);
+  const bare = words.replace(/^an? /, '');
+  return bare === words ? words : strings.get('ui.creature.the_species', { species: bare });
 }
 
 /** A death's killer as its line names it: a creature by {@link creatureWords}, a trap by its building ("a stone-fall trap"), or ''. */
