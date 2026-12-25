@@ -14,6 +14,7 @@ import type { Alert, EntityId, TileIndex } from '@core/types';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { PathingReader } from '@core/readers';
 import { PERCEPTION_RADIUS, STAND_BY_TILES } from './constants';
+import { stepCloseUp, strikeWhoIsBeside } from './close-up';
 import { shotAtSquads, stepCover, type Posted } from './cover';
 import { isCreatureHostile, isGuest } from './factions';
 import { gathersFor, nearPrey, stepMuster } from './muster';
@@ -612,15 +613,19 @@ export function stepSquads(
 
     // § Squads, giving ground: where a squad on hold stands while a foe it cannot answer shoots at it.
     let cover: ReadonlyMap<EntityId, TileIndex> | null = null;
-    if (squad.cover !== undefined || shotAt.has(squadId)) {
+    // § Squads, closing up: the tile beside a foe at one of its posts that a member steps up to.
+    let closeUp: ReadonlyMap<EntityId, TileIndex> | null = null;
+    const holds = squad.stance === 'hold' && currentOrder?.kind !== 'kill';
+    if (squad.cover !== undefined || shotAt.has(squadId) || (holds && squad.members.some((m) => targets.targetOf(m) !== 0))) {
       const posted: Posted[] = [];
-      for (const m of squad.stance === 'hold' && currentOrder?.kind !== 'kill' ? squad.members : []) {
+      for (const m of holds ? squad.members : []) {
         const pos = entities.get(m, C.Position);
         if (pos === undefined || entities.get(m, C.Soldier)?.onDuty !== true || entities.get(m, C.Body)?.conscious === false) continue;
         const post = fixedPost(ctx, squadId, squad, m, map.index(pos.x, pos.y, pos.z), alert, currentOrder);
         if (post !== null) posted.push({ id: m, post, up: followsSquad(entities, m) });
       }
       cover = stepCover(ctx, squadId, squad, posted, shotAt.get(squadId) ?? [], targets);
+      if (cover === null) closeUp = stepCloseUp(ctx, posted, targets);
     }
 
     for (const m of squad.members) {
@@ -659,10 +664,12 @@ export function stepSquads(
       const held = targets.targetOf(m);
       if (held !== 0 && isGuest(entities, held) && !squad.orders.some((o) => o.kind === 'kill' && o.targetId === held) &&
         !squad.members.includes(targets.targetOf(held))) targets.clearTarget(m);
+      // § Squads, closing up: on `hold` a foe out of reach is let go for one at arm's length.
+      if (soldier.stance === 'hold' && targets.targetOf(m) !== 0) strikeWhoIsBeside(ctx, m, tileM, targets);
       const activeTarget = targets.targetOf(m);
       if (activeTarget !== 0) {
         if (!stands && soldier.stance === 'hold' && currentOrder?.kind !== 'kill') {
-          const post = cover?.get(m) ?? fixedPost(ctx, squadId, squad, m, tileM, alert, currentOrder);
+          const post = cover?.get(m) ?? closeUp?.get(m) ?? fixedPost(ctx, squadId, squad, m, tileM, alert, currentOrder);
           if (post !== null) holdPosts.set(m, post);
         }
         continue;

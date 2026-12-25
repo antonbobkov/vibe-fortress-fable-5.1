@@ -782,6 +782,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.orders_cancel': '       [q] cancel orders',
   'ui.military.stance_pursue': 'Stance [i] pursue: chase foes',
   'ui.military.stance_hold': 'Stance [i] hold: keep the post',
+  'ui.military.stance_pursue_for': 'For open ground: they go out to any foe they see, archers too.',
+  'ui.military.stance_hold_for': 'For a gate: they meet together whoever comes up to the post, and go no farther.',
   'ui.military.no_squads_tip1': 'A squad of three with iron spears',
   'ui.military.no_squads_tip2': 'and a kill order holds off boars.',
   'ui.threats.active_none': 'Active: none',

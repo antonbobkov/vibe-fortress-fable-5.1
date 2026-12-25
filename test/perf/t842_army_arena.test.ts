@@ -137,9 +137,19 @@ export interface Trial {
   broken: boolean;
   /** Soldiers and marksdwarves who died after the party broke (of their wounds, with no medic). */
   diedAfterBreak: number;
+  stance: string;
+  /** Things of the fortress that stood outside and the raid wrecked. */
+  wrecked: number;
+  /**
+   * Blows at arm's length at a melee soldier on its feet (hits, misses and blocks): all, those that came while the foe it
+   * held stood out of its reach, so that it had no answer to give, and those of the last at one that held no foe at all.
+   */
+  struck: number; struckNoAnswer: number; struckNoFoe: number;
+  /** Blows of the melee soldiers. */
+  blows: number;
 }
 
-export function armyTrial(threatName: string, armyName: string, seed: number, post = POST): Trial {
+export function armyTrial(threatName: string, armyName: string, seed: number, post = POST, stance = STANCE): Trial {
   const threat = THREAT[threatName];
   if (threat === undefined) throw new Error(`t842: unknown threat ${threatName}`);
   const spec = army(armyName);
@@ -186,7 +196,7 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
   for (let s = 0; s * 6 < soldiers.length; s++) makeSquad(w, `Guard ${s + 1}`, soldiers.slice(s * 6, s * 6 + 6), false, station);
   if (BOLTS > 0 && marks.length > 0) makeSquad(w, 'Bolts', marks, true, w.index(47, 39, Z));
   else marks.forEach((id, k) => { const [x, y] = MARK_POSTS[k]!; makeSquad(w, `Bolts ${k + 1}`, [id], true, w.index(x, y, Z)); });
-  if (STANCE === 'hold') for (const squadId of [...ent.with(C.Squad)]) w.game.world.applyCommand({ type: 'SetSquadStance', squadId, stance: 'hold' });
+  if (stance === 'hold') for (const squadId of [...ent.with(C.Squad)]) w.game.world.applyCommand({ type: 'SetSquadStance', squadId, stance: 'hold' });
   w.step(1);
   const kitOf = (): Kit => {
     const m = spec.metal;
@@ -232,7 +242,11 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
 
   const soldierSet = new Set(soldiers), markSet = new Set(marks), civSet = new Set(civilians), raiderSet = new Set(raiders);
   const fortRole = (id: EntityId): string => (soldierSet.has(id) ? 'soldier' : markSet.has(id) ? 'marks' : civSet.has(id) ? 'civilian' : 'other');
-  const t = { hitsGiven: 0, hitsTaken: 0, damageTaken: 0, shots: 0, shotHits: 0 };
+  const t = { hitsGiven: 0, hitsTaken: 0, damageTaken: 0, shots: 0, shotHits: 0, struck: 0, struckNoAnswer: 0, struckNoFoe: 0, blows: 0, wrecked: 0 };
+  const beside = (a: EntityId, b: EntityId): boolean => {
+    const p = ent.get(a, C.Position), q = ent.get(b, C.Position);
+    return p !== undefined && q !== undefined && p.z === q.z && Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) <= 1;
+  };
   const killers: Record<string, number> = {};
   const kills: Record<string, number> = {};
   const lastBlow = new Map<EntityId, EntityId>();
@@ -254,6 +268,13 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
         const a = Number(e['attackerId']), d = Number(e['defenderId']);
         const fa = soldierSet.has(a) || markSet.has(a), fd = soldierSet.has(d) || markSet.has(d) || civSet.has(d);
         if ((fa && raiderSet.has(d)) || (raiderSet.has(a) && fd)) firstContact ??= w.tick - start;
+        if (raiderSet.has(d) && soldierSet.has(a)) t.blows += 1;
+        if (raiderSet.has(a) && soldierSet.has(d) && beside(a, d) && ent.get(d, C.Body)?.conscious === true) {
+          const held = ent.get(d, C.Soldier)?.targetId ?? 0;
+          t.struck += 1;
+          if (held === 0) t.struckNoFoe += 1;
+          if (held === 0 || !beside(d, held)) t.struckNoAnswer += 1;
+        }
         if (e['outcome'] === 'hit') {
           if (fa && raiderSet.has(d)) { t.hitsGiven += 1; if (markSet.has(a)) t.shotHits += 1; }
           if (raiderSet.has(a) && fd) { t.hitsTaken += 1; t.damageTaken += Number(e['amount'] ?? 0); }
@@ -279,6 +300,7 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
         }
       } else if (ty === 'RaidEnded' && Number(e['partyId']) === partyId) outcome = String(e['outcome']);
       else if (ty === 'DoorBroken') { gateTick ??= w.tick - start; if (TRACE) console.log(`t842 ${w.tick - start} gate broken`); }
+      else if (ty === 'OutdoorWrecked') t.wrecked += 1;
       else if (ty === 'RamDropped') { ramDropped = true; if (TRACE) console.log(`t842 ${w.tick - start} ram dropped`); }
       else if (ty === 'ThiefEscaped' && raiderSet.has(Number(e['id']))) loot += Number(e['count'] ?? 1);
     }
@@ -327,7 +349,7 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
     hostiles: raiders.length, killed, fled: raiders.length - killed - onMap,
     gateBroken: gateTick !== null, gateTick, ramDropped, loot,
     soldiersDead: dead(soldiers), marksDead: dead(marks), civiliansDead: dead(civilians), soldiers: soldiers.length, marks: marks.length,
-    ...t, killers, kills, firstContact, brokeAt,
+    ...t, stance, killers, kills, firstContact, brokeAt,
     broken,
     diedAfterBreak: deathTicks.filter((d) => brokeAt !== null && d > brokeAt).length,
   };

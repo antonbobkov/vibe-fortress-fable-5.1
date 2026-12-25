@@ -80,6 +80,8 @@ export const CHARGE_STOP_TICKS = 30;
 export const COVER_STEPS = 10;
 /** Giving ground: a squad goes back once its foe has had no line of fire to its posts for this long (*unmeasured*). */
 export const COVER_RETURN_TICKS = 300;
+/** § Squads, closing up: the most steps from its post at which a soldier on hold steps up beside a foe who is at one of the squad's posts (*unmeasured*). */
+export const CLOSE_UP_STEPS = 4;
 
 /** § Squads, going together: the longest the first within sight of a kill order's creature wait for the others; twice that while one is walking there (*unmeasured*). */
 export const MUSTER_WAIT_TICKS = 200;
