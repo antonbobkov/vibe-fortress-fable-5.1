@@ -82,12 +82,11 @@ describe('T-1653 the far map', () => {
     expect(sent).toHaveBeenLastCalledWith(second?.key, false);
     far.key(press('s'));
     expect(sent).toHaveBeenLastCalledWith(second?.key, true);
-    // The first place's name on the map.
-    // A lair's name begins with a small letter, and the map writes it with a capital.
+    // The first place's name on the map, which is laid out round the one now chosen. A lair's name begins with a small letter, and the map writes it with a capital.
+    far.draw(s);
     const name = capitalize(first?.name as string);
     const row = s.lines().findIndex((l) => l.slice(0, 95).includes(name));
     const col = (s.lines()[row] as string).indexOf(name);
-    far.draw(s);
     far.pointerDown({ col, row, button: 0, clicks: 2, shift: false, ctrl: false, alt: false, meta: false });
     expect(sent).toHaveBeenLastCalledWith(first?.key, false);
     far.key(press('Esc'));
