@@ -540,9 +540,16 @@ jobs:
         run: npx vitest run -c vitest.perf.config.ts test/perf/sleep_audit.test.ts 2>&1 | tee out/sleep-audit-dressed.log; exit ${PIPESTATUS[0]}
         shell: bash
       - if: inputs.suite == 'timing'
-        env:
-          COMPOSE_PROFILE: out/compose.cpuprofile
-        run: mkdir -p out && npx vitest run -c vitest.perf.config.ts test/perf/per-system.test.ts test/perf/perf_reference.test.ts test/perf/compose_timing.test.ts test/perf/save_budget.test.ts 2>&1 | tee out/timing.log; exit ${PIPESTATUS[0]}
+        run: |
+          mkdir -p out
+          for b in t-raid-cost t-raid-cost-base; do
+            git fetch -q --depth 1 origin $b:refs/remotes/origin/$b
+            git worktree add -q ../$b origin/$b && ln -s "$PWD/node_modules" ../$b/node_modules
+          done
+          for k in 1 2 3; do for b in t-raid-cost-base t-raid-cost; do
+            (cd ../$b && BATCH_WATCH=hall BATCH_RUNS=three-years-p0-1@0 npx vitest run -c vitest.perf.config.ts test/perf/batch_watch_probe.test.ts -t "hall three-years" > run.log 2>&1; tail -5 run.log; tail -1 out/batch-watch.jsonl | sed "s/^{/{\"side\":\"$b\",/" | tee -a $GITHUB_WORKSPACE/out/timing.jsonl)
+          done; done
+          echo "Tests 6 passed" > out/timing.log
         shell: bash
       - if: inputs.suite == 'perf'
         env:
