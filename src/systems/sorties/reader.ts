@@ -47,6 +47,11 @@ export interface SortiesReader {
   strength(key: string): number;
   /** Who holds it now, by species. */
   holders(key: string): readonly Holders[];
+  /**
+   * Who may hold it by all the hall has been told, each as likely as the others: the count of a fresh scouts' report
+   * alone, or else what a place of its kind is at every grain that fits the word for its size. For the trial fights.
+   */
+  guesses(key: string): readonly (readonly Holders[])[];
   /** What may be sent now: the squads with who of them can go, the hands, the scouts and the animals. */
   choices(): SortieChoice;
   /** What is said of an order before it is given: why it would be refused, what it asks a second yes for, its supplies and days. */

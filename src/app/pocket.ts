@@ -121,16 +121,13 @@ function carriedBy(game: HeadlessGame, owners: readonly EntityId[]): EntityId[] 
   return [...out].sort((a, b) => a - b);
 }
 
-/**
- * The party as it stands now, copied: squads whole, or those of them who are in `goes`, the hands, and all they
- * carry. Reads the hall and changes nothing in it.
- */
-export function partyOf(hall: HeadlessGame, squadIds: readonly EntityId[], hands: readonly EntityId[] = [], goes?: readonly EntityId[]): PocketParty {
+/** The party as it stands now, copied: of the squads those who go, the hands, and all they carry. Reads the hall and changes nothing in it. */
+export function partyOf(hall: HeadlessGame, squadIds: readonly EntityId[], hands: readonly EntityId[] = [], goes: (id: EntityId) => boolean = () => true): PocketParty {
   const entities = hall.world.entities;
   const squads = squadIds.map((id) => {
     const squad = entities.get(id, C.Squad);
     if (squad === undefined) throw new Error(`pocket: ${id} is no squad`);
-    return { name: squad.name, members: squad.members.filter((id) => goes === undefined || goes.includes(id)).sort((a, b) => a - b) };
+    return { name: squad.name, members: squad.members.filter(goes).sort((a, b) => a - b) };
   });
   const people = [...squads.flatMap((s) => s.members), ...hands].sort((a, b) => a - b);
   const ids = [...people, ...carriedBy(hall, people)].sort((a, b) => entityIndex(a) - entityIndex(b));

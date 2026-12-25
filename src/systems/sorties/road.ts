@@ -208,10 +208,10 @@ export class Road {
     delete s.stands;
     if (s.order.way !== 'scout') {
       place.visits = (place.visits ?? 0) + 1;
-      const startTick = ctx.tick + days.out * TICKS_PER_DAY;
-      const holders = this.host.holders(place, startTick);
-      if (holders.length > 0 && this.host.port !== null) {
-        s.input = this.host.port.record({ order: s.order, place, holders, members: s.members, hands: s.hands, beasts: s.beasts, visit: place.visits, startTick });
+      if (this.host.holders(place, ctx.tick).length > 0) {
+        const order = { ...s.order, hands: s.hands, beasts: s.beasts };
+        const input = this.host.port?.record({ order, members: s.members, visit: place.visits, startTick: ctx.tick + days.out * TICKS_PER_DAY });
+        if (input) s.input = input;
       }
     }
     const gone = allOf(s);

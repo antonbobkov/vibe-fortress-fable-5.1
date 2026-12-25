@@ -50,6 +50,13 @@ export interface SortiesOptions {
   readonly world?: WorldMap | null;
 }
 
+/** The most numerous of a place's holders, and the word for how many they are in all; undefined for none. */
+function holderWords(holders: readonly Holders[]): PlaceView['holder'] {
+  const most = holders.reduce<Holders | undefined>((best, h) => (best === undefined || h.n > best.n ? h : best), undefined);
+  const count = holders.reduce((sum, h) => sum + h.n, 0);
+  return most === undefined ? undefined : { species: most.species, size: count === 1 ? 'one' : sizeBandOf(count) };
+}
+
 export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   readonly id = '27';
   readonly order = 27;
@@ -268,6 +275,20 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     return placeHolders(place, this.strengthOf(place, tick), this.map?.regions[place.region], this.registry);
   }
 
+  /** § The reckoning, what it knows. The true grain is among the grains that fit, so there is always a guess. */
+  private guessesOf(place: HeardPlace): readonly (readonly Holders[])[] {
+    const { holder, holders } = this.view(place);
+    if (holders !== undefined) return [holders];
+    const tick = this.now();
+    const out: (readonly Holders[])[] = [];
+    for (let grain = 0; grain < 1000; grain += 1) {
+      const some = this.holdersOf({ ...place, grain }, tick);
+      const told = holderWords(some);
+      if (told !== undefined && told.species === holder?.species && told.size === holder.size) out.push(some);
+    }
+    return out;
+  }
+
   /** § What the hall knows: what a panel may show of a place. */
   private view(place: HeardPlace): PlaceView {
     const { registry } = this;
@@ -277,8 +298,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const fresh = place.known === 'scouted' && days !== undefined && days < SCOUT_FRESH_DAYS;
     const told = place.known !== 'rumoured';
     const holders = told ? this.holdersOf(place, fresh ? (place.scouted as Tick) : tick) : [];
-    const most = holders.reduce<Holders | undefined>((best, h) => (best === undefined || h.n > best.n ? h : best), undefined);
-    const count = holders.reduce((sum, h) => sum + h.n, 0);
+    const holder = holderWords(holders);
     const goods = [...place.goods].sort((a, b) => goodWorth(b, registry) - goodWorth(a, registry));
     return {
       key: placeKey(place),
@@ -293,7 +313,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       from: place.from,
       ...(place.civ === undefined ? {} : { civ: place.civ }),
       ...(told ? { name: place.name, goods: place.known === 'scouted' ? goods : goods.slice(0, PLACE_KNOWN_GOODS) } : {}),
-      ...(most === undefined ? {} : { holder: { species: most.species, size: count === 1 ? 'one' : sizeBandOf(count) } }),
+      ...(holder === undefined ? {} : { holder }),
       ...(fresh ? { holders } : {}),
       ...(days === undefined ? {} : { scoutedDays: days }),
     };
@@ -315,6 +335,10 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       holders: (key) => {
         const place = this.heard.get(key);
         return place === undefined ? [] : this.holdersOf(place, this.now());
+      },
+      guesses: (key) => {
+        const place = this.heard.get(key);
+        return place === undefined || place.known === 'rumoured' ? [] : this.guessesOf(place);
       },
       choices: () => choices(this.rulesHall()),
       check: (order) => checkOrder(this.rulesHall(), order),

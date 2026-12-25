@@ -6,20 +6,15 @@
 
 import type { PocketInput, PocketResult } from '@core/pocket';
 import type { EntityId, Tick } from '@core/types';
-import type { Holders } from './holders';
 import type { SortieOrder } from './order';
-import type { HeardPlace } from './state';
 
-/** What stepped off the map, and where to: all that a fight's record is made from besides the hall itself. */
+/** Who stepped off the map, and where to: all that a fight's record is made from besides the hall itself. */
 export interface Departure {
+  /** The order, its hands and animals those who came to the muster. */
   readonly order: SortieOrder;
-  readonly place: HeardPlace;
-  readonly holders: readonly Holders[];
-  /** Who went: the fighters, the hands and the animals, ascending. */
+  /** The fighters who went, ascending. */
   readonly members: readonly EntityId[];
-  readonly hands: readonly EntityId[];
-  readonly beasts: readonly EntityId[];
-  /** How often the hall had been there before. */
+  /** Which visit of the hall's to the place this is, from 1. */
   readonly visit: number;
   /** The hall's clock when they come to the place. */
   readonly startTick: Tick;
@@ -35,6 +30,6 @@ export interface Fight {
 
 export interface SortiePort {
   /** The record of the fight they go to, taken while they still stand on the map. It changes nothing. */
-  record(departure: Departure): PocketInput;
+  record(departure: Departure): PocketInput | null;
   open(input: PocketInput): Fight;
 }
