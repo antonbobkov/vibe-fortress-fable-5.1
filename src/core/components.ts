@@ -528,6 +528,11 @@ export interface Squad {
   cover?: { foe: EntityId; seen: Tick; tiles: [member: EntityId, post: TileIndex, tile: TileIndex][] };
   /** The party, or the lone foe, the log last told of the squad giving ground to; absent: none yet. */
   coverTold?: EntityId;
+  /**
+   * `16` § Squads, going together: the creature of the kill order the squad gathers for, the tick the first of it came
+   * within sight, and whether it has gone in (`closed`), after which it waits no more. Absent: nobody is there yet.
+   */
+  muster?: { targetId: EntityId; since: Tick; closed?: true };
 }
 
 export interface Party {

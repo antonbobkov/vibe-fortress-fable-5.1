@@ -17,11 +17,13 @@ import type { ReaderSet } from '@core/readers';
 import { SQUAD_MAX_COUNT, SQUAD_MAX_SIZE, TICKS_PER_YEAR } from '@core/constants';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { Rect } from '@render/cellbuffer';
+import { nearPrey } from '@systems/combat/muster';
 import { type CombatReader, type KitKept, kitKept, type SquadWithId } from '@systems/combat';
 import { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { captionButtons, clampList, keyCells, label, Marks, scrolledBody, scrollKey, scrolls, scrollView, separator, table, type ListState, type ScrollView } from '../widgets';
 import { accel, confirmThen, type PanelContext } from './context';
+import type { ItemsReader } from '@systems/items';
 import type { ThreatsReader } from '@systems/threats';
 import { visibleThreatParties } from './threats';
 import { comingText, partyActiveText } from '../raid-lines';
@@ -41,7 +43,7 @@ import { itemIcon } from './building';
 import { cellIcon, listIcons, rowMark } from './gfx';
 import type { MagicReader } from '@systems/magic';
 import { soldierTrigger } from '@systems/magic/draughts';
-import { armorStock, gearName, heldWeapon, isChannel, realWeaponFree, weaponRowOf, weaponStock, whereWeaponMade } from './gear';
+import { ammoWord, armorStock, gearName, heldWeapon, isChannel, lacksAmmo, realWeaponFree, weaponRowOf, weaponStock, whereAmmoMade, whereWeaponMade } from './gear';
 
 interface WeaponClassRow {
   readonly id: string;
@@ -78,10 +80,12 @@ export function squadPresetNames(strings: Strings): string[] {
  * alert colour while a member holds no weapon or one that is not of the squad's choice, or fights
  * with a training weapon ("wooden weapon, no harm done: …", 16 § Training), or holds one with no
  * real weapon free to take up in a fight; and, while the line is in the alert colour, "No spear in
- * stock: …" when none of the chosen class is free in stock but tools and training weapons. Only
+ * stock: …" when none of the chosen class is free in stock but tools and training weapons. A member
+ * whose launcher has nothing to shoot is not armed (T-1597): "Armed 1 of 4 · no arrows: Vigga, Gloin",
+ * and with none free in stock a line says where they are made. Only
  * the members who are not down are counted; null when there are none.
  */
-export function armedLines(ctx: PanelContext, squad: SquadWithId): { readonly text: string; readonly alert: boolean; readonly stock: string | null } | null {
+export function armedLines(ctx: PanelContext, squad: SquadWithId): { readonly text: string; readonly alert: boolean; readonly stock: string | null; readonly ammo: readonly string[] } | null {
   // A member who is down is counted in the status line ({@link squadStatus}), not here.
   const members = squad.members.filter((id) => !isDown(ctx, id));
   if (members.length === 0) return null;
@@ -106,9 +110,11 @@ export function armedLines(ctx: PanelContext, squad: SquadWithId): { readonly te
     if (row?.training === true && (readers.entities.get(id, C.Soldier)?.targetId ?? 0) !== 0) harmless.push(id);
   }
   const noun = wanted === 'any' ? strings.get(ranged ? 'ui.military.ranged_weapon_word' : 'ui.military.weapon_word') : wanted;
-  const counts = { n: members.length - unarmed.length, m: members.length, k: wooden };
+  const dry = outOfAmmo(ctx, members);
+  const counts = { n: members.length - unarmed.length - dry.reduce((n, d) => n + d.ids.length, 0), m: members.length, k: wooden };
   const parts = [strings.get(wooden > 0 ? 'ui.military.armed_wooden' : 'ui.military.armed', counts)];
   if (unarmed.length > 0) parts.push(strings.get('ui.military.unarmed', { names: unarmed.map(name).join(', ') }));
+  for (const d of dry) parts.push(strings.get('ui.military.no_ammo', { ammo: ammoWord(registry, d.ammo), names: d.ids.map(name).join(', ') }));
   if (without.length > 0) parts.push(strings.get('ui.military.without', { weapon: noun, names: without.map(name).join(', ') }));
   if (harmless.length > 0) parts.push(strings.get('ui.military.harmless', { names: harmless.map(name).join(', ') }));
   // A member with wood takes up a real weapon in a fight while one is free (16 § Training); with none, the squad has nothing to fight with.
@@ -121,11 +127,30 @@ export function armedLines(ctx: PanelContext, squad: SquadWithId): { readonly te
     const where = wanted === 'any' ? '' : whereWeaponMade(strings, registry, wanted, readers);
     stockText = where === '' ? strings.get('ui.military.no_weapon_stock_any', { weapon: noun }) : strings.get('ui.military.no_weapon_stock', { weapon: noun, where });
   }
-  return { text: parts.join(' · '), alert: lacking, stock: stockText };
+  const ammo = dry.filter((d) => !readers.has('13') || readers.of<ItemsReader>('13').available(d.ammo) <= 0).map((d) => {
+    const where = whereAmmoMade(strings, registry, d.ammo, readers);
+    return strings.get(where === '' ? 'ui.military.no_ammo_stock_any' : 'ui.military.no_ammo_stock', { ammo: ammoWord(registry, d.ammo), where });
+  });
+  return { text: parts.join(' · '), alert: lacking || dry.length > 0, stock: stockText, ammo };
+}
+
+/** Those of some dwarves whose launcher has nothing to shoot, by the ammunition they lack. */
+function outOfAmmo(ctx: PanelContext, ids: readonly EntityId[]): { readonly ammo: string; readonly ids: EntityId[] }[] {
+  const by = new Map<string, EntityId[]>();
+  for (const id of ids) {
+    const ammo = lacksAmmo(ctx.readers, ctx.registry, id);
+    if (ammo !== '') by.set(ammo, [...(by.get(ammo) ?? []), id]);
+  }
+  return [...by].map(([ammo, of]) => ({ ammo, ids: of }));
+}
+
+/** Whether a dwarf goes when a kill order calls its squad from work: it has a weapon, and for a launcher something to shoot (16 § Squads). */
+function readyToKill(ctx: PanelContext, id: EntityId): boolean {
+  return heldWeapon(ctx.readers, ctx.registry, id) !== 0 && lacksAmmo(ctx.readers, ctx.registry, id) === '';
 }
 
 /** What a member of a squad on duty is doing, in the order the status line counts them. */
-const SQUAD_STATES = ['at_post', 'standing', 'in_cover', 'fighting', 'shut_in', 'holding', 'waiting', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'in_hospital', 'down', 'fled'] as const;
+const SQUAD_STATES = ['at_post', 'standing', 'in_cover', 'fighting', 'shut_in', 'holding', 'waiting', 'gathering', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'in_hospital', 'down', 'fled'] as const;
 type SquadState = typeof SQUAD_STATES[number];
 
 /** What a member that its kill order cannot send is doing, by what holds it back ({@link heldBack}). */
@@ -160,6 +185,8 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   // 16 § Squads, giving ground: one whose post is under a fire the squad cannot answer.
   if (squad.cover?.tiles.some(([m, at, tile]) => m === id && at !== tile) === true) return 'in_cover';
   if (combat.targetOf(id) !== 0) return 'fighting';
+  // 16 § Squads, going together: there, and waiting for the others.
+  if (first?.kind === 'kill' && squad.muster?.targetId === first.targetId && squad.muster.closed !== true && nearPrey(readers.entities, id, first.targetId)) return 'gathering';
   const post = combat.postOf(id);
   if (post === null) return squad.orders.length > 0 || (squad.patrol?.length ?? 0) > 0 ? 'on_the_way' : 'standing';
   const pos = readers.entities.get(id, C.Position);
@@ -261,23 +288,26 @@ function calledForKill(ctx: PanelContext, squad: Pick<SquadWithId, 'mode'>): boo
 /**
  * 16 § Squads, kill orders: who goes, when some members are unarmed. A squad called from work: "kill:
  * a boar (Orm goes; 2 unarmed stay)", "kill: a boar (all unarmed: no one goes)"; a squad on duty, whose
- * unarmed go too: "kill: a boar (2 unarmed go too)". The order's words alone while every member who is
- * not down holds a weapon.
+ * unarmed go too: "kill: a boar (2 unarmed go too)". Whose launcher has nothing to shoot is named: "kill: a
+ * wolf (no arrows: Vigga, Gloin)". The order's words alone while every member who is not down is armed.
  */
 function killGoers(ctx: PanelContext, members: readonly EntityId[], kill: string, called: boolean): string {
   const up = members.filter((id) => !isDown(ctx, id));
-  const armed = up.filter((id) => heldWeapon(ctx.readers, ctx.registry, id) !== 0);
-  const unarmed = up.length - armed.length;
-  if (unarmed === 0) return kill;
-  if (!called) return ctx.strings.get('ui.military.kill_unarmed_too', { orders: kill, n: unarmed });
-  if (armed.length === 0) return ctx.strings.get('ui.military.kill_none_go', { orders: kill });
-  const names = armed.map((id) => shortDwarfName(ctx.readers.entities.get(id, C.Creature)?.name ?? '')).join(', ');
-  return ctx.strings.get('ui.military.kill_stay', { orders: kill, goes: ctx.strings.get(armed.length === 1 ? 'ui.military.kill_goes_one' : 'ui.military.kill_goes_many', { names }), n: unarmed });
+  const short = (ids: readonly EntityId[]): string => ids.map((id) => shortDwarfName(ctx.readers.entities.get(id, C.Creature)?.name ?? '')).join(', ');
+  const armed = up.filter((id) => readyToKill(ctx, id));
+  const unarmed = up.filter((id) => heldWeapon(ctx.readers, ctx.registry, id) === 0).length;
+  if (armed.length === up.length) return kill;
+  if (called && unarmed === up.length) return ctx.strings.get('ui.military.kill_none_go', { orders: kill });
+  const parts: string[] = [];
+  if (called) parts.push(armed.length === 0 ? ctx.strings.get('ui.military.kill_goes_none') : ctx.strings.get(armed.length === 1 ? 'ui.military.kill_goes_one' : 'ui.military.kill_goes_many', { names: short(armed) }));
+  if (unarmed > 0) parts.push(ctx.strings.get(called ? 'ui.military.kill_part_stay' : 'ui.military.kill_part_too', { n: unarmed }));
+  for (const d of outOfAmmo(ctx, up)) parts.push(ctx.strings.get('ui.military.no_ammo', { ammo: ammoWord(ctx.registry, d.ammo), names: short(d.ids) }));
+  return ctx.strings.get('ui.military.kill_with', { orders: kill, list: parts.join('; ') });
 }
 
 /** Those a squad's kill order sends: whoever is up, and of a squad called from work the armed alone (16 § Squads). */
 function killers(ctx: PanelContext, squad: Pick<SquadWithId, 'members' | 'mode'>): EntityId[] {
-  return squad.members.filter((id) => !isDown(ctx, id) && (!calledForKill(ctx, squad) || heldWeapon(ctx.readers, ctx.registry, id) !== 0));
+  return squad.members.filter((id) => !isDown(ctx, id) && (!calledForKill(ctx, squad) || readyToKill(ctx, id)));
 }
 
 /** Why nobody goes for the squad's first kill order; '' while somebody does, or with none. */
@@ -893,7 +923,18 @@ export class MilitaryPanel {
     const names = unarmed.map((id) => shortDwarfName(ctx.readers.entities.get(id, C.Creature)?.name ?? '')).join(', ');
     // An order that cannot start says why, before anything else.
     const held = this.settingKill ? killHeldText(ctx, squad, killers(ctx, squad), target) : null;
+    // Who has a launcher and nothing to shoot (T-1597): it stays as the unarmed do, or goes to club with it.
+    const dry = this.settingKill ? outOfAmmo(ctx, up) : [];
+    const called = calledForKill(ctx, squad);
     if (held !== null) ctx.notice?.(held);
+    else if (dry.length > 0 && called && !up.some((id) => readyToKill(ctx, id))) {
+      ctx.notice?.(ctx.strings.get('ui.military.kill_dry_all', { squad: squad.name, ammo: dry.map((d) => ammoWord(ctx.registry, d.ammo)).join(', ') }));
+    } else if (dry.length > 0 && unarmed.length === 0) {
+      ctx.notice?.(ctx.strings.get(called ? 'ui.military.kill_dry' : 'ui.military.kill_dry_go', {
+        ammo: dry.map((d) => ammoWord(ctx.registry, d.ammo)).join(', '),
+        names: dry.flatMap((d) => d.ids).map((id) => shortDwarfName(ctx.readers.entities.get(id, C.Creature)?.name ?? '')).join(', '),
+      }));
+    }
     else if (this.settingKill && unarmed.length > 0 && !calledForKill(ctx, squad)) {
       ctx.notice?.(ctx.strings.get('ui.military.kill_unarmed_go', { squad: squad.name, n: unarmed.length, names }));
     } else if (this.settingKill && unarmed.length > 0) {
@@ -1223,9 +1264,9 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
       label(s, col, row, part, { fg: armed.alert ? t.alert : t.text, width, keys: false });
       row += 1;
     }
-    if (armed.stock !== null) {
+    for (const stock of [...(armed.stock === null ? [] : [armed.stock]), ...armed.ammo]) {
       // `[Esc] then [o]` is the way to Orders from here (Military binds `o` itself): a click on either opens Orders.
-      for (const part of wrapHang(armed.stock, width, 2)) {
+      for (const part of wrapHang(stock, width, 2)) {
         captionButtons(s, col, row, part, keyCells(s, part, { width }).map(() => () => ctx.openPanel('orders')), { fg: t.alert, width });
         row += 1;
       }

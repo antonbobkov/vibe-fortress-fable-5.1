@@ -1,6 +1,8 @@
 # T-1599 — A squad sent to kill goes home one by one
 
-**Source:** [play-test 39](../../reports/audits/2026-12-24-playtest-39.md), finding 4 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [play-test 39](../../../reports/audits/2026-12-24-playtest-39.md), finding 4 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -30,3 +32,16 @@ Either way the squad could wait for each other: the first to arrive fought alone
 ## Done when
 
 A squad sent out at Calm arrives as a squad, or the player has been told why it does not.
+
+## Decision
+
+Option A, and the squad gathers.
+
+- A kill order at Calm holds those it sends for one watch from when they set out. Hungry or thirsty ones eat and drink first. Past a hold mark they still serve a need, and a wounded one still goes to its bed.
+- The first within 14 tiles of the creature waits for the others, 200 ticks (four hours) at most. The wait ends when a foe goes for one of them. It does not wait for those asleep, down or in bed, nor for a raider.
+- The panel says "in sight of it, waiting for the others".
+
+Replays at Calm, one run each, with the ticks at which the archers came within 14 tiles of the wolf:
+
+- `A12-wolves`. Before: 378, 1369, 1419 and never; Ragnvald fought alone and bled to death. After: 277 to 421, all four went in together and killed the wolf, and another died after it. But Ragnvald took one bite, lay where he was for the medic's bandage (17), and bled to death 700 ticks later: a third wolf killed the medic on her way to him, while his comrades had gone home to sleep. Two dead, where there was one.
+- `A14-revenge`. Before: Ragnvald alone, who killed the wolf and was carried off unconscious. After: four of the five within 372 to 563. Magnhild then left to sleep, past her hold mark, and Thorin, who had slept and drunk first, was still on the way when the wait ran out. Three fought, the wolf died, nobody was hurt badly.

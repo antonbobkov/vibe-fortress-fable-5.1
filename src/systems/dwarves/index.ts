@@ -100,7 +100,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   readonly id = DWARVES_ID;
   readonly order = 10;
   override readonly subscribes: readonly EventType[] = ['HourPassed', 'DayPassed', 'YearPassed', 'JobCompleted', 'CreatureDied', 'CreatureUnconscious', 'PatientAdmitted', 'PatientDischarged', 'EntitiesMoved', 'SulkHappened', 'ThreatNearby', 'AttackResolved',
-    'AlertChanged', 'BuildingStateChanged', 'ItemCrafted', 'SeasonChanged', 'TrainingSession', 'CorpseCreated', 'Buried', 'Sat'];
+    'AlertChanged', 'BuildingStateChanged', 'ItemCrafted', 'SeasonChanged', 'TrainingSession', 'CorpseCreated', 'Buried', 'Sat', 'SquadOrderIssued'];
   override readonly ownsCommands: readonly CommandType[] = ['AssignTitle', 'RenameDwarf', 'SetSchedule', 'AnswerInspiration', 'AnswerMidwinter'];
 
   private world: WorldLike | null = null;
@@ -742,6 +742,19 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
           ctx.world.entities.add(id, C.Brain, { ...brain, behavior: 'idle',
             behaviorUntil: ctx.tick + TICKS_PER_DAY, targetTile: event['targetTile'] });
         }
+      }
+      return;
+    }
+    if (event.type === 'SquadOrderIssued') {
+      // § Behavior selection, step 5 (T-1599): a squad sent to kill at Calm chooses afresh, to eat and drink first or to set out on a watch of its own.
+      const squad = ctx.world.entities.get(event['squadId'] as EntityId, C.Squad);
+      if (squad === undefined || ctx.world.fortress.alert !== 'calm' || squad.orders.filter((o) => o.kind === 'kill').length !== 1 || squad.orders[0]?.kind !== 'kill') return;
+      for (const id of squad.members) {
+        const brain = ctx.world.entities.get(id, C.Brain);
+        if (brain === undefined || ctx.world.entities.get(id, C.Soldier)?.onDuty !== true) continue;
+        const { watchSince: _since, watchLeft: _left, ...rest } = brain;
+        ctx.world.entities.add(id, C.Brain, rest);
+        this.interruptFlags.add(id);
       }
       return;
     }

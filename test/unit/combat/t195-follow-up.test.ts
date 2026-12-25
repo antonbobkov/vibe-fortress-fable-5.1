@@ -99,15 +99,18 @@ describe('T-134 squad orders and sight under an alert', () => {
     expect(combat.targetOf(id)).toBe(hostile);
   });
 
-  it('a calm kill order does not walk a soldier away from a want it serves', () => {
+  it('a calm kill order does not walk a soldier away from a want it serves, past its hold mark (T-1599)', () => {
     const { w, id, combat, squadId } = soldier('active', 'calm', false);
     // A peaceful animal out of perception: the kill order walks the soldier toward it.
     const prey = w.spawnCreature('rabbit', w.index(70, 20, FLAT_TEST_SURFACE_Z), 'wild');
     expect(w.game.world.applyCommand({ type: 'SquadOrder', squadId, order: { kind: 'kill', targetId: prey } }).ok).toBe(true);
     w.step(5);
+    // On its way it goes on with a want, as under an order at Watch, and serves it past the hold mark.
     w.setNeed(id, 'hunger', 50);
     w.step(1);
-    expect(w.game.world.entities.get(id, C.Brain)?.behavior).toBe('need');
+    expect(w.game.world.entities.get(id, C.Brain)?.behavior).toBe('duty');
+    w.setNeed(id, 'hunger', 80);
+    w.until(() => w.game.world.entities.get(id, C.Brain)?.behavior === 'need', 60);
     w.until(() => w.events('MealEaten').some((e) => e['id'] === id), 300);
     expect(combat.targetOf(id)).toBe(0);
   });
