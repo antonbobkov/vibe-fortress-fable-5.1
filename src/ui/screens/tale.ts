@@ -238,7 +238,9 @@ export class TaleScreen implements Screen {
     if (show === null) return;
     if (this.target !== null) this.look(null);
     else {
-      const id = this.following ?? (show.result === null ? null : momentOf(show.result, show.tick)) ?? show.people[0];
+      // The dead cannot be looked at: one who is there, if anybody is.
+      const alive = (who: EntityId | null): who is EntityId => who !== null && show.readers.entities.alive(who);
+      const id = [this.following, show.result === null ? null : momentOf(show.result, show.tick), ...show.people].find(alive);
       if (id !== undefined) this.look({ kind: 'creature', id });
     }
   }
@@ -628,7 +630,10 @@ export class TaleScreen implements Screen {
     const open = (to: LookTarget): void => this.open(to);
     const z = this.host.picture?.view.centre().z ?? 0;
     const last = target.kind === 'creature' ? show.lastSeen(target.id) : null;
-    if (target.kind === 'creature') drawCreatureView(s, r, show.readers, registry, strings, target.id, z, this.looks, last === null ? null : show.readers.map.index(last.x, last.y, last.z), open, this.foot());
+    if (target.kind === 'creature' && !show.readers.entities.has(target.id, C.Creature)) {
+      const { text, tone } = doingText(this.words, show, target.id);
+      label(s, r.col + 1, r.row, text, { fg: this.tone(s, tone), keys: false });
+    } else if (target.kind === 'creature') drawCreatureView(s, r, show.readers, registry, strings, target.id, z, this.looks, last === null ? null : show.readers.map.index(last.x, last.y, last.z), open, this.foot());
     else if (target.kind === 'item') drawItemView(s, r, show.readers, registry, strings, target.id, z, this.looks, null, open, this.foot());
     else drawTileList(s, r, show.readers, registry, strings, target.tile, this.looks, (to) => to.kind === 'creature' || to.kind === 'item', open);
   }
