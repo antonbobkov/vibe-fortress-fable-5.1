@@ -26,7 +26,7 @@ export const KEY_CONTEXTS = [
   'designate_panel', 'build_panel', 'zones_panel', 'zone_inspector', 'units_panel', 'labors_panel', 'jobs_panel',
   'orders_panel', 'workshop_panel', 'building_panel', 'stocks_panel', 'depot_panel', 'military_panel', 'animals_panel',
   'civilizations_panel', 'population_panel', 'mood_panel', 'log_panel', 'look_panel', 'help_panel', 'debug_panel', 'sorties_panel',
-  'labor_manager', 'labor_templates', 'far_map', 'trade_session', 'game_menu', 'confirm', 'inspiration', 'midwinter',
+  'labor_manager', 'labor_templates', 'far_map', 'send_sortie', 'trade_session', 'game_menu', 'confirm', 'inspiration', 'midwinter',
   'main_menu', 'world_gen', 'world_map', 'embark', 'load',
 ] as const;
 
@@ -181,6 +181,13 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'send a party there': 'send_sortie',
   'send scouts there': 'send_scouts',
   'the far map': 'far_map',
+  'call off the party that has not left yet': 'call_off',
+  'send them': 'send',
+  'scouts, or fighters': 'send_scouts',
+  'choose a line': 'select',
+  'next or previous column': 'switch_column',
+  'change the chosen line': 'toggle',
+  'more or fewer': 'adjust',
   // U-06: the labor manager and the multi-select lists of the units and military panels.
   'move the labor cursor (Shift+↑↓: mark the rows passed)': 'cursor',
   'mark the dwarf': 'mark',

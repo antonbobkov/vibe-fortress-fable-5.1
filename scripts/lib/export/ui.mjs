@@ -159,6 +159,7 @@ const KEY_CONTEXTS = [
   ['Labor manager', 'labor_manager'],
   ['Profession templates', 'labor_templates'],
   ['Far places', 'far_map'],
+  ['Sending a party', 'send_sortie'],
   ['Trade session', 'trade_session'],
   ['Game menu', 'game_menu'],
   ['Confirmation', 'confirm'],

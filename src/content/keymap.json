@@ -1240,6 +1240,11 @@
     "action": "the far map"
   },
   {
+    "context": "sorties_panel",
+    "key": "c",
+    "action": "call off the party that has not left yet"
+  },
+  {
     "context": "labor_manager",
     "key": "arrows",
     "action": "move the labor cursor (Shift+↑↓: mark the rows passed)"
@@ -1348,6 +1353,56 @@
     "context": "far_map",
     "key": "s",
     "action": "send scouts there"
+  },
+  {
+    "context": "send_sortie",
+    "key": "↑",
+    "action": "choose a line"
+  },
+  {
+    "context": "send_sortie",
+    "key": "↓",
+    "action": "choose a line"
+  },
+  {
+    "context": "send_sortie",
+    "key": "←",
+    "action": "next or previous column"
+  },
+  {
+    "context": "send_sortie",
+    "key": "→",
+    "action": "next or previous column"
+  },
+  {
+    "context": "send_sortie",
+    "key": "Tab",
+    "action": "next or previous column"
+  },
+  {
+    "context": "send_sortie",
+    "key": "Space",
+    "action": "change the chosen line"
+  },
+  {
+    "context": "send_sortie",
+    "key": "+",
+    "action": "more or fewer"
+  },
+  {
+    "context": "send_sortie",
+    "key": "-",
+    "action": "more or fewer"
+  },
+  {
+    "context": "send_sortie",
+    "key": "s",
+    "action": "scouts, or fighters"
+  },
+  {
+    "context": "send_sortie",
+    "key": "Enter",
+    "action": "send them"
   },
   {
     "context": "trade_session",

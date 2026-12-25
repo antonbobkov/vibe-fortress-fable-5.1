@@ -83,7 +83,11 @@ export function drawSortiesPanel(s: Surface, rect: Rect, panel: SortiesPanel, ct
     const away = reader(ctx)?.current();
     let row = all.row;
     if (away !== undefined) row = drawAway(on, col, row + 1, cols, away, ctx) + 1;
-    row = drawPlaces(on, col, row, cols, panel, ctx, rect.rows);
+    // The panel's own title heads the places while nobody is out.
+    if (away !== undefined) {
+      separator(on, col, row, cols, ctx.strings.get('ui.sorties.places'));
+    }
+    row = drawPlaces(on, col, row + 1, cols, panel, ctx, rect.rows);
     return drawTales(on, col, row, cols, ctx);
   });
 }
@@ -145,8 +149,6 @@ function drawPlaces(s: Surface, col: number, row: number, cols: number, panel: S
   const { strings, registry } = ctx;
   const places = reader(ctx)?.seen() ?? [];
   const chosen = panel.place(ctx);
-  separator(s, col, row, cols, strings.get('ui.sorties.places'));
-  row += 1;
   const say = (text: string, fg: number, at = 0): void => {
     if (text !== '') row += wrapLabel(s, col + at, row, text, { fg, width: cols - at, keys: false });
   };

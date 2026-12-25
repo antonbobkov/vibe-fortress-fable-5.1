@@ -56,10 +56,13 @@ export class SortieDraft {
   readonly confirmed: string[] = [];
 
   constructor(private readonly ctx: { readonly readers: ReaderSet; readonly registry: Registry }, readonly place: PlaceView, choice: SortieChoice, wants: readonly Want[], scouting: boolean) {
-    this.way = scouting || place.known === 'rumoured' ? 'scout' : this.raidWay;
     // What an old hand would send: the squad with the most who can go, a medic, and two animals to carry.
     const strongest = [...choice.squads].sort((a, b) => b.goes.length - a.goes.length || a.id - b.id)[0];
     if (strongest !== undefined && strongest.goes.length > 0) this.squads.push(strongest.id);
+    // A party in metal wakes what a sneak must not wake: it storms.
+    const loud = (strongest?.goes ?? []).filter((id) => wearsMetal(ctx.readers, ctx.registry, id)).length;
+    if (strongest !== undefined && loud * 2 >= strongest.goes.length) this.raidWay = 'storm';
+    this.way = scouting || place.known === 'rumoured' ? 'scout' : this.raidWay;
     this.hands.medic = this.handsFor(choice, 'medic')[0] ?? null;
     const kinds = this.beastKinds(choice);
     const best = [...kinds].sort((a, b) => b.carries - a.carries)[0];

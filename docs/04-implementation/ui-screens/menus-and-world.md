@@ -368,6 +368,34 @@ In graphics mode (`02-systems/24-ui-and-input.md` § Graphical interface › Men
 
 Keys: `↑` `↓` and the wheel scroll the record a row, `PageUp` `PageDown` a page less one row, `Home` `End` to its ends. The scroll counts wrapped rows and stops at the last page, with the last row on the page's last row, so the scroll line ("↑↓ Scroll 43/62") never shows a number above its total.
 
+## Far places
+
+`far_map`, over the fortress from Our raids `[w]`; the simulation keeps its speed under it. The land about the hall, close up, out to the reach of a march, with the hall and every far place the hall has heard of: the mark of its kind (a rumour has a mark of its own), its name and the days to it. No name covers a mark or another name. The road to the chosen place is drawn over the land. At the side the places as rows, the nearest first, and the chosen one told as in Our raids.
+
+`↑` `↓` or a click choose a place; `Enter` or a double click opens the send screen for it, `s` the same with scouts; `Esc` goes back. The marks are `src/render/sprites/art/places.ts`, the picture `src/render/far-map.ts`, the screen `src/ui/screens/far_map.ts`.
+
+## Sending a raid
+
+`send_sortie`, over the fortress or the far map. The simulation stands still while it is open and goes on at its old speed after, since what it says is of the party as it is now. One wide window, titled "Our raid on Cinder Hole" or "Our scouts to Cinder Hole". Over the columns: what the place is and who is there, what it holds, the days out, there and home with the day they would be back.
+
+| Column | Raid | Scouts |
+|---|---|---|
+| 1 Who goes | Every squad with a switch and how many of it can go. A chosen one shows its members, each with weapon and armour, "loud" for one in metal (in the alert colour in a sneak), and who stays and why. Then a medic, a miner and a handler from those in no squad, two of the three at most, and the animals that carry. Then how many go and how many stay | One or two dwarves, those in no metal first |
+| 2 What they do | Sneak or storm, each with what it means. Up to three goods to take first, numbered in order, those the hall lacks marked with why. When to turn back, with the count ("3 of 7"). Food and drink against what the hall can spare, the room for goods. That they cannot be called back | What scouts do and what they bring back; food and drink |
+| 3 How it may go | The trial fights, the warnings, the red box, the last word | That scouts do not fight |
+
+It opens with an order that could be sent as it stands: the squad with the most who can go, the best medic, two animals, the goods the hall lacks, turn back at a third; storm where half of them or more wear metal, else sneak.
+
+**The trial fights** (27 § The reckoning; `core/reckoning.ts`). One lamp a trial in rows of 16, sorted: green for won, amber for turned back, red for lost, dark for one still to come; the count is the shape's, never a fixed one. Under them the three counts, then how many are struck down, how many do not return, what is likely to come home, and what the trials cannot rule out ("None lost so far, but one in 16 still may be."), which waits until enough have run. The heading says how far they are. They never hold up the sending.
+
+**Warnings**, in the alert colour: that the hall does not know just who is there; how many wear metal, for a sneak; that goblin raiders may come meanwhile, by the first date of the Threats panel.
+
+**The red box** says what is gone if none come home: the dwarves, the animals, the worth of the kit, and how many the hall goes on with.
+
+**The last word** is the day they are home, or in its place up to two of the reasons the order would be refused, in plain words, and then `Enter` is dim. The screen asks 27's `check` at every draw, so `SendSortie` never surprises. Two confirmations may follow, both defaulting to No: `c_sortie_odds` when a third of the trials were lost, once for an order, and `c_sortie_artifact` for each artifact that goes along.
+
+Every line that can be changed takes the cursor: `↑` `↓` within a column, `←` `→` `Tab` across, `Space` changes it, `+` `-` step a count or a name; a click does what `Space` does. `s` changes between scouts and fighters; a place only rumoured takes scouts alone. `Enter` sends, `Esc` or a right click goes back with nothing sent. The choices are `src/ui/sorties/draft.ts`, the words `send-words.ts`, the drawing `src/ui/screens/send_sortie.ts`.
+
 ## A new embark on the same world
 
 A fortress can end and a new one start on the world it stood on (T-672):

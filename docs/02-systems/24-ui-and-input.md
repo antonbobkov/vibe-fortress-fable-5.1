@@ -8,7 +8,7 @@ Give the player every action by keyboard and by mouse and every fact by inspecti
 
 ## Concepts
 
-- **Screen**: a full-window mode on a stack: `intro`, `main_menu`, `world_gen`, `world_map`, `embark`, `fortress`, `legend`, `settings`, `load`, `trade_session` (modal over fortress), `labor_manager` (over fortress), `confirm` (modal dialog), `text_input` (modal).
+- **Screen**: a full-window mode on a stack: `intro`, `main_menu`, `world_gen`, `world_map`, `embark`, `fortress`, `legend`, `settings`, `load`, `trade_session` (modal over fortress), `labor_manager`, `far_map`, `send_sortie` (over fortress), `confirm` (modal dialog), `text_input` (modal).
 - **Panel**: a sidebar view inside the fortress screen, one active at a time, registered with a hotkey.
 - **Tool**: the current map interaction mode: `none` (inspect), a designation kind, a build placement, a zone type, a squad order, a selection for item commands.
 - **Widget**: an immediate-mode element: `List`, `Table`, `Menu`, `Toggle`, `Number`, `Text`, `Button`, `Tabs`, `Bar`, `Tree`, `Dropdown`, `Label`, `Separator`.

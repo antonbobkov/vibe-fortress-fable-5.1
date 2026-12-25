@@ -224,6 +224,8 @@
   "confirm.c_remove_zone_crops": "This plot has {n} growing crops. Remove it?",
   "confirm.c_retire": "Retire {fortress}? The hall will be recorded in the Legends. Saves made before now can still be loaded.",
   "confirm.c_slaughter_animal": "Slaughter {animal}? It will be butchered for meat, hide and bone.",
+  "confirm.c_sortie_artifact": "{dwarf} bears {artifact} ({value} ☼). If {dwarf} falls there, it stays there. Let it go along?",
+  "confirm.c_sortie_odds": "In {n} of {of} tries nobody came home. Send them?",
   "confirm.c_suspend_workshop": "Suspend {workshop}? Its current job stops and its orders wait until you resume it.",
   "confirm.c_trade_artifact": "Trade away {artifact}? What is traded will not come back.",
   "confirm.c_tutorial": "Is this your first fortress? The tutorial sets up a friendly site and walks you through the basics, a step at a time. Play it?",

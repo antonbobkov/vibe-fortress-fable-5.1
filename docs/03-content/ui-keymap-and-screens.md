@@ -15,7 +15,8 @@
 | `fortress` | The game | embark, load | legend, main_menu |
 | `trade_session` | Modal exchange | fortress (depot panel › Trade) | fortress |
 | `labor_manager` | Every dwarf's labors, the labor priorities, profession templates | fortress (labors panel › `Enter`; units panel with marked dwarves) | fortress |
-| `far_map` | The land about the hall and the far places it has heard of, close up | fortress (Our raids › `w`) | fortress |
+| `far_map` | The land about the hall and the far places it has heard of, close up | fortress (Our raids › `w`) | send_sortie, fortress |
+| `send_sortie` | A party for a far place: who goes, what they do, how it may go | fortress (Our raids › `Enter`, `s`), far_map | back |
 | `legend` | A finished fortress's record | fortress end, main_menu › Legends | main_menu |
 | `settings` | Keys, palette, auto-pause, hints, autosave, master volume and mute, music, sounds, ambience | main_menu, fortress menu | back |
 | `load` | Saves and autosaves | main_menu, fortress menu | fortress |
@@ -44,7 +45,7 @@
 | `k` | Look | 24 | the tile list of the tile under the cursor |
 | `f` | Overlays | 23 | overlay toggles |
 | `y` | Calendar | 06 | the date, the season and the weather |
-| `r` | Our raids | 27 | the far places the hall has heard of |
+| `r` | Our raids | 27 | who is out, the far places the hall has heard of, how the last raids went |
 | `?` | Help | 24 | keymap, legend of glyphs |
 | `F12` | Debug | 24 | timings and counters |
 
@@ -476,6 +477,7 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 | `Enter` | send a party there |
 | `s` | send scouts there |
 | `w` | the far map |
+| `c` | call off the party that has not left yet |
 
 ### Labor manager
 
@@ -515,6 +517,20 @@ Over the fortress; `ui-screens/menus-and-world.md` § Far places.
 | `↑` `↓` | choose a place |
 | `Enter` | send a party there |
 | `s` | send scouts there |
+
+### Sending a party
+
+Over the fortress; `ui-screens/menus-and-world.md` § Sending a raid.
+
+| Key | Action |
+|---|---|
+| `↑` `↓` | choose a line |
+| `←` `→` | next or previous column |
+| `Tab` | next or previous column |
+| `Space` | change the chosen line |
+| `+` `-` | more or fewer |
+| `s` | scouts, or fighters |
+| `Enter` | send them |
 
 ### Trade session
 
@@ -1065,6 +1081,8 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_dump_artifact` | "Dump {artifact}? It is worth {value} ☼. A dwarf will carry it to a dump zone." | No |
 | `c_trade_artifact` | "Trade away {artifact}? What is traded will not come back." | No |
 | `c_grave_good` | "Let the {good} out of its grave? Someone will carry it off to a stockpile. If the barrow at ({x},{y},z{z}) lacks it at sunset, it is robbed again.{cost}{keeper}" | No |
+| `c_sortie_odds` | "In {n} of {of} tries nobody came home. Send them?" | No |
+| `c_sortie_artifact` | "{dwarf} bears {artifact} ({value} ☼). If {dwarf} falls there, it stays there. Let it go along?" | No |
 
 ## Settings
 

@@ -79,7 +79,7 @@ export function placeHeldBy(strings: Strings, registry: Registry, place: PlaceVi
 }
 
 /** One good: "horns" or "an iron pick" of a known place, "5 horns" once scouts have counted; a sort of good a rule makes has words of its own, '' for none. */
-function goodWords(strings: Strings, registry: Registry, good: HeldGood, counted: boolean): string {
+export function placeGoodText(strings: Strings, registry: Registry, good: HeldGood, counted: boolean): string {
   if (good.good === undefined) {
     const key = `ui.sorties.good.${good.what}`;
     return strings.has(key) ? strings.get(key) : '';
@@ -94,6 +94,6 @@ function goodWords(strings: Strings, registry: Registry, good: HeldGood, counted
 
 /** What is said to lie there, the dearest first; '' for a rumour. */
 export function placeGoods(strings: Strings, registry: Registry, place: PlaceView): string {
-  const words = (place.goods ?? []).map((g) => goodWords(strings, registry, g, place.known === 'scouted')).filter((w) => w !== '');
+  const words = (place.goods ?? []).map((g) => placeGoodText(strings, registry, g, place.known === 'scouted')).filter((w) => w !== '');
   return listText(strings, words, 'and');
 }
