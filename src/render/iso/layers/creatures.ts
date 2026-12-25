@@ -85,6 +85,39 @@ export const TILE_SLOTS: readonly (readonly (readonly [number, number])[])[] = [
   ],
 ];
 
+/** On the map of a tale's fight, looked at from near by and full of blows on one tile (27 § The tale): five, and further apart. */
+const MELEE_SLOTS: typeof TILE_SLOTS = [
+  [],
+  [[0, 0]],
+  [
+    [-10, 3],
+    [10, -3],
+  ],
+  [
+    [0, 6],
+    [-14, -2],
+    [14, -2],
+  ],
+  [
+    [-8, 6],
+    [11, 4],
+    [-12, -5],
+    [8, -7],
+  ],
+  [
+    [0, 8],
+    [-15, 2],
+    [15, 1],
+    [-9, -8],
+    [8, -8],
+  ],
+];
+
+/** Where the creatures of one tile stand, by how many are drawn. */
+export function slotsOf(scene: SceneLayers): typeof TILE_SLOTS {
+  return scene.dressed ? MELEE_SLOTS : TILE_SLOTS;
+}
+
 /** What a reader of 16 gives this layer. */
 interface CombatLike {
   lastEngagementTick(id: EntityId): number | undefined;
@@ -1498,9 +1531,10 @@ function drawGlow(ctx: LayerContext, tile: LayerTile): void {
  */
 export function shownCreatures(scene: SceneLayers, here: readonly SceneCreature[]): readonly SceneCreature[] {
   const all = afoot(here);
-  if (all.length <= CREATURES_PER_TILE) return all;
-  const fixed = all.slice(0, CREATURES_PER_TILE - 1);
-  const rest = all.slice(CREATURES_PER_TILE - 1);
+  const most = slotsOf(scene).length - 1;
+  if (all.length <= most) return all;
+  const fixed = all.slice(0, most - 1);
+  const rest = all.slice(most - 1);
   return [...fixed, rest[scene.cycle(rest.length)] as SceneCreature];
 }
 
@@ -1572,18 +1606,19 @@ export function drawCreatures(ctx: LayerContext, tile: LayerTile, pass: LayerPas
   const all = aside.length > 0 ? everyone.filter((c) => c.rank !== CreatureRank.Vermin) : everyone;
   if (all.length === 0) return;
   const shown = shownCreatures(ctx.scene, all);
-  const slots = TILE_SLOTS[shown.length] as readonly (readonly [number, number])[];
+  const most = slotsOf(ctx.scene).length - 1;
+  const slots = slotsOf(ctx.scene)[shown.length] as readonly (readonly [number, number])[];
   // T-1221: a tile of sleepers (two or more, every one asleep) shows one mark for them all, `z×N`.
   const sleepers = all.length > 1 && all.every((c) => c.asleep);
   let top = Infinity;
   // Back to front: the last of the rank first, the first in front.
   for (let k = shown.length - 1; k >= 0; k -= 1) {
     const [ox, oy] = slots[k] as readonly [number, number];
-    top = Math.min(top, place(shown[k] as SceneCreature, ox, oy, shown.length > 1, sleepers, base + (shown.length - k) / (CREATURES_PER_TILE + 1)));
+    top = Math.min(top, place(shown[k] as SceneCreature, ox, oy, shown.length > 1, sleepers, base + (shown.length - k) / (most + 1)));
   }
   if (top === Infinity) return;
   if (sleepers) sleepersMark(ctx, tile, all.length, top);
-  else if (all.length > CREATURES_PER_TILE) drawCount(ctx, tile, all.length, top);
+  else if (all.length > most) drawCount(ctx, tile, all.length, top);
 }
 
 /**

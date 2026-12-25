@@ -270,6 +270,11 @@ export class Pocket {
     return this.conduct.phase;
   }
 
+  /** Whether the holders know of the party. */
+  get heard(): boolean {
+    return this.conduct.seen;
+  }
+
   /** The people who hold the place have broken and run for their edge (18 § Morale). */
   get broken(): boolean {
     return this.broke;

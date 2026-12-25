@@ -1439,7 +1439,8 @@ export class Game {
       this.popScreen();
       this.host.setSpeed(speed);
     };
-    const { show, picture } = this.taleFight(sorties.taleFight(sortieId));
+    const region = sorties.place(sorties.sent().find((s) => s.id === sortieId)?.order.place ?? '')?.region;
+    const { show, picture } = this.taleFight(sorties.taleFight(sortieId), region === undefined ? undefined : this.host.worldMap?.regions[region]?.biome);
     const screen: TaleScreen = new TaleScreen({
       readers: this.host.readers,
       registry: this.registry,
@@ -1462,12 +1463,12 @@ export class Game {
   }
 
   /** The fight of a tale and the map it is seen on; none for a tale without one, or of a record this version cannot make a map of. */
-  private taleFight(fight: TaleFight | undefined): { readonly show: TaleFightShow | null; readonly picture: TaleMap | null } {
+  private taleFight(fight: TaleFight | undefined, biome?: string): { readonly show: TaleFightShow | null; readonly picture: TaleMap | null } {
     if (fight === undefined) return { show: null, picture: null };
     const onto: { map: TaleMap | null } = { map: null };
     let show: TaleFightShow;
     try {
-      show = new TaleFightShow(fight, { registry: this.registry, strings: this.strings, changed: () => this.render(), events: (events) => onto.map?.onEvents(events) });
+      show = new TaleFightShow(fight, { registry: this.registry, strings: this.strings, changed: () => this.render(), events: (events) => onto.map?.onEvents(events), ...(biome === undefined ? {} : { biome }) });
     } catch {
       return { show: null, picture: null };
     }
@@ -1480,7 +1481,7 @@ export class Game {
       cellPx: () => this.atlas.cellPx,
       kit: () => (this.mapPainter === null ? null : graphicsKit()),
       atlas: () => (this.mapPainter as IsoMapPainter).spriteAtlas(),
-      readers: () => show.readers,
+      readers: () => show.picture,
       reducedMotion: () => this.userSettings.reducedMotion || this.forceReducedMotion,
     });
     return { show, picture: onto.map };

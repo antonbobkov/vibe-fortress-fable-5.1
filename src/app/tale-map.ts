@@ -7,6 +7,7 @@
 import { C } from '@core/components';
 import { STATUS_ROWS } from '@core/constants';
 import type { GameEvent } from '@core/events';
+import { POCKET_H, POCKET_W } from '@core/pocket';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
@@ -25,6 +26,7 @@ import type { SpriteAtlas } from '@render/sprites/atlas';
 import type { TalePicture } from '@ui/sorties/tale-show';
 import type { Surface } from '@ui/surface';
 import type { GraphicsKit } from './graphics-slot';
+import { LAND } from './tale-place';
 
 export interface TaleMapOptions {
   readonly registry: Registry;
@@ -36,8 +38,32 @@ export interface TaleMapOptions {
   /** Graphics mode's code while the game draws in it; null in glyph mode. */
   readonly kit: () => GraphicsKit | null;
   readonly atlas: () => SpriteAtlas;
+  /** The place the fight is shown in (`tale-readers.ts`). */
   readonly readers: () => ReaderSet;
   readonly reducedMotion: () => boolean;
+}
+
+/** A view of the place in the small map's tiles: out in the land there is nothing to point at. */
+function onSmallMap(view: MapView): MapView {
+  const back = (p: TilePoint | null): TilePoint | null => {
+    if (p === null) return null;
+    const [x, y] = [p.x - LAND, p.y - LAND];
+    return x < 0 || y < 0 || x >= POCKET_W || y >= POCKET_H ? null : { x, y, z: p.z };
+  };
+  return new Proxy(view, {
+    get: (on, name) => {
+      switch (name) {
+        case 'tileAt': return (px: number, py: number) => back(on.tileAt(px, py));
+        case 'tileAtCell': return (col: number, row: number) => back(on.tileAtCell(col, row));
+        case 'screenOf': return (p: TilePoint) => on.screenOf({ x: p.x + LAND, y: p.y + LAND, z: p.z });
+        case 'centre': return () => { const c = on.centre(); return { x: c.x - LAND, y: c.y - LAND, z: c.z }; };
+        default: {
+          const value = Reflect.get(on, name, on) as unknown;
+          return typeof value === 'function' ? (value as (...a: unknown[]) => unknown).bind(on) : value;
+        }
+      }
+    },
+  });
 }
 
 export class TaleMap implements TalePicture {
@@ -98,7 +124,7 @@ export class TaleMap implements TalePicture {
   }
 
   get view(): MapView {
-    return this.graphics()?.iso ?? this.glyphs;
+    return onSmallMap(this.graphics()?.iso ?? this.glyphs);
   }
 
   onEvents(events: readonly GameEvent[]): void {
@@ -141,7 +167,8 @@ export class TaleMap implements TalePicture {
     return this.painter?.settled() ?? true;
   }
 
-  glide(to: TilePoint, part: number): void {
+  glide(goal: TilePoint, part: number): void {
+    const to = { x: goal.x + LAND, y: goal.y + LAND, z: goal.z };
     const g = this.graphics();
     if (g !== null) {
       const cam = g.iso.camera();

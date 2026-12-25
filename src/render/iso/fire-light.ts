@@ -38,6 +38,7 @@ import {
   ISO_FIRE_LIGHT_PARTS,
   ISO_FIRE_LIGHT_WALL,
 } from '../constants';
+import { dressOf } from '../scene/dress';
 import { type Shade, shadeOf } from './draw-list';
 import { type Turn, worldDelta } from './projection';
 
@@ -289,6 +290,8 @@ export interface LightMarks {
   markRedraw(cx: number, cy: number, z: number): void;
 }
 
+const NO_LIGHTS: readonly LightSource[] = [];
+
 /** One renderer's fire light: each tile's part, worked out again only after the events that may move it. */
 export class FireLight {
   private map: unknown = null;
@@ -300,6 +303,8 @@ export class FireLight {
   private lamps: Lamp[] = [];
   private lit: LightSource[] = [];
   private fires: LightSource[] = [];
+  /** The lights of a tale's place (`scene/dress.ts`). */
+  private dressed: readonly LightSource[] = NO_LIGHTS;
   /** The sources the light was last worked out from, as text. */
   private sourcesKey = '';
   private levels: LightLevels = { parts: new Map(), reached: new Map() };
@@ -349,6 +354,7 @@ export class FireLight {
     this.lamps = [];
     this.lit = [];
     this.fires = [];
+    this.dressed = NO_LIGHTS;
     this.sourcesKey = '';
     this.levels = { parts: new Map(), reached: new Map() };
     this.floods.clear();
@@ -368,6 +374,11 @@ export class FireLight {
     }
     const map = readers.map;
     this.plane = map.w * map.h;
+    const dressed = dressOf(readers)?.lights() ?? NO_LIGHTS;
+    if (dressed !== this.dressed) {
+      this.dressed = dressed;
+      this.staleFires = true;
+    }
     if (!this.staleLamps && !this.staleCandles && !this.staleFires && !this.staleStops) return;
     if (this.staleLamps) this.lamps = lamps(readers);
     if (this.staleLamps || this.staleCandles) this.lit = this.lamps.filter((l) => !l.candle || burns(readers, l.id)).map((l) => l.source);
@@ -377,7 +388,7 @@ export class FireLight {
     this.staleCandles = false;
     this.staleFires = false;
     this.staleStops = false;
-    const sources = [...this.lit, ...this.fires];
+    const sources = [...this.lit, ...this.fires, ...this.dressed];
     const keys = sources.map(keyOf);
     const key = keys.join(';');
     if (key === this.sourcesKey && !stops) return;
