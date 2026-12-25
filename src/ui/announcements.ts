@@ -58,6 +58,7 @@ import { inDoorway, infectionCare, orderWaitingFor, pileFull, rotPiles } from '.
 import type { SortiesReader } from '@systems/sorties';
 import type { OpenHall } from '@systems/threats';
 import { placeCalled, placeHeldBy, placeRoad, placeTitle } from './place-lines';
+import { grudgeSubject, grudgeText, struckText, thingsText } from './sorties/grudge-words';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
 import { drinkWords, type DrinkStock, type FoodTold } from './drink-low';
@@ -431,6 +432,7 @@ export class AnnouncementLog {
       const place = readers.of<SortiesReader>('27').seenPlace(String(e['place']));
       if (place !== undefined) Object.assign(out, { place: placeTitle(this.strings, this.registry, place, true), road: placeRoad(this.strings, place), holders: placeHeldBy(this.strings, this.registry, place) });
     }
+    if ((event.type === 'GrudgeWritten' || event.type === 'GrudgeStruck') && readers.has('27')) Object.assign(out, this.grudgeParams(e, readers));
     // 27 § The road and § Coming home: our own raid.
     if (typeof e['sortieId'] === 'number') Object.assign(out, this.sortieParams(e, readers));
     // 19 § Levers: a pull that moved nothing names its lever.
@@ -833,6 +835,24 @@ export class AnnouncementLog {
    */
   private deathKey(cause: unknown, killer: unknown, untreated?: unknown): string | null {
     return deathLineKey(this.strings, cause, killer, untreated);
+  }
+
+  /** 27 § The grudge book: the lines written or struck, in a few words each, and the place. */
+  private grudgeParams(e: Record<string, unknown>, readers: ReaderSet): Record<string, string | number> {
+    const words = { readers, registry: this.registry, strings: this.strings };
+    const sorties = readers.of<SortiesReader>('27');
+    const place = sorties.seenPlace(String(e['place']));
+    const ids = Array.isArray(e['lines']) ? (e['lines'] as readonly number[]) : [];
+    const lines = sorties.grudges().filter((l) => ids.includes(l.id)).reverse();
+    // Of a line that stays open, what came home this minute.
+    const some = sorties.grudges().filter((l) => l.place === e['place'] && l.closed === undefined).flatMap((l) => (l.things ?? []).filter((t) => t.home === readers.calendar.tick));
+    return {
+      place: place === undefined ? this.strings.get('ui.sorties.somewhere') : placeCalled(this.strings, this.registry, place),
+      n: Math.max(1, ids.length),
+      what: e['how'] === 'struck' ? struckText(words, lines) : e['how'] === 'some' ? thingsText(this.strings, this.registry, some).text
+        : e['how'] === 'sold' ? listText(this.strings, lines.map((l) => grudgeSubject(words, l).text), 'and')
+          : lines.map((l) => grudgeText(words, l, readers.calendar.tick)).join(' '),
+    };
   }
 
   /** 27 § Coming home: the place by what the hall calls it, who went or fell by name, and the day they are looked for. */

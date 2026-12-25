@@ -3966,5 +3966,21 @@
   {
     "table": "confirmations",
     "id": "c_sortie_artifact"
+  },
+  {
+    "table": "thoughts",
+    "id": "grudge_struck"
+  },
+  {
+    "table": "thoughts",
+    "id": "got_mine_back"
+  },
+  {
+    "table": "thoughts",
+    "id": "went_for_my_work"
+  },
+  {
+    "table": "thoughts",
+    "id": "grudge_avenged"
   }
 ]

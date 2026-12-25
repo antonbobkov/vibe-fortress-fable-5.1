@@ -1000,3 +1000,7 @@ Every new row of every table goes at the end of this table, including generated 
 | hints | hint_ore |
 | confirmations | c_sortie_odds |
 | confirmations | c_sortie_artifact |
+| thoughts | grudge_struck |
+| thoughts | got_mine_back |
+| thoughts | went_for_my_work |
+| thoughts | grudge_avenged |

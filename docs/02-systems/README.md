@@ -483,7 +483,7 @@ Creature behavior is split by owner: dwarves are driven by 10 (which defers to 1
 
 **Purpose.** The places beyond the map that the hall may raid, and what it has been told of them.
 
-**Owns.** The places a hall has heard of; the `placeKinds`, `placeGrounds`, `placeHolds` and `placeNames` tables.
+**Owns.** The places a hall has heard of; the `placeKinds`, `placeGrounds`, `placeHolds`, `placeNames` and `grudgeKinds` tables.
 
 **Key rules.**
 - A place is a function of the world's seed, its region and the content: nothing is added to the world's record, and two halls on one world find the same.

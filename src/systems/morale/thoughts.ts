@@ -183,6 +183,9 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'beast_driven_off': return s(event, 'outcome') === 'driven_off';
     case 'beast_slain': return ['slain', 'dawn'].includes(s(event, 'outcome'));
     case 'beast_took_mine': return ((event['owners'] as readonly EntityId[] | undefined) ?? []).length > 0;
+    // 27 § The grudge book: a line that bandits sold away is no line struck.
+    case 'grudge_struck': return s(event, 'how') === 'struck';
+    case 'got_mine_back': case 'went_for_my_work': case 'grudge_avenged': return grudgeHearers(def.id, event).length > 0;
     case 'raid_repelled': return ['repelled', 'wiped'].includes(s(event, 'outcome'));
     // 25 § Hexers: only a dwarf raised, and only a dwarf's bones, are a friend's.
     case 'they_raised_my_friend': case 'friend_is_still': return n(event, 'dwarfId') !== 0;
@@ -245,6 +248,12 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
   }
 }
 
+/** 27 § The grudge book: whom a line struck touches more than the rest. */
+function grudgeHearers(thought: string, event: GameEvent): readonly EntityId[] {
+  const field = { got_mine_back: 'owners', went_for_my_work: 'makers', grudge_avenged: 'friends' }[thought];
+  return field === undefined ? [] : (event[field] as readonly EntityId[] | undefined) ?? [];
+}
+
 /** Whether a `KillRecorded` is of a raised dwarf, who bears the dead one's name (25 § Summons, The risen). */
 function risenDwarf(event: GameEvent, registry: Registry): boolean {
   const row = registry.table<{ id: string; name: string }>('creatures').byIndex(n(event, 'victimSpecies'));
@@ -295,6 +304,7 @@ const NAMES_THE_DEAD: readonly string[] = ['saw_a_lingerer', 'saw_my_friend_agai
  */
 export function thoughtDetail(def: ThoughtDef, event: GameEvent, ctx: TickContext): string | undefined {
   if (def.id === 'kept_the_wake') return s(event, 'wake');
+  if (def.id === 'grudge_avenged') return ((event['dead'] as readonly string[] | undefined) ?? []).join(', ').replace(/, ([^,]*)$/u, ' and $1');
   if (def.id === 'made_artifact') return s(event, 'name');
   if (def.id === 'killed_one_of_ours' || def.id === 'put_to_rest') return s(event, 'victimName');
   if (def.id === 'sat_with_the_dead' || def.id === 'the_captain_rests' || def.id === 'they_raised_my_friend' || def.id === 'friend_is_still') return s(event, 'name');
@@ -333,6 +343,8 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
   if (['hearth_lit', 'new_hearth_hall_tier', 'raid_arrived', 'raid_repelled', 'caravan_arrived',
     'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'the_captain_rests', 'saw_wisp', 'held_a_feast', 'thane_pleased', 'midwinter_great', 'midwinter_kept', 'midwinter_poor', 'night_of_names', 'the_mere_is_quiet', 'laid_to_rest',
     'beast_went_away', 'beast_driven_off', 'beast_slain'].includes(def.id)) return all;
+  if (def.id === 'grudge_struck') return all;
+  if (grudgeHearers(def.id, event).length > 0) return grudgeHearers(def.id, event).filter((id) => all.includes(id));
   if (def.id === 'beast_took_mine') return ((event['owners'] as readonly EntityId[] | undefined) ?? []).filter((id) => all.includes(id));
   // 10 § The Thane's whim: a whim missed grumbles the Thane alone.
   if (def.id === 'thane_grumbled') return all.includes(n(event, 'thaneId')) ? [n(event, 'thaneId')] : [];

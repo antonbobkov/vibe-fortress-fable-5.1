@@ -592,7 +592,8 @@ export function despawnMember(m: EntityId, partyId: EntityId, P: Party, ctx: Tic
           animalId: lootId,
           species: ctx.registry.table<{ id: string }>('creatures').byIndex(animal.species)?.id ?? '',
         });
-        entities.destroy(lootId);
+        // 27 § The grudge book: an animal the hall knows the way to is off the map, and may come home.
+        if (ctx.world.services.losses?.ledOff(lootId, partyId, ctx) !== true) entities.destroy(lootId);
         P.escapedLootCount = (P.escapedLootCount ?? 0) + 1;
         P.loot = P.loot.filter((id) => id !== lootId);
         delete P.animalCarriers[lootId];
