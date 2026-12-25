@@ -66,6 +66,25 @@ export interface PanelContext {
   ownKey?(key: string, shift?: boolean): void;
 }
 
+/** What {@link whileWorldStands} worked out for a game's readers, while its world's stamp holds. */
+const workedOut = new WeakMap<ReaderSet, { readonly stamp: string; readonly found: Map<string, unknown> }>();
+
+/**
+ * What `make` finds in the world, worked out once while the world stands ({@link PanelContext.worldStamp})
+ * for each `key`: a list draws dozens of rows a frame, and each row would ask the same thing of the whole
+ * hall again. `key` names all that the answer depends on beside the world. Without a stamp nothing is kept.
+ */
+export function whileWorldStands<T>(ctx: Pick<PanelContext, 'readers' | 'worldStamp'>, key: string, make: () => T): T {
+  const stamp = ctx.worldStamp?.() ?? '';
+  if (stamp === '') return make();
+  let kept = workedOut.get(ctx.readers);
+  if (kept === undefined || kept.stamp !== stamp) workedOut.set(ctx.readers, kept = { stamp, found: new Map() });
+  if (kept.found.has(key)) return kept.found.get(key) as T;
+  const value = make();
+  kept.found.set(key, value);
+  return value;
+}
+
 /** A caption piece that presses the open panel's key `key` ({@link PanelContext.ownKey}); `null` where the host has none. */
 export function ownKeyRun(ctx: PanelContext, key: string, shift = false): (() => void) | null {
   return ctx.ownKey === undefined ? null : () => ctx.ownKey?.(key, shift);

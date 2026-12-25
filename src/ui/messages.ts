@@ -473,14 +473,24 @@ export function corpseWhose(env: MessageEnv, id: EntityId): string | null {
 }
 
 /**
+ * Whether the words for a creature are a proper name, which has a capital in it and takes no article: a
+ * dwarf's, or a species' own ("the Hollow Maw"). A kind named after its people ("Hillfolk bandit") is a kind.
+ */
+export function isProperName(registry: Registry, words: string): boolean {
+  if (words === words.toLowerCase()) return false;
+  const creatures = registry.table<NamedRow>('creatures');
+  return /^the /.test(words) || !creatures.ids().some((id) => creatures.byId(id)?.name === words);
+}
+
+/**
  * 13 § Corpses: a corpse's name, after whose it is: "goblin warrior corpse", "wolf corpse"; "corpse
- * of Ketil Ironvein" for a dwarf's, and so for a creature whose species' name is a proper name, one
- * with a capital in it ("corpse of the Hollow Maw"). Null for an item that is no corpse.
+ * of Ketil Ironvein" for a dwarf's, and so for a creature whose species' name is a proper name
+ * ("corpse of the Hollow Maw"). Null for an item that is no corpse.
  */
 export function corpseName(env: MessageEnv, id: EntityId): string | null {
   const whose = corpseWhose(env, id);
   if (whose === null) return null;
-  const proper = whose !== whose.toLowerCase();
+  const proper = isProperName(env.registry, whose);
   return env.strings.get(proper ? 'ui.item.corpse_of' : 'ui.item.corpse', { whose });
 }
 
@@ -1344,7 +1354,7 @@ export function jobThreatText(env: MessageEnv, data: Readonly<Record<string, unk
 export function threatAtText(env: MessageEnv, hostile: EntityId, tile: TileIndex): string {
   const c = env.readers.entities.get(hostile, C.Creature);
   const species = c === undefined ? undefined : env.registry.table<NamedRow>('creatures').byIndex(c.species);
-  const name = (species?.name ?? env.strings.get('ui.creature.unknown')).toLowerCase();
+  const name = species?.name ?? env.strings.get('ui.creature.unknown');
   const at = env.readers.map.unpack(tile);
   return env.strings.get('ui.jobs.threat_at', { creature: withArticle(env.strings, name), x: at.x, y: at.y, z: at.z });
 }
@@ -1802,7 +1812,7 @@ export function tradeWait(env: MessageEnv, depotId: EntityId, prospective = fals
   if (session !== null) return env.strings.get('ui.trade.wait.open', { who: traderName(env, session.traderId) });
   // A trade asked for before the caravan reached the depot (20 § The session).
   const active = env.readers.of<TradeReader>('20').activeCaravan();
-  if (active?.tradeAsked === true && (active.depotId ?? depotId) === depotId) return tradeAskedLine(env, active.civ);
+  if (active?.tradeAsked === true && (active.depotId ?? depotId) === depotId) return tradeAskedLine(env, active);
   const job = env.readers.of<JobsReader>('11').byKey(`trade:${depotId}`);
   if (job === undefined && !prospective) return null;
   const assigned = job === undefined ? brokerFor(env) : typeof job.data['assignedWorker'] === 'number' ? job.data['assignedWorker'] : 0;
@@ -1812,12 +1822,13 @@ export function tradeWait(env: MessageEnv, depotId: EntityId, prospective = fals
 
 /**
  * A trade asked for while the caravan walks to the depot (20 § The session): "Trade asked for: Thurid
- * Ironhand, the Broker, goes when the Wildwood reach the depot. [t] again forgets it."
+ * Ironhand, the Broker, goes when the Wildwood reach the depot. [t] again forgets it." At the depot, with
+ * every merchant unconscious, it says that, and that the trader goes when one wakes.
  */
-export function tradeAskedLine(env: MessageEnv, civ: string): string {
+export function tradeAskedLine(env: MessageEnv, caravan: { readonly civ: string; readonly merchantsDown?: true }): string {
   const broker = brokerFor(env);
   const who = broker === 0 ? env.strings.get('ui.trade.wait.a_trader') : traderName(env, broker);
-  return env.strings.get('ui.trade.wait.asked', { who, civ: civName(civ, env.strings) });
+  return env.strings.get(caravan.merchantsDown === true ? 'ui.trade.wait.merchants_down' : 'ui.trade.wait.asked', { who, civ: civName(caravan.civ, env.strings) });
 }
 
 /** A trader by name, the Broker as "{name}, the Broker,". */
@@ -1923,7 +1934,7 @@ export function pluralName(name: string): string {
 
 /** A species' plural: its creature row's own (`creatures.md` § Plurals: "sheep", "deer"), else {@link pluralName} of its name. */
 export function speciesPlural(row: { readonly name: string; readonly plural?: string } | undefined): string {
-  return row?.plural ?? pluralName((row?.name ?? 'creature').toLowerCase());
+  return row?.plural ?? pluralName(row?.name ?? 'creature');
 }
 
 /**

@@ -86,8 +86,8 @@ export class DepotPanel {
     }
     const why = tradeBlocked(ctx, depotId);
     if (why === null) {
-      // Asked while the caravan walks to the depot, the trade is remembered and sent when it arrives.
-      ctx.notice?.(active !== null && active.state !== 'atDepot' ? tradeAskedLine(ctx, active.civ) : brokerOnWay(ctx, depotId, paused));
+      // Asked while the caravan walks to the depot, or its merchants lie unconscious, the trade is remembered and sent when it arrives, or one wakes.
+      ctx.notice?.(active !== null && (active.state !== 'atDepot' || active.merchantsDown === true) ? tradeAskedLine(ctx, active) : brokerOnWay(ctx, depotId, paused));
       ctx.submit({ type: 'TradeOpen', depotId });
     }
     else ctx.notice?.(why);

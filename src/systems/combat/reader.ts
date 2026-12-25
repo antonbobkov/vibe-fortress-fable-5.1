@@ -10,6 +10,7 @@ import type { Alert, BodySlot, DamageType, EntityId, TileIndex } from '@core/typ
 import { isCreatureHostile } from './factions';
 import { armorReduction } from './melee';
 import type { TargetManager } from './targets';
+import { isOnStationShift } from './training';
 import type { BearerRefusal } from './bearer';
 import type { BearerWorth } from './bearer-worth';
 import { armorSpeedModifier } from './equipment';
@@ -42,6 +43,11 @@ export interface CombatReader extends BearerRules {
   squad(id: EntityId): SquadWithId | undefined;
   squadOf(dwarfId: EntityId): SquadWithId | undefined;
   onDuty(dwarfId: EntityId): boolean;
+  /**
+   * Whether a soldier is on duty for its training alone (10 § The lingering): its squad is set to `train` under a
+   * `calm` alert, with no order and no patrol, and the soldier stands no station shift now and carries nobody home.
+   */
+  onlyTrains(dwarfId: EntityId): boolean;
   /**
    * A squad member's fixed post now, as the squad's positioning gives it (16 § Squads): its tile at
    * a `station` order's point or at the squad's station, its station shift's or barracks tile while
@@ -114,6 +120,13 @@ export function makeCombatReader(
     onDuty: (dwarfId: EntityId): boolean => {
       const soldier = entities.get(dwarfId, C.Soldier);
       return soldier?.onDuty ?? false;
+    },
+
+    onlyTrains: (dwarfId: EntityId): boolean => {
+      const soldier = entities.get(dwarfId, C.Soldier);
+      const squad = soldier?.onDuty !== true ? undefined : entities.get(soldier.squadId, C.Squad);
+      return squad?.mode === 'train' && getAlert() === 'calm' && squad.orders.length === 0 && squad.standBy === undefined &&
+        (squad.patrol ?? []).length === 0 && !isOnStationShift(squad, dwarfId, getTick());
     },
 
     postOf,

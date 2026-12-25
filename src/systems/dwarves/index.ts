@@ -13,7 +13,8 @@ import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
 import { BaseSystem, type InitContext, type TickContext, type ThoughtSource, type WorldLike } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
-import { CARRIED_ACTIVITY, chilled, onWatch, tickDwarf, UNCONSCIOUS_ACTIVITY, WATCH_TICKS, type BrainHost } from './brain';
+import { CARRIED_ACTIVITY, chilled, hasHostileInSight, onWatch, tickDwarf, UNCONSCIOUS_ACTIVITY, WATCH_TICKS, type BrainHost } from './brain';
+import type { CombatReader } from '@systems/combat/reader';
 import type { HealthReader } from '@systems/health/reader';
 import type { JobsReader } from '@systems/jobs';
 import { makeReader, type DwarvesReader } from './reader';
@@ -38,7 +39,7 @@ import { SMOKE_RADIUS } from '@systems/materials/constants';
 import { TALLOW_SMOKE_PERMILLE } from '@systems/buildings/constants';
 import { SMOKEHOUSE_HUNGER } from '@systems/workshops/constants';
 import { SMOKEHOUSE_RECIPES, dwarvesNear } from '@systems/morale/thoughts';
-import { WHIMS_STREAM, whimFacts, whimMade, whimMet, whimPieces, whimProgress, whimRows, whimsToDraw, type Whim } from './whims';
+import { WHIMS_STREAM, whimBed, whimFacts, whimMade, whimMet, whimPieces, whimProgress, whimRows, whimsToDraw, type Whim, type WhimBed } from './whims';
 import { Midwinter } from './midwinter';
 import type { WhimView } from './reader';
 import { habitThoughts, keepCompany } from './habits';
@@ -46,7 +47,7 @@ import { Inspirations } from './inspiration';
 import { Lingerers } from './lingering';
 
 export { makeReader, type DwarvesReader, type WhimView } from './reader';
-export { GRAVE_WISH, LINGERER_SPECIES, type BodyState } from './lingering';
+export { GRAVE_WISH, heldBack, LINGERER_SPECIES, type BodyState } from './lingering';
 export { habitOf, nightsOf } from './habits';
 export type { MidwinterView } from './midwinter';
 export { INSPIRED_JOB, places, type InspirationMark, type InspirationView, type InspireKept, type InspireNeedView } from './inspiration';
@@ -101,7 +102,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   readonly id = DWARVES_ID;
   readonly order = 10;
   override readonly subscribes: readonly EventType[] = ['HourPassed', 'DayPassed', 'YearPassed', 'JobCompleted', 'CreatureDied', 'CreatureUnconscious', 'PatientAdmitted', 'PatientDischarged', 'EntitiesMoved', 'SulkHappened', 'ThreatNearby', 'AttackResolved',
-    'AlertChanged', 'BuildingStateChanged', 'ItemCrafted', 'MasterworkCreated', 'ArtifactMade', 'SeasonChanged', 'TrainingSession', 'CorpseCreated', 'Buried', 'Sat', 'SquadOrderIssued'];
+    'AlertChanged', 'BuildingStateChanged', 'ItemCrafted', 'MasterworkCreated', 'ArtifactMade', 'SeasonChanged', 'TrainingSession', 'CorpseCreated', 'ItemDestroyed', 'Buried', 'Sat', 'SquadOrderIssued'];
   override readonly ownsCommands: readonly CommandType[] = ['AssignTitle', 'RenameDwarf', 'SetSchedule', 'AnswerInspiration', 'AnswerMidwinter'];
 
   private world: WorldLike | null = null;
@@ -333,6 +334,15 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     return { id: row.id, text: row.text, met: done || (count > 0 && have >= count), kind: row.kind, count, have, ...(made === true ? { made } : {}), ...(row.kind === 'room' ? { pieces: whimPieces(this.readersRef, this.registryRef, row, this.titles.thane) } : {}), ...(done ? { done } : {}) };
   }
 
+  /** The bed the season's wish waits for (`10` § The Thane's whim, *A bed made up first*), or null when none does. */
+  private whimBedView(): WhimBed | null {
+    if (this.whim === null || this.whim.met === true || this.readersRef === null || this.registryRef === null) return null;
+    const row = whimRows(this.registryRef).find((r) => r.id === this.whim?.id);
+    if (row?.bedding === undefined) return null;
+    this.seedTitles();
+    return whimBed(this.readersRef, this.registryRef, row, this.titles.thane);
+  }
+
   /** TestWorld's direct setup helper uses the same crossing rule as an hourly update. */
   setNeed(id: EntityId, name: NeedName, value: number): void {
     if (this.world === null) throw new Error('10 dwarves: used before init');
@@ -546,7 +556,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       { lingerers: () => this.lingerers.list(ctx), bodyState: (dwarfId) => this.lingerers.bodyState(ctx, dwarfId), nightWatch: () => this.lingerers.watch(ctx),
         inspirations: () => this.inspirations.views(), inspired: () => this.inspirations.marks(), restingMakers: () => this.inspirations.resting(), keptByInspirations: () => this.inspirations.kept(), inspiredJob: (benchId) => this.inspirations.jobAt(benchId),
         midwinter: () => this.midwinter.view(ctx.world.entities, ctx.registry, ctx.readers, this.reader(), ctx.world.calendar.tick), feastWord: (season, year) => this.midwinter.word(season, year),
-        drinkingWater: (from) => drinkingWater(ctx, from) });
+        drinkingWater: (from) => drinkingWater(ctx, from) },
+      () => this.whimBedView());
     this.inspirations.init(ctx);
     const jobTypes = ctx.registry.table<JobTypeRow>('jobTypes');
     // § Behavior selection, step 9: the hearth hall tile nearest the dwarf, else the wagon (or its stand-in out of the cold).
@@ -589,6 +600,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       },
       activities: this.activities,
       visitGrave: (tick, id, b, safeTarget) => this.lingerers.visit(tick, id, b, safeTarget, this.activities) || this.mourning.visit(tick, id, b, safeTarget),
+      sitWithLingerer: (tick, id, b, safeTarget) => this.lingerers.callFor(tick, id) !== undefined && !hasHostileInSight(tick, id) && this.lingerers.visit(tick, id, b, safeTarget, this.activities),
       dayOff: (id) => ctx.readers.has('15') && ctx.readers.of<{ dayOff(id: EntityId): boolean }>('15').dayOff(id),
       takeInterrupt: (id) => this.takeInterrupt(id),
       dwarfIds: () => this.reader().list(),
@@ -642,6 +654,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     ctx.register.announcement('Lingered', { severity: 'alert', stringKey: 'announce.lingered.lost', oneOf: { field: 'body', values: ['lost'] } });
     ctx.register.announcement('LingererSeen', { severity: 'note', stringKey: 'announce.lingerer_seen', oneOf: { field: 'first', values: [true] } });
     ctx.register.announcement('LaidToRest', { severity: 'note', stringKey: 'announce.laid_to_rest.a_grave' });
+    ctx.register.announcement('LingererWeek', { severity: 'note', stringKey: 'announce.lingerer_week.stands' });
+    ctx.register.announcement('HabitDone', { severity: 'note', stringKey: 'announce.habit.sits_with_the_last', oneOf: { field: 'tell', values: ['sits_with_the_last'] } });
     ctx.register.announcement('WishChanged', { severity: 'note', stringKey: 'announce.wish_changed' });
     ctx.register.announcement('HabitDone', { severity: 'note', stringKey: 'announce.habit.puts_away', oneOf: { field: 'tell', values: ['puts_away'] } });
     ctx.register.announcement('HabitDone', { severity: 'note', stringKey: 'announce.habit.takes_its_share', oneOf: { field: 'tell', values: ['takes_its_share'] } });
@@ -702,6 +716,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     const dwarves = reader.list();
     this.activities.soberUp(ctx.tick, (id) => entities.alive(id));
     this.activities.passingTalks(ctx, dwarves);
+    // § Mourning, The Night of Names: the dead that linger hear who is named, and they are not.
+    if (this.mourning.tick(ctx, reader, () => this.lingerers.unnamed(ctx))) this.lingerers.quietSince = ctx.tick;
     for (const id of dwarves) {
       // `10` § Movement: species speed × (50 + Agility) / 100 (wounds and carrying from M4/M6).
       const creature = entities.get(id, C.Creature);
@@ -742,11 +758,22 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     }
   }
 
+  /** § The lingering: each hour of the night, a soldier in training that a lingerer waits for selects again. */
+  private callFromTraining(ctx: TickContext): void {
+    if (!ctx.readers.has('16')) return;
+    const combat = ctx.readers.of<CombatReader>('16');
+    for (const id of this.lingerers.awaited(ctx)) {
+      if (ctx.world.entities.get(id, C.Brain)?.behavior === 'duty' && combat.onlyTrains(id)) this.interruptFlags.add(id);
+    }
+  }
+
   override handle(event: GameEvent, ctx: TickContext): void {
     if (event.type === 'HourPassed') {
       this.hourly(ctx, event['hour'] as number);
       this.mourning.hour(ctx, event['hour'] as number, this.reader());
       this.lingerers.hour(ctx, event['hour'] as number, this.reader().list());
+      if (this.mourning.reading?.since === ctx.tick) this.lingerers.hearNames(ctx, () => this.activities.hearthside(ctx, 0));
+      this.callFromTraining(ctx);
       this.whimHour(ctx);
       this.midwinter.hour(ctx, event['hour'] as number, this.reader());
       return;
@@ -840,6 +867,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       return;
     }
     if (event.type === 'Sat') { keepCompany(ctx, this.lingerers.list(ctx), event['id'] as EntityId); return; }
+    if (event.type === 'ItemDestroyed') { this.lingerers.bodyGone(event['id'] as EntityId, String(event['reason'] ?? ''), ctx); return; }
     if (event.type === 'CorpseCreated') { this.lingerers.corpse(event['id'] as EntityId, event['creatureId'] as EntityId, ctx); return; }
     if (event.type === 'Buried') {
       this.mourning.buried(event['dwarfId'] as EntityId, event['coffinId'] as EntityId);
@@ -1066,6 +1094,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       ...this.inspirations.serialize(),
       ...this.midwinter.serialize(),
       ...(this.lingerers.unlaid.length > 0 ? { unlaid: this.lingerers.serialize() } : {}),
+      ...(this.lingerers.quietSince > 0 ? { lingerQuiet: this.lingerers.quietSince } : {}),
       ...(this.activities.serializeRetryUntil().length > 0 ? { needRetryUntil: this.activities.serializeRetryUntil() } : {}),
       ...(this.activities.talks.size > 0 ? { talks: this.activities.serializeTalks() } : {}),
       ...(this.activities.hearthTicks.size > 0 ? { hearthTicks: Array.from(this.activities.hearthTicks).sort((a, b) => a[0] - b[0]) } : {}),
@@ -1113,8 +1142,9 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     this.midwinter.restore(state.midwinter);
     this.whim = state.whim === undefined ? null : { ...state.whim };
     this.whimDue = state.whimDue === undefined ? null : { ...state.whimDue };
-    this.mourning.restore(state.wake ?? [], state.visited ?? []);
+    this.mourning.restore(state.wake ?? [], state.visited ?? [], state.reading);
     this.lingerers.restore(state.unlaid ?? []);
+    this.lingerers.quietSince = state.lingerQuiet ?? 0;
     this.activities.retryUntil.clear();
     for (const [id, need, until] of state.needRetryUntil ?? []) {
       this.activities.setRetryUntil(id, need, until);

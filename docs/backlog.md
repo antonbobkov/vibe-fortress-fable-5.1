@@ -11,13 +11,14 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
-| T-1595 | [The 12-24 batch may have made a tick a fifth dearer](work/T-1595-batch-tick-cost.md) | [raid cost](../reports/audits/2026-12-24-raid-cost.md) | — | open |
-| T-1616 | [A friend who is a soldier never comes to sit with the ghost](work/T-1616-awaited-friend-on-duty.md) | [play-test 41](../reports/audits/2026-12-25-playtest-41.md) | — | open |
-| T-1617 | [A slab ordered with a name is finished without a word, and gives no rest until it is placed](work/T-1617-named-slab-finished-unsaid.md) | [play-test 41](../reports/audits/2026-12-25-playtest-41.md) | — | open |
-| T-1618 | ["Allow" on gold rings in Stocks robs two graves, months later and without a warning](work/T-1618-allowing-a-type-robs-a-grave.md) | [play-test 41](../reports/audits/2026-12-25-playtest-41.md) | — | open |
-| T-1619 | [The longer a ghost is left alone, the less it does](work/T-1619-a-ghost-left-alone.md) | [play-test 41](../reports/audits/2026-12-25-playtest-41.md) | — | open |
-| T-1620 | [The Night of Names happens in the log only](work/T-1620-night-of-names-to-be-seen.md) | [play-test 41](../reports/audits/2026-12-25-playtest-41.md) | — | open |
-| T-1621 | [Small lines about the dead that mislead](work/T-1621-small-lines-41.md) | [play-test 41](../reports/audits/2026-12-25-playtest-41.md) | — | open |
 | T-1623 | [Wild animals still kill in an unarmed hall at peril 0, and two may come in one month](work/T-1623-wildlife-at-peril-0.md) | [T-1574](archive/tasks/T-1574-monster-measurements.md) | — | open |
+| T-1626 | [Archers of little skill shot about half of our own dead in a siege, and nothing says so](work/T-1626-green-archers-in-a-melee.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
+| T-1627 | [A raised comrade is fought under the dead man's name, so the log reads as murder](work/T-1627-risen-comrade-fought-under-his-name.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
+| T-1628 | [Every blast reads "A blast has torn open the rock.", and a keg may be carried past a fire without a warning](work/T-1628-blast-lines-name-no-place.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
+| T-1629 | [Seven die of infection in the weeks after a siege, and only the Jobs panel knows why](work/T-1629-wounded-wait-for-a-medic-on-duty.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
+| T-1630 | [33 warriors fight from one tile of a gateway, so a narrow gate is no defence](work/T-1630-a-horde-in-one-tile-of-a-gateway.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
+| T-1631 | [What to do with a full cage is hard to find, and a caged captain keeps the artifact unsaid](work/T-1631-after-the-cage-trap.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
+| T-1632 | [A raid shut out of a tundra hall in a cold snap freezes, and nothing says it was the frost](work/T-1632-the-cold-that-wins-a-raid.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
+| T-1633 | [Small lines about a war that mislead](work/T-1633-small-lines-43.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

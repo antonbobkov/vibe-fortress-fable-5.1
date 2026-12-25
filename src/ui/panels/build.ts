@@ -26,7 +26,7 @@ import { alternativesName, blockedText, buildingName, cagedInStock, capitalize, 
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { drawnCols, label, separator, type ListState } from '../widgets';
-import { buildings, items, type PanelContext } from './context';
+import { buildings, items, whileWorldStands, type PanelContext } from './context';
 import { rectTiles, type TilePoint } from './designate';
 import { studyName, trialText, wrappedList, type GroupRow } from './orders';
 import { buildingIcon, drawIcon } from './building';
@@ -316,9 +316,13 @@ export class BuildTool {
     return true;
   }
 
-  rows(ctx: PanelContext): BuildingRow[] {
+  rows(ctx: PanelContext): readonly BuildingRow[] {
+    return this.category === null ? [] : whileWorldStands(ctx, `build-rows:${this.category}`, () => this.rowsNow(ctx));
+  }
+
+  private rowsNow(ctx: PanelContext): BuildingRow[] {
     const b = buildings(ctx);
-    if (b === null || this.category === null) return [];
+    if (b === null) return [];
     // A to Z by name within the group (`fortress-screen.md` § Build tool), but Constructions, whose
     // content order starts with the floor and keeps the stairs together.
     const rows = b.types().filter((r) => r.category === this.category && listed(r, ctx));

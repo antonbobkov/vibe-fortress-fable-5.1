@@ -7,7 +7,7 @@ export interface TradeReader {
    * (20 § The session). `daysRemaining` counts down its stay at the depot, or, while it waits at the
    * edge (`state` `waiting`, with that `edge`), its wait (§ Movement step 2).
    */
-  activeCaravan(): { civ: Civ; state: string; daysRemaining: number; depotId?: EntityId; tradeAsked?: boolean; edge?: Edge } | null;
+  activeCaravan(): { civ: Civ; state: string; daysRemaining: number; depotId?: EntityId; tradeAsked?: boolean; merchantsDown?: true; edge?: Edge } | null;
   schedule(): Readonly<Record<string, string>>;
   isBanned(civ: Civ): boolean;
   /** The year a people that stays away comes again: 0 while they come, Infinity while the standing is too low for them to come at all. */

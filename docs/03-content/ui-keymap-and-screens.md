@@ -439,7 +439,7 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 | `[c]` | creature or item view: center on it |
 | `[f]` | creature or item view: follow on or off |
 | `[p]` | a tame grazer's view: choose its pasture |
-| `[b]` | the view of a stranger's remains: order them buried; of a barrow's good: order it put back; of a blank memorial slab: have a name cut; again: withdraw the order; of an artifact: choose its bearer |
+| `[b]` | the view of a stranger's remains: order them buried; of a barrow's good: order it put back, or in its grave let it be taken; of a blank memorial slab: have a name cut; again: withdraw the order; of an artifact: choose its bearer |
 | `Backspace` | back to the view before |
 
 `[p]`, in the view of a tame grazer (an animal `AssignPasture` takes: 08 § Pastures and feeding), opens a picker in place of the view's sections: `Off pasture`, then every pasture with what its grass will feed with the animal on it (`Feeds 0 of 6 grazers`, in the alert colour when the grazers will be more than it feeds), the animal's pasture now chosen. `↑` `↓` move, `Enter` or a click on a row puts the animal there, `Esc` or `Backspace` (or `[p]` again) closes it; the status row says what it did as the Animals panel's `[p]` does. In any other view, and in the tile list, `p` keeps its other meaning (Population).
@@ -709,7 +709,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.ribs_entered` | "{dwarf} stood inside the ribs of something enormous." |
 | `announce.lingered` | "{name} has not left, unburied at ({x},{y},z{z}). A coffin gives rest; Look says what else would." |
 | `announce.lingered.lost` | "{name} has not left, body lost. A memorial slab [b > Furniture] or the wish in Look gives rest." |
-| `announce.lingerer_seen` | "{name} was seen last night at ({x},{y},z{z}), by {by}." |
+| `announce.lingerer_seen` | "{by} has seen {name} at ({x},{y},z{z})." |
 | `announce.laid_to_rest.a_grave` | "{name} has gone. The grave was enough." |
 | `announce.laid_to_rest.my_killer` | "{name} has gone. {victim} is dead." |
 | `announce.laid_to_rest.my_work` | "{name} has gone. The {what} was good enough." |
@@ -1038,6 +1038,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_melt_artifact` | "Melt {artifact}? It is worth {value} ☼, and nobody can make it again. The smelter gives back part of its metal as bars." | No |
 | `c_dump_artifact` | "Dump {artifact}? It is worth {value} ☼. A dwarf will carry it to a dump zone." | No |
 | `c_trade_artifact` | "Trade away {artifact}? What is traded will not come back." | No |
+| `c_grave_good` | "Let the {good} out of its grave? Someone will carry it off to a stockpile. If the barrow at ({x},{y},z{z}) lacks it at sunset, it is robbed again.{cost}{keeper}" | No |
 
 ## Settings
 

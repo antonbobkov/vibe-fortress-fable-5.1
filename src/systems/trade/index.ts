@@ -84,6 +84,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     this.readerRef = {
       activeCaravan: () => this.active && ({
         civ: this.active.civ, state: this.active.state, depotId: this.active.depotId, tradeAsked: this.active.tradeAsked === true,
+        ...(this.active.state === 'atDepot' && this.merchantsDown(ctx, this.active) ? { merchantsDown: true as const } : {}),
         // A caravan waiting at the edge counts down its wait (§ Movement step 2), one at the depot its stay.
         daysRemaining: this.daysLeft(this.active, ctx.world.calendar.tick),
         ...(this.active.state === 'waiting' ? { edge: ctx.world.entities.get(this.active.partyId, C.Party)?.edge ?? this.spec?.civEdges[this.active.civ] ?? 'n' } : {}),
@@ -162,6 +163,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
         this.retryTradeRequest = false;
         this.retryAway = false;
         if (this.active && this.active.state !== 'atDepot') this.cancelTradeJob(tick, this.active.depotId);
+        this.keepMerchant(tick);
         this.repairTradeJob(tick, retry, away);
       },
       onComplete: (job, tick) => this.completeJob(job as Job, tick),
@@ -207,12 +209,12 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     return reputation <= CARAVAN_BAN_REP || year <= (this.scheduleState[civ]?.banUntilYear ?? 0);
   }
 
-  private reputation(ctx: TickContext, civ: Civ, delta: number, reason: string): void {
+  private reputation(ctx: TickContext, civ: Civ, delta: number, reason: string, barrow?: number): void {
     const old = ctx.world.fortress.reputation[civ] ?? 0;
     const next = Math.max(REPUTATION_MIN, Math.min(REPUTATION_MAX, old + delta));
     ctx.world.fortress.reputation[civ] = next;
     if (next !== old) {
-      this.reputationEntries.push({ tick: ctx.tick, civ, delta: next - old, reason });
+      this.reputationEntries.push({ tick: ctx.tick, civ, delta: next - old, reason, ...(barrow === undefined ? {} : { barrow }) });
       ctx.emit({ type: 'ReputationChanged', civ, delta: next - old, reason });
     }
   }
@@ -325,7 +327,14 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     if (!a || a.state !== 'atDepot' || this.sessionState) return;
     const jobs = ctx.readers.of<JobsReader>('11');
     const old = jobs.byKey(`trade:${a.depotId}`);
-    if (!old && !create) return;
+    if (!old && !create && a.tradeAsked !== true) return;
+    // § The session: with no merchant awake the request is remembered, and its job made when one wakes.
+    if (this.merchantsDown(ctx, a)) {
+      a.tradeAsked = true;
+      if (old) ctx.jobs.cancel(old.id, 'target_invalid');
+      return;
+    }
+    delete a.tradeAsked;
     const building = ctx.readers.of<BuildingsReader>('14').get(a.depotId);
     const workTile = building ? building.footprint[0] ?? building.origin : -1;
     const broker = this.broker(ctx);
@@ -348,6 +357,36 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       target: { kind: 'building', ref: a.depotId }, workTile,
       data: { depotId: a.depotId, assignedWorker, summon: true, ...(brokerAway ? { brokerAway: true } : {}), ...(retried ? { retried: true } : {}) },
     });
+  }
+
+  /** § The session: the caravan has living merchants, and every one of them lies unconscious. */
+  private merchantsDown(ctx: InitContext, a: ActiveCaravan): boolean {
+    const living = a.merchants.filter((id) => ctx.world.entities.alive(id));
+    return living.length > 0 && living.every((id) => this.down(ctx, id));
+  }
+
+  /** § The session: the merchant who trades, awake and inside the depot, the one at its middle first; 0 for none. */
+  private merchantAt(ctx: InitContext, a: ActiveCaravan): EntityId {
+    const buildings = ctx.readers.of<BuildingsReader>('14');
+    const footprint = buildings.get(a.depotId)?.footprint ?? [];
+    const awake = a.merchants.filter((id) => {
+      const at = ctx.world.entities.get(id, C.Position);
+      return ctx.world.entities.alive(id) && !this.down(ctx, id) && at !== undefined && footprint.includes(ctx.world.map.index(at.x, at.y, at.z));
+    });
+    return awake.find((id) => a.destinations[id] === buildings.holderTile(a.depotId)) ?? awake[0] ?? 0;
+  }
+
+  /** § The session: a merchant knocked out with the session open leaves it to another, or, with none awake, it closes and is asked for again. */
+  private keepMerchant(ctx: TickContext): void {
+    const a = this.active;
+    const session = this.sessionState;
+    if (!a || !session || a.state !== 'atDepot' || !this.down(ctx, session.merchantId)) return;
+    const other = this.merchantAt(ctx, a);
+    if (other !== 0) session.merchantId = other;
+    else if (this.merchantsDown(ctx, a)) {
+      this.sessionState = null;
+      a.tradeAsked = true;
+    }
   }
 
   /**
@@ -399,14 +438,17 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       return;
     }
     const buildings = ctx.readers.of<BuildingsReader>('14');
-    const merchantId = a.merchants.find((id) => ctx.world.entities.alive(id) && a.destinations[id] === buildings.holderTile(a.depotId))
-      ?? a.merchants.find((id) => ctx.world.entities.alive(id)) ?? 0;
+    // § The session: nobody trades with a sleeper; the trader is sent again when one wakes.
+    if (this.merchantsDown(ctx, a)) {
+      a.tradeAsked = true;
+      return;
+    }
+    const merchantId = this.merchantAt(ctx, a);
     const building = buildings.get(a.depotId);
-    const merchant = ctx.world.entities.get(merchantId, C.Position);
     const trader = ctx.world.entities.get(job.workerId, C.Position);
     const inside = (pos: { x: number; y: number; z: number } | undefined): boolean =>
       pos !== undefined && building !== undefined && building.footprint.includes(ctx.world.map.index(pos.x, pos.y, pos.z));
-    if (!merchantId || !inside(merchant) || !inside(trader)) {
+    if (!merchantId || !inside(trader)) {
       // § The session: a trader or merchant off the depot has the job re-queued once.
       if (job.data['retried'] !== true) {
         this.retryTradeRequest = true;
@@ -968,7 +1010,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     if (first) this.reputation(ctx, a.civ, REP_STRAY_HIT, 'stray_hit');
   }
 
-  private down(ctx: TickContext, id: EntityId): boolean {
+  private down(ctx: InitContext, id: EntityId): boolean {
     return ctx.world.entities.get(id, C.Body)?.conscious === false;
   }
 
@@ -1184,12 +1226,12 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       // § Reputation effects: old root is the Wildwood's kin.
       if (event['species'] === 'old_root' && event['outcome'] === 'slain') this.reputation(ctx, 'wildwood', OLD_ROOT_REP, 'old_root_felled');
     } else if (event.type === 'BarrowOpened') {
-      this.reputation(ctx, 'hillfolk', BARROW_REP, 'barrow_opened');
+      this.reputation(ctx, 'hillfolk', BARROW_REP, 'barrow_opened', Number(event['barrow']));
     } else if (event.type === 'BarrowQuieted' || event.type === 'BarrowDisturbed') {
       // § Reputation effects: the amends are given once a barrow, and taken back once if it is robbed again.
       if (event['amends'] !== true) return;
-      if (event.type === 'BarrowQuieted') this.reputation(ctx, 'hillfolk', BARROW_AMENDS, 'barrow_amends');
-      else this.reputation(ctx, 'hillfolk', -BARROW_AMENDS, 'barrow_disturbed');
+      if (event.type === 'BarrowQuieted') this.reputation(ctx, 'hillfolk', BARROW_AMENDS, 'barrow_amends', Number(event['barrow']));
+      else this.reputation(ctx, 'hillfolk', -BARROW_AMENDS, 'barrow_disturbed', Number(event['barrow']));
     } else if (event.type === 'BuildingRemoved') {
       if (event['buildingType'] === 'trade_depot') this.freeLooseGoods(ctx);
     } else if (event.type === 'BuildingCompleted' && this.active?.state === 'waiting') {

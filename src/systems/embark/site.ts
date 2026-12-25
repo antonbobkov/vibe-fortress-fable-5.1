@@ -21,6 +21,7 @@ import { expectedOreCount } from '@systems/terrain/generate/minerals';
 import { carvesLake, carvesRiver } from '@systems/terrain/generate/rivers';
 import { marshBiome } from '@systems/terrain/generate/marsh';
 import { seaEdgesOfSpec } from '@systems/terrain/generate/coast';
+import { goesForDwarves, type SpeciesRow } from '@systems/animals/facts';
 import { habitOf } from '@systems/animals/habits';
 import { SEA_BAND, SEA_BEACH } from '@systems/terrain/constants';
 import { surfaceTreeDensity } from '@systems/terrain/generate/vegetation';
@@ -83,8 +84,9 @@ export interface SiteSummary {
     readonly frostbite: { readonly season: number; readonly nightC: number; readonly limitC: number; readonly arrival: boolean } | null;
   };
   /**
-   * Surface wildlife, most common first: the aggressive species, then the territorial; the rest, the herds that
-   * live here all year among them; and the herds that only pass through, with the seasons they do it in.
+   * Surface wildlife, most common first: those told as a danger (08 § Registrations), the aggressive species, then
+   * the territorial; the rest, the herds that live here all year among them; and the herds that only pass through,
+   * with the seasons they do it in.
    */
   readonly wildlife: { readonly dangerous: readonly string[]; readonly other: readonly string[]; readonly passing: readonly { readonly species: string; readonly seasons: readonly number[] }[] };
   /** The missing essentials, in this order. */
@@ -114,9 +116,8 @@ interface PlantRow {
   };
 }
 
-interface CreatureRow {
+interface CreatureRow extends Pick<SpeciesRow, 'temper' | 'diet' | 'movementClass'> {
   readonly id: string;
-  readonly temper: string;
   readonly factionDefault: string;
   readonly flags?: { readonly fauna?: boolean };
   readonly biomes?: readonly { readonly biome: string; readonly weight: number }[];
@@ -456,7 +457,8 @@ export function siteSummary(spec: LocalMapSpec, registry: Registry): SiteSummary
     const habit = habitOf(registry, c);
     const seasons = habit?.hooks.includes('passage') === true ? (habit.params.seasons ?? []).map((word) => SEASON_NAMES.indexOf(word)) : c.herd?.season;
     if (seasons !== undefined && seasons.length < SEASON_NAMES.length) passing.push({ species: id, seasons });
-    else (c.temper === 'aggressive' ? aggressive : c.temper === 'territorial' ? territorial : other).push([id, w + herd]);
+    // 08 § Registrations: only what is told as a danger on the map is listed as one (the badger is not).
+    else (!goesForDwarves(c) ? other : c.temper === 'aggressive' ? aggressive : territorial).push([id, w + herd]);
   }
   // `frostmarrow` brings wild yaks (08 § Wild spawning, T-445).
   if (spec.traits.includes('frostmarrow') && creatures.byId(FROSTMARROW_YAK) !== undefined && !other.some(([id]) => id === FROSTMARROW_YAK)) other.push([FROSTMARROW_YAK, FROSTMARROW_YAK_WEIGHT]);

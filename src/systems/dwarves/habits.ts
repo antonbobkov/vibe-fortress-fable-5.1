@@ -69,8 +69,12 @@ export function habitThoughts(ctx: TickContext, habit: string, tile: TileIndex, 
   return habit === 'keeps_its_room' ? [{ thoughtId: 'slept_by_the_dead', id: byId }] : [];
 }
 
-function tell(ctx: TickContext, id: EntityId, habit: string, tile: TileIndex, fields: Readonly<Record<string, unknown>> = {}): void {
+export function tell(ctx: TickContext, id: EntityId, habit: string, tile: TileIndex, fields: Readonly<Record<string, unknown>> = {}): void {
   const l = ctx.world.entities.get(id, C.Lingering) as Lingering;
+  // For the line of the week: the nights it was done, and the last dwarf or door it touched.
+  const { byId, doorId } = fields as { byId?: EntityId; doorId?: EntityId };
+  const nights = (l.lately?.nights ?? 0) + (l.lately?.tick === ctx.tick ? 0 : 1);
+  ctx.world.entities.add(id, C.Lingering, { ...l, lately: { habit, nights, tick: ctx.tick, ...(byId === undefined ? {} : { byId }), ...(doorId === undefined ? {} : { doorId }) } });
   ctx.emit({ type: 'HabitDone', id, dwarfId: l.dwarfId, name: ctx.world.entities.get(id, C.Creature)?.name ?? '', habit, tile, ...fields });
 }
 

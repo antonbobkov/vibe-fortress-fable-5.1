@@ -158,6 +158,13 @@ describe('T-M2-01 property: item accounting', () => {
           { type: items.index('bolt'), materialIds: [materials.index('copper'), materials.index('steel')], excludeIds: [] },
         ]) {
           expect(reader.countAvailable(filter)).toBe(reader.countAvailable({ ...filter, excludeIds: [0 as EntityId] }));
+          // T-1595: the units by material, kept or walked, are what each material asked in turn gives.
+          const { materialIds, ...rest } = filter as { materialIds?: number[]; materialId?: number };
+          const asked = materials.ids().map((id) => materials.index(id)).filter((m) => (rest.materialId ?? m) === m && materialIds?.includes(m) !== false)
+            .map((m) => [m, reader.countAvailable({ ...rest, materialId: m })]).filter(([, n]) => n !== 0);
+          for (const by of [filter, { ...filter, excludeIds: [0 as EntityId] }, { ...filter, unnamed: true }]) {
+            expect([...reader.availableByMaterial(by)].sort((a, b) => a[0] - b[0])).toEqual(asked);
+          }
         }
       }),
       { numRuns: 40 },
