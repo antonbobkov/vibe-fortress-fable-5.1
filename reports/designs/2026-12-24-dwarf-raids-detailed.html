@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raids, detailed: the hall sends its own dwarves out to take what it lacks (Deepholm design, 2026-12-24)</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8; --panel: #fffdf9; --panel-2: #efe9df;
+    --accent: #9a4a1c; --accent-soft: #f3e2d6; --ok: #3f6b3a; --warn: #8a5a00; --danger: #a3302a;
+    --code-bg: #ece5d9; --screen: #1b1814; --screen-fg: #d9d2c4; --screen-dim: #8c8475;
+    --screen-key: #e0a252; --screen-new: #8cc083; color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c; --panel: #1f1c16; --panel-2: #29251d;
+      --accent: #e08a52; --accent-soft: #3a2517; --ok: #8cc083; --warn: #e0b45a; --danger: #f07b72;
+      --code-bg: #2c2820; --screen: #0f0d0a; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 1180px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1, h2, h3, th, .eyebrow { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 46px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 24px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--accent); }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .cite { color: var(--muted); font-size: 13px; }
+  .callout { background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 16px 0; }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  .fork { background: var(--accent-soft); }
+  .toc { columns: 3; column-gap: 28px; font-size: 14px; padding-left: 20px; margin: 10px 0 0; }
+  .toc li { break-inside: avoid; margin-bottom: 4px; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); letter-spacing: 0.02em; }
+  tr:last-child td { border-bottom: 0; }
+  tr.grp td { background: var(--panel-2); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td b.name { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
+  table.cat { font-size: 13px; }
+  table.cat td { padding: 6px 8px; }
+  td.gl { white-space: nowrap; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 6px; }
+  .tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; }
+  .tile .v { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 24px; font-weight: 600; line-height: 1.1; }
+  .tile .k { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .tag { font-size: 11px; font-family: ui-monospace, Menlo, Consolas, monospace; border-radius: 4px; padding: 0 5px; white-space: nowrap; border: 1px solid var(--muted); color: var(--muted); }
+  .tag.s { background: var(--ok); border-color: var(--ok); color: var(--panel); }
+  .tag.g { border-color: var(--accent); color: var(--accent); }
+  .tag.p { border-color: var(--warn); color: var(--warn); }
+  .tag.r { border-color: var(--danger); color: var(--danger); }
+  .tag.f { border-style: dashed; }
+  .line { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--panel-2); border-radius: 4px; padding: 2px 6px; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; margin: 14px 0 10px; align-items: start; }
+  .screen { background: var(--screen); color: var(--screen-fg); border-radius: 6px; padding: 10px 10px 12px; overflow-x: auto; }
+  .screen .cap { font-family: system-ui, sans-serif; font-size: 12px; color: var(--screen-dim); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .screen pre { margin: 0; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.35; white-space: pre; }
+  .screen .d { color: var(--screen-dim); }
+  .screen .k { color: var(--screen-key); }
+  .screen .g { color: var(--screen-new); }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 14px 10px 50px; position: relative; margin-bottom: 8px; }
+  .steps > li::before { content: counter(s); position: absolute; left: 14px; top: 10px; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--panel); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .rec { display: block; margin-top: 3px; color: var(--ok); }
+  .rec::before { content: "Suggested: "; font-weight: 600; }
+  ol.questions > li { margin-bottom: 12px; }
+  @media (max-width: 760px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .toc { columns: 1; } }
+  pre.md { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; overflow-x: auto; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.5; white-space: pre; margin: 10px 0 16px; }
+  .toc { columns: 3; }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Deepholm · design, detailed · 2026-12-24 · rules to build from, nothing built</div>
+  <h1>Raids, detailed</h1>
+  <p class="lede">The hall sends a party of its own dwarves off the map: to a beast cave, a bandit camp, a goblin hold. They fight there with nobody watching, by the game's own combat rules, on a small map made for the place. They walk home with what they could carry, and the fight can be watched afterwards as often as the player likes. The word is <b>raid</b>.</p>
+  <p class="meta">This page supersedes <code>reports/designs/2026-12-24-dwarf-raids.html</code>, which stays as the record of the options. It follows the owner's answer of 2026-12-24. It read the specification only (<code>docs/</code>), as it stands today; no code, spec or backlog is changed. <b>Every number here is a guess until § 11 measures it</b>, unless it cites the spec. Tags: <span class="tag r">owner</span> the owner's own decision, <span class="tag s">new hook</span> a rule the game does not have yet, <span class="tag g">goofy</span> kept for character, <span class="tag p">look</span> needs a mock-up before it is built, <span class="tag f">wave 1</span> in the smallest release.</p>
+
+  <div class="callout">
+    <p><b>The owner's messages, word for word.</b> First: "New design: raids. Send parties of dwarves to a remote location (bandits, cave, or larger settlements). They'll fight non-interactively (a simulation replayable later) and grab the valuables to bring back. One can choose raid locations targeting rare missing materials". Then, on the first page: "dwarf-raids looks good, write detailed design. Pick "raid" as the word, no need to invent a new one".</p>
+  </div>
+
+  <ol class="toc">
+    <li><a href="#one">The design in one page</a></li>
+    <li><a href="#word">The word: two raids, told apart</a></li>
+    <li><a href="#decided">Decided here</a></li>
+    <li><a href="#data">The data</a></li>
+    <li><a href="#rules">The rules in spec form</a></li>
+    <li><a href="#catalog">Catalog rows</a></li>
+    <li><a href="#meets">How it meets the rest of the game</a></li>
+    <li><a href="#floor">The floor, and the worst case</a></li>
+    <li><a href="#edits">Spec edits by document</a></li>
+    <li><a href="#look">Look items that need mock-ups first</a></li>
+    <li><a href="#measure">Measurement plan</a></li>
+    <li><a href="#build">Build plan</a></li>
+    <li><a href="#open">Open questions</a></li>
+  </ol>
+
+  <h2 id="one"><span class="num">1</span>The design in one page</h2>
+  <div class="tiles">
+    <div class="tile"><div class="v">8 / 7</div><div class="k">kinds of place, on seven kinds of ground</div></div>
+    <div class="tile"><div class="v">3 to 25 days</div><div class="k">a raid is away; a year is 112</div></div>
+    <div class="tile"><div class="v">7</div><div class="k">adults stay home, whatever is sent</div></div>
+    <div class="tile"><div class="v">1 for 1</div><div class="k">one warned goblin raid for each sacking they saw</div></div>
+  </div>
+  <ul>
+    <li><b>The word.</b> <span class="tag r">owner</span> It is a raid. The hall's own is always "our raid on Cinder Hole"; what comes to the hall is always "a goblin raid". One has a place after it, the other a people before it. They live on different panels and never share an id. § 2.</li>
+    <li><b>Places.</b> Eight kinds: beast cave, bandit camp, goblin camp, goblin hold, old hall, barrow field, beast lair, and the steadings and groves of the trading peoples. A region's places are a function of the world seed, drawn when a hall first asks. Nothing in the world record changes. § 4.1, § 4.4.</li>
+    <li><b>What the hall knows.</b> A place is rumoured, known or scouted. Traders talk, maps are sold, a caged goblin draws in the dirt, a thief that got away names its camp. § 5.1.</li>
+    <li><b>The order.</b> One screen and one command. Who goes (one or two squads and up to two hands), the pack animals, how to go in (sneak or storm), what to take first, when to turn back. Sealed at the gate. No recall. § 5.2.</li>
+    <li><b>The estimate.</b> Twelve trial fights on other seeds, run while the screen is open: "9 won, 2 turned back, 1 lost". The worst case is printed in dwarves and marks before the order. § 5.3.</li>
+    <li><b>The fight.</b> A small map, 48 by 48 and three levels deep, made from the place's kind and seed. Combat, wounds and pathfinding run on it unchanged. The raiding party moves as a raiding party moves at the hall's own gate today; the holders stand as a squad stands on hold, and break by morale. It is computed in the background within a day of leaving and sealed in the save. § 5.5.</li>
+    <li><b>Loot.</b> A dwarf in war kit carries 6 units of weight, a mule 30. Comrades first, then the hall's own lost things, then the "take first" list, then by portable value, the number goblins use at the hall's gate. § 5.6.</li>
+    <li><b>The way home.</b> If the place was taken, a runner reaches the gate two days ahead. Otherwise the hall learns by counting. Three days late is overdue; ten is lost. § 5.7.</li>
+    <li><b>The tale.</b> Every raid leaves a written tale, kept for good. The last twelve can also be shown: the fight is run again from its seed in the ordinary map view, with pause, speeds, follow and look. Nothing is filmed. § 5.10.</li>
+    <li><b>The grudge book.</b> Every loss the hall takes writes a line with a place on it: the thief's camp has the mug. Striking a line brings the thing home. Nine kinds of line. § 4.6, § 5.12.</li>
+    <li><b>The world answers.</b> Goblins answer a sacking they saw with one raid on the hall, sized by the loot, warned three days ahead. A sneak nobody saw owes nothing. A quiet hall may go raiding, and then meets exactly the raids it asked for. Robbing a trading people costs 40 standing and two years of caravans. § 5.11.</li>
+    <li><b>The floor.</b> Seven adults stay. One raid is out at a time. A downed dwarf is taken, not killed, by bandits and goblins, and can be freed, bought back, or may walk home. Nothing on the road harms anyone. § 8.</li>
+    <li><b>Smallest release.</b> Beast caves alone: no people, so no captives, no standing and no reprisal. § 12.</li>
+  </ul>
+
+  <h2 id="word"><span class="num">2</span>The word: two raids, told apart</h2>
+  <p><span class="tag r">owner</span> The word is raid. The spec already uses it for an attack on the hall (18), so the game will have two things called a raid. They are told apart by <b>three rules</b>, with nothing invented.</p>
+  <ol>
+    <li><b>Whose it is, in the grammar.</b> The hall's own raid always has "our" (or "the hall's") before it and a place after it: "our raid on Cinder Hole". A raid on the hall always has a people before it and no place: "a goblin raid", "the bandit raid". No new line says "the raid" or "a raid" bare.</li>
+    <li><b>Who the raiders are.</b> Bare "raiders" stays what it is in the spec: the foe ("Raiders are at the gate."). The hall's own are "our raiding party", or their names. A line never calls the hall's dwarves "raiders" without "our".</li>
+    <li><b>Where it shows.</b> The Threats panel (<code>t</code>) holds what comes to the hall, and only that. The hall's own raids live on a new panel, <b>Our raids</b> (<code>r</code>), and in a log category of their own, <b>Abroad</b>. A raid the goblins owe the hall for a sacking is a raid on the hall, so it shows on Threats, with its cause.</li>
+  </ol>
+  <h3>Both uses, side by side</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Where the player reads it</th><th>A raid on the hall (18, as written today)</th><th>The hall's own raid (new)</th></tr></thead>
+      <tbody>
+        <tr><td>Panel</td><td>Threats <code>t</code>: "Active: goblin raid, 7 of 10, attacking"</td><td>Our raids <code>r</code>: "Away: our raid on Cinder Hole. Seven dwarves, two mules. Home by 13 Summer."</td></tr>
+        <tr><td>First word of it</td><td>"A band of goblin raiders has been seen at the eastern edge. They will come tomorrow." (<code>announce.threat_warning.band</code>)</td><td>"Our raid on Cinder Hole is mustering at the depot." then "Our raid on Cinder Hole has left: seven dwarves, two mules. Home by 13 Summer."</td></tr>
+        <tr><td>At the gate</td><td>The danger line of <code>RaidArrived</code>; the thought "Raiders are at the gate."</td><td>"A runner is at the gate. Cinder Hole is taken. Brynja Coldhammer is hurt. They have the brimstone." then "Our raiding party is home from Cinder Hole: seven of seven, two mules."</td></tr>
+        <tr><td>How it ended</td><td>"The goblin raid was driven off: 4 raiders fled, 5 fell, 1 caged."</td><td>"Our raid on Reedmoor turned back: six of seven came home." · "Our raid on Reedmoor is lost. Nobody came home."</td></tr>
+        <tr><td>What was taken</td><td>"Raiders have escaped with 14 goods: iron bars ×6, …"</td><td>"Takings: brimstone 12, ember newt 3 (caged), obsidian 4."</td></tr>
+        <tr><td>The alert line</td><td>Today "The raid is gone: [m] [1] lowers the alert." <b>This is the one line that could be misread</b> while a party of the hall's is away. It becomes "The goblin raid is gone: [m] [1] lowers the alert.", named as the log names the party.</td><td>The hall's own raid never touches the alert.</td></tr>
+        <tr><td>Schedule preview</td><td>Wherever the preview says "raids", it says whose: "Goblin raids from Spring, Y2".</td><td>The send screen quotes that preview with its people: "A goblin raid may come first (Threats: from 8 Summer)."</td></tr>
+        <tr><td>Military panel</td><td>A squad's line is unchanged.</td><td>A squad away reads "Away at Cinder Hole. Home by 13 Summer." The word is not needed there.</td></tr>
+        <tr><td>Screen titles and buttons</td><td>None.</td><td>Panel "Our raids". Screen "Our raid on Cinder Hole". Buttons "[Enter] Send them", "[s] Send scouts", "[c] Call it off" (while mustering).</td></tr>
+        <tr><td>The answer to a sacking</td><td>It is a goblin raid, so it is worded as one, with its cause first: "The goblins of Crow's Knuckle want back what was taken. A band of goblin raiders has been seen at the eastern edge. They will come in 3 days."</td><td>Threats panel, under the parties to come: "Owed for Crow's Knuckle: one goblin raid, not before 2 Autumn."</td></tr>
+        <tr><td>Thoughts</td><td><code>raid_arrived</code> "Raiders are at the gate." · <code>raid_repelled</code> "We drove them off."</td><td>None says raid: "Saw another valley. Ours is better." · "They are back. I counted them twice."</td></tr>
+        <tr><td>Combat log</td><td>The log panel's combat tab.</td><td>The tale's own log, inside the tale viewer. It is never mixed into the hall's combat tab.</td></tr>
+        <tr><td>Legend and milestones</td><td>As today.</td><td>"The hall's first raid came home." · "A line of the grudge book was struck."</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>A content check keeps it so.</b> Every string that holds "raid" is one of two shapes: it has "our" or "the hall's" before the word, or it names a people or says "raiders". The check fails a string that is neither. It also fails any string that shows the internal word below.</p>
+  <h3>Internal ids</h3>
+  <p>The code and the tables must not collide with 18's ids either. No new id holds the letters <code>raid</code>. The internal root is <b><code>sortie</code></b>, a plain word the spec does not use. "Expedition" was weighed and left: the spec uses it for the founding party (02 § Ruins, "the new expedition"). A player never reads "sortie".</p>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>Thing</th><th>18's, kept as they are</th><th>New, for the hall's own</th></tr></thead>
+      <tbody>
+        <tr><td>System</td><td>18 Threats, monsters and raids</td><td>27, file <code>27-sorties.md</code>, titled "Sorties: the hall's own raids"; code folder <code>sorties/</code></td></tr>
+        <tr><td>Kind</td><td>threat kind <code>raid</code>; schedule rows <code>raid</code> in <code>threat-schedules.md</code></td><td>no threat kind. A sortie has a <code>way</code>: <code>storm</code>, <code>sneak</code> or <code>scout</code></td></tr>
+        <tr><td>Party purpose</td><td><code>raid</code>, <code>siege</code>, <code>bandits</code>, <code>ambush</code>, <code>thief</code>, <code>restless</code>, <code>beast</code>, <code>caravan</code></td><td><code>sortie</code> (the hall's party on the small map) and <code>garrison</code> (the holders there)</td></tr>
+        <tr><td>Events</td><td><code>ThreatWarning</code>, <code>RaidArrived</code>, <code>RaidEnded</code>, <code>RaidShutOut</code></td><td><code>SortieMustering</code>, <code>SortieCancelled</code>, <code>SortieLeft</code>, <code>SortieRunner</code>, <code>SortieReturned</code>, <code>SortieOverdue</code>, <code>SortieLost</code>, <code>PlaceLearned</code>, <code>PlaceSacked</code>, <code>ReprisalOwed</code>, <code>GrudgeWritten</code>, <code>GrudgeStruck</code>, <code>CaptiveHeld</code>, <code>CaptiveReturned</code>, <code>CaptiveLost</code>, <code>StrayCameHome</code>, <code>TaleKept</code></td></tr>
+        <tr><td>Commands</td><td>none (18 has none)</td><td><code>SendSortie</code>, <code>CancelSortie</code>, <code>KeepTale</code></td></tr>
+        <tr><td>Outcomes</td><td><code>repelled</code>, <code>looted</code>, <code>wiped</code>, <code>withdrew</code></td><td><code>won</code>, <code>slipped_out</code>, <code>turned_back</code>, <code>lost</code>, <code>empty</code></td></tr>
+        <tr><td>State</td><td><code>schedule</code>, <code>Party</code>, <code>Hostile</code></td><td><code>sorties</code>, <code>places</code>, <code>grudges</code>, <code>tales</code>, <code>reprisals</code>; component <code>Away</code> on a dwarf off the map</td></tr>
+        <tr><td>Tables</td><td><code>threat-schedules.md</code></td><td><code>placeKinds</code>, <code>placeGrounds</code>, <code>placeHolds</code>, <code>placeNames</code>, <code>grudgeKinds</code>, in a new <code>places.md</code></td></tr>
+        <tr><td>Streams</td><td>18's own, <code>18.beasts</code>, <code>18.artifacts</code></td><td><code>worldgen.places</code>, <code>places.ground</code>, <code>sortie.fight</code>, <code>sortie.trial</code>, <code>27.sorties</code></td></tr>
+        <tr><td>Thoughts</td><td><code>raid_arrived</code>, <code>raid_repelled</code></td><td><code>away_*</code> and <code>grudge_*</code> (§ 6)</td></tr>
+        <tr><td>Strings</td><td><code>announce.threat_warning.*</code>, <code>ui.threats.*</code></td><td><code>announce.sortie.*</code>, <code>ui.sorties.*</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cite">One raid of 18's kind is made by the new system: the answer to a sacking. It is a raid on the hall in every respect, so it uses 18's ids whole (<code>ThreatWarning</code> with a new optional <code>cause</code>, then <code>RaidArrived</code> and <code>RaidEnded</code>). That is the only place the two meet. § 5.11.</p>
+  <p>The first page's invented words are gone. What comes home is <b>loot</b> while it is being taken and <b>takings</b> once it is counted at the gate.</p>
+
+  <h2 id="decided"><span class="num">3</span>Decided here</h2>
+  <p>One line each, so any of them can be overturned. The first is the owner's. The rest are the first page's recommendation and its thirteen suggested answers, taken as decided.</p>
+  <ol>
+    <li><span class="tag r">owner</span> The word is "raid". No invented word anywhere a player reads. § 2 says how the two are told apart.</li>
+    <li><b>The design is frame B with frame D laid over it.</b> B, a raid in reverse: a small map, the game's own combat. D, the grudge book: the hall's losses name the places worth going to.</li>
+    <li><b>Frame A, the ledger, is out, and stays named as the fallback.</b> It resolves the fight as weights and seeded draws, with a written tale and no re-run. It takes over only if wave 0 finds one of three things (§ 12): a second map cannot run beside the first without changing more than five systems; a fight of fourteen against forty costs more than 4 seconds of computing; or sealing a result makes a tick longer than 100 ms more than once in twenty raids. Places, knowledge, orders, loot, grudges and the goblins' answer are the same under either.</li>
+    <li>Frame C, three rooms in a row, is out: flat ground, no flanking, and a second way of setting up fights to keep.</li>
+    <li>Frame E, the want board of volunteers, is out: the player sends squads, as the player already orders squads.</li>
+    <li>Frame F, the war map with camps that grow and march, is out: it is a second game beside the fortress.</li>
+    <li><b>The replay is a re-run</b>, and a written tale is kept for good. No film.</li>
+    <li><b>News comes by runner</b>, two days ahead of the party, and only if the place was taken.</li>
+    <li><b>A quiet hall owes one warned goblin raid for each sacking the goblins saw</b>, and none for a sneak nobody saw. This crosses 18 § Schedule peril, "no armed party comes to it", by one sentence (§ 9).</li>
+    <li><b>Hillfolk steadings and Wildwood groves may be robbed</b>, late (wave 5), at the price given: 40 standing and the two-year ban. Never the Mountainhome.</li>
+    <li><b>A downed dwarf the party leaves is taken, not killed</b>, by bandits, goblins and the trading peoples. Beasts and the dead kill.</li>
+    <li><b>An artifact may go abroad</b> with its bearer, after a confirmation that says what it is worth and where it would end up.</li>
+    <li><b>Seven adults stay home</b>, whatever is sent (<code>KIN_POPULATION</code>, 21).</li>
+    <li><b>One raid is out at a time.</b></li>
+    <li><b>No recall.</b> The turn-back order is the recall, given in advance.</li>
+    <li><b>Who goes: one or two squads, whole, and up to two hands</b> (a medic, a miner or an animal handler). No volunteers.</li>
+    <li><b>The estimate is trial fights</b>, twelve of them, on seeds that are not the real one.</li>
+    <li><b>Beast caves alone are the first release.</b> All eight kinds have full rows on this page; they are built in waves.</li>
+    <li><b>The bandit rule of 18 is kept</b>: killing Hillfolk bandits lowers Hillfolk standing a little, and caging them raises it. Abroad it is the same rule.</li>
+  </ol>
+  <p>Decided on this page for the first time, where the first page left room. Each is marked again where it is used.</p>
+  <ol start="20">
+    <li>The internal root is <code>sortie</code>, and the system is a new one, 27.</li>
+    <li>A fight's result is sealed one day after the party leaves, not on the day it arrives. It is a pure function of what left the gate, so the day makes no difference to the result and a great deal to the tick budget. § 5.5.</li>
+    <li>Short supplies refuse the order. The first page had a short-supplied party turn round half way; a refusal with the count is plainer. § 5.2.</li>
+    <li>A reprisal is owed only when something was taken or the place was won. A storm that lost owes nothing: the goblins have the dwarves and the kit, and are content. § 5.11.</li>
+    <li>"Seen" has one meaning: a storm is always seen; a sneak is seen if any holder spotted any raider. § 5.5.</li>
+    <li>What a place holds scales with its strength, not with its distance from the hall. A place is the world's, and two halls on one world must find the same camp. § 4.3.</li>
+    <li>Every hall has a beast cave in reach: if the seed gave none, the nearest region that could hold one does. § 4.4.</li>
+    <li>A re-run is trusted by its digest, not by the version: the viewer runs the fight again and compares. § 5.10.</li>
+  </ol>
+
+  <h2 id="data"><span class="num">4</span>The data</h2>
+  <p>Five new tables, in a new content file <code>places.md</code>: <code>placeKinds</code>, <code>placeGrounds</code>, <code>placeHolds</code>, <code>placeNames</code>, <code>grudgeKinds</code>. Every row numbers after every row that exists (<code>row-order.md</code>). Every holder is a creature row that exists today; every good is an item, a material or an animal that exists today.</p>
+
+  <h3>4.1 <code>placeKinds</code>: the eight kinds</h3>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>id</th><th>name</th><th>glyph, colour</th><th>Lies in a region where</th><th>weight</th><th>ground</th><th>Offends</th><th>wave</th></tr></thead>
+      <tbody>
+        <tr><td><code>beast_cave</code></td><td>beast cave</td><td class="gl"><code>○</code> <code>brown</code></td><td>the region has a volcano; or deepness ≥ 100 and the biome is <code>temperate_hills</code>, <code>mountain</code>, <code>alpine</code>, <code>taiga</code>, <code>temperate_forest</code>, <code>dark_forest</code>, <code>tropical_forest</code>, <code>tundra</code> or <code>badlands</code></td><td class="n">40</td><td><code>cave</code></td><td>nobody</td><td><span class="tag f">1</span></td></tr>
+        <tr><td><code>bandit_camp</code></td><td>bandit camp</td><td class="gl"><code>^</code> <code>hostile</code></td><td><code>civDistance.hillfolk</code> ≤ 8; or a river and the biome is <code>temperate_grassland</code>, <code>savanna</code> or <code>temperate_hills</code></td><td class="n">30</td><td><code>camp</code></td><td>the Hillfolk, a little, for each bandit killed (18)</td><td>2</td></tr>
+        <tr><td><code>goblin_camp</code></td><td>goblin camp</td><td class="gl"><code>¥</code> <code>hostile</code></td><td><code>civDistance.gloam</code> ≤ 18</td><td class="n">40</td><td><code>camp</code></td><td>the goblins (§ 5.11)</td><td>2</td></tr>
+        <tr><td><code>goblin_hold</code></td><td>goblin hold</td><td class="gl"><code>Π</code> <code>hostile_bright</code></td><td><code>civDistance.gloam</code> ≤ 6; or <code>dark_forest</code> and <code>civDistance.gloam</code> ≤ 12</td><td class="n">15</td><td><code>hold</code></td><td>the goblins, heavily</td><td>4</td></tr>
+        <tr><td><code>old_hall</code></td><td>old hall</td><td class="gl"><code>Ω</code> <code>magenta</code></td><td>fixed, not drawn: every region with the trait <code>sunken_halls</code>, and every entry of <code>WorldMap.ruins</code> (02 § Ruins)</td><td class="n">—</td><td><code>ruin</code></td><td>nobody</td><td>3</td></tr>
+        <tr><td><code>barrow_field</code></td><td>barrow field</td><td class="gl"><code>Θ</code> <code>mound_green</code></td><td>the biome is <code>temperate_grassland</code>, <code>temperate_hills</code>, <code>cold_steppe</code> or <code>tundra</code>. Fixed too in every region with <code>barrow_downs</code></td><td class="n">15</td><td><code>mounds</code></td><td>the Hillfolk: <code>BARROW_REP</code> a mound, as at home (20)</td><td>3</td></tr>
+        <tr><td><code>beast_lair</code></td><td>lair</td><td class="gl"><code>*</code> the beast's own</td><td>fixed, not drawn, and the hall's: one for each great beast the hall's region can send (18 § Great beasts). It lies in the nearest region within reach whose biome is on that beast's list, lowest region id on a tie</td><td class="n">—</td><td><code>lair</code></td><td>nobody</td><td>3</td></tr>
+        <tr><td><code>settlement</code></td><td>"Hillfolk steading" or "Wildwood grove", by its people</td><td class="gl"><code>⌂</code> <code>trader_hillfolk</code> or <code>trader_wildwood</code></td><td><code>civDistance.hillfolk</code> is 1 to 4, or <code>civDistance.wildwood</code> is 1 to 4; its people is the nearer</td><td class="n">25</td><td><code>steading</code></td><td>that people: 40 standing and the ban</td><td>5</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li><b>Glyphs are stand-ins</b> until the mock-ups (§ 10). The first page gave the cave <code>∩</code> and the steading <code>≡</code>; both are biome glyphs on the world map (hills and badlands), so they changed.</li>
+    <li><b>No place lies</b> in an ocean or glacier region, in a civilization's home region, or in the hall's own region.</li>
+    <li><b>The Mountainhome is on no list.</b> No kind names it, and <code>SendSortie</code> has no place to send to. The hall does not rob the king.</li>
+  </ul>
+  <h3>Who holds it, how many, and what becomes of it</h3>
+  <p><code>strength = min(max, base + ⌊grain × spread / 1000⌋ + ⌊years × perYear⌋)</code>. <code>grain</code> is the place's own draw, 0 to 999 (§ 4.4). <code>years</code> is the fortress's calendar year (4 in Year 4), or the years since the place came back after a sacking. Gear is 18's hostile tier of the place's own region, <code>min(peril, 3)</code>, and skills are 18's (§ Party composition).</p>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>Kind</th><th>Held by</th><th>base</th><th>spread</th><th>a year</th><th>max</th><th>Morale starts</th><th>After the hall has won there</th></tr></thead>
+      <tbody>
+        <tr><td><code>beast_cave</code></td><td>One species, drawn by weight from the biome's wild rows whose temper is aggressive (<code>creatures.md</code>, their biome weights), and <code>cave_crawler</code> at weight 30 where deepness ≥ 140. A crawler cave with grain ≥ 700 has one <code>giant_cave_spider</code> besides. A beast counts as <code>⌈size / 45⌉</code> of the strength: a wolf or a crawler 1, a warg or a spider 2, a bear 3, an ice bear 4. At least one.</td><td class="n">3</td><td class="n">4</td><td class="n">0.25</td><td class="n">9</td><td>none: beasts flee by their own row (08)</td><td>Empty a year, then a new species is drawn. Rock goods taken are gone for good.</td></tr>
+        <tr><td><code>bandit_camp</code></td><td><code>hillfolk_bandit</code>: club or dagger, cap, jerkin</td><td class="n">4</td><td class="n">4</td><td class="n">0.5</td><td class="n">10</td><td>60, as 18's bandits</td><td>Scattered two years, then back at base.</td></tr>
+        <tr><td><code>goblin_camp</code></td><td>One <code>gloam_captain</code>; of the rest one in three a <code>gloam_archer</code>, the others <code>gloam_warrior</code>. At 12 or more, and gear tier 2 or more, one <code>gloam_hexer</code> on top.</td><td class="n">6</td><td class="n">6</td><td class="n">1</td><td class="n">16</td><td>80</td><td>Empty a year, then back at base and <code>wary</code>.</td></tr>
+        <tr><td><code>goblin_hold</code></td><td>Two captains; one <code>trollkin</code> for each 8; one hexer, two at 30 or more; of the rest one in three archers. Behind a gate (§ 4.2).</td><td class="n">20</td><td class="n">10</td><td class="n">2</td><td class="n">40</td><td>100</td><td>Back in three years, a quarter stronger (at most 50), and <code>wary</code> for good.</td></tr>
+        <tr><td><code>old_hall</code></td><td>By grain: below 500, <code>blind_stalker</code> (strength of them); from 500, <code>restless_dead</code>, three to a point of strength, who lie as bones by day and rise at dusk (their row's <code>dawnbound</code>). One in four of its old traps is still armed (02 § Ruins).</td><td class="n">1</td><td class="n">2</td><td class="n">0</td><td class="n">3</td><td>none: mindless or beasts</td><td>Used up for good. The dead that were put down stay down.</td></tr>
+        <tr><td><code>barrow_field</code></td><td>Mounds, three to six (<code>3 + ⌊grain × 4 / 1000⌋</code>). One <code>barrow_wight</code> wakes for each mound opened, as at home (03 § Barrows).</td><td class="n">3</td><td class="n">4</td><td class="n">0</td><td class="n">6</td><td>none</td><td>An opened mound stays open and empty.</td></tr>
+        <tr><td><code>beast_lair</code></td><td>The great beast, at home and awake. One only.</td><td class="n">1</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td>none: it fights as one struck at the hall does (18)</td><td>The beast is dead: 18's own rule for a beast slain applies, as if it fell at the gate.</td></tr>
+        <tr><td><code>settlement</code></td><td>Guards kitted as that people's caravan guards (20 § Party), <code>human</code> or <code>elf</code>. Its other folk do not fight and are no target.</td><td class="n">8</td><td class="n">8</td><td class="n">1</td><td class="n">20</td><td>80</td><td>Back in a year. They remember (§ 5.11).</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cite">Where the hall did not win, the holders it killed stay dead for a year, the goods it took are gone, and a place of people is <code>wary</code>: its holders do not sleep, so a sneak there finds everyone awake.</p>
+
+  <h3>4.2 <code>placeGrounds</code>: the seven small maps</h3>
+  <p>Every ground is <code>POCKET_W</code> × <code>POCKET_H</code> (48 × 48) and <code>POCKET_LEVELS</code> (3) deep. It is built by a cut-down run of 03's stages: the rock of the region's geology, then the template's shapes, then the holders and goods. It has no weather, no moving water or magma, no temperature and no plants growing: 04, 05, 06 and 07 do not run on it. The raiding party always starts on the south edge, on the surface level. A ground is the same on every visit: its shapes are drawn on <code>hash(S, 'places.ground', place)</code>, so what a scout saw is what the party fights over.</p>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>id</th><th>Fixed by the template</th><th>Drawn from the place's seed</th><th>Holders start</th><th>Goods lie</th></tr></thead>
+      <tbody>
+        <tr><td><code>cave</code></td><td>Top level: open ground and a cave mouth in the northern third. Middle level: a passage three tiles wide and two or three chambers. Bottom level: solid, but under a volcano a low chamber beside a magma pool that does not move.</td><td>Left or right handed. The passage's bends. Two or three chambers of 60 to 140 tiles. Which chamber is the den.</td><td>In the den. Cavern monsters asleep, waking as 18's do (<code>wakesNear</code>); wild beasts awake by day, asleep by night.</td><td>A heap of remains in the den. Rock goods in the walls of the deepest chamber. Ember newts loose by the pool.</td></tr>
+        <tr><td><code>camp</code></td><td>One level of open ground. A ring of wooden stakes, 20 × 16, with two gaps and no gate. A fire in the middle. A hoard tent beside it. A pen. One cage.</td><td>Left or right handed. Four to six tents of 3 × 3 and where they stand. Which gap is the wider.</td><td>Two on watch at the gaps. The rest by the fire by day, in the tents by night.</td><td>In the hoard tent, in bins and barrels. Beasts in the pen. A captive in the cage.</td></tr>
+        <tr><td><code>hold</code></td><td>A wall of logs and stone, 30 × 26, with a walk on the level above for archers and <b>one gate</b>: a locked door of ironwood. Inside: a yard, a roofed hall, three huts, cages, a trollkin pen. Below the hall: a cellar behind a second, unlocked door.</td><td>Left or right handed. Where the huts and cages stand. Where on the south or east wall the gate is.</td><td>Archers on the walk. A captain and half the rest in the yard, the others in the hall. Trollkin in the pen.</td><td>In the cellar. A captain's own things on the captain.</td></tr>
+        <tr><td><code>ruin</code></td><td>Top level: a hillside and a broken gate that stands open. Middle: a corridor, a hearth hall, four rooms. Bottom: a vault room at the end of a stair.</td><td>Left or right handed. The rooms' order. Six trap tiles on the corridor and the stair, their kinds from 19's rows, one in four armed.</td><td>Stalkers in the hearth hall. The dead as bones in the rooms.</td><td>In the vault room. Worn arms on the bones.</td></tr>
+        <tr><td><code>mounds</code></td><td>One level of grassland and the chambers under it. Each barrow is 03's own shape: a 5 × 5 mound, a 3 × 3 chamber below. One standing stone.</td><td>Where each mound stands. Each mound's three goods, by 03's own draw.</td><td>Nobody until a mound is opened.</td><td>In each chamber.</td></tr>
+        <tr><td><code>lair</code></td><td>By the beast's row. <b>Under rock</b> (hoard drake, rime wyrm, dawn troll, black hound): the <code>cave</code> ground with one great chamber, 12 × 12. <b>Under the sky</b> (hill giant, iron boar, roc, old root): a hilltop, a thicket, a crag reached by one ramp, a grove.</td><td>Left or right handed. The way in.</td><td>The beast, in the middle.</td><td>A heap beside it.</td></tr>
+        <tr><td><code>steading</code></td><td>One level. A fenced yard, 30 × 24, a longhouse, a barn, a store house, pens, a well. For the Wildwood the fence is living trees and the houses are of wood on the level above.</td><td>Left or right handed. Where the barn and the store stand.</td><td>Two guards at the gate, the others walking the fence. The folk in the longhouse.</td><td>In the store house and the barn. Beasts in the pens.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li><b>The gate of a hold.</b> <span class="tag s">new hook</span> A storm needs something that opens it: a <code>powder_keg</code> or a <code>burst_rune</code> among the supplies, which is used up. A sneak needs two <code>rope</code> and goes over the wall. Without either the order is refused (§ 5.2). Dwarves break no doors, here as at home.</li>
+    <li><b>An old hall of the player's own</b> uses the <code>ruin</code> ground like any other, under the old fortress's name. It is not the old map. Its hoard is larger by the old hall's final wealth (§ 4.3).</li>
+    <li><b>Old halls and the night.</b> <span class="tag g">goofy</span> The restless dead rise at dusk. A storm goes in at dawn and has a day. A sneak goes in at night, which is when they are up, and the send screen says so: "Emberhall's dead walk at night. A sneak goes in at night."</li>
+  </ul>
+
+  <h3>4.3 <code>placeHolds</code>: what each kind holds</h3>
+  <p>A row is a good, a count, a chance in a thousand, and where it lies. A place's holdings are drawn once, on its ground stream, when the hall first learns of it. Counts are for a place at its base strength and grow with it: <code>count × strength / base</code>, rounded down, never below the row's least. Weight is 13's class of the item: light 1, medium 3, heavy 10.</p>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>Kind</th><th>Good</th><th>count</th><th>‰</th><th>Lies</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="6">beast_cave</td></tr>
+        <tr><td></td><td><code>bone_pile</code>, <code>skull</code></td><td>3–8, 1–3</td><td class="n">1000</td><td>heap</td><td>What the beasts ate.</td></tr>
+        <tr><td></td><td><code>horn</code></td><td>2–6</td><td class="n">600</td><td>heap</td><td></td></tr>
+        <tr><td></td><td><code>tusk</code></td><td>1–3</td><td class="n">400</td><td>heap</td><td>Tundra only.</td></tr>
+        <tr><td></td><td>The beasts' own products</td><td>as their rows</td><td class="n">1000</td><td>on each beast killed</td><td>A spider's <code>spider_venom</code>, a crawler's <code>shell_piece</code>: what butchering gives at home, less the meat. Only if the party holds the ground.</td></tr>
+        <tr><td></td><td><code>rough_gem</code> of the region's geology</td><td>2–6</td><td class="n">500</td><td>rock</td><td>Sedimentary country has none, as on its own map.</td></tr>
+        <tr><td></td><td>flux stone (<code>limestone</code>, <code>chalk</code> or <code>marble</code>)</td><td>4–10</td><td class="n">700</td><td>rock</td><td>Sedimentary and metamorphic regions only. Heavy.</td></tr>
+        <tr><td></td><td><code>brimstone</code></td><td>8–16</td><td class="n">1000</td><td>rock</td><td>Volcano regions only.</td></tr>
+        <tr><td></td><td><code>obsidian</code></td><td>4–8</td><td class="n">800</td><td>rock</td><td>Volcano regions only. Heavy.</td></tr>
+        <tr><td></td><td><code>ember_newt</code>, alive</td><td>1–3</td><td class="n">700</td><td>by the pool</td><td>Volcano regions only. Each needs a <code>cage</code> brought along. It does not fight (its row has no attack).</td></tr>
+        <tr><td></td><td>A prospector's things <span class="tag g">goofy</span></td><td>a <code>pick</code>, 1–3 <code>bar</code>, a <code>mug</code></td><td class="n">150</td><td>heap</td><td>"There was a pick in the heap. It has a name scratched on it. Nobody knows the name."</td></tr>
+        <tr class="grp"><td colspan="6">bandit_camp</td></tr>
+        <tr><td></td><td><code>cloth</code>, <code>leather_piece</code></td><td>4–10, 3–8</td><td class="n">900, 700</td><td>hoard</td><td>Marked "Hillfolk work": given back as a gift it counts double (20).</td></tr>
+        <tr><td></td><td><code>cheese</code>, <code>salt</code>, <code>flour</code>, <code>drink</code></td><td>5–15, 5–10, 10–20, 20–40</td><td class="n">600, 500, 500, 700</td><td>hoard</td><td></td></tr>
+        <tr><td></td><td><code>log</code></td><td>4–8</td><td class="n">400</td><td>by the fire</td><td>Heavy. A treeless hall's reason to come.</td></tr>
+        <tr><td></td><td><code>cow</code>; <code>horse</code></td><td>1–2; 1</td><td class="n">300; 100</td><td>pen</td><td>Walk home behind an animal handler.</td></tr>
+        <tr><td></td><td>A captive</td><td>1</td><td class="n">200</td><td>cage</td><td>Three in four a Hillfolk merchant, one in four a dwarf (§ 5.8).</td></tr>
+        <tr class="grp"><td colspan="6">goblin_camp</td></tr>
+        <tr><td></td><td>The arms of the fallen</td><td>as worn</td><td class="n">1000</td><td>on each goblin killed</td><td>Real items of the region's gear tier, by 16 § Kills and loot. Most of a camp's worth.</td></tr>
+        <tr><td></td><td><code>bar</code> of iron or copper</td><td>3–8</td><td class="n">600</td><td>hoard</td><td></td></tr>
+        <tr><td></td><td><code>powder_keg</code></td><td>1</td><td class="n">300</td><td>hoard</td><td>Gear tier 2 or more.</td></tr>
+        <tr><td></td><td>Stolen goods</td><td>200–600 ☼ by portable value</td><td class="n">800</td><td>hoard</td><td>Drawn from the Hillfolk and Mountainhome caravan lists.</td></tr>
+        <tr><td></td><td>The hall's own lost things</td><td>by name</td><td class="n">—</td><td>hoard</td><td>Whatever the grudge book puts here (§ 4.6).</td></tr>
+        <tr><td></td><td>A captive</td><td>1</td><td class="n">200</td><td>cage</td><td>Half Hillfolk, half dwarves.</td></tr>
+        <tr><td></td><td>A hexer's <code>wand</code></td><td>1</td><td class="n">1000</td><td>on the hexer</td><td>Where there is a hexer.</td></tr>
+        <tr class="grp"><td colspan="6">goblin_hold</td></tr>
+        <tr><td></td><td>The arms of the fallen</td><td>as worn</td><td class="n">1000</td><td>on each</td><td></td></tr>
+        <tr><td></td><td><code>bar</code> of steel</td><td>4–10</td><td class="n">700</td><td>cellar</td><td>Never deepsilver.</td></tr>
+        <tr><td></td><td><code>log</code> of <code>ironwood</code>; of <code>yew</code></td><td>4–8; 3–6</td><td class="n">600; 500</td><td>yard</td><td>Heavy.</td></tr>
+        <tr><td></td><td><code>rune_vial</code>, <code>powder_keg</code>, <code>cut_gem</code></td><td>5–15, 2–4, 3–8</td><td class="n">600, 800, 500</td><td>cellar</td><td></td></tr>
+        <tr><td></td><td>A captain's artifact</td><td>1</td><td class="n">250</td><td>on a captain</td><td>One of 18's (§ Artifacts in captains' hands), drawn on <code>18.artifacts</code>' rules. If the hall has one away, it is that one.</td></tr>
+        <tr><td></td><td>Captives</td><td>1–3</td><td class="n">400</td><td>cages</td><td></td></tr>
+        <tr class="grp"><td colspan="6">old_hall</td></tr>
+        <tr><td></td><td><code>bar</code> of iron, bronze; of gold</td><td>5–15; 2–5</td><td class="n">900; 300</td><td>vault room</td><td>For a ruin of the player's: one more bar for each 2,000 ☼ of the old hall's final wealth, at most 20 more.</td></tr>
+        <tr><td></td><td><code>cut_gem</code>, <code>mechanism</code></td><td>2–8, 2–5</td><td class="n">600, 600</td><td>vault room</td><td></td></tr>
+        <tr><td></td><td><code>anvil</code></td><td>1</td><td class="n">300</td><td>a room</td><td>Heavy. A hall with no iron has no anvil.</td></tr>
+        <tr><td></td><td>Worn arms</td><td>3–8</td><td class="n">1000</td><td>on the bones</td><td>Iron and bronze, of fine quality.</td></tr>
+        <tr><td></td><td><code>bar</code> of deepsilver</td><td>0, 1 or 2</td><td class="n">600 / 300 / 100</td><td>vault room</td><td>Never more than two.</td></tr>
+        <tr><td></td><td>An artifact of 1 to 3 points</td><td>1</td><td class="n">80</td><td>vault room</td><td>Made by 13's own rules for an old one.</td></tr>
+        <tr class="grp"><td colspan="6">barrow_field</td></tr>
+        <tr><td></td><td>A <code>bronze</code> weapon, a <code>bronze</code> helm or shield, a <code>gold</code> ring</td><td>one of each a mound</td><td class="n">1000</td><td>chamber</td><td>03 § Barrows, word for word, fine or superior.</td></tr>
+        <tr class="grp"><td colspan="6">beast_lair</td></tr>
+        <tr><td></td><td>The beast's trophy</td><td>as its row</td><td class="n">1000</td><td>on the beast</td><td>What it leaves when slain at the hall: a <code>drake_heart</code>, a <code>giant_knuckle</code>, an <code>iron_bristle</code> and so on.</td></tr>
+        <tr><td></td><td>What it took from this hall</td><td>by name</td><td class="n">—</td><td>heap</td><td>Every lasting thing in <code>beasts.visits[].took</code>. Food and drink are eaten.</td></tr>
+        <tr><td></td><td>A drake's hoard: <code>ring</code>, <code>figurine</code>, <code>amulet</code> of gold; <code>cut_gem</code></td><td>3–8; 2–6</td><td class="n">1000</td><td>heap</td><td>The hoard drake only.</td></tr>
+        <tr class="grp"><td colspan="6">settlement</td></tr>
+        <tr><td></td><td>Six to ten rows of that people's caravan list, the Rare column too</td><td>three times a caravan's amount</td><td class="n">1000</td><td>store house</td><td><code>caravan-goods.md</code>. Horses and fine meals; yew and tame bears.</td></tr>
+        <tr><td></td><td>Livestock of that list</td><td>2–6</td><td class="n">1000</td><td>pens</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li><b>Three rules protect the descent.</b> No place holds more than two bars of deepsilver. Star steel is in none: one boulder in a world's crater is its whole supply. Hollow ichor is only the Deep's.</li>
+    <li><b>Not by distance.</b> A place's goods do not grow with its distance from the hall. Distance is paid in days. The richer kinds lie near the goblin home already, so far from a quiet hall is rich without a rule for it.</li>
+  </ul>
+  <h3>A typical haul against what is risked</h3>
+  <p>Guesses, for a party of the hall's Year 4. They are the targets the rows are tuned to in § 11, not measurements.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Kind</th><th>Typical holders</th><th>A party that suits</th><th>Takings, at the depot's prices</th><th>Trials won, of 12</th><th>What is risked</th></tr></thead>
+      <tbody>
+        <tr><td>Beast cave</td><td>5 crawlers, or 4 wolves, or one bear</td><td>One squad in leather or iron, a miner, two mules</td><td>100–500 ☼. It is sent for the material, not the marks: 12 brimstone is 72 ☼ and a staff.</td><td class="n">9</td><td>7 dwarves; kit of 2,300 to 3,500 ☼</td></tr>
+        <tr><td>Bandit camp</td><td>7 bandits in jerkins</td><td>One squad in iron</td><td>300–900 ☼, a cow, now and then a merchant's thanks</td><td class="n">10</td><td>The same. A downed dwarf is held, not dead.</td></tr>
+        <tr><td>Goblin camp</td><td>10 goblins, a captain</td><td>One squad in iron or better, a medic</td><td>1,000–2,500 ☼, mostly arms to melt; a lost mug</td><td class="n">7</td><td>The same, and one goblin raid on the hall</td></tr>
+        <tr><td>Old hall</td><td>2 stalkers, or 6 dead after dusk; traps</td><td>One squad, in by dawn</td><td>1,500–5,000 ☼; perhaps a bar of deepsilver</td><td class="n">8</td><td>The same. Beasts and the dead do not take prisoners.</td></tr>
+        <tr><td>Barrow field</td><td>A wight a mound</td><td>One squad, a miner</td><td>500–700 ☼ a mound</td><td class="n">8</td><td>The same, and 10 Hillfolk standing a mound</td></tr>
+        <tr><td>Lair</td><td>The beast</td><td>Two squads in steel</td><td>Its trophy; a drake's hoard is 1,000–3,000 ☼</td><td class="n">5</td><td>14 dwarves; kit of 12,000 to 18,000 ☼</td></tr>
+        <tr><td>Goblin hold</td><td>30 goblins, 3 trollkin, a hexer, a gate</td><td>Two squads in steel, a keg, four mules</td><td>4,000–9,000 ☼; one in four an artifact</td><td class="n">5</td><td>The same, and a goblin raid of up to the schedule's largest</td></tr>
+        <tr><td>Steading, grove</td><td>12 guards</td><td>Two squads</td><td>2,000–6,000 ☼; horses</td><td class="n">8</td><td>The same, 40 standing and two years of that people's caravans</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>4.4 How a region's places are drawn</h3>
+  <p>No stage is added to world generation and nothing is added to the world record. A region's place is a function of the seed, the region and the content, as its signature fauna is (01 § The signature set). It is computed when a hall first asks about that region, and the answer is the same for every hall on that world.</p>
+  <ol>
+    <li>Take the region's own stream, <code>hash(S, 'worldgen.places', region id)</code>. Five draws are made from it, always five and always in this order, whatever the answers.</li>
+    <li><b>Draw 1, whether.</b> An integer below 1000. The region holds a drawn place when it is below <code>PLACE_PERMILLE</code> (60) and at least one kind is allowed here.</li>
+    <li><b>Draw 2, which.</b> An integer below the summed weights of the kinds § 4.1 allows here, taken in the table's row order.</li>
+    <li><b>Draw 3, the grain.</b> An integer below 1000. It sets the strength and, for mounds, their number.</li>
+    <li><b>Draws 4 and 5, the name.</b> Two integers into <code>placeNames</code> (§ 4.7).</li>
+    <li><b>Fixed places</b> take no part in the draw: an old hall where the trait or a ruin says so, a barrow field on barrow downs. They use the same stream's draws 3 to 5. A region can hold one drawn place and its fixed ones.</li>
+    <li><b>The hall's own places</b> are added by the fortress, not the world: a lair for each beast its region can send, and the nearest cave (below). They are functions of the seed and the hall's region, and are saved with the fortress.</li>
+    <li><b>The place's ground, goods and holders' species</b> are drawn later, on <code>hash(S, 'places.ground', place)</code>, when the hall first learns of the place. A place's key is its kind and its region: <code>goblin_camp:1432</code>.</li>
+  </ol>
+  <p><b>The nearest cave.</b> If no beast cave lies within <code>SORTIE_REACH</code> of the hall, the nearest region by travel cost whose biome could hold one holds one, lowest region id on a tie. The first release is beast caves alone, and no hall should open the panel on an empty list.</p>
+  <h3>How many</h3>
+  <ul>
+    <li><b>A world.</b> About one land region in 25 comes out holding a drawn place: 60 in a thousand, less the regions where no kind is allowed. On a standard world of 64 × 64 that is some 100 places; some 25 on a small one and 230 on a large one. Fixed places come on top.</li>
+    <li><b>A hall.</b> Reach is 12 points of travel cost (01's cost: 1 a region, 2 into mountain or alpine). That is some 250 land regions, so about ten places of four or five kinds. § 11 counts it for every embark of three worlds.</li>
+    <li><b>A quiet hall.</b> Peril 0 needs the goblin home 24 points of travel off or more (01 § Ratings). Camps lie within 18 of that home, so the nearest is 6 or more from a quiet hall, and every hold is out of its reach.</li>
+  </ul>
+  <h3>Four regions, worked</h3>
+  <p>The region facts and the draws here are invented for the example. The arithmetic is the rule.</p>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>Region</th><th>Its record</th><th>Draw 1</th><th>Kinds allowed, weights</th><th>Draw 2</th><th>Draw 3 and strength</th><th>Comes out as</th></tr></thead>
+      <tbody>
+        <tr><td class="n">2,077</td><td>mountain, a volcano, deepness 152; goblins 27 off, Hillfolk 12</td><td>12: below 60, so a place</td><td><code>beast_cave</code> 40 (the volcano). Total 40.</td><td>25: the cave</td><td>410: 3 + ⌊410 × 4 / 1000⌋ = 4. In Year 4, + ⌊4 × 0.25⌋ = 5.</td><td><b>Cinder Hole</b>, a beast cave. Holders: the mountain's wolf 10, bear 10, snow leopard 15, and crawlers 30 for the deepness; a draw of 48 in 65 is crawlers. Five of them. Under a volcano: brimstone, obsidian, newts.</td></tr>
+        <tr><td class="n">1,810</td><td>wetland, a river, deepness 40; Hillfolk 6 off, goblins 30</td><td>44: a place</td><td><code>bandit_camp</code> 30 (Hillfolk within 8). Total 30.</td><td>7: the camp</td><td>250: 4 + ⌊250 × 4 / 1000⌋ = 5. In Year 4, + ⌊4 × 0.5⌋ = 7.</td><td><b>Reedmoor</b>, a bandit camp of seven: "a band". Its region's peril is 1 (the wetland), so clubs, caps and jerkins of tier 1.</td></tr>
+        <tr><td class="n">1,432</td><td>taiga, deepness 131; goblins 14 off, Hillfolk 22</td><td>37: a place</td><td><code>beast_cave</code> 40 (taiga, deep enough), <code>goblin_camp</code> 40. Total 80.</td><td>53: past the cave's 40, so the camp</td><td>612: 6 + ⌊612 × 6 / 1000⌋ = 9. In Year 4, 13.</td><td><b>Crow's Knuckle</b>, a goblin camp of thirteen with a hexer. Its region's peril is 2 + 1 = 3, so gear of tier 3. Not a first target.</td></tr>
+        <tr><td class="n">903</td><td>grassland, barrow downs; Hillfolk 3 off</td><td>512: no drawn place</td><td>—</td><td>drawn, unused</td><td>700: 3 + ⌊700 × 4 / 1000⌋ = 5 mounds</td><td><b>The Long Sleepers</b>, a barrow field of five mounds, fixed by the trait.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>4.5 What is saved, and where</h3>
+  <p>01 § State says the world map "is immutable after generation but for the ruins". It stays so. Everything a hall has learned, taken and stirred up is the fortress's: what it knows of each place, the visits made, what was taken for good, who is dead there until when, <code>emptyUntil</code>, <code>wary</code>, and the things of the hall's that lie there. A second fortress on the same world finds the camp whole.</p>
+
+  <h3>4.6 <code>grudgeKinds</code>: the nine lines of the grudge book</h3>
+  <p>A grudge is a line the hall's own losses write: what was lost, and the place it lies at. The thing is kept on the line as a record (type, material, quality, count, an artifact's whole self), since the item itself left the map. Striking the line makes it again at the gate. Food and drink are never kept: nobody is saving the hall's ale for it.</p>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>id</th><th>Written when</th><th>The line names</th><th>Its place</th><th>Lasts</th><th>Struck when, and what that gives</th></tr></thead>
+      <tbody>
+        <tr><td><code>theft</code></td><td><code>ThiefEscaped</code> with a thing or an animal</td><td>The thing. "A pewter mug: ours."</td><td>The goblin camp nearest the hall by travel cost</td><td>Until struck</td><td>The thing is carried home, or the camp is won. The thing, and <code>grudge_struck</code> for the hall.</td></tr>
+        <tr><td><code>goblin_loot</code></td><td><code>RaidEnded</code>, outcome <code>looted</code>, a goblin raid or siege</td><td>The three most valuable lasting things that left, and "and n more"</td><td>A raid's: the nearest goblin camp. A siege's: the nearest hold, or the nearest camp if none is known to the seed within 30</td><td>Until struck</td><td>As above. Whatever of the list still lasts comes home with it.</td></tr>
+        <tr><td><code>bandit_loot</code></td><td><code>RaidEnded</code>, outcome <code>looted</code>, bandits</td><td>As above</td><td>The nearest bandit camp</td><td>Until struck, or two years: bandits sell things</td><td>As above.</td></tr>
+        <tr><td><code>artifact</code></td><td><code>ArtifactLost</code> with <code>stolen</code>, <code>looted</code> or <code>carried_off</code></td><td>The artifact, by name</td><td>Its taker's place, by the three rows above</td><td>Until it is home. While 18 has put it in a coming captain's hand the line reads "It is on its way here, in a goblin's fist."</td><td>The artifact, by the path a fallen captain's takes today (18). <code>grudge_struck</code>, doubled.</td></tr>
+        <tr><td><code>kin_killed</code></td><td>A dwarf of the hall is killed at home by a member of a goblin or bandit party</td><td>The dwarf, and the killer's kind</td><td>That people's nearest camp</td><td>Until struck</td><td>That camp is won by storm. <code>grudge_avenged</code> for the dead dwarf's friends and kin.</td></tr>
+        <tr><td><code>kin_held</code></td><td><code>CaptiveHeld</code>: a dwarf of the hall is taken abroad</td><td>The dwarf</td><td>The place that holds it</td><td>Until home, or a year</td><td>The dwarf walks in, by any of § 5.8's ways.</td></tr>
+        <tr><td><code>kit_left</code></td><td>A party comes home without the kit of its dead or taken</td><td>The best three pieces. "Orm's steel axe."</td><td>That place</td><td>Until struck</td><td>The kit, carried home.</td></tr>
+        <tr><td><code>body_left</code></td><td>A dwarf dies abroad and is not carried home</td><td>The dwarf</td><td>That place</td><td>Until struck, or a slab bears the name</td><td>The bones come home and are buried: the lingering ends (10).</td></tr>
+        <tr><td><code>beast_took</code></td><td><code>BeastLeft</code> with a living beast and something lasting in <code>took</code></td><td>The best three things</td><td>That beast's lair</td><td>Until struck</td><td>The lair is won. The things come home.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li><b>A line knows whether it can be walked.</b> If its place is beyond reach the line says so: "Crow's Knuckle, 16 days east. Too far to walk." It stays in the book.</li>
+    <li><b>A line makes its place known</b> (§ 5.1), and puts its things on that place's list by name.</li>
+    <li><b>The book has no last page.</b> <span class="tag g">goofy</span> Lines are never dropped for number. The panel shows the newest twenty and says how many more there are: "and 31 older. None are forgiven."</li>
+  </ul>
+
+  <h3>4.7 <code>placeNames</code></h3>
+  <p>A name is two draws: a first word from one list of 24, and a second from the kind's list of 8. Two places in reach of one hall never share a name: the later one, by region id, takes the next second word.</p>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>Kind</th><th>Pattern</th><th>Examples</th></tr></thead>
+      <tbody>
+        <tr><td>beast cave</td><td>first + Hole, Den, Cleft, Maw, Sink, Hollow, Crack, Pit</td><td>Cinder Hole, Grey Maw</td></tr>
+        <tr><td>bandit camp</td><td>first + moor, ford, wick, stead, hythe, mere, holt, end (one word)</td><td>Reedmoor, Crowford</td></tr>
+        <tr><td>goblin camp, hold</td><td>first + 's Knuckle, 's Tooth, 's Elbow, 's Spite, 's Thumb, 's Jaw, 's Rib, 's Heel</td><td>Crow's Knuckle, Ash's Spite</td></tr>
+        <tr><td>old hall</td><td>The ruin's own name; for <code>sunken_halls</code>, a dwarf fortress name by <code>names.md</code></td><td>Emberhall</td></tr>
+        <tr><td>barrow field</td><td>The + Long, Low, Nine, Cold, Green, Quiet, Old, Far + Sleepers, Kings, Sisters, Watchers</td><td>The Long Sleepers</td></tr>
+        <tr><td>lair</td><td>The beast's name and "lair"</td><td>the hoard drake's lair</td></tr>
+        <tr><td>steading, grove</td><td>first + Farm, Garth, Acre; first + Ring, Shade, Glade</td><td>Reed Garth, Ash Glade</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="rules"><span class="num">5</span>The rules in spec form</h2>
+  <p>Written as the new system document would say them. "The party" is the hall's raiding party. "The holders" are whoever holds the place.</p>
+
+  <h3>5.1 Learning of a place (27 § Knowledge)</h3>
+  <p>A place the hall has heard of has one of three states, and the panel says which in a word. A place it has not heard of is on no list.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>State</th><th>The hall reads</th><th>Hidden</th><th>Can be sent</th></tr></thead>
+      <tbody>
+        <tr><td><b>Rumoured</b></td><td>The kind, a direction and a distance in words: "a cave, a week north"</td><td>Its name, its strength, its goods</td><td>Scouts only</td></tr>
+        <tr><td><b>Known</b></td><td>Its name and region; who holds it; their number in 18's warning words, "a few" (under 6), "a band" (to 15), "a horde"; two or three of its goods by name; every thing of the hall's that lies there</td><td>The count and kit, the other goods, an artifact, a hexer, the traps</td><td>Scouts, a raid</td></tr>
+        <tr><td><b>Scouted</b></td><td>The count by role; the gear tier; every good with its count; the ground; whether a captain carries a named thing; whether a gate bars it</td><td>What an artifact does, until the hall holds it. Which of an old hall's traps are armed.</td><td>Scouts, a raid</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>A scouting is fresh for <code>SCOUT_FRESH_DAYS</code> (28). After that the place stays scouted, the panel says when ("scouted in Spring"), and counts that can have changed read "about": holders grow by the year, and goods do not.</p>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>Source</th><th>Rule</th><th>Gives</th><th>Stands on</th><th>wave</th></tr></thead>
+      <tbody>
+        <tr><td>Traders' talk</td><td>Each caravan that reaches the depot at standing 0 or more tells of one place: the nearest in reach that the hall has not heard of and that is not that people's own. No draw. "The Hillfolk speak of a camp in the reeds, four days south. They would not be sorry to see it gone."</td><td>rumoured</td><td>20 § Reputation effects</td><td><span class="tag f">1</span></td></tr>
+        <tr><td>Scouts</td><td><code>SendSortie</code> with the way <code>scout</code>: one or two adults, no squad needed. They are away for the travel both ways and one day more for a place only rumoured. No fight is run and no scout is ever harmed. A scout who wears mail or plate is seen <span class="tag g">goofy</span>: the place is <code>wary</code> for a season and comes out known, not scouted. "Orm went to look at Crow's Knuckle in mail. Crow's Knuckle looked back." Dwarves have no skill of stealth, and none is added.</td><td>scouted</td><td>16 § Equipment; 08's noise rule</td><td><span class="tag f">1</span></td></tr>
+        <tr><td>The hall's own past</td><td>Every ruin of the player's on this world, from the first day, by name.</td><td>known</td><td>02 § Ruins</td><td>3</td></tr>
+        <tr><td>A loss</td><td>Every grudge line makes its place known (§ 4.6).</td><td>known</td><td>18 § Party AI, Retreat</td><td>2</td></tr>
+        <tr><td>A map</td><td>A new caravan good, <code>map</code>, 150 to 400 ☼ by the kind, one a caravan at standing 0 or more: of the nearest place the hall has only heard rumoured, or not at all. Buying it is the whole act; nothing is hauled.</td><td>known</td><td>20 § Extension points, "Buying information"</td><td>2</td></tr>
+        <tr><td>A caged goblin or bandit <span class="tag g">goofy</span></td><td>One that has sat in a cage of the hall's for <code>CAGE_TALK_DAYS</code> (7) gives up its people's nearest camp, once a camp. "The snatcher in the cage has drawn something in the dirt. Brynja thinks it is a map. Orm thinks it is a goat."</td><td>known</td><td>19 § Trap kinds; 18 § Party AI</td><td>2</td></tr>
+        <tr><td>A great beast's tracks</td><td><code>BeastLeft</code> with the beast alive.</td><td>its lair, known</td><td>18 § Great beasts</td><td>3</td></tr>
+        <tr><td>A migrant's road</td><td>Three waves in ten tell of the nearest place the hall has not heard of.</td><td>rumoured</td><td>21 § Arrival</td><td>2</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>5.2 The order: one screen, one command (27 § Sending)</h3>
+  <p>The player never controls a dwarf. A raid is one command, <code>SendSortie</code>, with everything in it. The dwarves do the rest by rules.</p>
+  <div class="screens">
+    <div class="screen"><div class="cap">The Our raids panel: content only <span class="tag p">look</span></div>
+<pre> Our raids                           [r]
+ <span class="k">Places</span>   Away   Grudges 3   Tales 2
+ Wanted: brimstone (Tova's staff),
+  flux (scarce here), horn (Mirebrow)
+ ───────────────────────────────────────
+ ○ Cinder Hole     beast cave   9 NE
+   scouted · 5 cave crawlers
+   holds <span class="g">brimstone 14</span>, ember newts,
+   obsidian 6
+ ^ Reedmoor        bandit camp  4 S
+   known · a band
+   holds cloth, cheese, salt, a caged
+   Hillfolk merchant
+ ¥ Crow's Knuckle  goblin camp  7 E
+   known (the snatcher of Year 2)
+   holds iron arms, a powder keg,
+   <span class="g">a pewter mug: ours</span>
+ Ω Emberhall       old hall    11 W
+   ours; fell in Year 6 of its own
+ ? a cave, a week north (rumoured)
+ ───────────────────────────────────────
+ [Enter] send a party  [s] scouts  [w] map</pre></div>
+    <div class="screen"><div class="cap">The send screen: content only <span class="tag p">look</span></div>
+<pre> Our raid on Cinder Hole             [x]
+ 9 regions NE · 9 days out, 1 there, 9 back
+ ── Who goes ───────────────────────────
+ [x] The Ashen Axes        6 of 6
+ [ ] The Gate Watch        6 of 6
+ Hands: medic Solveig Deephand · miner —
+ Stays home: 22 adults (7 at least)
+ ── Carries ────────────────────────────
+ Mules [2]     room for 102 (7×6 + 2×30)
+ Food 34 of 34      Drink 54 of 54
+ Cages 3 of 3
+ ── Orders, sealed at the gate ─────────
+ Go in       <span class="k">[sneak]</span>  storm
+ Take first  brimstone, ember newt, —
+ Turn back   first down <span class="k">[a third down]</span>
+             half down   never
+ Captives    <span class="k">[free them]</span>  leave them
+ ── The reckoning ──────────────────────
+ 12 trial fights: 9 won, 2 turned back,
+ 1 lost. Down: 1 a fight, 3 at worst.
+ Likely home: brimstone 12, newts 3.
+ <span class="d">Orm Ashbrow wears mail. A sneak in mail
+ is three times as loud.</span>
+ If none come home: 7 dwarves, 2 mules,
+ kit worth 2,340 ☼. The hall keeps 22.
+ Home by 13 Summer. A goblin raid may
+ come first (Threats: from 8 Summer).
+ [Enter] Send them         [Esc] Not now</pre></div>
+  </div>
+  <h3>What the command holds</h3>
+  <ul>
+    <li><b>Who.</b> One or two squads, whole, as they stand in the Military panel (<code>SORTIE_MAX_SQUADS</code> 2, so twelve at most), and up to two <b>hands</b> who do not fight unless they must (<code>SORTIE_MAX_HANDS</code> 2). A hand is a <b>medic</b> (wounds are bound on the spot and stay clean on the road), a <b>miner</b> with a pick (all of a place's rock goods can be taken, not a third), or an <b>animal handler</b> (beasts taken walk home). A squad member who is a child, a patient, or held by a mood or an idea stays home, and the screen names it.</li>
+    <li><b>Kit.</b> What the squad wears and holds by 16 § Equipment. Nothing is chosen item by item. A borne artifact goes with its bearer after a confirmation (§ 5.9).</li>
+    <li><b>Pack animals.</b> Up to <code>SORTIE_MAX_BEASTS</code> (4) tame adults that carry: a mule 30, a camel 40, a yak 25, a horse 20, a reindeer 15 (a new column, <code>carries</code>, on their rows). War dogs go with their dwarves and fight as at home.</li>
+    <li><b>Supplies.</b> Counted for the player from 10's rates, which come to a meal a dwarf every four days and a drink every two and a half: <code>⌈dwarves × days / 4⌉</code> meals and <code>⌈dwarves × days × 2 / 5⌉</code> drinks. Seven dwarves for 19 days is 34 and 54. Supplies do not count against the carrying room. Cages, ropes and a keg are listed when the place asks for them.</li>
+    <li><b>The way in.</b> <code>sneak</code> or <code>storm</code> (§ 5.5).</li>
+    <li><b>Take first.</b> Up to three goods, in the words the site summary uses for what a site lacks (02; <code>regions-biomes-and-traits.md</code> § Signatures): a material, a class, or a word such as <code>flux</code>.</li>
+    <li><b>Turn back.</b> At the first of the party down, at a third down, at half, or never. Down is dead or unconscious.</li>
+    <li><b>Captives.</b> Free them, or leave them.</li>
+  </ul>
+  <h3>The refusals</h3>
+  <p>Each is a reject reason of <code>SendSortie</code> and a line on the screen, in the alert colour, where the Send button would be. The screen checks them as the player chooses, so the command is never a surprise.</p>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>Reason</th><th>When</th><th>The screen says</th></tr></thead>
+      <tbody>
+        <tr><td><code>not_known</code></td><td>A raid on a place only rumoured</td><td>"Nobody knows the way. Send scouts first."</td></tr>
+        <tr><td><code>out_of_reach</code></td><td>Travel cost over <code>SORTIE_REACH</code> (12)</td><td>"Sixteen days each way. Too far to walk."</td></tr>
+        <tr><td><code>home_floor</code></td><td>Fewer than <code>SORTIE_HOME_FLOOR</code> (7) adults would stay, counting neither the away nor the held</td><td>"Seven must stay to keep the hall. This would leave five."</td></tr>
+        <tr><td><code>one_out</code></td><td>A party is mustering or away. Scouts count as a party.</td><td>"Our raid on Reedmoor is still out."</td></tr>
+        <tr><td><code>threat_near</code></td><td>A party of 18's is warned of or on the map: a raid, a siege, bandits, a sprung ambush, a great beast</td><td>"Goblin raiders are coming. Nobody leaves."</td></tr>
+        <tr><td><code>winter_closed</code></td><td>Some day of the trip falls in winter, and the hall's region is of peril 2 or less or the way crosses mountain or alpine</td><td>"The passes are closed until spring."</td></tr>
+        <tr><td><code>too_few</code></td><td>Fewer than two of the chosen squads' members can go</td><td>"Only Orm is fit to go. Orm would rather not go alone."</td></tr>
+        <tr><td><code>short_supplies</code></td><td>The stock cannot give the meals and drinks and still leave those at home <code>SORTIE_LARDER_KEEP_DAYS</code> (14) of both</td><td>"Needs 34 meals. The hall can spare 20."</td></tr>
+        <tr><td><code>no_way_in</code></td><td>A hold: a storm with no keg or burst rune, a sneak with fewer than two ropes</td><td>"The gate will hold. Bring a powder keg, or two ropes and go by night."</td></tr>
+        <tr><td><code>unconfirmed</code></td><td>One of the four confirmations below is owed and the command does not carry it</td><td>The confirmation itself.</td></tr>
+        <tr><td><code>not_found</code></td><td>The place, a squad, a hand or an animal is not there, or the animal does not carry</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>The four confirmations</h3>
+  <p>Each asks once for this order, default No, and says the worst in plain words. They are fields of the command, as 03's deepsilver confirmation is a gate on <code>Designate</code>.</p>
+  <ul>
+    <li><b>Odds.</b> When four or more of the twelve trials were lost: "Four fights in twelve, nobody came home. Send them?"</li>
+    <li><b>An artifact.</b> "Orm Ashbrow bears Helm-splitter (4,200 ☼). If he falls at Crow's Knuckle it stays there, in a goblin's hands. Let it go with him?"</li>
+    <li><b>A reprisal at a quiet hall.</b> A storm on goblins from a region of peril 0: "The goblins will know who did this. One band of goblin raiders will come for it, and then no more. Send them?"</li>
+    <li><b>A trading people.</b> "The Hillfolk will not trade with us for two years, and will not forget. Send them?"</li>
+  </ul>
+
+  <h3>5.3 The estimate (27 § The reckoning)</h3>
+  <ul>
+    <li><b>What it is.</b> While the send screen is open the game runs the fight <code>TRIAL_FIGHTS</code> (12) times and prints the count. Each trial is the real rule of § 5.5 with the party as it stands now, the orders as set, and the seed <code>hash(S, 'sortie.trial', place, visit, k)</code>, <code>k</code> from 1 to 12. The real fight uses <code>hash(S, 'sortie.fight', place, visit)</code>: a thirteenth draw from the same rules. The estimate is honest by construction, and § 11 measures how close twelve come to a thousand.</li>
+    <li><b>What it knows.</b> For a place scouted and fresh, the true holders and goods. For a place known, or scouted long ago, each trial draws the holders' number inside its word and their kit by the region's tier, and counts only the goods the hall has heard of. The line then says "about".</li>
+    <li><b>What it prints.</b> How the twelve ended, in the five outcomes' words. The dwarves down: the middle count and the worst. The "take first" goods that came home in at least half the trials. Then the worst case, whatever the trials said: who would be lost, what their kit is worth, how many the hall would keep.</li>
+    <li><b>What it never prints.</b> Who falls. Where anything is. What an artifact of the holders does. Anything about a place the hall has not learned.</li>
+    <li><b>It is not state.</b> The estimate is the screen's. It is in no save and no command, and it touches no stream of the fortress. Changing a squad, the way in or the orders starts the twelve again.</li>
+    <li><b>Its cost.</b> The trials run in the idle time of the frames while the screen is open, at most <code>TRIAL_MS_PER_FRAME</code> (8) a frame. The fortress is paused behind the screen. The line fills as they finish: "5 of 12 run: 4 won, 1 turned back". Sending before the twelve are done is allowed, and the odds confirmation then counts what has run. A guess: six seconds of computing, ten on the wall. If § 11 finds it over fifteen, the count drops to eight.</li>
+  </ul>
+
+  <h3>5.4 Mustering, the road, supplies (27 § Leaving and the road)</h3>
+  <ol>
+    <li><b>Mustering.</b> An accepted order puts the sortie in <code>mustering</code>. Jobs of a new type, <code>pack_for_raid</code>, haul the supplies to the muster tile: the depot, or the wagon's tile where there is none. The chosen animals are led there. The party walks there in its kit. <code>CancelSortie</code> stands it down at no cost but the hauling.</li>
+    <li><b>Leaving.</b> When all are at the muster tile, or after <code>MUSTER_DAYS</code> (2) with those who are, the party walks to the map edge that faces the place and steps off. If fewer than two fighters mustered it stands down with a note. Until the last one steps off, they are on the map and anything can happen to them there, as to any dwarf.</li>
+    <li><b>Away.</b> A dwarf or animal that has stepped off keeps its entity and gains the component <code>Away</code>. It leaves the position and spatial indexes, as an animal carried as loot does today (18 § Party AI). It is counted in the population (21) and in renown's people (18). It does no job, trains nobody, and is in no room.</li>
+    <li><b>The road.</b> <code>days out = travel cost</code> (01's cost, <code>SORTIE_DAYS_PER_COST</code> 1), one day at the place, and as many days home. A party that walks home with captives, cattle or a carried comrade takes a day more in four. Reedmoor, 4: nine days. Cinder Hole, 9: nineteen. The edge of reach, 12: twenty-five, a season less three days.</li>
+    <li><b>The road freezes a dwarf.</b> By the rule caravans have ("no needs simulated", 20 § Movement): needs, mood, healing and training stand still. Thoughts of the road are given on the day of return (§ 6). Only infection is rolled (§ 5.8).</li>
+    <li><b>Nothing happens on the road.</b> No ambush, no storm that kills, no lost mule. Every harm of a raid happens on the small map, where the tale can show it.</li>
+    <li><b>The squads at home.</b> A squad that is away keeps its name, its members and its orders, which wait. The alert does not call it.</li>
+  </ol>
+
+  <h3>5.5 The fight (27 § The small map)</h3>
+  <p><span class="tag s">new hook</span> The one large new thing on this page: a second, small world that runs the game's own rules.</p>
+  <ul>
+    <li><b>The small map.</b> A <b>pocket</b> is a world of its own: the place's ground (§ 4.2), its holders and goods, and a copy of the party as it left the gate, bodies, skills, wounds, kit, set stones, draughts and all. It has its own entities and its own tick. On it run 22 (paths), 16 (combat), 17 (wounds; no hospital), 18's party rules, stealth and morale, 19 (the traps of an old hall), 14's doors (a hold's gate), 25's casting, and 08's brains for beasts and war dogs. Nothing else runs. Fire burns its tile for its time and does not spread.</li>
+    <li><b>Its own dice.</b> The pocket draws on <code>hash(S, 'sortie.fight', place, visit)</code> and on nothing else. No stream of the fortress is touched. A hall with a party out plays tick for tick as it would without one.</li>
+    <li><b>The party</b> is a <code>Party</code> of the purpose <code>sortie</code> and moves by 18 § Party AI as written: <code>approach</code> the goal (the hoard, the den, the nearest shut mound), <code>engage</code> what it sees and can come at, take goods in <code>loiter</code>, <code>retreat</code> to its own edge. Each member strikes by 16 with its own body and kit. Two things of 18 do not apply to it: its morale and <code>RETREAT_LOSS_PERCENT</code>. "Squad members on duty do not flee" (16), so the only thing that takes dwarves home is the order they left with.</li>
+    <li><b>The hands and the animals</b> stay at the edge. A hand fights only what comes at it. A medic binds whoever is carried back to the edge.</li>
+    <li><b>Holders that are people</b> are a <code>Party</code> of the purpose <code>garrison</code>. They keep their posts as a squad keeps a station on <code>hold</code> (16 § Squads): a member goes for a foe it sees and returns when none is in sight, never farther than <code>GARRISON_LEASH</code> (12) tiles from its post while the place's captain lives. They break by 18 § Morale as written, from their kind's start (§ 4.1): at <code>MORALE_BREAK</code>, at <code>RETREAT_LOSS_PERCENT</code> lost, or leaderless below 50. Broken, they run for the far edge, and what they leave is the party's.</li>
+    <li><b>Holders that are beasts</b> fight by their own rows: a cavern monster by 18 § Cavern monsters, a wild animal by 08, a great beast as one struck at the hall. The mindless dead go for the nearest of the party (18, a mindless party).</li>
+    <li><b>Storm.</b> The party arrives at the first hour of day and goes in. It fights until the holders break or die, or until its turn-back order. Then it takes all it can carry. A storm is always <b>seen</b>.</li>
+    <li><b>Sneak.</b> The party arrives at the first hour of night, hidden (18 § Stealth). People not on watch are asleep; beasts sleep by their rows. Each sleeper within hearing wakes by 08's noise rule, where mail is three times as loud as leather; a watcher spots by 18's spotting. Unseen, each of the party takes one load of the "take first" goods, frees a captive if so ordered, and goes. Once any holder has spotted any of the party the sneak is <b>seen</b>, and it goes on as a storm does, with the same turn-back order. A <code>wary</code> place has nobody asleep.</li>
+    <li><b>The turn-back order</b> is read each time one of the party goes down. When its count is met the party's state is <code>retreat</code>, whatever it was.</li>
+    <li><b>The carried.</b> In <code>retreat</code>, each of the party who can walk and is not carrying a comrade picks up the nearest unconscious comrade on its way, dropping loot to do it. A dwarf carries one. Those nobody could carry are left.</li>
+    <li><b>What ends it.</b> The pocket stops when no conscious member of the party is on it. At tick 2,000 the party turns for its edge whatever its state, and at <code>POCKET_MAX_TICKS</code> (2,400, two days) whoever is still there and awake is counted out, and the rest are left. A usual fight is 600 to 1,500 ticks.</li>
+    <li><b>The five outcomes.</b> <code>won</code>: no holder is left standing on the ground, or the people broke. <code>slipped_out</code>: a sneak that left with a load and holders still there. <code>turned_back</code>: the order took them home. <code>lost</code>: nobody came away. <code>empty</code>: there was nobody and nothing: "Somebody had been there first. We brought back a kettle."</li>
+    <li><b>When it is computed.</b> The result is a pure function of what left the gate, so it is the same whenever it is worked out and whether or not anyone ever watches. It is worked out in the idle time of the frames, at most <code>POCKET_MS_PER_FRAME</code> (3) a frame, starting when the party steps off. At <code>SEAL_TICKS</code> (one day) after that, the tick finishes whatever is left and writes the result into the save: it is <b>sealed</b>. A day is fifteen seconds at the fastest speed, room for some 2.7 seconds of slices; the guess for the longest fight is 2. A run with no frames (the replay tool, a test) works it out whole at the sealing tick. Both give the same result, and § 11 checks that they do.</li>
+    <li><b>Nothing reads it early.</b> The sealed result is used first on the day of the runner or the return. The player is told nothing until then.</li>
+  </ul>
+
+  <h3>5.6 Loot (27 § Loot)</h3>
+  <ul>
+    <li><b>Room.</b> A dwarf of the party carries <code>CARRY_DWARF</code> (6) units of weight besides its kit; one who is hurt enough to be a patient at home, or who carries a comrade, none. Hands carry as much. Animals carry by their rows. Weights are 13's classes: light 1, medium 3, heavy 10. Seven dwarves and two mules have room for 102: thirty-four things of middling weight, or ten heavy ones.</li>
+    <li><b>The order of taking.</b> First comrades who are down. Then artifacts of the hall's that lie there. Then captives, if the order frees them. Then every other thing of the hall's on the place's list. Then the "take first" goods, in the order given. Then everything else by portable value (13 § Portable value), the number goblins use at the hall's own gate.</li>
+    <li><b>Picking up.</b> A loose thing takes 18's looting act. A good in the rock takes <code>ROCK_TAKE_TICKS</code> (50) a unit, and only a third of a place's rock goods lie loose unless a miner is among the hands. A mound takes 200 ticks to open with a miner and 400 without. A beast killed gives its products in 100 ticks. An ember newt needs an empty cage and a handler, or two dwarves.</li>
+    <li><b>Carrying it out.</b> Loot rides to the edge with whoever picked it up and is loaded on the animals there, the heaviest first. What a dwarf drops to carry a comrade stays where it fell.</li>
+    <li><b>What state it is in.</b> As it lay: the quality drawn, no wear. 16 § Pots break applies on the small map as at home, so ale carried through a fight in a pot is lost.</li>
+    <li><b>What is left</b> stays on the place's list with its count, for another day.</li>
+  </ul>
+
+  <h3>5.7 The way home, the runner, the count at the gate (27 § Coming home)</h3>
+  <ul>
+    <li><b>The day.</b> The party is due on <code>leftTick + (out + 1 + home)</code> days. It was printed on the send screen and stands on the Away tab.</li>
+    <li><b>The runner.</b> <span class="tag g">goofy</span> If the outcome is <code>won</code> or <code>slipped_out</code>, the walk home is three days or more, and one of the party is unhurt, the fastest unhurt one (the lowest id on a tie) reaches the gate <code>RUNNER_DAYS_AHEAD</code> (2) days before the rest. It says three things and no more: whether the place was taken, who is hurt or dead by name, and whether they have the first of the "take first" goods. Then it goes back to work. <code>SortieRunner</code>, an alert.</li>
+    <li><b>No runner.</b> A party that turned back sends none: the hall learns when it walks in. A party that is lost sends none.</li>
+    <li><b>Walking in.</b> The party steps onto the map at the edge that faces the place, walks to the depot (or the wagon's tile) and unloads there. From that tile the takings are ordinary stock and ordinary hauling. Animals go back to their pastures. An unconscious dwarf is carried to a hospital bed by the one who carried it home, as 17's carrier does. <code>SortieReturned</code>, an alert, is the count.</li>
+    <li><b>It does not walk into a fight.</b> While a party of 18's is on the map, or warned for that day, the raiding party waits off the map and comes in when the map is clear: "Our raiding party is in the hills. It will come in when the goblin raid has gone." Waiting costs nothing.</li>
+    <li><b>Overdue.</b> With no party on the day due plus <code>OVERDUE_DAYS</code> (3): <code>SortieOverdue</code>, an alert. Close friends get <code>away_overdue</code>.</li>
+    <li><b>Lost.</b> At the day due plus <code>LOST_DAYS</code> (10): <code>SortieLost</code>, an alert. "A trader's boy has brought word of Reedmoor. Our raid is lost." The tale can then be read, and the deaths and the taken are told.</li>
+    <li><b>A stray.</b> <span class="tag g">goofy</span> When a party is lost and one of its animals lived, the animal comes in <code>STRAY_DAYS</code> (5) days after the day due, with whatever was loaded on it: "A mule has come back alone. It carries two bars of iron and one of Ketil's boots."</li>
+    <li><b>A band of friends.</b> <span class="tag g">goofy</span> 10 counts closeness in talks, and dwarves who walk nineteen days together talk. On the return each pair of the party gains closeness as for one talk a day away. A squad that has raided together comes home close friends, fights no differently, and grieves in full when one of them dies.</li>
+  </ul>
+  <div class="screens">
+    <div class="screen"><div class="cap">The log, as the hall hears it (category Abroad)</div>
+<pre> 20 Spring Our raid on Cinder Hole is
+   mustering at the depot.
+ 22 Spring Our raid on Cinder Hole has
+   left: seven dwarves, two mules.
+   Home by 13 Summer.
+ 11 Summer A runner is at the gate.
+   Cinder Hole is taken. Brynja
+   Coldhammer is hurt. They have the
+   brimstone.
+ 13 Summer Our raiding party is home
+   from Cinder Hole: seven of seven,
+   two mules.
+   Takings: <span class="g">brimstone 12</span>, ember newt 3
+   (caged), obsidian 4.
+   Brynja Coldhammer: bitten, left arm.
+   <span class="d">Orm Ashbrow has brought a chair. It is
+   a good chair. Nobody asked for a chair.</span>
+ 13 Summer The tale of Cinder Hole can
+   be heard. [r] Tales
+ 14 Summer Orm Ashbrow told it at the
+   hearth. There were five crawlers when
+   he began and eleven when he ended.</pre></div>
+    <div class="screen"><div class="cap">The Away tab: content only <span class="tag p">look</span></div>
+<pre> Our raids                           [r]
+ Places   <span class="k">Away</span>   Grudges 3   Tales 2
+ ───────────────────────────────────────
+ Our raid on Cinder Hole
+ The Ashen Axes (6), Solveig Deephand,
+ two mules. Left 22 Spring.
+ sneak · take first: brimstone,
+ ember newt · turn back at a third down
+
+   22 Spring ●━━━━━━━○┄┄┄┄┄┄┄ 13 Summer
+             out     there   home
+ <span class="d">They are on the road. Nothing can be
+ sent after them.</span>
+
+ Home by 13 Summer. If it went well a
+ runner comes two days sooner.
+ ───────────────────────────────────────
+ At home: 22 adults. Squads here: The
+ Gate Watch (6 of 6).</pre></div>
+  </div>
+
+  <h3>5.8 Wounds, deaths, and the taken (27 § The cost in dwarves)</h3>
+  <ul>
+    <li><b>Wounds</b> are 17's, as dealt on the small map. When the fight ends, every bleeding wound of a dwarf who came away is bound. With a medic among the hands it is <code>bandaged</code> by 17's own job, using a bandage or cloth from the supplies, and is safe. Without one the bleeding is stopped and the wound stays open. Nobody bleeds to death on the road.</li>
+    <li><b>Infection</b> is the road's one roll. On the day of return each wound that 17 § Infection would roll for is rolled once for each day on the road home, at most <code>ROAD_INFECTION_ROLLS</code> (5), at 17's <code>INFECTION_PERMILLE</code>, on <code>27.sorties</code>. Then the hospital has it, as after any fight.</li>
+    <li><b>Deaths</b> happen on the small map and nowhere else, so every one of them is in the tale. If the party won, its dead come home, each in place of a load (a body weighs 10), and are buried by the hall's own rules. If it did not, the bodies are left: a <code>body_left</code> line (§ 4.6).</li>
+    <li><b>When the hall mourns.</b> <code>DwarfDied</code>, with the new cause <code>abroad</code>, is emitted when the hall learns: at the runner's word, at the count, or when the party is counted lost. Grief follows by 15 as for any death. A lost body lingers by 10 § The lingering until a slab bears its name; <code>LINGERERS_MAX</code> (4) holds whatever the losses.</li>
+    <li><b>The taken.</b> A dwarf left unconscious where <b>people</b> still hold the ground is taken, not killed: <code>CaptiveHeld</code>, and a <code>kin_held</code> line. It keeps its entity and is <code>Away</code>, held at that place. Where beasts or the dead hold the ground, a dwarf left is dead.</li>
+  </ul>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>How a taken dwarf comes back</th><th>Rule</th><th>The line</th></tr></thead>
+      <tbody>
+        <tr><td>Freed</td><td>A later raid that wins there, or a sneak ordered to free captives. Captives are third in the order of taking, unasked. They walk home with the party, which is slowed.</td><td>"Ketil Ironvein is with them."</td></tr>
+        <tr><td>Bought back</td><td>Held by bandits: the next Hillfolk caravan to reach the depot brings the dwarf, and its offer has one more row, priced <code>CAPTIVE_RANSOM_MIN</code> to <code>MAX</code> (300 to 600 ☼), which cannot be haggled. Unpaid, the dwarf leaves with the caravan and comes once more the next year.</td><td>"The Hillfolk have Ketil Ironvein on a mule. They bought him from the bandits and would like their money back."</td></tr>
+        <tr><td>Sent home</td><td>Held at a steading or a grove: sent home on foot after <code>SETTLEMENT_HOLD_DAYS</code> (28), unharmed and without kit.</td><td>"The Hillfolk have sent Ketil home. They kept his axe."</td></tr>
+        <tr><td>Walks in <span class="tag g">goofy</span></td><td>On the first day of each season, each held dwarf: <code>CAPTIVE_WALKS_PERMILLE</code> (100) on <code>27.sorties</code>. Without kit.</td><td>"Ketil Ironvein has come home. He will not say how."</td></tr>
+        <tr><td>Not at all</td><td>After <code>CAPTIVE_DAYS</code> (112, a year): <code>CaptiveLost</code>. The dwarf is counted dead (<code>DwarfDied</code>, cause <code>held_abroad</code>), the body lost.</td><td>"No word of Ketil Ironvein for a year. The hall will carve a slab."</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cite">Goblins sell nobody, so a dwarf in a goblin camp is freed, walks in, or is lost. The Away tab lists every held dwarf with its place and the days left.</p>
+
+  <h3>5.9 Lost kit and artifacts (27 § What stays there)</h3>
+  <ul>
+    <li><b>Kit.</b> What a dead or taken dwarf wore and held stays on the small map unless a comrade carried the dwarf out, in which case it comes too. Left kit goes onto the place's list by name, and writes a <code>kit_left</code> line.</li>
+    <li><b>An artifact goes abroad only after the confirmation</b> of § 5.2, asked for each borne artifact (16 § Bearing an artifact). An order sent without it is refused, so the choice is always the player's.</li>
+    <li><b>A fallen bearer's artifact</b> is second in the order of taking: the party picks it up before anything but its own comrades.</li>
+    <li><b>Left behind with goblins or bandits</b>, it is lost as 13 knows the word: <code>ArtifactLost</code> with <code>looted</code>, and an <code>artifact</code> line. By 18's rule a later captain may carry "the one that has been away longest" to the hall's gate. The road home exists already.</li>
+    <li><b>Left behind in a cave, an old hall or a lair</b>, it lies there: <code>ArtifactLost</code> with the new <code>left_abroad</code>. It is destroyed by nothing and waits for the hall.</li>
+    <li><b>An artifact found abroad</b> is <code>foreign</code> until it is in the hall's hands, as a captain's is today. Its traits are read at home.</li>
+  </ul>
+
+  <h3>5.10 The tale, and running it again (27 § Tales)</h3>
+  <div class="screens">
+    <div class="screen"><div class="cap">The tale viewer: content only <span class="tag p">look</span></div>
+<pre> Our raid on Cinder Hole · 3 Summer, Year 4
+ sneak · take first: brimstone, ember newt ·
+ turn back at a third down · <span class="g">won</span>
+ ┌──────────────────────────────┐ Moments
+ │▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│ t    0 They go in at night.
+ │▓▓▓▓......▓▓▓▓▓▓▓≈≈≈≈▓▓▓▓▓▓▓▓▓│ t  205 A crawler wakes. Orm
+ │▓▓...C....▓▓▓▓▓≈≈≈≈≈≈▓▓▓▓▓▓▓▓▓│        wore mail.
+ │▓..☺☺...C......≈≈≈≈..**▓▓▓▓▓▓▓│ t  310 Four crawlers are up.
+ │▓...☺.C..☺..........*.▓▓▓▓▓▓▓▓│<span class="k">▶t  480 Brynja is down.</span>
+ │▓▓...☺...C.▓▓▓......▓▓▓▓▓▓▓▓▓▓│ t  650 The last crawler runs.
+ │▓▓▓▓.....▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│ t  750 Twelve brimstone
+ │▓▓▓▓▓m m▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│        taken.
+ └──────────────────────────────┘ t  925 Orm carries Brynja.
+ ███████░░░░░░░░░░░░░ tick 480 of 1,430
+ [Space] pause  [1–4] speed  [,] [.] step
+ [m] next moment   [f] follow Brynja
+ [l] look          [Tab] the fight's log
+ [p] keep this tale        [Esc] close</pre></div>
+  </div>
+  <ul>
+    <li><b>Two things are kept.</b> The <b>written tale</b>, about 1 KB: the orders, the moments as lines, the dead, the taken, the takings, the outcome. It is kept for every raid for the life of the fortress and copied to the legend. And the <b>inputs</b>, about 6 KB: the place and its state on that day, the visit number, the party as it left, the orders, and the result's digest.</li>
+    <li><b>Showing it is running it again.</b> The viewer builds the pocket from the inputs and runs it, in the map view of the mode in use, every creature as its own glyph or picture. Nothing is filmed.</li>
+    <li><b>The player can</b> pause, play at the game's four speeds, step, jump to a moment, follow one dwarf, look at any creature or thing with every number the inspector shows at home, and read the fight's own combat log beside it. Jumping back is a re-run from the nearest checkpoint; the viewer keeps one every <code>TALE_CHECKPOINT_TICKS</code> (300) while it is open, in memory only.</li>
+    <li><b>The player cannot</b> give any order. It has happened.</li>
+    <li><b>The moments</b> are made by rule from the pocket's own events: going in; the first holder to wake or spot; first blood; each of the party down, and each captain or great beast; the holders' morale breaking; each "take first" good taken; a comrade picked up; the turn for home.</li>
+    <li><b>The hall waits.</b> The viewer is a modal screen, as the trade session is. The fortress is paused behind it.</li>
+    <li><b>How many.</b> The inputs of the last <code>TALES_SHOWN</code> (12) raids are kept. <code>KeepTale</code> pins one, and a pinned tale's inputs are never dropped. Scouts leave a line in the log and no tale.</li>
+    <li><b>After an update.</b> A re-run under changed rules might be a different fight. So the viewer trusts nothing but the fight: it runs it to the end first, off screen, and compares the digest (the outcome, the last tick, a hash of who stands where). If it matches, the tale is shown. If not: "This tale can be read. It can no longer be shown." The written tale is never affected. What happened to the hall is the sealed result in the save, whatever a later version would have made of it.</li>
+    <li><b>The telling.</b> <span class="tag g">goofy</span> On the evening after a return, one of the party tells it at the hearth to whoever is there: a note, and <code>away_heard_the_tale</code> for the listeners. The number of the foe in the telling is the true number times two, plus one.</li>
+  </ul>
+
+  <h3>5.11 What each people does back (27 § Answers)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Whose place</th><th>What they do</th><th>Stands on</th></tr></thead>
+      <tbody>
+        <tr><td><b>Goblins</b></td><td>One raid on the hall for each sacking they saw, by the arithmetic below. A camp is <code>wary</code> after any visit it saw. A hold won is <code>wary</code> for good, comes back a quarter stronger, and adds renown earned once, as a treasure vault opened does (<code>RENOWN_TREASURE_VAULT</code>).</td><td>18 § Schedule, § Party composition, § Renown</td></tr>
+        <tr><td><b>Bandits</b></td><td>Nothing; they scatter. The Hillfolk mind each bandit killed a little, by 18's number today, abroad as at home. Loot from a camp is marked "Hillfolk work", and offered to the Hillfolk as a gift it counts double.</td><td>18 § Party composition; 20 § The session</td></tr>
+        <tr><td><b>Hillfolk, Wildwood</b></td><td><code>SETTLEMENT_REP</code> (−40) at once, and that people's caravans stop for <code>CARAVAN_BAN_YEARS</code> (2), whatever the standing was. Neither sends a war party: the Wildwood never attack, and a grudge fades 3 a year. Under 50 the Hillfolk's bandits come, as 18 has it; to a quiet hall they do not.</td><td>20 § Schedule, § Reputation effects</td></tr>
+        <tr><td><b>Beasts, the dead</b></td><td>Nothing.</td><td>—</td></tr>
+        <tr><td><b>The Mountainhome</b></td><td>Cannot be raided.</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>The goblins' answer, as arithmetic</h3>
+  <ol>
+    <li><b>Owed when.</b> The place is a goblin camp or hold; the visit was seen (§ 5.5); and the party won, or came away with anything. A sneak nobody saw owes nothing: they do not know who it was. A storm that was lost, or turned back empty-handed, owes nothing: the goblins won, and are content. <code>ReprisalOwed</code>.</li>
+    <li><b>How many.</b> <code>size = min(REPRISAL_BASE + ⌊loot ÷ REPRISAL_LOOT_DIVISOR⌋, max)</code>: 6, and one more for each 500 ☼ of takings from that place, by 13's values, people and beasts not counted. <code>max</code> is the <code>max</code> of the raid row of the hall's schedule peril (<code>threat-schedules.md</code>): 12 at peril 1, 16 at 2, 20 at 3, 24 at 4. A quiet hall, peril 0, has no raid row and reads peril 1's: 12.</li>
+    <li><b>Who.</b> A raid by 18 § Party composition for that size, in the gear tier of the <b>hall's</b> region, <code>min(peril, 3)</code>: at a quiet hall that is tier 0, the poorest goblins there are. One captain. It is a raid, so no siege breaker. A hexer or a captain's artifact only where 18 would give that raid one.</li>
+    <li><b>When.</b> Not before the day the party came home plus a draw of <code>REPRISAL_DELAY_MIN</code> to <code>MAX</code> (20 to 40) days on <code>27.sorties</code>. If that day falls in a winter 18 closes to raids, it moves to the first day of spring plus 0 to 9. If another party of 18's is warned of or on the map, or another reprisal came less than <code>REPRISAL_GAP_DAYS</code> (10) ago, it waits.</li>
+    <li><b>Warned.</b> <code>REPRISAL_WARNING_DAYS</code> (3) ahead, not 18's one, by a <code>ThreatWarning</code> that carries the cause. From the day it is owed the Threats panel says so, with the earliest day.</li>
+    <li><b>Then it is 18's.</b> It arrives, fights, loots, breaks and leaves as any goblin raid does, with the same thoughts and the same end line. If it loots, the grudge book gains a line. Nothing the hall does at its own gate is a sacking: beating a reprisal brings no other.</li>
+  </ol>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>The hall did</th><th>Takings</th><th>The goblins send</th></tr></thead>
+      <tbody>
+        <tr><td>Sneaked into Crow's Knuckle unseen and left with the mug</td><td>1 mug</td><td>Nobody.</td></tr>
+        <tr><td>Sneaked in, was seen, left with the mug and 3 bars</td><td>165 ☼</td><td>6 + 0 = 6 goblin raiders</td></tr>
+        <tr><td>Stormed Crow's Knuckle and won</td><td>1,900 ☼</td><td>6 + 3 = 9</td></tr>
+        <tr><td>Stormed it and lost</td><td>—</td><td>Nobody. They have six dwarves and their kit.</td></tr>
+        <tr><td>A quiet hall stormed a camp and won big</td><td>3,800 ☼</td><td>6 + 7 = 13, held to 12, in tier 0 kit</td></tr>
+        <tr><td>Won a hold, from a hall at schedule peril 3</td><td>8,000 ☼</td><td>6 + 16 = 22, held to 20</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>The quiet hall</h3>
+  <p>18 says of a region of peril 0: "no armed party comes to it". This design crosses that line by one case, and only when the player has said yes to it on the send screen. A quiet hall's schedule stays what it was: thieves, and nothing else. It never steps. What it gains is exactly the raids it asked for by name: one for each sacking the goblins saw, at most twelve strong, in the poorest kit, three days after a warning, and then no more. A quiet hall that only sneaks, or that only raids caves, bandits and ruins, stays as quiet as it was.</p>
+  <p>The price of a quiet hall's raiding is mostly the walk. The nearest camp is six days off or more, and no hold is in reach.</p>
+  <h3>Renown needs no new rule</h3>
+  <p>Takings are portable wealth. The goods part of renown rises over the next month by 18 § Renown, as it would for anything forged. By the sister page's measure (renown 100 is some 49,000 ☼ of portable goods), 2,000 ☼ of takings is about three points. A hall that raids often is a hall the goblins hear of sooner. That is the rule the player already knows.</p>
+
+  <h3>5.12 The grudge book (27 § Grudges)</h3>
+  <ul>
+    <li><b>Writing.</b> The system listens for the nine causes of § 4.6 and writes a line for each: <code>GrudgeWritten</code>, a note. The line's place becomes known and gains the lost things by name.</li>
+    <li><b>Reading.</b> The Grudges tab lists the lines, newest first, each with what was lost, where it lies, how far, and whether a raid could be sent today. <code>Enter</code> on a line opens the send screen for its place with the lost thing already first on the "take first" list.</li>
+    <li><b>Wanted.</b> The first lines of the Places tab are <b>Wanted</b>: what the site lacks (02 § What a site has and lacks), what the hall's open ideas are short of (10 § Inspiration), the Thane's whim, and the grudge book's things. A place that holds one is marked in the good colour. This is how a player picks a place for a rare missing material.</li>
+    <li><b>Striking.</b> A line is struck when its thing comes through the gate, or when its condition in § 4.6 is met: <code>GrudgeStruck</code>, an alert. The thing is made again from its record at the depot, as the takings are. Everyone in the hall gets <code>grudge_struck</code>; a struck <code>kin_killed</code> line gives the friends and kin of the dead <code>grudge_avenged</code>.</li>
+    <li><b>A line is not a duty.</b> Nothing gets worse while a line stands. No thought comes from an unstruck line.</li>
+  </ul>
+
+  <h2 id="catalog"><span class="num">6</span>Catalog rows</h2>
+  <h3>State and fields</h3>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>Where</th><th>Field</th><th>Meaning; a missing field in an older save</th></tr></thead>
+      <tbody>
+        <tr><td>27 state</td><td><code>places: Map&lt;key, Place&gt;</code></td><td>Only places the hall has heard of. <code>{ kind, region, name, known: rumoured | known | scouted, learnedTick, scoutedTick?, visits, grain, deadUntil?, emptyUntil?, wary?, taken: Map&lt;good, n&gt;, ours: Thing[], hallOwn? }</code>. Missing: none heard of; ruins are added at load.</td></tr>
+        <tr><td>27 state</td><td><code>sorties: Sortie[]</code></td><td>The live one and the finished ones' heads. <code>{ id, place, way, squads[], members[], hands[], beasts[], supplies, orders: { first[], turnBack, captives }, confirmed[], state, musterTick, leftTick, sealTick, dueTick, runnerId?, result? }</code>. <code>state</code>: <code>mustering</code>, <code>away</code>, <code>waiting</code>, <code>home</code>, <code>overdue</code>, <code>lost</code>, <code>cancelled</code>. Missing: none.</td></tr>
+        <tr><td>27 state</td><td><code>Sortie.result</code></td><td>Sealed. <code>{ outcome, ticks, seen, down[], dead[], held[], bodiesHome[], takings[], kitLeft[], holdersDead, moments[], digest }</code>. Absent until <code>sealTick</code>.</td></tr>
+        <tr><td>27 state</td><td><code>tales: Map&lt;sortieId, { written, inputs?, kept }&gt;</code></td><td><code>inputs</code> for the last <code>TALES_SHOWN</code> and the kept. Missing: none.</td></tr>
+        <tr><td>27 state</td><td><code>grudges: Grudge[]</code></td><td><code>{ id, kind, tick, place, what: Thing[] | dwarfId, struckTick?, how? }</code>. Missing: empty; nothing lost before the feature is written back.</td></tr>
+        <tr><td>27 state</td><td><code>reprisals: { civ, place, size, notBefore, warnedTick? }[]</code></td><td>Owed and not yet come. Missing: none.</td></tr>
+        <tr><td>component</td><td><code>Away { sortieId, held?: { place, until } }</code></td><td>On a dwarf or animal of the hall that is off the map. Removed when it steps back on.</td></tr>
+        <tr><td>18 <code>Party</code></td><td>purposes <code>sortie</code>, <code>garrison</code>; <code>turnBack</code>, <code>first[]</code>, <code>posts</code></td><td>Only on a pocket. The fortress's own map never holds either.</td></tr>
+        <tr><td>18 interface</td><td><code>threats.sendRaid({ civ, size, warningDays, cause })</code></td><td>A mutation for 27's reprisals. 18's schedule is not touched.</td></tr>
+        <tr><td>13 item</td><td><code>Item.from?: civ</code></td><td>"Hillfolk work". Missing: none.</td></tr>
+        <tr><td><code>creatures.md</code></td><td>column <code>carries</code></td><td>Units of weight a tame adult carries on a raid. <code>—</code>: it does not.</td></tr>
+        <tr><td><code>items.md</code>, <code>caravan-goods.md</code></td><td>a row <code>map</code></td><td>Bought, never hauled.</td></tr>
+        <tr><td><code>jobs.md</code></td><td><code>pack_for_raid</code>, <code>unload_raid</code></td><td>Hauling, done by anyone with the labor; the second by the party itself.</td></tr>
+        <tr><td>core</td><td>a pocket world</td><td>Not saved. Built from inputs, run, thrown away.</td></tr>
+        <tr><td>rng</td><td>streams <code>worldgen.places</code>, <code>places.ground</code>, <code>sortie.fight</code>, <code>sortie.trial</code>, <code>27.sorties</code></td><td>Each new, so no existing draw moves.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Commands</h3>
+<pre class="md">| Command | Fields | Owner | Validation (reject reason) | Emits |
+|---|---|---|---|---|
+| `SendSortie` | `place, way, squads[], members[], hands[], beasts[], first[], turnBack, captives, confirmed[]` | 27 | the eleven refusals of § 5.2 (`not_known`, `out_of_reach`, `home_floor`, `one_out`, `threat_near`, `winter_closed`, `too_few`, `short_supplies`, `no_way_in`, `unconfirmed`, `not_found`); `way` `scout` takes `members[]` of one or two adults and no squads, hands, beasts or orders (`bad_setting`) | `SortieMustering`, `JobCreated` |
+| `CancelSortie` | `sortieId` | 27 | exists and is `mustering` (`precondition_failed` once any member has stepped off) | `SortieCancelled`, `JobCancelled` |
+| `KeepTale` | `sortieId, on` | 27 | a tale exists (`not_found`) | `TaleKept` |</pre>
+  <p>New reject reasons for the fixed list: <code>not_known</code>, <code>out_of_reach</code>, <code>home_floor</code>, <code>one_out</code>, <code>threat_near</code>, <code>winter_closed</code>, <code>too_few</code>, <code>short_supplies</code>, <code>no_way_in</code>, <code>unconfirmed</code>. Buying a map and paying for a captive are rows of 20's trade session and need no command.</p>
+  <h3>Events</h3>
+<pre class="md">| Event | Fields | Emitters | Subscribers |
+|---|---|---|---|
+| `PlaceLearned` | `place, kind, known, from` (`from`: `traders`, `scouts`, `ruin`, `loss`, `map`, `cage`, `tracks`, `migrants`) | 27 | ui |
+| `SortieMustering` | `sortieId, place, way, members[], beasts[]` | 27 | 11, 16 (the squads' orders wait), ui |
+| `SortieCancelled` | `sortieId, why` (`player`, `too_few`) | 27 | 11, 16, ui |
+| `SortieLeft` | `sortieId, place, way, dwarves, beasts, dueTick` | 27 | 10, 15, 16, 21, ui |
+| `SortieRunner` | `sortieId, dwarfId, place, taken, hurt[], dead[], hasFirst` | 27 | 10, 15, ui |
+| `SortieReturned` | `sortieId, place, outcome, home[], dead[], held[], takings[]` | 27 | 10, 13, 15, 16, 17, 24 (milestone, legend), ui |
+| `SortieOverdue` | `sortieId, place, dueTick` | 27 | 15, ui |
+| `SortieLost` | `sortieId, place, dead[], held[]` | 27 | 10, 15, 16, 24 (legend), ui |
+| `StrayCameHome` | `sortieId, animalId, load[]` | 27 | 08, 13, ui |
+| `PlaceSacked` | `place, kind, civ, outcome, seen, loot` | 27 | 18 (renown earned, a hold), 20 (standing), 24 (milestone), ui (none) |
+| `ReprisalOwed` | `civ, place, size, notBefore` | 27 | 18, ui |
+| `GrudgeWritten` | `grudgeId, kind, place, what` | 27 | ui |
+| `GrudgeStruck` | `grudgeId, kind, place, how` (`carried_home`, `place_won`, `came_home`, `buried`) | 27 | 15, 24 (milestone, legend), ui |
+| `CaptiveHeld` | `dwarfId, place, until` | 27 | 10, 15, 21, ui |
+| `CaptiveReturned` | `dwarfId, how` (`freed`, `bought`, `sent`, `walked`) | 27 | 10, 15, 21, ui |
+| `CaptiveLost` | `dwarfId, place` | 27 | 10, 15, ui |
+| `TaleKept` | `sortieId, on` | 27 | ui (none) |
+| `ThreatWarning` | gains `cause?: { place }`; with it the warning is `REPRISAL_WARNING_DAYS` ahead | 18 | 24 (hint), ui |
+| `ArtifactLost` | `how` gains `left_abroad` | 13 | 15, 24 (legend), ui |
+| `DwarfDied` | `cause` gains `abroad`, `held_abroad` | 10 | as today |</pre>
+  <p>Consumed by 27: <code>ThiefEscaped</code>, <code>RaidEnded</code>, <code>ArtifactLost</code>, <code>BeastLeft</code>, <code>CaravanAtDepot</code>, <code>TradeCompleted</code>, <code>CreatureCaged</code>, the wave's arrival event of 21, <code>KillRecorded</code>, <code>DayPassed</code>, and the first day of a season.</p>
+  <h3>Thoughts</h3>
+<pre class="md">| id | text | value | trigger |
+|---|---|---|---|
+| `away_went` | "Saw another valley. Ours is better." | +4 | each of the party, on the return |
+| `away_slept_out` | "Slept under the sky for two weeks. It is too big." | −2 | each of the party, away over 14 days |
+| `away_brought_it` | "We went for brimstone. We have brimstone." | +5 | each of the party, when a "take first" good came home |
+| `away_left_one` | "We left Ketil there." | −6 | each of the party, when one was taken or a body left |
+| `away_carried` | "Orm carried me nine days. I will hear about it for ninety." | +2 | one carried home by a comrade |
+| `away_spouse` | "The other side of the bed is cold." | −2 | the spouse of one away, while away |
+| `away_party_home` | "They are back. I counted them twice." | +3 | everyone, `SortieReturned` with all home |
+| `away_overdue` | "They should have been back by now." | −2 | close friends, from `SortieOverdue` |
+| `away_friend_held` | "Ketil is in a cage somewhere." | −3 | friends and kin, while held |
+| `away_came_home` | "I am home. I will not say how." | +6 | a held dwarf, on `CaptiveReturned` |
+| `away_heard_the_tale` | "Heard about Cinder Hole. Eleven crawlers, he says." | +2 | those at the hearth for the telling |
+| `grudge_struck` | "The book is one line shorter." | +4 | everyone, `GrudgeStruck`; +8 for an artifact |
+| `grudge_avenged` | "Dagny is answered for." | +8 | friends and kin of the dead, a `kin_killed` line struck |
+| `robbed_neighbours` | "We robbed people who sold us cheese." | −3 | everyone but the `greedy`, a steading or grove raided; the `greedy` get +2 |</pre>
+  <h3>Notices</h3>
+<pre class="md">| string | severity | text |
+|---|---|---|
+| `announce.sortie.mustering` | note | "Our raid on {place} is mustering at the depot." |
+| `announce.sortie.left` | note | "Our raid on {place} has left: {n} dwarves{beasts}. Home by {date}." |
+| `announce.sortie.scouts_left` | note | "{names} have gone to look at {place}. Back by {date}." |
+| `announce.sortie.scouts_home` | alert | "The scouts are back from {place}: {holders}. It holds {goods}." |
+| `announce.sortie.cancelled` | note | "Our raid on {place} is called off." |
+| `announce.sortie.runner` | alert | "A runner is at the gate. {place} is taken.{hurt}{first}" |
+| `announce.sortie.home` | alert | "Our raiding party is home from {place}: {home} of {sent}{beasts}." then "Takings: {list}." |
+| `announce.sortie.home_turned` | alert | "Our raid on {place} turned back: {home} of {sent} came home." |
+| `announce.sortie.home_empty` | alert | "Our raiding party is home from {place}. Somebody had been there first." |
+| `announce.sortie.waiting` | note | "Our raiding party is in the hills. It will come in when the {party} has gone." |
+| `announce.sortie.overdue` | alert | "Our raiding party is overdue from {place}. It was due on {date}." |
+| `announce.sortie.lost` | alert | "A trader's boy has brought word of {place}. Our raid is lost.{dead}{held}" |
+| `announce.sortie.stray` | note | "A {animal} has come back alone. It carries {load}." |
+| `announce.sortie.held` | alert | "{name} was taken at {place}. {They} can be freed{bought}." |
+| `announce.sortie.captive_back.*` | alert | the four lines of § 5.8 |
+| `announce.sortie.captive_lost` | alert | "No word of {name} for a year. The hall will carve a slab." |
+| `announce.place.learned.*` | note | by source, § 5.1 |
+| `announce.grudge.written` | note | "The grudge book has a new line: {what}, at {place}." |
+| `announce.grudge.struck` | alert | "A line of the grudge book is struck: {what} is home." |
+| `announce.reprisal.owed` | alert | "The goblins of {place} know who did this. One goblin raid will come for it, not before {date}." |
+| `announce.reprisal.warning` | alert | "The goblins of {place} want back what was taken. " and then 18's own warning line, with {when} three days off |
+| `ui.threats.owed` | panel | "Owed for {place}: one goblin raid, not before {date}." |
+| `ui.threats.raid_gone` | changed | "The {party} is gone: [m] [1] lowers the alert." |</pre>
+  <p>Milestones: "The hall's first raid came home.", "A line of the grudge book was struck.", "A goblin hold was taken." Hints, each once: on the first caravan's talk, "[r] lists the places the hall has heard of."; on the first loss that writes a line, "The grudge book has its first line. [r] says where the thing went."</p>
+  <h3>Constants</h3>
+<pre class="md">| Name | Value | Meaning |
+|---|---|---|
+| `PLACE_PERMILLE` | 60 | A land region's chance to hold a drawn place |
+| `SORTIE_REACH` | 12 | Travel cost a party will walk, one way |
+| `SCOUT_FRESH_DAYS` | 28 | A scouting's counts are exact this long |
+| `SCOUTS_MAX` | 2 | Dwarves on a scouting |
+| `CAGE_TALK_DAYS` | 7 | Days in a cage before a goblin or bandit gives up its camp |
+| `MAP_PRICE_MIN` / `MAX` | 150 / 400 | A map's price, by the kind of place |
+| `MIGRANT_TALK_PERMILLE` | 300 | A wave tells of a place |
+| `SORTIE_HOME_FLOOR` | 7 | Adults who stay; 21's `KIN_POPULATION` |
+| `SORTIE_MAX_OUT` | 1 | Parties mustering or away at once |
+| `SORTIE_MAX_SQUADS` / `HANDS` / `BEASTS` | 2 / 2 / 4 | The most that go |
+| `MUSTER_DAYS` | 2 | The party leaves with who has mustered |
+| `SORTIE_LARDER_KEEP_DAYS` | 14 | Food and drink left for those at home |
+| `SORTIE_DAYS_PER_COST` | 1 | Days a point of travel cost |
+| `SORTIE_DAYS_AT_PLACE` | 1 | |
+| `SORTIE_SLOW_IN` | 4 | A slowed party takes a day more in this many |
+| `SORTIE_MEAL_DAYS` | 4 | Days a meal lasts a dwarf on the road |
+| `SORTIE_DRINKS_PER_5_DAYS` | 2 | |
+| `CARRY_DWARF` | 6 | Units of weight besides kit |
+| `ROCK_TAKE_TICKS` | 50 | A unit of a good in the rock |
+| `ROCK_LOOSE_PERCENT` | 33 | Rock goods a party with no miner can take |
+| `MOUND_OPEN_TICKS` | 200 / 400 | With a miner / without |
+| `PRODUCT_TAKE_TICKS` | 100 | A killed beast's products |
+| `POCKET_W` / `H` / `LEVELS` | 48 / 48 / 3 | The small map |
+| `POCKET_MAX_CREATURES` | 64 | Both sides and the animals |
+| `POCKET_TURN_TICKS` | 2000 | The party turns for home |
+| `POCKET_MAX_TICKS` | 2400 | The pocket stops |
+| `POCKET_MS_PER_FRAME` | 3 | Idle time a frame gives a fight being sealed |
+| `SEAL_TICKS` | 1200 | After leaving, the result is written |
+| `GARRISON_LEASH` | 12 | Tiles a holder goes from its post |
+| `MORALE_START` (27's) | 80 / 100 / 80 | A goblin camp / a hold / a steading or grove; a bandit camp is 18's 60 |
+| `TRIAL_FIGHTS` | 12 | |
+| `TRIAL_MS_PER_FRAME` | 8 | While the send screen is open |
+| `ODDS_CONFIRM_LOST` | 4 | Trials lost that ask for a second yes |
+| `RUNNER_DAYS_AHEAD` | 2 | |
+| `OVERDUE_DAYS` / `LOST_DAYS` / `STRAY_DAYS` | 3 / 10 / 5 | After the day due |
+| `ROAD_INFECTION_ROLLS` | 5 | The most rolls an open wound gets for the road |
+| `CAPTIVE_DAYS` | 112 | A held dwarf is counted dead |
+| `CAPTIVE_RANSOM_MIN` / `MAX` | 300 / 600 | Marks, at the depot |
+| `CAPTIVE_WALKS_PERMILLE` | 100 | A season, a held dwarf |
+| `SETTLEMENT_HOLD_DAYS` | 28 | A steading or grove sends a dwarf home |
+| `TALES_SHOWN` | 12 | Raids whose inputs are kept unpinned |
+| `TALE_CHECKPOINT_TICKS` | 300 | In the viewer, in memory |
+| `REPRISAL_BASE` | 6 | |
+| `REPRISAL_LOOT_DIVISOR` | 500 | Marks of takings a raider more |
+| `REPRISAL_DELAY_MIN` / `MAX` | 20 / 40 | Days after the party is home |
+| `REPRISAL_WARNING_DAYS` | 3 | 18's `WARNING_DAYS` is 1 |
+| `REPRISAL_GAP_DAYS` | 10 | Between a reprisal and any other party of 18's |
+| `SETTLEMENT_REP` | −40 | Standing, a steading or grove raided |
+| `FREED_MERCHANT_REP` / `FREED_DWARF_REP` | 10 / 2 | Standing for a Hillfolk merchant freed; for a dwarf sent on to the Mountainhome |
+| `BANDIT_GRUDGE_YEARS` | 2 | A `bandit_loot` line lasts |
+| `GRUDGE_PANEL_LINES` | 20 | Lines the tab shows before "and n older" |</pre>
+
+  <h2 id="meets"><span class="num">7</span>How it meets the rest of the game</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Meets</th><th>Rule</th></tr></thead>
+      <tbody>
+        <tr><td><b>Squads and kits</b> (16)</td><td>Squads go whole, in what they wear. A squad that is away keeps its name, members, mode, station and orders; they wait. 16's commands on it are refused until it is home, but for the rename. Nobody trains while away, and nobody's skill rusts. A squad that has raided together is a band of friends (§ 5.7).</td></tr>
+        <tr><td><b>The alert</b> (16)</td><td>The alert does not call the away and they do not answer it. A party that comes home under the Hearth alert walks in as soldiers do. If a door set to lock on alert shuts it out, a note says so: "Our raiding party is at the gate and the hall is shut: [m] [1] lowers the alert."</td></tr>
+        <tr><td><b>The threat schedule</b> (18)</td><td>Not touched: a party out changes no date and no size. <b>A goblin raid on the hall while soldiers are away is the risk the player took</b>, and the send screen printed it from the Threats panel's own preview and its Owed line. The order is refused while a party of 18's is warned of or on the map, but 18 warns a day ahead, so a raid can be warned the day after they leave. Nothing calls them back. The hall answers with who is left: the other squad, the traps, the doors. Raiders who find no way in wait two days and go (<code>LOITER_DAYS_RAID</code>).</td></tr>
+        <tr><td><b>The quiet hall</b> (18)</td><td>§ 5.11. Its schedule is unchanged; it meets only the raids it asked for by name.</td></tr>
+        <tr><td><b>Great beasts and lairs</b> (18)</td><td>A beast that leaves alive leaves tracks: its lair is known. What it took lies there, on a <code>beast_took</code> line. Killed in its lair it is slain, by 18's own rule for one slain at the gate, and its trophy is loot. A beast warned of or on the map refuses the order. Nothing the hall does at a lair brings a beast to the hall.</td></tr>
+        <tr><td><b>Burial, and the dead abroad</b> (10, 14)</td><td>A body carried home is buried as any is. A body left lingers by 10 § The lingering until a slab bears the name or the bones are brought home; <code>LINGERERS_MAX</code> (4) holds whatever the losses. A dwarf held a year is counted dead on that day, not before. Nobody rises abroad and walks home.</td></tr>
+        <tr><td><b>The unquiet dead, and old halls</b> (18, 03)</td><td>An old hall's dead are 18's <code>restless_dead</code> by their row: mindless, up from dusk to dawn. A barrow's wight is 03's keeper, woken as at home, and each mound opened costs <code>BARROW_REP</code> with the Hillfolk as at home. No bone-caller sits in any place: 18 keeps them for the parties it sends.</td></tr>
+        <tr><td><b>Trade and standing</b> (20)</td><td>Caravans talk (§ 5.1) and sell one map. A bandit-held dwarf comes back as a row of the Hillfolk offer. Loot marked "Hillfolk work" counts double as a gift to them. A steading or grove raided: −40 and two years without that people. Everything else in 20 is as it was; no caravan is delayed or attacked by anything here.</td></tr>
+        <tr><td><b>Artifacts</b> (13, 16, 18)</td><td>§ 5.9. A borne artifact goes after a yes. A hold's captain may carry one, and if the hall has one away it is that one. 18's rule that a captain brings "the one that has been away longest" to the gate is unchanged, so an artifact has two roads home: wait, or go.</td></tr>
+        <tr><td><b>Battle magic</b> (the sister page, as it stands today)</td><td>That page is not in the spec yet; this is how the two would meet. <b>One school to a wizard</b>: a wizard in a squad goes as any member, with its one stone, and casts by 25 on the small map as at home. <b>Friendly fire with nobody watching</b>: the squad's fire policy is sealed at the gate with the other orders. There is no marked kill-ground abroad, so a policy that needs one falls back to that page's default, which never casts on the hall's own. A dwarf caught in the hall's own fire is a moment of the tale. <b>Great stones as loot</b>: a hexer carries a wand with a stone of its school, and a hold may hold more. To a hall that cannot make that stone it is the only way to one, and only a wizard of that school can use it. <b>Its rare materials</b> (brimstone, glands, scales) are what caves under volcanoes and lairs hold. When that page gives sky-glass a row, a cave in thunderhead country gets a row for it.</td></tr>
+        <tr><td><b>Migrants, and freed captives</b> (21)</td><td>Dwarves away and dwarves held are the hall's and count toward the population and its cap. A freed Hillfolk merchant goes home from the crossroads: +10 standing. A freed dwarf comes home with the party and joins by 21 § Arrival, as a wave of one, if the hall is under its cap; over it, the dwarf goes on to the Mountainhome: +2 standing.</td></tr>
+        <tr><td><b>Mood</b> (15)</td><td>A dwarf's mood stands still while away. The road's thoughts are given on the day of return, so nothing about the road starts a sulk nobody could see. Those at home feel the absence by three small thoughts (§ 6).</td></tr>
+        <tr><td><b>The site summary</b> (02)</td><td>A new row at embark, from the seed alone: "Within twelve days' walk: caves, a bandit camp, goblin camps." Kinds only. It follows the summary's rule and "never says what the map will not have". A player choosing a site for what it lacks can see what lies near.</td></tr>
+        <tr><td><b>Both display modes</b> (23)</td><td>The small map is drawn by the ordinary map view in the mode in use. Its grounds use tiles and buildings that exist: stakes are wooden walls, tents are roofed wooden huts, a gate is a door. No new tile type. Each kind of place has a glyph and a picture that falls back to it.</td></tr>
+        <tr><td><b>Saves</b></td><td>One new section of the fortress save. A raid mustering, away, sealed or waiting is saved whole. A pocket is never saved: before sealing its inputs are, after sealing its result is. An older save loads with no places heard of; the player's ruins are added at load. Worst ordinary size: twelve inputs, some kept ones and a written tale a raid, under 150 KB.</td></tr>
+        <tr><td><b>Determinism and streams</b></td><td>Five new streams, none shared. The fortress reads a pocket's result only at fixed ticks, so the same command log gives the same fortress whether the pocket was worked out in frame slices or whole. The estimate and the tale viewer are the screen's and change no state. The replay tool works a pocket out whole at its sealing tick.</td></tr>
+        <tr><td><b>The tick budget</b></td><td>27's own work in a tick is a few comparisons on <code>DayPassed</code>: a new row of the budget table at 0.05 ms. A pocket is not in the tick. A guess: 0.3 ms a pocket tick with twenty creatures and 0.8 with sixty, so a third of a second for a usual fight and about 2 seconds for the longest. At 3 ms a frame that is 2 to 11 seconds of frames, against a day of at least 15. The one tick that may run long is the sealing tick, once a raid, and only if the frames did not finish. § 11 measures all of it.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="floor"><span class="num">8</span>The floor, and the worst case</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>A new hall: Year 2, 15 dwarves, leather and copper</th><th>A rich hall: 60 dwarves, steel, schedule peril 3</th></tr></thead>
+      <tbody>
+        <tr><td><b>The most that can be sent</b></td><td>8: a squad of six and two hands. Seven stay.</td><td>14: two squads and two hands, and four mules. 46 stay.</td></tr>
+        <tr><td><b>The worst single raid</b></td><td>All 8 dead in a beast cave. Kit of 1,500 to 3,000 ☼, two mules, three barrels of supplies. Up to four linger until four slabs are carved. The hall has seven adults, a dug hall and its larder: its first day again, with walls.</td><td>All 14 down at a goblin hold: held, not dead, for a year, and can be freed. Kit of 12,000 to 18,000 ☼, four mules, an artifact if the player said yes. No reprisal: the goblins won.</td></tr>
+        <tr><td><b>What the world adds to that</b></td><td>Nothing. A cave offends nobody.</td><td>Nothing at once. The schedule's own raids come on their own dates to a hall with two squads fewer.</td></tr>
+        <tr><td><b>The worst year</b></td><td>That raid. No second order is accepted until the hall has more than seven again.</td><td>Four orders, each lost: 14, 14, 14 and 11, and then nobody above seven is left to send. Each was a separate order with the worst case printed, and each asked for a second yes where four trials in twelve were lost.</td></tr>
+        <tr><td><b>The worst year that goes well</b></td><td>Three caves emptied. Renown up a point or two. Nobody comes for it.</td><td>Two holds and three camps won. Five goblin raids on the hall, none over 20, each warned three days ahead, at least ten days apart. Renown up by as much as 50 points, 20 of them the two deeds, which may bring the next step of the schedule sooner, as any wealth does.</td></tr>
+        <tr><td><b>A quiet hall, at its worst</b></td><td colspan="2">Every camp in reach stormed and won in one year: two or three camps, since a camp won is empty for a year. Two or three goblin raids of at most 12, in the poorest kit, each asked for by name on the send screen.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li><b>Warned before harm.</b> Every loss a raid can cause was printed on the send screen before the order: the dwarves, the marks, the goblins' answer, the standing. The four gravest ask for a second yes. A reprisal is warned three days ahead, where 18 warns one.</li>
+    <li><b>No spiral.</b> A loss lowers the number that can be sent, and at seven it is nought. A reprisal is sized by what was taken, capped by the schedule's own raid row, and comes once. A place that was won is empty for a year or more, so no place can be farmed and no people can be provoked faster than once a year a camp. Losing brings nobody. Nothing a reprisal does at the gate earns another.</li>
+    <li><b>The floor.</b> Seven adults, the hall as dug, the larder less the supplies. A hall that never opens the panel is not changed by any of this: no place acts on a hall, and no reprisal exists without a raid. The whole feature is opt-in, as runecraft is (25 § What no runecraft means).</li>
+    <li><b>Grief has a ceiling.</b> A death grieves five friends and a spouse in full (10); thoughts are capped (15); the worst a miserable dwarf does is sulk. Four lingerers at most.</li>
+    <li><b>The gate still shuts.</b> Raiders who find no way in wait two days and go. A beast nobody strikes breaks no door.</li>
+    <li><b>Some come back.</b> A held dwarf is freed, bought back, sent home, or walks in one season in ten. Waves keep coming (21).</li>
+  </ul>
+
+  <h2 id="edits"><span class="num">9</span>Spec edits by document</h2>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>Document</th><th>Edit</th></tr></thead>
+      <tbody>
+        <tr><td><code>00-vision/vision.md</code>, <code>scope.md</code></td><td>The shape of a game: a line for sending a raid. Scope: the hall's own raids move from nowhere to in scope; "adventure mode" stays out, and a sentence says why this is not it (the player sends, and never plays the fight). Requested features: the owner's request, word for word.</td></tr>
+        <tr><td><code>00-vision/glossary.md</code>, <code>player-experience.md</code></td><td>Raid, with both meanings and the rule of § 2. New entries: place, raiding party, takings, grudge book, tale, reprisal. The internal word <code>sortie</code> is glossed as code only.</td></tr>
+        <tr><td><code>01-architecture</code></td><td><code>simulation-core.md</code>: a pocket world, what runs on it, that it shares nothing with the fortress but content. <code>performance-budget.md</code>: 27's row; the frame slice outside the tick; the sealing tick. <code>persistence.md</code>: the save section; the legend gains written tales. <code>constants.md</code>: none (all are 27's own). <code>module-interfaces.md</code>: 27's reader and 18's <code>sendRaid</code>.</td></tr>
+        <tr><td><code>02-systems/01-world-generation.md</code></td><td>After § The signature set: § Places, the draw of § 4.4. § State: one sentence that places add nothing to <code>WorldMap</code>.</td></tr>
+        <tr><td><code>02-systems/02-embark-and-loadout.md</code></td><td>§ Site summary: the row "Within twelve days' walk". § Ruins: a ruin is an old hall of its world.</td></tr>
+        <tr><td><code>02-systems/10</code>, <code>11</code>, <code>13</code>, <code>15</code>, <code>17</code>, <code>21</code></td><td>10: the <code>Away</code> component, what stands still, the causes <code>abroad</code> and <code>held_abroad</code>, closeness for the road. 11: two jobs. 13: <code>left_abroad</code>; <code>Item.from</code>; a thing made again from a record. 15: the thoughts. 17: the road's infection rolls; binding at the edge. 21: the away and the held count; a freed dwarf as a wave of one.</td></tr>
+        <tr><td><code>02-systems/16-combat.md</code></td><td>§ Squads: away; commands refused. § Alerts: the away are not called. § Bearing an artifact: the confirmation abroad.</td></tr>
+        <tr><td><code>02-systems/18-threats-monsters-and-raids.md</code></td><td>§ Schedule peril, The quiet hall: "no armed party comes to it" gains "but the answer to a sacking the hall itself made in the goblins' sight (27 § Answers)". § Party AI: the purposes <code>sortie</code> and <code>garrison</code>, on a pocket only. § Morale: the garrison's starts. § Arrival and warning: <code>cause</code>, and three days. Interfaces: <code>sendRaid</code>. § Player-facing behavior: the alert line names its party; the Owed line.</td></tr>
+        <tr><td><code>02-systems/20-trade-and-caravans.md</code></td><td>§ Reputation effects: traders' talk; a steading or grove raided. § The session: the <code>map</code> row, the captive's row, "Hillfolk work". § Extension points: the two lines this design takes up are struck from the list.</td></tr>
+        <tr><td><code>02-systems/24-ui-and-input.md</code>, <code>23</code></td><td>24: the panel, the send screen, the tale viewer as a modal screen, the log category Abroad, the four confirmations. 23: the far map's place marks; the pocket in the map view.</td></tr>
+        <tr><td><code>02-systems/27-sorties.md</code> (new), <code>README.md</code></td><td>The whole of § 5, in the systems' form. The README's table gains row 27 and its place in the order.</td></tr>
+        <tr><td><code>03-content</code></td><td><code>places.md</code> (new): the five tables of § 4. <code>creatures.md</code>: <code>carries</code>. <code>items.md</code>, <code>caravan-goods.md</code>: <code>map</code>. <code>jobs.md</code>: two rows. <code>personality-and-thoughts.md</code>: fourteen rows. <code>ui-keymap-and-screens.md</code>: the key <code>r</code>, the strings, the milestones, the hints, the changed alert line. <code>row-order.md</code>: every new row. <code>names.md</code>: the place words.</td></tr>
+        <tr><td><code>04-implementation</code></td><td>The catalogs of § 6. <code>tick-order.md</code>: 27 after 21, on <code>DayPassed</code> and on its fixed ticks. <code>save-format.md</code>: the section. <code>acceptance-tests.md</code>: § 11's passes. <code>ui-screens/panels.md</code>: the four tabs.</td></tr>
+        <tr><td><code>fun-features.md</code></td><td>The chair nobody asked for. The scout in mail. The goat in the dirt. The teller's eleven crawlers. The mule with one boot. "None are forgiven." The band of friends, as a trade-off kept on purpose.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Found while reading</h3>
+  <ul>
+    <li>18's alert line "The raid is gone: [m] [1] lowers the alert." is the one existing line that says "the raid" bare. § 2 changes it whether or not anything else here is built.</li>
+    <li>The key <code>r</code> is free among the fortress panels. It is "rotate" inside a building tool and "Resume" in the game menu; neither is open at the same time as the panel list, but the keymap check should say so.</li>
+    <li>The first page gave two kinds glyphs that the world map already uses for biomes (<code>∩</code> hills, <code>≡</code> badlands). Fixed here.</li>
+    <li>18 words bandits as "bandit raid" where its kind is <code>bandits</code>. That suits § 2's rule: a people before the word.</li>
+    <li>The first page's list of slips stands unchanged; none has been fixed or made worse by today's spec.</li>
+  </ul>
+
+  <h2 id="look"><span class="num">10</span>Look items that need mock-ups first</h2>
+  <p>Each is drawn in both modes and shown to the owner before it is built. The panels on this page are content only.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Item</th><th>What the mock-up must settle</th><th>Needed by</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tag p">look</span> <b>The far map</b></td><td>The world map opened from the fortress, centred on the hall: the ring of reach, each heard-of place as its mark, rumoured ones as "?", the way and the days to the one under the cursor, the hall's own ruins. How it differs at a glance from the embark map it is built on.</td><td>wave 1</td></tr>
+        <tr><td><span class="tag p">look</span> <b>The Our raids panel</b></td><td>Four tabs: Places, Away, Grudges, Tales. The Wanted lines. How a place that holds a wanted good stands out. How a line too far to walk reads.</td><td>wave 1 (Grudges in 2)</td></tr>
+        <tr><td><span class="tag p">look</span> <b>The send screen</b></td><td>One screen with everything, or two steps. Where the reckoning fills in as trials finish. How the worst case is set apart from the likely one. The refusal lines. The confirmations.</td><td>wave 1</td></tr>
+        <tr><td><span class="tag p">look</span> <b>The tale viewer</b></td><td>The small map beside the moments. The bar and the jump. What marks it at a glance as a thing that has happened and not the fortress: a frame, a tint, the title. The fight's own log.</td><td>wave 1</td></tr>
+        <tr><td><span class="tag p">look</span> <b>The eight marks</b></td><td>A glyph and a picture for each kind, readable on every biome's colour.</td><td>with each wave</td></tr>
+        <tr><td><span class="tag p">look</span> <b>The Away line</b></td><td>How a squad that is away reads in the Military panel and the Units list, and the strip of days on the Away tab.</td><td>wave 1</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="measure"><span class="num">11</span>Measurement plan</h2>
+  <p>The fight's cost comes first, because it decides between this design and its fallback. Long runs go to the project's runners, not the desktop.</p>
+  <div class="table-wrap">
+    <table class="cat">
+      <thead><tr><th>#</th><th>Measure</th><th>How</th><th>Pass; else</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1</td><td><b>Can a second world run beside the first?</b></td><td>A spike: build a pocket from a fixture, run 16, 17, 18 and 22 on it for 2,000 ticks while the fortress runs, and count the systems that had to change.</td><td>Five systems or fewer; else frame A.</td></tr>
+        <tr><td class="n">2</td><td><b>A pocket tick's cost</b></td><td>Three fixtures: 7 against 5 beasts, 7 against 13 goblins, 14 against 40 behind a gate. Average and worst tick, whole fight.</td><td>The largest fight under 4 seconds in all; else smaller holds, then frame A.</td></tr>
+        <tr><td class="n">3</td><td><b>The sealing tick</b></td><td>The same three, with frame slices at the four speeds. How much is left at <code>SEAL_TICKS</code>.</td><td>Nothing left at any speed in 19 runs of 20; else two days to seal.</td></tr>
+        <tr><td class="n">4</td><td><b>One result, however computed</b></td><td>Each fixture sliced and whole, and from a save made half way. Compare digests.</td><td>Always equal.</td></tr>
+        <tr><td class="n">5</td><td><b>How long a fight is</b></td><td>200 seeds a kind. Ticks to the end; how many hit the cap.</td><td>Under 1 in 20 reach 2,000.</td></tr>
+        <tr><td class="n">6</td><td><b>Is the estimate honest?</b></td><td>For 50 parties and places: twelve trials against a thousand.</td><td>The printed wins are within 2 of the true rate in 9 cases of 10; else say "about" always, or sixteen trials.</td></tr>
+        <tr><td class="n">7</td><td><b>The estimate's wait</b></td><td>Wall time for twelve trials on the three fixtures.</td><td>Under 15 seconds; else eight trials.</td></tr>
+        <tr><td class="n">8</td><td><b>Balance by kind</b></td><td>§ 4.3's last table: each kind against a leather, an iron and a steel party, sneak and storm, 200 seeds.</td><td>Within 2 of the table's wins; else the rows' strengths move.</td></tr>
+        <tr><td class="n">9</td><td><b>Deaths</b></td><td>From 8: dead and held a raid, by kind and kit.</td><td>A suited party loses under one dwarf in two raids on a cave or a bandit camp.</td></tr>
+        <tr><td class="n">10</td><td><b>Sneak against storm</b></td><td>From 8: how often a leather sneak stays unseen; what mail does to it.</td><td>Leather unseen in 6 of 10 at a camp; mail in under 2.</td></tr>
+        <tr><td class="n">11</td><td><b>Places in reach</b></td><td>Every embarkable region of three worlds of each size: places and kinds within 12.</td><td>Nine in ten have 5 or more; none has no cave.</td></tr>
+        <tr><td class="n">12</td><td><b>The quiet hall's walk</b></td><td>Every region of peril 0 on those worlds: days to the nearest goblin camp.</td><td>Six or more, always; and a camp within 12 for at least half.</td></tr>
+        <tr><td class="n">13</td><td><b>Reprisals</b></td><td>From 8's takings: sizes by kind and schedule peril.</td><td>Never over the raid row's <code>max</code>; a camp's usual answer 8 to 11.</td></tr>
+        <tr><td class="n">14</td><td><b>Save size</b></td><td>A hall with twelve tales, six kept, forty grudge lines.</td><td>The section under 150 KB.</td></tr>
+        <tr><td class="n">15</td><td><b>A year of it</b></td><td>A play-test: a Year 3 hall sends three raids and loses one.</td><td>The sweep's own gates hold; no sulk spiral; the log reads right.</td></tr>
+        <tr><td class="n">16</td><td><b>The two words</b></td><td>The content check of § 2, and a read of a full year's log with a goblin raid and a raid of the hall's in the same season.</td><td>No line that could be either.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="build"><span class="num">12</span>Build plan</h2>
+  <ol class="steps">
+    <li><b>Wave 0: can it be done. No release.</b> (a) Measure 1: the pocket spike. (b) Measures 2 to 4 on its fixtures. (c) The decision: this design, or frame A under the same places, orders and answers. (d) Mock-ups of the far map, the panel, the send screen and the tale viewer, to the owner. (e) The alert line of § 2, which is worth doing whatever is decided.</li>
+    <li><b>Wave 1, the smallest release: beast caves.</b> <span class="tag f">wave 1</span> (a) <code>places.md</code> with the cave's rows, the <code>cave</code> ground, the names; the draw of § 4.4 and the nearest cave; measure 11. (b) Knowledge: traders' talk and scouts. (c) The panel's Places and Away tabs and the far map. (d) <code>SendSortie</code>, its refusals and two of its confirmations (odds, an artifact); mustering, the <code>Away</code> component, the road, supplies, mules. (e) The pocket, the <code>sortie</code> purpose, sneak and storm against beasts, the turn-back order, the carried. (f) Loot, the miner, the newts' cages, the count at the gate, the runner, overdue and lost. (g) Wounds, deaths, bodies, lingering. (h) The sealed result, the written tale, the viewer, <code>KeepTale</code>. (i) Trial fights. (j) Thoughts, strings, the content check. (k) Measures 5 to 10 for caves, 14 and 16. <b>No people are in it</b>: so no captive, no standing, no reprisal, no grudge. It answers the owner's "cave" and "rare missing materials" whole.</li>
+    <li><b>Wave 2: bandits, goblin camps and the grudge book.</b> (a) The <code>camp</code> ground and the two kinds. (b) The <code>garrison</code> purpose, posts, sleep, morale. (c) The taken, and their four ways home; the ransom row. (d) The goblins' answer: <code>sendRaid</code>, the Owed line, the quiet hall's confirmation and 18's one sentence. (e) <code>grudgeKinds</code>, the first seven lines, the Grudges tab, Wanted. (f) Maps, the caged raider, migrants' talk. (g) "Hillfolk work". (h) The site summary's row. (i) Measures 8 to 10, 12, 13 and 15.</li>
+    <li><b>Wave 3: old halls, barrow fields, lairs.</b> (a) The <code>ruin</code>, <code>mounds</code> and <code>lair</code> grounds. (b) 19's traps and 03's barrows on a pocket. (c) The player's own ruins as places. (d) Tracks, lairs, the beast slain abroad; the last two grudge lines. (e) <code>left_abroad</code>.</li>
+    <li><b>Wave 4: goblin holds.</b> (a) The <code>hold</code> ground, the gate, kegs and ropes. (b) Two squads on one pocket; trollkin, hexers, archers on a wall. (c) A captain's artifact; renown earned. (d) The largest fixture of measure 2, again, on the real thing.</li>
+    <li><b>Wave 5, late: steadings and groves.</b> (a) The <code>steading</code> ground, guards, folk who are no target. (b) −40 and the ban; the dwarf sent home without his axe. (c) The fourth confirmation.</li>
+    <li><b>Later, not planned here.</b> A second party out at once. A trading visit to a steading, which is 20's extension point as written. Camels, horses and reindeer as the site's own pack beasts. A row for sky-glass.</li>
+  </ol>
+  <p class="cite">Waves 1 and 2 are each worth shipping alone. Each later wave is a ground, a kind or two, and one small rule. Pictures follow each wave as look items and hold nothing up.</p>
+
+  <h2 id="open"><span class="num">13</span>Open questions</h2>
+  <p>Only what is the owner's to say. Each has the default this page assumed.</p>
+  <ol class="questions">
+    <li>Is the panel called "Our raids", on the key <code>r</code>? <span class="rec">Yes. "Raids" alone would sit beside Threats and be read as the goblins'.</span></li>
+    <li>Does a storm on goblins that is lost bring a reprisal too? <span class="rec">No. The hall has paid already, and a loss that brings a raid is the start of a spiral.</span></li>
+    <li>Is a held dwarf counted dead after a year? <span class="rec">Yes, with a slab. The other answer is "held until freed", which keeps a name on the Away tab for good.</span></li>
+    <li>May a quiet hall be asked the reprisal question each time, or once for the fortress? <span class="rec">Each time. It is the one moment a quiet hall stops being quiet, and it should never be a habit.</span></li>
+    <li>Short supplies refuse the order, where the first page had the party turn round half way. <span class="rec">Refuse. The count on the screen is plainer than a party that comes home early with nothing.</span></li>
+    <li>May the estimate take ten seconds to fill in? <span class="rec">Yes, filling as it goes, with sending allowed before it is done. Fewer trials are quicker and less honest.</span></li>
+    <li>Does the site summary name the kinds of place near a site at embark? <span class="rec">Yes, kinds only. It lets a player pick a treeless site because a bandit camp with logs is four days off.</span></li>
+  </ol>
+</main>
+</body>
+</html>
