@@ -146,7 +146,7 @@ function trace(seed: string, peril: number, biome: string, from: number, to: num
         else if (great(d)) say(`${String(e['outcome'])} ${String(e['amount'])}: ${who(a)} at the beast @${at(d)}; ${party(d)}`);
       } else if (e.type === 'CreatureDied' && e['faction'] === 'fortress') say(`${who(Number(e['id']))} ${String(e['cause'])} killer ${Number(e['killerId'] ?? 0)}`);
       else if (e.type === 'BeastEngaged') say(`by ${who(Number(e['by']))}; ${party(Number(e['id']))}`);
-      else if (e.type.startsWith('Beast') || e.type === 'AlertChanged' || e.type === 'DoorBroken' || e.type === 'ThreatWarning' || e.type === 'SquadOrderIssued') say(JSON.stringify(e).slice(0, 300));
+      else if (e.type.startsWith('Beast') || e.type === 'AlertChanged' || e.type === 'DoorBroken' || e.type === 'ThreatWarning' || e.type === 'SquadOrderIssued' || e.type === 'OutdoorWrecked' || e.type === 'BuildingRemoved') say(JSON.stringify(e).slice(0, 300));
     }
   });
   // Each morning, the stills: their orders, what holds them and the hour's job.
