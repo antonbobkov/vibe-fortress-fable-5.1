@@ -1,3 +1,4 @@
+import type { SortieOrder } from '@systems/sorties';
 import { onRuleOf, type BuildingsReader } from '@systems/buildings';
 import type { TerrainReader } from '@systems/terrain';
 import type { MoraleReader } from '@systems/morale';
@@ -17,6 +18,7 @@ import type { Command } from '@core/commands';
 import type { GameEvent } from '@core/events';
 import { Designation, TileFlag, TileKind } from '@core/map3d';
 import type { MapReader, ReaderSet } from '@core/readers';
+import type { Reckoner } from '@core/reckoning';
 import type { Registry } from '@core/registry';
 import type { EventType } from '@core/event-types';
 import type { AnnouncementSpec, PanelSpec } from '@core/system';
@@ -227,6 +229,8 @@ export interface FortressHost {
   changeZ(dz: number): void;
   /** Graphics mode frames the map (23 § Graphical mode › Camera) unless `exact`. */
   centerOn(x: number, y: number, z: number, exact?: boolean): void;
+  /** The trial fights behind a send screen (27 § The reckoning): one for each screen that opens, closed with it. */
+  reckoner?(): Reckoner<SortieOrder>;
   /** `Home`: centre on the hearth, or the wagon. */
   home(): void;
   /** `Ctrl` + wheel / `Ctrl+↑↓`: one zoom level in (+1) or out (−1), keeping the ground under the pointer's canvas px `at` in graphics mode. */
