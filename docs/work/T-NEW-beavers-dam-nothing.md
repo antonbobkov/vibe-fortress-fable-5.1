@@ -6,9 +6,9 @@
 
 The log says "Beavers have dammed the brook", and 08 § Habits, works_terrain, and `docs/fun-features.md` say that the brook runs dry below the dam and that the dam is a way across. In the sweep's own games neither happens.
 
-- Four games of temperate forest and taiga (two to three years; probe `test/perf/loose_ends_probe.test.ts`) had 15 dam tiles. Each took its own tile off the brook's wet tiles and no more: with all six standing, 47 to 49 of 53 stayed wet for the 300 days left.
-- No dam joined the banks. Nobody crossed on one but magpies.
-- So the dams cost no hall a drink. The harm the design meant, thirst, isn't there, and neither is the bridge.
+- 14 games of temperate forest and taiga (130 days to three years; probe `test/perf/loose_ends_probe.test.ts`) had 43 dam tiles. Each took its own tile off the brook's wet tiles and no more: with all six standing in `three-years-p4-4`, 47 to 49 of 53 stayed wet for the 300 days left.
+- No dam joined the banks. Nobody crossed on one but magpies and ravens.
+- So the dams cost no hall a drink: in the three games at peril 0, where no raid muddles the count, two dwarf-hours at thirst 85 or more in 441 days with a dam. The harm the design meant, thirst, isn't there, and neither is the bridge.
 
 ## Why
 
