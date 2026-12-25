@@ -67,4 +67,8 @@ With the two rules of [hold in a siege](2026-12-25-hold-in-a-siege.md) in, the s
 - Hold in steel at peril 4 with the mend, which was not played again by itself.
 - No three-year sweep.
 
-Runs: 51818740024, 51818743159, 51818746340, 51818749326, 51818800047, 51818806343 (which merge; branches `t-raid-deadlier-probe-a` to `-d`); 51820615950, 51820619249, 51820622360, 51820625254 (`-e`); 51821126341, 51821128830, 51821131662, 51821134381, 51821137296, 51821140260 (`-f`, with the save).
+Runs, by the commit they played:
+
+- `153a51545`: 51818740024, 51818743159. `8d03513f0`: 51818746340, 51818749326. `504c788c8`: 51818800047. `043d4ab6a`: 51818806343.
+- `14fd78ace` with raiders careless as before (now the game; the evening's rule is the arena's `-spare`): 51820615950, 51820619249, 51820622360, 51820625254.
+- `cbd18564b` with play-test 43's save `A05-siege-warned` beside it: 51821126341, 51821128830, 51821131662, 51821134381, 51821137296, 51821140260.
