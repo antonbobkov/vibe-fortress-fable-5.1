@@ -84,7 +84,7 @@ export function campHall(options: Parameters<typeof raidHall>[0] = {}): CampHall
   /** An hour, with meals and ale enough on the first of each day: this hall has no kitchen, and what lies in the open spoils. */
   const hour = (): void => {
     if (w.game.tick % TICKS_PER_DAY < 50) for (const [good, material, at] of [['easy_meal', 'dimcap', 44], ['drink', 'ale', 46]] as const) {
-      const short = 300 - w.readers.of<ItemsReader>('13').countAvailable({ type: w.game.registry.table('items').index(good) });
+      const short = 900 - w.readers.of<ItemsReader>('13').countAvailable({ type: w.game.registry.table('items').index(good) });
       if (short > 0) w.spawnItem(good, material, w.index(at, 54, Z), short, 1);
     }
     w.step(50);

@@ -747,8 +747,9 @@ export class PartyConduct {
   }
 
   /**
-   * The arms of a fallen foe, laid beside him, each a good by what it is and how well it is made. A captain's whole kit
-   * is worth the carrying, and a wand; of the rest only the weapon is, and bent as it is it goes to the furnace: a bar.
+   * The arms of a fallen foe, laid beside him, each a good by what it is and how well it is made. A captain's weapon
+   * is worth the having, and a wand. The rest is hacked and bent, and goes to the furnace: each weapon of the fallen as a
+   * bar of its metal, and each piece of a captain's armour.
    */
   private strip(corpse: EntityId): void {
     const { world, registry } = this.host.game;
@@ -760,8 +761,9 @@ export class PartyConduct {
     const captain = registry.table<{ id: string }>('creatures').byIndex(world.entities.get(corpse, C.Corpse)?.species ?? -1)?.id === 'gloam_captain';
     for (const it of this.items().carriedItems(corpse)) {
       const item = world.entities.get(it, C.Item);
-      if (!captain && item?.stone === undefined) {
-        if (item !== undefined && !this.halls.has(it) && types.byIndex(item.type)?.category.startsWith('weapon/') === true) this.scrap(item, tile);
+      const category = types.byIndex(item?.type ?? -1)?.category ?? '';
+      if (item?.stone === undefined && !(captain && category.startsWith('weapon/'))) {
+        if (item !== undefined && !this.halls.has(it) && category.startsWith(captain ? 'armor/' : 'weapon/')) this.scrap(item, tile);
         continue;
       }
       const row = item === undefined ? undefined : types.byIndex(item.type);
@@ -776,9 +778,9 @@ export class PartyConduct {
     }
   }
 
-  /** A weapon fit for the furnace, as a bar of its metal; one of wood is firewood, and left. */
-  private scrap(weapon: Item, tile: TileIndex): void {
-    const material = this.host.game.registry.table<{ id: string; class?: string }>('materials').byIndex(weapon.material);
+  /** What is fit for the furnace only, as a bar of its metal; what is of wood or leather is left. */
+  private scrap(thing: Item, tile: TileIndex): void {
+    const material = this.host.game.registry.table<{ id: string; class?: string }>('materials').byIndex(thing.material);
     if (material?.class !== 'metal') return;
     let k = this.goods.findIndex((g) => g.on === 'holder' && g.good === 'bar' && g.material === material.id);
     if (k < 0) k = this.goods.push({ what: 'item', good: 'bar', material: material.id, count: 0, on: 'holder' }) - 1;

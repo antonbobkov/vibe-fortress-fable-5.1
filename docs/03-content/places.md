@@ -139,7 +139,7 @@ One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `ma
 | `goblin_camp` | arms | — | — | 1 | 1000 | holder | — |
 | `goblin_camp` | item | `bar` | `iron`, `copper` | 3–8 | 600 | hoard | — |
 | `goblin_camp` | item | `powder_keg` | `oak` | 1 | 300 | hoard | tier 2 |
-| `goblin_camp` | stolen | — | — | 200–600 | 800 | hoard | — |
+| `goblin_camp` | stolen | — | — | 200–500 | 800 | hoard | — |
 | `goblin_camp` | captive | — | — | 1 | 200 | cage | — |
 | `goblin_camp` | wand | — | — | 1 | 1000 | holder | — |
 | `goblin_hold` | arms | — | — | 1 | 1000 | holder | — |

@@ -28,7 +28,7 @@ describe.runIf(process.env['T1655'] === '1')('T-1655 the odds of a raid on a cam
     for (const size of list('SIZES', '4,7,12').map(Number)) for (const skill of list('SKILLS', 'green,trained') as ('green' | 'trained')[]) for (const armour of list('ARMOUR', 'leather,iron,steel') as SortieArmour[]) {
       const sending = sortieParty({ size, skill, armour, hands: list('HANDS', '').filter((h) => h !== '') as PocketWork[], mules: Number(process.env['T1655_MULES'] ?? 0) });
       const { registry } = sending.hall.game;
-      const worth = (t: PocketTaking): number => goodWorth({ ...t, on: '' }, registry) * (t.quality === undefined ? 1 : qualityPermille(t.quality, true) / 1000);
+      const worth = (t: PocketTaking): number => goodWorth(t, registry) * (t.quality === undefined ? 1 : qualityPermille(t.quality, true) / 1000);
       for (const way of list('WAYS', 'storm,sneak') as PocketWay[]) for (const kind of list('KINDS', 'bandit_camp,goblin_camp') as SortieCamp['kind'][]) for (const strength of list('STRENGTHS', '4,6,8,10,13,16').map(Number)) for (const peril of list('PERILS', '2').map(Number)) for (const morale of list('MORALE', '0').map(Number)) for (const turn of list('TURN', '333').map(Number)) {
         // No bandits are more than ten, and no goblins fewer than six.
         if (kind === 'bandit_camp' ? strength > 10 : strength < 6) continue;

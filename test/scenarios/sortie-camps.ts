@@ -36,7 +36,7 @@ export const CAMP_GOODS: Readonly<Record<SortieCamp['kind'], NonNullable<PocketI
   goblin_camp: [
     { what: 'arms', count: 1, on: 'holder' },
     { what: 'item', good: 'bar', material: 'iron', count: 5, on: 'hoard' },
-    { what: 'stolen', count: 400, on: 'hoard' },
+    { what: 'stolen', count: 350, on: 'hoard' },
     { what: 'captive', count: 1, on: 'cage' },
   ],
 };
