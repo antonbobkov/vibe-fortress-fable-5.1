@@ -658,7 +658,7 @@ export class FortressScreen implements Screen {
       const fight = this.log.engage(event, readers, readers.calendar.tick);
       const blows = event.type !== 'AttackResolved' || this.settings.combatLog === 'all' || (this.settings.combatLog === 'hits only' && event['outcome'] === 'hit');
       const lines = !blows ? []
-        : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick, this.ui.cropHarvested), this.log.foodOrderAlert(readers, readers.calendar.tick), this.log.unburiedAlert(readers, readers.calendar.tick),
+        : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick, this.ui.cropHarvested), this.log.foodOrderAlert(readers, readers.calendar.tick, this.ui), this.log.unburiedAlert(readers, readers.calendar.tick),
           this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick)]
         : event.type === 'HourPassed' ? [this.log.announce(event, readers, readers.calendar.tick), this.drinkLine()]
         : [this.log.announce(event, readers, readers.calendar.tick)];

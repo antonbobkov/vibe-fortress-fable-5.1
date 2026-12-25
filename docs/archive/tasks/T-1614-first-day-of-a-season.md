@@ -1,6 +1,8 @@
 # T-1614 — Everything comes on the first day of a season
 
-**Source:** [play-test 40](../../reports/audits/2026-12-24-playtest-40.md), question 1 · **Severity:** to decide · **Size:** M · **Needs:** the owner's taste · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 40](../../../reports/audits/2026-12-24-playtest-40.md), question 1 · **Severity:** to decide · **Size:** M · **Needs:** the owner's taste · **Status:** open
 
 ## What was seen
 
@@ -23,3 +25,13 @@ My pick is A.
 ## Decision
 
 2026-12-25: A. The quiet news is spread over the first days of the season; raids stay as they are.
+
+## What was done
+
+- Day 1: the season, the raid if there is one, what rots, immigrants. As before.
+- Day 2: last season's miss and the new wish.
+- Day 4 of spring: standing, in one line for every people whose favour faded. The drift itself still comes with the turn of the year.
+- Days 3 to 9: the season's idea, on a day drawn as the season turns. The chance and the number a season are as they were; a master who reaches level 12, or whose rest ends, between the turn and that day is now in the draw.
+- `28-y4-wi13` played on to Spring 9, Year 5: the raid on day 1, the wish on day 2, standing on day 4, the inspiration on day 5.
+- Not moved: a pet's choice of its owner, vermin counted, food that rots. They come on other days as well.
+- Tests: `t1611-wishes-met-by-what-is-used`, `t1613-small-lines-40`.

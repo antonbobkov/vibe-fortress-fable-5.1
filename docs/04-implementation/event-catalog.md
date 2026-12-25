@@ -15,7 +15,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CommandRejected` | `command, reason` | core | ui |
 | `HourPassed` | `hour` | core calendar | 06, 07, 10, 13 (compost heaps), 15, 16, 17, 18, 24 (hints) |
 | `DayPassed` | `dayOfSeason, season, year` | core | 07, 08, 09, 14, 15, 16, 17, 18, 20, 21 |
-| `SeasonChanged` | `season, year` | core | 06, 08, 13 (rot sampling), 20, 21, app (autosave), ui |
+| `SeasonChanged` | `season, year` | core | 06, 08, 10, 13 (rot sampling), 20, 21, app (autosave), ui |
 | `YearPassed` | `year` | core | 10, 20 |
 | `TilesChanged` | `tiles[]` | 03 (also on behalf of 04, 05, 14 through the terrain API) | 04, 07, 08, 11, 13, 14, 18, 22, 23 |
 | `TilesDiscovered` | `tiles[]` | 03 | 23 |
@@ -94,8 +94,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `LaidToRest` | `id, dwarfId, name, by, wish, days, tile[, what]` | 10 (a lingerer goes at a sunrise; `by` is `grave` or `wish`, `days` how long it lingered; `what` granted the wish: the killer's species, the made item's type, or the visitor's name) | 15, 24 (the legend), ui |
 | `HabitDone` | `id, dwarfId, name, habit, tile[, tell, byId, itemId, doorId, material]` | 10 (a lingerer's habit of the night; `tell` is the habit when the log is to say so; `byId` the dwarf it touched) | 15, ui (when `tell`) |
 | `WishChanged` | `id, dwarfId, name, wish` | 10 (a lingerer's wish can no longer be granted) | ui |
-| `WhimSet` | `thaneId, whimId` | 10 (on `SeasonChanged`, the Thane's whim of the season: a `whims` row id) | ui |
-| `WhimJudged` | `thaneId, whimId, met` | 10 (once a whim: at the first hour it is met, else on the next `SeasonChanged`, before the next draw; `thaneId` the Thane then, 0 for none) | 15, ui |
+| `WhimSet` | `thaneId, whimId` | 10 (on day `WISH_DAY` of a season, the Thane's whim of the season: a `whims` row id) | ui |
+| `WhimJudged` | `thaneId, whimId, met[, itemId, byId]` | 10 (once a whim: at the hour it is met or the work that meets it is done, else, missed, on day `WISH_DAY` of the next season, before the next draw; `thaneId` the Thane then, 0 for none; `itemId` and `byId` the thing just made that met a wish for any item, and its maker) | 15, ui |
 | `WhimWaiting` | `thaneId, whimId, daysLeft` | 10 (on `DayPassed`, `WISH_REMIND_DAYS` before the end of a winter, for a whim not met) | ui |
 | `MidwinterOffered` | `days` | 10 (on `DayPassed`, once a winter: the days to its evening) | ui |
 | `MidwinterPutOff` | `over` | 10 (at sunset, for a feast that was called: the first evening it waits, and the last, `over`) | ui |
@@ -116,7 +116,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ItemReleased` | `itemId, jobId` | 10, 11 | 13 |
 | `ToolEquipped` / `ToolDropped` | `dwarfId, itemId` / `itemId` | 11 | 11 (retry), 16 |
 | `ItemCrafted` | `itemId, quality, crafterId, workshopId, recipeId` | 12 | 10 (the smokehouse's hunger), 13, 15, 16 (better gear), 24 (milestones) |
-| `MasterworkCreated` | `itemId, crafterId[, tile]` | 12, 03 | 15, ui |
+| `MasterworkCreated` | `itemId, crafterId[, tile]` | 12, 03 | 10 (a wish), 15, ui |
 | `WorkOrderCompleted` | `workshopId, recipeId[, memorialDwarfId]` | 12 | ui (none) |
 | `StoneSet` | `itemId, enchantId, tier, smithId` | 12 | 24 (legend), ui (a masterwork setting: 25's announcement) |
 | `SmokyFuelBurned` | `workshopId, tile` | 12, 10 | 05 (smoke), 15 (`smoky_hall`) |
@@ -136,12 +136,12 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BearerSet` | `itemId, dwarfId, prevId[, fell, name, bearer, tile]` | 13 (`dwarfId` 0: nobody now; `fell`, when no order took it: `death` or `dropped`, with its `name`, the last bearer's (`bearer`) and the `tile` it lies on) | ui |
 | `ArtifactTakenUp` | `itemId, dwarfId, name` | 16 (a squad's look at kit takes up a plain artifact, by no order) | ui |
 | `SquadGaveGround` | `squadId, targetId` | 16 (a squad on hold leaves its posts for a foe that strikes from where none of it can strike back; once a party, or a lone foe) | ui |
-| `InspirationOffered` | `inspirationId, dwarfId, name, itemType, material` | 10 (after `SeasonChanged`, at most one a season) | 24 (hint), ui |
+| `InspirationOffered` | `inspirationId, dwarfId, name, itemType, material` | 10 (on a day of its own, at most one a season) | 24 (hint), ui |
 | `InspirationAnswered` | `inspirationId, dwarfId, name, itemType, material, answer` | 10 (`answer`: yes, later, no) | 15, 24 (hint), ui |
 | `InspirationWaiting` | `inspirationId, dwarfId, name, itemType, material, daysLeft, state, missing[]` | 10 (`INSPIRE_WAIT_ANSWER_DAYS` before an offer lapses, `INSPIRE_WAIT_HOLD_DAYS` before a hold does; `state`: offered, held; `missing`: `{ match, material?, count }` of each line short) | ui |
 | `InspirationReady` | `inspirationId, dwarfId, name, itemType, material, benchId, bench` | 10 (the job of the work is made; `bench` its workshop type) | ui |
 | `InspirationLapsed` | `inspirationId, dwarfId, name, itemType, material, why` | 10 (`why`: unanswered, unmade, maker_gone) | 15, ui |
-| `ArtifactMade` | `itemId, name, makerId, quality, inspirationId` | 10 (the last tick of an inspired work, after `ArtifactGained`) | 15, 24 (milestone, legend), ui |
+| `ArtifactMade` | `itemId, name, makerId, quality, inspirationId` | 10 (the last tick of an inspired work, after `ArtifactGained`) | 10 (a wish), 15, 24 (milestone, legend), ui |
 | `ArtifactHums` | `itemId, dwarfId, name` | 18 (an artifact that hums while a foe hides, once a day) | 13 (`art.humDay`), ui |
 | `ArtifactStood` | `itemId, dwarfId, name` | 17 (a last stand: it keeps its wearer up, once a day) | 13 (`art.stoodDay`), ui |
 | `ItemRotStage` / `ItemRotted` | `id, stage` / `id` | 13 | ui (none) |
@@ -273,6 +273,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CaravanLeaving` | `civ, partyId, depotId[, reason]` | 20 | ui (an alert: a caravan nothing was traded with leaves tomorrow; with `reason: waiting`, a caravan still waiting at the edge for a depot gives up tomorrow; with `reason: raiders`, one with no guards packs up before raiders at its depot; with `reason: downed`, one on its way in turns back with its unconscious; with `reason: stray`, one goes home after a merchant died of a shot gone astray) |
 | `DepotGoodsReturned` | `depotId, count` | 20 | ui (a note: a caravan's departure took the goods left at a depot back to stock) |
 | `ReputationChanged` | `civ, delta, reason` | 20 | 21 (Mountainhome), ui |
+| `StandingFaded` | `civs[]` | 20 (on day `STANDING_DAY` of spring: the peoples whose standing the turn of the year lowered) | ui (one note for them all) |
 | `ImmigrantsArrived` | `ids[], count, children, guaranteed[, feast]` | 21 | 11, 12 (the bringing check), 15, ui |
 | `ImmigrationSkipped` | `reason[, wealth, need, spirit]` | 21 | ui (`wealth` and `need`, the fortress's wealth and the bar, with reason `wealth`; `spirit`, the hall spirit rounded down, with reason `spirit`) |
 | `ImmigrantsWaiting` | `count, kind` | 21 | ui (an alert, once a wave: newcomers wait on the road for a raid, siege, bandits or sprung ambush) |

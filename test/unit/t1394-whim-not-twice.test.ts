@@ -38,7 +38,7 @@ describe('T-1394 a whim not met is not wished the next season', () => {
     w.spawnItem('statue', 'granite', w.index(20, 16, Z));
     expect(possible(w, thane).sort()).toEqual(['whim_hall_tier', 'whim_statue_hall']);
     w.dwarves.whim = { id: 'whim_hall_tier', setTick: 0, target: 5 };
-    w.step(10);
+    w.step(10 + TICKS_PER_DAY);
     expect(w.events('WhimJudged')).toEqual([expect.objectContaining({ whimId: 'whim_hall_tier', met: false })]);
     expect(w.events('WhimSet')).toEqual([expect.objectContaining({ whimId: 'whim_statue_hall' })]);
   });
@@ -47,12 +47,12 @@ describe('T-1394 a whim not met is not wished the next season', () => {
     const { w, thane } = world('t1394-none');
     expect(possible(w, thane)).toEqual(['whim_hall_tier']);
     w.dwarves.whim = { id: 'whim_hall_tier', setTick: 0, target: 5 };
-    w.step(10);
+    w.step(10 + TICKS_PER_DAY);
     expect(w.events('WhimJudged')).toEqual([expect.objectContaining({ whimId: 'whim_hall_tier', met: false })]);
     expect(w.events('WhimSet')).toEqual([]);
     expect(w.readers.of<DwarvesReader>('10').whim()).toBeNull();
-    w.game.world.emit({ type: 'SeasonChanged', season: 2 });
-    w.step(2);
+    w.newSeason(2);
+    w.step(1);
     expect(w.events('WhimSet')).toEqual([expect.objectContaining({ whimId: 'whim_hall_tier' })]);
   });
 });

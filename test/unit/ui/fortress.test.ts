@@ -267,6 +267,7 @@ describe('T-M1-14 announcements', () => {
     // since T-M3-06 06's (`WeatherChanged` to storm, snow, heatwave, cold snap; `SeasonChanged`).
     expect(severity).toEqual({
       WeatherChanged: 'note',
+      StandingFaded: 'note',
       SeasonChanged: 'note',
       VeinFound: 'note',
       ObsidianFormed: 'note',

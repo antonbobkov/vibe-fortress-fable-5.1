@@ -39,7 +39,7 @@ import type { MoraleReader } from '@systems/morale';
 import { TITLE_IDS, UI_COMPACT_SPACING, UNITS_ACTIVITY_MIN_COLS } from '../constants';
 import type { Surface } from '../surface';
 import { captionButtons, clampList, label, Marks, separator, table, tabs, tabsWidth, type ListState } from '../widgets';
-import { whimElsewhere, whimHalfText, whimKind, whimMaker, whimProgressText, whimSkillText, whimToMake, whimToPlace, whimWhereMade, wrapText, zoneName } from '../messages';
+import { whimBeddingText, whimElsewhere, whimHalfText, whimKind, whimMaker, whimNearestText, whimProgressText, whimSkillText, whimToMake, whimToPlace, whimWhereMade, wrapText, zoneName } from '../messages';
 import { roomRaiseLines } from './zones';
 import type { BuildingsReader } from '@systems/buildings';
 import { markPortrait } from '../graphical/portraits';
@@ -109,14 +109,17 @@ const WHIM_ROWS = 8;
  * the end of which season, how far the fortress is with it and whether it is met now, then, while it
  * is not, where its item is made.
  */
-export function whimLine(ctx: PanelContext, whim: { readonly id: string; readonly text: string; readonly met: boolean; readonly have: number; readonly count?: number; readonly done?: true }): string {
+export function whimLine(ctx: PanelContext, whim: { readonly id: string; readonly text: string; readonly met: boolean; readonly have: number; readonly count?: number; readonly made?: true; readonly done?: true }): string {
   const s = ctx.strings;
   if (whim.done === true) return s.get('ui.units.whim_done', { whim: whim.text });
-  const progress = whimProgressText(s, ctx.registry, whim.id, whim.have, whim.count);
+  const progress = whimProgressText(s, ctx.registry, whim.id, whim.have, whim.count, whim.made === true);
   const text = s.get(whim.met ? 'ui.units.whim_met' : 'ui.units.whim_unmet', { whim: whim.text, season: ctx.readers.calendar.seasonName, progress });
   if (!whim.met && whimKind(ctx.registry, whim.id) === 'tier') return whimHallText(ctx, text);
   if (!whim.met && whimKind(ctx.registry, whim.id) === 'smoothed') return s.get('ui.units.whim_smooth', { text });
   if (!whim.met && whimKind(ctx.registry, whim.id) === 'engraved') return s.get('ui.units.whim_engrave', { text });
+  // A bed made up and a masterwork of any craft name no workshop of their item: how each comes about is its own sentence.
+  const how = whim.met ? '' : whimBeddingText(ctx.registry, whim.id, s, ctx.readers) || whimNearestText(ctx.registry, whim.id, s, ctx.readers);
+  if (how !== '') return `${text} ${how}`;
   // What only waits to be placed says so in place of where it is made.
   const half = whim.met ? '' : whimHalfText(ctx.registry, whim.id, s, ctx.readers);
   const elsewhere = whim.met ? null : whimElsewhere(ctx.registry, whim.id, s, ctx.readers);

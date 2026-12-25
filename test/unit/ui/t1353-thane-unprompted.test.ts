@@ -87,8 +87,7 @@ describe('T-1353 the Thane\'s whims', () => {
     const { w } = hall('t1353-met');
     for (let k = 0; k < 4; k += 1) w.spawnItem('statue', 'granite', w.index(16, 16, Z), 1, 3);
     for (let season = 0; season < 8; season += 1) {
-      w.game.world.emit({ type: 'SeasonChanged', season: season % 4 });
-      w.step(1);
+      w.newSeason(season % 4);
     }
     const drawn = w.events('WhimSet').map((e) => String(e['whimId']));
     expect(drawn.length).toBeGreaterThan(0);

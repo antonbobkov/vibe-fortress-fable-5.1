@@ -37,7 +37,7 @@ import { noDressingToBeHad } from './hospital';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { REVENANT_SPECIES } from '@systems/threats/revenant';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
-import { artifactWords, capitalize, enchantedName, inputLackOf, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, nearestPlace, speciesPlural, stackName, tradeWaitFor, whimHowText, whimProgressText, withArticle, zonesByNumber } from './messages';
+import { artifactWords, capitalize, enchantedName, finePiece, qualityWord, inputLackOf, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, nearestPlace, speciesPlural, stackName, tradeWaitFor, whimHowText, whimProgressText, withArticle, zonesByNumber } from './messages';
 import { markFigure } from './panels/context';
 import { NAMES_LONG, NAMES_READ } from '@systems/dwarves/constants';
 import { moodTierName } from './panels/mood';
@@ -55,7 +55,7 @@ import { openHallSaid } from './open-hall';
 import type { OpenHall } from '@systems/threats';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
-import { drinkWords, type DrinkStock } from './drink-low';
+import { drinkWords, type DrinkStock, type FoodTold } from './drink-low';
 import type { ShutOut } from './shut-out';
 import { huntAmmo } from './hunt-ammo';
 import { fortressLabels, reachesFortress } from './cavern-reach';
@@ -399,6 +399,11 @@ export class AnnouncementLog {
       const missile = String(e['missile']);
       out['missile'] = missile === 'spell' ? this.strings.get('announce.missile_spell') : itemName(this.registry, this.strings, missile, 1);
     }
+    // 20 § Reputation effects: the year's fading, every people in one line: "the Hillfolk and the Mountainhome".
+    if (event.type === 'StandingFaded' && Array.isArray(e['civs'])) {
+      const table = this.registry.table<NamedRow>('civilizations');
+      out['civs'] = listText(this.strings, (e['civs'] as readonly string[]).map((id) => this.strings.get('announce.standing_faded.people', { civ: capitalize((table.byId(id)?.name ?? id).replace(/^the /, '')) })), 'and');
+    }
     // 20 § Movement: a caravan's lines name its depot ("Trade depot #1") and its edge ("west"); so does the goods' return.
     if ((event.type === 'CaravanWaiting' || event.type === 'CaravanAtDepot' || event.type === 'DepotGoodsReturned') && typeof e['depotId'] === 'number') {
       out['depot'] = buildingName({ readers, registry: this.registry }, e['depotId']) || this.strings.get('ui.depot.a_depot');
@@ -485,7 +490,7 @@ export class AnnouncementLog {
       // The wish says how far the fortress is with it: "3 of 20 fine meals in stock", "0 of 1 in place".
       const view = readers.has('10') ? readers.of<DwarvesReader>('10').whim() : null;
       out['progress'] = view?.id === whimId
-        ? whimProgressText(this.strings, this.registry, String(whimId), view.have, view.count)
+        ? whimProgressText(this.strings, this.registry, String(whimId), view.have, view.count, view.made === true)
         : whimProgressText(this.strings, this.registry, String(whimId), 0);
       out['how'] = whimHowText(this.registry, String(whimId), this.strings, readers);
       if (event.type === 'WhimWaiting') out['n'] = Number(e['daysLeft'] ?? 0);
@@ -686,6 +691,17 @@ export class AnnouncementLog {
     const victimId = e['victimId'];
     if (typeof victimId === 'number' && victimId !== 0) out['victim'] = this.creatureLabel(readers, victimId, false);
     return out;
+  }
+
+  /** 10 § The Thane's whim: the line of a wish met by what was just made, or null when it is gone already. */
+  private whimMetKey(e: Record<string, unknown>, readers: ReaderSet, params: Record<string, string | number>): string | null {
+    const item = readers.entities.get(Number(e['itemId']), C.Item);
+    const maker = readers.entities.get(Number(e['byId'] ?? 0), C.Creature)?.name;
+    if (item === undefined || maker === undefined) return null;
+    if (e['byId'] === e['thaneId']) { params['item'] = finePiece(this.registry, item, this.strings); return 'announce.thane_whim_met_own'; }
+    params['maker'] = maker.split(' ')[0] as string;
+    params['item'] = this.strings.get('ui.item.quality_named', { quality: qualityWord(this.strings, item.quality), name: this.registry.table<NamedRow>('items').byIndex(item.type)?.name.toLowerCase() ?? '' });
+    return 'announce.thane_whim_met_made';
   }
 
   /**
@@ -944,6 +960,8 @@ export class AnnouncementLog {
     // 17 § Registrations: a patient gone before its line is made (it died in the same frame's ticks, at 4x) has
     // no line; its death line names it.
     if (event.type === 'PatientAdmitted' && typeof fields['id'] === 'number' && !readers.entities.has(fields['id'], C.Creature)) return null;
+    // 20 § Reputation effects: the year's fading is told in one line for every people, `StandingFaded`.
+    if (event.type === 'ReputationChanged' && fields['reason'] === 'yearly_drift') return null;
     // 03 § Barrows: a barrow's own line tells the standing it cost.
     if (event.type === 'ReputationChanged' && toldByBarrow(fields['reason'])) return null;
     // 18 § Siege breakers, Wrecking (T-1563).
@@ -1054,6 +1072,8 @@ export class AnnouncementLog {
     // 10 § Inspiration: the thing, what it still wants, and the finished work in its own words.
     if (typeof fields['inspirationId'] === 'number') Object.assign(params, inspirationParams({ registry: this.registry, strings: this.strings, readers }, fields));
     if (key === 'announce.inspiration.waiting.held' && params['missing'] === '') key = 'announce.inspiration.waiting.held_bench';
+    // 10 § The Thane's whim: a wish for any masterwork names the one that met it.
+    if (event.type === 'WhimJudged' && typeof fields['itemId'] === 'number') key = this.whimMetKey(fields, readers, params) ?? key;
     if (event.type === 'ArtifactMade' && !bearsQuality(this.registry, readers, fields['itemId'])) key = 'announce.artifact.made_plain';
     // 03 § Barrows: a barrow's line names its place, what its keeper does and the Hillfolk's standing.
     if (typeof fields['barrow'] === 'number') Object.assign(params, barrowLineParams(readers, this.strings, event.type, fields['barrow'], tick) ?? {});
@@ -2174,9 +2194,11 @@ export class AnnouncementLog {
    * The brew drink order at Still #1 takes brewable plants: [o] lower or remove it."; while the food itself is a
    * season's or more, it says what the orders will take: "The brew drink order at Still #1 will take
    * 40 of the 69 food, and the hall eats 49 a season: [o] lower or remove it." Its focus is the
-   * order's workshop. A standing alert: it folds by day. Null when no alert is due.
+   * order's workshop. Null when no alert is due. `ui` keeps what it told last ({@link FoodTold}): it comes
+   * once, and again when half of the food it told of is gone; not before the food left over has been twice
+   * a season's, or a season has gone by.
    */
-  foodOrderAlert(readers: ReaderSet, tick: number): Announced | null {
+  foodOrderAlert(readers: ReaderSet, tick: number, ui: { foodTold: FoodTold | null } = { foodTold: null }): Announced | null {
     if (!readers.has('10') || !readers.has('12') || !readers.has('13')) return null;
     const population = readers.of<{ population(): number }>('10').population();
     if (population <= 0) return null;
@@ -2184,9 +2206,12 @@ export class AnnouncementLog {
     const need = Math.ceil((population * DAYS_PER_SEASON) / HINT_FOOD_DAYS_PER_ITEM);
     const orders = foodOrders(readers, this.registry);
     const planned = orders.reduce((sum, order) => sum + order.planned, 0);
+    if (food - planned >= 2 * need) ui.foodTold = null;
     if (food - planned >= need) return null;
     const first = orders[0];
     if (first === undefined) return null;
+    if (ui.foodTold !== null && 2 * food > ui.foodTold.food && tick - ui.foodTold.tick < DAYS_PER_SEASON * TICKS_PER_DAY) return null;
+    ui.foodTold = { food, tick };
     const env = { readers, registry: this.registry, strings: this.strings };
     const name = first.recipe.name;
     const params = {
@@ -2199,7 +2224,7 @@ export class AnnouncementLog {
     const key = food >= need ? (orders.length === 1 ? 'announce.food_order_plan' : 'announce.food_order_plan_many')
       : orders.length === 1 ? 'announce.food_order' : 'announce.food_order_many';
     const focus = first.workshopId === 0 || !readers.has('14') ? undefined : readers.of<BuildingsReader>('14').get(first.workshopId)?.footprint[0];
-    return this.appendStanding('alert', this.strings.get(key, params), tick, focus, undefined, key);
+    return { line: this.append('alert', this.strings.get(key, params), tick, focus, undefined, key), severity: 'alert', focus };
   }
 
   /**

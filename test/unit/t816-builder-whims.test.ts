@@ -93,7 +93,7 @@ describe('T-816 the builder\'s whims', () => {
     expect(tier).toBeLessThan(5);
     // The hearth is the only thing built: a grander hall is the only wish the fortress could answer.
     expect(possible(w, thane)).toEqual(['whim_hall_tier']);
-    w.step(10);
+    w.step(10 + TICKS_PER_DAY);
     expect(w.events('WhimSet')).toEqual([expect.objectContaining({ whimId: 'whim_hall_tier' })]);
     expect(w.dwarves.whim).toMatchObject({ id: 'whim_hall_tier', target: tier + 1 });
     expect(view(w)).toMatchObject({ kind: 'tier', have: tier, count: tier + 1, met: false });
@@ -193,7 +193,7 @@ describe('T-816 no wish twice running', () => {
     expect(possible(w, thane)).toEqual(expect.arrayContaining(['whim_statue_hall', 'whim_hall_tier']));
     expect(possible(w, thane)).toHaveLength(2);
     w.dwarves.whim = { id: 'whim_statue_hall', setTick: 0 };
-    w.step(10);
+    w.step(10 + TICKS_PER_DAY);
     expect(w.events('WhimSet')).toEqual([expect.objectContaining({ whimId: 'whim_hall_tier' })]);
 
     // T-1394: with one row possible, a whim not met is not drawn again: no whim this season.
@@ -203,7 +203,7 @@ describe('T-816 no wish twice running', () => {
     one.build('hearth', one.index(14, 12, Z), 'granite');
     expect(possible(one, t1)).toEqual(['whim_hall_tier']);
     one.dwarves.whim = { id: 'whim_hall_tier', setTick: 0, target: 5 };
-    one.step(10);
+    one.step(10 + TICKS_PER_DAY);
     expect(one.events('WhimJudged')).toEqual([expect.objectContaining({ whimId: 'whim_hall_tier', met: false })]);
     expect(one.events('WhimSet')).toEqual([]);
   });

@@ -74,8 +74,10 @@ export interface DwarvesStateV1 extends InspirationState {
   sawMasterworks?: [EntityId, EntityId][];
   /** A fortress dwarf has stood in the `starfall` crater (`10` § Movement). Absent while false. */
   craterEntered?: true;
-  /** `10` § The Thane's whim: the whim of the season (its row id, the tick it was set, a `tier` whim's tier, and whether it was met already). Absent: none. */
-  whim?: { id: string; setTick: number; target?: number; met?: true };
+  /** `10` § The Thane's whim: the whim of the season (its row id, the tick it was set, a `tier` whim's tier, whether it was met already, and the units made for a `stock` whim). Absent: none. */
+  whim?: { id: string; setTick: number; target?: number; met?: true; made?: number };
+  /** `10` § The Thane's whim: the season turned and its wish is still to be drawn (`WISH_DAY`): the last season's row, and whether it was missed. Absent: none is. */
+  whimDue?: { id?: string; missed?: true };
   /** `10` § The midwinter feast: this winter's, or the last. Absent: none was ever offered. */
   midwinter?: MidwinterState;
   /** `10` § The lingering: the dead not laid to rest and not lingering yet, oldest first. Absent: none; a save from before the lingering keeps none of its old dead. */
