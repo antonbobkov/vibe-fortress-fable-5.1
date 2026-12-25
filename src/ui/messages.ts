@@ -351,10 +351,11 @@ export function unreachableFrom(env: MessageEnv, tiles: readonly TileIndex[]): s
  */
 /**
  * `items.md` § Plurals: more than one of an item is its name with an `s`, or `es` after a hissing end
- * (ch, sh, x, z: "hatches", "nest boxes"); a name that already ends in `s` ("boots") is its own.
+ * (ch, sh, x, z: "hatches", "nest boxes") and `ies` for a `y` after a consonant ("rubies"); a name that already ends in `s` ("boots") is its own.
  */
 export function itemPlural(name: string): string {
   if (name.endsWith('s')) return name;
+  if (/[^aeiou]y$/.test(name)) return `${name.slice(0, -1)}ies`;
   return /(?:ch|sh|x|z)$/.test(name) ? `${name}es` : `${name}s`;
 }
 

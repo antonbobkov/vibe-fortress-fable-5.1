@@ -360,7 +360,7 @@ They are in `src/systems/sorties/constants.ts`.
 | `SORTIE_MEAL_DAYS`, `SORTIE_DRINKS_PER_5_DAYS` | 4, 2 | days, drinks | 10's own rates |
 | `SORTIE_DAYS_AT_PLACE` | 1 | days | |
 | `SORTIE_WINTER_PERIL` | 3 | peril | |
-| `CARRY_DWARF`, `BEAST_CARRIES` | 6; mule 30, camel 40, yak 25, horse 20, reindeer 15 | weight | |
+| `CARRY_DWARF`, `BEAST_CARRIES` | 10; mule 30, camel 40, yak 25, horse 20, reindeer 15 | weight | |
 | `MUSTER_DAYS`, `MARCH_DAYS` | 2, 1 | days | |
 | `MUSTER_REACH`, `MUSTER_LOOK_TICKS` | 2, 10 | tiles, ticks | how near its place one must be, and how often it is looked at |
 | `SEAL_TICKS` | 1200 | ticks | |
@@ -394,7 +394,6 @@ Those of the fight are in `src/systems/sorties/fight.ts`.
 | `LIFT_TICKS`, `STANCH_TICKS`, `BIND_TICKS` | 20, 30, 20 | ticks | a fallen dwarf bleeds out in 50 to 100 |
 | `STAND_OVER_TICKS` | 150 | ticks | |
 | `TAKE_UNTIL` | 1700 | tick of the fight | |
-| `CARRY_DWARF` | 6 | weight | |
 | `TAKE_TICKS`, `ROCK_TAKE_TICKS`, `PRODUCT_TAKE_TICKS`, `CAGE_TICKS` | 10, 50, 100, 60 | ticks | |
 | `ROCK_LOOSE_PERCENT` | 33 | % | |
 

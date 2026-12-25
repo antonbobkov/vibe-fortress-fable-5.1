@@ -269,8 +269,8 @@
       "zinc"
     ],
     "count": [
-      4,
-      10
+      3,
+      8
     ],
     "permille": 500,
     "on": "heap"
@@ -290,7 +290,7 @@
     ],
     "count": [
       1,
-      4
+      3
     ],
     "permille": 300,
     "on": "heap"
@@ -306,7 +306,7 @@
     ],
     "count": [
       3,
-      8
+      6
     ],
     "permille": 500,
     "withAbove": true,

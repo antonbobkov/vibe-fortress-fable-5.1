@@ -45,7 +45,7 @@ export const SORTIE_WINTER_PERIL = 3;
 /** What a grown dwarf makes at home in a day, in marks: halls of 12 to 50 dwarves gained 3 to 7. The send screen holds a raid's goods against it. */
 export const HOME_DAY_WORTH = 5;
 /** Units of weight a dwarf in its kit carries home, and a grown tame animal of each species that carries. */
-export const CARRY_DWARF = 6;
+export const CARRY_DWARF = 10;
 export const BEAST_CARRIES: Readonly<Record<string, number>> = { mule: 30, camel: 40, yak: 25, horse: 20, reindeer: 15 };
 
 /** § The muster. They leave with those who have come after so many days, and are off the map in one more. */
