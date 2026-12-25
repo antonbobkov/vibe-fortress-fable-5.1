@@ -1,6 +1,8 @@
 # T-1662 — Nothing says that a forge wants an anvil, until the forge has been studied
 
-**Source:** [play-test 44](../../reports/audits/2026-12-25-playtest-44.md), finding 2 · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 44](../../../reports/audits/2026-12-25-playtest-44.md), finding 2 · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

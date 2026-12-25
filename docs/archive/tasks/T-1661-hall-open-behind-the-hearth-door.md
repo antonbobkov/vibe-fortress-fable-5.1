@@ -1,6 +1,8 @@
 # T-1661 — The alarm says nothing of a hall that lies open round a shut hearth room
 
-**Source:** [play-test 44](../../reports/audits/2026-12-25-playtest-44.md), finding 1 · **Severity:** high · **Size:** S · **Needs:** nothing; best together with T-1639 · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 44](../../../reports/audits/2026-12-25-playtest-44.md), finding 1 · **Severity:** high · **Size:** S · **Needs:** nothing; best together with T-1639 · **Status:** open
 
 ## What was seen
 

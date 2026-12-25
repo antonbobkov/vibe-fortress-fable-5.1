@@ -1,6 +1,8 @@
 # T-1664 — The hall smelts its first bar and nobody says so
 
-**Source:** [play-test 44](../../reports/audits/2026-12-25-playtest-44.md), finding 5 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 44](../../../reports/audits/2026-12-25-playtest-44.md), finding 5 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
