@@ -30,6 +30,7 @@ import { PATIENT_SUMMON_PRIORITY } from '@systems/jobs/constants';
 import type { CombatReader } from '@systems/combat/reader';
 import { HARMLESS_FIGHT_TICKS, PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { fleeSource, stepFled } from '@systems/combat/fled';
+import { standsBy } from '@systems/combat/stand-by';
 import { hasShotToHand, hostileReaches, soldierReaches, walksTo } from '@systems/combat/threats';
 
 /** "Idle dwarves are shown as 'No job' in the units panel." */
@@ -820,6 +821,9 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
       delete b.watchSince;
       delete b.watchLeft;
     } else if (b.watchSince === undefined) b.watchSince = ctx.tick;
+    // T-1603: who stands by the squad's wounded begins a watch of its own there.
+    const stoodSince = standsBySince(ctx, id);
+    if (b.watchSince !== undefined && b.watchSince < stoodSince) b.watchSince = stoodSince;
     // T-1555: by turns, and not while a raid is near: a raider on the stair above is out of sight, and all began their watch with the alert.
     let raidMemo: boolean | undefined;
     const raid = (): boolean => (raidMemo ??= raiderNear(ctx, id));
@@ -932,12 +936,20 @@ export function onWatch(ctx: TickContext, id: EntityId, alert?: string): boolean
   if (!ctx.readers.has('16')) return false;
   const combat = ctx.readers.of<CombatReader>('16');
   const squad = combat.squadOf(id);
+  // T-1603: standing by the squad's wounded holds a soldier as an order does.
+  if (standsBySince(ctx, id) >= 0) return true;
   if ((alert ?? combat.alert()) === 'calm') {
     const order = squad?.orders[0];
     return order?.kind === 'kill' && squad?.stance !== 'hold' && canGoTo(ctx, id, order.targetId);
   }
   return squad !== undefined &&
     (squad.station !== null || (squad.patrol !== null && squad.patrol.length > 0) || squad.orders.length > 0);
+}
+
+/** Since when the soldier stands by its squad's wounded (16 § Squads, T-1603); -1 while it does not. */
+function standsBySince(ctx: TickContext, id: EntityId): number {
+  const squad = ctx.readers.has('16') ? ctx.readers.of<CombatReader>('16').squadOf(id) : undefined;
+  return squad?.standBy !== undefined && standsBy(ctx.readers, squad, id) ? squad.standBy.since : -1;
 }
 
 /** Whether a soldier can set out for a creature: it is on the map, and the soldier can walk to it or it flies. */

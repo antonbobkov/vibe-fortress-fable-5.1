@@ -79,6 +79,9 @@ export const COVER_RETURN_TICKS = 300;
 /** § Squads, going together: the longest the first within sight of a kill order's creature wait for the others (*unmeasured*). */
 export const MUSTER_WAIT_TICKS = 200;
 
+/** § Squads, standing by the wounded: how near its wounded a squad stands (*unmeasured*). */
+export const STAND_BY_TILES = 2;
+
 /** A creature under a `flee` effect walks to a tile this far from the effect's source (25 § Effects). */
 export const FLEE_EFFECT_TILES = 12;
 /** `16`: Added to a kit score for each trait point of an artifact the kit look may take. */

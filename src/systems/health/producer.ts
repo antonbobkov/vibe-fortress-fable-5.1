@@ -344,6 +344,12 @@ export class HealthProducer implements JobProducer {
         const carry = sink.byKey(carryKey);
         // In its carrier's arms at the bed, it is being laid down.
         const held = carry !== undefined && carry.workerId !== 0 && carry.data['lifted'] === true;
+        // 16 § Squads, standing by the wounded: a comrade beside it carries it, and nobody else sets out.
+        const standBy = entities.get(entities.get(patientId, C.Soldier)?.squadId ?? 0, C.Squad)?.standBy;
+        const comrade = standBy?.memberId === patientId ? standBy.bearerId ?? 0 : 0;
+        if (carry !== undefined && !held && carry.workerId !== 0 && comrade !== 0 && carry.workerId !== comrade) sink.cancelKey(carryKey, 'comrade_carries');
+        else if (carry !== undefined && !held && comrade !== 0) carry.data['assignedWorker'] = comrade;
+        else if (carry !== undefined && !held) delete carry.data['assignedWorker'];
         if (!b.conscious && bedTile >= 0 && (currentTile !== bedTile || held)) {
           // The bed it was going to is gone or given up: the carry goes on to its new one.
           if (carry !== undefined) carry.data['bedTile'] = bedTile;
@@ -356,7 +362,7 @@ export class HealthProducer implements JobProducer {
               target: { kind: 'entity', ref: patientId },
               workTile: 'at',
               priority: 1,
-              data: { patient: patientId, bedTile, excludeWorker: patientId },
+              data: { patient: patientId, bedTile, excludeWorker: patientId, ...(comrade === 0 ? {} : { assignedWorker: comrade }) },
             });
           }
         } else if (carry !== undefined) {

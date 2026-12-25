@@ -20,6 +20,7 @@ import { placesNotPast, supplyPlaces } from '@systems/dwarves/foe-ground';
 import { shelterArea, type ShelterArea } from '@systems/dwarves/shelter';
 import { AMMO_FETCH } from '@systems/foraging/constants';
 import { CARE_PARTY_MIN } from '@systems/health/constants';
+import { medicNear } from '@systems/health/wounds';
 import { choose, effectivePriority, estDistance, type Candidate } from './assign';
 import {
   ASSIGN_WORKERS_PER_TICK,
@@ -444,9 +445,9 @@ export class JobBoard implements JobsApi, JobSink {
     return job !== undefined && job.workerId === workerId && isLifted(job) ? job.target.ref : 0;
   }
 
-  /** Whether somebody is at the patient's bandage this moment: a carrier waits for it, before it lifts and on the way. */
+  /** Whether somebody is at the patient's bandage this moment, or almost there with it: a carrier waits for it, before it lifts and on the way. */
   beingBandaged(patientId: EntityId): boolean {
-    return this.byKey(`stop_bleeding:${patientId}`)?.state === 'working';
+    return this.byKey(`stop_bleeding:${patientId}`)?.state === 'working' || medicNear(this.readers, patientId);
   }
 
   /** The carrier takes the patient up: it is on the carrier's tile from now on, and the treatments under way on it follow it. */

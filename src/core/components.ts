@@ -533,6 +533,12 @@ export interface Squad {
    * within sight, and whether it has gone in (`closed`), after which it waits no more. Absent: nobody is there yet.
    */
   muster?: { targetId: EntityId; since: Tick; closed?: true };
+  /**
+   * `16` § Squads, standing by the wounded: the member who lies out in the open, the tick the squad began to stand by,
+   * who of it carries him home, and whether it stands by no more (`over`: the watch is out, or a new order came).
+   * Absent: nobody of the squad lies out.
+   */
+  standBy?: { memberId: EntityId; since: Tick; bearerId?: EntityId; over?: true };
 }
 
 export interface Party {

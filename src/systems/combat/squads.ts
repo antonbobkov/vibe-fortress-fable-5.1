@@ -13,10 +13,11 @@ import type { ReaderSetLike, TickContext } from '@core/system';
 import type { Alert, EntityId, TileIndex } from '@core/types';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { PathingReader } from '@core/readers';
-import { PERCEPTION_RADIUS } from './constants';
+import { PERCEPTION_RADIUS, STAND_BY_TILES } from './constants';
 import { shotAtSquads, stepCover, type Posted } from './cover';
 import { isCreatureHostile } from './factions';
 import { gathersFor, nearPrey, stepMuster } from './muster';
+import { carriesHome, standsBy, stepStandBy } from './stand-by';
 import { hasShotToHand, soldierReaches } from './threats';
 import { weaponOf } from './melee';
 import type { TargetManager } from './targets';
@@ -65,14 +66,21 @@ function memberOnDuty(entities: EntityStore, registry: Registry | undefined, squ
   return goesToKill(entities, registry, id, readers, out);
 }
 
+/**
+ * `memberOnDuty`, and § Squads, standing by the wounded: whoever is out and stands by stays on duty, though the
+ * squad's kills are done, and the one who carries the wounded home is off it, whatever the alert.
+ */
 export function updateSquadDuty(entities: EntityStore, alert: Alert, registry?: Registry, readers?: ReaderSetLike): void {
   for (const squadId of entities.with(C.Squad)) {
     const squad = entities.get(squadId, C.Squad);
     if (squad === undefined) continue;
+    const hurt = readers !== undefined && squad.members.some((m) => entities.has(m, C.Patient));
     for (const memberId of squad.members) {
       const soldier = entities.get(memberId, C.Soldier);
       if (soldier !== undefined) {
-        const onDuty = memberOnDuty(entities, registry, squad, alert, memberId, readers, soldier.onDuty);
+        const stays = hurt && carriesHome(readers, squad, memberId) ? false
+          : soldier.onDuty && squad.standBy !== undefined && (readers === undefined || standsBy(readers, squad, memberId)) ? true : null;
+        const onDuty = stays ?? memberOnDuty(entities, registry, squad, alert, memberId, readers, soldier.onDuty);
         if (soldier.onDuty !== onDuty) {
           entities.add(memberId, C.Soldier, { ...soldier, onDuty });
         }
@@ -555,6 +563,10 @@ export function stepSquads(
   const entities = ctx.world.entities;
   const map = ctx.world.map;
 
+  for (const squadId of entities.with(C.Squad)) {
+    const squad = entities.get(squadId, C.Squad);
+    if (squad !== undefined) stepStandBy(ctx, squad, alert, targets);
+  }
   updateSquadDuty(entities, alert, ctx.registry, ctx.readers);
   holdPosts.clear();
   const shotAt = shotAtSquads(ctx, targets);
@@ -591,7 +603,10 @@ export function stepSquads(
     const currentOrder = squad.orders.length > 0 ? squad.orders[0] : undefined;
 
     // § Squads, going together: who is within sight of a kill order's creature and holds back for the others.
-    const waiting = currentOrder?.kind === 'kill' ? stepMuster(ctx, squad, currentOrder.targetId, targets) : null;
+    // § Squads, standing by the wounded: a kill order waits while its creature is out of his sight.
+    const wounded = squad.standBy === undefined || squad.standBy.over === true ? 0 : squad.standBy.memberId;
+    const killWaits = wounded !== 0 && currentOrder?.kind === 'kill' && !nearPrey(entities, wounded, currentOrder.targetId);
+    const waiting = currentOrder?.kind === 'kill' && !killWaits ? stepMuster(ctx, squad, currentOrder.targetId, targets) : null;
     if (currentOrder?.kind !== 'kill' && squad.muster !== undefined) delete squad.muster;
 
     // § Squads, giving ground: where a squad on hold stands while a foe it cannot answer shoots at it.
@@ -619,6 +634,8 @@ export function stepSquads(
       // or to give a target, a kill target included; the squad resumes control on its return to duty.
       if (!followsSquad(entities, m)) continue;
 
+      const stands = wounded !== 0 && standsBy(ctx.readers, squad, m);
+
       // § Targeting, a breaker at work (T-839): with no kill order, a soldier whose launcher reaches
       // a hostile breaking a door or wall shoots it first, leaving a held target that is not one
       // and not at arm's length.
@@ -634,9 +651,12 @@ export function stepSquads(
 
       // If already has an active target, keep engaging. A `hold` soldier with no kill order notes its
       // post: 16's attack step walks it back there while it cannot strike the target (§ Squads, T-502).
+      // One that stands by the wounded lets go a foe that is out of his sight and goes for nobody.
+      if (stands && targets.targetOf(m) !== 0 && !nearPrey(entities, wounded, targets.targetOf(m)) &&
+        entities.get(targets.targetOf(targets.targetOf(m)), C.Creature)?.faction !== 'fortress') targets.clearTarget(m);
       const activeTarget = targets.targetOf(m);
       if (activeTarget !== 0) {
-        if (soldier.stance === 'hold' && currentOrder?.kind !== 'kill') {
+        if (!stands && soldier.stance === 'hold' && currentOrder?.kind !== 'kill') {
           const post = cover?.get(m) ?? fixedPost(ctx, squadId, squad, m, tileM, alert, currentOrder);
           if (post !== null) holdPosts.set(m, post);
         }
@@ -645,7 +665,7 @@ export function stepSquads(
 
       // Kill order takes precedence. A target out of perception is walked toward, since the
       // targeting of 16 drops a target beyond perception (§ Squads).
-      if (currentOrder && currentOrder.kind === 'kill' && entities.alive(currentOrder.targetId)) {
+      if (currentOrder && currentOrder.kind === 'kill' && !(stands && killWaits) && entities.alive(currentOrder.targetId)) {
         if (waiting?.has(m) === true) {
           ctx.world.services.movement?.stopWalking(m);
           continue;
@@ -700,6 +720,13 @@ export function stepSquads(
       }
 
       // No hostile in perception that it can come at: execute squad positioning
+      const by = stands ? entities.get(wounded, C.Position) : undefined;
+      if (by !== undefined) {
+        if (by.z !== posM.z || Math.max(Math.abs(by.x - posM.x), Math.abs(by.y - posM.y)) > STAND_BY_TILES) {
+          ctx.world.services.movement?.walkTo(m, map.index(by.x, by.y, by.z), 'combat', ctx);
+        } else ctx.world.services.movement?.stopWalking(m);
+        continue;
+      }
 
       let destTile: TileIndex | null = null;
       if (currentOrder?.kind === 'patrol') {

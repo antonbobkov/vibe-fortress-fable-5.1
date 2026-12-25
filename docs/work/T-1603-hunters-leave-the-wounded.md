@@ -17,3 +17,30 @@ Each rule was right by itself: a bleeding dwarf far from the hall lies still, a 
 ## Done when
 
 The save, run again, ends without a medic killed on the way to a wounded hunter whose comrades were fit, and a test holds a squad beside its wounded.
+
+## Decision
+
+The squad stands by him, and he goes to meet the medic.
+
+- While one of a squad that is out lies hurt in the open, his fit comrades stay within two tiles of him, order done or not. A kill order waits while its creature is out of his sight. It ends when he is bandaged and awake, under a roof or in somebody's arms, after one watch, on a new order, and at once for a raid or a `hearth` alert.
+- Out cold, he is carried to his bed by the first comrade beside him. Only that one sets out for him, and the rest are free.
+- Standing by was not enough: a serious cut kills in some 700 to 900 ticks, and the medic needs about 700 to the hunting ground. So a soldier whose squad stands by him does not lie and wait. He sets out for his bed, and lies still once the medic is within ten tiles with the bandage in hand.
+- That last part holds for every bleeding patient on its way to its bed. Before, a patient walked past its medic and died at the hall door with her behind it.
+- No gate on the medic: she goes as before. Either the squad stands where she goes, or he comes to her.
+- The panel says "3 standing by Ragnvald T.", "1 carrying Ragnvald T. home" and "1 wounded, outdoors" (it said "in hospital" of one lying in the snow).
+
+## Figures
+
+The order to kill all four wolves of `A12-wolves`, 3,500 ticks, from 20 starts (the save played on 0 to 450 ticks first); dead dwarves in all, and in brackets those not of the squad.
+
+| Rule | Dead |
+|---|---|
+| before | 47 (4) |
+| stand by and carry only | 43 (2) |
+| and go to meet the medic | 32 (2) |
+| and lie still when she is near (kept) | 29 (2) |
+
+- The two outside the squad were not on their way to a wounded hunter: a medic was butchering the first wolf among the others, and a hauler was on her way back from the hunting ground.
+- 17 of the 29 died within 350 ticks of the wound, several serious cuts at once. No medic can be in time for those.
+- `A14-revenge`, 10 starts: 20 dead before and 20 after, no gain. There too the dead had several serious wounds.
+- When a wolf is in his sight his comrades fight it while he walks on, so he can be a dozen tiles ahead of them.
