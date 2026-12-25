@@ -41,3 +41,25 @@ export const SORTIE_WINTER_PERIL = 3;
 /** Units of weight a dwarf in its kit carries home, and a grown tame animal of each species that carries. */
 export const CARRY_DWARF = 6;
 export const BEAST_CARRIES: Readonly<Record<string, number>> = { mule: 30, camel: 40, yak: 25, horse: 20, reindeer: 15 };
+
+/** § The muster. They leave with those who have come after so many days, and are off the map in one more. */
+export const MUSTER_DAYS = 2;
+export const MARCH_DAYS = 1;
+/** One is there within so many tiles of its place; looked at every so many ticks. */
+export const MUSTER_REACH = 2;
+export const MUSTER_LOOK_TICKS = 10;
+/** § The fight, sealed. So many ticks after they left its end is written. */
+export const SEAL_TICKS = 1200;
+/** § Coming home. The runner is so many days ahead, where the walk home is at least this long. */
+export const RUNNER_DAYS_AHEAD = 2;
+export const RUNNER_MIN_ROAD = 3;
+/** Days after the day due: the hall worries, one animal comes back alone, and the raid is counted lost. */
+export const OVERDUE_DAYS = 3;
+export const STRAY_DAYS = 5;
+export const LOST_DAYS = 10;
+/** The most rolls for infection an open wound gets for the road, one a day. */
+export const ROAD_INFECTION_ROLLS = 5;
+/** Years a place stands empty that nobody takes again. */
+export const EMPTY_FOR_GOOD = 10_000;
+/** The last so many raids are kept with all that their fights can be fought again from. */
+export const TALES_KEPT = 12;

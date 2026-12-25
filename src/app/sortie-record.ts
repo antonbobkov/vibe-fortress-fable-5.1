@@ -3,12 +3,13 @@
  * real fight's and its trials' alike, so that they differ in their seed and in nothing else.
  */
 
+import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
-import type { PocketHolder, PocketInput } from '@core/pocket';
+import type { PocketHolder, PocketInput, PocketWork } from '@core/pocket';
 import { fightSeed, trialSeed, type WorstCase } from '@core/reckoning';
 import { RngStream, seedFor } from '@core/rng';
-import type { Tick } from '@core/types';
-import type { Holders, SortieOrder, SortiesReader, TurnBack } from '@systems/sorties';
+import type { EntityId, Tick } from '@core/types';
+import { carries, type Holders, type SortieOrder, type SortiesReader, type TurnBack } from '@systems/sorties';
 import type { HeadlessGame } from './headless';
 import { partyOf } from './pocket';
 import type { TrialSource } from './trial-runner';
@@ -28,6 +29,18 @@ const sorties = (hall: HeadlessGame): SortiesReader => hall.world.readers.of<Sor
 const inTheirDen = (holders: readonly Holders[]): PocketHolder[] =>
   holders.flatMap(({ species, n }) => Array.from({ length: n }, (): PocketHolder => ({ kind: 'beast', species, asleep: true })));
 
+/** What each hand is along for: the best of the three skills a raid has a use for; none of them, and it only carries. */
+function worksOf(hall: HeadlessGame, hands: readonly EntityId[]): { id: EntityId; work: PocketWork }[] {
+  const skills = hall.registry.table('skills');
+  return hands.flatMap((id) => {
+    const level = (work: PocketWork): number => hall.world.entities.get(id, C.Skills)?.level[skills.index(WORK_SKILL[work])] ?? 0;
+    const best = (Object.keys(WORK_SKILL) as PocketWork[]).reduce((a, b) => (level(b) > level(a) ? b : a));
+    return level(best) === 0 ? [] : [{ id, work: best }];
+  });
+}
+
+const WORK_SKILL: Readonly<Record<PocketWork, string>> = { medic: 'medicine', miner: 'mining', handler: 'animal_care' };
+
 /** How often the hall has sent a party to fight at a place, this one counted. */
 export function visitOf(hall: HeadlessGame, place: string): number {
   return 1 + sorties(hall).sent().filter((s) => s.order.place === place && s.order.way !== 'scout' && s.left !== undefined).length;
@@ -35,20 +48,25 @@ export function visitOf(hall: HeadlessGame, place: string): number {
 
 /**
  * The real fight of an order, for the party as it stands in the hall now and there at `arrive`. Null for scouts,
- * who fight nobody, and for a place the hall has not heard of.
+ * who fight nobody, and for a place the hall has not heard of. `left`: the fighters who stepped off the map, when
+ * they have; before that, those of the squads who can go.
  */
-export function sortieRecord(hall: HeadlessGame, order: SortieOrder, arrive: Tick, visit: number): PocketInput | null {
+export function sortieRecord(hall: HeadlessGame, order: SortieOrder, arrive: Tick, visit: number, left?: readonly EntityId[]): PocketInput | null {
   const reader = sorties(hall);
   const place = reader.place(order.place);
   if (place === undefined || order.way === 'scout') return null;
-  const { goes } = reader.check(order);
+  const goes = left ?? reader.check(order).goes;
   const { seed } = hall.world;
   return {
     version: 1,
     seed: fightSeed(seed, order.place, visit),
     ground: { kind: 'cave', seed: `${hall.worldMap?.seed ?? seed}|${order.place}` },
     startTick: arrive,
-    party: partyOf(hall, order.squads, order.hands, (id) => goes.includes(id)),
+    party: {
+      ...partyOf(hall, order.squads, order.hands, (id) => goes.includes(id)),
+      works: worksOf(hall, order.hands),
+      beasts: order.beasts.map((id) => ({ id, carries: carries({ entities: hall.world.entities, registry: hall.registry, tick: hall.tick }, id) })),
+    },
     holders: inTheirDen(reader.holders(order.place)),
     turnBack: turnBackAt(order.turnBack, goes.length + order.hands.length),
     way: order.way,

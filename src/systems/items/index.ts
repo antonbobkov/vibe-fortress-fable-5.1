@@ -334,7 +334,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       ctx.register.announcement(event, { severity, stringKey: event === 'ArtifactGained' ? 'announce.artifact.gained' : 'announce.artifact.lost', keyField: 'how', oneOf: { field: 'how', values } });
     artifactLine('ArtifactGained', 'alert', ['vault', 'taken', 'regained']);
     artifactLine('ArtifactGained', 'note', ['bought', 'found']);
-    artifactLine('ArtifactLost', 'alert', ['stolen', 'looted', 'carried_off', 'destroyed']);
+    artifactLine('ArtifactLost', 'alert', ['stolen', 'looted', 'carried_off', 'destroyed', 'left_abroad']);
     artifactLine('ArtifactLost', 'note', ['sold', 'gifted']);
     // 16 § Bearing an artifact: one its bearer no longer holds, by no order; an order is told by the view it was given in.
     ctx.register.announcement('BearerSet', { severity: 'alert', stringKey: 'announce.artifact.fell', keyField: 'fell', oneOf: { field: 'fell', values: ['death', 'dropped'] } });

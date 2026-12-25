@@ -62,6 +62,7 @@ import { MagicSystem } from '@systems/magic';
 import { SortiesSystem } from '@systems/sorties';
 import { generate as generateWorld, type RegionRecord, type RuinRecord, type WorldMap } from '@systems/worldgen';
 import { WORLD_SIZE_STANDARD } from '@core/constants';
+import { sortiePort } from './sortie-port';
 
 /** `acceptance-tests.md`: the `flat-test` surface. */
 export const FLAT_TEST_SURFACE_Z = 32;
@@ -400,6 +401,9 @@ export class HeadlessGame {
     for (const system of systems) this.world.addSystem(system);
     this.terrain = (systems.find((s) => s instanceof TerrainSystem) as TerrainSystem | undefined) ?? null;
     this.world.init({ loading: options.loading === true });
+    // 27 § The fight: a raid of the hall's is fought on a second world, which only the app can make.
+    const sorties = systems.find((s) => s instanceof SortiesSystem) as SortiesSystem | undefined;
+    if (sorties !== undefined) sorties.port = sortiePort(this);
     const terrain = this.terrain;
     if (terrain !== null) {
       this.pathing.graph.hooks.forbidden = (i) => terrain.core.isForbidden(i);

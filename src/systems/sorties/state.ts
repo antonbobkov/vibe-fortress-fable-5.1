@@ -1,8 +1,9 @@
 /** System 27's saved state: `04-implementation/schemas/system-state.md` § SortiesState. */
 
-import type { EntityId, Tick } from '@core/types';
+import type { PocketInput, PocketResult } from '@core/pocket';
+import type { EntityId, Tick, TileIndex } from '@core/types';
 import type { HeldGood } from './holds';
-import type { SortieOrder, SortieState } from './order';
+import type { SortieOrder, SortieState, SortieTold, SortieView } from './order';
 
 /** How well the hall knows a place, the least first. */
 export const KNOWINGS = ['rumoured', 'known', 'scouted'] as const;
@@ -31,9 +32,16 @@ export interface HeardPlace {
   from: PlaceSource;
   /** The traders' people. */
   civ?: string;
-  /** When scouts last looked it over. */
+  /** When scouts, or a party that fought there, last looked it over. */
   scouted?: Tick;
+  /** How often a party of the hall has gone there to fight; absent: never. */
+  visits?: number;
+  /** Nobody holds it before this tick: the hall has won there. */
+  emptyUntil?: Tick;
 }
+
+/** Why an order was called off: the player's word, too few who came, a hostile party, no supplies left, no way off the map. */
+export type CancelWhy = 'player' | 'too_few' | 'threat' | 'short_supplies' | 'no_way';
 
 /** A raid of the hall's own, from its order to its end. */
 export interface Sortie {
@@ -47,8 +55,23 @@ export interface Sortie {
   beasts: EntityId[];
   /** Meals and drinks for the road. */
   supplies: { meals: number; drinks: number };
+  /** When its state began. */
+  since: Tick;
+  /** While they are on the map and called: where each of them is to stand. */
+  stands?: [EntityId, TileIndex][];
+  /** The tile of the map's edge they leave by and come home by. */
+  gate?: TileIndex;
   left?: Tick;
   due?: Tick;
+  /** What the fight is fought from, copied as they left; absent for scouts and for a place nobody held. */
+  input?: PocketInput;
+  /** Its end, sealed a day after they left. The hall has not heard of it before `told`, `runner` or `overdue` says so. */
+  result?: PocketResult;
+  runner?: NonNullable<SortieView['runner']>;
+  overdue?: true;
+  /** The animal that came back alone. */
+  stray?: EntityId;
+  told?: SortieTold;
 }
 
 export interface SortiesStateV1 {

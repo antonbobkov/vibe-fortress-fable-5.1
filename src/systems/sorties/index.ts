@@ -2,8 +2,8 @@
  * The hall's raids on far places: `02-systems/27-sorties.md`. A player reads "our raid"; the code says
  * *sortie*, and no id of this system holds the word raid, which is 18's.
  *
- * Order 27, last. It has no work of its own each tick: it hears of places when a caravan reaches a
- * depot. The places themselves are found from the world's record, which it reads and never changes;
+ * Order 27, last. It hears of places when a caravan reaches a depot, and each tick it moves the one raid
+ * that is not over along its road (`road.ts`); with none out it does nothing. The places themselves are found from the world's record, which it reads and never changes;
  * a world without one (a test fixture, a scenario) has none.
  */
 
@@ -14,17 +14,22 @@ import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import type { EventType } from '@core/event-types';
 import type { GameEvent } from '@core/events';
 import type { Registry } from '@core/registry';
+import { serializeValue } from '@core/serialize';
 import { BaseSystem, type InitContext, type TickContext } from '@core/system';
-import type { Civ, Tick } from '@core/types';
+import { C } from '@core/components';
+import type { RngStream } from '@core/rng';
+import type { Civ, Edge, EntityId, Tick } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark/spec';
 import { sizeBandOf } from '@systems/threats/reader';
 import { wayTo, type WorldMap } from '@systems/worldgen';
-import { PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST } from './constants';
+import { PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, TALES_KEPT } from './constants';
 import { caveBeast, placeHolders, placeStrength, type Holders } from './holders';
 import { drawHolds, goodWorth } from './holds';
 import { HOME_CAVE, placeKey, placesInReach, settledBy, type PlaceInReach } from './places';
-import type { SortieOrder, SortieView } from './order';
+import type { AwayView, SortieOrder, SortieView } from './order';
+import type { SortiePort } from './port';
 import type { PlaceView, SortiesReader } from './reader';
+import { Road } from './road';
 import { checkOrder, choices, orderOf, type SortieHall } from './rules';
 import { KNOWINGS, type HeardPlace, type Knowing, type PlaceSource, type Sortie, type SortiesStateV1 } from './state';
 import { placeKind } from './tables';
@@ -34,13 +39,14 @@ export { caveBeast, caveBeasts, foundStrength, placeHolders, placeStrength, plac
 export { drawHolds, goodWorth, type HeldGood } from './holds';
 export { builtKinds, drawnPlaces, placeKey, placesInReach, settledBy, type Place, type PlaceInReach } from './places';
 export * from './order';
+export type { Departure, Fight, SortiePort } from './port';
 export type { PlaceView, SortiesReader } from './reader';
 export { carries, drinksFor, mealsFor, tripDays } from './rules';
-export type { HeardPlace, Knowing, PlaceSource, Sortie, SortiesStateV1 } from './state';
+export type { CancelWhy, HeardPlace, Knowing, PlaceSource, Sortie, SortiesStateV1 } from './state';
 export { placeHolds, placeKind, placeKinds, type HoldRow, type HoldWhat, type PlaceKindRow } from './tables';
 
 export interface SortiesOptions {
-  readonly spec: Pick<LocalMapSpec, 'regionId'> & { readonly peril?: number };
+  readonly spec: Pick<LocalMapSpec, 'regionId' | 'seaEdges'> & { readonly peril?: number };
   readonly world?: WorldMap | null;
 }
 
@@ -60,6 +66,11 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   private readonly map: WorldMap | null;
   private readonly hall: number;
   private readonly peril: number;
+  private readonly seaEdges: readonly Edge[];
+  /** The app's: how a fight is fought (`port.ts`). Without it every place is found empty. */
+  port: SortiePort | null = null;
+  private readonly road: Road;
+  private rngRef: RngStream | null = null;
   /** By key, in the order they were heard of. */
   private readonly heard = new Map<string, HeardPlace>();
   private sorties: Sortie[] = [];
@@ -73,11 +84,23 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     this.map = options.world ?? null;
     this.hall = options.spec.regionId;
     this.peril = options.spec.peril ?? 0;
+    this.seaEdges = options.spec.seaEdges ?? [];
+    const own = (): SortiesSystem => this;
+    this.road = new Road({
+      place: (key) => this.heard.get(key) as HeardPlace,
+      holders: (place, tick) => this.holdersOf(place, tick),
+      way: (place) => wayTo(this.map?.size ?? 1, this.hall, place.region),
+      seaEdges: this.seaEdges,
+      get port() { return own().port; },
+      scouted: (place, ctx) => this.learn(place, 'scouted', 'scouts', ctx),
+      get rng() { return own().rngRef as RngStream; },
+    });
   }
 
   override init(ctx: InitContext): void {
     this.registryRef = ctx.registry;
     this.ctxRef = ctx;
+    this.rngRef = ctx.rng;
     ctx.register.panel({ id: 'sorties', title: 'Our raids', hotkey: 'r' });
     this.now = () => ctx.world.calendar.tick;
     ctx.register.announcement('PlaceLearned', {
@@ -86,10 +109,23 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       keyField: 'known',
       stringKey: 'announce.place_learned',
     });
+    const line = (type: EventType, severity: 'note' | 'alert', stringKey: string, more: { readonly keyField?: string; readonly oneOf?: { readonly field: string; readonly values: readonly string[] } } = {}): void =>
+      ctx.register.announcement(type, { severity, category: 'abroad', stringKey: `announce.sortie.${stringKey}`, ...more });
+    line('SortieMustering', 'note', 'mustering', { oneOf: { field: 'way', values: ['storm', 'sneak'] } });
+    line('SortieCancelled', 'note', 'cancelled', { keyField: 'why' });
+    line('SortieLeft', 'note', 'left', { keyField: 'way' });
+    line('SortieRunner', 'alert', 'runner', { keyField: 'outcome' });
+    line('SortieWaiting', 'note', 'waiting');
+    // What the scouts saw is `PlaceLearned`'s to tell.
+    line('SortieReturned', 'alert', 'home', { keyField: 'outcome', oneOf: { field: 'outcome', values: ['won', 'slipped_out', 'turned_back', 'empty'] } });
+    line('SortieOverdue', 'alert', 'overdue');
+    line('SortieLost', 'alert', 'lost');
+    line('StrayCameHome', 'note', 'stray');
   }
 
-  override tick(): void {
-    // Everything here comes of an event.
+  override tick(ctx: TickContext): void {
+    const sortie = this.live();
+    if (sortie !== undefined) this.road.tick(sortie, ctx);
   }
 
   override handle(event: GameEvent, ctx: TickContext): void {
@@ -122,7 +158,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
 
   override applyCommand(cmd: Command, ctx: TickContext): CommandResult {
     if (cmd.type === 'SendSortie') return this.send(orderOf(cmd), ctx);
-    if (cmd.type === 'CancelSortie') return this.cancel(cmd['sortieId']);
+    if (cmd.type === 'CancelSortie') return this.cancel(cmd['sortieId'], ctx);
     return reject('not_found');
   }
 
@@ -131,26 +167,34 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const check = checkOrder(this.rulesHall(), order);
     const refusal = check.refusals[0];
     if (refusal !== undefined) return reject(refusal.reason);
-    this.sorties.push({
-      id: this.sorties.length + 1, order, state: 'mustering', ordered: ctx.tick, members: [...check.goes], hands: [...order.hands].sort((a, b) => a - b),
+    // An old raid is remembered by how it ended; what its fight can be fought again from is kept for the last few.
+    for (const old of this.sorties.slice(0, Math.max(0, this.sorties.length + 1 - TALES_KEPT))) {
+      delete old.input;
+      delete old.result;
+    }
+    const sortie: Sortie = {
+      id: this.sorties.length + 1, order, state: 'mustering', ordered: ctx.tick, since: ctx.tick, members: [...check.goes], hands: [...order.hands].sort((a, b) => a - b),
       beasts: [...order.beasts].sort((a, b) => a - b), supplies: { meals: check.supplies.meals.needs, drinks: check.supplies.drinks.needs },
-    });
+    };
+    this.sorties.push(sortie);
+    this.road.muster(sortie, ctx);
     return OK;
   }
 
-  private cancel(id: unknown): CommandResult {
+  private cancel(id: unknown, ctx: TickContext): CommandResult {
     const sortie = this.sorties.find((s) => s.id === id);
     if (sortie === undefined) return reject('not_found');
     if (sortie.state !== 'mustering' && sortie.state !== 'leaving') return reject('precondition_failed');
-    sortie.state = 'cancelled';
+    this.road.cancel(sortie, 'player', ctx);
     return OK;
   }
 
   private sortieView(sortie: Sortie): SortieView {
-    const { id, order, state, members, hands, beasts, supplies, ordered, left, due } = sortie;
+    const { id, order, state, members, hands, beasts, supplies, ordered, left, due, overdue, runner, told } = sortie;
     return {
       id, order, state, members: [...members], hands: [...hands], beasts: [...beasts], supplies: { ...supplies }, ordered,
-      ...(left === undefined ? {} : { left }), ...(due === undefined ? {} : { due }),
+      ...(left === undefined ? {} : { left }), ...(due === undefined ? {} : { due }), ...(overdue === undefined ? {} : { overdue }),
+      ...(runner === undefined ? {} : { runner: structuredClone(runner) }), ...(told === undefined ? {} : { told: structuredClone(told) }),
     };
   }
 
@@ -227,6 +271,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   }
 
   private holdersOf(place: HeardPlace, tick: Tick): readonly Holders[] {
+    if ((place.emptyUntil ?? 0) > tick) return [];
     return placeHolders(place, this.strengthOf(place, tick), this.map?.regions[place.region], this.registry);
   }
 
@@ -302,8 +347,15 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
         return sortie === undefined ? undefined : this.sortieView(sortie);
       },
       sent: () => this.sorties.map((s) => this.sortieView(s)),
-      awayAt: () => undefined,
+      awayAt: (id) => this.awayAt(id),
+      marchTile: (id) => this.road.marchTile(this.live(), id),
     };
+  }
+
+  private awayAt(id: EntityId): AwayView | undefined {
+    const away = this.ctxRef?.world.entities.get(id, C.Away);
+    const sortie = away === undefined ? undefined : this.sorties.find((s) => s.id === away.sortieId);
+    return sortie === undefined ? undefined : { sortieId: sortie.id, place: sortie.order.place, until: sortie.due ?? 0 };
   }
 
   serialize(): SortiesStateV1 {
@@ -315,6 +367,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     if (this.registryRef === null) this.init(ctx);
     this.heard.clear();
     for (const place of state.places ?? []) this.heard.set(placeKey(place), { ...place });
-    this.sorties = structuredClone(state.sorties ?? []);
+    // The copies a fight is fought from hold the save's form of components, which a load has made live: back to it.
+    this.sorties = serializeValue(state.sorties ?? []) as Sortie[];
+    this.road.forget();
   }
 }

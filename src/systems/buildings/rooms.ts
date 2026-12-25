@@ -580,7 +580,8 @@ export class RoomStore {
     };
     const waiting = e
       .with(C.Title, C.Creature)
-      .filter((id) => this.isDwarf(id) && !owners.has(id))
+      // One away with a raid keeps the room it has, and is given one when it is home (27 § Being away).
+      .filter((id) => this.isDwarf(id) && !owners.has(id) && !e.has(id, C.Away))
       .sort((a, b) => rank(a) - rank(b) || this.host.mood(a) - this.host.mood(b) || a - b);
     for (let k = 0; k < free.length && k < waiting.length; k += 1) this.setOwner(free[k] as EntityId, waiting[k] as EntityId, true);
   }

@@ -63,8 +63,8 @@ export interface SortieHall {
   out(): string | undefined;
 }
 
-const FOOD = { edible: true } as const;
-const DRINK = { category: 'drink' } as const;
+export const FOOD = { edible: true } as const;
+export const DRINK = { category: 'drink' } as const;
 
 /** Meals for `dwarves` over `days`, on the road or at home (10's own rates). */
 export const mealsFor = (dwarves: number, days: number): number => Math.ceil((dwarves * days) / SORTIE_MEAL_DAYS);
@@ -185,7 +185,7 @@ export function checkOrder(hall: SortieHall, order: SortieOrder): SortieCheck {
   const days = tripDays(place?.travel ?? 0);
   if (place !== undefined && winterCloses(hall, place, days.total)) refusals.push({ reason: 'winter_closed' });
 
-  const atHome = readers.of<DwarvesReader>('10').population() - people.length;
+  const atHome = readers.of<DwarvesReader>('10').list().length - people.length;
   const count = (needs: number, has: number, keep: number): SupplyCount => ({ needs, has, spare: Math.max(0, has - keep) });
   const supplies = {
     meals: count(mealsFor(people.length, days.total), items.countAvailable(FOOD), mealsFor(atHome, SORTIE_LARDER_KEEP_DAYS)),
