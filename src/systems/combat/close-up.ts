@@ -27,7 +27,7 @@ function tileOf(ctx: TickContext, id: EntityId): TileIndex {
 }
 
 /** The foes on their feet at arm's length of a tile, by id. */
-function foesBeside(ctx: TickContext, m: EntityId, tile: TileIndex, targets: TargetManager): Foe[] {
+export function foesBeside(ctx: TickContext, m: EntityId, tile: TileIndex, targets: Pick<TargetManager, 'targetOf'>): Foe[] {
   const entities = ctx.world.entities as EntityStore;
   const out: Foe[] = [];
   for (const id of ctx.readers.spatial.onLevel(tile, 1, 'creature', 0)) {
