@@ -25,7 +25,7 @@ describe('T-1581 great beasts bear pain', () => {
   it.each(turning)('%s: hurt past what fells a dwarf, it stands and stays; bled below its flee percent, it goes', (species) => {
     const { w, dwarves } = beastHall({ seed: `t1581-${species}`, yard: 30 });
     const beast = beastComes(w, species);
-    wound(w, beast.id, dwarves[0]!, 8);
+    wound(w, beast.id, dwarves[0]!, 12);
     const body = w.game.world.entities.get(beast.id, C.Body)!;
     expect(body.pain).toBeGreaterThanOrEqual(80);
     expect(body.conscious).toBe(true);

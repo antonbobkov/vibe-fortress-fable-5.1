@@ -3712,7 +3712,7 @@
         "size": 10
       }
     ],
-    "naturalArmor": 10,
+    "naturalArmor": 8,
     "fleeBloodPercent": null,
     "group": [
       1,
@@ -4230,7 +4230,7 @@
       }
     ],
     "naturalArmor": 11,
-    "fleeBloodPercent": 80,
+    "fleeBloodPercent": 65,
     "group": [
       1,
       1
@@ -4329,8 +4329,8 @@
         "size": 6
       }
     ],
-    "naturalArmor": 6,
-    "fleeBloodPercent": 80,
+    "naturalArmor": 10,
+    "fleeBloodPercent": 65,
     "group": [
       1,
       1
