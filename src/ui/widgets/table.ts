@@ -4,6 +4,7 @@
  */
 
 import type { Rect } from '@render/cellbuffer';
+import type { Rgb } from '@render/palette';
 import type { Surface } from '../surface';
 import { label } from './label';
 import { list, type ListState } from './list';
@@ -52,6 +53,8 @@ export function table(
   onSelect?: (index: number) => void,
   /** Whether a row is marked (a multi-selection's `Space`): its `row` mark says so. */
   marked?: (index: number) => boolean,
+  /** A row's colour, when it is not the text's. */
+  colorOf?: (index: number) => Rgb | undefined,
 ): void {
   if (rect.rows <= 0) return;
   label(s, rect.col, rect.row, tableRow(columns, columns.map((c) => c.title), rect.cols), { fg: s.theme.key, width: rect.cols, keys: false });
@@ -64,6 +67,7 @@ export function table(
     state,
     onSelect,
     marked,
+    colorOf,
   );
 
   let headOffset = 0;

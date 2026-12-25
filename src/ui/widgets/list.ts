@@ -6,6 +6,7 @@
  */
 
 import type { Rect } from '@render/cellbuffer';
+import type { Rgb } from '@render/palette';
 import type { Surface } from '../surface';
 import { label } from './label';
 
@@ -31,6 +32,8 @@ export function list(
   onSelect?: (index: number) => void,
   /** Whether a row is marked (a multi-selection's `Space`); the panel draws the mark in its text. */
   marked?: (index: number) => boolean,
+  /** A row's colour, when it is not the text's. */
+  colorOf?: (index: number) => Rgb | undefined,
 ): void {
   clampList(state, rows.length, rect.rows);
   const scrollbar = rows.length > rect.rows;
@@ -42,7 +45,8 @@ export function list(
     if (index >= rows.length) continue;
     const cells = { col: rect.col, row, cols: width, rows: 1 };
     s.mark({ kind: 'row', rect: cells, selected: index === state.selected, marked: marked?.(index) ?? false });
-    label(s, rect.col, row, rows[index] as string, { width });
+    const fg = colorOf?.(index);
+    label(s, rect.col, row, rows[index] as string, { width, ...(fg === undefined ? {} : { fg }) });
     if (index === state.selected) s.invert(cells);
     if (onSelect !== undefined) s.hit(cells, () => onSelect(index));
   }

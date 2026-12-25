@@ -491,6 +491,7 @@ export class FortressScreen implements Screen {
       notice: (text, alert) => this.notice(text, alert),
       clearNotice: () => this.clearNotice(),
       paused: () => host.speed() === 0,
+      noPathClock: () => this.hints.noPathClock(),
       ...(host.worldStamp === undefined ? {} : { worldStamp: () => host.worldStamp?.() ?? '' }),
       shiftLetters: this.keymap.shiftLetters(this.keyContexts()),
       ...(host.confirm === undefined ? {} : {
@@ -2345,6 +2346,7 @@ export class FortressScreen implements Screen {
     this.units.editing = false;
     this.jobs.filter.value = '';
     this.jobs.filter.focused = false;
+    this.jobs.closed();
     this.stocks.filter.value = '';
     this.stocks.filter.focused = false;
     this.zones.filter.value = '';
@@ -4267,6 +4269,10 @@ export class FortressScreen implements Screen {
           this.jobs.move(up ? -1 : 1, ctx);
           return true;
         }
+        if ((letter === 'p' || letter === 'x') && this.jobs.onFold(ctx)) {
+          this.notice(this.strings.get(this.jobs.asideListed ? 'ui.jobs.aside_pick' : 'ui.jobs.aside_list'));
+          return true;
+        }
         if (letter === 'p') {
           const cmds = this.jobs.priority(ctx, press.shift);
           // 11 § Concepts: 1 is the most urgent; the steps stop at either end of the scale.
@@ -4274,6 +4280,7 @@ export class FortressScreen implements Screen {
           return submit(cmds);
         }
         if (letter === 'x') return submit(this.jobs.cancel(ctx));
+        if (k === 'Enter' && this.jobs.toggleAside(ctx)) return true;
         const j = this.jobs.selected(ctx);
         if (k === 'Enter' && j !== undefined) {
           // A blocked batch opens to its rows (`panels.md` § Jobs); the view goes to its first job.

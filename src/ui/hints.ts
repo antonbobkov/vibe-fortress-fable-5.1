@@ -261,7 +261,11 @@ export class HintEngine {
         this.ui.hintUnreachableSince = this.ui.hintUnreachableSince.filter(([id]) => id !== event['jobId']);
       }
     }
-    if (!enabled) return;
+    if (!enabled) {
+      // The Jobs panel reads the clock of the jobs with no way to them, hints or no hints.
+      if (events.some((event) => event.type === 'HourPassed') && readers.calendar.hour % HINT_CHECK_HOURS === 0) this.noPath(readers);
+      return;
+    }
     for (const event of events) {
       this.mark(event, readers);
       // 24 § Hints: a raid or an ambush at a Calm fortress shows the alert hint again, a season after it last showed.
@@ -596,7 +600,19 @@ export class HintEngine {
     return new Set(digs.filter((d) => !never.has(d.tile)).map((d) => d.id));
   }
 
+  /**
+   * Since when each job has had no way to it, by job id: the clock of `hint_no_path`, which the Jobs
+   * panel reads too (`panels.md` § Jobs). Null until the first hourly check, or a save that holds one.
+   */
+  noPathClock(): ReadonlyMap<number, number> | null {
+    return this.clocked || this.ui.hintUnreachableSince.length > 0 ? new Map(this.ui.hintUnreachableSince) : null;
+  }
+
+  /** The hourly check has run in this session. */
+  private clocked = false;
+
   private noPath(readers: ReaderSet): boolean {
+    this.clocked = true;
     const since = new Map(this.ui.hintUnreachableSince);
     const jobs = readers.has('11') ? readers.of<JobsReader>('11').list().filter(j => j.state === 'blocked' && j.blockedReason === 'unreachable') : [];
     const waits = this.waitsForDigs(readers, jobs);

@@ -1173,6 +1173,9 @@ export function filterText(registry: Registry, filter: Readonly<Record<string, u
 function filterItemIds(registry: Registry, filter: Readonly<Record<string, unknown>>): string[] {
   const items = registry.table<NamedRow>('items');
   const ids: number[] = typeof filter['type'] === 'number' ? [filter['type']] : Array.isArray(filter['types']) ? (filter['types'] as number[]) : [];
+  // An input named by a category alone (17's thread for a suture) is any item of it.
+  const category = filter['category'];
+  if (ids.length === 0 && typeof category === 'string') return registry.table<{ id: string; category?: string }>('items').ids().filter((id) => registry.table<{ id: string; category?: string }>('items').byId(id)?.category === category);
   return ids.map((i) => items.byIndex(i)?.id ?? '').filter((id) => id !== '');
 }
 
@@ -1282,6 +1285,16 @@ export function threatAtText(env: MessageEnv, hostile: EntityId, tile: TileIndex
   return env.strings.get('ui.jobs.threat_at', { creature: withArticle(env.strings, name), x: at.x, y: at.y, z: at.z });
 }
 
+/** A blocked job's reason in words ({@link jobBlockText}). */
+export interface JobBlockText {
+  readonly short: string;
+  readonly long: string;
+  /** The missing input in a cell too narrow for `short`: "needs thread", "needs 3 logs". */
+  readonly needs?: string;
+  /** Nothing is short: the input waits to be brought, and the job opens by itself. */
+  readonly coming?: true;
+}
+
 /**
  * A blocked job's reason: `short` for the jobs table's cell ("waiting: 1 stone"), `long` for the
  * selected job's line, which also says where to get the missing item ("— order at a carpenter's
@@ -1291,7 +1304,7 @@ export function threatAtText(env: MessageEnv, hostile: EntityId, tile: TileIndex
  * `unfoundInput`: "waiting: 1 barrel, out of reach"), else the first not yet delivered, which waits
  * to be brought.
  */
-export function jobBlockText(env: MessageEnv, job: BlockedJob): { short: string; long: string } {
+export function jobBlockText(env: MessageEnv, job: BlockedJob): JobBlockText {
   const s = env.strings;
   const reason = job.blockedReason ?? '';
   if (reason === 'missing_input') {
@@ -1315,13 +1328,14 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): { short: string;
           return { short: text, long: s.get('ui.jobs.reason_long.input_out_of_reach', { text }) };
         }
         const text = s.get('ui.jobs.reason.to_be_brought', { what: filterText(env.registry, filter, Math.max(1, input.count - input.delivered.length), s) });
-        return { short: text, long: text };
+        return { short: text, long: text, coming: true };
       }
       const what = filterText(env.registry, filter, Math.max(1, owed(input)), s);
       const text = s.get('ui.jobs.reason.missing_input', { what });
       // Where it comes from is read only for the long line: the jobs table asks for the short one on every row.
       return {
         short: text,
+        needs: s.get('ui.jobs.reason.needs', { what: what.replace(/^1 /, '') }),
         get long(): string {
           if (filter['occupied'] === true) return s.get('ui.block.advice', { text, advice: s.get('ui.advice.caged_creature') });
           const source = sourceOf(env, filterItemIds(env.registry, filter));
@@ -1372,6 +1386,8 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): { short: string;
     return {
       short,
       get long(): string {
+        // 03 § Ice harvesting: ice far from the bank has no place above or beside it to be cut from.
+        if (nothingToStandOn(env, job) && env.readers.map.designationAt(jobPlace(env, job)) === Designation.HarvestIce) return s.get('ui.jobs.reason_long.unreachable_ice');
         if (nothingToStandOn(env, job)) return s.get(rockAllRound(env, job) ? 'ui.jobs.reason_long.unreachable_rock' : 'ui.jobs.reason_long.unreachable_footing');
         const landing = bridgeBlocking(env.registry, env.readers, jobPlace(env, job));
         if (landing === null) return s.get('ui.jobs.reason_long.unreachable');

@@ -261,7 +261,7 @@ An action applies to every marked dwarf when the cursor's row is marked, otherwi
 
 ### Jobs panel
 
-`↑` `↓` move over the jobs (or the waiting orders), `Enter` centres the map on the job or opens Orders on the waiting order, and `/` focuses the filter.
+`↑` `↓` move over the jobs (or the waiting orders), `Enter` centres the map on the job (and lists a batch's jobs), lists or folds the jobs set aside, or opens Orders on the waiting order, and `/` focuses the filter.
 
 | Key | Action |
 |---|---|
