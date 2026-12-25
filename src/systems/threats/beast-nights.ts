@@ -110,7 +110,7 @@ export function turnIn(b: Beast): boolean {
 }
 
 /** It is gone for good, from where it stands: nobody walks a beast of the night to the edge. */
-export function vanish(b: Beast, why: 'left' | 'sated'): void {
+export function vanish(b: Pick<Beast, 'ctx' | 'id' | 'H' | 'P' | 'visit'>, why: 'left' | 'sated'): void {
   b.visit.leaving = why;
   despawnMember(b.id, b.H.partyId, b.P, b.ctx);
 }

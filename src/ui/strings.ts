@@ -4122,6 +4122,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.beast.arrived': '{a_species_cap} has come from the {edge}.',
   'announce.beast.engaged': '{by} has struck the {species}. It is coming for the gate.',
   'announce.beast.engaged_trap': 'A trap has struck the {species}. It is coming for the gate.',
+  // One of a caravan's people in the log (20).
+  'announce.trader.guard': '{civ} guard',
+  'announce.trader.merchant': '{civ} merchant',
   'announce.beast.fed': 'The {species} has taken {list}.',
   'announce.beast.gone': 'The {species} has gone.',
   'announce.beast.gone.left': 'The {species} has gone. It took {list}.',

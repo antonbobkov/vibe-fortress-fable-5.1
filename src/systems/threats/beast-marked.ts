@@ -57,17 +57,29 @@ function comeOut(H: Hostile): void {
   H.spotted = true;
 }
 
+/** With its dwarf dead, by it or not, it is gone for good from where it is, before it lies up for the day. */
+export function dwarfGone(b: Pick<Beast, 'ctx' | 'id' | 'H' | 'P' | 'visit'>): boolean {
+  const { ctx, visit } = b;
+  if (visit.marked === undefined || stillHere(ctx, visit.marked)) return false;
+  vanish(b, (visit.killed ?? 0) > 0 ? 'sated' : 'left');
+  return true;
+}
+
+/** Each hour, before dusk brings any back: one that is away for the day, and whose dwarf has died, does not come again. */
+export function markedAway(ctx: TickContext): void {
+  for (const { id, P, visit } of [...visits(ctx)]) {
+    const H = ctx.world.entities.get(id, C.Hostile);
+    if (visit.under !== undefined && H !== undefined) dwarfGone({ ctx, id, H, P, visit });
+  }
+}
+
 /**
  * It goes for its dwarf wherever it can come at them, unseen until it is `BEAST_SPRING_TILES` away. False while a
- * door stands between them. With that dwarf dead, by it or not, it is gone where it stands.
+ * door stands between them.
  */
 export function seek(b: Beast): boolean {
   const { ctx, id, H, P, visit, pos } = b;
   const dwarf = visit.marked ?? 0;
-  if (!stillHere(ctx, dwarf)) {
-    vanish(b, (visit.killed ?? 0) > 0 ? 'sated' : 'left');
-    return true;
-  }
   const combat = ctx.world.services.combat;
   const at = wayTo(ctx, id, pos, dwarf);
   if (at < 0) {

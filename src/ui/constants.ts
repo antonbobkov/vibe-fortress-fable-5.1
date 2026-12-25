@@ -593,6 +593,9 @@ export const PLAYGROUND_MATERIALS: readonly string[] = [
   'glass', 'glowstone', 'bone',
 ];
 
+/** How many rows of Look's tile list get a number to open them by, `[1]` to `[9]` (24 § Inspection). */
+export const LOOK_NUMBERED_ROWS = 9;
+
 /** The fewest columns at which New world and the world map take the large screen's layout (*unmeasured*). */
 export const FRONT_WIDE_COLS = 100;
 

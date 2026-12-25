@@ -26,7 +26,7 @@ import { chebyshevDist, findCombatTarget, fortressTargets, hearthGoalTarget, isA
 import { burnIt, findBurn, flies, flyHome, goTo, hanging, hunted, landingTile, perchTile, skyGround } from './beast-air';
 import { BEAST_AIMS, beastSated, inOpen, note, standFor, type Beast, type BeastAim } from './beast-aims';
 import { chill, thaw, waterside } from './beast-cold';
-import { lookedAt, markDwarf, MARKED, seek, stillHere } from './beast-marked';
+import { dwarfGone, lookedAt, markDwarf, MARKED, seek, stillHere } from './beast-marked';
 import { byNight, hides, turnIn, turningTick } from './beast-nights';
 import { smoulder, sow } from './beast-root';
 import { breakWork, findWork } from './beast-works';
@@ -300,6 +300,7 @@ export function beastThink(id: EntityId, H: Hostile, P: Party, pos: TileIndex, c
 /** The night of one that wants a dwarf: that dwarf, then whoever struck it, then the wait at the door nearest its dwarf. */
 function huntMarked(b: Beast, targets: readonly FortressTarget[]): void {
   const { ctx, id, H, P, visit, pos } = b;
+  if (dwarfGone(b)) return;
   lookedAt(b, targets);
   if ((ctx.world.services.combat?.targetOf(id) ?? 0) === 0 && turnIn(b)) return;
   if (seek(b) || (visit.engaged !== undefined && fight(b, targets))) return;

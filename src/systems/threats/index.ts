@@ -116,7 +116,7 @@ import { handleRisingsHour } from './risings';
 import { BEAST_KIND, BEAST_STREAM, beastDay, beastOutlook, beastVisitOver, seasonCount, takesSeason, type BeastHall, type BeastState } from './beast-schedule';
 import { beastDived, watchBeastFires } from './beast-air';
 import { beastCatches } from './beast-root';
-import { markedHour, markedOut } from './beast-marked';
+import { markedAway, markedHour, markedOut } from './beast-marked';
 import { beastsAtDusk, beastsAtSunrise } from './beast-nights';
 import { beastArrives, beastDayOver, beastKilled, dropSack, engageBeast } from './beasts';
 import { handleRevenantHour, meetRevenant, prowl, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
@@ -765,6 +765,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (mist !== null && this.wasDaylight && !isDaylight) mistDusk(mist, night);
       if (mist !== null && !this.wasDaylight && isDaylight) mistDawn(mist, night);
       if (this.revenant !== null) handleRevenantHour(ctx, this.revenant, this.wasDaylight, isDaylight);
+      markedAway(ctx);
       if (this.wasDaylight && !isDaylight) beastsAtDusk(ctx);
       if (!this.wasDaylight && isDaylight) beastsAtSunrise(ctx);
       markedHour(this.beasts, ctx);

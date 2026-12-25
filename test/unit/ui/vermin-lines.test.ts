@@ -1,5 +1,6 @@
 /** 08 § Vermin and 24 § Announcements: rats make no line apiece, the season's end counts them, and a kind that comes again is told once a season. */
 import { describe, expect, it } from 'vitest';
+import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { C } from '@core/components';
 import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
 import type { GameEvent } from '@core/events';
@@ -16,9 +17,9 @@ describe('vermin in the log', () => {
     log.register(w.game.world.registrations.announcements);
     const creatures = registry.table('creatures');
     const say = (event: Record<string, unknown>): string | null => log.announce(event as unknown as GameEvent, w.readers, w.tick)?.line.text ?? null;
-    const cat = w.spawnTame('cat', w.index(20, 20, w.surfaceZ ?? 0));
-    const dog = w.spawnTame('dog', w.index(22, 20, w.surfaceZ ?? 0));
-    const rat = w.spawnCreature('rat', w.index(21, 20, w.surfaceZ ?? 0), 'wild');
+    const cat = w.spawnTame('cat', w.index(20, 20, Z));
+    const dog = w.spawnTame('dog', w.index(22, 20, Z));
+    const rat = w.spawnCreature('rat', w.index(21, 20, Z), 'wild');
     const kill = (by: number): void => {
       const species = creatures.index('rat');
       expect(log.engage({ type: 'AttackResolved', attackerId: rat, defenderId: by, outcome: 'hit', amount: 2 } as unknown as GameEvent, w.readers, w.tick)).toBeNull();

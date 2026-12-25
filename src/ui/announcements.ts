@@ -48,8 +48,8 @@ import { midwinterLacks, midwinterOf } from './panels/units-midwinter';
 import { habitParams } from './habits';
 import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
-import { beastGoneText, beastTookText } from './beast-lines';
-import { bringing, calmTail, civAdjective, faceWords, beastTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
+import { BEAST_PURPOSE, beastGoneText, beastName, beastTookText } from './beast-lines';
+import { bringing, calmTail, civAdjective, civWords, faceWords, beastTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { wreckSaid } from './wreck-lines';
 import { openHallSaid } from './open-hall';
 import type { OpenHall } from '@systems/threats';
@@ -233,6 +233,8 @@ export class AnnouncementLog {
   private engagement: Engagement | null = null;
   /** Fortress dwarves whose death line named the killer: their `KillRecorded` makes no line. */
   private readonly killsTold = new Set<number>();
+  /** One of a caravan's people whose death was told, by id, until its `KillRecorded` names it too. */
+  private readonly tradersFallen = new Map<number, string>();
   readonly lines: LogLine[] = [];
   private readonly specs = new Map<string, AnnouncementSpec[]>();
   private readonly seen = new Set<string>();
@@ -322,7 +324,9 @@ export class AnnouncementLog {
       const creature = readers.entities.get(deadId, C.Creature);
       const rawName = typeof e['name'] === 'string' && e['name'].length > 0 ? e['name'] : creature?.name;
       const speciesIdx = typeof e['species'] === 'number' ? e['species'] : creature?.species;
-      const formatted = this.formatCreatureName(rawName, speciesIdx);
+      const trader = this.traderWords(e['faction'] ?? creature?.faction, speciesIdx, Array.isArray(e['wornItems']) ? e['wornItems'].length > 0 : readers.entities.has(deadId, C.Equipment));
+      if (trader !== null && event.type === 'CreatureDied') this.tradersFallen.set(deadId, trader);
+      const formatted = trader ?? this.formatCreatureName(rawName, speciesIdx);
       out['name'] = formatted;
       out['dwarf'] = formatted;
     }
@@ -405,7 +409,8 @@ export class AnnouncementLog {
       const who = readers.entities.get(Number(e['by'] ?? 0), C.Creature);
       out['by'] = capitalize(this.formatCreatureName(who?.name, who?.species));
     }
-    if (event.type === 'BeastFed') out['list'] = beastTookText(this.strings, this.registry, (e['took'] as readonly BeastTook[] | undefined) ?? []);
+    // An animal it took was told as it was taken.
+    if (event.type === 'BeastFed') out['list'] = beastTookText(this.strings, this.registry, ((e['took'] as readonly BeastTook[] | undefined) ?? []).filter((t) => t.what !== 'animal'));
     // 08 § Habits and § Vermin (T-1566): the kind as a plural, its voice, the place, and the thing.
     if (event.type === 'SentryCalled' || event.type === 'HeraldGathered' || event.type === 'HabitActed' || event.type === 'VerminSeen' || event.type === 'HerdMoved' || event.type === 'HerdPassage') {
       Object.assign(out, habitParams({ readers, registry: this.registry, strings: this.strings }, e));
@@ -634,8 +639,9 @@ export class AnnouncementLog {
     if (event.type === 'KillRecorded') {
       // The event carries the names taken when the victim died; the creatures may be gone by now.
       const named = (name: unknown, species: unknown): string => this.formatCreatureName(typeof name === 'string' ? name : undefined, typeof species === 'number' ? species : undefined);
-      out['killer'] = named(e['killerName'], e['killerSpecies']);
-      out['victim'] = named(e['victimName'], e['victimSpecies']);
+      out['killer'] = this.traderOf(readers, Number(killerId ?? 0)) ?? named(e['killerName'], e['killerSpecies']);
+      out['victim'] = this.tradersFallen.get(Number(e['victimId'] ?? 0)) ?? named(e['victimName'], e['victimSpecies']);
+      this.tradersFallen.delete(Number(e['victimId'] ?? 0));
       return out;
     }
     if ((event.type === 'CreatureDied' || event.type === 'RevenantFell') && typeof killerId === 'number' && killerId !== 0) {
@@ -710,7 +716,7 @@ export class AnnouncementLog {
   private creatureLabel(readers: ReaderSet, id: number, short: boolean): string {
     const creature = readers.entities.get(id, C.Creature);
     if (creature === undefined) return creatureWords(this.strings, this.registry, undefined, undefined);
-    const words = creatureWords(this.strings, this.registry, creature.name, creature.species);
+    const words = this.traderOf(readers, id) ?? creatureWords(this.strings, this.registry, creature.name, creature.species);
     return short && words === creature.name ? words.split(' ')[0] ?? words : words;
   }
 
@@ -787,6 +793,23 @@ export class AnnouncementLog {
     if (names.length === 0) return null;
     const told = names.slice(-NAMES_READ).reverse();
     return this.strings.get('announce.midwinter.mourned', { names: listText(this.strings, names.length > told.length ? [...told, this.strings.get('announce.names_read.more', { n: names.length - told.length })] : told, 'and') });
+  }
+
+  /**
+   * One of a caravan's people, which have no names: "a Mountainhome guard", "a Hillfolk merchant", so that a dwarf of
+   * theirs that falls is not taken for one of ours. Null for anybody else, and for their pack animals.
+   */
+  private traderWords(faction: unknown, species: unknown, armed: boolean): string | null {
+    const civ = typeof faction === 'string' && faction.startsWith('trader:') ? faction.slice('trader:'.length) : '';
+    const row = this.registry.table<{ id: string; merchantSpecies?: string }>('civilizations').byId(civ);
+    if (row === undefined || typeof species !== 'number' || this.registry.table<{ id: string }>('creatures').byIndex(species)?.id !== row.merchantSpecies) return null;
+    return withArticle(this.strings, this.strings.get(armed ? 'announce.trader.guard' : 'announce.trader.merchant', { civ: civWords(this.registry, civ) }));
+  }
+
+  /** The same for one on the map. */
+  private traderOf(readers: ReaderSet, id: EntityId): string | null {
+    const c = readers.entities.get(id, C.Creature);
+    return c === undefined ? null : this.traderWords(c.faction, c.species, readers.entities.has(id, C.Equipment));
   }
 
   private formatCreatureName(name: string | undefined, speciesIndex: number | undefined): string {
@@ -956,6 +979,9 @@ export class AnnouncementLog {
     if (event.type === 'CreatureDied' && !dwarfDeath && !petDeath && typeof fields['tile'] === 'number' && !discovered(readers, fields['tile'])) return null;
     // 25 § Summons, The risen: the end of a raised dwarf is `RisenFell`'s line, however it fell.
     if (event.type === 'CreatureDied' && isRisenDwarf(this.registry, fields)) return null;
+    // 18 § Great beasts: the statue is told by the end of its visit, and dust is none of it.
+    if (event.type === 'CreatureDied' && fields['cause'] === 'dawn' && String(fields['faction']) === `hostile:${BEAST_PURPOSE}`) return null;
+    if (event.type === 'BeastFed' && ((fields['took'] as readonly BeastTook[] | undefined) ?? []).every((t) => t.what === 'animal')) return null;
     // 18 § Mist nights: a kind of the dead who rise with a dawn line of its own is counted in it.
     if (event.type === 'CreatureDied' && fields['cause'] === 'dawn' && typeof fields['species'] === 'number') {
       const kind = this.registry.table<{ id: string }>('creatures').byIndex(fields['species'])?.id ?? '';
@@ -1019,6 +1045,13 @@ export class AnnouncementLog {
     // 17 § Registrations: a death says how it came, by its cause ("Ketil Ironvein has bled to death.").
     // T-1364: a dwarf that bled to death unbandaged says why: no dressing, no medic, no way to it.
     if (event.type === 'CreatureDied' && key !== 'announce.summon_faded') key = this.deathKey(fields['cause'], params['killer'], dwarfDeath ? fields['untreated'] : undefined) ?? key;
+    // 18 § Great beasts: an animal a beast eats is told as it is taken: "The roc has taken a goat."
+    if (event.type === 'CreatureDied' && fields['cause'] === 'eaten' && typeof creatureId === 'number') {
+      key = 'announce.beast.fed';
+      params['species'] = beastName(this.registry, this.registry.table<{ id: string }>('creatures').byIndex(Number(fields['killerSpecies'] ?? -1))?.id ?? '');
+      params['list'] = String(params['name'] ?? '');
+      this.killsTold.add(creatureId);
+    }
     // A fortress dwarf killed by a creature: the death line names the killer and is a combat line too.
     const killTold = dwarfDeath && key === 'announce.died.killed_by' && typeof creatureId === 'number';
     if (killTold) this.killsTold.add(creatureId);
