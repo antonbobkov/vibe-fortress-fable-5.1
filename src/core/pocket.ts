@@ -41,6 +41,27 @@ export interface PocketParty {
   readonly squads: readonly PocketSquad[];
   /** Those who stay at the edge and fight only what comes at them. */
   readonly hands: readonly EntityId[];
+  /** What a hand came for; one without a work only waits. */
+  readonly works?: readonly { readonly id: EntityId; readonly work: PocketWork }[];
+  /** The animals that carry, each with its room in units of weight (27 § Loot). They wait at the edge. */
+  readonly beasts?: readonly { readonly id: EntityId; readonly carries: number }[];
+}
+
+/** A medic binds wounds on the spot, a miner frees all that is in the rock, a handler leads what walks. */
+export type PocketWork = 'medic' | 'miner' | 'handler';
+
+/** How the party goes in. */
+export type PocketWay = 'storm' | 'sneak';
+
+/** A good lying at the place, as 27 keeps it: a `HeldGood`. */
+export interface PocketGood {
+  readonly what: string;
+  /** An item or creature id. */
+  readonly good?: string;
+  readonly material?: string;
+  readonly count: number;
+  /** The spot of the ground it lies on. */
+  readonly on: string;
 }
 
 /** A holder that is a beast in its den, or one of a people under its captain. */
@@ -52,23 +73,70 @@ export interface PocketInput {
   readonly version: 1;
   /** The fight's own seed; every stream of the pocket comes from it. */
   readonly seed: string;
-  readonly ground: { readonly kind: 'cave' | 'stockade'; readonly seed: string };
+  /** `rock` is the place's stone, a material id; `volcano`: a pool of magma lies in it. */
+  readonly ground: { readonly kind: 'cave' | 'stockade'; readonly seed: string; readonly rock?: string; readonly volcano?: boolean };
   /** The hall's clock at the first tick on the place: ticks held by wounds and things stay true. */
   readonly startTick: Tick;
   readonly party: PocketParty;
   readonly holders: readonly PocketHolder[];
   /** The party turns for home when this many of it are down or dead; 0: never. */
   readonly turnBack: number;
+  /** Absent: a storm. */
+  readonly way?: PocketWay;
+  /** What to take first, in order: an item, creature, material or material class id. */
+  readonly first?: readonly string[];
+  /** What lies there. Absent: nothing. */
+  readonly goods?: readonly PocketGood[];
+  /** Empty cages brought along, one for each beast to be taken alive. */
+  readonly cages?: number;
 }
 
-export type PocketOutcome = 'won' | 'turned_back' | 'lost';
+/** `slipped_out`: a sneak that left with holders still there; `empty`: there was nobody and nothing. */
+export type PocketOutcome = 'won' | 'slipped_out' | 'turned_back' | 'lost' | 'empty';
+
+/** Why one of the party was left behind: nobody free to carry it, the foe stood over it, or the hours were up. */
+export type LeftWhy = 'no_arms' | 'beset' | 'time';
+
+/** What became of one of the party. */
+export interface PocketFate {
+  readonly id: EntityId;
+  readonly end: 'home' | 'left' | 'dead';
+  /** It was down at some time. */
+  readonly down: boolean;
+  /** Who carried it out. */
+  readonly carriedBy?: EntityId;
+  /** A medic bound its wounds on the spot. */
+  readonly bound?: boolean;
+  /** How many of the holders it felled. */
+  readonly felled: number;
+  readonly why?: LeftWhy;
+}
+
+/** Something that comes home, made anew there: `count` of one good. */
+export interface PocketTaking {
+  /** `item`, or `animal` for one alive. */
+  readonly what: string;
+  readonly good: string;
+  readonly material?: string;
+  readonly count: number;
+}
 
 export interface PocketMoment {
   /** Ticks since the party went in. */
   readonly at: number;
-  readonly kind: 'woke' | 'first_blood' | 'down' | 'died' | 'holder_died' | 'broke' | 'turned' | 'away';
+  /**
+   * `in`: they go in (`n` of them); `woke`: a holder woke, by whom it heard; `all_up`: all of them are up; `seen`: a sneak is found
+   * out; `lifted`: a comrade is taken up; `bound`: a medic bound one; `took`: `n` of a good are taken; `held`: no holder stands.
+   */
+  readonly kind:
+    | 'in' | 'woke' | 'all_up' | 'seen' | 'first_blood' | 'down' | 'died' | 'holder_died' | 'broke' | 'held'
+    | 'took' | 'bound' | 'lifted' | 'turned' | 'away';
   readonly who?: EntityId;
   readonly by?: EntityId;
+  /** A good's item or creature id, or a holder's species. */
+  readonly what?: string;
+  readonly material?: string;
+  readonly n?: number;
 }
 
 /** The end of a fight, sealed. */
@@ -80,6 +148,19 @@ export interface PocketResult {
   readonly left: readonly { readonly id: EntityId; readonly tile: TileIndex }[];
   readonly dead: readonly { readonly id: EntityId; readonly cause: string; readonly tile: TileIndex }[];
   readonly holders: { readonly came: number; readonly dead: number; readonly fled: number; readonly down: number; readonly standing: number };
+  /** The way in, and whether any holder knew of them: a storm is always seen. */
+  readonly way: PocketWay;
+  readonly seen: boolean;
+  /** One line for each of the party, in id order. */
+  readonly fates: readonly PocketFate[];
+  /** What was taken, by good, in the order it was first taken. The hall's own things that come home are in `back`. */
+  readonly takings: readonly PocketTaking[];
+  /** `goods` as they are left, each at its own place in the list; a count of 0 is all taken. */
+  readonly remains: readonly PocketGood[];
+  /** Holders dead, by species. */
+  readonly slain: readonly { readonly species: string; readonly n: number }[];
+  /** The dead whose bodies come home. */
+  readonly bodies: readonly EntityId[];
   readonly moments: readonly PocketMoment[];
   /**
    * Who and what comes home, as they are now. A row with an id of the hall (below `firstSlot`) says how that
