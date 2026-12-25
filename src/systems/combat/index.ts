@@ -56,6 +56,7 @@ import { strikeTile, threatScan } from './threats';
 import { clearLineTile, kitingTile } from './kiting';
 import { artifactFetched, bearerRefusal, borneBy, fetchedFor, putsDown, setBearer } from './bearer';
 import { bearerWorth } from './bearer-worth';
+import { lacksShots, shareAmmunition } from './ammunition';
 import { clearDestroyedEquipment, clearGearNotHeld, dropWhatArmsCannotHold, handInKit, holdsTrainingWeapon, realWeaponFree, reequipAllSquads, reequipSoldier, reequipSquad } from './equipment';
 import { getBarracksForSquad, stepTraining, wardenOf } from './training';
 import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, runeCovers, type CastHost } from '@systems/magic/cast';
@@ -868,13 +869,18 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     if (event.type === 'AlertChanged') {
       this.alertState = (event['to'] as Alert) ?? 'calm';
       ctx.world.fortress.alert = this.alertState;
-      updateSquadDuty(ctx.world.entities, this.alertState, ctx.registry);
+      updateSquadDuty(ctx.world.entities, this.alertState, ctx.registry, ctx.readers);
       return;
     }
 
     if (event.type === 'HourPassed') {
       // § Equipment: those who owe a kit look again each hour; what they put down goes to the soldiers who lack it.
       if (this.kitOwed.size > 0 && this.leaveKit(ctx, [...this.kitOwed].sort((a, b) => a - b))) reequipAllSquads(ctx);
+      // And a squad with a shooter that has nothing left to shoot looks for ammunition, and shares what it has (T-1597).
+      for (const squadId of ctx.world.entities.with(C.Squad)) {
+        const squad = ctx.world.entities.get(squadId, C.Squad);
+        if (squad !== undefined && lacksShots(ctx.readers, ctx.world.entities, ctx.registry, squad)) shareAmmunition(ctx, squad);
+      }
       return;
     }
 
@@ -909,7 +915,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       const to = rawLevel as Alert;
       this.alertState = to;
       ctx.world.fortress.alert = to;
-      updateSquadDuty(ctx.world.entities, to, ctx.registry);
+      updateSquadDuty(ctx.world.entities, to, ctx.registry, ctx.readers);
       ctx.emit({ type: 'AlertChanged', from, to });
       return OK;
     }
@@ -961,6 +967,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
         cmd,
         (e) => ctx.emit(e),
         ctx.registry,
+        ctx.readers,
       );
     }
     if (cmd.type === 'RenameSquad') {

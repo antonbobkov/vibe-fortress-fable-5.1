@@ -97,7 +97,7 @@ describe('T-390 kit pool', () => {
     expect(itemScans).toBeLessThanOrEqual(3);
   });
 
-  it('the equipment after a day of created items is what the full scan chose (digest from before the pool)', () => {
+  it('the equipment after a day of created items is what the full scan chose (digest re-recorded when squads came to share ammunition, T-1597)', () => {
     const { w, soldiers } = staged('t390-digest', 400);
     const digests: string[] = [equipmentDigest(w, soldiers)];
     const next = lcg(99);
@@ -111,6 +111,6 @@ describe('T-390 kit pool', () => {
       w.step(1);
       digests.push(equipmentDigest(w, soldiers));
     }
-    expect(fnv(digests.join('\n'))).toBe('cec200a2');
+    expect(fnv(digests.join('\n'))).toBe('48e9c5cb');
   });
 });

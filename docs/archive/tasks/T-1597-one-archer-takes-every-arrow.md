@@ -1,6 +1,8 @@
 # T-1597 — One archer takes every arrow, and the squad counts as armed
 
-**Source:** [play-test 39](../../reports/audits/2026-12-24-playtest-39.md), finding 2 · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [play-test 39](../../../reports/audits/2026-12-24-playtest-39.md), finding 2 · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -27,3 +29,13 @@ Load `A12-wolves` in `out/t-playtest-39-saves/` (Winter 20) and look at the four
 ## Done when
 
 Four archers and one stack of 50 arrows go out with 12 or 13 each, and a squad with bows and no arrows does not read as armed. Tests for both.
+
+## Decision
+
+- The squad shares, not the single archer: free arrows go one at a time to whoever has least, up to 25 each, and stacks are split. One who holds nearly all hands on, so older saves are put right too. Hands-on stops at half an even share, so nothing goes back and forth.
+- An archer who has nothing left looks each hour, besides the usual looks.
+- A launcher with something to shoot comes before one without, past the squad's chosen class. So Revna keeps her crossbow and 17 bolts until there are arrows.
+- Nothing to shoot is not armed. A kill order leaves such an archer at home when it calls the squad from work; a squad already on duty goes whole, and the panel names them.
+- Hauling: the hand-over is a claim, as all of a soldier's kit is, so nobody walks for it. Like arrows are joined; arrows of different woods and bones stay apart.
+
+Replay of `A12-wolves`: 50, 0, 0, 0 arrows before; 13, 13, 12, 12 after. Raid arena (`t842_army_arena`, 12 iron soldiers and 4 marksdwarves): with 40 bolts each at the slits every outcome is the same as before (6 raids each at two sizes). With one stack of 50 for the four, 16 raids each: soldiers lost in the raid of 27 went from 7.7 to 6.8, within the noise; in the raid of 22 from 1.0 to 1.4, with more blows taken in 14 of 16. The old code gives that same 1.4 when each of the four is handed a quarter of the bolts, so it comes of four armed marksdwarves standing where they have no shot, not of the sharing. Why that costs the soldiers was not looked into.

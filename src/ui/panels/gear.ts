@@ -6,9 +6,11 @@
  */
 
 import { C } from '@core/components';
+import type { EntityStore } from '@core/entities';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
+import { hasShotToHand } from '@systems/combat/threats';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
 import { enchantedName, materialItemName, qualityWord, whereMade } from '../messages';
@@ -59,6 +61,23 @@ export function heldWeapon(readers: ReaderSet, registry: Registry, id: EntityId)
   if (weapon !== 0 && readers.entities.alive(weapon)) return weapon;
   const tool = readers.entities.get(id, C.Worker)?.toolId ?? 0;
   return tool !== 0 && readers.entities.alive(tool) && weaponRowOf(readers, registry, tool) !== undefined ? tool : 0;
+}
+
+/** The ammunition a dwarf's launcher lacks (T-1597): the item id of what it shoots, when it has none of it; '' for any other weapon, and with a shot to hand. */
+export function lacksAmmo(readers: ReaderSet, registry: Registry, id: EntityId): string {
+  const weapon = heldWeapon(readers, registry, id);
+  const ammo = weapon === 0 ? undefined : weaponRowOf(readers, registry, weapon)?.launcher?.ammo;
+  return ammo === undefined || hasShotToHand(readers, readers.entities as unknown as EntityStore, registry, id) ? '' : ammo;
+}
+
+/** An ammunition's name in the plural: "arrows". */
+export function ammoWord(registry: Registry, ammo: string): string {
+  return materialItemName('', registry.table<ItemRow>('items').byId(ammo) ?? { name: ammo }, 2);
+}
+
+/** Where a kind of ammunition is made: "a bowyer's workshop or a forge"; '' for more than three places or none. */
+export function whereAmmoMade(strings: Strings, registry: Registry, ammo: string, readers?: ReaderSet): string {
+  return whereMade(registry, [ammo], strings, readers);
 }
 
 /** The weapon rows a soldier can claim (no channel), of a class or of every class (`any`). */
