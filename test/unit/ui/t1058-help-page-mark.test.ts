@@ -18,7 +18,7 @@ describe('T-1058 Help\'s page mark keeps the last row to itself', () => {
     for (const size of [{ cols: 36, rows: 20 }, { cols: 40, rows: 24 }]) {
       it(`${mode}, ${size.cols} × ${size.rows}: on every page of each tab the last line drawn and the mark do not share a row`, () => {
         const rect = { col: 0, row: 0, ...size };
-        for (const tab of [0, 1, 2] as HelpTab[]) {
+        for (const tab of [0, 1, 2, 3] as HelpTab[]) {
           const panel = new HelpPanel(registry, keymap, strings);
           panel.setTab(tab);
           const lines = helpLines(panel.rows(charOf, mode === 'graphics'), rect.cols - 2, strings);
@@ -30,16 +30,16 @@ describe('T-1058 Help\'s page mark keeps the last row to itself', () => {
             drawHelpPanel(s, rect, panel);
             const text = s.lines();
             const mark = /page (\d+)\/(\d+)\s*$/.exec(text[last] ?? '');
-            if (lines.length <= rect.rows - 1) {
+            if (lines.length <= rect.rows - 2) {
               // Every line fits: no mark, every row holds a line.
               expect(mark, `tab ${tab}`).toBeNull();
-              expect(panel.visible).toBe(rect.rows - 1);
+              expect(panel.visible).toBe(rect.rows - 2);
               break;
             }
             expect(mark, `tab ${tab} scroll ${panel.scroll}`).not.toBeNull();
             // Nothing but the mark on the last row.
             expect((text[last] ?? '').slice(0, mark?.index ?? 0).trim(), `tab ${tab} scroll ${panel.scroll}`).toBe('');
-            expect(panel.visible).toBe(rect.rows - 2);
+            expect(panel.visible).toBe(rect.rows - 3);
             // The line drawn last is the one before the mark's row, whole.
             const lastLine = lines[panel.scroll + panel.visible - 1];
             if (lastLine !== undefined && lastLine.text.trim() !== '') expect(text[last - 1]).toContain(drawn(lastLine.text));
@@ -63,7 +63,7 @@ describe('T-1058 Help\'s page mark keeps the last row to itself', () => {
     const s = surface(rect.cols, rect.rows);
     drawHelpPanel(s, rect, panel);
     const lines = helpLines(panel.rows(charOf), rect.cols - 2, strings);
-    expect(panel.scroll).toBe(lines.length - (rect.rows - 2));
+    expect(panel.scroll).toBe(lines.length - (rect.rows - 3));
     expect(s.lines()[rect.rows - 2]).toContain(drawn(lines[lines.length - 1]?.text ?? ''));
   });
 });

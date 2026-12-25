@@ -37,6 +37,8 @@ export interface TaleFacts {
   readonly beasts: readonly string[];
   /** Whether anybody came home to tell it. */
   readonly lost: boolean;
+  /** The name of one of the hall's who did not go along: he sat in their cage. */
+  readonly name?: (id: EntityId) => string;
   /** Tales told in the hall before this one. */
   readonly nth: number;
   /** The hall's own seed: two halls do not begin with the same words. */
@@ -358,6 +360,14 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
     if (n === 0 || turned.at >= POCKET_TURN_TICKS) tell(turned.at, 'turned.time', MUST);
     else tell(turned.at, n === 1 ? 'turned.one' : 'turned.many', MUST, () => ({ n: w.number(n) }));
   }
+  // A people keeps alive whom it can: those are named whether anybody came home or not.
+  const caught = fates.filter((f) => f.end === 'taken').map((f) => f.id);
+  if (caught.length > 0) tell(last, caught.length === 1 ? 'taken.one' : 'taken.many', MUST, () => ({ list: names(caught), foes, him: w.word(`him.${party.sex(caught[0] as EntityId)}`) }));
+  const out = result.freed ?? [];
+  const ours = out.flatMap((c) => (c.who === undefined ? [] : [c.who]));
+  if (ours.length > 0) tell(last, 'out.ours', MUST, () => ({ list: w.list(ours.map((id) => facts.name?.(id) ?? '').filter((n) => n !== '')) }));
+  const stranger = out.find((c) => c.who === undefined);
+  if (stranger !== undefined) tell(last, 'out.stranger', 72, () => ({ stranger: w.a(w.beast(stranger.species, 1)) }));
   if (!facts.lost) {
     for (const why of ['beset', 'no_arms', 'time'] as const) {
       const ids = fates.filter((f) => f.end === 'left' && f.why === why).map((f) => f.id);

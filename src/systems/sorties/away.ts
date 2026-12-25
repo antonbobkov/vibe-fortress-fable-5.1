@@ -7,7 +7,7 @@
  * the away ask for them by name (10's `away()`).
  */
 
-import { C, type Item } from '@core/components';
+import { C, type Equipment, type Item } from '@core/components';
 import type { ComponentType } from '@core/entities';
 import { idsToStrings, stringsToIds } from '@core/id-fields';
 import type { CrossingRow } from '@core/pocket';
@@ -70,6 +70,24 @@ export function stepOn(ctx: TickContext, id: EntityId, tile: TileIndex, now?: Cr
   }
   settle(ctx, id);
   services.movement?.teleport(id, tile);
+}
+
+/** As `now` says of one who is still away: what a fight changed of him he has when he is back. */
+export function keepAs(ctx: TickContext, id: EntityId, now: CrossingRow): void {
+  const { entities } = ctx.world;
+  const away = entities.get(id, C.Away);
+  if (away === undefined) return;
+  const kept = { ...away.kept };
+  for (const name of [C.Body.name, C.Equipment.name]) if (now.components[name] !== undefined) kept[name] = JSON.stringify(plain(now.components[name]));
+  entities.add(id, C.Away, { ...away, kept });
+  const skills = now.components[C.Skills.name];
+  if (skills !== undefined) entities.add(id, C.Skills, revived(C.Skills.name, skills, ctx.registry));
+}
+
+/** The clothes on him by a fight's row. */
+export function clothesOf(now: CrossingRow, registry: Registry): EntityId[] {
+  const kit = now.components[C.Equipment.name];
+  return kit === undefined ? [] : Object.values(revived<Equipment>(C.Equipment.name, kit, registry).clothing).filter((id) => id !== 0);
 }
 
 /** What it was doing is over, and what it was bound to may be gone. */

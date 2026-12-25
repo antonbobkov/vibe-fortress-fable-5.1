@@ -6,13 +6,13 @@
 import { C } from '@core/components';
 import type { Reckoning, Spread } from '@core/reckoning';
 import type { EntityId } from '@core/types';
-import { HOME_DAY_WORTH, SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type SortieCheck, type SortieChoice, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
+import { HOME_DAY_WORTH, placeKind, SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type SortieCheck, type SortieChoice, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { listText, speciesPlural } from '../messages';
 import { goodName, takingsWorth } from '../place-lines';
 import type { Strings } from '../strings';
+import { beastsText, namesOf, sortieTitle, speciesOf, type SortieWords } from './words';
 import type { Want } from './wants';
-import { beastsText, sortieTitle, speciesOf, type SortieWords } from './words';
 
 const nameOf = (ctx: SortieWords, id: EntityId): string => ctx.readers.entities.get(id, C.Creature)?.name || ctx.strings.get('announce.unknown_dwarf');
 const FIRST_NAME = /^\S+/u;
@@ -44,6 +44,9 @@ export function refusalText(ctx: SortieWords, order: SortieOrder, refusal: Sorti
 export function turnBackAt(turn: TurnBack, n: number): number | null {
   return turn === 'never' ? null : turn === 'first' ? 1 : Math.max(1, Math.ceil(n / (turn === 'third' ? 3 : 2)));
 }
+
+/** Half the trials or more turned for home at the order: a party told to stay longer wins some of those, and is lost in others. */
+export const turnsEarly = (r: Reckoning): boolean => r.enough && r.turnedBack * 2 >= r.run;
 
 /** How far the trials have come: what the lamps' heading says. */
 export function trialsText(strings: Strings, r: Reckoning): string {
@@ -118,6 +121,25 @@ export function worstText(ctx: SortieWords, order: SortieOrder, check: SortieChe
   const beasts = beastsText(ctx, order.beasts.map((id) => speciesOf(ctx, id)));
   const who = listText(strings, [strings.get('ui.send_sortie.dwarves', { n: dwarves }), ...(beasts === '' ? [] : [beasts])], 'and');
   return strings.get(check.kitWorth > 0 ? 'ui.send_sortie.worst' : 'ui.send_sortie.worst_no_kit', { who, worth: Math.round(check.kitWorth).toLocaleString('en-US'), n: check.home });
+}
+
+/** What the people of the place do about it, said before the order is given: a line for each thing. */
+export function answerLines(ctx: SortieWords, key: string): readonly string[] {
+  const { strings, readers, registry } = ctx;
+  const sorties = readers.of<SortiesReader>('27');
+  const place = sorties.seenPlace(key);
+  if (place === undefined || place.known === 'rumoured') return [];
+  const out: string[] = [];
+  const held = sorties.held().filter((h) => h.place === key && h.due === undefined);
+  if (held.length > 0) out.push(strings.get('ui.send_sortie.held_there', { names: namesOf(ctx, held.map((h) => h.id)) }));
+  if (place.wary === true) out.push(strings.get('ui.send_sortie.wary'));
+  const threats = readers.has('18') ? readers.of<ThreatsReader>('18') : null;
+  for (const civ of placeKind(registry, place.kind).offends) {
+    if (civ === 'gloam' && threats?.answer().owed.some((o) => o.place === key) === true) out.push(strings.get('ui.send_sortie.answer.owed'));
+    else if (civ === 'gloam') out.push(strings.get(threats !== null && (threats.schedulePreview()['raid'] ?? null) === null ? 'ui.send_sortie.answer.gloam_quiet' : 'ui.send_sortie.answer.gloam'));
+    else if (civ === 'hillfolk' && place.kind === 'bandit_camp') out.push(strings.get('ui.send_sortie.answer.hillfolk'));
+  }
+  return out;
 }
 
 /** That goblin raids may come while they are away, by the first date the Threats panel gives; '' while none can. */

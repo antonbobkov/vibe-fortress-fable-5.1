@@ -1,6 +1,8 @@
 # T-1653 — Our raids: the panel, the far map, the send screen
 
-**Source:** [the dwarf raids, detailed](../../reports/designs/2026-12-24-dwarf-raids-detailed.html) · **Severity:** feature · **Size:** L · **Needs:** T-1646, T-1648 · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [the dwarf raids, detailed](../../../reports/designs/2026-12-24-dwarf-raids-detailed.html) · **Severity:** feature · **Size:** L · **Needs:** T-1646, T-1648 · **Status:** open
 
 ## What to do
 

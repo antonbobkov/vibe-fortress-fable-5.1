@@ -1,6 +1,8 @@
 # T-1656 — Wave 2: the grudge book
 
-**Source:** [the dwarf raids, detailed](../../reports/designs/2026-12-24-dwarf-raids-detailed.html) · **Severity:** feature · **Size:** M · **Needs:** T-1654 · **Status:** built
+**Closed:** 2026-12-25.
+
+**Source:** [the dwarf raids, detailed](../../../reports/designs/2026-12-24-dwarf-raids-detailed.html) · **Severity:** feature · **Size:** M · **Needs:** T-1654 · **Status:** built
 
 ## What to do
 
@@ -12,7 +14,7 @@ A thief's camp has the mug, and striking the line brings it home.
 
 ## Built
 
-The rules are [27](../02-systems/27-sorties.md) § The grudge book, the rows [places.md](../03-content/places.md) § The grudge book. In code, under `src/systems/sorties/`: `grudge.ts` (the book: what is noted, written, struck and sold), `grudge-things.ts` (a thing as it lies there, and how it is laid down again). Under `src/ui/sorties/`: `grudge-words.ts`, `grudge-rows.ts`. The one call for a raid that is home is `SortiesSystem.settleGrudges(place, { things, won, at }, ctx)`.
+The rules are [27](../../02-systems/27-sorties.md) § The grudge book, the rows [places.md](../../03-content/places.md) § The grudge book. In code, under `src/systems/sorties/`: `grudge.ts` (the book: what is noted, written, struck and sold), `grudge-things.ts` (a thing as it lies there, and how it is laid down again). Under `src/ui/sorties/`: `grudge-words.ts`, `grudge-rows.ts`. The one call for a raid that is home is `SortiesSystem.settleGrudges(place, { things, won, at }, ctx)`.
 
 Tests: `test/unit/sorties/t1656-grudge-book.test.ts`; the hall that is robbed is `robbed-hall.ts`, which switches the camps on with `SortiesSystem.wave`.
 

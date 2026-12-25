@@ -1,6 +1,8 @@
 # T-1648 — The order, the muster, the road, and the way home
 
-**Source:** [the dwarf raids, detailed](../../reports/designs/2026-12-24-dwarf-raids-detailed.html) · **Severity:** feature · **Size:** L · **Needs:** T-1646 · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [the dwarf raids, detailed](../../../reports/designs/2026-12-24-dwarf-raids-detailed.html) · **Severity:** feature · **Size:** L · **Needs:** T-1646 · **Status:** open
 
 ## What to do
 
@@ -12,7 +14,7 @@ A squad goes, is away in every panel, and comes home; no system trips over a dwa
 
 ## Built
 
-The rules are in [27](../02-systems/27-sorties.md) § The order, § The muster, § The road, § Being away, § Coming home, § The port. In code, all under `src/systems/sorties/` but the last:
+The rules are in [27](../../02-systems/27-sorties.md) § The order, § The muster, § The road, § Being away, § Coming home, § The port. In code, all under `src/systems/sorties/` but the last:
 
 - `order.ts` (the shapes), `rules.ts` (what is refused and counted), `road.ts` (a raid's states, from the muster to the count at the gate), `away.ts` (stepping off and on), `port.ts` (what the app hands in).
 - `marchTile` of the reader, walked by 10's `march` behavior and by 08 for the animals.

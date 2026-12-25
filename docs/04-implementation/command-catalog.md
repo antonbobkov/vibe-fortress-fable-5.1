@@ -83,6 +83,7 @@ Every command, its fields, its owning system, its validation and the events its 
 | `AnswerMidwinter` | `answer` | 10 | `answer` is `yes` or `no` (`bad_setting`); a midwinter feast stands whose evening is to come (`no_feast`) | (none) |
 | `SendSortie` | `place, way, squads[], members[], hands[], beasts[], first[], turnBack, confirmed[]` | 27 | the refusals of 27 § The order, in its order: `not_found`, `bad_setting`, `one_out`, `not_known`, `out_of_reach`, `too_few`, `home_floor`, `threat_near`, `winter_closed`, `short_supplies`, `unconfirmed` | `SortieMustering` |
 | `CancelSortie` | `sortieId` | 27 | the raid exists (`not_found`) and none of it has stepped off the map (`precondition_failed`) | `SortieCancelled` |
+| `PayRansom` | `dwarfId` | 27 | a price is asked for him and not paid yet (`not_found`); the stock has all of it (`precondition_failed`) | `RansomPaid` |
 | `KeepTale` | `sortieId, on` | 27 | the raid has a tale (`not_found`); `on` is true or false (`bad_setting`); to keep it, its fight is not forgotten yet (`precondition_failed`) and fewer than `TALES_PINNED_MOST` are kept (`tale_limit`) | `TaleKept` |
 
 App-level (not simulation commands, not logged): `Save`, `Load`, `RetireFortress`, `SetSpeed`, `SetSetting`, and the embark-session commands of 02 (`SetSkill`, `RerollDwarf`, `RenameDwarf`, `SetSupply`, `ApplyPreset`, `SetFortressName`, `ConfirmEmbark`, and testing mode's `SetEmbarkMode`, `AddDwarf`, `RemoveDwarf`, `SetSkillAll`, `AddItem`, `SetItemCount`), which run before the world exists.

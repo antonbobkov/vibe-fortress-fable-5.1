@@ -7,7 +7,7 @@ import type { LostThing } from './grudge-things';
 import type { Holders } from './holders';
 import type { HeldGood } from './holds';
 import type { AwayView, SortieCheck, SortieChoice, SortieOrder, SortieView, TaleFight } from './order';
-import type { HeardPlace, Knowing } from './state';
+import type { HeardPlace, HeldDwarf, Knowing } from './state';
 import type { EntityId, TileIndex } from '@core/types';
 
 /** A place as the hall may be told of it: what it does not know is not there. */
@@ -33,6 +33,8 @@ export interface PlaceView {
   readonly holders?: readonly Holders[];
   /** Whole days since the scouts looked it over. */
   readonly scoutedDays?: number;
+  /** Its people know the hall and do not sleep. */
+  readonly wary?: true;
   /** Known: the dearest of its goods; scouted: all of them. */
   readonly goods?: readonly HeldGood[];
   /** What the traders told of it for: one of `RARE_GOODS`. */
@@ -72,6 +74,8 @@ export interface SortiesReader {
   taleFight(sortieId: number): TaleFight | undefined;
   /** Where one who is off the map with a raid is, and until when; undefined for anybody else. */
   awayAt(id: EntityId): AwayView | undefined;
+  /** Those of the hall whom a people holds, the longest held first. */
+  held(): readonly HeldDwarf[];
   /** § What the hall lacks: `RARE_GOODS` ids, those its own rock does not bear first. */
   lacks(): readonly string[];
   /** Where a dwarf or an animal of a raid that is on the map is called to (the muster, the map's edge, home from it), or -1: 10 and 08 walk it there. */

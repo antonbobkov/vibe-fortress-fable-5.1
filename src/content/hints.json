@@ -353,5 +353,10 @@
     "id": "hint_ore",
     "trigger": "the first smelter idle for want of ore (WorkshopBlocked), after its line, or the first search in Orders that says ore is needed; {seen} names, of the rocks seen so far, those that may hold iron and copper (the hosts of [minerals-and-metals.md](minerals-and-metals.md) § Ores), or says that none does",
     "text": "Ore runs in veins through the rock, and in a wall it shows in a colour of its own; [k] names it. {seen} A dug tile shows the rock all round it, so a long narrow tunnel finds more than a wide room. Go down, and try each new kind of rock."
+  },
+  {
+    "id": "hint_anvil",
+    "trigger": "from day 20 of winter until the Mountainhome's caravan is due (spring, before CARAVAN_DAY_MIN, from year 2), in a hall with no forge, no anvil and none asked for",
+    "text": "A forge wants an anvil, and an anvil is made only at a forge. The hall has none. The Mountainhome's caravan comes early in spring, and no other brings one: [c] asks for it before they set out."
   }
 ]

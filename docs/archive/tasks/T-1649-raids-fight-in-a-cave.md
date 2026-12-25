@@ -1,6 +1,8 @@
 # T-1649 — The fight on the small map: the cave, sneak and storm, the turn-back order
 
-**Source:** [the dwarf raids, detailed](../../reports/designs/2026-12-24-dwarf-raids-detailed.html) · **Severity:** feature · **Size:** L · **Needs:** T-1645, T-1646 · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [the dwarf raids, detailed](../../../reports/designs/2026-12-24-dwarf-raids-detailed.html) · **Severity:** feature · **Size:** L · **Needs:** T-1645, T-1646 · **Status:** open
 
 ## What to do
 
@@ -13,7 +15,7 @@ A party of seven takes most caves of its strength and loses to a much stronger o
 ## Progress
 
 - The shapes (`src/core/pocket.ts`), the cave's ground (`src/systems/sorties/ground-cave.ts`), the numbers and who stands there (`src/systems/sorties/fight.ts`), the party's conduct (`src/app/pocket-party.ts`), the world and the result (`src/app/pocket.ts`).
-- Rules in [27](../02-systems/27-sorties.md) § The fight. Tests in `test/unit/sorties/t1649-cave-fight.test.ts`.
+- Rules in [27](../../02-systems/27-sorties.md) § The fight. Tests in `test/unit/sorties/t1649-cave-fight.test.ts`.
 - Measured with `test/perf/t1649_sortie_odds.test.ts` on GitHub, runs 51820060875 and 51821126320 (`suite=cases`).
 
 ## Why turning back hardly helped in the spike

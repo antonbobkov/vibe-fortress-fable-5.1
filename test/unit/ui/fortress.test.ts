@@ -330,7 +330,7 @@ describe('T-M1-14 announcements', () => {
       AlertLocksHeld: 'note',
       AlertLocksCleared: 'note',
       Buried: 'note', RemainsBuried: 'note', SlabNamed: 'note',
-      RoomQualityChanged: 'note',
+      RoomQualityChanged: 'alert',
       // T-M4-01: 07 § Registrations ("announcement `PlotNeedsSeeds` as a note").
       PlotNeedsSeeds: 'note',
       // T-516: 07 § Registrations (`CropDied` with `reason: frost` as a note).
@@ -362,6 +362,14 @@ describe('T-M1-14 announcements', () => {
       StrayCameHome: 'note',
       GrudgeWritten: 'note',
       GrudgeStruck: 'alert',
+      // 27 § The taken and 18 § The answer (T-1655).
+      CaptiveHeld: 'alert',
+      CaptiveReturned: 'alert',
+      RansomAsked: 'alert',
+      RansomPaid: 'note',
+      StrangerFreed: 'note',
+      ReprisalOwed: 'alert',
+      GoblinsQuiet: 'note',
       PartyFreezing: 'alert',
       StairsBlown: 'alert',
       // T-1566: 08 § Habits and § Vermin (a stranger's call and a habit's act are notes, a dwarf's body taken an alert).

@@ -52,13 +52,17 @@ import { BEAST_PURPOSE, beastGoneText, beastName, beastTookText } from './beast-
 import { bringing, calmTail, civAdjective, civWords, faceWords, beastTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { wreckSaid } from './wreck-lines';
 import { openHallSaid, type HallSays } from './open-hall';
+import { canBuildText } from './workshop-cost';
 import { wealthFell } from './wealth-mark';
+import { carverText, firstMetal } from './first-metal';
 import { feastTile, wonderKey } from './great-moments';
+import { placedWait } from './placed-wait';
 import { inDoorway, infectionCare, orderWaitingFor, pileFull, rotPiles } from './small-lines';
 import type { SortiesReader } from '@systems/sorties';
 import type { OpenHall } from '@systems/threats';
 import type { PocketTaking } from '@core/pocket';
-import { placeCalled, placeHeldBy, placeRoad, placeTitle, rareWord, takingsText, takingsWorth } from './place-lines';
+import { placeCalled, placeGoodText, placeHeldBy, placeRoad, placeTitle, rareWord, takingsText, takingsWorth } from './place-lines';
+import { placeWords } from './sorties/words';
 import { grudgeSubject, struckText, thingsText, writtenText } from './sorties/grudge-words';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
@@ -119,6 +123,9 @@ export interface Said {
   readonly key: string;
   readonly text: string;
 }
+
+/** The lines of what comes of a far place that belong to no one raid (27 § The taken; 18 § The answer): worded as a raid's own are. */
+const ABROAD_LINES: ReadonlySet<string> = new Set(['CaptiveHeld', 'CaptiveReturned', 'RansomAsked', 'RansomPaid', 'StrangerFreed', 'ReprisalOwed', 'GoblinsQuiet']);
 
 /** The newcomers an `ImmigrantsArrived` names (its `ids`), in its order. */
 function immigrantIds(fields: Record<string, unknown>): EntityId[] {
@@ -435,7 +442,7 @@ export class AnnouncementLog {
     }
     if ((event.type === 'GrudgeWritten' || event.type === 'GrudgeStruck') && readers.has('27')) Object.assign(out, this.grudgeParams(e, readers));
     // 27 § The road and § Coming home: our own raid.
-    if (typeof e['sortieId'] === 'number') Object.assign(out, this.sortieParams(e, readers));
+    if (typeof e['sortieId'] === 'number' || ABROAD_LINES.has(event.type)) Object.assign(out, this.sortieParams(e, readers));
     // 19 § Levers: a pull that moved nothing names its lever.
     if (event.type === 'LeverIdle' && typeof e['leverId'] === 'number') out['building'] = buildingName({ readers, registry: this.registry }, e['leverId']);
     // 20 § Movement: a caravan's lines name its depot ("Trade depot #1") and its edge ("west"); so does the goods' return.
@@ -470,6 +477,8 @@ export class AnnouncementLog {
     if (event.type === 'ThreatWarning') {
       if (typeof e['sizeBand'] === 'string') out['band'] = sizeWords(this.strings, e['sizeBand']);
       out['when'] = warningWhen(this.strings, readers, e);
+      // 18 § The answer: whom it comes for.
+      out['cause'] = typeof e['cause'] === 'string' ? this.strings.get('announce.reprisal.cause', { place: placeWords({ readers, registry: this.registry, strings: this.strings }, e['cause']) }) : '';
       // 18 § Party AI, Heard of the gateway (T-1562): somebody else goes ahead of their captain.
       out['heard'] = e['wary'] === true ? this.strings.get('announce.threat_warning.heard') : '';
       // 18 § Siege breakers: ", with trollkin and a ram".
@@ -571,6 +580,7 @@ export class AnnouncementLog {
           ? this.registry.table<{ id: string; name: string; at: string; recipes?: readonly string[] }>('studies').byId(String(e['studyId'])) : undefined;
         const recipes = this.registry.table<NamedRow>('recipes');
         out['workshop'] = typeName(e['workshopType']);
+        out['can'] = canBuildText({ readers, registry: this.registry, strings: this.strings }, String(e['workshopType'] ?? ''));
         // A study this content does not hold (an old save's, a test's) still reads as a sentence.
         out['host'] = typeName(study?.at) || 'workshop';
         out['study'] = study?.name ?? String(e['studyId'] ?? '').replace(/_/g, ' ');
@@ -863,11 +873,12 @@ export class AnnouncementLog {
     out['place'] = place === undefined ? '' : placeCalled(this.strings, this.registry, place);
     const ids = (key: string): readonly number[] => (Array.isArray(e[key]) ? (e[key] as readonly number[]) : []);
     const names = (list: readonly number[]): string => listText(this.strings, list.map((id) => readers.entities.get(id, C.Creature)?.name ?? '').filter((n) => n !== ''), 'and');
-    const told = (key: 'hurt' | 'dead'): string => (ids(key).length === 0 ? '' : this.strings.get(`announce.sortie.${key}`, { names: names(ids(key)) }));
+    const told = (key: 'hurt' | 'dead' | 'taken'): string => (ids(key).length === 0 ? '' : this.strings.get(`announce.sortie.${key}`, { names: names(ids(key)) }));
     out['n'] = ids('dwarves').length;
     out['names'] = names(ids('dwarves'));
     out['hurt'] = told('hurt');
     out['dead'] = told('dead');
+    out['taken'] = told('taken');
     out['home'] = ids('home').length;
     if (Array.isArray(e['takings'])) {
       const takings = e['takings'] as readonly PocketTaking[];
@@ -877,6 +888,16 @@ export class AnnouncementLog {
     out['beasts'] = ids('beasts').length === 0 ? '' : this.strings.get('announce.sortie.beasts', { n: ids('beasts').length });
     if (typeof e['dueTick'] === 'number') out['date'] = dayWords(e['dueTick']);
     if (typeof e['dwarfId'] === 'number') out['name'] = names([e['dwarfId']]);
+    if (typeof e['days'] === 'number') out['days'] = e['days'];
+    if (typeof e['ransom'] === 'boolean') out['hope'] = this.strings.get(`announce.sortie.held.${e['ransom'] ? 'ransom' : 'none'}`, { name: String(out['name'] ?? '') });
+    if (typeof e['good'] === 'string') out['goods'] = placeGoodText(this.strings, this.registry, { what: 'item', good: e['good'], material: String(e['material']), count: Number(e['count']) }, true);
+    if (typeof e['skill'] === 'string') out['learned'] = this.strings.get(`announce.sortie.learned.${e['skill']}`, { name: String(out['name'] ?? '').split(' ')[0] ?? '' });
+    else out['learned'] = '';
+    if (e['type'] === 'StrangerFreed') {
+      out['who'] = this.strings.get(`announce.sortie.stranger.who.${String(e['civ'])}`);
+      out['people'] = capitalize(this.registry.table<NamedRow>('civilizations').byId(String(e['civ']))?.name ?? '');
+    }
+    for (const key of ['until', 'notBefore']) if (typeof e[key] === 'number') out['date'] = dayWords(e[key]);
     if (typeof e['animalId'] === 'number') out['animal'] = capitalize(this.animalWords(e['animalId'], readers));
     return out;
   }
@@ -916,6 +937,18 @@ export class AnnouncementLog {
   /** 21 § Evaluation: a wave that word of a midwinter feast brought. */
   private feastTail(fields: Record<string, unknown>, type: string): string | null {
     return type === 'ImmigrantsArrived' && fields['feast'] === true ? this.strings.get('announce.immigrants_feast') : null;
+  }
+
+  /** 14 § Registrations (T-1664): a room that has become grand or royal names who carved it. */
+  private roomTail(event: GameEvent, readers: ReaderSet): string | null {
+    return event.type !== 'RoomQualityChanged' ? null : carverText({ readers, registry: this.registry, strings: this.strings }, Number((event as unknown as { zoneId: number }).zoneId));
+  }
+
+  /** Whether the log holds this room's line for this tier or a finer one. */
+  private roomTold(room: string, tier: number): boolean {
+    const tiers = this.registry.table<{ id: string; tier: number }>('roomTiers');
+    const said = tiers.ids().filter((id) => (tiers.byId(id)?.tier ?? 0) >= tier).map((id) => this.strings.get('announce.room_quality', { room, tierName: id }));
+    return this.lines.some((l) => l.key === 'announce.room_quality' && said.some((text) => l.text.startsWith(text)));
   }
 
   /** 20 § Registrations (T-1643): a caravan at the depot of a hall with no Broker says so. */
@@ -1301,7 +1334,7 @@ export class AnnouncementLog {
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     // 03 § Sealed vaults: a carving read names the artifact.
-    const tail = raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.spentTail(fields, readers) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type) ?? this.depotTail(event, readers);
+    const tail = raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.spentTail(fields, readers) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type) ?? this.depotTail(event, readers) ?? this.roomTail(event, readers);
     const text = tail === null ? said : `${said} ${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
@@ -1313,6 +1346,8 @@ export class AnnouncementLog {
     if (event.type === 'CreatureDied' && typeof creatureId === 'number' && !dwarfDeath) {
       severity = petDeath ? 'alert' : 'note';
     }
+    // 14 § Registrations: a room the log has already told as fine as this, or finer, is no news (a chair moved and put back).
+    if (key === 'announce.room_quality' && this.roomTold(String(params['room'] ?? ''), Number(fields['tier']))) severity = 'note';
     // A blow that does no damage says so, rather than "0 edge".
     if (key === 'announce.attack_resolved.hit' && fields['amount'] === 0) {
       return this.done(this.append(severity, this.strings.get('announce.attack_harmless', params), tick, focus, category, 'announce.attack_harmless'));
@@ -1936,6 +1971,23 @@ export class AnnouncementLog {
     const line = this.append('alert', s.get(key, { names: listText(s, names, 'and'), x: at.x, y: at.y, z: at.z, open }), tick, focus, undefined, key);
     line.subject = first;
     return { line, severity: 'alert', focus };
+  }
+
+  /** The great moments, the first bar and the first forged piece (T-1664): each once in a hall, its focus the thing made, else the workshop. */
+  firstMetalAlerts(events: readonly GameEvent[], readers: ReaderSet, told: string[], tick: number): Announced[] {
+    return firstMetal(events, { readers, registry: this.registry, strings: this.strings }, told).map(({ key, text, itemId, workshopId }) => {
+      const focus = entityTile(readers, itemId) ?? entityTile(readers, workshopId);
+      return { line: this.append('alert', text, tick, focus, undefined, key), severity: 'alert', focus };
+    });
+  }
+
+  /** Placed and waiting (T-1665): asked once a day, told once in a hall; its focus is the first thing placed. */
+  placedWaitAlert(readers: ReaderSet, told: string[], tick: number): Announced | null {
+    const wait = told.includes('placed') ? null : placedWait({ readers, registry: this.registry, strings: this.strings });
+    if (wait === null) return null;
+    told.push('placed');
+    const focus = entityTile(readers, wait.buildingId);
+    return { line: this.append('alert', wait.text, tick, focus, undefined, wait.key), severity: 'alert', focus };
   }
 
   /** 18 § Player-facing behavior, The hall lies open: the way in that the Hearth alert's doors leave open, or would; its focus is the place. */

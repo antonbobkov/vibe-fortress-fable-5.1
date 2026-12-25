@@ -1,6 +1,8 @@
 # T-1652 — The estimate: twelve trial fights while the screen is open
 
-**Source:** [the dwarf raids, detailed](../../reports/designs/2026-12-24-dwarf-raids-detailed.html) · **Severity:** feature · **Size:** M · **Needs:** T-1649 · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [the dwarf raids, detailed](../../../reports/designs/2026-12-24-dwarf-raids-detailed.html) · **Severity:** feature · **Size:** M · **Needs:** T-1649 · **Status:** open
 
 ## What to do
 
@@ -12,7 +14,7 @@ The screen fills in within ten seconds and is honest: over many raids the odds s
 
 ## Built
 
-The rules are in [27](../02-systems/27-sorties.md) § The reckoning. In code:
+The rules are in [27](../../02-systems/27-sorties.md) § The reckoning. In code:
 
 - `src/core/reckoning.ts`: the shape the send screen draws (`Reckoning`), the port it is asked through (`Reckoner`), the seeds, the counting.
 - `src/app/trial-runner.ts`: an order's trials: the pause, dropping, keeping. `src/app/fight-runner.ts`: fights on other threads; `fight-worker.ts` the thread, `fight-bench.ts` the work, which is the same on the game's own thread where there is none.

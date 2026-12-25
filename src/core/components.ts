@@ -908,6 +908,8 @@ export interface Hostile {
   outdoors?: true;
   /** 18 § Party composition, The dead who rise: the tile a restless dead stood up on; absent for every other hostile, and in older saves. */
   rose?: TileIndex;
+  /** 27 § The fight: the post of one of a people who hold a place, and how far from it he goes after a foe; absent for every other hostile. */
+  post?: { tile: TileIndex; reach: number };
 }
 
 /** 18 § Cavern monsters: a barrow's keeper, whose `home` is the barrow's middle. */

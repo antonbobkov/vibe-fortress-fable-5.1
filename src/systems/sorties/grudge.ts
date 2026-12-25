@@ -22,8 +22,8 @@ export interface LostDwarf {
   readonly friends: readonly EntityId[];
 }
 
-/** How a line was closed: the things came home, the dead were answered for, or bandits had sold the things on. */
-export type GrudgeEnd = 'home' | 'avenged' | 'sold';
+/** How a line was closed: the things came home, the dead were answered for, bandits had sold the things on, or one who was held is given up. */
+export type GrudgeEnd = 'home' | 'avenged' | 'sold' | 'lost';
 
 export interface GrudgeLine {
   /** 1 for the first; no line is ever taken out. */
@@ -220,6 +220,31 @@ export class GrudgeBook {
     this.told([line], place, ctx);
   }
 
+  /** Those of the hall whom a people keeps, a line for each: it stands until he is home or given up. */
+  heldThere(place: string, ids: readonly EntityId[], ctx: TickContext): void {
+    this.told(ids.map((id) => this.line('kin_held', place, ctx.tick, [], 0, [{ id, name: ctx.world.entities.get(id, C.Creature)?.name ?? '', friends: friendsOf(ctx, id) }])), place, ctx);
+  }
+
+  private heldLine(id: EntityId): GrudgeLine | undefined {
+    return this.open().find((l) => l.kind === 'kin_held' && l.dead?.some((d) => d.id === id));
+  }
+
+  /** He is home, however he came. */
+  heldHome(id: EntityId, ctx: TickContext): void {
+    const line = this.heldLine(id);
+    if (line === undefined) return;
+    line.closed = { how: 'home', tick: ctx.tick };
+    this.strike([line], [], line.place, ctx);
+  }
+
+  /** He is given up: his line is closed, and they owe the hall for a dead dwarf. */
+  heldLost(id: EntityId, ctx: TickContext): void {
+    const line = this.heldLine(id);
+    if (line === undefined) return;
+    line.closed = { how: 'lost', tick: ctx.tick };
+    this.told([this.line('kin_killed', line.place, ctx.tick, [], 0, line.dead)], line.place, ctx);
+  }
+
   // ---------- striking a line ----------
 
   /** The things that lie in a place now, with the keys {@link settle} knows them by. */
@@ -249,7 +274,8 @@ export class GrudgeBook {
     const laid: EntityId[] = [];
     const back: LostThing[] = [];
     const struck: GrudgeLine[] = [];
-    for (const line of this.open().filter((l) => l.place === place)) {
+    // One who is held is home when he is home (`heldHome`).
+    for (const line of this.open().filter((l) => l.place === place && l.kind !== 'kin_held')) {
       for (const [k, thing] of (line.things ?? []).map((t, n) => [n, t] as const)) {
         if (thing.home !== undefined || (news.things !== 'all' && !news.things.includes(lostKey(line, k)))) continue;
         const id = layThing(ctx, thing, news.at);

@@ -460,7 +460,7 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 
 | Key | Action |
 |---|---|
-| `1` `2` `3` | Keys / Legend / Start tabs |
+| `1` `2` `3` `4` | Keys / Legend / Start / Later tabs |
 
 ### Debug panel
 
@@ -481,6 +481,7 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 | `c` | call off the party that has not left yet |
 | `g` | the grudge book, and back |
 | `t` | the tale of the last of our raids |
+| `p` | pay the price asked for one of ours, the one asked for longest |
 
 ### Labor manager
 
@@ -898,9 +899,9 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.list_and` | "{list} and {last}" |
 | `announce.immigrants_counted` | "{count} dwarves have come to join the hall. [u] lists them." |
 | `announce.immigrants_counted_children` | "{count} dwarves have come to join the hall, {children\|of them a child\|of them children}. [u] lists them." |
-| `announce.threat_warning.few` | "A few {civ} raiders have been seen at {edge}{with}. They will come {when}.{heard}" |
-| `announce.threat_warning.band` | "A band of {civ} raiders has been seen at {edge}{with}. They will come {when}.{heard}" |
-| `announce.threat_warning.horde` | "A horde of {civ} raiders has been seen at {edge}{with}. They will come {when}.{heard}" |
+| `announce.threat_warning.few` | "{cause}A few {civ} raiders have been seen at {edge}{with}. They will come {when}.{heard}" |
+| `announce.threat_warning.band` | "{cause}A band of {civ} raiders has been seen at {edge}{with}. They will come {when}.{heard}" |
+| `announce.threat_warning.horde` | "{cause}A horde of {civ} raiders has been seen at {edge}{with}. They will come {when}.{heard}" |
 | `announce.threat_warning.siege` | "A {civ} siege, {band}, has been seen at {edge}{with}. They will come {when}.{heard}" |
 | `ui.threats.size.few` | "a few" |
 | `ui.threats.size.band` | "a band" |
@@ -998,6 +999,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_named_captain` | the first `CaptainArtifactWarned` (18 § Artifacts in captains' hands), after its line | "Their captain carries a named piece. What it does is in the log and under Threats. A cage trap does not care how hard it hits." |
 | `hint_stone` | the first workshop idle for want of a stone (`WorkshopBlocked`) while the fortress has none, after its line | "Not every tile of rock gives a stone: about three in ten do. Dig on." |
 | `hint_ore` | the first smelter idle for want of ore (`WorkshopBlocked`), after its line, or the first search in Orders that says ore is needed; `{seen}` names, of the rocks seen so far, those that may hold iron and copper (the hosts of [minerals-and-metals.md](minerals-and-metals.md) § Ores), or says that none does | "Ore runs in veins through the rock, and in a wall it shows in a colour of its own; [k] names it. {seen} A dug tile shows the rock all round it, so a long narrow tunnel finds more than a wide room. Go down, and try each new kind of rock." |
+| `hint_anvil` | from day 20 of winter until the Mountainhome's caravan is due (spring, before `CARAVAN_DAY_MIN`, from year 2), in a hall with no forge, no anvil and none asked for | "A forge wants an anvil, and an anvil is made only at a forge. The hall has none. The Mountainhome's caravan comes early in spring, and no other brings one: [c] asks for it before they set out." |
 
 `hint_starving`'s `{food}` is what the fortress could eat now, read when the hint shows, as clauses joined by "; " in this order and only those that hold (`ui.starving_hint.*`, § Announcement strings):
 

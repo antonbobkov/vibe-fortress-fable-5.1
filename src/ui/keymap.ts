@@ -189,6 +189,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'next or previous column': 'switch_column',
   'change the chosen line': 'toggle',
   'the tale of the last of our raids': 'tale',
+  'pay the price asked for one of ours, the one asked for longest': 'ransom',
   // The tale of a raid.
   'stop, or go on; at the end, from the beginning': 'pause',
   'half speed, as it was, twice, four times as fast': 'pace',
@@ -381,7 +382,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   "a tame grazer's view: choose its pasture": 'pasture',
   "the view of a stranger's remains: order them buried; of a barrow's good: order it put back, or in its grave let it be taken; of a blank memorial slab: have a name cut; again: withdraw the order; of an artifact: choose its bearer": 'bury',
   'back to the view before': 'back',
-  'Keys / Legend / Start tabs': 'tab',
+  'Keys / Legend / Start / Later tabs': 'tab',
   'dump save': 'dump_save',
   'replay season log': 'replay',
   'hash world': 'hash',

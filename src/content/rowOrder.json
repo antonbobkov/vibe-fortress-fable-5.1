@@ -4014,5 +4014,21 @@
   {
     "table": "thoughts",
     "id": "grudge_avenged"
+  },
+  {
+    "table": "hints",
+    "id": "hint_anvil"
+  },
+  {
+    "table": "thoughts",
+    "id": "friend_in_a_cage"
+  },
+  {
+    "table": "thoughts",
+    "id": "friend_out_of_the_cage"
+  },
+  {
+    "table": "thoughts",
+    "id": "home_from_the_cage"
   }
 ]

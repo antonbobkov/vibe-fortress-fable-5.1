@@ -9,7 +9,8 @@ import type { PocketHolder, PocketInput, PocketWork } from '@core/pocket';
 import { fightSeed, trialSeed, type WorstCase } from '@core/reckoning';
 import { RngStream, seedFor } from '@core/rng';
 import type { EntityId, Tick } from '@core/types';
-import { cagesFor, carries, type SortieOrder, type SortiesReader, type TurnBack } from '@systems/sorties';
+import { cagesFor, carries, placeKind, type HeldGood, type Holders, type SortieOrder, type SortiesReader, type TurnBack } from '@systems/sorties';
+import { campFight } from '@systems/sorties/camp';
 import { caveHolders, hourOfFight, rockOf } from '@systems/sorties/fight';
 import type { HeadlessGame } from './headless';
 import { partyOf } from './pocket';
@@ -39,6 +40,26 @@ function worksOf(hall: HeadlessGame, hands: readonly EntityId[]): { id: EntityId
 
 const WORK_SKILL: Readonly<Record<PocketWork, string>> = { medic: 'medicine', miner: 'mining', handler: 'animal_care' };
 
+/** What of a fight's record the place gives: its ground, who stands there and whom they hold, by its kind. */
+function groundOf(hall: HeadlessGame, order: SortieOrder, holders: readonly Holders[], goods: readonly HeldGood[]): Pick<PocketInput, 'ground' | 'holders' | 'morale' | 'captives'> {
+  const reader = sorties(hall);
+  const { registry } = hall;
+  const place = reader.place(order.place) as NonNullable<ReturnType<SortiesReader['place']>>;
+  const region = hall.worldMap?.regions[place.region];
+  const seed = `${hall.worldMap?.seed ?? hall.world.seed}|${order.place}`;
+  const way = order.way === 'sneak' ? 'sneak' : 'storm';
+  if (placeKind(registry, place.kind).ground === 'camp') {
+    return campFight({
+      kind: place.kind, holders, way, goods, seed, peril: region?.peril ?? 1, wary: place.wary === true,
+      kin: reader.held().filter((h) => h.place === order.place && h.due === undefined).map((h) => ({ species: 'dwarf', who: h.id })),
+    }, registry);
+  }
+  return {
+    ground: { kind: 'cave', seed, volcano: region?.volcano === true, ...(region === undefined ? {} : { rock: rockOf(region, registry) }) },
+    holders: caveHolders(holders, way, registry),
+  };
+}
+
 /** How often the hall has sent a party to fight at a place, this one counted. */
 export function visitOf(hall: HeadlessGame, place: string): number {
   return 1 + sorties(hall).sent().filter((s) => s.order.place === place && s.order.way !== 'scout' && s.left !== undefined).length;
@@ -55,21 +76,16 @@ export function sortieRecord(hall: HeadlessGame, order: SortieOrder, arrive: Tic
   if (place === undefined || order.way === 'scout') return null;
   const goes = left ?? reader.check(order).goes;
   const { seed } = hall.world;
-  const region = hall.worldMap?.regions[place.region];
   const holders = reader.holders(order.place);
   return {
     version: 1,
     seed: fightSeed(seed, order.place, visit),
-    ground: {
-      kind: 'cave', seed: `${hall.worldMap?.seed ?? seed}|${order.place}`, volcano: region?.volcano === true,
-      ...(region === undefined ? {} : { rock: rockOf(region, hall.registry) }),
-    },
+    ...groundOf(hall, order, holders, place.goods),
     startTick: arrive - (arrive % TICKS_PER_DAY) + hourOfFight(holders, order.way, hall.registry) * TICKS_PER_HOUR,
     party: partyOf(hall, order.squads, order.hands, (id) => goes.includes(id), {
       works: worksOf(hall, order.hands),
       beasts: order.beasts.map((id) => ({ id, carries: carries({ entities: hall.world.entities, registry: hall.registry, tick: hall.tick }, id) })),
     }),
-    holders: caveHolders(holders, order.way, hall.registry),
     turnBack: turnBackAt(order.turnBack, goes.length + order.hands.length),
     way: order.way,
     first: order.first,
@@ -96,15 +112,16 @@ export class SortieTrials implements TrialSource<SortieOrder> {
     if (view === undefined || view.known === 'rumoured') return null;
     const record = sortieRecord(this.hall, order, this.hall.tick + view.days * TICKS_PER_DAY, visitOf(this.hall, order.place));
     if (record === null || record.party.squads.every((s) => s.members.length === 0)) return null;
-    // Only the goods the hall has heard of; who holds the place is each trial's own.
-    return { ...record, goods: view.goods ?? [] };
+    // Only the goods and the captives the hall has heard of; who holds the place is each trial's own.
+    const goods = view.goods ?? [];
+    return { ...record, ...groundOf(this.hall, order, [], goods), goods };
   }
 
   patch(order: SortieOrder, k: number): { seed: string; holders: readonly PocketHolder[] } {
     const seed = trialSeed(this.hall.world.seed, order.place, visitOf(this.hall, order.place), k);
     const guesses = this.guesses(order.place);
     const pick = guesses.length < 2 ? 0 : new RngStream(seedFor(seed, 'holders')).int(0, guesses.length - 1);
-    return { seed, holders: caveHolders(guesses[pick] ?? [], order.way === 'sneak' ? 'sneak' : 'storm', this.hall.registry) };
+    return { seed, holders: groundOf(this.hall, order, guesses[pick] ?? [], []).holders };
   }
 
   /** Kept for the trials of one order: they all ask the same. */

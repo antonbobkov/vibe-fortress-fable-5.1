@@ -85,6 +85,8 @@ export class TerrainFacts implements MaterialFacts {
   /** `03` § Blasting, the burst rune: the materials a rune's line clears and stops in (wardstone). */
   private readonly lineStops: boolean[] = [];
   readonly materialIds: readonly string[];
+  /** By material: the names of the metals an ore gives, none for any other. */
+  private readonly ores: (readonly string[])[] = [];
 
   readonly registry: Registry;
 
@@ -113,6 +115,7 @@ export class TerrainFacts implements MaterialFacts {
       this.hardness[m] = row.hardness;
       this.burnables[m] = row.burnable === true;
       this.names[m] = row.name;
+      this.ores[m] = (minerals.byId(row.id)?.yields ?? []).map((y) => (materials.has(y.metal) ? materials.byId(y.metal)?.name ?? y.metal : y.metal));
       ids[m] = row.id;
     }
     this.materialIds = ids;
@@ -207,6 +210,11 @@ export class TerrainFacts implements MaterialFacts {
   /** `materials.md` `hardness`: 100 is one `DIG_BASE_TICKS`. */
   hardnessOf(material: number): number {
     return this.hardness[material] ?? 100;
+  }
+
+  /** The names of the metals an ore gives when it is smelted; none for any other material. */
+  oreOf(material: number): readonly string[] {
+    return this.ores[material] ?? [];
   }
 
   materialName(material: number): string {
