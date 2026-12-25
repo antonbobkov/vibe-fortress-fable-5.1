@@ -86,12 +86,102 @@ A hall knows nothing of a place until it is told, and what it knows only grows.
 
 A place heard of is written down as it was that day: its region, grain, name, beast and goods. No later change of the tables, and no kind switched on, changes a place a hall has been told of.
 
+A party that comes home from a place has seen it as scouts do. Once the hall has won there, nobody holds it for its kind's years (`empty` in [places.md](../03-content/places.md) § How strong), or ever again where the row has none.
+
+### The order
+
+`SendSortie` names a place, a way in, and who goes. Everything is checked when it is given, in this order, and the send screen is told every reason at once (`sorties.check`).
+
+| Refusal | When |
+|---|---|
+| `not_found` | the hall has not heard of the place, or somebody chosen is not there to go |
+| `bad_setting` | more than `SORTIE_MAX_SQUADS` squads, `SORTIE_MAX_HANDS` hands, `SORTIE_MAX_BEASTS` animals or `SORTIE_MAX_FIRST` goods to take first; scouts with any of them |
+| `one_out` | another raid of ours is not over |
+| `not_known` | a raid on a rumour; scouts may go |
+| `out_of_reach` | the place is beyond `SORTIE_REACH` |
+| `too_few` | fewer than `SORTIE_MIN_FIGHTERS` of the squads can go |
+| `home_floor` | fewer than `SORTIE_HOME_FLOOR` grown dwarves would stay |
+| `threat_near` | a hostile party is on the map or warned of. A thief, and an ambush not yet sprung, are not told |
+| `winter_closed` | a day of the trip falls in winter, unless the hall lies at peril `SORTIE_WINTER_PERIL` or more and the place not in mountain or alpine land |
+| `short_supplies` | the food or drink for the trip is more than the hall has beyond `SORTIE_LARDER_KEEP_DAYS` days for those who stay |
+| `unconfirmed` | an artifact goes with its bearer and the second yes, `artifact:<item id>`, is not given |
+
+A squad goes whole but for its children, its hurt, the caged, and those on a day off or at work on an idea. A **hand** is a grown dwarf of no squad who goes along and fights only what comes at it: a medic, a miner or a handler by its best skill, or a pair of arms. **Scouts** are one or two grown dwarves, who go, look and come home, and fight nobody.
+
+### The muster
+
+The party is called to the depot, or to the wagon where there is none. Work, drill, watch and talk are left for the call; a meal or a sleep begun is finished; one with a foe in sight fights. An animal walks there by itself. They set out when all are there, or after `MUSTER_DAYS` with those who are.
+
+They walk to the edge of the map that faces the place, or another when that is sea or cannot be walked to, and step off together. Who has not come after `MARCH_DAYS` stays home. The food and drink are taken from the hall's stock as they step off.
+
+Until then the order can be called off (`CancelSortie`). It is called off by itself when fewer than `SORTIE_MIN_FIGHTERS` fighters come (`too_few`), when a hostile party comes or is warned of (`threat`), when the stock has fallen short (`short_supplies`), or when no edge can be walked to (`no_way`).
+
+### The road
+
+A trip is the days out, `SORTIE_DAYS_AT_PLACE` there and the same days home, and the party is due on the day the order named. The fight is worked out on a small map of its own in the day after they leave, two of its ticks to one of the hall's, and sealed. Nothing shows it: the hall hears of it from a runner, at the gate, or not at all.
+
+- **The runner.** From a place taken, with `RUNNER_MIN_ROAD` days or more to walk home and somebody unhurt besides another, the quickest of the unhurt comes in `RUNNER_DAYS_AHEAD` days before the rest and tells who is hurt and who is dead.
+- **In the hills.** A party due while a hostile party is on the map or warned of waits off the map until it has gone.
+- **Overdue and lost.** A party of which nobody is coming home is due like any other. `OVERDUE_DAYS` later the log says so. `STRAY_DAYS` after the day due one of its animals comes back alone. `LOST_DAYS` after it a trader's boy brings the word, and only then are they dead to the hall.
+
+### Being away
+
+One who steps off keeps its entity and with it what it is to others. What a system finds a dwarf *to work on* by is put away in its `Away` and put back when it steps on: `Motion`, `Body`, `Needs`, `Brain`, `Labors`, `Worker`, `Mood`, `Equipment`, `Soldier`, `Tame`, `Rune`, `Spellbound`; `Position` goes altogether. So a loop over the hall's people does not meet it, and only what must count the away asks for them (10's `away()`).
+
+| What | While one is away |
+|---|---|
+| Population, renown, immigration and its cap, the legend, a save's head, the hall's end | it counts: a hall whose last dwarves are away has not fallen |
+| `dwarves.list()`, `adults()`, the labors and units panels, idle hands | not there |
+| Title | kept, and no vacancy is told. Its duties lapse: another trades as broker would, any medic heads the hospital, a Warden drills nobody, the Thane reads no names |
+| Bed, bedroom, tomb, what it owns at home | kept. No new room is given it |
+| Squad | keeps its members, name, orders and station; who is home stands them. `DisbandSquad` and `SetSquadMembers` are refused (`on_sortie`) |
+| An artifact it bears | goes along. `SetBearer` of it is refused (`on_sortie`) |
+| Work, workshops, trade | takes no job; a job upon it (an animal to shear) is called off as it leaves |
+| Needs, mood, healing, drill, runes | stand still, as they were when it left |
+| Age, ties, grudges | go on. Two who are away together gain a talk for each day |
+| Thoughts, wakes, the midwinter feast, wishes, the wish of a lingerer | it has no part in them and hears nothing of the hall |
+| What it carries | in its hands and in the hall's wealth; nobody may fetch it |
+| Animals | graze, breed, give and eat nothing, and take no place in a pasture's cap |
+| Caravans, raids on the hall, beasts, alerts | as for a hall with those at home |
+
+### Coming home
+
+They step on at the edge they left by and walk to the depot. The **count at the gate** is made as they step on:
+
+- The living have the wounds, the skills, the kit and the spent bolts the fight left them. A wound does not bleed on the road. With a medic along each open one is bandaged; else it is rolled for infection as at home, once for each day of the way back and at most `ROAD_INFECTION_ROLLS` times.
+- **If they won**, the dead come home too. They are laid down at the depot in what they wore, and the hall buries them. What lay about is laid there with them.
+- **If they did not**, the dead and those who could not walk are left, and what they carried is gone. An artifact is told as lost (`left_abroad`).
+- Mourning begins at the count, not at the runner's word.
+
+A thing of the hall's is therefore always one of four: with its bearer, at the depot, used up, or left with one who fell. What the place held is not carried home yet (T-1650).
+
+### The port
+
+A fight is a second world, and only `src/app` puts systems together. The system hands who stepped off to its `SortiePort` (`src/systems/sorties/port.ts`), gets the fight's record, and keeps it. `src/app/sortie-port.ts` is the port, and `sortieRecord` in `src/app/sortie-record.ts` makes the record of the real fight and of the trials alike. A save keeps the record. After a load the fight is worked out again from its start, to the same end.
+
 ## State
 
 ```ts
 interface SortiesState {         // system 27's serialize(); schemas/system-state.md
   stateVersion: 1;
   places?: HeardPlace[];         // in the order they were heard of; absent: none
+  sorties?: Sortie[];            // the oldest first; the last may still be out; absent: none
+}
+interface Sortie {
+  id: number;                    // from 1
+  order: SortieOrder;            // the fields of SendSortie
+  state: 'mustering' | 'leaving' | 'away' | 'waiting' | 'returning' | 'home' | 'lost' | 'cancelled';
+  ordered: Tick; since: Tick;    // when its state began
+  members: EntityId[]; hands: EntityId[]; beasts: EntityId[];   // who goes; those who came to the muster, after it
+  supplies: { meals: number; drinks: number };
+  stands?: [EntityId, TileIndex][];   // while they are called: where each is to stand
+  gate?: TileIndex;              // the tile of the edge they leave and come home by
+  left?: Tick; due?: Tick;
+  input?: PocketInput;           // the fight's record; absent for scouts and where nobody held the place
+  result?: PocketResult;         // its end, SEAL_TICKS after they left; its rows are dropped once they are home
+  runner?: { tick: Tick; id: EntityId; hurt: EntityId[]; dead: EntityId[] };
+  overdue?: true; stray?: EntityId;
+  told?: { outcome: SortieOutcome; tick: Tick; home: EntityId[]; dead: EntityId[]; beasts: EntityId[] };   // the count at the gate
 }
 interface HeardPlace {
   kind: string; region: number; grain: number; name: string;
@@ -100,11 +190,13 @@ interface HeardPlace {
   goods: { what: string; good?: string; material?: string; count: number; on: string }[];
   known: 'rumoured' | 'known' | 'scouted';
   learned: Tick; from: 'traders' | 'scouts'; civ?: Civ;
-  scouted?: Tick;                // when scouts last looked it over
+  scouted?: Tick;                // when scouts, or a party that fought there, last looked it over
+  visits?: number;               // how often a party went there to fight; absent: never
+  emptyUntil?: Tick;             // nobody holds it before this: the hall has won there
 }
 ```
 
-The system: `SortiesSystem` in `src/systems/sorties/index.ts`, `id '27'`, `order 27`, cadence 1, phase 0, last in `HeadlessGame.standardSystems`. Its tick does nothing. It is given the world's map (`HeadlessOptions.worldMap`, which a save carries) and the hall's region. A game without a world, a test fixture or a playground, has no places.
+The system: `SortiesSystem` in `src/systems/sorties/index.ts`, `id '27'`, `order 27`, cadence 1, phase 0, last in `HeadlessGame.standardSystems`. `input` and `result` are kept for the last `TALES_KEPT` raids. Its tick moves the raid that is not over; with none it does nothing. It is given the world's map (`HeadlessOptions.worldMap`, which a save carries) and the hall's region. A game without a world, a test fixture or a playground, has no places.
 
 ## Interfaces
 
@@ -117,6 +209,7 @@ The `interface:check` script compares this section with the code.
 - `sorties.choices()` — what may be sent now: the squads with who of them can go and why the rest cannot, the hands, the scouts, the animals that carry
 - `sorties.check(order)` — what is said of an order before it is given: every reason it would be refused with its numbers, what it owes a second yes for, who goes, the days, the supplies counted, the room, the kit's worth. `SendSortie` asks the same and refuses with the first
 - `sorties.current()` — the raid that is not over, as the hall knows it; `sorties.sent()` — every one, the oldest first; `sorties.awayAt(id)` — where one who is off the map is, and until when
+- `sorties.marchTile(id)` — where one of a raid that is on the map is called to, or -1; 10 and 08 walk it there
 - `sorties.strength(key)` — its strength now; `sorties.holders(key)` — who holds it now, by species
 
 Besides the reader, `@systems/sorties` exports the plain functions these are made of: `placesInReach`, `drawnPlaces`, `placeStrength`, `foundStrength`, `placeHolders`, `placeTier`, `caveBeast` and `drawHolds`. The system's method `learn`, of a place, a state and who told of it, is the one way a hall learns of a place.
@@ -131,15 +224,16 @@ Besides the reader, `@systems/sorties` exports the plain functions these are mad
 
 ### Events emitted
 
-`PlaceLearned { place, kind, known, from, civ? }`.
+`PlaceLearned { place, kind, known, from, civ? }`, `SortieMustering { sortieId, place, way, members[], hands[], beasts[] }`, `SortieCancelled { sortieId, place, why }`, `SortieLeft { sortieId, place, way, dwarves[], beasts[], dueTick }`, `SortieRunner { sortieId, dwarfId, place, outcome, hurt[], dead[] }`, `SortieWaiting { sortieId, place, kind }`, `SortieReturned { sortieId, place, outcome, home[], dead[], beasts[], sent }`, `SortieOverdue { sortieId, place, dueTick }`, `SortieLost { sortieId, place, dead[] }`, `StrayCameHome { sortieId, place, animalId }`. `InfectionStarted` is told of a wound that went bad on the road. One who fell dies by 17's kill, with the cause `abroad`.
 
 ### Registrations
 
-Panel `sorties` ("Our raids", `[r]`); announcement `PlaceLearned` (note, category `abroad`, a line for each state).
+Panel `sorties` ("Our raids", `[r]`); announcement `PlaceLearned` (note, category `abroad`, a line for each state); announcements of the nine events of a raid, category `abroad`: `SortieRunner`, `SortieReturned`, `SortieOverdue` and `SortieLost` are alerts, the rest notes.
 
 ## Player-facing behavior
 
 - **Log.** "The Hillfolk traders speak of a cave, 3 days to the north-west: [r]."; "The Wildwood traders tell of Cinder Hole, a beast cave, 3 days to the north-west, held by a band of wolves: [r].".
+- **A raid, in the log.** "Our raid on Ash Pit is mustering at the depot."; "Our raid on Ash Pit has left: 6 dwarves and 2 animals. Home by Day 10 of Spring."; "Bergthor Coalvein is at the gate, running ahead of our raid. Ash Pit is taken."; "Our raiding party is home from Ash Pit, and the place is taken: 6 of 6 dwarves and 2 animals.". Each of the dead has a line: "Ketil Ironvein fell on our raid.".
 - **Our raids** (`[r]`; [`ui-screens/panels.md`](../04-implementation/ui-screens/panels.md) § Our raids): the places heard of, the nearest first, each with its glyph, name, road, holders and goods as far as the hall knows them.
 
 ## Tuning constants
@@ -158,8 +252,26 @@ They are in `src/systems/sorties/constants.ts`.
 | `CAVE_CRAWLER_WEIGHT` | 30 | weight | a third of the caves are crawlers' |
 | `CAVE_SPIDER_GRAIN` | 700 | grain | three crawlers' caves in ten |
 | `CAVE_BEAST_SIZE` | 45 | size | a cave crawler's |
+| `SORTIE_HOME_FLOOR` | 7 | dwarves | grown, who stay |
+| `SORTIE_MAX_SQUADS`, `SORTIE_MAX_HANDS`, `SORTIE_MAX_BEASTS`, `SORTIE_MAX_FIRST` | 2, 2, 4, 3 | | |
+| `SCOUTS_MAX`, `SORTIE_MIN_FIGHTERS` | 2, 2 | dwarves | |
+| `SORTIE_LARDER_KEEP_DAYS` | 14 | days | left for those at home |
+| `SORTIE_MEAL_DAYS`, `SORTIE_DRINKS_PER_5_DAYS` | 4, 2 | days, drinks | 10's own rates |
+| `SORTIE_DAYS_AT_PLACE` | 1 | days | |
+| `SORTIE_WINTER_PERIL` | 3 | peril | |
+| `CARRY_DWARF`, `BEAST_CARRIES` | 6; mule 30, camel 40, yak 25, horse 20, reindeer 15 | weight | |
+| `MUSTER_DAYS`, `MARCH_DAYS` | 2, 1 | days | |
+| `MUSTER_REACH`, `MUSTER_LOOK_TICKS` | 2, 10 | tiles, ticks | how near its place one must be, and how often it is looked at |
+| `SEAL_TICKS` | 1200 | ticks | |
+| `RUNNER_DAYS_AHEAD`, `RUNNER_MIN_ROAD` | 2, 3 | days | |
+| `OVERDUE_DAYS`, `STRAY_DAYS`, `LOST_DAYS` | 3, 5, 10 | days | after the day due |
+| `ROAD_INFECTION_ROLLS` | 5 | rolls | |
+| `EMPTY_FOR_GOOD` | 10000 | years | |
+| `TALES_KEPT` | 12 | raids | |
 
 ## Acceptance
+
+`test/unit/sorties/t1648-order.test.ts`: each refusal and the second yes. `test/unit/sorties/t1648-road.test.ts`, on a hall with every system: a raid that wins, one that turns back and one that is lost, each with every dwarf, animal and carried thing accounted for; a hall whose fighters are away a month; a save made in every state plays on the same; a party that waits for a siege to pass; scouts.
 
 `test/unit/sorties/t1646-places.test.ts`: every hall has a cave in reach, two halls on one world find the same places, a later wave moves none, a trader's talk makes a rumour and then more of it, a view holds nothing the hall was not told, a save keeps it all.
 

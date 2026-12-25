@@ -239,7 +239,7 @@ interface Lingering { dwarfId: EntityId /* the dead dwarf (10 § The lingering);
                       seek?: { kind: 'bed' | 'dwarf' | 'work' | 'weapons' | 'barracks' | 'body' | 'tomb' | 'names'; tile: TileIndex; who?: EntityId; buildingId?: EntityId } /* what it stands by, its habit's nights over; absent: its haunt */;
                       lately?: { habit: string; nights: number; tick: Tick; byId?: EntityId; doorId?: EntityId } /* its habit since the last line of the week */;
                       weekTick?: Tick /* when the line of the week was last about it */; satWithLast?: EntityId /* the last dwarf the log said it sat with */ }
-interface Away { sortieId: number; kept: Record<string, unknown> /* off the map with a raid of the hall's (27 § Being away): by component name, the save's form of what is put away until it is home */ }
+interface Away { sortieId: number; kept: Record<string, string> /* off the map with a raid of the hall's (27 § Being away): by component name, the JSON text of what is put away until it is home */ }
 ```
 
 ## Component ownership table

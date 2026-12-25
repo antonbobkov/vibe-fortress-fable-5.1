@@ -310,7 +310,12 @@ export class Road {
     const gate = s.gate ?? -1;
     if (gate >= 0 && ctx.readers.pathing.passable(gate, 'walker') && (depot < 0 || ctx.readers.pathing.reachable(gate, depot, 'walker'))) return gate;
     const other = depot < 0 ? -1 : this.gate(s, depot, ctx);
-    return other >= 0 ? other : gate;
+    if (other >= 0) return other;
+    if (gate >= 0 && ctx.readers.pathing.passable(gate, 'walker')) return gate;
+    // Every way in is shut and a wall stands on theirs: they come on where they can, and find their own way.
+    const map = ctx.world.map;
+    const open = EDGES.flatMap((edge) => (this.host.seaEdges.includes(edge) ? [] : findEdgeTiles(map, edge, Math.max(map.w, map.h), 1, (t) => ctx.readers.pathing.passable(t, 'walker'))));
+    return open[0] ?? gate;
   }
 
   /** § The count at the gate. */
@@ -335,7 +340,7 @@ export class Road {
     this.leaveThere(fallen.filter((id) => !bodies.includes(id)), gate, ctx);
     // Dwarves who walk so many days together talk.
     const days = Math.floor((ctx.tick - (s.left as Tick)) / TICKS_PER_DAY);
-    for (const [k, a] of home.entries()) for (const b of home.slice(k + 1)) for (let day = 0; day < days; day += 1) talkedTogether(ctx.world.entities, a, b);
+    home.forEach((a, k) => { for (const b of home.slice(k + 1)) for (let day = 0; day < days; day += 1) talkedTogether(ctx.world.entities, a, b); });
 
     // Nobody holds it for its kind's years, or ever again.
     if (outcome === 'won') place.emptyUntil = ctx.tick + (placeKind(ctx.registry, place.kind).strength.emptyYears ?? EMPTY_FOR_GOOD) * TICKS_PER_YEAR;

@@ -38,11 +38,11 @@ export function stepOff(ctx: TickContext, id: EntityId, sortieId: number): void 
   movement?.stopWalking(id);
   if (tile >= 0) services.spatial?.remove(id, tile);
   entities.remove(id, C.Position);
-  const kept: Record<string, unknown> = {};
+  const kept: Record<string, string> = {};
   for (const type of PUT_AWAY) {
     const value = entities.get(id, type);
     if (value === undefined) continue;
-    kept[type.name] = plain(idsToStrings(type.name, value, ctx.registry));
+    kept[type.name] = JSON.stringify(plain(idsToStrings(type.name, value, ctx.registry)));
     entities.remove(id, type);
   }
   entities.add(id, C.Away, { sortieId, kept });
@@ -59,14 +59,14 @@ export function stepOn(ctx: TickContext, id: EntityId, tile: TileIndex, now?: Cr
     for (const name of [C.Body.name, C.Equipment.name, C.Rune.name, C.Spellbound.name]) {
       const changed = now.components[name];
       if (changed === undefined) delete kept[name];
-      else kept[name] = changed;
+      else kept[name] = JSON.stringify(plain(changed));
     }
     const skills = now.components[C.Skills.name];
     if (skills !== undefined) entities.add(id, C.Skills, revived(C.Skills.name, skills, ctx.registry));
   }
   for (const [name, saved] of Object.entries(kept)) {
     const type = byName.get(name);
-    if (type !== undefined) entities.add(id, type, revived(name, saved, ctx.registry));
+    if (type !== undefined) entities.add(id, type, revived(name, JSON.parse(saved), ctx.registry));
   }
   settle(ctx, id);
   services.movement?.teleport(id, tile);
@@ -87,6 +87,13 @@ function settle(ctx: TickContext, id: EntityId): void {
   }
   const tame = entities.get(id, C.Tame);
   if (tame !== undefined) entities.add(id, C.Tame, { ...tame, petOf: alive(tame.petOf), assignedTo: alive(tame.assignedTo), pastureId: alive(tame.pastureId) });
+  // A slot names a thing in its hands: what it took up there and what it left there is no thing of the hall's.
+  const kit = entities.get(id, C.Equipment);
+  if (kit !== undefined) {
+    const mine = (item: EntityId): EntityId => (entities.get(item, C.Item)?.carriedBy === id ? item : 0);
+    const slots = <T extends object>(worn: T): T => Object.fromEntries(Object.entries(worn).map(([slot, item]) => [slot, mine(item as EntityId)])) as T;
+    entities.add(id, C.Equipment, { ...kit, weapon: mine(kit.weapon), shield: mine(kit.shield), quiver: mine(kit.quiver), armor: slots(kit.armor), clothing: slots(kit.clothing) });
+  }
   const soldier = entities.get(id, C.Soldier);
   if (soldier !== undefined) {
     if (entities.get(soldier.squadId, C.Squad)?.members.includes(id) === true) entities.add(id, C.Soldier, { ...soldier, targetId: 0, cooldownUntil: 0, lastShiftTick: ctx.tick });

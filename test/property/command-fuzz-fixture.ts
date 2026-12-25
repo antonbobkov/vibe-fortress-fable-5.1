@@ -16,7 +16,9 @@ import type { DwarvesSystem } from '@systems/dwarves';
 import type { ItemsReader, ItemsSystem } from '@systems/items';
 import type { TerrainSystem } from '@systems/terrain';
 import type { TradeReader } from '@systems/trade';
+import type { SortiesReader } from '@systems/sorties';
 import { TestWorld } from '../scenarios/test-world';
+import { raidHall } from '../unit/sorties/raid-hall';
 import { prepareBusyFortress } from '../scenarios/core_save_roundtrip.scenario';
 
 const N = 40;
@@ -88,6 +90,14 @@ const previouslyUnaccepted = [
   'AnswerInspiration',
 ] as const;
 
+/** The world a command is tried on: the busy hall, and for a few a hall made for it. */
+function worldsFor(): (type: string) => HeadlessGame {
+  const [hall, winter, raiding, mustering] = [buildWorld().game, winterWorld().game, raidHall({ minDays: 1 }), raidHall({ minDays: 1 })];
+  if (mustering.send() !== 'ok') throw new Error('command fuzz: the raid was refused');
+  const own: Readonly<Record<string, HeadlessGame>> = { AnswerMidwinter: winter, SendSortie: raiding.w.game, CancelSortie: mustering.w.game };
+  return (type) => own[type] ?? hall;
+}
+
 /** A small hall in the first winter with its midwinter feast on offer: the one command that a season allows (T-1584). */
 function winterWorld(): TestWorld {
   const w = new TestWorld({ seed: 'command-winter', world: 'flat-test', embark: 'none', startTick: 88 * TICKS_PER_DAY });
@@ -99,6 +109,7 @@ function winterWorld(): TestWorld {
 function validTarget(game: HeadlessGame, type: string): Command | null {
   const e = game.world.entities;
   const b = game.world.readers.of<BuildingsReader>('14');
+  const r27 = game.world.readers.of<SortiesReader>('27');
   const dwarf = e.with(C.Labors)[0]!;
   const animal = e
     .with(C.Tame)
@@ -217,6 +228,10 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
       return { type, buildingId: b.byType('bed')[0] };
     case 'SetRackDrying':
       return { type, buildingId: b.byType('drying_rack')[0], rows: ['dry_peat', 'dry_meat'] };
+    case 'SendSortie':
+      return { type, place: r27.seen()[0]?.key, way: 'storm', squads: [e.with(C.Squad)[0]], turnBack: 'third' };
+    case 'CancelSortie':
+      return { type, sortieId: r27.current()?.id };
     case 'SetBearer':
       return { type, itemId: e.with(C.Item).find((id) => e.get(id, C.Item)?.art !== undefined), dwarfId: dwarf };
     case 'SetSquadStance':
@@ -400,6 +415,8 @@ const OWN: Record<string, string[]> = {
   RenameFortress: ['name'],
   SetSquadStance: ['squadId', 'stance'],
   SetBearer: ['itemId', 'dwarfId'],
+  SendSortie: ['place', 'way', 'squads', 'members', 'hands', 'beasts', 'first', 'turnBack', 'confirmed'],
+  CancelSortie: ['sortieId'],
 };
 
 let seed = 987654321;
@@ -1290,7 +1307,7 @@ function show(v: unknown): string {
 }
 
 export {
-  buildWorld, winterWorld,
+  worldsFor,
   validTarget,
   pools,
   FIELDS,
