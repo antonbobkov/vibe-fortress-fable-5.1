@@ -404,6 +404,11 @@ export class AnnouncementLog {
     if ((event.type === 'CaravanWaiting' || event.type === 'RaidArrived' || event.type === 'BeastArrived') && typeof edge === 'string' && this.strings.has(`ui.edge.${edge}`)) out['edge'] = this.strings.get(`ui.edge.${edge}`);
     // 18 § Arrival and warning: a warning names the edge as a place ("the eastern edge").
     if (event.type === 'ThreatWarning' && typeof edge === 'string' && this.strings.has(`ui.edge.side.${edge}`)) out['edge'] = this.strings.get(`ui.edge.side.${edge}`);
+    // 16 § Squads, giving ground: the squad's name, and the foe's kind ("the hill giant").
+    if (event.type === 'SquadGaveGround') {
+      out['squad'] = readers.entities.get(Number(e['squadId'] ?? 0), C.Squad)?.name ?? '';
+      out['foe'] = theCreature(this.strings, this.registry, readers.entities.get(Number(e['targetId'] ?? 0), C.Creature));
+    }
     // 18 § Great beasts: who struck it, and what it ate.
     if (event.type === 'BeastEngaged') {
       const who = readers.entities.get(Number(e['by'] ?? 0), C.Creature);
@@ -2472,6 +2477,13 @@ export function creatureWords(strings: Strings, registry: Registry, name: string
     return name;
   }
   return withArticle(strings, speciesRow?.name ?? speciesRow?.id ?? strings.get('ui.creature.unknown'));
+}
+
+/** A creature the line has in view: its name, or "the hill giant". */
+export function theCreature(strings: Strings, registry: Registry, creature: { readonly name?: string; readonly species?: number } | undefined): string {
+  const words = creatureWords(strings, registry, creature?.name, creature?.species);
+  const bare = words.replace(/^an? /, '');
+  return bare === words ? words : strings.get('ui.creature.the_species', { species: bare });
 }
 
 /** A death's killer as its line names it: a creature by {@link creatureWords}, a trap by its building ("a stone-fall trap"), or ''. */

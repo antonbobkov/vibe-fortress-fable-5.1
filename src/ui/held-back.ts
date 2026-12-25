@@ -13,7 +13,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { SquadWithId } from '@systems/combat';
 import { classWalksTo, hasShotToHand, rangeOf } from '@systems/combat/threats';
 import { SHUT_DOOR_SEARCH } from '@systems/threats/constants';
-import { creatureWords } from './announcements';
+import { theCreature } from './announcements';
 import { faceWords } from './raid-lines';
 import type { Strings } from './strings';
 
@@ -101,6 +101,13 @@ function doorBetween(readers: ReaderSet, from: TileIndex, to: TileIndex, flies: 
   return found;
 }
 
+/** 16 § Squads, giving ground: whom a squad on hold has got out of the way of, and until when; '' while it keeps its posts. */
+export function gaveGroundText(ctx: { readonly readers: ReaderSet; readonly registry: Registry; readonly strings: Strings }, squad: Pick<SquadWithId, 'name' | 'cover'>): string {
+  const { readers, registry, strings } = ctx;
+  if (squad.cover === undefined || !readers.entities.alive(squad.cover.foe)) return '';
+  return strings.get('ui.military.gave_ground', { squad: squad.name, target: theCreature(strings, registry, readers.entities.get(squad.cover.foe, C.Creature)) });
+}
+
 /**
  * Why nobody of a squad's `goers` goes for its first kill: "The Hearthguard cannot reach the dawn troll: the north door
  * (oak) is locked until the alert is Calm, [m] [1]."; null while one of them goes, or with no kill order.
@@ -110,10 +117,7 @@ export function killHeldText(ctx: { readonly readers: ReaderSet; readonly regist
   const all = goers.map((id) => heldBack(readers, registry, id, target));
   const held = all.find((h) => h?.by === 'door') ?? all[0] ?? null;
   if (held === null || all.includes(null)) return null;
-  const c = readers.entities.get(target, C.Creature);
-  const words = creatureWords(strings, registry, c?.name, c?.species);
-  const bare = words.replace(/^an? /, '');
-  const params = { squad: squad.name, target: bare === words ? words : strings.get('ui.creature.the_species', { species: bare }) };
+  const params = { squad: squad.name, target: theCreature(strings, registry, readers.entities.get(target, C.Creature)) };
   if (held.by !== 'door') return strings.get(`ui.military.held.${held.by}`, params);
   const door = readers.of<BuildingsReader>('14').get(held.door);
   const face = faceWords(strings, registry, readers, door?.origin ?? 0, 'door', registry.table<{ id: string }>('materials').byIndex(door?.material ?? -1)?.id ?? '');

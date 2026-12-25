@@ -21,6 +21,7 @@
  * - `steel12+marks`, `iron12+marks`: twelve and four Proficient marksdwarves in helm, mail shirt and
  *   greaves with crossbows and 40 bolts each, all of the metal, one a squad, each behind a slit of the
  *   gatehouse (16, 20%); `steel10+6marks`: ten and six.
+ * `T842_STANCE=hold` puts every squad on hold (T-1593).
  * A suffix `@<skill>` sets the trained skill (`steel12@14`). Every melee squad is stationed at the
  * gatehouse mouth (`T842_POST=gate` stations it in the yard behind the gate instead).
  *
@@ -60,6 +61,7 @@ const FROM = Number(process.env['T842_FROM'] ?? 0);
 const THREATS = (process.env['T842_THREATS'] ?? 'p2-raid,p2-siege,p4-raid,p4-siege').split(',');
 const ARMIES = (process.env['T842_ARMIES'] ?? 'none,spears3,iron12,steel12,steel12+marks').split(',');
 const POST = process.env['T842_POST'] ?? 'mouth';
+const STANCE = process.env['T842_STANCE'] ?? 'pursue';
 const TRACE = process.env['T842_TRACE'] === '1';
 const Z = FLAT_TEST_SURFACE_Z;
 
@@ -179,6 +181,7 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
   for (let k = 0; k < CIVILIANS; k++) civilians.push(w.spawnDwarf({ at: w.index(41 + k, 51, Z) }));
   for (let s = 0; s * 6 < soldiers.length; s++) makeSquad(w, `Guard ${s + 1}`, soldiers.slice(s * 6, s * 6 + 6), false, station);
   marks.forEach((id, k) => { const [x, y] = MARK_POSTS[k]!; makeSquad(w, `Bolts ${k + 1}`, [id], true, w.index(x, y, Z)); });
+  if (STANCE === 'hold') for (const squadId of [...ent.with(C.Squad)]) w.game.world.applyCommand({ type: 'SetSquadStance', squadId, stance: 'hold' });
   w.step(1);
   const kitOf = (): Kit => {
     const m = spec.metal;

@@ -14,6 +14,7 @@ import type { Alert, EntityId, TileIndex } from '@core/types';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { PathingReader } from '@core/readers';
 import { PERCEPTION_RADIUS } from './constants';
+import { shotAtSquads, stepCover, type Posted } from './cover';
 import { isCreatureHostile } from './factions';
 import { soldierReaches } from './threats';
 import { weaponOf } from './melee';
@@ -551,6 +552,7 @@ export function stepSquads(
 
   updateSquadDuty(entities, alert, ctx.registry);
   holdPosts.clear();
+  const shotAt = shotAtSquads(ctx, targets);
 
   for (const squadId of entities.with(C.Squad)) {
     const squad = entities.get(squadId, C.Squad);
@@ -583,6 +585,19 @@ export function stepSquads(
 
     const currentOrder = squad.orders.length > 0 ? squad.orders[0] : undefined;
 
+    // § Squads, giving ground: where a squad on hold stands while a foe it cannot answer shoots at it.
+    let cover: ReadonlyMap<EntityId, TileIndex> | null = null;
+    if (squad.cover !== undefined || shotAt.has(squadId)) {
+      const posted: Posted[] = [];
+      for (const m of squad.stance === 'hold' && currentOrder?.kind !== 'kill' ? squad.members : []) {
+        const pos = entities.get(m, C.Position);
+        if (pos === undefined || entities.get(m, C.Soldier)?.onDuty !== true || entities.get(m, C.Body)?.conscious === false) continue;
+        const post = fixedPost(ctx, squadId, squad, m, map.index(pos.x, pos.y, pos.z), alert, currentOrder);
+        if (post !== null) posted.push({ id: m, post, up: followsSquad(entities, m) });
+      }
+      cover = stepCover(ctx, squadId, squad, posted, shotAt.get(squadId) ?? [], targets);
+    }
+
     for (const m of squad.members) {
       const soldier = entities.get(m, C.Soldier);
       if (!soldier || !soldier.onDuty) continue;
@@ -613,7 +628,7 @@ export function stepSquads(
       const activeTarget = targets.targetOf(m);
       if (activeTarget !== 0) {
         if (soldier.stance === 'hold' && currentOrder?.kind !== 'kill') {
-          const post = fixedPost(ctx, squadId, squad, m, tileM, alert, currentOrder);
+          const post = cover?.get(m) ?? fixedPost(ctx, squadId, squad, m, tileM, alert, currentOrder);
           if (post !== null) holdPosts.set(m, post);
         }
         continue;
@@ -685,7 +700,7 @@ export function stepSquads(
           squad.patrol !== null && squad.patrol.length > 0) {
         destTile = advancePatrol(m, squad.patrol, tileM, patrolIndices);
       } else {
-        destTile = fixedPost(ctx, squadId, squad, m, tileM, alert, currentOrder);
+        destTile = cover?.get(m) ?? fixedPost(ctx, squadId, squad, m, tileM, alert, currentOrder);
       }
 
       if (destTile !== null && destTile !== tileM) {
