@@ -136,7 +136,7 @@ export function answerLines(ctx: SortieWords, key: string): readonly string[] {
   const threats = readers.has('18') ? readers.of<ThreatsReader>('18') : null;
   for (const civ of placeKind(registry, place.kind).offends) {
     if (civ === 'gloam' && threats?.answer().owed.some((o) => o.place === key) === true) out.push(strings.get('ui.send_sortie.answer.owed'));
-    else if (civ === 'gloam') out.push(strings.get(threats !== null && threats.schedulePreview()['raid'] == null ? 'ui.send_sortie.answer.gloam_quiet' : 'ui.send_sortie.answer.gloam'));
+    else if (civ === 'gloam') out.push(strings.get(threats !== null && (threats.schedulePreview()['raid'] ?? null) === null ? 'ui.send_sortie.answer.gloam_quiet' : 'ui.send_sortie.answer.gloam'));
     else if (civ === 'hillfolk' && place.kind === 'bandit_camp') out.push(strings.get('ui.send_sortie.answer.hillfolk'));
   }
   return out;

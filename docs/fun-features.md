@@ -177,6 +177,9 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | The sneak in mail | A party told to go in quietly may go in iron, and the cave hears it at the door: the first wolf that wakes wakes them all, and everybody drops the bones he was carrying | 27 § The fight, *Sleepers*, *A sneak* | `LOUD_METAL` to `LOUD_SOFT` in 27's `fight.ts` |
 | The watch that sleeps | One camp watchman in four is asleep at his post when a sneak comes, and nobody knows it until the party is past him. At a camp that has been visited before nobody sleeps at all | 27 § The fight, *The watch* | `WATCH_DOZES` to 0 |
 | They want him alive | Goblins stop hitting a dwarf who falls, bind him and drag him to the cage, which also saves him from bleeding to death. Who wins the camp a minute later finds him there, cross and alive | 27 § The fight, *A people at home* | `SEIZE_TICKS` up, in 27's `fight.ts` |
+| The cook of Flintholt | A dwarf taken by bandits and home again cooks a level better, for they had him cook; one held by goblins has learned to mend blades. Some walk in one morning after months and will not say how | [27](02-systems/27-sorties.md) § The taken | `CAPTIVE_LEARNS` and `CAPTIVE_WALKS_PERMILLE` (`sorties/constants.ts`) |
+| Our own ransom, taken back | What was paid for a dwarf lies in the bandits' hoard, and our raid may fetch it home again | 27 § The taken, The price | The hoard's row in `Captivity.pay` (`sorties/held.ts`) |
+| The stranger in the cage | Our raid lets somebody out who is not ours: a merchant who tells the Hillfolk of it, or a dwarf who asks to stay | 27 § The freed | `Captivity.strangers` (`sorties/held.ts`) |
 
 ## Candidates, not yet planned
 

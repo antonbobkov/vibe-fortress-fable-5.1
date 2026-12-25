@@ -12,12 +12,15 @@ As the page's wave 2 (a) to (d) and (f) to (i).
 
 ## Progress
 
-The fight half is built; the rest of the task is open.
+Both halves are built. `PLACE_WAVE_BUILT` is still 1: no hall hears of a camp until it is 2.
 
-- The shapes (`src/core/pocket.ts`), the camp's ground (`src/systems/sorties/ground-camp.ts`), who stands where and what lies there (`src/systems/sorties/camp.ts`), what the people do (`src/app/pocket-garrison.ts`), and the party's side (`src/app/pocket-party.ts`, `src/app/pocket.ts`).
-- Rules in [27](../02-systems/27-sorties.md) § The fight. Tests in `test/unit/sorties/t1655-camp-fight.test.ts`.
+- **The fight:** the shapes (`src/core/pocket.ts`), the camp's ground (`src/systems/sorties/ground-camp.ts`), who stands where and what lies there (`src/systems/sorties/camp.ts`), what the people do (`src/app/pocket-garrison.ts`), and the party's side (`src/app/pocket-party.ts`, `src/app/pocket.ts`).
+- **The road to a camp:** `src/app/sortie-record.ts` takes the ground and the holders by the kind of place, for the trials and the real fight alike. The reckoning counts the taken apart.
+- **The taken and the freed:** `src/systems/sorties/held.ts`; the grudge book's `kin_held` line (`grudge.ts`); four beats of the tale (`tale.ts`, [tales.md](../03-content/tales.md)).
+- **What each people does back:** `src/systems/threats/answer.ts`, standing in `src/systems/trade/index.ts`.
+- **On the screen:** Our raids (Held, `[p]`), the Dwarves tab and Population (Not at home), Threats (owed, quiet), the send screen (taken alive, what they will do about it, turned for home at the order).
+- Rules in [27](../02-systems/27-sorties.md) § The fight, § The taken, § The freed, § What each people does back; [18](../02-systems/18-threats-monsters-and-raids.md) § The answer. Tests in `test/unit/sorties/t1655-camp-fight.test.ts` and `t1655-taken.test.ts`.
 - Measured with `test/perf/t1655_camp_odds.test.ts` on GitHub (`suite=cases`).
-- `PLACE_WAVE_BUILT` is still 1: no hall hears of a camp yet.
 
 ## For whoever sends a party to a camp
 
@@ -35,15 +38,18 @@ The result says who is `taken` (his row as he is then, and the cage), and who is
 - A sneak lets a captive out only if its order names `captive`.
 - One in four on watch at night is asleep.
 - A hurt dwarf carries half a load, not nothing, in a cave as well.
+- A raid is owed only for a camp that saw the party, still stands, and lost something or somebody. A party that nobody came home from has paid already.
+- A camp taken buys two quiet seasons, and settles what was owed for it.
+- The fallen's arms come home as bars, but for a captain's weapon and a wand: whole, they made a camp worth 1450 ☼.
+- Beasts of a people's pen come on a rope and tame, and need no cage.
 
 ## Worth a look
 
-- Iron and steel are nearly free against bandits at any strength; the goblins are where it costs.
-- Seven or twelve green dwarves in metal win oftener by stealth than by storm against thirteen goblins or more, though they are nearly always found out. Why was not looked into.
-- A goblin camp of eight brings a trained party of seven with two mules some 1450 ☼; a cave brought 130 to 170.
-- The cave's tables in 27 were measured before a hurt dwarf carried half a load.
+- Iron and steel are nearly free against bandits at any strength; the goblins are where it costs. Left so on purpose.
+- For a party in iron a wary camp is no harder by stealth than one asleep: 63 fights won of 96 against 45, when told never to turn back. Doubling its watch did not change that; why was not found.
+- The cave's tables in 27 were measured before a hurt dwarf carried half a load and a sound one ten.
 
 ## Still open
 
-- Standing with the Hillfolk, the goblins' answer, what becomes of the taken (ransom, walking in, lost), the grudge book, the screens.
+- `PLACE_WAVE_BUILT` to 2.
 - The hold, whose ground is still the spike's `stockade` (T-1658).

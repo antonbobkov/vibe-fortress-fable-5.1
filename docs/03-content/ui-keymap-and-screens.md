@@ -481,6 +481,7 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 | `c` | call off the party that has not left yet |
 | `g` | the grudge book, and back |
 | `t` | the tale of the last of our raids |
+| `p` | pay the price asked for one of ours, the one asked for longest |
 
 ### Labor manager
 

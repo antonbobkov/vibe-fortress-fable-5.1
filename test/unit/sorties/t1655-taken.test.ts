@@ -125,7 +125,7 @@ describe('what each people does', () => {
     expect(threats(h).answer().owed).toEqual([]);
     expect(h.w.game.world.fortress.reputation.hillfolk).toBe(standing + 10);
     expect(of(h, 'GoblinsQuiet')).toHaveLength(1);
-    if (threats(h).schedulePreview()['raid'] == null) expect(h.lines.some((l) => l.includes('Nobody is left at'))).toBe(true);
+    if ((threats(h).schedulePreview()['raid'] ?? null) === null) expect(h.lines.some((l) => l.includes('Nobody is left at'))).toBe(true);
     else expect(threats(h).answer().lull!.until - h.w.tick).toBeGreaterThan(55 * TICKS_PER_DAY);
     expect(h.reader().seenPlace(h.camp('goblin_camp'))!.wary).toBeUndefined();
   }, 90_000);
