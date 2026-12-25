@@ -32,7 +32,7 @@ function screenWith(roosts: (regionId: number) => Iterator<void, RoostCount>): W
 const batsRow = (screen: WorldMapScreen): string => screen.regionLines(200).find((l) => l.startsWith('Bats')) ?? '';
 
 describe('T-1476 the site screen says how many bat roosts a site has', () => {
-  it('the look finds the roosts the site\'s local map has, under their ceiling and in a cavern\'s band', () => {
+  it('the look finds the roosts the site\'s local map has, under their ceiling, those on a cavern\'s lowest floors too', () => {
     let some = 0;
     for (const r of land.filter((_, k) => k % Math.ceil(land.length / 6) === 0)) {
       const spec = localMapSpec(world, r.id, registry);
@@ -45,7 +45,7 @@ describe('T-1476 the site screen says how many bat roosts a site has', () => {
         last = run.next();
         pieces += 1;
       }
-      expect(last.value, String(r.id)).toEqual({ first: z.filter((k) => k >= 18 && k <= 22).length, second: z.filter((k) => k >= 11 && k <= 14).length });
+      expect(last.value, String(r.id)).toEqual({ first: z.filter((k) => k >= 17).length, second: z.filter((k) => k <= 13).length });
       expect(pieces).toBeGreaterThan(20);
       some += last.value.first + last.value.second;
     }

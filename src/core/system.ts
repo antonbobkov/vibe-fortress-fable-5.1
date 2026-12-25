@@ -334,6 +334,11 @@ export interface JobProducer {
    */
   canComplete?(job: unknown): boolean;
   /**
+   * Whether the worker of finished work held by {@link canComplete} should wait on another tile than this one, if
+   * another of its stands will do (14: the site of a wall, whose own builder may be waiting for it to go).
+   */
+  waitsOff?(job: unknown, tile: TileIndex): boolean;
+  /**
    * How long finished work may wait on {@link canComplete} before the job is given back, blocked with
    * `reason` (11 § Job steps, `working`); undefined: it waits as long as it must (a creature on a wall's tile).
    */

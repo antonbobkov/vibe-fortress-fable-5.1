@@ -1239,7 +1239,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
    * `08` § Fliers, colonies: the first hour a roost's drop tile is discovered and still under its ceiling,
    * its colony comes: for each species with a `creatures.md` § Roost colonies row of the roost's cavern,
    * `count` of them (one draw each) plus one for each `perPeril` steps of 18's schedule peril, hanging
-   * in the open tile over the drop tile. A roost is colonized once a game.
+   * in the open tile over the drop tile, whose level says which cavern it is. A roost is colonized once a game.
    */
   private colonize(ctx: TickContext): void {
     if (this.roosts.length === 0) return;
@@ -1250,7 +1250,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       const drop = this.roosts[k] as TileIndex;
       if (!map.validIndex(drop) || !map.hasFlag(drop, TileFlag.Discovered) || !roostCeilingOver(map, drop)) continue;
       this.colonized.add(k);
-      const z = map.zOf(drop);
+      // The cavern is the air the colony hangs in: a cavern's lowest floors lie just under its band.
+      const z = map.zOf(drop) + 1;
       const tier = CAVERN_BAND.findIndex((band) => z >= band[0] && z <= band[1]) + 1;
       if (tier <= 0) continue;
       for (const group of roostColony(this.brain, ctx, k, drop, tier, peril, (species, at) => this.spawnCreature(species, at))) {
