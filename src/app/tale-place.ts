@@ -424,6 +424,8 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
     // The low chamber's magma lights the walls round it.
     for (let i = 0; i < POCKET_W * POCKET_H; i += 7) if (((ground.map.fluid[i] as number) & 7) > 0) fires.push({ tile: toPlace(i), strength: 0.5, reach: 4 });
   } else if (kind !== 'camp') {
+    // A mound is drawn as the hill it is, green on top.
+    if (kind === 'mounds') for (let i = 0; i < was.length; i += 1) if (was[i] === TileKind.Wall && map.zOf(toPlace(i)) === top) hill.add(toPlace(i));
     if (kind === 'lair' && !hilly) {
       // The crags stand two levels high, bare on top.
       for (let y = LAND; y < LAND + POCKET_H; y += 1) {

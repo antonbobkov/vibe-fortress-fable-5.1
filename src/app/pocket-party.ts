@@ -164,7 +164,7 @@ export class PartyConduct {
   met(ids: readonly EntityId[]): void {
     for (const id of ids) this.meet(id);
     if (ids.every((id) => this.asleep.has(id))) return;
-    this.host.note('rose', { n: ids.length, what: this.speciesOf(ids[0] as EntityId) });
+    this.host.note('rose', { who: ids[0] as EntityId, n: ids.length, what: this.speciesOf(ids[0] as EntityId) });
     if (this.phase !== 'in' && this.phase !== 'take') return;
     // What came out of the last mound is no load to fight with; what came out of a vault is.
     if (this.host.input.ground.kind !== 'mounds') this.setDown();
@@ -545,7 +545,7 @@ export class PartyConduct {
     if (!this.old.dig(k, id === this.worker('miner'), !this.seen)) return true;
     this.steps = null;
     for (const who of crew) this.errands.delete(who);
-    this.host.note('dug', { what: fall.opens, n: crew.length });
+    this.host.note('dug', { who: id, what: fall.opens, n: crew.length });
     if (fall.opens === 'mound') this.host.opened(k);
     return true;
   }

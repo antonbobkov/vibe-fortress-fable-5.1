@@ -8,7 +8,7 @@ import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { EntityId } from '@core/types';
 import { bodyPartNames } from '@systems/health';
-import { TALES_KEPT, takingWords, type SortieView, type TaleLine } from '@systems/sorties';
+import { heaped, TALES_KEPT, takingWords, type SortieView, type TaleLine } from '@systems/sorties';
 import { capitalize, speciesPlural } from '../messages';
 import { doingOf, endOf, type TaleShow, type Tone } from './tale-show';
 import { sortieDate, sortieTitle, type SortieWords } from './words';
@@ -74,5 +74,5 @@ export function tookText(ctx: SortieWords, show: TaleShow): readonly string[] {
     if (named.length === 0) return [ctx.strings.get('ui.tale.took_nothing')];
     return named.map((m) => capitalize(takingWords(ctx.registry, { what: 'item', good: m.what as string, count: m.n ?? 1, ...(m.material === undefined ? {} : { material: m.material }) })));
   }
-  return result.takings.length === 0 ? [ctx.strings.get('ui.tale.took_none')] : result.takings.map((t) => capitalize(takingWords(ctx.registry, t)));
+  return result.takings.length === 0 ? [ctx.strings.get('ui.tale.took_none')] : heaped(result.takings).map((t) => capitalize(takingWords(ctx.registry, t)));
 }

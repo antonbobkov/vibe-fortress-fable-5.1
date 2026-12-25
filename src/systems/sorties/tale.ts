@@ -215,10 +215,21 @@ class Party {
   }
 }
 
-/** The road, and the place found empty: there was no fight, so there is little to tell. */
+/** Takings as they are said: what lay in several mounds is one heap of its kind. */
+export function heaped(takings: readonly PocketTaking[]): readonly PocketTaking[] {
+  const out: PocketTaking[] = [];
+  for (const t of takings) {
+    const k = t.grave === undefined ? -1 : out.findIndex((o) => o.grave !== undefined && o.what === t.what && o.good === t.good && o.material === t.material);
+    if (k < 0) out.push(t);
+    else out[k] = { ...(out[k] as PocketTaking), count: (out[k] as PocketTaking).count + t.count };
+  }
+  return out;
+}
+
 /** What was taken, in the tale's words: "twelve hides", "brimstone". */
 export const takingWords = (registry: Registry, taking: PocketTaking): string => new Words(registry, { nth: 0, seed: '' }).good(taking);
 
+/** The road, and the place found empty: there was no fight, so there is little to tell. */
 export function writeEmptyTale(facts: TaleFacts, registry: Registry): TaleLine[] {
   const w = new Words(registry, facts);
   return [
@@ -418,7 +429,7 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
     if (brought.length > 0) tell(last, 'bodies', 65, () => ({ list: names(brought) }));
     if (there.length > 0) tell(last, 'unburied', 68, () => ({ list: names(there) }));
     if (blood !== undefined && fates.every((f) => f.end === 'home') && !result.back.some((r) => party.has(r.id) && hurt(r))) tell(last, 'unhurt', 48);
-    const taken = result.takings.slice(0, 4);
+    const taken = heaped(result.takings).slice(0, 4);
     if (taken.length > 0) tell(first('took')?.at ?? last, 'took.some', MUST, () => ({ goods: w.list(taken.map((t) => w.good(t))) }));
     else tell(last, 'took.none', 60);
   }

@@ -67,7 +67,8 @@ function weight(m: PocketMoment, all: readonly PocketMoment[]): number {
     case 'down': case 'died': return all.find((x) => x.kind === 'down' || x.kind === 'died') === m ? 3 : 2;
     case 'holder_died': return all.filter((x) => x.kind === 'holder_died').pop() === m ? 3 : 1;
     case 'woke': case 'seen': case 'turned': case 'lifted': case 'alarm': case 'taken': case 'freed': case 'rose': case 'ran': case 'trap': return 2;
-    case 'first_blood': case 'bound': case 'broke': case 'in': case 'dozes': case 'dug': case 'laid': return 1;
+    case 'first_blood': case 'bound': case 'broke': case 'in': case 'dozes': case 'laid': return 1;
+    case 'dug': return m.what === 'vault' ? 2 : 1;
     case 'all_up': case 'held': case 'took': case 'away': case 'trap_seen': return 0;
   }
 }
@@ -121,7 +122,7 @@ export function momentOf(result: PocketResult, tick: number): EntityId | null {
   let best: { id: EntityId; w: number; far: number } | null = null;
   for (const m of result.moments) {
     const w = weight(m, result.moments);
-    const id = m.kind === 'woke' || m.kind === 'down' || m.kind === 'died' || m.kind === 'holder_died' || m.kind === 'lifted' || m.kind === 'bound' || m.kind === 'alarm' || m.kind === 'taken' ? m.who : undefined;
+    const id = m.kind === 'woke' || m.kind === 'down' || m.kind === 'died' || m.kind === 'holder_died' || m.kind === 'lifted' || m.kind === 'bound' || m.kind === 'alarm' || m.kind === 'taken' || m.kind === 'dug' || m.kind === 'rose' || m.kind === 'trap' ? m.who : undefined;
     if (id === undefined || w < 2 || tick < m.at - LEAD_TICKS || tick > m.at + 24) continue;
     const far = Math.abs(m.at - tick);
     if (best === null || w > best.w || (w === best.w && far < best.far)) best = { id, w, far };

@@ -94,7 +94,7 @@ export function dressOldPlace(kit: PlaceKit): readonly TileIndex[] {
       const i = at({ x: gate.x + side, y: gate.y - 1 }, top);
       if (isFloor(i)) put(i, { key: 'building:statue', color: 'gray', glyph: ['Ω', 'gray'] });
     }
-    put(at({ x: goal.x, y: goal.y - 1 }, z), { key: 'building:hearth', color: 'dark_gray', glyph: ['☼', 'dark_gray'] });
+    put(at({ x: goal.x, y: goal.y - 1 }, z), { key: 'building:hearth', anim: 'off', color: 'gray', glyph: ['☼', 'dark_gray'] });
     const mid = (s: Spot): number => Math.min(Math.abs(s.x - gate.x), Math.abs(s.x - goal.x));
     for (const on of [z, z - 1]) {
       for (const s of floorsOf(on)) {
@@ -102,8 +102,8 @@ export function dressOldPlace(kit: PlaceKit): readonly TileIndex[] {
         const [w, roll] = [walls(s, on), chance(60, s.x, s.y)];
         if (drift(61, s.x, s.y, 5) > 640) map.material[i] = kit.loam;
         if (taken(s, on)) continue;
-        if (on === z && w >= 3 && mid(s) > 3 && roll < 620) put(i, FURNITURE[roll % FURNITURE.length] as DressThing);
-        else if (w >= 4 && mid(s) > 1) map.flags[i] = map.flagsAt(i) | TileFlag.Web;
+        if (on === z && w >= 3 && mid(s) > 3 && roll < 300) put(i, FURNITURE[roll % FURNITURE.length] as DressThing);
+        else if (w >= 4 && mid(s) > 1 && roll < 700) map.flags[i] = map.flagsAt(i) | TileFlag.Web;
         else if (w > 0 && roll < 260) rubble(s, on, roll);
       }
     }
@@ -124,7 +124,7 @@ export function dressOldPlace(kit: PlaceKit): readonly TileIndex[] {
   } else if (input.ground.kind === 'mounds') {
     for (const [k, chamber] of (ground.chambers ?? []).entries()) {
       const mid = spotOf(chamber[0] as TileIndex);
-      put(at(mid, top), { key: 'building:stone_bed', color: 'gray', flat: true, glyph: ['=', 'gray'] });
+      put(at(mid, top), { key: 'building:coffin', color: 'gray', flat: true, glyph: ['=', 'gray'] });
       // The stone of whoever lies here, across from the boulder.
       for (const side of [-2, 2]) {
         const i = at({ x: mid.x + side, y: mid.y + 3 }, top);
@@ -151,7 +151,7 @@ export function dressOldPlace(kit: PlaceKit): readonly TileIndex[] {
     const heap = (ground.spots['heap'] ?? []).map(spotOf);
     const drake = input.holders.some((h) => h.kind === 'beast' && h.species === 'hoard_drake');
     // Its bed: as wide as it is. A drake lies on something better, and has burnt the rest.
-    for (const [k, [dx, dy]] of ([[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]] as const).entries()) {
+    for (const [k, [dx, dy]] of ([[0, 0], ...N8] as const).entries()) {
       const i = at({ x: goal.x + dx, y: goal.y + dy }, z);
       if (isFloor(i) && !drake) put(i, { key: 'place:nest', variant: k % 3, flat: true, ...(k === 0 ? { glyph: ['≈', 'flax_straw'] as const } : {}) });
     }
@@ -161,7 +161,7 @@ export function dressOldPlace(kit: PlaceKit): readonly TileIndex[] {
       if (drake && drift(64, s.x, s.y, 4) > 600) map.flags[i] = map.flagsAt(i) | TileFlag.Ash;
       else if (!sky) {
         map.material[i] = kit.loam;
-        if (drift(65, s.x, s.y, 4) + w * 50 > 820) map.flags[i] = map.flagsAt(i) | TileFlag.Grass;
+        if (!drake && drift(65, s.x, s.y, 4) + w * 50 > 820) map.flags[i] = map.flagsAt(i) | TileFlag.Grass;
       }
       if (w > 0 && roll < 330) rubble(s, z, roll);
     }

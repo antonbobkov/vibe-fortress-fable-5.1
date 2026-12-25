@@ -5,7 +5,7 @@
 
 import type { Registry } from '@core/registry';
 import type { PocketTaking } from '@core/pocket';
-import { goodWorth, placeKind, SORTIE_DAYS_PER_COST, SORTIE_REACH, type HeldGood, type PlaceView, type SortOfGood } from '@systems/sorties';
+import { goodWorth, heaped, placeKind, SORTIE_DAYS_PER_COST, SORTIE_REACH, type HeldGood, type PlaceView, type SortOfGood } from '@systems/sorties';
 import { capitalize, itemPlural, listText, materialItemName, speciesPlural, withArticle } from './messages';
 import type { Strings } from './strings';
 
@@ -120,7 +120,7 @@ const TAKINGS_NAMED = 6;
 /** What a raid brought: "12 brimstone, 3 ember newts and 7 bones", the dearest lot first; '' for nothing. */
 export function takingsText(strings: Strings, registry: Registry, takings: readonly PocketTaking[]): string {
   const worth = (t: PocketTaking): number => goodWorth(t, registry) * t.count;
-  const words = [...takings].sort((a, b) => worth(b) - worth(a)).map((t) => placeGoodText(strings, registry, t, true));
+  const words = [...heaped(takings)].sort((a, b) => worth(b) - worth(a)).map((t) => placeGoodText(strings, registry, t, true));
   return listText(strings, words.length > TAKINGS_NAMED ? [...words.slice(0, TAKINGS_NAMED - 1), strings.get('ui.sorties.other_things')] : words, 'and');
 }
 

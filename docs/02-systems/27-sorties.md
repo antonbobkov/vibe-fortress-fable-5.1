@@ -367,7 +367,7 @@ The tale's screen ([`menus-and-world.md`](../04-implementation/ui-screens/menus-
 - *In a cave:* moss, fungi, rubble, a pool; where the holders sleep a nest for each, old bones and somebody who came before; webs where crawlers live.
 - *At a camp:* the fire and logs to sit on, beds in the tents, chests, the cage, a torch at each gap. It stands in a clearing, with the stumps of what its stakes were cut from; the wood begins beyond the small map.
 - *In an old hall:* a statue on either side of the gate, a cold hearth, what the rooms were furnished with, webs, fallen stone, chests in the vault; the dead where they fell, or the nests of what moved in.
-- *On a barrow field:* each mound has a stone by it and a bier inside; mist between them, and old arms rusting in the grass. Nothing taller than a shrub grows there.
+- *On a barrow field:* each mound has a stone by it and a coffin inside; mist between them, and old arms rusting in the grass. Nothing taller than a shrub grows there.
 - *In a lair:* a bed as wide as the beast, the heap behind it, a floor of bones and one who came for it before. A hoard drake lies on bars of gold and has scorched the floor. A lair under the sky has crags two levels high round it.
 - *The light* is the hour's in a mild land. The party sets torches in the ground along its way as it goes, and in the dark two of it carry one; a party that sneaks shows no light until it is heard.
 

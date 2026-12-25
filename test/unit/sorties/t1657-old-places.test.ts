@@ -123,6 +123,8 @@ describe('what a grave wants back', () => {
     expect(h.system().reader().place(h.camp('barrow_field'))?.marks).toEqual({ dug: [0, 1], quiet: [0] });
     const [told] = of(h, 'GraveRobbed') as unknown as [{ graves: { grave: number; things: EntityId[] }[] }];
     expect(told.graves).toMatchObject([{ grave: 1 }]);
+    // Two mounds had the same in them, and the line says it once.
+    expect(h.lines.some((l) => l.includes('It brings 2 silver rings and 2 bronze helms, worth '))).toBe(true);
     const things = told.graves[0]!.things;
     expect(things).toHaveLength(2);
     // One of the hall wears it by now.
