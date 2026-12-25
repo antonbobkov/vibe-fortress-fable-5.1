@@ -420,7 +420,7 @@ export class Road {
   private roadWounds(s: Sortie, id: EntityId, days: number, ctx: TickContext): void {
     const body = ctx.world.entities.get(id, C.Body);
     if (body === undefined) return;
-    const medic = s.hands.some((h) => ctx.readers.of<DwarvesReader>('10').skill(h, 'medicine') > 0);
+    const medic = s.hands.some((h) => awayAgain(s).includes(h) && ctx.readers.of<DwarvesReader>('10').skill(h, 'medicine') > 0);
     let infected = false;
     for (const wound of body.parts.flatMap((p) => p.wounds)) {
       if (medic && exposed(wound)) wound.bandaged = true;

@@ -112,7 +112,7 @@ A squad goes whole but for its children, its hurt, the caged, and those on a day
 
 The party is called to the depot, or to the wagon where there is none. Work, drill, watch and talk are left for the call; a meal or a sleep begun is finished; one with a foe in sight fights. An animal walks there by itself. They set out when all are there, or after `MUSTER_DAYS` with those who are.
 
-They walk to the edge of the map that faces the place, or another when that is sea or cannot be walked to, and step off together. Who has not come after `MARCH_DAYS` stays home. The food and drink are taken from the hall's stock as they step off.
+They walk to the edge of the map that faces the place, or another when that is sea or cannot be walked to, and step off together. Who has not come after `MARCH_DAYS` stays home. The food and drink are taken from the hall's stock as they step off. For each live animal the place holds the party counts on one empty cage of the stock.
 
 Until then the order can be called off (`CancelSortie`). It is called off by itself when fewer than `SORTIE_MIN_FIGHTERS` fighters come (`too_few`), when a hostile party comes or is warned of (`threat`), when the stock has fallen short (`short_supplies`), or when no edge can be walked to (`no_way`).
 
@@ -148,13 +148,13 @@ One who steps off keeps its entity and with it what it is to others. What a syst
 
 They step on at the edge they left by and walk to the depot. The **count at the gate** is made as they step on:
 
-- The living have the wounds, the skills, the kit and the spent bolts the fight left them. A wound does not bleed on the road. With a medic along each open one is bandaged; else it is rolled for infection as at home, once for each day of the way back and at most `ROAD_INFECTION_ROLLS` times.
+- The living have the wounds, the skills, the kit and the spent bolts the fight left them. A wound does not bleed on the road. With a medic coming home too, each open one is bandaged; else it is rolled for infection as at home, once for each day of the way back and at most `ROAD_INFECTION_ROLLS` times.
 - **The dead** whom the living or the animals carried are laid down at the depot in what they wore, and the hall buries them. The others, and the living who were left, are dead to the hall and there is no body.
 - **Things.** What one brings that another set out with, and what an animal carries, is laid at the depot and is nobody's. What was left there is gone. An artifact is told as lost (`left_abroad`).
 - **The place.** With none of its holders standing, nobody holds it for its kind's years.
 - Mourning begins at the count, not at the runner's word.
 
-A thing of the hall's is therefore always one of four: with its bearer, at the depot, used up, or left with one who fell. What the place held is not carried home yet (T-1650).
+A thing of the hall's is therefore always one of four: with its bearer, at the depot, used up, or left with one who fell. What was taken there is in the sealed end and is not laid down in the hall yet (T-1650).
 
 ### The port
 
