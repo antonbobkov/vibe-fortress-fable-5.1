@@ -48,7 +48,7 @@ Species defaults follow their section: dwarves and domestic animals are `fortres
 | `dwarf` | dwarf | humanoid | 60 | 0.15 | walker | — | punch blunt 6 size 3 | O | `☺` | state color |
 | `human` | human | humanoid | 70 | 0.165 | walker | — | punch blunt 7 size 3 | O | `☺` | `trader_hillfolk` |
 | `elf` | elf | humanoid | 55 | 0.18 | walker | — | punch blunt 5 size 3 | O | `☺` | `trader_wildwood` |
-| `wildwood_bearer` | wildwood bearer | humanoid | 55 | 0.165 | walker | — | punch blunt 5 size 3 | O | `☺` | `trader_wildwood` |
+| `wildwood_bearer` | Wildwood bearer | humanoid | 55 | 0.165 | walker | — | punch blunt 5 size 3 | O | `☺` | `trader_wildwood` |
 
 Traders and guards wear civ gear (see [caravan-goods.md](caravan-goods.md)).
 

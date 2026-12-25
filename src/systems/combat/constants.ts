@@ -46,6 +46,11 @@ export const CARELESS_SHOT_PERCENT = 50;
 /** A shot is held for an ally this many tiles or fewer behind its target on the ray, where a miss would fly on into it (§ Held shot). */
 export const HELD_SHOT_TILES_PAST = 2;
 /**
+ * § Held shot, guests (T-1607): how long a shooter waits for a caravan's people alone on its line before one
+ * shot at a foe among them goes, in ticks; then it waits again (*unmeasured*).
+ */
+export const GUEST_HOLD_TICKS = 50;
+/**
  * 16 § Ranged resolution, Cover (T-842): a missile shot in through a fortification at a creature
  * standing beside it, from beyond it, hits at this percent of its chance.
  */

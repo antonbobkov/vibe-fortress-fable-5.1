@@ -19,6 +19,9 @@ export class TargetManager {
    */
   readonly harmless: Map<EntityId, { target: EntityId; since: Tick; struck: Tick }> = new Map();
 
+  /** § Held shot, guests: for each shooter that waits for guests alone, the target it holds and since when. */
+  readonly guestHeld: Map<EntityId, { target: EntityId; since: Tick }> = new Map();
+
   constructor(public entities: EntityStore) {}
 
   targetOf(id: EntityId): EntityId {
@@ -66,6 +69,7 @@ export class TargetManager {
       if (this.harmless.get(id)?.target !== target) this.harmless.set(id, { target, since: tick, struck: tick });
     }
     for (const id of Array.from(this.harmless.keys())) if (this.targetOf(id) === 0) this.harmless.delete(id);
+    for (const [id, held] of Array.from(this.guestHeld)) if (this.targetOf(id) !== held.target) this.guestHeld.delete(id);
   }
 
   /** A blow by (`byIt`) or on the creature did damage: its fight is not harmless, and by it, not one it cannot win. */
@@ -90,6 +94,7 @@ export class TargetManager {
 
   onCreatureDied(id: EntityId): void {
     this.harmless.delete(id);
+    this.guestHeld.delete(id);
     this.targets.delete(id);
     this.unreachableSince.delete(id);
     this.cooldownUntil.delete(id);
