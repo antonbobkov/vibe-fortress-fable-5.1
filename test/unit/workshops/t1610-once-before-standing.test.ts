@@ -114,6 +114,16 @@ describe('T-1610 a once order comes before a standing one', () => {
     expect(made('make_table_wood')).toBe(1);
   }, 120_000);
 
+  it('a standing order for crafts, a kind and no item, does not keep its place for a planned workshop', () => {
+    const { w, shop } = hall('craftdwarf', 7);
+    order(w, shop, { recipeId: 'craft_bone', mode: 'maintain', threshold: 5 });
+    order(w, shop, { recipeId: 'craft_shell', mode: 'once', remaining: 2 });
+    const site = { type: 'PlaceBuilding', buildingType: 'kitchen', origin: w.index(24, 15, Z), orientation: 0 } as const;
+    expect(w.game.world.applyCommand(site)).toEqual({ ok: true });
+    w.step(TICKS_PER_DAY / 24);
+    expect(orders(w, shop)).toHaveLength(2);
+  });
+
   it('a standing order lower in the list that keeps its place is not passed by way of one above it', () => {
     const { w, shop } = hall('carpenter', 7, 6);
     order(w, shop, { recipeId: 'make_barrel', mode: 'maintain', threshold: 5 });

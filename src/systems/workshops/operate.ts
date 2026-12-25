@@ -73,6 +73,9 @@ interface MaterialRow { readonly id: string; readonly class: string; readonly ta
 interface ItemRow { readonly id: string; readonly category?: string; readonly tags?: readonly string[]; readonly drinkable?: boolean; readonly edible?: boolean; readonly containerClass?: string }
 interface PlantRow { readonly id: string; readonly brew?: string; readonly yieldMaterial?: string }
 
+/** The items category of the blocks a workshop cuts, which a block that thaws (ice) is no stand-in for. */
+const BLOCK_CATEGORY = 'stone/block';
+
 const brewsByRegistry = new WeakMap<Registry, Map<string, string>>();
 
 /**
@@ -202,7 +205,7 @@ export function outputFilter(registry: Registry, recipe: RecipeRow, order: WorkO
   else if (typeof material === 'string' && materials.has(material)) filter.materialId = materials.index(material);
   else if (typeof material === 'string') filter.materialClass = material;
   // 12 § Work orders: ice cut from a frozen mere is a block to build with, but no block a workshop makes, and fills no order for one.
-  else if (first.item === 'stone_block') filter.excludeMaterialIds = materials.ids().filter((id) => materials.byId(id)?.class === 'ice').map((id) => materials.index(id));
+  else if (items.byId(first.item)?.category === BLOCK_CATEGORY) filter.excludeMaterialIds = materials.ids().filter((id) => (materials.byId(id)?.meltsAtC ?? 1) <= 0).map((id) => materials.index(id));
   return filter;
 }
 
@@ -994,7 +997,8 @@ export class WorkshopOperator {
   /** Whether a planned workshop waits for something this recipe makes, and the fortress has too few to spare for it. */
   private siteWaitsFor(recipe: RecipeRow): boolean {
     const items = this.ctx.registry.table<ItemRow>('items');
-    const made = recipe.outputs.map((output) => items.index(output.item));
+    // An output may be a kind ("a craft") and no item: nothing is built of one.
+    const made = recipe.outputs.filter((output) => items.has(output.item)).map((output) => items.index(output.item));
     const board = this.ctx.world.services.jobs as JobBoard;
     return this.ctx.world.entities.with(C.Building).some((site) => {
       const b = this.ctx.world.entities.get(site, C.Building) as Building;
