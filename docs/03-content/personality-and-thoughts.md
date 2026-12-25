@@ -66,7 +66,7 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `thirsty` | "I am thirsty." | −(thirst − 50) / 5, min −10 | thirst ≥ 50 |
 | `tired` | "I am tired." | −(rest − 60) / 5, min −8 | rest ≥ 60 |
 | `lonely` | "I have not talked to anyone in a while." | −(social − 50) / 10, min −5 | social ≥ 50 |
-| `uncomfortable` | "There is nowhere to sit." | −(comfort − 55) / 10, min −4 | comfort ≥ 55 |
+| `uncomfortable` | "I have not sat down in comfort for days." | −(comfort − 55) / 10, min −4 | comfort ≥ 55 |
 | `restless` | "I have nothing to do." | −(purpose − 60) / 10, min −4 | purpose ≥ 60, not on duty with a squad |
 | `bored` | "Nothing lifts my spirits." | −(joy − 60) / 10, min −4 | joy ≥ 60 |
 

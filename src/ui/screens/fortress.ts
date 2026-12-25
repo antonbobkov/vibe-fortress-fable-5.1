@@ -76,7 +76,7 @@ import { clickHit, type CellPointer, type CellWheel, type Screen } from '../scre
 import { markHoverPicture, markStatusRow1, speedText, statusDate, statusFields, statusRight, statusRow1, statusFieldSpacing, statusPanelStrip, statusShort, type Speed } from '../status';
 import { NotificationFeed } from '../graphical/feed';
 import { RaidBanner, type BannerScene } from '../graphical/banner';
-import { raidArrival } from '../raid-lines';
+import { raidArrival, raidOnMap } from '../raid-lines';
 import { Minimap, minimapLayout, type MinimapActions, type MinimapFrame } from '../graphical/minimap';
 import { CellsSaved, fitPanel, panelFit, recordsAt, type PanelRecords } from '../graphical/panel-over';
 import { drawStockBar, stockBarRect, stockEntries, underStockBar } from '../stock-bar';
@@ -238,6 +238,8 @@ export interface FortressHost {
    * (24 § The minimap and the level gauge: above 1 the minimap keeps its size); absent, 1.
    */
   interfaceScale?(): number;
+  /** Whether a page or a dialog lies over the fortress screen (the labor manager, a question); absent, none does. */
+  covered?(): boolean;
   /** The layout of the last composed frame. */
   layout(): Layout;
   /** 03's precondition for designating a tile. */
@@ -672,6 +674,7 @@ export class FortressScreen implements Screen {
           this.ui.breaches = breaches.sort((a, b) => a[0] - b[0]);
           this.markTile(event['tile']);
         }
+        this.greatMoment(event, done);
         if (event.type === 'AnimalSpawned' && done.severity === 'alert') {
           const row = this.host.registry.table<{ id: string; name: string; plural?: string }>('creatures').byId(species);
           arrivals.set(species, { line: done.line, count: 1, plural: row === undefined ? pluralName(species.replace(/_/g, ' ')) : speciesPlural(row) });
@@ -712,6 +715,32 @@ export class FortressScreen implements Screen {
     // T-684: a line naming a stack that merged names the stack it joined.
     if (merges.size > 0) this.log.followMerges(merges);
     this.hints.onEvents(events, readers, this.hintsOn);
+  }
+
+  /**
+   * 24 § Announcements and the log, The great moments (T-1637): the first sight of a cavern pauses, holds its
+   * line and takes the view there; the midwinter feast slows the game to normal speed and takes the view to
+   * the hall. Either pauses or slows while one of the auto-pause settings is on, and the view stays where it is
+   * for a player in the middle of something ({@link occupied}).
+   */
+  private greatMoment(event: GameEvent, done: Announced): void {
+    if (event.type !== 'CavernBreached' && event.type !== 'MidwinterFeast') return;
+    if (this.settings.autoPauseDanger || this.settings.autoPauseAlert) {
+      if (event.type === 'CavernBreached') {
+        this.pinned = done.line;
+        this.host.setSpeed(0);
+      } else if (this.host.speed() > 1) this.host.setSpeed(1);
+    }
+    if (done.focus !== undefined && !this.occupied()) this.focusLine(done.focus);
+  }
+
+  /** The player is in the middle of something the view must not be taken from: a panel, a page or a tool open, a drag, a creature followed, or a fight. */
+  private occupied(): boolean {
+    if ((this.ui.panel !== null && this.ui.sidebar) || this.host.covered?.() === true) return true;
+    if (this.toolActive || this.picking() || this.erasing || this.lookFollow || this.selection !== null) return true;
+    if (this.dragging || this.selecting !== null || this.middle !== null || this.pressPan !== null || this.pressSelect !== null || this.scrollDrag !== null) return true;
+    const readers = this.host.readers;
+    return raidOnMap(readers) || this.fights.open(readers, readers.calendar.tick, this.log.lastBlow);
   }
 
   /** 24 § Announcements and the log, Drink runs low: the drink line when it is news this hour, else null. */
@@ -1100,6 +1129,10 @@ export class FortressScreen implements Screen {
   private drawScreen(surface: Surface): void {
     this.ensureRegistered();
     this.noteStudyList();
+    if (this.orders.oreWanted) {
+      this.orders.oreWanted = false;
+      this.hints.showOre(this.host.readers, this.hintsOn);
+    }
     this.last = surface;
     this.landmarks.clear();
     // A turn, a zoom, a level or a centring moves the map under a still pointer: the hover is the tile under it now.

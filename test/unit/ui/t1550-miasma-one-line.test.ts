@@ -17,7 +17,7 @@ function rotting() {
   const w = new TestWorld({ seed: 'miasma-one-line', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
   for (let y = 9; y <= 22; y += 1) for (let x = 9; x <= 22; x += 1) w.discover(w.index(x, y, Z));
   for (let k = 0; k < 40; k += 1) w.spawnDwarf({ at: w.index(40, 40, Z) });
-  const log = new AnnouncementLog(strings, w.game.registry, { workshopIdleNotes: [], miasmaAdvised: true });
+  const log = new AnnouncementLog(strings, w.game.registry, { miasmaAdvised: true });
   log.register(w.game.world.registrations.announcements);
   const heap = (tile: TileIndex, material: string, n: number): void => {
     const id = w.spawnItem('raw_meat', material, tile, n);

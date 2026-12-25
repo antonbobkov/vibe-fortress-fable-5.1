@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as z } from '@app/headless';
-import { TICKS_PER_DAY } from '@core/constants';
+import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import type { ReaderSet } from '@core/readers';
 import { AnnouncementLog } from '@ui/announcements';
@@ -54,16 +54,17 @@ describe('T-250 named refusals, idle workshops, seed plots and hourly hints', ()
     const event = w.events('WorkshopBlocked').find(e => e['workshopId'] === shop && e['reason'] === 'missing_input');
     expect(event).toMatchObject({ input: 'log' });
     const { log } = logFor(w); const announced = log.announce(event!, w.readers, w.readers.calendar.tick);
-    expect(announced?.severity).toBe('note'); expect(announced?.line.text).toBe("Carpenter's workshop #1 is idle: no log.");
+    expect(announced?.severity).toBe('note'); expect(announced?.line.text).toBe("Carpenter's workshop #1 is idle: no log for its door order.");
   });
-  it('suppresses missing-input notes until that workshop completes a craft, including across UI save/load', () => {
+  it('tells a missing input once a season, whatever the workshop makes meanwhile, including across UI save/load', () => {
     const w = world(), shop = w.build('carpenter', w.index(20,20,z)); const { log, ui } = logFor(w);
     const event: GameEvent = { type: 'WorkshopBlocked', workshopId: shop, reason: 'missing_input', input: 'log' };
     expect(log.announce(event, w.readers, 1)).not.toBeNull(); expect(log.announce(event, w.readers, 1000)).toBeNull();
-    const restored = defaultUiState(z); fromSaved(restored, toSaved(ui, log.lines)); const again = logFor(w, restored).log;
+    const restored = defaultUiState(z), lines = fromSaved(restored, toSaved(ui, log.lines)) as typeof log.lines; const again = logFor(w, restored).log; again.lines.push(...lines);
     expect(again.announce(event, w.readers, 1100)).toBeNull();
     again.announce({ type: 'JobCompleted', jobId: 1, jobType: 'craft', target: shop, workerId: 0 }, w.readers, 1200);
-    expect(again.announce(event, w.readers, 1300)?.line.text).toBe("Carpenter's workshop #1 is idle: no log.");
+    expect(again.announce(event, w.readers, 1300)).toBeNull();
+    expect(again.announce(event, w.readers, 1300 + DAYS_PER_SEASON * TICKS_PER_DAY)?.line.text).toBe("Carpenter's workshop #1 is idle: no log.");
   });
   it('names alternative input types and gives a legacy event without input a readable fallback', () => {
     const w = world(), shop = w.build('clothier', w.index(20,20,z));

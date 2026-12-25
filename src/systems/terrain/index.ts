@@ -199,10 +199,10 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     // material; `CavernBreached` as an alert; `DeepsilverMined` first occurrence as a
     // danger-severity announcement that pauses; `ConstructionCollapsed` as an alert."
     ctx.register.announcement('VeinFound', { severity: 'note', stringKey: 'announce.vein_found' });
-    // § Discovery: a cavern seen beside a dig that no walker can cross into is a note; it is an alert
-    // when it opens, then or later (`CavernOpened`).
-    ctx.register.announcement('CavernBreached', { severity: 'note', stringKey: 'announce.cavern_seen', oneOf: { field: 'open', values: [false] } });
-    ctx.register.announcement('CavernBreached', { severity: 'alert', stringKey: 'announce.cavern_breached' });
+    // § Discovery: the first sight of a cavern is an alert with a line of wonder (T-1637), whether a walker
+    // can cross into it or not; one that opens later has a plainer line (`CavernOpened`).
+    ctx.register.announcement('CavernBreached', { severity: 'alert', stringKey: 'announce.cavern_first.shut', oneOf: { field: 'open', values: [false] } });
+    ctx.register.announcement('CavernBreached', { severity: 'alert', stringKey: 'announce.cavern_first.open' });
     ctx.register.announcement('CavernOpened', { severity: 'alert', stringKey: 'announce.cavern_breached' });
     ctx.register.announcement('DeepsilverMined', { severity: 'danger', stringKey: 'announce.deepsilver_mined', once: true });
     ctx.register.announcement('ConstructionCollapsed', { severity: 'alert', stringKey: 'announce.construction_collapsed' });

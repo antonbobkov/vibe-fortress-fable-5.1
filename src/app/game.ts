@@ -409,6 +409,7 @@ export class Game {
       cellPx: () => this.atlas.cellPx,
       // A cell's CSS px over Interface size 1's: the device px a cell, over the device px a CSS px.
       interfaceScale: () => (this.atlas.cellPx * this.cssScale) / (CELL_PX_ZOOM_1 * this.surface.pixelRatio),
+      covered: () => this.top() !== FORTRESS,
       layout: () => this.compositor.layout,
       precondition: (i, kind) => {
         facts ??= new TerrainFacts(this.registry);

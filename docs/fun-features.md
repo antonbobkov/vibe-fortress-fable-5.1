@@ -380,6 +380,8 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Nobody else left to | The last dwarf of a dying hall is visited at night by one of its dead, and is the less lonely for it | 10 § The lingering, The last of the hall | The call of `sitWithTheLast` |
 | Walk round the boar | A great beast nobody has a quarrel with keeps its ground, strikes once at whoever comes too near and goes back to its meal; a soldier who hits back starts no war, an order does | 18 § The ground a beast keeps | `BEAST_HOLDS_BACK_PERCENT`, `BEAST_POINT_TICKS` |
 | A wolf with second thoughts | In a region of peril 0 a wolf pack that has bitten one dwarf thinks better of it and lets the hall be for the rest of its stay, hungry or not. It still takes the goats; and whoever strikes a wolf that has lost its nerve finds it again, for one bite | 08 § Wild behavior, *Loses its nerve* | `quietRegion` in 08's brain host |
+| The Thane's dormitory | A bedroom laid over five beds goes to the Thane, all five of them, and he sleeps alone among the empty ones; the log says so | 14 § Room behaviors, Bedroom | `atLeast` of `RoomAssigned` in 14's registrations (the line), `autoAssign` (the custom) |
+| A line of wonder | The first sight of each cavern stops the day with a line about what lies there: a wood with no sky, a lake with no moon, a fire no dwarf lit; and at the midwinter feast the game slows and looks at the table once | 03 § Registrations, 24 § Announcements and the log | `announce.cavern_first.*`, `greatMoment` in the fortress screen |
 
 ## Declined
 

@@ -22,7 +22,7 @@ import type { AnimalsReader } from '@systems/animals';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
-import { HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS, LIGHTNING_PLACE_RADIUS } from './constants';
+import { HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MIASMA_PLACES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS, LIGHTNING_PLACE_RADIUS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { artifactFrom } from './panels/look-artifact';
 import { dayWords, deadNames, grantedWords, lingererTile, seekParams } from './panels/look-lingerer';
@@ -52,6 +52,8 @@ import { BEAST_PURPOSE, beastGoneText, beastName, beastTookText } from './beast-
 import { bringing, calmTail, civAdjective, civWords, faceWords, beastTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { wreckSaid } from './wreck-lines';
 import { openHallSaid } from './open-hall';
+import { feastTile, wonderKey } from './great-moments';
+import { inDoorway, infectionCare, orderWaitingFor, pileFull, rotPiles } from './small-lines';
 import type { OpenHall } from '@systems/threats';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
@@ -272,6 +274,12 @@ export class AnnouncementLog {
   private readonly strikes = new Map<TileIndex, number>();
   /** 08 § Player-facing behavior: the dangerous animals told as driven off, each once while the game is open. */
   private readonly drivenOff = new Set<EntityId>();
+  /** The stockpiles with no tile free but some only promised to a hauler: told when things lie on them all (`announceFilled`; not saved). */
+  private readonly filling = new Set<EntityId>();
+  /** The wild animals of one kind that arrive in one tick, and their line once they have one (`announceWild`; not saved). */
+  private arriving: { species: string; tick: number; n: number; line: LogLine | null } | null = null;
+  /** The places the day's miasma line names (`announceMiasmaPlace`; not saved: a line from before a load keeps its words as one place). */
+  private miasmaPlaces: { line: LogLine; places: string[] } | null = null;
   /** The standing alerts' templates as patterns (`templateOf`). */
   private readonly templates = new Map<string, RegExp>();
 
@@ -279,7 +287,7 @@ export class AnnouncementLog {
     /** The game's strings, which every line is worded from. */
     readonly strings: Strings,
     private readonly registry: Registry,
-    private readonly history: { workshopIdleNotes: number[]; miasmaAdvised?: boolean; waterFroze?: boolean; cropHarvested?: boolean; verminTaken?: VerminTaken[] } = { workshopIdleNotes: [] },
+    private readonly history: { miasmaAdvised?: boolean; waterFroze?: boolean; cropHarvested?: boolean; verminTaken?: VerminTaken[] } = {},
   ) {}
 
   /** Load the rows systems registered (`register.announcement`). */
@@ -507,6 +515,8 @@ export class AnnouncementLog {
       out['n'] = Number(e['days'] ?? 0);
       out['lacks'] = feast === null ? '' : midwinterLacks(this.strings, feast);
     }
+    // 03 § Registrations (T-1637): what there is to see in a cavern as it is seen for the first time.
+    if (event.type === 'CavernBreached') out['wonder'] = this.strings.get(wonderKey(readers, e['cavern']) ?? 'announce.cavern_breached_unplaced');
     if (event.type === 'MidwinterFeast') out['short'] = e['short'] === '' ? '' : this.strings.get(`announce.midwinter.short.${String(e['short'])}`);
     // 10 § Titles: a title reads by its name ("is now the Thane"); the line of a title taken away names who held it.
     if (event.type === 'TitleAssigned' && typeof e['title'] === 'string' && this.strings.has(`ui.title.${e['title']}`)) out['title'] = this.strings.get(`ui.title.${e['title']}`);
@@ -826,13 +836,23 @@ export class AnnouncementLog {
     return names.length === 1 ? 'announce.immigrant_named' : 'announce.immigrants_named';
   }
 
-  /** 10 § The midwinter feast: the dead it drank to first; 21 § Evaluation: a wave that word of one brought. */
+  /** 21 § Evaluation: a wave that word of a midwinter feast brought. */
   private feastTail(fields: Record<string, unknown>, type: string): string | null {
-    if (type === 'ImmigrantsArrived') return fields['feast'] === true ? this.strings.get('announce.immigrants_feast') : null;
-    const names = type === 'MidwinterFeast' ? stringsOf(fields['names']) : [];
-    if (names.length === 0) return null;
+    return type === 'ImmigrantsArrived' && fields['feast'] === true ? this.strings.get('announce.immigrants_feast') : null;
+  }
+
+  /** 20 § Registrations (T-1643): a caravan at the depot of a hall with no Broker says so. */
+  private depotTail(event: GameEvent, readers: ReaderSet): string | null {
+    if (event.type !== 'CaravanAtDepot' || !readers.has('10')) return null;
+    return readers.of<DwarvesReader>('10').holder('broker') === 0 ? this.strings.get('ui.trade.wait.no_broker') : null;
+  }
+
+  /** 10 § The midwinter feast: the dead it drank to first, in a line of their own after the feast's (T-1637); none, no line. */
+  private feastMourned(names: readonly string[], tick: number, focus: TileIndex | undefined): void {
+    if (names.length === 0) return;
     const told = names.slice(-NAMES_READ).reverse();
-    return this.strings.get('announce.midwinter.mourned', { names: listText(this.strings, names.length > told.length ? [...told, this.strings.get('announce.names_read.more', { n: names.length - told.length })] : told, 'and') });
+    this.append('note', this.strings.get('announce.midwinter.mourned', { names: listText(this.strings, names.length > told.length ? [...told, this.strings.get('announce.names_read.more', { n: names.length - told.length })] : told, 'and') }),
+      tick, focus, undefined, 'announce.midwinter.mourned');
   }
 
   /**
@@ -955,18 +975,18 @@ export class AnnouncementLog {
       if (lightning !== null) return lightning;
     }
     if (event.type === 'HourPassed') {
+      this.announceFilled(readers, tick);
       const heat = this.announceHeat(readers, tick);
       return this.announceShutIn(readers, tick) ?? heat;
     }
     // 10 § Titles: the titles a dwarf's death vacates are told with its death.
     const dead = event.type === 'TitleAssigned' && fields['dwarfId'] === 0 && typeof fields['previousId'] === 'number' ? this.deaths.get(fields['previousId']) : undefined;
     if (dead !== undefined) return this.announceTitleVacated(fields, dead, tick);
-    // Completion/removal must clear suppression even when the event has no announcement.
-    const finished = event.type === 'JobCompleted' && fields['jobType'] === 'craft' ? fields['target']
-      : event.type === 'BuildingRemoved' ? fields['id'] : undefined;
-    if (typeof finished === 'number') this.history.workshopIdleNotes = this.history.workshopIdleNotes.filter(id => id !== finished);
-    const idleWorkshop = event.type === 'WorkshopBlocked' && (fields['reason'] === 'missing_input' || fields['reason'] === 'cloth_kept') ? fields['workshopId'] : undefined;
-    if (typeof idleWorkshop === 'number' && this.history.workshopIdleNotes.includes(idleWorkshop)) return null;
+    // 13 § Stockpiles: a pile is told full when things lie on its tiles, not while haulers are on their way (T-1641).
+    if (event.type === 'StockpileFull' && typeof fields['id'] === 'number' && pileFull(readers, fields['id']) === 'coming') {
+      this.filling.add(fields['id']);
+      return null;
+    }
     const spec = this.specs.get(event.type)?.find((candidate) => {
       if (candidate.atLeast !== undefined) {
         const value = fields[candidate.atLeast.field];
@@ -1016,7 +1036,6 @@ export class AnnouncementLog {
     if (event.type === 'BeastLeft') return this.announceBeastLeft(fields, readers, tick, spec);
     if (event.type === 'MonsterSpawned') return this.announceMonster(fields, readers, tick, spec);
     if (event.type === 'MonsterEmerged') return this.announceEmerged(fields, readers, tick, spec);
-    if (typeof idleWorkshop === 'number') { this.history.workshopIdleNotes.push(idleWorkshop); this.history.workshopIdleNotes.sort((a, b) => a - b); }
     const creatureId = fields['id'];
     const dwarfDeath = event.type === 'CreatureDied' && typeof creatureId === 'number' &&
       (readers.entities.has(creatureId, C.Brain) ||
@@ -1153,18 +1172,45 @@ export class AnnouncementLog {
     if (event.type === 'RevenantFell' && params['killer'] === undefined) key = 'announce.revenant.fell.dawn';
     // A tunnel line with no tile keeps a line with no side.
     if ((tunnel || event.type === 'EngravingDefaced') && params['side'] === undefined) key = TUNNEL_UNPLACED[key] ?? key;
+    // 14 § Room behaviors, Bedroom: who has taken the dormitory, by title when he has one (T-1643).
+    if (event.type === 'RoomAssigned') {
+      const id = Number(fields['dwarfId'] ?? 0) as EntityId;
+      const title = readers.entities.get(id, C.Title)?.title;
+      const beds = Number(fields['beds'] ?? 0);
+      params['who'] = title !== undefined && title !== 'none' && this.strings.has(`ui.title.${title}`)
+        ? this.strings.get('announce.bedroom_taken.title', { title: this.strings.get(`ui.title.${title}`) }) : this.creatureLabel(readers, id, false);
+      params['zone'] = zoneName({ readers, strings: this.strings }, Number(fields['zoneId'] ?? 0) as EntityId);
+      params['beds'] = this.strings.get(beds === 2 ? 'announce.bedroom_taken.two' : 'announce.bedroom_taken.all', { n: beds });
+    }
+    // 17 § Registrations: what will be done about an infection (T-1643).
+    if (event.type === 'InfectionStarted' && typeof creatureId === 'number' && readers.entities.has(creatureId, C.Attributes)) {
+      const care = infectionCare(readers, creatureId);
+      if (care !== null) {
+        key = `announce.infection.${care.how}`;
+        params['n'] = care.n;
+        params['cure'] = itemName(this.registry, this.strings, care.item);
+      }
+    }
+    // 12 § Registrations: the order the missing input holds up (T-1641).
+    if (key === 'announce.workshop_missing_input' && typeof fields['workshopId'] === 'number' && typeof fields['input'] === 'string') {
+      const order = orderWaitingFor({ readers, registry: this.registry, strings: this.strings }, fields['workshopId'], fields['input']);
+      if (order !== null) {
+        params['recipe'] = order;
+        key = 'announce.workshop_missing_input.order';
+      }
+    }
     // A line never shows a raw `{dwarf}`: a subject the readers no longer know is "a dwarf".
     if (params['dwarf'] === undefined) params['dwarf'] = this.strings.get('announce.unknown_dwarf');
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     // 03 § Sealed vaults: a carving read names the artifact.
-    const tail = raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type);
+    const tail = raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type) ?? this.depotTail(event, readers);
     const text = tail === null ? said : `${said} ${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
     const pet = event.type === 'PetAdopted' && typeof fields['animalId'] === 'number' ? fields['animalId'] : undefined;
     const focus = (pet === undefined ? undefined : entityTile(readers, pet)) ?? sulkPiece(event, readers)?.tile ?? focusOf(event, readers) ??
-      (event.type === 'StockpileFull' ? zoneFocus(readers, fields['id']) : undefined);
+      (event.type === 'StockpileFull' ? zoneFocus(readers, fields['id']) : event.type === 'MidwinterFeast' ? feastTile(readers) : undefined);
     const category = killTold ? 'combat' : spec.category;
     let severity = spec.severity;
     if (event.type === 'CreatureDied' && typeof creatureId === 'number' && !dwarfDeath) {
@@ -1174,14 +1220,61 @@ export class AnnouncementLog {
     if (event.type === 'AttackResolved' && fields['outcome'] === 'hit' && fields['amount'] === 0) {
       return this.done(this.append(severity, this.strings.get('announce.attack_harmless', params), tick, focus, category, 'announce.attack_harmless'));
     }
+    if (key === 'announce.animal_spawned') return this.announceWild(fields['species'], text, tick, focus, spec);
+    if (key === 'announce.hunt_escaped' && !this.huntNews(fields['species'], String(params['species']), readers)) return null;
     // A seasonal note already told this season (a stockpile full again) adds no line.
     if (LOG_SEASON_NOTES.includes(key) && this.toldThisSeason(key, text, tick)) return null;
     const done = this.appendStanding(severity, text, tick, focus, category, key);
     if (pet !== undefined && readers.entities.has(pet, C.Creature)) done.line.subject = pet;
     // 21 § Registrations: the newcomers a named wave's line names, in its order.
     if (key === 'announce.immigrant_named' || key === 'announce.immigrants_named') done.line.named = immigrantIds(fields);
+    if (event.type === 'MidwinterFeast') this.feastMourned(stringsOf(fields['names']), tick, focus);
     if (dwarfDeath && typeof creatureId === 'number') this.rememberDeath(creatureId, done.line, key, params, tick);
     return done;
+  }
+
+  /**
+   * 08 § Registrations (T-1641): the harmless wild animals of one kind that arrive in one tick are one line.
+   * The log tells of the first of each kind ("A deer has arrived.", "3 deer have arrived."); after that only
+   * of a herd, `HERD_NEWS_MIN` or more of a kind of at least size `HERD_NEWS_SIZE`, once a season.
+   */
+  private announceWild(speciesOf: unknown, one: string, tick: number, focus: TileIndex | undefined, spec: AnnouncementSpec): Announced | null {
+    const table = this.registry.table<NamedRow & { id: string; plural?: string; size?: number }>('creatures');
+    const row = typeof speciesOf === 'string' ? table.byId(speciesOf) : typeof speciesOf === 'number' ? table.byIndex(speciesOf) : undefined;
+    const species = row?.id ?? String(speciesOf);
+    const many = (n: number): string => this.strings.get('announce.animals_spawned', { n, species: row === undefined ? species : speciesPlural(row) });
+    const group = this.arriving !== null && this.arriving.species === species && this.arriving.tick === tick ? this.arriving : (this.arriving = { species, tick, n: 0, line: null });
+    group.n += 1;
+    if (group.line !== null) {
+      group.line.text = many(group.n);
+      group.line.key = 'announce.animals_spawned';
+      return null;
+    }
+    const herds = this.lines.filter((l) => l.key === 'announce.animals_spawned' && l.text.replace(/^\d+/, '0') === many(0));
+    if (herds.length > 0 || this.lines.some((l) => l.key === 'announce.animal_spawned' && l.text === one)) {
+      const season = (t: number): number => Math.floor(dayIndexOf(t) / DAYS_PER_SEASON);
+      if (group.n < HERD_NEWS_MIN || (row?.size ?? 0) < HERD_NEWS_SIZE || herds.some((l) => season(l.tick) === season(tick))) return null;
+    }
+    group.line = this.append(spec.severity, group.n === 1 ? one : many(group.n), tick, focus, spec.category, group.n === 1 ? 'announce.animal_spawned' : 'announce.animals_spawned');
+    return this.done(group.line);
+  }
+
+  /** 09 § Registrations (T-1641): an animal that got away from its hunter is told for the first of its kind, and for a dangerous one each time. */
+  private huntNews(speciesOf: unknown, species: string, readers: ReaderSet): boolean {
+    if ((typeof speciesOf === 'string' || typeof speciesOf === 'number') && readers.has('08') && readers.of<AnimalsReader>('08').isDangerous(speciesOf)) return true;
+    return !this.lines.some((l) => l.key === 'announce.hunt_escaped' && this.templateOf('announce.hunt_escaped').exec(l.text)?.groups?.['species'] === species);
+  }
+
+  /** Each game hour: the stockpiles that were filling and now have things on all their tiles are told full; one with room again is not (T-1641). */
+  private announceFilled(readers: ReaderSet, tick: number): void {
+    for (const id of Array.from(this.filling)) {
+      const full = pileFull(readers, id);
+      if (full === 'coming') continue;
+      this.filling.delete(id);
+      if (full === 'free') continue;
+      const text = this.strings.get('announce.stockpile_full', { zone: stockpileName({ readers, strings: this.strings }, id) });
+      if (!this.toldThisSeason('announce.stockpile_full', text, tick)) this.append('note', text, tick, zoneFocus(readers, id), undefined, 'announce.stockpile_full');
+    }
   }
 
   /** 18 § Great beasts: a beast's warning ends with where its answer stands; the black hound's says it itself. Null for any other line. */
@@ -2055,9 +2148,9 @@ export class AnnouncementLog {
    * 13 § Rot, miasma: the line names what rots and where, from the rotting stacks on the event's
    * tiles (the largest, summed by material within its place): "Miasma spreads from 20 rotten turnip
    * in Stockpile #2 (Food)." The fortress's first such line adds where rotten food belongs; with no
-   * rotting item found there or beside, it names the place the miasma has come to, once a day. Only the event's
-   * discovered tiles count: with none, there is no line. A place has one line a day, which takes the
-   * newest heap's words and counts the times it came.
+   * rotting item found there or beside, it names the places the miasma has come to, in one line a day. Only the
+   * event's discovered tiles count: with none, there is no line. A place with a heap has one line a day, which
+   * takes the newest heap's words and counts the times it came.
    */
   private announceMiasma(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
     // Miasma spreading only over tiles the player has not discovered has no line, and the line names
@@ -2067,44 +2160,67 @@ export class AnnouncementLog {
     // The event's tiles are those the miasma is new on: the rot may lie beside them, on a tile it had already.
     const env = { readers, registry: this.registry, strings: this.strings };
     const source = miasmaSource(env, tiles) ?? miasmaSource(env, this.beside(readers, tiles));
-    let key = spec.stringKey;
-    let text = this.strings.get(key, { place: itemPlace(env, tiles[0] as TileIndex) });
-    let focus = tiles[0];
-    // What rots is gone from sight (on a hauler's back): the place it has come to, once a day.
-    if (source === null && this.lineToday(key, text, tick) !== null) return null;
+    // What rots is gone from sight (on a hauler's back): the places it has come to, one line a day.
+    if (source === null) return this.announceMiasmaPlace(inDoorway(readers, tiles[0] as TileIndex) ? this.strings.get('ui.place.halls') : itemPlace(env, tiles[0] as TileIndex), tick, tiles[0] as TileIndex, spec);
     if (source !== null && source.food && foodSurplus(readers)) {
       // Rotten food of a fortress with a season's food to spare: a note, once a day, that says why and what to do.
       const since = this.lastOf('announce.miasma_surplus');
       if (since !== null && dayIndexOf(since) === dayIndexOf(tick)) return null;
-      // Rot that no refuse stockpile has room for says so (13 § Hauling: `full`).
-      const items = readers.of<ItemsReader>('13');
-      const full = items.at(source.tile).some((id) => items.get(id)?.rotStage === 2 && items.haulState(id) === 'full');
       // Before a farm of the fortress has borne, the surplus is the party's provisions: the note does not say the hall grows more than it eats.
-      const unfarmed = this.history.cropHarvested === false;
-      const noteKey = full ? (unfarmed ? 'announce.miasma_surplus_full_unfarmed' : 'announce.miasma_surplus_full') : (unfarmed ? 'announce.miasma_surplus_unfarmed' : 'announce.miasma_surplus');
-      // Every wording is one note, keyed as the surplus note, so the once-a-day check holds across them.
-      const note = this.append('note', this.strings.get(noteKey, { what: source.what, place: source.place }), tick, source.tile, spec.category, 'announce.miasma_surplus');
+      const parts = [this.strings.get('announce.miasma_surplus', { what: source.what, place: source.place }),
+        this.history.cropHarvested === false ? '' : this.strings.get('announce.miasma_grows'), this.rotAdvice(readers)];
+      const note = this.append('note', parts.filter((part) => part !== '').join(' '), tick, source.tile, spec.category, 'announce.miasma_surplus');
       return { line: note, severity: 'note', focus: note.focus };
     }
-    if (source !== null) {
-      key = 'announce.miasma_from';
-      text = this.strings.get(key, { what: source.what, place: source.place });
-      focus = source.tile;
-      if (this.history.miasmaAdvised !== true) {
-        this.history.miasmaAdvised = true;
-        text = `${text} ${this.strings.get('announce.miasma_advice')}`;
-      }
-      const today = this.lineToday(key, text, tick);
-      if (today !== null) {
-        const advice = ` ${this.strings.get('announce.miasma_advice')}`;
-        today.text = today.text.endsWith(advice) && !text.endsWith(advice) ? text + advice : text;
-        today.tick = tick;
-        today.count += 1;
-        today.focus = source.tile;
-        return { line: today, severity: spec.severity, focus: today.focus, folded: true };
-      }
+    const key = 'announce.miasma_from';
+    let text = this.strings.get(key, { what: source.what, place: source.place });
+    const advice = source.food && this.history.miasmaAdvised !== true ? this.rotAdvice(readers) : '';
+    if (advice !== '') {
+      this.history.miasmaAdvised = true;
+      text = `${text} ${advice}`;
     }
-    return this.appendStanding(spec.severity, text, tick, focus, spec.category, key);
+    const today = this.lineToday(key, text, tick);
+    if (today !== null) {
+      // The advice, once given in the day's line, stays.
+      const was = this.templateOf(key).exec(today.text)?.[0] ?? today.text;
+      today.text = advice === '' ? text + today.text.slice(was.length) : text;
+      today.tick = tick;
+      today.count += 1;
+      today.focus = source.tile;
+      return { line: today, severity: spec.severity, focus: today.focus, folded: true };
+    }
+    return this.appendStanding(spec.severity, text, tick, source.tile, spec.category, key);
+  }
+
+  /** What to do about rotten food (T-1641): a refuse stockpile, with none; a larger one, with every one full; nothing, while one has room for it. */
+  private rotAdvice(readers: ReaderSet): string {
+    const piles = rotPiles(readers);
+    if (piles.room) return '';
+    return piles.full === 0 ? this.strings.get('announce.miasma_advice')
+      : this.strings.get('announce.miasma_refuse_full', { zone: stockpileName({ readers, strings: this.strings }, piles.full) });
+  }
+
+  /**
+   * 13 § Rot, miasma whose source is not in sight (T-1641): one line a day that grows with the places it has
+   * come to: "Miasma has come to Stockpile #3 (Food), Hospital #1 and the halls." Only the first is news.
+   */
+  private announceMiasmaPlace(place: string, tick: number, focus: TileIndex, spec: AnnouncementSpec): Announced | null {
+    const key = spec.stringKey;
+    const say = (places: readonly string[]): string => this.strings.get(key, {
+      place: listText(this.strings, places.length > LOG_MIASMA_PLACES + 1 ? [...places.slice(0, LOG_MIASMA_PLACES), this.strings.get('announce.miasma_more', { n: places.length - LOG_MIASMA_PLACES })] : places, 'and'),
+    });
+    const today = this.lineToday(key, say([place]), tick);
+    if (today === null) {
+      const done = this.appendStanding(spec.severity, say([place]), tick, focus, spec.category, key);
+      this.miasmaPlaces = { line: done.line, places: [place] };
+      return done;
+    }
+    if (this.miasmaPlaces?.line !== today) this.miasmaPlaces = { line: today, places: [this.templateOf(key).exec(today.text)?.groups?.['place'] ?? place] };
+    const places = this.miasmaPlaces.places;
+    if (places.some((p) => p === place || new RegExp(`${escapeRegExp(place)}(?!\\d)`).test(p))) return null;
+    places.push(place);
+    today.text = say(places);
+    return { line: today, severity: spec.severity, focus: today.focus, folded: true };
   }
 
   /**
@@ -2316,11 +2432,13 @@ export class AnnouncementLog {
       far += 1;
       if (farOldest === null || corpse.diedTick < farOldest.died) farOldest = { id, died: corpse.diedTick, name: corpse.dwarfName, tile };
     }
-    if (oldest === null || tick - oldest.died <= UNBURIED_DAYS * TICKS_PER_DAY) return null;
+    if (oldest === null) return null;
     const buildings = readers.of<BuildingsReader>('14');
     const free = buildings.freeCoffins().length;
     // The bodies a hauler can carry to a coffin.
     const need = n - far;
+    // With a coffin for each, haulers have `UNBURIED_DAYS` to bring them; short of coffins, it is told the first morning (T-1643).
+    if (tick - oldest.died <= UNBURIED_DAYS * TICKS_PER_DAY && free >= need) return null;
     const env = { readers, strings: this.strings };
     let key: string;
     let params: Record<string, string | number>;
@@ -2447,10 +2565,11 @@ export class AnnouncementLog {
 
   /** Whether the log holds a line of the key with these words (as the log capitalizes them) from the season of `tick`. */
   private toldThisSeason(key: string, text: string, tick: number): boolean {
-    const words = text.length > 0 ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+    // A count in brackets may change: "no brewable plant (98 plants, none brewable)" is told, however many the plants.
+    const plain = (words: string): string => words.replace(/ \(\d+ [^)]*\)/g, '');
+    const words = plain(text.length > 0 ? text.charAt(0).toUpperCase() + text.slice(1) : text);
     const season = Math.floor(dayIndexOf(tick) / DAYS_PER_SEASON);
-    // One of this same moment is counted into its line: "A fox has arrived. ×2".
-    return this.lines.some((line) => line.key === key && line.text === words && line.tick !== tick && Math.floor(dayIndexOf(line.tick) / DAYS_PER_SEASON) === season);
+    return this.lines.some((line) => line.key === key && plain(line.text) === words && line.tick !== tick && Math.floor(dayIndexOf(line.tick) / DAYS_PER_SEASON) === season);
   }
 
   /** The condition a standing alert's line tells of: its key's naming placeholders as its text fills them ('' for the fortress's own). */

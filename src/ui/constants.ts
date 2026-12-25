@@ -100,7 +100,7 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.rot_soon': [],
   'announce.workshop_no_container': ['container'],
   'announce.workshop_blocked': [],
-  'announce.miasma': ['place'],
+  'announce.miasma': [],
   'announce.miasma_from': ['place'],
   'announce.animal_starving': ['animal'],
   'announce.animal_starving.pasture': ['animal', 'pasture'],
@@ -127,11 +127,13 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
 
 /**
  * The seasonal notes (24 § Announcements and the log): notes of a condition that, once told, stands
- * for a while (a stockpile full, emptied a little and filled again each day) or is the same news again
- * (another fox), told once a season: a
- * line of the key and the same words already in the log from this season takes the repeat silently.
+ * for a while (a stockpile full, emptied a little and filled again each day; a workshop with nothing
+ * for one of its orders), told once a season: a line of the key and the same words, but for a count
+ * in brackets, already in the log from this season takes the repeat silently.
  */
-export const LOG_SEASON_NOTES: readonly string[] = Object.freeze(['announce.stockpile_full', 'announce.animal_spawned']);
+export const LOG_SEASON_NOTES: readonly string[] = Object.freeze([
+  'announce.stockpile_full', 'announce.workshop_missing_input', 'announce.workshop_missing_input.order', 'announce.workshop_cloth_kept', 'announce.workshop_food_kept',
+]);
 
 /** An entry of the stock bar (24 § Fortress screen layout): the stocked types it counts and the stock category whose picture it shows. */
 export interface HudStock {
@@ -606,3 +608,12 @@ export const FRONT_WIDE_ROWS = 40;
 
 /** New world's setup column on a large screen, cells (*unmeasured*). */
 export const FRONT_SIDE_COLS = 52;
+
+/** Giant mushrooms in sight at a cavern's first sight that make them what its line tells of (24 § Announcements and the log, The great moments). */
+export const CAVERN_WONDER_SHROOMS = 5;
+
+/** Wild animals that come together, of a kind the log has told of before, are told as a herd from this many, of a kind at least this large (`size`, 08) (24 § Announcements and the log). */
+export const HERD_NEWS_MIN = 4;
+export const HERD_NEWS_SIZE = 20;
+/** The places a day's miasma line names before it counts the rest. */
+export const LOG_MIASMA_PLACES = 4;

@@ -3938,5 +3938,13 @@
   {
     "table": "confirmations",
     "id": "c_grave_good"
+  },
+  {
+    "table": "hints",
+    "id": "hint_stone"
+  },
+  {
+    "table": "hints",
+    "id": "hint_ore"
   }
 ]

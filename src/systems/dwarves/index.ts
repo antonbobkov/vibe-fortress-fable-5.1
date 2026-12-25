@@ -640,10 +640,10 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     ctx.register.announcement('WhimJudged', { severity: 'note', stringKey: 'announce.thane_whim_met', oneOf: { field: 'met', values: [true] } });
     ctx.register.announcement('WhimJudged', { severity: 'note', stringKey: 'announce.thane_whim_missed', oneOf: { field: 'met', values: [false] } });
     ctx.register.announcement('WhimWaiting', { severity: 'note', stringKey: 'announce.thane_whim_waiting' });
-    // `10` § The midwinter feast: the offer is an alert, how it went a note.
+    // `10` § The midwinter feast: the offer is an alert, and how it went (T-1637).
     ctx.register.announcement('MidwinterOffered', { severity: 'alert', stringKey: 'announce.midwinter.offered' });
     for (const over of [false, true]) ctx.register.announcement('MidwinterPutOff', { severity: 'note', stringKey: over ? 'announce.midwinter.over' : 'announce.midwinter.waits', oneOf: { field: 'over', values: [over] } });
-    for (const grade of ['great', 'fair', 'poor']) ctx.register.announcement('MidwinterFeast', { severity: 'note', stringKey: `announce.midwinter.${grade}`, oneOf: { field: 'grade', values: [grade] } });
+    for (const grade of ['great', 'fair', 'poor']) ctx.register.announcement('MidwinterFeast', { severity: 'alert', stringKey: `announce.midwinter.${grade}`, oneOf: { field: 'grade', values: [grade] } });
     // `10` § Mourning: the wake and the Night of Names are notes.
     ctx.register.announcement('WakeHeld', { severity: 'note', stringKey: 'announce.wake' });
     ctx.register.announcement('NamesRead', { severity: 'note', stringKey: 'announce.names_read' });

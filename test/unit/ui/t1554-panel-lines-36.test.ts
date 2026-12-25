@@ -140,7 +140,7 @@ describe('play-test 36: lines that say what is so', () => {
     const log = new AnnouncementLog(strings, w.game.registry);
     log.register(w.game.world.registrations.announcements);
     const idle: GameEvent = { type: 'WorkshopBlocked', workshopId: smelter, reason: 'missing_input', input: 'raw_stone' };
-    expect(log.announce(idle, w.readers, 1)?.line.text).toBe('Smelter #1 is idle: no flux stone.');
+    expect(log.announce(idle, w.readers, 1)?.line.text).toBe('Smelter #1 is idle: no flux stone for its make steel order.');
   });
 
   it('a hall with no dwarf left is not told to turn mining on', () => {

@@ -205,7 +205,7 @@ describe('T-621 the miasma line names its cause', () => {
     fromSaved(loaded, toSaved(defaultUiState(Z), []));
     expect(loaded.miasmaAdvised).toBe(false);
     // Later lines name the cause without the advice.
-    const log = new AnnouncementLog(strings, w.game.registry, { workshopIdleNotes: [], miasmaAdvised: true });
+    const log = new AnnouncementLog(strings, w.game.registry, { miasmaAdvised: true });
     log.register(w.game.world.registrations.announcements);
     const again = log.announce({ type: 'MiasmaSpread', tiles: [tile] } as GameEvent, w.readers, w.tick);
     expect(again?.line.text).toMatch(/^Miasma spreads from 20 rotten turnip in Stockpile #1( \([A-Za-z]+\))?\.$/);
