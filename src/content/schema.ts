@@ -1389,6 +1389,54 @@ export const SCHEMAS: Record<string, TableSchema> = {
     sack: opt(obj({ count: int, min: int, max: int })),
   }),
 
+  /** `places.md` (27): the kinds of far place, with where they lie, how strong they are and who holds them. */
+  placeKinds: list({
+    id: nonEmptyStr,
+    name: nonEmptyStr,
+    /** All a rumour calls it. */
+    rumoured: nonEmptyStr,
+    glyph: nonEmptyStr,
+    fg: colorRef,
+    /** A region it may lie in holds it this often, of a thousand. */
+    permille: int,
+    fixed: obj({ trait: opt(ref('regionTraits')), ruins: opt(bool), beasts: opt(bool) }),
+    ground: nonEmptyStr,
+    offends: arr(ref('civilizations')),
+    wave: int,
+    /** Any one of these allows it; a drawn kind has one or more. */
+    lies: arr(obj({ volcano: opt(bool), river: opt(bool), deepness: opt(int), peril: opt(int), biomes: opt(arr(ref('biomes'), 1)), people: opt(ref('civilizations')), travel: opt(tupleOf(2, int)) })),
+    strength: obj({ base: int, spread: int, perYear: fixed, max: int, morale: opt(int), emptyYears: opt(int), backPercent: opt(int), backMax: opt(int), wary: opt(bool) }),
+    holders: arr(obj({
+      species: speciesRef,
+      number: obj({ n: opt(int), oneIn: opt(int), each: opt(int), perPoint: opt(int), rest: opt(bool) }),
+      onTop: opt(bool), strength: opt(int), tier: opt(int), grain: opt(tupleOf(2, int)), people: opt(ref('civilizations')),
+    })),
+  }),
+
+  placeGrounds: list({ id: nonEmptyStr, spots: arr(nonEmptyStr, 1) }),
+
+  placeHolds: list({
+    kind: nonEmptyStr,
+    /** The kinds of good 27 knows (`HOLD_WHATS`). */
+    what: enumOf(['item', 'animal', 'products', 'arms', 'captive', 'stolen', 'wand', 'artifact', 'grave', 'trophy', 'took', 'caravan']),
+    goods: opt(arr(ref(['items', 'creatures']), 1)),
+    materials: opt(arr(materialRef, 1)),
+    ofTheRock: opt(enumOf(['gem', 'flux'])),
+    count: tupleOf(2, int),
+    permille: int,
+    withAbove: opt(bool),
+    on: nonEmptyStr,
+    where: opt(obj({ volcano: opt(bool), tier: opt(int), biome: opt(ref('biomes')) })),
+  }),
+
+  placeNames: {
+    shape: 'map',
+    row: obj({
+      first: arr(nonEmptyStr, 1),
+      forms: arr(obj({ kinds: arr(nonEmptyStr, 1), people: opt(ref('civilizations')), form: nonEmptyStr, first: opt(arr(nonEmptyStr, 1)), second: arr(nonEmptyStr, 1) }), 1),
+    }),
+  },
+
   gearTiers: list({
     tier: int,
     metal: nullable(ref('metals')),
@@ -1593,6 +1641,29 @@ export function validateTable(
 
 export const TABLE_NAMES: readonly string[] = Object.freeze(Object.keys(SCHEMAS).sort());
 
+/** `places.md`: every kind lies on a ground that exists, and every good on a spot of its kind's ground. */
+function placeIssues(data: Readonly<Record<string, unknown>>): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const rows = data['placeKinds'] as { id: string; ground: string; permille: number; lies: unknown[] }[];
+  const kinds = new Map(rows.map((k) => [k.id, k]));
+  const spots = new Map((data['placeGrounds'] as { id: string; spots: string[] }[]).map((g) => [g.id, g.spots]));
+  for (const k of rows) {
+    if (!spots.has(k.ground)) issues.push({ table: 'placeKinds', row: k.id, field: 'ground', message: `"${k.ground}" is not a ground` });
+    if ((k.permille > 0) !== (k.lies.length > 0)) issues.push({ table: 'placeKinds', row: k.id, field: 'lies', message: 'a kind that is drawn says where it lies, and only such a kind does' });
+  }
+  (data['placeHolds'] as { kind: string; what: string; on: string; goods?: string[]; materials?: string[]; ofTheRock?: string }[]).forEach((h, i) => {
+    const kind = kinds.get(h.kind);
+    if (kind === undefined) issues.push({ table: 'placeHolds', row: `#${i}`, field: 'kind', message: `"${h.kind}" is not a kind of place` });
+    else if (spots.get(kind.ground)?.includes(h.on) !== true) issues.push({ table: 'placeHolds', row: `#${i}`, field: 'on', message: `"${h.on}" is not a spot of the ${kind.ground}` });
+    if ((h.what === 'item' || h.what === 'animal') !== (h.goods !== undefined)) issues.push({ table: 'placeHolds', row: `#${i}`, field: 'goods', message: 'an item or an animal is named, and nothing else is' });
+    if (h.what === 'item' && h.materials === undefined && h.ofTheRock === undefined) issues.push({ table: 'placeHolds', row: `#${i}`, field: 'materials', message: 'an item has a material' });
+  });
+  for (const form of (data['placeNames'] as { forms: { kinds: string[] }[] }).forms) {
+    for (const kind of form.kinds) if (!kinds.has(kind)) issues.push({ table: 'placeNames', row: kind, field: 'kinds', message: `"${kind}" is not a kind of place` });
+  }
+  return issues;
+}
+
 /**
  * Validate every table and resolve every `Id<Table>`, returning the issues.
  * `content-pipeline.md` § Loading steps 2 and 3. The caller must already have added the generated
@@ -1673,6 +1744,7 @@ export function validateAll(data: Readonly<Record<string, unknown>>): Validation
   }
 
   issues.push(...artifactIssues(data));
+  issues.push(...placeIssues(data));
 
   // 12 § Work orders: a transform recipe has no outputs; every other recipe has at least one.
   for (const r of (data['recipes'] ?? []) as { id: string; outputs?: unknown[]; transform?: boolean; enchant?: string }[]) {

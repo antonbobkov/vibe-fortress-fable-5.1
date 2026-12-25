@@ -1,0 +1,165 @@
+# 27 Sorties
+
+**Owner:** `systems/sorties` · **Depends on:** [01-world-generation.md](01-world-generation.md), [18-threats-monsters-and-raids.md](18-threats-monsters-and-raids.md), [20-trade-and-caravans.md](20-trade-and-caravans.md), [24-ui-and-input.md](24-ui-and-input.md)
+
+## Purpose
+
+The hall raids too. Beyond the edge of the map lie places worth robbing: a cave of beasts with gems in its walls, a goblin camp with somebody's silver. This system knows where they are, who holds them, what lies in them and how much of that the hall has been told. The world stays off the map: a place is a line in a list until a party goes there.
+
+## Concepts
+
+| Term | Meaning |
+|---|---|
+| **Place** | A far site a hall may raid: a kind ([places.md](../03-content/places.md) § Kinds of place) in a region. A region has at most one of a kind. |
+| **Key** | A place's name in the state and in events: `<kind>:<region id>`, `beast_cave:1432`. |
+| **Grain** | A number from 0 to 999, drawn once for a place: how large it is among its kind. |
+| **Strength** | How strong its holders are now, in points. A goblin is one, a bear three. |
+| **Reach** | `SORTIE_REACH` of land travel cost. The hall hears of nothing beyond it. |
+| **Sortie** | A raid by the hall, in the code. The player never reads the word. |
+
+## Rules
+
+### The word
+
+A player reads "raid" for both sides, so every text says whose: "goblin raid", "bandit raid", "our raid on Cinder Hole". The word before *raid* or *raids* is `goblin`, `bandit`, `{civ}` or `our`, and `strings:check` fails on a text where it is not. *Raider* says a hostile and stands alone. In the code a raid is 18's and a sortie is the hall's, and no id of this system holds the word raid.
+
+### Places of a region
+
+Whether a region holds a place, and which, is a function of the world's seed, the region and the content, as its signature animals are ([01](01-world-generation.md) § The signature set). Nothing of it is in the world's record, so a world made before a kind existed has its places when they are first asked for, and two halls on one world find the same.
+
+1. The region's own stream, `hash(S, 'worldgen.places', region id)`, gives one roll of a thousand. Each kind that may lie in the region ([places.md](../03-content/places.md) § Where they lie) takes its `‰` of it in the table's order. A roll past them all: the region holds nothing.
+2. The next draws are the grain and the name's two words.
+3. Every kind takes part in the roll, built or not. A hall finds only the kinds whose `wave` is `PLACE_WAVE_BUILT` or lower. A later wave switched on therefore adds places and moves none.
+4. No place lies in the sea, on a glacier or in a people's home region, and none that a hall hears of lies in its own.
+5. All the places of a world are found at once, the first time one is asked for, since a name looks at the names about it: of two places within twice the reach of each other no two bear one name ([places.md](../03-content/places.md) § Names of places). It takes 3 to 6 ms, once a session.
+
+**The nearest cave.** Where no beast cave lies in reach, the nearest region that could hold one and holds nothing holds one, the lowest id on a tie; where none in reach could, the nearest region that holds nothing. It is drawn on `hash(S, 'worldgen.places.near', region id)`. It is this hall's: another hall on that world, with a cave of its own nearer, may not find it. Only a hall with no other land about it, alone on its island, has none.
+
+Travel cost is that of a region's distance to a people's home: 1 a region, 2 into mountain or alpine, over the four sides, never over the sea ([01](01-world-generation.md) § Travel). A place lies `SORTIE_DAYS_PER_COST` days off for each point.
+
+Measured over 24 worlds and 6,268 halls (every fifth region of ten small, ten standard and four large worlds), by all kinds and at `PLACE_WAVE_BUILT` 1:
+
+| | small | standard | large |
+|---|---|---|---|
+| beast caves in reach, mean (median) | 1.9 (2) | 3.3 (3) | 3.4 (3) |
+| travel to the nearest cave, median, one in ten farther than | 4, 10 | 5, 10 | 5, 10 |
+| halls whose only cave is the rule's | 27% | 14% | 11% |
+| halls with no cave, nearly all alone on an island | 5% | 0.2% | 0 |
+| all kinds in reach, median (one in ten below, above) | 3 (1, 7) | 7 (2, 13) | 6 (2, 14) |
+| bandit camps, goblin camps in reach, mean | 0.2, 0.7 | 0.7, 1.7 | 0.6, 1.5 |
+| barrow fields, settlements, holds in reach, mean | 0.6, 0.1, 0 | 1.2, 0.4, 0.1 | 1.6, 0.1, 0 |
+
+### Strength
+
+`strength = min(max, base + ⌊grain × spread / 1000⌋ + ⌊years × a year⌋)`, by the kind's row ([places.md](../03-content/places.md) § How strong). `years` is the calendar's year, 1 in Year 1. The strength without the years is what the place was *found* with, and its goods go by that.
+
+Who the points are is § Who holds them of the content. The plain numbers come first, then the shares of what they left, then the rest; an `on top` row is besides. Gear is of the tier of the place's region, its peril up to 3 ([18](18-threats-monsters-and-raids.md) § Hostile gear).
+
+### Beasts of a cave
+
+One species holds a cave, drawn once on `hash(S, 'places.holders', region id)` by weight:
+
+- each `wild`, `aggressive`, walking species of the region's biome, at its weight there. A later animal only where the region has it, and none that a trait of the region bans;
+- `cave_crawler` at `CAVE_CRAWLER_WEIGHT`, where the region's deepness is `CAVE_CRAWLER_DEEPNESS` or more, and alone where nothing else lives.
+
+A beast counts for `⌈size / CAVE_BEAST_SIZE⌉` points: a wolf 1, a warg 2, a bear 3. There is always at least one. A crawlers' cave of grain `CAVE_SPIDER_GRAIN` or more has one giant cave spider besides.
+
+### What a place holds
+
+Drawn once, when the hall first hears of the place, on `hash(S, 'places.holds', region id, kind)`. Every row of the kind takes three draws, its chance, its choice and its count, whether it holds or not, so a change of one row moves no other. A range of counts grows with the found strength, `⌊count × found / base⌋`; a single count does not. What a rock bears follows the geology's layers: gems by their host stones, flux by the flux stones among them.
+
+Distance adds nothing to the goods. It is paid in days.
+
+### What the hall knows
+
+A hall knows nothing of a place until it is told, and what it knows only grows.
+
+| State | How | What it is told |
+|---|---|---|
+| `rumoured` | traders' talk | what a rumour calls the kind ("a cave"), how far and which way |
+| `known` | more talk | its name and kind, who holds it and about how many (18's few, band, horde; one alone is one), and the `PLACE_KNOWN_GOODS` dearest of its goods |
+| `scouted` | the hall's scouts | the count of its holders on the day they looked, and all its goods with their counts |
+
+**Traders' talk.** When a caravan reaches a depot, its people, if their standing is `PLACE_TALK_MIN_STANDING` or more, tell of the nearest place in reach that the hall has not heard of. When there is none left they tell more of the nearest rumour, which is then known. A people says nothing of its own settlements. One piece of news a caravan, and no draw.
+
+**A scouts' report** gives the count for `SCOUT_FRESH_DAYS`. After that the place still counts as scouted, its goods as they saw them, but of its holders only about how many. A second look makes it fresh again.
+
+A place heard of is written down as it was that day: its region, grain, name, beast and goods. No later change of the tables, and no kind switched on, changes a place a hall has been told of.
+
+## State
+
+```ts
+interface SortiesState {         // system 27's serialize(); schemas/system-state.md
+  stateVersion: 1;
+  places?: HeardPlace[];         // in the order they were heard of; absent: none
+}
+interface HeardPlace {
+  kind: string; region: number; grain: number; name: string;
+  travel: number;                // land travel cost from the hall
+  beast?: string;                // a cave's species
+  goods: { what: string; good?: string; material?: string; count: number; on: string }[];
+  known: 'rumoured' | 'known' | 'scouted';
+  learned: Tick; from: 'traders' | 'scouts'; civ?: Civ;
+  scouted?: Tick;                // when scouts last looked it over
+}
+```
+
+The system: `SortiesSystem` in `src/systems/sorties/index.ts`, `id '27'`, `order 27`, cadence 1, phase 0, last in `HeadlessGame.standardSystems`. Its tick does nothing. It is given the world's map (`HeadlessOptions.worldMap`, which a save carries) and the hall's region. A game without a world, a test fixture or a playground, has no places.
+
+## Interfaces
+
+The `interface:check` script compares this section with the code.
+
+### Reader
+
+- `sorties.seen()` — what the hall may be told of every place it has heard of, the nearest first: the state, the days and the way, and by the state the name, the holders and the goods; `sorties.seenPlace(key)` — the same of one. A panel reads these and nothing else.
+- `sorties.places()` — the places heard of as they truly are, the nearest first, for the fight, the loot and the estimate; `sorties.place(key)` — one of them
+- `sorties.strength(key)` — its strength now; `sorties.holders(key)` — who holds it now, by species
+
+Besides the reader, `@systems/sorties` exports the plain functions these are made of: `placesInReach`, `drawnPlaces`, `placeStrength`, `foundStrength`, `placeHolders`, `placeTier`, `caveBeast` and `drawHolds`. The system's method `learn`, of a place, a state and who told of it, is the one way a hall learns of a place.
+
+### Commands
+
+None.
+
+### Events consumed
+
+`CaravanAtDepot` (traders' talk).
+
+### Events emitted
+
+`PlaceLearned { place, kind, known, from, civ? }`.
+
+### Registrations
+
+Panel `sorties` ("Our raids", `[r]`); announcement `PlaceLearned` (note, category `abroad`, a line for each state).
+
+## Player-facing behavior
+
+- **Log.** "The Hillfolk traders speak of a cave, 3 days to the north-west: [r]."; "The Wildwood traders tell of Cinder Hole, a beast cave, 3 days to the north-west, held by a band of wolves: [r].".
+- **Our raids** (`[r]`; [`ui-screens/panels.md`](../04-implementation/ui-screens/panels.md) § Our raids): the places heard of, the nearest first, each with its glyph, name, road, holders and goods as far as the hall knows them.
+
+## Tuning constants
+
+They are in `src/systems/sorties/constants.ts`.
+
+| Constant | Value | Unit | Note |
+|---|---|---|---|
+| `PLACE_WAVE_BUILT` | 1 | wave | the kinds a hall may find; 1 is beast caves alone |
+| `SORTIE_REACH` | 12 | travel cost | some 160 regions on a standard world |
+| `SORTIE_DAYS_PER_COST` | 1 | days | one way |
+| `SCOUT_FRESH_DAYS` | 28 | days | a season |
+| `PLACE_TALK_MIN_STANDING` | 0 | standing | |
+| `PLACE_KNOWN_GOODS` | 3 | goods | |
+| `CAVE_CRAWLER_DEEPNESS` | 140 | deepness | |
+| `CAVE_CRAWLER_WEIGHT` | 30 | weight | a third of the caves are crawlers' |
+| `CAVE_SPIDER_GRAIN` | 700 | grain | three crawlers' caves in ten |
+| `CAVE_BEAST_SIZE` | 45 | size | a cave crawler's |
+
+## Acceptance
+
+`test/unit/sorties/t1646-places.test.ts`: every hall has a cave in reach, two halls on one world find the same places, a later wave moves none, a trader's talk makes a rumour and then more of it, a view holds nothing the hall was not told, a save keeps it all.
+
+## Extension points
+
+A new kind is rows in [places.md](../03-content/places.md): its lie, strength, holders, ground and goods. A sort of good that is no item or animal needs a rule where the loot is made.

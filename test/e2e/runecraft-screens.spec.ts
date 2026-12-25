@@ -139,7 +139,7 @@ test('T-477 runecraft screens', async ({ page }) => {
   await expect.poll(() => textOf(page)).toContain('draught of stoutness');
   expect(await textOf(page)).toContain('Drunk when hit while below');
   await page.keyboard.press('ArrowDown');
-  await expect.poll(() => textOf(page)).toContain('Drunk when a raid or an ambush');
+  await expect.poll(() => textOf(page)).toContain('Drunk when raiders or an ambush');
   await page.keyboard.press('Enter');
   await page.evaluate(() => (window as unknown as { __deepholm: RuneHook }).__deepholm.step(1));
   const draughts = await page.evaluate(() => {

@@ -197,6 +197,13 @@ describe('U-03 the open panel\'s letters first, then the panel letters (D-253)',
           expect(f.sent, `${key} in ${state.name}`).toEqual([]);
           continue;
         }
+        // `r` turns the building while a building tool is armed (T-1646): the tool stays, and Our raids stays shut.
+        if (key === 'r' && f.screen.build.active) {
+          expect(f.screen.key(press(key)), `${key} in ${state.name}`).toBe(true);
+          expect(f.screen.ui.panel, `${key} in ${state.name}`).toBe(was);
+          expect(f.screen.build.active, `${key} in ${state.name}`).toBe(true);
+          continue;
+        }
         if (claimed(f, key)) {
           // The panel's own key acts there instead.
           expect(f.screen.key(press(key)), `${key} in ${state.name}`).toBe(true);

@@ -1309,6 +1309,7 @@ export const UI_ICONS: Readonly<Record<string, Motif>> = Object.freeze({
   'icon:panel/orders': scroll,
   'icon:panel/overlays': layers,
   'icon:panel/population': dwarves,
+  'icon:panel/sorties': footprints,
   'icon:panel/stocks': crate,
   'icon:panel/threats': skull(C.redL),
   'icon:panel/units': dwarves,

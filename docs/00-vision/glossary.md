@@ -121,6 +121,13 @@ Every document uses these terms with exactly these meanings. When a later wave i
 - **Put to flight** — sent running for a while by a Dread spell, a fearsome blow or a dread hexer, then back; a *calm* piece of armour prevents it.
 - **Burrow** — not in Deepholm. The equivalent is the *hearth alert*, which sends civilians to the hearth hall or any indoor tile behind a door.
 
+### Raids
+
+- **Raid** — armed people who come to take. The goblins' come to the hall (18); the hall's own go to far places (27). A text says whose it is.
+- **Sortie** — a raid by the hall, in the code and these documents. The player never reads the word.
+- **Place** — a far site a hall may raid: a kind in a region of the world, with a name, holders and goods.
+- **Reach** — how far, in land travel cost, a hall hears of places and may send a party.
+
 ### Runecraft
 
 - **Rune** — a runecaster's own store of magic, in milli-rune; spent on spells, recovered by the hour, slowed by metal armour.

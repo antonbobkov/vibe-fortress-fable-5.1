@@ -98,6 +98,10 @@ import partyCompositionsJson from './partyCompositions.json';
 import siegeBreakersJson from './siegeBreakers.json';
 import risingsJson from './risings.json';
 import greatBeastsJson from './greatBeasts.json';
+import placeKindsJson from './placeKinds.json';
+import placeGroundsJson from './placeGrounds.json';
+import placeHoldsJson from './placeHolds.json';
+import placeNamesJson from './placeNames.json';
 import patternsJson from './patterns.json';
 import personalityJson from './personality.json';
 import plantsJson from './plants.json';
@@ -187,6 +191,10 @@ export function rawTables(): Record<string, unknown> {
     siegeBreakers: siegeBreakersJson,
     risings: risingsJson,
     greatBeasts: greatBeastsJson,
+    placeKinds: placeKindsJson,
+    placeGrounds: placeGroundsJson,
+    placeHolds: placeHoldsJson,
+    placeNames: placeNamesJson,
     patterns: patternsJson,
     personality: personalityJson,
     plants: plantsJson,
@@ -333,6 +341,10 @@ export function loadContent(options: LoadOptions = {}): Registry {
     ['siegeBreakers', Object.freeze(data['siegeBreakers'])],
     ['risings', Object.freeze(data['risings'])],
     ['greatBeasts', Object.freeze(data['greatBeasts'])],
+    ['placeKinds', Object.freeze(data['placeKinds'])],
+    ['placeGrounds', Object.freeze(data['placeGrounds'])],
+    ['placeHolds', Object.freeze(data['placeHolds'])],
+    ['placeNames', Object.freeze(data['placeNames'])],
     ['gearTiers', Object.freeze(data['gearTiers'])],
     ['cavernSpawns', Object.freeze(data['cavernSpawns'])],
     ['deepThresholds', Object.freeze(data['deepThresholds'])],

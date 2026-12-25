@@ -309,6 +309,8 @@ export function helpKeyRows(keymap: Keymap, strings: Strings, caps = false): Hel
  */
 export function actionText(binding: Binding, strings: Strings): string {
   if (binding.text !== undefined) return binding.text;
+  // The player never reads "sortie": 27's panel is named by its title.
+  if (binding.context === 'fortress_panel' && strings.has(`ui.help.panel_action.${binding.id}`)) return strings.get(`ui.help.panel_action.${binding.id}`);
   if (binding.context === 'fortress_panel') return strings.get('ui.help.panel_action', { panel: `${binding.id.charAt(0).toUpperCase()}${binding.id.slice(1)}` });
   return WORDING[binding.id] ?? binding.id.replaceAll('_', ' ');
 }

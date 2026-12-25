@@ -160,7 +160,7 @@ export function gameSections(game: HeadlessGame, options: Pick<SaveOptions, 'wor
   const spec = specOf(game);
   const sections: SaveSection[] = [];
   const worldSection: WorldSection = {
-    worldMap: options.worldMap ?? null,
+    worldMap: options.worldMap ?? game.worldMap,
     regionId: spec.regionId,
     spec,
     mapSize: { w: map.w, h: map.h, d: map.d },
@@ -415,6 +415,7 @@ export function restoreGame(save: LoadedSave, registryIn?: Registry, now?: () =>
     registry,
     map,
     spec: worldSection.spec,
+    worldMap: worldSection.worldMap,
     embark: 'none',
     fortressName: fortress.name,
     deferLabels: true,
