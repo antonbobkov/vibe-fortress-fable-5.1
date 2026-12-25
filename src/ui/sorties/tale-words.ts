@@ -10,7 +10,7 @@ import type { EntityId } from '@core/types';
 import { bodyPartNames } from '@systems/health';
 import { TALES_KEPT, takingWords, type SortieView, type TaleLine } from '@systems/sorties';
 import { capitalize, speciesPlural } from '../messages';
-import { doingOf, type TaleShow, type Tone } from './tale-show';
+import { doingOf, endOf, type TaleShow, type Tone } from './tale-show';
 import { sortieDate, sortieTitle, type SortieWords } from './words';
 
 /** "It has happened: Our raid on Cinder Hole, 13 Summer, Year 4". */
@@ -49,6 +49,7 @@ export function doingText(ctx: SortieWords, show: TaleShow, id: EntityId): { rea
   const body = show.readers.entities.get(id, C.Body);
   const say = (key: string): string => strings.get(`ui.tale.doing.${key}`, { who: by === undefined ? '' : short(show.nameOf(by)), his: strings.get(show.readers.entities.get(id, C.Creature)?.sex === 1 ? 'ui.tale.her' : 'ui.tale.his') });
   if (doing === 'dead' || doing === 'carried') return { text: say(doing), tone: doing === 'dead' ? 'bad' : 'alert' };
+  if (doing === 'taken') return { text: say(doing), tone: 'bad' };
   if (doing === 'down') return { text: say(body?.parts.some((p) => p.wounds.some((w) => w.bleed > 0 && !w.bandaged)) === true ? 'bleeding' : 'down'), tone: 'bad' };
   const names = bodyPartNames(show.readers.entities, registry, id);
   const hurt = (body?.parts ?? []).flatMap((p, k) => (p.wounds.length > 0 ? [names[k] ?? ''] : []));
@@ -59,13 +60,16 @@ export function doingText(ctx: SortieWords, show: TaleShow, id: EntityId): { rea
 /** "2 of 5 cave crawlers left", one line a kind. */
 export function foesText(ctx: SortieWords, show: TaleShow): readonly string[] {
   const { registry, strings } = ctx;
-  return show.foes().map(({ species, of, left }) => strings.get('ui.tale.beasts_left', { n: left, of, beasts: speciesPlural(registry.table<{ id: string; name: string; plural?: string }>('creatures').byId(species)) }));
+  return show.foes().map(({ species, of, left }) => {
+    const row = registry.table<{ id: string; name: string; plural?: string }>('creatures').byId(species);
+    return strings.get('ui.tale.beasts_left', { n: left, of, beasts: of === 1 && row !== undefined ? row.name : speciesPlural(row) });
+  });
 }
 
 /** What they have taken: all of it once the fight is over, before that whether anything has been. */
 export function tookText(ctx: SortieWords, show: TaleShow): readonly string[] {
   const { result, tick } = show;
-  if (result === null || tick < result.ticks) {
+  if (result === null || tick < endOf(result)) {
     const named = (result?.moments ?? []).filter((m) => m.kind === 'took' && m.at <= tick && m.what !== undefined);
     if (named.length === 0) return [ctx.strings.get('ui.tale.took_nothing')];
     return named.map((m) => capitalize(takingWords(ctx.registry, { what: 'item', good: m.what as string, count: m.n ?? 1, ...(m.material === undefined ? {} : { material: m.material }) })));

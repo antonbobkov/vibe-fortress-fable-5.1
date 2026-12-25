@@ -49,7 +49,6 @@ Opening: 0.5 to 1.1 s on a busy machine, with the map already there and the firs
 ## Not built
 
 - A list of all the tales, and the copy of the tales in the legend of a hall that is over.
-- Sounds of the fight.
 
 ## Watched
 
@@ -60,3 +59,17 @@ Three whole fights, played by a made clock through the real screen, as numbers f
 - **Lost** (38 s): long, and rightly so. The last one stands alone at the chamber's door for ten seconds.
 - In all three the thickest of the fight is hard to read: the rules let fighters stand on one tile, and four of them there are a smear.
 - The tale's lead keeps each fall, death and last blow within two tiles or so of the middle, on the right level.
+
+## The place dressed (branch `t-raids-dress`)
+
+Built after the task was closed:
+
+- The place: `src/app/tale-place.ts`, `src/app/tale-readers.ts`, `src/render/scene/dress.ts`, `src/render/iso/layers/dress.ts`. Two new pictures, a nest and a torch in the ground; all else was there.
+- The end on the party as it goes (`PocketResult.going`), with the mule's load and whoever is carried in the picture.
+- Five on a tile, farther apart, on a tale's map only.
+- The sounds of the fight, without the hall's moments.
+- A fault found on the way: in a fight of more than about 1,350 ticks a dwarf grew tired and lay down to sleep on the way out, and the fight ran to its last tick. Needs now stop short of that.
+
+Opening a tale, medians of 15 on the owner's machine: the screen with the place is there after 0.42 s (0.28 before), and the fight can be watched after 0.81 s (0.65 before). Going back costs the same.
+
+`POCKET_NEED_MOST` changes no fight shorter than about 1,100 ticks. The measured tables of 27 were not made again.

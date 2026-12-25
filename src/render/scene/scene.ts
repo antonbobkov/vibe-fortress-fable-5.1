@@ -37,6 +37,7 @@ import type { TerrainReader } from '@systems/terrain';
 import { BARROW_MOUND_REACH } from '@systems/terrain/constants';
 import type { ThreatsReader } from '@systems/threats';
 import { greatSpecies } from '@systems/threats/hidden-eyes';
+import { type DressReader, type DressThing, dressOf } from './dress';
 import { MonsterMarks } from './monsters';
 import { MERE_PEAT_RING } from '@systems/terrain/constants';
 import { ISO_HEARTH_REACH, ISO_TALK_REACH } from '../constants';
@@ -258,6 +259,8 @@ export class SceneLayers {
   private readonly registry: Registry;
 
   private frameReaders: ReaderSet | null = null;
+  /** What a tale's place is dressed with; null for the hall's map. */
+  private dress: DressReader | null = null;
   private overlayIds: readonly string[] = DEFAULT_OVERLAYS;
   private on = { designations: true, zones: true, stations: false, usage: false, light: false, fluidLevels: false, temperature: false, jobs: false, connectivity: false, paths: false, chunks: false };
   private selected = 0;
@@ -357,6 +360,7 @@ export class SceneLayers {
   /** Read the frame's readers and view once and build the per-frame indexes. */
   beginFrame(readers: ReaderSet, view: SceneView): void {
     this.frameReaders = readers;
+    this.dress = dressOf(readers);
     const ids = view.overlays ?? DEFAULT_OVERLAYS;
     this.overlayIds = ids;
     this.on = {
@@ -428,6 +432,16 @@ export class SceneLayers {
 
   get reducedMotion(): boolean {
     return this.reduced;
+  }
+
+  /** Whether the map is a tale's place, dressed for it (`dress.ts`). */
+  get dressed(): boolean {
+    return this.dress !== null;
+  }
+
+  /** What a tale's place has on a tile beyond its map, the lights first. */
+  dressAt(i: TileIndex): readonly DressThing[] {
+    return this.dress === null ? [] : [...(this.dress.moving().get(i) ?? []), ...this.dress.at(i)];
   }
 
   /** 06's weather state this frame, or null without 06. */
@@ -526,6 +540,7 @@ export class SceneLayers {
    * a barrow is known from the first tick, and only its chamber is not.
    */
   mound(i: TileIndex): boolean {
+    if (this.dress?.hill(i) === true) return true;
     if (this.mounds.size === 0 || !this.mounds.has(i)) return false;
     const map = this.frameReaders?.map;
     return map !== undefined && map.kindAt(i) === TK_MOUND && (map.flagsAt(i) & (TF_CONSTRUCTED | TF_SMOOTHED)) === 0;

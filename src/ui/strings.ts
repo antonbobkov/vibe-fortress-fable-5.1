@@ -1303,6 +1303,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.tale.doing.down': 'down',
   'ui.tale.doing.bleeding': 'down, bleeding',
   'ui.tale.doing.carried': 'carried by {who}',
+  'ui.tale.doing.taken': 'bound and dragged off',
   'ui.tale.doing.carrying': 'carrying {who}',
   'ui.tale.doing.dead': 'dead',
   'ui.tale.doing.standing': 'on {his} feet',

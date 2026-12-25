@@ -226,6 +226,8 @@ export interface PocketResult {
   /** The dead whose bodies come home. */
   readonly bodies: readonly EntityId[];
   readonly moments: readonly PocketMoment[];
+  /** The tick a tale ends on: most of those who come home are out under the sky together, on their way. Absent when nobody did. */
+  readonly going?: number;
   /**
    * Who and what comes home, the animals too, as they are now; what a dead one brought home had on is his still (`carriedBy`). A row with an id of the hall (below `firstSlot`) says how that
    * very entity has changed; any other is a thing picked up there, new to the hall. An animal that is not here did not come home.

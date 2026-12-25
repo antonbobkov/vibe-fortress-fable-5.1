@@ -2,7 +2,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { Pocket } from '@app/pocket';
+import { talePlace, toPlace } from '@app/tale-place';
 import { C } from '@core/components';
+import { TileKind } from '@core/map3d';
 import { TICKS_PER_DAY, WORLD_SIZE_STANDARD } from '@core/constants';
 import type { PocketTaking } from '@core/pocket';
 import type { EntityId } from '@core/types';
@@ -202,5 +204,33 @@ describe('the beast abroad and at the gate', () => {
     expect(h.system().reader().place(h.camp('beast_lair'))).toMatchObject({ known: 'known', from: 'tracks' });
     expect(h.reader().grudges()).toMatchObject([{ kind: 'beast_took', place: h.camp('beast_lair'), things: [{ type: 'figurine' }] }]);
     expect(h.lines.some((l) => l.includes(h.system().reader().place(h.camp('beast_lair'))!.name))).toBe(true);
+  }, LONG);
+});
+
+describe('the places as a tale shows them', () => {
+  it('each kind has its own dress, a light where the party goes, and nothing in anybody\'s way', () => {
+    const party = sortieParty({ size: 8, skill: 'trained', armour: 'iron', hands: ['miner'] });
+    const places = [
+      { kind: 'old_hall', grain: 800 }, { kind: 'old_hall', grain: 100 }, { kind: 'barrow_field', grain: 500 },
+      { kind: 'beast_lair', grain: 0, beast: 'hoard_drake' }, { kind: 'beast_lair', grain: 0, beast: 'dawn_troll' }, { kind: 'beast_lair', grain: 0, beast: 'old_root' },
+    ] as const;
+    places.forEach((of, n) => {
+      const input = sortieOnOld(party, of, n);
+      const place = talePlace(input, registry, { biome: 'temperate_forest', season: 0 });
+      expect(place.things.size, `${n}`).toBeGreaterThan(10);
+      expect(place.torches.length, `${n}`).toBeGreaterThan(2);
+      const pocket = new Pocket(input);
+      const { map, world } = pocket.game;
+      for (let i = 0; i < map.kind.length; i += 1) expect(place.map.kindAt(toPlace(i)) === TileKind.Wall, `${n}: ${i}`).toBe(map.kindAt(i) === TileKind.Wall);
+      while (!pocket.done) {
+        pocket.runTo(pocket.ticks + 10);
+        for (const id of [...input.party.squads.flatMap((s) => s.members), ...input.party.hands, ...pocket.foes]) {
+          const p = world.entities.get(id, C.Position);
+          if (p === undefined) continue;
+          const kind = place.map.kindAt(toPlace(map.index(p.x, p.y, p.z)));
+          expect(kind === TileKind.Tree || kind === TileKind.Boulder, `${n}, tick ${pocket.ticks}: ${p.x},${p.y}`).toBe(false);
+        }
+      }
+    });
   }, LONG);
 });

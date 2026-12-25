@@ -334,7 +334,7 @@ Who cannot be taken up is left. Beasts kill him in the end (`left`); a people ke
 4. The arms of fallen goblins are laid out (`STRIP_TICKS` each).
 5. Goods and arms, as the order names them and then by worth for their weight. Last the beasts are cut up (`PRODUCT_TAKE_TICKS`): what [09](09-hunting-gathering-fishing.md) § Butchery gives, less the meat and the fat.
 
-Then everybody living goes home together, on somebody's back if he must.
+Then everybody living goes home together, on somebody's back if he must. No need of theirs grows past `POCKET_NEED_MOST` at a place, however long the day: nobody lies down to sleep on the way out.
 
 **Loads.** A dwarf carries `CARRY_DWARF` in weight besides his kit, or one thing alone whatever it weighs. One who is hurt enough to be a patient carries half as much. An animal has room as its order says and is loaded at the camp. Of what the rock holds a third (`ROCK_LOOSE_PERCENT`, at least one) lies loose. A miner breaks out the rest while anybody has room, one in `ROCK_TAKE_TICKS`. For what the order names, and he has still to break out, hands are kept free: so many of the others take nothing the order names later or not at all. A beast that does not fight, an ember newt, comes alive in a cage: one to a cage, `CAGE_TICKS` to catch, half with a handler, and the weight of its cage. Without a cage it stays. What stands in a pen walks home behind a handler (`LEAD_TICKS` a halter), weighs nothing, and stays where there is none.
 
@@ -359,7 +359,23 @@ When the party is home, or when word comes that it is not, the hall tells of it:
 
 **The fight again.** Beside the last `TALES_KEPT` tales, and those the player keeps (`KeepTale`, `TALES_PINNED_MOST` at most), the record is saved, packed (`record.ts`), with the digest the fight came to. The sealed end is not: the record comes to it again. When a thirteenth is told, the oldest record nobody keeps is forgotten; its tale stays.
 
-The tale's screen ([`menus-and-world.md`](../04-implementation/ui-screens/menus-and-world.md) § A tale) fights it again from the record on a small map of its own. The hall stands still behind it, and nothing of it reaches the hall, its log, its sounds or its save. The whole fight is worked out first beside the screen: when it does not come to the digest, because the rules of fighting have changed since, the tale is there to read and the screen says that the fight cannot be shown.
+The tale's screen ([`menus-and-world.md`](../04-implementation/ui-screens/menus-and-world.md) § A tale) fights it again from the record on a small map of its own. The hall stands still behind it, and nothing of it reaches the hall, its log or its save. The whole fight is worked out first beside the screen: when it does not come to the digest, because the rules of fighting have changed since, the tale is there to read and the screen says that the fight cannot be shown.
+
+**The place** of a tale is dressed for the eye (`src/app/tale-place.ts`, `tale-old-places.ts`): the small map is shown inside a wider land, and what stands and lies there follows from the place's seed (`seedFor(ground's seed, 'places.dress')`), the kind of land it lies in and the season. So a place looks the same each time.
+
+- *Round a cave:* its hill goes on beyond the small map, with the trees, shrubs, pond and snow of the land, and a trodden way up to the mouth.
+- *In a cave:* moss, fungi, rubble, a pool; where the holders sleep a nest for each, old bones and somebody who came before; webs where crawlers live.
+- *At a camp:* the fire and logs to sit on, beds in the tents, chests, the cage, a torch at each gap. It stands in a clearing, with the stumps of what its stakes were cut from; the wood begins beyond the small map.
+- *In an old hall:* a statue on either side of the gate, a cold hearth, what the rooms were furnished with, webs, fallen stone, chests in the vault; the dead where they fell, or the nests of what moved in.
+- *On a barrow field:* each mound has a stone by it and a bier inside; mist between them, and old arms rusting in the grass. Nothing taller than a shrub grows there.
+- *In a lair:* a bed as wide as the beast, the heap behind it, a floor of bones and one who came for it before. A hoard drake lies on bars of gold and has scorched the floor. A lair under the sky has crags two levels high round it.
+- *The light* is the hour's in a mild land. The party sets torches in the ground along its way as it goes, and in the dark two of it carry one; a party that sneaks shows no light until it is heard.
+
+The fight reads none of it and comes to the same digest. Nothing that stands is put where anybody of a fight walks.
+
+**The end.** A tale ends on the party as it goes home, not on the empty ground it leaves: the fight's result says at which tick most of them are out in the open and on their way (`going`), and the picture holds there, with the loads and whoever is carried. A fight nobody came away from ends with its last tick.
+
+**Its sounds.** The fight is heard as a fight in view at home is ([26](26-audio.md) § Moments).
 
 **The odds, measured.** Fights won of twelve, and dwarves dead or left behind in a raid. 48 fights a cell over caves of wolves, crawlers, bears and wargs, turning back at a third, one in four of the party with a crossbow, no hands along. Green is Novice, trained Skilled.
 
@@ -699,6 +715,7 @@ Those of the fight are in `src/systems/sorties/fight.ts`.
 | `RISE_TICKS` | 5–20 | ticks | |
 | `GARRISON_LEASH` | 12 | tiles | |
 | `SEIZE_TICKS`, `FREE_TICKS`, `LEAD_TICKS`, `STRIP_TICKS` | 20, 40, 30, 30 | ticks | |
+| `POCKET_NEED_MOST` | 36 | | below the lowest at which a dwarf stops for one (10 § Needs) |
 | `CAPTIVE_DWARF_PERMILLE` | 250, 500 | ‰ | at a bandit camp, at a goblin camp |
 | `DIG_VAULT`, `DIG_ROOM`, `DIG_MOUND` | 900, 200, 240 | ticks of one digger | |
 | `DIG_MINER`, `DIGGERS_MOST`, `DIG_SOFT_PERCENT` | 4, 3, 50 | diggers, diggers, % | |
@@ -717,7 +734,7 @@ Those of the fight are in `src/systems/sorties/fight.ts`.
 
 `test/unit/sorties/t1646-places.test.ts`: every hall has a cave in reach, two halls on one world find the same places, a later wave moves none, a trader's talk makes a rumour and then more of it, a view holds nothing the hall was not told, a save keeps it all.
 
-`test/unit/sorties/t1651-tale.test.ts`: a tale has six to ten lines, the same each time and no two alike in a row, and says only what the fight holds; a record is packed and unpacked to the same; the thirteenth forgets the first, not one that is kept. `t1651-viewer.test.ts`: the hall is the same to a hash after its tale was watched, in both modes; a fight that no longer comes out as it did is not shown.
+`test/unit/sorties/t1651-tale.test.ts`: a tale has six to ten lines, the same each time and no two alike in a row, and says only what the fight holds; a record is packed and unpacked to the same; the thirteenth forgets the first, not one that is kept. `t1651-viewer.test.ts`: the hall is the same to a hash after its tale was watched, in both modes; a fight that no longer comes out as it did is not shown. `t1651-place.test.ts`: a place looks the same each time, in every kind of land nothing stands where the party or the holders walk, a camp's too; a fight looked at through it comes to its own digest and nobody of it falls asleep; the tale ends on the party laden and on its way, and is heard without the hall's moments.
 
 `test/unit/sorties/t1649-cave-fight.test.ts`: a cave is the same ground every time and all of it can be reached, a sneak nobody hears strikes no blow, one that is heard meets them all, turning back saves lives, the takings and what is left add up. `test/unit/sorties/t1655-camp-fight.test.ts`: the same of a camp, who stands where at which hour, a sneak nobody makes out frees the captive, the alarm wakes the rest, a people keeps whom it fells and does not leave its ground, a won camp gives up its captives, arms, stolen goods and beasts. `test/unit/t1645-pocket.test.ts`: a fight is the same however it is worked out, and leaves no trace in the hall.
 

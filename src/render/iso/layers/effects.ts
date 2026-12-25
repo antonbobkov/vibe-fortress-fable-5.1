@@ -49,7 +49,7 @@ import type { SpriteKey } from '../../sprites/keys';
 import { CUT_BLOCK } from '../cut';
 import { registerEventRule } from '../layer-events';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
-import { facingOf, noteWardGlance, shownCreatures, TILE_SLOTS } from './creatures';
+import { facingOf, noteWardGlance, shownCreatures, slotsOf } from './creatures';
 import { drawSplinters, drawWreck, wreckTiles } from './wrecks';
 import { drawLadder, ladderTiles } from './ladders';
 
@@ -346,7 +346,7 @@ function woundsOf(body: Body | undefined): { wounds: number; bleeding: number } 
 function slotOf(ctx: LayerContext, tile: TileIndex, id: EntityId): readonly [number, number] {
   const shown = shownCreatures(ctx.scene, ctx.scene.creatures(tile));
   const k = shown.findIndex((c) => c.entity === id);
-  const slots = TILE_SLOTS[shown.length];
+  const slots = slotsOf(ctx.scene)[shown.length];
   return k < 0 || slots === undefined ? [0, 0] : ((slots[k] as readonly [number, number] | undefined) ?? [0, 0]);
 }
 

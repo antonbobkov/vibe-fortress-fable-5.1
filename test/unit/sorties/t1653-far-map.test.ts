@@ -61,8 +61,8 @@ describe('T-1653 the far map', () => {
   it('sets the names where they cover no mark and no other name, in cells and in pixels', () => {
     const { system } = heard();
     const places = system.reader().seen();
-    const frame = farMapFrame(new FarLand(world, hall), strings, registry, places, places[2]);
-    for (const units of [farCells(96, 67), farPixels(96, 77, 14)]) {
+    for (const [units, place] of [farCells(96, 67), farPixels(96, 77, 14)].flatMap((u) => places.map((p) => [u, p] as const))) {
+      const frame = farMapFrame(new FarLand(world, hall), strings, registry, places, place);
       const { spots } = farMapPlan(frame, units);
       expect(spots).toHaveLength(7);
       const hit = (a: { x: number; y: number; w: number; h: number }, b: typeof a): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -83,10 +83,11 @@ describe('T-1653 the far map', () => {
     far.key(press('s'));
     expect(sent).toHaveBeenLastCalledWith(second?.key, true);
     // The first place's name on the map, which is laid out round the one now chosen. A lair's name begins with a small letter, and the map writes it with a capital.
-    far.draw(s);
+    const t = surface(137, 67);
+    far.draw(t);
     const name = capitalize(first?.name as string);
-    const row = s.lines().findIndex((l) => l.slice(0, 95).includes(name));
-    const col = (s.lines()[row] as string).indexOf(name);
+    const row = t.lines().findIndex((l) => l.slice(0, 95).includes(name));
+    const col = (t.lines()[row] as string).indexOf(name);
     far.pointerDown({ col, row, button: 0, clicks: 2, shift: false, ctrl: false, alt: false, meta: false });
     expect(sent).toHaveBeenLastCalledWith(first?.key, false);
     far.key(press('Esc'));
