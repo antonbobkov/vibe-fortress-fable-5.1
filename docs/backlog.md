@@ -11,7 +11,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
-| T-1595 | [The 12-24 batch may have made a tick a fifth dearer](work/T-1595-batch-tick-cost.md) | [raid cost](../reports/audits/2026-12-24-raid-cost.md) | — | open |
 | T-1616 | [A friend who is a soldier never comes to sit with the ghost](work/T-1616-awaited-friend-on-duty.md) | [play-test 41](../reports/audits/2026-12-25-playtest-41.md) | — | open |
 | T-1617 | [A slab ordered with a name is finished without a word, and gives no rest until it is placed](work/T-1617-named-slab-finished-unsaid.md) | [play-test 41](../reports/audits/2026-12-25-playtest-41.md) | — | open |
 | T-1618 | ["Allow" on gold rings in Stocks robs two graves, months later and without a warning](work/T-1618-allowing-a-type-robs-a-grave.md) | [play-test 41](../reports/audits/2026-12-25-playtest-41.md) | — | open |

@@ -173,6 +173,15 @@ export class AvailableUnits {
     return total(emptyOnly ? this.empty : this.units, types, only, material);
   }
 
+  /** {@link sum}'s units by material, in no order; a material with none is not in it. */
+  byMaterial(types: readonly number[], material: (m: number) => boolean, emptyOnly: boolean): Map<number, number> {
+    const out = new Map<number, number>();
+    for (const type of types) {
+      for (const [m, units] of (emptyOnly ? this.empty : this.units).get(type) ?? []) if (material(m)) out.set(m, (out.get(m) ?? 0) + units);
+    }
+    return out;
+  }
+
   /** The reservable units of the types whose material passes `material` (of `only` alone), or only those that hold no creature. */
   sumReservable(types: readonly number[], only: number | undefined, material: (m: number) => boolean, unoccupiedOnly: boolean): number {
     return total(unoccupiedOnly ? this.reservableUnoccupied : this.reservable, types, only, material);
