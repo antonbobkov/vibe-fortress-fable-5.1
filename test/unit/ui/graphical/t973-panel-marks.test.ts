@@ -276,11 +276,10 @@ describe('T-1032 the All tab\'s and Help\'s tab icons', () => {
     const a = frame(glyph, () => glyph.fortress.openPanel('help'));
     const b = frame(gfx, () => gfx.fortress.openPanel('help'));
     const side = gfx.compositor.layout.sidebar as Rect;
-    expect(marksOf(a, 'tab', side).map((m) => m.icon)).toEqual([undefined, undefined, undefined]);
+    expect(marksOf(a, 'tab', side).map((m) => m.icon)).toEqual([undefined, undefined, undefined, undefined]);
     const tabMarks = marksOf(b, 'tab', side);
-    expect(tabMarks.map((m) => m.icon)).toEqual(['icon:tab/keys', 'icon:tab/legend', 'icon:tab/start']);
-    const last = tabMarks[2] as Of<'tab'>;
-    expect(last.rect.col + last.rect.cols).toBeLessThanOrEqual(side.col + side.cols);
+    expect(tabMarks.map((m) => m.icon)).toEqual(['icon:tab/keys', 'icon:tab/legend', 'icon:tab/start', 'icon:tab/later']);
+    for (const m of tabMarks) expect(m.rect.col + m.rect.cols).toBeLessThanOrEqual(side.col + side.cols);
     // Each icon is a picture of its own (T-956's check covers its art).
     for (const m of tabMarks) expect(SPRITES.has(m.icon as string), m.icon).toBe(true);
   }, 60000);

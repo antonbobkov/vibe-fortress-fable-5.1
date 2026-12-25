@@ -677,7 +677,7 @@ export class FortressScreen implements Screen {
       const blows = event.type !== 'AttackResolved' || this.settings.combatLog === 'all' || (this.settings.combatLog === 'hits only' && event['outcome'] === 'hit');
       const lines = !blows ? []
         : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick, this.ui.cropHarvested), this.log.foodOrderAlert(readers, readers.calendar.tick, this.ui), this.log.unburiedAlert(readers, readers.calendar.tick),
-          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick)]
+          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick)]
         : event.type === 'HourPassed' ? [this.log.announce(event, readers, readers.calendar.tick), this.drinkLine()]
         : [this.log.announce(event, readers, readers.calendar.tick)];
       for (const done of fight === null ? lines : [fight]) {
@@ -724,6 +724,8 @@ export class FortressScreen implements Screen {
     // as the first Lock on alert door is set, and as a dig opens a hall that could be shut.
     const open = openHallNews(events, readers, this.ui);
     if (open !== null) this.log.openHallAlert(readers, open.open, readers.calendar.tick, open.says);
+    // The great moments: the hall's first bar and first forged piece flash and offer the way there, and never pause.
+    if (this.log.firstMetalAlerts(events, readers, this.ui.onceTold, readers.calendar.tick).length > 0) this.flashUntil = this.host.now() + ALERT_FLASH_MS;
     if (line !== null || open !== null) {
       this.flashUntil = this.host.now() + ALERT_FLASH_MS;
       if (this.settings.autoPauseAlert) this.host.setSpeed(0);
@@ -4260,7 +4262,7 @@ export class FortressScreen implements Screen {
         if (k === 'PageUp' || k === 'PageDown') { this.lookView.page(k === 'PageUp' ? -1 : 1); return true; }
         return false;
       case 'help':
-        if (k === '1' || k === '2' || k === '3') { this.help.setTab((Number(k) - 1) as HelpTab); return true; }
+        if (k === '1' || k === '2' || k === '3' || k === '4') { this.help.setTab((Number(k) - 1) as HelpTab); return true; }
         if (!press.shift && (up || down)) { this.help.move(up ? -1 : 1); return true; }
         if (k === 'PageUp' || k === 'PageDown') { this.help.page(k === 'PageUp' ? -1 : 1); return true; }
         return false;

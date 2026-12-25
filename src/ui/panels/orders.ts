@@ -1779,7 +1779,7 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
       }
       const recipe = row.recipe;
       // A twin whose note is its missing workshop ("· no forge") is named by that note alone.
-      const named = `${row.recipe.name}${twins.has(recipe.name) && panel.rank(ctx, recipe) !== 2 ? ` · ${workshopOf(recipe)}` : ''}`;
+      const named = `${oreGives(ctx, row.recipe)}${twins.has(recipe.name) && panel.rank(ctx, recipe) !== 2 ? ` · ${workshopOf(recipe)}` : ''}`;
       const dot = (): string => (panel.makeable(ctx, recipe) ? '●' : '○');
       const text = (): string => {
         const full = panel.pickerNote(ctx, recipe);
@@ -1885,7 +1885,9 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
   // and they are folded to their rule's line until it is clicked.
   const foot = gfx ? 1 : 0;
   const standingRows = gfx && !panel.standingOpen ? 0 : STANDING_ORDERS.length;
-  const height = Math.max(3, rect.rows - 1 - 7 - 1 - standingRows - foot);
+  // T-1662: a workshop's study goes on to say what the workshop itself takes: its lines past the first come off the list.
+  const about = studyAbout(ctx, panel, width);
+  const height = Math.max(3, rect.rows - 1 - 7 - 1 - standingRows - foot - Math.max(0, about.length - 1));
   if (rows.length === 0) {
     const top = panel.workshopId === 0 ? rect.row + 1 : rect.row + 2;
     if (panel.workshopId !== 0) separator(s, col, rect.row + 1, width, buildingName(ctx, panel.workshopId));
@@ -1946,10 +1948,7 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
     if (study !== undefined && selected.kind === 'live') {
       // A study's order (12 § Studies): its points and its trial, then its priority, removal and place.
       const order = selected.entry.order;
-      // T-1662: a workshop's study goes on to say what the workshop itself takes, where the panel has the rows for it.
-      const built = study.workshop === undefined ? '' : ` ${buildCostText(ctx, study.workshop)}`;
-      const about = wrapText(`${strings.get('ui.orders.study_line', { stuff: trialText(ctx.registry, strings, study.trial) })}${built}`, width, Math.max(1, end - row - 5));
-      about.forEach((line, k) => label(s, col, row + 2 + k, line, { fg: t.dim, width, keys: false }));
+      about.forEach((line, k) => label(s, col, row + 2 + k, line, { fg: t.dim, width }));
       row += about.length - 1;
       actionRow(s, col, row + 3, width, [{ text: strings.get('ui.orders.priority', { n: order.priority }), run: () => panel.nextPriority(ctx) }]);
       actionRow(s, col, row + 5, width, [
@@ -2148,7 +2147,7 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
     const can = r.runnable;
     const text = (): string => {
       const note = can ? '' : shared !== null ? shared.short : chainNote(ctx, recipe, r.reason);
-      return `${can ? '●' : '○'} ${recipe.name}${note === '' ? '' : ` ${note}`}`;
+      return `${can ? '●' : '○'} ${oreGives(ctx, recipe)}${note === '' ? '' : ` ${note}`}`;
     };
     if (!graphics) return { text, fg: can ? t.good : t.dim };
     const memo = new Map<number, RecipeCard>();
@@ -2156,7 +2155,7 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
       let found = memo.get(cols);
       if (found === undefined) {
         const full = can ? '' : chainNote(ctx, recipe, r.reason);
-        found = recipeCard(ctx, recipe, can, text(), `${can ? '●' : '○'} ${recipe.name}${full === '' ? '' : ` ${full}`}`, cols);
+        found = recipeCard(ctx, recipe, can, text(), `${can ? '●' : '○'} ${oreGives(ctx, recipe)}${full === '' ? '' : ` ${full}`}`, cols);
         memo.set(cols, found);
       }
       return found;
@@ -2318,6 +2317,15 @@ export function studyExplain(ctx: PanelContext, study: WorkshopStudy): string {
   return `${opens} ${cost}${built}${after}${where}`;
 }
 
+/** What the chosen order of a study says of it, wrapped: its trial, and for a workshop's study what the workshop is built of; none for any other order. */
+function studyAbout(ctx: PanelContext, panel: OrdersPanel, width: number): string[] {
+  const selected = panel.selectedRow(ctx);
+  const study = selected?.kind === 'live' ? panel.studyOf(ctx, selected.entry.order.recipe) : undefined;
+  if (study === undefined) return [];
+  const built = study.workshop === undefined ? '' : ` ${buildCostText(ctx, study.workshop)}`;
+  return wrapText(`${ctx.strings.get('ui.orders.study_line', { stuff: trialText(ctx.registry, ctx.strings, study.trial) })}${built}`, width, WORKSHOP_STUDY_EXPLAIN);
+}
+
 /** The status row as a study is ordered; for a workshop that wants what only a caravan brings, that too (T-1662). */
 export function studyOrdered(ctx: PanelContext, row: StudyRow, where: string): string {
   const said = ctx.strings.get('ui.study.ordered', { study: studyName(ctx, row), where });
@@ -2403,6 +2411,18 @@ export function inputIcon(registry: Registry, input: CardInput): IconCell {
   const icon = matchIcon(registry, input.match);
   const colour = inputColour(registry, input);
   return colour === null ? icon : { ...icon, fg: colour };
+}
+
+/** 12 § Player-facing behavior (T-1664): a recipe that smelts an ore says what it gives, "Smelt galena: lead, and now and then silver"; any other is its name. */
+export function oreGives(ctx: PanelContext, recipe: RecipeRow): string {
+  if (!recipe.inputs.some((input) => input.match === 'ore') || recipe.outputs.length === 0) return recipe.name;
+  const materials = ctx.registry.table<{ id: string; name: string }>('materials');
+  const metals = recipe.outputs.map((output) => {
+    const id = (output.material as { readonly fixed?: string } | undefined)?.fixed ?? '';
+    const metal = (materials.has(id) ? materials.byId(id)?.name ?? id : id).toLowerCase();
+    return output.permille === undefined ? metal : ctx.strings.get('ui.recipe.now_and_then', { metal });
+  }).filter((metal) => metal !== '');
+  return metals.length === 0 ? recipe.name : ctx.strings.get('ui.recipe.ore_gives', { recipe: recipe.name, metals: metals.join(', ') });
 }
 
 /**

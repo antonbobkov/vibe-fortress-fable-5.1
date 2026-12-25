@@ -73,41 +73,42 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
   });
 
   it('Help starts on the key list: it says what S- means, names each fortress panel with its key, then the global keys, wrapping what does not fit', () => {
-    const s = surface(40, 30);
+    const s = surface(40, 31);
     game.fortress.help.tab = 0;
     game.fortress.help.scroll = 0;
-    drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 30 }, game.fortress.help);
+    drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 31 }, game.fortress.help);
     const rows = rowsOf(s.lines());
-    expect(rows[0]).toBe('[1] Keys   [2] Legend   [3] Start');
-    expect(rows[1]).toBe('S- is Shift');
-    expect(rows[2]).toBe('Fortress panels');
+    expect(rows[0]).toBe('[1] Keys   [2] Legend');
+    expect(rows[1]).toBe('[3] Start   [4] Later');
+    expect(rows[2]).toBe('S- is Shift');
+    expect(rows[3]).toBe('Fortress panels');
     const panels: Record<string, string> = {
       d: 'Designate', b: 'Build', z: 'Zones', u: 'Units', l: 'Labors', j: 'Jobs', o: 'Orders', s: 'Stocks', m: 'Military',
       n: 'Animals', t: 'Threats', r: 'Our raids', c: 'Civilizations', p: 'Population', e: 'Mood', a: 'Log', k: 'Look', f: 'Overlays', y: 'Calendar',
     };
     for (const [key, name] of Object.entries(panels)) expect(rows, `${key} ${name}`).toContain(`${key}  ${name} panel`);
-    expect(rows[22]).toBe('Global');
+    expect(rows[23]).toBe('Global');
     // A row that does not fit wraps with a hanging indent under its description.
-    expect(rows[23]).toBe('Esc  cancel tool → close panel → game');
-    expect(rows[24]).toBe('     menu');
-    expect(rows[25]).toBe('Space  pause / resume');
-    expect(rows[26]).toBe('+ =  speed up (1x → 2x → 4x)');
-    expect(rows[27]).toBe('-  speed down');
-    expect(rows[28]).toBe('F5  quick save');
+    expect(rows[24]).toBe('Esc  cancel tool → close panel → game');
+    expect(rows[25]).toBe('     menu');
+    expect(rows[26]).toBe('Space  pause / resume');
+    expect(rows[27]).toBe('+ =  speed up (1x → 2x → 4x)');
+    expect(rows[28]).toBe('-  speed down');
+    expect(rows[29]).toBe('F5  quick save');
     // The page mark has the last row to itself; `F9` is the second page's first line.
-    expect(rows[29]).toMatch(/^ *page 1\/\d+$/);
+    expect(rows[30]).toMatch(/^ *page 1\/\d+$/);
   });
 
   it('PageDown moves a page less one line and the page mark follows', () => {
-    const s = surface(40, 30);
+    const s = surface(40, 31);
     const help = game.fortress.help;
     help.tab = 0;
     help.scroll = 0;
-    drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 30 }, help);
+    drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 31 }, help);
     help.page(1);
     expect(help.scroll).toBe(27);
-    drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 30 }, help);
-    expect(rowsOf(s.lines())[29]).toMatch(/page 2\/\d+$/);
+    drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 31 }, help);
+    expect(rowsOf(s.lines())[30]).toMatch(/page 2\/\d+$/);
     // The rest of the Global keys are on the second page.
     const second = rowsOf(s.lines());
     expect(second).toContain('?  help');
@@ -117,13 +118,14 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
   });
 
   it('Help on the Legend tab explains the terrain, fluid and creature glyphs, each as the glyph and what it stands for', () => {
-    const s = surface(40, 30);
+    const s = surface(40, 31);
     game.fortress.help.tab = 1;
     game.fortress.help.scroll = 0;
-    drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 30 }, game.fortress.help);
+    drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 31 }, game.fortress.help);
     const rows = rowsOf(s.lines());
-    expect(rows[0]).toBe('[1] Keys   [2] Legend   [3] Start');
-    expect(rows[1]).toBe('Terrain');
+    expect(rows[0]).toBe('[1] Keys   [2] Legend');
+    expect(rows[1]).toBe('[3] Start   [4] Later');
+    expect(rows[2]).toBe('Terrain');
     expect(rows).toContain('▒  rough wall');
     expect(rows).toContain('█  smoothed or block wall');
     expect(rows).toContain('▲  ramp');
@@ -131,12 +133,12 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
     expect(rows).toContain('<  stairs up');
     expect(rows).toContain('>  stairs down');
     expect(rows).toContain('♣  tree: maple, oak, willow, ironwood');
-    expect(rows[23]).toBe('Fluids');
+    expect(rows[24]).toBe('Fluids');
     expect(rows).toContain('~  water, levels 1-2');
     expect(rows).toContain('≈  water, levels 3-7');
-    expect(rows[29]).toMatch(/^ *page 1\/\d+$/);
+    expect(rows[30]).toMatch(/^ *page 1\/\d+$/);
     game.fortress.help.scroll = 28;
-    drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 30 }, game.fortress.help);
+    drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 31 }, game.fortress.help);
     const next = rowsOf(s.lines());
     // The last row of the fluids runs over onto the second page.
     expect(next[1]).toBe('^  fire');
@@ -146,13 +148,13 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
   });
 
   it('Help on the Start tab gives the eight steps of a first season, wrapped whole', () => {
-    const s = surface(40, 30);
+    const s = surface(40, 31);
     game.fortress.help.tab = 2;
     game.fortress.help.scroll = 0;
-    drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 30 }, game.fortress.help);
+    drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 31 }, game.fortress.help);
     const rows = rowsOf(s.lines());
-    expect(rows[1]).toBe('1. Dig in: [d], drag over a rock face.');
-    expect(rows[2]).toBe('   Dwarves dig from the side.');
+    expect(rows[2]).toBe('1. Dig in: [d], drag over a rock face.');
+    expect(rows[3]).toBe('   Dwarves dig from the side.');
     const text = rows.join(' ').replace(/\s+/g, ' ');
     expect(text).toContain("4. Workshops: [b] Workshops, then orders with [o]. A carpenter's and a mason's workshop first. A still brews plants you could eat: farm first.");
     expect(text).toContain('7. Safety: a door on your hall set to Lock on alert, and a squad [m] with iron spears.');

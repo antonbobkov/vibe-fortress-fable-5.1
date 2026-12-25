@@ -457,7 +457,7 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 
 | Key | Action |
 |---|---|
-| `1` `2` `3` | Keys / Legend / Start tabs |
+| `1` `2` `3` `4` | Keys / Legend / Start / Later tabs |
 
 ### Debug panel
 

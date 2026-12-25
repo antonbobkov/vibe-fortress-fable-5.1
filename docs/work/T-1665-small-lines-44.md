@@ -21,4 +21,9 @@ Each has its new words, or a reason why not.
 
 ## Decision
 
-None yet.
+1. Done. For a standing order: "Has waited 12 days, behind ≥30 Easy meal, which is not full yet."
+2. Done, once in a hall, as an alert at midnight. `e-su14`: "6 chairs, 4 tables and a door have waited 10 days to be built, behind the hauling. In Jobs [j], [p] makes a job sooner." A thing that cannot be built, or that nobody has the labor for, is left to the Jobs panel.
+3. In part. The two members on a calm day could not be made again from `sp21` or `d-sp21`: there the only soldier counted as fled ran from a goblin. What was found is that a member in the shelter under the Hearth alert was counted as fled. It now reads "2 in the shelter", and once the alert is lowered it is read by its post. One who runs from a foe is still "1 fled".
+4. Done, and "Lignite wall, it gives coal".
+5. Done, before "scarce here" and "the hospital wants" when more than one is true.
+6. Done: the tab "Later". Four tabs do not fit the panel's row, so they stand in two rows of two.
