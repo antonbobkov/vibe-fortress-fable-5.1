@@ -130,8 +130,10 @@ export function writtenText(ctx: SortieWords, lines: readonly GrudgeView[], now:
 export function struckText(ctx: SortieWords, lines: readonly GrudgeView[]): string {
   const avenged = lines.filter((line) => line.closed?.how === 'avenged');
   const things = lines.flatMap((line) => (avenged.includes(line) ? kitOf(line) : line.things ?? []));
+  const back = lines.flatMap((line) => (line.kind === 'kin_held' && line.closed?.how === 'home' ? line.dead ?? [] : []));
   const dead = avenged.flatMap((line) => line.dead ?? []);
   return [
+    ...(back.length === 0 ? [] : [ctx.strings.get('ui.grudge.struck_held', { what: deadText(ctx.strings, back) })]),
     ...(things.length === 0 ? [] : [ctx.strings.get('ui.grudge.struck_home', { what: thingsText(ctx.strings, ctx.registry, things).text })]),
     ...(dead.length === 0 ? [] : [ctx.strings.get('ui.grudge.struck_avenged', { what: deadText(ctx.strings, dead) })]),
   ].join(' ');

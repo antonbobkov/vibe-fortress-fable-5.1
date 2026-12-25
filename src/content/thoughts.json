@@ -982,6 +982,23 @@
     "announce": false
   },
   {
+    "id": "friend_in_a_cage",
+    "name": "friend in a cage",
+    "text": "{name} is in a cage, and I am at supper.",
+    "value": {
+      "formula": "−4"
+    },
+    "hours": 672,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "CaptiveHeld",
+      "target": ": the friends and the spouse of the one held; {name} is his"
+    },
+    "announce": false
+  },
+  {
     "id": "friend_is_still",
     "name": "friend is still",
     "text": "{name} is still again.",
@@ -993,6 +1010,21 @@
     "trigger": {
       "event": "RisenFell",
       "target": "a dead dwarf, friends of the dead"
+    },
+    "announce": false
+  },
+  {
+    "id": "friend_out_of_the_cage",
+    "name": "friend out of the cage",
+    "text": "{name} is back. There is less of him, but he is back.",
+    "value": 7,
+    "hours": 336,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "CaptiveReturned",
+      "target": ": his friends and his spouse; {name} is his"
     },
     "announce": false
   },
@@ -1228,6 +1260,21 @@
     "announce": false
   },
   {
+    "id": "home_from_the_cage",
+    "name": "home from the cage",
+    "text": "I am home. Do not ask me about the soup.",
+    "value": 8,
+    "hours": 336,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "CaptiveReturned",
+      "target": ": himself"
+    },
+    "announce": false
+  },
+  {
     "id": "hungry",
     "name": "hungry",
     "text": "I am hungry.",
@@ -1415,7 +1462,7 @@
     "group": "loss",
     "trigger": {
       "event": "SortieReturned",
-      "target": "with one whose body was not brought: each who came home; {name} is their names"
+      "target": "with one whose body was not brought, or whom a people kept: each who came home; {name} is their names"
     },
     "announce": false
   },
@@ -1697,7 +1744,7 @@
     "group": "loss",
     "trigger": {
       "event": "SortieReturned",
-      "target": ": the friends of each who did not come home, alive or dead"
+      "target": ": the friends of each of the dead"
     },
     "announce": false
   },

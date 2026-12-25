@@ -66,8 +66,8 @@ function weight(m: PocketMoment, all: readonly PocketMoment[]): number {
   switch (m.kind) {
     case 'down': case 'died': return all.find((x) => x.kind === 'down' || x.kind === 'died') === m ? 3 : 2;
     case 'holder_died': return all.filter((x) => x.kind === 'holder_died').pop() === m ? 3 : 1;
-    case 'woke': case 'seen': case 'turned': case 'lifted': return 2;
-    case 'first_blood': case 'bound': case 'broke': case 'in': return 1;
+    case 'woke': case 'seen': case 'turned': case 'lifted': case 'alarm': case 'taken': case 'freed': return 2;
+    case 'first_blood': case 'bound': case 'broke': case 'in': case 'dozes': return 1;
     case 'all_up': case 'held': case 'took': case 'away': return 0;
   }
 }
@@ -101,7 +101,7 @@ export const stopTick = (m: PocketMoment): number => (m.kind === 'in' ? 0 : Math
 export function toldPace(result: PocketResult, tick: number): number {
   const { moments } = result;
   let pace = 5;
-  const from = moments.find((m) => m.kind === 'first_blood' || m.kind === 'woke')?.at;
+  const from = moments.find((m) => m.kind === 'first_blood' || m.kind === 'woke' || m.kind === 'alarm')?.at;
   const to = moments.find((m) => m.kind === 'held')?.at ?? result.ticks;
   if (from !== undefined && tick >= from - 40 && tick <= to + 20) pace = 1.5;
   if (tick > result.ticks - 70) pace = Math.min(pace, 2);
@@ -118,7 +118,7 @@ export function momentOf(result: PocketResult, tick: number): EntityId | null {
   let best: { id: EntityId; w: number; far: number } | null = null;
   for (const m of result.moments) {
     const w = weight(m, result.moments);
-    const id = m.kind === 'woke' || m.kind === 'down' || m.kind === 'died' || m.kind === 'holder_died' || m.kind === 'lifted' || m.kind === 'bound' ? m.who : undefined;
+    const id = m.kind === 'woke' || m.kind === 'down' || m.kind === 'died' || m.kind === 'holder_died' || m.kind === 'lifted' || m.kind === 'bound' || m.kind === 'alarm' || m.kind === 'taken' ? m.who : undefined;
     if (id === undefined || w < 2 || tick < m.at - LEAD_TICKS || tick > m.at + 24) continue;
     const far = Math.abs(m.at - tick);
     if (best === null || w > best.w || (w === best.w && far < best.far)) best = { id, w, far };

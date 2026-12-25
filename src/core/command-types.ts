@@ -98,6 +98,7 @@ export const COMMAND_TYPES = [
   'AnswerMidwinter',
   'SendSortie',
   'CancelSortie',
+  'PayRansom',
   'KeepTale',
 ] as const;
 
@@ -223,6 +224,7 @@ export const COMMAND_OWNERS: Readonly<Record<CommandType, string>> = Object.free
   AnswerMidwinter: '10',
   SendSortie: '27',
   CancelSortie: '27',
+  PayRansom: '27',
   KeepTale: '27',
 });
 
@@ -322,6 +324,7 @@ export const COMMAND_FIELDS: Readonly<Record<CommandType, string>> = Object.free
   AnswerMidwinter: "answer",
   SendSortie: "place, way, squads[], members[], hands[], beasts[], first[], turnBack, confirmed[]",
   CancelSortie: "sortieId",
+  PayRansom: "dwarfId",
   KeepTale: "sortieId, on",
 });
 

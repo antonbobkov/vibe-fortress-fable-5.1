@@ -114,6 +114,8 @@ Never in any list or request: deepsilver below reputation 75 (`DEEPSILVER_SALE_R
 
 The Hillfolk hold their graves dear (03 § Barrows). Each barrow opened costs `BARROW_REP` with them, whoever opened it; the first time a barrow has all its goods again they give back `BARROW_AMENDS`, and take that back once if it is robbed again. Under `BANDIT_REPUTATION_LIMIT` their bandits come (18 § Schedule; never to a region of peril 0, where the warning leaves them out), so one barrow can bring back a danger long paid off.
 
+What the hall does at far places is heard of ([27](27-sorties.md) § What each people does back): each Hillfolk bandit killed there costs `REP_BANDIT_KILLED` (−1) with them, as one killed at home does, and one of a people let out of a cage who goes home gives `FREED_REP`: 10 with the Hillfolk, 2 with the Mountainhome.
+
 Old root is the Wildwood's kin (18 § Great beasts): killing it costs `OLD_ROOT_REP` with them, and driving it off or paying it in logs nothing.
 
 Reputation drifts toward 0 each year: a favour (above 0) by `REP_DRIFT_FAVOUR_PER_YEAR` (1), a grudge (below 0) by `REP_DRIFT_GRUDGE_PER_YEAR` (3), so one trade over 100 ☼ a year with a people keeps its standing rising and an insult fades within a few years. The drift comes in silence with the turn of the year; on day `STANDING_DAY` of spring one note names the peoples whose favour faded (`StandingFaded`: "Our standing with the Hillfolk and the Mountainhome has faded a little: a year has gone by."). Reputation is kept with its fraction and shown as a whole number (rounded) everywhere a player reads it: the Civilizations panel, its log, the trade title.

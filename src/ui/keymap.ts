@@ -189,6 +189,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'next or previous column': 'switch_column',
   'change the chosen line': 'toggle',
   'the tale of the last of our raids': 'tale',
+  'pay the price asked for one of ours, the one asked for longest': 'ransom',
   // The tale of a raid.
   'stop, or go on; at the end, from the beginning': 'pause',
   'half speed, as it was, twice, four times as fast': 'pace',

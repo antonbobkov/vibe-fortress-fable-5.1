@@ -71,6 +71,10 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `left.no_arms` | Somebody living was left: nobody could carry him. |
 | `left.beset` | Somebody living was left with the foe over him. |
 | `left.time` | Somebody living was left when the day was over. |
+| `taken.one` | A people keeps one of the party in its cage. |
+| `taken.many` | the same, of more |
+| `out.ours` | One or more of the hall's, held there since an earlier raid, are let out and come home. |
+| `out.stranger` | Somebody who is not of the hall is let out. |
 | `bodies` | The dead who came home. |
 | `unburied` | The dead who did not. |
 | `unhurt` | Nobody of the party has a wound. |
@@ -253,6 +257,15 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `left.beset` | Nobody could get to {list}. |
 | `left.beset` | They tried for {list}, and could not get there. |
 | `left.time` | The day ran out, and they had to leave {list}. |
+| `taken.one` | {list} is alive, and in their cage. |
+| `taken.one` | The {foes} have {list}, alive. |
+| `taken.one` | They bound {list} and kept {him}. |
+| `taken.many` | {list} are alive, and in their cage. |
+| `taken.many` | The {foes} have {list}, alive. |
+| `out.ours` | The cage was opened, and {list} came out. |
+| `out.ours` | They found {list} in the cage, thin and alive. |
+| `out.stranger` | There was {stranger} in the cage. They opened it. |
+| `out.stranger` | Out of the cage came {stranger}. |
 | `bodies` | They carried {list} home to be buried. |
 | `bodies` | They brought {list} home, to lie among us. |
 | `unburied` | Nobody could bring {list} home. |

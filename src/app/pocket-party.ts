@@ -4,22 +4,24 @@
  * the squads, as a player's orders do, and sends whoever has an errand of his own.
  */
 
-import { C, ItemFlag, type Hostile } from '@core/components';
+import { C, ItemFlag, type Hostile, type Item } from '@core/components';
 import { TileKind } from '@core/map3d';
-import { POCKET_H, type LeftWhy, type PocketGood, type PocketInput, type PocketMoment, type PocketTaking, type PocketWork } from '@core/pocket';
+import { POCKET_H, type LeftWhy, type PocketCaptive, type PocketGood, type PocketInput, type PocketMoment, type PocketTaking, type PocketWork } from '@core/pocket';
 import { RngStream, seedFor } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
 import { butcherParts, butcherYields, type ButcherPart } from '@systems/foraging/butcher';
 import type { HealthReader } from '@systems/health/reader';
 import type { ItemsReader } from '@systems/items/reader';
 import { itemValue, weightUnits } from '@systems/items/value';
+import { stolenGoods } from '@systems/sorties/camp';
 import {
-  BIND_TICKS, CAGE_TICKS, CARRY_DWARF, DEN_LEASH, GATHER_TICKS, GATHER_TILES, HEAR_TILES, LIFT_TICKS, LISTEN_TICKS, LOUD_FIGHT, LOUD_METAL, LOUD_SOFT,
-  PRODUCT_TAKE_TICKS, ROCK_LOOSE_PERCENT, ROCK_TAKE_TICKS, SEARCH_TICKS, STANCH_TICKS, STAND_OVER_TICKS, TAKE_TICKS, TAKE_UNTIL, UPROAR_TILES,
+  BIND_TICKS, CAGE_TICKS, CARRY_DWARF, DEN_LEASH, FREE_TICKS, GATHER_TICKS, GATHER_TILES, HEAR_TILES, LEAD_TICKS, LIFT_TICKS, LISTEN_TICKS, LOUD_FIGHT, LOUD_METAL,
+  LOUD_SOFT, PRODUCT_TAKE_TICKS, ROCK_LOOSE_PERCENT, ROCK_TAKE_TICKS, SEARCH_TICKS, STANCH_TICKS, STAND_OVER_TICKS, STRIP_TICKS, TAKE_TICKS, TAKE_UNTIL, UPROAR_TILES,
 } from '@systems/sorties/fight';
 import type { Ground } from '@systems/sorties/ground-cave';
 import { VAULT_GUARDIAN_REACH } from '@systems/threats/constants';
 import type { HeadlessGame } from './headless';
+import { GarrisonConduct } from './pocket-garrison';
 
 /** What the party needs of the pocket it runs on. */
 export interface PartyHost {
@@ -36,29 +38,39 @@ export interface PartyHost {
   /** Who died here, and its corpse. */
   readonly corpses: ReadonlyMap<EntityId, EntityId>;
   readonly ticks: number;
+  /** The people who hold the place have broken (18 § Morale). */
+  readonly broke: boolean;
   /** Of the party on the map, those awake. */
   onFeet(): EntityId[];
   /** The holders still up on the ground. */
   standing(): EntityId[];
   leave(id: EntityId): void;
+  /** Off the ground, and not home. */
+  takeOff(id: EntityId): void;
   note(kind: PocketMoment['kind'], more?: Omit<PocketMoment, 'at' | 'kind'>): void;
 }
 
 /** `in`: on the way to the holders; `steal`: a sneak at work; `take`: the ground is theirs; `lift`, `home`: turned back; `off`: done, and going. */
 export type PartyPhase = 'in' | 'steal' | 'fight' | 'take' | 'lift' | 'home' | 'off';
 
-type ErrandKind = 'bind' | 'fetch' | 'thing' | 'body' | 'good' | 'beast' | 'butcher';
+type ErrandKind = 'bind' | 'fetch' | 'free' | 'thing' | 'body' | 'good' | 'beast' | 'butcher' | 'strip' | 'lead';
 interface Errand { readonly kind: ErrandKind; readonly target: EntityId; readonly ticks: number; readonly since: number; until: number }
 interface Lot { readonly good: number; readonly weight: number }
+/** A good of the place, or one that came of another: the arms of the fallen, the stolen goods of row `from`, each worth `each`. */
+interface Good extends PocketGood { readonly quality?: number; readonly stone?: string; readonly from?: number; readonly each?: number }
 
 /** An errand nobody could end in this long is given up. */
 const ERRAND_TICKS = 700;
 /** A caged beast's weight: its cage's. */
 const CAGED_WEIGHT = 3;
 const BODY_WEIGHT = 10;
+/** The stone of a wand counts for this many times its value, when goods are chosen from. */
+const WAND_STONE_WORTH = 10;
 
 export class PartyConduct {
   phase: PartyPhase = 'in';
+  /** It is on its way home by the order to turn back. */
+  turnedBack = false;
   /** A holder has known of them: always, in a storm. */
   seen: boolean;
   readonly asleep = new Set<EntityId>();
@@ -85,9 +97,16 @@ export class PartyConduct {
   private readonly newts = new Map<EntityId, number>();
   private readonly caged = new Map<EntityId, { holder: EntityId; good: number }>();
   /** The place's goods, and after them what the killed beasts gave. */
-  private readonly goods: PocketGood[];
+  private readonly goods: Good[];
   /** What is still in the rock, by good. */
   private readonly inRock = new Map<number, number>();
+  /** Beasts in the pen, by good; and by whom each is led. */
+  private readonly herd = new Map<EntityId, number>();
+  private readonly led = new Map<EntityId, EntityId>();
+  /** Who sits in the cage, and who of them has been let out. */
+  private readonly captives = new Map<EntityId, PocketCaptive>();
+  private readonly loose = new Set<EntityId>();
+  private readonly garrison: GarrisonConduct;
   private readonly done = new Set<EntityId>();
   private readonly halls: ReadonlySet<EntityId>;
   private leg = 0;
@@ -112,9 +131,18 @@ export class PartyConduct {
       // Nobody strikes at what he is stealing past (16 § Targeting: what is let be).
       if (!this.seen) h.quiet = true;
     }
+    this.garrison = new GarrisonConduct(host, this.rng, this.asleep, {
+      metal: (id) => this.wearsMetal(id),
+      alarm: (id, by) => { if (!this.seen) this.foundOut(by, id); else this.rouse(id, by); },
+      lying: () => this.down().filter((id) => !this.inArms.has(id)),
+      seize: (id, by) => { this.seize(id, by); },
+      wake: (id, by) => { this.wake(id, by); },
+    });
     for (const id of [...host.people, ...host.animals]) this.kit.set(id, new Set(this.items().carriedItems(id)));
     this.goods = [...(host.input.goods ?? [])];
     this.layGoods();
+    const cage = host.ground.spots['cage'] ?? [host.ground.goal];
+    for (const captive of host.input.captives ?? []) this.captives.set(this.standing(captive.species, cage[0] as TileIndex), captive);
     host.note('in', { n: host.people.length - host.hands.length });
   }
 
@@ -124,14 +152,13 @@ export class PartyConduct {
     const { game, ground } = this.host;
     const creatures = game.registry.table<{ id: string }>('creatures');
     const inRock = this.goods.flatMap((g, k) => (g.what === 'item' && g.on === 'rock' ? [k] : []));
-    this.goods.forEach((g, k) => {
+    this.goods.slice().forEach((g, k) => {
       const at = ground.spots[g.on] ?? [ground.goal];
       if (g.what === 'animal' && creatures.has(g.good ?? '')) {
-        for (let n = 0; n < g.count; n += 1) {
-          const id = game.world.services.spawn.creature(creatures.index(g.good as string), at[(n * 3) % at.length] as TileIndex, 'wild');
-          // It sits by its pool, too warm to run.
-          game.world.entities.remove(id, C.Wild);
-          this.newts.set(id, k);
+        for (let n = 0; n < g.count; n += 1) (g.on === 'pen' ? this.herd : this.newts).set(this.standing(g.good as string, at[(n * 3) % at.length] as TileIndex), k);
+      } else if (g.what === 'stolen') {
+        for (const ware of stolenGoods(g.count, `${this.host.input.ground.seed}|${k}`, game.registry)) {
+          this.lay(this.goods.push({ what: 'item', good: ware.good, material: ware.material, count: 0, on: g.on, from: k, each: ware.each }) - 1, ware.count, at);
         }
       } else if (g.what === 'item' && g.on === 'rock') {
         const loose = Math.min(g.count, Math.max(1, Math.floor((g.count * ROCK_LOOSE_PERCENT) / 100)));
@@ -140,6 +167,14 @@ export class PartyConduct {
         this.lay(k, loose, at);
       } else if (g.what === 'item') this.lay(k, g.count, at);
     });
+  }
+
+  /** A creature that stays where it is and is nobody's foe: a newt too warm to run, a beast in its pen, a captive. */
+  private standing(species: string, tile: TileIndex): EntityId {
+    const { registry, world } = this.host.game;
+    const id = world.services.spawn.creature(registry.table<{ id: string }>('creatures').index(species), tile, 'wild');
+    world.entities.remove(id, C.Wild);
+    return id;
   }
 
   private material(g: PocketGood): number {
@@ -165,13 +200,18 @@ export class PartyConduct {
   // ---------- one tick ----------
 
   step(): void {
+    if (this.turnedBack && this.host.broke && this.fighters().length > 0) this.back();
     this.listen();
+    this.garrison.step(this.seen);
     // One that is up already knows of them as soon as it is near.
     if (!this.seen) {
       const by = this.fighters().find((id) => this.beset(id, HEAR_TILES));
       if (by !== undefined) this.foundOut(by);
     }
     this.carryAlong();
+    this.followAlong();
+    // A blow struck as he was bound may still tell on a prisoner; they see to that too.
+    for (const id of this.seized.keys()) if (this.bleeds(id)) this.bind(id, 0);
     if (this.phase === 'in' || this.phase === 'fight') this.medicAtWork();
     switch (this.phase) {
       case 'in': this.goIn(); break;
@@ -237,13 +277,13 @@ export class PartyConduct {
     if (!this.asleep.delete(id)) return;
     const h = this.hostile(id);
     if (h !== undefined) {
-      h.behaviorState = 'wander';
+      h.behaviorState = h.post === undefined ? 'wander' : 'garrison';
       delete h.quiet;
     }
     const what = this.speciesOf(id);
-    if (!this.wokeTold) this.host.note('woke', { who: id, by, what, ...(how === undefined ? {} : { how }) });
+    if (!this.wokeTold && !this.garrison.alarmed) this.host.note('woke', { who: id, by, what, ...(how === undefined ? {} : { how }) });
     this.wokeTold = true;
-    if (!this.seen) this.foundOut(by);
+    if (!this.seen) this.foundOut(by, id);
     if (this.asleep.size === 0 && !this.upTold && this.host.holders.length > 1) {
       this.upTold = true;
       this.host.note('all_up', { n: this.host.standing().length, what });
@@ -255,13 +295,25 @@ export class PartyConduct {
   }
 
   /** The one that found them wakes the rest. What they hold is set down, those outside come in, and the sneak goes on as a storm does. */
-  private foundOut(by: EntityId): void {
+  private foundOut(by: EntityId, first: EntityId = 0): void {
     this.seen = true;
     this.host.note('seen', { who: by });
-    for (const id of [...this.asleep]) this.wake(id, by);
+    this.rouse(first, by);
     this.setDown();
     this.go('fight');
     this.rally(this.host.ground.goal, 'pursue');
+  }
+
+  /** Beasts are up at once; people have to find their boots. */
+  private rouse(first: EntityId, by: EntityId): void {
+    this.garrison.toArms(first, by);
+    for (const id of [...this.asleep]) if (this.hostile(id)?.post === undefined) this.wake(id, by);
+  }
+
+  /** A blow that wakes a sleeper of a people; a beast's waking is 18's. */
+  struck(id: EntityId, by: EntityId): void {
+    this.garrison.struck(id);
+    if (this.asleep.has(id) && this.hostile(id)?.post !== undefined) this.wake(id, by);
   }
 
   /** Everybody on his feet puts down what he took here. */
@@ -277,11 +329,17 @@ export class PartyConduct {
 
   // ---------- going in ----------
 
+  /** The gathering places on the way in: a sneak comes by the narrow gap, where there is one. */
+  private wayIn(): readonly TileIndex[] {
+    const { ground, input } = this.host;
+    return input.way === 'sneak' ? ground.byNight ?? ground.way : ground.way;
+  }
+
   /** From one gathering place to the next, together: the last is waited for a while, and nobody goes on past a foe. */
   private goIn(): void {
     const { ground, ticks } = this.host;
     const { map, world } = this.host.game;
-    const spot = ground.way[this.leg];
+    const spot = this.wayIn()[this.leg];
     if (spot === undefined) {
       if (this.seen) {
         this.go('fight');
@@ -322,6 +380,7 @@ export class PartyConduct {
     const up = this.host.standing();
     if (up.length === 0) {
       if (this.host.holders.length > 0) this.host.note('held');
+      this.release();
       this.go('take');
       return;
     }
@@ -360,7 +419,7 @@ export class PartyConduct {
     for (const id of this.fighters()) {
       if (!this.done.has(id)) {
         if (this.work(id)) { busy += 1; continue; }
-        const next = this.hurt(id) ? undefined : this.nextGood(id, true);
+        const next = this.nextGood(id, true);
         if (next !== undefined) {
           this.errands.set(id, next);
           busy += 1;
@@ -374,7 +433,7 @@ export class PartyConduct {
     for (const id of idle) {
       if (this.atCamp(id)) continue;
       inside += 1;
-      if (busy > 0 && this.held(id).length === 0) this.send(id, ground.way[ground.way.length - 1] as TileIndex);
+      if (busy > 0 && this.held(id).length === 0) this.send(id, this.wayIn().at(-1) as TileIndex);
       else this.send(id, ground.camp);
     }
     if (inside === 0) this.off();
@@ -389,7 +448,9 @@ export class PartyConduct {
     this.tendFirst();
     let busy = this.mining !== null;
     const bearers = new Set(this.inArms.values());
-    for (const id of this.host.onFeet()) {
+    // The sound choose first: they can carry the whole of it.
+    const up = this.host.onFeet();
+    for (const id of [...up.filter((p) => !this.hurt(p)), ...up.filter((p) => this.hurt(p))]) {
       if (bearers.has(id) || this.work(id)) { busy = true; continue; }
       if (this.mining !== null && id === this.worker('miner')) continue;
       const next = late ? undefined : this.nextErrand(id);
@@ -438,6 +499,59 @@ export class PartyConduct {
     this.mining = { good, until: ticks + ROCK_TAKE_TICKS };
   }
 
+  // ---------- the taken, and the captives ----------
+
+  /** Those a people have bound and dragged off. */
+  readonly seized = new Map<EntityId, EntityId>();
+
+  private seize(id: EntityId, by: EntityId): void {
+    const { entities } = this.host.game.world;
+    if (!this.homeSquad.has(id)) this.homeSquad.set(id, entities.get(id, C.Soldier)?.squadId ?? 0);
+    this.solo.delete(id);
+    this.errands.delete(id);
+    this.bind(id, 0);
+    this.seized.set(id, by);
+    this.host.note('taken', { who: id, by });
+    this.host.takeOff(id);
+  }
+
+  /** The ground is theirs: whom the holders had bound is let out, and lies or stands by the cage. */
+  private release(): void {
+    const { movement, world } = this.host.game;
+    const cage = this.host.ground.spots['cage']?.[0] ?? this.host.ground.goal;
+    for (const id of [...this.seized.keys()].sort((a, b) => a - b)) {
+      this.seized.delete(id);
+      if (!world.entities.alive(id)) continue;
+      movement.teleport(id, cage);
+      const squadId = this.homeSquad.get(id) as EntityId;
+      const squad = world.entities.get(squadId, C.Squad);
+      if (squad !== undefined) squad.members = [...squad.members, id].sort((a, b) => a - b);
+      world.entities.add(id, C.Soldier, { squadId, onDuty: true, stance: 'pursue', targetId: 0, cooldownUntil: 0, lastShiftTick: this.host.game.tick });
+      this.host.note('freed', { who: id });
+    }
+  }
+
+  /** The captives of the place that go home with the party. */
+  freed(): PocketCaptive[] {
+    return [...this.captives].filter(([id]) => this.loose.has(id) && this.host.game.world.entities.alive(id)).map(([, captive]) => captive);
+  }
+
+  private inCage(id: EntityId): boolean {
+    return this.captives.has(id) && !this.loose.has(id) && !this.taken(id);
+  }
+
+  private freeing(): Errand | undefined {
+    const captive = [...this.captives.keys()].find((id) => this.inCage(id));
+    return captive === undefined ? undefined : this.errand('free', captive, FREE_TICKS);
+  }
+
+  /** Captives let out and beasts on a halter go to the camp, and off by the edge when the party does. */
+  private followAlong(): void {
+    const { ground } = this.host;
+    const to = this.phase === 'home' || this.phase === 'off' ? ground.edge : ground.camp;
+    for (const id of [...this.loose, ...this.led.keys()]) if (this.awake(id) && this.apart(this.at(id), to) > 1) this.walk(id, to);
+  }
+
   /** Whether somebody could still carry off one more of a good than lies there: an animal, or a dwarf, who takes one heavy thing if he has nothing else. */
   private roomForMore(good: number): boolean {
     const { entities } = this.host.game.world;
@@ -445,9 +559,8 @@ export class PartyConduct {
     let fits = 0;
     for (const b of this.host.input.party.beasts ?? []) if (entities.alive(b.id)) fits += Math.max(0, Math.floor((b.carries - this.load(b.id)) / weight));
     for (const id of this.host.onFeet()) {
-      if (this.hurt(id)) continue;
       const load = this.load(id);
-      fits += Math.max(load === 0 ? 1 : 0, Math.floor((CARRY_DWARF - load) / weight));
+      fits += Math.max(load === 0 && !this.hurt(id) ? 1 : 0, Math.floor((this.arms(id) - load) / weight));
     }
     for (const [it, lot] of this.lots) if (lot.good === good && this.onGround(it)) fits -= entities.get(it, C.Item)?.count ?? 0;
     return fits > 0;
@@ -460,21 +573,29 @@ export class PartyConduct {
     const medic = this.worker('medic');
     const open = this.host.people.find((p) => p !== id && entities.has(p, C.Position) && this.bleeds(p) && !this.taken(p));
     if (open !== undefined && id === medic) return this.errand('bind', open, BIND_TICKS);
-    if (this.hurt(id)) return undefined;
     const empty = this.held(id).length === 0;
     if (empty) {
       const comrade = this.down().find((p) => !this.taken(p) && !this.inArms.has(p) && !this.bleeds(p) && !this.atCamp(p));
       if (comrade !== undefined) return this.errand('fetch', comrade, LIFT_TICKS);
     }
-    const room = CARRY_DWARF - this.load(id);
+    const captive = this.freeing();
+    if (captive !== undefined) return captive;
+    if (id === this.worker('handler')) {
+      const beast = [...this.herd.keys()].find((b) => !this.led.has(b) && !this.taken(b));
+      if (beast !== undefined) return this.errand('lead', beast, LEAD_TICKS);
+    }
+    const room = this.arms(id) - this.load(id);
     const artifact = (it: EntityId): number => (entities.get(it, C.Item)?.art === undefined ? 1 : 0);
-    const lost = [...this.halls].filter((it) => this.onGround(it) && items.tileOf(it) >= 0 && !this.taken(it) && (empty || this.weightOf(it) <= room))
+    const lost = [...this.halls].filter((it) => this.onGround(it) && items.tileOf(it) >= 0 && !this.taken(it) && ((empty && !this.hurt(id)) || this.weightOf(it) <= room))
       .sort((a, b) => artifact(a) - artifact(b) || a - b)[0];
     if (lost !== undefined) return this.errand('thing', lost, TAKE_TICKS);
     const lying = (whose: readonly EntityId[]): EntityId | undefined =>
       [...this.host.corpses].find(([who, corpse]) => whose.includes(who) && this.onGround(corpse) && !this.taken(corpse))?.[1];
     const body = empty ? lying(this.host.people) : undefined;
     if (body !== undefined) return this.errand('body', body, TAKE_TICKS);
+    // What the fallen wore is laid out first, to be chosen from with the rest.
+    const fallen = this.goods.some((g) => g.what === 'arms') ? lying(this.host.holders) : undefined;
+    if (fallen !== undefined) return this.errand('strip', fallen, STRIP_TICKS);
     const good = this.nextGood(id, false);
     if (good !== undefined || room <= 0 || !this.goods.some((g) => g.what === 'products')) return good;
     const beast = lying(this.host.holders);
@@ -495,9 +616,12 @@ export class PartyConduct {
     const g = this.goods[k];
     const { registry } = this.host.game;
     if (g?.what === 'animal') return (registry.table<{ id: string; value: number }>('creatures').byId(g.good ?? '')?.value ?? 0) / CAGED_WEIGHT;
-    const row = registry.table<{ id: string; mult: number; weight: string }>('items').byId(g?.good ?? '');
-    const value = registry.table<{ id: string; value: number }>('materials').byId(g?.material ?? '')?.value ?? 1;
-    return row === undefined ? 0 : itemValue(value, row.mult, 1, false, 1) / weightUnits(row.weight);
+    const row = registry.table<{ id: string; mult: number; weight: string; quality?: boolean }>('items').byId(g?.good ?? '');
+    const materials = registry.table<{ id: string; value: number }>('materials');
+    const value = materials.byId(g?.material ?? '')?.value ?? 1;
+    // A wand is worth its stone, cut and set.
+    const stone = g?.stone === undefined ? 0 : (materials.byId(g.stone)?.value ?? 0) * WAND_STONE_WORTH;
+    return row === undefined ? 0 : (itemValue(value, row.mult, g?.quality ?? 1, row.quality === true, 1) + stone) / weightUnits(row.weight);
   }
 
   /** Which of two goods is taken first: as the order names them, then by worth for its weight. */
@@ -534,13 +658,18 @@ export class PartyConduct {
 
   /** The next good for one with room, and of one good the nearest. A sneak takes what it was sent for, and only if none of that lies loose the dearest. */
   private nextGood(id: EntityId, sneaking: boolean): Errand | undefined {
-    const room = CARRY_DWARF - this.load(id);
+    const room = this.arms(id) - this.load(id);
     if (room <= 0) return undefined;
+    // One of them lets the captive out, if they were sent for him.
+    if (sneaking && (this.host.input.first ?? []).includes('captive')) {
+      const captive = this.freeing();
+      if (captive !== undefined) return captive;
+    }
     const empty = this.held(id).length === 0;
     const from = this.at(id);
     const lies: { readonly kind: 'good' | 'beast'; readonly target: EntityId; readonly good: number; readonly far: number }[] = [];
     for (const [item, lot] of this.lots) {
-      if (!this.onGround(item) || this.taken(item) || (lot.weight > room && !empty)) continue;
+      if (!this.onGround(item) || this.taken(item) || (lot.weight > room && (!empty || this.hurt(id)))) continue;
       lies.push({ kind: 'good', target: item, good: lot.good, far: this.apart(from, this.items().tileOf(item)) });
     }
     const cages = (this.host.input.cages ?? 0) - this.caged.size - [...this.errands.values()].filter((e) => e.kind === 'beast').length;
@@ -551,7 +680,10 @@ export class PartyConduct {
     // One load each: having what it was sent for, a sneak does not fill its hands with what it was not.
     if (sneaking && named.length === 0 && !empty) return undefined;
     const best = (named.length > 0 ? named : lies).sort((a, b) => this.before(a.good, b.good) || a.far - b.far || a.target - b.target)[0];
-    if (best === undefined || (!sneaking && empty && this.handsFree() <= this.handsKept(this.rank(best.good)))) return undefined;
+    if (best === undefined) return undefined;
+    // The hurt, who take light things only, are none of the hands kept free.
+    const kept = sneaking || !empty || this.hurt(id) ? 0 : this.handsKept(this.rank(best.good));
+    if (kept > 0 && this.handsFree() <= kept) return undefined;
     return this.errand(best.kind, best.target, best.kind === 'good' ? TAKE_TICKS : this.worker('handler') === undefined ? CAGE_TICKS : CAGE_TICKS / 2);
   }
 
@@ -563,7 +695,8 @@ export class PartyConduct {
 
   private taken(target: EntityId): boolean {
     if (this.given.has(target)) return true;
-    for (const e of this.errands.values()) if (e.target === target) return true;
+    // What one was at who has fallen since is anybody's.
+    for (const [id, e] of this.errands) if (e.target === target && this.awake(id)) return true;
     return false;
   }
 
@@ -602,6 +735,13 @@ export class PartyConduct {
     if (e.kind === 'bind') this.bind(e.target, id === this.worker('medic') ? id : 0);
     else if (e.kind === 'fetch') this.takeUp(id, e.target);
     else if (e.kind === 'butcher') this.butcher(e.target);
+    else if (e.kind === 'strip') this.strip(e.target);
+    else if (e.kind === 'lead') this.led.set(e.target, id);
+    else if (e.kind === 'free') {
+      this.loose.add(e.target);
+      const { species, who } = this.captives.get(e.target) as PocketCaptive;
+      this.host.note('freed', { ...(who === undefined ? {} : { who }), by: id, what: species });
+    }
     else if (e.kind === 'beast') {
       this.caged.set(e.target, { holder: id, good: this.newts.get(e.target) as number });
       const tile = this.at(e.target);
@@ -610,7 +750,7 @@ export class PartyConduct {
       entities.remove(e.target, C.Position);
     } else if (e.kind === 'good') {
       const lot = this.lots.get(e.target) as Lot;
-      const fits = Math.max(1, Math.floor((CARRY_DWARF - this.load(id)) / lot.weight));
+      const fits = Math.max(1, Math.floor((this.arms(id) - this.load(id)) / lot.weight));
       const item = fits < (entities.get(e.target, C.Item)?.count ?? 1) ? items.split(e.target, fits) : e.target;
       this.lots.set(item, lot);
       items.attachToCarrier(item, id);
@@ -636,6 +776,47 @@ export class PartyConduct {
       if (k < 0) k = this.goods.push({ what: 'item', good: p.item, material: p.material, count: 0, on: 'beast' }) - 1;
       this.lay(k, p.count, [tile]);
     }
+  }
+
+  /**
+   * The arms of a fallen foe, laid beside him, each a good by what it is and how well it is made. A captain's weapon
+   * is worth the having, and a wand. The rest is hacked and bent, and goes to the furnace: each weapon of the fallen as a
+   * bar of its metal, and each piece of a captain's armour.
+   */
+  private strip(corpse: EntityId): void {
+    const { world, registry } = this.host.game;
+    const items = world.services.items;
+    const tile = this.items().tileOf(corpse);
+    this.given.add(corpse);
+    if (items === null || tile < 0) return;
+    const [types, materials] = [registry.table<{ id: string; weight: string; category: string }>('items'), registry.table<{ id: string; class?: string }>('materials')];
+    const captain = registry.table<{ id: string }>('creatures').byIndex(world.entities.get(corpse, C.Corpse)?.species ?? -1)?.id === 'gloam_captain';
+    for (const it of this.items().carriedItems(corpse)) {
+      const item = world.entities.get(it, C.Item);
+      const category = types.byIndex(item?.type ?? -1)?.category ?? '';
+      if (item?.stone === undefined && !(captain && category.startsWith('weapon/'))) {
+        if (item !== undefined && !this.halls.has(it) && category.startsWith(captain ? 'armor/' : 'weapon/')) this.scrap(item, tile);
+        continue;
+      }
+      const row = item === undefined ? undefined : types.byIndex(item.type);
+      if (item === undefined || row === undefined || this.halls.has(it)) continue;
+      const material = materials.byIndex(item.material)?.id ?? '';
+      const stone = item.stone === undefined ? undefined : materials.byIndex(item.stone)?.id;
+      let k = this.goods.findIndex((g) => g.on === 'holder' && g.good === row.id && g.material === material && g.quality === item.quality && g.stone === stone);
+      if (k < 0) k = this.goods.push({ what: 'item', good: row.id, material, count: 0, on: 'holder', quality: item.quality, ...(stone === undefined ? {} : { stone }) }) - 1;
+      items.dropAt(it, tile);
+      items.setFlag(it, ItemFlag.Forbidden, true);
+      this.lots.set(it, { good: k, weight: weightUnits(row.weight) });
+    }
+  }
+
+  /** What is fit for the furnace only, as a bar of its metal; what is of wood or leather is left. */
+  private scrap(thing: Item, tile: TileIndex): void {
+    const material = this.host.game.registry.table<{ id: string; class?: string }>('materials').byIndex(thing.material);
+    if (material?.class !== 'metal') return;
+    let k = this.goods.findIndex((g) => g.on === 'holder' && g.good === 'bar' && g.material === material.id);
+    if (k < 0) k = this.goods.push({ what: 'item', good: 'bar', material: material.id, count: 0, on: 'holder' }) - 1;
+    this.lay(k, 1, [tile]);
   }
 
   /** The bleeding stopped; by a medic the wounds are bandaged and clean as well (17's own marks). */
@@ -688,6 +869,11 @@ export class PartyConduct {
     return item === undefined ? 0 : weightUnits(registry.table<{ id: string; weight: string }>('items').byIndex(item.type)?.weight ?? 'light') * item.count;
   }
 
+  /** What one can carry: half as much when he is hurt. */
+  private arms(id: EntityId): number {
+    return this.hurt(id) ? CARRY_DWARF >> 1 : CARRY_DWARF;
+  }
+
   private load(id: EntityId): number {
     return this.held(id).reduce((sum, it) => sum + this.weightOf(it), 0);
   }
@@ -697,10 +883,18 @@ export class PartyConduct {
   /** The turn-back order. Where no holder stands there is nothing to turn from: they go home with what they have. */
   turn(): void {
     if (this.host.standing().length === 0) return this.off();
+    this.turnedBack = true;
     this.host.note('turned');
     this.setDown();
     this.go('lift');
     this.rally(this.host.ground.goal, 'hold');
+  }
+
+  /** The people broke while the party was leaving: whoever is still on the ground turns round and takes it. */
+  private back(): void {
+    this.turnedBack = false;
+    this.go('fight');
+    this.rally(this.host.ground.goal, 'pursue');
   }
 
   /** Who can stops the bleeding of one who cannot walk and takes him up; the rest stand over the fallen, until it is done or cannot be. */
@@ -873,10 +1067,10 @@ export class PartyConduct {
 
   /** Whether a holder is up within some tiles of one. */
   private beset(id: EntityId, tiles: number): boolean {
-    return this.host.standing().some((h) => !this.asleep.has(h) && this.apart(this.at(h), this.at(id)) <= tiles);
+    return this.host.standing().some((h) => !this.asleep.has(h) && !this.garrison.unaware.has(h) && this.apart(this.at(h), this.at(id)) <= tiles);
   }
 
-  /** Hurt enough to be a patient at home (17): such a one carries nothing. */
+  /** Hurt enough to be a patient at home (17): such a one carries half as much. */
   private hurt(id: EntityId): boolean {
     return this.host.game.world.readers.of<HealthReader>('17').isPatient(id);
   }
@@ -905,11 +1099,11 @@ export class PartyConduct {
   takings(who?: readonly EntityId[]): PocketTaking[] {
     const out: PocketTaking[] = [];
     for (const [k, count] of this.counts(who)) {
-      const { what, good = '', material } = this.goods[k] as PocketGood;
-      const at = out.findIndex((t) => t.what === what && t.good === good && t.material === material);
+      const { what, good = '', material, quality = 1, stone } = this.goods[k] as Good;
+      const at = out.findIndex((t) => t.what === what && t.good === good && t.material === material && (t.quality ?? 1) === quality && t.stone === stone);
       // The bones of the heap and of the beasts are one good.
       if (at >= 0) out[at] = { ...(out[at] as PocketTaking), count: (out[at] as PocketTaking).count + count };
-      else out.push({ what, good, ...(material === undefined ? {} : { material }), count });
+      else out.push({ what, good, ...(material === undefined ? {} : { material }), count, ...(quality === 1 ? {} : { quality }), ...(stone === undefined ? {} : { stone }) });
     }
     return out;
   }
@@ -926,13 +1120,20 @@ export class PartyConduct {
       if (it !== undefined && it.carriedBy !== 0 && who.includes(it.carriedBy)) by.set(lot.good, (by.get(lot.good) ?? 0) + it.count);
     }
     for (const c of this.caged.values()) if (who.includes(c.holder)) by.set(c.good, (by.get(c.good) ?? 0) + 1);
+    for (const [beast, leader] of this.led) {
+      const good = this.herd.get(beast) as number;
+      if (who.includes(leader)) by.set(good, (by.get(good) ?? 0) + 1);
+    }
     return [...by].sort((a, b) => this.before(a[0], b[0]));
   }
 
   /** The place's goods less what went with `who`. */
   remains(who: readonly EntityId[]): PocketGood[] {
     const gone = new Map(this.counts(who));
-    return (this.host.input.goods ?? []).map((g, k) => ({ ...g, count: g.count - (gone.get(k) ?? 0) }));
+    // Of stolen goods, the marks they are worth.
+    this.goods.forEach((g, k) => { if (g.from !== undefined && gone.has(k)) gone.set(g.from, (gone.get(g.from) ?? 0) + (gone.get(k) as number) * (g.each ?? 0)); });
+    const strangers = this.freed().filter((c) => c.who === undefined).length;
+    return (this.host.input.goods ?? []).map((g, k) => ({ ...g, count: Math.max(0, g.count - (g.what === 'captive' ? strangers : gone.get(k) ?? 0)) }));
   }
 
   /** The party's dead whose bodies went with `who`. */

@@ -61,7 +61,8 @@ import { inDoorway, infectionCare, orderWaitingFor, pileFull, rotPiles } from '.
 import type { SortiesReader } from '@systems/sorties';
 import type { OpenHall } from '@systems/threats';
 import type { PocketTaking } from '@core/pocket';
-import { placeCalled, placeHeldBy, placeRoad, placeTitle, rareWord, takingsText, takingsWorth } from './place-lines';
+import { placeCalled, placeGoodText, placeHeldBy, placeRoad, placeTitle, rareWord, takingsText, takingsWorth } from './place-lines';
+import { placeWords } from './sorties/words';
 import { grudgeSubject, struckText, thingsText, writtenText } from './sorties/grudge-words';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
@@ -122,6 +123,9 @@ export interface Said {
   readonly key: string;
   readonly text: string;
 }
+
+/** The lines of what comes of a far place that belong to no one raid (27 § The taken; 18 § The answer): worded as a raid's own are. */
+const ABROAD_LINES: ReadonlySet<string> = new Set(['CaptiveHeld', 'CaptiveReturned', 'RansomAsked', 'RansomPaid', 'StrangerFreed', 'ReprisalOwed', 'GoblinsQuiet']);
 
 /** The newcomers an `ImmigrantsArrived` names (its `ids`), in its order. */
 function immigrantIds(fields: Record<string, unknown>): EntityId[] {
@@ -438,7 +442,7 @@ export class AnnouncementLog {
     }
     if ((event.type === 'GrudgeWritten' || event.type === 'GrudgeStruck') && readers.has('27')) Object.assign(out, this.grudgeParams(e, readers));
     // 27 § The road and § Coming home: our own raid.
-    if (typeof e['sortieId'] === 'number') Object.assign(out, this.sortieParams(e, readers));
+    if (typeof e['sortieId'] === 'number' || ABROAD_LINES.has(event.type)) Object.assign(out, this.sortieParams(e, readers));
     // 19 § Levers: a pull that moved nothing names its lever.
     if (event.type === 'LeverIdle' && typeof e['leverId'] === 'number') out['building'] = buildingName({ readers, registry: this.registry }, e['leverId']);
     // 20 § Movement: a caravan's lines name its depot ("Trade depot #1") and its edge ("west"); so does the goods' return.
@@ -473,6 +477,8 @@ export class AnnouncementLog {
     if (event.type === 'ThreatWarning') {
       if (typeof e['sizeBand'] === 'string') out['band'] = sizeWords(this.strings, e['sizeBand']);
       out['when'] = warningWhen(this.strings, readers, e);
+      // 18 § The answer: whom it comes for.
+      out['cause'] = typeof e['cause'] === 'string' ? this.strings.get('announce.reprisal.cause', { place: placeWords({ readers, registry: this.registry, strings: this.strings }, e['cause']) }) : '';
       // 18 § Party AI, Heard of the gateway (T-1562): somebody else goes ahead of their captain.
       out['heard'] = e['wary'] === true ? this.strings.get('announce.threat_warning.heard') : '';
       // 18 § Siege breakers: ", with trollkin and a ram".
@@ -867,11 +873,12 @@ export class AnnouncementLog {
     out['place'] = place === undefined ? '' : placeCalled(this.strings, this.registry, place);
     const ids = (key: string): readonly number[] => (Array.isArray(e[key]) ? (e[key] as readonly number[]) : []);
     const names = (list: readonly number[]): string => listText(this.strings, list.map((id) => readers.entities.get(id, C.Creature)?.name ?? '').filter((n) => n !== ''), 'and');
-    const told = (key: 'hurt' | 'dead'): string => (ids(key).length === 0 ? '' : this.strings.get(`announce.sortie.${key}`, { names: names(ids(key)) }));
+    const told = (key: 'hurt' | 'dead' | 'taken'): string => (ids(key).length === 0 ? '' : this.strings.get(`announce.sortie.${key}`, { names: names(ids(key)) }));
     out['n'] = ids('dwarves').length;
     out['names'] = names(ids('dwarves'));
     out['hurt'] = told('hurt');
     out['dead'] = told('dead');
+    out['taken'] = told('taken');
     out['home'] = ids('home').length;
     if (Array.isArray(e['takings'])) {
       const takings = e['takings'] as readonly PocketTaking[];
@@ -881,6 +888,16 @@ export class AnnouncementLog {
     out['beasts'] = ids('beasts').length === 0 ? '' : this.strings.get('announce.sortie.beasts', { n: ids('beasts').length });
     if (typeof e['dueTick'] === 'number') out['date'] = dayWords(e['dueTick']);
     if (typeof e['dwarfId'] === 'number') out['name'] = names([e['dwarfId']]);
+    if (typeof e['days'] === 'number') out['days'] = e['days'];
+    if (typeof e['ransom'] === 'boolean') out['hope'] = this.strings.get(`announce.sortie.held.${e['ransom'] ? 'ransom' : 'none'}`, { name: String(out['name'] ?? '') });
+    if (typeof e['good'] === 'string') out['goods'] = placeGoodText(this.strings, this.registry, { what: 'item', good: e['good'], material: String(e['material']), count: Number(e['count']) }, true);
+    if (typeof e['skill'] === 'string') out['learned'] = this.strings.get(`announce.sortie.learned.${e['skill']}`, { name: String(out['name'] ?? '').split(' ')[0] ?? '' });
+    else out['learned'] = '';
+    if (e['type'] === 'StrangerFreed') {
+      out['who'] = this.strings.get(`announce.sortie.stranger.who.${String(e['civ'])}`);
+      out['people'] = capitalize(this.registry.table<NamedRow>('civilizations').byId(String(e['civ']))?.name ?? '');
+    }
+    for (const key of ['until', 'notBefore']) if (typeof e[key] === 'number') out['date'] = dayWords(e[key]);
     if (typeof e['animalId'] === 'number') out['animal'] = capitalize(this.animalWords(e['animalId'], readers));
     return out;
   }

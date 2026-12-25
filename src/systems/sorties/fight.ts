@@ -45,12 +45,38 @@ export const UPROAR_TILES = 12;
 /** A beast goes no farther than this from its lair after a party that is leaving. */
 export const DEN_LEASH = 14;
 
-interface CreatureRow { readonly id: string; readonly nocturnal?: boolean; readonly biomes?: readonly unknown[] | null }
+/** How many of a camp keep watch, and no more than half of them. */
+export const CAMP_WATCH = 2;
+/** The chance in a thousand that one on watch in the night has fallen asleep at his post; nobody does where they are wary. */
+export const WATCH_DOZES = 250;
+/** One on watch looks about once in this many ticks, */
+export const LOOK_TICKS = 10;
+/** sees by night as far as this, */
+export const WATCH_TILES = 7;
+/** and makes out a dwarf beside him with this chance in a thousand: in leather or cloth, or in metal, which gleams. */
+export const SEEN_SOFT = 20;
+export const SEEN_METAL = 50;
+/** Ticks from the alarm until one who slept is on his feet, least and most. */
+export const RISE_TICKS: readonly [number, number] = [5, 20];
+/** One of a people goes no farther than this from his post after a foe. */
+export const GARRISON_LEASH = 12;
+/** Ticks to bind a fallen dwarf and drag him off, */
+export const SEIZE_TICKS = 20;
+/** to let a captive out, */
+export const FREE_TICKS = 40;
+/** to put a halter on a beast from the pen, */
+export const LEAD_TICKS = 30;
+/** and to take a fallen foe's arms. */
+export const STRIP_TICKS = 30;
+/** The chance in a thousand that a captive is a dwarf; else he is of the Hillfolk. */
+export const CAPTIVE_DWARF_PERMILLE: Readonly<Record<string, number>> = { bandit_camp: 250, goblin_camp: 500 };
 
-/** Whether a beast sleeps by day: one that hunts by night, and one of the caverns, which knows no day. */
+interface CreatureRow { readonly id: string; readonly factionDefault?: string; readonly nocturnal?: boolean; readonly biomes?: readonly unknown[] | null }
+
+/** Whether a holder sleeps by day: one that hunts by night, and a beast of the caverns, which knows no day; no people does. */
 export function sleepsByDay(species: string, registry: Registry): boolean {
   const row = registry.table<CreatureRow>('creatures').byId(species);
-  return row?.nocturnal === true || (row?.biomes ?? []).length === 0;
+  return row?.nocturnal === true || (row?.factionDefault === 'wild' && (row.biomes ?? []).length === 0);
 }
 
 /**

@@ -98,7 +98,7 @@ describe('T-1652 the trial fights', () => {
 
   it('counts what the trials came to, and says what they cannot tell', () => {
     const end = (outcome: TrialEnd['outcome'], down: number, brimstone: number): TrialEnd =>
-      ({ outcome, ticks: 500, down, gone: outcome === 'lost' ? 7 : 0, takings: brimstone === 0 ? [] : [{ what: 'item', good: 'brimstone', count: brimstone }] });
+      ({ outcome, ticks: 500, down, gone: outcome === 'lost' ? 7 : 0, taken: 0, takings: brimstone === 0 ? [] : [{ what: 'item', good: 'brimstone', count: brimstone }] });
     const r = reckon([end('won', 0, 12), end('slipped_out', 1, 8), null, end('turned_back', 3, 0), end('lost', 7, 0)], true, WORST);
     expect(r).toMatchObject({ run: 4, of: 5, won: 2, turnedBack: 1, lost: 1, down: { usual: 3, most: 7 }, gone: { usual: 0, most: 7 }, about: true, askOdds: false });
     expect(r.takings).toEqual([{ what: 'item', good: 'brimstone', count: 12 }]);

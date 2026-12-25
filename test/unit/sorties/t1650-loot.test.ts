@@ -49,7 +49,7 @@ describe('T-1650 the takings', () => {
     expect(lies(after, { what: 'item', good: 'ore', material: 'brimstone', count: 0 })).toBeGreaterThan(0);
     // What the beasts themselves gave is no part of what lay there.
     expect(takings.some((t) => ['skull', 'raw_hide'].includes(t.good))).toBe(true);
-    expect(h.lines.some((l) => l.includes('It brings ') && l.includes('5 silver bars, ') && l.includes('a rough emerald, 6 brimstone') && l.includes(' ☼.'))).toBe(true);
+    expect(h.lines.some((l) => l.includes('It brings ') && l.includes('5 silver bars, ') && l.includes('7 brimstone, a rough emerald') && l.includes(' ☼.'))).toBe(true);
     expect(h.w.events('SortieReturned')[0]!['takings']).toEqual(takings);
     // They lie at the depot and may be hauled.
     const { entities } = h.w.game.world;

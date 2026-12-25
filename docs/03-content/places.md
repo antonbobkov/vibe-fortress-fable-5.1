@@ -48,7 +48,7 @@ The strength of a place is `min(max, base + ⌊grain × spread / 1000⌋ + ⌊ye
 | kind | base | spread | a year | max | morale | empty | back | back max | wary |
 |---|---|---|---|---|---|---|---|---|---|
 | `beast_cave` | 3 | 4 | 0.25 | 9 | — | 1 | — | — | — |
-| `bandit_camp` | 4 | 4 | 0.5 | 10 | 60 | 2 | — | — | yes |
+| `bandit_camp` | 4 | 4 | 0.5 | 10 | 80 | 2 | — | — | yes |
 | `goblin_camp` | 6 | 6 | 1 | 16 | 80 | 1 | — | — | yes |
 | `goblin_hold` | 20 | 10 | 2 | 40 | 100 | 3 | 25 | 50 | yes |
 | `old_hall` | 1 | 2 | 0 | 3 | — | — | — | — | — |
@@ -97,9 +97,11 @@ The seven small maps, each `POCKET_W` × `POCKET_H` and `POCKET_LEVELS` deep. `s
 
 The cave is drawn from the place's seed ([27](../02-systems/27-sorties.md) § The fight, *The cave*; `src/systems/sorties/ground-cave.ts`): `heap` is behind the holders, `rock` along the walls of the deepest chamber, `pool` by the magma under a volcano, `beast` wherever a holder falls.
 
+The camp is drawn the same way (27 § The fight, *The camp*; `src/systems/sorties/ground-camp.ts`): `hoard` is the tent beside the fire, `fire` the ground about it, `pen` the fenced corner, `cage` one tile, `holder` wherever a goblin falls.
+
 ## What they hold
 
-One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `material` are ids, or a kind of good a later wave makes by a rule of its own: `products` (what butchering the beasts gives, less the meat), `arms` (what the fallen wore), `captive`, `stolen` (caravan goods worth that many ☼), `wand` (a hexer's), `artifact`, `grave` (03's grave goods, [03](../02-systems/03-terrain-and-mining.md) § Barrows), `trophy` (a great beast's), `took` (what the beast took from this hall), `caravan` (rows of that people's caravan list). Two materials or more: one of them, each as likely. `gem of the rock`, `flux of the rock` and `ore of the rock` are the gems, the flux stones and the ores of a metal that the layers of the region's geology bear; where they bear none the row holds nothing.
+One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `material` are ids, or a kind of good a later wave makes by a rule of its own: `products` (what butchering the beasts gives, less the meat), `arms` (the weapons of the fallen as bars, and what their captain bore), `captive`, `stolen` (caravan goods worth that many ☼), `wand` (a hexer's), `artifact`, `grave` (03's grave goods, [03](../02-systems/03-terrain-and-mining.md) § Barrows), `trophy` (a great beast's), `took` (what the beast took from this hall), `caravan` (rows of that people's caravan list). Two materials or more: one of them, each as likely. `gem of the rock`, `flux of the rock` and `ore of the rock` are the gems, the flux stones and the ores of a metal that the layers of the region's geology bear; where they bear none the row holds nothing.
 
 `count` is for a place at its base strength, and a range grows with the place: `count × strength / base`, rounded down, by the strength the place was found with, before any years. A plain number does not grow. `‰` is the chance the place holds it; `=`: it comes with the row above or not at all, and `= n` with the row above at `n` in a thousand. `where` states what the region must have: a `volcano`, a biome, a gear `tier` or more.
 
@@ -137,7 +139,7 @@ One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `ma
 | `goblin_camp` | arms | — | — | 1 | 1000 | holder | — |
 | `goblin_camp` | item | `bar` | `iron`, `copper` | 3–8 | 600 | hoard | — |
 | `goblin_camp` | item | `powder_keg` | `oak` | 1 | 300 | hoard | tier 2 |
-| `goblin_camp` | stolen | — | — | 200–600 | 800 | hoard | — |
+| `goblin_camp` | stolen | — | — | 200–500 | 800 | hoard | — |
 | `goblin_camp` | captive | — | — | 1 | 200 | cage | — |
 | `goblin_camp` | wand | — | — | 1 | 1000 | holder | — |
 | `goblin_hold` | arms | — | — | 1 | 1000 | holder | — |

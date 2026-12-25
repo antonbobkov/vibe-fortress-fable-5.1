@@ -7,14 +7,15 @@
 
 import type { Rect } from '@render/cellbuffer';
 import { normalizeKey, type KeyPress } from '@platform/input';
-import type { PlaceView, SortiesReader, SortieView } from '@systems/sorties';
+import type { ItemsReader } from '@systems/items/reader';
+import { lostAt, RANSOM_PLACES, type HeldDwarf, type PlaceView, type SortiesReader, type SortieView } from '@systems/sorties';
 import { acceleratorOf } from '../keymap';
-import { placeGoods, placeHeldBy, placeRoadShort, placeSprite, placeStanding, placeTooFar, takingsText, takingsWorth } from '../place-lines';
+import { placeGoods, placeGoodText, placeHeldBy, placeRoadShort, placeSprite, placeStanding, placeTooFar, takingsText, takingsWorth } from '../place-lines';
 import { drawGrudges, grudgeRows } from '../sorties/grudge-rows';
 import { thingsText } from '../sorties/grudge-words';
 import { placeMark, placeRow } from '../sorties/place-rows';
 import { hallWants, wantMet, wantsLine } from '../sorties/wants';
-import { daysTo, orderText, partyText, placeOf, sortieDate, sortieTitle, toldText } from '../sorties/words';
+import { daysTo, nameOf, namesOf, orderText, partyText, placeOf, placeWords, sortieDate, sortieTitle, toldText } from '../sorties/words';
 import type { Surface } from '../surface';
 import { bar, captionButtons, label, scrolledBody, scrollKey, scrollView, separator, wrapLabel, type CaptionRun, type ScrollView } from '../widgets';
 import { markPortrait } from '../graphical/portraits';
@@ -80,6 +81,14 @@ export class SortiesPanel {
     return true;
   }
 
+  /** Pay for the one whose price has stood longest; false when no price is asked. */
+  payFor(ctx: PanelContext): boolean {
+    const held = askedFor(ctx);
+    if (held === undefined) return false;
+    ctx.submit({ type: 'PayRansom', dwarfId: held.id });
+    return true;
+  }
+
   key(ctx: PanelContext, press: KeyPress): boolean {
     const key = normalizeKey(press.key);
     if (!press.shift && !press.ctrl && (key === '↓' || key === '↑') && this.move(ctx, key === '↓' ? 1 : -1)) return true;
@@ -95,6 +104,7 @@ export class SortiesPanel {
     }
     if (letter === 'g' && this.turn(ctx)) return true;
     if (letter === 'c' && this.callOff(ctx)) return true;
+    if (letter === 'p' && this.payFor(ctx)) return true;
     const tale = tales(ctx)[0];
     if (letter === 't' && tale !== undefined && ctx.openTale !== undefined) {
       ctx.openTale(tale.id);
@@ -103,6 +113,9 @@ export class SortiesPanel {
     return scrollKey(this.view, press);
   }
 }
+
+/** The one of the held that a price is asked for, the first asked first. */
+const askedFor = (ctx: PanelContext): HeldDwarf | undefined => reader(ctx)?.held().find((h) => h.ransom !== undefined && h.due === undefined);
 
 const canCallOff = (sortie: SortieView): boolean => sortie.state === 'mustering' || sortie.state === 'leaving';
 
@@ -114,14 +127,51 @@ export function drawSortiesPanel(s: Surface, rect: Rect, panel: SortiesPanel, ct
     let row = all.row;
     if (panel.book) return drawBook(on, col, row, cols, panel, ctx, rect.rows);
     if (away !== undefined) row = drawAway(on, col, row + 1, cols, away, ctx) + 1;
+    const held = reader(ctx)?.held() ?? [];
+    if (held.length > 0) row = drawHeld(on, col, away === undefined ? row + 1 : row, cols, held, ctx) + 1;
     // The panel's own title heads the places while nobody is out.
-    if (away !== undefined) {
+    if (away !== undefined || held.length > 0) {
       separator(on, col, row, cols, ctx.strings.get('ui.sorties.places'));
     }
     row = drawPlaces(on, col, row + 1, cols, panel, ctx, rect.rows);
     row = drawBook(on, col, row, cols, panel, ctx, rect.rows);
     return drawTales(on, col, row, cols, ctx);
   });
+}
+
+/** Those whom a people holds: where, since when, and what can be done about it. */
+function drawHeld(s: Surface, col: number, row: number, cols: number, held: readonly HeldDwarf[], ctx: PanelContext): number {
+  const t = s.theme;
+  const { strings, registry, readers } = ctx;
+  const now = readers.calendar.tick;
+  separator(s, col, row, cols, strings.get('ui.sorties.held'));
+  row += 1;
+  const paysFor = askedFor(ctx)?.id;
+  for (const h of held) {
+    const at = graphics(s) ? PORTRAIT_STEP : 0;
+    const top = row;
+    if (at > 0) markPortrait(s, ctx, { col, row, cols: PORTRAIT_CELLS, rows: PORTRAIT_CELLS }, h.id);
+    const say = (text: string, fg: number): void => { row += wrapLabel(s, col + at, row, text, { fg, width: cols - at, keys: false }); };
+    say(strings.get('ui.sorties.held_row', { name: nameOf(ctx, h.id), place: placeWords(ctx, h.place), date: sortieDate(strings, h.since) }), t.text);
+    if (h.due !== undefined) say(strings.get(h.how === 'bought' ? 'ui.sorties.held_paid' : 'ui.sorties.held_coming', { date: sortieDate(strings, Math.max(now, h.due)) }), t.good);
+    else {
+      if (h.ransom !== undefined) {
+        const { good, material, count } = h.ransom;
+        const has = readers.of<ItemsReader>('13').countAvailable({ type: registry.table('items').index(good), materialId: registry.table('materials').index(material) });
+        say(strings.get('ui.sorties.held_price', { goods: placeGoodText(strings, registry, { what: 'item', good, material, count }, true), has }), has >= count ? t.value : t.alert);
+        if (h.id === paysFor && has >= count) {
+          captionButtons(s, col + at, row, strings.get('ui.sorties.key.pay', { name: nameOf(ctx, h.id) }), [() => ctx.ownKey?.('p')], { width: cols - at });
+          row += 1;
+        }
+      } else {
+        const sells = RANSOM_PLACES.includes(placeOf(ctx, h.place)?.kind ?? '');
+        say(strings.get(sells ? 'ui.sorties.held_no_word' : 'ui.sorties.held_never', { name: nameOf(ctx, h.id) }), t.dim);
+      }
+      say(strings.get('ui.sorties.held_until', { days: daysTo(now, lostAt(h)) }), t.dim);
+    }
+    if (at > 0) row = Math.max(row, top + PORTRAIT_CELLS);
+  }
+  return row;
 }
 
 /** The grudge book: its newest lines, or its page. */
@@ -188,8 +238,9 @@ function drawAway(s: Surface, col: number, row: number, cols: number, sortie: So
   else if (sortie.overdue === true) say(strings.get('ui.sorties.overdue'), t.alert);
   else if (due !== undefined) say(strings.get('ui.sorties.home_by', { date: sortieDate(strings, due), days: daysTo(now, due) }), t.value);
   if (sortie.runner !== undefined) {
-    const { hurt, dead } = sortie.runner;
+    const { hurt, dead, taken } = sortie.runner;
     say(strings.get('ui.sorties.runner', { hurt: hurt.length, dead: dead.length }), dead.length > 0 ? t.alert : t.good);
+    if (taken !== undefined) say(strings.get('ui.sorties.runner_taken', { names: namesOf(ctx, taken) }), t.bad);
   } else if (sortie.state === 'away' && sortie.overdue !== true) say(strings.get(sortie.order.way === 'scout' ? 'ui.sorties.no_calling_scouts' : 'ui.sorties.no_calling'), t.dim);
   return row;
 }
@@ -265,7 +316,8 @@ function drawTales(s: Surface, col: number, row: number, cols: number, ctx: Pane
     row += wrapLabel(s, col + 2, row, sortieTitle(ctx, sortie.order), { width: cols - 2, keys: false });
     label(s, col + cols - date.length, row, date, { fg: t.dim, keys: false });
     row += wrapLabel(s, col + 2, row, told.text, { fg: told.tone === 'bad' ? t.bad : told.tone === 'alert' ? t.alert : t.good, width: cols - date.length - 3, keys: false });
-    const { takings } = sortie.told;
+    const { takings, freed } = sortie.told;
+    if (freed !== undefined) row += wrapLabel(s, col + 2, row, strings.get('ui.sorties.told_freed', { names: namesOf(ctx, freed) }), { fg: t.good, width: cols - 2, keys: false });
     if (takings !== undefined) row += wrapLabel(s, col + 2, row, strings.get('ui.sorties.brought', { goods: takingsText(strings, ctx.registry, takings), worth: takingsWorth(ctx.registry, takings).toLocaleString('en-US') }), { fg: t.dim, width: cols - 2, keys: false });
     if (sortie.tale !== undefined && ctx.openTale !== undefined) s.hit({ col: col - 1, row: first, cols: cols + 1, rows: row - first }, () => ctx.openTale?.(sortie.id));
   }

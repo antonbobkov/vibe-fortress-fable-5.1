@@ -481,6 +481,7 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 | `c` | call off the party that has not left yet |
 | `g` | the grudge book, and back |
 | `t` | the tale of the last of our raids |
+| `p` | pay the price asked for one of ours, the one asked for longest |
 
 ### Labor manager
 
@@ -898,9 +899,9 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.list_and` | "{list} and {last}" |
 | `announce.immigrants_counted` | "{count} dwarves have come to join the hall. [u] lists them." |
 | `announce.immigrants_counted_children` | "{count} dwarves have come to join the hall, {children\|of them a child\|of them children}. [u] lists them." |
-| `announce.threat_warning.few` | "A few {civ} raiders have been seen at {edge}{with}. They will come {when}.{heard}" |
-| `announce.threat_warning.band` | "A band of {civ} raiders has been seen at {edge}{with}. They will come {when}.{heard}" |
-| `announce.threat_warning.horde` | "A horde of {civ} raiders has been seen at {edge}{with}. They will come {when}.{heard}" |
+| `announce.threat_warning.few` | "{cause}A few {civ} raiders have been seen at {edge}{with}. They will come {when}.{heard}" |
+| `announce.threat_warning.band` | "{cause}A band of {civ} raiders has been seen at {edge}{with}. They will come {when}.{heard}" |
+| `announce.threat_warning.horde` | "{cause}A horde of {civ} raiders has been seen at {edge}{with}. They will come {when}.{heard}" |
 | `announce.threat_warning.siege` | "A {civ} siege, {band}, has been seen at {edge}{with}. They will come {when}.{heard}" |
 | `ui.threats.size.few` | "a few" |
 | `ui.threats.size.band` | "a band" |

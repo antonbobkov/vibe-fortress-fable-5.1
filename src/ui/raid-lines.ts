@@ -87,14 +87,16 @@ export function sizeWords(strings: Strings, sizeBand: string): string {
 /**
  * The threats panel's line for a warned party: "Coming: a horde of goblins from the north, tomorrow.",
  * "Coming: a goblin siege, a horde, from the east, in 2 days." The size is the warning's band, never a count.
+ * `cause`: the far place it comes for (18 § The answer).
  */
-export function comingText(strings: Strings, registry: Registry, coming: ComingParty, now: number): string {
+export function comingText(strings: Strings, registry: Registry, coming: ComingParty, now: number, cause = ''): string {
   const edge = strings.has(`ui.edge.${coming.edge}`) ? strings.get(`ui.edge.${coming.edge}`) : coming.edge;
   const when = whenWords(strings, coming.arrivalTick, now);
   // The Coming line names only what the warning added to its kind: a siege's trollkin go unsaid.
   const comes = withWords(strings, 'coming', bringing(coming));
   if (coming.kind === 'siege') return strings.get('ui.threats.coming_siege', { civ: civAdjective(strings, registry, coming.civ), band: sizeWords(strings, coming.sizeBand), edge, with: comes, when });
-  return strings.get('ui.threats.coming', { party: strings.get(`ui.threats.band_${coming.sizeBand}`, { civ: civPeople(strings, registry, coming.civ) }), edge, with: comes, when });
+  const said = strings.get('ui.threats.coming', { party: strings.get(`ui.threats.band_${coming.sizeBand}`, { civ: civPeople(strings, registry, coming.civ) }), edge, with: comes, when });
+  return cause === '' ? said : strings.get('ui.threats.coming_cause', { coming: said, place: cause });
 }
 
 /** The roles a warning names: its breakers, then a bone-caller (25 § Hexers). */
