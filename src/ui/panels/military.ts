@@ -173,7 +173,11 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   if (isDown(ctx, id)) return 'down';
   const brain = readers.entities.get(id, C.Brain);
   const at = readers.entities.get(id, C.Position);
-  if (brain?.behavior === 'patient') return at !== undefined && readers.map.isOutdoor(readers.map.index(at.x, at.y, at.z)) ? 'hurt_out' : 'in_hospital';
+  if (brain?.behavior === 'patient') {
+    const tile = at === undefined ? -1 : readers.map.index(at.x, at.y, at.z);
+    const bed = readers.entities.get(id, C.Patient)?.bedId ?? 0;
+    return tile >= 0 && readers.map.isOutdoor(tile) && (bed === 0 || readers.of<BuildingsReader>('14').get(bed)?.origin !== tile) ? 'hurt_out' : 'in_hospital';
+  }
   if (brain?.behavior === 'flee' || brain?.behavior === 'retreat') return 'fled';
   // 16 § Squads, standing by the wounded: the one who carries him, and below the rest.
   if (carriesHome(readers, squad, id)) return 'carrying';
