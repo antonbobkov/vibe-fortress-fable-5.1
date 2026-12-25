@@ -16,6 +16,8 @@ name: Measure
 #   gh workflow run measure.yml --ref <branch> -f suite=breakers        (T-1470's probe: forced sieges with ladders and a catapult, and hungry crag eagles, on four played fortresses at perils 2 and 4)
 #   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t824_sapper_arena.test.ts -f perf_env="T824_ARENA=1 T824_OUT=out/arena.jsonl"
 #                                                                        (one perf file: an arena or a probe; its env vars, and -f perf_filter=<name> for vitest -t)
+#   gh workflow run measure.yml --ref <branch> -f suite=cases -f file=test/perf/t1574_monsters.test.ts -f cases='["T1574=biomes T1574_CASES=taiga:1:0:1","..."]' -f max_parallel=8
+#                                                                        (T-1574: one perf file played once a case, a job each: the env vars of each, space-separated)
 #   gh workflow run measure.yml --ref <branch> -f suite=graphics        (T-968: the graphical map's frame, built in Node and built and drawn in Chromium, and its memory; T-978: the atlas's build by batch, and cold in the release build;
 #                                                                        -f perf_env=GRAPHICS_TRACE=1: Chromium traced, the garbage collections in each frame over 8 ms; GRAPHICS_PROFILE=1: the functions the reference fortress's frames at 4× spend their time in)
 # Results: gh run download <run-id>   (one folder per job; the verdicts are in "sweep", "instrument" and "defence")
@@ -27,7 +29,7 @@ on:
         description: What to measure
         type: choice
         default: sweep
-        options: [sweep, instrument, year_one, three_years_main, scenario, timing, defence_seeds, spirits, sleep_audit, job_waits, making_do, making_do_player, breakers, perf, graphics]
+        options: [sweep, instrument, year_one, three_years_main, scenario, timing, defence_seeds, spirits, sleep_audit, job_waits, making_do, making_do_player, breakers, perf, cases, graphics]
       scenario:
         description: For suite=scenario, the scenario id (its file name without .scenario.ts)
         type: string
@@ -64,6 +66,14 @@ on:
         description: For suite=perf, a test name filter (vitest -t; empty = every test of the file)
         type: string
         default: ''
+      cases:
+        description: "For suite=cases, a JSON list of env strings, one job each (space-separated KEY=VALUE), over the perf file of `file`"
+        type: string
+        default: '[]'
+      max_parallel:
+        description: For suite=sweep and suite=cases, the most jobs at once (other agents share the plan's twenty)
+        type: string
+        default: '20'
       snapshots:
         description: For suite=scenario and the other single runs, write the tests' snapshot pictures (SNAPSHOTS=1) to out/screenshots, uploaded with the artifact
         type: boolean
@@ -79,6 +89,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.max_parallel || '20') }}
       matrix:
         # The longest seeds first, so the queue of 20 x N jobs ends with short ones.
         seed: [p2-3, p4-6, p0-3, p4-5, p4-1, p0-7, p2-7, p2-4, p4-4, p0-6,
@@ -508,8 +519,39 @@ jobs:
           path: out/
           retention-days: 14
 
+  cases:
+    if: inputs.suite == 'cases'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.max_parallel || '20') }}
+      matrix:
+        case: ${{ fromJSON(inputs.cases || '[]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: One case
+        env:
+          PERF_FILE: ${{ inputs.file }}
+          PERF_ENV: ${{ matrix.case }}
+        run: mkdir -p out && env $PERF_ENV npx vitest run -c vitest.perf.config.ts "$PERF_FILE" 2>&1 | tee out/case.log; exit ${PIPESTATUS[0]}
+        shell: bash
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: case-${{ strategy.job-index }}
+          path: out/
+          retention-days: 14
+
   single:
-    if: inputs.suite != 'sweep' && inputs.suite != 'breakers' && inputs.suite != 'defence_seeds' && inputs.suite != 'instrument' && inputs.suite != 'year_one' && inputs.suite != 'spirits' && inputs.suite != 'job_waits' && inputs.suite != 'making_do' && inputs.suite != 'making_do_player'
+    if: inputs.suite != 'sweep' && inputs.suite != 'cases' && inputs.suite != 'breakers' && inputs.suite != 'defence_seeds' && inputs.suite != 'instrument' && inputs.suite != 'year_one' && inputs.suite != 'spirits' && inputs.suite != 'job_waits' && inputs.suite != 'making_do' && inputs.suite != 'making_do_player'
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:

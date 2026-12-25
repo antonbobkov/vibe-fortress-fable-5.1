@@ -76,6 +76,8 @@ export interface SearchOptions {
   readonly anywhere?: boolean;
   /** Reject candidate locations, including container tiles, without changing search order. */
   readonly allowedTile?: (tile: TileIndex) => boolean;
+  /** `findItems`: one item of each tile, the first in its order (a search for places to go to). */
+  readonly onePerTile?: boolean;
 }
 
 /**
@@ -89,6 +91,16 @@ const KEPT_KEYS: ReadonlySet<string> = new Set(['type', 'types', 'category', 'ta
 function byType(filter: ItemFilter): boolean {
   return filter.type !== undefined || filter.types !== undefined || filter.category !== undefined || filter.tag !== undefined
     || filter.edible !== undefined || filter.drinkable !== undefined || filter.emptyContainer !== undefined;
+}
+
+/** The keys a filter gives a value. */
+function keysOf(filter: ItemFilter): string[] {
+  return Object.keys(filter).filter((k) => (filter as Record<string, unknown>)[k] !== undefined);
+}
+
+/** Whether the kept units answer the filter: every key it gives is one of {@link KEPT_KEYS} (or excludes nothing), and one names its types. */
+function isKept(filter: ItemFilter, keys: readonly string[]): boolean {
+  return keys.every((k) => KEPT_KEYS.has(k) || (k === 'excludeIds' && (filter.excludeIds as readonly EntityId[]).length === 0)) && byType(filter);
 }
 
 /** The walkers of a fortress: the labels know the terrain only, and the forbidden set and the like bind these. */
@@ -380,7 +392,8 @@ export class ItemSearch {
   /**
    * `items.findItems(filter, count, fromTile, movementClass)`: what `findItem` returns when repeated with `excludeIds`
    * accumulating, stopping at `count`, found in one pass: the first radius that holds a match, nearest first (the order
-   * of the radius list breaks ties), then the next radius, then the stock index in its order.
+   * of the radius list breaks ties), then the next radius, then the stock index in its order. With `onePerTile`, the
+   * first of each tile only: what `findItem` returns when repeated with the tiles so far refused (T-1595).
    */
   findItems(filter: ItemFilter, count: number, from: TileIndex, cls: MovementClass = 'walker', opts: SearchOptions = { reservable: true }): EntityId[] {
     const core = this.host.core;
@@ -395,10 +408,16 @@ export class ItemSearch {
     const types = this.candidateTypes(filter);
     if (!core.hasTypes(types)) return [];
     const found: EntityId[] = [];
+    const taken = opts.onePerTile === true ? new Set<TileIndex>() : null;
+    const take = (id: EntityId, t: TileIndex): void => {
+      if (taken?.has(t) === true) return;
+      taken?.add(t);
+      found.push(id);
+    };
     const seen = new Set<EntityId>();
     for (const r of FIND_RADII) {
       if (found.length >= count) return found.slice(0, count);
-      const fresh: { id: EntityId; d: number; k: number }[] = [];
+      const fresh: { id: EntityId; d: number; k: number; t: TileIndex }[] = [];
       const candidates = core.radiusItems(types, from, r);
       for (let k = 0; k < candidates.length; k += 1) {
         const id = candidates[k] as EntityId;
@@ -406,10 +425,10 @@ export class ItemSearch {
         const t = this.acceptable(id, filter, opts, fromLabel, cls);
         // An item that is not acceptable now is not at a larger radius either.
         seen.add(id);
-        if (t >= 0) fresh.push({ id, d: distance(core, from, t), k });
+        if (t >= 0) fresh.push({ id, d: distance(core, from, t), k, t });
       }
       fresh.sort((a, b) => a.d - b.d || a.k - b.k);
-      for (const f of fresh) found.push(f.id);
+      for (const f of fresh) take(f.id, f.t);
     }
     if (found.length >= count) return found.slice(0, count);
     // The stock index: items in stockpiles first, then the rest, each in id order.
@@ -422,7 +441,8 @@ export class ItemSearch {
     }
     for (const id of [...inPile, ...rest]) {
       if (found.length >= count) break;
-      if (this.acceptable(id, filter, opts, fromLabel, cls) >= 0) found.push(id);
+      const t = this.acceptable(id, filter, opts, fromLabel, cls);
+      if (t >= 0) take(id, t);
     }
     return found.slice(0, count);
   }
@@ -430,10 +450,14 @@ export class ItemSearch {
   private findItemsOneByOne(filter: ItemFilter, count: number, from: TileIndex, cls: MovementClass, opts: SearchOptions): EntityId[] {
     const found: EntityId[] = [];
     const exclude = [...(filter.excludeIds ?? [])];
+    const taken = new Set<TileIndex>();
+    const elsewhere = opts.onePerTile !== true ? opts
+      : { ...opts, allowedTile: (t: TileIndex): boolean => !taken.has(t) && (opts.allowedTile === undefined || opts.allowedTile(t)) };
     while (found.length < count) {
-      const id = this.findItem({ ...filter, excludeIds: exclude }, from, cls, opts);
+      const id = opts.onePerTile === true ? this.findItem(filter, from, cls, elsewhere) : this.findItem({ ...filter, excludeIds: exclude }, from, cls, opts);
       if (id === 0) break;
       found.push(id);
+      if (opts.onePerTile === true) { taken.add(this.host.core.tileOf(id)); continue; }
       exclude.push(id);
     }
     return found;
@@ -447,32 +471,48 @@ export class ItemSearch {
    */
   countAvailable(filter: ItemFilter): number {
     const core = this.host.core;
-    const keys = Object.keys(filter).filter((k) => (filter as Record<string, unknown>)[k] !== undefined);
+    const keys = keysOf(filter);
     if (keys.length === 1 && filter.type !== undefined) return core.counts.available(filter.type);
     if (filter.requiredFlags !== undefined && core.lacksFlagged(filter.requiredFlags)) return 0;
     // T-1433: a filter of types, materials and an empty container reads the available units kept by type and material.
-    if (keys.every((k) => KEPT_KEYS.has(k) || (k === 'excludeIds' && (filter.excludeIds as readonly EntityId[]).length === 0)) && byType(filter)) {
+    if (isKept(filter, keys)) {
       return core.availableUnits.sum(this.candidateTypes(filter), filter.materialId, this.ofMaterial(filter), filter.emptyContainer !== undefined);
     }
     let n = 0;
-    const count = (id: EntityId): void => {
+    this.eachAvailable(filter, (it) => { n += it.count; });
+    return n;
+  }
+
+  /**
+   * `items.availableByMaterial(filter)`: the units {@link countAvailable} counts, by material index, in no order; a
+   * material with none is not in it. One look at the stock answers for every material (T-1595).
+   */
+  availableByMaterial(filter: ItemFilter): ReadonlyMap<number, number> {
+    const core = this.host.core;
+    if (filter.requiredFlags !== undefined && core.lacksFlagged(filter.requiredFlags)) return new Map();
+    if (isKept(filter, keysOf(filter))) {
+      return core.availableUnits.byMaterial(this.candidateTypes(filter), this.ofMaterial(filter), filter.emptyContainer !== undefined);
+    }
+    const out = new Map<number, number>();
+    this.eachAvailable(filter, (it) => { out.set(it.material, (out.get(it.material) ?? 0) + it.count); });
+    return out;
+  }
+
+  /** Each available item that matches the filter, not foreign (the stock counts' rule). */
+  private eachAvailable(filter: ItemFilter, visit: (it: Item) => void): void {
+    const core = this.host.core;
+    const see = (id: EntityId): void => {
       const it = core.get(id);
       if (it === undefined) return;
       if ((it.flags & ItemFlag.Foreign) !== 0 || !isAvailable(it.flags, it.occupantId ?? 0, it.carriedBy)) return;
-      if (matches(core, id, it, filter)) n += it.count;
+      if (matches(core, id, it, filter)) visit(it);
     };
     // A filter that names a type, a tag, a category, a food or drink kind or a container class only
     // matches the items of the types that satisfy it: visit those, not every item of the fortress.
-    if (filter.type !== undefined || filter.types !== undefined || filter.category !== undefined || filter.tag !== undefined
-      || filter.edible !== undefined || filter.drinkable !== undefined || filter.emptyContainer !== undefined) {
-      core.forEachOfTypes(this.candidateTypes(filter), count);
-    } else if (filter.itemId !== undefined) {
-      // One item asked for by its id (a haul's own load): no other can match.
-      count(filter.itemId);
-    } else {
-      for (const id of this.host.entities.with(C.Item)) count(id);
-    }
-    return n;
+    if (byType(filter)) core.forEachOfTypes(this.candidateTypes(filter), see);
+    // One item asked for by its id (a haul's own load): no other can match.
+    else if (filter.itemId !== undefined) see(filter.itemId);
+    else for (const id of this.host.entities.with(C.Item)) see(id);
   }
 
   /**

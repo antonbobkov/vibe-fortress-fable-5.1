@@ -374,6 +374,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Monkeys can open doors | A troop comes in by any door that is not locked, eats, and leaves what else it took about the yard | 08 § Habits, forage | The word `O` in the `troop_monkey` row |
 | The cricket in the cage | A caged cave cricket falls silent when something hides near. Nobody within three tiles of it sleeps well | 08 § Habits, signal | The row `falls_silent` of `habits.md`; the thought `kept_awake_by_crickets` |
 | The Thane admires his own helm | A wish for a masterwork is met by whatever the hall makes next, the Thane's own work too: "The Thane has made a masterwork bronze helm, and is content with it: the wish was met." | 10 § The Thane's whim, the judgement | The line `announce.thane_whim_met_own` |
+| Walk round the boar | A great beast nobody has a quarrel with keeps its ground, strikes once at whoever comes too near and goes back to its meal; a soldier who hits back starts no war, an order does | 18 § The ground a beast keeps | `BEAST_HOLDS_BACK_PERCENT`, `BEAST_POINT_TICKS` |
 
 ## Declined
 

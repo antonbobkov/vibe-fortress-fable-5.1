@@ -13,7 +13,9 @@ import type { BodySlot, DamageType, EntityId, Quality } from '@core/types';
 import type { EntityStore } from '@core/entities';
 import type { Map3D } from '@core/map3d';
 import { liesAsleep } from '@core/movement';
+import { isQuiet } from '@core/keeper';
 import type { Registry } from '@core/registry';
+import { BEAST_HOLDS_BACK_PERCENT } from '@systems/threats/constants';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import { grantXp } from '@systems/dwarves';
@@ -820,6 +822,8 @@ export function resolveMelee(
   // Raw damage calculation
   let raw = rawBlow(entities, registry, attackerId, isLauncherMelee ? null : w, atkDamage, atkType);
   if (charge !== undefined) raw *= charge.times;
+  // 18 § Great beasts, The ground a beast keeps: one let be drives off, and holds back.
+  if (isQuiet(entities.get(attackerId, C.Hostile))) raw *= BEAST_HOLDS_BACK_PERCENT / 100;
 
   // 25 § Enchantments in combat: `damage_percent`, and what the weapon has against the target's kind
   // (`vs_deep_percent`, a killer's `vs_kind_percent`), add to the blow before armor; `armor_percent`

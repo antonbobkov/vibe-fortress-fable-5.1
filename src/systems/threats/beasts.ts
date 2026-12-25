@@ -13,9 +13,7 @@ import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import type { Edge, EntityId, MovementClass, TileIndex } from '@core/types';
-import { APPROACH_RADIUS, TERRITORY_RADIUS } from '@systems/animals/constants';
 import type { BuildingsReader } from '@systems/buildings/reader';
-import { chargeOf } from '@systems/combat/charge';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { rangeOf, strikeTile } from '@systems/combat/threats';
 import { moverOf } from '@systems/dwarves/shut-away';
@@ -26,12 +24,13 @@ import { chebyshevDist, findCombatTarget, fortressTargets, hearthGoalTarget, isA
 import { burnIt, findBurn, flies, flyHome, goTo, hanging, hunted, landingTile, perchTile, skyGround } from './beast-air';
 import { BEAST_AIMS, beastSated, inOpen, note, standFor, type Beast, type BeastAim } from './beast-aims';
 import { chill, thaw, waterside } from './beast-cold';
+import { groundRadius, inDefence, lettingBe } from './beast-ground';
 import { dwarfGone, lookedAt, markDwarf, MARKED, seek, stillHere } from './beast-marked';
 import { byNight, hides, turnIn, turningTick } from './beast-nights';
 import { smoulder, sow } from './beast-root';
 import { breakWork, findWork } from './beast-works';
 import { BEAST_KIND, greatBeastRow, type BeastState, type GreatBeastRow } from './beast-schedule';
-import { BEAST_BITE_TICKS, BEAST_CHARGE_GROUND, BEAST_CHASE_TICKS, BEAST_GOES_HOUR, BEAST_GROUND_LIMIT, BEAST_HOP_TICKS, BEAST_LOOK_TICKS, SHUT_DOOR_SEARCH } from './constants';
+import { BEAST_BITE_TICKS, BEAST_CHASE_TICKS, BEAST_DEFENCE_TICKS, BEAST_GOES_HOUR, BEAST_GROUND_LIMIT, BEAST_HOP_TICKS, BEAST_LOOK_TICKS, SHUT_DOOR_SEARCH } from './constants';
 import { findEdgeTiles } from './parties';
 import { withWayToWagon } from './way';
 import { burns } from './wreck';
@@ -286,7 +285,7 @@ export function beastThink(id: EntityId, H: Hostile, P: Party, pos: TileIndex, c
   }
   if (visit.engaged !== undefined) {
     if (fight(b, targets)) return;
-  } else if (quarrel(b, species?.temper ?? 'neutral', targets)) return;
+  } else if (quarrel(b, targets)) return;
   else if (row.asleep === 'night' && P.state === 'loiter' && visit.prey === undefined && night(ctx)) {
     if (H.behaviorState !== 'asleep') ctx.world.services.movement?.stopWalking(id);
     H.behaviorState = 'asleep';
@@ -525,41 +524,40 @@ function comeDownOn(b: Beast, target: FortressTarget, range: number, targets: re
   if (combat?.targetOf(id) !== target.id) combat?.setTarget(id, target.id);
 }
 
-/** The tiles round it in which a beast let be turns on someone, by its temper (08 § Wild behavior); a neutral one on nobody. */
-const TEMPER_RADIUS: Readonly<Record<string, number>> = { territorial: TERRITORY_RADIUS, aggressive: APPROACH_RADIUS };
-
 /**
- * One with a temper for it goes for whoever comes near it under the open sky, and lets go of them once they are
- * out of its ground or under a roof. While it holds a quarry it is a foe like any other; a neutral one never is.
+ * One with a temper for it goes for whoever comes on the ground it keeps under the open sky, and lets go of them once
+ * they are off it, under a roof or down, or a blow of its own has gone home. It is no fight: it stays `quiet`, so only
+ * the one it goes for minds it. A neutral one goes for nobody.
  */
-function quarrel(b: Beast, temper: string, targets: readonly FortressTarget[]): boolean {
+function quarrel(b: Beast, targets: readonly FortressTarget[]): boolean {
   const { ctx, id, H, P, visit, pos } = b;
   const { entities, map } = ctx.world;
-  // A charge needs room: one that has it minds a wider ground (08 § Habits, `charge`).
-  const radius = temper === 'territorial' && chargeOf(ctx.registry, entities.get(id, C.Creature)?.species ?? -1) !== undefined ? BEAST_CHARGE_GROUND : TEMPER_RADIUS[temper] ?? 0;
+  const radius = groundRadius(entities, ctx.registry, id);
   if (radius === 0) return false;
   const combat = ctx.world.services.combat;
   const air = flies(ctx, id);
   const held = combat?.targetOf(id) ?? 0;
+  const ground = held === 0 ? pos : visit.quarrel?.ground ?? pos;
   let target: FortressTarget | null = null;
   let least = Infinity;
-  for (const t of targets) {
+  for (const t of ctx.tick < (visit.calmUntil ?? 0) ? [] : targets) {
     const far = chebyshevDist(pos, t.tile, map);
     // A pastured animal is its food, by the day; a dwarf, or a dog trained for it, is a quarrel.
-    if (!t.dwarf && !t.guard) continue;
+    if ((!t.dwarf && !t.guard) || far >= least || !inOpen(ctx, t.tile)) continue;
     // One that flies comes down to whoever goes for it under arms: a squad need not climb to its perch.
-    if (!inOpen(ctx, t.tile) || far >= least || far > (t.id === held || (air && hunted(ctx, id, t.id)) ? PERCEPTION_RADIUS : radius)) continue;
+    if (air && hunted(ctx, id, t.id) ? far > PERCEPTION_RADIUS : chebyshevDist(ground, t.tile, map) > radius) continue;
     if (strikeTile(ctx.readers, entities, id, pos, t.tile) < 0 || !ctx.readers.pathing.lineOfSight(pos, t.tile)) continue;
     target = t;
     least = far;
   }
   if (target === null) {
     if (held !== 0) combat?.clearTarget(id);
+    if (visit.quarrel !== undefined && ctx.tick - visit.quarrel.last <= BEAST_DEFENCE_TICKS) lettingBe(ctx, id, targets);
     delete visit.landing;
     H.quiet = true;
     return false;
   }
-  delete H.quiet;
+  visit.quarrel = { ground, last: ctx.tick };
   if (air) comeDownOn(b, target, rangeOf(ctx.world.entities, ctx.registry, id) ?? 1, targets);
   else if (held !== target.id) combat?.setTarget(id, target.id);
   H.behaviorState = 'attack';
@@ -567,7 +565,7 @@ function quarrel(b: Beast, temper: string, targets: readonly FortressTarget[]): 
   return true;
 }
 
-/** The fortress has struck it, by a blow, a shot, a spell or a trap (`by` 0): it is let be no more. */
+/** The fortress has struck it, by a blow, a shot, a spell or a trap (`by` 0): it is let be no more, unless the blow was struck {@link inDefence}. */
 export function engageBeast(ctx: TickContext, beast: EntityId, by: EntityId): void {
   const { entities } = ctx.world;
   const H = entities.get(beast, C.Hostile);
@@ -576,6 +574,7 @@ export function engageBeast(ctx: TickContext, beast: EntityId, by: EntityId): vo
   const P = entities.get(H.partyId, C.Party);
   const visit = P?.beast;
   if (P === undefined || visit === undefined || P.state === 'gone') return;
+  if (visit.engaged === undefined && inDefence(ctx, beast, by)) return;
   delete H.quiet;
   // One that flies goes under no roof, whoever strikes it.
   if (!flies(ctx, beast)) delete H.outdoors;
