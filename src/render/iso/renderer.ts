@@ -39,6 +39,7 @@ import { outdoorSteps } from './light';
 import { drawBuildings } from './layers/buildings';
 import { beastMarkTiles, damTiles, drawBeastMarks, drawDam, drawNest, nestTiles } from './layers/beast-marks';
 import { creatureTiles, drawCreatures } from './layers/creatures';
+import { drawDress, dressTiles } from './layers/dress';
 import { drawEffects, drawStains, effectTiles } from './layers/effects';
 import { drawBlockFire, drawFluids, fluidTiles } from './layers/fluids';
 import { drawItems, drawItemsOver, movingItemTiles } from './layers/items';
@@ -210,11 +211,15 @@ const ITEMS_OVER = TileLayer.Plant + 0.75;
 const NEST_IN = TileLayer.Plant + 0.5;
 const MARKS_OVER = TileLayer.Creature + 0.5;
 
+/** What a place of a tale is dressed with (`layers/dress.ts`), under the items. */
+const DRESS_ON = TileLayer.Overlay + 0.5;
+
 /** The static layers in 23's within-tile order, with their place in it. */
 const STATIC_LAYERS: readonly (readonly [number, TileLayerFn])[] = [
   [TileLayer.Terrain, drawTerrain],
   [TileLayer.Fluid, drawFluids],
   [TileLayer.Overlay, drawOverlays],
+  [DRESS_ON, drawDress],
   [TileLayer.Item, drawItems],
   [TileLayer.Building, drawBuildings],
   [TileLayer.Plant, drawPlants],
@@ -229,6 +234,7 @@ const MOVING_LAYERS: readonly (readonly [number, TileLayerFn, MovingTilesFn | 'm
   [TileLayer.Fluid, drawFluids, fluidTiles],
   [TileLayer.Overlay, drawOverlays, overlayTiles],
   [TileLayer.Overlay, drawStains, effectTiles],
+  [DRESS_ON, drawDress, dressTiles],
   [TileLayer.Item, drawItems, movingItemTiles],
   [TileLayer.Building, drawBuildings, 'marked'],
   [TileLayer.Plant, drawPlants, plantTiles],

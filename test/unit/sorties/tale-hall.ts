@@ -18,7 +18,7 @@ export interface Told {
 
 const GREEN: SortieParty = { size: 5, skill: 'green', armour: 'leather', hands: ['medic'], mules: 1 };
 /** Three fights worth telling: the place taken with one dead, a party that turned back, and one of which nobody came home. */
-export const WON: Told = { party: GREEN, cave: { beast: 'cave_crawler', strength: 7 }, n: 1, turnBack: 2 };
+export const WON: Told = { party: GREEN, cave: { beast: 'cave_crawler', strength: 6 }, n: 1, turnBack: 2 };
 export const TURNED: Told = { party: GREEN, cave: { beast: 'warg', strength: 7 }, n: 1, turnBack: 2 };
 export const LOST: Told = { party: { size: 4, skill: 'green', armour: 'leather' }, cave: { beast: 'cave_crawler', strength: 9 }, n: 1 };
 

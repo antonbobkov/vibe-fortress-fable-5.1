@@ -861,6 +861,13 @@ export class PartyConduct {
     ];
   }
 
+  /** What one is seen to carry, for the picture: a body before all, then the heaviest; 0: nothing. */
+  laden(id: EntityId): EntityId {
+    const { entities } = this.host.game.world;
+    const rank = (it: EntityId): number => (entities.has(it, C.Corpse) ? BODY_WEIGHT * 100 : this.weightOf(it));
+    return this.held(id).sort((a, b) => rank(b) - rank(a) || a - b)[0] ?? 0;
+  }
+
   private weightOf(it: EntityId): number {
     const { world, registry } = this.host.game;
     if (this.caged.has(it)) return CAGED_WEIGHT;

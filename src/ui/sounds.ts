@@ -550,10 +550,10 @@ export class Sounds {
 
   /**
    * Once a frame: `heard` gives the fortress's readers, the map's view (null while a screen covers
-   * it: then only the moments play) and the game's speed, or null before a fortress, when nothing
+   * it: then only the moments play), the game's speed, and whether the moments play at all, or null before a fortress, when nothing
    * plays. It is asked only when a sound could play.
    */
-  update(heard: () => { readonly readers: ReaderSet; readonly view: SoundView | null; readonly speed?: number } | null, settings: SoundSettings): void {
+  update(heard: () => { readonly readers: ReaderSet; readonly view: SoundView | null; readonly speed?: number; readonly moments?: boolean } | null, settings: SoundSettings): void {
     const synth = this.output?.() ?? null;
     const on = settings.sounds && settings.soundVolume > 0;
     if (synth !== null) {
@@ -570,7 +570,7 @@ export class Sounds {
     this.listening = true;
     for (const cue of this.board.frame(synth.now, view.readers, view.view, view.speed ?? 1)) {
       const def = this.defs.get(cue.id);
-      if (def === undefined) continue;
+      if (def === undefined || (cue.moment === true && view.moments === false)) continue;
       this.play(synth, def, cue.gain, cue.pan, cue.moment === true);
       // 26 § Ducking: an alarm brings the music, the world and the ambience down under it.
       if (cue.duck === true) synth.duck?.(AUDIO_DUCK_GAIN, AUDIO_DUCK_HOLD_S, AUDIO_DUCK_RELEASE_S);

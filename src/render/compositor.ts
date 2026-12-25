@@ -511,7 +511,7 @@ export class Compositor {
     cell = this.fluidOver(cell, i);
     cell = this.buildingOver(cell, i);
     const item = scene.items(i);
-    cell = this.itemOver(cell, item);
+    cell = item === null && scene.dressed ? this.dressOver(cell, i) : this.itemOver(cell, item);
     const creatures = this.inTurn(scene.creatures(i));
     const creature = creatures.length > 0;
     const glow = scene.glow(i);
@@ -571,6 +571,12 @@ export class Compositor {
     const seen = creatures.length > 0 ? (creatures[this.scene.cycle(creatures.length)] as SceneCreature) : null;
     if (seen !== null) cell = this.creatureCell(cell, seen, creatures.length === 1);
     return this.artifactOver(cell, item, seen, creatures);
+  }
+
+  /** What a tale's place is dressed with (`scene/dress.ts`), where nothing else lies. */
+  private dressOver(cell: Cell, i: TileIndex): Cell {
+    const sign = this.scene.dressAt(i).find((thing) => thing.glyph !== undefined)?.glyph;
+    return sign === undefined ? cell : { ...cell, glyph: this.glyphOf(sign[0]), fg: this.palette.color(sign[1]) };
   }
 
   /** `terrainCell(i)`: the scene's terrain (kind, finish, flags, material) as a glyph and colours. */
