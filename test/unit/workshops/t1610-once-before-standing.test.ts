@@ -95,4 +95,35 @@ describe('T-1610 a once order comes before a standing one', () => {
     order(w, shop, { recipeId: 'make_door_wood', mode: 'once', remaining: 20 });
     expect(atWork(w, shop)).toBe('make_door_wood');
   });
+
+  it('beds ordered once do not keep the table from a kitchen that waits for it, nor go round it past the chairs', () => {
+    const { w, shop } = hall('carpenter', 2);
+    order(w, shop, { recipeId: 'make_chair_wood', mode: 'maintain', threshold: 1 });
+    order(w, shop, { recipeId: 'make_table_wood', mode: 'maintain', threshold: 2 });
+    order(w, shop, { recipeId: 'make_door_wood', mode: 'once', remaining: 10 });
+    // No site waits: what is ordered once goes first.
+    expect(atWork(w, shop)).toBe('make_door_wood');
+    const site = { type: 'PlaceBuilding', buildingType: 'kitchen', origin: w.index(24, 15, Z), orientation: 0 } as const;
+    expect(w.game.world.applyCommand(site)).toEqual({ ok: true });
+    const made = (recipe: string): number => w.events('ItemCrafted').filter((e) => e['recipeId'] === recipe).length;
+    w.until(() => made('make_table_wood') === 1, 2 * TICKS_PER_DAY);
+    expect(made('make_chair_wood')).toBe(1);
+    expect(made('make_door_wood')).toBeLessThanOrEqual(1);
+    // The kitchen has its table: the doors go on, before the second table.
+    w.until(() => made('make_door_wood') >= 3, 2 * TICKS_PER_DAY);
+    expect(made('make_table_wood')).toBe(1);
+  }, 120_000);
+
+  it('a standing order lower in the list that keeps its place is not passed by way of one above it', () => {
+    const { w, shop } = hall('carpenter', 7, 6);
+    order(w, shop, { recipeId: 'make_barrel', mode: 'maintain', threshold: 5 });
+    order(w, shop, { recipeId: 'make_chair_wood', mode: 'maintain', threshold: 1 });
+    order(w, shop, { recipeId: 'make_door_wood', mode: 'once', remaining: 20 });
+    expect(atWork(w, shop)).toBe('make_barrel');
+    expect(w.game.world.applyCommand({ type: 'ReorderWorkOrder', workshopId: shop, from: 1, to: 0 })).toEqual({ ok: true });
+    const recipes = w.game.registry.table('recipes');
+    expect(orders(w, shop).map((o) => recipes.byIndex(o.recipe)?.id)).toEqual(['make_chair_wood', 'make_barrel', 'make_door_wood']);
+    w.until(() => w.events('ItemCrafted').length >= 3, 3 * TICKS_PER_DAY);
+    expect(w.events('ItemCrafted').map((e) => e['recipeId'])).not.toContain('make_door_wood');
+  }, 120_000);
 });

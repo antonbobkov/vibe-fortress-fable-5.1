@@ -403,6 +403,8 @@ describe('T-M1-14 announcements', () => {
         ImmigrationSkipped: 'note',
       TrapJammed: 'alert',
       TrapSpent: 'note',
+      // T-1608: 19 § Levers (a pull that moved nothing).
+      LeverIdle: 'note',
       CreatureCaged: 'alert',
       // T-M6-16: 18 § Registrations and 24 § Announcements.
       ThreatWarning: 'alert',

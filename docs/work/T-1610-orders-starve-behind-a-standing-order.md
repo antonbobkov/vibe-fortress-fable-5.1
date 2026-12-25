@@ -27,3 +27,16 @@ Load `28-y4-wi13` in `out/t-playtest-40-saves/` and open Orders [o].
 ## Done when
 
 In the save, the eight fine meals are cooked within a few days with no change to the list, or the page says why they are not.
+
+## Decision
+
+- **A `once` order goes before a standing one that is no more urgent** ([12](../02-systems/12-workshops-and-professions.md) § Work orders, *Turns*), not only one of the same priority: with the same number alone, a player who made the fine meals *more* urgent would have put them behind the easy ones again. A more urgent standing order keeps its place. It holds between the workshop's own orders and the global ones too: every order of the save's hall was a global one.
+- **What the hall lives by keeps its place.** The case is real in the carpenter's and the still: twenty doors ordered once under "≥5 Barrel" stop the brewing, and "×5 Distil spirits" under "≥80 Brew drink" drinks up what is left. With less than `HALL_SHORT_DAYS` (7) days of food, or of drink, a standing order for it (for drink, its barrels too) lets only `once` orders for the same go before it. At a kitchen any meal is food, so a feast's meals go first in a hungry hall as well.
+- **The status line.** After a day "queued" becomes "behind Easy meal", and in full "Behind ≥30 Easy meal for 12 days, not full yet. [S-↑] moves it up." A standing order behind a `once` one is not helped by moving, so it says "A once order goes first: [p] priority." The wait is kept on the order (`waitingSince`), so it is there after a load.
+- **Found on the way.** A global order at work read "queued" once an earlier global order had finished (its job was looked up by its place, not its serial). Mended.
+- **Left out:** the key on the feast's page. It has to choose the recipe the hall knows, how many batches, and chairs or tables for the seats, and to count what is ordered already, which is not small. An order added from the Orders panel now goes first by itself.
+
+## Measured
+
+- `28-y4-wi13`, twelve days on, nothing changed in the list: before, no fine meal; after, the first are cooked in the first day and five of the eight orders (30 meals) in three days. Food to be had on the last day 334 before and 343 after, drink 161 and 179, population 60 in both.
+- Three scripted years, one run each before (c9c7b15f7) and after: `p0-5` (peril 0) eats and drinks the same (2,609 and 2,608 meals, 4,182 and 4,185 drinks), 67 dwarves and no death in both. `p2-4` (peril 2) went from 1 death to 6, from 67 dwarves to 50, with as many meals and drinks a dwarf and day (0.21, 0.34); nobody died of hunger or thirst, and drink never ran out. Four of the six fell to a wolf pack on days 54 to 57 that the other run did not meet. The four shifts of an earlier sweep (51665227975) had 0 to 3 deaths and 62 to 66 dwarves, so this run is below them; one pair cannot tell whether that is chance.

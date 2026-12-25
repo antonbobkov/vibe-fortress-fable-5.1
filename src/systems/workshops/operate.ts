@@ -952,39 +952,63 @@ export class WorkshopOperator {
 
   /**
    * `12` § Work orders, Turns: the orders a workshop works at, in the order it looks at them: its own
-   * list, then the global orders of its kind, but a `once` order goes before the first standing one
-   * above it that is no more urgent, unless that one keeps its place ({@link feeds}).
+   * list, then the global orders of its kind, but a `once` order goes up past the standing ones above
+   * it that are no more urgent, as far as one that keeps its place ({@link keepsPlace}).
    */
   private turns(id: EntityId, ws: Workshop): Turn[] {
     const type = this.typeOf(id);
     const list = [...ws.orders.map((order, index) => ({ order, index, global: false })), ...this.globalOrders.map((order, index) => ({ order, index, global: true }))]
       .filter(({ order }) => this.recipe(order.recipe)?.workshop === type);
-    if (!list.some(({ order }) => order.mode === 'maintain') || !list.some(({ order }) => order.mode === 'once')) return list;
     const out: Turn[] = [];
-    const placed = new Set<Turn>();
-    list.forEach((turn, k) => {
-      if (placed.has(turn)) return;
-      if (turn.order.mode === 'maintain') {
-        const once = list.slice(k + 1).filter((t) => t.order.mode === 'once' && t.order.priority <= turn.order.priority && !placed.has(t));
-        const need = once.length === 0 ? null : this.shortOf(this.recipe(turn.order.recipe) as RecipeRow);
-        for (const t of once) {
-          if (need !== null && !this.feeds(this.recipe(t.order.recipe) as RecipeRow, need)) continue;
-          placed.add(t);
-          out.push(t);
+    const keeps = new Map<Turn, (once: RecipeRow) => boolean>();
+    for (const turn of list) {
+      let at = out.length;
+      if (turn.order.mode === 'once') {
+        const once = this.recipe(turn.order.recipe) as RecipeRow;
+        for (; at > 0; at -= 1) {
+          const above = out[at - 1] as Turn;
+          if (above.order.mode !== 'maintain' || above.order.priority < turn.order.priority) break;
+          let keep = keeps.get(above);
+          if (keep === undefined) keeps.set(above, keep = this.keepsPlace(this.recipe(above.order.recipe) as RecipeRow));
+          if (keep(once)) break;
         }
       }
-      out.push(turn);
-    });
+      out.splice(at, 0, turn);
+    }
     return out;
+  }
+
+  /**
+   * `12` § Work orders, Turns: whether a standing order of this recipe keeps its place before a `once`
+   * order of another: it is against a want of food or drink, or makes what a planned workshop waits for.
+   */
+  private keepsPlace(recipe: RecipeRow): (once: RecipeRow) => boolean {
+    const need = this.shortOf(recipe);
+    if (need !== null) return (once) => !this.feeds(once, need);
+    if (!this.siteWaitsFor(recipe)) return () => false;
+    return (once) => !once.outputs.some((made) => recipe.outputs.some((output) => output.item === made.item));
+  }
+
+  /** Whether a planned workshop waits for something this recipe makes, and the fortress has too few to spare for it. */
+  private siteWaitsFor(recipe: RecipeRow): boolean {
+    const items = this.ctx.registry.table<ItemRow>('items');
+    const made = recipe.outputs.map((output) => items.index(output.item));
+    const board = this.ctx.world.services.jobs as JobBoard;
+    return this.ctx.world.entities.with(C.Building).some((site) => {
+      const b = this.ctx.world.entities.get(site, C.Building) as Building;
+      if ((b.state !== 'planned' && b.state !== 'constructing') || this.row(b).category !== 'workshop') return false;
+      return board.byKey(`build:${site}`)?.inputs.some((input) => input.reserved.length === 0 && input.delivered.length === 0 &&
+        input.filter.types?.some((type) => made.includes(type)) === true && this.items.countAvailable(input.filter) < input.count) === true;
+    });
   }
 
   /**
    * Whether a recipe gives the hall more to eat, or to drink: a drink, or the container a drink is
    * brewed into; but not one that takes the drink it makes from other drink (spirits).
    */
-  private feeds(recipe: RecipeRow, need: 'food' | 'drink'): boolean {
+  private feeds(recipe: RecipeRow, need: 'hunger' | 'thirst'): boolean {
     const items = this.ctx.registry.table<ItemRow>('items');
-    if (need === 'food') return recipe.outputs.some((output) => items.byId(output.item)?.edible === true);
+    if (need === 'hunger') return recipe.outputs.some((output) => items.byId(output.item)?.edible === true);
     if (recipe.inputs.some((input) => input.match.split('|').some((id) => items.byId(id)?.drinkable === true))) return false;
     return recipe.outputs.some((output) => {
       const row = items.byId(output.item);
@@ -999,19 +1023,20 @@ export class WorkshopOperator {
     if (this.drinkContainerCache?.recipes === this.recipes.size) return this.drinkContainerCache.classes;
     const items = this.ctx.registry.table<ItemRow>('items');
     const classes = new Set<string>();
-    for (const recipe of this.recipes.values()) {
+    for (const id of Array.from(this.recipes.keys()).sort()) {
+      const recipe = this.recipes.get(id) as RecipeRow;
       if (recipe.container !== undefined && recipe.outputs.some((output) => items.byId(output.item)?.drinkable === true)) classes.add(recipe.container);
     }
     this.drinkContainerCache = { recipes: this.recipes.size, classes };
     return classes;
   }
 
-  /** What the hall has under `HALL_SHORT_DAYS` days of and this recipe gives it: its standing order keeps its place. */
-  private shortOf(recipe: RecipeRow): 'food' | 'drink' | null {
+  /** What this recipe is against, food or drink, when the hall has under `HALL_SHORT_DAYS` days of it: its standing order keeps its place. */
+  private shortOf(recipe: RecipeRow): 'hunger' | 'thirst' | null {
     if (!this.ctx.readers.has('10')) return null;
     const mouths = this.ctx.readers.of<{ population(): number }>('10').population() * HALL_SHORT_DAYS;
-    if (this.feeds(recipe, 'food') && this.items.countAvailable({ edible: true }) * FOOD_KEPT_DAYS_PER_UNIT < mouths) return 'food';
-    if (this.feeds(recipe, 'drink') && this.items.countAvailable({ drinkable: true }) * FOOD_KEPT_DRINK_DAYS_PER_UNIT < mouths) return 'drink';
+    if (this.feeds(recipe, 'hunger') && this.items.countAvailable({ edible: true }) * FOOD_KEPT_DAYS_PER_UNIT < mouths) return 'hunger';
+    if (this.feeds(recipe, 'thirst') && this.items.countAvailable({ drinkable: true }) * FOOD_KEPT_DRINK_DAYS_PER_UNIT < mouths) return 'thirst';
     return null;
   }
 

@@ -38,6 +38,8 @@ function jeweler(seed: string, glow: number, ruby: number, orders: Record<string
 }
 
 const CUT_ANY = { recipeId: 'cut_gem', mode: 'maintain', threshold: 30 };
+/** More urgent than the lamps, so it keeps its place before their `once` order (T-1610). */
+const CUT_FIRST = { ...CUT_ANY, priority: 4 };
 const LAMPS = { recipeId: 'make_glowstone_lamp', mode: 'once', remaining: 2 };
 
 describe('T-791 the jeweler leaves the lamp\'s glowstone', () => {
@@ -50,7 +52,7 @@ describe('T-791 the jeweler leaves the lamp\'s glowstone', () => {
   });
 
   it('while the lamp waits for its stone block, the cut-gem order waits too and the workshop says why', () => {
-    const f = jeweler('t791-wait', 2, 0, [CUT_ANY, LAMPS], 0);
+    const f = jeweler('t791-wait', 2, 0, [CUT_FIRST, LAMPS], 0);
     f.w.step(600);
     expect(f.count('rough_gem', 'glowstone')).toBe(2);
     expect(f.reason('cut_gem')).toBe(KEPT_REASON);
@@ -68,7 +70,7 @@ describe('T-791 the jeweler leaves the lamp\'s glowstone', () => {
   });
 
   it('a cut-gem order that names glowstone still cuts it: rough is a lamp, cut is a staff stone', () => {
-    const f = jeweler('t791-named', 2, 0, [{ ...CUT_ANY, materialFilter: 'glowstone' }, LAMPS]);
+    const f = jeweler('t791-named', 2, 0, [{ ...CUT_FIRST, materialFilter: 'glowstone' }, LAMPS]);
     expect(f.reason('cut_gem', 'glowstone')).toBeNull();
     f.w.step(1500);
     expect(f.count('cut_gem', 'glowstone')).toBeGreaterThanOrEqual(1);
