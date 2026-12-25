@@ -11,7 +11,7 @@
  * with a siege on its way, every squad Active and on pursue, for `OWN_DAYS` days; each play burns another number of
  * draws first. `OWN_CASES`: `now` the game as it is; `off` the hall's archers shoot carelessly past a comrade in a melee as well;
  * `past` they do so past one who stands behind the target; `spare` a raid's archers never do; `cap0` any
- * number strike from one tile (16 § Attack cooldown) and nobody goes round, `round0` nobody goes round, `round12` they do within 12 steps.
+ * number strike from one tile (16 § Attack cooldown) and nobody goes round, `round0` nobody goes round, `round12` they do within 12 steps, `room2` to a tile with fewer than two of their side.
  * `OWN_THREATS`: the raid, `peril-size` as the game's own gear and roles make it (default `2-20`). One JSON row a trial in `out/own-arrows.jsonl`.
  */
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
@@ -51,6 +51,7 @@ vi.mock('@systems/combat/go-round', async (original) => {
     override step(...args: Parameters<InstanceType<typeof real.GoRound>['step']>): number {
       if (rule.name === 'cap0' || rule.name === 'round0') return -1;
       if (/^round\d+$/.test(rule.name)) args[7] = Number(rule.name.slice(5));
+      if (/^room\d+$/.test(rule.name)) args[8] = Number(rule.name.slice(4));
       return super.step(...args);
     }
   }

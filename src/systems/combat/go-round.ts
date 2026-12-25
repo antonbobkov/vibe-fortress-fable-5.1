@@ -35,7 +35,7 @@ export class GoRound {
    * The next tile on `id`'s way from `from` to the nearest tile beside `target` (on `to`, his level) with fewer than
    * `STRIKERS_PER_TILE` of its side, at most `steps` steps off; -1 where there is none, or where nobody needs one.
    */
-  step(ctx: TickContext, id: EntityId, from: TileIndex, target: EntityId, to: TileIndex, targetOf: TargetOf, moverOf: () => MoverOptions | undefined, steps = GO_ROUND_STEPS): TileIndex {
+  step(ctx: TickContext, id: EntityId, from: TileIndex, target: EntityId, to: TileIndex, targetOf: TargetOf, moverOf: () => MoverOptions | undefined, steps = GO_ROUND_STEPS, room = STRIKERS_PER_TILE): TileIndex {
     const entities = ctx.world.entities as EntityStore;
     const creature = entities.get(id, C.Creature);
     if (creature === undefined) return -1;
@@ -53,7 +53,7 @@ export class GoRound {
     if (ways === undefined) this.ways.set(key, (ways = waysFrom(ctx, id, from, ground, moverOf(), steps)));
     for (const { tile, first } of ways) {
       const there = ground.ring.get(tile) ?? 0;
-      if (there >= STRIKERS_PER_TILE) continue;
+      if (there >= room) continue;
       ground.ring.set(tile, there + 1);
       return first;
     }
