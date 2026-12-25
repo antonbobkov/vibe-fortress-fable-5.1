@@ -18,7 +18,7 @@ import { Designation, TileFlag } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
 import { ARTIFACT_STREAMS } from '@systems/items/artifacts';
-import { cavernAt, TerrainCore, type BlastCharge } from './api';
+import { CAVERN_BANDS, CAVERN_GROUND_BELOW, cavernOver, TerrainCore, type BlastCharge } from './api';
 import {
   applyConfirmBarrow, applyConfirmDeepsilver, applyConfirmIgnite,
   applyDesignate,
@@ -273,7 +273,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     if (grove.length === 0 && [1, 2, 3].every((c) => core.cavernBreached[c - 1] !== true || core.brinks.includes(c))) return;
     for (const [id, , to] of moves) {
       if (to < 0 || !core.isFortressCreature(id) || !ctx.world.entities.has(id, C.Skills)) continue;
-      const cavern = cavernAt(map.zOf(to));
+      const cavern = cavernOver(map, to);
       if (cavern > 0 && core.cavernBreached[cavern - 1] === true && !core.brinks.includes(cavern) && cavernFloor(map, to)) {
         core.brinks.push(cavern);
         core.brinks.sort((a, b) => a - b);
@@ -406,17 +406,46 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
 
   /**
    * `03` § Discovery: a breached cavern no walker could enter is open once its floor shares a walker
-   * label with the tile dug beside it (22's labels, exact at the start of the tick): `CavernOpened`.
+   * label with the tile dug beside it (22's labels, exact at the start of the tick): `CavernOpened`. The floor under the
+   * first glimpse is asked for each tick; any other ground of it, as when that floor is a lake's bed, once an hour (T-1663).
    */
   private watchCaverns(ctx: TickContext): void {
     const core = this.core;
     if (!ctx.readers.has('pathing')) return;
     const pathing = ctx.readers.pathing;
+    const hourly = ctx.tick % TICKS_PER_HOUR === 0;
     for (const [cavern, from, to] of core.cavernWatch.slice()) {
-      if (!pathing.reachable(from, to, 'walker')) continue;
+      const tile = pathing.reachable(from, to, 'walker') ? to : hourly ? this.cavernEntered(ctx, cavern, from, to) : -1;
+      if (tile < 0) continue;
       core.cavernWatch.splice(core.cavernWatch.findIndex(([c]) => c === cavern), 1);
-      ctx.emit({ type: 'CavernOpened', cavern, tile: to });
+      ctx.emit({ type: 'CavernOpened', cavern, tile });
     }
+  }
+
+  /**
+   * The first ground of a watched cavern that a walker comes to from the tile it was seen at, or -1: a floor of its band or
+   * under it with the cavern's own air over it. The labels are read first; the ways are searched only once they say yes.
+   */
+  private cavernEntered(ctx: TickContext, cavern: number, from: TileIndex, seen: TileIndex): TileIndex {
+    const core = this.core;
+    const { map } = ctx.world;
+    const { pathing } = ctx.readers;
+    const label = pathing.labelOf(from, 'walker');
+    if (label === 0) return -1;
+    const [low, high] = CAVERN_BANDS[cavern] as readonly [number, number];
+    const level = map.w * map.h;
+    const ground = (t: TileIndex): boolean => core.highFloor(t);
+    let any = false;
+    for (let t = Math.max(0, low - CAVERN_GROUND_BELOW) * level; t < (high + 1) * level && !any; t += 1) any = ground(t) && pathing.labelOf(t, 'walker') === label && cavernOver(map, t) === cavern;
+    if (!any) return -1;
+    const air = core.cavernAir(cavern, seen);
+    const steps = pathing.searchEdges('walker');
+    const met = new Set<TileIndex>([from]);
+    for (const t of met) {
+      if (ground(t) && (air.has(t) || air.has(t + level) || air.has(t + 2 * level))) return t;
+      steps(t, (to) => { met.add(to); });
+    }
+    return -1;
   }
 
   /**

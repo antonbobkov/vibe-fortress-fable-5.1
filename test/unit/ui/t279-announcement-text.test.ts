@@ -24,11 +24,14 @@ function world(seed: string): { w: TestWorld; log: AnnouncementLog } {
   return { w, log };
 }
 
+/** The fields of the taken and the freed (27 § The taken). */
+const ABROAD: Record<string, unknown> = { ransom: true, good: 'drink', material: 'ale', skill: 'cooking', civ: 'hillfolk' };
+
 /** An event with every field of its catalog row filled with a value the announcement can read. */
 function sample(type: EventType, ids: { dwarf: number; beast: number; item: number; tile: number }, keyValue: string | undefined, keyField: string | undefined): GameEvent {
   const event: Record<string, unknown> = { type };
   for (const raw of EVENT_FIELDS[type].split(',')) {
-    const name = raw.replace(/[[\]\s]/g, '').replace(/\{.*$/, '');
+    const name = raw.replace(/[[\]\s?]/g, '').replace(/\{.*$/, '');
     if (name === '') continue;
     if (name === 'itemId') event[name] = ids.item;
     else if (name === 'tile') event[name] = ids.tile;
@@ -43,10 +46,12 @@ function sample(type: EventType, ids: { dwarf: number; beast: number; item: numb
     else if (name === 'missing') event[name] = [{ match: 'cut_gem', count: 1 }];
     else if (name === 'thoughtId') event[name] = registry.table<{ id: string }>('thoughts').ids()[0];
     else if (name === 'id' || /Id$/.test(name)) event[name] = name === 'targetId' || name === 'victimId' || name === 'creatureId' ? ids.beast : ids.dwarf;
-    else if (type === 'PlaceLearned' && name === 'place') event[name] = 'beast_cave:0';
+    else if (type.startsWith('Grudge') && name === 'lines') event[name] = keyValue === 'some' ? [] : [1];
+    else if (/^(PlaceLearned|Sortie|Stray|Grudge|Captive|Ransom|ReprisalOwed|GoblinsQuiet)/.test(type) && name === 'place') event[name] = 'beast_cave:0';
+    else if (/^(Captive|Ransom|StrangerFreed)/.test(type) && name in ABROAD) event[name] = ABROAD[name];
     else if (name === 'inTheWay') event[name] = ids.beast;
     else if (name === 'species' || /Species$/.test(name)) event[name] = 'wolf';
-    else if (/^(count|children|n|amount|delta|tier|size|level|value|total|year|day|daysLeft|hour|tile|diedTick)$/.test(name)) event[name] = 99;
+    else if (/^(count|children|n|amount|delta|tier|size|level|value|total|year|day|daysLeft|hour|tile|diedTick|dueTick|notBefore|until|sent)$/.test(name)) event[name] = 99;
     else event[name] = 'other';
   }
   if (keyField !== undefined) event[keyField] = keyValue;
@@ -64,7 +69,10 @@ describe('T-279 no announcement prints a raw placeholder, an empty hole or a dou
     // A far place is read as the hall has been told of it (27).
     const sorties = w.game.world.scheduler.byId('27') as SortiesSystem;
     const cave = { kind: 'beast_cave', region: 0, grain: 500, name: 'Dun Hollow', travel: 5, beast: 'wolf', goods: [], known: 'scouted', learned: 0, from: 'traders' } as const;
-    sorties.deserialize({ stateVersion: 1, places: [cave] }, {} as InitContext);
+    // The grudge book has a line, and one of whose two things came home this minute.
+    const lost = { kind: 'item', type: 'mug', material: 'silver', count: 1, worth: 40, quality: 1 } as const;
+    const grudges = { lines: [{ id: 1, kind: 'theft', place: 'beast_cave:0', tick: 0, things: [{ ...lost }] }, { id: 2, kind: 'theft', place: 'beast_cave:0', tick: 0, things: [{ ...lost }, { ...lost, home: w.game.tick }] }] };
+    sorties.deserialize({ stateVersion: 1, places: [cave], grudges } as Parameters<SortiesSystem['deserialize']>[0], {} as InitContext);
     const checked = new Set<string>();
     for (const { type, spec } of w.game.world.registrations.announcements) {
       const values: (string | undefined)[] = spec.keyField === undefined ? [undefined]

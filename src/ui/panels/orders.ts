@@ -29,6 +29,7 @@ import {
 } from '../constants';
 import { inputStep } from '../input-step';
 import { jobLabor, jobWait } from '../job-wait';
+import { buildCostText, onlyTraded, tradedText } from '../workshop-cost';
 import { alternativesName, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, lackItemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
@@ -873,7 +874,7 @@ export class OrdersPanel {
     if (after !== null) { ctx.notice?.(s.get('ui.study.after', { study: after.name })); return null; }
     const cmd: Command = { type: 'AddWorkOrder', workshopId: p.workshopId, order: { studyId: study.id, priority: PRIORITY_DEFAULT } };
     ctx.submit(cmd);
-    ctx.notice?.(s.get('ui.study.ordered', { study: studyName(ctx, study), where: this.whereName(ctx, p.workshopId, recipe) }));
+    ctx.notice?.(studyOrdered(ctx, study, this.whereName(ctx, p.workshopId, recipe)));
     const back = p.fromWorkshop && ctx.readers.entities.has(p.workshopId, C.Workshop);
     this.added = { workshopId: p.workshopId, recipeId: recipe.id };
     this.selectAdded = !back;
@@ -1330,7 +1331,7 @@ export class OrdersPanel {
     const cmd: Command = { type: 'AddWorkOrder', workshopId: id, order: { studyId: study.row.id, priority: PRIORITY_DEFAULT } };
     ctx.submit(cmd);
     this.added = { workshopId: id, recipeId: study.trial.id };
-    ctx.notice?.(s.get('ui.study.ordered', { study: studyName(ctx, study.row), where: buildingName(ctx, id) }));
+    ctx.notice?.(studyOrdered(ctx, study.row, buildingName(ctx, id)));
     return cmd;
   }
 
@@ -1778,7 +1779,7 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
       }
       const recipe = row.recipe;
       // A twin whose note is its missing workshop ("· no forge") is named by that note alone.
-      const named = `${row.recipe.name}${twins.has(recipe.name) && panel.rank(ctx, recipe) !== 2 ? ` · ${workshopOf(recipe)}` : ''}`;
+      const named = `${oreGives(ctx, row.recipe)}${twins.has(recipe.name) && panel.rank(ctx, recipe) !== 2 ? ` · ${workshopOf(recipe)}` : ''}`;
       const dot = (): string => (panel.makeable(ctx, recipe) ? '●' : '○');
       const text = (): string => {
         const full = panel.pickerNote(ctx, recipe);
@@ -1884,7 +1885,9 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
   // and they are folded to their rule's line until it is clicked.
   const foot = gfx ? 1 : 0;
   const standingRows = gfx && !panel.standingOpen ? 0 : STANDING_ORDERS.length;
-  const height = Math.max(3, rect.rows - 1 - 7 - 1 - standingRows - foot);
+  // T-1662: a workshop's study goes on to say what the workshop itself takes: its lines past the first come off the list.
+  const about = studyAbout(ctx, panel, width);
+  const height = Math.max(3, rect.rows - 1 - 7 - 1 - standingRows - foot - Math.max(0, about.length - 1));
   if (rows.length === 0) {
     const top = panel.workshopId === 0 ? rect.row + 1 : rect.row + 2;
     if (panel.workshopId !== 0) separator(s, col, rect.row + 1, width, buildingName(ctx, panel.workshopId));
@@ -1945,7 +1948,8 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
     if (study !== undefined && selected.kind === 'live') {
       // A study's order (12 § Studies): its points and its trial, then its priority, removal and place.
       const order = selected.entry.order;
-      label(s, col, row + 2, strings.get('ui.orders.study_line', { stuff: trialText(ctx.registry, strings, study.trial) }), { fg: t.dim, width, keys: false });
+      about.forEach((line, k) => label(s, col, row + 2 + k, line, { fg: t.dim, width }));
+      row += about.length - 1;
       actionRow(s, col, row + 3, width, [{ text: strings.get('ui.orders.priority', { n: order.priority }), run: () => panel.nextPriority(ctx) }]);
       actionRow(s, col, row + 5, width, [
         { text: strings.get('ui.orders.actions.remove'), run: () => panel.remove(ctx) },
@@ -2128,7 +2132,12 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   said.forEach((line, n) => label(s, col, top + n, line, { fg: t.dim, width, keys: false }));
   const rule = Math.max(rect.row + 3, top + said.length);
   separator(s, col, rule, width, strings.get('ui.workshop.recipes'));
-  const foot = rect.row + rect.rows - WORKSHOP_FOOT_ROWS - (studying ? WORKSHOP_STUDY_ROWS : 0);
+  // The chosen study: what it opens, what a trial costs and how many its likely worker still needs. A long one takes its rows off the list.
+  const chosen = studying ? panel.selectedStudy(ctx, id) : undefined;
+  const about = chosen === undefined ? [] : wrapText(studyExplain(ctx, chosen), width, WORKSHOP_STUDY_EXPLAIN_MAX);
+  const aboutRows = Math.max(WORKSHOP_STUDY_EXPLAIN, about.length);
+  // Under it, the row of `[t]`.
+  const foot = rect.row + rect.rows - WORKSHOP_FOOT_ROWS - (studying ? aboutRows + 1 : 0);
   const grouped = panel.workshopGroups(ctx, id);
   const ordered = grouped.flatMap((row) => 'recipe' in row ? [row.recipe] : []);
   const stateList = panel.workshopList(id);
@@ -2143,7 +2152,7 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
     const can = r.runnable;
     const text = (): string => {
       const note = can ? '' : shared !== null ? shared.short : chainNote(ctx, recipe, r.reason);
-      return `${can ? '●' : '○'} ${recipe.name}${note === '' ? '' : ` ${note}`}`;
+      return `${can ? '●' : '○'} ${oreGives(ctx, recipe)}${note === '' ? '' : ` ${note}`}`;
     };
     if (!graphics) return { text, fg: can ? t.good : t.dim };
     const memo = new Map<number, RecipeCard>();
@@ -2151,7 +2160,7 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
       let found = memo.get(cols);
       if (found === undefined) {
         const full = can ? '' : chainNote(ctx, recipe, r.reason);
-        found = recipeCard(ctx, recipe, can, text(), `${can ? '●' : '○'} ${recipe.name}${full === '' ? '' : ` ${full}`}`, cols);
+        found = recipeCard(ctx, recipe, can, text(), `${can ? '●' : '○'} ${oreGives(ctx, recipe)}${full === '' ? '' : ` ${full}`}`, cols);
         memo.set(cols, found);
       }
       return found;
@@ -2214,11 +2223,8 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   }
   let actions = foot + 1 + WORKSHOP_ORDER_ROWS;
   if (studying) {
-    // The chosen study: what it opens, what a trial costs and how many its likely worker still needs.
-    const chosen = panel.selectedStudy(ctx, id);
-    const about = chosen === undefined ? [] : wrapText(studyExplain(ctx, chosen), width, WORKSHOP_STUDY_EXPLAIN);
-    about.forEach((line, k) => label(s, col, actions + k, line, { fg: t.dim, width, keys: false }));
-    actions += WORKSHOP_STUDY_EXPLAIN;
+    about.forEach((line, k) => label(s, col, actions + k, line, { fg: t.dim, width }));
+    actions += aboutRows;
     actionRow(s, col, actions, width, [part(strings.get('ui.workshop.new'), 'new'), part(strings.get('ui.workshop.its_orders'), 'orders')]);
     // `[t]` only where something is left to work out.
     actionRow(s, col, actions + 1, width, [...(studies.length === 0 ? [] : [part(strings.get('ui.workshop.study'), 'study')]), part(strings.get('ui.workshop.worker_action'), 'worker')]);
@@ -2235,10 +2241,10 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   label(s, col, actions + 4, why[1] ?? '', { fg: t.alert, width, keys: false });
 }
 
-/** A study's rows under the chosen one's explanation: at most this many. */
+/** The rows kept under a workshop's orders for what the chosen study says. */
 const WORKSHOP_STUDY_EXPLAIN = 4;
-/** Rows a fortress that studies adds under the recipe list: the explanation and the row of `[t]`. */
-const WORKSHOP_STUDY_ROWS = WORKSHOP_STUDY_EXPLAIN + 1;
+/** The most it may take. */
+const WORKSHOP_STUDY_EXPLAIN_MAX = 9;
 
 /**
  * The Workshop panel's "To work out" (12 § Studies, `panels.md` § Workshop): a heading, then each study
@@ -2309,7 +2315,24 @@ export function studyExplain(ctx: PanelContext, study: WorkshopStudy): string {
   const where = study.view.orderedAt === null ? '' : ` ${s.get('ui.study.ordered_at', {
     workshop: study.view.orderedAt === 0 ? s.get('ui.orders.group.global') : buildingName(ctx, study.view.orderedAt), points: study.view.points, size: study.view.size })}`;
   const after = study.after === null ? '' : ` ${s.get('ui.study.after', { study: study.after.name })}`;
-  return `${opens} ${cost}${after}${where}`;
+  const built = study.row.workshop === undefined ? '' : ` ${buildCostText(ctx, study.row.workshop)}`;
+  return `${opens} ${cost}${built}${after}${where}`;
+}
+
+/** What the chosen order of a study says of it, wrapped: its trial, and for a workshop's study what the workshop is built of; none for any other order. */
+function studyAbout(ctx: PanelContext, panel: OrdersPanel, width: number): string[] {
+  const selected = panel.selectedRow(ctx);
+  const study = selected?.kind === 'live' ? panel.studyOf(ctx, selected.entry.order.recipe) : undefined;
+  if (study === undefined) return [];
+  const built = study.workshop === undefined ? '' : ` ${buildCostText(ctx, study.workshop)}`;
+  return wrapText(`${ctx.strings.get('ui.orders.study_line', { stuff: trialText(ctx.registry, ctx.strings, study.trial) })}${built}`, width, WORKSHOP_STUDY_EXPLAIN_MAX);
+}
+
+/** The status row as a study is ordered; for a workshop that wants what only a caravan brings, that too (T-1662). */
+export function studyOrdered(ctx: PanelContext, row: StudyRow, where: string): string {
+  const said = ctx.strings.get('ui.study.ordered', { study: studyName(ctx, row), where });
+  const only = row.workshop === undefined ? null : onlyTraded(ctx, row.workshop);
+  return only === null ? said : `${said} ${ctx.strings.get('ui.study.wants', { item: withArticle(ctx.strings, alternativesName(ctx.registry, only.match, 1, ctx.strings)) })} ${tradedText(ctx, only)}`;
 }
 
 /** The labor of a study's first craft, lower case ("crafts"). */
@@ -2390,6 +2413,18 @@ export function inputIcon(registry: Registry, input: CardInput): IconCell {
   const icon = matchIcon(registry, input.match);
   const colour = inputColour(registry, input);
   return colour === null ? icon : { ...icon, fg: colour };
+}
+
+/** 12 § Player-facing behavior (T-1664): a recipe that smelts an ore says what it gives, "Smelt galena: lead, and now and then silver"; any other is its name. */
+export function oreGives(ctx: PanelContext, recipe: RecipeRow): string {
+  if (!recipe.inputs.some((input) => input.match === 'ore') || recipe.outputs.length === 0) return recipe.name;
+  const materials = ctx.registry.table<{ id: string; name: string }>('materials');
+  const metals = recipe.outputs.map((output) => {
+    const id = (output.material as { readonly fixed?: string } | undefined)?.fixed ?? '';
+    const metal = (materials.has(id) ? materials.byId(id)?.name ?? id : id).toLowerCase();
+    return output.permille === undefined ? metal : ctx.strings.get('ui.recipe.now_and_then', { metal });
+  }).filter((metal) => metal !== '');
+  return metals.length === 0 ? recipe.name : ctx.strings.get('ui.recipe.ore_gives', { recipe: recipe.name, metals: metals.join(', ') });
 }
 
 /**

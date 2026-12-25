@@ -4,8 +4,9 @@
  */
 
 import type { Registry } from '@core/registry';
-import { placeKind, type HeldGood, type PlaceView } from '@systems/sorties';
-import { capitalize, listText, materialItemName, speciesPlural, withArticle } from './messages';
+import type { PocketTaking } from '@core/pocket';
+import { goodWorth, placeKind, SORTIE_DAYS_PER_COST, SORTIE_REACH, type HeldGood, type PlaceView, type SortOfGood } from '@systems/sorties';
+import { capitalize, itemPlural, listText, materialItemName, speciesPlural, withArticle } from './messages';
 import type { Strings } from './strings';
 
 interface NamedRow {
@@ -18,6 +19,39 @@ interface NamedRow {
 /** "3 days to the north-west". */
 export function placeRoad(strings: Strings, place: Pick<PlaceView, 'days' | 'way'>): string {
   return strings.get('ui.sorties.road', { days: place.days, way: strings.get(`ui.sorties.way.${place.way}`) });
+}
+
+/** "8 days SW", for a list's column. */
+export function placeRoadShort(strings: Strings, place: Pick<PlaceView, 'days' | 'way'>): string {
+  return strings.get('ui.sorties.road_short', { days: place.days, way: strings.get(`ui.sorties.way_short.${place.way}`) });
+}
+
+/** Whether a party can walk there: a hall may hear of a place it cannot reach. */
+export function placeTooFar(place: Pick<PlaceView, 'days'>): boolean {
+  return place.days > SORTIE_REACH * SORTIE_DAYS_PER_COST;
+}
+
+/** Days on the road and back, with the day it is there. */
+export function daysOut(days: number): number {
+  return 2 * days + 1;
+}
+
+/** Its mark: its kind's, or the unknown one of a rumour. */
+export function placeSprite(place: PlaceView): string {
+  return `icon:place/${place.known === 'rumoured' ? 'unknown' : place.kind}`;
+}
+
+/** Its letter in glyph mode and the letter's colour: its kind's, or a plain question mark for a rumour. */
+export function placeGlyph(place: PlaceView): { readonly glyph: string; readonly fg: string } {
+  return place.known === 'rumoured' ? { glyph: '?', fg: 'text' } : { glyph: place.glyph, fg: place.fg };
+}
+
+/** What it is and how well the hall knows it: "beast cave, scouted 3 days ago"; a rumour: "only heard of". */
+export function placeStanding(strings: Strings, registry: Registry, place: PlaceView): string {
+  if (place.known === 'rumoured') return strings.get('ui.sorties.only_heard');
+  const kind = placeKind(registry, place.kind).name;
+  if (place.scoutedDays === undefined) return kind;
+  return strings.get(place.scoutedDays === 0 ? 'ui.sorties.kind_scouted_today' : 'ui.sorties.kind_scouted', { kind, days: place.scoutedDays });
 }
 
 /** What the hall calls it: its name, or "a cave" while it is a rumour. */
@@ -45,8 +79,15 @@ export function placeHeldBy(strings: Strings, registry: Registry, place: PlaceVi
   return size === 'one' ? counted(species, 1) : strings.get(`ui.threats.band_${size}`, { civ: speciesPlural(creatures.byId(species)) });
 }
 
+/** As one says it of a hoard: "3 rough emeralds", "12 brimstone"; an ore that no smelter takes is its stone's name alone. */
+export function goodName(strings: Strings, registry: Registry, good: string, material: string, materialId: string, item: NamedRow, n: number): string {
+  if (good === 'rough_gem') return strings.get('ui.sorties.rough', { gem: n === 1 || /[sz]$/.test(material) ? material : itemPlural(material) });
+  if (good === 'ore' && (registry.table<{ id: string; yields?: readonly unknown[] }>('minerals').byId(materialId)?.yields ?? []).length === 0) return material;
+  return materialItemName(material, item, n);
+}
+
 /** One good: "horns" or "an iron pick" of a known place, "5 horns" once scouts have counted; a sort of good a rule makes has words of its own, '' for none. */
-function goodWords(strings: Strings, registry: Registry, good: HeldGood, counted: boolean): string {
+export function placeGoodText(strings: Strings, registry: Registry, good: SortOfGood & Pick<HeldGood, 'count'>, counted: boolean): string {
   if (good.good === undefined) {
     const key = `ui.sorties.good.${good.what}`;
     return strings.has(key) ? strings.get(key) : '';
@@ -55,12 +96,33 @@ function goodWords(strings: Strings, registry: Registry, good: HeldGood, counted
   const beast = good.what === 'animal' ? registry.table<NamedRow>('creatures').byId(good.good) : undefined;
   const item = registry.table<NamedRow>('items').byId(good.good);
   const material = registry.table<NamedRow>('materials').byId(good.material ?? '')?.name ?? '';
-  const words = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good.good : materialItemName(material, item, n);
+  const words = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good.good : goodName(strings, registry, good.good, material, good.material ?? '', item, n);
   return n === 1 ? withArticle(strings, words) : counted ? `${n} ${words}` : words;
 }
 
+/** A good of `RARE_GOODS` as the hall says it: "flux", "salt", "tin", "rubies". */
+export function rareWord(strings: Strings, registry: Registry, good: string): string {
+  if (strings.has(`ui.sorties.rare.${good}`)) return strings.get(`ui.sorties.rare.${good}`);
+  const name = (registry.table<NamedRow>('materials').byId(good)?.name ?? good).toLowerCase();
+  return registry.table('gems').has(good) ? itemPlural(name) : name;
+}
+
+/** The goods a line names before it says "and other things". */
+const TAKINGS_NAMED = 6;
+
+/** What a raid brought: "12 brimstone, 3 ember newts and 7 bones", the dearest lot first; '' for nothing. */
+export function takingsText(strings: Strings, registry: Registry, takings: readonly PocketTaking[]): string {
+  const worth = (t: PocketTaking): number => goodWorth(t, registry) * t.count;
+  const words = [...takings].sort((a, b) => worth(b) - worth(a)).map((t) => placeGoodText(strings, registry, t, true));
+  return listText(strings, words.length > TAKINGS_NAMED ? [...words.slice(0, TAKINGS_NAMED - 1), strings.get('ui.sorties.other_things')] : words, 'and');
+}
+
+/** What it is worth, in marks. */
+export const takingsWorth = (registry: Registry, takings: readonly PocketTaking[]): number =>
+  takings.reduce((sum, t) => sum + goodWorth(t, registry) * t.count, 0);
+
 /** What is said to lie there, the dearest first; '' for a rumour. */
 export function placeGoods(strings: Strings, registry: Registry, place: PlaceView): string {
-  const words = (place.goods ?? []).map((g) => goodWords(strings, registry, g, place.known === 'scouted')).filter((w) => w !== '');
+  const words = (place.goods ?? []).map((g) => placeGoodText(strings, registry, g, place.known === 'scouted')).filter((w) => w !== '');
   return listText(strings, words, 'and');
 }

@@ -61,9 +61,10 @@ function groveOf(readers: ReaderSet): readonly TileIndex[] {
 
 /** The way from one tile to another as a word's key: `north`, `north_east`, …; `here` within `BRINK_HERE` tiles. */
 function wayTo(readers: ReaderSet, from: TileIndex, to: TileIndex): string {
-  const map = readers.map;
-  const dx = map.xOf(to) - map.xOf(from);
-  const dy = map.yOf(to) - map.yOf(from);
+  const a = readers.map.unpack(from);
+  const b = readers.map.unpack(to);
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
   if (Math.max(Math.abs(dx), Math.abs(dy)) <= BRINK_HERE) return 'here';
   const ns = Math.abs(dy) * 2 > Math.abs(dx) ? (dy < 0 ? 'north' : 'south') : '';
   const ew = Math.abs(dx) * 2 > Math.abs(dy) ? (dx < 0 ? 'west' : 'east') : '';
@@ -86,7 +87,7 @@ export function brinkWords(readers: ReaderSet, registry: Registry, strings: Stri
   let fire = false;
   let trees = 0;
   let vein: { tile: TileIndex; value: number; color: string } | null = null;
-  for (let i = band[0] * level; i < Math.min(map.d, band[1] + 1) * level; i += 1) {
+  for (let i = Math.max(0, band[0] - 1) * level; i < Math.min(map.d, band[1] + 1) * level; i += 1) {
     if (!seen(i)) continue;
     const fluid = map.fluidAt(i);
     if ((fluid & FLUID_LEVEL_MASK) !== 0) {
@@ -105,6 +106,7 @@ export function brinkWords(readers: ReaderSet, registry: Registry, strings: Stri
   const way = (to: TileIndex): string => strings.get(`ui.brink.way.${wayTo(readers, at, to)}`);
   const grove = cavern === GROVE_CAVERN ? groveOf(readers) : [];
   const things: string[] = [];
+  const here = map.unpack(at);
   if (grove.length > 0) things.push(strings.get('ui.brink.grove', { way: way(grove[grove.length >> 1] as TileIndex) }));
   if (fire) things.push(strings.get('ui.brink.fire'));
   else if (water) things.push(strings.get('ui.brink.lake'));
@@ -112,8 +114,8 @@ export function brinkWords(readers: ReaderSet, registry: Registry, strings: Stri
   if (trees >= CAVERN_WONDER_SHROOMS) things.push(strings.get('ui.brink.shrooms'));
   const lives = readers.entities.with(C.Creature).some((id) => {
     const p = readers.entities.get(id, C.Position);
-    if (p === undefined || p.z < band[0] || p.z > band[1] || readers.entities.get(id, C.Creature)?.faction === 'fortress') return false;
-    return seen(map.index(p.x, p.y, p.z)) && Math.max(Math.abs(p.x - map.xOf(at)), Math.abs(p.y - map.yOf(at))) <= BRINK_STIRS;
+    if (p === undefined || p.z < band[0] - 1 || p.z > band[1] || readers.entities.get(id, C.Creature)?.faction === 'fortress') return false;
+    return seen(map.index(p.x, p.y, p.z)) && Math.max(Math.abs(p.x - here.x), Math.abs(p.y - here.y)) <= BRINK_STIRS;
   });
   if (lives) things.push(strings.get('ui.brink.stirs'));
   return things.length === 0 ? strings.get('ui.brink.dark') : listText(strings, things.slice(0, BRINK_THINGS), 'and');

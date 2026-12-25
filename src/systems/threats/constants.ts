@@ -317,3 +317,15 @@ export const BEAST_BURN_TICKS = 100;
 export const BEAST_POWDER_RADIUS = 3;
 /** 18 § Player-facing behavior, The hall lies open: how often the Threats panel's answer is looked for again, an hour. */
 export const OPEN_HALL_TICKS = 50;
+
+/** § The answer. A goblin raid that comes for a camp of theirs: its least size, and the marks taken from there that bring one goblin more. */
+export const REPRISAL_BASE = 6;
+export const REPRISAL_LOOT_DIVISOR = 500;
+/** Days after the hall's party is home, least and most, and the first days of spring that one put off by the winter comes in. */
+export const REPRISAL_DELAY_MIN = 20;
+export const REPRISAL_DELAY_MAX = 40;
+export const REPRISAL_SPRING_DAYS = 9;
+/** The days it is warned ahead: they are angry, and loud. */
+export const REPRISAL_WARNING_DAYS = 3;
+/** The days no goblin raid comes by the schedule once the hall has taken a camp: two seasons. */
+export const LULL_DAYS = 56;

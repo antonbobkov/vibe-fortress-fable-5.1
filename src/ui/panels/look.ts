@@ -18,7 +18,7 @@ import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
 import { monsterMarks, type MonsterMarks } from '@render/scene/monsters';
 import { patternCell } from '@render/things';
-import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, ownName, qualitySkills, qualityWord, skillMakesText, speciesPlural, withArticle, wrapHang, zoneName } from '../messages';
+import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, listText, materialItemName, ownName, qualitySkills, qualityWord, skillMakesText, speciesPlural, withArticle, wrapHang, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import { carvingAt } from '../carvings';
 import { graveGoodLine, keeperLine, restlessLine } from '../barrows';
@@ -66,6 +66,7 @@ interface TileInspection {
   readonly discovered: boolean;
   readonly kind: TileKind;
   readonly material: string;
+  readonly ore?: readonly string[];
   readonly smoothed: boolean;
   readonly engraved: boolean;
   readonly designation: { kind: number; priority: number } | null;
@@ -117,6 +118,8 @@ export function tileSummary(readers: ReaderSet, strings: Strings, i: TileIndex):
   const parts = [t.kind === TileKind.Open ? capitalize(kind) : capitalize(`${t.material} ${kind}`.trim())];
   if (t.smoothed) parts.push(strings.get('ui.look.smoothed'));
   if (t.engraved) parts.push(strings.get('ui.look.engraved'));
+  // An ore says what it gives: "Galena wall, an ore of lead and silver" (24 § Inspection, T-1665).
+  if (t.ore !== undefined) parts.push(t.ore.every((metal) => metal === 'coal') ? strings.get('ui.look.coal') : strings.get('ui.look.ore', { metals: listText(strings, t.ore, 'and') }));
   const cover = groundCover(readers, i, t.kind);
   if (cover !== null) parts.push(strings.get(`ui.look.${cover}`));
   // Mud is named as what grows is, so a sand floor turned brown says why (24 § Inspection).
@@ -949,14 +952,14 @@ export function drawCreatureView(
   const region = { col: rect.col, row, cols: rect.cols, rows: bottom - feet - row };
   // A choice the view's own key opened (a tame grazer's pasture picker) takes the sections' place while it is open.
   if (picker !== undefined) picker(region);
-  else scrolled(s, region, view, `creature:${id}`, (pen) => creatureSections(s, rect, pen, readers, registry, strings, id, dwarf, gfx), sink);
+  else scrolled(s, region, view, `creature:${id}`, (pen) => creatureSections(s, rect, pen, readers, registry, strings, id, dwarf, gfx, foot?.noCare), sink);
 }
 
 /**
  * The sections of a creature under its pinned lines, in the wireframe's order; `gfx` adds their
  * pictures in graphics mode, null in glyph mode.
  */
-function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, registry: Registry, strings: Strings, id: EntityId, dwarf: boolean, gfx: CreatureGraphics | null = null): void {
+function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, registry: Registry, strings: Strings, id: EntityId, dwarf: boolean, gfx: CreatureGraphics | null = null, noCare = false): void {
   const t = s.theme;
   const { line, wrapped, put } = pen;
   const col = rect.col + 1;
@@ -1083,7 +1086,7 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
     const body = readers.entities.get(id, C.Body);
     if (body !== undefined) {
       const isPatient = readers.entities.has(id, C.Patient);
-      const care = careLine(readers, registry, strings, id);
+      const care = noCare ? null : careLine(readers, registry, strings, id);
       const careRows = (p: Pen = pen): void => {
         if (care !== null) for (const text of hangingRows(care.text, p.cols)) p.line(text, care.urgent ? t.alert : t.text);
       };

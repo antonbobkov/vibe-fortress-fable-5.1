@@ -72,6 +72,9 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
     'CreatureStunned',
     'Mended',
     'SummonFaded',
+    'SortieRunner',
+    'SortieReturned',
+    'StrayCameHome',
   ];
 
   override readonly ownsCommands: readonly CommandType[] = ['SetHospitalSupplies'];
@@ -189,6 +192,13 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
       this.lastHospitalTier.delete(id);
       this.pendingTreatments.delete(id);
       this.stunnedUntil.delete(id);
+      return;
+    }
+
+    // 27 § Being away: who comes home hurt is among the wounded again.
+    if (event.type === 'SortieRunner' || event.type === 'SortieReturned' || event.type === 'StrayCameHome') {
+      const back = [event['dwarfId'], event['animalId'], ...(event['home'] as EntityId[] ?? []), ...(event['beasts'] as EntityId[] ?? [])] as (EntityId | undefined)[];
+      for (const id of back) if (id !== undefined && ctx.world.entities.get(id, C.Body)?.parts.some((p) => p.wounds.length > 0) === true) this.wounded.add(id);
       return;
     }
 

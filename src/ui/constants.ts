@@ -622,6 +622,10 @@ export const BRINK_STIRS = 30;
 
 /** Wild animals that come together, of a kind the log has told of before, are told as a herd from this many, of a kind at least this large (`size`, 08) (24 § Announcements and the log). */
 export const HERD_NEWS_MIN = 4;
+/** 24 § Announcements and the log, Placed and waiting: a placed thing's build job this many days old that waits behind other work is told of, once in a hall (*unmeasured*). */
+export const PLACED_WAIT_DAYS = 5;
+/** The same: the kinds of thing the line names at most, the most of a kind first (*unmeasured*). */
+export const PLACED_WAIT_KINDS = 3;
 export const HERD_NEWS_SIZE = 20;
 /** The places a day's miasma line names before it counts the rest. */
 export const LOG_MIASMA_PLACES = 4;

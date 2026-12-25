@@ -1,3 +1,4 @@
+import type { SortieOrder } from '@systems/sorties';
 import { onRuleOf, type BuildingsReader } from '@systems/buildings';
 import type { TerrainReader } from '@systems/terrain';
 import type { MoraleReader } from '@systems/morale';
@@ -17,6 +18,7 @@ import type { Command } from '@core/commands';
 import type { GameEvent } from '@core/events';
 import { Designation, TileFlag, TileKind } from '@core/map3d';
 import type { MapReader, ReaderSet } from '@core/readers';
+import type { Reckoner } from '@core/reckoning';
 import type { Registry } from '@core/registry';
 import type { EventType } from '@core/event-types';
 import type { AnnouncementSpec, PanelSpec } from '@core/system';
@@ -227,6 +229,8 @@ export interface FortressHost {
   changeZ(dz: number): void;
   /** Graphics mode frames the map (23 § Graphical mode › Camera) unless `exact`. */
   centerOn(x: number, y: number, z: number, exact?: boolean): void;
+  /** The trial fights behind a send screen (27 § The reckoning): one for each screen that opens, closed with it. */
+  reckoner?(): Reckoner<SortieOrder>;
   /** `Home`: centre on the hearth, or the wagon. */
   home(): void;
   /** `Ctrl` + wheel / `Ctrl+↑↓`: one zoom level in (+1) or out (−1), keeping the ground under the pointer's canvas px `at` in graphics mode. */
@@ -267,6 +271,14 @@ export interface FortressHost {
   confirm?(id: string, params: Readonly<Record<string, unknown>>, answer: (yes: boolean) => void): void;
   /** Open the labor manager over the fortress, with these dwarves marked or the cursor on one (U-06). */
   laborManager?(open: { readonly marked?: readonly EntityId[]; readonly focus?: EntityId | undefined }): void;
+  /** The send screen over the fortress, for a far place; absent while no party can go. */
+  sendSortie?(place: string, scouts: boolean): void;
+  /** What the hall's site lacks. */
+  siteLacks?(): readonly string[];
+  /** The far map over the fortress, on a place; absent without a world map. */
+  farMap?(place: string): void;
+  /** Open the tale of a raid that is over. */
+  openTale?(sortieId: number): void;
   /** The `text_input` dialog: a rename. The answer is the text, or null when cancelled (U-06). */
   prompt?(spec: { readonly title: string; readonly value: string; readonly maxLength: number }, answer: (text: string | null) => void): void;
   /** While a final save is open (view only), the line that says how the fortress ended; null while it plays. */
@@ -512,6 +524,10 @@ export class FortressScreen implements Screen {
         },
       }),
       ...(host.laborManager === undefined ? {} : { laborManager: (open) => host.laborManager?.(open) }),
+      ...(host.sendSortie === undefined ? {} : { sendSortie: (place, scouts) => host.sendSortie?.(place, scouts) }),
+      ...(host.siteLacks === undefined ? {} : { siteLacks: () => host.siteLacks?.() ?? [] }),
+      ...(host.farMap === undefined ? {} : { farMap: (place) => host.farMap?.(place) }),
+      ...(host.openTale === undefined ? {} : { openTale: (sortieId) => host.openTale?.(sortieId) }),
       ...(host.prompt === undefined ? {} : { prompt: (spec, answer) => host.prompt?.(spec, answer) }),
       ...(this.playground === null ? {} : { playground: this.playground }),
       ownKey: (key, shift = false) => {
@@ -677,7 +693,7 @@ export class FortressScreen implements Screen {
       const blows = event.type !== 'AttackResolved' || this.settings.combatLog === 'all' || (this.settings.combatLog === 'hits only' && event['outcome'] === 'hit');
       const lines = !blows ? []
         : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick, this.ui.cropHarvested), this.log.foodOrderAlert(readers, readers.calendar.tick, this.ui), this.log.unburiedAlert(readers, readers.calendar.tick),
-          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick)]
+          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick)]
         : event.type === 'HourPassed' ? [this.log.announce(event, readers, readers.calendar.tick), this.drinkLine()]
         : [this.log.announce(event, readers, readers.calendar.tick)];
       for (const done of fight === null ? lines : [fight]) {
@@ -724,6 +740,8 @@ export class FortressScreen implements Screen {
     // as the first Lock on alert door is set, and as a dig opens a hall that could be shut.
     const open = openHallNews(events, readers, this.ui);
     if (open !== null) this.log.openHallAlert(readers, open.open, readers.calendar.tick, open.says);
+    // The great moments: the hall's first bar and first forged piece flash and offer the way there, and never pause.
+    if (this.log.firstMetalAlerts(events, readers, this.ui.onceTold, readers.calendar.tick).length > 0) this.flashUntil = this.host.now() + ALERT_FLASH_MS;
     if (line !== null || open !== null) {
       this.flashUntil = this.host.now() + ALERT_FLASH_MS;
       if (this.settings.autoPauseAlert) this.host.setSpeed(0);
@@ -4260,7 +4278,7 @@ export class FortressScreen implements Screen {
         if (k === 'PageUp' || k === 'PageDown') { this.lookView.page(k === 'PageUp' ? -1 : 1); return true; }
         return false;
       case 'help':
-        if (k === '1' || k === '2' || k === '3') { this.help.setTab((Number(k) - 1) as HelpTab); return true; }
+        if (k === '1' || k === '2' || k === '3' || k === '4') { this.help.setTab((Number(k) - 1) as HelpTab); return true; }
         if (!press.shift && (up || down)) { this.help.move(up ? -1 : 1); return true; }
         if (k === 'PageUp' || k === 'PageDown') { this.help.page(k === 'PageUp' ? -1 : 1); return true; }
         return false;

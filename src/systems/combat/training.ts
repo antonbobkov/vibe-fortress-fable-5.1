@@ -90,7 +90,7 @@ export function isOnStationShift(squad: Squad, memberId: EntityId, tick: number)
 }
 
 /**
- * The fortress's living Warden, or 0. `10` § Titles: a dwarf may hold several titles and the
+ * The fortress's living Warden, or 0; 0 too while he is away with a raid (27 § Being away), who drills nobody. `10` § Titles: a dwarf may hold several titles and the
  * `Title` component caches only the first in title-table order, so a Thane who is also the Warden
  * reads `thane` there; the holder record (10's `holder`) is asked first (T-1405).
  */
@@ -98,7 +98,7 @@ export function wardenOf(ctx: TickContext): EntityId {
   const entities = ctx.world.entities;
   if (ctx.readers.has('10')) {
     const id = ctx.readers.of<{ holder(title: 'warden'): EntityId }>('10').holder('warden');
-    return id !== 0 && entities.alive(id) ? id : 0;
+    return id !== 0 && entities.alive(id) && !entities.has(id, C.Away) ? id : 0;
   }
   for (const id of entities.with(C.Title)) {
     if (entities.alive(id) && entities.get(id, C.Title)?.title === 'warden') return id;

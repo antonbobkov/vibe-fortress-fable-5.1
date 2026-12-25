@@ -34,12 +34,12 @@ describe('T-1645 one fight, however it is worked out', () => {
     expect(new Pocket({ ...input, seed: `${input.seed}'` }).seal().digest).not.toBe(result.digest);
   });
 
-  it('is the same with every system of the game on the small map, the job board at work too, as with the few it loads', () => {
-    const have = new Set(pocketSystems().filter((s) => s.id !== '11').map((s) => s.id));
+  it('is the same with every system of the game on the small map as with the few it loads, the job board at rest in both', () => {
+    const have = new Set(pocketSystems().map((s) => s.id));
     for (const [squads, kind] of [[['iron5-skilled'], 'cave'], [['steel'], 'camp']] as const) {
       const input = inputFor(hallWith(squads), kind, 1);
       const rest = HeadlessGame.standardSystems(FLAT_TEST_SPEC, []).filter((s) => !have.has(s.id));
-      expect(new Pocket(input, undefined, [...rest, ...pocketSystems().filter((s) => have.has(s.id))]).seal()).toEqual(new Pocket(input).seal());
+      expect(new Pocket(input, undefined, [...rest, ...pocketSystems()]).seal()).toEqual(new Pocket(input).seal());
     }
   });
 });
@@ -80,9 +80,9 @@ describe('T-1645 who and what crosses', () => {
   const check = (input: PocketInput, r: PocketResult): void => {
     const went = input.party.rows;
     const people = went.filter((row) => row.kind === 'creature').map((row) => row.id);
-    expect([...r.home, ...r.left.map((x) => x.id), ...r.dead.map((x) => x.id)].sort((a, b) => a - b)).toEqual(people);
+    expect([...r.home, ...r.left.map((x) => x.id), ...r.taken.map((x) => x.id), ...r.dead.map((x) => x.id)].sort((a, b) => a - b)).toEqual(people);
     const back = r.back.filter((row) => entityIndex(row.id) < input.party.firstSlot).map((row) => row.id);
-    const named = [...back, ...r.things.map((t) => t.id), ...r.left.map((x) => x.id), ...r.dead.map((x) => x.id)];
+    const named = [...back, ...r.things.map((t) => t.id), ...r.left.map((x) => x.id), ...r.taken.map((x) => x.id), ...r.dead.map((x) => x.id)];
     expect(new Set(named).size).toBe(named.length);
     expect(named.sort((a, b) => a - b)).toEqual(went.map((row) => row.id).sort((a, b) => a - b));
     // No stack comes home larger than it went.

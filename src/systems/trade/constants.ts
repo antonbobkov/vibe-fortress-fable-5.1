@@ -76,6 +76,8 @@ export const REP_STRAY_HIT = -2;
 export const REP_STRAY_KILL = -10;
 export const REP_BANDIT_KILLED = -1;
 export const REP_BANDIT_CAGED = 3;
+/** One of a people whom a raid of the hall's let out of a cage and who went home (27 § The freed). */
+export const FREED_REP: Readonly<Record<string, number>> = { hillfolk: 10, mountainhome: 2 };
 /** 20 § The session: each disliked good offered (wood to the Wildwood), once per item per session. */
 export const REP_DISLIKED_GOOD = -2;
 /** 20 § Reputation effects: a Hillfolk barrow opened (03 § Barrows), and what they give back, once a barrow, when its goods are (unmeasured). */

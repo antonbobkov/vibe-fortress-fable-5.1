@@ -4,7 +4,7 @@
  * save whose second cavern was seen before there were groves, at the next hour), so no map generates
  * otherwise. Also `03` § Discovery, the word at the brink: whether a tile is a cavern's own floor.
  */
-import { CAVERN_2_Z_MAX, CAVERN_2_Z_MIN } from '@core/constants';
+import { CAVERN_2_Z_MAX, CAVERN_3_Z_MAX } from '@core/constants';
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { TileIndex } from '@core/types';
 import { BRINK_OPEN, BRINK_WILD, GROVE_FAR, GROVE_REACH, GROVE_TREES, GROVE_TREES_MIN } from './constants';
@@ -18,14 +18,15 @@ export const GROVE_CAVERN = 2;
 /**
  * The trees a grove is made of, ascending: round the tree of the second cavern with the most others within
  * `GROVE_REACH` on its level, `GROVE_FAR` tiles or more from `from` (the breach; -1: anywhere) when one so far
- * has `GROVE_TREES_MIN`; the nearest `GROVE_TREES`. Only trees the player has seen. Empty when the cavern's
+ * has `GROVE_TREES_MIN`; the nearest `GROVE_TREES`. Only trees the player has seen, in the cavern as `cavernOf` has it. Empty when the cavern's
  * trees stand too thin anywhere.
  */
-export function groveTiles(map: Map3D, from: TileIndex): TileIndex[] {
+export function groveTiles(map: Map3D, from: TileIndex, cavernOf: (i: TileIndex) => number): TileIndex[] {
   const trees: TileIndex[] = [];
   const level = map.w * map.h;
-  for (let i = CAVERN_2_Z_MIN * level; i < (CAVERN_2_Z_MAX + 1) * level; i += 1) {
-    if (map.kindAt(i) === TileKind.Tree && map.hasFlag(i, TileFlag.Discovered)) trees.push(i);
+  // Its ground lies a level or more under its band (`cavernOver`).
+  for (let i = CAVERN_3_Z_MAX * level; i < (CAVERN_2_Z_MAX + 1) * level; i += 1) {
+    if (map.kindAt(i) === TileKind.Tree && map.hasFlag(i, TileFlag.Discovered) && cavernOf(i) === GROVE_CAVERN) trees.push(i);
   }
   const gap = (a: TileIndex, b: TileIndex): number => Math.max(Math.abs(map.xOf(a) - map.xOf(b)), Math.abs(map.yOf(a) - map.yOf(b)));
   const round = (at: TileIndex): TileIndex[] => trees.filter((t) => map.zOf(t) === map.zOf(at) && gap(t, at) <= GROVE_REACH);

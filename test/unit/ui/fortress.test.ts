@@ -330,7 +330,7 @@ describe('T-M1-14 announcements', () => {
       AlertLocksHeld: 'note',
       AlertLocksCleared: 'note',
       Buried: 'note', RemainsBuried: 'note', SlabNamed: 'note',
-      RoomQualityChanged: 'note',
+      RoomQualityChanged: 'alert',
       // T-M4-01: 07 § Registrations ("announcement `PlotNeedsSeeds` as a note").
       PlotNeedsSeeds: 'note',
       // T-516: 07 § Registrations (`CropDied` with `reason: frost` as a note).
@@ -350,6 +350,33 @@ describe('T-M1-14 announcements', () => {
       AnimalLostNerve: 'note',
       // T-1646: 27 § What the hall knows (a far place the hall is told of).
       PlaceLearned: 'note',
+      // 14 § Carry the hearth (T-1667); 03 § Discovery, the word at the brink, and § The lanternwood grove (T-1666).
+      EmbersLifted: 'note',
+      HearthMoved: 'alert',
+      CavernWord: 'note',
+      GroveLit: 'note',
+      GroveSeen: 'note',
+      GroveDark: 'note',
+      // 27 § The road (T-1648) and § The grudge book (T-1656).
+      SortieMustering: 'note',
+      SortieCancelled: 'note',
+      SortieLeft: 'note',
+      SortieRunner: 'alert',
+      SortieWaiting: 'note',
+      SortieReturned: 'alert',
+      SortieOverdue: 'alert',
+      SortieLost: 'alert',
+      StrayCameHome: 'note',
+      GrudgeWritten: 'note',
+      GrudgeStruck: 'alert',
+      // 27 § The taken and 18 § The answer (T-1655).
+      CaptiveHeld: 'alert',
+      CaptiveReturned: 'alert',
+      RansomAsked: 'alert',
+      RansomPaid: 'note',
+      StrangerFreed: 'note',
+      ReprisalOwed: 'alert',
+      GoblinsQuiet: 'note',
       PartyFreezing: 'alert',
       StairsBlown: 'alert',
       // T-1566: 08 § Habits and § Vermin (a stranger's call and a habit's act are notes, a dwarf's body taken an alert).

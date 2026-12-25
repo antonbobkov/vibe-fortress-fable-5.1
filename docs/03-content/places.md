@@ -1,6 +1,6 @@
 # Places
 
-**Owner:** content (`placeKinds`, `placeGrounds`, `placeHolds`, `placeNames`) · **Depends on:** [`../02-systems/27-sorties.md`](../02-systems/27-sorties.md), [regions-biomes-and-traits.md](regions-biomes-and-traits.md), [creatures.md](creatures.md), [items.md](items.md), [names.md](names.md)
+**Owner:** content (`placeKinds`, `placeGrounds`, `placeHolds`, `placeNames`, `grudgeKinds`) · **Depends on:** [`../02-systems/27-sorties.md`](../02-systems/27-sorties.md), [regions-biomes-and-traits.md](regions-biomes-and-traits.md), [creatures.md](creatures.md), [items.md](items.md), [names.md](names.md)
 
 The far places a hall may raid: the eight kinds, the seven small maps they are fought on, what each holds, and their names. How a region comes to hold a place, how strong its holders are and how a hall hears of it are [27](../02-systems/27-sorties.md)'s. Every kind has its rows here from the start. `wave` says when a kind is built: 27 shows only kinds whose wave is `PLACE_WAVE_BUILT` or lower, and draws the others all the same, so switching a kind on adds places and never moves one.
 
@@ -48,7 +48,7 @@ The strength of a place is `min(max, base + ⌊grain × spread / 1000⌋ + ⌊ye
 | kind | base | spread | a year | max | morale | empty | back | back max | wary |
 |---|---|---|---|---|---|---|---|---|---|
 | `beast_cave` | 3 | 4 | 0.25 | 9 | — | 1 | — | — | — |
-| `bandit_camp` | 4 | 4 | 0.5 | 10 | 60 | 2 | — | — | yes |
+| `bandit_camp` | 4 | 4 | 0.5 | 10 | 80 | 2 | — | — | yes |
 | `goblin_camp` | 6 | 6 | 1 | 16 | 80 | 1 | — | — | yes |
 | `goblin_hold` | 20 | 10 | 2 | 40 | 100 | 3 | 25 | 50 | yes |
 | `old_hall` | 1 | 2 | 0 | 3 | — | — | — | — | — |
@@ -95,9 +95,13 @@ The seven small maps, each `POCKET_W` × `POCKET_H` and `POCKET_LEVELS` deep. `s
 | `lair` | heap, beast |
 | `steading` | store, pens |
 
+The cave is drawn from the place's seed ([27](../02-systems/27-sorties.md) § The fight, *The cave*; `src/systems/sorties/ground-cave.ts`): `heap` is behind the holders, `rock` along the walls of the deepest chamber, `pool` by the magma under a volcano, `beast` wherever a holder falls.
+
+The camp is drawn the same way (27 § The fight, *The camp*; `src/systems/sorties/ground-camp.ts`): `hoard` is the tent beside the fire, `fire` the ground about it, `pen` the fenced corner, `cage` one tile, `holder` wherever a goblin falls.
+
 ## What they hold
 
-One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `material` are ids, or a kind of good a later wave makes by a rule of its own: `products` (what butchering the beasts gives, less the meat), `arms` (what the fallen wore), `captive`, `stolen` (caravan goods worth that many ☼), `wand` (a hexer's), `artifact`, `grave` (03's grave goods, [03](../02-systems/03-terrain-and-mining.md) § Barrows), `trophy` (a great beast's), `took` (what the beast took from this hall), `caravan` (rows of that people's caravan list). Two materials or more: one of them, each as likely. `gem of the rock` and `flux of the rock` are the gems and the flux stones that the layers of the region's geology bear; where they bear none the row holds nothing.
+One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `material` are ids, or a kind of good a later wave makes by a rule of its own: `products` (what butchering the beasts gives, less the meat), `arms` (the weapons of the fallen as bars, and what their captain bore), `captive`, `stolen` (caravan goods worth that many ☼), `wand` (a hexer's), `artifact`, `grave` (03's grave goods, [03](../02-systems/03-terrain-and-mining.md) § Barrows), `trophy` (a great beast's), `took` (what the beast took from this hall), `caravan` (rows of that people's caravan list). Two materials or more: one of them, each as likely. `gem of the rock`, `flux of the rock` and `ore of the rock` are the gems, the flux stones and the ores of a metal that the layers of the region's geology bear; where they bear none the row holds nothing.
 
 `count` is for a place at its base strength, and a range grows with the place: `count × strength / base`, rounded down, by the strength the place was found with, before any years. A plain number does not grow. `‰` is the chance the place holds it; `=`: it comes with the row above or not at all, and `= n` with the row above at `n` in a thousand. `where` states what the region must have: a `volcano`, a biome, a gear `tier` or more.
 
@@ -108,14 +112,20 @@ One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `ma
 | `beast_cave` | item | `horn` | `horn` | 2–6 | 600 | heap | — |
 | `beast_cave` | item | `tusk` | `ivory` | 1–3 | 400 | heap | tundra |
 | `beast_cave` | products | — | — | 1 | 1000 | beast | — |
-| `beast_cave` | item | `rough_gem` | gem of the rock | 2–6 | 500 | rock | — |
-| `beast_cave` | item | `raw_stone` | flux of the rock | 4–10 | 700 | rock | — |
+| `beast_cave` | item | `rough_gem` | gem of the rock | 3–8 | 700 | rock | — |
+| `beast_cave` | item | `raw_stone` | flux of the rock | 6–12 | 800 | rock | — |
 | `beast_cave` | item | `ore` | `brimstone` | 8–16 | 1000 | rock | volcano |
 | `beast_cave` | item | `raw_stone` | `obsidian` | 4–8 | 800 | rock | volcano |
 | `beast_cave` | animal | `ember_newt` | — | 1–3 | 700 | pool | volcano |
-| `beast_cave` | item | `pick` | `iron` | 1 | 150 | heap | — |
+| `beast_cave` | item | `pick` | `iron` | 1 | 300 | heap | — |
 | `beast_cave` | item | `bar` | `iron`, `copper` | 1–3 | = | heap | — |
 | `beast_cave` | item | `mug` | `pewter` | 1 | = | heap | — |
+| `beast_cave` | item | `ore` | ore of the rock | 6–12 | 500 | rock | — |
+| `beast_cave` | item | `ore` | `brimstone` | 5–10 | 250 | rock | — |
+| `beast_cave` | item | `ore` | `halite` | 5–10 | 250 | rock | — |
+| `beast_cave` | item | `bar` | `tin`, `silver`, `gold`, `bismuth`, `zinc` | 3–8 | 500 | heap | — |
+| `beast_cave` | item | `cut_gem` | `garnet`, `emerald`, `sapphire`, `ruby`, `diamond` | 1–3 | 300 | heap | — |
+| `beast_cave` | item | `cloth` | `silk_cloth` | 3–6 | = 500 | heap | — |
 | `bandit_camp` | item | `cloth` | `flax_cloth`, `wool_cloth` | 4–10 | 900 | hoard | — |
 | `bandit_camp` | item | `leather_piece` | `leather` | 3–8 | 700 | hoard | — |
 | `bandit_camp` | item | `cheese` | `cheese` | 5–15 | 600 | hoard | — |
@@ -129,7 +139,7 @@ One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `ma
 | `goblin_camp` | arms | — | — | 1 | 1000 | holder | — |
 | `goblin_camp` | item | `bar` | `iron`, `copper` | 3–8 | 600 | hoard | — |
 | `goblin_camp` | item | `powder_keg` | `oak` | 1 | 300 | hoard | tier 2 |
-| `goblin_camp` | stolen | — | — | 200–600 | 800 | hoard | — |
+| `goblin_camp` | stolen | — | — | 200–500 | 800 | hoard | — |
 | `goblin_camp` | captive | — | — | 1 | 200 | cage | — |
 | `goblin_camp` | wand | — | — | 1 | 1000 | holder | — |
 | `goblin_hold` | arms | — | — | 1 | 1000 | holder | — |
@@ -174,3 +184,21 @@ A drawn name is two draws, a first word of the list and a second word of the kin
 | `settlement` | `wildwood` | {first} {second} | — | Ring, Shade, Glade |
 
 An old hall bears its ruin's name; one of the `sunken_halls` takes a fortress name ([names.md](names.md) § Fortress names) by the same two draws. A lair is named for its beast ("the hoard drake's lair").
+
+## The grudge book
+
+What the hall writes in its grudge book, and who has what it lost ([27](../02-systems/27-sorties.md) § The grudge book). `taker` is who did it: a `thief`, `goblins` (of an ambush, a raid or a siege), `bandits` or a great `beast`. `places` are the kinds of place that one goes home to: the nearest in reach that somebody holds has it. A row without a taker is any of theirs, or a raid of our own, and its place is known by that. `years` is how long they keep the things; `—`: until the hall comes for them. A loss whose taker has no place in reach is no line, so a kind of place that is not built yet writes none.
+
+| id | what was lost | taker | places | years |
+|---|---|---|---|---|
+| `theft` | what a thief slipped out with | `thief` | `goblin_camp`, `goblin_hold` | — |
+| `goblin_loot` | what goblins carried off the map | `goblins` | `goblin_camp`, `goblin_hold` | — |
+| `bandit_loot` | what bandits carried off; they sell it on | `bandits` | `bandit_camp` | 2 |
+| `artifact` | an artifact of the hall's | — | — | — |
+| `kin_killed` | a dwarf, killed by one who got away | — | — | — |
+| `kin_held` | a dwarf who sits in a cage there | — | — | — |
+| `kit_left` | what a raid of ours left lying | — | — | — |
+| `body_left` | our dead, left where they fell, and their kit | — | — | — |
+| `beast_took` | what a great beast took to its lair | `beast` | `beast_lair` | — |
+
+What the lines say, in several wordings for each kind, is in the code's strings (`ui.grudge.line.<kind>.<n>`).

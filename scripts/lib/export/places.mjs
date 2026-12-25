@@ -1,4 +1,4 @@
-// docs/03-content/places.md -> placeKinds, placeGrounds, placeHolds, placeNames.
+// docs/03-content/places.md -> placeKinds, placeGrounds, placeHolds, placeNames, grudgeKinds.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -109,7 +109,7 @@ export function exportPlaceHolds() {
     const chance = /^(=)?\s*(\d+)?$/.exec(plain(row['‰']));
     if (count === null) throw bad('What they hold', row, 'count');
     if (chance === null || (chance[1] === undefined && chance[2] === undefined)) throw bad('What they hold', row, '‰');
-    const rock = /^(gem|flux) of the rock$/.exec(plain(row.material));
+    const rock = /^(gem|flux|ore) of the rock$/.exec(plain(row.material));
     const goods = idList(row.good);
     return compact({
       kind: id(row.kind),
@@ -142,4 +142,13 @@ export function exportPlaceNames() {
       second: words(row['second words']),
     })),
   };
+}
+
+export function exportGrudgeKinds() {
+  return asObjects(findTable(readTables(PATH), 'The grudge book', 'taker')).map((row) => compact({
+    id: id(row.id),
+    taker: optional(row.taker, id),
+    places: idList(row.places),
+    years: optional(row.years, int),
+  }));
 }

@@ -40,6 +40,11 @@ import type { AtlasStats, SpriteAtlas } from '@render/sprites/atlas';
 import type { IsoMapView } from '@render/iso/map-view-iso';
 import type { GraphicalUiPainter } from '@ui/graphical/painter';
 import { graphicsKit, loadGraphics, type GraphicsKit } from '@app/graphics-slot';
+import { FightRunner } from '@app/fight-runner';
+import { SortieTrials } from '@app/sortie-record';
+import { TaleFightShow } from '@app/tale-fight';
+import { TaleMap } from '@app/tale-map';
+import { TrialRunner } from '@app/trial-runner';
 import { autoZoom, CellBuffer, computeLayout, computeViewport, fitPx, graphicsAutoZoom, leastCanvasPx, type Rect } from '@render/cellbuffer';
 import { WorldMapCompositor } from '@render/world-map';
 import { FrameDriver, InProcessHost, type NewGameSpec, type Speed } from '@app/sim-host';
@@ -72,6 +77,9 @@ import { ConfirmScreen } from '@ui/screens/confirm';
 import { LoadScreen, type SaveListing } from '@ui/screens/load';
 import { TradeSessionScreen } from '@ui/screens/trade_session';
 import { LaborManagerScreen, type LaborManagerOpen } from '@ui/screens/labor_manager';
+import { FarMapScreen } from '@ui/screens/far_map';
+import { TaleScreen } from '@ui/screens/tale';
+import { SendSortieScreen } from '@ui/screens/send_sortie';
 import { stockBarRect, underStockBar } from '@ui/stock-bar';
 import { TextInputScreen, type TextInputSpec } from '@ui/screens/text_input';
 import { SettingsScreen } from '@ui/screens/settings';
@@ -100,6 +108,8 @@ import type { Command } from '@core/commands';
 import { EventListeners, type EventListener, type Unsubscribe } from '@core/events';
 import type { Registry } from '@core/registry';
 import { localMapSpec, type EmbarkHistory } from '@systems/embark';
+import { siteSignature } from '@systems/embark/signatures';
+import type { SortiesReader, TaleFight } from '@systems/sorties';
 import { generate, worldGeneratedEvent, worldReader, type WorldMap, type WorldgenReader, type WorldgenStage } from '@systems/worldgen';
 import { Keymap, type KeymapRow } from '@ui/keymap';
 import { Strings } from '@ui/strings';
@@ -296,6 +306,8 @@ export class Game {
   /** How the fortress shown view-only ended (24 § The legend record); null while one plays. */
   private finalEnd: SaveEnd | null = null;
   private menuSpeed: Speed = 0;
+  /** The last answer of {@link siteLacks}. */
+  private lacksOf: { readonly world: object; readonly regionId: number; readonly lacks: readonly string[] } | null = null;
   /** The Load screen's list, refreshed from the headers after every change. */
   private listing: SaveListing[] = [];
   /** The last save written or loaded, for the tests and the e2e hook. */
@@ -405,6 +417,7 @@ export class Game {
       },
       home: () => this.home(),
       zoom: (delta, at) => this.zoomBy(delta, at),
+      reckoner: () => new TrialRunner(new SortieTrials(this.host.headless)),
       mapView: () => this.mapView,
       cellPx: () => this.atlas.cellPx,
       // A cell's CSS px over Interface size 1's: the device px a cell, over the device px a CSS px.
@@ -434,6 +447,10 @@ export class Game {
       },
       confirm: (id, params, answer) => this.confirm(id, params as Readonly<Record<string, string | number>>, answer),
       laborManager: (open) => this.openLaborManager(open),
+      farMap: (place) => this.openFarMap(place),
+      openTale: (sortieId) => this.openTale(sortieId),
+      sendSortie: (place, scouts) => this.openSendSortie(place, scouts),
+      siteLacks: () => this.siteLacks(),
       prompt: (spec, answer) => this.prompt(spec, answer),
       viewOnlyLine: () => this.viewOnlyLine(),
       // 24 § Playground: its materials and its clock keys.
@@ -1344,6 +1361,142 @@ export class Game {
     this.render();
   }
 
+  /** The far map over the fortress, on a place (`ui-screens/menus-and-world.md` § Far places); the simulation keeps its speed under it. */
+  openFarMap(place = ''): void {
+    const world = this.host.started ? this.host.worldMap : null;
+    if (world === null || this.top() !== FORTRESS) return;
+    const screen = new FarMapScreen({
+      world,
+      hall: this.host.world.fortress.regionId,
+      readers: this.host.readers,
+      registry: this.registry,
+      strings: this.strings,
+      palette: this.palette,
+      compositor: this.worldMapCompositor,
+      ...(this.host.viewOnly ? {} : { send: (key: string, scouts: boolean) => this.openSendSortie(key, scouts) }),
+      back: () => {
+        if (this.top() === screen) this.popScreen();
+        this.render();
+      },
+    }, place);
+    this.pushScreen(screen);
+    this.render();
+  }
+
+  /**
+   * The send screen for a far place, over the fortress or the far map (`ui-screens/menus-and-world.md` §
+   * Sending a raid). The hall stands still behind it: the trial fights are of the party as it is now.
+   */
+  openSendSortie(place: string, scouts: boolean): void {
+    if (!this.host.started || this.host.viewOnly || (this.top() !== FORTRESS && !(this.top() instanceof FarMapScreen))) return;
+    if (!this.host.readers.has('27') || this.host.readers.of<SortiesReader>('27').seenPlace(place) === undefined) return;
+    const speed = this.host.speed();
+    this.host.setSpeed(0);
+    const reckoner = new TrialRunner(new SortieTrials(this.host.headless));
+    const unhook = reckoner.onChange(() => this.render());
+    const close = (): void => {
+      if (this.top() !== screen) return;
+      unhook();
+      reckoner.close();
+      this.popScreen();
+      this.host.setSpeed(speed);
+    };
+    const screen: SendSortieScreen = new SendSortieScreen({
+      readers: this.host.readers,
+      registry: this.registry,
+      strings: this.strings,
+      reckoner,
+      siteLacks: () => this.siteLacks(),
+      submit: (command) => this.host.submit(command),
+      confirm: (id, params, answer) => this.confirm(id, params, answer),
+      back: () => {
+        close();
+        this.render();
+      },
+      sent: () => {
+        close();
+        if (this.top() instanceof FarMapScreen) this.popScreen();
+        this.render();
+      },
+    }, place, scouts);
+    this.pushScreen(screen);
+    this.render();
+  }
+
+  /**
+   * The tale of a raid over the fortress, and its fight fought again (`ui-screens/menus-and-world.md` § A tale).
+   * The hall stands still behind it; the fight has a world, a camera and painters of its own, and its events go to them alone.
+   */
+  openTale(sortieId: number): void {
+    if (!this.host.started || this.top() !== FORTRESS || !this.host.readers.has('27')) return;
+    const sorties = this.host.readers.of<SortiesReader>('27');
+    if (sorties.sent().find((s) => s.id === sortieId)?.tale === undefined) return;
+    const speed = this.host.speed();
+    this.host.setSpeed(0);
+    const close = (): void => {
+      if (this.top() !== screen) return;
+      show?.close();
+      this.popScreen();
+      this.host.setSpeed(speed);
+    };
+    const { show, picture } = this.taleFight(sorties.taleFight(sortieId));
+    const screen: TaleScreen = new TaleScreen({
+      readers: this.host.readers,
+      registry: this.registry,
+      strings: this.strings,
+      show,
+      picture,
+      reducedMotion: () => this.userSettings.reducedMotion || this.forceReducedMotion,
+      ...(this.host.viewOnly ? {} : { keep: (on: boolean) => { this.host.submit({ type: 'KeepTale', sortieId, on }); } }),
+      back: () => {
+        close();
+        this.render();
+      },
+      other: (id) => {
+        close();
+        this.openTale(id);
+      },
+    }, sortieId);
+    this.pushScreen(screen);
+    this.render();
+  }
+
+  /** The fight of a tale and the map it is seen on; none for a tale without one, or of a record this version cannot make a map of. */
+  private taleFight(fight: TaleFight | undefined): { readonly show: TaleFightShow | null; readonly picture: TaleMap | null } {
+    if (fight === undefined) return { show: null, picture: null };
+    const onto: { map: TaleMap | null } = { map: null };
+    let show: TaleFightShow;
+    try {
+      show = new TaleFightShow(fight, { registry: this.registry, strings: this.strings, changed: () => this.render(), events: (events) => onto.map?.onEvents(events) });
+    } catch {
+      return { show: null, picture: null };
+    }
+    onto.map = new TaleMap({
+      registry: this.registry,
+      palette: this.palette,
+      ctx: this.surface.ctx,
+      createCanvas: this.createCanvas,
+      masks: () => this.atlas.glyphMasks(),
+      cellPx: () => this.atlas.cellPx,
+      kit: () => (this.mapPainter === null ? null : graphicsKit()),
+      atlas: () => (this.mapPainter as IsoMapPainter).spriteAtlas(),
+      readers: () => show.readers,
+      reducedMotion: () => this.userSettings.reducedMotion || this.forceReducedMotion,
+    });
+    return { show, picture: onto.map };
+  }
+
+  /** What the hall's site lacks (02 § What a site has and lacks); worked out once a fortress. */
+  private siteLacks(): readonly string[] {
+    const world = this.host.started ? this.host.worldMap : null;
+    if (world === null) return [];
+    const regionId = this.host.world.fortress.regionId;
+    if (this.lacksOf?.world !== world || this.lacksOf.regionId !== regionId) {
+      this.lacksOf = { world, regionId, lacks: siteSignature(localMapSpec(world, regionId, this.registry), this.registry).lacks };
+    }
+    return this.lacksOf.lacks;
+  }
+
   /** Load a stored save and switch to its fortress, paused (`save-format.md` § Load procedure step 6). */
   loadSave(id: string): Promise<void> {
     const saves = this.saves;
@@ -2104,6 +2257,7 @@ export class Game {
         // A caption names each key as the live keymap binds it (24 § Settings).
         const captions = top.captionKeys?.();
         if (captions !== undefined) surface.keyNames = (text, only) => this.keymap.relabel(text, only ?? captions);
+        if (top instanceof TaleScreen) top.advance(Date.now());
         top.draw(surface);
         // Graphics mode: a screen's own pictures in the holes it left (the world map's regions).
         if (this.uiPainter !== null && hasPictures(top)) this.paintScreenPictures(top);
@@ -2128,11 +2282,11 @@ export class Game {
    */
   private overFortress(): boolean {
     if (this.uiPainter === null || !this.host.started) return false;
-    const modal = (e: StackEntry): boolean => e instanceof GameMenuScreen || e instanceof ConfirmScreen || e instanceof TextInputScreen;
+    const modal = (e: StackEntry): boolean => e instanceof GameMenuScreen || e instanceof ConfirmScreen || e instanceof TextInputScreen || e instanceof SendSortieScreen;
     if (!modal(this.top())) return false;
     for (let k = this.stack.length - 1; k >= 0; k -= 1) {
       const e = this.stack[k] as StackEntry;
-      if (!modal(e)) return e === FORTRESS;
+      if (!modal(e) && !(e instanceof FarMapScreen)) return e === FORTRESS;
     }
     return false;
   }
@@ -2265,7 +2419,8 @@ export class Game {
   private paintScreenPictures(screen: ScreenPictures): void {
     const painter = this.mapPainter;
     if (painter === null) return;
-    screen.paintPictures({ ctx: this.surface.ctx, cellPx: this.atlas.cellPx, sprites: () => painter.spriteAtlas(), createCanvas: this.createCanvas });
+    const letters = this.atlas.lettering();
+    screen.paintPictures({ ctx: this.surface.ctx, cellPx: this.atlas.cellPx, sprites: () => painter.spriteAtlas(), createCanvas: this.createCanvas, letters: { cellPx: letters.cellPx, sheet: (fg) => letters.sheet(fg), sourceX: (glyph) => letters.sourceX(glyph), index: (ch) => this.glyphs.index(ch) } });
   }
 
   /** Graphics mode: the map painter paints the map rect, in device pixels; then the washes over its picture (the alert's red edge). */
@@ -2497,7 +2652,8 @@ export class Game {
 
   /** Whether the map's last frame drew its view whole (graphics mode: no view held while a level's or a turn's layers are built); always in glyph mode. */
   mapSettled(): boolean {
-    return this.mapPainter?.settled() ?? true;
+    const top = this.top();
+    return top instanceof TaleScreen ? top.settled() : this.mapPainter?.settled() ?? true;
   }
 
   /** What building the sprite atlas cost (built now if no frame has built it yet), for the perf hook; null in glyph mode. */
@@ -2616,6 +2772,8 @@ export interface TestHook {
   submit(command: Command): void;
   setSpeed(speed: Speed): void;
   step(ticks: number): void;
+  /** Fights on other threads, as the send screen's trials run (`app/fight-runner.ts`); `seats`: how many threads. */
+  fights(seats?: number): FightRunner;
   screenshotName(name: string): string;
   key(key: string, shift?: boolean): void;
   /** The world hash of the running game (`simulation-core.md` § Determinism), or '' before one. */
@@ -2726,6 +2884,7 @@ export function testHook(game: Game): TestHook {
     },
     submit: (command) => game.host.submit(command),
     setSpeed: (speed) => game.host.setSpeed(speed),
+    fights: (seats) => new FightRunner(seats === undefined ? {} : { seats }),
     step: (ticks) => {
       game.host.step(ticks);
       game.render();

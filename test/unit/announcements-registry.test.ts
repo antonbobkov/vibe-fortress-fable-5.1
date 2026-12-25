@@ -76,7 +76,7 @@ const DOCUMENTED: readonly { event: string; severity: 'note' | 'alert' | 'danger
   { event: 'Buried', severity: 'note', doc: '14' },
   { event: 'RemainsBuried', severity: 'note', doc: '14' },
   { event: 'SlabNamed', severity: 'note', doc: '14' },
-  { event: 'RoomQualityChanged', severity: 'note', doc: '14' },
+  { event: 'RoomQualityChanged', severity: 'alert', doc: '14' },
   // `15` § Registrations ("`SulkHappened` (note or alert per kind)": the registry carries both).
   { event: 'SulkHappened', severity: 'note', doc: '15' },
   { event: 'SulkHappened', severity: 'alert', doc: '15' },
@@ -178,6 +178,7 @@ const CONSUMED_ELSEWHERE: Readonly<Record<string, string>> = {
   TradeRefused: 'the civilizations panel’s reputation history',
   GiftGiven: 'the civilizations panel’s reputation history',
   SpellBloomed: 'the compositor’s firebloom flash (25 § Player-facing behavior)',
+  CaptiveLost: 'the panel of our raids and the roll; his death has the line (27 § The taken)',
   ItemMerged: 'the look panel’s item view and the log’s subjects follow the stack (T-684)',
 };
 
@@ -227,7 +228,7 @@ describe('T-M7-10 announcement registry and the strings audit', () => {
       if (keys === null) {
         // A `keyField` spec has one line per value; at least one must exist.
         const prefix = `${spec.stringKey}.`;
-        const any = ['0', '1', '2', '3', 'storm', 'snow', 'heatwave', 'skull', 'cold_snap', 'hit', 'miss', 'parried', 'blocked', 'day_off', 'argue', 'weep', 'raid', 'treasure', 'dawn', 'sold', 'caller_died', 'frozen', 'vault', 'bought', 'stolen', 'death', 'slain', 'broken', 'hidden', 'eat', 'run', 'due', 'pack', 'known']
+        const any = ['0', '1', '2', '3', 'storm', 'snow', 'heatwave', 'skull', 'cold_snap', 'hit', 'miss', 'parried', 'blocked', 'day_off', 'argue', 'weep', 'raid', 'treasure', 'dawn', 'sold', 'caller_died', 'frozen', 'vault', 'bought', 'stolen', 'death', 'slain', 'broken', 'hidden', 'eat', 'run', 'due', 'pack', 'known', 'player', 'won', 'struck', 'lull', 'stays', 'along', 'down']
           .some((value) => strings.has(`${prefix}${value}`));
         expect(any, `${type}: no line under ${spec.stringKey}`).toBe(true);
         continue;

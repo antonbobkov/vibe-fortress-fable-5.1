@@ -28,6 +28,8 @@ export interface TileInspection {
   /** The material's name, or "unknown rock" for an undiscovered tile. */
   readonly material: string;
   readonly materialClass: MaterialClass | 'unknown';
+  /** The names of the metals a discovered wall of ore gives; absent for any other tile. */
+  readonly ore?: readonly string[];
   readonly smoothed: boolean;
   readonly engraved: boolean;
   readonly designation: { kind: Designation; priority: Priority } | null;
@@ -206,6 +208,7 @@ export function makeReader(
         kind,
         material: !discovered ? UNKNOWN_ROCK : plant ? plantName(facts.plant(map.materialAt(i))) : facts.materialName(map.materialAt(i)),
         materialClass: discovered ? materialClassAt(i) : 'unknown',
+        ...(discovered && kind === TileKind.Wall && facts.oreOf(map.materialAt(i)).length > 0 ? { ore: facts.oreOf(map.materialAt(i)) } : {}),
         smoothed: map.hasFlag(i, TileFlag.Smoothed),
         engraved: map.hasFlag(i, TileFlag.Engraved),
         designation: designationAt(i),

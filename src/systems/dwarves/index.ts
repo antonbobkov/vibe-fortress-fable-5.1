@@ -482,9 +482,9 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
 
   private daily(ctx: TickContext): void {
     // `10` § Relationships: every `TALK_FADE_DAYS` days each closeness falls by one (T-1264).
-    if (Math.floor(ctx.tick / TICKS_PER_DAY) % TALK_FADE_DAYS === 0) fadeTies(ctx.world.entities, this.reader().list());
+    if (Math.floor(ctx.tick / TICKS_PER_DAY) % TALK_FADE_DAYS === 0) fadeTies(ctx.world.entities, this.everybody());
     // `10` § Relationships: grudges fade after `GRUDGE_DAYS` (T-1411).
-    fadeGrudges(ctx.world.entities, this.reader().list(), ctx.tick);
+    fadeGrudges(ctx.world.entities, this.everybody(), ctx.tick);
     for (const id of this.reader().list()) {
       const brain = ctx.world.entities.get(id, C.Brain);
       const pos = ctx.world.entities.get(id, C.Position);
@@ -509,7 +509,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   private yearly(ctx: TickContext): void {
     const entities = ctx.world.entities;
     const laborCount = ctx.registry.table('labors').size;
-    for (const id of this.reader().list()) {
+    for (const id of this.everybody()) {
       const creature = entities.get(id, C.Creature);
       if (creature === undefined) continue;
       const ageTicks = creature.ageTicks + TICKS_PER_YEAR;
@@ -751,11 +751,17 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     ctx.world.fortress.populationCached = this.populationCached;
   }
 
+  /** Those at home and those away with a raid (27): years, ties and grudges pass for all of them. */
+  private everybody(): EntityId[] {
+    return [...this.reader().list(), ...this.reader().away()].sort((a, b) => a - b);
+  }
+
   private recount(dwarves: readonly EntityId[]): void {
     const reader = this.reader();
-    this.populationCached = dwarves.length;
+    const away = reader.away();
+    this.populationCached = dwarves.length + away.length;
     this.children = dwarves.filter((id) => reader.isChild(id));
-    for (const title of TITLES) if (this.titles[title] !== 0 && !dwarves.includes(this.titles[title])) this.titles[title] = 0;
+    for (const title of TITLES) if (this.titles[title] !== 0 && !dwarves.includes(this.titles[title]) && !away.includes(this.titles[title])) this.titles[title] = 0;
   }
 
   /** `JobCompleted` → experience: `xp = jobDef.xp × (100 + Wits) / 150` to the job's skill. */

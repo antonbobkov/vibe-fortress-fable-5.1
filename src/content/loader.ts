@@ -102,6 +102,7 @@ import placeKindsJson from './placeKinds.json';
 import placeGroundsJson from './placeGrounds.json';
 import placeHoldsJson from './placeHolds.json';
 import placeNamesJson from './placeNames.json';
+import grudgeKindsJson from './grudgeKinds.json';
 import patternsJson from './patterns.json';
 import personalityJson from './personality.json';
 import plantsJson from './plants.json';
@@ -195,6 +196,7 @@ export function rawTables(): Record<string, unknown> {
     placeGrounds: placeGroundsJson,
     placeHolds: placeHoldsJson,
     placeNames: placeNamesJson,
+    grudgeKinds: grudgeKindsJson,
     patterns: patternsJson,
     personality: personalityJson,
     plants: plantsJson,
@@ -345,6 +347,7 @@ export function loadContent(options: LoadOptions = {}): Registry {
     ['placeGrounds', Object.freeze(data['placeGrounds'])],
     ['placeHolds', Object.freeze(data['placeHolds'])],
     ['placeNames', Object.freeze(data['placeNames'])],
+    ['grudgeKinds', Object.freeze(data['grudgeKinds'])],
     ['gearTiers', Object.freeze(data['gearTiers'])],
     ['cavernSpawns', Object.freeze(data['cavernSpawns'])],
     ['deepThresholds', Object.freeze(data['deepThresholds'])],

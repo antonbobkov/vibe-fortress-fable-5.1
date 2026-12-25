@@ -203,7 +203,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     ctx.register.announcement('RemainsBuried', { severity: 'note', stringKey: 'announce.remains_buried', keyField: 'kind', oneOf: { field: 'kind', values: ['skull', 'bog_body'] } });
     // § Room behaviors, Bedroom (T-1643): a room of several beds that the daily assignment gives to one dwarf.
     ctx.register.announcement('RoomAssigned', { severity: 'note', stringKey: 'announce.bedroom_taken', atLeast: { field: 'beds', value: 2 } });
-    ctx.register.announcement('RoomQualityChanged', { severity: 'note', stringKey: 'announce.room_quality', atLeast: { field: 'tier', value: 4 } });
+    ctx.register.announcement('RoomQualityChanged', { severity: 'alert', stringKey: 'announce.room_quality', atLeast: { field: 'tier', value: 4 } });
     const items = (): { value(id: number): number; get(id: number): { quality: number } | undefined } | null =>
       readers.has('13') ? readers.of('13') : null;
     const bars = ctx.registry.table<{ id: string; mult: number }>('items');

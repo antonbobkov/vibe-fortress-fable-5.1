@@ -44,6 +44,25 @@ export function cavernAt(z: number): number {
   return 0;
 }
 
+/** How far under its band a cavern's ground is looked for: worldgen lays it one level under, a lake's bed two. */
+export const CAVERN_GROUND_BELOW = 3;
+
+/**
+ * The cavern a tile belongs to, or 0: the one whose band holds it, or, for the ground under the band, the one whose air
+ * stands over it with no rock between (T-1663).
+ */
+export function cavernOver(map: Map3D, tile: TileIndex): number {
+  const level = map.w * map.h;
+  let t = tile;
+  for (let k = 0; k <= CAVERN_GROUND_BELOW; k += 1) {
+    if (!map.validIndex(t) || isRock(map.kindAt(t))) return 0;
+    const cavern = cavernAt(map.zOf(t));
+    if (cavern !== 0) return cavern;
+    t += level;
+  }
+  return 0;
+}
+
 /** Kinds that are rock, not part of a cavern's open region. */
 export function isRock(kind: TileKind): boolean {
   return kind === TileKind.Wall || kind === TileKind.Boulder || kind === TileKind.Fortification;
@@ -551,7 +570,7 @@ export class TerrainCore implements TerrainApi {
   /** `03` § The lanternwood grove: trees of the second cavern, far from the breach `from` (-1: none), turned to lanternwood, once. */
   lightGrove(from: TileIndex): void {
     if (this.grove !== null || this.lanternwood < 0) return;
-    this.grove = groveTiles(this.map, from);
+    this.grove = groveTiles(this.map, from, (i) => cavernOver(this.map, i));
     for (const t of this.grove) {
       this.map.material[t] = this.lanternwood;
       this.map.markChunkDirty(t, true, false);
@@ -568,7 +587,7 @@ export class TerrainCore implements TerrainApi {
 
   /**
    * Whether a walker steps between the dug tile and one of its 26 neighbours that is the cavern's
-   * (in its band, not rock, not yet discovered), either way. With no pathing, yes.
+   * (in its band or on the ground under it, not rock, not yet discovered), either way. With no pathing, yes.
    */
   private walksInto(i: TileIndex, cavern: number, cleared: ReadonlySet<TileIndex> | null): boolean {
     const step = this.walkerStep;
@@ -577,7 +596,7 @@ export class TerrainCore implements TerrainApi {
     const ns = map.neighbors26(i);
     for (let k = 0; k < ns.length; k += 1) {
       const n = ns[k] as TileIndex;
-      if (cavernAt(map.zOf(n)) !== cavern || map.hasFlag(n, TileFlag.Discovered) || isRock(map.kindAt(n)) || cleared?.has(n) === true) continue;
+      if (cavernOver(map, n) !== cavern || map.hasFlag(n, TileFlag.Discovered) || isRock(map.kindAt(n)) || cleared?.has(n) === true) continue;
       if (step(i, n) || step(n, i)) return true;
     }
     return false;
@@ -585,7 +604,7 @@ export class TerrainCore implements TerrainApi {
 
   /**
    * `03` § Discovery: a tile dug from `from` lets a walker into a cavern seen and not open, wherever
-   * it was seen: one of its 26 neighbours is the band's, a walker steps between the two, and it was
+   * it was seen: one of its 26 neighbours is the cavern's ({@link cavernOver}), a walker steps between the two, and it was
    * not seen, or not walked to from `from`, before the dig. The cavern is open there (`CavernOpened`,
    * the dug tile) and watched no more. Call before {@link checkBreach} and {@link discoverAround}.
    */
@@ -595,7 +614,7 @@ export class TerrainCore implements TerrainApi {
     const ns = map.neighbors26(i);
     for (let k = 0; k < ns.length; k += 1) {
       const n = ns[k] as TileIndex;
-      const at = this.cavernWatch.findIndex(([c]) => c === cavernAt(map.zOf(n)));
+      const at = this.cavernWatch.findIndex(([c]) => c === cavernOver(map, n));
       if (at < 0 || isRock(map.kindAt(n)) || cleared?.has(n) === true || (this.vaults.length > 0 && this.vaultAt(n) >= 0)) continue;
       // One seen counts when it was ground of its own at the start of the tick; one another miner dug since has no label.
       if (map.hasFlag(n, TileFlag.Discovered) && (from < 0 || !joined(n, n) || joined(from, n))) continue;
@@ -605,6 +624,34 @@ export class TerrainCore implements TerrainApi {
       this.host.emit({ type: 'CavernOpened', cavern, tile: i });
       return;
     }
+  }
+
+  /**
+   * Whether a tile is ground of the cavern that `watched` was seen in, by its shape: a floor with two levels of air over
+   * it, which a dug room has not. {@link cavernAir} says whether that air is the cavern's.
+   */
+  highFloor(tile: TileIndex): boolean {
+    const { map } = this;
+    const level = map.w * map.h;
+    return map.kindAt(tile) === TileKind.Floor && tile + 2 * level < map.tileCount && map.kindAt((tile + level) as TileIndex) === TileKind.Open
+      && map.kindAt((tile + 2 * level) as TileIndex) === TileKind.Open;
+  }
+
+  /** The air of a cavern's pocket, within its band, from the ground under the place it was seen at (`cavernWatch`). */
+  cavernAir(cavern: number, ground: TileIndex): ReadonlySet<TileIndex> {
+    const { map } = this;
+    const [low, high] = CAVERN_BANDS[cavern] as readonly [number, number];
+    const level = map.w * map.h;
+    let start = ground;
+    while (map.zOf(start) < low && start + level < map.tileCount) start += level;
+    const seen = new Set<TileIndex>();
+    if (isRock(map.kindAt(start))) return seen;
+    seen.add(start);
+    for (const t of seen) for (const n of map.neighbors6(t)) {
+      const z = map.zOf(n);
+      if (z >= low && z <= high && !isRock(map.kindAt(n))) seen.add(n);
+    }
+    return seen;
   }
 
   /** Whether a breached cavern can be walked into (no longer watched, § Discovery). */

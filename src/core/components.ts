@@ -162,7 +162,7 @@ export interface Title {
 }
 
 export interface Brain {
-  behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | 'work' | 'social' | 'idle';
+  behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | 'work' | 'social' | 'idle' | 'march';
   behaviorUntil: Tick;
   targetTile: TileIndex;
   activity: string;
@@ -908,6 +908,8 @@ export interface Hostile {
   outdoors?: true;
   /** 18 § Party composition, The dead who rise: the tile a restless dead stood up on; absent for every other hostile, and in older saves. */
   rose?: TileIndex;
+  /** 27 § The fight: the post of one of a people who hold a place, and how far from it he goes after a foe; absent for every other hostile. */
+  post?: { tile: TileIndex; reach: number };
 }
 
 /** 18 § Cavern monsters: a barrow's keeper, whose `home` is the barrow's middle. */
@@ -1142,6 +1144,17 @@ export interface Lingering {
 }
 
 /**
+ * A dwarf or an animal of the hall that is off the map with one of its raids (27 § Being away). It has no
+ * `Position`, and all by which a system finds one to work on is put away in `kept`, so that no loop over the
+ * hall's people meets it; what it is to others (its name, its ties, its skills, its title) stays with it.
+ */
+export interface Away {
+  sortieId: number;
+  /** By component name: the save's form of the components put away, as JSON text, which a load leaves as it is. */
+  kept: Record<string, string>;
+}
+
+/**
  * `Kind` is a component in the ownership table; the store keeps it in its own slot table
  * (`EntityStore.create(kind)` / `EntityStore.kind(id)`), so its component value is just the tag.
  */
@@ -1368,6 +1381,7 @@ const SPECS: Spec[] = [
   { name: 'Summoned', owner: '25' },
   { name: 'Risen', owner: '25' },
   { name: 'Lingering', owner: '10' },
+  { name: 'Away', owner: '27' },
 ];
 
 function define<T>(spec: Spec, id: number): ComponentType<T> {
@@ -1435,6 +1449,7 @@ export const C = {
   Summoned: typed<Summoned>('Summoned'),
   Risen: typed<Risen>('Risen'),
   Lingering: typed<Lingering>('Lingering'),
+  Away: typed<Away>('Away'),
 } as const;
 
 /** An entity store that knows every component type. `entities.ts` stays free of this module. */

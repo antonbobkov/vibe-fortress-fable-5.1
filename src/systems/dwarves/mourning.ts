@@ -167,7 +167,7 @@ export class Mourning {
     const thane = dwarves.holder('thane');
     const age = (id: EntityId): number => ctx.world.entities.get(id, C.Creature)?.ageTicks ?? 0;
     const rest = dwarves.adults().filter((id) => id !== thane).sort((a, b) => age(b) - age(a) || a - b);
-    return [...(thane === 0 ? [] : [thane]), ...rest].filter((id) => ctx.world.entities.alive(id) && conscious(ctx, id));
+    return [...(thane === 0 ? [] : [thane]), ...rest].filter((id) => ctx.world.entities.alive(id) && !ctx.world.entities.has(id, C.Away) && conscious(ctx, id));
   }
 
   /** One at this evening's wake is in the hall already, and stays where it sits. */
