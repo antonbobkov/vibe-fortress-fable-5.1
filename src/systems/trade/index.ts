@@ -185,6 +185,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     ctx.register.announcement('TradeCompleted', { severity: 'note', stringKey: 'announce.trade_completed' });
     ctx.register.announcement('TradeMissed', { severity: 'alert', stringKey: 'announce.trade_missed' });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_waiting', oneOf: { field: 'reason', values: ['waiting'] } });
+    ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_asleep', oneOf: { field: 'reason', values: ['merchants_down'] } });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_raiders', oneOf: { field: 'reason', values: ['raiders'] } });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_downed', oneOf: { field: 'reason', values: ['downed'] } });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_stray', oneOf: { field: 'reason', values: ['stray'] } });
@@ -934,6 +935,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
    * § The session: a day before a stay ends, a caravan nothing was traded with (no trade, no gift, no
    * trader on the way, none of the fortress's goods at the depot) says it leaves tomorrow, once a
    * stay. An open session with an empty depot is no trade going on, and does not keep it quiet.
+   * With every merchant unconscious it says that, for nobody can trade (`reason: merchants_down`).
    */
   private warnLeaving(ctx: TickContext, a: ActiveCaravan): void {
     if (a.leavingWarned === true || ctx.tick - a.stateSince < (CARAVAN_STAY_DAYS - CARAVAN_LEAVING_WARN_DAYS) * TICKS_PER_DAY) return;
@@ -943,7 +945,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     if (a.boughtValue > 0 || a.soldValue > 0 || (a.giftedThisCaravan ?? 0) > 0) return;
     if (ctx.readers.of<JobsReader>('11').byKey(`trade:${a.depotId}`)) return;
     if (this.depotHoldsGoods(ctx, a.depotId)) return;
-    ctx.emit({ type: 'CaravanLeaving', civ: a.civ, partyId: a.partyId, depotId: a.depotId });
+    ctx.emit({ type: 'CaravanLeaving', civ: a.civ, partyId: a.partyId, depotId: a.depotId, ...(this.merchantsDown(ctx, a) ? { reason: 'merchants_down' } : {}) });
   }
 
   /**
@@ -973,10 +975,16 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   /**
    * § The session: a stay that ends with a trade request still waiting (its job not done, no session
    * open) says so, naming the dwarf the job waited for (its worker, else the Broker it was for, else 0).
+   * So does one whose merchants all lie unconscious with a trade asked for (`reason: merchants_down`).
    */
   private missed(ctx: TickContext, a: ActiveCaravan): void {
     const job = ctx.readers.of<JobsReader>('11').byKey(`trade:${a.depotId}`);
-    if (!job || this.sessionState) return;
+    if (this.sessionState) return;
+    if ((job !== undefined || a.tradeAsked === true) && this.merchantsDown(ctx, a)) {
+      ctx.emit({ type: 'TradeMissed', civ: a.civ, depotId: a.depotId, traderId: 0, reason: 'merchants_down' });
+      return;
+    }
+    if (!job) return;
     const assigned = job.data['assignedWorker'];
     const traderId = job.workerId !== 0 ? job.workerId : typeof assigned === 'number' ? assigned : 0;
     ctx.emit({ type: 'TradeMissed', civ: a.civ, depotId: a.depotId, traderId });
@@ -985,6 +993,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   private pack(ctx: TickContext, a: ActiveCaravan): void {
     this.cancelTradeJob(ctx, a.depotId);
     this.sessionState = null;
+    delete a.tradeAsked;
     let carrier = 0;
     for (const id of a.animals) if (ctx.world.entities.alive(id)) { carrier = id; break; }
     for (const id of a.goods) {
@@ -1042,6 +1051,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     const days = (ctx.tick - a.downSince) / TICKS_PER_DAY;
     if (all) {
       if (days < CARAVAN_GIVE_UP_DAYS) return false;
+      if (a.state === 'atDepot') this.missed(ctx, a);
       this.depart(ctx, 'given_up');
       return true;
     }

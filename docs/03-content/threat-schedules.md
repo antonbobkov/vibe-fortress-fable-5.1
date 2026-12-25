@@ -108,7 +108,7 @@ One row a kind of dead ([18](../02-systems/18-threats-monsters-and-raids.md) § 
 
 ## Party composition
 
-Fractions of `size` by role; the remainder after rounding goes to warriors. A captain is added on top of `size` for raids and sieges, and so are hexers (`gloam_hexer`, [25 Runecraft](../02-systems/25-runecraft.md) § Hexers): at schedule peril 3 from year 3 and at schedule peril 4 from year 2, never at a lower schedule peril or earlier. A bone-caller (`gloam_bonecaller`, § Hexers there) comes on top too, at schedule peril 4 from year 3, planned after everyone else. A siege's trollkin follow the schedule peril's row too.
+Fractions of `size` by role; the remainder after rounding goes to warriors. A captain is added on top of `size` for raids and sieges, and so are hexers (`gloam_hexer`, [25 Runecraft](../02-systems/25-runecraft.md) § Hexers): at schedule peril 3 from year 3 and at schedule peril 4 from year 2, never at a lower schedule peril or earlier. A bone-caller (`gloam_bonecaller`, § Hexers there) comes on top too, at schedule peril 4 from year 3, or from schedule peril 2 in those years to a hall with ten or more bodies in the open, planned after everyone else. A siege's trollkin follow the schedule peril's row too.
 
 | Kind | Warriors | Archers | Captain | Trollkin | Hexers | Bone-callers |
 |---|---|---|---|---|---|---|

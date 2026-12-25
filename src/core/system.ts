@@ -213,6 +213,10 @@ export interface CombatApi {
   /** 16 § Targeting: ticks since a blow by the creature did damage in its fight with its current target (a fight it cannot win); 0 without one. */
   toothlessFor(id: EntityId): number;
   fireAt(shooterId: EntityId, targetId: EntityId): boolean;
+  /** 16 § Ranged resolution, Held shot, a hunt: who stands on the line of the hunter's shot at its quarry; 0 for nobody. Draws nothing. */
+  onHuntLine(hunterId: EntityId, quarryId: EntityId): EntityId;
+  /** The nearest tile within `steps` of the hunter with a clear shot at its quarry; -1 for none. Draws nothing. */
+  clearHuntTile(hunterId: EntityId, quarryId: EntityId, steps: number): TileIndex;
   lineOfSight(from: TileIndex, to: TileIndex): boolean;
   /** The sight line with glass walls blocking: what a shot needs (`22` § Line of sight). */
   lineOfFire(from: TileIndex, to: TileIndex): boolean;

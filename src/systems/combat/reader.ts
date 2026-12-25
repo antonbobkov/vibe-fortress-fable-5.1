@@ -63,6 +63,8 @@ export interface CombatReader extends BearerRules {
   lineOfSight(from: TileIndex, to: TileIndex): boolean;
   /** § Ranged resolution, Held shot: the ally in whose way a shooter's missile would come, for which it waits now; 0 when none. */
   shotHeldFor(id: EntityId): EntityId;
+  /** The same for a hunter and its quarry, which 16 holds as nobody's target (09 § Hunting); 0 when nobody is in the way. */
+  onHuntLine(hunterId: EntityId, quarryId: EntityId): EntityId;
 }
 
 export function makeCombatReader(
@@ -75,6 +77,7 @@ export function makeCombatReader(
   postOf: (dwarfId: EntityId) => TileIndex | null = () => null,
   bearer: BearerRules = NO_BEARERS,
   shotHeldFor: (id: EntityId) => EntityId = () => 0,
+  onHuntLine: (hunterId: EntityId, quarryId: EntityId) => EntityId = () => 0,
 ): CombatReader {
   return {
     ...bearer,
@@ -131,6 +134,7 @@ export function makeCombatReader(
 
     postOf,
     shotHeldFor,
+    onHuntLine,
 
     alert: (): Alert => {
       return getAlert();

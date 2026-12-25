@@ -18,7 +18,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import { grantXp } from '@systems/dwarves';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { itemEffect } from '@systems/items/item-effects';
-import { AMMO_FETCH, BUTCHER_TICKS, CARRY_MAX_SIZE, CORPSE_WAIT_TICKS, HUNT_GIVE_UP_TICKS } from '@systems/foraging/constants';
+import { AMMO_FETCH, BUTCHER_TICKS, CARRY_MAX_SIZE, CORPSE_WAIT_TICKS, HUNT_ASIDE_LOOK_TICKS, HUNT_ASIDE_STEPS, HUNT_GIVE_UP_TICKS, HUNT_HELD_TICKS } from '@systems/foraging/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import { effortPerTick, effortRequired, estDistance, progressOf } from './assign';
 import { CARRY_PATIENT, isLifted, type JobBoard } from './board';
@@ -508,10 +508,19 @@ function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
   const hasLos = board.world.services.combat?.lineOfFire(workerTile, targetTile) ?? false;
 
   if (dist <= range && hasLos) {
-    movement?.stopWalking(workerId);
+    // On its way to a tile with a clear line it shoots as soon as it has one.
+    const aside = job.data['asideTile'];
+    if (typeof aside !== 'number' || aside === workerTile) movement?.stopWalking(workerId);
     const fired = board.world.services.combat?.fireAt(workerId, targetId);
     if (fired) {
       grantXp(entities, ctx.registry, workerId, 'hunting', 5, (e) => ctx.emit(e));
+    }
+    const inTheWay = fired === true ? 0 : board.world.services.combat?.onHuntLine(workerId, targetId) ?? 0;
+    if (inTheWay !== 0) stepAside(board, job, workerId, targetId, inTheWay, ctx);
+    else if (job.data['heldTicks'] !== undefined) {
+      movement?.stopWalking(workerId);
+      delete job.data['heldTicks'];
+      delete job.data['asideTile'];
     }
   } else {
     // A quarry the hunter cannot walk to is given up after `HUNT_GIVE_UP_TICKS` of trying (its own
@@ -527,4 +536,30 @@ function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
       job.data['unreachableTicks'] = 0;
     }
   }
+}
+
+/**
+ * `09` § Hunting, somebody on the line: a hunter who holds its shot walks to the nearest tile within
+ * `HUNT_ASIDE_STEPS` with a clear line, looked for again every `HUNT_ASIDE_LOOK_TICKS`, and after
+ * `HUNT_HELD_TICKS` with no shot gives the hunt up for `HUNT_GIVE_UP_TICKS`.
+ */
+function stepAside(board: JobBoard, job: Job, workerId: EntityId, targetId: EntityId, inTheWay: EntityId, ctx: TickContext): void {
+  const held = (typeof job.data['heldTicks'] === 'number' ? job.data['heldTicks'] : 0) + 1;
+  if (held > HUNT_HELD_TICKS) {
+    delete job.data['heldTicks'];
+    delete job.data['asideTile'];
+    ctx.emit({ type: 'HuntAbandoned', hunterId: workerId, targetId, reason: 'held', inTheWay });
+    board.unclaim(job, 'no_clear_shot');
+    job.retryTick = ctx.tick + HUNT_GIVE_UP_TICKS;
+    return;
+  }
+  job.data['heldTicks'] = held;
+  if (held % HUNT_ASIDE_LOOK_TICKS === 1) {
+    const tile = board.world.services.combat?.clearHuntTile(workerId, targetId, HUNT_ASIDE_STEPS) ?? -1;
+    if (tile >= 0) job.data['asideTile'] = tile;
+    else delete job.data['asideTile'];
+  }
+  const aside = job.data['asideTile'];
+  if (typeof aside !== 'number' || aside === board.workerTile(workerId)) return;
+  if (board.movement?.walkTo(workerId, aside, 'job', ctx) === 'unreachable') delete job.data['asideTile'];
 }
