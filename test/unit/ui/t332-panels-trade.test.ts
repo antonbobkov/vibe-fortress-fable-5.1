@@ -112,7 +112,8 @@ describe('T-332 panels: civilizations, trade depot and trade session', () => {
     expect(rows[3]).toMatch(/Their goods +price +Our goods at the depot +their value$/);
     // The merchant's side is on the left and ours on the right, with the cursor on the first row.
     expect(rows[4]).toMatch(/► 5 wool cloth +120 +10 easy meals +80$/);
-    expect(rows[5]).toMatch(/\[-\] 2 \[\+\] +\[-\] 5 \[\+\]$/);
+    // T-1668: a row of meals says before anything is chosen that a caravan tires of them.
+    expect(rows[5]).toMatch(/\[-\] 2 \[\+\] +\[-\] 5 \[\+\] +full price for the fir/);
     expect(rows[22]).toMatch(/We take 48 ☼ · We give 40 ☼ · \+12%: 54 ☼$/);
     expect(rows[23]).toMatch(/Not enough\. Add 14 ☼ of goods\.$/);
     // The shortfall is drawn in the warning colour.

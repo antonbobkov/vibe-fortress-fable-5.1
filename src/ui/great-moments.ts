@@ -87,7 +87,8 @@ export function brinkWords(readers: ReaderSet, registry: Registry, strings: Stri
   let fire = false;
   let trees = 0;
   let vein: { tile: TileIndex; value: number; color: string } | null = null;
-  for (let i = Math.max(0, band[0] - 1) * level; i < Math.min(map.d, band[1] + 1) * level; i += 1) {
+  // Its ground lies a level under its band, and a lake's water one more.
+  for (let i = Math.max(0, band[0] - 2) * level; i < Math.min(map.d, band[1] + 1) * level; i += 1) {
     if (!seen(i)) continue;
     const fluid = map.fluidAt(i);
     if ((fluid & FLUID_LEVEL_MASK) !== 0) {

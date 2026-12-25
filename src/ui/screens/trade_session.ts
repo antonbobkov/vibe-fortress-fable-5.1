@@ -500,7 +500,7 @@ export class TradeSessionScreen implements Screen {
           surface.tooltip({ col: scarceCol, row: y + 1, cols: room, rows: 1 }, scarce ? `${line} (${this.strings.get('ui.trade.scarce')})` : line);
         } else if (mark !== null && scarceCol < col + width - 1) {
           label(surface, scarceCol, y + 1, this.strings.get(mark, { n: fed ?? 0 }), { fg: t.alert, width: col + width - 1 - scarceCol });
-          if (oil || ends) surface.tooltip({ col: scarceCol, row: y + 1, cols: col + width - 1 - scarceCol, rows: 1 }, this.strings.get(mark));
+          if (oil || ends || fed !== null) surface.tooltip({ col: scarceCol, row: y + 1, cols: col + width - 1 - scarceCol, rows: 1 }, this.strings.get(mark, { n: fed ?? 0 }));
         }
         const cells = keyCells(surface, caption, captionOptions);
         const minus = cells.find((c) => c.key === '-');

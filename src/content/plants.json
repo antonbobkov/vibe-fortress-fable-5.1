@@ -555,8 +555,8 @@
   {
     "id": "lanternwood",
     "name": "lanternwood",
-    "kind": "tree",
-    "light": "sun",
+    "kind": "fungus_tree",
+    "light": "dark",
     "minC": -100,
     "maxC": 100,
     "value": 12,
@@ -569,6 +569,12 @@
     "saplingYears": 9,
     "yieldItem": "log",
     "yieldMaterial": "lanternwood",
+    "caverns": [
+      {
+        "tier": 2,
+        "weight": 0
+      }
+    ],
     "glyph": "♠",
     "fg": "gold_yellow"
   },
