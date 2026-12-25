@@ -242,15 +242,15 @@ export class GrudgeBook {
    * `won`: those who held the place fell; `at`: the tile they are laid down on.
    *
    * A raid of the hall's is home from a place: "this thing came home", "those who did it fell". Each thing named is
-   * laid down as it was. A line is struck when all its things are home, and one with dead on it when those
-   * who hold the place have fallen. The entities laid down, ascending.
+   * laid down as it was. A line is struck when all its things are home, the bodies among them, and one of dwarves
+   * killed in the hall when those who hold the place have fallen. The entities laid down, ascending.
    */
   settle(place: string, news: GrudgeNews, ctx: TickContext): EntityId[] {
     const laid: EntityId[] = [];
     const back: LostThing[] = [];
     const struck: GrudgeLine[] = [];
     for (const line of this.open().filter((l) => l.place === place)) {
-      for (const [k, thing] of (line.things ?? []).entries()) {
+      for (const [k, thing] of (line.things ?? []).map((t, n) => [n, t] as const)) {
         if (thing.home !== undefined || (news.things !== 'all' && !news.things.includes(lostKey(line, k)))) continue;
         const id = layThing(ctx, thing, news.at);
         // An artifact that a captain has in his hand is not there to be found.
@@ -259,7 +259,11 @@ export class GrudgeBook {
         this.cameHome(thing, ctx.tick);
         back.push(thing);
       }
-      if ((line.things ?? []).every((t) => t.home !== undefined) && (line.dead === undefined || news.won)) struck.push(line);
+      const home = (line.things ?? []).every((t) => t.home !== undefined);
+      // Those a raid left behind are owed their way home; those killed at our own door are owed the killers.
+      if (!home || (line.dead !== undefined && line.things === undefined && !news.won)) continue;
+      line.closed = { how: line.dead !== undefined && news.won ? 'avenged' : 'home', tick: ctx.tick };
+      struck.push(line);
     }
     this.strike(struck, back, place, ctx);
     return laid.sort((a, b) => a - b);
@@ -273,9 +277,8 @@ export class GrudgeBook {
 
   private strike(struck: readonly GrudgeLine[], back: readonly LostThing[], place: string, ctx: TickContext): void {
     if (struck.length === 0 && back.length === 0) return;
-    for (const line of struck) line.closed = { how: line.dead === undefined ? 'home' : 'avenged', tick: ctx.tick };
     const ids = (some: readonly (EntityId | undefined)[]): EntityId[] => [...new Set(some.filter((id): id is EntityId => id !== undefined))].sort((a, b) => a - b);
-    const dead = struck.flatMap((l) => l.dead ?? []);
+    const dead = struck.flatMap((l) => (l.closed?.how === 'avenged' ? l.dead ?? [] : []));
     ctx.emit({
       type: 'GrudgeStruck', place, lines: struck.map((l) => l.id), how: struck.length === 0 ? 'some' : 'struck',
       owners: ids(back.map((t) => t.ownerId)), makers: ids(back.map((t) => (t.makerId === t.ownerId ? undefined : t.makerId))),
@@ -289,7 +292,9 @@ export class GrudgeBook {
       const thing = line.things?.find((t) => t.kind === 'artifact' && t.name === name && t.home === undefined);
       if (thing === undefined) continue;
       this.cameHome(thing, ctx.tick);
-      if (line.kind === 'artifact') this.strike([line], [thing], line.place, ctx);
+      if (line.kind !== 'artifact') continue;
+      line.closed = { how: 'home', tick: ctx.tick };
+      this.strike([line], [thing], line.place, ctx);
     }
   }
 
@@ -312,8 +317,8 @@ export class GrudgeBook {
 
   /** Every line, the newest first. `there`: whether an artifact of that name is away and may lie in the place. */
   read(there: (artifact: string) => boolean): GrudgeView[] {
-    const nth = new Map<GrudgeKind, number>();
-    const next = (kind: GrudgeKind): number => { const n = nth.get(kind) ?? 0; nth.set(kind, n + 1); return n; };
+    const lines = new Map<GrudgeKind, number>();
+    const next = (kind: GrudgeKind): number => { const n = lines.get(kind) ?? 0; lines.set(kind, n + 1); return n; };
     return this.lines.map((line) => ({
       ...line,
       nth: next(line.kind),

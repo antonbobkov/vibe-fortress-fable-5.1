@@ -143,7 +143,7 @@ export function writeThings(ctx: TickContext, rows: readonly CrossingRow[], owne
   const items = ctx.world.services.items;
   for (const [id, item] of now) {
     const here = ctx.world.entities.get(id, C.Item);
-    // A thing that was not the hall's when they left is loot, which T-1650 lays down.
+    // A thing that was not the hall's when they left is `loot.ts`'s to lay down.
     if (here === undefined || !owners.includes(holderIn(now, item))) continue;
     items?.cameBack?.(id, item);
     if (item.containerId === 0 && here.containerId === 0 && item.carriedBy !== here.carriedBy) {

@@ -26,7 +26,8 @@ export interface HeardPlace {
   readonly travel: number;
   /** A cave's kind of beast: a creature id. */
   readonly beast?: string;
-  readonly goods: readonly HeldGood[];
+  /** What lies there. A raid that comes home writes down what it left. */
+  goods: readonly HeldGood[];
   known: Knowing;
   /** When the hall last learned something of it. */
   learned: Tick;
@@ -68,6 +69,8 @@ export interface Sortie {
   input?: PocketInput;
   /** Its end, sealed a day after they left. The hall has not heard of it before `told`, `runner` or `overdue` says so. */
   result?: PocketResult;
+  /** The hall's empty cages they took along for what is to come home alive; absent: none. */
+  cages?: EntityId[];
   runner?: NonNullable<SortieView['runner']>;
   overdue?: true;
   /** The animal that came back alone. */

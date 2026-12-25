@@ -128,8 +128,9 @@ export function writtenText(ctx: SortieWords, lines: readonly GrudgeView[], now:
 
 /** What the log says of lines that are struck: "Home again: Dagny Boar's silver mug. Answered for: Urist Oak.". */
 export function struckText(ctx: SortieWords, lines: readonly GrudgeView[]): string {
-  const things = lines.flatMap(kitOf);
-  const dead = lines.flatMap((line) => line.dead ?? []);
+  const avenged = lines.filter((line) => line.closed?.how === 'avenged');
+  const things = lines.flatMap((line) => (avenged.includes(line) ? kitOf(line) : line.things ?? []));
+  const dead = avenged.flatMap((line) => line.dead ?? []);
   return [
     ...(things.length === 0 ? [] : [ctx.strings.get('ui.grudge.struck_home', { what: thingsText(ctx.strings, ctx.registry, things).text })]),
     ...(dead.length === 0 ? [] : [ctx.strings.get('ui.grudge.struck_avenged', { what: deadText(ctx.strings, dead) })]),

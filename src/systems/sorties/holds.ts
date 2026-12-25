@@ -20,19 +20,26 @@ export interface HeldGood {
   readonly on: string;
 }
 
+/** A good by its sort, wherever it lies: a place's, or one that came home. */
+export type SortOfGood = Pick<HeldGood, 'good' | 'material'> & { readonly what: string };
+
 interface RockRow {
   readonly id: string;
   readonly hosts?: readonly string[];
   readonly cavernOnly?: boolean;
+  /** An ore's: what a smelter gets from it. */
+  readonly yields?: readonly { readonly metal: string }[];
 }
 
-/** The gems or the flux stones that the layers of a geology bear, in the tables' order. */
-function ofTheRock(sort: 'gem' | 'flux', geology: string, registry: Registry): readonly string[] {
+/** The gems, the flux stones or the ores of a metal that the layers of a geology bear, in the tables' order. */
+function ofTheRock(sort: NonNullable<HoldRow['ofTheRock']>, geology: string, registry: Registry): readonly string[] {
   const layers = new Set((registry.table<{ id: string; layers: readonly { material: string }[] }>('geologyTemplates').byId(geology)?.layers ?? []).map((l) => l.material));
   if (sort === 'flux') return registry.derived<readonly string[]>('fluxStones').filter((m) => layers.has(m));
-  return registry.table<RockRow>('gems').ids().filter((id) => {
-    const gem = registry.table<RockRow>('gems').byId(id);
-    return gem?.cavernOnly !== true && (gem?.hosts ?? []).some((h) => layers.has(h));
+  const table = registry.table<RockRow>(sort === 'gem' ? 'gems' : 'minerals');
+  const metals = registry.table('metals');
+  return table.ids().filter((id) => {
+    const row = table.byId(id);
+    return row?.cavernOnly !== true && (row?.hosts ?? []).some((h) => layers.has(h)) && (sort === 'gem' || (row?.yields ?? []).some((y) => metals.has(y.metal)));
   });
 }
 
@@ -76,8 +83,8 @@ export function drawHolds(world: WorldMap, place: Pick<Place, 'kind' | 'region' 
   return out;
 }
 
-/** What one of a good is worth, for showing the dearest first; a sort of good a rule makes has none yet. */
-export function goodWorth(good: HeldGood, registry: Registry): number {
+/** What one of a good is worth, in marks; a sort of good a rule makes has none yet. */
+export function goodWorth(good: SortOfGood, registry: Registry): number {
   if (good.good === undefined) return 0;
   if (good.what === 'animal') return registry.table<{ id: string; value: number }>('creatures').byId(good.good)?.value ?? 0;
   const mult = registry.table<{ id: string; mult: number }>('items').byId(good.good)?.mult ?? 0;

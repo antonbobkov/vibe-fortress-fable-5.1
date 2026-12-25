@@ -45,6 +45,7 @@ Content is data. The Markdown tables in `03-content/` are the source of truth; t
 | `placeGrounds` | `PlaceGroundDef` | sorties |
 | `placeHolds` | `PlaceHoldDef` | sorties |
 | `placeNames` | word lists | sorties |
+| `grudgeKinds` | what a line of the grudge book is of, who did it, where it goes | sorties |
 | `hints` | `HintDef` | ui |
 | `tutorial` | `TutorialStepDef` | ui (the tutorial) |
 | `milestones` | `MilestoneDef` | legend |

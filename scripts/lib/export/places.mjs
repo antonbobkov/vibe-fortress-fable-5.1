@@ -109,7 +109,7 @@ export function exportPlaceHolds() {
     const chance = /^(=)?\s*(\d+)?$/.exec(plain(row['‰']));
     if (count === null) throw bad('What they hold', row, 'count');
     if (chance === null || (chance[1] === undefined && chance[2] === undefined)) throw bad('What they hold', row, '‰');
-    const rock = /^(gem|flux) of the rock$/.exec(plain(row.material));
+    const rock = /^(gem|flux|ore) of the rock$/.exec(plain(row.material));
     const goods = idList(row.good);
     return compact({
       kind: id(row.kind),

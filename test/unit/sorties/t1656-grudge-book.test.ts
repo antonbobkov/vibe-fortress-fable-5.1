@@ -194,6 +194,19 @@ describe('T-1656 our own dead in a cave', () => {
     const bones = e.with(C.Corpse).map((id) => e.get(id, C.Corpse)!.dwarfName).filter((n) => n !== null).sort();
     expect(bones).toEqual(line!.dead!.map((d) => d.name).sort());
   }, LONG);
+
+  it('strikes the line for bones fetched from under the noses of those who hold the place', () => {
+    const h = robbedHall();
+    const who = { id: h.home[2]!, name: 'Odd Fellow', friends: [h.home[0]!] };
+    const book = (h.system() as unknown as { book: { leftThere: (p: string, t: unknown[], d: unknown[], c: unknown) => void } }).book;
+    book.leftThere(h.place, [{ kind: 'body', type: 'skeleton', count: 1, worth: 0, name: who.name, who: who.id }], [who], h.ctx());
+    h.system().settleGrudges(h.place, { things: 'all', won: false, at: home(h) }, h.ctx());
+    h.w.step(1);
+    expect(lines(h)[0]!.closed?.how).toBe('home');
+    expect(thoughts(h, h.home[0]!)).toContain('grudge_struck');
+    expect(thoughts(h, h.home[0]!)).not.toContain('grudge_avenged');
+    expect(h.lines.at(-1)).toContain('Home again: ');
+  }, LONG);
 });
 
 describe('T-1656 the book in the panel', () => {
