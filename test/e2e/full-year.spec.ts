@@ -105,6 +105,33 @@ interface StoneWatch {
   pending: { x: number; y: number; z: number } | null;
 }
 
+interface View {
+  camX: number;
+  camY: number;
+  z: number;
+}
+
+const viewOf = (page: Page): Promise<View> =>
+  page.evaluate(() => {
+    const { camX, camY, z } = (window as unknown as { __deepholm: FullYearHook }).__deepholm.readers.ui;
+    return { camX, camY, z };
+  });
+
+/** Bring the view back to where the player was looking, with the player's keys. */
+async function returnTo(page: Page, view: View): Promise<void> {
+  const was = await viewOf(page);
+  if (was.z !== view.z || was.camX !== view.camX || was.camY !== view.camY) console.log(`[full-year] the view went to ${JSON.stringify(was)} from ${JSON.stringify(view)}`);
+  for (let i = 0; i < 200; i += 1) {
+    const now = await viewOf(page);
+    const key = now.z !== view.z ? (now.z > view.z ? '<' : '>')
+      : now.camX !== view.camX ? (now.camX > view.camX ? 'ArrowLeft' : 'ArrowRight')
+        : now.camY !== view.camY ? (now.camY > view.camY ? 'ArrowUp' : 'ArrowDown') : null;
+    if (key === null) return;
+    await page.keyboard.press(key);
+  }
+  expect(await viewOf(page), 'the view is back where the player was looking').toEqual(view);
+}
+
 /** Dig the pending room through the UI, as a player does: down to its level, `d`, drag, back up. */
 async function digPendingRoom(page: Page): Promise<void> {
   const room = await page.evaluate(() => (window as unknown as { __stone: StoneWatch }).__stone.pending);
@@ -113,7 +140,7 @@ async function digPendingRoom(page: Page): Promise<void> {
   const start = await level();
   await closePanels(page);
   // A death pins a danger line to the log strip; the first key after it dismisses it and acts, but Space only dismisses and Esc opens no game menu (24).
-  for (let i = 0; i < 12 && (await level()) > room.z; i += 1) await page.keyboard.press('<');
+  for (let i = 0; i < 24 && (await level()) !== room.z; i += 1) await page.keyboard.press((await level()) > room.z ? '<' : '>');
   expect(await level(), 'the view is on the level of the room of rock').toBe(room.z);
   await page.keyboard.press('d');
   await dragTiles(page, { x: room.x, y: room.y }, { x: room.x + 4, y: room.y + 4 });
@@ -204,6 +231,7 @@ function playClock(page: Page, startTick: number): {
       await clock.advanceTo(expected + ticks);
     },
     async advanceTo(tick: number): Promise<void> {
+      const view = await viewOf(page);
       for (;;) {
         const dig = await page.evaluate((target) => {
           const h = (window as unknown as { __deepholm: FullYearHook }).__deepholm;
@@ -215,6 +243,8 @@ function playClock(page: Page, startTick: number): {
           }
           return false;
         }, tick);
+        // An alert may have taken the view to its place (24 § The great moments: the first cavern, the feast).
+        await returnTo(page, view);
         if (!dig) break;
         await digPendingRoom(page);
       }

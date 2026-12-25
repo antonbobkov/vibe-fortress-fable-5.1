@@ -123,15 +123,16 @@ function keymapRows(text: string): DocRow[] {
   return out;
 }
 
+/** Panels whose id is not their title: the player reads "Our raids", the code says sortie (27). */
+const PANEL_IDS: Readonly<Record<string, string>> = { 'Our raids': 'sorties' };
+
 function panelRows(text: string): { key: string; panel: string }[] {
   const out: { key: string; panel: string }[] = [];
   for (const line of section(text, '## Fortress panels').split('\n')) {
     if (!line.trim().startsWith('|')) continue;
     const row = cells(line);
     if (row.length < 2 || row[0] === 'Hotkey' || (row[0] as string).startsWith('-')) continue;
-    const name = (row[1] as string).toLowerCase();
-    // A row is headed by its panel's id, but for the raids of the hall's own: the player never reads "sorties" (27 § The word).
-    out.push({ key: (row[0] as string).replace(/`/g, ''), panel: name === 'our raids' ? 'sorties' : name });
+    out.push({ key: (row[0] as string).replace(/`/g, ''), panel: PANEL_IDS[row[1] as string] ?? (row[1] as string).toLowerCase() });
   }
   return out;
 }

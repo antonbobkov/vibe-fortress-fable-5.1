@@ -97,7 +97,9 @@ function fight(w: TestWorld, fighters: EntityId[], foes: EntityId[], dwarf: Enti
     const b = ent.get(id, C.Body);
     return b === undefined ? `${id}:gone` : `${id}:${b.blood}:${b.conscious}:${b.parts.map((p) => `${p.hp}${p.destroyed ? 'x' : ''}`).join(',')}`;
   });
-  const text = [...seen, JSON.stringify(w.game.world.rngState()), ...bodies].join('\n');
+  // Streams of systems that came after the pins (27, the hall's own raids) draw nothing here and are left out.
+  const streams = w.game.world.rngState().filter((s) => s.id !== '27');
+  const text = [...seen, JSON.stringify(streams), ...bodies].join('\n');
   return {
     digest: createHash('sha256').update(text).digest('hex').slice(0, 16),
     attacks: seen.filter((s) => s.includes('"AttackResolved"')).length,

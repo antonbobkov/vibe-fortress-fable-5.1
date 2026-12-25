@@ -2,5 +2,5 @@
   "$note": "npm run golden:update -- iso/gui-world-map",
   "width": 1280,
   "height": 800,
-  "sha256": "85573e8cbdb9156663c7b1bbc8be219063c85d46c0376467b138b29147d82d80"
+  "sha256": "d587f931d582e0ce91bd768fe979b7114519db25232798f4ae459ada7fdaf69c"
 }

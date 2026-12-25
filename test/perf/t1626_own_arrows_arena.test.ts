@@ -9,10 +9,11 @@
  * list of crossbow skills, a run of each) stationed by it, on pursue, against a peril-2 raid of 20 from 24 tiles north.
  * `room`: the same in a room of 13 by 11 whose door, three wide, the raid comes in by. `siege`: `OWN_SAVE`, a saved game
  * with a siege on its way, every squad Active and on pursue, for `OWN_DAYS` days; each play burns another number of
- * draws first. One JSON row a trial in `out/own-arrows.jsonl`.
+ * draws first. `OWN_CASES`: `now` the game as it is; `off` the hall's archers shoot carelessly past a comrade in a melee as well;
+ * `past` they do so past one who stands behind the target; `spare` a raid's archers never do. One JSON row a trial in `out/own-arrows.jsonl`.
  */
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
-import { describe, it } from 'vitest';
+import { describe, it, vi } from 'vitest';
 import { loadGame } from '@app/game-save';
 import type { HeadlessGame } from '@app/headless';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
@@ -27,6 +28,15 @@ import { calculatePartyComposition, spawnHostileMember } from '@systems/threats/
 import { MORALE_START } from '@systems/threats/constants';
 import { TestWorld } from '../scenarios/test-world';
 import { equip, makeSquad } from '../scenarios/wild-squad-arena';
+
+const rule = vi.hoisted(() => ({ name: 'now' }));
+vi.mock('@systems/combat/clear-shot', async (original) => {
+  const real = await original<typeof import('@systems/combat/clear-shot')>();
+  const mindsMelee: typeof real.mindsMelee = (...args) => (rule.name === 'off' ? false : rule.name === 'spare' ? true : real.mindsMelee(...args));
+  const meleeOnLine: typeof real.meleeOnLine = (ctx, shooter, target, tile, ray, hostile) =>
+    real.meleeOnLine(ctx, shooter, target, tile, rule.name === 'past' && ray.includes(tile) ? ray.slice(0, ray.indexOf(tile)) : ray, hostile);
+  return { ...real, mindsMelee, meleeOnLine };
+});
 
 const N = Number(process.env['OWN_N'] ?? 0);
 const FROM = Number(process.env['OWN_FROM'] ?? 0);
@@ -204,16 +214,17 @@ const mean = (xs: readonly number[]): number => xs.reduce((a, x) => a + x, 0) / 
 const half = (xs: readonly number[]): number => { const m = mean(xs); return 1.96 * Math.sqrt(xs.reduce((a, x) => a + (x - m) ** 2, 0) / Math.max(1, xs.length - 1) / Math.max(1, xs.length)); };
 
 describe.skipIf(N === 0)('T-1626 own dead by own shots', () => {
-  for (const scene of list('OWN_SCENES', 'open,room')) for (const skill of scene === 'siege' ? ['-'] : list('OWN_MARKS', '3')) {
-    it(`${scene}, crossbow ${skill}`, async () => {
+  for (const scene of list('OWN_SCENES', 'open,room')) for (const skill of scene === 'siege' ? ['-'] : list('OWN_MARKS', '3')) for (const name of list('OWN_CASES', 'now')) {
+    it(`${scene}, crossbow ${skill}, ${name}`, async () => {
       mkdirSync('out', { recursive: true });
+      rule.name = name;
       const rows: (Row & { ticks: number })[] = [];
       for (let k = FROM; k < FROM + N; k += 1) {
         const row = scene === 'siege' ? await siege(k) : fight(scene === 'room', Number(skill), k);
         rows.push(row);
-        appendFileSync('out/own-arrows.jsonl', `${JSON.stringify({ scene, skill, k, ...row })}\n`);
+        appendFileSync('out/own-arrows.jsonl', `${JSON.stringify({ case: name, scene, skill, k, ...row })}\n`);
       }
-      console.log([`${scene}, crossbow ${skill}, n ${N} from ${FROM}: mean ± 95%`,
+      console.log([`${scene}, crossbow ${skill}, ${name}, n ${N} from ${FROM}: mean ± 95%`,
         ...(Object.keys(rows[0]!) as (keyof Row)[]).map((f) => { const xs = rows.map((r) => r[f]); return `  ${f}: ${mean(xs).toFixed(2)} ± ${half(xs).toFixed(2)}`; })].join('\n'));
     }, 10_000_000);
   }

@@ -14,6 +14,7 @@ import type { Alert, EntityId, TileIndex } from '@core/types';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { PathingReader } from '@core/readers';
 import { PERCEPTION_RADIUS, STAND_BY_TILES } from './constants';
+import { breachAt } from './breach';
 import { stepCloseUp, strikeWhoIsBeside } from './close-up';
 import { shotAtSquads, stepCover, type Posted } from './cover';
 import { isCreatureHostile, isGuest } from './factions';
@@ -432,9 +433,10 @@ export function renameSquad(entities: EntityStore, cmd: Command): CommandResult 
 
 /**
  * 16 § Squads: the posts around a station: the point, then outward on its level through tiles a walker can
- * stand on, nearest first and ties by index, without passing through a door. As many as `count`, if there are.
+ * stand on, nearest first and ties by index, without passing through a door, nor, for a squad on
+ * `hold`, through a door that was broken in. As many as `count`, if there are.
  */
-function stationPosts(ctx: PostContext, point: TileIndex, count: number): TileIndex[] {
+function stationPosts(ctx: PostContext, point: TileIndex, count: number, holds: boolean): TileIndex[] {
   const map = ctx.world.map;
   const pathing = ctx.readers.pathing;
   const doorAt = (t: TileIndex): boolean => ctx.readers.has('14') && ctx.readers.of<{ doorAt(i: TileIndex): boolean }>('14').doorAt(t);
@@ -447,7 +449,7 @@ function stationPosts(ctx: PostContext, point: TileIndex, count: number): TileIn
       for (const n of map.neighbors8(t)) {
         if (seen.has(n)) continue;
         seen.add(n);
-        if (isSolidBottomed(map.kindAt(n)) && pathing.passable(n, 'walker', { faction: 'fortress' }) && !doorAt(n)) next.push(n);
+        if (isSolidBottomed(map.kindAt(n)) && pathing.passable(n, 'walker', { faction: 'fortress' }) && !doorAt(n) && !(holds && breachAt(ctx, n))) next.push(n);
       }
     }
     next.sort((a, b) => a - b);
@@ -514,7 +516,7 @@ function fixedPost(
 ): TileIndex | null {
   const memberIndex = Math.max(0, squad.members.slice().sort((a, b) => a - b).indexOf(m));
   const postOf = (point: TileIndex): TileIndex => {
-    const posts = stationPosts(ctx, point, squad.members.length);
+    const posts = stationPosts(ctx, point, squad.members.length, squad.stance === 'hold');
     return posts[memberIndex % posts.length] as TileIndex;
   };
   if (currentOrder) {

@@ -108,6 +108,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       category: 'abroad',
       keyField: 'known',
       stringKey: 'announce.place_learned',
+      oneOf: { field: 'known', values: KNOWINGS },
     });
     const line = (type: EventType, severity: 'note' | 'alert', stringKey: string, more: { readonly keyField?: string; readonly oneOf?: { readonly field: string; readonly values: readonly string[] } } = {}): void =>
       ctx.register.announcement(type, { severity, category: 'abroad', stringKey: `announce.sortie.${stringKey}`, ...more });

@@ -48,6 +48,17 @@ function fleeGoal(ctx: TickContext, pos: Position, from: Position): TileIndex {
   return -1;
 }
 
+/** Whether a creature under a `flee` effect still has a way to go from its source: not one that is far enough, nor one with no path. */
+export function hasRoomToRun(ctx: TickContext, id: EntityId): boolean {
+  const { entities, map } = ctx.world;
+  const pos = entities.get(id, C.Position);
+  const from = entities.get(fleeSource(ctx, id) ?? 0, C.Position);
+  if (pos === undefined || from === undefined) return false;
+  if (Math.max(Math.abs(pos.x - from.x), Math.abs(pos.y - from.y)) >= FLEE_EFFECT_TILES) return false;
+  const goal = fleeGoal(ctx, pos, from);
+  return goal >= 0 && ctx.readers.pathing.labelOf(goal, 'walker') === ctx.readers.pathing.labelOf(map.index(pos.x, pos.y, pos.z), 'walker');
+}
+
 /**
  * One tick of flight under a `flee` effect. True when the creature is under one, so the combat loop
  * goes on to the next creature without attacking.

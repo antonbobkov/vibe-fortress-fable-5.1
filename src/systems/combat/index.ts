@@ -61,10 +61,11 @@ import { lacksShots, shareAmmunition } from './ammunition';
 import { clearDestroyedEquipment, clearGearNotHeld, dropWhatArmsCannotHold, handInKit, holdsTrainingWeapon, realWeaponFree, reequipAllSquads, reequipSoldier, reequipSquad } from './equipment';
 import { getBarracksForSquad, stepTraining, wardenOf } from './training';
 import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, runeCovers, type CastHost } from '@systems/magic/cast';
-import { allyOn, allyOnLine, carelessThisTime, meleeOnLine, nearestClearTarget, type RayTo } from './clear-shot';
+import { allyOn, allyOnLine, carelessThisTime, meleeOnLine, mindsMelee, nearestClearTarget, type RayTo } from './clear-shot';
 import { CASTER_HOLD_DISTANCE } from '@systems/magic/constants';
 import { FLEE_TICKS, QUIET_REGION_HARM_PERCENT, WAR_ANIMAL_RADIUS } from '@systems/animals/constants';
 import type { AnimalsReader } from '@systems/animals/reader';
+import { foeAtBay } from './at-bay';
 import { stepFled } from './fled';
 import { chargeOf, Charges } from './charge';
 
@@ -123,6 +124,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     'ZoneChanged',
     'AttackResolved',
     'ArtifactGained',
+    'DoorBroken',
   ];
 
   private releaseDestroyObserver: (() => void) | null = null;
@@ -154,6 +156,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
    * out of danger hand it in. Saved, omitted when none.
    */
   private readonly kitOwed = new Set<EntityId>();
+  /** § Squads, a breach: the tiles of the doors broken in. Saved, omitted when none. */
+  private readonly brokenDoors = new Set<TileIndex>();
   /** § Melee resolution, The charge: the runs of the creatures that charge. */
   private readonly charges = new Charges();
   /** Event dispatch sees all items created by the previous tick before any ItemCreated handler. */
@@ -201,6 +205,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       },
       (id) => this.shotHeldFor(id),
       (hunterId, quarryId) => this.onHuntLine(hunterId, quarryId),
+      (tile) => this.brokenDoors.has(tile),
     );
 
     // Registrations
@@ -559,12 +564,12 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
 
   /**
    * § Ranged resolution, Held shot: the one draw of a shooter with an ally on its line, on 16's
-   * stream for a launcher with ammunition and on 25's for a caster, by its shooting skill. Nobody is careless, and
+   * stream for a launcher with ammunition and on 25's for a caster, by its shooting skill. Nobody of the hall is careless, and
    * nothing is drawn, past one of its own in a melee (T-1626).
    */
   private weighShot(ctx: TickContext, id: EntityId, w: ReturnType<typeof weaponOf>, channel: boolean,
     target: EntityId, line: { tile: TileIndex; ray: readonly TileIndex[] }): { drew: boolean; careless: boolean } {
-    if (meleeOnLine(ctx, id, target, line.tile, line.ray, (a, b) => isCreatureHostile(ctx.world.entities, a, b, (e) => this.targets.targetOf(e)))) return { drew: false, careless: false };
+    if (mindsMelee(ctx.world.entities, id) && meleeOnLine(ctx, id, target, line.tile, line.ray, (a, b) => isCreatureHostile(ctx.world.entities, a, b, (e) => this.targets.targetOf(e)))) return { drew: false, careless: false };
     const skill = w === null ? 0 : getSkill(ctx.world.entities, ctx.registry, id, w.weaponDef.skill);
     return carelessThisTime(channel ? ctx.world.rngFor('25') : this.rng, skill);
   }
@@ -673,7 +678,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       if (bodyA !== undefined && !bodyA.conscious) continue;
 
       // 25 § Effects: under a `flee` effect the creature keeps its target, does not attack, and runs.
-      if (stepFled(ctx, id, target)) continue;
+      // A soldier with nowhere to run strikes who stands beside it.
+      if (stepFled(ctx, id, target) && foeAtBay(ctx, id, this.targets) !== target) continue;
 
       if (bodyA !== undefined && bodyA.maxBlood > 0) {
         const soldier = entities.get(id, C.Soldier);
@@ -958,7 +964,15 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       return;
     }
 
+    if (event.type === 'DoorBroken') {
+      this.brokenDoors.add(event['tile'] as TileIndex);
+      return;
+    }
     if (event.type === 'HourPassed') {
+      if (this.brokenDoors.size > 0 && ctx.readers.has('14')) {
+        const buildings = ctx.readers.of<BuildingsReader>('14');
+        for (const tile of [...this.brokenDoors]) if (buildings.doorAt(tile)) this.brokenDoors.delete(tile);
+      }
       // § Equipment: those who owe a kit look again each hour; what they put down goes to the soldiers who lack it.
       if (this.kitOwed.size > 0 && this.leaveKit(ctx, [...this.kitOwed].sort((a, b) => a - b))) reequipAllSquads(ctx);
       // And a squad with a shooter that has nothing left to shoot looks for ammunition, and shares what it has (T-1597).
@@ -1099,6 +1113,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       ...(sessionEnds.length > 0 ? { sessionEnds } : {}),
       ...(this.reequipPhase !== 0 ? { reequipPhase: this.reequipPhase } : {}),
       ...(this.kitOwed.size > 0 ? { kitOwed: Array.from(this.kitOwed).sort((a, b) => a - b) } : {}),
+      ...(this.brokenDoors.size > 0 ? { brokenDoors: Array.from(this.brokenDoors).sort((a, b) => a - b) } : {}),
       ...(this.threatThrottles.size > 0 ? { threatThrottles: Array.from(this.threatThrottles).sort((a, b) => a[0] - b[0]) } : {}),
       ...(this.charges.runs.size > 0 ? { charges: this.charges.save() } : {}),
       alert: this.alertState,
@@ -1124,6 +1139,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     this.reequipPhase = state.reequipPhase ?? 0;
     this.kitOwed.clear();
     for (const id of state.kitOwed ?? []) this.kitOwed.add(id);
+    this.brokenDoors.clear();
+    for (const tile of state.brokenDoors ?? []) this.brokenDoors.add(tile);
     this.charges.load(state.charges);
     if (this.targetManager !== null) {
       this.targetManager.targets.clear();
