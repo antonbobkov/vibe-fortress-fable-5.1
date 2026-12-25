@@ -8,7 +8,7 @@
  */
 
 import { FLUID_SETTLED_BIT, Map3D, TileFlag, TileKind } from '@core/map3d';
-import { hashInts, valueNoise2 } from '@core/noise';
+import { hashInts } from '@core/noise';
 import { POCKET_H, POCKET_LEVELS, POCKET_W, type PocketInput } from '@core/pocket';
 import type { Registry } from '@core/registry';
 import { RngStream, seedFor } from '@core/rng';
@@ -97,7 +97,23 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
   const alive = new Map<TileIndex, DressThing[]>();
   const hill = new Set<TileIndex>();
   const chance = (what: number, x: number, y: number): number => hashInts(salt, what, x, y) % 1000;
-  const drift = (what: number, x: number, y: number, period: number): number => valueNoise2(salt ^ what, x + 64, y + 64, period, 1);
+  /** Slow change over the place, 0 to 1000, each `what` with a period of its own: its points are drawn once. */
+  const nets = new Map<number, Float32Array>();
+  const drift = (what: number, x: number, y: number, period: number): number => {
+    const across = Math.ceil(W / period) + 2;
+    let net = nets.get(what);
+    if (net === undefined) {
+      net = Float32Array.from({ length: across * across }, (_, k) => hashInts(salt, what, k) % 1001);
+      nets.set(what, net);
+    }
+    const [cx, cy] = [Math.floor(x / period), Math.floor(y / period)];
+    const [fx, fy] = [x / period - cx, y / period - cy];
+    const [sx, sy] = [fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)];
+    const k = cy * across + cx;
+    const north = (net[k] as number) * (1 - sx) + (net[k + 1] as number) * sx;
+    const south = (net[k + across] as number) * (1 - sx) + (net[k + across + 1] as number) * sx;
+    return north * (1 - sy) + south * sy;
+  };
   const at = (s: Spot, z: number): TileIndex => map.index(s.x, s.y, z);
   const put = (i: TileIndex, thing: DressThing, into = things): void => {
     const list = into.get(i);
