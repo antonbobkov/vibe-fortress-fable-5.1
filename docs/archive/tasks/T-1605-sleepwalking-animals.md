@@ -1,6 +1,8 @@
 # T-1605 — Tame animals, a stampede and an arriving caravan walk while unconscious
 
-**Source:** [T-1604](../archive/tasks/T-1604-knocked-out-beast-vanishes.md), seen there and left · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [T-1604](T-1604-knocked-out-beast-vanishes.md), seen there and left · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
