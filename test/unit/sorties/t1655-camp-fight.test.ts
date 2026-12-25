@@ -67,6 +67,27 @@ describe('T-1655 a sneak', () => {
     }
   });
 
+  it('comes to the narrow gap before the wide one', () => {
+    for (let n = 0; n < 4; n += 1) {
+      const input = sortieOnCamp(leather4, { kind: 'goblin_camp', strength: 6 }, n, order);
+      const { way: wide, byNight: narrow = [] } = campGround({ seed: input.ground.seed }, registry);
+      const pocket = new Pocket(input);
+      const { map, movement } = pocket.game;
+      const closest = [Infinity, Infinity];
+      const last = [wide, narrow].map((w) => w.at(-1) as number);
+      // Until they are at a gap; what follows leads through the camp.
+      while (!pocket.done && Math.min(...closest) > 2) {
+        pocket.runTo(pocket.ticks + 5);
+        for (const row of input.party.rows) {
+          if (row.kind !== 'creature' || !pocket.game.world.entities.alive(row.id)) continue;
+          const at = movement.tileOf(row.id);
+          last.forEach((t, k) => { closest[k] = Math.min(closest[k] as number, Math.max(Math.abs(map.xOf(at) - map.xOf(t)), Math.abs(map.yOf(at) - map.yOf(t)))); });
+        }
+      }
+      expect((closest[0] as number) <= (closest[1] as number), `${n}: ${closest.join()}`).toBe(false);
+    }
+  });
+
   it('that is seen or heard raises the alarm, and the sleepers are up a little after it', () => {
     const seen = sneaks.filter((r) => r.seen);
     expect(seen.length).toBeGreaterThan(0);

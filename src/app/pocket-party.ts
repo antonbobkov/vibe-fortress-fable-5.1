@@ -329,11 +329,17 @@ export class PartyConduct {
 
   // ---------- going in ----------
 
+  /** The gathering places on the way in: a sneak comes by the narrow gap, where there is one. */
+  private wayIn(): readonly TileIndex[] {
+    const { ground, input } = this.host;
+    return input.way === 'sneak' ? ground.byNight ?? ground.way : ground.way;
+  }
+
   /** From one gathering place to the next, together: the last is waited for a while, and nobody goes on past a foe. */
   private goIn(): void {
     const { ground, ticks } = this.host;
     const { map, world } = this.host.game;
-    const spot = ground.way[this.leg];
+    const spot = this.wayIn()[this.leg];
     if (spot === undefined) {
       if (this.seen) {
         this.go('fight');
@@ -427,7 +433,7 @@ export class PartyConduct {
     for (const id of idle) {
       if (this.atCamp(id)) continue;
       inside += 1;
-      if (busy > 0 && this.held(id).length === 0) this.send(id, ground.way[ground.way.length - 1] as TileIndex);
+      if (busy > 0 && this.held(id).length === 0) this.send(id, this.wayIn().at(-1) as TileIndex);
       else this.send(id, ground.camp);
     }
     if (inside === 0) this.off();
