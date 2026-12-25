@@ -124,6 +124,8 @@ export class TerrainCore implements TerrainApi {
   readonly cavernWatch: [number, TileIndex, TileIndex][] = [];
   /** Whether a walker steps from one tile to the other now (22's `edges`); installed by the system. */
   walkerStep: ((from: TileIndex, to: TileIndex) => boolean) | null = null;
+  /** Whether two tiles shared a walker label at the start of the tick (22); installed by the system. */
+  walkerJoined: ((a: TileIndex, b: TileIndex) => boolean) | null = null;
   /** Whether a walker can stand on a tile now (22); installed by the system, else by the tile's kind. */
   walkable: (i: TileIndex) => boolean = (i) => isSolidBottomed(this.map.kindAt(i));
   readonly veinsFound: number[] = [];
@@ -551,6 +553,30 @@ export class TerrainCore implements TerrainApi {
       if (step(i, n) || step(n, i)) return true;
     }
     return false;
+  }
+
+  /**
+   * `03` § Discovery: a tile dug from `from` lets a walker into a cavern seen and not open, wherever
+   * it was seen: one of its 26 neighbours is the band's, a walker steps between the two, and it was
+   * not seen, or not walked to from `from`, before the dig. The cavern is open there (`CavernOpened`,
+   * the dug tile) and watched no more. Call before {@link checkBreach} and {@link discoverAround}.
+   */
+  checkOpened(i: TileIndex, from: TileIndex, cleared: ReadonlySet<TileIndex> | null = null): void {
+    const { map, walkerStep: step, walkerJoined: joined } = this;
+    if (this.cavernWatch.length === 0 || step === null || joined === null) return;
+    const ns = map.neighbors26(i);
+    for (let k = 0; k < ns.length; k += 1) {
+      const n = ns[k] as TileIndex;
+      const at = this.cavernWatch.findIndex(([c]) => c === cavernAt(map.zOf(n)));
+      if (at < 0 || isRock(map.kindAt(n)) || cleared?.has(n) === true || (this.vaults.length > 0 && this.vaultAt(n) >= 0)) continue;
+      // One seen counts when it was ground of its own at the start of the tick; one another miner dug since has no label.
+      if (map.hasFlag(n, TileFlag.Discovered) && (from < 0 || !joined(n, n) || joined(from, n))) continue;
+      if (!step(i, n) && !step(n, i)) continue;
+      const cavern = (this.cavernWatch[at] as [number, TileIndex, TileIndex])[0];
+      this.cavernWatch.splice(at, 1);
+      this.host.emit({ type: 'CavernOpened', cavern, tile: i });
+      return;
+    }
   }
 
   /** Whether a breached cavern can be walked into (no longer watched, § Discovery). */

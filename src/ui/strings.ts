@@ -926,6 +926,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.threats.caverns': 'Caverns',
   'ui.threats.cavern_breached': '{n}: open',
   'ui.threats.cavern_sealed': '{n}: sealed',
+  'ui.threats.cavern_open_near': '{n}: open near ({x},{y},z{z})',
   'ui.threats.cavern_seen_at': '{n}: seen at ({x},{y},z{z}), not open',
   'ui.threats.vaults': 'Sealed vaults',
   'ui.threats.vault_unread': '({x},{y},z{z}): its carving unread',
