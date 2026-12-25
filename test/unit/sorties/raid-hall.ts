@@ -9,7 +9,7 @@ import type { EntityId } from '@core/types';
 import type { TickContext } from '@core/system';
 import type { GameEvent } from '@core/events';
 import { contentRegistry } from '@content/loader';
-import { placeKey, type SortieOrder, type SortiesReader, type SortiesSystem } from '@systems/sorties';
+import { placeKey, placesInReach, type SortieOrder, type SortiesReader, type SortiesSystem } from '@systems/sorties';
 import { generate, type WorldMap } from '@systems/worldgen';
 import { AnnouncementLog } from '@ui/announcements';
 import { Strings } from '@ui/strings';
@@ -42,7 +42,7 @@ export interface RaidHall {
   fated(end: (result: PocketResult, input: PocketInput) => PocketResult): void;
 }
 
-export function raidHall(options: { readonly squad?: ArenaSquad; readonly home?: number; readonly startTick?: number; readonly minDays?: number; readonly larder?: number } = {}): RaidHall {
+export function raidHall(options: { readonly squad?: ArenaSquad; readonly home?: number; readonly startTick?: number; readonly minDays?: number; readonly larder?: number; /** Only a region that has these kinds of place in reach, waves to come among them. */ readonly near?: readonly string[] } = {}): RaidHall {
   const world = worldMap();
   // A hall whose nearest cave is `minDays` off or more.
   const minDays = options.minDays ?? 3;
@@ -53,6 +53,7 @@ export function raidHall(options: { readonly squad?: ArenaSquad; readonly home?:
   let w = make(land[0] as number);
   const sys = (): SortiesSystem => w.game.world.scheduler.byId('27') as SortiesSystem;
   for (const id of land) {
+    if (options.near !== undefined && !options.near.every((kind) => placesInReach(world, id, registry, 9).some((p) => p.kind === kind))) continue;
     w = make(id);
     const near = sys().inReach()[0];
     if (near !== undefined && near.travel >= minDays && near.travel <= minDays + 1) break;

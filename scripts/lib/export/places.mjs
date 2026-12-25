@@ -1,4 +1,4 @@
-// docs/03-content/places.md -> placeKinds, placeGrounds, placeHolds, placeNames.
+// docs/03-content/places.md -> placeKinds, placeGrounds, placeHolds, placeNames, grudgeKinds.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -142,4 +142,13 @@ export function exportPlaceNames() {
       second: words(row['second words']),
     })),
   };
+}
+
+export function exportGrudgeKinds() {
+  return asObjects(findTable(readTables(PATH), 'The grudge book', 'taker')).map((row) => compact({
+    id: id(row.id),
+    taker: optional(row.taker, id),
+    places: idList(row.places),
+    years: optional(row.years, int),
+  }));
 }

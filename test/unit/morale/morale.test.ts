@@ -75,6 +75,10 @@ function fixture(def: ThoughtDef): GameEvent | null {
   if (id === 'beast_driven_off') e.outcome = 'driven_off';
   if (id === 'beast_slain') e.outcome = 'slain';
   if (id === 'beast_took_mine') e.owners = [1];
+  if (id === 'grudge_struck') e.how = 'struck';
+  if (id === 'got_mine_back') e.owners = [1];
+  if (id === 'went_for_my_work') e.makers = [1];
+  if (id === 'grudge_avenged') { e.friends = [1]; e.dead = ['Orm Ashbrow']; }
   if (id === 'cat_left_a_rat') e.gift = 1;
   if (id === 'woken_by_geese') e.cause = 'stranger';
   if (id === 'shot_one_of_ours') { e.aimedAt = 0; e.outcome = 'hit'; e.amount = 1; }

@@ -2,6 +2,8 @@
 
 import type { SizeBand } from '@systems/threats/reader';
 import type { Way } from '@systems/worldgen';
+import type { GrudgeView } from './grudge';
+import type { LostThing } from './grudge-things';
 import type { Holders } from './holders';
 import type { HeldGood } from './holds';
 import type { AwayView, SortieCheck, SortieChoice, SortieOrder, SortieView } from './order';
@@ -37,6 +39,10 @@ export interface PlaceView {
   readonly goods?: readonly HeldGood[];
   /** What the traders told of it for: one of `RARE_GOODS`. */
   readonly said?: string;
+  /** What lies there that was the hall's (§ The grudge book); absent: nothing. */
+  readonly ours?: readonly LostThing[];
+  /** A line of the grudge book is open against it; absent: none. */
+  readonly owes?: true;
 }
 
 export interface SortiesReader {
@@ -72,4 +78,10 @@ export interface SortiesReader {
   lacks(): readonly string[];
   /** Where a dwarf or an animal of a raid that is on the map is called to (the muster, the map's edge, home from it), or -1: 10 and 08 walk it there. */
   marchTile(id: EntityId): TileIndex;
+  /** The grudge book, the newest line first, struck lines among them. */
+  grudges(): readonly GrudgeView[];
+  /** The hall's own things that lie in a place, each with the key {@link SortiesSystem.settleGrudges} knows it by. */
+  lostAt(key: string): readonly { readonly key: string; readonly thing: LostThing }[];
+  /** How many small things were lost that no line names. */
+  smallLosses(): number;
 }

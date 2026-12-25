@@ -1008,3 +1008,7 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | cold_side_of_the_bed |
 | thoughts | empty_chair |
 | thoughts | they_are_late |
+| thoughts | grudge_struck |
+| thoughts | got_mine_back |
+| thoughts | went_for_my_work |
+| thoughts | grudge_avenged |

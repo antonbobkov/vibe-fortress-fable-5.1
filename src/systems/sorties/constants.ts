@@ -92,3 +92,12 @@ export const STRANGER_STAYS_PERMILLE = 600;
 export const EMPTY_FOR_GOOD = 10_000;
 /** The last so many raids are kept with all that their fights can be fought again from. */
 export const TALES_KEPT = 12;
+
+/** § The grudge book. The kinds of thing worth remembering, by item category; food, drink, stone and logs are only counted. */
+export const GRUDGE_KEPT: readonly string[] = ['weapon', 'armor', 'clothing', 'craft', 'tool', 'furniture', 'container', 'bar/metal', 'stone/gem_cut', 'stone/gem_rough', 'stone/fossil', 'textile/skull'];
+/** From this quality a thing is remembered whatever it is worth: a masterwork. */
+export const GRUDGE_QUALITY = 5;
+/** Goods that raiders, or a flight of our own, left the hall without make a line from this worth together, in marks. */
+export const GRUDGE_LEAST_WORTH = 100;
+/** The most things one line keeps, the dearest; the rest are only counted. */
+export const GRUDGE_THINGS_KEPT = 8;

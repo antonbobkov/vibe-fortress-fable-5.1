@@ -547,7 +547,9 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     } else if (event.type === 'ThiefEscaped') {
       const itemId = event['itemId'] as number | undefined;
       if (typeof itemId === 'number' && core.host.entities.alive(itemId)) {
-        const party = ctx.world.entities.get(Number(event['partyId'] ?? 0), C.Party);
+        const partyId = Number(event['partyId'] ?? 0);
+        const party = ctx.world.entities.get(partyId, C.Party);
+        ctx.world.services.losses?.carriedOff(itemId, partyId, ctx);
         if (party !== undefined && party.purpose !== 'thief') core.loseArtifact(itemId, 'looted');
         core.destroy(itemId, 'stolen');
       }

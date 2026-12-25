@@ -3998,5 +3998,21 @@
   {
     "table": "thoughts",
     "id": "they_are_late"
+  },
+  {
+    "table": "thoughts",
+    "id": "grudge_struck"
+  },
+  {
+    "table": "thoughts",
+    "id": "got_mine_back"
+  },
+  {
+    "table": "thoughts",
+    "id": "went_for_my_work"
+  },
+  {
+    "table": "thoughts",
+    "id": "grudge_avenged"
   }
 ]

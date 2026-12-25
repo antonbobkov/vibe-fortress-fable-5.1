@@ -361,6 +361,8 @@ export const EVENT_TYPES = [
   'PlaceSacked',
   'ReprisalOwed',
   'GoblinsQuiet',
+  'GrudgeWritten',
+  'GrudgeStruck',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -724,6 +726,8 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   PlaceSacked: "place, kind, civ, outcome, seen, standing, slain, loot",
   ReprisalOwed: "place, notBefore",
   GoblinsQuiet: "place, until",
+  GrudgeWritten: "place, lines",
+  GrudgeStruck: "place, lines, how, owners, makers, friends, dead",
 });
 
 const EVENT_TYPE_SET: ReadonlySet<string> = new Set<string>(EVENT_TYPES);

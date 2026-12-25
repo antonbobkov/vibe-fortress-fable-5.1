@@ -394,6 +394,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The one who ran ahead | From a place taken, the quickest of the unhurt is at the gate two days before the rest, out of breath, with who is hurt and who is dead | 27 § The road | `sendRunner` in `systems/sorties/road.ts` |
 | The mule came back | A raid nobody comes home from is first overdue, then a mule walks in alone, and days later a trader's boy brings the word | 27 § The road | `STRAY_DAYS`, `LOST_DAYS` |
 | Nine days on a road | Dwarves who go on a raid together come home friends: a talk for each day away | 27 § Being away | `talkedTogether` in `comeHome` |
+| The grudge book | Every loss with a known thief is a line in a dwarf's book of wrongs: who has the mug, and that he did not make it. The very mug comes home when the camp falls, and its owner says so. Bandits sell on after two years, and the book closes the line and does not forgive it | 27 § The grudge book | `systems/sorties/grudge.ts`, `ui.grudge.line.*` |
 
 ## Declined
 

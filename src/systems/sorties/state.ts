@@ -2,6 +2,7 @@
 
 import type { PocketInput, PocketResult } from '@core/pocket';
 import type { EntityId, Tick, TileIndex } from '@core/types';
+import type { GrudgesState } from './grudge';
 import type { HeldGood } from './holds';
 import type { SortieOrder, SortieState, SortieTold, SortieView } from './order';
 
@@ -9,8 +10,8 @@ import type { SortieOrder, SortieState, SortieTold, SortieView } from './order';
 export const KNOWINGS = ['rumoured', 'known', 'scouted'] as const;
 export type Knowing = (typeof KNOWINGS)[number];
 
-/** Who told of it: a people's traders, or the hall's own scouts. */
-export type PlaceSource = 'traders' | 'scouts';
+/** Who told of it: a people's traders, the hall's own scouts, or what was carried off there (§ The grudge book). */
+export type PlaceSource = 'traders' | 'scouts' | 'loss';
 
 /**
  * A place the hall has heard of. It keeps all that makes it itself, so that no later change of the
@@ -107,4 +108,6 @@ export interface SortiesStateV1 {
   held?: HeldDwarf[];
   /** By the order they were heard of; absent: none. */
   places?: HeardPlace[];
+  /** The grudge book; absent: nothing was ever written in it. */
+  grudges?: GrudgesState;
 }

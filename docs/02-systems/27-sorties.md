@@ -150,11 +150,39 @@ They step on at the edge they left by and walk to the depot. The **count at the 
 
 - The living have the wounds, the skills, the kit and the spent bolts the fight left them. A wound does not bleed on the road. With a medic coming home too, each open one is bandaged; else it is rolled for infection as at home, once for each day of the way back and at most `ROAD_INFECTION_ROLLS` times.
 - **The dead** whom the living or the animals carried are laid down at the depot in what they wore, and the hall buries them. The others, and the living who were left, are dead to the hall and there is no body.
-- **Things.** What one brings that another set out with, and what an animal carries, is laid at the depot and is nobody's. What was left there is gone. An artifact is told as lost (`left_abroad`).
+- **Things.** What one brings that another set out with, and what an animal carries, is laid at the depot and is nobody's. What was left there is gone from the hall, and what of it is worth a line lies there for another raid (§ The grudge book). An artifact is told as lost (`left_abroad`).
 - **The place.** With none of its holders standing, nobody holds it for its kind's years.
 - Mourning begins at the count, not at the runner's word.
 
 A thing of the hall's is therefore always one of four: with its bearer, at the depot, used up, or left with one who fell. What was taken there is in the sealed end and is not laid down in the hall yet (T-1650).
+
+### The grudge book
+
+A loss with a place on it is a line in the grudge book, and striking the line brings the thing home. It is the hall's reason to go to a camp rather than a cave. The kinds of line are [places.md](../03-content/places.md) § The grudge book.
+
+**Who has it.** What a party carries off lies in the nearest place in reach of its people that somebody holds: a thief's and the goblins' in a goblin camp or hold, the bandits' in their camp. Where there is none, nothing is written and nothing is kept, so a kind of place that is not built yet writes no line. The hall knows the place from then on (`known`, from `loss`), and the log has the line of the book and not a second one for the place.
+
+**When.** The losses to a party are noted while it is here, and written when it is gone (`RaidEnded`): only then is it known who got away. One party writes at most one line for goods, one for the dead and one for each artifact.
+
+| Line | Written when |
+|---|---|
+| `theft` | a thief got off the map with a thing or an animal. Always, unless it was a small thing |
+| `goblin_loot`, `bandit_loot` | the party got off with a thing worth a line, or with things worth `GRUDGE_LEAST_WORTH` ☼ together |
+| `artifact` | an artifact was carried off, by any of them |
+| `kin_killed` | a dwarf was killed by one of the party who got away. One who died here, or sits in a cage here, has answered for it, and so has a death by a trap, a fall or a fire |
+| `kit_left`, `body_left` | a raid of our own left things there, by the measure of `goblin_loot`; or its dead, with their kit |
+
+`kin_held` and `beast_took` have their row and their words, and nothing writes them until there are captives (T-1655) and lairs (T-1657).
+
+**What is worth a line.** Small things (food, drink, seeds, stone, logs, cloth and the like: whatever is not in `GRUDGE_KEPT`) are never named and only counted. A thing with a name, an owner or a masterwork's quality is worth a line by itself, and so are an animal and a body. A line keeps the `GRUDGE_THINGS_KEPT` dearest things, the bodies all; the rest are counted and are gone.
+
+**The things.** What lies there is the very thing: an item as a save would write it, with its quality, wear, name, maker and owner; the animal itself, off the map as the hall's own are on a raid (§ Being away); a body with whose it is. An artifact stays with 13, which knows it as away.
+
+**When it leaves again.** Goblins keep what they have until somebody comes for it. Bandits sell on after the line's `years`, and the line is closed as `sold`: nobody has a thought of it. An artifact is never sold. A captain may bring one back in his hand ([13](13-items-and-storage.md)); while he is about, the line says so, and when the hall has it again the line is struck wherever that was.
+
+**Striking a line.** `SortiesSystem.settleGrudges(place, { things, won, at })` is the one way. It lays the things named down on `at`, or `all` of them, and strikes each line whose things are all home; a `kin_killed` is struck when `won`, that is, when those who hold the place have fallen. A line some of whose things are home stays open for the rest. At the count at the gate a raid that won, or found the place empty, brings all of the hall's things home, whatever they weigh. One that slipped out or turned back brings none.
+
+**Who feels what** ([15](15-happiness-and-morale.md)). Everyone is glad of a line struck, `grudge_struck`; the owner of what came home has `got_mine_back`, its maker, if another owned it, `went_for_my_work`; the friends of one who is answered for have `grudge_avenged`.
 
 ### The port
 
@@ -341,7 +369,29 @@ interface SortiesState {         // system 27's serialize(); schemas/system-stat
   stateVersion: 1;
   places?: HeardPlace[];         // in the order they were heard of; absent: none
   sorties?: Sortie[];            // the oldest first; the last may still be out; absent: none
+  grudges?: {                    // § The grudge book; absent: nothing was ever written, noted or counted
+    lines?: GrudgeLine[];        // the oldest first; none is ever taken out
+    notes?: GrudgeNote[];        // what a party that is still here has done
+    small?: number;              // units lost that no line names
+  };
 }
+interface GrudgeLine {
+  id: number; kind: string;      // from 1; a row of grudgeKinds
+  place: string; tick: Tick;     // the key of the place that has them
+  things?: LostThing[]; more?: number;   // the dearest, and how many units besides
+  dead?: { id: EntityId; name: string; friends: EntityId[] }[]; killer?: string;   // the killer's species, where one alone did it
+  until?: Tick;                  // they are sold on that day
+  closed?: { how: 'home' | 'avenged' | 'sold'; tick: Tick };
+}
+interface LostThing {
+  kind: 'item' | 'artifact' | 'animal' | 'body';
+  type: string; material?: string; count: number; quality?: number; name?: string; worth: number;
+  ownerId?: EntityId; owner?: string; makerId?: EntityId; maker?: string;   // the names, for when they are gone
+  who?: EntityId;                // the animal, off the map; whose body it is
+  item?: unknown; corpse?: unknown;   // the component as a save has it, until the thing is home
+  home?: Tick;                   // when it came home; absent: it lies there
+}
+interface GrudgeNote { party: EntityId; kind: string; place: string; things: LostThing[]; more: number; dead: { id: EntityId; name: string; friends: EntityId[]; killer: EntityId; species: string }[]; }
 interface Sortie {
   id: number;                    // from 1
   order: SortieOrder;            // the fields of SendSortie
@@ -364,7 +414,7 @@ interface HeardPlace {
   beast?: string;                // a cave's species
   goods: { what: string; good?: string; material?: string; count: number; on: string }[];
   known: 'rumoured' | 'known' | 'scouted';
-  learned: Tick; from: 'traders' | 'scouts'; civ?: Civ;
+  learned: Tick; from: 'traders' | 'scouts' | 'loss'; civ?: Civ;
   scouted?: Tick;                // when scouts, or a party that fought there, last looked it over
   visits?: number;               // how often a party went there to fight; absent: never
   emptyUntil?: Tick;             // nobody holds it before this: the hall has won there
@@ -387,6 +437,9 @@ The `interface:check` script compares this section with the code.
 - `sorties.marchTile(id)` — where one of a raid that is on the map is called to, or -1; 10 and 08 walk it there
 - `sorties.strength(key)` — its strength now; `sorties.holders(key)` — who holds it now, by species
 - `sorties.guesses(key)` — who may hold a place by all the hall has been told, each as likely as the next, for the trial fights
+- `sorties.grudges()` — the grudge book, the newest line first, the struck lines among them
+- `sorties.lostAt(key)` — the hall's own things that lie in a place now, each with the key `settleGrudges` knows it by
+- `sorties.smallLosses()` — how many units were lost that no line names
 
 Besides the reader, `@systems/sorties` exports the plain functions these are made of: `placesInReach`, `drawnPlaces`, `placeStrength`, `foundStrength`, `placeHolders`, `placeTier`, `caveBeast` and `drawHolds`. The system's method `learn`, of a place, a state and who told of it, is the one way a hall learns of a place.
 
@@ -396,21 +449,22 @@ Besides the reader, `@systems/sorties` exports the plain functions these are mad
 
 ### Events consumed
 
-`CaravanAtDepot` (traders' talk).
+`CaravanAtDepot` (traders' talk); for the grudge book `CreatureDied` (who killed one of ours), `RaidEnded` (a party's losses are written down), `ArtifactGained` (its line is struck) and `DayPassed` (bandits sell). What is carried or led off the map comes by a call, `services.losses`, before 13 and 18 destroy it.
 
 ### Events emitted
 
-`PlaceLearned { place, kind, known, from, civ? }`, `SortieMustering { sortieId, place, way, members[], hands[], beasts[] }`, `SortieCancelled { sortieId, place, why }`, `SortieLeft { sortieId, place, way, dwarves[], beasts[], dueTick }`, `SortieRunner { sortieId, dwarfId, place, outcome, hurt[], dead[] }`, `SortieWaiting { sortieId, place, kind }`, `SortieReturned { sortieId, place, outcome, home[], dead[], beasts[], sent }`, `SortieOverdue { sortieId, place, dueTick }`, `SortieLost { sortieId, place, dead[] }`, `StrayCameHome { sortieId, place, animalId }`. `InfectionStarted` is told of a wound that went bad on the road. One who fell dies by 17's kill, with the cause `abroad`.
+`PlaceLearned { place, kind, known, from, civ? }`, `SortieMustering { sortieId, place, way, members[], hands[], beasts[] }`, `SortieCancelled { sortieId, place, why }`, `SortieLeft { sortieId, place, way, dwarves[], beasts[], dueTick }`, `SortieRunner { sortieId, dwarfId, place, outcome, hurt[], dead[] }`, `SortieWaiting { sortieId, place, kind }`, `SortieReturned { sortieId, place, outcome, home[], dead[], beasts[], sent }`, `SortieOverdue { sortieId, place, dueTick }`, `SortieLost { sortieId, place, dead[] }`, `StrayCameHome { sortieId, place, animalId }`. `GrudgeWritten { place, lines[] }`, `GrudgeStruck { place, lines[], how, owners[], makers[], friends[], dead[] }` (`how`: `struck`; `some`, things are home and no line is struck; `sold`). `CorpseCreated` is told of bones that came home, for their burial. `InfectionStarted` is told of a wound that went bad on the road. One who fell dies by 17's kill, with the cause `abroad`.
 
 ### Registrations
 
-Panel `sorties` ("Our raids", `[r]`); announcement `PlaceLearned` (note, category `abroad`, a line for each state); announcements of the nine events of a raid, category `abroad`: `SortieRunner`, `SortieReturned`, `SortieOverdue` and `SortieLost` are alerts, the rest notes.
+Panel `sorties` ("Our raids", `[r]`); announcement `PlaceLearned` (note, category `abroad`, a line for each state); announcements of the nine events of a raid, category `abroad`: `SortieRunner`, `SortieReturned`, `SortieOverdue` and `SortieLost` are alerts, the rest notes; `GrudgeWritten` (note) and `GrudgeStruck` (alert, a line for each `how`), category `abroad`.
 
 ## Player-facing behavior
 
 - **Log.** "The Hillfolk traders speak of a cave, 3 days to the north-west: [r]."; "The Wildwood traders tell of Cinder Hole, a beast cave, 3 days to the north-west, held by a band of wolves: [r].".
 - **A raid, in the log.** "Our raid on Ash Pit is mustering at the depot."; "Our raid on Ash Pit has left: 6 dwarves and 2 animals. Home by Day 10 of Spring."; "Bergthor Coalvein is at the gate, running ahead of our raid. Ash Pit is taken."; "Our raiding party is home from Ash Pit, and the place is taken: 6 of 6 dwarves and 2 animals.". Each of the dead has a line: "Ketil Ironvein fell on our raid.".
 - **Our raids** (`[r]`; [`ui-screens/panels.md`](../04-implementation/ui-screens/panels.md) § Our raids): who is out and when they are due, the places heard of with what the hall lacks, how the last raids went.
+- **The grudge book**, in the same panel and on a page of its own (`[g]`): "Ash's Knuckle has Mette Hearthfist's steel axe. We have the list." In the log, a party that wrote several lines has its gravest line told, and how many more there are: "The grudge book, [r]: Ash's Knuckle owes us for Njal Boarhand and Gerd Embermantle. We do not take silver for that. And 1 more line."
 - **The far map** (`[w]` there; [`ui-screens/menus-and-world.md`](../04-implementation/ui-screens/menus-and-world.md) § Far places): the same places on the land about the hall, with the road to the chosen one.
 - **The send screen** (`Enter` or `[s]` in either; § Sending a raid there): the order, what is said of it before it is given, the trial fights, the worst case, the reasons it would be refused, the confirmations.
 
@@ -447,6 +501,10 @@ They are in `src/systems/sorties/constants.ts`.
 | `ROAD_INFECTION_ROLLS` | 5 | rolls | |
 | `EMPTY_FOR_GOOD` | 10000 | years | |
 | `TALES_KEPT` | 12 | raids | |
+| `GRUDGE_KEPT` | weapons, armor, clothing, crafts, tools, furniture, containers, metal bars, gems, fossils, skulls | categories | what a line may name |
+| `GRUDGE_QUALITY` | 5 | quality | a masterwork is worth a line |
+| `GRUDGE_LEAST_WORTH` | 100 | ☼ | what goods without a name, an owner or a masterwork among them must come to |
+| `GRUDGE_THINGS_KEPT` | 8 | things a line | |
 
 Those of the reckoning are the app's and the core's (`src/core/reckoning.ts`, `src/app/trial-runner.ts`, `src/app/fight-runner.ts`):
 
@@ -493,6 +551,8 @@ Those of the fight are in `src/systems/sorties/fight.ts`.
 `test/unit/sorties/t1646-places.test.ts`: every hall has a cave in reach, two halls on one world find the same places, a later wave moves none, a trader's talk makes a rumour and then more of it, a view holds nothing the hall was not told, a save keeps it all.
 
 `test/unit/sorties/t1649-cave-fight.test.ts`: a cave is the same ground every time and all of it can be reached, a sneak nobody hears strikes no blow, one that is heard meets them all, turning back saves lives, the takings and what is left add up. `test/unit/sorties/t1655-camp-fight.test.ts`: the same of a camp, who stands where at which hour, a sneak nobody makes out frees the captive, the alarm wakes the rest, a people keeps whom it fells and does not leave its ground, a won camp gives up its captives, arms, stolen goods and beasts. `test/unit/t1645-pocket.test.ts`: a fight is the same however it is worked out, and leaves no trace in the hall.
+
+`test/unit/sorties/t1656-grudge-book.test.ts`, on a hall that is robbed with the camps of wave 2 switched on: a thief's mug lies in the camp over a save and comes home the very mug to its owner; the dead are answered for by a camp that falls and by nothing less; bandits sell; an artifact comes back with a captain; small things are counted; without the camps nothing is written; our own dead in a cave are, and their bones come home.
 
 ## Extension points
 

@@ -26,6 +26,7 @@ import { keepAs, stepOn } from './away';
 import {
   CAPTIVE_DAYS, CAPTIVE_LEARNS, CAPTIVE_MENDS_DAYS, CAPTIVE_NEEDS, CAPTIVE_RANSOM_LEVEL, CAPTIVE_RANSOM_MAX, CAPTIVE_RANSOM_MIN, CAPTIVE_WALKS_PERMILLE, RANSOM_ASK_DAYS, RANSOM_GOODS, RANSOM_PLACES, SORTIE_DAYS_PER_COST, STRANGER_STAYS_PERMILLE,
 } from './constants';
+import type { GrudgeBook } from './grudge';
 import type { HeldGood } from './holds';
 import { foesAtTheEdge } from './rules';
 import type { HeardPlace, HeldDwarf, Sortie } from './state';
@@ -33,6 +34,8 @@ import type { HeardPlace, HeldDwarf, Sortie } from './state';
 /** What the held ask of the system that owns them. */
 export interface CaptivityHost {
   place(key: string): HeardPlace;
+  /** Each of the held has his line in it. */
+  readonly book: GrudgeBook;
   readonly rng: RngStream;
   /** Where one from that place comes onto the map. */
   gateFrom(place: string, gate: TileIndex | undefined, ctx: TickContext): TileIndex;
@@ -76,8 +79,8 @@ export class Captivity {
   /** The hall has been told that a people kept them: each as the fight left him, and out of his squad until he is home. */
   take(s: Sortie, taken: readonly { readonly id: EntityId; readonly row: CrossingRow }[], ctx: TickContext): void {
     const { entities } = ctx.world;
-    for (const { id, row } of taken) {
-      if (!entities.alive(id) || !entities.has(id, C.Away)) continue;
+    const kept = taken.filter(({ id }) => entities.alive(id) && entities.has(id, C.Away));
+    for (const { id, row } of kept) {
       keepAs(ctx, id, row);
       const squad = entities.with(C.Squad).find((q) => entities.get(q, C.Squad)?.members.includes(id));
       const members = squad === undefined ? undefined : entities.get(squad, C.Squad);
@@ -85,6 +88,7 @@ export class Captivity {
       this.held.push({ id, place: s.order.place, sortieId: s.id, since: ctx.tick, ...(squad === undefined ? {} : { squad }), ...(s.gate === undefined ? {} : { gate: s.gate }) });
       ctx.emit({ type: 'CaptiveHeld', dwarfId: id, place: s.order.place, ransom: RANSOM_PLACES.includes(this.host.place(s.order.place).kind) });
     }
+    this.host.book.heldThere(s.order.place, kept.map(({ id }) => id), ctx);
   }
 
   /** Once a day. */
@@ -168,6 +172,7 @@ export class Captivity {
     place.known = 'scouted';
     place.scouted = ctx.tick;
     ctx.emit({ type: 'CaptiveReturned', dwarfId: id, place: h.place, how, days, ...(learned === undefined ? {} : { skill: learned }) });
+    this.host.book.heldHome(id, ctx);
   }
 
   /** What they made him do there he does a level better. */
@@ -187,6 +192,7 @@ export class Captivity {
     ctx.emit({ type: 'CaptiveLost', dwarfId: h.id, place: h.place });
     for (const thing of ctx.readers.of<ItemsReader>('13').carriedItems(h.id)) ctx.world.services.items?.destroy(thing, 'left_abroad');
     killCreature(ctx, h.id, 'held_abroad', 0, { noCorpse: true, at: this.host.gateFrom(h.place, h.gate, ctx) });
+    this.host.book.heldLost(h.id, ctx);
   }
 
   // ---------- strangers ----------

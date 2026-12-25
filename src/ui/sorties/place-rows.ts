@@ -12,6 +12,7 @@ import { daysOut, placeCalled, placeGlyph, placeGoods, placeHeldBy, placeRoadSho
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { label, wrapLabel } from '../widgets';
+import { thingsText } from './grudge-words';
 
 /** What the rows need of a panel or a screen. */
 export interface PlaceWords {
@@ -77,6 +78,8 @@ export function placeFacts(s: Surface, col: number, row: number, cols: number, p
   const facts = [
     { name: strings.get('ui.sorties.there'), text: holders, fg: t.text },
     { name: strings.get('ui.sorties.holds_label'), text: goods, fg: t.good },
+    // 27 § The grudge book: what lies there that is the hall's own.
+    ...(place.ours === undefined ? [] : [{ name: strings.get('ui.sorties.ours_label'), text: thingsText(strings, registry, place.ours).text, fg: t.alert }]),
   ];
   const at = Math.max(...facts.map((f) => f.name.length)) + 2;
   for (const f of facts) {
