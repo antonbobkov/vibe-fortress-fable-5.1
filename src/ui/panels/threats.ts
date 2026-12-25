@@ -31,6 +31,7 @@ import { openHallSaid } from '../open-hall';
 import { moraleOf } from '@systems/threats/morale';
 import { markPortrait } from '../graphical/portraits';
 import { creatureNameOf } from '../creature-name';
+import { MOCK } from '@render/mock-looks';
 import { fortressLabels, reachesFortress } from '../cavern-reach';
 import { HOLLOW_AT_VEIN_RADIUS } from '../constants';
 
@@ -238,6 +239,10 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   const col = rect.col + 1;
   const width = rect.cols - 2;
   let row = rect.row;
+  // T-1567: the mock-ups' rows, by place; each returns the row after its last.
+  type Hook = (s: Surface, col: number, row: number, width: number, ctx: PanelContext) => number;
+  const mock = MOCK.data['threats'] as Partial<Record<'all' | 'top' | 'active' | 'coming' | 'list' | 'section', Hook>> | undefined;
+  if (mock?.all !== undefined) return mock.all(s, col, row, width, ctx);
 
   const threats = ctx.readers.has('18') ? ctx.readers.of<ThreatsReader>('18') : null;
   const terrain = ctx.readers.has('03') ? ctx.readers.of<TerrainReader>('03') : null;
@@ -257,6 +262,8 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
     row += wrapLabel(s, col + line.indent, row, line.text, { fg: tones[line.tone], width: width - line.indent, indent: line.indent === 0 ? 2 : 0, keys: false });
   };
 
+  if (mock?.top !== undefined) row = mock.top(s, col, row, width, ctx);
+
   // Active threats
   const active = threats ? visibleThreatParties(threats) : [];
   // 18 § Great beasts: one that hides was warned of, so it is told, and where it is, is not.
@@ -273,7 +280,8 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   const seen = hostilesSeen(ctx.readers);
   const seenIds = seen.threat;
   const wildlife = wildlifeRows(ctx);
-  if (active.length === 0) {
+  if (mock?.active !== undefined) row = mock.active(s, col, row, width, ctx);
+  else if (active.length === 0) {
     const none = wildlife.length > 0 ? ctx.strings.get('ui.threats.active_wildlife') : ctx.strings.get('ui.threats.active_none');
     if (seenIds.length === 0) {
       if (lurking.length === 0) label(s, col, row, none, { fg: wildlife.length > 0 ? t.bad : t.text, width });
@@ -374,6 +382,7 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
     }
   }
 
+  if (mock?.coming !== undefined) row = mock.coming(s, col, row, width, ctx);
   // The parties a warning announced, until they come.
   for (const coming of threats?.coming() ?? []) {
     for (const part of wrapHang(comingText(ctx.strings, ctx.registry, coming, ctx.readers.calendar.tick), width, 2)) {
@@ -454,6 +463,8 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
     if (sends !== '') beastLine({ text: sends, indent: 2, tone: 'dim' });
   }
 
+  if (mock?.list !== undefined) row = mock.list(s, col, row, width, ctx);
+  if (mock?.section !== undefined) row = mock.section(s, col, row, width, ctx);
   // Wildlife: the dangerous species on the map (08 § Registrations).
   if (wildlife.length > 0) {
     separator(s, col, row, width, ctx.strings.get('ui.threats.wildlife'));
