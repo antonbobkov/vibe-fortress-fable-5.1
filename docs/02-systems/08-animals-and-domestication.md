@@ -328,7 +328,7 @@ A *dangerous* species is a surface species (it has biomes) that is not `timid` a
 | `ATTACK_PERCEPTION_GRACE_TICKS` | 50 | Consecutive unseen ticks before a held attack ends |
 | `WILD_LIFETIME_DAYS` | 42 | With T-427's fix, a longer stay restores the arrival rate of fresh packs that stuck leavers had kept down (28 before; 56 and 84 measured and not taken); *unmeasured* otherwise |
 | `SPAWN_PERMILLE` | 150 | Per species per day when below cap |
-| `DANGEROUS_QUIET_DAYS` | 28 | Days after a dangerous group arrives in which no dangerous species spawns, except on `beastwood` (T-545): about one dangerous group a season in an ordinary biome; *unmeasured* in play |
+| `DANGEROUS_QUIET_DAYS` | 28 | Days after a dangerous group arrives in which no dangerous species spawns, except on `beastwood` (T-545): measured with the later animals (T-1574, a year in each biome at perils 0 and 3): 1.0 to 3.5 groups a year, 4.2 in the taiga at peril 3 |
 | `SPAWN_MIN_DISTANCE` | 25 | Tiles from any dwarf |
 | `HERD_SPAWN_PERMILLE` | 30 | A herd's chance a day at weight 100, below its cap (§ Wild herds; *unmeasured*) |
 | `SPIT_PERMILLE` | 50 | A milking or shearing of a camel ends in a spit (§ Products; *unmeasured*) |

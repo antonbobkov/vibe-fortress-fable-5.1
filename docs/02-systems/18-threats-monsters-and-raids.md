@@ -575,7 +575,7 @@ While the fortress alert is Calm (16 § Alerts), the danger line of `RaidArrived
 | `BEAST_CHASE_TICKS` | 300 | How long it goes after one animal, *unmeasured* |
 | `BEAST_CHARGE_GROUND` | 9 | How near a `territorial` one that charges lets anyone come: a charge needs room |
 | `BEAST_POINT_TICKS` | 1200 | One let be minds nobody this long after a blow of its own went home: a day |
-| `BEAST_HOLDS_BACK_PERCENT` | 50 | The share of its harm that a blow of one let be does |
+| `BEAST_HOLDS_BACK_PERCENT` | 50 | The share of its harm that a blow of one let be does (measured, T-1574, with the row above: 48 visits to six grown halls that gave no order, two dwarves dead, one by the boar and one by the black hound that had come for it) |
 | `BEAST_DEFENCE_TICKS` | 50 | A blow at one let be counts as struck in defence this long after it last went for someone |
 | `BEAST_GROUND_LIMIT` | 60000 | The most tiles of its ground a look takes in |
 | `BEAST_EYES_RADIUS` | 12 | How near an outer door or a fortress creature under the open sky a hidden beast's eyes show |
