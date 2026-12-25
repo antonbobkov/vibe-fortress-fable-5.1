@@ -4,7 +4,7 @@
  * It is read by day too, when the map does not show it.
  */
 import { formatDate } from '@core/calendar';
-import { C, type Lingering } from '@core/components';
+import { C, type Lingering, type LingerSeek } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
@@ -35,7 +35,15 @@ export function lingererTile(readers: ReaderSet, id: EntityId): TileIndex {
   const l = lingeringOf(readers, id);
   if (l === undefined) return -1;
   const p = readers.entities.get(id, C.Position);
-  return p === undefined ? (l.places[l.haunt]?.tile ?? -1) : readers.map.index(p.x, p.y, p.z);
+  return p === undefined ? (l.seek?.tile ?? l.places[l.haunt]?.tile ?? -1) : readers.map.index(p.x, p.y, p.z);
+}
+
+/** The dead that linger, named for the newcomers who stay away: "Baldr Grimfoot and 3 more", both of two; '' for none. */
+export function deadNames(readers: ReaderSet, strings: Strings): string {
+  const names = readers.entities.with(C.Lingering).map((id) => readers.entities.get(id, C.Creature)?.name ?? '');
+  if (names.length <= 1) return names[0] ?? '';
+  return names.length === 2 ? strings.get('announce.list_and', { list: names[0] as string, last: names[1] as string })
+    : strings.get('ui.population.dead_walk.more', { name: names[0] as string, n: names.length - 1 });
 }
 
 /** "Day 12 of Autumn": the day a dead dwarf died, without its year. */
@@ -43,8 +51,14 @@ export function dayWords(tick: number): string {
   return formatDate(tick).split(',')[0] ?? '';
 }
 
+/** Whom or which workshop it stands by, for the words about it (§ The lingering, After its habit). */
+export function seekParams(env: Env, seek: LingerSeek): { dwarf: string; shop: string } {
+  return { dwarf: env.readers.entities.get(seek.who ?? 0, C.Creature)?.name ?? '', shop: seek.buildingId === undefined ? '' : buildingName(env, seek.buildingId) };
+}
+
 /** Its haunt in words: "Mason's workshop #1", or by the kind of place when the workshop is gone. */
 function hauntWords(env: Env, l: Lingering): string {
+  if (l.seek !== undefined) return env.strings.get(`ui.look.lingerer.by.${l.seek.kind}`, seekParams(env, l.seek));
   const place = l.places[l.haunt];
   const shop = place?.buildingId === undefined ? '' : buildingName(env, place.buildingId);
   return shop !== '' ? shop : env.strings.get(`ui.look.lingerer.place.${place?.kind ?? 'death'}`);
@@ -62,6 +76,7 @@ function bodyWords(env: Env, l: Lingering): string {
 /** Its habit, with the nights left of it; what one without a habit does, or one whose habit is over. */
 function habitWords(env: Env, l: Lingering): string {
   const habit = habitOf(env.registry, l, env.readers.calendar.tick);
+  if (l.seek !== undefined && (habit === undefined || habit.left === 0)) return env.strings.get('ui.look.lingerer.waits');
   if (habit === undefined || habit.left === 0) return env.strings.get('ui.look.lingerer.no_habit');
   return env.strings.get('ui.look.lingerer.habit', { habit: habit.row.text, n: habit.left });
 }

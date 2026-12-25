@@ -6,6 +6,7 @@ import type { Rect } from '@render/cellbuffer';
 import type { ImmigrationReader } from '@systems/immigration/reader';
 import type { MoraleReader } from '@systems/morale';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
+import { deadNames } from './look-lingerer';
 import { IMMIGRATION_SPIRIT_MIN, KIN_POPULATION } from '@systems/immigration/constants';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
@@ -100,6 +101,9 @@ export function drawPopulationPanel(s: Surface, rect: Rect, ctx: PanelContext): 
   }
   const eligibility = immigration.eligibility();
   row += wrapLabel(s, col, row, eligibilityText(eligibility.reasons, strings, eligibility.guaranteed, ids.length), { width, indent: 2 });
+  // The dead that linger are part of a low spirit (10 § The lingering, T-1619).
+  const dead = eligibility.reasons.includes('spirit') ? deadNames(ctx.readers, strings) : '';
+  if (dead !== '') row += wrapLabel(s, col, row, strings.get('ui.population.dead_walk', { names: dead }), { width, indent: 2 });
   // While wealth holds the next wave back, its bar and the wealth (Stocks' figure), whatever the first reason.
   const bar = immigration.wealthBar();
   if (bar.wealth < bar.need) {

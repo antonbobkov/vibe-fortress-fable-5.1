@@ -25,7 +25,7 @@ import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_
 import { HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS, LIGHTNING_PLACE_RADIUS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { artifactFrom } from './panels/look-artifact';
-import { dayWords, grantedWords, lingererTile } from './panels/look-lingerer';
+import { dayWords, deadNames, grantedWords, lingererTile, seekParams } from './panels/look-lingerer';
 import { seasonName } from './panels/calendar';
 import type { MoraleReader } from '@systems/morale';
 import { UNBURIED_DAYS } from '@systems/morale/constants';
@@ -684,7 +684,10 @@ export class AnnouncementLog {
       const keyOf = (code: string): string => event.type === 'ImmigrationSkipped' ? `announce.immigration_skipped.reason.${code}` : `announce.reputation_changed.reason.${code}`;
       // A wealth skip names the fortress's wealth and the bar the wave asked (21 § Player-facing behavior).
       const figures = { wealth: markFigure(Number(e['wealth'] ?? 0)), need: markFigure(Number(e['need'] ?? 0)) };
-      out['reason'] = this.strings.has(keyOf(reason)) ? this.strings.get(keyOf(reason), { ...spiritWords, ...figures }) : this.strings.get(keyOf('other'));
+      // The dead that linger are part of a low spirit (10 § The lingering): the line names them.
+      const dead = reason === 'spirit' && event.type === 'ImmigrationSkipped' ? deadNames(readers, this.strings) : '';
+      if (dead !== '') out['reason'] = this.strings.get(keyOf('spirit_dead'), { ...spiritWords, dead });
+      else out['reason'] = this.strings.has(keyOf(reason)) ? this.strings.get(keyOf(reason), { ...spiritWords, ...figures }) : this.strings.get(keyOf('other'));
     }
     if (event.type === 'StockpileFull' && typeof deadId === 'number') out['zone'] = stockpileName({ readers, strings: this.strings }, deadId) || this.strings.get('ui.zone.type.stockpile');
     // 16 § Combat log: a civilian that gives up a fight it cannot win names the foe it leaves (10 § Behavior selection).
@@ -988,7 +991,7 @@ export class AnnouncementLog {
     if (event.type === 'MiasmaSpread') return this.announceMiasma(fields, readers, tick, spec);
     if (event.type === 'WakeHeld') return this.announceWake(fields, tick, spec);
     if (event.type === 'NamesRead') return this.announceNames(fields, readers, tick, spec);
-    if (['Lingered', 'LingererSeen', 'LaidToRest', 'WishChanged', 'HabitDone'].includes(event.type)) return this.announceLingerer(event, readers, tick, spec);
+    if (['Lingered', 'LingererSeen', 'LaidToRest', 'WishChanged', 'HabitDone', 'LingererWeek'].includes(event.type)) return this.announceLingerer(event, readers, tick, spec);
     if (event.type === 'ThiefSpotted' && typeof fields['byId'] === 'number') return this.announceWatch(fields['byId'], readers, tick, spec);
     if (event.type === 'Buried') return this.announceBuried(fields, readers, tick, spec);
     if (event.type === 'ThiefEscaped') return this.announceTheft(fields, readers, tick, spec);
@@ -1826,6 +1829,14 @@ export class AnnouncementLog {
     return { key: said.key, text: capitalize(said.text) };
   }
 
+  /** The line of the week's words, by the deed; a door by whether it is locked. */
+  private weekKey(e: Record<string, unknown>, readers: ReaderSet): string {
+    const key = `announce.lingerer_week.${String(e['deed'])}`;
+    const door = typeof e['doorId'] === 'number' ? readers.entities.get(e['doorId'], C.Building) : undefined;
+    if (door?.mode === 'locked') return `${key}.locked`;
+    return this.strings.has(key) ? key : 'announce.lingerer_week.stands';
+  }
+
   /**
    * 10 § The lingering: who has not left, and where the body lies or that it is lost; who saw it first; a
    * habit of the night; a wish that cannot be granted; and that it has gone, by what let it go. The line
@@ -1842,6 +1853,16 @@ export class AnnouncementLog {
     if (typeof e['what'] === 'string') {
       params['what'] = grantedWords(this.registry, this.strings, String(e['wish']), e['what']);
       params['victim'] = capitalize(params['what']);
+    }
+    if (event.type === 'LingererWeek') {
+      const l = readers.entities.get(Number(e['id']), C.Lingering);
+      if (l?.seek !== undefined) Object.assign(params, seekParams({ readers, registry: this.registry, strings: this.strings }, l.seek));
+      params['n'] = Number(e['n'] ?? 0);
+      const key = this.weekKey(e, readers);
+      const at = lingererTile(readers, Number(e['id']));
+      const line = this.append(spec.severity, this.strings.get(key, params), tick, at >= 0 ? at : undefined, spec.category, key);
+      if (l !== undefined) line.subject = Number(e['id']);
+      return { line, severity: spec.severity, focus: at >= 0 ? at : undefined };
     }
     const key = event.type !== 'LaidToRest' || e['by'] === 'grave' ? spec.stringKey : `announce.laid_to_rest.${String(e['wish'])}`;
     const at = event.type === 'Lingered' || event.type === 'WishChanged' ? lingererTile(readers, Number(e['id'])) : tile;

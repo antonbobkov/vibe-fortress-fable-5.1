@@ -374,6 +374,9 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Monkeys can open doors | A troop comes in by any door that is not locked, eats, and leaves what else it took about the yard | 08 § Habits, forage | The word `O` in the `troop_monkey` row |
 | The cricket in the cage | A caged cave cricket falls silent when something hides near. Nobody within three tiles of it sleeps well | 08 § Habits, signal | The row `falls_silent` of `habits.md`; the thought `kept_awake_by_crickets` |
 | The Thane admires his own helm | A wish for a masterwork is met by whatever the hall makes next, the Thane's own work too: "The Thane has made a masterwork bronze helm, and is content with it: the wish was met." | 10 § The Thane's whim, the judgement | The line `announce.thane_whim_met_own` |
+| The ghost by the bed | After a season a dwarf no one buried stops haunting its workshop and stands by the bed of the friend it waits for, by the anvil of its craft, or over its own body: the wish can be read off the map | 10 § The lingering, After its habit | `seekOf` in `dwarves/second-act.ts` returns null |
+| "It was not locked." | Once a week the log has one dry line about the dead that stay, whichever of them has gone unmentioned longest | 10 § The lingering, The line of the week | `LINGER_LINE_DAYS`, or the call of `lineOfTheWeek` |
+| Nobody else left to | The last dwarf of a dying hall is visited at night by one of its dead, and is the less lonely for it | 10 § The lingering, The last of the hall | The call of `sitWithTheLast` |
 
 ## Declined
 

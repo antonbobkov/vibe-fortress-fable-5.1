@@ -93,6 +93,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `LingererSeen` | `id, dwarfId, byId, name, tile, first` | 10 (a dwarf sees a lingerer, once a night each; `first` is true for the lingerer's first) | 15, ui (when `first`) |
 | `LaidToRest` | `id, dwarfId, name, by, wish, days, tile[, what]` | 10 (a lingerer goes at a sunrise; `by` is `grave` or `wish`, `days` how long it lingered; `what` granted the wish: the killer's species, the made item's type, or the visitor's name) | 15, 24 (the legend), ui |
 | `HabitDone` | `id, dwarfId, name, habit, tile[, tell, byId, itemId, doorId, material]` | 10 (a lingerer's habit of the night; `tell` is the habit when the log is to say so; `byId` the dwarf it touched) | 15, ui (when `tell`) |
+| `LingererWeek` | `id, dwarfId, name, deed, n, tile[, byId, doorId]` | 10 (the line of the week about one of the dead that linger: its habit's nights, or what it stands by) | ui |
 | `WishChanged` | `id, dwarfId, name, wish` | 10 (a lingerer's wish can no longer be granted) | ui |
 | `WhimSet` | `thaneId, whimId` | 10 (on day `WISH_DAY` of a season, the Thane's whim of the season: a `whims` row id) | ui |
 | `WhimJudged` | `thaneId, whimId, met[, itemId, byId]` | 10 (once a whim: at the hour it is met or the work that meets it is done, else, missed, on day `WISH_DAY` of the next season, before the next draw; `thaneId` the Thane then, 0 for none; `itemId` and `byId` the thing just made that met a wish for any item, and its maker) | 15, ui |

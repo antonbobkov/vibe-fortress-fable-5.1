@@ -1,6 +1,8 @@
 # T-1619 — The longer a ghost is left alone, the less it does
 
-**Source:** [play-test 41](../../reports/audits/2026-12-25-playtest-41.md), finding 4 · **Severity:** to decide · **Size:** M · **Needs:** the owner's word · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 41](../../../reports/audits/2026-12-25-playtest-41.md), finding 4 · **Severity:** to decide · **Size:** M · **Needs:** the owner's word · **Status:** open
 
 ## What was seen
 
@@ -34,3 +36,9 @@ The owner has picked, and the pick is in 10 § The lingering with its test.
 ## Decision
 
 2026-12-25 (orchestrator): all four, kept small. After its 28 nights a ghost stands by what it wishes for, or by the one it waits for; it is no use to the hall and does no harm, as the design has it. One line a week tells the best of the habits. The Population panel and the log name the ghosts when they are why no newcomers come. The last dwarf of a hall gets company. The owner is told and may turn it down.
+
+Built (2026-12-25, build agent), with these choices:
+- For its killer it stands by a weapon rack, or without one where the squads train; for a grave by its own body, or by the others' graves.
+- The line of the week goes to the ghost that has gone unmentioned longest, not always to the best habit, so that a door rattled for a season does not hide the other three.
+- The names of the ghosts are given whenever the hall's spirit is the reason for no newcomers and any linger; their share of the spirit is not worked out.
+- Two ghosts of one haunt stand side by side, not on one tile.

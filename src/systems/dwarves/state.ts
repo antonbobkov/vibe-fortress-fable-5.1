@@ -82,6 +82,8 @@ export interface DwarvesStateV1 extends InspirationState {
   midwinter?: MidwinterState;
   /** `10` § The lingering: the dead not laid to rest and not lingering yet, oldest first. Absent: none; a save from before the lingering keeps none of its old dead. */
   unlaid?: UnlaidDead[];
+  /** § The lingering, The line of the week: when the log last spoke of the dead; absent: none linger. */
+  lingerQuiet?: number;
   needRetryUntil?: [EntityId, NeedName, number][];
   shutOut?: EntityId[];
   shelterCheckPending?: boolean;

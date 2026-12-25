@@ -644,6 +644,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     ctx.register.announcement('Lingered', { severity: 'alert', stringKey: 'announce.lingered.lost', oneOf: { field: 'body', values: ['lost'] } });
     ctx.register.announcement('LingererSeen', { severity: 'note', stringKey: 'announce.lingerer_seen', oneOf: { field: 'first', values: [true] } });
     ctx.register.announcement('LaidToRest', { severity: 'note', stringKey: 'announce.laid_to_rest.a_grave' });
+    ctx.register.announcement('LingererWeek', { severity: 'note', stringKey: 'announce.lingerer_week.stands' });
+    ctx.register.announcement('HabitDone', { severity: 'note', stringKey: 'announce.habit.sits_with_the_last', oneOf: { field: 'tell', values: ['sits_with_the_last'] } });
     ctx.register.announcement('WishChanged', { severity: 'note', stringKey: 'announce.wish_changed' });
     ctx.register.announcement('HabitDone', { severity: 'note', stringKey: 'announce.habit.puts_away', oneOf: { field: 'tell', values: ['puts_away'] } });
     ctx.register.announcement('HabitDone', { severity: 'note', stringKey: 'announce.habit.takes_its_share', oneOf: { field: 'tell', values: ['takes_its_share'] } });
@@ -1078,6 +1080,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       ...this.inspirations.serialize(),
       ...this.midwinter.serialize(),
       ...(this.lingerers.unlaid.length > 0 ? { unlaid: this.lingerers.serialize() } : {}),
+      ...(this.lingerers.quietSince > 0 ? { lingerQuiet: this.lingerers.quietSince } : {}),
       ...(this.activities.serializeRetryUntil().length > 0 ? { needRetryUntil: this.activities.serializeRetryUntil() } : {}),
       ...(this.activities.talks.size > 0 ? { talks: this.activities.serializeTalks() } : {}),
       ...(this.activities.hearthTicks.size > 0 ? { hearthTicks: Array.from(this.activities.hearthTicks).sort((a, b) => a[0] - b[0]) } : {}),
@@ -1127,6 +1130,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     this.whimDue = state.whimDue === undefined ? null : { ...state.whimDue };
     this.mourning.restore(state.wake ?? [], state.visited ?? []);
     this.lingerers.restore(state.unlaid ?? []);
+    this.lingerers.quietSince = state.lingerQuiet ?? 0;
     this.activities.retryUntil.clear();
     for (const [id, need, until] of state.needRetryUntil ?? []) {
       this.activities.setRetryUntil(id, need, until);

@@ -4,19 +4,22 @@
  */
 import { describe, expect, it } from 'vitest';
 import { C, type Lingering } from '@core/components';
-import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
+import type { EventType } from '@core/event-types';
 import type { EntityId } from '@core/types';
+import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { WeatherReader } from '@systems/weather';
+import { AnnouncementLog } from '@ui/announcements';
 import { lingererRows } from '@ui/panels/look-lingerer';
 import { Strings } from '@ui/strings';
 import { TestWorld } from '../../scenarios/test-world';
 
 const Z = 32;
 
-function flat(seed: string): TestWorld {
-  const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+function flat(seed: string, startTick?: number): TestWorld {
+  const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none', ...(startTick === undefined ? {} : { startTick }) });
   for (let k = 0; k < 4; k += 1) w.spawnItem(k % 2 === 0 ? 'drink' : 'fine_meal', k % 2 === 0 ? 'ale' : 'dimcap', w.index(8, 10 + k, Z), 200);
   return w;
 }
@@ -33,8 +36,8 @@ function toHour(w: TestWorld, hour: number): void {
 }
 
 /** Orm Ashbrow dies at (30,30) and his body is lost: he stands there from the first sunset. */
-function haunted(seed: string, before: (w: TestWorld, dead: EntityId) => void = () => {}, trait = 'patient'): { w: TestWorld; id: EntityId; dead: EntityId } {
-  const w = flat(seed);
+function haunted(seed: string, before: (w: TestWorld, dead: EntityId) => void = () => {}, trait = 'patient', startTick?: number): { w: TestWorld; id: EntityId; dead: EntityId } {
+  const w = flat(seed, startTick);
   const dead = w.spawnDwarf({ at: w.index(30, 30, Z), name: 'Orm Ashbrow' });
   w.game.world.entities.add(dead, C.Personality, { traits: [trait, 'stoic', 'patient'].map((t) => w.game.registry.table('personality').index(t)) as [number, number, number] });
   before(w, dead);
@@ -81,5 +84,99 @@ describe('T-1616 the friend it waits for is a soldier', () => {
     expect(w.game.world.applyCommand({ type: 'SetAlert', level: 'watchful' }).ok).toBe(true);
     w.step(1);
     expect(rowOf(w, id, 'wish')).toContain('She waits for a calm night.');
+  }, 60_000);
+});
+
+/** The lines the log would have for the events of these types so far. */
+function linesOf(w: TestWorld, ...types: EventType[]): string[] {
+  const log = new AnnouncementLog(new Strings(w.game.registry), w.game.registry);
+  log.register(w.game.world.registrations.announcements);
+  return types.flatMap((type) => w.events(type).flatMap((e) => log.announce(e, w.readers, w.tick)?.line.text ?? []));
+}
+
+describe('T-1619 a ghost left alone', () => {
+  /** The lingerer as after a season: its habit's nights are over. */
+  const aged = (w: TestWorld, id: EntityId, over: Partial<Lingering> = {}): void => {
+    w.game.world.entities.add(id, C.Lingering, { ...component(w, id), since: w.tick - 29 * TICKS_PER_DAY, ...over });
+  };
+  const at = (w: TestWorld, id: EntityId): [number, number] => { const p = w.game.world.entities.get(id, C.Position)!; return [p.x, p.y]; };
+  const beside = (w: TestWorld, id: EntityId, x: number, y: number): boolean => { const [a, b] = at(w, id); return Math.max(Math.abs(a - x), Math.abs(b - y)) === 1; };
+
+  it('after its habit it stands by what it wishes for, and its page says so', () => {
+    let friend = 0;
+    const { w, id } = haunted('t1619-seek', (world) => { friend = world.spawnDwarf({ at: world.index(14, 14, Z), name: 'Signe Deepfist' }); world.spawnDwarf({ at: world.index(15, 14, Z) }); }, 'patient', TICKS_PER_YEAR);
+    expect(rowOf(w, id, 'habit')).toBe('Only stands.');
+    const skill = w.game.registry.table('skills').index('masonry');
+    // Nothing to stand by: its haunt still.
+    aged(w, id, { wish: 'my_killer', killerSpecies: w.game.registry.table('creatures').index('wolf') });
+    toHour(w, light(w)[1]);
+    expect(at(w, id)).toEqual([30, 30]);
+    expect(rowOf(w, id, 'habit')).toBe('Only stands.');
+    w.build('weapon_rack', w.index(40, 20, Z), 'granite');
+    w.build('mason', w.index(20, 40, Z), 'granite');
+    w.build('coffin', w.index(44, 44, Z), 'granite');
+    w.build('bed', w.index(50, 10, Z), 'oak');
+    w.zone('bedroom', [w.index(50, 10, Z), w.index(51, 10, Z)]);
+    toHour(w, light(w)[1]);
+    expect(beside(w, id, 40, 20)).toBe(true);
+    expect([rowOf(w, id, 'haunt'), rowOf(w, id, 'habit')]).toEqual(['by the weapon rack', 'Stands there and waits.']);
+    aged(w, id, { wish: 'my_work', wishSkill: skill });
+    toHour(w, light(w)[1]);
+    expect(beside(w, id, 20, 40) || beside(w, id, 21, 41) || beside(w, id, 22, 42)).toBe(true);
+    expect(rowOf(w, id, 'haunt')).toContain("Mason's workshop #1");
+    aged(w, id, { wish: 'a_grave' });
+    toHour(w, light(w)[1]);
+    expect(beside(w, id, 44, 44)).toBe(true);
+    // By day the page keeps the place; an owned bed is where it waits for a friend.
+    toHour(w, 12);
+    expect(rowOf(w, id, 'haunt')).toBe('by the graves of the others');
+    const room = w.readers.of<BuildingsReader>('14').zonesOfType('bedroom')[0]!;
+    expect(w.game.world.applyCommand({ type: 'AssignRoom', zoneId: room, dwarfId: friend }).ok).toBe(true);
+    aged(w, id, { wish: 'my_friend', wishDwarf: friend, wishName: 'Signe Deepfist' });
+    toHour(w, light(w)[1]);
+    expect(beside(w, id, 50, 10)).toBe(true);
+    expect(rowOf(w, id, 'haunt')).toBe('by the bed of Signe Deepfist');
+  }, 120_000);
+
+  it('a quiet week gives one line for all of them, under a calm alert only, and the next week another ghost', () => {
+    const { w, id } = haunted('t1619-week', (world) => { world.spawnDwarf({ at: world.index(12, 12, Z) }); world.spawnDwarf({ at: world.index(13, 12, Z) }); }, 'sensitive', TICKS_PER_YEAR);
+    // Three more, as they would be after a season.
+    const others = ['Dagny Slate', 'Ulf Ember', 'Kol Hearth'].map((name, k) => {
+      const other = w.game.world.services.spawn.creature(w.game.registry.table('creatures').index('lingerer'), w.index(34 + k, 30, Z), 'fortress', { name, sex: 0 });
+      w.game.world.entities.add(other, C.Lingering, { ...component(w, id), dwarfId: 900_000 + k, traits: [], places: [{ kind: 'death', tile: w.index(34 + k, 30, Z) }], wish: 'a_grave', since: w.tick - 40 * TICKS_PER_DAY });
+      return other;
+    });
+    w.until(() => w.events('LingererWeek').length > 0, 10 * TICKS_PER_DAY);
+    w.step(8 * TICKS_PER_DAY);
+    const told = w.events('LingererWeek');
+    expect(told).toHaveLength(2);
+    expect(told[0]).toMatchObject({ id });
+    expect(others).toContain(told[1]!['id']);
+    expect(component(w, told[1]!['id'] as EntityId).weekTick! - component(w, id).weekTick!).toBe(7 * TICKS_PER_DAY);
+    const [first, second] = linesOf(w, 'LingererWeek');
+    expect(first).toMatch(/^Orm Ashbrow has wept again, \d nights this week\. Nobody has asked why\.$/);
+    expect(second).toMatch(/ is still here, \d+ nights now\. The hall has grown used to it\.$/);
+    expect(w.game.world.applyCommand({ type: 'SetAlert', level: 'watchful' }).ok).toBe(true);
+    w.step(9 * TICKS_PER_DAY);
+    expect(w.events('LingererWeek')).toHaveLength(2);
+  }, 240_000);
+
+  it('the line of no newcomers names the dead', () => {
+    const { w } = haunted('t1619-newcomers', (world) => { world.spawnDwarf({ at: world.index(12, 12, Z) }); });
+    w.game.world.emit({ type: 'ImmigrationSkipped', reason: 'spirit', spirit: 48 });
+    w.step(1);
+    expect(linesOf(w, 'ImmigrationSkipped')).toEqual(['No immigrants this season: hall spirit must reach 55 (now 48, Fine), and they have heard who still walks here: Orm Ashbrow.']);
+  }, 60_000);
+
+  it('the last dwarf of a hall has company: it comes to her, once a night she has had a talk, and the log says it once', () => {
+    let last = 0;
+    const { w, id } = haunted('t1619-last', (world) => { last = world.spawnDwarf({ at: world.index(12, 12, Z), name: 'Liv Emberroot' }); });
+    w.until(() => w.events('HabitDone').length > 0, TICKS_PER_DAY);
+    expect(w.events('HabitDone')[0]).toMatchObject({ id, byId: last, habit: 'keeps_company', tell: 'sits_with_the_last' });
+    const p = w.game.world.entities.get(last, C.Position)!;
+    const [x, y] = at(w, id);
+    expect(Math.max(Math.abs(p.x - x), Math.abs(p.y - y))).toBeLessThanOrEqual(3);
+    w.until(() => w.events('HabitDone').length > 1, 2 * TICKS_PER_DAY);
+    expect(linesOf(w, 'HabitDone')).toEqual(['Orm Ashbrow has come to sit with Liv Emberroot. There is nobody else left to.']);
   }, 60_000);
 });

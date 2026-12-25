@@ -35,6 +35,8 @@ function haunted(): { w: TestWorld; id: EntityId; dead: EntityId; living: Entity
   w.spawnItem('fine_meal', 'dimcap', w.index(8, 11, Z), 100);
   const living = w.spawnDwarf({ at: w.index(10, 10, Z), name: 'Sigrun Oakhand' });
   const dead = w.spawnDwarf({ at: w.index(20, 20, Z), name: 'Orm Ashbrow', skills: { masonry: 6 } });
+  // Two of the living: the last dwarf of a hall has the lingerer beside it (T-1619).
+  w.spawnDwarf({ at: w.index(10, 14, Z), name: 'Dagny Slate' });
   w.build('mason', w.index(24, 19, Z), 'granite');
   w.step(2);
   const hp = w.game.world.entities.get(dead, C.Body)!.parts[1]!.maxHp;
@@ -67,13 +69,14 @@ describe('T-1487 a lingerer in the panels', () => {
     const opened: EntityId[] = [];
     const ctx = { readers: w.readers, registry: w.game.registry, strings, submit: () => {}, focusOn: () => {}, look: () => {}, inspect: (k: EntityId) => opened.push(k), openPanel: () => {}, shiftClick: () => false } as unknown as PanelContext;
     const panel = new UnitsPanel();
-    expect(panel.rows(ctx)).toEqual([living]);
+    expect(panel.rows(ctx)).toHaveLength(2);
+    expect(panel.rows(ctx)).toContain(living);
     const s = surface(40, 30);
     drawUnitsPanel(s, { col: 0, row: 0, cols: 40, rows: 30 }, panel, ctx);
     const at = s.lines().findIndex((line) => line.includes('The lingering (1 of 4)'));
     expect(at).toBeGreaterThan(s.lines().findIndex((line) => line.includes('Oakhand')));
     expect(s.lines()[at + 1]).toMatch(/Orm Ashbrow.*1 night\s*$/);
-    expect(s.lines().join('\n')).toContain('Dwarves (1)');
+    expect(s.lines().join('\n')).toContain('Dwarves (2)');
 
     // By day it is not on the map, and Look still opens over its haunt.
     const log = new AnnouncementLog(strings, w.game.registry);

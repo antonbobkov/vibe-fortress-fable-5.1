@@ -1074,6 +1074,14 @@ export interface LingerPlace {
   buildingId?: EntityId;
 }
 
+/** `10` § The lingering, After its habit: what a lingerer stands by, the tile beside it, and whom or which workshop. */
+export interface LingerSeek {
+  kind: 'bed' | 'dwarf' | 'work' | 'weapons' | 'barracks' | 'body' | 'tomb';
+  tile: TileIndex;
+  who?: EntityId;
+  buildingId?: EntityId;
+}
+
 /** `10` § The lingering: a dead dwarf that has not left. It has a `Position` only from sunset to sunrise. */
 export interface Lingering {
   dwarfId: EntityId;
@@ -1109,6 +1117,14 @@ export interface Lingering {
   company?: true;
   /** When its habit was last told in the log. Absent: never. */
   toldTick?: Tick;
+  /** What it stands by since the last sunset instead of its haunt, its habit's nights being over. Absent: its haunt. */
+  seek?: LingerSeek;
+  /** Its habit since the last line of the week: the nights it was done, the last of them, and the dwarf or door it touched. Absent: not done. */
+  lately?: { habit: string; nights: number; tick: Tick; byId?: EntityId; doorId?: EntityId };
+  /** When the line of the week was last about it. Absent: never. */
+  weekTick?: Tick;
+  /** The last dwarf of the hall the log said it sat with. Absent: none. */
+  satWithLast?: EntityId;
 }
 
 /**

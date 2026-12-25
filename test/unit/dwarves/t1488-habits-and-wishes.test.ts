@@ -153,7 +153,9 @@ describe('T-1488 habits', () => {
       world.build('table', world.index(33, 30, Z), GRANITE);
       world.build('chair', world.index(34, 30, Z), GRANITE);
       world.spawnItem('mug', GRANITE, world.index(33, 32, Z));
+      // Two of the living: the last dwarf of a hall has the lingerer beside it (T-1619).
       world.spawnDwarf({ at: world.index(33, 33, Z) });
+      world.spawnDwarf({ at: world.index(12, 12, Z) });
       const buildings = world.readers.of<BuildingsReader>('14');
       world.until(() => buildings.held(buildings.byType('table')[0]!).length > 0, 1200);
     });

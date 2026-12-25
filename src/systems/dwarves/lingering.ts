@@ -20,6 +20,8 @@ import { ADULT_AGE_YEARS, HAUNT_SHIFT, LINGERERS_MAX, LINGER_SEE_RADIUS, WISH_SK
 import type { Activities } from './activities';
 import { keepHabit, keepsHabit, spendDrink } from './habits';
 import { calm } from './mourning';
+import { bedTile, tradeShop } from './places';
+import { companionOf, lastOf, lineOfTheWeek, seekOf, sitWithTheLast } from './second-act';
 import { closeness } from './ties';
 
 export const LINGERER_SPECIES = 'lingerer';
@@ -111,34 +113,14 @@ function daylight(ctx: TickContext): readonly [number, number] | null {
 function workshopOf(ctx: TickContext, id: EntityId, from: TileIndex): EntityId {
   const skills = ctx.world.entities.get(id, C.Skills);
   if (skills === undefined || !ctx.readers.has('14')) return 0;
-  const map = ctx.world.map;
-  const buildings = ctx.readers.of<BuildingsReader>('14');
   const table = ctx.registry.table<{ id: string }>('skills');
-  const recipes = ctx.registry.table<{ id: string; skill: string | null; workshop: string }>('recipes');
   const trades = Array.from({ length: table.size }, (_, k) => k + 1).filter((s) => (skills.level[s] ?? 0) > 0 || s === skills.lastRaised)
     .sort((a, b) => Number(b === skills.lastRaised) - Number(a === skills.lastRaised) || (skills.level[b] ?? 0) - (skills.level[a] ?? 0) || a - b);
-  const far = (b: EntityId): number => {
-    const tile = buildings.get(b)?.footprint[0] ?? 0;
-    return Math.max(Math.abs(map.xOf(tile) - map.xOf(from)), Math.abs(map.yOf(tile) - map.yOf(from)), Math.abs(map.zOf(tile) - map.zOf(from)));
-  };
   for (const s of trades) {
-    const trade = table.byIndex(s)?.id;
-    const types = new Set(recipes.ids().map((r) => recipes.byId(r)).filter((r) => r?.skill === trade).map((r) => r?.workshop as string));
-    const shops = Array.from(types).flatMap((type) => buildings.byType(type)).filter((b) => buildings.get(b)?.state === 'built')
-      .sort((a, b) => far(a) - far(b) || a - b);
-    if (shops[0] !== undefined) return shops[0];
+    const shop = tradeShop(ctx, table.byIndex(s)?.id ?? '', from);
+    if (shop !== 0) return shop;
   }
   return 0;
-}
-
-/** The bed of the bedroom a dwarf owns, or -1. */
-function bedTile(ctx: TickContext, id: EntityId): TileIndex {
-  if (!ctx.readers.has('14')) return -1;
-  const buildings = ctx.readers.of<BuildingsReader>('14');
-  const room = buildings.zone(buildings.bedroomOf(id));
-  if (room === undefined) return -1;
-  const beds = new Set(buildings.byTag('sleep'));
-  return room.tiles.find((t) => beds.has(buildings.at(t))) ?? -1;
 }
 
 /**
@@ -176,6 +158,8 @@ export function heldBack(readers: ReaderSetLike, id: EntityId): HeldBack | null 
 export class Lingerers {
   /** The dead not laid to rest and not lingering, oldest death first (saved). */
   unlaid: UnlaidDead[] = [];
+  /** When the log last spoke of the dead (§ The lingering, The line of the week; saved); 0 while none linger. */
+  quietSince = 0;
 
   /** Every lingerer, ascending. */
   list(ctx: Pick<TickContext, 'world'>): EntityId[] {
@@ -251,6 +235,7 @@ export class Lingerers {
       if (l.wishDwarf !== event['id']) continue;
       const { wishDwarf: _dwarf, wishName: _name, ...rest } = l;
       ctx.world.entities.add(id, C.Lingering, { ...rest, wish: GRAVE_WISH });
+      this.quietSince = ctx.tick;
       ctx.emit({ type: 'WishChanged', id, dwarfId: l.dwarfId, name: ctx.world.entities.get(id, C.Creature)?.name ?? '', wish: GRAVE_WISH });
     }
   }
@@ -326,12 +311,14 @@ export class Lingerers {
   /** `HourPassed`. Costs nothing in a fortress with no dead to think of. */
   hour(ctx: TickContext, hour: number, dwarves: readonly EntityId[]): void {
     const ids = this.list(ctx);
+    if (ids.length === 0) this.quietSince = 0;
     if (ids.length === 0 && this.unlaid.length === 0) return;
     const day = daylight(ctx);
     if (day === null) return;
     const [rise, set] = day;
     if (hour >= rise && hour < set) {
       for (const id of ids) this.leaveForTheDay(ctx, id, hour === rise);
+      if (hour === rise && calm(ctx)) this.weekOver(ctx);
       return;
     }
     if (hour === set) {
@@ -343,7 +330,18 @@ export class Lingerers {
     // Its tile walled, built over or flooded in the night: it stands elsewhere, as at sunset.
     for (const id of ids) this.giveWay(ctx, id);
     if (hour === 0) for (const id of ids) keepHabit(ctx, id, dwarves);
+    const last = lastOf(dwarves);
+    const companion = last === 0 ? 0 : companionOf(ctx, this.list(ctx), last);
+    if (companion !== 0) sitWithTheLast(ctx, companion, last);
     for (const id of this.list(ctx)) this.sightings(ctx, id, dwarves);
+  }
+
+  /** The line of the week. A save from before it has no tick: the week begins now. */
+  private weekOver(ctx: TickContext): void {
+    const ids = this.list(ctx);
+    if (ids.length === 0) return;
+    const told = ids.map((id) => ctx.world.entities.get(id, C.Lingering)?.toldTick ?? 0);
+    if (this.quietSince === 0 || lineOfTheWeek(ctx, ids, Math.max(this.quietSince, ...told))) this.quietSince = ctx.tick;
   }
 
   /** At sunrise it is gone from sight; one laid to rest is gone for good (one laid to rest by day stands a last night first). */
@@ -352,8 +350,9 @@ export class Lingerers {
     const l = entities.get(id, C.Lingering) as Lingering;
     const at = services.movement?.tileOf(id) ?? -1;
     if (l.atRest !== undefined && (sunrise || at >= 0)) {
+      this.quietSince = ctx.tick;
       ctx.emit({ type: 'LaidToRest', id, dwarfId: l.dwarfId, name: entities.get(id, C.Creature)?.name ?? '', by: l.atRest, wish: l.wish,
-        days: Math.ceil((ctx.tick - l.since) / TICKS_PER_DAY), tile: at >= 0 ? at : (l.places[l.haunt]?.tile ?? -1),
+        days: Math.ceil((ctx.tick - l.since) / TICKS_PER_DAY), tile: at >= 0 ? at : (l.seek?.tile ?? l.places[l.haunt]?.tile ?? -1),
         ...(l.atRest === 'wish' && l.granted !== undefined ? { what: l.granted } : {}) });
       if (at >= 0) services.spatial?.remove(id, at);
       entities.destroy(id);
@@ -378,12 +377,20 @@ export class Lingerers {
 
   /** At sunset it stands at its haunt, or near it, or at its next place; else it is not seen tonight. */
   private appear(ctx: TickContext, id: EntityId, first = false): void {
-    const l = ctx.world.entities.get(id, C.Lingering) as Lingering;
+    const { seek: _seek, ...l } = ctx.world.entities.get(id, C.Lingering) as Lingering;
     if (this.bodyState(ctx, l.dwarfId) === 'walking') return;
+    // Its habit's nights are over: it stands by what it wishes for.
+    const seek = seekOf(ctx, id, l);
+    if (seek !== null) {
+      ctx.world.entities.add(id, C.Lingering, { ...l, seek });
+      ctx.world.services.movement?.teleport(id, seek.tile);
+      return;
+    }
+    if (_seek !== undefined) ctx.world.entities.add(id, C.Lingering, l);
     const from = l.haunt + (!first && keepsHabit(ctx.registry, l, ctx.tick, WALKS) ? 1 : 0);
     for (let k = 0; k < l.places.length; k += 1) {
       const haunt = (from + k) % l.places.length;
-      const tile = this.standNear(ctx, (l.places[haunt] as LingerPlace).tile);
+      const tile = this.standNear(ctx, id, (l.places[haunt] as LingerPlace).tile);
       if (tile < 0) continue;
       if (haunt !== l.haunt) ctx.world.entities.add(id, C.Lingering, { ...l, haunt });
       ctx.world.services.movement?.teleport(id, tile);
@@ -399,19 +406,23 @@ export class Lingerers {
     this.appear(ctx, id, true);
   }
 
-  /** The tile, or the nearest seen one within `HAUNT_SHIFT` on its level that can be stood on (the lowest index of equals); -1 for none. */
-  private standNear(ctx: TickContext, tile: TileIndex): TileIndex {
+  /** The tile, or the nearest seen one within `HAUNT_SHIFT` on its level that can be stood on, one without another lingerer first (then the nearest, then the lowest index); -1 for none. */
+  private standNear(ctx: TickContext, id: EntityId, tile: TileIndex): TileIndex {
     const map = ctx.world.map;
     const stands = (t: TileIndex): boolean => t >= 0 && ctx.readers.pathing.passable(t, 'walker');
-    if (stands(tile)) return tile;
+    const others = new Set(this.list(ctx).filter((other) => other !== id).map((other) => ctx.world.services.movement?.tileOf(other) ?? -1));
+    const near = stands(tile) ? [tile] : [];
     for (let r = 1; r <= HAUNT_SHIFT; r += 1) {
+      // Two of one haunt stand side by side.
+      const free = near.find((t) => !others.has(t));
+      if (free !== undefined) return free;
       for (let dy = -r; dy <= r; dy += 1) for (let dx = -r; dx <= r; dx += 1) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
         const t = map.offset(tile, dx, dy, 0);
-        if (stands(t) && map.hasFlag(t, TileFlag.Discovered)) return t;
+        if (stands(t) && map.hasFlag(t, TileFlag.Discovered)) near.push(t);
       }
     }
-    return -1;
+    return near.find((t) => !others.has(t)) ?? near[0] ?? -1;
   }
 
   /** Who begins to linger at this sunset: a body unburied past `UNBURIED_DAYS`, or a body lost. */
@@ -452,6 +463,7 @@ export class Lingerers {
     entities.add(id, C.Lingering, lingering);
     this.appear(ctx, id, true);
     const lies = body === 'present' && ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').tileOf(lingering.corpseId) : -1;
+    this.quietSince = ctx.tick;
     ctx.emit({ type: 'Lingered', id, dwarfId: dead.dwarfId, name: dead.name, tile: lies, body, wish: lingering.wish, diedTick: dead.diedTick });
   }
 
@@ -472,6 +484,7 @@ export class Lingerers {
         Math.max(Math.abs(map.xOf(from) - map.xOf(at)), Math.abs(map.yOf(from) - map.yOf(at))) > LINGER_SEE_RADIUS ||
         !ctx.readers.pathing.lineOfSight(from, at)) continue;
       tonight.push(byId);
+      if (first) this.quietSince = ctx.tick;
       ctx.emit({ type: 'LingererSeen', id, dwarfId: l.dwarfId, byId, name, tile: at, first });
       first = false;
     }

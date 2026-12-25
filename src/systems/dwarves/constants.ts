@@ -145,6 +145,8 @@ export const LINGER_SEE_RADIUS = 8;
 export const HAUNT_SHIFT = 3;
 /** `10` § The lingering, habits: the nights a lingerer keeps its habit, a season. */
 export const LINGER_HABIT_DAYS = 28;
+/** `10` § The lingering, The line of the week: days the log is silent of the dead before it speaks of one again (*unmeasured*). */
+export const LINGER_LINE_DAYS = 7;
 /** `10` § The lingering, habits: how far a lingerer reaches for a loose thing, a mug or a door (*unmeasured*). */
 export const HABIT_RADIUS = 6;
 /** `10` § The lingering, habits: how near a dwarf sits for company, or sleeps in its room. */
