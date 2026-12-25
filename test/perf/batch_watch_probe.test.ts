@@ -9,6 +9,7 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { GameEvent } from '@core/events';
+import type { BuildingsReader } from '@systems/buildings';
 import { playWildlifeYear } from './wildlife_year_fixture';
 import { runThreeYearsSeed } from './three_years_seeds.test';
 
@@ -63,6 +64,44 @@ describe('batch watch', () => {
         });
       });
       write({ mode: MODE, run, living: r.y3Pop, deaths: r.dwarfDeaths, meals: r.mealsEaten, acts, ratsMean: rats.reduce((a, b) => a + b, 0) / Math.max(1, rats.length), ratsMax: Math.max(0, ...rats), ms: Date.now() - t0 });
+    }, 3_600_000);
+  }
+  for (const run of list('BATCH_RUNS', [1, 2, 3, 4, 5, 6, 7].map((n) => `three-years-p2-${n}@0`).concat([1, 2, 3, 4, 5, 6].map((n) => `three-years-p4-${n}@0`)).join(','))) {
+    it.runIf(MODE === 'cellar')(`cellar ${run}`, () => {
+      const [seed, shift] = run.split('@') as [string, string];
+      const cellars: Record<number, number> = {};
+      const shutOut: { day: number; kind: string; wrong: boolean }[] = [];
+      try {
+        runThreeYearsSeed(seed, Number(/-p(\d)/.exec(seed)![1]), Number(shift), (w) => {
+          const beside = (dz: number): number[] => {
+            const { map } = w;
+            const h = w.readers.of<BuildingsReader>('14').byTag('hearth')[0];
+            const at = h === undefined ? undefined : w.readers.of<BuildingsReader>('14').get(h)?.origin;
+            const out: number[] = [];
+            if (at !== undefined && map.zOf(at) + dz >= 0) for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) out.push(map.index(map.xOf(at) + dx, map.yOf(at) + dy, map.zOf(at) + dz));
+            return out;
+          };
+          w.game.world.onEvents((batch) => {
+            for (const e of batch) {
+              const type: string = e.type;
+              const day = Math.floor(w.tick / TICKS_PER_DAY);
+              if (type === 'DayPassed' && (day % 28 === 0)) cellars[day] = beside(-1).filter((t) => w.readers.pathing.labelOf(t, 'walker') !== 0).length;
+              if (type !== 'RaidShutOut') continue;
+              const from = Number(e['tile']);
+              shutOut.push({ day, kind: w.game.world.entities.get(Number(e['partyId']), C.Party)?.purpose ?? '?', wrong: beside(0).some((t) => w.readers.pathing.reachable(from, t, 'walker')) });
+            }
+          });
+          const world = w.game.world;
+          const step = world.step;
+          world.step = function stop(this: typeof world): void {
+            step.call(this);
+            if (w.tick >= Number(process.env['BATCH_TO_DAY'] ?? 330) * TICKS_PER_DAY) throw new Error('far enough');
+          };
+        });
+      } catch (e) {
+        if ((e as Error).message !== 'far enough') throw e;
+      }
+      write({ mode: MODE, run, cellars, shutOut });
     }, 3_600_000);
   }
 });
