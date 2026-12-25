@@ -107,6 +107,8 @@
   "announce.unburied": "{n|dead dwarf waits|dead wait} for burial and no coffin is free: build coffins [b > Furniture], best in a tomb [z].",
   "announce.unburied.few": "{n|dead dwarf waits|dead wait} for burial and only {free|coffin is|coffins are} free: build {more} more [b > Furniture].",
   "announce.unburied.free": "{n|dead dwarf waits|dead wait} for burial: {free|coffin is|coffins are} free.",
+  "announce.unburied.shut": "{n|dead dwarf waits|dead wait} for burial and {shut|coffin stands|coffins stand} empty where no one can reach, {shut|!at|!the first at} ({x},{y},z{z}): something shuts the way in.",
+  "announce.unburied.shut_too": "{shut|coffin stands|coffins stand} empty where no one can reach, {shut|!at|!the first at} ({x},{y},z{z}).",
   "announce.unburied.order": "{n|dead dwarf waits|dead wait} for burial and no coffin is free or in stock: [o] order coffins, or set {tomb}'s coffins ready [z].",
   "announce.unburied.order_no_tomb": "{n|dead dwarf waits|dead wait} for burial and no coffin is free or in stock: [o] order coffins, and zone a tomb [z] to keep them ready.",
   "announce.unburied.few_order": "{n|dead dwarf waits|dead wait} for burial, only {free|coffin is|coffins are} free and none in stock: [o] order {more} more.",

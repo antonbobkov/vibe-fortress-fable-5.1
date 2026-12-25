@@ -26,7 +26,7 @@ import { capitalize, listText, speciesPlural, withArticle } from '../messages';
 import { beastComingLines, beastHereLines, beastHidden, beastHiddenText, beastOutlookText, beastSendsText, outlookOf, type BeastLine } from '../beast-lines';
 import { spentTraps } from '../spent-traps';
 import { bonecallerLines, breakerLines, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
-import { wreckLines } from '../wreck-lines';
+import { frostLines, wreckLines } from '../wreck-lines';
 import { openHallSaid } from '../open-hall';
 import { moraleOf } from '@systems/threats/morale';
 import { markPortrait } from '../graphical/portraits';
@@ -325,8 +325,8 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
             row += 1;
           }
         }
-        // 18 § Siege breakers, Wrecking: no way in, why, and what is lost.
-        for (const line of wreckLines(ctx.strings, ctx.registry, ctx.readers, p)) {
+        // 18 § Siege breakers, Wrecking: no way in, why, and what is lost; § Party AI, Freezing: the frost on them.
+        for (const line of [...wreckLines(ctx.strings, ctx.registry, ctx.readers, p), ...frostLines(ctx.strings, p)]) {
           for (const part of wrapHang(line, width, 2)) {
             if (row >= rect.row + rect.rows) break;
             label(s, col, row, part, { fg: t.bad, width, keys: false });

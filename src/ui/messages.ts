@@ -1181,6 +1181,11 @@ export function blockedText(env: MessageEnv, typeId: string, ghost: { reason: st
       if (tags.includes('bridge')) return s.get('ui.build.rule.hinge');
     }
     if (ghost.rule === 'floor_or_open_supported' && ghost.bad.some((t) => env.readers.map.kindAt(t) === TileKind.Ramp)) return s.get('ui.build.rule.on_ramp');
+    if (ghost.rule === 'floor_or_open_supported') {
+      const kinds = ghost.bad.map((t) => env.readers.map.kindAt(t));
+      if (kinds.some((k) => k === TileKind.StairsDown || k === TileKind.StairsUpDown)) return s.get('ui.build.rule.on_stair');
+      if (kinds.includes(TileKind.StairsUp)) return s.get('ui.build.rule.on_stair_foot');
+    }
     if (s.has(`ui.build.rule.${ghost.rule}`)) return s.get(`ui.build.rule.${ghost.rule}`);
   }
   if (reason === 'not_known') {

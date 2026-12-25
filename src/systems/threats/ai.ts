@@ -47,7 +47,8 @@ import {
 import { countCaptainLoss, countCasualty, hasMorale, moraleBroken, moraleOf, nerveOf, steadyByLoot } from './morale';
 import { driverThink, loiterAtGoal, loiterHeld, picklockThink, ramThink, resumeLoiter, rockgnawChain, rockgnawThink, sapperThink } from './breakers';
 import { powderStepBack, powderThink } from './powder';
-import { sparesHerd, withoutHerd, wreckParty, wreckStep } from './wreck';
+import { countFrost, hadEnoughFrost, tellFrost } from './frost';
+import { reviewBands, sparesHerd, withoutHerd, wreckParty, wreckStep } from './wreck';
 import { engineerThink, engineThink, ENGINE_ROLE, ladderClimb, ladderThink } from './siege';
 import { beforeShutDoor } from './way';
 import { beastGone, beastPartyThink, beastThink } from './beasts';
@@ -1138,6 +1139,8 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
     P.outcome = P.loot.length > 0 ? 'looted' : 'repelled';
   }
 
+  countFrost(P, alive, ctx);
+
   switch (P.state) {
     case 'approach': {
       if (P.purpose === 'thief') {
@@ -1252,7 +1255,8 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
       // 18 § Party AI, Loiter: a loiter at a goal it can reach goes on with its first loiter's clock (T-861).
       loiterAtGoal(P);
       // 18 § Siege breakers, Wrecking (T-1563): no way in: it wrecks what stands outside, and goes home when it has had its fill or finds nothing.
-      const done = wreckParty(partyId, P, alive, ctx);
+      const done = wreckParty(partyId, P, alive, ctx) || freezesForNothing(P, alive, ctx);
+      tellFrost(partyId, P, ctx);
       // 18 § Siege breakers: breaker work that makes progress holds the clock, up to BREAKER_HOLD_DAYS.
       if (done || ctx.tick - P.stateSince >= loiterDays(P.purpose) * TICKS_PER_DAY + loiterHeld(P)) {
         P.state = 'retreat';
@@ -1263,9 +1267,16 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
     }
     case 'retreat': {
       // Members despawn on arrival at edge.
+      if (P.wreck?.last === true) reviewBands(P, P.wreck, ctx);
       break;
     }
   }
+}
+
+/** § Party AI, Freezing: an ambush or bandits break nothing but a door in their way; a raid and a siege have {@link wreckParty}'s word. */
+function freezesForNothing(P: Party, alive: readonly EntityId[], ctx: TickContext): boolean {
+  if ((P.purpose !== 'ambush' && P.purpose !== 'bandits') || !hadEnoughFrost(P)) return false;
+  return !alive.some((m) => (ctx.world.entities.get(m, C.Hostile)?.breakingDoorId ?? 0) !== 0);
 }
 
 /** Creature and trap spotting share one saved party-wide reveal. */
@@ -1438,6 +1449,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   if (P && P.state === 'retreat') {
     // One over a wall by a ladder goes home the way it came (18 § Siege breakers, ladders).
     if (ladderClimb(m, H, P, pos, ctx)) return;
+    // The last bands of a party that has turned home for the frost finish what they are at (§ Party AI, Freezing).
+    if (P.wreck?.last === true && wreckStep(m, H, P, pos, ctx)) return;
     retreatMember(m, H, P, pos, ctx);
     return;
   }

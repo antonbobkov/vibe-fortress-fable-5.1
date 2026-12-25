@@ -391,6 +391,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     ctx.register.announcement('EngineTaken', { severity: 'alert', stringKey: 'announce.engine_taken' });
     // 18 § Siege breakers, Wrecking (T-1563): no way in, each thing wrecked, and what was lost.
     ctx.register.announcement('RaidShutOut', { severity: 'alert', stringKey: 'announce.raid_shut_out' });
+    // 18 § Party AI, Freezing (T-1632): once a party.
+    ctx.register.announcement('PartyFreezing', { severity: 'alert', stringKey: 'announce.party_freezing' });
     ctx.register.announcement('OutdoorWrecked', { severity: 'note', stringKey: 'announce.wrecked', keyField: 'how', oneOf: { field: 'how', values: ['alight', 'broken', 'trampled', 'torn_down'] } });
     ctx.register.announcement('YardLost', { severity: 'alert', stringKey: 'announce.yard_lost' });
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs." (a flight on blood is not announced).

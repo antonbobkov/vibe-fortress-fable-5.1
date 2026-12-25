@@ -65,6 +65,7 @@ import { fortressLabels, reachesFortress } from './cavern-reach';
 import { cageArtifacts } from './full-cages';
 import { noCageFor, spentTraps } from './spent-traps';
 import { woundedWait } from './wounded-wait';
+import { coffinReached, stairsCut } from './seal-check';
 import type { Strings } from './strings';
 
 export type Severity = 'note' | 'alert' | 'danger';
@@ -567,6 +568,16 @@ export class AnnouncementLog {
       out['y'] = at.y;
       out['z'] = at.z;
     }
+    // 03 § Blasting: a charge's, a blast's and spoiled powder's lines name their place, and the powder's carrier.
+    if (BLAST_UNPLACED[event.type] !== undefined) {
+      if (typeof e['tile'] === 'number' && e['tile'] >= 0) Object.assign(out, readers.map.unpack(e['tile']));
+      if (typeof e['carrierId'] === 'number') {
+        out['carrier'] = this.formatCreatureName(String(e['carrierName'] ?? ''), Number(e['carrierSpecies'] ?? 0));
+        const powder = this.registry.table<NamedRow>('items').byIndex(Number(e['powder'] ?? 0))?.name.toLowerCase();
+        if (powder === undefined) delete out['powder'];
+        else out['powder'] = powder;
+      }
+    }
     // 25 § Hexers, The bone-caller: a raising and a risen's fall name the body and the place.
     if (RISEN_PLACED[event.type] === true && typeof e['tile'] === 'number' && e['tile'] >= 0) {
       Object.assign(out, readers.map.unpack(e['tile']));
@@ -997,12 +1008,14 @@ export class AnnouncementLog {
     // 03 § Barrows: a barrow's own line tells the standing it cost.
     if (event.type === 'ReputationChanged' && toldByBarrow(fields['reason'])) return null;
     // 18 § Siege breakers, Wrecking (T-1563).
-    if (event.type === 'RaidShutOut' || event.type === 'OutdoorWrecked' || event.type === 'YardLost') {
+    if (event.type === 'RaidShutOut' || event.type === 'PartyFreezing' || event.type === 'OutdoorWrecked' || event.type === 'YardLost') {
       const said = wreckSaid(this.strings, this.registry, readers, event);
       if (said === null) return null;
       const tile = typeof fields['tile'] === 'number' ? fields['tile'] : undefined;
       return this.done(this.append(spec.severity, said.text, tick, tile, spec.category, said.key));
     }
+    // 03 § Blasting, a stair broken: a stair with another way round it is no news.
+    if (event.type === 'StairsBlown' && !stairsCut(readers, fields)) return null;
     // 05 § Fire, A set fire: what the raiders burned is told by its own line.
     if (event.type === 'FireOut' && fields['set'] === true) return null;
     if (event.type === 'CropDied') return this.announceFrost(fields, readers, tick, spec);
@@ -1144,6 +1157,7 @@ export class AnnouncementLog {
     if (event.type === 'HuntAbandoned' && fields['reason'] === 'no_ammo' && typeof fields['hunterId'] === 'number') key = this.huntAmmoKey(fields['hunterId'], readers, params) ?? key;
     // 03 § Blasting: a charge's lines name its tile; one with no tile keeps the plain line.
     if (BLAST_UNPLACED[event.type] !== undefined && params['x'] === undefined) key = BLAST_UNPLACED[event.type] as string;
+    else if (params['carrier'] !== undefined && params['powder'] !== undefined) key = fields['cause'] === 'jolt' ? 'announce.oil_jolted_carried' : 'announce.powder_ignited_carried';
     // 03 § Sealed vaults: a vault's lines name its tile; one with no tile keeps the plain line.
     if (event.type === 'VaultFound' && params['x'] === undefined) key = 'announce.vault_found_unplaced';
     if (event.type === 'MereKnown' && params['x'] === undefined) key = 'announce.mere.known_unplaced';
@@ -2319,7 +2333,7 @@ export class AnnouncementLog {
    * an alert counts every unburied dwarf body and says what holds the burials back, the first that
    * applies: bodies no living dwarf can walk to, when the free coffins (14's `freeCoffins`) are
    * enough for the rest (named, with where the oldest lies, and the memorial slab once only bones are
-   * left); every tomb full; then the coffins missing, to build while some are in stock and to order
+   * left); free coffins that no dwarf can walk to, when those it can are too few; every tomb full; then the coffins missing, to build while some are in stock and to order
    * (or set the first tomb's coffins ready) while none are. Its focus is the oldest body, or the
    * oldest out of reach. A standing alert: it folds by day. Returns what it appended, or null when no
    * alert is due.
@@ -2348,7 +2362,9 @@ export class AnnouncementLog {
     }
     if (oldest === null || tick - oldest.died <= UNBURIED_DAYS * TICKS_PER_DAY) return null;
     const buildings = readers.of<BuildingsReader>('14');
-    const free = buildings.freeCoffins().length;
+    const coffins = buildings.freeCoffins();
+    const shut = coffins.filter((id) => !coffinReached(readers, id, reached));
+    const free = coffins.length - shut.length;
     // The bodies a hauler can carry to a coffin.
     const need = n - far;
     const env = { readers, strings: this.strings };
@@ -2366,6 +2382,12 @@ export class AnnouncementLog {
       params = { n, who, far, x: p.x, y: p.y, z: p.z };
       subject = farOldest.id;
       tile = farOldest.tile;
+    } else if (free < need && shut.length > 0 && free + shut.length >= need) {
+      // 14 § Burial: coffins stand free behind something that shuts the way to them.
+      subject = shut[0] as EntityId;
+      tile = buildings.get(subject)?.origin ?? tile;
+      key = 'announce.unburied.shut';
+      params = { n, shut: shut.length, ...readers.map.unpack(tile) };
     } else if (free < need && tombs.length > 0 && tombs.every((z) => buildings.tombFull(z))) {
       // 14 § Burial, Coffins ready: no tomb can take another coffin, the first thing to fix.
       key = tombs.length === 1 ? 'announce.unburied.tomb_full' : 'announce.unburied.tombs_full';
@@ -2381,9 +2403,11 @@ export class AnnouncementLog {
         : stock > 0 ? (free === 0 ? 'announce.unburied' : 'announce.unburied.few')
         : free > 0 ? 'announce.unburied.few_order'
         : tomb === undefined ? 'announce.unburied.order_no_tomb' : 'announce.unburied.order';
-      params = { n, free, more: need - free, tomb: tomb === undefined ? '' : zoneName(env, tomb) };
+      params = { n, free, more: need - free - shut.length, tomb: tomb === undefined ? '' : zoneName(env, tomb) };
     }
-    const text = this.strings.get(key, params);
+    // Those still missing are told first, then the coffins that stand but cannot be reached.
+    const text = this.strings.get(key, params) + (key === 'announce.unburied.shut' || free >= need || shut.length === 0 ? ''
+      : ` ${this.strings.get('announce.unburied.shut_too', { shut: shut.length, ...readers.map.unpack(buildings.get(shut[0] as EntityId)?.origin ?? 0) })}`);
     const focus = tile >= 0 ? tile : undefined;
     const done = this.appendStanding('alert', text, tick, focus, undefined, key);
     done.line.subject = subject;
@@ -2738,6 +2762,7 @@ const BLAST_UNPLACED: Readonly<Record<string, string>> = {
   FuseLit: 'announce.fuse_lit_unplaced',
   ChargeMisfired: 'announce.charge_misfired_unplaced',
   Blasted: 'announce.blasted_unplaced',
+  StairsBlown: 'announce.stairs_blown',
   ChargeDrowned: 'announce.charge_drowned_unplaced',
   PowderSpoiled: 'announce.powder_spoiled_unplaced',
 };
