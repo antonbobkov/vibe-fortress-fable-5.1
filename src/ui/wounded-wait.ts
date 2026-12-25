@@ -16,7 +16,7 @@ import type { ReaderSet } from '@core/readers';
 import type { EntityId } from '@core/types';
 import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
-import { DRESSING_TREATMENTS } from '@systems/health/tick';
+import { DRESSING_TREATMENTS } from '@systems/health/constants';
 import type { ItemsReader } from '@systems/items';
 import type { Job, JobsReader } from '@systems/jobs';
 import type { PlantsReader } from '@systems/plants';

@@ -1,6 +1,8 @@
 # T-1631 — What to do with a full cage is hard to find, and a caged captain keeps the artifact unsaid
 
-**Source:** [play-test 43](../../reports/audits/2026-12-25-playtest-43.md), finding 6 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 43](../../../reports/audits/2026-12-25-playtest-43.md), finding 6 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -33,3 +35,10 @@ A player who reads the log knows the breastplate is there to be had, finds the c
 ## Decision
 
 2026-12-25 (orchestrator): All four.
+
+## As built
+
+- The line says "the captive", not "he", and "to the west" (the side of the Hearth), as gates have no names.
+- `PlaceBuilding` could not name a cage, only a material, so it has a new optional `cageId`. The Build menu begins on the first full cage, one with an artifact before the others: `A11-raid-over` opens on "goblin captain (1)", with Gnashpick under it.
+- Beyond the text: a trade offer with such a cage asks as for the artifact itself, and Stocks and Look name who sits in a cage and with what.
+- The spent traps stand in Threats at any time, and at the end of a raid's or a siege's warning. In `A20-raid2-warned` all are set again, so nothing is said there; `A11-raid-over` says "4 cage traps to the west are spent: no empty cage. A cage trap to the west is spent: it waits for a mechanic."
