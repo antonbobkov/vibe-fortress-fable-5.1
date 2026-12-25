@@ -18,7 +18,7 @@ import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
 import { monsterMarks, type MonsterMarks } from '@render/scene/monsters';
 import { patternCell } from '@render/things';
-import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, ownName, qualitySkills, qualityWord, skillMakesText, speciesPlural, withArticle, wrapHang, zoneName } from '../messages';
+import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, listText, materialItemName, ownName, qualitySkills, qualityWord, skillMakesText, speciesPlural, withArticle, wrapHang, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import { graveGoodLine, keeperLine, restlessLine } from '../barrows';
 import { creatureName, creatureNameOf } from '../creature-name';
@@ -65,6 +65,7 @@ interface TileInspection {
   readonly discovered: boolean;
   readonly kind: TileKind;
   readonly material: string;
+  readonly ore?: readonly string[];
   readonly smoothed: boolean;
   readonly engraved: boolean;
   readonly designation: { kind: number; priority: number } | null;
@@ -116,6 +117,8 @@ export function tileSummary(readers: ReaderSet, strings: Strings, i: TileIndex):
   const parts = [t.kind === TileKind.Open ? capitalize(kind) : capitalize(`${t.material} ${kind}`.trim())];
   if (t.smoothed) parts.push(strings.get('ui.look.smoothed'));
   if (t.engraved) parts.push(strings.get('ui.look.engraved'));
+  // An ore says what it gives: "Galena wall, an ore of lead and silver" (24 § Inspection, T-1665).
+  if (t.ore !== undefined) parts.push(t.ore.every((metal) => metal === 'coal') ? strings.get('ui.look.coal') : strings.get('ui.look.ore', { metals: listText(strings, t.ore, 'and') }));
   const cover = groundCover(readers, i, t.kind);
   if (cover !== null) parts.push(strings.get(`ui.look.${cover}`));
   // Mud is named as what grows is, so a sand floor turned brown says why (24 § Inspection).

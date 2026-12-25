@@ -129,28 +129,30 @@ describe('T-M7-08 help screen, legend of glyphs, overlays panel, debug panel', (
       drawHelpPanel(s, rect, panel);
       expect(s.lines()[0]).toContain('[1] Keys');
       expect(s.lines()[0]).toContain('[2] Legend');
-      const first = s.lines()[1];
+      // Four tabs do not fit the panel's row: they stand in two (T-1665).
+      expect(s.lines()[1]).toContain('[4] Later');
+      const first = s.lines()[2];
       panel.move(3);
       drawHelpPanel(s, rect, panel);
-      expect(s.lines()[1]).not.toBe(first);
+      expect(s.lines()[2]).not.toBe(first);
       // Scrolling stops at the last page instead of running off the end.
       panel.move(10_000);
       drawHelpPanel(s, rect, panel);
       const lines = helpLines(panel.rows((g) => glyphs.char(g)), rect.cols - 2);
       // The last page's lines end a row above its page mark.
-      expect(panel.scroll).toBe(lines.length - (rect.rows - 2));
+      expect(panel.scroll).toBe(lines.length - (rect.rows - 3));
 
       panel.setTab(1);
       expect(panel.scroll).toBe(0);
       const legend = surface(rect.cols, rect.rows);
       drawHelpPanel(legend, rect, panel);
-      expect(legend.lines()[1]).toContain('Terrain');
+      expect(legend.lines()[2]).toContain('Terrain');
       // Walk to the fluid rows and check the ice line is drawn in `ice_blue`.
       const iceAt = panel.rows((g) => glyphs.char(g)).findIndex((row) => row.text.endsWith('ice'));
       expect(iceAt).toBeGreaterThan(0);
       panel.scroll = iceAt;
       drawHelpPanel(legend, rect, panel);
-      const cells = cellRows(legend)[1] as string[];
+      const cells = cellRows(legend)[2] as string[];
       expect((cells[1] as string).split(':')[1]).toBe('#bfe6ff');
     });
 

@@ -1,6 +1,8 @@
 # T-1664 — The hall smelts its first bar and nobody says so
 
-**Source:** [play-test 44](../../reports/audits/2026-12-25-playtest-44.md), finding 5 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 44](../../../reports/audits/2026-12-25-playtest-44.md), finding 5 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -31,4 +33,4 @@ A test for the first bar, and for no second line at the second bar.
 
 ## Decision
 
-None yet.
+Done as asked, in T-1637's way but for the view: the lines flash and offer the way there, and never pause or move the view, since a bar needs no answer. A smelting that gives two metals names both: `e-su26` now says "Yrsa Forgeheart draws the first bars from the smelter: lead and silver." A hall that had its first bar or its first forged piece before this is told nothing late. A room told as grand before (a chair taken out and put back) is a grey note the second time. The recipe reads "Smelt galena: lead, and now and then silver".

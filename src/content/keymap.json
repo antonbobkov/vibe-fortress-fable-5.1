@@ -1187,17 +1187,22 @@
   {
     "context": "help_panel",
     "key": "1",
-    "action": "Keys / Legend / Start tabs"
+    "action": "Keys / Legend / Start / Later tabs"
   },
   {
     "context": "help_panel",
     "key": "2",
-    "action": "Keys / Legend / Start tabs"
+    "action": "Keys / Legend / Start / Later tabs"
   },
   {
     "context": "help_panel",
     "key": "3",
-    "action": "Keys / Legend / Start tabs"
+    "action": "Keys / Legend / Start / Later tabs"
+  },
+  {
+    "context": "help_panel",
+    "key": "4",
+    "action": "Keys / Legend / Start / Later tabs"
   },
   {
     "context": "debug_panel",

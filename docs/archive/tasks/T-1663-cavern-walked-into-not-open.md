@@ -1,6 +1,8 @@
 # T-1663 — A cavern that dwarves walk about in is still "not open"
 
-**Source:** [play-test 44](../../reports/audits/2026-12-25-playtest-44.md), finding 3 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 44](../../../reports/audits/2026-12-25-playtest-44.md), finding 3 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -33,4 +35,4 @@ A test in which the first glimpse is over water and the stair comes down elsewhe
 
 ## Decision
 
-None yet.
+Done. Once an hour, while a cavern is watched, 03 looks whether ground of it can be walked to from the halls; it stops for good once the cavern is open. Cavern ground counts down to three levels under the band where the cavern's air stands over it: the floor the soldiers stood on lay there, which was the fault's other half. `e-au17` tells "Cavern 2 is open at (65,56,z10)" at its next full hour, without a dig. `f-sp1y3` likewise; `e-au14`, its stair unfinished, does not.

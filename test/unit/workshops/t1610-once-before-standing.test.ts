@@ -62,7 +62,7 @@ describe('T-1610 a once order comes before a standing one', () => {
     expect(status().short).toBe('queued');
     w.step(TICKS_PER_DAY);
     expect(status().short).toBe('behind Barrel');
-    expect(status().long).toBe('Behind ≥999 Barrel for 1 day, not full yet. [S-↑] moves it up.');
+    expect(status().long).toBe('Has waited 1 day, behind ≥999 Barrel, which is not full yet. [S-↑] moves it up.');
     // As urgent, it goes first, and its wait is over once it is at work.
     expect(w.game.world.applyCommand({ type: 'EditWorkOrder', workshopId: shop, index: 1, patch: { priority: 4 } })).toEqual({ ok: true });
     w.until(() => orders(w, shop).length === 1, 2 * TICKS_PER_DAY);

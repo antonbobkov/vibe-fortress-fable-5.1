@@ -1,6 +1,8 @@
 # T-1662 — Nothing says that a forge wants an anvil, until the forge has been studied
 
-**Source:** [play-test 44](../../reports/audits/2026-12-25-playtest-44.md), finding 2 · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 44](../../../reports/audits/2026-12-25-playtest-44.md), finding 2 · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -32,4 +34,4 @@ A player who orders the study of the forge in a hall without an anvil reads that
 
 ## Decision
 
-None yet.
+Done as asked, in more places than one: the study's row in Build, its lines in the Workshop panel and in Orders, the notice as it is ordered, and the line as it is done. The rule is general (an input made only at workshops that want one, none built, brought by one people alone); today the anvil is the only such thing. A new hint, `hint_anvil`, comes in the last nine days of winter and until the caravan's first day in spring, only in a hall with no forge, no anvil and none asked for.

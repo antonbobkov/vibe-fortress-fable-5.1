@@ -1,6 +1,8 @@
 # T-1661 — The alarm says nothing of a hall that lies open round a shut hearth room
 
-**Source:** [play-test 44](../../reports/audits/2026-12-25-playtest-44.md), finding 1 · **Severity:** high · **Size:** S · **Needs:** nothing; best together with T-1639 · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 44](../../../reports/audits/2026-12-25-playtest-44.md), finding 1 · **Severity:** high · **Size:** S · **Needs:** nothing; best together with T-1639 · **Status:** open
 
 ## What was seen
 
@@ -35,4 +37,10 @@ A test with a hall of two rooms, a Lock on alert door between them and a hole in
 
 ## Decision
 
-None yet.
+Done as asked. With no way to the hearth the raid's search is made once more, to the rest of the hall: the built workshops and the stockpiles, barracks, bedrooms, dining halls, hearth halls, hospitals, sanctums and tombs, under a roof, that join the hearth indoors through any door, locked or not. The early search (first Lock on alert door, a dig) uses it too. Beyond the ask: once a hole is told, work within five tiles of it has the hall looked at again, and the next hole is told.
+
+Departures:
+- `sp21` names (51,32,z28) first and (52,33,z28) once that is walled. Both are holes; the diary walled them in the same order.
+- A squad's post is not counted as a room of the hall. Posts at traps are meant to stand outside, and would make the line cry of a gate that is right.
+
+Cost: 8.7 ms at `sp21`, 3 to 9 ms in the halls of play-tests 43 and 44, 45 ms (69 at worst) in a made hall of 24,000 dug tiles with a hole, 23 ms with none. It is asked for on an alarm, a door, a dig that joins two places, or a day, never each tick; under the alert the open Threats panel asks at most once an hour.
