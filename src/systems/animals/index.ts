@@ -887,6 +887,13 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       if (ctx.world.entities.get(id, C.Creature)?.cagedIn || this.herds.has(id)) continue;
       const t = ctx.world.entities.get(id, C.Tame);
       if (t === undefined) continue;
+      // 27 § The muster: an animal that goes with a raid of the hall's is led to where the party gathers.
+      const call = this.readers.has('27') ? this.readers.of<{ marchTile(id: EntityId): TileIndex }>('27').marchTile(id) : -1;
+      if (call >= 0) {
+        if (this.tileOf(id) !== call) ctx.world.services.movement?.walkTo(id, call, 'wander', ctx);
+        ctx.world.services.movement?.moveAlongPath(id, ctx);
+        continue;
+      }
       if (this.readers.has('11')) {
         const jobs = this.readers.of<JobsReader>('11');
         const job = (t.slaughter ? jobs.byKey(slaughterKey(id)) : undefined)

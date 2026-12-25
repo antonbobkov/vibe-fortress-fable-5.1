@@ -392,6 +392,7 @@ export const REJECT_REASONS = [
   'too_few',
   'short_supplies',
   'unconfirmed',
+  'on_sortie',
 ] as const;
 
 export type RejectReason = (typeof REJECT_REASONS)[number];

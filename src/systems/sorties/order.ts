@@ -4,6 +4,7 @@
  */
 
 import type { RejectReason } from '@core/command-types';
+import type { PocketOutcome } from '@core/pocket';
 import type { EntityId, Tick } from '@core/types';
 
 /** How a party goes in; `scout`: one or two go to look and nobody goes in. */
@@ -138,7 +139,7 @@ export interface SortieView {
 }
 
 /** `empty`: nobody held the place; `looked`: scouts. */
-export type SortieOutcome = 'won' | 'turned_back' | 'lost' | 'empty' | 'looked';
+export type SortieOutcome = PocketOutcome | 'looked';
 
 export interface SortieTold {
   readonly outcome: SortieOutcome;

@@ -19,7 +19,7 @@ import type { Designation, Map3D, TileFlag, TileKind } from './map3d';
 import type { EntityStore } from './entities';
 import type { CalendarReader, EntityReader, FortressReader, MapReader, PathingReader, SpatialReader } from './readers';
 import type { ArtifactDesign, ArtifactGain, ArtifactLoss, ArtifactSpec, KeptArtifact, LayOptions } from './artifacts';
-import type { FortressState, ItemEnchant } from './components';
+import type { FortressState, Item, ItemEnchant } from './components';
 
 /** A system number from `02-systems/README.md` (`'03'`, `'21'`), or `'core'`. */
 export type SystemId = string;
@@ -259,6 +259,11 @@ export interface ItemsApi {
   gainArtifact?(itemId: EntityId, how: ArtifactGain, byId?: EntityId): void;
   /** It leaves the hall: recorded away, `ArtifactLost`. Called before the caller destroys it or hands it over. */
   loseArtifact?(itemId: EntityId, how: ArtifactLoss, civ?: string): void;
+  /**
+   * An item that was off the map in a dwarf's hands as it is now (27 § Being away): worn, spent, renamed. It
+   * stays where it is, with its owner and its flags; what holds other things keeps those of them that are here still.
+   */
+  cameBack?(itemId: EntityId, now: Item): void;
   /** An artifact apart from its entity, to lay again; undefined for any other item. */
   artifactOf?(itemId: EntityId): KeptArtifact | undefined;
   /** An artifact is given to a dwarf by order, or taken back (0): `BearerSet`; the caller then moves it (16 § Bearing an artifact). */

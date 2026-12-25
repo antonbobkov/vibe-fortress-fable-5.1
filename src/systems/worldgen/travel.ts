@@ -35,6 +35,27 @@ export function travelCosts(world: WorldMap, from: number, limit: number): Reado
   return best;
 }
 
+/**
+ * The regions of a cheapest road, the start and the end in it, over the costs {@link travelCosts} found;
+ * of roads as cheap, the one whose every step back lies nearest the start. Empty where no road was found.
+ */
+export function roadTo(world: WorldMap, costs: ReadonlyMap<number, number>, to: number): number[] {
+  const { size, regions } = world;
+  const from = Array.from(costs.keys())[0] ?? to;
+  const far = (id: number): number => Math.hypot((id % size) - (from % size), Math.floor(id / size) - Math.floor(from / size));
+  if (!costs.has(to)) return [];
+  const road = [to];
+  for (let id = to; costs.get(id) !== 0;) {
+    const x = id % size;
+    const before = (costs.get(id) as number) - (MOUNTAINOUS.has(regions[id]?.biome ?? '') ? CIV_MOUNTAIN_STEP_COST : 1);
+    const near = [id - size, x < size - 1 ? id + 1 : -1, id + size, x > 0 ? id - 1 : -1].filter((n) => costs.get(n) === before);
+    if (near.length === 0) return [];
+    id = near.reduce((best, n) => (far(n) < far(best) ? n : best));
+    road.unshift(id);
+  }
+  return road;
+}
+
 /** The eight ways out of a region, clockwise from the north. */
 export const WAYS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const;
 export type Way = (typeof WAYS)[number];
