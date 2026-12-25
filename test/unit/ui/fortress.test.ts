@@ -267,6 +267,7 @@ describe('T-M1-14 announcements', () => {
     // since T-M3-06 06's (`WeatherChanged` to storm, snow, heatwave, cold snap; `SeasonChanged`).
     expect(severity).toEqual({
       WeatherChanged: 'note',
+      StandingFaded: 'note',
       SeasonChanged: 'note',
       VeinFound: 'note',
       ObsidianFormed: 'note',
@@ -405,6 +406,8 @@ describe('T-M1-14 announcements', () => {
         ImmigrationSkipped: 'note',
       TrapJammed: 'alert',
       TrapSpent: 'note',
+      // T-1608: 19 § Levers (a pull that moved nothing).
+      LeverIdle: 'note',
       CreatureCaged: 'alert',
       // T-M6-16: 18 § Registrations and 24 § Announcements.
       ThreatWarning: 'alert',

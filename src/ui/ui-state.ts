@@ -9,7 +9,7 @@
 
 import type { LogLine, VerminTaken } from './announcements';
 import { LOG_SAVED_LINES } from './constants';
-import type { DrinkTold } from './drink-low';
+import type { DrinkTold, FoodTold } from './drink-low';
 
 export interface UiState {
   camX: number;
@@ -30,8 +30,6 @@ export interface UiState {
    * `WALK_HINT_ERRANDS` of each, oldest first (`hint_walk_beds`, `hint_walk_food`).
    */
   hintWalks: { beds: number[]; food: number[] };
-  /** The tick `hint_alert` last showed, -1 when never or not known (an older save): it shows again for a raid on Calm. */
-  hintAlertTick: number;
   workshopIdleNotes: number[];
   /** The first dangerous arrival has been announced (and paused the game, once per fortress). */
   wildlifeAlerted: boolean;
@@ -49,6 +47,8 @@ export interface UiState {
   verminTaken: VerminTaken[];
   /** 24 § Announcements and the log, Drink runs low: what the drink line told last, or null (saved when told). */
   drinkTold: DrinkTold | null;
+  /** 24 § Announcements and the log, Food a standing order eats: what its line told last, or null (saved when told). */
+  foodTold: FoodTold | null;
   /** Each breached cavern and its breach tile, `[cavern, tile]`, from `CavernBreached` (the threats panel says where). */
   breaches: [number, number][];
   cursor: { x: number; y: number } | null;
@@ -71,7 +71,6 @@ export interface SavedUiState {
   readonly hintPending: readonly string[];
   readonly hintBareSince: readonly [number, number][];
   readonly hintUnreachableSince?: readonly [number, number][];
-  readonly hintAlertTick?: number;
   readonly hintWalks?: { readonly beds?: readonly number[]; readonly food?: readonly number[] };
   readonly workshopIdleNotes?: readonly number[];
   readonly wildlifeAlerted?: boolean;
@@ -82,13 +81,14 @@ export interface SavedUiState {
   readonly cropHarvested?: boolean;
   readonly verminTaken?: readonly VerminTaken[];
   readonly drinkTold?: { readonly level: number; readonly tick: number };
+  readonly foodTold?: { readonly food: number; readonly tick: number };
   readonly breaches?: readonly [number, number][];
   readonly logTail: readonly { tick: number; severity: string; text: string; count?: number; focus?: number; category?: string; subject?: number; key?: string; days?: number; named?: number[] }[];
 }
 
 export function defaultUiState(z: number): UiState {
   return { camX: 0, camY: 0, z, zoom: 1, panel: null, sidebar: true, overlays: ['designations', 'zones'],
-    hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, hintAlertTick: -1, workshopIdleNotes: [], wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, waterFroze: false, cropHarvested: false, verminTaken: [], drinkTold: null, breaches: [], cursor: null, mark: null };
+    hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, workshopIdleNotes: [], wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, waterFroze: false, cropHarvested: false, verminTaken: [], drinkTold: null, foodTold: null, breaches: [], cursor: null, mark: null };
 }
 
 /**
@@ -123,7 +123,6 @@ export function toSaved(ui: UiState, log: readonly LogLine[]): SavedUiState {
     hintPending: [...ui.hintPending],
     hintBareSince: ui.hintBareSince.map(([id, tick]) => [id, tick]),
     ...(ui.hintUnreachableSince.length === 0 ? {} : { hintUnreachableSince: ui.hintUnreachableSince.map(([id, tick]): [number, number] => [id, tick]) }),
-    ...(ui.hintAlertTick < 0 ? {} : { hintAlertTick: ui.hintAlertTick }),
     ...(ui.hintWalks.beds.length === 0 && ui.hintWalks.food.length === 0 ? {} : { hintWalks: { beds: [...ui.hintWalks.beds], food: [...ui.hintWalks.food] } }),
     ...(ui.workshopIdleNotes.length === 0 ? {} : { workshopIdleNotes: [...ui.workshopIdleNotes] }),
     ...(ui.wildlifeAlerted ? { wildlifeAlerted: true } : {}),
@@ -134,6 +133,7 @@ export function toSaved(ui: UiState, log: readonly LogLine[]): SavedUiState {
     ...(ui.cropHarvested ? { cropHarvested: true } : {}),
     ...(ui.verminTaken.length === 0 ? {} : { verminTaken: ui.verminTaken.map((t) => ({ ...t, by: [...t.by] })) }),
     ...(ui.drinkTold === null ? {} : { drinkTold: { level: ui.drinkTold.level, tick: ui.drinkTold.tick } }),
+    ...(ui.foodTold === null ? {} : { foodTold: { food: ui.foodTold.food, tick: ui.foodTold.tick } }),
     ...(ui.breaches.length === 0 ? {} : { breaches: ui.breaches.map(([cavern, tile]): [number, number] => [cavern, tile]) }),
     logTail: tail.map((l) => ({ tick: l.tick, severity: l.severity, text: l.text,
       ...(l.count > 1 ? { count: l.count } : {}),
@@ -161,7 +161,6 @@ export function fromSaved(ui: UiState, saved: SavedUiState): LogLine[] {
   ui.hintUnreachableSince = (saved.hintUnreachableSince ?? []).map(([id, tick]) => [id, tick]);
   const walks = (list: readonly number[] | undefined): number[] => Array.isArray(list) ? list.filter((n) => typeof n === 'number' && Number.isFinite(n)) : [];
   ui.hintWalks = { beds: walks(saved.hintWalks?.beds), food: walks(saved.hintWalks?.food) };
-  ui.hintAlertTick = typeof saved.hintAlertTick === 'number' && Number.isInteger(saved.hintAlertTick) && saved.hintAlertTick >= 0 ? saved.hintAlertTick : -1;
   ui.workshopIdleNotes = [...(saved.workshopIdleNotes ?? [])];
   ui.wildlifeAlerted = saved.wildlifeAlerted === true;
   ui.deepFound = saved.deepFound ?? false;
@@ -172,6 +171,8 @@ export function fromSaved(ui: UiState, saved: SavedUiState): LogLine[] {
   ui.verminTaken = (saved.verminTaken ?? []).map((t) => ({ species: t.species, by: [...t.by], n: t.n }));
   const told = saved.drinkTold;
   ui.drinkTold = told !== undefined && (told.level === 0 || told.level === 1 || told.level === 2) && Number.isInteger(told.tick) ? { level: told.level, tick: told.tick } : null;
+  const food = saved.foodTold;
+  ui.foodTold = food !== undefined && Number.isInteger(food.food) && Number.isInteger(food.tick) ? { food: food.food, tick: food.tick } : null;
   ui.breaches = (saved.breaches ?? []).map(([cavern, tile]) => [cavern, tile]);
   ui.cursor = null;
   ui.mark = null;

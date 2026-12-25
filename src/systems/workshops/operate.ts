@@ -19,7 +19,7 @@ import { ALCHEMY_MISHAP_PERMILLE, RUNE_SPOIL_PERMILLE } from '@systems/magic/con
 import { keptDressings, type HospitalZones } from '@systems/health/supplies';
 import { distillable } from './spirits';
 import { Studies } from './studies';
-import { FOOD_KEPT_DAYS_PER_UNIT, FOOD_KEPT_DRINK_DAYS_PER_UNIT, STUDY_TRIAL_XP } from './constants';
+import { FOOD_KEPT_DAYS_PER_UNIT, FOOD_KEPT_DRINK_DAYS_PER_UNIT, HALL_SHORT_DAYS, STUDY_TRIAL_XP } from './constants';
 import { DAYS_PER_SEASON } from '@core/constants';
 
 export interface RecipeRow {
@@ -201,6 +201,8 @@ export function outputFilter(registry: Registry, recipe: RecipeRow, order: WorkO
   if (typeof material === 'number') filter.materialId = material;
   else if (typeof material === 'string' && materials.has(material)) filter.materialId = materials.index(material);
   else if (typeof material === 'string') filter.materialClass = material;
+  // 12 § Work orders: ice cut from a frozen mere is a block to build with, but no block a workshop makes, and fills no order for one.
+  else if (first.item === 'stone_block') filter.excludeMaterialIds = materials.ids().filter((id) => materials.byId(id)?.class === 'ice').map((id) => materials.index(id));
   return filter;
 }
 
@@ -307,6 +309,9 @@ const BANDAGE_CATEGORY = 'medical/bandage';
 function sameKind(entry: OutOfReach, recipeId: string, order: WorkOrder): boolean {
   return entry.recipe === recipeId && (entry.material ?? null) === (order.materialFilter ?? null) && entry.target === order.targetType;
 }
+
+/** An order as a workshop looks at it: its own (`index` in its list), or a global one (`index` among those). */
+interface Turn { readonly order: WorkOrder; readonly index: number; readonly global: boolean }
 
 /** `12` § Fuel: the tag of a half fuel, two of which a fuel job burns in place of a bar. */
 const HALF_FUEL_TAG = 'fuel_half';
@@ -947,6 +952,140 @@ export class WorkshopOperator {
     return kept > 0 && this.items.countAvailable({ edible: true }) - input.count < kept;
   }
 
+  /**
+   * `12` § Work orders, Turns: the orders a workshop works at, in the order it looks at them: its own
+   * list, then the global orders of its kind, but a `once` order goes up past the standing ones above
+   * it that are no more urgent, as far as one that keeps its place ({@link keepsPlace}).
+   */
+  private turns(id: EntityId, ws: Workshop): Turn[] {
+    const type = this.typeOf(id);
+    const list = [...ws.orders.map((order, index) => ({ order, index, global: false })), ...this.globalOrders.map((order, index) => ({ order, index, global: true }))]
+      .filter(({ order }) => this.recipe(order.recipe)?.workshop === type);
+    const out: Turn[] = [];
+    const keeps = new Map<Turn, (once: RecipeRow) => boolean>();
+    for (const turn of list) {
+      let at = out.length;
+      if (turn.order.mode === 'once') {
+        const once = this.recipe(turn.order.recipe) as RecipeRow;
+        for (; at > 0; at -= 1) {
+          const above = out[at - 1] as Turn;
+          if (above.order.mode !== 'maintain' || above.order.priority < turn.order.priority) break;
+          let keep = keeps.get(above);
+          if (keep === undefined) keeps.set(above, keep = this.keepsPlace(this.recipe(above.order.recipe) as RecipeRow));
+          if (keep(once)) break;
+        }
+      }
+      out.splice(at, 0, turn);
+    }
+    return out;
+  }
+
+  /**
+   * `12` § Work orders, Turns: whether a standing order of this recipe keeps its place before a `once`
+   * order of another: it is against a want of food or drink, or makes what a planned workshop waits for.
+   */
+  private keepsPlace(recipe: RecipeRow): (once: RecipeRow) => boolean {
+    const need = this.shortOf(recipe);
+    if (need !== null) return (once) => !this.feeds(once, need);
+    if (!this.siteWaitsFor(recipe)) return () => false;
+    return (once) => !once.outputs.some((made) => recipe.outputs.some((output) => output.item === made.item));
+  }
+
+  /** Whether a planned workshop waits for something this recipe makes, and the fortress has too few to spare for it. */
+  private siteWaitsFor(recipe: RecipeRow): boolean {
+    const items = this.ctx.registry.table<ItemRow>('items');
+    const made = recipe.outputs.map((output) => items.index(output.item));
+    const board = this.ctx.world.services.jobs as JobBoard;
+    return this.ctx.world.entities.with(C.Building).some((site) => {
+      const b = this.ctx.world.entities.get(site, C.Building) as Building;
+      if ((b.state !== 'planned' && b.state !== 'constructing') || this.row(b).category !== 'workshop') return false;
+      return board.byKey(`build:${site}`)?.inputs.some((input) => input.reserved.length === 0 && input.delivered.length === 0 &&
+        input.filter.types?.some((type) => made.includes(type)) === true && this.items.countAvailable(input.filter) < input.count) === true;
+    });
+  }
+
+  /**
+   * Whether a recipe gives the hall more to eat, or to drink: a drink, or the container a drink is
+   * brewed into; but not one that takes the drink it makes from other drink (spirits).
+   */
+  private feeds(recipe: RecipeRow, need: 'hunger' | 'thirst'): boolean {
+    const items = this.ctx.registry.table<ItemRow>('items');
+    if (need === 'hunger') return recipe.outputs.some((output) => items.byId(output.item)?.edible === true);
+    if (recipe.inputs.some((input) => input.match.split('|').some((id) => items.byId(id)?.drinkable === true))) return false;
+    return recipe.outputs.some((output) => {
+      const row = items.byId(output.item);
+      return row?.drinkable === true || (row?.containerClass !== undefined && this.drinkContainers().has(row.containerClass));
+    });
+  }
+
+  private drinkContainerCache: { readonly recipes: number; readonly classes: ReadonlySet<string> } | null = null;
+
+  /** The container classes some drink is brewed into. */
+  private drinkContainers(): ReadonlySet<string> {
+    if (this.drinkContainerCache?.recipes === this.recipes.size) return this.drinkContainerCache.classes;
+    const items = this.ctx.registry.table<ItemRow>('items');
+    const classes = new Set<string>();
+    for (const id of Array.from(this.recipes.keys()).sort()) {
+      const recipe = this.recipes.get(id) as RecipeRow;
+      if (recipe.container !== undefined && recipe.outputs.some((output) => items.byId(output.item)?.drinkable === true)) classes.add(recipe.container);
+    }
+    this.drinkContainerCache = { recipes: this.recipes.size, classes };
+    return classes;
+  }
+
+  /** What this recipe is against, food or drink, when the hall has under `HALL_SHORT_DAYS` days of it: its standing order keeps its place. */
+  private shortOf(recipe: RecipeRow): 'hunger' | 'thirst' | null {
+    if (!this.ctx.readers.has('10')) return null;
+    const mouths = this.ctx.readers.of<{ population(): number }>('10').population() * HALL_SHORT_DAYS;
+    if (this.feeds(recipe, 'hunger') && this.items.countAvailable({ edible: true }) * FOOD_KEPT_DAYS_PER_UNIT < mouths) return 'hunger';
+    if (this.feeds(recipe, 'thirst') && this.items.countAvailable({ drinkable: true }) * FOOD_KEPT_DRINK_DAYS_PER_UNIT < mouths) return 'thirst';
+    return null;
+  }
+
+  /**
+   * `12` § Work orders, Turns: a workshop started `started`, so each other order it might have worked
+   * at waits from now, if it did not wait already; one with its stock full waits for nothing.
+   */
+  private markWaiting(id: EntityId, turns: readonly Turn[], started: Turn, tick: number): void {
+    const board = this.ctx.world.services.jobs as JobBoard;
+    const since = new Map<WorkOrder, number | undefined>();
+    for (const turn of turns) {
+      const { order } = turn;
+      let from: number | undefined = order.waitingSince ?? tick;
+      if (turn === started || (turn.global && board.byKey(`craft:global:${order.serial}`) !== undefined)) from = undefined;
+      else if (order.mode === 'maintain' && this.items.countAvailable(outputFilter(this.ctx.registry, this.recipe(order.recipe) as RecipeRow, order)) >= order.threshold) from = undefined;
+      if (from === order.waitingSince) continue;
+      if (!turn.global) since.set(order, from);
+      else if (from === undefined) delete order.waitingSince;
+      else order.waitingSince = from;
+    }
+    if (since.size === 0) return;
+    const ws = this.workshop(id) as Workshop;
+    this.save(id, { ...ws, orders: ws.orders.map((order) => {
+      if (!since.has(order)) return order;
+      const { waitingSince: _over, ...rest } = order;
+      const from = since.get(order);
+      return from === undefined ? rest : { ...rest, waitingSince: from };
+    }) });
+  }
+
+  /**
+   * `12` § Work orders, Turns: the order this one waits behind at a workshop, and since when: the
+   * first before it that could run there, or that the workshop is at work on; null when none is.
+   */
+  waitsBehind(id: EntityId, index: number, global: boolean): { readonly order: WorkOrder; readonly global: boolean; readonly since: number } | null {
+    const ws = this.workshop(id);
+    if (ws === undefined) return null;
+    const turns = this.turns(id, ws);
+    const at = turns.findIndex((turn) => turn.index === index && turn.global === global);
+    const since = turns[at]?.order.waitingSince;
+    if (since === undefined) return null;
+    const job = (this.ctx.world.services.jobs as JobBoard).jobs.get(ws.currentJobId);
+    const ahead = turns.slice(0, at).find((turn) =>
+      (job !== undefined && job.data['orderIndex'] === turn.index && (job.data['globalOrder'] === true) === turn.global) || this.problem(turn.order, id) === null);
+    return ahead === undefined ? null : { order: ahead.order, global: ahead.global, since };
+  }
+
   workTile(b: Building): TileIndex {
     return b.footprint[this.row(b).workTile ?? 4] ?? b.origin;
   }
@@ -1039,8 +1178,7 @@ export class WorkshopOperator {
         if (!this.dropHeldForLabor(ctx, ws) && !this.dropUnrunnableJob(ctx, id, ws) && !this.yieldToOrderAhead(ctx, id, ws)) continue;
         ws = this.workshop(id) as Workshop;
       }
-      const choices = [...ws.orders.map((o, index) => ({ order: o, index, global: false })),
-        ...this.globalOrders.map((o, index) => ({ order: o, index, global: true }))];
+      const choices = this.turns(id, ws);
       if (ws.outOfReach !== undefined) {
         this.pruneOutOfReach(id, ctx.tick, choices.map((choice) => choice.order));
         ws = this.workshop(id) as Workshop;
@@ -1051,7 +1189,7 @@ export class WorkshopOperator {
       let missingInput: string | null = null;
       for (const choice of choices) {
         const recipe = this.recipe(choice.order.recipe);
-        if (recipe === undefined || recipe.workshop !== this.typeOf(id)) continue;
+        if (recipe === undefined) continue;
         if (choice.global && sink.exists(`craft:global:${choice.order.serial}`)) continue;
         let problem = this.problem(choice.order, id);
         // 12 § Operation 2: an order whose inputs are all out of reach is skipped for the next one.
@@ -1093,6 +1231,7 @@ export class WorkshopOperator {
             inputUnits: true,
             anchorTile: this.workTile(b) } });
         this.save(id, { ...this.withoutOutOfReach(this.workshop(id) as Workshop, recipe.id, choice.order), currentJobId: jobId, lastBlockedReason: null });
+        this.markWaiting(id, choices, choice, ctx.tick);
         started = true;
         break;
       }
@@ -1222,9 +1361,9 @@ export class WorkshopOperator {
   /**
    * 12 § Operation, step 1: every `ORDER_AHEAD_TICKS` after its creation, a current job that no worker
    * holds, with no progress and nothing delivered, is cancelled (`order_ahead`) when an order ahead of
-   * its own in the list is runnable, so a job of a less urgent order that the workers pass over for
+   * its own in the workshop's turns is runnable, so a job of a less urgent order that the workers pass over for
    * more urgent work does not hold the workshop's one job from the orders the player put first.
-   * Local orders come before global ones, and an automatic melt (order index -1) comes after both.
+   * An automatic melt (order index -1) comes after every order.
    */
   private yieldToOrderAhead(ctx: TickContext, id: EntityId, ws: Workshop): boolean {
     const board = ctx.world.services.jobs as JobBoard;
@@ -1236,13 +1375,10 @@ export class WorkshopOperator {
     const index = job.data['orderIndex'];
     if (typeof index !== 'number') return false;
     const global = job.data['globalOrder'] === true;
-    const ahead: WorkOrder[] = index < 0 ? [...ws.orders, ...this.globalOrders]
-      : global ? [...ws.orders, ...this.globalOrders.slice(0, Math.max(0, this.globalOrderIndex(job)))]
-        : ws.orders.slice(0, index);
-    const type = this.typeOf(id);
-    for (const order of ahead) {
-      if (this.recipe(order.recipe)?.workshop !== type) continue;
-      if (order.serial !== undefined && this.globalOrders.includes(order) && board.byKey(`craft:global:${order.serial}`) !== undefined) continue;
+    const turns = this.turns(id, ws);
+    const own = index < 0 ? turns.length : turns.findIndex((turn) => turn.global === global && turn.index === (global ? this.globalOrderIndex(job) : index));
+    for (const { order, global: shared } of turns.slice(0, Math.max(0, own))) {
+      if (shared && board.byKey(`craft:global:${order.serial}`) !== undefined) continue;
       if (this.problem(order, id) !== null || this.checkReach(ctx, id, order) !== null) continue;
       board.cancel(job.id, 'order_ahead');
       return true;

@@ -39,3 +39,8 @@ export const FOOD_KEPT_DAYS_PER_UNIT = 4;
  * about a third of a unit a day), by which a hall whose drink would run out before its food brews it.
  */
 export const FOOD_KEPT_DRINK_DAYS_PER_UNIT = 3;
+/**
+ * 12 § Work orders, Turns: with less food (or drink) than this many days' for its dwarves, a hall's
+ * standing order for food (or drink) keeps its place before the `once` orders (*unmeasured*).
+ */
+export const HALL_SHORT_DAYS = 7;

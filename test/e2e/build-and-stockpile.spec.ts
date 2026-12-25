@@ -144,7 +144,7 @@ test('U-02 M1/S2 and U-07 M7 build-and-stockpile', async ({ page }) => {
     const choice = await page.evaluate((name) => {
       const h = (window as unknown as { __deepholm: BuildHook }).__deepholm;
       const rows = h.text();
-      // Past row 0, the stock bar's, which names Food, Drink, Wood and Stone too (T-1193).
+      // Past row 0, the stock bar's, which names Food, Drink and Wood too (T-1193).
       const row = rows.findIndex((r, i) => i > 0 && r.includes(name) && !r.includes('Preset'));
       if (row < 0) throw new Error(`no preset option ${name}`);
       return h.cellCenter((rows[row] as string).indexOf(name) + 1, row);

@@ -47,7 +47,7 @@ describe('T-1552 wish-stays-met: a wish once met stays met', () => {
 
   it('never met, it is judged missed at the turn of the season as before', () => {
     const w = wished('wish-missed');
-    w.step(TICKS_PER_DAY + 2);
+    w.step(2 * TICKS_PER_DAY + 2);
     expect(w.events('WhimJudged')).toEqual([expect.objectContaining({ met: false })]);
   });
 });

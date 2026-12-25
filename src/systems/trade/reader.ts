@@ -10,6 +10,8 @@ export interface TradeReader {
   activeCaravan(): { civ: Civ; state: string; daysRemaining: number; depotId?: EntityId; tradeAsked?: boolean; edge?: Edge } | null;
   schedule(): Readonly<Record<string, string>>;
   isBanned(civ: Civ): boolean;
+  /** The year a people that stays away comes again: 0 while they come, Infinity while the standing is too low for them to come at all. */
+  awayUntil(civ: Civ): number;
   reputation(civ: Civ): number;
   reputationLog(civ: Civ): readonly ReputationEntry[];
   marginPercent(civ: Civ): number;

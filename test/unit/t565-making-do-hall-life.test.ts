@@ -179,7 +179,7 @@ describe('T-565 the Thane\'s whim', () => {
     none.build('kiln', none.index(14, 11, Z), 'granite');
     none.spawnItem('stone_block', 'glass', none.index(16, 13, Z));
     none.spawnItem('candle', 'tallow', none.index(17, 13, Z));
-    none.step(10);
+    none.step(10 + TICKS_PER_DAY);
     expect(none.events('SeasonChanged').length).toBe(1);
     expect(none.events('WhimSet')).toEqual([]);
     expect(none.game.world.rngState().some((r) => r.id === WHIMS_STREAM)).toBe(false);
@@ -192,7 +192,7 @@ describe('T-565 the Thane\'s whim', () => {
     // The glass block and the candle a lantern takes (10 § The Thane's whim: its inputs at hand).
     w.spawnItem('stone_block', 'glass', w.index(16, 13, Z));
     w.spawnItem('candle', 'tallow', w.index(17, 13, Z));
-    w.step(10);
+    w.step(10 + TICKS_PER_DAY);
     const set = w.events('WhimSet');
     expect(set.length).toBe(1);
     expect(set[0]).toMatchObject({ thaneId: thane });
@@ -234,7 +234,7 @@ describe('T-565 the Thane\'s whim', () => {
     thaneOf(w, thane);
     w.dwarves.whim = { id: 'whim_mead', setTick: SEASON };
     w.spawnItem('drink', 'mead', w.index(12, 12, Z), 5);
-    w.step(10);
+    w.step(10 + TICKS_PER_DAY);
     expect(w.events('WhimJudged')).toEqual([expect.objectContaining({ thaneId: thane, whimId: 'whim_mead', met: false })]);
     w.step(20);
     expect(thoughtIds(w, thane)).toContain('thane_grumbled');

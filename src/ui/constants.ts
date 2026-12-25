@@ -117,8 +117,6 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.unburied.unreachable_slab': [],
   'announce.hospital_no_dressing': [],
   'announce.no_hospital': [],
-  'announce.food_order': [],
-  'announce.food_order_many': [],
 });
 
 /**
@@ -154,7 +152,7 @@ export const HUD_STOCKS: readonly HudStock[] = [
   { key: 'food', edible: true, icon: 'food' },
   { key: 'drink', drinkable: true, icon: 'drink' },
   { key: 'wood', category: 'wood/log', icon: 'wood' },
-  { key: 'stone', category: 'stone', except: 'stone/soil', icon: 'stone' },
+  { key: 'stone', category: 'stone/raw', icon: 'stone' },
   { key: 'bars', category: 'bar/metal', icon: 'bar' },
   { key: 'cloth', category: 'textile/cloth', icon: 'textile' },
   { key: 'ammo', category: 'ammo', icon: 'ammo' },
@@ -191,8 +189,6 @@ export const QUALITY_HINT_TIER = 2;
 /** `hint_thane`: the living dwarves at two season changes in a row with no Thane, at which the hint shows. */
 export const THANE_HINT_DWARVES = 20;
 
-/** `hint_alert` shows again for a raid at a Calm fortress, but not within this many days of its last showing. */
-export const HINT_ALERT_REPEAT_DAYS = 28;
 
 /**
  * `hint_walk_beds`, `hint_walk_food`: shown when the fortress's last `WALK_HINT_ERRANDS` sleeps (or meals

@@ -129,7 +129,8 @@ interface Building { type: Idx<BuildingDef>; material: Idx<MaterialDef>; state: 
 interface WorkOrder { serial?: number /* stable global identity */; recipe: Idx<RecipeDef> /* a study order: minus its Idx<StudyDef> (12 § Studies) */; remaining: number; mode: 'once'|'maintain'; threshold: number;
                       priority: Priority; materialFilter: Idx<MaterialDef> | string | null;
                       targetType?: Idx<ItemTypeDef> /* a transform recipe's input 0 narrowed to one type; absent: any */;
-                      forZoneId?: EntityId /* the tomb a standing coffin order makes coffins for (12 § Work orders); absent: none */ }
+                      forZoneId?: EntityId /* the tomb a standing coffin order makes coffins for (12 § Work orders); absent: none */;
+                      waitingSince?: Tick /* a workshop has started other orders before it since then (12 § Work orders, Turns); absent: it waits for nobody */ }
 interface OutOfReach { recipe: string /* recipe id */; material?: Idx<MaterialDef> | string /* the order's materialFilter; absent: null */;
                        target?: Idx<ItemTypeDef> /* the order's targetType; absent: none */; input: string /* item ids, '|'-joined */;
                        until: Tick /* skipped until; kept after it until such an order starts or none is left */ }

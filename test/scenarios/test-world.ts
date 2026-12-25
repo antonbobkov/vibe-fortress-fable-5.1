@@ -114,6 +114,13 @@ export class TestWorld {
     this.game.step(n);
   }
 
+  /** The season turns now, without its days: `SeasonChanged`, then a `DayPassed` late enough for the season's wish and idea (`10`). */
+  newSeason(season = 1): void {
+    this.game.world.emit({ type: 'SeasonChanged', season });
+    this.game.world.emit({ type: 'DayPassed', dayOfSeason: 9 });
+    this.step(1);
+  }
+
   /** Step until the predicate holds, at most `maxTicks` times. Returns the ticks spent. */
   until(predicate: (w: TestWorld) => boolean, maxTicks: number): number {
     let spent = 0;

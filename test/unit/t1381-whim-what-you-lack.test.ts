@@ -22,6 +22,9 @@ function hall(seed: string, loose: number, held: number): { w: TestWorld; thane:
   for (let y = 10; y < 18; y += 1) for (let x = 10; x < 18; x += 1) w.discover(w.index(x, y, Z));
   const thane = w.spawnDwarf({ at: w.index(12, 12, Z) });
   expect(w.game.world.applyCommand({ type: 'AssignTitle', dwarfId: thane, title: 'thane' })).toEqual({ ok: true });
+  // The hall can make cheese: a wish for ten is not drawn on the strength of a few in stock (T-1611).
+  w.build('farmers_workshop', w.index(13, 15, Z), 'oak');
+  w.spawnItem('milk', 'milk', w.index(16, 13, Z), 3);
   w.spawnItem('cheese', 'milk', w.index(16, 11, Z), loose);
   const stack = w.spawnItem('cheese', 'milk', w.index(16, 16, Z), held);
   return { w, thane, stack };
@@ -30,8 +33,7 @@ function hall(seed: string, loose: number, held: number): { w: TestWorld; thane:
 /** The whims drawn over four seasons. */
 function drawn(w: TestWorld): string[] {
   for (let season = 0; season < 4; season += 1) {
-    w.game.world.emit({ type: 'SeasonChanged', season });
-    w.step(1);
+    w.newSeason(season);
   }
   return w.events('WhimSet').map((e) => String(e['whimId']));
 }
@@ -65,8 +67,7 @@ describe('T-1381 the Thane\'s whim asks for what the fortress lacks', () => {
   it('9 of 10 lying in the fortress: the whim is drawn, and its line counts the cheese in stock as before', () => {
     const { w, stack } = hall('t1381-short', 4, 5);
     w.items.setFlag(stack, ItemFlag.Forbidden, true);
-    w.game.world.emit({ type: 'SeasonChanged', season: 0 });
-    w.step(1);
+    w.newSeason(0);
     expect(w.readers.of<DwarvesReader>('10').whim()).toMatchObject({ id: 'whim_cheese', have: 4, count: 10, met: false });
     // T-1394: not met, it is not wished the season after, then it is again: every other season.
     const judged = (): boolean[] => w.events('WhimJudged').map((e) => e['met'] === true);
