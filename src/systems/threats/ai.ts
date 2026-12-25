@@ -1427,6 +1427,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   if (down) return;
   // The keeper of a barrow minds only what 18 § Cavern monsters gives it.
   if (H.keeper !== undefined) return;
+  // A sleeper at a place of 27's hears by 27's rule alone, and sees nothing.
+  if (H.behaviorState === 'asleep' && H.wakesNear === false) return;
 
   const pos = positionOf(m, ctx);
   if (pos < 0) return;

@@ -86,6 +86,19 @@ A hall knows nothing of a place until it is told, and what it knows only grows.
 
 A place heard of is written down as it was that day: its region, grain, name, beast and goods. No later change of the tables, and no kind switched on, changes a place a hall has been told of.
 
+### The reckoning
+
+While the player makes up an order, the fight it would come to is fought beforehand on other seeds, and the send screen counts how those trials ended. A trial is the rule of the real fight, from the same record: the party as it stands, the orders as set, the place as the hall knows it. Only its seed is its own: the real fight's is `<world seed>|sortie.fight|<place>|<visit>`, a trial's `<world seed>|sortie.trial|<place>|<visit>|<k>`. So the reckoning is as true as the rules are, and it never tells how this fight will go.
+
+- **How many.** After `TRIAL_FIGHTS` the odds are worth reading, and until then the screen says that it is trying. The trials go on to `TRIAL_FIGHTS_MOST` while the screen stays on the order: twelve cannot tell a safe raid from one that is lost one time in fifteen.
+- **What it knows.** Of a place that scouts have just looked over, who holds it and all its goods. Of any other, only what the hall was told: each trial draws who holds it from all that a place of that kind may be and that fits the words ("a band of wolves"), each grain as likely as another, and only the goods the hall has heard of lie there. The screen then says "about", and names what may come home without a count.
+- **What it says.** How many were won (a sneak that slipped out with a load, and a place found empty, count as won), turned back and lost. How many were struck down, the usual count and the most in any trial. What came home in at least half of them. And whatever the trials say, the worst case: how many dwarves and animals go, what they wear and carry is worth, and how many grown dwarves stay.
+- **What it cannot tell, it says too.** With no trial lost: "None was lost. A chance under one in 16 may not show." A greater chance than that would have shown a loss 19 times in 20 (`lossAtMost`; one in 4 after twelve trials). A clean count is never shown without it, and never as a certainty; nor does it say that one in 16 *is* lost, which of a safe raid is as untrue.
+- **Asked twice.** When one trial in `ODDS_ASKED_ONE_IN` or more was lost, the odds are asked once more before the party goes.
+- **What it never says.** Who falls, where a thing lies, or anything of a place the hall has not been told.
+
+It is the screen's alone: in no save and no command, and it draws on no stream of the hall. An order must stand still for `TRIAL_PAUSE_MS` before its trials start; another order drops them, and one looked at before is as it was left until the screen closes. The trials run on threads of their own ([architecture](../01-architecture/architecture-overview.md) § Extension points).
+
 ## State
 
 ```ts
@@ -118,6 +131,8 @@ The `interface:check` script compares this section with the code.
 - `sorties.check(order)` — what is said of an order before it is given: every reason it would be refused with its numbers, what it owes a second yes for, who goes, the days, the supplies counted, the room, the kit's worth. `SendSortie` asks the same and refuses with the first
 - `sorties.current()` — the raid that is not over, as the hall knows it; `sorties.sent()` — every one, the oldest first; `sorties.awayAt(id)` — where one who is off the map is, and until when
 - `sorties.strength(key)` — its strength now; `sorties.holders(key)` — who holds it now, by species
+
+- `sorties.guesses(key)` — who may hold a place by all the hall has been told, each as likely as the next, for the trial fights
 
 Besides the reader, `@systems/sorties` exports the plain functions these are made of: `placesInReach`, `drawnPlaces`, `placeStrength`, `foundStrength`, `placeHolders`, `placeTier`, `caveBeast` and `drawHolds`. The system's method `learn`, of a place, a state and who told of it, is the one way a hall learns of a place.
 
@@ -160,6 +175,17 @@ They are in `src/systems/sorties/constants.ts`.
 | `CAVE_CRAWLER_WEIGHT` | 30 | weight | a third of the caves are crawlers' |
 | `CAVE_SPIDER_GRAIN` | 700 | grain | three crawlers' caves in ten |
 | `CAVE_BEAST_SIZE` | 45 | size | a cave crawler's |
+
+Those of the reckoning are the app's and the core's (`src/core/reckoning.ts`, `src/app/trial-runner.ts`, `src/app/fight-runner.ts`):
+
+| Constant | Value | Unit | Note |
+|---|---|---|---|
+| `TRIAL_FIGHTS` | 12 | fights | the odds are shown from here on |
+| `TRIAL_FIGHTS_MOST` | 48 | fights | |
+| `ODDS_ASKED_ONE_IN` | 3 | one trial in | |
+| `TRIAL_PAUSE_MS` | 250 | ms | |
+| `FIGHT_SEATS_MAX` | 2 | threads | a third gains nothing on four cores |
+| `FIGHT_FRAME_MS` | 8 | ms a frame | where there are no threads |
 
 ## Acceptance
 

@@ -88,8 +88,8 @@ describe('T-1646 places of a region', () => {
     expect(placeHolders({ kind: 'goblin_camp', grain: 612 }, 13, region, registry)).toEqual([
       { species: 'gloam_captain', n: 1 }, { species: 'gloam_archer', n: 4 }, { species: 'gloam_warrior', n: 8 }, { species: 'gloam_hexer', n: 1 },
     ]);
-    // A bear is worth three of a cave's strength; crawlers of a large grain have a spider besides.
-    expect(placeHolders({ kind: 'beast_cave', grain: 0, beast: 'bear' }, 5, region, registry)).toEqual([{ species: 'bear', n: 1 }]);
+    // A bear is worth near three of a cave's strength; crawlers of a large grain have a spider besides.
+    expect(placeHolders({ kind: 'beast_cave', grain: 0, beast: 'bear' }, 5, region, registry)).toEqual([{ species: 'bear', n: 2 }]);
     expect(placeHolders({ kind: 'beast_cave', grain: 700, beast: 'cave_crawler' }, 5, region, registry)).toEqual([{ species: 'cave_crawler', n: 5 }, { species: 'giant_cave_spider', n: 1 }]);
   });
 

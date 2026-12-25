@@ -4,12 +4,13 @@
  */
 
 import { C } from '@core/components';
-import { TICKS_PER_DAY } from '@core/constants';
+import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { PocketHolder, PocketInput, PocketWork } from '@core/pocket';
 import { fightSeed, trialSeed, type WorstCase } from '@core/reckoning';
 import { RngStream, seedFor } from '@core/rng';
 import type { EntityId, Tick } from '@core/types';
-import { carries, type Holders, type SortieOrder, type SortiesReader, type TurnBack } from '@systems/sorties';
+import { carries, type SortieOrder, type SortiesReader, type TurnBack } from '@systems/sorties';
+import { caveHolders, hourOfFight, rockOf } from '@systems/sorties/fight';
 import type { HeadlessGame } from './headless';
 import { partyOf } from './pocket';
 import type { TrialSource } from './trial-runner';
@@ -25,9 +26,6 @@ export function turnBackAt(turnBack: TurnBack, n: number): number {
 }
 
 const sorties = (hall: HeadlessGame): SortiesReader => hall.world.readers.of<SortiesReader>('27');
-
-const inTheirDen = (holders: readonly Holders[]): PocketHolder[] =>
-  holders.flatMap(({ species, n }) => Array.from({ length: n }, (): PocketHolder => ({ kind: 'beast', species, asleep: true })));
 
 /** What each hand is along for: the best of the three skills a raid has a use for; none of them, and it only carries. */
 function worksOf(hall: HeadlessGame, hands: readonly EntityId[]): { id: EntityId; work: PocketWork }[] {
@@ -47,7 +45,7 @@ export function visitOf(hall: HeadlessGame, place: string): number {
 }
 
 /**
- * The real fight of an order, for the party as it stands in the hall now and there at `arrive`. Null for scouts,
+ * The real fight of an order, for the party as it stands in the hall now and there on the day of `arrive`. Null for scouts,
  * who fight nobody, and for a place the hall has not heard of. `left`: the fighters who stepped off the map, when
  * they have; before that, those of the squads who can go.
  */
@@ -57,17 +55,22 @@ export function sortieRecord(hall: HeadlessGame, order: SortieOrder, arrive: Tic
   if (place === undefined || order.way === 'scout') return null;
   const goes = left ?? reader.check(order).goes;
   const { seed } = hall.world;
+  const region = hall.worldMap?.regions[place.region];
+  const holders = reader.holders(order.place);
   return {
     version: 1,
     seed: fightSeed(seed, order.place, visit),
-    ground: { kind: 'cave', seed: `${hall.worldMap?.seed ?? seed}|${order.place}` },
-    startTick: arrive,
+    ground: {
+      kind: 'cave', seed: `${hall.worldMap?.seed ?? seed}|${order.place}`, volcano: region?.volcano === true,
+      ...(region === undefined ? {} : { rock: rockOf(region, hall.registry) }),
+    },
+    startTick: arrive - (arrive % TICKS_PER_DAY) + hourOfFight(holders, order.way, hall.registry) * TICKS_PER_HOUR,
     party: {
       ...partyOf(hall, order.squads, order.hands, (id) => goes.includes(id)),
       works: worksOf(hall, order.hands),
       beasts: order.beasts.map((id) => ({ id, carries: carries({ entities: hall.world.entities, registry: hall.registry, tick: hall.tick }, id) })),
     },
-    holders: inTheirDen(reader.holders(order.place)),
+    holders: caveHolders(holders, order.way, hall.registry),
     turnBack: turnBackAt(order.turnBack, goes.length + order.hands.length),
     way: order.way,
     first: order.first,
@@ -96,11 +99,11 @@ export class SortieTrials implements TrialSource<SortieOrder> {
     return { ...record, goods: view.goods ?? [] };
   }
 
-  patch(order: SortieOrder, k: number): { seed: string; holders: PocketHolder[] } {
+  patch(order: SortieOrder, k: number): { seed: string; holders: readonly PocketHolder[] } {
     const seed = trialSeed(this.hall.world.seed, order.place, visitOf(this.hall, order.place), k);
     const guesses = this.guesses(order.place);
     const pick = guesses.length < 2 ? 0 : new RngStream(seedFor(seed, 'holders')).int(0, guesses.length - 1);
-    return { seed, holders: inTheirDen(guesses[pick] ?? []) };
+    return { seed, holders: caveHolders(guesses[pick] ?? [], order.way === 'sneak' ? 'sneak' : 'storm', this.hall.registry) };
   }
 
   /** Kept for the trials of one order: they all ask the same. */

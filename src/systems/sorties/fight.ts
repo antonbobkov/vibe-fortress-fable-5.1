@@ -18,10 +18,10 @@ export const PRODUCT_TAKE_TICKS = 100;
 /** Ticks to cage a beast that does not fight; a handler does it in half. */
 export const CAGE_TICKS = 60;
 /** Ticks a comrade takes to stop one's bleeding, and a medic to bind and clean the wounds. */
-export const STANCH_TICKS = 100;
-export const BIND_TICKS = 50;
-/** Ticks to take a comrade up. */
-export const LIFT_TICKS = 10;
+export const STANCH_TICKS = 30;
+export const BIND_TICKS = 20;
+/** Ticks to stop the worst of a fallen comrade's bleeding and take him up. */
+export const LIFT_TICKS = 20;
 
 /** The longest the party waits for its last at a gathering place, and how near together they are gathered. */
 export const GATHER_TICKS = 120;
@@ -44,7 +44,7 @@ export const LOUD_FIGHT = 400;
 /** How far a storm and a fight are heard. */
 export const UPROAR_TILES = 12;
 /** A beast goes no farther than this from its lair after a party that is leaving. */
-export const DEN_LEASH = 7;
+export const DEN_LEASH = 14;
 
 interface CreatureRow { readonly id: string; readonly nocturnal?: boolean; readonly biomes?: readonly unknown[] | null }
 
