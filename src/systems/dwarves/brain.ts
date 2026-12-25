@@ -29,6 +29,7 @@ import type { JobsReader } from '@systems/jobs';
 import { PATIENT_SUMMON_PRIORITY } from '@systems/jobs/constants';
 import type { CombatReader } from '@systems/combat/reader';
 import { HARMLESS_FIGHT_TICKS, PERCEPTION_RADIUS } from '@systems/combat/constants';
+import { foeAtBay } from '@systems/combat/at-bay';
 import { fleeSource, stepFled } from '@systems/combat/fled';
 import { standsBy } from '@systems/combat/stand-by';
 import { hasShotToHand, hostileReaches, soldierReaches, walksTo } from '@systems/combat/threats';
@@ -1191,6 +1192,12 @@ function fleeDread(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): b
     b.activity = DREAD_FLEE_ACTIVITY;
   }
   stepFled(ctx, id, 0);
+  // 16 § Fleeing and morale in combat, at bay: a soldier with nowhere to run strikes who stands beside it.
+  const soldier = ctx.world.entities.get(id, C.Soldier);
+  if (soldier?.onDuty === true && ctx.readers.has('16')) {
+    const foe = foeAtBay(ctx, id, ctx.readers.of<CombatReader>('16'));
+    if (foe !== soldier.targetId) host.setCombatTarget(id, foe);
+  }
   const goal = movement.walkTarget(id);
   b.targetTile = goal >= 0 ? goal : movement.tileOf(id);
   return true;

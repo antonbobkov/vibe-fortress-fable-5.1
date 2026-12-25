@@ -572,6 +572,7 @@ export function stepSquads(
   updateSquadDuty(entities, alert, ctx.registry, ctx.readers);
   holdPosts.clear();
   const shotAt = shotAtSquads(ctx, targets);
+  const closeUpCrowd = new Map<TileIndex, number>();
 
   for (const squadId of entities.with(C.Squad)) {
     const squad = entities.get(squadId, C.Squad);
@@ -625,7 +626,7 @@ export function stepSquads(
         if (post !== null) posted.push({ id: m, post, up: followsSquad(entities, m) });
       }
       cover = stepCover(ctx, squadId, squad, posted, shotAt.get(squadId) ?? [], targets);
-      if (cover === null) closeUp = stepCloseUp(ctx, posted, targets);
+      if (cover === null) closeUp = stepCloseUp(ctx, posted, targets, closeUpCrowd);
     }
 
     for (const m of squad.members) {

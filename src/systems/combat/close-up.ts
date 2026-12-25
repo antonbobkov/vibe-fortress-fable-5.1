@@ -27,7 +27,7 @@ function tileOf(ctx: TickContext, id: EntityId): TileIndex {
 }
 
 /** The foes on their feet at arm's length of a tile, by id. */
-function foesBeside(ctx: TickContext, m: EntityId, tile: TileIndex, targets: TargetManager): Foe[] {
+export function foesBeside(ctx: TickContext, m: EntityId, tile: TileIndex, targets: Pick<TargetManager, 'targetOf'>): Foe[] {
   const entities = ctx.world.entities as EntityStore;
   const out: Foe[] = [];
   for (const id of ctx.readers.spatial.onLevel(tile, 1, 'creature', 0)) {
@@ -93,9 +93,9 @@ function stepUp(ctx: TickContext, post: TileIndex, foes: readonly Foe[], crowd: 
 
 /**
  * One tick of a squad on `hold` that keeps its posts: the tile beside a foe that each member steps up to, with that foe
- * its target. Whoever has a foe to strike where it stands stays there, and so does whoever fights with a launcher or a channel.
+ * its target. `crowd` counts who strikes from each tile, of the squads on hold before this one too. Whoever has a foe to strike where it stands stays there, and so does whoever fights with a launcher or a channel.
  */
-export function stepCloseUp(ctx: TickContext, members: readonly Posted[], targets: TargetManager): ReadonlyMap<EntityId, TileIndex> {
+export function stepCloseUp(ctx: TickContext, members: readonly Posted[], targets: TargetManager, crowd: Map<TileIndex, number>): ReadonlyMap<EntityId, TileIndex> {
   const entities = ctx.world.entities as EntityStore;
   const out = new Map<EntityId, TileIndex>();
   // A foe about is some member's target already: a quiet watch asks nothing of the ground.
@@ -104,7 +104,6 @@ export function stepCloseUp(ctx: TickContext, members: readonly Posted[], target
   for (const { id, post } of members) for (const f of foesBeside(ctx, id, post, targets)) foes.set(f.id, f);
   if (foes.size === 0) return out;
   const about = [...foes.values()].sort((a, b) => a.id - b.id);
-  const crowd = new Map<TileIndex, number>();
   const stand = (tile: TileIndex): void => { crowd.set(tile, (crowd.get(tile) ?? 0) + 1); };
   const free: Posted[] = [];
   for (const m of members) {

@@ -64,6 +64,7 @@ import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, ru
 import { allyOn, allyOnLine, carelessThisTime, nearestClearTarget, type RayTo } from './clear-shot';
 import { CASTER_HOLD_DISTANCE } from '@systems/magic/constants';
 import { FLEE_TICKS, WAR_ANIMAL_RADIUS } from '@systems/animals/constants';
+import { foeAtBay } from './at-bay';
 import { stepFled } from './fled';
 import { chargeOf, Charges } from './charge';
 
@@ -626,7 +627,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       if (bodyA !== undefined && !bodyA.conscious) continue;
 
       // 25 § Effects: under a `flee` effect the creature keeps its target, does not attack, and runs.
-      if (stepFled(ctx, id, target)) continue;
+      // A soldier with nowhere to run strikes who stands beside it.
+      if (stepFled(ctx, id, target) && foeAtBay(ctx, id, this.targets) !== target) continue;
 
       if (bodyA !== undefined && bodyA.maxBlood > 0) {
         const soldier = entities.get(id, C.Soldier);
