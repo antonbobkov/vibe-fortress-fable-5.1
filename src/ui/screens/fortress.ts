@@ -4296,7 +4296,7 @@ export class FortressScreen implements Screen {
         }
         // `[p]`'s pasture picker takes its arrows, `Enter`, `Backspace` and `Esc` first (T-1345).
         if (this.animals.tab === 0 && this.animals.pastureKey(ctx, press, submit)) return true;
-        if (k === '1' || k === '2') { this.animals.trainChoice = null; this.animals.pastureChoice.close(); this.animals.follow = 0; this.animals.tab = k === '1' ? 0 : 1; this.animals.list.selected = 0; return true; }
+        if (k === '1' || k === '2' || k === '3') { this.animals.trainChoice = null; this.animals.pastureChoice.close(); this.animals.follow = 0; this.animals.tab = k === '1' ? 0 : k === '2' ? 1 : 2; this.animals.list.selected = 0; return true; }
         if (!press.shift && (up || down)) { this.animals.move(up ? -1 : 1, ctx); return true; }
         if (this.animals.tab === 0) {
           if (letter === 'p') { this.animals.startPasture(ctx); return true; }
@@ -4306,8 +4306,8 @@ export class FortressScreen implements Screen {
           if (letter === 'n') { this.animals.startName(ctx); return true; }
           if (letter === 't') { this.animals.startTrain(ctx); return true; }
         } else {
-          if (letter === 'h') return submit(this.animals.hunt(ctx));
-          // `panels.md` § Animals: `Enter` on a Wild row goes to its animal.
+          if (letter === 'h' && this.animals.tab === 1) return submit(this.animals.hunt(ctx));
+          // `panels.md` § Animals: `Enter` on a Wild row goes to its animal, on a Bestiary row to the nearest one in sight.
           if (k === 'Enter') { this.animals.goTo(ctx); return true; }
         }
         return false;

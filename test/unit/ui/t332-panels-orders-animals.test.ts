@@ -156,11 +156,12 @@ describe('T-332 panels: orders, add order, workshop, animals, mood, population a
   it('Animals lists the tame animals the tab counts, and names the keys that manage them', () => {
     const rows = render('animals');
     expect(rows[0]).toMatch(/^\[1\] Tame \((\d+)\) {2}\[2\] Wild \(0\)$/);
-    expect(rows[1]).toMatch(/^Animal +Pasture Fed Trained$/);
+    expect(rows[1]).toMatch(/^\[3\] Bestiary {2}\d+ of \d+ known$/);
+    expect(rows[2]).toMatch(/^Animal +Pasture Fed Trained$/);
     const count = Number(/Tame \((\d+)\)/.exec(rows[0] ?? '')?.[1]);
     expect(count).toBe(3);
     // T-640: the two unnamed dogs are one row, by species; the glyph set draws `×` as `x`.
-    const listed = rows.slice(2, 24).filter((row) => row !== '');
+    const listed = rows.slice(3, 24).filter((row) => row !== '');
     expect(listed.map((row) => row.split(/ {2,}/)[0])).toEqual(['cat', 'dog x2']);
     expect(rows[24]).toBe('1 cat · no pasture');
     expect(rows[26]).toBe('[p] pasture  [S-s] slaughter');
@@ -172,9 +173,9 @@ describe('T-332 panels: orders, add order, workshop, animals, mood, population a
   it('Wild lists no wild animals while none are in view, says so, and writes the hunt toggle', () => {
     const rows = render('wild');
     expect(rows[0]).toMatch(/\[2\] Wild \(0\)$/);
-    expect(rows[1]).toMatch(/^Species +Hunt +Where +Doing$/);
-    expect(rows[2]).toBe('No wild animals seen yet.');
-    expect(rows.slice(3, 26).filter((row) => row !== '')).toEqual([]);
+    expect(rows[2]).toMatch(/^Species +Hunt +Where +Doing$/);
+    expect(rows[3]).toBe('No wild animals seen yet.');
+    expect(rows.slice(4, 26).filter((row) => row !== '')).toEqual([]);
     expect(rows[27]).toBe('[h] hunt toggle');
   });
 

@@ -34,7 +34,7 @@
 | `o` | Orders | 12, 11 | work orders across workshops; standing orders |
 | `s` | Stocks | 13 | category tree with counts and values; forbid, dump, melt |
 | `m` | Military | 16 | squads, alert |
-| `n` | Animals | 08, 09 | tame and wild tabs, huntable toggles |
+| `n` | Animals | 08, 09 | tame, wild and bestiary tabs, huntable toggles |
 | `t` | Threats | 18 | parties, renown, schedule preview, Deep gauge |
 | `c` | Civilizations | 20 | reputation, schedule, requests, depot |
 | `p` | Population | 21 | cap, eligibility |
@@ -379,7 +379,7 @@ The building panel's keys (`ui-screens/panels.md` § Building). The panel opens 
 
 | Key | Action |
 |---|---|
-| `1` `2` | tame / wild tab |
+| `1` `2` `3` | tame / wild / bestiary tab |
 | `[p]` | choose the row's pasture from a list |
 | `[S-s]` | mark for slaughter (confirm) |
 | `[c]` | edit the breeding cap |
@@ -964,6 +964,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `m_first_artifact` | first `ArtifactGained` | "{name} was the hall's first artifact." |
 | `m_inspired_work` | first `ArtifactMade` | "A work of inspiration was made." |
 | `m_great_beast` | first `BeastLeft` | "A great beast came to the hall and went." |
+| `m_bestiary` | `BestiaryEntry` with `whole` | "Every beast of the region was known to the hall." |
 
 ## Confirmations
 

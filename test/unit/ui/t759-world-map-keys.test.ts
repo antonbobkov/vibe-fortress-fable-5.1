@@ -59,7 +59,7 @@ describe('T-759 the world map shows its keys', () => {
 
   it('on land the panel ends with the move row, the filter row and Embark', () => {
     const screen = mapScreen();
-    const rows = panelRows(screen, surface(96, 60));
+    const rows = panelRows(screen, surface(96, 80));
     const n = rows.length;
     expect(rows[n - 3]).toBe(MOVE);
     expect(rows[n - 2]).toBe(FILTER);

@@ -57,6 +57,13 @@ export function whenWords(strings: Strings, tick: number, now: number): string {
   return strings.get('ui.threats.when_days', { n: days });
 }
 
+/** The first year a goblin raid may come to a region; null for a quiet one, where nobody comes in arms (18 § Schedule; `serene_vale` keeps only its thieves). */
+export function firstRaidYear(registry: Registry, peril: number, traits: readonly string[]): number | null {
+  if (traits.includes('serene_vale')) return null;
+  const rows = registry.derived<readonly { readonly kind: string; readonly peril: number; readonly earliest: { readonly year: number } | null }[]>('threatSchedules');
+  return rows.find((r) => r.kind === 'raid' && r.peril === peril)?.earliest?.year ?? null;
+}
+
 /**
  * When a warned party comes, as the Coming line says it ("tomorrow", or "today" when fog shortened
  * the lead): the party of the warning's kind, civilization and edge that 18 lists as coming.

@@ -966,3 +966,4 @@ Every new row of every table goes at the end of this table, including generated 
 | materials | saiga_hide |
 | materials | troop_monkey_meat |
 | materials | troop_monkey_hide |
+| milestones | m_bestiary |

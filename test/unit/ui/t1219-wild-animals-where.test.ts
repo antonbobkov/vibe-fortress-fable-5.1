@@ -62,7 +62,7 @@ describe('T-1219 the Wild tab says where each animal is and goes to it', () => {
     const where = `28 SW${dz > 0 ? ` ↑${dz}` : dz < 0 ? ` ↓${-dz}` : ''}`;
     expect(wildWhere(g.fortress.ctx, bear)).toBe(where);
     const rows = wildRows(g);
-    expect(rows[1]).toMatch(/^Species +Hunt +Where +Doing$/u);
+    expect(rows[2]).toMatch(/^Species +Hunt +Where +Doing$/u);
     const row = rows.find((line) => line.startsWith('bear'));
     expect(row, rows.join('\n')).toContain(where);
     expect(rows.join('\n')).toContain('[h] hunt toggle  [Enter] go to it');

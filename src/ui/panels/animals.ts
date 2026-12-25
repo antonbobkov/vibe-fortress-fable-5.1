@@ -17,6 +17,7 @@ import { rejectionText, speciesPlural, wrapText, zoneName, zoneNumber } from '..
 import { beastHunt } from '../beast-hunt';
 import { breedingStoppedText, overGrazed, pastureFeed, pasturesFeed } from '../pasture';
 import { hasOwnName } from '../creature-name';
+import { bestiaryCount, BestiaryTab } from './bestiary';
 import { creatureIcon } from './building';
 import { cellIcon, graphics, listIcons, rowMark } from './gfx';
 import { creatureShown } from './look';
@@ -106,7 +107,9 @@ function named(name: string, species: { readonly id: string; readonly name: stri
 
 export class AnimalsPanel {
   readonly list: ListState = { selected: 0, scroll: 0 };
-  tab: 0 | 1 = 0;
+  /** Tame, Wild and the Bestiary. */
+  tab: 0 | 1 | 2 = 0;
+  readonly bestiary = new BestiaryTab();
   readonly name: TextFieldState = { value: '', focused: false, maxLength: 24 };
   trainChoice: { animalId: EntityId; selected: 0 | 1 } | null = null;
   capEditor: { species: number; value: number; replace: boolean } | null = null;
@@ -127,7 +130,7 @@ export class AnimalsPanel {
    */
   groups(ctx: PanelContext): EntityId[][] {
     const r = this.reader(ctx);
-    if (r === null) return [];
+    if (r === null || this.tab === 2) return [];
     if (this.tab === 1) {
       // A row a species, in the order first seen, for the one of them most to be feared: one attacking the
       // fortress, else one hunting it, else the first.
@@ -177,12 +180,13 @@ export class AnimalsPanel {
   rows(ctx: PanelContext): EntityId[] { return this.groups(ctx).map((ids) => ids[0] as EntityId); }
   selectedGroup(ctx: PanelContext): EntityId[] { return this.groups(ctx)[this.list.selected] ?? []; }
   selected(ctx: PanelContext): EntityId { return this.rows(ctx)[this.list.selected] ?? 0; }
-  move(delta: number, ctx: PanelContext): void { this.follow = 0; this.list.selected = Math.max(0, Math.min(Math.max(0, this.rows(ctx).length - 1), this.list.selected + delta)); }
+  move(delta: number, ctx: PanelContext): void { if (this.tab === 2) { this.bestiary.move(ctx, delta); return; } this.follow = 0; this.list.selected = Math.max(0, Math.min(Math.max(0, this.rows(ctx).length - 1), this.list.selected + delta)); }
   /**
    * The Wild tab's go-to: a click on a row or `Enter` chooses the row and centres the view on its
    * animal, on its level (`panels.md` § Animals); false when there is none to go to.
    */
   goTo(ctx: PanelContext, index = this.list.selected): boolean {
+    if (this.tab === 2) return this.bestiary.goTo(ctx);
     if (this.tab !== 1) return false;
     const id = this.rows(ctx)[index];
     const p = id === undefined ? undefined : ctx.readers.entities.get(id, C.Position);
@@ -415,10 +419,36 @@ function shownWild(ctx: PanelContext, r: AnimalsReader): EntityId[] {
   return r.wildList().filter((id) => creatureShown(ctx.readers, id));
 }
 
+/** The rows of the tabs, the same on every tab. */
+const TAB_ROWS = 2;
+/** Where the Bestiary's count stands beside its tab, in cells. */
+const KNOWN_COL = 14;
+
+/** `[1] Tame (7)  [2] Wild (9)`, and under them `[3] Bestiary` with how many kinds are known, dim; the open tab's name in the value colour. */
+function drawTabs(s: Surface, col: number, row: number, width: number, panel: AnimalsPanel, ctx: PanelContext, r: AnimalsReader): void {
+  const names = [
+    ctx.strings.get('ui.animals.tab_tame', { tame: r.tameList().length }),
+    ctx.strings.get('ui.animals.tab_wild', { wild: shownWild(ctx, r).length }),
+    ctx.strings.get('ui.bestiary.tab'),
+  ];
+  let at = col;
+  names.forEach((name, k) => {
+    const y = k === 2 ? row + 1 : row;
+    if (k === 2) at = col;
+    at += captionButtons(s, at, y, name, [ownKeyRun(ctx, String(k + 1))], { fg: panel.tab === k ? s.theme.value : s.theme.key, width: col + width - at }) + 2;
+  });
+  const { known, total } = bestiaryCount(ctx);
+  label(s, Math.max(at - 1, col + KNOWN_COL), row + 1, ctx.strings.get('ui.bestiary.known', { known, total }), { fg: s.theme.dim, keys: false });
+}
+
 export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ctx: PanelContext): void {
   const r = panel.reader(ctx); if (r === null) return;
   const col = rect.col + 1; const width = rect.cols - 2;
-  captionButtons(s, col, rect.row, ctx.strings.get('ui.animals.tabs', { tame: r.tameList().length, wild: shownWild(ctx, r).length }), [ownKeyRun(ctx, '1'), ownKeyRun(ctx, '2')], { fg: s.theme.key, width });
+  drawTabs(s, col, rect.row, width, panel, ctx, r);
+  if (panel.tab === 2) {
+    panel.bestiary.draw(s, { ...rect, row: rect.row + TAB_ROWS, rows: rect.rows - TAB_ROWS }, ctx);
+    return;
+  }
   const groups = panel.groups(ctx);
   const str = ctx.strings;
   const pastureText = (id: EntityId): string => (r.pastureOf(id) === 0 ? '—' : `#${zoneNumberOf(ctx, r.pastureOf(id))}`);
@@ -432,8 +462,9 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
   // `[p]`'s picker takes the actions' place, with a row for each choice, its prompt and its keys.
   const picking = panel.tab === 0 && panel.pastureChoice.animalId !== 0 && groups.length > 0;
   const below = picking ? Math.max(8, pastureOptions(ctx, panel.pastureChoice.ids).length + 4) : panel.tab === 0 ? 8 : 7;
-  const height = Math.max(2, rect.rows - below - detail.length);
-  table(s, { col, row: rect.row + 1, cols: width, rows: height },
+  const height = Math.max(2, rect.rows - below - detail.length - (TAB_ROWS - 1));
+  const top = rect.row + TAB_ROWS;
+  table(s, { col, row: top, cols: width, rows: height },
     panel.tab === 0
       ? [{ title: str.get('ui.animals.col.animal'), width: ANIMAL_COLS, mark: true, keepLast: true }, { title: str.get('ui.animals.col.pasture'), width: PASTURE_COLS }, { title: str.get('ui.animals.col.fed'), width: FED_LEVELS + 1 }, { title: str.get('ui.animals.col.trained'), width: 9 }]
       : [{ title: str.get('ui.animals.col.species'), width: WILD_SPECIES_COLS, mark: true, keepLast: true }, { title: str.get('ui.animals.col.hunt'), width: WILD_HUNT_COLS },
@@ -460,19 +491,19 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
       if (panel.tab === 1) panel.goTo(ctx, i);
     });
   // Graphics mode: each row's species as a picture in the blank cell before it.
-  listIcons(s, rect.col, rect.row + 2, height - 1, panel.list.scroll, groups.length,
+  listIcons(s, rect.col, top + 1, height - 1, panel.list.scroll, groups.length,
     (index) => creatureIcon(ctx.registry, ctx.readers.entities.get(groups[index]?.[0] ?? 0, C.Creature)?.species ?? -1));
   // Graphics mode: each fed meter is a bar over its `▓░` cells, as a creature's needs are.
   if (panel.tab === 0 && graphics(s)) {
     for (let k = 0; k < height - 1 && panel.list.scroll + k < groups.length; k += 1) {
       const id = groups[panel.list.scroll + k]?.[0] ?? 0;
       const level = fedLevel(r, id, ctx.readers.entities.get(id, C.Creature)?.species ?? 0);
-      if (level !== null) s.mark({ kind: 'bar', rect: { col: col + FED_COL, row: rect.row + 2 + k, cols: FED_LEVELS, rows: 1 }, value: level, max: FED_LEVELS, tone: 'need' });
+      if (level !== null) s.mark({ kind: 'bar', rect: { col: col + FED_COL, row: top + 1 + k, cols: FED_LEVELS, rows: 1 }, value: level, max: FED_LEVELS, tone: 'need' });
     }
   }
   // An empty tab says so under its header, and its actions, with no row to act on, are dim words.
-  if (groups.length === 0) wrapLabel(s, col, rect.row + 2, str.get(panel.tab === 0 ? 'ui.animals.empty_tame' : 'ui.animals.empty_wild'), { fg: s.theme.dim, width, maxRows: height - 1, keys: false });
-  let row = rect.row + height + 1;
+  if (groups.length === 0) wrapLabel(s, col, top + 1, str.get(panel.tab === 0 ? 'ui.animals.empty_tame' : 'ui.animals.empty_wild'), { fg: s.theme.dim, width, maxRows: height - 1, keys: false });
+  let row = top + height;
   for (const line of detail) { label(s, col, row, line, { fg: detailFg, width, keys: false }); row += 1; }
   separator(s, col, row, width); row += 1;
   if (groups.length === 0) {

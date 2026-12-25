@@ -157,13 +157,13 @@ describe('T-332 panels: military, threats, hospital, creature health, and combat
     expect(rows[0]).toMatch(/^Peril \d+$/);
     // Renown and its parts (18 § Renown), wrapped under itself.
     expect(rows.slice(1, 3).join(' ')).toMatch(/^Renown \d+: goods \d+, trade \d+, people \d+$/);
-    // The quiet hall (T-1565) and the great beasts' line (T-1569), each wrapped under itself (T-703).
+    // The quiet hall (T-1565), wrapped under itself (T-703), and under it the two rows of what does come there (T-1570).
     const text = rows.slice(3, rows.indexOf('Active: none')).join(' ');
-    expect(text).toMatch(/^A quiet region: no armed party comes here, whatever the hall is .+ Great beasts: none come to a quiet region\.$/);
+    expect(text).toMatch(/^A quiet region: no armed party comes here, whatever the hall is worth\.$/);
     const at = rows.indexOf('Active: none') + 1;
-    expect(rows[at]).toMatch(/^Thieves from (Spring|Summer|Autumn|Winter), Y\d+$/);
-    expect(rows[at + 1]).toMatch(/^─+ Caverns ─+$/);
-    expect(rows.slice(at + 2, at + 5)).toEqual(['1: sealed', '2: sealed', '3: sealed']);
+    expect(rows.slice(at, at + 3).map((l) => l.trim())).toEqual(['Thieves: one, now and then.', 'Great beasts: none come to a quiet', 'region.']);
+    expect(rows[at + 3]).toMatch(/^─+ Caverns ─+$/);
+    expect(rows.slice(at + 4, at + 7)).toEqual(['1: sealed', '2: sealed', '3: sealed']);
   });
 
   it('a selected hospital zone says what its room lacks and who is admitted', () => {
