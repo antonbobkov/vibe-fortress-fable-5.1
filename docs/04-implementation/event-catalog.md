@@ -266,10 +266,10 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CaravanOilLost` | `civ, partyId` | 20 (the caravan arrived a wagon short: its cask of blasting oil went off on the road) | ui |
 | `TraderArtifactShown` | `itemId, civ, name, itemType, material, price, last` | 20 (a caravan arrives with an artifact to sell; `last`: its second and last showing) | ui |
 | `CaravanAtDepot` | `civ, partyId, depotId` | 20 | ui |
-| `CaravanDeparted` / `CaravanLost` / `CaravanAttacked` | `civ[, …]` | 20 | 18 (departed: the revenant's skull sold; attacked → nothing; reputation in 20), ui |
+| `CaravanDeparted` / `CaravanLost` / `CaravanAttacked` | `civ[, …]` | 20 | 18 (departed, `reason: given_up` when its people came for one with nobody awake: the revenant's skull sold; attacked → nothing; reputation in 20), ui |
 | `TradeCompleted` / `TradeRefused` / `GiftGiven` | `civ, givenValue, receivedValue` / `shortfall` / `civ, value` | 20 | 10 (xp), 18 (renown), ui |
 | `TradeMissed` | `civ, depotId, traderId` | 20 | ui (an alert: the stay ended with a trade request waiting) |
-| `CaravanLeaving` | `civ, partyId, depotId[, reason]` | 20 | ui (an alert: a caravan nothing was traded with leaves tomorrow; with `reason: waiting`, a caravan still waiting at the edge for a depot gives up tomorrow; with `reason: raiders`, one with no guards packs up before raiders at its depot) |
+| `CaravanLeaving` | `civ, partyId, depotId[, reason]` | 20 | ui (an alert: a caravan nothing was traded with leaves tomorrow; with `reason: waiting`, a caravan still waiting at the edge for a depot gives up tomorrow; with `reason: raiders`, one with no guards packs up before raiders at its depot; with `reason: downed`, one on its way in turns back with its unconscious) |
 | `DepotGoodsReturned` | `depotId, count` | 20 | ui (a note: a caravan's departure took the goods left at a depot back to stock) |
 | `ReputationChanged` | `civ, delta, reason` | 20 | 21 (Mountainhome), ui |
 | `ImmigrantsArrived` | `ids[], count, children, guaranteed[, feast]` | 21 | 11, 12 (the bringing check), 15, ui |

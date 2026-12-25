@@ -1872,7 +1872,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.jobs.reason_long.workshop_suspended': 'The workshop is suspended: open it and press [S-s].',
   'ui.jobs.reason_long.no_magma': 'No magma power below the workshop.',
   'ui.jobs.reason_long.target_invalid': 'Its target is gone.',
-  'ui.jobs.reason_long.animal_away': 'The animal cannot come to the workshop: it is shut away, caged or out of reach.',
+  'ui.jobs.reason_long.animal_away': 'The animal cannot come to the workshop: it is unconscious, shut away, caged or out of reach.',
   'ui.jobs.reason_long.no_footing': 'The digger would have nowhere to step off when the floor opens, and would fall far: open a way beside it.',
   'ui.jobs.tool.pick': 'a pick',
   'ui.jobs.tool.axe': 'an axe',

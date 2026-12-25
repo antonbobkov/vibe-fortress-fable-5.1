@@ -416,7 +416,7 @@ export class MovementHelper implements MovementApi {
 
   /**
    * `moveAlongPath(id, ctx)`. One call advances the mover by `speed / cost` of a tile and takes
-   * every whole step that accumulates.
+   * every whole step that accumulates; an unconscious one takes none (`teleport` and `fall` still move it).
    */
   moveAlongPath(id: EntityId, ctx: MovementContext): MoveOutcome {
     const motion = this.entities.get<Motion>(id, C.Motion);
@@ -441,6 +441,9 @@ export class MovementHelper implements MovementApi {
     // 25 § Effects: a slowed (or hastened) mover. A game with no `Spellbound` looks nothing up.
     if (this.entities.store(C.Spellbound).size > 0) effort = effortUnderEffects(this.entities, id, effort, ctx.tick);
     m.progress += effort;
+    // 17: whoever lies unconscious takes no step, whoever asked for the walk (T-1605). It keeps its path, and
+    // goes on when it wakes. Looked up only where a step is due, so a tick of walking costs nothing more.
+    if (m.progress >= STEP_COST && this.entities.get(id, C.Body)?.conscious === false) return 'moving';
 
     while (m.progress >= STEP_COST) {
       const prev = this.tileOf(id);

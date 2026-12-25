@@ -689,6 +689,8 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.caravan_leaving_waiting` | "The {civ} caravan leaves tomorrow: build a trade depot it can reach." |
 | `announce.caravan_depot_lost` | "The {civ} caravan has no depot to trade at: build another before it leaves." |
 | `announce.caravan_leaving_raiders` | "Raiders are at the depot, and the {civ} caravan has no guard to stand up to them: it packs up and leaves." |
+| `announce.caravan_leaving_downed` | "One of the {civ} caravan lies unconscious and does not get up: it turns back with its goods." |
+| `announce.caravan_given_up` | "Nobody of the {civ} caravan has woken for days: its own people came and took it home, with its beasts and what goods it had left." |
 | `announce.depot_goods_returned` | "{count\|good\|goods} taken back from {depot}." |
 | `announce.immigrants_arrived` | "{count} dwarves have come to join the hall, {children\|of them a child\|of them children}." |
 | `announce.immigration_skipped` | "No immigrants this season: {reason}." |

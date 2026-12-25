@@ -48,6 +48,8 @@ export interface ActiveCaravan {
   leavingWarned?: boolean;
   /** On its way from a depot that is gone to another: the ticks of its stay already over (omitted otherwise). */
   stayed?: number;
+  /** § Movement step 4: since when its unconscious hold it up: one of them on the way in, all of them at any time (omitted while none do). */
+  downSince?: number;
   /** § Old work: the artifact it brought to sell, until the fortress buys it; `last` the second time (omitted when none). */
   oldWork?: { itemId: EntityId; last?: true };
 }
