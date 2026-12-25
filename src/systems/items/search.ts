@@ -91,6 +91,16 @@ function byType(filter: ItemFilter): boolean {
     || filter.edible !== undefined || filter.drinkable !== undefined || filter.emptyContainer !== undefined;
 }
 
+/** The keys a filter gives a value. */
+function keysOf(filter: ItemFilter): string[] {
+  return Object.keys(filter).filter((k) => (filter as Record<string, unknown>)[k] !== undefined);
+}
+
+/** Whether the kept units answer the filter: every key it gives is one of {@link KEPT_KEYS} (or excludes nothing), and one names its types. */
+function isKept(filter: ItemFilter, keys: readonly string[]): boolean {
+  return keys.every((k) => KEPT_KEYS.has(k) || (k === 'excludeIds' && (filter.excludeIds as readonly EntityId[]).length === 0)) && byType(filter);
+}
+
 /** The walkers of a fortress: the labels know the terrain only, and the forbidden set and the like bind these. */
 const FORTRESS_MOVER = Object.freeze({ faction: 'fortress' });
 
@@ -447,29 +457,46 @@ export class ItemSearch {
    */
   countAvailable(filter: ItemFilter): number {
     const core = this.host.core;
-    const keys = Object.keys(filter).filter((k) => (filter as Record<string, unknown>)[k] !== undefined);
+    const keys = keysOf(filter);
     if (keys.length === 1 && filter.type !== undefined) return core.counts.available(filter.type);
     if (filter.requiredFlags !== undefined && core.lacksFlagged(filter.requiredFlags)) return 0;
     // T-1433: a filter of types, materials and an empty container reads the available units kept by type and material.
-    if (keys.every((k) => KEPT_KEYS.has(k) || (k === 'excludeIds' && (filter.excludeIds as readonly EntityId[]).length === 0)) && byType(filter)) {
+    if (isKept(filter, keys)) {
       return core.availableUnits.sum(this.candidateTypes(filter), filter.materialId, this.ofMaterial(filter), filter.emptyContainer !== undefined);
     }
     let n = 0;
-    const count = (id: EntityId): void => {
+    this.eachAvailable(filter, (it) => { n += it.count; });
+    return n;
+  }
+
+  /**
+   * `items.availableByMaterial(filter)`: the units {@link countAvailable} counts, by material index, in no order; a
+   * material with none is not in it. One look at the stock answers for every material (T-1595).
+   */
+  availableByMaterial(filter: ItemFilter): ReadonlyMap<number, number> {
+    const core = this.host.core;
+    if (filter.requiredFlags !== undefined && core.lacksFlagged(filter.requiredFlags)) return new Map();
+    if (isKept(filter, keysOf(filter))) {
+      return core.availableUnits.byMaterial(this.candidateTypes(filter), this.ofMaterial(filter), filter.emptyContainer !== undefined);
+    }
+    const out = new Map<number, number>();
+    this.eachAvailable(filter, (it) => { out.set(it.material, (out.get(it.material) ?? 0) + it.count); });
+    return out;
+  }
+
+  /** Each available item that matches the filter, not foreign (the stock counts' rule). */
+  private eachAvailable(filter: ItemFilter, visit: (it: Item) => void): void {
+    const core = this.host.core;
+    const see = (id: EntityId): void => {
       const it = core.get(id);
       if (it === undefined) return;
       if ((it.flags & ItemFlag.Foreign) !== 0 || !isAvailable(it.flags, it.occupantId ?? 0, it.carriedBy)) return;
-      if (matches(core, id, it, filter)) n += it.count;
+      if (matches(core, id, it, filter)) visit(it);
     };
     // A filter that names a type, a tag, a category, a food or drink kind or a container class only
     // matches the items of the types that satisfy it: visit those, not every item of the fortress.
-    if (filter.type !== undefined || filter.types !== undefined || filter.category !== undefined || filter.tag !== undefined
-      || filter.edible !== undefined || filter.drinkable !== undefined || filter.emptyContainer !== undefined) {
-      core.forEachOfTypes(this.candidateTypes(filter), count);
-    } else {
-      for (const id of this.host.entities.with(C.Item)) count(id);
-    }
-    return n;
+    if (byType(filter)) core.forEachOfTypes(this.candidateTypes(filter), see);
+    else for (const id of this.host.entities.with(C.Item)) see(id);
   }
 
   /**

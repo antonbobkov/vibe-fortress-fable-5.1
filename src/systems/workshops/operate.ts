@@ -689,17 +689,13 @@ export class WorkshopOperator {
   private oneMaterialOf(filter: ItemFilter, count: number): ItemFilter | null {
     // Each material's filter matches a part of what the filter matches: with fewer units in all, none has enough (T-1433).
     if (this.items.countAvailable(filter) < count) return null;
-    const materials = this.ctx.registry.table<MaterialRow>('materials');
-    for (const id of materials.ids()) {
-      const materialId = materials.index(id);
-      if (filter.materialId !== undefined && filter.materialId !== materialId) continue;
-      if (filter.materialIds !== undefined && !filter.materialIds.includes(materialId)) continue;
-      if (filter.materialClass !== undefined && materials.byIndex(materialId)?.class !== filter.materialClass) continue;
-      const choice = { ...filter, materialId };
-      delete choice.materialIds;
-      if (this.items.countAvailable(choice) >= count) return choice;
-    }
-    return null;
+    // T-1595: only the materials in stock are looked at, not the whole table, which every new animal makes longer.
+    let materialId = 0;
+    for (const [m, units] of this.items.availableByMaterial(filter)) if (m > 0 && units >= count && (materialId === 0 || m < materialId)) materialId = m;
+    if (materialId === 0) return null;
+    const choice = { ...filter, materialId };
+    delete choice.materialIds;
+    return choice;
   }
 
   /** Per item type: whether some recipe's same-material input may take it (built once; the recipe table does not change in play). */
