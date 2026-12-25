@@ -84,6 +84,14 @@ const previouslyUnaccepted = [
   'AnswerInspiration',
 ] as const;
 
+/** A small hall in the first winter with its midwinter feast on offer: the one command that a season allows (T-1584). */
+function winterWorld(): TestWorld {
+  const w = new TestWorld({ seed: 'command-winter', world: 'flat-test', embark: 'none', startTick: 88 * TICKS_PER_DAY });
+  w.spawnDwarf({ at: w.index(20, 20, 32) });
+  (w.game.world.scheduler.byId('10') as DwarvesSystem).midwinter.restore({ year: 1, state: 'offered' });
+  return w;
+}
+
 function validTarget(game: HeadlessGame, type: string): Command | null {
   const e = game.world.entities;
   const b = game.world.readers.of<BuildingsReader>('14');
@@ -191,6 +199,8 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
       return { type, itemId: e.with(C.Item).find((id) => b.isRemains(id)) };
     case 'ReturnGraveGood':
       return { type, itemId: e.with(C.Item).find((id) => e.get(id, C.Item)?.graveOf !== undefined) };
+    case 'AnswerMidwinter':
+      return { type, answer: 'yes' };
     case 'AnswerInspiration':
       return { type, inspirationId: 1, answer: 'yes' };
     case 'SetTrapMode':
@@ -1268,7 +1278,7 @@ function show(v: unknown): string {
 }
 
 export {
-  buildWorld,
+  buildWorld, winterWorld,
   validTarget,
   pools,
   FIELDS,

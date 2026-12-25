@@ -4,6 +4,7 @@ import type { Command } from '@core/commands';
 import { roundTrip } from '@app/game-save';
 import {
   buildWorld,
+  winterWorld,
   validTarget,
   pools,
   OWN,
@@ -16,9 +17,10 @@ import {
 
 describe('T-184 paused command catalog continuation', () => {
   it('accepts every catalog command and preserves every one of its next 50 hashes', () => {
-    const base = buildWorld().game;
+    const [hall, winter] = [buildWorld().game, winterWorld().game];
     const accepted = new Set<string>();
     for (const type of COMMAND_TYPES) {
+      const base = type === 'AnswerMidwinter' ? winter : hall;
       let game = roundTrip(base).game;
       const target = validTarget(game, type);
       const p = pools(game);
