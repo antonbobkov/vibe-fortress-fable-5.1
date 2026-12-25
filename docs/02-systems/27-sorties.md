@@ -94,6 +94,8 @@ A raid is fought on a small map by the rules of [16](16-combat.md), [17](17-heal
 
 **The cave.** An open hillside in the south, where the party comes on. Ramps lead down into a mouth, a bent passage to a fore chamber, and from it to a second chamber and, in half the caves, a third. The holders lie about the middle of one of the inner chambers with the heap of bones behind them, never the fore chamber. What the rock bears shows in the walls of the deepest chamber. Under a volcano a ramp goes down from there to a low chamber with a pool of magma that does not move, and the newts sit by it. The ground is drawn on `hash(place's seed, 'places.ground')`: the same cave on every visit.
 
+**The camp.** Bandits and goblins camp alike: open ground, and on it a ring of stakes, 20 × 16, with two gaps and no gate, one gap three tiles wide and one of a single tile, one in the south and one in a side. Inside are a fire in the middle, a tent with the hoard, a pen in a corner, a cage, and four to six tents of hide to sleep in, open to the fire. Stakes and the backs of tents stop sight. The place's seed says which hand it lies to, which gap is the wide one and where the tents stand (`src/systems/sorties/ground-camp.ts`). A storm comes by the wide gap, a sneak by the narrow one.
+
 **Going in.** The party gathers before the mouth, in the fore chamber and at the holders' door, and goes on when all who can are within `GATHER_TILES` or the first have waited `GATHER_TICKS`. Hands and animals wait at the camp before the mouth. When a fighter has a foe the party goes in, whether all are gathered or not. With nobody in reach for `SEARCH_TICKS` it goes to the nearest holder left.
 
 **Sleepers.** Every `LISTEN_TICKS` a sleeper listens to each dwarf awake on its level, and wakes with the chance `loud × (R + 1 − d) / R` in a thousand, for a distance `d` (at least 1) up to `R`.
@@ -108,30 +110,45 @@ It sees nothing while it sleeps, and one that is struck wakes. The draws are the
 
 **A sneak.** Nobody strikes a sleeper. Each fighter takes one load: of what the order names, while any of it lies loose, else of what is worth the most for its weight. Then he goes out to the camp. Nothing is broken out of the rock and no beast is cut up. The first holder to wake wakes all the rest. Then all loads are set down, everybody comes in, and it goes on as a fight.
 
+**A people at home.** Bandits and goblins are a party of 18's in the state `garrison`, with the morale of their kind ([places.md](../03-content/places.md) § Strength) and the gear of 18 § Hostile gear for the region's peril (at least 1), the captain's a tier above. Morale, nerve, breaking and the run for the far edge are 18's. Of their own they have this:
+
+- **Hours.** Two (`CAMP_WATCH`, never more than half of them, and hand-to-hand fighters) stand in the gaps at all hours. By day the rest sit by the fire; by night they sleep in the tents. Where they are wary nobody sleeps.
+- **Posts.** Each has a post and goes for a foe he sees within `GARRISON_LEASH` of it, then back. They follow nobody over the land.
+- **The alarm.** The first to see one of the party calls the others. Those who fight hand to hand take their posts within the gap the party is nearest to; captain, archers and hexer stay by the fire.
+- **Prisoners.** They want them alive. Nobody strikes one who has fallen. One of them who has no foe beside him and is within eight tiles goes to him, stops his bleeding, binds him (`SEIZE_TICKS`) and drags him to the cage. A blow makes him leave off. Whoever is bound is out of the fight and counts as lost for the order to turn back.
+
+**The watch.** Before the alarm one on watch, and at a wary camp everybody, sees by night only `WATCH_TILES` far. Every `LOOK_TICKS` he looks at each dwarf in sight, and makes one out with the chance `shows × (R + 1 − d) / R` in a thousand: `SEEN_SOFT` for one in cloth or leather, `SEEN_METAL` for one in metal, which gleams. Now and then one on watch has fallen asleep at his post (`WATCH_DOZES`), but not where they are wary. Sleepers in their tents listen as beasts do. After the alarm each sleeper is on his feet in `RISE_TICKS`; a beast is up at once.
+
+**The captive.** A camp may hold one, a man of the Hillfolk or a dwarf, drawn on the place's seed (`CAPTIVE_DWARF_PERMILLE`); the hall's own who were taken there earlier sit with him. A party that wins lets everybody out (`FREE_TICKS`). A sneak does it if its order names `captive`. The freed walk with the party and come home if anybody of it does.
+
 **Turning back.** The order says at how many down or dead the party turns: at the first, a third, half, or never. It turns in any case at `POCKET_TURN_TICKS`. Then:
 
 1. All loads are set down. The nearest free comrade goes to each who lies there, stops the worst of his bleeding and takes him up (`LIFT_TICKS`). The others stand over them.
 2. When all are taken up, nobody is free, or `STAND_OVER_TICKS` have passed, everybody walks for the edge at once. Those with empty hands keep behind those who carry. They strike what is beside them and stop for nothing. One who falls on the way is gone back for.
-3. A beast follows as far as `DEN_LEASH` from its lair, then goes back to it. It does not follow over the land.
+3. If the people break while the party is leaving, whoever is still on the ground turns round and takes it. Nobody turns his back on a people that runs, whatever his losses.
+4. A beast follows as far as `DEN_LEASH` from its lair, then goes back to it. It does not follow over the land.
 
-Who cannot be taken up is left, and the result says why: `beset` (a holder stands over him), `no_arms`, or `time` (the fight's last tick, `POCKET_MAX_TICKS`). A foe that was at a fallen dwarf goes for the one who carries him.
+Who cannot be taken up is left. Beasts kill him in the end (`left`); a people keeps him (`taken`), and the result has him as he is then, his cage and what he had on. It says why he was not brought away: `beset` (a holder stands over him), `no_arms`, or `time` (the fight's last tick, `POCKET_MAX_TICKS`). A foe that was at a fallen dwarf goes for the one who carries him.
 
 **When no holder stands.** The party stays until all is done or until `TAKE_UNTIL`, in this order:
 
 1. The bleeding of comrades is stopped: by the medic, who also binds and cleans the wounds (`BIND_TICKS`), or without one by whoever is nearest (`STANCH_TICKS`).
-2. Those who cannot walk are carried to the camp.
+2. Those who cannot walk are carried to the camp, and captives are let out. Dwarves whom a people had bound are free the moment no holder stands.
 3. The hall's own things that lie there are picked up, artifacts first, and its dead.
-4. Goods, as the order names them and then by worth for their weight. Last the beasts are cut up (`PRODUCT_TAKE_TICKS`): what [09](09-hunting-gathering-fishing.md) § Butchery gives, less the meat and the fat.
+4. The arms of fallen goblins are laid out (`STRIP_TICKS` each).
+5. Goods and arms, as the order names them and then by worth for their weight. Last the beasts are cut up (`PRODUCT_TAKE_TICKS`): what [09](09-hunting-gathering-fishing.md) § Butchery gives, less the meat and the fat.
 
 Then everybody living goes home together, on somebody's back if he must.
 
-**Loads.** A dwarf carries `CARRY_DWARF` in weight besides his kit, or one thing alone whatever it weighs. One who is hurt enough to be a patient carries nothing. An animal has room as its order says and is loaded at the camp. Of what the rock holds a third (`ROCK_LOOSE_PERCENT`, at least one) lies loose. A miner breaks out the rest while anybody has room, one in `ROCK_TAKE_TICKS`. A beast that does not fight, an ember newt, comes alive in a cage: one to a cage, `CAGE_TICKS` to catch, half with a handler, and the weight of its cage. Without a cage it stays.
+**Loads.** A dwarf carries `CARRY_DWARF` in weight besides his kit, or one thing alone whatever it weighs. One who is hurt enough to be a patient carries half as much. An animal has room as its order says and is loaded at the camp. Of what the rock holds a third (`ROCK_LOOSE_PERCENT`, at least one) lies loose. A miner breaks out the rest while anybody has room, one in `ROCK_TAKE_TICKS`. A beast that does not fight, an ember newt, comes alive in a cage: one to a cage, `CAGE_TICKS` to catch, half with a handler, and the weight of its cage. Without a cage it stays. What stands in a pen walks home behind a handler (`LEAD_TICKS` a halter), weighs nothing, and stays where there is none.
+
+**Goods a rule makes.** `arms` is what each fallen goblin wore, of its own metal and quality; a captain's is fine, and a hexer's wand keeps its stone. `stolen` is goods of the Hillfolk's and the Mountainhome's wagons, drawn on the place's seed up to that worth: nothing alive, raw, rare or heavy. Of `remains` the count of such a row is the ☼ still there.
 
 **The medic** waits at the camp, and goes in to one who lies bleeding when no holder that is up is within five tiles of him.
 
 Nobody bleeds to death on the road: who comes away has his bleeding stopped, and his wounds bound if a medic came away too.
 
-**Moments.** The fight writes down what a tale needs, with its tick: they go in, the first holder wakes and by whom, all are up, a sneak is seen, first blood, who falls and who dies by whom, each holder killed, a people breaking, the ground held, who is bound and who taken up, turning back, the three best goods taken, and how many came away.
+**Moments.** The fight writes down what a tale needs, with its tick: they go in, the first holder wakes and by whom, all are up, a sneak is seen, first blood, who falls and who dies by whom, each holder killed, a watch asleep, the alarm, who is bound by a people and who is let out, a people breaking, the ground held, who is bound and who taken up, turning back, the three best goods taken, and how many came away.
 
 **The odds, measured.** Fights won of twelve, and dwarves dead or left behind in a raid. 48 fights a cell over caves of wolves, crawlers, bears and wargs, turning back at a third, one in four of the party with a crossbow, no hands along. Green is Novice, trained Skilled.
 
@@ -256,12 +273,20 @@ Those of the fight are in `src/systems/sorties/fight.ts`.
 | `CARRY_DWARF` | 6 | weight | |
 | `TAKE_TICKS`, `ROCK_TAKE_TICKS`, `PRODUCT_TAKE_TICKS`, `CAGE_TICKS` | 10, 50, 100, 60 | ticks | |
 | `ROCK_LOOSE_PERCENT` | 33 | % | |
+| `CAMP_WATCH` | 2 | holders | |
+| `WATCH_TILES`, `LOOK_TICKS` | 7, 10 | tiles, ticks | |
+| `SEEN_SOFT`, `SEEN_METAL` | 20, 50 | ‰ a look | |
+| `WATCH_DOZES` | 250 | ‰ | |
+| `RISE_TICKS` | 5–20 | ticks | at 10 to 60 a sneak found out in mail was simply the better storm |
+| `GARRISON_LEASH` | 12 | tiles | |
+| `SEIZE_TICKS`, `FREE_TICKS`, `LEAD_TICKS`, `STRIP_TICKS` | 20, 40, 30, 30 | ticks | |
+| `CAPTIVE_DWARF_PERMILLE` | 250, 500 | ‰ | at a bandit camp, at a goblin camp |
 
 ## Acceptance
 
 `test/unit/sorties/t1646-places.test.ts`: every hall has a cave in reach, two halls on one world find the same places, a later wave moves none, a trader's talk makes a rumour and then more of it, a view holds nothing the hall was not told, a save keeps it all.
 
-`test/unit/sorties/t1649-cave-fight.test.ts`: a cave is the same ground every time and all of it can be reached, a sneak nobody hears strikes no blow, one that is heard meets them all, turning back saves lives, the takings and what is left add up. `test/unit/t1645-pocket.test.ts`: a fight is the same however it is worked out, and leaves no trace in the hall.
+`test/unit/sorties/t1649-cave-fight.test.ts`: a cave is the same ground every time and all of it can be reached, a sneak nobody hears strikes no blow, one that is heard meets them all, turning back saves lives, the takings and what is left add up. `test/unit/sorties/t1655-camp-fight.test.ts`: the same of a camp, who stands where at which hour, a sneak nobody makes out frees the captive, the alarm wakes the rest, a people keeps whom it fells and does not leave its ground, a won camp gives up its captives, arms, stolen goods and beasts. `test/unit/t1645-pocket.test.ts`: a fight is the same however it is worked out, and leaves no trace in the hall.
 
 ## Extension points
 

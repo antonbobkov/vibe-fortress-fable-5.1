@@ -175,6 +175,8 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | The morning after | A feast with drink enough leaves every adult tipsy till noon, the soldiers off duty too: a raid at dawn meets a slow hall | 10 § The midwinter feast | `FEAST_TIPSY_TICKS` to 0 |
 | As good as last winter's | Two great feasts running: the second is only a good evening, and nobody comes to join for it. Every other winter is the cheap way | 10 § The midwinter feast | The `again` test in `midwinter.ts` |
 | The sneak in mail | A party told to go in quietly may go in iron, and the cave hears it at the door: the first wolf that wakes wakes them all, and everybody drops the bones he was carrying | 27 § The fight, *Sleepers*, *A sneak* | `LOUD_METAL` to `LOUD_SOFT` in 27's `fight.ts` |
+| The watch that sleeps | One camp watchman in four is asleep at his post when a sneak comes, and nobody knows it until the party is past him. At a camp that has been visited before nobody sleeps at all | 27 § The fight, *The watch* | `WATCH_DOZES` to 0 |
+| They want him alive | Goblins stop hitting a dwarf who falls, bind him and drag him to the cage, which also saves him from bleeding to death. Who wins the camp a minute later finds him there, cross and alive | 27 § The fight, *A people at home* | `SEIZE_TICKS` up, in 27's `fight.ts` |
 
 ## Candidates, not yet planned
 
