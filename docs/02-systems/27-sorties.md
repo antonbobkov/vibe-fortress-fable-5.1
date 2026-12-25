@@ -182,7 +182,7 @@ A thing of the hall's is therefore always one of four: with its bearer, at the d
 
 A people keeps alive whom it fells (§ The fight, *Prisoners*). To the hall he is neither dead nor lost: he is **held** at that place. The runner names him, and so do the count at the gate and the word of a lost raid; from then he is on the roll as held.
 
-While he is held he is away as one on the road is (§ Being away): his bed, his friends, his place in the count and his title's vacancy wait. He is out of his squad, so that it can be sent again, and has his place back when he comes if there is one. His things stay on him. The grudge book has a `kin_held` line for him. His friends and his wife have the thought `friend_in_a_cage`.
+While he is held he is away as one on the road is (§ Being away): his bed, his friends, his place in the count and his title's vacancy wait. He is out of his squad, so that it can be sent again, and has his place back when he comes if there is one. He keeps the clothes he has on. His weapon and his armour lie there, with the hall's other lost things. The grudge book has a `kin_held` line for him. His friends and his wife have the thought `friend_in_a_cage`.
 
 | How it ends | When |
 |---|---|
@@ -206,7 +206,7 @@ A fight with a people is told of once, when the hall is (`PlaceSacked`), whateve
 
 - **The camp.** One that has seen the party and still stands is **wary** from then on, until it is emptied: nobody sleeps, the watch is doubled, and the send screen says so. The trial fights know it.
 - **The goblins** send a raid of their own for a camp struck and left standing, and none for two seasons after one that is taken ([18](18-threats-monsters-and-raids.md) § The answer). A sneak nobody saw has no answer.
-- **The Hillfolk** do not love their own bandits: each one killed abroad counts as one killed at home ([20](20-trade-and-caravans.md) § Reputation).
+- **The Hillfolk** mind it a little: their bandits are Hillfolk gone bad, and each one killed abroad costs as much standing as one killed at home ([20](20-trade-and-caravans.md) § Reputation).
 
 The send screen says beforehand which of these to expect.
 
