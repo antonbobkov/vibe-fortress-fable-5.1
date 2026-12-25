@@ -57,7 +57,7 @@ src/
                (each: index.ts  state.ts  reader.ts  events.ts  commands.ts  rules/  tick.ts)
   render/      atlas.ts  palette.ts  compositor.ts  renderer.ts  overlays/
   ui/          screens/  panels/  widgets/  keymap.ts  mouse.ts  music.ts  sounds.ts  viewmodel/  strings/
-  app/         main.ts  game.ts  save-manager.ts  worldgen-flow.ts  headless.ts  pocket.ts  sim-host.ts  playground.ts
+  app/         main.ts  game.ts  save-manager.ts  worldgen-flow.ts  headless.ts  pocket.ts  pocket-party.ts  sim-host.ts  playground.ts
 ```
 
 ## The system contract
@@ -184,7 +184,7 @@ The numeric budget per system is in [performance-budget.md](performance-budget.m
 - **New command or event**: add to the catalog; only the systems that care implement handlers.
 - **New UI panel**: register with the panel registry and a hotkey.
 - **Worker migration**: `SimulationHost` (start, stop, step, submitCommand, snapshot) is implemented in-process first. A worker implementation is a drop-in.
-- **Small map** in `app/pocket.ts`: a second, small headless game built from a plain record (`core/pocket.ts`) and run beside the hall's, for a fight away from home. It holds, reads and writes nothing of the hall's world, and is a pure function of its record.
+- **Small map** in `app/pocket.ts`, with the party's conduct on it in `app/pocket-party.ts`: a second, small headless game built from a plain record (`core/pocket.ts`) and run beside the hall's, for a fight away from home. It holds, reads and writes nothing of the hall's world, and is a pure function of its record.
 
 ## Testing strategy
 
