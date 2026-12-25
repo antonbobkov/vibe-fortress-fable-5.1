@@ -43,9 +43,10 @@ describe('whoever stands behind the front of a tile', () => {
     expect(s.most).toBe(12);
   }, 60_000);
 
-  it('comes in beside a dwarf who holds it alone', () => {
+  it('does not squeeze between a wall and a dwarf who stands right behind a gate alone', () => {
     const s = scene('gap', [[47, 41]], 12, 150, true);
-    expect(s.struck).toBeGreaterThan(STRIKERS_PER_TILE);
+    expect(s.struck).toBe(STRIKERS_PER_TILE);
+    expect(s.most).toBe(12);
   }, 60_000);
 
   it.each([['pursue', true], ['hold', false]] as const)('is a soldier as well, on %s', (stance, goes) => {
