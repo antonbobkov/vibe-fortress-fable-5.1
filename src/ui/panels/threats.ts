@@ -87,11 +87,11 @@ export function renownText(strings: Strings, threats: ThreatsReader | null): str
 
 /**
  * The line under the renown (18 § Schedule peril): what renown has made of the schedule, and the
- * renown at which it next reads a higher peril; the plain line where renown cannot move it; and that
- * no armed party comes at all, in a region of peril 0.
+ * renown at which it next reads a higher peril; the plain line where renown cannot move it; and in a
+ * region of peril 0 that no armed party comes at all, or none but `owed`, those the goblins owe (§ The answer).
  */
-export function attentionText(strings: Strings, peril: number, threats: ThreatsReader | null): string {
-  if (peril === 0) return strings.get('ui.threats.attention_quiet');
+export function attentionText(strings: Strings, peril: number, threats: ThreatsReader | null, owed = ''): string {
+  if (peril === 0) return owed === '' ? strings.get('ui.threats.attention_quiet') : strings.get('ui.threats.attention_quiet_owed', { owed });
   const now = threats?.schedulePeril() ?? peril;
   const at = threats?.nextPerilRenown() ?? null;
   if (now > peril) {
@@ -252,7 +252,11 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   row += markRenownBar(s, col, row, width, ctx, threats, peril);
   // What renown does to the schedule, dim; in a quiet region, that nothing of it comes, which is news and not a note.
   const quiet = peril === 0;
-  row += wrapLabel(s, col, row, attentionText(ctx.strings, peril, threats), { fg: quiet ? t.text : t.dim, width });
+  // 18 § The answer: what the goblins owe for a camp of theirs, and the quiet that one taken has bought.
+  const answer = threats?.answer?.() ?? { owed: [] };
+  const owed = answer.owed.map((o) => ({ place: placeWords(ctx, o.place), date: dayWords(o.notBefore) }));
+  const quietBut = quiet ? owed.map((o) => ctx.strings.get('ui.threats.owed_for', o)).join(ctx.strings.get('ui.threats.owed_and')) : '';
+  row += wrapLabel(s, col, row, attentionText(ctx.strings, peril, threats, quietBut), { fg: quietBut !== '' ? t.alert : quiet ? t.text : t.dim, width });
   const outlook = outlookOf(ctx.readers);
   const tones = { alert: t.alert, bad: t.bad, text: t.text, good: t.good, dim: t.dim } as const;
   const beastLine = (line: BeastLine): void => {
@@ -387,10 +391,9 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
     if (art !== null) row = drawCaptainArtifact(s, { ...rect, row }, art.text, art.lines);
   }
 
-  // 18 § The answer: what the goblins owe for a camp of theirs, and the quiet that one taken has bought.
-  const answer = threats?.answer?.() ?? { owed: [] };
+  // In a quiet region the line under the renown has said what is owed.
   const answered: [string, typeof t.alert][] = [
-    ...answer.owed.map((o): [string, typeof t.alert] => [ctx.strings.get('ui.threats.owed', { place: placeWords(ctx, o.place), date: dayWords(o.notBefore) }), t.alert]),
+    ...(quiet ? [] : owed).map((o): [string, typeof t.alert] => [ctx.strings.get('ui.threats.owed', o), t.alert]),
     ...(answer.lull === undefined ? [] : [[ctx.strings.get('ui.threats.lull', { place: placeWords(ctx, answer.lull.place), date: dayWords(answer.lull.until) }), t.good] as [string, typeof t.alert]]),
   ];
   for (const [text, fg] of answered) {
