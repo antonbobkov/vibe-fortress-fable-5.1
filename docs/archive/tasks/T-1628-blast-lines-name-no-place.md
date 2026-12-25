@@ -1,6 +1,8 @@
 # T-1628 — Every blast reads "A blast has torn open the rock.", and a keg may be carried past a fire without a warning
 
-**Source:** [play-test 43](../../reports/audits/2026-12-25-playtest-43.md), finding 3 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25, in a3a0f4056.
+
+**Source:** [play-test 43](../../../reports/audits/2026-12-25-playtest-43.md), finding 3 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

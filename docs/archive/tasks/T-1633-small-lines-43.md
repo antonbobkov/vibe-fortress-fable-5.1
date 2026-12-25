@@ -1,6 +1,8 @@
 # T-1633 — Small lines about a war that mislead
 
-**Source:** [play-test 43](../../reports/audits/2026-12-25-playtest-43.md), finding 8 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25, in a3a0f4056.
+
+**Source:** [play-test 43](../../../reports/audits/2026-12-25-playtest-43.md), finding 8 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 1. **A coffin in the tomb's doorway shuts the tomb**, and nothing says so when it is placed. The burial line goes on: "build 1 more coffin". The Build ghost warns only when a dwarf is shut in (`ui.build.would_seal`). It should say the same of a room, and the burial line should tell a missing coffin from one that cannot be reached.
 2. **Priorities.** `[p]` in Jobs is "sooner"; in Orders the number goes up, 1 is first, and the panel does not say which end is first.

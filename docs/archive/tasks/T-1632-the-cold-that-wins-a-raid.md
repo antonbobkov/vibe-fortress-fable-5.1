@@ -1,6 +1,8 @@
 # T-1632 — A raid shut out of a tundra hall in a cold snap freezes, and nothing says it was the frost
 
-**Source:** [play-test 43](../../reports/audits/2026-12-25-playtest-43.md), finding 7 · **Severity:** to decide · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25, in a3a0f4056.
+
+**Source:** [play-test 43](../../../reports/audits/2026-12-25-playtest-43.md), finding 7 · **Severity:** to decide · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
