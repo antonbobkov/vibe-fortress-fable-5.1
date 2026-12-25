@@ -766,7 +766,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
           const step = this.clearLineStep(ctx, id, w, target, tileA, tileT);
           if (step === 'none') {
             // With no such tile it does not stand idle in a crowd: on pursue it goes on toward its target, up to kiting's distance.
-            if (dist < 0 && RANGED_KEEP_DISTANCE > 0) ctx.world.services.movement?.walkTo(id, tileT, 'combat', ctx);
+            if (soldier.stance !== 'hold' && dist > RANGED_KEEP_DISTANCE) ctx.world.services.movement?.walkTo(id, tileT, 'combat', ctx);
           } else if (step !== null) ctx.world.services.movement?.walkTo(id, step, 'combat', ctx);
         }
       } else {
