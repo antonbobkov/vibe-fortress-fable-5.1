@@ -3489,6 +3489,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.status.ground_below': '{summary} · ground {n|level|levels} down, on z{z}: [<] goes down',
   'ui.status.ground_below_box': 'The ground here is a level down, on z{z}: press [<].',
   'ui.look.heavy_sleeper': 'A heavy sleeper.',
+  // T-1623: a wild animal that has had enough (08 § Player-facing behavior).
+  'ui.look.lost_nerve': 'It has lost its nerve: it lets dwarves be, unless one strikes it.',
+  'ui.look.driven_off': 'Driven off: it is hurt, and runs from the fight.',
+  'announce.animal_driven_off': 'The {species} is hurt and driven off.',
   // Flying creatures (08 § Fliers).
   'ui.look.flier_roosting': 'Hanging at its roost.',
   'ui.look.flier_swooping': 'Swooping!',

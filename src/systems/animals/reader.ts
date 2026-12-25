@@ -23,6 +23,8 @@ export interface AnimalsReader {
   pastureOf(id: EntityId): EntityId;
   condition(id: EntityId): number;
   assignedTo(id: EntityId): EntityId;
+  /** Whether a wild animal is running from a fight hurt, its blood below the species' flee percent (§ Player-facing behavior). */
+  drivenOff(id: EntityId): boolean;
   /** Whether the animal currently treats the fortress as a threat (16 reads it for hostility). */
   threatTo(id: EntityId): boolean;
   def(species: number | string): SpeciesRow | undefined;

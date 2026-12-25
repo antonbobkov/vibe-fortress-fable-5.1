@@ -749,6 +749,8 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.ice_melted` | "The ice walls of {place} have melted." |
 | `announce.roost_found` | "Bats. Hundreds of them. {dwarf} counted." |
 | `announce.flier_swooped` | "{a_species_cap} swoops out of the sky at {dwarf}!" |
+| `announce.animal_lost_nerve.one` | "{a_species_cap} has wounded {dwarf} and lost its nerve: it runs." |
+| `announce.animal_lost_nerve.pack` | "The {animals} have wounded {dwarf} and lost their nerve: they run." |
 | `announce.sentry.hidden` | "The {animals} are {verb} by {near}: something hides there." |
 | `announce.sentry.dangerous` | "The {animals} are {verb} by {near}: they have seen {target}." |
 | `announce.sentry.stranger` | "The {animals} are {verb}. It is {who}." |

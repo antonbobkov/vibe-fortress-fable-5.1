@@ -45,7 +45,7 @@ import {
   SWOOPS_BEFORE_LEAVING,
   WANDER_TIMEOUT_TICKS,
 } from './constants';
-import { chunkCentre, edgeTile, isEdgeTile, isRestTime, movementClassOf, senseless, thinkInterval, tileOf, woundedToFlee, type BrainHost } from './brain';
+import { chunkCentre, edgeTile, isDwarf, isEdgeTile, isRestTime, movementClassOf, senseless, thinkInterval, tileOf, woundedToFlee, type BrainHost } from './brain';
 
 /** A creature of 22's `flier` class. */
 export function isFlier(host: Pick<BrainHost, 'entities'>, id: EntityId): boolean {
@@ -167,6 +167,8 @@ function quarryFor(host: BrainHost, id: EntityId, other: EntityId, surface: bool
   if (creature === undefined || creature.bodiless === true || (creature.cagedIn ?? 0) !== 0) return false;
   if (creature.faction !== 'fortress' && creature.faction !== 'wild') return false;
   if (host.entities.get(other, C.Body)?.conscious === false || isFlier(host, other)) return false;
+  // T-1623: one that has lost its nerve dives at no dwarf.
+  if (host.entities.get(id, C.Wild)?.nerveLost !== undefined && isDwarf(host, other)) return false;
   if (host.facts.sizeOf(creature.species) > limit) return false;
   const to = tileOf(host, other);
   if (to < 0) return false;
@@ -200,6 +202,7 @@ function flyOn(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): void {
 
 /** The end of a dive: let the target go and circle again, resting `SWOOP_REST_TICKS` before the next. */
 function endSwoop(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): void {
+  delete w.roused;
   host.setTarget(id, 0);
   w.restUntil = ctx.tick + SWOOP_REST_TICKS;
   flyOn(host, ctx, id, w);
@@ -207,6 +210,7 @@ function endSwoop(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): voi
 
 function startFlee(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild, from: EntityId, until: number): void {
   delete w.swoopUntil;
+  delete w.roused;
   host.setTarget(id, 0);
   ctx.emit({ type: 'CreatureFled', id, from });
   w.state = 'flee';
@@ -217,6 +221,7 @@ function startFlee(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild, fro
 
 function startLeave(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): void {
   delete w.swoopUntil;
+  delete w.roused;
   host.setTarget(id, 0);
   w.state = 'leave';
   host.movement?.stopWalking(id);
@@ -402,6 +407,7 @@ export function flierStruck(host: BrainHost, ctx: TickContext, id: EntityId, w: 
   if (at >= 0 && to >= 0 && host.readers.pathing.lineOfSight(at, to)) {
     next.state = 'attack';
     next.swoopUntil = ctx.tick + SWOOP_TICKS;
+    if (host.quietRegion === true) next.roused = true;
     host.movement?.stopWalking(id);
     host.setTarget(id, striker);
     return next;

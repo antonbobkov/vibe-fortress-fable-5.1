@@ -14,7 +14,8 @@
  * leaving: over the species cap, or longer on the map than WILD_LIFETIME_DAYS
  * wild herds (domestic species that also live wild): the same rule with HERD_SPAWN_PERMILLE and the
  *   herd's group, on a stream of their own, after the ordinary spawning
- * the later fauna (the `fauna` flag): the same rules on `FAUNA_STREAM`, last, so no older draw moves
+ * the later fauna (the `fauna` flag): the same rules on `FAUNA_STREAM`, last; the quiet spell is one for
+ *   all, old species and later fauna (T-1623)
  * ```
  */
 
@@ -68,10 +69,8 @@ export interface SpawnHost {
   spawn(species: number, at: TileIndex): EntityId;
   /** 18's schedule peril (0 without 18): a dangerous flier's group and cap grow with it (08 § Fliers). */
   peril?(): number;
-  /** T-545: the tick the last dangerous surface group arrived, -1 for none; `dailySpawn` sets it. */
+  /** T-545, T-1623: the tick the last dangerous surface group arrived, old species or later fauna, -1 for none; `dailySpawn` and `dailyFauna` set it. */
   lastDangerousTick: number;
-  /** `08` § Fauna: the tick the last dangerous group of the later fauna arrived, -1 for none. */
-  lastFaunaDangerousTick?: number;
   /** `08` § Fauna: what the region's traits do to a species of the later fauna (`regions-biomes-and-traits.md`, `fauna`). */
   faunaRule?(species: number): FaunaRule | undefined;
   /** `08` § Fauna: whether the region has this later species at all, its own set and its habit's water and peril looked at; absent: it has. */
@@ -355,11 +354,6 @@ function drawnTimes(host: SpawnHost, species: number): number {
   return (host.bodiesInTheOpen?.() ?? 0) >= p.drawnBy ? p.drawnTimes : 1;
 }
 
-/** `08` § Fauna: whether a dangerous species of the later fauna keeps quiet: the spell of any dangerous arrival holds it. */
-function faunaQuiet(host: SpawnHost, tick: number): boolean {
-  return dangerousQuiet(host, tick) || dangerousQuiet({ traits: host.traits, lastDangerousTick: host.lastFaunaDangerousTick ?? -1 }, tick);
-}
-
 /**
  * `08` § Fauna: one day's arrivals of the later fauna, on `stream` alone: the surface species, the
  * herds, and the fauna of each breached cavern, by the rules of the older ones. `stream` is asked for
@@ -386,10 +380,10 @@ export function dailyFauna(base: SpawnHost, stream: () => RngStream, season: num
   };
   for (const [species, own] of surface) {
     const dangerous = host.facts.isDangerous(species);
-    if (dangerous && faunaQuiet(host, tick)) continue;
+    if (dangerous && dangerousQuiet(host, tick)) continue;
     const weight = faunaWeight(host, species, own);
     const group = come(species, spawnPermille(weight) * drawnTimes(host, species), surfaceCap(host, species, weight), (cls) => edgeSpawnTiles(host, cls));
-    if (dangerous && group !== null) base.lastFaunaDangerousTick = tick;
+    if (dangerous && group !== null) base.lastDangerousTick = tick;
   }
   for (const [species, own] of herds) {
     const weight = faunaWeight(host, species, own);

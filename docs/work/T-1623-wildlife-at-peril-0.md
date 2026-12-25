@@ -26,7 +26,7 @@ The same run gives under 0.083 deaths a hall-year at peril 0, and no biome is ov
 
 *The figures before.* The rows of run 51709243480, all 336 of them (112 an arm), read again: deaths a hall-year at peril 0 are 0.79 ± 0.17 with the later animals and 0.64 ± 0.13 without, and 0.88 ± 0.16 at peril 3. The 0.56 and 0.55 above do not come out of them: the difference is as large as two halls, the tundra's sixth (13 dead) and the wetland's second (10 dead), which seem to have been left out or not in yet. What follows is compared with the rows. Two dangerous groups within 28 days: 25 of 112 halls at peril 0, 34 at peril 3.
 
-*What the deaths are.* Nearly all bled out, and most in runs: one wolf pack, ice bear, wolverine or crocodile that stays and kills three to ten over some weeks. Of 88 dead at peril 0, 56 fell in the 14 halls that lost three or more.
+*What the deaths are.* Nearly all bled out, and most in runs: one wolf pack, ice bear, wolverine or crocodile that stays and kills three to ten over some weeks. Of 88 dead at peril 0, 53 fell in the 10 halls that lost three or more.
 
 *What I expect.*
 
