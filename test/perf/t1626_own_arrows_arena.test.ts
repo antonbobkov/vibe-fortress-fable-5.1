@@ -10,7 +10,8 @@
  * `room`: the same in a room of 13 by 11 whose door, three wide, the raid comes in by. `siege`: `OWN_SAVE`, a saved game
  * with a siege on its way, every squad Active and on pursue, for `OWN_DAYS` days; each play burns another number of
  * draws first. `OWN_CASES`: `now` the game as it is; `off` the hall's archers shoot carelessly past a comrade in a melee as well;
- * `past` they do so past one who stands behind the target; `spare` a raid's archers never do. One JSON row a trial in `out/own-arrows.jsonl`.
+ * `past` they do so past one who stands behind the target; `spare` a raid's archers never do; `cap0` any
+ * number strike from one tile (16 § Melee). One JSON row a trial in `out/own-arrows.jsonl`.
  */
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { describe, it, vi } from 'vitest';
@@ -36,6 +37,12 @@ vi.mock('@systems/combat/clear-shot', async (original) => {
   const meleeOnLine: typeof real.meleeOnLine = (ctx, shooter, target, tile, ray, hostile) =>
     real.meleeOnLine(ctx, shooter, target, tile, rule.name === 'past' && ray.includes(tile) ? ray.slice(0, ray.indexOf(tile)) : ray, hostile);
   return { ...real, mindsMelee, meleeOnLine };
+});
+
+vi.mock('@systems/combat/front', async (original) => {
+  const real = await original<typeof import('@systems/combat/front')>();
+  const inFront: typeof real.inFront = (...args) => rule.name === 'cap0' || real.inFront(...args);
+  return { ...real, inFront };
 });
 
 const N = Number(process.env['OWN_N'] ?? 0);
