@@ -37,6 +37,9 @@ describe('batch watch', () => {
       let on = false;
       const t0 = Date.now();
       const y = playWildlifeYear(`wildlife-${biome}-${n}`, biome, { shift, lenient: true, observe: (game) => {
+        // The opening's crops do not grow there, and a first run starved nearly every hall: the dwarves are kept fed, so that the animals and the cold are what is left.
+        const dwarves = game.world.scheduler.byId('10') as unknown as { setNeed(id: number, need: string, value: number): void };
+        for (const id of game.world.entities.with(C.Needs)) if (game.world.entities.get(id, C.Creature)?.faction === 'fortress') { dwarves.setNeed(id, 'hunger', 0); dwarves.setNeed(id, 'thirst', 0); }
         if (on) return;
         on = true;
         game.world.onEvents((batch) => { for (const e of batch) see(e); });
