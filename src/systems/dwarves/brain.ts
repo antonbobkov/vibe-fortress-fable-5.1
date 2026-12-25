@@ -24,7 +24,7 @@ import { avoidsFire, BLAST_FLEE_ACTIVITY, burnsNear, DREAD_FLEE_ACTIVITY, FIRE_F
 import { PRIORITY_MAX, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { HealthReader } from '@systems/health/reader';
-import { awaitsBandage } from '@systems/health/wounds';
+import { awaitsBandage, roofTile } from '@systems/health/wounds';
 import type { JobsReader } from '@systems/jobs';
 import { PATIENT_SUMMON_PRIORITY } from '@systems/jobs/constants';
 import type { CombatReader } from '@systems/combat/reader';
@@ -57,6 +57,7 @@ export const PATIENT_ACTIVITY = Object.freeze({
   bed: 'Resting in bed',
   toHospital: 'Going to the hospital',
   toBed: 'Going to a bed',
+  toHall: 'Going to the hearth hall',
   lies: 'Resting where it lies',
 });
 
@@ -250,6 +251,11 @@ function patientBedTile(ctx: TickContext, id: EntityId): TileIndex {
     const buildings = ctx.readers.of<BuildingsReader>('14');
     const bed = buildings.get(bedId);
     if (bed?.state === 'built' && buildings.bedHolder(bedId) === id) return bed.origin;
+  } else if (bedId === 0 && !awaitsBandage(ctx.readers, id, ctx.tick)) {
+    // T-1606: a soldier with no bed for him goes under the hall's roof, and rests there.
+    const at = ctx.world.services.movement?.tileOf(id) ?? -1;
+    const roof = at >= 0 && (ctx.readers.map.isOutdoor(at) || ctx.world.entities.get(id, C.Brain)?.activity === PATIENT_ACTIVITY.toHall) ? roofTile(ctx.readers, id) : -1;
+    if (roof >= 0) return roof;
   }
   return offDoor(ctx, id, ctx.world.services.movement?.tileOf(id) ?? -1);
 }
@@ -257,6 +263,7 @@ function patientBedTile(ctx: TickContext, id: EntityId): TileIndex {
 /** The words of a conscious patient resting at, or walking to, `target` ({@link PATIENT_ACTIVITY}). */
 function patientActivity(ctx: TickContext, id: EntityId, target: TileIndex): string {
   const bedId = ctx.world.entities.get(id, C.Patient)?.bedId ?? 0;
+  if (bedId === 0 && target >= 0 && target !== ctx.world.services.movement?.tileOf(id) && !ctx.readers.map.isOutdoor(target)) return PATIENT_ACTIVITY.toHall;
   if (bedId === 0 || target < 0 || !ctx.readers.has('14')) return PATIENT_ACTIVITY.lies;
   const buildings = ctx.readers.of<BuildingsReader>('14');
   if (buildings.get(bedId)?.origin !== target) return PATIENT_ACTIVITY.lies;

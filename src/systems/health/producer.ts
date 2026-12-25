@@ -30,7 +30,7 @@ import {
 } from './constants';
 import { hospitalDressings } from './supplies';
 import { DRESSING_TREATMENTS, updatePatient } from './tick';
-import { awaitsBandage, clearOfFire, needsCleaning, onlyLightBurnsUndressed, woundTreatmentNeeds } from './wounds';
+import { awaitsBandage, clearOfFire, needsCleaning, roofTile, onlyLightBurnsUndressed, woundTreatmentNeeds } from './wounds';
 
 /** The cloth `stop_bleeding`, `dress_burn` and `bandage_animal` take when no bandage is to be had. */
 /**
@@ -339,6 +339,12 @@ export class HealthProducer implements JobProducer {
         const pos = entities.get(patientId, C.Position);
         const currentTile = pos ? ctx.world.map.index(pos.x, pos.y, pos.z) : -1;
         const carryKey = `carry_patient:${patientId}`;
+        // T-1606: a fallen soldier with no bed is carried under the hall's roof; the tile stands while he is carried there.
+        if (patient.bedId === 0 && currentTile >= 0 && !b.conscious) {
+          const roofed = sink.byKey(carryKey)?.data['bedTile'];
+          if (typeof roofed === 'number' && sink.byKey(carryKey)?.data['lifted'] === true) bedTile = roofed;
+          else if (ctx.readers.map.isOutdoor(currentTile)) bedTile = roofTile(ctx.readers, patientId);
+        }
         // A carry of an older save, worked at the bed, is made again.
         if (typeof sink.byKey(carryKey)?.workTile === 'number') sink.cancelKey(carryKey, 'remade');
         const carry = sink.byKey(carryKey);

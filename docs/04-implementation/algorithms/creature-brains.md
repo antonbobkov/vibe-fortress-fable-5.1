@@ -49,7 +49,7 @@ select(id):
   shelterSince = shelterLeft = absent                          // not in shelter: no stretch
   if health.isPatient(id) and (civ or not hostileInSight(id)):
      if criticalHungerOrThirst(id) and not awaitsBandage(id) and startActivity(that need): return   // the patient nobody feeds eats for itself
-     b.behavior = 'patient'; goal = bedTile(id) or stay; return   // a soldier on duty fights on while a hostile is in sight; stay while awaitsBandage(id) (combat-and-health.md: a bleeding patient is bandaged where it lies)
+     b.behavior = 'patient'; goal = bedTile(id), or for a soldier outdoors with no bed roofTile(id) (T-1606), or stay; return   // a soldier on duty fights on while a hostile is in sight; stay while awaitsBandage(id) (combat-and-health.md: a bleeding patient is bandaged where it lies)
   crit = highest need over its critical threshold
   if crit:                                                      startNeed(id, crit); if watchSince: watchLeft = true; return   // interrupts jobs
   if combat.onDuty(id):
