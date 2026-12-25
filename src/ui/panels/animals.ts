@@ -300,7 +300,10 @@ export class AnimalsPanel {
   startName(ctx: PanelContext): void {
     this.capEditor = null;
     this.trainChoice = null;
-    this.name.value = ctx.readers.entities.get(this.selected(ctx), C.Creature)?.name ?? '';
+    // T-1677: one with no name of its own begins empty, not with its species.
+    const creature = ctx.readers.entities.get(this.selected(ctx), C.Creature);
+    const def = ctx.readers.of<AnimalsReader>('08').def(creature?.species ?? 0);
+    this.name.value = named(creature?.name ?? '', def) ? creature?.name ?? '' : '';
     this.name.focused = true;
   }
   finishName(ctx: PanelContext): Command | null {
@@ -462,7 +465,8 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
   const chosen = panel.tab === 0 ? groups[Math.min(panel.list.selected, groups.length - 1)] : undefined;
   // The picker is for the selected row's animals: another row chosen closes it.
   if (panel.pastureChoice.animalId !== 0 && !(chosen ?? []).includes(panel.pastureChoice.animalId)) panel.pastureChoice.close();
-  const detail = chosen === undefined ? [] : wrapText(tameDetail(ctx, r, chosen), width, 2);
+  const unarmed = panel.tab === 1 && groups.length > 0 && ctx.readers.has('09') && !ctx.readers.of<ForagingReader>('09').armed();
+  const detail = unarmed ? wrapText(str.get('ui.animals.hunt_why'), width, 2) : chosen === undefined ? [] : wrapText(tameDetail(ctx, r, chosen), width, 2);
   // A bleeding row's words are drawn in the alert colour.
   const detailFg = chosen !== undefined && hurtLevel(ctx.readers, chosen[0] ?? 0) === 2 ? s.theme.alert : s.theme.dim;
   // `[p]`'s picker takes the actions' place, with a row for each choice, its prompt and its keys.
@@ -484,7 +488,7 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
       if (tame === undefined) {
         const count = r.bySpecies(creature?.species ?? 0, true).filter((other) => creatureShown(ctx.readers, other)).length;
         const hunt = ctx.readers.has('09') && ctx.readers.of<ForagingReader>('09').isHuntable(creature?.species ?? 0);
-        return [`${species} ×${count}`, str.get(hunt ? 'ui.animals.hunt_on' : 'ui.animals.hunt_off'), wildWhere(ctx, id), wildDoing(ctx, r, id)];
+        return [`${species} ×${count}`, str.get(!hunt ? 'ui.animals.hunt_off' : ctx.readers.of<ForagingReader>('09').armed() ? 'ui.animals.hunt_on' : 'ui.animals.hunt_unarmed'), wildWhere(ctx, id), wildDoing(ctx, r, id)];
       }
       // A wounded row starts with the status bar's wounded mark, where no cut reaches it.
       const mark = hurtLevel(ctx.readers, id) > 0 ? str.get('ui.animals.hurt_mark') : '';

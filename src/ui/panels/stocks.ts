@@ -25,7 +25,7 @@ import { categoryIcon, itemIcon, type IconCell } from './building';
 import { stocksCategory, treeCategory } from '../stock-category';
 import { graphics, listIcons } from './gfx';
 import { ArtifactTab, drawArtifactTab, drawStocksTabs } from './stocks-artifacts';
-import { ageNote, agedMaterial, capitalize, corpseWhose, enchantedName, listText, remainsWhose, rotText, wrapHang } from '../messages';
+import { ageNote, agedMaterial, capitalize, corpseWhose, dishName, enchantedName, listText, remainsWhose, rotText, wrapHang } from '../messages';
 import { cageArtifacts, creatureInCage } from '../full-cages';
 import { creatureNameOf } from '../creature-name';
 import { TICKS_PER_DAY } from '@core/constants';
@@ -265,7 +265,7 @@ export class StocksPanel {
     for (const id of stacks) {
       const rec = it.get(id);
       // 13 § Corpses: a corpse's row says whose it is ("goblin warrior ×1"), not its stand-in material.
-      const plain = rec === undefined ? '?' : corpseWhose(ctx, id) ?? remainsWhose(ctx, id) ?? ctx.registry.table<{ id: string; name: string }>('materials').byIndex(rec.material)?.name ?? '?';
+      const plain = rec === undefined ? '?' : corpseWhose(ctx, id) ?? remainsWhose(ctx, id) ?? (rec.rotStage === 2 ? dishName(ctx.readers, id) : null) ?? ctx.registry.table<{ id: string; name: string }>('materials').byIndex(rec.material)?.name ?? '?';
       // 13 § Aging in a cellar: an aged stack names its stage and its years ("aged bellwine ×20 (aged, 1 year in the cellar)").
       const material = agedMaterial(ctx.strings, plain, rec?.age);
       const note = rec === undefined ? '' : ageNote(ctx.strings, ctx.registry, rec, rec.containerId === 0 ? undefined : it.get(rec.containerId));

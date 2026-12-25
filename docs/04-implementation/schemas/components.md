@@ -102,6 +102,7 @@ interface Item { type: Idx<ItemTypeDef>; material: Idx<MaterialDef>; quality: Qu
                  stone?: Idx<MaterialDef> /* the gem set in a channel (25); absent: none */;
                  stoneSplit?: true /* a channel whose stone split at its holder's death (13 § Corpses); absent: no */;
                  enchant?: ItemEnchant /* the stone set in a weapon, armor piece or ammunition (25); absent: none */;
+                 dish?: Idx<ItemTypeDef> /* rotten food that was a meal: its type before it rotted (13 § Rot); absent: no dish */;
                  seasoned?: Idx<MaterialDef>[] /* a meal's seasonings, ascending (12 § Operation); absent: none */;
                  stuffing?: Idx<MaterialDef> /* a `stuffed` item's stuffing, the material of its last input (12 § Operation); absent: none */;
                  cellarDays?: number /* days aged in a working cellar toward the next stage (13 § Aging in a cellar); absent: 0 */;

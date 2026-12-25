@@ -230,6 +230,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     this.racksRef = new RackStore(store, () => (readers.has('06') ? readers.of<{ state(): string }>('06').state() : null));
     const racks = this.racksRef;
     this.candlesRef = new CandleStore(store);
+    this.candlesRef.ordersNeed = (types) => (readers.has('12') ? readers.of<{ ordersNeed(types: readonly number[]): number }>('12').ordersNeed(types) : 0);
     this.tombsRef = new TombKeeper(this.zones, store, (filter) =>
       readers.has('13') ? readers.of<{ countAvailable(f: Record<string, unknown>): number }>('13').countAvailable(filter) : 0);
     const buildProducer = store.producer();

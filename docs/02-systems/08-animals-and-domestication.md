@@ -185,6 +185,8 @@ An unconscious tame animal (17) lies where it is until it wakes (22 § Movement 
 - Draws: the collector's and the passers-by's on this system's stream, made only where a hive is: a fortress with no hive draws as before.
 - The farmer's workshop turns 1 `honeycomb` into 1 `honey` and 1 `beeswax` (`press_honeycomb`, 12). Honey is an ingredient, brews mead and dresses wounds (17 § Patients and hospitals); beeswax is a trade good until candles come.
 
+A hive that has stood `HIVE_EMPTY_DAYS` (10; 24 § Constants) outside winter with no comb and fewer than `HIVE_FLOWERS_MIN` flowers is told once in the log: "Beehive #1 has stood 10 days without a comb: 2 flowers within 6 tiles, and bees need 3. Move it to a meadow." (`announce.hive_empty`, a note; T-1677). A comb or enough flowers starts the count again.
+
 ### Slaughter
 
 `MarkSlaughter { animalId }` sets a flag; the `slaughter` job (labor `butchery`, skill `butchery`) leads the animal to a butcher's workshop and kills it there (no combat; the animal becomes a corpse item at the workshop): it dies by 17's death with the cause `slaughter` and no killer, so its `CreatureDied` carries every field a death carries (its name among them, for the line "Moss has been slaughtered."), marked `noCorpse`, and this system makes the corpse itself and emits `CorpseCreated`. An animal whose death is already on its way that tick dies of that instead; 09 produces the butcher job for that corpse. Slaughter saves an optional `juvenile` marker on the corpse. Juvenile meat is `max(1, floor(adultMeat / 2))`; every other yield uses the species' full size. Animals marked while assigned to a pasture leave the pasture with the butcher. War and hunting animals cannot be marked while assigned to a dwarf.

@@ -711,6 +711,9 @@ export function stolenOf(strings: Strings, registry: Registry, fields: Readonly<
   const materialId = fields['material'];
   const material = typeof materialId === 'string' && materialId !== '' ? registry.table<NamedRow>('materials').byId(materialId)?.name ?? '' : '';
   const n = typeof fields['count'] === 'number' && fields['count'] > 0 ? fields['count'] : 1;
+  // A dish by its own name, a rotten one too (T-1677).
+  const dish = fields['dish'];
+  if (typeof dish === 'string' && dish !== '') return { name: dish, plural: dish, n };
   return { name: materialItemName(material, row, 1), plural: materialItemName(material, row, 2), n };
 }
 

@@ -214,7 +214,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ColdMoved` | `id, tile, radius` | 18 § Great beasts (the rime wyrm has gone two tiles, or is gone: `tile` -1) | 05 (the cold round it) |
 | `SaplingSown` | `tile, id` | 18 § Great beasts (old root has walked ten tiles more) | 07 (a sapling, where one can stand) |
 | `CropEaten` | `tile, id[, how]` | 18 § Great beasts (a beast has eaten the ripe crop), 08 § Habits, herd_response (`how`: `trampled`, a tile a running herd has trodden) | 07 (pulls it) |
-| `ThiefSpotted` / `ThiefEscaped` | `id[, byId]` / `id, partyId, itemId, ownerId, itemType, material, count[, whose]` or `id, partyId, animalId, species` | 18 (`byId`, a lingerer that spotted the thief, § Stealth) | 13 (wealth), 15, ui |
+| `ThiefSpotted` / `ThiefEscaped` | `id[, byId]` / `id, partyId, itemId, ownerId, itemType, material, count[, whose, dish]` or `id, partyId, animalId, species` | 18 (`byId`, a lingerer that spotted the thief, § Stealth) | 13 (wealth), 15, ui |
 | `AmbushSprung` | `partyId` | 18 | 21, 25, ui |
 | `HostileSpawned` | `id, partyId` | 18 | 16 |
 | `MonsterSpawned` / `MonsterEmerged` | `id, cavern` / `ids[], tile` | 18 | ui; 25 (`MonsterEmerged`: the `deep` draughts) |

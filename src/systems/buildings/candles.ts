@@ -34,6 +34,9 @@ export interface StandView {
 export class CandleStore {
   private cache: { revision: number; tiles: Map<TileIndex, number> } | null = null;
 
+  /** The candles that work orders still need (12), which a stand leaves in stock. */
+  ordersNeed: (types: readonly number[]) => number = () => 0;
+
   constructor(private readonly store: BuildingStore) {}
 
   private typeId(b: Building): string {

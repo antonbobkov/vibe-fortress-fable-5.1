@@ -9,7 +9,7 @@ import type { MoverOptions } from '@core/pathfinding';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import type { Bedding, BuildingRow, BuildingStore, WantView } from './build';
 import type { DryingRow, HolderWantView, RackItemView, RackStore } from './racks';
-import { TALLOW, type CandleStore, type StandView } from './candles';
+import { CANDLE_STAND, TALLOW, type CandleStore, type StandView } from './candles';
 import type { RoomStore, RoomScore, RoomDiagnostics } from './rooms';
 import type { ZoneStore } from './zones';
 import type { BurialStore, MemorialDead, MemorialSoon, RemainsOrder, SlabCut, StrangerHeld } from './burial';
@@ -396,7 +396,11 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
       if (b === undefined || b.state !== 'built') return [];
       if (racks !== null && racks.isRack(b)) return racks.wants(id);
       // A want counts units: a stack of candles brought to a stand is that many candles (a bed's bedding is one).
-      return (buildings.row(b.type).wants ?? []).map((w) => ({ types: buildings.typesOf(w.match), count: buildings.wantCount(b, w), units: true }));
+      return (buildings.row(b.type).wants ?? []).map((w) => {
+        const types = buildings.typesOf(w.match);
+        const leave = buildings.row(b.type).id === CANDLE_STAND ? candles?.ordersNeed(types) ?? 0 : 0;
+        return { types, count: buildings.wantCount(b, w), units: true, ...(leave > 0 ? { leave } : {}) };
+      });
     },
     dryingRows: () => racks?.rows() ?? [],
     rackDrying: (id) => {

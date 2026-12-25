@@ -19,10 +19,11 @@ import type { Registry } from '@core/registry';
 import type { AnnouncementSpec } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { AnimalsReader } from '@systems/animals';
+import { HIVE_FLOWERS_MIN, HIVE_FLOWER_RADIUS } from '@systems/animals/constants';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
-import { HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MIASMA_PLACES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS, LIGHTNING_PLACE_RADIUS } from './constants';
+import { HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MIASMA_PLACES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS, LIGHTNING_PLACE_RADIUS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { artifactFrom } from './panels/look-artifact';
 import { dayWords, deadNames, grantedWords, lingererTile, seekParams } from './panels/look-lingerer';
@@ -2446,11 +2447,12 @@ export class AnnouncementLog {
     if ((food - n) * HINT_FOOD_DAYS_PER_ITEM >= population * DAYS_PER_SEASON) {
       const since = this.lastOf('announce.rot_surplus');
       if (since !== null && tick - since < ROT_SURPLUS_NOTE_DAYS * TICKS_PER_DAY) return null;
-      const days = Math.floor((food * HINT_FOOD_DAYS_PER_ITEM) / population);
+      // T-1677: what rots later is not eaten either, so the days are those the stores feed the hall, not their units.
+      const days = Math.floor(foodLasts(readers));
       // From autumn on, a stock is too much only when it outlasts the winter, when no field grows, and the season its crops need.
       const { season, dayOfSeason } = readers.calendar;
       const winter = season >= 2 ? (4 - season) * DAYS_PER_SEASON - dayOfSeason : 0;
-      const over = (food - n) * HINT_FOOD_DAYS_PER_ITEM >= population * (DAYS_PER_SEASON + winter);
+      const over = days >= DAYS_PER_SEASON + winter;
       const key = harvested && over ? 'announce.rot_surplus' : 'announce.rot_surplus_unfarmed';
       // Both wordings are one note, keyed as the surplus note, so either keeps the other back.
       const note = this.append('note', this.strings.get(key, { n, days: ROT_ALERT_DAYS, food, eating: days }), tick, tile >= 0 ? tile : undefined, undefined, 'announce.rot_surplus');
@@ -2485,10 +2487,37 @@ export class AnnouncementLog {
       if (outlook === null || outlook.days === null || outlook.days >= PASTURE_BARE_WARN_DAYS) continue;
       const spare = sparePasture(readers, zoneId);
       const params = { pasture: zoneName(env, zoneId), days: outlook.days, n: outlook.grazers, grass: outlook.grass };
-      const key = spare === null ? 'announce.pasture_bare' : 'announce.pasture_bare.spare';
+      const key = `announce.pasture_bare${outlook.days < 1 ? '.now' : ''}${spare === null ? '' : '.spare'}`;
       const text = this.strings.get(key, spare === null ? params : { ...params, spare: zoneName(env, spare.zoneId), spareGrass: spare.grass });
       const zone = readers.of<BuildingsReader>('14').zone(zoneId);
       out.push(this.appendStanding('alert', text, tick, zone?.tiles[0], undefined, key));
+    }
+    return out;
+  }
+
+  /**
+   * 08 § Hives (T-1677): the caller asks once a day, on `DayPassed`. A hive that has stood `HIVE_EMPTY_DAYS` out of the
+   * winter with no comb and too few flowers is told once, with how many it has. `told` is `UiState.onceTold`: the day
+   * a hive was first seen so (`hive:<id>:<day>`), then that it was told (`hive:<id>`).
+   */
+  hiveAlerts(readers: ReaderSet, told: string[], tick: number): Announced[] {
+    if (!readers.has('08') || !readers.has('14') || readers.calendar.season === 3) return [];
+    const animals = readers.of<AnimalsReader>('08');
+    const day = dayIndexOf(tick);
+    const out: Announced[] = [];
+    for (const id of animals.hives()) {
+      if (told.includes(`hive:${id}`)) continue;
+      const mark = told.findIndex((t) => t.startsWith(`hive:${id}:`));
+      const flowers = animals.hiveFlowers(id);
+      if (flowers >= HIVE_FLOWERS_MIN || animals.hiveCombs(id) > 0) { if (mark >= 0) told.splice(mark, 1); continue; }
+      if (mark < 0) { told.push(`hive:${id}:${day}`); continue; }
+      const days = day - Number((told[mark] as string).split(':')[2]);
+      if (days < HIVE_EMPTY_DAYS) continue;
+      told[mark] = `hive:${id}`;
+      const env = { readers, registry: this.registry, strings: this.strings };
+      const focus = entityTile(readers, id) ?? undefined;
+      const text = this.strings.get('announce.hive_empty', { hive: buildingName(env, id), days, n: flowers, r: HIVE_FLOWER_RADIUS, min: HIVE_FLOWERS_MIN });
+      out.push({ line: this.append('note', text, tick, focus, undefined, 'announce.hive_empty'), severity: 'note', focus });
     }
     return out;
   }
@@ -3167,16 +3196,24 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** 13 § Rot: the fortress's edible units feed its dwarves a season or more (`HINT_FOOD_DAYS_PER_ITEM` dwarves a unit a day). */
-export function foodSurplus(readers: ReaderSet): boolean {
-  if (!readers.has('13') || !readers.has('10')) return false;
+/**
+ * 13 § Rot: the days the fortress's food feeds its dwarves (`HINT_FOOD_DAYS_PER_ITEM` dwarves a unit a day),
+ * eaten in the order it rots: what is not eaten by the day it rots feeds nobody.
+ */
+export function foodLasts(readers: ReaderSet): number {
+  if (!readers.has('13') || !readers.has('10')) return 0;
   const population = readers.of<{ population(): number }>('10').population();
-  if (population <= 0) return false;
+  if (population <= 0) return 0;
   const items = readers.of<ItemsReader>('13');
-  let food = 0;
+  const stacks: { count: number; until: number }[] = [];
   for (const id of readers.entities.with(C.Item)) {
     const it = items.get(id);
-    if (it !== undefined && it.rotStage < 2 && (it.flags & ItemFlag.Merchant) === 0 && items.def(it.type)?.edible === true) food += it.count;
+    if (it !== undefined && it.rotStage < 2 && (it.flags & ItemFlag.Merchant) === 0 && items.def(it.type)?.edible === true) stacks.push({ count: it.count, until: (items.rotOutlook(id)?.toRot ?? Infinity) / TICKS_PER_DAY });
   }
-  return food * HINT_FOOD_DAYS_PER_ITEM >= population * DAYS_PER_SEASON;
+  return stacks.sort((a, b) => a.until - b.until).reduce((day, s) => Math.max(day, Math.min(s.until, day + (s.count * HINT_FOOD_DAYS_PER_ITEM) / population)), 0);
+}
+
+/** 13 § Rot: the fortress's food feeds its dwarves a season or more before it rots. */
+export function foodSurplus(readers: ReaderSet): boolean {
+  return foodLasts(readers) >= DAYS_PER_SEASON;
 }

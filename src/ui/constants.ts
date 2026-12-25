@@ -101,6 +101,8 @@ export const HERD_WINTER_NOTE_DAYS = 20;
 
 /** 13 § Rot, the alert before food rots: with a surplus (a season's eating left after the rot) it is a note, at most once in this many days. */
 export const ROT_SURPLUS_NOTE_DAYS = 7;
+/** 08 § Hives: days a hive stands empty for want of flowers before the log says why. */
+export const HIVE_EMPTY_DAYS = 10;
 
 export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = Object.freeze({
   'announce.rot_soon': [],
@@ -117,6 +119,8 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.pasture_bare': ['pasture'],
   'announce.fishing_no_path': ['zone'],
   'announce.pasture_bare.spare': ['pasture'],
+  'announce.pasture_bare.now': ['pasture'],
+  'announce.pasture_bare.now.spare': ['pasture'],
   'announce.unburied': [],
   'announce.unburied.few': [],
   'announce.unburied.free': [],
