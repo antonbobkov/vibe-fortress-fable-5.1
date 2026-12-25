@@ -17,7 +17,7 @@ import type { Edge, EntityId, Tick } from '@core/types';
 import type { WeatherReader } from '@systems/weather/reader';
 import { MARKED, markDwarf } from './beast-marked';
 import { byNight, duskOf } from './beast-nights';
-import { BEAST_RENOWN_MIN, FIRST_ROLL_DAYS } from './constants';
+import { BEAST_HERD_TICKS, BEAST_RENOWN_MIN, FIRST_ROLL_DAYS } from './constants';
 import { isAtEdge } from './ai';
 import { findEdgeTiles } from './parties';
 import { risingRows } from './risings';
@@ -199,6 +199,17 @@ export function beastVisitOver(state: BeastState, visit: BeastVisitRecord, hall:
   state.nextTick = Math.max(state.nextTick, state.restUntil);
   state.last = visit.species;
   (state.visits ??= []).push(visit);
+}
+
+/** Whether a beast that takes animals (`livestock`) is on the map, or due within `BEAST_HERD_TICKS`. */
+export function beastAfterHerd(state: BeastState | null, entities: EntityStore, tick: Tick, registry: Registry): boolean {
+  const hunts = (species: string): boolean => greatBeastRow(registry, species)?.livestock !== undefined;
+  const coming = state?.coming;
+  if (coming !== undefined && coming.arrivalTick - tick <= BEAST_HERD_TICKS && hunts(coming.species)) return true;
+  return entities.with(C.Party).some((id) => {
+    const P = entities.get(id, C.Party);
+    return P?.beast !== undefined && P.state !== 'gone' && hunts(P.beast.species);
+  });
 }
 
 /** What the player may know of the great beasts (18 § Player-facing behavior): never a date. */

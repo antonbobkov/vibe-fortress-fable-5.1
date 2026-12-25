@@ -158,6 +158,10 @@ export interface TameHost extends BrainHost {
   brokeOut(zoneId: EntityId, animalId: EntityId, ctx: TickContext): void;
   /** T-1355, *Resting*: the pasture's grass is under its rest mark, so its grazers that are out stay out. */
   pastureResting(zoneId: EntityId, tick: Tick): boolean;
+  /** *Kept in*: a great beast that takes animals is here, or due within the day (18). */
+  beastAfterHerd?(tick: Tick): boolean;
+  /** How long an animal has been starving, in ticks; 0 for one that is not. */
+  starvedFor?(animalId: EntityId, tick: Tick): Tick;
 }
 
 export function tameOf(host: BrainHost, id: EntityId): Tame | undefined {
@@ -257,6 +261,12 @@ export function pastureSide(host: BrainHost, id: EntityId): TileIndex {
   return walking >= 0 && walking !== at ? walking : at;
 }
 
+/** A pasture with no tile under the open sky. */
+function underRoof(host: TameHost, zoneId: EntityId): boolean {
+  const tiles = host.pastureTiles(zoneId);
+  return tiles.length > 0 && tiles.every((t) => !host.map.hasFlag(t, TileFlag.Outdoor));
+}
+
 /** One think of a tame animal. */
 export function thinkTame(host: TameHost, ctx: TickContext, id: EntityId, t: Tame): Tame {
   const next: Tame = { ...t, lastProductTick: { ...t.lastProductTick } };
@@ -349,13 +359,17 @@ export function thinkTame(host: TameHost, ctx: TickContext, id: EntityId, t: Tam
   // back to its rest mark, and leaves the pasture's grass alone meanwhile (`grazeSkipped`), so the few
   // tufts it regrows from are not eaten as they come; before the hall as after it, but a starving one is not
   // held out before the hall, where no grazing ground promises grass outside: it eats what the pasture regrows.
+  // *Kept in*: from a pasture under a roof none goes out to a beast that would take it, hungry or not, until half
+  // the days it can starve are over; one that is out goes in.
+  const kept = grazer && next.pastureId !== 0 && host.beastAfterHerd?.(ctx.tick) === true && (host.starvedFor?.(id, ctx.tick) ?? 0) < STARVE_TICKS / 2 &&
+    underRoof(host, next.pastureId);
   const hasGround = host.grazeGround() >= 0;
   const starving = next.condition >= CONDITION_MAX;
   // Out or in by where it is going (T-1380, `pastureSide`), so a walk over the pasture's edge is not turned back.
   const outside = grazer && next.pastureId !== 0 && !host.pastureTiles(next.pastureId).includes(pastureSide(host, id));
-  const resting = outside && (hasGround || !starving) && host.pastureResting(next.pastureId, ctx.tick);
+  const resting = !kept && outside && (hasGround || !starving) && host.pastureResting(next.pastureId, ctx.tick);
   const leaves = starving || (next.condition > CONDITION_EAT_ABOVE && hasGround);
-  const brokeOut = !resting && grazer && next.pastureId !== 0 && (leaves || outside) &&
+  const brokeOut = !kept && !resting && grazer && next.pastureId !== 0 && (leaves || outside) &&
     grassForTame(host, id, next, ctx.tick) < 0 && shrubForTame(host, id, next, ctx.tick) < 0;
   if (brokeOut) host.brokeOut(next.pastureId, id, ctx);
   // What it grazes by: its own Tame, or with no pasture while it is out.

@@ -283,6 +283,8 @@ export const BEAST_ALIGHT_TICKS = 200;
 /** 18 § Great beasts, The rime wyrm: how far its cold reaches, the tiles it goes before 05 hears of it, the °C at which its cold slows whoever stands in it, by what percent, how much longer it takes between two blows, and for how long. */
 export const BEAST_CHILL_RADIUS = 8;
 export const BEAST_CHILL_MOVES = 2;
+/** How far from the hearth the rime wyrm lies by water the hall has no well or fishing zone at (*unmeasured*). */
+export const BEAST_WATER_REACH = 30;
 export const BEAST_COLD_C = -20;
 export const BEAST_COLD_SLOW = 30;
 export const BEAST_COLD_NUMB = 100;
@@ -294,6 +296,8 @@ export const BEAST_BED_RADIUS = 8;
 /** 18 § Great beasts, The black hound: how near its dwarf it comes out of the dark, and how long before dusk the player is told again whom it wants. */
 export const BEAST_SPRING_TILES = 6;
 export const BEAST_MARK_HOURS = 3;
+/** 18 § Great beasts: how long before a beast that takes animals comes a herd is kept in under a roof (08; *unmeasured*). */
+export const BEAST_HERD_TICKS = 1200;
 export const BEAST_BED_STONES = 3;
 export const BEAST_BURN_SIDE = 5;
 export const BEAST_BURN_TICKS = 100;

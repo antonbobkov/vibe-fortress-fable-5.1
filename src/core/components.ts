@@ -654,6 +654,8 @@ export interface BeastVisit {
   alight?: Tick;
   /** One that chills: the tile 05 has its cold at; absent: none yet. */
   cold?: TileIndex;
+  /** One that lies by the water: where, -1 for the gate; absent: not chosen yet. */
+  lair?: TileIndex;
   /** One that comes for a dwarf: whom, and that the player has been told they are where it can come at them. */
   marked?: EntityId;
   markOut?: true;

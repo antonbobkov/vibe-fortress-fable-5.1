@@ -113,7 +113,7 @@ import {
 } from './caverns';
 import { raiseKeeper, rouseKeeper, settleKeeper } from './barrow-keeper';
 import { handleRisingsHour } from './risings';
-import { BEAST_KIND, BEAST_STREAM, beastDay, beastOutlook, beastVisitOver, seasonCount, takesSeason, type BeastHall, type BeastState } from './beast-schedule';
+import { BEAST_KIND, BEAST_STREAM, beastAfterHerd, beastDay, beastOutlook, beastVisitOver, seasonCount, takesSeason, type BeastHall, type BeastState } from './beast-schedule';
 import { beastDived, watchBeastFires } from './beast-air';
 import { beastCatches } from './beast-root';
 import { markedAway, markedHour, markedOut } from './beast-marked';
@@ -331,6 +331,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       (partyId) => this.pendingSpawns.filter((s) => s.partyId === partyId).length,
       (now) => openHall.get(ctx.world.calendar.tick, now),
       () => markedOut(this.beasts, ctx.readers, ctx.world),
+      () => beastAfterHerd(this.beasts, ctx.world.entities, ctx.world.calendar.tick, ctx.registry),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     ctx.register.announcement('ThreatWarning', {

@@ -699,8 +699,9 @@ export class AnnouncementLog {
     params['animal'] = own ? creature.name : capitalize(this.strings.get('ui.creature.the_species', { species: (row?.name ?? this.strings.get('ui.creature.unknown_animal')).toLowerCase() }));
     const pasture = typeof id === 'number' && readers.has('08') ? readers.of<AnimalsReader>('08').pastureOf(id) : 0;
     const feed = pasture === 0 ? null : pastureFeed(readers, pasture);
-    // A pasture with grass to spare is named, so the player can move the herd there.
-    const spare = sparePasture(readers, pasture);
+    // A pasture with grass to spare is named, so the player can move the herd there; not while a beast would take it (18).
+    const hunted = readers.has('18') && readers.of<ThreatsReader>('18').beastAfterHerd?.() === true;
+    const spare = hunted ? null : sparePasture(readers, pasture);
     if (spare !== null) {
       params['spare'] = zoneName({ readers, strings: this.strings }, spare.zoneId);
       params['grass'] = spare.grass;

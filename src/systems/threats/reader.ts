@@ -125,6 +125,8 @@ export interface ThreatsReader {
   mist(): MistSeen | null;
   /** 18 § Great beasts: what the player may know of them. */
   beasts(): BeastOutlook | null;
+  /** 18 § Great beasts: whether one that takes animals is on the map, or due within `BEAST_HERD_TICKS` (08 keeps herds in under a roof). */
+  beastAfterHerd(): boolean;
   /** 18 § The black hound: whether the dwarf a beast comes for is where it could come at them now, with no door between; null for a beast that wants none, or no beast. */
   markedOut(): boolean | null;
   /** 18 § Great beasts: the hidden great beasts that show their two eyes, ascending; never another hidden foe. */
@@ -160,12 +162,14 @@ export function makeThreatsReader(
   getStillToCome?: (partyId: EntityId) => number,
   getOpenHall?: (now: boolean) => OpenHall | null,
   getMarkedOut?: () => boolean | null,
+  getBeastAfterHerd?: () => boolean,
 ): ThreatsReader {
   return {
     dueWithin: (days) => getDue?.(days) ?? [],
     mist: () => getMist?.() ?? null,
     beasts: () => getBeasts?.() ?? null,
     hiddenEyes: () => getHiddenEyes?.() ?? [],
+    beastAfterHerd: () => getBeastAfterHerd?.() ?? false,
     markedOut: () => getMarkedOut?.() ?? null,
     openHall: (now = false) => getOpenHall?.(now) ?? null,
     activeParties: () => {

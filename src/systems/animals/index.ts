@@ -218,6 +218,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   /** T-1346: each pasture whose grazers broke out, and the season (year × 4 + season) its line went out. */
   readonly brokeOutAnnounced = new Map<EntityId, number>();
   private readonly lastTameThink = new Map<EntityId, number>();
+  /** 18's answer of the tick: whether a great beast is after the herd (derived, not saved). */
+  private herdBeast = { tick: -1, near: false };
   /** `08` § Bat roosts: each roost's drop tile, in generation order (its index is its place here). */
   readonly roosts: TileIndex[] = [];
   /** `08` § Fliers: the roosts (by index) whose colony has come. */
@@ -573,6 +575,11 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
         }
         return -1;
       },
+      beastAfterHerd: (tick) => {
+        if (this.herdBeast.tick !== tick) this.herdBeast = { tick, near: this.readers.has('18') && this.readers.of<{ beastAfterHerd?(): boolean }>('18').beastAfterHerd?.() === true };
+        return this.herdBeast.near;
+      },
+      starvedFor: (animalId, tick) => tick - (this.starvingSince.get(animalId) ?? tick),
       pastureResting: (zoneId, tick) => this.pastureRest(zoneId, tick).resting,
       brokeOut: (zoneId, animalId, ctx) => {
         const calendar = this.readers.calendar;

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import { TileKind } from '@core/map3d';
-import { beastComes, beastHall, HALL, YARD, Z } from '../../scenarios/beast-arena';
+import { beastComes, beastHall, beastState, HALL, YARD, Z } from '../../scenarios/beast-arena';
 
 describe('the roc (18 § Great beasts)', () => {
   it('let be: an animal a day, pastured before wild, four in all, and nobody hurt', () => {
@@ -36,4 +36,18 @@ describe('the roc (18 § Great beasts)', () => {
     expect(w.map.kindAt(w.movement.tileOf(beast.id))).toBe(TileKind.Open);
     expect(hits()).toBe(1);
   }, 60_000);
+
+  it('a herd penned under a roof stays in, hungry, while it is due within the day or here, and it leaves with nothing', () => {
+    const { w, goats } = beastHall({ seed: 't1572-roc-in', dwarves: 2, goats: 3, larder: 40, locked: false });
+    const tiles = [0, 1, 2, 3, 4, 5].map((k) => w.index(HALL.x + 6 + k, HALL.y + 1, Z));
+    const zoneId = w.zone('pasture', tiles);
+    for (const animalId of goats) w.game.world.applyCommand({ type: 'AssignPasture', animalId, zoneId });
+    beastState(w).beasts = { nextTick: Number.MAX_SAFE_INTEGER, coming: { species: 'roc', edge: 'n', arrivalTick: w.tick + TICKS_PER_DAY } };
+    w.until(() => w.events('BeastLeft').length > 0, 10 * TICKS_PER_DAY);
+    expect(w.events('BeastLeft')[0]).toMatchObject({ species: 'roc', took: [] });
+    expect(goats.every((id) => w.game.world.entities.alive(id))).toBe(true);
+    expect(w.events('PastureBrokenOut')).toHaveLength(0);
+    // With the roc gone they go out for grass again.
+    w.until(() => w.events('PastureBrokenOut').length > 0, TICKS_PER_DAY);
+  }, 120_000);
 });
