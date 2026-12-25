@@ -266,6 +266,23 @@ describe('T-556 bat roosts', () => {
     expect(itemsOf(w, 'guano').length).toBe(0);
   });
 
+  it('a roost on a cavern\'s lowest floor, one level under the band, has its colony too: the bats go by the air they hang in', () => {
+    for (const tier of [1, 2]) {
+      const z = CAVERN_BANDS[tier]![0] - 1;
+      const w = arena(`t556-roost-low-${z}`);
+      const drop = w.index(20, 20, z);
+      w.carve(drop, TileKind.Floor);
+      w.carve(w.index(20, 20, z + 1), TileKind.Open);
+      expect(roostCeilingOver(w.map, drop)).toBe(true);
+      w.discover(drop);
+      w.animals.roosts.push(drop);
+      w.step(60);
+      const bats = w.events('AnimalSpawned').filter((e) => e['species'] === 'cave_bat').length;
+      expect(bats).toBeGreaterThanOrEqual(tier === 1 ? 3 : 2);
+      expect(bats).toBeLessThanOrEqual(tier === 1 ? 6 : 4);
+    }
+  });
+
   it('the first dwarf near a discovered roost counts the bats, once; the roosts and the note survive a load', () => {
     const w = arena('t556-found');
     const drop = w.index(20, 20, Z);
