@@ -155,14 +155,17 @@ export function middleOf(show: TaleShow): TilePoint | null {
   return { x: on.reduce((sum, p) => sum + p.x, 0) / on.length, y: on.reduce((sum, p) => sum + p.y, 0) / on.length, z };
 }
 
-export type Doing = 'fighting' | 'down' | 'carried' | 'dead' | 'standing' | 'carrying' | 'gone';
+export type Doing = 'fighting' | 'down' | 'carried' | 'dead' | 'standing' | 'carrying' | 'taken' | 'gone';
 
 /** What one of the party is doing now: `by`, who carries it, or whom it carries, or the foe. */
 export function doingOf(show: TaleShow, id: EntityId): { readonly doing: Doing; readonly by?: EntityId } {
   const { readers, tick, result } = show;
   if (!readers.entities.alive(id)) return { doing: 'dead' };
   const here = at(readers, id);
-  if (here === null) return { doing: 'gone' };
+  if (here === null) {
+    const bound = (result?.moments ?? []).filter((m) => (m.kind === 'taken' || m.kind === 'freed') && m.who === id && m.at <= tick).pop();
+    return { doing: bound?.kind === 'taken' ? 'taken' : 'gone' };
+  }
   // One who is carried is where his bearer is, or a step behind.
   const lifts = (result?.moments ?? []).filter((m) => m.kind === 'lifted' && m.at <= tick);
   const together = (who: EntityId, by: EntityId): boolean => {

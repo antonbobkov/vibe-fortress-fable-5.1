@@ -209,6 +209,9 @@ export function buildGround(ground: PocketInput['ground'], registry: Registry): 
 
 // ---------- the fight ----------
 
+/** The most any need of the party grows to at a place: less than any that a dwarf stops for (10 § Needs). */
+const POCKET_NEED_MOST = 50;
+
 export class Pocket {
   readonly game: HeadlessGame;
   readonly input: PocketInput;
@@ -415,6 +418,11 @@ export class Pocket {
   private step(): void {
     this.game.step(1);
     const { entities } = this.game.world;
+    // A need that grows on them on a long day never comes over them: nobody lies down to sleep on the way out.
+    for (const id of this.people) {
+      const needs = entities.get(id, C.Needs) as Record<string, number> | undefined;
+      if (needs !== undefined) for (const need of Object.keys(needs)) needs[need] = Math.min(POCKET_NEED_MOST, needs[need] as number);
+    }
     for (const id of [...this.conduct.asleep]) {
       if (entities.alive(id) && entities.get(id, C.Hostile)?.behaviorState !== 'asleep') this.conduct.wake(id, this.nearest(id));
     }
