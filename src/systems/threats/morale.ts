@@ -73,7 +73,6 @@ export function countCasualty(P: Party, H: Hostile, kind: Casualty, tick: Tick, 
   shake(P, -((weight - counted) * 10) / size);
 }
 
-
 /** A trap that does not miss. One of the hall's own (`ownTrap`, 0 for any other) shakes a party that has heard of the gateway more, once a trap. */
 export function shakeByTrap(P: Party, ownTrap: EntityId = 0): void {
   const heard = P.wary === true && ownTrap !== 0 && P.trapsMet?.includes(ownTrap) !== true;

@@ -98,7 +98,7 @@ export const MORALE_CASUALTY = { fled: 5, down: 8, caged: 10, dead: 10 } as cons
 export const MORALE_CAPTAIN_LOST = 30;
 /** Morale a trap that springs on a member and does not miss costs. */
 export const MORALE_TRAP = 3;
-/** 18 § Morale: what a trap of the hall costs a party that has heard of its gateway, the first time it takes one of it (T-1580). */
+/** 18 § Morale: what a trap of the hall costs a party that has heard of its gateway, the first time it takes one of it. */
 export const MORALE_TRAP_HEARD = 10;
 /** Morale a hit from one of its own costs (a careless archer's arrow). */
 export const MORALE_OWN_FIRE = 2;
