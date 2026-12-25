@@ -34,17 +34,19 @@ The owner or the orchestrator has picked, and the arena of T-1574 shows the cost
 
 A and B are built. No pain makes a great beast faint ([17](../../02-systems/17-health-and-medicine.md) § Bleeding, pain, consciousness), and it turns for home by its blood alone ([18](../../02-systems/18-threats-monsters-and-raids.md) § Great beasts, `driven_off`). `test/unit/threats/t1581-beasts-bear-pain.test.ts` asks both of every great beast that has a `flee`.
 
-Measured in GitHub run 51689860073, 24 visits a case; the whole table is in 18 § Great beasts. Dwarves dead a visit, before and after:
+Measured in GitHub run 51689860073 (the drake in 51694974497), 24 visits a case; the whole table is in 18 § Great beasts. Dwarves dead a visit, before and after:
 
 | Squad | Hill giant | Hoard drake | Iron boar |
 |---|---|---|---|
-| five in iron, level 2 | none, now 2.8 | 1.8, now 1.8 | 1.1, now 1.3 |
-| five in iron, level 8, two marksdwarves | under 0.1, now 1.2 | 0.7, now 0.7 | 0.5, now 0.5 |
-| five in steel, level 10 | none, now 0.4 | 0.4, now 0.5 | 0.3, now 0.3 |
+| five in iron, level 2 | none, now 2.8 | 1.8, now 2.8 | 1.1, now 1.3 |
+| five in iron, level 8, two marksdwarves | under 0.1, now 1.2 | 0.7, now 1.0 | 0.5, now 0.5 |
+| five in steel, level 10 | none, now 0.4 | 0.4, now 1.1 | 0.3, now 0.3 |
 
 - **The giant** has armor 19 and flee 60, from 6 and 50. A trained squad in iron always sends him off or kills him, for a dwarf or so; an untrained one loses nearly three and fails in 5 of 24.
 - **He leaves at two fifths of his blood lost, not a third.** At a third (flee 67) an untrained squad did better, 2.3 dead.
 - **Armor 19 is near an edge.** At 22 iron no longer bites him; in a short local trial he then killed every squad in iron.
-- **The drake** has armor 15 and flee 88, from 18 and 20; **the boar** armor 8 and flee 82, from 13 and 12. Below 40 percent of its blood a creature faints, so a `flee` of 40 or less would never turn one.
-- **Both are now nearly always driven off, not slain,** since what turns them is a small loss of blood: the drake was slain in 1 of 144 fights, the boar in 12 of 144. They leave their remains that much more seldom.
-- **The drake is easier for a weak squad:** copper loses 1.5, from 3.6, and three in iron turn it in 20 of 24, from 3.
+- **The drake** has armor 15 and flee 62, from 18 and 20; **the boar** armor 8 and flee 82, from 13 and 12. Below 40 percent of its blood a creature faints, so a `flee` of 40 or less would never turn one.
+- **The boar is now nearly always driven off, not slain,** since what turns it is a small loss of blood: it was slain in 12 of 144 fights.
+- **The drake was first given flee 88,** and was slain in 1 of 144 fights, so its remains could hardly be won. Of 28 pairs of armor and flee tried after that, 15 and 62 came nearest: the steel squad with marksdwarves and a runecaster slays it in 9 of 24, five in steel in 6.
+- **What it costs the weak:** copper loses 2.6, from 3.6, and three in iron 2.8, from 3.0. Three in iron turn it in 8 of 24 and kill it in 3; where they turned it more often, steel slew it less.
+- **The drake's armor is near an edge too.** At 16 copper hardly bites it: that squad then loses 7 and the drake stays.

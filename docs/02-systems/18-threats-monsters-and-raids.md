@@ -180,18 +180,18 @@ It is **here** first. Every `BEAST_LOOK_TICKS` it looks over the ground it can w
 
 One struck on its way home goes on. Killed, it is `slain`: it leaves its remains ([creatures.md](../03-content/creatures.md) § Remains) and its `sack`, that many metal crafts and cut gems, each worth what the row says, on the tile where it fell. `BeastLeft` ends the visit, the rest begins, the visit goes into the record that the Threats panel reads, and the legend records `m_great_beast` the first time.
 
-Measured, 24 visits a case (`test/perf/t1571_beasts.test.ts`, GitHub run 51689860073). Let be, behind a shut door and behind an open one alike, nobody is hurt and no door broken. The hill giant, with 90 food, 90 drink and 4 goats in the yard, goes `sated` on the second day with 40 food, 40 drink and one goat. The drake, with 30 silver bars in the hall, and 6 more, 4 goats and a wooden workshop outside, stays its three days and takes the 6 bars (150 ☼), 3 goats and the workshop; the boar has its 36 crops on the third day and goes. Sent to kill them, with a kill order (slain, driven off, went by itself; dwarves dead a visit, and the most):
+Measured, 24 visits a case (`test/perf/t1571_beasts.test.ts`, GitHub run 51689860073; the fights with the drake, run 51694974497). Let be, behind a shut door and behind an open one alike, nobody is hurt and no door broken. The hill giant, with 90 food, 90 drink and 4 goats in the yard, goes `sated` on the second day with 40 food, 40 drink and one goat. The drake, with 30 silver bars in the hall, and 6 more, 4 goats and a wooden workshop outside, stays its three days and takes the 6 bars (150 ☼), 3 goats and the workshop; the boar has its 36 crops on the third day and goes. Sent to kill them, with a kill order (slain, driven off, went by itself; dwarves dead a visit, and the most):
 
 | Squad | Hill giant | Dead | Hoard drake | Dead | Iron boar | Dead |
 |---|---|---|---|---|---|---|
-| five in copper, level 2, three marksdwarves and a runecaster | 0, 0, 24 | 7.1, 9 | 0, 24, 0 | 1.5, 3 | 0, 24, 0 | 0.9, 2 |
-| three in iron, level 2 | 0, 0, 24 | 3.1, 5 | 1, 20, 3 | 1.8, 3 | 0, 24, 0 | 1.5, 3 |
-| five in iron, level 2 | 0, 19, 5 | 2.8, 7 | 0, 24, 0 | 1.8, 3 | 0, 24, 0 | 1.3, 3 |
-| five in iron, level 8, two marksdwarves | 4, 20, 0 | 1.2, 3 | 0, 24, 0 | 0.7, 2 | 0, 24, 0 | 0.5, 2 |
-| five in steel, level 10 | 23, 1, 0 | 0.4, 1 | 0, 24, 0 | 0.5, 2 | 2, 22, 0 | 0.3, 2 |
-| steel, with marksdwarves and a runecaster | 22, 2, 0 | 0.4, 1 | 0, 24, 0 | 0.4, 2 | 10, 14, 0 | 0.2, 2 |
+| five in copper, level 2, three marksdwarves and a runecaster | 0, 0, 24 | 7.1, 9 | 0, 24, 0 | 2.6, 4 | 0, 24, 0 | 0.9, 2 |
+| three in iron, level 2 | 0, 0, 24 | 3.1, 5 | 3, 8, 13 | 2.8, 5 | 0, 24, 0 | 1.5, 3 |
+| five in iron, level 2 | 0, 19, 5 | 2.8, 7 | 0, 24, 0 | 2.8, 4 | 0, 24, 0 | 1.3, 3 |
+| five in iron, level 8, two marksdwarves | 4, 20, 0 | 1.2, 3 | 0, 24, 0 | 1.0, 2 | 0, 24, 0 | 0.5, 2 |
+| five in steel, level 10 | 23, 1, 0 | 0.4, 1 | 6, 18, 0 | 1.1, 3 | 2, 22, 0 | 0.3, 2 |
+| steel, with marksdwarves and a runecaster | 22, 2, 0 | 0.4, 1 | 9, 15, 0 | 0.8, 3 | 10, 14, 0 | 0.2, 2 |
 
-Skill and steel tell against all three. Copper does not bite the giant at all, and iron only just, so he is for a trained squad, and even that pays; he hurts nobody who lets him be. The drake is easily sent home and hardly ever killed, for it flies off hurt.
+Skill and steel tell against all three. Copper does not bite the giant at all, and iron only just, so he is for a trained squad, and even that pays; he hurts nobody who lets him be. The drake is sent home by five of any metal, at a price, and killed mostly in steel, about one fight in three; three in iron are too few to turn it most times.
 
 Measured with the other five, 24 visits a case (`test/perf/t1572_beasts.test.ts`). Let be, behind a shut door and behind an open one alike: nobody hurt, no door broken. The roc has its four animals on the fourth day behind a shut door (behind an open one it takes three and stays its days), old root its twenty logs on the second; the rime wyrm, the dawn troll and the black hound leave on their last day. The hound's dwarf, named three days ahead and kept behind a door, lived in all 24 visits with the door locked and in all 24 with it only shut; in a hall with no door at all the hound killed that one dwarf in all 24, and nobody else. Sent to kill them, with a kill order, dwarves dead a visit and the most in one:
 
