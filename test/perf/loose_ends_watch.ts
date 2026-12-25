@@ -184,11 +184,37 @@ export class LooseEndsWatch {
       const behavior = entities.get(job.workerId, C.Brain)?.behavior;
       const carrying = board.workerOf(job.workerId).carrying !== 0;
       const ready = job.state === 'working' && this.effort(job) >= effortRequired(Number(job.data['buildTicks'] ?? 0) * 100 + Number(job.data['clearTicks'] ?? 0) * 100);
+      if (ready && behavior === 'work') this.waitLook(job);
       bump(mine.phases, behavior !== 'work' ? `away:${behavior ?? '?'}` : job.state === 'fetching' ? (carrying ? 'carry' : 'fetch') : ready ? 'wait' : job.state);
     }
     if (hourly) this.lineLook(unbuilt, open, held, blocked);
     if (now % HOUR === 0) this.hour();
     if (this.damTiles.size > 0) this.damLook();
+  }
+
+  /** Who stands on the tiles of a wall whose work is done, by tick, and the longest such waits. */
+  private readonly waits: Record<string, number> = {};
+  private readonly waitOf = new Map<number, { day: number; tick: number; type: string; ticks: number; who: Record<string, number> }>();
+
+  private waitLook(job: Job): void {
+    const { entities } = this.w.game.world;
+    const b = job.target.kind === 'building' ? this.w.readers.of<BuildingsReader>('14').get(job.target.ref) : undefined;
+    if (b === undefined) return;
+    const on = b.footprint.flatMap((t) => this.w.readers.entities.at(t)).filter((id) => entities.has(id, C.Creature));
+    const names = on.map((id) => {
+      if (id === job.workerId) return 'its own builder';
+      if (!entities.has(id, C.Labors)) return `${this.species.get(id) ?? '?'}`;
+      const own = this.board.jobs.get(entities.get(id, C.Worker)?.jobId ?? 0);
+      const done = own !== undefined && own.state === 'working' && this.board.typeId(own) === 'build' && this.effort(own) >= effortRequired(Number(own.data['buildTicks'] ?? 0) * 100 + Number(own.data['clearTicks'] ?? 0) * 100);
+      const mutual = done && own.target.kind === 'building' && (this.w.readers.of<BuildingsReader>('14').get(own.target.ref)?.footprint.includes(this.at(job.workerId)) ?? false);
+      return `${this.doing(id)}${own !== undefined ? `/${own.state}` : ''}${mutual ? ' MUTUAL' : done ? ' waiting too' : ''}`;
+    });
+    const w = this.waitOf.get(job.id) ?? { day: this.day(), tick: this.w.tick, type: this.typeOf(job), ticks: 0, who: {} };
+    w.ticks += 1;
+    const who = names.length === 0 ? 'nobody' : names.sort().join('+');
+    bump(w.who, who);
+    bump(this.waits, who);
+    this.waitOf.set(job.id, w);
   }
 
   private lineLook(unbuilt: number, open: number, held: number, blocked: Record<string, number>): void {
@@ -351,6 +377,7 @@ export class LooseEndsWatch {
     return {
       pop: this.dwarves(),
       build: { ends: this.ends, done: this.doneByType, returns: this.worst.filter((x) => x.log.returns >= 2).length, worstCount: this.worst.length, worst: this.worst.slice(0, 25) },
+      waits: { by: this.waits, longest: [...this.waitOf.values()].sort((a, b) => b.ticks - a.ticks).slice(0, 20), over50: [...this.waitOf.values()].filter((x) => x.ticks > 50).length },
       line: this.line, spans: this.spans,
       social: this.social, socialWeeks: this.socialWeeks, lonelyDoing: this.lonelyDoing, sits: this.sits,
       arrivals: this.arrivals, acts: this.acts, deaths: this.deaths, herds: this.herds, trodden: this.trodden, passages: this.passages, dams: this.dams, crossers: this.crossers,
