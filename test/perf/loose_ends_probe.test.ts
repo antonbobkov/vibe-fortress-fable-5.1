@@ -89,19 +89,26 @@ function letHerdsIn(w: TestWorld): void {
   passages.daily = (host, ...rest) => { daily.call(passages, Object.create(host, { dwarfTiles: { value: () => [] } }) as typeof host, ...rest); };
 }
 
+/** 14's builders wait on the sites of one another's walls again. The producers are there from the first tick on. */
+function waitAsBefore(w: TestWorld): void {
+  const minding = (w.game.world.scheduler.byId('11') as JobsSystem).board.producers.filter((p) => p.waitsOff !== undefined);
+  if (minding.length === 0) throw new Error('LE_OLD_WAIT: no producer has waitsOff');
+  for (const p of minding) p.waitsOff = () => false;
+}
+
 function play(run: string): void {
   const [seed = '', shift = '0', biome = 'temperate_forest', days = String(3 * DAYS_PER_YEAR)] = run.split('@');
   const peril = Number(/-p(\d)/.exec(seed)?.[1] ?? '0');
   const w = threeYearsWorld(seed, peril, undefined, undefined, undefined, biome);
   const watch = new LooseEndsWatch(w);
   if (process.env['LE_HERD'] === '1') letHerdsIn(w);
-  if (process.env['LE_OLD_WAIT'] === '1') for (const p of (w.game.world.scheduler.byId('11') as JobsSystem).board.producers) if (p.waitsOff !== undefined) p.waitsOff = () => false;
   const t0 = Date.now();
   let failed = '';
   let line = 0;
   try {
     if (Number(shift) > 0) w.step(Number(shift));
     const state = setupThreeYearsFortress(w);
+    if (process.env['LE_OLD_WAIT'] === '1') waitAsBefore(w);
     const total = Number(days) * TICKS_PER_DAY;
     while (w.tick < total) {
       playThreeYears(w, state, Math.min(w.tick < 20 * TICKS_PER_DAY ? 100 : 300, total - w.tick));
