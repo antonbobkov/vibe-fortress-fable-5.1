@@ -22,6 +22,8 @@ function setup(seed: string): { w: TestWorld; log: AnnouncementLog; food: Entity
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
   const food = w.zone('stockpile', [w.index(30, 30, z), w.index(31, 30, z)]);
   const wood = w.zone('stockpile', [w.index(30, 34, z), w.index(31, 34, z)]);
+  // Something lies on every tile: a pile whose tiles are only promised to haulers is not told full (T-1641).
+  for (const y of [30, 34]) for (const x of [30, 31]) w.spawnItem('raw_stone', 'granite', w.index(x, y, z), 1);
   w.step(1);
   expect(w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: food, filter: 'food' })).toMatchObject({ ok: true });
   expect(w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: wood, filter: 'wood' })).toMatchObject({ ok: true });

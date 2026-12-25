@@ -469,7 +469,7 @@ Every workshop study is done at one of the four starting workshops, picked by wh
 | `carp_fittings` | Fittings | `carpenter` | carpentry | 60 | 1 log | — | `make_cabinet_wood`, `make_chest_wood`, `make_hatch_wood` |
 | `carp_animals` | Animal keeping | `carpenter` | carpentry | 60 | 1 log | — | `make_cage_wood`, `make_nest_box`, `make_hive_wood` |
 | `carp_drill` | Drill yard | `carpenter` | carpentry | 60 | 1 log | — | `make_archery_target`, `make_armor_stand_wood`, `make_training_axe`, `make_training_spear`, `make_training_sword`, `make_weapon_rack_wood` |
-| `carp_arms` | Wooden arms | `carpenter` | carpentry | 60 | 1 log | — | `make_bolts_wood`, `make_buckler_wood`, `make_club`, `make_shield_wood`, `make_spike_wood` |
+| `carp_arms` | Wooden arms | `carpenter` | carpentry | 60 | 1 log | — | `make_buckler_wood`, `make_bolts_wood`, `make_club`, `make_shield_wood`, `make_spike_wood` |
 | `mason_fittings` | Fittings | `mason` | masonry | 60 | 1 raw_stone | — | `make_cabinet_stone`, `make_chest_stone`, `make_floodgate`, `make_hatch_stone`, `make_nest_box_stone` |
 | `mason_statuary` | Statuary | `mason` | masonry | 150 | 1 raw_stone | — | `make_statue`, `make_statue_bone`, `mount_skull` |
 | `kit_fine` | Fine cooking | `kitchen` | cooking | 60 | 2 ingredient | — | `cook_fine_meal`, `cook_lavish_meal` |

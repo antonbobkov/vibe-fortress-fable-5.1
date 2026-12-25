@@ -1,6 +1,8 @@
 # T-1637 — The great moments of the first year pass in a grey line
 
-**Source:** [play-test 42](../../reports/audits/2026-12-25-playtest-42.md), finding 2 · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 42](../../../reports/audits/2026-12-25-playtest-42.md), finding 2 · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

@@ -524,12 +524,22 @@ export class RoomStore {
     }
   }
 
-  private setOwner(zoneId: EntityId, dwarfId: EntityId): void {
+  /** `auto`: the daily assignment gives it, and says how many beds go with it (a dormitory given to one dwarf is news). */
+  private setOwner(zoneId: EntityId, dwarfId: EntityId, auto = false): void {
     const roomId = this.roomOf(zoneId);
     const room = this.host.entities.get(roomId, C.Room) as Room;
     if (room.ownerId === dwarfId) return;
     this.host.entities.add(roomId, C.Room, { ...room, ownerId: dwarfId });
-    this.host.emit({ type: 'RoomAssigned', zoneId, dwarfId });
+    this.host.emit({ type: 'RoomAssigned', zoneId, dwarfId, ...(auto ? { beds: this.bedsIn(zoneId) } : {}) });
+  }
+
+  /** The built beds of a room zone. */
+  private bedsIn(zoneId: EntityId): number {
+    const b = this.host.buildings;
+    return b.byTag('sleep').filter((id) => {
+      const bed = b.get(id) as Building;
+      return bed.state === 'built' && bed.footprint.some((t) => this.host.zones.zonesAt(t).includes(zoneId));
+    }).length;
   }
 
   private isDwarf(id: EntityId): boolean {
@@ -572,7 +582,7 @@ export class RoomStore {
       .with(C.Title, C.Creature)
       .filter((id) => this.isDwarf(id) && !owners.has(id))
       .sort((a, b) => rank(a) - rank(b) || this.host.mood(a) - this.host.mood(b) || a - b);
-    for (let k = 0; k < free.length && k < waiting.length; k += 1) this.setOwner(free[k] as EntityId, waiting[k] as EntityId);
+    for (let k = 0; k < free.length && k < waiting.length; k += 1) this.setOwner(free[k] as EntityId, waiting[k] as EntityId, true);
   }
 
   /** Patient components and sleep plans are the saved holds; this query never caches occupancy. */

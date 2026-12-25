@@ -20,7 +20,7 @@ import { STOCKPILE_PRESETS } from '@systems/items';
 import { STANDING_ORDERS } from '@systems/jobs/constants';
 import { REQUEST_MAX } from '@systems/trade/constants';
 import { POPULATION_CAP_MAX, POPULATION_CAP_MIN } from '@systems/immigration/constants';
-import { DESIGNATION_NAMES, TerrainFacts, precondition } from '@systems/terrain';
+import { DESIGNATION_NAMES, SEEN_DESIGNATIONS, TerrainFacts, precondition } from '@systems/terrain';
 import type { TestWorld } from '../scenarios/test-world';
 
 export interface CommandGenerator {
@@ -61,9 +61,11 @@ function designate(w: TestWorld): fc.Arbitrary<Command> {
   const facts = new TerrainFacts(w.game.registry);
   return fc.tuple(fc.constantFrom(...TERRAIN_KINDS), tiles(w), priority).map(([kind, list, p]) => {
     const designation = DESIGNATION_NAMES[kind] as NonNullable<(typeof DESIGNATION_NAMES)[string]>;
-    const valid = list.filter((i) => !w.map.hasFlag(i, TileFlag.Discovered) || precondition(w.map, i, designation, facts));
+    // A tree or a plant nobody has seen takes no mark (03 § Discovery); every other kind is taken blind.
+    const seenOnly = SEEN_DESIGNATIONS.includes(designation);
+    const valid = list.filter((i) => (w.map.hasFlag(i, TileFlag.Discovered) ? precondition(w.map, i, designation, facts) : !seenOnly));
     const chosen = valid.length > 0 ? valid : [w.map.index(w.map.xOf(list[0] as number), w.map.yOf(list[0] as number), FLAT_TEST_SURFACE_Z - 1)];
-    return { type: 'Designate', tiles: chosen, kind, priority: p } as Command;
+    return { type: 'Designate', tiles: chosen, kind: valid.length === 0 && seenOnly ? 'dig' : kind, priority: p } as Command;
   });
 }
 

@@ -43,12 +43,12 @@ describe('vermin in the log', () => {
     expect(w.game.world.entities.has(cat, C.Tame)).toBe(true);
   });
 
-  it('a kind of animal that comes again is told once a season, a group with its count', () => {
+  it('T-1641: the first of a kind is told, a group in one line, and the same kind again is not', () => {
     const w = new TestWorld({ seed: 'again-lines', world: 'flat-test', embark: 'none' });
     const log = new AnnouncementLog(strings, registry);
     log.register(w.game.world.registrations.announcements);
     const come = (tick: number): boolean => log.announce({ type: 'AnimalSpawned', id: 0, species: 'fox' } as unknown as GameEvent, w.readers, tick) !== null;
-    expect([come(10), come(10), come(TICKS_PER_DAY * 3), come(TICKS_PER_DAY * DAYS_PER_SEASON + 10)]).toEqual([true, true, false, true]);
-    expect(log.lines.map((l) => `${l.text} ${l.count}`)).toEqual(['A fox has arrived. 2', 'A fox has arrived. 1']);
+    expect([come(10), come(10), come(TICKS_PER_DAY * 3), come(TICKS_PER_DAY * DAYS_PER_SEASON + 10)]).toEqual([true, false, false, false]);
+    expect(log.lines.map((l) => `${l.text} ${l.count}`)).toEqual(['2 foxes have arrived. 1']);
   });
 });

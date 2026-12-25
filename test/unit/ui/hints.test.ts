@@ -14,7 +14,7 @@ const base: HintFacts = {
   fuelBlocked: false, barrelBlocked: false, hunterReady: false, farmRejected: false, harvested: false,
   bareRoomDays: 0, threatWarned: false, depotMissing: false, seriousWound: false,
   immigrationSkipped: false, raidEnded: false, cageTrapBuilt: false, ramWarned: false, lockPicked: false,
-  deepsilverFound: false, cavernTwoBreached: false,
+  deepsilverFound: false, magmaSeen: false,
 };
 
 const positive: Record<string, Partial<HintFacts>> = {
@@ -52,7 +52,7 @@ const positive: Record<string, Partial<HintFacts>> = {
   hint_sapper: { tunnelBroke: true },
   hint_rockgnaw: { rockgnawHeard: true },
   hint_deep: { deepsilverFound: true },
-  hint_magma: { cavernTwoBreached: true },
+  hint_magma: { magmaSeen: true },
   hint_deep_cavern: { cavernThreeBreached: true },
   hint_glowcap: { glowcapSeeds: true },
   hint_runeforge: { runeforgePlaced: true },
@@ -84,6 +84,8 @@ const positive: Record<string, Partial<HintFacts>> = {
   hint_study_done: { studyDone: true },
   hint_brought: { workshopBrought: true },
   hint_named_captain: { captainNamed: true },
+  hint_stone: { stoneMissing: true },
+  hint_ore: { oreMissing: true },
   hint_butcher_unknown: { butcherUnknown: true },
   hint_thane: { thaneVacant: true },
   hint_artifact: { artifactGained: true },
@@ -92,7 +94,7 @@ const positive: Record<string, Partial<HintFacts>> = {
 describe('T-M4-16 year-one hints', () => {
   it('has an exact positive and negative predicate fixture for every authored hint', () => {
     const rows = contentRegistry().table('hints').ids();
-    expect(rows).toHaveLength(69);
+    expect(rows).toHaveLength(71);
     expect(rows.slice().sort()).toEqual(Object.keys(positive).sort());
     for (const id of rows) {
       expect(hintPredicate(id, base), `${id} baseline`).toBe(false);
@@ -108,7 +110,7 @@ describe('T-M4-16 year-one hints', () => {
     const ui = defaultUiState(32);
     const log = new AnnouncementLog(new Strings(registry), registry);
     const hints = new HintEngine(registry, ui, log);
-    expect(hints.registered).toHaveLength(69);
+    expect(hints.registered).toHaveLength(71);
     expect(hints.show('hint_dig', 1, false)).toBe(false);
     expect(ui.hintsShown).toEqual([]);
     expect(hints.show('hint_dig', 1)).toBe(true);

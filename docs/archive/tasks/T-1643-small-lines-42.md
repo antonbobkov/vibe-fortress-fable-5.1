@@ -1,6 +1,8 @@
 # T-1643 — Small lines that puzzle a newcomer
 
-**Source:** [play-test 42](../../reports/audits/2026-12-25-playtest-42.md), finding 8 · **Severity:** low · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 42](../../../reports/audits/2026-12-25-playtest-42.md), finding 8 · **Severity:** low · **Size:** M · **Needs:** nothing · **Status:** open
 
 1. **The dormitory.** I laid one bedroom over five beds. The game gave it to the Thane as his own, unsaid, and he "sleeps in a hovel" among empty beds. Keep that, it is funny; say it when the room is given: "The Thane has taken Bedroom #1, all five beds of it. Beds with no bedroom are for anyone." (`autoAssign` in `src/systems/buildings/rooms.ts`.)
 2. **"There is nowhere to sit"**, eight of ten dwarves, with empty chairs at the tables. The thought means that the need for comfort is high; only a sit in a decent room or by the hearth lessens it. "I have not sat down in comfort for days."

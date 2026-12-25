@@ -274,6 +274,8 @@ describe('T-M1-14 announcements', () => {
       FireStarted: 'alert',
       // T-1459: a breach no walker can cross is a note (the earlier row); its opening an alert.
       CavernBreached: 'alert',
+      // T-1643: 14's dormitory given to one dwarf.
+      RoomAssigned: 'note',
       CavernOpened: 'alert',
       DeepsilverMined: 'danger',
       ConstructionCollapsed: 'alert',
@@ -493,7 +495,7 @@ describe('T-M1-14 announcements', () => {
       WhimWaiting: 'note',
       MidwinterOffered: 'alert',
       MidwinterPutOff: 'note',
-      MidwinterFeast: 'note',
+      MidwinterFeast: 'alert',
       // T-469: 25 § Registrations (a mishap's line per kind, the last an alert; the first runecaster).
       Mishap: 'alert',
       FirstRunecaster: 'note',
@@ -530,7 +532,7 @@ describe('T-M1-14 announcements', () => {
     expect(log.lines).toHaveLength(1);
     expect(lineText(log.lines[0]!, strings)).toMatch(/ ×2$/);
     game.fortress.onEvents([{ type: 'CavernBreached', cavern: 1, tile: 9 } as never]);
-    expect(lineText(log.lines[1]!, strings)).toMatch(/^! Cavern 1 is open at \(\d+,\d+,z\d+\)\. What lives there can walk in\.$/);
+    expect(lineText(log.lines[1]!, strings)).toMatch(/^! The pick breaks through\. Here is a cave .+\. Cavern 1 is open at \(\d+,\d+,z\d+\): what lives there can walk in\.$/);
     expect(log.lines[1]?.focus).toBe(9);
     game.fortress.onEvents([{ type: 'DeepsilverMined', tile: game.host.readers.map.index(40, 40, 20), minerId: 0 } as never]);
     expect(game.host.speed()).toBe(0);

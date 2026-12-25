@@ -3950,5 +3950,13 @@
   {
     "table": "thoughts",
     "id": "put_to_rest"
+  },
+  {
+    "table": "hints",
+    "id": "hint_stone"
+  },
+  {
+    "table": "hints",
+    "id": "hint_ore"
   }
 ]

@@ -37,7 +37,7 @@ export class FightWatch {
   private fallen: number | null = null;
 
   /** Whether a fight is on now: a fortress blow within `FIGHT_QUIET_TICKS` (`lastBlow`, the log's) and a hostile on the map. */
-  private open(readers: ReaderSet, tick: number, lastBlow: number | null): boolean {
+  open(readers: ReaderSet, tick: number, lastBlow: number | null): boolean {
     return lastBlow !== null && tick - lastBlow <= FIGHT_QUIET_TICKS && hostileOnMap(readers);
   }
 

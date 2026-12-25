@@ -520,7 +520,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   BuildingStateChanged: "id, state",
   ZoneChanged: "zoneId, zoneType, change, tiles[]",
   RoomQualityChanged: "zoneId, tier",
-  RoomAssigned: "zoneId, dwarfId",
+  RoomAssigned: "zoneId, dwarfId[, beds]",
   HearthLit: "id",
   DoorBroken: "id, tile, material, by (ram, engine or breaker)",
   WallBroken: "id, tile, material[, by] (engine for a catapult's stone; absent for a ram)",

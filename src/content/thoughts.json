@@ -2603,7 +2603,7 @@
   {
     "id": "uncomfortable",
     "name": "uncomfortable",
-    "text": "There is nowhere to sit.",
+    "text": "I have not sat down in comfort for days.",
     "value": {
       "formula": "−(comfort − 55) / 10, min −4"
     },

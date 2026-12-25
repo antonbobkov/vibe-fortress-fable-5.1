@@ -20,7 +20,7 @@ import { TestWorld } from '../../scenarios/test-world';
 import { strings, surface } from './ui-fixture';
 
 const THOUGHTS: ThoughtView[] = [
-  { id: 'uncomfortable', text: 'There is nowhere to sit.', value: -4, remainingHours: null },
+  { id: 'uncomfortable', text: 'I have not sat down in comfort for days.', value: -4, remainingHours: null },
   { id: 'friend_died', text: 'My friend is dead.', value: -15, remainingHours: 48 },
   { id: 'slept_outdoors', text: 'Slept under the sky.', value: -5, remainingHours: 20 },
 ];
@@ -71,13 +71,14 @@ describe('T-760 the mood says what helps', () => {
       '-15 My friend is dead. x3',
       '-5 Slept under the sky. x3',
       SKY,
-      '-4 There is nowhere to sit. x3',
+      '-4 I have not sat down in x3',
+      'comfort for days.',
       SIT,
     ]);
     // Each dwarf's row: the line for its strongest negative thought that has one, the sky's.
     const asa = rows.slice(at('Asa'), at('Njal'));
     expect(asa[0]).toMatch(/^Asa +\w+$/);
-    expect(asa.slice(1)).toEqual(['-15 My friend is dead.', '-5 Slept under the sky.', SKY, '-4 There is nowhere to sit.']);
+    expect(asa.slice(1)).toEqual(['-15 My friend is dead.', '-5 Slept under the sky.', SKY, '-4 I have not sat down in comfort for days.']);
   });
 
   it("the dwarf's view gives the line under its strongest negative thought that has one", () => {
