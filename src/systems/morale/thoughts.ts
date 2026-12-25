@@ -117,6 +117,7 @@ const PALLETS: readonly string[] = ['pallet', 'straw_pallet'];
 
 const n = (event: GameEvent, key: string): number => typeof event[key] === 'number' ? event[key] as number : 0;
 const s = (event: GameEvent, key: string): string => typeof event[key] === 'string' ? event[key] as string : '';
+const lengthOf = (event: GameEvent, key: string): number => (Array.isArray(event[key]) ? (event[key] as readonly unknown[]).length : 0);
 const tier = (event: GameEvent): number => n(event, 'roomTier');
 
 /** Every authored event row has one predicate. No event row matches just because its type matches. */
@@ -182,6 +183,10 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'beast_went_away': return ['left', 'sated'].includes(s(event, 'outcome')) && n(event, 'killed') === 0;
     case 'beast_driven_off': return s(event, 'outcome') === 'driven_off';
     case 'beast_slain': return ['slain', 'dawn'].includes(s(event, 'outcome'));
+    // 27 § Coming home: a party home whole, one that has what it was sent for, and one that left somebody.
+    case 'counted_them_home': return s(event, 'outcome') !== 'looked' && n(event, 'sent') === lengthOf(event, 'home');
+    case 'went_for_it': return s(event, 'sought') !== '';
+    case 'left_one_there': return lengthOf(event, 'left') > 0;
     case 'beast_took_mine': return ((event['owners'] as readonly EntityId[] | undefined) ?? []).length > 0;
     // 27 § The grudge book: a line that bandits sold away is no line struck.
     case 'grudge_struck': return s(event, 'how') === 'struck';
@@ -303,6 +308,11 @@ const NAMES_THE_DEAD: readonly string[] = ['saw_a_lingerer', 'saw_my_friend_agai
  * and a visit (10 § Mourning); `the_captain_rests`'s `{name}`, the revenant's; undefined for any other.
  */
 export function thoughtDetail(def: ThoughtDef, event: GameEvent, ctx: TickContext): string | undefined {
+  if (def.id === 'left_one_there') return (event['left'] as readonly string[]).join(', ').replace(/, ([^,]*)$/u, ' and $1');
+  if (def.id === 'went_for_it') {
+    const named = (table: string): string | undefined => ctx.registry.table<{ id: string; name: string }>(table).byId(s(event, 'sought'))?.name;
+    return named('materials') ?? named('creatures') ?? named('items') ?? s(event, 'sought');
+  }
   if (def.id === 'kept_the_wake') return s(event, 'wake');
   if (def.id === 'grudge_avenged') return ((event['dead'] as readonly string[] | undefined) ?? []).join(', ').replace(/, ([^,]*)$/u, ' and $1');
   if (def.id === 'made_artifact') return s(event, 'name');
@@ -345,6 +355,7 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
     'beast_went_away', 'beast_driven_off', 'beast_slain'].includes(def.id)) return all;
   if (def.id === 'grudge_struck') return all;
   if (grudgeHearers(def.id, event).length > 0) return grudgeHearers(def.id, event).filter((id) => all.includes(id));
+  if (event.type === 'SortieReturned' || event.type === 'SortieLeft' || event.type === 'SortieOverdue') return partyHearers(def, event, ctx, all);
   if (def.id === 'beast_took_mine') return ((event['owners'] as readonly EntityId[] | undefined) ?? []).filter((id) => all.includes(id));
   // 10 § The Thane's whim: a whim missed grumbles the Thane alone.
   if (def.id === 'thane_grumbled') return all.includes(n(event, 'thaneId')) ? [n(event, 'thaneId')] : [];
@@ -373,6 +384,24 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
         : def.id === 'shot_one_of_ours' ? n(event, 'attackerId')
           : def.id === 'thief_escaped_with_my_things' ? (ctx.world.entities.get(n(event, 'itemId'), C.Item)?.ownerId ?? n(event, 'ownerId')) : n(event, 'id');
   return all.includes(target) ? [target] : [];
+}
+
+/** 27: whom a raid of the hall's own touches, of those who are at home now. */
+function partyHearers(def: ThoughtDef, event: GameEvent, ctx: TickContext, all: readonly EntityId[]): EntityId[] {
+  const ids = (key: string): readonly EntityId[] => (event[key] as readonly EntityId[] | undefined) ?? [];
+  const home = ids('home');
+  const tied = (to: readonly EntityId[], how: 'friends' | 'spouse' | 'both'): EntityId[] => all.filter((id) => {
+    const ties = ctx.world.entities.get(id, C.Relationships);
+    return (how !== 'spouse' && ties?.friends.some((f) => to.includes(f)) === true) || (how !== 'friends' && (ties?.spouse ?? 0) !== 0 && to.includes(ties?.spouse ?? 0));
+  });
+  switch (def.id) {
+    case 'counted_them_home': return all.filter((id) => !home.includes(id));
+    case 'one_short_at_the_gate': return tied(ids('dead'), 'friends');
+    case 'cold_side_of_the_bed': return tied(ids('dwarves'), 'spouse');
+    case 'empty_chair': return tied(ids('dwarves'), 'friends');
+    case 'they_are_late': return tied(ids('dwarves'), 'both');
+    default: return all.filter((id) => home.includes(id));
+  }
 }
 
 /** How far a dwarf sees a death or a wisp, in tiles on its level, with line of sight. */

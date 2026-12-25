@@ -100,6 +100,13 @@ export function placeGoodText(strings: Strings, registry: Registry, good: SortOf
   return n === 1 ? withArticle(strings, words) : counted ? `${n} ${words}` : words;
 }
 
+/** A good of `RARE_GOODS` as the hall says it: "flux", "salt", "tin", "rubies". */
+export function rareWord(strings: Strings, registry: Registry, good: string): string {
+  if (strings.has(`ui.sorties.rare.${good}`)) return strings.get(`ui.sorties.rare.${good}`);
+  const name = (registry.table<NamedRow>('materials').byId(good)?.name ?? good).toLowerCase();
+  return registry.table('gems').has(good) ? itemPlural(name) : name;
+}
+
 /** The goods a line names before it says "and other things". */
 const TAKINGS_NAMED = 6;
 

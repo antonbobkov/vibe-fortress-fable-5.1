@@ -26,7 +26,8 @@ import { wayTo, type WorldMap } from '@systems/worldgen';
 import { PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, PLACE_WAVE_BUILT, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, TALES_KEPT } from './constants';
 import { GrudgeBook, type GrudgeNews } from './grudge';
 import { caveBeast, placeHolders, placeStrength, type Holders } from './holders';
-import { drawHolds, goodWorth } from './holds';
+import { drawHolds, goodWorth, type HeldGood } from './holds';
+import { goodAnswers, hallLacks } from './lacks';
 import { HOME_CAVE, placeKey, placesInReach, settledBy, type PlaceInReach } from './places';
 import type { AwayView, SortieOrder, SortieView } from './order';
 import type { SortiePort } from './port';
@@ -40,6 +41,8 @@ export * from './constants';
 export { caveBeast, caveBeasts, foundStrength, placeHolders, placeStrength, placeTier, type HeldPlace, type Holders } from './holders';
 export type { LostThing } from './grudge-things';
 export { lostKey, type GrudgeEnd, type GrudgeLine, type GrudgeNews, type GrudgeView, type LostDwarf } from './grudge';
+export { goodAnswers } from './lacks';
+export { cagesFor } from './loot';
 export { drawHolds, goodWorth, type HeldGood, type SortOfGood } from './holds';
 export { builtKinds, drawnPlaces, placeKey, placesInReach, settledBy, type Place, type PlaceInReach } from './places';
 export * from './order';
@@ -242,8 +245,9 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   }
 
   /**
-   * § What the hall knows, traders' talk: a people that does not think ill of the hall tells of the
-   * nearest place it has not heard of, and when there is none left, more of the nearest rumour.
+   * § What the hall knows, traders' talk: a people that does not think ill of the hall tells one piece of news.
+   * They know what the hall never has to sell: a place that holds some of it comes first. Else it is the
+   * nearest place the hall has not heard of, and when there is none left, more of the nearest rumour.
    */
   private tradersTalk(civ: Civ, ctx: TickContext): void {
     if ((ctx.world.fortress.reputation[civ] ?? 0) < PLACE_TALK_MIN_STANDING) return;
@@ -251,13 +255,31 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       const region = this.map?.regions[place.region];
       return place.kind !== 'settlement' || region === undefined || settledBy(region) !== civ;
     };
-    const fresh = this.inReach().find((p) => !this.heard.has(placeKey(p)) && other(p));
-    if (fresh !== undefined) {
-      this.learn(fresh, 'rumoured', 'traders', ctx, civ);
+    const fresh = this.inReach().filter((p) => !this.heard.has(placeKey(p)) && other(p));
+    const rumours = this.nearest().filter((p) => p.known === 'rumoured' && other(p));
+    const lying = (p: PlaceInReach | HeardPlace): readonly HeldGood[] => ('goods' in p ? p.goods : drawHolds(this.map as WorldMap, p, this.registry));
+    const news = [...fresh, ...rumours].sort((a, b) => a.travel - b.travel).map((place) => ({ place, goods: lying(place) }));
+    for (const lack of this.lacks()) {
+      if (this.answered(lack)) continue;
+      const has = news.find(({ goods }) => goods.some((g) => goodAnswers(lack, g, this.registry)));
+      if (has === undefined) continue;
+      this.learn(has.place, 'known', 'traders', ctx, civ, lack);
       return;
     }
-    const rumour = this.nearest().find((p) => p.known === 'rumoured' && other(p));
-    if (rumour !== undefined) this.learn(rumour, 'known', 'traders', ctx, civ);
+    // Of the first place there ever is, enough is told to go there.
+    if (fresh[0] !== undefined) this.learn(fresh[0], this.heard.size === 0 ? 'known' : 'rumoured', 'traders', ctx, civ);
+    else if (rumours[0] !== undefined) this.learn(rumours[0], 'known', 'traders', ctx, civ);
+  }
+
+  /** § What the hall lacks. */
+  private lacks(): readonly string[] {
+    const readers = this.ctxRef?.readers;
+    return readers === undefined ? [] : hallLacks(readers, this.registry, this.map?.regions[this.hall]?.geology);
+  }
+
+  /** The hall knows where to go for it. */
+  private answered(lack: string): boolean {
+    return this.nearest().some((p) => (this.view(p).goods ?? []).some((g) => goodAnswers(lack, g, this.registry)));
   }
 
   /** The places the hall may hear of, the nearest first; none without a world. */
@@ -270,7 +292,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
    * The one way a hall learns of a place, for talk, scouts and a party's return alike: it hears of it,
    * or knows more of it. It never knows less; a second look by scouts makes their report fresh again.
    */
-  learn(place: PlaceInReach | HeardPlace, known: Knowing, from: PlaceSource, ctx: TickContext, civ?: Civ): void {
+  learn(place: PlaceInReach | HeardPlace, known: Knowing, from: PlaceSource, ctx: TickContext, civ?: Civ, said?: string): void {
     const key = placeKey(place);
     const before = this.heard.get(key);
     const more = before === undefined || KNOWINGS.indexOf(known) > KNOWINGS.indexOf(before.known);
@@ -281,10 +303,11 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     heard.from = from;
     if (civ === undefined) delete heard.civ;
     else heard.civ = civ;
+    if (said !== undefined) heard.said = said;
     if (known === 'scouted') heard.scouted = ctx.tick;
     this.heard.set(key, heard);
     // One learned of by a loss is told of by the grudge book's own line.
-    if (from !== 'loss') ctx.emit({ type: 'PlaceLearned', place: key, kind: heard.kind, known, from, ...(civ === undefined ? {} : { civ }) });
+    if (from !== 'loss') ctx.emit({ type: 'PlaceLearned', place: key, kind: heard.kind, known, from, ...(civ === undefined ? {} : { civ }), ...(said === undefined ? {} : { said }) });
   }
 
   /** What a place is, written down the day the hall first hears of it. */
@@ -344,7 +367,9 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const holders = told ? this.holdersOf(place, fresh ? (place.scouted as Tick) : tick) : [];
     const holder = holderWords(holders);
     const ours = this.book.lostAt(placeKey(place)).map(({ thing: { item: _item, corpse: _corpse, ...thing } }) => thing);
-    const goods = [...place.goods].sort((a, b) => goodWorth(b, registry) - goodWorth(a, registry));
+    const worth = (g: HeldGood): number => (place.said !== undefined && goodAnswers(place.said, g, registry) ? Infinity : goodWorth(g, registry) * g.count);
+    // With nobody there, there are no beasts to cut up.
+    const goods = place.goods.filter((g) => g.what !== 'products' || (place.emptyUntil ?? 0) <= tick).sort((a, b) => (worth(a) === worth(b) ? 0 : worth(b) - worth(a)));
     return {
       key: placeKey(place),
       kind: place.kind,
@@ -357,6 +382,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       learned: place.learned,
       from: place.from,
       ...(place.civ === undefined ? {} : { civ: place.civ }),
+      ...(place.said === undefined ? {} : { said: place.said }),
       ...(told ? { name: place.name, goods: place.known === 'scouted' ? goods : goods.slice(0, PLACE_KNOWN_GOODS) } : {}),
       ...(holder === undefined ? {} : { holder }),
       ...(fresh ? { holders } : {}),
@@ -395,6 +421,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       },
       sent: () => this.sorties.map((s) => this.sortieView(s)),
       awayAt: (id) => this.awayAt(id),
+      lacks: () => this.lacks(),
       marchTile: (id) => this.road.marchTile(this.live(), id),
       grudges: () => this.book.read((artifact) => this.isAway(artifact)),
       lostAt: (key) => this.book.lostAt(key),
