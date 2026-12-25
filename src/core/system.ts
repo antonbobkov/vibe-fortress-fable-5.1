@@ -186,6 +186,16 @@ export interface CoreServices {
   combat: CombatApi | null;
   /** 25's casting API, installed by 25 at `init`; null without a magic system. */
   magic: MagicApi | null;
+  /** 27's ear for what is taken off the map, installed by 27 at `init`; null without it. */
+  losses: LossesApi | null;
+}
+
+/** `27-sorties.md` § The grudge book: told of a thing of the hall's as a party leaves the map with it, before it is gone. */
+export interface LossesApi {
+  /** 13, before it destroys what was carried off. */
+  carriedOff(itemId: EntityId, partyId: EntityId, ctx: TickContext): void;
+  /** 18, before it destroys an animal led off. True: the animal is off the map and 27's now, and lives. */
+  ledOff(animalId: EntityId, partyId: EntityId, ctx: TickContext): boolean;
 }
 
 /** `25-runecraft.md` § Spells: a Firebloom cast in 16's loop queues its bloom with 25. */

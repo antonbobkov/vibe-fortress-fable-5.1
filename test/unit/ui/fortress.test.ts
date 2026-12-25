@@ -350,6 +350,18 @@ describe('T-M1-14 announcements', () => {
       AnimalLostNerve: 'note',
       // T-1646: 27 § What the hall knows (a far place the hall is told of).
       PlaceLearned: 'note',
+      // 27 § The road (T-1648) and § The grudge book (T-1656).
+      SortieMustering: 'note',
+      SortieCancelled: 'note',
+      SortieLeft: 'note',
+      SortieRunner: 'alert',
+      SortieWaiting: 'note',
+      SortieReturned: 'alert',
+      SortieOverdue: 'alert',
+      SortieLost: 'alert',
+      StrayCameHome: 'note',
+      GrudgeWritten: 'note',
+      GrudgeStruck: 'alert',
       PartyFreezing: 'alert',
       StairsBlown: 'alert',
       // T-1566: 08 § Habits and § Vermin (a stranger's call and a habit's act are notes, a dwarf's body taken an alert).

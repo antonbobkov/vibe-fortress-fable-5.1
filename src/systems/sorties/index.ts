@@ -20,9 +20,11 @@ import { C } from '@core/components';
 import type { RngStream } from '@core/rng';
 import type { Civ, Edge, EntityId, Tick } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark/spec';
+import type { ItemsReader } from '@systems/items/reader';
 import { sizeBandOf } from '@systems/threats/reader';
 import { wayTo, type WorldMap } from '@systems/worldgen';
-import { PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, TALES_KEPT } from './constants';
+import { PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, PLACE_WAVE_BUILT, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, TALES_KEPT } from './constants';
+import { GrudgeBook, type GrudgeNews } from './grudge';
 import { caveBeast, placeHolders, placeStrength, type Holders } from './holders';
 import { drawHolds, goodWorth, type HeldGood } from './holds';
 import { goodAnswers, hallLacks } from './lacks';
@@ -37,6 +39,8 @@ import { placeKind } from './tables';
 
 export * from './constants';
 export { caveBeast, caveBeasts, foundStrength, placeHolders, placeStrength, placeTier, type HeldPlace, type Holders } from './holders';
+export type { LostThing } from './grudge-things';
+export { lostKey, type GrudgeEnd, type GrudgeLine, type GrudgeNews, type GrudgeView, type LostDwarf } from './grudge';
 export { goodAnswers } from './lacks';
 export { cagesFor } from './loot';
 export { drawHolds, goodWorth, type HeldGood, type SortOfGood } from './holds';
@@ -46,7 +50,7 @@ export type { Departure, Fight, SortiePort } from './port';
 export type { PlaceView, SortiesReader } from './reader';
 export { carries, drinksFor, mealsFor, tripDays } from './rules';
 export type { CancelWhy, HeardPlace, Knowing, PlaceSource, Sortie, SortiesStateV1 } from './state';
-export { placeHolds, placeKind, placeKinds, type HoldRow, type HoldWhat, type PlaceKindRow } from './tables';
+export { grudgeKinds, placeHolds, placeKind, placeKinds, type GrudgeKind, type HoldRow, type HoldWhat, type PlaceKindRow } from './tables';
 
 export interface SortiesOptions {
   readonly spec: Pick<LocalMapSpec, 'regionId' | 'seaEdges'> & { readonly peril?: number };
@@ -63,7 +67,7 @@ function holderWords(holders: readonly Holders[]): PlaceView['holder'] {
 export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   readonly id = '27';
   readonly order = 27;
-  override readonly subscribes: readonly EventType[] = ['CaravanAtDepot'];
+  override readonly subscribes: readonly EventType[] = ['CaravanAtDepot', 'CreatureDied', 'RaidEnded', 'ArtifactGained', 'DayPassed'];
   override readonly ownsCommands: readonly CommandType[] = ['SendSortie', 'CancelSortie'];
 
   private readonly map: WorldMap | null;
@@ -81,6 +85,17 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   private ctxRef: InitContext | null = null;
   private now: () => Tick = () => 0;
   private reach: readonly PlaceInReach[] | null = null;
+  private waveBuilt = PLACE_WAVE_BUILT;
+  private readonly book = new GrudgeBook({
+    nearest: (kinds, tick) => {
+      const place = this.inReach().find((p) => kinds.includes(p.kind) && this.holdersOf(this.heard.get(placeKey(p)) ?? { ...p, goods: [], known: 'rumoured', learned: 0, from: 'loss' }, tick).length > 0);
+      return place === undefined ? undefined : placeKey(place);
+    },
+    learn: (key, ctx) => {
+      const place = this.heard.get(key) ?? this.inReach().find((p) => placeKey(p) === key);
+      if (place !== undefined) this.learn(place, 'known', 'loss', ctx);
+    },
+  }, () => this.registry);
 
   constructor(options: SortiesOptions) {
     super();
@@ -97,7 +112,15 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       get port() { return own().port; },
       scouted: (place, ctx) => this.learn(place, 'scouted', 'scouts', ctx),
       get rng() { return own().rngRef as RngStream; },
+      book: this.book,
     });
+  }
+
+  /** The kinds of place built, for a test or a picture of a wave to come: a game has `PLACE_WAVE_BUILT`. */
+  get wave(): number { return this.waveBuilt; }
+  set wave(wave: number) {
+    this.waveBuilt = wave;
+    this.reach = null;
   }
 
   override init(ctx: InitContext): void {
@@ -106,6 +129,10 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     this.rngRef = ctx.rng;
     ctx.register.panel({ id: 'sorties', title: 'Our raids', hotkey: 'r' });
     this.now = () => ctx.world.calendar.tick;
+    ctx.world.services.losses = {
+      carriedOff: (itemId, partyId, on) => this.book.carriedOff(itemId, partyId, on),
+      ledOff: (animalId, partyId, on) => this.book.ledOff(animalId, partyId, on),
+    };
     ctx.register.announcement('PlaceLearned', {
       severity: 'note',
       category: 'abroad',
@@ -113,6 +140,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       stringKey: 'announce.place_learned',
       oneOf: { field: 'known', values: KNOWINGS },
     });
+    ctx.register.announcement('GrudgeWritten', { severity: 'note', category: 'abroad', stringKey: 'announce.grudge.written' });
+    ctx.register.announcement('GrudgeStruck', { severity: 'alert', category: 'abroad', keyField: 'how', stringKey: 'announce.grudge' });
     const line = (type: EventType, severity: 'note' | 'alert', stringKey: string, more: { readonly keyField?: string; readonly oneOf?: { readonly field: string; readonly values: readonly string[] } } = {}): void =>
       ctx.register.announcement(type, { severity, category: 'abroad', stringKey: `announce.sortie.${stringKey}`, ...more });
     line('SortieMustering', 'note', 'mustering', { oneOf: { field: 'way', values: ['storm', 'sneak'] } });
@@ -134,6 +163,19 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
 
   override handle(event: GameEvent, ctx: TickContext): void {
     if (event.type === 'CaravanAtDepot') this.tradersTalk(event['civ'] as Civ, ctx);
+    else if (event.type === 'CreatureDied') this.book.death(event, ctx);
+    else if (event.type === 'RaidEnded') this.book.gone(event['partyId'] as EntityId, ctx);
+    else if (event.type === 'ArtifactGained') this.book.regained(String(event['name']), ctx);
+    else if (event.type === 'DayPassed') this.book.day(ctx);
+  }
+
+  /**
+   * § The grudge book, Striking a line: the one call for a raid that is home. `news` says which of the things that
+   * lay in the place came home (`reader().lostAt` names them) and whether those who held it fell; the things are laid
+   * down at `news.at`, the lines struck, and the hall told. The entities laid down.
+   */
+  settleGrudges(place: string, news: GrudgeNews, ctx: TickContext): EntityId[] {
+    return this.book.settle(place, news, ctx);
   }
 
   // ---------- the order ----------
@@ -243,7 +285,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   /** The places the hall may hear of, the nearest first; none without a world. */
   inReach(): readonly PlaceInReach[] {
     if (this.map === null) return [];
-    return (this.reach ??= placesInReach(this.map, this.hall, this.registry));
+    return (this.reach ??= placesInReach(this.map, this.hall, this.registry, this.waveBuilt));
   }
 
   /**
@@ -264,7 +306,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     if (said !== undefined) heard.said = said;
     if (known === 'scouted') heard.scouted = ctx.tick;
     this.heard.set(key, heard);
-    ctx.emit({ type: 'PlaceLearned', place: key, kind: heard.kind, known, from, ...(civ === undefined ? {} : { civ }), ...(said === undefined ? {} : { said }) });
+    // One learned of by a loss is told of by the grudge book's own line.
+    if (from !== 'loss') ctx.emit({ type: 'PlaceLearned', place: key, kind: heard.kind, known, from, ...(civ === undefined ? {} : { civ }), ...(said === undefined ? {} : { said }) });
   }
 
   /** What a place is, written down the day the hall first hears of it. */
@@ -323,6 +366,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const told = place.known !== 'rumoured';
     const holders = told ? this.holdersOf(place, fresh ? (place.scouted as Tick) : tick) : [];
     const holder = holderWords(holders);
+    const ours = this.book.lostAt(placeKey(place)).map(({ thing: { item: _item, corpse: _corpse, ...thing } }) => thing);
     const worth = (g: HeldGood): number => (place.said !== undefined && goodAnswers(place.said, g, registry) ? Infinity : goodWorth(g, registry) * g.count);
     // With nobody there, there are no beasts to cut up.
     const goods = place.goods.filter((g) => g.what !== 'products' || (place.emptyUntil ?? 0) <= tick).sort((a, b) => (worth(a) === worth(b) ? 0 : worth(b) - worth(a)));
@@ -343,6 +387,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       ...(holder === undefined ? {} : { holder }),
       ...(fresh ? { holders } : {}),
       ...(days === undefined ? {} : { scoutedDays: days }),
+      ...(ours.length === 0 ? {} : { ours }),
+      ...(this.book.owes(placeKey(place)) ? { owes: true as const } : {}),
     };
   }
 
@@ -377,7 +423,16 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       awayAt: (id) => this.awayAt(id),
       lacks: () => this.lacks(),
       marchTile: (id) => this.road.marchTile(this.live(), id),
+      grudges: () => this.book.read((artifact) => this.isAway(artifact)),
+      lostAt: (key) => this.book.lostAt(key),
+      smallLosses: () => this.book.uncounted(),
     };
+  }
+
+  /** 13 has the artifact written down as away: no captain carries it on the map. */
+  private isAway(artifact: string): boolean {
+    const readers = this.ctxRef?.readers;
+    return readers?.has('13') === true && readers.of<ItemsReader>('13').artifacts().some((r) => r.name === artifact && r.away !== undefined);
   }
 
   private awayAt(id: EntityId): AwayView | undefined {
@@ -387,8 +442,9 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   }
 
   serialize(): SortiesStateV1 {
+    const grudges = this.book.serialize();
     return { stateVersion: 1, ...(this.heard.size === 0 ? {} : { places: Array.from(this.heard.values(), (p) => ({ ...p })) }),
-      ...(this.sorties.length === 0 ? {} : { sorties: structuredClone(this.sorties) }) };
+      ...(this.sorties.length === 0 ? {} : { sorties: structuredClone(this.sorties) }), ...(grudges === undefined ? {} : { grudges }) };
   }
 
   deserialize(state: SortiesStateV1, ctx: InitContext): void {
@@ -397,6 +453,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     for (const place of state.places ?? []) this.heard.set(placeKey(place), { ...place });
     // The copies a fight is fought from hold the save's form of components, which a load has made live: back to it.
     this.sorties = serializeValue(state.sorties ?? []) as Sortie[];
+    this.book.deserialize(state.grudges === undefined ? undefined : serializeValue(state.grudges) as SortiesStateV1['grudges']);
     this.road.forget();
   }
 }
