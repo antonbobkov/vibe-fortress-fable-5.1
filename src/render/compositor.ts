@@ -20,6 +20,7 @@
  * asks too; the compositor turns each scene record into a glyph and two colours.
  */
 
+import { MOCK } from './mock-looks';
 import { LEVELS_VISIBLE_BELOW } from '@core/constants';
 import { Designation, TileKind } from '@core/map3d';
 import type { GameEvent } from '@core/events';
@@ -525,7 +526,9 @@ export class Compositor {
     // does not dim it a second time (D-103).
     const marks = scene.overlays(i);
     cell = this.artifactOver(this.overlays(cell, marks, false, creature), item, seen, creatures);
+    if (MOCK.cell !== null) cell = MOCK.cell(i, cell, (ch) => this.glyphOf(ch));
     if (!sky) cell = this.lighting(cell, shown);
+    if (MOCK.cellLit !== null) cell = MOCK.cellLit(i, cell, (ch) => this.glyphOf(ch));
     const mist = sky || !scene.misty ? null : scene.mist(i);
     if (mist !== null) cell = this.env.mereMistOver(cell, mist, i, !creature && scene.items(i) === null);
     if (!creature && marks.length > 0) cell = this.ladderOver(this.tunnelOver(cell, marks), marks);
@@ -776,6 +779,9 @@ export class Compositor {
     if (cr.rank === CreatureRank.Lingerer && alone && blink && !this.scene.reducedMotion) return cell;
     // Vermin take turns with the goods under them, half of them on each beat.
     if (cr.amongGoods !== undefined && !cr.flash && !this.scene.reducedMotion && blink === ((cr.entity & 1) === 0)) return cell;
+    const look = MOCK.creatures.get(cr.entity);
+    if (look?.hidden === true) return cell;
+    if (look?.glyph !== undefined) return { glyph: this.glyphOf(look.glyph), fg: look.fg ?? this.noMaterial, bg: look.bg ?? cell.bg };
     const glyph = cr.unconscious && blink ? this.glyphOf('_') : ((cr.named === true ? this.namedGlyph.get(cr.species) : undefined) ?? this.speciesGlyph[cr.species] ?? GLYPH_NONE);
     const fg = cr.state !== null ? this.stateColors[cr.state] : cr.hostile && cr.art !== undefined && !cr.flash && !cr.ward ? this.artifactCaptain : (cr.hostile || cr.threat === true) && !this.ownColor.has(cr.species) ? this.combatColors.hostile
       : ((cr.named === true ? this.namedFg.get(cr.species) : undefined) ?? this.speciesFg[cr.species] ?? this.noMaterial);

@@ -23,6 +23,7 @@
  * `[v]` puts the cursor in it, and `Enter` or a click opens one's page, to read it whole and answer it.
  */
 
+import { MOCK } from '@render/mock-looks';
 import { C } from '@core/components';
 import type { Command } from '@core/commands';
 import { SQUAD_MAX_SIZE } from '@core/constants';
@@ -956,6 +957,8 @@ function drawLingering(s: Surface, rect: Rect, ids: readonly EntityId[], ctx: Pa
 }
 
 export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: PanelContext): void {
+  const mock = MOCK.data['units'] as ((s: Surface, rect: Rect, ctx: PanelContext) => void) | undefined;
+  if (mock !== undefined) { mock(s, whole, ctx); return; }
   const t = s.theme;
   const strings = ctx.strings;
   panel.marks.prune(dwarvesOf(ctx));
@@ -1002,7 +1005,7 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   const whimRows = whim === null ? [] : wrapText(whimLine(ctx, whim), rect.cols - 2, WHIM_ROWS);
   // 10 § The midwinter feast: its line under the Thane's, a click opens its page.
   const feast = midwinterOf(ctx.readers);
-  const feastRows = feast === null ? [] : wrapText(midwinterLine(ctx, feast), rect.cols - 2, WHIM_ROWS);
+  const feastRows = MOCK.data['line'] !== undefined ? wrapText(MOCK.data['line'] as string, rect.cols - 2, WHIM_ROWS) : feast === null ? [] : wrapText(midwinterLine(ctx, feast), rect.cols - 2, WHIM_ROWS);
   const top = whimRows.length + feastRows.length;
   // 10 § Inspiration: the ideas of the inspired, under the dwarves; nothing without one.
   const ideas = panel.ideaRows(ctx);
