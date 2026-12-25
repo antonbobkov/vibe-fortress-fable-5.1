@@ -152,7 +152,9 @@ interface Squad { name: string; leaderId: EntityId; members: EntityId[]; mode: '
                   equipment: { weaponClass: string | 'any'; armor: 'metal'|'leather'|'any'; ranged: boolean;
                                draughts?: string[] /* draught item ids in the order they are drunk (25); absent: none */ };
                   orders: SquadOrder[]; barracksZoneId: EntityId;
-                  stance?: 'hold'|'pursue' /* every member's stance (16 § Squads); absent: pursue, which is not stored */ }
+                  stance?: 'hold'|'pursue' /* every member's stance (16 § Squads); absent: pursue, which is not stored */;
+                  cover?: { foe: EntityId; seen: Tick; tiles: [EntityId, TileIndex, TileIndex][] /* member, its post, where it stands instead */ } /* a squad on hold that gave ground (16 § Squads); absent: it keeps its posts */;
+                  coverTold?: EntityId /* the party, or lone foe, the log last told of that for; absent: none */ }
 type SquadOrder = { kind: 'kill'; targetId: EntityId } | { kind: 'station'; tile: TileIndex }
                 | { kind: 'patrol'; tiles: TileIndex[] } | { kind: 'follow'; dwarfId: EntityId };
 interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush'|'raid'|'siege'|'restless'|'caravan'|'beast';

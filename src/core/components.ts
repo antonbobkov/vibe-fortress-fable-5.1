@@ -521,6 +521,13 @@ export interface Squad {
   barracksZoneId: EntityId;
   /** The stance every member takes (`16` § Squads, `SetSquadStance`); absent: `pursue`, which is never stored. */
   stance?: 'hold' | 'pursue';
+  /**
+   * `16` § Squads, giving ground: the foe the squad on hold gave ground to, the last tick it had a line of fire to
+   * a post, and each member's post and the tile it stands on instead. Absent: it keeps its posts.
+   */
+  cover?: { foe: EntityId; seen: Tick; tiles: [member: EntityId, post: TileIndex, tile: TileIndex][] };
+  /** The party, or the lone foe, the log last told of the squad giving ground to; absent: none yet. */
+  coverTold?: EntityId;
 }
 
 export interface Party {

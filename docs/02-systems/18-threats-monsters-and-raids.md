@@ -217,6 +217,16 @@ Those fights were in the open, three tiles before the door. Measured again at th
 
 A door is no shelter from a beast and no worse than the field for most. It costs more against old root, the wyrm and the hound, where only the first soldier through it strikes. Trained iron still wins, at one to two dead: it kills the giant (22 of 24), old root and the hound, and drives off or kills the rest; the troll was stone at sunrise in every fight.
 
+The four that throw or breathe, against a squad *held* in the doorway, measured apart (T-1593, GitHub run 51719051248), 16 visits a case on the same seeds, dwarves dead a visit and the most in one: where it stood its ground whatever came, and where it gives ground (16 § Squads), as it does:
+
+| Squad | Hill giant, stood / gives ground | Drake | Rime wyrm | Dawn troll |
+|---|---|---|---|---|
+| five in iron, level 2 | 5.0, 6 / 1.8, 5 | 4.9, 5 / 3.2, 4 | 4.4, 5 / 2.1, 4 | 1.8, 3 / 0.3, 1 |
+| five in iron, level 8, two marksdwarves | 4.6, 6 / 1.1, 4 | 5.1, 7 / 2.4, 4 | 5.0, 8 / 2.1, 4 | 1.3, 3 / 0.0, 0 |
+| five in steel, level 10 | 2.2, 4 / 0.5, 3 | 4.3, 5 / 2.6, 5 | 2.2, 3 / 0.6, 1 | 0.9, 2 / 0.1, 2 |
+
+The wyrm that comes up to the door after them is driven off or killed there every time; it never was before. The price is the yard: with nobody in the doorway the giant eats what lies before it (39 units of drink and 36 of food a visit, against 21 and 6 for the first squad), and the drake carries off its whole load of silver. The drake is still the worst of them for a squad on hold: it flies to where it has a line.
+
 ### Arrival and warning
 
 - Parties arrive at the map edge nearest the civ (the site's `civEdges[civ]`: `nearestEdgeTo`, or the nearest land edge when the sea lies along it, 02 § Local map specification), at a walkable outdoor tile at least `ARRIVAL_SPREAD` apart per member, spawned over `ARRIVAL_TICKS` so they trickle in (a bone-caller last, at its end, and not counted in the others' pace). Every civilization's edge is land, and on a map with the sea (water over more than half of the surface of some edge, 03 stage 2c) a tile under water never counts, so parties, caravans (20) and migrants (21) all come in on dry ground, never where the sea reaches round the corner of their edge. A member still to come when its party has ended does not come: a party whose first members leave or fall before the rest arrive (an ambush spotted on arrival and sent home, its members still standing at the edge where they came in) ends on its last member on the map, as any party does, and the rest of it never sets out.

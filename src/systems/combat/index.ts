@@ -215,6 +215,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     // § Bearing an artifact, Fetched first: the job is over when its item is in hand (`ArtifactGained`), so nothing is left to complete.
     ctx.register.jobProducer({ id: 'combat', produce: () => {} });
     ctx.register.announcement('ArtifactTakenUp', { severity: 'note', stringKey: 'announce.artifact.taken_up' });
+    // § Squads, giving ground (T-1593): the post is left, for a while.
+    ctx.register.announcement('SquadGaveGround', { severity: 'alert', stringKey: 'announce.squad_gave_ground' });
     // A blow is a note of the Combat tab; the fortress's engagement line is the alert (16 § Combat log).
     ctx.register.announcement('AttackResolved', {
       severity: 'note',

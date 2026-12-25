@@ -29,7 +29,7 @@ import type { KeyPress } from '@platform/input';
 import type { FortressHost } from '../screens/fortress';
 import { creaturesAt } from './look';
 import { creatureWords } from '../announcements';
-import { heldBack, killHeldText } from '../held-back';
+import { gaveGroundText, heldBack, killHeldText } from '../held-back';
 import { listText, militaryNoSquad, wrapHang, wrapText, zoneName, zonesByNumber } from '../messages';
 import { SQUAD_NAME_MAX_CHARS } from '../constants';
 import { cutOff, SHUT_NEEDS, type ShutNeed } from '../shut-in';
@@ -125,7 +125,7 @@ export function armedLines(ctx: PanelContext, squad: SquadWithId): { readonly te
 }
 
 /** What a member of a squad on duty is doing, in the order the status line counts them. */
-const SQUAD_STATES = ['at_post', 'standing', 'fighting', 'shut_in', 'holding', 'waiting', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'in_hospital', 'down', 'fled'] as const;
+const SQUAD_STATES = ['at_post', 'standing', 'in_cover', 'fighting', 'shut_in', 'holding', 'waiting', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'in_hospital', 'down', 'fled'] as const;
 type SquadState = typeof SQUAD_STATES[number];
 
 /** What a member that its kill order cannot send is doing, by what holds it back ({@link heldBack}). */
@@ -157,6 +157,8 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   const held = first?.kind === 'kill' ? heldBack(readers, ctx.registry, id, first.targetId) : null;
   // One it fights at hand on the way is a fight, whatever the order waits for.
   if (held !== null && first?.kind === 'kill' && (combat.targetOf(id) === 0 || combat.targetOf(id) === first.targetId)) return HELD_STATES[held.by];
+  // 16 § Squads, giving ground: one whose post is under a fire the squad cannot answer.
+  if (squad.cover?.tiles.some(([m, at, tile]) => m === id && at !== tile) === true) return 'in_cover';
   if (combat.targetOf(id) !== 0) return 'fighting';
   const post = combat.postOf(id);
   if (post === null) return squad.orders.length > 0 || (squad.patrol?.length ?? 0) > 0 ? 'on_the_way' : 'standing';
@@ -1208,6 +1210,11 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
       label(s, col, row, part, { fg: status.alert ? t.alert : t.text, width, keys: false });
       row += 1;
     }
+  }
+  const ground = gaveGroundText(ctx, squad);
+  for (const part of ground === '' ? [] : wrapHang(ground, width, 2)) {
+    label(s, col, row, part, { fg: t.alert, width, keys: false });
+    row += 1;
   }
   // What the members hold, and what to do when the stock has no weapon for them.
   const armed = armedLines(ctx, squad);
