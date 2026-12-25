@@ -1,5 +1,6 @@
 /** T-1609: newcomers wait on the road for a raid the hall was warned of, as for one on the map, and say so (21 § Arrival). */
 import { describe, expect, it } from 'vitest';
+import { roundTrip } from '@app/game-save';
 import { FLAT_TEST_SPEC } from '@app/headless';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
@@ -10,6 +11,9 @@ import type { ImmigrationReader } from '@systems/immigration/reader';
 import type { ThreatsSystem } from '@systems/threats';
 import { AnnouncementLog } from '@ui/announcements';
 import { Strings } from '@ui/strings';
+import type { PanelContext } from '@ui/panels/context';
+import { drawPopulationPanel } from '@ui/panels/population';
+import { surface } from '../ui/ui-fixture';
 import { TestWorld } from '../../scenarios/test-world';
 
 function context(w: TestWorld): TickContext {
@@ -36,6 +40,14 @@ function lineOf(w: TestWorld, event: GameEvent): string | undefined {
   log.register(w.game.world.registrations.announcements);
   return log.announce(event, w.readers, w.tick)?.line.text;
 }
+/** The Population panel's text. */
+function panel(w: TestWorld): string {
+  const ctx: PanelContext = { readers: w.readers, registry: w.game.registry, strings: new Strings(w.game.registry),
+    submit: (command) => w.submit(command), focusOn: () => {}, look: () => {}, openPanel: () => {}, shiftClick: () => false };
+  const s = surface(36, 14);
+  drawPopulationPanel(s, { col: 0, row: 0, cols: 36, rows: 14 }, ctx);
+  return s.lines().map((line) => line.trim()).join(' ').replace(/\s+/g, ' ');
+}
 const dwarves = (w: TestWorld): number => w.game.world.entities.with(C.Brain).length;
 const waiting = (w: TestWorld) => w.readers.of<ImmigrationReader>('21').waiting();
 
@@ -60,6 +72,14 @@ describe('T-1609 newcomers and a warned raid', () => {
     expect(said).toHaveLength(1);
     expect(lineOf(w, said[0]!)).toBe('Newcomers are on the road. They wait until the goblins have gone.');
     expect(waiting(w)).toEqual({ count: said[0]!['count'], kind: 'raid' });
+    expect(panel(w)).toMatch(/\d newcomers wait on the road until the goblins have gone\./);
+    // Saved on the road, it goes on waiting, and does not say so again.
+    const again = roundTrip(w.game).game;
+    const told: GameEvent[] = [];
+    again.world.onEvents((batch) => { told.push(...batch.filter((e) => e.type === 'ImmigrantsWaiting' || e.type === 'ImmigrantsArrived')); });
+    again.step(100);
+    expect(again.world.readers.of<ImmigrationReader>('21').waiting()).toEqual(waiting(w));
+    expect(told).toEqual([]);
     ends(w);
     w.until(() => w.events('ImmigrantsArrived').length > 0, 300);
     expect(w.events('ImmigrantsArrived')[0]!['count']).toBe(said[0]!['count']);

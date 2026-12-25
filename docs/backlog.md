@@ -15,9 +15,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1574 | [Measure the new animals and the visits](work/T-1574-monster-measurements.md) | owner 2026-12-24, [more monsters](../reports/designs/2026-12-24-more-monsters-detailed.html) | T-1568, T-1571 | open |
 | T-1595 | [The 12-24 batch may have made a tick a fifth dearer](work/T-1595-batch-tick-cost.md) | [raid cost](../reports/audits/2026-12-24-raid-cost.md) | — | open |
 | T-1606 | [With two hunters down, the squad leaves the one who cannot walk](work/T-1606-two-hunters-down.md) | [T-1603](archive/tasks/T-1603-hunters-leave-the-wounded.md) | — | open |
-| T-1607 | [A stray bolt at a bear makes the squads kill the caravan](work/T-1607-stray-bolt-kills-a-caravan.md) | [play-test 40](../reports/audits/2026-12-24-playtest-40.md) | — | open |
 | T-1608 | [A lever pulled before its link is done is out of step with its bridge](work/T-1608-lever-out-of-step.md) | [play-test 40](../reports/audits/2026-12-24-playtest-40.md) | — | open |
-| T-1609 | [Newcomers arrive in the hour a warned raid does, on the same edge](work/T-1609-newcomers-walk-into-a-warned-raid.md) | [play-test 40](../reports/audits/2026-12-24-playtest-40.md) | — | open |
 | T-1610 | [An order below a standing order of the same workshop may never be made, and only says "queued"](work/T-1610-orders-starve-behind-a-standing-order.md) | [play-test 40](../reports/audits/2026-12-24-playtest-40.md) | — | open |
 | T-1611 | ["A masterwork, any masterwork" is not met by a masterwork that is put to use](work/T-1611-masterwork-wish-misses-what-is-used.md) | [play-test 40](../reports/audits/2026-12-24-playtest-40.md) | — | open |
 | T-1612 | ["A statue in the hall" is not met by a statue in the room with the hearth](work/T-1612-statue-wish-in-the-hearth-room.md) | [play-test 40](../reports/audits/2026-12-24-playtest-40.md) | — | open |

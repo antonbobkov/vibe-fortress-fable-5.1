@@ -49,7 +49,7 @@ function atDepot(seed: string) {
   expect(world.applyCommand({ type: 'SetSquadMode', squadId, mode: 'active' }).ok).toBe(true);
   const target = (id: EntityId): EntityId => world.services.combat!.targetOf(id);
   const struck = (attackerId: EntityId, defenderId: EntityId, aimedAt?: EntityId): void => world.emit({
-    type: 'AttackResolved', attackerId, defenderId, part: 'torso', damageType: 'pierce', amount: 1, outcome: 'hit', ...(aimedAt === undefined ? {} : { aimedAt }) });
+    type: 'AttackResolved', attackerId, defenderId, targetId: defenderId, part: 'torso', damageType: 'pierce', amount: 1, outcome: 'hit', ...(aimedAt === undefined ? {} : { aimedAt }) });
   const state = () => trade.serialize().activeCaravan;
   return { w, world, trade, caravan, merchant, archer, squadId, target, struck, state, p };
 }

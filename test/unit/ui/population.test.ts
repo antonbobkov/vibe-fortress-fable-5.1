@@ -44,6 +44,6 @@ describe('T-M7-05 population panel', () => {
     expect(eligibilityText([], strings, false, 7)).toBe('Eligible: yes');
     // The cousins and a held-back wave keep their own words.
     expect(eligibilityText([], strings, true, 6)).toBe('Eligible: yes · the cousins are coming');
-    expect(eligibilityText(['raid'], strings, false, 6)).toBe('Eligible: no · raid underway');
+    expect(eligibilityText(['winter'], strings, false, 6)).toBe('Eligible: no · winter pass closed');
   });
 });

@@ -253,7 +253,7 @@ export class ThreeYearsMeasurements {
       outcome: 'pending' };
     system.handle(event, ctx);
     const after = system.serialize() as ImmigrationStateV1;
-    entry.outcome = entry.population === 0 ? 'no_population' : after.deferredUntilTick > 0 ? 'deferred:raid' : after.wavesSoFar > entry.wavesSoFar ? 'wave' : im.lastSkipReason() ?? 'no_population';
+    entry.outcome = entry.population === 0 ? 'no_population' : after.deferredUntilTick > 0 ? 'deferred:arrival' : after.wavesSoFar > entry.wavesSoFar ? 'wave' : im.lastSkipReason() ?? 'no_population';
     if (entry.outcome === 'wave') entry.waveSize = after.pending?.planned.length ?? after.lastWave?.count ?? null;
     this.immigration.push(entry);
   }

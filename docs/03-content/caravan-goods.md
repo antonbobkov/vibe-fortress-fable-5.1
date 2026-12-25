@@ -173,6 +173,8 @@ Never in any list or request: star steel, aged and vintage goods, silk cloth, gi
 | Caravan member killed by the fortress (a fortress creature or a trap) | −50, ban 2 years | that civ |
 | Caravan left without a depot | −2 | that civ |
 | Caravan lost (a merchant killed by the fortress) | −10 | that civ |
+| Caravan member hit by a fortress missile or spell gone astray | −2, once a visit | that civ |
+| Caravan member dead of one | −10, no ban | that civ |
 | Hillfolk bandit killed by the fortress (a fortress creature or a trap) | −1 | Hillfolk |
 | Hillfolk bandit caged (alive when the caravan next arrives; the caravan takes them) | +3 | Hillfolk |
 | Yearly drift | toward 0: −1 from a favour, +3 to a grudge | all |
