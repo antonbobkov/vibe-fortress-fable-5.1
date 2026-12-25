@@ -99,6 +99,8 @@ export interface PocketInput {
   readonly turnBack: number;
   /** Absent: a storm. */
   readonly way?: PocketWay;
+  /** A storm by the narrow gap, where the place has one. */
+  readonly narrow?: true;
   /** What to take first, in order: an item, creature, material or material class id, or `captive`. */
   readonly first?: readonly string[];
   /** What lies there. Absent: nothing. */

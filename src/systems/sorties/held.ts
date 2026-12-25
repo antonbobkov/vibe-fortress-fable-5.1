@@ -24,7 +24,7 @@ import type { ItemsReader } from '@systems/items/reader';
 import { itemValue } from '@systems/items/value';
 import { keepAs, stepOn } from './away';
 import {
-  CAPTIVE_DAYS, CAPTIVE_LEARNS, CAPTIVE_MENDS_DAYS, CAPTIVE_NEEDS, CAPTIVE_RANSOM_LEVEL, CAPTIVE_RANSOM_MAX, CAPTIVE_RANSOM_MIN, CAPTIVE_WALKS_PERMILLE, RANSOM_ASK_DAYS, RANSOM_GOODS, RANSOM_PLACES, SORTIE_DAYS_PER_COST, STRANGER_STAYS_PERMILLE,
+  CAPTIVE_DAYS, CAPTIVE_LEARNS, CAPTIVE_MENDS_DAYS, CAPTIVE_NEEDS, CAPTIVE_RANSOM_LEVEL, CAPTIVE_RANSOM_MAX, CAPTIVE_RANSOM_MIN, CAPTIVE_WALKS_AFTER, CAPTIVE_WALKS_PERMILLE, RANSOM_ASK_DAYS, RANSOM_GOODS, RANSOM_PLACES, SORTIE_DAYS_PER_COST, STRANGER_STAYS_PERMILLE,
 } from './constants';
 import type { GrudgeBook } from './grudge';
 import type { HeldGood } from './holds';
@@ -98,7 +98,7 @@ export class Captivity {
       if (h.due !== undefined) {
         if (ctx.tick >= h.due && foesAtTheEdge(ctx.readers, ctx.tick) === undefined) this.home(h.id, h.how ?? 'walked', ctx);
       } else if (days >= CAPTIVE_DAYS) this.lose(h, ctx);
-      else if (days > 0 && dayOfSeasonOf(ctx.tick) === 1 && this.host.rng.chance(CAPTIVE_WALKS_PERMILLE)) {
+      else if (days >= CAPTIVE_WALKS_AFTER && dayOfSeasonOf(ctx.tick) === 1 && this.host.rng.chance(CAPTIVE_WALKS_PERMILLE)) {
         h.due = ctx.tick;
         h.how = 'walked';
         if (foesAtTheEdge(ctx.readers, ctx.tick) === undefined) this.home(h.id, 'walked', ctx);

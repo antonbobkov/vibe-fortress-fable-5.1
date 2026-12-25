@@ -313,6 +313,7 @@ export function thoughtDetail(def: ThoughtDef, event: GameEvent, ctx: TickContex
     const named = (table: string): string | undefined => ctx.registry.table<{ id: string; name: string }>(table).byId(s(event, 'sought'))?.name;
     return named('materials') ?? named('creatures') ?? named('items') ?? s(event, 'sought');
   }
+  if (def.id === 'friend_in_a_cage' || def.id === 'friend_out_of_the_cage') return ctx.world.entities.get(n(event, 'dwarfId'), C.Creature)?.name ?? '';
   if (def.id === 'kept_the_wake') return s(event, 'wake');
   if (def.id === 'grudge_avenged') return ((event['dead'] as readonly string[] | undefined) ?? []).join(', ').replace(/, ([^,]*)$/u, ' and $1');
   if (def.id === 'made_artifact') return s(event, 'name');
@@ -355,6 +356,9 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
     'beast_went_away', 'beast_driven_off', 'beast_slain'].includes(def.id)) return all;
   if (def.id === 'grudge_struck') return all;
   if (grudgeHearers(def.id, event).length > 0) return grudgeHearers(def.id, event).filter((id) => all.includes(id));
+  // 27 § The taken: he himself, or those who sat with an empty chair.
+  if (def.id === 'home_from_the_cage') return all.filter((id) => id === n(event, 'dwarfId'));
+  if (event.type === 'CaptiveHeld' || event.type === 'CaptiveReturned') return tiedTo([n(event, 'dwarfId')], 'both', ctx, all);
   if (event.type === 'SortieReturned' || event.type === 'SortieLeft' || event.type === 'SortieOverdue') return partyHearers(def, event, ctx, all);
   if (def.id === 'beast_took_mine') return ((event['owners'] as readonly EntityId[] | undefined) ?? []).filter((id) => all.includes(id));
   // 10 § The Thane's whim: a whim missed grumbles the Thane alone.
@@ -386,14 +390,21 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
   return all.includes(target) ? [target] : [];
 }
 
+type Tie = 'friends' | 'spouse' | 'both';
+
+/** Those with a friend or a spouse among `to`. */
+function tiedTo(to: readonly EntityId[], how: Tie, ctx: TickContext, all: readonly EntityId[]): EntityId[] {
+  return all.filter((id) => {
+    const ties = ctx.world.entities.get(id, C.Relationships);
+    return (how !== 'spouse' && ties?.friends.some((f) => to.includes(f)) === true) || (how !== 'friends' && (ties?.spouse ?? 0) !== 0 && to.includes(ties?.spouse ?? 0));
+  });
+}
+
 /** 27: whom a raid of the hall's own touches, of those who are at home now. */
 function partyHearers(def: ThoughtDef, event: GameEvent, ctx: TickContext, all: readonly EntityId[]): EntityId[] {
   const ids = (key: string): readonly EntityId[] => (event[key] as readonly EntityId[] | undefined) ?? [];
   const home = ids('home');
-  const tied = (to: readonly EntityId[], how: 'friends' | 'spouse' | 'both'): EntityId[] => all.filter((id) => {
-    const ties = ctx.world.entities.get(id, C.Relationships);
-    return (how !== 'spouse' && ties?.friends.some((f) => to.includes(f)) === true) || (how !== 'friends' && (ties?.spouse ?? 0) !== 0 && to.includes(ties?.spouse ?? 0));
-  });
+  const tied = (to: readonly EntityId[], how: Tie): EntityId[] => tiedTo(to, how, ctx, all);
   switch (def.id) {
     case 'counted_them_home': return all.filter((id) => !home.includes(id));
     case 'one_short_at_the_gate': return tied(ids('dead'), 'friends');

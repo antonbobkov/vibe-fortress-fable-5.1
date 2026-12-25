@@ -4,7 +4,7 @@
  * the squads, as a player's orders do, and sends whoever has an errand of his own.
  */
 
-import { C, ItemFlag, type Hostile } from '@core/components';
+import { C, ItemFlag, type Hostile, type Item } from '@core/components';
 import { TileKind } from '@core/map3d';
 import { POCKET_H, type LeftWhy, type PocketCaptive, type PocketGood, type PocketInput, type PocketMoment, type PocketTaking, type PocketWork } from '@core/pocket';
 import { RngStream, seedFor } from '@core/rng';
@@ -332,7 +332,7 @@ export class PartyConduct {
   /** The gathering places on the way in: a sneak comes by the narrow gap, where there is one. */
   private wayIn(): readonly TileIndex[] {
     const { ground, input } = this.host;
-    return input.way === 'sneak' ? ground.byNight ?? ground.way : ground.way;
+    return input.way === 'sneak' || input.narrow === true ? ground.byNight ?? ground.way : ground.way;
   }
 
   /** From one gathering place to the next, together: the last is waited for a while, and nobody goes on past a foe. */
@@ -746,16 +746,24 @@ export class PartyConduct {
     }
   }
 
-  /** The arms of a fallen foe, laid beside him, each a good by what it is and how well it is made. */
+  /**
+   * The arms of a fallen foe, laid beside him, each a good by what it is and how well it is made. A captain's whole kit
+   * is worth the carrying, and a wand; of the rest only the weapon is, and bent as it is it goes to the furnace: a bar.
+   */
   private strip(corpse: EntityId): void {
     const { world, registry } = this.host.game;
     const items = world.services.items;
     const tile = this.items().tileOf(corpse);
     this.given.add(corpse);
     if (items === null || tile < 0) return;
-    const [types, materials] = [registry.table<{ id: string; weight: string }>('items'), registry.table<{ id: string }>('materials')];
+    const [types, materials] = [registry.table<{ id: string; weight: string; category: string }>('items'), registry.table<{ id: string; class?: string }>('materials')];
+    const captain = registry.table<{ id: string }>('creatures').byIndex(world.entities.get(corpse, C.Corpse)?.species ?? -1)?.id === 'gloam_captain';
     for (const it of this.items().carriedItems(corpse)) {
       const item = world.entities.get(it, C.Item);
+      if (!captain && item?.stone === undefined) {
+        if (item !== undefined && !this.halls.has(it) && types.byIndex(item.type)?.category.startsWith('weapon/') === true) this.scrap(item, tile);
+        continue;
+      }
       const row = item === undefined ? undefined : types.byIndex(item.type);
       if (item === undefined || row === undefined || this.halls.has(it)) continue;
       const material = materials.byIndex(item.material)?.id ?? '';
@@ -766,6 +774,15 @@ export class PartyConduct {
       items.setFlag(it, ItemFlag.Forbidden, true);
       this.lots.set(it, { good: k, weight: weightUnits(row.weight) });
     }
+  }
+
+  /** A weapon fit for the furnace, as a bar of its metal; one of wood is firewood, and left. */
+  private scrap(weapon: Item, tile: TileIndex): void {
+    const material = this.host.game.registry.table<{ id: string; class?: string }>('materials').byIndex(weapon.material);
+    if (material?.class !== 'metal') return;
+    let k = this.goods.findIndex((g) => g.on === 'holder' && g.good === 'bar' && g.material === material.id);
+    if (k < 0) k = this.goods.push({ what: 'item', good: 'bar', material: material.id, count: 0, on: 'holder' }) - 1;
+    this.lay(k, 1, [tile]);
   }
 
   /** The bleeding stopped; by a medic the wounds are bandaged and clean as well (17's own marks). */

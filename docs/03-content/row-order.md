@@ -1012,3 +1012,6 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | got_mine_back |
 | thoughts | went_for_my_work |
 | thoughts | grudge_avenged |
+| thoughts | friend_in_a_cage |
+| thoughts | friend_out_of_the_cage |
+| thoughts | home_from_the_cage |

@@ -16,6 +16,10 @@ export interface SortieCamp {
   readonly kin?: readonly PocketCaptive[];
   /** Another morale than the kind's, to tune by. */
   readonly morale?: number;
+  /** Another hour of the day than the way's own. */
+  readonly hour?: number;
+  /** A storm by the narrow gap. */
+  readonly narrow?: boolean;
 }
 
 /** What a camp of the table has: a middling draw of its rows. */
@@ -45,8 +49,8 @@ export function sortieOnCamp(sending: SortieSending, camp: SortieCamp, n: number
   const way = order.way ?? 'storm';
   const seed = `t1655|${kind}|${strength}|${n}`;
   return {
-    version: 1, seed, startTick: 3 * TICKS_PER_DAY + hourOfFight(holders, way, registry) * TICKS_PER_HOUR, party: sending.party, turnBack: 0, way, goods,
+    version: 1, seed, startTick: 3 * TICKS_PER_DAY + (camp.hour ?? hourOfFight(holders, way, registry)) * TICKS_PER_HOUR, party: sending.party, turnBack: 0, way, goods,
     ...campFight({ kind, holders, way, goods, seed, peril, wary, ...(camp.kin === undefined ? {} : { kin: camp.kin }) }, registry),
-    ...(camp.morale === undefined ? {} : { morale: camp.morale }), ...order,
+    ...(camp.morale === undefined ? {} : { morale: camp.morale }), ...(camp.narrow === true ? { narrow: true as const } : {}), ...order,
   };
 }

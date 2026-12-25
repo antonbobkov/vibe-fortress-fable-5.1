@@ -70,8 +70,9 @@ export const ROAD_INFECTION_ROLLS = 5;
 /** § The taken. Days a held dwarf is hoped for, and until his wounds have healed. */
 export const CAPTIVE_DAYS = 112;
 export const CAPTIVE_MENDS_DAYS = 20;
-/** The chance in a thousand, on the first day of each season, that one of them walks in. */
+/** The chance in a thousand, on the first day of each season, that one of them walks in, and the days he must have been there by then. */
 export const CAPTIVE_WALKS_PERMILLE = 100;
+export const CAPTIVE_WALKS_AFTER = 14;
 /** The kinds of place that sell a dwarf back, the days until they ask, and the price in marks: the least, more for each level of his best skill, and the most. */
 export const RANSOM_PLACES: readonly string[] = ['bandit_camp'];
 export const RANSOM_ASK_DAYS = 6;

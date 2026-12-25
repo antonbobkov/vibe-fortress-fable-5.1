@@ -368,7 +368,7 @@ export class Road {
     }
     // The dead whom a comrade or an animal carried home are laid down at the depot, in what they wore.
     for (const id of bodies) { stepOn(ctx, id, depot); killCreature(ctx, id, 'abroad'); }
-    const left = fallen.filter((id) => !bodies.includes(id)).map((id) => ctx.world.entities.get(id, C.Creature)?.name ?? '').filter((n) => n !== '');
+    const left = [...fallen.filter((id) => !bodies.includes(id)), ...takenOf(result)].map((id) => ctx.world.entities.get(id, C.Creature)?.name ?? '').filter((n) => n !== '');
     this.leaveThere([...fallen.filter((id) => !bodies.includes(id)), ...s.beasts.filter((id) => !beasts.includes(id))], gate, ctx);
     const taken = takenOf(result);
     // Dwarves who walk so many days together talk.
