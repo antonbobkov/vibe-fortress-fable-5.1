@@ -499,6 +499,7 @@ jobs:
           RAIDCOST: '1'
           RAIDCOST_RUN: ${{ matrix.run }}
           RAIDCOST_OUT: out/forks
+          RAIDCOST_ARMS: ${{ inputs.perf_env }}
         run: mkdir -p out/forks && npx vitest run -c vitest.perf.config.ts test/perf/raid_cost_forks.test.ts 2>&1 | tee out/forks/${{ matrix.run }}.log; exit ${PIPESTATUS[0]}
         shell: bash
       - if: always()

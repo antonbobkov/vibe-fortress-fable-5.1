@@ -28,7 +28,9 @@ const MAX_MS = Number(process.env['RAIDCOST_MINUTES'] ?? 150) * 60_000;
 const KINDS = new Set(['raid', 'siege', 'bandits', 'ambush']);
 const LEAD = 1800;
 const CAP = 8 * TICKS_PER_DAY;
-const ARMS: Record<string, string[]> = { on: [], no1555: ['1555'], no1556: ['1556'], no1563: ['1563'], old: ['1555', '1556', '1562', '1563'], no1562: ['1562'] };
+const ONLY = (process.env['RAIDCOST_ARMS'] ?? '').split(',').filter((x) => x !== '');
+const ALL: Record<string, string[]> = { on: [], no1555: ['1555'], no1556: ['1556'], no1563: ['1563'], old: ['1555', '1556', '1562', '1563'], no1562: ['1562'] };
+const ARMS = Object.fromEntries(Object.entries(ALL).filter(([k]) => ONLY.length === 0 || ONLY.includes(k)));
 
 interface Kept { tick: number; bytes: Uint8Array; state: string }
 interface Fork { from: Kept; at: number; kinds: string[]; sizes: number[]; checkAt: number; mainHash?: string; mainDeaths: string[] }
@@ -97,6 +99,8 @@ describe('t-raid-cost forks', () => {
         (loaded as unknown as { arrival: unknown }).arrival = saved.arrival;
         const st = saved.state;
         st.eventsRead = 0;
+        // JSON writes an unset place of a list as null.
+        for (const v of Object.values(st)) if (Array.isArray(v)) for (let i = 0; i < v.length; i += 1) if (v[i] === null) delete v[i];
         if (st.burial !== undefined) st.burial.eventsRead = 0;
         for (const s of rep === 0 ? [] : ['08', '10', '11', '16', '18']) for (let i = 0; i < rep; i += 1) r.game.world.rngFor(s).int(0, 1000);
         const ent = r.game.world.entities;
@@ -104,7 +108,7 @@ describe('t-raid-cost forks', () => {
         const living = (): number => ent.with(C.Labors).filter((id) => ent.alive(id) && ent.get(id, C.Creature)?.faction === 'fortress').length;
         const pop0 = living();
         const spec = (id: number): string => r.game.registry.table<{ id: string }>('creatures').byIndex(ent.get(id, C.Creature)?.species ?? -1)?.id ?? 'gone';
-        const row = { fork: k, arm, rep, soldiers: soldiers.size, pop0, dead: 0, soldiersDead: 0, foes: 0, byRaid: 0, causes: {} as Record<string, number>, ends: [] as string[] };
+        const row = { fork: k, arm, rep, soldiers: soldiers.size, pop0, dead: 0, soldiersDead: 0, foes: 0, byRaid: 0, causes: {} as Record<string, number>, by: {} as Record<string, number>, ends: [] as string[] };
         const deaths: string[] = [];
         r.game.world.onEvents((events) => {
           for (const e of events) {
@@ -117,9 +121,12 @@ describe('t-raid-cost forks', () => {
               if (soldiers.has(id)) row.soldiersDead += 1;
               const killer = Number(e['killerId'] ?? 0);
               if (killer !== 0 && ent.has(killer, C.Hostile)) row.byRaid += 1;
+              const party = killer === 0 ? undefined : ent.get(ent.get(killer, C.Hostile)?.partyId ?? 0, C.Party);
+              const b = `${soldiers.has(id) ? 's' : 'c'}:${party?.purpose ?? (killer === 0 ? 'none' : 'other')}`;
+              row.by[b] = (row.by[b] ?? 0) + 1;
               const c = `${soldiers.has(id) ? 's' : 'c'}:${String(e['cause'])}:${killer === 0 ? '-' : spec(killer)}`;
               row.causes[c] = (row.causes[c] ?? 0) + 1;
-            } else if (ent.has(id, C.Hostile)) row.foes += 1;
+            } else if (e['faction'] === 'hostile') row.foes += 1;
           }
         });
         const active = (): boolean => ent.with(C.Party).some((id) => { const p = ent.get(id, C.Party); return p !== undefined && KINDS.has(p.purpose) && p.state !== 'gone' && !(p.purpose === 'ambush' && p.ambushSprung !== true); });
