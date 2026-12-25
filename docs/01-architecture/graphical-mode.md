@@ -22,7 +22,7 @@ src/
     map-marks.ts       MapMark: what the UI draws on the map (boxes, ghosts, rings, previews)
     scene/             per-tile decisions shared by both modes
       scene.ts         SceneLayers: beginFrame(readers, view) and the per-tile queries
-      monsters.ts      MonsterMarks: where a great beast is above, a hidden one's eyes show and a nest sits (both modes, the hover line)
+      monsters.ts      MonsterMarks: where a great beast is above, a hidden one's eyes show, a nest sits and a beavers' dam lies (both modes, the hover line)
       types.ts         SceneTerrain, SceneFluid, SceneBuilding, SceneItem, SceneCreature, SceneOverlay
       sulk.ts          the sulk a dwarf is in now, from 15's day off and its thoughts (the creatures layer, Look)
     iso/               the graphical map

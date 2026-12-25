@@ -204,7 +204,8 @@ describe('08 § Habits, works_terrain', () => {
     const w = arena('t1568-dam');
     noon(w);
     const log = logOf(w);
-    const brook = pool(w, 25, 30, 12);
+    // Longer than the way round it: a pond is no brook to cross.
+    const brook = pool(w, 14, 30, 34);
     const tree = w.index(30, 27, Z);
     w.carve(tree, TileKind.Tree, materials.index('oak'));
     const beaver = w.spawnCreature('beaver', w.index(30, 24, Z), 'wild');
@@ -222,6 +223,9 @@ describe('08 § Habits, works_terrain', () => {
     w.step(TICKS_PER_DAY);
     expect(brook.filter((t) => w.map.kindAt(t) === TileKind.Wall)).toHaveLength(1);
     expect(w.game.world.services.terrain.breakConstruction!(dam)).toBe(true);
+    // The floor on it goes with the wall, for the one log.
+    w.step(2);
+    expect(w.map.kindAt(w.map.above(dam))).toBe(TileKind.Open);
     expect(w.readers.entities.at(dam).some((id) => w.game.world.entities.get(id, C.Item)?.type === items.index('log'))).toBe(true);
   });
 
@@ -229,7 +233,7 @@ describe('08 § Habits, works_terrain', () => {
     for (const what of ['table', 'wall'] as const) {
       const w = arena(`t1568-dam-${what}`);
       noon(w);
-      pool(w, 28, 30, 5);
+      pool(w, 14, 30, 34);
       w.carve(w.index(30, 27, Z), TileKind.Tree, materials.index('oak'));
       const by = w.index(30, 34, Z);
       if (what === 'table') w.build('table', by);

@@ -370,7 +370,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | It ate the door | A rust grub eats iron and steel, doors too, and leaves bronze. Butchered, it gives a bar in two back | 08 § Habits, forage | `metal_door` in the row `eats_metal` of `habits.md` |
 | The stampede is yours too | One bolt into an aurochs and the whole herd runs in a line away from it, over raiders, haulers and the wheat alike | 08 § Habits, herd_response | The row `stampede` of `habits.md` |
 | A ring is a wall to wolves and a target to crossbows | Musk oxen close up and go for whoever strikes one, but only within twelve tiles. A crossbow further off shoots them where they stand | 08 § Habits, herd_response | The row `herd_ring` of `habits.md` |
-| The beavers had plans | Beavers fell a tree and dam the brook, which runs dry below. Take the dam down for a log, and they start again in three days | 08 § Habits, works_terrain | The row `dams` of `habits.md` |
+| The beavers had plans | Beavers fell a tree and dam the brook from bank to bank, and anyone can walk across on it, raiders too. Take a tile down for a log, and they start again in three days; build within eight tiles, and they stay away | 08 § Habits, works_terrain | The row `dams` of `habits.md` |
 | Monkeys can open doors | A troop comes in by any door that is not locked, eats, and leaves what else it took about the yard | 08 § Habits, forage | The word `O` in the `troop_monkey` row |
 | The cricket in the cage | A caged cave cricket falls silent when something hides near. Nobody within three tiles of it sleeps well | 08 § Habits, signal | The row `falls_silent` of `habits.md`; the thought `kept_awake_by_crickets` |
 

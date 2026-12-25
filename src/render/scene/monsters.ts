@@ -2,14 +2,15 @@
  * What the map shows of the great beasts (18 § Great beasts) and of the animals' habits (08 §
  * Habits) beyond a creature on its tile (23 § Compositor step 6, After step 9; § Graphical mode ›
  * Creatures): the mark under a great beast that is on a level above, the two eyes of one that hides,
- * a magpie's nest in its tree. The frame's scene (`SceneLayers`) holds one {@link MonsterMarks} for
+ * a magpie's nest in its tree, the beavers' dam. The frame's scene (`SceneLayers`) holds one {@link MonsterMarks} for
  * both renderers; the hover line and Look ask {@link monsterMarks} for a tile's words.
  *
- * The nests are 08's to give (`AnimalsReader.nests`), and which hidden beasts show their eyes is 18's
+ * The nests and the dams are 08's to give (`AnimalsReader.nests`, `dams`), and which hidden beasts show their eyes is 18's
  * (`ThreatsReader.hiddenEyes`).
  */
 
 import { C } from '@core/components';
+import { TileKind } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
@@ -29,6 +30,7 @@ export class MonsterMarks {
   private readonly beasts = new Map<number, { readonly entity: EntityId; readonly z: number }[]>();
   private readonly eyeTiles = new Set<TileIndex>();
   private nests: ReadonlyMap<TileIndex, number> | null = null;
+  private dams: ReadonlyMap<TileIndex, boolean> | null = null;
 
   constructor(private readonly readers: ReaderSet, registry: Registry) {
     const { entities, map } = readers;
@@ -49,7 +51,11 @@ export class MonsterMarks {
         if (p !== undefined) this.eyeTiles.add(map.index(p.x, p.y, p.z));
       }
     }
-    if (readers.has('08')) this.nests = readers.of<Partial<AnimalsReader>>('08').nests?.() ?? null;
+    if (readers.has('08')) {
+      const animals = readers.of<Partial<AnimalsReader>>('08');
+      this.nests = animals.nests?.() ?? null;
+      this.dams = animals.dams?.() ?? null;
+    }
   }
 
   /** The lowest great beast in the air over an outdoor tile, at most `GREAT_BEAST_ABOVE_LEVELS` up, or null. */
@@ -89,6 +95,17 @@ export class MonsterMarks {
   /** The nest trees. */
   nestTiles(): Iterable<TileIndex> {
     return this.nests?.keys() ?? [];
+  }
+
+  /** A tile of the beavers' dam: whether its row is shut from bank to bank, or null for no dam. */
+  dam(i: TileIndex): boolean | null {
+    return this.dams?.get(i) ?? null;
+  }
+
+  /** The tiles whose floor is the top of a dam: the logs are drawn there. */
+  damTops(): TileIndex[] {
+    const { map } = this.readers;
+    return Array.from(this.dams?.keys() ?? []).filter((i) => map.kindAt(i) === TileKind.Floor);
   }
 }
 

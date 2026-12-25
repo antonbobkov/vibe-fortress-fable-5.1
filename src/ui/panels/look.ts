@@ -245,7 +245,8 @@ export function tileContents(readers: ReaderSet, registry: Registry, strings: St
     return `${rest} · ${verminText(readers, registry, strings, vermin)}${beastText(readers, registry, strings, i, marks)}`;
   }
   const first = creatures.length > 0 ? creatureSummary(readers, registry, strings, creatures[0] as EntityId)
-    : nest !== null ? strings.get('ui.look.with_nest', { tile: tileSummary(readers, strings, i), nest: nestText(strings, nest) }) : tileSummary(readers, strings, i);
+    : nest !== null ? strings.get('ui.look.with_nest', { tile: tileSummary(readers, strings, i), nest: nestText(strings, nest) })
+      : (marks?.dam(i) ?? null) !== null ? strings.get('ui.look.with_dam', { tile: tileSummary(readers, strings, i) }) : tileSummary(readers, strings, i);
   const fluid = fluidText(readers, strings, i);
   const summary = fluid === '' ? first : `${first} · ${fluid}`;
   const others = creatures.length - (creatures.length > 0 ? 1 : 0) + items.length;
@@ -722,6 +723,9 @@ function tileLines(readers: ReaderSet, registry: Registry, strings: Strings, i: 
   const marks = discovered(readers, i) ? monsterMarks(readers, registry) : null;
   const nest = marks?.nest(i) ?? null;
   if (nest !== null) out.push(capitalize(nestText(strings, nest)));
+  // 08 § Habits, works_terrain: a dam is a way across for whoever comes, and the player can shut it.
+  const dam = marks?.dam(i) ?? null;
+  if (dam !== null) out.push(strings.get(dam ? 'ui.look.dam_shut' : 'ui.look.dam_begun'));
   if (marks?.eyes(i) === true) out.push(`${strings.get('ui.look.eyes')}.`);
   const up = beastUp(readers, registry, strings, i, marks);
   if (up !== '') out.push(capitalize(up));

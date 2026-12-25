@@ -166,7 +166,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     told: (species, at, tick) => this.firstToday(species, tick) || this.dwarfTiles().some((t) => this.map.zOf(t) === this.map.zOf(at) &&
       Math.max(Math.abs(this.map.xOf(t) - this.map.xOf(at)), Math.abs(this.map.yOf(t) - this.map.yOf(at))) <= HERD_TOLD_RADIUS),
   });
-  readonly works = new Works({ firstToday: (species, tick) => this.firstToday(species, tick) });
+  readonly works = new Works();
   readonly passages = new Passages();
   /** `08` § Bestiary: what the hall has learned of the beasts of the land. */
   private bestiaryRef: Bestiary | null = null;
@@ -1680,6 +1680,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     if (event.type === 'BuildingCompleted' || event.type === 'BuildingRemoved' || event.type === 'ZoneChanged') this.fortressNear = null;
     if (event.type === 'TilesChanged') {
       if (this.hoards.size > 0) this.spillHoards(ctx);
+      this.works.tilesChanged(this.brain, ctx, (event['tiles'] as readonly TileIndex[] | undefined) ?? []);
       // 07 has written its change to these tiles (a grazed tile cleared, or later regrown): their claims end.
       if (this.grazeEmitted.length > 0) {
         const changed = new Set((event['tiles'] as readonly TileIndex[] | undefined) ?? []);
@@ -2119,6 +2120,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       isDangerous: (s) => this.facts.isDangerous(asSpecies(s)),
       habit: (s) => this.facts.habitOf(asSpecies(s)),
       nests: () => this.nests(),
+      dams: () => this.works.tiles({ map: this.map, readers: this.readers }),
       bestiary: () => this.bestiary.rows(this.spawner),
       isVermin: (s) => this.facts.isVermin(asSpecies(s)),
       verminCount: () => this.infest.living(this.brain).length,
