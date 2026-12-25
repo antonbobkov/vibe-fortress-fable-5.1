@@ -55,7 +55,7 @@ describe('batch watch', () => {
       const rats: number[] = [];
       const t0 = Date.now();
       const r = runThreeYearsSeed(seed, Number(/-p(\d)/.exec(seed)![1]), Number(shift), (w) => {
-        const rat = w.game.registry.table<{ id: string }>('creatures').rows.findIndex((row) => row.id === 'rat');
+        const rat = w.game.registry.table('creatures').index('rat');
         w.game.world.onEvents((batch) => {
           for (const e of batch) {
             see(e);
