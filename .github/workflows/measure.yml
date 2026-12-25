@@ -543,7 +543,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PERF_ENV: ${{ inputs.perf_env }}
-        run: mkdir -p out && eval "export $PERF_ENV" && test/perf/tick-cost.sh 2>&1 | tee out/driver.txt; exit ${PIPESTATUS[0]}
+        run: mkdir -p out && eval "export $PERF_ENV" && bash test/perf/tick-cost.sh 2>&1 | tee out/driver.txt; exit ${PIPESTATUS[0]}
         shell: bash
       - if: inputs.suite == 'perf'
         env:
