@@ -13,7 +13,7 @@ The hall raids too. Beyond the edge of the map lie places worth robbing: a cave 
 | **Place** | A far site a hall may raid: a kind ([places.md](../03-content/places.md) § Kinds of place) in a region. A region has at most one of a kind. |
 | **Key** | A place's name in the state and in events: `<kind>:<region id>`, `beast_cave:1432`. |
 | **Grain** | A number from 0 to 999, drawn once for a place: how large it is among its kind. |
-| **Strength** | How strong its holders are now, in points. A goblin is one, a bear three. |
+| **Strength** | How strong its holders are now, in points. A goblin is one, a bear near three. |
 | **Reach** | `SORTIE_REACH` of land travel cost. The hall hears of nothing beyond it. |
 | **Sortie** | A raid by the hall, in the code. The player never reads the word. |
 
@@ -62,7 +62,7 @@ One species holds a cave, drawn once on `hash(S, 'places.holders', region id)` b
 - each `wild`, `aggressive`, walking species of the region's biome, at its weight there. A later animal only where the region has it, and none that a trait of the region bans;
 - `cave_crawler` at `CAVE_CRAWLER_WEIGHT`, where the region's deepness is `CAVE_CRAWLER_DEEPNESS` or more, and alone where nothing else lives.
 
-A beast counts for `⌈size / CAVE_BEAST_SIZE⌉` points: a wolf 1, a warg 2, a bear 3. There is always at least one. A crawlers' cave of grain `CAVE_SPIDER_GRAIN` or more has one giant cave spider besides.
+A point is a beast of `CAVE_BEAST_SIZE`, so there are `strength × CAVE_BEAST_SIZE / size` of them to the nearest whole, a size under `CAVE_BEAST_LEAST` counted as that. At strength 5: five crawlers, six wolves, four wargs, two bears. There is always at least one. A crawlers' cave of grain `CAVE_SPIDER_GRAIN` or more has one giant cave spider besides.
 
 ### What a place holds
 
@@ -173,6 +173,89 @@ While the player makes up an order, the fight it would come to is fought beforeh
 
 It is the screen's alone: in no save and no command, and it draws on no stream of the hall. An order must stand still for `TRIAL_PAUSE_MS` before its trials start; another order drops them, and one looked at before is as it was left until the screen closes. The trials run on threads of their own ([architecture](../01-architecture/architecture-overview.md) § Extension points).
 
+### The fight
+
+A raid is fought on a small map by the rules of [16](16-combat.md), [17](17-health-and-medicine.md) and [18](18-threats-monsters-and-raids.md), with the dwarves who went and what they wore. It is a pure function of its record (`PocketInput`): worked out again from the record it is the same fight. What follows is only where they go and when, what wakes whom, and what they carry off.
+
+**The hour.** A storm goes in at 6, when what hunts by day is up and what hunts by night (`nocturnal`, and every beast of the caverns) is asleep. A sneak goes in when the holders sleep: at 6 where all of them sleep by day, else at 22.
+
+**The cave.** An open hillside in the south, where the party comes on. Ramps lead down into a mouth, a bent passage to a fore chamber, and from it to a second chamber and, in half the caves, a third. The holders lie about the middle of one of the inner chambers with the heap of bones behind them, never the fore chamber. What the rock bears shows in the walls of the deepest chamber. Under a volcano a ramp goes down from there to a low chamber with a pool of magma that does not move, and the newts sit by it. The ground is drawn on `hash(place's seed, 'places.ground')`: the same cave on every visit.
+
+**Going in.** The party gathers before the mouth, in the fore chamber and at the holders' door, and goes on when all who can are within `GATHER_TILES` or the first have waited `GATHER_TICKS`. Hands and animals wait at the camp before the mouth. When a fighter has a foe the party goes in, whether all are gathered or not. With nobody in reach for `SEARCH_TICKS` it goes to the nearest holder left.
+
+**Sleepers.** Every `LISTEN_TICKS` a sleeper listens to each dwarf awake on its level, and wakes with the chance `loud × (R + 1 − d) / R` in a thousand, for a distance `d` (at least 1) up to `R`.
+
+| | loud | R |
+|---|---|---|
+| a dwarf in cloth or leather | `LOUD_SOFT` | `HEAR_TILES` |
+| one with a metal shield or any metal armour | `LOUD_METAL` | `HEAR_TILES` |
+| any dwarf in a fight or a retreat | `LOUD_FIGHT` | `UPROAR_TILES` |
+
+It sees nothing while it sleeps, and one that is struck wakes. The draws are the fight's own (`hash(fight's seed, 'party')`).
+
+**A sneak.** Nobody strikes a sleeper. Each fighter takes one load: of what the order names, while any of it lies loose, else of what is worth the most for its weight. Then he goes out to the camp. Nothing is broken out of the rock and no beast is cut up. The first holder to wake wakes all the rest. Then all loads are set down, everybody comes in, and it goes on as a fight.
+
+**Turning back.** The order says at how many down or dead the party turns: at the first, a third, half, or never. It turns in any case at `POCKET_TURN_TICKS`. Then:
+
+1. All loads are set down. The nearest free comrade goes to each who lies there, stops the worst of his bleeding and takes him up (`LIFT_TICKS`). The others stand over them.
+2. When all are taken up, nobody is free, or `STAND_OVER_TICKS` have passed, everybody walks for the edge at once. Those with empty hands keep behind those who carry. They strike what is beside them and stop for nothing. One who falls on the way is gone back for.
+3. A beast follows as far as `DEN_LEASH` from its lair, then goes back to it. It does not follow over the land.
+
+Who cannot be taken up is left, and the result says why: `beset` (a holder stands over him), `no_arms`, or `time` (the fight's last tick, `POCKET_MAX_TICKS`). A foe that was at a fallen dwarf goes for the one who carries him.
+
+**When no holder stands.** The party stays until all is done or until `TAKE_UNTIL`, in this order:
+
+1. The bleeding of comrades is stopped: by the medic, who also binds and cleans the wounds (`BIND_TICKS`), or without one by whoever is nearest (`STANCH_TICKS`).
+2. Those who cannot walk are carried to the camp.
+3. The hall's own things that lie there are picked up, artifacts first, and its dead.
+4. Goods, as the order names them and then by worth for their weight. Last the beasts are cut up (`PRODUCT_TAKE_TICKS`): what [09](09-hunting-gathering-fishing.md) § Butchery gives, less the meat and the fat.
+
+Then everybody living goes home together, on somebody's back if he must.
+
+**Loads.** A dwarf carries `CARRY_DWARF` in weight besides his kit, or one thing alone whatever it weighs. One who is hurt enough to be a patient carries nothing. An animal has room as its order says and is loaded at the camp. Of what the rock holds a third (`ROCK_LOOSE_PERCENT`, at least one) lies loose. A miner breaks out the rest while anybody has room, one in `ROCK_TAKE_TICKS`. A beast that does not fight, an ember newt, comes alive in a cage: one to a cage, `CAGE_TICKS` to catch, half with a handler, and the weight of its cage. Without a cage it stays.
+
+**The medic** waits at the camp, and goes in to one who lies bleeding when no holder that is up is within five tiles of him.
+
+Nobody bleeds to death on the road: who comes away has his bleeding stopped, and his wounds bound if a medic came away too.
+
+**Moments.** The fight writes down what a tale needs, with its tick: they go in, the first holder wakes and by whom, all are up, a sneak is seen, first blood, who falls and who dies by whom, each holder killed, a people breaking, the ground held, who is bound and who taken up, turning back, the three best goods taken, and how many came away.
+
+**The odds, measured.** Fights won of twelve, and dwarves dead or left behind in a raid. 48 fights a cell over caves of wolves, crawlers, bears and wargs, turning back at a third, one in four of the party with a crossbow, no hands along. Green is Novice, trained Skilled.
+
+| a storm, by the cave's strength | 1 | 3 | 5 | 7 | 9 |
+|---|---|---|---|---|---|
+| 4 green, leather | 12 · 0.0 | 11 · 0.3 | 6 · 1.0 | 3 · 1.4 | 0 · 1.9 |
+| 4 trained, leather | 12 · 0.0 | 12 · 0.0 | 12 · 0.3 | 11 · 0.6 | 5 · 1.2 |
+| 4 green, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.2 | 12 · 0.4 | 9 · 0.7 |
+| 4 trained, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 |
+| 7 green, leather | 12 · 0.0 | 12 · 0.3 | 12 · 1.0 | 8 · 1.7 | 6 · 2.1 |
+| 7 trained, leather | 12 · 0.0 | 12 · 0.0 | 12 · 0.2 | 12 · 0.7 | 12 · 0.9 |
+| 7 green, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 | 12 · 0.1 | 12 · 0.5 |
+| 7 trained, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 |
+| 12 green, leather | 12 · 0.0 | 12 · 0.1 | 12 · 0.4 | 12 · 0.9 | 12 · 1.6 |
+| 12 trained, leather | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 | 12 · 0.3 |
+| 12 green, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.2 |
+
+Four or more in steel, and twelve trained in iron, lose 0.1 or less at any strength.
+
+| a sneak: unseen in a hundred, and lost | 1 | 3 | 5 | 7 | 9 |
+|---|---|---|---|---|---|
+| 4 green, leather | 93 · 0.0 | 89 · 0.1 | 77 · 0.3 | 62 · 0.8 | 68 · 0.9 |
+| 7 green, leather | 89 · 0.0 | 85 · 0.0 | 68 · 0.3 | 37 · 1.2 | 50 · 1.5 |
+| 7 trained, leather | 91 · 0.0 | 83 · 0.0 | 77 · 0.1 | 45 · 0.1 | 62 · 0.4 |
+| 4 green, iron | 64 · 0.0 | 60 · 0.0 | 45 · 0.1 | 33 · 0.2 | 37 · 0.4 |
+| 7 green, iron | 64 · 0.0 | 41 · 0.0 | 25 · 0.0 | 14 · 0.0 | 22 · 0.2 |
+
+The order to turn back, for green dwarves in leather against crawlers (24 fights a cell; dead or left):
+
+| | at the first | a third | half | never |
+|---|---|---|---|---|
+| 4 at strength 7 | 1.0 | 1.8 | 1.8 | 3.7 |
+| 7 at strength 7 | 0.9 | 2.3 | 2.4 | 2.8 |
+| 7 at strength 9 | 0.6 | 2.5 | 3.5 | 4.6 |
+
+Seven in iron with a miner, a medic and two mules bring home 130 to 170 ☼ of plain goods from a cave they storm. Four in leather who slip out of the same cave unseen bring 28 ☼.
+
 ## State
 
 ```ts
@@ -267,6 +350,7 @@ They are in `src/systems/sorties/constants.ts`.
 | `CAVE_CRAWLER_WEIGHT` | 30 | weight | a third of the caves are crawlers' |
 | `CAVE_SPIDER_GRAIN` | 700 | grain | three crawlers' caves in ten |
 | `CAVE_BEAST_SIZE` | 45 | size | a cave crawler's |
+| `CAVE_BEAST_LEAST` | 35 | size | a wolf's |
 | `SORTIE_HOME_FLOOR` | 7 | dwarves | grown, who stay |
 | `SORTIE_MAX_SQUADS`, `SORTIE_MAX_HANDS`, `SORTIE_MAX_BEASTS`, `SORTIE_MAX_FIRST` | 2, 2, 4, 3 | | |
 | `SCOUTS_MAX`, `SORTIE_MIN_FIGHTERS` | 2, 2 | dwarves | |
@@ -295,11 +379,30 @@ Those of the reckoning are the app's and the core's (`src/core/reckoning.ts`, `s
 | `FIGHT_SEATS_MAX` | 2 | threads | a third gains nothing on four cores |
 | `FIGHT_FRAME_MS` | 8 | ms a frame | where there are no threads |
 
+Those of the fight are in `src/systems/sorties/fight.ts`.
+
+| Constant | Value | Unit | Note |
+|---|---|---|---|
+| `GATHER_TILES`, `GATHER_TICKS` | 4, 120 | tiles, ticks | |
+| `SEARCH_TICKS` | 100 | ticks | |
+| `LISTEN_TICKS` | 10 | ticks | 08's |
+| `HEAR_TILES`, `UPROAR_TILES` | 4, 12 | tiles | |
+| `LOUD_SOFT`, `LOUD_METAL`, `LOUD_FIGHT` | 6, 20, 400 | ‰ a listen | leather to metal as in 08 (30 to 100) |
+| `DEN_LEASH` | 14 | tiles | at 7 a retreat cost nothing |
+| `LIFT_TICKS`, `STANCH_TICKS`, `BIND_TICKS` | 20, 30, 20 | ticks | a fallen dwarf bleeds out in 50 to 100 |
+| `STAND_OVER_TICKS` | 150 | ticks | |
+| `TAKE_UNTIL` | 1700 | tick of the fight | |
+| `CARRY_DWARF` | 6 | weight | |
+| `TAKE_TICKS`, `ROCK_TAKE_TICKS`, `PRODUCT_TAKE_TICKS`, `CAGE_TICKS` | 10, 50, 100, 60 | ticks | |
+| `ROCK_LOOSE_PERCENT` | 33 | % | |
+
 ## Acceptance
 
 `test/unit/sorties/t1648-order.test.ts`: each refusal and the second yes. `test/unit/sorties/t1648-road.test.ts`, on a hall with every system: a raid that wins, one that turns back and one that is lost, each with every dwarf, animal and carried thing accounted for; a hall whose fighters are away a month; a save made in every state plays on the same; a party that waits for a siege to pass; scouts.
 
 `test/unit/sorties/t1646-places.test.ts`: every hall has a cave in reach, two halls on one world find the same places, a later wave moves none, a trader's talk makes a rumour and then more of it, a view holds nothing the hall was not told, a save keeps it all.
+
+`test/unit/sorties/t1649-cave-fight.test.ts`: a cave is the same ground every time and all of it can be reached, a sneak nobody hears strikes no blow, one that is heard meets them all, turning back saves lives, the takings and what is left add up. `test/unit/t1645-pocket.test.ts`: a fight is the same however it is worked out, and leaves no trace in the hall.
 
 ## Extension points
 
