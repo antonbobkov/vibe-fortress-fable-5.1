@@ -19,7 +19,7 @@
  * `LE_RUNS=<seed>@<shift>[@<biome>[@<days>]],…` plays them, `LE_JOBS` (default 4) at a time, each in a process of its own:
  * `-f suite=perf -f file=test/perf/loose_ends_probe.test.ts -f perf_env="LE_RUNS=three-years-p2-1@0"`. The figures go to
  * `out/loose-ends.jsonl`. `LE_WALL=<day>` orders a line of `WALL_LINE` walls under the sky near the hearth on that day, at
- * the default priority or `LE_WALL_PRIORITY`, for the second question. Not part of `npm test`.
+ * the default priority or `LE_WALL_PRIORITY`, for the second question. `LE_HERD=1` lets the saiga in near dwarves. Not part of `npm test`.
  */
 
 import { spawn } from 'node:child_process';
@@ -35,6 +35,7 @@ import {
   setupThreeYearsFortress,
   threeYearsWorld,
 } from '../scenarios/three_years_fortress';
+import type { AnimalsSystem } from '@systems/animals';
 import type { BuildingsReader } from '@systems/buildings';
 import type { TestWorld } from '../scenarios/test-world';
 import { LooseEndsWatch } from './loose_ends_watch';
@@ -75,11 +76,22 @@ function orderLine(w: TestWorld): number {
   return best.length;
 }
 
+/**
+ * A herd comes in 25 tiles or more from any dwarf. No edge of the sweep's 48 × 48 map is that far from the hall (22
+ * passages due, none came), and every edge of the game's own 96 × 96 is. So here the herd may come in anywhere.
+ */
+function letHerdsIn(w: TestWorld): void {
+  const { passages } = w.game.world.scheduler.byId('08') as AnimalsSystem;
+  const { daily } = passages;
+  passages.daily = (host, ...rest) => { daily.call(passages, Object.create(host, { dwarfTiles: { value: () => [] } }) as typeof host, ...rest); };
+}
+
 function play(run: string): void {
   const [seed = '', shift = '0', biome = 'temperate_forest', days = String(3 * DAYS_PER_YEAR)] = run.split('@');
   const peril = Number(/-p(\d)/.exec(seed)?.[1] ?? '0');
   const w = threeYearsWorld(seed, peril, undefined, undefined, undefined, biome);
   const watch = new LooseEndsWatch(w);
+  if (process.env['LE_HERD'] === '1') letHerdsIn(w);
   const t0 = Date.now();
   let failed = '';
   let line = 0;
