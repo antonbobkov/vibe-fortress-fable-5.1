@@ -25,7 +25,9 @@ import { categoryIcon, itemIcon, type IconCell } from './building';
 import { stocksCategory, treeCategory } from '../stock-category';
 import { graphics, listIcons } from './gfx';
 import { ArtifactTab, drawArtifactTab, drawStocksTabs } from './stocks-artifacts';
-import { ageNote, agedMaterial, capitalize, corpseWhose, enchantedName, remainsWhose, rotText, wrapHang } from '../messages';
+import { ageNote, agedMaterial, capitalize, corpseWhose, enchantedName, listText, remainsWhose, rotText, wrapHang } from '../messages';
+import { cageArtifacts, creatureInCage } from '../full-cages';
+import { creatureNameOf } from '../creature-name';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { AnimalsReader } from '@systems/animals';
 import { LOOSE_FOOD_NOTE_MIN, ROT_ALERT_DAYS, STOCKS_PLAIN_QUALITY, STOCKS_USE_ROWS } from '../constants';
@@ -268,7 +270,12 @@ export class StocksPanel {
       // with quality names its tier first, unless it is the plain one ("fine steel ×1", "steel ×1").
       const enchanted = enchantedName(ctx.readers, id, material);
       const tier = rec === undefined || !quality ? '' : qualityWord(ctx, rec.quality);
-      const tiered = tier === '' ? enchanted : ctx.strings.get('ui.stocks.quality_name', { quality: tier, name: enchanted });
+      const graded = tier === '' ? enchanted : ctx.strings.get('ui.stocks.quality_name', { quality: tier, name: enchanted });
+      // 19 § Caged creatures: a full cage says who sits in it, and with what: it goes to the depot with them (T-1631).
+      const caged = rec === undefined ? 0 : creatureInCage(ctx.readers, id);
+      const wears = caged === 0 ? [] : cageArtifacts(ctx.strings, ctx.registry, ctx.readers, id);
+      const tiered = caged === 0 ? graded : ctx.strings.get(wears.length === 0 ? 'ui.stocks.caged' : 'ui.stocks.caged_with', {
+        cage: graded, creature: creatureNameOf(ctx.readers, ctx.registry, caged), artifact: listText(ctx.strings, wears, 'and') });
       // 03 § Sealed vaults: a thing with a name of its own is named first by it ("Grimsong, deepsilver ×1"); remains are by whose they are.
       const name = rec?.name === undefined || remainsWhose(ctx, id) !== null ? tiered : ctx.strings.get('ui.item.named', { name: rec.name, item: tiered });
       // 13 § Rot: a stale stack, or one that rots within `ROT_ALERT_DAYS`, is drawn in the alert colour.
@@ -278,7 +285,7 @@ export class StocksPanel {
       // 13 § Artifacts: in gold, and by its own name alone where the whole does not fit.
       const own = ctx.readers.entities.get(id, C.Item)?.art === undefined ? undefined : rec?.name;
       // The units are in the count column too: a row too narrow for them drops them from its name.
-      const row = { id: `item:${id}`, name: `${name} ×${rec?.count ?? 1}${note === '' ? '' : ` (${note})`}`, short: own ?? label, children: [], ...(alert ? { alert } : {}), ...(own === undefined ? {} : { gold: true }) };
+      const row = { id: `item:${id}`, name: `${name} ×${rec?.count ?? 1}${note === '' ? '' : ` (${note})`}`, short: own ?? (caged === 0 ? label : creatureNameOf(ctx.readers, ctx.registry, caged)), children: [], ...(alert ? { alert } : {}), ...(own === undefined ? {} : { gold: true }) };
       const key = rec === undefined ? `${id}` : stackKey(rec, label, alert);
       const group = groups.get(key);
       if (group === undefined) groups.set(key, { name: label, alert, rows: [row], ids: [id] });

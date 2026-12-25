@@ -22,6 +22,7 @@ import {
   SUTURED_HEAL_PERCENT,
   TEMPERATURE_INJURY_DAMAGE,
   UNTREATED_FRACTURE_PERCENT,
+  DRESSING_TREATMENTS,
 } from './constants';
 import { COLD_INJURY_C, HEAT_INJURY_C } from '@systems/materials/constants';
 import { FLUID_DEEP_LEVEL, FLUID_MAX_LEVEL, SEASONS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
@@ -201,9 +202,6 @@ function newestUnclotted(wounds: readonly Wound[]): number {
 
 /** Why a dwarf that bled to death was not bandaged (17 § Death and corpses, T-1364). */
 export type Untreated = 'no_dressing' | 'dressing_held' | 'dressing_shut_out' | 'dressing_out_of_reach' | 'no_medic' | 'no_way';
-
-/** The treatments that take a dressing: a bandage, else a cloth (17 § Patients and hospitals, Bandages first). */
-export const DRESSING_TREATMENTS: readonly string[] = ['stop_bleeding', 'dress_burn', 'bandage_animal'];
 
 /**
  * 17 § Player-facing behavior (T-1442): the bandages and cloth the dressing jobs of other creatures than `id` hold (reserved

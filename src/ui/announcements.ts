@@ -62,6 +62,9 @@ import { isRisenDwarf } from './creature-name';
 import { wentAstray } from '@systems/combat/factions';
 import { missileOf } from '@systems/combat/mishap';
 import { fortressLabels, reachesFortress } from './cavern-reach';
+import { cageArtifacts } from './full-cages';
+import { noCageFor, spentTraps } from './spent-traps';
+import { woundedWait } from './wounded-wait';
 import type { Strings } from './strings';
 
 export type Severity = 'note' | 'alert' | 'danger';
@@ -1069,6 +1072,10 @@ export class AnnouncementLog {
       // 18 § Great beasts: each kind's warning is its own.
       if (fields['kind'] === 'beast') key = `announce.beast.${String(fields['species'])}.warned`;
     }
+    // 19 § Player-facing behavior: a catch that still wears an artifact says so; a cage trap says when no empty cage is left.
+    const kept = event.type === 'CreatureCaged' ? cageArtifacts(this.strings, this.registry, readers, Number(fields['cageItemId'])) : [];
+    if (kept.length > 0) key = 'announce.creature_caged.artifact';
+    if (event.type === 'TrapSpent' && noCageFor(this.registry, readers, Number(fields['trapId']))) key = 'announce.trap_spent.no_cage';
     if (event.type === 'BeastArrived') key = `announce.beast.${String(fields['species'])}.arrived`;
     if (event.type === 'BeastEngaged') {
       const own = `announce.beast.${String(fields['species'])}.engaged`;
@@ -1098,6 +1105,7 @@ export class AnnouncementLog {
         : petDeath ? 'announce.pet_died' : 'announce.creature_died';
     }
     const params = this.params(event, readers);
+    if (kept.length > 0) params['artifact'] = listText(this.strings, kept, 'and');
     // 10 § Inspiration: the thing, what it still wants, and the finished work in its own words.
     if (typeof fields['inspirationId'] === 'number') Object.assign(params, inspirationParams({ registry: this.registry, strings: this.strings, readers }, fields));
     if (key === 'announce.inspiration.waiting.held' && params['missing'] === '') key = 'announce.inspiration.waiting.held_bench';
@@ -1174,7 +1182,7 @@ export class AnnouncementLog {
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     // 03 § Sealed vaults: a carving read names the artifact.
-    const tail = raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type);
+    const tail = raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.spentTail(fields, readers) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type);
     const text = tail === null ? said : `${said} ${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
@@ -1203,6 +1211,12 @@ export class AnnouncementLog {
   /** 18 § Great beasts: a beast's warning ends with where its answer stands; the black hound's says it itself. Null for any other line. */
   private beastWarnedTail(fields: Record<string, unknown>): string | null {
     return fields['type'] === 'ThreatWarning' && fields['kind'] === 'beast' && typeof fields['marked'] !== 'number' ? this.strings.get('announce.beast.answers') : null;
+  }
+
+  /** 19 § Player-facing behavior: a raid's or a siege's warning ends with the traps that are spent. */
+  private spentTail(fields: Record<string, unknown>, readers: ReaderSet): string | null {
+    const spent = fields['type'] === 'ThreatWarning' && fields['kind'] !== 'beast' ? spentTraps(this.strings, this.registry, readers) : [];
+    return spent.length === 0 ? null : spent.map((s) => s.text).join(' ');
   }
 
   /** 03 § Sealed vaults, the artifact: "The carving names a weapon, lightly cut."; null for a vault that holds none. */
@@ -2395,6 +2409,16 @@ export class AnnouncementLog {
     const tile = hospital === undefined ? undefined : readers.of<BuildingsReader>('14').zone(hospital)?.tiles[0];
     const done = this.appendStanding('alert', this.strings.get(key), tick, tile, undefined, key);
     if (hospital !== undefined) done.line.subject = hospital;
+    return done;
+  }
+
+  /** 17 § Player-facing behavior, the wounded who wait ({@link woundedWait}): the caller asks once a day, on `DayPassed`. A standing alert: it folds by day. */
+  woundedAlert(readers: ReaderSet, tick: number): Announced | null {
+    const told = woundedWait({ readers, registry: this.registry, strings: this.strings }, tick);
+    if (told === null) return null;
+    const first = told.ids[0] as EntityId;
+    const done = this.appendStanding('alert', told.text, tick, entityTile(readers, first), undefined, 'announce.wounded_wait');
+    done.line.subject = first;
     return done;
   }
 

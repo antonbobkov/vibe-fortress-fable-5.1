@@ -1,6 +1,8 @@
 # T-1629 — Seven die of infection in the weeks after a siege, and only the Jobs panel knows why
 
-**Source:** [play-test 43](../../reports/audits/2026-12-25-playtest-43.md), finding 4 · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 43](../../../reports/audits/2026-12-25-playtest-43.md), finding 4 · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -33,3 +35,9 @@ The save above gives the alert on its first day.
 ## Decision
 
 2026-12-25 (orchestrator): All three, the third included: a medic in a squad on Train leaves the drill for a patient. On Active duty she stays, and the alert says so.
+
+## As built
+
+- On the save above most of the infected died for want of **brightleaf**, not of a free medic: 39 dwarves had Medicine enabled, and the cleaning jobs were blocked for the herb. What the Chief medic on duty held up was the diagnosis alone, which heals nothing. So the alert begins with the supply that is wanting and names the Chief medic last; a diagnosis that waits raises no alert by itself.
+- On its first day the save says: "7 wounded wait for treatment. 6 need brightleaf for an infection, and there is none: buy some from a caravan [c]. Jofrid Oakaxe needs a splint, and there is none: order one at a carpenter's workshop or a mason's workshop. 5 wait for a diagnosis: Bodil Embereye, the Chief medic, is on duty with The Stone Axes."
+- A drilling medic is called only when the medics off duty are too few for the patients; the others drill on.

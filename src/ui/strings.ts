@@ -205,6 +205,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // T-1312, T-1315: a good's quality, and a cage by the animal in it.
   'ui.trade.with_quality': '{name} ({quality})',
   'ui.trade.caged': '{cage} of {animal}',
+  // 19 § Caged creatures: what it wears goes with it.
+  'ui.trade.caged_with': '{cage} of {animal} with {artifact}',
   'ui.trade.keys': '[Tab] side [+]/[-] qty [a] all [Enter] Offer [g] Gift [x] Done [Esc] Hide',
   // Lists in a line: "a, b and c" (`ui.list.and`), "a, b or c" (`ui.list.or`).
   'ui.list.and': '{rest} and {last}',
@@ -802,6 +804,17 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.threats.doing.looting': 'looting',
   'ui.threats.doing.shooting': 'shooting',
   'ui.threats.doing.retreat': 'leaving',
+  // 19 § Player-facing behavior, spent traps: "5 cage traps to the west are spent: no empty cage."
+  'ui.traps.spent': '{what}: {why}.',
+  'ui.traps.spent.one': 'A {trap}{where} is spent',
+  'ui.traps.spent.many': '{n} {trap}s{where} are spent',
+  'ui.traps.spent.side': ' to the {side}',
+  'ui.traps.spent.waiting': 'they wait for a mechanic',
+  'ui.traps.spent.waiting.one': 'it waits for a mechanic',
+  'ui.traps.spent.wanting': 'there is nothing to set them with',
+  'ui.traps.spent.wanting.cage_trap': 'no empty cage',
+  'ui.traps.spent.wanting.blast_trap': 'no keg of powder',
+  'ui.traps.spent.wanting.stone_fall_trap': 'no loose stone',
   'ui.threats.coming': 'Coming: {party} from the {edge}{with}, {when}.',
   'ui.threats.coming_siege': 'Coming: a {civ} siege, {band}, from the {edge}{with}, {when}.',
   // 18 § Mist nights.
@@ -1188,6 +1201,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.build.pick_category': 'Choose a category.',
   'ui.build.any': 'any',
   'ui.build.material': 'Material: [x] {material} ({n})',
+  // 14 § Cages: a Cage is chosen by who sits in it: "Caged: [x] goblin captain (1)".
+  'ui.build.caged': 'Caged: [x] {creature} ({n})',
   'ui.look.under_fire': 'In a raider\'s line of fire: dwarves keep out of it while they can.',
   'ui.look.beast_ground': 'On a great beast\'s ground: it drives off whoever comes here, and dwarves keep out of it while they can.',
   // 08 § Habits, a nest in a tree: "Oak tree, with a magpie's nest: 3 things"; and 18 § Great beasts, the marks of one that hides or is above.
@@ -1634,6 +1649,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.stocks.stacks_quality': '{quality} · {stacks}',
   // A stack row of a type with quality: its tier before its material, as Look's item view words the tier ("fine steel ×1").
   'ui.stocks.quality_name': '{quality} {name}',
+  // 19 § Caged creatures: a full cage by who sits in it: "goblin captain with Gnashpick, a steel breastplate (steel)".
+  'ui.stocks.caged': '{creature} ({cage})',
+  'ui.stocks.caged_with': '{creature} with {artifact} ({cage})',
   // The selected row's units that a build or an order cannot have now, and why.
   'ui.stocks.usable': 'Usable {usable} of {n}: {reasons}',
   'ui.stocks.why.depot': '{n} at the depot',
@@ -2493,7 +2511,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.building.release_caption': 'release',
   'ui.building.release_help': 'Sets the creature down beside the cage, as wild or hostile as it was. Asks first.',
   'ui.building.tame_caption': 'tame',
-  'ui.building.tame_help': 'An animal trainer tames it at the cage. Needs a kennel and a tameable creature.',
+  'ui.building.tame_help': 'An animal trainer tames it at the cage. Needs a kennel.',
+  'ui.building.tame_never': '{creature} cannot be tamed.',
   'ui.building.tame_sent': 'A trainer will tame {creature}.',
   'ui.building.owner_is': 'Owner: {dwarf} ({zone})',
   'ui.building.owner_none': 'Owner: nobody ({zone})',
@@ -2821,6 +2840,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.kit_down': '{names} out of {squad}: the gear lies where they stood, free for the next soldier.',
   'ui.military.kit_kept': 'The gear of {squad} stays with {names} until they are out of danger: behind locked doors, or with the alert at Calm.',
   'ui.military.kit_worn': '{names} out of {squad}: the weapon and shield lie by the bed, free for the next soldier. The armor stays on until they are well.',
+  // 17 § Player-facing behavior: the Chief medic added to a squad.
+  'ui.military.chief_medic': 'Only the Chief medic diagnoses the wounded: while {medic} is on duty with {squad}, nobody does. On Train, a medic leaves the drill for a patient.',
   'ui.military.kit_borne': 'An artifact stays with its bearer.',
   'ui.military.a_dwarf': 'a dwarf',
   'ui.military.rename_title': 'Rename {squad}',
@@ -2891,6 +2912,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.now.on_the_way': '{n} on the way',
   'ui.military.now.standing_by': '{n} standing by {who}',
   'ui.military.now.carrying': '{n} carrying {who} home',
+  'ui.military.now.with_wounded': '{n} with the wounded',
   'ui.military.now.hurt_out': '{n} wounded, outdoors',
   'ui.military.now.at_work': '{n} at work',
   'ui.military.now.eating': '{n} eating',
@@ -4141,6 +4163,32 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.frostbitten': '{dwarf} has frostbite. This cold wounds dwarves outdoors: dig a room underground, where they will idle, sleep and warm up between spells of work.',
   'announce.no_dressing': '{dwarf} is bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom.',
   'announce.no_medic': '{dwarf} is bleeding and no one else has Medicine enabled to bandage it: turn it on in [l] Labors.',
+  // 17 § Player-facing behavior (T-1629): the wounded who wait for a treatment nobody gives, one line a day.
+  'announce.wounded_wait': '{who} for treatment. {why}',
+  'announce.wounded_wait.one': '{dwarf} waits',
+  'announce.wounded_wait.many': '{n} wounded wait',
+  'announce.wounded_wait.labor': 'Nobody else who is well has Medicine enabled: turn it on in [l] Labors.',
+  'announce.wounded_wait.duty': 'Everyone with Medicine is on duty with {squad}: {free}.',
+  'announce.wounded_wait.duty_one': '{medic}, the only one with Medicine, is on duty with {squad}: {free}.',
+  'announce.wounded_wait.duty_chief': '{medic}, the Chief medic, is on duty with {squad}: {free}.',
+  'announce.wounded_wait.diagnosis.one': '{dwarf} waits for a diagnosis: {medic}, the Chief medic, is on duty with {squad}.',
+  'announce.wounded_wait.diagnosis.many': '{n} wait for a diagnosis: {medic}, the Chief medic, is on duty with {squad}.',
+  'announce.wounded_wait.squads': 'the squads',
+  'announce.wounded_wait.free_mode': 'Train or Off [m] frees a medic for the wounded',
+  'announce.wounded_wait.free_calm': 'Calm [m] [1] lets the medics go',
+  'announce.wounded_wait.cure.one': '{dwarf} needs brightleaf for an infection, and there is none: {how}.',
+  'announce.wounded_wait.cure.many': '{n} need brightleaf for an infection, and there is none: {how}.',
+  'announce.wounded_wait.splint.one': '{dwarf} needs a splint, and there is none: {how}.',
+  'announce.wounded_wait.splint.many': '{n} need splints, and there are none: {how}.',
+  'announce.wounded_wait.thread.one': '{dwarf} needs thread for a wound, and there is none: {how}.',
+  'announce.wounded_wait.thread.many': '{n} need thread for a wound, and there is none: {how}.',
+  'announce.wounded_wait.bucket.one': '{dwarf} has a wound to clean, and there is no bucket: {how}.',
+  'announce.wounded_wait.bucket.many': '{n} have wounds to clean, and there is no bucket: {how}.',
+  'announce.wounded_wait.crutch.one': '{dwarf} needs a crutch, and there is none: {how}.',
+  'announce.wounded_wait.crutch.many': '{n} need crutches, and there are none: {how}.',
+  'announce.wounded_wait.gather': 'gather it ([d] [g], {n} ripe on the map) or buy it',
+  'announce.wounded_wait.buy': 'buy some from a caravan [c]',
+  'announce.wounded_wait.order': 'order one at {where}',
   // T-723: the day's line of fortress animals bleeding with nothing to bandage them.
   // 17 § Player-facing behavior: the fortress has cloth, but none its carers can reach.
   'announce.dressing_shut_out': '{dwarf} is bleeding and the cloth is outside the locked doors: [m] [1] opens them; keep cloth in the hospital.',
@@ -4157,9 +4205,11 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.trap_triggered': 'A trap has been triggered.',
   'announce.trap_jammed': 'A trap has jammed.',
   'announce.trap_spent': 'A trap needs rearming.',
+  'announce.trap_spent.no_cage': 'A cage trap is spent, and there is no empty cage to set it again.',
   'announce.lever_idle': '{building} was pulled. Nothing moved.',
   'announce.lever_idle.unlinked': '{building} was pulled. Nothing moved: it is linked to nothing.',
   'announce.creature_caged': 'The cage trap has caught {a_species}.',
+  'announce.creature_caged.artifact': 'The cage trap has caught {a_species}, who still has {artifact}: place the cage in the hall ([b] [f] Cage) and let the captive out among your soldiers to win it. Sold, the captive takes it along.',
   // 16 Combat announcements
   'announce.attack_resolved': '{attacker} attacks {defender}.',
   'announce.attack_resolved.hit': '{attacker} hits {defender}: {amount} {damageType}.',
