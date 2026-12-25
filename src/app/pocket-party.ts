@@ -448,7 +448,9 @@ export class PartyConduct {
     this.tendFirst();
     let busy = this.mining !== null;
     const bearers = new Set(this.inArms.values());
-    for (const id of this.host.onFeet()) {
+    // The sound choose first: they can carry the whole of it.
+    const up = this.host.onFeet();
+    for (const id of [...up.filter((p) => !this.hurt(p)), ...up.filter((p) => this.hurt(p))]) {
       if (bearers.has(id) || this.work(id)) { busy = true; continue; }
       if (this.mining !== null && id === this.worker('miner')) continue;
       const next = late ? undefined : this.nextErrand(id);
@@ -678,7 +680,10 @@ export class PartyConduct {
     // One load each: having what it was sent for, a sneak does not fill its hands with what it was not.
     if (sneaking && named.length === 0 && !empty) return undefined;
     const best = (named.length > 0 ? named : lies).sort((a, b) => this.before(a.good, b.good) || a.far - b.far || a.target - b.target)[0];
-    if (best === undefined || (!sneaking && empty && this.handsFree() <= this.handsKept(this.rank(best.good)))) return undefined;
+    if (best === undefined) return undefined;
+    // The hurt, who take light things only, are none of the hands kept free.
+    const kept = sneaking || !empty || this.hurt(id) ? 0 : this.handsKept(this.rank(best.good));
+    if (kept > 0 && this.handsFree() <= kept) return undefined;
     return this.errand(best.kind, best.target, best.kind === 'good' ? TAKE_TICKS : this.worker('handler') === undefined ? CAGE_TICKS : CAGE_TICKS / 2);
   }
 
@@ -690,7 +695,8 @@ export class PartyConduct {
 
   private taken(target: EntityId): boolean {
     if (this.given.has(target)) return true;
-    for (const e of this.errands.values()) if (e.target === target) return true;
+    // What one was at who has fallen since is anybody's.
+    for (const [id, e] of this.errands) if (e.target === target && this.awake(id)) return true;
     return false;
   }
 

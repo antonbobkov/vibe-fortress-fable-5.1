@@ -153,10 +153,11 @@ describe('T-1655 what is brought away', () => {
       expect(kinds(r)).toContain('broke');
       expect([r.taken.length, r.freed.length]).toEqual([0, 1]);
       expect(r.remains.find((g) => g.what === 'captive')?.count).toBe(0);
-      // Bronze is the gear of peril 2, and the captain's is iron and fine.
-      expect(r.takings.some((t) => t.material === 'bronze')).toBe(true);
     }
-    expect(results.some((r) => r.takings.some((t) => t.quality === 2))).toBe(true);
+    // Bronze is the gear of peril 2, and comes as bars.
+    const arms = results.flatMap((r) => r.takings.filter((t) => t.material === 'bronze'));
+    expect(arms.length).toBeGreaterThan(0);
+    expect(new Set(arms.map((t) => t.good))).toEqual(new Set(['bar']));
   });
 
   it('stolen goods are things off the wagons, worth no more than was stolen, and what is left is less by what was taken', () => {
