@@ -24,6 +24,8 @@ export interface GarrisonHost {
 
 /** How far within a gap those stand who are called to it. */
 const GAP_TILES = 3;
+/** How near a fallen dwarf one is who leaves the fight to bind him. */
+const BIND_NEAR_TILES = 8;
 
 export class GarrisonConduct {
   /** On watch, and has seen nothing yet. */
@@ -125,40 +127,69 @@ export class GarrisonConduct {
     }
   }
 
-  /** With no foe to go for, one binds the fallen who lie within his reach, or goes back to his post. */
+  /** They want their prisoners alive: nobody strikes one who has fallen, and one of those near binds him. With nobody to bind and no foe each is at his post. */
   private keepPosts(): void {
     const { combat } = this.host.game.world.services;
-    const lying = this.party.lying();
+    const { entities } = this.host.game.world;
+    const fallen = this.party.lying();
+    const taken = new Set([...this.seizing.values()].map((s) => s.who));
     for (const id of this.host.standing()) {
       const h = this.hostile(id);
-      if (h?.post === undefined || this.asleep.has(id) || h.behaviorState === 'flee' || (combat?.targetOf(id) ?? 0) !== 0) {
+      if (h?.post === undefined || this.asleep.has(id) || h.behaviorState === 'flee' || h.nerveLost === true) {
         this.seizing.delete(id);
         continue;
       }
-      const { tile, reach } = h.post;
+      const foe = combat?.targetOf(id) ?? 0;
+      if (foe !== 0 && entities.get(foe, C.Body)?.conscious === false) combat?.clearTarget(id);
       const had = this.seizing.get(id);
-      const busy = new Set([...this.seizing].filter(([by]) => by !== id).map(([, s]) => s.who));
-      const who = had !== undefined && lying.includes(had.who) ? had.who : lying.filter((d) => !busy.has(d) && this.apart(this.at(d), tile) <= reach)
-        .sort((a, b) => this.apart(this.at(a), this.at(id)) - this.apart(this.at(b), this.at(id)) || a - b)[0];
-      if (who === undefined) {
-        this.seizing.delete(id);
-        if (this.at(id) !== tile) this.walk(id, tile);
+      if (had !== undefined) {
+        if (fallen.includes(had.who)) this.bind(id, h, had);
+        else this.free(id, h);
         continue;
       }
-      const work = had?.who === who ? had : { who, until: -1 };
-      this.seizing.set(id, work);
-      if (this.apart(this.at(id), this.at(who)) > 1) {
-        work.until = -1;
-        this.walk(id, this.at(who));
-      } else if (work.until < 0) {
-        work.until = this.host.ticks + SEIZE_TICKS;
-        this.host.game.movement.stopWalking(id);
-      } else if (this.host.ticks >= work.until) {
-        this.seizing.delete(id);
-        lying.splice(lying.indexOf(who), 1);
-        this.party.seize(who, id);
-      }
+      const fights = (combat?.targetOf(id) ?? 0) !== 0;
+      const { tile, reach } = h.post;
+      const who = fallen.filter((d) => !taken.has(d) && this.apart(this.at(d), tile) <= reach && (!fights || (this.apart(this.at(d), this.at(id)) <= BIND_NEAR_TILES && !this.beset(id))))
+        .sort((a, b) => this.apart(this.at(a), this.at(id)) - this.apart(this.at(b), this.at(id)) || a - b)[0];
+      if (who !== undefined) {
+        taken.add(who);
+        const work = { who, until: -1 };
+        this.seizing.set(id, work);
+        h.behaviorState = 'bind';
+        h.wakesNear = false;
+        combat?.clearTarget(id);
+        this.bind(id, h, work);
+      } else if (!fights && this.at(id) !== tile) this.walk(id, tile);
     }
+  }
+
+  private bind(id: EntityId, h: Hostile, work: { readonly who: EntityId; until: number }): void {
+    if (this.apart(this.at(id), this.at(work.who)) > 1) {
+      work.until = -1;
+      this.walk(id, this.at(work.who));
+    } else if (work.until < 0) {
+      work.until = this.host.ticks + SEIZE_TICKS;
+      this.host.game.movement.stopWalking(id);
+    } else if (this.host.ticks >= work.until) {
+      this.free(id, h);
+      this.party.seize(work.who, id);
+    }
+  }
+
+  private free(id: EntityId, h: Hostile): void {
+    this.seizing.delete(id);
+    if (h.behaviorState === 'bind') h.behaviorState = 'garrison';
+  }
+
+  /** One who is struck at his work leaves it. */
+  struck(id: EntityId): void {
+    const h = this.hostile(id);
+    if (h !== undefined && this.seizing.has(id)) this.free(id, h);
+  }
+
+  /** Whether one of the party is up beside him. */
+  private beset(id: EntityId): boolean {
+    return this.host.onFeet().some((d) => this.apart(this.at(d), this.at(id)) <= 1);
   }
 
   private speciesOf(id: EntityId): string {

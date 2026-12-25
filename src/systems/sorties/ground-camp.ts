@@ -113,13 +113,6 @@ export function campGround(ground: { readonly seed: string }, registry: Registry
   // One in each tent, and then the next in each.
   const beds = Array.from({ length: TENT * (TENT - 1) }, (_, k) => under.flatMap((t) => t[(k * 2 + (k >= 3 ? 1 : 0)) % t.length] ?? [])).flat();
 
-  // Fallen stones outside, off the ways.
-  for (let k = 0; k < 8; k += 1) {
-    const s = { x: rng.int(2, POCKET_W - 3), y: rng.int(4, last - 8) };
-    const clear = s.x < x0 - 2 || s.x > x1 + 2 || s.y < y0 - 2 || s.y > y1 + 2;
-    if (clear && Math.abs(s.x - south.x) > 2 && Math.abs(s.y - side.y) > 2) put(s.x, s.y, TileKind.Boulder, stone);
-  }
-
   const free = (s: Spot): boolean => map.kind[at(s)] === TileKind.Floor;
   const around: Spot[] = [];
   for (let y = fire.y - 3; y <= fire.y + 3; y += 1) {
@@ -132,6 +125,13 @@ export function campGround(ground: { readonly seed: string }, registry: Registry
     ? [{ x: clamp(south.x, 8, 39), y: y1 + 15 }, { x: south.x, y: y1 + DOOR_TILES }]
     : [{ x: clamp(side.x + hand * 7, 2, POCKET_W - 3), y: y1 + 8 }, { x: clamp(side.x + hand * DOOR_TILES, 2, POCKET_W - 3), y: side.y }];
   const [wide, narrow] = wideSouth ? [south, side] : [side, south];
+  // Fallen stones outside, off the ways.
+  const ways = [...beyond(south), ...beyond(side)];
+  for (let k = 0; k < 8; k += 1) {
+    const s = { x: rng.int(2, POCKET_W - 3), y: rng.int(4, last - 8) };
+    const clear = s.x < x0 - 2 || s.x > x1 + 2 || s.y < y0 - 2 || s.y > y1 + 2;
+    if (clear && Math.abs(s.x - south.x) > 2 && Math.abs(s.y - side.y) > 2 && ways.every((w) => apart(w, s) > 1)) put(s.x, s.y, TileKind.Boulder, stone);
+  }
   return {
     map,
     edge: map.index(24, last, LEVEL),

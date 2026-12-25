@@ -69,6 +69,8 @@ const WAND_STONE_WORTH = 10;
 
 export class PartyConduct {
   phase: PartyPhase = 'in';
+  /** It is on its way home by the order to turn back. */
+  turnedBack = false;
   /** A holder has known of them: always, in a storm. */
   seen: boolean;
   readonly asleep = new Set<EntityId>();
@@ -198,6 +200,7 @@ export class PartyConduct {
   // ---------- one tick ----------
 
   step(): void {
+    if (this.turnedBack && this.host.broke && this.fighters().length > 0) this.back();
     this.listen();
     this.garrison.step(this.seen);
     // One that is up already knows of them as soon as it is near.
@@ -307,6 +310,7 @@ export class PartyConduct {
 
   /** A blow that wakes a sleeper of a people; a beast's waking is 18's. */
   struck(id: EntityId, by: EntityId): void {
+    this.garrison.struck(id);
     if (this.asleep.has(id) && this.hostile(id)?.post !== undefined) this.wake(id, by);
   }
 
@@ -407,7 +411,7 @@ export class PartyConduct {
     for (const id of this.fighters()) {
       if (!this.done.has(id)) {
         if (this.work(id)) { busy += 1; continue; }
-        const next = this.hurt(id) ? undefined : this.nextGood(id, true);
+        const next = this.nextGood(id, true);
         if (next !== undefined) {
           this.errands.set(id, next);
           busy += 1;
@@ -545,9 +549,8 @@ export class PartyConduct {
     let fits = 0;
     for (const b of this.host.input.party.beasts ?? []) if (entities.alive(b.id)) fits += Math.max(0, Math.floor((b.carries - this.load(b.id)) / weight));
     for (const id of this.host.onFeet()) {
-      if (this.hurt(id)) continue;
       const load = this.load(id);
-      fits += Math.max(load === 0 ? 1 : 0, Math.floor((CARRY_DWARF - load) / weight));
+      fits += Math.max(load === 0 && !this.hurt(id) ? 1 : 0, Math.floor((this.arms(id) - load) / weight));
     }
     for (const [it, lot] of this.lots) if (lot.good === good && this.onGround(it)) fits -= entities.get(it, C.Item)?.count ?? 0;
     return fits > 0;
@@ -560,7 +563,6 @@ export class PartyConduct {
     const medic = this.worker('medic');
     const open = this.host.people.find((p) => p !== id && entities.has(p, C.Position) && this.bleeds(p) && !this.taken(p));
     if (open !== undefined && id === medic) return this.errand('bind', open, BIND_TICKS);
-    if (this.hurt(id)) return undefined;
     const empty = this.held(id).length === 0;
     if (empty) {
       const comrade = this.down().find((p) => !this.taken(p) && !this.inArms.has(p) && !this.bleeds(p) && !this.atCamp(p));
@@ -572,9 +574,9 @@ export class PartyConduct {
       const beast = [...this.herd.keys()].find((b) => !this.led.has(b) && !this.taken(b));
       if (beast !== undefined) return this.errand('lead', beast, LEAD_TICKS);
     }
-    const room = CARRY_DWARF - this.load(id);
+    const room = this.arms(id) - this.load(id);
     const artifact = (it: EntityId): number => (entities.get(it, C.Item)?.art === undefined ? 1 : 0);
-    const lost = [...this.halls].filter((it) => this.onGround(it) && items.tileOf(it) >= 0 && !this.taken(it) && (empty || this.weightOf(it) <= room))
+    const lost = [...this.halls].filter((it) => this.onGround(it) && items.tileOf(it) >= 0 && !this.taken(it) && ((empty && !this.hurt(id)) || this.weightOf(it) <= room))
       .sort((a, b) => artifact(a) - artifact(b) || a - b)[0];
     if (lost !== undefined) return this.errand('thing', lost, TAKE_TICKS);
     const lying = (whose: readonly EntityId[]): EntityId | undefined =>
@@ -619,7 +621,7 @@ export class PartyConduct {
 
   /** The next good for one with room, and of one good the nearest. A sneak takes what it was sent for, and only if none of that lies loose the dearest. */
   private nextGood(id: EntityId, sneaking: boolean): Errand | undefined {
-    const room = CARRY_DWARF - this.load(id);
+    const room = this.arms(id) - this.load(id);
     if (room <= 0) return undefined;
     // One of them lets the captive out, if they were sent for him.
     if (sneaking && (this.host.input.first ?? []).includes('captive')) {
@@ -630,7 +632,7 @@ export class PartyConduct {
     const from = this.at(id);
     const lies: { readonly kind: 'good' | 'beast'; readonly target: EntityId; readonly good: number; readonly far: number }[] = [];
     for (const [item, lot] of this.lots) {
-      if (!this.onGround(item) || this.taken(item) || (lot.weight > room && !empty)) continue;
+      if (!this.onGround(item) || this.taken(item) || (lot.weight > room && (!empty || this.hurt(id)))) continue;
       lies.push({ kind: 'good', target: item, good: lot.good, far: this.apart(from, this.items().tileOf(item)) });
     }
     const cages = (this.host.input.cages ?? 0) - this.caged.size - [...this.errands.values()].filter((e) => e.kind === 'beast').length;
@@ -707,7 +709,7 @@ export class PartyConduct {
       entities.remove(e.target, C.Position);
     } else if (e.kind === 'good') {
       const lot = this.lots.get(e.target) as Lot;
-      const fits = Math.max(1, Math.floor((CARRY_DWARF - this.load(id)) / lot.weight));
+      const fits = Math.max(1, Math.floor((this.arms(id) - this.load(id)) / lot.weight));
       const item = fits < (entities.get(e.target, C.Item)?.count ?? 1) ? items.split(e.target, fits) : e.target;
       this.lots.set(item, lot);
       items.attachToCarrier(item, id);
@@ -807,6 +809,11 @@ export class PartyConduct {
     return item === undefined ? 0 : weightUnits(registry.table<{ id: string; weight: string }>('items').byIndex(item.type)?.weight ?? 'light') * item.count;
   }
 
+  /** What one can carry: half as much when he is hurt. */
+  private arms(id: EntityId): number {
+    return this.hurt(id) ? CARRY_DWARF >> 1 : CARRY_DWARF;
+  }
+
   private load(id: EntityId): number {
     return this.held(id).reduce((sum, it) => sum + this.weightOf(it), 0);
   }
@@ -816,10 +823,18 @@ export class PartyConduct {
   /** The turn-back order. Where no holder stands there is nothing to turn from: they go home with what they have. */
   turn(): void {
     if (this.host.standing().length === 0) return this.off();
+    this.turnedBack = true;
     this.host.note('turned');
     this.setDown();
     this.go('lift');
     this.rally(this.host.ground.goal, 'hold');
+  }
+
+  /** The people broke while the party was leaving: whoever is still on the ground turns round and takes it. */
+  private back(): void {
+    this.turnedBack = false;
+    this.go('fight');
+    this.rally(this.host.ground.goal, 'pursue');
   }
 
   /** Who can stops the bleeding of one who cannot walk and takes him up; the rest stand over the fallen, until it is done or cannot be. */
@@ -990,7 +1005,7 @@ export class PartyConduct {
     return this.host.standing().some((h) => !this.asleep.has(h) && !this.garrison.unaware.has(h) && this.apart(this.at(h), this.at(id)) <= tiles);
   }
 
-  /** Hurt enough to be a patient at home (17): such a one carries nothing. */
+  /** Hurt enough to be a patient at home (17): such a one carries half as much. */
   private hurt(id: EntityId): boolean {
     return this.host.game.world.readers.of<HealthReader>('17').isPatient(id);
   }

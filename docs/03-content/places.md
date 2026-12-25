@@ -48,7 +48,7 @@ The strength of a place is `min(max, base + ⌊grain × spread / 1000⌋ + ⌊ye
 | kind | base | spread | a year | max | morale | empty | back | back max | wary |
 |---|---|---|---|---|---|---|---|---|---|
 | `beast_cave` | 3 | 4 | 0.25 | 9 | — | 1 | — | — | — |
-| `bandit_camp` | 4 | 4 | 0.5 | 10 | 60 | 2 | — | — | yes |
+| `bandit_camp` | 4 | 4 | 0.5 | 10 | 80 | 2 | — | — | yes |
 | `goblin_camp` | 6 | 6 | 1 | 16 | 80 | 1 | — | — | yes |
 | `goblin_hold` | 20 | 10 | 2 | 40 | 100 | 3 | 25 | 50 | yes |
 | `old_hall` | 1 | 2 | 0 | 3 | — | — | — | — | — |

@@ -68,7 +68,7 @@
       "spread": 4,
       "perYear": 500,
       "max": 10,
-      "morale": 60,
+      "morale": 80,
       "emptyYears": 2,
       "wary": true
     },

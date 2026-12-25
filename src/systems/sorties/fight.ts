@@ -58,11 +58,11 @@ export const WATCH_TILES = 7;
 export const SEEN_SOFT = 20;
 export const SEEN_METAL = 50;
 /** Ticks from the alarm until one who slept is on his feet, least and most. */
-export const RISE_TICKS: readonly [number, number] = [10, 60];
+export const RISE_TICKS: readonly [number, number] = [5, 20];
 /** One of a people goes no farther than this from his post after a foe. */
 export const GARRISON_LEASH = 12;
 /** Ticks to bind a fallen dwarf and drag him off, */
-export const SEIZE_TICKS = 40;
+export const SEIZE_TICKS = 20;
 /** to let a captive out, */
 export const FREE_TICKS = 40;
 /** to put a halter on a beast from the pen, */

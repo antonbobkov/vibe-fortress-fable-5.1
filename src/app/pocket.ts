@@ -507,7 +507,6 @@ export class Pocket {
     const animals = this.animals.filter((id) => this.homeward.has(id));
     const { conduct } = this;
     const way = this.input.way ?? 'storm';
-    const turned = this.moments.some((m) => m.kind === 'turned');
     const nothing = this.holders.length === 0 && (this.input.goods ?? []).every((g) => g.count === 0);
     /** Where a thing of the hall's lies: with one who is in the cage, there. */
     const tileOf = (id: EntityId): TileIndex => {
@@ -515,7 +514,7 @@ export class Pocket {
       for (let up = entities.get(holder, C.Item); up !== undefined && (up.carriedBy !== 0 || up.containerId !== 0); up = entities.get(holder, C.Item)) holder = up.carriedBy !== 0 ? up.carriedBy : up.containerId;
       return kept.includes(holder) ? cage : items.tileOf(id);
     };
-    const outcome: PocketOutcome = home.length === 0 ? 'lost' : turned ? 'turned_back' : nothing ? 'empty' : !conduct.seen && standing > 0 ? 'slipped_out' : 'won';
+    const outcome: PocketOutcome = home.length === 0 ? 'lost' : conduct.turnedBack ? 'turned_back' : nothing ? 'empty' : !conduct.seen && standing > 0 ? 'slipped_out' : 'won';
     // The dead who are carried home have on what they had on; the bodies themselves are named in `bodies`, and the goods in `takings`.
     const carriers = [...home, ...animals];
     const bodies = conduct.bodies(carriers);
