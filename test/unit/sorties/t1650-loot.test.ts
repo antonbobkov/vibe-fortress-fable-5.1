@@ -8,6 +8,7 @@ import type { PocketTaking } from '@core/pocket';
 import type { EntityId } from '@core/types';
 import { drawHolds, goodAnswers, placeKey, type HeldGood } from '@systems/sorties';
 import { raidHall, type RaidHall } from './raid-hall';
+import { robbedHall } from './robbed-hall';
 
 const LONG = 240_000;
 const last = (h: RaidHall) => h.reader().sent()[h.reader().sent().length - 1]!;
@@ -48,7 +49,7 @@ describe('T-1650 the takings', () => {
     expect(lies(after, { what: 'item', good: 'ore', material: 'brimstone', count: 0 })).toBeGreaterThan(0);
     // What the beasts themselves gave is no part of what lay there.
     expect(takings.some((t) => ['skull', 'raw_hide'].includes(t.good))).toBe(true);
-    expect(h.lines.some((l) => l.includes('It brings ') && l.includes('5 silver bars, 7 brimstone, a rough emerald') && l.includes(' ☼.'))).toBe(true);
+    expect(h.lines.some((l) => l.includes('It brings ') && l.includes('5 silver bars, ') && l.includes('a rough emerald, 6 brimstone') && l.includes(' ☼.'))).toBe(true);
     expect(h.w.events('SortieReturned')[0]!['takings']).toEqual(takings);
     // They lie at the depot and may be hauled.
     const { entities } = h.w.game.world;
@@ -65,6 +66,15 @@ describe('T-1650 the takings', () => {
     const again = last(h).told!.takings ?? [];
     expect(again.some((t) => t.material === 'silver')).toBe(false);
     for (const t of again) expect(t.count).toBeLessThanOrEqual(lies(after, t));
+  }, LONG);
+
+  it('keeps hands free for what the order names and the miner has still to break out', () => {
+    const h = raidHall({ squad: 'iron5-skilled', minDays: 1 });
+    stock(h, [{ what: 'item', good: 'ore', material: 'brimstone', count: 5, on: 'rock' }, { what: 'item', good: 'horn', material: 'horn', count: 40, on: 'heap' }]);
+    expect(h.send({ hands: [h.home[1]!], first: ['brimstone'] })).toBe('ok');
+    until(h, 'returning', 8);
+    // One of the five lies loose, and there are horns enough for every hand.
+    expect(last(h).told!.takings!.find((t) => t.material === 'brimstone')!.count).toBeGreaterThan(2);
   }, LONG);
 
   it('takes the hall\'s own cages along for what is to come alive, and brings them home full or empty', () => {
@@ -126,5 +136,24 @@ describe('T-1650 what the hall lacks', () => {
     expect(last(h).told!.home).toHaveLength(h.fighters.length);
     expect(thinks(goes)).toEqual(expect.arrayContaining(['Saw another valley. Ours is better.', 'We went for silver. We have it.']));
     expect(thinks(friend)).toContain('They are back. I counted them twice.');
+  }, LONG);
+});
+
+describe('T-1650 what is ours in a place they only stole out of', () => {
+  it('comes home as far as they have room beside the goods, the dead first, and answers for nobody', () => {
+    for (const [ore, home] of [[1, 5], [40, 1]] as const) {
+      const h = robbedHall({ wave: 1, minDays: 1 });
+      const who = { id: h.home[2]!, name: 'Odd Fellow', friends: [] };
+      const book = (h.system() as unknown as { book: { leftThere: (p: string, t: unknown[], d: unknown[], c: unknown) => void } }).book;
+      const kit = Array.from({ length: 4 }, () => ({ ...h.system()['book'].leaving(h.thing('helm', 'iron'), h.ctx()) }));
+      book.leftThere(h.place, [...kit, { kind: 'body', type: 'skeleton', count: 1, worth: 0, name: who.name, who: who.id }], [who], h.ctx());
+      h.fated((r) => ({ ...r, outcome: 'slipped_out', takings: [{ what: 'item', good: 'ore', material: 'brimstone', count: ore }] }));
+      expect(h.send({ way: 'sneak' })).toBe('ok');
+      until(h, 'returning', 8);
+      const back = h.reader().grudges()[0]!.things!.filter((t) => t.home !== undefined);
+      expect(back).toHaveLength(home);
+      expect(back.some((t) => t.kind === 'body')).toBe(true);
+      expect(h.reader().grudges()[0]!.closed?.how).toBe(home === 5 ? 'home' : undefined);
+    }
   }, LONG);
 });

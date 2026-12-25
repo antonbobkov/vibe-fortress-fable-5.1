@@ -123,9 +123,9 @@ One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `ma
 | `beast_cave` | item | `ore` | ore of the rock | 6–12 | 500 | rock | — |
 | `beast_cave` | item | `ore` | `brimstone` | 5–10 | 250 | rock | — |
 | `beast_cave` | item | `ore` | `halite` | 5–10 | 250 | rock | — |
-| `beast_cave` | item | `bar` | `tin`, `silver`, `gold`, `bismuth`, `zinc` | 4–10 | 500 | heap | — |
-| `beast_cave` | item | `cut_gem` | `garnet`, `emerald`, `sapphire`, `ruby`, `diamond` | 1–4 | 300 | heap | — |
-| `beast_cave` | item | `cloth` | `silk_cloth` | 3–8 | = 500 | heap | — |
+| `beast_cave` | item | `bar` | `tin`, `silver`, `gold`, `bismuth`, `zinc` | 3–8 | 500 | heap | — |
+| `beast_cave` | item | `cut_gem` | `garnet`, `emerald`, `sapphire`, `ruby`, `diamond` | 1–3 | 300 | heap | — |
+| `beast_cave` | item | `cloth` | `silk_cloth` | 3–6 | = 500 | heap | — |
 | `bandit_camp` | item | `cloth` | `flax_cloth`, `wool_cloth` | 4–10 | 900 | hoard | — |
 | `bandit_camp` | item | `leather_piece` | `leather` | 3–8 | 700 | hoard | — |
 | `bandit_camp` | item | `cheese` | `cheese` | 5–15 | 600 | hoard | — |

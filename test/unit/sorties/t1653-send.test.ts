@@ -152,9 +152,9 @@ describe('T-1653 the send screen', () => {
 
   it('never shows a clean count without what it cannot tell', () => {
     const clean = reckoner(Array.from({ length: 48 }, (_, k) => (k < 24 ? trial('won') : null)));
-    expect(open(hall(), false, { reckoner: clean }).draw()).toMatch(/None was lost\. A chance under one in 8/);
+    expect(open(hall(), false, { reckoner: clean }).draw()).toMatch(/No try lost them all\. A chance under one in 8/);
     const one = reckoner(Array.from({ length: 48 }, (_, k) => trial(k === 0 ? 'lost' : 'won')));
-    expect(open(hall(), false, { reckoner: one }).draw()).not.toContain('None was lost');
+    expect(open(hall(), false, { reckoner: one }).draw()).not.toContain('No try lost them all');
   });
 
   it('gives no count of what a place known by words alone may hold, and says how far its odds go', () => {

@@ -258,7 +258,7 @@ export class PartyConduct {
         if (map.zOf(this.at(dwarf)) !== map.zOf(at) || far > reach) continue;
         const loudness = loud ? LOUD_FIGHT : this.wearsMetal(dwarf) ? LOUD_METAL : LOUD_SOFT;
         if (!this.rng.chance(Math.floor((loudness * (reach + 1 - Math.max(1, far))) / reach))) continue;
-        this.wake(id, dwarf);
+        this.wake(id, dwarf, loud ? 'noise' : this.wearsMetal(dwarf) ? 'mail' : 'step');
         break;
       }
     }
@@ -272,8 +272,8 @@ export class PartyConduct {
     return [kit.shield, ...Object.values(kit.armor)].some((it) => it !== 0 && materials.byIndex(world.entities.get(it, C.Item)?.material ?? 0)?.class === 'metal');
   }
 
-  /** A holder is up, by whom it heard or who struck it. In a sneak they are found out by it. */
-  wake(id: EntityId, by: EntityId): void {
+  /** A holder is up, by whom it heard and `how`, or the one nearest to it. In a sneak they are found out by it. */
+  wake(id: EntityId, by: EntityId, how?: PocketMoment['how']): void {
     if (!this.asleep.delete(id)) return;
     const h = this.hostile(id);
     if (h !== undefined) {
@@ -281,7 +281,7 @@ export class PartyConduct {
       delete h.quiet;
     }
     const what = this.speciesOf(id);
-    if (!this.wokeTold && !this.garrison.alarmed) this.host.note('woke', { who: id, by, what });
+    if (!this.wokeTold && !this.garrison.alarmed) this.host.note('woke', { who: id, by, what, ...(how === undefined ? {} : { how }) });
     this.wokeTold = true;
     if (!this.seen) this.foundOut(by, id);
     if (this.asleep.size === 0 && !this.upTold && this.host.holders.length > 1) {
@@ -553,8 +553,7 @@ export class PartyConduct {
   /** Whether somebody could still carry off one more of a good than lies there: an animal, or a dwarf, who takes one heavy thing if he has nothing else. */
   private roomForMore(good: number): boolean {
     const { entities } = this.host.game.world;
-    const type = this.host.game.registry.table<{ id: string; weight: string }>('items').byId(this.goods[good]?.good ?? '');
-    const weight = weightUnits(type?.weight ?? 'light');
+    const weight = this.unitWeight(good);
     let fits = 0;
     for (const b of this.host.input.party.beasts ?? []) if (entities.alive(b.id)) fits += Math.max(0, Math.floor((b.carries - this.load(b.id)) / weight));
     for (const id of this.host.onFeet()) {
@@ -628,6 +627,33 @@ export class PartyConduct {
     return this.rank(a) - this.rank(b) || this.worth(b) - this.worth(a) || a - b;
   }
 
+  /** How many could take up one more thing, whatever it weighs. */
+  private handsFree(): number {
+    return this.host.onFeet().filter((id) => !this.hurt(id) && this.held(id).length === 0 && !this.errands.has(id)).length;
+  }
+
+  /** How many hands wait for what the miner has still to break out, of the goods the order names before a rank: else all are full of bones before he has the first of it. */
+  private handsKept(rank: number): number {
+    const { entities } = this.host.game.world;
+    const miner = this.worker('miner');
+    if (miner === undefined || !this.awake(miner) || this.hurt(miner) || this.host.ticks >= TAKE_UNTIL) return 0;
+    let room = 0;
+    for (const b of this.host.input.party.beasts ?? []) if (entities.alive(b.id)) room += Math.max(0, b.carries - this.load(b.id));
+    let hands = 0;
+    for (const [k, n] of this.inRock) {
+      if (n <= 0 || this.rank(k) >= rank) continue;
+      const weight = this.unitWeight(k);
+      const packed = Math.min(n, Math.floor(room / weight));
+      room -= packed * weight;
+      hands += Math.ceil((n - packed) / Math.max(1, Math.floor(CARRY_DWARF / weight)));
+    }
+    return hands;
+  }
+
+  private unitWeight(k: number): number {
+    return weightUnits(this.host.game.registry.table<{ id: string; weight: string }>('items').byId(this.goods[k]?.good ?? '')?.weight ?? 'light');
+  }
+
   /** The next good for one with room, and of one good the nearest. A sneak takes what it was sent for, and only if none of that lies loose the dearest. */
   private nextGood(id: EntityId, sneaking: boolean): Errand | undefined {
     const room = this.arms(id) - this.load(id);
@@ -652,7 +678,7 @@ export class PartyConduct {
     // One load each: having what it was sent for, a sneak does not fill its hands with what it was not.
     if (sneaking && named.length === 0 && !empty) return undefined;
     const best = (named.length > 0 ? named : lies).sort((a, b) => this.before(a.good, b.good) || a.far - b.far || a.target - b.target)[0];
-    if (best === undefined) return undefined;
+    if (best === undefined || (!sneaking && empty && this.handsFree() <= this.handsKept(this.rank(best.good)))) return undefined;
     return this.errand(best.kind, best.target, best.kind === 'good' ? TAKE_TICKS : this.worker('handler') === undefined ? CAGE_TICKS : CAGE_TICKS / 2);
   }
 
@@ -974,9 +1000,14 @@ export class PartyConduct {
   }
 
   private offTheMap(): void {
-    const { map } = this.host.game;
+    const { map, world } = this.host.game;
+    const atEdge = (id: EntityId): boolean => map.yOf(this.at(id)) >= POCKET_H - 2 && map.zOf(this.at(id)) === map.zOf(this.host.ground.edge);
+    // A mule is led off with the first of them, not left standing there.
+    if (this.host.people.some((id) => world.entities.alive(id) && !world.entities.has(id, C.Position))) {
+      for (const id of this.host.animals) if (world.entities.alive(id) && world.entities.has(id, C.Position) && atEdge(id)) this.host.leave(id);
+    }
     for (const id of this.host.onFeet()) {
-      if (map.yOf(this.at(id)) < POCKET_H - 2 || map.zOf(this.at(id)) !== map.zOf(this.host.ground.edge)) continue;
+      if (!atEdge(id)) continue;
       for (const [who, by] of [...this.inArms]) {
         if (by !== id) continue;
         this.inArms.delete(who);
@@ -987,7 +1018,7 @@ export class PartyConduct {
   }
 
   private lead(tile: TileIndex): void {
-    for (const id of this.host.animals) if (this.host.game.world.entities.alive(id)) this.walk(id, tile);
+    for (const id of this.host.animals) if (this.host.game.world.entities.has(id, C.Position)) this.walk(id, tile);
   }
 
   // ---------- comrades ----------

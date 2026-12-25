@@ -42,6 +42,8 @@ import type { GraphicalUiPainter } from '@ui/graphical/painter';
 import { graphicsKit, loadGraphics, type GraphicsKit } from '@app/graphics-slot';
 import { FightRunner } from '@app/fight-runner';
 import { SortieTrials } from '@app/sortie-record';
+import { TaleFightShow } from '@app/tale-fight';
+import { TaleMap } from '@app/tale-map';
 import { TrialRunner } from '@app/trial-runner';
 import { autoZoom, CellBuffer, computeLayout, computeViewport, fitPx, graphicsAutoZoom, leastCanvasPx, type Rect } from '@render/cellbuffer';
 import { WorldMapCompositor } from '@render/world-map';
@@ -76,6 +78,7 @@ import { LoadScreen, type SaveListing } from '@ui/screens/load';
 import { TradeSessionScreen } from '@ui/screens/trade_session';
 import { LaborManagerScreen, type LaborManagerOpen } from '@ui/screens/labor_manager';
 import { FarMapScreen } from '@ui/screens/far_map';
+import { TaleScreen } from '@ui/screens/tale';
 import { SendSortieScreen } from '@ui/screens/send_sortie';
 import { stockBarRect, underStockBar } from '@ui/stock-bar';
 import { TextInputScreen, type TextInputSpec } from '@ui/screens/text_input';
@@ -106,7 +109,7 @@ import { EventListeners, type EventListener, type Unsubscribe } from '@core/even
 import type { Registry } from '@core/registry';
 import { localMapSpec, type EmbarkHistory } from '@systems/embark';
 import { siteSignature } from '@systems/embark/signatures';
-import type { SortiesReader } from '@systems/sorties';
+import type { SortiesReader, TaleFight } from '@systems/sorties';
 import { generate, worldGeneratedEvent, worldReader, type WorldMap, type WorldgenReader, type WorldgenStage } from '@systems/worldgen';
 import { Keymap, type KeymapRow } from '@ui/keymap';
 import { Strings } from '@ui/strings';
@@ -445,6 +448,7 @@ export class Game {
       confirm: (id, params, answer) => this.confirm(id, params as Readonly<Record<string, string | number>>, answer),
       laborManager: (open) => this.openLaborManager(open),
       farMap: (place) => this.openFarMap(place),
+      openTale: (sortieId) => this.openTale(sortieId),
       sendSortie: (place, scouts) => this.openSendSortie(place, scouts),
       siteLacks: () => this.siteLacks(),
       prompt: (spec, answer) => this.prompt(spec, answer),
@@ -1419,6 +1423,69 @@ export class Game {
     this.render();
   }
 
+  /**
+   * The tale of a raid over the fortress, and its fight fought again (`ui-screens/menus-and-world.md` § A tale).
+   * The hall stands still behind it; the fight has a world, a camera and painters of its own, and its events go to them alone.
+   */
+  openTale(sortieId: number): void {
+    if (!this.host.started || this.top() !== FORTRESS || !this.host.readers.has('27')) return;
+    const sorties = this.host.readers.of<SortiesReader>('27');
+    if (sorties.sent().find((s) => s.id === sortieId)?.tale === undefined) return;
+    const speed = this.host.speed();
+    this.host.setSpeed(0);
+    const close = (): void => {
+      if (this.top() !== screen) return;
+      show?.close();
+      this.popScreen();
+      this.host.setSpeed(speed);
+    };
+    const { show, picture } = this.taleFight(sorties.taleFight(sortieId));
+    const screen: TaleScreen = new TaleScreen({
+      readers: this.host.readers,
+      registry: this.registry,
+      strings: this.strings,
+      show,
+      picture,
+      reducedMotion: () => this.userSettings.reducedMotion || this.forceReducedMotion,
+      ...(this.host.viewOnly ? {} : { keep: (on: boolean) => { this.host.submit({ type: 'KeepTale', sortieId, on }); } }),
+      back: () => {
+        close();
+        this.render();
+      },
+      other: (id) => {
+        close();
+        this.openTale(id);
+      },
+    }, sortieId);
+    this.pushScreen(screen);
+    this.render();
+  }
+
+  /** The fight of a tale and the map it is seen on; none for a tale without one, or of a record this version cannot make a map of. */
+  private taleFight(fight: TaleFight | undefined): { readonly show: TaleFightShow | null; readonly picture: TaleMap | null } {
+    if (fight === undefined) return { show: null, picture: null };
+    const onto: { map: TaleMap | null } = { map: null };
+    let show: TaleFightShow;
+    try {
+      show = new TaleFightShow(fight, { registry: this.registry, strings: this.strings, changed: () => this.render(), events: (events) => onto.map?.onEvents(events) });
+    } catch {
+      return { show: null, picture: null };
+    }
+    onto.map = new TaleMap({
+      registry: this.registry,
+      palette: this.palette,
+      ctx: this.surface.ctx,
+      createCanvas: this.createCanvas,
+      masks: () => this.atlas.glyphMasks(),
+      cellPx: () => this.atlas.cellPx,
+      kit: () => (this.mapPainter === null ? null : graphicsKit()),
+      atlas: () => (this.mapPainter as IsoMapPainter).spriteAtlas(),
+      readers: () => show.readers,
+      reducedMotion: () => this.userSettings.reducedMotion || this.forceReducedMotion,
+    });
+    return { show, picture: onto.map };
+  }
+
   /** What the hall's site lacks (02 § What a site has and lacks); worked out once a fortress. */
   private siteLacks(): readonly string[] {
     const world = this.host.started ? this.host.worldMap : null;
@@ -2190,6 +2257,7 @@ export class Game {
         // A caption names each key as the live keymap binds it (24 § Settings).
         const captions = top.captionKeys?.();
         if (captions !== undefined) surface.keyNames = (text, only) => this.keymap.relabel(text, only ?? captions);
+        if (top instanceof TaleScreen) top.advance(Date.now());
         top.draw(surface);
         // Graphics mode: a screen's own pictures in the holes it left (the world map's regions).
         if (this.uiPainter !== null && hasPictures(top)) this.paintScreenPictures(top);
@@ -2584,7 +2652,8 @@ export class Game {
 
   /** Whether the map's last frame drew its view whole (graphics mode: no view held while a level's or a turn's layers are built); always in glyph mode. */
   mapSettled(): boolean {
-    return this.mapPainter?.settled() ?? true;
+    const top = this.top();
+    return top instanceof TaleScreen ? top.settled() : this.mapPainter?.settled() ?? true;
   }
 
   /** What building the sprite atlas cost (built now if no frame has built it yet), for the perf hook; null in glyph mode. */

@@ -80,8 +80,8 @@ export function placeHeldBy(strings: Strings, registry: Registry, place: PlaceVi
 }
 
 /** As one says it of a hoard: "3 rough emeralds", "12 brimstone"; an ore that no smelter takes is its stone's name alone. */
-export function goodName(registry: Registry, good: string, material: string, materialId: string, item: NamedRow, n: number): string {
-  if (good === 'rough_gem') return `rough ${n === 1 || /[sz]$/.test(material) ? material : itemPlural(material)}`;
+export function goodName(strings: Strings, registry: Registry, good: string, material: string, materialId: string, item: NamedRow, n: number): string {
+  if (good === 'rough_gem') return strings.get('ui.sorties.rough', { gem: n === 1 || /[sz]$/.test(material) ? material : itemPlural(material) });
   if (good === 'ore' && (registry.table<{ id: string; yields?: readonly unknown[] }>('minerals').byId(materialId)?.yields ?? []).length === 0) return material;
   return materialItemName(material, item, n);
 }
@@ -96,7 +96,7 @@ export function placeGoodText(strings: Strings, registry: Registry, good: SortOf
   const beast = good.what === 'animal' ? registry.table<NamedRow>('creatures').byId(good.good) : undefined;
   const item = registry.table<NamedRow>('items').byId(good.good);
   const material = registry.table<NamedRow>('materials').byId(good.material ?? '')?.name ?? '';
-  const words = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good.good : goodName(registry, good.good, material, good.material ?? '', item, n);
+  const words = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good.good : goodName(strings, registry, good.good, material, good.material ?? '', item, n);
   return n === 1 ? withArticle(strings, words) : counted ? `${n} ${words}` : words;
 }
 

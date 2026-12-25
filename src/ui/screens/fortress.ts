@@ -277,6 +277,8 @@ export interface FortressHost {
   siteLacks?(): readonly string[];
   /** The far map over the fortress, on a place; absent without a world map. */
   farMap?(place: string): void;
+  /** Open the tale of a raid that is over. */
+  openTale?(sortieId: number): void;
   /** The `text_input` dialog: a rename. The answer is the text, or null when cancelled (U-06). */
   prompt?(spec: { readonly title: string; readonly value: string; readonly maxLength: number }, answer: (text: string | null) => void): void;
   /** While a final save is open (view only), the line that says how the fortress ended; null while it plays. */
@@ -525,6 +527,7 @@ export class FortressScreen implements Screen {
       ...(host.sendSortie === undefined ? {} : { sendSortie: (place, scouts) => host.sendSortie?.(place, scouts) }),
       ...(host.siteLacks === undefined ? {} : { siteLacks: () => host.siteLacks?.() ?? [] }),
       ...(host.farMap === undefined ? {} : { farMap: (place) => host.farMap?.(place) }),
+      ...(host.openTale === undefined ? {} : { openTale: (sortieId) => host.openTale?.(sortieId) }),
       ...(host.prompt === undefined ? {} : { prompt: (spec, answer) => host.prompt?.(spec, answer) }),
       ...(this.playground === null ? {} : { playground: this.playground }),
       ownKey: (key, shift = false) => {

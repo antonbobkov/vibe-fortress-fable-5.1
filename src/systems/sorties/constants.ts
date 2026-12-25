@@ -45,7 +45,7 @@ export const SORTIE_WINTER_PERIL = 3;
 /** What a grown dwarf makes at home in a day, in marks: halls of 12 to 50 dwarves gained 3 to 7. The send screen holds a raid's goods against it. */
 export const HOME_DAY_WORTH = 5;
 /** Units of weight a dwarf in its kit carries home, and a grown tame animal of each species that carries. */
-export const CARRY_DWARF = 6;
+export const CARRY_DWARF = 10;
 export const BEAST_CARRIES: Readonly<Record<string, number>> = { mule: 30, camel: 40, yak: 25, horse: 20, reindeer: 15 };
 
 /** § The muster. They leave with those who have come after so many days, and are off the map in one more. */
@@ -91,8 +91,9 @@ export const CAPTIVE_NEEDS = { hunger: 70, thirst: 55, rest: 65, social: 60, com
 export const STRANGER_STAYS_PERMILLE = 600;
 /** Years a place stands empty that nobody takes again. */
 export const EMPTY_FOR_GOOD = 10_000;
-/** The last so many raids are kept with all that their fights can be fought again from. */
+/** The last so many raids are kept with all that their fights can be watched from, and besides them the ones the player keeps, at most so many. */
 export const TALES_KEPT = 12;
+export const TALES_PINNED_MOST = 24;
 
 /** § The grudge book. The kinds of thing worth remembering, by item category; food, drink, stone and logs are only counted. */
 export const GRUDGE_KEPT: readonly string[] = ['weapon', 'armor', 'clothing', 'craft', 'tool', 'furniture', 'container', 'bar/metal', 'stone/gem_cut', 'stone/gem_rough', 'stone/fossil', 'textile/skull'];

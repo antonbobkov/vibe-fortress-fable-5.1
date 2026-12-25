@@ -5,8 +5,7 @@ import type { Registry } from '@core/registry';
 import type { RegionRecord } from '@systems/worldgen';
 import type { Holders } from './holders';
 
-/** Units of weight a dwarf carries besides its kit (13 § Portable value's weights); a thing heavier than that is carried alone. */
-export const CARRY_DWARF = 6;
+export { CARRY_DWARF } from './constants';
 /** Ticks to pick up what lies loose. */
 export const TAKE_TICKS = 10;
 /** Ticks to break one unit of a good out of the rock. */
