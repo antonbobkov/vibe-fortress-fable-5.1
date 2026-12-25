@@ -449,12 +449,12 @@ The region's peril is the goblins' metal, and weighs as much as their number: at
 
 | | 6 | 8 | 10 | 13 |
 |---|---|---|---|---|
-| goblins, with a medic, a handler and two mules | 485 | 499 | 513 | 480 |
-| goblins, nobody along | 460 | 440 | 438 | |
-| bandits, with a medic, a handler and two mules | 301 | 299 | 301 | |
+| goblins, with a medic, a handler and two mules | 485 | 498 | 516 | 479 |
+| goblins, nobody along | 463 | 441 | 432 | |
+| bandits, with a medic, a handler and two mules | 301 | 301 | 301 | |
 | bandits, nobody along | 225 | 224 | 225 | |
 
-A goblin captain who falls instead of running, in one fight of five, adds some 100 ☼ of kit. Four trained in leather who go in by stealth bring some 150 ☼ from goblins and 170 ☼ from bandits. Whoever is in the cage, and what lies there of the hall's own, comes on top.
+A goblin captain who falls instead of running, in one fight of five, adds some 120 ☼ of kit. Four trained in leather who go in by stealth bring some 150 ☼ from goblins and 170 ☼ from bandits. Whoever is in the cage, and what lies there of the hall's own, comes on top.
 
 ## State
 

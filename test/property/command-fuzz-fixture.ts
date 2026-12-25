@@ -19,7 +19,7 @@ import type { TradeReader } from '@systems/trade';
 import type { SortiesReader, SortiesStateV1 } from '@systems/sorties';
 import { TestWorld } from '../scenarios/test-world';
 import { raidHall } from '../unit/sorties/raid-hall';
-import { fightOf, taleHall, TURNED } from '../unit/sorties/tale-hall';
+import { fightOf, taleHall, TURNED, WON } from '../unit/sorties/tale-hall';
 import { prepareBusyFortress } from '../scenarios/core_save_roundtrip.scenario';
 
 const N = 40;
@@ -96,11 +96,11 @@ function worldsFor(): (type: string) => HeadlessGame {
   const [hall, winter, raiding, mustering] = [buildWorld().game, winterWorld().game, raidHall({ minDays: 1 }), raidHall({ minDays: 1 })];
   const asked = askedWorld();
   if (mustering.send() !== 'ok') throw new Error('command fuzz: the raid was refused');
-  const own: Readonly<Record<string, HeadlessGame>> = { AnswerMidwinter: winter, SendSortie: raiding.w.game, CancelSortie: mustering.w.game, PayRansom: asked, KeepTale: asked };
+  const own: Readonly<Record<string, HeadlessGame>> = { AnswerMidwinter: winter, SendSortie: raiding.w.game, CancelSortie: mustering.w.game, PayRansom: asked, KeepTale: taleHall([WON]).h.w.game };
   return (type) => own[type] ?? hall;
 }
 
-/** A hall that is asked a price for one of its own, and has a raid behind it with a tale (T-1655, T-1651). */
+/** A hall that is asked a price for one of its own (T-1655). */
 function askedWorld(): HeadlessGame {
   const { h, tell } = taleHall();
   const { input, result } = fightOf(TURNED);

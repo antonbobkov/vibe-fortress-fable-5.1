@@ -390,6 +390,8 @@ It opens with an order that could be sent as it stands: the squad with the most 
 
 **Warnings**, in the alert colour: for a place known by words alone, that the odds are for what such a place may be, may be far off for this one, and that scouts would tell (what is likely to come home is then named without counts); how many wear metal, for a sneak; that goblin raiders may come meanwhile, by the first date of the Threats panel; for a people's place, whom of ours it holds, that it is wary, and what its people will do about it, struck or taken (27 § What each people does back); how many soldiers stay, and that more than half of the hall's fighting skill goes, where it does.
 
+The window is 47 rows, 54 for a place whose people have something to say back.
+
 **The red box** says what is gone if none come home: the dwarves, the animals, the worth of the kit, and how many the hall goes on with.
 
 **The last word** is the day they are home, or in its place up to two of the reasons the order would be refused, in plain words, and then `Enter` is dim. The screen asks 27's `check` at every draw, so `SendSortie` never surprises. Two confirmations may follow, both defaulting to No: `c_sortie_odds` when a third of the trials were lost, once for an order, and `c_sortie_artifact` for each artifact that goes along.
