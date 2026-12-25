@@ -20,7 +20,10 @@ import { isUnclothed } from './clothing';
 export interface DwarvesReader {
   /** Every living dwarf, ascending. */
   list(): EntityId[];
+  /** The hall's dwarves: those of `list()` and those `away()`. */
   population(): number;
+  /** The hall's dwarves who are off the map with one of its raids (27 § Being away), ascending; none is in `list()`. */
+  away(): EntityId[];
   adults(): EntityId[];
   children(): EntityId[];
   isChild(id: EntityId): boolean;
@@ -115,6 +118,7 @@ export function makeReader(entities: EntityStore, registry: Registry, titles: ()
   whimBed: () => WhimBed | null = () => null): DwarvesReader {
   const skills = registry.table('skills');
   const list = (): EntityId[] => entities.with(C.Brain, C.Creature).filter((id) => entities.alive(id));
+  const away = (): EntityId[] => entities.with(C.Away, C.Attributes).filter((id) => entities.alive(id));
   const isChild = (id: EntityId): boolean => {
     const c = entities.get(id, C.Creature);
     return c !== undefined && c.ageTicks < ADULT_AGE_YEARS * TICKS_PER_YEAR;
@@ -125,7 +129,8 @@ export function makeReader(entities: EntityStore, registry: Registry, titles: ()
   };
   return {
     list,
-    population: () => list().length,
+    population: () => list().length + away().length,
+    away,
     adults: () => list().filter((id) => !isChild(id)),
     children: () => list().filter(isChild),
     isChild,

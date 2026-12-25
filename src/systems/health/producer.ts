@@ -173,7 +173,7 @@ export class HealthProducer implements JobProducer {
     // Chief Medic resolution
     let chiefMedicId: EntityId = 0;
     for (const id of entities.with(C.Title)) {
-      if (entities.get(id, C.Title)?.title === 'chief_medic' && entities.alive(id)) {
+      if (entities.get(id, C.Title)?.title === 'chief_medic' && entities.alive(id) && !entities.has(id, C.Away)) {
         chiefMedicId = id;
         break;
       }
@@ -904,7 +904,7 @@ export class HealthProducer implements JobProducer {
     const entities = ctx.world.entities;
     const body = entities.get(patientId, C.Body);
     if (body === undefined || body.diagnosed || !entities.has(patientId, C.Attributes)) return;
-    const chief = entities.with(C.Title).find(id => entities.alive(id) && entities.get(id, C.Title)?.title === 'chief_medic') ?? 0;
+    const chief = entities.with(C.Title).find(id => entities.alive(id) && !entities.has(id, C.Away) && entities.get(id, C.Title)?.title === 'chief_medic') ?? 0;
     if (chief !== 0 && chief !== medicId) return;
     body.diagnosed = true;
     grantXp(entities, ctx.registry, medicId, 'medicine', DIAGNOSE_XP, (e) => ctx.emit(e));

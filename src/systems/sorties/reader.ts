@@ -6,7 +6,7 @@ import type { Holders } from './holders';
 import type { HeldGood } from './holds';
 import type { AwayView, SortieCheck, SortieChoice, SortieOrder, SortieView } from './order';
 import type { HeardPlace, Knowing } from './state';
-import type { EntityId } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 
 /** A place as the hall may be told of it: what it does not know is not there. */
 export interface PlaceView {
@@ -57,4 +57,6 @@ export interface SortiesReader {
   sent(): readonly SortieView[];
   /** Where one who is off the map with a raid is, and until when; undefined for anybody else. */
   awayAt(id: EntityId): AwayView | undefined;
+  /** Where a dwarf or an animal of a raid that is on the map is called to (the muster, the map's edge, home from it), or -1: 10 and 08 walk it there. */
+  marchTile(id: EntityId): TileIndex;
 }

@@ -343,6 +343,15 @@ export const EVENT_TYPES = [
   'VerminKilled',
   'BestiaryEntry',
   'PlaceLearned',
+  'SortieMustering',
+  'SortieCancelled',
+  'SortieLeft',
+  'SortieRunner',
+  'SortieWaiting',
+  'SortieReturned',
+  'SortieOverdue',
+  'SortieLost',
+  'StrayCameHome',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -688,6 +697,15 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   VerminKilled: "species, by[, gift]",
   BestiaryEntry: "species, what[, whole]",
   PlaceLearned: "place, kind, known, from[, civ]",
+  SortieMustering: "sortieId, place, way, members, hands, beasts",
+  SortieCancelled: "sortieId, place, why",
+  SortieLeft: "sortieId, place, way, dwarves, beasts, dueTick",
+  SortieRunner: "sortieId, dwarfId, place, outcome, hurt, dead",
+  SortieWaiting: "sortieId, place, kind",
+  SortieReturned: "sortieId, place, outcome, home, dead, beasts, sent",
+  SortieOverdue: "sortieId, place, dueTick",
+  SortieLost: "sortieId, place, dead",
+  StrayCameHome: "sortieId, place, animalId",
 });
 
 const EVENT_TYPE_SET: ReadonlySet<string> = new Set<string>(EVENT_TYPES);
