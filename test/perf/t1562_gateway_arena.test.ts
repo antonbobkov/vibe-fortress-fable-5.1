@@ -7,10 +7,10 @@
  *
  *   T1562_ARENA=1 T1562_OUT=out/t1562.jsonl npx vitest run -c vitest.perf.config.ts test/perf/t1562_gateway_arena.test.ts
  *
- * `T1562_N` trials a case (default 60), `T1562_CASES` the cases by name, `T1562_ARMIES` `<soldiers>x<metal>@<skill>`,
+ * `T1562_N` trials a case (default 60, from seed `T1562_FROM`, 0), `T1562_CASES` the cases by name, `T1562_ARMIES` `<soldiers>x<metal>@<skill>`,
  * `T1562_TRAPS` the numbers of traps. One JSON row a trial. A measurement, not a gate.
  */
-import { describe, it } from 'vitest';
+import { describe, it, vi } from 'vitest';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
@@ -26,6 +26,14 @@ import { equip, makeSquad } from '../scenarios/wild-squad-arena';
 
 const OUT = process.env['T1562_OUT'] ?? '.vite/t1562-gateway-arena.jsonl';
 const N = Number(process.env['T1562_N'] ?? 60);
+const FROM = Number(process.env['T1562_FROM'] ?? 0);
+
+// `T1562_SHAKE`: another MORALE_TRAP_HEARD, to choose it by.
+vi.mock('@systems/threats/constants', async (original) => {
+  const real = await original<typeof import('@systems/threats/constants')>();
+  const shake = process.env['T1562_SHAKE'];
+  return shake === undefined ? real : { ...real, MORALE_TRAP_HEARD: Number(shake) };
+});
 
 /** Region peril, year, size and renown as threat-schedules.md draws them. */
 const CASES: Record<string, { kind: 'raid' | 'siege'; peril: number; year: number; size: number; renown: number }> = {
@@ -105,7 +113,7 @@ describe.skipIf(process.env['T1562_ARENA'] !== '1')('T-1562 what a wary raid cos
     for (const name of (process.env['T1562_CASES'] ?? Object.keys(CASES).join(',')).split(',')) {
       for (const army of (process.env['T1562_ARMIES'] ?? '8xiron@4,8xiron@10').split(',')) {
         for (const traps of (process.env['T1562_TRAPS'] ?? '1,4').split(',').map(Number)) {
-          for (let seed = 0; seed < N; seed += 1) for (const wary of [false, true]) appendFileSync(OUT, JSON.stringify(trial(name, army, traps, wary, seed)) + '\n');
+          for (let seed = FROM; seed < FROM + N; seed += 1) for (const wary of [false, true]) appendFileSync(OUT, JSON.stringify(trial(name, army, traps, wary, seed)) + '\n');
         }
       }
     }
