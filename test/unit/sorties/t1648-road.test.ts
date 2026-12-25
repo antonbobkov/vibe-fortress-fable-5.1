@@ -180,6 +180,30 @@ describe('T-1648 a raid of the hall\'s own', () => {
     expect(warned).toBe(true);
   }, LONG);
 
+  it('takes a medic who binds the fallen, a miner who frees what the rock holds, and mules', () => {
+    // Which visit it is sets the fight's seed: the first in which one falls and the place is taken for all that.
+    for (let visits = 0; visits < 10; visits += 1) {
+      const h = raidHall({ squad: 'copper', minDays: 3, home: 9 });
+      const [medic, miner] = h.home as [EntityId, EntityId];
+      (h.system().reader().place(h.place) as { visits?: number }).visits = visits;
+      expect(h.send({ hands: [medic, miner], beasts: [...h.mules] })).toBe('ok');
+      until(h, () => h.system().serialize().sorties![0]!.result !== undefined, 3);
+      const { input, result } = h.system().serialize().sorties![0]!;
+      expect(input!.party.works).toEqual([{ id: medic, work: 'medic' }, { id: miner, work: 'miner' }]);
+      expect(input!.party.beasts).toEqual(h.mules.map((id) => ({ id, carries: 30 })));
+      const bound = result!.moments.filter((m) => m.kind === 'bound' && m.by === medic);
+      if (result!.outcome !== 'won' || bound.length === 0) continue;
+      expect(result!.fates.filter((f) => f.bound === true).length).toBeGreaterThan(0);
+      // A third of what the rock bears lies loose; the rest is the miner's.
+      const held = input!.goods!.filter((g) => g.on === 'rock' && g.what === 'item');
+      const taken = (good: string | undefined, material: string | undefined): number => result!.takings.find((t) => t.good === good && t.material === material)?.count ?? 0;
+      expect(held.length).toBeGreaterThan(0);
+      expect(held.some((g) => taken(g.good, g.material) > Math.ceil(g.count / 3))).toBe(true);
+      return;
+    }
+    expect.fail('no medic bound anybody in ten raids');
+  }, LONG);
+
   it('waits in the hills while a foe is at the gate, and is called off by one', () => {
     const h = raidHall({ minDays: 1 });
     expect(h.send()).toBe('ok');

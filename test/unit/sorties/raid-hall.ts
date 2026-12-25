@@ -61,7 +61,7 @@ export function raidHall(options: { readonly squad?: ArenaSquad; readonly home?:
   const { guard, marks } = fieldSquad(w, options.squad ?? 'iron5-skilled', 46, 40, Z);
   const fighters = w.game.world.entities.get(guard, C.Squad)!.members.slice().sort((a, b) => a - b);
   // Eight stay, any marksdwarves of a second squad among them.
-  const home = Array.from({ length: (options.home ?? 8) - marks.length }, (_, k) => w.spawnDwarf({ at: w.index(40 + k, 50, Z), ageYears: 60, ...(k === 0 ? { skills: { medicine: 5 } } : {}) }));
+  const home = Array.from({ length: (options.home ?? 8) - marks.length }, (_, k) => w.spawnDwarf({ at: w.index(40 + k, 50, Z), ageYears: 60, ...(k === 0 ? { skills: { medicine: 5 } } : k === 1 ? { skills: { mining: 5 } } : {}) }));
   const mules = [0, 1].map((k) => w.spawnTame('mule', w.index(50 + k, 52, Z)));
   w.build('trade_depot', w.index(56, 46, Z));
   const larder = options.larder ?? 400;
