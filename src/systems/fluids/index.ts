@@ -140,7 +140,7 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
       this.freezer.tilesChanged(tiles);
       sim.opened(tiles);
     } else if (event.type === 'HabitActed') {
-      if (event['act'] === 'dam') sim.builtOver(event['tile'] as TileIndex);
+      if (event['act'] === 'dam') sim.builtOver(ctx.world.map.below(event['tile'] as TileIndex));
     } else if (event.type === 'TemperatureTick') {
       // `04` § Events consumed: "`TemperatureTick` (from 05: freeze and thaw list processing)", run
       // at 04's next tick (D-099).

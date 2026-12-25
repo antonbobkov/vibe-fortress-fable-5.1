@@ -401,6 +401,8 @@ export const GREAT_BEAST_ABOVE_LEVELS = 5;
 export const ISO_GREAT_RING: readonly [number, number] = [40, 22];
 /** 23 › Creatures: how far over its tree's foot a nest is drawn, px. */
 export const ISO_NEST_UP_PX = 20;
+/** 23 › Creatures: how far under its floor's own place a dam's heap of logs is drawn, px, so that it stands a little over the banks. */
+export const ISO_DAM_DOWN_PX = 4;
 /** 23 › Creatures: the hidden beast's eyes shut for `EYES_BLINK_MS` every `EYES_BLINK_PERIOD_MS`; on the glyph map for one frame of its clock. */
 export const EYES_BLINK_PERIOD_MS = 4000;
 export const EYES_BLINK_MS = 200;

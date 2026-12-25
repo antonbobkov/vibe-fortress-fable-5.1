@@ -199,3 +199,19 @@ describe('T-1573 rats in a larder', () => {
     for (const f of [0, 2, 4, 6]) expect(cell(at(0), f).glyph).toBe(ch('☺'));
   });
 });
+
+describe("T-1594 the beavers' dam", () => {
+  it('is a heap of logs on its floor, lying from bank to bank, and says so', () => {
+    const { w, at, cell, drawn, hover } = world('t1594-dam');
+    for (let y = 16; y <= 24; y += 1) w.carve(w.index(20, y, Z), TileKind.Open, 0);
+    const top = at(0);
+    w.carve(top, TileKind.Floor, registry.table('materials').index('oak'));
+    w.step(1);
+    Object.assign(w.readers.of<object>('08'), { dams: () => new Map([[top, true], [w.map.below(top), true]]) });
+    expect(cell(top)).toMatchObject({ glyph: ch('╪'), fg: color('meal_brown'), bg: color('water_bg') });
+    // The banks lie west and east: across the picture's v.
+    const dam = atlas.resolve('building:beaver_dam');
+    expect(drawn('building:beaver_dam').map((op) => op.frame.id)).toEqual([atlas.frame(dam, 'idle', 0, 1).id]);
+    expect(hover(top)).toMatch(/, a beavers' dam$/);
+  });
+});

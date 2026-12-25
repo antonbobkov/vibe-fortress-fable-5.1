@@ -2,7 +2,7 @@
 
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
-import { FluidType } from '@core/map3d';
+import { FluidType, TileKind } from '@core/map3d';
 import type { AnimalsSystem } from '@systems/animals';
 import type { BuildingsReader } from '@systems/buildings';
 import type { JobsSystem } from '@systems/jobs';
@@ -47,9 +47,13 @@ export class LooseEndsWatch {
   private readonly herds: { day: number; species: string; how: string; count: number; told: string }[] = [];
   private readonly trodden: { day: number; amount: number }[] = [];
   private readonly passages: { day: number; when: string; count: number }[] = [];
-  private readonly dams: { day: number; n: number; at: string; wetBefore: number; wetAfter: number; joinedBefore: number; joinedAfter: number }[] = [];
+  private readonly dams: { day: number; n: number; at: string; wetBefore: number; wetAfter: number; joinedBefore: number; joinedAfter: number; shut: boolean; row: number }[] = [];
   private readonly damTiles = new Map<number, { day: number; joined: boolean }>();
   private readonly crossers: Record<string, number> = {};
+  /** The war parties that came, and of them those with a member on a dam tile; `apart`: on one whose banks no other way joined. */
+  private readonly parties = new Set<number>();
+  private readonly partiesOnDam = new Set<number>();
+  private readonly partiesApart = new Set<number>();
   private readonly daily: { wet: number; dams: number; thirst85: number; ms: number; msMax: number; cross: number; drink: number; water: number; pop: number }[] = [];
   private msSum = 0;
   private msMax = 0;
@@ -189,6 +193,7 @@ export class LooseEndsWatch {
     }
     if (hourly) this.lineLook(unbuilt, open, held, blocked);
     if (now % HOUR === 0) this.hour();
+    for (const id of this.w.game.world.entities.with(C.Hostile)) this.parties.add(this.w.game.world.entities.get(id, C.Hostile)?.partyId ?? 0);
     if (this.damTiles.size > 0) this.damLook();
   }
 
@@ -329,6 +334,8 @@ export class LooseEndsWatch {
         if (at < 0) continue;
         for (const id of this.w.readers.entities.at(at)) {
           const c = entities.get(id, C.Creature);
+          const party = entities.get(id, C.Hostile)?.partyId ?? 0;
+          if (party !== 0) { this.partiesOnDam.add(party); if (!d.joined) this.partiesApart.add(party); }
           if (c !== undefined) bump(this.crossers, `${d.joined ? 'joined' : 'apart'}:${this.species.get(id) ?? c.faction}`);
         }
       }
@@ -352,11 +359,15 @@ export class LooseEndsWatch {
     else if (e.type === 'HabitActed') {
       bump(this.acts, `${String(e['species'])}:${String(e['act'])}`);
       if (e['act'] === 'dam') {
-        const t = Number(e['tile']);
+        const t = map.below(Number(e['tile'])); // the bed
         const wetBefore = this.wet, joinedBefore = this.regions;
+        const works = (this.w.game.world.scheduler.byId('08') as AnimalsSystem).works.tiles({ map, readers: this.w.readers });
+        const shut = works.get(t) === true;
         const b = this.brook();
-        this.dams.push({ day, n: Number(e['count']), at: `${map.xOf(t)},${map.yOf(t)},${map.zOf(t)}`, wetBefore, wetAfter: b.wet, joinedBefore, joinedAfter: b.regions });
+        this.dams.push({ day, n: Number(e['count']), at: `${map.xOf(t)},${map.yOf(t)},${map.zOf(t)}`, wetBefore, wetAfter: b.wet, joinedBefore, joinedAfter: b.regions, shut, row: [...works].filter(([i, s]) => s && map.kindAt(i) === TileKind.Floor).length });
         this.damTiles.set(t, { day, joined: joinedBefore <= b.regions });
+        // The tile that shuts the row joins the banks for the others too.
+        if (shut) for (const [i, d] of this.damTiles) if (works.get(i) === true) this.damTiles.set(i, { ...d, joined: joinedBefore <= b.regions });
       }
     } else if (e.type === 'HerdMoved') this.herds.push({ day, species: String(e['species']), how: String(e['how']), count: Number(e['count']), told: String(e['told']) });
     else if (e.type === 'HerdPassage') this.passages.push({ day, when: String(e['when']), count: Number(e['count']) });
@@ -381,6 +392,7 @@ export class LooseEndsWatch {
       line: this.line, spans: this.spans,
       social: this.social, socialWeeks: this.socialWeeks, lonelyDoing: this.lonelyDoing, sits: this.sits,
       arrivals: this.arrivals, acts: this.acts, deaths: this.deaths, herds: this.herds, trodden: this.trodden, passages: this.passages, dams: this.dams, crossers: this.crossers,
+      parties: { came: [...this.parties].filter((p) => p !== 0).length, onDam: this.partiesOnDam.size, onDamApart: this.partiesApart.size },
       daily: this.daily.map((d) => [d.wet, d.dams, d.thirst85, Number(d.ms.toFixed(3)), Number(d.msMax.toFixed(1)), d.cross, d.drink, d.water, d.pop]),
     };
   }

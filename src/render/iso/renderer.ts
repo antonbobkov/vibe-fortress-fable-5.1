@@ -37,7 +37,7 @@ import { layerEvents } from './layer-events';
 import { FireLight, Lit, litSteps, nightVeil, warmth } from './fire-light';
 import { outdoorSteps } from './light';
 import { drawBuildings } from './layers/buildings';
-import { beastMarkTiles, drawBeastMarks, drawNest, nestTiles } from './layers/beast-marks';
+import { beastMarkTiles, damTiles, drawBeastMarks, drawDam, drawNest, nestTiles } from './layers/beast-marks';
 import { creatureTiles, drawCreatures } from './layers/creatures';
 import { drawEffects, drawStains, effectTiles } from './layers/effects';
 import { drawBlockFire, drawFluids, fluidTiles } from './layers/fluids';
@@ -206,7 +206,7 @@ export type MovingTilesFn = (ctx: LayerContext) => TileSet | 'marked' | null;
  */
 const ITEMS_OVER = TileLayer.Plant + 0.75;
 
-/** A nest after its tree, and a great beast's marks after the creatures of their tile. */
+/** A nest after its tree and a dam's logs on their floor, and a great beast's marks after the creatures of their tile. */
 const NEST_IN = TileLayer.Plant + 0.5;
 const MARKS_OVER = TileLayer.Creature + 0.5;
 
@@ -233,6 +233,7 @@ const MOVING_LAYERS: readonly (readonly [number, TileLayerFn, MovingTilesFn | 'm
   [TileLayer.Building, drawBuildings, 'marked'],
   [TileLayer.Plant, drawPlants, plantTiles],
   [NEST_IN, drawNest, nestTiles],
+  [NEST_IN, drawDam, damTiles],
   [TileLayer.Creature, drawCreatures, creatureTiles],
   [MARKS_OVER, drawBeastMarks, beastMarkTiles],
   [TileLayer.Projectile, drawEffects, effectTiles],

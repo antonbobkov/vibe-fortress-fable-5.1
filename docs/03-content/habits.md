@@ -49,7 +49,7 @@ The parameters:
 - `brings yes`: tame, it takes what it wants to the hall instead of eating it.
 - `startles`, what stirs the herd: `struck` (one of it is hit), `blast` (within `radius` tiles) or `foe` (a hostile or a hunting beast in sight within `radius`). `response`: `run` (`run` tiles in one line away; whoever is in the way takes a blow of `trample`) or `ring` (it closes up, and none flees while `holds` of it stand).
 - `order`, the quarry of a hungry one, the first kind first: `dwarves`, `tame`, `game`.
-- `every`, the days between two works; `fells`, how near its water it fells a tree; `most`, the dam tiles on one map.
+- `every`, the days between two works; `fells`, how near its water it fells a tree; `most`, the longest row of dam it lays, in tiles.
 - `seasons`, those with a passage; `crossing`, the days it takes; `follower`, the hunter that comes `drawnTimes` as readily while the herd is on the map.
 
 Every number is *unmeasured*.
