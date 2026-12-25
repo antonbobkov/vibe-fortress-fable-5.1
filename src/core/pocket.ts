@@ -163,8 +163,8 @@ export interface PocketResult {
   readonly bodies: readonly EntityId[];
   readonly moments: readonly PocketMoment[];
   /**
-   * Who and what comes home, as they are now. A row with an id of the hall (below `firstSlot`) says how that
-   * very entity has changed; any other is a thing picked up there, new to the hall.
+   * Who and what comes home, the animals too, as they are now; what a dead one brought home had on is his still (`carriedBy`). A row with an id of the hall (below `firstSlot`) says how that
+   * very entity has changed; any other is a thing picked up there, new to the hall. An animal that is not here did not come home.
    */
   readonly back: readonly CrossingRow[];
   /** The hall's things that did not come home: where each lies, or -1 when it is used up. With `back`, every thing that went is named once. */

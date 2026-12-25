@@ -20,3 +20,5 @@ export const CAVE_CRAWLER_WEIGHT = 30;
 export const CAVE_SPIDER_GRAIN = 700;
 /** One point of a cave's strength is a beast of this size; a larger one counts for more. */
 export const CAVE_BEAST_SIZE = 45;
+/** No beast counts for a smaller one than this: a wolf's size. */
+export const CAVE_BEAST_LEAST = 35;
