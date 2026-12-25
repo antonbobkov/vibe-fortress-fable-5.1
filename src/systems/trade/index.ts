@@ -22,7 +22,7 @@ import type { ItemsReader } from '@systems/items/reader';
 import type { Job, JobsReader } from '@systems/jobs';
 import { grantXp } from '@systems/dwarves/skills';
 import { STEP_COST } from '@core/path-constants';
-import { REQUEST_AFFORD_MIN, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GUARD_FIGHT_DAYS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, REP_DISLIKED_GOOD, REP_DISLIKED_OFFER_STACKS, BARROW_REP, BARROW_AMENDS, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
+import { REQUEST_AFFORD_MIN, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GUARD_FIGHT_DAYS, DEPOT_DEFEND_RADIUS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, REP_DISLIKED_GOOD, REP_DISLIKED_OFFER_STACKS, BARROW_REP, BARROW_AMENDS, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
 import { edgeReaches, edgeSurface, spawnCaravan, wayGap, type WayGap } from './caravan';
 import { blastingOilGood, generateGoods, neverSold, rollBlastingOil } from './goods';
 import { rollOldWork } from './old-work';
@@ -44,7 +44,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   readonly id = '20';
   readonly order = 20;
   override readonly ownsCommands = ['MoveToDepot', 'RemoveFromDepot', 'TradeOpen', 'TradeOffer', 'TradeCancel', 'SetRequests'] as const;
-  override readonly subscribes: readonly EventType[] = ['DayPassed', 'YearPassed', 'BuildingCompleted', 'AttackResolved', 'CreatureDied', 'TitleAssigned', 'BarrowOpened', 'BarrowQuieted', 'BarrowDisturbed'];
+  override readonly subscribes: readonly EventType[] = ['DayPassed', 'YearPassed', 'BuildingCompleted', 'AttackResolved', 'CreatureDied', 'TitleAssigned', 'BarrowOpened', 'BarrowQuieted', 'BarrowDisturbed', 'BuildingRemoved'];
   private rng!: RngStream;
   private scheduleState: TradeStateV1['schedule'] = {};
   private active: ActiveCaravan | null = null;
@@ -83,7 +83,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       activeCaravan: () => this.active && ({
         civ: this.active.civ, state: this.active.state, depotId: this.active.depotId, tradeAsked: this.active.tradeAsked === true,
         // A caravan waiting at the edge counts down its wait (§ Movement step 2), one at the depot its stay.
-        daysRemaining: Math.max(0, Math.ceil((this.active.stateSince + (this.active.state === 'waiting' ? DEPOT_WAIT_DAYS : CARAVAN_STAY_DAYS) * TICKS_PER_DAY - ctx.world.calendar.tick) / TICKS_PER_DAY)),
+        daysRemaining: this.daysLeft(this.active, ctx.world.calendar.tick),
         ...(this.active.state === 'waiting' ? { edge: ctx.world.entities.get(this.active.partyId, C.Party)?.edge ?? this.spec?.civEdges[this.active.civ] ?? 'n' } : {}),
       }),
       schedule: () => ({ hillfolk: 'summer', wildwood: 'autumn', mountainhome: 'spring' }),
@@ -165,6 +165,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     });
     ctx.register.announcement('CaravanArrived', { severity: 'alert', stringKey: 'announce.caravan_arrived' });
     ctx.register.announcement('CaravanWaiting', { severity: 'alert', stringKey: 'announce.caravan_unreachable', oneOf: { field: 'reason', values: ['unreachable'] } });
+    ctx.register.announcement('CaravanWaiting', { severity: 'alert', stringKey: 'announce.caravan_depot_lost', oneOf: { field: 'reason', values: ['depot_lost'] } });
     ctx.register.announcement('CaravanWaiting', { severity: 'alert', stringKey: 'announce.caravan_waiting' });
     ctx.register.announcement('CaravanAtDepot', { severity: 'note', stringKey: 'announce.caravan_at_depot' });
     // § Blasting oil: the caravan that arrives a wagon short.
@@ -177,6 +178,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     ctx.register.announcement('TradeCompleted', { severity: 'note', stringKey: 'announce.trade_completed' });
     ctx.register.announcement('TradeMissed', { severity: 'alert', stringKey: 'announce.trade_missed' });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_waiting', oneOf: { field: 'reason', values: ['waiting'] } });
+    ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_raiders', oneOf: { field: 'reason', values: ['raiders'] } });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving' });
     ctx.register.announcement('DepotGoodsReturned', { severity: 'note', stringKey: 'announce.depot_goods_returned' });
     ctx.register.announcement('ReputationChanged', { severity: 'note', stringKey: 'announce.reputation_changed', atMost: { field: 'delta', value: 0 } });
@@ -532,6 +534,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
         a.tradeAsked = true;
         return OK;
       }
+      if (a?.state === 'stranded') return reject('no_depot');
       if (!a || a.state !== 'atDepot') return reject('no_caravan');
       if (cmd['depotId'] !== a.depotId) return reject('no_depot');
       if (this.sessionState) return OK;
@@ -596,6 +599,18 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     }
   }
 
+  /** § Moving goods to the depot: the fortress's goods of a depot that is gone lie where it stood, ordinary stock again. */
+  private freeLooseGoods(ctx: TickContext): void {
+    const items = ctx.readers.of<ItemsReader>('13');
+    for (const id of ctx.world.entities.with(C.Item)) {
+      const item = ctx.world.entities.get(id, C.Item);
+      if (item === undefined || (item.flags & (ItemFlag.AtDepot | ItemFlag.Merchant)) !== ItemFlag.AtDepot || ctx.world.entities.has(item.containerId ?? 0, C.Building)) continue;
+      ctx.world.services.items?.setFlag(id, ItemFlag.AtDepot, false);
+      // Laid down anew where it lies, so that hauling looks at it.
+      if (item.containerId === 0 && item.carriedBy === 0 && items.tileOf(id) >= 0) ctx.world.services.items?.dropAt(id, items.tileOf(id));
+    }
+  }
+
   private depot(ctx: TickContext, edgeTile: TileIndex): EntityId {
     const buildings = ctx.readers.of<BuildingsReader>('14');
     for (const id of buildings.depots()) {
@@ -653,27 +668,97 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     a.destinations[id] = nearest(own) ?? nearest(other) ?? at;
   }
 
+  /** § Movement step 3: the caravan sets out from `from` for a depot, each member for its own place there. */
+  private setOut(ctx: TickContext, a: ActiveCaravan, depotId: EntityId, from: TileIndex): void {
+    a.depotId = depotId;
+    a.state = 'toDepot';
+    a.stateSince = ctx.tick;
+    const building = ctx.readers.of<BuildingsReader>('14').get(depotId);
+    if (building) {
+      const footprint = building.footprint;
+      const inside = footprint[Math.floor(footprint.length / 2)] ?? building.origin;
+      const around = this.ring(ctx, footprint, from);
+      a.destinations = {};
+      for (let i = 0; i < a.merchants.length; i += 1) a.destinations[a.merchants[i] as EntityId] = footprint[i % footprint.length] ?? inside;
+      for (let i = 0; i < a.guards.length; i += 1) a.destinations[a.guards[i] as EntityId] = around[i % around.length] ?? inside;
+      for (let i = 0; i < a.animals.length; i += 1) a.destinations[a.animals[i] as EntityId] = around[(i + a.guards.length) % around.length] ?? inside;
+    }
+    const party = ctx.world.entities.get(a.partyId, C.Party);
+    if (party) party.state = 'toDepot';
+  }
+
+  private depotStands(ctx: TickContext, a: ActiveCaravan): boolean {
+    return ctx.readers.of<BuildingsReader>('14').depots().includes(a.depotId);
+  }
+
+  /**
+   * § Movement step 4, a depot lost (T-1577): the caravan takes its goods up again and goes to the next depot it
+   * can reach from where it stands; with none it waits there for one, on the clock of its stay, and says so once.
+   */
+  private loseDepot(ctx: TickContext, a: ActiveCaravan): void {
+    this.cancelTradeJob(ctx, a.depotId);
+    this.sessionState = null;
+    const carrier = a.animals.find((id) => ctx.world.entities.alive(id)) ?? 0;
+    for (const id of carrier === 0 ? [] : a.goods) {
+      const it = ctx.world.entities.get(id, C.Item);
+      if (it !== undefined && (it.flags & ItemFlag.Merchant) !== 0 && (it.containerId ?? 0) === 0 && it.carriedBy === 0) ctx.world.services.items?.putIn(id, carrier);
+    }
+    a.state = 'stranded';
+    const party = ctx.world.entities.get(a.partyId, C.Party);
+    if (party) party.state = 'waiting';
+    if (!this.nextDepot(ctx, a)) ctx.emit({ type: 'CaravanWaiting', civ: a.civ, partyId: a.partyId, reason: 'depot_lost', edge: party?.edge ?? 'n', days: this.daysLeft(a, ctx.tick) });
+  }
+
+  /** A stranded caravan sets out for the first depot it can reach from where it stands; false with none. */
+  private nextDepot(ctx: TickContext, a: ActiveCaravan): boolean {
+    const member = [...a.merchants, ...a.guards, ...a.animals].find((id) => ctx.world.entities.alive(id)) ?? 0;
+    const from = ctx.world.services.movement?.tileOf(member) ?? -1;
+    const depotId = from < 0 ? 0 : this.depot(ctx, from);
+    if (depotId === 0) return false;
+    a.stayed = ctx.tick - a.stateSince;
+    this.setOut(ctx, a, depotId, from);
+    return true;
+  }
+
+  private daysLeft(a: ActiveCaravan, tick: number): number {
+    return Math.max(0, Math.ceil((a.stateSince + (a.state === 'waiting' ? DEPOT_WAIT_DAYS : CARAVAN_STAY_DAYS) * TICKS_PER_DAY - tick) / TICKS_PER_DAY));
+  }
+
+  /**
+   * § Movement step 5, raiders at the depot (T-1582): the raiders of a band sent to wreck it (18 § Wrecking) that
+   * have come up to it. The guards go for the nearest; a caravan with no guard left packs up and leaves.
+   */
+  private defendDepot(ctx: TickContext, a: ActiveCaravan): void {
+    const { entities, map, services } = ctx.world;
+    const footprint = ctx.readers.of<BuildingsReader>('14').get(a.depotId)?.footprint ?? [];
+    const threats = ctx.readers.has('18') ? ctx.readers.of<ThreatsReader>('18') : null;
+    if (threats === null || footprint.length === 0) return;
+    const at = (id: EntityId): TileIndex => services.movement?.tileOf(id) ?? -1;
+    const up = (id: EntityId): boolean => entities.alive(id) && entities.get(id, C.Body)?.conscious !== false && (entities.get(id, C.Creature)?.cagedIn ?? 0) === 0 && at(id) >= 0;
+    const apart = (p: TileIndex, q: TileIndex): number => (map.zOf(p) === map.zOf(q) ? Math.max(Math.abs(map.xOf(p) - map.xOf(q)), Math.abs(map.yOf(p) - map.yOf(q))) : Infinity);
+    const raiders = threats.activeParties()
+      .flatMap((id) => threats.party(id)?.wreck?.bands.filter((band) => band.kind === 'building' && band.id === a.depotId).flatMap((band) => band.crew) ?? [])
+      .filter((id) => up(id) && footprint.some((t) => apart(t, at(id)) <= DEPOT_DEFEND_RADIUS));
+    if (raiders.length === 0) return;
+    const guards = a.guards.filter(up);
+    if (guards.length === 0) {
+      ctx.emit({ type: 'CaravanLeaving', civ: a.civ, partyId: a.partyId, depotId: a.depotId, reason: 'raiders' });
+      this.pack(ctx, a);
+      return;
+    }
+    for (const guard of guards) {
+      if ((services.combat?.targetOf(guard) ?? 0) !== 0) continue;
+      const nearest = raiders.map((id) => ({ id, far: apart(at(id), at(guard)) })).sort((p, q) => p.far - q.far || p.id - q.id)[0];
+      if (nearest !== undefined) services.combat?.setTarget(guard, nearest.id);
+    }
+  }
+
   private seekDepot(ctx: TickContext): void {
     const a = this.active;
     if (!a) return;
     const depotId = this.depot(ctx, a.edgeTile);
-    if (depotId) {
-      a.depotId = depotId;
-      a.state = 'toDepot';
-      a.stateSince = ctx.tick;
-      const building = ctx.readers.of<BuildingsReader>('14').get(depotId);
-      if (building) {
-        const footprint = building.footprint;
-        const inside = footprint[Math.floor(footprint.length / 2)] ?? building.origin;
-        const around = this.ring(ctx, footprint, a.edgeTile);
-        a.destinations = {};
-        for (let i = 0; i < a.merchants.length; i += 1) a.destinations[a.merchants[i] as EntityId] = footprint[i % footprint.length] ?? inside;
-        for (let i = 0; i < a.guards.length; i += 1) a.destinations[a.guards[i] as EntityId] = around[i % around.length] ?? inside;
-        for (let i = 0; i < a.animals.length; i += 1) a.destinations[a.animals[i] as EntityId] = around[(i + a.guards.length) % around.length] ?? inside;
-      }
-      const party = ctx.world.entities.get(a.partyId, C.Party);
-      if (party) party.state = 'toDepot';
-    } else if (a.state !== 'waiting') {
+    if (depotId) this.setOut(ctx, a, depotId, a.edgeTile);
+    else if (a.state !== 'waiting') {
       a.state = 'waiting';
       a.stateSince = ctx.tick;
       const party = ctx.world.entities.get(a.partyId, C.Party);
@@ -761,8 +846,6 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   }
 
   private unload(ctx: TickContext, a: ActiveCaravan): void {
-    const building = ctx.readers.of<BuildingsReader>('14').get(a.depotId);
-    if (!building) { a.state = 'waiting'; a.stateSince = ctx.tick; return; }
     if (!ctx.world.entities.has(a.depotId, C.Container)) {
       ctx.world.entities.add(a.depotId, C.Container, { contents: [], capacity: Number.MAX_SAFE_INTEGER, classId: 'wagon' });
     }
@@ -773,8 +856,11 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       if (it !== undefined && (it.flags & ItemFlag.Merchant) !== 0 && !this.packed(ctx, id)) ctx.world.services.items?.putIn(id, a.depotId);
     }
     a.state = 'atDepot';
-    a.stateSince = ctx.tick;
-    a.broughtPrice = Math.round(this.priceOnOffer(ctx, a));
+    // § Movement step 4: at the depot that took a lost one's place the stay goes on, a day of it left at the least.
+    a.stateSince = ctx.tick - Math.min(a.stayed ?? 0, (CARAVAN_STAY_DAYS - CARAVAN_LEAVING_WARN_DAYS) * TICKS_PER_DAY);
+    if (a.stayed !== undefined) delete a.leavingWarned;
+    if (a.stayed === undefined || a.broughtPrice === undefined) a.broughtPrice = Math.round(this.priceOnOffer(ctx, a));
+    delete a.stayed;
     const party = ctx.world.entities.get(a.partyId, C.Party);
     if (party) { party.state = 'wait'; party.stateSince = ctx.tick; }
     ctx.emit({ type: 'CaravanAtDepot', civ: a.civ, partyId: a.partyId, depotId: a.depotId });
@@ -901,6 +987,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     this.active = null;
     this.sessionState = null;
     this.returnDepotGoods(ctx);
+    this.freeLooseGoods(ctx);
   }
 
   /** 19 § Caged creatures: what a creature sold in its cage wears goes with it; an artifact among it is `sold`. */
@@ -930,7 +1017,27 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       if (ctx.tick - a.stateSince >= DEPOT_WAIT_DAYS * TICKS_PER_DAY) this.depart(ctx, 'no_depot');
       return;
     }
+    if ((a.state === 'toDepot' || a.state === 'unload') && !this.depotStands(ctx, a)) {
+      // The depot fell while it walked there: one that had a depot before goes on with its stay, a new one looks again.
+      if (a.stayed === undefined) this.seekDepot(ctx);
+      else {
+        a.stateSince = ctx.tick - a.stayed;
+        delete a.stayed;
+        this.loseDepot(ctx, a);
+      }
+      return;
+    }
+    // A save from before T-1577 may hold a caravan at a depot long gone: it is found out here too.
+    if (a.state === 'atDepot' && !this.depotStands(ctx, a)) this.loseDepot(ctx, a);
+    if (a.state === 'stranded') {
+      if (ctx.tick % CARAVAN_THINK_TICKS === 0 && this.nextDepot(ctx, a)) return;
+      if (this.raidOn(ctx)) a.stateSince += 1;
+      else if (ctx.tick - a.stateSince >= CARAVAN_STAY_DAYS * TICKS_PER_DAY) this.pack(ctx, a);
+      return;
+    }
     if (a.state === 'atDepot') {
+      if (ctx.tick % CARAVAN_THINK_TICKS === 0) this.defendDepot(ctx, a);
+      if (a.state !== 'atDepot') return;
       // § Movement step 4: the stay's clock waits while a raid is warned or on the map.
       if (this.raidOn(ctx)) { a.stateSince += 1; return; }
       this.warnLeaving(ctx, a);
@@ -958,6 +1065,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
         if (!done) { remaining += 1; continue; }
         ctx.world.services.combat.clearTarget(id);
       }
+      // One still at the raiders who broke the last depot comes after.
+      if (!leaving && a.stayed !== undefined && a.guards.includes(id) && (ctx.world.services.combat?.targetOf(id) ?? 0) !== 0) { remaining += 1; continue; }
       const target = leaving ? a.edgeTile : a.destinations[id] ?? goal;
       const status = movement.walkTo(id, target, leaving ? 'flee' : 'caravan', ctx);
       if (status === 'unreachable' && !leaving) this.redestine(ctx, a, id);
@@ -1000,6 +1109,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       if (event['amends'] !== true) return;
       if (event.type === 'BarrowQuieted') this.reputation(ctx, 'hillfolk', BARROW_AMENDS, 'barrow_amends');
       else this.reputation(ctx, 'hillfolk', -BARROW_AMENDS, 'barrow_disturbed');
+    } else if (event.type === 'BuildingRemoved') {
+      if (event['buildingType'] === 'trade_depot') this.freeLooseGoods(ctx);
     } else if (event.type === 'BuildingCompleted' && this.active?.state === 'waiting') {
       this.seekDepot(ctx);
     } else if (event.type === 'AttackResolved') {

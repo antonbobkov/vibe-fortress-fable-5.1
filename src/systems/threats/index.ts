@@ -70,6 +70,7 @@ import {
   spottedBySentry,
   stepThreatMembers,
   stepThreatParties,
+  strikeBackAtTrader,
 } from './ai';
 import type {
   PendingArrivalState,
@@ -883,6 +884,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     } else if (event.type === 'AttackResolved') {
       rouseKeeper(ctx, event['attackerId'] as EntityId, event['defenderId'] as EntityId);
       engageBeast(ctx, event['defenderId'] as EntityId, event['attackerId'] as EntityId);
+      strikeBackAtTrader(ctx, event['defenderId'] as EntityId, event['attackerId'] as EntityId);
       // 18 § Morale: a hit from one of its own (a careless archer's arrow) shakes the party.
       if (event['outcome'] !== 'hit') return;
       // T-826: a blow on a powder crew's packer at work may set its charge off.

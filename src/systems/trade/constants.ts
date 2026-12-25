@@ -27,6 +27,8 @@ export const RAIDING: readonly string[] = ['raid', 'siege', 'bandits', 'beast'];
 /** T-517: a leave's limit, and how long within it a guard keeps fighting. */
 export const CARAVAN_LEAVE_DAYS = 2;
 export const CARAVAN_GUARD_FIGHT_DAYS = 1;
+/** Tiles from the depot at which its guards go for a band sent to wreck it, or a caravan with none packs up (20 § Movement step 5); *unmeasured*. */
+export const DEPOT_DEFEND_RADIUS = 6;
 export const DEPOT_HAUL_PRIORITY = 3;
 /** The `trade` job's priority, above the depot's hauls, so the trader does not wait behind the goods (20 § The session). */
 export const TRADE_JOB_PRIORITY = 2;

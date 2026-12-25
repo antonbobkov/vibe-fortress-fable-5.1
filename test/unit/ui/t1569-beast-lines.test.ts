@@ -59,6 +59,18 @@ describe('great beasts in words', () => {
     expect(left('slain', TOOK)).toBe('The hill giant is dead. It is in the way.');
   });
 
+  it('a beast that lets everyone be arrives with what is so, one that goes for people with the alert (T-1580)', () => {
+    const { w } = beastHall({ seed: 't1580-arrival', yard: 10 });
+    const log = new AnnouncementLog(strings, registry);
+    log.register(w.game.world.registrations.announcements);
+    const say = (species: string): string => log.announce({ type: 'BeastArrived', partyId: 1, id: 2, species, edge: 'n', tile: 0 }, w.readers, w.tick)?.line.text ?? '';
+    expect(say('hill_giant')).toBe('A hill giant has come from the north. He is looking at the brewery. Bring in food, drink and animals; he goes by himself in 3 days. A squad fights him only on a kill order [m] [S-k].');
+    for (const species of ['hoard_drake', 'iron_boar']) expect(say(species)).toMatch(/The alert is Calm: \[m\] \[3\] sends the civilians to shelter/);
+    const bill = [{ what: 'animal', id: 'sheep', count: 1 }, { what: 'animal', id: 'goat', count: 1 }, { what: 'drink', id: 'ale', material: 'dimcap', count: 40 }, { what: 'food', id: 'easy_meal', material: 'dimcap', count: 20 }];
+    const said = beastTookText(strings, registry, bill);
+    expect(said).toMatch(/^a sheep, a goat, 40 .*ale and 20 .*meals$/);
+  });
+
   it('every row of the table has its three lines', () => {
     for (const { id } of registry.derived<readonly GreatBeastRow[]>('greatBeasts')) {
       for (const key of [`announce.beast.${id}.warned`, `announce.beast.${id}.arrived`, `ui.threats.beast_takes.${id}`]) expect(strings.has(key), key).toBe(true);

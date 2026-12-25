@@ -799,7 +799,7 @@ Under the request rows a dim line, at most three rows, says roughly what the cho
 
 Under the civilization's header (and the caravan's line below) a dim line, at most four rows, says what raises its regard and what the next band opens (20 § Reputation effects): "Trade and gifts raise reputation; at 50: horses, fine meals, no more bandits."; with every band open it reads "They keep nothing back from us." (`ui.trade.regard.*`, `ui.trade.band.*`).
 
-Under the civilization's header, while its caravan waits at the map's edge for a depot it can reach (20 § Movement step 2), a line says where and how long it waits: "Waiting at the north edge for a trade depot: leaves in 3 days." (`ui.civ.waiting`, wrapped as below). Otherwise, while its caravan is here and a trade request waits, the depot's waiting line (§ Depot) says who the trade waits for and why, wrapped over at most `DEPOT_WARNING_ROWS` rows.
+Under the civilization's header, while its caravan waits at the map's edge for a depot it can reach (20 § Movement step 2), a line says where and how long it waits: "Waiting at the north edge for a trade depot: leaves in 3 days." (`ui.civ.waiting`, wrapped as below). While it has lost its depot and found no other (step 4) the line is "Their depot is gone: waiting for another they can reach, leaves in 2 days." (`ui.civ.depotless`), and `[t] trade` says the like. Otherwise, while its caravan is here and a trade request waits, the depot's waiting line (§ Depot) says who the trade waits for and why, wrapped over at most `DEPOT_WARNING_ROWS` rows.
 
 "Last brought" names the goods of the civilization's last caravan, each kind once by its name and with its count when it came more than once ("leather ×4, goat, dung ×3"); an animal is named by its species.
 

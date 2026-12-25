@@ -1065,6 +1065,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.status.no_depot': 'There is no trade depot: build one [b > Special].',
   'ui.status.no_caravan': 'No caravan is at the depot. Caravans come: {when}.',
   'ui.status.caravan_when': '{civ} in {season}',
+  'ui.status.caravan_depotless': 'The {civ} caravan has no depot to trade at: build one it can reach [b > Special].',
   'ui.status.caravan_coming': 'The {civ} caravan has not reached the depot yet.',
   'ui.status.caravan_leaving': 'The {civ} caravan is leaving: its trading days here are over.',
   'ui.status.no_caravan_soon': 'No caravan is at the depot.',
@@ -1112,6 +1113,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.civ.row': '{name} rep {rep} {when}',
   'ui.civ.here': ' here!',
   'ui.civ.waiting': 'Waiting at the {edge} edge for a trade depot: leaves in {days|day|days}.',
+  'ui.civ.depotless': 'Their depot is gone: waiting for another they can reach, leaves in {days|day|days}.',
   'ui.civ.banned': ' banned',
   'ui.civ.last_brought': 'Last brought: {goods}',
   'ui.civ.nothing': 'none',
@@ -4045,6 +4047,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 18 § Great beasts: the log's lines. Each row of `greatBeasts` brings its own `warned`, `arrived` and `beast_takes`.
   'announce.beast.hill_giant.warned': 'Something has been at the beehives. The footprints are a yard long. A hill giant will be here {when}.',
   'announce.beast.hill_giant.arrived': 'A hill giant has come from the {edge}. He is looking at the brewery.',
+  // 18 § Registrations: the arrival's ending for a beast that lets everyone be.
+  'announce.beast.lets_be': 'It lets everyone be, and goes by itself in {days|day|days}. A squad fights it only on a kill order [m] [S-k].',
+  'announce.beast.hill_giant.lets_be': 'Bring in food, drink and animals; he goes by himself in {days|day|days}. A squad fights him only on a kill order [m] [S-k].',
   'announce.beast.arrived': '{a_species_cap} has come from the {edge}.',
   'announce.beast.engaged': '{by} has struck the {species}. It is coming for the gate.',
   'announce.beast.engaged_trap': 'A trap has struck the {species}. It is coming for the gate.',

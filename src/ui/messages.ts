@@ -266,6 +266,8 @@ export function tradeBlocked(env: MessageEnv, depotId: EntityId): string | null 
   if (active !== null && (active.state === 'toDepot' || active.state === 'unload') && (active.depotId ?? depotId) === depotId && caravanUnreachable(env, depotId) === null) return null;
   // 20 § Movement: its stay is over and it packs or walks off; it takes no more trade this visit.
   if (active?.state === 'pack' || active?.state === 'leave') return s.get('ui.status.caravan_leaving', { civ: civName(active.civ, s) });
+  // 20 § Movement step 4: its depot is gone, and it has found no other yet.
+  if (active?.state === 'stranded') return s.get('ui.status.caravan_depotless', { civ: civName(active.civ, s) });
   if (active !== null) return caravanUnreachable(env, depotId) ?? s.get('ui.status.caravan_coming', { civ: civName(active.civ, s) });
   const when = Object.entries(trade.schedule()).map(([civ, season]) => s.get('ui.status.caravan_when', { civ: civName(civ, s), season }));
   return when.length === 0 ? s.get('ui.status.no_caravan_soon') : s.get('ui.status.no_caravan', { when: when.join(', ') });

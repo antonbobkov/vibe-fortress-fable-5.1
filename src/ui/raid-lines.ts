@@ -7,6 +7,7 @@
 import { dayIndexOf } from '@core/calendar';
 import { C, ItemFlag, type BreachPlan, type Party } from '@core/components';
 import { TileKind } from '@core/map3d';
+import { greatBeastRow } from '@systems/threats/beast-schedule';
 import { TUNNEL_CLOSE_TILES } from '@systems/threats/constants';
 import { packTicks } from '@systems/threats/powder';
 import type { ReaderSet } from '@core/readers';
@@ -567,6 +568,19 @@ export function calmTail(strings: Strings, readers: ReaderSet): string | null {
   const key = manned.length === 0 ? 'announce.raid_calm_tail.no_squad'
     : manned.some((squad) => squad.mode === 'active') ? 'announce.raid_calm_tail' : 'announce.raid_calm_tail.squads';
   return strings.get(key);
+}
+
+/**
+ * 18 § Registrations: what the arrival of a great beast that lets everyone be adds (a neutral one, § Great beasts):
+ * Active squads take no notice of it, so the alert's keys are no advice. Null for a beast that goes for people.
+ */
+export function letsBeTail(strings: Strings, registry: Registry, event: Readonly<Record<string, unknown>>): string | null {
+  if (event['type'] !== 'BeastArrived') return null;
+  const id = String(event['species']);
+  const row = greatBeastRow(registry, id);
+  if (row === undefined || registry.table<{ id: string; temper: string }>('creatures').byId(row.species)?.temper !== 'neutral') return null;
+  const own = `announce.beast.${id}.lets_be`;
+  return strings.get(strings.has(own) ? own : 'announce.beast.lets_be', { days: row.stayDays });
 }
 
 /**

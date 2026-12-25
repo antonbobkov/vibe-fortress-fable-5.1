@@ -17,8 +17,8 @@ import { seasonName } from './panels/calendar';
 import { stolenOf, whenWords, type Stolen } from './raid-lines';
 import type { Strings } from './strings';
 
-/** How many kinds of thing a line names before "n more". */
-const TOOK_LISTED = 3;
+/** How many kinds of thing a line names before "n more": the giant's bill is an animal of two kinds, a drink and a food. */
+const TOOK_LISTED = 5;
 
 /** The purpose of a great beast's party (18 § Great beasts). */
 export const BEAST_PURPOSE = 'beast';
