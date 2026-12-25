@@ -59,6 +59,15 @@ export function strikeWhoIsBeside(ctx: TickContext, m: EntityId, tile: TileIndex
   if (foe !== undefined) targets.setTarget(m, foe.id);
 }
 
+export const TRY = { v: 0 };
+/** Whether a tile is a gap one tile wide: nobody walks on either side of it, east and west or north and south. */
+function gap(ctx: TickContext, t: TileIndex): boolean {
+  const { map } = ctx.world;
+  const p = map.unpack(t);
+  const shut = (dx: number, dy: number): boolean => !map.inBounds(p.x + dx, p.y + dy, p.z) || !ctx.readers.pathing.passable(map.index(p.x + dx, p.y + dy, p.z), 'walker');
+  return (shut(1, 0) && shut(-1, 0)) || (shut(0, 1) && shut(0, -1));
+}
+
 /**
  * The nearest foe to a post by steps on its level, of those about the squad's posts, and the tile beside him to strike
  * from: one with room on it (`CROWD_FREE`) before a crowded one. Null with none within `CLOSE_UP_STEPS`, or through a door.
@@ -75,12 +84,14 @@ function stepUp(ctx: TickContext, post: TileIndex, foes: readonly Foe[], crowd: 
       const foe = foes.find((f) => beside(ctx, tile, f.tile));
       if (foe === undefined) continue;
       if ((crowd.get(tile) ?? 0) < CROWD_FREE) return { foe, tile };
-      full ??= { foe, tile };
+      if (TRY.v !== 2 && (full === null || (TRY.v !== 0 && (crowd.get(tile) ?? 0) < (crowd.get(full.tile) ?? 0)))) full = { foe, tile };
     }
     if (k === CLOSE_UP_STEPS) break;
+    if (TRY.v === 2 || TRY.v === 3) ring = ring.filter((tile) => !foes.some((f) => beside(ctx, tile, f.tile)));
     const next: TileIndex[] = [];
     for (const from of ring) {
       for (const [t, cost] of pathing.edges(from, 'walker')) {
+        if (TRY.v === 4 && gap(ctx, t) && !gap(ctx, from)) continue;
         if (seen.has(t) || !Number.isFinite(cost) || map.zOf(t) !== map.zOf(post) || doorAt(t) || !pathing.passable(t, 'walker', { faction: 'fortress' })) continue;
         seen.add(t);
         next.push(t);
