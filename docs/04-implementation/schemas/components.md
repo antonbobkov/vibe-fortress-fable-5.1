@@ -157,7 +157,7 @@ type SquadOrder = { kind: 'kill'; targetId: EntityId } | { kind: 'station'; tile
                 | { kind: 'patrol'; tiles: TileIndex[] } | { kind: 'follow'; dwarfId: EntityId };
 interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush'|'raid'|'siege'|'restless'|'caravan'|'beast';
                   members: EntityId[]; leaderId: EntityId; state: string; goalTile: TileIndex; goalEntity: EntityId;
-                  arrivedTick: Tick; stateSince: Tick; loot: EntityId[]; edge: Edge; size: number; outcome?: string; despawnedCount?: number; escapedLootCount?: number; captainIds?: EntityId[]; wary?: true /* 18 § Party AI, Heard of the gateway: somebody else goes ahead of its captains; absent: no */;
+                  arrivedTick: Tick; stateSince: Tick; loot: EntityId[]; edge: Edge; size: number; outcome?: string; despawnedCount?: number; escapedLootCount?: number; captainIds?: EntityId[]; wary?: true /* 18 § Party AI, Heard of the gateway: somebody else goes ahead of its captains; absent: no */; trapsMet?: EntityId[] /* 18 § Morale: the hall's traps that have shaken a wary party, once each; absent: none */;
                   morale?: number /* 18 § Morale, 0 to 100; absent: the purpose's starting morale */; captainLost?: boolean /* the last captain's loss has been taken from morale (once); absent: not yet */;
                   animalCarriers?: Record<EntityId, EntityId>; goalUnreachable?: boolean; walkUnreachable?: boolean; goalIdleSince?: Tick; ambushSprung?: boolean; blowSince?: Tick; foughtSince?: Tick; stalled?: boolean;
                   breakers?: string[]; breach?: Record<string, BreachPlan> /* 18 § Siege breakers: the roles it came with and each role's plan; absent: none */;
