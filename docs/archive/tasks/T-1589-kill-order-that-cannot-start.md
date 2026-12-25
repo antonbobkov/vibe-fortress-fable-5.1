@@ -1,4 +1,4 @@
-# T-NEW — A kill order that cannot be carried out says nothing
+# T-1589 — A kill order that cannot be carried out says nothing
 
 **Closed:** 2026-12-24.
 

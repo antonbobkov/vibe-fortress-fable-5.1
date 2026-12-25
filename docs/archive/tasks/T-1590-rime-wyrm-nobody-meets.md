@@ -1,4 +1,4 @@
-# T-NEW — The rime wyrm lies where nobody meets it
+# T-1590 — The rime wyrm lies where nobody meets it
 
 **Closed:** 2026-12-24.
 

@@ -1,4 +1,4 @@
-# T-NEW — Small lines that mislead, from play-test 38
+# T-1592 — Small lines that mislead, from play-test 38
 
 **Closed:** 2026-12-24.
 

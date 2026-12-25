@@ -1,4 +1,4 @@
-# T-NEW — What answers a great beast is told only in the bestiary, and nothing points there
+# T-1586 — What answers a great beast is told only in the bestiary, and nothing points there
 
 **Closed:** 2026-12-24.
 

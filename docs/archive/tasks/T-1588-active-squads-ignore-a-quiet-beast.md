@@ -1,4 +1,4 @@
-# T-NEW — "Active sends the squads" is still said of the dawn troll and the rime wyrm
+# T-1588 — "Active sends the squads" is still said of the dawn troll and the rime wyrm
 
 **Closed:** 2026-12-24.
 

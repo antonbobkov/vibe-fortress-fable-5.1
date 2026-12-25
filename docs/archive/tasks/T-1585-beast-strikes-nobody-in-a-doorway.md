@@ -1,4 +1,4 @@
-# T-NEW — A great beast never strikes a dwarf who stands in a doorway
+# T-1585 — A great beast never strikes a dwarf who stands in a doorway
 
 **Closed:** 2026-12-24.
 

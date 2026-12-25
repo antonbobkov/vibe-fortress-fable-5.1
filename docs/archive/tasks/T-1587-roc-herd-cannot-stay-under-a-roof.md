@@ -1,4 +1,4 @@
-# T-NEW — "Bring the animals in under a roof" cannot be done the plain way
+# T-1587 — "Bring the animals in under a roof" cannot be done the plain way
 
 **Closed:** 2026-12-24.
 
