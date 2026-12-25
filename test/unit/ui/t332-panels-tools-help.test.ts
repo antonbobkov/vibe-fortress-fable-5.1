@@ -133,15 +133,17 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
     expect(rows).toContain('<  stairs up');
     expect(rows).toContain('>  stairs down');
     expect(rows).toContain('♣  tree: maple, oak, willow, ironwood');
-    expect(rows[24]).toBe('Fluids');
+    // T-1666: the lanternwood wraps the row of the pointed trees to a second line.
+    expect(rows[25]).toBe('Fluids');
     expect(rows).toContain('~  water, levels 1-2');
     expect(rows).toContain('≈  water, levels 3-7');
     expect(rows[30]).toMatch(/^ *page 1\/\d+$/);
     game.fortress.help.scroll = 28;
     drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 31 }, game.fortress.help);
     const next = rowsOf(s.lines());
-    // The last row of the fluids runs over onto the second page.
-    expect(next[2]).toBe('^  fire');
+    // The last two rows of the fluids run over onto the second page.
+    expect(next[2]).toBe('▒  ice');
+    expect(next[3]).toBe('^  fire');
     expect(next).toContain('Creatures');
     expect(next).toContain('b  badger');
     expect(next).toContain('B  bear');

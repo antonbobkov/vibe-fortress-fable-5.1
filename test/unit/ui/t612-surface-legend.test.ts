@@ -48,7 +48,7 @@ describe('T-612 the legend and the hover line explain the surface', () => {
       expect(row[0]?.fg).toBe(species[0]?.fg);
     }
     expect(rows.find((r) => r.text.includes('birch'))?.text).toBe('↑  tree: ash, birch, stalk fern');
-    expect(rows.find((r) => r.text.includes('yew'))?.text).toBe('♠  tree: pine, tower shroom, yew');
+    expect(rows.find((r) => r.text.includes('yew'))?.text).toBe('♠  tree: pine, tower shroom, yew, lanternwood');
   });
 
   it("lists the outdoor grass `'` and `` ` `` beside `\"`, and the flower `*` just before the web `*`", () => {
