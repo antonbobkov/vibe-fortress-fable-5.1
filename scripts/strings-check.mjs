@@ -506,6 +506,32 @@ export function keyedMissing(keys, dir = root) {
   return out;
 }
 
+/** Whose a raid is, by the word before it: the goblins', the bandits', a named people's, or the hall's own. */
+const RAID_OWNERS = ['goblin', 'bandit', '{civ}', 'our'];
+
+/**
+ * 27 § The word: "raid" is the goblins' to a player who has read "Goblin raids from Spring", and the hall
+ * has raids of its own, so a text that says raid or raids says whose, in the word before it. Returns the
+ * texts that do not, `[key, text]` in and out. "Raider" says a hostile and stands alone.
+ */
+export function ownerlessRaids(texts) {
+  return texts.filter(([, text]) => Array.from(text.replace(/\{(?!civ\})\w+\}/g, '').matchAll(/(\S*)\s*\b[Rr]aids?\b/g)).some((m) => !RAID_OWNERS.includes(m[1].replace(/^['"`]/, '').toLowerCase())));
+}
+
+/** `[key, text]` of the player's texts: `strings.json`, the keymap's actions and `UI_STRINGS`, each default with the source of its value. */
+function playerTexts(dir, content) {
+  const source = readFileSync(join(dir, 'src/ui/strings.ts'), 'utf8');
+  const body = source.slice(source.indexOf('UI_STRINGS'));
+  const defaults = Array.from(body.slice(0, body.indexOf('\n});')).matchAll(/^ {2}'([^']+)':([^\n]*(?:\n {4,}[^\n]*)*)/gm), (m) => [m[1], m[2].trim()]);
+  let keymap = [];
+  try {
+    keymap = JSON.parse(readFileSync(join(dir, 'src/content/keymap.json'), 'utf8'));
+  } catch {
+    // A fixture may have no keymap.
+  }
+  return [...Object.entries(content), ...keymap.map((row) => [`keymap ${row.context} ${row.key}`, row.action]), ...defaults];
+}
+
 export function check(dir = root) {
   const content = JSON.parse(readFileSync(join(dir, 'src/content/strings.json'), 'utf8'));
   const ui = uiStringKeys(readFileSync(join(dir, 'src/ui/strings.ts'), 'utf8'));
@@ -564,6 +590,7 @@ export function check(dir = root) {
   const reaches = (key) => mirrored.has(key) || exact.has(key) || soft.has(key) ||
     Array.from(prefixes).some((prefix) => key === prefix || key.startsWith(prefix));
   for (const line of keyedMissing(keys, dir)) mismatched.push(line);
+  for (const [key, text] of ownerlessRaids(playerTexts(dir, content))) mismatched.push(`${key} says raid and not whose (27 § The word): ${text}`);
 
   const missing = Array.from(exact).filter((key) => !keys.has(key) &&
     !Array.from(keys).some((k) => k.startsWith(`${key}.`))).sort();

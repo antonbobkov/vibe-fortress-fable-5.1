@@ -1,6 +1,8 @@
 # T-1645 — Wave 0: a second, small map runs the same fight beside the hall, or the simpler way is taken
 
-**Source:** [the dwarf raids, detailed](../../reports/designs/2026-12-24-dwarf-raids-detailed.html) · **Severity:** feature · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [the dwarf raids, detailed](../../../reports/designs/2026-12-24-dwarf-raids-detailed.html) · **Severity:** feature · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What to do
 
@@ -12,7 +14,7 @@ The measures stand in a report, and the way is chosen by them: the small map, or
 
 ## Progress
 
-Done: the small map, its tests, its cost, the report ([a second, small map](../../reports/audits/2026-12-25-raids-small-map.md)).
+Done: the small map, its tests, its cost, the report ([a second, small map](../../../reports/audits/2026-12-25-raids-small-map.md)).
 
 ## Decision
 

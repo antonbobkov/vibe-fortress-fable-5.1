@@ -43,6 +43,7 @@
 | `k` | Look | 24 | the tile list of the tile under the cursor |
 | `f` | Overlays | 23 | overlay toggles |
 | `y` | Calendar | 06 | the date, the season and the weather |
+| `r` | Our raids | 27 | the far places the hall has heard of |
 | `?` | Help | 24 | keymap, legend of glyphs |
 | `F12` | Debug | 24 | timings and counters |
 
@@ -93,7 +94,7 @@ The music key and the mute key act on every screen, not only the fortress: a scr
 | `<` `,` | z-level down |
 | `>` `.` | z-level up |
 | `Home` | center on the hearth (or wagon) |
-| `End` | go to the newest danger (the raid while its banner shows) |
+| `End` | go to the newest danger (the raiders while their banner shows) |
 | `Ctrl+↑` / `Ctrl+↓` | zoom in / out |
 | `Ctrl+←` | turn the camera a quarter left |
 | `Ctrl+→` | turn the camera a quarter right |
@@ -126,7 +127,7 @@ The keys every list, menu and chooser shares: the fortress panels and their choo
 | `Backspace` | back within nested menus |
 | `←` `→` | move across, or change the focused value |
 
-The open panel's own letters come first (D-253, which replaces D-U2's "panel hotkeys always win"). While a panel is open, a letter that the panel binds (in its current state: the zone inspector before the zone types, a map selection's keys) does the panel's action, even when the action does nothing at that moment; any other letter of § Fortress panels opens its panel, and the open panel's own letter closes it unless the panel binds that letter (Designate binds `d`: `d d` chooses Dig). `Esc` backs out one step, so `Esc` and then a letter reaches any panel; the sidebar's panel strip and the mouse always do. No panel binds bare `k`, so Look is one key from anywhere. When a panel closes while one of its tools was armed, the status row shows a notice ("Designate closed · [d] opens it again", naming the panel and its key; also for Build and Zones). `Shift` is kept for the actions that destroy or are hard to undo (set a fire, dump, melt, slaughter, suspend, kill, and the game menu's rows but Resume), for the compost heap (so that `k` stays Look), and for a key's second variant (`Shift+Tab`, `Shift+↑` `Shift+↓` in Orders, `Shift+F1`, `Shift` held for ten); every other panel key is a bare letter, and a bare letter also takes its press with `Shift`. A letter with `Shift` never opens a panel. The first time a panel's letter acts where it is also a panel letter, the hint `hint_panel_letters` says so. Only a focused text field (a filter, a name, the order picker's `Find`) takes letters as text.
+The open panel's own letters come first (D-253, which replaces D-U2's "panel hotkeys always win"). While a panel is open, a letter that the panel binds (in its current state: the zone inspector before the zone types, a map selection's keys) does the panel's action, even when the action does nothing at that moment; any other letter of § Fortress panels opens its panel, and the open panel's own letter closes it unless the panel binds that letter (Designate binds `d`: `d d` chooses Dig). `Esc` backs out one step, so `Esc` and then a letter reaches any panel; the sidebar's panel strip and the mouse always do. No panel binds bare `k`, so Look is one key from anywhere. While a building tool is armed its turn key `r` turns the building and does not open Our raids. When a panel closes while one of its tools was armed, the status row shows a notice ("Designate closed · [d] opens it again", naming the panel and its key; also for Build and Zones). `Shift` is kept for the actions that destroy or are hard to undo (set a fire, dump, melt, slaughter, suspend, kill, and the game menu's rows but Resume), for the compost heap (so that `k` stays Look), and for a key's second variant (`Shift+Tab`, `Shift+↑` `Shift+↓` in Orders, `Shift+F1`, `Shift` held for ten); every other panel key is a bare letter, and a bare letter also takes its press with `Shift`. A letter with `Shift` never opens a panel. The first time a panel's letter acts where it is also a panel letter, the hint `hint_panel_letters` says so. Only a focused text field (a filter, a name, the order picker's `Find`) takes letters as text.
 
 A caption that names a key (`[t] train`, `[x] cancel`, a hint's `[d]`) shows the key its binding has now.
 
@@ -982,7 +983,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `m_deepsilver` | first `DeepsilverMined` | "The pale metal was taken." |
 | `m_hollow` | first Hollow-born killed | "A thing of the Hollow was slain." |
 | `m_wyrm` | first magma wyrm killed | "A wyrm was slain." |
-| `m_raid` | first `RaidEnded` repelled or wiped | "The first raid was driven off." |
+| `m_raid` | first `RaidEnded` repelled or wiped | "The first raiders were driven off." |
 | `m_royal` | first royal room | "A royal hall was made." |
 | `m_decade` | year 11 | "Ten years in the deep." |
 | `m_legend` | first `LegendaryReached` | "A legend walked the halls." |

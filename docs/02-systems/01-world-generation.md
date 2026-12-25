@@ -151,6 +151,10 @@ The later animals (08 § Fauna) of a region, so that two regions of a biome need
 - *Its stream* is the region's own, `hash(S, 'worldgen.fauna', region id)`, so a region's set is a function of the seed, the region and the content: a world saved before its pool grew draws the same set when the region is settled. A fortress already founded keeps the animals it has.
 - The reader of a set is `regionFauna(S, region, registry)`: its species in row order, drawn or whole.
 
+### Travel
+
+`travelCosts(world, from, limit)` is the land travel cost from a region to every region at most `limit` away, by the steps of a region's distance to a people's home (§ Civilizations): 1 a region, 2 into mountain or alpine, over the four sides, never over the sea. `wayTo(size, from, to)` is the way of the eight that a region lies in, as the map is drawn. 27 finds a hall's far places by them.
+
 ## State
 
 The `WorldMap` record: `size`, `seed`, `regions: RegionRecord[]`, `civHomes: Record<Civ, RegionId>`, `rivers: RiverRecord[]`, and `ruins?: RuinRecord[]`, the ruins ended fortresses left on their sites in the order they ended (02 § Ruins; absent on a new world). It is immutable after generation but for the ruins an ended fortress adds, and saved with the game.

@@ -52,6 +52,7 @@ export const FORTRESS_PANEL_KEYS: readonly { id: string; key: string }[] = [
   { id: 'animals', key: 'n' }, { id: 'threats', key: 't' }, { id: 'civilizations', key: 'c' },
   { id: 'population', key: 'p' }, { id: 'mood', key: 'e' }, { id: 'log', key: 'a' },
   { id: 'look', key: 'k' }, { id: 'overlays', key: 'f' }, { id: 'calendar', key: 'y' },
+  { id: 'sorties', key: 'r' },
 ];
 
 /** The default panel letters (§ Fortress panels). */
@@ -126,6 +127,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'z-level down': 'z_down',
   'z-level up': 'z_up',
   'center on the hearth (or wagon)': 'home',
+  'go to the newest danger (the raiders while their banner shows)': 'go_danger',
   'go to the newest danger (the raid while its banner shows)': 'go_danger',
   'zoom in / out': 'zoom',
   'turn the camera a quarter left': 'turn_left',
