@@ -186,6 +186,67 @@ The order to turn back, for green dwarves in leather against crawlers (24 fights
 
 Seven in iron with a miner, a medic and two mules bring home 130 to 170 ☼ of plain goods from a cave they storm. Four in leather who slip out of the same cave unseen bring 28 ☼.
 
+**The odds at a camp, measured.** 24 fights a cell at peril 2, otherwise as above. In each cell: fights won of twelve, dead, taken.
+
+| goblins, stormed | 6 | 8 | 10 | 13 | 16 |
+|---|---|---|---|---|---|
+| 4 green, leather | 3 · 0.7 · 0.6 | 0 · 0.8 · 0.7 | 0 · 0.4 · 1.1 | 0 · 0.5 · 0.9 | 0 · 0.5 · 1.0 |
+| 4 green, iron | 8 · 0.5 · 0.2 | 4 · 0.7 · 0.5 | 1 · 0.6 · 0.7 | 0 · 0.2 · 0.9 | 0 · 0.3 · 0.9 |
+| 4 green, steel | 12 · 0.2 · 0.0 | 6 · 0.8 · 0.3 | 5 · 0.4 · 1.0 | 1 · 0.3 · 0.7 | 0 · 0.3 · 0.8 |
+| 4 trained, leather | 12 · 0.6 · 0.0 | 10 · 1.0 · 0.0 | 6 · 0.7 · 0.4 | 0 · 0.5 · 0.6 | 0 · 0.6 · 0.7 |
+| 4 trained, iron | 12 · 0.4 · 0.0 | 12 · 0.5 · 0.0 | 11 · 0.4 · 0.2 | 6 · 0.7 · 0.3 | 4 · 0.6 · 0.5 |
+| 4 trained, steel | 12 · 0.0 · 0.0 | 12 · 0.2 · 0.0 | 11 · 0.4 · 0.0 | 10 · 0.5 · 0.1 | 10 · 0.6 · 0.3 |
+| 7 green, leather | 10 · 1.3 · 0.2 | 8 · 1.6 · 0.2 | 6 · 1.3 · 0.7 | 0 · 1.0 · 1.2 | 0 · 1.1 · 1.1 |
+| 7 green, iron | 12 · 0.7 · 0.0 | 11 · 1.3 · 0.1 | 8 · 1.2 · 0.5 | 1 · 1.0 · 1.2 | 2 · 1.1 · 1.1 |
+| 7 green, steel | 12 · 0.5 · 0.0 | 12 · 0.7 · 0.1 | 12 · 0.8 · 0.1 | 6 · 0.9 · 0.9 | 4 · 0.8 · 1.1 |
+| 7 trained, leather | 12 · 0.4 · 0.0 | 12 · 0.8 · 0.0 | 12 · 1.0 · 0.0 | 10 · 1.3 · 0.1 | 4 · 1.4 · 0.7 |
+| 7 trained, iron | 12 · 0.0 · 0.0 | 12 · 0.5 · 0.0 | 12 · 0.5 · 0.0 | 12 · 1.1 · 0.0 | 10 · 1.0 · 0.2 |
+| 7 trained, steel | 12 · 0.0 · 0.0 | 12 · 0.1 · 0.0 | 12 · 0.1 · 0.0 | 12 · 0.4 · 0.1 | 12 · 0.7 · 0.0 |
+| 12 green, leather | 12 · 1.2 · 0.0 | 12 · 1.8 · 0.1 | 10 · 2.0 · 0.4 | 6 · 1.9 · 0.9 | 0 · 1.9 · 1.6 |
+| 12 green, iron | 12 · 0.5 · 0.0 | 12 · 0.8 · 0.0 | 12 · 1.0 · 0.0 | 10 · 1.5 · 0.5 | 6 · 1.5 · 0.8 |
+| 12 green, steel | 12 · 0.3 · 0.0 | 12 · 0.5 · 0.0 | 12 · 0.7 · 0.0 | 12 · 0.7 · 0.0 | 11 · 0.8 · 0.2 |
+| 12 trained, leather | 12 · 0.3 · 0.0 | 12 · 0.5 · 0.0 | 12 · 0.6 · 0.0 | 12 · 1.1 · 0.0 | 12 · 1.7 · 0.0 |
+| 12 trained, iron | 12 · 0.2 · 0.0 | 12 · 0.1 · 0.0 | 12 · 0.4 · 0.0 | 12 · 0.8 · 0.0 | 12 · 0.8 · 0.0 |
+| 12 trained, steel | 12 · 0.0 · 0.0 | 12 · 0.1 · 0.0 | 12 · 0.3 · 0.0 | 12 · 0.3 · 0.0 | 12 · 0.2 · 0.0 |
+
+| bandits, stormed | 4 | 6 | 8 | 10 |
+|---|---|---|---|---|
+| 4 green, leather | 12 · 0.1 · 0.0 | 12 · 0.7 · 0.0 | 10 · 0.5 · 0.4 | 6 · 0.8 · 0.5 |
+| 4 trained, leather | 12 · 0.0 · 0.0 | 12 · 0.0 · 0.0 | 12 · 0.1 · 0.1 | 12 · 0.6 · 0.0 |
+| 7 green, leather | 12 · 0.2 · 0.0 | 12 · 0.3 · 0.0 | 12 · 0.6 · 0.0 | 10 · 1.0 · 0.2 |
+| 7 trained, leather | 12 · 0.1 · 0.0 | 12 · 0.0 · 0.0 | 12 · 0.2 · 0.0 | 12 · 0.2 · 0.0 |
+| 12 green, leather | 12 · 0.1 · 0.0 | 12 · 0.5 · 0.0 | 12 · 0.5 · 0.0 | 12 · 0.7 · 0.0 |
+| 12 trained, leather | 12 · 0.1 · 0.0 | 12 · 0.1 · 0.0 | 12 · 0.1 · 0.0 | 12 · 0.1 · 0.0 |
+| 4 green, iron | 12 · 0.0 · 0.0 | 12 · 0.0 · 0.0 | 12 · 0.0 · 0.0 | 12 · 0.1 · 0.1 |
+
+Everybody else in iron or steel loses 0.1 or less to bandits at any strength.
+
+A sneak, with the unseen in a hundred before the rest:
+
+| goblins, by stealth | 6 | 8 | 10 | 13 | 16 |
+|---|---|---|---|---|---|
+| 4 green, leather | 58 · 1 · 0.5 · 0.4 | 50 · 0 · 0.5 · 0.9 | 67 · 0 · 0.2 · 0.8 | 50 · 0 · 0.3 · 1.5 | 42 · 0 · 0.3 · 1.6 |
+| 4 green, iron | 29 · 4 · 0.3 · 0.5 | 25 · 3 · 0.3 · 0.9 | 29 · 0 · 0.4 · 1.4 | 12 · 0 · 0.2 · 2.2 | 25 · 0 · 0.2 · 2.0 |
+| 4 trained, leather | 67 · 2 · 0.2 · 0.1 | 67 · 2 · 0.2 · 0.2 | 67 · 0 · 0.4 · 0.5 | 54 · 0 · 0.2 · 1.1 | 46 · 0 · 0.6 · 1.2 |
+| 4 trained, iron | 29 · 8 · 0.5 · 0.1 | 33 · 8 · 0.5 · 0.0 | 29 · 8 · 0.7 · 0.2 | 12 · 3 · 0.5 · 1.1 | 21 · 4 · 0.3 · 1.1 |
+| 7 green, leather | 58 · 3 · 0.5 · 0.5 | 38 · 4 · 1.0 · 1.0 | 42 · 2 · 0.9 · 0.8 | 21 · 1 · 1.0 · 2.9 | 29 · 0 · 0.8 · 2.7 |
+| 7 green, iron | 8 · 10 · 1.0 · 0.2 | 8 · 10 · 1.6 · 0.2 | 8 · 8 · 1.2 · 0.7 | 4 · 6 · 1.1 · 1.3 | 4 · 4 · 0.7 · 2.1 |
+| 7 trained, leather | 54 · 6 · 0.5 · 0.1 | 42 · 7 · 0.7 · 0.0 | 42 · 6 · 0.8 · 0.1 | 25 · 6 · 0.9 · 1.2 | 29 · 6 · 1.4 · 0.5 |
+| 7 trained, iron | 12 · 10 · 0.4 · 0.0 | 12 · 10 · 0.5 · 0.0 | 8 · 10 · 0.8 · 0.0 | 4 · 11 · 0.9 · 0.1 | 4 · 10 · 1.3 · 0.5 |
+
+Seven or more in iron are nearly always found out. Seven or twelve green dwarves in metal still win oftener so than by storm against thirteen or more; trained ones do as well or better by storm, and a party of four loses more of its own to the cage.
+
+The order to turn back, for green dwarves who storm goblins; won of twelve, and dead or taken:
+
+| | at the first | a third | half | never |
+|---|---|---|---|---|
+| 7 in leather at 8 | 2 · 0.6 | 8 · 1.9 | 10 · 2.3 | 10 · 2.7 |
+| 7 in leather at 13 | 0 · 0.4 | 0 · 2.2 | 0 · 3.6 | 1 · 6.6 |
+| 7 in iron at 8 | 3 · 0.3 | 11 · 1.4 | 12 · 1.5 | 12 · 1.4 |
+| 7 in iron at 13 | 0 · 0.3 | 1 · 2.3 | 4 · 2.8 | 7 · 4.4 |
+
+The region's peril is the goblins' metal, and weighs as much as their number: at peril 1 seven green in iron storm thirteen goblins eleven times of twelve, at peril 3 never. With a medic, a handler and two mules, seven trained in iron bring some 1450 ☼ from a goblin camp of eight, the fallen's arms and clothes among it, and some 240 ☼ from bandits.
+
 ## State
 
 ```ts
@@ -277,7 +338,7 @@ Those of the fight are in `src/systems/sorties/fight.ts`.
 | `WATCH_TILES`, `LOOK_TICKS` | 7, 10 | tiles, ticks | |
 | `SEEN_SOFT`, `SEEN_METAL` | 20, 50 | ‰ a look | |
 | `WATCH_DOZES` | 250 | ‰ | |
-| `RISE_TICKS` | 5–20 | ticks | at 10 to 60 a sneak found out in mail was simply the better storm |
+| `RISE_TICKS` | 5–20 | ticks | |
 | `GARRISON_LEASH` | 12 | tiles | |
 | `SEIZE_TICKS`, `FREE_TICKS`, `LEAD_TICKS`, `STRIP_TICKS` | 20, 40, 30, 30 | ticks | |
 | `CAPTIVE_DWARF_PERMILLE` | 250, 500 | ‰ | at a bandit camp, at a goblin camp |

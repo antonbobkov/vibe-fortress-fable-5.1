@@ -36,6 +36,13 @@ The result says who is `taken` (his row as he is then, and the cage), and who is
 - One in four on watch at night is asleep.
 - A hurt dwarf carries half a load, not nothing, in a cave as well.
 
+## Worth a look
+
+- Iron and steel are nearly free against bandits at any strength; the goblins are where it costs.
+- Seven or twelve green dwarves in metal win oftener by stealth than by storm against thirteen goblins or more, though they are nearly always found out. Why was not looked into.
+- A goblin camp of eight brings a trained party of seven with two mules some 1450 ☼; a cave brought 130 to 170.
+- The cave's tables in 27 were measured before a hurt dwarf carried half a load.
+
 ## Still open
 
 - Standing with the Hillfolk, the goblins' answer, what becomes of the taken (ransom, walking in, lost), the grudge book, the screens.
