@@ -52,6 +52,8 @@ const ALIAS_EVENT: Readonly<Record<string, EventType>> = {
   glad_of_relic: 'JobCompleted', glad_of_masterwork: 'MasterworkCreated',
   // 15 § Likes: a liked piece of furniture in the dwarf's own bedroom, or the table it ate at (the system's own pass).
   slept_near_liked: 'Slept', ate_at_liked_table: 'MealEaten',
+  // 25 § Enchantments in combat, `user_thought`, and a statue's likeness (the system's own pass).
+  saw_likeness: 'EntitiesMoved', dined_like_a_king: 'MealEaten', stared_at: 'EntitiesMoved',
 };
 
 export function triggerEvent(def: ThoughtDef): EventType | null {

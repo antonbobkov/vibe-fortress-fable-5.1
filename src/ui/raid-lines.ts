@@ -158,7 +158,9 @@ export function comingArtifact(strings: Strings, registry: Registry, coming: Com
   const a = coming.artifact;
   if (a === undefined) return null;
   const artifact = artifactWords(strings, a.name, registry.table<NamedRow>('items').byId(a.itemType), registry.table<NamedRow>('materials').byId(a.material)?.name ?? '');
-  return { text: strings.get('ui.threats.captain_artifact_coming', { artifact }), lines: a.lines };
+  // Furniture is carried along, not used.
+  const along = registry.table<{ id: string; category: string }>('items').byId(a.itemType)?.category.startsWith('furniture/') === true;
+  return { text: strings.get(along ? 'ui.threats.captain_seat_coming' : 'ui.threats.captain_artifact_coming', { artifact }), lines: a.lines };
 }
 
 /** 18 § Siege breakers: a warning that names trollkin, as {@link withWords} says it: a siege's, or a party's with a ram. */

@@ -4034,5 +4034,37 @@
   {
     "table": "jobTypes",
     "id": "let_out_animal"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_likeness"
+  },
+  {
+    "table": "thoughts",
+    "id": "dined_like_a_king"
+  },
+  {
+    "table": "thoughts",
+    "id": "stared_at"
+  },
+  {
+    "table": "itemTraits",
+    "id": "hall_proud"
+  },
+  {
+    "table": "itemTraits",
+    "id": "room_warming"
+  },
+  {
+    "table": "itemTraits",
+    "id": "never_old"
+  },
+  {
+    "table": "itemTraits",
+    "id": "kingly"
+  },
+  {
+    "table": "itemQuirks",
+    "id": "staring"
   }
 ]

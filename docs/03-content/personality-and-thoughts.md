@@ -269,6 +269,9 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `made_artifact` | "I made {artifact}. I will not make better." | +20 | 336 | linear | 1 | craft | `ArtifactMade` the maker; `{artifact}` is its name |
 | `inspiration_faded` | "I had an idea. It has gone." | −3 | 168 | halflife | 1 | craft | `InspirationLapsed` unanswered or unmade, the dwarf |
 | `told_no` | "They said no to my idea." | −2 | 72 | halflife | 1 | craft | `InspirationAnswered` no, the dwarf |
+| `saw_likeness` | "Stopped before the statue of {name}." | +4 | 24 | linear | 2 | comfort | passing an artifact statue made in the likeness of one of the hall's dead, in place of `admired_statue` and as often; `{name}` is the dead's |
+| `dined_like_a_king` | "Ate at {artifact}. A king could not sit better." | +3 | 24 | linear | 1 | room | ate on a chair or at a table that is an artifact with a `user_thought` of this row; `{artifact}` is its name |
+| `stared_at` | "{artifact} watched me all the way past." | −2 | 24 | linear | 1 | fear | passing a statue with a `user_thought` of this row, as often as it is admired; `{artifact}` is its name |
 | `saw_great_beast` | "Saw the {beast}. It was not interested in me." | −3 | 48 | halflife | 1 | fear | `BeastSeen` the dwarf; `{beast}` is its name, here and below |
 | `beast_went_away` | "The {beast} has gone. We are all still here." | +3 | 96 | linear | 1 | pride | `BeastLeft` left or sated, no dwarf killed by it (everyone) |
 | `beast_driven_off` | "We sent the {beast} away." | +6 | 96 | linear | 1 | pride | `BeastLeft` driven_off (everyone) |

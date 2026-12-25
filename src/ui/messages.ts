@@ -188,6 +188,9 @@ export function buildingName(env: Omit<MessageEnv, 'strings'>, id: EntityId): st
   const view = b?.get(id);
   if (b === null || view === undefined) return '';
   const row = env.registry.table<NamedRow>('buildings').byId(view.typeId);
+  // 13 § Artifacts: a piece with a name of its own goes by it: "Stormseat, chair".
+  const piece = view.itemId === 0 ? undefined : env.readers.entities.get(view.itemId, C.Item);
+  if (piece?.art !== undefined && piece.name !== undefined) return `${piece.name}, ${row?.name ?? view.typeId.replace(/_/g, ' ')}`;
   const name = capitalize(row?.name ?? view.typeId.replace(/_/g, ' '));
   const n = buildingNumber(b, id);
   return n > 0 ? `${name} #${n}` : name;

@@ -71,6 +71,7 @@ import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, 
 import { identityLine, isDwarf } from '../panels/look-dwarf';
 import { lingererTile } from '../panels/look-lingerer';
 import { creatureGone, deathKiller, drawGoneView, itemGone, type GoneState, type LookEnd, type LookFoot } from '../panels/look-gone';
+import { standsInRooms } from '../panels/look-artifact';
 import { BearerChoice, bearerFootText, drawBearerChoice, isArtifact } from '../panels/look-bearer';
 import { isSlab, SlabNameChoice, slabNameRows, slabState } from '../panels/slab';
 import { drawPastureChoice, moveAllGrazers, PastureChoice, pastureFootText, pastureGrazer } from '../panels/look-pasture';
@@ -3066,10 +3067,10 @@ export class FortressScreen implements Screen {
     return true;
   }
 
-  /** The artifact whose view is open, or 0. */
+  /** The artifact whose view is open, or 0; none of furniture, which nobody bears. */
   private lookArtifact(): EntityId {
     const at = this.lookAt;
-    return at.kind === 'item' && this.lookGone() === null && isArtifact(this.host.readers.entities, at.id) ? at.id : 0;
+    return at.kind === 'item' && this.lookGone() === null && isArtifact(this.host.readers.entities, at.id) && standsInRooms(this.host.readers, at.id) === null ? at.id : 0;
   }
 
   /** The memorial slab whose view is open, when a name can be cut in it or an order for one withdrawn; or 0. */

@@ -342,6 +342,8 @@ export interface ItemArt {
   from?: string;
   /** An inspired work's least worth. */
   floor?: number;
+  /** Whose likeness a statue is, by name. */
+  of?: string;
   /** The dwarf it was given to (`16` § Equipment). */
   bearerId?: EntityId;
   /** The dwarf who bore it last, once it is nobody's again (15: `artifact_lost`); absent: none yet, or one bears it now. */

@@ -1324,6 +1324,11 @@ export class AnnouncementLog {
     if (event.type === 'PowderMisfired' && Number(fields['caught'] ?? 0) > 1) key = 'announce.powder_misfired_many';
     // A blast at a drawbridge brings it down; whether the way is open is the channel's (T-870).
     if (event.type === 'PowderBlown' && fields['kind'] === 'bridge') key = 'announce.powder_blown_bridge';
+    // 18 § Artifacts in captains' hands: a piece of furniture of ours is carried along, not used.
+    if (event.type === 'CaptainArtifactWarned' && fields['returned'] === true) {
+      const kind = this.registry.table<{ id: string; category: string }>('items').byId(String(fields['itemType']))?.category ?? '';
+      if (kind.startsWith('furniture/')) key = kind === 'furniture/chair' ? 'announce.captain_artifact.seat' : 'announce.captain_artifact.piece';
+    }
     if (event.type === 'EngravingDefaced' && params['place'] !== undefined && params['place'] !== '') key = 'announce.engraving_defaced_in';
     // 15 § Sulks: a tantrum's line names the piece and its room; one that found nothing to smash says so.
     if (event.type === 'SulkHappened' && fields['kind'] === 'break') key = params['piece'] === undefined ? 'announce.sulk_break_nothing' : params['place'] === '' ? 'announce.sulk_break_unplaced' : 'announce.sulk_break';
@@ -2588,8 +2593,7 @@ export class AnnouncementLog {
    * dwarf's body has lain unburied past `UNBURIED_DAYS` (the `unburied_dead` thought's condition),
    * an alert counts every unburied dwarf body and says what holds the burials back, the first that
    * applies: bodies no living dwarf can walk to, when the free coffins (14's `freeCoffins`) are
-   * enough for the rest (named, with where the oldest lies, and the memorial slab once only bones are
-   * left); free coffins that no dwarf can walk to, when those it can are too few; every tomb full; then the coffins missing, to build while some are in stock and to order
+   * enough for the rest (named, with where the oldest lies, and the memorial slab once it can bear the name); free coffins that no dwarf can walk to, when those it can are too few; every tomb full; then the coffins missing, to build while some are in stock and to order
    * (or set the first tomb's coffins ready) while none are. Its focus is the oldest body, or the
    * oldest out of reach. A standing alert: it folds by day. Returns what it appended, or null when no
    * alert is due.
@@ -2634,8 +2638,9 @@ export class AnnouncementLog {
     if (farOldest !== null && free >= need) {
       // Every body that can be reached has its coffin: what holds the rest back is the way to them.
       const p = readers.map.unpack(farOldest.tile);
-      const bones = (items.get(farOldest.id)?.rotStage ?? 0) >= 3;
-      key = bones ? 'announce.unburied.unreachable_slab' : 'announce.unburied.unreachable';
+      // 14 § Burial: bones, and a body that has lain there long enough, can have a slab.
+      const slab = buildings.memorialEligible(buildings.deadOf(farOldest.id));
+      key = slab ? 'announce.unburied.unreachable_slab' : 'announce.unburied.unreachable';
       const who = far === 1 ? farOldest.name : this.strings.get('announce.unburied.who_more', { name: farOldest.name, more: far - 1 });
       params = { n, who, far, x: p.x, y: p.y, z: p.z };
       subject = farOldest.id;
@@ -2666,6 +2671,9 @@ export class AnnouncementLog {
     // Those still missing are told first, then the coffins that stand but cannot be reached.
     const text = this.strings.get(key, params) + (key === 'announce.unburied.shut' || free >= need || shut.length === 0 ? ''
       : ` ${this.strings.get('announce.unburied.shut_too', { shut: shut.length, ...readers.map.unpack(buildings.get(shut[0] as EntityId)?.origin ?? 0) })}`);
+    // T-1672: nobody can bring such a body, so its line comes again only by the week.
+    if (key === 'announce.unburied.unreachable_slab' && this.lines.some((l) => l.key === key && l.subject === subject && l.text === text &&
+      tick - l.tick < 7 * TICKS_PER_DAY)) return null;
     const focus = tile >= 0 ? tile : undefined;
     const done = this.appendStanding('alert', text, tick, focus, undefined, key);
     done.line.subject = subject;

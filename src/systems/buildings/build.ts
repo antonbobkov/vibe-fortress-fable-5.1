@@ -599,6 +599,23 @@ export class BuildingStore {
     return (item.flags & kept) === 0 && !this.pledgedCages().includes(id);
   }
 
+  /** 14 § Placement 2: whether furniture may be planned with this very item: a free one of the fortress, of the type its input asks for, that no other planned piece names. */
+  private mayPlacePiece(id: EntityId, row: BuildingRow): boolean {
+    const item = this.host.entities.get(id, C.Item);
+    if (item === undefined || !linksItem(row) || !this.typesOf(inputsOf(row, false)[0]?.match ?? '').includes(item.type)) return false;
+    const kept = ItemFlag.Forbidden | ItemFlag.Owned | ItemFlag.AtDepot | ItemFlag.Merchant | ItemFlag.Installed | ItemFlag.Foreign;
+    return (item.flags & kept) === 0 && !this.host.entities.with(C.Building).some((b) => {
+      const other = this.host.entities.get(b as EntityId, C.Building);
+      return other !== undefined && other.settings['pieceId'] === id && (other.state === 'planned' || other.state === 'constructing');
+    });
+  }
+
+  /** The very item a planned building is to be built of: a Cage's, or a piece of furniture's while it is there; 0 for any. */
+  private chosenItem(b: Building): EntityId {
+    const piece = (b.settings['pieceId'] as EntityId | undefined) ?? 0;
+    return piece !== 0 && this.host.entities.alive(piece) ? piece : (b.settings['cageId'] as EntityId | undefined) ?? 0;
+  }
+
   /** The cage items that planned Cages were ordered with (`PlaceBuilding { cageId }`). */
   pledgedCages(): EntityId[] {
     const out: EntityId[] = [];
@@ -610,12 +627,12 @@ export class BuildingStore {
     return out;
   }
 
-  private inputsFor(row: BuildingRow, tiles: number, material: number, ofBlocks = false, cageId = 0): { filter: Record<string, unknown>; count: number }[] {
+  private inputsFor(row: BuildingRow, tiles: number, material: number, ofBlocks = false, chosen = 0): { filter: Record<string, unknown>; count: number }[] {
     return inputsOf(row, ofBlocks).map((input) => ({
       filter: { types: this.typesOf(input.match),
         ...(input.match === 'barrel' ? { emptyContainer: 'barrel' } : {}),
         // A cage is placed with the creature that is in it: an empty one could never be filled. Every other part is an empty cage.
-        ...(row.tags.includes('cage') ? { occupied: true, ...(cageId !== 0 ? { itemId: cageId } : {}) } : { unoccupied: true }),
+        ...(row.tags.includes('cage') ? { occupied: true, ...(chosen !== 0 ? { itemId: chosen } : {}) } : { unoccupied: true, ...(chosen !== 0 ? { itemId: chosen } : {}) }),
         ...(material !== 0 && input.match !== 'anvil' ? { materialId: material } : {}),
         ...(row.id === 'magma_forge' && input.match === 'anvil'
           ? { materialIds: ['iron', 'steel'].map((id) => this.host.registry.table('materials').index(id)) } : {}) },
@@ -880,6 +897,12 @@ export class BuildingStore {
     // 14 § Cages: the very cage it is built of, by who sits in it; not one another Cage is planned with.
     const cageId = cmd['cageId'] ?? 0;
     if (cageId !== 0 && (typeof cageId !== 'number' || !row.tags.includes('cage') || !this.mayPlaceCage(cageId))) return reject('not_found');
+    // § Placement 2: the very piece, an artifact by its name.
+    const pieceId = cmd['pieceId'] ?? 0;
+    if (pieceId !== 0) {
+      if (typeof pieceId !== 'number' || !this.mayPlacePiece(pieceId, row)) return reject('not_found');
+      material = this.host.entities.get(pieceId, C.Item)?.material ?? material;
+    }
     if (row.footprint.variable === undefined && (cmd['width'] !== undefined || cmd['height'] !== undefined)) return reject('fixed_footprint');
     const width = cmd['width'] ?? row.footprint.w;
     const height = cmd['height'] ?? row.footprint.h;
@@ -912,7 +935,7 @@ export class BuildingStore {
       mode: row.tags.includes('door') || row.tags.includes('hatch') ? 'open' : '',
       linkedIds: [],
       ownerId: 0,
-      settings: { priority, materialChoice: material, inputs: [], ...(ofBlocks ? { ofBlocks: true } : {}), ...(cageId !== 0 ? { cageId } : {}), ...(row.tags.includes('bridge') ? { openTiles: tiles.filter((t) => map.kindAt(t) === TileKind.Open) } : {}) },
+      settings: { priority, materialChoice: material, inputs: [], ...(ofBlocks ? { ofBlocks: true } : {}), ...(cageId !== 0 ? { cageId } : {}), ...(pieceId !== 0 ? { pieceId } : {}), ...(row.tags.includes('bridge') ? { openTiles: tiles.filter((t) => map.kindAt(t) === TileKind.Open) } : {}) },
       toggled: false,
     });
     for (const t of tiles) {
@@ -1191,7 +1214,7 @@ export class BuildingStore {
           continue;
         }
         if (this.awaitsSupport(b, row) || this.treesStanding(b) > 0) { waiting.push(id); continue; }
-        const inputs = this.inputsFor(row, b.footprint.length, material, isOfBlocks(b), (b.settings['cageId'] as EntityId | undefined) ?? 0);
+        const inputs = this.inputsFor(row, b.footprint.length, material, isOfBlocks(b), this.chosenItem(b));
         // 14 § Cages: a Cage of any creature leaves those that others are planned with.
         if (row.tags.includes('cage') && b.settings['cageId'] === undefined) {
           const pledged = this.pledgedCages();

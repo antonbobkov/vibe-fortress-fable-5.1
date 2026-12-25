@@ -131,6 +131,8 @@ export interface SpriteOptions {
   readonly steps?: number;
   /** Its fire light's warmth, parts (`LayerTile.light`): the tile's by default, none when `steps` is given. */
   readonly light?: number;
+  /** A rim round it: an artifact's gold. */
+  readonly rim?: Rgb;
 }
 
 /** What a layer draws with. */
@@ -676,8 +678,9 @@ class Context implements LayerContext {
     if (steps > 0 || warm > 0) tint = this.palette.lit(tint ?? this.white, steps, warm);
     if (tint === this.white) tint = null;
     // A frame with layers of its own colour carries the light step alone for them (the op made with the field, not spread into it).
-    if (frame.accent !== undefined || frame.glow !== undefined) this.push({ kind: 'sprite', frame, x, y, tint, light: steps > 0 || warm > 0 ? this.palette.lit(this.white, steps, warm) : null, alpha: o.alpha ?? 1 });
-    else this.push({ kind: 'sprite', frame, x, y, tint, alpha: o.alpha ?? 1 });
+    const rim = o.rim === undefined ? {} : { rim: o.rim };
+    if (frame.accent !== undefined || frame.glow !== undefined) this.push({ kind: 'sprite', frame, x, y, tint, light: steps > 0 || warm > 0 ? this.palette.lit(this.white, steps, warm) : null, alpha: o.alpha ?? 1, ...rim });
+    else this.push({ kind: 'sprite', frame, x, y, tint, alpha: o.alpha ?? 1, ...rim });
   }
 
   /** `atlas.frame`, kept per sprite and animation by its frame and facing (the atlas's answer never changes). */

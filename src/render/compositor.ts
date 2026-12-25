@@ -735,7 +735,10 @@ export class Compositor {
   /** Step 4, buildings (14; T-M2-10). */
   private buildingOver(cell: Cell, i: TileIndex): Cell {
     const b = this.scene.building(i);
-    return b === null ? cell : this.things.buildingCell(cell, b);
+    if (b === null) return cell;
+    const drawn = this.things.buildingCell(cell, b);
+    // 13 § Artifacts: a named piece keeps the ground it had as an item.
+    return b.art === true ? { ...drawn, bg: this.artifactGround } : drawn;
   }
 
   /** Step 5, items (13; T-M2-10), and over them a packed charge's face (T-837). */

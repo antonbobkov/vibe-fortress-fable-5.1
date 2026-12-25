@@ -23,3 +23,14 @@ The owner has chosen; for A, a mason of level 12 can be inspired and what is mad
 ## Decision
 
 2026-12-25, orchestrator: A. Engraving waits for T-1669.
+
+## As built
+
+- A statue, a table or a chair, of fifteen stones. A well-curb is left out: a well is built of a bucket, a rope and a block, and no such item is made.
+- A statue is of one the hall remembers (a coffin or a slab with the name stands).
+- Four traits and a quirk for what stands in a room, as the traits of weapons and clothes speak of a bearer: Hall-proud, Room-warming, Never old, Kingly; Staring.
+- The build tool's [x] picks it by its name; no build takes an artifact unasked.
+- Every place that asks what an artifact can be:
+  - works as it is: the strongroom, theft and loot while it lies about, sale and gift, the grudge book, the Legends, the Thane's whim, the gladness of who likes it, raiders who break it down (it lies there whole);
+  - made to work: the wish of the dead (no artifact of any trade had counted as a masterwork of the craft; now each does), its room, the picture (the gold rim, or the gold ground in text mode, stays on it as it stands), Look, the Artifacts tab, the captain's warning ("has it carried along", and no kit slot);
+  - left out on purpose: bearers and lending (nobody bears a table), a sulk (it breaks common pieces only), a thief at a standing piece (he takes what lies about, of any furniture), vaults, caravans and captains as makers.

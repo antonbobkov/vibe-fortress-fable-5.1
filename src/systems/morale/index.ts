@@ -10,7 +10,7 @@ import type { EntityId, MoodTier } from '@core/types';
 import { likesItem, type DwarvesReader } from '@systems/dwarves';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
-import { borneArtEffects } from '@systems/items/item-effects';
+import { artifactEffects, borneArtEffects, itemEffect } from '@systems/items/item-effects';
 import { TileFlag } from '@core/map3d';
 import { currentValue, moodValue, productivity, tierOf } from './mood';
 import { baseValue, eventPredicate, eventTargets, griefFactor, personalityBase, personalityMultiplier, thoughtDetail, triggerEvent, worldPredicate, type ThoughtDef } from './thoughts';
@@ -47,8 +47,11 @@ const GLAD_OF_MASTERWORK = 'glad_of_masterwork';
 /** 15 § Likes: a liked piece of furniture in the sleeper's own bedroom, and the liked table of a meal. */
 const SLEPT_NEAR_LIKED = 'slept_near_liked';
 const ATE_AT_LIKED_TABLE = 'ate_at_liked_table';
+/** The seasons and the spans of `admired_days` count apart in `statueSeen`. */
+const ADMIRED_DAYS_FROM = 1_000_000;
 /** The thoughts given by the system's own passes, not by the table's event predicates. */
-const OWN_PASS = new Set(['saw_sunlight', 'admired_statue', 'lab_stink', GLAD_OF_RELIC, GLAD_OF_MASTERWORK, SLEPT_NEAR_LIKED, ATE_AT_LIKED_TABLE]);
+const OWN_PASS = new Set(['saw_sunlight', 'admired_statue', 'lab_stink', GLAD_OF_RELIC, GLAD_OF_MASTERWORK, SLEPT_NEAR_LIKED, ATE_AT_LIKED_TABLE,
+  'saw_likeness', 'dined_like_a_king', 'stared_at']);
 /** 14's tag of a table a dwarf eats at. */
 const EAT_AT_TAG = 'eat_at';
 /** Masterwork, the best of the quality tiers. */
@@ -220,7 +223,10 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
     if (event.type === 'ArtifactGained') this.arrived(Number(event['itemId']), ctx);
     if (event.type === 'JobCompleted' && event['jobType'] === HAUL_JOB) this.stored(Number(event['target'] ?? 0), ctx);
     if (event.type === 'Slept' && event['ownBed'] === true && event['onFloor'] !== true) this.sleptNearLiked(Number(event['id']), ctx);
-    if (event.type === 'MealEaten' && event['atTable'] === true && Number(event['seat'] ?? 0) !== 0) this.ateAtLikedTable(Number(event['id']), Number(event['seat']), ctx);
+    if (event.type === 'MealEaten' && event['atTable'] === true && Number(event['seat'] ?? 0) !== 0) {
+      this.ateAtLikedTable(Number(event['id']), Number(event['seat']), ctx);
+      this.ateAtPieces(Number(event['id']), Number(event['seat']), ctx);
+    }
     let resolved = event;
     if (event.type === 'RoomQualityChanged') {
       const zone = ctx.readers.of<BuildingsReader>('14').zone(Number(event['zoneId']));
@@ -311,8 +317,18 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
     const likes = ctx.world.entities.get(id, C.Personality)?.likes ?? [];
     if (def === undefined || likes.length === 0 || !ctx.readers.has('14')) return;
     const buildings = ctx.readers.of<BuildingsReader>('14');
+    for (const b of this.tablesBeside(seat, ctx)) {
+      const view = buildings.get(b);
+      const words = view === undefined ? undefined : likedPiece(ctx, likes, view.itemId, view.material, view.typeId);
+      if (words !== undefined) { this.give(id, def, ctx, undefined, words); return; }
+    }
+  }
+
+  /** The built tables beside a chair, ascending. */
+  private tablesBeside(seat: EntityId, ctx: TickContext): EntityId[] {
+    const buildings = ctx.readers.of<BuildingsReader>('14');
     const chair = buildings.get(seat);
-    if (chair === undefined) return;
+    if (chair === undefined) return [];
     const map = ctx.world.map;
     const own = new Set(chair.footprint);
     const tables = new Set<EntityId>();
@@ -323,12 +339,25 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
       if (b !== 0) tables.add(b);
     }
     const rows = ctx.registry.table<{ id: string; tags: readonly string[] }>('buildings');
-    for (const b of Array.from(tables).sort((x, y) => x - y)) {
+    return Array.from(tables).sort((x, y) => x - y).filter((b) => {
       const view = buildings.get(b);
-      if (view?.state !== 'built' || !(rows.byId(view.typeId)?.tags.includes(EAT_AT_TAG) ?? false)) continue;
-      const words = likedPiece(ctx, likes, view.itemId, view.material, view.typeId);
-      if (words !== undefined) { this.give(id, def, ctx, undefined, words); return; }
+      return view?.state === 'built' && (rows.byId(view.typeId)?.tags.includes(EAT_AT_TAG) ?? false);
+    });
+  }
+
+  /** 25 § Enchantments in combat, `user_thought`: what an artifact of furniture leaves with who passes it or eats at it. */
+  private usedPiece(id: EntityId, itemId: EntityId, ctx: TickContext): void {
+    for (const e of artifactEffects(ctx.world.entities, ctx.registry, itemId)) for (const thought of e.kind === 'user_thought' ? e.thoughts ?? [] : []) {
+      const def = this.definitions.get(thought);
+      if (def !== undefined) this.give(id, def, ctx, undefined, ctx.world.entities.get(itemId, C.Item)?.name ?? '');
     }
+  }
+
+  /** A meal at a table: the chair, then the tables beside it. */
+  private ateAtPieces(id: EntityId, seat: EntityId, ctx: TickContext): void {
+    if (!ctx.readers.has('14')) return;
+    const buildings = ctx.readers.of<BuildingsReader>('14');
+    for (const b of [seat, ...this.tablesBeside(seat, ctx)]) this.usedPiece(id, buildings.get(b)?.itemId ?? 0, ctx);
   }
 
   /** The dwarf holds an unexpired thought of this row. */
@@ -404,11 +433,16 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
       }
       beside.sort((a, b) => a.order - b.order);
       for (const { id: statue, itemId } of beside) {
-        if ((items.get(itemId)?.quality ?? 0) < 2) continue;
-        const key = `${id}:${statue}:${season}`;
+        const piece = ctx.world.entities.get(itemId, C.Item);
+        if (piece?.art === undefined && (items.get(itemId)?.quality ?? 0) < 2) continue;
+        // 25 § Enchantments in combat, `admired_days`: an artifact that is admired again after so many days, not once a season.
+        const days = piece?.art === undefined ? 0 : itemEffect(ctx.world.entities, ctx.registry, itemId, 'admired_days');
+        const key = `${id}:${statue}:${days === 0 ? season : ADMIRED_DAYS_FROM + Math.floor(ctx.tick / (days * TICKS_PER_DAY))}`;
         if (this.statueSeen.has(key)) continue;
-        const def = this.definitions.get('admired_statue');
-        if (def !== undefined) this.give(id, def, ctx);
+        const of = piece?.art?.of;
+        const def = this.definitions.get(of === undefined ? 'admired_statue' : 'saw_likeness');
+        if (def !== undefined) this.give(id, def, ctx, undefined, of);
+        this.usedPiece(id, itemId, ctx);
         this.statueSeen.add(key);
       }
     }

@@ -525,7 +525,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   InspirationWaiting: "inspirationId, dwarfId, name, itemType, material, daysLeft, state, missing[]",
   InspirationReady: "inspirationId, dwarfId, name, itemType, material, benchId, bench",
   InspirationLapsed: "inspirationId, dwarfId, name, itemType, material, why",
-  ArtifactMade: "itemId, name, makerId, quality, inspirationId",
+  ArtifactMade: "itemId, name, makerId, quality, inspirationId, recipeId",
   ArtifactHums: "itemId, dwarfId, name",
   ArtifactStood: "itemId, dwarfId, name",
   ItemRotStage: "id, stage / id",

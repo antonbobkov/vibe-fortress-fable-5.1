@@ -115,7 +115,8 @@
     "name": "Ill-omened",
     "points": -1,
     "on": [
-      "any"
+      "any",
+      "furniture"
     ],
     "effects": [
       {
@@ -176,5 +177,27 @@
       "inspired"
     ],
     "wave": 2
+  },
+  {
+    "id": "staring",
+    "name": "Staring",
+    "points": -1,
+    "on": [
+      "statue"
+    ],
+    "effects": [
+      {
+        "kind": "user_thought",
+        "value": 1,
+        "thoughts": [
+          "stared_at"
+        ]
+      }
+    ],
+    "line": "Its eyes follow whoever passes: -2.",
+    "roads": [
+      "inspired"
+    ],
+    "wave": 1
   }
 ]

@@ -690,6 +690,8 @@ export function tileListRows(readers: ReaderSet, registry: Registry, strings: St
       const said = epitaphAt(readers, registry, strings, id);
       rows.push({ target: { kind: 'building', id }, glyph: buildingGlyph(readers, registry, id, i), name: buildingName({ readers, registry }, id), fact: `${bld.state}${mode}${inside}`, inner: false,
         notes: said !== '' ? [{ text: said, tone: 'text' }] : isSlab({ readers, registry }, itemId) && bld.state === 'built' ? [{ text: slabState({ readers, registry, strings }, itemId, true).text, tone: 'text' }] : [] });
+      // 13 § Artifacts: a named piece of furniture has a view of its own, as it has while it lies about.
+      if (bld.state === 'built' && isArtifact(readers, itemId)) withContents(itemId, true);
       for (const g of goods) withContents(g, true);
     }
     const zoneId = b.zoneAt(i);

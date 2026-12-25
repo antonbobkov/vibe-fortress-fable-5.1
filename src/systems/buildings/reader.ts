@@ -12,7 +12,7 @@ import type { DryingRow, HolderWantView, RackItemView, RackStore } from './racks
 import { TALLOW, type CandleStore, type StandView } from './candles';
 import type { RoomStore, RoomScore, RoomDiagnostics } from './rooms';
 import type { ZoneStore } from './zones';
-import type { BurialStore, MemorialDead, RemainsOrder, SlabCut, StrangerHeld } from './burial';
+import type { BurialStore, MemorialDead, MemorialSoon, RemainsOrder, SlabCut, StrangerHeld } from './burial';
 import type { TombKeeper, TombShortfall } from './tombs';
 import type { Remembered, RememberedStore } from './remembered';
 
@@ -83,6 +83,10 @@ export interface BuildingsReader {
   memorialEligible(id: EntityId): boolean;
   /** 14 § Burial, A name on a slab: the dead a slab can name, ascending id, each with what is already to bear its name. */
   memorialDead(): MemorialDead[];
+  /** The dead dwarf is not at rest and not up and walking: a slab that bears its name gives it rest. */
+  memorialWanted(id: EntityId): boolean;
+  /** The dead whose bodies nobody can reach and whom no slab can name yet, by when it can (§ Burial). */
+  memorialSoon(): MemorialSoon[];
   /** A dead dwarf's name, or '' for one this system does not know. */
   deadName(id: EntityId): string;
   /** A slab can name this dead dwarf, and none is to bear its name yet. */
@@ -216,7 +220,7 @@ export interface BuildingsReader {
 const CARDINALS: readonly (readonly [number, number])[] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
 export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: RoomStore,
-  burial: Pick<BurialStore, 'eligible' | 'memorialDead' | 'memorialFree' | 'slabCut' | 'isRemains' | 'remainsOrdered' | 'deadOf' | 'dead'> | null = null,
+  burial: Pick<BurialStore, 'eligible' | 'memorialDead' | 'memorialSoon' | 'memorialWanted' | 'memorialFree' | 'slabCut' | 'isRemains' | 'remainsOrdered' | 'deadOf' | 'dead'> | null = null,
   /** The items on their way to a building that holds items (13's hauls to it). */
   coming: (id: EntityId) => readonly EntityId[] = () => [],
   racks: RackStore | null = null,
@@ -288,6 +292,8 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     freeCoffins: () => buildings.coffins.filter((id) => ((buildings.get(id)?.settings['occupantId'] as number | undefined) ?? 0) === 0),
     memorialEligible: (id) => burial?.eligible(id) ?? false,
     memorialDead: () => burial?.memorialDead() ?? [],
+    memorialWanted: (id) => burial?.memorialWanted(id) ?? false,
+    memorialSoon: () => burial?.memorialSoon() ?? [],
     deadName: (id) => burial?.dead.get(id)?.name ?? '',
     memorialFree: (id) => burial?.memorialFree(id) ?? false,
     slabCut: (id) => burial?.slabCut(id) ?? null,

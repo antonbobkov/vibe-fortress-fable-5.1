@@ -147,6 +147,8 @@ export interface SceneBuilding {
   readonly magma: boolean;
   /** The creature a cage building holds, or null. */
   readonly occupant: EntityId | null;
+  /** Built of an artifact (13 § Artifacts): a named statue, table or chair. */
+  readonly art?: true;
 }
 
 /** The refuse an item is, which wins over its own row's look. */

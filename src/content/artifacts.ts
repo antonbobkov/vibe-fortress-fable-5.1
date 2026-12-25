@@ -6,7 +6,7 @@
 import type { ValidationIssue } from './schema';
 
 export const ITEM_CLASSES = ['melee', 'edged', 'two_handed', 'training', 'launcher', 'armor', 'helm', 'body', 'limbs', 'metal_armor',
-  'shield', 'worn', 'pick', 'axe', 'crutch', 'wand', 'staff', 'circlet', 'robe', 'any'] as const;
+  'shield', 'worn', 'pick', 'axe', 'crutch', 'wand', 'staff', 'circlet', 'robe', 'any', 'furniture', 'statue', 'seating'] as const;
 export type ItemClass = (typeof ITEM_CLASSES)[number];
 
 /** How an artifact came to be (`13` § Artifacts). */
@@ -19,7 +19,7 @@ export const ARTIFACT_EFFECT_KINDS = ['damage_percent', 'vs_kind_percent', 'size
   'spell_cost', 'power_percent', 'cast_mishap', 'thought_block', 'part_weight', 'aura', 'value_per_kill_percent', 'rune_free', 'dig_reveal',
   'fell_bonus_logs', 'spell_reach_percent', 'melee_as', 'hidden_alert', 'light', 'pierce_through', 'stand_on', 'dig_bonus_drop',
   'cast_on_blood', 'second_stone', 'sole_artifact', 'first_touch_wound', 'bearer_thought', 'thought_percent', 'no_trade', 'min_skill',
-  'lightning_weight'] as const;
+  'lightning_weight', 'room_value_percent', 'admired_days', 'user_thought'] as const;
 export type ArtifactEffectKind = (typeof ARTIFACT_EFFECT_KINDS)[number];
 
 /** One effect of a trait or a quirk: its kind, its number, and the settings that kind reads. */
@@ -40,7 +40,7 @@ export interface ArtifactEffect {
   readonly classes?: readonly string[];
   /** `dig_bonus_drop`: what drops; `melee_as`: the weapon it strikes as. */
   readonly item?: string;
-  /** `thought_block`, `thought_percent`, `bearer_thought`: the thoughts. */
+  /** `thought_block`, `thought_percent`, `bearer_thought`, `user_thought`: the thoughts. */
   readonly thoughts?: readonly string[];
 }
 
@@ -153,6 +153,9 @@ export function itemClassesOf(item: ClassItemRow, weapon: ClassWeaponRow | undef
   } else if (item.category.startsWith('clothing/')) out.add('worn');
   if (OWN_CLASS.has(item.id)) out.add(item.id as ItemClass);
   if (out.size > 0) out.add('any');
+  // Furniture that stands in a room and is borne by nobody: no `any`, whose rows speak of a bearer.
+  if (item.id === 'statue') out.add('furniture').add('statue');
+  if (item.id === 'table' || item.id === 'chair') out.add('furniture').add('seating');
   return out;
 }
 

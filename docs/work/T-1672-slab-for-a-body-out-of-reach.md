@@ -29,3 +29,9 @@ I had the slab made. Its form offered "nobody: a blank slab", and the finished s
 ## Done when
 
 On `au25` the name can be cut that day, the ghost goes when it stands, and a test holds a reachable body to the coffin as before.
+
+## As built
+
+- "For `UNBURIED_DAYS`" is counted from the death, and out of reach is asked when the name is chosen: no state is kept.
+- Once a slab bears the name it gives rest wherever the body lies by then, even should the sea fall and the way open; the coffin that waited for the body is free again.
+- The burial line comes weekly, or at once when its words change (another dead dwarf).

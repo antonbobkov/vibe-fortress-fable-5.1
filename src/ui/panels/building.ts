@@ -10,6 +10,7 @@
  */
 
 import { C } from '@core/components';
+import type { ItemsReader } from '@systems/items';
 import { TileKind } from '@core/map3d';
 import type { Command } from '@core/commands';
 import type { Registry } from '@core/registry';
@@ -836,6 +837,11 @@ export class BuildingPanel {
       if (said !== '') out.push({ id: 'epitaph', text: said });
       else if (tags.includes('memorial')) out.push(...this.slabLines(ctx, view.itemId, key));
     }
+    // 13 § Artifacts, Furniture: whose likeness a named piece is, and what it does.
+    const art = ctx.readers.entities.get(view.itemId, C.Item)?.art;
+    const parts = art === undefined ? null : ctx.readers.of<ItemsReader>('13').artifactParts(view.itemId);
+    if (art?.of !== undefined) out.push({ id: 'likeness', text: s.get('ui.look.artifact.likeness', { of: art.of }) });
+    for (const part of parts === null ? [] : [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])]) out.push({ id: `trait:${part.name}`, text: `${part.name}: ${part.line}` });
     // 14 § Special buildings: a built statue of glowstone is a lamp, and says what it lights.
     if (isLamp(view.typeId, ctx.registry.table<{ id: string }>('materials').byIndex(view.material)?.id)) out.push({ id: 'lamp', text: s.get('ui.building.lamp'), tone: 'good' });
     if (tags.includes('hive')) out.push(...this.hiveLines(ctx, view));
