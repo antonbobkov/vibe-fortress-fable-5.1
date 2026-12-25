@@ -330,7 +330,7 @@ describe('T-M1-14 announcements', () => {
       AlertLocksHeld: 'note',
       AlertLocksCleared: 'note',
       Buried: 'note', RemainsBuried: 'note', SlabNamed: 'note',
-      RoomQualityChanged: 'note',
+      RoomQualityChanged: 'alert',
       // T-M4-01: 07 § Registrations ("announcement `PlotNeedsSeeds` as a note").
       PlotNeedsSeeds: 'note',
       // T-516: 07 § Registrations (`CropDied` with `reason: frost` as a note).

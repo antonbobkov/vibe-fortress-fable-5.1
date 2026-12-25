@@ -2132,7 +2132,12 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   said.forEach((line, n) => label(s, col, top + n, line, { fg: t.dim, width, keys: false }));
   const rule = Math.max(rect.row + 3, top + said.length);
   separator(s, col, rule, width, strings.get('ui.workshop.recipes'));
-  const foot = rect.row + rect.rows - WORKSHOP_FOOT_ROWS - (studying ? WORKSHOP_STUDY_ROWS : 0);
+  // The chosen study: what it opens, what a trial costs and how many its likely worker still needs. A long one takes its rows off the list.
+  const chosen = studying ? panel.selectedStudy(ctx, id) : undefined;
+  const about = chosen === undefined ? [] : wrapText(studyExplain(ctx, chosen), width, WORKSHOP_STUDY_EXPLAIN_MAX);
+  const aboutRows = Math.max(WORKSHOP_STUDY_EXPLAIN, about.length);
+  // Under it, the row of `[t]`.
+  const foot = rect.row + rect.rows - WORKSHOP_FOOT_ROWS - (studying ? aboutRows + 1 : 0);
   const grouped = panel.workshopGroups(ctx, id);
   const ordered = grouped.flatMap((row) => 'recipe' in row ? [row.recipe] : []);
   const stateList = panel.workshopList(id);
@@ -2218,11 +2223,8 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   }
   let actions = foot + 1 + WORKSHOP_ORDER_ROWS;
   if (studying) {
-    // The chosen study: what it opens, what a trial costs and how many its likely worker still needs.
-    const chosen = panel.selectedStudy(ctx, id);
-    const about = chosen === undefined ? [] : wrapText(studyExplain(ctx, chosen), width, WORKSHOP_STUDY_EXPLAIN);
-    about.forEach((line, k) => label(s, col, actions + k, line, { fg: t.dim, width, keys: false }));
-    actions += WORKSHOP_STUDY_EXPLAIN;
+    about.forEach((line, k) => label(s, col, actions + k, line, { fg: t.dim, width }));
+    actions += aboutRows;
     actionRow(s, col, actions, width, [part(strings.get('ui.workshop.new'), 'new'), part(strings.get('ui.workshop.its_orders'), 'orders')]);
     // `[t]` only where something is left to work out.
     actionRow(s, col, actions + 1, width, [...(studies.length === 0 ? [] : [part(strings.get('ui.workshop.study'), 'study')]), part(strings.get('ui.workshop.worker_action'), 'worker')]);
@@ -2239,10 +2241,10 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   label(s, col, actions + 4, why[1] ?? '', { fg: t.alert, width, keys: false });
 }
 
-/** A study's rows under the chosen one's explanation: at most this many. */
-const WORKSHOP_STUDY_EXPLAIN = 7;
-/** Rows a fortress that studies adds under the recipe list: the explanation and the row of `[t]`. */
-const WORKSHOP_STUDY_ROWS = WORKSHOP_STUDY_EXPLAIN + 1;
+/** The rows kept under a workshop's orders for what the chosen study says. */
+const WORKSHOP_STUDY_EXPLAIN = 4;
+/** The most it may take. */
+const WORKSHOP_STUDY_EXPLAIN_MAX = 9;
 
 /**
  * The Workshop panel's "To work out" (12 § Studies, `panels.md` § Workshop): a heading, then each study
@@ -2323,7 +2325,7 @@ function studyAbout(ctx: PanelContext, panel: OrdersPanel, width: number): strin
   const study = selected?.kind === 'live' ? panel.studyOf(ctx, selected.entry.order.recipe) : undefined;
   if (study === undefined) return [];
   const built = study.workshop === undefined ? '' : ` ${buildCostText(ctx, study.workshop)}`;
-  return wrapText(`${ctx.strings.get('ui.orders.study_line', { stuff: trialText(ctx.registry, ctx.strings, study.trial) })}${built}`, width, WORKSHOP_STUDY_EXPLAIN);
+  return wrapText(`${ctx.strings.get('ui.orders.study_line', { stuff: trialText(ctx.registry, ctx.strings, study.trial) })}${built}`, width, WORKSHOP_STUDY_EXPLAIN_MAX);
 }
 
 /** The status row as a study is ordered; for a workshop that wants what only a caravan brings, that too (T-1662). */

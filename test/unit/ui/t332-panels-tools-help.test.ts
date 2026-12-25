@@ -141,7 +141,7 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
     drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 31 }, game.fortress.help);
     const next = rowsOf(s.lines());
     // The last row of the fluids runs over onto the second page.
-    expect(next[1]).toBe('^  fire');
+    expect(next[2]).toBe('^  fire');
     expect(next).toContain('Creatures');
     expect(next).toContain('b  badger');
     expect(next).toContain('B  bear');

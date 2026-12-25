@@ -213,8 +213,9 @@ describe('Four Benches: trials', () => {
     const log = new AnnouncementLog(new Strings(w.game.registry), w.game.registry);
     log.register(w.game.world.registrations.announcements);
     const name = w.game.world.entities.get(dwarf, C.Creature)?.name ?? '';
+    // T-1662: this hall has the stone for one and no wood.
     expect(log.announce(w.events('StudyCompleted')[0] as GameEvent, w.readers, w.tick)?.line.text)
-      .toBe(`${name} has worked out the craftsdwarf's workshop at the mason's workshop. The hall can now build one.`);
+      .toBe(`${name} has worked out the craftsdwarf's workshop at the mason's workshop. The hall can build one once it has a log.`);
     expect(w.game.world.entities.get(dwarf, C.Skills)?.xp[registry.table('skills').index('crafting')]).toBeGreaterThan(0);
     // The study state survives a save.
     const loaded = roundTrip(w.game).game.world.readers.of<WorkshopsReader>('12');
