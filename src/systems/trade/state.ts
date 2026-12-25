@@ -21,7 +21,8 @@ export interface ReputationEntry { tick: number; civ: Civ; delta: number; reason
 export interface ActiveCaravan {
   partyId: EntityId;
   civ: Civ;
-  state: 'toDepot' | 'waiting' | 'unload' | 'atDepot' | 'pack' | 'leave';
+  /** `stranded`: its depot is gone, and it waits where it stands for another (T-1577). */
+  state: 'toDepot' | 'waiting' | 'unload' | 'atDepot' | 'stranded' | 'pack' | 'leave';
   depotId: EntityId;
   edgeTile: number;
   arrivedTick: number;
@@ -45,6 +46,8 @@ export interface ActiveCaravan {
   tradeAsked?: boolean;
   /** The day-before-leaving alert has been raised for this stay (omitted while false). */
   leavingWarned?: boolean;
+  /** On its way from a depot that is gone to another: the ticks of its stay already over (omitted otherwise). */
+  stayed?: number;
   /** § Old work: the artifact it brought to sell, until the fortress buys it; `last` the second time (omitted when none). */
   oldWork?: { itemId: EntityId; last?: true };
 }

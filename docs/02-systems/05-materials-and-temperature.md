@@ -46,6 +46,7 @@ return base + tempOverride(i) × 5 + (HEARTH_WARMTH_C if i is inside the built h
 - Burning tile: +`FIRE_OVERRIDE` at the tile, half at distance 1, on its own level and the level above; no distance-2 fire contribution.
 - Warm spring (`gemsprings`): +`SPRING_OVERRIDE` on its tiles.
 - Snow-covered tile: −`SNOW_OVERRIDE` at the tile.
+- A rime wyrm (18 § Great beasts, `ColdMoved { id, tile, radius }`): −`COLD_OVERRIDE` on every outdoor tile within `radius` of its tile, on its level and the ones beside it. Its reach is queued each time it moves, and once more when it is gone; `colds` in the state holds it, omitted when there is none.
 - Ice construction (a constructed `wall` or `floor` of material `ice`, § Ice constructions): −`ICE_OVERRIDE` at the tile and at Chebyshev distance 1, on its own level only. Two ice walls beside a tile make it `ICE_OVERRIDE × 2 × 5` °C colder.
 
 On the first materials tick, compute the reach of all magma and warm spring source chunks and save `started`. On `FluidsChanged`, compare the named chunks' magma index signatures; only a changed magma signature queues recomputation of that chunk, its eight same-level neighbours and the nine above. Water alone queues nothing. Fire changes queue their reach; an ice construction built or removed (`TilesChanged`) queues its reach the same way; `SnowCoverChanged` queues its named chunks. At the next materials tick, clear and rebuild each queued chunk's summed contributions, clamped to ±24 override units (±120 °C).
@@ -158,6 +159,7 @@ Overlay `temperature` (a color ramp per tile, computed lazily for visible tiles 
 | `MAGMA_OVERRIDE` | 16 | ×5 °C = +80 at the magma tile (*unmeasured*) |
 | `FIRE_OVERRIDE` | 12 | +60 at the burning tile (*unmeasured*) |
 | `SPRING_OVERRIDE` | 5 | +25 (*unmeasured*) |
+| `COLD_OVERRIDE` | 7 | −35 round a rime wyrm (*unmeasured*) |
 | `SNOW_OVERRIDE` | 1 | −5 (*unmeasured*) |
 | `ICE_OVERRIDE` | 2 | −10 at an ice construction and at Chebyshev distance 1 on its level (*unmeasured*) |
 | `ICE_CONSTRUCTION_DAYS` | 84 | Days an ice construction stands underground before it melts (*unmeasured*) |

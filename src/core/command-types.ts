@@ -337,6 +337,7 @@ export const REJECT_REASONS = [
   'not_magma_safe',
   'hearth_exists',
   'hearth_is_home',
+  'under_it',
   'overlap',
   'bad_zone_tiles',
   'bad_setting',

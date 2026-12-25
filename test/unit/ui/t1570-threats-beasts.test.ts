@@ -2,11 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SPEC } from '@app/headless';
 import { C } from '@core/components';
-import { TICKS_PER_DAY } from '@core/constants';
+import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { TileIndex } from '@core/types';
 import type { PanelContext } from '@ui/panels/context';
 import { drawThreatsPanel, ThreatsPanel } from '@ui/panels/threats';
-import { beastComes, beastHall, beastState } from '../../scenarios/beast-arena';
+import { beastComes, beastHall, beastState, Z } from '../../scenarios/beast-arena';
 import { TestWorld } from '../../scenarios/test-world';
 import { fgOfText, hexOf, registry, strings, surface, theme } from './ui-fixture';
 
@@ -51,6 +51,17 @@ describe('T-1570 the great beasts in the Threats panel', () => {
     expect(at).toBeGreaterThan(0);
     expect(p.lines[at + 1]).toBe('   It leaves after 2 more nights.');
     expect(p.lines).not.toContain(' Active: none');
+  });
+
+  it('a black hound away for the day: until when, for whom, and in nights', () => {
+    const { w } = beastHall({ seed: 't1570-away', dwarves: 2, startTick: 57 * TICKS_PER_DAY + 19 * TICKS_PER_HOUR });
+    const beast = beastComes(w, 'black_hound');
+    const at = (text: string): string[] => { const { lines } = shown(w); const k = lines.indexOf(text); return k < 0 ? [] : lines.slice(k + 1, k + 4); };
+    const name = w.game.world.entities.get(beast.party().beast!.marked!, C.Creature)!.name;
+    expect(at(' Active: black hound, somewhere in the dark')[0]).toBe(`   It wants ${name}. It leaves after 3 more nights.`);
+    beast.party().beast!.under = w.index(2, 2, Z) as TileIndex;
+    expect(at(' Active: black hound, gone until dusk').join(' ').replace(/\s+/g, ' ')).toContain(` It is nowhere to be seen by day, and will be back at dusk for ${name}. It leaves after 3 more nights.`);
+    expect(shown(w).lines).not.toContain(' Active: none');
   });
 
   it('a quiet region is told in one sentence, with no row of what never comes', () => {

@@ -1773,6 +1773,66 @@ const ROWS: Readonly<Record<string, Row>> = {
       q.part().add(pTube([[-0.09, -0.055, 0.04], [-0.09, 0, 0.075], [-0.09, 0.055, 0.04]], [0.018]), W);
     },
   },
+  // A roc's feather, as long as a dwarf: a bent quill and a barred vane, split where the wind has had it.
+  roc_feather: {
+    head: 5,
+    scale: 1.25,
+    draw: (k) => {
+      const q = k.at(0, 0, 0, -35);
+      for (let i = 0; i < 9; i += 1) {
+        const x = -0.1 + i * 0.043;
+        const w = 0.075 * Math.sin(((i + 1.4) / 10.4) * Math.PI);
+        q.part().add(pEll(x, 0, 0.03 + 0.01 * Math.sin(i), 0.03, Math.max(0.018, w), 0.012), i % 3 === 1 ? D : i % 3 === 2 ? M : L);
+      }
+      q.part().add(pTube([[-0.27, 0, 0.02], [0, 0, 0.046], [0.27, 0, 0.03]], [0.014, 0.012, 0.005]), W);
+    },
+  },
+  // A billet of old root's heartwood: split wood, darker in the middle, and one twig on it that is still green in spirit.
+  heartwood: {
+    head: 6,
+    draw: (k) => {
+      const q = k.at(0, 0, 0, 25);
+      const c = mottled(L, M, D, 0.05, 23);
+      q.part().add(pTube([[-0.22, 0.02, 0.08], [-0.05, -0.02, 0.09], [0.2, 0.01, 0.08]], [0.085, 0.075, 0.08]), c);
+      q.part().add(pEll(0.215, 0.01, 0.08, 0.02, 0.055, 0.055), W);
+      q.part().add(pEll(0.23, 0.01, 0.08, 0.015, 0.025, 0.025), D);
+      q.part().add(pTube([[-0.06, 0.03, 0.15], [-0.09, 0.08, 0.22], [-0.03, 0.11, 0.27]], [0.02, 0.014, 0.006]), M);
+    },
+  },
+  // The rime wyrm's heart: a lump of clear ice with something dark in the middle, and the frost standing off it in needles.
+  rime_heart: {
+    head: 7,
+    draw: (k) => {
+      const q = k.at(0, 0, 0, 15).part();
+      q.add(pEll(-0.05, 0.04, 0.11, 0.11, 0.1, 0.1), mottled(W, W, L, 0.05, 29));
+      q.add(pEll(0.06, -0.03, 0.085, 0.11, 0.08, 0.075), mottled(W, L, M, 0.05, 31));
+      q.add(pEll(0.03, -0.09, 0.1, 0.04, 0.03, 0.04), K);
+      for (const [x, y, z] of [[-0.19, 0.08, 0.16], [-0.12, 0.12, 0.25], [0, 0.09, 0.27], [0.13, 0.03, 0.2], [0.2, -0.05, 0.12], [-0.17, -0.07, 0.12]] as const) {
+        k.at(0, 0, 0, 15).part().add(pTube([[x * 0.5, y * 0.5, 0.11 + (z - 0.11) * 0.5], [x, y, z]], [0.02, 0.004]), W);
+      }
+    },
+  },
+  // The black hound's pelt, thrown down in a heap: long hair, and hardly a highlight on it.
+  hound_pelt: {
+    head: 6,
+    draw: (k) => {
+      const q = k.at(0, 0, 0, 10).part();
+      q.add(pEll(0, 0.01, 0.05, 0.24, 0.15, 0.05), mottled(K, D, K, 0.05, 43));
+      q.add(pEll(-0.06, 0.04, 0.1, 0.13, 0.09, 0.06), mottled(K, D, M, 0.05, 47));
+      for (const [x, y] of [[-0.24, -0.08], [-0.22, 0.12], [0.24, -0.09], [0.22, 0.11]] as const) q.add(pTube([[x * 0.7, y * 0.7, 0.05], [x, y, 0.025]], [0.05, 0.025]), K);
+    },
+  },
+  // The heart of a dawn troll: a grey pebble as big as a head, split across, with something glittering in the split.
+  troll_heartstone: {
+    head: 6,
+    draw: (k) => {
+      const q = k.at(0, 0, 0, 20).part();
+      q.add(pEll(-0.08, 0.03, 0.12, 0.13, 0.12, 0.12), mottled(M, L, D, 0.05, 37));
+      q.add(pEll(0.1, -0.02, 0.1, 0.1, 0.1, 0.1), mottled(M, L, D, 0.05, 41));
+      q.add(pTube([[0.03, -0.1, 0.06], [0.01, -0.09, 0.13], [0.04, -0.06, 0.2]], [0.012, 0.02, 0.012]), K);
+      q.add(pEll(0.015, -0.105, 0.12, 0.014, 0.012, 0.03), W);
+    },
+  },
   cloth: {
     head: 6,
     draw: (k) => {

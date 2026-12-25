@@ -51,6 +51,7 @@ import {
   normalizeName,
   label,
   numberField,
+  scrollTrack,
   separator,
   tabs,
   TAB_ICON_COLS,
@@ -1142,6 +1143,8 @@ export class EmbarkScreen implements Screen {
       // Lines of several groups name theirs.
       if (mixed) label(surface, field + w + 10, y, this.categoryName(entry.category), { fg: off ?? t.dim, width: Math.max(1, surface.cols - (field + w + 11)) });
     }
+    // More lines than the window holds: the bar at the edge says so (T-1583).
+    if (rows.length > shown) scrollTrack(surface, { col: surface.cols - 1, row, cols: 1, rows: shown * perLine }, rows.length, shown, this.items);
     const current = rows[this.items.selected];
     const noteRow = row + listHeight;
     let note: string | null = null;

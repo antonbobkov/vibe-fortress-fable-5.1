@@ -23,12 +23,12 @@ interface BuildingRow {
   readonly footprint: { readonly w: number; readonly h: number };
 }
 
-/** The batch's rows: every one-tile building that is not a construction (a construction is a tile once built). */
+/** The batch's rows: every one-tile building that is not a construction (a construction is a tile once built); a dawn troll's stones are T-1573's (`monster-things.ts`). */
 const buildings = registry.table<BuildingRow>('buildings');
 const rows = buildings
   .ids()
   .map((id) => buildings.byId(id) as BuildingRow)
-  .filter((r) => r.pattern === undefined && r.category !== 'construction' && r.footprint.w === 1 && r.footprint.h === 1);
+  .filter((r) => r.pattern === undefined && r.category !== 'construction' && r.footprint.w === 1 && r.footprint.h === 1 && !r.id.startsWith('troll_'));
 
 const PAD = 24;
 

@@ -1943,6 +1943,44 @@
     "pattern": "depot"
   },
   {
+    "id": "troll_boulders",
+    "name": "heap of boulders",
+    "category": "special",
+    "footprint": {
+      "w": 1,
+      "h": 1,
+      "rotatable": false
+    },
+    "on": "placed by a dawn troll only",
+    "inputs": [],
+    "labor": "none",
+    "tags": [],
+    "roomValue": 0,
+    "passable": false,
+    "blocksFluid": false,
+    "value": 0,
+    "glyph": "•"
+  },
+  {
+    "id": "troll_statue",
+    "name": "troll of stone",
+    "category": "special",
+    "footprint": {
+      "w": 1,
+      "h": 1,
+      "rotatable": false
+    },
+    "on": "placed by a dawn troll only",
+    "inputs": [],
+    "labor": "none",
+    "tags": [],
+    "roomValue": 0,
+    "passable": false,
+    "blocksFluid": false,
+    "value": 800,
+    "glyph": "Ω"
+  },
+  {
     "id": "wagon",
     "name": "wagon",
     "category": "special",

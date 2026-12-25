@@ -94,7 +94,7 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.rot_soon': [],
   'announce.workshop_no_container': ['container'],
   'announce.workshop_blocked': [],
-  'announce.miasma': [],
+  'announce.miasma': ['place'],
   'announce.miasma_from': ['place'],
   'announce.animal_starving': ['animal'],
   'announce.animal_starving.pasture': ['animal', 'pasture'],

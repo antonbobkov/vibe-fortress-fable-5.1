@@ -192,11 +192,19 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CaptainArtifactLeft` | `name` | 18 (a captain leaves the map with the artifact it carries, not with one it looted) | ui |
 | `RaidArrived` | `partyId, kind, size, edge` | 18 | 15, 16, 20, 21, 25, ui |
 | `RaidEnded` | `partyId, outcome` | 18 | 15, 21, 24 (milestone), ui |
-| `BeastArrived` | `partyId, id, species, edge, tile` | 18 § Great beasts | ui |
+| `BeastArrived` | `partyId, id, species, edge, tile[, name]` | 18 § Great beasts (`name`: the dwarf a black hound comes for) | ui |
 | `BeastSeen` | `partyId, id, species` | 18 § Great beasts (`id` a dwarf who sees the beast for the first time this visit) | 15 |
 | `BeastEngaged` | `partyId, id, species, by` | 18 § Great beasts (the fortress's first blow landed; `by` who struck, 0 for a trap) | ui |
 | `BeastFed` | `partyId, id, species, took[]` | 18 § Great beasts (at the day's end, what it took that day: `[{ what, id, material?, count }]`) | ui |
 | `BeastLeft` | `partyId, species, outcome, took[], engaged, owners[], killed` | 18 § Great beasts (`outcome`: `left`, `sated`, `driven_off` or `slain`; `owners` the dwarves whose own things or pets it took; `killed` the dwarves it killed) | 15, 24 (milestone, legend), ui |
+| `BeastBuilt` | `id, buildingType, tile, inputs[], under` | 18 § Great beasts (the dawn troll has pulled its heap over itself, or the sun has caught it; `under` the troll, else 0) | 14 (the building) |
+| `BeastCalledOff` | `species, name` | 18 § Great beasts (the dwarf the black hound wanted is dead before it comes) | ui |
+| `BeastMark` | `species, id, name, out` | 18 § Great beasts (the dwarf it wants: told three hours before dusk, or, with `out`, that no door is between them) | ui |
+| `BeastSpotted` | `partyId, id, species, tile` | 18 § Great beasts (somebody has seen it in the dark) | ui |
+| `BeastRose` | `partyId, id, species, tile` | 18 § Great beasts (dusk: one that was gone for the day is back) | ui |
+| `BeastWentUnder` | `partyId, id, species, tile` | 18 § Great beasts (the dawn troll sleeps under its stones) | ui |
+| `ColdMoved` | `id, tile, radius` | 18 § Great beasts (the rime wyrm has gone two tiles, or is gone: `tile` -1) | 05 (the cold round it) |
+| `SaplingSown` | `tile, id` | 18 § Great beasts (old root has walked ten tiles more) | 07 (a sapling, where one can stand) |
 | `CropEaten` | `tile, id[, how]` | 18 § Great beasts (a beast has eaten the ripe crop), 08 § Habits, herd_response (`how`: `trampled`, a tile a running herd has trodden) | 07 (pulls it) |
 | `ThiefSpotted` / `ThiefEscaped` | `id[, byId]` / `id, partyId, itemId, ownerId, itemType, material, count[, whose]` or `id, partyId, animalId, species` | 18 (`byId`, a lingerer that spotted the thief, § Stealth) | 13 (wealth), 15, ui |
 | `AmbushSprung` | `partyId` | 18 | 21, 25, ui |
@@ -255,7 +263,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CaravanDeparted` / `CaravanLost` / `CaravanAttacked` | `civ[, …]` | 20 | 18 (departed: the revenant's skull sold; attacked → nothing; reputation in 20), ui |
 | `TradeCompleted` / `TradeRefused` / `GiftGiven` | `civ, givenValue, receivedValue` / `shortfall` / `civ, value` | 20 | 10 (xp), 18 (renown), ui |
 | `TradeMissed` | `civ, depotId, traderId` | 20 | ui (an alert: the stay ended with a trade request waiting) |
-| `CaravanLeaving` | `civ, partyId, depotId[, reason]` | 20 | ui (an alert: a caravan nothing was traded with leaves tomorrow; with `reason: waiting`, a caravan still waiting at the edge for a depot gives up tomorrow) |
+| `CaravanLeaving` | `civ, partyId, depotId[, reason]` | 20 | ui (an alert: a caravan nothing was traded with leaves tomorrow; with `reason: waiting`, a caravan still waiting at the edge for a depot gives up tomorrow; with `reason: raiders`, one with no guards packs up before raiders at its depot) |
 | `DepotGoodsReturned` | `depotId, count` | 20 | ui (a note: a caravan's departure took the goods left at a depot back to stock) |
 | `ReputationChanged` | `civ, delta, reason` | 20 | 21 (Mountainhome), ui |
 | `ImmigrantsArrived` | `ids[], count, children, guaranteed` | 21 | 11, 12 (the bringing check), 15, ui |
@@ -285,7 +293,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `RisenReleased` | `casterId, count, reason` | 25 (`reason`: `caller_died`, `caller_caged` or `caller_left`) | ui |
 | `SentryCalled` | `id, species, cause, tile[, targetId][, who, civ]` | 08 (§ Habits, signal; `cause`: `hidden`, `dangerous` or `stranger`; `who`: `caravan` or `migrants`) | 18 (`hidden`: `targetId` is spotted), 15 (`stranger`), ui |
 | `HeraldGathered` | `species, edge` | 08 (§ Habits, signal: a war party due) | ui |
-| `HabitActed` | `id, species, habit, act, count, tile, told[, itemType, material][, of, name][, bodyId][, smell]` | 08 (§ Habits, forage and works_terrain; `bodyId`: the water a fish came out of; `smell`: what drew it; `told`: the note's `act`, `alert` for a dwarf's body, or `none`; `of`: a body's species, `name` a dwarf's) | 04 (`act` `dam`: the water on the tile is gone), 09 (`bodyId`: one fish less), ui |
+| `HabitActed` | `id, species, habit, act, count, tile, told[, itemType, material][, of, name][, bodyId][, smell][, nest]` | 08 (`nest`: the tree a thing is taken to, where the line's place is; § Habits, forage and works_terrain; `bodyId`: the water a fish came out of; `smell`: what drew it; `told`: the note's `act`, `alert` for a dwarf's body, or `none`; `of`: a body's species, `name` a dwarf's) | 04 (`act` `dam`: the water on the tile is gone), 09 (`bodyId`: one fish less), ui |
 | `HerdMoved` | `species, how, from, to, count, tile, told` | 08 (§ Habits, herd_response: `how` is `run`, `from` one side of the map `to` another, or `ring`; `told`: `how`, or `none`) | ui |
 | `HerdPassage` | `species, from, to, when, count` | 08 (§ Habits, passage; `when`: `due` the day before, `begun` as the herd comes) | ui |
 | `VerminSeen` | `species, count, loose` | 08 (§ Vermin: the first of a season) | ui |

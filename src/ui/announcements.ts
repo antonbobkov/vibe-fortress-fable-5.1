@@ -48,7 +48,7 @@ import { habitParams } from './habits';
 import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
 import { beastGoneText, beastTookText } from './beast-lines';
-import { bringing, calmTail, civAdjective, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
+import { bringing, calmTail, civAdjective, faceWords, letsBeTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { wreckSaid } from './wreck-lines';
 import { openHallSaid } from './open-hall';
 import type { OpenHall } from '@systems/threats';
@@ -991,7 +991,7 @@ export class AnnouncementLog {
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     // 03 § Sealed vaults: a carving read names the artifact.
-    const tail = raidArrival(fields) ? calmTail(this.strings, readers) : this.carvingTail(event) ?? this.revenantTail(event, readers);
+    const tail = raidArrival(fields) ? letsBeTail(this.strings, this.registry, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.carvingTail(event) ?? this.revenantTail(event, readers);
     const text = tail === null ? said : `${said} ${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
@@ -1859,7 +1859,7 @@ export class AnnouncementLog {
    * 13 § Rot, miasma: the line names what rots and where, from the rotting stacks on the event's
    * tiles (the largest, summed by material within its place): "Miasma spreads from 20 rotten turnip
    * in Stockpile #2 (Food)." The fortress's first such line adds where rotten food belongs; with no
-   * rotting item found there or beside, the line is the plain "Miasma spreads.". Only the event's
+   * rotting item found there or beside, it names the place the miasma has come to, once a day. Only the event's
    * discovered tiles count: with none, there is no line. A place has one line a day, which takes the
    * newest heap's words and counts the times it came.
    */
@@ -1872,8 +1872,10 @@ export class AnnouncementLog {
     const env = { readers, registry: this.registry, strings: this.strings };
     const source = miasmaSource(env, tiles) ?? miasmaSource(env, this.beside(readers, tiles));
     let key = spec.stringKey;
-    let text = this.strings.get(key);
+    let text = this.strings.get(key, { place: itemPlace(env, tiles[0] as TileIndex) });
     let focus = tiles[0];
+    // What rots is gone from sight (on a hauler's back): the place it has come to, once a day.
+    if (source === null && this.lineToday(key, text, tick) !== null) return null;
     if (source !== null && source.food && foodSurplus(readers)) {
       // Rotten food of a fortress with a season's food to spare: a note, once a day, that says why and what to do.
       const since = this.lastOf('announce.miasma_surplus');
@@ -2422,6 +2424,8 @@ function discovered(readers: ReaderSet, tile: TileIndex): boolean {
 
 export function focusOf(event: GameEvent, readers?: ReaderSet): TileIndex | undefined {
   const e = event as unknown as Record<string, unknown>;
+  // 08 § Habits: a thing taken to a nest is found at the nest, not where it lay.
+  if (typeof e['nest'] === 'number') return e['nest'];
   if (typeof e['tile'] === 'number') return e['tile'];
   const tiles = e['tiles'];
   if (Array.isArray(tiles) && typeof tiles[0] === 'number') return tiles[0];

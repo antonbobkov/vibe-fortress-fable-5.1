@@ -266,6 +266,8 @@ export function tradeBlocked(env: MessageEnv, depotId: EntityId): string | null 
   if (active !== null && (active.state === 'toDepot' || active.state === 'unload') && (active.depotId ?? depotId) === depotId && caravanUnreachable(env, depotId) === null) return null;
   // 20 § Movement: its stay is over and it packs or walks off; it takes no more trade this visit.
   if (active?.state === 'pack' || active?.state === 'leave') return s.get('ui.status.caravan_leaving', { civ: civName(active.civ, s) });
+  // 20 § Movement step 4: its depot is gone, and it has found no other yet.
+  if (active?.state === 'stranded') return s.get('ui.status.caravan_depotless', { civ: civName(active.civ, s) });
   if (active !== null) return caravanUnreachable(env, depotId) ?? s.get('ui.status.caravan_coming', { civ: civName(active.civ, s) });
   const when = Object.entries(trade.schedule()).map(([civ, season]) => s.get('ui.status.caravan_when', { civ: civName(civ, s), season }));
   return when.length === 0 ? s.get('ui.status.no_caravan_soon') : s.get('ui.status.no_caravan', { when: when.join(', ') });
@@ -397,6 +399,8 @@ export function materialItemName(material: string, type: { readonly name: string
   const ends = (long: readonly string[], short: readonly string[]): boolean => long.length >= short.length && long.slice(long.length - short.length).join(' ') === short.join(' ');
   if (m.length > t.length && ends(m, t)) return material;
   if (ends(t, m)) return typeName;
+  // A type named by the material's plural is the material ("bones" of bone).
+  if (t.length === 1 && t[0] === `${m[m.length - 1]}s`) return [...m.slice(0, -1), typeName].join(' ');
   for (let k = Math.min(m.length, t.length); k >= 1; k -= 1) {
     if (m.slice(m.length - k).join(' ') === t.slice(0, k).join(' ')) return [...m.slice(0, m.length - k), typeName].join(' ');
   }

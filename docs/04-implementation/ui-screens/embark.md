@@ -94,7 +94,7 @@ In graphics mode (`02-systems/24-ui-and-input.md` § Graphical interface › Scr
 - **The whole catalog.** The supplies bar begins with All, the view the tab opens on: every supply, then the animals, each naming its group.
 - **The chosen lines.** The bar ends with Chosen, every line with a count, supplies and animals, group by group, each naming its group, to review and trim the whole loadout in one place; "Nothing chosen yet." when empty. `←` `→` cycle All, the groups and Chosen, wrapping.
 - **Quantities.** `+` `-` (and `=`) step the selected skill or line by one; `0` sets it to none. The mouse does the same (§ Choosing); a control at its bound is dim.
-- **Scrolling.** The mouse wheel scrolls the list under the pointer by `EMBARK_WHEEL_ROWS` (3) rows a notch, keeping the selection in view, so every skill is within reach of the mouse at 80 × 50 cells. `PageUp` `PageDown` move the selection a page; on Dwarves they go to the last or the next dwarf from either list, wrapping, and `←` `→` to the party and to the skills.
+- **Scrolling.** The mouse wheel scrolls the list under the pointer by `EMBARK_WHEEL_ROWS` (3) rows a notch, keeping the selection in view, so every skill is within reach of the mouse at 80 × 50 cells. `PageUp` `PageDown` move the selection a page; on Dwarves they go to the last or the next dwarf from either list, wrapping, and `←` `→` to the party and to the skills. A Supplies or Animals list longer than its window has a scroll bar at the right edge; a press on it jumps there.
 - **Leaving.** `Esc` (or the Back button) after any edit asks "Go back to the world map? The skills and supplies you have set here are lost." (`c_leave_embark`, default No); with no edits it goes back at once.
 
 ## Saved loadouts

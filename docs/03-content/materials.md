@@ -222,6 +222,11 @@ Fuels (bar materials): `coal` (value 5, density 130, burns), `charcoal` (value 3
 | `giant_knuckle` | giant's knuckle | bone | 300 | `bone_white` | |
 | `drake_heart` | drake's heart | bone | 500 | `wyrm_red` | |
 | `iron_bristle` | iron bristle | bone | 150 | `slate_gray` | |
+| `roc_feather` | roc feather | bone | 60 | `eagle_brown` | |
+| `heartwood` | heartwood | bone | 80 | `hide_brown` | |
+| `rime_heart` | rime heart | bone | 500 | `frost_blue` | |
+| `troll_heartstone` | troll heartstone | bone | 400 | `pebble_gray` | |
+| `hound_pelt` | black pelt | bone | 400 | `peat_black` | |
 
 A wyrmscale, a hollow ichor, a spider venom and an ember gland are items made of the material that shares their id ([items.md](items.md) § Medical and herbs), so one of each is worth 80, 60, 20 and 25 (*unmeasured*). Wyrmscale does not burn in magma.
 

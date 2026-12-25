@@ -209,9 +209,9 @@ describe('T-621 the miasma line names its cause', () => {
     log.register(w.game.world.registrations.announcements);
     const again = log.announce({ type: 'MiasmaSpread', tiles: [tile] } as GameEvent, w.readers, w.tick);
     expect(again?.line.text).toMatch(/^Miasma spreads from 20 rotten turnip in Stockpile #1( \([A-Za-z]+\))?\.$/);
-    // With nothing rotting there, the plain line.
+    // With nothing rotting there, the place it has come to.
     const bare = log.announce({ type: 'MiasmaSpread', tiles: [w.index(30, 30, Z)] } as GameEvent, w.readers, w.tick + TICKS_PER_DAY);
-    expect(bare?.line.text).toBe('Miasma spreads.');
+    expect(bare?.line.text).toBe('Miasma has come to the open.');
   });
 });
 

@@ -228,7 +228,7 @@ function beastEntry(ctx: PanelContext, kind: BestiaryKind, beast: GreatBeastRow)
     { text: s.get('ui.bestiary.leaves'), tone: 'good' },
   ];
   if (heardOf(ctx, kind, beast)) {
-    out.push({ text: beastWaysText(s, ctx.registry, beast.id, somebody), tone: 'text' }, { text: killedText(ctx, beast), tone: 'dim' });
+    out.push({ text: beastWaysText(s, ctx.registry, beast.id, s.get('ui.bestiary.that_one')), tone: 'text' }, { text: killedText(ctx, beast), tone: 'dim' });
   }
   const visits = outlookOf(ctx.readers)?.visits.filter((v) => v.species === beast.id).slice(-VISITS_SHOWN).reverse() ?? [];
   for (const v of visits) out.push({ text: s.get('ui.bestiary.visit', { when: seasonYear(s, seasonOf(v.tick), yearOf(v.tick)), end: beastVisitText(s, ctx.registry, v) }), tone: 'dim', hang: 2 });

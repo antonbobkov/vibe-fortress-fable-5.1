@@ -103,7 +103,8 @@ describe('T-332 screens: what each outside screen says', () => {
 
   it('the Supplies tab lists the items with price and count, shows the cost of each chosen line, and gives the hint', () => {
     // T-1496: All opens first, each line with its group, and Chosen ends the bar.
-    const r = rows('embark_supplies');
+    // T-1583: the scrollbar at the window's edge is not a line's own.
+    const r = rows('embark_supplies').map((row) => row.replace(/ +[█│▲▼░]$/, ''));
     expect(r[2]).toMatch(/^\/filter: \[ _+ \] +All │ Tools │ Food │ Drink │ Seeds │ Materials │ Furniture │ Chosen$/);
     expect(r[3]).toMatch(/^► Iron anvil +270 ☼ +\[-\] +0 \[\+\] +Tools$/);
     const chosen = r.slice(3, 23).filter((row) => row.includes('='));

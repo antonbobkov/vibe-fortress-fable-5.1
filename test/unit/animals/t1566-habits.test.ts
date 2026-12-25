@@ -101,6 +101,8 @@ describe('08 § Habits, forage', () => {
     expect(w.game.world.entities.get(ring, C.Item)!.flags & ItemFlag.Forbidden).not.toBe(0);
     expect(wildOf(w, magpie).nest).toBe(tree);
     expect(said(log)).toContain('note: A magpie has taken a silver ring to its nest.');
+    // A click on the line goes to the tree, not to where the ring lay.
+    expect(acted(w, magpie)).toMatchObject({ act: 'nest', nest: tree });
     // Its nest and its hoard are kept in a save.
     const again = roundTrip(w.game);
     expect(again.game.world.entities.get(magpie, C.Wild)?.nest).toBe(tree);

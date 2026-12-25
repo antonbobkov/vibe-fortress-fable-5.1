@@ -1,6 +1,8 @@
 # T-1577 — A caravan whose depot was broken can never trade at the one built in its place
 
-**Source:** [play-test 37](../../reports/audits/2026-12-24-playtest-37.md), finding 2 · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [play-test 37](../../../reports/audits/2026-12-24-playtest-37.md), finding 2 · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -23,3 +25,12 @@ Load `out/t-playtest-37-saves/B12-burn.deepholm`, let the raid end, [m] [1], bui
 ## Done when
 
 A test breaks the depot under a caravan, builds another, and trades.
+
+## Decision
+
+Built as said ([20](../../02-systems/20-trade-and-caravans.md) § Movement, step 4, A depot lost). It is found out in the caravan's own tick, so an old save with a caravan at a depot long gone is put right too. `test/unit/trade/t1577-depot-lost.test.ts`.
+
+- **It waits where it stands**, not at the edge, on the clock of its stay; a stay that ends with no depot costs no reputation, for the caravan had been received.
+- **A second depot that stands already is taken at once**, with no line.
+- **At least a day** is left of the stay at the new depot.
+- The merchants' goods go back on a mule from where the depot stood, and the fortress's goods there are ordinary stock again.

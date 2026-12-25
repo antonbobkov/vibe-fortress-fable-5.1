@@ -7,6 +7,7 @@
 import { dayIndexOf } from '@core/calendar';
 import { C, ItemFlag, type BreachPlan, type Party } from '@core/components';
 import { TileKind } from '@core/map3d';
+import { greatBeastRow } from '@systems/threats/beast-schedule';
 import { TUNNEL_CLOSE_TILES } from '@systems/threats/constants';
 import { packTicks } from '@systems/threats/powder';
 import type { ReaderSet } from '@core/readers';
@@ -16,7 +17,7 @@ import { pickTicksOf } from '@systems/buildings/breaking';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { CombatReader } from '@systems/combat';
 import { attacksFromRange } from '@systems/combat/threats';
-import type { ComingParty, ThreatsReader } from '@systems/threats';
+import { sizeBandOf, type ComingParty, type ThreatsReader } from '@systems/threats';
 import type { ItemsReader } from '@systems/items/reader';
 import type { MagicReader } from '@systems/magic';
 import type { Said } from './announcements';
@@ -448,9 +449,13 @@ export function partyMakeupText(strings: Strings, registry: Registry, readers: R
 
 /**
  * How many of a party's members are still on the map: "10", or "7 of 10" when some are dead, fled
- * or caged. Only the members `counted` keeps are counted (Look leaves out those the map hides).
+ * or caged, or its size in words ("a horde") while it is still walking in. Only the members `counted` keeps are counted (Look leaves out those the map hides).
  */
 export function partyCountWords(strings: Strings, readers: ReaderSet, party: Party, counted: (m: number) => boolean = () => true): string {
+  // 18 § Arrival and warning: while some have still to step onto the map, the whole party by its band.
+  const partyId = readers.entities.get(party.leaderId, C.Hostile)?.partyId ?? 0;
+  const toCome = ARRIVED_KINDS.includes(party.purpose) && readers.has('18') ? readers.of<ThreatsReader>('18').stillToCome(partyId) : 0;
+  if (toCome > 0) return sizeWords(strings, sizeBandOf(party.members.length + toCome));
   const members = party.members.filter(counted);
   const total = members.length;
   const here = members.filter((m) => onMap(readers, m)).length;
@@ -579,6 +584,19 @@ export function calmTail(strings: Strings, readers: ReaderSet): string | null {
   const key = manned.length === 0 ? 'announce.raid_calm_tail.no_squad'
     : manned.some((squad) => squad.mode === 'active') ? 'announce.raid_calm_tail' : 'announce.raid_calm_tail.squads';
   return strings.get(key);
+}
+
+/**
+ * 18 § Registrations: what the arrival of a great beast that lets everyone be adds (a neutral one, § Great beasts):
+ * Active squads take no notice of it, so the alert's keys are no advice. The black hound's own words are for the dwarf it wants (`name`). Null for a beast that goes for people.
+ */
+export function letsBeTail(strings: Strings, registry: Registry, event: Readonly<Record<string, unknown>>, name = ''): string | null {
+  if (event['type'] !== 'BeastArrived') return null;
+  const id = String(event['species']);
+  const row = greatBeastRow(registry, id);
+  if (row === undefined || registry.table<{ id: string; temper: string }>('creatures').byId(row.species)?.temper !== 'neutral') return null;
+  const own = `announce.beast.${id}.lets_be`;
+  return strings.get(strings.has(own) ? own : 'announce.beast.lets_be', { days: row.stayDays, name });
 }
 
 /**
