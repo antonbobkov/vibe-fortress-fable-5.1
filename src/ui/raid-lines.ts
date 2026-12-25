@@ -151,6 +151,11 @@ export function comingArtifact(strings: Strings, registry: Registry, coming: Com
   return { text: strings.get('ui.threats.captain_artifact_coming', { artifact }), lines: a.lines };
 }
 
+/** 18 § Siege breakers: a warning that names trollkin, as {@link withWords} says it: a siege's, or a party's with a ram. */
+export function withRam(warning: Readonly<Record<string, unknown>>): boolean {
+  return warning['kind'] === 'siege' || (Array.isArray(warning['breakers']) && warning['breakers'].includes('ram'));
+}
+
 /**
  * 18 § Siege breakers: what a warned party brings besides its raiders, as the warning and the
  * Coming line say it: ", with trollkin" for a siege, ", with trollkin and a ram" for a party with a
@@ -158,7 +163,7 @@ export function comingArtifact(strings: Strings, registry: Registry, coming: Com
  */
 export function withWords(strings: Strings, kind: string, breakers: readonly string[]): string {
   const parts: string[] = [];
-  if (kind === 'siege' || breakers.includes('ram')) parts.push(strings.get('ui.breaker.trollkin'));
+  if (withRam({ kind, breakers })) parts.push(strings.get('ui.breaker.trollkin'));
   for (const role of breakers) if (strings.has(`ui.breaker.${role}`)) parts.push(strings.get(`ui.breaker.${role}`));
   if (parts.length === 0) return '';
   const list = parts.length === 1 ? parts[0] as string

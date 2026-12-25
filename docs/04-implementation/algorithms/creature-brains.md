@@ -219,6 +219,7 @@ partyThink(P):
   if P.state != 'retreat': count a caged or down member no event counted (18 § Morale); leaderless = P.captainIds non-empty and no captain in alive; once leaderless: P.morale -= MORALE_CAPTAIN_LOST
   if P.state != 'retreat' and ((P.members.length - alive.length) * 100 / P.members.length >= RETREAT_LOSS_PERCENT or P.morale <= MORALE_BREAK or (leaderless and P.state != 'engage' and P.morale < MORALE_BREAK_LEADERLESS)): P.state='retreat'; outcome = P.loot.length ? 'looted' : 'repelled'
   if P.wary and P.leaderId is a captain: P.leaderId = the first standing member of role warriors, else (once ARRIVAL_TICKS have passed) the first that is no captain and no catapult   // 18 § Party AI, Heard of the gateway
+  when a door, a wall or a lock gives, a tunnel breaks through or a charge goes off, and as P leaves engage: P asks for its way again (walkUnreachable = false)
   switch P.state:
     approach: for a thief, chooseGoal each threats tick; if no quarry, wait hidden at arrival, then retreat with withdrew at THIEF_WAIT_DAYS after arrival; reaching an empty goal never counts as theft; return
               goal = chooseGoal(P); if goal unreachable: P.goalTile = pathing.nearestReachable(leaderPos, hearthTile, cls, 3000); P.state = 'loiter'? (only after reaching the nearest tile)
@@ -232,7 +233,7 @@ partyThink(P):
                 if tick - P.blowSince >= ENGAGE_STALL_TICKS: P.state = 'loiter'; P.stalled = true   // it sees what it cannot strike
               (out of engage, P.blowSince is cleared)
     loiter:   if not P.stalled and a member perceives a reachable fortress creature: P.state = 'engage'
-              if P is a raid or siege and its goal is unreachable: after WRECK_LOOK_TICKS with no breaker at work, survey what stands outside once, emit RaidShutOut, and keep up to WRECK_BANDS bands out at it;
+              if P is a raid or siege and its goal is unreachable: after WRECK_LOOK_TICKS with no breaker at work and no member in the hall, survey what stands outside once, emit RaidShutOut, and keep up to WRECK_BANDS bands out at it;
                 its share wrecked, or WRECK_NOTHING_TICKS after finding nothing: P.state = 'retreat', as below   // 18 § Siege breakers, Wrecking
               if tick - P.stateSince > LOITER_DAYS(P.purpose) * TICKS_PER_DAY: P.state = 'retreat'; outcome = P.loot.length ? 'looted' : 'withdrew'
     retreat:  if all members despawned or dead: P.state='gone'; emit RaidEnded{outcome}
