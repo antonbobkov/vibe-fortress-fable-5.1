@@ -18,7 +18,8 @@ function deathWords(strings: Strings, registry: Registry, facts: DeathFacts): st
     const creatures = registry.table('creatures');
     const species = facts.killerSpecies !== undefined && creatures.has(facts.killerSpecies) ? creatures.index(facts.killerSpecies) : undefined;
     const killer = killerWords(strings, registry, facts.killerName, species);
-    return killer === '' ? strings.get('ui.epitaph.died.wounds') : strings.get('ui.epitaph.died.killed', { killer });
+    // 16 § Kills and loot: a dwarf kills a dwarf of the hall by mistake alone.
+    return killer === '' ? strings.get('ui.epitaph.died.wounds') : strings.get(facts.killerSpecies === 'dwarf' ? 'ui.epitaph.died.mistake' : 'ui.epitaph.died.killed', { killer });
   }
   const key = `ui.epitaph.died.${cause}`;
   return strings.has(key) ? strings.get(key) : strings.get('ui.epitaph.died.other');

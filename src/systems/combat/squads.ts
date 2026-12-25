@@ -20,6 +20,7 @@ import { shotAtSquads, stepCover, type Posted } from './cover';
 import { isCreatureHostile, isGuest } from './factions';
 import { gathersFor, nearPrey, stepMuster } from './muster';
 import { carriesHome, standsBy, stepStandBy } from './stand-by';
+import { medicsCalled } from './ward-call';
 import { liesUnderFire } from '@systems/health/wounds';
 import { hasShotToHand, soldierReaches } from './threats';
 import { weaponOf } from './melee';
@@ -71,17 +72,19 @@ function memberOnDuty(entities: EntityStore, registry: Registry | undefined, squ
 
 /**
  * `memberOnDuty`, and § Squads, standing by the wounded: whoever is out and stands by stays on duty, though the
- * squad's kills are done, and the one who carries the wounded home is off it, whatever the alert.
+ * squad's kills are done, and the one who carries the wounded home is off it, whatever the alert; and a medic is off a drill for a patient.
  */
 export function updateSquadDuty(entities: EntityStore, alert: Alert, registry?: Registry, readers?: ReaderSetLike): void {
-  for (const squadId of entities.with(C.Squad)) {
+  const squadIds = entities.with(C.Squad);
+  const called = readers === undefined ? undefined : medicsCalled(readers, squadIds.flatMap((id) => entities.get(id, C.Squad) ?? []), alert);
+  for (const squadId of squadIds) {
     const squad = entities.get(squadId, C.Squad);
     if (squad === undefined) continue;
     const hurt = readers !== undefined && squad.members.some((m) => entities.has(m, C.Patient));
     for (const memberId of squad.members) {
       const soldier = entities.get(memberId, C.Soldier);
       if (soldier !== undefined) {
-        const stays = hurt && carriesHome(readers, squad, memberId) ? false
+        const stays = (hurt && carriesHome(readers, squad, memberId)) || called?.has(memberId) === true ? false
           : soldier.onDuty && squad.standBy !== undefined && (readers === undefined || standsBy(readers, squad, memberId)) ? true : null;
         const onDuty = stays ?? memberOnDuty(entities, registry, squad, alert, memberId, readers, soldier.onDuty);
         if (soldier.onDuty !== onDuty) {

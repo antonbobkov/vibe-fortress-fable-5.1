@@ -66,7 +66,7 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `thirsty` | "I am thirsty." | −(thirst − 50) / 5, min −10 | thirst ≥ 50 |
 | `tired` | "I am tired." | −(rest − 60) / 5, min −8 | rest ≥ 60 |
 | `lonely` | "I have not talked to anyone in a while." | −(social − 50) / 10, min −5 | social ≥ 50 |
-| `uncomfortable` | "There is nowhere to sit." | −(comfort − 55) / 10, min −4 | comfort ≥ 55 |
+| `uncomfortable` | "I have not sat down in comfort for days." | −(comfort − 55) / 10, min −4 | comfort ≥ 55 |
 | `restless` | "I have nothing to do." | −(purpose − 60) / 10, min −4 | purpose ≥ 60, not on duty with a squad |
 | `bored` | "Nothing lifts my spirits." | −(joy − 60) / 10, min −4 | joy ≥ 60 |
 
@@ -208,6 +208,8 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `pet_died` | "My pet died." | −10 | 168 | halflife | 1 | loss | `CreatureDied` pet owner |
 | `child_died` | "A child died." | −10 | 336 | halflife | 1 | loss | `CreatureDied` child (everyone) |
 | `saw_death` | "Watched someone die." | −4 | 72 | halflife | 2 | fear | `CreatureDied` within 8 tiles and line of sight, fortress creature |
+| `shot_one_of_ours` | "I shot one of ours." | −4 | 72 | halflife | 2 | loss | `AttackResolved` a missile gone astray that hurt a dwarf of the hall, the shooter |
+| `killed_one_of_ours` | "It was my shot that killed {name}." | −12 | 504 | halflife | 2 | loss | `KillRecorded` with `mistake`, a dwarf, the shooter |
 | `masterwork_lost` | "My masterwork is gone." | −8 | 168 | halflife | 1 | craft | `ItemDestroyed` masterwork, crafter |
 | `artifact_lost` | "{artifact} is gone." | −6 | 168 | halflife | 1 | none | `ArtifactLost` its maker and its last bearer; `{artifact}` is its name |
 | `was_wounded` | "I was hurt." | −4 | 72 | halflife | 1 | fear | `WoundInflicted` serious or worse |
@@ -233,11 +235,12 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | id | text | value | hours | decay | cap | group | trigger |
 |---|---|---|---|---|---|---|---|
 | `raid_repelled` | "We drove them off." | +8 | 96 | linear | 1 | pride | `RaidEnded` repelled or wiped (everyone) |
-| `killed_hostile` | "I struck down an enemy." | +4 | 72 | linear | 3 | pride | `KillRecorded` killer, hostile victim |
+| `killed_hostile` | "I struck down an enemy." | +4 | 72 | linear | 3 | pride | `KillRecorded` killer, hostile victim but no raised dwarf |
 | `caravan_arrived` | "Traders have come." | +2 | 48 | linear | 1 | none | `CaravanArrived` (everyone) |
 | `immigrants_arrived` | "New faces in the hall." | +3 | 48 | linear | 1 | social | `ImmigrantsArrived` (everyone) |
 | `buried_friend` | "Laid a friend to rest." | +8 / +8 / +8 / +9 / +10 / +11 / +12 by `tombTier` none, bare, modest, decent, fine, grand, royal | 96 | linear | 1 | loss | `Buried` friend of the dead |
 | `memorial_placed` | "A memorial was placed." | +4 | 96 | linear | 1 | loss | `Buried` with `tombTier: none`, friends |
+| `put_to_rest` | "I put {name} to rest. Somebody had to." | +2 | 48 | linear | 1 | loss | `KillRecorded` of a raised dwarf, killer (in place of `killed_hostile`) |
 | `friend_is_still` | "{name} is still again." | +2 | 48 | linear | 1 | loss | `RisenFell` a dead dwarf, friends of the dead |
 | `kept_the_wake` | "Kept the wake for {name}." | +4 | 96 | linear | 1 | loss | `Sat` with `wake`, the name of the dead the wake is kept for |
 | `sat_with_the_dead` | "Sat with {name} a while. Did most of the talking." | +2 | 48 | linear | 1 | loss | `SatWithTheDead` the dwarf |

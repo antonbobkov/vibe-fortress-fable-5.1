@@ -7,7 +7,7 @@
  *
  * `Designate` refuses the whole command when any discovered tile fails its precondition (D-052),
  * so the tool submits only the box's tiles that pass or are undiscovered ("undiscovered tiles
- * accepted blind"), and counts the rest as skipped (24 § Input model: every tool is best effort).
+ * accepted blind", but for a tree or a plant), and counts the rest as skipped (24 § Input model: every tool is best effort).
  * The stairs tool chooses each tile's stairs itself and sends one `Designate` per stair kind.
  */
 
@@ -17,7 +17,7 @@ import { Designation, TileFlag, TileKind } from '@core/map3d';
 import { C } from '@core/components';
 import type { MapReader, ReaderSet } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
-import type { TerrainReader } from '@systems/terrain';
+import { SEEN_DESIGNATIONS, type TerrainReader } from '@systems/terrain';
 import type { Rect } from '@render/cellbuffer';
 import type { TilePoint } from '@render/map-view';
 import { acceleratorLabel } from '../keymap';
@@ -670,6 +670,7 @@ export class DesignateTool {
       // plain dig in their place would cut the levels below off.
       const kept = designation === Designation.Dig ? keptUnderDig(map.designationAt(i)) : null;
       if (kept !== null) skips.add(kept);
+      else if (!discovered(i) && SEEN_DESIGNATIONS.includes(designation)) skips.add('ui.status.skip.unseen');
       else if (!discovered(i) || ctx.precondition(i, designation)) tiles.push(i);
       else skips.add(skipReason(map, i, designation));
     }

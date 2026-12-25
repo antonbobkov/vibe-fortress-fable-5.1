@@ -72,8 +72,8 @@
       }
     ],
     "recipes": [
-      "make_bolts_wood",
       "make_buckler_wood",
+      "make_bolts_wood",
       "make_club",
       "make_shield_wood",
       "make_spike_wood"

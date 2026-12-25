@@ -175,6 +175,7 @@ Priority 1 jobs are done before a want-level need; priority ≥ 3 jobs yield to 
 - `jobs.blockedReason(id)`, `jobs.counts()` (open, claimed, blocked by reason)
 - `jobs.unfoundInput(id)` — the index of the first input a job still needs whose units its blocked retry does not find from the job's retry origin (§ Blocked jobs: labels only, no path search, nothing reserved), or -1 when every one is found or there is no such job (the Jobs panel's "out of reach")
 - `jobs.standTiles(id)` — the tiles a worker may stand on for a job (§ The job record's stand tiles: a fortress walker may enter each), fresh, sorted; empty when there are none or no such job. The Jobs panel reads it to tell a job with nothing to stand on beside it from one whose stand tiles no worker reaches (T-1477)
+- `jobs.reachedBeside(jobType, tiles)` — those of the tiles that a worker with the job type's labor can come to stand beside, asked before a job is made: the test of `unreachable` (labels and forbidden pockets, no path search). A burial picks its coffin by it (14 § Burial)
 - `jobs.laborEnabled(dwarfId, labor)`, `jobs.laborPriority(labor)`, `jobs.workersWithLabor(labor)`
 - `jobs.standingOrder(name)`
 - `jobs.wantsHaulingCount()`
@@ -195,7 +196,7 @@ Priority 1 jobs are done before a want-level need; priority ≥ 3 jobs yield to 
 
 `SetLabor { dwarfId, labor, on }`, `SetLaborPriority { labor, priority }`, `CancelJob { jobId }`, `SetJobPriority { jobId, priority }`, `SetStandingOrder { name, on }`.
 
-`SetJobPriority` changes the job's priority and tells the job's producer (`onPriorityChanged(job, priority)`); a producer whose jobs follow a priority of its own takes the new one there too (03: the tile's designation priority), and every other producer ignores it.
+`SetJobPriority` changes the priority of an open, blocked or claimed job (`precondition_failed` for one being worked at), a dig that waits its turn as any other, and tells the job's producer (`onPriorityChanged(job, priority)`); a producer whose jobs follow a priority of its own takes the new one there too (03: the tile's designation priority), and every other producer ignores it.
 
 A producer's sink also lists the keys of its live jobs, `keysWithPrefix(prefix)`, sorted, for a sweep of its own jobs (25 cancels an `attune` job whose dwarf is gone). The jobs API (`ctx.jobs`) also has `setLabor(dwarfId, labor, on)`, which applies `SetLabor`'s rule for another system's command and returns whether it took (25's apprentice command turns `attunement` on with it), `itemTaken(itemId)`, which takes an item a hostile picked up out of every job's inputs and releases its reservation, and `itemDestroyed(itemId)`, which 13 calls as it destroys an item (§ Job steps).
 

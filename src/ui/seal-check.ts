@@ -7,7 +7,7 @@
  * the player may mean it. Read-only: every reader it calls is a pure query.
  */
 import { C } from '@core/components';
-import { TileKind } from '@core/map3d';
+import { TileFlag, TileKind } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import { CONSTRUCTION_KIND, type BuildingRow, type BuildingsReader } from '@systems/buildings';
@@ -160,18 +160,7 @@ export function sealedBy(readers: ReaderSet, placed: readonly TileIndex[]): Seal
   for (const [id, tiles] of waiting) for (const t of tiles) want.set(t, [...want.get(t) ?? [], id]);
   // Flood a side of the graph without the blocked tiles, until `done` says it is enough.
   const seen = new Set<TileIndex>(starts);
-  const flood = (queue: TileIndex[], met: (t: TileIndex) => void, done: () => boolean): void => {
-    for (const t of queue) met(t);
-    for (let k = 0; k < queue.length && !done(); k += 1) {
-      const from = queue[k] as TileIndex;
-      for (const [to] of pathing.edges(from, 'walker')) {
-        if (seen.has(to) || blocked.has(to) || cutsCorner(readers, from, to, blocked)) continue;
-        seen.add(to);
-        queue.push(to);
-        met(to);
-      }
-    }
-  };
+  const flood = (queue: TileIndex[], met: (t: TileIndex) => void, done: () => boolean): void => floodWays(readers, blocked, seen, queue, met, done);
   // Home's side first: every dwarf it meets keeps its way.
   flood(Array.from(starts), (t) => { for (const id of want.get(t) ?? []) waiting.delete(id); }, () => waiting.size === 0);
   if (waiting.size === 0) return null;
@@ -195,6 +184,68 @@ export function sealedBy(readers: ReaderSet, placed: readonly TileIndex[]): Seal
   const ids = left.filter((id) => !outside.has(id));
   const out = left.filter((id) => outside.has(id) && combat?.onDuty(id) !== true);
   return ids.length === 0 && out.length === 0 ? null : { ids, out, home: home.kind };
+}
+
+/**
+ * The room `placed` shuts off once built, and a tile of it: the first zone (by id) with ground home reaches now
+ * and none it would reach then, on the far side of the placed tiles. A side that runs to the open edge of the
+ * map is no room, and a zone that keeps some of its ground is not shut off. Null for none.
+ */
+export function roomShutBy(readers: ReaderSet, placed: readonly TileIndex[]): { readonly zone: EntityId; readonly tile: TileIndex } | null {
+  if (!mayPart(readers, placed)) return null;
+  const { pathing } = readers;
+  const home = homeOf(readers);
+  if (home === null) return null;
+  const buildings = readers.of<BuildingsReader>('14');
+  const blocked = withPlanned(readers, placed);
+  const starts = homeTiles(readers, home.footprint, blocked);
+  const homeSide = new Set(Array.from(starts, (t) => pathing.labelOf(t, 'walker')).filter((l) => l !== 0));
+  const reachedNow = (t: TileIndex): boolean => pathing.passable(t, 'walker') && homeSide.has(pathing.labelOf(t, 'walker'));
+  const rim = new Set(placed.filter(reachedNow).flatMap((t) => pathing.edges(t, 'walker').map(([to]) => to)).filter((t) => !blocked.has(t) && !starts.has(t)));
+  const seen = new Set<TileIndex>(starts);
+  floodWays(readers, blocked, seen, Array.from(starts), (t) => { rim.delete(t); }, () => rim.size === 0);
+  if (rim.size === 0) return null;
+  const cut = new Set<TileIndex>(rim);
+  let edge = false;
+  floodWays(readers, blocked, cut, Array.from(rim), (t) => { edge ||= atOpenEdge(readers, t); }, () => edge);
+  if (edge) return null;
+  const zones = new Set(Array.from(cut).flatMap((t) => buildings.zonesAt(t)));
+  for (const zone of Array.from(zones).sort((a, b) => a - b)) {
+    const ground = (buildings.zone(zone)?.tiles ?? []).filter((t) => !blocked.has(t) && reachedNow(t));
+    if (ground.length > 0 && ground.every((t) => cut.has(t))) return { zone, tile: ground[0] as TileIndex };
+  }
+  return null;
+}
+
+/** Walk on from `queue` over the walker's steps without the blocked tiles, marking `seen`, until `done`. */
+function floodWays(readers: ReaderSet, blocked: ReadonlySet<TileIndex>, seen: Set<TileIndex>, queue: TileIndex[], met: (t: TileIndex) => void, done: () => boolean): void {
+  for (const t of queue) met(t);
+  for (let k = 0; k < queue.length && !done(); k += 1) {
+    const from = queue[k] as TileIndex;
+    for (const [to] of readers.pathing.edges(from, 'walker')) {
+      if (seen.has(to) || blocked.has(to) || cutsCorner(readers, from, to, blocked)) continue;
+      seen.add(to);
+      queue.push(to);
+      met(to);
+    }
+  }
+}
+
+/** 14 § Burial: whether a dwarf can come to stand beside a coffin; `reached` says it of a tile. */
+export function coffinReached(readers: ReaderSet, id: EntityId, reached: (tile: TileIndex) => boolean): boolean {
+  const none = new Set<TileIndex>();
+  return readers.of<BuildingsReader>('14').get(id)?.footprint.some((t) => besides(readers, t, none).some(reached)) === true;
+}
+
+/** 03 § Blasting, a stair broken (`StairsBlown`): whether nothing else joins its two ends, on tiles the player knows. */
+export function stairsCut(readers: ReaderSet, event: Readonly<Record<string, unknown>>): boolean {
+  const { map, pathing } = readers;
+  const foot = Number(event['foot'] ?? -1);
+  if (foot < 0 || (map.flagsAt(Number(event['tile'])) & TileFlag.Discovered) === 0) return false;
+  const label = (t: TileIndex): number => pathing.passable(t, 'walker') ? pathing.labelOf(t, 'walker') : 0;
+  const below = label(foot);
+  const above = new Set((event['heads'] as readonly TileIndex[]).map(label).filter((l) => l !== 0));
+  return below !== 0 && above.size > 0 && !above.has(below);
 }
 
 /** The walkable tiles beside `at` on its level that no blocked tile covers. */

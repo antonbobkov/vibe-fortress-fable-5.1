@@ -30,7 +30,6 @@ export interface UiState {
    * `WALK_HINT_ERRANDS` of each, oldest first (`hint_walk_beds`, `hint_walk_food`).
    */
   hintWalks: { beds: number[]; food: number[] };
-  workshopIdleNotes: number[];
   /** The first dangerous arrival has been announced (and paused the game, once per fortress). */
   wildlifeAlerted: boolean;
   /** First deepsilver vein discovery unlocks the Deep gauge. */
@@ -39,6 +38,10 @@ export interface UiState {
   miasmaAdvised: boolean;
   /** The fortress has admitted a patient (17's `PatientAdmitted`): the hospital's standing alert holds from then. */
   patientSeen: boolean;
+  /** 21 § Player-facing behavior: the waves so far when the hall's wealth last stood at the mark they set, 0 for never. */
+  wealthStood: number;
+  /** 18 § Player-facing behavior, The hall lies open: whether the Hearth alert's doors could shut the hall when it was last looked at; null before the first look. */
+  hallShut: boolean | null;
   /** Outdoor water froze or thawed (04's `TileFrozen`, `TileThawed`) since the last spring line, which then says the river runs again (06). */
   waterFroze: boolean;
   /** A farm of the fortress has borne (07's `CropHarvested`): from then the surplus rot note may say to farm less (24 § Announcements). */
@@ -72,11 +75,12 @@ export interface SavedUiState {
   readonly hintBareSince: readonly [number, number][];
   readonly hintUnreachableSince?: readonly [number, number][];
   readonly hintWalks?: { readonly beds?: readonly number[]; readonly food?: readonly number[] };
-  readonly workshopIdleNotes?: readonly number[];
   readonly wildlifeAlerted?: boolean;
   readonly deepFound?: boolean;
   readonly miasmaAdvised?: boolean;
   readonly patientSeen?: boolean;
+  readonly wealthStood?: number;
+  readonly hallShut?: boolean;
   readonly waterFroze?: boolean;
   readonly cropHarvested?: boolean;
   readonly verminTaken?: readonly VerminTaken[];
@@ -88,7 +92,7 @@ export interface SavedUiState {
 
 export function defaultUiState(z: number): UiState {
   return { camX: 0, camY: 0, z, zoom: 1, panel: null, sidebar: true, overlays: ['designations', 'zones'],
-    hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, workshopIdleNotes: [], wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, waterFroze: false, cropHarvested: false, verminTaken: [], drinkTold: null, foodTold: null, breaches: [], cursor: null, mark: null };
+    hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, wealthStood: 0, hallShut: null, waterFroze: false, cropHarvested: false, verminTaken: [], drinkTold: null, foodTold: null, breaches: [], cursor: null, mark: null };
 }
 
 /**
@@ -124,11 +128,12 @@ export function toSaved(ui: UiState, log: readonly LogLine[]): SavedUiState {
     hintBareSince: ui.hintBareSince.map(([id, tick]) => [id, tick]),
     ...(ui.hintUnreachableSince.length === 0 ? {} : { hintUnreachableSince: ui.hintUnreachableSince.map(([id, tick]): [number, number] => [id, tick]) }),
     ...(ui.hintWalks.beds.length === 0 && ui.hintWalks.food.length === 0 ? {} : { hintWalks: { beds: [...ui.hintWalks.beds], food: [...ui.hintWalks.food] } }),
-    ...(ui.workshopIdleNotes.length === 0 ? {} : { workshopIdleNotes: [...ui.workshopIdleNotes] }),
     ...(ui.wildlifeAlerted ? { wildlifeAlerted: true } : {}),
     deepFound: ui.deepFound,
     ...(ui.miasmaAdvised ? { miasmaAdvised: true } : {}),
     ...(ui.patientSeen ? { patientSeen: true } : {}),
+    ...(ui.wealthStood === 0 ? {} : { wealthStood: ui.wealthStood }),
+    ...(ui.hallShut === null ? {} : { hallShut: ui.hallShut }),
     ...(ui.waterFroze ? { waterFroze: true } : {}),
     ...(ui.cropHarvested ? { cropHarvested: true } : {}),
     ...(ui.verminTaken.length === 0 ? {} : { verminTaken: ui.verminTaken.map((t) => ({ ...t, by: [...t.by] })) }),
@@ -161,11 +166,12 @@ export function fromSaved(ui: UiState, saved: SavedUiState): LogLine[] {
   ui.hintUnreachableSince = (saved.hintUnreachableSince ?? []).map(([id, tick]) => [id, tick]);
   const walks = (list: readonly number[] | undefined): number[] => Array.isArray(list) ? list.filter((n) => typeof n === 'number' && Number.isFinite(n)) : [];
   ui.hintWalks = { beds: walks(saved.hintWalks?.beds), food: walks(saved.hintWalks?.food) };
-  ui.workshopIdleNotes = [...(saved.workshopIdleNotes ?? [])];
   ui.wildlifeAlerted = saved.wildlifeAlerted === true;
   ui.deepFound = saved.deepFound ?? false;
   ui.miasmaAdvised = saved.miasmaAdvised === true;
   ui.patientSeen = saved.patientSeen === true;
+  ui.wealthStood = Number.isInteger(saved.wealthStood) ? saved.wealthStood as number : 0;
+  ui.hallShut = typeof saved.hallShut === 'boolean' ? saved.hallShut : null;
   ui.waterFroze = saved.waterFroze === true;
   ui.cropHarvested = saved.cropHarvested === true;
   ui.verminTaken = (saved.verminTaken ?? []).map((t) => ({ species: t.species, by: [...t.by], n: t.n }));

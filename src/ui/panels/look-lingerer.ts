@@ -82,7 +82,9 @@ function graveWords(env: Env, l: Lingering): string {
 function deathWords(env: Env, l: Lingering): string {
   const { registry, strings } = env;
   const killer = l.killerName === undefined && l.killerSpecies === undefined ? '' : killerWords(strings, registry, l.killerName, l.killerSpecies);
-  const own = deathLineKey(strings, l.cause, killer)?.replace('announce.died', 'ui.look.lingerer.died');
+  // 16 § Kills and loot: a dwarf kills a dwarf of the hall by mistake alone.
+  const mistake = l.cause === 'killed' && l.killerSpecies === registry.table('creatures').index('dwarf');
+  const own = mistake ? 'ui.look.lingerer.died.mistake' : deathLineKey(strings, l.cause, killer)?.replace('announce.died', 'ui.look.lingerer.died');
   return strings.get(own !== undefined && strings.has(own) ? own : 'ui.look.lingerer.died', { killer, date: formatDate(l.diedTick) });
 }
 

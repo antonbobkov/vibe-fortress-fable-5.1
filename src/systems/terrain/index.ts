@@ -14,7 +14,7 @@ import type { EventType } from '@core/event-types';
 import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
 import { BaseSystem, type InitContext, type TickContext } from '@core/system';
-import { Designation } from '@core/map3d';
+import { Designation, TileFlag } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
 import { ARTIFACT_STREAMS } from '@systems/items/artifacts';
@@ -32,7 +32,7 @@ import { TerrainFacts } from './facts';
 import { TerrainProducer } from './producer';
 import { copyMere, makeReader, type TerrainReader } from './reader';
 import { wagonTileOf } from './shore';
-import { cutsUnderBuilding, precondition } from './rules/transitions';
+import { cutsUnderBuilding, precondition, SEEN_DESIGNATIONS } from './rules/transitions';
 import type { BarrowState, Engraving, TerrainStateV1, VaultState } from './state';
 import type { BarrowRecord } from './generate/barrows';
 import type { MereRecord } from './generate/mere';
@@ -199,10 +199,10 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     // material; `CavernBreached` as an alert; `DeepsilverMined` first occurrence as a
     // danger-severity announcement that pauses; `ConstructionCollapsed` as an alert."
     ctx.register.announcement('VeinFound', { severity: 'note', stringKey: 'announce.vein_found' });
-    // § Discovery: a cavern seen beside a dig that no walker can cross into is a note; it is an alert
-    // when it opens, then or later (`CavernOpened`).
-    ctx.register.announcement('CavernBreached', { severity: 'note', stringKey: 'announce.cavern_seen', oneOf: { field: 'open', values: [false] } });
-    ctx.register.announcement('CavernBreached', { severity: 'alert', stringKey: 'announce.cavern_breached' });
+    // § Discovery: the first sight of a cavern is an alert with a line of wonder (T-1637), whether a walker
+    // can cross into it or not; one that opens later has a plainer line (`CavernOpened`).
+    ctx.register.announcement('CavernBreached', { severity: 'alert', stringKey: 'announce.cavern_first.shut', oneOf: { field: 'open', values: [false] } });
+    ctx.register.announcement('CavernBreached', { severity: 'alert', stringKey: 'announce.cavern_first.open' });
     ctx.register.announcement('CavernOpened', { severity: 'alert', stringKey: 'announce.cavern_breached' });
     ctx.register.announcement('DeepsilverMined', { severity: 'danger', stringKey: 'announce.deepsilver_mined', once: true });
     ctx.register.announcement('ConstructionCollapsed', { severity: 'alert', stringKey: 'announce.construction_collapsed' });
@@ -215,6 +215,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     ctx.register.announcement('Blasted', { severity: 'note', stringKey: 'announce.blasted', oneOf: { field: 'cause', values: ['charge'] } });
     // § Blasting, the hazards: powder or a charge set off by fire or heat, and a charge that water reached.
     ctx.register.announcement('Blasted', { severity: 'alert', stringKey: 'announce.powder_ignited', oneOf: { field: 'cause', values: ['fire'] } });
+    // § Blasting, a stair broken: told when nothing else joins its two ends.
+    ctx.register.announcement('StairsBlown', { severity: 'alert', stringKey: 'announce.stairs_blown' });
     ctx.register.announcement('ChargeDrowned', { severity: 'alert', stringKey: 'announce.charge_drowned' });
     // `03` § Sealed vaults: a vault's wardstone seen, its carving read (by kind), and its opening (by kind).
     ctx.register.announcement('VaultFound', { severity: 'note', stringKey: 'announce.vault_found' });
@@ -563,6 +565,10 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     this.specValue = state.spec;
     this.pendingMoves = (state.pendingMoves ?? []).map((m) => [m[0], m[1], m[2]] as const);
     if (this.producer !== null) this.producer.current = state.producerCurrent === true;
+    // § Discovery: an older save may hold a tree or a plant marked on a tile nobody has seen; its job goes with the mark.
+    for (const tile of core.designated.slice()) {
+      if (SEEN_DESIGNATIONS.includes(core.host.map.designationAt(tile)) && !core.host.map.hasFlag(tile, TileFlag.Discovered)) core.clearDesignation(tile);
+    }
     this.rng?.setState(state.rng);
   }
 

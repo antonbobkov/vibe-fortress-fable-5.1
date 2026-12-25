@@ -266,7 +266,7 @@ export const COMMAND_FIELDS: Readonly<Record<CommandType, string>> = Object.free
   SetStockpileCellar: "zoneId, on",
   SetStockpileArtifacts: "zoneId, artifacts",
   ReturnGraveGood: "itemId, cancel?",
-  PlaceBuilding: "buildingType, origin, orientation, materialChoice, priority, width?, height?",
+  PlaceBuilding: "buildingType, origin, orientation, materialChoice, priority, width?, height?, cageId?",
   CancelBuilding: "buildingId",
   DeconstructBuilding: "buildingId",
   SetBuildingPriority: "buildingId, priority",

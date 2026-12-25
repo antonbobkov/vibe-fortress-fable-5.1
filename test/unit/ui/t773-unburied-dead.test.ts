@@ -55,8 +55,8 @@ describe('T-773 the unburied dead say how many coffins are missing', () => {
     const { corpses, died } = threeDead(w);
     const log = announcer(w);
     const oldest = w.readers.of<ItemsReader>('13').tileOf(corpses[0]!);
-    // Not yet: no body has lain unburied past UNBURIED_DAYS.
-    expect(log.unburiedAlert(w.readers, died + UNBURIED_DAYS * TICKS_PER_DAY - 200)).toBeNull();
+    // T-1643: with too few coffins it is told the first morning, not after UNBURIED_DAYS, when the ghosts are up.
+    expect(announcer(w).unburiedAlert(w.readers, died + 200)?.line.text).toMatch(/^3 dead wait for burial and no coffin is free/);
     const day = died + UNBURIED_DAYS * TICKS_PER_DAY + 10;
     const none = log.unburiedAlert(w.readers, day);
     expect(none?.severity).toBe('alert');
@@ -72,6 +72,8 @@ describe('T-773 the unburied dead say how many coffins are missing', () => {
     w.build('coffin', w.index(42, 30, Z), 'granite');
     w.build('coffin', w.index(44, 30, Z), 'granite');
     expect(one).toBeGreaterThan(0);
+    // A coffin for each: the haulers have UNBURIED_DAYS to bring them.
+    expect(announcer(w).unburiedAlert(w.readers, died + UNBURIED_DAYS * TICKS_PER_DAY - 200)).toBeNull();
     const enough = log.unburiedAlert(w.readers, day + 2 * TICKS_PER_DAY);
     expect(lineText(enough!.line, strings)).toBe('! 3 dead wait for burial: 3 coffins are free.');
   });
@@ -102,7 +104,8 @@ describe('T-773 the unburied dead say how many coffins are missing', () => {
     const f = new FortressScreen(host, keymap, strings);
     const dayPassed = { type: 'DayPassed' } as unknown as GameEvent;
     f.onEvents([dayPassed]);
-    expect(f.log.lines.filter((l) => l.key === 'announce.unburied')).toHaveLength(0);
+    expect(f.log.lines.filter((l) => l.key === 'announce.unburied')).toHaveLength(1);
+    f.log.lines.length = 0;
     w.step((UNBURIED_DAYS + 1) * TICKS_PER_DAY);
     f.onEvents([dayPassed]);
     expect(f.log.lines.filter((l) => l.key === 'announce.unburied').map((l) => lineText(l, strings))).toEqual([

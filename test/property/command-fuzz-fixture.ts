@@ -193,6 +193,8 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
       return { type, cageId: cage };
     case 'UnlinkMechanism':
       return { type, sourceId: b.byType('lever')[0], targetId: b.byType('door')[0] };
+    case 'SetDoorMode':
+      return { type, buildingId: b.byType('door')[0], mode: 'locked' };
     case 'SetHatchMode':
       return { type, buildingId: b.byType('hatch')[0], mode: 'open' };
     case 'ReleaseCage':
@@ -262,6 +264,7 @@ const FIELDS: Record<string, string[]> = {
     'priority',
     'width',
     'height',
+    'cageId',
     'buildingId',
     'zoneType',
     'tiles',
@@ -349,6 +352,7 @@ const OWN: Record<string, string[]> = {
     'priority',
     'width',
     'height',
+    'cageId',
   ],
   CancelBuilding: ['buildingId'],
   DeconstructBuilding: ['buildingId'],

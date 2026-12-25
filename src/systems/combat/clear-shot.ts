@@ -5,7 +5,8 @@
  * creature of its own faction stands on the projectile's ray before the target, or up to
  * `HELD_SHOT_TILES_PAST` tiles behind it, where a miss would fly on into it, and shoots the
  * nearest other hostile it can reach with a clear line, or waits, unless it is careless this time:
- * below `CARELESS_SAFE_SKILL` in its shooting skill, one draw decides whether it fires through.
+ * below `CARELESS_SAFE_SKILL` in its shooting skill, one draw decides whether it fires through. Past one
+ * of its own who is in a melee it is never careless ({@link meleeOnLine}, T-1626).
  * A soldier on duty that waits steps aside to a tile with a clear line (`clearLineTile` in
  * `kiting.ts`). The line check itself draws nothing, so friendly fire after the shot stays real.
  */
@@ -54,24 +55,50 @@ function sparesGuests(ctx: TickContext, shooterId: EntityId): boolean {
 }
 
 /**
- * The first creature of the shooter's own faction (for a fortress shooter, any fortress creature, and with
- * `guests` one of a caravan at its depot: {@link sparesGuests}) that
- * stands on a tile of `ray` other than `targetTile`, which a miss passes over; 0 when there is none.
+ * The creatures of the shooter's own faction (for a fortress shooter, any fortress creature, and with
+ * `guests` those of a caravan at its depot: {@link sparesGuests}) that
+ * stand on a tile of `ray` other than `targetTile`, which a miss passes over, the nearest first.
  * `ray` is 16's projectile ray from the shooter toward the target and a little past it ({@link RayTo}).
  */
-export function allyOn(ctx: TickContext, shooterId: EntityId, targetTile: TileIndex, ray: readonly TileIndex[], guests = true): EntityId {
+function* alliesOn(ctx: TickContext, shooterId: EntityId, targetTile: TileIndex, ray: readonly TileIndex[], guests = true): Generator<{ id: EntityId; tile: TileIndex }> {
   const entities = ctx.world.entities;
   const faction = entities.get(shooterId, C.Creature)?.faction;
-  if (faction === undefined) return 0;
+  if (faction === undefined) return;
   for (const tile of ray) {
     if (tile === targetTile) continue;
     for (const id of ctx.readers.spatial.at(tile)) {
       if (id === shooterId || isBodiless(entities, id)) continue;
-      if (entities.get(id, C.Creature)?.faction === faction) return id;
-      if (guests && faction === 'fortress' && isGuest(entities, id) && sparesGuests(ctx, shooterId)) return id;
+      if (entities.get(id, C.Creature)?.faction === faction ||
+        (guests && faction === 'fortress' && isGuest(entities, id) && sparesGuests(ctx, shooterId))) yield { id, tile };
     }
   }
+}
+
+/** The first of {@link alliesOn}; 0 when there is none. */
+export function allyOn(ctx: TickContext, shooterId: EntityId, targetTile: TileIndex, ray: readonly TileIndex[], guests = true): EntityId {
+  for (const ally of alliesOn(ctx, shooterId, targetTile, ray, guests)) return ally.id;
   return 0;
+}
+
+/**
+ * § Held shot (T-1626): whether one of {@link alliesOn} is in a melee: the shooter's target, or a foe of its own on its
+ * feet, stands at arm's length of it. Nobody shoots carelessly past such a one.
+ */
+export function meleeOnLine(ctx: TickContext, shooterId: EntityId, target: EntityId, targetTile: TileIndex, ray: readonly TileIndex[],
+  isHostile: (a: EntityId, b: EntityId) => boolean): boolean {
+  const entities = ctx.world.entities;
+  const map = ctx.world.map;
+  const beside = (a: TileIndex, b: TileIndex): boolean =>
+    map.zOf(a) === map.zOf(b) && Math.max(Math.abs(map.xOf(a) - map.xOf(b)), Math.abs(map.yOf(a) - map.yOf(b))) <= 1;
+  for (const ally of alliesOn(ctx, shooterId, targetTile, ray)) {
+    if (beside(ally.tile, targetTile)) return true;
+    for (const id of ctx.readers.spatial.onLevel(ally.tile, 1, 'creature', 0)) {
+      const p = entities.get(id, C.Position);
+      if (id === target || p === undefined || !beside(ally.tile, map.index(p.x, p.y, p.z))) continue;
+      if (entities.get(id, C.Body)?.conscious !== false && isHostile(ally.id, id)) return true;
+    }
+  }
+  return false;
 }
 
 /** Whether {@link allyOn} finds one. */

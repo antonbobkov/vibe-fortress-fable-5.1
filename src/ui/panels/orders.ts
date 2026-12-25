@@ -29,7 +29,7 @@ import {
 } from '../constants';
 import { inputStep } from '../input-step';
 import { jobLabor, jobWait } from '../job-wait';
-import { alternativesName, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, lackItemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
+import { alternativesName, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, lackItemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
@@ -103,6 +103,24 @@ export function recipeFound(name: string, needle: string): boolean {
   if (needle === '') return true;
   const words = name.toLowerCase().replace(/[^a-z\s-]/g, '').replace(/[\s-]+/g, ' ').trim();
   return needle.includes(' ') ? ` ${words} `.includes(needle) : words.replace(/ /g, '').includes(needle);
+}
+
+/** Letters of a search in Add order before its note may call `hint_ore`: a first letter matches half the list. */
+const ORE_HINT_LETTERS = 3;
+
+/** Words a player types for what no recipe is named for (T-1643), and the outputs or inputs that they mean, by item category. */
+const FILTER_MEANS: Readonly<Record<string, { readonly side: 'outputs' | 'inputs'; readonly under: string }>> = Object.freeze({
+  beer: { side: 'outputs', under: 'drink' }, ale: { side: 'outputs', under: 'drink' }, food: { side: 'outputs', under: 'food/meal' },
+  plant: { side: 'inputs', under: 'food/plant' }, plants: { side: 'inputs', under: 'food/plant' }, crop: { side: 'inputs', under: 'food/plant' }, crops: { side: 'inputs', under: 'food/plant' },
+});
+
+/** Whether the filter is a word for what this recipe makes or takes ("beer", "food", "plant"). */
+function meansRecipe(ctx: PanelContext, recipe: RecipeRow, needle: string): boolean {
+  const means = FILTER_MEANS[needle.trim()];
+  if (means === undefined) return false;
+  const table = ctx.registry.table<{ id: string; category?: string }>('items');
+  const ids = means.side === 'outputs' ? recipe.outputs.map((o) => o.item) : recipe.inputs.flatMap((i) => i.match.split('|'));
+  return ids.some((id) => { const c = table.byId(id)?.category ?? ''; return c === means.under || c.startsWith(`${means.under}/`); });
 }
 
 /** The "Add order" picker's state (`ui-screens/panels.md` § Add order). */
@@ -247,6 +265,8 @@ export class OrdersPanel {
   workshopId: EntityId = 0;
   /** Recipe ids ordered through the picker, newest first. */
   recent: string[] = [];
+  /** The Add order search has said that ore is needed (`hint_ore`). */
+  oreWanted = false;
   /** Finished once orders, newest first. */
   finished: FinishedOrder[] = [];
   /**
@@ -407,7 +427,7 @@ export class OrdersPanel {
 
   private pickerRowsNow(ctx: PanelContext): PickerRow[] {
     const needle = this.picker.filter;
-    const match = (r: RecipeRow): boolean => recipeFound(r.name, needle);
+    const match = (r: RecipeRow): boolean => recipeFound(r.name, needle) || meansRecipe(ctx, r, needle);
     // Within a filter's matches: what a built workshop can make now, then what lacks an input, then what has no workshop.
     const ranked = (rows: RecipeRow[]): RecipeRow[] => (needle === '' ? rows
       : rows.map((r, k) => ({ r, k, rank: this.rank(ctx, r) })).sort((a, b) => a.rank - b.rank || a.k - b.k).map((x) => x.r));
@@ -567,6 +587,17 @@ export class OrdersPanel {
     if (rank === 0 || reader === null || this.makeable(ctx, recipe)) return '';
     const where = this.picker.fixed ? [this.picker.workshopId] : this.workshopsOfType(ctx, recipe.workshop);
     return chainNote(ctx, recipe, this.runs(ctx, reader, recipe, where[0] as EntityId).reason);
+  }
+
+  /** `hint_ore` (24 § Hints): whether a typed search has highlighted a recipe whose note says that ore is needed. */
+  private oreAsked(ctx: PanelContext, recipe: RecipeRow | null | undefined): boolean {
+    if (recipe === null || recipe === undefined || this.picker.filter.trim().length < ORE_HINT_LETTERS) return false;
+    return new RegExp(`\\b${itemName(ctx.registry, ctx.strings, 'ore')}\\b`).test(this.pickerWait(ctx, recipe));
+  }
+
+  /** Kept at each drawing of the picker, for the screen to show the hint after it. */
+  noteOre(ctx: PanelContext, recipe: RecipeRow | null | undefined): void {
+    if (!this.oreWanted && this.oreAsked(ctx, recipe)) this.oreWanted = true;
   }
 
   /**
@@ -1708,6 +1739,7 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
       : panel.whereName(ctx, p.workshopId, recipe), valueCols, 0)] as const));
   const bottom = fields.length + 2 + [...values.values()].reduce((n, lines) => n + lines.length - 1, 0);
   const rows = panel.pickerRows(ctx);
+  panel.noteOre(ctx, recipe);
   // Opened from a workshop, what every `○` recipe listed lacks alike is said once above the list, as the
   // Workshop panel says it; the list from every workshop mixes their inputs and keeps each row's note.
   const reader = panel.reader(ctx);
@@ -1931,9 +1963,13 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
         const step = (sign: number) => (): void => panel.adjust(ctx, sign * (ctx.shiftClick() ? ORDER_COUNT_BIG_STEP : 1));
         captionButtons(s, col + n + used + 1, row + 2, strings.get('ui.orders.count_help'), [[step(1), step(-1)]], { fg: t.dim, width: width - n - used - 1 });
       } else label(s, col, row + 2, strings.get('ui.orders.slab_for', { name: buildings(ctx)?.deadName(dead) ?? '' }), { width, keys: false });
+      const mode = strings.get('ui.orders.mode_action', { mode: strings.get(`ui.orders.mode.${order.mode}`) });
+      const priority = strings.get('ui.orders.priority', { n: order.priority });
+      // Beside "keep in stock" a narrow panel has no room to say which end is first.
+      const room = dead === 0 ? width - mode.length - 2 : width;
       actionRow(s, col, row + 3, width, [
-        ...(dead === 0 ? [{ text: strings.get('ui.orders.mode_action', { mode: strings.get(`ui.orders.mode.${order.mode}`) }), run: () => panel.toggleMode(ctx) }] : []),
-        { text: strings.get('ui.orders.priority', { n: order.priority }), run: () => panel.nextPriority(ctx) },
+        ...(dead === 0 ? [{ text: mode, run: () => panel.toggleMode(ctx) }] : []),
+        { text: room >= priority.length ? priority : strings.get('ui.orders.priority_short', { n: order.priority }), run: () => panel.nextPriority(ctx) },
       ]);
       const transform = reader.recipe(order.recipe)?.transform === true;
       actionRow(s, col, row + 4, width, [

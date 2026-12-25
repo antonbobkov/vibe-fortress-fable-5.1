@@ -118,6 +118,8 @@ export interface BuildingsReader {
   ancestorTier(): number | null;
   /** The creature held in a cage building, or 0. */
   cageOccupant(id: EntityId): EntityId;
+  /** The cage items that planned Cages were ordered with, each by its creature (14 § Cages). */
+  pledgedCages(): readonly EntityId[];
   /** The tile a building's container contents lie on (the wagon), or -1. */
   holderTile(id: EntityId): TileIndex;
   /** The wagon, or 0. */
@@ -302,6 +304,7 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     deadIn: (zoneId) => remembered?.deadIn(zoneId) ?? 0,
     ancestorTier: () => remembered?.ancestorTier() ?? null,
     cageOccupant: (id) => (buildings.get(id)?.settings['occupantId'] as number | undefined) ?? 0,
+    pledgedCages: () => buildings.pledgedCages(),
     holderTile: (id) => buildings.holderTile(id),
     wagon: () => buildings.byType('wagon')[0] ?? 0,
     ghost: (typeId, origin, orientation, width, height, planned, material) => buildings.ghost(typeId, origin, orientation, width, height, planned, material),

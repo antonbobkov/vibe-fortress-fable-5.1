@@ -157,7 +157,8 @@ describe('T-625 a breach is marked and placed', () => {
     f.onEvents([{ type: 'CavernBreached', cavern: 1, tile } as unknown as GameEvent]);
     expect(ui.breaches).toEqual([[1, tile]]);
     expect(ui.mark).toEqual({ x: 30, y: 25, z: Z - 2 });
-    // The mark is drawn as the cursor on its own level only, and the cursor wins over it.
+    // The mark is drawn as the cursor on its own level only, and the cursor wins over it (T-1637: the view goes there).
+    ui.z = Z;
     expect(shownCursor(ui)).toBeNull();
     ui.z = Z - 2;
     expect(shownCursor(ui)).toEqual({ x: 30, y: 25 });

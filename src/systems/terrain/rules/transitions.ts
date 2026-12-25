@@ -58,6 +58,9 @@ export interface TileChange {
 export const WEB_ITEM = 'thread';
 export const WEB_MATERIAL = 'silk_web';
 
+/** `03` § Discovery: marks for something seen, a tree or a plant: they take no undiscovered tile. Every other is taken blind there. */
+export const SEEN_DESIGNATIONS: readonly Designation[] = [Designation.Chop, Designation.Gather];
+
 /** The designation kinds 03 owns (`harvest` is 07's `DesignateHarvest`). */
 export const TERRAIN_DESIGNATIONS: readonly Designation[] = [
   Designation.Dig,

@@ -11,14 +11,23 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
-| T-1623 | [Wild animals still kill in an unarmed hall at peril 0, and two may come in one month](work/T-1623-wildlife-at-peril-0.md) | [T-1574](archive/tasks/T-1574-monster-measurements.md) | — | open |
-| T-1626 | [Archers of little skill shot about half of our own dead in a siege, and nothing says so](work/T-1626-green-archers-in-a-melee.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
-| T-1627 | [A raised comrade is fought under the dead man's name, so the log reads as murder](work/T-1627-risen-comrade-fought-under-his-name.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
-| T-1628 | [Every blast reads "A blast has torn open the rock.", and a keg may be carried past a fire without a warning](work/T-1628-blast-lines-name-no-place.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
-| T-1629 | [Seven die of infection in the weeks after a siege, and only the Jobs panel knows why](work/T-1629-wounded-wait-for-a-medic-on-duty.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
 | T-1630 | [33 warriors fight from one tile of a gateway, so a narrow gate is no defence](work/T-1630-a-horde-in-one-tile-of-a-gateway.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
-| T-1631 | [What to do with a full cage is hard to find, and a caged captain keeps the artifact unsaid](work/T-1631-after-the-cage-trap.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
-| T-1632 | [A raid shut out of a tundra hall in a cold snap freezes, and nothing says it was the frost](work/T-1632-the-cold-that-wins-a-raid.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
-| T-1633 | [Small lines about a war that mislead](work/T-1633-small-lines-43.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
+| T-1642 | [An aim for the weeks when a new hall has none](work/T-1642-an-aim-for-the-first-winter.md) | [play-test 42](../reports/audits/2026-12-25-playtest-42.md) | — | open |
+| T-1644 | [The hall's own raids: a party sent to a far place, a fight on a small map, loot, a tale](work/T-1644-dwarf-raids.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
+| T-1645 | [Wave 0: a second, small map runs the same fight beside the hall, or the simpler way is taken](work/T-1645-raids-small-map-spike.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
+| T-1646 | [System 27: the places of a region, their names, and how the hall learns of them](work/T-1646-raids-places-and-knowledge.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
+| T-1647 | [Mock-ups of the far map, the panel, the send screen and the tale viewer](work/T-1647-raids-mockups.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
+| T-1648 | [The order, the muster, the road, and the way home](work/T-1648-raids-order-and-road.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1646 | blocked (T-1646) |
+| T-1649 | [The fight on the small map: the cave, sneak and storm, the turn-back order](work/T-1649-raids-fight-in-a-cave.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1645, T-1646 | blocked (T-1645, T-1646) |
+| T-1650 | [What comes home, and what it costs](work/T-1650-raids-loot-and-cost.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1648, T-1649 | blocked (T-1648, T-1649) |
+| T-1651 | [The sealed result, the written tale, and watching the fight](work/T-1651-raids-tale.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1649 | blocked (T-1649) |
+| T-1652 | [The estimate: twelve trial fights while the screen is open](work/T-1652-raids-estimate.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1649 | blocked (T-1649) |
+| T-1653 | [Our raids: the panel, the far map, the send screen](work/T-1653-raids-panel.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1646, T-1648 | blocked (T-1646, T-1648) |
+| T-1654 | [Beast caves measured and played](work/T-1654-raids-wave-1-measured.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1650, T-1651, T-1652, T-1653 | blocked (T-1650, T-1651, T-1652, T-1653) |
+| T-1655 | [Wave 2: bandit and goblin camps, the taken, and the goblins' answer](work/T-1655-raids-camps-and-captives.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1654 | blocked (T-1654) |
+| T-1656 | [Wave 2: the grudge book](work/T-1656-raids-grudge-book.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1654 | blocked (T-1654) |
+| T-1657 | [Wave 3: old halls, barrow fields, lairs](work/T-1657-raids-old-halls-barrows-lairs.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1655 | blocked (T-1655) |
+| T-1658 | [Wave 4: goblin holds](work/T-1658-raids-goblin-holds.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1655 | blocked (T-1655) |
+| T-1659 | [Wave 5: steadings and groves](work/T-1659-raids-steadings-and-groves.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1655 | blocked (T-1655) |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

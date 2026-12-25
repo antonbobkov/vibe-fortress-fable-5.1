@@ -28,7 +28,7 @@ import type { MapView } from '@render/map-view';
 import { GlyphMapView } from '@render/map-view-glyph';
 import { nearestBeast } from '../beast-hunt';
 import { paintMapMarkCells } from '../map-marks-cells';
-import { AnnouncementLog, creatureWords, type Announced, type LogLine } from '../announcements';
+import { AnnouncementLog, creatureWords, missileWord, type Announced, type LogLine } from '../announcements';
 import { drinkNews, StockWatch } from '../drink-low';
 import { barrowDialog, barrowNotice, barrowOrders, graveGoodDialog, sparingBarrows } from '../barrows';
 import { creatureNameOf, hasOwnName } from '../creature-name';
@@ -60,7 +60,8 @@ import { drawThreatsPanel, ThreatsPanel } from '../panels/threats';
 import { CivilizationsPanel, drawCivilizationsPanel } from '../panels/civilizations';
 import { DepotPanel, depotGaps, drawDepotPanel } from '../panels/depot';
 import { C, ItemFlag } from '@core/components';
-import { blockedTiles, mayPart, sealedBy } from '../seal-check';
+import { CHARGE_POWDER, powderWayText, TRAP_POWDER } from '../powder-warning';
+import { blockedTiles, mayPart, roomShutBy, sealedBy } from '../seal-check';
 import { ShutOutWatch } from '../shut-out';
 import { openHallNews } from '../open-hall';
 import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
@@ -70,13 +71,13 @@ import { creatureGone, deathKiller, drawGoneView, itemGone, type GoneState, type
 import { BearerChoice, bearerFootText, drawBearerChoice, isArtifact } from '../panels/look-bearer';
 import { isSlab, SlabNameChoice, slabNameRows, slabState } from '../panels/slab';
 import { drawPastureChoice, moveAllGrazers, PastureChoice, pastureFootText, pastureGrazer } from '../panels/look-pasture';
-import type { ItemsReader } from '@systems/items';
+import type { ItemFilter, ItemsReader } from '@systems/items';
 import { drawLogPanel, drawLogStrip, filterLines, LogView, matchLines, type LogFilter } from '../panels/log';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
 import { markHoverPicture, markStatusRow1, speedText, statusDate, statusFields, statusRight, statusRow1, statusFieldSpacing, statusPanelStrip, statusShort, type Speed } from '../status';
 import { NotificationFeed } from '../graphical/feed';
 import { RaidBanner, type BannerScene } from '../graphical/banner';
-import { raidArrival } from '../raid-lines';
+import { raidArrival, raidOnMap } from '../raid-lines';
 import { Minimap, minimapLayout, type MinimapActions, type MinimapFrame } from '../graphical/minimap';
 import { CellsSaved, fitPanel, panelFit, recordsAt, type PanelRecords } from '../graphical/panel-over';
 import { drawStockBar, stockBarRect, stockEntries, underStockBar } from '../stock-bar';
@@ -238,6 +239,8 @@ export interface FortressHost {
    * (24 § The minimap and the level gauge: above 1 the minimap keeps its size); absent, 1.
    */
   interfaceScale?(): number;
+  /** Whether a page or a dialog lies over the fortress screen (the labor manager, a question); absent, none does. */
+  covered?(): boolean;
   /** The layout of the last composed frame. */
   layout(): Layout;
   /** 03's precondition for designating a tile. */
@@ -297,6 +300,9 @@ export function groundBelow(map: MapReader, tile: TileIndex): number | null {
   }
   return null;
 }
+
+/** The powder an order takes from stock, and how many units of it. */
+interface PowderOrder { readonly filter: ItemFilter; readonly count: number }
 
 export class FortressScreen implements Screen {
   readonly id = 'fortress' as const;
@@ -395,9 +401,13 @@ export class FortressScreen implements Screen {
   private readonly shutOut = new ShutOutWatch();
   /** What the build tool's placement would shut in or out, for the status row; looked at anew when the placement changes, and each `SEAL_PREVIEW_TICKS`. */
   private sealPreview: { key: string; text: string } = { key: '', text: '' };
-  /** The status row shows a {@link sealPreview} in words now. */
+  /** The fire that the powder for a blast trap or a charge under the pointer would pass; kept as {@link sealPreview} is. */
+  private powderPreview: { key: string; text: string } = { key: '', text: '' };
+  /** The status row shows a {@link sealPreview} or a {@link powderPreview} in words now. */
   private sealShown = false;
   private flashUntil = 0;
+  /** The refusals already told of the orders one key press gives, while it gives them; null between presses. */
+  private refusedInPress: Set<string> | null = null;
   private message: { text: string; until: number; alert: boolean } | null = null;
   /** A refused station or patrol tile put its notice up; the pointer moving takes it down so the prompt returns. */
   private pickRefused = false;
@@ -614,6 +624,7 @@ export class FortressScreen implements Screen {
     const readers = this.host.readers;
     const arrivals = new Map<string, { line: LogLine; count: number; plural: string }>();
     const merges = new Map<EntityId, EntityId>();
+    const refused = this.refusedInPress ?? new Set<string>();
     for (const event of events) {
       this.orders.onEvent(event);
       this.noteLookEnd(event);
@@ -629,6 +640,10 @@ export class FortressScreen implements Screen {
         const e = event as unknown as { reason: string; command?: Command };
         if (e.command?.type === 'PlaceBuilding') this.build.clearPlacement();
         const reason = rejectionText(this.ctx, e.command, String(e.reason));
+        // An order given to a group of jobs is one order: one line for each reason, however many it is refused for.
+        const told = `${e.command?.type ?? ''}:${reason}`;
+        if (refused.has(told)) continue;
+        refused.add(told);
         const text = this.strings.get('ui.status.rejected', { reason });
         this.notice(text);
         this.log.append('alert', text, readers.calendar.tick, commandFocus(readers, e.command));
@@ -660,7 +675,7 @@ export class FortressScreen implements Screen {
       const blows = event.type !== 'AttackResolved' || this.settings.combatLog === 'all' || (this.settings.combatLog === 'hits only' && event['outcome'] === 'hit');
       const lines = !blows ? []
         : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick, this.ui.cropHarvested), this.log.foodOrderAlert(readers, readers.calendar.tick, this.ui), this.log.unburiedAlert(readers, readers.calendar.tick),
-          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick)]
+          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick)]
         : event.type === 'HourPassed' ? [this.log.announce(event, readers, readers.calendar.tick), this.drinkLine()]
         : [this.log.announce(event, readers, readers.calendar.tick)];
       for (const done of fight === null ? lines : [fight]) {
@@ -672,6 +687,7 @@ export class FortressScreen implements Screen {
           this.ui.breaches = breaches.sort((a, b) => a[0] - b[0]);
           this.markTile(event['tile']);
         }
+        this.greatMoment(event, done);
         if (event.type === 'AnimalSpawned' && done.severity === 'alert') {
           const row = this.host.registry.table<{ id: string; name: string; plural?: string }>('creatures').byId(species);
           arrivals.set(species, { line: done.line, count: 1, plural: row === undefined ? pluralName(species.replace(/_/g, ' ')) : speciesPlural(row) });
@@ -702,9 +718,10 @@ export class FortressScreen implements Screen {
     // 24 § Announcements and the log, Shut outside: read once the batch is over, when the labels know of every lock.
     const shut = this.shutOut.check(events, readers);
     const line = shut === null ? null : this.log.shutOutAlert(readers, shut, readers.calendar.tick);
-    // 18 § Player-facing behavior, The hall lies open: asked once as the Hearth alert is raised or a raid is announced under it.
-    const open = openHallNews(events, readers);
-    if (open !== null) this.log.openHallAlert(readers, open, readers.calendar.tick);
+    // 18 § Player-facing behavior, The hall lies open: asked once as the Hearth alert is raised or a raid is announced under it,
+    // as the first Lock on alert door is set, and as a dig opens a hall that could be shut.
+    const open = openHallNews(events, readers, this.ui);
+    if (open !== null) this.log.openHallAlert(readers, open.open, readers.calendar.tick, open.says);
     if (line !== null || open !== null) {
       this.flashUntil = this.host.now() + ALERT_FLASH_MS;
       if (this.settings.autoPauseAlert) this.host.setSpeed(0);
@@ -712,6 +729,32 @@ export class FortressScreen implements Screen {
     // T-684: a line naming a stack that merged names the stack it joined.
     if (merges.size > 0) this.log.followMerges(merges);
     this.hints.onEvents(events, readers, this.hintsOn);
+  }
+
+  /**
+   * 24 § Announcements and the log, The great moments (T-1637): the first sight of a cavern pauses, holds its
+   * line and takes the view there; the midwinter feast slows the game to normal speed and takes the view to
+   * the hall. Either pauses or slows while one of the auto-pause settings is on, and the view stays where it is
+   * for a player in the middle of something ({@link occupied}).
+   */
+  private greatMoment(event: GameEvent, done: Announced): void {
+    if (event.type !== 'CavernBreached' && event.type !== 'MidwinterFeast') return;
+    if (this.settings.autoPauseDanger || this.settings.autoPauseAlert) {
+      if (event.type === 'CavernBreached') {
+        this.pinned = done.line;
+        this.host.setSpeed(0);
+      } else if (this.host.speed() > 1) this.host.setSpeed(1);
+    }
+    if (done.focus !== undefined && !this.occupied()) this.focusLine(done.focus);
+  }
+
+  /** The player is in the middle of something the view must not be taken from: a panel, a page or a tool open, a drag, a creature followed, or a fight. */
+  private occupied(): boolean {
+    if ((this.ui.panel !== null && this.ui.sidebar) || this.host.covered?.() === true) return true;
+    if (this.toolActive || this.picking() || this.erasing || this.lookFollow || this.selection !== null) return true;
+    if (this.dragging || this.selecting !== null || this.middle !== null || this.pressPan !== null || this.pressSelect !== null || this.scrollDrag !== null) return true;
+    const readers = this.host.readers;
+    return raidOnMap(readers) || this.fights.open(readers, readers.calendar.tick, this.log.lastBlow);
   }
 
   /** 24 § Announcements and the log, Drink runs low: the drink line when it is news this hour, else null. */
@@ -1100,6 +1143,10 @@ export class FortressScreen implements Screen {
   private drawScreen(surface: Surface): void {
     this.ensureRegistered();
     this.noteStudyList();
+    if (this.orders.oreWanted) {
+      this.orders.oreWanted = false;
+      this.hints.showOre(this.host.readers, this.hintsOn);
+    }
     this.last = surface;
     this.landmarks.clear();
     // A turn, a zoom, a level or a centring moves the map under a still pointer: the hover is the tile under it now.
@@ -1910,7 +1957,8 @@ export class FortressScreen implements Screen {
       if (blocked !== null) return stock === '' ? s.get('ui.status.build_blocked', { tool: name, reason: blocked }) : s.get('ui.status.build_blocked_stock', { tool: name, reason: blocked, stock });
       // 14 § Placement: the placement shows what the builder will clear.
       const clears = ghost === null ? '' : this.clearsText(ghost.clears, ghost.fells.length);
-      const tool = [name, ghost === null ? '' : this.wouldSeal(ghost.tiles), clears].filter((part) => part !== '').join(' · ');
+      const powder = ghost === null ? '' : this.powderWay(this.trapPowder(), ghost.tiles[0]);
+      const tool = [name, ghost === null ? '' : this.wouldSeal(ghost.tiles), clears, powder].filter((part) => part !== '').join(' · ');
       if (stock !== '') return s.get('ui.status.build_stock', { tool, stock });
       return s.get(this.build.multi(this.ctx) ? 'ui.status.build_many' : 'ui.status.build', { tool });
     }
@@ -1947,7 +1995,12 @@ export class FortressScreen implements Screen {
         return s.get('ui.status.drag', { tool: name, w, h, n: w * h, priority });
       }
       if (this.tool.kind === 'traffic') return s.get('ui.status.tool_mode', { tool: name, mode: s.get(`ui.tool.traffic.${this.tool.traffic}`) });
-      return s.get('ui.status.tool', { tool: name, priority: priorityWithWord(s, this.tool.priority) });
+      const text = s.get('ui.status.tool', { tool: name, priority: priorityWithWord(s, this.tool.priority) });
+      // 24 § Input model, Powder past a fire: said of the tile under the pointer, where a charge can be laid.
+      const p = this.tool.kind === 'blast' ? this.aimPoint() : null;
+      const at = p === null ? undefined : this.chargeTile(p);
+      const powder = this.powderWay(this.chargePowder(), at);
+      return powder === '' ? text : `${powder} · ${text}`;
     }
     // 24 § Playground: the erase tool, armed or drawing its box.
     if (this.erasing) {
@@ -2761,7 +2814,8 @@ export class FortressScreen implements Screen {
     if (this.lookAt.kind === 'tile' && this.lookBack.length === 0) return;
     const id = Number(event['id'] ?? 0);
     if (event.type === 'CreatureDied' && this.watched(id)) {
-      this.lookEnds.set(id, { kind: 'died', cause: String(event['cause'] ?? ''), killer: deathKiller(this.strings, this.host.registry, event), tick: this.host.readers.calendar.tick, corpse: 0, ...(typeof event['untreated'] === 'string' ? { untreated: event['untreated'] } : {}) });
+      this.lookEnds.set(id, { kind: 'died', cause: String(event['cause'] ?? ''), killer: deathKiller(this.strings, this.host.registry, event), tick: this.host.readers.calendar.tick, corpse: 0, ...(typeof event['untreated'] === 'string' ? { untreated: event['untreated'] } : {}),
+        ...(typeof event['mistake'] === 'string' ? { missile: missileWord(this.strings, this.host.registry, event['mistake']) } : {}) });
     } else if (event.type === 'LaidToRest' && this.watched(id)) {
       this.lookEnds.set(id, { kind: 'rested', wish: String(event['wish'] ?? '') });
     } else if (event.type === 'CorpseCreated') {
@@ -3180,8 +3234,10 @@ export class FortressScreen implements Screen {
         const row = this.build.current(ctx);
         const sealed = row === undefined ? null : this.sealNotice(text, blockedTiles(row, ghost.tiles));
         if (sealed !== null) text = sealed;
+        const powder = this.powderNotice(this.trapPowder(), ghost.tiles[0]);
+        if (powder !== '') text = `${text} · ${powder}`;
         if (stock !== '') text = `${text} · ${stock}`;
-        this.notice(text, sealed !== null);
+        this.notice(text, sealed !== null || powder !== '');
         this.build.rememberPlacement(ghost.tiles, text);
       }
       this.host.submit(cmd);
@@ -3236,8 +3292,11 @@ export class FortressScreen implements Screen {
     const sealed = row === undefined || n === 0 ? null : this.sealNotice(text, blockedTiles(row, plan.ok));
     if (sealed !== null) text = sealed;
     const stock = this.stockText(0);
+    const passes = n === 0 ? undefined : plan.ok.find((tile) => this.powderWay(this.trapPowder(), tile) !== '');
+    const powder = this.powderNotice(this.trapPowder(), passes);
+    if (powder !== '') text = `${text} · ${powder}`;
     if (stock !== '') text = `${text} · ${stock}`;
-    this.notice(text, sealed !== null);
+    this.notice(text, sealed !== null || powder !== '');
     this.build.rememberPlacement(plan.ok, text);
     for (const c of commands) this.host.submit(c);
     return commands;
@@ -3247,12 +3306,19 @@ export class FortressScreen implements Screen {
    * 24 § Input model: the status row's words when the blocked tiles of a placement, once built, would
    * shut fortress dwarves away from the hall (the wagon with no hearth): "Coffin placed · seals 4
    * dwarves at (28,20,z28) from the hall", "Wall placed · shuts 3 dwarves out, at (52,40,z32)", also an
-   * alert in the log at the first such dwarf. Null when it shuts no one in or out.
+   * alert in the log at the first such dwarf. With no dwarf shut
+   * away, the room (a zone) it shuts off: "Coffin placed · shuts off Tomb #1 at (30,20,z28)". Null when it shuts none.
    */
   private sealNotice(text: string, blocked: readonly TileIndex[]): string | null {
     const readers = this.host.readers;
     const sealed = sealedBy(readers, blocked);
-    if (sealed === null) return null;
+    if (sealed === null) {
+      const room = roomShutBy(readers, blocked);
+      if (room === null) return null;
+      const line = this.strings.get('ui.build.shuts_room', { text, room: zoneName({ readers, strings: this.strings }, room.zone), ...readers.map.unpack(room.tile) });
+      this.log.append('alert', line, readers.calendar.tick, room.tile);
+      return line;
+    }
     let said = text;
     for (const [key, ids] of [['ui.build.seals', sealed.ids], ['ui.build.shuts_out', sealed.out]] as const) {
       const first = ids[0] === undefined ? undefined : readers.entities.get(ids[0], C.Position);
@@ -3267,7 +3333,7 @@ export class FortressScreen implements Screen {
 
   /**
    * 24 § Input model: what the tiles the build tool would place now would shut in or out once built, for
-   * the status row before the click: "seals 4 dwarves from the hall", "shuts 3 dwarves out"; '' for none.
+   * the status row before the click: "seals 4 dwarves from the hall", "shuts 3 dwarves out", "shuts off Tomb #1"; '' for none.
    * A look round the tiles comes first (`mayPart`), so the pointer on open ground costs no search of the map.
    */
   private wouldSeal(tiles: readonly TileIndex[]): string {
@@ -3278,7 +3344,8 @@ export class FortressScreen implements Screen {
     const key = `${row?.id ?? ''}:${blocked.length}:${blocked[0] ?? -1}:${blocked[blocked.length - 1] ?? -1}:${Math.floor(readers.calendar.tick / SEAL_PREVIEW_TICKS)}`;
     if (key !== this.sealPreview.key) {
       const sealed = mayPart(readers, blocked) ? sealedBy(readers, blocked) : null;
-      const parts = sealed === null ? [] : [
+      const room = sealed === null ? roomShutBy(readers, blocked) : null;
+      const parts = sealed === null ? (room === null ? [] : [this.strings.get('ui.build.would_shut_room', { room: zoneName({ readers, strings: this.strings }, room.zone) })]) : [
         ...(sealed.ids.length === 0 ? [] : [this.strings.get('ui.build.would_seal', { n: sealed.ids.length, home: this.strings.get(`ui.build.seals.${sealed.home}`) })]),
         ...(sealed.out.length === 0 ? [] : [this.strings.get('ui.build.would_shut_out', { n: sealed.out.length })]),
       ];
@@ -3286,6 +3353,45 @@ export class FortressScreen implements Screen {
     }
     if (this.sealPreview.text !== '') this.sealShown = true;
     return this.sealPreview.text;
+  }
+
+  /** What the build tool's building is loaded with, when it is a blast trap: a keg or a cask. */
+  private trapPowder(): PowderOrder | undefined {
+    return this.build.current(this.ctx)?.tags.includes('trap:blast') === true ? { filter: TRAP_POWDER, count: 1 } : undefined;
+  }
+
+  /** What the blast tool's next charge is packed from, when it is powder. */
+  private chargePowder(): PowderOrder | undefined {
+    const filter = this.tool.kind === 'blast' ? CHARGE_POWDER[this.tool.charge] : undefined;
+    return filter === undefined ? undefined : { filter, count: this.tool.kegs };
+  }
+
+  /** The tile under a point when a charge can be laid on it. */
+  private chargeTile(p: TilePoint): TileIndex | undefined {
+    const map = this.host.readers.map;
+    if (!map.inBounds(p.x, p.y, p.z)) return undefined;
+    const at = map.index(p.x, p.y, p.z);
+    return this.host.precondition(at, Designation.Blast) ? at : undefined;
+  }
+
+  /**
+   * 24 § Input model, Powder past a fire: "The powder will pass the forge at (31,40,z22). It may go
+   * off." of a blast trap or a charge at the tile, in the alert colour; '' when the way passes none.
+   */
+  private powderWay(order: PowderOrder | undefined, site: TileIndex | undefined): string {
+    if (order === undefined || site === undefined) return '';
+    const readers = this.host.readers;
+    const key = `${JSON.stringify(order)}:${site}:${Math.floor(readers.calendar.tick / SEAL_PREVIEW_TICKS)}`;
+    if (key !== this.powderPreview.key) this.powderPreview = { key, text: powderWayText(readers, this.host.registry, this.strings, order.filter, order.count, site) };
+    if (this.powderPreview.text !== '') this.sealShown = true;
+    return this.powderPreview.text;
+  }
+
+  /** {@link powderWay} of an order now given, kept in the log as an alert at its place. */
+  private powderNotice(order: PowderOrder | undefined, site: TileIndex | undefined): string {
+    const text = this.powderWay(order, site);
+    if (text !== '') this.log.append('alert', text, this.host.readers.calendar.tick, site);
+    return text;
   }
 
   /** The key that opens Orders now. */
@@ -3402,6 +3508,9 @@ export class FortressScreen implements Screen {
       this.log.append('note', text, this.host.readers.calendar.tick, overAir);
     }
     if (opens.size > 0) this.notice(barrowNotice(this.strings));
+    const laid = commands.find((c) => c.type === 'Designate' && c['kind'] === 'blast');
+    const powder = laid === undefined ? '' : this.powderNotice(this.chargePowder(), (laid['tiles'] as readonly TileIndex[])[0]);
+    if (powder !== '') this.notice(powder, true);
     this.tool.rememberBox(map, this.tool.name(this.strings), a, b, commands);
     for (const c of commands) this.host.submit(c);
     this.tool.remember(commands);
@@ -4122,7 +4231,10 @@ export class FortressScreen implements Screen {
     const letter = acceleratorOf(press, ctx.shiftLetters);
     const submit = (cmds: readonly Command[] | Command | null): boolean => {
       if (cmds === null) return true;
+      // While paused each command is refused as it is given: the refusals of one press are told together (`onEvents`).
+      this.refusedInPress = new Set();
       for (const c of Array.isArray(cmds) ? cmds : [cmds]) this.host.submit(c as Command);
+      this.refusedInPress = null;
       return true;
     };
       switch (panel) {

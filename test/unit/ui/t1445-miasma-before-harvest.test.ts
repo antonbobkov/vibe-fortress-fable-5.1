@@ -50,7 +50,7 @@ describe('T-1445 before the first harvest the miasma note does not say the hall 
     expect(notes.length).toBeGreaterThan(0);
     for (const text of notes) {
       expect(text).not.toContain('grows more than it eats');
-      expect(text).toMatch(/^Rotten food spreads miasma: 5 rotten boar meat in Stockpile #1( \([A-Za-z]+\))?(: refuse is full\. A larger refuse stockpile|\. A refuse stockpile outdoors), or a dump, takes the rot away\.$/);
+      expect(text).toMatch(/^Rotten food spreads miasma: 5 rotten boar meat in Stockpile #1( \([A-Za-z]+\))?\. A refuse stockpile outdoors, or a dump, takes rotten food away\.$/);
     }
   });
 
@@ -61,6 +61,6 @@ describe('T-1445 before the first harvest the miasma note does not say the hall 
     expect(ui.cropHarvested).toBe(true);
     const notes = miasmaNotes(f);
     expect(notes.length).toBeGreaterThan(0);
-    for (const text of notes) expect(text).toContain('The hall grows more than it eats; a');
+    for (const text of notes) expect(text).toContain('The hall grows more than it eats. A');
   });
 });

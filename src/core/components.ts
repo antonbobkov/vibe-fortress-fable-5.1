@@ -612,6 +612,8 @@ export interface Party {
   breached?: true;
   /** 18 § Siege breakers, Wrecking (T-1563): what a raid or siege with no way in does to what stands outside. Absent: it has not looked in vain. */
   wreck?: WreckState;
+  /** 18 § Party AI, Freezing (T-1632): the ticks the party has stood in a cold that wounds. Absent: none. */
+  frost?: { ticks: number; /** It stood in it at its last think. */ now?: true; /** It has been told of. */ told?: true };
 }
 
 /** 18 § Great beasts: one kind of thing a beast has taken, and how many. */
@@ -748,6 +750,8 @@ export interface WreckState {
   shutOut?: Tick;
   /** There was nothing outside to wreck. */
   nothing?: true;
+  /** 18 § Party AI, Freezing: the party has turned home, and the bands still out follow when what they are at is wrecked. */
+  last?: true;
   why: UselessBreaker[];
   /** How many more things of each kind it will wreck, and in all. */
   left: Record<WreckKind, number>;
@@ -955,6 +959,8 @@ export interface Wild {
   mealId?: EntityId;
   /** A heavy sleeper, decided once at its arrival (08 § Wild behavior, `sleep`, T-540); absent: not. */
   heavySleeper?: true;
+  /** 08 § Wild behavior, *Loses its nerve* (T-1623): the tick it did, in a region of peril 0; it goes for no dwarf since, unless one strikes it. Absent: it has not. */
+  nerveLost?: Tick;
   /** 08 § Fliers: a roost flier's roost (the drop tile it hangs over); absent: none. */
   roost?: TileIndex;
   /** 08 § Fliers: a predator flier's dive at its target lasts until this tick; absent: not diving. */

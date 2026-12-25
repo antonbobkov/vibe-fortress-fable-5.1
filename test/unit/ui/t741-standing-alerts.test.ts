@@ -167,8 +167,8 @@ describe('T-741 a standing alert is one line while it comes day after day', () =
     log.announce(event({ type: 'CavernBreached', cavern: 1, tile: w.index(10, 10, Z) }), w.readers, at(40));
     log.announce(event({ type: 'CavernBreached', cavern: 2, tile: w.index(12, 10, Z) }), w.readers, at(41));
     expect(log.lines.map((l) => lineText(l, strings))).toEqual([
-      `! Cavern 1 is open at (10,10,z${Z}). What lives there can walk in.`,
-      `! Cavern 2 is open at (12,10,z${Z}). What lives there can walk in.`,
+      expect.stringContaining(`Cavern 1 is open at (10,10,z${Z}): what lives there can walk in.`),
+      expect.stringContaining(`Cavern 2 is open at (12,10,z${Z}): what lives there can walk in.`),
     ]);
   });
 

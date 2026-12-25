@@ -6,6 +6,7 @@
 import { C, type Party, type UselessBreaker, type WreckState } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
+import type { BuildingsReader } from '@systems/buildings';
 import { beastName } from './beast-lines';
 import { capitalize, listText, nearestPlace, withArticle } from './messages';
 import { faceWords } from './raid-lines';
@@ -35,6 +36,33 @@ export function lostText(strings: Strings, registry: Registry, lost: WreckState[
   return listText(strings, parts, 'and');
 }
 
+/** 18 § Party AI, Freezing: how far round the party a door or a bridge is "the gate". */
+const GATE_TILES = 12;
+
+/** "The goblins are freezing in the snow before the gate." */
+function freezingText(strings: Strings, readers: ReaderSet, event: Readonly<Record<string, unknown>>): string {
+  const map = readers.map;
+  const at = map.unpack(event['tile'] as number);
+  const buildings = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
+  const gate = ['door', 'hatch', 'bridge'].some((tag) => buildings?.byTag(tag).some((id) => {
+    const door = buildings.get(id);
+    const p = door?.state === 'built' ? map.unpack(door.origin) : undefined;
+    return p !== undefined && Math.abs(p.z - at.z) <= 1 && Math.max(Math.abs(p.x - at.x), Math.abs(p.y - at.y)) <= GATE_TILES;
+  }) === true);
+  const bandits = readers.entities.get(Number(event['partyId']), C.Party)?.purpose === 'bandits';
+  return strings.get('announce.party_freezing', {
+    who: strings.get(bandits ? 'announce.party_freezing.bandits' : 'announce.party_freezing.goblins'),
+    ground: strings.get(event['snow'] === true ? 'announce.party_freezing.snow' : 'announce.party_freezing.cold'),
+    where: strings.get(gate ? 'announce.party_freezing.gate' : 'announce.party_freezing.outside'),
+  });
+}
+
+/** The Threats panel's line under a party that freezes as it waits, once it has been told of. */
+export function frostLines(strings: Strings, party: Party): string[] {
+  if (party.frost?.now !== true || party.frost.told !== true || party.state !== 'loiter') return [];
+  return [strings.get(party.wreck?.shutOut !== undefined && party.wreck.nothing !== true ? 'ui.threats.freezing_wreck' : 'ui.threats.freezing')];
+}
+
 /** The Threats panel's lines under a party that has found no way in; none while it has one in the making, or a member in the hall. */
 export function wreckLines(strings: Strings, registry: Registry, readers: ReaderSet, party: Party): string[] {
   const W = party.wreck;
@@ -47,7 +75,7 @@ export function wreckLines(strings: Strings, registry: Registry, readers: Reader
   ];
 }
 
-/** The log's line for `RaidShutOut`, `OutdoorWrecked` or `YardLost`; null for one with nothing to say. */
+/** The log's line for `RaidShutOut`, `PartyFreezing`, `OutdoorWrecked` or `YardLost`; null for one with nothing to say. */
 export function wreckSaid(strings: Strings, registry: Registry, readers: ReaderSet, event: Readonly<Record<string, unknown>>): Said | null {
   const say = (key: string, params: Record<string, string | number> = {}): Said => ({ key, text: strings.get(key, params) });
   if (event['type'] === 'RaidShutOut') {
@@ -55,6 +83,7 @@ export function wreckSaid(strings: Strings, registry: Registry, readers: ReaderS
     const why = uselessLines(strings, registry, readers, (event['why'] as readonly UselessBreaker[] | undefined) ?? []);
     return say(key, { why: why.map((line) => `${line} `).join('') });
   }
+  if (event['type'] === 'PartyFreezing') return { key: 'announce.party_freezing', text: freezingText(strings, readers, event) };
   if (event['type'] === 'YardLost') {
     const list = lostText(strings, registry, event as unknown as WreckState['lost']);
     return list === '' ? null : say('announce.yard_lost', { list });
