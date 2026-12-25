@@ -1076,7 +1076,7 @@ export interface LingerPlace {
 
 /** `10` § The lingering, After its habit: what a lingerer stands by, the tile beside it, and whom or which workshop. */
 export interface LingerSeek {
-  kind: 'bed' | 'dwarf' | 'work' | 'weapons' | 'barracks' | 'body' | 'tomb';
+  kind: 'bed' | 'dwarf' | 'work' | 'weapons' | 'barracks' | 'body' | 'tomb' | 'names';
   tile: TileIndex;
   who?: EntityId;
   buildingId?: EntityId;

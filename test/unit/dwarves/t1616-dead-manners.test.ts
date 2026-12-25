@@ -4,16 +4,17 @@
  */
 import { describe, expect, it } from 'vitest';
 import { C, type Lingering } from '@core/components';
-import { TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
+import { DAYS_PER_SEASON, TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
 import type { EventType } from '@core/event-types';
 import type { EntityId } from '@core/types';
-import type { BuildingsReader } from '@systems/buildings';
+import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { WeatherReader } from '@systems/weather';
 import { AnnouncementLog } from '@ui/announcements';
 import { lingererRows } from '@ui/panels/look-lingerer';
 import { Strings } from '@ui/strings';
+import { runBeside } from '../../scenarios/save-shadow';
 import { TestWorld } from '../../scenarios/test-world';
 
 const Z = 32;
@@ -179,4 +180,73 @@ describe('T-1619 a ghost left alone', () => {
     w.until(() => w.events('HabitDone').length > 1, 2 * TICKS_PER_DAY);
     expect(linesOf(w, 'HabitDone')).toEqual(['Orm Ashbrow has come to sit with Liv Emberroot. There is nobody else left to.']);
   }, 60_000);
+});
+
+describe('T-1620 the Night of Names', () => {
+  const LAST_DAY = TICKS_PER_YEAR + (3 * DAYS_PER_SEASON - 1) * TICKS_PER_DAY;
+  /** Autumn's last afternoon: a hearth in the middle of its hall, two in their graves, one that lingers, and the living about. */
+  function hall(seed: string): { w: TestWorld; at: (id: EntityId) => readonly [number, number]; fire: readonly [number, number]; thane: EntityId; guests: EntityId[]; farmer: EntityId; soldier: EntityId; id: EntityId } {
+    let living: EntityId[] = [];
+    const { w, id } = haunted(seed, (world) => {
+      const tiles = Array.from({ length: 11 }, (_, x) => Array.from({ length: 9 }, (_v, y) => world.index(10 + x, 10 + y, Z))).flat();
+      world.build('hearth', world.index(15, 14, Z), 'granite');
+      world.zone('hearth_hall', tiles);
+      living = ['Dain Pinehammer', 'Signe Deepfist', 'Ulf Ember', 'Kol Hearth', 'Bera Slate', 'Hild Oakhand'].map((name, k) => world.spawnDwarf({ at: world.index(22 + 2 * k, 24, Z), name }));
+      const gregarious = world.game.registry.table('personality').index('gregarious');
+      for (const g of living) world.game.world.entities.add(g, C.Personality, { traits: [gregarious, gregarious + 1, gregarious + 2] });
+      expect(world.game.world.applyCommand({ type: 'AssignTitle', title: 'thane', dwarfId: living[0]! }).ok).toBe(true);
+      expect(world.game.world.applyCommand({ type: 'CreateSquad', name: 'Cold Bolts', leaderId: living[5]! }).ok).toBe(true);
+    }, 'patient', LAST_DAY - TICKS_PER_DAY + 12 * TICKS_PER_HOUR);
+    const entries = ['Una', 'Orvar'].map((name, k) => ({ dwarfId: 900 + k, name, coffinId: 1, buildingId: 1, tick: k }));
+    (w.game.world.scheduler.byId('14') as BuildingsSystem).remembered.restore(entries, []);
+    const at = (who: EntityId): readonly [number, number] => { const p = w.game.world.entities.get(who, C.Position)!; return [p.x, p.y]; };
+    return { w, id, at, fire: [15, 14], thane: living[0]!, guests: living.slice(1, 4), farmer: living[4]!, soldier: living[5]! };
+  }
+  const far = (a: readonly [number, number], b: readonly [number, number]): number => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+
+  it('the reader is at the hearth within the hour, the hall stands round it, and the one that lingers hears and is not named', () => {
+    const { w, id, at, fire, thane, guests, farmer, soldier } = hall('t1620-calm');
+    toHour(w, light(w)[1] - 1);
+    const squadId = w.readers.of<CombatReader>('16').squads()[0]!.id;
+    expect(w.game.world.applyCommand({ type: 'SetSquadMode', squadId, mode: 'active' }).ok).toBe(true);
+    // One at work that will not wait: 11 does not let a harvest go half done.
+    expect(w.game.registry.table<{ id: string; interruptible?: boolean }>('jobTypes').byId('harvest')?.interruptible).toBe(false);
+    toHour(w, light(w)[1]);
+    expect(w.events('NamesRead')).toHaveLength(0);
+    w.until(() => w.events('NamesRead').length > 0, 3 * TICKS_PER_HOUR);
+    const read = w.events('NamesRead')[0]!;
+    expect(read).toMatchObject({ readerId: thane, count: 2, names: ['Orvar', 'Una'], unread: ['Orm Ashbrow'] });
+    expect(far(at(thane), fire)).toBeLessThanOrEqual(2);
+    for (const guest of [...guests, farmer]) expect(far(at(guest), fire)).toBeLessThanOrEqual(3);
+    // Each on a tile of its own, the dead one too.
+    const standing = [thane, ...guests, farmer, id].map((who) => at(who).join());
+    expect(new Set(standing).size).toBe(standing.length);
+    expect(far(at(id), fire)).toBeLessThanOrEqual(3);
+    expect(w.game.world.entities.get(thane, C.Brain)?.activity).toBe('names');
+    expect(w.game.world.entities.get(soldier, C.Brain)?.activity).not.toBe('names');
+    expect(rowOf(w, id, 'haunt')).toBe('by the hearth, to hear the names');
+    expect(linesOf(w, 'NamesRead')).toEqual(['The Night of Names. Dain Pinehammer read 2 names at the hearth: Orvar and Una. Orm Ashbrow stood by the fire too, and was not named.']);
+    w.until(() => w.game.world.entities.get(thane, C.Brain)?.activity !== 'names', 2 * TICKS_PER_HOUR);
+    expect(w.events('NamesRead')).toHaveLength(1);
+  }, 120_000);
+
+  it('under any other alert the names are read there and then, and nobody walks', () => {
+    const { w, guests, thane } = hall('t1620-alert');
+    toHour(w, light(w)[1] - 1);
+    expect(w.game.world.applyCommand({ type: 'SetAlert', level: 'watchful' }).ok).toBe(true);
+    toHour(w, light(w)[1]);
+    expect(w.events('NamesRead')).toHaveLength(1);
+    expect(w.events('NamesRead')[0]).not.toHaveProperty('unread');
+    for (const id of [thane, ...guests]) expect(w.game.world.entities.get(id, C.Brain)?.activity).not.toBe('names');
+  }, 120_000);
+
+  it('an alarm on the way ends the gathering, and the names are read all the same; a save in the middle plays on', () => {
+    const { w } = hall('t1620-alarm');
+    toHour(w, light(w)[1]);
+    expect(runBeside(w.game, () => w.step(1), { label: 'names', ticks: 10 }).divergedAt).toBeNull();
+    expect(w.events('NamesRead')).toHaveLength(0);
+    expect(w.game.world.applyCommand({ type: 'SetAlert', level: 'hearth' }).ok).toBe(true);
+    w.step(3 * TICKS_PER_HOUR);
+    expect(w.events('NamesRead')).toHaveLength(1);
+  }, 120_000);
 });

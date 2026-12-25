@@ -376,6 +376,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The Thane admires his own helm | A wish for a masterwork is met by whatever the hall makes next, the Thane's own work too: "The Thane has made a masterwork bronze helm, and is content with it: the wish was met." | 10 § The Thane's whim, the judgement | The line `announce.thane_whim_met_own` |
 | The ghost by the bed | After a season a dwarf no one buried stops haunting its workshop and stands by the bed of the friend it waits for, by the anvil of its craft, or over its own body: the wish can be read off the map | 10 § The lingering, After its habit | `seekOf` in `dwarves/second-act.ts` returns null |
 | "It was not locked." | Once a week the log has one dry line about the dead that stay, whichever of them has gone unmentioned longest | 10 § The lingering, The line of the week | `LINGER_LINE_DAYS`, or the call of `lineOfTheWeek` |
+| The unnamed at the fire | On the Night of Names the hall comes to the hearth to hear its dead read out, and the dead nobody buried stand among them and are not named | 10 § Mourning, The Night of Names | `hearNames` in `dwarves/lingering.ts`; the whole gathering: `calm(ctx)` in `Mourning.nightOfNames` |
 | Nobody else left to | The last dwarf of a dying hall is visited at night by one of its dead, and is the less lonely for it | 10 § The lingering, The last of the hall | The call of `sitWithTheLast` |
 
 ## Declined

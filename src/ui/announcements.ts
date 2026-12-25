@@ -1477,7 +1477,12 @@ export class AnnouncementLog {
     const list = listed.length === 1 ? last : this.strings.get('announce.list_and', { list: listed.slice(0, -1).join(', '), last });
     const key = n >= NAMES_LONG ? 'announce.names_read.long' : spec.stringKey;
     const reader = readers.entities.get(fields['readerId'] as number, C.Creature)?.name ?? '';
-    return { line: this.append(spec.severity, this.strings.get(key, { reader, n, names: list }), tick, undefined, spec.category, key), severity: spec.severity, focus: undefined };
+    // The dead that linger stood at the hearth and heard no name of theirs (10 § Mourning).
+    const unread = stringsOf(fields['unread']);
+    const told = this.strings.get(key, { reader, n, names: list });
+    const tail = unread.length === 0 ? '' : ` ${this.strings.get(unread.length === 1 ? 'announce.names_read.unread' : 'announce.names_read.unread_many',
+      { names: unread.length === 1 ? unread[0] as string : this.strings.get('announce.list_and', { list: unread.slice(0, -1).join(', '), last: unread[unread.length - 1] as string }) })}`;
+    return { line: this.append(spec.severity, `${told}${tail}`, tick, undefined, spec.category, key), severity: spec.severity, focus: undefined };
   }
 
   /**

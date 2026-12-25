@@ -10,7 +10,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemFilter, ItemsReader, SearchOptions } from '@systems/items';
 import { Z_DISTANCE_WEIGHT } from '@systems/jobs/constants';
-import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, ECSTATIC_SOCIAL_BONUS, FINE_MEAL_JOY, THANE_SOCIAL_BONUS, DRINK_SEARCH_LEVELS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, GRAVE_VISIT_TICKS, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
+import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, ECSTATIC_SOCIAL_BONUS, FINE_MEAL_JOY, THANE_SOCIAL_BONUS, DRINK_SEARCH_LEVELS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NAMES_RADIUS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, GRAVE_VISIT_TICKS, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
 import { foeGroundOf, WayRoundFoe } from './foe-ground';
 import { CRITICAL, WANT, type NeedName } from './needs';
 import type { ActivityPlan } from './state';
@@ -595,6 +595,56 @@ export class Activities {
     return true;
   }
 
+  /** § Mourning, The Night of Names: whether a reading still waits; those who came for it wait with it. */
+  namesWait: () => boolean = () => false;
+
+  /**
+   * The free tile nearest to the hearth (its footprint, on its level; then the lowest index) that no one else stands on
+   * or comes to for the names, of the hall and of the ground indoors within `NAMES_RADIUS` in sight of the fire, and
+   * of those the dwarf `walker` can reach (0: anyone); -1 for none.
+   */
+  hearthside(ctx: TickContext, walker: EntityId): TileIndex {
+    const b = buildings(ctx);
+    const fire = b?.get(b.hearth());
+    if (b === null || fire?.state !== 'built' || b.hearthHallTiles().length === 0) return -1;
+    const from = walker === 0 ? -1 : tile(ctx, walker);
+    if (walker !== 0 && from < 0) return -1;
+    const taken = new Set(Array.from(this.plans.values(), (p) => p.names === true ? p.target : -1));
+    const map = ctx.world.map;
+    const far = (t: TileIndex): number => Math.min(...fire.footprint.map((f) => Math.max(Math.abs(map.xOf(t) - map.xOf(f)), Math.abs(map.yOf(t) - map.yOf(f)))));
+    let best: TileIndex = -1;
+    let bestFar = Infinity;
+    const ground = new Set(b.hearthHallTiles());
+    for (let dy = -NAMES_RADIUS; dy <= NAMES_RADIUS; dy += 1) for (let dx = -NAMES_RADIUS; dx <= NAMES_RADIUS; dx += 1) {
+      const t = map.offset(fire.origin, dx, dy, 0);
+      if (t >= 0 && !ground.has(t) && map.hasFlag(t, TileFlag.Discovered) && !map.hasFlag(t, TileFlag.Outdoor) && ctx.readers.pathing.lineOfSight(t, fire.origin)) ground.add(t);
+    }
+    for (const t of ground) {
+      if (map.zOf(t) !== map.zOf(fire.origin) || b.at(t) !== 0 || taken.has(t)) continue;
+      const d = far(t);
+      if (d > bestFar || (d === bestFar && t >= best)) continue;
+      // Who passes through is no matter; who stands there is.
+      if (ctx.readers.entities.at(t).some((other) => other !== walker && ctx.world.entities.kind(other) === 'creature' && (ctx.world.services.movement?.walkTarget(other) ?? -1) < 0)) continue;
+      if (!ctx.readers.pathing.passable(t, 'walker') || (walker !== 0 && !reachable(ctx, from, t))) continue;
+      best = t;
+      bestFar = d;
+    }
+    return best;
+  }
+
+  /** § Mourning, The Night of Names: sets out to stand by the hearth while the names are read. */
+  startNames(ctx: TickContext, id: EntityId, b: Brain, target: TileIndex): boolean {
+    this.plans.set(id, plan('comfort', target, { roomTier: roomTier(ctx, target), hall: true, names: true }));
+    b.behavior = 'need'; b.activity = 'names';
+    b.targetTile = target;
+    return true;
+  }
+
+  /** The names are read: those who heard them stand an hour more. */
+  namesRead(tick: number): void {
+    for (const [, p] of Array.from(this.plans).sort((a, b) => a[0] - b[0])) if (p.names === true && p.phase === 'use') p.until = tick + TICKS_PER_HOUR;
+  }
+
   /** § The midwinter feast: sets out for a free seat at a table that nobody else is heading to, else a place in the hearth hall. */
   startFeastErrand(ctx: TickContext, id: EntityId, b: Brain): boolean {
     const from = tile(ctx, id);
@@ -1101,7 +1151,7 @@ export class Activities {
     }
     if (p.need === 'rest' && (ctx.world.entities.get(id, C.Needs)?.rest ?? 0) <= 0) p.until = ctx.tick;
     if (p.hall === true && p.partner === 0 && ctx.tick % TALK_CHECK_TICKS === 0 && !this.talks.has(id)) p.partner = this.hallPartner(ctx, id, at);
-    if (ctx.tick < p.until) return false;
+    if (ctx.tick < p.until || (p.names === true && this.namesWait())) return false;
     if (p.visit !== undefined) {
       this.plans.delete(id);
       this.satWith?.(ctx, id, p.visit, at);

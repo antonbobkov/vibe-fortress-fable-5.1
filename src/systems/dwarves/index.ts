@@ -706,6 +706,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     const dwarves = reader.list();
     this.activities.soberUp(ctx.tick, (id) => entities.alive(id));
     this.activities.passingTalks(ctx, dwarves);
+    // § Mourning, The Night of Names: the dead that linger hear who is named, and they are not.
+    if (this.mourning.tick(ctx, reader, () => this.lingerers.unnamed(ctx))) this.lingerers.quietSince = ctx.tick;
     for (const id of dwarves) {
       // `10` § Movement: species speed × (50 + Agility) / 100 (wounds and carrying from M4/M6).
       const creature = entities.get(id, C.Creature);
@@ -760,6 +762,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       this.hourly(ctx, event['hour'] as number);
       this.mourning.hour(ctx, event['hour'] as number, this.reader());
       this.lingerers.hour(ctx, event['hour'] as number, this.reader().list());
+      if (this.mourning.reading?.since === ctx.tick) this.lingerers.hearNames(ctx, () => this.activities.hearthside(ctx, 0));
       this.callFromTraining(ctx);
       this.whimHour(ctx);
       this.midwinter.hour(ctx, event['hour'] as number, this.reader());
@@ -1128,7 +1131,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     this.midwinter.restore(state.midwinter);
     this.whim = state.whim === undefined ? null : { ...state.whim };
     this.whimDue = state.whimDue === undefined ? null : { ...state.whimDue };
-    this.mourning.restore(state.wake ?? [], state.visited ?? []);
+    this.mourning.restore(state.wake ?? [], state.visited ?? [], state.reading);
     this.lingerers.restore(state.unlaid ?? []);
     this.lingerers.quietSince = state.lingerQuiet ?? 0;
     this.activities.retryUntil.clear();

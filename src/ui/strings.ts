@@ -3343,6 +3343,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.lingerer.by.weapons': 'by the weapon rack',
   'ui.look.lingerer.by.barracks': 'where the squads train',
   'ui.look.lingerer.by.body': 'by the body',
+  'ui.look.lingerer.by.names': 'by the hearth, to hear the names',
   'ui.look.lingerer.by.tomb': 'by the graves of the others',
   'ui.look.lingerer.field.body': 'Body',
   'ui.look.lingerer.field.costs': 'Costs',
@@ -3909,6 +3910,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.lingerer_week.by_body': '{name} stands by the body these nights. Nobody has moved it.',
   'announce.lingerer_week.by_tomb': '{name} stands by the graves of the others these nights. There is none with the right name.',
   'announce.lingerer_week.stands': '{name} is still here, {n|night|nights} now. The hall has grown used to it.',
+  // `10` § Mourning, The Night of Names: the dead that linger hear it and are not in it (T-1620).
+  'announce.names_read.unread': '{names} stood by the fire too, and was not named.',
+  'announce.names_read.unread_many': '{names} stood by the fire too, and were not named.',
   'announce.slab_named': 'The name of {name} is cut in a memorial slab. Place it [b > Furniture] to give rest.',
   'announce.remains_buried.skull': 'The skull of {name} is buried.',
   'announce.remains_buried.bog_body': 'A bog body is buried. {buried} of {total}.',
@@ -4251,6 +4255,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.legend.remembered': 'Remembered',
   // 10 § Mourning: a mourner's activity.
   'ui.units.need.wake': 'Keeping a wake',
+  'ui.units.need.names': 'At the Night of Names',
   'ui.units.need.grave': 'Sitting with the dead',
   // 10 § The midwinter feast: a guest's activity, the line in Units, its page and what the log adds.
   'ui.units.need.feast': 'At the midwinter feast',

@@ -84,7 +84,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `Sat` | `id, roomTier` | 10 (with `wake`, the dead's name, when the sit was at a wake) | 15 |
 | `WakeHeld` | `dwarfIds, names, came` | 10 (at sunset, the first calm one after a burial in a coffin: the dead the wake is for, in the order of their burials, and how many mourners set out) | ui |
 | `SatWithTheDead` | `id, dwarfId, name, tile` | 10 (a dwarf has sat with a dead friend for an hour: the dwarf, the dead dwarf and its name, the tile the dwarf stands on beside the coffin or slab) | 15 |
-| `NamesRead` | `readerId, count, names` | 10 (at the last sunset of autumn: the remembered dead's count, and the names of the latest three) | 15, ui |
+| `NamesRead` | `readerId, count, names[, unread]` | 10 (on the last evening of autumn: the remembered dead's count, the names of the latest three, and those of the lingering dead who stood by unnamed) | 15, ui |
 | `HearthVisited` | `id` | 10 | 15 |
 | `DwarfFeltMist` / `DwarfNearSpring` | `id` | 10 | 15 |
 | `CraterEntered` | `id, first` | 10 (a dwarf steps into a `starfall` crater tile from outside it; `first` for the fortress's first) | 15, ui |

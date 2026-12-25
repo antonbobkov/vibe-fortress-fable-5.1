@@ -431,7 +431,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   Sat: "id, roomTier",
   WakeHeld: "dwarfIds, names, came",
   SatWithTheDead: "id, dwarfId, name, tile",
-  NamesRead: "readerId, count, names",
+  NamesRead: "readerId, count, names[, unread]",
   HearthVisited: "id",
   DwarfFeltMist: "id",
   DwarfNearSpring: "id",

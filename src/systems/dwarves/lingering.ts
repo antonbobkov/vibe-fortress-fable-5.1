@@ -336,6 +336,26 @@ export class Lingerers {
     for (const id of this.list(ctx)) this.sightings(ctx, id, dwarves);
   }
 
+  /** § Mourning, The Night of Names: each that stands tonight comes to the hearth, on a tile the living leave free. */
+  hearNames(ctx: TickContext, free: () => TileIndex): void {
+    for (const id of this.list(ctx)) {
+      if (!ctx.world.entities.has(id, C.Position)) continue;
+      const tile = free();
+      if (tile < 0) return;
+      ctx.world.services.movement?.teleport(id, tile);
+      ctx.world.entities.add(id, C.Lingering, { ...(ctx.world.entities.get(id, C.Lingering) as Lingering), seek: { kind: 'names', tile } });
+    }
+  }
+
+  /** The names of those at the hearth who are not read out: no grave holds them. */
+  unnamed(ctx: TickContext): string[] {
+    const entities = ctx.world.entities;
+    return this.list(ctx).filter((id) => {
+      const l = entities.get(id, C.Lingering) as Lingering;
+      return l.seek?.kind === 'names' && l.atRest !== 'grave' && entities.has(id, C.Position);
+    }).map((id) => entities.get(id, C.Creature)?.name ?? '');
+  }
+
   /** The line of the week. A save from before it has no tick: the week begins now. */
   private weekOver(ctx: TickContext): void {
     const ids = this.list(ctx);
