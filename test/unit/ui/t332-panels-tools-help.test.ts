@@ -83,19 +83,18 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
     expect(rows[2]).toBe('Fortress panels');
     const panels: Record<string, string> = {
       d: 'Designate', b: 'Build', z: 'Zones', u: 'Units', l: 'Labors', j: 'Jobs', o: 'Orders', s: 'Stocks', m: 'Military',
-      n: 'Animals', t: 'Threats', c: 'Civilizations', p: 'Population', e: 'Mood', a: 'Log', k: 'Look', f: 'Overlays', y: 'Calendar',
+      n: 'Animals', t: 'Threats', r: 'Our raids', c: 'Civilizations', p: 'Population', e: 'Mood', a: 'Log', k: 'Look', f: 'Overlays', y: 'Calendar',
     };
     for (const [key, name] of Object.entries(panels)) expect(rows, `${key} ${name}`).toContain(`${key}  ${name} panel`);
-    expect(rows[21]).toBe('Global');
+    expect(rows[22]).toBe('Global');
     // A row that does not fit wraps with a hanging indent under its description.
-    expect(rows[22]).toBe('Esc  cancel tool → close panel → game');
-    expect(rows[23]).toBe('     menu');
-    expect(rows[24]).toBe('Space  pause / resume');
-    expect(rows[25]).toBe('+ =  speed up (1x → 2x → 4x)');
-    expect(rows[26]).toBe('-  speed down');
-    expect(rows[27]).toBe('F5  quick save');
-    expect(rows[28]).toBe('F9  quick load (confirm)');
-    // The page mark has the last row to itself; `Ctrl+S` is the second page's first line.
+    expect(rows[23]).toBe('Esc  cancel tool → close panel → game');
+    expect(rows[24]).toBe('     menu');
+    expect(rows[25]).toBe('Space  pause / resume');
+    expect(rows[26]).toBe('+ =  speed up (1x → 2x → 4x)');
+    expect(rows[27]).toBe('-  speed down');
+    expect(rows[28]).toBe('F5  quick save');
+    // The page mark has the last row to itself; `F9` is the second page's first line.
     expect(rows[29]).toMatch(/^ *page 1\/\d+$/);
   });
 
@@ -162,7 +161,7 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
   });
 
   it('Debug gives the seed and tick, a timing row for each system, the entity counts, and the debug keys', () => {
-    const s = surface(40, 30);
+    const s = surface(40, 31);
     const debugHost: DebugHost = {
       stats: () => game.host.world.stats(),
       seed: () => game.host.world.seed,
@@ -170,19 +169,19 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
       replaySeasonLog: () => {},
       hashWorld: () => {},
     };
-    drawDebugPanel(s, { col: 0, row: 0, cols: 40, rows: 30 }, game.fortress.debugPanel, game.fortress.ctx, debugHost);
+    drawDebugPanel(s, { col: 0, row: 0, cols: 40, rows: 31 }, game.fortress.debugPanel, game.fortress.ctx, debugHost);
     const rows = rowsOf(s.lines());
     expect(rows[0]).toBe(`seed m8-panels  tick ${game.host.readers.calendar.tick}`);
     expect(rows[1]).toMatch(/^last tick \d+\.\d{3} ms$/);
     expect(rows[2]).toMatch(/^─+ Timings ─+$/);
     expect(rows[3]).toMatch(/^System +avg ms +worst ms$/);
-    const timings = rows.slice(4, 25);
+    const timings = rows.slice(4, 26);
     expect(timings.length).toBeGreaterThan(15);
     for (const row of timings) expect(row).toMatch(/^\d\d +\d+\.\d{3} +\d+\.\d{3}$/);
-    expect(rows[25]).toMatch(/^─+ Counts ─+$/);
-    expect(rows[26]).toMatch(/^creature \d+$/);
-    // With 25's row the timings take one row more, so the item count scrolls below the buttons.
-    expect(rows.slice(27)).toEqual(['[d] dump save', '[r] replay season log', '[h] hash world']);
+    expect(rows[26]).toMatch(/^─+ Counts ─+$/);
+    expect(rows[27]).toMatch(/^creature \d+$/);
+    // With 25's and 27's rows the timings take two rows more, so the item count scrolls below the buttons.
+    expect(rows.slice(28)).toEqual(['[d] dump save', '[r] replay season log', '[h] hash world']);
   });
 
   it('Calendar gives the season and year, the day and hour, the hours of daylight, and the weather with the temperature', () => {

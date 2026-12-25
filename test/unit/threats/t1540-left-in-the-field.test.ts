@@ -33,7 +33,7 @@ describe('T-1540 what a raid leaves in the field', () => {
     const log = new AnnouncementLog(strings, registry);
     log.register(w.game.world.registrations.announcements);
     const said = (): string | undefined => log.announce({ type: 'RaidEnded', partyId, outcome: 'repelled' } as never, w.readers, w.tick)?.line.text;
-    expect(said()).toBe('The raid is gone: [m] [1] lowers the alert. Until then nobody goes out for Mirebrow.');
+    expect(said()).toBe('The goblin raid is gone: [m] [1] lowers the alert. Until then nobody goes out for Mirebrow.');
 
     const held = () => w.readers.of<ItemsReader>('13').artifacts()[0]!.held === true;
     const body = Array.from(w.game.world.entities.with(C.Corpse)).find((id) => w.readers.of<ItemsReader>('13').carriedItems(id).some((i) => w.readers.entities.get(i, C.Item)?.name === 'Mirebrow'))!;
@@ -45,7 +45,7 @@ describe('T-1540 what a raid leaves in the field', () => {
     expect(view.lines().join(' ').replace(/\s+/g, ' ')).toContain('is in shelter under the Hearth alert. It waits until the alert is lowered [m].');
 
     expect(w.game.world.applyCommand({ type: 'SetAlert', level: 'watchful' })).toMatchObject({ ok: true });
-    expect(said()).toBe('The raid is gone: [m] [1] lowers the alert.');
+    expect(said()).toBe('The goblin raid is gone: [m] [1] lowers the alert.');
     w.until(held, 4_000);
     expect(held()).toBe(true);
   });

@@ -23,7 +23,7 @@ describe('T-1570 who comes here', () => {
   it('names the goblins and their first year, each great beast with its aim, the animals, and the peoples near', () => {
     const lines = screenOf({ peril: 2, biome: 'temperate_hills' }).regionLines(90);
     const block = from(lines);
-    expect(block[1]).toMatch(/^Goblins {13}(\d+ regions \([NESW]\)|no land route; arrives from the [NESW] edge)\. Raids from the second year\.$/);
+    expect(block[1]).toMatch(/^Goblins {13}(\d+ regions \([NESW]\)|no land route; arrives from the [NESW] edge)\. Goblin raids from the second year\.$/);
     expect(block[2]).toBe('Great beasts');
     const beasts = registry.derived<readonly GreatBeastRow[]>('greatBeasts').filter((b) => b.biomes.includes('temperate_hills') && b.peril <= 2);
     expect(block.slice(3, 3 + beasts.length).map((l) => l.slice(2, 19).trim())).toEqual(beasts.map((b) => registry.table<{ id: string; name: string }>('creatures').byId(b.species)!.name));
@@ -45,7 +45,7 @@ describe('T-1570 who comes here', () => {
     for (const over of [{ peril: 0 }, { peril: 2, traits: ['serene_vale'] }]) {
       const text = screenOf(over).regionLines(200).join('\n');
       expect(text).toContain('A quiet region: none of its dangers comes in arms.');
-      expect(text).toContain('A quiet region. No raid, ambush, siege or great beast comes here, however rich the hall. A thief may.');
+      expect(text).toContain('A quiet region. No goblin raid, ambush, siege or great beast comes here, however rich the hall. A thief may.');
       expect(text).not.toMatch(/Goblins|Great beasts/);
     }
   });

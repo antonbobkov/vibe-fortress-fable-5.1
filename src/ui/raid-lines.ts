@@ -650,26 +650,29 @@ export function raidGone(readers: ReaderSet, partyId: number): boolean {
 /**
  * 18 § Player-facing behavior, "The alert can come down": the line said when the raids on the map are
  * gone. With a warned party still to come (`threats.coming()`, the soonest), it says what comes and to
- * keep the alert: "The raid is gone, but a band of goblins comes from the south, tomorrow: keep the
- * alert."; with none, "The raid is gone: [m] [1] lowers the alert.". While the alert is Hearth it also
+ * keep the alert: "The goblin raid is gone, but a band of goblins comes from the south, tomorrow: keep the
+ * alert."; with none, "The goblin raid is gone: [m] [1] lowers the alert.". While the alert is Hearth it also
  * names the artifacts the raid left in the field, which wait for that. The key is the string's.
  */
-export function raidGoneLine(strings: Strings, registry: Registry, readers: ReaderSet): { text: string; key: string } {
+export function raidGoneLine(strings: Strings, registry: Registry, readers: ReaderSet, partyId: number): { text: string; key: string } {
+  const party = readers.has('18') ? readers.of<ThreatsReader>('18').party(partyId) : undefined;
+  // 27 § The word: a line that says raid says whose it is.
+  const gone = party === undefined ? strings.get('announce.party.raid', { civ: civAdjective(strings, registry, 'gloam') }) : partyWords(strings, registry, party, readers);
   const coming = readers.has('18') ? readers.of<ThreatsReader>('18').coming()[0] : undefined;
   if (coming === undefined) {
     const left = readers.of<CombatReader>('16').alert() === 'hearth' ? fieldArtifacts(readers) : [];
     const key = left.length === 0 ? 'announce.raid_gone' : 'announce.raid_gone_left';
-    return { text: strings.get(key, { list: listText(strings, left, 'and') }), key };
+    return { text: strings.get(key, { gone, list: listText(strings, left, 'and') }), key };
   }
   const edge = strings.has(`ui.edge.${coming.edge}`) ? strings.get(`ui.edge.${coming.edge}`) : coming.edge;
   const when = whenWords(strings, coming.arrivalTick, readers.calendar.tick);
   const comes = withWords(strings, 'coming', bringing(coming));
   if (coming.kind === 'siege') {
     const key = 'announce.raid_gone_coming_siege';
-    return { text: strings.get(key, { civ: civAdjective(strings, registry, coming.civ), band: sizeWords(strings, coming.sizeBand), edge, with: comes, when }), key };
+    return { text: strings.get(key, { gone, civ: civAdjective(strings, registry, coming.civ), band: sizeWords(strings, coming.sizeBand), edge, with: comes, when }), key };
   }
   const key = 'announce.raid_gone_coming';
-  return { text: strings.get(key, { party: strings.get(`ui.threats.band_${coming.sizeBand}`, { civ: civPeople(strings, registry, coming.civ) }), edge, with: comes, when }), key };
+  return { text: strings.get(key, { gone, party: strings.get(`ui.threats.band_${coming.sizeBand}`, { civ: civPeople(strings, registry, coming.civ) }), edge, with: comes, when }), key };
 }
 
 /** One stolen thing as `ThiefEscaped` names it: its name, singular, and how many. */

@@ -56,6 +56,7 @@ import { drawAnimalsPanel, AnimalsPanel } from '../panels/animals';
 import { drawMoodPanel, moodTierName, MoodPanel } from '../panels/mood';
 import { changePopulationCap, drawPopulationPanel, POPULATION_CAP_STEP } from '../panels/population';
 import { drawMilitaryPanel, MilitaryPanel } from '../panels/military';
+import { drawSortiesPanel, SortiesPanel } from '../panels/sorties';
 import { drawThreatsPanel, ThreatsPanel } from '../panels/threats';
 import { CivilizationsPanel, drawCivilizationsPanel } from '../panels/civilizations';
 import { DepotPanel, depotGaps, drawDepotPanel } from '../panels/depot';
@@ -116,7 +117,7 @@ const UI_PANEL_KEYS: readonly (readonly [id: string, hotkey: string])[] = [
  */
 export const PANEL_LIST: readonly string[] = [
   'designate', 'build', 'zones', 'orders', 'military', 'labors', 'units', 'jobs', 'stocks', 'look',
-  'animals', 'threats', 'civilizations', 'population', 'mood', 'log', 'overlays', 'calendar', 'help',
+  'animals', 'threats', 'sorties', 'civilizations', 'population', 'mood', 'log', 'overlays', 'calendar', 'help',
 ];
 
 /** The panels the UI draws itself, each titled `ui.panel.<id>.title` from the game's strings. */
@@ -316,6 +317,7 @@ export class FortressScreen implements Screen {
   readonly mood = new MoodPanel();
   readonly military = new MilitaryPanel();
   readonly threats = new ThreatsPanel();
+  readonly sorties = new SortiesPanel();
   readonly civilizations = new CivilizationsPanel();
   readonly depot = new DepotPanel();
   /** The building panel: a click on any building that is not a workshop or a depot (U-05). */
@@ -1376,6 +1378,7 @@ export class FortressScreen implements Screen {
     else if (panel.id === 'panels') this.drawPanelList(surface, body);
     else if (panel.id === 'debug' && this.host.debug !== undefined) drawDebugPanel(surface, body, this.debugPanel, ctx, this.host.debug);
     else if (panel.id === 'military') drawMilitaryPanel(surface, body, this.military, ctx, this.host);
+    else if (panel.id === 'sorties') drawSortiesPanel(surface, body, this.sorties, ctx);
     else if (panel.id === 'threats') drawThreatsPanel(surface, body, this.threats, ctx, this.ui.deepFound, this.ui.breaches);
     else if (panel.id === 'civilizations') drawCivilizationsPanel(surface, body, this.civilizations, ctx, () => this.openTrade());
     else if (panel.id === 'depot') drawDepotPanel(surface, body, this.depot, ctx, () => this.moveGoods(), this.host.speed() === 0);
@@ -3929,7 +3932,9 @@ export class FortressScreen implements Screen {
     // panel letters; any other panel letter opens or closes its panel, and `Esc` then a letter
     // reaches any panel. The open panel's other keys come next, before the map's.
     if (this.ownLetter(press, own)) return true;
-    if (!this.textFocused() && this.panelHotkey(press)) return true;
+    // A building tool's turn (`[r]`) comes before the panel of its letter while the tool is armed.
+    const turns = this.build.active && this.keymap.resolve('map', press)?.id === 'rotate';
+    if (!turns && !this.textFocused() && this.panelHotkey(press)) return true;
     const panel = this.ui.panel;
     if (own !== null && this.ownPanelKey(panel, own)) return true;
 
@@ -4484,6 +4489,8 @@ export class FortressScreen implements Screen {
         return false;
       case 'military':
         return this.military.key(ctx, press, this.host);
+      case 'sorties':
+        return this.sorties.key(ctx, press);
       case 'threats':
         return this.threats.key(ctx, press);
       default:

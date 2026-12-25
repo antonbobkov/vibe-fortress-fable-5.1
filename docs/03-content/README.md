@@ -27,6 +27,7 @@ A `## Planned rows` section at the end of a document holds rows that are specifi
 | [names.md](names.md) | Name lists for dwarves, fortresses, regions, animals, dishes, squads |
 | [glyphs-and-colors.md](glyphs-and-colors.md) | Glyph set, palette with hex values, glyphs by thing, workshop patterns |
 | [embark-catalog.md](embark-catalog.md) | Everything purchasable at embark with prices; the four presets |
+| [places.md](places.md) | The far places a hall may raid: kinds, where they lie, holders, grounds, goods, names |
 | [threat-schedules.md](threat-schedules.md) | Renown, per-peril schedules, party compositions, hostile gear, cavern spawns, the Deep |
 | [caravan-goods.md](caravan-goods.md) | What each civilization brings, valuation preferences, reputation events |
 | [balance.md](balance.md) | The cross-system arithmetic: consumption, production, wealth, raids, combat pace, the mood floor |

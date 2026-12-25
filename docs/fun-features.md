@@ -285,7 +285,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Everyone fights | "13 dwarves, a cat and 8 dogs are fighting…" | Combat | Keep |
 | The blackest day | The legend's "The blackest day: 9 dwarves fell." | Legends | Keep |
 | The trap and the Hillfolk | Play-test 20: a stone-fall trap kills a bandit, and the Hillfolk take offence | Traps; standing | Keep |
-| Driven off, then fallen | "The first raid was driven off", a day before the hall fell | Milestones | Keep |
+| Driven off, then fallen | "The first raiders were driven off", a day before the hall fell | Milestones | Keep |
 | Our own bolt as loot | The goblins leave with our own copper bolt and a stone from the corridor | Raids | Keep |
 | Saved by a cavern pool | A dry wetland: thirst saved by digging 8 levels down to a cavern pool | Water; digging | Keep |
 | A grander hall | The Thane wishes for a grander hall in the season it falls | Titles | Keep |

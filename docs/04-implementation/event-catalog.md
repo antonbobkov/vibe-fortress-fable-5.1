@@ -313,6 +313,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `VerminSeen` | `species, count, loose` | 08 (§ Vermin: the first of a season) | ui |
 | `VerminKilled` | `species, by[, gift]` | 08 (§ Vermin; `gift`: the pet's dwarf, on whose bed it lies) | 15 |
 | `BestiaryEntry` | `species, what[, whole]` | 08 (§ Bestiary; `what`: `seen`, `killed`, `caged`, `tamed` or `given`; `whole`: every surface species of the region is now known) | 24 (Legend) |
+| `PlaceLearned` | `place, kind, known, from[, civ]` | 27 (`place`: its key, `<kind>:<region>`; `known`: `rumoured`, `known` or `scouted`; `from`: `traders`, with their `civ`, or `scouts`; § What the hall knows) | ui |
 
 For a need errand's `ItemReleased`, `jobId` carries the eating or drinking dwarf's id; for a job reservation it carries the job id.
 

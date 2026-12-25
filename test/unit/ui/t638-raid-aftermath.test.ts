@@ -239,28 +239,28 @@ describe('T-638 a theft names what was taken', () => {
 });
 
 describe('T-638 when the last raid is gone under a raised alert, a line says the alert can come down', () => {
-  it('under the Hearth alert: "The raid is gone: [m] [1] lowers the alert.", an alert; not while another raid is on the map; not under Calm', () => {
+  it('under the Hearth alert: "The goblin raid is gone: [m] [1] lowers the alert.", an alert; not while another raid is on the map; not under Calm', () => {
     const w = world('t638-gone');
     const log = announcer(w);
     const first = party(w, 'raid', goneIds(w, 3), { despawnedCount: 3 });
     // Calm: no line.
     log.announce(ended(first, 'withdrew'), w.readers, 1);
-    expect(log.lines.some((l) => l.text.startsWith('The raid is gone'))).toBe(false);
+    expect(log.lines.some((l) => l.text.startsWith('The goblin raid is gone'))).toBe(false);
     w.submit({ type: 'SetAlert', level: 'hearth' });
     w.step(1);
     // Another raid still on the map: no line.
     const other = w.spawnCreature('gloam_warrior', w.index(30, 30, z), 'hostile:gloam');
     const second = party(w, 'raid', [other], { state: 'engage' });
     log.announce(ended(first, 'withdrew'), w.readers, 2);
-    expect(log.lines.some((l) => l.text.startsWith('The raid is gone'))).toBe(false);
+    expect(log.lines.some((l) => l.text.startsWith('The goblin raid is gone'))).toBe(false);
     w.game.world.entities.get(second, C.Party)!.state = 'gone';
     const done = log.announce(ended(second, 'repelled'), w.readers, 3);
-    expect(done?.line.text).toBe('The raid is gone: [m] [1] lowers the alert.');
+    expect(done?.line.text).toBe('The goblin raid is gone: [m] [1] lowers the alert.');
     expect(done?.severity).toBe('alert');
     // A thief's end never says it.
     const thief = party(w, 'thief', goneIds(w, 1), { despawnedCount: 1 });
-    const before = log.lines.filter((l) => l.text.startsWith('The raid is gone')).length;
+    const before = log.lines.filter((l) => l.text.startsWith('The goblin raid is gone')).length;
     log.announce(ended(thief, 'withdrew'), w.readers, 4 * TICKS_PER_DAY);
-    expect(log.lines.filter((l) => l.text.startsWith('The raid is gone')).length).toBe(before);
+    expect(log.lines.filter((l) => l.text.startsWith('The goblin raid is gone')).length).toBe(before);
   });
 });

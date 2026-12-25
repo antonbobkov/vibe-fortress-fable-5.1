@@ -199,6 +199,15 @@ interface RisingDef { id: string; trait: Id<RegionTraitDef>; species: Id<Species
 interface GreatBeastDef { id: string; species: Id<SpeciesDef>; biomes: Id<BiomeDef>[]; peril: number; weight: number; seasons: number[] /* 0 spring to 3 winter */; warningDays: number; stayDays: number;
   aim: 'larder'|'hoard'|'crops'|'herd'|'wood'|'water'|'works'|'marked'; perDay: number; sated: { what: 'food'|'drink'|'hoard' /* in marks */|'crops'|'animal'|'wood'; count: number }[]; livestock?: { perDay: number; maxSize: number; fromDay: number; wild?: true }; burnsPerDay?: number; breaks?: { perDay: number; wooden?: true }; manner?: ('dives'|'sows'|'catches'|'chills'|'nights'|'stone')[]; asleep?: 'night';
   sack?: { count: number; min: number; max: number } } /* creatures.md § Great beasts, Visits; 18 § Great beasts */
+interface PlaceKindDef { id: string; name: string; rumoured: string; glyph: string; fg: ColorId; permille: Permille; wave: number;   /* places.md; 27 § Places of a region */
+  fixed: { trait?: Id<RegionTraitDef>; ruins?: true; beasts?: true }; ground: string /* a PlaceGroundDef */; offends: Civ[];
+  lies: { volcano?: true; river?: true; deepness?: number; peril?: number; biomes?: Id<BiomeDef>[]; people?: Civ; travel?: [number, number] }[]; // any one of them
+  strength: { base: number; spread: number; perYear: Fixed; max: number; morale?: number; emptyYears?: number; backPercent?: number; backMax?: number; wary?: true };
+  holders: { species: Id<SpeciesDef>; number: { n?: number; oneIn?: number; each?: number; perPoint?: number; rest?: true } /* one of them */; onTop?: true; strength?: number; tier?: number; grain?: [number, number]; people?: Civ }[] }
+interface PlaceGroundDef { id: string; spots: string[] }
+interface PlaceHoldDef { kind: string; what: 'item'|'animal'|'products'|'arms'|'captive'|'stolen'|'wand'|'artifact'|'grave'|'trophy'|'took'|'caravan'; goods?: (Id<ItemTypeDef> | Id<SpeciesDef>)[]; materials?: Id<MaterialDef>[]; ofTheRock?: 'gem'|'flux';
+  count: [number, number]; permille: Permille; withAbove?: true; on: string /* a spot of the kind's ground */; where?: { volcano?: true; tier?: number; biome?: Id<BiomeDef> } }
+interface PlaceNamesDef { first: string[]; forms: { kinds: string[]; people?: Civ; form: string; first?: string[]; second: string[] }[] }
 interface GearTierDef { tier: number; metal: Id<MetalDef> | null; kits: Record<string, { item: Id<ItemTypeDef>; chance: Permille; count?: number }[]> }
 interface CavernSpawnDef { tier: 1|2|3; species: Id<SpeciesDef>; initial: string; cap: number; respawnPermille: Permille }
 interface DeepThresholdDef { level: number; pressure: number; emergence: { species: Id<SpeciesDef>; count: number }[]; text: string }

@@ -202,7 +202,8 @@ In graphics mode (`02-systems/24-ui-and-input.md` § Graphical interface) each c
 │                                                            │ Goblins             no land route;│
 │                                                            │                     arrives from  │
 │                                                            │                     the E edge.   │
-│                                                            │                     Raids from the│
+│                                                            │                     Goblin raids  │
+│                                                            │                     from the      │
 │                                                            │                     second year.  │
 │                                                            │ Great beasts        none          │
 │                                                            │ Dangerous animals   snow leopard  │
@@ -231,7 +232,7 @@ The site summary is `02-systems/02-embark-and-loadout.md` § Site summary, one r
 
 Two blocks end the panel, each after an empty row, its head in the key colour, its labels in a `COMES_LABEL_COLS` column and its values wrapped under themselves, every name written out:
 
-- *Who comes here*: Goblins, their distance and edge and the first year a raid may come at the region's peril (18 § Schedule; "61 regions (W). Raids from the second year."); Great beasts, a row for each the region can send (18 § Great beasts), its picture (graphics mode), its name and what it is after (`ui.site.beast.<id>`, or the first sentence of `ui.threats.beast_takes.<id>` for a beast without one), or "none"; Dangerous animals, Other animals and Passing herds ("saiga, in spring and autumn", left out where none pass) from 02 § Site summary; Below, "not known". In a region of peril 0, and in one of `serene_vale`, where only a thief comes, one sentence stands for the goblins and the beasts: "A quiet region. No raid, ambush, siege or great beast comes here, however rich the hall. A thief may." (`ui.site.quiet`), and nothing says where the goblins would come from.
+- *Who comes here*: Goblins, their distance and edge and the first year a raid may come at the region's peril (18 § Schedule; "61 regions (W). Goblin raids from the second year."); Great beasts, a row for each the region can send (18 § Great beasts), its picture (graphics mode), its name and what it is after (`ui.site.beast.<id>`, or the first sentence of `ui.threats.beast_takes.<id>` for a beast without one), or "none"; Dangerous animals, Other animals and Passing herds ("saiga, in spring and autumn", left out where none pass) from 02 § Site summary; Below, "not known". In a region of peril 0, and in one of `serene_vale`, where only a thief comes, one sentence stands for the goblins and the beasts: "A quiet region. No goblin raid, ambush, siege or great beast comes here, however rich the hall. A thief may." (`ui.site.quiet`), and nothing says where the goblins would come from.
 - *Neighbours*: the Mountainhome, the Hillfolk and the Wildwood, each with its distance and edge.
 
 In graphics mode (`02-systems/24-ui-and-input.md` § Graphical interface › Screens outside the fortress) the map keeps its grid, one region a cell, and every key and click; each cell is a picture of the sprite atlas (`02-systems/23-rendering.md` § Graphical mode › The sprite atlas) in its own colours:

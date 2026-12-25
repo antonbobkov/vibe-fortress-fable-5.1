@@ -164,6 +164,7 @@ export class InProcessHost implements SimulationHost {
       ...((spec.studies ?? STUDIES_AT_EMBARK) && spec.world === 'local' ? { studies: true } : {}),
       // 02 § Ruins (T-686): the ended fortresses' ruins on the chosen site.
       ...(spec.spec === undefined || spec.worldMap?.ruins === undefined ? {} : { ruins: ruinsOf(spec.worldMap, spec.spec.regionId) }),
+      ...(spec.worldMap === undefined ? {} : { worldMap: spec.worldMap }),
     };
     this.shedding.reset();
     this.game = new HeadlessGame(options);

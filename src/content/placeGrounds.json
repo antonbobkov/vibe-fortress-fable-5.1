@@ -1,0 +1,59 @@
+[
+  {
+    "id": "cave",
+    "spots": [
+      "heap",
+      "rock",
+      "pool",
+      "beast"
+    ]
+  },
+  {
+    "id": "camp",
+    "spots": [
+      "hoard",
+      "fire",
+      "pen",
+      "cage",
+      "holder"
+    ]
+  },
+  {
+    "id": "hold",
+    "spots": [
+      "cellar",
+      "yard",
+      "cages",
+      "holder",
+      "captain"
+    ]
+  },
+  {
+    "id": "ruin",
+    "spots": [
+      "vault",
+      "room",
+      "bones"
+    ]
+  },
+  {
+    "id": "mounds",
+    "spots": [
+      "chamber"
+    ]
+  },
+  {
+    "id": "lair",
+    "spots": [
+      "heap",
+      "beast"
+    ]
+  },
+  {
+    "id": "steading",
+    "spots": [
+      "store",
+      "pens"
+    ]
+  }
+]

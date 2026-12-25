@@ -839,7 +839,7 @@ Under a rule, the entry of the chosen row. An animal's: "wolf · aggressive"; it
 │ Active: none                        │
 │ Coming: a horde of goblins from the │
 │   north, tomorrow.                  │
-│ Raids from Spring, Y2               │
+│ Goblin raids from Spring, Y2        │
 │ Breakers: picklocks from Spring,    │
 │   Y3; rams from Spring, Y4; sappers │
 │   and powder crews from Spring, Y5; │
@@ -894,6 +894,28 @@ The Wildlife section lists one row per dangerous species on the map (08 § Regis
 
 A hostile in view that is no raiding party's and cannot walk to the fortress (18's reach rule, as the cavern line counts "none can reach the fortress") is not on the Active line and not in the status bar's `!n`: under the Active line a dim line names such hostiles the same way, "10 cave crawlers (no way in)", and a click on it centres the view on the first. A dig that opens a way to them counts them again at once. With no party in view, a hostile creature in view makes the Active line name what is there, by species in the order first seen ("Active: 3 cave crabs", "Active: 2 goblin warriors and a blind stalker"; three kinds and then "and 2 more"), wrapped under itself; a click on it centres the view on the first. A party in view has a line of its own, wrapped under itself: the party named as the log names it ("goblin raid", "goblin siege", "bandit raid", "ambush", "thief", "restless dead"), its members still on the map (alive and not in a cage; "7 of 10" when some are gone, the count alone when none is; a member the map hides, stealthed and not yet spotted, is in neither number, so a thief pair with one spotted reads "thief, 1, coming"), and what it is doing, in words: `approach` "coming", `engage` "attacking", `loiter` "waiting", or "looting" while a member on the map holds some of its loot, `retreat` "leaving". "Active: goblin raid, 7 of 10, attacking", "Active: bandit raid, 4, looting", "Active: goblin siege, 18 of 22, leaving". The party's morale in words is on the line under it ("  Morale: wavering") until it retreats. A click on a party's line centres on its leader, or on its first member still on the map, whichever first the map shows. Under a party's line, before its morale, a row says what the party is made of, by species, counted, the kinds with the most members first (kinds of as many in the creature table's order), each named without the party's civilization: "  6 warriors, 3 archers, 2 trollkin, a captain, a hexer". It counts the members the party's line counts, on the map and shown, so a hidden member is not in it, and it wraps under itself with a two-cell indent. A party with a bone-caller in view has two rows more under that, in the alarm colour (18 § Player-facing behavior): "  Bone-caller: can raise 3 more. 1 risen stands." and "  Bodies in the open: 7". Under the Active lines, each party a warning announced is listed in the alert colour until it arrives (18's `threats.coming()`), wrapped: "Coming: a horde of goblins from the north, tomorrow.", "Coming: a goblin siege, a horde, from the east, in 2 days." (a raid by its size band, "a few goblins", "a band of goblins", "a horde of goblins"; a siege with it, "a few", "a band", "a horde"; today, tomorrow, in n days).
 
+## Our raids (r)
+
+```
+│ Our raids                      [x]  │
+│ ── Places heard of: 2 ───────────── │
+│ ○ Cinder Hole, a beast cave         │
+│   3 days to the north-west          │
+│   Held by a band of wolves.         │
+│   Said to hold an iron pick, a      │
+│   pewter mug and iron bars.         │
+│                                     │
+│ ○ A cave                            │
+│   7 days to the east                │
+│   A rumour. Traders may tell more of│
+│   it.                               │
+│                                     │
+│ The hall cannot send a party of its │
+│ own yet.                            │
+```
+
+The far places the hall has heard of (27 § What the hall knows), the nearest first: the kind's glyph in its colour, the name and the kind, or what a rumour calls it; the road, dim; and by what the hall knows, who holds it ("a few bears", "a bear" for one alone; "5 cave crawlers and a giant cave spider" from scouts of the last season), the dearest of its goods ("Said to hold …") or, once scouted, all of them with their counts ("Holds …"), and how long ago the scouts were there ("Scouted today.", "Scouted 9 days ago."). With none heard of: "The hall has heard of no far place yet. Traders talk of them while they are at the depot." The panel scrolls as a whole, as Threats does. In glyph mode and in graphics mode it is the same text; its icon is the footprints.
+
 ## Civilizations (c)
 
 ```
@@ -944,7 +966,7 @@ Depot panel (from a selected depot): items at the depot with values, `[m] move` 
 │ Waves so far: 3                     │
 ```
 
-While a wave waits on the road (`immigration.waiting()`, 21 § Arrival) a line above the eligibility line says so: "12 newcomers wait on the road until the goblins have gone." (`ui.population.waiting`). The eligibility line answers for the evaluation to come (`immigration.eligibility()`, 21 § Reader), the one the line above names: before Year 1's guaranteed summer and autumn waves it reads `Eligible: yes · the cousins are coming` (`ui.population.eligible_guaranteed`), or `Immigration paused by cap` when the cap holds them back. A hall below a founding party (`KIN_POPULATION`, 21 § Evaluation), which calls its kin whatever its spirit, reads `Eligible: yes · below 7 dwarves, kin come whatever the spirit` (`ui.population.eligible_kin`) when nothing else holds the wave back, so the player who has lost most of the hall sees that help is coming and why (play-test 32: the bare `Eligible: yes` at a spirit of Fine (42), below the line that keeps a whole hall's wave back, read as a mistake). It wraps under itself, indented two cells, when the reason does not fit ("Eligible: no · hall spirit below" / "55"), as does the last skip. The last skip names its reason in words (`ui.population.skip.<code>`): `Last skip: no one set out` (the season's roll), `hall spirit below 55` (the bar, `IMMIGRATION_SPIRIT_MIN`), `population cap reached`, `winter pass closed`, `a raid was under way`; a code with no row shows as it is. The hall spirit's figure is rounded down, so a spirit just short of the bar reads 54, not 55. When the hall's spirit is one of the reasons for no wave and any of the dead linger (10 § The lingering), a line below says so and names them: "They have heard who still walks here: Baldr Grimfoot and 3 more." (`ui.population.dead_walk`; both names of two).
+While a wave waits on the road (`immigration.waiting()`, 21 § Arrival) a line above the eligibility line says so: "12 newcomers wait on the road until the goblins have gone." (`ui.population.waiting`). The eligibility line answers for the evaluation to come (`immigration.eligibility()`, 21 § Reader), the one the line above names: before Year 1's guaranteed summer and autumn waves it reads `Eligible: yes · the cousins are coming` (`ui.population.eligible_guaranteed`), or `Immigration paused by cap` when the cap holds them back. A hall below a founding party (`KIN_POPULATION`, 21 § Evaluation), which calls its kin whatever its spirit, reads `Eligible: yes · below 7 dwarves, kin come whatever the spirit` (`ui.population.eligible_kin`) when nothing else holds the wave back, so the player who has lost most of the hall sees that help is coming and why (play-test 32: the bare `Eligible: yes` at a spirit of Fine (42), below the line that keeps a whole hall's wave back, read as a mistake). It wraps under itself, indented two cells, when the reason does not fit ("Eligible: no · hall spirit below" / "55"), as does the last skip. The last skip names its reason in words (`ui.population.skip.<code>`): `Last skip: no one set out` (the season's roll), `hall spirit below 55` (the bar, `IMMIGRATION_SPIRIT_MIN`), `population cap reached`, `winter pass closed`, `raiders were on the map`; a code with no row shows as it is. The hall spirit's figure is rounded down, so a spirit just short of the bar reads 54, not 55. When the hall's spirit is one of the reasons for no wave and any of the dead linger (10 § The lingering), a line below says so and names them: "They have heard who still walks here: Baldr Grimfoot and 3 more." (`ui.population.dead_walk`; both names of two).
 
 While the fortress's wealth is below what the evaluation to come asks (`immigration.wealthBar()`, 21 § Reader), whatever the eligibility line's reason, a line under it names the bar and the wealth Stocks shows: `Next wave asks 6,000 ☼ of wealth (now 4,100 ☼)` (`ui.population.wealth_bar`, wrapping as the eligibility line does). The last skip, when it was for wealth, carries the figures it was made with: `Last skip: wealth (4,100 of 6,000 ☼)` (`ui.population.last_skip_wealth`); without them (an older save) it reads `Last skip: wealth too low`.
 
@@ -1050,7 +1072,7 @@ In glyph mode every panel that shows an `[x]` caption ends with one dim line, "S
 │ [?] Help                            │
 ```
 
-Opened by `[≡] more` at the end of the hotkey strip (`fortress-screen.md` § Status row 2); it has no key of its own. One row for each fortress panel, `[k] Title` with the key it has now: the strip's panels in the strip's order (Designate, Build, Zones, Orders, Military, Labors, Units, Jobs, Stocks, Look), then Animals, Threats, Civilizations, Population, Mood, Log, Overlays, Calendar and Help. A click on a row does what its key does (`[d]` opens Designate with Dig chosen). In graphics mode each panel's icon stands before its row. `Esc` or `[x]` closes it, as any panel.
+Opened by `[≡] more` at the end of the hotkey strip (`fortress-screen.md` § Status row 2); it has no key of its own. One row for each fortress panel, `[k] Title` with the key it has now: the strip's panels in the strip's order (Designate, Build, Zones, Orders, Military, Labors, Units, Jobs, Stocks, Look), then Animals, Threats, Our raids, Civilizations, Population, Mood, Log, Overlays, Calendar and Help. A click on a row does what its key does (`[d]` opens Designate with Dig chosen). In graphics mode each panel's icon stands before its row. `Esc` or `[x]` closes it, as any panel.
 
 ## Debug (F12)
 
