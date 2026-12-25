@@ -6,13 +6,14 @@
  * `HELD_SHOT_TILES_PAST` tiles behind it, where a miss would fly on into it, and shoots the
  * nearest other hostile it can reach with a clear line, or waits, unless it is careless this time:
  * below `CARELESS_SAFE_SKILL` in its shooting skill, one draw decides whether it fires through. Past one
- * of its own who is in a melee it is never careless ({@link meleeOnLine}, T-1626).
+ * of its own who is in a melee a shooter of the hall is never careless ({@link meleeOnLine}, T-1626); a raid's still is.
  * A soldier on duty that waits steps aside to a tile with a clear line (`clearLineTile` in
  * `kiting.ts`). The line check itself draws nothing, so friendly fire after the shot stays real.
  */
 
 import { isBodiless } from '@core/species-flags';
 import { C } from '@core/components';
+import type { EntityStore } from '@core/entities';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
@@ -80,9 +81,14 @@ export function allyOn(ctx: TickContext, shooterId: EntityId, targetTile: TileIn
   return 0;
 }
 
+/** § Held shot (T-1626): only the hall's shooters mind who is in a melee. A raid's archers shoot into their own front, and a caravan's guards past their own. */
+export function mindsMelee(entities: Pick<EntityStore, 'get'>, shooterId: EntityId): boolean {
+  return entities.get(shooterId, C.Creature)?.faction === 'fortress';
+}
+
 /**
  * § Held shot (T-1626): whether one of {@link alliesOn} is in a melee: the shooter's target, or a foe of its own on its
- * feet, stands at arm's length of it. Nobody shoots carelessly past such a one.
+ * feet, stands at arm's length of it. Nobody of the hall shoots carelessly past such a one ({@link mindsMelee}).
  */
 export function meleeOnLine(ctx: TickContext, shooterId: EntityId, target: EntityId, targetTile: TileIndex, ray: readonly TileIndex[],
   isHostile: (a: EntityId, b: EntityId) => boolean): boolean {

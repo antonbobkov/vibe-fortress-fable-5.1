@@ -61,7 +61,7 @@ import { lacksShots, shareAmmunition } from './ammunition';
 import { clearDestroyedEquipment, clearGearNotHeld, dropWhatArmsCannotHold, handInKit, holdsTrainingWeapon, realWeaponFree, reequipAllSquads, reequipSoldier, reequipSquad } from './equipment';
 import { getBarracksForSquad, stepTraining, wardenOf } from './training';
 import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, runeCovers, type CastHost } from '@systems/magic/cast';
-import { allyOn, allyOnLine, carelessThisTime, meleeOnLine, nearestClearTarget, type RayTo } from './clear-shot';
+import { allyOn, allyOnLine, carelessThisTime, meleeOnLine, mindsMelee, nearestClearTarget, type RayTo } from './clear-shot';
 import { CASTER_HOLD_DISTANCE } from '@systems/magic/constants';
 import { FLEE_TICKS, QUIET_REGION_HARM_PERCENT, WAR_ANIMAL_RADIUS } from '@systems/animals/constants';
 import type { AnimalsReader } from '@systems/animals/reader';
@@ -564,12 +564,12 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
 
   /**
    * § Ranged resolution, Held shot: the one draw of a shooter with an ally on its line, on 16's
-   * stream for a launcher with ammunition and on 25's for a caster, by its shooting skill. Nobody is careless, and
+   * stream for a launcher with ammunition and on 25's for a caster, by its shooting skill. Nobody of the hall is careless, and
    * nothing is drawn, past one of its own in a melee (T-1626).
    */
   private weighShot(ctx: TickContext, id: EntityId, w: ReturnType<typeof weaponOf>, channel: boolean,
     target: EntityId, line: { tile: TileIndex; ray: readonly TileIndex[] }): { drew: boolean; careless: boolean } {
-    if (meleeOnLine(ctx, id, target, line.tile, line.ray, (a, b) => isCreatureHostile(ctx.world.entities, a, b, (e) => this.targets.targetOf(e)))) return { drew: false, careless: false };
+    if (mindsMelee(ctx.world.entities, id) && meleeOnLine(ctx, id, target, line.tile, line.ray, (a, b) => isCreatureHostile(ctx.world.entities, a, b, (e) => this.targets.targetOf(e)))) return { drew: false, careless: false };
     const skill = w === null ? 0 : getSkill(ctx.world.entities, ctx.registry, id, w.weaponDef.skill);
     return carelessThisTime(channel ? ctx.world.rngFor('25') : this.rng, skill);
   }

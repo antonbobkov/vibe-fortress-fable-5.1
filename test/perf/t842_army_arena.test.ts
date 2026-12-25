@@ -151,6 +151,10 @@ export interface Trial {
   blows: number; crowded: number; crowdPercent: number;
   /** Soldiers put to flight by a Dread, the blows at them while it lasted, those they struck then, and the dead of those struck so. */
   dreaded: number; struckInDread: number; blowsInDread: number; deadInDread: number;
+  /** The raiders' missiles: loosed, those that hit one of the fortress, and those that hit one of their own. */
+  foeShots: number; foeShotHits: number; foeOwnHits: number;
+  /** Missiles of the fortress that hit one of its own. */
+  ownHits: number;
 }
 
 /** `one` puts all the melee soldiers in one squad, larger than the game allows (`SQUAD_MAX_SIZE`): for comparison only. */
@@ -261,7 +265,7 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
 
   const soldierSet = new Set(soldiers), markSet = new Set(marks), civSet = new Set(civilians), raiderSet = new Set(raiders);
   const fortRole = (id: EntityId): string => (soldierSet.has(id) ? 'soldier' : markSet.has(id) ? 'marks' : civSet.has(id) ? 'civilian' : 'other');
-  const t = { hitsGiven: 0, hitsTaken: 0, damageTaken: 0, shots: 0, shotHits: 0, struck: 0, struckNoAnswer: 0, struckNoFoe: 0, blows: 0, crowded: 0, crowdPercent: 0, dreaded: 0, struckInDread: 0, blowsInDread: 0, deadInDread: 0, wrecked: 0 };
+  const t = { hitsGiven: 0, hitsTaken: 0, damageTaken: 0, shots: 0, shotHits: 0, struck: 0, struckNoAnswer: 0, struckNoFoe: 0, blows: 0, crowded: 0, crowdPercent: 0, dreaded: 0, struckInDread: 0, blowsInDread: 0, deadInDread: 0, foeShots: 0, foeShotHits: 0, foeOwnHits: 0, ownHits: 0, wrecked: 0 };
   /** The tick at which each soldier's Dread ends. */
   const dreadUntil = new Map<EntityId, number>();
   const inDread = (id: EntityId): boolean => w.tick <= (dreadUntil.get(id) ?? -1);
@@ -305,6 +309,9 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
           if (held === 0 || !beside(d, held)) t.struckNoAnswer += 1;
         }
         if (e['outcome'] === 'hit') {
+          if (raiderSet.has(a) && raiderSet.has(d)) t.foeOwnHits += 1;
+          if (raiderSet.has(a) && fd && !beside(a, d)) t.foeShotHits += 1;
+          if (fa && fd) t.ownHits += 1;
           if (fa && raiderSet.has(d)) { t.hitsGiven += 1; if (markSet.has(a)) t.shotHits += 1; }
           if (raiderSet.has(a) && fd) { t.hitsTaken += 1; t.damageTaken += Number(e['amount'] ?? 0); }
         }
@@ -314,6 +321,7 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
         t.dreaded += 1;
         for (const f of ent.get(id, C.Spellbound)?.effects ?? []) if (f.kind === 'flee') dreadUntil.set(id, Math.max(dreadUntil.get(id) ?? 0, f.until));
       } else if (ty === 'ProjectileFired' && markSet.has(Number(e['shooterId']))) t.shots += 1;
+      else if (ty === 'ProjectileFired' && raiderSet.has(Number(e['shooterId']))) t.foeShots += 1;
       else if (ty === 'CreatureDied') {
         const id = Number(e['id']);
         if (TRACE && (raiderSet.has(id) || soldierSet.has(id) || markSet.has(id) || civSet.has(id))) {
