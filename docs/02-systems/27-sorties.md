@@ -70,9 +70,9 @@ A point is a beast of `CAVE_BEAST_SIZE`, so there are `strength × CAVE_BEAST_SI
 
 ### What a place holds
 
-Drawn once, when the hall first hears of the place, on `hash(S, 'places.holds', region id, kind)`. Every row of the kind takes three draws, its chance, its choice and its count, whether it holds or not, so a change of one row moves no other. A range of counts grows with the found strength, `⌊count × found / base⌋`; a single count does not. What a rock bears follows the geology's layers: gems by their host stones, flux by the flux stones among them.
+Drawn once, when the hall first hears of the place, on `hash(S, 'places.holds', region id, kind)`. Every row of the kind takes three draws, its chance, its choice and its count, whether it holds or not, so a change of one row moves no other. A range of counts grows with the found strength, `⌊count × found / base⌋`; in an old hall by half as much, `⌊count × (base + found) / 2 base⌋`; a single count does not. What a rock bears follows the geology's layers: gems by their host stones, flux by the flux stones among them.
 
-**What the dead left.** An old hall's `arms` lie by the bones: weapons and mail of copper, bronze and iron, worn poor (`WORN_ARMS`, `WORN_METALS`, `WORN_QUALITY`). `artifact` is one thing with a name, made as a sealed vault's is ([13](13-items-and-storage.md) § Artifacts) with one to `OLD_ART_BUDGET` traits, from that hall; until it is home the hall knows of it as "something with a name". In a hall of the player's own there lie besides its own artifacts, `OWN_ART_MOST` at most, and of what the ruin's record has of arms, crafts, gems and metal the dearest for their weight, up to `OWN_THINGS_WORTH` ☼.
+**What the dead left.** An old hall's `arms` lie by the bones: arms of bronze and iron, worn poor (`WORN_ARMS`, `WORN_METALS`, `WORN_QUALITY`). `artifact` is one thing with a name, made as a sealed vault's is ([13](13-items-and-storage.md) § Artifacts) with one to `OLD_ART_BUDGET` traits, from that hall; until it is home the hall knows of it as "something with a name". In a hall of the player's own there lie besides its own artifacts, `OWN_ART_MOST` at most, and of what the ruin's record has of arms, crafts, gems and metal the dearest for their weight, up to `OWN_THINGS_WORTH` ☼.
 
 A mound's `grave` is a weapon or a piece of armour of bronze and a ring, poor or plain, each marked with the mound it lay in. A lair's `trophy` is the beast's own great hide, horn or heart, as it drops one at the hall's gate ([09](09-hunting-gathering-fishing.md)); its `stolen` is as a camp's. What a great beast carried off from the hall itself is in the grudge book (`beast_took`), and lies there as the very things.
 
@@ -639,7 +639,7 @@ They are in `src/systems/sorties/constants.ts`.
 | `PLACE_TALK_MIN_STANDING` | 0 | standing | |
 | `PLACE_KNOWN_GOODS` | 3 | goods | |
 | `LAIR_TRAVEL_LEAST` | 2 | travel cost | |
-| `WORN_QUALITY`, `GRAVE_QUALITY` | 0; 0–1 | quality | |
+| `WORN_QUALITY`, `GRAVE_QUALITY` | 0, 0 | quality | |
 | `OLD_ART_BUDGET` | 3 | traits | a sealed vault's has more |
 | `OWN_ART_MOST`, `OWN_THINGS_KINDS`, `OWN_THINGS_LEAST`, `OWN_THINGS_WORTH` | 2, 5, 25, 600 | things, kinds, ☼ each, ☼ | of a hall of the player's own |
 | `OLD_FOLK`, `OLD_YEARS` | 18–90, 12–240 | dwarves, years | in the story |

@@ -151,19 +151,19 @@ One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `ma
 | `goblin_hold` | item | `cut_gem` | `quartz`, `amethyst`, `garnet`, `emerald` | 3–8 | 500 | cellar | — |
 | `goblin_hold` | artifact | — | — | 1 | 250 | captain | — |
 | `goblin_hold` | captive | — | — | 1–3 | 400 | cages | — |
-| `old_hall` | item | `bar` | `iron`, `bronze` | 3–8 | 900 | vault | — |
+| `old_hall` | item | `bar` | `iron`, `bronze` | 2–6 | 900 | vault | — |
 | `old_hall` | item | `bar` | `gold` | 1–2 | 300 | vault | — |
 | `old_hall` | item | `cut_gem` | `quartz`, `amethyst`, `garnet`, `emerald` | 1–3 | 600 | vault | — |
 | `old_hall` | item | `mechanism` | `granite` | 1–3 | 600 | vault | — |
 | `old_hall` | item | `anvil` | `iron` | 1 | 300 | room | — |
 | `old_hall` | arms | — | — | 2–4 | 1000 | bones | — |
-| `old_hall` | item | `bar` | `deepsilver` | 1 | 400 | vault | — |
+| `old_hall` | item | `bar` | `deepsilver` | 1 | 250 | vault | — |
 | `old_hall` | item | `bar` | `deepsilver` | 1 | = 250 | vault | — |
 | `old_hall` | artifact | — | — | 1 | 80 | vault | — |
 | `barrow_field` | grave | — | — | 1 | 1000 | chamber | — |
 | `beast_lair` | trophy | — | — | 1 | 1000 | beast | — |
 | `beast_lair` | took | — | — | 1 | 1000 | heap | — |
-| `beast_lair` | stolen | — | — | 250–500 | 1000 | heap | — |
+| `beast_lair` | stolen | — | — | 400–800 | 1000 | heap | — |
 | `beast_lair` | item | `ring`, `figurine`, `amulet` | `gold` | 2–5 | 1000 | heap | beast hoard_drake |
 | `beast_lair` | item | `cut_gem` | `amethyst`, `garnet`, `emerald`, `ruby` | 2–4 | 1000 | heap | beast hoard_drake |
 | `beast_lair` | item | `bar` | `gold` | 3–6 | 600 | heap | beast hoard_drake |

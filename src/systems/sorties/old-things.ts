@@ -70,8 +70,8 @@ export function graveGoods(world: WorldMap, place: Pick<Place, 'kind' | 'region'
   const rng = stream(world, place, 'grave');
   const arms = [...barrowWeapons(registry), ...BARROW_ARMOR];
   return Array.from({ length: n }, (_, grave): HeldGood[] => [
-    { what: 'grave', good: rng.pick(arms), material: BARROW_ARMS_METAL, count: 1, on, quality: rng.int(...GRAVE_QUALITY), grave },
-    { what: 'grave', good: 'ring', material: rng.pick(GRAVE_RINGS), count: 1, on, quality: rng.int(...GRAVE_QUALITY), grave },
+    { what: 'grave', good: rng.pick(arms), material: BARROW_ARMS_METAL, count: 1, on, quality: GRAVE_QUALITY, grave },
+    { what: 'grave', good: 'ring', material: rng.pick(GRAVE_RINGS), count: 1, on, quality: GRAVE_QUALITY, grave },
   ]).flat();
 }
 

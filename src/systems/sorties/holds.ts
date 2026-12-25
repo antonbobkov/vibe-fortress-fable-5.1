@@ -81,12 +81,15 @@ export function drawHolds(world: WorldMap, place: Pick<Place, 'kind' | 'region' 
     if (!above) continue;
     const good = row.goods?.[which % row.goods.length];
     const material = materials?.[which % materials.length];
-    const count = least === most ? some : Math.floor((some * foundStrength(strength, place.grain)) / strength.base);
+    const found = foundStrength(strength, place.grain);
+    // The dead of an old hall brought nothing with them, as a camp's do: more of them only means a larger hall, by half as much.
+    const grown = place.kind === OLD_HALL ? (some * (strength.base + found)) / (2 * strength.base) : (some * found) / strength.base;
+    const count = least === most ? some : Math.floor(grown);
     // What a rule of its own makes is made here, on a stream of its own; what a beast took from the hall is in the grudge book.
     if (row.what === 'took') continue;
     if (row.what === 'arms' && place.kind === OLD_HALL) out.push(...wornArms(world, place, count, row.on));
     else if (row.what === 'artifact' && place.kind === OLD_HALL) out.push(...oldArtifact(world, place, row.on, registry));
-    else if (row.what === 'grave') out.push(...graveGoods(world, place, foundStrength(strength, place.grain), row.on, registry));
+    else if (row.what === 'grave') out.push(...graveGoods(world, place, found, row.on, registry));
     else out.push({ what: row.what, ...(good === undefined ? {} : { good }), ...(material === undefined ? {} : { material }), count, on: row.on });
   }
   const ruin = place.ended === undefined ? undefined : ruinOf(world, place.region);

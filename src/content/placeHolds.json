@@ -680,8 +680,8 @@
       "bronze"
     ],
     "count": [
-      3,
-      8
+      2,
+      6
     ],
     "permille": 900,
     "on": "vault"
@@ -776,7 +776,7 @@
       1,
       1
     ],
-    "permille": 400,
+    "permille": 250,
     "on": "vault"
   },
   {
@@ -840,8 +840,8 @@
     "kind": "beast_lair",
     "what": "stolen",
     "count": [
-      250,
-      500
+      400,
+      800
     ],
     "permille": 1000,
     "on": "heap"

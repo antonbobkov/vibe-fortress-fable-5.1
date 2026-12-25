@@ -120,7 +120,7 @@ export const OWN_THINGS_WORTH = 600;
 /** § Barrow fields. The metals of a ring in a mound, each as likely. */
 export const GRAVE_RINGS: readonly string[] = ['bronze', 'bronze', 'silver', 'gold'];
 /** And how well its things have kept: they are of lesser folk than the lord of a barrow at home (03 § Barrows). */
-export const GRAVE_QUALITY: readonly [number, number] = [0, 1];
+export const GRAVE_QUALITY = 0;
 
 /** § The old hall, its story: how many lived there, and for how many years. */
 export const OLD_FOLK: readonly [number, number] = [18, 90];
