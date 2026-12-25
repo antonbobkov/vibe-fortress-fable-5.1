@@ -120,6 +120,7 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.unburied.unreachable_slab': [],
   'announce.hospital_no_dressing': [],
   'announce.no_hospital': [],
+  'announce.wounded_wait': [],
 });
 
 /**

@@ -59,6 +59,7 @@ import { drinkWords, type DrinkStock, type FoodTold } from './drink-low';
 import type { ShutOut } from './shut-out';
 import { huntAmmo } from './hunt-ammo';
 import { fortressLabels, reachesFortress } from './cavern-reach';
+import { woundedWait } from './wounded-wait';
 import type { Strings } from './strings';
 
 export type Severity = 'note' | 'alert' | 'danger';
@@ -2362,6 +2363,16 @@ export class AnnouncementLog {
     const tile = hospital === undefined ? undefined : readers.of<BuildingsReader>('14').zone(hospital)?.tiles[0];
     const done = this.appendStanding('alert', this.strings.get(key), tick, tile, undefined, key);
     if (hospital !== undefined) done.line.subject = hospital;
+    return done;
+  }
+
+  /** 17 § Player-facing behavior, the wounded who wait ({@link woundedWait}): the caller asks once a day, on `DayPassed`. A standing alert: it folds by day. */
+  woundedAlert(readers: ReaderSet, tick: number): Announced | null {
+    const told = woundedWait({ readers, registry: this.registry, strings: this.strings }, tick);
+    if (told === null) return null;
+    const first = told.ids[0] as EntityId;
+    const done = this.appendStanding('alert', told.text, tick, entityTile(readers, first), undefined, 'announce.wounded_wait');
+    done.line.subject = first;
     return done;
   }
 

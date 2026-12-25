@@ -10,7 +10,7 @@ import type { Alert, BodySlot, DamageType, EntityId, TileIndex } from '@core/typ
 import { isCreatureHostile } from './factions';
 import { armorReduction } from './melee';
 import type { TargetManager } from './targets';
-import { isOnStationShift } from './training';
+import { drillsOnly } from './ward-call';
 import type { BearerRefusal } from './bearer';
 import type { BearerWorth } from './bearer-worth';
 import { armorSpeedModifier } from './equipment';
@@ -125,8 +125,7 @@ export function makeCombatReader(
     onlyTrains: (dwarfId: EntityId): boolean => {
       const soldier = entities.get(dwarfId, C.Soldier);
       const squad = soldier?.onDuty !== true ? undefined : entities.get(soldier.squadId, C.Squad);
-      return squad?.mode === 'train' && getAlert() === 'calm' && squad.orders.length === 0 && squad.standBy === undefined &&
-        (squad.patrol ?? []).length === 0 && !isOnStationShift(squad, dwarfId, getTick());
+      return squad !== undefined && drillsOnly(squad, dwarfId, getAlert(), getTick());
     },
 
     postOf,
