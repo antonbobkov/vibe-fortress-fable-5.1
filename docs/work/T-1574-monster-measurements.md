@@ -38,9 +38,20 @@ Halls are scripted ones unless said. The lines are those of the plan, not moved 
 
 An earlier sweep (51709219950, cancelled after 37 halls) had the boar kill 10 dwarves in 12 halls at peril 2. That is the rule changed below. Wolves and bears, which are not of the batch, killed 30 at peril 2 and 10 at peril 4.
 
-**2. Great beasts.** Twelve halls of eight years (51724017739, three biomes at perils 1 to 4): 23 visits, two dwarves dead, both by the boar. Forced visits (51721555456, all eight beasts, one after another, to six grown halls that gave no order): 48 visits, two dead, one by the boar and one by the black hound. None by the giant, the roc, the drake, old root, the wyrm or the troll. A visit took at most 40 food and 40 drink, 36 crops, 20 wood or 32 of a hoard, and broke up to six things (the troll and the drake); what the broken things were worth was not measured.
+**2. Great beasts.** Twelve halls of eight years (51724017739, three biomes at perils 1 to 4): 23 visits, two dwarves dead, both by the boar. Forced visits (51721555456, all eight beasts, one after another, to six grown halls that gave no order): 48 visits, two dead, one by the boar and one by the black hound. None by the giant, the roc, the drake, old root, the wyrm or the troll. A visit took at most 40 food and 40 drink, 36 crops, 20 wood or 32 of a hoard, and broke up to six things (the troll and the drake); what the broken things were worth was not measured. The schedule alone (51757287454, 13 biomes, 2,000 halls each, at the renown of the eight-year halls): 4.4 to 4.6 years between visits at peril 1, 3.3 at 2, 2.7 to 3.2 at 3 and 2.2 at 4, never under 2; the first at peril 2 in Year 4.3 to 4.7. No beast has over 60% where three can come. In the grassland, the tropical forest and the desert only one ever comes.
 
 **3. Wild animals** (51709243480; 14 biomes, eight seeds an arm, no squad): 2.4, 2.9 and 3.1 dangerous arrivals a year at peril 0 without the later animals, at peril 0 and at peril 3. By biome 1.0 to 3.5; the taiga at peril 3 has 4.2 ± 0.2, over the line. Deaths a year 0.55 ± 0.14, 0.56 ± 0.11 and 0.84 ± 0.18: the later animals add none at peril 0, but the level is over the line. The savanna's hyenas (0 → 0.62 ± 0.42) are within two standard errors. Both that are off are in [T-NEW](T-NEW-wildlife-at-peril-0.md).
+
+**4. Pests.** What rats eat, in units for every 100 meals of the hall (three years; most of it raw plants left loose):
+
+| Rule | Run | Peril 0 | Peril 2 | Peril 4 |
+|---|---|---|---|---|
+| One to 40 units, twelve at most, a unit a day | 51709219950, 37 halls | 12.3 | 17.6 | 70.0 |
+| One to 80, eight at most, a unit in two days | 51722472584, 80 halls | 8.8 | 13.6 | 22.9 |
+| The same, and none in the first two days | 51757284396, 20 halls | 2.5 | 7.9 | 15.4 |
+| One to 120, eight at most, a unit in four days, none in the first four | 51764753288, 20 halls | 1.0 | 1.5 | 3.8 |
+
+The last is what the game has. Single halls still go over the line of 5 (three of 20, the worst 12.9). Magpies took things worth 2,000, 830 and 1,100 a hall in three years, under 1% of its wealth a year. Troop monkeys took 695 a year in the tropical forest, up to 2,116 in one hall, before they were slowed; what they take now was not measured, nor what share of those halls' wealth it was. The bone vulture, the hyena and the wolverine took next to nothing.
 
 **5. The spring wave** (51719596021, twelve halls an arm): 6.2 come with no feast, 6.3 after one as the hall can give it, 9.1 after a great one. No hall was a day without drink or lost anyone to hunger or thirst in any arm. In two of the twelve the feast could not show: one had no wave in any arm, one the full twelve in all.
 
