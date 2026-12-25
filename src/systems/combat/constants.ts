@@ -84,7 +84,7 @@ export const COVER_RETURN_TICKS = 300;
 export const CLOSE_UP_STEPS = 4;
 
 /** § Squads, to the rescue: how far from its post, a level counting two, a soldier on hold goes to a foe who attacks one of the hall. */
-export const RESCUE_TILES = 20;
+export const RESCUE_TILES = 12;
 
 /** § Squads, to the rescue: how near its victim a foe is attacking it: a few steps, so that one who runs is still helped. */
 export const ATTACKER_TILES = 3;
