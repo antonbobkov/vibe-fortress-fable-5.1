@@ -959,7 +959,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       return setSquadPatrol(ctx.world.map, ctx.readers.pathing, ctx.world.entities, cmd);
     }
     if (cmd.type === 'SquadOrder') {
-      return squadOrder(
+      const res = squadOrder(
         ctx.world.map,
         ctx.readers.pathing,
         ctx.world.entities,
@@ -969,6 +969,10 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
         ctx.registry,
         ctx.readers,
       );
+      // § Squads, standing by the wounded: the player's new order comes first.
+      const squad = ctx.world.entities.get(cmd['squadId'] as EntityId, C.Squad);
+      if (res.ok && squad?.standBy !== undefined) squad.standBy = { ...squad.standBy, over: true };
+      return res;
     }
     if (cmd.type === 'RenameSquad') {
       return renameSquad(ctx.world.entities, cmd);

@@ -18,6 +18,7 @@ import { SQUAD_MAX_COUNT, SQUAD_MAX_SIZE, TICKS_PER_YEAR } from '@core/constants
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { Rect } from '@render/cellbuffer';
 import { nearPrey } from '@systems/combat/muster';
+import { carriesHome, standsBy } from '@systems/combat/stand-by';
 import { type CombatReader, type KitKept, kitKept, type SquadWithId } from '@systems/combat';
 import { Strings } from '../strings';
 import type { Surface } from '../surface';
@@ -36,6 +37,7 @@ import { listText, militaryNoSquad, wrapHang, wrapText, zoneName, zonesByNumber 
 import { SQUAD_NAME_MAX_CHARS } from '../constants';
 import { cutOff, SHUT_NEEDS, type ShutNeed } from '../shut-in';
 import type { BuildingsReader } from '@systems/buildings';
+import type { JobsReader } from '@systems/jobs';
 import { dwarvesOf, isDown } from './units';
 import { creatureGlyph } from './units-all';
 import { markPortrait } from '../graphical/portraits';
@@ -150,7 +152,7 @@ function readyToKill(ctx: PanelContext, id: EntityId): boolean {
 }
 
 /** What a member of a squad on duty is doing, in the order the status line counts them. */
-const SQUAD_STATES = ['at_post', 'standing', 'in_cover', 'fighting', 'shut_in', 'holding', 'waiting', 'gathering', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'in_hospital', 'down', 'fled'] as const;
+const SQUAD_STATES = ['at_post', 'standing', 'in_cover', 'fighting', 'shut_in', 'holding', 'waiting', 'gathering', 'standing_by', 'carrying', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'down', 'fled'] as const;
 type SquadState = typeof SQUAD_STATES[number];
 
 /** What a member that its kill order cannot send is doing, by what holds it back ({@link heldBack}). */
@@ -170,14 +172,22 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   const { readers } = ctx;
   if (isDown(ctx, id)) return 'down';
   const brain = readers.entities.get(id, C.Brain);
-  if (brain?.behavior === 'patient') return 'in_hospital';
+  const at = readers.entities.get(id, C.Position);
+  if (brain?.behavior === 'patient') {
+    const tile = at === undefined ? -1 : readers.map.index(at.x, at.y, at.z);
+    const bed = readers.entities.get(id, C.Patient)?.bedId ?? 0;
+    return tile >= 0 && readers.map.isOutdoor(tile) && (bed === 0 || readers.of<BuildingsReader>('14').get(bed)?.origin !== tile) ? 'hurt_out' : 'in_hospital';
+  }
   if (brain?.behavior === 'flee' || brain?.behavior === 'retreat') return 'fled';
+  // 16 § Squads, standing by the wounded: the one who carries him, and below the rest.
+  if (carriesHome(readers, squad, id)) return 'carrying';
   // 16 § Squads: an unarmed member of a squad called from work for a kill stays at its work.
   if (calledForKill(ctx, squad) && readers.has('16') && !readers.of<CombatReader>('16').onDuty(id)) return 'at_work';
   // 10 § Sleeping: on the sleep errand, asleep only lying where it sleeps; on its way there, going to bed.
   if (brain?.behavior === 'need' && brain.activity === 'sleep' && !liesAsleep(readers.entities, readers.map, id)) return 'to_bed';
   if (brain?.behavior === 'need') return NEED_STATES[brain.activity] ?? 'on_break';
   const combat = readers.of<CombatReader>('16');
+  if (combat.targetOf(id) === 0 && standsBy(readers, squad, id)) return 'standing_by';
   const first = squad.orders[0];
   const held = first?.kind === 'kill' ? heldBack(readers, ctx.registry, id, first.targetId) : null;
   // One it fights at hand on the way is a fight, whatever the order waits for.
@@ -196,6 +206,12 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   return near ? 'at_post' : 'on_the_way';
 }
 
+/** Whom a member carries home, or is about to. */
+function carriedHome(ctx: PanelContext, squad: SquadWithId, id: EntityId): EntityId {
+  if (squad.standBy?.bearerId === id) return squad.standBy.memberId;
+  return ctx.readers.of<JobsReader>('11').get(ctx.readers.entities.get(id, C.Worker)?.jobId ?? 0)?.target.ref ?? 0;
+}
+
 /**
  * The squad's status line under its members' keys (`ui-screens/panels.md` § Military): how many
  * stand at their post and what the others do, "Now: 2 at post · 1 on the way · 1 eating · 1 down
@@ -205,7 +221,8 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
 export function squadStatus(ctx: PanelContext, squad: SquadWithId): { readonly text: string; readonly alert: boolean } | null {
   if (squad.members.length === 0 || !ctx.readers.has('16')) return null;
   const strings = ctx.strings;
-  if (squad.mode === 'off' && ctx.readers.of<CombatReader>('16').alert() === 'calm' && !squad.orders.some((o) => o.kind === 'kill')) return { text: strings.get('ui.military.off_duty'), alert: false };
+  if (squad.mode === 'off' && ctx.readers.of<CombatReader>('16').alert() === 'calm' && !squad.orders.some((o) => o.kind === 'kill') &&
+    squad.standBy === undefined && !squad.members.some((id) => carriesHome(ctx.readers, squad, id))) return { text: strings.get('ui.military.off_duty'), alert: false };
   const counts = new Map<SquadState, EntityId[]>();
   for (const id of squad.members) {
     const state = memberState(ctx, squad, id);
@@ -214,7 +231,7 @@ export function squadStatus(ctx: PanelContext, squad: SquadWithId): { readonly t
   const name = (id: EntityId): string => shortDwarfName(ctx.readers.entities.get(id, C.Creature)?.name ?? '');
   const parts = SQUAD_STATES.filter((state) => counts.has(state)).map((state) => {
     const ids = counts.get(state) ?? [];
-    return strings.get(`ui.military.now.${state}`, { n: ids.length, names: ids.map(name).join(', ') });
+    return strings.get(`ui.military.now.${state}`, { n: ids.length, names: ids.map(name).join(', '), who: state === 'carrying' ? name(carriedHome(ctx, squad, ids[0] as EntityId)) : name(squad.standBy?.memberId ?? 0) });
   });
   const list = parts.join(' · ');
   const text = strings.get(counts.has('standing') ? 'ui.military.now_no_post' : 'ui.military.now', { list });

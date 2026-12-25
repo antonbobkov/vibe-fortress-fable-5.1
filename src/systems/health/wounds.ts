@@ -9,7 +9,7 @@ import type { EntityId, Fixed, Severity, Tick, TileIndex, WoundType } from '@cor
 import type { JobsReader } from '@systems/jobs';
 import { RESERVE_KEEP_TICKS } from '@systems/jobs/constants';
 import { FRACTURE_PERCENT } from '@systems/combat/constants';
-import { HEAL_BASE_TICKS, LAY_DOWN_CLEAR_TILES, LIGHT_MAX, PAIN_DISCHARGE, SERIOUS_MAX } from './constants';
+import { HEAL_BASE_TICKS, LAY_DOWN_CLEAR_TILES, LIGHT_MAX, MEET_MEDIC_TILES, PAIN_DISCHARGE, SERIOUS_MAX } from './constants';
 
 /**
  * A cut, puncture or serious or grievous burn left uncovered: not cleaned, sutured or bandaged; it can
@@ -73,16 +73,40 @@ export function woundTreatmentNeeds(wounds: readonly Wound[]): string[] {
  * the patient's `stop_bleeding` job is not blocked (no cloth, no medic who can reach it), a conscious
  * patient does not walk to its bed and an unconscious one is not carried. A patient lying under fire
  * (19's line of fire) is not held for its bandage: it leaves the fire first; nor is one with a party by it
- * (T-1547), whom nobody comes to.
+ * (T-1547), whom nobody comes to. A soldier whose squad stands by its wounded goes home to meet the medic (T-1603).
  */
 export function awaitsBandage(readers: ReaderSetLike, id: EntityId, tick: Tick): boolean {
-  const body = readers.entities.get(id, C.Body);
-  if (body === undefined || !body.parts.some(p => p.wounds.some(w =>
-    w.bleed > 0 && !w.bandaged && tick - w.createdTick < RESERVE_KEEP_TICKS))) return false;
-  if (!readers.has('11') || liesUnderFire(readers, id)) return false;
+  const wounds = readers.entities.get(id, C.Body)?.parts.flatMap(p => p.wounds.filter(w => w.bleed > 0 && !w.bandaged)) ?? [];
+  if (wounds.length === 0 || !readers.has('11') || liesUnderFire(readers, id)) return false;
   const jobs = readers.of<JobsReader>('11');
   if (jobs.partyByPatient(id) > 0) return false;
+  // T-1603: its medic is almost there. In a carrier's arms it is not laid down for her: the carrier waits (11).
+  if (medicNear(readers, id)) return jobs.carrierOf(id) === 0;
+  if (!wounds.some(w => tick - w.createdTick < RESERVE_KEEP_TICKS)) return false;
+  if (wounds.some(w => w.severity !== 'light') && broughtHome(readers, id)) return false;
   return jobs.byKey(`stop_bleeding:${id}`)?.state !== 'blocked' && jobs.workersWithLabor('medicine').some(w => w !== id);
+}
+
+/** Whether the medic who comes to bandage a patient is within `MEET_MEDIC_TILES` of it, the bandage in her hands, and neither fire nor a party keeps her off (T-1603). */
+export function medicNear(readers: ReaderSetLike, id: EntityId): boolean {
+  if (!readers.has('11')) return false;
+  const { entities } = readers;
+  const job = readers.of<JobsReader>('11').byKey(`stop_bleeding:${id}`);
+  if (job === undefined || job.workerId === 0) return false;
+  if (job.state !== 'travelling' && job.state !== 'working' && (entities.get(job.workerId, C.Worker)?.carrying ?? 0) === 0) return false;
+  const p = entities.get(id, C.Position);
+  const q = entities.get(job.workerId, C.Position);
+  return p !== undefined && q !== undefined && Math.abs(p.z - q.z) <= 2 && Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) <= MEET_MEDIC_TILES &&
+    !liesUnderFire(readers, id) && readers.of<JobsReader>('11').partyByPatient(id) === 0;
+}
+
+/**
+ * Whether a bleeding soldier goes home to meet his medic rather than lie and wait for her (T-1603): his squad is
+ * out and stands by its wounded (16 § Squads), so he is not alone on the way.
+ */
+function broughtHome({ entities }: ReaderSetLike, id: EntityId): boolean {
+  const s = entities.get(entities.get(id, C.Soldier)?.squadId ?? 0, C.Squad)?.standBy;
+  return s !== undefined && s.over !== true;
 }
 
 /** Whether a creature lies in a hostile shooter's line of fire (19's `underFire`). */

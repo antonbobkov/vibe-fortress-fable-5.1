@@ -132,8 +132,8 @@ describe('T-332 panels: military, threats, hospital, creature health, and combat
     expect(rows.slice(13, 17)).toEqual(['1 dwarf off work, and with no', '  barracks they cannot drill:', '  [z] Barracks, then [b], or', '  [o] Off.']);
     expect(rows[17]).toMatch(/^Members \S+ \S+\.$/);
     expect(rows[18]?.trim()).toBe('[a] add  [r] remove');
-    // What the member is doing now: it is an admitted patient (T-771).
-    expect(rows[19]).toBe('Now: 1 in hospital');
+    // What the member is doing now: it is an admitted patient, with no bed, on the open ground (T-771, T-1603).
+    expect(rows[19]).toBe('Now: 1 wounded, outdoors');
     // The member holds nothing, and the stock has no weapon but the tools the workers need.
     expect(rows[20]).toMatch(/^Armed 0 of 1 · unarmed: \S+ \S+\.$/);
     expect(rows[21]).toBe('No free weapon: order one ([Esc]');
