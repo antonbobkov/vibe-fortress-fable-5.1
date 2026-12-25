@@ -14,6 +14,7 @@ import type { DwarvesReader } from '@systems/dwarves/reader';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
 import type { TestWorld } from '../scenarios/test-world';
+import type { CombatReader } from '@systems/combat/reader';
 
 export interface RulesDeath {
   day: number; tick: number; cause: string;
@@ -76,6 +77,7 @@ export interface FoeRecord {
 }
 
 const LOOK_TICKS = 100;
+const TRACE_TICKS = 300;
 const COUNTED = new Set(['CaravanArrived', 'CaravanDeparted', 'CaravanLost', 'CaravanAttacked', 'CaravanHitAstray', 'TradeCompleted', 'TradeRefused', 'SquadGaveGround', 'FightGivenUp', 'NoMedic',
   'NoDressing', 'WorkOrderCompleted', 'WhimSet', 'WhimJudged', 'InspirationOffered', 'InspirationLapsed', 'ArtifactMade', 'LingererWeek', 'WishChanged', 'Starvation', 'JobCancelled', 'JobCompleted',
   'InfectionStarted', 'LimbLost', 'TrapTriggered', 'AlertChanged', 'CreatureCaged', 'HuntKill', 'TreatmentDone', 'WakeHeld', 'SatWithTheDead', 'SulkHappened', 'MidwinterFeast']);
@@ -224,6 +226,8 @@ export class RulesWatch {
   }
 
   /** Called at each of the script's looks; it looks itself every `LOOK_TICKS`. */
+  private traced = -Infinity;
+
   sample(): void {
     const { w, figures: f } = this;
     // `RULES_WATCH=0`: no looks, to show by the world's hash that they change nothing.
@@ -260,12 +264,40 @@ export class RulesWatch {
       if (ents.get(id, C.Body)?.conscious === false) rec.out += 1;
       if (!w.map.hasFlag(w.map.index(p.x, p.y, p.z), TileFlag.Outdoor)) rec.indoors += 1;
     }
+    if (process.env['RULES_TRACE'] === '1' && !calm && w.tick - this.traced >= TRACE_TICKS) this.trace();
     for (const id of ents.with(C.Squad)) {
       f.squadSamples += 1;
       if ((ents.get(id, C.Squad) as { standBy?: unknown } | undefined)?.standBy !== undefined) f.standBy += 1;
     }
     const season = Math.floor((w.tick + LOOK_TICKS) / (DAYS_PER_SEASON * TICKS_PER_DAY));
     if (season > this.season) { this.season = season; this.seasonEnd(); }
+  }
+
+  /**
+   * `RULES_TRACE=1`: under an alert, every monster of no party that is awake and within two levels of
+   * a soldier, and what each squad and its members are doing about it.
+   */
+  private trace(): void {
+    const { w } = this;
+    const ents = w.game.world.entities;
+    const at = (id: number): string => { const p = ents.get(id, C.Position); return p === undefined ? '-' : `${p.x},${p.y},${p.z}`; };
+    const squads = ents.with(C.Squad).map((id) => ents.get(id, C.Squad)!);
+    const levels = squads.flatMap((q) => q.members).map((m) => ents.get(m, C.Position)?.z ?? -99);
+    const foes = ents.with(C.Hostile).filter((id) => {
+      const h = ents.get(id, C.Hostile);
+      const z = ents.get(id, C.Position)?.z ?? 99;
+      return h !== undefined && h.partyId === 0 && h.behaviorState !== 'asleep' && levels.some((l) => Math.abs(l - z) <= 2);
+    });
+    if (foes.length === 0) return;
+    this.traced = w.tick;
+    const combat = w.readers.of<CombatReader>('16');
+    const wounds = (id: number): number => ents.get(id, C.Body)?.parts.reduce((n, p) => n + p.wounds.length, 0) ?? 0;
+    console.log(`[rules_trace] t${w.tick} ${JSON.stringify({
+      foes: foes.map((id) => ({ id, sp: ents.get(id, C.Creature)?.species, at: at(id), st: ents.get(id, C.Hostile)?.behaviorState, up: ents.get(id, C.Body)?.conscious, wounds: wounds(id) })),
+      squads: squads.map((q) => ({ mode: q.mode, stance: q.stance, orders: q.orders.slice(0, 3), n: q.orders.length, standBy: (q as { standBy?: unknown }).standBy, muster: q.muster, cover: q.cover !== undefined,
+        men: q.members.map((m) => ({ m, at: at(m), b: ents.get(m, C.Brain)?.behavior, duty: ents.get(m, C.Soldier)?.onDuty, up: ents.get(m, C.Body)?.conscious, arms: combat.weaponOf(m) !== 0,
+          tg: combat.targetOf(m), wounds: wounds(m), care: ents.get(m, C.Patient)?.needs.length ?? 0 })) })),
+    })}`);
   }
 
   /** The last look of a season. */
