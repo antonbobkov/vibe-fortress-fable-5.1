@@ -82,7 +82,7 @@ describe('T-1645 who and what crosses', () => {
     const people = went.filter((row) => row.kind === 'creature').map((row) => row.id);
     expect([...r.home, ...r.left.map((x) => x.id), ...r.taken.map((x) => x.id), ...r.dead.map((x) => x.id)].sort((a, b) => a - b)).toEqual(people);
     const back = r.back.filter((row) => entityIndex(row.id) < input.party.firstSlot).map((row) => row.id);
-    const named = [...back, ...r.things.map((t) => t.id), ...r.taken.map((x) => x.id), ...r.left.map((x) => x.id), ...r.taken.map((x) => x.id), ...r.dead.map((x) => x.id)];
+    const named = [...back, ...r.things.map((t) => t.id), ...r.left.map((x) => x.id), ...r.taken.map((x) => x.id), ...r.dead.map((x) => x.id)];
     expect(new Set(named).size).toBe(named.length);
     expect(named.sort((a, b) => a - b)).toEqual(went.map((row) => row.id).sort((a, b) => a - b));
     // No stack comes home larger than it went.
