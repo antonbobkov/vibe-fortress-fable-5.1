@@ -285,7 +285,7 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
           if (lead !== undefined && lead !== null) s.hit({ col, row, cols: width, rows: 1 }, () => ctx.focusOn(lead));
           row += 1;
         }
-        // 18 § Great beasts: when it goes if nobody fights it.
+        // 18 § Great beasts: what it does, what answers it, and when it goes if nobody fights it.
         for (const line of beastHereLines(ctx.strings, ctx.registry, ctx.readers, p, ctx.readers.calendar.tick)) beastLine(line);
         // What the party is made of, by species, under its Active line (`panels.md` § Threats).
         const makeup = partyMakeupText(ctx.strings, ctx.registry, ctx.readers, p);
@@ -370,7 +370,7 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   }
 
   // 18 § Great beasts: the one warned of.
-  for (const line of outlook === null ? [] : beastComingLines(ctx.strings, ctx.registry, outlook, ctx.readers.calendar.tick)) beastLine(line);
+  for (const line of outlook === null ? [] : beastComingLines(ctx.strings, ctx.registry, outlook, ctx.readers.calendar.tick, ctx.readers)) beastLine(line);
 
   // 18 § The revenant: from the sunrise that warns of him until he rises.
   const revenant = threats?.revenant?.() ?? null;

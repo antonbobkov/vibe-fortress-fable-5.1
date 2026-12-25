@@ -5,10 +5,12 @@
 
 import { hourOf } from '@core/calendar';
 import { C, type Hostile } from '@core/components';
+import type { EntityStore } from '@core/entities';
+import type { Map3D } from '@core/map3d';
 import { TICKS_PER_HOUR } from '@core/constants';
-import type { TickContext } from '@core/system';
+import type { ReaderSetLike, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
-import { strikeTile } from '@systems/combat/threats';
+import { classWalksTo, strikeTile } from '@systems/combat/threats';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import { checkSpotted, chebyshevDist, positionOf, type FortressTarget } from './ai';
 import { goTo } from './beast-air';
@@ -16,6 +18,7 @@ import type { Beast } from './beast-aims';
 import { sunset, vanish, visits } from './beast-nights';
 import type { BeastState } from './beast-schedule';
 import { BEAST_MARK_HOURS, BEAST_SPRING_TILES } from './constants';
+import { findEdgeTiles } from './parties';
 
 /** The aim of a beast that wants one dwarf (`greatBeasts.aim`). */
 export const MARKED = 'marked';
@@ -109,3 +112,27 @@ export function markedHour(state: BeastState | null, ctx: TickContext): void {
   }
 }
 
+
+/**
+ * `threats.markedOut()`: whether the dwarf a beast comes for is where it could come at them this moment, through no
+ * door: from where it is, from where it was at sunrise, or, while it is still to come, from its edge. Null with none.
+ */
+export function markedOut(state: BeastState | null, readers: ReaderSetLike, world: { readonly map: Map3D; readonly entities: EntityStore }): boolean | null {
+  const { map, entities } = world;
+  const tileOf = (id: EntityId): TileIndex => {
+    const p = entities.alive(id) ? entities.get(id, C.Position) : undefined;
+    return p === undefined ? -1 : map.index(p.x, p.y, p.z);
+  };
+  let from: TileIndex[] = [];
+  let dwarf = state?.coming?.marked;
+  if (dwarf !== undefined) from = findEdgeTiles(map, state?.coming?.edge ?? 'n', map.w + map.h);
+  for (const partyId of dwarf === undefined ? entities.with(C.Party) : []) {
+    const P = entities.get(partyId, C.Party);
+    if (P?.beast?.marked === undefined || P.state === 'gone' || P.state === 'retreat') continue;
+    dwarf = P.beast.marked;
+    from = [P.beast.under ?? tileOf(P.leaderId)];
+  }
+  const at = dwarf === undefined ? -1 : tileOf(dwarf);
+  if (at < 0 || !readers.has('pathing')) return null;
+  return from.some((t) => t >= 0 && classWalksTo(readers, 'large', t, at));
+}

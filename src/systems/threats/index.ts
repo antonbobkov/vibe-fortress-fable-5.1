@@ -116,7 +116,7 @@ import { handleRisingsHour } from './risings';
 import { BEAST_KIND, BEAST_STREAM, beastDay, beastOutlook, beastVisitOver, seasonCount, takesSeason, type BeastHall, type BeastState } from './beast-schedule';
 import { beastDived, watchBeastFires } from './beast-air';
 import { beastCatches } from './beast-root';
-import { markedHour } from './beast-marked';
+import { markedHour, markedOut } from './beast-marked';
 import { beastsAtDusk, beastsAtSunrise } from './beast-nights';
 import { beastArrives, beastDayOver, beastKilled, dropSack, engageBeast } from './beasts';
 import { handleRevenantHour, meetRevenant, prowl, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
@@ -330,6 +330,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       () => hiddenEyes(ctx.world.entities, ctx.world.map, ctx.readers, ctx.registry),
       (partyId) => this.pendingSpawns.filter((s) => s.partyId === partyId).length,
       (now) => openHall.get(ctx.world.calendar.tick, now),
+      () => markedOut(this.beasts, ctx.readers, ctx.world),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     ctx.register.announcement('ThreatWarning', {

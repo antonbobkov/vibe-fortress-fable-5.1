@@ -49,7 +49,7 @@ import { habitParams } from './habits';
 import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
 import { beastGoneText, beastTookText } from './beast-lines';
-import { bringing, calmTail, civAdjective, faceWords, letsBeTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
+import { bringing, calmTail, civAdjective, faceWords, beastTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { wreckSaid } from './wreck-lines';
 import { openHallSaid } from './open-hall';
 import type { OpenHall } from '@systems/threats';
@@ -1014,7 +1014,7 @@ export class AnnouncementLog {
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     // 03 § Sealed vaults: a carving read names the artifact.
-    const tail = raidArrival(fields) ? letsBeTail(this.strings, this.registry, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.carvingTail(event) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type);
+    const tail = raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type);
     const text = tail === null ? said : `${said} ${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
@@ -1038,6 +1038,11 @@ export class AnnouncementLog {
     if (key === 'announce.immigrant_named' || key === 'announce.immigrants_named') done.line.named = immigrantIds(fields);
     if (dwarfDeath && typeof creatureId === 'number') this.rememberDeath(creatureId, done.line, key, params, tick);
     return done;
+  }
+
+  /** 18 § Great beasts: a beast's warning ends with where its answer stands; the black hound's says it itself. Null for any other line. */
+  private beastWarnedTail(fields: Record<string, unknown>): string | null {
+    return fields['type'] === 'ThreatWarning' && fields['kind'] === 'beast' && typeof fields['marked'] !== 'number' ? this.strings.get('announce.beast.answers') : null;
   }
 
   /** 03 § Sealed vaults, the artifact: "The carving names a weapon, lightly cut."; null for a vault that holds none. */

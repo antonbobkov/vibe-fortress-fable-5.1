@@ -587,16 +587,28 @@ export function calmTail(strings: Strings, readers: ReaderSet): string | null {
 }
 
 /**
- * 18 § Registrations: what the arrival of a great beast that lets everyone be adds (a neutral one, § Great beasts):
- * Active squads take no notice of it, so the alert's keys are no advice. The black hound's own words are for the dwarf it wants (`name`). Null for a beast that goes for people.
+ * 18 § Registrations: what the arrival of a great beast adds. No squad goes to one that nobody has struck but on a
+ * kill order, Active or not, so the raid's advice is none here. One that lets everyone be says so, the black hound in
+ * words of its own for the dwarf it wants (`name`); one that minds its ground says that, and under a Calm alert how the
+ * civilians are kept off it. Null for any other event.
  */
-export function letsBeTail(strings: Strings, registry: Registry, event: Readonly<Record<string, unknown>>, name = ''): string | null {
+export function beastTail(strings: Strings, registry: Registry, readers: ReaderSet, event: Readonly<Record<string, unknown>>, name = ''): string | null {
   if (event['type'] !== 'BeastArrived') return null;
   const id = String(event['species']);
   const row = greatBeastRow(registry, id);
-  if (row === undefined || registry.table<{ id: string; temper: string }>('creatures').byId(row.species)?.temper !== 'neutral') return null;
-  const own = `announce.beast.${id}.lets_be`;
-  return strings.get(strings.has(own) ? own : 'announce.beast.lets_be', { days: row.stayDays, name });
+  if (row === undefined) return null;
+  if (!beastMinds(registry, id)) {
+    const own = `announce.beast.${id}.lets_be`;
+    return strings.get(strings.has(own) ? own : 'announce.beast.lets_be', { days: row.stayDays, name });
+  }
+  const said = strings.get('announce.beast.keeps_off', { stay: strings.get(row.manner?.includes('nights') === true ? 'ui.beast.nights' : 'ui.beast.days', { n: row.stayDays }) });
+  return readers.has('16') && readers.of<CombatReader>('16').alert() === 'calm' ? `${said} ${strings.get('announce.raid_calm_tail')}` : said;
+}
+
+/** Whether a great beast goes for whoever comes near it, struck or not: its temper is not neutral (18 § Great beasts). */
+export function beastMinds(registry: Registry, id: string): boolean {
+  const species = greatBeastRow(registry, id)?.species ?? '';
+  return (registry.table<{ id: string; temper: string }>('creatures').byId(species)?.temper ?? 'neutral') !== 'neutral';
 }
 
 /**

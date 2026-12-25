@@ -61,8 +61,14 @@ export function walksTo(readers: ReaderSetLike, entities: EntityStore, id: Entit
     from = groundUnder(readers.map, from);
     cls = 'walker';
   }
+  return pathing.labelOf(from, cls) === 0 || classWalksTo(readers, cls, from, to);
+}
+
+/** Whether a creature of a class on `from` can walk to `to` or to a tile beside it on its level, by 22's labels; not from a tile its class has no label for. */
+export function classWalksTo(readers: ReaderSetLike, cls: MovementClass, from: TileIndex, to: TileIndex): boolean {
+  const pathing = readers.pathing;
   const label = pathing.labelOf(from, cls);
-  if (label === 0) return true;
+  if (label === 0) return false;
   if (pathing.labelOf(to, cls) === label) return true;
   const map = readers.map;
   const at = map.unpack(to);
