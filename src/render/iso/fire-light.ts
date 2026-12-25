@@ -3,7 +3,8 @@
  * warm pool round each fire; nothing is darkened by it (the underground is never darkened).
  *
  * - **Sources.** A built hearth, a built workshop that works with fire (tag `fire`), a burning
- *   candle stand or a built lantern (tag `light`), and a burning tile (05's `burningTiles`), each
+ *   candle stand or a built lantern (tag `light`), a pan of embers on its way to a new hearth (10's
+ *   `embers`, by its carrier's tile), and a burning tile (05's `burningTiles`), each
  *   with its strength and reach ({@link ISO_FIRE_LIGHT}).
  * - **The pool.** From each source a flood over the tiles of its level, 8-connected, within its
  *   reach from the source's middle: the light falls smoothly from the source's strength to nothing
@@ -25,6 +26,7 @@
  *   (`LayerCache.markRedraw`). A still frame costs nothing.
  */
 
+import { C } from '@core/components';
 import { CHUNK_SIZE } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import { TileKind } from '@core/map3d';
@@ -101,6 +103,13 @@ function fires(readers: ReaderSet): LightSource[] {
   if (!readers.has('05')) return [];
   const burning = readers.of<{ burningTiles?(): readonly TileIndex[] }>('05').burningTiles?.() ?? [];
   return burning.map((i) => ({ seeds: [i], strength: ISO_FIRE_LIGHT.burning.strength, reach: ISO_FIRE_LIGHT.burning.reach }));
+}
+
+/** 14 § Carry the hearth: the tile a pan of embers is carried on now, or -1. */
+function embersTile(readers: ReaderSet): TileIndex {
+  const carrier = readers.has('10') ? readers.of<{ embers?(): { readonly carrierId: EntityId } | null }>('10').embers?.()?.carrierId ?? 0 : 0;
+  const at = carrier === 0 ? undefined : readers.entities.get(carrier, C.Position);
+  return at === undefined ? -1 : readers.map.index(at.x, at.y, at.z);
 }
 
 /**
@@ -300,6 +309,8 @@ export class FireLight {
   private lamps: Lamp[] = [];
   private lit: LightSource[] = [];
   private fires: LightSource[] = [];
+  /** 14 § Carry the hearth: the tile the pan of embers was on when last looked, or -1; it moves with its carrier. */
+  private embers: TileIndex = -1;
   /** The sources the light was last worked out from, as text. */
   private sourcesKey = '';
   private levels: LightLevels = { parts: new Map(), reached: new Map() };
@@ -368,7 +379,10 @@ export class FireLight {
     }
     const map = readers.map;
     this.plane = map.w * map.h;
-    if (!this.staleLamps && !this.staleCandles && !this.staleFires && !this.staleStops) return;
+    const embers = embersTile(readers);
+    const moved = embers !== this.embers;
+    this.embers = embers;
+    if (!this.staleLamps && !this.staleCandles && !this.staleFires && !this.staleStops && !moved) return;
     if (this.staleLamps) this.lamps = lamps(readers);
     if (this.staleLamps || this.staleCandles) this.lit = this.lamps.filter((l) => !l.candle || burns(readers, l.id)).map((l) => l.source);
     if (this.staleFires) this.fires = fires(readers);
@@ -377,7 +391,7 @@ export class FireLight {
     this.staleCandles = false;
     this.staleFires = false;
     this.staleStops = false;
-    const sources = [...this.lit, ...this.fires];
+    const sources = [...this.lit, ...this.fires, ...(embers < 0 ? [] : [{ seeds: [embers], ...ISO_FIRE_LIGHT.embers }])];
     const keys = sources.map(keyOf);
     const key = keys.join(';');
     if (key === this.sourcesKey && !stops) return;

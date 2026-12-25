@@ -31,6 +31,9 @@ export const CARRY_CARCASS_KEY = 'carry:carcass';
 /** Everything else carried that no kind names. */
 export const CARRY_BUNDLE_KEY = 'carry:bundle';
 
+/** A pan of embers on its way to a new hearth (14 § Carry the hearth), in its own colours. */
+export const CARRY_EMBERS_KEY = 'carry:embers';
+
 /** The kinds of carried things by items category, the longest path that matches first. */
 const BY_CATEGORY: Readonly<Record<string, string>> = Object.freeze({
   'container/bag': 'carry:sack',
@@ -84,6 +87,7 @@ export const CARRY_PLACE: Readonly<Record<string, CarryPlace>> = Object.freeze({
   'carry:crate': 'hands',
   'carry:block': 'hands',
   [CARRY_BUNDLE_KEY]: 'hands',
+  [CARRY_EMBERS_KEY]: 'hands',
 });
 
 // ---------- the drawings ----------
@@ -166,6 +170,13 @@ const DRAWINGS: Readonly<Record<string, Drawing>> = {
   },
 };
 
+/** The pan of embers: an iron pan with its handle, the coals heaped in it, a lick of flame over them that moves. */
+const EMBERS: readonly Drawing[] = [
+  { rows: ['....F......', '...FO.F....', '..FOOFO....', '.ROFOOROO..', '*RROORRRO*..', '*========****', '.*=-==-=*...', '..******....'], hold: [5, 7] },
+  { rows: ['.....F.....', '..F.OF.....', '..OFOOF....', '.OROOFOR...', '*RORRORRO*..', '*========****', '.*=-==-=*...', '..******....'], hold: [5, 7] },
+];
+const EMBER_COLORS: Readonly<Record<string, Rgb>> = { ...GREYS, F: 0xffe278, O: 0xff9428, R: 0xd63e18 };
+
 /** The frame of a drawing: a pixel round it for the outline; the anchor at its hold point. */
 function frameOf(d: Drawing): { size: { w: number; h: number }; anchor: { x: number; y: number } } {
   const w = Math.max(...d.rows.map((r) => r.length));
@@ -223,3 +234,8 @@ for (const [key, d] of Object.entries(DRAWINGS)) {
   defineSprite({ key, ...frameOf(d), facings: 1, frames: { idle: 1 }, tint: 'material', draw: (r) => paint(r, d, (ch) => GREYS[ch], true) });
   CARRIED_KEYS.push(key);
 }
+
+defineSprite({
+  key: CARRY_EMBERS_KEY, ...frameOf(EMBERS[0] as Drawing), facings: 1, frames: { idle: EMBERS.length }, tint: 'none',
+  draw: (r, c) => paint(r, EMBERS[c.frame] as Drawing, (ch) => EMBER_COLORS[ch], true),
+});

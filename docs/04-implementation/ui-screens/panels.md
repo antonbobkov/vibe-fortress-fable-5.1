@@ -581,6 +581,7 @@ The panel is a list: `↑` `↓` move the cursor over the lines that act, `Enter
 - **Coffin**: `Kept for anyone` / `Kept for Urist` / `Holds a body` / `Holds Hrolf Notchbrow, a stranger` (`Holds a stranger` when it had no name), and, while it holds nobody, `[w] keep for` (`AssignCoffin`; pressed on one that holds a body, `w` says so).
 - **Memorial slab**: the epitaph of the dwarf it remembers; else whose name it bears, or that it has none and `[w] cut a name` / `[w] do not cut it` (`NameSlab`, 24 § Inspection, A slab's name).
 - Every built building: `Look at the tile` and `[x] take apart` (after `c_deconstruct_building`).
+- The hearth, while dwarves live: "The hearth is home while dwarves live. It is not taken apart." in place of `[x] take apart`, and how the fire may be moved, or why not now; a cold hearth says whether it waits for the fire or has lost it (14 § Carry the hearth). The Build list greys the hearth's row while no hearth can be placed, with the reason in place of the count.
 
 `[i] link` replaces the list with the buildings that can be linked, and the status bar reads `Link Lever #1: click a door, hatch, floodgate, drawbridge, spike trap, blast trap or cage · [Esc] cancel`:
 

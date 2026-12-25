@@ -160,6 +160,7 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'talked_with_someone': return event['friends'] !== true;
     case 'sat_in_fine_room': return tier(event) >= 3;
     // 10 § Mourning: a hall errand at a wake.
+    case 'walked_with_the_fire': return event['embers'] === true;
     case 'kept_the_wake': return s(event, 'wake') !== '';
     case 'new_hearth_hall_tier': return n(event, 'tier') > n(event, 'oldTier') && event['roomType'] === 'hearth_hall';
     case 'made_fine_item': return n(event, 'quality') >= 3;
@@ -335,7 +336,7 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
   if (def.id === 'lit_the_fuse' || def.id === 'opened_a_grave') return all.includes(n(event, 'byId')) ? [n(event, 'byId')] : [];
   const dead = n(event, 'id') || n(event, 'dwarfId');
   if (def.id === 'dwarf_died' || def.id === 'child_died') return all.filter((id) => id !== dead);
-  if (['hearth_lit', 'new_hearth_hall_tier', 'raid_arrived', 'raid_repelled', 'caravan_arrived',
+  if (['hearth_lit', 'the_fire_came_too', 'new_hearth_hall_tier', 'raid_arrived', 'raid_repelled', 'caravan_arrived',
     'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'the_captain_rests', 'saw_wisp', 'held_a_feast', 'thane_pleased', 'midwinter_great', 'midwinter_kept', 'midwinter_poor', 'night_of_names', 'the_mere_is_quiet', 'laid_to_rest',
     'beast_went_away', 'beast_driven_off', 'beast_slain'].includes(def.id)) return all;
   if (def.id === 'beast_took_mine') return ((event['owners'] as readonly EntityId[] | undefined) ?? []).filter((id) => all.includes(id));

@@ -82,7 +82,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `SpatOn` | `id, animalId, first` | 08 (a camel spits on the dwarf `id` who milked or shore it; `first` for the day's first spit) | 15, ui |
 | `Slept` | `id, bedQuality, roomTier, onFloor, outdoors, ownBed, restored, rest, bedding, bedType` | 10 | 15, 24 |
 | `Talked` | `a, b, friends` | 10 | 15 |
-| `Sat` | `id, roomTier` | 10 (with `wake`, the dead's name, when the sit was at a wake) | 15 |
+| `Sat` | `id, roomTier` | 10 (with `wake`, the dead's name, when the sit was at a wake; with `embers` when it was by the new hearth after the walk, 14 § Carry the hearth) | 15 |
 | `WakeHeld` | `dwarfIds, names, came` | 10 (at sunset, the first calm one after a burial in a coffin: the dead the wake is for, in the order of their burials, and how many mourners set out) | ui |
 | `SatWithTheDead` | `id, dwarfId, name, tile` | 10 (a dwarf has sat with a dead friend for an hour: the dwarf, the dead dwarf and its name, the tile the dwarf stands on beside the coffin or slab) | 15 |
 | `NamesRead` | `readerId, count, names[, unread]` | 10 (on the last evening of autumn: the remembered dead's count, the names of the latest three, and those of the lingering dead who stood by unnamed) | 15, ui |
@@ -162,6 +162,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `RoomQualityChanged` | `zoneId, tier` | 14 | 15, 10 (thane), ui |
 | `RoomAssigned` | `zoneId, dwarfId[, beds]` | 14 (`beds`: the room's built beds, when the daily assignment gave it) | 10, ui |
 | `CarvingSeen` | `id, tile, scene, who, own` | 24's journal (03 § Engravings: a dwarf passed a carving that means something to it; `scene`: its kind; `who`: whom it shows, or empty; `own`: itself) | 15 |
+| `EmbersLifted` | `dwarfId, tile, came, walk` | 10 (14 § Carry the hearth: the carrier sets off from the old hearth at `tile`; `came` walk behind; `walk` is `along` or `alone`) | ui |
+| `HearthMoved` | `id, fromId, dwarfId, tile, came, way` | 10 (14 § Carry the hearth: the embers are laid in the cold hearth `id` at `tile`; `way` is `down`, `up` or `over`) | 14, 15, 24 (the hall's moments), ui |
 | `HearthLit` | `id` | 14 | 10, 15, 24 (milestone), ui |
 | `DoorBroken` | `id, tile, material, by` (`ram`, `engine` or `breaker`) | 14 | 18, 24 (hint), ui |
 | `WallBroken` | `id, tile, material[, by]` (`engine` for a catapult's stone; absent for a ram) | 14 | 18, ui |

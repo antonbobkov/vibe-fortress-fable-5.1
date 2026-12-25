@@ -309,7 +309,8 @@ function draw(ctx: LayerContext, tile: LayerTile, b: SceneBuilding, look: Buildi
       scaffold(ctx, tile);
       return;
     case 'wreck':
-      picture(ctx, tile, look.key, look.anim, look.facing, tMs, b.material, tile.steps + 1);
+      // A cold hearth has no fire in it (14 § Carry the hearth, § Wrecks).
+      picture(ctx, tile, look.key, b.role === 'hearth' ? 'off' : look.anim, look.facing, tMs, b.material, tile.steps + 1);
       return;
     case 'built':
       break;

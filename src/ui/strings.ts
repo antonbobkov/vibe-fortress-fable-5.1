@@ -1282,6 +1282,11 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.build.reason.not_discovered': 'not discovered',
   'ui.build.reason.footprint_blocked': 'something is built here',
   'ui.build.reason.hearth_exists': 'there is already a hearth',
+  // 14 § Carry the hearth: why the fire cannot go there, or cannot go at all yet.
+  'ui.build.reason.hearth_moved_lately': 'the fire was carried this year already',
+  'ui.build.reason.hearth_same_room': 'the fire burns in this room already',
+  'ui.build.reason.hearth_needs_roof': 'the fire goes to a hall under a roof',
+  'ui.build.note_second_hearth': 'The fire of the old hearth will be carried to it, on the first quiet afternoon. The old one stays as cold stone.',
   'ui.build.reason.out_of_bounds': 'off the map',
   'ui.build.reason.not_found': 'unknown building',
   'ui.build.reason.out_of_range': 'too large',
@@ -2442,6 +2447,14 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.building.state.constructing': 'being built',
   'ui.building.state.doomed': 'to be taken apart',
   'ui.building.state.ruined': 'a wreck',
+  // 14 § Carry the hearth.
+  'ui.building.state.cold': 'cold',
+  'ui.building.hearth.home': 'The hearth is home while dwarves live. It is not taken apart.',
+  'ui.building.hearth.may_move': 'To move the fire, build a second hearth in another room. The embers are carried to it.',
+  'ui.building.hearth.hearth_exists': 'A new hearth is planned. The embers will be carried to it on a quiet afternoon.',
+  'ui.building.hearth.hearth_moved_lately': 'The fire was carried here this year. Once a year is enough for a fire.',
+  'ui.building.hearth.waits': 'New stone, no fire yet. The embers of the old hearth are carried here on a quiet afternoon, with no alarm on.',
+  'ui.building.hearth.left': 'The fire has gone to another hall. This is cold stone now, and the cats have not been told.',
   'ui.building.wreck': 'A wreck of the old fortress: it does nothing. Taken apart: {returns}.',
   'ui.building.wreck_help': 'Left by the fortress that stood here. Take it apart for what it still holds and build anew.',
   'ui.building.wreck_nothing': 'nothing',
@@ -3121,6 +3134,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'reject.bad_placement': 'it cannot stand there',
   'reject.not_magma_safe': 'that material is not magma-safe',
   'reject.hearth_exists': 'the hall already has a hearth',
+  'reject.hearth_moved_lately': 'the fire was carried this year already',
+  'reject.hearth_same_room': 'the fire burns in this room already',
+  'reject.hearth_needs_roof': 'the fire goes to a hall under a roof',
   'reject.hearth_is_home': 'the hearth is home while dwarves live',
   'reject.overlap': 'that overlaps another zone',
   'reject.bad_zone_tiles': 'those tiles do not qualify',
@@ -3917,6 +3933,12 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.season.3': 'Winter, Year {year}.',
   // 14 § Registrations ("`HearthLit` (note, with the line …)"); the others' texts are D-077's.
   'announce.hearth_lit': 'The hearth is lit. This is a deepholm now.',
+  // 14 § Carry the hearth: the embers lifted out of the old hearth, and laid in the new one.
+  'announce.embers_lifted.along': '{dwarf} lifts the embers out of the old hearth. {came|# dwarf walks|# dwarves walk} behind, and nobody runs.',
+  'announce.embers_lifted.alone': '{dwarf} lifts the embers out of the old hearth, and sets off alone. The rest are busy.',
+  'announce.hearth_moved.down': 'The fire has come down to the new hall. {dwarf} may put the pan down now.',
+  'announce.hearth_moved.up': 'The fire has come up to the new hall. {dwarf} may put the pan down now.',
+  'announce.hearth_moved.over': 'The fire has come over to the new hall. {dwarf} may put the pan down now.',
   'announce.mishap_singed': '{dwarf} singed a beard in the sanctum.',
   'announce.mishap_blackout': '{dwarf} blacked out in the sanctum.',
   'announce.mishap_surge': 'The rune surged around {dwarf} in the sanctum.',
@@ -4465,6 +4487,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 10 § Mourning: a mourner's activity.
   'ui.units.need.wake': 'Keeping a wake',
   'ui.units.need.names': 'At the Night of Names',
+  'ui.units.need.embers': 'Carrying the fire to the new hearth',
+  'ui.units.need.embers_walk': 'Walking with the fire',
   'ui.units.need.grave': 'Sitting with the dead',
   // 10 § The midwinter feast: a guest's activity, the line in Units, its page and what the log adds.
   'ui.units.need.feast': 'At the midwinter feast',

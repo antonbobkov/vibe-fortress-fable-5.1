@@ -11,6 +11,7 @@ import type { BuildingsReader, Remembered } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import type { HealthReader } from '@systems/health';
 import type { JobsReader } from '@systems/jobs';
+import type { ThreatsReader } from '@systems/threats';
 import type { WeatherReader } from '@systems/weather';
 import type { Activities } from './activities';
 import { GRAVE_DAYLIGHT_HOURS, NAMES_READ, NAMES_WAIT_TICKS, NEED_DEFER_PRIORITY, WAKE_MAX } from './constants';
@@ -34,6 +35,17 @@ function conscious(ctx: TickContext, id: EntityId): boolean {
 
 export function calm(ctx: TickContext): boolean {
   return (ctx.readers.has('16') ? ctx.readers.of<CombatReader>('16').alert() : ctx.world.fortress.alert) === 'calm';
+}
+
+/** No alarm, and no battle on the map: a raid, a siege or an ambush that has sprung. */
+export function quiet(ctx: TickContext): boolean {
+  if (!calm(ctx)) return false;
+  if (!ctx.readers.has('18')) return true;
+  const threats = ctx.readers.of<ThreatsReader>('18');
+  return !threats.activeParties().some((id) => {
+    const party = threats.party(id);
+    return party?.purpose === 'raid' || party?.purpose === 'siege' || (party?.purpose === 'ambush' && party.ambushSprung === true);
+  });
 }
 
 export class Mourning {
@@ -151,7 +163,7 @@ export class Mourning {
   }
 
   /** Who may read, the first choice first: the Thane, then the oldest (the lowest id of equals), of the conscious. */
-  private readers(ctx: TickContext, dwarves: DwarvesReader): EntityId[] {
+  readers(ctx: TickContext, dwarves: DwarvesReader): EntityId[] {
     const thane = dwarves.holder('thane');
     const age = (id: EntityId): number => ctx.world.entities.get(id, C.Creature)?.ageTicks ?? 0;
     const rest = dwarves.adults().filter((id) => id !== thane).sort((a, b) => age(b) - age(a) || a - b);

@@ -496,6 +496,11 @@ export class BuildTool {
     return best;
   }
 
+  /** 14 § Carry the hearth: why no building of this row can be placed anywhere now (a second hearth while the fire may not move), or null. */
+  refusal(ctx: PanelContext, row: BuildingRow): string | null {
+    return row.tags.includes('hearth') ? buildings(ctx)?.hearthRefusal() ?? null : null;
+  }
+
   /**
    * The build list's figure (`fortress-screen.md` § Build tool): "no stone" for the first input
    * with none in stock, else how many of the building the stock allows, every input counted
@@ -503,6 +508,8 @@ export class BuildTool {
    * (24 § Playground: no stock line shows).
    */
   countText(ctx: PanelContext, row: BuildingRow): string {
+    const refused = this.refusal(ctx, row);
+    if (refused !== null) return this.reasonText(ctx.strings, refused, '');
     if (ctx.playground !== undefined) return '';
     const inputs = this.inputsFor(ctx, row);
     if (inputs.length === 0) return '';
@@ -921,10 +928,11 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
   const kinds: ({ readonly building: BuildingRow } | { readonly study: BuildStudy } | null)[] = [];
   const grouped: GroupRow[] = rows.map((r): GroupRow => {
     kinds.push({ building: r });
-    return gfx ? { lines: (width) => {
+    const fg = tool.refusal(ctx, r) === null ? {} : { fg: t.dim };
+    return gfx ? { ...fg, lines: (width) => {
       const { name, inputs, count } = rowParts(r);
       return buildRowCard(name, inputs, count, width);
-    } } : { text: () => {
+    } } : { ...fg, text: () => {
       const { name, inputs, count } = rowParts(r);
       return buildRowLines(name, inputs, count, rect.cols - 3);
     } };
@@ -1026,7 +1034,9 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
   }
   const current = tool.current(ctx);
   // A building whose use has a rule the player must know says it, dim, under its material (`panels.md` § Build).
-  const noteKey = current === undefined ? '' : `ui.build.note.${current.id}`;
+  // 14 § Carry the hearth: a second hearth is where the fire of the first will be carried.
+  const second = current?.tags.includes('hearth') === true && tool.refusal(ctx, current) === null && (buildings(ctx)?.hearth() ?? 0) !== 0;
+  const noteKey = current === undefined ? '' : second ? 'ui.build.note_second_hearth' : `ui.build.note.${current.id}`;
   if (noteKey !== '' && strings.has(noteKey)) {
     for (const line of wrapText(strings.get(noteKey), rect.cols - 2, BUILD_NOTE_ROWS)) {
       label(s, rect.col + 1, row, line, { fg: t.dim, width: rect.cols - 2 });

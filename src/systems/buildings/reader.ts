@@ -180,6 +180,10 @@ export interface BuildingsReader {
   diningSeats(): EntityId[];
   /** The hearth, or 0. */
   hearth(): EntityId;
+  /** 14 § Carry the hearth: the new hearth, built and cold, that waits for the embers of the old one; 0 for none. */
+  coldHearth(): EntityId;
+  /** 14 § Carry the hearth: why no hearth may be placed (at `origin`, or anywhere), or null. */
+  hearthRefusal(origin?: TileIndex): string | null;
   /** A building's contribution to wealth when built (`materialValue + valueBonus`). */
   value(id: EntityId): number;
   /** `buildings.wants(id)`: each want of a built building with its count held and on its way (14 § Building wants); [] for none. */
@@ -360,6 +364,8 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     freeBeds: (id) => rooms.freeBeds(id),
     diningSeats: () => rooms.seatsAmong(buildings.all().filter((id) => buildings.get(id)?.state === 'built')),
     hearth: () => buildings.hearthId,
+    coldHearth: () => buildings.coldHearth(),
+    hearthRefusal: (origin) => buildings.hearthRefusal(origin),
     value: (id) => {
       const b = buildings.get(id);
       return b === undefined || b.state !== 'built' ? 0 : buildings.valueOf(b);

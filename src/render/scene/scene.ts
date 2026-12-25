@@ -281,6 +281,10 @@ export class SceneLayers {
   /** A glowing wearer's 3×3 this frame: 2 on the wearer's own tile and 1 around it. */
   private readonly glowTiles = new Map<TileIndex, number>();
   private readonly glowing = new Set<EntityId>();
+  /** 14 § Carry the hearth: who carries the pan of embers this frame, or 0. */
+  private embersCarrier: EntityId = 0;
+  /** The tile the pan of embers is on this frame, or -1. */
+  embersAt: TileIndex = -1;
   /** Who has an artifact on it, and which. */
   private readonly artBearers = new Map<EntityId, EntityId>();
   /** Who has an idea that waits for an answer, and who is at the bench on one. */
@@ -954,6 +958,7 @@ export class SceneLayers {
       ...(art === undefined ? {} : { art }),
       ...(idea === undefined ? {} : { idea }),
       carrying: carried === 0 ? null : carried,
+      ...(this.embersCarrier === id ? { embers: true as const } : {}),
       ...(rank === CreatureRank.Dwarf && this.isHeld(readers, id) ? { held: true as const } : {}),
     };
   }
@@ -1097,7 +1102,7 @@ export class SceneLayers {
     switch (brain.activity) {
       case 'thirst': return { pose: 'drink', face: this.waterBeside(readers, at) };
       case 'hunger': return { pose: 'eat', face: null };
-      case 'comfort': case 'wake': case 'feast': case 'names': {
+      case 'comfort': case 'wake': case 'feast': case 'names': case 'embers': case 'embers_walk': {
         const fire = this.hearthNear(readers, at);
         return fire === null ? null : { pose: 'warm', face: fire };
       }
@@ -1403,6 +1408,10 @@ export class SceneLayers {
     this.glowing.clear();
     const entities = readers.entities;
     const map = readers.map;
+    // 14 § Carry the hearth: the pan of embers lights its carrier's way (the graphical map by its fire light).
+    this.embersCarrier = readers.has('10') ? readers.of<Partial<DwarvesReader>>('10').embers?.()?.carrierId ?? 0 : 0;
+    const bearer = this.embersCarrier === 0 ? undefined : entities.get(this.embersCarrier, C.Position);
+    this.embersAt = bearer === undefined ? -1 : map.index(bearer.x, bearer.y, bearer.z);
     for (const id of entities.with(C.Equipment)) {
       if (!entities.has(id, C.Creature) || !wearsLight(entities, this.registry, id)) continue;
       const hostile = entities.get(id, C.Hostile);

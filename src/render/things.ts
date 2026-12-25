@@ -21,6 +21,8 @@
 
 /** `glyphs-and-colors.md` § Buildings: the hearth's pulse colour. */
 export const HEARTH_PULSE_HEX = '#3A1A00';
+/** 14 § Carry the hearth: the background of the tile a pan of embers is carried on. */
+export const EMBER_GLOW_HEX = '#A04000';
 
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';

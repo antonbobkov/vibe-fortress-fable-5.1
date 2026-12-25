@@ -766,13 +766,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   private hearthSpot(buildings: BuildingsReader): TileIndex {
     const hall = new Set(buildings.hearthHallTiles());
     let hearth: TileIndex = -1;
-    for (const bid of buildings.byType('hearth')) {
-      const b = buildings.get(bid);
-      if (b?.state === 'built' && hall.has(b.origin)) {
-        hearth = b.origin;
-        break;
-      }
-    }
+    const b = buildings.get(buildings.hearth());
+    if (b?.state === 'built' && hall.has(b.origin)) hearth = b.origin;
     if (hearth < 0) return -1;
     const pathing = this.readers.pathing;
     const taken = (tile: TileIndex): boolean => !pathing.passable(tile, 'walker') || buildings.at(tile) !== 0;
@@ -793,6 +788,9 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   private homeTile(): TileIndex {
     if (this.readers.has('14')) {
       const buildings = this.readers.of<BuildingsReader>('14');
+      // 14 § Carry the hearth: a zone the fire has left is no hall.
+      const hall = buildings.hearthHallTiles()[0];
+      if (hall !== undefined) return hall;
       for (const id of buildings.zonesOfType('hearth_hall')) {
         const zone = buildings.zone(id);
         if (zone !== undefined && zone.tiles.length > 0) return zone.tiles[0] as TileIndex;

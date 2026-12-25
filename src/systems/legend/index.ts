@@ -291,11 +291,11 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
    */
   private passCarving(id: EntityId, to: TileIndex, ctx: TickContext): void {
     const { map, entities } = ctx.world;
-    if (!map.validIndex(to)) return;
+    if (!ctx.readers.has('03') || ctx.tick < (this.gazed.get(id) ?? 0) || !entities.has(id, C.Personality) || !map.validIndex(to)) return;
     const { w } = map;
     const beside = map.hasFlag(to, TileFlag.Engraved) ? [to]
       : [to - w, to - 1, to + 1, to + w].filter((i) => map.validIndex(i) && map.hasFlag(i, TileFlag.Engraved) && map.kindAt(i) === TileKind.Wall);
-    if (beside.length === 0 || ctx.tick < (this.gazed.get(id) ?? 0) || !entities.has(id, C.Personality) || !ctx.readers.has('03')) return;
+    if (beside.length === 0) return;
     const terrain = ctx.readers.of<{ engravingAt?(i: TileIndex): { engraverId: EntityId; scene?: { k: string; t: Tick; who?: string } } | null }>('03');
     for (const tile of beside) {
       const carving = terrain.engravingAt?.(tile) ?? null;

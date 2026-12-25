@@ -2516,6 +2516,21 @@
     "announce": false
   },
   {
+    "id": "the_fire_came_too",
+    "name": "the fire came too",
+    "text": "The fire has moved, and home went with it.",
+    "value": 5,
+    "hours": 120,
+    "decay": "linear",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "HearthMoved",
+      "target": "(everyone)"
+    },
+    "announce": false
+  },
+  {
     "id": "the_mere_is_quiet",
     "name": "the mere is quiet",
     "text": "The mere has its dead back, in better beds.",
@@ -2658,6 +2673,21 @@
     "group": "need",
     "trigger": {
       "condition": "comfort ≥ 55"
+    },
+    "announce": false
+  },
+  {
+    "id": "walked_with_the_fire",
+    "name": "walked with the fire",
+    "text": "Walked behind the fire to the new hearth. Nobody dropped it.",
+    "value": 8,
+    "hours": 120,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "Sat",
+      "target": "with embers, by the new hearth ([14](../02-systems/14-buildings-and-rooms.md) § Carry the hearth)"
     },
     "announce": false
   },

@@ -3970,5 +3970,13 @@
   {
     "table": "thoughts",
     "id": "saw_myself_carved"
+  },
+  {
+    "table": "thoughts",
+    "id": "walked_with_the_fire"
+  },
+  {
+    "table": "thoughts",
+    "id": "the_fire_came_too"
   }
 ]
