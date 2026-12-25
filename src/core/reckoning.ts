@@ -59,8 +59,9 @@ export interface Reckoning {
   readonly turnedBack: number;
   readonly lost: number;
   /**
-   * One raid in this many may be lost, by what the trials can tell: they would have shown more losses than they
-   * did 19 times in 20 if more were. With none lost in 48 it is 16, in 12 it is 4. 1 until a trial has run.
+   * What the trials cannot see: if more than one raid in this many were lost, they would have shown more losses than
+   * they did 19 times in 20. With none lost in 48 it is 16, in 12 it is 4; 1 until a trial has run. Say it with every
+   * clean count, as a limit of the trials and not as the odds: "None was lost. A chance under one in 16 may not show."
    */
   readonly mayLoseOneIn: number;
   /** A third of the trials were lost: ask before they go. */

@@ -32,20 +32,22 @@ for (const o of orders) {
 }
 console.log(`\ntrials against real fights: sum of z² ${chi.toFixed(1)} over ${orders.length} orders`);
 
-for (const n of [12, 16, 24, 48]) {
-  const all = orders.flatMap((o) => sets(o.trial, n).map((set) => ({ o, lost: set.filter((f) => f[0] === 'l').length, won: set.filter((f) => f[0] === 'w').length, most: Math.max(...set.map((f) => f[1])), mostGone: Math.max(...set.map((f) => f[2])) })));
+// An order that always ends the same way flatters any count, so those in doubt are counted apart too.
+const doubt = orders.filter((o) => share(o.real, 'w') > 0.01 && share(o.real, 'w') < 0.99);
+for (const [name, some] of [['all', orders], ['in doubt', doubt]]) for (const n of [12, 16, 24, 48]) {
+  const all = some.flatMap((o) => sets(o.trial, n).map((set) => ({ o, lost: set.filter((f) => f[0] === 'l').length, won: set.filter((f) => f[0] === 'w').length, most: Math.max(...set.map((f) => f[1])), mostGone: Math.max(...set.map((f) => f[2])) })));
   const near = all.filter((s) => Math.abs(s.won / n - share(s.o.real, 'w')) <= 2 / 12).length / all.length;
   const clean = all.filter((s) => s.lost === 0);
   const covered = all.filter((s) => share(s.o.real, 'l') <= atMost(s.lost, n)).length / all.length;
   const allWon = all.filter((s) => s.won === n);
-  console.log(`\n${n} trials, ${all.length} screens`);
+  console.log(`\n${n} trials, ${name}: ${some.length} orders, ${all.length} screens`);
   console.log(`  won within two in twelve of the truth: ${pct(near)}`);
   console.log(`  no trial lost: ${clean.length} screens; really lost ${pct(mean(clean.map((s) => share(s.o.real, 'l'))))} on average, ${pct(Math.max(0, ...clean.map((s) => share(s.o.real, 'l'))))} at most; one in 20 or worse on ${pct(clean.filter((s) => share(s.o.real, 'l') >= 0.05).length / Math.max(1, clean.length))} of them`);
   console.log(`  all won: ${allWon.length} screens; really not won ${pct(mean(allWon.map((s) => 1 - share(s.o.real, 'w'))))} on average, ${pct(Math.max(0, ...allWon.map((s) => 1 - share(s.o.real, 'w'))))} at most`);
   console.log(`  "one in so many may be lost" holds: ${pct(covered)}`);
   console.log(`  more struck down than in the worst trial: ${pct(mean(all.map((s) => s.o.real.filter((f) => f[1] > s.most).length / s.o.real.length)))} of real fights, more not home: ${pct(mean(all.map((s) => s.o.real.filter((f) => f[2] > s.mostGone).length / s.o.real.length)))}`);
   for (const [from, to] of [[0, 0], [0.001, 0.1], [0.1, 0.34], [0.34, 0.67], [0.67, 0.999], [1, 1]]) {
-    const some = all.filter((s) => s.lost / n >= from && s.lost / n <= to && !(from > 0 && s.lost / n === from && from !== 1));
-    if (some.length > 0) console.log(`  shown lost ${pct(mean(some.map((s) => s.lost / n)))} (${some.length} screens): really lost ${pct(mean(some.map((s) => share(s.o.real, 'l'))))}`);
+    const shown = all.filter((s) => s.lost / n >= from && s.lost / n <= to && !(from > 0 && s.lost / n === from && from !== 1));
+    if (shown.length > 0) console.log(`  shown lost ${pct(mean(shown.map((s) => s.lost / n)))} (${shown.length} screens): really lost ${pct(mean(shown.map((s) => share(s.o.real, 'l'))))}`);
   }
 }
