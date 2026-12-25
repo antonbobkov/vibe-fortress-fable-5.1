@@ -68,7 +68,7 @@ export class Foraging {
         case 'body': return c === 'refuse/corpse';
         case 'refuse': return c === 'refuse/skeleton' || c === 'refuse/rotten' || c === 'textile/bone' || c === 'textile/skull';
         case 'metal_bar': return c === 'bar/metal';
-        case 'shiny':
+        case 'shiny': return row.weight === 'light' && (c.startsWith('craft/') || c.startsWith('stone/gem'));
         case 'goods':
         case 'fish':
         case 'smell':
@@ -148,11 +148,12 @@ export class Foraging {
     if (target === 'shiny' || target === 'goods') {
       const worth = habit.params.worth ?? 0;
       const table = this.deps.registry.table<ItemRowLike>('items');
+      const bright = target === 'shiny' ? new Set(this.typesOf('shiny')) : null;
       // Dearest first, so the look ends at the first that is worth too little.
       for (const id of items.bestUnattendedItems()) {
         if (items.value(id) < worth) break;
         const it = host.entities.get(id, C.Item);
-        if (it === undefined || items.value(id) < worth * it.count || table.byIndex(it.type)?.weight !== 'light') continue;
+        if (it === undefined || items.value(id) < worth * it.count || table.byIndex(it.type)?.weight !== 'light' || bright?.has(it.type) === false) continue;
         const tile = this.lies(host, items, id);
         if (tile >= 0 && (target === 'goods' || outdoor(tile))) out.push({ id, tile });
       }

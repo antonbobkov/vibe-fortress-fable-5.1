@@ -1239,7 +1239,7 @@ export function setupStockpile(w: TestWorld, id: number): number {
 /** T-580, T-620, T-889, T-901, T-909: the surface stockpile by the gate is told what it keeps now (`surfaceGoods`). */
 function keepSurfaceGoods(w: TestWorld, state: FortressState): void {
   const surface = setupStockpile(w, state.surfaceStockpileId);
-  if (surface !== 0) command(w, { type: 'SetStockpileFilter', zoneId: surface, filter: { preset: 'everything', categories: surfaceGoods(state) } });
+  if (surface !== 0) command(w, { type: 'SetStockpileFilter', zoneId: surface, filter: { preset: 'everything', categories: surfaceGoods(state), allowRot: true } });
 }
 
 export function keepWorkBelow(w: TestWorld, state: FortressState, day: number): void {

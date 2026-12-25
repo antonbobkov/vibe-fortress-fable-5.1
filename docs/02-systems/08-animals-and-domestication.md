@@ -268,7 +268,8 @@ What the hall has learned of the beasts, kept a species and for good. It is told
 - `animals.hives()` — the built hives, ascending id
 - `animals.hiveFlowers(id)` — the flower tiles within `HIVE_FLOWER_RADIUS` of a hive on its level (0 for no hive)
 - `animals.hiveCombs(id)` — the combs lying in a hive
-- `animals.isDangerous(species)` — whether the species is dangerous (§ Registrations)
+- `animals.isDangerous(species)` — whether the species is told as a danger (§ Registrations)
+- `animals.huntsDwarves(species)` — whether it comes for dwarves by itself (§ Registrations)
 - `animals.habit(species)` — the species' habit with its own way of it, `{ id, hooks, params, line }`; none for most (§ Habits)
 - `animals.nests()` — each nest tree with how many of its things still lie there (§ Habits, *A nest*)
 - `animals.dams()` — each tile of the beavers' dams, the wall on the bed and the floor on it, with whether its row is shut from bank to bank (§ Habits, works_terrain)
@@ -291,7 +292,7 @@ What the hall has learned of the beasts, kept a species and for good. It is told
 
 Job producer `animals` (`milk_animal`, `shear_animal`, `slaughter`, `train_animal`, `tame_animal`, `collect_egg`, `collect_honey`); panel `animals` (hotkey in 24); inspector section `creature › animal`; announcements for starving, a herd breaking out of a bare pasture (`PastureBrokenOut`, a note), pet death (via 17), adoption, the arrival of a dangerous species, the day's first spit of a camel (`SpatOn` with `first`), the first bat roost found (`RoostFound`) and a flier's first dive at the fortress (`FlierSwooped`, an alert in the `combat` category).
 
-A *dangerous* species is a surface species (it has biomes) that is not `timid` and is a carnivore, `aggressive` or `territorial`; the content row decides, no species id appears in code. `AnimalSpawned` for a dangerous species is announced as an alert, in the same batch as one line per species ("A bear has come to the valley.", "3 wolves have come to the valley."); any other species keeps the note ("A deer has arrived.", "An elk has arrived.": a species is named with the article its sound takes, here and in every line that names one so).
+A *dangerous* species is a surface species (it has biomes) that is not `timid` and is a carnivore, `aggressive` or `territorial`; the content row decides, no species id appears in code. One of them is *told as a danger* (`animals.isDangerous`) when it goes for dwarves: not one that is `neutral` (the lynx lets them be while they let it be) nor a `territorial` one of movement class `small` (the badger only nips who comes too near). The quiet spell (§ Wild spawning) counts the first set; everything the player reads or sees, and the sentries' whistle, the second. One that is `aggressive` *hunts dwarves* (`animals.huntsDwarves`), which the predator hint waits for (24). `AnimalSpawned` for a species told as a danger is announced as an alert, in the same batch as one line per species ("A bear has come to the valley.", "3 wolves have come to the valley."); any other species keeps the note ("A deer has arrived.", "An elk has arrived.": a species is named with the article its sound takes, here and in every line that names one so).
 
 ## Player-facing behavior
 

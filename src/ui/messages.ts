@@ -1281,9 +1281,10 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): { short: string;
 
 /**
  * The input a `waiting for <match>` reason names and how many of it can be used now, or null for
- * any other reason (the order list's "waiting for stone (0)", D-U5).
+ * any other reason (the order list's "waiting for stone (0)", D-U5). With the recipe, a wait for the
+ * container its output goes into (12 § Operation 3) is for an empty one, and `inUse` counts the rest.
  */
-export function waitingFor(env: MessageEnv, reason: string | null): { match: string; item: string; n: number } | null {
+export function waitingFor(env: MessageEnv, reason: string | null, recipe?: WorkshopRecipe): { match: string; item: string; n: number; inUse?: number } | null {
   const waiting = reason === null ? null : /^waiting for (.+)$/.exec(reason);
   if (waiting === null) return null;
   const match = waiting[1] as string;
@@ -1292,7 +1293,21 @@ export function waitingFor(env: MessageEnv, reason: string | null): { match: str
   // An input with alternatives ("fiber|straw|reed") is named "fiber or straw or reed", and counts them all.
   let n = 0;
   for (const part of match.split('|')) if (items !== null && table.has(part)) n += items.countAvailable({ type: table.index(part) });
-  return { match, item: matchName(env.registry, match, 1, env.strings), n };
+  const item = matchName(env.registry, match, 1, env.strings);
+  if (recipe?.container === undefined || recipe.container !== match) return { match, item, n };
+  const empty = items?.countAvailable({ emptyContainer: match }) ?? 0;
+  return { match, item: env.strings.get('ui.item.empty_container', { item }), n: empty, inUse: Math.max(0, n - empty) };
+}
+
+/**
+ * 12 § Cloth kept for dressings: the first recipe of the same workshop that makes the same thing and
+ * takes no cloth ("Bed (straw)" of "Bed"), or null.
+ */
+function clothlessTwin(env: MessageEnv, recipe: WorkshopRecipe): string | null {
+  const cloth = (r: WorkshopRecipe): boolean => r.inputs.some((i) => i.match.split('|').includes('cloth'));
+  const table = env.registry.table<WorkshopRecipe>('recipes');
+  const twin = table.ids().map((id) => table.byId(id)).find((r) => r !== undefined && r.workshop === recipe.workshop && r.outputs[0]?.item === recipe.outputs[0]?.item && !cloth(r));
+  return twin?.name ?? null;
 }
 
 /**
@@ -1537,20 +1552,21 @@ export function workshopBlockText(env: MessageEnv, reason: string | null, recipe
   // 12 § Cloth kept for dressings: the cloth there is, and how many dressings the fortress keeps.
   if (reason === CLOTH_KEPT) {
     const kept = keptDressings(env.readers.has('14') ? env.readers.of<BuildingsReader>('14') : null);
-    return s.get('ui.block.cloth_kept', { n: clothInStock(env), kept });
+    const twin = recipe === undefined ? null : clothlessTwin(env, recipe);
+    return twin === null ? s.get('ui.block.cloth_kept', { n: clothInStock(env), kept }) : s.get('ui.block.cloth_kept_twin', { n: clothInStock(env), kept, recipe: twin });
   }
   // 12 § Food kept for eating: the food there is, and the season's eating the fortress keeps.
   if (reason === FOOD_KEPT) {
     const kept = env.readers.has('12') ? env.readers.of<WorkshopsReader>('12').keptFood() : 0;
     return s.get('ui.block.food_kept', { n: foodInStock(env), kept });
   }
-  const waiting = waitingFor(env, reason);
+  const waiting = waitingFor(env, reason, recipe);
   if (waiting !== null) {
     const lack = recipe === undefined ? null : inputLack(env, recipe, reason, order);
     // T-1443: the units the recipe can take (material property and order filter included), and the
     // units of the item it cannot take for want of the property ("98 plants are not brewable").
     const other = lack?.property === undefined ? 0 : (lack.plain ?? 0) - lack.have;
-    const text = lack?.mixed !== undefined ? s.get('ui.block.one_material', { what: lack.units(lack.need), list: lack.mixed.join(', ') })
+    const text = (waiting.inUse ?? 0) > 0 ? s.get('ui.block.waiting_for_container', { item: waiting.item, n: waiting.inUse ?? 0 }) : lack?.mixed !== undefined ? s.get('ui.block.one_material', { what: lack.units(lack.need), list: lack.mixed.join(', ') })
       : lack?.property !== undefined && other > 0
         ? s.get('ui.block.waiting_for_property', { item: lackItemName(env, lack), n: lack.have, other, others: matchName(env.registry, waiting.match, other, s), property: propertyWord(s, lack.property) })
         : s.get('ui.block.waiting_for', { item: lack === null || (lack.property === undefined && lack.flux !== true) ? waiting.item : lackItemName(env, lack), n: lack?.have ?? waiting.n });

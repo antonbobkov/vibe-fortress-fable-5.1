@@ -141,7 +141,7 @@ function clampCount(n: number): number {
 function lackWords(ctx: PanelContext, reason: string | null, recipe?: RecipeRow): { readonly text: string; readonly held: boolean } | null {
   const lack = recipe === undefined ? null : inputLack(ctx, recipe, reason);
   if (lack !== null) return { text: lackText(ctx.strings, lack), held: lackHeld(lack) };
-  const waiting = waitingFor(ctx, reason);
+  const waiting = waitingFor(ctx, reason, recipe);
   return waiting === null ? null : { text: ctx.strings.get('ui.orders.lack.none', { item: waiting.item }), held: false };
 }
 
@@ -166,7 +166,7 @@ function missingNote(ctx: PanelContext, reason: string | null, recipe?: RecipeRo
  */
 export function chainNote(ctx: PanelContext, recipe: RecipeRow, reason: string | null): string {
   const s = ctx.strings;
-  const waiting = waitingFor(ctx, reason);
+  const waiting = waitingFor(ctx, reason, recipe);
   const lack = lackWords(ctx, reason, recipe);
   if (waiting === null || lack === null) return missingNote(ctx, reason, recipe);
   // Units that exist but cannot be used (at the depot, reserved) are the step: no maker is named.
@@ -802,7 +802,7 @@ export class OrdersPanel {
       // What is short, as the recipe takes it: "Waiting: needs 5 iron or steel bars, 3 in stock."
       const lack = inputLack(ctx, recipe, reason);
       if (lack !== null && (lack.have > 0 || lackHeld(lack))) return s.get('ui.orders.added_lacking', { qty, recipe: recipe.name, lack: lackText(s, lack) });
-      const waiting = waitingFor(ctx, reason);
+      const waiting = waitingFor(ctx, reason, recipe);
       if (waiting !== null) return s.get('ui.orders.added_waiting', { qty, recipe: recipe.name, item: lack?.item ?? waiting.item, n: lack?.have ?? waiting.n });
     }
     return s.get('ui.orders.added', { qty, recipe: recipe.name, where: this.whereName(ctx, workshopId, recipe) });
@@ -1401,7 +1401,7 @@ export class OrdersPanel {
     // What is short, by the order's own material filter: "needs 5 iron or steel bars, 3 in stock".
     const lack = inputLack(ctx, recipe, reason, order);
     if (lack !== null && (lack.have > 0 || lackHeld(lack))) return { kind: 'waiting', short: lackText(s, lack), long };
-    const waiting = waitingFor(ctx, reason);
+    const waiting = waitingFor(ctx, reason, recipe);
     if (waiting !== null) return { kind: 'waiting', short: s.get('ui.orders.status.waiting', { item: lack === null ? waiting.item : lackItemName(ctx, lack), n: figure(lack?.have ?? waiting.n) }), long };
     if (reason === 'missing_input') return plain('fuel', long);
     if (reason === 'workshop_suspended') return plain('suspended', long);

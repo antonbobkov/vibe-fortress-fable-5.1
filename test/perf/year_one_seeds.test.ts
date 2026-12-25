@@ -12,7 +12,7 @@ import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { TestWorld } from '../scenarios/test-world';
 import { deathCounts } from '../scenarios/death-counts';
-import { command } from '../scenarios/script-commands';
+import { command, EVERYTHING_WITH_REFUSE } from '../scenarios/script-commands';
 
 const SEEDS = ['year-one', 'year-one-b', 'year-one-c', 'year-one-d', 'year-one-e'] as const;
 
@@ -71,7 +71,7 @@ export function runYearOneScript(seed: string): { w: TestWorld; result: SeedRunR
   const rSp = command(w, { type: 'CreateZone', zoneType: 'stockpile', tiles: spTiles });
   if (!rSp.ok) throw new Error(`Stockpile CreateZone failed: ${rSp.reason}`);
   const spId = bSystem.lastCreatedZone;
-  const rFilter = command(w, { type: 'SetStockpileFilter', zoneId: spId, filter: 'everything' });
+  const rFilter = command(w, { type: 'SetStockpileFilter', zoneId: spId, filter: EVERYTHING_WITH_REFUSE });
   if (!rFilter.ok) throw new Error(`SetStockpileFilter failed: ${rFilter.reason}`);
 
   // 3. DesignateStairwell { x: cx+6, y: cy+6, zTop: 32, zBottom: 29 }

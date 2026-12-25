@@ -38,7 +38,7 @@ import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, 
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
-import { batchReach, boxLevels, DESIGNATION_IDS, drawDesignatePanel, DesignateTool, priorityWithWord, rampTopped, rectTiles, stairOverAir, type BatchReach, type DesignatePlan, type TilePoint } from '../panels/designate';
+import { boxLevels, drawDesignatePanel, DesignateTool, fortressReach, priorityWithWord, rampTopped, rectTiles, stairOverAir, type BatchReach, type DesignatePlan, type TilePoint } from '../panels/designate';
 import { ideaOf } from '../inspiration';
 import { midwinterOf } from '../panels/units-midwinter';
 import { BuildTool, drawBuildPanel } from '../panels/build';
@@ -1910,7 +1910,7 @@ export class FortressScreen implements Screen {
       if (stock !== '') return s.get('ui.status.build_stock', { tool, stock });
       return s.get(this.build.multi(this.ctx) ? 'ui.status.build_many' : 'ui.status.build', { tool });
     }
-    if (this.zones.selected !== 0 && this.ui.panel === 'zones' && this.zones.anchor === null) {
+    if (this.zones.selected !== 0 && this.ui.panel === 'zones' && this.zones.anchor === null && !this.zones.resizing) {
       return s.get('ui.zone.selected_status', { name: zoneName(this.ctx, this.zones.selected), n: this.host.readers.has('14') ? (this.host.readers.of<import('@systems/buildings').BuildingsReader>('14').zone(this.zones.selected)?.tiles.length ?? 0) : 0 });
     }
     if (this.zones.active) {
@@ -1925,7 +1925,7 @@ export class FortressScreen implements Screen {
         // A first corner set by a click: the rectangle follows the cursor until the second (24 § Input model).
         return s.get(this.zones.end === null && !this.dragging ? 'ui.status.zone_corner' : 'ui.status.zone_drag', { tool: name, w, h, n: w * h, ok });
       }
-      return s.get('ui.status.zone', { tool: name });
+      return this.zones.resizing ? s.get('ui.status.zone_resize', { name: zoneName(this.ctx, this.zones.selected) }) : s.get('ui.status.zone', { tool: name });
     }
     if (this.tool.active) {
       const name = this.tool.name(s);
@@ -2421,6 +2421,7 @@ export class FortressScreen implements Screen {
     if (id !== 'zones') this.zones.cancel();
     // Zones opens on its menu (T-680): a zone's settings come from a click on it or from the menu's list.
     if (id === 'zones' && (this.ui.panel !== 'zones' || !this.ui.sidebar)) this.zones.menu();
+    if (id === 'civilizations' && (this.ui.panel !== 'civilizations' || !this.ui.sidebar)) this.civilizations.open(this.ctx);
     if (id !== 'building') this.building.cancel();
     // Any panel puts the playground's erase tool away.
     this.disarmErase();
@@ -3396,28 +3397,7 @@ export class FortressScreen implements Screen {
    * is no `Designate` in it, no dwarf or no pathing to ask.
    */
   private batchReachOf(commands: readonly Command[]): BatchReach | null {
-    const readers = this.host.readers;
-    if (!readers.has('pathing') || !commands.some((c) => c.type === 'Designate')) return null;
-    const pathing = readers.pathing;
-    const labels = new Set<number>();
-    for (const id of dwarvesOf(this.ctx)) {
-      const p = readers.entities.get(id, C.Position);
-      const label = p === undefined ? 0 : pathing.labelOf(readers.map.index(p.x, p.y, p.z), 'walker');
-      if (label !== 0) labels.add(label);
-    }
-    if (labels.size === 0) return null;
-    // The designations already made are worked with the batch: a room under a shaft not yet carved is in reach.
-    const pending = readers.has('03')
-      ? readers.of<TerrainReader>('03').designations().flatMap((d) => {
-        const id = DESIGNATION_IDS[d.kind];
-        return id === undefined ? [] : [[d.tile, id] as const];
-      })
-      : [];
-    return batchReach(readers.map, {
-      reached: (i) => labels.has(pathing.labelOf(i, 'walker')),
-      passable: (i) => pathing.passable(i, 'walker'),
-      cornerBlocks: (i) => pathing.cornerBlocks(i, 'walker'),
-    }, commands, pending);
+    return fortressReach(this.host.readers, dwarvesOf(this.ctx), commands);
   }
 
   /**

@@ -148,6 +148,15 @@ export class CivilizationsPanel {
 
   civ(): Civ { return TRADE_CIVILIZATIONS[this.selected] as Civ; }
 
+  /** As the panel opens: on the civilization whose caravan is here, else where it was left. */
+  open(ctx: PanelContext): void {
+    if (!ctx.readers.has('20')) return;
+    const here = TRADE_CIVILIZATIONS.indexOf(this.trade(ctx).activeCaravan()?.civ as Civ);
+    if (here < 0 || here === this.selected) return;
+    this.selected = here;
+    this.requestSelected = 0;
+  }
+
   private trade(ctx: PanelContext): TradeReader { return ctx.readers.of<TradeReader>('20'); }
 
   /** Every good the editor offers the selected civilization, its own first ({@link requestCandidates}). */
