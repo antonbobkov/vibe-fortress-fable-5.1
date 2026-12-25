@@ -125,7 +125,7 @@ export interface Said {
 }
 
 /** The lines of what comes of a far place that belong to no one raid (27 § The taken; 18 § The answer): worded as a raid's own are. */
-const ABROAD_LINES: ReadonlySet<string> = new Set(['CaptiveHeld', 'CaptiveReturned', 'RansomAsked', 'RansomPaid', 'StrangerFreed', 'ReprisalOwed', 'GoblinsQuiet']);
+const ABROAD_LINES: ReadonlySet<string> = new Set(['CaptiveHeld', 'CaptiveReturned', 'RansomAsked', 'RansomPaid', 'StrangerFreed', 'ReprisalOwed', 'GoblinsQuiet', 'GraveRobbed', 'GraveWalkerCame', 'GraveWalkerGone', 'BeastRobbed']);
 
 /** The newcomers an `ImmigrantsArrived` names (its `ids`), in its order. */
 function immigrantIds(fields: Record<string, unknown>): EntityId[] {
@@ -722,7 +722,7 @@ export class AnnouncementLog {
       this.tradersFallen.delete(Number(e['victimId'] ?? 0));
       return out;
     }
-    if ((event.type === 'CreatureDied' || event.type === 'RevenantFell') && typeof killerId === 'number' && killerId !== 0) {
+    if ((event.type === 'CreatureDied' || event.type === 'RevenantFell' || event.type === 'GraveWalkerGone') && typeof killerId === 'number' && killerId !== 0) {
       // A death names its killer from the event, which carries the name taken when it happened ("a boar", a trap by its building).
       const creature = readers.entities.get(killerId, C.Creature);
       const name = typeof e['killerName'] === 'string' && e['killerName'].length > 0 ? e['killerName'] : creature?.name;
@@ -880,6 +880,10 @@ export class AnnouncementLog {
     out['dead'] = told('dead');
     out['taken'] = told('taken');
     out['home'] = ids('home').length;
+    if (Array.isArray(e['graves'])) out['n'] = e['graves'].length;
+    // 18 § What a grave wants back: what it comes for, and what it has.
+    const own = (e['type'] === 'GraveWalkerCame' ? e['goods'] : e['type'] === 'GraveWalkerGone' ? e['took'] : undefined) as readonly { readonly type: string; readonly material: string }[] | undefined;
+    if (own !== undefined) out['goods'] = listText(this.strings, own.map((g) => placeGoodText(this.strings, this.registry, { what: 'item', good: g.type, material: g.material, count: 1 }, true)), 'and');
     if (Array.isArray(e['takings'])) {
       const takings = e['takings'] as readonly PocketTaking[];
       out['takings'] = takings.length > 0 ? this.strings.get('announce.sortie.takings', { goods: takingsText(this.strings, this.registry, takings), worth: takingsWorth(this.registry, takings).toLocaleString('en-US') })
@@ -1260,6 +1264,7 @@ export class AnnouncementLog {
     if (event.type === 'SortieLeft' && key === 'announce.sortie.left.scout' && Number(params['n']) > 1) key = 'announce.sortie.left.scouts';
     if (event.type === 'PlaceLearned' && fields['known'] === 'scouted' && params['holders'] === '') key = 'announce.place_learned.scouted_empty';
     if (event.type === 'PlaceLearned' && fields['known'] === 'known' && typeof fields['said'] === 'string') key = 'announce.place_learned.known_for';
+    if (event.type === 'PlaceLearned' && (fields['from'] === 'tracks' || fields['from'] === 'ruin')) key = `announce.place_learned.${fields['from']}`;
     if (event.type === 'ImmigrantsArrived') key = this.immigrantsLine(fields, readers, params) ?? key;
     // A breach that names no cavern or place keeps the plain line.
     if ((event.type === 'CavernBreached' || event.type === 'CavernOpened') && (typeof fields['cavern'] !== 'number' || params['x'] === undefined)) key = 'announce.cavern_breached_unplaced';
@@ -1300,6 +1305,10 @@ export class AnnouncementLog {
     if (event.type === 'SulkHappened' && fields['kind'] === 'break') key = params['piece'] === undefined ? 'announce.sulk_break_nothing' : params['place'] === '' ? 'announce.sulk_break_unplaced' : 'announce.sulk_break';
     // 18 § The revenant: brought down by no one (a fall, a drowning), he has only fallen.
     if (event.type === 'RevenantFell' && params['killer'] === undefined) key = 'announce.revenant.fell.dawn';
+    // 18 § What a grave wants back.
+    if (event.type === 'GraveRobbed' && params['n'] === 1) key = 'announce.grave.robbed_one';
+    if (event.type === 'GraveWalkerGone' && fields['how'] === 'dawn' && fields['again'] !== true) key = 'announce.grave.gone.dawn_last';
+    if (event.type === 'GraveWalkerGone' && fields['how'] === 'slain' && params['killer'] === undefined) key = 'announce.grave.gone.slain_plain';
     // A tunnel line with no tile keeps a line with no side.
     if ((tunnel || event.type === 'EngravingDefaced') && params['side'] === undefined) key = TUNNEL_UNPLACED[key] ?? key;
     // 14 § Room behaviors, Bedroom: who has taken the dormitory, by title when he has one (T-1643).
@@ -3007,7 +3016,7 @@ const BLAST_UNPLACED: Readonly<Record<string, string>> = {
 };
 
 /** 18 § The revenant: the lines that name a place. */
-const REVENANT_PLACED: ReadonlySet<string> = new Set(['RevenantKnown', 'RevenantStirs', 'RevenantRose', 'RevenantRested']);
+const REVENANT_PLACED: ReadonlySet<string> = new Set(['RevenantKnown', 'RevenantStirs', 'RevenantRose', 'RevenantRested', 'GraveWalkerCame']);
 
 const PLACE_KEYS = ['defenderId', 'attackerId', 'victimId', 'id', 'creatureId', 'itemId', 'dwarfId', 'animalId', 'hunterId', 'targetId',
   'killerId', 'thaneId', 'minerId', 'finderId', 'casterId', 'crafterId', 'smithId', 'coffinId', 'cageItemId', 'trapId', 'buildingId'] as const;

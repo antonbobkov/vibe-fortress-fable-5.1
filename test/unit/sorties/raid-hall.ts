@@ -42,12 +42,12 @@ export interface RaidHall {
   fated(end: (result: PocketResult, input: PocketInput) => PocketResult): void;
 }
 
-export function raidHall(options: { readonly squad?: ArenaSquad; readonly home?: number; readonly startTick?: number; readonly minDays?: number; readonly larder?: number; /** Only a region that has these kinds of place in reach, waves to come among them. */ readonly near?: readonly string[] } = {}): RaidHall {
+export function raidHall(options: { readonly squad?: ArenaSquad; readonly home?: number; readonly startTick?: number; readonly minDays?: number; readonly larder?: number; /** Only a region that has these kinds of place in reach, waves to come among them. */ readonly near?: readonly string[]; /** The peril of the hall's own region; without it, a quiet vale's. */ readonly peril?: number } = {}): RaidHall {
   const world = worldMap();
   // A hall whose nearest cave is `minDays` off or more.
   const minDays = options.minDays ?? 3;
   const make = (regionId: number): TestWorld => new TestWorld({
-    seed: 't1648', world: 'flat-test', embark: 'none', spec: { ...FLAT_TEST_SPEC, regionId }, worldMap: world, ...(options.startTick === undefined ? {} : { startTick: options.startTick }),
+    seed: 't1648', world: 'flat-test', embark: 'none', spec: { ...FLAT_TEST_SPEC, regionId, ...(options.peril === undefined ? {} : { peril: options.peril, traits: [] }) }, worldMap: world, ...(options.startTick === undefined ? {} : { startTick: options.startTick }),
   });
   const land = world.regions.filter((r) => !['ocean', 'glacier'].includes(r.biome)).map((r) => r.id);
   let w = make(land[0] as number);

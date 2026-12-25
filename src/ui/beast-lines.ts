@@ -73,9 +73,10 @@ export function seasonYear(strings: Strings, season: number, year: number): stri
 }
 
 /** The panel's Great beasts line: none ever, from when, too poor, resting, or how often. */
-export function beastOutlookText(strings: Strings, o: BeastOutlook): string {
+export function beastOutlookText(strings: Strings, registry: Registry, o: BeastOutlook): string {
   const get = (key: string, params: Readonly<Record<string, string | number>> = {}): string => strings.get(`ui.threats.beasts.${key}`, params);
   if (o.from === null) return get('never');
+  if (o.robbed !== null) return get('robbed', { species: beastName(registry, o.robbed) });
   if (o.sends.length === 0) return get('nowhere');
   if (o.early) return get('early', { when: seasonYear(strings, o.from.season, o.from.year) });
   const last = o.visits.at(-1);
@@ -89,7 +90,7 @@ export function beastOutlookText(strings: Strings, o: BeastOutlook): string {
 /** The names under that line, where it says when or how often they come: "hill giant, iron boar, hoard drake"; '' else. */
 export function beastSendsText(registry: Registry, o: BeastOutlook): string {
   const last = o.visits.at(-1);
-  const told = o.from !== null && (o.early || (!(o.resting && last !== undefined) && o.chance > 0));
+  const told = o.from !== null && o.robbed === null && (o.early || (!(o.resting && last !== undefined) && o.chance > 0));
   return told ? o.sends.map((id) => beastName(registry, id)).join(', ') : '';
 }
 
@@ -203,8 +204,8 @@ export function beastHereLines(strings: Strings, registry: Registry, readers: Re
 }
 
 /** A visit's end in the bestiary: "left. It took 640 silver bars and 3 goats." */
-export function beastVisitText(strings: Strings, registry: Registry, visit: Pick<BeastVisitRecord, 'outcome' | 'took'>): string {
-  const key = `ui.bestiary.end.${visit.outcome}`;
+export function beastVisitText(strings: Strings, registry: Registry, visit: Pick<BeastVisitRecord, 'outcome' | 'took' | 'abroad'>): string {
+  const key = `ui.bestiary.end.${visit.abroad === true ? 'abroad' : visit.outcome}`;
   const end = strings.has(key) ? strings.get(key) : strings.get('ui.bestiary.end.left');
   const list = beastTookText(strings, registry, visit.took);
   return list === '' ? end : `${end} ${strings.get('ui.bestiary.took', { list })}`;
@@ -216,10 +217,10 @@ export function outlookOf(readers: ReaderSet): BeastOutlook | null {
 }
 
 /** The end of a visit, by its outcome and what it took: "The hill giant has gone. It took a goat and 20 ale." */
-export function beastGoneText(strings: Strings, registry: Registry, visit: Pick<BeastVisitRecord, 'species' | 'outcome' | 'took'>): { text: string; key: string } {
+export function beastGoneText(strings: Strings, registry: Registry, visit: Pick<BeastVisitRecord, 'species' | 'outcome' | 'took' | 'abroad'>): { text: string; key: string } {
   const list = beastTookText(strings, registry, visit.took);
   const own = `announce.beast.${visit.species}.gone.${visit.outcome}`;
-  const key = strings.has(own) ? own : `announce.beast.gone.${visit.outcome}${visit.outcome === 'left' && list === '' ? '_nothing' : ''}`;
+  const key = visit.abroad === true ? 'announce.beast.gone.abroad' : strings.has(own) ? own : `announce.beast.gone.${visit.outcome}${visit.outcome === 'left' && list === '' ? '_nothing' : ''}`;
   return { text: strings.get(key, { species: beastName(registry, visit.species), list }), key };
 }
 

@@ -35,12 +35,16 @@ export interface PlaceView {
   readonly scoutedDays?: number;
   /** Its people know the hall and do not sleep. */
   readonly wary?: true;
+  /** A lair whose beast is at the hall now: nobody is at home. */
+  readonly here?: true;
   /** Known: the dearest of its goods; scouted: all of them. */
   readonly goods?: readonly HeldGood[];
   /** What the traders told of it for: one of `RARE_GOODS`. */
   readonly said?: string;
   /** It was the player's own, in an earlier game: when it ended. */
   readonly ended?: number;
+  /** Known, an old hall: who lived there and how it fell, a sentence each. */
+  readonly story?: readonly string[];
   /** What lies there that was the hall's (§ The grudge book); absent: nothing. */
   readonly ours?: readonly LostThing[];
   /** A line of the grudge book is open against it; absent: none. */

@@ -1435,6 +1435,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   if (down) return;
   // The keeper of a barrow minds only what 18 § Cavern monsters gives it.
   if (H.keeper !== undefined) return;
+  // One of the far dead that nobody has struck minds only its own things (`grave-walk.ts`).
+  if (H.quiet === true && P === undefined) return;
   // A sleeper and a watch at a place of 27's hear and see by 27's rules alone, and one who binds a prisoner minds nothing else.
   if ((H.behaviorState === 'asleep' || H.behaviorState === 'watch' || H.behaviorState === 'bind') && H.wakesNear === false) return;
 

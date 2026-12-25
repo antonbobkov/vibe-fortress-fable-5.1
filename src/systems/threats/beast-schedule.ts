@@ -17,7 +17,7 @@ import type { Edge, EntityId, Tick } from '@core/types';
 import type { WeatherReader } from '@systems/weather/reader';
 import { MARKED, markDwarf } from './beast-marked';
 import { byNight, duskOf } from './beast-nights';
-import { BEAST_HERD_TICKS, BEAST_RENOWN_MIN, FIRST_ROLL_DAYS } from './constants';
+import { BEAST_HERD_TICKS, BEAST_RENOWN_MIN, FIRST_ROLL_DAYS, ROBBED_BEAST_DAYS } from './constants';
 import { isAtEdge } from './ai';
 import { findEdgeTiles } from './parties';
 import { risingRows } from './risings';
@@ -57,6 +57,8 @@ export interface BeastVisitRecord {
   readonly tick: Tick;
   readonly outcome: string;
   readonly took: readonly BeastTook[];
+  /** The hall's own raid slew it in its lair. Absent: it was here. */
+  readonly abroad?: true;
 }
 
 /** 18 § State: the great beasts' schedule. Absent before the first day a beast could be due, and for good at peril 0. */
@@ -73,6 +75,8 @@ export interface BeastState {
   coming?: { species: string; edge: Edge; arrivalTick: Tick; /** The dwarf it wants, for one that wants one. */ marked?: EntityId; markedName?: string };
   /** The visits that have ended, oldest first. Absent: none. */
   visits?: BeastVisitRecord[];
+  /** § A lair robbed: the beast that woke to it, and the day from which it is on its way. */
+  robbed?: { readonly species: string; readonly place: string; readonly due: Tick };
 }
 
 /** What the schedule reads of the hall and its region. */
@@ -83,6 +87,8 @@ export interface BeastHall {
   readonly renown: number;
   /** A siege is warned of and has not come. */
   readonly siegeComing: boolean;
+  /** The beast whose lair a raid of the hall's is on its way to or from: it is not on its way here (27). */
+  readonly abroad?: string;
 }
 
 export function greatBeastRows(registry: Registry): readonly GreatBeastRow[] {
@@ -169,6 +175,13 @@ export function beastDay(state: BeastState | null, hall: BeastHall, ctx: TickCon
   const row = beastSchedule(ctx.registry, hall.peril, hall.traits);
   if (row === null) return state;
   const { tick } = ctx;
+  if (state?.robbed !== undefined && tick >= state.robbed.due && hall.abroad === undefined && !beastHeld({ ...state, restUntil: 0 }, hall, tick, ctx.registry, ctx.world.entities)) {
+    const { species } = state.robbed;
+    delete state.robbed;
+    const beast = greatBeastRow(ctx.registry, species);
+    if (beast !== undefined) onItsWay(state, beast, ctx, ctx.world.rngFor(BEAST_STREAM));
+    return state;
+  }
   const earliest = earliestTickFromRow(row.earliest);
   if (tick < earliest) return state;
   const rng = ctx.world.rngFor(BEAST_STREAM);
@@ -177,19 +190,50 @@ export function beastDay(state: BeastState | null, hall: BeastHall, ctx: TickCon
   if (tick < state.nextTick || beastHeld(state, hall, tick, ctx.registry, ctx.world.entities)) return state;
   const chance = beastChance(row, hall.renown);
   if (chance > 0 && rng.int(0, 999) < chance) {
-    const beast = drawBeast(beastsOf(ctx.registry, hall.biome, hall.peril, seasonOf(tick)), state.last, rng);
-    const edges = beast === null ? [] : landEdges(ctx.world.map);
-    const mark = beast?.aim === MARKED ? markDwarf(ctx) : undefined;
-    if (beast !== null && edges.length > 0 && mark !== null) {
-      const edge = edges[rng.int(0, edges.length - 1)] as Edge;
-      const seen = ctx.readers.has('06') ? ctx.readers.of<WeatherReader>('06').visibilityModifier() : 100;
-      const lead = Math.floor((beast.warningDays * TICKS_PER_DAY * seen) / 100);
-      state.coming = { species: beast.id, edge, arrivalTick: byNight(beast) ? duskOf(ctx, tick + lead) : tick + lead + 1, ...(mark === undefined ? {} : { marked: mark.id, markedName: mark.name }) };
-      ctx.emit({ type: 'ThreatWarning', kind: BEAST_KIND, civ: BEAST_KIND, sizeBand: 'few', edge, species: beast.id, breakers: [], ...(mark === undefined ? {} : { marked: mark.id, name: mark.name }) });
-    }
+    const beast = drawBeast(beastsOf(ctx.registry, hall.biome, hall.peril, seasonOf(tick)).filter((r) => r.species !== hall.abroad), state.last, rng);
+    if (beast !== null) onItsWay(state, beast, ctx, rng);
   }
   state.nextTick = tick + rng.int(min, max) * TICKS_PER_DAY;
   return state;
+}
+
+/** One has been seen, and by which edge it will come. */
+function onItsWay(state: BeastState, beast: GreatBeastRow, ctx: TickContext, rng: RngStream): void {
+  const { tick } = ctx;
+  const edges = landEdges(ctx.world.map);
+  const mark = beast.aim === MARKED ? markDwarf(ctx) : undefined;
+  if (edges.length === 0 || mark === null) return;
+  const edge = edges[rng.int(0, edges.length - 1)] as Edge;
+  const seen = ctx.readers.has('06') ? ctx.readers.of<WeatherReader>('06').visibilityModifier() : 100;
+  const lead = Math.floor((beast.warningDays * TICKS_PER_DAY * seen) / 100);
+  state.coming = { species: beast.id, edge, arrivalTick: byNight(beast) ? duskOf(ctx, tick + lead) : tick + lead + 1, ...(mark === undefined ? {} : { marked: mark.id, markedName: mark.name }) };
+  ctx.emit({
+    type: 'ThreatWarning', kind: BEAST_KIND, civ: BEAST_KIND, sizeBand: 'few', edge, species: beast.id, breakers: [], ...(mark === undefined ? {} : { marked: mark.id, name: mark.name }),
+  });
+}
+
+/**
+ * § A lair robbed: a raid of the hall's comes home from a great beast's lair (27's `PlaceSacked`). One that was slain there
+ * comes no more, as if it had been slain here; one that woke while they carried off its heap comes for it.
+ */
+export function beastAbroad(
+  state: BeastState, raid: { readonly species: string; readonly tick: Tick; readonly slain: boolean; readonly robbed: boolean; readonly place: string }, hall: BeastHall, ctx: TickContext,
+): void {
+  const { species, tick, slain, robbed, place } = raid;
+  if (slain) {
+    if (state.coming?.species === species) delete state.coming;
+    if (state.robbed?.species === species) delete state.robbed;
+    beastVisitOver(state, { species, tick, outcome: 'slain', took: [], abroad: true }, hall, ctx.registry);
+  } else if (robbed && beastSchedule(ctx.registry, hall.peril, hall.traits) !== null) {
+    state.robbed = { species, place, due: tick + ctx.world.rngFor(BEAST_STREAM).int(...ROBBED_BEAST_DAYS) * TICKS_PER_DAY };
+    ctx.emit({ type: 'BeastRobbed', species, place });
+  }
+}
+
+/** The state of a hall whose first date no day has rolled yet: that date is the first day one could be due. */
+export function firstBeastState(ctx: TickContext, hall: BeastHall): BeastState {
+  const row = beastSchedule(ctx.registry, hall.peril, hall.traits);
+  return { nextTick: Math.max(ctx.tick, row === null ? 0 : earliestTickFromRow(row.earliest)) };
 }
 
 /** A visit has ended: the rest begins, and no date falls inside it. */
@@ -227,6 +271,8 @@ export interface BeastOutlook {
   /** The beasts the region can send, in their order. */
   readonly sends: readonly string[];
   readonly coming: { readonly species: string; readonly edge: Edge; readonly arrivalTick: Tick; readonly marked?: EntityId; readonly markedName?: string } | null;
+  /** One that was robbed in its lair and has yet to set out; null: none. */
+  readonly robbed: string | null;
   /** The visits that have ended, oldest first. */
   readonly visits: readonly BeastVisitRecord[];
 }
@@ -249,6 +295,7 @@ export function beastOutlook(state: BeastState | null, hall: Omit<BeastHall, 'si
     years: row === null ? 0 : beastYears(row, chance),
     resting: tick < (state?.restUntil ?? 0),
     sends: row === null ? [] : beastsOf(registry, hall.biome, hall.peril).map((r) => r.id),
+    robbed: state?.robbed?.species ?? null,
     coming: state?.coming === undefined ? null : { ...state.coming },
     visits: state?.visits ?? [],
   };

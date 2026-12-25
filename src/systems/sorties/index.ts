@@ -29,7 +29,8 @@ import { caveBeast, placeHolders, placeStrength, type Holders } from './holders'
 import { Captivity, lostAt } from './held';
 import { drawHolds, goodWorth, type HeldGood } from './holds';
 import { goodAnswers, hallLacks } from './lacks';
-import { HOME_CAVE, LAIR, placeKey, placesInReach, settledBy, type PlaceInReach } from './places';
+import { RESTLESS } from './fight';
+import { HOME_CAVE, LAIR, OLD_HALL, placeKey, placesInReach, settledBy, type PlaceInReach } from './places';
 import type { AwayView, SortieOrder, SortieView } from './order';
 import type { SortiePort } from './port';
 import type { PlaceView, SortiesReader } from './reader';
@@ -38,6 +39,7 @@ import { Road } from './road';
 import { checkOrder, choices, orderOf, tripDays, type SortieHall } from './rules';
 import { KNOWINGS, type HeardPlace, type Knowing, type PlaceSource, type Sortie, type SortiesStateV1 } from './state';
 import { placeKind } from './tables';
+import { oldStory, type OldStory } from './old-story';
 import { writeEmptyTale, writeTale, type TaleFacts } from './tale';
 
 export * from './constants';
@@ -297,8 +299,9 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       const own = input?.party.rows.find((r) => r.id === id)?.components[C.Creature.name] as { species?: string } | undefined;
       return own?.species ?? ctx.registry.table<{ id: string }>('creatures').byIndex(ctx.world.entities.get(id, C.Creature)?.species ?? -1)?.id ?? '';
     };
+    const story = this.storyOf(place);
     const facts: TaleFacts = {
-      place: place.name, days: tripDays(place.travel).out, way: wayTo(this.map?.size ?? 1, this.hall, place.region), left: s.left ?? ctx.tick, went: s.members.length + s.hands.length,
+      ...(story === undefined ? {} : { story }), place: place.name, days: tripDays(place.travel).out, way: wayTo(this.map?.size ?? 1, this.hall, place.region), left: s.left ?? ctx.tick, went: s.members.length + s.hands.length,
       beasts: s.beasts.map(species), lost: s.told?.outcome === 'lost', nth: this.sorties.filter((other) => other.tale !== undefined).length, seed: ctx.world.seed,
       name: (id) => ctx.world.entities.get(id, C.Creature)?.name ?? '',
     };
@@ -310,6 +313,13 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     delete s.input;
     delete s.result;
     for (const old of this.sorties.filter((other) => other.fight !== undefined && other.pinned !== true).slice(0, -TALES_KEPT)) delete old.fight;
+  }
+
+  /** § The old hall, its story; undefined for any other place. */
+  private storyOf(place: HeardPlace): OldStory | undefined {
+    if (place.kind !== OLD_HALL || this.map === null) return undefined;
+    const dead = placeHolders({ kind: place.kind, grain: place.grain }, 1, this.map.regions[place.region], this.registry)[0]?.species === RESTLESS;
+    return oldStory(this.map.seed, { name: place.name, region: place.region, dead, ...(place.ended === undefined ? {} : { ended: place.ended }) }, this.registry);
   }
 
   /** Pin a tale, so that its fight is not forgotten when twelve more have been told; or let it go. */
@@ -435,8 +445,17 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     return placeStrength(placeKind(this.registry, place.kind).strength, place.grain, yearOf(tick));
   }
 
+  /** § The lair: the beast of it is at the hall, and so nobody is at home. */
+  private isHere(place: Pick<HeardPlace, 'kind' | 'beast'>): boolean {
+    const entities = this.ctxRef?.world.entities;
+    return place.kind === LAIR && entities !== undefined && entities.with(C.Party).some((id) => {
+      const party = entities.get(id, C.Party);
+      return party?.state !== 'gone' && party?.beast?.species === place.beast;
+    });
+  }
+
   private holdersOf(place: HeardPlace, tick: Tick): readonly Holders[] {
-    if ((place.emptyUntil ?? 0) > tick) return [];
+    if ((place.emptyUntil ?? 0) > tick || this.isHere(place)) return [];
     return placeHolders(place, this.strengthOf(place, tick), this.map?.regions[place.region], this.registry);
   }
 
@@ -464,6 +483,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const told = place.known !== 'rumoured';
     const holders = told ? this.holdersOf(place, fresh ? (place.scouted as Tick) : tick) : [];
     const holder = holderWords(holders);
+    const story = this.storyOf(place);
     const ours = this.book.lostAt(placeKey(place)).map(({ thing: { item: _item, corpse: _corpse, ...thing } }) => thing);
     const worth = (g: HeldGood): number => (place.said !== undefined && goodAnswers(place.said, g, registry) ? Infinity : goodWorth(g, registry) * g.count);
     // With nobody there, there are no beasts to cut up.
@@ -483,8 +503,10 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       ...(place.said === undefined ? {} : { said: place.said }),
       ...(told ? { name: place.name, goods: place.known === 'scouted' ? goods : goods.slice(0, PLACE_KNOWN_GOODS) } : {}),
       ...(holder === undefined ? {} : { holder }),
+      ...(told && story !== undefined ? { story: [story.lived, ...(story.fell === undefined ? [] : [story.fell])] } : {}),
       ...(fresh ? { holders } : {}),
       ...(place.ended === undefined ? {} : { ended: place.ended }),
+      ...(this.isHere(place) ? { here: true as const } : {}),
       ...(place.wary === true && holders.length > 0 ? { wary: true as const } : {}),
       ...(days === undefined ? {} : { scoutedDays: days }),
       ...(ours.length === 0 ? {} : { ours }),

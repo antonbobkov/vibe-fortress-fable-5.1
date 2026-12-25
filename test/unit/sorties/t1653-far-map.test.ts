@@ -15,6 +15,7 @@ import { placeKinds, placesInReach, SORTIE_REACH, SortiesSystem } from '@systems
 import { generate, roadTo, travelCosts } from '@systems/worldgen';
 import { FarMapScreen, type FarMapHost } from '@ui/screens/far_map';
 import { FarLand, farMapFrame } from '@ui/sorties/far-map-view';
+import { capitalize } from '@ui/messages';
 import { palette, press, registry, strings, surface } from '../ui/ui-fixture';
 
 const world = generate('t1653', WORLD_SIZE_STANDARD, registry);
@@ -82,7 +83,8 @@ describe('T-1653 the far map', () => {
     far.key(press('s'));
     expect(sent).toHaveBeenLastCalledWith(second?.key, true);
     // The first place's name on the map.
-    const name = first?.name as string;
+    // A lair's name begins with a small letter, and the map writes it with a capital.
+    const name = capitalize(first?.name as string);
     const row = s.lines().findIndex((l) => l.slice(0, 95).includes(name));
     const col = (s.lines()[row] as string).indexOf(name);
     far.draw(s);

@@ -46,7 +46,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   readonly id = '20';
   readonly order = 20;
   override readonly ownsCommands = ['MoveToDepot', 'RemoveFromDepot', 'TradeOpen', 'TradeOffer', 'TradeCancel', 'SetRequests'] as const;
-  override readonly subscribes: readonly EventType[] = ['DayPassed', 'YearPassed', 'BuildingCompleted', 'AttackResolved', 'CreatureDied', 'TitleAssigned', 'BarrowOpened', 'BarrowQuieted', 'BarrowDisturbed', 'BuildingRemoved', 'BeastLeft', 'PlaceSacked', 'StrangerFreed'];
+  override readonly subscribes: readonly EventType[] = ['DayPassed', 'YearPassed', 'BuildingCompleted', 'AttackResolved', 'CreatureDied', 'TitleAssigned', 'BarrowOpened', 'BarrowQuieted', 'BarrowDisturbed', 'BuildingRemoved', 'BeastLeft', 'PlaceSacked', 'StrangerFreed', 'GraveWalkerGone'];
   private rng!: RngStream;
   private scheduleState: TradeStateV1['schedule'] = {};
   private active: ActiveCaravan | null = null;
@@ -1240,6 +1240,11 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       if (bandits > 0) this.reputation(ctx, 'hillfolk', REP_BANDIT_KILLED * bandits, 'bandits_abroad');
       // Their graves abroad are their graves.
       if (Number(event['mounds'] ?? 0) > 0) this.reputation(ctx, 'hillfolk', BARROW_REP * Number(event['mounds']), 'barrow_opened');
+      // Old root is the Wildwood's kin wherever it stands.
+      if (event['beast'] === 'old_root' && event['standing'] === 0) this.reputation(ctx, 'wildwood', OLD_ROOT_REP, 'old_root_felled');
+    } else if (event.type === 'GraveWalkerGone') {
+      // § Reputation effects: it has all that was its own again.
+      if (event['how'] === 'has') this.reputation(ctx, 'hillfolk', BARROW_AMENDS, 'barrow_amends');
     } else if (event.type === 'BeastLeft') {
       // § Reputation effects: old root is the Wildwood's kin.
       if (event['species'] === 'old_root' && event['outcome'] === 'slain') this.reputation(ctx, 'wildwood', OLD_ROOT_REP, 'old_root_felled');

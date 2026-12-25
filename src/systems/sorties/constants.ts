@@ -121,3 +121,7 @@ export const OWN_THINGS_WORTH = 600;
 export const GRAVE_RINGS: readonly string[] = ['bronze', 'bronze', 'silver', 'gold'];
 /** And how well its things have kept: they are of lesser folk than the lord of a barrow at home (03 § Barrows). */
 export const GRAVE_QUALITY: readonly [number, number] = [0, 1];
+
+/** § The old hall, its story: how many lived there, and for how many years. */
+export const OLD_FOLK: readonly [number, number] = [18, 90];
+export const OLD_YEARS: readonly [number, number] = [12, 240];

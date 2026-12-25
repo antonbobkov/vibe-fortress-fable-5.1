@@ -426,6 +426,16 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
       row += 1;
     }
   }
+  // 18 § What a grave wants back: the one that walks, or the next to come.
+  const graves = threats?.graves?.() ?? [];
+  const wants = graves.find((g) => g.walks !== 0) ?? [...graves].sort((a, b) => a.due - b.due)[0];
+  if (wants !== undefined) {
+    for (const part of wrapHang(ctx.strings.get(`ui.threats.grave.${wants.walks === 0 ? 'owed' : 'walks'}`, { place: placeWords(ctx, wants.place), date: dayWords(Math.max(wants.due, ctx.readers.calendar.tick)) }), width, 2)) {
+      if (row >= rect.row + rect.rows) break;
+      label(s, col, row, part, { fg: t.alert, width, keys: false });
+      row += 1;
+    }
+  }
   // 18 § Mist nights: the mist night announced, and how far the mere's dead have come.
   for (const line of mistLines(ctx, threats)) {
     for (const part of wrapHang(line.text, width - line.indent, 2)) {
@@ -468,7 +478,7 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   row += 1;
   // 18 § Great beasts: from when, or how often, and which; or why none comes.
   if (outlook !== null) {
-    beastLine({ text: beastOutlookText(ctx.strings, outlook), indent: 0, tone: 'text' });
+    beastLine({ text: beastOutlookText(ctx.strings, ctx.registry, outlook), indent: 0, tone: 'text' });
     const sends = beastSendsText(ctx.registry, outlook);
     if (sends !== '') beastLine({ text: sends, indent: 2, tone: 'dim' });
   }

@@ -74,6 +74,7 @@ export function placeHeldBy(strings: Strings, registry: Registry, place: PlaceVi
     return n === 1 ? withArticle(strings, row?.name ?? species) : `${n} ${speciesPlural(row)}`;
   };
   if (place.holders !== undefined) return listText(strings, place.holders.map((h) => counted(h.species, h.n)), 'and');
+  if (place.here === true) return strings.get('ui.sorties.beast_out');
   if (place.holder === undefined) return '';
   const { species, size } = place.holder;
   return size === 'one' ? counted(species, 1) : strings.get(`ui.threats.band_${size}`, { civ: speciesPlural(creatures.byId(species)) });
@@ -91,6 +92,12 @@ export function placeGoodText(strings: Strings, registry: Registry, good: SortOf
   if (good.good === undefined) {
     const key = `ui.sorties.good.${good.what}`;
     return strings.has(key) ? strings.get(key) : '';
+  }
+  if (good.what === 'artifact') {
+    // Told by its name once it is ours; before that nobody knows it.
+    const art = 'art' in good ? (good as PocketTaking).art : undefined;
+    if (art === undefined || !counted) return strings.get('ui.sorties.good.artifact');
+    return strings.get('ui.sorties.good.called', { good: placeGoodText(strings, registry, { ...good, what: 'item' }, true), name: art.design.name });
   }
   const n = good.count;
   const beast = good.what === 'animal' ? registry.table<NamedRow>('creatures').byId(good.good) : undefined;
@@ -123,6 +130,6 @@ export const takingsWorth = (registry: Registry, takings: readonly PocketTaking[
 
 /** What is said to lie there, the dearest first; '' for a rumour. */
 export function placeGoods(strings: Strings, registry: Registry, place: PlaceView): string {
-  const words = (place.goods ?? []).map((g) => placeGoodText(strings, registry, g, place.known === 'scouted')).filter((w) => w !== '');
+  const words = (place.goods ?? []).map(({ art: _art, ...g }) => placeGoodText(strings, registry, g, place.known === 'scouted')).filter((w) => w !== '');
   return listText(strings, words, 'and');
 }
