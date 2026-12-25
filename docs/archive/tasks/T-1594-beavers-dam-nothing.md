@@ -1,5 +1,7 @@
 # T-1594 — The beavers' dam holds nothing back
 
+**Closed:** 2026-12-24.
+
 **Source:** t-loose-ends, 2026-12-24, asked for by T-1568's list for the sweep · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
@@ -30,3 +32,22 @@ Not picked: a brook that does run dry below. It needs a change of the fluid rule
 ## Done when
 
 A beaver pair on a bending brook shuts it from bank to bank in a unit test, a walker crosses there, and the texts say what is so.
+
+## Outcome
+
+2026-12-24. The beavers shut the brook from bank to bank, and whoever comes walks across on the dam. The rules are in 08 § Habits, works_terrain.
+
+Two causes beside those above, found while building:
+
+- **Nobody can stand on a wall.** The tile over a wall is open air to a walker (22 § Passability), so even a whole row of walls would not have joined the banks. A dam tile is now the wall on the bed and a floor on it at the banks' level.
+- **No dwarf could take a dam down.** `remove` is done from beside the tile on its own level, which for a wall on the bed is water or rock. The floor comes down from the bank, and the wall goes with it. The log is put on the bank, not in the water.
+
+Decided here:
+
+- The row is planned whole before its first tile: at most six beds, a tree for each, two banks that no ground joins within eight tiles (`DAM_ROUND_TILES`). With none to be had, nothing is laid. A row can still be left half done when the beavers are killed or leave.
+- The note is given when the row is shut, and again when it is shut anew after a tile was taken down. That is three days later at the soonest, so it does not run on.
+- `HabitActed`'s `tile` for a dam is the floor and not the bed, so a click on the line shows the bank's level.
+- The dam is drawn as T-1567 picked it: the heap of logs, `╪` in glyphs.
+- Walls strewn by older saves stay where they are and do not count toward the six.
+
+Probe (`loose_ends_probe`, run 51722751375; eight games of 240 days, peril 2 and 4, temperate forest and taiga): two dams, each one tile, and both joined banks that nothing else joined. Of 144 war parties none set foot on one; dwarves, wolves, a bear, elk and deer did. The two games had their first dam on the same days as before the change (23 and 21). Not a paired measurement: what the crossing costs a hall is not known.
