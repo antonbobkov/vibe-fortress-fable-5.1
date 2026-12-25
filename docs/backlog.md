@@ -11,12 +11,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
-| T-1616 | [A friend who is a soldier never comes to sit with the ghost](work/T-1616-awaited-friend-on-duty.md) | [play-test 41](../reports/audits/2026-12-25-playtest-41.md) | — | open |
-| T-1617 | [A slab ordered with a name is finished without a word, and gives no rest until it is placed](work/T-1617-named-slab-finished-unsaid.md) | [play-test 41](../reports/audits/2026-12-25-playtest-41.md) | — | open |
-| T-1618 | ["Allow" on gold rings in Stocks robs two graves, months later and without a warning](work/T-1618-allowing-a-type-robs-a-grave.md) | [play-test 41](../reports/audits/2026-12-25-playtest-41.md) | — | open |
-| T-1619 | [The longer a ghost is left alone, the less it does](work/T-1619-a-ghost-left-alone.md) | [play-test 41](../reports/audits/2026-12-25-playtest-41.md) | — | open |
-| T-1620 | [The Night of Names happens in the log only](work/T-1620-night-of-names-to-be-seen.md) | [play-test 41](../reports/audits/2026-12-25-playtest-41.md) | — | open |
-| T-1621 | [Small lines about the dead that mislead](work/T-1621-small-lines-41.md) | [play-test 41](../reports/audits/2026-12-25-playtest-41.md) | — | open |
 | T-1623 | [Wild animals still kill in an unarmed hall at peril 0, and two may come in one month](work/T-1623-wildlife-at-peril-0.md) | [T-1574](archive/tasks/T-1574-monster-measurements.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

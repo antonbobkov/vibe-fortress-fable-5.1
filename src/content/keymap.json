@@ -1177,7 +1177,7 @@
   {
     "context": "look_panel",
     "key": "[b]",
-    "action": "the view of a stranger's remains: order them buried; of a barrow's good: order it put back; of a blank memorial slab: have a name cut; again: withdraw the order; of an artifact: choose its bearer"
+    "action": "the view of a stranger's remains: order them buried; of a barrow's good: order it put back, or in its grave let it be taken; of a blank memorial slab: have a name cut; again: withdraw the order; of an artifact: choose its bearer"
   },
   {
     "context": "look_panel",

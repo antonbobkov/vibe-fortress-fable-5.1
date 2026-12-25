@@ -208,9 +208,9 @@ export function isIdle(ctx: PanelContext, id: EntityId): boolean {
 }
 
 /** The need errands whose activity is the need's own name, read as verbs (10 § Player-facing behavior). */
-const NEED_ACTIVITIES = new Set(['hunger', 'thirst', 'sleep', 'social', 'comfort', 'joy', 'wake', 'grave', 'feast']);
+const NEED_ACTIVITIES = new Set(['hunger', 'thirst', 'sleep', 'social', 'comfort', 'joy', 'wake', 'grave', 'feast', 'names']);
 /** The picture of a mourner's errand (10 § Mourning): company's at a wake and at a feast, rest's by a grave. */
-const MOURNING_ICON: Readonly<Record<string, string>> = { wake: 'social', grave: 'comfort', feast: 'social' };
+const MOURNING_ICON: Readonly<Record<string, string>> = { wake: 'social', grave: 'comfort', feast: 'social', names: 'social' };
 /** Rest's errand, by the activity 10 gives it. */
 const SLEEP_ACTIVITY = 'sleep';
 

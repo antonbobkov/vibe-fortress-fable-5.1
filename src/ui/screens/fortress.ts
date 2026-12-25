@@ -30,7 +30,7 @@ import { nearestBeast } from '../beast-hunt';
 import { paintMapMarkCells } from '../map-marks-cells';
 import { AnnouncementLog, creatureWords, type Announced, type LogLine } from '../announcements';
 import { drinkNews, StockWatch } from '../drink-low';
-import { barrowDialog, barrowNotice, barrowOrders, sparingBarrows } from '../barrows';
+import { barrowDialog, barrowNotice, barrowOrders, graveGoodDialog, sparingBarrows } from '../barrows';
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { FightWatch } from '../fight-watch';
 import { HintEngine, type HintRow } from '../hints';
@@ -59,7 +59,7 @@ import { drawMilitaryPanel, MilitaryPanel } from '../panels/military';
 import { drawThreatsPanel, ThreatsPanel } from '../panels/threats';
 import { CivilizationsPanel, drawCivilizationsPanel } from '../panels/civilizations';
 import { DepotPanel, depotGaps, drawDepotPanel } from '../panels/depot';
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import { blockedTiles, mayPart, sealedBy } from '../seal-check';
 import { ShutOutWatch } from '../shut-out';
 import { openHallNews } from '../open-hall';
@@ -2962,6 +2962,24 @@ export class FortressScreen implements Screen {
     return items.returnOrdered(at.id) !== null || items.returnable(at.id) ? at.id : 0;
   }
 
+  /** The barrow's good whose view is open while it lies in its grave (13 § Putting a grave good back, T-1618), or 0. */
+  private lookInGrave(): EntityId {
+    const at = this.lookAt;
+    return at.kind === 'item' && this.lookGone() === null && this.host.readers.has('13') && this.host.readers.of<ItemsReader>('13').inGrave(at.id) ? at.id : 0;
+  }
+
+  /** `[b]` on a good in its grave: let it be taken, which asks first, or forbid it again. */
+  private lookAllowGood(itemId: EntityId): void {
+    const forbidden = this.graveForbidden(itemId);
+    const send = (): void => { this.host.submit({ type: 'ForbidItem', itemId, on: !forbidden }); };
+    if (forbidden) confirmThen(this.ctx, 'c_grave_good', graveGoodDialog(this.host.readers, this.strings, this.host.registry, itemId), send);
+    else send();
+  }
+
+  private graveForbidden(itemId: EntityId): boolean {
+    return ((this.host.readers.of<ItemsReader>('13').get(itemId)?.flags ?? 0) & ItemFlag.Forbidden) !== 0;
+  }
+
   /**
    * `[b]` in an artifact's view: open its bearer picker, or close it. False in any other view.
    */
@@ -2993,6 +3011,8 @@ export class FortressScreen implements Screen {
     if (this.lookBearerToggle()) return true;
     const slab = this.lookSlab();
     if (slab !== 0) { this.lookSlabName.press(this.ctx, slab); return true; }
+    const grave = this.lookInGrave();
+    if (grave !== 0) { this.lookAllowGood(grave); return true; }
     const cmd = this.lookBurial() ?? this.lookReturn();
     if (cmd !== null) this.host.submit(cmd);
     return this.lookRemains() !== 0 || this.lookGraveGood() !== 0;
@@ -3005,6 +3025,7 @@ export class FortressScreen implements Screen {
     const burial = this.lookBurial();
     const back = this.lookReturn();
     const slab = this.lookSlab();
+    const grave = this.lookInGrave();
     return {
       following: this.lookFollow,
       centre: () => void this.lookCentre(),
@@ -3015,6 +3036,7 @@ export class FortressScreen implements Screen {
       ...(grazer ? { action: { text: pastureFootText(this.ctx, at.id), run: () => void this.lookPastureToggle() } } : {}),
       ...(burial === null ? {} : { action: { text: this.strings.get(burial['cancel'] === true ? 'ui.look.remains.withdraw' : 'ui.look.remains.bury'), run: () => void this.lookBury() } }),
       ...(back === null ? {} : { action: { text: this.strings.get(back['cancel'] === true ? 'ui.look.return.withdraw' : 'ui.look.return.order'), run: () => void this.lookBury() } }),
+      ...(grave === 0 ? {} : { action: { text: this.strings.get(this.graveForbidden(grave) ? 'ui.look.return.allow' : 'ui.look.return.keep'), run: () => void this.lookBury() } }),
       ...(slab === 0 ? {} : { action: { text: this.strings.get(`ui.slab.look.${slabState(this.ctx, slab, false).action}`), run: () => void this.lookBury() } }),
       ...(this.lookArtifact() === 0 ? {} : { action: { text: bearerFootText(this.ctx, at.kind === 'item' ? at.id : 0), run: () => void this.lookBearerToggle() } }),
     };
@@ -3960,7 +3982,7 @@ export class FortressScreen implements Screen {
   private lookViewOwns(press: KeyPress): boolean {
     if (!lookViewLetter(this.keymap, press)) return true;
     const id = this.keymap.resolve('look_panel', press)?.id;
-    if (id === 'bury') return this.lookRemains() !== 0 || this.lookGraveGood() !== 0 || this.lookSlab() !== 0 || this.lookArtifact() !== 0;
+    if (id === 'bury') return this.lookRemains() !== 0 || this.lookGraveGood() !== 0 || this.lookInGrave() !== 0 || this.lookSlab() !== 0 || this.lookArtifact() !== 0;
     if (id !== 'pasture') return this.lookAt.kind !== 'tile';
     return this.lookAt.kind === 'creature' && this.lookGone() === null && pastureGrazer(this.host.readers, this.lookAt.id);
   }

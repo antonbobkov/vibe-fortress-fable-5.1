@@ -16,6 +16,7 @@ import type { Rect } from '@render/cellbuffer';
 import { CATEGORY_TREE, categoryUnder } from '@systems/items';
 import type { Surface } from '../surface';
 import { buildTree, drawnCols, label, tree, type TreeNode, type TreeState } from '../widgets';
+import { graveGoodDialog } from '../barrows';
 import { buildings, confirmThen, items, marks, type PanelContext } from './context';
 import { buildingName, zoneName } from '../messages';
 import { artifactWords, isArtifact } from './look-bearer';
@@ -73,6 +74,12 @@ function isStackRow(id: string): boolean {
 /** 13 § Artifacts: an order for a row passes over an artifact unless the row is its own. */
 function passedOver(rec: { art?: unknown } | undefined, node: string): boolean {
   return rec?.art !== undefined && !node.startsWith('item:');
+}
+
+/** 13 § Putting a grave good back: whether an item lies, forbidden, in the open barrow it is from. */
+function keptInGrave(ctx: PanelContext, id: EntityId): boolean {
+  const rec = items(ctx)?.get(id);
+  return rec?.graveOf !== undefined && (rec.flags & ItemFlag.Forbidden) !== 0 && items(ctx)?.inGrave(id) === true;
 }
 
 /** The marks that keep a stack on a row apart from unmarked ones (`panels.md` § Stocks). */
@@ -595,6 +602,12 @@ export class StocksPanel {
     const commands = this.flagCommands(ctx, kind);
     const node = this.selectedNode(ctx) ?? '';
     const lone = node.startsWith('item:') ? Number(node.slice(5)) : 0;
+    // 13 § Forbid, dump, melt, claim (T-1618): what lies in a barrow is not allowed with its type.
+    const graves = kind === 'ForbidItem' && lone === 0 ? this.selectedItems(ctx).filter((id) => keptInGrave(ctx, id)) : [];
+    if (commands.length === 0 && graves.length > 0) {
+      ctx.notice?.(ctx.strings.get('ui.barrow.left', { n: graves.length }));
+      return;
+    }
     if (commands.length === 0) {
       const art = this.selectedItems(ctx).some((id) => passedOver(items(ctx)?.get(id), node));
       ctx.notice?.(ctx.strings.get(art ? 'ui.stocks.artifact_alone' : kind === 'MeltItem' ? 'ui.stocks.no_metal' : 'ui.stocks.nothing_selected'));
@@ -608,11 +621,16 @@ export class StocksPanel {
     const send = (): void => { for (const c of commands) ctx.submit(c); };
     if (kind === 'ForbidItem') {
       // A forbid says what it did, so `f` on a whole category is never silent (`panels.md` § Stocks).
-      const units = this.selectedItems(ctx).reduce((n, id) => n + (items(ctx)?.get(id)?.count ?? 0), 0);
+      const units = this.selectedItems(ctx).filter((id) => !graves.includes(id)).reduce((n, id) => n + (items(ctx)?.get(id)?.count ?? 0), 0);
       const on = commands.some((c) => c['on'] === true);
+      if (lone !== 0 && keptInGrave(ctx, lone)) {
+        confirmThen(ctx, 'c_grave_good', graveGoodDialog(ctx.readers, ctx.strings, ctx.registry, lone), send);
+        return;
+      }
       const what = capitalize(this.selectedName(ctx));
       send();
-      ctx.notice?.(ctx.strings.get(on ? 'ui.stocks.forbidden_note' : 'ui.stocks.allowed_note', { what, n: units }));
+      const said = ctx.strings.get(on ? 'ui.stocks.forbidden_note' : 'ui.stocks.allowed_note', { what, n: units });
+      ctx.notice?.(on || graves.length === 0 ? said : `${said} ${ctx.strings.get('ui.barrow.left', { n: graves.length })}`);
     } else if (!commands.some((c) => c['on'] === true)) send();
     else if (isArtifact(ctx.readers.entities, lone)) {
       // 13 § Artifacts: an artifact is asked for by its name and its worth.
@@ -662,7 +680,7 @@ export class StocksPanel {
       // A row of like stacks acts on each of its stacks, turning the mark on unless all carry it.
       const chosen = (this.stackGroups.get(node) ?? []).filter((id) => {
         const rec = it.get(id);
-        return rec !== undefined && (kind !== 'MeltItem' || this.isMetal(ctx, rec.material));
+        return rec !== undefined && (kind !== 'MeltItem' || this.isMetal(ctx, rec.material)) && (kind !== 'ForbidItem' || !keptInGrave(ctx, id));
       });
       const on = chosen.some((id) => ((it.get(id)?.flags ?? 0) & flag) === 0);
       return chosen.map((itemId) => ({ type: kind, itemId, on }));
@@ -684,10 +702,12 @@ export class StocksPanel {
     if (it === null) return [];
     const all = this.totals(ctx).itemIds.get(type) ?? [];
     const ids = all.filter((id) => it.get(id)?.art === undefined);
-    const chosen = kind === 'MeltItem' ? ids.filter((id) => this.isMetal(ctx, it.get(id)?.material ?? -1)) : ids;
+    // T-1618: a good in its grave does not count for a type's allowance, and 13 leaves it out of the order.
+    const chosen = kind === 'MeltItem' ? ids.filter((id) => this.isMetal(ctx, it.get(id)?.material ?? -1))
+      : kind === 'ForbidItem' ? ids.filter((id) => !keptInGrave(ctx, id)) : ids;
     if (chosen.length === 0) return [];
     const on = chosen.some((id) => ((it.get(id)?.flags ?? 0) & flag) === 0);
-    if (chosen.length === ids.length) return [{ type: kind, typeId: type, on }];
+    if (chosen.length === ids.length || kind === 'ForbidItem') return [{ type: kind, typeId: type, on }];
     return chosen.map((itemId) => ({ type: kind, itemId, on }));
   }
 }

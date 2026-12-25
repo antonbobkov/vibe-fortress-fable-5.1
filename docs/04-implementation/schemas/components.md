@@ -227,13 +227,17 @@ interface Risen { fromSpecies: Idx<SpeciesDef>; diedTick: Tick /* when the body 
                   dwarfId?: EntityId; name?: string /* the dwarf of the fortress it was (25 § Summons, The risen); absent: a stranger */ }
 interface LingerPlace { kind: 'work' | 'bed' | 'death'; tile: TileIndex; buildingId?: EntityId /* the workshop of a `work` place */ }
 interface Lingering { dwarfId: EntityId /* the dead dwarf (10 § The lingering); a Position only from sunset to sunrise */; corpseId: EntityId /* 0: it never had one */;
+                      bodyLost?: 'blast' | 'fire' | 'eaten' | 'taken' | 'magma' /* what took the corpse; absent: nothing has, or it is not known */;
                       traits: Idx<TraitDef>[]; profession: string; diedTick: Tick; cause: string /* the death, as CreatureDied gave it */;
                       killerName?: string; killerSpecies?: Idx<SpeciesDef>;
                       places: LingerPlace[]; haunt: number /* index of places */; wish: string /* a row of the wishes table */; since: Tick;
                       wishDwarf?: EntityId; wishName?: string /* whom my_friend and my_grudge wait for */; wishSkill?: Idx<SkillDef> /* the craft of my_work */;
                       seen?: true /* a dwarf has seen it */; tonight?: EntityId[] /* who has seen it tonight */;
                       atRest?: 'grave' | 'wish' /* laid to rest: it goes at the next sunrise */; granted?: string /* what granted the wish: a species or item type id, or a dwarf's name */;
-                      company?: true /* its habit had its company tonight */; toldTick?: Tick /* when the log last told of its habit */ }
+                      company?: true /* its habit had its company tonight */; toldTick?: Tick /* when the log last told of its habit */;
+                      seek?: { kind: 'bed' | 'dwarf' | 'work' | 'weapons' | 'barracks' | 'body' | 'tomb' | 'names'; tile: TileIndex; who?: EntityId; buildingId?: EntityId } /* what it stands by, its habit's nights over; absent: its haunt */;
+                      lately?: { habit: string; nights: number; tick: Tick; byId?: EntityId; doorId?: EntityId } /* its habit since the last line of the week */;
+                      weekTick?: Tick /* when the line of the week was last about it */; satWithLast?: EntityId /* the last dwarf the log said it sat with */ }
 ```
 
 ## Component ownership table

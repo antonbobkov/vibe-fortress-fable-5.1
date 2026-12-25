@@ -135,7 +135,7 @@ Reputation drifts toward 0 each year: a favour (above 0) by `REP_DRIFT_FAVOUR_PE
 - `trade.caravanGap(civ, tiles)` — where that civilization's caravan's way to `tiles` breaks: `{ tile, depotSide }`, or null when it reaches them or no gap is found (§ Movement step 6)
 - `trade.sessionOpen()`, `trade.session()` — the open trade session (depot, trader, merchant, both sides of the offer; a copy), or null
 - `trade.tradeRegard(price)`, `trade.giftRegard(value)` — the reputation a trade taking goods of that price, or a gift of that valuation, would add now (§ Reputation effects)
-- `trade.reputationLog(civ)` — the reputation changes with a civilization, each with its tick, delta and reason
+- `trade.reputationLog(civ)` — the reputation changes with a civilization, each with its tick, delta and reason, and the barrow for one that a barrow changed
 
 ### Commands
 
