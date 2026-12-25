@@ -261,6 +261,16 @@ export interface WorldPictureTarget {
   readonly cellPx: number;
   readonly sprites: () => SpriteAtlas;
   readonly createCanvas: CanvasFactory;
+  /** The interface's letters and each character's place in them, for a picture that writes on itself (`far-map.ts`). */
+  readonly letters?: PictureLetters;
+}
+
+/** The interface's lettering (23 › Atlas), for words painted on a picture. */
+export interface PictureLetters {
+  readonly cellPx: number;
+  sheet(fg: Rgb): unknown;
+  sourceX(glyph: number): number;
+  index(ch: string): number;
 }
 
 const EDGE_ORDER = ['n', 'e', 's', 'w'] as const;
@@ -411,7 +421,7 @@ export class WorldMapPicture {
    * `world_cursor` over the region, which blinks with the designation blink (steady with Reduced
    * motion), the region's picture showing through it.
    */
-  private cursorFrame(target: WorldPictureTarget, x: number, y: number, cell: number, lit: boolean): void {
+  cursorFrame(target: Pick<WorldPictureTarget, 'ctx' | 'createCanvas'>, x: number, y: number, cell: number, lit: boolean): void {
     const ctx = target.ctx;
     const p = this.palette;
     const colour = (id: string, fallback: string): Rgb => (p.has(id) ? p.color(id) : p.color(fallback));
@@ -451,7 +461,7 @@ export class WorldMapPicture {
   }
 
   /** The cursor's light fill: `WORLD_CURSOR_FILL` of a colour over a px rectangle, through a 1 × 1 canvas stretched. */
-  private wash(target: WorldPictureTarget, x: number, y: number, w: number, h: number, c: Rgb): void {
+  private wash(target: Pick<WorldPictureTarget, 'ctx' | 'createCanvas'>, x: number, y: number, w: number, h: number, c: Rgb): void {
     let dot = this.fillDot;
     if (dot === null || dot.colour !== c) {
       const canvas = dot?.canvas ?? target.createCanvas(1, 1);

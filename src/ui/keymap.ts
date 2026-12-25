@@ -25,8 +25,8 @@ export const KEY_CONTEXTS = [
   'global', 'map', 'fortress_panel', 'panel', 'selection',
   'designate_panel', 'build_panel', 'zones_panel', 'zone_inspector', 'units_panel', 'labors_panel', 'jobs_panel',
   'orders_panel', 'workshop_panel', 'building_panel', 'stocks_panel', 'depot_panel', 'military_panel', 'animals_panel',
-  'civilizations_panel', 'population_panel', 'mood_panel', 'log_panel', 'look_panel', 'help_panel', 'debug_panel',
-  'labor_manager', 'labor_templates', 'trade_session', 'game_menu', 'confirm', 'inspiration', 'midwinter',
+  'civilizations_panel', 'population_panel', 'mood_panel', 'log_panel', 'look_panel', 'help_panel', 'debug_panel', 'sorties_panel',
+  'labor_manager', 'labor_templates', 'far_map', 'trade_session', 'game_menu', 'confirm', 'inspiration', 'midwinter',
   'main_menu', 'world_gen', 'world_map', 'embark', 'load',
 ] as const;
 
@@ -38,7 +38,7 @@ export const PANEL_CONTEXTS: Readonly<Record<string, KeyContext>> = Object.freez
   labors: 'labors_panel', jobs: 'jobs_panel', orders: 'orders_panel', workshop: 'workshop_panel',
   building: 'building_panel', stocks: 'stocks_panel', depot: 'depot_panel', military: 'military_panel',
   animals: 'animals_panel', civilizations: 'civilizations_panel', population: 'population_panel',
-  mood: 'mood_panel', log: 'log_panel', look: 'look_panel', help: 'help_panel', debug: 'debug_panel',
+  mood: 'mood_panel', log: 'log_panel', look: 'look_panel', help: 'help_panel', debug: 'debug_panel', sorties: 'sorties_panel',
 });
 
 /** The contexts that act on the fortress screen beside the global, map and panel-letter keys. */
@@ -176,6 +176,11 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'none of the selected goods': 'none',
   'all of the selected goods': 'all',
   'all of the selected goods, or none when all are chosen': 'all_or_none',
+  // The hall's own raids: the panel and the far map.
+  'choose a place': 'select',
+  'send a party there': 'send_sortie',
+  'send scouts there': 'send_scouts',
+  'the far map': 'far_map',
   // U-06: the labor manager and the multi-select lists of the units and military panels.
   'move the labor cursor (Shift+↑↓: mark the rows passed)': 'cursor',
   'mark the dwarf': 'mark',

@@ -26,6 +26,7 @@ export type ScreenId =
   | 'load'
   | 'trade_session'
   | 'labor_manager'
+  | 'far_map'
   | 'confirm'
   | 'text_input'
   | 'playground';

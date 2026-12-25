@@ -72,6 +72,7 @@ import { ConfirmScreen } from '@ui/screens/confirm';
 import { LoadScreen, type SaveListing } from '@ui/screens/load';
 import { TradeSessionScreen } from '@ui/screens/trade_session';
 import { LaborManagerScreen, type LaborManagerOpen } from '@ui/screens/labor_manager';
+import { FarMapScreen } from '@ui/screens/far_map';
 import { stockBarRect, underStockBar } from '@ui/stock-bar';
 import { TextInputScreen, type TextInputSpec } from '@ui/screens/text_input';
 import { SettingsScreen } from '@ui/screens/settings';
@@ -434,6 +435,7 @@ export class Game {
       },
       confirm: (id, params, answer) => this.confirm(id, params as Readonly<Record<string, string | number>>, answer),
       laborManager: (open) => this.openLaborManager(open),
+      farMap: (place) => this.openFarMap(place),
       prompt: (spec, answer) => this.prompt(spec, answer),
       viewOnlyLine: () => this.viewOnlyLine(),
       // 24 § Playground: its materials and its clock keys.
@@ -1340,6 +1342,27 @@ export class Game {
         this.render();
       },
     }, open);
+    this.pushScreen(screen);
+    this.render();
+  }
+
+  /** The far map over the fortress, on a place (`ui-screens/menus-and-world.md` § Far places); the simulation keeps its speed under it. */
+  openFarMap(place = ''): void {
+    const world = this.host.started ? this.host.worldMap : null;
+    if (world === null || this.top() !== FORTRESS) return;
+    const screen = new FarMapScreen({
+      world,
+      hall: this.host.world.fortress.regionId,
+      readers: this.host.readers,
+      registry: this.registry,
+      strings: this.strings,
+      palette: this.palette,
+      compositor: this.worldMapCompositor,
+      back: () => {
+        if (this.top() === screen) this.popScreen();
+        this.render();
+      },
+    }, place);
     this.pushScreen(screen);
     this.render();
   }
@@ -2265,7 +2288,8 @@ export class Game {
   private paintScreenPictures(screen: ScreenPictures): void {
     const painter = this.mapPainter;
     if (painter === null) return;
-    screen.paintPictures({ ctx: this.surface.ctx, cellPx: this.atlas.cellPx, sprites: () => painter.spriteAtlas(), createCanvas: this.createCanvas });
+    const letters = this.atlas.lettering();
+    screen.paintPictures({ ctx: this.surface.ctx, cellPx: this.atlas.cellPx, sprites: () => painter.spriteAtlas(), createCanvas: this.createCanvas, letters: { cellPx: letters.cellPx, sheet: (fg) => letters.sheet(fg), sourceX: (glyph) => letters.sourceX(glyph), index: (ch) => this.glyphs.index(ch) } });
   }
 
   /** Graphics mode: the map painter paints the map rect, in device pixels; then the washes over its picture (the alert's red edge). */
