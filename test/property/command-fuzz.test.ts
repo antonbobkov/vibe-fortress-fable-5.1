@@ -6,6 +6,7 @@ import { roundTrip } from '@app/game-save';
 import { checkInvariants } from '../scenarios/invariants';
 import {
   buildWorld,
+  winterWorld,
   validTarget,
   pools,
   FIELDS,
@@ -20,14 +21,15 @@ import {
 
 describe('T-176 command fuzz', () => {
   it('sweeps every field and 40 random trials per command, then saves accepted states', () => {
-    const base = buildWorld().game;
-    expect(checkInvariants(base), 'the prepared fortress is valid').toEqual([]);
+    const [hall, winter] = [buildWorld().game, winterWorld().game];
+    expect(checkInvariants(hall), 'the prepared fortress is valid').toEqual([]);
     const known = new Set<string>(REJECT_REASONS);
     const exercised = new Set<string>();
     let trials = 0,
       accepted = 0,
       saves = 0;
     for (const type of COMMAND_TYPES) {
+      const base = type === 'AnswerMidwinter' ? winter : hall;
       let game = roundTrip(base).game;
       expect(game.hash()).toBe(base.hash());
       const p = pools(game);

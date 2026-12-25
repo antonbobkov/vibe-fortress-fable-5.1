@@ -2,10 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { C } from '@core/components';
 import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
-import { FLUID_FROZEN_BIT } from '@core/map3d';
+import { FLUID_FROZEN_BIT, TileFlag, TileKind } from '@core/map3d';
 import type { MaterialsReader } from '@systems/materials';
 import { BEAST_COLD_C } from '@systems/threats/constants';
-import { beastComes, beastHall, HALL, POOL, Z } from '../../scenarios/beast-arena';
+import { beastComes, beastHall, DOOR, HALL, POOL, Z } from '../../scenarios/beast-arena';
 
 const AUTUMN = 2.5 * DAYS_PER_SEASON * TICKS_PER_DAY;
 
@@ -46,4 +46,27 @@ describe('the rime wyrm (18 § Great beasts)', () => {
     w.step(20);
     expect(heat.temperatureAt(w.index(p.x, p.y, Z))).toBeGreaterThan(BEAST_COLD_C);
   }, 60_000);
+
+  it('lies by the water the hall uses, else the open water near it, and by the gate where that is ice', () => {
+    const far = { x: 20, y: 40 };
+    const lies = (seed: string, o: { fishing?: boolean; ice?: boolean }): { x: number; y: number } => {
+      const { w } = beastHall({ seed, dwarves: 2, pool: true, startTick: AUTUMN });
+      const dig = w.map.offset(w.index(far.x, far.y, Z), 0, 0, -1);
+      w.carve(dig, TileKind.Floor);
+      w.carve(w.index(far.x, far.y, Z), TileKind.Open);
+      w.map.setFlag(dig, TileFlag.Outdoor, true);
+      w.setFluid(dig, 7);
+      if (o.fishing === true) w.zone('fishing', [w.index(far.x + 1, far.y, Z)]);
+      if (o.ice === true) for (let i = 0; i < w.map.fluid.length; i += 1) if ((w.map.fluid[i] ?? 0) !== 0) w.map.fluid[i] = (w.map.fluid[i] ?? 0) | FLUID_FROZEN_BIT;
+      const beast = beastComes(w, 'rime_wyrm');
+      w.until(() => beast.party().state === 'loiter', 2 * TICKS_PER_DAY);
+      w.step(300);
+      expect(beast.party().state).toBe('loiter');
+      return w.map.unpack(w.movement.tileOf(beast.id));
+    };
+    const off = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+    expect(off(lies('t1572-rime-near', {}), { x: POOL.x + 1, y: POOL.y + 1 })).toBeLessThanOrEqual(2);
+    expect(off(lies('t1572-rime-fish', { fishing: true }), far)).toBeLessThanOrEqual(1);
+    expect(off(lies('t1572-rime-ice', { ice: true }), DOOR)).toBeLessThanOrEqual(4);
+  }, 120_000);
 });

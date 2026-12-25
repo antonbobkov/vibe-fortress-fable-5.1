@@ -139,8 +139,14 @@ export function beastAimText(strings: Strings, registry: Registry, id: string): 
   return first.replace(/^(It|He|She) /, '').replace(/\.$/, '');
 }
 
-/** The Coming block of a warned beast: who, when and from where; what it does here; and that it goes. */
-export function beastComingLines(strings: Strings, registry: Registry, o: BeastOutlook, now: number): BeastLine[] {
+/** Whether the dwarf a beast comes for is where it could come at them this moment: "Varin is behind a shut door now."; none for a beast that wants no dwarf. */
+function markLines(strings: Strings, readers: ReaderSet | undefined, name: string): BeastLine[] {
+  const out = name === '' || readers?.has('18') !== true ? null : readers.of<ThreatsReader>('18').markedOut?.() ?? null;
+  return out === null ? [] : [{ text: strings.get(out ? 'ui.threats.beast_mark_out' : 'ui.threats.beast_mark_shut', { name }), indent: 2, tone: out ? 'alert' : 'good' }];
+}
+
+/** The Coming block of a warned beast: who, when and from where; what it does here; what answers it; and that it goes. */
+export function beastComingLines(strings: Strings, registry: Registry, o: BeastOutlook, now: number, readers?: ReaderSet): BeastLine[] {
   const c = o.coming;
   if (c === null) return [];
   const row = rowOf(registry, c.species);
@@ -149,6 +155,8 @@ export function beastComingLines(strings: Strings, registry: Registry, o: BeastO
   const lines: BeastLine[] = [
     { text: strings.get('ui.threats.beast_coming', { when: whenWords(strings, c.arrivalTick, now), a_species: withArticle(strings, beastName(registry, c.species)), edge: strings.get(`ui.edge.${c.edge}`) }), indent: 0, tone: 'alert' },
     { text: beastTakesText(strings, registry, c.species, name), indent: 2, tone: 'text' },
+    { text: beastWaysText(strings, registry, c.species, name), indent: 2, tone: 'text' },
+    ...markLines(strings, readers, name ?? ''),
     { text: strings.get(hasManner(row, 'stone') ? 'ui.threats.beast_stays_stone' : byNight(row) ? 'ui.threats.beast_stays_nights' : 'ui.threats.beast_stays', { n }), indent: 2, tone: 'good' },
   ];
   return lines.filter((l) => l.text !== '');
@@ -171,7 +179,10 @@ export function beastHiddenText(strings: Strings, registry: Registry, party: Par
   return strings.get('ui.threats.active_beast', { party: beastName(registry, party.beast?.species ?? ''), doing });
 }
 
-/** Under the Active line of a beast on the map: when it goes if nobody fights it, or, once somebody has struck it, that it may go sooner. */
+/**
+ * Under the Active line of a beast on the map: what it does and what answers it, as while it was coming, and when it goes
+ * if nobody fights it, or, once somebody has struck it, that it may go sooner.
+ */
 export function beastHereLines(strings: Strings, registry: Registry, readers: ReaderSet, party: Party, now: number): BeastLine[] {
   const visit = party.beast;
   if (visit === undefined || party.state === 'retreat' || beastOf(readers, party) === undefined) return [];
@@ -181,13 +192,14 @@ export function beastHereLines(strings: Strings, registry: Registry, readers: Re
   const name = visit.marked === undefined ? '' : readers.entities.get(visit.marked, C.Creature)?.name ?? '';
   const night = byNight(rowOf(registry, visit.species));
   const goes = line(night ? strings.get('ui.threats.beast_goes_nights', { n: nights }) : strings.get('ui.threats.beast_goes', { when }), 'good');
+  const takes = line(beastTakesText(strings, registry, visit.species, name), 'text');
+  const ways = line(beastWaysText(strings, registry, visit.species, name), 'text');
+  const marks = markLines(strings, readers, name);
   const under = `ui.threats.beast_under.${visit.species}`;
-  if (beastUnder(party) && strings.has(under)) return [line(strings.get(under, { name }), 'text'), goes];
-  if (beastHidden(readers, party)) {
-    return [line([...(name === '' ? [] : [strings.get('ui.threats.beast_wants', { name })]), strings.get('ui.threats.beast_goes_nights', { n: nights })].join(' '), 'text')];
-  }
-  if (visit.engaged !== undefined) return [line(strings.get('ui.threats.beast_fights', { when }), 'text')];
-  return [goes];
+  const lines = beastUnder(party) && strings.has(under) ? [line(strings.get(under, { name }), 'text'), ways, ...marks, goes]
+    : visit.engaged !== undefined ? [ways, ...marks, line(strings.get('ui.threats.beast_fights', { when }), 'text')]
+      : [takes, ways, ...marks, goes];
+  return lines.filter((l) => l.text !== '');
 }
 
 /** A visit's end in the bestiary: "left. It took 640 silver bars and 3 goats." */
