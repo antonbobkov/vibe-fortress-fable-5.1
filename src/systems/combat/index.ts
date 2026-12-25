@@ -28,6 +28,7 @@ import {
   GUEST_HOLD_TICKS,
   HELD_SHOT_TILES_PAST,
   REEQUIP_CHECK_DAYS,
+  RANGED_KEEP_DISTANCE,
 } from './constants';
 import { isCreatureHostile, isFactionHostile } from './factions';
 import { bloodBelowPercent, getSkill, outOfPerception, resolveMelee, targetLost, weaponOf } from './melee';
@@ -61,7 +62,7 @@ import { lacksShots, shareAmmunition } from './ammunition';
 import { clearDestroyedEquipment, clearGearNotHeld, dropWhatArmsCannotHold, handInKit, holdsTrainingWeapon, realWeaponFree, reequipAllSquads, reequipSoldier, reequipSquad } from './equipment';
 import { getBarracksForSquad, stepTraining, wardenOf } from './training';
 import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, runeCovers, type CastHost } from '@systems/magic/cast';
-import { allyOn, allyOnLine, carelessThisTime, nearestClearTarget, type RayTo } from './clear-shot';
+import { allyOn, allyOnLine, carelessThisTime, meleeOnLine, nearestClearTarget, type RayTo } from './clear-shot';
 import { CASTER_HOLD_DISTANCE } from '@systems/magic/constants';
 import { FLEE_TICKS, WAR_ANIMAL_RADIUS } from '@systems/animals/constants';
 import { stepFled } from './fled';
@@ -408,7 +409,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       return target;
     }
     // An ally on the line: one draw on the shooter's own stream decides whether it is careless.
-    const weigh = held === null ? { drew: false, careless: false } : this.weighShot(ctx, id, w, channel);
+    const weigh = held === null ? { drew: false, careless: false } : this.weighShot(ctx, id, w, channel, target, held);
     if (weigh.careless) return target;
     const isHostile = (a: EntityId, b: EntityId): boolean => isCreatureHostile(ctx.world.entities, a, b, (e) => this.targets.targetOf(e));
     const other = channel
@@ -481,13 +482,14 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
   }
 
   /**
-   * § Ranged resolution, Held shot: where a soldier on duty that is not shooting steps, or null.
+   * § Ranged resolution, Held shot: where a soldier on duty that is not shooting steps, `none` when no tile
+   * beside it is any better, or null when it has no need to.
    * Only while one of its own stands on its held target's ray (or close behind it) and it has no other clear target
    * from where it stands; then the first adjacent tile that `clearLineTile` allows from which the
    * held target, or another hostile in range, has a clear line. Draws nothing.
    */
   private clearLineStep(ctx: TickContext, id: EntityId, w: ReturnType<typeof weaponOf>, target: EntityId,
-    from: TileIndex, targetTile: TileIndex): TileIndex | null {
+    from: TileIndex, targetTile: TileIndex): TileIndex | 'none' | null {
     const launcher = w?.weaponDef.launcher;
     if (launcher === undefined) return null;
     const channel = launcher.ammo === undefined;
@@ -510,14 +512,17 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       return nearestClearTarget(ctx, id, target, launcher.range, isHostile, () => true, rayTo, true, tile) !== 0;
     };
     return clearLineTile(ctx, id, from, targetTile, (other) => this.targets.targetOf(other),
-      (a, b) => this.lineOfSight(a, b), clearFrom);
+      (a, b) => this.lineOfSight(a, b), clearFrom) ?? 'none';
   }
 
   /**
    * § Ranged resolution, Held shot: the one draw of a shooter with an ally on its line, on 16's
-   * stream for a launcher with ammunition and on 25's for a caster, by its shooting skill.
+   * stream for a launcher with ammunition and on 25's for a caster, by its shooting skill. Nobody is careless, and
+   * nothing is drawn, past one of its own in a melee (T-1626).
    */
-  private weighShot(ctx: TickContext, id: EntityId, w: ReturnType<typeof weaponOf>, channel: boolean): { drew: boolean; careless: boolean } {
+  private weighShot(ctx: TickContext, id: EntityId, w: ReturnType<typeof weaponOf>, channel: boolean,
+    target: EntityId, line: { tile: TileIndex; ray: readonly TileIndex[] }): { drew: boolean; careless: boolean } {
+    if (meleeOnLine(ctx, id, target, line.tile, line.ray, (a, b) => isCreatureHostile(ctx.world.entities, a, b, (e) => this.targets.targetOf(e)))) return { drew: false, careless: false };
     const skill = w === null ? 0 : getSkill(ctx.world.entities, ctx.registry, id, w.weaponDef.skill);
     return carelessThisTime(channel ? ctx.world.rngFor('25') : this.rng, skill);
   }
@@ -542,7 +547,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     const line = this.rayFrom(ctx, ctx.world.map.index(pos.x, pos.y, pos.z), launcher.range)(target);
     if (line === null || !allyOnLine(ctx, shooterId, line.tile, line.ray)) return false;
     if ((this.targets.cooldownUntil.get(shooterId) ?? 0) > ctx.tick) return true;
-    const weigh = this.weighShot(ctx, shooterId, w, false);
+    const weigh = this.weighShot(ctx, shooterId, w, false, target, line);
     if (weigh.careless) return false;
     if (weigh.drew) this.holdAim(ctx, shooterId, w);
     return true;
@@ -756,9 +761,13 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
           }
         }
         // Held shot: a soldier on duty that does not shoot steps aside to a tile with a clear line.
-        if (shot === 0 && launcherShot && entities.get(id, C.Soldier)?.onDuty === true) {
+        const soldier = entities.get(id, C.Soldier);
+        if (shot === 0 && launcherShot && soldier?.onDuty === true) {
           const step = this.clearLineStep(ctx, id, w, target, tileA, tileT);
-          if (step !== null) ctx.world.services.movement?.walkTo(id, step, 'combat', ctx);
+          if (step === 'none') {
+            // With no such tile it does not stand idle in a crowd: on pursue it goes on toward its target, up to kiting's distance.
+            if (dist < 0 && RANGED_KEEP_DISTANCE > 0) ctx.world.services.movement?.walkTo(id, tileT, 'combat', ctx);
+          } else if (step !== null) ctx.world.services.movement?.walkTo(id, step, 'combat', ctx);
         }
       } else {
         // A civilian who fights back (10) strikes only what is in reach; it does not chase.
