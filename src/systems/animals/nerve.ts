@@ -1,7 +1,7 @@
 /**
  * `02-systems/08-animals-and-domestication.md` § Wild behavior, *Loses its nerve* (T-1623): in a region of
  * peril 0 a wild animal of the surface that goes for a dwarf draws blood once and has enough. It runs, its
- * pack with it, and goes for no dwarf again unless one strikes it. One that was struck first fights it out.
+ * pack with it, and goes for no dwarf again unless one strikes it; struck, it fights back until it has drawn blood.
  */
 
 import { C, type Wild } from '@core/components';
@@ -17,26 +17,28 @@ function timorous(host: BrainHost, id: EntityId): boolean {
 }
 
 /**
- * A blow of a wild animal has wounded somebody. It and every other of its pack that a blow has not roused lose
- * their nerve: those at a dwarf let go and run. Emits `AnimalLostNerve` once a pack.
+ * A blow of a wild animal has wounded somebody. If it was a dwarf, the animal lets go and runs, though it was
+ * struck first; the first time, its whole pack loses its nerve with it, and those at a dwarf run too. Emits
+ * `AnimalLostNerve` that once.
  */
 export function drewBlood(host: BrainHost, ctx: TickContext, id: EntityId, victim: EntityId): void {
   const w = host.entities.get(id, C.Wild);
-  if (w === undefined || w.nerveLost !== undefined || w.roused === true || !isDwarf(host, victim) || !timorous(host, id)) return;
+  if (w === undefined || !isDwarf(host, victim) || !timorous(host, id)) return;
+  const first = w.nerveLost === undefined;
   let count = 0;
-  for (const member of [id, ...packOf(host, id)]) {
+  for (const member of first ? [id, ...packOf(host, id)] : [id]) {
     const m = host.entities.get(member, C.Wild);
-    if (m === undefined || m.roused === true || m.nerveLost !== undefined) continue;
+    if (m === undefined) continue;
     count += 1;
-    const next: Wild = { ...m, nerveLost: ctx.tick };
-    const at = host.targetOf?.(member) ?? 0;
-    // A flier's dive has ended with its blow (08 § Fliers), and it flies on.
-    if ((member === id || ((m.state === 'attack' || m.state === 'hunt') && isDwarf(host, at))) && !isFlier(host, member)) {
+    const next: Wild = { ...m, nerveLost: m.nerveLost ?? ctx.tick };
+    const fighting = m.state === 'attack' || m.state === 'hunt';
+    // A flier's dive ends with its blow (08 § Fliers), and it flies on.
+    if (fighting && (member === id || isDwarf(host, host.targetOf?.(member) ?? 0)) && !isFlier(host, member)) {
       host.setTarget(member, 0);
       host.movement?.stopWalking(member);
       startFlee(host, ctx, member, next, [victim]);
     }
     host.entities.add(member, C.Wild, next);
   }
-  ctx.emit({ type: 'AnimalLostNerve', id, dwarfId: victim, species: host.facts.idOf(host.entities.get(id, C.Creature)?.species ?? 0), count, how: count > 1 ? 'pack' : 'one' });
+  if (first) ctx.emit({ type: 'AnimalLostNerve', id, dwarfId: victim, species: host.facts.idOf(host.entities.get(id, C.Creature)?.species ?? 0), count, how: count > 1 ? 'pack' : 'one' });
 }

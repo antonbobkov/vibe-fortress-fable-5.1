@@ -69,20 +69,23 @@ describe('T-1623 at peril 0 an animal loses its nerve at the first blood', () =>
     w.spawnCreature('deer', w.index(30, 33, Z), 'wild');
     set(w, b, 'idle');
     expect(think(w, b)).toBe('hunt');
-    // Struck, it fights, and past the first blood.
+    // Struck, it fights back until it has drawn blood; nothing more is said of it.
     set(w, a, 'idle');
     strike(w, dwarf, a);
-    strike(w, a, dwarf);
-    expect(wild(w, a)).toMatchObject({ state: 'attack', roused: true });
+    expect(wild(w, a).state).toBe('attack');
+    strike(w, a, dwarf, emitted);
+    expect(wild(w, a).state).toMatch(/flee|leave/);
+    expect(emitted.filter((e) => e.type === 'AnimalLostNerve')).toHaveLength(1);
   });
 
-  it('one a dwarf struck first fights it out; at peril 1 none loses its nerve', () => {
+  it('one a dwarf struck first bites back once and runs too; at peril 1 none loses its nerve', () => {
     const { w, dwarf, a } = pack();
     set(w, a, 'idle');
     strike(w, dwarf, a);
-    strike(w, a, dwarf);
     expect(wild(w, a).state).toBe('attack');
-    expect(wild(w, a).nerveLost).toBeUndefined();
+    strike(w, a, dwarf);
+    expect(wild(w, a).state).toMatch(/flee|leave/);
+    expect(wild(w, a).nerveLost).toBe(w.tick);
     const other = pack(1);
     strike(other.w, other.a, other.dwarf);
     expect(wild(other.w, other.a)).toMatchObject({ state: 'attack' });

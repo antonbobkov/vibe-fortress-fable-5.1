@@ -202,7 +202,6 @@ function flyOn(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): void {
 
 /** The end of a dive: let the target go and circle again, resting `SWOOP_REST_TICKS` before the next. */
 function endSwoop(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): void {
-  delete w.roused;
   host.setTarget(id, 0);
   w.restUntil = ctx.tick + SWOOP_REST_TICKS;
   flyOn(host, ctx, id, w);
@@ -210,7 +209,6 @@ function endSwoop(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): voi
 
 function startFlee(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild, from: EntityId, until: number): void {
   delete w.swoopUntil;
-  delete w.roused;
   host.setTarget(id, 0);
   ctx.emit({ type: 'CreatureFled', id, from });
   w.state = 'flee';
@@ -221,7 +219,6 @@ function startFlee(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild, fro
 
 function startLeave(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): void {
   delete w.swoopUntil;
-  delete w.roused;
   host.setTarget(id, 0);
   w.state = 'leave';
   host.movement?.stopWalking(id);
@@ -407,7 +404,6 @@ export function flierStruck(host: BrainHost, ctx: TickContext, id: EntityId, w: 
   if (at >= 0 && to >= 0 && host.readers.pathing.lineOfSight(at, to)) {
     next.state = 'attack';
     next.swoopUntil = ctx.tick + SWOOP_TICKS;
-    if (host.quietRegion === true) next.roused = true;
     host.movement?.stopWalking(id);
     host.setTarget(id, striker);
     return next;

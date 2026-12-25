@@ -823,7 +823,6 @@ export function strikeBack(host: BrainHost, ctx: TickContext, id: EntityId, w: W
   const from = tileOf(host, striker);
   next.state = 'attack';
   next.defendFrom = from >= 0 ? from : at;
-  if (host.quietRegion === true) next.roused = true;
   delete next.unseenSince;
   host.setTarget(id, striker);
   return next;
@@ -863,7 +862,6 @@ export function wakeStruck(host: BrainHost, ctx: TickContext, id: EntityId, w: W
     const from = temper === 'aggressive' ? tileOf(host, striker) : at;
     next.state = 'attack';
     next.defendFrom = from >= 0 ? from : at;
-    if (host.quietRegion === true) next.roused = true;
     delete next.unseenSince;
     host.setTarget(id, striker);
   } else {
@@ -965,7 +963,6 @@ function chebyshev(host: BrainHost, a: TileIndex, b: TileIndex): number {
 function breakOff(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): void {
   delete w.defendFrom;
   delete w.unseenSince;
-  delete w.roused;
   w.state = 'wander';
   w.stateUntil = ctx.tick + WANDER_TIMEOUT_TICKS;
   host.movement?.stopWalking(id);
@@ -975,7 +972,6 @@ function breakOff(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): voi
 function toIdle(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): void {
   delete w.defendFrom;
   delete w.unseenSince;
-  delete w.roused;
   w.state = 'idle';
   w.stateUntil = ctx.tick + host.rng.int(IDLE_MIN_TICKS, IDLE_MAX_TICKS);
   host.movement?.stopWalking(id);
@@ -985,7 +981,6 @@ export function startFlee(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
   const from = threats.length > 0 ? (threats[0] as EntityId) : 0;
   delete w.defendFrom;
   delete w.unseenSince;
-  delete w.roused;
   ctx.emit({ type: 'CreatureFled', id, from });
   // Vermin has nowhere to go: it lives here (08 § Vermin).
   if (!host.facts.isVermin(speciesOf(host, id)) && edgeWithinPerception(host, id)) {
