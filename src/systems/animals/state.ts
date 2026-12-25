@@ -33,7 +33,7 @@ export interface AnimalsStateV1 {
   lastDangerousTick?: number;
   /** `08` § Products, The camel spits: the day of the last spit's note; omitted while there has been none (older saves too). */
   spatOnDay?: number;
-  /** `08` § Fauna: the tick the last dangerous group of the later fauna arrived; omitted when none has (older saves too). */
+  /** Read from older saves only: until T-1623 the later fauna kept a tick of its own; the later of the two is the spell's. */
   lastFaunaDangerousTick?: number;
   /** `08` § Habits, `nest`: each nest tree and the things in it; omitted when none. */
   hoards?: [TileIndex, EntityId[]][];

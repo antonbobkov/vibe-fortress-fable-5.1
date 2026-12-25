@@ -955,6 +955,8 @@ export interface Wild {
   mealId?: EntityId;
   /** A heavy sleeper, decided once at its arrival (08 § Wild behavior, `sleep`, T-540); absent: not. */
   heavySleeper?: true;
+  /** 08 § Wild behavior, *Loses its nerve* (T-1623): the tick it did, in a region of peril 0; it goes for no dwarf since, unless one strikes it. Absent: it has not. */
+  nerveLost?: Tick;
   /** 08 § Fliers: a roost flier's roost (the drop tile it hangs over); absent: none. */
   roost?: TileIndex;
   /** 08 § Fliers: a predator flier's dive at its target lasts until this tick; absent: not diving. */

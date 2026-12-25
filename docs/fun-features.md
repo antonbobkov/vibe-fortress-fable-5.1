@@ -381,6 +381,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Walk round the boar | A great beast nobody has a quarrel with keeps its ground, strikes once at whoever comes too near and goes back to its meal; a soldier who hits back starts no war, an order does | 18 § The ground a beast keeps | `BEAST_HOLDS_BACK_PERCENT`, `BEAST_POINT_TICKS` |
 | The captain in the parlour | A captain caught with an artifact keeps it on in the cage. To win it, put the cage in the hall and let the captive out among your soldiers; sold to a caravan, both are gone | 19 § Player-facing behavior, After the cage trap | `announce.creature_caged.artifact`; `ReleaseCage` |
 | The medic drops the axe | A medic at drill leaves the sparring ring for a patient and comes back when it is done; on active duty the wounded wait, and the log says for whom | 16 § Squads, A medic leaves the drill | `medicsCalled` in `systems/combat/ward-call.ts` |
+| A wolf with second thoughts | In a region of peril 0 a wolf pack that has bitten one dwarf thinks better of it and lets the hall be for the rest of its stay, hungry or not. It still takes the goats; and whoever strikes a wolf that has lost its nerve finds it again, for one bite | 08 § Wild behavior, *Loses its nerve* | `quietRegion` in 08's brain host |
 
 ## Declined
 

@@ -130,6 +130,9 @@ export const HEXERS_PER_SIEGE = 2;
 /** 25 § Hexers, The bone-caller: the schedule peril at which a raid or siege brings one, and the first year. */
 export const BONECALLER_PERIL = 4;
 export const BONECALLER_FIRST_YEAR = 3;
+/** The dead draw one sooner: from this schedule peril, with this many raisable bodies under the sky when the party is warned of (*unmeasured*). */
+export const BONECALLER_DEAD_PERIL = 2;
+export const BONECALLER_DEAD_BODIES = 10;
 /** Bone-callers a raid brings on top of its size, and a siege. */
 export const BONECALLERS_PER_RAID = 1;
 export const BONECALLERS_PER_SIEGE = 1;

@@ -22,6 +22,9 @@ export const JOB_THREAT_FLIGHTS = 3;
 /** Days with no way to a job that nothing else waits for, after which the Jobs panel sets it aside. */
 export const JOB_ASIDE_DAYS = 10;
 
+/** The tiles looked through for what keeps the dwarves from a job (24 § Tuning constants, `no-way.ts`; *unmeasured*). */
+export const NO_WAY_SEARCH = 40_000;
+
 /** Tiles from the emergence base within which the Threats panel counts the Hollow-born "at the vein". */
 export const HOLLOW_AT_VEIN_RADIUS = 8;
 
