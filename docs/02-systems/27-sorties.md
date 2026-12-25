@@ -13,7 +13,7 @@ The hall raids too. Beyond the edge of the map lie places worth robbing: a cave 
 | **Place** | A far site a hall may raid: a kind ([places.md](../03-content/places.md) § Kinds of place) in a region. A region has at most one of a kind. |
 | **Key** | A place's name in the state and in events: `<kind>:<region id>`, `beast_cave:1432`. |
 | **Grain** | A number from 0 to 999, drawn once for a place: how large it is among its kind. |
-| **Strength** | How strong its holders are now, in points. A goblin is one, a bear three. |
+| **Strength** | How strong its holders are now, in points. A goblin is one, a bear near three. |
 | **Reach** | `SORTIE_REACH` of land travel cost. The hall hears of nothing beyond it. |
 | **Sortie** | A raid by the hall, in the code. The player never reads the word. |
 
@@ -62,13 +62,31 @@ One species holds a cave, drawn once on `hash(S, 'places.holders', region id)` b
 - each `wild`, `aggressive`, walking species of the region's biome, at its weight there. A later animal only where the region has it, and none that a trait of the region bans;
 - `cave_crawler` at `CAVE_CRAWLER_WEIGHT`, where the region's deepness is `CAVE_CRAWLER_DEEPNESS` or more, and alone where nothing else lives.
 
-A beast counts for `⌈size / CAVE_BEAST_SIZE⌉` points: a wolf 1, a warg 2, a bear 3. There is always at least one. A crawlers' cave of grain `CAVE_SPIDER_GRAIN` or more has one giant cave spider besides.
+A point is a beast of `CAVE_BEAST_SIZE`, so there are `strength × CAVE_BEAST_SIZE / size` of them to the nearest whole, a size under `CAVE_BEAST_LEAST` counted as that. At strength 5: five crawlers, six wolves, four wargs, two bears. There is always at least one. A crawlers' cave of grain `CAVE_SPIDER_GRAIN` or more has one giant cave spider besides.
 
 ### What a place holds
 
 Drawn once, when the hall first hears of the place, on `hash(S, 'places.holds', region id, kind)`. Every row of the kind takes three draws, its chance, its choice and its count, whether it holds or not, so a change of one row moves no other. A range of counts grows with the found strength, `⌊count × found / base⌋`; a single count does not. What a rock bears follows the geology's layers: gems by their host stones, flux by the flux stones among them.
 
 Distance adds nothing to the goods. It is paid in days.
+
+What a raid brings away is gone from the place, and what it leaves is what the next one finds: the list of the fight's end takes the place of the drawn one.
+
+**What a cave is worth.** The goods of the nearest cave, and what seven dwarves and two mules could carry of them by worth for weight, over 799 halls of six worlds, in ☼:
+
+| of ten halls | the 1st | 2.5th | middle | 7.5th | 9th |
+|---|---|---|---|---|---|
+| days to the nearest cave | 2 | 3 | 5 | 8 | 10 |
+| it holds | 135 | 242 | 505 | 838 | 1,480 |
+| brought | 110 | 196 | 410 | 789 | 1,398 |
+| the best of the nearest three, brought | 223 | 353 | 626 | 965 | 1,906 |
+| a dwarf-day, there and back | 0.8 | 1.6 | 3.4 | 6.5 | 13 |
+
+A dwarf at home makes some `HOME_DAY_WORTH` ☼ a day, and a caravan brings about 2,500 ☼ of goods that must all be paid for. So the middle cave does not pay by its marks alone, a good one does well, and the reason to go is what the hall cannot dig at home. Of the halls whose own rock lacks it, a cave in reach has flux for 77 in 100, salt for 61, brimstone for 51, diamonds for 33, zinc for 29, sapphires for 28, rubies for 19 and platinum for 12.
+
+### What the hall lacks
+
+`RARE_GOODS` are the goods worth a walk: `sorties.lacks()` gives those of which the hall has nothing in stock, what its own rock does not bear first, and then in the order of the list. A metal is had in its ores too, any flux stone is flux, and salt is had in halite. The traders have ears for it (§ What the hall knows), the panel names the first five in its line "We lack", and the send screen sets a mark at the good.
 
 ### What the hall knows
 
@@ -80,11 +98,229 @@ A hall knows nothing of a place until it is told, and what it knows only grows.
 | `known` | more talk | its name and kind, who holds it and about how many (18's few, band, horde; one alone is one), and the `PLACE_KNOWN_GOODS` dearest of its goods |
 | `scouted` | the hall's scouts | the count of its holders on the day they looked, and all its goods with their counts |
 
-**Traders' talk.** When a caravan reaches a depot, its people, if their standing is `PLACE_TALK_MIN_STANDING` or more, tell of the nearest place in reach that the hall has not heard of. When there is none left they tell more of the nearest rumour, which is then known. A people says nothing of its own settlements. One piece of news a caravan, and no draw.
+**Traders' talk.** When a caravan reaches a depot, its people, if their standing is `PLACE_TALK_MIN_STANDING` or more, tell of one place. First the nearest that holds something the hall lacks, the most wanted lack first, if no place it knows of has that already: such a place is `known` at once, told by that good (`said`). Then the nearest place in reach that the hall has not heard of, a rumour; the first place a hall ever hears of is known at once, so that it can go there. When there is none left they tell more of the nearest rumour, which is then known. A people says nothing of its own settlements. One piece of news a caravan, and no draw.
 
 **A scouts' report** gives the count for `SCOUT_FRESH_DAYS`. After that the place still counts as scouted, its goods as they saw them, but of its holders only about how many. A second look makes it fresh again.
 
 A place heard of is written down as it was that day: its region, grain, name, beast and goods. No later change of the tables, and no kind switched on, changes a place a hall has been told of.
+
+A party that comes home from a place has seen it as scouts do. Once none of its holders is left standing, nobody holds it for its kind's years (`empty` in [places.md](../03-content/places.md) § How strong), or ever again where the row has none.
+
+### The order
+
+`SendSortie` names a place, a way in, and who goes. Everything is checked when it is given, in this order, and the send screen is told every reason at once (`sorties.check`).
+
+| Refusal | When |
+|---|---|
+| `not_found` | the hall has not heard of the place, or somebody chosen is not there to go |
+| `bad_setting` | more than `SORTIE_MAX_SQUADS` squads, `SORTIE_MAX_HANDS` hands, `SORTIE_MAX_BEASTS` animals or `SORTIE_MAX_FIRST` goods to take first; scouts with any of them |
+| `one_out` | another raid of ours is not over |
+| `not_known` | a raid on a rumour; scouts may go |
+| `out_of_reach` | the place is beyond `SORTIE_REACH` |
+| `too_few` | fewer than `SORTIE_MIN_FIGHTERS` of the squads can go |
+| `home_floor` | fewer than `SORTIE_HOME_FLOOR` grown dwarves would stay |
+| `threat_near` | a hostile party is on the map or warned of, or ravens gather for one that is coming ([08](08-animals-and-domestication.md)). A thief, and an ambush not yet sprung, are not told |
+| `winter_closed` | a day of the trip falls in winter, unless the hall lies at peril `SORTIE_WINTER_PERIL` or more and the place not in mountain or alpine land |
+| `short_supplies` | the food or drink for the trip is more than the hall has beyond `SORTIE_LARDER_KEEP_DAYS` days for those who stay |
+| `unconfirmed` | an artifact goes with its bearer and the second yes, `artifact:<item id>`, is not given |
+
+A squad goes whole but for its children, its hurt, the caged, and those on a day off or at work on an idea. A **hand** is a grown dwarf of no squad who goes along and fights only what comes at it: a medic, a miner or a handler by its best skill, or a pair of arms. **Scouts** are one or two grown dwarves, who go, look and come home, and fight nobody.
+
+### The muster
+
+The party is called to the depot, or to the wagon where there is none. Work, drill, watch and talk are left for the call; a meal or a sleep begun is finished; one with a foe in sight fights. An animal walks there by itself. They set out when all are there, or after `MUSTER_DAYS` with those who are.
+
+They walk to the edge of the map that faces the place, or another when that is sea or cannot be walked to, and step off together. Who has not come after `MARCH_DAYS` stays home. The food and drink are taken from the hall's stock as they step off. For each live animal the place holds the party counts on one empty cage of the stock.
+
+Until then the order can be called off (`CancelSortie`). It is called off by itself when fewer than `SORTIE_MIN_FIGHTERS` fighters come (`too_few`), when a hostile party comes or is warned of (`threat`), when the stock has fallen short (`short_supplies`), or when no edge can be walked to (`no_way`).
+
+### The road
+
+A trip is the days out, `SORTIE_DAYS_AT_PLACE` there and the same days home, and the party is due on the day the order named. The fight is worked out on a small map of its own in the day after they leave, two of its ticks to one of the hall's, and sealed. Nothing shows it: the hall hears of it from a runner, at the gate, or not at all.
+
+- **The runner.** From a place taken or slipped out of, with `RUNNER_MIN_ROAD` days or more to walk home and somebody unhurt besides another, the quickest of the unhurt comes in `RUNNER_DAYS_AHEAD` days before the rest and tells who is hurt and who is dead.
+- **In the hills.** A party due while a hostile party is on the map, or will be within `COME_IN_TICKS`, waits off the map until it has gone. One that is warned of and farther off does not keep them out: the hall wants its fighters at home for it.
+- **Overdue and lost.** A party of which nobody is coming home is due like any other. `OVERDUE_DAYS` later the log says so. `STRAY_DAYS` after the day due one of its animals comes back alone. `LOST_DAYS` after it a trader's boy brings the word, and only then are they dead to the hall.
+
+### Being away
+
+One who steps off keeps its entity and with it what it is to others. What a system finds a dwarf *to work on* by is put away in its `Away` and put back when it steps on: `Motion`, `Body`, `Needs`, `Brain`, `Labors`, `Worker`, `Mood`, `Equipment`, `Soldier`, `Tame`, `Rune`, `Spellbound`; `Position` goes altogether. So a loop over the hall's people does not meet it, and only what must count the away asks for them (10's `away()`).
+
+| What | While one is away |
+|---|---|
+| Population, renown, immigration and its cap, the legend, a save's head, the hall's end | it counts: a hall whose last dwarves are away has not fallen |
+| `dwarves.list()`, `adults()`, the labors and units panels, idle hands | not there |
+| Title | kept, and no vacancy is told. Its duties lapse: another trades as broker would, any medic heads the hospital, a Warden drills nobody, the Thane reads no names |
+| Bed, bedroom, tomb, what it owns at home | kept. No new room is given it |
+| Squad | keeps its members, name, orders and station; who is home stands them. `DisbandSquad` and `SetSquadMembers` are refused (`on_sortie`) |
+| An artifact it bears | goes along. `SetBearer` of it is refused (`on_sortie`) |
+| Work, workshops, trade | takes no job; a job upon it (an animal to shear) is called off as it leaves |
+| Needs, mood, healing, drill, runes | stand still, as they were when it left |
+| Age, ties, grudges | go on. Two who are away together gain a talk for each day |
+| Thoughts, wakes, the midwinter feast, wishes, the wish of a lingerer | it has no part in them and hears nothing of the hall |
+| What it carries | in its hands and in the hall's wealth; nobody may fetch it |
+| Animals | graze, breed, give and eat nothing, and take no place in a pasture's cap |
+| Caravans, raids on the hall, beasts, alerts | as for a hall with those at home |
+
+### Coming home
+
+They step on at the edge they left by and walk to the depot. The **count at the gate** is made as they step on:
+
+- The living have the wounds, the skills, the kit and the spent bolts the fight left them. A wound does not bleed on the road. With a medic coming home too, each open one is bandaged; else it is rolled for infection as at home, once for each day of the way back and at most `ROAD_INFECTION_ROLLS` times.
+- **The dead** whom the living or the animals carried are laid down at the depot in what they wore, and the hall buries them. The others, and the living who were left, are dead to the hall and there is no body.
+- **Things.** What one brings that another set out with, and what an animal carries, is laid at the depot and is nobody's. What was left there is gone from the hall, and what of it is worth a line lies there for another raid (§ The grudge book). An artifact is told as lost (`left_abroad`).
+- **The place.** With none of its holders standing, nobody holds it for its kind's years.
+- Mourning begins at the count, not at the runner's word.
+
+A thing of the hall's is therefore always one of four: with its bearer, at the depot, used up, or left with one who fell.
+
+**The takings** are laid down on the depot's tile as they step on, in stacks, and are goods like any others: the haulers fetch them. A live animal is in one of the cages that went along, empty, on the back of an animal or a dwarf. One cage goes for each live animal the hall knows to be there, as far as the stock has them, and those not used come home. What the fight made out of the hall's own (half a sheaf of bolts) comes home with its maker and its wear. The line of the log names what they brought, the dearest lot first, and its worth.
+
+**What they feel** ([15](15-happiness-and-morale.md)). Those who went: `saw_another_valley`, `went_for_it` where a good the order named first came home, `left_one_there`. Those at home: `cold_side_of_the_bed` and `empty_chair` when they leave, `they_are_late` when they are overdue, then `counted_them_home` when nobody is missing, or `one_short_at_the_gate`.
+
+### The grudge book
+
+A loss with a place on it is a line in the grudge book, and striking the line brings the thing home. It is the hall's reason to go to a camp rather than a cave. The kinds of line are [places.md](../03-content/places.md) § The grudge book.
+
+**Who has it.** What a party carries off lies in the nearest place in reach of its people that somebody holds: a thief's and the goblins' in a goblin camp or hold, the bandits' in their camp. Where there is none, nothing is written and nothing is kept, so a kind of place that is not built yet writes no line. The hall knows the place from then on (`known`, from `loss`), and the log has the line of the book and not a second one for the place.
+
+**When.** The losses to a party are noted while it is here, and written when it is gone (`RaidEnded`): only then is it known who got away. One party writes at most one line for goods, one for the dead and one for each artifact.
+
+| Line | Written when |
+|---|---|
+| `theft` | a thief got off the map with a thing or an animal. Always, unless it was a small thing |
+| `goblin_loot`, `bandit_loot` | the party got off with a thing worth a line, or with things worth `GRUDGE_LEAST_WORTH` ☼ together |
+| `artifact` | an artifact was carried off, by any of them |
+| `kin_killed` | a dwarf was killed by one of the party who got away. One who died here, or sits in a cage here, has answered for it, and so has a death by a trap, a fall or a fire |
+| `kit_left`, `body_left` | a raid of our own left things there, by the measure of `goblin_loot`; or its dead, with their kit |
+
+`kin_held` and `beast_took` have their row and their words, and nothing writes them until there are captives (T-1655) and lairs (T-1657).
+
+**What is worth a line.** Small things (food, drink, seeds, stone, logs, cloth and the like: whatever is not in `GRUDGE_KEPT`) are never named and only counted. A thing with a name, an owner or a masterwork's quality is worth a line by itself, and so are an animal and a body. A line keeps the `GRUDGE_THINGS_KEPT` dearest things, the bodies all; the rest are counted and are gone.
+
+**The things.** What lies there is the very thing: an item as a save would write it, with its quality, wear, name, maker and owner; the animal itself, off the map as the hall's own are on a raid (§ Being away); a body with whose it is. An artifact stays with 13, which knows it as away.
+
+**When it leaves again.** Goblins keep what they have until somebody comes for it. Bandits sell on after the line's `years`, and the line is closed as `sold`: nobody has a thought of it. An artifact is never sold. A captain may bring one back in his hand ([13](13-items-and-storage.md)); while he is about, the line says so, and when the hall has it again the line is struck wherever that was.
+
+**Striking a line.** `SortiesSystem.settleGrudges(place, { things, won, at })` is the one way. It lays the things named down on `at`, or `all` of them, and strikes each line whose things are all home; a `kin_killed` is struck when `won`, that is, when those who hold the place have fallen. A line some of whose things are home stays open for the rest. At the count at the gate a raid that won, or found the place empty, brings all of the hall's things home, whatever they weigh. One that slipped out, or turned back and still has goods on it, brings what it had room for beside them: the dead and the artifacts first, then the dearest, and one thing in any case. One that turned back with empty hands brings none.
+
+**Who feels what** ([15](15-happiness-and-morale.md)). Everyone is glad of a line struck, `grudge_struck`; the owner of what came home has `got_mine_back`, its maker, if another owned it, `went_for_my_work`; the friends of one who is answered for have `grudge_avenged`.
+
+### The port
+
+A fight is a second world, and only `src/app` puts systems together. The system hands who stepped off to its `SortiePort` (`src/systems/sorties/port.ts`), gets the fight's record, and keeps it. `src/app/sortie-port.ts` is the port, and `sortieRecord` in `src/app/sortie-record.ts` makes the record of the real fight and of the trials alike. A save keeps the record. After a load the fight is worked out again from its start, to the same end. Once the raid has been told of, the tale keeps the record (§ The tale).
+
+### The reckoning
+
+While the player makes up an order, the fight it would come to is fought beforehand on other seeds, and the send screen counts how those trials ended. A trial is the rule of the real fight, from the same record: the party as it stands, the orders as set, the place as the hall knows it. Only its seed is its own: the real fight's is `<world seed>|sortie.fight|<place>|<visit>`, a trial's `<world seed>|sortie.trial|<place>|<visit>|<k>`. So the reckoning is as true as the rules are, and it never tells how this fight will go.
+
+- **How many.** After `TRIAL_FIGHTS` the odds are worth reading, and until then the screen says that it is trying. The trials go on to `TRIAL_FIGHTS_MOST` while the screen stays on the order: twelve cannot tell a safe raid from one that is lost one time in fifteen.
+- **What it knows.** Of a place that scouts have just looked over, who holds it and all its goods. Of any other, only what the hall was told: each trial draws who holds it from all that a place of that kind may be and that fits the words ("a band of wolves"), each grain as likely as another, and only the goods the hall has heard of lie there. The screen then says "about", and names what may come home without a count.
+- **What it says.** How many were won (a sneak that slipped out with a load, and a place found empty, count as won), turned back and lost. How many were struck down, the usual count and the most in any trial. What came home in at least half of them. And whatever the trials say, the worst case: how many dwarves and animals go, what they wear and carry is worth, and how many grown dwarves stay.
+- **What it cannot tell, it says too.** With no trial lost: "No try lost them all. A chance under one in 16 may not show." A greater chance than that would have shown a loss 19 times in 20 (`lossAtMost`; one in 4 after twelve trials). A clean count is never shown without it, and never as a certainty; nor does it say that one in 16 *is* lost, which of a safe raid is as untrue.
+- **Whether it pays.** What usually comes home, in ☼, beside what as many dwarves make at home in the days (`HOME_DAY_WORTH`). Where it is less the screen says that it is a poor trade, and where the hall lacks the good, that it is one worth making.
+- **Who is left.** How many soldiers stay to guard the hall, and in the bad colour when those who go have more than half of its fighting skill.
+- **Asked twice.** When one trial in `ODDS_ASKED_ONE_IN` or more was lost, the odds are asked once more before the party goes.
+- **What it never says.** Who falls, where a thing lies, or anything of a place the hall has not been told.
+
+It is the screen's alone: in no save and no command, and it draws on no stream of the hall. An order must stand still for `TRIAL_PAUSE_MS` before its trials start; another order drops them, and one looked at before is as it was left until the screen closes. The trials run on threads of their own ([architecture](../01-architecture/architecture-overview.md) § Extension points).
+
+### The fight
+
+A raid is fought on a small map by the rules of [16](16-combat.md), [17](17-health-and-medicine.md) and [18](18-threats-monsters-and-raids.md), with the dwarves who went and what they wore. It is a pure function of its record (`PocketInput`): worked out again from the record it is the same fight. What follows is only where they go and when, what wakes whom, and what they carry off.
+
+**The hour.** A storm goes in at 6, when what hunts by day is up and what hunts by night (`nocturnal`, and every beast of the caverns) is asleep. A sneak goes in when the holders sleep: at 6 where all of them sleep by day, else at 22.
+
+**The cave.** An open hillside in the south, where the party comes on. Ramps lead down into a mouth, a bent passage to a fore chamber, and from it to a second chamber and, in half the caves, a third. The holders lie about the middle of one of the inner chambers with the heap of bones behind them, never the fore chamber. What the rock bears shows in the walls of the deepest chamber. Under a volcano a ramp goes down from there to a low chamber with a pool of magma that does not move, and the newts sit by it. The ground is drawn on `hash(place's seed, 'places.ground')`: the same cave on every visit.
+
+**Going in.** The party gathers before the mouth, in the fore chamber and at the holders' door, and goes on when all who can are within `GATHER_TILES` or the first have waited `GATHER_TICKS`. Hands and animals wait at the camp before the mouth. When a fighter has a foe the party goes in, whether all are gathered or not. With nobody in reach for `SEARCH_TICKS` it goes to the nearest holder left.
+
+**Sleepers.** Every `LISTEN_TICKS` a sleeper listens to each dwarf awake on its level, and wakes with the chance `loud × (R + 1 − d) / R` in a thousand, for a distance `d` (at least 1) up to `R`.
+
+| | loud | R |
+|---|---|---|
+| a dwarf in cloth or leather | `LOUD_SOFT` | `HEAR_TILES` |
+| one with a metal shield or any metal armour | `LOUD_METAL` | `HEAR_TILES` |
+| any dwarf in a fight or a retreat | `LOUD_FIGHT` | `UPROAR_TILES` |
+
+It sees nothing while it sleeps, and one that is struck wakes. The draws are the fight's own (`hash(fight's seed, 'party')`).
+
+**A sneak.** Nobody strikes a sleeper. Each fighter takes one load: of what the order names, while any of it lies loose, else of what is worth the most for its weight. Then he goes out to the camp. Nothing is broken out of the rock and no beast is cut up. The first holder to wake wakes all the rest. Then all loads are set down, everybody comes in, and it goes on as a fight.
+
+**Turning back.** The order says at how many down or dead the party turns: at the first, a third, half, or never. It turns in any case at `POCKET_TURN_TICKS`. Then:
+
+1. All loads are set down. The nearest free comrade goes to each who lies there, stops the worst of his bleeding and takes him up (`LIFT_TICKS`). The others stand over them.
+2. When all are taken up, nobody is free, or `STAND_OVER_TICKS` have passed, everybody walks for the edge at once. Those with empty hands keep behind those who carry. They strike what is beside them and stop for nothing. One who falls on the way is gone back for.
+3. A beast follows as far as `DEN_LEASH` from its lair, then goes back to it. It does not follow over the land.
+
+Who cannot be taken up is left, and the result says why: `beset` (a holder stands over him), `no_arms`, or `time` (the fight's last tick, `POCKET_MAX_TICKS`). A foe that was at a fallen dwarf goes for the one who carries him.
+
+**When no holder stands.** The party stays until all is done or until `TAKE_UNTIL`, in this order:
+
+1. The bleeding of comrades is stopped: by the medic, who also binds and cleans the wounds (`BIND_TICKS`), or without one by whoever is nearest (`STANCH_TICKS`).
+2. Those who cannot walk are carried to the camp.
+3. The hall's own things that lie there are picked up, artifacts first, and its dead.
+4. Goods, as the order names them and then by worth for their weight. Last the beasts are cut up (`PRODUCT_TAKE_TICKS`): what [09](09-hunting-gathering-fishing.md) § Butchery gives, less the meat and the fat.
+
+Then everybody living goes home together, on somebody's back if he must.
+
+**Loads.** A dwarf carries `CARRY_DWARF` in weight besides his kit, or one thing alone whatever it weighs. One who is hurt enough to be a patient carries nothing. An animal has room as its order says and is loaded at the camp. Of what the rock holds a third (`ROCK_LOOSE_PERCENT`, at least one) lies loose. A miner breaks out the rest while anybody has room, one in `ROCK_TAKE_TICKS`. For what the order names, and he has still to break out, hands are kept free: so many of the others take nothing the order names later or not at all. A beast that does not fight, an ember newt, comes alive in a cage: one to a cage, `CAGE_TICKS` to catch, half with a handler, and the weight of its cage. Without a cage it stays.
+
+**The medic** waits at the camp, and goes in to one who lies bleeding when no holder that is up is within five tiles of him.
+
+Nobody bleeds to death on the road: who comes away has his bleeding stopped, and his wounds bound if a medic came away too.
+
+**Moments.** The fight writes down what a tale needs, with its tick: they go in, the first holder wakes and by whom, all are up, a sneak is seen, first blood, who falls and who dies by whom, each holder killed, a people breaking, the ground held, who is bound and who taken up, turning back, the three best goods taken, and how many came away.
+
+### The tale
+
+When the party is home, or when word comes that it is not, the hall tells of it: a tale of six to ten short lines, written once, saved as text and kept for good. Scouts have none, and a place found empty has a short one.
+
+- **What it is made from.** The fight's moments, its sealed end and what the hall knows of the road; never from how the fight looked. So it says nothing that did not happen. It names who fell and to what, who carried whom, who made an end of the last, what woke the first of them, who was left and why.
+- **Which lines.** The road, the going in, each who fell, the end, and how many came home are always told. Of the rest the weightiest, while there is room for `TALE_LINES_MOST`; the lesser ones only up to `TALE_LINES_FILL`. Many who fell are told in one line. The lines stand in the order of the fight; one who bled to death is told of where he went down.
+- **The wordings** are content: [tales.md](../03-content/tales.md). Each beat has several, and each tale of a hall takes the one after the last tale's, so that a wording comes back only after all of its beat. Where they begin is `seedFor` of the hall's seed and the beat; no stream is drawn on.
+- **A name** is said in full once, and after that by the first name.
+- **From a raid nobody came home from** the tale is pieced together, and says so first.
+
+**The fight again.** Beside the last `TALES_KEPT` tales, and those the player keeps (`KeepTale`, `TALES_PINNED_MOST` at most), the record is saved, packed (`record.ts`), with the digest the fight came to. The sealed end is not: the record comes to it again. When a thirteenth is told, the oldest record nobody keeps is forgotten; its tale stays.
+
+The tale's screen ([`menus-and-world.md`](../04-implementation/ui-screens/menus-and-world.md) § A tale) fights it again from the record on a small map of its own. The hall stands still behind it, and nothing of it reaches the hall, its log, its sounds or its save. The whole fight is worked out first beside the screen: when it does not come to the digest, because the rules of fighting have changed since, the tale is there to read and the screen says that the fight cannot be shown.
+
+**The odds, measured.** Fights won of twelve, and dwarves dead or left behind in a raid. 48 fights a cell over caves of wolves, crawlers, bears and wargs, turning back at a third, one in four of the party with a crossbow, no hands along. Green is Novice, trained Skilled.
+
+| a storm, by the cave's strength | 1 | 3 | 5 | 7 | 9 |
+|---|---|---|---|---|---|
+| 4 green, leather | 12 · 0.0 | 11 · 0.3 | 6 · 1.0 | 3 · 1.4 | 0 · 1.9 |
+| 4 trained, leather | 12 · 0.0 | 12 · 0.0 | 12 · 0.3 | 11 · 0.6 | 5 · 1.2 |
+| 4 green, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.2 | 12 · 0.4 | 9 · 0.7 |
+| 4 trained, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 |
+| 7 green, leather | 12 · 0.0 | 12 · 0.3 | 12 · 1.0 | 8 · 1.7 | 6 · 2.1 |
+| 7 trained, leather | 12 · 0.0 | 12 · 0.0 | 12 · 0.2 | 12 · 0.7 | 12 · 0.9 |
+| 7 green, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 | 12 · 0.1 | 12 · 0.5 |
+| 7 trained, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 |
+| 12 green, leather | 12 · 0.0 | 12 · 0.1 | 12 · 0.4 | 12 · 0.9 | 12 · 1.6 |
+| 12 trained, leather | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 | 12 · 0.3 |
+| 12 green, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.2 |
+
+Four or more in steel, and twelve trained in iron, lose 0.1 or less at any strength.
+
+| a sneak: unseen in a hundred, and lost | 1 | 3 | 5 | 7 | 9 |
+|---|---|---|---|---|---|
+| 4 green, leather | 93 · 0.0 | 89 · 0.1 | 77 · 0.3 | 62 · 0.8 | 68 · 0.9 |
+| 7 green, leather | 89 · 0.0 | 85 · 0.0 | 68 · 0.3 | 37 · 1.2 | 50 · 1.5 |
+| 7 trained, leather | 91 · 0.0 | 83 · 0.0 | 77 · 0.1 | 45 · 0.1 | 62 · 0.4 |
+| 4 green, iron | 64 · 0.0 | 60 · 0.0 | 45 · 0.1 | 33 · 0.2 | 37 · 0.4 |
+| 7 green, iron | 64 · 0.0 | 41 · 0.0 | 25 · 0.0 | 14 · 0.0 | 22 · 0.2 |
+
+The order to turn back, for green dwarves in leather against crawlers (24 fights a cell; dead or left):
+
+| | at the first | a third | half | never |
+|---|---|---|---|---|
+| 4 at strength 7 | 1.0 | 1.8 | 1.8 | 3.7 |
+| 7 at strength 7 | 0.9 | 2.3 | 2.4 | 2.8 |
+| 7 at strength 9 | 0.6 | 2.5 | 3.5 | 4.6 |
+
+Five trained in iron who storm a cave bring home 230 ☼ in the middle of 17 caves (80 to 1,800), and 340 with a miner and two mules.
 
 ## State
 
@@ -92,6 +328,50 @@ A place heard of is written down as it was that day: its region, grain, name, be
 interface SortiesState {         // system 27's serialize(); schemas/system-state.md
   stateVersion: 1;
   places?: HeardPlace[];         // in the order they were heard of; absent: none
+  sorties?: Sortie[];            // the oldest first; the last may still be out; absent: none
+  grudges?: {                    // § The grudge book; absent: nothing was ever written, noted or counted
+    lines?: GrudgeLine[];        // the oldest first; none is ever taken out
+    notes?: GrudgeNote[];        // what a party that is still here has done
+    small?: number;              // units lost that no line names
+  };
+}
+interface GrudgeLine {
+  id: number; kind: string;      // from 1; a row of grudgeKinds
+  place: string; tick: Tick;     // the key of the place that has them
+  things?: LostThing[]; more?: number;   // the dearest, and how many units besides
+  dead?: { id: EntityId; name: string; friends: EntityId[] }[]; killer?: string;   // the killer's species, where one alone did it
+  until?: Tick;                  // they are sold on that day
+  closed?: { how: 'home' | 'avenged' | 'sold'; tick: Tick };
+}
+interface LostThing {
+  kind: 'item' | 'artifact' | 'animal' | 'body';
+  type: string; material?: string; count: number; quality?: number; name?: string; worth: number;
+  ownerId?: EntityId; owner?: string; makerId?: EntityId; maker?: string;   // the names, for when they are gone
+  who?: EntityId;                // the animal, off the map; whose body it is
+  item?: unknown; corpse?: unknown;   // the component as a save has it, until the thing is home
+  home?: Tick;                   // when it came home; absent: it lies there
+}
+interface GrudgeNote { party: EntityId; kind: string; place: string; things: LostThing[]; more: number; dead: { id: EntityId; name: string; friends: EntityId[]; killer: EntityId; species: string }[]; }
+interface Sortie {
+  id: number;                    // from 1
+  order: SortieOrder;            // the fields of SendSortie
+  state: 'mustering' | 'leaving' | 'away' | 'waiting' | 'returning' | 'home' | 'lost' | 'cancelled';
+  ordered: Tick; since: Tick;    // when its state began
+  members: EntityId[]; hands: EntityId[]; beasts: EntityId[];   // who goes; those who came to the muster, after it
+  supplies: { meals: number; drinks: number };
+  stands?: [EntityId, TileIndex][];   // while they are called: where each is to stand
+  gate?: TileIndex;              // the tile of the edge they leave and come home by
+  left?: Tick; due?: Tick;
+  input?: PocketInput;           // the fight's record, until it is told of; absent for scouts and where nobody held the place
+  result?: PocketResult;         // its end, SEAL_TICKS after they left, until it is told of
+  cages?: EntityId[];            // empty cages of the hall's that went along
+  runner?: { tick: Tick; id: EntityId; hurt: EntityId[]; dead: EntityId[] };
+  overdue?: true; stray?: EntityId;
+  told?: { outcome: SortieOutcome; tick: Tick; home: EntityId[]; dead: EntityId[]; beasts: EntityId[]; takings?: PocketTaking[] };   // the count at the gate
+  tale?: { at: number; beat: string; text: string }[];   // from `told` on, for good; at: the tick of the fight, -1 before it
+  fought?: Tick;                 // when they went in, with the tale
+  fight?: { record: PackedInput; digest: string };       // in place of input and result: the last TALES_KEPT and the pinned
+  pinned?: true;                 // KeepTale
 }
 interface HeardPlace {
   kind: string; region: number; grain: number; name: string;
@@ -99,12 +379,15 @@ interface HeardPlace {
   beast?: string;                // a cave's species
   goods: { what: string; good?: string; material?: string; count: number; on: string }[];
   known: 'rumoured' | 'known' | 'scouted';
-  learned: Tick; from: 'traders' | 'scouts'; civ?: Civ;
-  scouted?: Tick;                // when scouts last looked it over
+  said?: string;                 // the good the hall lacked that it was told for
+  learned: Tick; from: 'traders' | 'scouts' | 'loss'; civ?: Civ;
+  scouted?: Tick;                // when scouts, or a party that fought there, last looked it over
+  visits?: number;               // how often a party went there to fight; absent: never
+  emptyUntil?: Tick;             // nobody holds it before this: the hall has won there
 }
 ```
 
-The system: `SortiesSystem` in `src/systems/sorties/index.ts`, `id '27'`, `order 27`, cadence 1, phase 0, last in `HeadlessGame.standardSystems`. Its tick does nothing. It is given the world's map (`HeadlessOptions.worldMap`, which a save carries) and the hall's region. A game without a world, a test fixture or a playground, has no places.
+The system: `SortiesSystem` in `src/systems/sorties/index.ts`, `id '27'`, `order 27`, cadence 1, phase 0, last in `HeadlessGame.standardSystems`. Its tick moves the raid that is not over; with none it does nothing. It is given the world's map (`HeadlessOptions.worldMap`, which a save carries) and the hall's region. A game without a world, a test fixture or a playground, has no places.
 
 ## Interfaces
 
@@ -114,30 +397,45 @@ The `interface:check` script compares this section with the code.
 
 - `sorties.seen()` — what the hall may be told of every place it has heard of, the nearest first: the state, the days and the way, and by the state the name, the holders and the goods; `sorties.seenPlace(key)` — the same of one. A panel reads these and nothing else.
 - `sorties.places()` — the places heard of as they truly are, the nearest first, for the fight, the loot and the estimate; `sorties.place(key)` — one of them
+- `sorties.choices()` — what may be sent now: the squads with who of them can go and why the rest cannot, the hands, the scouts, the animals that carry
+- `sorties.check(order)` — what is said of an order before it is given: every reason it would be refused with its numbers, what it owes a second yes for, who goes, the days, the supplies counted, the room, the kit's worth. `SendSortie` asks the same and refuses with the first
+- `sorties.current()` — the raid that is not over, as the hall knows it; `sorties.sent()` — every one, the oldest first; `sorties.awayAt(id)` — where one who is off the map is, and until when
+- `sorties.marchTile(id)` — where one of a raid that is on the map is called to, or -1; 10 and 08 walk it there
+- `sorties.lacks()` — the rare goods the hall has none of, `RARE_GOODS` ids (§ What the hall lacks)
 - `sorties.strength(key)` — its strength now; `sorties.holders(key)` — who holds it now, by species
+- `sorties.taleFight(sortieId)` — what the fight of a tale is watched from: its record and the digest it came to
+- `sorties.guesses(key)` — who may hold a place by all the hall has been told, each as likely as the next, for the trial fights
+- `sorties.grudges()` — the grudge book, the newest line first, the struck lines among them
+- `sorties.lostAt(key)` — the hall's own things that lie in a place now, each with the key `settleGrudges` knows it by
+- `sorties.smallLosses()` — how many units were lost that no line names
 
 Besides the reader, `@systems/sorties` exports the plain functions these are made of: `placesInReach`, `drawnPlaces`, `placeStrength`, `foundStrength`, `placeHolders`, `placeTier`, `caveBeast` and `drawHolds`. The system's method `learn`, of a place, a state and who told of it, is the one way a hall learns of a place.
 
 ### Commands
 
-None.
+`SendSortie { place, way, squads[], members[], hands[], beasts[], first[], turnBack, confirmed[] }`, `CancelSortie { sortieId }`, `KeepTale { sortieId, on }`.
 
 ### Events consumed
 
-`CaravanAtDepot` (traders' talk).
+`CaravanAtDepot` (traders' talk); for the grudge book `CreatureDied` (who killed one of ours), `RaidEnded` (a party's losses are written down), `ArtifactGained` (its line is struck) and `DayPassed` (bandits sell). What is carried or led off the map comes by a call, `services.losses`, before 13 and 18 destroy it.
 
 ### Events emitted
 
-`PlaceLearned { place, kind, known, from, civ? }`.
+`PlaceLearned { place, kind, known, from, civ?, said? }`, `SortieMustering { sortieId, place, way, members[], hands[], beasts[] }`, `SortieCancelled { sortieId, place, why }`, `SortieLeft { sortieId, place, way, dwarves[], beasts[], dueTick }`, `SortieRunner { sortieId, dwarfId, place, outcome, hurt[], dead[] }`, `SortieWaiting { sortieId, place, kind }`, `SortieReturned { sortieId, place, outcome, home[], dead[], beasts[], sent, takings[], sought, left[] }`, `SortieOverdue { sortieId, place, dueTick, dwarves[] }`, `SortieLost { sortieId, place, dead[] }`, `StrayCameHome { sortieId, place, animalId }`, `TaleKept { sortieId, on }`, `GrudgeWritten { place, lines[] }`, `GrudgeStruck { place, lines[], how, owners[], makers[], friends[], dead[] }` (`how`: `struck`; `some`, things are home and no line is struck; `sold`). `CorpseCreated` is told of bones that came home, for their burial. `InfectionStarted` is told of a wound that went bad on the road. One who fell dies by 17's kill, with the cause `abroad`.
 
 ### Registrations
 
-Panel `sorties` ("Our raids", `[r]`); announcement `PlaceLearned` (note, category `abroad`, a line for each state).
+Panel `sorties` ("Our raids", `[r]`); announcement `PlaceLearned` (note, category `abroad`, a line for each state); announcements of the nine events of a raid, category `abroad`: `SortieRunner`, `SortieReturned`, `SortieOverdue` and `SortieLost` are alerts, the rest notes; `GrudgeWritten` (note) and `GrudgeStruck` (alert, a line for each `how`), category `abroad`.
 
 ## Player-facing behavior
 
-- **Log.** "The Hillfolk traders speak of a cave, 3 days to the north-west: [r]."; "The Wildwood traders tell of Cinder Hole, a beast cave, 3 days to the north-west, held by a band of wolves: [r].".
-- **Our raids** (`[r]`; [`ui-screens/panels.md`](../04-implementation/ui-screens/panels.md) § Our raids): the places heard of, the nearest first, each with its glyph, name, road, holders and goods as far as the hall knows them.
+- **Log.** "The Hillfolk traders speak of a cave, 3 days to the north-west: [r]."; "The Wildwood traders tell of Cinder Hole, a beast cave, 3 days to the north-west, held by a band of wolves: [r]."; "The Mountainhome traders tell of brimstone in Moth Pit, a beast cave, 8 days to the west, held by a few wargs: [r].".
+- **A raid, in the log.** "Our raid on Ash Pit is mustering at the depot."; "Our raid on Ash Pit has left: 6 dwarves and 2 animals. Home by Day 10 of Spring."; "Bergthor Coalvein is at the gate, running ahead of our raid. Ash Pit is taken."; "Our raiding party is home from Ash Pit, and the place is taken: 6 of 6 dwarves and 2 animals. It brings 12 horns, 3 rough amethysts and 3 brimstone, worth 90 ☼.". Each of the dead has a line: "Ketil Ironvein fell on our raid.".
+- **Our raids** (`[r]`; [`ui-screens/panels.md`](../04-implementation/ui-screens/panels.md) § Our raids): who is out and when they are due, the places heard of with what the hall lacks, how the last raids went.
+- **The grudge book**, in the same panel and on a page of its own (`[g]`): "Ash's Knuckle has Mette Hearthfist's steel axe. We have the list." In the log, a party that wrote several lines has its gravest line told, and how many more there are: "The grudge book, [r]: Ash's Knuckle owes us for Njal Boarhand and Gerd Embermantle. We do not take silver for that. And 1 more line."
+- **The far map** (`[w]` there; [`ui-screens/menus-and-world.md`](../04-implementation/ui-screens/menus-and-world.md) § Far places): the same places on the land about the hall, with the road to the chosen one.
+- **The tale** (`[t]` in Our raids, or a click on a raid that is over; § A tale there): the tale beside its fight, fought again as often as one likes.
+- **The send screen** (`Enter` or `[s]` in either; § Sending a raid there): the order, what is said of it before it is given, the trial fights, the worst case, the reasons it would be refused, the confirmations.
 
 ## Tuning constants
 
@@ -155,10 +453,75 @@ They are in `src/systems/sorties/constants.ts`.
 | `CAVE_CRAWLER_WEIGHT` | 30 | weight | a third of the caves are crawlers' |
 | `CAVE_SPIDER_GRAIN` | 700 | grain | three crawlers' caves in ten |
 | `CAVE_BEAST_SIZE` | 45 | size | a cave crawler's |
+| `CAVE_BEAST_LEAST` | 35 | size | a wolf's |
+| `SORTIE_HOME_FLOOR` | 7 | dwarves | grown, who stay |
+| `SORTIE_MAX_SQUADS`, `SORTIE_MAX_HANDS`, `SORTIE_MAX_BEASTS`, `SORTIE_MAX_FIRST` | 2, 2, 4, 3 | | |
+| `SCOUTS_MAX`, `SORTIE_MIN_FIGHTERS` | 2, 2 | dwarves | |
+| `SORTIE_LARDER_KEEP_DAYS` | 14 | days | left for those at home |
+| `SORTIE_MEAL_DAYS`, `SORTIE_DRINKS_PER_5_DAYS` | 4, 2 | days, drinks | 10's own rates |
+| `SORTIE_DAYS_AT_PLACE` | 1 | days | |
+| `SORTIE_WINTER_PERIL` | 3 | peril | |
+| `RARE_GOODS` | flux, brimstone, iron, halite, tin, silver, gold, diamond, ruby, sapphire, emerald, platinum, bismuth, zinc | | the most wanted first |
+| `HOME_DAY_WORTH` | 5 | ☼ a dwarf a day | halls of 11 to 25 dwarves gained 3 to 7 |
+| `COME_IN_TICKS` | 600 | ticks | time to be at the depot before the foe |
+| `CARRY_DWARF`, `BEAST_CARRIES` | 10; mule 30, camel 40, yak 25, horse 20, reindeer 15 | weight | |
+| `MUSTER_DAYS`, `MARCH_DAYS` | 2, 1 | days | |
+| `MUSTER_REACH`, `MUSTER_LOOK_TICKS` | 2, 10 | tiles, ticks | how near its place one must be, and how often it is looked at |
+| `SEAL_TICKS` | 1200 | ticks | |
+| `RUNNER_DAYS_AHEAD`, `RUNNER_MIN_ROAD` | 2, 3 | days | |
+| `OVERDUE_DAYS`, `STRAY_DAYS`, `LOST_DAYS` | 3, 5, 10 | days | after the day due |
+| `ROAD_INFECTION_ROLLS` | 5 | rolls | |
+| `EMPTY_FOR_GOOD` | 10000 | years | |
+| `TALES_KEPT` | 12 | raids | whose fights can be watched |
+| `TALES_PINNED_MOST` | 24 | raids | kept besides; 0.4 to 2.5 KB of a save each |
+| `TALE_LINES_MOST`, `TALE_LINES_FILL` | 10, 8 | lines | in `tale.ts` |
+| `GRUDGE_KEPT` | weapons, armor, clothing, crafts, tools, furniture, containers, metal bars, gems, fossils, skulls | categories | what a line may name |
+| `GRUDGE_QUALITY` | 5 | quality | a masterwork is worth a line |
+| `GRUDGE_LEAST_WORTH` | 100 | ☼ | what goods without a name, an owner or a masterwork among them must come to |
+| `GRUDGE_THINGS_KEPT` | 8 | things a line | |
+
+Those of the reckoning are the app's and the core's (`src/core/reckoning.ts`, `src/app/trial-runner.ts`, `src/app/fight-runner.ts`):
+
+| Constant | Value | Unit | Note |
+|---|---|---|---|
+| `TRIAL_FIGHTS` | 12 | fights | the odds are shown from here on |
+| `TRIAL_FIGHTS_MOST` | 48 | fights | |
+| `ODDS_ASKED_ONE_IN` | 3 | one trial in | |
+| `TRIAL_PAUSE_MS` | 250 | ms | |
+| `FIGHT_SEATS_MAX` | 2 | threads | a third gains nothing on four cores |
+| `FIGHT_FRAME_MS` | 8 | ms a frame | where there are no threads |
+
+Those of the fight are in `src/systems/sorties/fight.ts`.
+
+| Constant | Value | Unit | Note |
+|---|---|---|---|
+| `GATHER_TILES`, `GATHER_TICKS` | 4, 120 | tiles, ticks | |
+| `SEARCH_TICKS` | 100 | ticks | |
+| `LISTEN_TICKS` | 10 | ticks | 08's |
+| `HEAR_TILES`, `UPROAR_TILES` | 4, 12 | tiles | |
+| `LOUD_SOFT`, `LOUD_METAL`, `LOUD_FIGHT` | 6, 20, 400 | ‰ a listen | leather to metal as in 08 (30 to 100) |
+| `DEN_LEASH` | 14 | tiles | at 7 a retreat cost nothing |
+| `LIFT_TICKS`, `STANCH_TICKS`, `BIND_TICKS` | 20, 30, 20 | ticks | a fallen dwarf bleeds out in 50 to 100 |
+| `STAND_OVER_TICKS` | 150 | ticks | |
+| `TAKE_UNTIL` | 1700 | tick of the fight | |
+| `TAKE_TICKS`, `ROCK_TAKE_TICKS`, `PRODUCT_TAKE_TICKS`, `CAGE_TICKS` | 10, 50, 100, 60 | ticks | |
+| `ROCK_LOOSE_PERCENT` | 33 | % | |
 
 ## Acceptance
 
+`test/unit/sorties/t1648-order.test.ts`: each refusal and the second yes. `test/unit/sorties/t1648-road.test.ts`, on a hall with every system: a raid that wins, one that turns back and one that is lost, each with every dwarf, animal and carried thing accounted for; a hall whose fighters are away a month; a save made in every state plays on the same; a party that waits for a siege to pass; scouts.
+
+`test/unit/sorties/t1650-loot.test.ts`: the goods of a place are in the hall or still there, unit for unit, over two raids and a save; a newt comes home in one of the hall's cages; a trader tells of what the hall lacks; who has which thought; a sneak brings what is ours by the room it has.
+
+`test/unit/sorties/t1653-send.test.ts` and `t1653-far-map.test.ts`: the panel, the far map and the send screen in both modes; a raid is sent with the keys alone.
+
 `test/unit/sorties/t1646-places.test.ts`: every hall has a cave in reach, two halls on one world find the same places, a later wave moves none, a trader's talk makes a rumour and then more of it, a view holds nothing the hall was not told, a save keeps it all.
+
+`test/unit/sorties/t1651-tale.test.ts`: a tale has six to ten lines, the same each time and no two alike in a row, and says only what the fight holds; a record is packed and unpacked to the same; the thirteenth forgets the first, not one that is kept. `t1651-viewer.test.ts`: the hall is the same to a hash after its tale was watched, in both modes; a fight that no longer comes out as it did is not shown.
+
+`test/unit/sorties/t1649-cave-fight.test.ts`: a cave is the same ground every time and all of it can be reached, a sneak nobody hears strikes no blow, one that is heard meets them all, turning back saves lives, the takings and what is left add up. `test/unit/t1645-pocket.test.ts`: a fight is the same however it is worked out, and leaves no trace in the hall.
+
+`test/unit/sorties/t1656-grudge-book.test.ts`, on a hall that is robbed with the camps of wave 2 switched on: a thief's mug lies in the camp over a save and comes home the very mug to its owner; the dead are answered for by a camp that falls and by nothing less; bandits sell; an artifact comes back with a captain; small things are counted; without the camps nothing is written; our own dead in a cave are, and their bones come home.
 
 ## Extension points
 

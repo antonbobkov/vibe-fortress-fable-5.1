@@ -34,12 +34,12 @@ describe('T-1645 one fight, however it is worked out', () => {
     expect(new Pocket({ ...input, seed: `${input.seed}'` }).seal().digest).not.toBe(result.digest);
   });
 
-  it('is the same with every system of the game on the small map, the job board at work too, as with the few it loads', () => {
-    const have = new Set(pocketSystems().filter((s) => s.id !== '11').map((s) => s.id));
+  it('is the same with every system of the game on the small map as with the few it loads, the job board at rest in both', () => {
+    const have = new Set(pocketSystems().map((s) => s.id));
     for (const [squads, kind] of [[['iron5-skilled'], 'cave'], [['steel'], 'camp']] as const) {
       const input = inputFor(hallWith(squads), kind, 1);
       const rest = HeadlessGame.standardSystems(FLAT_TEST_SPEC, []).filter((s) => !have.has(s.id));
-      expect(new Pocket(input, undefined, [...rest, ...pocketSystems().filter((s) => have.has(s.id))]).seal()).toEqual(new Pocket(input).seal());
+      expect(new Pocket(input, undefined, [...rest, ...pocketSystems()]).seal()).toEqual(new Pocket(input).seal());
     }
   });
 });

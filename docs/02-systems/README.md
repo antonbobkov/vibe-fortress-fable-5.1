@@ -483,7 +483,7 @@ Creature behavior is split by owner: dwarves are driven by 10 (which defers to 1
 
 **Purpose.** The places beyond the map that the hall may raid, and what it has been told of them.
 
-**Owns.** The places a hall has heard of; the `placeKinds`, `placeGrounds`, `placeHolds` and `placeNames` tables.
+**Owns.** The places a hall has heard of; the `placeKinds`, `placeGrounds`, `placeHolds`, `placeNames` and `grudgeKinds` tables.
 
 **Key rules.**
 - A place is a function of the world's seed, its region and the content: nothing is added to the world's record, and two halls on one world find the same.
@@ -491,6 +491,6 @@ Creature behavior is split by owner: dwarves are driven by 10 (which defers to 1
 - The hall knows nothing until it is told; a panel shows only what it has been told.
 - A player reads "raid" for both sides, and every text says whose.
 
-**Reads.** 01, 18, 20. **Emits.** `PlaceLearned`.
+**Reads.** 01, 10, 11, 13, 14, 15, 16, 18, 20, 22. **Emits.** `PlaceLearned`, `SortieMustering`, `SortieCancelled`, `SortieLeft`, `SortieRunner`, `SortieWaiting`, `SortieReturned`, `SortieOverdue`, `SortieLost`, `StrayCameHome`.
 
 **Player touchpoints.** The panel Our raids; the log's lines of traders' talk.

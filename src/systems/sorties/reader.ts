@@ -2,9 +2,13 @@
 
 import type { SizeBand } from '@systems/threats/reader';
 import type { Way } from '@systems/worldgen';
+import type { GrudgeView } from './grudge';
+import type { LostThing } from './grudge-things';
 import type { Holders } from './holders';
 import type { HeldGood } from './holds';
+import type { AwayView, SortieCheck, SortieChoice, SortieOrder, SortieView, TaleFight } from './order';
 import type { HeardPlace, Knowing } from './state';
+import type { EntityId, TileIndex } from '@core/types';
 
 /** A place as the hall may be told of it: what it does not know is not there. */
 export interface PlaceView {
@@ -31,6 +35,12 @@ export interface PlaceView {
   readonly scoutedDays?: number;
   /** Known: the dearest of its goods; scouted: all of them. */
   readonly goods?: readonly HeldGood[];
+  /** What the traders told of it for: one of `RARE_GOODS`. */
+  readonly said?: string;
+  /** What lies there that was the hall's (§ The grudge book); absent: nothing. */
+  readonly ours?: readonly LostThing[];
+  /** A line of the grudge book is open against it; absent: none. */
+  readonly owes?: true;
 }
 
 export interface SortiesReader {
@@ -45,4 +55,31 @@ export interface SortiesReader {
   strength(key: string): number;
   /** Who holds it now, by species. */
   holders(key: string): readonly Holders[];
+  /**
+   * Who may hold it by all the hall has been told, each as likely as the others: the count of a fresh scouts' report
+   * alone, or else what a place of its kind is at every grain that fits the word for its size. For the trial fights.
+   */
+  guesses(key: string): readonly (readonly Holders[])[];
+  /** What may be sent now: the squads with who of them can go, the hands, the scouts and the animals. */
+  choices(): SortieChoice;
+  /** What is said of an order before it is given: why it would be refused, what it asks a second yes for, its supplies and days. */
+  check(order: SortieOrder): SortieCheck;
+  /** The raid that is mustering, away or on its way in; undefined for none. One is out at a time. */
+  current(): SortieView | undefined;
+  /** Every raid the hall has sent, the oldest first, as the hall knows of them. */
+  sent(): readonly SortieView[];
+  /** What the fight of a tale is watched from; undefined for one that cannot be watched any more, or never was a fight. */
+  taleFight(sortieId: number): TaleFight | undefined;
+  /** Where one who is off the map with a raid is, and until when; undefined for anybody else. */
+  awayAt(id: EntityId): AwayView | undefined;
+  /** § What the hall lacks: `RARE_GOODS` ids, those its own rock does not bear first. */
+  lacks(): readonly string[];
+  /** Where a dwarf or an animal of a raid that is on the map is called to (the muster, the map's edge, home from it), or -1: 10 and 08 walk it there. */
+  marchTile(id: EntityId): TileIndex;
+  /** The grudge book, the newest line first, struck lines among them. */
+  grudges(): readonly GrudgeView[];
+  /** The hall's own things that lie in a place, each with the key {@link SortiesSystem.settleGrudges} knows it by. */
+  lostAt(key: string): readonly { readonly key: string; readonly thing: LostThing }[];
+  /** How many small things were lost that no line names. */
+  smallLosses(): number;
 }

@@ -198,5 +198,15 @@
     "id": "c_grave_good",
     "text": "Let the {good} out of its grave? Someone will carry it off to a stockpile. If the barrow at ({x},{y},z{z}) lacks it at sunset, it is robbed again.{cost}{keeper}",
     "default": "no"
+  },
+  {
+    "id": "c_sortie_odds",
+    "text": "In {n} of {of} tries nobody came home. Send them?",
+    "default": "no"
+  },
+  {
+    "id": "c_sortie_artifact",
+    "text": "{dwarf} bears {artifact} ({value} ☼). If {dwarf} falls there, it stays there. Let it go along?",
+    "default": "no"
   }
 ]

@@ -57,7 +57,9 @@ import { feastTile, wonderKey } from './great-moments';
 import { inDoorway, infectionCare, orderWaitingFor, pileFull, rotPiles } from './small-lines';
 import type { SortiesReader } from '@systems/sorties';
 import type { OpenHall } from '@systems/threats';
-import { placeHeldBy, placeRoad, placeTitle } from './place-lines';
+import type { PocketTaking } from '@core/pocket';
+import { placeCalled, placeHeldBy, placeRoad, placeTitle, rareWord, takingsText, takingsWorth } from './place-lines';
+import { grudgeSubject, struckText, thingsText, writtenText } from './sorties/grudge-words';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
 import { drinkWords, type DrinkStock, type FoodTold } from './drink-low';
@@ -429,8 +431,11 @@ export class AnnouncementLog {
     // 27 § What the hall knows: a far place as the hall may be told of it when the line is drawn.
     if (event.type === 'PlaceLearned' && readers.has('27')) {
       const place = readers.of<SortiesReader>('27').seenPlace(String(e['place']));
-      if (place !== undefined) Object.assign(out, { place: placeTitle(this.strings, this.registry, place, true), road: placeRoad(this.strings, place), holders: placeHeldBy(this.strings, this.registry, place) });
+      if (place !== undefined) Object.assign(out, { place: placeTitle(this.strings, this.registry, place, true), road: placeRoad(this.strings, place), holders: placeHeldBy(this.strings, this.registry, place), ...(place.said === undefined ? {} : { good: rareWord(this.strings, this.registry, place.said) }) });
     }
+    if ((event.type === 'GrudgeWritten' || event.type === 'GrudgeStruck') && readers.has('27')) Object.assign(out, this.grudgeParams(e, readers));
+    // 27 § The road and § Coming home: our own raid.
+    if (typeof e['sortieId'] === 'number') Object.assign(out, this.sortieParams(e, readers));
     // 19 § Levers: a pull that moved nothing names its lever.
     if (event.type === 'LeverIdle' && typeof e['leverId'] === 'number') out['building'] = buildingName({ readers, registry: this.registry }, e['leverId']);
     // 20 § Movement: a caravan's lines name its depot ("Trade depot #1") and its edge ("west"); so does the goods' return.
@@ -833,6 +838,49 @@ export class AnnouncementLog {
     return deathLineKey(this.strings, cause, killer, untreated);
   }
 
+  /** 27 § The grudge book: the lines written or struck, in a few words each, and the place. */
+  private grudgeParams(e: Record<string, unknown>, readers: ReaderSet): Record<string, string | number> {
+    const words = { readers, registry: this.registry, strings: this.strings };
+    const sorties = readers.of<SortiesReader>('27');
+    const place = sorties.seenPlace(String(e['place']));
+    const ids = Array.isArray(e['lines']) ? (e['lines'] as readonly number[]) : [];
+    const lines = sorties.grudges().filter((l) => ids.includes(l.id)).reverse();
+    // Of a line that stays open, what came home this minute.
+    const some = sorties.grudges().filter((l) => l.place === e['place'] && l.closed === undefined).flatMap((l) => (l.things ?? []).filter((t) => t.home === readers.calendar.tick));
+    return {
+      place: place === undefined ? this.strings.get('ui.sorties.somewhere') : placeCalled(this.strings, this.registry, place),
+      n: Math.max(1, ids.length),
+      what: e['how'] === 'struck' ? struckText(words, lines) : e['how'] === 'some' ? thingsText(this.strings, this.registry, some).text
+        : e['how'] === 'sold' ? listText(this.strings, lines.map((l) => grudgeSubject(words, l).text), 'and')
+          : writtenText(words, lines, readers.calendar.tick),
+    };
+  }
+
+  /** 27 § Coming home: the place by what the hall calls it, who went or fell by name, and the day they are looked for. */
+  private sortieParams(e: Record<string, unknown>, readers: ReaderSet): Record<string, string | number> {
+    const out: Record<string, string | number> = {};
+    const place = readers.has('27') ? readers.of<SortiesReader>('27').seenPlace(String(e['place'])) : undefined;
+    out['place'] = place === undefined ? '' : placeCalled(this.strings, this.registry, place);
+    const ids = (key: string): readonly number[] => (Array.isArray(e[key]) ? (e[key] as readonly number[]) : []);
+    const names = (list: readonly number[]): string => listText(this.strings, list.map((id) => readers.entities.get(id, C.Creature)?.name ?? '').filter((n) => n !== ''), 'and');
+    const told = (key: 'hurt' | 'dead'): string => (ids(key).length === 0 ? '' : this.strings.get(`announce.sortie.${key}`, { names: names(ids(key)) }));
+    out['n'] = ids('dwarves').length;
+    out['names'] = names(ids('dwarves'));
+    out['hurt'] = told('hurt');
+    out['dead'] = told('dead');
+    out['home'] = ids('home').length;
+    if (Array.isArray(e['takings'])) {
+      const takings = e['takings'] as readonly PocketTaking[];
+      out['takings'] = takings.length > 0 ? this.strings.get('announce.sortie.takings', { goods: takingsText(this.strings, this.registry, takings), worth: takingsWorth(this.registry, takings).toLocaleString('en-US') })
+        : e['outcome'] === 'looked' || e['outcome'] === 'turned_back' ? '' : this.strings.get('announce.sortie.no_takings');
+    }
+    out['beasts'] = ids('beasts').length === 0 ? '' : this.strings.get('announce.sortie.beasts', { n: ids('beasts').length });
+    if (typeof e['dueTick'] === 'number') out['date'] = dayWords(e['dueTick']);
+    if (typeof e['dwarfId'] === 'number') out['name'] = names([e['dwarfId']]);
+    if (typeof e['animalId'] === 'number') out['animal'] = capitalize(this.animalWords(e['animalId'], readers));
+    return out;
+  }
+
   /**
    * 21 § Registrations: the immigrants line names a wave of up to `LOG_IMMIGRANT_NAMES` newcomers,
    * each with their best skill and its level, a child as a child: "Vigga Pinegate (Farming 5), Ivar
@@ -1176,6 +1224,9 @@ export class AnnouncementLog {
       key = `announce.attack_astray.${fields['outcome'] === 'hit' && fields['amount'] === 0 ? 'harmless' : fields['outcome']}`;
     }
     if (killTold) this.killsTold.add(creatureId);
+    if (event.type === 'SortieLeft' && key === 'announce.sortie.left.scout' && Number(params['n']) > 1) key = 'announce.sortie.left.scouts';
+    if (event.type === 'PlaceLearned' && fields['known'] === 'scouted' && params['holders'] === '') key = 'announce.place_learned.scouted_empty';
+    if (event.type === 'PlaceLearned' && fields['known'] === 'known' && typeof fields['said'] === 'string') key = 'announce.place_learned.known_for';
     if (event.type === 'ImmigrantsArrived') key = this.immigrantsLine(fields, readers, params) ?? key;
     // A breach that names no cavern or place keeps the plain line.
     if ((event.type === 'CavernBreached' || event.type === 'CavernOpened') && (typeof fields['cavern'] !== 'number' || params['x'] === undefined)) key = 'announce.cavern_breached_unplaced';

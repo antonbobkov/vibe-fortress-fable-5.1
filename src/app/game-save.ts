@@ -207,8 +207,8 @@ export function gameHeader(
 ): Omit<SaveHeader, 'formatVersion' | 'compressed'> {
   const world = game.world;
   const calendar = world.calendar;
-  const population = world.entities
-    .with(C.Labors)
+  // 27 § Being away: a hall counts those who are away with a raid.
+  const population = [...world.entities.with(C.Labors), ...world.entities.with(C.Away).filter((id) => world.entities.has(id, C.Attributes))]
     .filter((id) => world.entities.get(id, C.Creature)?.faction === 'fortress').length;
   return {
     gameVersion: GAME_VERSION,

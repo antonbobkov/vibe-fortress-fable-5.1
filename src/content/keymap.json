@@ -1215,6 +1215,46 @@
     "action": "hash world"
   },
   {
+    "context": "sorties_panel",
+    "key": "↑",
+    "action": "choose a place"
+  },
+  {
+    "context": "sorties_panel",
+    "key": "↓",
+    "action": "choose a place"
+  },
+  {
+    "context": "sorties_panel",
+    "key": "Enter",
+    "action": "send a party there"
+  },
+  {
+    "context": "sorties_panel",
+    "key": "s",
+    "action": "send scouts there"
+  },
+  {
+    "context": "sorties_panel",
+    "key": "w",
+    "action": "the far map"
+  },
+  {
+    "context": "sorties_panel",
+    "key": "c",
+    "action": "call off the party that has not left yet"
+  },
+  {
+    "context": "sorties_panel",
+    "key": "g",
+    "action": "the grudge book, and back"
+  },
+  {
+    "context": "sorties_panel",
+    "key": "t",
+    "action": "the tale of the last of our raids"
+  },
+  {
     "context": "labor_manager",
     "key": "arrows",
     "action": "move the labor cursor (Shift+↑↓: mark the rows passed)"
@@ -1303,6 +1343,151 @@
     "context": "labor_templates",
     "key": "9",
     "action": "choose that template"
+  },
+  {
+    "context": "far_map",
+    "key": "↑",
+    "action": "choose a place"
+  },
+  {
+    "context": "far_map",
+    "key": "↓",
+    "action": "choose a place"
+  },
+  {
+    "context": "far_map",
+    "key": "Enter",
+    "action": "send a party there"
+  },
+  {
+    "context": "far_map",
+    "key": "s",
+    "action": "send scouts there"
+  },
+  {
+    "context": "send_sortie",
+    "key": "↑",
+    "action": "choose a line"
+  },
+  {
+    "context": "send_sortie",
+    "key": "↓",
+    "action": "choose a line"
+  },
+  {
+    "context": "send_sortie",
+    "key": "←",
+    "action": "next or previous column"
+  },
+  {
+    "context": "send_sortie",
+    "key": "→",
+    "action": "next or previous column"
+  },
+  {
+    "context": "send_sortie",
+    "key": "Tab",
+    "action": "next or previous column"
+  },
+  {
+    "context": "send_sortie",
+    "key": "Space",
+    "action": "change the chosen line"
+  },
+  {
+    "context": "send_sortie",
+    "key": "+",
+    "action": "more or fewer"
+  },
+  {
+    "context": "send_sortie",
+    "key": "-",
+    "action": "more or fewer"
+  },
+  {
+    "context": "send_sortie",
+    "key": "s",
+    "action": "scouts, or fighters"
+  },
+  {
+    "context": "send_sortie",
+    "key": "Enter",
+    "action": "send them"
+  },
+  {
+    "context": "tale",
+    "key": "Space",
+    "action": "stop, or go on; at the end, from the beginning"
+  },
+  {
+    "context": "tale",
+    "key": "1",
+    "action": "half speed, as it was, twice, four times as fast"
+  },
+  {
+    "context": "tale",
+    "key": "2",
+    "action": "half speed, as it was, twice, four times as fast"
+  },
+  {
+    "context": "tale",
+    "key": "3",
+    "action": "half speed, as it was, twice, four times as fast"
+  },
+  {
+    "context": "tale",
+    "key": "4",
+    "action": "half speed, as it was, twice, four times as fast"
+  },
+  {
+    "context": "tale",
+    "key": "t",
+    "action": "as it is told: fast over the quiet, slow at the worst"
+  },
+  {
+    "context": "tale",
+    "key": ",",
+    "action": "back to the moment before"
+  },
+  {
+    "context": "tale",
+    "key": ".",
+    "action": "on by a step"
+  },
+  {
+    "context": "tale",
+    "key": "m",
+    "action": "the next moment"
+  },
+  {
+    "context": "tale",
+    "key": "f",
+    "action": "follow one of them, or let the tale lead"
+  },
+  {
+    "context": "tale",
+    "key": "k",
+    "action": "look at the one followed, or stop looking"
+  },
+  {
+    "context": "tale",
+    "key": "Tab",
+    "action": "the log of the fight, or who is there"
+  },
+  {
+    "context": "tale",
+    "key": "p",
+    "action": "keep this tale, or let it go"
+  },
+  {
+    "context": "tale",
+    "key": "[",
+    "action": "the tale of our raid before this"
+  },
+  {
+    "context": "tale",
+    "key": "]",
+    "action": "the tale of our raid after this"
   },
   {
     "context": "trade_session",

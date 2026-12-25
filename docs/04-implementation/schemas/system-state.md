@@ -200,7 +200,14 @@ interface MagicState { stateVersion: 1; sessionsToday?: [EntityId, number][]; fi
 
 interface SortiesState { stateVersion: 1;
   places?: { kind: Id<PlaceKindDef>; region: number; grain: number; name: string; travel: number; beast?: Id<SpeciesDef> /* a cave's */;
-    goods: { what: string; good?: string; material?: Id<MaterialDef>; count: number; on: string }[]; known: 'rumoured'|'known'|'scouted'; learned: Tick; from: 'traders'|'scouts'; civ?: Civ; scouted?: Tick }[] /* in the order heard of */ }
+    goods: { what: string; good?: string; material?: Id<MaterialDef>; count: number; on: string }[]; known: 'rumoured'|'known'|'scouted'; learned: Tick; from: 'traders'|'scouts'|'loss'; civ?: Civ; said?: string /* the lack the traders told of it for */; scouted?: Tick; visits?: number /* parties sent there to fight; absent: none */; emptyUntil?: Tick /* nobody holds it before this */ }[] /* in the order heard of */;
+  sorties?: { id: number; order: SortieOrder /* the fields of SendSortie */; state: 'mustering'|'leaving'|'away'|'waiting'|'returning'|'home'|'lost'|'cancelled'; ordered: Tick; since: Tick;
+    members: EntityId[]; hands: EntityId[]; beasts: EntityId[]; supplies: { meals: number; drinks: number }; stands?: [EntityId, TileIndex][]; gate?: TileIndex; left?: Tick; due?: Tick;
+    input?: PocketInput; result?: PocketResult /* core/pocket.ts; both until the raid is told of */; runner?: { tick: Tick; id: EntityId; hurt: EntityId[]; dead: EntityId[] }; overdue?: true; stray?: EntityId; cages?: EntityId[] /* empty cages that went along; absent: a raid older than they are */;
+    told?: { outcome: SortieOutcome; tick: Tick; home: EntityId[]; dead: EntityId[]; beasts: EntityId[]; takings?: PocketTaking[] };
+    tale?: { at: number; beat: string; text: string }[] /* from `told` on, for good */; fought?: Tick /* when they went in */; fight?: { record: PackedInput /* sorties/record.ts */; digest: string } /* the last TALES_KEPT and the pinned */; pinned?: true }[] /* 27 § State; the hall's raids, the oldest first; absent: none */;
+  grudges?: { lines?: { id: number; kind: Id<GrudgeKindDef>; place: string; tick: Tick; things?: LostThing[] /* 27 § State; an item as its component is saved */; more?: number; dead?: { id: EntityId; name: string; friends: EntityId[] }[]; killer?: Id<SpeciesDef>; until?: Tick; closed?: { how: 'home'|'avenged'|'sold'; tick: Tick } }[];
+    notes?: { party: EntityId; kind: Id<GrudgeKindDef>; place: string; things: LostThing[]; more: number; dead: { id: EntityId; name: string; friends: EntityId[]; killer: EntityId; species: Id<SpeciesDef> }[] }[] /* parties still on the map */; small?: number } /* 27 § The grudge book; absent: none, as in older saves */ }
 // 27 § What the hall knows: omitted while the hall has heard of none; absent in older saves means none, and a save with no state of 27 loads as one with none.
 
 interface ImmigrationState { stateVersion: 1; wavesSoFar: number; guaranteedDone: [boolean, boolean]; lastWave: { tick: Tick; count: number } | null;

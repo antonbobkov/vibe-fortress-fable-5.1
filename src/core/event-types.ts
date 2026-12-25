@@ -343,6 +343,18 @@ export const EVENT_TYPES = [
   'VerminKilled',
   'BestiaryEntry',
   'PlaceLearned',
+  'SortieMustering',
+  'SortieCancelled',
+  'SortieLeft',
+  'SortieRunner',
+  'SortieWaiting',
+  'SortieReturned',
+  'SortieOverdue',
+  'SortieLost',
+  'StrayCameHome',
+  'GrudgeWritten',
+  'GrudgeStruck',
+  'TaleKept',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -687,7 +699,19 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   VerminSeen: "species, count, loose",
   VerminKilled: "species, by[, gift]",
   BestiaryEntry: "species, what[, whole]",
-  PlaceLearned: "place, kind, known, from[, civ]",
+  PlaceLearned: "place, kind, known, from[, civ][, said]",
+  SortieMustering: "sortieId, place, way, members, hands, beasts",
+  SortieCancelled: "sortieId, place, why",
+  SortieLeft: "sortieId, place, way, dwarves, beasts, dueTick",
+  SortieRunner: "sortieId, dwarfId, place, outcome, hurt, dead",
+  SortieWaiting: "sortieId, place, kind",
+  SortieReturned: "sortieId, place, outcome, home, dead, beasts, sent, takings, sought, left",
+  SortieOverdue: "sortieId, place, dueTick, dwarves",
+  SortieLost: "sortieId, place, dead",
+  TaleKept: "sortieId, on",
+  StrayCameHome: "sortieId, place, animalId",
+  GrudgeWritten: "place, lines",
+  GrudgeStruck: "place, lines, how, owners, makers, friends, dead",
 });
 
 const EVENT_TYPE_SET: ReadonlySet<string> = new Set<string>(EVENT_TYPES);

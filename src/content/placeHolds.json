@@ -84,10 +84,10 @@
     ],
     "ofTheRock": "gem",
     "count": [
-      2,
-      6
+      3,
+      8
     ],
-    "permille": 500,
+    "permille": 700,
     "on": "rock"
   },
   {
@@ -98,10 +98,10 @@
     ],
     "ofTheRock": "flux",
     "count": [
-      4,
-      10
+      6,
+      12
     ],
-    "permille": 700,
+    "permille": 800,
     "on": "rock"
   },
   {
@@ -171,7 +171,7 @@
       1,
       1
     ],
-    "permille": 150,
+    "permille": 300,
     "on": "heap"
   },
   {
@@ -206,6 +206,109 @@
       1
     ],
     "permille": 1000,
+    "withAbove": true,
+    "on": "heap"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "ore"
+    ],
+    "ofTheRock": "ore",
+    "count": [
+      6,
+      12
+    ],
+    "permille": 500,
+    "on": "rock"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "ore"
+    ],
+    "materials": [
+      "brimstone"
+    ],
+    "count": [
+      5,
+      10
+    ],
+    "permille": 250,
+    "on": "rock"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "ore"
+    ],
+    "materials": [
+      "halite"
+    ],
+    "count": [
+      5,
+      10
+    ],
+    "permille": 250,
+    "on": "rock"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "bar"
+    ],
+    "materials": [
+      "tin",
+      "silver",
+      "gold",
+      "bismuth",
+      "zinc"
+    ],
+    "count": [
+      3,
+      8
+    ],
+    "permille": 500,
+    "on": "heap"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "cut_gem"
+    ],
+    "materials": [
+      "garnet",
+      "emerald",
+      "sapphire",
+      "ruby",
+      "diamond"
+    ],
+    "count": [
+      1,
+      3
+    ],
+    "permille": 300,
+    "on": "heap"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "cloth"
+    ],
+    "materials": [
+      "silk_cloth"
+    ],
+    "count": [
+      3,
+      6
+    ],
+    "permille": 500,
     "withAbove": true,
     "on": "heap"
   },

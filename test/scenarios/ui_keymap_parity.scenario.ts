@@ -62,6 +62,10 @@ const CONTEXT_OF: Readonly<Record<string, string>> = {
   'Look panel': 'look_panel',
   'Help panel': 'help_panel',
   'Debug panel': 'debug_panel',
+  'Our raids panel': 'sorties_panel',
+  'Far places': 'far_map',
+  'Sending a party': 'send_sortie',
+  'A tale': 'tale',
   // U-06: the labor manager and the units and military panels' own keys.
   'Labor manager': 'labor_manager',
   'Profession templates': 'labor_templates',

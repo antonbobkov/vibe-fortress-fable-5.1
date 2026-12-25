@@ -73,7 +73,7 @@ interface Schedule { sleepStartHour: number; sleepHours: number }
 interface Relationships { friends: EntityId[]; grudges: { id: EntityId; untilTick: Tick }[];
                           talkCount: [EntityId, number][]; spouse: EntityId; pets: EntityId[] }
 interface Title { title: 'none' | 'thane' | 'warden' | 'broker' | 'chief_medic' } // caches first held role; 10's saved per-role holders are authoritative
-interface Brain { behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | 'work' | 'social' | 'idle';
+interface Brain { behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | 'work' | 'social' | 'idle' | 'march' /* called by 27 to the depot, the map's edge or home */;
                   behaviorUntil: Tick /* idle wait or cornered civilian combat deadline */; targetTile: TileIndex; activity: string; lastMistTick: Tick;
                   lastOutdoorThoughtHour: number; daysUnderground: number;
                   fireFlight?: Tick /* last tick in danger from fire or fleeing it; absent before the first flight and in older saves */;
@@ -239,6 +239,7 @@ interface Lingering { dwarfId: EntityId /* the dead dwarf (10 § The lingering);
                       seek?: { kind: 'bed' | 'dwarf' | 'work' | 'weapons' | 'barracks' | 'body' | 'tomb' | 'names'; tile: TileIndex; who?: EntityId; buildingId?: EntityId } /* what it stands by, its habit's nights over; absent: its haunt */;
                       lately?: { habit: string; nights: number; tick: Tick; byId?: EntityId; doorId?: EntityId } /* its habit since the last line of the week */;
                       weekTick?: Tick /* when the line of the week was last about it */; satWithLast?: EntityId /* the last dwarf the log said it sat with */ }
+interface Away { sortieId: number; kept: Record<string, string> /* off the map with a raid of the hall's (27 § Being away): by component name, the JSON text of what is put away until it is home */ }
 ```
 
 ## Component ownership table
@@ -264,6 +265,7 @@ interface Lingering { dwarfId: EntityId /* the dead dwarf (10 § The lingering);
 | `Merchant` | 20 | — |
 | `Rune`, `Spellbound`, `Summoned`, `Risen` | 25 | — |
 | `Lingering` | 10 | — |
+| `Away` | 27 | — |
 
 ## Fortress state
 

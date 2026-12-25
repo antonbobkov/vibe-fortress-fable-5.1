@@ -65,7 +65,7 @@ export interface HoldRow {
   readonly what: HoldWhat;
   readonly goods?: readonly string[];
   readonly materials?: readonly string[];
-  readonly ofTheRock?: 'gem' | 'flux';
+  readonly ofTheRock?: 'gem' | 'flux' | 'ore';
   readonly count: readonly [number, number];
   readonly permille: number;
   readonly withAbove?: boolean;
@@ -92,3 +92,16 @@ export const placeKind = (registry: Registry, id: string): PlaceKindRow => {
 };
 export const placeHolds = (registry: Registry): readonly HoldRow[] => registry.derived<readonly HoldRow[]>('placeHolds');
 export const placeNames = (registry: Registry): PlaceNamesTable => registry.derived<PlaceNamesTable>('placeNames');
+
+/** What a line of the grudge book is about (`places.md` § The grudge book). */
+export type GrudgeKind = 'theft' | 'goblin_loot' | 'bandit_loot' | 'artifact' | 'kin_killed' | 'kin_held' | 'kit_left' | 'body_left' | 'beast_took';
+export type GrudgeTaker = 'thief' | 'goblins' | 'bandits' | 'beast';
+
+export interface GrudgeKindRow {
+  readonly id: GrudgeKind;
+  readonly taker?: GrudgeTaker;
+  readonly places: readonly string[];
+  readonly years?: number;
+}
+
+export const grudgeKinds = (registry: Registry): readonly GrudgeKindRow[] => registry.derived<readonly GrudgeKindRow[]>('grudgeKinds');

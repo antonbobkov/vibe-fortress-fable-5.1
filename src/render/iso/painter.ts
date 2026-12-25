@@ -44,6 +44,8 @@ export interface IsoMapPainterOptions {
   readonly cellPx: () => number;
   /** The graphics `MapView`'s camera, placed for the frame (`IsoMapView.camera()`); absent, the painter follows the glyph camera. */
   readonly camera?: () => IsoCamera | null;
+  /** Another painter's sprite atlas, to draw from; absent, this one builds its own (a second or so). */
+  readonly atlas?: () => SpriteAtlas;
 }
 
 export class IsoMapPainter implements MapPainter {
@@ -104,7 +106,7 @@ export class IsoMapPainter implements MapPainter {
   /** The sprite atlas, built on first use: the map's, and the graphical interface's icons (24 § Graphical interface › Marks). */
   spriteAtlas(): SpriteAtlas {
     const o = this.options;
-    this.atlas ??= SpriteAtlas.build(o.registry, o.palette, o.createCanvas, { masks: o.masks() });
+    this.atlas ??= o.atlas?.() ?? SpriteAtlas.build(o.registry, o.palette, o.createCanvas, { masks: o.masks() });
     return this.atlas;
   }
 

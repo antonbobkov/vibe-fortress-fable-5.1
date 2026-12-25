@@ -15,15 +15,8 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1642 | [An aim for the weeks when a new hall has none](work/T-1642-an-aim-for-the-first-winter.md) | [play-test 42](../reports/audits/2026-12-25-playtest-42.md) | — | open |
 | T-1644 | [The hall's own raids: a party sent to a far place, a fight on a small map, loot, a tale](work/T-1644-dwarf-raids.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
 | T-1647 | [Mock-ups of the far map, the panel, the send screen and the tale viewer](work/T-1647-raids-mockups.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
-| T-1648 | [The order, the muster, the road, and the way home](work/T-1648-raids-order-and-road.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1646 | blocked (T-1646) |
-| T-1649 | [The fight on the small map: the cave, sneak and storm, the turn-back order](work/T-1649-raids-fight-in-a-cave.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1645, T-1646 | blocked (T-1645, T-1646) |
-| T-1650 | [What comes home, and what it costs](work/T-1650-raids-loot-and-cost.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1648, T-1649 | blocked (T-1648, T-1649) |
-| T-1651 | [The sealed result, the written tale, and watching the fight](work/T-1651-raids-tale.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1649 | blocked (T-1649) |
-| T-1652 | [The estimate: twelve trial fights while the screen is open](work/T-1652-raids-estimate.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1649 | blocked (T-1649) |
-| T-1653 | [Our raids: the panel, the far map, the send screen](work/T-1653-raids-panel.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1646, T-1648 | blocked (T-1646, T-1648) |
 | T-1654 | [Beast caves measured and played](work/T-1654-raids-wave-1-measured.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1650, T-1651, T-1652, T-1653 | blocked (T-1650, T-1651, T-1652, T-1653) |
 | T-1655 | [Wave 2: bandit and goblin camps, the taken, and the goblins' answer](work/T-1655-raids-camps-and-captives.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1654 | blocked (T-1654) |
-| T-1656 | [Wave 2: the grudge book](work/T-1656-raids-grudge-book.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1654 | blocked (T-1654) |
 | T-1657 | [Wave 3: old halls, barrow fields, lairs](work/T-1657-raids-old-halls-barrows-lairs.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1655 | blocked (T-1655) |
 | T-1658 | [Wave 4: goblin holds](work/T-1658-raids-goblin-holds.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1655 | blocked (T-1655) |
 | T-1659 | [Wave 5: steadings and groves](work/T-1659-raids-steadings-and-groves.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1655 | blocked (T-1655) |
