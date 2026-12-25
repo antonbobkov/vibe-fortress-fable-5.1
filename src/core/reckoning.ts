@@ -2,15 +2,20 @@
  * The reckoning of a raid of the hall's own: what the send screen says of a party before it goes
  * (`02-systems/27-sorties.md` § The reckoning).
  *
- * The fight the party will have is fought {@link TRIAL_FIGHTS} times over on other seeds and the ends are
- * counted. These are the shapes a screen draws and the plain arithmetic between them; the fights
+ * The fight the party will have is fought over and over on other seeds and the ends are counted: the
+ * first {@link TRIAL_FIGHTS} are there in seconds, and they go on to {@link TRIAL_FIGHTS_MOST} while the player
+ * reads, since twelve cannot tell a safe raid from one that is lost one time in fifteen. These are the shapes a screen draws and the plain arithmetic between them; the fights
  * themselves are run by `src/app/trial-runner.ts`. Nothing of it is state: it is in no save and no command.
  */
 
-import type { PocketInput, PocketOutcome, PocketResult } from './pocket';
+import type { PocketInput, PocketOutcome, PocketResult, PocketTaking } from './pocket';
 
-/** How many trial fights an order gets. */
+/** After so many trials the odds are worth reading. */
 export const TRIAL_FIGHTS = 12;
+/** So many are run if the screen stays on the order. */
+export const TRIAL_FIGHTS_MOST = 48;
+/** The odds are asked once more when this share of the trials, one in so many, was lost. */
+export const ODDS_ASKED_ONE_IN = 3;
 
 /** What one trial came to: all that leaves the thread that ran it. */
 export interface TrialEnd {
@@ -20,8 +25,8 @@ export interface TrialEnd {
   readonly down: number;
   /** How many of the party did not come home: dead, or left there. */
   readonly gone: number;
-  /** What came home that is new to the hall: counts by the key of the good. */
-  readonly goods: Readonly<Record<string, number>>;
+  /** What came home that is new to the hall. */
+  readonly takings: readonly PocketTaking[];
 }
 
 /** A count over the trials: the middle one (the higher of two), and the highest there was. */
@@ -42,20 +47,29 @@ export interface WorstCase {
 
 /** What the screen draws. It is a new object whenever something in it has changed. */
 export interface Reckoning {
-  /** Trials run so far, and how many there will be. */
+  /** Trials run so far, and how many there will be ({@link TRIAL_FIGHTS_MOST}). */
   readonly run: number;
   readonly of: number;
+  /** Enough have run for the odds to be read: until then say that they are being tried. */
+  readonly enough: boolean;
   /** How each trial ended, in the order of their seeds; null for one that is not done. A lamp each. */
   readonly ends: readonly (PocketOutcome | null)[];
   /** All that is neither of the next two: the place was taken, or the party slipped out with a load. */
   readonly won: number;
   readonly turnedBack: number;
   readonly lost: number;
+  /**
+   * One raid in this many may be lost, by what the trials can tell: they would have shown more losses than they
+   * did 19 times in 20 if more were. With none lost in 48 it is 16, in 12 it is 4. 1 until a trial has run.
+   */
+  readonly mayLoseOneIn: number;
+  /** A third of the trials were lost: ask before they go. */
+  readonly askOdds: boolean;
   /** Absent until a trial has run. */
   readonly down?: Spread;
   readonly gone?: Spread;
-  /** What came home in at least half of the trials run, the usual count of each. */
-  readonly goods: readonly { readonly key: string; readonly count: number }[];
+  /** What came home in at least half of the trials run, first taken first, with the usual count where it came home. */
+  readonly takings: readonly PocketTaking[];
   /** The hall does not know the place well, and each trial guessed at who holds it: say "about". */
   readonly about: boolean;
   readonly worst: WorstCase;
@@ -83,16 +97,36 @@ export const trialSeed = (worldSeed: string, place: string, visit: number, k: nu
 /** What of a trial's record is its own: the seed, and the holders where the hall only guesses at them. */
 export type TrialPatch = Pick<PocketInput, 'seed'> & Partial<Pick<PocketInput, 'holders'>>;
 
-export function trialEnd(result: PocketResult, goods: Readonly<Record<string, number>> = {}): TrialEnd {
-  const down = new Set<number>();
-  for (const m of result.moments) if (m.kind === 'down' && m.who !== undefined) down.add(m.who);
-  for (const d of result.dead) down.add(d.id);
-  return { outcome: result.outcome, ticks: result.ticks, down: down.size, gone: result.dead.length + result.left.length, goods };
-}
+export const trialEnd = (result: PocketResult): TrialEnd => ({
+  outcome: result.outcome,
+  ticks: result.ticks,
+  down: result.fates.filter((f) => f.down || f.end === 'dead').length,
+  gone: result.fates.filter((f) => f.end !== 'home').length,
+  takings: result.takings,
+});
 
 function spread(counts: readonly number[]): Spread {
   const sorted = [...counts].sort((a, b) => a - b);
   return { usual: sorted[Math.floor(sorted.length / 2)] ?? 0, most: sorted[sorted.length - 1] ?? 0 };
+}
+
+/** The highest rate at which `lost` or fewer of `run` would still come up one time in twenty (Clopper and Pearson). */
+export function lossAtMost(lost: number, run: number): number {
+  if (lost >= run) return 1;
+  let low = 0;
+  let high = 1;
+  for (let step = 0; step < 40; step += 1) {
+    const p = (low + high) / 2;
+    let term = (1 - p) ** run;
+    let sum = term;
+    for (let k = 1; k <= lost; k += 1) {
+      term *= ((run - k + 1) / k) * (p / (1 - p));
+      sum += term;
+    }
+    if (sum > 0.05) low = p;
+    else high = p;
+  }
+  return high;
 }
 
 /** Count the trials that are done. */
@@ -101,19 +135,28 @@ export function reckon(trials: readonly (TrialEnd | null)[], about: boolean, wor
   const count = (outcome: PocketOutcome): number => done.filter((t) => t.outcome === outcome).length;
   const turnedBack = count('turned_back');
   const lost = count('lost');
-  const keys = [...new Set(done.flatMap((t) => Object.keys(t.goods)))].sort();
-  const goods = keys.map((key) => ({ key, counts: done.map((t) => t.goods[key] ?? 0) }))
-    .filter(({ counts }) => counts.filter((n) => n > 0).length * 2 >= done.length)
-    .map(({ key, counts }) => ({ key, count: spread(counts.filter((n) => n > 0)).usual }));
+  const counts = new Map<string, { of: PocketTaking; n: number[] }>();
+  for (const t of done) {
+    for (const of of t.takings) {
+      const key = `${of.what}:${of.good}:${of.material ?? ''}`;
+      const at = counts.get(key);
+      if (at === undefined) counts.set(key, { of, n: [of.count] });
+      else at.n.push(of.count);
+    }
+  }
+  const takings = [...counts.values()].filter(({ n }) => n.length * 2 >= done.length).map(({ of, n }) => ({ ...of, count: spread(n).usual }));
   return {
     run: done.length,
     of: trials.length,
+    enough: done.length >= Math.min(TRIAL_FIGHTS, trials.length),
     ends: trials.map((t) => t?.outcome ?? null),
     won: done.length - turnedBack - lost,
     turnedBack,
     lost,
+    mayLoseOneIn: Math.max(1, Math.floor(1 / lossAtMost(lost, done.length))),
+    askOdds: done.length > 0 && lost * ODDS_ASKED_ONE_IN >= done.length,
     ...(done.length === 0 ? {} : { down: spread(done.map((t) => t.down)), gone: spread(done.map((t) => t.gone)) }),
-    goods,
+    takings,
     about,
     worst,
   };
