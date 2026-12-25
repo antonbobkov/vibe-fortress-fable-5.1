@@ -1407,6 +1407,11 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
     if (cmd) ctx.submit(cmd);
   }], { width });
   row += 1;
+  // What the stance is good for.
+  for (const line of wrapHang(`  ${ctx.strings.get(squad.stance === 'hold' ? 'ui.military.stance_hold_for' : 'ui.military.stance_pursue_for')}`, width, 2)) {
+    label(s, col, row, line, { fg: t.dim, width, keys: false });
+    row += 1;
+  }
   return row;
 }
 
