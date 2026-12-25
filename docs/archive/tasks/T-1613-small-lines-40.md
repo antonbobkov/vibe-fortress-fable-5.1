@@ -1,6 +1,8 @@
 # T-1613 — Small lines that mislead, from play-test 40
 
-**Source:** [play-test 40](../../reports/audits/2026-12-24-playtest-40.md), finding 7 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 40](../../../reports/audits/2026-12-24-playtest-40.md), finding 7 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 Saves are in `out/t-playtest-40-saves/`.
 

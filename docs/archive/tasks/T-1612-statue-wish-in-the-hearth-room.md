@@ -1,6 +1,8 @@
 # T-1612 — "A statue in the hall" is not met by a statue in the room with the hearth
 
-**Source:** [play-test 40](../../reports/audits/2026-12-24-playtest-40.md), finding 6 · **Severity:** medium · **Size:** S · **Needs:** nothing (kin of T-1598) · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 40](../../../reports/audits/2026-12-24-playtest-40.md), finding 6 · **Severity:** medium · **Size:** S · **Needs:** nothing (kin of T-1598) · **Status:** open
 
 ## What was seen
 

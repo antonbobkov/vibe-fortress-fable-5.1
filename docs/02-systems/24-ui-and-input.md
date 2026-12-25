@@ -23,7 +23,7 @@ Give the player every action by keyboard and by mouse and every fact by inspecti
 
 ```
 ┌──────────────────────────────────────────────┬────────────────────────────────────┐
-│ Food 197  Drink 257  Wood 123  Stone 144  [s]│ sidebar (SIDEBAR_COLS wide)        │
+│ Food 197  Drink 257  Wood 123  Rock 112   [s]│ sidebar (SIDEBAR_COLS wide)        │
 │ map viewport                                 │ title bar with panel name + hotkey │
 │                                              │ panel content                      │
 │                                              │                                    │

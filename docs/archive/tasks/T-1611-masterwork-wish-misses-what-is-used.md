@@ -1,6 +1,8 @@
 # T-1611 — "A masterwork, any masterwork" is not met by a masterwork that is put to use
 
-**Source:** [play-test 40](../../reports/audits/2026-12-24-playtest-40.md), finding 5 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 40](../../../reports/audits/2026-12-24-playtest-40.md), finding 5 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

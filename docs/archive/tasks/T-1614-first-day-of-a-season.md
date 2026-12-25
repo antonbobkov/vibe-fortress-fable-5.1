@@ -1,6 +1,8 @@
 # T-1614 — Everything comes on the first day of a season
 
-**Source:** [play-test 40](../../reports/audits/2026-12-24-playtest-40.md), question 1 · **Severity:** to decide · **Size:** M · **Needs:** the owner's taste · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 40](../../../reports/audits/2026-12-24-playtest-40.md), question 1 · **Severity:** to decide · **Size:** M · **Needs:** the owner's taste · **Status:** open
 
 ## What was seen
 
