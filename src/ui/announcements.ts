@@ -51,7 +51,8 @@ import type { PlantsReader } from '@systems/plants';
 import { BEAST_PURPOSE, beastGoneText, beastName, beastTookText } from './beast-lines';
 import { bringing, calmTail, civAdjective, civWords, faceWords, beastTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { wreckSaid } from './wreck-lines';
-import { openHallSaid } from './open-hall';
+import { openHallSaid, type HallSays } from './open-hall';
+import { wealthFell } from './wealth-mark';
 import type { OpenHall } from '@systems/threats';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
@@ -1742,9 +1743,9 @@ export class AnnouncementLog {
     return { line, severity: 'alert', focus };
   }
 
-  /** 18 § Player-facing behavior, The hall lies open: the way in that the Hearth alert's doors leave open; its focus is the place. */
-  openHallAlert(readers: ReaderSet, open: OpenHall, tick: number): Announced {
-    const said = openHallSaid(this.strings, this.registry, readers, open);
+  /** 18 § Player-facing behavior, The hall lies open: the way in that the Hearth alert's doors leave open, or would; its focus is the place. */
+  openHallAlert(readers: ReaderSet, open: OpenHall, tick: number, says: HallSays = 'still'): Announced {
+    const said = openHallSaid(this.strings, this.registry, readers, open, says);
     return { line: this.append('alert', said.text, tick, open.tile, undefined, said.key), severity: 'alert', focus: open.tile };
   }
 
@@ -2358,6 +2359,15 @@ export class AnnouncementLog {
     const done = this.appendStanding('alert', text, tick, focus, undefined, key);
     done.line.subject = subject;
     return done;
+  }
+
+  /** 21 § Player-facing behavior: late in winter, the hall's wealth fallen below the mark that newcomers ask; asked once a day. */
+  wealthFellAlert(readers: ReaderSet, tick: number, ui: { wealthStood: number }): Announced | null {
+    const bar = wealthFell(readers, tick, ui);
+    if (bar === null) return null;
+    const key = 'announce.wealth_fell';
+    const text = this.strings.get(key, { wealth: markFigure(Math.floor(bar.wealth)), need: markFigure(bar.need) });
+    return { line: this.append('alert', text, tick, undefined, undefined, key), severity: 'alert', focus: undefined };
   }
 
   /**

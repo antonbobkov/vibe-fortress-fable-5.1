@@ -89,7 +89,7 @@ export * from './ai';
 export * from './caverns';
 export * from './deep';
 export * from './beast-schedule';
-export type { OpenHall } from './open-hall';
+export type { HallWay, OpenHall } from './open-hall';
 
 import { TileFlag, type Map3D } from '@core/map3d';
 import type { EntityStore } from '@core/entities';
@@ -333,6 +333,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       (now) => openHall.get(ctx.world.calendar.tick, now),
       () => markedOut(this.beasts, ctx.readers, ctx.world),
       () => beastAfterHerd(this.beasts, ctx.world.entities, ctx.world.calendar.tick, ctx.registry),
+      () => openHall.way(ctx.world.calendar.tick),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     ctx.register.announcement('ThreatWarning', {

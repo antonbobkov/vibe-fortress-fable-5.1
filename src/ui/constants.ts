@@ -77,6 +77,8 @@ export const SHUT_OUT_WAIT_TICKS = 50;
 
 /** The day's burial line (14) names at most this many of the dead; more are counted. */
 export const LOG_BURIED_NAMES = 3;
+/** The last days of winter in which the log tells that the hall's wealth fell below the mark spring's newcomers ask (21; *unmeasured*). */
+export const WEALTH_FELL_DAYS = 7;
 
 /**
  * The standing alerts (24 § Announcements and the log): alerts that tell of a condition rather than an

@@ -38,6 +38,11 @@ export interface JobsReader {
    * none or no such job (T-1477: the Jobs line's "nothing to stand on beside it").
    */
   standTiles(id: number): TileIndex[];
+  /**
+   * Those of `tiles` that a worker with the job type's labor can come to stand beside, for a job still to be made
+   * (§ Blocked jobs' `unreachable`, asked beforehand: labels and forbidden pockets only, no path search).
+   */
+  reachedBeside(jobType: string, tiles: readonly TileIndex[]): TileIndex[];
   counts(): JobCounts;
   /** `labor` is a labor id or registry index. */
   laborEnabled(dwarfId: EntityId, labor: string | number): boolean;
@@ -108,6 +113,7 @@ export function makeReader(board: JobBoard): JobsReader {
       const job = board.jobs.get(id);
       return job === undefined ? [] : board.standTiles(job);
     },
+    reachedBeside: (jobType, tiles) => board.reachedBeside(jobType, tiles),
     counts: () => {
       let open = 0;
       let claimed = 0;

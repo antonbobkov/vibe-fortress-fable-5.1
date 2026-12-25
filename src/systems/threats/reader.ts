@@ -5,7 +5,7 @@
 import type { CaptainArt, CaptainArtSeen } from './captain-art';
 import type { BeastOutlook } from './beast-schedule';
 import type { MistSeen } from './mist';
-import type { OpenHall } from './open-hall';
+import type { HallWay, OpenHall } from './open-hall';
 import { SEASON_NAMES } from '@core/calendar';
 import { C, type Party } from '@core/components';
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
@@ -136,6 +136,8 @@ export interface ThreatsReader {
    * its doors shut; null for none and under any other alert. Looked for again at most hourly, or `now`.
    */
   openHall(now?: boolean): OpenHall | null;
+  /** The same search whatever the alert, made as it is asked: the way in with its tiles, `shut` for a hall with none, null with no hall to judge. */
+  hallWay(): HallWay | 'shut' | null;
 }
 
 export function makeThreatsReader(
@@ -163,6 +165,7 @@ export function makeThreatsReader(
   getOpenHall?: (now: boolean) => OpenHall | null,
   getMarkedOut?: () => boolean | null,
   getBeastAfterHerd?: () => boolean,
+  getHallWay?: () => HallWay | 'shut' | null,
 ): ThreatsReader {
   return {
     dueWithin: (days) => getDue?.(days) ?? [],
@@ -172,6 +175,7 @@ export function makeThreatsReader(
     beastAfterHerd: () => getBeastAfterHerd?.() ?? false,
     markedOut: () => getMarkedOut?.() ?? null,
     openHall: (now = false) => getOpenHall?.(now) ?? null,
+    hallWay: () => getHallWay?.() ?? null,
     activeParties: () => {
       const parties: EntityId[] = [];
       for (const id of entities.with(C.Party)) {

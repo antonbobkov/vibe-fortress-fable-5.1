@@ -25,8 +25,11 @@ export interface OpenHall {
   readonly held: boolean;
 }
 
-/** A way in with the alert's doors shut, or null: the hall is shut, its hearth stands under the open sky, or it has none. */
-export function findOpenHall(readers: ReaderSetLike, world: { readonly map: Map3D; readonly entities: EntityStore }, edge: Edge, tick: number): OpenHall | null {
+/** A way in with the tiles a raider would walk on it, from the edge to the hearth. */
+export interface HallWay { readonly open: OpenHall; readonly way: readonly TileIndex[] }
+
+/** A way in with the alert's doors shut; `shut` for a hall that has none, null for no hall to judge: it has no hearth, or one under the open sky. */
+export function findHallWay(readers: ReaderSetLike, world: { readonly map: Map3D; readonly entities: EntityStore }, edge: Edge, tick: number): HallWay | 'shut' | null {
   if (!readers.has('14') || !readers.has('pathing')) return null;
   const { map } = world;
   const { pathing } = readers;
@@ -37,7 +40,7 @@ export function findOpenHall(readers: ReaderSetLike, world: { readonly map: Map3
   const from = goalStands(goal, map).filter((t) => pathing.labelOf(t, 'walker') !== 0);
   const labels = new Set(from.map((t) => pathing.labelOf(t, 'walker')));
   const ends = new Set(findEdgeTiles(map, edge, map.w + map.h).filter((t) => labels.has(pathing.labelOf(t, 'walker'))));
-  if (ends.size === 0) return null;
+  if (ends.size === 0) return 'shut';
   const doorOn = (t: TileIndex): ReturnType<BuildingsReader['get']> => (buildings.doorAt(t) ? buildings.get(buildings.at(t)) : undefined);
   const shuts = (t: TileIndex): boolean => {
     const door = doorOn(t);
@@ -59,7 +62,7 @@ export function findOpenHall(readers: ReaderSetLike, world: { readonly map: Map3
       queue.push(to);
     });
   }
-  if (end < 0) return null;
+  if (end < 0) return 'shut';
   const way: TileIndex[] = [];
   for (let t = end; t >= 0; t = back.get(t) ?? -1) way.push(t);
   let last = way.length - 1;
@@ -67,12 +70,13 @@ export function findOpenHall(readers: ReaderSetLike, world: { readonly map: Map3
   // A door that stands at the way in is what shuts it, not a wall before it.
   const doorTile = way.slice(last, last + 1 + WRECK_ROOF_TILES).find((t) => doorOn(t) !== undefined);
   const door = doorTile === undefined ? undefined : doorOn(doorTile);
-  return door === undefined ? { tile: way[last] as TileIndex, doorId: 0, held: false }
+  const open = door === undefined ? { tile: way[last] as TileIndex, doorId: 0, held: false }
     : { tile: doorTile as TileIndex, doorId: door.id, held: door.mode === 'lock_on_alert' || door.mode === 'locked' };
+  return { open, way };
 }
 
 /**
- * `threats.openHall()`: {@link findOpenHall} under a `hearth` alert, null under any other. The search is made again at most
+ * `threats.openHall()`: {@link findHallWay}'s place under a `hearth` alert, null under any other. The search is made again at most
  * once in `OPEN_HALL_TICKS` while the panel asks, and at once for the log's line (`now`): nothing in the tick asks for it.
  */
 export class OpenHallView {
@@ -80,10 +84,16 @@ export class OpenHallView {
 
   constructor(private readonly readers: ReaderSetLike, private readonly world: { readonly map: Map3D; readonly entities: EntityStore }, private readonly edge: () => Edge) {}
 
+  /** `threats.hallWay()`: the search itself, whatever the alert. */
+  way(tick: number): HallWay | 'shut' | null {
+    return findHallWay(this.readers, this.world, this.edge(), tick);
+  }
+
   get(tick: number, now = false): OpenHall | null {
     const alert = this.readers.has('16') ? this.readers.of<CombatReader>('16').alert() : 'calm';
     if (now || this.last === null || this.last.alert !== alert || tick < this.last.tick || tick - this.last.tick >= OPEN_HALL_TICKS) {
-      this.last = { tick, alert, found: alert === 'hearth' ? findOpenHall(this.readers, this.world, this.edge(), tick) : null };
+      const found = alert === 'hearth' ? this.way(tick) : null;
+      this.last = { tick, alert, found: found === null || found === 'shut' ? null : found.open };
     }
     return this.last.found;
   }

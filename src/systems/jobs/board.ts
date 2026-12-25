@@ -844,6 +844,14 @@ export class JobBoard implements JobsApi, JobSink {
     return seats.get(this.readers.pathing.labelOf(t, 'walker'))?.has(this.pocketOf(t)) === true;
   }
 
+  /** `jobs.reachedBeside`: the tiles with a neighbour on their level that a worker with the job type's labor shares a label and pocket with. */
+  reachedBeside(jobType: string, tiles: readonly TileIndex[]): TileIndex[] {
+    const type = this.registry.table<JobTypeRow>('jobTypes').byId(jobType);
+    const seats = type === undefined || tiles.length === 0 ? null : this.laborSeats(this.laborOf(type.labor));
+    if (seats === null) return [];
+    return tiles.filter((tile) => this.world.map.neighbors8(tile).some((n) => this.enterable(n) && this.seated(seats, n)));
+  }
+
   private noteBlocked(id: number, reason: string): void {
     this.blockWrites += 1;
     let ids = this.blockedBy.get(reason);

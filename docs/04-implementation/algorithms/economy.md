@@ -83,7 +83,7 @@ evaluate():
   reasons = []
   if hallSpirit < IMMIGRATION_SPIRIT_MIN: reasons.push('spirit')
   if population >= cap: reasons.push('cap')
-  if wealth < WEALTH_PER_WAVE * wavesSoFar: reasons.push('wealth')
+  if wealth < WEALTH_PER_WAVE * wavesSoFar and not dwarves.feastWord(season, year): reasons.push('wealth')
   if season == winter and temper >= 2: reasons.push('winter')
   if reasons: emit ImmigrationSkipped{reasons[0]} (with {wealth, need: WEALTH_PER_WAVE * wavesSoFar} when it is 'wealth', kept as lastSkipWealth; with {spirit: floor(hallSpirit)} when it is 'spirit'); return
   if not rng.chance(IMMIGRATION_PERMILLE + rep.mountainhome * REP_PERMILLE_PER_POINT): emit ImmigrationSkipped{'luck'}; return

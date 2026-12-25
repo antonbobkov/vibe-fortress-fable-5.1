@@ -76,7 +76,7 @@
   },
   {
     "id": "hint_immigration",
-    "trigger": "first ImmigrationSkipped",
+    "trigger": "first ImmigrationSkipped for spirit",
     "text": "Immigrants come at the turn of the season when hall spirit is 55 or more. Good rooms, meals and drink raise it."
   },
   {

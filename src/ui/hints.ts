@@ -383,7 +383,7 @@ export class HintEngine {
       }
     }
     if (event.type === 'AttackResolved' && fields['outcome'] === 'hit' && this.animalWoundedDwarf(readers, Number(fields['attackerId']), Number(fields['defenderId']))) this.markId('hint_alert');
-    if (event.type === 'ImmigrationSkipped') this.markId('hint_immigration');
+    if (event.type === 'ImmigrationSkipped' && fields['reason'] === 'spirit') this.markId('hint_immigration');
     // 25 § Draughts: a raw plant eaten while a draught brewed from plants is ordered (a fun feature: the herbs are food too).
     if (event.type === 'MealEaten' && fields['kind'] === 'raw' && fields['mealType'] === 'plant_food' && this.draughtWantsPlants(readers)) this.markId('hint_herbs_eaten');
     if (event.type === 'RaidEnded') this.markId('hint_gate');
