@@ -381,6 +381,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Walk round the boar | A great beast nobody has a quarrel with keeps its ground, strikes once at whoever comes too near and goes back to its meal; a soldier who hits back starts no war, an order does | 18 § The ground a beast keeps | `BEAST_HOLDS_BACK_PERCENT`, `BEAST_POINT_TICKS` |
 | It was a mistake | A green archer still looses past a comrade who walks across the line, and the hall hears of it: "Ingrid Emberheart has died of Bodil Embereye's arrow. It was a mistake." Bodil carries it for three weeks | 16 § Ranged resolution, Held shot; § Kills and loot | `CARELESS_SHOT_PERCENT`; the thought `killed_one_of_ours` |
 | Somebody had to | Whoever cuts down a friend the bone-caller raised has not slain them: "Signe Deepfist has put the risen Dagny Copperspark to rest." | 25 § Summons, The risen | The thought `put_to_rest`; the line `announce.kill_recorded.risen` |
+| A wolf with second thoughts | In a region of peril 0 a wolf pack that has bitten one dwarf thinks better of it and lets the hall be for the rest of its stay, hungry or not. It still takes the goats; and whoever strikes a wolf that has lost its nerve finds it again, for one bite | 08 § Wild behavior, *Loses its nerve* | `quietRegion` in 08's brain host |
 
 ## Declined
 

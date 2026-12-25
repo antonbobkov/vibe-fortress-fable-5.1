@@ -48,6 +48,7 @@ import { figure } from './panels/context';
 import { actionText, contextTitle } from './panels/help';
 import { HINT_FOOD_DAYS_PER_ITEM } from './constants';
 import { bridgeBlocking } from './bridge-landing';
+import { type Barrier, barriersTo } from './no-way';
 
 /** Parts in a line: "a, b and c" (`ui.list.and`) or "a, b or c" (`ui.list.or`); one part alone, '' for none. */
 export function listText(strings: Strings, parts: readonly string[], conjunction: 'and' | 'or'): string {
@@ -1288,7 +1289,7 @@ function jobPlace(env: MessageEnv, job: BlockedJob): TileIndex {
  * level hold nothing a walker could stand on, forbidden traffic aside: a wall planned over the drop
  * of a slope, open air all round it. Its no-path help names that, not water, a door or rock.
  */
-function nothingToStandOn(env: MessageEnv, job: BlockedJob): boolean {
+export function nothingToStandOn(env: MessageEnv, job: BlockedJob): boolean {
   if (job.id === undefined || !env.readers.has('11') || env.readers.of<JobsReader>('11').standTiles(job.id).length > 0) return false;
   const place = jobPlace(env, job);
   if (place < 0) return false;
@@ -1337,6 +1338,45 @@ function rockAllRound(env: MessageEnv, job: BlockedJob): boolean {
     }
   }
   return true;
+}
+
+/**
+ * `panels.md` § Jobs, *No path*: what stands between the job and those with its labor, or every dwarf
+ * for a job that asks for none, with what opens the way when it is one thing ("No path: the door at
+ * (12,8,z31) is locked. Unlock it to open the way."), both when it is two; null when the map cannot
+ * tell, or more stands between. `from` names the dwarves who are to reach it, when not all of them are.
+ */
+export function noWayText(env: MessageEnv, job: BlockedJob, from?: readonly EntityId[]): string | null {
+  const { readers, strings: s } = env;
+  if (job.id === undefined || !readers.has('11') || !readers.has('10')) return null;
+  const jobs = readers.of<JobsReader>('11');
+  const map = readers.map;
+  const labor = typeof job.data?.['labor'] === 'string' ? job.data['labor'] : env.registry.table<{ id: string; labor?: string }>('jobTypes').byIndex(job.type)?.labor ?? '';
+  const workers = from ?? (labor === '' || labor === 'none' ? readers.of<DwarvesReader>('10').list() : jobs.workersWithLabor(labor));
+  let starts = jobs.standTiles(job.id);
+  if (starts.length === 0) {
+    // Every place to stand is forbidden traffic, which its own barrier names.
+    const place = jobPlace(env, job);
+    if (place < 0) return null;
+    const { x, y, z } = map.unpack(place);
+    starts = SURROUND.flatMap(([dx, dy]) => (map.inBounds(x + dx, y + dy, z) && readers.pathing.passable(map.index(x + dx, y + dy, z), 'walker') ? [map.index(x + dx, y + dy, z)] : []));
+  }
+  const found = barriersTo(readers, `${job.id}`, starts, workers);
+  if (found === null || found.length > 2) return null;
+  const parts = found.map((b) => barrierText(env, b));
+  const [first, second] = parts as [string, string | undefined];
+  if (second !== undefined) return s.get('ui.no_way.two', { first, second });
+  return s.get('ui.no_way.one', { first, fix: s.get(`ui.no_way.fix.${(found[0] as Barrier).kind}`) });
+}
+
+export const SURROUND = [[0, 0], [0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
+
+/** One thing in the way, in words: "the door at (12,8,z31) is locked". */
+function barrierText(env: MessageEnv, b: Barrier): string {
+  const { x, y, z } = env.readers.map.unpack(b.tile);
+  const type = b.building === 0 ? undefined : buildingsOf(env.readers)?.get(b.building)?.type;
+  const what = type === undefined ? '' : (env.registry.table<NamedRow>('buildings').byIndex(type)?.name ?? '').toLowerCase();
+  return env.strings.get(`ui.no_way.${b.kind}`, { x, y, z, what, to: b.to === undefined ? z : env.readers.map.unpack(b.to).z });
 }
 
 /**
@@ -1464,7 +1504,7 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): JobBlockText {
         if (nothingToStandOn(env, job) && env.readers.map.designationAt(jobPlace(env, job)) === Designation.HarvestIce) return s.get('ui.jobs.reason_long.unreachable_ice');
         if (nothingToStandOn(env, job)) return s.get(rockAllRound(env, job) ? 'ui.jobs.reason_long.unreachable_rock' : 'ui.jobs.reason_long.unreachable_footing');
         const landing = bridgeBlocking(env.registry, env.readers, jobPlace(env, job));
-        if (landing === null) return s.get('ui.jobs.reason_long.unreachable');
+        if (landing === null) return noWayText(env, job) ?? s.get('ui.jobs.reason_long.unreachable');
         const { x, y } = env.readers.map.unpack(landing.floor);
         return s.get('ui.jobs.reason_long.unreachable_tree', { x, y, tree: landing.name === '' ? s.get('ui.kind.8') : landing.name });
       },

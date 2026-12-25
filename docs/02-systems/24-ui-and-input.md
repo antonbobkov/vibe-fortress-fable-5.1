@@ -551,6 +551,7 @@ This entire document.
 | `UNDO_BATCHES_MAX` | 10 | Designation batches retained for undo (*unmeasured*) |
 | `HOLLOW_AT_VEIN_RADIUS` | 8 | Tiles from the emergence base (on its level or two above or below) within which the Threats panel counts the Hollow-born "at the vein" (*unmeasured*) |
 | `JOB_THREAT_FLIGHTS` | 3 | Threat interruptions of one job within a day after which the Jobs panel says dwarves flee from it (*unmeasured*) |
+| `NO_WAY_SEARCH` | 40000 | The tiles looked through for what keeps the dwarves from the job the player looks at (`ui-screens/panels.md` § Jobs, No path; *unmeasured*) |
 | `JOB_ASIDE_DAYS` | 10 | Days with no path to a job that nothing else waits for, after which the Jobs panel sets it aside (*unmeasured*) |
 | `BREEDING_CAP_MIN` | 0 | Animals cap editor lower bound |
 | `BREEDING_CAP_MAX` | 100 | Animals cap editor upper bound |

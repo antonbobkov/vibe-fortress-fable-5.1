@@ -19,6 +19,7 @@
 
 import { C } from '@core/components';
 import { PRIORITY_DEFAULT, TICKS_PER_DAY } from '@core/constants';
+import { Designation } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
@@ -26,8 +27,9 @@ import type { HealthReader } from '@systems/health';
 import type { ItemsReader } from '@systems/items';
 import type { Job, JobsReader } from '@systems/jobs';
 import { estDistance } from '@systems/jobs/assign';
+import { jobKey } from '@systems/terrain';
 import { JOB_THREAT_FLIGHTS } from './constants';
-import { jobBlockText, jobThreatText, threatAtText, type MessageEnv } from './messages';
+import { capitalize, jobBlockText, jobThreatText, nothingToStandOn, noWayText, SURROUND, threatAtText, type MessageEnv } from './messages';
 import { activityLabel } from './panels/units';
 
 /** Why an open job waits, most decisive first. */
@@ -54,6 +56,31 @@ export function jobWaitText(env: MessageEnv, job: Job): string | null {
   if (job.state === 'open') return jobWait(env, job)?.text ?? null;
   if (job.state === 'blocked' && job.blockedReason !== null) return jobBlockText(env, job).long;
   return null;
+}
+
+/**
+ * What Look says under a designation nobody can work on yet (`11` § Player-facing behavior): why its
+ * job is blocked, as the Jobs panel says it, or that no free dwarf can reach it; '' for any other.
+ */
+export function designationWait(env: MessageEnv, tile: TileIndex): string {
+  const { readers, strings } = env;
+  if (!readers.has('11') || !readers.has('pathing')) return '';
+  const job = readers.of<JobsReader>('11').byKey(jobKey(readers.map.designationAt(tile), tile));
+  if (job === undefined) return '';
+  if (job.state === 'open') {
+    const own = readers.of<JobsReader>('11').workersWithLabor(jobLabor(env, job));
+    if (own.length === 0 || own.some((id) => canReach(env, id, tile))) return '';
+    const wait = jobWait(env, job);
+    return wait?.reason === 'unreachable' ? wait.text : '';
+  }
+  if (job.state !== 'blocked' || job.blockedReason === null) return '';
+  // A dig among others that are to be dug first, as the rows of a room are.
+  if (job.blockedReason === 'unreachable' && nothingToStandOn(env, job)) {
+    const { map } = readers;
+    const { x, y, z } = map.unpack(tile);
+    if (SURROUND.some(([dx, dy]) => (dx !== 0 || dy !== 0) && map.inBounds(x + dx, y + dy, z) && map.designationAt(map.index(x + dx, y + dy, z)) !== Designation.None)) return strings.get('ui.jobs.reason_long.in_turn');
+  }
+  return capitalize(jobBlockText(env, job).long);
 }
 
 /** The tile a job is done at or beside: its target tile, its anchor, its building's origin, or its creature's or item's tile. */
@@ -178,7 +205,10 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
   const free = available.filter((id) => jobs.forWorker(id) === undefined);
   if (free.length === 0) return say('busy');
   const tile = jobTile(env, job);
-  if (!free.some((id) => canReach(env, id, tile))) return { reason: 'unreachable', text: s.get('ui.job_wait.unreachable', { labor }) };
+  if (!free.some((id) => canReach(env, id, tile))) {
+    const why = noWayText(env, job, free);
+    return { reason: 'unreachable', text: why === null ? s.get('ui.job_wait.unreachable', { labor }) : s.get('ui.job_wait.unreachable_why', { labor, why }) };
+  }
   if (free.every((id) => { const b = dwarves?.behavior(id) ?? ''; return b === 'need' || b === 'social'; })) {
     return { reason: 'needs', text: s.get(`ui.job_wait.needs.${free.length === available.length ? number : 'many'}`, { who, whom, labor }) };
   }

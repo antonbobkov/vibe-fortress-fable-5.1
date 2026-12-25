@@ -17,7 +17,8 @@ import type { MagicReader } from '@systems/magic';
 import { BONECALLER_RUNE } from '@systems/magic/constants';
 import type { MoraleReader } from '@systems/morale/reader';
 import type { ThreatsReader } from '@systems/threats';
-import { ARRIVAL_TICKS } from '@systems/threats/constants';
+import type { ItemsReader } from '@systems/items';
+import { ARRIVAL_TICKS, BONECALLER_DEAD_BODIES } from '@systems/threats/constants';
 import { arriveParty, bonecallerCount, calculatePartyComposition, spawnHostileMember } from '@systems/threats/parties';
 import type { ThreatScheduleEntry } from '@systems/threats/schedule';
 import { AnnouncementLog } from '@ui/announcements';
@@ -123,6 +124,37 @@ describe('T-1494 the warning and the panel', () => {
     expect(w.events('ThreatWarning').find((e) => e['kind'] === 'raid')).toMatchObject({ bonecaller: true });
     expect(w.events('BonecallerWarned')).toEqual([expect.objectContaining({ kind: 'raid', bodies: 0 })]);
     expect(w.readers.of<ThreatsReader>('18').coming().find((c) => c.kind === 'raid')).toMatchObject({ bonecaller: true });
+  });
+
+  it('T-NEW many dead in the open draw one at schedule peril 2, from year 3, and the warning says so', () => {
+    for (const kind of ['raid', 'siege']) {
+      expect([1, 2, 3, 4].map((peril) => bonecallerCount(kind, peril, 3, BONECALLER_DEAD_BODIES))).toEqual([0, 1, 1, 1]);
+      expect(bonecallerCount(kind, 2, 3, BONECALLER_DEAD_BODIES - 1)).toBe(0);
+      expect([1, 2].map((year) => bonecallerCount(kind, 4, year, 50))).toEqual([0, 0]);
+    }
+    expect(bonecallerCount('ambush', 4, 5, 50)).toBe(0);
+    const w = new TestWorld({ seed: 'say-why-drawn', world: 'flat-test', embark: 'none', surfaceWildlife: 'none', startTick: 2 * TICKS_PER_YEAR + 30 * TICKS_PER_DAY - 3 });
+    w.spawnItem('log', 'oak', w.index(12, 10, Z));
+    for (let k = 0; k < BONECALLER_DEAD_BODIES; k += 1) {
+      killCreature(ctxOf(w), w.spawnCreature('gloam_warrior', w.index(30 + k, 30, Z), 'hostile:gloam'), 'killed');
+    }
+    const sys = w.game.world.scheduler.byId('18') as unknown as { peril: number; renownStep: number; schedule: Map<string, ThreatScheduleEntry> };
+    sys.peril = 2;
+    Object.assign(sys.schedule.get('raid')!, { base: 5, max: 8, warningDays: 1, earliestTick: 0, nextTick: 0, intervalMin: 20, intervalMax: 30 });
+    w.until(() => w.events('ThreatWarning').some((e) => e['kind'] === 'raid'), 6);
+    expect(sys.renownStep).toBe(0);
+    expect(w.events('ThreatWarning').find((e) => e['kind'] === 'raid')).toMatchObject({ bonecaller: true });
+    const warned = w.events('BonecallerWarned');
+    expect(warned).toEqual([expect.objectContaining({ kind: 'raid', bodies: BONECALLER_DEAD_BODIES, drawn: true })]);
+    const log = new AnnouncementLog(strings, w.game.registry);
+    log.register(w.game.world.registrations.announcements);
+    expect(log.announce(warned[0] as never, w.readers, w.tick)?.line.text)
+      .toBe('The dead left lying have drawn a bone-caller, who comes with them. It raises the dead it can see. 10 bodies lie in the open.');
+    // The field is cleared before they come: the bone-caller comes all the same.
+    for (const id of w.readers.of<ItemsReader>('13').raisableBodies()) w.game.world.services.items!.destroy(id, 'consumed');
+    const callers = (): number => Array.from(w.game.world.entities.with(C.Hostile)).filter((id) => w.game.world.entities.get(id, C.Hostile)!.role === 'bonecaller').length;
+    w.until(() => callers() > 0, 2 * TICKS_PER_DAY);
+    expect(callers()).toBe(1);
   });
 
   it('a raising: the rows under its party, Look, and the thoughts of the dead one\'s friend', () => {

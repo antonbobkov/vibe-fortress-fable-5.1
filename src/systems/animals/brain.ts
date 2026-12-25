@@ -141,6 +141,8 @@ export interface BrainHost {
    * that does, or -1 when none does.
    */
   homeAwayFromFortress?(chunk: number): number;
+  /** Whether the region's peril is 0: there an animal that draws a dwarf's blood loses its nerve (T-1623, `nerve.ts`). */
+  readonly quietRegion?: boolean;
   /** T-540: whether the creature wears any armour piece or shield of a `metal` material (a loud walker). */
   wearsMetal?(id: EntityId): boolean;
   /** 08 § Fliers: a flitting bat fouls the floor (one `guano` on the tile). */
@@ -170,7 +172,7 @@ export function thinkInterval(host: BrainHost, id: EntityId): number {
   return nearestDwarf(host, at, NEAR_DWARF_RADIUS) === 0 ? farInterval : 1;
 }
 
-function isDwarf(host: BrainHost, id: EntityId): boolean {
+export function isDwarf(host: BrainHost, id: EntityId): boolean {
   return host.entities.has(id, C.Brain) && host.entities.get(id, C.Creature)?.faction === 'fortress';
 }
 
@@ -261,8 +263,13 @@ function isAnimalPrey(host: BrainHost, id: EntityId, other: EntityId): boolean {
   return size < singleLimit * members;
 }
 
+/** A dwarf it would hunt: none for one that has lost its nerve (T-1623). */
+function isDwarfPrey(host: BrainHost, id: EntityId, other: EntityId): boolean {
+  return isDwarf(host, other) && host.entities.get(id, C.Wild)?.nerveLost === undefined;
+}
+
 function isHuntQuarry(host: BrainHost, id: EntityId, target: EntityId): boolean {
-  return isDwarf(host, target) || isAnimalPrey(host, id, target);
+  return isDwarfPrey(host, id, target) || isAnimalPrey(host, id, target);
 }
 
 /**
@@ -311,14 +318,14 @@ export function findHuntTarget(host: BrainHost, id: EntityId): EntityId {
   if (habit?.hooks.includes('quarry_order') === true) {
     for (const kind of habit.params.order ?? []) {
       const found = nearestOf(host, at, near.filter((o) => visible(host, at, o) &&
-        (kind === 'dwarves' ? isDwarf(host, o) : (kind === 'tame') === host.entities.has(o, C.Tame) && isAnimalPrey(host, id, o))));
+        (kind === 'dwarves' ? isDwarfPrey(host, id, o) : (kind === 'tame') === host.entities.has(o, C.Tame) && isAnimalPrey(host, id, o))));
       if (found !== 0) return found;
     }
     return 0;
   }
   const prey = near.filter((o) => visible(host, at, o) && isAnimalPrey(host, id, o));
   if (prey.length > 0) return nearestOf(host, at, prey);
-  return nearestOf(host, at, near.filter((o) => isDwarf(host, o) && visible(host, at, o)));
+  return nearestOf(host, at, near.filter((o) => isDwarfPrey(host, id, o) && visible(host, at, o)));
 }
 
 /** "sleep if it is the species' rest time (night for diurnal, day for nocturnal)". */
@@ -469,6 +476,13 @@ function groundOf(host: BrainHost, species: number): number {
   return host.facts.habitOf(species)?.params.ground ?? TERRITORY_RADIUS;
 }
 
+/** How near a dwarf comes before an animal goes for it: a `territorial` one's ground, `APPROACH_RADIUS` for an `aggressive` one; 0 for any other, and for one that has lost its nerve (T-1623). */
+function provokeRadiusOf(host: BrainHost, species: number, w: Wild): number {
+  const temper = host.facts.temperOf(species);
+  if (w.nerveLost !== undefined) return 0;
+  return temper === 'territorial' ? groundOf(host, species) : temper === 'aggressive' ? APPROACH_RADIUS : 0;
+}
+
 /** One think of a wild animal; the caller writes the returned record back. */
 export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): Wild {
   const next: Wild = { ...w, lastThinkTick: ctx.tick };
@@ -525,7 +539,7 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
       }
       // "for `territorial`, … any dwarf within `TERRITORY_RADIUS` triggers `attack`"; an
       // aggressive animal "ignores dwarves unless approached within 3 tiles".
-      const provokeRadius = temper === 'territorial' ? groundOf(host, species) : temper === 'aggressive' ? APPROACH_RADIUS : 0;
+      const provokeRadius = provokeRadiusOf(host, species, next);
       if (provokeRadius > 0) {
         const dwarf = nearestDwarf(host, at, provokeRadius);
         if (dwarf !== 0) {
@@ -584,7 +598,7 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
     }
     case 'forage': {
       // 08 § Habits: a habit never overrides flight, nor a temper: what would flee flees, what would attack attacks.
-      const provokeRadius = temper === 'territorial' ? groundOf(host, species) : temper === 'aggressive' ? APPROACH_RADIUS : 0;
+      const provokeRadius = provokeRadiusOf(host, species, next);
       const dwarf = provokeRadius > 0 ? nearestDwarf(host, at, provokeRadius) : 0;
       if (threats.length > 0) {
         host.foraging?.giveUp(ctx, host, id, next);
@@ -791,10 +805,14 @@ const STRIKE_BACK_STATES: readonly string[] = Object.freeze(['idle', 'graze', 'w
  */
 export function strikeBack(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild, striker: EntityId): Wild {
   if (!STRIKE_BACK_STATES.includes(w.state)) return w;
-  if (host.facts.temperOf(speciesOf(host, id)) !== 'aggressive') return w;
+  const species = speciesOf(host, id);
+  const temper = host.facts.temperOf(species);
   if (striker === 0 || striker === id || !host.entities.alive(striker)) return w;
   const at = tileOf(host, id);
   if (at < 0) return w;
+  // T-1623: a territorial one that has lost its nerve minds nobody on its ground but who strikes it there.
+  const stung = temper === 'territorial' && w.nerveLost !== undefined && chebyshev(host, at, tileOf(host, striker)) <= groundOf(host, species);
+  if (temper !== 'aggressive' && !stung) return w;
   const next: Wild = { ...w };
   host.movement?.stopWalking(id);
   if (woundedToFlee(host, id)) {
@@ -959,7 +977,7 @@ function toIdle(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): void 
   host.movement?.stopWalking(id);
 }
 
-function startFlee(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild, threats: readonly EntityId[]): void {
+export function startFlee(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild, threats: readonly EntityId[]): void {
   const from = threats.length > 0 ? (threats[0] as EntityId) : 0;
   delete w.defendFrom;
   delete w.unseenSince;

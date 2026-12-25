@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { FLAT_TEST_SURFACE_Z } from '@app/headless';
+import { FLAT_TEST_SPEC, FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { C } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
@@ -28,8 +28,8 @@ interface Fortress {
 }
 
 /** A dug chamber with a hearth hall at x 17..23; the medic is in the hall, the patient at x 36. */
-function fortress(seed: string): Fortress {
-  const w = new TestWorld({ seed, world: 'flat-test', embark: 'none' });
+function fortress(seed: string, peril = 0): Fortress {
+  const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', spec: { ...FLAT_TEST_SPEC, peril } });
   w.digRoom(14, 14, Z, 34, 14);
   for (const tile of rect(w, 14, 14, 34, 14)) w.discover(tile);
   w.build('hearth', w.index(20, 20, Z), 'granite');
@@ -108,7 +108,8 @@ describe('T-135 10 17 medical work continues under a hearth alert', () => {
   }, 60_000);
 
   it('a hostile within the threat radius of the patient keeps the medic away', () => {
-    const f = fortress('t135-hostile');
+    // Peril 1: at 0 the wolf bites the patient once and is off, and the medic comes (08 § Wild behavior, Loses its nerve).
+    const f = fortress('t135-hostile', 1);
     f.w.game.world.applyCommand({ type: 'SetAlert', level: 'hearth' });
     run(f, 300);
     wound(f);
