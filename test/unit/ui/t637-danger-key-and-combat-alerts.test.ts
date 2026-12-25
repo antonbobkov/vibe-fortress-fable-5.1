@@ -41,7 +41,7 @@ function blow(attackerId: number, defenderId: number, amount = 5): GameEvent {
   return { type: 'AttackResolved', attackerId, defenderId, part: 'torso', damageType: 'edge', amount, outcome: 'hit' } as unknown as GameEvent;
 }
 
-const DANGER: LogLine = { tick: 0, severity: 'danger', text: 'Halvar Ironfell has been killed by a hillfolk bandit.', count: 1 };
+const DANGER: LogLine = { tick: 0, severity: 'danger', text: 'Halvar Ironfell has been killed by a Hillfolk bandit.', count: 1 };
 
 describe('T-637 the first key after a danger line acts', () => {
   it('a danger pinned, `m` dismisses it and opens Military', () => {
@@ -179,7 +179,7 @@ describe('T-637 a dwarf\'s death by a raider is one line', () => {
     expect(events.map((e) => e.type)).toEqual(['CreatureDied', 'KillRecorded']);
     screen.onEvents(events);
     const named = screen.log.lines.filter((l) => l.text.includes('Halvar'));
-    expect(named.map((l) => lineText(l, strings))).toEqual(['!! Halvar Ironfell has been killed by a hillfolk bandit.']);
+    expect(named.map((l) => lineText(l, strings))).toEqual(['!! Halvar Ironfell has been killed by a Hillfolk bandit.']);
     expect(filterLines(screen.log.lines, 2)).toEqual(named);
   });
 
@@ -193,6 +193,6 @@ describe('T-637 a dwarf\'s death by a raider is one line', () => {
     w.game.world.emit({ type: 'DamageDealt', attackerId: dwarf, defenderId: bandit, part: 'torso', damageType: 'edge', amount: body.parts[1]!.maxHp * 4 });
     w.until((v) => v.events('KillRecorded').length > 0, 30);
     for (const event of w.allEvents().filter((e) => e.type === 'CreatureDied' || e.type === 'KillRecorded')) log.announce(event, w.readers, 5);
-    expect(filterLines(log.lines, 2).map((l) => l.text)).toEqual(['Halvar Ironfell has slain a hillfolk bandit.']);
+    expect(filterLines(log.lines, 2).map((l) => l.text)).toEqual(['Halvar Ironfell has slain a Hillfolk bandit.']);
   });
 });

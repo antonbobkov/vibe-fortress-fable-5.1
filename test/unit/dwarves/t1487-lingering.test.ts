@@ -151,7 +151,9 @@ describe('T-1487 the lingering', () => {
 
   it('ling_harmless: no trap springs, no raider takes it, and a walled haunt moves it aside', () => {
     const w = flat('t1487-harmless');
+    // Two of the living: the last dwarf of a hall has the lingerer beside it (T-1619).
     w.spawnDwarf({ at: w.index(4, 4, Z) });
+    w.spawnDwarf({ at: w.index(5, 4, Z) });
     const dead = w.spawnDwarf({ at: w.index(30, 30, Z) });
     w.step(2);
     w.game.world.services.items?.destroy(kill(w, dead), 'burned');

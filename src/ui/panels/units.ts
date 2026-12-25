@@ -229,9 +229,9 @@ export function isIdle(ctx: PanelContext, id: EntityId): boolean {
 }
 
 /** The need errands whose activity is the need's own name, read as verbs (10 § Player-facing behavior). */
-const NEED_ACTIVITIES = new Set(['hunger', 'thirst', 'sleep', 'social', 'comfort', 'joy', 'wake', 'grave', 'feast']);
+const NEED_ACTIVITIES = new Set(['hunger', 'thirst', 'sleep', 'social', 'comfort', 'joy', 'wake', 'grave', 'feast', 'names']);
 /** The picture of a mourner's errand (10 § Mourning): company's at a wake and at a feast, rest's by a grave. */
-const MOURNING_ICON: Readonly<Record<string, string>> = { wake: 'social', grave: 'comfort', feast: 'social' };
+const MOURNING_ICON: Readonly<Record<string, string>> = { wake: 'social', grave: 'comfort', feast: 'social', names: 'social' };
 /** Rest's errand, by the activity 10 gives it. */
 const SLEEP_ACTIVITY = 'sleep';
 
@@ -247,12 +247,13 @@ export function isDown(ctx: Pick<PanelContext, 'readers'>, id: EntityId): boolea
 
 /**
  * The words of a creature that is down, over whatever it was doing when it fell: "Carried to the
- * hospital" while a carrier has a dwarf in its arms (17's `carry_patient`); "Unconscious in bed" on its patient's
+ * hospital" while a carrier has a dwarf in its arms (17's `carry_patient`), or "Carried to the hearth hall" with no
+ * bed to go to (17 § Patients and hospitals, *Under a roof*); "Unconscious in bed" on its patient's
  * bed, "Unconscious on the stairs" on a stair, "Unconscious on a ramp" on a ramp, else "Unconscious".
  */
 function downLabel(ctx: Pick<PanelContext, 'readers' | 'strings'>, id: EntityId, raw: string): string {
   const { readers, strings } = ctx;
-  if (raw === CARRIED_ACTIVITY) return strings.get('ui.units.down_carried');
+  if (raw === CARRIED_ACTIVITY) return strings.get((readers.entities.get(id, C.Patient)?.bedId ?? 0) === 0 ? 'ui.units.down_carried_roof' : 'ui.units.down_carried');
   const pos = readers.entities.get(id, C.Position);
   if (pos === undefined) return strings.get('ui.units.down');
   const tile = readers.map.index(pos.x, pos.y, pos.z);

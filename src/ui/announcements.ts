@@ -25,7 +25,7 @@ import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_
 import { HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS, LIGHTNING_PLACE_RADIUS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { artifactFrom } from './panels/look-artifact';
-import { dayWords, grantedWords, lingererTile } from './panels/look-lingerer';
+import { dayWords, deadNames, grantedWords, lingererTile, seekParams } from './panels/look-lingerer';
 import { seasonName } from './panels/calendar';
 import type { MoraleReader } from '@systems/morale';
 import { UNBURIED_DAYS } from '@systems/morale/constants';
@@ -379,7 +379,7 @@ export class AnnouncementLog {
     }
     // A species with its article, for a line that names one: "An elk has arrived.", "The cage trap has caught a boar.".
     if (typeof out['species'] === 'string' && out['species'] !== '') {
-      out['a_species'] = withArticle(this.strings, out['species'].toLowerCase());
+      out['a_species'] = withArticle(this.strings, out['species']);
       out['a_species_cap'] = capitalize(out['a_species']);
     }
     // 08 § Player-facing behavior: a pet by its own name, else as "The cat" ("The cat has adopted Ketil Ironvein.").
@@ -560,7 +560,7 @@ export class AnnouncementLog {
     // 25 § Hexers, The bone-caller: a raising and a risen's fall name the body and the place.
     if (RISEN_PLACED[event.type] === true && typeof e['tile'] === 'number' && e['tile'] >= 0) {
       Object.assign(out, readers.map.unpack(e['tile']));
-      out['body'] = this.registry.table<NamedRow>('creatures').byIndex(Number(e['fromSpecies'] ?? 0))?.name.toLowerCase() ?? this.strings.get('ui.creature.unknown');
+      out['body'] = this.registry.table<NamedRow>('creatures').byIndex(Number(e['fromSpecies'] ?? 0))?.name ?? this.strings.get('ui.creature.unknown');
     }
     // 03 § Sealed vaults: a king's tomb's relic by its material and type ("deepsilver warhammer").
     if (event.type === 'VaultOpened' && typeof e['relicType'] === 'string') {
@@ -684,7 +684,10 @@ export class AnnouncementLog {
       const keyOf = (code: string): string => event.type === 'ImmigrationSkipped' ? `announce.immigration_skipped.reason.${code}` : `announce.reputation_changed.reason.${code}`;
       // A wealth skip names the fortress's wealth and the bar the wave asked (21 § Player-facing behavior).
       const figures = { wealth: markFigure(Number(e['wealth'] ?? 0)), need: markFigure(Number(e['need'] ?? 0)) };
-      out['reason'] = this.strings.has(keyOf(reason)) ? this.strings.get(keyOf(reason), { ...spiritWords, ...figures }) : this.strings.get(keyOf('other'));
+      // The dead that linger are part of a low spirit (10 § The lingering): the line names them.
+      const dead = reason === 'spirit' && event.type === 'ImmigrationSkipped' ? deadNames(readers, this.strings) : '';
+      if (dead !== '') out['reason'] = this.strings.get(keyOf('spirit_dead'), { ...spiritWords, dead });
+      else out['reason'] = this.strings.has(keyOf(reason)) ? this.strings.get(keyOf(reason), { ...spiritWords, ...figures }) : this.strings.get(keyOf('other'));
     }
     if (event.type === 'StockpileFull' && typeof deadId === 'number') out['zone'] = stockpileName({ readers, strings: this.strings }, deadId) || this.strings.get('ui.zone.type.stockpile');
     // 16 § Combat log: a civilian that gives up a fight it cannot win names the foe it leaves (10 § Behavior selection).
@@ -728,7 +731,7 @@ export class AnnouncementLog {
     const creature = typeof id === 'number' ? readers.entities.get(id, C.Creature) : undefined;
     const row = creature === undefined ? undefined : this.registry.table<NamedRow>('creatures').byIndex(creature.species);
     const own = creature !== undefined && creature.name !== '' && creature.name !== row?.name && creature.name !== row?.id;
-    params['animal'] = own ? creature.name : capitalize(this.strings.get('ui.creature.the_species', { species: (row?.name ?? this.strings.get('ui.creature.unknown_animal')).toLowerCase() }));
+    params['animal'] = own ? creature.name : capitalize(this.strings.get('ui.creature.the_species', { species: row?.name ?? this.strings.get('ui.creature.unknown_animal') }));
     const pasture = typeof id === 'number' && readers.has('08') ? readers.of<AnimalsReader>('08').pastureOf(id) : 0;
     const feed = pasture === 0 ? null : pastureFeed(readers, pasture);
     // A pasture with grass to spare is named, so the player can move the herd there; not while a beast would take it (18).
@@ -912,7 +915,7 @@ export class AnnouncementLog {
     const table = this.registry.table<NamedRow & { plural?: string }>('creatures');
     for (const t of this.history.verminTaken ?? []) {
       const who = listText(this.strings, t.by.map((id) => speciesPlural(table.byId(id))), 'and');
-      const what = t.n === 1 ? withArticle(this.strings, (table.byId(t.species)?.name ?? t.species).toLowerCase()) : `${t.n} ${speciesPlural(table.byId(t.species))}`;
+      const what = t.n === 1 ? withArticle(this.strings, table.byId(t.species)?.name ?? t.species) : `${t.n} ${speciesPlural(table.byId(t.species))}`;
       const said = this.say('announce.vermin_taken', { who, what });
       this.append('note', said.text, tick, undefined, undefined, said.key);
     }
@@ -988,7 +991,7 @@ export class AnnouncementLog {
     if (event.type === 'MiasmaSpread') return this.announceMiasma(fields, readers, tick, spec);
     if (event.type === 'WakeHeld') return this.announceWake(fields, tick, spec);
     if (event.type === 'NamesRead') return this.announceNames(fields, readers, tick, spec);
-    if (['Lingered', 'LingererSeen', 'LaidToRest', 'WishChanged', 'HabitDone'].includes(event.type)) return this.announceLingerer(event, readers, tick, spec);
+    if (['Lingered', 'LingererSeen', 'LaidToRest', 'WishChanged', 'HabitDone', 'LingererWeek'].includes(event.type)) return this.announceLingerer(event, readers, tick, spec);
     if (event.type === 'ThiefSpotted' && typeof fields['byId'] === 'number') return this.announceWatch(fields['byId'], readers, tick, spec);
     if (event.type === 'Buried') return this.announceBuried(fields, readers, tick, spec);
     if (event.type === 'ThiefEscaped') return this.announceTheft(fields, readers, tick, spec);
@@ -1078,7 +1081,7 @@ export class AnnouncementLog {
     if (event.type === 'WhimJudged' && typeof fields['itemId'] === 'number') key = this.whimMetKey(fields, readers, params) ?? key;
     if (event.type === 'ArtifactMade' && !bearsQuality(this.registry, readers, fields['itemId'])) key = 'announce.artifact.made_plain';
     // 03 § Barrows: a barrow's line names its place, what its keeper does and the Hillfolk's standing.
-    if (typeof fields['barrow'] === 'number') Object.assign(params, barrowLineParams(readers, this.strings, event.type, fields['barrow'], tick) ?? {});
+    if (typeof fields['barrow'] === 'number') Object.assign(params, barrowLineParams(readers, this.strings, this.registry, event.type, fields['barrow'], tick) ?? {});
     // 17 § Registrations: a death says how it came, by its cause ("Ketil Ironvein has bled to death.").
     // T-1364: a dwarf that bled to death unbandaged says why: no dressing, no medic, no way to it.
     if (event.type === 'CreatureDied' && key !== 'announce.summon_faded') key = this.deathKey(fields['cause'], params['killer'], dwarfDeath ? fields['untreated'] : undefined) ?? key;
@@ -1474,7 +1477,12 @@ export class AnnouncementLog {
     const list = listed.length === 1 ? last : this.strings.get('announce.list_and', { list: listed.slice(0, -1).join(', '), last });
     const key = n >= NAMES_LONG ? 'announce.names_read.long' : spec.stringKey;
     const reader = readers.entities.get(fields['readerId'] as number, C.Creature)?.name ?? '';
-    return { line: this.append(spec.severity, this.strings.get(key, { reader, n, names: list }), tick, undefined, spec.category, key), severity: spec.severity, focus: undefined };
+    // The dead that linger stood at the hearth and heard no name of theirs (10 § Mourning).
+    const unread = stringsOf(fields['unread']);
+    const told = this.strings.get(key, { reader, n, names: list });
+    const tail = unread.length === 0 ? '' : ` ${this.strings.get(unread.length === 1 ? 'announce.names_read.unread' : 'announce.names_read.unread_many',
+      { names: unread.length === 1 ? unread[0] as string : this.strings.get('announce.list_and', { list: unread.slice(0, -1).join(', '), last: unread[unread.length - 1] as string }) })}`;
+    return { line: this.append(spec.severity, `${told}${tail}`, tick, undefined, spec.category, key), severity: spec.severity, focus: undefined };
   }
 
   /**
@@ -1826,6 +1834,14 @@ export class AnnouncementLog {
     return { key: said.key, text: capitalize(said.text) };
   }
 
+  /** The line of the week's words, by the deed; a door by whether it is locked. */
+  private weekKey(e: Record<string, unknown>, readers: ReaderSet): string {
+    const key = `announce.lingerer_week.${String(e['deed'])}`;
+    const door = typeof e['doorId'] === 'number' ? readers.entities.get(e['doorId'], C.Building) : undefined;
+    if (door?.mode === 'locked') return `${key}.locked`;
+    return this.strings.has(key) ? key : 'announce.lingerer_week.stands';
+  }
+
   /**
    * 10 § The lingering: who has not left, and where the body lies or that it is lost; who saw it first; a
    * habit of the night; a wish that cannot be granted; and that it has gone, by what let it go. The line
@@ -1842,6 +1858,16 @@ export class AnnouncementLog {
     if (typeof e['what'] === 'string') {
       params['what'] = grantedWords(this.registry, this.strings, String(e['wish']), e['what']);
       params['victim'] = capitalize(params['what']);
+    }
+    if (event.type === 'LingererWeek') {
+      const l = readers.entities.get(Number(e['id']), C.Lingering);
+      if (l?.seek !== undefined) Object.assign(params, seekParams({ readers, registry: this.registry, strings: this.strings }, l.seek));
+      params['n'] = Number(e['n'] ?? 0);
+      const key = this.weekKey(e, readers);
+      const at = lingererTile(readers, Number(e['id']));
+      const line = this.append(spec.severity, this.strings.get(key, params), tick, at >= 0 ? at : undefined, spec.category, key);
+      if (l !== undefined) line.subject = Number(e['id']);
+      return { line, severity: spec.severity, focus: at >= 0 ? at : undefined };
     }
     const key = event.type !== 'LaidToRest' || e['by'] === 'grave' ? spec.stringKey : `announce.laid_to_rest.${String(e['wish'])}`;
     const at = event.type === 'Lingered' || event.type === 'WishChanged' ? lingererTile(readers, Number(e['id'])) : tile;
@@ -1911,7 +1937,7 @@ export class AnnouncementLog {
     const creature = readers.entities.get(id, C.Creature);
     const row = creature === undefined ? undefined : this.registry.table<NamedRow>('creatures').byIndex(creature.species);
     if (creature !== undefined && creature.name !== '' && creature.name !== row?.name && creature.name !== row?.id) return creature.name;
-    const species = (row?.name ?? 'animal').toLowerCase();
+    const species = row?.name ?? 'animal';
     const trained = readers.entities.get(id, C.Tame)?.trained;
     const key = trained === 'war' ? 'announce.no_dressing.the_war' : trained === 'hunting' ? 'announce.no_dressing.the_hunting' : 'ui.creature.the_species';
     return this.strings.get(key, { species });

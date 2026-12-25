@@ -1,6 +1,8 @@
 # T-1621 — Small lines about the dead that mislead
 
-**Source:** [play-test 41](../../reports/audits/2026-12-25-playtest-41.md), finding 6 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 41](../../../reports/audits/2026-12-25-playtest-41.md), finding 6 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen, and why
 
@@ -17,3 +19,10 @@ In `out/t-playtest-41-saves/`: 1, 3 and 4 `S08-autumn10-fed`; 2 `S17-bandits`, p
 ## Done when
 
 Each line is right in a test or in the strings, and the barrow lines add up.
+
+Built (2026-12-25, build agent), with these choices:
+- Item 2 went in with T-1618: each barrow's line has its own standing.
+- With its body lost, a ghost's grave reads "A name on a slab.", for no coffin can hold it; the wish stays as it is.
+- What took a body is noted when it is destroyed. In an old save, a body already lost reads "lost: nothing left to bury".
+- Bodies are named by what took them: a blast, a fire, a beast that ate them, whoever carried them off the map, magma.
+- In the replay of `S20-sp1-y6-attack` the raid went another way and took no body, so a blast was set off among the fallen on Spring 3 instead.

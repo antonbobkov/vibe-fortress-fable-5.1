@@ -1097,7 +1097,7 @@ export class SceneLayers {
     switch (brain.activity) {
       case 'thirst': return { pose: 'drink', face: this.waterBeside(readers, at) };
       case 'hunger': return { pose: 'eat', face: null };
-      case 'comfort': case 'wake': case 'feast': {
+      case 'comfort': case 'wake': case 'feast': case 'names': {
         const fire = this.hearthNear(readers, at);
         return fire === null ? null : { pose: 'warm', face: fire };
       }

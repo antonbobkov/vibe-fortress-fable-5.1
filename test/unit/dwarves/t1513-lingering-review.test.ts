@@ -33,7 +33,9 @@ function lost(w: TestWorld, x: number, y: number, z: number): EntityId {
 describe('review: the lingering', () => {
   it('a haunt walled up does not stand its dead in ground no one has seen, nor show it', () => {
     const w = new TestWorld({ seed: 'review-unseen', world: 'flat-test', embark: 'none' });
+    // Two of the living: the last dwarf of a hall has the lingerer beside it (T-1619).
     w.spawnDwarf({ at: w.index(4, 4, Z) });
+    w.spawnDwarf({ at: w.index(5, 4, Z) });
     const z = Z - 6;
     const at = w.index(30, 30, z);
     w.carve(at, TileKind.Floor);
@@ -53,7 +55,9 @@ describe('review: the lingering', () => {
 
   it('discovers nothing round where it stands', () => {
     const w = new TestWorld({ seed: 'review-shows', world: 'flat-test', embark: 'none' });
+    // Two of the living: the last dwarf of a hall has the lingerer beside it (T-1619).
     w.spawnDwarf({ at: w.index(4, 4, Z) });
+    w.spawnDwarf({ at: w.index(5, 4, Z) });
     lost(w, 30, 30, Z);
     const beside = w.index(31, 30, Z);
     w.game.map.setFlag(beside, TileFlag.Discovered, false);
@@ -65,7 +69,9 @@ describe('review: the lingering', () => {
 
   it('a wish granted stays the reason it goes, though a grave is dug the same day', () => {
     const w = new TestWorld({ seed: 'review-wish', world: 'flat-test', embark: 'none' });
+    // Two of the living: the last dwarf of a hall has the lingerer beside it (T-1619).
     w.spawnDwarf({ at: w.index(4, 4, Z) });
+    w.spawnDwarf({ at: w.index(5, 4, Z) });
     const dead = lost(w, 30, 30, Z);
     toHour(w, daylight(w)[1]);
     w.step(3);

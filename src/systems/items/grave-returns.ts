@@ -45,6 +45,12 @@ export class GraveReturns {
     return liesInChamber(this.core.host.map, b.centre, id, { entities: this.core.host.entities, tileOf: (i) => this.core.tileOf(i) });
   }
 
+  /** `items.inGrave(id)`: a good that lies in the chamber of the open barrow it is from. */
+  inGrave(id: EntityId): boolean {
+    const b = this.barrows()[this.core.get(id)?.graveOf ?? -1];
+    return b?.opened === true && this.inChamber(b, id);
+  }
+
   /** `items.returnable(id)`: a good of an open barrow that lies free outside its chamber. */
   returnable(id: EntityId): boolean {
     const it = this.core.get(id);

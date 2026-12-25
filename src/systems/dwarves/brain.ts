@@ -73,6 +73,8 @@ export interface BrainHost {
   activities: Activities;
   /** § Mourning: sets out to sit with a dead friend it has not sat with yet; whether it did. */
   visitGrave?(ctx: TickContext, id: EntityId, b: Brain, safeTarget: ((tile: TileIndex) => boolean) | undefined): boolean;
+  /** § The lingering: sets out for the lingerer whose wish waits for this dwarf; whether it did. */
+  sitWithLingerer?(ctx: TickContext, id: EntityId, b: Brain, safeTarget: ((tile: TileIndex) => boolean) | undefined): boolean;
   dayOff(id: EntityId): boolean;
   takeInterrupt(id: EntityId): boolean;
   dwarfIds(): EntityId[];
@@ -586,7 +588,7 @@ function shouldRestPatient(ctx: TickContext, id: EntityId): boolean {
   return !onDuty || !hasHostileInSight(ctx, id);
 }
 
-function hasHostileInSight(ctx: TickContext, id: EntityId): boolean {
+export function hasHostileInSight(ctx: TickContext, id: EntityId): boolean {
   return hostilesInSight(ctx, id, true).length > 0;
 }
 
@@ -863,6 +865,11 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
       return hostiles.length === 0 ? safeTarget
         : (tile: TileIndex): boolean => tile >= 0 && (safeTarget === undefined || safeTarget(tile)) && !inReachOf(ctx, hostiles, tile);
     };
+    // § The lingering (T-1616): a soldier that only trains leaves the yard for the hour a lingerer waits for it.
+    if (!sleepWindow && combat?.onlyTrains(id) === true && host.sitWithLingerer?.(ctx, id, b, safeTarget) === true) {
+      host.setCombatTarget(id, 0);
+      return;
+    }
     if (n !== undefined && (wants.length > 0 || sleepWindow)) {
       // T-1555: with a raid near, one that leaves for a need past its mark serves that one, and sits down to no talk on the way.
       const only = ordered && raid();

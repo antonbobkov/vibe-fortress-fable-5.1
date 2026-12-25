@@ -70,6 +70,8 @@ export interface HaulHost {
   holders?(): readonly EntityId[];
   /** A building's wants (its row's `wants`) and the tile its hauls are worked beside; null when it holds nothing. */
   holderWants?(id: EntityId): { readonly wants: readonly HolderWant[]; readonly tile: TileIndex } | null;
+  /** 10's `whimBed()`: the bed a wish waits for, filled before any other and with pieces of its stuffing alone; null or absent: none. */
+  wishedHolder?(): { readonly id: EntityId; readonly stuffing: number } | null;
   /** The nearest available items of any of these types (of these materials, when named), from a tile, nearest first (13 § Searching). */
   nearestOf?(types: readonly number[], from: TileIndex, count: number, materials?: readonly number[]): readonly EntityId[];
 }
@@ -85,6 +87,8 @@ export interface HolderWant {
   readonly materials?: readonly number[];
   readonly pool?: number;
   readonly units?: boolean;
+  /** The stuffing its items must have (the bed a wish waits for); absent: any. */
+  readonly stuffing?: number;
 }
 
 export function haulKey(itemId: EntityId): string {
@@ -1066,18 +1070,21 @@ export class Hauling {
    * met by the items it holds and those on their way gets a `haul_to_stockpile` job for the nearest
    * available item that answers it, worked from a tile beside the building. What is on its way is read
    * from the haul jobs (`data.holder`) only when an item could be sent, so a fortress with nothing to
-   * send reads no job list. Returns the jobs made.
+   * send reads no job list. The bed a wish waits for comes first and takes only pieces of its stuffing,
+   * also one that waits to be carried to another bed. Returns the jobs made.
    */
   private fillHolders(budget: number): number {
-    const holders = this.host.holders?.() ?? [];
+    let holders = this.host.holders?.() ?? [];
     if (holders.length === 0 || budget <= 0) return 0;
+    const wished = this.host.wishedHolder?.() ?? null;
+    if (wished !== null && holders.includes(wished.id)) holders = [wished.id, ...holders.filter((id) => id !== wished.id)];
     const core = this.core;
     const entities = core.host.entities;
     let coming: Map<EntityId, EntityId[]> | null = null;
     let made = 0;
     for (const id of holders) {
       if (made >= budget) break;
-      const spec = this.host.holderWants?.(id) ?? null;
+      const spec = this.wantsOf(id, wished);
       if (spec === null) continue;
       const held = (entities.get(id, C.Building)?.held ?? []).filter((it) => core.isItem(it));
       for (const want of spec.wants) {
@@ -1093,8 +1100,11 @@ export class Hauling {
         const onWay = sum(coming.get(id) ?? []);
         let short = want.count - have - onWay;
         if (short <= 0) continue;
-        for (const it of this.host.nearestOf?.(want.types, spec.tile, short + 4, want.materials) ?? []) {
+        // A want of one stuffing looks past the pieces of others.
+        const look = want.stuffing === undefined ? short + 4 : want.types.reduce((n, t) => n + core.counts.available(t), 0);
+        for (const it of this.host.nearestOf?.(want.types, spec.tile, look, want.materials) ?? []) {
           if (short <= 0 || made >= budget) break;
+          if (want.stuffing !== undefined && (!this.answersWant(want, it) || !this.freeFromHolder(it, id, coming))) continue;
           if (this.hasJob(it)) continue;
           this.host.jobs().create(haulKey(it), {
             type: 'haul_to_stockpile',
@@ -1115,10 +1125,29 @@ export class Hauling {
     return made;
   }
 
-  /** The item answers the want: one of its types, of one of its materials when it names them. */
+  /** The item answers the want: one of its types, of one of its materials and of its stuffing when it names them. */
   private answersWant(want: HolderWant, it: EntityId): boolean {
     const item = this.core.get(it);
-    return item !== undefined && want.types.includes(item.type) && (want.materials === undefined || want.materials.includes(item.material));
+    return item !== undefined && want.types.includes(item.type) && (want.materials === undefined || want.materials.includes(item.material)) &&
+      (want.stuffing === undefined || item.stuffing === want.stuffing);
+  }
+
+  /** What a building wants now: the bed a wish waits for wants pieces of the wish's stuffing. */
+  private wantsOf(id: EntityId, wished: { readonly id: EntityId; readonly stuffing: number } | null): { readonly wants: readonly HolderWant[]; readonly tile: TileIndex } | null {
+    const spec = this.host.holderWants?.(id) ?? null;
+    return spec === null || wished === null || wished.id !== id ? spec : { ...spec, wants: spec.wants.map((w) => ({ ...w, stuffing: wished.stuffing })) };
+  }
+
+  /** The item has no haul to another building in the way: one that nobody has taken up yet is called off. */
+  private freeFromHolder(it: EntityId, holder: EntityId, coming: Map<EntityId, EntityId[]>): boolean {
+    for (const [other, items] of coming) {
+      if (other === holder || !items.includes(it)) continue;
+      const job = this.host.jobsView()?.byKey(haulKey(it));
+      if (job === undefined || (job.state !== 'open' && job.state !== 'blocked')) return false;
+      this.host.jobs().cancel(job.id, 'target_invalid');
+      coming.set(other, items.filter((i) => i !== it));
+    }
+    return true;
   }
 
   /** The items on their way to each building that holds items: 13's haul jobs with `data.holder`. */
@@ -1555,13 +1584,14 @@ export class Hauling {
   /**
    * 13 § Buildings that want items: on delivery the item is held by the building (`Building.held`),
    * flagged `installed`, while the building stands built and still wants it; otherwise it lies where it
-   * was brought and finds another home.
+   * was brought and finds another home. A piece of the stuffing a wish waits for takes the place of what the bed
+   * held for the same want, which drops on the tile.
    */
   private hold(holder: EntityId, id: EntityId): void {
     const core = this.core;
     const entities = core.host.entities;
     const b = entities.get(holder, C.Building);
-    const spec = this.host.holderWants?.(holder) ?? null;
+    const spec = this.wantsOf(holder, this.host.wishedHolder?.() ?? null);
     const held = (b?.held ?? []).filter((it) => core.isItem(it));
     const want = spec?.wants.find((w) => this.answersWant(w, id));
     const group = want === undefined ? [] : want.pool === undefined ? [want] : (spec?.wants ?? []).filter((w) => w.pool === want.pool);
@@ -1572,7 +1602,9 @@ export class Hauling {
       return;
     }
     core.install(id);
-    entities.add(holder, C.Building, { ...b, held: [...held, id] });
+    const out = want.stuffing === undefined ? [] : held.filter((it) => want.types.includes(core.get(it)?.type ?? -1));
+    entities.add(holder, C.Building, { ...b, held: [...held.filter((it) => !out.includes(it)), id] });
+    for (const it of out) core.uninstall(it, b.origin);
   }
 
   /** A haul job ended (done or cancelled): its slot and any incoming-container mark are released. */

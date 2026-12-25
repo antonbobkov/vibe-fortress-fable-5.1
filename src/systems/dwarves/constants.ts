@@ -135,6 +135,10 @@ export const GRAVE_VISIT_TICKS = 50;
 export const GRAVE_DAYLIGHT_HOURS = 2;
 /** `10` § Mourning: the names the Night of Names' line tells, the latest first. */
 export const NAMES_READ = 3;
+/** `10` § Mourning, The Night of Names: how far round the hearth, in its sight, the hall gathers where its own tiles are full (*unmeasured*). */
+export const NAMES_RADIUS = 4;
+/** `10` § Mourning, The Night of Names: ticks the reading waits for a reader on the way, from the sunset (*unmeasured*). */
+export const NAMES_WAIT_TICKS = 150;
 /** `10` § Mourning: names from which the reading "took a while". */
 export const NAMES_LONG = 10;
 /** `10` § The lingering: the most dead that linger at once; the others wait (the price never passes `unburied_dead`'s). */
@@ -145,6 +149,8 @@ export const LINGER_SEE_RADIUS = 8;
 export const HAUNT_SHIFT = 3;
 /** `10` § The lingering, habits: the nights a lingerer keeps its habit, a season. */
 export const LINGER_HABIT_DAYS = 28;
+/** `10` § The lingering, The line of the week: days the log is silent of the dead before it speaks of one again (*unmeasured*). */
+export const LINGER_LINE_DAYS = 7;
 /** `10` § The lingering, habits: how far a lingerer reaches for a loose thing, a mug or a door (*unmeasured*). */
 export const HABIT_RADIUS = 6;
 /** `10` § The lingering, habits: how near a dwarf sits for company, or sleeps in its room. */

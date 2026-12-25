@@ -159,6 +159,11 @@ export class BurialStore {
       // Raised, risen, burnt or eaten on its way to a coffin: no body, no burial job.
       if (this.assignments.has(itemId)) this.release(itemId, ctx);
       this.dropOrder(itemId);
+    } else if (event.type === 'ItemCrafted') {
+      // A slab made to order bears its name already (12): the log says so as for one cut into a blank slab (T-1617).
+      const itemId = event['itemId'] as EntityId;
+      const dead = this.dead.get(this.item(itemId)?.memorialDwarfId ?? 0);
+      if (dead !== undefined && !dead.buried) ctx.emit({ type: 'SlabNamed', itemId, dwarfId: dead.id, name: dead.name, where: 'stock', byId: event['crafterId'] });
     } else if (event.type === 'BuildingCompleted') {
       const id = event['id'] as EntityId;
       if (this.buildings.typeIdOf(id) === 'memorial_slab') this.layToRest(id, ctx);

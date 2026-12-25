@@ -1,6 +1,8 @@
 # T-1618 — "Allow" on gold rings in Stocks robs two graves, months later and without a warning
 
-**Source:** [play-test 41](../../reports/audits/2026-12-25-playtest-41.md), finding 3 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 41](../../../reports/audits/2026-12-25-playtest-41.md), finding 3 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

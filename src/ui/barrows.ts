@@ -7,13 +7,16 @@
 import { C } from '@core/components';
 import type { Command } from '@core/commands';
 import type { ReaderSet } from '@core/readers';
+import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
 import { barrowsOpenedBy } from '@systems/terrain/barrow-cuts';
 import type { TerrainReader } from '@systems/terrain/reader';
 import { BANDIT_REPUTATION_LIMIT, RESTLESS_LEASH, WIGHT_REACH_DAY, WIGHT_REACH_NIGHT } from '@systems/threats/constants';
 import type { ThreatsReader } from '@systems/threats/reader';
+import type { ItemsReader } from '@systems/items';
 import type { TradeReader } from '@systems/trade';
 import { BARROW_AMENDS, BARROW_REP, CARAVAN_BAN_REP, REPUTATION_MIN } from '@systems/trade/constants';
+import { capitalize, itemPlace, materialItemName, withArticle, type MessageEnv } from './messages';
 import type { Strings } from './strings';
 
 type Params = Record<string, string | number>;
@@ -89,6 +92,49 @@ export function barrowDialog(readers: ReaderSet, strings: Strings, n: number): P
   };
 }
 
+/**
+ * `c_grave_good`'s figures (T-1618): what letting a good out of its open barrow brings: the amends taken back
+ * when they were given (20 § Reputation effects), and its keeper up again.
+ */
+export function graveGoodDialog(readers: ReaderSet, strings: Strings, registry: Registry, id: EntityId): Params {
+  const barrow = readers.entities.get(id, C.Item)?.graveOf ?? -1;
+  const seen = terrainOf(readers)?.barrows()[barrow];
+  const now = standingOf(readers);
+  const then = seen?.quiet === true && seen.amends === 'given' ? Math.max(REPUTATION_MIN, now - BARROW_AMENDS) : now;
+  return {
+    ...(placeOf(readers, barrow) ?? { x: 0, y: 0, z: 0 }), good: goodName({ readers, registry, strings }, id),
+    cost: then === now ? '' : ` ${strings.get('ui.barrow.good_costs', { cost: now - then, now, then })}`,
+    keeper: barrowKept(readers, barrow) ? ` ${strings.get('ui.barrow.good_keeper')}` : '',
+  };
+}
+
+/** A grave good as a sentence names it: "gold ring". */
+function goodName(env: MessageEnv, id: EntityId): string {
+  const items = env.readers.has('13') ? env.readers.of<ItemsReader>('13') : null;
+  const it = items?.get(id);
+  if (items === null || it === undefined) return '';
+  return materialItemName(env.registry.table<{ id: string; name: string }>('materials').byIndex(it.material)?.name ?? '', items.def(it.type) ?? { name: '' }).toLowerCase();
+}
+
+/**
+ * What a barrow robbed again lacks (T-1618): the first of its goods that is not in it, named with where it lies
+ * now, and whether the others are more; '' when there is nothing left of them to name.
+ */
+function missingGood(env: MessageEnv, barrow: number): string {
+  const { readers, strings } = env;
+  if (!readers.has('13')) return '';
+  const items = readers.of<ItemsReader>('13');
+  const away = (terrainOf(readers)?.barrows()[barrow]?.laid ?? []).filter((id) => !items.inGrave(id));
+  const first = away.find((id) => items.returnable(id)) ?? away.find((id) => readers.entities.alive(id));
+  if (first === undefined) return away.length === 0 ? '' : ` ${strings.get('announce.barrow.good_gone')}`;
+  const good = withArticle(strings, goodName(env, first));
+  const more = away.length > 1 ? ` ${strings.get('announce.barrow.good_more', { n: away.length - 1 })}` : '';
+  const said = items.returnable(first)
+    ? strings.get('announce.barrow.good_lies', { good: capitalize(good), place: itemPlace(env, items.tileOf(first)) })
+    : strings.get('announce.barrow.good_taken', { good: capitalize(good) });
+  return ` ${said}${more}`;
+}
+
 /** The designation's status line for a grave the player has been warned of before. */
 export function barrowNotice(strings: Strings): string {
   return strings.get('ui.designate.barrow', { cost: -BARROW_REP });
@@ -111,19 +157,20 @@ export function toldByBarrow(reason: unknown): boolean {
  * standing before and after when this changed it. A line is made once its tick's systems are done, so
  * the standing is read from 20's log.
  */
-export function barrowLineParams(readers: ReaderSet, strings: Strings, type: string, barrow: number, tick: number): Params | null {
+export function barrowLineParams(readers: ReaderSet, strings: Strings, registry: Registry, type: string, barrow: number, tick: number): Params | null {
   const at = placeOf(readers, barrow);
   if (at === null) return null;
   const line = LINES[type];
   if (line === undefined) return at;
   const entries = readers.has('20') ? readers.of<TradeReader>('20').reputationLog('hillfolk') : [];
-  const last = entries[entries.length - 1];
-  const now = standingOf(readers);
-  const changed = last !== undefined && last.reason === line.reason && tick - last.tick <= 1;
+  // Several barrows may be robbed in one hour: this one's own entry, and the standing as it stood after it (T-1621).
+  const own = entries.map((e) => e.reason === line.reason && e.barrow === barrow && tick - e.tick <= 1).lastIndexOf(true);
+  const now = entries.slice(own + 1).reduce((standing, e) => standing - e.delta, standingOf(readers));
   return {
     ...at,
+    ...(type === 'BarrowDisturbed' ? { good: missingGood({ readers, strings, registry }, barrow) } : {}),
     keeper: barrowKept(readers, barrow) ? ` ${strings.get(line.keeper)}` : '',
-    standing: changed ? ` ${strings.get('announce.barrow.standing', { was: now - last.delta, now })}` : '',
+    standing: own < 0 ? '' : ` ${strings.get('announce.barrow.standing', { was: now - (entries[own]?.delta ?? 0), now })}`,
   };
 }
 

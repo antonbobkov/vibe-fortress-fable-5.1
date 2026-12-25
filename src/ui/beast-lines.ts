@@ -25,7 +25,7 @@ export const BEAST_PURPOSE = 'beast';
 
 /** A great beast by its species' name: "hill giant". */
 export function beastName(registry: Registry, species: string): string {
-  return (registry.table<{ id: string; name: string }>('creatures').byId(species)?.name ?? species.replace(/_/g, ' ')).toLowerCase();
+  return registry.table<{ id: string; name: string }>('creatures').byId(species)?.name ?? species.replace(/_/g, ' ');
 }
 
 /** The beast's own record of a party of one; undefined for every other party or before it is on the map. */
@@ -57,7 +57,7 @@ export function beastTookText(strings: Strings, registry: Registry, took: readon
 
 function pluralSpecies(registry: Registry, id: string): string {
   const row = registry.table<{ id: string; name: string; plural?: string }>('creatures').byId(id);
-  return row?.plural ?? `${(row?.name ?? id).toLowerCase()}s`;
+  return row?.plural ?? `${row?.name ?? id}s`;
 }
 
 /** A line of the Threats panel, how far in it stands and its colour. */

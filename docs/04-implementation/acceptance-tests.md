@@ -257,7 +257,8 @@ Invalid hospital supplies and zone values, including non-finite numbers, reject 
 | `mem_wake` | a burial by day of a dwarf with two friends, one critically thirsty; one `gregarious` dwarf and one not | at sunset `WakeHeld { came: 2 }`; the two finish a sit with `kept_the_wake`; the others do not |
 | `mem_visit` | a friend with no work, and `friend_died` with 300 hours left | an hour beside the coffin, `SatWithTheDead`, 150 hours left, another death's grief unchanged; no second visit |
 | `mem_ancestors` | a tomb with five occupied coffins, bare, then scored grand | no `ancestors_near`; then +2 for everyone |
-| `mem_names` | four remembered dwarves at the last sunset of autumn; the same with none | `NamesRead { count: 4 }` and `night_of_names`; no event |
+| `mem_names` | four remembered dwarves on the last evening of autumn; the same with none | `NamesRead { count: 4 }` and `night_of_names`; no event |
+| `mem_names_hall` | two remembered dwarves and one that lingers on the last evening of autumn, under a calm alert; the same under a watchful one | the Thane and the others stand round the hearth, each on a tile of its own, when the names are read within the hour, and `unread` has the lingerer; read at the sunset, and nobody walks |
 | `mo_grief` | a friend dies; buried within a day | `friend_died` −15 halving every ~4.7 days; `buried_friend` +8 |
 
 ## 16 Combat
