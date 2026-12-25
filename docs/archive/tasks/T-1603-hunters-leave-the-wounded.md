@@ -1,6 +1,8 @@
 # T-1603 — Hunters go home and leave a wounded comrade in the snow
 
-**Source:** [T-1597](../archive/tasks/T-1597-one-archer-takes-every-arrow.md), its replay of a play-test 39 save · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [T-1597](T-1597-one-archer-takes-every-arrow.md), its replay of a play-test 39 save · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -31,16 +33,16 @@ The squad stands by him, and he goes to meet the medic.
 
 ## Figures
 
-The order to kill all four wolves of `A12-wolves`, 3,500 ticks, from 20 starts (the save played on 0 to 450 ticks first); dead dwarves in all, and in brackets those not of the squad.
+The order to kill all four wolves of `A12-wolves`, 3,500 ticks, from 20 starts (the save played on 0 to 450 ticks first), on the final code with the hunting party's changed wait (T-1599). Dead dwarves in all, and in brackets those not of the squad.
 
-| Rule | Dead |
-|---|---|
-| before | 47 (4) |
-| stand by and carry only | 43 (2) |
-| and go to meet the medic | 32 (2) |
-| and lie still when she is near (kept) | 29 (2) |
+| Save, starts | Without the rule | With it |
+|---|---|---|
+| `A12-wolves`, 20 | 55 (3) | 36 (1) |
+| `A14-revenge`, 10 | 22 (0) | 17 (0) |
 
-- The two outside the squad were not on their way to a wounded hunter: a medic was butchering the first wolf among the others, and a hauler was on her way back from the hunting ground.
-- 17 of the 29 died within 350 ticks of the wound, several serious cuts at once. No medic can be in time for those.
-- `A14-revenge`, 10 starts: 20 dead before and 20 after, no gain. There too the dead had several serious wounds.
+- The save itself, unshifted, now ends with nobody dead, with the rule and without: the changed wait already does that.
+- The one outside the squad was a hauler on her way back from the hunting ground, not on her way to a wounded hunter.
+- The parts, measured on `A12-wolves` before that change of the wait: without 47, stand by and carry only 43, and go to meet the medic 32, and lie still when she is near 29.
+- In that run 17 of the 29 died within 350 ticks of the wound, several serious cuts at once. No medic can be in time for those.
 - When a wolf is in his sight his comrades fight it while he walks on, so he can be a dozen tiles ahead of them.
+- `pp_defence` (m8) passes.
