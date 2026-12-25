@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deepholm Daily Dec 24</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#f6f3ee;--fg:#211d18;--mute:#6b6257;--card:#fffdf9;--line:#e2dbd0;--accent:#9a4b16;--ok:#2f6b3a;--warn:#8a5a00;--ask:#2c4f86;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#15130f;--fg:#ece6dc;--mute:#a59b8d;--card:#1e1b16;--line:#352f27;--accent:#e08a4a;--ok:#7cc48a;--warn:#e0b45a;--ask:#8fb3ef;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 Inter,system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+h1{font:600 26px/1.2 "IBM Plex Mono",monospace;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 24px;max-width:68ch}
+h2{font:600 13px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:34px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+ul{padding-left:20px;margin:0;max-width:72ch}li{margin:6px 0}
+a{color:var(--accent)}
+.tag{font:600 11px "IBM Plex Mono",monospace;padding:1px 6px;border-radius:3px;border:1px solid currentColor;margin-right:6px;white-space:nowrap}
+.fix{color:var(--warn)}.keep{color:var(--ok)}.ask{color:var(--ask)}
+figure{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}
+figure img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:3px;background:#000}
+figcaption{color:var(--mute);font-size:13.5px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:0 16px}
+code{font:13px "IBM Plex Mono",monospace;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:0 4px;overflow-wrap:anywhere}
+figure img{cursor:zoom-in}
+#lb{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+#lb[hidden]{display:none}
+#lb img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+</style>
+<script>
+/* Lightbox: click any picture or clip to see it full screen; click, Esc or Back closes. Kept in <head> so it is copied with the head. */
+document.addEventListener('click',function(e){
+  var lb=document.getElementById('lb');
+  if(lb&&!lb.hidden&&lb.contains(e.target)){lb.hidden=true;if(document.fullscreenElement)document.exitFullscreen().catch(function(){});return}
+  var i=e.target.closest&&e.target.closest('figure img');if(!i)return;
+  if(!lb){lb=document.createElement('div');lb.id='lb';lb.hidden=true;lb.appendChild(document.createElement('img'));document.body.appendChild(lb)}
+  lb.firstChild.src=i.src;lb.firstChild.alt=i.alt;lb.hidden=false;
+  if(lb.requestFullscreen)lb.requestFullscreen().catch(function(){});
+});
+document.addEventListener('keydown',function(e){var lb=document.getElementById('lb');if(e.key==='Escape'&&lb)lb.hidden=true});
+document.addEventListener('fullscreenchange',function(){var lb=document.getElementById('lb');if(lb&&!document.fullscreenElement)lb.hidden=true});
+</script>
+</head>
+<body>
+<main>
+<h1>Deepholm daily · 24 Dec</h1>
+<p class="sub">A big day: your monsters are in the game, the picks you made this morning are built, and so is artifacts and inspiration. Click any picture to see it full screen.</p>
+
+<h2>1 · More monsters</h2>
+<p>Built from your design. Animals now have habits, and each region has its own set. Great beasts are rare visitors: you are warned days ahead, each wants something, and each leaves if nobody fights it.</p>
+<figure><img src="clip-dawn-troll.png" alt="Clip: at sunrise a troll in a snowy yard turns to stone beside the soldiers fighting it"><figcaption>Not staged: a dawn troll came by itself. The Thane and three soldiers held it in a fight all night, and at sunrise it turned to stone. Nobody died (clip).</figcaption></figure>
+<figure><img src="animals.webp" alt="Twenty-two new animals, from the rat to the cave cricket"><figcaption>The twenty-two new animals.</figcaption></figure>
+<ul>
+<li><b>Habits.</b> Rats get into the larder, magpies steal small shiny things, aurochs stampede, beavers dam the brook, wargs hunt your dwarves, and monkeys come in by unlocked doors.</li>
+<li><b>Quiet regions.</b> Where the peril is 0, no raid and no great beast comes.</li>
+<li><b>Goblins.</b> The gloam are now called goblins.</li>
+</ul>
+<div class="grid">
+<figure><img src="clip-giant.png" alt="Clip: a hill giant walks through a farm yard"><figcaption>The hill giant comes for the food you left outdoors (clip).</figcaption></figure>
+<figure><img src="clip-old-root.png" alt="Clip: a walking tree picks logs out of a wood stockpile"><figcaption>Old root gathers up the logs you left outdoors (clip, staged).</figcaption></figure>
+<figure><img src="clip-roc.png" alt="Clip: a huge eagle carries off a goat"><figcaption>The roc takes a goat (clip, staged).</figcaption></figure>
+<figure><img src="clip-black-hound.png" alt="Clip: a black hound sits before a shut gate at night"><figcaption>The black hound cannot get in to the dwarf it has named (clip, staged).</figcaption></figure>
+<figure><img src="clip-rime-wyrm.png" alt="Clip: four soldiers fight a pale blue wyrm beside a frozen pool"><figcaption>The Thane and three more drive off the rime wyrm (clip, staged).</figcaption></figure>
+<figure><img src="bestiary.webp" alt="The bestiary: a list of animals with their temper and the year each was first seen"><figcaption>The bestiary fills in as your hall sees and learns.</figcaption></figure>
+</div>
+<figure><img src="beasts.webp" alt="Eight great beasts, and the troll as a statue and as a heap of stones"><figcaption>All eight great beasts. The last two pictures are the dawn troll, turned to stone.</figcaption></figure>
+<ul>
+<li><b>Each beast has its own answer.</b> A roof keeps off the roc, fire beats the rime wyrm, sunrise ends the dawn troll, and a shut door saves the dwarf the black hound has named.</li>
+<li><b>Fighting them costs.</b> Five soldiers in plain iron lose two or three of their number. In steel, one or none.</li>
+<li><b>Before you embark,</b> the site screen now says who comes there.</li>
+</ul>
+
+<h2>2 · Your picks, built</h2>
+<ul>
+<li><b>Embark.</b> Skills and items stay in place, and what you have not chosen is grey.</li>
+<li><b>Sieges with no way in</b> now wreck and burn what you left outside.</li>
+<li><b>Looks.</b> Zone colours, items on grass, hunting wolves, tombs, risen dwarves and the artifact's gold rim are as you chose.</li>
+</ul>
+<div class="grid">
+<figure><img src="clip-siege-yard.png" alt="Clip: goblins burn a log pile outside a shut hall"><figcaption>The hall is shut, so the goblins burn the yard (clip).</figcaption></figure>
+<figure><img src="embark.webp" alt="The embark screen with unchosen skills in grey"><figcaption>The embark screen.</figcaption></figure>
+</div>
+
+<h2>3 · Artifacts and inspiration</h2>
+<p>A few items now have a name, a strength and traits of their own. You can get one in four ways: from a sealed vault, from a ruin, from a raid's captain, or from one of your own masters.</p>
+<div class="grid">
+<figure><img src="clip-vault-opens.png" alt="Clip: miners dig into a purple vault full of treasure"><figcaption>A miner breaks into a vault. The star marks the artifact (clip).</figcaption></figure>
+<figure><img src="clip-idea-to-piece.png" alt="Clip: a dwarf at a forge has an idea and makes a named piece"><figcaption>An idea, the work at the forge, and the finished piece (clip).</figcaption></figure>
+</div>
+<ul>
+<li><b>Inspiration.</b> Now and then a master has an idea for one named piece. Its page shows what it will do and what it takes. You say yes, no or not now.</li>
+<li><b>Bearers.</b> You choose who carries an artifact. The list shows what each dwarf would gain or lose by it.</li>
+</ul>
+<div class="grid">
+<figure><img src="idea-page.webp" alt="The page of an idea: Stormfell, a bronze great axe, with what it takes and what is missing"><figcaption>An idea's page. It says how to get each thing that is missing.</figcaption></figure>
+<figure><img src="choose-bearer.webp" alt="The list of bearers with the change in damage for each"><figcaption>Who shall bear Stormfell? For Thorgrim it would be a loss.</figcaption></figure>
+</div>
+<ul>
+<li><b>Captains.</b> Some raids are led by a captain with a named piece. You are told a day ahead what it does. Kill the captain and it is yours.</li>
+<li><b>Traits.</b> There are over thirty. Some help everyone near the bearer; some come with a price.</li>
+<li><b>Strongroom.</b> A stockpile set to artifacts only now draws them to it. A thief can still rob it.</li>
+</ul>
+<div class="grid">
+<figure><img src="captain.webp" alt="A gloam captain's card: he carries Grubhand, an iron mace"><figcaption>A captain and his named mace.</figcaption></figure>
+<figure><img src="clip-last-stand.png" alt="Clip: armoured dwarves fight a raid; one keeps standing"><figcaption>"Last stand": its bearer fights on when he should have fallen (clip, staged).</figcaption></figure>
+</div>
+
+<h2>4 · Artifacts and the dead, played together</h2>
+<p>An agent played one fort for three years with both in it. They work well together and do not interrupt too much; most of the log is raids. The ghosts are still the best part. Artifacts matter a little less than we would like: one changed every fight, another was only a number.</p>
+<div class="grid">
+<figure><img src="thane-ghost.webp" alt="The card of a ghost: Dain Pinehammer, whose wish is that the hall kills a gloam captain"><figcaption>A captain with a named helm killed the Thane. His ghost's wish: "The hall kills a gloam captain."</figcaption></figure>
+<figure><img src="clip-barrow-in-the-tomb.png" alt="Clip: a barrow's keeper comes out into a tomb and is fought by soldiers"><figcaption>The barrow opened into the hall's own tomb. Seven dwarves killed its keeper, and none was lost (clip).</figcaption></figure>
+<figure><img src="clip-mist-fight.png" alt="Clip: soldiers meet the drowned on a misty shore"><figcaption>Soldiers meet the drowned on the shore (clip).</figcaption></figure>
+<figure><img src="clip-vault-blast.png" alt="Clip: an explosion opens a purple vault"><figcaption>Three kegs of powder open a vault (clip; the kegs were placed for the test).</figcaption></figure>
+</div>
+<ul>
+<li><b>Mist nights.</b> On one night in four nothing came, because the drowned stood shut in behind trees. Now they come on about 95% of the nights, and still kill few: 0 to 0.1 dwarves a year in the test forts.</li>
+</ul>
+
+<h2>5 · Better today</h2>
+<ul>
+<li><b>Warnings.</b> The game warns you before the drink runs out, and names the dwarves you are about to shut outside.</li>
+<li><b>The wounded.</b> Rescuers now carry the fallen to bed. Fewer bled to death in the long test games.</li>
+<li><b>Raids.</b> Hungry dwarves eat indoors, and go around the raiders.</li>
+<li><b>Trade.</b> All your trades in one visit now count together, so a good customer wins a people over sooner. The trade screen says by how much.</li>
+<li><b>Taming.</b> A caged animal is tamed at its cage and steps out there.</li>
+<li><b>The first winter.</b> The Thane now wishes for something a young fort can make, and the log says how. You may also call a midwinter feast. It uses up drink and meals you would live on. A great one brings more newcomers in spring, and a poor one is worse than none.</li>
+</ul>
+<div class="grid">
+<figure><img src="feast.webp" alt="The page of the midwinter feast: what it takes, what is short, and what would be left"><figcaption>The feast's page: eleven seats short, ten days to go.</figcaption></figure>
+</div>
+<p>We played four more forts. The new embark screen, the warnings and the wrecked yard came out well. Two bad faults turned up: the alarm did not say that a hall was still open somewhere, and a caravan could not trade at a rebuilt depot.</p>
+<p>Both are fixed. We also found that raiders gave up on any hall with a room dug under its hearth. They no longer do, so such halls will see harder raids.</p>
+<p>Tonight we met all five of the last beasts in a third play-test. They are truly different visits, and the warnings read well. One bad fault: a beast does not strike back at a dwarf in a doorway, so two soldiers in a gate killed the black hound unhurt. We are fixing that now.</p>
+
+<h2>6 · Harder raids, tried out</h2>
+<p>Raids now arrive together. At the hardest peril your orders decide it: the same 25 raiders killed 17 of 18 dwarves with no orders, and one with the best.</p>
+<div class="grid">
+<figure><img src="clip-horde-comes-together.png" alt="Clip: a crowd of raiders crosses the snow"><figcaption>The horde comes on together (clip).</figcaption></figure>
+<figure><img src="clip-jorunn-shoots-skarde.png" alt="Clip: raiders fight in a passage while a dwarf shoots from the hearth"><figcaption>Jorunn shoots from the hearth. See the fun bits (clip).</figcaption></figure>
+</div>
+
+<h2>7 · Fun bits</h2>
+<ul>
+<li><span class="tag keep">keep</span>Jorunn held her shot for a friend, then for a dog, and then did not hold it. "Skarde Bronzebrook has been killed by Jorunn Coalstone."</li>
+<li><span class="tag keep">keep</span>With one dwarf left alive, twenty raiders chased a chicken round the hearth for hours.</li>
+<li><span class="tag keep">keep</span>The hall's best shot would not fire at a captain, because a cat stood in the way.</li>
+<li><span class="tag keep">keep</span>Raiders carry off your dead, so a ghost can have no body to bury. A name on a slab will do.</li>
+<li><span class="tag keep">keep</span>An idea given up: "It was a good one."</li>
+<li><span class="tag fix">fix</span>Raiders "escaped with skull corpses". They were two of our own dead. The game now says whose. Fixed.</li>
+<li><span class="tag keep">keep</span>Goblins tunnelled into the dining hall, and their own blaster went off there.</li>
+<li><span class="tag keep">keep</span>The hill giant took a sheep, a goat, 20 meals and 40 ale, then fell asleep in the field.</li>
+</ul>
+
+<h2>8 · Questions for you</h2>
+<ol>
+<li><span class="tag ask">decide</span><b>The looks of the monsters.</b> The pictures and panels are built with the picks marked on this page. Are they right? <a href="designs/2026-12-24-more-monsters-mockups.html">Mock-ups</a></li>
+<li><span class="tag ask">decide</span><b>A traveller snowed in?</b> For a later winter: a stranger at your door whom you feed until spring. He pays with a tale, a map mark, or himself. We suggest yes.</li>
+</ol>
+</main>
+</body>
+</html>
