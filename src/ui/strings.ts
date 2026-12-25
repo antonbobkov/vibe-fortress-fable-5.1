@@ -2431,7 +2431,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.slab.cut.waiting': 'It waits until the slab lies free.',
   'ui.slab.cut.walks': 'It waits until the bones lie still.',
   'ui.slab.name_caption': 'cut a name',
-  'ui.slab.name_help': 'An engraver cuts the name of a dead dwarf with no coffin and no whole body. The slab then gives that dwarf rest.',
+  'ui.slab.name_help': 'A dwarf with the crafts labor cuts the name of a dead dwarf with no coffin and no whole body. The slab then gives that dwarf rest.',
   'ui.slab.withdraw_caption': 'do not cut it',
   'ui.slab.withdraw_help': 'Withdraws the order. The slab stays blank.',
   'ui.slab.look.name': '[b] cut a name',
