@@ -11,7 +11,9 @@ import type { ReaderSetLike, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemFilter } from '@systems/items/search';
 import type { ItemsReader } from '@systems/items/reader';
+import { weightUnits } from '@systems/items/value';
 import { revived } from './away';
+import type { LostThing } from './grudge-things';
 import type { HeldGood } from './holds';
 
 const EMPTY_CAGE = (registry: Registry): ItemFilter => ({ type: registry.table('items').index('cage'), unoccupied: true });
@@ -72,4 +74,31 @@ export function layNew(ctx: TickContext, rows: readonly CrossingRow[], firstSlot
     // Its maker and its wear come with it. Whoever had it there, it is nobody's here.
     if (id !== 0) ctx.world.services.items?.cameBack?.(id, now);
   }
+}
+
+/** A dwarf's body, and a beast in its cage, on somebody's back: as the fight counts them (`app/pocket-party.ts`). */
+const BODY_LOAD = 10;
+const CAGE_LOAD = 3;
+
+const weightOf = (registry: Registry, type: string): number => weightUnits(registry.table<{ id: string; weight: string }>('items').byId(type)?.weight ?? 'light');
+
+/** What the goods they brought weigh. */
+export const takingsWeight = (registry: Registry, takings: readonly PocketTaking[]): number =>
+  takings.reduce((sum, t) => sum + (t.what === 'animal' ? CAGE_LOAD : weightOf(registry, t.good)) * t.count, 0);
+
+/**
+ * The keys of the hall's own things that a party which only stole out of a place brings, with `room` to spare: its dead
+ * and its artifacts first, then the dearest. One thing always: who saw it lie there did not leave it. An animal walks.
+ */
+export function oursToTake(registry: Registry, lost: readonly { readonly key: string; readonly thing: LostThing }[], room: number): string[] {
+  const first = (t: LostThing): number => (t.kind === 'body' || t.kind === 'artifact' ? 1 : 0);
+  let left = room;
+  const keys: string[] = [];
+  for (const { key, thing } of [...lost].sort((a, b) => first(b.thing) - first(a.thing) || b.thing.worth - a.thing.worth)) {
+    const weight = thing.kind === 'animal' ? 0 : thing.kind === 'body' ? BODY_LOAD : weightOf(registry, thing.type) * thing.count;
+    if (weight > left && keys.length > 0) continue;
+    left -= weight;
+    keys.push(key);
+  }
+  return keys;
 }

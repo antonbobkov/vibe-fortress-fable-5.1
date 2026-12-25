@@ -280,6 +280,7 @@ What the hall has learned of the beasts, kept a species and for good. It is told
 - `animals.nests()` — each nest tree with how many of its things still lie there (§ Habits, *A nest*)
 - `animals.dams()` — each tile of the beavers' dams, the wall on the bed and the floor on it, with whether its row is shut from bank to bank (§ Habits, works_terrain)
 - `animals.bestiary()` — `{ species, place, seen, killed, caged, tamed, given }[]`: each kind the bestiary lists, `place` one of `surface`, `vermin`, `cavern`, `great`, and `seen` the tick or null (§ Bestiary)
+- `animals.heralded(now)` — whether ravens gather for a battle that is coming; 27 lets no raid of the hall's go then
 - `animals.isVermin(species)`, `animals.verminCount()`, `animals.looseFood()` — § Vermin: whether it is vermin, how many live in the hall, and the units of loose food
 
 ### Commands

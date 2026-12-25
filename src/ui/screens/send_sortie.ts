@@ -469,11 +469,11 @@ export class SendSortieScreen implements Screen {
     row += wrapLabel(s, col + 2, row, strings.get('ui.send_sortie.room_means', { middling: Math.floor(check.room / 3), heavy: Math.floor(check.room / 10) }), { fg: t.dim, width: cols - 2, keys: false });
     // What the rock holds is the rare part of a cave: say that it takes a miner, in the alert colour where the order asks for it.
     const { hands } = this.draft;
-    const inRock = hands.miner === null ? (this.draft.place.goods ?? []).filter((g) => g.on === 'rock') : [];
+    const inRock = hands.miner === null || order.way === 'sneak' ? (this.draft.place.goods ?? []).filter((g) => g.on === 'rock') : [];
     if (inRock.length > 0) {
       const wanted = inRock.some((g) => order.first.some((id) => id === g.material || id === g.good));
       const goods = listText(strings, inRock.map((g) => placeGoodText(strings, this.host.registry, g, this.draft.place.known === 'scouted')), 'and');
-      row += wrapLabel(s, col + 2, row, strings.get('ui.send_sortie.no_miner', { goods }), { fg: wanted ? t.alert : t.dim, width: cols - 2, keys: false });
+      row += wrapLabel(s, col + 2, row, strings.get(order.way === 'sneak' ? 'ui.send_sortie.no_digging' : 'ui.send_sortie.no_miner', { goods }), { fg: wanted ? t.alert : t.dim, width: cols - 2, keys: false });
     }
     wrapLabel(s, col, row + 1, strings.get('ui.send_sortie.no_calling_back'), { fg: t.dim, width: cols, keys: false });
   }

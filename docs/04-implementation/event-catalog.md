@@ -313,14 +313,14 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `VerminSeen` | `species, count, loose` | 08 (§ Vermin: the first of a season) | ui |
 | `VerminKilled` | `species, by[, gift]` | 08 (§ Vermin; `gift`: the pet's dwarf, on whose bed it lies) | 15 |
 | `BestiaryEntry` | `species, what[, whole]` | 08 (§ Bestiary; `what`: `seen`, `killed`, `caged`, `tamed` or `given`; `whole`: every surface species of the region is now known) | 24 (Legend) |
-| `PlaceLearned` | `place, kind, known, from[, civ]` | 27 (`place`: its key, `<kind>:<region>`; `known`: `rumoured`, `known` or `scouted`; `from`: `traders`, with their `civ`, or `scouts`; § What the hall knows) | ui |
+| `PlaceLearned` | `place, kind, known, from[, civ][, said]` | 27 (`said`: the good the hall lacks that it was told for, an id of `RARE_GOODS`; `place`: its key, `<kind>:<region>`; `known`: `rumoured`, `known` or `scouted`; `from`: `traders`, with their `civ`, or `scouts`; § What the hall knows) | ui |
 | `SortieMustering` | `sortieId, place, way, members, hands, beasts` | 27 (a raid of the hall's is ordered; `way`: `storm`, `sneak` or `scout`; § The muster) | ui |
 | `SortieCancelled` | `sortieId, place, why` | 27 (`why`: `player`, `too_few`, `threat`, `short_supplies` or `no_way`) | ui |
 | `SortieLeft` | `sortieId, place, way, dwarves, beasts, dueTick` | 27 (they step off the map; § The road) | ui |
 | `SortieRunner` | `sortieId, dwarfId, place, outcome, hurt, dead` | 27 (one comes ahead with the news; § The road) | 17 (its wounds), ui |
 | `SortieWaiting` | `sortieId, place, kind` | 27 (due, but a hostile party of `kind` is near; once a raid) | ui |
-| `SortieReturned` | `sortieId, place, outcome, home, dead, beasts, sent, takings` | 27 (the count at the gate; `takings`: the goods laid down, § The takings; `outcome`: `won`, `slipped_out`, `turned_back`, `empty` or `looked`; § Coming home) | 17 (their wounds), ui |
-| `SortieOverdue` | `sortieId, place, dueTick` | 27 | ui |
+| `SortieReturned` | `sortieId, place, outcome, home, dead, beasts, sent, takings, sought, left` | 27 (the count at the gate; `takings`: the goods laid down, § The takings; `sought`: the first good the order names that came home, by the id it names it by, else ''; `left`: the names of those who lie there still; `outcome`: `won`, `slipped_out`, `turned_back`, `empty` or `looked`; § Coming home) | 17 (their wounds), 15, ui |
+| `SortieOverdue` | `sortieId, place, dueTick, dwarves` | 27 | 15 (their friends), ui |
 | `SortieLost` | `sortieId, place, dead` | 27 (nobody is coming) | ui |
 | `StrayCameHome` | `sortieId, place, animalId` | 27 (an animal of a raid that is lost) | 17, ui |
 | `GrudgeWritten` | `place, lines` | 27 (a party is gone, or a raid of the hall's left something: the numbers of the lines written) | ui |

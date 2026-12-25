@@ -23,13 +23,13 @@ import { findEdgeTiles } from '@systems/threats/parties';
 import type { Way } from '@systems/worldgen';
 import { carriedBy, heldBy, revived, stepOff, stepOn, writeThings } from './away';
 import {
-  EMPTY_FOR_GOOD, LOST_DAYS, MARCH_DAYS, MUSTER_DAYS, MUSTER_LOOK_TICKS, MUSTER_REACH, OVERDUE_DAYS, ROAD_INFECTION_ROLLS, RUNNER_DAYS_AHEAD, RUNNER_MIN_ROAD, SEAL_TICKS, SORTIE_MIN_FIGHTERS, STRAY_DAYS,
+  CARRY_DWARF, EMPTY_FOR_GOOD, LOST_DAYS, MARCH_DAYS, MUSTER_DAYS, MUSTER_LOOK_TICKS, MUSTER_REACH, OVERDUE_DAYS, ROAD_INFECTION_ROLLS, RUNNER_DAYS_AHEAD, RUNNER_MIN_ROAD, SEAL_TICKS, SORTIE_MIN_FIGHTERS, STRAY_DAYS,
 } from './constants';
 import type { LostThing } from './grudge-things';
 import type { GrudgeBook, LostDwarf } from './grudge';
 import type { Holders } from './holders';
 import type { HeldGood } from './holds';
-import { emptyCages, layNew, layTakings } from './loot';
+import { emptyCages, layNew, layTakings, oursToTake, takingsWeight } from './loot';
 import type { SortieOutcome } from './order';
 import type { Fight, SortiePort } from './port';
 import { carries, DRINK, drinksFor, foesAtTheEdge, FOOD, mealsFor, staysHome, threatNear, tripDays } from './rules';
@@ -381,8 +381,13 @@ export class Road {
     s.since = ctx.tick;
     this.callTo(s, depot, [...walking, ...beasts], ctx);
     ctx.emit({ type: 'SortieReturned', sortieId: s.id, place: s.order.place, outcome, home, dead: fallen, beasts, sent: peopleOf(s).length, takings, sought: soughtOf(s, takings), left });
-    // All of ours that lay there comes home from a place that is taken.
+    // All of ours that lay there comes home from a place that is taken; from one that they only stole out of, what they had room for.
     if (outcome === 'won' || outcome === 'empty') this.host.book.settle(s.order.place, { things: 'all', won: outcome === 'won', at: depot }, ctx);
+    else if (walking.length > 0 && (outcome === 'slipped_out' || takings.length > 0)) {
+      const room = walking.length * CARRY_DWARF + (s.input?.party.beasts ?? []).reduce((sum, b) => sum + (beasts.includes(b.id) ? b.carries : 0), 0);
+      const things = oursToTake(ctx.registry, this.host.book.lostAt(s.order.place), room - takingsWeight(ctx.registry, takings));
+      this.host.book.settle(s.order.place, { things, won: false, at: depot }, ctx);
+    }
     this.writeLeft(s, ctx);
   }
 
