@@ -91,8 +91,11 @@ export function stopsOf(result: PocketResult): readonly PocketMoment[] {
   return out;
 }
 
+/** Where a fight that is watched ends: on the party as it goes, not on the ground it has left (27 § The tale, *The end*). */
+export const endOf = (result: PocketResult): number => result.going ?? result.ticks;
+
 /** The tick the picture stands at for a stop: a little before it. */
-export const stopTick = (m: PocketMoment): number => (m.kind === 'in' ? 0 : Math.max(0, m.at - LEAD_TICKS));
+export const stopTick = (m: PocketMoment, result: PocketResult): number => (m.kind === 'in' ? 0 : m.kind === 'away' ? endOf(result) : Math.max(0, m.at - LEAD_TICKS));
 
 /**
  * The pace of a fight that is told: how many times the hall's own at speed 1. A tale hurries along the road in and
@@ -104,7 +107,7 @@ export function toldPace(result: PocketResult, tick: number): number {
   const from = moments.find((m) => m.kind === 'first_blood' || m.kind === 'woke')?.at;
   const to = moments.find((m) => m.kind === 'held')?.at ?? result.ticks;
   if (from !== undefined && tick >= from - 40 && tick <= to + 20) pace = 1.5;
-  if (tick > result.ticks - 70) pace = Math.min(pace, 2);
+  if (tick > endOf(result) - 70) pace = Math.min(pace, 2);
   for (const m of moments) {
     const w = weight(m, moments);
     if (w === 3 && tick >= m.at - 14 && tick <= m.at + 12) return 0.5;

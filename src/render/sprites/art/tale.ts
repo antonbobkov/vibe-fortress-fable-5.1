@@ -6,8 +6,8 @@
 import { defineSprite, type SpriteDrawContext } from '../registry';
 import { hash01, outline, type Raster, type Rgb, shade } from '../raster';
 
-const STRAW: readonly Rgb[] = [0x8a7434, 0xa58c44, 0xc2a858, 0xd8c070];
-const HOLLOW: Rgb = 0x4a3a1c;
+const STRAW: readonly Rgb[] = [0x5e5028, 0x766433, 0x8e7a42, 0xa89352];
+const HOLLOW: Rgb = 0x33281a;
 
 /** A bed trodden into dry grass: a ring of stalks round a dark hollow, stalks lying out of it every way. */
 defineSprite({

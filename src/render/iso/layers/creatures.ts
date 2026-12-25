@@ -941,7 +941,8 @@ function carriedPicture(ctx: LayerContext, st: LayerState, c: SceneCreature): Ca
   if (item === null) return null;
   const kept = st.carried.get(c.entity);
   if (kept !== undefined && kept.item === item) return kept;
-  const memo = carriedLayersOf(ctx, item);
+  const layers = carriedLayersOf(ctx, item);
+  const memo: CarriedMemo = c.rank === CreatureRank.Tame ? { ...layers, place: 'back' } : layers;
   st.carried.set(c.entity, memo);
   return memo;
 }
@@ -997,6 +998,11 @@ function drawCarried(ctx: LayerContext, tile: LayerTile, carried: CarriedMemo, l
   const dir = facing === 1 || facing === 2 ? -1 : 1;
   const shoulder = carried.place === 'shoulder' && !low;
   // Held before the body, it shows beside the hip it faces; behind it, centred, so both its ends show past the body.
+  if (carried.place === 'back') {
+    blit(ctx, tile, 'carry:sack', x - dir * 3, y - Math.round(h * CARRY_FLANK_UP), 'idle', 0, facing, ctx.palette.color('leather_brown'), 1, clip);
+    for (const layer of carried.layers) blit(ctx, tile, layer.key, x - dir * 4, y - Math.round(h * CARRY_BACK_UP), 'idle', 0, facing, layer.tint, 1, clip, gold);
+    return;
+  }
   const cx = x + dir * (shoulder ? CARRY_SHOULDER_SIDE : low ? CARRY_FLOOR_SIDE : behind ? 0 : CARRY_HANDS_SIDE);
   const cy = y - (low ? CARRY_FLOOR_UP : Math.round(h * (shoulder ? CARRY_SHOULDER_UP : CARRY_HANDS_UP)));
   for (const layer of carried.layers) blit(ctx, tile, layer.key, cx, cy, 'idle', 0, facing, layer.tint, 1, clip, gold);
@@ -1007,6 +1013,9 @@ const CARRY_HANDS_UP = 0.36;
 const CARRY_HANDS_SIDE = 1;
 const CARRY_SHOULDER_UP = 0.5;
 const CARRY_SHOULDER_SIDE = 4;
+/** On a pack animal: the bag at its flank, and over its back the thing itself. */
+const CARRY_FLANK_UP = 0.42;
+const CARRY_BACK_UP = 0.66;
 /** A thing being taken up: px up from the feet and to the side it faces, at the stooped hands. */
 const CARRY_FLOOR_UP = 2;
 const CARRY_FLOOR_SIDE = 4;
@@ -1345,7 +1354,7 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   // What it carries: in front of it facing the camera, behind it facing away; not while it lies, works
   // or sits. Bending to take it up, it is at the hands on the floor; bending after it set it down, gone.
   const carried = anim === 'lying' || anim === 'asleep' || atWork || seated || needy || (bend === true && !m.bendUp) ? null : carriedPicture(ctx, st, c);
-  const behind = facing === 2 || facing === 3;
+  const behind = (facing === 2 || facing === 3) && carried?.place !== 'back';
   const lead = carried === null || layers[0] === undefined ? null : frameOf(ctx, ctx.atlas.resolve(layers[0].key), anim, tMs, facing);
   const low = bend === true;
   // An artifact on anyone but a foe has the gold rim where it shows: a piece of the kit, or the thing in its arms.

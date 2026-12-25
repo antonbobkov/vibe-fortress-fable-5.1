@@ -77,7 +77,7 @@ export class TaleFightShow implements TaleShow {
     const { world } = pocket.game;
     this.pocket = pocket;
     this.lights = { torches: [], bearers: [] };
-    this.dressed = taleReaders(world.readers, this.place, () => this.lights);
+    this.dressed = taleReaders(world.readers, this.place, () => this.lights, pocket);
     this.seen = new Map();
     this.lines = new AnnouncementLog(this.options.strings, this.options.registry);
     this.lines.register(world.registrations.announcements);

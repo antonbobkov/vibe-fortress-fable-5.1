@@ -28,7 +28,7 @@ import { colorOf } from '../panels/log';
 import { graphics, rowMark } from '../panels/gfx';
 import { placeSprite } from '../place-lines';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
-import { foeOf, middleOf, momentOf, stopsOf, stopTick, toldPace, type TalePicture, type TaleShow, type Tone } from '../sorties/tale-show';
+import { endOf, foeOf, middleOf, momentOf, stopsOf, stopTick, toldPace, type TalePicture, type TaleShow, type Tone } from '../sorties/tale-show';
 import { doingText, foesText, lineAt, taleDate, taleHead, tookText, whyNot } from '../sorties/tale-words';
 import { placeOf, sortieTitle, toldText, type SortieWords } from '../sorties/words';
 import type { Strings } from '../strings';
@@ -118,7 +118,7 @@ export class TaleScreen implements Screen {
 
   private get over(): boolean {
     const { show } = this;
-    return show !== null && show.result !== null && show.tick >= show.result.ticks;
+    return show !== null && show.result !== null && show.tick >= endOf(show.result);
   }
 
   // ---------- time ----------
@@ -132,10 +132,10 @@ export class TaleScreen implements Screen {
       this.owed += (ms / 1000) * SIM_TICKS_PER_SECOND * (this.pace === 'told' ? toldPace(show.result, show.tick) : this.pace);
       const ticks = Math.min(FRAME_TICKS_MOST, Math.floor(this.owed));
       this.owed = Math.min(this.owed - ticks, 1);
-      show.play(ticks);
+      show.play(Math.min(ticks, endOf(show.result) - show.tick));
     }
     const lines = this.sortie()?.tale?.lines ?? [];
-    const line = show === null ? -1 : lineAt(lines, show.tick);
+    const line = show === null ? -1 : this.over ? lines.length - 1 : lineAt(lines, show.tick);
     // What happened at once is told one line after the other; a jump is where it is.
     if (this.jump && show !== null && show.tick > 0) this.tell(line, nowMs);
     else if (line > this.line && !this.paused && (this.line < 0 || nowMs - this.lineSince >= CAPTION_MS_LEAST)) this.tell(this.line + 1, nowMs);
@@ -175,7 +175,7 @@ export class TaleScreen implements Screen {
   /** Be at a tick of the fight. */
   seek(tick: number): void {
     if (this.show === null) return;
-    this.show.seek(tick);
+    this.show.seek(this.show.result === null ? tick : Math.min(tick, endOf(this.show.result)));
     this.owed = 0;
     this.line = -1;
     this.jump = true;
@@ -183,12 +183,12 @@ export class TaleScreen implements Screen {
 
   private stops(): readonly number[] {
     const result = this.show?.result ?? null;
-    return result === null ? [] : [...new Set(stopsOf(result).map(stopTick))];
+    return result === null ? [] : [...new Set(stopsOf(result).map((m) => stopTick(m, result)))];
   }
 
   next(): void {
     const tick = this.show?.tick ?? 0;
-    this.seek(this.stops().find((t) => t > tick) ?? this.show?.result?.ticks ?? 0);
+    this.seek(this.stops().find((t) => t > tick) ?? Infinity);
   }
 
   back(): void {
@@ -645,7 +645,7 @@ export class TaleScreen implements Screen {
     const others: (readonly [string, CaptionRun])[] = ([[-1, 'key.older'], [1, 'key.newer']] as const).flatMap(([by, key]) => (this.neighbour(by) === undefined ? [] : [[say(key), () => this.turnTo(by)] as const]));
     const rows: (readonly [string, CaptionRun])[][] = [[], [...keep, ...others, close]];
     if (show !== null && show.result !== null) {
-      const total = Math.max(1, show.result.ticks);
+      const total = Math.max(1, endOf(show.result));
       const cols = s.cols - 34;
       const stops = this.stops();
       const col = (tick: number): number => 2 + Math.round((Math.min(tick, total) / total) * (cols - 1));

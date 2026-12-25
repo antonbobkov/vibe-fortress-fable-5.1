@@ -124,7 +124,12 @@ export class TaleMap implements TalePicture {
   }
 
   get view(): MapView {
-    return onSmallMap(this.graphics()?.iso ?? this.glyphs);
+    return onSmallMap(this.place);
+  }
+
+  /** The view in the place's own tiles, as its readers count them. */
+  get place(): MapView {
+    return this.graphics()?.iso ?? this.glyphs;
   }
 
   onEvents(events: readonly GameEvent[]): void {

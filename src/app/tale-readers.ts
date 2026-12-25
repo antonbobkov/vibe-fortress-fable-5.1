@@ -24,6 +24,12 @@ export interface TaleLights {
   readonly bearers: readonly TileIndex[];
 }
 
+/** Who carries what, as the small map has it (`pocket.ts`): its bearers have no jobs for the picture to tell it by. */
+export interface TaleLoads {
+  laden(id: number): number;
+  bearerOf(id: number): number;
+}
+
 /** A chunk of the small map on one level, in the place's own count. */
 function chunkOf(c: number, w: number, h: number): number {
   const cols = POCKET_W / CHUNK_SIZE;
@@ -45,7 +51,7 @@ interface Tiled {
 
 const over = <T extends object>(base: T, own: object): T => Object.create(base, Object.fromEntries(Object.entries(own).map(([k, value]) => [k, { value, enumerable: true }]))) as T;
 
-export function taleReaders(live: ReaderSet, place: TalePlace, lights: () => TaleLights): ReaderSet {
+export function taleReaders(live: ReaderSet, place: TalePlace, lights: () => TaleLights, loads: TaleLoads): ReaderSet {
   const { map: land } = place;
   const real = live.map;
   /** The small map's tile where something has changed since the fight began, else -1. */
@@ -80,6 +86,10 @@ export function taleReaders(live: ReaderSet, place: TalePlace, lights: () => Tal
   const entities: EntityReader = over(live.entities, {
     get: (id: number, component: { readonly name: string }) => {
       const value = live.entities.get(id, component as never) as unknown;
+      if (component.name === C.Worker.name) {
+        const carrying = live.entities.has(id, C.Creature) ? loads.laden(id) : 0;
+        return carrying === 0 ? value : { jobId: 0, phase: 0, toolId: 0, ...(value as object | undefined), carrying };
+      }
       if (value === undefined) return undefined;
       if (component.name === C.Position.name) {
         const p = value as { x: number; y: number; z: number };
@@ -113,6 +123,7 @@ export function taleReaders(live: ReaderSet, place: TalePlace, lights: () => Tal
       isSmoky: (i: TileIndex) => { const j = fromPlace(i); return j >= 0 && base.isSmoky?.(j) === true; },
     }));
   }
+  if (live.has('11')) own.set('11', over(live.of<object>('11'), { carrierOf: (id: number) => loads.bearerOf(id) }));
   if (live.has('13')) {
     const base = live.of<Tiled>('13');
     own.set('13', over(base, {

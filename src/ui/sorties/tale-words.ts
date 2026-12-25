@@ -10,7 +10,7 @@ import type { EntityId } from '@core/types';
 import { bodyPartNames } from '@systems/health';
 import { TALES_KEPT, takingWords, type SortieView, type TaleLine } from '@systems/sorties';
 import { capitalize, speciesPlural } from '../messages';
-import { doingOf, type TaleShow, type Tone } from './tale-show';
+import { doingOf, endOf, type TaleShow, type Tone } from './tale-show';
 import { sortieDate, sortieTitle, type SortieWords } from './words';
 
 /** "It has happened: Our raid on Cinder Hole, 13 Summer, Year 4". */
@@ -65,7 +65,7 @@ export function foesText(ctx: SortieWords, show: TaleShow): readonly string[] {
 /** What they have taken: all of it once the fight is over, before that whether anything has been. */
 export function tookText(ctx: SortieWords, show: TaleShow): readonly string[] {
   const { result, tick } = show;
-  if (result === null || tick < result.ticks) {
+  if (result === null || tick < endOf(result)) {
     const named = (result?.moments ?? []).filter((m) => m.kind === 'took' && m.at <= tick && m.what !== undefined);
     if (named.length === 0) return [ctx.strings.get('ui.tale.took_nothing')];
     return named.map((m) => capitalize(takingWords(ctx.registry, { what: 'item', good: m.what as string, count: m.n ?? 1, ...(m.material === undefined ? {} : { material: m.material }) })));

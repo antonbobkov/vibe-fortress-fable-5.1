@@ -251,6 +251,8 @@ export class Game {
   readonly music: Music;
   /** The sound effects (24 § Sound effects): they play once {@link boot} gives them an output. */
   readonly sounds: Sounds;
+  /** The tale on the screen and the map its fight is heard on. */
+  private taleHeard: { readonly screen: Screen; readonly readers: () => ReaderSet; readonly map: () => MapView } | null = null;
   /** 26 § Ambience: the bed of the place in view. */
   readonly ambience: Ambience;
   /** The audio output for the mix (26 § The mix), once the app gave one. */
@@ -611,11 +613,18 @@ export class Game {
    * What the sound effects hear from (24 § Sound effects): the fortress map's view while the fortress
    * screen shows it, or null.
    */
-  private soundView(): { readers: ReaderSet; view: SoundView | null; speed: number } | null {
+  private soundView(): { readers: ReaderSet; view: SoundView | null; speed: number; moments?: boolean } | null {
     if (this.musicScene !== 'fortress') return null;
+    const top = this.top();
+    // The fight of a tale is heard where its picture is (27 § The tale); the hall's own moments are not its to ring.
+    if (top instanceof TaleScreen && this.taleHeard?.screen === top) return { readers: this.taleHeard.readers(), view: this.heardFrom(this.taleHeard.map()), speed: 1, moments: false };
     // A screen over the map: only the moments play (26 § Moments).
     if (this.top() !== FORTRESS) return { readers: this.host.readers, view: null, speed: this.host.speed() };
-    const map = this.fortress.mapView();
+    return { readers: this.host.readers, view: this.heardFrom(this.fortress.mapView()), speed: this.host.speed() };
+  }
+
+  /** Where a map in view is heard from. */
+  private heardFrom(map: MapView): SoundView {
     const centre = map.centre();
     const box = map.columns();
     // How far to the side a tile is drawn, against the farthest corner of the columns in view.
@@ -631,7 +640,7 @@ export class Game {
       const at = map.screenOf({ x: p.x, y: p.y, z: centre.z });
       return at === null ? null : (at.x - middle.x) / half;
     };
-    return { readers: this.host.readers, view: across === undefined ? { centre, box } : { centre, box, across }, speed: this.host.speed() };
+    return across === undefined ? { centre, box } : { centre, box, across };
   }
 
   /** Once a frame: the sound effects of what happened in view (nothing without an audio output). */
@@ -1436,6 +1445,8 @@ export class Game {
     const close = (): void => {
       if (this.top() !== screen) return;
       show?.close();
+      this.taleHeard = null;
+      this.sounds.reset();
       this.popScreen();
       this.host.setSpeed(speed);
     };
@@ -1458,6 +1469,8 @@ export class Game {
         this.openTale(id);
       },
     }, sortieId);
+    if (show !== null && picture !== null) this.taleHeard = { screen, readers: () => show.picture, map: () => picture.place };
+    this.sounds.reset();
     this.pushScreen(screen);
     this.render();
   }
@@ -1468,7 +1481,10 @@ export class Game {
     const onto: { map: TaleMap | null } = { map: null };
     let show: TaleFightShow;
     try {
-      show = new TaleFightShow(fight, { registry: this.registry, strings: this.strings, changed: () => this.render(), events: (events) => onto.map?.onEvents(events), ...(biome === undefined ? {} : { biome }) });
+      show = new TaleFightShow(fight, { registry: this.registry, strings: this.strings, changed: () => this.render(), events: (events) => {
+        onto.map?.onEvents(events);
+        this.sounds.onEvents(events);
+      }, ...(biome === undefined ? {} : { biome }) });
     } catch {
       return { show: null, picture: null };
     }

@@ -89,7 +89,7 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
   const row = biomes.byId(biome) as BiomeLike;
   const mat = (id: string): number => materials.index(id);
   const soil = mat(row.soil[0]?.material ?? 'silt');
-  const trodden = mat(row.soil[1]?.material ?? 'silt');
+  const trodden = mat(DRY.has(biome) ? row.soil[0]?.material ?? 'sand' : 'loam');
   const rock = ground.map.materialAt(0);
 
   const map = new Map3D(W, H, LEVELS);
@@ -203,10 +203,14 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
     }
     return rows[0]?.id ?? '';
   };
-  const grow = (i: TileIndex, kind: TileKind, id: string): void => {
+  /** A plant or a boulder on a tile: the ground under it is drawn of the rock below, so that is given the floor's own stuff. */
+  const stand = (i: TileIndex, kind: TileKind, material: number): void => {
+    const under = map.below(i);
+    if (map.kindAt(under) === TileKind.Wall) map.material[under] = map.materialAt(i);
     map.kind[i] = kind;
-    map.material[i] = mat(id);
+    map.material[i] = material;
   };
+  const grow = (i: TileIndex, kind: TileKind, id: string): void => { stand(i, kind, mat(id)); };
 
   // A pond in the meadow, where the land has water, off to a side of the way.
   const pond = new Set<TileIndex>();
@@ -236,10 +240,14 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
       const i = map.index(x, y, high ? top + 1 : top);
       if (map.kindAt(i) !== TileKind.Floor || !map.hasFlag(i, TileFlag.Outdoor) || pond.has(i)) continue;
       const grass = map.hasFlag(i, TileFlag.Grass);
-      const far = high ? 20 : off(x, y);
-      if (!high && grass && far < 0.9 + drift(5, x, y, 5) / 900) {
+      // The way wanders where nobody has to stand on it.
+      const bend = Math.min(1, Math.max(Math.abs(y - edge.y), Math.abs(y - camp.y)) / 9) * Math.min(1, Math.abs(y - camp.y) / 5);
+      const trail = high ? 20 : off(x + ((drift(50, 0, y, 9) - 500) / 90) * bend, y);
+      // They come in a row and straight on, so what stands keeps off the straight way too.
+      const far = high ? 20 : Math.min(trail, off(x, y));
+      if (!high && grass && trail < 0.45 + drift(5, x, y, 3) / 850 + (chance(51, x, y) - 500) / 900) {
         // Trodden bare, with wheel mud in the low spots.
-        map.flags[i] = (map.flagsAt(i) & ~TileFlag.Grass) | (drift(6, x, y, 4) > 720 ? TileFlag.Mud : 0);
+        map.flags[i] = (map.flagsAt(i) & ~TileFlag.Grass) | (drift(6, x, y, 4) > 790 ? TileFlag.Mud : 0);
         map.material[i] = trodden;
         continue;
       }
@@ -256,8 +264,7 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
       else if (trees.length > 0 && roll < treed * 1.25 + 4 && far > 3) grow(i, TileKind.Sapling, pick(trees, hashInts(salt, 10, x, y)));
       else if (shrubs.length > 0 && far > 2.4 && chance(11, x, y) < 12 + row.shrubDensity * 0.5 * Math.max(0, drift(12, x, y, 7) - 400) / 600) grow(i, TileKind.Shrub, pick(shrubs, hashInts(salt, 13, x, y)));
       else if (chance(14, x, y) < (high ? 22 : inside(x, y) ? 0 : 7)) {
-        map.kind[i] = TileKind.Boulder;
-        map.material[i] = rock;
+        stand(i, TileKind.Boulder, rock);
       }
     }
   }
@@ -289,13 +296,35 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
     const kept = [...beds, ...Object.values(ground.spots).flat().map(spotOf)];
     const busy = (s: Spot): boolean => kept.some((b) => apart(b, s) < 1);
 
+    // Nothing stands on any short way from the mouth to where they lie: `detour` is how much longer the way over a tile is.
+    const steps = (from: Spot): Int16Array => {
+      const out = new Int16Array(W * H).fill(-1);
+      const queue = [from.y * W + from.x];
+      out[queue[0] as number] = 0;
+      for (const here of queue) {
+        for (const [dx, dy] of N8) {
+          const next = here + dy * W + dx;
+          if (out[next] !== -1 || map.kindAt(z * W * H + next) === TileKind.Wall) continue;
+          out[next] = (out[here] as number) + 1;
+          queue.push(next);
+        }
+      }
+      return out;
+    };
+    const near = (s: Spot): number => Math.hypot(s.x - mouth.x, s.y - mouth.y);
+    const [out, back] = [steps(floors.reduce((a, b) => (near(b) < near(a) ? b : a))), steps(den)];
+    const detour = (s: Spot): number => {
+      const over = (t: Spot): number => (out[t.y * W + t.x] as number) + (back[t.y * W + t.x] as number);
+      return over(s) - over(den);
+    };
+
     // Water stands in the corner furthest from where anybody goes.
     const quiet = (s: Spot): number => Math.min(9, ...[fore, door, den].map((p) => apart(p, s)), ...beds.map((b) => 3 * apart(b, s)));
     const pool: Spot[] = [];
-    const from = floors.filter((s) => walls(s, z) >= 2 && !busy(s)).sort((a, b) => quiet(b) - quiet(a) || a.y - b.y || a.x - b.x)[0];
+    const from = floors.filter((s) => walls(s, z) >= 2 && !busy(s) && detour(s) > 3).sort((a, b) => quiet(b) - quiet(a) || a.y - b.y || a.x - b.x)[0];
     if (from !== undefined && !DRY.has(biome)) {
       const most = rng.int(6, 11);
-      const near = floors.filter((s) => apart(s, from) <= 3 && !busy(s))
+      const near = floors.filter((s) => apart(s, from) <= 3 && !busy(s) && detour(s) > 1)
         .sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) + chance(30, a.x, a.y) / 900 - Math.hypot(b.x - from.x, b.y - from.y) - chance(30, b.x, b.y) / 900);
       pool.push(...near.slice(0, most));
       pool.forEach((s, k) => { map.fluid[at(s, z)] = (k < most / 2 ? 4 : 2) | FLUID_SETTLED_BIT; });
@@ -309,20 +338,21 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
     const crawlers = input.holders.some((h) => registry.table<{ id: string; plan: string }>('creatures').byId(h.species)?.plan === 'crawler');
     for (const s of floors) {
       const i = at(s, z);
-      const [w, wetness, corner] = [walls(s, z), wet(s), !busy(s) && apart(s, fore) > 1 && apart(s, door) > 1];
+      const [w, wetness, corner] = [walls(s, z), wet(s), !busy(s) && detour(s) > 3];
       if (wetness === 0) continue;
-      // Earth lies over the rock, thin and in patches; near the water it is mud and moss.
-      if (drift(31, s.x, s.y, 5) > 330) map.material[i] = mat('cave_loam');
+      // Earth lies over the rock; near the water it is mud and moss, and moss along the walls.
+      map.material[i] = mat('cave_loam');
       if (wetness < 1.5) map.flags[i] = map.flagsAt(i) | TileFlag.Mud;
-      else if (drift(32, s.x, s.y, 4) + (wetness < 4 ? 260 : 0) + w * 45 > 760) map.flags[i] = map.flagsAt(i) | TileFlag.Grass;
+      else if (drift(32, s.x, s.y, 4) + (wetness < 3.5 ? 200 : 0) + w * 40 + (chance(31, s.x, s.y) - 500) / 5 > 800) map.flags[i] = map.flagsAt(i) | TileFlag.Grass;
       if (!corner) continue;
       const roll = chance(33, s.x, s.y);
       if (grown < giant && w >= 4 && roll < 260) {
         grow(i, TileKind.Tree, 'tower_shroom');
         grown += 1;
       } else if (two.length > 0 && roll < (wetness < 3 ? 380 : w > 0 ? 120 : 14)) grow(i, TileKind.Shrub, two[roll % two.length] as string);
-      else if (w >= 3 && roll < 330) put(i, { key: 'building:troll_boulders', anim: 'one', color: 'dark_gray', dy: -2, glyph: '•' });
-      else if (w > 0 && roll < 520) put(i, { key: `fx:wreck/${roll % 2}`, anim: 'stain', color: 'gray', flat: true });
+      else if (w >= 3 && roll < 330) {
+        stand(i, TileKind.Boulder, rock);
+      } else if (w > 0 && roll < 520) put(i, { key: `fx:wreck/${roll % 2}`, anim: 'stain', color: 'gray', flat: true });
       else if (crawlers && w >= 4) map.flags[i] = map.flagsAt(i) | TileFlag.Web;
     }
 
@@ -341,10 +371,11 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
     for (let k = 0; k < 4; k += 1) bones({ x: mouth.x + rng.int(-6, 6), y: mouth.y + rng.int(0, 5) }, top, 20 + k);
     // Stones that have come down the hill, on both sides of the mouth.
     for (const side of [-1, 1]) {
-      for (let k = 0; k < 3; k += 1) {
+      for (let k = 0; k < 4; k += 1) {
         const x = mouth.x + side * rng.int(3, 6);
         const i = map.index(x, (foot[x] as number) + rng.int(0, 1), top);
-        if (floor(i) && !things.has(i)) put(i, { key: 'building:troll_boulders', anim: k === 0 ? 'idle' : 'one', color: 'gray', dy: -2, glyph: '•' });
+        if (!floor(i) || things.has(i)) continue;
+        stand(i, TileKind.Boulder, rock);
       }
     }
 
