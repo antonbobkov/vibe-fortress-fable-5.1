@@ -626,6 +626,10 @@ export interface BeastVisit {
   stayUntil: Tick;
   /** The fortress struck it: the tick; absent while it is let be. */
   engaged?: Tick;
+  /** Let be, it went for someone on its ground: the tile it stood on as it began, and the last tick it held to it; absent: it never has. */
+  quarrel?: { ground: TileIndex; last: Tick };
+  /** Let be, a blow of its own went home: the tick until which it minds nobody; absent: none has. */
+  calmUntil?: Tick;
   /** All it has taken, one entry a thing. */
   took: BeastTook[];
   /** What it took since its last note, one entry a thing; absent: nothing. */

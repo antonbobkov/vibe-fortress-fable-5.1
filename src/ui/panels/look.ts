@@ -739,7 +739,9 @@ function tileLines(readers: ReaderSet, registry: Registry, strings: Strings, i: 
     // 16 § Ranged resolution, Cover: how a fortification shields, on the tile of one.
     if (info.discovered && info.kind === TileKind.Fortification) out.push(strings.get('ui.build.note.fortification'));
     // 19 § Hearth alert retreat: a tile a hostile shooter can shoot into says so.
-    if (info.discovered && has(readers, '19') && readers.of<{ underFire?(tile: TileIndex): boolean }>('19').underFire?.(i) === true) out.push(strings.get('ui.look.under_fire'));
+    const defense = info.discovered && has(readers, '19') ? readers.of<{ underFire?(tile: TileIndex): boolean; beastGround?(tile: TileIndex): boolean }>('19') : null;
+    if (defense?.beastGround?.(i) === true) out.push(strings.get('ui.look.beast_ground'));
+    else if (defense?.underFire?.(i) === true) out.push(strings.get('ui.look.under_fire'));
     const charge = terrain.charges?.().find((c) => c.tile === i);
     if (charge !== undefined) out.push(chargeLine(strings, charge));
     if (info.designation !== null) {

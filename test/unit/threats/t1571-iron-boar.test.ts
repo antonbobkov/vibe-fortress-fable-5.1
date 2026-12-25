@@ -31,7 +31,8 @@ describe('the iron boar (18 § Great beasts)', () => {
     const near = w.spawnDwarf({ at: w.index(at.x + 8, at.y, Z) });
     w.step(5);
     expect(w.game.world.services.combat?.targetOf(beast.id)).toBe(near);
-    expect(w.game.world.entities.get(beast.id, C.Hostile)).not.toHaveProperty('quiet');
+    // It is no fight: nobody but the one it goes for minds it.
+    expect(w.game.world.entities.get(beast.id, C.Hostile)).toHaveProperty('quiet', true);
     // A roof over wherever it has run to: the boar minds nobody again.
     for (let y = -4; y <= 4; y += 1) for (let x = 2; x <= 14; x += 1) w.map.setFlag(w.index(at.x + x, at.y + y, Z), TileFlag.Outdoor, false);
     w.step(3);

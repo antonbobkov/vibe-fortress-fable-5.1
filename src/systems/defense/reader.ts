@@ -12,7 +12,9 @@ export interface DefenseReader {
   underFire(tile: TileIndex): boolean;
   /** § Hearth alert retreat, the line of fire: whether more than `RESCUE_MAX_SHOOTERS` hostile shooters can shoot into the tile. */
   heavyFire(tile: TileIndex): boolean;
-  /** Every tile in a hostile shooter's line of fire, by index (the map draws them). */
+  /** 18 § Great beasts, The ground a beast keeps: whether the tile, one of `fireLine`, is on the ground of a great beast let be. */
+  beastGround(tile: TileIndex): boolean;
+  /** Every tile in a hostile shooter's line of fire or on a great beast's ground, by index (the map draws them). */
   fireLine(): readonly TileIndex[];
   plateActive(id: EntityId): boolean;
   stationOf(animalId: EntityId): EntityId;
