@@ -1,6 +1,8 @@
 # T-1640 — Chop marks undug rock, and "sooner" is refused for digs that wait their turn
 
-**Source:** [play-test 42](../../reports/audits/2026-12-25-playtest-42.md), finding 5 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25, in 0cb67479e.
+
+**Source:** [play-test 42](../../../reports/audits/2026-12-25-playtest-42.md), finding 5 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen, and why
 

@@ -1,6 +1,8 @@
 # T-1639 — "The hall still lies open" is first told when the goblins are at the door
 
-**Source:** [play-test 42](../../reports/audits/2026-12-25-playtest-42.md), finding 4 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25, in 0cb67479e.
+
+**Source:** [play-test 42](../../../reports/audits/2026-12-25-playtest-42.md), finding 4 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
