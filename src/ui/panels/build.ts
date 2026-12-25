@@ -22,14 +22,15 @@ import type { Registry } from '@core/registry';
 import { workshopHasWork } from '@core/workshop-use';
 import { BUILD_MAGMA_NAMED } from '../constants';
 import { acceleratorLabel } from '../keymap';
-import { alternativesName, blockedText, buildingName, cagedInStock, capitalize, finePiece, itemName, listText, sourceOf, waitingFor, wrapHang, wrapText } from '../messages';
+import { alternativesName, blockedText, buildingName, cagedInStock, capitalize, finePiece, itemName, listText, sourceOf, waitingFor, withArticle, wrapHang, wrapText } from '../messages';
+import { onlyTraded } from '../workshop-cost';
 import { fullCages, type FullCage } from '../full-cages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { drawnCols, label, separator, type ListState } from '../widgets';
 import { buildings, items, whileWorldStands, type PanelContext } from './context';
 import { rectTiles, type TilePoint } from './designate';
-import { studyName, trialText, wrappedList, type GroupRow } from './orders';
+import { studyOrdered, trialText, wrappedList, type GroupRow } from './orders';
 import { buildingIcon, drawIcon } from './building';
 import { graphics, rowMark } from './gfx';
 import { dwarvesOf } from './units';
@@ -400,7 +401,7 @@ export class BuildTool {
     const cmd: Command = { type: 'AddWorkOrder', workshopId: study.hostId, order: { studyId: study.row.id, priority: PRIORITY_DEFAULT } };
     ctx.submit(cmd);
     this.studyCache = null;
-    ctx.notice?.(s.get('ui.study.ordered', { study: studyName(ctx, study.row), where: buildingName(ctx, study.hostId) }));
+    ctx.notice?.(studyOrdered(ctx, study.row, buildingName(ctx, study.hostId)));
     return cmd;
   }
 
@@ -1087,6 +1088,9 @@ export function buildStudyLines(ctx: PanelContext, tool: BuildTool, study: Build
   const pad = ' '.repeat(indent);
   const lines = [...wrapHang(name, width, indent), ...wrapHang(`${pad}${s.get('ui.build.study_at', { host })}`, width, indent),
     ...wrapHang(`${pad}${cost}`, width, indent)];
+  // T-1662: what the workshop then wants and only a caravan brings, before the trials are paid for.
+  const only = ctx.playground !== undefined ? null : onlyTraded(ctx, study.row.workshop ?? '');
+  if (only !== null) lines.push(...wrapHang(`${pad}${s.get('ui.build.study_wants', { item: withArticle(s, alternativesName(ctx.registry, only.match, 1, s)) })}`, width, indent));
   return lines;
 }
 

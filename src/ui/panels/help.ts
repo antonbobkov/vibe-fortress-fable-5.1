@@ -43,11 +43,11 @@ import { ACTION_IDS, KEY_CONTEXTS, acceleratorLabel, keyLabel, type Binding, typ
 import { wrapHang } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { label, tabs, tabsWidth } from '../widgets';
+import { label, tabs, tabsWidth, type TabSpec } from '../widgets';
 import { DESIGNATE_KINDS } from './designate';
 import { OVERLAY_ROWS, overlayLabel } from './overlays';
 
-export type HelpTab = 0 | 1 | 2;
+export type HelpTab = 0 | 1 | 2 | 3;
 
 /** One line of either tab. A heading has no glyph and is drawn in the key colour. */
 export interface HelpRow {
@@ -597,6 +597,19 @@ export function helpStartRows(strings: Strings, keymap?: Keymap): HelpRow[] {
   });
 }
 
+/** The Later tab (T-1665): what the first year does not need, by subject, with the lines of each. */
+const LATER: readonly (readonly [subject: string, lines: number])[] = [['metal', 3], ['caverns', 2], ['shut', 2]];
+
+export function helpLaterRows(strings: Strings, keymap?: Keymap): HelpRow[] {
+  return LATER.flatMap(([subject, lines]): HelpRow[] => [
+    { category: 'later', text: strings.get(`ui.help.later.heading.${subject}`), heading: true },
+    ...Array.from({ length: lines }, (_, k): HelpRow => {
+      const text = strings.get(`ui.help.later.${subject}.${k + 1}`);
+      return { category: 'later', text: keymap === undefined ? text : keymap.relabel(text, START_CONTEXTS, true) };
+    }),
+  ]);
+}
+
 /** One drawn line of Help: a row, or the part of a row that fits the panel. */
 export interface HelpLine {
   readonly text: string;
@@ -689,6 +702,7 @@ export class HelpPanel {
     // Graphics mode's caps draw the Shift sign for `S-`, so its Keys tab does not say what `S-` is.
     if (this.tab === 0) return graphics ? helpKeyRows(this.keymap, this.strings, true).filter((row) => row.category !== 'shift') : helpKeyRows(this.keymap, this.strings);
     if (this.tab === 2) return helpStartRows(this.strings, this.keymap);
+    if (this.tab === 3) return helpLaterRows(this.strings, this.keymap);
     if (graphics) {
       this.pictureLegend ??= helpPictureRows(this.registry, charOf, this.strings);
       return this.pictureLegend;
@@ -724,22 +738,25 @@ export function drawHelpPanel(surface: Surface, rect: Rect, panel: HelpPanel, pr
   const strings = panel.strings;
   // Graphics mode (T-1173): as on Units' tabs, each tab its icon, a blank and its key cap, a cell
   // between tabs. The row is a cell too wide for the sidebar, so each caption gives up its blank
-  // after the key cap (`[1]Keys`) when it must; a row that still does not fit to the panel's edge
-  // is drawn as glyph mode draws it, without icons.
+  // after the key cap (`[1]Keys`) when it must. Four tabs that still do not fit to the panel's edge
+  // stand in two rows of two, in either mode (T-1665).
   const items = [
     { key: '1', label: strings.get('ui.help.tab.keys'), icon: 'icon:tab/keys' },
     { key: '2', label: strings.get('ui.help.tab.legend'), icon: 'icon:tab/legend' },
     { key: '3', label: strings.get('ui.help.tab.start'), icon: 'icon:tab/start' },
+    { key: '4', label: strings.get('ui.help.tab.later'), icon: 'icon:tab/later' },
   ];
   const graphics = surface.mode === 'graphics';
-  const roomy = graphics && tabsWidth(surface, items, UI_COMPACT_SPACING) <= rect.cols - 1;
-  const tight = graphics && !roomy && tabsWidth(surface, items, UI_COMPACT_SPACING, true) <= rect.cols - 1;
-  const icons = roomy || tight;
-  tabs(surface, rect.col + 1, rect.row, icons ? items : items.map(({ key, label: caption }) => ({ key, label: caption })), panel.tab,
-    (index) => panel.setTab(index as HelpTab), icons ? UI_COMPACT_SPACING : UI_NORMAL_SPACING, tight);
+  const fits = (row: readonly TabSpec[], spacing: number, tight = false): boolean => tabsWidth(surface, row, spacing, tight) <= rect.cols - 1;
+  const shown: readonly TabSpec[] = graphics ? items : items.map(({ key, label: caption }) => ({ key, label: caption }));
+  const spacing = graphics ? UI_COMPACT_SPACING : UI_NORMAL_SPACING;
+  const tight = graphics && !fits(shown, spacing) && fits(shown, spacing, true);
+  const tabRows = fits(shown, spacing, tight) ? [shown] : [shown.slice(0, 2), shown.slice(2)];
+  tabRows.forEach((row, k) => tabs(surface, rect.col + 1, rect.row + k, row, panel.tab - 2 * k, (index) => panel.setTab((index + 2 * k) as HelpTab), spacing, tight));
+  const top = rect.row + tabRows.length;
   const width = rect.cols - 2;
   const lines = helpLines(panel.rows((glyph) => surface.glyphs.char(glyph), surface.mode === 'graphics'), width, strings);
-  const room = rect.rows - 1;
+  const room = rect.rows - tabRows.length;
   if (room <= 0) return;
   // When the lines do not fit, the page mark takes the last row to itself (§ Help: no line is cut).
   const paged = lines.length > room;
@@ -748,7 +765,7 @@ export function drawHelpPanel(surface: Surface, rect: Rect, panel: HelpPanel, pr
   panel.scroll = Math.max(0, Math.min(Math.max(0, lines.length - visible), panel.scroll));
   for (let k = 0; k < room; k += 1) {
     const line = lines[panel.scroll + k];
-    const row = rect.row + 1 + k;
+    const row = top + k;
     surface.fill({ col: rect.col + 1, row, cols: width, rows: 1 }, t.black);
     if (line === undefined || k >= visible) continue;
     // § Help: "glyphs and colors by category" — a heading in the key colour, a legend row in the

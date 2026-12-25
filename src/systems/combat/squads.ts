@@ -34,11 +34,11 @@ type PostContext = Pick<TickContext, 'world' | 'readers' | 'tick'>;
 
 /**
  * Whether the squad controls a member now: not while its brain serves a need (travel to a bed and
- * sleep included), flees, retreats or is a patient (16 § Squads).
+ * sleep included), flees, retreats, is a patient (16 § Squads) or marches with a raid (27 § The muster).
  */
 function followsSquad(entities: EntityStore, id: EntityId): boolean {
   const behavior = entities.get(id, C.Brain)?.behavior;
-  return behavior !== 'need' && behavior !== 'flee' && behavior !== 'retreat' && behavior !== 'patient';
+  return behavior !== 'need' && behavior !== 'flee' && behavior !== 'retreat' && behavior !== 'patient' && behavior !== 'march';
 }
 
 /**

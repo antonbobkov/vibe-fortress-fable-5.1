@@ -77,6 +77,8 @@ export interface LookFoot {
   here(): void;
   back(): void;
   link(): void;
+  /** No word of its care: it is far from the hall's hospital, in a tale (T-1651). */
+  readonly noCare?: boolean;
   /** A row of the view's own under the keys (a tame grazer's `[p] pasture: Pasture #1`), its key a button. */
   readonly action?: { readonly text: string; run(): void };
 }

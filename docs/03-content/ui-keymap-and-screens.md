@@ -15,6 +15,9 @@
 | `fortress` | The game | embark, load | legend, main_menu |
 | `trade_session` | Modal exchange | fortress (depot panel › Trade) | fortress |
 | `labor_manager` | Every dwarf's labors, the labor priorities, profession templates | fortress (labors panel › `Enter`; units panel with marked dwarves) | fortress |
+| `far_map` | The land about the hall and the far places it has heard of, close up | fortress (Our raids › `w`) | send_sortie, fortress |
+| `send_sortie` | A party for a far place: who goes, what they do, how it may go | fortress (Our raids › `Enter`, `s`), far_map | back |
+| `tale` | The tale of a raid, and its fight to watch again | fortress (Our raids › `t`, a click on one that is over) | fortress |
 | `legend` | A finished fortress's record | fortress end, main_menu › Legends | main_menu |
 | `settings` | Keys, palette, auto-pause, hints, autosave, master volume and mute, music, sounds, ambience | main_menu, fortress menu | back |
 | `load` | Saves and autosaves | main_menu, fortress menu | fortress |
@@ -43,7 +46,7 @@
 | `k` | Look | 24 | the tile list of the tile under the cursor |
 | `f` | Overlays | 23 | overlay toggles |
 | `y` | Calendar | 06 | the date, the season and the weather |
-| `r` | Our raids | 27 | the far places the hall has heard of |
+| `r` | Our raids | 27 | who is out, the far places the hall has heard of, how the last raids went |
 | `?` | Help | 24 | keymap, legend of glyphs |
 | `F12` | Debug | 24 | timings and counters |
 
@@ -457,7 +460,7 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 
 | Key | Action |
 |---|---|
-| `1` `2` `3` | Keys / Legend / Start tabs |
+| `1` `2` `3` `4` | Keys / Legend / Start / Later tabs |
 
 ### Debug panel
 
@@ -466,6 +469,19 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 | `[d]` | dump save |
 | `[r]` | replay season log |
 | `[h]` | hash world |
+
+### Our raids panel
+
+| Key | Action |
+|---|---|
+| `↑` `↓` | choose a place |
+| `Enter` | send a party there |
+| `s` | send scouts there |
+| `w` | the far map |
+| `c` | call off the party that has not left yet |
+| `g` | the grudge book, and back |
+| `t` | the tale of the last of our raids |
+| `p` | pay the price asked for one of ours, the one asked for longest |
 
 ### Labor manager
 
@@ -495,6 +511,49 @@ The labor manager's template menu: `↑` `↓` and `Enter` choose too.
 | Key | Action |
 |---|---|
 | `1`–`9` | choose that template |
+
+### Far places
+
+Over the fortress; `ui-screens/menus-and-world.md` § Far places.
+
+| Key | Action |
+|---|---|
+| `↑` `↓` | choose a place |
+| `Enter` | send a party there |
+| `s` | send scouts there |
+
+### Sending a party
+
+Over the fortress; `ui-screens/menus-and-world.md` § Sending a raid.
+
+| Key | Action |
+|---|---|
+| `↑` `↓` | choose a line |
+| `←` `→` | next or previous column |
+| `Tab` | next or previous column |
+| `Space` | change the chosen line |
+| `+` `-` | more or fewer |
+| `s` | scouts, or fighters |
+| `Enter` | send them |
+
+### A tale
+
+Over the fortress; `ui-screens/menus-and-world.md` § A tale. The arrows move the view, `Ctrl+↑` `Ctrl+↓` and the wheel zoom it, `Ctrl+←` `Ctrl+→` turn it, and `PageUp` `PageDown` scroll the panel. While one is looked at, `Tab`, `Enter`, `Backspace`, `c` and `h` are Look's.
+
+| Key | Action |
+|---|---|
+| `Space` | stop, or go on; at the end, from the beginning |
+| `1` `2` `3` `4` | half speed, as it was, twice, four times as fast |
+| `t` | as it is told: fast over the quiet, slow at the worst |
+| `,` | back to the moment before |
+| `.` | on by a step |
+| `m` | the next moment |
+| `f` | follow one of them, or let the tale lead |
+| `k` | look at the one followed, or stop looking |
+| `Tab` | the log of the fight, or who is there |
+| `p` | keep this tale, or let it go |
+| `[` | the tale of our raid before this |
+| `]` | the tale of our raid after this |
 
 ### Trade session
 
@@ -811,6 +870,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `ui.starving_hint.caravan_trade` | "the {civ} caravan sells food: trade at the depot [c]" |
 | `ui.starving_hint.shut_in` | "Food is in the stockpiles, but {n\|dwarf cannot\|dwarves cannot} reach it: [u] lists them." |
 | `ui.starving_hint.none` | "Dwarves are starving, and nothing to eat is at hand: dig down to a cavern, or trade with the next caravan." |
+| `announce.died.abroad` | "{name} fell on our raid." |
 | `announce.died.bled_out` | "{name} has bled to death." |
 | `announce.died.bled_out.no_dressing` | "{name} has bled to death: there was no bandage or cloth to bandage the wound. Buy them [c] or weave cloth at a loom." |
 | `announce.died.bled_out.dressing_shut_out` | "{name} has bled to death: the cloth was outside the locked doors. Keep cloth in the hospital." |
@@ -839,9 +899,9 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.list_and` | "{list} and {last}" |
 | `announce.immigrants_counted` | "{count} dwarves have come to join the hall. [u] lists them." |
 | `announce.immigrants_counted_children` | "{count} dwarves have come to join the hall, {children\|of them a child\|of them children}. [u] lists them." |
-| `announce.threat_warning.few` | "A few {civ} raiders have been seen at {edge}{with}. They will come {when}.{heard}" |
-| `announce.threat_warning.band` | "A band of {civ} raiders has been seen at {edge}{with}. They will come {when}.{heard}" |
-| `announce.threat_warning.horde` | "A horde of {civ} raiders has been seen at {edge}{with}. They will come {when}.{heard}" |
+| `announce.threat_warning.few` | "{cause}A few {civ} raiders have been seen at {edge}{with}. They will come {when}.{heard}" |
+| `announce.threat_warning.band` | "{cause}A band of {civ} raiders has been seen at {edge}{with}. They will come {when}.{heard}" |
+| `announce.threat_warning.horde` | "{cause}A horde of {civ} raiders has been seen at {edge}{with}. They will come {when}.{heard}" |
 | `announce.threat_warning.siege` | "A {civ} siege, {band}, has been seen at {edge}{with}. They will come {when}.{heard}" |
 | `ui.threats.size.few` | "a few" |
 | `ui.threats.size.band` | "a band" |
@@ -939,6 +999,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_named_captain` | the first `CaptainArtifactWarned` (18 § Artifacts in captains' hands), after its line | "Their captain carries a named piece. What it does is in the log and under Threats. A cage trap does not care how hard it hits." |
 | `hint_stone` | the first workshop idle for want of a stone (`WorkshopBlocked`) while the fortress has none, after its line | "Not every tile of rock gives a stone: about three in ten do. Dig on." |
 | `hint_ore` | the first smelter idle for want of ore (`WorkshopBlocked`), after its line, or the first search in Orders that says ore is needed; `{seen}` names, of the rocks seen so far, those that may hold iron and copper (the hosts of [minerals-and-metals.md](minerals-and-metals.md) § Ores), or says that none does | "Ore runs in veins through the rock, and in a wall it shows in a colour of its own; [k] names it. {seen} A dug tile shows the rock all round it, so a long narrow tunnel finds more than a wide room. Go down, and try each new kind of rock." |
+| `hint_anvil` | from day 20 of winter until the Mountainhome's caravan is due (spring, before `CARAVAN_DAY_MIN`, from year 2), in a hall with no forge, no anvil and none asked for | "A forge wants an anvil, and an anvil is made only at a forge. The hall has none. The Mountainhome's caravan comes early in spring, and no other brings one: [c] asks for it before they set out." |
 
 `hint_starving`'s `{food}` is what the fortress could eat now, read when the hint shows, as clauses joined by "; " in this order and only those that hold (`ui.starving_hint.*`, § Announcement strings):
 
@@ -1045,6 +1106,8 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_dump_artifact` | "Dump {artifact}? It is worth {value} ☼. A dwarf will carry it to a dump zone." | No |
 | `c_trade_artifact` | "Trade away {artifact}? What is traded will not come back." | No |
 | `c_grave_good` | "Let the {good} out of its grave? Someone will carry it off to a stockpile. If the barrow at ({x},{y},z{z}) lacks it at sunset, it is robbed again.{cost}{keeper}" | No |
+| `c_sortie_odds` | "In {n} of {of} tries nobody came home. Send them?" | No |
+| `c_sortie_artifact` | "{dwarf} bears {artifact} ({value} ☼). If {dwarf} falls there, it stays there. Let it go along?" | No |
 
 ## Settings
 

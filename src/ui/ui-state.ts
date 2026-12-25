@@ -42,6 +42,10 @@ export interface UiState {
   wealthStood: number;
   /** 18 § Player-facing behavior, The hall lies open: whether the Hearth alert's doors could shut the hall when it was last looked at; null before the first look. */
   hallShut: boolean | null;
+  /** The same: the way in told last, null for none; what is built or dug by it has the hall looked at again. */
+  hallHole: number | null;
+  /** 24 § Announcements and the log: the lines told once in a hall that it has had: `bar`, `forged` (The great moments), `placed` (Placed and waiting). */
+  onceTold: string[];
   /** Outdoor water froze or thawed (04's `TileFrozen`, `TileThawed`) since the last spring line, which then says the river runs again (06). */
   waterFroze: boolean;
   /** A farm of the fortress has borne (07's `CropHarvested`): from then the surplus rot note may say to farm less (24 § Announcements). */
@@ -81,6 +85,8 @@ export interface SavedUiState {
   readonly patientSeen?: boolean;
   readonly wealthStood?: number;
   readonly hallShut?: boolean;
+  readonly hallHole?: number;
+  readonly onceTold?: readonly string[];
   readonly waterFroze?: boolean;
   readonly cropHarvested?: boolean;
   readonly verminTaken?: readonly VerminTaken[];
@@ -92,7 +98,7 @@ export interface SavedUiState {
 
 export function defaultUiState(z: number): UiState {
   return { camX: 0, camY: 0, z, zoom: 1, panel: null, sidebar: true, overlays: ['designations', 'zones'],
-    hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, wealthStood: 0, hallShut: null, waterFroze: false, cropHarvested: false, verminTaken: [], drinkTold: null, foodTold: null, breaches: [], cursor: null, mark: null };
+    hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, wealthStood: 0, hallShut: null, hallHole: null, onceTold: [], waterFroze: false, cropHarvested: false, verminTaken: [], drinkTold: null, foodTold: null, breaches: [], cursor: null, mark: null };
 }
 
 /**
@@ -134,6 +140,8 @@ export function toSaved(ui: UiState, log: readonly LogLine[]): SavedUiState {
     ...(ui.patientSeen ? { patientSeen: true } : {}),
     ...(ui.wealthStood === 0 ? {} : { wealthStood: ui.wealthStood }),
     ...(ui.hallShut === null ? {} : { hallShut: ui.hallShut }),
+    ...(ui.hallHole === null ? {} : { hallHole: ui.hallHole }),
+    ...(ui.onceTold.length === 0 ? {} : { onceTold: [...ui.onceTold] }),
     ...(ui.waterFroze ? { waterFroze: true } : {}),
     ...(ui.cropHarvested ? { cropHarvested: true } : {}),
     ...(ui.verminTaken.length === 0 ? {} : { verminTaken: ui.verminTaken.map((t) => ({ ...t, by: [...t.by] })) }),
@@ -172,6 +180,8 @@ export function fromSaved(ui: UiState, saved: SavedUiState): LogLine[] {
   ui.patientSeen = saved.patientSeen === true;
   ui.wealthStood = Number.isInteger(saved.wealthStood) ? saved.wealthStood as number : 0;
   ui.hallShut = typeof saved.hallShut === 'boolean' ? saved.hallShut : null;
+  ui.hallHole = Number.isInteger(saved.hallHole) ? saved.hallHole as number : null;
+  ui.onceTold = Array.isArray(saved.onceTold) ? saved.onceTold.filter((id) => typeof id === 'string') : [];
   ui.waterFroze = saved.waterFroze === true;
   ui.cropHarvested = saved.cropHarvested === true;
   ui.verminTaken = (saved.verminTaken ?? []).map((t) => ({ species: t.species, by: [...t.by], n: t.n }));

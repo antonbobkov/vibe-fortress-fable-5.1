@@ -133,7 +133,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ItemDestroyed` | `id, itemType, reason, crafterId` | 13 | 10 (what took a dead dwarf's body), 11, 12, 15, 18 (the revenant's skull, a bog body) |
 | `ItemMerged` | `id, into, count` | 13 (`items.merge`: stack `id` joined stack `into` and is gone, with no `ItemDestroyed`) | 11, ui |
 | `ArtifactGained` | `itemId, name, how[, byId]` | 13 (`how`: vault, bought, taken, made, regained, found; `byId` the dwarf who took it up) | 15, 24 (legend), ui |
-| `ArtifactLost` | `name, how, itemType, material[, civ, makerId, bearerId]` | 13 (one that was the hall's; `how`: stolen, looted, carried_off, sold, gifted, destroyed) | 15, 24 (legend), ui |
+| `ArtifactLost` | `name, how, itemType, material[, civ, makerId, bearerId]` | 13 (one that was the hall's; `how`: stolen, looted, carried_off, sold, gifted, destroyed, left_abroad) | 15, 24 (legend), ui |
 | `ArtifactBit` | `itemId, dwarfId, name` | 17 (a fortress dwarf took up a blade that bites, once a dwarf) | 13 (`art.bitten`), 15, ui |
 | `BearerSet` | `itemId, dwarfId, prevId[, fell, name, bearer, tile]` | 13 (`dwarfId` 0: nobody now; `fell`, when no order took it: `death` or `dropped`, with its `name`, the last bearer's (`bearer`) and the `tile` it lies on) | ui |
 | `ArtifactTakenUp` | `itemId, dwarfId, name` | 16 (a squad's look at kit takes up a plain artifact, by no order) | ui |
@@ -194,7 +194,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `NoMedic` | `id` | 17 | ui |
 | `Frostbitten` | `id` | 17 | ui |
 | `TreatmentDone` | `patientId, medicId, kind` | 17 | 10 (xp) |
-| `ThreatWarning` | `kind, civ, sizeBand, edge, breakers[], bonecaller?, wary?[, species]` | 18 (`species` a great beast's, `kind` `beast`) | 24 (hint), ui |
+| `ThreatWarning` | `kind, civ, sizeBand, edge, breakers[], bonecaller?, wary?, cause?[, species]` | 18 (`cause`: the far place a raid comes for, § The answer; `species` a great beast's, `kind` `beast`) | 24 (hint), ui |
 | `BonecallerWarned` | `kind, edge, bodies[, drawn]` | 18 (with a `ThreatWarning` whose party brings a bone-caller; `bodies`: 13's `bodiesInTheOpen`; `drawn` when they brought it, not the peril) | ui |
 | `CaptainArtifactWarned` | `kind, edge, name, itemType, material, lines[], returned` | 18 (with a `ThreatWarning` whose captain carries an artifact; `lines`: every sentence of its traits and its quirk; `returned`: it was the hall's) | 24 (hint), ui |
 | `CaptainArtifactLeft` | `name` | 18 (a captain leaves the map with the artifact it carries, not with one it looted) | ui |
@@ -313,7 +313,28 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `VerminSeen` | `species, count, loose` | 08 (§ Vermin: the first of a season) | ui |
 | `VerminKilled` | `species, by[, gift]` | 08 (§ Vermin; `gift`: the pet's dwarf, on whose bed it lies) | 15 |
 | `BestiaryEntry` | `species, what[, whole]` | 08 (§ Bestiary; `what`: `seen`, `killed`, `caged`, `tamed` or `given`; `whole`: every surface species of the region is now known) | 24 (Legend) |
-| `PlaceLearned` | `place, kind, known, from[, civ]` | 27 (`place`: its key, `<kind>:<region>`; `known`: `rumoured`, `known` or `scouted`; `from`: `traders`, with their `civ`, or `scouts`; § What the hall knows) | ui |
+| `PlaceLearned` | `place, kind, known, from[, civ][, said]` | 27 (`said`: the good the hall lacks that it was told for, an id of `RARE_GOODS`; `place`: its key, `<kind>:<region>`; `known`: `rumoured`, `known` or `scouted`; `from`: `traders`, with their `civ`, or `scouts`; § What the hall knows) | ui |
+| `SortieMustering` | `sortieId, place, way, members, hands, beasts` | 27 (a raid of the hall's is ordered; `way`: `storm`, `sneak` or `scout`; § The muster) | ui |
+| `SortieCancelled` | `sortieId, place, why` | 27 (`why`: `player`, `too_few`, `threat`, `short_supplies` or `no_way`) | ui |
+| `SortieLeft` | `sortieId, place, way, dwarves, beasts, dueTick` | 27 (they step off the map; § The road) | ui |
+| `SortieRunner` | `sortieId, dwarfId, place, outcome, hurt, dead, taken` | 27 (one comes ahead with the news; § The road) | 17 (its wounds), ui |
+| `SortieWaiting` | `sortieId, place, kind` | 27 (due, but a hostile party of `kind` is near; once a raid) | ui |
+| `SortieReturned` | `sortieId, place, outcome, home, dead, taken, beasts, sent, takings, sought, left` | 27 (the count at the gate; `takings`: the goods laid down, § The takings; `sought`: the first good the order names that came home, by the id it names it by, else ''; `left`: the names of those who lie there still; `outcome`: `won`, `slipped_out`, `turned_back`, `empty` or `looked`; § Coming home) | 17 (their wounds), 15, ui |
+| `SortieOverdue` | `sortieId, place, dueTick, dwarves` | 27 | 15 (their friends), ui |
+| `SortieLost` | `sortieId, place, dead, taken` | 27 (nobody is coming) | ui |
+| `StrayCameHome` | `sortieId, place, animalId` | 27 (an animal of a raid that is lost) | 17, ui |
+| `CaptiveHeld` | `dwarfId, place, ransom` | 27 (the hall hears that a people has one of its own; `ransom`: they will ask a price; § The taken) | 15 (his friends), ui |
+| `CaptiveReturned` | `dwarfId, place, how, days, skill?` | 27 (`how`: `bought`, `freed` or `walked`; `skill`: what he learned there) | 15, ui |
+| `CaptiveLost` | `dwarfId, place` | 27 (given up after a year; his `CreatureDied` follows) | ui |
+| `RansomAsked` | `dwarfId, place, good, material, count` | 27 | ui |
+| `RansomPaid` | `dwarfId, place, good, material, count, dueTick` | 27 (`PayRansom`) | ui |
+| `StrangerFreed` | `place, civ, how, dwarfId?` | 27 (somebody not of the hall is out of a cage; `how`: `stays`, with his id, or `goes`; § The freed) | 20, ui |
+| `PlaceSacked` | `place, kind, civ, outcome, seen, standing, slain, loot` | 27 (a fight with a people is told of; `slain`: `{ species, n }` each; `loot`: ☼; § What each people does back) | 18, 20 |
+| `ReprisalOwed` | `place, notBefore` | 18 (§ The answer) | ui |
+| `GoblinsQuiet` | `place, until, how` | 18 (§ The answer; `how`: `lull` or `settled`) | ui |
+| `GrudgeWritten` | `place, lines` | 27 (a party is gone, or a raid of the hall's left something: the numbers of the lines written) | ui |
+| `GrudgeStruck` | `place, lines, how, owners, makers, friends, dead` | 27 (things came home or a place was taken; `how`: `struck`, `some`, `sold`; whom it touches; the names of the dead answered for) | 15, ui |
+| `TaleKept` | `sortieId, on` | 27 (the player keeps a raid's tale, or lets it go; § The tale) | ui (none) |
 
 For a need errand's `ItemReleased`, `jobId` carries the eating or drinking dwarf's id; for a job reservation it carries the job id.
 

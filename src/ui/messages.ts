@@ -22,6 +22,7 @@ import { liesAsleep } from '@core/movement';
 import type { Command } from '@core/commands';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
+import { pluralName } from '@core/plural';
 import type { EntityId, TileIndex } from '@core/types';
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, SKILL_MAX_LEVEL, TICKS_PER_DAY } from '@core/constants';
 import type { BuildingsReader } from '@systems/buildings';
@@ -351,10 +352,11 @@ export function unreachableFrom(env: MessageEnv, tiles: readonly TileIndex[]): s
  */
 /**
  * `items.md` § Plurals: more than one of an item is its name with an `s`, or `es` after a hissing end
- * (ch, sh, x, z: "hatches", "nest boxes"); a name that already ends in `s` ("boots") is its own.
+ * (ch, sh, x, z: "hatches", "nest boxes") and `ies` for a `y` after a consonant ("rubies"); a name that already ends in `s` ("boots") is its own.
  */
 export function itemPlural(name: string): string {
   if (name.endsWith('s')) return name;
+  if (/[^aeiou]y$/.test(name)) return `${name.slice(0, -1)}ies`;
   return /(?:ch|sh|x|z)$/.test(name) ? `${name}es` : `${name}s`;
 }
 
@@ -1965,17 +1967,7 @@ function brokerFor(env: MessageEnv): EntityId {
   return env.readers.has('16') && env.readers.of<CombatReader>('16').onDuty(broker) ? 0 : broker;
 }
 
-/** The plural of a lower-case creature name: wolf to wolves, dwarf to dwarves, lynx to lynxes, bear to bears. */
-export function pluralName(name: string): string {
-  const words = name.split(' ');
-  const last = words[words.length - 1] ?? '';
-  let plural: string;
-  if (/(?:lf|fe)$/.test(last) || last === 'dwarf') plural = last.replace(/f(e?)$/, 'ves');
-  else if (/(?:s|x|z|ch|sh)$/.test(last)) plural = `${last}es`;
-  else if (/[^aeiou]y$/.test(last)) plural = `${last.slice(0, -1)}ies`;
-  else plural = `${last}s`;
-  return [...words.slice(0, -1), plural].join(' ');
-}
+export { pluralName };
 
 /** A species' plural: its creature row's own (`creatures.md` § Plurals: "sheep", "deer"), else {@link pluralName} of its name. */
 export function speciesPlural(row: { readonly name: string; readonly plural?: string } | undefined): string {

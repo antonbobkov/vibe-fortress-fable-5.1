@@ -601,7 +601,8 @@ class Probe {
           ent.get(carrier, C.Hostile)?.partyId === partyId;
       });
       // One of the lingering dead has no tile from sunrise to sunset (10 § The lingering).
-      if (!p && !cr.cagedIn && !heldByThief && !ent.has(id, C.Lingering))
+      // One who is off the map with a raid of the hall's has none (27 § Being away).
+      if (!p && !cr.cagedIn && !heldByThief && !ent.has(id, C.Lingering) && !ent.has(id, C.Away))
         this.hit(
           tick,
           'creature.no-position',
@@ -696,7 +697,7 @@ class Probe {
       for (const m of sq.members) {
         if (!ent.alive(m))
           this.hit(tick, 'squad.member-dead', '-', `squad ${id} member ${m} not alive`);
-        else if (ent.get(m, C.Soldier)?.squadId !== id)
+        else if (!ent.has(m, C.Away) && ent.get(m, C.Soldier)?.squadId !== id)
           this.hit(
             tick,
             'squad.member-not-soldier',

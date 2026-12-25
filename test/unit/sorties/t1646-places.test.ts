@@ -88,8 +88,8 @@ describe('T-1646 places of a region', () => {
     expect(placeHolders({ kind: 'goblin_camp', grain: 612 }, 13, region, registry)).toEqual([
       { species: 'gloam_captain', n: 1 }, { species: 'gloam_archer', n: 4 }, { species: 'gloam_warrior', n: 8 }, { species: 'gloam_hexer', n: 1 },
     ]);
-    // A bear is worth three of a cave's strength; crawlers of a large grain have a spider besides.
-    expect(placeHolders({ kind: 'beast_cave', grain: 0, beast: 'bear' }, 5, region, registry)).toEqual([{ species: 'bear', n: 1 }]);
+    // A bear is worth near three of a cave's strength; crawlers of a large grain have a spider besides.
+    expect(placeHolders({ kind: 'beast_cave', grain: 0, beast: 'bear' }, 5, region, registry)).toEqual([{ species: 'bear', n: 2 }]);
     expect(placeHolders({ kind: 'beast_cave', grain: 700, beast: 'cave_crawler' }, 5, region, registry)).toEqual([{ species: 'cave_crawler', n: 5 }, { species: 'giant_cave_spider', n: 1 }]);
   });
 
@@ -119,12 +119,14 @@ describe('T-1646 what the hall knows', () => {
   const map = world('t1646-talk');
   const home = halls(map, 1).find((id) => placesInReach(map, id, registry).length >= 2) as number;
 
-  it('hears a rumour from a trader, then more of it, and shows only what it has been told', () => {
+  it('hears enough of its first place to go there, then rumours, then more of them, and shows only what it has been told', () => {
     const { game, talk, reader } = hall(map, home);
     const near = placesInReach(map, home, registry);
     talk('hillfolk');
-    const [rumour] = reader().seen();
-    expect(rumour).toMatchObject({ known: 'rumoured', kind: 'beast_cave', days: near[0]?.travel, civ: 'hillfolk' });
+    expect(reader().seen()).toMatchObject([{ known: 'known', days: near[0]?.travel, civ: 'hillfolk' }]);
+    talk('hillfolk');
+    const rumour = reader().seen().find((p) => p.known === 'rumoured');
+    expect(rumour).toMatchObject({ kind: 'beast_cave', days: near[1]?.travel, civ: 'hillfolk' });
     expect(rumour?.name ?? rumour?.holder ?? rumour?.goods).toBeUndefined();
     // Each talk tells of the next place, and when all are heard of, more of the nearest.
     for (const _ of near) talk('wildwood');

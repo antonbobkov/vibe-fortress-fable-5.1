@@ -1317,6 +1317,7 @@ export const UI_ICONS: Readonly<Record<string, Motif>> = Object.freeze({
 
   'icon:tab/creatures': creatures,
   'icon:tab/keys': keyCap,
+  'icon:tab/later': pick,
   'icon:tab/legend': plinthGlyph,
   'icon:tab/start': openDoor,
 

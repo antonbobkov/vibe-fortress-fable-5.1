@@ -27,6 +27,8 @@ import { itemName, studyHostOf, withArticle } from './messages';
 import { raidArrival, withRam } from './raid-lines';
 import { DESIGNATION_IDS, fortressReach } from './panels/designate';
 import { foodAtHand } from './food-at-hand';
+import { onlyTraded } from './workshop-cost';
+import { CARAVAN_DAY_MIN } from '@systems/trade/constants';
 import { magmaAt, oreSeenText } from './ore-hint';
 import { starvingShutIn } from './shut-in';
 import { anyPowderPileNearFire } from './powder-warning';
@@ -137,6 +139,8 @@ export interface HintFacts {
   stoneMissing?: boolean;
   /** 12: a smelter first had no ore, or the Orders search said it is wanted (`showOre`), never by the hourly facts. */
   oreMissing?: boolean;
+  /** 12 § Studies: the hall has no forge, no anvil and none asked for, and the one people that brings one is soon due. */
+  anvilWanted?: boolean;
 }
 
 /** Each row is the predicate stated by its `03-content/ui-keymap-and-screens.md` content trigger. */
@@ -213,6 +217,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_named_captain': return f.captainNamed === true;
     case 'hint_stone': return f.stoneMissing === true;
     case 'hint_ore': return f.oreMissing === true;
+    case 'hint_anvil': return f.anvilWanted === true;
     default: return false;
   }
 }
@@ -238,7 +243,11 @@ export const HINT_WORKSHOPS: Readonly<Record<string, readonly string[]>> = {
   hint_magma: ['forge'],
   hint_glowcap: ['jeweler'],
   hint_cap: ['runeforge'],
+  hint_anvil: ['forge'],
 };
+
+/** The day of winter from which `hint_anvil` may show. */
+const ANVIL_HINT_DAY = 20;
 
 export class HintEngine {
   readonly registered: HintRow[] = [];
@@ -564,6 +573,14 @@ export class HintEngine {
     });
   }
 
+  /** `hint_anvil` (T-1662): in the last week of winter and the first days of spring, before the one caravan that brings an anvil. */
+  private anvilWanted(readers: ReaderSet): boolean {
+    if (this.ui.hintsShown.includes('hint_anvil')) return false;
+    const { season, dayOfSeason: day, year } = readers.calendar;
+    if (!(season === 3 && day >= ANVIL_HINT_DAY) && !(season === 0 && year >= 2 && day < CARAVAN_DAY_MIN)) return false;
+    return onlyTraded({ readers, registry: this.registry, strings: this.log.strings }, 'forge')?.asked === false;
+  }
+
   private evaluate(readers: ReaderSet): void {
     const f = this.facts(readers);
     for (const row of this.registered) if (hintPredicate(row.id, f)) this.show(row.id, readers.calendar.tick, true, this.studyWhere(row, readers));
@@ -711,6 +728,7 @@ export class HintEngine {
       rackBuilt: this.pending('hint_rack'),
       powderNearFire: !this.ui.hintsShown.includes('hint_powder_fire') && anyPowderPileNearFire(readers),
       spiderRanch: this.pending('hint_spider_ranch'),
+      anvilWanted: this.anvilWanted(readers),
       hiveShort: readers.has('08') && readers.of<AnimalsReader>('08').hives()
         .some((id) => readers.of<AnimalsReader>('08').hiveFlowers(id) < HIVE_FLOWERS_MIN),
       skylightBuilt: this.pending('hint_skylight'),

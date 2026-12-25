@@ -1025,6 +1025,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     if (cmd.type === 'CreateSquad') {
       return createSquad(ctx.world.entities, cmd, this.alertState, ctx.tick, wardenOf(ctx));
     }
+    // 27 § Being away: who is in a squad waits until all of it is home.
+    if ((cmd.type === 'DisbandSquad' || cmd.type === 'SetSquadMembers') && this.membersOf(ctx, cmd).some((id) => ctx.world.entities.has(id, C.Away))) return reject('on_sortie');
     if (cmd.type === 'DisbandSquad') {
       const left = this.membersOf(ctx, cmd);
       const res = disbandSquad(ctx.world.entities, cmd);

@@ -136,8 +136,9 @@ describe('T-1233 a laid-over panel stops above the corner boxes, which never mov
     for (const r of b.rects) expect(r.col).toBeGreaterThan(side.col);
   }, 60_000);
 
-  it('another panel that would reach them, Help at 1280 × 800, stops above them and scrolls with the wheel and the keys', async () => {
-    const g = await fortress(1280, 800);
+  // 832 rows of pixels since T-1665: Help's second row of tabs takes it past the share of an 800 px window, where it stands beside the map.
+  it('another panel that would reach them, Help at 1280 × 832, stops above them and scrolls with the wheel and the keys', async () => {
+    const g = await fortress(1280, 832);
     const shut = boxes(g);
     g.handleKey(press('?'));
     g.render();
