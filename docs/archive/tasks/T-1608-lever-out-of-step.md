@@ -1,6 +1,8 @@
 # T-1608 — A lever pulled before its link is done is out of step with its bridge
 
-**Source:** [play-test 40](../../reports/audits/2026-12-24-playtest-40.md), finding 2 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 40](../../../reports/audits/2026-12-24-playtest-40.md), finding 2 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -29,7 +31,7 @@ A test pulls a lever, links it to a bridge, pulls once more, and the bridge move
 
 ## Decision
 
-The first way. A pull goes by what is linked and not by the lever ([14](../02-systems/14-buildings-and-rooms.md) § Mechanisms, *A pull*):
+The first way. A pull goes by what is linked and not by the lever ([14](../../02-systems/14-buildings-and-rooms.md) § Mechanisms, *A pull*):
 
 - With one target, every pull moves it.
 - Several out of step (a raised bridge and an open door, a second bridge linked later): the first pull raises every bridge, locks every door and opens every floodgate that is not so yet, and leaves the others; from the next pull they turn over together. The shut gate is chosen because a lever is pulled in a hurry when something is at it.
