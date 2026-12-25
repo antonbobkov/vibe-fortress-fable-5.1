@@ -1372,19 +1372,22 @@ function risenWalk(m: EntityId, pos: TileIndex, ctx: TickContext, targets: reado
   if (to !== undefined) movement.walkTo(m, to.tile, 'combat', ctx);
 }
 
-/** 18 § Party composition, The dead who rise: whether a tile is within a restless dead's reach of where it rose, levels counted as tiles. */
-function withinLeash(rose: TileIndex, tile: TileIndex, ctx: TickContext): boolean {
+interface Leash { readonly tile: TileIndex; readonly reach: number }
+
+/** 18 § Party composition, The dead who rise: whether a tile is within a restless dead's reach of where it rose, or a garrison's of its post, levels counted as tiles. */
+function withinLeash(leash: Leash, tile: TileIndex, ctx: TickContext): boolean {
   const map = ctx.world.map;
-  return Math.max(Math.abs(map.xOf(tile) - map.xOf(rose)), Math.abs(map.yOf(tile) - map.yOf(rose)), Math.abs(map.zOf(tile) - map.zOf(rose))) <= RESTLESS_LEASH;
+  const at = leash.tile;
+  return Math.max(Math.abs(map.xOf(tile) - map.xOf(at)), Math.abs(map.yOf(tile) - map.yOf(at)), Math.abs(map.zOf(tile) - map.zOf(at))) <= leash.reach;
 }
 
-/** The same: a restless dead lets go of a quarry out of its sight or its reach, and stands where it is. */
-function letGo(m: EntityId, pos: TileIndex, rose: TileIndex, ctx: TickContext): void {
+/** The same: it lets go of a quarry out of its sight or its reach, and stands where it is. */
+function letGo(m: EntityId, pos: TileIndex, leash: Leash, ctx: TickContext): void {
   const combat = ctx.world.services.combat;
   const quarry = combat?.targetOf(m) ?? 0;
   if (quarry === 0) return;
   const at = positionOf(quarry, ctx);
-  if (at >= 0 && withinLeash(rose, at, ctx) && ctx.readers.pathing.lineOfSight(pos, at)) return;
+  if (at >= 0 && withinLeash(leash, at, ctx) && ctx.readers.pathing.lineOfSight(pos, at)) return;
   combat?.clearTarget(m);
   ctx.world.services.movement?.stopWalking(m);
 }
@@ -1427,8 +1430,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   if (down) return;
   // The keeper of a barrow minds only what 18 § Cavern monsters gives it.
   if (H.keeper !== undefined) return;
-  // A sleeper at a place of 27's hears by 27's rule alone, and sees nothing.
-  if (H.behaviorState === 'asleep' && H.wakesNear === false) return;
+  // A sleeper and a watch at a place of 27's hear and see by 27's rules alone, and one who binds a prisoner minds nothing else.
+  if ((H.behaviorState === 'asleep' || H.behaviorState === 'watch' || H.behaviorState === 'bind') && H.wakesNear === false) return;
 
   const pos = positionOf(m, ctx);
   if (pos < 0) return;
@@ -1505,9 +1508,9 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
     const isLoitering = P?.state === 'loiter';
     const isArcher = shootsFromRange(H.role);
     const allowUnreachable = isLoitering && isArcher;
-    const { rose } = H;
-    if (rose !== undefined) letGo(m, pos, rose, ctx);
-    const near = rose === undefined ? targets : (targets ?? fortressTargets(ctx)).filter((t) => withinLeash(rose, t.tile, ctx));
+    const leash = H.rose === undefined ? H.post : { tile: H.rose, reach: RESTLESS_LEASH };
+    if (leash !== undefined) letGo(m, pos, leash, ctx);
+    const near = leash === undefined ? targets : (targets ?? fortressTargets(ctx)).filter((t) => withinLeash(leash, t.tile, ctx));
     const found = findCombatTarget(m, pos, H.role, ctx, near, !allowUnreachable);
     const target = found === 0 ? 0 : keepHeldTarget(m, pos, found, isArcher, !allowUnreachable, ctx);
     if (target !== 0) {

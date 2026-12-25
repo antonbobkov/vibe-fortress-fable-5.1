@@ -48,7 +48,7 @@ The strength of a place is `min(max, base + ⌊grain × spread / 1000⌋ + ⌊ye
 | kind | base | spread | a year | max | morale | empty | back | back max | wary |
 |---|---|---|---|---|---|---|---|---|---|
 | `beast_cave` | 3 | 4 | 0.25 | 9 | — | 1 | — | — | — |
-| `bandit_camp` | 4 | 4 | 0.5 | 10 | 60 | 2 | — | — | yes |
+| `bandit_camp` | 4 | 4 | 0.5 | 10 | 80 | 2 | — | — | yes |
 | `goblin_camp` | 6 | 6 | 1 | 16 | 80 | 1 | — | — | yes |
 | `goblin_hold` | 20 | 10 | 2 | 40 | 100 | 3 | 25 | 50 | yes |
 | `old_hall` | 1 | 2 | 0 | 3 | — | — | — | — | — |
@@ -96,6 +96,8 @@ The seven small maps, each `POCKET_W` × `POCKET_H` and `POCKET_LEVELS` deep. `s
 | `steading` | store, pens |
 
 The cave is drawn from the place's seed ([27](../02-systems/27-sorties.md) § The fight, *The cave*; `src/systems/sorties/ground-cave.ts`): `heap` is behind the holders, `rock` along the walls of the deepest chamber, `pool` by the magma under a volcano, `beast` wherever a holder falls.
+
+The camp is drawn the same way (27 § The fight, *The camp*; `src/systems/sorties/ground-camp.ts`): `hoard` is the tent beside the fire, `fire` the ground about it, `pen` the fenced corner, `cage` one tile, `holder` wherever a goblin falls.
 
 ## What they hold
 
