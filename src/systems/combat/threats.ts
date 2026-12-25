@@ -12,6 +12,7 @@ import { C } from '@core/components';
 import { mayMind } from '@core/keeper';
 import { groundUnder } from '@core/movement';
 import type { EntityStore } from '@core/entities';
+import type { MoverOptions } from '@core/pathfinding';
 import type { ReaderSetLike, TickContext } from '@core/system';
 import type { Registry } from '@core/registry';
 import type { EntityId, MovementClass, Tick, TileIndex } from '@core/types';
@@ -71,6 +72,36 @@ export function walksTo(readers: ReaderSetLike, entities: EntityStore, id: Entit
     }
   }
   return false;
+}
+
+/**
+ * § Targeting: the tile creature `id` on `from` goes to so as to strike a creature on `to`: `to` itself where it can walk there
+ * and stand, else the nearest tile beside `to` that it can: before the doorway, for one that no door lets in. -1 for none.
+ * 22's labels take an unlocked door for a way to every class but `large`; with its `mover` options a wolf or one of the
+ * dead, whom no door lets in either, comes up beside it as well.
+ */
+export function strikeTile(readers: ReaderSetLike, entities: EntityStore, id: EntityId, from: TileIndex, to: TileIndex, mover?: MoverOptions): TileIndex {
+  const { pathing, map } = readers;
+  const cls = entities.get(id, C.Motion)?.movementClass ?? 'walker';
+  const reaches = pathing.reachable(from, to, cls);
+  if (reaches && (mover === undefined || pathing.passable(to, cls, mover))) return to;
+  if (!reaches && cls !== 'large') return -1;
+  const at = map.unpack(from);
+  const near = map.unpack(to);
+  let best = -1;
+  let least = Infinity;
+  for (let dy = -1; dy <= 1; dy += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      if ((dx === 0 && dy === 0) || !map.inBounds(near.x + dx, near.y + dy, near.z)) continue;
+      const tile = map.index(near.x + dx, near.y + dy, near.z);
+      // Straight before the doorway rather than at its corner, of two as near.
+      const far = Math.max(Math.abs(near.x + dx - at.x), Math.abs(near.y + dy - at.y)) * 2 + (dx !== 0 && dy !== 0 ? 1 : 0);
+      if (far >= least || !pathing.reachable(from, tile, cls) || (mover !== undefined && !pathing.passable(tile, cls, mover))) continue;
+      best = tile;
+      least = far;
+    }
+  }
+  return best;
 }
 
 /**

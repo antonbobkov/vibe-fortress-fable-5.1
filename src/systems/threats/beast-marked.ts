@@ -8,8 +8,8 @@ import { C, type Hostile } from '@core/components';
 import { TICKS_PER_HOUR } from '@core/constants';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
+import { strikeTile } from '@systems/combat/threats';
 import type { DwarvesReader } from '@systems/dwarves/reader';
-import { moverOf } from '@systems/dwarves/shut-away';
 import { checkSpotted, chebyshevDist, positionOf, type FortressTarget } from './ai';
 import { goTo } from './beast-air';
 import type { Beast } from './beast-aims';
@@ -35,10 +35,10 @@ export function stillHere(ctx: TickContext, id: EntityId): boolean {
   return entities.alive(id) && !entities.has(id, C.Corpse) && entities.get(id, C.Creature)?.faction === 'fortress';
 }
 
-/** The tile of its dwarf if it has a way there, through no door; -1 for none. */
+/** The tile it goes to for its dwarf, theirs or, for one in a doorway, the one before it, if it has a way there through no door; -1 for none. */
 function wayTo(ctx: TickContext, beast: EntityId, pos: TileIndex, dwarf: EntityId): TileIndex {
   const at = positionOf(dwarf, ctx);
-  return at >= 0 && ctx.readers.pathing.reachable(pos, at, moverOf(ctx, beast).cls) ? at : -1;
+  return at < 0 ? -1 : strikeTile(ctx.readers, ctx.world.entities, beast, pos, at);
 }
 
 /** Hidden, it is seen as a thief is (§ Stealth); once it is, it stays seen until the next dusk. */
