@@ -4,7 +4,7 @@
  */
 
 import type { Registry } from '@core/registry';
-import { placeKind, type HeldGood, type PlaceView } from '@systems/sorties';
+import { placeKind, SORTIE_DAYS_PER_COST, SORTIE_REACH, type HeldGood, type PlaceView } from '@systems/sorties';
 import { capitalize, listText, materialItemName, speciesPlural, withArticle } from './messages';
 import type { Strings } from './strings';
 
@@ -18,6 +18,39 @@ interface NamedRow {
 /** "3 days to the north-west". */
 export function placeRoad(strings: Strings, place: Pick<PlaceView, 'days' | 'way'>): string {
   return strings.get('ui.sorties.road', { days: place.days, way: strings.get(`ui.sorties.way.${place.way}`) });
+}
+
+/** "8 days SW", for a list's column. */
+export function placeRoadShort(strings: Strings, place: Pick<PlaceView, 'days' | 'way'>): string {
+  return strings.get('ui.sorties.road_short', { days: place.days, way: strings.get(`ui.sorties.way_short.${place.way}`) });
+}
+
+/** Whether a party can walk there: a hall may hear of a place it cannot reach. */
+export function placeTooFar(place: Pick<PlaceView, 'days'>): boolean {
+  return place.days > SORTIE_REACH * SORTIE_DAYS_PER_COST;
+}
+
+/** Days on the road and back, with the day it is there. */
+export function daysOut(days: number): number {
+  return 2 * days + 1;
+}
+
+/** Its mark: its kind's, or the unknown one of a rumour. */
+export function placeSprite(place: PlaceView): string {
+  return `icon:place/${place.known === 'rumoured' ? 'unknown' : place.kind}`;
+}
+
+/** Its letter in glyph mode and the letter's colour: its kind's, or a plain question mark for a rumour. */
+export function placeGlyph(place: PlaceView): { readonly glyph: string; readonly fg: string } {
+  return place.known === 'rumoured' ? { glyph: '?', fg: 'text' } : { glyph: place.glyph, fg: place.fg };
+}
+
+/** What it is and how well the hall knows it: "beast cave, scouted 3 days ago"; a rumour: "only heard of". */
+export function placeStanding(strings: Strings, registry: Registry, place: PlaceView): string {
+  if (place.known === 'rumoured') return strings.get('ui.sorties.only_heard');
+  const kind = placeKind(registry, place.kind).name;
+  if (place.scoutedDays === undefined) return kind;
+  return strings.get(place.scoutedDays === 0 ? 'ui.sorties.kind_scouted_today' : 'ui.sorties.kind_scouted', { kind, days: place.scoutedDays });
 }
 
 /** What the hall calls it: its name, or "a cave" while it is a rumour. */
@@ -46,7 +79,7 @@ export function placeHeldBy(strings: Strings, registry: Registry, place: PlaceVi
 }
 
 /** One good: "horns" or "an iron pick" of a known place, "5 horns" once scouts have counted; a sort of good a rule makes has words of its own, '' for none. */
-function goodWords(strings: Strings, registry: Registry, good: HeldGood, counted: boolean): string {
+export function placeGoodText(strings: Strings, registry: Registry, good: HeldGood, counted: boolean): string {
   if (good.good === undefined) {
     const key = `ui.sorties.good.${good.what}`;
     return strings.has(key) ? strings.get(key) : '';
@@ -61,6 +94,6 @@ function goodWords(strings: Strings, registry: Registry, good: HeldGood, counted
 
 /** What is said to lie there, the dearest first; '' for a rumour. */
 export function placeGoods(strings: Strings, registry: Registry, place: PlaceView): string {
-  const words = (place.goods ?? []).map((g) => goodWords(strings, registry, g, place.known === 'scouted')).filter((w) => w !== '');
+  const words = (place.goods ?? []).map((g) => placeGoodText(strings, registry, g, place.known === 'scouted')).filter((w) => w !== '');
   return listText(strings, words, 'and');
 }

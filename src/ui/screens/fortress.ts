@@ -271,6 +271,12 @@ export interface FortressHost {
   confirm?(id: string, params: Readonly<Record<string, unknown>>, answer: (yes: boolean) => void): void;
   /** Open the labor manager over the fortress, with these dwarves marked or the cursor on one (U-06). */
   laborManager?(open: { readonly marked?: readonly EntityId[]; readonly focus?: EntityId | undefined }): void;
+  /** The send screen over the fortress, for a far place; absent while no party can go. */
+  sendSortie?(place: string, scouts: boolean): void;
+  /** What the hall's site lacks. */
+  siteLacks?(): readonly string[];
+  /** The far map over the fortress, on a place; absent without a world map. */
+  farMap?(place: string): void;
   /** The `text_input` dialog: a rename. The answer is the text, or null when cancelled (U-06). */
   prompt?(spec: { readonly title: string; readonly value: string; readonly maxLength: number }, answer: (text: string | null) => void): void;
   /** While a final save is open (view only), the line that says how the fortress ended; null while it plays. */
@@ -516,6 +522,9 @@ export class FortressScreen implements Screen {
         },
       }),
       ...(host.laborManager === undefined ? {} : { laborManager: (open) => host.laborManager?.(open) }),
+      ...(host.sendSortie === undefined ? {} : { sendSortie: (place, scouts) => host.sendSortie?.(place, scouts) }),
+      ...(host.siteLacks === undefined ? {} : { siteLacks: () => host.siteLacks?.() ?? [] }),
+      ...(host.farMap === undefined ? {} : { farMap: (place) => host.farMap?.(place) }),
       ...(host.prompt === undefined ? {} : { prompt: (spec, answer) => host.prompt?.(spec, answer) }),
       ...(this.playground === null ? {} : { playground: this.playground }),
       ownKey: (key, shift = false) => {
