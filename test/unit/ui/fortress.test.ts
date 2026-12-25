@@ -344,6 +344,8 @@ describe('T-M1-14 announcements', () => {
       RoostFound: 'note',
       // Flying creatures: 08 § Fliers (a flier's first dive at the fortress).
       FlierSwooped: 'alert',
+      // T-1623: 08 § Wild behavior (an animal that has lost its nerve).
+      AnimalLostNerve: 'note',
       // T-1566: 08 § Habits and § Vermin (a stranger's call and a habit's act are notes, a dwarf's body taken an alert).
       SentryCalled: 'note',
       HeraldGathered: 'alert',

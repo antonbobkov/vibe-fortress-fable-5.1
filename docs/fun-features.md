@@ -379,6 +379,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The unnamed at the fire | On the Night of Names the hall comes to the hearth to hear its dead read out, and the dead nobody buried stand among them and are not named | 10 § Mourning, The Night of Names | `hearNames` in `dwarves/lingering.ts`; the whole gathering: `calm(ctx)` in `Mourning.nightOfNames` |
 | Nobody else left to | The last dwarf of a dying hall is visited at night by one of its dead, and is the less lonely for it | 10 § The lingering, The last of the hall | The call of `sitWithTheLast` |
 | Walk round the boar | A great beast nobody has a quarrel with keeps its ground, strikes once at whoever comes too near and goes back to its meal; a soldier who hits back starts no war, an order does | 18 § The ground a beast keeps | `BEAST_HOLDS_BACK_PERCENT`, `BEAST_POINT_TICKS` |
+| A wolf with second thoughts | In a region of peril 0 a wolf pack that has bitten one dwarf thinks better of it and lets the hall be for the rest of its stay, hungry or not. It still takes the goats; and whoever strikes a wolf that has lost its nerve finds it again, for one bite | 08 § Wild behavior, *Loses its nerve* | `quietRegion` in 08's brain host |
 
 ## Declined
 

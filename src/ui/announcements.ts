@@ -270,6 +270,8 @@ export class AnnouncementLog {
   private readonly deaths = new Map<number, DeathRecord>();
   /** The tiles lightning struck lately and the tick of each, until their fire starts (`announceLightningFire`; not saved). */
   private readonly strikes = new Map<TileIndex, number>();
+  /** 08 § Player-facing behavior: the dangerous animals told as driven off, each once while the game is open. */
+  private readonly drivenOff = new Set<EntityId>();
   /** The standing alerts' templates as patterns (`templateOf`). */
   private readonly templates = new Map<string, RegExp>();
 
@@ -433,7 +435,7 @@ export class AnnouncementLog {
     // An animal it took was told as it was taken.
     if (event.type === 'BeastFed') out['list'] = beastTookText(this.strings, this.registry, ((e['took'] as readonly BeastTook[] | undefined) ?? []).filter((t) => t.what !== 'animal'));
     // 08 § Habits and § Vermin (T-1566): the kind as a plural, its voice, the place, and the thing.
-    if (event.type === 'SentryCalled' || event.type === 'HeraldGathered' || event.type === 'HabitActed' || event.type === 'VerminSeen' || event.type === 'HerdMoved' || event.type === 'HerdPassage') {
+    if (event.type === 'SentryCalled' || event.type === 'HeraldGathered' || event.type === 'HabitActed' || event.type === 'VerminSeen' || event.type === 'HerdMoved' || event.type === 'HerdPassage' || event.type === 'AnimalLostNerve') {
       Object.assign(out, habitParams({ readers, registry: this.registry, strings: this.strings }, e));
     }
     // A warning words its size band ("a horde") and the day its party comes, as the Coming line does.
@@ -912,6 +914,18 @@ export class AnnouncementLog {
     return true;
   }
 
+  /** 08 § Player-facing behavior (T-1623): a wild animal told as a danger that runs hurt from one of the fortress: "The wolf is hurt and driven off." Any other flight makes no line. */
+  private announceDrivenOff(id: EntityId, from: EntityId, readers: ReaderSet, tick: number): Announced | null {
+    const creature = readers.entities.get(id, C.Creature);
+    if (creature?.faction !== 'wild' || this.drivenOff.has(id) || readers.entities.get(from, C.Creature)?.faction !== 'fortress' || !readers.has('08')) return null;
+    const animals = readers.of<AnimalsReader>('08');
+    if (!animals.isDangerous(creature.species) || !animals.drivenOff(id)) return null;
+    this.drivenOff.add(id);
+    const said = this.say('announce.animal_driven_off', { species: (animals.def(creature.species)?.name ?? '').toLowerCase() });
+    const p = readers.entities.get(id, C.Position);
+    return this.done(this.append('note', said.text, tick, p === undefined ? undefined : readers.map.index(p.x, p.y, p.z), undefined, said.key));
+  }
+
   /** The season's last note of the vermin its animals took: "The cats and dogs took 26 rats this season."; none for a season without. */
   private announceVerminTaken(tick: number): void {
     const table = this.registry.table<NamedRow & { plural?: string }>('creatures');
@@ -933,6 +947,7 @@ export class AnnouncementLog {
     if (event.type === 'AlertChanged') this.shutIn.reset();
     // 06 § Registrations: the spring line says the river runs again only after outdoor water froze or thawed.
     if (event.type === 'TileFrozen' || event.type === 'TileThawed') { this.history.waterFroze = true; return null; }
+    if (event.type === 'CreatureFled') return this.announceDrivenOff(Number(fields['id']) as EntityId, Number(fields['from'] ?? 0) as EntityId, readers, tick);
     // 05 § Fire: a strike makes no line; the fire it starts, if it starts one, has the lightning note.
     if (event.type === 'LightningStrike' && typeof fields['tile'] === 'number') { this.strikes.set(fields['tile'], tick); return null; }
     if (event.type === 'FireStarted' && typeof fields['tile'] === 'number') {

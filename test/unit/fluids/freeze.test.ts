@@ -81,6 +81,22 @@ describe('T-M3-05 freezing and thawing', () => {
     expect(w.events('CreatureDied')).toEqual([]);
   });
 
+  it('a dwarf wading over a flooded, shut stair climbs up out of the ice, not down into the stair', () => {
+    const w = world('displace-shaft');
+    const pond = digPond(w, 2);
+    // Under the bank beside the pond, a level down: a stair shut in on every side, knee-deep in water.
+    const stair = w.index(43, 41, POND_Z - 1);
+    w.carve(stair, TileKind.StairsUpDown);
+    w.setFluid(stair, 3);
+    const dwarf = w.spawnDwarf({ at: w.index(42, 41, POND_Z) });
+    for (const t of pond) w.forceTemperature(t, -10);
+    w.until(() => pond.every((t) => w.fluids.sim.isFrozen(t)), 60);
+    const at = w.movement.tileOf(dwarf);
+    expect(w.map.unpack(at).z).toBeGreaterThanOrEqual(POND_Z);
+    expect(w.fluids.sim.isFrozen(at) || w.fluids.sim.level(at) === 0).toBe(true);
+    expect(w.events('CreatureDied')).toEqual([]);
+  });
+
   it('digging ice drops nothing (03) and the water is gone; frozen water is not water to pathing', () => {
     const w = world('dig-ice');
     const pond = digPond(w, 5);

@@ -1056,6 +1056,9 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
   }
   // 08 § Wild behavior, `sleep` (T-540): a wild animal that sleeps through noise.
   if (readers.entities.get(id, C.Wild)?.heavySleeper === true) line(strings.get('ui.look.heavy_sleeper'), t.dim);
+  // 08 § Player-facing behavior (T-1623): why a wild animal runs: hurt in a fight, or its nerve gone at the first blood.
+  if (has(readers, '08') && readers.of<AnimalsReader>('08').drivenOff(id)) wrapped('', strings.get('ui.look.driven_off'), t.value);
+  else if (readers.entities.get(id, C.Wild)?.nerveLost !== undefined) wrapped('', strings.get('ui.look.lost_nerve'), t.dim);
   // 08 § Fliers: a flier hanging at its roost, diving, or up in the air.
   const flier = flierLookKey(readers, id);
   if (flier !== null) line(strings.get(flier), flier === 'ui.look.flier_swooping' ? t.value : t.dim);

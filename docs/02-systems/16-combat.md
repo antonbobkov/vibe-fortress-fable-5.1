@@ -55,6 +55,7 @@ part = weighted pick from defender.bodyPlan hit weights (attacks from unconsciou
        a sleeper's weights are an awake creature's: sleep is not unconsciousness)
 raw  = weapon.baseDamage × metalTierMultiplier(weapon.material) × qualityMultiplier(weapon) × (50 + Strength(att)) / 100
        // natural attacks: species attack damage × (50 + Strength)/100; war-trained animals +50% (08); × M at the end of a charge
+       // in a region of peril 0, a wild surface animal's blow at a dwarf: × QUIET_REGION_HARM_PERCENT / 100 (08 § Wild behavior, Loses its nerve)
 raw  = raw × (100 + damage_percent + (defender of the deep faction ? vs_deep_percent : 0)) / 100    // the weapon's enchantment; an artifact's percents and its killer's: 25 § Enchantments in combat
 armorReduction = Σ over armor pieces covering `part` (outer layer first): piece.armorValue × metalTierArmor(piece.material) × coverage / 100 × qualityArmorMultiplier
                  × damageTypeVsLayer(damageType, piece.layer)
