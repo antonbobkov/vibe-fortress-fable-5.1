@@ -70,7 +70,7 @@ export function raidHall(options: { readonly squad?: ArenaSquad; readonly home?:
     w.spawnItem('drink', 'ale', w.index(40 + k, 56, Z), larder / 4, 1);
   }
   const lines: string[] = [];
-  const log = new AnnouncementLog(new Strings(), registry);
+  const log = new AnnouncementLog(new Strings(registry), registry);
   log.register(w.game.world.registrations.announcements);
   const listen = (): void => {
     w.game.world.onEvents((events: readonly GameEvent[]) => {

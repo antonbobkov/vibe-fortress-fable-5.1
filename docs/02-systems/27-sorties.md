@@ -86,7 +86,7 @@ A hall knows nothing of a place until it is told, and what it knows only grows.
 
 A place heard of is written down as it was that day: its region, grain, name, beast and goods. No later change of the tables, and no kind switched on, changes a place a hall has been told of.
 
-A party that comes home from a place has seen it as scouts do. Once the hall has won there, nobody holds it for its kind's years (`empty` in [places.md](../03-content/places.md) § How strong), or ever again where the row has none.
+A party that comes home from a place has seen it as scouts do. Once none of its holders is left standing, nobody holds it for its kind's years (`empty` in [places.md](../03-content/places.md) § How strong), or ever again where the row has none.
 
 ### The order
 
@@ -120,7 +120,7 @@ Until then the order can be called off (`CancelSortie`). It is called off by its
 
 A trip is the days out, `SORTIE_DAYS_AT_PLACE` there and the same days home, and the party is due on the day the order named. The fight is worked out on a small map of its own in the day after they leave, two of its ticks to one of the hall's, and sealed. Nothing shows it: the hall hears of it from a runner, at the gate, or not at all.
 
-- **The runner.** From a place taken, with `RUNNER_MIN_ROAD` days or more to walk home and somebody unhurt besides another, the quickest of the unhurt comes in `RUNNER_DAYS_AHEAD` days before the rest and tells who is hurt and who is dead.
+- **The runner.** From a place taken or slipped out of, with `RUNNER_MIN_ROAD` days or more to walk home and somebody unhurt besides another, the quickest of the unhurt comes in `RUNNER_DAYS_AHEAD` days before the rest and tells who is hurt and who is dead.
 - **In the hills.** A party due while a hostile party is on the map or warned of waits off the map until it has gone.
 - **Overdue and lost.** A party of which nobody is coming home is due like any other. `OVERDUE_DAYS` later the log says so. `STRAY_DAYS` after the day due one of its animals comes back alone. `LOST_DAYS` after it a trader's boy brings the word, and only then are they dead to the hall.
 
@@ -149,8 +149,9 @@ One who steps off keeps its entity and with it what it is to others. What a syst
 They step on at the edge they left by and walk to the depot. The **count at the gate** is made as they step on:
 
 - The living have the wounds, the skills, the kit and the spent bolts the fight left them. A wound does not bleed on the road. With a medic along each open one is bandaged; else it is rolled for infection as at home, once for each day of the way back and at most `ROAD_INFECTION_ROLLS` times.
-- **If they won**, the dead come home too. They are laid down at the depot in what they wore, and the hall buries them. What lay about is laid there with them.
-- **If they did not**, the dead and those who could not walk are left, and what they carried is gone. An artifact is told as lost (`left_abroad`).
+- **The dead** whom the living or the animals carried are laid down at the depot in what they wore, and the hall buries them. The others, and the living who were left, are dead to the hall and there is no body.
+- **Things.** What one brings that another set out with, and what an animal carries, is laid at the depot and is nobody's. What was left there is gone. An artifact is told as lost (`left_abroad`).
+- **The place.** With none of its holders standing, nobody holds it for its kind's years.
 - Mourning begins at the count, not at the runner's word.
 
 A thing of the hall's is therefore always one of four: with its bearer, at the depot, used up, or left with one who fell. What the place held is not carried home yet (T-1650).

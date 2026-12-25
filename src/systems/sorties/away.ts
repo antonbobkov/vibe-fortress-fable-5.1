@@ -115,23 +115,40 @@ export function carriedBy(ctx: TickContext, owners: readonly EntityId[]): Entity
   return [...out].sort((a, b) => a - b);
 }
 
-/**
- * What the raid did to the hall's own things that come home with `owners`: spent, worn, renamed, and in another's
- * hands when a comrade took them up. Called before their owners step on, whose kit names them.
- */
-export function writeThings(ctx: TickContext, rows: readonly CrossingRow[], owners: readonly EntityId[]): void {
+/** The items of a fight's rows, live, by id. */
+function itemsNow(ctx: TickContext, rows: readonly CrossingRow[]): Map<EntityId, Item> {
   const now = new Map<EntityId, Item>();
   for (const row of rows) {
     const saved = row.components[C.Item.name];
     if (row.kind === 'item' && saved !== undefined) now.set(row.id, revived<Item>(C.Item.name, saved, ctx.registry));
   }
-  const holder = (item: Item | undefined): EntityId => (item === undefined ? 0 : item.containerId !== 0 ? holder(now.get(item.containerId)) : item.carriedBy);
+  return now;
+}
+
+const holderIn = (now: ReadonlyMap<EntityId, Item>, item: Item | undefined): EntityId =>
+  item === undefined ? 0 : item.containerId !== 0 ? holderIn(now, now.get(item.containerId)) : item.carriedBy;
+
+/** The things that `owner` has by a fight's rows. */
+export function heldBy(ctx: TickContext, rows: readonly CrossingRow[], owner: EntityId): EntityId[] {
+  const now = itemsNow(ctx, rows);
+  return [...now].filter(([, item]) => holderIn(now, item) === owner).map(([id]) => id);
+}
+
+/**
+ * What the raid did to the hall's own things that come home with `owners`: spent, worn, renamed. What one took up
+ * that another went with is laid down on `depot`, nobody's. Called before the owners step on, whose kit names them.
+ */
+export function writeThings(ctx: TickContext, rows: readonly CrossingRow[], owners: readonly EntityId[], depot: TileIndex): void {
+  const now = itemsNow(ctx, rows);
   const items = ctx.world.services.items;
   for (const [id, item] of now) {
     const here = ctx.world.entities.get(id, C.Item);
     // A thing that was not the hall's when they left is loot, which T-1650 lays down.
-    if (here === undefined || !owners.includes(holder(item))) continue;
+    if (here === undefined || !owners.includes(holderIn(now, item))) continue;
     items?.cameBack?.(id, item);
-    if (item.containerId === 0 && item.carriedBy !== here.carriedBy) items?.attachToCarrier(id, item.carriedBy);
+    if (item.containerId === 0 && here.containerId === 0 && item.carriedBy !== here.carriedBy) {
+      items?.setOwner(id, 0);
+      items?.dropAt(id, depot);
+    }
   }
 }

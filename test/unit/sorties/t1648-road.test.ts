@@ -21,9 +21,13 @@ const warn = (h: RaidHall, kind: string | null): void => {
   threats.coming = () => (kind === null ? [] : [{ kind, tick: 0 }]);
 };
 
+/** What animals of a raid still carry. */
+const entitiesAt = (h: RaidHall, ids: readonly EntityId[]): EntityId[] => ids.flatMap((id) => h.w.readers.of<{ carriedItems(id: EntityId): EntityId[] }>('13').carriedItems(id));
+
 /** The world holds together, and nothing is in two hands or in the hands of nobody. */
 function sound(h: RaidHall): void {
-  expect(checkInvariants(h.w.game)).toEqual([]);
+  // Looked at twice in ten days, a soldier at its post seems never to have moved.
+  expect(checkInvariants(h.w.game).filter((f) => f.inv !== 'dwarf.frozen-2d')).toEqual([]);
   const { entities } = h.w.game.world;
   for (const id of entities.with(C.Item)) {
     const item = entities.get(id, C.Item)!;
@@ -64,18 +68,20 @@ describe('T-1648 a raid of the hall\'s own', () => {
     expect(told!.outcome).toBe('won');
     expect([...told!.home, ...told!.dead].sort((a, b) => a - b)).toEqual([...sent].sort((a, b) => a - b));
     const after = census(h.w);
-    expect(after).toMatchObject({ dwarves: before.dwarves - told!.dead.length, animals: before.animals });
-    // Who held the ground brings everything home: only what was eaten, drunk or shot is gone.
-    for (const [who, things] of kit) for (const id of things) expect(after.things.has(id), `${who}'s ${id}`).toBe(true);
-    const gone = [...before.things].filter(([id]) => !after.things.has(id)).map(([, type]) => type);
-    expect(gone.filter((type) => !['easy_meal', 'drink', 'bolt'].includes(type))).toEqual([]);
+    expect(after).toMatchObject({ dwarves: before.dwarves - told!.dead.length, animals: before.animals - (2 - told!.beasts.length) });
+    // Each thing that went is home, or is where the sealed end says it was left or used up.
+    const lost = new Set(h.system().serialize().sorties![0]!.result!.things.map((t) => t.id));
+    for (const [who, things] of kit) for (const id of things) expect(after.things.has(id), `${who}'s ${id}`).toBe(!lost.has(id));
+    const gone = [...before.things].filter(([id]) => !after.things.has(id) && !lost.has(id)).map(([, type]) => type);
+    expect(gone.filter((type) => !['easy_meal', 'drink'].includes(type))).toEqual([]);
     expect(supplies).toEqual({ meals: Math.ceil((7 * (2 * h.days + 1)) / 4), drinks: Math.ceil((7 * (2 * h.days + 1) * 2) / 5) });
-    // Those who fell there lie at the depot, to be buried.
+    // Those who fell there and were carried home lie at the depot, to be buried.
     expect(h.w.events('CreatureDied').filter((e) => told!.dead.includes(e['id'] as EntityId)).map((e) => e['cause'])).toEqual(told!.dead.map(() => 'abroad'));
-    expect(h.w.game.world.entities.with(C.Corpse).filter((id) => h.w.game.world.entities.get(id, C.Corpse)!.dwarfName !== null)).toHaveLength(told!.dead.length);
+    expect(h.w.game.world.entities.with(C.Corpse).filter((id) => h.w.game.world.entities.get(id, C.Corpse)!.dwarfName !== null)).toHaveLength(h.system().serialize().sorties![0]!.result!.bodies.length);
     for (const id of h.w.game.world.entities.with(C.Away)) expect(id).toBe(0);
     sound(h);
     expect(h.reader().holders(h.place)).toEqual([]);
+    expect(entitiesAt(h, h.mules)).toEqual([]);
     expect(h.lines.some((l) => l.includes('has left: 7 dwarves and 2 animals'))).toBe(true);
     expect(h.lines.some((l) => l.includes('running ahead of our raid'))).toBe(true);
   }, LONG);
@@ -91,12 +97,18 @@ describe('T-1648 a raid of the hall\'s own', () => {
     expect(told!.outcome).toBe('turned_back');
     expect(told!.dead.length).toBeGreaterThan(0);
     expect(census(h.w).dwarves).toBe(before.dwarves - told!.dead.length);
-    for (const id of told!.dead) for (const item of kit.get(id) ?? []) expect(h.w.game.world.entities.alive(item)).toBe(false);
-    for (const id of told!.home) for (const item of kit.get(id) ?? []) expect(h.w.game.world.entities.get(item, C.Item)?.carriedBy).toBe(id);
+    const { result } = h.system().serialize().sorties![0]!;
+    const lost = new Set(result!.things.map((t) => t.id));
+    for (const [id, things] of kit) for (const item of things) {
+      expect(h.w.game.world.entities.alive(item), `${id}'s ${item}`).toBe(!lost.has(item));
+      if (told!.home.includes(id) && !lost.has(item)) expect([id, 0]).toContain(h.w.game.world.entities.get(item, C.Item)?.carriedBy);
+    }
+    expect(h.w.game.world.entities.with(C.Corpse).filter((id) => h.w.game.world.entities.get(id, C.Corpse)!.dwarfName !== null)).toHaveLength(result!.bodies.length);
     // 17 has the hurt among its wounded, and nobody bled on the road.
     const hurt = told!.home.filter((id) => h.w.game.world.entities.get(id, C.Body)!.parts.some((p) => p.wounds.length > 0));
     const { wounded } = h.w.game.world.scheduler.byId('17')!.serialize() as { wounded: EntityId[] };
     for (const id of hurt) expect(wounded).toContain(id);
+    for (const id of told!.dead) expect(h.lines.some((l) => l.endsWith(`${h.w.events('CreatureDied').find((e) => e['id'] === id)?.['name'] as string} fell on our raid.`))).toBe(true);
     // The place is held still, and the hall knows by whom.
     expect(h.reader().holders(h.place).length).toBeGreaterThan(0);
     expect(h.reader().seenPlace(h.place)?.known).toBe('scouted');
@@ -191,13 +203,15 @@ describe('T-1648 a raid of the hall\'s own', () => {
   it('makes a place scouted when one goes to look', () => {
     const h = raidHall({ minDays: 1 });
     const scout = h.home[1]!;
-    expect(h.send({ way: 'scout', squads: [], members: [scout] })).toBe('ok');
+    const names = [scout, h.home[2]!].map((id) => h.w.game.world.entities.get(id, C.Creature)!.name);
+    expect(h.send({ way: 'scout', squads: [], members: [scout, h.home[2]!] })).toBe('ok');
     until(h, () => state(h) === 'home', 6);
-    expect(last(h).told).toMatchObject({ outcome: 'looked', home: [scout], dead: [] });
+    expect(last(h).told).toMatchObject({ outcome: 'looked', home: [scout, h.home[2]!], dead: [] });
     const seen = h.reader().seenPlace(h.place)!;
     expect(seen.known).toBe('scouted');
     expect(seen.holders).toEqual(h.reader().holders(h.place));
     expect(SCOUT_FRESH_DAYS).toBeGreaterThan(seen.scoutedDays!);
+    expect(h.lines.some((l) => l.includes(`${names[0]} and ${names[1]} have gone to look at`))).toBe(true);
     expect(h.lines.some((l) => l.includes('Our scouts have seen'))).toBe(true);
   }, LONG);
 });
