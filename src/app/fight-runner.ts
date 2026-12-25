@@ -170,7 +170,7 @@ export class FightRunner {
     if (job === null || job.id !== answer.job) return;
     seat.job = null;
     if (answer.type === 'end') job.done(answer.result);
-    else job.failed(new Error(`a fight failed: ${answer.why}`));
+    else job.failed(new Error(answer.why));
     this.fill();
   }
 }
