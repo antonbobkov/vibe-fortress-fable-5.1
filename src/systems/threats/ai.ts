@@ -611,7 +611,7 @@ export function despawnMember(m: EntityId, partyId: EntityId, P: Party, ctx: Tic
  * 18 § Party AI, Approach: the tile a raid or siege makes for, reachable or not: the hearth, else
  * the wagon, else the nearest built building, else the map's centre at the surface.
  */
-export function hearthGoalTarget(leaderPos: TileIndex, buildingsReader: BuildingsReader | null, ctx: TickContext): TileIndex {
+export function hearthGoalTarget(leaderPos: TileIndex, buildingsReader: BuildingsReader | null, ctx: { readonly world: Pick<TickContext['world'], 'map' | 'entities'> }): TileIndex {
   const map = ctx.world.map;
   let targetTile = -1;
 
@@ -662,39 +662,39 @@ export function hearthGoalTarget(leaderPos: TileIndex, buildingsReader: Building
   return targetTile;
 }
 
+/**
+ * 18 § Party AI, Goal selection: where a walker has come to its goal: on it, or on a tile beside it on its
+ * level (the hearth itself cannot be walked on), lowest index first. Not a tile above or below: a cellar
+ * dug under the hearth is not the hall.
+ */
+export function goalStands(goal: TileIndex, map: Map3D): TileIndex[] {
+  const out: TileIndex[] = [goal];
+  for (let dy = -1; dy <= 1; dy += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      const t = dx === 0 && dy === 0 ? -1 : map.offset(goal, dx, dy, 0);
+      if (t >= 0) out.push(t);
+    }
+  }
+  return out;
+}
+
 function setHearthOrWagonGoal(
   P: Party,
   leaderPos: TileIndex,
   buildingsReader: BuildingsReader | null,
   ctx: TickContext,
 ): void {
-  const map = ctx.world.map;
+  const { pathing } = ctx.readers;
   const targetTile = hearthGoalTarget(leaderPos, buildingsReader, ctx);
-
-  let isReachable = ctx.readers.pathing.reachable(leaderPos, targetTile, 'walker');
-  let chosenTile = targetTile;
-
-  if (!isReachable) {
-    const nearest = ctx.readers.pathing.nearestReachable(leaderPos, targetTile, 'walker', 3000);
-    if (nearest >= 0) {
-      if (chebyshevDist(nearest, targetTile, map) <= 1) {
-        isReachable = true;
-        chosenTile = nearest;
-      } else {
-        chosenTile = nearest;
-      }
-    }
+  const stand = goalStands(targetTile, ctx.world.map).find((t) => pathing.reachable(leaderPos, t, 'walker'));
+  P.goalEntity = 0;
+  P.goalUnreachable = stand === undefined;
+  if (stand !== undefined) {
+    P.goalTile = stand;
+    return;
   }
-
-  if (isReachable) {
-    P.goalTile = chosenTile;
-    P.goalEntity = 0;
-    P.goalUnreachable = false;
-  } else {
-    P.goalTile = chosenTile !== targetTile ? chosenTile : leaderPos;
-    P.goalEntity = 0;
-    P.goalUnreachable = true;
-  }
+  const nearest = pathing.nearestReachable(leaderPos, targetTile, 'walker', 3000);
+  P.goalTile = nearest >= 0 ? nearest : leaderPos;
 }
 
 export function chooseGoal(P: Party, ctx: TickContext): void {
@@ -932,6 +932,11 @@ export function mindlessParty(P: Party, ctx: Pick<TickContext, 'world' | 'regist
   return any;
 }
 
+/** 18 § Party AI, Loiter: the party asks for the way again, a failed walk forgotten: a line gave, or it comes back from a fight. */
+export function askWayAgain(P: Party): void {
+  if (P.walkUnreachable === true) P.walkUnreachable = false;
+}
+
 /** A leader with nothing to do at its goal: the party loiters; a mindless one looks for the nearest again. */
 function waitAtGoal(P: Party, mindless: boolean, ctx: TickContext): void {
   if (!mindless) {
@@ -1125,6 +1130,7 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
         P.stateSince = ctx.tick;
         P.stalled = true;
         delete P.blowSince;
+        askWayAgain(P);
         break;
       }
       let hasTarget = false;
@@ -1139,6 +1145,7 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
         if (ctx.tick - P.stateSince >= ENGAGE_IDLE_TICKS) {
           P.state = 'approach';
           P.stateSince = ctx.tick;
+          askWayAgain(P);
           chooseGoal(P, ctx);
         }
       } else if (!mindless && stalledInEngage(P, alive, ctx)) {
@@ -1147,6 +1154,7 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
         P.stateSince = ctx.tick;
         P.stalled = true;
         delete P.blowSince;
+        askWayAgain(P);
       } else {
         P.stateSince = ctx.tick;
       }

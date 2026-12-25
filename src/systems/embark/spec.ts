@@ -9,7 +9,7 @@
 import { hash64 } from '@core/noise';
 import type { Registry } from '@core/registry';
 import type { Civ, Edge } from '@core/types';
-import type { RegionRecord, WorldMap } from '@systems/worldgen';
+import { regionFauna, type RegionRecord, type WorldMap } from '@systems/worldgen';
 import { RELIEF_DIFF_STEP, SEA_BIOME } from './constants';
 
 export interface LocalMapSpec {
@@ -48,6 +48,11 @@ export interface LocalMapSpec {
    * `LocalMapSpec`; absent when no edge does, and in older saves and test specs.
    */
   readonly seaEdges?: readonly Edge[];
+  /**
+   * The later animals drawn for the region (`01` § The signature set): 08 brings no other of them. A
+   * superset of the schema's `LocalMapSpec`; absent when the region has every one of its biome's.
+   */
+  readonly fauna?: readonly string[];
 }
 
 export interface EmbarkState {
@@ -155,6 +160,9 @@ export function localMapSpec(world: WorldMap, regionId: number, registry: Regist
     toward[civ] = [(home % world.size) - x, Math.floor(home / world.size) - y];
   }
   const { seaEdges: sea, civEdges } = coastOf(seaEdgesOf(world, regionId), r.nearestEdgeTo, toward);
+  // A world saved before its biome's pool was drawn from has no record of it: the same draw, now.
+  const drawn = r.fauna === undefined ? regionFauna(hash64(world.seed), r, registry) : null;
+  const fauna = r.fauna ?? (drawn?.drawn === true ? drawn.species : undefined);
   return Object.freeze({
     seed: hash64(world.seed, regionId),
     regionId,
@@ -179,5 +187,6 @@ export function localMapSpec(world: WorldMap, regionId: number, registry: Regist
     tempC: r.tempC,
     civDistance: Object.freeze({ ...r.civDistance }),
     ...(sea.length === 0 ? {} : { seaEdges: Object.freeze(sea) }),
+    ...(fauna === undefined ? {} : { fauna: Object.freeze([...fauna]) }),
   });
 }

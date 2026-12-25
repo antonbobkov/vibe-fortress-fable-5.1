@@ -340,6 +340,9 @@ describe('T-M1-14 announcements', () => {
       SentryCalled: 'note',
       HeraldGathered: 'alert',
       HabitActed: 'note',
+      // T-1568: 08 § Habits (a herd's run or ring; a passage).
+      HerdMoved: 'alert',
+      HerdPassage: 'note',
       VerminSeen: 'note',
       MasterworkCreated: 'note',
       WorkshopBlocked: 'alert',
@@ -420,6 +423,7 @@ describe('T-M1-14 announcements', () => {
       // T-504: 18 § Registrations (a raider that lost its nerve; a flight on blood is not announced).
       HostileFled: 'note',
       RamDropped: 'note',
+      RamAtFace: 'alert', // T-1579
       // T-823: 18 § Siege breakers, the picklock.
       LockPickHeard: 'alert',
       LockPicked: 'danger',

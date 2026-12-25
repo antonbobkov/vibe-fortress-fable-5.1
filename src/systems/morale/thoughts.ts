@@ -16,6 +16,7 @@ import { SMOKE_RADIUS } from '@systems/materials/constants';
 import { BLAST_NEAR_RADIUS } from '@systems/terrain/constants';
 import type { ItemsReader } from '@systems/items';
 import type { AnimalsReader } from '@systems/animals';
+import { CRICKET_RADIUS } from '@systems/animals/constants';
 import { GEESE_WAKE_RADIUS, LARDER_RATS } from './constants';
 
 /** `15` § Thoughts: the metal of `forged_the_star`. */
@@ -167,7 +168,7 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'caught_in_rain': return s(event, 'weather') === 'rain';
     case 'caught_in_storm': return s(event, 'weather') === 'storm';
     case 'snowed_on': return s(event, 'weather') === 'snow';
-    case 'bitter_cold': return s(event, 'weather') === 'cold_snap';
+    case 'bitter_cold': case 'warm_in_qiviut': return s(event, 'weather') === 'cold_snap';
     case 'sweltering': return s(event, 'weather') === 'heatwave';
     case 'child_died': case 'dwarf_died': case 'friend_died':
       return n(event, 'species') === registry.table('creatures').index('dwarf');
@@ -359,6 +360,9 @@ export function sees(ctx: TickContext, dwarf: EntityId, to: number, tiles: numbe
 /** A row's fixed condition has an existing event but may need world facts not present in the event. */
 export function worldPredicate(def: ThoughtDef, event: GameEvent, ctx: TickContext, dwarf: EntityId): boolean {
   if (def.id === 'harvest_in') return true;
+  // 03-content/materials.md § Cloth and fiber: who wears qiviut has the one thought in place of the other.
+  if (def.id === 'bitter_cold' || def.id === 'warm_in_qiviut') return wearsQiviut(ctx, dwarf) === (def.id === 'warm_in_qiviut');
+  if (def.id === 'kept_awake_by_crickets') return singingCageNear(ctx, dwarf);
   if (def.id === 'rats_in_the_larder') return ctx.readers.has('08') && (ctx.readers.of<Partial<AnimalsReader>>('08').verminCount?.() ?? 0) >= LARDER_RATS;
   // `15` § Thoughts: a piece forged of star steel, not the bars smelted from the meteorite.
   if (def.id === 'forged_the_star') {
@@ -384,4 +388,31 @@ export function worldPredicate(def: ThoughtDef, event: GameEvent, ctx: TickConte
       (creature !== undefined && creature.ageTicks < ADULT_AGE_YEARS * TICKS_PER_YEAR);
   }
   return true;
+}
+
+/** The warmest cloth (`15` § Thoughts, `warm_in_qiviut`). */
+const QIVIUT_CLOTH = 'qiviut_cloth';
+
+function wearsQiviut(ctx: TickContext, dwarf: EntityId): boolean {
+  const worn = ctx.world.entities.get(dwarf, C.Equipment)?.clothing;
+  const materials = ctx.registry.table('materials');
+  return worn !== undefined && [worn.over, worn.body, worn.legs, worn.feet].some((id) => {
+    const item = id === 0 ? undefined : ctx.world.entities.get(id, C.Item);
+    return item !== undefined && materials.byIndex(item.material)?.id === QIVIUT_CLOTH;
+  });
+}
+
+/** `15` § Thoughts: a built cage within `CRICKET_RADIUS` of the sleeper, on its level, whose creature sings in one (08 § Habits, `tells caged`). */
+function singingCageNear(ctx: TickContext, dwarf: EntityId): boolean {
+  if (!ctx.readers.has('08') || !ctx.readers.has('14')) return false;
+  const animals = ctx.readers.of<Partial<AnimalsReader>>('08');
+  const buildings = ctx.readers.of<BuildingsReader>('14');
+  const map = ctx.world.map;
+  const at = ctx.world.entities.get(dwarf, C.Position);
+  return at !== undefined && buildings.byTag('cage').some((id) => {
+    const cage = buildings.get(id);
+    const singer = ctx.world.entities.get(Number(cage?.settings['occupantId'] ?? 0) as EntityId, C.Creature);
+    if (cage?.state !== 'built' || singer === undefined || animals.habit?.(singer.species)?.params.tells?.includes('caged') !== true) return false;
+    return map.zOf(cage.origin) === at.z && Math.max(Math.abs(map.xOf(cage.origin) - at.x), Math.abs(map.yOf(cage.origin) - at.y)) <= CRICKET_RADIUS;
+  });
 }

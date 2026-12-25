@@ -33,7 +33,7 @@ import { C, type Equipment } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
 import { FLUID_DEEP_LEVEL, TICKS_PER_HOUR } from '@core/constants';
 import type { Registry } from '@core/registry';
-import { FLUID_ANIM_MS, ISO_CROWN_MIN_ZOOM, ISO_FALL_MS, ISO_FRAME_MS, ISO_RIPPLE_ALPHA, ISO_STEP_TWEEN_MS, ISO_SWIM_SHOWN_PX, ISO_TILE_H, ISO_TILE_W, ISO_TWIRL_HAPPY_PERMILLE, ISO_TWIRL_PERMILLE, ISO_TWIRL_STEPS, ISO_TWIRL_WINDOW_TICKS, ISO_WARD_SHELL_ALPHA } from '../../constants';
+import { FLUID_ANIM_MS, ISO_CROWN_MIN_ZOOM, ISO_FALL_MS, ISO_FRAME_MS, ISO_GREAT_RING, ISO_RIPPLE_ALPHA, ISO_STEP_TWEEN_MS, ISO_SWIM_SHOWN_PX, ISO_TILE_H, ISO_TILE_W, ISO_TWIRL_HAPPY_PERMILLE, ISO_TWIRL_PERMILLE, ISO_TWIRL_STEPS, ISO_TWIRL_WINDOW_TICKS, ISO_VERMIN_AT, ISO_WARD_SHELL_ALPHA } from '../../constants';
 import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
 import { sulkOf } from '../../scene/sulk';
@@ -582,6 +582,10 @@ const BEATS: Readonly<Record<string, readonly number[]>> = Object.freeze({
   warm: [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1],
   huddle: [0, 0, 0, 0, 0, 0, 1, 0, 1, 0],
   chat: [0, 0, 0, 1, 1, 0, 0, 1, 1, 1],
+  // A great beast's meal, sat on the ground: the barrel in the lap, then at the mouth.
+  feast: [0, 0, 0, 0, 0, 1, 1, 1, 1],
+  // Vermin at their meal: the head down to it, and up to look about.
+  attack: [1, 1, 2, 1, 1, 0, 0, 0],
 });
 
 /** What a need's pose puts in the weapon hand (`tool:<id>`), drawn over the beard. */
@@ -604,6 +608,19 @@ function busyOf(work: SceneWork | null, seat: SceneSeat | null, need: SceneNeed 
   if (seat !== null) return { anim: 'sit', beat: seat.eating ? (BEATS['sit'] as readonly number[]) : null };
   if (need !== null) return { anim: need.pose, beat: BEATS[need.pose] ?? null };
   return null;
+}
+
+/**
+ * What a creature that is no dwarf does with a meal (23 › Creatures): a great beast let be sits at it
+ * (`feast`), or a species without that picture eats standing (`eat`); one that only waits by the gate
+ * holds the first picture. Vermin that have just fed among the goods have their heads down in them.
+ */
+function mealOf(ctx: LayerContext, c: SceneCreature): Busy | null {
+  if (c.amongGoods === 'eats') return { anim: 'attack', beat: BEATS['attack'] as readonly number[] };
+  if (c.meal === undefined) return null;
+  const frames = ctx.atlas.resolve(`creature:${c.speciesId}`).def?.frames ?? {};
+  const anim = frames['feast'] !== undefined ? 'feast' : c.meal === 'eats' && frames['eat'] !== undefined ? 'eat' : null;
+  return anim === null ? null : { anim, beat: c.meal === 'eats' ? BEATS[anim] ?? null : null };
 }
 
 /**
@@ -1248,7 +1265,7 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   // The need poses are an adult's (a child's pictures have none): a child at its needs stands idle.
   const asked = awake && work === null && seat === null ? ctx.scene.need(c.entity) : null;
   const need = asked !== null && bends(ctx, c) ? asked : null;
-  const { anim, tMs, bend } = animationOf(c, m, ctx.animMs, ctx.reducedMotion, sliding(ctx, m), busyOf(work, seat, need));
+  const { anim, tMs, bend } = animationOf(c, m, ctx.animMs, ctx.reducedMotion, sliding(ctx, m), busyOf(work, seat, need) ?? mealOf(ctx, c));
   const atWork = bend !== true && work !== null && anim === VERB_ANIM[work.verb];
   const seated = bend !== true && seat !== null && anim === 'sit';
   const needy = bend !== true && need !== null && anim === need.pose;
@@ -1285,8 +1302,8 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   const ring = ringColor(ctx, c);
   if (ring !== null) {
     const color = tile.steps > 0 ? ctx.palette.dim(ring, tile.steps) : ring;
-    const w = small ? 16 : 22;
-    const h = small ? 9 : 12;
+    // A great beast is larger than its tile, and so is its ring.
+    const [w, h] = c.great === true ? ISO_GREAT_RING : small ? [16, 9] : [22, 12];
     ctx.push({ kind: 'diamond', x, y: ringY, w, h, color, alpha: 0.35, fill: true });
     ctx.push({ kind: 'diamond', x, y: ringY, w, h, color, alpha: 1, fill: false });
   }
@@ -1512,42 +1529,57 @@ export function drawCreatures(ctx: LayerContext, tile: LayerTile, pass: LayerPas
   const st = stateOf(ctx.scene);
   enterFrame(st, ctx, tile);
   drawGlow(ctx, tile);
-  const all = tileCreatures(ctx, st, tile);
-  if (all.length === 0) return;
+  const everyone = tileCreatures(ctx, st, tile);
+  if (everyone.length === 0) return;
   const combat = combatOf(ctx);
   // Every creature of the tile is remembered, drawn or not, so one cycled out keeps its facing.
-  const memory = all.map((c) => remember(st, ctx, st.away.get(c.entity) ?? tile.i, c, combat));
-  const shown = shownCreatures(ctx.scene, all);
-  const slots = TILE_SLOTS[shown.length] as readonly (readonly [number, number])[];
-  // T-1221: a tile of sleepers (two or more, every one asleep) shows one mark for them all, `z×N`.
-  const sleepers = all.length > 1 && all.every((c) => c.asleep);
+  const memory = new Map(everyone.map((c) => [c.entity, remember(st, ctx, st.away.get(c.entity) ?? tile.i, c, combat)]));
   const order = st.order as DrawOrder;
   const base = order.thing(tile.u, tile.v, tile.z, TileLayer.Creature);
-  let top = Infinity;
-  // Back to front: the last of the rank first, the first in front.
-  for (let k = shown.length - 1; k >= 0; k -= 1) {
-    const c = shown[k] as SceneCreature;
-    const m = memory[all.indexOf(c)] as Memory;
-    const [ox, oy] = slots[k] as readonly [number, number];
+  /** One creature drawn off the tile's middle, and its box; answers the row its picture's top is at. */
+  const place = (c: SceneCreature, ox: number, oy: number, small: boolean, sleepers: boolean, key: number): number => {
+    const m = memory.get(c.entity) as Memory;
     const slide = slideOffset(ctx, tile, c, m);
     const x = Math.round(tile.sx + ox + slide.dx);
     const y = Math.round(tile.sy + oy + slide.dy);
-    const drawn = drawOne(ctx, st, tile, c, m, x, y, shown.length > 1, sleepers);
+    const drawn = drawOne(ctx, st, tile, c, m, x, y, small, sleepers);
     const frames = drawn.body;
     const first = frames[0];
-    if (first === undefined) continue;
+    if (first === undefined) return Infinity;
     const atlas = ctx.atlas;
-    for (const f of frames) top = Math.min(top, drawn.y - f.anchor.y + opaqueTop(atlas, f));
-    top = Math.min(top, st.crownTop);
     st.boxes.push({
       x: x - first.anchor.x,
       y: drawn.y - first.anchor.y,
       w: first.w,
       h: first.h,
-      key: base + (shown.length - k) / (CREATURES_PER_TILE + 1),
+      key,
       target: c.entity,
       opaqueAt: (dx, dy) => frames.some((f) => pixelsOf(atlas, f).alphaAt(dx - first.anchor.x + f.anchor.x, dy - first.anchor.y + f.anchor.y) > 0),
     });
+    return Math.min(st.crownTop, ...frames.map((f) => drawn.y - f.anchor.y + opaqueTop(atlas, f)));
+  };
+  // Vermin among goods, or beside a creature that is none, keep off the middle and behind it, and take none of its room.
+  const vermin = everyone.filter((c) => c.rank === CreatureRank.Vermin);
+  const aside = vermin.length > 0 && (vermin.length < everyone.length || vermin[0]?.amongGoods !== undefined) ? vermin.slice(0, ISO_VERMIN_AT.length) : [];
+  const taken = new Set<number>();
+  aside.forEach((c, k) => {
+    let at = c.entity % ISO_VERMIN_AT.length;
+    while (taken.has(at)) at = (at + 1) % ISO_VERMIN_AT.length;
+    taken.add(at);
+    const [ox, oy] = ISO_VERMIN_AT[at] as readonly [number, number];
+    place(c, ox, oy, true, false, base + (k + 1) / ((ISO_VERMIN_AT.length + 1) * (CREATURES_PER_TILE + 1)));
+  });
+  const all = aside.length > 0 ? everyone.filter((c) => c.rank !== CreatureRank.Vermin) : everyone;
+  if (all.length === 0) return;
+  const shown = shownCreatures(ctx.scene, all);
+  const slots = TILE_SLOTS[shown.length] as readonly (readonly [number, number])[];
+  // T-1221: a tile of sleepers (two or more, every one asleep) shows one mark for them all, `z×N`.
+  const sleepers = all.length > 1 && all.every((c) => c.asleep);
+  let top = Infinity;
+  // Back to front: the last of the rank first, the first in front.
+  for (let k = shown.length - 1; k >= 0; k -= 1) {
+    const [ox, oy] = slots[k] as readonly [number, number];
+    top = Math.min(top, place(shown[k] as SceneCreature, ox, oy, shown.length > 1, sleepers, base + (shown.length - k) / (CREATURES_PER_TILE + 1)));
   }
   if (top === Infinity) return;
   if (sleepers) sleepersMark(ctx, tile, all.length, top);

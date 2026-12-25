@@ -42,7 +42,17 @@
     "companion": true,
     "hooks": {
       "08": "wolf and bear groups ×2, caps ×2; all wildlife caps ×1.5; no quiet spell between dangerous arrivals (08 § Wild spawning)"
-    }
+    },
+    "fauna": [
+      {
+        "species": "warg",
+        "anyPeril": true
+      },
+      {
+        "species": "aurochs",
+        "comes": 8
+      }
+    ]
   },
   {
     "id": "black_mere",
@@ -101,7 +111,13 @@
       "06": "winter values in autumn and spring, summer growth 80%",
       "08": "adds yak (wild, tameable, group 2–4) and snow_leopard cap +2",
       "07": "surface crops grow only in summer"
-    }
+    },
+    "fauna": [
+      {
+        "species": "musk_ox",
+        "comes": 15
+      }
+    ]
   },
   {
     "id": "fungal_depths",
@@ -241,6 +257,14 @@
       {
         "species": "hyena",
         "cap": 0
+      },
+      {
+        "species": "warg",
+        "cap": 0
+      },
+      {
+        "species": "ice_bear",
+        "cap": 0
       }
     ]
   },
@@ -309,7 +333,13 @@
     "companion": true,
     "hooks": {
       "18": "all intervals halved; thief frequency ×2; caravans bring +1 guard"
-    }
+    },
+    "fauna": [
+      {
+        "species": "warg",
+        "times": 2
+      }
+    ]
   },
   {
     "id": "wyrm_roost",

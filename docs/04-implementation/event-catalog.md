@@ -51,7 +51,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `FireStarted` / `FireSpread` / `FireOut` | `tile` / `tiles[]` / `tiles[], set?` | 05 | 13, 14, 23, ui |
 | `BurnDamage` | `id, amount` | 05 | 17 |
 | `ItemMelted` | `id` | 05 | 13 |
-| `TileIgnited` | `tile, dwarfId, set?` | 03 (an `ignite` job done: the firebrand spent), 18 (`set`: a raider's torch) | 05 (queues the ignition), 15 |
+| `TileIgnited` | `tile, dwarfId, set?` | 03 (an `ignite` job done: the firebrand spent), 18 (`set`: a raider's torch, a hoard drake's breath on a building or a field), 16 (`set`: a breath that ignites) | 05 (queues the ignition), 15 |
 | `IceMelted` | `tiles[]` | 05 (ice walls and floors melted, at most once a day) | 13 (re-reads rot speeds), ui |
 | `WeatherChanged` | `from, to` | 06 | 05, 14 (a drying rack's day), 18, ui |
 | `LightningStrike` | `tile` | 06 | 05, 17 |
@@ -64,7 +64,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `AnimalStarving` | `id` | 08 | ui |
 | `PastureBrokenOut` | `zoneId, species` | 08 (a grazer has left its bare pasture to graze; once per pasture per season) | ui |
 | `GrassGrazed` | `tile` | 08 | 07 |
-| `ShrubGrazed` | `tile` | 08 | 07 |
+| `ShrubGrazed` | `tile` | 08, 18 (the iron boar) | 07 |
 | `ProductReady` | `id, product` | 08 | ui (first only) |
 | `AnimalTamed` / `AnimalTrained` | `id[, kind]` | 08 | ui |
 | `PetAdopted` | `animalId, dwarfId` | 08 | 10, 15, ui |
@@ -197,7 +197,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BeastEngaged` | `partyId, id, species, by` | 18 § Great beasts (the fortress's first blow landed; `by` who struck, 0 for a trap) | ui |
 | `BeastFed` | `partyId, id, species, took[]` | 18 § Great beasts (at the day's end, what it took that day: `[{ what, id, material?, count }]`) | ui |
 | `BeastLeft` | `partyId, species, outcome, took[], engaged, owners[], killed` | 18 § Great beasts (`outcome`: `left`, `sated`, `driven_off` or `slain`; `owners` the dwarves whose own things or pets it took; `killed` the dwarves it killed) | 15, 24 (milestone, legend), ui |
-| `CropEaten` | `tile, id` | 18 § Great beasts (a beast has eaten the ripe crop) | 07 (pulls it) |
+| `CropEaten` | `tile, id[, how]` | 18 § Great beasts (a beast has eaten the ripe crop), 08 § Habits, herd_response (`how`: `trampled`, a tile a running herd has trodden) | 07 (pulls it) |
 | `ThiefSpotted` / `ThiefEscaped` | `id[, byId]` / `id, partyId, itemId, ownerId, itemType, material, count[, whose]` or `id, partyId, animalId, species` | 18 (`byId`, a lingerer that spotted the thief, § Stealth) | 13 (wealth), 15, ui |
 | `AmbushSprung` | `partyId` | 18 | 21, 25, ui |
 | `HostileSpawned` | `id, partyId` | 18 | 16 |
@@ -206,6 +206,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `HostileFled` | `id[, nerve, species]` | 18 | ui (a note when `nerve`: a raider that lost its nerve, 18 § Morale) |
 | `DoorBreakAttempt` | `id, doorId[, ram, strikes, engine, eaten]` (`eaten`: the door is gone at once, into something's belly; `strikes`: the strikes it counts, for a catapult's stone; `engine`: a catapult's) | 18, 08 (`eaten`, § Habits) | 14 |
 | `RamDropped` | `partyId, id, tile` | 18 | ui |
+| `RamAtFace` | `partyId, id, tile, kind, material` | 18 (a ram's first strike at each door or wall it turns to) | ui |
 | `LockPickHeard` | `partyId, id, doorId, tile, kind, material, by` | 18 | ui |
 | `LockPicked` | `partyId, id, doorId, tile, kind, material[, wrong]` | 18 | 14, ui |
 | `TunnelHeard` | `partyId, id, tile, into, by[, digger]` | 18 | ui |
@@ -228,7 +229,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `EngineSmashed` | `partyId, id, tile` | 18 (a catapult smashed by the fortress: its frame or its arm destroyed) | ui |
 | `EngineTaken` | `partyId, id, tile, logs` | 18 (a catapult whose crew is gone, or whose party leaves, taken by the fortress) | ui |
 | `RaidShutOut` | `partyId, tile, nothing, why[]` | 18 (a raid or siege that finds no way in, once its look is over) | ui |
-| `OutdoorWrecked` | `partyId, id, tile, tiles[], how, what, buildingId, buildingType, number, zoneId` | 18 (raiders set a thing outside alight, broke it, trod it down, or it has burnt down) | 07 (trampled crops), 14 (a building broken or burned), ui |
+| `OutdoorWrecked` | `partyId, id, tile, tiles[], how, what, buildingId, buildingType, number, zoneId` | 18 (raiders set a thing outside alight, broke it, trod it down, or it has burnt down; a great beast set it alight) | 07 (trampled crops), 14 (a building broken or burned), ui |
 | `YardLost` | `partyId, buildings[], crops, goods, animals, fences` | 18 (what a party wrecked outside, once it has gone and its fires are out) | ui |
 | `RestlessRose` | `count[, rising]` | 18 | ui (`rising`, the risings row's id; absent for `restless_dead`) |
 | `RevenantKnown` | `name, tile, itemId` | 18 (the first tick of a fortress on an old battlefield; `itemId` his skull, `tile` where it lies) | ui |
@@ -264,7 +265,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `AttuneSession` | `id, xp, mishap` | 25 | 15 |
 | `Mishap` | `id, kind, buildingId, tile` | 25 | 05 (a mishap with a tile: `fire`, `blaze`), 14 (`scorched_circle`), 15, ui |
 | `FireHit` | `id, attackerId, tile` | 25 (an `ignite` effect landed on a creature: a `fire_tipped` hit, a `blaze` blow) | 13 (the powder it carries goes off, 03 § Blasting, the hazards) |
-| `CreatureStunned` | `id, until` | 25, 03 (knocked down by a blast) | 11, 17 |
+| `CreatureStunned` | `id, until` | 25, 03 (knocked down by a blast), 16 (by a charge, or a charger by a wall) | 11, 17 |
 | `FirstRunecaster` | `id` | 25 | 15, 24 (legend), ui |
 | `SpellCast` | `casterId, spellId, targetId, tile, burned` | 25 (casts ride 16's loop; a firebloom's bloom) | ui (a bloom that burned a fortress creature) |
 | `SpellBloomed` | `casterId, tile` | 25 (a firebloom's bloom) | ui (the compositor's flash) |
@@ -284,7 +285,9 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `RisenReleased` | `casterId, count, reason` | 25 (`reason`: `caller_died`, `caller_caged` or `caller_left`) | ui |
 | `SentryCalled` | `id, species, cause, tile[, targetId][, who, civ]` | 08 (§ Habits, signal; `cause`: `hidden`, `dangerous` or `stranger`; `who`: `caravan` or `migrants`) | 18 (`hidden`: `targetId` is spotted), 15 (`stranger`), ui |
 | `HeraldGathered` | `species, edge` | 08 (§ Habits, signal: a war party due) | ui |
-| `HabitActed` | `id, species, habit, act, count, tile, told[, itemType, material][, of, name]` | 08 (§ Habits, forage; `told`: the note's `act`, `alert` for a dwarf's body, or `none`; `of`: a body's species, `name` a dwarf's) | ui |
+| `HabitActed` | `id, species, habit, act, count, tile, told[, itemType, material][, of, name][, bodyId][, smell]` | 08 (§ Habits, forage and works_terrain; `bodyId`: the water a fish came out of; `smell`: what drew it; `told`: the note's `act`, `alert` for a dwarf's body, or `none`; `of`: a body's species, `name` a dwarf's) | 04 (`act` `dam`: the water on the tile is gone), 09 (`bodyId`: one fish less), ui |
+| `HerdMoved` | `species, how, from, to, count, tile, told` | 08 (§ Habits, herd_response: `how` is `run`, `from` one side of the map `to` another, or `ring`; `told`: `how`, or `none`) | ui |
+| `HerdPassage` | `species, from, to, when, count` | 08 (§ Habits, passage; `when`: `due` the day before, `begun` as the herd comes) | ui |
 | `VerminSeen` | `species, count, loose` | 08 (§ Vermin: the first of a season) | ui |
 | `VerminKilled` | `species, by[, gift]` | 08 (§ Vermin; `gift`: the pet's dwarf, on whose bed it lies) | 15 |
 

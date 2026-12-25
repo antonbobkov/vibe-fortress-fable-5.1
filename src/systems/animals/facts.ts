@@ -17,6 +17,8 @@ export type Temperament = 'timid' | 'neutral' | 'territorial' | 'aggressive';
 export interface SpeciesProduct {
   readonly kind: string;
   readonly intervalDays: number;
+  /** The wool's own material (`creatures.md` § Column key); absent: `wool`. */
+  readonly material?: string;
 }
 
 export interface SpeciesBreeding {
@@ -53,7 +55,7 @@ export interface SpeciesRow {
   readonly biomes?: readonly { readonly biome: string; readonly weight: number }[];
   /** The seasons a surface species is on the map in; absent means every season. */
   readonly season?: readonly number[];
-  readonly cavern?: { readonly tier: number; readonly weight: number; readonly cap: number; readonly initial: number; readonly respawnPermille: number };
+  readonly cavern?: { readonly tier: number; readonly weight: number; readonly cap: number; readonly initial: number; readonly respawnPermille: number; readonly also?: readonly { readonly tier: number; readonly weight: number }[] };
   readonly breeding?: SpeciesBreeding;
   readonly flags: Readonly<Record<string, unknown>>;
   readonly factionDefault: string;
@@ -115,6 +117,13 @@ export class AnimalFacts {
   withHook(hook: HabitHook): number[] {
     const out: number[] = [];
     for (let s = 1; s <= this.size; s += 1) if (this.habits[s]?.hooks.includes(hook) === true) out.push(s);
+    return out;
+  }
+
+  /** `08` § Fauna: every animal of the later waves, ascending species. */
+  fauna(): number[] {
+    const out: number[] = [];
+    for (let s = 1; s <= this.size; s += 1) if (this.isFauna(s)) out.push(s);
     return out;
   }
 
@@ -232,10 +241,11 @@ export class AnimalFacts {
     const out: (readonly [number, number])[] = [];
     for (let s = 1; s <= this.size; s += 1) {
       const row = this.rows[s] as SpeciesRow;
-      if (row.factionDefault !== 'wild' || row.cavern === undefined || row.cavern.tier !== tier || this.isFauna(s) !== fauna) continue;
+      if (row.factionDefault !== 'wild' || row.cavern === undefined || this.isFauna(s) !== fauna) continue;
       if (row.movementClass === 'aquatic') continue;
-      if (row.cavern.weight <= 0) continue;
-      out.push([s, row.cavern.weight]);
+      const weight = row.cavern.tier === tier ? row.cavern.weight : row.cavern.also?.find((a) => a.tier === tier)?.weight ?? 0;
+      if (weight <= 0) continue;
+      out.push([s, weight]);
     }
     return out;
   }

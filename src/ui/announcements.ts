@@ -50,6 +50,8 @@ import type { PlantsReader } from '@systems/plants';
 import { beastGoneText, beastTookText } from './beast-lines';
 import { bringing, calmTail, civAdjective, faceWords, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { wreckSaid } from './wreck-lines';
+import { openHallSaid } from './open-hall';
+import type { OpenHall } from '@systems/threats';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
 import { drinkWords, type DrinkStock } from './drink-low';
@@ -395,7 +397,7 @@ export class AnnouncementLog {
     }
     if (event.type === 'BeastFed') out['list'] = beastTookText(this.strings, this.registry, (e['took'] as readonly BeastTook[] | undefined) ?? []);
     // 08 § Habits and § Vermin (T-1566): the kind as a plural, its voice, the place, and the thing.
-    if (event.type === 'SentryCalled' || event.type === 'HeraldGathered' || event.type === 'HabitActed' || event.type === 'VerminSeen') {
+    if (event.type === 'SentryCalled' || event.type === 'HeraldGathered' || event.type === 'HabitActed' || event.type === 'VerminSeen' || event.type === 'HerdMoved' || event.type === 'HerdPassage') {
       Object.assign(out, habitParams({ readers, registry: this.registry, strings: this.strings }, e));
     }
     // A warning words its size band ("a horde") and the day its party comes, as the Coming line does.
@@ -413,6 +415,7 @@ export class AnnouncementLog {
       out['face'] = typeof e['tile'] === 'number' && e['tile'] >= 0 ? faceWords(this.strings, this.registry, readers, e['tile'], kind, String(e['material'] ?? ''))
         : this.strings.get(`ui.breaker.face_${kind}_unplaced`);
     }
+    if (event.type === 'RamAtFace') out['face'] = faceWords(this.strings, this.registry, readers, Number(e['tile']), String(e['kind']), String(e['material']));
     // 18 § Siege breakers, the picklock (T-823): the lock by its side of the hearth and its material.
     if (event.type === 'LockPicked' || event.type === 'LockPickHeard') {
       const kind = e['kind'] === 'hatch' ? 'hatch' : 'door';
@@ -902,7 +905,11 @@ export class AnnouncementLog {
       if (fields['kind'] === 'beast') key = `announce.beast.${String(fields['species'])}.warned`;
     }
     if (event.type === 'BeastArrived') key = `announce.beast.${String(fields['species'])}.arrived`;
-    if (event.type === 'BeastEngaged' && Number(fields['by'] ?? 0) === 0) key = 'announce.beast.engaged_trap';
+    if (event.type === 'BeastEngaged') {
+      const own = `announce.beast.${String(fields['species'])}.engaged`;
+      if (Number(fields['by'] ?? 0) === 0) key = 'announce.beast.engaged_trap';
+      else if (this.strings.has(own)) key = own;
+    }
     // 18 § Party composition: the dead who rise, each kind by its row's line.
     if (event.type === 'RestlessRose' && typeof fields['rising'] === 'string') {
       key = this.registry.derived<readonly { id: string; line: string }[]>('risings').find((r) => r.id === fields['rising'])?.line ?? key;
@@ -1555,6 +1562,12 @@ export class AnnouncementLog {
     const line = this.append('alert', s.get(key, { names: listText(s, names, 'and'), x: at.x, y: at.y, z: at.z, open }), tick, focus, undefined, key);
     line.subject = first;
     return { line, severity: 'alert', focus };
+  }
+
+  /** 18 § Player-facing behavior, The hall lies open: the way in that the Hearth alert's doors leave open; its focus is the place. */
+  openHallAlert(readers: ReaderSet, open: OpenHall, tick: number): Announced {
+    const said = openHallSaid(this.strings, this.registry, readers, open);
+    return { line: this.append('alert', said.text, tick, open.tile, undefined, said.key), severity: 'alert', focus: open.tile };
   }
 
   /**

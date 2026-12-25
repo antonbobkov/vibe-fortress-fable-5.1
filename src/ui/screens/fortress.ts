@@ -61,6 +61,7 @@ import { DepotPanel, depotGaps, drawDepotPanel } from '../panels/depot';
 import { C } from '@core/components';
 import { blockedTiles, mayPart, sealedBy } from '../seal-check';
 import { ShutOutWatch } from '../shut-out';
+import { openHallNews } from '../open-hall';
 import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
 import { identityLine, isDwarf } from '../panels/look-dwarf';
 import { lingererTile } from '../panels/look-lingerer';
@@ -695,7 +696,10 @@ export class FortressScreen implements Screen {
     // 24 § Announcements and the log, Shut outside: read once the batch is over, when the labels know of every lock.
     const shut = this.shutOut.check(events, readers);
     const line = shut === null ? null : this.log.shutOutAlert(readers, shut, readers.calendar.tick);
-    if (line !== null) {
+    // 18 § Player-facing behavior, The hall lies open: asked once as the Hearth alert is raised or a raid is announced under it.
+    const open = openHallNews(events, readers);
+    if (open !== null) this.log.openHallAlert(readers, open, readers.calendar.tick);
+    if (line !== null || open !== null) {
       this.flashUntil = this.host.now() + ALERT_FLASH_MS;
       if (this.settings.autoPauseAlert) this.host.setSpeed(0);
     }

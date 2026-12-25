@@ -944,6 +944,20 @@
     "quality": true
   },
   {
+    "id": "drake_heart",
+    "name": "drake's heart",
+    "category": "textile/skull",
+    "mult": 1000,
+    "stack": 1,
+    "container": "none",
+    "rotDays": 0,
+    "weight": "heavy",
+    "materials": "any",
+    "glyph": "♥",
+    "fg": "wyrm_red",
+    "quality": false
+  },
+  {
     "id": "drink",
     "name": "drink",
     "category": "drink",
@@ -1491,6 +1505,20 @@
     "tags": [
       "weapon"
     ]
+  },
+  {
+    "id": "iron_bristle",
+    "name": "iron bristle",
+    "category": "textile/skull",
+    "mult": 1000,
+    "stack": 1,
+    "container": "none",
+    "rotDays": 0,
+    "weight": "medium",
+    "materials": "any",
+    "glyph": "'",
+    "fg": "slate_gray",
+    "quality": false
   },
   {
     "id": "lantern",

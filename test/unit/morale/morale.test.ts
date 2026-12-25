@@ -40,7 +40,7 @@ function fixture(def: ThoughtDef): GameEvent | null {
   if (id === 'talked_with_someone') e.friends = false;
   if (id === 'caught_in_storm') e.weather = 'storm';
   if (id === 'snowed_on') e.weather = 'snow';
-  if (id === 'bitter_cold') e.weather = 'cold_snap';
+  if (id === 'bitter_cold' || id === 'warm_in_qiviut') e.weather = 'cold_snap';
   if (id === 'sweltering') e.weather = 'heatwave';
   if (id === 'masterwork_lost') e.quality = 5;
   if (id === 'argued') e.kind = 'argue';

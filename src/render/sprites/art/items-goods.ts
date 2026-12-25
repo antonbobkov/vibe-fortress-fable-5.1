@@ -1745,6 +1745,34 @@ const ROWS: Readonly<Record<string, Row>> = {
       }
     },
   },
+  // A drake's heart, as big as a bucket: two lobes to a point, and the stumps of its great vessels.
+  drake_heart: {
+    head: 7,
+    draw: (k) => {
+      const c = mottled(W, L, M, 0.06, 17);
+      const q = k.at(0, 0, 0, -20).part();
+      q.add(pEll(-0.06, 0.05, 0.11, 0.1, 0.09, 0.1), c);
+      q.add(pEll(-0.05, -0.06, 0.105, 0.1, 0.085, 0.095), c);
+      q.add(pEll(0.07, 0, 0.08, 0.12, 0.07, 0.07), c);
+      const v = k.at(0, 0, 0, -20).part();
+      v.add(pTube([[-0.1, 0.03, 0.17], [-0.16, 0.05, 0.22]], [0.032, 0.026]), D);
+      v.add(pTube([[-0.07, -0.05, 0.18], [-0.08, -0.09, 0.24]], [0.026, 0.02]), D);
+    },
+  },
+  // An iron boar's bristles, tied: stiff as wire, as long as a forearm.
+  iron_bristle: {
+    head: 5,
+    scale: 1.2,
+    draw: (k) => {
+      const q = k.at(0, 0, 0, -30);
+      for (let i = 0; i < 7; i += 1) {
+        const y = (i - 3) * 0.016;
+        const z = 0.03 + (i % 2) * 0.022;
+        q.part().add(pTube([[-0.18, y * 0.7, z], [0.04, y, z], [0.24, y * 2.6, z + 0.03]], [0.013, 0.012, 0.004]), i % 3 === 0 ? D : i % 2 === 0 ? L : M);
+      }
+      q.part().add(pTube([[-0.09, -0.055, 0.04], [-0.09, 0, 0.075], [-0.09, 0.055, 0.04]], [0.018]), W);
+    },
+  },
   cloth: {
     head: 6,
     draw: (k) => {

@@ -506,9 +506,10 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
         const wornItems = Array.isArray(event['wornItems']) ? (event['wornItems'] as number[]).slice() : equip === undefined ? [] :
           [equip.weapon, equip.shield, equip.quiver, ...Object.values(equip.armor), ...Object.values(equip.clothing)]
             .filter((itemId) => itemId !== 0 && core.isItem(itemId));
-        // A body it was dragging off (08 § Habits) lies beside its own; anything else it held lies with it.
+        // A body it was dragging off (08 § Habits) and a great beast's hoard (18) lie beside its own; anything else it held lies with it.
+        const hoard = core.host.entities.get(id, C.Hostile)?.role === 'beast';
         for (const itemId of core.carriedItems(id)) {
-          if (core.host.entities.has(itemId, C.Corpse) && ctx.world.map.validIndex(tile)) core.dropAt(itemId, tile);
+          if ((hoard || core.host.entities.has(itemId, C.Corpse)) && ctx.world.map.validIndex(tile)) core.dropAt(itemId, tile);
           else wornItems.push(itemId);
         }
         // § Corpses: the event's list was taken at the death; what has left the creature since (its

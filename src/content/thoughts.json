@@ -1214,6 +1214,23 @@
     "announce": false
   },
   {
+    "id": "kept_awake_by_crickets",
+    "name": "kept awake by crickets",
+    "text": "The crickets sang all night.",
+    "value": {
+      "formula": "−1"
+    },
+    "hours": 12,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "Slept",
+      "target": "within CRICKET_RADIUS of a built cage with a creature that sings in one (08 § Habits, signal)"
+    },
+    "announce": false
+  },
+  {
     "id": "kept_the_wake",
     "name": "kept the wake",
     "text": "Kept the wake for {name}.",
@@ -2515,6 +2532,21 @@
     "trigger": {
       "event": "Warded",
       "target": "self"
+    },
+    "announce": false
+  },
+  {
+    "id": "warm_in_qiviut",
+    "name": "warm in qiviut",
+    "text": "Warm, in this cold.",
+    "value": 2,
+    "hours": 12,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "DwarfOutdoorsIn",
+      "target": "a cold snap, the dwarf in qiviut_cloth, in place of bitter_cold"
     },
     "announce": false
   },

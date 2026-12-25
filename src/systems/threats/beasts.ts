@@ -5,9 +5,9 @@
  */
 
 import { dayIndexOf, hourOf } from '@core/calendar';
-import { C, ItemFlag, type BeastTook, type BeastVisit, type Body, type Hostile, type Party } from '@core/components';
+import { C, type Body, type Hostile, type Party } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
-import { TileFlag } from '@core/map3d';
+import { TileKind } from '@core/map3d';
 import type { MoverOptions } from '@core/pathfinding';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
@@ -15,52 +15,23 @@ import type { TickContext } from '@core/system';
 import type { Edge, EntityId, MovementClass, TileIndex } from '@core/types';
 import { APPROACH_RADIUS, TERRITORY_RADIUS } from '@systems/animals/constants';
 import type { BuildingsReader } from '@systems/buildings/reader';
+import { chargeOf } from '@systems/combat/charge';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { rangeOf } from '@systems/combat/threats';
 import { moverOf } from '@systems/dwarves/shut-away';
 import { PAIN_UNCONSCIOUS } from '@systems/health/constants';
 import { killCreature } from '@systems/health/tick';
-import type { ItemsReader } from '@systems/items/reader';
-import type { PlantsReader } from '@systems/plants/reader';
 import { neverSold } from '@systems/trade/goods';
 import type { WeatherReader } from '@systems/weather/reader';
 import { chebyshevDist, findCombatTarget, fortressTargets, hearthGoalTarget, isAtEdge, positionOf, retreatMember, type FortressTarget } from './ai';
+import { burnIt, findBurn, flies, flyHome, goTo, hunted, landingTile, perchTile, skyGround } from './beast-air';
+import { BEAST_AIMS, beastSated, inOpen, note, standFor, type Beast, type BeastAim } from './beast-aims';
 import { BEAST_KIND, greatBeastRow, type BeastState, type GreatBeastRow } from './beast-schedule';
-import { BEAST_BITE_TICKS, BEAST_CHASE_TICKS, BEAST_GOES_HOUR, BEAST_GROUND_LIMIT, BEAST_LOOK_TICKS, SHUT_DOOR_SEARCH } from './constants';
+import { BEAST_BITE_TICKS, BEAST_CHARGE_GROUND, BEAST_CHASE_TICKS, BEAST_GOES_HOUR, BEAST_GROUND_LIMIT, BEAST_HOP_TICKS, BEAST_LOOK_TICKS, SHUT_DOOR_SEARCH } from './constants';
 import { findEdgeTiles } from './parties';
 import { withWayToWagon } from './way';
 
-/** One great beast at its think. */
-interface Beast {
-  readonly ctx: TickContext;
-  readonly id: EntityId;
-  readonly H: Hostile;
-  readonly P: Party;
-  readonly visit: BeastVisit;
-  readonly row: GreatBeastRow;
-  readonly pos: TileIndex;
-}
-
-/** A thing the beast wants: what it is, the tile it lies on, and the tile the beast takes it from. */
-interface Meal {
-  readonly id: EntityId;
-  readonly tile: TileIndex;
-  readonly stand: TileIndex;
-}
-
-/** How a beast goes about what it wants. A later beast's aim is one more row of {@link BEAST_AIMS}. */
-export interface BeastAim {
-  /** The nearest thing it wants, still wants today and can take from the ground it can walk; null for none. */
-  find(b: Beast, ground: ReadonlySet<TileIndex>): Meal | null;
-  /** Where the thing it goes for lies now, or -1 once it is no longer there to take. */
-  at(b: Beast, id: EntityId): TileIndex;
-  /** One unit of it is taken. */
-  take(b: Beast, id: EntityId): void;
-}
-
 // ---------- the ground and the ways ----------
-
-const inOpen = (ctx: TickContext, tile: TileIndex): boolean => ctx.world.map.validIndex(tile) && ctx.world.map.hasFlag(tile, TileFlag.Outdoor);
 
 /** Its movement class and mover options, with the open sky alone while the fortress has not struck it. */
 function moverOfBeast(b: Beast): { cls: MovementClass; mover: MoverOptions } {
@@ -70,6 +41,7 @@ function moverOfBeast(b: Beast): { cls: MovementClass; mover: MoverOptions } {
 
 /** Every tile it can walk to from where it stands, at most `BEAST_GROUND_LIMIT`. */
 function groundOf(b: Beast): ReadonlySet<TileIndex> {
+  if (flies(b.ctx, b.id)) return skyGround(b.ctx);
   const { cls, mover } = moverOfBeast(b);
   const steps = b.ctx.readers.pathing.searchEdges(cls, mover);
   const seen = new Set<TileIndex>([b.pos]);
@@ -82,25 +54,6 @@ function groundOf(b: Beast): ReadonlySet<TileIndex> {
     });
   }
   return seen;
-}
-
-/** The nine tiles round a tile on its level, itself first. */
-function* round(ctx: TickContext, tile: TileIndex): Generator<TileIndex> {
-  const { map } = ctx.world;
-  yield tile;
-  const at = map.unpack(tile);
-  for (let dy = -1; dy <= 1; dy += 1) {
-    for (let dx = -1; dx <= 1; dx += 1) {
-      if ((dx !== 0 || dy !== 0) && map.inBounds(at.x + dx, at.y + dy, at.z)) yield map.index(at.x + dx, at.y + dy, at.z);
-    }
-  }
-}
-
-/** The tile of its ground from which it takes what lies on `tile`, itself or one beside it; -1 for none. */
-function standFor(b: Beast, tile: TileIndex, ground: ReadonlySet<TileIndex>): TileIndex {
-  if (!b.ctx.world.map.validIndex(tile) || (b.H.outdoors === true && !inOpen(b.ctx, tile))) return -1;
-  for (const t of round(b.ctx, tile)) if (ground.has(t)) return t;
-  return -1;
 }
 
 function buildingsOf(ctx: TickContext): BuildingsReader | null {
@@ -144,6 +97,7 @@ function wayIn(ctx: TickContext, goal: TileIndex, ground: ReadonlySet<TileIndex>
 /** Where it sits when there is nothing to take: the tile of its ground a raid would wait at, outside the way in to the hearth. */
 function gateTile(b: Beast, ground: ReadonlySet<TileIndex>): TileIndex {
   const { ctx } = b;
+  if (flies(ctx, b.id)) return perchTile(b);
   const goal = hearthGoalTarget(b.pos, buildingsOf(ctx), ctx);
   const way = wayIn(ctx, goal, ground, 'walker', {});
   if (way !== null) return way.stand;
@@ -156,125 +110,12 @@ function gateTile(b: Beast, ground: ReadonlySet<TileIndex>): TileIndex {
   return best;
 }
 
-// ---------- what it takes ----------
-
-function count(took: readonly BeastTook[] | undefined, what: string): number {
-  return (took ?? []).reduce((sum, t) => (t.what === what ? sum + t.count : sum), 0);
-}
-
-function add(list: BeastTook[], thing: BeastTook): void {
-  const same = list.find((t) => t.what === thing.what && t.id === thing.id && t.material === thing.material);
-  if (same === undefined) list.push({ ...thing });
-  else same.count += thing.count;
-}
-
-/** It has taken a thing: into the visit's list and the day's, and whose it was. */
-function note(visit: BeastVisit, thing: BeastTook, owner: EntityId): void {
-  add(visit.took, thing);
-  add((visit.day ??= []), thing);
-  if (owner !== 0 && !(visit.owners ?? []).includes(owner)) visit.owners = [...(visit.owners ?? []), owner].sort((a, b) => a - b);
-}
-
-/** Whether it still wants a kind of thing: today's share not taken, and not yet all that sates it. */
-function wants(b: Beast, what: string): boolean {
-  const need = b.row.sated.find((s) => s.what === what);
-  return need !== undefined && (b.visit.eaten?.[what] ?? 0) < b.row.perDay && count(b.visit.took, what) < need.count;
-}
-
-/** All its row asks for, taken: it goes at once. */
-export function beastSated(visit: BeastVisit, row: GreatBeastRow): boolean {
-  return row.sated.every((s) => count(visit.took, s.what) >= s.count);
-}
-
-function tookOne(b: Beast, thing: BeastTook, owner: EntityId): void {
-  const eaten = (b.visit.eaten ??= {});
-  eaten[thing.what] = (eaten[thing.what] ?? 0) + thing.count;
-  note(b.visit, thing, owner);
-}
-
-/** The kind of an item to the larder, by its type's row: food, drink, or neither. */
-function larderKind(ctx: TickContext, id: EntityId): string {
-  const type = ctx.registry.table<{ id: string; edible?: boolean; drinkable?: boolean }>('items').byIndex(ctx.world.entities.get(id, C.Item)?.type ?? -1);
-  return type?.edible === true ? 'food' : type?.drinkable === true ? 'drink' : '';
-}
-
-/** What of 13's a beast may take: on the map, in nobody's hands, no merchant's, no part of a building. */
-function looseItem(b: Beast, items: ItemsReader, id: EntityId): TileIndex {
-  const { entities } = b.ctx.world;
-  const it = entities.get(id, C.Item);
-  if (it === undefined || it.carriedBy !== 0 || (it.flags & (ItemFlag.Merchant | ItemFlag.Installed)) !== 0) return -1;
-  if (it.containerId !== 0 && (entities.get(it.containerId, C.Item)?.carriedBy ?? 0) !== 0) return -1;
-  return items.tileOf(id);
-}
-
-/** The larder: food and drink, laid in a stockpile, dropped, in a barrel or in a hive, and the crops that stand ripe. */
-const LARDER: BeastAim = {
-  find(b, ground) {
-    const { ctx } = b;
-    const { map, entities } = ctx.world;
-    let best: Meal | null = null;
-    let least = Infinity;
-    const offer = (id: EntityId, tile: TileIndex): void => {
-      if (tile < 0) return;
-      const far = chebyshevDist(b.pos, tile, map);
-      if (far > least || (far === least && best !== null && id > best.id)) return;
-      const stand = standFor(b, tile, ground);
-      if (stand < 0) return;
-      best = { id, tile, stand };
-      least = far;
-    };
-    if (ctx.readers.has('13')) {
-      const items = ctx.readers.of<ItemsReader>('13');
-      for (const id of entities.with(C.Item)) {
-        const kind = larderKind(ctx, id);
-        if (kind !== '' && wants(b, kind)) offer(id, looseItem(b, items, id));
-      }
-    }
-    if (ctx.readers.has('07') && wants(b, 'food')) {
-      const plants = ctx.readers.of<PlantsReader>('07');
-      for (const id of plants.crops()) {
-        const tile = plants.cropInfo(id)?.tile ?? -1;
-        if (tile >= 0 && plants.cropReady(tile)) offer(id, tile);
-      }
-    }
-    return best;
-  },
-  at(b, id) {
-    const { ctx } = b;
-    if (!ctx.world.entities.alive(id)) return -1;
-    if (ctx.world.entities.has(id, C.Item)) {
-      const items = ctx.readers.of<ItemsReader>('13');
-      return wants(b, larderKind(ctx, id)) ? looseItem(b, items, id) : -1;
-    }
-    const crop = ctx.world.entities.get(id, C.Crop);
-    return crop !== undefined && wants(b, 'food') && ctx.readers.of<PlantsReader>('07').cropReady(crop.tile) ? crop.tile : -1;
-  },
-  take(b, id) {
-    const { ctx } = b;
-    const it = ctx.world.entities.get(id, C.Item);
-    if (it === undefined) {
-      const crop = ctx.world.entities.get(id, C.Crop);
-      if (crop === undefined) return;
-      tookOne(b, { what: 'food', id: ctx.registry.table<{ id: string }>('plants').byIndex(crop.plant)?.id ?? '', count: 1 }, 0);
-      // 07 owns the crop and pulls it.
-      ctx.emit({ type: 'CropEaten', tile: crop.tile, id: b.id });
-      return;
-    }
-    const what = larderKind(ctx, id);
-    tookOne(b, { what, id: ctx.registry.table<{ id: string }>('items').byIndex(it.type)?.id ?? '',
-      material: ctx.registry.table<{ id: string }>('materials').byIndex(it.material)?.id ?? '', count: 1 }, it.ownerId);
-    ctx.world.services.items?.consume(id, 1);
-  },
-};
-
-/** The aims a row of `greatBeasts` may name. */
-export const BEAST_AIMS: ReadonlyMap<string, BeastAim> = new Map([['larder', LARDER]]);
-
 /** The nearest pastured animal it may take today, on its ground. */
 function findPrey(b: Beast, ground: ReadonlySet<TileIndex>): EntityId {
   const { ctx, row, visit, P } = b;
   const rule = row.livestock;
-  if (rule === undefined || (visit.livestock ?? 0) >= rule.perDay || dayIndexOf(ctx.tick) - dayIndexOf(P.arrivedTick) + 1 < rule.fromDay) return 0;
+  // One that flies comes to its perch first: what it chased from the map's edge would be home before it.
+  if (rule === undefined || (P.state === 'approach' && flies(ctx, b.id)) || (visit.livestock ?? 0) >= rule.perDay || dayIndexOf(ctx.tick) - dayIndexOf(P.arrivedTick) + 1 < rule.fromDay) return 0;
   let best: EntityId = 0;
   let least = Infinity;
   for (const id of ctx.world.entities.with(C.Tame)) {
@@ -302,7 +143,7 @@ function hunt(b: Beast): boolean {
   if (at < 0 || (b.H.outdoors === true && !inOpen(ctx, at)) || ctx.tick - prey.since >= BEAST_CHASE_TICKS) return over();
   if (map.zOf(at) !== map.zOf(b.pos) || chebyshevDist(b.pos, at, map) > 1) {
     b.H.behaviorState = 'hunt';
-    if (ctx.world.services.movement?.walkTo(b.id, at, 'combat', ctx) === 'unreachable') return over();
+    if (goTo(b, at) === 'unreachable') return over();
     return true;
   }
   const species = entities.get(prey.id, C.Creature)?.species ?? -1;
@@ -362,6 +203,8 @@ function leave(b: Pick<Beast, 'ctx' | 'id' | 'H' | 'P' | 'visit'>, why: 'left' |
   const { ctx, id, H, P, visit } = b;
   visit.leaving = why;
   delete visit.prey;
+  delete visit.burn;
+  delete visit.leg;
   P.state = 'retreat';
   P.stateSince = ctx.tick;
   P.goalEntity = 0;
@@ -378,7 +221,7 @@ export function beastPartyThink(partyId: EntityId, P: Party, ctx: TickContext, t
   if (visit === undefined || H === undefined || !ctx.world.entities.alive(id)) return;
   const pos = positionOf(id, ctx);
   for (const t of targets) {
-    if (!t.dwarf || pos < 0 || visit.seenBy?.includes(t.id) === true || ctx.world.map.zOf(pos) !== t.z ||
+    if (!t.dwarf || pos < 0 || visit.seenBy?.includes(t.id) === true || (ctx.world.map.zOf(pos) !== t.z && !flies(ctx, id)) ||
         chebyshevDist(pos, t.tile, ctx.world.map) > PERCEPTION_RADIUS || !ctx.readers.pathing.lineOfSight(t.tile, pos)) continue;
     visit.seenBy = [...(visit.seenBy ?? []), t.id].sort((a, b) => a - b);
     ctx.emit({ type: 'BeastSeen', partyId, id: t.id, species: visit.species });
@@ -406,7 +249,8 @@ export function beastThink(id: EntityId, H: Hostile, P: Party, pos: TileIndex, c
     else if (beastSated(visit, row)) leave(b, 'sated');
   }
   if (P.state === 'retreat') {
-    retreatMember(id, H, P, pos, ctx);
+    if (flies(ctx, id)) flyHome(b);
+    else retreatMember(id, H, P, pos, ctx);
     return;
   }
   if (visit.engaged !== undefined) {
@@ -417,7 +261,7 @@ export function beastThink(id: EntityId, H: Hostile, P: Party, pos: TileIndex, c
     H.behaviorState = 'asleep';
     return;
   }
-  if (hunt(b)) return;
+  if (hunt(b) || burnIt(b)) return;
   graze(b, BEAST_AIMS.get(row.aim));
 }
 
@@ -429,47 +273,56 @@ function graze(b: Beast, aim: BeastAim | undefined): void {
     const tile = aim?.at(b, P.goalEntity) ?? -1;
     if (tile >= 0 && map.zOf(tile) === map.zOf(pos) && chebyshevDist(pos, tile, map) <= 1 && (H.outdoors !== true || inOpen(ctx, tile))) {
       if (P.state === 'approach') setState(P, 'loiter', ctx);
-      H.behaviorState = 'eat';
+      H.behaviorState = aim?.doing ?? 'eat';
       ctx.world.services.movement?.stopWalking(b.id);
       if (ctx.tick < (visit.nextAt ?? 0)) return;
       visit.nextAt = ctx.tick + BEAST_BITE_TICKS;
       aim?.take(b, P.goalEntity);
       return;
     }
-    if (tile >= 0 && pos !== P.goalTile && ctx.world.services.movement?.walkTo(b.id, P.goalTile, 'combat', ctx) !== 'unreachable') {
+    if (tile >= 0 && pos !== P.goalTile && goTo(b, P.goalTile) !== 'unreachable') {
       H.behaviorState = 'approach';
       return;
     }
     P.goalEntity = 0;
   }
   if (ctx.tick >= (visit.nextAt ?? 0)) look(b, aim);
-  if (P.goalEntity !== 0 || visit.prey !== undefined) return;
+  if (P.goalEntity !== 0 || visit.prey !== undefined || visit.burn !== undefined) return;
   if (H.breakingDoorId !== 0 && breakIn(b)) return;
-  if (P.goalTile > 0 && pos !== P.goalTile && ctx.world.services.movement?.walkTo(b.id, P.goalTile, 'combat', ctx) !== 'unreachable') {
+  if (P.goalTile > 0 && pos !== P.goalTile && goTo(b, P.goalTile) !== 'unreachable') {
     H.behaviorState = 'approach';
     return;
   }
   if (P.state === 'approach') setState(P, 'loiter', ctx);
+  if (pos === P.goalTile) aim?.idle?.there(b);
   H.behaviorState = 'sit';
 }
 
-/** It looks round: an animal, then a thing it wants, then, once struck, the way in to one; else the gate. */
+/** It looks round: an animal, then a thing it wants, something to burn, then, once struck, the way in to one; else the gate, or its perch. */
 function look(b: Beast, aim: BeastAim | undefined): void {
   const { ctx, H, P, visit } = b;
   visit.nextAt = ctx.tick + BEAST_LOOK_TICKS;
   H.breakingDoorId = 0;
   const ground = groundOf(b);
-  const prey = findPrey(b, ground);
+  const first = aim?.first === true ? aim.find(b, ground) : null;
+  const prey = first === null ? findPrey(b, ground) : 0;
   if (prey !== 0) {
     visit.prey = { id: prey, since: ctx.tick };
     return;
   }
-  const meal = aim?.find(b, ground) ?? null;
+  const meal = first ?? aim?.find(b, ground) ?? null;
   if (meal !== null) {
     P.goalEntity = meal.id;
     P.goalTile = meal.stand;
     visit.nextAt = ctx.tick;
     return;
+  }
+  if (b.row.burnsPerDay !== undefined && P.state !== 'approach' && (visit.burnt ?? 0) < b.row.burnsPerDay) {
+    const burn = findBurn(b);
+    if (burn !== null) {
+      visit.burn = burn;
+      return;
+    }
   }
   if (visit.engaged !== undefined && breaksDoors(b)) {
     const door = doorToWants(b, aim, ground);
@@ -479,7 +332,8 @@ function look(b: Beast, aim: BeastAim | undefined): void {
       return;
     }
   }
-  P.goalTile = gateTile(b, ground);
+  const idle = aim?.idle?.tile(b, ground) ?? -1;
+  P.goalTile = idle >= 0 ? idle : gateTile(b, ground);
 }
 
 function setState(P: Party, state: string, ctx: TickContext): void {
@@ -523,6 +377,7 @@ function breakIn(b: Beast): boolean {
 
 /** Struck, it takes 16's part against the fortress: whom it can come at, or reach with a stone from where it stands. */
 function fight(b: Beast, targets: readonly FortressTarget[]): boolean {
+  if (flies(b.ctx, b.id)) return fightFromTheAir(b, targets);
   const { ctx, id, H, P, pos } = b;
   const combat = ctx.world.services.combat;
   const { map } = ctx.world;
@@ -544,6 +399,74 @@ function fight(b: Beast, targets: readonly FortressTarget[]): boolean {
   return true;
 }
 
+/**
+ * One that flies fights whom it sees under the open sky, and whoever under a roof its breath can reach. It comes
+ * down to do it, on ground its foe can walk to, and breathes from there: nobody is burnt from out of reach.
+ */
+function fightFromTheAir(b: Beast, targets: readonly FortressTarget[]): boolean {
+  const { ctx, id, P, pos } = b;
+  const { map } = ctx.world;
+  const range = rangeOf(ctx.world.entities, ctx.registry, id) ?? 1;
+  const held = ctx.world.services.combat?.targetOf(id) ?? 0;
+  let target: FortressTarget | null = null;
+  let least = Infinity;
+  for (const t of targets) {
+    const open = inOpen(ctx, t.tile);
+    const far = chebyshevDist(pos, t.tile, map) + (open ? 0 : range) + (t.id === held ? -2 : 0);
+    if (far >= least || chebyshevDist(pos, t.tile, map) > PERCEPTION_RADIUS) continue;
+    if (open ? !ctx.readers.pathing.lineOfSight(pos, t.tile) : !ctx.readers.pathing.lineOfFire(pos, t.tile)) continue;
+    target = t;
+    least = far;
+  }
+  if (target === null) {
+    if (held !== 0) ctx.world.services.combat?.clearTarget(id);
+    if (P.state === 'engage') setState(P, 'loiter', ctx);
+    return false;
+  }
+  comeDownOn(b, target, range, targets);
+  if (P.state !== 'engage') setState(P, 'engage', ctx);
+  return true;
+}
+
+/**
+ * It lands within reach of its quarry, then 16 fights with it: breath from where it stands, and teeth beside it. It
+ * stands `BEAST_HOP_TICKS` to whoever has come up to it, then lifts over them and lands out of their reach.
+ */
+function comeDownOn(b: Beast, target: FortressTarget, range: number, targets: readonly FortressTarget[]): void {
+  const { ctx, id, H, P, visit, pos } = b;
+  const combat = ctx.world.services.combat;
+  const { map } = ctx.world;
+  H.behaviorState = 'attack';
+  // The landing is chosen once: until it is reached, or its quarry has gone from under it.
+  const held = visit.landing;
+  if (held !== undefined && pos !== held && chebyshevDist(held, target.tile, map) <= range) {
+    if (goTo(b, held) !== 'unreachable') return;
+  }
+  delete visit.landing;
+  const close = targets.filter((t) => chebyshevDist(pos, t.tile, map) <= 1).map((t) => t.tile);
+  if (close.length === 0) delete visit.closeSince;
+  else if (ctx.tick - (visit.closeSince ??= ctx.tick) >= BEAST_HOP_TICKS) {
+    delete visit.closeSince;
+    const hop = landingTile(b, target.tile, range, close);
+    if (hop >= 0) {
+      visit.landing = hop;
+      combat?.clearTarget(id);
+      goTo(b, hop);
+      return;
+    }
+  }
+  const near = chebyshevDist(pos, target.tile, map) <= range && ctx.readers.pathing.lineOfFire(pos, target.tile);
+  const land = near || !inOpen(ctx, target.tile) || map.kindAt(pos) === TileKind.Open || !ctx.readers.pathing.reachable(target.tile, pos, 'walker') ? landingTile(b, target.tile, range) : -1;
+  if (land >= 0 && land !== pos) {
+    visit.landing = land;
+    P.goalEntity = 0;
+    combat?.clearTarget(id);
+    goTo(b, land);
+    return;
+  }
+  if (combat?.targetOf(id) !== target.id) combat?.setTarget(id, target.id);
+}
+
 /** The tiles round it in which a beast let be turns on someone, by its temper (08 § Wild behavior); a neutral one on nobody. */
 const TEMPER_RADIUS: Readonly<Record<string, number>> = { territorial: TERRITORY_RADIUS, aggressive: APPROACH_RADIUS };
 
@@ -552,28 +475,35 @@ const TEMPER_RADIUS: Readonly<Record<string, number>> = { territorial: TERRITORY
  * out of its ground or under a roof. While it holds a quarry it is a foe like any other; a neutral one never is.
  */
 function quarrel(b: Beast, temper: string, targets: readonly FortressTarget[]): boolean {
-  const { ctx, id, H, P, pos } = b;
-  const radius = TEMPER_RADIUS[temper] ?? 0;
+  const { ctx, id, H, P, visit, pos } = b;
+  // A charge needs room: one that has it minds a wider ground (08 § Habits, `charge`).
+  const radius = temper === 'territorial' && chargeOf(ctx.registry, ctx.world.entities.get(id, C.Creature)?.species ?? -1) !== undefined ? BEAST_CHARGE_GROUND : TEMPER_RADIUS[temper] ?? 0;
   if (radius === 0) return false;
   const combat = ctx.world.services.combat;
   const { map } = ctx.world;
+  const air = flies(ctx, id);
   const held = combat?.targetOf(id) ?? 0;
-  let target: EntityId = 0;
+  let target: FortressTarget | null = null;
   let least = Infinity;
   for (const t of targets) {
     const far = chebyshevDist(pos, t.tile, map);
-    if (!inOpen(ctx, t.tile) || far >= least || far > (t.id === held ? PERCEPTION_RADIUS : radius)) continue;
+    // A pastured animal is its food, by the day; a dwarf, or a dog trained for it, is a quarrel.
+    if (!t.dwarf && !t.guard) continue;
+    // One that flies comes down to whoever goes for it under arms: a squad need not climb to its perch.
+    if (!inOpen(ctx, t.tile) || far >= least || far > (t.id === held || (air && hunted(ctx, id, t.id)) ? PERCEPTION_RADIUS : radius)) continue;
     if (!ctx.readers.pathing.reachable(pos, t.tile, moverOf(ctx, id).cls) || !ctx.readers.pathing.lineOfSight(pos, t.tile)) continue;
-    target = t.id;
+    target = t;
     least = far;
   }
-  if (target === 0) {
+  if (target === null) {
     if (held !== 0) combat?.clearTarget(id);
+    delete visit.landing;
     H.quiet = true;
     return false;
   }
   delete H.quiet;
-  if (held !== target) combat?.setTarget(id, target);
+  if (air) comeDownOn(b, target, rangeOf(ctx.world.entities, ctx.registry, id) ?? 1, targets);
+  else if (held !== target.id) combat?.setTarget(id, target.id);
   H.behaviorState = 'attack';
   if (P.state !== 'loiter') setState(P, 'loiter', ctx);
   return true;
@@ -589,12 +519,14 @@ export function engageBeast(ctx: TickContext, beast: EntityId, by: EntityId): vo
   const visit = P?.beast;
   if (P === undefined || visit === undefined || P.state === 'gone') return;
   delete H.quiet;
-  delete H.outdoors;
+  // One that flies goes under no roof, whoever strikes it.
+  if (!flies(ctx, beast)) delete H.outdoors;
   // One already on its way home goes on: whoever wants it must catch it.
   if (visit.engaged !== undefined || P.state === 'retreat') return;
   visit.engaged = ctx.tick;
   visit.nextAt = ctx.tick;
   delete visit.prey;
+  delete visit.burn;
   P.goalEntity = 0;
   if (H.behaviorState === 'asleep') H.behaviorState = 'approach';
   ctx.emit({ type: 'BeastEngaged', partyId: H.partyId, id: beast, species: visit.species, by });
@@ -618,6 +550,7 @@ export function beastDayOver(ctx: TickContext): void {
     delete visit.day;
     delete visit.eaten;
     delete visit.livestock;
+    delete visit.burnt;
   }
 }
 

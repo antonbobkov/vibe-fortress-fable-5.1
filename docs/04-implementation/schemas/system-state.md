@@ -14,14 +14,16 @@ interface RuinRecord { fortress: string; regionId: number; endedTick: number; ti
     loaded?: { type: string; material: string; quality: number }[] /* a trap still armed: its loaded items, weathered; absent: a wreck */ }[] /* the workshops, hearths, depots and wells, then the mechanisms and traps, left as wrecks with the units they hold, or armed; absent in a ruin told before it: none */ }
 interface RegionRecord { id: number; elevation: number; tempC: number; rain: number; biome: Id<BiomeDef>; geology: string; volcano: boolean;
   river: { inflow: Edge[]; outflow: Edge | null; class: 'brook'|'river'|'major' } | null; lake: boolean; deepness: number;
-  wealth: number; peril: number; temper: number; traits: Id<RegionTraitDef>[]; civDistance: Record<Civ, number>; nearestEdgeTo: Record<Civ, Edge>; name: string }
+  wealth: number; peril: number; temper: number; traits: Id<RegionTraitDef>[]; civDistance: Record<Civ, number>; nearestEdgeTo: Record<Civ, Edge>; name: string;
+  fauna?: Id<CreatureDef>[] /* the later animals drawn for it (01 § The signature set); absent: all of its biome's */ }
 
 interface EmbarkState { stateVersion: 1; spec: LocalMapSpec }   // the session state is not part of the world
 interface LocalMapSpec { seed: string; regionId: number; biome: Id<BiomeDef>; elevation: number; relief: 0|1|2|3; soilDepth: number; geology: string;
   wealth: number; peril: number; temper: number; deepness: number; traits: Id<RegionTraitDef>[]; volcano: boolean;
   river: { inflowEdges: Edge[]; outflowEdge: Edge | null; class: string } | null; lake: boolean; civEdges: Record<Civ, Edge> /* each a land edge (02) */; arrivalEdge: Edge;
   tempC?: number; civDistance?: Record<Civ, number> /* the region's, 01; absent in older saves */;
-  seaEdges?: Edge[] /* the edges beside the ocean, n e s w, an island keeping its arrival edge as land (02); absent when none and in older saves */ }
+  seaEdges?: Edge[] /* the edges beside the ocean, n e s w, an island keeping its arrival edge as land (02); absent when none and in older saves */;
+  fauna?: Id<CreatureDef>[] /* the region's, 01; absent: all of its biome's */ }
 
 interface TerrainState { stateVersion: 1; designations: { tile: TileIndex; kind: Designation; priority: Priority; progress: Fixed }[];
   engravings: [TileIndex, { quality: Quality; engraverId: EntityId; motif: number }][]; forbiddenTiles: TileIndex[];
@@ -60,7 +62,7 @@ interface PlantsState { stateVersion: 1; cropAtTile: [TileIndex, EntityId][]; pl
 interface AnimalsState { stateVersion: 1; breedingCaps: [Idx<SpeciesDef>, number][]; speciesCounts: [Idx<SpeciesDef>, { wild: number; tame: number }][];
   nestBoxes: EntityId[]; caged: [EntityId /* cage item */, EntityId /* creature, kept as a dormant entity */][]; initializedCaverns?: number[]; lastDangerousTick?: Tick /* T-545 */;
   lastFaunaDangerousTick?: Tick /* 08 § Fauna */; hoards?: [TileIndex /* nest tree */, EntityId[]][]; actedOnDay?: [string /* species id */, number /* day */][]; verminNoticed?: [string, number /* year × 4 + season */][];
-  called?: [EntityId, Tick][]; calledOut?: EntityId[]; heralded?: Tick[] /* 08 § Habits and § Vermin; each omitted when empty */;
+  called?: [EntityId, Tick][]; calledOut?: EntityId[]; heralded?: Tick[]; herds?: { how: 'run' | 'ring'; species: number; until: Tick; members: [EntityId, TileIndex][]; centre: TileIndex; foe: EntityId; trodden: EntityId[] }[]; dams?: TileIndex[]; worked?: [string, Tick][]; passages?: { species: number; day: number; from: Edge }[]; errands?: [EntityId, Wild][] /* 08 § Habits and § Vermin; each omitted when empty */;
   spatOnDay?: number /* the day of the last camel spit's note; omitted while none */; brokeOutAnnounced?: [EntityId /* pasture zone */, number /* year × 4 + season */][] /* 08 § Pastures and feeding, Breaking out; omitted when none */;
   roosts?: TileIndex[] /* 08 § Bat roosts: the drop tiles, in generation order; omitted on a map without one */; roostFound?: true /* the first roost announced; omitted while not */; colonized?: number[] /* 08 § Fliers: roosts (by index, ascending) whose colony has come; omitted while none */;
   hives?: EntityId[] /* built hives, ascending; omitted when none */; combs?: [EntityId /* comb item */, EntityId /* its hive */][] /* omitted when none */;
@@ -152,7 +154,8 @@ interface CombatState { version: 1 /* the code's name for stateVersion; the save
   harmless?: ([EntityId, EntityId, Tick] | [EntityId, EntityId, Tick, Tick])[] /* each creature with a target, that target, the tick its fight last did harm and, when different, the tick its own blow last did (16 § Targeting; absent: the same); absent: none */;
   sessionEnds?: [EntityId, Tick][] /* 16 § Training: each member whose next session is still to come and the tick it may start, by id; omitted when none, absent in older saves means none (T-1448) */;
   reequipPhase?: number /* 16 § Equipment: the day refresh comes on each DayPassed whose day index plus this is a multiple of REEQUIP_CHECK_DAYS; omitted at 0, absent in older saves means 0 (T-1448) */;
-  kitOwed?: EntityId[] /* 16 § Equipment: the dwarves in no squad who still hold a squad's kit to hand in, by id; omitted when none, absent in older saves means none (T-1515) */ }
+  kitOwed?: EntityId[] /* 16 § Equipment: the dwarves in no squad who still hold a squad's kit to hand in, by id; omitted when none, absent in older saves means none (T-1515) */;
+  charges?: [EntityId, { at: TileIndex; since: Tick; dx: number; dy: number; run: number; to?: TileIndex; again?: Tick }][] /* 16 § Melee resolution, The charge: each creature with a charging attack and a target, and its run, by id; omitted when none, absent in older saves means none */ }
 // unreachableSince: when each creature's approach to its target first failed (16 § Targeting). 16's stream is saved in the rng section; a squad's name comes with `CreateSquad`, so no name counter is kept.
 
 interface HealthState { stateVersion: 1; wounded: EntityId[]; hospitals: EntityId[]; patientJobs: [EntityId, string[]][]; pendingTreatments?: [EntityId, string[]][]; stunnedUntil?: [EntityId, Tick][]; frostbiteAlerted?: number; floorSleepers?: EntityId[]; lastAttacker?: [EntityId, EntityId][]; lastHospitalTier?: [EntityId, number][]; rng: RngState }   // frostbiteAlerted: the season (year × 4 + season) of the last Frostbitten alert, omitted when none; floorSleepers: the dwarves that slept on the floor since the last DayPassed, whose wounds that day roll infection at double the chance, sorted; lastAttacker: each wounded creature's last attacker, the killerId if it dies of its wounds, sorted by id; lastHospitalTier: each patient's hospital tier, which its PatientHealed carries, sorted by id; pendingTreatments: failed still-needed wound treatment kinds, independent of Patient; targets sorted by id, unique kinds sorted lexically; stunnedUntil: creatures held unconscious by a stun and the tick it ends, sorted by id; each omitted when empty, absent in older saves means none

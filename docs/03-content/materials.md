@@ -77,7 +77,7 @@ All wood is burnable and melts (burns) at 300 °C for the melting rule. Wood's w
 | `bone` | bone | bone | 1 | 120 | `bone_white` | crafts, bolts |
 | `shell` | shell | shell | 3 | 130 | `shell_pink` | crafts |
 | `skull_bone` | skull | bone | 2 | 120 | `bone_white` | totems |
-| `leather` | leather | leather | 6 | 90 | `leather_brown` | one material for all tanned hides; the hide's species affects only the raw hide value |
+| `leather` | leather | leather | 6 | 90 | `leather_brown` | one material for all tanned hides but the nosehorn's; the hide's species affects only the raw hide value |
 | `wool` | wool | cloth | 4 | 30 | `wool_cream` | fiber |
 | `tallow` | tallow | liquid | 2 | 90 | `tallow_yellow` | soap, with potash; sold |
 | `milk` | milk | liquid | 2 | 100 | `milk_white` | |
@@ -88,6 +88,9 @@ All wood is burnable and melts (burns) at 300 °C for the melting rule. Wood's w
 | `ivory` | ivory | bone | 13 | 180 | `ivory_cream` | a craft of it is worth about 40 |
 | `soap` | soap | liquid | 3 | 100 | `soap_white` | tallow and potash boiled at the kitchen; a hospital supply |
 | `cinder_shell` | cinder shell | shell | 30 | 130 | `garnet_red` | the slag crab's shell; as armour it lets 50% of fire through to the part it covers |
+| `nosehorn_hide` | nosehorn hide | leather | 12 | 110 | `slate_gray` | it tans to nosehorn leather, not to plain leather |
+| `nosehorn_leather` | nosehorn leather | leather | 18 | 110 | `slate_gray` | armour of it has 1 more point of armour |
+| `qiviut` | qiviut | cloth | 12 | 20 | `dung_brown` | the musk ox's underwool; spun and woven as wool |
 
 ## Salt
 
@@ -166,10 +169,12 @@ A hive's comb is pressed at the farmer's workshop into a honey and a beeswax ([0
 | `nettle_thread` | nettle thread | cloth | 2 | 30 | `nettle_green` | | 2 fiber a thread |
 | `nettle_cloth` | nettle cloth | cloth | 6 | 35 | `nettle_green` | | |
 | `feather` | feather | cloth | 2 | 10 | `feather_white` | 100 | `stuffing`; fletching |
+| `qiviut_thread` | qiviut thread | cloth | 12 | 20 | `dung_brown` | | |
+| `qiviut_cloth` | qiviut cloth | cloth | 30 | 20 | `dung_brown` | | who wears it has no cold thought outdoors (15) |
 
 Cloth burns (300 ticks, unless its row gives `burnTicks`) and melts at 300 °C.
 
-Stages: `flax_fiber` → `flax_thread` → `flax_cloth`; `sporecloth_fiber` → `sporecloth_thread` → `sporecloth_cloth`; `wool` → `wool_thread` → `wool_cloth`; `reed` → `reed_thread` → `reed_cloth` (`reed` is the material of `plants.md`'s reed bed's product, generated from its row); `cactus_fiber` → `cactus_thread` → `cactus_cloth`; `nettle_fiber` → `nettle_thread` → `nettle_cloth`; `silk_web` → `silk_cloth` (web silk is gathered as thread, so two of it weave a silk at the loom's `weave_cloth`). The coarse fibers (reed, cactus and nettle) are spun at the loom by their own recipe, `spin_coarse_thread`, two to a thread.
+Stages: `flax_fiber` → `flax_thread` → `flax_cloth`; `sporecloth_fiber` → `sporecloth_thread` → `sporecloth_cloth`; `wool` → `wool_thread` → `wool_cloth`; `qiviut` → `qiviut_thread` → `qiviut_cloth`; `nosehorn_hide` → `nosehorn_leather` (a hide with a next stage tans into it); `reed` → `reed_thread` → `reed_cloth` (`reed` is the material of `plants.md`'s reed bed's product, generated from its row); `cactus_fiber` → `cactus_thread` → `cactus_cloth`; `nettle_fiber` → `nettle_thread` → `nettle_cloth`; `silk_web` → `silk_cloth` (web silk is gathered as thread, so two of it weave a silk at the loom's `weave_cloth`). The coarse fibers (reed, cactus and nettle) are spun at the loom by their own recipe, `spin_coarse_thread`, two to a thread.
 
 ## Gems (rough and cut share the material; the item type differs)
 
@@ -215,6 +220,8 @@ Fuels (bar materials): `coal` (value 5, density 130, burns), `charcoal` (value 3
 | `spider_venom` | spider venom | liquid | 20 | `lizard_green` | |
 | `ember_gland` | ember gland | liquid | 25 | `ember_orange` | |
 | `giant_knuckle` | giant's knuckle | bone | 300 | `bone_white` | |
+| `drake_heart` | drake's heart | bone | 500 | `wyrm_red` | |
+| `iron_bristle` | iron bristle | bone | 150 | `slate_gray` | |
 
 A wyrmscale, a hollow ichor, a spider venom and an ember gland are items made of the material that shares their id ([items.md](items.md) § Medical and herbs), so one of each is worth 80, 60, 20 and 25 (*unmeasured*). Wyrmscale does not burn in magma.
 

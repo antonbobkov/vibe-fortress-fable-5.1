@@ -8,8 +8,8 @@ function unquote(cell) {
   return plain(cell).replace(/^"|"$/g, '');
 }
 
-/** "target meat, body; act eat; rest 1200" -> { target: ['meat', 'body'], act: 'eat', rest: 1200 }: `target` and `metals` and `tells` are lists. */
-const LISTS = new Set(['target', 'metals', 'tells']);
+/** "target meat, body; act eat; rest 1200" -> { target: ['meat', 'body'], act: 'eat', rest: 1200 }: the words of `LISTS` are lists. */
+const LISTS = new Set(['target', 'metals', 'tells', 'startles', 'order', 'seasons']);
 
 function parseParameters(cell) {
   const out = {};

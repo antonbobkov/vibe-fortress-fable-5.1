@@ -22,6 +22,7 @@
 
 import { C, type Tame } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
+import { isQuiet } from '@core/keeper';
 import { TileFlag } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId, Tick, TileIndex } from '@core/types';
@@ -486,6 +487,8 @@ function threatNear(host: TameHost, ground: TileIndex): boolean {
     const creature = host.entities.get(other, C.Creature);
     const to = tileOf(host, other);
     if (creature === undefined || creature.cagedIn || to < 0 || !host.map.hasFlag(to, TileFlag.Outdoor)) return false;
+    // A great beast let be eats what is pastured, by the day, and never a loose animal at the wagon (18 § Great beasts).
+    if (isQuiet(host.entities.get(other, C.Hostile))) return false;
     if (creature.faction.startsWith('hostile') || creature.faction === 'deep') return true;
     return creature.faction === 'wild' && host.facts.dietOf(creature.species) === 'carnivore';
   });

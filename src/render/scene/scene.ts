@@ -31,10 +31,13 @@ import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
 import { wearsLight } from '@systems/magic/enchant';
+import { FORAGE_LOOK_TICKS } from '@systems/animals/constants';
 import type { PlantsReader } from '@systems/plants';
 import type { TerrainReader } from '@systems/terrain';
 import { BARROW_MOUND_REACH } from '@systems/terrain/constants';
 import type { ThreatsReader } from '@systems/threats';
+import { greatSpecies } from '@systems/threats/hidden-eyes';
+import { MonsterMarks } from './monsters';
 import { MERE_PEAT_RING } from '@systems/terrain/constants';
 import { ISO_HEARTH_REACH, ISO_TALK_REACH } from '../constants';
 import {
@@ -245,6 +248,11 @@ export class SceneLayers {
   private readonly speciesIds: string[] = [];
   /** The species whose named ones have a glyph of their own (`creatures.md`, the `named` column). */
   private readonly namedSpecies = new Set<number>();
+  /** The great beasts' species, and those that live on what the hall leaves about (`vermin`). */
+  private readonly great: ReadonlySet<number>;
+  private readonly verminSpecies = new Set<number>();
+  /** Where a great beast is above, two eyes shine and a nest sits, this frame. */
+  private monsterMarks: MonsterMarks | null = null;
   private readonly plantByMaterial = new Map<number, string>();
   private readonly dwarfSpecies: number;
   private readonly registry: Registry;
@@ -330,11 +338,13 @@ export class SceneLayers {
     for (const id of registry.table<{ id: string }>('patterns').ids()) this.patternIds.add(id);
     const items = registry.table<ItemRowLike>('items');
     for (const id of items.ids()) this.itemRows[items.index(id)] = items.byId(id) as ItemRowLike;
-    const species = registry.table<{ id: string; namedGlyph?: string }>('creatures');
+    const species = registry.table<{ id: string; namedGlyph?: string; flags?: { vermin?: boolean } }>('creatures');
     for (const id of species.ids()) {
       this.speciesIds[species.index(id)] = id;
       if (species.byId(id)?.namedGlyph !== undefined) this.namedSpecies.add(species.index(id));
+      if (species.byId(id)?.flags?.vermin === true) this.verminSpecies.add(species.index(id));
     }
+    this.great = greatSpecies(registry);
     this.dwarfSpecies = species.has('dwarf') ? species.index('dwarf') : -1;
     const materials = registry.table<{ id: string }>('materials');
     for (const id of registry.table<{ id: string }>('plants').ids()) {
@@ -394,6 +404,7 @@ export class SceneLayers {
     this.indexMere(readers);
     this.indexSquads(readers);
     this.indexJobs(readers);
+    this.monsterMarks = new MonsterMarks(readers, this.registry);
   }
 
   /** The same view on other readers, at frame 0 (a caller that asks about one tile with readers of its own). */
@@ -403,6 +414,11 @@ export class SceneLayers {
 
   get readers(): ReaderSet | null {
     return this.frameReaders;
+  }
+
+  /** The frame's marks of the great beasts and the nests, or null before the first frame. */
+  get monsters(): MonsterMarks | null {
+    return this.monsterMarks;
   }
 
   /** The presentation clock of the frame (23 § Animation). */
@@ -689,6 +705,8 @@ export class SceneLayers {
   // ---------- step 5 ----------
 
   items(i: TileIndex): SceneItem | null {
+    // What lies in a nest is the nest's to show.
+    if ((this.monsterMarks?.nest(i) ?? null) !== null) return null;
     return this.frameReaders === null ? null : this.itemsIn(this.frameReaders, i);
   }
 
@@ -825,12 +843,13 @@ export class SceneLayers {
 
   // ---------- step 6 ----------
 
-  /** How a creature ranks: fortress dwarves, hostiles (`hostile*`, `deep`), tame, wild. */
+  /** How a creature ranks: fortress dwarves, hostiles (`hostile*`, `deep`), tame, wild, vermin. */
   rankOf(readers: ReaderSet, id: EntityId): CreatureRank {
     const c = readers.entities.get(id, C.Creature);
     if (c === undefined) return CreatureRank.Vermin;
     if (c.species === this.dwarfSpecies && c.faction === 'fortress') return CreatureRank.Dwarf;
     if (c.faction.startsWith('hostile') || c.faction === 'deep') return CreatureRank.Hostile;
+    if (this.verminSpecies.has(c.species) && !readers.entities.has(id, C.Tame)) return CreatureRank.Vermin;
     if (readers.entities.has(id, C.Tame)) return CreatureRank.Tame;
     if (readers.entities.has(id, C.Wild) || c.faction === 'wild') return CreatureRank.Wild;
     if (readers.entities.has(id, C.Lingering)) return CreatureRank.Lingerer;
@@ -849,6 +868,12 @@ export class SceneLayers {
     if (readers.has('10') && readers.of<{ isChild(id: EntityId): boolean }>('10').isChild(id)) return 'child';
     if (readers.entities.get(id, C.Brain)?.behavior === 'need') return 'need';
     return 'normal';
+  }
+
+  /** What a great beast is doing (18's `behaviorState`), or null for any other creature. */
+  private beastState(readers: ReaderSet, id: EntityId): string | null {
+    if (this.great.size === 0 || !this.great.has(readers.entities.get(id, C.Creature)?.species ?? -1)) return null;
+    return readers.entities.get(id, C.Hostile)?.behaviorState ?? null;
   }
 
   /** The creatures a tile may show, stealthed hostiles that are not spotted aside, in rank order (ties to one with an artifact, then to the lowest id). */
@@ -905,6 +930,10 @@ export class SceneLayers {
     const unconscious = entities.get(id, C.Body)?.conscious === false;
     const asleep = this.sleeping(readers, id);
     const idea = this.ideas.size === 0 || asleep || unconscious ? undefined : this.ideas.get(id);
+    const beast = this.beastState(readers, id);
+    const meal = beast === 'eat' ? 'eats' : beast === 'sit' ? 'sits' : undefined;
+    const p = rank === CreatureRank.Vermin ? entities.get(id, C.Position) : undefined;
+    const goods = p !== undefined && this.itemsIn(readers, readers.map.index(p.x, p.y, p.z)) !== null;
     return {
       entity: id,
       species,
@@ -914,6 +943,9 @@ export class SceneLayers {
       state: rank === CreatureRank.Dwarf ? this.stateKey(readers, id) : null,
       hostile: rank === CreatureRank.Hostile,
       ...(rank === CreatureRank.Wild && readers.has('08') && readers.of<AnimalsReader>('08').isDangerous(species) ? { threat: true as const } : {}),
+      ...(this.great.has(species) ? { great: true as const } : {}),
+      ...(meal === undefined ? {} : { meal }),
+      ...(goods ? { amongGoods: (entities.get(id, C.Wild)?.forageAt ?? 0) > readers.calendar.tick + FORAGE_LOOK_TICKS ? 'eats' as const : 'sits' as const } : {}),
       unconscious,
       asleep,
       ward: effectValue(entities, id, 'ward', readers.calendar.tick) > 0,
@@ -1185,7 +1217,7 @@ export class SceneLayers {
    * 10's sleep errand, on the tile it sleeps on, with no path to walk. On its way to bed it is awake and walks.
    */
   private sleeping(readers: ReaderSet, id: EntityId): boolean {
-    return liesAsleep(readers.entities, readers.map, id);
+    return liesAsleep(readers.entities, readers.map, id) || this.beastState(readers, id) === 'asleep';
   }
 
   /**

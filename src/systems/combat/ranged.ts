@@ -8,7 +8,7 @@ import { C, type Body, type Projectile } from '@core/components';
 import { crowdTicks } from '@core/crowding';
 import { hastedTicks, immuneToBurn } from '@core/effects';
 import type { EntityStore } from '@core/entities';
-import { TileKind, type Map3D } from '@core/map3d';
+import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import { skyFoot } from '@core/pathfinding';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
@@ -601,7 +601,7 @@ export function fireRanged(
 
   const w = weaponOf(entities, registry, shooterId);
   const creatureS = entities.get(shooterId, C.Creature);
-  const spTable = registry.table<{ id: string; attacks?: { name: string; type: string; damage: number; size: number; range?: number }[] }>('creatures');
+  const spTable = registry.table<{ id: string; attacks?: { name: string; type: string; damage: number; size: number; range?: number; ignites?: boolean }[] }>('creatures');
   const spRow = creatureS ? spTable.byIndex(creatureS.species) : undefined;
   const naturalRanged = spRow?.attacks?.find((a) => typeof a.range === 'number' && a.range > 0);
 
@@ -715,6 +715,7 @@ export function fireRanged(
     line,
     skipXp: options?.skipXp,
     ...(spell === undefined ? {} : { spell, spellPower: spellPower ?? 1000 }),
+    ...(naturalRanged?.ignites === true ? { ignites: true as const } : {}),
     ...(!naturalRanged && w !== null && artifactEffects(entities, registry, w.item).some((e) => e.kind === 'vs_kind_percent') ? { launcherId: w.item } : {}),
     ...(projectileItemId !== 0 && w !== null && itemEffect(entities, registry, w.item, 'pierce_through') > 0
       ? { pierce: itemEffect(entities, registry, w.item, 'pierce_through') } : {}),
@@ -775,6 +776,13 @@ function fliesOn(proj: Projectile, hit: EntityId): boolean {
   return true;
 }
 
+/** § Ranged resolution, a breath that ignites: the ground under whom it was meant for, hit or missed, else where it ends, burns once as a set fire, under the open sky alone (05 § Fire). */
+function breathLights(ctx: TickContext, proj: Projectile, tile: TileIndex): void {
+  if (proj.ignites !== true || !ctx.world.map.hasFlag(tile, TileFlag.Outdoor)) return;
+  delete proj.ignites;
+  ctx.emit({ type: 'TileIgnited', tile, dwarfId: 0, set: true });
+}
+
 /**
  * Advances a single projectile by up to PROJECTILE_SPEED tiles.
  */
@@ -801,6 +809,7 @@ function advanceSingleProjectile(
     if (progress >= proj.line.length) {
       // Reached max range: drop or break; a fire arrow lights the ground it lands on.
       igniteWhereItLands(ctx, proj.itemId, proj.shooterId, prevTile);
+      breathLights(ctx, proj, prevTile);
       if (proj.itemId !== 0) dropOrBreakAmmo(ctx, rng, proj.itemId, prevTile);
       entities.destroy(projId);
       return;
@@ -817,6 +826,7 @@ function advanceSingleProjectile(
     // Check if nextTile blocks projectile
     if (blocksProjectile(map, nextTile, proj.from, proj.to, buildingsReader)) {
       igniteWhereItLands(ctx, proj.itemId, proj.shooterId, prevTile);
+      breathLights(ctx, proj, prevTile);
       if (proj.itemId !== 0) dropOrBreakAmmo(ctx, rng, proj.itemId, prevTile);
       entities.destroy(projId);
       return;
@@ -858,6 +868,7 @@ function advanceSingleProjectile(
           prevTile = nextTile;
           continue;
         }
+        breathLights(ctx, proj, nextTile);
         if (proj.itemId !== 0) dropOrBreakAmmo(ctx, rng, proj.itemId, nextTile);
         entities.destroy(projId);
         return;
@@ -879,6 +890,8 @@ function advanceSingleProjectile(
           grantXp(entities, registry, proj.targetId, 'dodge', 2, (e) => ctx.emit(e));
           grantXp(entities, registry, proj.shooterId, wSkill, 1, (e) => ctx.emit(e));
         }
+        // Who dodges a breath still stood where it came down.
+        breathLights(ctx, proj, nextTile);
         // Projectile continues along ray!
         prevTile = nextTile;
         continue;
@@ -923,6 +936,7 @@ function advanceSingleProjectile(
           prevTile = nextTile;
           continue;
         }
+        breathLights(ctx, proj, nextTile);
         if (proj.itemId !== 0) dropOrBreakAmmo(ctx, rng, proj.itemId, nextTile);
         entities.destroy(projId);
         return;
@@ -936,6 +950,7 @@ function advanceSingleProjectile(
   // If steps loop finished and reached end of line
   if (progress >= proj.line.length) {
     igniteWhereItLands(ctx, proj.itemId, proj.shooterId, prevTile);
+    breathLights(ctx, proj, prevTile);
     if (proj.itemId !== 0) dropOrBreakAmmo(ctx, rng, proj.itemId, prevTile);
     entities.destroy(projId);
   }

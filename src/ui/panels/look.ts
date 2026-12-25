@@ -16,8 +16,9 @@ import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
+import { monsterMarks, type MonsterMarks } from '@render/scene/monsters';
 import { patternCell } from '@render/things';
-import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, ownName, qualitySkills, qualityWord, skillMakesText, withArticle, wrapHang, zoneName } from '../messages';
+import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, ownName, qualitySkills, qualityWord, skillMakesText, speciesPlural, withArticle, wrapHang, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import { graveGoodLine, keeperLine, restlessLine } from '../barrows';
 import { creatureName, creatureNameOf } from '../creature-name';
@@ -27,6 +28,7 @@ import { jobWaitText } from '../job-wait';
 import { stocksTopCategory } from '../stock-category';
 import { noDressingToBeHad } from '../hospital';
 import { locksHold } from '../shut-in';
+import type { AnimalsReader } from '@systems/animals/reader';
 import type { MoraleReader } from '@systems/morale';
 import type { BuildingsReader } from '@systems/buildings';
 import type { FluidsReader } from '@systems/fluids';
@@ -229,17 +231,58 @@ export function fluidText(readers: ReaderSet, strings: Strings, i: TileIndex): s
  * then the fluid, then what else is there: the one other thing by name, or how many.
  */
 export function tileContents(readers: ReaderSet, registry: Registry, strings: Strings, i: TileIndex): string {
-  const creatures = creaturesAt(readers, i);
-  const items = itemsAt(readers, i);
-  const first = creatures.length > 0 ? creatureSummary(readers, registry, strings, creatures[0] as EntityId) : tileSummary(readers, strings, i);
+  const all = creaturesAt(readers, i);
+  const marks = discovered(readers, i) ? monsterMarks(readers, registry) : null;
+  const nest = marks?.nest(i) ?? null;
+  // What lies in a nest is the nest's to tell.
+  const items = nest !== null ? [] : itemsAt(readers, i);
+  // Vermin among goods come last, as a count: the goods are what the tile is for.
+  const vermin = items.length === 0 ? [] : all.filter((id) => isVermin(readers, id));
+  const creatures = vermin.length === 0 ? all : all.filter((id) => !vermin.includes(id));
+  if (vermin.length > 0 && creatures.length === 0) {
+    const goods = itemName(readers, registry, strings, items[0] as EntityId);
+    const rest = items.length > 1 ? strings.get('ui.status.here_more', { summary: goods, n: items.length - 1 }) : goods;
+    return `${rest} · ${verminText(readers, registry, strings, vermin)}${beastText(readers, registry, strings, i, marks)}`;
+  }
+  const first = creatures.length > 0 ? creatureSummary(readers, registry, strings, creatures[0] as EntityId)
+    : nest !== null ? strings.get('ui.look.with_nest', { tile: tileSummary(readers, strings, i), nest: nestText(strings, nest) }) : tileSummary(readers, strings, i);
   const fluid = fluidText(readers, strings, i);
   const summary = fluid === '' ? first : `${first} · ${fluid}`;
   const others = creatures.length - (creatures.length > 0 ? 1 : 0) + items.length;
-  const wait = buildingWait(readers, strings, i);
+  const wait = (vermin.length === 0 ? '' : ` · ${verminText(readers, registry, strings, vermin)}`) + buildingWait(readers, strings, i) + beastText(readers, registry, strings, i, marks);
   if (others === 0) return summary + wait;
   if (others > 1) return strings.get('ui.status.here_more', { summary, n: others }) + wait;
   const thing = items.length === 1 ? itemName(readers, registry, strings, items[0] as EntityId) : creatureNameOf(readers, registry, creatures[1] as EntityId);
   return strings.get('ui.status.here_one', { summary, thing }) + wait;
+}
+
+/** Whether a creature on the map is vermin and nobody's (08 § Vermin). */
+function isVermin(readers: ReaderSet, id: EntityId): boolean {
+  const species = readers.entities.get(id, C.Creature)?.species;
+  return species !== undefined && has(readers, '08') && !readers.entities.has(id, C.Tame) && readers.of<Partial<AnimalsReader>>('08').isVermin?.(species) === true;
+}
+
+/** "3 rats", or "rat" for one (the first one's kind stands for all). */
+function verminText(readers: ReaderSet, registry: Registry, strings: Strings, ids: readonly EntityId[]): string {
+  const row = registry.table<{ id: string; name: string; plural?: string }>('creatures').byIndex(readers.entities.get(ids[0] as EntityId, C.Creature)?.species ?? -1);
+  return ids.length === 1 ? creatureNameOf(readers, registry, ids[0] as EntityId) : strings.get('ui.status.vermin', { n: ids.length, animals: speciesPlural(row) });
+}
+
+/** "a magpie's nest: 3 things" (08 § Habits, `nest`). */
+function nestText(strings: Strings, held: number): string {
+  return strings.get(held === 0 ? 'ui.look.nest_empty' : held === 1 ? 'ui.look.nest_one' : 'ui.look.nest', { n: held });
+}
+
+/** "hoard drake, 1 level up": the great beast over a tile (18 § Great beasts), or ''. */
+function beastUp(readers: ReaderSet, registry: Registry, strings: Strings, i: TileIndex, marks: MonsterMarks | null): string {
+  const up = marks?.above(i) ?? null;
+  return up === null ? '' : strings.get(up.levels === 1 ? 'ui.look.beast_up_one' : 'ui.look.beast_up', { name: creatureNameOf(readers, registry, up.entity), n: up.levels });
+}
+
+/** The hover line's end for a great beast's marks on the tile, or ''. */
+function beastText(readers: ReaderSet, registry: Registry, strings: Strings, i: TileIndex, marks: MonsterMarks | null): string {
+  const up = beastUp(readers, registry, strings, i, marks);
+  return (marks?.eyes(i) === true ? ` · ${strings.get('ui.look.eyes')}` : '') + (up === '' ? '' : ` · ${up}`);
 }
 
 /** " · 12 goods wait: 8 no stockpile, 4 no room": why the goods of the building on a tile (the wagon) still wait in it (T-681), or ''. */
@@ -670,8 +713,14 @@ function shutMound(readers: ReaderSet, terrain: TerrainReaderLike, i: TileIndex)
 }
 
 /** The tile's own lines under its list: the fluid, the charge, the designation and the traffic. */
-function tileLines(readers: ReaderSet, strings: Strings, i: TileIndex): string[] {
+function tileLines(readers: ReaderSet, registry: Registry, strings: Strings, i: TileIndex): string[] {
   const out: string[] = [];
+  const marks = discovered(readers, i) ? monsterMarks(readers, registry) : null;
+  const nest = marks?.nest(i) ?? null;
+  if (nest !== null) out.push(capitalize(nestText(strings, nest)));
+  if (marks?.eyes(i) === true) out.push(`${strings.get('ui.look.eyes')}.`);
+  const up = beastUp(readers, registry, strings, i, marks);
+  if (up !== '') out.push(capitalize(up));
   const fluid = fluidText(readers, strings, i);
   if (fluid !== '') out.push(capitalize(fluid));
   if (has(readers, '03')) {
@@ -730,7 +779,7 @@ export function drawTileList(
   const width = rect.cols - 2;
   label(s, rect.col + 1, rect.row, tileSummary(readers, strings, tile), { width });
   const rows = tileListRows(readers, registry, strings, tile);
-  const lines = tileLines(readers, strings, tile);
+  const lines = tileLines(readers, registry, strings, tile);
   const openable = rows.some((r) => r.target !== null && opens(r.target));
   const foot = openable && rect.rows >= 6 ? 2 : 0;
   if (foot > 0) {

@@ -74,9 +74,11 @@ interface BodyPlanDef extends RowBase {
   parts: Record<BodySlot, { name: string; hit: number; hpFactor: Fixed; functions: ('see'|'wield'|'walk')[] }>;
 }
 interface AttackDef { name: string; type: DamageType | 'burn'; damage: number; size: number; range?: number;
-                    onHit?: { kind: 'pain'; value: number; ticks: number } /* creatures.md's "(venom: pain +V for T ticks)" */ }
+                    onHit?: { kind: 'pain'; value: number; ticks: number } /* creatures.md's "(venom: pain +V for T ticks)" */;
+                    ignites?: true /* "(ignites)", 16 § Ranged resolution */;
+                    charge?: { tiles: number; times: number; knocks?: true } /* "(charge: N tiles, ×M, knocks down)", 16 § Melee resolution */ }
 interface CreatureHabitDef extends RowBase { // habits.md; the hooks and parameters of 08 § Habits
-  hooks: ('forage'|'signal'|'infest')[]; params: Record<string, number | string | boolean | string[]>; line: string;
+  hooks: ('forage'|'signal'|'infest'|'attack_trait')[]; params: Record<string, number | string | boolean | string[]>; line: string;
   own?: { species: Id<SpeciesDef>; params: Record<string, number | string | boolean | string[]>; line?: string }[];
 }
 interface SpeciesDef extends RowBase {
@@ -194,7 +196,7 @@ interface PartyCompositionDef { kind: string; roles: { role: string; species: Id
 interface RisingDef { id: string; trait: Id<RegionTraitDef>; species: Id<SpeciesDef>; when: { season?: Season; schedule?: string };
   where: 'band'; count: { min: number; max: number; base: number; divisor: number }; warningDays: number; party: boolean; line: string } /* threat-schedules.md § The dead who rise */
 interface GreatBeastDef { id: string; species: Id<SpeciesDef>; biomes: Id<BiomeDef>[]; peril: number; weight: number; seasons: number[] /* 0 spring to 3 winter */; warningDays: number; stayDays: number;
-  aim: 'larder'; perDay: number; sated: { what: 'food'|'drink'; count: number }[]; livestock?: { perDay: number; maxSize: number; fromDay: number }; asleep?: 'night';
+  aim: 'larder'|'hoard'|'crops'; perDay: number; sated: { what: 'food'|'drink'|'hoard' /* in marks */|'crops'; count: number }[]; livestock?: { perDay: number; maxSize: number; fromDay: number }; burnsPerDay?: number; asleep?: 'night';
   sack?: { count: number; min: number; max: number } } /* creatures.md § Great beasts, Visits; 18 § Great beasts */
 interface GearTierDef { tier: number; metal: Id<MetalDef> | null; kits: Record<string, { item: Id<ItemTypeDef>; chance: Permille; count?: number }[]> }
 interface CavernSpawnDef { tier: 1|2|3; species: Id<SpeciesDef>; initial: string; cap: number; respawnPermille: Permille }

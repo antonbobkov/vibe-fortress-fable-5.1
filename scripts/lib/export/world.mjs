@@ -157,8 +157,10 @@ function parseHooks(cell) {
 function parseFauna(cell) {
   if (isBlank(cell)) return undefined;
   return plain(cell).split(',').map((part) => {
-    const m = /^\s*([a-z_]+)\s+(?:(none)|cap\s+(\d+)|×(\d+))\s*$/.exec(part);
-    if (m === null) throw new Error(`regions-biomes-and-traits.md: a fauna cell reads "species none", "species cap N" or "species ×N", not "${part}"`);
+    const m = /^\s*([a-z_]+)\s+(?:(none)|cap\s+(\d+)|×(\d+)|comes\s+(\d+)|(any peril))\s*$/.exec(part);
+    if (m === null) throw new Error(`regions-biomes-and-traits.md: a fauna cell reads "species none", "species cap N", "species ×N", "species comes N" or "species any peril", not "${part}"`);
+    if (m[5] !== undefined) return { species: m[1], comes: Number(m[5]) };
+    if (m[6] !== undefined) return { species: m[1], anyPeril: true };
     return m[4] !== undefined ? { species: m[1], times: Number(m[4]) } : { species: m[1], cap: m[2] !== undefined ? 0 : Number(m[3]) };
   });
 }

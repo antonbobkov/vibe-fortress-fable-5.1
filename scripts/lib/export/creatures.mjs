@@ -57,6 +57,14 @@ function parseOnHit(part) {
   return m === null ? undefined : { kind: 'pain', value: Number(m[1]), ticks: Number(m[2]) };
 }
 
+/** "(charge: 4 tiles, ×2, knocks down)" -> { tiles: 4, times: 2, knocks: true } (16 § Melee resolution, The charge). */
+function parseCharge(part) {
+  if (!/\(\s*charge:/.test(part)) return undefined;
+  const m = /\(\s*charge:\s*(\d+)\s+tiles,\s*×(\d+)(,\s*knocks down)?\s*\)/.exec(part);
+  if (m === null) throw new Error(`creatures.md: a charge reads "(charge: N tiles, ×M[, knocks down])", not "${part}"`);
+  return compact({ tiles: Number(m[1]), times: Number(m[2]), knocks: m[3] === undefined ? undefined : true });
+}
+
 /** "claw edge 18 size 6; bite pierce 16 size 4 (venom: pain +20 for 300 ticks)" -> AttackDef[]. */
 export function parseAttacks(cell) {
   if (isBlank(cell)) return [];
@@ -81,6 +89,8 @@ export function parseAttacks(cell) {
         size: size === null ? 1 : Number(size[1]),
         range: rng === null ? undefined : Number(rng[1]),
         onHit,
+        ignites: /\(ignites\)/.test(whole) ? true : undefined,
+        charge: parseCharge(whole),
       });
     })
     .filter((a) => a !== null);
@@ -132,8 +142,8 @@ function parseProducts(cell) {
   if (isBlank(cell)) return undefined;
   const out = [];
   for (const part of plain(cell).split(',')) {
-    const m = /(milk|wool|eggs)\s+(\d+)/.exec(part);
-    if (m !== null) out.push({ kind: m[1], intervalDays: Number(m[2]) });
+    const m = /(milk|wool|eggs)\s+(\d+)(?:\s*\(([a-z_]+)\))?/.exec(part);
+    if (m !== null) out.push(compact({ kind: m[1], intervalDays: Number(m[2]), material: m[3] }));
   }
   return out.length > 0 ? out : undefined;
 }
@@ -169,12 +179,15 @@ export function parseCavern(cell) {
   const first = /(\d+)/.exec(body);
   const isMonster = /daily|packs|no respawn/.test(body);
   const initial = /initial\s+(\d+)/.exec(body);
+  // "1 (30, cap 10); 2 (20)": the other caverns it lives in, with their weights.
+  const also = s.split(';').slice(1).map((part) => /^\s*(\d)\s*\((\d+)\)\s*$/.exec(part)).filter((m) => m !== null).map((m) => ({ tier: Number(m[1]), weight: Number(m[2]) }));
   return compact({
     tier: Number(tier[1]),
     weight: isMonster ? 0 : first === null ? 0 : Number(first[1]),
     cap: cap === null ? 0 : Number(cap[1]),
     initial: isMonster ? (first === null ? 0 : Number(first[1])) : initial === null ? 0 : Number(initial[1]),
     respawnPermille: respawn === null ? 0 : Number(respawn[1]),
+    also: also.length === 0 ? undefined : also,
   });
 }
 
@@ -394,6 +407,7 @@ export function exportGreatBeasts() {
       perDay: int(row['a day']),
       sated,
       livestock: beastCell(row, 'livestock', /^(\d+) a day of size (\d+) or less, from day (\d+)$/, (perDay, maxSize, fromDay) => ({ perDay, maxSize, fromDay })),
+      burnsPerDay: beastCell(row, 'burns', /^(\d+) a day$/, (n) => n),
       asleep: isBlank(row.asleep) ? undefined : plain(row.asleep),
       sack: beastCell(row, 'sack', /^(\d+) of (\d+)[–-](\d+)$/, (count, min, max) => ({ count, min, max })),
     });

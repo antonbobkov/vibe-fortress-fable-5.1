@@ -36,14 +36,20 @@ export class Signals {
   readonly heralded = new Set<number>();
 
   /** The living, uncaged creatures of a signalling habit with the trigger, in a state it tells from, ascending by id. */
-  private sentries(host: BrainHost, trigger: 'hidden' | 'war_party'): { id: EntityId; species: number; habit: Habit; wild: boolean }[] {
+  private sentries(host: BrainHost, trigger: 'hidden' | 'war_party'): { id: EntityId; species: number; habit: Habit; wild: boolean; at?: TileIndex }[] {
     const kinds = new Map(host.facts.withHook('signal').map((s) => [s, host.facts.habitOf(s) as Habit]));
-    const out: { id: EntityId; species: number; habit: Habit; wild: boolean }[] = [];
+    const out: { id: EntityId; species: number; habit: Habit; wild: boolean; at?: TileIndex }[] = [];
     for (const wild of [true, false]) {
       for (const id of host.entities.with(wild ? C.Wild : C.Tame)) {
         const c = host.entities.get(id, C.Creature);
         const habit = c === undefined ? undefined : kinds.get(c.species);
-        if (c === undefined || habit === undefined || habit.params.trigger !== trigger || c.cagedIn) continue;
+        if (c === undefined || habit === undefined || habit.params.trigger !== trigger) continue;
+        if (c.cagedIn) {
+          // `caged`: one in a built cage of the fortress, at the cage.
+          const at = habit.params.tells?.includes('caged') === true ? this.cageAt(id) : -1;
+          if (at >= 0) out.push({ id, species: c.species, habit, wild, at });
+          continue;
+        }
         if (!wild && c.faction !== 'fortress') continue;
         if (habit.params.tells?.includes(wild ? 'wild' : 'tame') !== true) continue;
         out.push({ id, species: c.species, habit, wild });
@@ -51,6 +57,9 @@ export class Signals {
     }
     return out.sort((a, b) => a.id - b.id);
   }
+
+  /** The tile of the built cage a creature sits in; -1 for one in no such cage. */
+  cageAt: (id: EntityId) => TileIndex = () => -1;
 
   private quiet(id: EntityId, tick: number): boolean {
     const last = this.called.get(id);
@@ -76,7 +85,7 @@ export class Signals {
     const told = new Set<EntityId>();
     for (const s of this.sentries(host, 'hidden')) {
       if (this.quiet(s.id, ctx.tick)) continue;
-      const at = tileOf(host, s.id);
+      const at = s.at ?? tileOf(host, s.id);
       const radius = s.habit.params.radius ?? 0;
       const found = at < 0 ? undefined : targets.find((t) => t.at >= 0 && !told.has(t.id) && Math.abs(map.zOf(t.at) - map.zOf(at)) <= 1 &&
         Math.max(Math.abs(map.xOf(t.at) - map.xOf(at)), Math.abs(map.yOf(t.at) - map.yOf(at))) <= radius);

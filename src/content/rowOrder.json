@@ -3622,5 +3622,213 @@
   {
     "table": "materials",
     "id": "bone_vulture_meat"
+  },
+  {
+    "table": "creatures",
+    "id": "nosehorn"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "charge"
+  },
+  {
+    "table": "materials",
+    "id": "nosehorn_meat"
+  },
+  {
+    "table": "materials",
+    "id": "nosehorn_hide"
+  },
+  {
+    "table": "creatures",
+    "id": "hoard_drake"
+  },
+  {
+    "table": "materials",
+    "id": "drake_heart"
+  },
+  {
+    "table": "items",
+    "id": "drake_heart"
+  },
+  {
+    "table": "creatures",
+    "id": "iron_boar"
+  },
+  {
+    "table": "materials",
+    "id": "iron_bristle"
+  },
+  {
+    "table": "materials",
+    "id": "iron_boar_meat"
+  },
+  {
+    "table": "materials",
+    "id": "iron_boar_hide"
+  },
+  {
+    "table": "items",
+    "id": "iron_bristle"
+  },
+  {
+    "table": "creatures",
+    "id": "aurochs"
+  },
+  {
+    "table": "creatures",
+    "id": "musk_ox"
+  },
+  {
+    "table": "creatures",
+    "id": "beaver"
+  },
+  {
+    "table": "creatures",
+    "id": "otter"
+  },
+  {
+    "table": "creatures",
+    "id": "warg"
+  },
+  {
+    "table": "creatures",
+    "id": "ice_bear"
+  },
+  {
+    "table": "creatures",
+    "id": "saiga"
+  },
+  {
+    "table": "creatures",
+    "id": "troop_monkey"
+  },
+  {
+    "table": "creatures",
+    "id": "cave_cricket"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "stampede"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "herd_ring"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "dams"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "fishes"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "man_hunter"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "drawn_by_smell"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "migrates"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "pilfers"
+  },
+  {
+    "table": "creatureHabits",
+    "id": "falls_silent"
+  },
+  {
+    "table": "thoughts",
+    "id": "kept_awake_by_crickets"
+  },
+  {
+    "table": "thoughts",
+    "id": "warm_in_qiviut"
+  },
+  {
+    "table": "materials",
+    "id": "nosehorn_leather"
+  },
+  {
+    "table": "materials",
+    "id": "qiviut"
+  },
+  {
+    "table": "materials",
+    "id": "qiviut_thread"
+  },
+  {
+    "table": "materials",
+    "id": "qiviut_cloth"
+  },
+  {
+    "table": "materials",
+    "id": "aurochs_meat"
+  },
+  {
+    "table": "materials",
+    "id": "aurochs_hide"
+  },
+  {
+    "table": "materials",
+    "id": "musk_ox_meat"
+  },
+  {
+    "table": "materials",
+    "id": "musk_ox_hide"
+  },
+  {
+    "table": "materials",
+    "id": "beaver_meat"
+  },
+  {
+    "table": "materials",
+    "id": "beaver_hide"
+  },
+  {
+    "table": "materials",
+    "id": "otter_meat"
+  },
+  {
+    "table": "materials",
+    "id": "otter_hide"
+  },
+  {
+    "table": "materials",
+    "id": "warg_meat"
+  },
+  {
+    "table": "materials",
+    "id": "warg_hide"
+  },
+  {
+    "table": "materials",
+    "id": "ice_bear_meat"
+  },
+  {
+    "table": "materials",
+    "id": "ice_bear_hide"
+  },
+  {
+    "table": "materials",
+    "id": "saiga_meat"
+  },
+  {
+    "table": "materials",
+    "id": "saiga_hide"
+  },
+  {
+    "table": "materials",
+    "id": "troop_monkey_meat"
+  },
+  {
+    "table": "materials",
+    "id": "troop_monkey_hide"
   }
 ]
