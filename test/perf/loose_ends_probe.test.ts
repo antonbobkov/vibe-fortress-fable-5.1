@@ -6,6 +6,7 @@
  *    go; a wasted stint brought no input to the site and did no work. A problem: a job that goes from `working`
  *    back to `travelling` more than twice; or wasted stints that cost more than 3% of the hours dwarves spend on
  *    build jobs; or one cause that costs more than 24 dwarf-hours a game.
+ *    (Seen in the first run and looked at since: `waits`, finished walls held by whoever stands on their tile.)
  * 2. *Long walls.* While `LINE_MIN` or more constructions stand unbuilt: who could build, and what they do. A
  *    problem: dwarves with the labor idle or at leisure for more than 10% of their time while a job of the line is open
  *    and nobody holds it; or the work itself under a third of a wall's dwarf-hours (then it is hauling).
