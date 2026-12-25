@@ -21,3 +21,15 @@ The same run gives under 0.083 deaths a hall-year at peril 0, and no biome is ov
 ## Decision
 
 2026-12-25 (orchestrator): both. A region at peril 0 is a quiet one, and an unarmed hall should lose close to nobody there; the fright stays. One quiet spell for all dangerous animals, old and new.
+
+## Expected, written before the build (2026-12-25)
+
+*The figures before.* The rows of run 51709243480, all 336 of them (112 an arm), read again: deaths a hall-year at peril 0 are 0.79 ± 0.17 with the later animals and 0.64 ± 0.13 without, and 0.88 ± 0.16 at peril 3. The 0.56 and 0.55 above do not come out of them: the difference is as large as two halls, the tundra's sixth (13 dead) and the wetland's second (10 dead), which seem to have been left out or not in yet. What follows is compared with the rows. Two dangerous groups within 28 days: 25 of 112 halls at peril 0, 34 at peril 3.
+
+*What the deaths are.* Nearly all bled out, and most in runs: one wolf pack, ice bear, wolverine or crocodile that stays and kills three to ten over some weeks. Of 88 dead at peril 0, 56 fell in the 14 halls that lost three or more.
+
+*What I expect.*
+
+- Arrivals: no gap under 28 days outside `beastwood`, so at most four a year in any hall, and the taiga at peril 3 at 3.3 to 3.7. Peril 0 loses some 0.1 to 0.2 arrivals a year.
+- Deaths at peril 0: a group wounds one dwarf, seldom two in the same moment, and then lets the hall be. With some 2.7 groups a year, perhaps half of which meet a dwarf, that is one wound or two a hall-year. If one lone wound in ten kills, the year has 0.1 to 0.2 deaths: near the line of 0.083 and likely still over it. Then the wounds themselves have to be lighter, and the smallest mercy is the one the great beast let be already has: it holds back, half its harm.
+- Deaths at peril 3: unchanged within the noise, but for the arrivals that no longer come (0 to 10% fewer).
