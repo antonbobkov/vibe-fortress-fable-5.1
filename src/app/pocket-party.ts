@@ -210,6 +210,8 @@ export class PartyConduct {
     }
     this.carryAlong();
     this.followAlong();
+    // A blow struck as he was bound may still tell on a prisoner; they see to that too.
+    for (const id of this.seized.keys()) if (this.bleeds(id)) this.bind(id, 0);
     if (this.phase === 'in' || this.phase === 'fight') this.medicAtWork();
     switch (this.phase) {
       case 'in': this.goIn(); break;
@@ -511,6 +513,7 @@ export class PartyConduct {
     const cage = this.host.ground.spots['cage']?.[0] ?? this.host.ground.goal;
     for (const id of [...this.seized.keys()].sort((a, b) => a - b)) {
       this.seized.delete(id);
+      if (!world.entities.alive(id)) continue;
       movement.teleport(id, cage);
       const squadId = this.homeSquad.get(id) as EntityId;
       const squad = world.entities.get(squadId, C.Squad);
