@@ -28,7 +28,7 @@ import type { MapView } from '@render/map-view';
 import { GlyphMapView } from '@render/map-view-glyph';
 import { nearestBeast } from '../beast-hunt';
 import { paintMapMarkCells } from '../map-marks-cells';
-import { AnnouncementLog, creatureWords, type Announced, type LogLine } from '../announcements';
+import { AnnouncementLog, creatureWords, missileWord, type Announced, type LogLine } from '../announcements';
 import { drinkNews, StockWatch } from '../drink-low';
 import { barrowDialog, barrowNotice, barrowOrders, graveGoodDialog, sparingBarrows } from '../barrows';
 import { creatureNameOf, hasOwnName } from '../creature-name';
@@ -2761,7 +2761,8 @@ export class FortressScreen implements Screen {
     if (this.lookAt.kind === 'tile' && this.lookBack.length === 0) return;
     const id = Number(event['id'] ?? 0);
     if (event.type === 'CreatureDied' && this.watched(id)) {
-      this.lookEnds.set(id, { kind: 'died', cause: String(event['cause'] ?? ''), killer: deathKiller(this.strings, this.host.registry, event), tick: this.host.readers.calendar.tick, corpse: 0, ...(typeof event['untreated'] === 'string' ? { untreated: event['untreated'] } : {}) });
+      this.lookEnds.set(id, { kind: 'died', cause: String(event['cause'] ?? ''), killer: deathKiller(this.strings, this.host.registry, event), tick: this.host.readers.calendar.tick, corpse: 0, ...(typeof event['untreated'] === 'string' ? { untreated: event['untreated'] } : {}),
+        ...(typeof event['mistake'] === 'string' ? { missile: missileWord(this.strings, this.host.registry, event['mistake']) } : {}) });
     } else if (event.type === 'LaidToRest' && this.watched(id)) {
       this.lookEnds.set(id, { kind: 'rested', wish: String(event['wish'] ?? '') });
     } else if (event.type === 'CorpseCreated') {

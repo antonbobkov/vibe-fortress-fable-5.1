@@ -28,7 +28,6 @@ import {
   GUEST_HOLD_TICKS,
   HELD_SHOT_TILES_PAST,
   REEQUIP_CHECK_DAYS,
-  RANGED_KEEP_DISTANCE,
 } from './constants';
 import { isCreatureHostile, isFactionHostile } from './factions';
 import { bloodBelowPercent, getSkill, outOfPerception, resolveMelee, targetLost, weaponOf } from './melee';
@@ -482,14 +481,13 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
   }
 
   /**
-   * § Ranged resolution, Held shot: where a soldier on duty that is not shooting steps, `none` when no tile
-   * beside it is any better, or null when it has no need to.
+   * § Ranged resolution, Held shot: where a soldier on duty that is not shooting steps, or null.
    * Only while one of its own stands on its held target's ray (or close behind it) and it has no other clear target
    * from where it stands; then the first adjacent tile that `clearLineTile` allows from which the
    * held target, or another hostile in range, has a clear line. Draws nothing.
    */
   private clearLineStep(ctx: TickContext, id: EntityId, w: ReturnType<typeof weaponOf>, target: EntityId,
-    from: TileIndex, targetTile: TileIndex): TileIndex | 'none' | null {
+    from: TileIndex, targetTile: TileIndex): TileIndex | null {
     const launcher = w?.weaponDef.launcher;
     if (launcher === undefined) return null;
     const channel = launcher.ammo === undefined;
@@ -512,7 +510,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       return nearestClearTarget(ctx, id, target, launcher.range, isHostile, () => true, rayTo, true, tile) !== 0;
     };
     return clearLineTile(ctx, id, from, targetTile, (other) => this.targets.targetOf(other),
-      (a, b) => this.lineOfSight(a, b), clearFrom) ?? 'none';
+      (a, b) => this.lineOfSight(a, b), clearFrom);
   }
 
   /**
@@ -761,13 +759,9 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
           }
         }
         // Held shot: a soldier on duty that does not shoot steps aside to a tile with a clear line.
-        const soldier = entities.get(id, C.Soldier);
-        if (shot === 0 && launcherShot && soldier?.onDuty === true) {
+        if (shot === 0 && launcherShot && entities.get(id, C.Soldier)?.onDuty === true) {
           const step = this.clearLineStep(ctx, id, w, target, tileA, tileT);
-          if (step === 'none') {
-            // With no such tile it does not stand idle in a crowd: on pursue it goes on toward its target, up to kiting's distance.
-            if (soldier.stance !== 'hold' && dist > RANGED_KEEP_DISTANCE) ctx.world.services.movement?.walkTo(id, tileT, 'combat', ctx);
-          } else if (step !== null) ctx.world.services.movement?.walkTo(id, step, 'combat', ctx);
+          if (step !== null) ctx.world.services.movement?.walkTo(id, step, 'combat', ctx);
         }
       } else {
         // A civilian who fights back (10) strikes only what is in reach; it does not chase.
@@ -904,6 +898,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
           type: 'KillRecorded', killerId: killer, victimId: id, hostile, hunted,
           killerName, killerSpecies: killerCreature?.species ?? 0,
           victimName: typeof event['name'] === 'string' ? event['name'] : '', victimSpecies,
+          ...(typeof event['mistake'] === 'string' ? { mistake: event['mistake'] } : {}),
         });
       }
       return;

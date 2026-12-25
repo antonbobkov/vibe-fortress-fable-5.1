@@ -23,7 +23,7 @@ import { drawSpanRow, stringSpans, wrapSpans, type LinkSink, type LookTarget, ty
 
 /** What the fortress heard of a thing's end, from the event that ended it (presentation state). */
 export type LookEnd =
-  | { readonly kind: 'died'; readonly cause: string; readonly killer: string; readonly tick: number; corpse: EntityId; readonly untreated?: string }
+  | { readonly kind: 'died'; readonly cause: string; readonly killer: string; readonly tick: number; corpse: EntityId; readonly untreated?: string; readonly missile?: string }
   | { readonly kind: 'destroyed'; readonly reason: string }
   | { readonly kind: 'merged'; readonly into: EntityId }
   /** A lingerer laid to rest (10 § The lingering); `wish` names its line. */
@@ -31,7 +31,7 @@ export type LookEnd =
 
 /** How a thing in view is gone (24 § Inspection), or null while the map shows it. */
 export type GoneState =
-  | { readonly kind: 'died'; readonly cause: string; readonly killer: string; readonly tick: number; readonly corpse: EntityId; readonly untreated?: string }
+  | { readonly kind: 'died'; readonly cause: string; readonly killer: string; readonly tick: number; readonly corpse: EntityId; readonly untreated?: string; readonly missile?: string }
   | { readonly kind: 'used'; readonly reason: string }
   | { readonly kind: 'rested'; readonly wish: string }
   | { readonly kind: 'hidden' }
@@ -45,7 +45,7 @@ export function creatureGone(readers: ReaderSet, id: EntityId, shown: boolean, e
   // A lingerer is read by day too: the hall knows it has not left.
   if (shown || readers.entities.has(id, C.Lingering)) return null;
   if (end?.kind === 'rested') return { kind: 'rested', wish: end.wish };
-  if (end?.kind === 'died') return { kind: 'died', cause: end.cause, killer: end.killer, tick: end.tick, corpse: end.corpse, ...(end.untreated !== undefined ? { untreated: end.untreated } : {}) };
+  if (end?.kind === 'died') return { kind: 'died', cause: end.cause, killer: end.killer, tick: end.tick, corpse: end.corpse, ...(end.untreated !== undefined ? { untreated: end.untreated } : {}), ...(end.missile !== undefined ? { missile: end.missile } : {}) };
   if (readers.entities.alive(id) && readers.entities.has(id, C.Creature)) return { kind: 'hidden' };
   return { kind: 'left' };
 }
@@ -110,7 +110,8 @@ export function footRows(rows: number, extra = 0): number {
 }
 
 /** A dead creature's cause, as its log line says it: "Roald Deephelm has been killed by a Hillfolk bandit." (a bleeding left untreated says why, T-1364) */
-function causeText(strings: Strings, name: string, state: { cause: string; killer: string; untreated?: string }): string {
+function causeText(strings: Strings, name: string, state: { cause: string; killer: string; untreated?: string; missile?: string }): string {
+  if (state.cause === 'killed' && state.missile !== undefined) return strings.get('announce.killed_by_mistake', { name, killer: state.killer, missile: state.missile });
   if (state.cause === 'faded') return strings.get('announce.summon_faded', { name });
   const key = deathLineKey(strings, state.cause, state.killer, state.untreated) ?? 'ui.look.died';
   return strings.get(key, { name, killer: state.killer });

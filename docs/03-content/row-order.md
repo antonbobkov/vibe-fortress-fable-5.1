@@ -993,3 +993,6 @@ Every new row of every table goes at the end of this table, including generated 
 | jobTypes | cut_name |
 | whims | whim_smooth_room |
 | confirmations | c_grave_good |
+| thoughts | shot_one_of_ours |
+| thoughts | killed_one_of_ours |
+| thoughts | put_to_rest |

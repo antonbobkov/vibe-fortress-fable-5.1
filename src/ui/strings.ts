@@ -281,6 +281,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.item.caged_creature': '{n|caged creature|caged creatures}',
   'ui.creature.the_species': 'the {species}',
   // A creature whose species row is gone.
+  'ui.creature.risen_named': 'the risen {name}',
   'ui.creature.unknown': 'creature',
   'ui.creature.unknown_animal': 'animal',
   // Main menu (`ui-screens/menus-and-world.md` § Main menu).
@@ -2871,6 +2872,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.armed_wooden': 'Armed {n} of {m} ({k} wooden)',
   'ui.military.unarmed': 'unarmed: {names}',
   'ui.military.no_ammo': 'no {ammo}: {names}',
+  'ui.military.green_archers': 'Green archers (below skill {skill}) may hit your own who cross their line. Post them on a wall: {names}',
   'ui.military.no_ammo_stock': 'No free {ammo}: order some at {where} ([Esc] then [o]) or buy them.',
   'ui.military.no_ammo_stock_any': 'No free {ammo}: order some ([Esc] then [o]) or buy them.',
   'ui.military.without': 'not the {weapon} its gear asks for: {names}',
@@ -3339,6 +3341,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.lingerer.died.frozen': 'Froze to death in the ice on {date}.',
   'ui.look.lingerer.died.bridge_crush': 'Crushed by a bridge on {date}.',
   'ui.look.lingerer.died.killed_by': 'Killed by {killer} on {date}.',
+  'ui.look.lingerer.died.mistake': 'Killed by {killer}, by mistake, on {date}.',
   'ui.look.lingerer.died.killed': 'Died of wounds on {date}.',
   'ui.look.lingerer.died.burnt': 'Burned to death on {date}.',
   'ui.look.lingerer.died.magma': 'Died in magma on {date}.',
@@ -4005,6 +4008,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.reputation_changed.reason.caravan_member_killed': 'a member of their caravan was killed',
   'announce.reputation_changed.reason.caravan_lost': 'their caravan was lost',
   'announce.missile_spell': 'spell',
+  'announce.missile_shot': 'shot',
   'announce.reputation_changed.reason.stray_hit': 'a shot of ours went astray and hit their caravan',
   'announce.reputation_changed.reason.stray_kill': 'one of their caravan died of a shot of ours gone astray',
   'announce.reputation_changed.reason.gift': 'a gift',
@@ -4124,6 +4128,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.attack_resolved.parried': '{defender} parries {attacker}.',
   'announce.attack_resolved.blocked': '{defender} blocks {attacker}.',
   'announce.attack_harmless': '{attacker} hits {defender} but does no harm.',
+  // 16 § Ranged resolution, A missile gone astray: one of ours hit by one of ours.
+  'announce.attack_astray.hit': '{attacker}\'s {missile} has hit {defender} by mistake: {amount} {damageType}.',
+  'announce.attack_astray.harmless': '{attacker}\'s {missile} has hit {defender} by mistake, and does no harm.',
+  'announce.attack_astray.blocked': '{defender} blocks {attacker}\'s {missile}, shot by mistake.',
   // 16 § Combat log: the fortress's engagement line, refreshed while its blows come.
   'announce.engagement.one': '{ours} is fighting {foes}.',
   'announce.engagement.many': '{ours} are fighting {foes}.',
@@ -4134,6 +4142,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.engagement.halls.many_many': '{foes} are in the halls! {ours} are fighting them.',
   'announce.alert_changed': 'The fortress alert is now {to}.',
   'announce.kill_recorded': '{killer} has slain {victim}.',
+  'announce.killed_by_mistake': '{name} has died of {killer}\'s {missile}. It was a mistake.',
+  'announce.kill_recorded.mistake': '{killer}\'s {missile} was the death of {victim}. It was a mistake.',
+  'announce.kill_recorded.risen': '{killer} has put {victim} to rest.',
   'announce.fight_given_up': '{dwarf} cannot hurt {foe} and gives up the fight.',
   // 18 Threats announcements
   'announce.threat_warning': 'Goblin scouts have been seen at {edge}. They will come {when}.',
@@ -4241,6 +4252,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.epitaph.death': '{death}, Year {year}.',
   'ui.epitaph.rest': 'Laid to rest, Year {year}.',
   'ui.epitaph.died.killed': 'Killed by {killer}',
+  'ui.epitaph.died.mistake': 'Killed by {killer}, by mistake',
   'ui.epitaph.died.wounds': 'Died of wounds',
   'ui.epitaph.died.bled_out': 'Bled to death',
   'ui.epitaph.died.infection': 'Died of a fever',

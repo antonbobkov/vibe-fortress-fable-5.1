@@ -17,6 +17,7 @@ import type { ReaderSet } from '@core/readers';
 import { SQUAD_MAX_COUNT, SQUAD_MAX_SIZE, TICKS_PER_YEAR } from '@core/constants';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { Rect } from '@render/cellbuffer';
+import { CARELESS_SAFE_SKILL } from '@systems/combat/constants';
 import { nearPrey } from '@systems/combat/muster';
 import { carriesHome, standsBy } from '@systems/combat/stand-by';
 import { type CombatReader, type KitKept, kitKept, type SquadWithId } from '@systems/combat';
@@ -134,6 +135,22 @@ export function armedLines(ctx: PanelContext, squad: SquadWithId): { readonly te
     return strings.get(where === '' ? 'ui.military.no_ammo_stock_any' : 'ui.military.no_ammo_stock', { ammo: ammoWord(registry, d.ammo), where });
   });
   return { text: parts.join(' · '), alert: lacking || dry.length > 0, stock: stockText, ammo };
+}
+
+/**
+ * The warning under the arms of a squad with green archers (16 § Ranged resolution, Held shot): the members with a
+ * launcher that shoots ammunition who are careless at times (`CARELESS_SAFE_SKILL`); '' with none.
+ */
+export function greenArchersText(ctx: PanelContext, squad: Pick<SquadWithId, 'members'>): string {
+  const { readers, registry, strings } = ctx;
+  const green = squad.members.filter((id) => {
+    const weapon = heldWeapon(readers, registry, id);
+    const row = weapon === 0 ? undefined : weaponRowOf(readers, registry, weapon);
+    if (row?.launcher?.ammo === undefined || row.skill === undefined) return false;
+    return (readers.entities.get(id, C.Skills)?.level[registry.table('skills').index(row.skill)] ?? 0) < CARELESS_SAFE_SKILL;
+  });
+  if (green.length === 0) return '';
+  return strings.get('ui.military.green_archers', { names: green.map((id) => shortDwarfName(readers.entities.get(id, C.Creature)?.name ?? '')).join(', '), skill: CARELESS_SAFE_SKILL });
 }
 
 /** Those of some dwarves whose launcher has nothing to shoot, by the ammunition they lack. */
@@ -1288,6 +1305,11 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
         row += 1;
       }
     }
+  }
+  const green = greenArchersText(ctx, squad);
+  for (const part of green === '' ? [] : wrapHang(green, width, 2)) {
+    label(s, col, row, part, { fg: t.alert, width, keys: false });
+    row += 1;
   }
 
   // Separate rows keep the dropdown marks and ranged control visible in a narrow sidebar.

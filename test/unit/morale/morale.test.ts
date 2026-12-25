@@ -77,6 +77,9 @@ function fixture(def: ThoughtDef): GameEvent | null {
   if (id === 'beast_took_mine') e.owners = [1];
   if (id === 'cat_left_a_rat') e.gift = 1;
   if (id === 'woken_by_geese') e.cause = 'stranger';
+  if (id === 'shot_one_of_ours') { e.aimedAt = 0; e.outcome = 'hit'; e.amount = 1; }
+  if (id === 'killed_one_of_ours') { e.mistake = 'arrow'; e.victimSpecies = registry.table('creatures').index('dwarf'); }
+  if (id === 'put_to_rest') { e.victimSpecies = registry.table('creatures').index('risen'); e.victimName = 'Orm Ashbrow'; }
   return e as GameEvent;
 }
 

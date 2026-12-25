@@ -19,6 +19,7 @@ import type { Strings } from '../strings';
 export interface WeaponRow {
   readonly id: string;
   readonly weaponClass: string;
+  readonly skill?: string;
   readonly launcher?: { readonly ammo?: string };
   readonly training?: boolean;
 }
