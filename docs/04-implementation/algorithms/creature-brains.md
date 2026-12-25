@@ -145,6 +145,7 @@ Children: `select` skips `duty` and `work` except `haul_to_stockpile` jobs (labo
 
 ```
 tickAnimal(id): W = Wild[id] or T = Tame[id]
+  if W and unconscious(id): return   // it neither thinks nor walks (08, `leave`)
   deadlineDue = W and (eating deadline or saved attack-grace deadline reached)
   if not deadlineDue and tick < lastThink + thinkInterval(id): moveAlongPath(id); return
   lastThink = tick
@@ -214,7 +215,7 @@ A hungry wild killer saves the victim id while waiting for `CorpseCreated`; its 
 
 ```
 partyThink(P):
-  if P.state == 'retreat' and tick - P.stateSince >= RETREAT_GIVE_UP_DAYS * TICKS_PER_DAY: despawn every living member through the departure path; return
+  if P.state == 'retreat' and tick - P.stateSince >= RETREAT_GIVE_UP_DAYS * TICKS_PER_DAY: despawn every member awake through the departure path and leave the unconscious behind (18 § Party AI); return
   alive = P.members.filter(alive and conscious); if alive.length == 0: living unconscious survivors retreat; only no living survivors ends the party; return
   if P.state != 'retreat': count a caged or down member no event counted (18 § Morale); leaderless = P.captainIds non-empty and no captain in alive; once leaderless: P.morale -= MORALE_CAPTAIN_LOST
   if P.state != 'retreat' and ((P.members.length - alive.length) * 100 / P.members.length >= RETREAT_LOSS_PERCENT or P.morale <= MORALE_BREAK or (leaderless and P.state != 'engage' and P.morale < MORALE_BREAK_LEADERLESS)): P.state='retreat'; outcome = P.loot.length ? 'looted' : 'repelled'
@@ -241,7 +242,7 @@ chooseGoal(P): thief → most valuable reachable unattended item / small tame an
 memberThink(m): P = party(m); H = Hostile[m]
   if m is a rockgnaw: loose, turn on the nearest creature within ROCKGNAW_LOOSE_RADIUS, and at ROCKGNAW_LOOSE_TICKS emit RockgnawGone and leave; chained with no standing driver (its party not retreating), slip its chain (RockgnawLoose); return either way (18 § Siege breakers, the rockgnaw)
   if H.stealthed and spotted(m): for an ambush, spring the whole party once; otherwise H.stealthed = false; H.spotted = true; emit ThiefSpotted for a thief
-  if P.state == 'retreat': at RETREAT_GIVE_UP_DAYS despawn even an unconscious survivor
+  if P.state == 'retreat': at RETREAT_GIVE_UP_DAYS despawn one awake, leave an unconscious one behind; never a caged one
                            otherwise clear combat target on beginning retreat; save one selected exit and progress clock, retaining the exit through geometric tie changes
                            if distance improves: save bestDistance and progressSince
                            after RETREAT_STUCK_TICKS without improvement: choose nearest reachable passable tile on any edge by own movement class, distance, then tile index

@@ -8,7 +8,7 @@ import { speciesHas } from '@core/species-flags';
 import { C, type Hostile, type Party } from '@core/components';
 import { effectValue } from '@core/effects';
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
-import type { Edge, EntityId, TileIndex } from '@core/types';
+import type { Edge, EntityId, Tick, TileIndex } from '@core/types';
 import type { TickContext } from '@core/system';
 import { TICKS_PER_DAY } from '@core/constants';
 import { CROWD_FREE } from '@core/path-constants';
@@ -188,16 +188,18 @@ function nearestReachableExit(m: EntityId, pos: TileIndex, ctx: TickContext): Ti
 
 /** Hold one destination through detours; choosing again on every step can oscillate. */
 export function retreatMember(m: EntityId, H: Hostile, P: Party, pos: TileIndex, ctx: TickContext): void {
+  if (walkOff(m, H, P.stateSince, P.edge ?? 'n', pos, ctx)) despawnMember(m, H.partyId, P, ctx);
+}
+
+/** One step of a way off the map that began at `since`: by `edge`, or any edge when that way is shut. True once it stands at the map's edge. */
+function walkOff(m: EntityId, H: Hostile, since: Tick, edge: Edge, pos: TileIndex, ctx: TickContext): boolean {
   const map = ctx.world.map;
   if (isAtEdge(pos, 'n', map) || isAtEdge(pos, 's', map) ||
-      isAtEdge(pos, 'w', map) || isAtEdge(pos, 'e', map)) {
-    despawnMember(m, H.partyId, P, ctx);
-    return;
-  }
-  if (H.retreat === undefined || H.retreat.stateSince !== P.stateSince) {
-    const exit = getNearestEdgeTile(pos, P.edge ?? 'n', ctx);
+      isAtEdge(pos, 'w', map) || isAtEdge(pos, 'e', map)) return true;
+  if (H.retreat === undefined || H.retreat.stateSince !== since) {
+    const exit = getNearestEdgeTile(pos, edge, ctx);
     const goalTile = exit === pos ? -1 : exit;
-    H.retreat = { stateSince: P.stateSince, goalTile, progressSince: ctx.tick,
+    H.retreat = { stateSince: since, goalTile, progressSince: ctx.tick,
       bestDistance: goalTile < 0 ? map.tileCount : chebyshevDist(pos, goalTile, map) };
     ctx.world.services.combat?.clearTarget(m);
   }
@@ -213,6 +215,7 @@ export function retreatMember(m: EntityId, H: Hostile, P: Party, pos: TileIndex,
     retreat.progressSince = ctx.tick;
   }
   if (retreat.goalTile >= 0) ctx.world.services.movement?.walkTo(m, retreat.goalTile, 'combat', ctx);
+  return false;
 }
 
 /** 18 § Stealth: the lingerer on watch (10 § The lingering, habits) that sees a hidden creature with a dwarf's `SPOT_RADIUS`; 0 for none. */
@@ -531,17 +534,23 @@ export function releaseStolenAnimals(carrier: EntityId, tile: TileIndex, P: Part
 }
 
 /**
- * A member still in its party: alive and not caught in a cage (19). A caged member has left the
- * map: it counts toward the casualties, cannot lead, and is never walked off or despawned.
+ * A member still in its party: alive, not caught in a cage (19) and not left behind. A caged member has
+ * left the map: it counts toward the casualties, cannot lead, and is never walked off or despawned.
  */
 function inParty(entities: TickContext['world']['entities'], m: EntityId): boolean {
-  return entities.alive(m) && (entities.get(m, C.Creature)?.cagedIn ?? 0) === 0;
+  return entities.alive(m) && (entities.get(m, C.Creature)?.cagedIn ?? 0) === 0 && entities.get(m, C.Hostile)?.leftBehind === undefined;
+}
+
+/** 18 § Party AI, Left behind: whether the creature lies senseless (17), and so goes nowhere. */
+function senseless(entities: TickContext['world']['entities'], m: EntityId): boolean {
+  return entities.get(m, C.Body)?.conscious === false;
 }
 
 /** Final outcomes reflect escaped loot, not a planned retreat or a held item. */
-function finalPartyOutcome(P: Party): string {
+function finalPartyOutcome(P: Party, entities: TickContext['world']['entities']): string {
   if ((P.escapedLootCount ?? 0) > 0) return 'looted';
-  if ((P.despawnedCount ?? 0) === 0) return 'wiped';
+  const leftBehind = P.members.some((m) => entities.alive(m) && entities.get(m, C.Hostile)?.leftBehind !== undefined);
+  if ((P.despawnedCount ?? 0) === 0 && !leftBehind) return 'wiped';
   return P.outcome === 'withdrew' ? 'withdrew' : 'repelled';
 }
 
@@ -592,19 +601,69 @@ export function despawnMember(m: EntityId, partyId: EntityId, P: Party, ctx: Tic
 
   if (P.animalCarriers !== undefined && Object.keys(P.animalCarriers).length === 0) delete P.animalCarriers;
 
+  offTheMap(m, P.captainIds?.includes(m) === true, ctx, escapedLoot);
+  P.despawnedCount = (P.despawnedCount ?? 0) + 1;
+
+  const remainingAlive = P.members.filter((id) => inParty(entities, id));
+  if (remainingAlive.length === 0) endParty(partyId, P, ctx);
+}
+
+/** The creature is off the map, and all it carries and owns with it, but for the loot that has its own event. */
+function offTheMap(m: EntityId, captain: boolean, ctx: TickContext, escapedLoot: readonly EntityId[] = []): void {
+  const { entities, services } = ctx.world;
   // 18 § Artifacts in captains' hands: 13 records it away when it goes, and the player is told it did.
-  if (P.captainIds?.includes(m) === true && ctx.readers.has('13')) {
+  if (captain && ctx.readers.has('13')) {
     for (const { itemId, name } of ctx.readers.of<ItemsReader>('13').artifacts()) {
       if (itemId !== 0 && !escapedLoot.includes(itemId) && entities.get(itemId, C.Item)?.carriedBy === m) ctx.emit({ type: 'CaptainArtifactLeft', name });
     }
   }
   removeLeavingEquipment(ctx.world, m, escapedLoot);
-  ctx.world.services.combat?.clearTarget(m);
+  services.combat?.clearTarget(m);
   entities.destroy(m);
-  P.despawnedCount = (P.despawnedCount ?? 0) + 1;
+}
 
-  const remainingAlive = P.members.filter((id) => inParty(entities, id));
-  if (remainingAlive.length === 0) endParty(partyId, P, ctx);
+/**
+ * 18 § Party AI, Left behind: the party's time to leave is over and this member lies senseless. It stays
+ * where it lies, what it had taken falls beside it, and the party ends without it.
+ */
+function leaveBehind(m: EntityId, H: Hostile, P: Party, ctx: TickContext): void {
+  const pos = positionOf(m, ctx);
+  dropLoot(m, P, pos, ctx);
+  releaseStolenAnimals(m, pos, P, ctx);
+  H.leftBehind = ctx.tick;
+  if (!P.members.some((id) => inParty(ctx.world.entities, id))) endParty(H.partyId, P, ctx);
+}
+
+/**
+ * 18 § Party AI, Left behind: awake again, it makes for the edge alone, and is given as long as its party
+ * was. While it lies, or sits in a cage, that time has not begun.
+ */
+function leftBehindThink(m: EntityId, H: Hostile, ctx: TickContext): void {
+  const pos = positionOf(m, ctx);
+  if (pos < 0 || senseless(ctx.world.entities, m)) {
+    H.leftBehind = ctx.tick;
+    return;
+  }
+  const since = H.leftBehind ?? ctx.tick;
+  H.behaviorState = 'flee';
+  if (ctx.tick - since >= RETREAT_GIVE_UP_DAYS * TICKS_PER_DAY || walkOff(m, H, since, nearestEdge(pos, ctx.world.map), pos, ctx)) offTheMap(m, true, ctx);
+}
+
+/** The edge nearest a tile; of two as near, the first of north, south, west and east. */
+function nearestEdge(pos: TileIndex, map: Map3D): Edge {
+  const x = map.xOf(pos);
+  const y = map.yOf(pos);
+  const far: readonly (readonly [Edge, number])[] = [['n', y], ['s', map.h - 1 - y], ['w', x], ['e', map.w - 1 - x]];
+  return far.reduce((best, e) => (e[1] < best[1] ? e : best))[0];
+}
+
+/** What of the party's loot the member holds falls on `pos`, and is loot no more. */
+function dropLoot(m: EntityId, P: Party, pos: TileIndex, ctx: TickContext): void {
+  for (const lootId of P.loot.slice()) {
+    if (ctx.world.entities.get(lootId, C.Item)?.carriedBy !== m) continue;
+    ctx.world.services.items?.dropAt(lootId, pos);
+    P.loot = P.loot.filter((id) => id !== lootId);
+  }
 }
 
 /**
@@ -969,7 +1028,7 @@ function endParty(partyId: EntityId, P: Party, ctx: TickContext): void {
   P.stateSince = ctx.tick;
   // 18 § Great beasts: a visit ends with its own event.
   if (P.purpose === 'beast') return beastGone(partyId, P, ctx);
-  const outcome = finalPartyOutcome(P);
+  const outcome = finalPartyOutcome(P, ctx.world.entities);
   P.outcome = outcome;
   // The dead who rise are no raid: they came with no `RaidArrived`, and their deaths or the sunrise tell their end.
   if (P.purpose !== 'restless') ctx.emit({ type: 'RaidEnded', partyId, outcome });
@@ -1036,7 +1095,11 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
   if (P.state === 'retreat' && ctx.tick - P.stateSince >= RETREAT_GIVE_UP_DAYS * TICKS_PER_DAY) {
     const remaining = P.members.filter((m) => inParty(entities, m));
     if (remaining.length > 0) {
-      for (const m of remaining) despawnMember(m, partyId, P, ctx);
+      for (const m of remaining) {
+        const H = entities.get(m, C.Hostile);
+        if (H !== undefined && senseless(entities, m)) leaveBehind(m, H, P, ctx);
+        else despawnMember(m, partyId, P, ctx);
+      }
       return;
     }
   }
@@ -1266,11 +1329,7 @@ function keepHeldTarget(m: EntityId, pos: TileIndex, found: EntityId, isArcher: 
 export function loseNerve(m: EntityId, H: Hostile, P: Party, pos: TileIndex, ctx: TickContext): void {
   H.nerveLost = true;
   const entities = ctx.world.entities;
-  for (const lootId of P.loot.slice()) {
-    if (entities.get(lootId, C.Item)?.carriedBy !== m) continue;
-    ctx.world.services.items?.dropAt(lootId, pos);
-    P.loot = P.loot.filter((id) => id !== lootId);
-  }
+  dropLoot(m, P, pos, ctx);
   ctx.world.services.combat?.clearTarget(m);
   ctx.emit({ type: 'HostileFled', id: m, nerve: true, species: entities.get(m, C.Creature)?.species ?? 0 });
   H.behaviorState = 'flee';
@@ -1344,13 +1403,17 @@ export function spottedBySentry(m: EntityId, ctx: TickContext): void {
 export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: TickContext, targets?: readonly FortressTarget[]): void {
   const entities = ctx.world.entities;
   if (!entities.alive(m)) return;
-  if (P?.state === 'retreat' && ctx.tick - P.stateSince >= RETREAT_GIVE_UP_DAYS * TICKS_PER_DAY) {
-    despawnMember(m, H.partyId, P, ctx);
+  if (H.leftBehind !== undefined) return leftBehindThink(m, H, ctx);
+  const body = entities.get(m, C.Body);
+  const down = senseless(entities, m);
+  // A great beast is its whole party: its time to go home begins when it can walk.
+  if (down && P?.purpose === 'beast' && P.state === 'retreat') P.stateSince = ctx.tick;
+  if (P?.state === 'retreat' && ctx.tick - P.stateSince >= RETREAT_GIVE_UP_DAYS * TICKS_PER_DAY && inParty(entities, m)) {
+    if (down) leaveBehind(m, H, P, ctx);
+    else despawnMember(m, H.partyId, P, ctx);
     return;
   }
-
-  const body = entities.get(m, C.Body);
-  if (body !== undefined && !body.conscious) return;
+  if (down) return;
   // The keeper of a barrow minds only what 18 § Cavern monsters gives it.
   if (H.keeper !== undefined) return;
 
@@ -1410,7 +1473,7 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
         const edgeTile = getNearestEdgeTile(pos, edge, ctx);
         if (isAtEdge(pos, edge, ctx.world.map) || pos === edgeTile) {
           if (P) despawnMember(m, H.partyId, P, ctx);
-          else entities.destroy(m);
+          else offTheMap(m, true, ctx);
           return;
         }
         ctx.world.services.movement?.walkTo(m, edgeTile, 'combat', ctx);

@@ -31,6 +31,9 @@
  *           striker, defending the striker's tile; below a species flee percent it flees instead
  * ```
  *
+ * An unconscious animal thinks nothing and goes nowhere (17): it neither walks off the map nor carries
+ * anything off it, and goes on with what it was at when it wakes.
+ *
  * The brain reads the map and the spatial index and writes only `Wild` and the mover's path; the
  * tile a grazer clears is handed to 07, which owns grass (D-089).
  */
@@ -345,6 +348,11 @@ export function grassNear(host: BrainHost, at: TileIndex, radius: number, skip?:
     }
   }
   return best;
+}
+
+/** 17 § Consciousness: it lies unconscious, and does nothing. */
+export function senseless(host: Pick<BrainHost, 'entities'>, id: EntityId): boolean {
+  return host.entities.get(id, C.Body)?.conscious === false;
 }
 
 export function isEdgeTile(map: Map3D, i: TileIndex): boolean {
@@ -970,7 +978,7 @@ function startFlee(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild, thr
 /** The per-tick entry point (`creature-brains.md` `tickAnimal`). */
 export function tickAnimal(host: BrainHost, ctx: TickContext, id: EntityId): void {
   const w = host.entities.get(id, C.Wild);
-  if (w === undefined) return;
+  if (w === undefined || senseless(host, id)) return;
   const deadlineDue = (w.state === 'eat' && w.stateUntil > 0 && ctx.tick >= w.stateUntil) ||
     (w.state === 'attack' && w.unseenSince !== undefined && ctx.tick >= w.unseenSince + ATTACK_PERCEPTION_GRACE_TICKS);
   if (deadlineDue || ctx.tick >= w.lastThinkTick + thinkInterval(host, id)) {

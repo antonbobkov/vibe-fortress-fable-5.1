@@ -9,7 +9,7 @@ import { MAX_CREATURES } from '@core/constants';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
-import type { BrainHost } from './brain';
+import { senseless, type BrainHost } from './brain';
 import type { Foraging } from './forage';
 
 export interface InfestHost {
@@ -49,7 +49,9 @@ export class Infest {
       const cap = infestCap(loose, p.perHead, p.max);
       const here = this.living(h.brain, ctx.tick).filter((id) => h.brain.entities.get(id, C.Creature)?.species === species);
       if (here.length > cap) {
-        h.despawn(ctx, here[here.length - 1] as EntityId);
+        // One knocked senseless goes nowhere: the last that can.
+        const goes = here.filter((id) => !senseless(h.brain, id)).pop();
+        if (goes !== undefined) h.despawn(ctx, goes);
         continue;
       }
       if (here.length === cap || h.creatureCount() >= MAX_CREATURES) continue;

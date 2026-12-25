@@ -942,6 +942,16 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     if (party) { party.state = 'leave'; party.stateSince = a.stateSince; }
   }
 
+  private down(ctx: TickContext, id: EntityId): boolean {
+    return ctx.world.entities.get(id, C.Body)?.conscious === false;
+  }
+
+  /** § Movement step 4: some of the caravan live, on the map, and every one of them lies senseless. */
+  private allDown(ctx: TickContext, a: ActiveCaravan): boolean {
+    const here = [...a.merchants, ...a.guards, ...a.animals].filter((id) => ctx.world.entities.alive(id) && !a.dead.includes(id) && ctx.world.entities.has(id, C.Position));
+    return here.length > 0 && here.every((id) => this.down(ctx, id));
+  }
+
   private depart(ctx: TickContext, reason?: string): void {
     const a = this.active;
     if (!a) return;
@@ -1014,7 +1024,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     const a = this.active;
     if (!a) return;
     if (a.state === 'waiting') {
-      if (ctx.tick - a.stateSince >= DEPOT_WAIT_DAYS * TICKS_PER_DAY) this.depart(ctx, 'no_depot');
+      if (ctx.tick - a.stateSince >= DEPOT_WAIT_DAYS * TICKS_PER_DAY && !this.allDown(ctx, a)) this.depart(ctx, 'no_depot');
       return;
     }
     if ((a.state === 'toDepot' || a.state === 'unload') && !this.depotStands(ctx, a)) {
@@ -1049,6 +1059,11 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     }
     if (a.state === 'unload') { this.unload(ctx, a); return; }
     const leaving = a.state === 'leave' || a.state === 'pack';
+    // § Movement step 4: with nobody awake to take the others along, the caravan goes nowhere yet.
+    if (a.state === 'leave' && this.allDown(ctx, a)) {
+      a.stateSince += 1;
+      return;
+    }
     // § Movement step 4: a leave has a limit; whoever is still on the map then goes with the caravan.
     if (a.state === 'leave' && ctx.tick - a.stateSince >= CARAVAN_LEAVE_DAYS * TICKS_PER_DAY) {
       this.depart(ctx, a.lost ? 'lost' : undefined);
@@ -1068,6 +1083,11 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       // One still at the raiders who broke the last depot comes after.
       if (!leaving && a.stayed !== undefined && a.guards.includes(id) && (ctx.world.services.combat?.targetOf(id) ?? 0) !== 0) { remaining += 1; continue; }
       const target = leaving ? a.edgeTile : a.destinations[id] ?? goal;
+      // One knocked senseless does not walk off: the others take it along from the edge, or at the leave's end.
+      if (leaving && this.down(ctx, id)) {
+        if (movement.tileOf(id) !== target) remaining += 1;
+        continue;
+      }
       const status = movement.walkTo(id, target, leaving ? 'flee' : 'caravan', ctx);
       if (status === 'unreachable' && !leaving) this.redestine(ctx, a, id);
       if (status !== 'arrived') remaining += 1;
