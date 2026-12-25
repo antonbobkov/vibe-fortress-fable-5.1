@@ -91,18 +91,18 @@ function waysFrom(ctx: TickContext, id: EntityId, from: TileIndex, ground: Groun
   const { map } = ctx.world;
   const edges = ctx.readers.pathing.searchEdges(ctx.world.entities.get(id, C.Motion)?.movementClass ?? 'walker', mover);
   const z = map.zOf(from);
-  const first = new Map<TileIndex, TileIndex>([[from, from]]);
+  const seen = new Set<TileIndex>([from]);
   const out: Way[] = [];
-  let edge: TileIndex[] = [from];
+  let edge: Way[] = [{ tile: from, first: from }];
   for (let k = 0; k < steps && edge.length > 0; k += 1) {
-    const next: TileIndex[] = [];
-    for (const tile of edge) {
-      edges(tile, (t) => {
-        if (first.has(t) || ground.foes.has(t) || map.zOf(t) !== z) return;
-        const start = tile === from ? t : first.get(tile)!;
-        first.set(t, start);
-        next.push(t);
-        if (ground.ring.has(t)) out.push({ tile: t, first: start });
+    const next: Way[] = [];
+    for (const { tile: at, first } of edge) {
+      edges(at, (tile) => {
+        if (seen.has(tile) || ground.foes.has(tile) || map.zOf(tile) !== z) return;
+        seen.add(tile);
+        const way = { tile, first: at === from ? tile : first };
+        next.push(way);
+        if (ground.ring.has(tile)) out.push(way);
       });
     }
     edge = next;
