@@ -215,7 +215,7 @@ interface SortiesState { stateVersion: 1;
 interface ImmigrationState { stateVersion: 1; wavesSoFar: number; guaranteedDone: [boolean, boolean]; lastWave: { tick: Tick; count: number } | null;
   deferredUntilTick: Tick; deferredSeason: Season | -1; deferredYear: number /* a wave put off a day (an arrival still under way; in older saves also a raid on) and the season and year it is for */;
   lastSkipReason: string | null; lastSkipWealth?: { wealth: number; need: number };
-  pending: { planned: PlannedImmigrant[]; ids: EntityId[]; nextIndex: number; nextSpawnTick: Tick; guaranteed: boolean; feast?: true /* word of a midwinter feast */; waitSince?: Tick /* since when it waits, or first waited, for a battle or a warned raid; omitted while it never did */ } | null /* a wave arriving one by one: who is planned, who has come, the next and when (21 § Arrival) */;
+  pending: { planned: PlannedImmigrant[]; ids: EntityId[]; nextIndex: number; nextSpawnTick: Tick; guaranteed: boolean; feast?: true /* word of a midwinter feast */; heard?: { zoneId: EntityId; type: string; tier: string } /* the finest room they had heard of */; waitSince?: Tick /* since when it waits, or first waited, for a battle or a warned raid; omitted while it never did */ } | null /* a wave arriving one by one: who is planned, who has come, the next and when (21 § Arrival) */;
   raidOngoing: boolean /* a battle or another announced party is on the map, which holds the rest of a wave and RaidEnded clears */; rng: RngState }
 // lastSkipWealth: the fortress's wealth and the bar at a wealth skip, omitted after any other skip; absent in older saves means none. deferredSeason, deferredYear, pending and raidOngoing: absent in older saves means none (-1, 0, null, false).
 

@@ -30,7 +30,7 @@ import { seasonName } from './panels/calendar';
 import type { MoraleReader } from '@systems/morale';
 import { UNBURIED_DAYS } from '@systems/morale/constants';
 import { tierOf } from '@systems/morale/mood';
-import { IMMIGRATION_SPIRIT_MIN } from '@systems/immigration/constants';
+import { IMMIGRATION_SPIRIT_MIN, POPULATION_CAP_MIN } from '@systems/immigration/constants';
 import { HOSPITAL_ALERT_DWARVES } from '@systems/health/constants';
 import { barrowLineParams, toldByBarrow } from './barrows';
 import { noDressingToBeHad } from './hospital';
@@ -53,7 +53,8 @@ import { bringing, calmTail, civAdjective, civWords, faceWords, beastTail, raidA
 import { wreckSaid } from './wreck-lines';
 import { openHallSaid, type HallSays } from './open-hall';
 import { canBuildText } from './workshop-cost';
-import { wealthFell } from './wealth-mark';
+import { newcomersHungry, wealthFell } from './wealth-mark';
+import type { ImmigrationReader } from '@systems/immigration/reader';
 import { carverText, firstMetal } from './first-metal';
 import { feastTile, wonderKey } from './great-moments';
 import { placedWait } from './placed-wait';
@@ -940,9 +941,21 @@ export class AnnouncementLog {
     return names.length === 1 ? 'announce.immigrant_named' : 'announce.immigrants_named';
   }
 
-  /** 21 § Evaluation: a wave that word of a midwinter feast brought. */
-  private feastTail(fields: Record<string, unknown>, type: string): string | null {
-    return type === 'ImmigrantsArrived' && fields['feast'] === true ? this.strings.get('announce.immigrants_feast') : null;
+  /** A room as people on the road speak of it: "the dining hall", "Revna Ironvein's bedroom". */
+  private heardRoom(readers: ReaderSet, type: string, zoneId: number): string {
+    const owner = readers.has('14') ? readers.of<BuildingsReader>('14').ownerOf(zoneId) : 0;
+    const name = owner === 0 ? '' : readers.entities.get(owner, C.Creature)?.name ?? '';
+    const room = this.strings.get(`ui.zone.type.${type}`).toLowerCase();
+    return name === '' ? this.strings.get('announce.immigrants_heard.the_room', { room }) : this.strings.get('announce.immigrants_heard.whose_room', { name, room });
+  }
+
+  /** 21 § Evaluation: what a wave had heard of: a midwinter feast, a fine room, or both. */
+  private feastTail(fields: Record<string, unknown>, type: string, readers: ReaderSet): string | null {
+    if (type !== 'ImmigrantsArrived') return null;
+    const feast = fields['feast'] === true;
+    if (typeof fields['heard'] !== 'string') return feast ? this.strings.get('announce.immigrants_feast') : null;
+    const room = this.heardRoom(readers, fields['heard'], Number(fields['zoneId']));
+    return this.strings.get(feast ? 'announce.immigrants_heard.feast' : fields['heardTier'] === 'royal' ? 'announce.immigrants_heard.royal' : 'announce.immigrants_heard.grand', { room });
   }
 
   /** 14 § Registrations (T-1664): a room that has become grand or royal names who carved it. */
@@ -1340,7 +1353,7 @@ export class AnnouncementLog {
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     // 03 § Sealed vaults: a carving read names the artifact.
-    const tail = raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.spentTail(fields, readers) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type) ?? this.depotTail(event, readers) ?? this.roomTail(event, readers);
+    const tail = raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.spentTail(fields, readers) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type, readers) ?? this.depotTail(event, readers) ?? this.roomTail(event, readers);
     const text = tail === null ? said : `${said} ${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
@@ -2655,6 +2668,17 @@ export class AnnouncementLog {
     if (bar === null) return null;
     const key = 'announce.wealth_fell';
     const text = this.strings.get(key, { wealth: markFigure(Math.floor(bar.wealth)), need: markFigure(bar.need) });
+    return { line: this.append('alert', text, tick, undefined, undefined, key), severity: 'alert', focus: undefined };
+  }
+
+  /** 21 § Player-facing behavior: some days before the season turns, that newcomers may come to a hall short of food for them. The caller asks once a day. */
+  newcomersAlert(readers: ReaderSet, tick: number): Announced | null {
+    const wave = newcomersHungry({ readers, registry: this.registry, strings: this.strings }, tick);
+    if (wave === null) return null;
+    const season = seasonName(this.strings, readers.of<ImmigrationReader>('21').nextEvaluation());
+    // A cap cannot be set below its least: a small hall can only lay in food.
+    const key = wave.mouths > POPULATION_CAP_MIN ? 'announce.newcomers_food_cap' : 'announce.newcomers_food';
+    const text = this.strings.get(key, { season, n: wave.n, food: wave.food, days: wave.days, mouths: wave.mouths });
     return { line: this.append('alert', text, tick, undefined, undefined, key), severity: 'alert', focus: undefined };
   }
 

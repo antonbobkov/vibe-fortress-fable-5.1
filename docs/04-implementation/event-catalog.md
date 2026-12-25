@@ -278,7 +278,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `DepotGoodsReturned` | `depotId, count` | 20 | ui (a note: a caravan's departure took the goods left at a depot back to stock) |
 | `ReputationChanged` | `civ, delta, reason` | 20 | 21 (Mountainhome), ui |
 | `StandingFaded` | `civs[]` | 20 (on day `STANDING_DAY` of spring: the peoples whose standing the turn of the year lowered) | ui (one note for them all) |
-| `ImmigrantsArrived` | `ids[], count, children, guaranteed[, feast]` | 21 | 11, 12 (the bringing check), 15, ui |
+| `ImmigrantsArrived` | `ids[], count, children, guaranteed[, feast][, heard, heardTier, zoneId]` | 21 | 11, 12 (the bringing check), 15, ui |
 | `ImmigrationSkipped` | `reason[, wealth, need, spirit]` | 21 | ui (`wealth` and `need`, the fortress's wealth and the bar, with reason `wealth`; `spirit`, the hall spirit rounded down, with reason `spirit`) |
 | `ImmigrantsWaiting` | `count, kind` | 21 | ui (an alert, once a wave: newcomers wait on the road for a raid, siege, bandits or sprung ambush) |
 | `EntitiesMoved` | `moves: [id, from, to][]` | core movement helper | 03, 04, 18, 19 |

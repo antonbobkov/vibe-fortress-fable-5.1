@@ -79,6 +79,10 @@ export const SHUT_OUT_WAIT_TICKS = 50;
 export const LOG_BURIED_NAMES = 3;
 /** The last days of winter in which the log tells that the hall's wealth fell below the mark spring's newcomers ask (21; *unmeasured*). */
 export const WEALTH_FELL_DAYS = 7;
+/** This many days before a season turns, the log tells that newcomers may come to a hall short of food for them (21; *unmeasured*). */
+export const NEWCOMERS_FOOD_LEAD_DAYS = 5;
+/** 21: short of food for newcomers: the stores hold less than this many days' eating for the hall with them in it (*unmeasured*). */
+export const NEWCOMERS_FOOD_DAYS = 14;
 
 /**
  * The standing alerts (24 § Announcements and the log): alerts that tell of a condition rather than an

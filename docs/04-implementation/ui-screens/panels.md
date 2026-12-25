@@ -994,6 +994,8 @@ While a wave waits on the road (`immigration.waiting()`, 21 § Arrival) a line a
 
 While the fortress's wealth is below what the evaluation to come asks (`immigration.wealthBar()`, 21 § Reader), whatever the eligibility line's reason, a line under it names the bar and the wealth Stocks shows: `Next wave asks 6,000 ☼ of wealth (now 4,100 ☼)` (`ui.population.wealth_bar`, wrapping as the eligibility line does). The last skip, when it was for wealth, carries the figures it was made with: `Last skip: wealth (4,100 of 6,000 ☼)` (`ui.population.last_skip_wealth`); without them (an older save) it reads `Last skip: wealth too low`.
 
+Under the bar's line stand the reasons why less is asked, a line for each room that is spoken of (`Word of the Grand dining hall: 500 ☼ less`), or the great feast's (`Word of the feast: no wealth asked this spring`); and while a wave can come, `About 4 would come. The food lasts 22 days for 19.`, in the alert colour when that is under `NEWCOMERS_FOOD_DAYS` (21 § Player-facing behavior).
+
 ## Mood (e)
 
 ```

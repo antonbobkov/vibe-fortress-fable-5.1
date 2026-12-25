@@ -673,7 +673,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   DepotGoodsReturned: "depotId, count",
   ReputationChanged: "civ, delta, reason",
   StandingFaded: "civs[]",
-  ImmigrantsArrived: "ids[], count, children, guaranteed[, feast]",
+  ImmigrantsArrived: "ids[], count, children, guaranteed[, feast][, heard, heardTier, zoneId]",
   ImmigrationSkipped: "reason[, wealth, need, spirit]",
   ImmigrantsWaiting: "count, kind",
   EntitiesMoved: "moves: [id, from, to][]",

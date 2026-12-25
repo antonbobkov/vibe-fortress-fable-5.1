@@ -19,6 +19,8 @@ export interface PendingWave {
   guaranteed: boolean;
   /** Word of a midwinter feast brought it (10). */
   feast?: true;
+  /** The finest room they had heard of (§ Evaluation). */
+  heard?: { zoneId: EntityId; type: string; tier: string };
   /** Since when it waits, or first waited, for a battle or a warned raid (omitted while it never did). */
   waitSince?: number;
 }

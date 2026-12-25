@@ -34,3 +34,11 @@ The owner has chosen; for A, `au1b` with its Grand rooms draws the wave, and the
 ## Decision
 
 2026-12-25, orchestrator: A. B, somebody who comes to look, is for later.
+
+## As built
+
+- There is no gallery: the game has no such zone, and a long corridor is nothing it knows of. The third room that counts is the best of any other kind, a bedroom or a tomb.
+- Word lowers the wealth asked and nothing else. The chance and the size of a wave are as before, so a fine hall gets no larger waves, only the ones its wealth was a little short of.
+- It works with T-1638: a great feast still asks nothing in spring, and then the newcomers had heard of both.
+- **Seeing it coming.** The Population page says how many would come and how long the food lasts with them, red under 14 days. Five days before the season turns the log says it once if the food is that short.
+- `au1b`: 5,834 ☼ of 5,500 asked (was 6,000), about 3 would come, food for 50 days.
