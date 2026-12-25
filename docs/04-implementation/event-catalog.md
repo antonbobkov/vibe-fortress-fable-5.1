@@ -181,12 +181,12 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ThreatNearby` | `id, hostileId` | 16 | 10, 11, 15, 25 (the `fire` draughts) |
 | `SquadOrderIssued` | `squadId, order` | 16 | 10 (a kill order at Calm: those it sends choose afresh) |
 | `AlertChanged` | `from, to` | 16 | 08, 10, 11, 14, 19, ui |
-| `KillRecorded` | `killerId, victimId, hostile, hunted, killerName, killerSpecies, victimName, victimSpecies` | 16 | 13 (`art.kills`), 15, 24 (milestones, legend) |
+| `KillRecorded` | `killerId, victimId, hostile, hunted, killerName, killerSpecies, victimName, victimSpecies[, mistake]` | 16 | 13 (`art.kills`), 15, 24 (milestones, legend) |
 | `TrainingSession` | `squadId, members[]` | 16 | 15 (barracks thought) |
 | `WoundInflicted` | `id, part, type, severity` | 17 | 15 |
 | `LimbLost` | `id, part, name, species` | 17 | 15, 16, ui |
 | `CreatureUnconscious` / `CreatureConscious` | `id` | 17 | 10, 11 (`CreatureUnconscious`), 16, 18, ui |
-| `CreatureDied` | `id, cause, killerId, tile, species, name, faction, ageTicks, wornItems` | 17 | 08, 09, 10, 11, 13, 14, 15, 16, 18, 20, ui |
+| `CreatureDied` | `id, cause, killerId, tile, species, name, faction, ageTicks, wornItems[, mistake]` | 17 | 08, 09, 10, 11, 13, 14, 15, 16, 18, 20, ui |
 | `PatientAdmitted` / `PatientDischarged` / `PatientHealed` | `id[, hospitalTier]` | 17 | 10, 15, ui |
 | `InfectionStarted` / `InfectionCured` | `id` | 17 | ui |
 | `NoDressing` | `id` | 17 | ui |

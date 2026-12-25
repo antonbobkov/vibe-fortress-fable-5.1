@@ -118,7 +118,9 @@ A `friend_died` thought keeps its *subject*, the dead dwarf's id. `SatWithTheDea
 
 Who sees a lingerer (10 § The lingering) has `saw_a_lingerer`, or `saw_my_friend_again` when the dead was a friend; 10 gives both, and they name the dead. Its habits give those near it `talked_at_the_dead`, `slept_by_the_dead`, `heard_the_door` and `heard_weeping`.
 
-A friend raised by a bone-caller (`Raised` with a `dwarfId`, 25 § Summons) gives the friends of the dead `they_raised_my_friend`, and its fall (`RisenFell`) `friend_is_still`; both name the dead. A stranger's raising gives no thought.
+A friend raised by a bone-caller (`Raised` with a `dwarfId`, 25 § Summons) gives the friends of the dead `they_raised_my_friend`, and its fall (`RisenFell`) `friend_is_still`; both name the dead. A stranger's raising gives no thought. The dwarf who kills a raised dwarf has `put_to_rest`, which names it, in place of `killed_hostile`.
+
+A dwarf whose shot goes astray into another of the hall has `shot_one_of_ours` when it hurts, and `killed_one_of_ours`, which names the dead and lasts three weeks, when the other dies of it, at once or later (16 § Kills and loot, T-1626).
 
 A corpse consumed by a predator is lost for burial. It no longer counts as present unburied remains, but its loss emits no `Buried` event or burial relief; existing death thoughts keep their normal duration.
 

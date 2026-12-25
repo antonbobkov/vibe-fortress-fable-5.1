@@ -11,8 +11,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
-| T-1626 | [Archers of little skill shot about half of our own dead in a siege, and nothing says so](work/T-1626-green-archers-in-a-melee.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
-| T-1627 | [A raised comrade is fought under the dead man's name, so the log reads as murder](work/T-1627-risen-comrade-fought-under-his-name.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
 | T-1628 | [Every blast reads "A blast has torn open the rock.", and a keg may be carried past a fire without a warning](work/T-1628-blast-lines-name-no-place.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
 | T-1629 | [Seven die of infection in the weeks after a siege, and only the Jobs panel knows why](work/T-1629-wounded-wait-for-a-medic-on-duty.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
 | T-1630 | [33 warriors fight from one tile of a gateway, so a narrow gate is no defence](work/T-1630-a-horde-in-one-tile-of-a-gateway.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |

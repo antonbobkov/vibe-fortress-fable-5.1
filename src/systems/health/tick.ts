@@ -35,6 +35,7 @@ import { BODY_SLOTS } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { CombatReader } from '@systems/combat';
 import { armorCovering } from '@systems/combat/melee';
+import { killedByMistake } from '@systems/combat/mishap';
 import { NO_JOB } from '@systems/dwarves/brain';
 import { itemEffect } from '@systems/items/item-effects';
 import type { ItemsReader } from '@systems/items/reader';
@@ -96,12 +97,15 @@ export function killCreature(
   const trap = killerId === 0 || killer !== undefined ? undefined : entities.get(killerId, C.Building);
   const killerName = killer?.name ?? (trap === undefined ? '' : ctx.registry.table<{ id: string; name: string }>('buildings').byIndex(trap.type)?.name ?? '');
 
+  const mistake = killedByMistake(entities, ctx.registry, killerId, id);
+
   ctx.emit({
     type: 'CreatureDied',
     id,
     cause,
     killerId,
     ...(killerId === 0 ? {} : { killerName, ...(killer === undefined ? {} : { killerSpecies: killer.species }) }),
+    ...(mistake === undefined ? {} : { mistake }),
     tile,
     species: creature?.species,
     name: creature?.name,
