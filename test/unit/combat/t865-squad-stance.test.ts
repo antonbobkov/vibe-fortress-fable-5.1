@@ -135,12 +135,13 @@ describe('T-865 the Military panel says the stance and [i] toggles it', () => {
     const panel = new MilitaryPanel();
     const before = rows(ctx, panel);
     expect(before).toContain('Stance [i] pursue: chase foes');
-    // The stance row is the last, under the barracks row.
+    // The stance row stands under the barracks row, over the line on what the stance is good for.
     expect(before.indexOf('Stance [i] pursue: chase foes')).toBe(before.indexOf('No barracks  [b] assign') + 1);
 
     expect(panel.key(ctx, press('i'))).toBe(true);
     expect(sent).toEqual([{ type: 'SetSquadStance', squadId, stance: 'hold' }]);
     expect(rows(ctx, panel)).toContain('Stance [i] hold: keep the post');
+    expect(rows(ctx, panel).join(' ').replace(/\s+/g, ' ')).toContain('For a gate: they meet together whoever comes up to the post, and go no farther.');
     expect(stanceOf(w, a)).toBe('hold');
 
     expect(panel.key(ctx, press('i'))).toBe(true);
