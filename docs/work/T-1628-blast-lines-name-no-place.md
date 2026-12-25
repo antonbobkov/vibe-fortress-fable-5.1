@@ -31,3 +31,9 @@ The three blasts above each name their place and their cause.
 ## Decision
 
 2026-12-25 (orchestrator): All three. The warning on ordering does not stop the order.
+
+### As built
+
+- Every line of `BLAST_UNPLACED` reads its place from the event's tile. Powder that goes off in somebody's hands names them and the powder; the name is taken as the blast goes off, since it is likely to have killed them.
+- The warning of an order stands in the status row, where the build tool also says that a placement seals dwarves in, and not in the build panel. It is an alert in the log at the site. The way looked at is the cheapest walker's way from the nearest powder, so a hauler who starts elsewhere may pass a fire that was not told of.
+- A burst rune says nothing: it is no powder.

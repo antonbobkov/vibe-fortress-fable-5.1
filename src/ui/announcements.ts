@@ -563,7 +563,9 @@ export class AnnouncementLog {
       if (typeof e['tile'] === 'number' && e['tile'] >= 0) Object.assign(out, readers.map.unpack(e['tile']));
       if (typeof e['carrierId'] === 'number') {
         out['carrier'] = this.formatCreatureName(String(e['carrierName'] ?? ''), Number(e['carrierSpecies'] ?? 0));
-        out['powder'] = (this.registry.table<NamedRow>('items').byIndex(Number(e['powder'] ?? 0))?.name ?? '').toLowerCase();
+        const powder = this.registry.table<NamedRow>('items').byIndex(Number(e['powder'] ?? 0))?.name.toLowerCase();
+        if (powder === undefined) delete out['powder'];
+        else out['powder'] = powder;
       }
     }
     // 25 § Hexers, The bone-caller: a raising and a risen's fall name the body and the place.
@@ -1114,7 +1116,7 @@ export class AnnouncementLog {
     if (event.type === 'HuntAbandoned' && fields['reason'] === 'no_ammo' && typeof fields['hunterId'] === 'number') key = this.huntAmmoKey(fields['hunterId'], readers, params) ?? key;
     // 03 § Blasting: a charge's lines name its tile; one with no tile keeps the plain line.
     if (BLAST_UNPLACED[event.type] !== undefined && params['x'] === undefined) key = BLAST_UNPLACED[event.type] as string;
-    else if (event.type === 'Blasted' && params['carrier'] !== undefined) key = fields['cause'] === 'jolt' ? 'announce.oil_jolted_carried' : 'announce.powder_ignited_carried';
+    else if (params['carrier'] !== undefined && params['powder'] !== undefined) key = fields['cause'] === 'jolt' ? 'announce.oil_jolted_carried' : 'announce.powder_ignited_carried';
     // 03 § Sealed vaults: a vault's lines name its tile; one with no tile keeps the plain line.
     if (event.type === 'VaultFound' && params['x'] === undefined) key = 'announce.vault_found_unplaced';
     if (event.type === 'MereKnown' && params['x'] === undefined) key = 'announce.mere.known_unplaced';

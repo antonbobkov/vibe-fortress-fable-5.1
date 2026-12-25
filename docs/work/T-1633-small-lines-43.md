@@ -15,3 +15,15 @@
 ## Decision
 
 2026-12-25 (orchestrator): All seven; any that turns out not to be so is dropped with a line why.
+
+### As built
+
+All seven were so.
+
+1. A placement that leaves no way to a zone says "shuts off Tomb #1", before the click and after it. A free coffin that no dwarf can come to stand beside is not counted free, and is told with its place. On `A07-au11` that is the coffin at (78,60,z32).
+2. Orders: "[p] priority 5 (1 first)", as Jobs has it. The key still counts up.
+3. A party all of whose members in view are unconscious is "unconscious", or "unconscious from the cold". One that can still walk makes it "leaving".
+4. "… and 1 more kind!"
+5. `[Space]` in the depot picker marks nothing that is worn or carried, and the status line says how many that is. A log in a hauler's hands is left too.
+6. "The blast has broken the stair at (75,42,z33): the halls below it are cut off from those above.", only when no other way joins the two ends (`StairsBlown`). Ramps are not told of.
+7. A wall on a stair is refused with "cannot stand on a stair: a locked hatch [b > Furniture] shuts it".
