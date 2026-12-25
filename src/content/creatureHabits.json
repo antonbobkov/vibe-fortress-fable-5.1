@@ -197,7 +197,7 @@
       ],
       "act": "pilfer",
       "worth": 5,
-      "rest": 600,
+      "rest": 1200,
       "reach": 40,
       "scatters": 20
     },
@@ -227,13 +227,13 @@
     ],
     "params": {
       "stock": "loose_food",
-      "perHead": 40,
-      "max": 12,
+      "perHead": 80,
+      "max": 8,
       "target": [
         "loose_food"
       ],
       "act": "eat",
-      "rest": 1200,
+      "rest": 2400,
       "shy": 3
     },
     "line": "Eats food left out of barrels. Where there is one there are more."
