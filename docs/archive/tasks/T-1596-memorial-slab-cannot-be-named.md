@@ -1,6 +1,8 @@
 # T-1596 — A memorial slab cannot be given a name, so a lost dwarf never rests
 
-**Source:** [play-test 39](../../reports/audits/2026-12-24-playtest-39.md), finding 1 · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [play-test 39](../../../reports/audits/2026-12-24-playtest-39.md), finding 1 · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -26,3 +28,11 @@ Load `A14-revenge` in `out/t-playtest-39-saves/` (Winter 26). The blank slab sta
 ## Done when
 
 A player who does what the log line says lays a ghost to rest whose body is lost, by mouse and by keys, and a test does the same through the panel.
+
+## What was done
+
+- Add order asks whose name the slab bears (`For`): one such dwarf is chosen already, of several the player chooses, the last choice is a blank slab. The order's row says the name; one name is one slab.
+- A new command, `NameSlab`, has a name cut into a blank slab that stands or lies in stock: `[w]` on the slab's page, `[b]` in Look. A job of the crafts labor does it (`cut_name`). A blank slab says that it gives nobody rest.
+- A dead dwarf has one slab: an order, a cutting or a slab with the name refuses a second. Buried in a coffin meanwhile, the order goes and the slab stays blank; raised, the cutting waits. A builder takes the slab with a name before a blank one.
+- `A14-revenge`: `[w]` on the blank slab, by key and by mouse, and Gloin Runepick is gone 1,082 ticks later, at the next sunrise.
+- The lines that send a player to a slab (`announce.lingered.lost`, `announce.unburied.unreachable_slab`, Look's "only a slab will do" and "A coffin, or a name on a slab") were each checked against the rule and stay as they are.
