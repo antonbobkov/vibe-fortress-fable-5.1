@@ -25,3 +25,21 @@ The saves are in `out/t-playtest-39-saves/`: `A13-gloin-dead` for the body (run 
 ## Done when
 
 Each is changed or turned down here.
+
+## Decision
+
+Twelve changed as written or nearly; the click on the embark screen is told and not changed (the owner chose that screen). Tests: `test/unit/ui/t1601-small-lines.test.ts`, and one each in `t273-danger-guidance`, `t1566-habits` and `t213-predator-rules`.
+
+- **A lynx, a badger.** Told in the alert colour, and whistled for, is a species that goes for dwarves: not one whose temper is neutral (the lynx) nor a small territorial one (the badger). The hint "A beast that hunts dwarves" waits for an aggressive one, so a boar is an alert and no hunter. The wild's quiet spell still counts them all, so no arrival moves (08 § Registrations). The site screen's "Dangerous animals" still names the badger: it groups by temper.
+- **The wrong people.** The Civilizations panel opens on whoever is here.
+- **"Farm less".** From autumn on it is said only of a stock that outlasts the winter and a season more; else the line says to cook the food or keep it in barrels.
+- **"Jobs are blocked: no path".** A dig that the digs planned before it lead to is not counted.
+- **The barrels.** "Waiting for an empty barrel (9, all in use)"; the order's row reads "waiting for empty barrel (0)".
+- **Eaten.** "A wolf has eaten the body of Gloin Runepick.", in the alert colour, by a hunter at its kill or by a beast the smell drew; a named body picked clean is told every time and not only on the first of the day.
+- **"A room".** "Hearth hall #1 has become grand."
+- **Resize.** The status row says "drag its whole new shape: what you leave out is given up · [Esc] cancel". What the drag does is the same.
+- **Walls behind the furniture.** The job reads "behind a chest", and in full "A chest stands before it at (12,8). Take it down, and build it again when the wall is done."
+- **A bed.** The waiting line ends "Order Bed (straw) instead, which takes no cloth."
+- **A click buys.** The keys line ends "click a row to add one" ("click a skill to add one" on Dwarves).
+- **"Everything".** Without the refuse, and it takes no rot; Refuse and Corpses are presets of their own, as before. A stockpile set to Everything in an older save keeps its refuse and reads "Custom". The long test scripts, which keep no refuse stockpile, name the refuse beside it, so their fortresses are what they were.
+- **The magpie.** It takes crafts and gems outdoors, and no meals.

@@ -1151,6 +1151,31 @@ function nothingToStandOn(env: MessageEnv, job: BlockedJob): boolean {
   return true;
 }
 
+/**
+ * The building that keeps a wall from its engraver or smoother: every floor of its level beside it
+ * that a dwarf might stand on is under a building nobody walks through (a chest, a cabinet). The one
+ * straight before it, or else at a corner; null when there is none, or a floor is free.
+ */
+function standsBefore(env: MessageEnv, job: BlockedJob): { name: string; tile: TileIndex } | null {
+  const map = env.readers.map;
+  const place = job.target?.kind === 'tile' ? job.target.ref : -1;
+  const buildings = buildingsOf(env.readers);
+  if (place < 0 || buildings === null || !env.readers.has('pathing') || map.kindAt(place) !== TileKind.Wall) return null;
+  const work = map.designationAt(place);
+  if (work !== Designation.Smooth && work !== Designation.Engrave) return null;
+  const { x, y, z } = map.unpack(place);
+  let found: { name: string; tile: TileIndex } | null = null;
+  for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+    if (!map.inBounds(x + dx, y + dy, z)) continue;
+    const tile = map.index(x + dx, y + dy, z);
+    if (env.readers.pathing.passable(tile, 'walker')) return null;
+    if (found !== null) continue;
+    const view: ReturnType<BuildingsReader['get']> = buildings.get(buildings.at(tile));
+    if (view !== undefined) found = { name: (env.registry.table<NamedRow>('buildings').byIndex(view.type)?.name ?? '').toLowerCase(), tile };
+  }
+  return found;
+}
+
 /** Of a job with {@link nothingToStandOn}: its place and all its neighbours on its level are undug (a dig planned inside the hill), so a floor is no help. */
 function rockAllRound(env: MessageEnv, job: BlockedJob): boolean {
   const map = env.readers.map;
@@ -1263,6 +1288,12 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): { short: string;
   }
   const short = s.has(`ui.jobs.reason.${reason}`) ? s.get(`ui.jobs.reason.${reason}`) : s.get('ui.jobs.reason.other');
   if (reason === 'unreachable') {
+    const before = standsBefore(env, job);
+    if (before !== null) {
+      const building = withArticle(s, before.name);
+      const { x, y } = env.readers.map.unpack(before.tile);
+      return { short: s.get('ui.jobs.reason.behind', { building }), long: s.get('ui.jobs.reason_long.behind', { building: capitalize(building), x, y }) };
+    }
     // 14 § Constructions, A span of floor: a job past a bridge that lands on a tree names the bridge.
     return {
       short,

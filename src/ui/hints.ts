@@ -589,7 +589,9 @@ export class HintEngine {
       return kind === undefined ? [] : [{ id: j.id, tile, kind }];
     });
     if (digs.length === 0 || !readers.has('10')) return new Set();
-    const reach = fortressReach(readers, readers.of<DwarvesReader>('10').list(), digs.map((d) => ({ type: 'Designate', kind: d.kind, tiles: [d.tile] }) as Command));
+    const planned: Command[] = [];
+    for (const d of digs) planned.push({ type: 'Designate', kind: d.kind, tiles: [d.tile] });
+    const reach = fortressReach(readers, readers.of<DwarvesReader>('10').list(), planned);
     const never = new Set(reach?.unreachable ?? digs.map((d) => d.tile));
     return new Set(digs.filter((d) => !never.has(d.tile)).map((d) => d.id));
   }

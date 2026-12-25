@@ -352,7 +352,7 @@ export class Foraging {
     const tell = (extra: Record<string, unknown> = {}): void => {
       // One note a day a species, and none of vermin, whose line is the larder's; a dwarf's body taken is always an alert.
       const alert = said.act === 'carry_off' && 'name' in said;
-      const told = alert ? 'alert' : host.facts.isVermin(species) || !this.deps.firstToday(species, ctx.tick) ? 'none' : said.act;
+      const told = alert ? 'alert' : !host.facts.isVermin(species) && this.deps.firstToday(species, ctx.tick) || (said.act === 'strip' && 'name' in said) ? said.act : 'none';
       ctx.emit({ type: 'HabitActed', ...said, ...extra, told });
     };
     if (errand.target === 'metal_door') {
@@ -392,7 +392,7 @@ export class Foraging {
       if (meal === undefined || what === undefined) return done();
       const dead = host.entities.get(meal, C.Corpse);
       ctx.emit({ type: 'HabitActed', ...said, itemType: this.deps.registry.table('items').idOf(what.type), material: this.deps.registry.table('materials').idOf(what.material),
-        ...(dead === undefined ? {} : { of: host.facts.idOf(dead.species), ...(dead.dwarfName === null ? {} : { name: dead.dwarfName }) }), told: 'eat' });
+        ...(dead === undefined ? {} : { of: host.facts.idOf(dead.species), ...(dead.dwarfName === null ? {} : { name: dead.dwarfName }) }), told: dead === undefined || dead.dwarfName === null ? 'eat' : 'eaten' });
       api?.consume(meal, 1);
       w.hungry = false;
       return done();
