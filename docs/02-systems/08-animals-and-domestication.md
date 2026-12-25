@@ -332,7 +332,7 @@ A *dangerous* species is a surface species (it has biomes) that is not `timid` a
 | `NOISE_DWARF_PERMILLE` | 30 | Wake chance of a dwarf in leather or no armour one tile away, per listen (T-540, *unmeasured*) |
 | `NOISE_LISTEN_TICKS` | 10 | Ticks between a sleeper's listens for dwarves (T-540, *unmeasured*) |
 | `HEAVY_SLEEPER_PERMILLE` | 200 | Share of wild animals that are heavy sleepers (T-540, *unmeasured*) |
-| `QUIET_REGION_HARM_PERCENT` | 50 | The share of its harm that a surface animal's blow does to a dwarf in a region of peril 0 (T-1623, § Wild behavior, *Loses its nerve*) |
+| `QUIET_REGION_HARM_PERCENT` | 50 | The share of its harm that a surface animal's blow does to a dwarf in a region of peril 0 (T-1623, measured: 0.036 dead a hall-year with it, 0.098 without; § Wild behavior, *Loses its nerve*) |
 | `HEAVY_SLEEPER_NOISE_DIVISOR` | 10 | A heavy sleeper's noise chances are the ordinary ones divided by this (T-540, *unmeasured*) |
 | `FLEE_BLOOD_PERCENT` | 50 | Default flee threshold; defined in 16; species override it with their `flee` column (*unmeasured*) |
 | `PREDATOR_HUNGER_DAYS` | 3 | *unmeasured* |
@@ -341,7 +341,7 @@ A *dangerous* species is a surface species (it has biomes) that is not `timid` a
 | `ATTACK_PERCEPTION_GRACE_TICKS` | 50 | Consecutive unseen ticks before a held attack ends |
 | `WILD_LIFETIME_DAYS` | 42 | With T-427's fix, a longer stay restores the arrival rate of fresh packs that stuck leavers had kept down (28 before; 56 and 84 measured and not taken); *unmeasured* otherwise |
 | `SPAWN_PERMILLE` | 150 | Per species per day when below cap |
-| `DANGEROUS_QUIET_DAYS` | 28 | Days after a dangerous group arrives in which no dangerous species spawns, except on `beastwood` (T-545): measured with the later animals (T-1574, a year in each biome at perils 0 and 3): 1.0 to 3.5 groups a year, 4.2 in the taiga at peril 3 |
+| `DANGEROUS_QUIET_DAYS` | 28 | Days after a dangerous group arrives in which no dangerous species spawns, except on `beastwood` (T-545): measured with the later animals (T-1574, a year in each biome at perils 0 and 3): 1.0 to 3.5 groups a year, 4.2 in the taiga at peril 3; with one spell for old and later species (T-1623) 1.1 to 3.5, the taiga 3.3 |
 | `SPAWN_MIN_DISTANCE` | 25 | Tiles from any dwarf |
 | `HERD_SPAWN_PERMILLE` | 30 | A herd's chance a day at weight 100, below its cap (§ Wild herds; *unmeasured*) |
 | `SPIT_PERMILLE` | 50 | A milking or shearing of a camel ends in a spit (§ Products; *unmeasured*) |
