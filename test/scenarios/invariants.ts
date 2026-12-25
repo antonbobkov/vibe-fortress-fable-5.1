@@ -800,7 +800,8 @@ class Probe {
         if (pt.state === 'loiter') {
           // 18 § Siege breakers: breaker work holds the loiter clock (T-822).
           const limit = (pt.purpose === 'siege' ? 5 : 2) * TICKS_PER_DAY + loiterHeld(pt);
-          if (tick - pt.stateSince > limit + 400)
+          // 18 § Great beasts: a beast let be loiters for its whole stay, and its stay is its clock.
+          if (pt.beast === undefined ? tick - pt.stateSince > limit + 400 : tick > pt.beast.stayUntil + 400)
             this.hit(tick, 'party.loiter-past-limit', cls, info, `p${id}`);
         }
         if (pt.state !== 'gone' && livingMembers.length === 0 && tick - rec.first > 400)

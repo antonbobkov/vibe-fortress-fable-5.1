@@ -25,6 +25,7 @@ import { waitsOnStudy } from './script-studies';
 import { note, stepThreeYears, threeYearsMeasurements } from './three_years_measurements';
 import { checkMakingDo, keepThanesShare, makingDoPurchases, makingDoWant } from './three_years_making_do';
 import { galleryReserved } from './three_years_army';
+import { rebuildLost, type StandingShop } from './three_years_rebuild';
 
 export interface EconomyState {
   lastDay: number;
@@ -76,6 +77,8 @@ export interface EconomyState {
   /** T-818: the forge's standing iron orders taken off to keep iron bars for the steel, to put back as they were. */
   ironHeld?: { recipeId: string; threshold: number; priority: number }[];
   moving?: Record<string, { twin: number; type: string; orders: WorkOrder[]; worker: number; old?: number }>;
+  /** T-1574: the workshops and the depot as they last stood, by key (`rebuildLost`). */
+  shops?: Record<string, StandingShop>;
   /** T-588: what the fortress has set aside (forbidden) for the Thane's whim of the season, until just before it is judged. */
   thaneShare?: { whim: string; items: number[] };
   /**
@@ -2972,6 +2975,7 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
   state.economy.lastDay = day;
   const { phases } = state.economy;
   const buildings = w.readers.of<BuildingsReader>('14');
+  rebuildLost(w, state);
   checkArming(w, state, first, day);
   releaseSpecialists(w, state);
   keepFoodFirst(w, state);

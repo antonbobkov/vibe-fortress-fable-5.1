@@ -1188,6 +1188,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.build.any': 'any',
   'ui.build.material': 'Material: [x] {material} ({n})',
   'ui.look.under_fire': 'In a raider\'s line of fire: dwarves keep out of it while they can.',
+  'ui.look.beast_ground': 'On a great beast\'s ground: it drives off whoever comes here, and dwarves keep out of it while they can.',
   // 08 § Habits, a nest in a tree: "Oak tree, with a magpie's nest: 3 things"; and 18 § Great beasts, the marks of one that hides or is above.
   'ui.look.with_nest': '{tile}, with {nest}',
   'ui.look.nest': 'a magpie\'s nest: {n} things',

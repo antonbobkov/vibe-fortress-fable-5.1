@@ -1,6 +1,8 @@
 # T-1564 — More monsters: habits, great beasts as rare visits, goblins, the quiet hall
 
-**Source:** owner, 2026-12-24: implement [more monsters, detailed](../../reports/designs/2026-12-24-more-monsters-detailed.html) · **Size:** L · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** owner, 2026-12-24: implement [more monsters, detailed](../../../reports/designs/2026-12-24-more-monsters-detailed.html) · **Size:** L · **Needs:** nothing · **Status:** open
 
 ## What to do
 

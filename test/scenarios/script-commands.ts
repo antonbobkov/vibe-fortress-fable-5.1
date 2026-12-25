@@ -1,3 +1,4 @@
+import { C } from '@core/components';
 import type { Command, CommandResult } from '@core/commands';
 import type { CommandType } from '@core/command-types';
 import { STOCKPILE_PRESETS } from '@systems/items';
@@ -108,7 +109,10 @@ export function command(w: TestWorld, given: Command, expected: readonly string[
     record.accepted.set(cmd.type, (record.accepted.get(cmd.type) ?? 0) + 1);
     return result;
   }
-  if (!expected.includes(result.reason)) {
+  // T-1574: an order to a workshop that was wrecked, or is being built again, goes nowhere: `rebuildLost` gives it the old one's orders.
+  const shop = cmd['workshopId'];
+  const lost = result.reason === 'not_found' && typeof shop === 'number' && shop > 0 && !w.game.world.entities.has(shop, C.Workshop);
+  if (!lost && !expected.includes(result.reason)) {
     throw new UnexpectedRejection(`tick ${w.tick}: ${cmd.type} rejected (${result.reason}): ${JSON.stringify(cmd).slice(0, 300)}`);
   }
   const key = `${cmd.type}:${result.reason}`;
