@@ -51,6 +51,8 @@ import { JobsSystem } from '@systems/jobs';
 import { MagicSystem } from '@systems/magic';
 import { MaterialsSystem } from '@systems/materials';
 import { ThreatsSystem } from '@systems/threats';
+import { GARRISON_LEASH } from '@systems/sorties/fight';
+import { campGround } from '@systems/sorties/ground-camp';
 import { OUTSIDE, caveGround, type Ground } from '@systems/sorties/ground-cave';
 import { MORALE_START } from '@systems/threats/constants';
 import { spawnHostileMember } from '@systems/threats/parties';
@@ -173,9 +175,10 @@ function restoreRows(game: HeadlessGame, party: PocketParty): void {
 
 // ---------- the ground ----------
 
-/** The ground of an input. The stockade is hand-made, varied by its seed: T-1655 puts the camps' and the holds' shapes here. */
+/** The ground of an input. The stockade is hand-made, varied by its seed: T-1657 puts the holds' shape here. */
 export function buildGround(ground: PocketInput['ground'], registry: Registry): Ground {
   if (ground.kind === 'cave') return caveGround(ground, registry);
+  if (ground.kind === 'camp') return campGround(ground, registry);
   const map = new Map3D(POCKET_W, POCKET_H, POCKET_LEVELS);
   const rng = new RngStream(seedFor(ground.seed, 'places.ground'));
   map.material.fill(registry.table('materials').index('granite'));
@@ -205,8 +208,6 @@ export function buildGround(ground: PocketInput['ground'], registry: Registry): 
 }
 
 // ---------- the fight ----------
-
-const PARTY = 'gloam';
 
 export class Pocket {
   readonly game: HeadlessGame;
@@ -244,12 +245,15 @@ export class Pocket {
     if (input.party.hands.length > 0) this.formSquad('', input.party.hands, this.ground.camp, 'hold');
     world.onEvents((events) => { for (const e of events) this.watch(e); });
     const ticks = (): number => this.ticks;
+    const broke = (): boolean => this.broke;
     this.conduct = new PartyConduct({
       game: this.game, input, ground: this.ground, people: this.people, hands: input.party.hands, animals: this.animals, holders: this.holders, squads: this.squads, corpses: this.corpses,
       get ticks() { return ticks(); },
+      get broke() { return broke(); },
       onFeet: () => this.onFeet(),
       standing: () => this.standing(),
       leave: (id) => { this.leave(id); },
+      takeOff: (id) => { this.takeOff(id); },
       note: (kind, more) => { this.note(kind, more); },
     });
   }
@@ -326,11 +330,16 @@ export class Pocket {
     const { world, registry } = this.game;
     const { entities } = world;
     const { posts, goal } = this.ground;
-    const creatures = registry.table<{ id: string; flags?: { stealth?: boolean } }>('creatures');
+    const creatures = registry.table<{ id: string; factionDefault?: string; flags?: { stealth?: boolean } }>('creatures');
     let partyId = 0;
+    const placed = { gap: 0, fire: 0, bed: 0 };
+    const spots = { gap: this.ground.gaps ?? posts, fire: posts, bed: this.ground.beds ?? posts };
+    // Those of a camp keep to their posts; those of the spike's stockade come for the middle of it, as a party of 18's.
+    const garrison = this.ground.gaps !== undefined;
+    const sneaked = this.input.way === 'sneak';
     this.input.holders.forEach((holder, k) => {
-      const tile = posts[(k * 7) % posts.length] as TileIndex;
       if (holder.kind === 'beast') {
+        const tile = posts[(k * 7) % posts.length] as TileIndex;
         const species = creatures.index(holder.species);
         const id = world.services.spawn.creature(species, tile, 'hostile:cavern');
         // 18 § Cavern monsters: one with a `home` keeps to it. What wakes it is 27's own rule, not 18's `wakesNear`.
@@ -345,11 +354,23 @@ export class Pocket {
         partyId = entities.create('party');
         this.holderParty = partyId;
         entities.add(partyId, C.Party, {
-          civ: PARTY, purpose: 'raid', members: [], leaderId: 0, state: 'approach', goalTile: goal, goalEntity: 0, arrivedTick: this.game.tick, stateSince: this.game.tick,
-          loot: [], edge: 'n', size: this.input.holders.length, morale: MORALE_START['raid'] ?? 100,
+          civ: creatures.byId(holder.species)?.factionDefault === 'hostile:hillfolk' ? 'hillfolk' : 'gloam', purpose: 'raid', members: [], leaderId: 0,
+          state: garrison ? 'garrison' : 'approach', goalTile: garrison ? 0 : goal, goalEntity: 0, arrivedTick: this.game.tick, stateSince: this.game.tick,
+          loot: [], edge: 'n', size: this.input.holders.length, morale: this.input.morale ?? MORALE_START['raid'] ?? 100,
         });
       }
-      this.holders.push(spawnHostileMember(world, registry, world.rngFor('18'), partyId, holder.species, holder.role, tile, holder.gearTier, holder.captain));
+      const at = holder.at ?? 'fire';
+      const on = spots[at];
+      const tile = garrison ? on[placed[at] % on.length] as TileIndex : posts[(k * 7) % posts.length] as TileIndex;
+      placed[at] += 1;
+      const id = spawnHostileMember(world, registry, world.rngFor('18'), partyId, holder.species, holder.role, tile, holder.gearTier, holder.captain);
+      this.holders.push(id);
+      const h = entities.get(id, C.Hostile);
+      if (!garrison || h === undefined) return;
+      h.post = { tile, reach: GARRISON_LEASH };
+      h.behaviorState = at === 'bed' ? 'asleep' : sneaked ? 'watch' : 'garrison';
+      // Until they know of the party they hear and see it by 27's rules alone.
+      if (at === 'bed' || sneaked) h.wakesNear = false;
     });
   }
 
@@ -378,8 +399,9 @@ export class Pocket {
       this.broke = true;
       this.note('broke');
     }
-    const lost = this.people.filter((id) => this.dead.has(id) || (!this.homeward.has(id) && entities.get(id, C.Body)?.conscious === false)).length;
-    if (this.conduct.mayTurn && ((this.input.turnBack > 0 && lost >= this.input.turnBack) || this.ticks >= POCKET_TURN_TICKS)) this.conduct.turn();
+    const lost = this.people.filter((id) => this.dead.has(id) || this.conduct.seized.has(id) || (!this.homeward.has(id) && entities.get(id, C.Body)?.conscious === false)).length;
+    // Nobody turns his back on a people that runs.
+    if (this.conduct.mayTurn && !this.broke && ((this.input.turnBack > 0 && lost >= this.input.turnBack) || this.ticks >= POCKET_TURN_TICKS)) this.conduct.turn();
     this.conduct.step();
     const awake = this.onFeet();
     if (awake.length > 0 && this.ticks < POCKET_MAX_TICKS) return;
@@ -403,7 +425,7 @@ export class Pocket {
 
   private onFeet(): EntityId[] {
     const { entities } = this.game.world;
-    return this.people.filter((id) => !this.homeward.has(id) && entities.alive(id) && entities.get(id, C.Body)?.conscious !== false);
+    return this.people.filter((id) => !this.homeward.has(id) && entities.alive(id) && entities.has(id, C.Position) && entities.get(id, C.Body)?.conscious !== false);
   }
 
   /** The holders still up on the ground. */
@@ -412,11 +434,16 @@ export class Pocket {
     return this.holders.filter((id) => entities.alive(id) && entities.has(id, C.Position) && entities.get(id, C.Body)?.conscious !== false);
   }
 
-  /** Off the map with all it carries; it keeps its entity. */
+  /** Home by the edge. */
   private leave(id: EntityId): void {
+    this.homeward.add(id);
+    this.takeOff(id);
+  }
+
+  /** Off the map with all it carries; it keeps its entity. */
+  private takeOff(id: EntityId): void {
     const { world, movement, spatial } = this.game;
     const tile = movement.tileOf(id);
-    this.homeward.add(id);
     world.services.combat?.clearTarget(id);
     movement.stopWalking(id);
     spatial.remove(id, tile);
@@ -434,6 +461,7 @@ export class Pocket {
 
   private watch(event: GameEvent): void {
     const id = Number(event['id'] ?? 0);
+    if (event.type === 'AttackResolved') this.conduct.struck(Number(event['defenderId'] ?? 0), Number(event['attackerId'] ?? 0));
     if (event.type === 'CreatureUnconscious' && this.people.includes(id) && !this.downed.has(id)) {
       this.downed.add(id);
       this.note('down', { who: id });
@@ -453,6 +481,11 @@ export class Pocket {
     }
   }
 
+  /** Whether a people holds the place: they keep whom beasts would kill. */
+  private get keepers(): boolean {
+    return this.input.holders.some((h) => h.kind === 'raider');
+  }
+
   private speciesOf(id: EntityId): string {
     return this.input.holders[this.holders.indexOf(id)]?.species ?? '';
   }
@@ -466,7 +499,9 @@ export class Pocket {
     const { entities } = world;
     const items = world.readers.of<ItemsReader>('13');
     const home = this.people.filter((id) => this.homeward.has(id) && !this.dead.has(id));
-    const left = this.people.filter((id) => !this.homeward.has(id) && !this.dead.has(id)).map((id) => ({ id, tile: this.game.movement.tileOf(id) }));
+    const behind = this.people.filter((id) => !this.homeward.has(id) && !this.dead.has(id));
+    const kept = this.keepers ? behind : [];
+    const cage = this.ground.spots['cage']?.[0] ?? this.ground.goal;
     const standing = this.standing().length;
     const down = this.holders.filter((id) => entities.alive(id) && entities.has(id, C.Position)).length - standing;
     const animals = this.animals.filter((id) => this.homeward.has(id));
@@ -474,6 +509,12 @@ export class Pocket {
     const way = this.input.way ?? 'storm';
     const turned = this.moments.some((m) => m.kind === 'turned');
     const nothing = this.holders.length === 0 && (this.input.goods ?? []).every((g) => g.count === 0);
+    /** Where a thing of the hall's lies: with one who is in the cage, there. */
+    const tileOf = (id: EntityId): TileIndex => {
+      let holder = id;
+      for (let up = entities.get(holder, C.Item); up !== undefined && (up.carriedBy !== 0 || up.containerId !== 0); up = entities.get(holder, C.Item)) holder = up.carriedBy !== 0 ? up.carriedBy : up.containerId;
+      return kept.includes(holder) ? cage : items.tileOf(id);
+    };
     const outcome: PocketOutcome = home.length === 0 ? 'lost' : turned ? 'turned_back' : nothing ? 'empty' : !conduct.seen && standing > 0 ? 'slipped_out' : 'won';
     // The dead who are carried home have on what they had on; the bodies themselves are named in `bodies`, and the goods in `takings`.
     const carriers = [...home, ...animals];
@@ -491,7 +532,9 @@ export class Pocket {
       outcome,
       ticks: this.ticks,
       home,
-      left,
+      left: this.keepers ? [] : behind.map((id) => ({ id, tile: this.game.movement.tileOf(id) })),
+      taken: kept.map((id) => ({ id, tile: cage, row: rowOf(this.game, id, RETURNING) })),
+      freed: home.length > 0 ? conduct.freed() : [],
       dead: this.people.filter((id) => this.dead.has(id)).map((id) => ({ id, ...(this.dead.get(id) as { cause: string; tile: TileIndex }) })),
       holders: { came: this.holders.length, dead: this.fallen.size, fled: this.holders.length - this.fallen.size - standing - down, down, standing },
       way,
@@ -508,19 +551,19 @@ export class Pocket {
       bodies,
       moments: this.moments,
       back,
-      things: this.input.party.rows.filter((r) => r.kind === 'item' && !came.has(r.id)).map((r) => ({ id: r.id, tile: entities.alive(r.id) ? items.tileOf(r.id) : -1 })),
+      things: this.input.party.rows.filter((r) => r.kind === 'item' && !came.has(r.id)).map((r) => ({ id: r.id, tile: entities.alive(r.id) ? tileOf(r.id) : -1 })),
       digest: this.digest(outcome),
     };
   }
 
   private fate(id: EntityId): PocketFate {
     const { conduct } = this;
-    const end = this.dead.has(id) ? 'dead' : this.homeward.has(id) ? 'home' : 'left';
+    const end = this.dead.has(id) ? 'dead' : this.homeward.has(id) ? 'home' : this.keepers ? 'taken' : 'left';
     const by = conduct.carriedBy.get(id);
     return {
       id, end, down: this.downed.has(id), felled: this.moments.filter((m) => m.kind === 'holder_died' && m.by === id).length,
       ...(end === 'home' && by !== undefined ? { carriedBy: by } : {}), ...(conduct.bound.has(id) ? { bound: true } : {}),
-      ...(end === 'left' ? { why: conduct.whyLeft.get(id) ?? (this.ticks >= POCKET_MAX_TICKS ? 'time' : 'no_arms') } : {}),
+      ...(end === 'left' || end === 'taken' ? { why: conduct.whyLeft.get(id) ?? (this.ticks >= POCKET_MAX_TICKS ? 'time' : 'no_arms') } : {}),
     };
   }
 

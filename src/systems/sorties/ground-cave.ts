@@ -28,6 +28,10 @@ export interface Ground {
   readonly posts: readonly TileIndex[];
   /** The tiles goods lie on, by the spots of `places.md` § Grounds. */
   readonly spots: Readonly<Record<string, readonly TileIndex[]>>;
+  /** At a camp: the way in of a sneak, by the narrow gap; where the watch stands, the wide gap first; and the beds in the tents. */
+  readonly byNight?: readonly TileIndex[];
+  readonly gaps?: readonly TileIndex[];
+  readonly beds?: readonly TileIndex[];
   /** Walls that bear what is in the rock, each beside the `rock` spot of the same place in the list. */
   readonly veins: readonly TileIndex[];
 }
