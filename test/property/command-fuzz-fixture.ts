@@ -19,6 +19,7 @@ import type { TradeReader } from '@systems/trade';
 import type { SortiesReader } from '@systems/sorties';
 import { TestWorld } from '../scenarios/test-world';
 import { raidHall } from '../unit/sorties/raid-hall';
+import { taleHall, WON } from '../unit/sorties/tale-hall';
 import { prepareBusyFortress } from '../scenarios/core_save_roundtrip.scenario';
 
 const N = 40;
@@ -94,7 +95,7 @@ const previouslyUnaccepted = [
 function worldsFor(): (type: string) => HeadlessGame {
   const [hall, winter, raiding, mustering] = [buildWorld().game, winterWorld().game, raidHall({ minDays: 1 }), raidHall({ minDays: 1 })];
   if (mustering.send() !== 'ok') throw new Error('command fuzz: the raid was refused');
-  const own: Readonly<Record<string, HeadlessGame>> = { AnswerMidwinter: winter, SendSortie: raiding.w.game, CancelSortie: mustering.w.game };
+  const own: Readonly<Record<string, HeadlessGame>> = { AnswerMidwinter: winter, SendSortie: raiding.w.game, CancelSortie: mustering.w.game, KeepTale: taleHall([WON]).h.w.game };
   return (type) => own[type] ?? hall;
 }
 
@@ -232,6 +233,8 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
       return { type, place: r27.seen()[0]?.key, way: 'storm', squads: [e.with(C.Squad)[0]], turnBack: 'third' };
     case 'CancelSortie':
       return { type, sortieId: r27.current()?.id };
+    case 'KeepTale':
+      return { type, sortieId: r27.sent()[0]?.id, on: true };
     case 'SetBearer':
       return { type, itemId: e.with(C.Item).find((id) => e.get(id, C.Item)?.art !== undefined), dwarfId: dwarf };
     case 'SetSquadStance':
@@ -417,6 +420,7 @@ const OWN: Record<string, string[]> = {
   SetBearer: ['itemId', 'dwarfId'],
   SendSortie: ['place', 'way', 'squads', 'members', 'hands', 'beasts', 'first', 'turnBack', 'confirmed'],
   CancelSortie: ['sortieId'],
+  KeepTale: ['sortieId', 'on'],
 };
 
 let seed = 987654321;
