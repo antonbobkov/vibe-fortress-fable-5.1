@@ -18,6 +18,7 @@ import { breachAt } from './breach';
 import { stepCloseUp, strikeWhoIsBeside } from './close-up';
 import { shotAtSquads, stepCover, type Posted } from './cover';
 import { isCreatureHostile, isGuest } from './factions';
+import { attackersOfTheHall, stepRescue } from './rescue';
 import { gathersFor, nearPrey, stepMuster } from './muster';
 import { carriesHome, standsBy, stepStandBy } from './stand-by';
 import { medicsCalled } from './ward-call';
@@ -577,6 +578,7 @@ export function stepSquads(
   updateSquadDuty(entities, alert, ctx.registry, ctx.readers);
   holdPosts.clear();
   const shotAt = shotAtSquads(ctx, targets);
+  const attackers = attackersOfTheHall(ctx, targets);
 
   for (const squadId of entities.with(C.Squad)) {
     const squad = entities.get(squadId, C.Squad);
@@ -621,7 +623,7 @@ export function stepSquads(
     // § Squads, closing up: the tile beside a foe at one of its posts that a member steps up to.
     let closeUp: ReadonlyMap<EntityId, TileIndex> | null = null;
     const holds = squad.stance === 'hold' && currentOrder?.kind !== 'kill';
-    if (squad.cover !== undefined || shotAt.has(squadId) || (holds && squad.members.some((m) => targets.targetOf(m) !== 0))) {
+    if (squad.cover !== undefined || shotAt.has(squadId) || (holds && (attackers.length > 0 || squad.members.some((m) => targets.targetOf(m) !== 0)))) {
       const posted: Posted[] = [];
       for (const m of holds ? squad.members : []) {
         const pos = entities.get(m, C.Position);
@@ -631,6 +633,8 @@ export function stepSquads(
       }
       cover = stepCover(ctx, squadId, squad, posted, shotAt.get(squadId) ?? [], targets);
       if (cover === null) closeUp = stepCloseUp(ctx, posted, targets);
+      // § Squads, to the rescue: with nobody at its posts, the way to a foe who attacks one of the hall.
+      if (closeUp?.size === 0) closeUp = stepRescue(ctx, posted, attackers, targets);
     }
 
     for (const m of squad.members) {
