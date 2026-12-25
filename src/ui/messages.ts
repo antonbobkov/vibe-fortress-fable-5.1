@@ -16,7 +16,7 @@
  * Presentation only: every function reads, none writes.
  */
 
-import { C, ItemFlag, type StockpileFilter, type WorkOrder } from '@core/components';
+import { C, ItemFlag, type Item, type StockpileFilter, type WorkOrder } from '@core/components';
 import { Designation, TileKind } from '@core/map3d';
 import { liesAsleep } from '@core/movement';
 import type { Command } from '@core/commands';
@@ -535,6 +535,8 @@ interface WhimRowLike {
   readonly also?: string;
   readonly material?: string;
   readonly quality?: number;
+  readonly zone?: string;
+  readonly bedding?: string;
   readonly count: number;
   readonly text: string;
 }
@@ -599,6 +601,8 @@ export function whimWhereMade(registry: Registry, whimId: string, strings: Strin
 export function whimHowText(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet): string {
   const kind = whimKind(registry, whimId);
   if (kind === 'tier' || kind === 'engraved' || kind === 'smoothed') return strings.get(`announce.thane_whim_how.${kind}`);
+  const elsewhere = whimElsewhere(registry, whimId, strings, readers);
+  if (elsewhere !== null) return strings.get('announce.thane_whim_how.elsewhere', elsewhere);
   const items = whimToPlace(registry, whimId, strings, readers, true);
   if (items !== '') return strings.get('announce.thane_whim_how.place', { items });
   const where = whimWhereMade(registry, whimId, strings, readers, whimMaker(registry, whimId, readers) ?? undefined);
@@ -607,7 +611,7 @@ export function whimHowText(registry: Registry, whimId: string, strings: Strings
 
 /** What a `room` wish asks for that lies in stock and only needs placing: "1 statue"; '' for none, for a bed made up, and with `all` while a piece of it is still to be made. */
 export function whimToPlace(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet, all = false): string {
-  const row = whimRow(registry, whimId) as (WhimRowLike & { readonly bedding?: string }) | undefined;
+  const row = whimRow(registry, whimId);
   if (row === undefined || row.kind !== 'room' || row.bedding !== undefined || !readers.has('13')) return '';
   const items = registry.table('items');
   const parts: string[] = [];
@@ -615,10 +619,80 @@ export function whimToPlace(registry: Registry, whimId: string, strings: Strings
     if (id === undefined || !items.has(id)) continue;
     const n = readers.of<ItemsReader>('13').countAvailable({ type: items.index(id), ...(row.quality === undefined ? {} : { minQuality: row.quality }),
       ...(row.material === undefined ? {} : { materialId: registry.table('materials').index(row.material) }) });
-    if (n > 0) parts.push(`${n} ${matchName(registry, id, n, strings)}`);
-    else if (all) return '';
+    // Of a quality, the pieces themselves: "a fine yew table", so the player knows which of the tables it is.
+    if (n > 0) parts.push(row.quality === undefined ? `${n} ${matchName(registry, id, n, strings)}` : finestInStock(registry, items.index(id), row.quality, strings, readers) || `${n} ${matchName(registry, id, n, strings)}`);
+    else if (all && !whimInPlace(whimId, id, readers)) return '';
   }
   return listText(strings, parts, 'and');
+}
+
+/** Not in stock (available), as the judgement counts it. */
+const WHIM_HELD = ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.Merchant | ItemFlag.Foreign | ItemFlag.Installed;
+
+/** The piece of a type in stock that a wish of a quality can use, by its quality and material: "a fine yew table"; '' for none. */
+function finestInStock(registry: Registry, type: number, quality: number, strings: Strings, readers: ReaderSet): string {
+  const it = readers.of<ItemsReader>('13');
+  let best: Item | undefined;
+  for (const id of it.ofTypes([type])) {
+    const rec = it.get(id);
+    if (rec === undefined || (rec.flags & WHIM_HELD) !== 0 || rec.carriedBy !== 0 || rec.quality < quality || rec.quality <= (best?.quality ?? -1)) continue;
+    best = rec;
+  }
+  return best === undefined ? '' : finePiece(registry, best, strings);
+}
+
+/** "a fine yew table". */
+export function finePiece(registry: Registry, item: Pick<Item, 'type' | 'material' | 'quality'>, strings: Strings): string {
+  const type = registry.table<NamedRow & { category?: string }>('items').byIndex(item.type);
+  if (type === undefined) return '';
+  const name = materialItemName(registry.table<NamedRow>('materials').byIndex(item.material)?.name ?? '', type).toLowerCase();
+  return withArticle(strings, strings.get('ui.item.quality_named', { quality: strings.get(`ui.item.quality.${item.quality}`), name }));
+}
+
+/** A building type of the season's `room` wish has all the wish asks for in place. */
+function whimInPlace(whimId: string, item: string, readers: ReaderSet): boolean {
+  const view = readers.has('10') ? readers.of<DwarvesReader>('10').whim() : null;
+  return view?.id === whimId && view.pieces?.some((piece) => piece.item === item && piece.inPlace >= view.count) === true;
+}
+
+/**
+ * What is in the way of a `room` wish though it stands: a piece that would answer it outside the zone it counts in,
+ * as the line says it: `thing` "a fine yew table", `place` "the dining hall and the hearth hall". Null for none.
+ */
+export function whimElsewhere(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet): { thing: string; place: string } | null {
+  const row = whimRow(registry, whimId);
+  const view = readers.has('10') ? readers.of<DwarvesReader>('10').whim() : null;
+  if (row?.zone === undefined || row.bedding !== undefined || view === null || view.id !== whimId || view.met || !readers.has('13') || !readers.has('14')) return null;
+  const piece = view.pieces?.find((p) => p.inPlace < view.count && p.elsewhere.length > 0);
+  const itemId = piece === undefined ? 0 : readers.of<BuildingsReader>('14').get(piece.elsewhere[0] as EntityId)?.itemId ?? 0;
+  const item = itemId === 0 ? undefined : readers.of<ItemsReader>('13').get(itemId);
+  if (piece === undefined) return null;
+  const plain = withArticle(strings, itemName(registry, strings, piece.item, 1));
+  return { thing: row.quality === undefined || item === undefined ? plain : finePiece(registry, item, strings), place: strings.get(`ui.whim.place.${row.zone}`) };
+}
+
+/** Of a wish for two things, the one in place and the one that is not: "The fine chair is in place, the fine table is not."; '' while neither is, or both. */
+export function whimHalfText(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet): string {
+  const view = readers.has('10') ? readers.of<DwarvesReader>('10').whim() : null;
+  if (view === null || view.id !== whimId || view.met || view.pieces?.length !== 2) return '';
+  const done = view.pieces.find((p) => p.inPlace >= view.count), missing = view.pieces.find((p) => p.inPlace < view.count);
+  if (done === undefined || missing === undefined) return '';
+  const quality = whimRow(registry, whimId)?.quality;
+  const named = (item: string): string => {
+    const name = itemName(registry, strings, item, 1);
+    return quality === undefined ? name : strings.get('ui.item.quality_named', { quality: strings.get(`ui.item.quality.${quality}`), name });
+  };
+  return strings.get('ui.units.whim_half', { done: named(done.item), missing: named(missing.item) });
+}
+
+/** Whether a piece of a `room` wish is still to be made: it is neither in place, nor elsewhere, nor in stock. */
+export function whimToMake(registry: Registry, whimId: string, readers: ReaderSet): boolean {
+  const row = whimRow(registry, whimId);
+  const view = readers.has('10') ? readers.of<DwarvesReader>('10').whim() : null;
+  if (row?.kind !== 'room' || row.bedding !== undefined || view === null || view.id !== whimId || view.pieces === undefined || !readers.has('13')) return true;
+  const items = registry.table('items');
+  return view.pieces.some((p) => p.inPlace < view.count && p.elsewhere.length === 0 && items.has(p.item) && readers.of<ItemsReader>('13').countAvailable({ type: items.index(p.item),
+    ...(row.quality === undefined ? {} : { minQuality: row.quality }), ...(row.material === undefined ? {} : { materialId: registry.table('materials').index(row.material) }) }) === 0);
 }
 
 /**
@@ -954,7 +1028,7 @@ const NOT_FOUND_SUBJECT: Readonly<Record<string, string>> = Object.freeze({
   PlaceBuilding: 'building_type', CancelBuilding: 'building', DeconstructBuilding: 'building',
   SetBuildingPriority: 'building', ResizeZone: 'zone', RemoveZone: 'zone', SetZoneSetting: 'zone', AssignRoom: 'zone',
   LinkMechanism: 'building', UnlinkMechanism: 'building', SetDoorMode: 'building', SetHatchMode: 'building',
-  SetPlateTrigger: 'building', ReleaseCage: 'building', AssignCoffin: 'building', BuryRemains: 'items', ReleaseHeld: 'building', DisbandSquad: 'squad',
+  SetPlateTrigger: 'building', ReleaseCage: 'building', AssignCoffin: 'building', BuryRemains: 'items', NameSlab: 'items', ReleaseHeld: 'building', DisbandSquad: 'squad',
   SetSquadMembers: 'squad', SetSquadLeader: 'squad', SetSquadMode: 'squad', SetSquadEquipment: 'squad',
   SetSquadStation: 'squad', SetSquadPatrol: 'squad', SquadOrder: 'squad', SetHospitalSupplies: 'zone',
   SetTrapMode: 'building', PullLever: 'building', MoveToDepot: 'items', RemoveFromDepot: 'items',

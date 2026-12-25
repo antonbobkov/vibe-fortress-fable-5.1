@@ -37,7 +37,7 @@ import { SMOKE_RADIUS } from '@systems/materials/constants';
 import { TALLOW_SMOKE_PERMILLE } from '@systems/buildings/constants';
 import { SMOKEHOUSE_HUNGER } from '@systems/workshops/constants';
 import { SMOKEHOUSE_RECIPES, dwarvesNear } from '@systems/morale/thoughts';
-import { WHIMS_STREAM, whimFacts, whimMet, whimProgress, whimRows, whimsToDraw, type Whim } from './whims';
+import { WHIMS_STREAM, whimFacts, whimMet, whimPieces, whimProgress, whimRows, whimsToDraw, type Whim } from './whims';
 import { Midwinter } from './midwinter';
 import type { WhimView } from './reader';
 import { habitThoughts, keepCompany } from './habits';
@@ -300,7 +300,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     this.seedTitles();
     const { have, count } = whimProgress(this.readersRef, this.registryRef, row, this.titles.thane, this.whim);
     const done = this.whim.met === true;
-    return { id: row.id, text: row.text, met: done || (count > 0 && have >= count), kind: row.kind, count, have, ...(done ? { done } : {}) };
+    return { id: row.id, text: row.text, met: done || (count > 0 && have >= count), kind: row.kind, count, have, ...(row.kind === 'room' ? { pieces: whimPieces(this.readersRef, this.registryRef, row, this.titles.thane) } : {}), ...(done ? { done } : {}) };
   }
 
   /** TestWorld's direct setup helper uses the same crossing rule as an hourly update. */

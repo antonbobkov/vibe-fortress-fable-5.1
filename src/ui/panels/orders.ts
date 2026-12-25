@@ -36,7 +36,8 @@ import type { CardTone } from '../ui-marks';
 import { asWritten, captionButtons, label, list, numberField, separator, textField, type ListState } from '../widgets';
 import { shortDwarfName } from './military';
 import { buildingIcon, creatureIcon, drawIcon, itemIcon, matchIcon, type IconCell } from './building';
-import { accel, confirmThen, figure, type PanelContext } from './context';
+import { accel, buildings, confirmThen, figure, type PanelContext } from './context';
+import { SLAB_RECIPE, slabChoices, slabChoiceText } from './slab';
 import { dwarvesOf, nameOf } from './units';
 import { TITLE_IDS } from '../constants';
 import { markPortrait } from '../graphical/portraits';
@@ -63,7 +64,14 @@ export interface WorkshopStudy {
 }
 
 /** A finished `once` order, kept as a `done` row so `[r]` can order it again. */
-export interface FinishedOrder { workshopId: EntityId; recipeId: string; count: number; materialFilter: WorkOrder['materialFilter'] }
+export interface FinishedOrder {
+  workshopId: EntityId;
+  recipeId: string;
+  count: number;
+  materialFilter: WorkOrder['materialFilter'];
+  /** The dead dwarf the finished slab names (14 § Burial, A name on a slab). */
+  memorialDwarfId?: EntityId;
+}
 
 export type OrderRow = { readonly kind: 'live'; readonly entry: OrderEntry } | { readonly kind: 'done'; readonly done: FinishedOrder };
 
@@ -74,7 +82,7 @@ export interface OrderStatus {
   readonly long: string;
 }
 
-export type PickerField = 'recipe' | 'quantity' | 'mode' | 'material' | 'where';
+export type PickerField = 'recipe' | 'memorial' | 'quantity' | 'mode' | 'material' | 'where';
 
 /** What the picker opens on (`[o] order N` of the build tool presets the item and the count, D-U6). */
 export interface PickerPreset {
@@ -114,6 +122,8 @@ export class OrderPicker {
   mode: WorkOrder['mode'] = 'once';
   /** The material filter's option id; `''` is any. */
   material = '';
+  /** A memorial slab's order: whose name is cut in it; 0: nobody's; null: not chosen (14 § Burial, A name on a slab). */
+  memorial: EntityId | null = null;
   /** 0: any workshop of the recipe's type (a global order). */
   workshopId: EntityId = 0;
   /** Opened from a workshop: its recipes only, and the order is that workshop's. */
@@ -610,6 +620,7 @@ export class OrdersPanel {
     p.chosen = preset.recipeId !== undefined || preset.itemId !== undefined;
     p.mode = 'once';
     p.material = '';
+    p.memorial = null;
     p.workshopId = preset.workshopId ?? 0;
     p.fixed = p.workshopId !== 0;
     p.fromWorkshop = false;
@@ -623,10 +634,30 @@ export class OrdersPanel {
     if (at >= 0) p.list.selected = at;
   }
 
-  /** The fields `Tab` steps through; a study has no quantity, mode or material, so only where it goes (12 § Studies). */
+  /** Whether the picked recipe is the memorial slab's: its order names a dead dwarf (14 § Burial, A name on a slab). */
+  pickerSlab(ctx: PanelContext): boolean { return this.pickerRecipe(ctx)?.id === SLAB_RECIPE; }
+
+  /** Whose name the picked slab's order cuts: the choice made, else the only dead dwarf who can be named, else nobody (0) when none can; null while the player has several to choose from. */
+  pickerMemorial(ctx: PanelContext): EntityId | null {
+    const dead = slabChoices(ctx);
+    const own = this.picker.memorial;
+    if (own !== null && (own === 0 || dead.some((d) => d.id === own))) return own;
+    return dead.length > 1 ? null : dead[0]?.id ?? 0;
+  }
+
+  /** The `For` field in words. */
+  pickerMemorialText(ctx: PanelContext): string {
+    const id = this.pickerMemorial(ctx);
+    const dead = slabChoices(ctx);
+    if (id === null) return ctx.strings.get('ui.orders.picker.slab_choose', { n: dead.length });
+    const one = dead.find((d) => d.id === id);
+    return one === undefined ? ctx.strings.get(dead.length === 0 ? 'ui.orders.picker.slab_none' : 'ui.orders.picker.slab_blank') : slabChoiceText(ctx, one);
+  }
+
+  /** The fields `Tab` steps through; a study has no quantity, mode or material, so only where it goes (12 § Studies). A slab has whose it is, and one with a name is one, made once. */
   private pickerFields(ctx: PanelContext): PickerField[] {
     const study = this.pickerRecipe(ctx)?.study !== undefined;
-    const own: PickerField[] = study ? [] : ['quantity', 'mode', 'material'];
+    const own: PickerField[] = study ? [] : this.pickerSlab(ctx) ? (this.pickerMemorial(ctx) === 0 ? ['memorial', 'quantity', 'mode', 'material'] : ['memorial', 'material']) : ['quantity', 'mode', 'material'];
     return this.picker.fixed ? ['recipe', ...own] : ['recipe', ...own, 'where'];
   }
 
@@ -639,7 +670,12 @@ export class OrdersPanel {
     if (field !== 'where' && field !== 'recipe' && picked?.study !== undefined) { ctx.notice?.(ctx.strings.get('ui.orders.study_fixed')); return; }
     if (field === 'quantity') p.quantity = clampCount(p.quantity + delta);
     else if (field === 'mode') p.mode = p.mode === 'once' ? 'maintain' : 'once';
-    else if (field === 'material') {
+    else if (field === 'memorial') {
+      const options = [...slabChoices(ctx).map((d) => d.id), 0];
+      const now = this.pickerMemorial(ctx);
+      const at = now === null ? (delta > 0 ? -1 : 0) : options.indexOf(now);
+      p.memorial = options[(at + delta + options.length) % options.length] ?? 0;
+    } else if (field === 'material') {
       const recipe = this.pickerRecipe(ctx);
       const options = recipe === undefined ? [] : this.materialOptions(ctx, recipe);
       if (options.length === 0) return;
@@ -733,17 +769,25 @@ export class OrdersPanel {
       return null;
     }
     if (recipe.study !== undefined) return this.pickerAddStudy(ctx, recipe);
+    const memorial = this.pickerSlab(ctx) ? this.pickerMemorial(ctx) : 0;
+    if (memorial === null) {
+      p.field = 'memorial';
+      ctx.notice?.(ctx.strings.get('ui.orders.slab_choose'));
+      return null;
+    }
     // A transform recipe's order is `once` only (12 § Work orders).
-    const maintain = p.mode === 'maintain' && recipe.transform !== true;
+    const maintain = p.mode === 'maintain' && recipe.transform !== true && memorial === 0;
+    const quantity = memorial === 0 ? p.quantity : 1;
     const materialFilter = p.material === '' ? null : p.material;
     const cmd: Command = { type: 'AddWorkOrder', workshopId: p.workshopId, order: {
-      recipeId: recipe.id, mode: maintain ? 'maintain' : 'once', remaining: maintain ? 1 : p.quantity, threshold: maintain ? p.quantity : 0, priority: PRIORITY_DEFAULT, materialFilter,
+      recipeId: recipe.id, mode: maintain ? 'maintain' : 'once', remaining: maintain ? 1 : quantity, threshold: maintain ? quantity : 0, priority: PRIORITY_DEFAULT, materialFilter,
+      ...(memorial === 0 ? {} : { memorialDwarfId: memorial }),
     } };
     ctx.submit(cmd);
     this.recent = [recipe.id, ...this.recent.filter((id) => id !== recipe.id)].slice(0, ORDER_RECENT_MAX);
-    if (!maintain) this.ask(p.workshopId, recipe.id, p.quantity, materialFilter);
-    const qty = ctx.strings.get(maintain ? 'ui.orders.qty.keep' : 'ui.orders.qty.once', { n: p.quantity });
-    ctx.notice?.(this.addedText(ctx, recipe, qty, p.workshopId));
+    if (!maintain && memorial === 0) this.ask(p.workshopId, recipe.id, quantity, materialFilter);
+    const qty = ctx.strings.get(maintain ? 'ui.orders.qty.keep' : 'ui.orders.qty.once', { n: quantity });
+    ctx.notice?.(this.addedText(ctx, memorial === 0 ? recipe : { ...recipe, name: this.forDead(ctx, recipe.name, memorial) }, qty, p.workshopId));
     const back = p.fromWorkshop && ctx.readers.entities.has(p.workshopId, C.Workshop);
     this.added = { workshopId: p.workshopId, recipeId: recipe.id };
     this.selectAdded = !back;
@@ -813,7 +857,11 @@ export class OrdersPanel {
   /** A finished order becomes a `done` row (`WorkOrderCompleted`). */
   onEvent(event: GameEvent): void {
     if (event.type !== 'WorkOrderCompleted') return;
-    const e = event as unknown as { workshopId: EntityId; recipeId: string };
+    const e = event as unknown as { workshopId: EntityId; recipeId: string; memorialDwarfId?: EntityId };
+    if (e.memorialDwarfId !== undefined) {
+      this.finished = [{ workshopId: e.workshopId, recipeId: e.recipeId, count: ORDER_COUNT_MIN, materialFilter: null, memorialDwarfId: e.memorialDwarfId }, ...this.finished].slice(0, ORDER_FINISHED_MAX);
+      return;
+    }
     // The workshop's own order first; an order placed for "any workshop" finishes at one of them.
     const own = this.placed.get(`${e.workshopId}:${e.recipeId}`);
     const workshopId = (own === undefined || own.length === 0) && (this.placed.get(`0:${e.recipeId}`)?.length ?? 0) > 0 ? 0 : e.workshopId;
@@ -838,12 +886,30 @@ export class OrdersPanel {
     return true;
   }
 
+  /** The dead dwarf an order's slab names, or 0. */
+  memorialOf(row: OrderRow | undefined): EntityId {
+    return (row === undefined ? undefined : row.kind === 'done' ? row.done.memorialDwarfId : row.entry.order.memorialDwarfId) ?? 0;
+  }
+
+  /** "Memorial slab for Gloin Runepick". */
+  forDead(ctx: PanelContext, recipe: string, dwarfId: EntityId): string {
+    const name = buildings(ctx)?.deadName(dwarfId) ?? '';
+    return name === '' ? recipe : ctx.strings.get('ui.orders.for_dead', { name });
+  }
+
+  /** A slab with a name is one, made once: the key says so, and true. */
+  private slabFixed(ctx: PanelContext, row: OrderRow | undefined): boolean {
+    if (row?.kind !== 'live' || this.memorialOf(row) === 0) return false;
+    ctx.notice?.(ctx.strings.get('ui.orders.slab_fixed'));
+    return true;
+  }
+
   /** `+`/`-`: the selected order's count: `remaining`, or the threshold of a `keep ≥ N` order. */
   adjust(ctx: PanelContext, delta: number): void {
     const s = ctx.strings;
     const row = this.selectedRow(ctx);
     if (row === undefined) { ctx.notice?.(s.get('ui.orders.no_selection')); return; }
-    if (this.studyFixed(ctx, row)) return;
+    if (this.studyFixed(ctx, row) || this.slabFixed(ctx, row)) return;
     if (row.kind === 'done') { ctx.notice?.(s.get('ui.orders.done_fixed')); return; }
     const order = row.entry.order;
     const maintain = order.mode === 'maintain';
@@ -863,6 +929,11 @@ export class OrdersPanel {
     const row = this.selectedRow(ctx) ?? (this.finished[0] === undefined ? undefined : { kind: 'done' as const, done: this.finished[0] });
     if (row === undefined || reader === null) { ctx.notice?.(s.get('ui.orders.nothing_to_repeat')); return null; }
     if (this.studyFixed(ctx, row)) return null;
+    // Another slab is another name's: Add order asks whose, where one can be named (14 § Burial, A name on a slab).
+    if (reader.recipe(row.kind === 'done' ? row.done.recipeId : row.entry.order.recipe)?.id === SLAB_RECIPE && (this.memorialOf(row) !== 0 || slabChoices(ctx).length > 0)) {
+      this.openPicker(ctx, { workshopId: this.workshopId, recipeId: SLAB_RECIPE });
+      return null;
+    }
     let cmd: Command;
     let qty: string;
     let recipe: RecipeRow | undefined;
@@ -981,7 +1052,7 @@ export class OrdersPanel {
   toggleMode(ctx: PanelContext): void {
     const order = this.selected(ctx)?.order;
     if (order === undefined) { ctx.notice?.(ctx.strings.get('ui.orders.no_selection')); return; }
-    if (this.studyFixed(ctx, this.selectedRow(ctx))) return;
+    if (this.studyFixed(ctx, this.selectedRow(ctx)) || this.slabFixed(ctx, this.selectedRow(ctx))) return;
     // A transform recipe makes nothing to keep in stock: its order is `once` only (12 § Work orders).
     if (this.reader(ctx)?.recipe(order.recipe)?.transform === true) { ctx.notice?.(ctx.strings.get('ui.orders.once_only')); return; }
     this.patch(ctx, order.mode === 'once' ? { mode: 'maintain', threshold: Math.max(ORDER_COUNT_MIN, order.threshold || ORDER_KEEP_DEFAULT) } : { mode: 'once', threshold: 0 });
@@ -1427,7 +1498,7 @@ export class OrdersPanel {
     const name = this.recipeName(ctx, row.kind === 'done' ? row.done.recipeId : row.entry.order.recipe);
     // 12 § Work orders, Coffins for a tomb: a tomb's standing coffin order names its tomb.
     const zoneId = row.kind === 'done' ? undefined : row.entry.order.forZoneId;
-    const recipe = zoneId === undefined ? name : ctx.strings.get('ui.orders.for_zone', { recipe: name, zone: zoneName(ctx, zoneId) });
+    const recipe = zoneId === undefined ? this.forDead(ctx, name, this.memorialOf(row)) : ctx.strings.get('ui.orders.for_zone', { recipe: name, zone: zoneName(ctx, zoneId) });
     return ctx.strings.get('ui.orders.row', { qty: this.quantityText(ctx, row), recipe, status: this.status(ctx, row).short });
   }
 }
@@ -1573,12 +1644,15 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
   label(s, col, rect.row + 1, find, { width });
   textField(s, col + find.length + 1, rect.row + 1, Math.max(1, width - find.length - 5), { value: p.filter, focused: p.field === 'recipe', maxLength: width }, () => { p.field = 'recipe'; });
   // The workshop is shown for a workshop's own order too, where it cannot change.
-  const fields: PickerField[] = ['quantity', 'mode', 'material', 'where'];
+  // A slab's order asks whose it is; one with a name is one, made once, so it has no quantity or mode.
+  const slab = panel.pickerSlab(ctx);
+  const named = slab && panel.pickerMemorial(ctx) !== 0;
+  const fields: PickerField[] = [...(slab ? ['memorial' as const] : []), ...(named ? [] : ['quantity' as const, 'mode' as const]), 'material', 'where'];
   // A value too long for its row ("any craftsdwarf's workshop") wraps under itself, the list giving up the rows.
   const recipe = panel.pickerRecipe(ctx);
   const valueCols = Math.max(1, width - 11);
   const values = new Map(fields.filter((field) => field !== 'quantity').map((field) => [field, wrapHang(field === 'mode' ? strings.get(`ui.orders.picker.mode.${p.mode}`, { n: p.quantity })
-    : field === 'material' ? panel.materialName(ctx, p.material, recipe)
+    : field === 'material' ? panel.materialName(ctx, p.material, recipe) : field === 'memorial' ? panel.pickerMemorialText(ctx)
       : panel.whereName(ctx, p.workshopId, recipe), valueCols, 0)] as const));
   const bottom = fields.length + 2 + [...values.values()].reduce((n, lines) => n + lines.length - 1, 0);
   const rows = panel.pickerRows(ctx);
@@ -1670,13 +1744,13 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
       const n = caption(field, p.mode === 'maintain' ? strings.get('ui.orders.picker.keep') : strings.get('ui.orders.picker.quantity'));
       numberField(s, col + n, row, p.quantity, (delta) => { p.field = 'quantity'; panel.pickerAdjust(ctx, 'quantity', delta); }, { min: ORDER_COUNT_MIN, max: ORDER_COUNT_MAX, width: 3 });
     } else {
-      const name = field === 'mode' ? strings.get('ui.orders.picker.mode') : field === 'material' ? strings.get('ui.orders.picker.material') : strings.get('ui.orders.picker.where');
+      const name = field === 'mode' ? strings.get('ui.orders.picker.mode') : field === 'material' ? strings.get('ui.orders.picker.material') : field === 'memorial' ? strings.get('ui.orders.picker.memorial') : strings.get('ui.orders.picker.where');
       const lines = (values.get(field) ?? ['']).slice(0, Math.max(1, rect.row + rect.rows - 1 - row));
       const n = caption(field, name, lines.length);
       const locked = field === 'where' && p.fixed;
       // Graphics mode: a value is a plate a click steps, as a closed dropdown is; a fixed one is greyed.
       if (gfx) s.mark({ kind: 'button', rect: { col: col + n - 1, row, cols: Math.min(width - n + 1, Math.max(...lines.map((line) => Array.from(line).length)) + 2), rows: lines.length }, state: locked ? 'disabled' : 'normal' });
-      lines.forEach((line, k) => label(s, col + n, row + k, line, { fg: locked ? t.dim : t.value, width: width - n, keys: false }));
+      lines.forEach((line, k) => label(s, col + n, row + k, line, { fg: locked ? t.dim : field === 'memorial' && panel.pickerMemorial(ctx) === null ? t.alert : t.value, width: width - n, keys: false }));
       if (!locked) s.hit({ col, row, cols: width, rows: lines.length }, () => { p.field = field; panel.pickerAdjust(ctx, field, 1); });
       row += lines.length - 1;
     }
@@ -1796,14 +1870,17 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
     } else if (selected.kind === 'live') {
       const order = selected.entry.order;
       const maintain = order.mode === 'maintain';
+      const dead = panel.memorialOf(selected);
       const name = strings.get(maintain ? 'ui.orders.keep' : 'ui.orders.count');
-      const n = label(s, col, row + 2, `${name} `, { width });
-      const used = numberField(s, col + n, row + 2, maintain ? order.threshold : order.remaining, (delta) => panel.adjust(ctx, delta), { min: ORDER_COUNT_MIN, max: ORDER_COUNT_MAX });
-      // `[+/-]` is a button too: its `+` adds one and the rest takes one, ten with a shift-click, as the keys with `Shift`.
-      const step = (sign: number) => (): void => panel.adjust(ctx, sign * (ctx.shiftClick() ? ORDER_COUNT_BIG_STEP : 1));
-      captionButtons(s, col + n + used + 1, row + 2, strings.get('ui.orders.count_help'), [[step(1), step(-1)]], { fg: t.dim, width: width - n - used - 1 });
+      if (dead === 0) {
+        const n = label(s, col, row + 2, `${name} `, { width });
+        const used = numberField(s, col + n, row + 2, maintain ? order.threshold : order.remaining, (delta) => panel.adjust(ctx, delta), { min: ORDER_COUNT_MIN, max: ORDER_COUNT_MAX });
+        // `[+/-]` is a button too: its `+` adds one and the rest takes one, ten with a shift-click, as the keys with `Shift`.
+        const step = (sign: number) => (): void => panel.adjust(ctx, sign * (ctx.shiftClick() ? ORDER_COUNT_BIG_STEP : 1));
+        captionButtons(s, col + n + used + 1, row + 2, strings.get('ui.orders.count_help'), [[step(1), step(-1)]], { fg: t.dim, width: width - n - used - 1 });
+      } else label(s, col, row + 2, strings.get('ui.orders.slab_for', { name: buildings(ctx)?.deadName(dead) ?? '' }), { width, keys: false });
       actionRow(s, col, row + 3, width, [
-        { text: strings.get('ui.orders.mode_action', { mode: strings.get(`ui.orders.mode.${order.mode}`) }), run: () => panel.toggleMode(ctx) },
+        ...(dead === 0 ? [{ text: strings.get('ui.orders.mode_action', { mode: strings.get(`ui.orders.mode.${order.mode}`) }), run: () => panel.toggleMode(ctx) }] : []),
         { text: strings.get('ui.orders.priority', { n: order.priority }), run: () => panel.nextPriority(ctx) },
       ]);
       const transform = reader.recipe(order.recipe)?.transform === true;

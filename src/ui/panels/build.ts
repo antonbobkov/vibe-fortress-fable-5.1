@@ -10,7 +10,7 @@
  * (D-073, D-077). Its validity is 14's own check (`readers.of('14').ghost`).
  */
 
-import { C, ItemFlag } from '@core/components';
+import { C, ItemFlag, type Item } from '@core/components';
 import type { Command } from '@core/commands';
 import { PRIORITY_DEFAULT } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
@@ -22,7 +22,7 @@ import type { Registry } from '@core/registry';
 import { workshopHasWork } from '@core/workshop-use';
 import { BUILD_MAGMA_NAMED } from '../constants';
 import { acceleratorLabel } from '../keymap';
-import { alternativesName, blockedText, buildingName, cagedInStock, capitalize, itemName, listText, sourceOf, waitingFor, wrapHang, wrapText } from '../messages';
+import { alternativesName, blockedText, buildingName, cagedInStock, capitalize, finePiece, itemName, listText, sourceOf, waitingFor, wrapHang, wrapText } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { drawnCols, label, separator, type ListState } from '../widgets';
@@ -160,10 +160,15 @@ export function magmaSafeChoice(registry: Registry, material: number): boolean {
   return material > 0 && registry.table<{ readonly id: string; readonly magmaSafe?: boolean }>('materials').byIndex(material)?.magmaSafe === true;
 }
 
+/** The least quality the material line names a piece for: fine (12 § Quality). */
+const BUILD_BEST_QUALITY = 2;
+
 export interface MaterialChoice {
   /** 0: any; {@link OF_BLOCKS}: of blocks. */
   readonly material: number;
   readonly count: number;
+  /** The finest item of them, of fine quality or better: the list tells them apart by material alone. */
+  readonly best?: Item;
 }
 
 /** What a drag would place: one building per valid tile, the rest skipped by rule (D-U6, S9). */
@@ -564,6 +569,7 @@ export class BuildTool {
     const types = new Set(this.inputTypes(ctx, row, false));
     const per = new Map<number, number>();
     let total = 0;
+    const best = new Map<number, Item>();
     for (const id of ctx.readers.entities.with(C.Item)) {
       const rec = it.get(id as EntityId);
       if (rec === undefined || !types.has(rec.type)) continue;
@@ -572,10 +578,12 @@ export class BuildTool {
       if ((rec.flags & (ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.AtDepot | ItemFlag.Merchant | ItemFlag.Installed)) !== 0) continue;
       per.set(rec.material, (per.get(rec.material) ?? 0) + rec.count);
       total += rec.count;
+      if (rec.quality >= BUILD_BEST_QUALITY && it.def(rec.type)?.quality === true) for (const m of [0, rec.material]) if (rec.quality > (best.get(m)?.quality ?? -1)) best.set(m, rec);
     }
-    const out: MaterialChoice[] = [{ material: 0, count: total }];
+    const finest = (m: number): { best?: Item } => { const found = best.get(m); return found === undefined ? {} : { best: found }; };
+    const out: MaterialChoice[] = [{ material: 0, count: total, ...finest(0) }];
     for (const m of Array.from(per.keys()).sort((a, b) => (per.get(b) as number) - (per.get(a) as number) || a - b)) {
-      out.push({ material: m, count: per.get(m) as number });
+      out.push({ material: m, count: per.get(m) as number, ...finest(m) });
     }
     if (mayBeOfBlocks(row)) {
       const b = buildings(ctx);
@@ -959,6 +967,13 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
   label(s, rect.col + 1, row, strings.get(ctx.playground === undefined ? 'ui.build.material' : 'ui.build.material_free', { material: matName, n: choice?.count ?? 0 }), { width: rect.cols - 2 });
   s.hit({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, () => tool.cycleMaterial(ctx));
   row += 1;
+  // The materials alone do not say which piece is the fine one (T-1598).
+  if (choice?.best !== undefined) {
+    for (const line of wrapText(strings.get('ui.build.best', { thing: finePiece(ctx.registry, choice.best, strings) }), rect.cols - 2, 2)) {
+      label(s, rect.col + 1, row, line, { fg: t.dim, width: rect.cols - 2 });
+      row += 1;
+    }
+  }
   // A magma workshop says whether the material is magma-safe, and which in stock are.
   const magma = tool.magmaNote(ctx);
   if (magma !== null) {

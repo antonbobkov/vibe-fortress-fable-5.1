@@ -19,7 +19,7 @@ import { BaseSystem, type InitContext, type TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { workshopHasWork } from '@core/workshop-use';
 import { BuildingStore } from './build';
-import { BurialStore } from './burial';
+import { BurialStore, CUT_KEY } from './burial';
 import { makeReader, type BuildingsReader } from './reader';
 import type { BuildingsStateV1 } from './state';
 import { ZoneStore } from './zones';
@@ -37,7 +37,7 @@ export { ZoneStore, settingKey, type ZoneTypeRow } from './zones';
 export { BuildingStore, buildKey, buildTicksOf, deconstructKey, inputsOf, isLamp, LAMP_BUILDING, LAMP_MATERIAL, linksItem, mayBeOfBlocks, type Bedding, type BuildingRow, type WantView } from './build';
 export { CONSTRUCTION_KIND, onRuleOf, onRuleHolds, type OnRule } from './constructions';
 export { RoomStore, ROOM_TYPES, type RoomScore, type RoomDiagnostics } from './rooms';
-export type { RemainsOrder, StrangerHeld } from './burial';
+export type { MemorialDead, RemainsOrder, SlabCut, SlabTaken, StrangerHeld } from './burial';
 export type { BuildingsReader, ZoneView, BuildingView } from './reader';
 export { RackStore, RACK_TAG, type DryingRow, type HolderWantView, type RackItemView } from './racks';
 export { CandleStore, CANDLE_STAND, LANTERN, type StandView } from './candles';
@@ -90,6 +90,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     'ReleaseCage',
     'AssignCoffin',
     'BuryRemains',
+    'NameSlab',
     'ReleaseHeld',
     'SetRackDrying',
   ];
@@ -196,6 +197,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     ctx.register.announcement('AlertLocksHeld', { severity: 'note', stringKey: 'announce.alert_locks_held' });
     ctx.register.announcement('AlertLocksCleared', { severity: 'note', stringKey: 'announce.alert_locks_cleared' });
     ctx.register.announcement('Buried', { severity: 'note', stringKey: 'announce.buried' });
+    ctx.register.announcement('SlabNamed', { severity: 'note', stringKey: 'announce.slab_named', oneOf: { field: 'where', values: ['stock'] } });
     ctx.register.announcement('RemainsBuried', { severity: 'note', stringKey: 'announce.remains_buried', keyField: 'kind', oneOf: { field: 'kind', values: ['skull', 'bog_body'] } });
     ctx.register.announcement('RoomQualityChanged', { severity: 'note', stringKey: 'announce.room_quality', atLeast: { field: 'tier', value: 4 } });
     const items = (): { value(id: number): number; get(id: number): { quality: number } | undefined } | null =>
@@ -227,10 +229,15 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     const buildProducer = store.producer();
     const burial = this.burialRef;
     burial.jobs = () => (readers.has('11') ? readers.of<{ byKey(key: string): Readonly<Job> | undefined }>('11') : null);
+    const slabTypes = ctx.registry.table('items').has('memorial_slab') ? [ctx.registry.table('items').index('memorial_slab')] : [];
+    burial.slabs = () => (slabTypes.length > 0 && readers.has('13') ? readers.of<{ ofTypes(types: readonly number[]): EntityId[] }>('13').ofTypes(slabTypes) : []);
+    burial.ordered = () => (!readers.has('12') ? [] : readers.of<{ allOrders(): readonly { readonly order: { readonly memorialDwarfId?: EntityId } }[] }>('12')
+      .allOrders().flatMap(({ order }) => (order.memorialDwarfId === undefined ? [] : [order.memorialDwarfId])));
+    store.slabsToLeave = (material) => burial.slabsToLeave(material);
     ctx.register.jobProducer({ ...buildProducer,
       produce: (tick, sink) => { buildProducer.produce(tick, sink); burial.produce(tick); },
       onComplete: (job, tick) => {
-        if ((job as Job).key.startsWith('bury:')) burial.complete(job as Job, tick);
+        if ((job as Job).key.startsWith('bury:') || (job as Job).key.startsWith(CUT_KEY)) burial.complete(job as Job, tick);
         else buildProducer.onComplete?.(job, tick);
       },
     });
@@ -397,6 +404,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       ReleaseCage: () => buildings.releaseCage(cmd),
       AssignCoffin: () => this.burial.assign(cmd, _ctx),
       BuryRemains: () => this.burial.order(cmd, _ctx),
+      NameSlab: () => this.burial.nameSlab(cmd, _ctx),
       ReleaseHeld: () => buildings.releaseHeld(cmd),
       SetRackDrying: () => this.racks.setDrying(cmd),
     };
@@ -442,6 +450,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       ...(this.burial.dead.size > 0 ? { deadDwarves: this.burial.serialize() } : {}),
       ...(this.burial.assignments.size > 0 ? { burialAssignments: Array.from(this.burial.assignments.entries()).sort((a, b) => a[0] - b[0]) } : {}),
       ...(this.burial.remains.length > 0 ? { remainsOrders: this.burial.remains.slice() } : {}),
+      ...(this.burial.cuts.size > 0 ? { slabNames: Array.from(this.burial.cuts.entries()).sort((a, b) => a[0] - b[0]) } : {}),
       ...(this.racks.day === null ? {} : { rackDay: { ...this.racks.day } }),
       ...this.remembered.serialize(),
     };
@@ -457,7 +466,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     this.buildings.coffins.splice(0, this.buildings.coffins.length, ...state.coffins);
     this.rooms.dirty.splice(0, this.rooms.dirty.length, ...state.dirtyRooms);
     this.pendingToggles.splice(0, this.pendingToggles.length, ...state.pendingToggles);
-    this.burial.restore(state.deadDwarves ?? [], state.burialAssignments ?? [], state.remainsOrders ?? []);
+    this.burial.restore(state.deadDwarves ?? [], state.burialAssignments ?? [], state.remainsOrders ?? [], state.slabNames ?? []);
     this.remembered.restore(state.remembered ?? [], state.deathFacts ?? []);
     this.buildings.pending.length = 0;
     this.buildings.pending.push(...state.pendingJobs);

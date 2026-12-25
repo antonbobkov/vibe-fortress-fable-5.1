@@ -12,7 +12,7 @@ import type { DryingRow, HolderWantView, RackItemView, RackStore } from './racks
 import { TALLOW, type CandleStore, type StandView } from './candles';
 import type { RoomStore, RoomScore, RoomDiagnostics } from './rooms';
 import type { ZoneStore } from './zones';
-import type { BurialStore, RemainsOrder, StrangerHeld } from './burial';
+import type { BurialStore, MemorialDead, RemainsOrder, SlabCut, StrangerHeld } from './burial';
 import type { TombKeeper, TombShortfall } from './tombs';
 import type { Remembered, RememberedStore } from './remembered';
 
@@ -76,6 +76,14 @@ export interface BuildingsReader {
   freeCoffins(): EntityId[];
   /** A dead dwarf with no intact body can be named on a memorial slab. */
   memorialEligible(id: EntityId): boolean;
+  /** 14 § Burial, A name on a slab: the dead a slab can name, ascending id, each with what is already to bear its name. */
+  memorialDead(): MemorialDead[];
+  /** A dead dwarf's name, or '' for one this system does not know. */
+  deadName(id: EntityId): string;
+  /** A slab can name this dead dwarf, and none is to bear its name yet. */
+  memorialFree(id: EntityId): boolean;
+  /** The name ordered cut into a blank slab (its item) and how far that has come, or null. */
+  slabCut(itemId: EntityId): SlabCut | null;
   /** 14 § Burial, Remains: an item a dwarf can be ordered to bury (`BuryRemains`). */
   isRemains(itemId: EntityId): boolean;
   /** § Burial: the dead dwarf whose body an item is, or 0. */
@@ -201,7 +209,7 @@ export interface BuildingsReader {
 const CARDINALS: readonly (readonly [number, number])[] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
 export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: RoomStore,
-  burial: Pick<BurialStore, 'eligible' | 'isRemains' | 'remainsOrdered' | 'deadOf' | 'dead'> | null = null,
+  burial: Pick<BurialStore, 'eligible' | 'memorialDead' | 'memorialFree' | 'slabCut' | 'isRemains' | 'remainsOrdered' | 'deadOf' | 'dead'> | null = null,
   /** The items on their way to a building that holds items (13's hauls to it). */
   coming: (id: EntityId) => readonly EntityId[] = () => [],
   racks: RackStore | null = null,
@@ -266,6 +274,10 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     wellWorking: (id) => buildings.wellWorking(id),
     freeCoffins: () => buildings.coffins.filter((id) => ((buildings.get(id)?.settings['occupantId'] as number | undefined) ?? 0) === 0),
     memorialEligible: (id) => burial?.eligible(id) ?? false,
+    memorialDead: () => burial?.memorialDead() ?? [],
+    deadName: (id) => burial?.dead.get(id)?.name ?? '',
+    memorialFree: (id) => burial?.memorialFree(id) ?? false,
+    slabCut: (id) => burial?.slabCut(id) ?? null,
     isRemains: (id) => burial?.isRemains(id) ?? false,
     deadOf: (id) => burial?.deadOf(id) ?? 0,
     walks: (id) => burial?.dead.get(id)?.walking === true,

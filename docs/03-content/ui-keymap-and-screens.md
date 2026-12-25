@@ -439,12 +439,12 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 | `[c]` | creature or item view: center on it |
 | `[f]` | creature or item view: follow on or off |
 | `[p]` | a tame grazer's view: choose its pasture |
-| `[b]` | the view of a stranger's remains: order them buried; of a barrow's good: order it put back; again: withdraw the order; of an artifact: choose its bearer |
+| `[b]` | the view of a stranger's remains: order them buried; of a barrow's good: order it put back; of a blank memorial slab: have a name cut; again: withdraw the order; of an artifact: choose its bearer |
 | `Backspace` | back to the view before |
 
 `[p]`, in the view of a tame grazer (an animal `AssignPasture` takes: 08 § Pastures and feeding), opens a picker in place of the view's sections: `Off pasture`, then every pasture with what its grass will feed with the animal on it (`Feeds 0 of 6 grazers`, in the alert colour when the grazers will be more than it feeds), the animal's pasture now chosen. `↑` `↓` move, `Enter` or a click on a row puts the animal there, `Esc` or `Backspace` (or `[p]` again) closes it; the status row says what it did as the Animals panel's `[p]` does. In any other view, and in the tile list, `p` keeps its other meaning (Population).
 
-`[b]`, in the view of a stranger's remains (a skull that carries a name: 14 § Burial, Remains), orders them buried, and pressed again withdraws the order until a dwarf has begun. In any other view, and in the tile list, `b` keeps its other meaning (Build).
+`[b]`, in the view of a stranger's remains (a skull that carries a name: 14 § Burial, Remains), orders them buried, and pressed again withdraws the order until a dwarf has begun. In the view of a memorial slab with no name that lies in stock it has a name cut (14 § Burial, A name on a slab): at once when one dead dwarf can be named, else it asks whose. In any other view, and in the tile list, `b` keeps its other meaning (Build).
 
 `[b]`, in an artifact's view, opens a picker in place of the view's sections (24 § Inspection): `Nobody` while someone bears it, then the grown dwarves with what each would put down for it. `↑` `↓` move, `Enter` or a click on a row chooses, `Esc` or `Backspace` (or `[b]` again) closes it.
 

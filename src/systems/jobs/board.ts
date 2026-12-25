@@ -1020,7 +1020,7 @@ export class JobBoard implements JobsApi, JobSink {
     if (needed <= 0) return true;
     if (from < 0) return false;
     if (this.inputUnbounded(job, input)) return false;
-    const filter = { ...input.filter, excludeIds: [...input.reserved, ...input.delivered] };
+    const filter = { ...input.filter, excludeIds: [...(input.filter.excludeIds ?? []), ...input.reserved, ...input.delivered] };
     // T-1433: whether the search finds the units depends on where it starts only through the label and the pocket (it
     // takes every item it accepts before it fails, and accepts by those): within a retry pass, which moves nothing, the
     // retries of one input from one region search once.
@@ -1172,7 +1172,7 @@ export class JobBoard implements JobsApi, JobSink {
       const needed = input.count - input.delivered.reduce((sum, id) => sum + count(id), 0)
         - input.reserved.filter((id) => !input.delivered.includes(id)).reduce((sum, id) => sum + count(id), 0);
       if (needed <= 0) continue;
-      const excluded = [...input.reserved, ...input.delivered];
+      const excluded = [...(input.filter.excludeIds ?? []), ...input.reserved, ...input.delivered];
       if (typeof avoid === 'number') excluded.push(avoid);
       const filter = { ...input.filter, excludeIds: excluded };
       // A sheltering civilian looks only at items inside its shelter, so it finds what `workedInside` saw;
@@ -1670,7 +1670,7 @@ export class JobBoard implements JobsApi, JobSink {
     const needed = input.count - input.delivered.reduce((sum, id) => sum + count(id), 0) -
       input.reserved.filter((id) => !input.delivered.includes(id)).reduce((sum, id) => sum + count(id), 0);
     if (needed <= 0) return true;
-    const filter = { ...input.filter, excludeIds: [...input.reserved, ...input.delivered] };
+    const filter = { ...input.filter, excludeIds: [...(input.filter.excludeIds ?? []), ...input.reserved, ...input.delivered] };
     const from = this.workerTile(workerId);
     const allowed = this.searchAllowed(from, inside) ?? inside;
     const found = units && this.items.findUnits !== undefined
