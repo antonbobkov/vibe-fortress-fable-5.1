@@ -32,3 +32,11 @@ From T-1574's 80 halls the deaths a hall vary by 4.1 at peril 2 (mean 4) and 4.4
 | Shots | fewer into friends and guests | caravans lost or hit more often |
 | Steps of the unconscious | many before, none after | any after |
 | Invariants, errors thrown, stuck jobs | none | any that the base has not |
+
+### The second sweep, written after the first and before its own first figure
+
+The first sweep left two things over the lines: halls lost (3 before, 10 after, of 208 at perils 2 and 4) and halls in which a goblin captain killed a dwarf (19 before, 43 after). The scripted player also leaves every squad on "pursue", so no squad ever closed up. The second sweep plays 104 pairs at perils 2 and 4 (shifts 0 to 175) with every squad kept on "hold", in both arms. It is asked three things:
+
+- **Halls lost:** if the first finding is true, about 1.5 before and 5 after; if it was chance, alike. Both sweeps are then counted together.
+- **Captains:** if true, about 10 halls before and 21 after; if chance, alike.
+- **A squad on hold closes up:** squads give ground (none did before), soldiers' deaths the same or fewer. Wrong if deaths are up by more than two errors.
