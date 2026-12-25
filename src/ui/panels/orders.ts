@@ -176,7 +176,7 @@ function missingNote(ctx: PanelContext, reason: string | null, recipe?: RecipeRo
  */
 export function chainNote(ctx: PanelContext, recipe: RecipeRow, reason: string | null): string {
   // Each row asks for its note when it is measured and again when it is drawn, and reading the recipes through for a maker is dear.
-  return whileWorldStands(ctx, `chain note|${recipe.id}|${reason ?? ''}`, () => chainNoteNow(ctx, recipe, reason));
+  return whileWorldStands(ctx, `chain-note:${recipe.id}:${reason ?? ''}`, () => chainNoteNow(ctx, recipe, reason));
 }
 
 function chainNoteNow(ctx: PanelContext, recipe: RecipeRow, reason: string | null): string {
@@ -353,7 +353,7 @@ export class OrdersPanel {
   workshopsOfType(ctx: PanelContext, type: string): EntityId[] {
     const b = this.buildings(ctx);
     if (b === null) return [];
-    return whileWorldStands(ctx, `workshops|${type}`, () => (ctx.readers.entities.with(C.Workshop) as EntityId[]).filter((id) => b.get(id)?.typeId === type).sort((x, y) => x - y));
+    return whileWorldStands(ctx, `workshops:${type}`, () => (ctx.readers.entities.with(C.Workshop) as EntityId[]).filter((id) => b.get(id)?.typeId === type).sort((x, y) => x - y));
   }
 
   /**
@@ -402,7 +402,7 @@ export class OrdersPanel {
    */
   pickerRows(ctx: PanelContext): readonly PickerRow[] {
     const p = this.picker;
-    return whileWorldStands(ctx, `picker rows|${p.fixed ? 1 : 0}|${p.workshopId}|${p.filter}|${this.recent.join()}`, () => this.pickerRowsNow(ctx));
+    return whileWorldStands(ctx, `picker-rows:${p.fixed ? 1 : 0}:${p.workshopId}:${this.recent.join()}:${p.filter}`, () => this.pickerRowsNow(ctx));
   }
 
   private pickerRowsNow(ctx: PanelContext): PickerRow[] {
@@ -494,7 +494,7 @@ export class OrdersPanel {
 
   /** Whether a workshop can run a recipe now, and what it waits for if not: a list asks it several times a row. */
   private runs(ctx: PanelContext, reader: WorkshopsReader, recipe: RecipeRow, id: EntityId): { runnable: boolean; reason: string | null } {
-    return whileWorldStands(ctx, `runs|${recipe.id}|${id}`, () => reader.isRunnable(recipe.id, id));
+    return whileWorldStands(ctx, `runs:${recipe.id}:${id}`, () => reader.isRunnable(recipe.id, id));
   }
 
   /** 0: a built workshop can make it now; 1: its workshop exists but lacks an input; 2: no such workshop is built. */
@@ -523,7 +523,7 @@ export class OrdersPanel {
    * eats 49 a season)"; '' for any other recipe.
    */
   foodNote(ctx: PanelContext, recipe: RecipeRow): string {
-    return whileWorldStands(ctx, `food note|${recipe.id}`, () => this.foodNoteNow(ctx, recipe));
+    return whileWorldStands(ctx, `food-note:${recipe.id}`, () => this.foodNoteNow(ctx, recipe));
   }
 
   private foodNoteNow(ctx: PanelContext, recipe: RecipeRow): string {

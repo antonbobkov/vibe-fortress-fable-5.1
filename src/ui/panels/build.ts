@@ -317,7 +317,7 @@ export class BuildTool {
   }
 
   rows(ctx: PanelContext): readonly BuildingRow[] {
-    return this.category === null ? [] : whileWorldStands(ctx, `build rows|${this.category}`, () => this.rowsNow(ctx));
+    return this.category === null ? [] : whileWorldStands(ctx, `build-rows:${this.category}`, () => this.rowsNow(ctx));
   }
 
   private rowsNow(ctx: PanelContext): BuildingRow[] {

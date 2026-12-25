@@ -123,7 +123,7 @@ export function weighedThoughts(morale: MoraleReader, id: EntityId): ThoughtView
 
 /** {@link weighedThoughts}, read once while the world stands: the summary counts every dwarf's, and the list lays them all out for its height. */
 function thoughtsOf(ctx: PanelContext, morale: MoraleReader, id: EntityId): readonly ThoughtView[] {
-  return whileWorldStands(ctx, `thoughts|${id}`, () => weighedThoughts(morale, id));
+  return whileWorldStands(ctx, `thoughts:${id}`, () => weighedThoughts(morale, id));
 }
 
 /**
@@ -164,7 +164,7 @@ export class MoodPanel {
   summary(ctx: PanelContext): HeldThought[] {
     const morale = this.morale(ctx);
     if (morale === null) return [];
-    const all = whileWorldStands(ctx, 'held thoughts', () => heldThoughts(morale, dwarvesOf(ctx), (id) => thoughtsOf(ctx, morale, id)));
+    const all = whileWorldStands(ctx, 'held-thoughts', () => heldThoughts(morale, dwarvesOf(ctx), (id) => thoughtsOf(ctx, morale, id)));
     const top = all.slice(0, MOOD_SUMMARY_THOUGHTS);
     const held = this.held === null ? undefined : all.find((t) => t.text === this.held);
     if (held === undefined) this.held = null;
