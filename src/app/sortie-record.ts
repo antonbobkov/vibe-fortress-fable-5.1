@@ -1,0 +1,103 @@
+/**
+ * The record of a raid's fight, made from the order and the hall (`02-systems/27-sorties.md` § The fight): the
+ * real fight's and its trials' alike, so that they differ in their seed and in nothing else.
+ */
+
+import { TICKS_PER_DAY } from '@core/constants';
+import type { PocketHolder, PocketInput } from '@core/pocket';
+import { fightSeed, trialSeed, type WorstCase } from '@core/reckoning';
+import { RngStream, seedFor } from '@core/rng';
+import type { Tick } from '@core/types';
+import type { Holders, SortieOrder, SortiesReader, TurnBack } from '@systems/sorties';
+import type { HeadlessGame } from './headless';
+import { partyOf } from './pocket';
+import type { TrialSource } from './trial-runner';
+
+/** How many of `n` must be down for the party to turn; 0: never. A third of seven is three. */
+export function turnBackAt(turnBack: TurnBack, n: number): number {
+  switch (turnBack) {
+    case 'first': return 1;
+    case 'third': return Math.ceil(n / 3);
+    case 'half': return Math.ceil(n / 2);
+    case 'never': return 0;
+  }
+}
+
+const sorties = (hall: HeadlessGame): SortiesReader => hall.world.readers.of<SortiesReader>('27');
+
+const inTheirDen = (holders: readonly Holders[]): PocketHolder[] =>
+  holders.flatMap(({ species, n }) => Array.from({ length: n }, (): PocketHolder => ({ kind: 'beast', species, asleep: true })));
+
+/** How often the hall has sent a party to fight at a place, this one counted. */
+export function visitOf(hall: HeadlessGame, place: string): number {
+  return 1 + sorties(hall).sent().filter((s) => s.order.place === place && s.order.way !== 'scout' && s.left !== undefined).length;
+}
+
+/**
+ * The real fight of an order, for the party as it stands in the hall now and there at `arrive`. Null for scouts,
+ * who fight nobody, and for a place the hall has not heard of.
+ */
+export function sortieRecord(hall: HeadlessGame, order: SortieOrder, arrive: Tick, visit: number): PocketInput | null {
+  const reader = sorties(hall);
+  const place = reader.place(order.place);
+  if (place === undefined || order.way === 'scout') return null;
+  const { goes } = reader.check(order);
+  const { seed } = hall.world;
+  return {
+    version: 1,
+    seed: fightSeed(seed, order.place, visit),
+    ground: { kind: 'cave', seed: `${hall.worldMap?.seed ?? seed}|${order.place}` },
+    startTick: arrive,
+    party: partyOf(hall, order.squads, order.hands, (id) => goes.includes(id)),
+    holders: inTheirDen(reader.holders(order.place)),
+    turnBack: turnBackAt(order.turnBack, goes.length + order.hands.length),
+    way: order.way,
+    first: order.first,
+    goods: place.goods,
+  };
+}
+
+/** What the hall knows of the fight it is sending a party to, for the send screen's trials (§ The reckoning). */
+export class SortieTrials implements TrialSource<SortieOrder> {
+  private guessed: { readonly key: string; readonly guesses: ReturnType<SortiesReader['guesses']> } | null = null;
+
+  constructor(private readonly hall: HeadlessGame) {}
+
+  /** The hall stands still behind the screen; its tick is here for a caller that lets it run. */
+  key(order: SortieOrder): string {
+    const { place, way, squads, hands, beasts, first, turnBack } = order;
+    return JSON.stringify([this.hall.tick, place, way, squads, hands, beasts, first, turnBack]);
+  }
+
+  record(order: SortieOrder): PocketInput | null {
+    const view = sorties(this.hall).seenPlace(order.place);
+    if (view === undefined || view.known === 'rumoured') return null;
+    const record = sortieRecord(this.hall, order, this.hall.tick + view.days * TICKS_PER_DAY, visitOf(this.hall, order.place));
+    if (record === null || record.party.squads.every((s) => s.members.length === 0)) return null;
+    // Only the goods the hall has heard of; who holds the place is each trial's own.
+    return { ...record, goods: view.goods ?? [] };
+  }
+
+  patch(order: SortieOrder, k: number): { seed: string; holders: PocketHolder[] } {
+    const seed = trialSeed(this.hall.world.seed, order.place, visitOf(this.hall, order.place), k);
+    const guesses = this.guesses(order.place);
+    const pick = guesses.length < 2 ? 0 : new RngStream(seedFor(seed, 'holders')).int(0, guesses.length - 1);
+    return { seed, holders: inTheirDen(guesses[pick] ?? []) };
+  }
+
+  /** Kept for the trials of one order: they all ask the same. */
+  private guesses(place: string): ReturnType<SortiesReader['guesses']> {
+    const key = `${this.hall.tick}|${place}`;
+    if (this.guessed?.key !== key) this.guessed = { key, guesses: sorties(this.hall).guesses(place) };
+    return this.guessed.guesses;
+  }
+
+  about(order: SortieOrder): boolean {
+    return sorties(this.hall).seenPlace(order.place)?.holders === undefined;
+  }
+
+  worst(order: SortieOrder): WorstCase {
+    const { goes, home, kitWorth } = sorties(this.hall).check(order);
+    return { dwarves: goes.length + order.hands.length, beasts: order.beasts.length, marks: kitWorth, stay: home };
+  }
+}

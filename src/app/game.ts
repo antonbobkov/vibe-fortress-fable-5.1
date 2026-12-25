@@ -40,6 +40,9 @@ import type { AtlasStats, SpriteAtlas } from '@render/sprites/atlas';
 import type { IsoMapView } from '@render/iso/map-view-iso';
 import type { GraphicalUiPainter } from '@ui/graphical/painter';
 import { graphicsKit, loadGraphics, type GraphicsKit } from '@app/graphics-slot';
+import { FightRunner } from '@app/fight-runner';
+import { SortieTrials } from '@app/sortie-record';
+import { TrialRunner } from '@app/trial-runner';
 import { autoZoom, CellBuffer, computeLayout, computeViewport, fitPx, graphicsAutoZoom, leastCanvasPx, type Rect } from '@render/cellbuffer';
 import { WorldMapCompositor } from '@render/world-map';
 import { FrameDriver, InProcessHost, type NewGameSpec, type Speed } from '@app/sim-host';
@@ -406,6 +409,7 @@ export class Game {
       },
       home: () => this.home(),
       zoom: (delta, at) => this.zoomBy(delta, at),
+      reckoner: () => new TrialRunner(new SortieTrials(this.host.headless)),
       mapView: () => this.mapView,
       cellPx: () => this.atlas.cellPx,
       // A cell's CSS px over Interface size 1's: the device px a cell, over the device px a CSS px.
@@ -2640,6 +2644,8 @@ export interface TestHook {
   submit(command: Command): void;
   setSpeed(speed: Speed): void;
   step(ticks: number): void;
+  /** Fights on other threads, as the send screen's trials run (`app/fight-runner.ts`); `seats`: how many threads. */
+  fights(seats?: number): FightRunner;
   screenshotName(name: string): string;
   key(key: string, shift?: boolean): void;
   /** The world hash of the running game (`simulation-core.md` § Determinism), or '' before one. */
@@ -2750,6 +2756,7 @@ export function testHook(game: Game): TestHook {
     },
     submit: (command) => game.host.submit(command),
     setSpeed: (speed) => game.host.setSpeed(speed),
+    fights: (seats) => new FightRunner(seats === undefined ? {} : { seats }),
     step: (ticks) => {
       game.host.step(ticks);
       game.render();
