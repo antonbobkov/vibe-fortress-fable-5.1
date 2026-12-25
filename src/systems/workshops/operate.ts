@@ -201,6 +201,8 @@ export function outputFilter(registry: Registry, recipe: RecipeRow, order: WorkO
   if (typeof material === 'number') filter.materialId = material;
   else if (typeof material === 'string' && materials.has(material)) filter.materialId = materials.index(material);
   else if (typeof material === 'string') filter.materialClass = material;
+  // 12 § Work orders: ice cut from a frozen mere is a block to build with, but no block a workshop makes, and fills no order for one.
+  else if (first.item === 'stone_block') filter.excludeMaterialIds = materials.ids().filter((id) => materials.byId(id)?.class === 'ice').map((id) => materials.index(id));
   return filter;
 }
 

@@ -62,7 +62,7 @@
   "announce.inspiration.lapsed.unanswered": "{dwarf} has let {name} go, with no answer. It was a good one.",
   "announce.inspiration.lapsed.unmade": "{dwarf} has let {name} go: the hall never had what it needs. It was a good one.",
   "announce.inspiration.lapsed.maker_gone": "{name} will never be made. The one who thought of it is gone.",
-  "announce.artifact.made": "{dwarf} has made {name}, {thing} of {quality} work. {lines}",
+  "announce.artifact.made": "{dwarf} has made {name}, {made}. {lines}",
   "announce.artifact.made_plain": "{dwarf} has made {name}, {thing}. {lines}",
   "announce.wake": "The hall keeps a wake for {name}. {came} came.",
   "announce.wake.more": "The hall keeps a wake for {name} and {n} more. {came} came.",

@@ -47,6 +47,8 @@ export const TRADE_XP = 15;
 /** A favour (reputation above 0) fades toward 0 by this much a year; a grudge (below 0) by `REP_DRIFT_GRUDGE_PER_YEAR` (20 § Reputation effects). */
 export const REP_DRIFT_FAVOUR_PER_YEAR = 1;
 export const REP_DRIFT_GRUDGE_PER_YEAR = 3;
+/** `20` § Reputation effects: the day of spring on which one line tells the standings the turn of the year lowered. */
+export const STANDING_DAY = 4;
 export const GIFT_REPUTATION_CAP = 10;
 export const GIFT_REPUTATION_VALUE = 100;
 /** The most reputation the trades of one visit give, and the share (percent) of what the caravan brought that earns it (20 § Reputation effects). */

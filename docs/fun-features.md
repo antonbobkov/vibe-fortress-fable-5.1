@@ -373,6 +373,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The beavers had plans | Beavers fell a tree and dam the brook from bank to bank, and anyone can walk across on it, raiders too. Take a tile down for a log, and they start again in three days; build within eight tiles, and they go elsewhere | 08 § Habits, works_terrain | The row `dams` of `habits.md` |
 | Monkeys can open doors | A troop comes in by any door that is not locked, eats, and leaves what else it took about the yard | 08 § Habits, forage | The word `O` in the `troop_monkey` row |
 | The cricket in the cage | A caged cave cricket falls silent when something hides near. Nobody within three tiles of it sleeps well | 08 § Habits, signal | The row `falls_silent` of `habits.md`; the thought `kept_awake_by_crickets` |
+| The Thane admires his own helm | A wish for a masterwork is met by whatever the hall makes next, the Thane's own work too: "The Thane has made a masterwork bronze helm, and is content with it: the wish was met." | 10 § The Thane's whim, the judgement | The line `announce.thane_whim_met_own` |
 
 ## Declined
 

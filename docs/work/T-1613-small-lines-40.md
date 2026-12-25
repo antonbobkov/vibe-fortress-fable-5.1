@@ -18,3 +18,16 @@ Saves are in `out/t-playtest-40-saves/`.
 ## Done when
 
 Each line is mended or refused with a reason.
+
+## Decision
+
+All eight changed; two not quite as written. Tests: `test/unit/ui/t1613-small-lines-40.test.ts` and `t734-raid-line`.
+
+- **Melt.** The count was 0 for any row marked by its kind, free or not. The question now counts what a smelter could take, and marks that alone. With none: "None of these can be melted now: 5 owned, 1 carried."
+- **Masterwork work.** "Goldtongue, a masterwork bronze helm."
+- **The depot.** "The Wildwood stay away until Year N." In the save it is their standing and no year that keeps them away, so there it reads "The Wildwood stay away while our standing with them is this low."
+- **Stone.** The bar says "Rock" and counts the raw stone alone; its tooltip says so. (A longer word would cost every word of the bar at Interface size 1.5.) Stocks' stone row still counts blocks and gems. Ice fills no order for blocks; it is still a block to build with.
+- **Food running low.** Once, again when half of it is gone, and after that only once there has been plenty (two seasons' food) or a season has passed.
+- **The frozen mere.** "…and no water in reach: what lies outside is frozen, and cut ice makes no drink." It is said when the player has seen the ice.
+- **Lock on alert.** Once in a hall's life. The raid's own line says what the alert would do (T-734).
+- **Gives ground.** "The Cold Bolts had to give ground: …", which fits a squad of either number.

@@ -1,5 +1,5 @@
 /**
- * T-1428: one stock, one number. The stock bar's Stone counts what Stocks' stone row counts, its
+ * T-1428: one stock, one number. The stock bar's Rock counts the raw stone, a part of Stocks' stone row (T-1613), its
  * metal entry is called Metal (Stocks' bar row also counts charcoal), counts of 1,000 or more have
  * their commas on the bar and in Orders as in Stocks, and Animals › Wild counts the wild animals
  * Units › All counts: those the map draws.
@@ -33,7 +33,7 @@ function stocksRow(g: Game, name: string): string {
 }
 
 describe('T-1428 one stock, one number', () => {
-  it('played halls: the bar\'s Stone is Stocks\' stone row, and Metal names the metal bars alone', async () => {
+  it('played halls: the bar\'s Rock names the raw stone alone, and Metal the metal bars alone', async () => {
     const g = await load('played-halls');
     const entries = stockEntries(g.host.readers, g.registry, strings);
     const stone = entries.find((e) => e.key === 'stone');
@@ -43,11 +43,11 @@ describe('T-1428 one stock, one number', () => {
     g.fortress.openPanel('stocks');
     g.render();
     expect(stocksRow(g, 'stone')).toBe('144');
-    expect(stone?.n).toBe(144);
+    expect([stone?.word, stone?.n]).toEqual(['Rock', 112]);
     // Stocks' bar row counts the charcoal as well: the bar's word is not that row's.
     expect(stocksRow(g, 'bar')).toBe('70');
     const top = g.textRows()[0] ?? '';
-    expect(top).toContain('Stone 144  Metal 30');
+    expect(top).toContain('Rock 112  Metal 30');
     expect(top).not.toContain('Bars');
   });
 
@@ -55,7 +55,7 @@ describe('T-1428 one stock, one number', () => {
     const g = await load('reference-fortress');
     const top = g.textRows()[0] ?? '';
     expect(top).toMatch(/Food \d{1,3},\d{3} {2}Drink \d{1,3},\d{3} /);
-    expect(top).toContain('Stone 12,613');
+    expect(top).toContain('Rock 9,465');
     expect(top).not.toMatch(/\d{4}/);
     g.fortress.openPanel('stocks');
     g.render();

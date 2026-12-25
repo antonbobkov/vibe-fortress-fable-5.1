@@ -100,6 +100,8 @@ export interface WhimView {
   readonly count: number;
   /** How many of them the fortress has now, as the judgement counts them. */
   readonly have: number;
+  /** `have` is what was made this season, more than is in stock. */
+  readonly made?: true;
   /** A `room` whim's building types, each with how many are in place and those that would answer it but stand somewhere else. */
   readonly pieces?: readonly WhimPiece[];
   /** It was judged met this season, and stays met. */

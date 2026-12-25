@@ -26,13 +26,22 @@ function world(seed: string, startTick?: number): TestWorld {
 }
 
 /** The whims possible now, in row order. */
-function possible(w: TestWorld): string[] {
+function possible(w: TestWorld, thane: number = 0): string[] {
   const facts = whimFacts(w.readers.of<DwarvesReader>('10'), w.game.world.entities);
-  return whimRows(w.game.registry).filter((row) => whimPossible(w.readers, w.game.registry, row, facts)).map((row) => row.id);
+  return whimRows(w.game.registry).filter((row) => whimPossible(w.readers, w.game.registry, row, facts, thane)).map((row) => row.id);
 }
 
 function at(w: TestWorld, x: number): TileIndex {
   return w.index(x, 16, Z);
+}
+
+/** A dwarf with a bedroom of its own, its bed built (a featherbed is the Thane's own, T-1611). */
+function bedroom(w: TestWorld): EntityId {
+  const id = w.spawnDwarf({ at: at(w, 12) });
+  const room = w.zone('bedroom', [0, 1, 2].flatMap((dx) => [10, 11].map((y) => w.index(20 + dx, y, Z))));
+  w.build('bed', w.index(20, 10, Z), 'oak');
+  expect(w.game.world.applyCommand({ type: 'AssignRoom', zoneId: room, dwarfId: id })).toEqual({ ok: true });
+  return id;
 }
 
 /** A bedding or pillow stuffed with a material, as the clothier records it. */
@@ -103,24 +112,23 @@ describe('T-602 a whim the fortress can reach', () => {
 
   it('a featherbed takes a bed and a bedding and pillow of feathers at hand', () => {
     const w = world('t602-featherbed');
-    w.spawnDwarf({ at: at(w, 12) });
+    const thane = bedroom(w);
     w.spawnItem('bed', 'oak', at(w, 12));
     w.build('clothier', w.index(14, 11, Z), 'oak');
     w.spawnItem('cloth', 'flax_cloth', at(w, 13), 6);
     w.spawnItem('straw', 'barley', at(w, 14), 6);
     // Cloth and straw make a soft bed, not a featherbed.
-    expect(possible(w)).not.toContain('whim_featherbed');
+    expect(possible(w, thane)).not.toContain('whim_featherbed');
     w.spawnItem('feather', 'feather', at(w, 15), 2);
-    expect(possible(w)).toContain('whim_featherbed');
+    expect(possible(w, thane)).toContain('whim_featherbed');
 
     const made = world('t602-featherbed-made');
-    made.spawnDwarf({ at: at(made, 12) });
-    made.build('bed', made.index(12, 11, Z), 'oak');
+    const owner = bedroom(made);
     stuffed(made, 'bedding', 14, 'feather');
-    expect(possible(made)).not.toContain('whim_featherbed');
+    expect(possible(made, owner)).not.toContain('whim_featherbed');
     stuffed(made, 'pillow', 15, 'feather');
     // A built bed is its bed; the feather bedding and pillow are in stock.
-    expect(possible(made)).toContain('whim_featherbed');
+    expect(possible(made, owner)).toContain('whim_featherbed');
   }, 60_000);
 
   it('spirits take a brew of 20 at hand: one in stock, or the honey the still brews to mead first', () => {
@@ -142,7 +150,7 @@ describe('T-602 a whim the fortress can reach', () => {
     w.build('kiln', w.index(14, 11, Z), 'granite');
     w.spawnItem('stone_block', 'glass', at(w, 14));
     w.spawnItem('candle', 'tallow', at(w, 15));
-    w.step(10);
+    w.step(10 + TICKS_PER_DAY);
     expect(w.events('WhimSet')).toEqual([expect.objectContaining({ thaneId: thane, whimId: 'whim_lantern' })]);
   }, 60_000);
 });
