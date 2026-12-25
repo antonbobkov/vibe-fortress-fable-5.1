@@ -64,6 +64,8 @@ interface Stop {
 /** The window: cells kept free at the screen's sides in graphics mode, and its most rows. */
 const SIDE_CELLS = 5;
 const WINDOW_ROWS = 47;
+/** Its rows for a place that has something to say back (18 § The answer). */
+const ANSWER_ROWS = 54;
 /** Its rows for scouts, of whom there is less to say. */
 const SCOUTS_ROWS = 31;
 /** Cells between two columns. */
@@ -220,7 +222,7 @@ export class SendSortieScreen implements Screen {
     const order = this.draft.order(choice);
     const check = this.sorties().check(order);
     const side = graphics(s) ? SIDE_CELLS : 1;
-    const box = { col: side, row: 0, cols: s.cols - 2 * side, rows: Math.min(s.rows - 2, order.way === 'scout' ? SCOUTS_ROWS : WINDOW_ROWS) };
+    const box = { col: side, row: 0, cols: s.cols - 2 * side, rows: Math.min(s.rows - 2, order.way === 'scout' ? SCOUTS_ROWS : answerLines(this.host, order.place).length > 0 ? ANSWER_ROWS : WINDOW_ROWS) };
     box.row = Math.floor((s.rows - box.rows) / 2);
     const title = sortieTitle(this.host, order);
     if (graphics(s)) {

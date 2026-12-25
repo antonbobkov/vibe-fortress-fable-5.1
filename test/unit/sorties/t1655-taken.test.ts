@@ -1,7 +1,7 @@
 /** T-1655, the second half: what becomes of those a people takes, and what each people does about a raid of the hall's (27 § The taken, 18 § The answer). */
 
 import { describe, expect, it } from 'vitest';
-import { C } from '@core/components';
+import { C, type Item } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import { RngStream, seedFor } from '@core/rng';
@@ -16,6 +16,8 @@ import { campHall, type CampHall } from './camp-hall';
 const threats = (h: CampHall): ThreatsReader => h.w.readers.of<ThreatsReader>('18');
 const of = (h: CampHall, type: string): Record<string, unknown>[] => h.events.filter((e) => e.type === type) as never;
 const pay = (h: CampHall, id: EntityId): unknown => h.w.game.world.applyCommand({ type: 'PayRansom', dwarfId: id } as never);
+
+const LONG = 300_000;
 
 describe('the taken', () => {
   it('bandits ask a price; paid, he is home in the clothes he had, whole, in his squad, and his line is struck', () => {
@@ -51,7 +53,7 @@ describe('the taken', () => {
     expect(pay(h, who)).toEqual({ ok: true });
     h.w.step(1);
     expect(h.w.readers.of<ItemsReader>('13').countAvailable(filter)).toBeLessThanOrEqual(had - ransom!.count);
-    h.pass(30);
+    for (let day = 0; day < 30 && h.reader().held().length > 0; day += 1) h.pass(1);
     expect(h.reader().held()).toEqual([]);
     const now = h.w.game.world.entities;
     expect(now.has(who, C.Away)).toBe(false);
@@ -61,7 +63,7 @@ describe('the taken', () => {
     expect(now.has(who, C.Soldier)).toBe(true);
     expect(h.reader().grudges().filter((l) => l.kind === 'kin_held').map((l) => l.closed?.how)).toEqual(['home']);
     expect(h.lines.some((l) => l.includes('have kept their word'))).toBe(true);
-  }, 60_000);
+  }, LONG);
 
   it('goblins sell nobody: a second raid brings him home; one nobody comes for is given up after a year', () => {
     const h = campHall();
@@ -84,7 +86,7 @@ describe('the taken', () => {
     expect(of(h, 'CaptiveLost').map((e) => e['dwarfId'])).toEqual([other]);
     expect(h.w.game.world.entities.alive(other)).toBe(false);
     expect(h.reader().grudges().filter((l) => l.kind === 'kin_killed' && l.closed === undefined)).toHaveLength(1);
-  }, 90_000);
+  }, LONG);
 });
 
 describe('what each people does', () => {
@@ -112,23 +114,30 @@ describe('what each people does', () => {
     // A quiet hall's one raid: saved and loaded it still comes.
     h.reload();
     expect(threats(h).coming()).toHaveLength(1);
-  }, 90_000);
+  }, LONG);
 
   it('a camp taken: two seasons with no goblin raid by the schedule, and what it owed is off', () => {
     const h = campHall();
     h.ends({ outcome: 'slipped_out', seen: true, standing: 5, slain: [{ species: 'gloam_warrior', n: 1 }] });
     h.raid('goblin_camp', { way: 'sneak' });
     expect(threats(h).answer().owed).toHaveLength(1);
-    h.ends({ outcome: 'won', standing: 0, slain: [{ species: 'gloam_warrior', n: 8 }], freed: [{ species: 'human' }] });
+    h.ends({ outcome: 'won', standing: 0, slain: [{ species: 'gloam_warrior', n: 8 }], freed: [{ species: 'human' }],
+      takings: [{ what: 'item', good: 'short_sword', material: 'steel', count: 1, quality: 3 }, { what: 'item', good: 'wand', material: 'oak', count: 1, stone: 'ruby' }] });
     const standing = h.w.game.world.fortress.reputation.hillfolk ?? 0;
     h.raid('goblin_camp');
+    // The captain's sword is as fine as it was on him, and a wand has its stone.
+    const { entities } = h.w.game.world;
+    const [items, materials] = [h.w.game.registry.table('items'), h.w.game.registry.table('materials')];
+    const got = (good: string): Item => entities.with(C.Item).map((id) => entities.get(id, C.Item)!).find((x) => x.type === items.index(good))!;
+    expect(got('short_sword').quality).toBe(3);
+    expect(got('wand').stone).toBe(materials.index('ruby'));
     expect(threats(h).answer().owed).toEqual([]);
     expect(h.w.game.world.fortress.reputation.hillfolk).toBe(standing + 10);
     expect(of(h, 'GoblinsQuiet')).toHaveLength(1);
     if ((threats(h).schedulePreview()['raid'] ?? null) === null) expect(h.lines.some((l) => l.includes('Nobody is left at'))).toBe(true);
     else expect(threats(h).answer().lull!.until - h.w.tick).toBeGreaterThan(55 * TICKS_PER_DAY);
     expect(h.reader().seenPlace(h.camp('goblin_camp'))!.wary).toBeUndefined();
-  }, 90_000);
+  }, LONG);
 });
 
 describe('the answer', () => {

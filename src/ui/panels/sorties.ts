@@ -167,7 +167,7 @@ function drawHeld(s: Surface, col: number, row: number, cols: number, held: read
         const sells = RANSOM_PLACES.includes(placeOf(ctx, h.place)?.kind ?? '');
         say(strings.get(sells ? 'ui.sorties.held_no_word' : 'ui.sorties.held_never', { name: nameOf(ctx, h.id) }), t.dim);
       }
-      say(strings.get('ui.sorties.held_until', { date: sortieDate(strings, lostAt(h)) }), t.dim);
+      say(strings.get('ui.sorties.held_until', { days: daysTo(now, lostAt(h)) }), t.dim);
     }
     if (at > 0) row = Math.max(row, top + PORTRAIT_CELLS);
   }

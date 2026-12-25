@@ -13,6 +13,8 @@ import { itemValue } from '@systems/items/value';
 import { campCaptives, campHolders, stolenGoods } from '@systems/sorties/camp';
 import { GARRISON_LEASH, hourOfFight } from '@systems/sorties/fight';
 import { campGround } from '@systems/sorties/ground-camp';
+import { packed, unpacked } from '@systems/sorties/record';
+import { writeTale, type TaleFacts } from '@systems/sorties/tale';
 import { sortieOnCamp } from '../../scenarios/sortie-camps';
 import { sortieParty } from '../../scenarios/sortie-caves';
 
@@ -122,6 +124,17 @@ describe('T-1655 a people at their posts', () => {
       const named = [...r.back.filter((b) => b.kind === 'item').map((b) => b.id), ...r.things.map((t) => t.id)].sort((a, b) => a - b);
       expect(named).toEqual((inputs[n] as PocketInput).party.rows.filter((x) => x.kind === 'item').map((x) => x.id));
     });
+  });
+
+  it('is told: who sits in their cage, who came out of it; and a save gives the same record back', () => {
+    const facts: TaleFacts = { place: 'Gallows Camp', days: 3, way: 'ne', left: 0, went: 7, beasts: [], lost: false, nth: 0, seed: 'hall', name: () => 'Dorin' };
+    const n = results.findIndex((r) => r.taken.length > 0);
+    const [input, result] = [inputs[n] as PocketInput, results[n] as PocketResult];
+    const kept = writeTale(input, result, facts, registry).find((l) => l.beat.startsWith('taken.'));
+    for (const { id } of result.taken) expect(kept?.text).toContain((input.party.rows.find((x) => x.id === id)?.components['Creature'] as { name: string }).name.split(' ')[0]);
+    expect(unpacked(JSON.parse(JSON.stringify(packed(input))) as ReturnType<typeof packed>)).toEqual(input);
+    const out = sortieOnCamp(iron7, { kind: 'bandit_camp', strength: 4, goods: [], kin: [{ species: 'dwarf', who: 4242 }] }, 1);
+    expect(writeTale(out, new Pocket(out).seal(), facts, registry).find((l) => l.beat === 'out.ours')?.text).toContain('Dorin');
   });
 
   it('go no farther than their leash after a party that leaves', () => {
