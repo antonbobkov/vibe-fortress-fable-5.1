@@ -3830,5 +3830,9 @@
   {
     "table": "materials",
     "id": "troop_monkey_hide"
+  },
+  {
+    "table": "milestones",
+    "id": "m_bestiary"
   }
 ]

@@ -212,7 +212,7 @@ describe('T-440 world map: the region panel shows the summary and flags what is 
     expect(text).toContain('Water    none on the surface');
     expect(text.some((l) => l.startsWith('Ores     likely '))).toBe(true);
     expect(text.join(' ').replace(/\s+/g, ' ')).toMatch(/Climate (frozen|cold), about -?\d+°C; summer -?\d+°C, winter -?\d+°C/);
-    expect(text.some((l) => l.startsWith('Wildlife dangerous: snow leopard'))).toBe(true);
+    expect(text.some((l) => l.startsWith('Dangerous animals   snow leopard'))).toBe(true);
   });
 
   it('a forest has no warning, and its rows name the soil, the trees and the grass', () => {

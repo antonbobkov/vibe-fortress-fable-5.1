@@ -318,6 +318,7 @@ export const EVENT_TYPES = [
   'HerdPassage',
   'VerminSeen',
   'VerminKilled',
+  'BestiaryEntry',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -638,6 +639,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   HerdPassage: "species, from, to, when, count",
   VerminSeen: "species, count, loose",
   VerminKilled: "species, by[, gift]",
+  BestiaryEntry: "species, what[, whole]",
 });
 
 const EVENT_TYPE_SET: ReadonlySet<string> = new Set<string>(EVENT_TYPES);

@@ -13,6 +13,7 @@ import type { GameEvent } from '@core/events';
 import { computeLayout } from '@render/cellbuffer';
 import { attacksFromRange } from '@systems/combat/threats';
 import type { JobsReader } from '@systems/jobs';
+import type { TerrainReader } from '@systems/terrain';
 import type { ThreatsReader } from '@systems/threats';
 import type { TradeReader } from '@systems/trade';
 import { AnnouncementLog } from '@ui/announcements';
@@ -81,7 +82,9 @@ describe('play-test 36: lines that say what is so', () => {
     const { w, screen } = setup('pt36-bandits');
     const rows = (reputation: number): string[] => {
       const threats = withReader(w.readers, '18', { schedulePreview: () => ({ ...w.readers.of<ThreatsReader>('18').schedulePreview(), bandits: { season: 'autumn', year: 1 } }) });
-      const readers = withReader(threats, '20', { reputation: () => reputation });
+      // A region of peril 0 has no row for them (T-1570).
+      const region = withReader(threats, '03', { spec: () => ({ ...w.readers.of<TerrainReader>('03').spec(), peril: 2 }) });
+      const readers = withReader(region, '20', { reputation: () => reputation });
       const s = surface(60, 40);
       drawThreatsPanel(s, { col: 0, row: 0, cols: 60, rows: 40 }, new ThreatsPanel(), { ...screen.ctx, readers });
       return s.lines().map((line) => line.trim());

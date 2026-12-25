@@ -1017,12 +1017,17 @@
   {
     "context": "animals_panel",
     "key": "1",
-    "action": "tame / wild tab"
+    "action": "tame / wild / bestiary tab"
   },
   {
     "context": "animals_panel",
     "key": "2",
-    "action": "tame / wild tab"
+    "action": "tame / wild / bestiary tab"
+  },
+  {
+    "context": "animals_panel",
+    "key": "3",
+    "action": "tame / wild / bestiary tab"
   },
   {
     "context": "animals_panel",
