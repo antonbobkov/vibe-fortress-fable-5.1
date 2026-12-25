@@ -1,6 +1,6 @@
 # T-1651 — The sealed result, the written tale, and watching the fight
 
-**Source:** [the dwarf raids, detailed](../../reports/designs/2026-12-24-dwarf-raids-detailed.html) · **Severity:** feature · **Size:** L · **Needs:** T-1649 · **Status:** in progress
+**Source:** [the dwarf raids, detailed](../../reports/designs/2026-12-24-dwarf-raids-detailed.html) · **Severity:** feature · **Size:** L · **Needs:** T-1649 · **Status:** open
 
 ## What to do
 
