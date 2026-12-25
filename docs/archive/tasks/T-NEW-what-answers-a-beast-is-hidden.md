@@ -1,6 +1,8 @@
 # T-NEW — What answers a great beast is told only in the bestiary, and nothing points there
 
-**Source:** [play-test 38](../../reports/audits/2026-12-24-playtest-38.md), finding 2 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [play-test 38](../../../reports/audits/2026-12-24-playtest-38.md), finding 2 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** done
 
 ## What was seen
 
@@ -24,3 +26,11 @@ Load `out/t-playtest-38-saves/N1-trollwarned.deepholm` (coming) or `N3-troll-her
 ## Done when
 
 A player who reads only the log and Threats learns what to do about each beast before it is here, and can read it again while it is.
+
+## Decision
+
+Built. `test/unit/ui/t1569-beast-lines.test.ts`, `test/unit/ui/t1570-threats-beasts.test.ts`.
+
+- Threats shows what a beast takes and what answers it, the bestiary's words, while it is coming and while it is here, in the lines and colours of T-1567's variant B.
+- The warning ends "[t] tells what answers it." Threats, not the bestiary: it is one key away. The black hound's warning already says it.
+- The hill giant had no such line, and has one.

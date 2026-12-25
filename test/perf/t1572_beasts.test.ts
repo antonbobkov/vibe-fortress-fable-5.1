@@ -7,7 +7,7 @@
  *  - `gap`: the same with no door in the doorway: what the black hound does where nobody heeds its warning;
  *  - `help`: `iron5` again, with what the player can do about it besides (`HELP`);
  *  - `gate`: one squad stationed in the open doorway and on hold; the beast is struck as it stands before it, so it
- *    comes for them there (T-NEW-beast-strikes-nobody-in-a-doorway); for one that throws or breathes nothing;
+ *    comes for them there; for one that throws or breathes nothing;
  *  - `out`: one squad sent from the hall to kill it as it stands before the open door;
  *  - `squad`: one squad (`T1572_SQUADS`, of `wild-squad-arena.ts`) sent to kill it as it comes, the door open.
  *

@@ -55,7 +55,7 @@ describe('great beasts in words', () => {
     expect(beastHereLines(strings, registry, w.readers, beast.party(), w.tick).map((l) => l.text)).toEqual(['It takes food, drink and animals left under the sky.',
       '40 food and 40 drink laid out send it home. A trained squad in steel can kill it: copper does not bite it, and iron hardly does.', 'It leaves in 2 days if nobody fights it.']);
     expect(say({ type: 'BeastEngaged', partyId: beast.partyId, id: beast.id, species: 'hill_giant', by: dwarves[0]! })).toMatch(/ has struck the hill giant\. It is coming for the gate\.$/);
-    expect(say({ type: 'BeastFed', partyId: beast.partyId, id: beast.id, species: 'hill_giant', took: TOOK })).toBe('The hill giant has taken a goat, 20 ale and 3 dimcap crops.');
+    expect(say({ type: 'BeastFed', partyId: beast.partyId, id: beast.id, species: 'hill_giant', took: TOOK })).toBe('The hill giant has taken 20 ale and 3 dimcap crops.');
     const left = (outcome: string, took: unknown[]): string => say({ type: 'BeastLeft', partyId: beast.partyId, species: 'hill_giant', outcome, took, engaged: false, owners: [], killed: 0 });
     expect(left('left', [])).toBe('The hill giant has gone. It took nothing.');
     expect(left('driven_off', TOOK)).toBe('The hill giant was driven off.');

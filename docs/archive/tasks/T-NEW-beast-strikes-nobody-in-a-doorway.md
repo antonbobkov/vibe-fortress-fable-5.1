@@ -1,6 +1,8 @@
 # T-NEW — A great beast never strikes a dwarf who stands in a doorway
 
-**Source:** [play-test 38](../../reports/audits/2026-12-24-playtest-38.md), finding 1 · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [play-test 38](../../../reports/audits/2026-12-24-playtest-38.md), finding 1 · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** done
 
 ## What was seen
 
@@ -25,3 +27,11 @@ Load `out/t-playtest-38-saves/H5-door.deepholm` (outside the repository), run si
 ## Done when
 
 A test: a beast beside an unlocked door, a soldier on the door's tile who strikes it, and the beast strikes back. Then measure the fights at a gate again; they have been too cheap.
+
+## Decision
+
+Built: a blow needs reach, not room to stand (`strikeTile`, `src/systems/combat/threats.ts`; 16 § Targeting). `test/unit/threats/beasts-at-the-door.test.ts`.
+
+- For all of the class `large`, trollkin included, and for the wolves and the dead whom no door lets in: each comes up before the doorway and strikes whoever stands in it.
+- None walks through a door that it did not before, and with a shut door between nobody is reached.
+- The arenas of T-1571 and T-1572 fought in the open, three tiles before the door. Measured again at the door (18 § Great beasts, the second table): old root, the wyrm and the hound cost up to twice as much there, the rest the same. Five trained in iron still win, at one to two dead, so nothing was retuned.

@@ -1,6 +1,8 @@
 # T-NEW — The rime wyrm lies where nobody meets it
 
-**Source:** [play-test 38](../../reports/audits/2026-12-24-playtest-38.md), finding 6 · **Severity:** to decide · **Size:** M · **Needs:** a decision · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [play-test 38](../../../reports/audits/2026-12-24-playtest-38.md), finding 6 · **Severity:** to decide · **Size:** M · **Needs:** a decision · **Status:** done
 
 ## What was seen
 
@@ -28,3 +30,11 @@ My pick is all three; A first.
 ## Done when
 
 Decided, and a visit costs or gives an ordinary hall something it would name.
+
+## Decision
+
+Decided and built: A, and C in another form. `test/unit/threats/t1572-rime-wyrm.test.ts`.
+
+- It lies by a working well or a fishing zone under the open sky, the nearest to the hearth; else by open water within 30 tiles of the hearth; else, with the water far off or all ice, before the gate. It never picks ice, and keeps to the place it chose. In `X3-lies` and `Y1-warned` it now lies before the gate.
+- It is still drawn where every water is ice, since it is met at the gate there. Its warning no longer speaks of the day's warmth: "The far pool froze to the bottom in an hour."
+- Turned down: B, the crowd that comes to look. It goes for whoever comes near it.

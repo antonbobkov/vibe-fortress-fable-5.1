@@ -272,7 +272,7 @@ What a beast's visit is, one row a beast (`greatBeasts`). `biomes` and `peril` (
 | `dawn_troll` | mountain, alpine, temperate_hills, tundra | 2 | 20 | all | 1 | 3 | `works` | 0 | — | — | — | 3 a day | nights, stone | — | — |
 | `black_hound` | dark_forest, wetland, temperate_hills, taiga | 2 | 15 | autumn–winter | 3 | 3 | `marked` | 0 | — | — | — | — | nights | — | — |
 
-Its lines are the strings `announce.beast.<id>.warned`, `.arrived` and `ui.threats.beast_takes.<id>`; every row has all three. One may have its own `announce.beast.<id>.engaged` and `.gone.<outcome>` in place of the common line, and `ui.threats.beast_ways.<id>`, what keeps it off or sends it home. `hoard` counts in marks, every other thing in units.
+Its lines are the strings `announce.beast.<id>.warned`, `.arrived`, `ui.threats.beast_takes.<id>` and `ui.threats.beast_ways.<id>`, what keeps it off or sends it home; every row has all four. One may have its own `announce.beast.<id>.engaged` and `.gone.<outcome>` in place of the common line. `hoard` counts in marks, every other thing in units.
 
 ## Summons (owned by 25)
 

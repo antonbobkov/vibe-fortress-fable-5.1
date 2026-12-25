@@ -1,6 +1,8 @@
 # T-NEW — Small lines that mislead, from play-test 38
 
-**Source:** [play-test 38](../../reports/audits/2026-12-24-playtest-38.md), finding 8 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [play-test 38](../../../reports/audits/2026-12-24-playtest-38.md), finding 8 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** done
 
 ## What was seen
 
@@ -18,3 +20,14 @@ The saves named are in `out/t-playtest-38-saves/`.
 ## Done when
 
 Each is changed or turned down here.
+
+## Decision
+
+All six changed. `test/unit/ui/small-lines-38.test.ts`, `test/unit/threats/t1572-black-hound.test.ts`, `test/unit/ui/t1570-threats-beasts.test.ts`.
+
+- **Dust or stone:** the stone line alone.
+- **The roc's catch:** "The roc has taken a goat." as it takes it, for every beast that takes animals; the line at midnight lists what else it took.
+- **The hound:** gone, and said so, as soon as its dwarf is dead, or within the hour when it is away for the day; it does not rise again.
+- **The marked dwarf:** Threats says "Varin is behind a shut door now." or "No shut door is between it and Varin now."
+- **Whose dwarf:** "A Mountainhome guard has been killed by a goblin warrior."; "a Hillfolk merchant" for the unarmed. Checked by a test, not in `B12-burn`.
+- **The door:** the building and the zone come before the loose items where these would leave them no number.

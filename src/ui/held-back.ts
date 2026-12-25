@@ -111,7 +111,9 @@ export function killHeldText(ctx: { readonly readers: ReaderSet; readonly regist
   const held = all.find((h) => h?.by === 'door') ?? all[0] ?? null;
   if (held === null || all.includes(null)) return null;
   const c = readers.entities.get(target, C.Creature);
-  const params = { squad: squad.name, target: creatureWords(strings, registry, c?.name, c?.species).replace(/^an? /, 'the ') };
+  const words = creatureWords(strings, registry, c?.name, c?.species);
+  const bare = words.replace(/^an? /, '');
+  const params = { squad: squad.name, target: bare === words ? words : strings.get('ui.creature.the_species', { species: bare }) };
   if (held.by !== 'door') return strings.get(`ui.military.held.${held.by}`, params);
   const door = readers.of<BuildingsReader>('14').get(held.door);
   const face = faceWords(strings, registry, readers, door?.origin ?? 0, 'door', registry.table<{ id: string }>('materials').byIndex(door?.material ?? -1)?.id ?? '');

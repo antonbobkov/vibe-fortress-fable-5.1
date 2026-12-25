@@ -1,6 +1,8 @@
 # T-NEW — A kill order that cannot be carried out says nothing
 
-**Source:** [play-test 38](../../reports/audits/2026-12-24-playtest-38.md), finding 5 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [play-test 38](../../../reports/audits/2026-12-24-playtest-38.md), finding 5 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** done
 
 ## What was seen
 
@@ -23,3 +25,10 @@ Beasts bring this out because they are quiet: the player has to send somebody, a
 ## Done when
 
 Both cases say why, and a test holds each.
+
+## Decision
+
+Built (`src/ui/held-back.ts`). `test/unit/ui/kill-order-held.test.ts`.
+
+- The status row says it when the order is given, and an alert-coloured row under the squad's Orders for as long as it holds: a locked door (by name, and whether the alert keeps it locked), no way, the stance hold, or a beast that is gone until dusk.
+- "Now:" counts "shut in", "on hold" and "waiting" in place of "fighting".
