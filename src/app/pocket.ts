@@ -3,7 +3,7 @@
  * the hall's (`src/core/pocket.ts` has the shapes).
  *
  * It is a {@link HeadlessGame} on a map of 48 × 48 × 3 with the systems a fight needs, all of them
- * as they are in the hall. The party crosses as a save does: the same components under the same
+ * but the job board as they are in the hall. The party crosses as a save does: the same components under the same
  * ids, then each system's own `deserialize`. The holders are what 18 already has, beasts that keep
  * to a den and a party under a captain, and the raiding party is a squad of 16 with a station at
  * the goal, so nothing here is a rule of fighting; this file says only when to go in, when to turn
@@ -138,7 +138,8 @@ export function partyOf(hall: HeadlessGame, squadIds: readonly EntityId[], hands
 function restoreRows(game: HeadlessGame, party: PocketParty): void {
   const entities = game.world.entities;
   if (entities.slotCount !== 0) throw new Error('pocket: a system made an entity before the party came');
-  const slots = Array.from({ length: party.firstSlot }, () => ({ generation: 1, alive: false, kind: 'item' as EntityKind }));
+  const dead = { generation: 1, alive: false, kind: 'item' as EntityKind };
+  const slots = new Array<typeof dead>(party.firstSlot).fill(dead);
   for (const row of party.rows) {
     const index = entityIndex(row.id);
     slots[index] = { generation: entityGeneration(row.id), alive: true, kind: row.kind };
@@ -249,7 +250,7 @@ export class Pocket {
     this.loadSystems();
     for (const squad of input.party.squads) this.squads.push(this.formSquad(squad.name, squad.members, this.ground.goal, 'pursue'));
     // Hands: a squad on hold at the edge is one that fights only what comes at it.
-    if (input.party.hands.length > 0) this.squads.push(this.formSquad('Hands', input.party.hands, this.ground.edge, 'hold'));
+    if (input.party.hands.length > 0) this.squads.push(this.formSquad('', input.party.hands, this.ground.edge, 'hold'));
     world.onEvents((events) => { for (const e of events) this.watch(e); });
     for (const id of this.holders) if (entities.get(id, C.Hostile)?.behaviorState === 'asleep') this.asleep.add(id);
   }
@@ -296,7 +297,7 @@ export class Pocket {
 
   /** Each system takes up what the party and the holders are to it by its own `deserialize`, as at a load. */
   private loadSystems(): void {
-    const { world, registry, map } = this.game;
+    const { world, registry } = this.game;
     const { entities } = world;
     const own = (id: SystemId): Record<string, unknown> => world.scheduler.byId(id)?.serialize() as Record<string, unknown>;
     this.placeHolders();
@@ -311,7 +312,6 @@ export class Pocket {
       18: { ...own('18'), schedule: schedule.map((kind) => [kind, { nextTick: 0, earliestTick: -1, pendingSpawnTick: 0 }]) },
     };
     world.deserializeSystems(Object.fromEntries(Object.entries(patched).map(([id, state]) => [id, { stateVersion: 1, state }])));
-    if (!map.validIndex(this.ground.goal)) throw new Error('pocket: no goal');
   }
 
   private placeHolders(): void {

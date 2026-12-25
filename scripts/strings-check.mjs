@@ -369,6 +369,11 @@ export const LITERAL_ALLOWED = new Map([
     'world ${} has no region that can be embarked on', 'regionSpec: unknown biome ${}', '${}|region',
     "headless: world 'local' needs a spec", 'rejected', 'headless embark: preset ${}: ${}',
   ]],
+  // The small map's programming faults, thrown to the tests and the system that asks for a fight.
+  ['src/app/pocket.ts', [
+    'pocket: ${} is no squad', 'pocket: a system made an entity before the party came', 'pocket: unknown component ${}',
+    'pocket: the fight is not over',
+  ]],
   // The fold keys of the legend's last words (24 § The legend record), never drawn.
   ['src/app/legend.ts', ['text|${}']],
   // Before the game boots there is no strings table: the CSS font spec, and the one failure page
