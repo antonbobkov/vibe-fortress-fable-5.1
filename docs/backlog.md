@@ -25,5 +25,13 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1667 | [The hearth can never be moved, and the buttons say it can](work/T-1667-carry-the-hearth.md) | Play-test 44 | — | open |
 | T-1668 | [Forty orders of turnip supper are worth nearly as much as the hall](work/T-1668-fine-meals-outweigh-metal.md) | Play-test 44 | — | open |
 | T-1669 | [An engraving shows nothing](work/T-1669-engravings-tell-the-hall.md) | Play-test 44 | — | open |
+| T-1670 | [A bought cow starves in its crate at the depot](work/T-1670-bought-animal-starves-in-its-crate.md) | Play-test 45 | — | open |
+| T-1671 | [Our farmers want to milk the merchants' cows](work/T-1671-milking-the-merchants-cows.md) | Play-test 45 | — | open |
+| T-1672 | [A ghost asks for a slab that nobody may cut](work/T-1672-slab-for-a-body-out-of-reach.md) | Play-test 45 | — | open |
+| T-1673 | [A channel beside the sea drowns the digger, and nothing warns](work/T-1673-digging-beside-the-sea.md) | Play-test 45 | — | open |
+| T-1674 | [A beautiful hall brings nobody](work/T-1674-a-beautiful-hall-is-spoken-of.md) | Play-test 45 | — | open |
+| T-1675 | [One cow asked for, fourteen brought](work/T-1675-a-request-has-a-number.md) | Play-test 45 | — | open |
+| T-1676 | [No artifact can come from a mason or an engraver](work/T-1676-masters-of-stone-have-ideas-too.md) | Play-test 45 | — | open |
+| T-1677 | [Small lines that misled a peaceful hall](work/T-1677-small-lines-45.md) | Play-test 45 | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
