@@ -66,6 +66,11 @@ export interface BuildingsReader {
   doorOpen(id: EntityId): boolean;
   /** `buildings.mechanismState(id)`: door/hatch mode (`locked` for an alert-locked door), floodgate `open`/`closed`, bridge `raised`/`lowered`, lever `on`/`off`. */
   mechanismState(id: EntityId): string;
+  /**
+   * The state a pull of a lever would send now to what it is linked to (§ Mechanisms, A pull);
+   * null when nothing linked has a state to turn over or holds a creature to let out.
+   */
+  leverTurn(id: EntityId): boolean | null;
   /** Built trade depots, ascending. */
   depots(): EntityId[];
   /** Built wells, ascending. */
@@ -216,7 +221,9 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
   candles: CandleStore | null = null,
   tombs: TombKeeper | null = null,
   breaking: ((id: EntityId) => { done: number; need: number } | null) | null = null,
-  remembered: RememberedStore | null = null): BuildingsReader {
+  remembered: RememberedStore | null = null,
+  /** The state a mechanism's last signal still on its way will give it. */
+  signal: (id: EntityId) => boolean | undefined = () => undefined): BuildingsReader {
   let wantsCache: { revision: number; ids: EntityId[] } | null = null;
   const view = (id: EntityId): ZoneView | undefined => {
     const z = zones.zone(id);
@@ -268,6 +275,10 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
       if (tags.includes('bridge')) return b.toggled ? 'raised' : 'lowered';
       if (tags.includes('lever')) return b.toggled ? 'on' : 'off';
       return '';
+    },
+    leverTurn: (id) => {
+      const b = buildings.get(id);
+      return b === undefined ? null : buildings.leverTurn(b, signal);
     },
     depots: () => buildings.depots.slice(),
     wells: () => buildings.all().filter((id) => (buildings.get(id) as Building).state === 'built' && buildings.row((buildings.get(id) as Building).type).tags.includes('well')),

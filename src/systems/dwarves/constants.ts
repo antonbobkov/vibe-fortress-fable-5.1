@@ -200,6 +200,13 @@ export const SMOOTH_HALL_MAX = 160;
 export const SMOOTH_ROOM_MIN = 4;
 /** `10` § The Thane's whim: the room score a hearth hall may lack of its next tier for the first winter to wish for it (*unmeasured*). */
 export const FIRST_WINTER_TIER_GAP = 40;
+/** `10` § The Thane's whim: the most tiles counted as the room the hearth stands in, the nearest first. */
+export const HEARTH_ROOM_MAX = 400;
+/** `10` § The Thane's whim: the day of a season on which the wish of the last is told missed and the next is drawn. */
+export const WISH_DAY = 2;
+/** `10` § Inspiration: the first and the last day of a season its idea may come on; the day is drawn as the season turns. */
+export const INSPIRE_FIRST_DAY = 3;
+export const INSPIRE_LAST_DAY = 9;
 /** `10` § The Thane's whim: days before winter's end that a wish not yet met is told again. */
 export const WISH_REMIND_DAYS = 7;
 /** `10` § The midwinter feast: the day of winter it is offered, and the last on which a hall that was not calm still hears of it. */

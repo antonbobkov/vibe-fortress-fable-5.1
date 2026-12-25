@@ -619,9 +619,31 @@ export class StocksPanel {
       confirmThen(ctx, kind === 'MeltItem' ? 'c_melt_artifact' : 'c_dump_artifact', { artifact: artifactWords(ctx, lone), value: marks(items(ctx)?.value(lone) ?? 0) }, send);
     } else {
       // The confirmation names the units the marks cover and the row's words: "Mark 119 units of plant for dumping?".
-      const n = commands.reduce((sum, c) => sum + (items(ctx)?.get(Number(c['itemId']))?.count ?? 0), 0);
-      confirmThen(ctx, kind === 'MeltItem' ? 'c_melt_items' : 'c_dump_items', { what: this.selectedName(ctx), n }, send);
+      const covered = this.covered(ctx, commands);
+      const units = (ids: readonly EntityId[]): number => ids.reduce((sum, id) => sum + (items(ctx)?.get(id)?.count ?? 0), 0);
+      if (kind === 'DumpItem') { confirmThen(ctx, 'c_dump_items', { what: this.selectedName(ctx), n: units(covered) }, send); return; }
+      // To melt, only what is free: a smelter takes nothing that is owned, carried or built in, so none of it is marked or counted.
+      const by = { owned: [] as EntityId[], carried: [] as EntityId[], placed: [] as EntityId[] };
+      const free: EntityId[] = [];
+      for (const id of covered) {
+        const rec = items(ctx)?.get(id);
+        if (rec === undefined) continue;
+        (rec.carriedBy !== 0 ? by.carried : (rec.flags & ItemFlag.Owned) !== 0 ? by.owned : (rec.flags & ItemFlag.Installed) !== 0 ? by.placed : free).push(id);
+      }
+      if (free.length === 0) {
+        const list = (['owned', 'carried', 'placed'] as const).filter((why) => by[why].length > 0).map((why) => ctx.strings.get(`ui.stocks.no_melt.${why}`, { n: units(by[why]) }));
+        ctx.notice?.(ctx.strings.get('ui.stocks.no_melt', { list: list.join(', ') }));
+        return;
+      }
+      const orders = free.length === covered.length ? commands : free.map((itemId) => ({ type: kind, itemId, on: true }));
+      confirmThen(ctx, 'c_melt_items', { what: this.selectedName(ctx), n: units(free) }, () => { for (const c of orders) ctx.submit(c); });
     }
+  }
+
+  /** The items the commands of {@link flagCommands} mark: the one each names, or all of its type but the artifacts. */
+  private covered(ctx: PanelContext, commands: readonly Command[]): EntityId[] {
+    return commands.flatMap((c) => typeof c['itemId'] === 'number' ? [c['itemId'] as EntityId]
+      : (this.totals(ctx).itemIds.get(Number(c['typeId'])) ?? []).filter((id) => items(ctx)?.get(id)?.art === undefined));
   }
 
   /** `f` / `d` / `m` on the selected node. */

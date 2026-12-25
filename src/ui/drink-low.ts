@@ -10,6 +10,7 @@
  */
 import { C, ItemFlag, type WorkOrder } from '@core/components';
 import { DAYS_PER_SEASON, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { TileFlag } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
@@ -141,6 +142,12 @@ export class StockWatch {
   }
 }
 
+/** The line of the food a standing order eats, as last told (saved in the UI state): the food there was, and when. */
+export interface FoodTold {
+  readonly food: number;
+  readonly tick: number;
+}
+
 /** The drink line last told (saved in the UI state): 0 that none is left but there is water, 1 that it runs low, 2 that none is left, and when. */
 export interface DrinkTold {
   readonly level: 0 | 1 | 2;
@@ -215,12 +222,28 @@ function makesDrink(registry: Registry, recipe: RecipeRow): boolean {
   return recipe.outputs.some((output) => drink(output.item)) && !recipe.inputs.some((input) => drink(input.match));
 }
 
+/** Water the player has seen under the open sky is frozen: a mere or a brook that the hall drank from. */
+function outsideFrozen(readers: ReaderSet): boolean {
+  if (!readers.has('04')) return false;
+  const { map } = readers;
+  const fluids = readers.of<{ isFrozen(i: TileIndex): boolean }>('04');
+  for (let y = 0; y < map.h; y += 1) for (let x = 0; x < map.w; x += 1) {
+    const top = map.columnSurfaceZ(x, y);
+    for (const z of [top, top - 1, top + 1]) {
+      if (!map.inBounds(x, y, z)) continue;
+      const tile = map.index(x, y, z);
+      if ((map.flagsAt(tile) & TileFlag.Discovered) !== 0 && fluids.isFrozen(tile)) return true;
+    }
+  }
+  return false;
+}
+
 /** The drink line's words and place: "Drink is running low: 24 left, about 2 days for 39 dwarves. The still has no plants to brew." */
 export function drinkWords(env: MessageEnv, stock: DrinkStock): { text: string; key: string; focus: TileIndex | undefined } {
   const s: Strings = env.strings;
   const days = Math.round((stock.left * DRINK_DAYS_PER_ITEM) / stock.dwarves);
   const { water } = stock;
-  const key = water !== undefined ? 'announce.drink_water' : stock.left === 0 ? 'announce.drink_out' : days === 0 ? 'announce.drink_low_today' : 'announce.drink_low';
+  const key = water !== undefined ? 'announce.drink_water' : stock.left === 0 ? (outsideFrozen(env.readers) ? 'announce.drink_out_frozen' : 'announce.drink_out') : days === 0 ? 'announce.drink_low_today' : 'announce.drink_low';
   const brew = brewWords(env);
   const place = water === undefined ? {} : { ...env.readers.map.unpack(water.at), tiles: water.tiles };
   const head = s.get(key, { left: stock.left, days, n: stock.dwarves, ...place });

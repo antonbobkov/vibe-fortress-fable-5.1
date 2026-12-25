@@ -24,7 +24,7 @@ import type { ItemsReader } from '@systems/items/reader';
 import type { Job, JobsReader } from '@systems/jobs';
 import { grantXp } from '@systems/dwarves/skills';
 import { STEP_COST } from '@core/path-constants';
-import { OLD_ROOT_REP, REQUEST_AFFORD_MIN, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GIVE_UP_DAYS, CARAVAN_GUARD_FIGHT_DAYS, DEPOT_DEFEND_RADIUS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, REP_STRAY_HIT, REP_STRAY_KILL, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, REP_DISLIKED_GOOD, REP_DISLIKED_OFFER_STACKS, BARROW_REP, BARROW_AMENDS, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
+import { OLD_ROOT_REP, REQUEST_AFFORD_MIN, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GIVE_UP_DAYS, CARAVAN_GUARD_FIGHT_DAYS, DEPOT_DEFEND_RADIUS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, REP_STRAY_HIT, REP_STRAY_KILL, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, REP_DISLIKED_GOOD, REP_DISLIKED_OFFER_STACKS, STANDING_DAY, BARROW_REP, BARROW_AMENDS, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
 import { edgeReaches, edgeSurface, spawnCaravan, wayGap, type WayGap } from './caravan';
 import { blastingOilGood, generateGoods, neverSold, rollBlastingOil } from './goods';
 import { rollOldWork } from './old-work';
@@ -90,6 +90,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       }),
       schedule: () => ({ hillfolk: 'summer', wildwood: 'autumn', mountainhome: 'spring' }),
       isBanned: (civ) => this.banned(civ, fortress.reputation[civ] ?? 0, yearOf(ctx.world.calendar.tick)),
+      awayUntil: (civ) => !this.banned(civ, fortress.reputation[civ] ?? 0, yearOf(ctx.world.calendar.tick)) ? 0
+        : (fortress.reputation[civ] ?? 0) <= CARAVAN_BAN_REP ? Infinity : (this.scheduleState[civ]?.banUntilYear ?? 0) + 1,
       reputation: (civ) => fortress.reputation[civ] ?? 0,
       reputationLog: (civ) => this.reputationEntries.filter((entry) => entry.civ === civ).map((entry) => ({ ...entry })),
       marginPercent: (civ) => this.margin(ctx, civ),
@@ -187,10 +189,19 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving' });
     ctx.register.announcement('CaravanHitAstray', { severity: 'alert', stringKey: 'announce.caravan_hit_astray' });
     ctx.register.announcement('DepotGoodsReturned', { severity: 'note', stringKey: 'announce.depot_goods_returned' });
+    ctx.register.announcement('StandingFaded', { severity: 'note', stringKey: 'announce.standing_faded' });
     ctx.register.announcement('ReputationChanged', { severity: 'note', stringKey: 'announce.reputation_changed', atMost: { field: 'delta', value: 0 } });
   }
 
   override reader(): TradeReader { return this.readerRef; }
+
+  /** § Reputation effects: on `STANDING_DAY` of spring, the peoples whose standing the turn of the year lowered, in one event. */
+  private tellFaded(ctx: TickContext, day: GameEvent): void {
+    if (day['season'] !== 0 || day['dayOfSeason'] !== STANDING_DAY) return;
+    const since = ctx.tick - STANDING_DAY * TICKS_PER_DAY;
+    const civs = TRADE_CIVS.filter((civ) => this.reputationEntries.some((e) => e.civ === civ && e.tick > since && e.reason === 'yearly_drift' && e.delta < 0));
+    if (civs.length > 0) ctx.emit({ type: 'StandingFaded', civs });
+  }
 
   private banned(civ: Civ, reputation: number, year: number): boolean {
     return reputation <= CARAVAN_BAN_REP || year <= (this.scheduleState[civ]?.banUntilYear ?? 0);
@@ -1149,6 +1160,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
 
   override handle(event: GameEvent, ctx: TickContext): void {
     if (event.type === 'DayPassed') {
+      this.tellFaded(ctx, event);
       if (this.active?.state === 'waiting') {
         this.seekDepot(ctx);
         this.warnWaiting(ctx);

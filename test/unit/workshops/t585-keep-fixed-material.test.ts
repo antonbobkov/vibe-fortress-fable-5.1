@@ -42,7 +42,7 @@ describe('T-585 a keep order counts the material its recipe makes', () => {
     expect(counted(w, 'distill', 'ale')).toEqual({ type: items.index('drink'), materialId: m('deepfire') });
     expect(counted(w, 'make_glass_block', 'sand')).toEqual({ type: items.index('stone_block'), materialId: m('glass') });
     // A material from whatever is delivered: the filter decides, and no filter counts the type.
-    expect(counted(w, 'make_stone_block')).toEqual({ type: items.index('stone_block') });
+    expect(counted(w, 'make_stone_block')).toEqual({ type: items.index('stone_block'), excludeMaterialIds: [m('ice')] });
     expect(counted(w, 'make_stone_block', 'granite')).toEqual({ type: items.index('stone_block'), materialId: m('granite') });
     expect(counted(w, 'make_table_bone')).toEqual({ type: items.index('table') });
     expect(counted(w, 'forge_short_sword', 'metal')).toEqual({ type: items.index('short_sword'), materialClass: 'metal' });

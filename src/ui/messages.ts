@@ -269,8 +269,11 @@ export function tradeBlocked(env: MessageEnv, depotId: EntityId): string | null 
   // 20 § Movement step 4: its depot is gone, and it has found no other yet.
   if (active?.state === 'stranded') return s.get('ui.status.caravan_depotless', { civ: civName(active.civ, s) });
   if (active !== null) return caravanUnreachable(env, depotId) ?? s.get('ui.status.caravan_coming', { civ: civName(active.civ, s) });
-  const when = Object.entries(trade.schedule()).map(([civ, season]) => s.get('ui.status.caravan_when', { civ: civName(civ, s), season }));
-  return when.length === 0 ? s.get('ui.status.no_caravan_soon') : s.get('ui.status.no_caravan', { when: when.join(', ') });
+  // 20 § Reputation effects: a people that stays away is told apart from those that come.
+  const peoples = Object.entries(trade.schedule()).map(([civ, season]) => ({ civ: civName(civ, s), season, until: trade.awayUntil(civ as Parameters<TradeReader['awayUntil']>[0]) }));
+  const when = peoples.filter((p) => p.until === 0).map(({ civ, season }) => s.get('ui.status.caravan_when', { civ, season }));
+  const away = peoples.filter((p) => p.until !== 0).map(({ civ, until }) => ` ${s.get(until === Infinity ? 'ui.status.caravan_away_standing' : 'ui.status.caravan_away', { civ, year: until })}`);
+  return `${when.length === 0 ? s.get('ui.status.no_caravan_soon') : s.get('ui.status.no_caravan', { when: when.join(', ') })}${away.join('')}`;
 }
 
 /**
@@ -556,9 +559,10 @@ export function whimKind(registry: Registry, whimId: string): WhimRowLike['kind'
  * for any item), a `room` whim by the buildings in place ("0 of 1 in place"), a `tier` whim by the
  * hall's tier against the tier wished for ("Fine now, Grand wished for"), an `engraved` whim by the
  * Thane's bedroom's tiles ("4 of 12 tiles engraved"), a `smoothed` one by the hearth hall's. `count` is what the whim asks for now (a
- * `tier` whim's tier, an `engraved` whim's tiles), the row's count by default.
+ * `tier` whim's tier, an `engraved` whim's tiles), the row's count by default. With `made`, `have` is
+ * what was made this season, more than is in stock ("20 of 20 fine meals made this season").
  */
-export function whimProgressText(strings: Strings, registry: Registry, whimId: string, have: number, count?: number): string {
+export function whimProgressText(strings: Strings, registry: Registry, whimId: string, have: number, count?: number, made = false): string {
   const row = whimRow(registry, whimId);
   if (row === undefined) return strings.get('ui.whim.in_stock', { n: have, goal: '?' });
   if (row.kind === 'room') return strings.get('ui.whim.in_place', { n: have, count: row.count });
@@ -571,14 +575,15 @@ export function whimProgressText(strings: Strings, registry: Registry, whimId: s
   const type = registry.table<NamedRow & { category?: string }>('items').byId(row.item ?? '');
   const material = row.material === undefined ? '' : registry.table<NamedRow>('materials').byId(row.material)?.name ?? row.material;
   const goal = type === undefined ? `${row.count}` : `${row.count} ${materialItemName(material, type, row.count)}`;
-  return strings.get('ui.whim.in_stock', { n: have, goal });
+  return strings.get(made ? 'ui.whim.made' : 'ui.whim.in_stock', { n: have, goal });
 }
 
 /**
  * Where a whim's item is made (`10` § The Thane's whim): the workshops of the recipes that make its
  * item type, of its material when it names one; '' for any item, or none or more than three. With
  * `maker`, the skill the line names ({@link whimMaker}), only the workshops of its quality recipes,
- * when it has any: the skill sentence and the workshop named are one answer.
+ * when it has any: the skill sentence and the workshop named are one answer. With `readers`, a `stock`
+ * whim one recipe makes says what that takes and how much of it lies in stock ({@link whimTakes}).
  */
 export function whimWhereMade(registry: Registry, whimId: string, strings: Strings, readers?: ReaderSet, maker?: string): string {
   const row = whimRow(registry, whimId);
@@ -594,13 +599,70 @@ export function whimWhereMade(registry: Registry, whimId: string, strings: Strin
   }
   const buildings = registry.table<NamedRow>('buildings');
   const chosen = byMaker.size > 0 ? byMaker : workshops;
-  return workshopList(registry, buildings.ids().filter((id) => chosen.has(id)), strings, readers);
+  const where = workshopList(registry, buildings.ids().filter((id) => chosen.has(id)), strings, readers);
+  const takes = where === '' || readers === undefined ? '' : whimTakes(registry, row, strings, readers);
+  return takes === '' ? where : strings.get('ui.whim.where_from', { where, takes });
+}
+
+/**
+ * What a `stock` whim's one recipe takes, and how much of it lies in stock: "4 honey (121 in stock)", "20 ale or wine of
+ * one kind (383 in stock)". '' for a whim of another kind, more than one recipe or input, or an input that is no one item.
+ */
+function whimTakes(registry: Registry, row: WhimRowLike, strings: Strings, readers: ReaderSet): string {
+  if (row.kind !== 'stock' || !readers.has('13')) return '';
+  const recipes = registry.table<WorkshopRecipe>('recipes');
+  const makers = recipes.ids().map((id) => recipes.byId(id) as WorkshopRecipe).filter((r) => r.outputs.some((o) => o.item === row.item &&
+    (row.material === undefined || (o.material as { fixed?: string }).fixed === row.material)));
+  const input = makers.length === 1 && makers[0]?.inputs.length === 1 ? makers[0].inputs[0] : undefined;
+  if (input === undefined || !registry.table('items').has(input.match)) return '';
+  const filter = recipeInputFilter(registry, input, { recipe: 0 as WorkOrder['recipe'], remaining: 1, mode: 'once', threshold: 0, priority: 5, materialFilter: null });
+  const item = input.materialProperty === undefined ? matchName(registry, input.match, input.count, strings) : propertyWord(strings, input.materialProperty);
+  const have = readers.of<ItemsReader>('13').countAvailable(filter);
+  return strings.get(have === 0 ? 'ui.whim.takes_none' : input.sameMaterial === true ? 'ui.whim.takes_same' : 'ui.whim.takes', { count: input.count, item, n: have });
+}
+
+/** Who comes nearest to a whim of a quality in any item: the dwarf of the highest skill at a built workshop's quality recipe, "Nearest to it: Dain Pinehammer, armorsmith, skill 14."; '' for another whim, or nobody. */
+export function whimNearestText(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet): string {
+  const row = whimRow(registry, whimId);
+  if (row?.item !== 'any' || row.quality === undefined || !readers.has('10') || !readers.has('14')) return '';
+  const recipes = registry.table<{ id: string; workshop: string; skill: string; quality: boolean }>('recipes');
+  const b14 = readers.of<BuildingsReader>('14');
+  const built = (type: string): boolean => b14.byType(type).some((id) => b14.get(id)?.state === 'built');
+  const benches = new Map<string, boolean>();
+  const skills = new Set<string>();
+  for (const id of recipes.ids()) {
+    const recipe = recipes.byId(id);
+    if (recipe?.quality !== true || skills.has(recipe.skill)) continue;
+    if (!benches.has(recipe.workshop)) benches.set(recipe.workshop, built(recipe.workshop));
+    if (benches.get(recipe.workshop) === true) skills.add(recipe.skill);
+  }
+  const dwarves = readers.of<Pick<DwarvesReader, 'list' | 'skill'>>('10');
+  let best = { id: 0 as EntityId, skill: '', level: 0 };
+  for (const id of dwarves.list()) for (const skill of skills) {
+    const level = dwarves.skill(id, skill);
+    if (level > best.level) best = { id, skill, level };
+  }
+  const name = best.id === 0 ? undefined : readers.entities.get(best.id, C.Creature)?.name;
+  if (name === undefined) return '';
+  const skillRow = registry.table<{ id: string; name: string; profession?: string }>('skills').byId(best.skill);
+  return strings.get('ui.whim.nearest', { dwarf: name, maker: (skillRow?.profession ?? skillRow?.name ?? best.skill).toLowerCase(), level: best.level });
+}
+
+/** How a bed made up with a stuffing comes about: what the Thane's own bed wants and where that is made; '' for any other whim. */
+export function whimBeddingText(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet): string {
+  if (whimRow(registry, whimId)?.bedding === undefined) return '';
+  const recipes = registry.table<{ id: string; workshop: string; outputs: readonly { item: string }[] }>('recipes');
+  const shops = new Set(recipes.ids().filter((id) => recipes.byId(id)?.outputs.some((o) => o.item === 'bedding') === true).map((id) => recipes.byId(id)?.workshop ?? ''));
+  const where = workshopList(registry, registry.table<NamedRow>('buildings').ids().filter((id) => shops.has(id)), strings, readers);
+  return strings.get('ui.whim.featherbed', { where });
 }
 
 /** How to meet a wish, in few words after its line in the log: " Made at a mason's workshop."; '' when nothing says. */
 export function whimHowText(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet): string {
   const kind = whimKind(registry, whimId);
   if (kind === 'tier' || kind === 'engraved' || kind === 'smoothed') return strings.get(`announce.thane_whim_how.${kind}`);
+  const words = whimBeddingText(registry, whimId, strings, readers) || whimNearestText(registry, whimId, strings, readers);
+  if (words !== '') return ` ${words}`;
   const elsewhere = whimElsewhere(registry, whimId, strings, readers);
   if (elsewhere !== null) return strings.get('announce.thane_whim_how.elsewhere', elsewhere);
   const items = whimToPlace(registry, whimId, strings, readers, true);
@@ -657,18 +719,20 @@ function whimInPlace(whimId: string, item: string, readers: ReaderSet): boolean 
 
 /**
  * What is in the way of a `room` wish though it stands: a piece that would answer it outside the zone it counts in,
- * as the line says it: `thing` "a fine yew table", `place` "the dining hall and the hearth hall". Null for none.
+ * as the line says it: `thing` "a fine yew table", where it stands, `place` "the dining hall and the hearth's room". Null for none.
  */
-export function whimElsewhere(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet): { thing: string; place: string } | null {
+export function whimElsewhere(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet): { thing: string; place: string; x: number; y: number; z: number } | null {
   const row = whimRow(registry, whimId);
   const view = readers.has('10') ? readers.of<DwarvesReader>('10').whim() : null;
   if (row?.zone === undefined || row.bedding !== undefined || view === null || view.id !== whimId || view.met || !readers.has('13') || !readers.has('14')) return null;
   const piece = view.pieces?.find((p) => p.inPlace < view.count && p.elsewhere.length > 0);
-  const itemId = piece === undefined ? 0 : readers.of<BuildingsReader>('14').get(piece.elsewhere[0] as EntityId)?.itemId ?? 0;
-  const item = itemId === 0 ? undefined : readers.of<ItemsReader>('13').get(itemId);
-  if (piece === undefined) return null;
-  const plain = withArticle(strings, itemName(registry, strings, piece.item, 1));
-  return { thing: row.quality === undefined || item === undefined ? plain : finePiece(registry, item, strings), place: strings.get(`ui.whim.place.${row.zone}`) };
+  const building = piece === undefined ? undefined : readers.of<BuildingsReader>('14').get(piece.elsewhere[0] as EntityId);
+  if (piece === undefined || building === undefined) return null;
+  const item = building.itemId === 0 ? undefined : readers.of<ItemsReader>('13').get(building.itemId);
+  const type = registry.table<NamedRow & { category?: string }>('items').byId(piece.item);
+  const material = registry.table<NamedRow>('materials').byIndex(building.material)?.name;
+  const plain = withArticle(strings, type === undefined || material === undefined ? itemName(registry, strings, piece.item, 1) : materialItemName(material, type).toLowerCase());
+  return { thing: row.quality === undefined || item === undefined ? plain : finePiece(registry, item, strings), place: strings.get(`ui.whim.place.${row.zone}`), ...readers.map.unpack(building.origin) };
 }
 
 /** Of a wish for two things, the one in place and the one that is not: "The fine chair is in place, the fine table is not."; '' while neither is, or both. */

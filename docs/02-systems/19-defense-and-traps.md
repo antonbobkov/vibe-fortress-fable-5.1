@@ -51,7 +51,7 @@ A plate with no trigger set uses `creatures { minSize: 0, includeFortress: false
 
 ### Levers
 
-The `pull_lever` job (14) completes here: `MechanismTriggered { sourceId: leverId, on: toggled state }`. 14 applies the change after `LINK_DELAY_TICKS`. The lever panel shows linked targets and their current states.
+The `pull_lever` job (14) completes here: `MechanismTriggered { sourceId: leverId, on }`, `on` the state 14's `leverTurn` gives for what is linked (14 § Mechanisms, *A pull*: every pull moves a bridge that is linked alone, wherever the lever stood when the link was made), else the lever's own turned over. 14 applies the change after `LINK_DELAY_TICKS`. A pull that moves nothing (no link, an empty cage, a spent blast trap) also emits `LeverIdle { leverId, linked, tile }`, and the log says so: "Lever #1 was pulled. Nothing moved: it is linked to nothing." The lever panel shows linked targets and their current states.
 
 ### Doors, bridges, floodgates as defense
 
@@ -132,11 +132,11 @@ Fortifications are constructions (03, 14) and their firing rules are in 16. This
 
 ### Events emitted
 
-`TrapTriggered`, `TrapSpent { trapId }`, `TrapJammed { trapId }`, `TrapRearmed { trapId }`, `CreatureCaged { creatureId, cageItemId }`, `MechanismTriggered { sourceId, on }`, and three events that other systems own: 16's `DamageDealt` (a stone-fall trap's hit), 18's `ThiefSpotted` (a chained animal spots a stealthed hostile within `SPOT_RADIUS_DOG`) and 13's `PowderSpoiled` (a blast trap's keg spoiled by water). A blast trap's blast is 03's, through the terrain API's `blast(spec, ctx)`, and 03 announces it.
+`TrapTriggered`, `TrapSpent { trapId }`, `TrapJammed { trapId }`, `TrapRearmed { trapId }`, `CreatureCaged { creatureId, cageItemId }`, `MechanismTriggered { sourceId, on }`, `LeverIdle { leverId, linked, tile }` (§ Levers), and three events that other systems own: 16's `DamageDealt` (a stone-fall trap's hit), 18's `ThiefSpotted` (a chained animal spots a stealthed hostile within `SPOT_RADIUS_DOG`) and 13's `PowderSpoiled` (a blast trap's keg spoiled by water). A blast trap's blast is 03's, through the terrain API's `blast(spec, ctx)`, and 03 announces it.
 
 ### Registrations
 
-Job producer `defense` (`rearm_trap`, `clean_trap`); inspector section `building › trap` (kind, mode, state, loaded items) and `building › plate`; announcements: `TrapTriggered` (note; alert when a creature is caged: "The cage trap has caught a trollkin"; alert for a spent blast trap set off, `outcome` `dud`: `announce.blast_trap_dud`, "A blast trap was set off, but it holds no dry powder. Nothing happened."), `TrapJammed` (alert), `TrapSpent` (note). A blast trap going off is told by 03's `Blasted` line of `cause` `trap`.
+Job producer `defense` (`rearm_trap`, `clean_trap`); inspector section `building › trap` (kind, mode, state, loaded items) and `building › plate`; announcements: `TrapTriggered` (note; alert when a creature is caged: "The cage trap has caught a trollkin"; alert for a spent blast trap set off, `outcome` `dud`: `announce.blast_trap_dud`, "A blast trap was set off, but it holds no dry powder. Nothing happened."), `TrapJammed` (alert), `TrapSpent` (note), `LeverIdle` (note, § Levers). A blast trap going off is told by 03's `Blasted` line of `cause` `trap`.
 
 ## Player-facing behavior
 

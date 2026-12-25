@@ -364,7 +364,7 @@ Creature behavior is split by owner: dwarves are driven by 10 (which defers to 1
 - A raised bridge is a wall tile; a lowered one a floor; anything on a bridge when it raises is crushed or thrown. A closed floodgate blocks fluid; an open one is a floor.
 - Hearth alert: civilians path to the hearth hall or the nearest indoor tile behind a door; doors set to "lock on alert" lock.
 
-**Reads.** 14 buildings; 16 hostility; 04 fluids; 22 paths. **Emits.** `TrapTriggered`, `TrapSpent`, `MechanismTriggered`, `CreatureCaged`.
+**Reads.** 14 buildings; 16 hostility; 04 fluids; 22 paths. **Emits.** `TrapTriggered`, `TrapSpent`, `MechanismTriggered`, `LeverIdle`, `CreatureCaged`.
 
 **Player touchpoints.** Trap and mechanism building; link editor; lever pull command; alert selector.
 

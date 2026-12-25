@@ -120,6 +120,7 @@ const DOCUMENTED: readonly { event: string; severity: 'note' | 'alert' | 'danger
   { event: 'CreatureCaged', severity: 'alert', doc: '19' },
   { event: 'TrapJammed', severity: 'alert', doc: '19' },
   { event: 'TrapSpent', severity: 'note', doc: '19' },
+  { event: 'LeverIdle', severity: 'note', doc: '19' },
   // `20` § Registrations.
   { event: 'CaravanArrived', severity: 'alert', doc: '20' },
   { event: 'CaravanWaiting', severity: 'alert', doc: '20' },

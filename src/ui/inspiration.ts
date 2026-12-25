@@ -18,10 +18,11 @@ interface NamedItem extends Named { readonly plural?: string; readonly category?
 type Env = Pick<MessageEnv, 'registry' | 'strings'>;
 export interface NeedLike { readonly match: string; readonly material?: string; readonly count: number }
 
-/** "a bronze great axe", "a pair of steel gauntlets": a design's thing, with its article. */
-export function ideaThing(env: Env, itemType: string, material: string): string {
+/** "a bronze great axe", "a pair of steel gauntlets": a design's thing, with its article; with `quality`, "a masterwork bronze helm". */
+export function ideaThing(env: Env, itemType: string, material: string, quality?: number): string {
   const item = env.registry.table<NamedItem>('items').byId(itemType) ?? { name: itemType.replace(/_/g, ' ') };
-  const noun = materialItemName(materialWord(env, material), item).toLowerCase();
+  const plain = materialItemName(materialWord(env, material), item).toLowerCase();
+  const noun = quality === undefined ? plain : env.strings.get('ui.inspiration.made_thing', { quality: env.strings.get(`ui.item.quality.${quality}`), noun: plain });
   // Gauntlets, greaves and boots are named in the plural and made by the pair.
   return /[^s]s$/.test(noun) ? env.strings.get('ui.inspiration.pair', { noun }) : withArticle(env.strings, noun);
 }
@@ -118,9 +119,11 @@ export function inspirationParams(env: Env & { readonly readers: ReaderSet }, ev
   const item = items.get(itemId);
   const type = item === undefined ? undefined : env.registry.table<NamedItem>('items').byIndex(item.type);
   const material = item === undefined ? undefined : env.registry.table<Named>('materials').byIndex(item.material);
-  if (type !== undefined && material !== undefined) out['thing'] = ideaThing(env, type.id, material.id);
+  if (type !== undefined && material !== undefined) {
+    out['thing'] = ideaThing(env, type.id, material.id);
+    out['made'] = ideaThing(env, type.id, material.id, Number(event['quality'] ?? 1));
+  }
   out['dwarf'] = makerName(readers, strings, Number(event['makerId']));
-  out['quality'] = strings.get(`ui.item.quality.${Number(event['quality'] ?? 1)}`);
   const parts = items.artifactParts(itemId);
   out['lines'] = parts === null ? '' : [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((p) => p.line).join(' ');
   return out;

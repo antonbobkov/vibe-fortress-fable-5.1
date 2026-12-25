@@ -1428,7 +1428,7 @@ export class OrdersPanel {
       return { kind: 'no_workshop', short: s.get('ui.orders.status.no_workshop', { workshop }), long: host === null ? s.get('ui.orders.long.no_workshop', { workshop }) : s.get('ui.orders.long.unknown_workshop', { workshop, host }) };
     }
     const working = workshopId === 0
-      ? jobs?.byKey(`craft:global:${index}`) !== undefined
+      ? jobs?.byKey(`craft:global:${order.serial ?? index}`) !== undefined
       : ((): boolean => {
         const ws = ctx.readers.entities.get(workshopId, C.Workshop);
         const job = ws === undefined || ws.currentJobId === 0 ? undefined : jobs?.get(ws.currentJobId);
@@ -1459,7 +1459,7 @@ export class OrdersPanel {
     let reason: string | null = null;
     for (const id of workshops) {
       const why = reader.isRunnable(recipe.id, id, order).reason;
-      if (why === null) return plain('queued');
+      if (why === null) return this.behind(ctx, reader, row.entry, workshops) ?? plain('queued');
       reason ??= why;
     }
     const long = workshopBlockText(ctx, reason, recipe, order);
@@ -1479,6 +1479,32 @@ export class OrdersPanel {
     if (reason === 'no_magma') return plain('no_magma', long);
     if (reason === 'no_worker') return plain('no_worker', long);
     return plain('other', long);
+  }
+
+  /**
+   * 12 § Work orders, Turns: an order that could run and has waited a day for others says which one it
+   * waits behind, and what would bring it forward; null before that, or when a workshop is free for it.
+   */
+  private behind(ctx: PanelContext, reader: WorkshopsReader, entry: OrderEntry, workshops: readonly EntityId[]): OrderStatus | null {
+    const s = ctx.strings;
+    const global = entry.workshopId === 0;
+    const found = workshops.map((id) => reader.waitsBehind(id, entry.index, global));
+    const first = found[0];
+    if (first === undefined || first === null || found.includes(null)) return null;
+    const days = Math.floor((ctx.readers.calendar.tick - first.since) / TICKS_PER_DAY);
+    if (days < 1) return null;
+    const { order } = first;
+    const recipe = this.recipeName(ctx, order.recipe);
+    const keep = order.mode === 'maintain';
+    const text = s.get(keep ? 'ui.orders.long.behind_keep' : 'ui.orders.long.behind', {
+      ahead: `${s.get(keep ? 'ui.orders.qty.keep' : 'ui.orders.qty.once', { n: keep ? order.threshold : order.remaining })} ${recipe}`,
+      days: s.get(days === 1 ? 'ui.orders.pick.days.one' : 'ui.orders.pick.days.many', { n: days }),
+    });
+    // Moving it up does not bring a standing order before a `once` one as urgent, and a global order only passes global ones.
+    const long = first.global !== global ? text
+      : entry.order.mode === 'maintain' && !keep && order.priority <= entry.order.priority ? s.get('ui.orders.long.behind_once', { text })
+        : s.get('ui.orders.long.behind_move', { text });
+    return { kind: 'queued', short: s.get('ui.orders.status.behind', { recipe }), long };
   }
 
   /** An order's amount as its row shows it: `×5`, or `≥10` for a `keep ≥ N` order. */

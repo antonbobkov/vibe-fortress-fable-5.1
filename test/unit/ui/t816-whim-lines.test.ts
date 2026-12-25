@@ -49,6 +49,6 @@ describe('T-816 the Thane\'s line', () => {
     const barrel = w.spawnItem('barrel', 'pine', w.index(15, 12, Z));
     w.spawnItem('drink', 'deepfire', { containerId: barrel }, 4);
     expect(whimLine(ctx, w.readers.of<DwarvesReader>('10').whim()!))
-      .toBe('The Thane wishes for something strong by the end of summer: 4 of 10 deepfire in stock, not yet. Made at a still.');
+      .toBe('The Thane wishes for something strong by the end of summer: 4 of 10 deepfire in stock, not yet. Made at a still from 20 ale or wine (none in stock).');
   });
 });

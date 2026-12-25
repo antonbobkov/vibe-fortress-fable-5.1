@@ -25,8 +25,7 @@ function hall(biome: string, skill: string, likes: readonly string[] = [], goods
   const ideas = (seasons: number): Inspiration[] => {
     const out: Inspiration[] = [];
     for (let k = 0; k < seasons; k += 1) {
-      w.game.world.emit({ type: 'SeasonChanged', season: 1 });
-      w.step(1);
+      w.newSeason();
       out.push(...all.splice(0));
     }
     return out;

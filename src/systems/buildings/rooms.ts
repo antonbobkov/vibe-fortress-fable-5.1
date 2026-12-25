@@ -89,13 +89,13 @@ export interface RoomScore {
 export interface RoomDiagnostics {
   readonly openBorder: readonly TileIndex[];
   readonly missing: readonly ('bed' | 'table_chair' | 'hearth' | 'chest' | 'coffin' | 'rune_circle')[];
-  /** Smoothed, unengraved floor tiles inside and wall tiles on the border: engraving's room. */
+  /** Smoothed, unengraved floor tiles inside and wall tiles on the border that a dwarf can get at: engraving's room. */
   readonly plainSmoothed: number;
   /** Engraved floor tiles inside and wall tiles on the border. */
   readonly engraved: number;
   /** The most engraving them all could add, before the enclosure multiplier (a masterwork on each). */
   readonly engraveMax: number;
-  /** Natural stone floor tiles inside and wall tiles on the border, not yet smoothed. */
+  /** Natural stone floor tiles inside and wall tiles on the border that a dwarf can get at, not yet smoothed. */
   readonly rough: number;
   /** What smoothing them all adds, before the enclosure multiplier. */
   readonly smoothGain: number;
@@ -254,8 +254,11 @@ export class RoomStore {
       return b?.state !== 'built' || !(tags.includes('door') || tags.includes('hatch'));
     });
     const surface = { plainSmoothed: 0, engraved: 0, engraveMax: 0, rough: 0, smoothGain: 0 };
-    for (const t of tiles) this.countSurface(t, true, surface);
-    for (const b of border) if (this.map.kindAt(b) === TileKind.Wall) this.countSurface(b, false, surface);
+    // A floor is worked from its own tile, a wall from one beside it (03): the stone under a hearth or a statue, and
+    // a corner behind a chest, cannot be smoothed, and count only when they are engraved already.
+    const walkable = (t: TileIndex): boolean => this.host.buildings.host.walkable(t);
+    for (const t of tiles) this.countSurface(t, true, surface, walkable(t));
+    for (const b of border) if (this.map.kindAt(b) === TileKind.Wall) this.countSurface(b, false, surface, this.map.neighbors8(b).some(walkable));
     const within = this.buildingsWithin(tiles);
     const missing: RoomDiagnostics['missing'][number][] = [];
     if ((typeId === 'bedroom' || typeId === 'hospital') && this.tagged(within, 'sleep').length === 0) missing.push('bed');
@@ -272,10 +275,11 @@ export class RoomStore {
    * an engraved one 3 + quality; a smoothed wall 2 and an engraved one 2 + quality / 2; rough stone
    * scores 1 as a floor and 0 as a wall.
    */
-  private countSurface(t: TileIndex, floor: boolean, into: { plainSmoothed: number; engraved: number; engraveMax: number; rough: number; smoothGain: number }): void {
+  private countSurface(t: TileIndex, floor: boolean, into: { plainSmoothed: number; engraved: number; engraveMax: number; rough: number; smoothGain: number }, workable: boolean): void {
     const map = this.map;
     if (map.hasFlag(t, TileFlag.Constructed)) return;
     if (map.hasFlag(t, TileFlag.Engraved)) { into.engraved += 1; return; }
+    if (!workable) return;
     const top = QUALITY_TIER_COUNT - 1;
     if (map.hasFlag(t, TileFlag.Smoothed)) {
       into.plainSmoothed += 1;
