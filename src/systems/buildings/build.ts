@@ -1068,6 +1068,7 @@ export class BuildingStore {
       onWorkTick: (job, done, required) => this.onWorkTick(job as JobLike, done, required),
       extraStandTiles: (job) => this.extraStandTiles(job as JobLike),
       finishingStands: (job, stands) => this.finishingStands(job as JobLike, stands),
+      waitsOff: (_job, tile) => this.toBeShut(tile),
       onJobEvent: (event) => {
         if (event.type === 'JobClaimed' && event['jobType'] === 'build') {
           const id = event['target'] as EntityId;
@@ -1269,6 +1270,17 @@ export class BuildingStore {
     for (const t of b.footprint) {
       if (isClearablePlant(this.map.kindAt(t))) this.host.services.terrain.clearPlant?.(t, this.host.shrubReady(t));
     }
+  }
+
+  /**
+   * Whether a wall or a fortification is still to stand on this tile. Two builders side by side in a line of walls,
+   * each on the tile of the other's, once waited for one another until one of them went to bed.
+   */
+  private toBeShut(tile: TileIndex): boolean {
+    const b = this.get(this.map.buildingAtTile(tile));
+    if (b === undefined || b.state === 'built') return false;
+    const row = this.row(b.type);
+    return row.category === 'construction' && this.sealsTile(b, row, tile);
   }
 
   /**

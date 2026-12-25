@@ -21,7 +21,7 @@ export interface RoostCount {
 
 /**
  * Generate the site and count the roosts that bring a colony (08 § Fliers): a drop tile that every later
- * stage and the ruins left under its ceiling, in a cavern's band. The light, which moves no tile, is left out.
+ * stage and the ruins left under its ceiling, its hang tile in a cavern's band. The light, which moves no tile, is left out.
  */
 export function* surveyRoosts(spec: LocalMapSpec, registry: Registry, ruins: readonly RuinRecord[]): Generator<void, RoostCount> {
   const g = newLocalGen(spec, new Map3D(), registry);
@@ -34,7 +34,7 @@ export function* surveyRoosts(spec: LocalMapSpec, registry: Registry, ruins: rea
   const found = [0, 0, 0, 0];
   for (const drop of g.roosts) {
     if (!roostCeilingOver(g.map, drop)) continue;
-    const tier = cavernTierAt(g.map.zOf(drop));
+    const tier = cavernTierAt(g.map.zOf(drop) + 1);
     found[tier] = (found[tier] ?? 0) + 1;
   }
   return { first: found[1] ?? 0, second: found[2] ?? 0 };
