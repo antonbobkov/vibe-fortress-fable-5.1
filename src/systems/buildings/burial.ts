@@ -47,8 +47,9 @@ export interface SlabCut {
 /** How far an order to bury remains has come: no free coffin for it yet, a coffin found, or a dwarf at the job. */
 export type RemainsOrder = 'waiting' | 'ready' | 'begun';
 
-interface JobsView {
+export interface JobsView {
   byKey(key: string): Readonly<Job> | undefined;
+  reachedBeside(jobType: string, tiles: readonly TileIndex[]): TileIndex[];
 }
 
 const buryKey = (itemId: EntityId): string => `bury:${itemId}`;
@@ -333,22 +334,51 @@ export class BurialStore {
     });
   }
 
-  /**
-   * The coffin that a dwarf's body takes from a stranger's order no dwarf has begun, the latest order first, or 0:
-   * a dwarf's burial always comes first.
-   */
-  private fromStranger(ctx: TickContext): EntityId {
-    for (let k = this.remains.length - 1; k >= 0; k -= 1) {
-      const itemId = this.remains[k] as EntityId;
-      const coffinId = this.assignments.get(itemId);
-      if (coffinId === undefined || this.begun(itemId)) continue;
-      this.release(itemId, ctx);
-      return coffinId;
-    }
-    return 0;
+  /** Those of the coffins that a dwarf who buries can come to stand beside, in their order; every one in a world without jobs. */
+  private reached(coffins: readonly EntityId[]): EntityId[] {
+    const jobs = this.jobs();
+    if (jobs === null || coffins.length === 0) return coffins.slice();
+    const at = (id: EntityId): TileIndex => (this.buildings.get(id) as Building).origin;
+    const tiles = new Set(jobs.reachedBeside('bury', coffins.map(at)));
+    return coffins.filter((id) => tiles.has(at(id)));
   }
 
-  /** Each remains ordered buried, in the order given, takes the first free coffin kept for nobody that no dwarf's body needs. */
+  /** The free coffins a dwarf's body may take, one kept for it first, then ascending. */
+  private coffinsFor(dwarfId: EntityId, taken: ReadonlySet<EntityId>): EntityId[] {
+    const kept = (id: EntityId): number => (this.buildings.get(id)?.ownerId === dwarfId ? 0 : 1);
+    return this.freeCoffins(taken, (owner) => owner === 0 || owner === dwarfId).sort((a, b) => kept(a) - kept(b) || a - b);
+  }
+
+  /** The coffins found for strangers' orders no dwarf has begun, the latest order first: a dwarf's burial always comes first. */
+  private strangersCoffins(): EntityId[] {
+    return this.remains.slice().reverse().filter((id) => this.assignments.has(id) && !this.begun(id)).map((id) => this.assignments.get(id) as EntityId);
+  }
+
+  /** The stranger's order that holds the coffin, if one does, lets it go. */
+  private takeFromStranger(coffinId: EntityId, ctx: TickContext): void {
+    const itemId = this.remains.find((id) => this.assignments.get(id) === coffinId);
+    if (itemId !== undefined) this.release(itemId, ctx);
+  }
+
+  /**
+   * § Burial: a burial that no dwarf has begun, blocked because nobody can come to its coffin, lets the coffin go
+   * when another it may take can be reached; the search after this finds it that one.
+   */
+  private letGoOutOfReach(ctx: TickContext): void {
+    const stuck = Array.from(this.assignments).filter(([itemId]) => {
+      const job = this.jobs()?.byKey(buryKey(itemId));
+      return job?.state === 'blocked' && job.blockedReason === 'unreachable';
+    });
+    for (const [itemId, coffinId] of stuck.sort((a, b) => a[0] - b[0])) {
+      const taken = new Set(this.assignments.values());
+      const stranger = this.remains.includes(itemId);
+      const others = stranger ? this.freeCoffins(taken, (owner) => owner === 0)
+        : [...this.coffinsFor(this.deadOf(itemId), taken), ...this.strangersCoffins()];
+      if (others.length > 0 && this.reached([coffinId]).length === 0 && this.reached(others).length > 0) this.release(itemId, ctx);
+    }
+  }
+
+  /** Each remains ordered buried, in the order given, takes the first free coffin kept for nobody that no dwarf's body needs, one within reach first. */
   private produceRemains(ctx: TickContext, taken: Set<EntityId>): void {
     for (const itemId of this.remains.slice()) {
       const item = ctx.world.entities.get(itemId, C.Item);
@@ -359,7 +389,8 @@ export class BurialStore {
         continue;
       }
       if (this.assignments.has(itemId)) continue;
-      const coffinId = this.freeCoffins(taken, (owner) => owner === 0)[0];
+      const free = this.freeCoffins(taken, (owner) => owner === 0);
+      const coffinId = this.reached(free)[0] ?? free[0];
       if (coffinId === undefined) return;
       const coffin = this.buildings.get(coffinId) as Building;
       ctx.jobs.create(buryKey(itemId), { type: 'bury', target: { kind: 'building', ref: coffinId },
@@ -381,19 +412,17 @@ export class BurialStore {
       const coffinId = this.assignments.get(itemId);
       if (coffinId !== undefined && (this.buildings.get(coffinId)?.ownerId ?? 0) !== 0 && !this.begun(itemId)) this.release(itemId, ctx);
     }
+    if (this.assignments.size > 0) this.letGoOutOfReach(ctx);
     const taken = new Set(this.assignments.values());
     for (const dead of Array.from(this.dead.values()).sort((a, b) => a.id - b.id)) {
       const corpseId = dead.corpseId;
       if (dead.buried || corpseId === 0 || !entities.alive(corpseId) || this.assignments.has(corpseId)) continue;
       const corpse = entities.get(corpseId, C.Corpse);
       if (corpse === undefined || corpse.memorialized === true) continue;
-      const coffins = this.freeCoffins(taken, (owner) => owner === 0 || owner === dead.id).sort((a, b) => {
-        const reservedA = this.buildings.get(a)?.ownerId === dead.id ? 0 : 1;
-        const reservedB = this.buildings.get(b)?.ownerId === dead.id ? 0 : 1;
-        return reservedA - reservedB || a - b;
-      });
-      const coffinId = coffins[0] ?? this.fromStranger(ctx);
-      if (coffinId === 0) continue;
+      const coffins = [...this.coffinsFor(dead.id, taken), ...this.strangersCoffins()];
+      const coffinId = this.reached(coffins)[0] ?? coffins[0];
+      if (coffinId === undefined) continue;
+      this.takeFromStranger(coffinId, ctx);
       const coffin = this.buildings.get(coffinId) as Building;
       ctx.jobs.create(buryKey(corpseId), { type: 'bury', target: { kind: 'building', ref: coffinId },
         workTile: 'adjacent', inputs: [{ filter: { itemId: corpseId }, count: 1, wholeItem: true }],

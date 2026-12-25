@@ -6,7 +6,7 @@ Every command, its fields, its owning system, its validation and the events its 
 
 | Command | Fields | Owner | Validation (reject reason) | Emits |
 |---|---|---|---|---|
-| `Designate` | `tiles[], kind, priority, kegs?, charge?, direction?` | 03 | each tile in bounds; kind precondition per 03's transition table for tiles that are discovered (undiscovered tiles accepted blind); `deepsilver_unconfirmed` if any tile is known deepsilver and `deepsilverConfirmed` is false; `harvest_ice` leaves out tiles cut less than `ICE_RECUT_DAYS` ago (`precondition_failed` when none is left); `ignite_unconfirmed` for an `ignite` while `igniteConfirmed` is false; for `blast`, `charge` `keg` (absent), `oil` or `rune`, `kegs` 1 to `BLAST_CAP_KEGS` when given (casks of `oil`: to `BLAST_CAP_KEGS / OIL_KEGS`; a `rune`: 1) and a `rune`'s `direction` `n`, `e`, `s` or `w` (`out_of_range` otherwise), and no charge laid on a tile (`precondition_failed`) | `JobCreated` via producer |
+| `Designate` | `tiles[], kind, priority, kegs?, charge?, direction?` | 03 | each tile in bounds; kind precondition per 03's transition table for tiles that are discovered (undiscovered tiles accepted blind, but left out for `chop` and `gather`, `precondition_failed` when none is left); `deepsilver_unconfirmed` if any tile is known deepsilver and `deepsilverConfirmed` is false; `harvest_ice` leaves out tiles cut less than `ICE_RECUT_DAYS` ago (`precondition_failed` when none is left); `ignite_unconfirmed` for an `ignite` while `igniteConfirmed` is false; for `blast`, `charge` `keg` (absent), `oil` or `rune`, `kegs` 1 to `BLAST_CAP_KEGS` when given (casks of `oil`: to `BLAST_CAP_KEGS / OIL_KEGS`; a `rune`: 1) and a `rune`'s `direction` `n`, `e`, `s` or `w` (`out_of_range` otherwise), and no charge laid on a tile (`precondition_failed`) | `JobCreated` via producer |
 | `UndoDesignation` | `tiles[]` | 03 | tiles have designations without progress (`has_progress` otherwise, partial) | `JobCancelled` |
 | `SetDesignationPriority` | `tiles[], priority` | 03 | designations exist; Designate tool applies it to the still-designated tiles of its last batch | — |
 | `SetTraffic` | `tiles[], mode` | 03 | in bounds | `TilesChanged` |
@@ -27,7 +27,7 @@ Every command, its fields, its owning system, its validation and the events its 
 | `SetLabor` | `dwarfId, labor, on` | 11 | adult (children: `child_labor`); `hauling` cannot be turned off for children | `JobUnblocked` retries |
 | `SetLaborPriority` | `labor, priority` | 11 | 1–9 | — |
 | `CancelJob` | `jobId` | 11 | job exists and is cancellable (not `completing`) | `JobCancelled` |
-| `SetJobPriority` | `jobId, priority` | 11 | job open or claimed | — |
+| `SetJobPriority` | `jobId, priority` | 11 | job open, blocked or claimed | — |
 | `SetStandingOrder` | `name, on` | 11 | own table name; boolean on | — |
 | `AssignTitle` | `dwarfId \| 0, title` | 10 | adult; one holder per title | `TitleAssigned` |
 | `RenameDwarf` | `dwarfId, name` | 10 | 1–24 characters | — |

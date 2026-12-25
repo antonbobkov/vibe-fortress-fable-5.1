@@ -73,10 +73,8 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       nextEvaluation: () => SEASON_NAMES[(seasonOf(ctx.world.calendar.tick) + 1) % SEASON_NAMES.length] ?? 'spring',
       lastSkipReason: () => this.lastSkip,
       wealthBar: () => {
-        // Year 1's guaranteed waves ask no wealth.
         const next = this.upcoming(ctx);
-        const bar = this.wealthBar(ctx);
-        return this.guaranteedWave(next.season, next.year) ? { ...bar, need: 0 } : bar;
+        return this.wealthBar(ctx, next.season, next.year);
       },
       lastSkipWealth: () => this.lastSkipWealthState && { ...this.lastSkipWealthState },
     };
@@ -137,7 +135,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     // A hall that has lost its own (below a founding party) calls its kin whatever its spirit: grief
     // after a lost fight must not shut the gate on the help that would end it (no death spirals).
     if (population >= KIN_POPULATION && ctx.readers.of<MoraleReader>('15').hallSpirit() < IMMIGRATION_SPIRIT_MIN) reasons.push('spirit');
-    const bar = this.wealthBar(ctx);
+    const bar = this.wealthBar(ctx, season, year);
     if (bar.wealth < bar.need) reasons.push('wealth');
     if (season === 3 && (this.spec?.temper ?? 0) >= 2) reasons.push('winter');
     return { eligible: reasons.length === 0, reasons, guaranteed: false };
@@ -156,7 +154,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     this.raidOngoing = this.battle(ctx) !== null;
     const eligible = this.eligibility(ctx, season, year);
     if (!eligible.eligible) {
-      this.skip(ctx, eligible.reasons[0] ?? 'cap');
+      this.skip(ctx, eligible.reasons[0] ?? 'cap', season, year);
       return;
     }
     const population = ctx.readers.of<DwarvesReader>('10').population();
@@ -173,27 +171,31 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       const rep = ctx.world.fortress.reputation.mountainhome ?? 0;
       // Word of a great midwinter feast (10): a likelier wave in spring, and a larger one.
       feast = ctx.readers.of<DwarvesReader>('10').feastWord(season, year);
-      if (seasonRoll(ctx.world.seed, year, season) >= IMMIGRATION_PERMILLE + rep * REP_PERMILLE_PER_POINT + (feast ? FEAST_WORD_PERMILLE : 0)) { this.skip(ctx, 'luck'); return; }
+      if (seasonRoll(ctx.world.seed, year, season) >= IMMIGRATION_PERMILLE + rep * REP_PERMILLE_PER_POINT + (feast ? FEAST_WORD_PERMILLE : 0)) { this.skip(ctx, 'luck', season, year); return; }
       const morale = ctx.readers.of<MoraleReader>('15');
       size = waveSize(ctx.readers.of<ItemsReader>('13').wealth(), morale.hallSpiritTier(), rep, remaining, season === 3);
       if (feast) size = Math.min(remaining, WAVE_MAX, size + FEAST_WORD_SIZE);
       // The kin make a hall below a founding party up to one.
       if (population < KIN_POPULATION) size = Math.max(size, Math.min(KIN_POPULATION - population, remaining));
     }
-    if (size <= 0) { this.skip(ctx, 'cap'); return; }
+    if (size <= 0) { this.skip(ctx, 'cap', season, year); return; }
     this.startWave(ctx, size, guaranteedIndex >= 0, feast);
   }
 
-  /** The fortress's wealth (13's, as Stocks shows it) and what the next wave asks: `WEALTH_PER_WAVE × wavesSoFar`. */
-  private wealthBar(ctx: InitContext): WealthBar {
-    return { wealth: ctx.readers.of<ItemsReader>('13').wealth(), need: WEALTH_PER_WAVE * this.wavesSoFarState };
+  /**
+   * The fortress's wealth (13's, as Stocks shows it) and what the evaluation of `season` in `year` asks: `WEALTH_PER_WAVE ×
+   * wavesSoFar`, or nothing for one of Year 1's guaranteed waves and in the spring after a great midwinter feast.
+   */
+  private wealthBar(ctx: InitContext, season: number, year: number): WealthBar {
+    const asksNone = this.guaranteedWave(season, year) || ctx.readers.of<DwarvesReader>('10').feastWord(season, year);
+    return { wealth: ctx.readers.of<ItemsReader>('13').wealth(), need: asksNone ? 0 : WEALTH_PER_WAVE * this.wavesSoFarState };
   }
 
-  private skip(ctx: TickContext, reason: string): void {
+  private skip(ctx: TickContext, reason: string, season: number, year: number): void {
     this.lastSkip = reason;
     if (reason === 'wealth') {
       // The figures as they were at the skip, for its line and the panel's last skip.
-      const bar = this.wealthBar(ctx);
+      const bar = this.wealthBar(ctx, season, year);
       this.lastSkipWealthState = { wealth: Math.round(bar.wealth), need: bar.need };
       ctx.emit({ type: 'ImmigrationSkipped', reason, wealth: this.lastSkipWealthState.wealth, need: bar.need });
       return;

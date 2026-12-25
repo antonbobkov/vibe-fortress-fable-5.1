@@ -12,11 +12,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
 | T-1630 | [33 warriors fight from one tile of a gateway, so a narrow gate is no defence](work/T-1630-a-horde-in-one-tile-of-a-gateway.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
-| T-1636 | [A burial keeps a coffin that nobody can reach, while another stands free](work/T-1636-burial-keeps-a-coffin-out-of-reach.md) | [play-test 42](../reports/audits/2026-12-25-playtest-42.md) | — | open |
 | T-1637 | [The great moments of the first year pass in a grey line](work/T-1637-great-moments-in-a-grey-line.md) | [play-test 42](../reports/audits/2026-12-25-playtest-42.md) | — | open |
-| T-1638 | [A great feast promises newcomers, and the hall's wealth quietly shuts them out](work/T-1638-feast-promises-newcomers.md) | [play-test 42](../reports/audits/2026-12-25-playtest-42.md) | — | open |
-| T-1639 | ["The hall still lies open" is first told when the goblins are at the door](work/T-1639-hall-lies-open-told-in-time.md) | [play-test 42](../reports/audits/2026-12-25-playtest-42.md) | — | open |
-| T-1640 | [Chop marks undug rock, and "sooner" is refused for digs that wait their turn](work/T-1640-two-orders-that-do-nothing.md) | [play-test 42](../reports/audits/2026-12-25-playtest-42.md) | — | open |
 | T-1641 | [Small lines that crowd out the great ones in the first year](work/T-1641-thin-the-small-lines.md) | [play-test 42](../reports/audits/2026-12-25-playtest-42.md) | — | open |
 | T-1642 | [An aim for the weeks when a new hall has none](work/T-1642-an-aim-for-the-first-winter.md) | [play-test 42](../reports/audits/2026-12-25-playtest-42.md) | — | open |
 | T-1643 | [Small lines that puzzle a newcomer](work/T-1643-small-lines-42.md) | [play-test 42](../reports/audits/2026-12-25-playtest-42.md) | — | open |

@@ -1,6 +1,8 @@
 # T-1638 — A great feast promises newcomers, and the hall's wealth quietly shuts them out
 
-**Source:** [play-test 42](../../reports/audits/2026-12-25-playtest-42.md), finding 3 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25, in 0cb67479e.
+
+**Source:** [play-test 42](../../../reports/audits/2026-12-25-playtest-42.md), finding 3 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

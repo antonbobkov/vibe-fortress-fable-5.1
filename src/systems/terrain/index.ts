@@ -14,7 +14,7 @@ import type { EventType } from '@core/event-types';
 import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
 import { BaseSystem, type InitContext, type TickContext } from '@core/system';
-import { Designation } from '@core/map3d';
+import { Designation, TileFlag } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
 import { ARTIFACT_STREAMS } from '@systems/items/artifacts';
@@ -32,7 +32,7 @@ import { TerrainFacts } from './facts';
 import { TerrainProducer } from './producer';
 import { copyMere, makeReader, type TerrainReader } from './reader';
 import { wagonTileOf } from './shore';
-import { cutsUnderBuilding, precondition } from './rules/transitions';
+import { cutsUnderBuilding, precondition, SEEN_DESIGNATIONS } from './rules/transitions';
 import type { BarrowState, Engraving, TerrainStateV1, VaultState } from './state';
 import type { BarrowRecord } from './generate/barrows';
 import type { MereRecord } from './generate/mere';
@@ -565,6 +565,10 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     this.specValue = state.spec;
     this.pendingMoves = (state.pendingMoves ?? []).map((m) => [m[0], m[1], m[2]] as const);
     if (this.producer !== null) this.producer.current = state.producerCurrent === true;
+    // § Discovery: an older save may hold a tree or a plant marked on a tile nobody has seen; its job goes with the mark.
+    for (const tile of core.designated.slice()) {
+      if (SEEN_DESIGNATIONS.includes(core.host.map.designationAt(tile)) && !core.host.map.hasFlag(tile, TileFlag.Discovered)) core.clearDesignation(tile);
+    }
     this.rng?.setState(state.rng);
   }
 

@@ -404,6 +404,8 @@ export class FortressScreen implements Screen {
   /** The status row shows a {@link sealPreview} or a {@link powderPreview} in words now. */
   private sealShown = false;
   private flashUntil = 0;
+  /** The refusals already told of the orders one key press gives, while it gives them; null between presses. */
+  private refusedInPress: Set<string> | null = null;
   private message: { text: string; until: number; alert: boolean } | null = null;
   /** A refused station or patrol tile put its notice up; the pointer moving takes it down so the prompt returns. */
   private pickRefused = false;
@@ -620,6 +622,7 @@ export class FortressScreen implements Screen {
     const readers = this.host.readers;
     const arrivals = new Map<string, { line: LogLine; count: number; plural: string }>();
     const merges = new Map<EntityId, EntityId>();
+    const refused = this.refusedInPress ?? new Set<string>();
     for (const event of events) {
       this.orders.onEvent(event);
       this.noteLookEnd(event);
@@ -635,6 +638,10 @@ export class FortressScreen implements Screen {
         const e = event as unknown as { reason: string; command?: Command };
         if (e.command?.type === 'PlaceBuilding') this.build.clearPlacement();
         const reason = rejectionText(this.ctx, e.command, String(e.reason));
+        // An order given to a group of jobs is one order: one line for each reason, however many it is refused for.
+        const told = `${e.command?.type ?? ''}:${reason}`;
+        if (refused.has(told)) continue;
+        refused.add(told);
         const text = this.strings.get('ui.status.rejected', { reason });
         this.notice(text);
         this.log.append('alert', text, readers.calendar.tick, commandFocus(readers, e.command));
@@ -666,7 +673,7 @@ export class FortressScreen implements Screen {
       const blows = event.type !== 'AttackResolved' || this.settings.combatLog === 'all' || (this.settings.combatLog === 'hits only' && event['outcome'] === 'hit');
       const lines = !blows ? []
         : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick, this.ui.cropHarvested), this.log.foodOrderAlert(readers, readers.calendar.tick, this.ui), this.log.unburiedAlert(readers, readers.calendar.tick),
-          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick)]
+          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick)]
         : event.type === 'HourPassed' ? [this.log.announce(event, readers, readers.calendar.tick), this.drinkLine()]
         : [this.log.announce(event, readers, readers.calendar.tick)];
       for (const done of fight === null ? lines : [fight]) {
@@ -708,9 +715,10 @@ export class FortressScreen implements Screen {
     // 24 § Announcements and the log, Shut outside: read once the batch is over, when the labels know of every lock.
     const shut = this.shutOut.check(events, readers);
     const line = shut === null ? null : this.log.shutOutAlert(readers, shut, readers.calendar.tick);
-    // 18 § Player-facing behavior, The hall lies open: asked once as the Hearth alert is raised or a raid is announced under it.
-    const open = openHallNews(events, readers);
-    if (open !== null) this.log.openHallAlert(readers, open, readers.calendar.tick);
+    // 18 § Player-facing behavior, The hall lies open: asked once as the Hearth alert is raised or a raid is announced under it,
+    // as the first Lock on alert door is set, and as a dig opens a hall that could be shut.
+    const open = openHallNews(events, readers, this.ui);
+    if (open !== null) this.log.openHallAlert(readers, open.open, readers.calendar.tick, open.says);
     if (line !== null || open !== null) {
       this.flashUntil = this.host.now() + ALERT_FLASH_MS;
       if (this.settings.autoPauseAlert) this.host.setSpeed(0);
@@ -4190,7 +4198,10 @@ export class FortressScreen implements Screen {
     const letter = acceleratorOf(press, ctx.shiftLetters);
     const submit = (cmds: readonly Command[] | Command | null): boolean => {
       if (cmds === null) return true;
+      // While paused each command is refused as it is given: the refusals of one press are told together (`onEvents`).
+      this.refusedInPress = new Set();
       for (const c of Array.isArray(cmds) ? cmds : [cmds]) this.host.submit(c as Command);
+      this.refusedInPress = null;
       return true;
     };
       switch (panel) {
