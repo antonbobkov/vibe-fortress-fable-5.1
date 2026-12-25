@@ -180,6 +180,25 @@ function initialForm(name: string): string | null {
   return at <= 0 ? null : `${Array.from(name)[0] ?? ''}. ${name.slice(at + 1)}`;
 }
 
+/** For a list of names, whose each shortened form is: the one name that shortens so, or null when two do. */
+const formOwners = new WeakMap<readonly string[], ReadonlyMap<string, string | null>>();
+
+/** {@link formOwners} of a list, worked out at its first name: each row of a list asks about the whole list. */
+function ownersOf(names: readonly string[]): ReadonlyMap<string, string | null> {
+  const known = formOwners.get(names);
+  if (known !== undefined) return known;
+  const owners = new Map<string, string | null>();
+  for (const name of names) {
+    const short = initialForm(name);
+    if (short === null) continue;
+    const owner = owners.get(short);
+    if (owner === undefined) owners.set(short, name);
+    else if (owner !== name) owners.set(short, null);
+  }
+  formOwners.set(names, owners);
+  return owners;
+}
+
 /** `text` in `room` cells, its last cell `»` when it is cut. */
 function cut(text: string, room: number): string {
   const chars = Array.from(text);
@@ -191,12 +210,14 @@ function cut(text: string, room: number): string {
  * A dwarf's name in `room` cells, told apart from the other names of the list (`names`)
  * (`fortress-screen.md` § Sidebar open): the whole name when it fits; else, when no other name of
  * the list shortens the same way, the given name's initial and the rest ("R. Brightvein"), cut
- * with `»` if even that does not fit; else the whole name cut with `»`.
+ * with `»` if even that does not fit; else the whole name cut with `»`. `names` is not changed after
+ * its first use here.
  */
 export function fitName(name: string, room: number, names: readonly string[]): string {
   if (Array.from(name).length <= room) return name;
   const short = initialForm(name);
-  if (short !== null && !names.some((other) => other !== name && initialForm(other) === short)) return cut(short, room);
+  const owner = short === null ? null : ownersOf(names).get(short);
+  if (short !== null && (owner === undefined || owner === name)) return cut(short, room);
   return cut(name, room);
 }
 

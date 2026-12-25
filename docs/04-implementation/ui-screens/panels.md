@@ -6,6 +6,8 @@ All panels are `SIDEBAR_COLS` (36) wide; shown here at that width. They stand th
 
 A panel's own letters come before the panel letters ([`ui-keymap-and-screens.md`](../../03-content/ui-keymap-and-screens.md) § Panels, D-253): an accelerator is the bare letter, written `[w]`, and also takes the letter with `Shift`; the few actions kept on `Shift` (set a fire, dump, melt, slaughter, suspend, kill, the compost heap) are written `[S-d]` and the bare letter does not reach them. A panel letter the open panel does not bind opens its panel; `Esc` then a letter reaches any panel. Every action row is clickable: each `[k] words` piece of a key row does on a click what its key does, and a piece whose key does nothing now (no job, animal or request selected) is text with no click. A piece of two keys steps either way: the left half of `[←→] pick`, `[↑↓] item` or `[+/-]` does the first key, the rest of the piece the second (`[+/-]` beside an order's count adds one or takes one, ten with a shift-click, as `Shift` does with the keys).
 
+What a panel reads of the whole fortress it reads once while the world stands (`PanelContext.worldStamp`, `whileWorldStands`): the recipes a workshop can run, a missing input's step back, the food in stock, the types of a Build category and the dwarves' thoughts are worked out once a tick or command, however many rows ask. What only the content decides (a category's or an input's picture, a text's wrapping at a width) is worked out once and kept.
+
 ## Zones (z)
 
 Zones shows one of two views (T-680): the menu, the kinds of zone to make and the fortress's zones; or a zone's inspector, its settings, in the menu's place. `z` opens the menu, from anywhere and over a zone's settings; over the menu it closes Zones.
