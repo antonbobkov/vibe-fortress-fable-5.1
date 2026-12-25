@@ -840,18 +840,8 @@ export class Activities {
       if (stocked === null) return 0;
       if (byPath === undefined) return stocked.findItem(filter, from, 'walker', opts);
       // The places of the nearest items, one item each, nearest first: an item of a place already taken is skipped.
-      const ids: EntityId[] = [];
-      const tiles: TileIndex[] = [];
-      const taken = new Set<TileIndex>();
-      const base = opts.allowedTile;
-      const elsewhere = { ...opts, allowedTile: (t: TileIndex): boolean => !taken.has(t) && (base === undefined || base(t)) };
-      while (ids.length < NEED_PATH_CANDIDATES) {
-        const found = stocked.findItem(filter, from, 'walker', elsewhere);
-        const t = found === 0 ? -1 : stocked.tileOf(found);
-        if (t < 0 || taken.has(t)) break;
-        taken.add(t); ids.push(found); tiles.push(t);
-      }
-      return ids[pick(tiles)] ?? 0;
+      const ids = stocked.findItems(filter, NEED_PATH_CANDIDATES, from, 'walker', { ...opts, onePerTile: true });
+      return ids[pick(ids.map((id) => stocked.tileOf(id)))] ?? 0;
     };
     const placed = (item: EntityId, plant = false): { item: EntityId; target: TileIndex; plant?: boolean } | null => {
       if (item === 0 || stocked === null) return null;

@@ -119,6 +119,8 @@ export interface ItemsReader {
   findItems(filter: ItemFilter, count: number, from: TileIndex, movementClass?: MovementClass, opts?: SearchOptions): EntityId[];
   /** `items.countAvailable(filter)`: available units (the stock counts' rule, under any filter). */
   countAvailable(filter: ItemFilter): number;
+  /** `items.availableByMaterial(filter)`: `countAvailable`'s units by material index, in no order; only the materials with some. */
+  availableByMaterial(filter: ItemFilter): ReadonlyMap<number, number>;
   /** Units of matching items whatever their flags. */
   countMatching(filter: ItemFilter): number;
   /** `items.takesNamed(filter)`: some item with a name of its own matches (12 passes over it). */
@@ -220,6 +222,7 @@ export function makeReader(
     findItem: (filter, from, cls, opts) => search.findItem(filter, from, cls, opts),
     findItems: (filter, count, from, cls, opts) => search.findItems(filter, count, from, cls, opts),
     countAvailable: (filter) => search.countAvailable(filter),
+    availableByMaterial: (filter) => search.availableByMaterial(filter),
     countMatching: (filter) => search.countAll(filter),
     takesNamed: (filter) => search.takesNamed(filter),
     reservableUnits: (filter) => search.reservableUnits(filter),
