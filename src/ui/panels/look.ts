@@ -36,6 +36,7 @@ import { stripKey, type ItemsReader } from '@systems/items';
 import { IRON_TOOL_PERMILLE, toolPermilleOf, type JobsReader } from '@systems/jobs';
 import type { MagicReader, SpellView } from '@systems/magic';
 import type { PlantsReader } from '@systems/plants';
+import { designationWait } from '../job-wait';
 import type { ChargeSeen } from '@systems/terrain';
 import { BLASTING_OIL } from '@systems/terrain/api';
 import { VAULT_CARVING_SKILL } from '@systems/terrain/constants';
@@ -753,6 +754,9 @@ function tileLines(readers: ReaderSet, registry: Registry, strings: Strings, i: 
     if (info.designation !== null) {
       const kind = strings.get(`ui.tool.designate.${DESIGNATION_IDS[info.designation.kind] ?? ''}`);
       out.push(strings.get('ui.look.designation', { kind, priority: priorityWithWord(strings, info.designation.priority) }));
+      // 11 § Player-facing behavior: a designation nobody can work on yet says why.
+      const wait = designationWait({ readers, registry, strings }, i);
+      if (wait !== '') out.push(wait);
     }
     if (info.forbidden) out.push(strings.get('ui.look.forbidden'));
     else if (info.restricted) out.push(strings.get('ui.look.restricted'));

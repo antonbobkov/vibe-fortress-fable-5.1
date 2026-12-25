@@ -3,7 +3,8 @@
  * parts. A blocked job is **stuck** (first in the list) unless it will come right by itself or nobody
  * misses it:
  *
- * - a dig that the digs before it lead to, and a job whose input is on its way, wait among the **work**;
+ * - a dig that the digs before it lead to, a job whose input is on its way, and a hunt with nobody's
+ *   clear shot for now wait among the **work**;
  * - a job no dwarf has reached for `JOB_ASIDE_DAYS`, and that nothing else waits for, is **set aside**,
  *   and so is a hunt whose animal stands out of reach (the animal moves by itself).
  *
@@ -49,7 +50,8 @@ export function siteOf(ctx: PanelContext, j: Pick<Job, 'type' | 'target'>): numb
 
 /** Where a job stands in the panel; `coming` when its only want is an input on its way ({@link jobBlockText}). */
 export function jobTrouble(ctx: PanelContext, j: Job, clock: NoPathClock, coming: boolean): JobTrouble {
-  if (j.state !== 'blocked' || coming) return { part: 'work', rank: 2, since: j.createdTick, inTurn: false };
+  // 09 § Hunting: a hunt given up for want of a clear shot opens again by itself.
+  if (j.state !== 'blocked' || coming || j.blockedReason === 'no_clear_shot') return { part: 'work', rank: 2, since: j.createdTick, inTurn: false };
   const now = ctx.readers.calendar.tick;
   const missed = !UNMISSED.has(j.producer) || (j.producer === 'terrain' && siteOf(ctx, j) !== 0);
   const rank = j.producer === 'health' ? 0 : missed ? 1 : 2;

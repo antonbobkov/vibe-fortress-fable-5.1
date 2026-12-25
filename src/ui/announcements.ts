@@ -366,6 +366,8 @@ export class AnnouncementLog {
     if (typeof prey === 'number' && prey !== 0) {
       const species = readers.entities.get(prey, C.Creature)?.species ?? (typeof e['targetSpecies'] === 'number' ? e['targetSpecies'] : undefined);
       out['prey'] = this.formatCreatureName(undefined, species);
+      // 09 § Hunting, somebody on the line: whom the hunter would have hit.
+      if (event.type === 'HuntAbandoned' && typeof e['inTheWay'] === 'number') out['whom'] = this.creatureLabel(readers, e['inTheWay'], false);
     }
     // A species field, as an index or a content id, reads as the species' name (a creature's, or a
     // plant's for a farm plot's seeds); the event's raw field was copied above, so it is replaced
@@ -412,7 +414,7 @@ export class AnnouncementLog {
     }
     // 20 § The session: a caravan leaving with a trade request unserved says why, as the depot's line would.
     if (event.type === 'TradeMissed' && readers.has('10') && readers.has('11')) {
-      out['why'] = tradeWaitFor({ readers, registry: this.registry, strings: this.strings }, 0, Number(e['traderId'] ?? 0), -1, true, Number(e['depotId'] ?? 0));
+      out['why'] = e['reason'] === 'merchants_down' ? this.strings.get('ui.trade.wait.late_merchants') : tradeWaitFor({ readers, registry: this.registry, strings: this.strings }, 0, Number(e['traderId'] ?? 0), -1, true, Number(e['depotId'] ?? 0));
     }
     const edge = e['edge'];
     if ((event.type === 'CaravanWaiting' || event.type === 'RaidArrived' || event.type === 'BeastArrived') && typeof edge === 'string' && this.strings.has(`ui.edge.${edge}`)) out['edge'] = this.strings.get(`ui.edge.${edge}`);
