@@ -95,5 +95,5 @@ export const TRAVELLER_PAYS = [['tale', 1], ['mark', 1]] as const;
 export const TRAVELLER_DWARF_PAYS = [['stay', 2], ['tale', 1], ['mark', 1]] as const;
 /** Why they were on the road, by what they will pay with: a hint for who reads it. */
 export const TRAVELLER_WHYS = { tale: ['songs', 'wedding', 'bet'], mark: ['map', 'hills', 'surveyor'], stay: ['hall', 'home', 'road'] } as const;
-/** § Tuning: the tiles of the hearth hall nearest the hearth they sit on, a different one each day. */
+/** § Tuning: the tiles of the hearth hall nearest the hearth they sit on, another every six hours. */
 export const TRAVELLER_SEATS = 6;

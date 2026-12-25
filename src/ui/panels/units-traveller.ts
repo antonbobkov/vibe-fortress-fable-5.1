@@ -42,6 +42,9 @@ export function travellerLine(ctx: Ctx, who: TravellerView): string {
   return ctx.strings.get(who.phase === 'door' ? 'ui.units.traveller.door' : hungry ? 'ui.units.traveller.hungry' : 'ui.units.traveller.guest', { name: who.name, who: travellerWho(ctx, who.skill, who.civ) });
 }
 
+/** What they may pay with, in the order the page names it. */
+const PAYS = ['tale', 'mark', 'stay'] as const;
+
 /** The page's rows in their groups: who they are; what they take and do; what they may pay with. */
 function travellerRows(ctx: Ctx, who: TravellerView): IdeaRow[][] {
   const s = ctx.strings;
@@ -67,7 +70,7 @@ function travellerRows(ctx: Ctx, who: TravellerView): IdeaRow[][] {
   const skill = (ctx.registry.table<{ id: string; name: string }>('skills').byId(who.skill)?.name ?? who.skill).toLowerCase();
   takes.push({ text: pupil === undefined ? s.get('ui.traveller.sits') : s.get('ui.traveller.teaches', { name: pupil, skill }), tone: 'text' });
   takes.push({ text: s.get('ui.traveller.bare'), tone: who.hungry > 0 ? 'bad' : 'dim' });
-  return [first, takes, [{ text: s.get('ui.traveller.pays', { list: listText(s, who.pays.map((pay) => s.get(`ui.traveller.pay.${pay}`)), 'or') }), tone: 'gold' }]];
+  return [first, takes, [{ text: s.get('ui.traveller.pays', { list: listText(s, PAYS.filter((pay) => who.pays.includes(pay)).map((pay) => s.get(`ui.traveller.pay.${pay}`)), 'or') }), tone: 'gold' }]];
 }
 
 /** The page in the panel's place, the answers under it as buttons. */

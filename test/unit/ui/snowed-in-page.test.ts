@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Command } from '@core/commands';
 import { computeLayout } from '@render/cellbuffer';
+import { creatureActivity } from '@ui/panels/look-activity';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
 import { defaultUiState } from '@ui/ui-state';
 import { HALL_Z, hall, seedOf, travellerOf, wait, type Hall } from '../immigration/snowed-in-hall';
@@ -52,6 +53,7 @@ describe('the traveller in the units panel', () => {
     expect(f.read()).toContain(`${name}, a brewer of the Hillfolk, has a place by the hearth [h].`);
     f.screen.key(press('2'));
     expect(f.read()).toMatch(new RegExp(`${name}.*Guest`));
+    expect(creatureActivity({ readers: h.w.readers, registry: h.w.game.registry, strings }, travellerOf(h.w)!.id)).toBe('Snowed in, a guest of the hall');
     f.screen.key(press('1'));
     f.screen.key(press('h'));
     f.screen.key(press('x'));
