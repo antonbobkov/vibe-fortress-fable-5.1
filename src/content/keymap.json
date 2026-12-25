@@ -631,6 +631,11 @@
   },
   {
     "context": "units_panel",
+    "key": "[f]",
+    "action": "the midwinter feast, while it is offered"
+  },
+  {
+    "context": "units_panel",
     "key": "[g]",
     "action": "all creatures: show one kind / all"
   },
@@ -1423,6 +1428,16 @@
     "context": "inspiration",
     "key": "x",
     "action": "No, or give up a held idea"
+  },
+  {
+    "context": "midwinter",
+    "key": "y",
+    "action": "call the feast"
+  },
+  {
+    "context": "midwinter",
+    "key": "x",
+    "action": "let it go, or call it off"
   },
   {
     "context": "main_menu",

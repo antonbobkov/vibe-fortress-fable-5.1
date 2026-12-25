@@ -1252,7 +1252,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
   // personality-and-thoughts.md § Whims: what the Thane may wish for in a season (10 § The Thane's whim).
   whims: rows({
     id: nonEmptyStr,
-    kind: enumOf(['stock', 'room', 'tier', 'engraved']),
+    kind: enumOf(['stock', 'room', 'tier', 'engraved', 'smoothed']),
     item: opt(ref('items', { allowWords: ['any'] })),
     also: opt(ref('items')),
     material: opt(materialRef),
@@ -1261,6 +1261,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     zone: opt(ref('zoneTypes')),
     thane: opt(bool),
     count: int,
+    winter: opt(enumOf(['first', 'only'])),
     text: nonEmptyStr,
   }),
 

@@ -530,7 +530,7 @@ export function alternativesName(registry: Registry, match: string, n: number, s
 /** A row of the `whims` table as the UI names it (`personality-and-thoughts.md` § Whims). */
 interface WhimRowLike {
   readonly id: string;
-  readonly kind: 'stock' | 'room' | 'tier' | 'engraved';
+  readonly kind: 'stock' | 'room' | 'tier' | 'engraved' | 'smoothed';
   readonly item?: string;
   readonly also?: string;
   readonly material?: string;
@@ -543,7 +543,7 @@ function whimRow(registry: Registry, whimId: string): WhimRowLike | undefined {
   return registry.hasTable('whims') ? registry.table<WhimRowLike>('whims').byId(whimId) : undefined;
 }
 
-/** A whim row's kind (`stock`, `room`, `tier`, `engraved`), or undefined for a row gone from the content. */
+/** A whim row's kind (`stock`, `room`, `tier`, `engraved`, `smoothed`), or undefined for a row gone from the content. */
 export function whimKind(registry: Registry, whimId: string): WhimRowLike['kind'] | undefined {
   return whimRow(registry, whimId)?.kind;
 }
@@ -553,7 +553,7 @@ export function whimKind(registry: Registry, whimId: string): WhimRowLike['kind'
  * and its count of its item ("3 of 20 fine meals in stock", "0 of 20 mead in stock"; "0 of 1 in stock"
  * for any item), a `room` whim by the buildings in place ("0 of 1 in place"), a `tier` whim by the
  * hall's tier against the tier wished for ("Fine now, Grand wished for"), an `engraved` whim by the
- * Thane's bedroom's tiles ("4 of 12 tiles engraved"). `count` is what the whim asks for now (a
+ * Thane's bedroom's tiles ("4 of 12 tiles engraved"), a `smoothed` one by the hearth hall's. `count` is what the whim asks for now (a
  * `tier` whim's tier, an `engraved` whim's tiles), the row's count by default.
  */
 export function whimProgressText(strings: Strings, registry: Registry, whimId: string, have: number, count?: number): string {
@@ -565,7 +565,7 @@ export function whimProgressText(strings: Strings, registry: Registry, whimId: s
     const name = (tier: number): string => strings.get(`ui.room_tier.${tiers.ids().find((id) => tiers.byId(id)?.tier === tier) ?? 'bare'}`);
     return strings.get('ui.whim.tier', { now: name(have), goal: name(count ?? have + 1) });
   }
-  if (row.kind === 'engraved') return strings.get('ui.whim.engraved', { n: have, count: count ?? 0 });
+  if (row.kind === 'engraved' || row.kind === 'smoothed') return strings.get(`ui.whim.${row.kind}`, { n: have, count: count ?? 0 });
   const type = registry.table<NamedRow & { category?: string }>('items').byId(row.item ?? '');
   const material = row.material === undefined ? '' : registry.table<NamedRow>('materials').byId(row.material)?.name ?? row.material;
   const goal = type === undefined ? `${row.count}` : `${row.count} ${materialItemName(material, type, row.count)}`;
@@ -593,6 +593,32 @@ export function whimWhereMade(registry: Registry, whimId: string, strings: Strin
   const buildings = registry.table<NamedRow>('buildings');
   const chosen = byMaker.size > 0 ? byMaker : workshops;
   return workshopList(registry, buildings.ids().filter((id) => chosen.has(id)), strings, readers);
+}
+
+/** How to meet a wish, in few words after its line in the log: " Made at a mason's workshop."; '' when nothing says. */
+export function whimHowText(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet): string {
+  const kind = whimKind(registry, whimId);
+  if (kind === 'tier' || kind === 'engraved' || kind === 'smoothed') return strings.get(`announce.thane_whim_how.${kind}`);
+  const items = whimToPlace(registry, whimId, strings, readers, true);
+  if (items !== '') return strings.get('announce.thane_whim_how.place', { items });
+  const where = whimWhereMade(registry, whimId, strings, readers, whimMaker(registry, whimId, readers) ?? undefined);
+  return where === '' ? '' : strings.get('announce.thane_whim_how.made', { where });
+}
+
+/** What a `room` wish asks for that lies in stock and only needs placing: "1 statue"; '' for none, for a bed made up, and with `all` while a piece of it is still to be made. */
+export function whimToPlace(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet, all = false): string {
+  const row = whimRow(registry, whimId) as (WhimRowLike & { readonly bedding?: string }) | undefined;
+  if (row === undefined || row.kind !== 'room' || row.bedding !== undefined || !readers.has('13')) return '';
+  const items = registry.table('items');
+  const parts: string[] = [];
+  for (const id of [row.item, row.also]) {
+    if (id === undefined || !items.has(id)) continue;
+    const n = readers.of<ItemsReader>('13').countAvailable({ type: items.index(id), ...(row.quality === undefined ? {} : { minQuality: row.quality }),
+      ...(row.material === undefined ? {} : { materialId: registry.table('materials').index(row.material) }) });
+    if (n > 0) parts.push(`${n} ${matchName(registry, id, n, strings)}`);
+    else if (all) return '';
+  }
+  return listText(strings, parts, 'and');
 }
 
 /**

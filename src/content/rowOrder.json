@@ -3910,5 +3910,21 @@
   {
     "table": "milestones",
     "id": "m_bestiary"
+  },
+  {
+    "table": "whims",
+    "id": "whim_smooth_hall"
+  },
+  {
+    "table": "thoughts",
+    "id": "midwinter_great"
+  },
+  {
+    "table": "thoughts",
+    "id": "midwinter_kept"
+  },
+  {
+    "table": "thoughts",
+    "id": "midwinter_poor"
   }
 ]

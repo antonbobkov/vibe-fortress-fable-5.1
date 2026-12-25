@@ -22,7 +22,7 @@ On every `SeasonChanged` (the first evaluation is the change to summer of year 1
 1. If the fortress has no living dwarves, nothing happens (the game is ending).
 2. If a battle is on the map, defer to the next day and re-check daily until clear (immigrants do not walk into a battle). A battle is an active raid or siege, or an ambush that has sprung (18 § Stealth); a hidden ambush, which nobody knows of, defers nothing.
 3. Guaranteed waves: at summer year 1 and autumn year 1, if `population < cap`, a wave of `GUARANTEED_SIZE_MIN..GUARANTEED_SIZE_MAX` arrives. These are "the cousins": their announcement says so.
-4. Otherwise, eligible if all hold: `hallSpirit ≥ IMMIGRATION_SPIRIT_MIN`, unless the hall is below a founding party (`population < KIN_POPULATION`: a hall that has lost its own calls its kin whatever its spirit, so the grief of a lost fight does not shut out the help that would end it); `population < cap`; `wealth ≥ WEALTH_PER_WAVE × wavesSoFar` (each wave asks a little more renown than the last; `wealth` is 13's, the figure Stocks shows: goods the fortress holds and its buildings, so loot carried off the map lowers it); not winter at temper ≥ 2 (the passes are closed). When eligible, a wave arrives with probability `IMMIGRATION_PERMILLE + reputation(mountainhome) × REP_PERMILLE_PER_POINT`. The season's roll is drawn on a stream of its own, `21.roll.<year>.<season>`, seeded from the world seed, the year and the season alone (`seasonRoll`): the first draw of that stream, `int(0, 999)`, brings the wave when it is under the chance. It is never drawn on 21's stream, which plans the waves (§ Composition) and draws a different number of times for a wave of another size, so no earlier wave, skip or deferral moves a later season's roll, and two versions of the code meet the same roll in every season both of them evaluate (T-652). A deferred evaluation rolls its own season's roll on the day it is made.
+4. Otherwise, eligible if all hold: `hallSpirit ≥ IMMIGRATION_SPIRIT_MIN`, unless the hall is below a founding party (`population < KIN_POPULATION`: a hall that has lost its own calls its kin whatever its spirit, so the grief of a lost fight does not shut out the help that would end it); `population < cap`; `wealth ≥ WEALTH_PER_WAVE × wavesSoFar` (each wave asks a little more renown than the last; `wealth` is 13's, the figure Stocks shows: goods the fortress holds and its buildings, so loot carried off the map lowers it); not winter at temper ≥ 2 (the passes are closed). When eligible, a wave arrives with probability `IMMIGRATION_PERMILLE + reputation(mountainhome) × REP_PERMILLE_PER_POINT`, and `FEAST_WORD_PERMILLE` more in the spring after a great midwinter feast (10 § The midwinter feast, `dwarves.feastWord`). The season's roll is drawn on a stream of its own, `21.roll.<year>.<season>`, seeded from the world seed, the year and the season alone (`seasonRoll`): the first draw of that stream, `int(0, 999)`, brings the wave when it is under the chance. It is never drawn on 21's stream, which plans the waves (§ Composition) and draws a different number of times for a wave of another size, so no earlier wave, skip or deferral moves a later season's roll, and two versions of the code meet the same roll in every season both of them evaluate (T-652). A deferred evaluation rolls its own season's roll on the day it is made.
 5. `ImmigrationSkipped { reason }` is emitted when not eligible, so the panel can say why ("hall spirit below 55": the bar is said as its number, since `IMMIGRATION_SPIRIT_MIN` is no mood tier's edge). A skip for spirit also carries `spirit`, the hall spirit rounded down. A skip for wealth also carries `wealth` (the fortress's, rounded) and `need` (`WEALTH_PER_WAVE × wavesSoFar`), which are kept as `lastSkipWealth` until the next skip or wave.
 
 ### Wave size
@@ -34,7 +34,7 @@ size = clamp(IMMIGRANT_BASE, min(WAVE_MAX, cap − population), size)
 
 A wave to a hall below `KIN_POPULATION` is at least the dwarves it lacks of one, `min(KIN_POPULATION − population, cap − population)`.
 
-with `hallSpiritTierIndex` 0..4 for Miserable..Ecstatic and `FINE_INDEX = 2`. A winter wave (temper 0–1) is halved.
+with `hallSpiritTierIndex` 0..4 for Miserable..Ecstatic and `FINE_INDEX = 2`. A winter wave (temper 0–1) is halved. A wave in the spring after a great midwinter feast (10) is `FEAST_WORD_SIZE` larger, still within `WAVE_MAX` and the cap.
 
 ### Composition
 
@@ -49,7 +49,7 @@ with `hallSpiritTierIndex` 0..4 for Miserable..Ecstatic and `FINE_INDEX = 2`. A 
 ### Arrival
 
 - Spawn at `nearestEdgeTo.mountainhome` (the site's `civEdges.mountainhome`, a land edge, 02 § Local map specification), one every `ARRIVAL_INTERVAL_TICKS`, with needs at 30, all labors enabled, no bedroom (14 auto-assigns daily).
-- `ImmigrantsArrived { ids, count, children, guaranteed }` (alert) is emitted once, after the last member of the wave has arrived: "Six dwarves have come to join the hall, two of them children." Everyone gets `immigrants_arrived`.
+- `ImmigrantsArrived { ids, count, children, guaranteed[, feast] }` (`feast`: word of a midwinter feast went round, and the line ends "They had heard of the feast.") (alert) is emitted once, after the last member of the wave has arrived: "Six dwarves have come to join the hall, two of them children." Everyone gets `immigrants_arrived`.
 - New dwarves walk to the hearth hall (or the wagon) and then behave normally. Before each staggered arrival, validate the saved entry as a currently walkable entry tile connected to the hearth hall, or the wagon when there is no hall. Without either anchor, use the lowest-id living resident's tile. An isolated edge floor is not an entry, even if its terrain is otherwise walkable. Keep a valid planned tile; otherwise choose qualifying tiles on the same civilization edge in coordinate order with the ordinary arrival spread, checking every edge tile if no spread candidate qualifies.
 - A wave still arriving stops while a battle is on the map: from `RaidArrived` or `AmbushSprung` until `RaidEnded` leaves no battle, and the rest of it arrives after. An ambush that springs on the wave's first arrivals holds the others at the edge.
 - If that edge has no qualifying entry, keep the same planned wave queued and retry after `ARRIVAL_INTERVAL_TICKS`. Do not spawn at an unreachable fallback or redraw the wave. A season evaluation that occurs while a wave is still pending waits and rechecks daily after that wave finishes. The saved next member and next-arrival tick preserve that wait and its continuation across load; recheck connectivity before spawning each remaining member.
@@ -112,6 +112,8 @@ Panel `population` (population, cap editor, hall spirit, eligibility reasons, la
 | `SPIRIT_SIZE_STEP` | 2 | |
 | `REP_PER_IMMIGRANT` | 25 | *unmeasured* |
 | `WAVE_MAX` | 12 | |
+| `FEAST_WORD_PERMILLE` | 200 | Added to the chance of a wave in the spring after a great midwinter feast (*unmeasured*) |
+| `FEAST_WORD_SIZE` | 2 | Added to that wave's size (*unmeasured*) |
 | `COVERAGE_SKILL` | 5 | *unmeasured* |
 | `UNCOVERED_WEIGHT` | 2 | *unmeasured* |
 | `PEASANT_PERMILLE` | 200 | *unmeasured* |

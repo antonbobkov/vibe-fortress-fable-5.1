@@ -93,7 +93,7 @@ describe('T-626 the Thane\'s whim says how many, by when and how far', () => {
     const log = new AnnouncementLog(strings, w.game.registry);
     log.register(w.game.world.registrations.announcements);
     const line = log.announce({ type: 'WhimSet', thaneId: id, whimId: 'whim_fine_meal' }, w.readers, 1)?.line;
-    expect(line?.text).toMatch(/, Thane, wishes for fine meals for everyone by the end of the season: 3 of 20 fine meals in stock\.$/);
+    expect(line?.text).toMatch(/, Thane, wishes for fine meals for everyone by the end of the season: 3 of 20 fine meals in stock\. Made at a kitchen\.$/);
   });
 });
 

@@ -178,8 +178,8 @@ interface ThoughtDef extends RowBase {
   group: string; trigger: { event: string; where?: Record<string, unknown>; target: string } | { condition: string }; announce: boolean;
 }
 interface WhimDef extends RowBase { // personality-and-thoughts.md § Whims (10 § The Thane's whim)
-  kind: 'stock' | 'room'; item: Id<ItemTypeDef> | 'any'; material?: Id<MaterialDef>; quality?: number; bedding?: 'feather';
-  zone?: Id<ZoneTypeDef>; thane?: boolean; count: number; text: string;
+  kind: 'stock' | 'room' | 'tier' | 'engraved' | 'smoothed'; item?: Id<ItemTypeDef> | 'any'; also?: Id<ItemTypeDef>; material?: Id<MaterialDef>; quality?: number; bedding?: 'feather';
+  zone?: Id<ZoneTypeDef>; thane?: boolean; count: number; winter?: 'first' | 'only'; text: string;
 }
 interface NamesDef { givenA: string[]; givenB: string[]; shared: string[]; hallFirst: string[]; hallSecond: string[];
   fortressPrefix: string[]; fortressSuffix: string[]; needsSpace: string[]; regionFlavor: Record<string, string[]>;

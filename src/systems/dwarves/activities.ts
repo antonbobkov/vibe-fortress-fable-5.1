@@ -595,6 +595,21 @@ export class Activities {
     return true;
   }
 
+  /** § The midwinter feast: sets out for a free seat at a table that nobody else is heading to, else a place in the hearth hall. */
+  startFeastErrand(ctx: TickContext, id: EntityId, b: Brain): boolean {
+    const from = tile(ctx, id);
+    if (from < 0) return false;
+    const taken = new Set(Array.from(this.plans.values(), (p) => p.target));
+    const seats = activityTargets(ctx).dining.map((s) => s.tile).filter((to) => !taken.has(to) && reachable(ctx, from, to) &&
+      !ctx.readers.entities.at(to).some((other) => other !== id && ctx.world.entities.has(other, C.Brain)));
+    const target = seats.length > 0 ? nearest(ctx, from, seats) : this.hallSeat(ctx, id);
+    if (target < 0) return false;
+    this.plans.set(id, plan('comfort', target, { roomTier: roomTier(ctx, target), hall: true, feast: true }));
+    b.behavior = 'need'; b.activity = 'feast';
+    b.targetTile = target;
+    return true;
+  }
+
   /** § Mourning: whether the hearth hall has a place this dwarf can reach. */
   canStartHallErrand(ctx: TickContext, id: EntityId): boolean {
     return this.hallSeat(ctx, id) >= 0;

@@ -986,3 +986,7 @@ Every new row of every table goes at the end of this table, including generated 
 | materials | hound_pelt |
 | items | hound_pelt |
 | milestones | m_bestiary |
+| whims | whim_smooth_hall |
+| thoughts | midwinter_great |
+| thoughts | midwinter_kept |
+| thoughts | midwinter_poor |

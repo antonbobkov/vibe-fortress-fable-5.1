@@ -169,6 +169,9 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | Lightning looks for him | A storm-called weapon or helm draws the storm like ten trolls. Send its bearer out in the rain on purpose, and stand back | 06 § Effects of each state | the `storm_called` row of `artifacts.md` |
 | Will not have it | A shirt of last stand keeps its wearer up for 300 ticks when it should have fallen, and it may bleed to death on its feet | 17 § Bleeding, pain, consciousness | the `last_stand` row of `artifacts.md` |
 | Left behind | An artifact of a hall that fell may lie in its ruin, under its old name and with its old quirk, for the next hall on the site to find | 02 § Ruins | `RUIN_ITEM_VALUABLE_PERMILLE` |
+| The barrels ran dry | A midwinter feast called with too little ale or too few good meals is worse than none, and calling it off costs nothing until the evening | 10 § The midwinter feast | The `midwinter_poor` row |
+| The morning after | A feast with drink enough leaves every adult tipsy till noon, the soldiers off duty too: a raid at dawn meets a slow hall | 10 § The midwinter feast | `FEAST_TIPSY_TICKS` to 0 |
+| As good as last winter's | Two great feasts running: the second is only a good evening, and nobody comes to join for it. Every other winter is the cheap way | 10 § The midwinter feast | The `again` test in `midwinter.ts` |
 
 ## Candidates, not yet planned
 
