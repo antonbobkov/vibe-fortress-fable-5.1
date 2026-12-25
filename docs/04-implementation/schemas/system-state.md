@@ -181,7 +181,7 @@ interface ThreatsState { stateVersion: 1; schedule: [string, { nextTick: Tick; e
 
 interface DefenseState { stateVersion: 1; traps: [EntityId, { kind: string; mode: 'enemies'|'all'|'anyone' /* anyone: a ruin's old trap, no one's (19 § Trap targeting) */; state: 'armed'|'spent'|'jammed'; loaded: EntityId[] }][];
   trapTiles: [TileIndex, EntityId][]; plates: [EntityId, { lastState: boolean; lastEdgeTick: Tick }][]; chains: [EntityId, EntityId][]; retreats?: [EntityId, TileIndex][] /* fixed retreat tiles under a hearth alert; absent when none and in older saves */;
-  fireLine?: TileIndex[] /* the tiles in a hostile shooter's line of fire at the last look, ascending (19 § Hearth alert retreat, the line of fire) */; heavyFire?: TileIndex[] /* those of them under more than RESCUE_MAX_SHOOTERS shooters */ /* both absent when none and in older saves */; rng: RngState }
+  fireLine?: TileIndex[] /* the tiles in a hostile shooter's line of fire or on a great beast's ground at the last look, ascending (19 § Hearth alert retreat, the line of fire) */; heavyFire?: TileIndex[] /* those of them under more than RESCUE_MAX_SHOOTERS shooters */; beastGround?: TileIndex[] /* those of them on the ground a great beast let be keeps (18 § Great beasts) */ /* all absent when none and in older saves */; rng: RngState }
 
 interface TradeState { stateVersion: 1; schedule: Record<Civ, { nextArrivalTick: Tick; banUntilYear: number }>;
   activeCaravan: { partyId: EntityId; civ: Civ; state: 'toDepot'|'waiting'|'unload'|'atDepot'|'stranded' /* its depot is gone (20 § Movement step 4) */|'pack'|'leave'; depotId: EntityId; edgeTile: TileIndex; arrivedTick: Tick; stateSince: Tick;
