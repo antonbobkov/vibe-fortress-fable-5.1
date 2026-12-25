@@ -18,10 +18,12 @@ It is a very good joke the first time. It also means that little else fits in th
 
 ## What to do
 
-- **A.** Leave it and count it among the fun: they mean well.
-- **B.** A number beside each request, "about how many", 1 to 99, and the merchants keep to it roughly.
-- **C.** (my pick) No number: three words in place of the priority, "one or two", "a few", "all you have". Whoever says nothing gets "a few". The fourteen cows then come only to the player who asked for them.
+My pick is A.
+
+- **A. One brings one to three, and now and then somebody gets it gloriously wrong.** An animal or a single thing asked for comes one to three at a time, and goods sold in lots come as one to three lots. What is left of the share goes to the ordinary goods, so the choice stays. Once in a while, about one request in twenty, a trader misreads the order, brings it as now, and says so at the depot: "You did say fourteen?" So the joke is kept and told, and stays rare.
+- **B.** A number beside each request, "about how many", kept to roughly. Exact, and one more thing to set.
+- **C.** Leave it as it is.
 
 ## Done when
 
-The owner has chosen.
+For A: over many caravans a request for a cow brings one to three, but for the rare misreading, which has its line; the rest of the load is as varied as without a request. A test holds both.

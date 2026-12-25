@@ -16,7 +16,7 @@ The gate is wealth alone, 2,000 for each wave so far (`src/systems/immigration/i
 
 ## What to do
 
-My pick is A, at every peril; B can come later.
+My pick is A, at every peril. B can come later.
 
 - **A. Word of a fine room.** The best dining hall, hearth hall and gallery each lower the wealth that the next wave asks: Grand by 500, Royal by 1,500. The Population page says it: "Word of the Grand dining hall: 500 less." The newcomers' line names it: "They had heard of the dining hall."
 - **B. Somebody comes to look.** Once a year a traveller stops for two nights at a hall with a Grand room, eats, looks round, and says one true sentence of what stands there. In a peaceful region there were no guests in two years.
