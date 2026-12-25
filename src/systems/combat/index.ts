@@ -633,13 +633,20 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
   }
 
   /**
-   * § Attack cooldown, the front of a tile: a step on `id`'s way round to a tile beside its target with room to strike.
-   * False for one who has no way, and for one who does not go: a squad on hold, a civilian, a chained animal, one with a launcher.
+   * § Attack cooldown, the front of a tile: a step on `id`'s way round to a tile beside its target with room to strike. A soldier
+   * on hold goes to the tile that closing up has for it, or back to its post. False for one who has no way, and for one who does
+   * not go: a civilian, a chained animal, one with a launcher.
    */
   private stepRound(ctx: TickContext, id: EntityId, from: TileIndex, target: EntityId, to: TileIndex): boolean {
     const entities = ctx.world.entities;
     const soldier = entities.get(id, C.Soldier);
-    if (soldier?.onDuty === true ? soldier.stance === 'hold' : entities.has(id, C.Brain)) return false;
+    if (soldier?.onDuty === true && soldier.stance === 'hold') {
+      const post = this.holdPosts.get(id);
+      if (post === undefined || post === from) return false;
+      ctx.world.services.movement?.walkTo(id, post, 'combat', ctx);
+      return true;
+    }
+    if (soldier?.onDuty !== true && entities.has(id, C.Brain)) return false;
     if ((entities.get(id, C.Tame)?.assignedTo ?? 0) !== 0 || rangeOf(entities, ctx.registry, id) !== undefined) return false;
     const next = this.round.step(ctx, id, from, target, to, (e) => this.targets.targetOf(e), () => moverOf(ctx, id).mover);
     if (next < 0) return false;
