@@ -1,6 +1,8 @@
 # T-1641 — Small lines that crowd out the great ones in the first year
 
-**Source:** [play-test 42](../../reports/audits/2026-12-25-playtest-42.md), finding 6 · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 42](../../../reports/audits/2026-12-25-playtest-42.md), finding 6 · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen, and why
 

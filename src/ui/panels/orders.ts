@@ -105,6 +105,9 @@ export function recipeFound(name: string, needle: string): boolean {
   return needle.includes(' ') ? ` ${words} `.includes(needle) : words.replace(/ /g, '').includes(needle);
 }
 
+/** Letters of a search in Add order before its note may call `hint_ore`: a first letter matches half the list. */
+const ORE_HINT_LETTERS = 3;
+
 /** Words a player types for what no recipe is named for (T-1643), and the outputs or inputs that they mean, by item category. */
 const FILTER_MEANS: Readonly<Record<string, { readonly side: 'outputs' | 'inputs'; readonly under: string }>> = Object.freeze({
   beer: { side: 'outputs', under: 'drink' }, ale: { side: 'outputs', under: 'drink' }, food: { side: 'outputs', under: 'food/meal' },
@@ -583,9 +586,18 @@ export class OrdersPanel {
     const reader = this.reader(ctx);
     if (rank === 0 || reader === null || this.makeable(ctx, recipe)) return '';
     const where = this.picker.fixed ? [this.picker.workshopId] : this.workshopsOfType(ctx, recipe.workshop);
-    const note = chainNote(ctx, recipe, this.runs(ctx, reader, recipe, where[0] as EntityId).reason);
-    if (this.picker.filter !== '' && new RegExp(`\\b${itemName(ctx.registry, s, 'ore')}\\b`).test(note)) this.oreWanted = true;
-    return note;
+    return chainNote(ctx, recipe, this.runs(ctx, reader, recipe, where[0] as EntityId).reason);
+  }
+
+  /** `hint_ore` (24 § Hints): whether a typed search has highlighted a recipe whose note says that ore is needed. */
+  private oreAsked(ctx: PanelContext, recipe: RecipeRow | null | undefined): boolean {
+    if (recipe === null || recipe === undefined || this.picker.filter.trim().length < ORE_HINT_LETTERS) return false;
+    return new RegExp(`\\b${itemName(ctx.registry, ctx.strings, 'ore')}\\b`).test(this.pickerWait(ctx, recipe));
+  }
+
+  /** Kept at each drawing of the picker, for the screen to show the hint after it. */
+  noteOre(ctx: PanelContext, recipe: RecipeRow | null | undefined): void {
+    if (!this.oreWanted && this.oreAsked(ctx, recipe)) this.oreWanted = true;
   }
 
   /**
@@ -1727,6 +1739,7 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
       : panel.whereName(ctx, p.workshopId, recipe), valueCols, 0)] as const));
   const bottom = fields.length + 2 + [...values.values()].reduce((n, lines) => n + lines.length - 1, 0);
   const rows = panel.pickerRows(ctx);
+  panel.noteOre(ctx, recipe);
   // Opened from a workshop, what every `○` recipe listed lacks alike is said once above the list, as the
   // Workshop panel says it; the list from every workshop mixes their inputs and keeps each row's note.
   const reader = panel.reader(ctx);
