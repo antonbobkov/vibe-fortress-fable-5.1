@@ -19,7 +19,7 @@
  * `LE_RUNS=<seed>@<shift>[@<biome>[@<days>]],…` plays them, `LE_JOBS` (default 4) at a time, each in a process of its own:
  * `-f suite=perf -f file=test/perf/loose_ends_probe.test.ts -f perf_env="LE_RUNS=three-years-p2-1@0"`. The figures go to
  * `out/loose-ends.jsonl`. `LE_WALL=<day>` orders a line of `WALL_LINE` walls under the sky near the hearth on that day, at
- * the default priority, for the second question. Not part of `npm test`.
+ * the default priority or `LE_WALL_PRIORITY`, for the second question. Not part of `npm test`.
  */
 
 import { spawn } from 'node:child_process';
@@ -43,6 +43,7 @@ const RUNS = (process.env['LE_RUNS'] ?? '').split(',').filter((x) => x !== '');
 const ONE = process.env['LE_ONE'];
 
 const WALL_DAY = Number(process.env['LE_WALL'] ?? '0');
+const WALL_PRIORITY = Number(process.env['LE_WALL_PRIORITY'] ?? '5');
 const WALL_LINE = 30;
 
 /** The nearest straight run of `WALL_LINE` outdoor tiles to the hearth (or the wagon) that take a wall, ordered as one line. */
@@ -70,7 +71,7 @@ function orderLine(w: TestWorld): number {
       if (t < 0) run = [];
     }
   }
-  for (const origin of best) w.submit({ type: 'PlaceBuilding', buildingType: 'wall', origin, orientation: 0, materialChoice: 0, priority: 5 });
+  for (const origin of best) w.submit({ type: 'PlaceBuilding', buildingType: 'wall', origin, orientation: 0, materialChoice: 0, priority: WALL_PRIORITY });
   return best.length;
 }
 

@@ -74,7 +74,12 @@ export class LooseEndsWatch {
       step.call(this);
       after(from);
     };
-    world.onEvents((events) => { for (const e of events) this.event(e as unknown as Record<string, unknown> & { type: string }); });
+    world.onEvents((events) => {
+      // A sit's talk is told after the sit, in the same batch.
+      const who = new Set(events.filter((e) => e.type === 'Talked').flatMap((e) => [Number(e['a']), Number(e['b'])]));
+      if (who.size > 0) this.talkedNow = { tick: this.w.tick, who };
+      for (const e of events) this.event(e as unknown as Record<string, unknown> & { type: string });
+    });
   }
 
   private get board(): JobsSystem['board'] { return (this.w.game.world.scheduler.byId('11') as JobsSystem).board; }
@@ -208,7 +213,29 @@ export class LooseEndsWatch {
     }
   }
 
-  private band(n: number): string { return n < 7 ? '1-6' : n <= 12 ? '7-12' : n <= 24 ? '13-24' : '25+'; }
+  /** The size of the hall, and whether it has a hearth hall to sit in. */
+  private band(n: number): string {
+    const hall = this.w.readers.of<BuildingsReader>('14').hearthHallTiles().length > 0;
+    return `${n < 7 ? '1-6' : n <= 12 ? '7-12' : n <= 24 ? '13-24' : '25+'}${hall ? '' : ' no hall'}`;
+  }
+
+  /** The hall errands of dwarves with a social want, by band: with a talk by the end of the sit, or alone. */
+  private readonly sits: Record<string, { met: number; alone: number }> = {};
+  private talkedNow = { tick: -1, who: new Set<number>() };
+
+  private sat(id: number): void {
+    const n = this.w.game.world.entities.get(id, C.Needs);
+    if (n === undefined || !this.w.readers.of<BuildingsReader>('14').hearthHallTiles().includes(this.at(id))) return;
+    const met = this.talkedNow.tick === this.w.tick && this.talkedNow.who.has(id);
+    if (!met && n.social < 50) return;
+    const s = (this.sits[this.band(this.dwarves())] ??= { met: 0, alone: 0 });
+    if (met) s.met += 1; else s.alone += 1;
+  }
+
+  private at(id: number): number {
+    const p = this.w.game.world.entities.get(id, C.Position);
+    return p === undefined ? -1 : this.w.map.index(p.x, p.y, p.z);
+  }
 
   private hour(): void {
     const { entities } = this.w.game.world;
@@ -291,6 +318,7 @@ export class LooseEndsWatch {
       const span = this.spans[this.spans.length - 1];
       if (span !== undefined && span.to === 0) span.done += 1;
     } else if (e.type === 'JobCancelled' && e['jobType'] === 'build') this.finish(Number(e['jobId']), `cancelled:${String(e['reason'])}`);
+    else if (e.type === 'Sat') this.sat(Number(e['id']));
     else if (e.type === 'Talked') { const n = this.dwarves(); const s = this.social[this.band(n)]; if (s !== undefined) s.talks += 1; }
     else if (e.type === 'AnimalSpawned') bump(this.arrivals, String(e['species']));
     else if (e.type === 'DrankWater') { this.waterDrunk += 1; this.drunk += 1; }
@@ -324,7 +352,7 @@ export class LooseEndsWatch {
       pop: this.dwarves(),
       build: { ends: this.ends, done: this.doneByType, returns: this.worst.filter((x) => x.log.returns >= 2).length, worstCount: this.worst.length, worst: this.worst.slice(0, 25) },
       line: this.line, spans: this.spans,
-      social: this.social, socialWeeks: this.socialWeeks, lonelyDoing: this.lonelyDoing,
+      social: this.social, socialWeeks: this.socialWeeks, lonelyDoing: this.lonelyDoing, sits: this.sits,
       arrivals: this.arrivals, acts: this.acts, deaths: this.deaths, herds: this.herds, trodden: this.trodden, passages: this.passages, dams: this.dams, crossers: this.crossers,
       daily: this.daily.map((d) => [d.wet, d.dams, d.thirst85, Number(d.ms.toFixed(3)), Number(d.msMax.toFixed(1)), d.cross, d.drink, d.water, d.pop]),
     };
