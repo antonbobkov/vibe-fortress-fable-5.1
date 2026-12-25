@@ -277,6 +277,14 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `cat_left_a_rat` | "Found a rat in the bed. The cat meant well." | +1 | 24 | linear | 1 | comfort | `VerminKilled` with a `gift`: the owner of the cat, whose bed it is |
 | `rats_in_the_larder` | "There are rats in the larder." | −2 | 24 | halflife | 1 | comfort | `MealEaten` while `LARDER_RATS` vermin or more live in the hall (08 § Vermin) |
 | `woken_by_geese` | "The geese woke me. It was the caravan." | −1 | 12 | halflife | 1 | comfort | `SentryCalled` for a stranger: each dwarf asleep within `GEESE_WAKE_RADIUS` of the animal |
+| `saw_another_valley` | "Saw another valley. Ours is better." | +4 | 336 | linear | 1 | comfort | `SortieReturned`: each of the party or the scouts who came home |
+| `went_for_it` | "We went for {item}. We have it." | +5 | 336 | linear | 1 | pride | `SortieReturned` with a good that the order named first: each who came home; `{item}` is the good |
+| `left_one_there` | "We left {name} there." | −6 | 336 | halflife | 1 | loss | `SortieReturned` with one whose body was not brought: each who came home; `{name}` is their names |
+| `counted_them_home` | "They are back. I counted them twice." | +3 | 72 | linear | 1 | none | `SortieReturned` of a party with nobody missing: everyone who stayed |
+| `one_short_at_the_gate` | "They came in at the gate, and I went on counting. My friend was not with them." | −5 | 336 | halflife | 1 | loss | `SortieReturned`: the friends of each who did not come home, alive or dead |
+| `cold_side_of_the_bed` | "The other side of the bed is cold." | −2 | 168 | halflife | 1 | none | `SortieLeft`: the spouse of one who went |
+| `empty_chair` | "There is an empty chair at supper. I know whose." | −2 | 120 | halflife | 1 | none | `SortieLeft`: the friends of those who went, who stayed |
+| `they_are_late` | "They should have been back by now." | −3 | 120 | halflife | 1 | none | `SortieOverdue`: the friends and the spouses of those who went |
 | `kept_awake_by_crickets` | "The crickets sang all night." | −1 | 12 | halflife | 1 | comfort | `Slept` within `CRICKET_RADIUS` of a built cage with a creature that sings in one (08 § Habits, signal) |
 | `warm_in_qiviut` | "Warm, in this cold." | +2 | 12 | halflife | 1 | comfort | `DwarfOutdoorsIn` a cold snap, the dwarf in `qiviut_cloth`, in place of `bitter_cold` |
 

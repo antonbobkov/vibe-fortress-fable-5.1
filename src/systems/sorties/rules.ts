@@ -10,6 +10,7 @@ import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
 import type { ReaderSetLike } from '@core/system';
 import type { EntityId, Tick } from '@core/types';
+import type { AnimalsReader } from '@systems/animals/reader';
 import type { CombatReader } from '@systems/combat/reader';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { DwarvesReader } from '@systems/dwarves/reader';
@@ -19,6 +20,7 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import {
   BEAST_CARRIES,
   CARRY_DWARF,
+  COME_IN_TICKS,
   SCOUTS_MAX,
   SORTIE_DAYS_AT_PLACE,
   SORTIE_DAYS_PER_COST,
@@ -128,9 +130,23 @@ export function choices(hall: SortieHall): SortieChoice {
   };
 }
 
-/** The kind of a party of 18's that is on the map or warned of, for which nobody leaves; undefined for none. */
-export function threatNear(readers: ReaderSetLike): string | undefined {
+/** What 08's heralds tell of: a war party of which the hall knows no more than that. */
+const OMEN = 'omen';
+
+/** The kind of a party of 18's that is on the map or warned of, by a warning or by the ravens, for which nobody leaves; undefined for none. */
+export function threatNear(readers: ReaderSetLike, tick: Tick): string | undefined {
   if (!readers.has('18')) return undefined;
+  const omen = readers.has('08') && readers.of<AnimalsReader>('08').heralded?.(tick) === true;
+  return foesHere(readers) ?? readers.of<ThreatsReader>('18').coming()[0]?.kind ?? (omen ? OMEN : undefined);
+}
+
+/** The kind of a party of 18's that a raiding party would walk into at the edge of the map: one that is there, or is there within `COME_IN_TICKS`. */
+export function foesAtTheEdge(readers: ReaderSetLike, tick: Tick): string | undefined {
+  if (!readers.has('18')) return undefined;
+  return foesHere(readers) ?? readers.of<ThreatsReader>('18').coming().find((c) => c.arrivalTick - tick < COME_IN_TICKS)?.kind;
+}
+
+function foesHere(readers: ReaderSetLike): string | undefined {
   const threats = readers.of<ThreatsReader>('18');
   for (const id of threats.activeParties()) {
     const party = threats.party(id);
@@ -138,7 +154,7 @@ export function threatNear(readers: ReaderSetLike): string | undefined {
     if (party.purpose === 'ambush' && party.ambushSprung !== true) continue;
     return party.purpose;
   }
-  return threats.coming()[0]?.kind;
+  return undefined;
 }
 
 /** Every day of a trip that would fall in winter closes the passes (§ The order, winter). */
@@ -179,7 +195,7 @@ export function checkOrder(hall: SortieHall, order: SortieOrder): SortieCheck {
   if (goes.length < (scouting ? 1 : SORTIE_MIN_FIGHTERS)) refusals.push({ reason: 'too_few', ids: goes });
   const home = adults.filter((id) => !people.includes(id)).length;
   if (home < SORTIE_HOME_FLOOR) refusals.push({ reason: 'home_floor', n: home });
-  const kind = threatNear(readers);
+  const kind = threatNear(readers, hall.tick);
   if (kind !== undefined) refusals.push({ reason: 'threat_near', kind });
 
   const days = tripDays(place?.travel ?? 0);

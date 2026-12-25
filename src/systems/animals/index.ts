@@ -2143,6 +2143,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       verminCount: () => this.infest.living(this.brain).length,
       looseFood: () => this.foraging.looseUnits(this.brain),
       nestBoxes: () => this.readers.has('14') ? this.readers.of<BuildingsReader>('14').byTag(NEST_BOX_TAG).filter((id) => this.readers.of<BuildingsReader>('14').get(id)?.state === 'built') : [],
+      heralded: (now) => Array.from(this.signals.heralded).some((due) => due >= now),
       hives: () => this.hives.ids.slice(),
       hiveFlowers: (id) => (this.hives.ids.includes(id) ? this.hives.flowers(id, this.map) : 0),
       hiveCombs: (id) => this.hives.combsOf(id, (item) => this.entities.alive(item)).length,

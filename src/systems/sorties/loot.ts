@@ -6,15 +6,26 @@
 import { C, type Item } from '@core/components';
 import { entityIndex } from '@core/entities';
 import type { CrossingRow, PocketTaking } from '@core/pocket';
-import type { TickContext } from '@core/system';
+import type { Registry } from '@core/registry';
+import type { ReaderSetLike, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
+import type { ItemFilter } from '@systems/items/search';
 import type { ItemsReader } from '@systems/items/reader';
 import { revived } from './away';
+import type { HeldGood } from './holds';
+
+const EMPTY_CAGE = (registry: Registry): ItemFilter => ({ type: registry.table('items').index('cage'), unoccupied: true });
+
+/** The live animals among some goods, and how many empty cages of the hall's stock would go along for them, one each. */
+export function cagesFor(readers: ReaderSetLike, registry: Registry, goods: readonly HeldGood[] = []): { readonly alive: number; readonly cages: number } {
+  const alive = goods.reduce((sum, g) => (g.what === 'animal' ? sum + g.count : sum), 0);
+  return { alive, cages: alive === 0 ? 0 : Math.min(alive, readers.of<ItemsReader>('13').countAvailable(EMPTY_CAGE(registry))) };
+}
 
 /** Empty cages in the hall's stock, nearest to `from`: at most `n`. */
 export function emptyCages(ctx: TickContext, n: number, from: TileIndex): readonly EntityId[] {
   if (n <= 0) return [];
-  return ctx.readers.of<ItemsReader>('13').findItems({ type: ctx.registry.table('items').index('cage'), unoccupied: true }, n, from).slice(0, n);
+  return ctx.readers.of<ItemsReader>('13').findItems(EMPTY_CAGE(ctx.registry), n, from).slice(0, n);
 }
 
 /** Lay the goods down on `at`, the live ones each in one of `cages`. What there was a cage and a use for, as it is laid down. */

@@ -590,6 +590,38 @@
     "announce": false
   },
   {
+    "id": "cold_side_of_the_bed",
+    "name": "cold side of the bed",
+    "text": "The other side of the bed is cold.",
+    "value": {
+      "formula": "−2"
+    },
+    "hours": 168,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "SortieLeft",
+      "target": ": the spouse of one who went"
+    },
+    "announce": false
+  },
+  {
+    "id": "counted_them_home",
+    "name": "counted them home",
+    "text": "They are back. I counted them twice.",
+    "value": 3,
+    "hours": 72,
+    "decay": "linear",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "SortieReturned",
+      "target": "of a party with nobody missing: everyone who stayed"
+    },
+    "announce": false
+  },
+  {
     "id": "deep_stirred_dread",
     "name": "deep stirred dread",
     "text": "Something below has noticed us.",
@@ -793,6 +825,23 @@
     "trigger": {
       "event": "DraughtDrunk",
       "target": "of a calming draught; half, +4, for one within 7 days of the last"
+    },
+    "announce": false
+  },
+  {
+    "id": "empty_chair",
+    "name": "empty chair",
+    "text": "There is an empty chair at supper. I know whose.",
+    "value": {
+      "formula": "−2"
+    },
+    "hours": 120,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "SortieLeft",
+      "target": ": the friends of those who went, who stayed"
     },
     "announce": false
   },
@@ -1309,6 +1358,23 @@
     "announce": false
   },
   {
+    "id": "left_one_there",
+    "name": "left one there",
+    "text": "We left {name} there.",
+    "value": {
+      "formula": "−6"
+    },
+    "hours": 336,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "loss",
+    "trigger": {
+      "event": "SortieReturned",
+      "target": "with one whose body was not brought: each who came home; {name} is their names"
+    },
+    "announce": false
+  },
+  {
     "id": "legendary",
     "name": "legendary",
     "text": "I have mastered my craft.",
@@ -1574,6 +1640,23 @@
     "announce": false
   },
   {
+    "id": "one_short_at_the_gate",
+    "name": "one short at the gate",
+    "text": "They came in at the gate, and I went on counting. My friend was not with them.",
+    "value": {
+      "formula": "−5"
+    },
+    "hours": 336,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "loss",
+    "trigger": {
+      "event": "SortieReturned",
+      "target": ": the friends of each who did not come home, alive or dead"
+    },
+    "announce": false
+  },
+  {
     "id": "opened_a_grave",
     "name": "opened a grave",
     "text": "Dug into a grave. It was somebody's.",
@@ -1765,6 +1848,21 @@
     "trigger": {
       "event": "LingererSeen",
       "target": "the dwarf, no friend of the dead (10 source); {name} is the dead"
+    },
+    "announce": false
+  },
+  {
+    "id": "saw_another_valley",
+    "name": "saw another valley",
+    "text": "Saw another valley. Ours is better.",
+    "value": 4,
+    "hours": 336,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "SortieReturned",
+      "target": ": each of the party or the scouts who came home"
     },
     "announce": false
   },
@@ -2486,6 +2584,23 @@
     "announce": false
   },
   {
+    "id": "they_are_late",
+    "name": "they are late",
+    "text": "They should have been back by now.",
+    "value": {
+      "formula": "−3"
+    },
+    "hours": 120,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "SortieOverdue",
+      "target": ": the friends and the spouses of those who went"
+    },
+    "announce": false
+  },
+  {
     "id": "they_raised_my_friend",
     "name": "they raised my friend",
     "text": "They got {name} up again. That was not {name}.",
@@ -2690,6 +2805,21 @@
     "trigger": {
       "event": "Slept",
       "target": "with rest reaching 0"
+    },
+    "announce": false
+  },
+  {
+    "id": "went_for_it",
+    "name": "went for it",
+    "text": "We went for {item}. We have it.",
+    "value": 5,
+    "hours": 336,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "SortieReturned",
+      "target": "with a good that the order named first: each who came home; {item} is the good"
     },
     "announce": false
   },
