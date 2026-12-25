@@ -60,6 +60,7 @@ import { drawThreatsPanel, ThreatsPanel } from '../panels/threats';
 import { CivilizationsPanel, drawCivilizationsPanel } from '../panels/civilizations';
 import { DepotPanel, depotGaps, drawDepotPanel } from '../panels/depot';
 import { C, ItemFlag } from '@core/components';
+import { CHARGE_POWDER, powderWayText, TRAP_POWDER } from '../powder-warning';
 import { blockedTiles, mayPart, sealedBy } from '../seal-check';
 import { ShutOutWatch } from '../shut-out';
 import { openHallNews } from '../open-hall';
@@ -70,7 +71,7 @@ import { creatureGone, deathKiller, drawGoneView, itemGone, type GoneState, type
 import { BearerChoice, bearerFootText, drawBearerChoice, isArtifact } from '../panels/look-bearer';
 import { isSlab, SlabNameChoice, slabNameRows, slabState } from '../panels/slab';
 import { drawPastureChoice, moveAllGrazers, PastureChoice, pastureFootText, pastureGrazer } from '../panels/look-pasture';
-import type { ItemsReader } from '@systems/items';
+import type { ItemFilter, ItemsReader } from '@systems/items';
 import { drawLogPanel, drawLogStrip, filterLines, LogView, matchLines, type LogFilter } from '../panels/log';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
 import { markHoverPicture, markStatusRow1, speedText, statusDate, statusFields, statusRight, statusRow1, statusFieldSpacing, statusPanelStrip, statusShort, type Speed } from '../status';
@@ -298,6 +299,9 @@ export function groundBelow(map: MapReader, tile: TileIndex): number | null {
   return null;
 }
 
+/** The powder an order takes from stock, and how many units of it. */
+interface PowderOrder { readonly filter: ItemFilter; readonly count: number }
+
 export class FortressScreen implements Screen {
   readonly id = 'fortress' as const;
   readonly tool = new DesignateTool();
@@ -395,7 +399,9 @@ export class FortressScreen implements Screen {
   private readonly shutOut = new ShutOutWatch();
   /** What the build tool's placement would shut in or out, for the status row; looked at anew when the placement changes, and each `SEAL_PREVIEW_TICKS`. */
   private sealPreview: { key: string; text: string } = { key: '', text: '' };
-  /** The status row shows a {@link sealPreview} in words now. */
+  /** The fire that the powder for a blast trap or a charge under the pointer would pass; kept as {@link sealPreview} is. */
+  private powderPreview: { key: string; text: string } = { key: '', text: '' };
+  /** The status row shows a {@link sealPreview} or a {@link powderPreview} in words now. */
   private sealShown = false;
   private flashUntil = 0;
   private message: { text: string; until: number; alert: boolean } | null = null;
@@ -1910,7 +1916,8 @@ export class FortressScreen implements Screen {
       if (blocked !== null) return stock === '' ? s.get('ui.status.build_blocked', { tool: name, reason: blocked }) : s.get('ui.status.build_blocked_stock', { tool: name, reason: blocked, stock });
       // 14 § Placement: the placement shows what the builder will clear.
       const clears = ghost === null ? '' : this.clearsText(ghost.clears, ghost.fells.length);
-      const tool = [name, ghost === null ? '' : this.wouldSeal(ghost.tiles), clears].filter((part) => part !== '').join(' · ');
+      const powder = ghost === null ? '' : this.powderWay(this.trapPowder(), ghost.tiles[0]);
+      const tool = [name, ghost === null ? '' : this.wouldSeal(ghost.tiles), clears, powder].filter((part) => part !== '').join(' · ');
       if (stock !== '') return s.get('ui.status.build_stock', { tool, stock });
       return s.get(this.build.multi(this.ctx) ? 'ui.status.build_many' : 'ui.status.build', { tool });
     }
@@ -1947,7 +1954,12 @@ export class FortressScreen implements Screen {
         return s.get('ui.status.drag', { tool: name, w, h, n: w * h, priority });
       }
       if (this.tool.kind === 'traffic') return s.get('ui.status.tool_mode', { tool: name, mode: s.get(`ui.tool.traffic.${this.tool.traffic}`) });
-      return s.get('ui.status.tool', { tool: name, priority: priorityWithWord(s, this.tool.priority) });
+      const text = s.get('ui.status.tool', { tool: name, priority: priorityWithWord(s, this.tool.priority) });
+      // 24 § Input model, Powder past a fire: said of the tile under the pointer, where a charge can be laid.
+      const p = this.tool.kind === 'blast' ? this.aimPoint() : null;
+      const at = p === null ? undefined : this.chargeTile(p);
+      const powder = this.powderWay(this.chargePowder(), at);
+      return powder === '' ? text : `${powder} · ${text}`;
     }
     // 24 § Playground: the erase tool, armed or drawing its box.
     if (this.erasing) {
@@ -3180,8 +3192,10 @@ export class FortressScreen implements Screen {
         const row = this.build.current(ctx);
         const sealed = row === undefined ? null : this.sealNotice(text, blockedTiles(row, ghost.tiles));
         if (sealed !== null) text = sealed;
+        const powder = this.powderNotice(this.trapPowder(), ghost.tiles[0]);
+        if (powder !== '') text = `${text} · ${powder}`;
         if (stock !== '') text = `${text} · ${stock}`;
-        this.notice(text, sealed !== null);
+        this.notice(text, sealed !== null || powder !== '');
         this.build.rememberPlacement(ghost.tiles, text);
       }
       this.host.submit(cmd);
@@ -3236,8 +3250,11 @@ export class FortressScreen implements Screen {
     const sealed = row === undefined || n === 0 ? null : this.sealNotice(text, blockedTiles(row, plan.ok));
     if (sealed !== null) text = sealed;
     const stock = this.stockText(0);
+    const passes = n === 0 ? undefined : plan.ok.find((tile) => this.powderWay(this.trapPowder(), tile) !== '');
+    const powder = this.powderNotice(this.trapPowder(), passes);
+    if (powder !== '') text = `${text} · ${powder}`;
     if (stock !== '') text = `${text} · ${stock}`;
-    this.notice(text, sealed !== null);
+    this.notice(text, sealed !== null || powder !== '');
     this.build.rememberPlacement(plan.ok, text);
     for (const c of commands) this.host.submit(c);
     return commands;
@@ -3286,6 +3303,45 @@ export class FortressScreen implements Screen {
     }
     if (this.sealPreview.text !== '') this.sealShown = true;
     return this.sealPreview.text;
+  }
+
+  /** What the build tool's building is loaded with, when it is a blast trap: a keg or a cask. */
+  private trapPowder(): PowderOrder | undefined {
+    return this.build.current(this.ctx)?.tags.includes('trap:blast') === true ? { filter: TRAP_POWDER, count: 1 } : undefined;
+  }
+
+  /** What the blast tool's next charge is packed from, when it is powder. */
+  private chargePowder(): PowderOrder | undefined {
+    const filter = this.tool.kind === 'blast' ? CHARGE_POWDER[this.tool.charge] : undefined;
+    return filter === undefined ? undefined : { filter, count: this.tool.kegs };
+  }
+
+  /** The tile under a point when a charge can be laid on it. */
+  private chargeTile(p: TilePoint): TileIndex | undefined {
+    const map = this.host.readers.map;
+    if (!map.inBounds(p.x, p.y, p.z)) return undefined;
+    const at = map.index(p.x, p.y, p.z);
+    return this.host.precondition(at, Designation.Blast) ? at : undefined;
+  }
+
+  /**
+   * 24 § Input model, Powder past a fire: "The powder will pass the forge at (31,40,z22). It may go
+   * off." of a blast trap or a charge at the tile, in the alert colour; '' when the way passes none.
+   */
+  private powderWay(order: PowderOrder | undefined, site: TileIndex | undefined): string {
+    if (order === undefined || site === undefined) return '';
+    const readers = this.host.readers;
+    const key = `${JSON.stringify(order)}:${site}:${Math.floor(readers.calendar.tick / SEAL_PREVIEW_TICKS)}`;
+    if (key !== this.powderPreview.key) this.powderPreview = { key, text: powderWayText(readers, this.host.registry, this.strings, order.filter, order.count, site) };
+    if (this.powderPreview.text !== '') this.sealShown = true;
+    return this.powderPreview.text;
+  }
+
+  /** {@link powderWay} of an order now given, kept in the log as an alert at its place. */
+  private powderNotice(order: PowderOrder | undefined, site: TileIndex | undefined): string {
+    const text = this.powderWay(order, site);
+    if (text !== '') this.log.append('alert', text, this.host.readers.calendar.tick, site);
+    return text;
   }
 
   /** The key that opens Orders now. */
@@ -3402,6 +3458,9 @@ export class FortressScreen implements Screen {
       this.log.append('note', text, this.host.readers.calendar.tick, overAir);
     }
     if (opens.size > 0) this.notice(barrowNotice(this.strings));
+    const laid = commands.find((c) => c.type === 'Designate' && c['kind'] === 'blast');
+    const powder = laid === undefined ? '' : this.powderNotice(this.chargePowder(), (laid['tiles'] as readonly TileIndex[])[0]);
+    if (powder !== '') this.notice(powder, true);
     this.tool.rememberBox(map, this.tool.name(this.strings), a, b, commands);
     for (const c of commands) this.host.submit(c);
     this.tool.remember(commands);

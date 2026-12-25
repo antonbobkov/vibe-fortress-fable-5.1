@@ -518,6 +518,13 @@ function goodsWords(strings: Strings, n: number): string {
   return n === 1 ? strings.get('announce.goods_one') : strings.get('announce.goods', { n });
 }
 
+/** Whether it is the cold that has laid a raider low: more than half of its pain is frostbite's (17 § Wound creation, Heat and cold). */
+function frozenDown(readers: ReaderSet, m: EntityId): boolean {
+  const wounds = readers.entities.get(m, C.Body)?.parts.flatMap((part) => part.wounds) ?? [];
+  const pain = (type?: string): number => wounds.reduce((sum, w) => sum + (type === undefined || w.type === type ? w.pain : 0), 0);
+  return pain('frost') * 2 > pain();
+}
+
 /**
  * `RaidEnded` by its outcome, with the party's counts: "The goblin raid is over: 6 raiders fled
  * with 14 goods, 3 fell.", "The goblin raid was driven off: 4 raiders fled, 5 fell, 1 caught.",
@@ -532,7 +539,9 @@ export function raidEndedText(strings: Strings, registry: Registry, readers: Rea
   if (party === undefined) return null;
   const said = (key: string, params: Readonly<Record<string, string | number>> = {}): Said => ({ key, text: strings.get(key, params) });
   // One its party left lying senseless has neither fled nor fallen (18 § Party AI, Left behind).
-  const down = party.members.filter((m) => readers.entities.alive(m) && (readers.entities.get(m, C.Creature)?.cagedIn ?? 0) === 0 && readers.entities.get(m, C.Hostile)?.leftBehind !== undefined).length;
+  const left = party.members.filter((m) => readers.entities.alive(m) && (readers.entities.get(m, C.Creature)?.cagedIn ?? 0) === 0 && readers.entities.get(m, C.Hostile)?.leftBehind !== undefined);
+  const down = left.length;
+  const frozen = left.filter((m) => frozenDown(readers, m)).length;
   if (party.purpose === 'thief') return outcome === 'looted' ? null : said(down > 0 ? 'announce.raid_ended.thief_down' : 'announce.raid_ended.thief');
   const total = party.members.length;
   const fled = Math.min(total, party.despawnedCount ?? 0);
@@ -552,7 +561,8 @@ export function raidEndedText(strings: Strings, registry: Registry, readers: Rea
     else parts.push(strings.get(parts.length === 0 ? 'announce.raid_ended.fell_first' : 'announce.raid_ended.fell', { n: fell, who: raiders(fell) }));
   }
   if (caught > 0) parts.push(strings.get(parts.length === 0 ? 'announce.raid_ended.caught_first' : 'announce.raid_ended.caught', { n: caught, who: raiders(caught) }));
-  if (down > 0) parts.push(strings.get(parts.length === 0 ? 'announce.raid_ended.down_first' : 'announce.raid_ended.down', { n: down, who: raiders(down) }));
+  if (frozen > 0) parts.push(strings.get(parts.length === 0 ? 'announce.raid_ended.frozen_first' : 'announce.raid_ended.frozen', { n: frozen, who: raiders(frozen) }));
+  if (down > frozen) parts.push(strings.get(parts.length === 0 ? 'announce.raid_ended.down_first' : 'announce.raid_ended.down', { n: down - frozen, who: raiders(down - frozen) }));
   const key = `announce.raid_ended.${outcome}`;
   if (parts.length === 0 || !strings.has(key)) return null;
   return said(key, { party: partyWords(strings, registry, party), counts: parts.join(', ') });

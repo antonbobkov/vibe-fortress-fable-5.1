@@ -530,7 +530,10 @@ export function detonate(core: TerrainCore, request: BlastSpec, ctx: TickContext
     if (burnableTile(map, t, facts)) ctx.emit({ type: 'TileIgnited', tile: t, dwarfId: 0 });
   }
 
-  ctx.emit({ type: 'Blasted', tile: spec.centre, tiles: tiles.slice(), kegs: spec.strength, cause: spec.cause, byId: spec.byId });
+  // Its carrier by the name taken now: the blast is likely to have killed it.
+  const carrier = spec.carried === undefined ? undefined : ctx.world.entities.get(spec.carried.id, C.Creature);
+  ctx.emit({ type: 'Blasted', tile: spec.centre, tiles: tiles.slice(), kegs: spec.strength, cause: spec.cause, byId: spec.byId,
+    ...(carrier === undefined || spec.carried === undefined ? {} : { carrierId: spec.carried.id, carrierName: carrier.name, carrierSpecies: carrier.species, powder: spec.carried.type }) });
   // § Blasting, the burst rune: each rune spent wakes the Hollow as one worked deepsilver bar does
   // (25 § Deepsilver: one unit of deepsilver's `runePressure`), with the rune's face as its tile.
   if (spec.cause === 'rune') {

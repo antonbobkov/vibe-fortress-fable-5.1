@@ -100,6 +100,8 @@ export interface BlastRequest {
    */
   readonly cause: 'charge' | 'misfire' | 'hostile' | 'fire' | 'rune' | 'jolt' | 'trap';
   readonly byId: EntityId;
+  /** Who carried the powder that went off, and that powder's item type (`fire`, `jolt`); absent when it lay on its own. */
+  readonly carried?: { readonly id: EntityId; readonly type: number };
 }
 
 /** `11 jobs`. The real implementation arrives with T-M1-08 (`src/systems/jobs`). */
