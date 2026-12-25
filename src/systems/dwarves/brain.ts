@@ -823,7 +823,7 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     } else if (b.watchSince === undefined) b.watchSince = ctx.tick;
     // T-1603: who stands by the squad's wounded begins a watch of its own there.
     const stoodSince = standsBySince(ctx, id);
-    if (b.watchSince !== undefined && b.watchSince < stoodSince) b.watchSince = stoodSince;
+    if (stoodSince >= 0 && b.watchSince !== undefined && b.watchSince < stoodSince) b.watchSince = stoodSince;
     // T-1555: by turns, and not while a raid is near: a raider on the stair above is out of sight, and all began their watch with the alert.
     let raidMemo: boolean | undefined;
     const raid = (): boolean => (raidMemo ??= raiderNear(ctx, id));
