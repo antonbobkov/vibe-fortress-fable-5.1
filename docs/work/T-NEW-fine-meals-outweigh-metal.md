@@ -1,4 +1,4 @@
-# T-NEW — Forty orders of turnip supper are worth more than the hall
+# T-NEW — Forty orders of turnip supper are worth nearly as much as the hall
 
 **Source:** [play-test 44](../../reports/audits/2026-12-25-playtest-44.md), finding 7 · **Severity:** to decide · **Size:** S · **Needs:** the owner's word · **Status:** open
 
