@@ -41,7 +41,7 @@
  *
  *   T842_ARENA=1 npx vitest run -c vitest.perf.config.ts test/perf/t842_army_arena.test.ts
  *
- * `T842_N` trials a variant (default 24, seeds `T842_FROM` (0) to N-1), `T842_THREATS` the threats
+ * `T842_N` trials a variant (default 24, `T842_FROM` (0) the first seed), `T842_THREATS` the threats
  * (default `p2-raid,p2-siege,p4-raid,p4-siege`), `T842_ARMIES` the armies.
  */
 import { describe, it } from 'vitest';

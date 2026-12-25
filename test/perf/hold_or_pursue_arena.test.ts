@@ -6,7 +6,7 @@
  *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/hold_or_pursue_arena.test.ts \
  *     -f perf_env="HOP_N=40 HOP_FROM=0 HOP_RAIDS=p2-siege HOP_ARMIES=iron12 HOP_POSTS=behind HOP_CASES=pursue,hold,hold-close"
  *
- * `HOP_POSTS` are the army arena's posts. A case is a stance, then what is changed about it: `-close` no closing up, `-past` closing up goes past the foe too,
+ * `HOP_POSTS` are the army arena's posts. A case is a stance, then what is changed about it: `-close` no closing up, `-past` closing up leaves the squad's posts,
  * `-breach` a squad on hold goes into a broken gate, `-bay` a soldier in Dread never strikes, `-spare` the raid's
  * archers never shoot past their own in a melee, `-cap6` six strike from one tile and `-cap0` all (and nobody goes round), `-round0` nobody goes round, `-round12` within 12 steps, `-help0` a squad on
  * hold never goes to the rescue and `-help12` within 12 tiles, `-one` one squad of twelve in place of
