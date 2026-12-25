@@ -1159,9 +1159,11 @@ export class EmbarkScreen implements Screen {
     this.drawKeys(surface, top + height - keys.length, keys);
   }
 
-  /** The keys line of string `key` as drawn: one row, or two on a grid too narrow for it. */
+  /** The keys line of string `key` as drawn: one row, with what a click does where it has room, or two on a grid too narrow for it. */
   private keysLines(surface: Surface, key: string): string[] {
     const text = this.strings.get(key);
+    const clicked = `${text}  ${this.strings.get(this.tab === 0 ? 'ui.embark.keys.click_skill' : 'ui.embark.keys.click_row')}`;
+    if (drawnCols(surface, clicked) <= surface.cols - 2) return [clicked];
     if (drawnCols(surface, text) <= surface.cols - 2) return [text];
     // Whole entries (two spaces apart) to a row, so a key stays with its words.
     const lines = [''];

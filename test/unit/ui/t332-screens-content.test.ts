@@ -118,7 +118,7 @@ describe('T-332 screens: what each outside screen says', () => {
     expect(r[8]).toMatch(/^Bucket +5 ☼ +\[-\] +2 \[\+\] += +10 +Tools$/);
     // T-533: the hint has two lines above the keys line.
     expect(r[28]).toBe('Hint: two picks and one axe are the minimum for a working start.');
-    expect(r[30]).toBe('[←][→] group  [↑][↓] select  [+][-] count  [0] none  [/] find  [l] loadouts  click a row to add one');
+    expect(r[30]).toBe('[←][→] group  [↑][↓] select  [+][-] count  [0] none  [/] find  [l] loadouts');
   });
 
   it('the Animals tab lists the animals that can come with their price, and the chosen ones with their cost', () => {

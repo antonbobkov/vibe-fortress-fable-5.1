@@ -1,6 +1,8 @@
 # T-1600 — A tunnel into a cavern already seen is not told
 
-**Source:** [play-test 39](../../reports/audits/2026-12-24-playtest-39.md), finding 5 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [play-test 39](../../../reports/audits/2026-12-24-playtest-39.md), finding 5 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

@@ -1,6 +1,8 @@
 # T-1601 — Small lines that mislead, from play-test 39
 
-**Source:** [play-test 39](../../reports/audits/2026-12-24-playtest-39.md), finding 6 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [play-test 39](../../../reports/audits/2026-12-24-playtest-39.md), finding 6 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -16,7 +18,7 @@
 - **A bed for want of cloth.** The order "Bed" waits for "cloth kept for wounds" for a season. "Bed (straw)" is a row beside it, and the waiting line does not name it.
 - **A click buys.** On the embark screen a click on a row to read it adds one of it. The footer names the keys and not the click. I found it by the budget turning red.
 - **"Everything" takes the rot.** The stockpile preset a new player picks first keeps refuse too, indoors. Miasma was in the halls most weeks after.
-- **The magpie takes meals.** The bestiary says that it takes small bright things. Here it carried a fine meal to its nest, and in the three-year halls of [the raid-cost report](../../reports/audits/2026-12-24-raid-cost.md) it mostly took fine and lavish meals. It should take what is small and bright, and leave the dinner.
+- **The magpie takes meals.** The bestiary says that it takes small bright things. Here it carried a fine meal to its nest, and in the three-year halls of [the raid-cost report](../../../reports/audits/2026-12-24-raid-cost.md) it mostly took fine and lavish meals. It should take what is small and bright, and leave the dinner.
 
 ## How to reproduce
 
@@ -40,6 +42,8 @@ Twelve changed as written or nearly; the click on the embark screen is told and 
 - **Resize.** The status row says "drag its whole new shape: what you leave out is given up · [Esc] cancel". What the drag does is the same.
 - **Walls behind the furniture.** The job reads "behind a chest", and in full "A chest stands before it at (12,8). Take it down, and build it again when the wall is done."
 - **A bed.** The waiting line ends "Order Bed (straw) instead, which takes no cloth."
-- **A click buys.** The keys line ends "click a row to add one" ("click a skill to add one" on Dwarves).
+- **A click buys.** The keys line ends "click a row to add one" ("click a skill to add one" on Dwarves) where it has room: at 1920 it has, at 1280 it does not.
 - **"Everything".** Without the refuse, and it takes no rot; Refuse and Corpses are presets of their own, as before. A stockpile set to Everything in an older save keeps its refuse and reads "Custom". The long test scripts, which keep no refuse stockpile, name the refuse beside it, so their fortresses are what they were.
 - **The magpie.** It takes crafts and gems outdoors, and no meals.
+
+**The map that repeats itself** (asked for with these): `out/t-squad-hunt-shots/military-no-arrows.png` shows the map again right of x = 1280. No player gets it. It comes from the screenshot tool, and not from the window's size: a click on a tile moved the view, the map's painter moves its kept picture on its own canvas, and the tool's raster canvas read the pixels it had just written. A browser's canvas is drawn from a copy of itself. The raster canvas now does the same (`src/app/raster-canvas.ts`, test `test/unit/t1601-raster-canvas-onto-itself.test.ts`), and the same command draws the picture whole. In Chrome a window enlarged from 1280 to 1920, paused and at 3x, and a held pan after it, repeat nothing.
