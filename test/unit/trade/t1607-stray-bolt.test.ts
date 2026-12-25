@@ -74,8 +74,11 @@ describe('T-1607 a bolt gone astray into a caravan', () => {
     expect(hit).toMatchObject({ civ: caravan.civ, shooterId: archer, missile: 'bolt' });
     expect(lineOf(w, hit!)).toMatch(/^Ivar's bolt went astray and hit a Hillfolk (merchant|guard)\.$/);
     expect(trade.reader().reputation(caravan.civ)).toBe(before + REP_STRAY_HIT);
+    const bearer = w.spawnCreature('wildwood_bearer', w.index(10, 60, Z), 'trader:wildwood');
+    expect(lineOf(w, { ...hit!, id: bearer })).toBe("Ivar's bolt went astray and hit a Wildwood bearer.");
     w.game.world.entities.destroy(bear);
-    w.step(TICKS_PER_DAY / 2);
+    // Long enough for a guard to strike back, and before the wounded can bleed to death.
+    w.step(50);
     expect(w.events('CaravanAttacked')).toHaveLength(0);
     expect(w.events('CaravanLost')).toHaveLength(0);
     expect(state()?.state).toBe('atDepot');

@@ -25,6 +25,7 @@ import {
   COMBAT_CADENCE,
   COMBAT_PHASE,
   FLEE_BLOOD_PERCENT,
+  GUEST_HOLD_TICKS,
   HELD_SHOT_TILES_PAST,
   REEQUIP_CHECK_DAYS,
 } from './constants';
@@ -402,7 +403,10 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     if (channel && heldSpellKind(ctx, w) !== 'bolt') return target;
     const rayTo = this.rayFrom(ctx, from, launcher.range);
     const held = rayTo(target);
-    if (held !== null && !allyOnLine(ctx, id, held.tile, held.ray)) return target;
+    if (held !== null && !allyOnLine(ctx, id, held.tile, held.ray)) {
+      this.targets.guestHeld.delete(id);
+      return target;
+    }
     // An ally on the line: one draw on the shooter's own stream decides whether it is careless.
     const weigh = held === null ? { drew: false, careless: false } : this.weighShot(ctx, id, w, channel);
     if (weigh.careless) return target;
@@ -410,8 +414,38 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     const other = channel
       ? otherBoltTarget(ctx, id, w, target, isHostile, rayTo)
       : nearestClearTarget(ctx, id, target, launcher.range, isHostile, () => true, rayTo, true);
-    if (other === 0 && weigh.drew) this.holdAim(ctx, id, w);
-    return other;
+    if (other !== 0) {
+      this.targets.guestHeld.delete(id);
+      return other;
+    }
+    if (held !== null && this.guestsLongEnough(ctx, id, target, held)) return target;
+    if (weigh.drew) this.holdAim(ctx, id, w);
+    return 0;
+  }
+
+  /**
+   * § Held shot, guests (T-1607): no foe is safe for long behind a caravan's people. A shooter that has waited
+   * `GUEST_HOLD_TICKS` for guests alone, with nothing else to shoot, sends one shot through at a foe of the hall
+   * or at a beast beside the one it is after, and then waits again. A beast out of reach of anybody it leaves be.
+   */
+  private guestsLongEnough(ctx: TickContext, id: EntityId, target: EntityId, line: { tile: TileIndex; ray: readonly TileIndex[] }): boolean {
+    const held = this.targets.guestHeld;
+    const entities = ctx.world.entities;
+    const a = entities.get(target, C.Position);
+    const b = entities.get(this.targets.targetOf(target), C.Position);
+    const foe = isFactionHostile('fortress', entities.get(target, C.Creature)?.faction ?? '') ||
+      (a !== undefined && b !== undefined && a.z === b.z && Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= 1);
+    if (!foe || allyOn(ctx, id, line.tile, line.ray, false) !== 0) {
+      held.delete(id);
+      return false;
+    }
+    const since = held.get(id);
+    if (since === undefined || since.target !== target) held.set(id, { target, since: ctx.tick });
+    else if (ctx.tick - since.since >= GUEST_HOLD_TICKS) {
+      held.delete(id);
+      return true;
+    }
+    return false;
   }
 
   /**
@@ -1018,6 +1052,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       targets: this.targetManager ? Array.from(this.targetManager.targets.entries()) : [],
       cooldownUntil: this.targetManager ? Array.from(this.targetManager.cooldownUntil.entries()) : [],
       engagements: this.targetManager ? Array.from(this.targetManager.engagements.entries()) : [],
+      ...(this.targetManager?.guestHeld.size ? { guestHeld: Array.from(this.targetManager.guestHeld).sort((a, b) => a[0] - b[0]).map(([id, h]): [EntityId, EntityId, number] => [id, h.target, h.since]) } : {}),
       ...(this.targetManager?.unreachableSince.size ? { unreachableSince: Array.from(this.targetManager.unreachableSince) } : {}),
       ...(this.targetManager?.harmless.size ? { harmless: Array.from(this.targetManager.harmless).sort((a, b) => a[0] - b[0])
         .map(([id, e]): [EntityId, EntityId, number] | [EntityId, EntityId, number, number] => e.struck === e.since ? [id, e.target, e.since] : [id, e.target, e.since, e.struck]) } : {}),
@@ -1042,6 +1077,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       for (const [k, v] of state.targets ?? []) this.targetManager.targets.set(k, v);
       this.targetManager.cooldownUntil.clear();
       for (const [k, v] of state.cooldownUntil ?? []) this.targetManager.cooldownUntil.set(k, v);
+      this.targetManager.guestHeld.clear();
+      for (const [k, target, since] of state.guestHeld ?? []) this.targetManager.guestHeld.set(k, { target, since });
       this.targetManager.engagements.clear();
       for (const [k, v] of state.engagements ?? []) this.targetManager.engagements.set(k, v);
       this.targetManager.unreachableSince.clear();

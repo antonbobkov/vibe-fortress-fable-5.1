@@ -150,7 +150,7 @@ interface MoraleState { stateVersion: 1; hallSpirit: number; hallSpiritTier: Moo
 // floorSleepers, dailyStandingDue, lastHearthTier, dayOffUntil, sunlightSeen and statueSeen: absent in older saves means none, false or 0.
 
 interface CombatState { version: 1 /* the code's name for stateVersion; the save's systems entry carries stateVersion 1 */; alert: Alert; engagements: [EntityId, Tick][]; targets: [EntityId, EntityId][];
-  cooldownUntil: [EntityId, Tick][] /* each creature's next attack tick (16 § Attack cooldown) */; unreachableSince?: [EntityId, Tick][]; threatThrottles?: [EntityId, Tick][];
+  cooldownUntil: [EntityId, Tick][] /* each creature's next attack tick (16 § Attack cooldown) */; guestHeld?: [EntityId, EntityId, Tick][] /* each shooter that waits for a caravan's people on its line, its target and since when (16 § Ranged resolution, Guests); absent: none */; unreachableSince?: [EntityId, Tick][]; threatThrottles?: [EntityId, Tick][];
   harmless?: ([EntityId, EntityId, Tick] | [EntityId, EntityId, Tick, Tick])[] /* each creature with a target, that target, the tick its fight last did harm and, when different, the tick its own blow last did (16 § Targeting; absent: the same); absent: none */;
   sessionEnds?: [EntityId, Tick][] /* 16 § Training: each member whose next session is still to come and the tick it may start, by id; omitted when none, absent in older saves means none (T-1448) */;
   reequipPhase?: number /* 16 § Equipment: the day refresh comes on each DayPassed whose day index plus this is a multiple of REEQUIP_CHECK_DAYS; omitted at 0, absent in older saves means 0 (T-1448) */;

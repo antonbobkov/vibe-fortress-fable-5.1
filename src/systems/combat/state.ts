@@ -10,6 +10,8 @@ export interface CombatStateV1 {
   alert: Alert;
   targets: [EntityId, EntityId][];
   cooldownUntil: [EntityId, Tick][];
+  /** § Held shot, guests: each shooter that waits for guests alone on its line, its target and since when. Absent: none. */
+  guestHeld?: [EntityId, EntityId, Tick][];
   engagements: [EntityId, Tick][];
   /**
    * § Targeting: each creature with a target, that target, the tick its fight last did harm and, when

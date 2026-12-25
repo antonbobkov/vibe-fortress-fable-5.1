@@ -16,6 +16,7 @@ import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { CARELESS_SAFE_SKILL, CARELESS_SHOT_PERCENT } from './constants';
+import { isGuest } from './factions';
 
 /**
  * The percent chance that a shooter at `skill` fires through an ally on its line: `CARELESS_SHOT_PERCENT`
@@ -40,11 +41,25 @@ export function carelessThisTime(rng: RngStream, skill: number): { drew: boolean
 export type RayTo = (target: EntityId) => { tile: TileIndex; ray: readonly TileIndex[] } | null;
 
 /**
- * The first creature of the shooter's own faction (for a fortress shooter, any fortress creature) that
+ * § Held shot, guests (T-1607): a fortress shooter holds for a caravan's people and beasts as for its own, but not
+ * while it is sent against them (its squad has a kill order on one) or the foe it holds is one of them.
+ */
+function sparesGuests(ctx: TickContext, shooterId: EntityId): boolean {
+  const entities = ctx.world.entities;
+  if (isGuest(entities, ctx.world.services.combat?.targetOf(shooterId) ?? 0)) return false;
+  return !entities.with(C.Squad).some((squadId) => {
+    const squad = entities.get(squadId, C.Squad);
+    return squad?.members.includes(shooterId) === true && squad.orders.some((o) => o.kind === 'kill' && isGuest(entities, o.targetId));
+  });
+}
+
+/**
+ * The first creature of the shooter's own faction (for a fortress shooter, any fortress creature, and with
+ * `guests` one of a caravan at its depot: {@link sparesGuests}) that
  * stands on a tile of `ray` other than `targetTile`, which a miss passes over; 0 when there is none.
  * `ray` is 16's projectile ray from the shooter toward the target and a little past it ({@link RayTo}).
  */
-export function allyOn(ctx: TickContext, shooterId: EntityId, targetTile: TileIndex, ray: readonly TileIndex[]): EntityId {
+export function allyOn(ctx: TickContext, shooterId: EntityId, targetTile: TileIndex, ray: readonly TileIndex[], guests = true): EntityId {
   const entities = ctx.world.entities;
   const faction = entities.get(shooterId, C.Creature)?.faction;
   if (faction === undefined) return 0;
@@ -53,6 +68,7 @@ export function allyOn(ctx: TickContext, shooterId: EntityId, targetTile: TileIn
     for (const id of ctx.readers.spatial.at(tile)) {
       if (id === shooterId || isBodiless(entities, id)) continue;
       if (entities.get(id, C.Creature)?.faction === faction) return id;
+      if (guests && faction === 'fortress' && isGuest(entities, id) && sparesGuests(ctx, shooterId)) return id;
     }
   }
   return 0;
