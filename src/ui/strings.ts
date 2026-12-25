@@ -1648,9 +1648,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.stocks.stacks_quality': '{quality} · {stacks}',
   // A stack row of a type with quality: its tier before its material, as Look's item view words the tier ("fine steel ×1").
   'ui.stocks.quality_name': '{quality} {name}',
-  // 19 § Caged creatures: a full cage by who sits in it: "steel: goblin captain with Gnashpick, a steel breastplate".
-  'ui.stocks.caged': '{cage}: {creature}',
-  'ui.stocks.caged_with': '{cage}: {creature} with {artifact}',
+  // 19 § Caged creatures: a full cage by who sits in it: "goblin captain with Gnashpick, a steel breastplate (steel)".
+  'ui.stocks.caged': '{creature} ({cage})',
+  'ui.stocks.caged_with': '{creature} with {artifact} ({cage})',
   // The selected row's units that a build or an order cannot have now, and why.
   'ui.stocks.usable': 'Usable {usable} of {n}: {reasons}',
   'ui.stocks.why.depot': '{n} at the depot',

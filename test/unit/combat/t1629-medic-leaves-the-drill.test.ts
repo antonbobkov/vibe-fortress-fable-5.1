@@ -8,6 +8,9 @@ import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { EntityId } from '@core/types';
 import type { CombatReader } from '@systems/combat';
+import type { PanelContext } from '@ui/panels/context';
+import { squadStatus } from '@ui/panels/military';
+import { strings } from '../ui/ui-fixture';
 import { TestWorld } from '../../scenarios/test-world';
 
 function yard(seed: string, mode: 'train' | 'active', civilian = false) {
@@ -36,6 +39,9 @@ function yard(seed: string, mode: 'train' | 'active', civilian = false) {
 describe('T-1629 a medic leaves the drill for a patient', () => {
   it('on Train she bandages him while her comrade drills on, and is back on duty when it is done', () => {
     const a = yard('t1629-train', 'train');
+    a.w.until(() => !a.combat.onDuty(a.medic), 200);
+    const ctx = { readers: a.w.readers, registry: a.w.game.registry, strings } as unknown as PanelContext;
+    expect(squadStatus(ctx, a.combat.squads()[0]!)?.text).toContain('1 with the wounded');
     a.w.until(a.dressed, TICKS_PER_DAY / 2);
     expect(a.dressed()).toBe(true);
     expect(a.combat.onDuty(a.mate)).toBe(true);

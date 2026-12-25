@@ -12,8 +12,10 @@ import { AnnouncementLog } from '@ui/announcements';
 import { BuildTool } from '@ui/panels/build';
 import { BuildingPanel } from '@ui/panels/building';
 import type { PanelContext } from '@ui/panels/context';
+import { StocksPanel } from '@ui/panels/stocks';
 import { artifactsAmong } from '@ui/panels/look-bearer';
 import { spentTraps } from '@ui/spent-traps';
+import type { TreeNode } from '@ui/widgets';
 import { TestWorld } from '../../scenarios/test-world';
 import { press, strings } from './ui-fixture';
 
@@ -50,6 +52,11 @@ describe('T-1631 after the cage trap', () => {
     log.announce(event, w.readers, w.tick);
     expect(log.lines[0]?.text).toContain('The cage trap has caught a goblin captain, who still has Mirebrow, an iron mace: place the cage in the hall');
     expect(artifactsAmong(ctx.readers, [cage])).toEqual([mace]);
+    // The Stocks row, from which it would go to the depot, says who is in it and with what.
+    const stocks = new StocksPanel();
+    stocks.filter.value = 'captain';
+    const names = (nodes: readonly TreeNode[]): string[] => nodes.flatMap((n) => [n.name, ...names(n.children)]);
+    expect(names(stocks.visibleForest(ctx))).toContain('goblin captain with Mirebrow, an iron mace (iron) ×1');
   });
 
   it('the Build menu names who sits in the cages, and the chosen cage is the one that is built', () => {
