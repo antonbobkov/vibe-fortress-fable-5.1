@@ -175,7 +175,7 @@ function restoreRows(game: HeadlessGame, party: PocketParty): void {
 
 // ---------- the ground ----------
 
-/** The ground of an input. The stockade is hand-made, varied by its seed: T-1657 puts the holds' shape here. */
+/** The ground of an input. The stockade is hand-made, varied by its seed: T-1658 puts the holds' shape here. */
 export function buildGround(ground: PocketInput['ground'], registry: Registry): Ground {
   if (ground.kind === 'cave') return caveGround(ground, registry);
   if (ground.kind === 'camp') return campGround(ground, registry);
