@@ -11,7 +11,7 @@ import { POWDER_KEG_ITEM, type IntendedDrop, type TerrainCore } from './api';
 import type { BlastDirection } from '@core/system';
 import { vaultCarving, type VaultArtClass } from './generate/vault-artifacts';
 import type { MaterialClass } from './rules/transitions';
-import type { BarrowState, DesignationEntry, MereState } from './state';
+import type { BarrowState, DesignationEntry, Engraving, MereState } from './state';
 
 /** `03` § Discovery: "the material is shown as 'unknown rock'". */
 export const UNKNOWN_ROCK = 'unknown rock';
@@ -31,7 +31,7 @@ export interface TileInspection {
   readonly smoothed: boolean;
   readonly engraved: boolean;
   readonly designation: { kind: Designation; priority: Priority } | null;
-  readonly engraving: { quality: number; engraverId: EntityId; motif: number } | null;
+  readonly engraving: Engraving | null;
   readonly forbidden: boolean;
   readonly restricted: boolean;
 }
@@ -40,7 +40,7 @@ export interface TerrainReader {
   designationAt(i: TileIndex): { kind: Designation; priority: Priority } | null;
   /** A fresh array in tile order. */
   designations(): DesignationEntry[];
-  engravingAt(i: TileIndex): { quality: number; engraverId: EntityId; motif: number } | null;
+  engravingAt(i: TileIndex): Engraving | null;
   surfaceZ(x: number, y: number): number;
   isSupported(i: TileIndex): boolean;
   /** `n` is 1, 2 or 3. */
@@ -148,7 +148,7 @@ export function makeReader(
     if (map.hasFlag(i, TileFlag.Constructed)) return 'constructed';
     return facts.classOf(map.materialAt(i));
   };
-  const engravingAt = (i: TileIndex): { quality: number; engraverId: EntityId; motif: number } | null => {
+  const engravingAt = (i: TileIndex): Engraving | null => {
     const e = core.engravings.get(i);
     return e === undefined ? null : { ...e };
   };

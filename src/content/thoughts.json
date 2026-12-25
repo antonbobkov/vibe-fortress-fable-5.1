@@ -1820,6 +1820,21 @@
     "announce": false
   },
   {
+    "id": "saw_it_carved",
+    "name": "saw it carved",
+    "text": "Passed a carving of it. I was there. It was louder.",
+    "value": 2,
+    "hours": 36,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "CarvingSeen",
+      "target": "of a moment the dwarf lived through ([03](../02-systems/03-terrain-and-mining.md) § Engravings)"
+    },
+    "announce": false
+  },
+  {
     "id": "saw_masterwork",
     "name": "saw masterwork",
     "text": "Saw a masterwork.",
@@ -1850,6 +1865,21 @@
     "announce": false
   },
   {
+    "id": "saw_myself_carved",
+    "name": "saw myself carved",
+    "text": "They have carved me. The nose is wrong.",
+    "value": 3,
+    "hours": 72,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "CarvingSeen",
+      "target": "of the dwarf itself"
+    },
+    "announce": false
+  },
+  {
     "id": "saw_sunlight",
     "name": "saw sunlight",
     "text": "Saw the sky again.",
@@ -1860,6 +1890,21 @@
     "group": "comfort",
     "trigger": {
       "condition": "first outdoor tile after 7+ days underground"
+    },
+    "announce": false
+  },
+  {
+    "id": "saw_the_dead_carved",
+    "name": "saw the dead carved",
+    "text": "Stopped at {name}, in the stone.",
+    "value": 1,
+    "hours": 48,
+    "decay": "linear",
+    "cap": 1,
+    "group": "loss",
+    "trigger": {
+      "event": "CarvingSeen",
+      "target": "of one of the hall's dead, the dwarf passing ([03](../02-systems/03-terrain-and-mining.md) § Engravings)"
     },
     "announce": false
   },

@@ -161,6 +161,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ZoneChanged` | `zoneId, zoneType, change, tiles[]` | 14 | 07, 08, 09, 13, 16, 17 |
 | `RoomQualityChanged` | `zoneId, tier` | 14 | 15, 10 (thane), ui |
 | `RoomAssigned` | `zoneId, dwarfId[, beds]` | 14 (`beds`: the room's built beds, when the daily assignment gave it) | 10, ui |
+| `CarvingSeen` | `id, tile, scene, who, own` | 24's journal (03 § Engravings: a dwarf passed a carving that means something to it; `scene`: its kind; `who`: whom it shows, or empty; `own`: itself) | 15 |
 | `HearthLit` | `id` | 14 | 10, 15, 24 (milestone), ui |
 | `DoorBroken` | `id, tile, material, by` (`ram`, `engine` or `breaker`) | 14 | 18, 24 (hint), ui |
 | `WallBroken` | `id, tile, material[, by]` (`engine` for a catapult's stone; absent for a ram) | 14 | 18, ui |

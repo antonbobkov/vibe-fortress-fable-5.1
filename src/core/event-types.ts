@@ -178,6 +178,7 @@ export const EVENT_TYPES = [
   'RoomQualityChanged',
   'RoomAssigned',
   'HearthLit',
+  'HearthMoved',
   'DoorBroken',
   'WallBroken',
   'FortressShutOut',
@@ -343,6 +344,7 @@ export const EVENT_TYPES = [
   'VerminKilled',
   'BestiaryEntry',
   'PlaceLearned',
+  'CarvingSeen',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -523,6 +525,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   RoomQualityChanged: "zoneId, tier",
   RoomAssigned: "zoneId, dwarfId[, beds]",
   HearthLit: "id",
+  HearthMoved: "id, fromId, dwarfId, tile, came",
   DoorBroken: "id, tile, material, by (ram, engine or breaker)",
   WallBroken: "id, tile, material[, by] (engine for a catapult's stone; absent for a ram)",
   FortressShutOut: "id, doors[], tile",
@@ -688,6 +691,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   VerminKilled: "species, by[, gift]",
   BestiaryEntry: "species, what[, whole]",
   PlaceLearned: "place, kind, known, from[, civ]",
+  CarvingSeen: "id, tile, scene, who, own",
 });
 
 const EVENT_TYPE_SET: ReadonlySet<string> = new Set<string>(EVENT_TYPES);

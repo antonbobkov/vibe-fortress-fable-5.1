@@ -192,6 +192,10 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     // 25 § Summons, The risen: a dead dwarf of ours put to rest is no enemy struck down.
     case 'killed_hostile': return event['hostile'] === true && !risenDwarf(event, registry);
     case 'put_to_rest': return risenDwarf(event, registry);
+    // 03 § Engravings: a carving of itself, of one of the dead, or of what it lived through.
+    case 'saw_myself_carved': return event['own'] === true;
+    case 'saw_the_dead_carved': return event['own'] !== true && ['death', 'death_by'].includes(s(event, 'scene'));
+    case 'saw_it_carved': return event['own'] !== true && !['death', 'death_by'].includes(s(event, 'scene'));
     // 16 § Ranged resolution, A missile gone astray: one of ours hit, and one killed.
     case 'shot_one_of_ours': return event['aimedAt'] !== undefined && s(event, 'outcome') === 'hit' && n(event, 'amount') > 0;
     case 'killed_one_of_ours': return s(event, 'mistake') !== '' && n(event, 'victimSpecies') === registry.table('creatures').index('dwarf');
@@ -298,6 +302,7 @@ export function thoughtDetail(def: ThoughtDef, event: GameEvent, ctx: TickContex
   if (def.id === 'made_artifact') return s(event, 'name');
   if (def.id === 'killed_one_of_ours' || def.id === 'put_to_rest') return s(event, 'victimName');
   if (def.id === 'sat_with_the_dead' || def.id === 'the_captain_rests' || def.id === 'they_raised_my_friend' || def.id === 'friend_is_still') return s(event, 'name');
+  if (def.id === 'saw_the_dead_carved') return s(event, 'who');
   if (NAMES_THE_DEAD.includes(def.id) || def.id === 'artifact_lost') return s(event, 'name');
   // 18 § Great beasts: every thought of one names it.
   if (event.type === 'BeastSeen' || event.type === 'BeastLeft') return ctx.registry.table<{ id: string; name: string }>('creatures').byId(s(event, 'species'))?.name ?? '';

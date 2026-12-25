@@ -14,6 +14,7 @@ import type { MereBody } from './generate/mere';
 import type { VaultContent, VaultKind } from './generate/vaults';
 import type { BlastDirection } from '@core/system';
 import type { BlastCharge } from './api';
+import type { Scene } from './rules/carving';
 
 export interface DesignationEntry {
   tile: TileIndex;
@@ -26,7 +27,12 @@ export interface DesignationEntry {
 export interface Engraving {
   quality: Quality;
   engraverId: EntityId;
+  /** Which wording of its scene's kind tells it, from 1; 0 with no scene. */
   motif: number;
+  /** What it shows (§ Engravings); absent: carved before engravings showed anything. */
+  scene?: Scene;
+  /** Its carver's name, kept for when the carver is gone; absent with no scene. */
+  by?: string;
 }
 
 /** Deferred terrain notifications and relighting, flushed at the normal tick boundary. */

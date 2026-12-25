@@ -19,6 +19,13 @@ export const CHANNEL_BASE_TICKS = 80;
 export const STEP_OFF_LOOK = 200;
 export const SMOOTH_BASE_TICKS = 120;
 export const ENGRAVE_BASE_TICKS = 300;
+/** § Engravings: every so many-th engraving shows a small thing of any hall. */
+export const CARVING_SMALL_EVERY = 4;
+/** § Engravings: how often one moment of the hall is carved, and the engravings of a hall for each time more. */
+export const CARVING_MOMENT_TIMES = 3;
+export const CARVING_MORE_PER = 150;
+/** § Engravings: the tiles about a carving in which its moment is not carved again. */
+export const CARVING_NEAR = 6;
 export const CHOP_BASE_TICKS = 90;
 export const GATHER_BASE_TICKS = 40;
 /** Per skill level; level 20 works at 100/(100+160) of base time. */

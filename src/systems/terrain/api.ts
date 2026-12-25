@@ -24,7 +24,7 @@ import type { VaultContent } from './generate/vaults';
 import { computeLitLevel, GLASS, nextLight, SKY } from './generate/light';
 import type { TerrainFacts } from './facts';
 import { constructionItem, floorUnderConstruction, iceDesignationHolds, isStructuralKind, isSupportKind, precondition } from './rules/transitions';
-import { sortedIndexOf, sortedInsert, sortedRemove, type BarrowState, type MereState, type PendingTerrain, type VaultState } from './state';
+import { sortedIndexOf, sortedInsert, sortedRemove, type BarrowState, type Engraving, type MereState, type PendingTerrain, type VaultState } from './state';
 
 /** The cavern bands of `constants.md`, index 1-3. */
 export const CAVERN_BANDS: readonly (readonly [number, number])[] = [
@@ -114,7 +114,7 @@ export class TerrainCore implements TerrainApi {
   readonly host: TerrainHost;
   /** Tiles with a designation, ascending: the iteration source (`03` § State). */
   readonly designated: number[] = [];
-  readonly engravings = new Map<TileIndex, { quality: number; engraverId: EntityId; motif: number }>();
+  readonly engravings = new Map<TileIndex, Engraving>();
   readonly forbidden: number[] = [];
   readonly cavernBreached: [boolean, boolean, boolean] = [false, false, false];
   /**

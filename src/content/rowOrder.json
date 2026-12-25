@@ -3958,5 +3958,17 @@
   {
     "table": "hints",
     "id": "hint_ore"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_the_dead_carved"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_it_carved"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_myself_carved"
   }
 ]

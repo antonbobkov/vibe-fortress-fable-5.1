@@ -70,7 +70,7 @@ The generator runs synchronously with progress callbacks after each stage; budge
 | `stairs_updown` | `wall`, not `constructed`, or a `floor` that holds no building, or a `stairs_up` or `stairs_down` that is not `constructed` (re-carved to lead both ways) | `stairs_updown` | As dig from a `wall`; none otherwise |
 | `ramp` | `wall`, not `constructed`, with an `open` tile above, or a `floor` that holds no building | `ramp`; the tile above becomes `open` if it was `floor` | As dig |
 | `smooth` | natural `wall` or `floor` of stone, or of wardstone (§ Sealed vaults) | sets `smoothed` | None |
-| `engrave` | `smoothed` tile | sets `engraved`; quality from the economy `rollQuality(engraving skill)` using 03's stream, with motif 0, is stored in a side table | None |
+| `engrave` | `smoothed` tile | sets `engraved`; quality from the economy `rollQuality(engraving skill)` using 03's stream, with what it shows (§ Engravings), is stored in a side table | None |
 | `remove` | `constructed` tile | the construction's material returns as an item; the tile becomes a `floor` of the wall under it, natural or built, where there is one, else `open` (below) | The block, log or bar used |
 | `chop` | `tree` or `sapling` | `floor` (grass if soil); logs by species size for a tree | A tree: 1–4 logs; a sapling: none |
 | `gather` | `shrub` | shrub stays; regrowth timer set (07) | The shrub's product, and its second product if its row has one (09 § Gathering) |
@@ -107,6 +107,17 @@ Nothing is cut under a building: no stairs, no channel and no ramp. A `floor` th
 - A vein is the face-connected set of tiles of one mineral material, searched with a 4,096-tile bound and keyed by its lowest tile index. Dug tiles retain material, so digging preserves the identity. Only the first mined tile whose key is absent from `veinsFound` emits `VeinFound`.
 - A player `CancelJob` clears its designation so it cannot recreate the job. Removing or changing a designation cancels its job with `target_invalid`.
 - Deepsilver: each deepsilver tile dug emits `DeepsilverMined { tile }` (18 raises Deep pressure). Before the first deepsilver designation is applied, the UI shows a one-time confirmation (24) explaining the consequence.
+
+### Engravings
+
+An engraving shows something, and Look and the hover line say it in one sentence with its carver (24 § Inspection): "Runa Ashmark carved nine goblins before a shut wall. They look cross." The picture on the map is the same for all.
+
+- **What.** One of the hall's moments (24 § The hall's moments), or a small thing of any hall: a mushroom, a beard, a cat asleep on a map. Every `CARVING_SMALL_EVERY`-th engraving of the hall is a small thing, and so is every one for which no moment is left.
+- **Which moment.** One moment is carved `CARVING_MOMENT_TIMES` times, once more for every `CARVING_MORE_PER` engravings in the hall, and never twice within `CARVING_NEAR` tiles of a level. Of those left, the least carved comes first; then a kind not seen near and little seen in the hall; then the great ones (raids, the dead, caverns, feasts, beasts, the hearth carried) and the carver's own. No random number is drawn.
+- **In which words.** A kind of moment has several wordings, and each new carving of the kind takes the next (`motif`), so that a room reads as a row of different scenes; the small things are 61, and none comes twice before all have come. A carver who is in the picture has a wording of its own.
+- **Quality.** Every masterwork has a word more, and a fifth of those of the lowest quality.
+- **Kept whole.** The engraving keeps the moment and its carver's name: it says the same when the journal has let the moment go and the carver is dead. One carved before engravings showed anything shows a small thing, chosen by its tile so that neighbours differ.
+- **Who passes.** A dwarf who steps onto an engraved floor, or beside an engraved wall, has a thought once in `CARVING_THOUGHT_DAYS` days (`CarvingSeen`, 15): of a moment it lived through (`saw_it_carved`), of one of the dead (`saw_the_dead_carved`) or of itself (`saw_myself_carved`). A small thing and its own work give none.
 
 ### Ice harvesting
 
@@ -225,7 +236,7 @@ A `black_mere` map has a second lake, laid in stage 2d: water like any other, th
 ## State
 
 - `designations: SortedList<{ tile, kind, priority }>` mirrored in the `designation` grid; the list is the iteration source.
-- `engravings: Map<TileIndex, { quality, engraverId, motifId }>`.
+- `engravings: Map<TileIndex, { quality, engraverId, motif, scene, by }>`: the wording, the moment it shows and the carver's name (§ Engravings); `scene` and `by` are absent for one carved before engravings showed anything.
 - `forbiddenTiles: Set<TileIndex>` (sorted array).
 - `cavernBreached: [boolean, boolean, boolean]`.
 - `cavernWatch: [cavern, tile, tile][]`: each breached cavern no walker could enter yet, its dug tile and its floor tile (§ Discovery); absent in older saves and while empty, so a cavern breached in an older save is open.
@@ -332,6 +343,10 @@ Job producer `terrain` (designation jobs); overlay `designations`; inspector sec
 | `STEP_OFF_LOOK` | 200 | Tiles a channeller's step-off counts on a neighbour's walk before it leads on; the walk is a few hundred tile visits once a channel, and a nook that holds more is not told from the halls (*unmeasured*) |
 | `SMOOTH_BASE_TICKS` | 120 | Measured: 368 tiles smoothed in the first year of the economy fixture, 115 ticks normalised to skill 0 ([work pace](../../reports/audits/2026-10-18-work-pace.md)) |
 | `ENGRAVE_BASE_TICKS` | 300 | *unmeasured* |
+| `CARVING_SMALL_EVERY` | 4 | Every so many-th engraving shows a small thing (§ Engravings) |
+| `CARVING_MOMENT_TIMES` | 3 | How often one moment of the hall is carved (§ Engravings) |
+| `CARVING_MORE_PER` | 150 | The engravings of a hall for each time more (§ Engravings) |
+| `CARVING_NEAR` | 6 | The tiles about a carving in which its moment is not carved again (§ Engravings) |
 | `CHOP_BASE_TICKS` | 90 | Scaled by the tree's wood, `× max(100, hardness) / 100`: every wood but ironwood (200) at the base. Measured in play: 113 ticks normalised to skill 0 at a mean productivity of 88%, a tenth over what the formula gives, the pauses of needs included ([work pace](../../reports/audits/2026-10-18-work-pace.md)) |
 | `ICE_HARVEST_TICKS` | 80 | The work of cutting one ice block, skill-scaled as digging (*unmeasured*) |
 | `ICE_RECUT_DAYS` | 3 | Days before a cut tile of frozen water can be designated again (*unmeasured*) |
