@@ -6,6 +6,8 @@ import { TICKS_PER_DAY } from '@core/constants';
 import type { EntityId } from '@core/types';
 import type { JobsReader } from '@systems/jobs';
 import type { TradeSystem } from '@systems/trade';
+import { CARAVAN_STAY_DAYS } from '@systems/trade/constants';
+import { AnnouncementLog } from '@ui/announcements';
 import { tradeWait } from '@ui/messages';
 import { TestWorld } from '../../scenarios/test-world';
 import { strings } from '../ui/ui-fixture';
@@ -34,7 +36,7 @@ function atDepot(seed: string) {
   const says = (): string | null => tradeWait({ readers: w.readers, registry: w.game.registry, strings }, depot);
   const job = () => w.readers.of<JobsReader>('11').byKey(`trade:${depot}`);
   const down = `No trade yet, the ${strings.get(`ui.civ.name.${caravan.civ}`)} merchants lie unconscious: Thurid Ironhand, the Broker, goes when one wakes. [t] again forgets it.`;
-  return { w, trade: trade.reader(), merchants: caravan.merchants, step, stun, open, says, job, down };
+  return { w, trade: trade.reader(), merchants: caravan.merchants, civ: caravan.civ, step, stun, open, says, job, down };
 }
 
 describe('a trade with the merchants down', () => {
@@ -83,5 +85,20 @@ describe('a trade with the merchants down', () => {
     s.step(600);
     expect(s.trade.sessionOpen()).toBe(false);
     expect(s.job()).toBeUndefined();
+  }, 60_000);
+
+  it('T-NEW they sleep out the stay: the alert of the day before does not offer [t], and the leaving says the trade was missed', () => {
+    const s = atDepot('merchant-sleeps-on');
+    const log = new AnnouncementLog(strings, s.w.game.registry);
+    log.register(s.w.game.world.registrations.announcements);
+    const line = (type: 'CaravanLeaving' | 'TradeMissed'): (string | undefined)[] => s.w.events(type).map((e) => log.announce(e, s.w.readers, s.w.tick)?.line.text);
+    const civ = strings.get(`ui.civ.name.${s.civ}`);
+    s.stun(s.merchants, CARAVAN_STAY_DAYS * TICKS_PER_DAY);
+    s.open();
+    s.step(CARAVAN_STAY_DAYS * TICKS_PER_DAY, () => s.trade.activeCaravan()?.state !== 'atDepot');
+    expect(line('CaravanLeaving')).toEqual([`The ${civ} caravan leaves tomorrow, and its merchants lie unconscious: no trade unless one wakes before then.`]);
+    expect(line('TradeMissed')).toEqual([`The ${civ} caravan is leaving without trading. Its merchants lay unconscious, and none woke in time.`]);
+    // The request is over with the stay: nothing goes on saying that the trader waits.
+    expect(s.says()).toBeNull();
   }, 60_000);
 });

@@ -85,6 +85,39 @@ export const TILE_SLOTS: readonly (readonly (readonly [number, number])[])[] = [
   ],
 ];
 
+/** On the map of a tale's fight, looked at from near by and full of blows on one tile (27 § The tale): five, and further apart. */
+const MELEE_SLOTS: typeof TILE_SLOTS = [
+  [],
+  [[0, 0]],
+  [
+    [-10, 3],
+    [10, -3],
+  ],
+  [
+    [0, 6],
+    [-14, -2],
+    [14, -2],
+  ],
+  [
+    [-8, 6],
+    [11, 4],
+    [-12, -5],
+    [8, -7],
+  ],
+  [
+    [0, 8],
+    [-15, 2],
+    [15, 1],
+    [-9, -8],
+    [8, -8],
+  ],
+];
+
+/** Where the creatures of one tile stand, by how many are drawn. */
+export function slotsOf(scene: SceneLayers): typeof TILE_SLOTS {
+  return scene.dressed ? MELEE_SLOTS : TILE_SLOTS;
+}
+
 /** What a reader of 16 gives this layer. */
 interface CombatLike {
   lastEngagementTick(id: EntityId): number | undefined;
@@ -908,7 +941,8 @@ function carriedPicture(ctx: LayerContext, st: LayerState, c: SceneCreature): Ca
   if (item === null) return null;
   const kept = st.carried.get(c.entity);
   if (kept !== undefined && kept.item === item) return kept;
-  const memo = carriedLayersOf(ctx, item);
+  const layers = carriedLayersOf(ctx, item);
+  const memo: CarriedMemo = c.rank === CreatureRank.Tame ? { ...layers, place: 'back' } : layers;
   st.carried.set(c.entity, memo);
   return memo;
 }
@@ -964,6 +998,12 @@ function drawCarried(ctx: LayerContext, tile: LayerTile, carried: CarriedMemo, l
   const dir = facing === 1 || facing === 2 ? -1 : 1;
   const shoulder = carried.place === 'shoulder' && !low;
   // Held before the body, it shows beside the hip it faces; behind it, centred, so both its ends show past the body.
+  if (carried.place === 'back') {
+    // Behind its neck what it carries across its back, and over its flank a bag.
+    if (behind) for (const layer of carried.layers) blit(ctx, tile, layer.key, x - dir * 2, y - Math.round(h * CARRY_BACK_UP), 'idle', 0, facing, layer.tint, 1, clip, gold);
+    else blit(ctx, tile, 'carry:sack', x - dir * 3, y - Math.round(h * CARRY_FLANK_UP), 'idle', 0, facing, ctx.palette.color('leather_brown'), 1, clip);
+    return;
+  }
   const cx = x + dir * (shoulder ? CARRY_SHOULDER_SIDE : low ? CARRY_FLOOR_SIDE : behind ? 0 : CARRY_HANDS_SIDE);
   const cy = y - (low ? CARRY_FLOOR_UP : Math.round(h * (shoulder ? CARRY_SHOULDER_UP : CARRY_HANDS_UP)));
   for (const layer of carried.layers) blit(ctx, tile, layer.key, cx, cy, 'idle', 0, facing, layer.tint, 1, clip, gold);
@@ -974,6 +1014,9 @@ const CARRY_HANDS_UP = 0.36;
 const CARRY_HANDS_SIDE = 1;
 const CARRY_SHOULDER_UP = 0.5;
 const CARRY_SHOULDER_SIDE = 4;
+/** On a pack animal: the bag at its flank, and over its back the thing itself. */
+const CARRY_FLANK_UP = 0.42;
+const CARRY_BACK_UP = 0.66;
 /** A thing being taken up: px up from the feet and to the side it faces, at the stooped hands. */
 const CARRY_FLOOR_UP = 2;
 const CARRY_FLOOR_SIDE = 4;
@@ -1313,13 +1356,14 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   // or sits. Bending to take it up, it is at the hands on the floor; bending after it set it down, gone.
   const carried = anim === 'lying' || anim === 'asleep' || atWork || seated || needy || (bend === true && !m.bendUp) ? null : carriedPicture(ctx, st, c);
   const behind = facing === 2 || facing === 3;
+  const pack = carried?.place === 'back';
   const lead = carried === null || layers[0] === undefined ? null : frameOf(ctx, ctx.atlas.resolve(layers[0].key), anim, tMs, facing);
   const low = bend === true;
   // An artifact on anyone but a foe has the gold rim where it shows: a piece of the kit, or the thing in its arms.
   const mine = c.art !== undefined && !c.hostile ? c.art : null;
   const goldLoad = mine !== null && mine === c.carrying;
   const goldLayer = mine === null || goldLoad ? undefined : artLayer(ctx, layers, mine);
-  if (carried !== null && lead !== null && behind) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, behind, low, clip, goldLoad);
+  if (carried !== null && lead !== null && (behind || pack)) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, true, low, clip, goldLoad);
   for (const layer of layers) {
     const frame = blit(ctx, tile, layer.key, x, y + limp, anim, tMs, facing, layer.tint, ghost ? LINGERER_ALPHA : 1, clip, layer === goldLayer);
     if (layer.body) body.push(frame);
@@ -1329,7 +1373,7 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   // A meal's mug or bread in the hand, standing or seated, over the beard.
   const meal = needy ? (NEED_PROPS[need.pose] ?? null) : seated && seat.eating && bends(ctx, c) ? (seat.drink ? 'mug' : 'bread') : null;
   if (meal !== null && ctx.hasArt(toolKey(meal))) blit(ctx, tile, toolKey(meal), x, y + limp, anim, tMs, facing, null, 1, clip);
-  if (carried !== null && lead !== null && !behind) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, behind, low, clip, goldLoad);
+  if (carried !== null && lead !== null && (!behind || pack)) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, false, low, clip, goldLoad);
   const top = body[0];
   if (top !== undefined) {
     // A hit the ward stopped is its glance (the effects layer's), not the red of an attack.
@@ -1498,9 +1542,10 @@ function drawGlow(ctx: LayerContext, tile: LayerTile): void {
  */
 export function shownCreatures(scene: SceneLayers, here: readonly SceneCreature[]): readonly SceneCreature[] {
   const all = afoot(here);
-  if (all.length <= CREATURES_PER_TILE) return all;
-  const fixed = all.slice(0, CREATURES_PER_TILE - 1);
-  const rest = all.slice(CREATURES_PER_TILE - 1);
+  const most = slotsOf(scene).length - 1;
+  if (all.length <= most) return all;
+  const fixed = all.slice(0, most - 1);
+  const rest = all.slice(most - 1);
   return [...fixed, rest[scene.cycle(rest.length)] as SceneCreature];
 }
 
@@ -1572,18 +1617,19 @@ export function drawCreatures(ctx: LayerContext, tile: LayerTile, pass: LayerPas
   const all = aside.length > 0 ? everyone.filter((c) => c.rank !== CreatureRank.Vermin) : everyone;
   if (all.length === 0) return;
   const shown = shownCreatures(ctx.scene, all);
-  const slots = TILE_SLOTS[shown.length] as readonly (readonly [number, number])[];
+  const most = slotsOf(ctx.scene).length - 1;
+  const slots = slotsOf(ctx.scene)[shown.length] as readonly (readonly [number, number])[];
   // T-1221: a tile of sleepers (two or more, every one asleep) shows one mark for them all, `z×N`.
   const sleepers = all.length > 1 && all.every((c) => c.asleep);
   let top = Infinity;
   // Back to front: the last of the rank first, the first in front.
   for (let k = shown.length - 1; k >= 0; k -= 1) {
     const [ox, oy] = slots[k] as readonly [number, number];
-    top = Math.min(top, place(shown[k] as SceneCreature, ox, oy, shown.length > 1, sleepers, base + (shown.length - k) / (CREATURES_PER_TILE + 1)));
+    top = Math.min(top, place(shown[k] as SceneCreature, ox, oy, shown.length > 1, sleepers, base + (shown.length - k) / (most + 1)));
   }
   if (top === Infinity) return;
   if (sleepers) sleepersMark(ctx, tile, all.length, top);
-  else if (all.length > CREATURES_PER_TILE) drawCount(ctx, tile, all.length, top);
+  else if (all.length > most) drawCount(ctx, tile, all.length, top);
 }
 
 /**

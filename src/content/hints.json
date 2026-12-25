@@ -76,7 +76,7 @@
   },
   {
     "id": "hint_immigration",
-    "trigger": "first ImmigrationSkipped",
+    "trigger": "first ImmigrationSkipped for spirit",
     "text": "Immigrants come at the turn of the season when hall spirit is 55 or more. Good rooms, meals and drink raise it."
   },
   {
@@ -126,7 +126,7 @@
   },
   {
     "id": "hint_magma",
-    "trigger": "first cavern 2 breach",
+    "trigger": "first magma seen (TilesDiscovered)",
     "text": "A forge over channeled magma needs no fuel. Build it of magma-safe stone."
   },
   {
@@ -226,7 +226,7 @@
   },
   {
     "id": "hint_pallet",
-    "trigger": "first Slept on the floor with a pallet's materials (cloth, wool, fiber, straw or reeds) in stock",
+    "trigger": "first Slept on the floor with a pallet's materials (wool, fiber, straw, reeds, or cloth beyond what is kept for wounds) in stock",
     "text": "A pallet needs no workshop: build one from cloth or straw and nobody sleeps on the floor."
   },
   {
@@ -343,5 +343,20 @@
     "id": "hint_named_captain",
     "trigger": "the first CaptainArtifactWarned (18 § Artifacts in captains' hands), after its line",
     "text": "Their captain carries a named piece. What it does is in the log and under Threats. A cage trap does not care how hard it hits."
+  },
+  {
+    "id": "hint_stone",
+    "trigger": "the first workshop idle for want of a stone (WorkshopBlocked) while the fortress has none, after its line",
+    "text": "Not every tile of rock gives a stone: about three in ten do. Dig on."
+  },
+  {
+    "id": "hint_ore",
+    "trigger": "the first smelter idle for want of ore (WorkshopBlocked), after its line, or the first search in Orders that says ore is needed; {seen} names, of the rocks seen so far, those that may hold iron and copper (the hosts of [minerals-and-metals.md](minerals-and-metals.md) § Ores), or says that none does",
+    "text": "Ore runs in veins through the rock, and in a wall it shows in a colour of its own; [k] names it. {seen} A dug tile shows the rock all round it, so a long narrow tunnel finds more than a wide room. Go down, and try each new kind of rock."
+  },
+  {
+    "id": "hint_anvil",
+    "trigger": "from day 20 of winter until the Mountainhome's caravan is due (spring, before CARAVAN_DAY_MIN, from year 2), in a hall with no forge, no anvil and none asked for",
+    "text": "A forge wants an anvil, and an anvil is made only at a forge. The hall has none. The Mountainhome's caravan comes early in spring, and no other brings one: [c] asks for it before they set out."
   }
 ]

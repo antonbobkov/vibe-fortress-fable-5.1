@@ -11,6 +11,8 @@ import type { ThreatsReader } from '@systems/threats';
 import { requiredValue, type TradeReader } from '@systems/trade';
 import { regardNext } from '../regard';
 import { clickHit, type CellPointer, type Screen } from '../screen';
+import { creatureInCage } from '../full-cages';
+import { carriedArtifacts, type CarriedArtifact } from '../raid-lines';
 import { Strings } from '../strings';
 import type { KeyContext } from '../keymap';
 import type { Surface } from '../surface';
@@ -141,9 +143,16 @@ export class TradeSessionScreen implements Screen {
       // 20 § Party: a packed good is one row with what it holds, grouped only with containers holding the same.
       const inner = items.inContainer(id).flatMap((i) => items.get(i) ?? []);
       // A cage is one row per animal kind it holds (T-1315): "2 pine cages of sheep".
-      const key = [goodsKey(rec, this.occupantSpecies(id)), ...inner.map((r) => `${goodsKey(r)}x${r.count}`)].join('/');
+      // One whose creature still has an artifact is a row of its own (T-1631).
+      const key = [goodsKey(rec, this.occupantSpecies(id)), ...(this.cagedArtifacts(id).length > 0 ? [`cage:${id}`] : []), ...inner.map((r) => `${goodsKey(r)}x${r.count}`)].join('/');
       return [{ id, count: rec.count, value, name: '', type: rec.type, material: rec.material, quality: rec.quality, key, members: [{ id, count: rec.count, value }] }];
     });
+  }
+
+  /** The artifacts that the creature in a cage still has on it. */
+  private cagedArtifacts(id: EntityId): CarriedArtifact[] {
+    const occupant = creatureInCage(this.host.readers, id);
+    return occupant === 0 ? [] : carriedArtifacts(this.strings, this.host.registry, this.host.readers, occupant);
   }
 
   /** The species index of the animal a cage holds, or -1. */
@@ -173,7 +182,8 @@ export class TradeSessionScreen implements Screen {
     if (species >= 0) {
       const kind = this.host.registry.table<{ id: string; name: string; plural?: string }>('creatures').byIndex(species);
       const animal = count === 1 ? withArticle(this.strings, (kind?.name ?? '').toLowerCase()) : speciesPlural(kind);
-      return `${count} ${this.strings.get('ui.trade.caged', { cage: name(rec.type, rec.material, count, PLAIN_QUALITY), animal })}`;
+      const kept = this.cagedArtifacts(id).map((a) => a.artifact);
+      return `${count} ${this.strings.get(kept.length === 0 ? 'ui.trade.caged' : 'ui.trade.caged_with', { cage: name(rec.type, rec.material, count, PLAIN_QUALITY), animal, artifact: listText(this.strings, kept, 'and') })}`;
     }
     const env = { readers: this.host.readers, registry: this.host.registry, strings: this.strings };
     const counted = (i: EntityId, r: Item, n: number): string => {
@@ -248,6 +258,9 @@ export class TradeSessionScreen implements Screen {
 
   /** Every sentence of an artifact, its quirk's last; null for any other good. */
   private artifactLines(id: EntityId): string | null {
+    // 19 § Caged creatures: sold with the creature that has it.
+    const caged = this.cagedArtifacts(id);
+    if (caged.length > 0) return caged.map((a) => `${a.artifact}. ${a.lines.join(' ')}`).join(' ');
     const parts = this.host.readers.entities.get(id, C.Item)?.art === undefined ? null : this.items().artifactParts(id);
     return parts === null ? null : [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((part) => part.line).join(' ');
   }
@@ -392,6 +405,7 @@ export class TradeSessionScreen implements Screen {
     // Goods still being carried to the depot: a line under our column, which keeps a row for it.
     const hauls = trade.depotHauls(trade.session()?.depotId ?? 0);
     const sowings = nextSowings(this.host);
+    const requests = trade.requests(civ);
     const revenant = this.host.readers.has('18') ? this.host.readers.of<ThreatsReader>('18').revenant?.() ?? null : null;
     const revenantSkull = revenant?.state === 'unburied' ? revenant.skullId : 0;
     const sides = ['merchant', 'fortress'] as const;
@@ -450,7 +464,10 @@ export class TradeSessionScreen implements Screen {
         const sown = side === 'fortress' && !disliked && row.members.some((member) => [...seedsIn(this.host, member.id).keys()].some((m) => sowings.has(m)));
         // 18 § The revenant: selling his skull ends his risings, a choice the player is told of before it is marked.
         const ends = side === 'fortress' && revenantSkull !== 0 && row.members.some((member) => member.id === revenantSkull || this.items().inContainer(member.id).includes(revenantSkull));
-        const mark = ends ? 'ui.trade.ends_risings' : oil ? 'ui.trade.blasting_oil' : disliked ? 'ui.trade.dislikes_wood' : sown ? 'ui.trade.farm_sows' : scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
+        // 20 § The session: a good of theirs that we asked their people for (T-1665).
+        const asked = side === 'merchant' && requests.some((r) => r.itemType === this.host.registry.table('items').idOf(row.type) &&
+          (r.material === undefined || r.material === this.host.registry.table('materials').idOf(row.material)));
+        const mark = ends ? 'ui.trade.ends_risings' : oil ? 'ui.trade.blasting_oil' : asked ? (row.count === 1 ? 'ui.trade.asked.one' : 'ui.trade.asked.many') : disliked ? 'ui.trade.dislikes_wood' : sown ? 'ui.trade.farm_sows' : scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
         const scarceCol = col + words + drawn + 2;
         // 13 § Artifacts: what it does stands where a good's note would, but for a warning of ours.
         if (art !== null && !ends && !disliked) {

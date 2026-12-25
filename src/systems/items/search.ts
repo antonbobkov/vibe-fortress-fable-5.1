@@ -510,6 +510,8 @@ export class ItemSearch {
     // A filter that names a type, a tag, a category, a food or drink kind or a container class only
     // matches the items of the types that satisfy it: visit those, not every item of the fortress.
     if (byType(filter)) core.forEachOfTypes(this.candidateTypes(filter), see);
+    // One item asked for by its id (a haul's own load): no other can match.
+    else if (filter.itemId !== undefined) see(filter.itemId);
     else for (const id of this.host.entities.with(C.Item)) see(id);
   }
 

@@ -59,8 +59,10 @@ import { TradeSystem } from '@systems/trade';
 import { ImmigrationSystem } from '@systems/immigration';
 import { LegendSystem } from '@systems/legend';
 import { MagicSystem } from '@systems/magic';
+import { SortiesSystem } from '@systems/sorties';
 import { generate as generateWorld, type RegionRecord, type RuinRecord, type WorldMap } from '@systems/worldgen';
 import { WORLD_SIZE_STANDARD } from '@core/constants';
+import { sortiePort } from './sortie-port';
 
 /** `acceptance-tests.md`: the `flat-test` surface. */
 export const FLAT_TEST_SURFACE_Z = 32;
@@ -298,6 +300,8 @@ export interface HeadlessOptions {
   readonly spec?: LocalMapSpec;
   /** The ruins on the site of a `'local'` map, in the order the fortresses ended (02 § Ruins, T-686). */
   readonly ruins?: readonly RuinRecord[];
+  /** The world the site lies in, which 27 finds its places from; omitted, a hall hears of none. */
+  readonly worldMap?: WorldMap | null;
   /** A loaded game labels its map once its buildings are restored (T-M2-11). */
   readonly deferLabels?: boolean;
   /** A test fixture's own wagon site (`ArrivalOptions.site`, T-1191); omitted, 02's. */
@@ -331,6 +335,8 @@ export class HeadlessGame {
   arrival: ArrivalResult | null;
   /** The generation result of a `'local'` world. */
   readonly local: LocalMapResult | null;
+  /** The world the site lies in, if the game was given one; saved with it. */
+  readonly worldMap: WorldMap | null;
   /** The spawn API of the world (`module-interfaces.md` § The spawn API). */
   readonly spawn: CoreSpawn;
   /** 03 terrain, when the standard systems are registered. */
@@ -352,6 +358,7 @@ export class HeadlessGame {
       map = buildFlatTestMap(this.registry);
     }
     this.local = local;
+    this.worldMap = options.worldMap ?? null;
     map.glassMaterials = glassMaterialMask(this.registry);
     map.vaultMaterials = classMaterialMask(this.registry, 'ward');
     const worldOptions: WorldOptions = {
@@ -390,10 +397,13 @@ export class HeadlessGame {
     };
 
     const spec = options.spec ?? FLAT_TEST_SPEC;
-    const systems = options.systems ?? HeadlessGame.standardSystems(spec, local?.layerStack ?? FLAT_TEST_LAYERS, local);
+    const systems = options.systems ?? HeadlessGame.standardSystems(spec, local?.layerStack ?? FLAT_TEST_LAYERS, local, this.worldMap);
     for (const system of systems) this.world.addSystem(system);
     this.terrain = (systems.find((s) => s instanceof TerrainSystem) as TerrainSystem | undefined) ?? null;
     this.world.init({ loading: options.loading === true });
+    // 27 § The fight: a raid of the hall's is fought on a second world, which only the app can make.
+    const sorties = systems.find((s) => s instanceof SortiesSystem) as SortiesSystem | undefined;
+    if (sorties !== undefined) sorties.port = sortiePort(this);
     const terrain = this.terrain;
     if (terrain !== null) {
       this.pathing.graph.hooks.forbidden = (i) => terrain.core.isForbidden(i);
@@ -499,6 +509,7 @@ export class HeadlessGame {
     spec: LocalMapSpec,
     layerStack: readonly StackLayer[],
     local: Pick<LocalMapResult, 'sinks' | 'warmSprings'> & Partial<Pick<LocalMapResult, 'craterTiles' | 'giantSkulls' | 'boneyards' | 'roosts' | 'vaults' | 'barrows' | 'mere' | 'spawns'>> | null = null,
+    worldMap: WorldMap | null = null,
   ): GameSystem[] {
     return [
       new TerrainSystem({ spec, layerStack, craterTiles: local?.craterTiles ?? [], giantSkulls: local?.giantSkulls ?? [], boneyards: local?.boneyards ?? [], vaults: local?.vaults ?? [], barrows: local?.barrows ?? [], mere: local?.mere ?? null }),
@@ -522,6 +533,7 @@ export class HeadlessGame {
         new ImmigrationSystem(spec),
       new LegendSystem(),
       new MagicSystem(),
+      new SortiesSystem({ spec, world: worldMap }),
     ];
   }
 

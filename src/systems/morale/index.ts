@@ -64,6 +64,8 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
   private rng: RngStream | null = null;
   private definitions = new Map<string, ThoughtDef>();
   private indices = new Map<string, number>();
+  /** {@link indices} the other way round, for the views. */
+  private idOf = new Map<number, string>();
   private sources: readonly ThoughtSource[] = [];
   private readerRef: MoraleReader | null = null;
   private spirit = 55;
@@ -89,6 +91,7 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
     const table = ctx.registry.table<ThoughtDef>('thoughts');
     this.definitions = new Map(table.ids().map((id) => [id, table.byId(id) as ThoughtDef]));
     this.indices = new Map(table.ids().map((id) => [id, table.index(id)]));
+    this.idOf = new Map(Array.from(this.indices, ([id, index]) => [index, id]));
     this.sources = ((ctx.register as unknown as { thoughtSources?: readonly ThoughtSource[] }).thoughtSources ?? []).slice();
     const entities = ctx.world.entities;
     const defs = this.definitions;
@@ -114,10 +117,8 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
   private views(id: EntityId, tick: number): ThoughtView[] {
     const thoughts = this.world?.entities.get(id, C.Mood)?.thoughts ?? [];
     const table = this.definitions;
-    const indexes = this.indices;
-    const byIndex = new Map(Array.from(indexes, ([key, index]) => [index, key]));
     return thoughts.flatMap((thought) => {
-      const name = byIndex.get(thought.thought);
+      const name = this.idOf.get(thought.thought);
       const def = name === undefined ? undefined : table.get(name);
       if (def === undefined) return [];
       const value = currentValue(thought, def, tick);

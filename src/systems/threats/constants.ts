@@ -72,6 +72,8 @@ export const LOITER_DAYS_SIEGE = 5;
 export const WRECK_LOOK_TICKS = 200;
 /** § Wrecking: with nothing outside to wreck it goes home after this, a raid and a siege: half a day, a day. */
 export const WRECK_NOTHING_TICKS = { raid: 600, siege: 1200 } as const;
+/** 18 § Party AI, Freezing: with nothing left to break, a party goes home after this long in a cold that wounds: half a day, a siege a day. */
+export const FROST_PATIENCE_TICKS = { raid: 600, siege: 1200, ambush: 600, bandits: 600 } as const;
 /** § Wrecking: the share of what stands outside, of each kind and of the whole, that a raid and a siege wreck. */
 export const WRECK_SHARE_PERCENT = { raid: 35, siege: 60 } as const;
 /** § Wrecking: the bands a party sends out at most, half of it at most in all, and the raiders in each. */
@@ -130,6 +132,9 @@ export const HEXERS_PER_SIEGE = 2;
 /** 25 § Hexers, The bone-caller: the schedule peril at which a raid or siege brings one, and the first year. */
 export const BONECALLER_PERIL = 4;
 export const BONECALLER_FIRST_YEAR = 3;
+/** The dead draw one sooner: from this schedule peril, with this many raisable bodies under the sky when the party is warned of (*unmeasured*). */
+export const BONECALLER_DEAD_PERIL = 2;
+export const BONECALLER_DEAD_BODIES = 10;
 /** Bone-callers a raid brings on top of its size, and a siege. */
 export const BONECALLERS_PER_RAID = 1;
 export const BONECALLERS_PER_SIEGE = 1;
@@ -312,3 +317,15 @@ export const BEAST_BURN_TICKS = 100;
 export const BEAST_POWDER_RADIUS = 3;
 /** 18 § Player-facing behavior, The hall lies open: how often the Threats panel's answer is looked for again, an hour. */
 export const OPEN_HALL_TICKS = 50;
+
+/** § The answer. A goblin raid that comes for a camp of theirs: its least size, and the marks taken from there that bring one goblin more. */
+export const REPRISAL_BASE = 6;
+export const REPRISAL_LOOT_DIVISOR = 500;
+/** Days after the hall's party is home, least and most, and the first days of spring that one put off by the winter comes in. */
+export const REPRISAL_DELAY_MIN = 20;
+export const REPRISAL_DELAY_MAX = 40;
+export const REPRISAL_SPRING_DAYS = 9;
+/** The days it is warned ahead: they are angry, and loud. */
+export const REPRISAL_WARNING_DAYS = 3;
+/** The days no goblin raid comes by the schedule once the hall has taken a camp: two seasons. */
+export const LULL_DAYS = 56;

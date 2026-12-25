@@ -1,0 +1,53 @@
+[
+  {
+    "id": "theft",
+    "taker": "thief",
+    "places": [
+      "goblin_camp",
+      "goblin_hold"
+    ]
+  },
+  {
+    "id": "goblin_loot",
+    "taker": "goblins",
+    "places": [
+      "goblin_camp",
+      "goblin_hold"
+    ]
+  },
+  {
+    "id": "bandit_loot",
+    "taker": "bandits",
+    "places": [
+      "bandit_camp"
+    ],
+    "years": 2
+  },
+  {
+    "id": "artifact",
+    "places": []
+  },
+  {
+    "id": "kin_killed",
+    "places": []
+  },
+  {
+    "id": "kin_held",
+    "places": []
+  },
+  {
+    "id": "kit_left",
+    "places": []
+  },
+  {
+    "id": "body_left",
+    "places": []
+  },
+  {
+    "id": "beast_took",
+    "taker": "beast",
+    "places": [
+      "beast_lair"
+    ]
+  }
+]

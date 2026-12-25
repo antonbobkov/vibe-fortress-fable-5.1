@@ -16,7 +16,7 @@ import type { FortressState } from '@core/components';
 import type { TileIndex } from '@core/types';
 import type { BlastDirection } from '@core/system';
 import { POWDER_KEG_ITEM, type BlastCharge, type TerrainCore } from './api';
-import { DESIGNATION_NAMES, TERRAIN_DESIGNATIONS, precondition } from './rules/transitions';
+import { DESIGNATION_NAMES, SEEN_DESIGNATIONS, TERRAIN_DESIGNATIONS, precondition } from './rules/transitions';
 import { BLAST_CAP_KEGS, ICE_RECUT_DAYS, OIL_KEGS } from './constants';
 import { BLAST_DIRECTIONS } from './blast';
 
@@ -103,7 +103,9 @@ export function applyDesignate(host: CommandHost, cmd: Command): CommandResult {
   const priority = priorityOf(cmd['priority']);
   if (priority === null) return reject('out_of_range');
   // `03` § Ice harvesting: a tile still waiting to be cut again is left out; none left is refused.
-  const chosen = kind === Designation.HarvestIce ? tiles.filter((tile) => !iceRecutWaiting(host, tile)) : tiles;
+  // `03` § Discovery: a tree or a plant nobody has seen is left out the same way.
+  const chosen = kind === Designation.HarvestIce ? tiles.filter((tile) => !iceRecutWaiting(host, tile))
+    : SEEN_DESIGNATIONS.includes(kind) ? tiles.filter((tile) => map.hasFlag(tile, TileFlag.Discovered)) : tiles;
   if (chosen.length === 0 && tiles.length > 0) return reject('precondition_failed');
   const items = chosen.map((tile) => ({ tile, kind }));
   const ok = validateDesignations(host, items);

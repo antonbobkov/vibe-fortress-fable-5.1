@@ -15,6 +15,9 @@
 | `fortress` | The game | embark, load | legend, main_menu |
 | `trade_session` | Modal exchange | fortress (depot panel › Trade) | fortress |
 | `labor_manager` | Every dwarf's labors, the labor priorities, profession templates | fortress (labors panel › `Enter`; units panel with marked dwarves) | fortress |
+| `far_map` | The land about the hall and the far places it has heard of, close up | fortress (Our raids › `w`) | send_sortie, fortress |
+| `send_sortie` | A party for a far place: who goes, what they do, how it may go | fortress (Our raids › `Enter`, `s`), far_map | back |
+| `tale` | The tale of a raid, and its fight to watch again | fortress (Our raids › `t`, a click on one that is over) | fortress |
 | `legend` | A finished fortress's record | fortress end, main_menu › Legends | main_menu |
 | `settings` | Keys, palette, auto-pause, hints, autosave, master volume and mute, music, sounds, ambience | main_menu, fortress menu | back |
 | `load` | Saves and autosaves | main_menu, fortress menu | fortress |
@@ -43,6 +46,7 @@
 | `k` | Look | 24 | the tile list of the tile under the cursor |
 | `f` | Overlays | 23 | overlay toggles |
 | `y` | Calendar | 06 | the date, the season and the weather |
+| `r` | Our raids | 27 | who is out, the far places the hall has heard of, how the last raids went |
 | `?` | Help | 24 | keymap, legend of glyphs |
 | `F12` | Debug | 24 | timings and counters |
 
@@ -93,7 +97,7 @@ The music key and the mute key act on every screen, not only the fortress: a scr
 | `<` `,` | z-level down |
 | `>` `.` | z-level up |
 | `Home` | center on the hearth (or wagon) |
-| `End` | go to the newest danger (the raid while its banner shows) |
+| `End` | go to the newest danger (the raiders while their banner shows) |
 | `Ctrl+↑` / `Ctrl+↓` | zoom in / out |
 | `Ctrl+←` | turn the camera a quarter left |
 | `Ctrl+→` | turn the camera a quarter right |
@@ -126,7 +130,7 @@ The keys every list, menu and chooser shares: the fortress panels and their choo
 | `Backspace` | back within nested menus |
 | `←` `→` | move across, or change the focused value |
 
-The open panel's own letters come first (D-253, which replaces D-U2's "panel hotkeys always win"). While a panel is open, a letter that the panel binds (in its current state: the zone inspector before the zone types, a map selection's keys) does the panel's action, even when the action does nothing at that moment; any other letter of § Fortress panels opens its panel, and the open panel's own letter closes it unless the panel binds that letter (Designate binds `d`: `d d` chooses Dig). `Esc` backs out one step, so `Esc` and then a letter reaches any panel; the sidebar's panel strip and the mouse always do. No panel binds bare `k`, so Look is one key from anywhere. When a panel closes while one of its tools was armed, the status row shows a notice ("Designate closed · [d] opens it again", naming the panel and its key; also for Build and Zones). `Shift` is kept for the actions that destroy or are hard to undo (set a fire, dump, melt, slaughter, suspend, kill, and the game menu's rows but Resume), for the compost heap (so that `k` stays Look), and for a key's second variant (`Shift+Tab`, `Shift+↑` `Shift+↓` in Orders, `Shift+F1`, `Shift` held for ten); every other panel key is a bare letter, and a bare letter also takes its press with `Shift`. A letter with `Shift` never opens a panel. The first time a panel's letter acts where it is also a panel letter, the hint `hint_panel_letters` says so. Only a focused text field (a filter, a name, the order picker's `Find`) takes letters as text.
+The open panel's own letters come first (D-253, which replaces D-U2's "panel hotkeys always win"). While a panel is open, a letter that the panel binds (in its current state: the zone inspector before the zone types, a map selection's keys) does the panel's action, even when the action does nothing at that moment; any other letter of § Fortress panels opens its panel, and the open panel's own letter closes it unless the panel binds that letter (Designate binds `d`: `d d` chooses Dig). `Esc` backs out one step, so `Esc` and then a letter reaches any panel; the sidebar's panel strip and the mouse always do. No panel binds bare `k`, so Look is one key from anywhere. While a building tool is armed its turn key `r` turns the building and does not open Our raids. When a panel closes while one of its tools was armed, the status row shows a notice ("Designate closed · [d] opens it again", naming the panel and its key; also for Build and Zones). `Shift` is kept for the actions that destroy or are hard to undo (set a fire, dump, melt, slaughter, suspend, kill, and the game menu's rows but Resume), for the compost heap (so that `k` stays Look), and for a key's second variant (`Shift+Tab`, `Shift+↑` `Shift+↓` in Orders, `Shift+F1`, `Shift` held for ten); every other panel key is a bare letter, and a bare letter also takes its press with `Shift`. A letter with `Shift` never opens a panel. The first time a panel's letter acts where it is also a panel letter, the hint `hint_panel_letters` says so. Only a focused text field (a filter, a name, the order picker's `Find`) takes letters as text.
 
 A caption that names a key (`[t] train`, `[x] cancel`, a hint's `[d]`) shows the key its binding has now.
 
@@ -456,7 +460,7 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 
 | Key | Action |
 |---|---|
-| `1` `2` `3` | Keys / Legend / Start tabs |
+| `1` `2` `3` `4` | Keys / Legend / Start / Later tabs |
 
 ### Debug panel
 
@@ -465,6 +469,19 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 | `[d]` | dump save |
 | `[r]` | replay season log |
 | `[h]` | hash world |
+
+### Our raids panel
+
+| Key | Action |
+|---|---|
+| `↑` `↓` | choose a place |
+| `Enter` | send a party there |
+| `s` | send scouts there |
+| `w` | the far map |
+| `c` | call off the party that has not left yet |
+| `g` | the grudge book, and back |
+| `t` | the tale of the last of our raids |
+| `p` | pay the price asked for one of ours, the one asked for longest |
 
 ### Labor manager
 
@@ -494,6 +511,49 @@ The labor manager's template menu: `↑` `↓` and `Enter` choose too.
 | Key | Action |
 |---|---|
 | `1`–`9` | choose that template |
+
+### Far places
+
+Over the fortress; `ui-screens/menus-and-world.md` § Far places.
+
+| Key | Action |
+|---|---|
+| `↑` `↓` | choose a place |
+| `Enter` | send a party there |
+| `s` | send scouts there |
+
+### Sending a party
+
+Over the fortress; `ui-screens/menus-and-world.md` § Sending a raid.
+
+| Key | Action |
+|---|---|
+| `↑` `↓` | choose a line |
+| `←` `→` | next or previous column |
+| `Tab` | next or previous column |
+| `Space` | change the chosen line |
+| `+` `-` | more or fewer |
+| `s` | scouts, or fighters |
+| `Enter` | send them |
+
+### A tale
+
+Over the fortress; `ui-screens/menus-and-world.md` § A tale. The arrows move the view, `Ctrl+↑` `Ctrl+↓` and the wheel zoom it, `Ctrl+←` `Ctrl+→` turn it, and `PageUp` `PageDown` scroll the panel. While one is looked at, `Tab`, `Enter`, `Backspace`, `c` and `h` are Look's.
+
+| Key | Action |
+|---|---|
+| `Space` | stop, or go on; at the end, from the beginning |
+| `1` `2` `3` `4` | half speed, as it was, twice, four times as fast |
+| `t` | as it is told: fast over the quiet, slow at the worst |
+| `,` | back to the moment before |
+| `.` | on by a step |
+| `m` | the next moment |
+| `f` | follow one of them, or let the tale lead |
+| `k` | look at the one followed, or stop looking |
+| `Tab` | the log of the fight, or who is there |
+| `p` | keep this tale, or let it go |
+| `[` | the tale of our raid before this |
+| `]` | the tale of our raid after this |
 
 ### Trade session
 
@@ -665,7 +725,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 
 ## Announcements
 
-`MiasmaSpread` uses alert severity and the line "Miasma has come to {place}.", or one that names what rots and where when rotting items lie on its tiles (`announce.miasma_from`); the first such line of a fortress adds `announce.miasma_advice`. A day's `Starving` lines of one need are one (`announce.starving_many`; a dwarf shut away from the food or drink the fortress stores has a line of its own, `announce.starving_shut_in` or `announce.thirsting_shut_in`, a standing alert; thirst's lines are `announce.thirsting` and `announce.thirsting_many`), and so are a day's falls to Miserable (`announce.mood_tier_many`, 15 § Registrations) and a thought many dwarves gain in one tick (`announce.thought_pair`, `announce.thought_many`); the alert before food rots is `announce.rot_soon` (24 § Announcements and the log), and the alert of the unburied dead is `announce.unburied`, `.few` or `.free` by the free coffins (15 § Registrations). A death's line is `announce.died.<cause>` where its cause has one (17 § Registrations), a title holder's names its titles (`announce.titled_name`) and the alert under it says they are vacant (`announce.title_vacated_died`, `_many`; 24 § Announcements and the log), and the immigrants line names a small wave (`announce.immigrants_named`) and counts a larger one (`announce.immigrants_counted`) (21 § Registrations). A breach names its cavern and place (`announce.cavern_breached`; `announce.cavern_breached_unplaced` without them), and a day's monsters of one cavern are one line (`announce.monster_spawned`, `announce.monster_spawned_many`; 18 § Cavern monsters). The once-per-alert line of sheltering dwarves locked away from their drink or their food is `announce.shut_in.thirst` or `announce.shut_in.hunger` (19 § Hearth alert retreat). A farm plot whose growing crops the heat has stopped is told once a season, `announce.crop_heat` (07 § Player-facing behavior).
+`MiasmaSpread` uses alert severity and the line "Miasma has come to {place}.", or one that names what rots and where when rotting items lie on its tiles (`announce.miasma_from`); the fortress's first such line of rotten food adds `announce.miasma_advice`, or `announce.miasma_refuse_full` with a full refuse stockpile. A day's `Starving` lines of one need are one (`announce.starving_many`; a dwarf shut away from the food or drink the fortress stores has a line of its own, `announce.starving_shut_in` or `announce.thirsting_shut_in`, a standing alert; thirst's lines are `announce.thirsting` and `announce.thirsting_many`), and so are a day's falls to Miserable (`announce.mood_tier_many`, 15 § Registrations) and a thought many dwarves gain in one tick (`announce.thought_pair`, `announce.thought_many`); the alert before food rots is `announce.rot_soon` (24 § Announcements and the log), and the alert of the unburied dead is `announce.unburied`, `.few` or `.free` by the free coffins (15 § Registrations). A death's line is `announce.died.<cause>` where its cause has one (17 § Registrations), a title holder's names its titles (`announce.titled_name`) and the alert under it says they are vacant (`announce.title_vacated_died`, `_many`; 24 § Announcements and the log), and the immigrants line names a small wave (`announce.immigrants_named`) and counts a larger one (`announce.immigrants_counted`) (21 § Registrations). A breach names what there is to see, its cavern and its place (`announce.cavern_first.open`, `.shut`, `announce.cavern_wonder.*`), a cavern that opens later its place (`announce.cavern_breached`; `announce.cavern_breached_unplaced` without them), and a day's monsters of one cavern are one line (`announce.monster_spawned`, `announce.monster_spawned_many`; 18 § Cavern monsters). The once-per-alert line of sheltering dwarves locked away from their drink or their food is `announce.shut_in.thirst` or `announce.shut_in.hunger` (19 § Hearth alert retreat). A farm plot whose growing crops the heat has stopped is told once a season, `announce.crop_heat` (07 § Player-facing behavior).
 
 ### Announcement strings
 
@@ -686,6 +746,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.the_title` | "the {title}" |
 | `announce.trade_missed` | "The {civ} caravan is leaving without trading. {why}" |
 | `announce.caravan_leaving` | "The {civ} caravan leaves tomorrow: [c] [t] to trade." |
+| `announce.caravan_leaving_asleep` | "The {civ} caravan leaves tomorrow, and its merchants lie unconscious: no trade unless one wakes before then." |
 | `announce.caravan_leaving_waiting` | "The {civ} caravan leaves tomorrow: build a trade depot it can reach." |
 | `announce.caravan_depot_lost` | "The {civ} caravan has no depot to trade at: build another before it leaves." |
 | `announce.caravan_leaving_raiders` | "Raiders are at the depot, and the {civ} caravan has no guard to stand up to them: it packs up and leaves." |
@@ -723,7 +784,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.thane_whim_met` | "The Thane's wish was met: {whim}." |
 | `announce.thane_whim_missed` | "The Thane wished for {whim}, and did not get it." |
 | `announce.thane_whim_waiting` | "The Thane still waits for {whim}: {progress}, {n\|day\|days} left.{how}" |
-| `announce.midwinter.offered` | "Midwinter is {n\|day\|days} off. Shall the hall keep a feast? {lacks}" |
+| `announce.midwinter.offered` | "Midwinter is {n\|day\|days} off. Shall the hall keep a feast? [u] [f] answers. {lacks}" |
 | `announce.midwinter.waits` | "No feast with the enemy so near: it waits for a calm evening." |
 | `announce.midwinter.over` | "Midwinter has gone by with no feast. The hall had other things to see to." |
 | `announce.midwinter.great` | "The midwinter feast: {ale} drinks, {meals} good meals, and a seat for everyone. They will talk of it till spring." |
@@ -749,6 +810,8 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.ice_melted` | "The ice walls of {place} have melted." |
 | `announce.roost_found` | "Bats. Hundreds of them. {dwarf} counted." |
 | `announce.flier_swooped` | "{a_species_cap} swoops out of the sky at {dwarf}!" |
+| `announce.animal_lost_nerve.one` | "{a_species_cap} has wounded {dwarf} and lost its nerve: it runs." |
+| `announce.animal_lost_nerve.pack` | "The {animals} have wounded {dwarf} and lost their nerve: they run." |
 | `announce.sentry.hidden` | "The {animals} are {verb} by {near}: something hides there." |
 | `announce.sentry.dangerous` | "The {animals} are {verb} by {near}: they have seen {target}." |
 | `announce.sentry.stranger` | "The {animals} are {verb}. It is {who}." |
@@ -776,6 +839,8 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.unburied` | "{n\|dead dwarf waits\|dead wait} for burial and no coffin is free: build coffins [b > Furniture], best in a tomb [z]." |
 | `announce.unburied.few` | "{n\|dead dwarf waits\|dead wait} for burial and only {free\|coffin is\|coffins are} free: build {more} more [b > Furniture]." |
 | `announce.unburied.free` | "{n\|dead dwarf waits\|dead wait} for burial: {free\|coffin is\|coffins are} free." |
+| `announce.unburied.shut` | "{n\|dead dwarf waits\|dead wait} for burial and {shut\|coffin stands\|coffins stand} empty where no one can reach, {shut\|!at\|!the first at} ({x},{y},z{z}): something shuts the way in." |
+| `announce.unburied.shut_too` | "{shut\|coffin stands\|coffins stand} empty where no one can reach, {shut\|!at\|!the first at} ({x},{y},z{z})." |
 | `announce.unburied.order` | "{n\|dead dwarf waits\|dead wait} for burial and no coffin is free or in stock: [o] order coffins, or set {tomb}'s coffins ready [z]." |
 | `announce.unburied.order_no_tomb` | "{n\|dead dwarf waits\|dead wait} for burial and no coffin is free or in stock: [o] order coffins, and zone a tomb [z] to keep them ready." |
 | `announce.unburied.few_order` | "{n\|dead dwarf waits\|dead wait} for burial, only {free\|coffin is\|coffins are} free and none in stock: [o] order {more} more." |
@@ -805,6 +870,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `ui.starving_hint.caravan_trade` | "the {civ} caravan sells food: trade at the depot [c]" |
 | `ui.starving_hint.shut_in` | "Food is in the stockpiles, but {n\|dwarf cannot\|dwarves cannot} reach it: [u] lists them." |
 | `ui.starving_hint.none` | "Dwarves are starving, and nothing to eat is at hand: dig down to a cavern, or trade with the next caravan." |
+| `announce.died.abroad` | "{name} fell on our raid." |
 | `announce.died.bled_out` | "{name} has bled to death." |
 | `announce.died.bled_out.no_dressing` | "{name} has bled to death: there was no bandage or cloth to bandage the wound. Buy them [c] or weave cloth at a loom." |
 | `announce.died.bled_out.dressing_shut_out` | "{name} has bled to death: the cloth was outside the locked doors. Keep cloth in the hospital." |
@@ -833,9 +899,9 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.list_and` | "{list} and {last}" |
 | `announce.immigrants_counted` | "{count} dwarves have come to join the hall. [u] lists them." |
 | `announce.immigrants_counted_children` | "{count} dwarves have come to join the hall, {children\|of them a child\|of them children}. [u] lists them." |
-| `announce.threat_warning.few` | "A few {civ} raiders have been seen at {edge}{with}. They will come {when}.{heard}" |
-| `announce.threat_warning.band` | "A band of {civ} raiders has been seen at {edge}{with}. They will come {when}.{heard}" |
-| `announce.threat_warning.horde` | "A horde of {civ} raiders has been seen at {edge}{with}. They will come {when}.{heard}" |
+| `announce.threat_warning.few` | "{cause}A few {civ} raiders have been seen at {edge}{with}. They will come {when}.{heard}" |
+| `announce.threat_warning.band` | "{cause}A band of {civ} raiders has been seen at {edge}{with}. They will come {when}.{heard}" |
+| `announce.threat_warning.horde` | "{cause}A horde of {civ} raiders has been seen at {edge}{with}. They will come {when}.{heard}" |
 | `announce.threat_warning.siege` | "A {civ} siege, {band}, has been seen at {edge}{with}. They will come {when}.{heard}" |
 | `ui.threats.size.few` | "a few" |
 | `ui.threats.size.band` | "a band" |
@@ -858,7 +924,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 
 ## Hints
 
-Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly, except the hauling shortage on DayPassed, `hint_starving` on its `Starving` event, `hint_quality` on the `ItemCrafted` of the first item of fine quality or better whose maker is not Legendary in its recipe's skill (a beginner's hint; a fortress's hints shown are saved, so it never shows again after a load), `hint_mood` on the `MoodTierChanged` event that made the first miserable line, `hint_alert` on a raid's event when no warning came before it, `hint_walk_beds` and `hint_walk_food` on 10's sleep, meal and drink events, `hint_study_done` on the first `StudyCompleted` and `hint_brought` on the first `WorkshopBrought`, `hint_named_captain` on the first `CaptainArtifactWarned`, `hint_artifact` on the first `ArtifactGained`, `hint_thane` on `SeasonChanged`, and `hint_panel_letters`, `hint_paused` and `hint_study` at the player's action that triggers them). In a fortress that studies, a hint that names a workshop the hall has not worked out adds, for each, "The hall works out the clothier's shop at the carpenter's workshop before it can build one." (`ui.hint.study_where`): `hint_containers` the clothier's shop, `hint_fuel` the wood furnace, `hint_cage` the kennel, `hint_magma` the forge, `hint_glowcap` the jeweler's workshop, `hint_cap` the runeforge. Ids and triggers:
+Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly, except the hauling shortage on DayPassed, `hint_starving` on its `Starving` event, `hint_quality` on the `ItemCrafted` of the first item of fine quality or better whose maker is not Legendary in its recipe's skill (a beginner's hint; a fortress's hints shown are saved, so it never shows again after a load), `hint_mood` on the `MoodTierChanged` event that made the first miserable line, `hint_alert` on a raid's event when no warning came before it, `hint_walk_beds` and `hint_walk_food` on 10's sleep, meal and drink events, `hint_study_done` on the first `StudyCompleted` and `hint_brought` on the first `WorkshopBrought`, `hint_named_captain` on the first `CaptainArtifactWarned`, `hint_artifact` on the first `ArtifactGained`, `hint_stone` and `hint_ore` on the `WorkshopBlocked` that calls them, `hint_thane` on `SeasonChanged`, and `hint_panel_letters`, `hint_paused` and `hint_study` at the player's action that triggers them). In a fortress that studies, a hint that names a workshop the hall has not worked out adds, for each, "The hall works out the clothier's shop at the carpenter's workshop before it can build one." (`ui.hint.study_where`): `hint_containers` the clothier's shop, `hint_fuel` the wood furnace, `hint_cage` the kennel, `hint_magma` the forge, `hint_glowcap` the jeweler's workshop, `hint_cap` the runeforge. Ids and triggers:
 
 | id | Trigger | Text |
 |---|---|---|
@@ -877,7 +943,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_alert` | first `ThreatWarning`, or the first fortress dwarf wounded by an animal, or a raid's arrival (`RaidArrived` of a raid, a siege or bandits) or an ambush sprung while the alert is Calm | "Click a door and choose Lock on alert. Then [m] and [3] raise the Hearth alert: civilians go to the hearth and those doors lock, but a dwarf in dire need still goes out to eat, drink or sleep, and the medics still tend the wounded." |
 | `hint_depot` | day 14 of summer, year 1, no depot | "Build a trade depot [b > Special] before the caravan arrives." |
 | `hint_hospital` | first serious wound to a dwarf of the fortress with no hospital | "A hospital zone needs a bed, a chest, cloth and thread. Brightleaf treats infection." |
-| `hint_immigration` | first `ImmigrationSkipped` | "Immigrants come at the turn of the season when hall spirit is 55 or more. Good rooms, meals and drink raise it." |
+| `hint_immigration` | first `ImmigrationSkipped` for spirit | "Immigrants come at the turn of the season when hall spirit is 55 or more. Good rooms, meals and drink raise it." |
 | `hint_gate` | first raid ended | "A drawbridge over a channel is the surest gate. Build a lever inside [b], click it, press [i] and click the bridge; [y] pulls it." |
 | `hint_fortify` | first fortification placed | "A dwarf beside a fortification shoots through it, and shots in at one beside it hit 1 time in 4. But a raider who stands beside the slit too shoots back at open odds, and on through it into the room behind. Keep a ditch or a gap of floor between the slits and the raiders' path, or fire down from one level above." |
 | `hint_line_of_fire` | the first hit from beyond arm's reach by a hostile that attacks from range on a dwarf of the fortress indoors and not on duty | "Raiders are shooting into the halls. The tiles they can shoot into show red on the map, and dwarves keep out of them while they can. A raider beside a fortification shoots through it: wall off the way from the slits into the hall, or set the slits back behind a ditch." |
@@ -887,7 +953,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_sapper` | first `TunnelBroke` | "A sapper digs through soil, never rock or anything built: put the gate in rock, dig the moat down to rock, or line the soil with built walls. A tunnel that is heard shows on the map; post a squad at its mouth, and wall it up after." |
 | `hint_rockgnaw` | first `TunnelHeard` by a rockgnaw | "A rockgnaw gnaws through rock, but never through anything built. Its driver walks behind it: kill the driver and the beast turns on the goblins. Post a squad and an archer at the tunnel's mouth on the map, and keep a second line locked inside." |
 | `hint_deep` | first `VeinFound` deepsilver | "Deepsilver lies beside the Sea of Fire. Taking it wakes the Hollow. The threats panel shows the Deep gauge." |
-| `hint_magma` | first cavern 2 breach | "A forge over channeled magma needs no fuel. Build it of magma-safe stone." |
+| `hint_magma` | first magma seen (`TilesDiscovered`) | "A forge over channeled magma needs no fuel. Build it of magma-safe stone." |
 | `hint_deep_cavern` | first cavern 3 breach | "The third cavern lies open. Deepsilver lies within two tiles of magma, at the bottom of the world: the Sea of Fire's rim and the magma pools of the deep caverns." |
 | `hint_haulers` | DayPassed: more than IDLE_HAULER_WARNING items want hauling and fewer than HAULER_WARNING_MIN_WORKERS dwarves have hauling enabled | "Items are waiting to be hauled. Enable hauling for more dwarves in the labors panel." |
 | `hint_no_miners` | a dig designation exists, the fortress has a living dwarf and none has mining enabled; hourly | "No one has mining enabled. Turn it on in Labors [l]." |
@@ -907,7 +973,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_draught` | a draught in stock | "One draught, then three days' rest." |
 | `hint_herbs_eaten` | a dwarf eats a raw plant while a work order for a draught brewed from plants stands | "Hungry dwarves ate the plants a draught was waiting for. Order the draught before the crop ripens, and its job takes the first of the harvest." |
 | `hint_cellar` | a stockpile with the cellar setting on is not a working cellar (hourly) | "A cellar must be dark and between 2 and 14 °C. Oak barrels age in a year, other wood in two." |
-| `hint_pallet` | first `Slept` on the floor with a pallet's materials (cloth, wool, fiber, straw or reeds) in stock | "A pallet needs no workshop: build one from cloth or straw and nobody sleeps on the floor." |
+| `hint_pallet` | first `Slept` on the floor with a pallet's materials (wool, fiber, straw, reeds, or cloth beyond what is kept for wounds) in stock | "A pallet needs no workshop: build one from cloth or straw and nobody sleeps on the floor." |
 | `hint_rack` | first `drying_rack` built | "A rack dries what it holds. Outdoors it dries twice as fast in clear weather, and not at all in rain." |
 | `hint_hive` | a built hive with too few flowers in reach | "Bees need flowers: three within six tiles of the hive. Look for a meadow." |
 | `hint_skylight` | first glass floor built over open space | "A glass floor is a skylight: crops below grow in every season, as warm as the rock around them." |
@@ -931,6 +997,9 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_inspiration_yes` | the first `InspirationAnswered` with a yes | "The list of an idea is kept from every order that does not name its material. The maker begins once all of it is in stock and a bench stands: what is short is in Units [u], then [v]." |
 | `hint_artifact` | the fortress's first `ArtifactGained` (13 § Artifacts), after its line | "A thief takes the dearest thing it can reach. Give an artifact a bearer, or lock it up. Stocks [s] lists the artifacts, and what each one does." |
 | `hint_named_captain` | the first `CaptainArtifactWarned` (18 § Artifacts in captains' hands), after its line | "Their captain carries a named piece. What it does is in the log and under Threats. A cage trap does not care how hard it hits." |
+| `hint_stone` | the first workshop idle for want of a stone (`WorkshopBlocked`) while the fortress has none, after its line | "Not every tile of rock gives a stone: about three in ten do. Dig on." |
+| `hint_ore` | the first smelter idle for want of ore (`WorkshopBlocked`), after its line, or the first search in Orders that says ore is needed; `{seen}` names, of the rocks seen so far, those that may hold iron and copper (the hosts of [minerals-and-metals.md](minerals-and-metals.md) § Ores), or says that none does | "Ore runs in veins through the rock, and in a wall it shows in a colour of its own; [k] names it. {seen} A dug tile shows the rock all round it, so a long narrow tunnel finds more than a wide room. Go down, and try each new kind of rock." |
+| `hint_anvil` | from day 20 of winter until the Mountainhome's caravan is due (spring, before `CARAVAN_DAY_MIN`, from year 2), in a hall with no forge, no anvil and none asked for | "A forge wants an anvil, and an anvil is made only at a forge. The hall has none. The Mountainhome's caravan comes early in spring, and no other brings one: [c] asks for it before they set out." |
 
 `hint_starving`'s `{food}` is what the fortress could eat now, read when the hint shows, as clauses joined by "; " in this order and only those that hold (`ui.starving_hint.*`, § Announcement strings):
 
@@ -975,7 +1044,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `m_deepsilver` | first `DeepsilverMined` | "The pale metal was taken." |
 | `m_hollow` | first Hollow-born killed | "A thing of the Hollow was slain." |
 | `m_wyrm` | first magma wyrm killed | "A wyrm was slain." |
-| `m_raid` | first `RaidEnded` repelled or wiped | "The first raid was driven off." |
+| `m_raid` | first `RaidEnded` repelled or wiped | "The first raiders were driven off." |
 | `m_royal` | first royal room | "A royal hall was made." |
 | `m_decade` | year 11 | "Ten years in the deep." |
 | `m_legend` | first `LegendaryReached` | "A legend walked the halls." |
@@ -1037,6 +1106,8 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_dump_artifact` | "Dump {artifact}? It is worth {value} ☼. A dwarf will carry it to a dump zone." | No |
 | `c_trade_artifact` | "Trade away {artifact}? What is traded will not come back." | No |
 | `c_grave_good` | "Let the {good} out of its grave? Someone will carry it off to a stockpile. If the barrow at ({x},{y},z{z}) lacks it at sunset, it is robbed again.{cost}{keeper}" | No |
+| `c_sortie_odds` | "In {n} of {of} tries nobody came home. Send them?" | No |
+| `c_sortie_artifact` | "{dwarf} bears {artifact} ({value} ☼). If {dwarf} falls there, it stays there. Let it go along?" | No |
 
 ## Settings
 

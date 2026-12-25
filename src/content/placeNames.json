@@ -1,0 +1,125 @@
+{
+  "first": [
+    "Ash",
+    "Bone",
+    "Bramble",
+    "Cinder",
+    "Cold",
+    "Crow",
+    "Dun",
+    "Fern",
+    "Flint",
+    "Frost",
+    "Gall",
+    "Grey",
+    "Hag",
+    "Kettle",
+    "Moth",
+    "Mud",
+    "Nettle",
+    "Reed",
+    "Rook",
+    "Rust",
+    "Salt",
+    "Thorn",
+    "Toad",
+    "Wind"
+  ],
+  "forms": [
+    {
+      "kinds": [
+        "beast_cave"
+      ],
+      "form": "{first} {second}",
+      "second": [
+        "Hole",
+        "Den",
+        "Cleft",
+        "Maw",
+        "Sink",
+        "Hollow",
+        "Crack",
+        "Pit"
+      ]
+    },
+    {
+      "kinds": [
+        "bandit_camp"
+      ],
+      "form": "{first}{second}",
+      "second": [
+        "moor",
+        "ford",
+        "wick",
+        "stead",
+        "hythe",
+        "mere",
+        "holt",
+        "end"
+      ]
+    },
+    {
+      "kinds": [
+        "goblin_camp",
+        "goblin_hold"
+      ],
+      "form": "{first}'s {second}",
+      "second": [
+        "Knuckle",
+        "Tooth",
+        "Elbow",
+        "Spite",
+        "Thumb",
+        "Jaw",
+        "Rib",
+        "Heel"
+      ]
+    },
+    {
+      "kinds": [
+        "barrow_field"
+      ],
+      "form": "The {first} {second}",
+      "first": [
+        "Long",
+        "Low",
+        "Nine",
+        "Cold",
+        "Green",
+        "Quiet",
+        "Old",
+        "Far"
+      ],
+      "second": [
+        "Sleepers",
+        "Kings",
+        "Sisters",
+        "Watchers"
+      ]
+    },
+    {
+      "kinds": [
+        "settlement"
+      ],
+      "people": "hillfolk",
+      "form": "{first} {second}",
+      "second": [
+        "Farm",
+        "Garth",
+        "Acre"
+      ]
+    },
+    {
+      "kinds": [
+        "settlement"
+      ],
+      "people": "wildwood",
+      "form": "{first} {second}",
+      "second": [
+        "Ring",
+        "Shade",
+        "Glade"
+      ]
+    }
+  ]
+}

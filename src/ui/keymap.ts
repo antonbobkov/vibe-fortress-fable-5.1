@@ -25,8 +25,8 @@ export const KEY_CONTEXTS = [
   'global', 'map', 'fortress_panel', 'panel', 'selection',
   'designate_panel', 'build_panel', 'zones_panel', 'zone_inspector', 'units_panel', 'labors_panel', 'jobs_panel',
   'orders_panel', 'workshop_panel', 'building_panel', 'stocks_panel', 'depot_panel', 'military_panel', 'animals_panel',
-  'civilizations_panel', 'population_panel', 'mood_panel', 'log_panel', 'look_panel', 'help_panel', 'debug_panel',
-  'labor_manager', 'labor_templates', 'trade_session', 'game_menu', 'confirm', 'inspiration', 'midwinter',
+  'civilizations_panel', 'population_panel', 'mood_panel', 'log_panel', 'look_panel', 'help_panel', 'debug_panel', 'sorties_panel',
+  'labor_manager', 'labor_templates', 'far_map', 'send_sortie', 'tale', 'trade_session', 'game_menu', 'confirm', 'inspiration', 'midwinter',
   'main_menu', 'world_gen', 'world_map', 'embark', 'load',
 ] as const;
 
@@ -38,7 +38,7 @@ export const PANEL_CONTEXTS: Readonly<Record<string, KeyContext>> = Object.freez
   labors: 'labors_panel', jobs: 'jobs_panel', orders: 'orders_panel', workshop: 'workshop_panel',
   building: 'building_panel', stocks: 'stocks_panel', depot: 'depot_panel', military: 'military_panel',
   animals: 'animals_panel', civilizations: 'civilizations_panel', population: 'population_panel',
-  mood: 'mood_panel', log: 'log_panel', look: 'look_panel', help: 'help_panel', debug: 'debug_panel',
+  mood: 'mood_panel', log: 'log_panel', look: 'look_panel', help: 'help_panel', debug: 'debug_panel', sorties: 'sorties_panel',
 });
 
 /** The contexts that act on the fortress screen beside the global, map and panel-letter keys. */
@@ -52,6 +52,7 @@ export const FORTRESS_PANEL_KEYS: readonly { id: string; key: string }[] = [
   { id: 'animals', key: 'n' }, { id: 'threats', key: 't' }, { id: 'civilizations', key: 'c' },
   { id: 'population', key: 'p' }, { id: 'mood', key: 'e' }, { id: 'log', key: 'a' },
   { id: 'look', key: 'k' }, { id: 'overlays', key: 'f' }, { id: 'calendar', key: 'y' },
+  { id: 'sorties', key: 'r' },
 ];
 
 /** The default panel letters (§ Fortress panels). */
@@ -126,6 +127,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'z-level down': 'z_down',
   'z-level up': 'z_up',
   'center on the hearth (or wagon)': 'home',
+  'go to the newest danger (the raiders while their banner shows)': 'go_danger',
   'go to the newest danger (the raid while its banner shows)': 'go_danger',
   'zoom in / out': 'zoom',
   'turn the camera a quarter left': 'turn_left',
@@ -174,6 +176,34 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'none of the selected goods': 'none',
   'all of the selected goods': 'all',
   'all of the selected goods, or none when all are chosen': 'all_or_none',
+  // The hall's own raids: the panel and the far map.
+  'choose a place': 'select',
+  'send a party there': 'send_sortie',
+  'send scouts there': 'send_scouts',
+  'the far map': 'far_map',
+  'call off the party that has not left yet': 'call_off',
+  'the grudge book, and back': 'grudges',
+  'send them': 'send',
+  'scouts, or fighters': 'send_scouts',
+  'choose a line': 'select',
+  'next or previous column': 'switch_column',
+  'change the chosen line': 'toggle',
+  'the tale of the last of our raids': 'tale',
+  'pay the price asked for one of ours, the one asked for longest': 'ransom',
+  // The tale of a raid.
+  'stop, or go on; at the end, from the beginning': 'pause',
+  'half speed, as it was, twice, four times as fast': 'pace',
+  'as it is told: fast over the quiet, slow at the worst': 'pace_told',
+  'back to the moment before': 'moment_back',
+  'on by a step': 'step',
+  'the next moment': 'moment_next',
+  'follow one of them, or let the tale lead': 'follow',
+  'look at the one followed, or stop looking': 'look',
+  'the log of the fight, or who is there': 'tab',
+  'keep this tale, or let it go': 'keep',
+  'the tale of our raid before this': 'tale_older',
+  'the tale of our raid after this': 'tale_newer',
+  'more or fewer': 'adjust',
   // U-06: the labor manager and the multi-select lists of the units and military panels.
   'move the labor cursor (Shift+↑↓: mark the rows passed)': 'cursor',
   'mark the dwarf': 'mark',
@@ -352,7 +382,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   "a tame grazer's view: choose its pasture": 'pasture',
   "the view of a stranger's remains: order them buried; of a barrow's good: order it put back, or in its grave let it be taken; of a blank memorial slab: have a name cut; again: withdraw the order; of an artifact: choose its bearer": 'bury',
   'back to the view before': 'back',
-  'Keys / Legend / Start tabs': 'tab',
+  'Keys / Legend / Start / Later tabs': 'tab',
   'dump save': 'dump_save',
   'replay season log': 'replay',
   'hash world': 'hash',

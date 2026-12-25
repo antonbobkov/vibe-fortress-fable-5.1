@@ -18,7 +18,7 @@ import { BONECALLER_RUNE, HEXER_RUNE } from '@systems/magic/constants';
 import { MILLI } from '@systems/magic/rune';
 import { POWDER_KEG_ITEM } from '@systems/terrain/api';
 import { seaAlongEdge } from '@systems/terrain/shore';
-import { ARRIVAL_SPREAD, ARRIVAL_TICKS, BONECALLER_FIRST_YEAR, BONECALLER_PERIL, BONECALLERS_PER_RAID, BONECALLERS_PER_SIEGE, HEXER_FIRST_YEAR, HEXERS_PER_RAID, HEXERS_PER_SIEGE, LADDERS_RAID, LADDERS_SIEGE, MORALE_START, POWDER_KEGS_RAID, POWDER_KEGS_SIEGE } from './constants';
+import { ARRIVAL_SPREAD, ARRIVAL_TICKS, BONECALLER_DEAD_BODIES, BONECALLER_DEAD_PERIL, BONECALLER_FIRST_YEAR, BONECALLER_PERIL, BONECALLERS_PER_RAID, BONECALLERS_PER_SIEGE, HEXER_FIRST_YEAR, HEXERS_PER_RAID, HEXERS_PER_SIEGE, LADDERS_RAID, LADDERS_SIEGE, MORALE_START, POWDER_KEGS_RAID, POWDER_KEGS_SIEGE } from './constants';
 import { assignHostileSkills, calculateGearTier, equipHostileCreature } from './gear';
 import { layCaptainArt } from './captain-art';
 import type { PendingSpawnState } from './state';
@@ -73,10 +73,12 @@ export function hexerCount(kind: string, peril: number, year: number): number {
 
 /**
  * 25 § Hexers, The bone-caller: how many come on top of a party's size: with a raid or a siege, at
- * schedule peril `BONECALLER_PERIL` from year `BONECALLER_FIRST_YEAR`; none otherwise. No draw.
+ * schedule peril `BONECALLER_PERIL` from year `BONECALLER_FIRST_YEAR`, or sooner, from schedule peril
+ * `BONECALLER_DEAD_PERIL`, to a hall with `BONECALLER_DEAD_BODIES` `bodies` in the open; none otherwise. No draw.
  */
-export function bonecallerCount(kind: string, peril: number, year: number): number {
-  if (peril < BONECALLER_PERIL || year < BONECALLER_FIRST_YEAR) return 0;
+export function bonecallerCount(kind: string, peril: number, year: number, bodies = 0): number {
+  const drawn = peril >= BONECALLER_DEAD_PERIL && bodies >= BONECALLER_DEAD_BODIES;
+  if (year < BONECALLER_FIRST_YEAR || (peril < BONECALLER_PERIL && !drawn)) return 0;
   return kind === 'raid' ? BONECALLERS_PER_RAID : kind === 'siege' ? BONECALLERS_PER_SIEGE : 0;
 }
 
@@ -84,7 +86,7 @@ export function bonecallerCount(kind: string, peril: number, year: number): numb
  * Calculates composition of party members:
  * Fractions of size by role; remainder after rounding goes to warriors.
  * Captain is added on top of size for raids and sieges, and so are hexers (`hexerCount`), the breakers and,
- * after every other, a bone-caller (`bonecallerCount`).
+ * after every other, the bone-callers (`bonecallerCount`, or `callers` when the warning settled it).
  */
 export function calculatePartyComposition(
   kind: string,
@@ -94,6 +96,7 @@ export function calculatePartyComposition(
   isTwilightPass = false,
   year = 1,
   breakers: readonly string[] = [],
+  callers = bonecallerCount(kind, peril, year),
 ): PlannedMember[] {
   const members: PlannedMember[] = [];
 
@@ -145,7 +148,7 @@ export function calculatePartyComposition(
     pushRockgnaw(members, breakers);
     pushPowder(members, breakers);
     pushSiegeKit(members, breakers, LADDERS_RAID);
-    pushBonecallers(members, kind, peril, year);
+    pushBonecallers(members, callers);
     return members;
   }
 
@@ -177,7 +180,7 @@ export function calculatePartyComposition(
     pushRockgnaw(members, breakers);
     pushPowder(members, breakers);
     pushSiegeKit(members, breakers, LADDERS_SIEGE);
-    pushBonecallers(members, kind, peril, year);
+    pushBonecallers(members, callers);
     return members;
   }
 
@@ -227,8 +230,8 @@ function pushHexers(members: PlannedMember[], kind: string, peril: number, year:
 }
 
 /** Bone-callers come after everyone, breakers too, so every other member comes when and as it would without them. */
-function pushBonecallers(members: PlannedMember[], kind: string, peril: number, year: number): void {
-  for (let i = 0; i < bonecallerCount(kind, peril, year); i++) {
+function pushBonecallers(members: PlannedMember[], callers: number): void {
+  for (let i = 0; i < callers; i++) {
     members.push({ role: 'bonecaller', species: 'gloam_bonecaller', isCaptain: false });
   }
 }
@@ -399,6 +402,7 @@ export function spawnHostileMember(
  * Spawns a hostile party, emitting RaidArrived and scheduling member trickling over ARRIVAL_TICKS.
  * The makeup (trollkin, hexers) reads the schedule peril (18 § Schedule peril); the gear tier reads
  * the region's `peril`. `artifact` is the first captain's; a party without a captain leaves it.
+ * `warnedCaller`: its warning named a bone-caller, who comes whatever has changed since.
  */
 export function arriveParty(
   world: ThreatWorldLike,
@@ -415,6 +419,7 @@ export function arriveParty(
   schedulePeril = peril,
   breakers: readonly string[] = [],
   artifact?: KeptArtifact,
+  warnedCaller = false,
 ): { partyId: EntityId; pendingSpawns: PendingSpawnState[] } {
   const partyId = world.entities.create('party');
   world.entities.add(partyId, C.Party, {
@@ -435,7 +440,9 @@ export function arriveParty(
     ...(breakers.length > 0 ? { breakers: breakers.slice() } : {}),
   });
 
-  const planned = calculatePartyComposition(kind, size, renown, schedulePeril, isTwilightPass, yearOf(currentTick), breakers);
+  const year = yearOf(currentTick);
+  const callers = warnedCaller ? bonecallerCount(kind, BONECALLER_PERIL, BONECALLER_FIRST_YEAR) : bonecallerCount(kind, schedulePeril, year);
+  const planned = calculatePartyComposition(kind, size, renown, schedulePeril, isTwilightPass, year, breakers, callers);
   const tiles = findEdgeTiles(world.map, edge, planned.length);
 
   if (kind !== 'ambush') {

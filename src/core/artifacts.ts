@@ -14,7 +14,7 @@ export type ArtifactRoad = ItemArt['road'];
 /** How an artifact became the hall's. */
 export type ArtifactGain = 'vault' | 'bought' | 'taken' | 'made' | 'regained' | 'found';
 /** How one left. One stolen, looted or carried off can come back in a captain's hand (`18`). */
-export type ArtifactLoss = 'stolen' | 'looted' | 'carried_off' | 'sold' | 'gifted' | 'destroyed';
+export type ArtifactLoss = 'stolen' | 'looted' | 'carried_off' | 'sold' | 'gifted' | 'destroyed' | 'left_abroad';
 
 /** What a road asks of the generator. */
 export interface ArtifactSpec {

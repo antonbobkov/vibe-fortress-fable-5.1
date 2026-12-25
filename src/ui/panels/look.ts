@@ -18,7 +18,7 @@ import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
 import { monsterMarks, type MonsterMarks } from '@render/scene/monsters';
 import { patternCell } from '@render/things';
-import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, ownName, qualitySkills, qualityWord, skillMakesText, speciesPlural, withArticle, wrapHang, zoneName } from '../messages';
+import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, listText, materialItemName, ownName, qualitySkills, qualityWord, skillMakesText, speciesPlural, withArticle, wrapHang, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import { graveGoodLine, keeperLine, restlessLine } from '../barrows';
 import { creatureName, creatureNameOf } from '../creature-name';
@@ -36,6 +36,7 @@ import { stripKey, type ItemsReader } from '@systems/items';
 import { IRON_TOOL_PERMILLE, toolPermilleOf, type JobsReader } from '@systems/jobs';
 import type { MagicReader, SpellView } from '@systems/magic';
 import type { PlantsReader } from '@systems/plants';
+import { designationWait } from '../job-wait';
 import type { ChargeSeen } from '@systems/terrain';
 import { BLASTING_OIL } from '@systems/terrain/api';
 import { VAULT_CARVING_SKILL } from '@systems/terrain/constants';
@@ -57,6 +58,8 @@ import { attributeRows, CreatureGraphics, equipmentSpans, identityLine, isDwarf,
 import { drawSpanRow, spansText, stringSpans, wrapSpans, type LinkSink, type LookTarget, type Span } from './look-links';
 import { ideaColours, lookIdeaRows } from './units-ideas';
 import { LINGERER_FIELDS, lingererRows } from './look-lingerer';
+import { fightersBeyondFront } from './look-front';
+import { STRIKERS_PER_TILE } from '@systems/combat/constants';
 import { creatureGone, drawGoneView, drawLookFoot, footRows, itemGone, type LookFoot } from './look-gone';
 import { isSlab, slabState } from './slab';
 
@@ -64,6 +67,7 @@ interface TileInspection {
   readonly discovered: boolean;
   readonly kind: TileKind;
   readonly material: string;
+  readonly ore?: readonly string[];
   readonly smoothed: boolean;
   readonly engraved: boolean;
   readonly designation: { kind: number; priority: number } | null;
@@ -115,6 +119,8 @@ export function tileSummary(readers: ReaderSet, strings: Strings, i: TileIndex):
   const parts = [t.kind === TileKind.Open ? capitalize(kind) : capitalize(`${t.material} ${kind}`.trim())];
   if (t.smoothed) parts.push(strings.get('ui.look.smoothed'));
   if (t.engraved) parts.push(strings.get('ui.look.engraved'));
+  // An ore says what it gives: "Galena wall, an ore of lead and silver" (24 § Inspection, T-1665).
+  if (t.ore !== undefined) parts.push(t.ore.every((metal) => metal === 'coal') ? strings.get('ui.look.coal') : strings.get('ui.look.ore', { metals: listText(strings, t.ore, 'and') }));
   const cover = groundCover(readers, i, t.kind);
   if (cover !== null) parts.push(strings.get(`ui.look.${cover}`));
   // Mud is named as what grows is, so a sand floor turned brown says why (24 § Inspection).
@@ -253,7 +259,10 @@ export function tileContents(readers: ReaderSet, registry: Registry, strings: St
   const others = creatures.length - (creatures.length > 0 ? 1 : 0) + items.length;
   const wait = (vermin.length === 0 ? '' : ` · ${verminText(readers, registry, strings, vermin)}`) + buildingWait(readers, strings, i) + beastText(readers, registry, strings, i, marks);
   if (others === 0) return summary + wait;
-  if (others > 1) return strings.get('ui.status.here_more', { summary, n: others }) + wait;
+  if (others > 1) {
+    const front = fightersBeyondFront(readers, creatures) > 0 ? strings.get('ui.status.front', { n: STRIKERS_PER_TILE }) : '';
+    return strings.get('ui.status.here_more', { summary, n: others }) + front + wait;
+  }
   const thing = items.length === 1 ? itemName(readers, registry, strings, items[0] as EntityId) : creatureNameOf(readers, registry, creatures[1] as EntityId);
   return strings.get('ui.status.here_one', { summary, thing }) + wait;
 }
@@ -753,6 +762,9 @@ function tileLines(readers: ReaderSet, registry: Registry, strings: Strings, i: 
     if (info.designation !== null) {
       const kind = strings.get(`ui.tool.designate.${DESIGNATION_IDS[info.designation.kind] ?? ''}`);
       out.push(strings.get('ui.look.designation', { kind, priority: priorityWithWord(strings, info.designation.priority) }));
+      // 11 § Player-facing behavior: a designation nobody can work on yet says why.
+      const wait = designationWait({ readers, registry, strings }, i);
+      if (wait !== '') out.push(wait);
     }
     if (info.forbidden) out.push(strings.get('ui.look.forbidden'));
     else if (info.restricted) out.push(strings.get('ui.look.restricted'));
@@ -810,6 +822,8 @@ export function drawTileList(
   const region = { col: rect.col, row: rect.row + 1, cols: rect.cols, rows: rect.rows - 1 - foot };
   scrolled(s, region, view, `tile:${tile}:${rows.map((r) => `${r.target?.kind ?? ''}${r.target?.id ?? ''}`).join(',')}`, (pen) => {
     if (rows.length > 0) pen.put((r) => separator(s, rect.col + 1, r, width, strings.get('ui.look.here')));
+    const crowd = fightersBeyondFront(readers, creaturesAt(readers, tile));
+    if (crowd > 0) pen.wrapped('', strings.get('ui.look.front', { crowd, n: STRIKERS_PER_TILE }), t.text);
     for (const row of rows) {
       pen.put((r) => {
         const target = row.target;
@@ -940,14 +954,14 @@ export function drawCreatureView(
   const region = { col: rect.col, row, cols: rect.cols, rows: bottom - feet - row };
   // A choice the view's own key opened (a tame grazer's pasture picker) takes the sections' place while it is open.
   if (picker !== undefined) picker(region);
-  else scrolled(s, region, view, `creature:${id}`, (pen) => creatureSections(s, rect, pen, readers, registry, strings, id, dwarf, gfx), sink);
+  else scrolled(s, region, view, `creature:${id}`, (pen) => creatureSections(s, rect, pen, readers, registry, strings, id, dwarf, gfx, foot?.noCare), sink);
 }
 
 /**
  * The sections of a creature under its pinned lines, in the wireframe's order; `gfx` adds their
  * pictures in graphics mode, null in glyph mode.
  */
-function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, registry: Registry, strings: Strings, id: EntityId, dwarf: boolean, gfx: CreatureGraphics | null = null): void {
+function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, registry: Registry, strings: Strings, id: EntityId, dwarf: boolean, gfx: CreatureGraphics | null = null, noCare = false): void {
   const t = s.theme;
   const { line, wrapped, put } = pen;
   const col = rect.col + 1;
@@ -1052,6 +1066,9 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
   }
   // 08 § Wild behavior, `sleep` (T-540): a wild animal that sleeps through noise.
   if (readers.entities.get(id, C.Wild)?.heavySleeper === true) line(strings.get('ui.look.heavy_sleeper'), t.dim);
+  // 08 § Player-facing behavior (T-1623): why a wild animal runs: hurt in a fight, or its nerve gone at the first blood.
+  if (has(readers, '08') && readers.of<AnimalsReader>('08').drivenOff(id)) wrapped('', strings.get('ui.look.driven_off'), t.value);
+  else if (readers.entities.get(id, C.Wild)?.nerveLost !== undefined) wrapped('', strings.get('ui.look.lost_nerve'), t.dim);
   // 08 § Fliers: a flier hanging at its roost, diving, or up in the air.
   const flier = flierLookKey(readers, id);
   if (flier !== null) line(strings.get(flier), flier === 'ui.look.flier_swooping' ? t.value : t.dim);
@@ -1071,7 +1088,7 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
     const body = readers.entities.get(id, C.Body);
     if (body !== undefined) {
       const isPatient = readers.entities.has(id, C.Patient);
-      const care = careLine(readers, registry, strings, id);
+      const care = noCare ? null : careLine(readers, registry, strings, id);
       const careRows = (p: Pen = pen): void => {
         if (care !== null) for (const text of hangingRows(care.text, p.cols)) p.line(text, care.urgent ? t.alert : t.text);
       };
@@ -1419,7 +1436,8 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
   const caged = readers.entities.get(id, C.Item)?.occupantId ?? 0;
   if (caged !== 0 && readers.entities.has(caged, C.Creature)) rows.push({ name: 'holds', value: creatureLink(readers, registry, caged) });
   // 13 § Artifacts: a body keeps what it had on it until it is stripped, a fallen captain's artifact too.
-  for (const a of carriedArtifacts(strings, registry, readers, id)) {
+  // 19 § Caged creatures: and one in a cage, until it is let out and falls.
+  for (const a of [id, caged].flatMap((bearer) => (bearer === 0 ? [] : carriedArtifacts(strings, registry, readers, bearer)))) {
     rows.push({ name: 'carries', value: [{ text: a.artifact, target: { kind: 'item', id: a.itemId }, gold: true }, { text: `. ${a.lines.join(' ')}` }] });
   }
   // Why it still lies there: the strip's wait, as the Jobs panel says it (in shelter under the Hearth alert, a foe near).

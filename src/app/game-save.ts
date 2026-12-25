@@ -160,7 +160,7 @@ export function gameSections(game: HeadlessGame, options: Pick<SaveOptions, 'wor
   const spec = specOf(game);
   const sections: SaveSection[] = [];
   const worldSection: WorldSection = {
-    worldMap: options.worldMap ?? null,
+    worldMap: options.worldMap ?? game.worldMap,
     regionId: spec.regionId,
     spec,
     mapSize: { w: map.w, h: map.h, d: map.d },
@@ -207,8 +207,8 @@ export function gameHeader(
 ): Omit<SaveHeader, 'formatVersion' | 'compressed'> {
   const world = game.world;
   const calendar = world.calendar;
-  const population = world.entities
-    .with(C.Labors)
+  // 27 § Being away: a hall counts those who are away with a raid.
+  const population = [...world.entities.with(C.Labors), ...world.entities.with(C.Away).filter((id) => world.entities.has(id, C.Attributes))]
     .filter((id) => world.entities.get(id, C.Creature)?.faction === 'fortress').length;
   return {
     gameVersion: GAME_VERSION,
@@ -415,6 +415,7 @@ export function restoreGame(save: LoadedSave, registryIn?: Registry, now?: () =>
     registry,
     map,
     spec: worldSection.spec,
+    worldMap: worldSection.worldMap,
     embark: 'none',
     fortressName: fortress.name,
     deferLabels: true,

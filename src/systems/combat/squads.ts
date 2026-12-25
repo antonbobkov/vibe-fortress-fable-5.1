@@ -14,11 +14,14 @@ import type { Alert, EntityId, TileIndex } from '@core/types';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { PathingReader } from '@core/readers';
 import { PERCEPTION_RADIUS, STAND_BY_TILES } from './constants';
+import { breachAt } from './breach';
 import { stepCloseUp, strikeWhoIsBeside } from './close-up';
 import { shotAtSquads, stepCover, type Posted } from './cover';
 import { isCreatureHostile, isGuest } from './factions';
+import { attackersOfTheHall, stepRescue } from './rescue';
 import { gathersFor, nearPrey, stepMuster } from './muster';
 import { carriesHome, standsBy, stepStandBy } from './stand-by';
+import { medicsCalled } from './ward-call';
 import { liesUnderFire } from '@systems/health/wounds';
 import { hasShotToHand, soldierReaches } from './threats';
 import { weaponOf } from './melee';
@@ -31,11 +34,11 @@ type PostContext = Pick<TickContext, 'world' | 'readers' | 'tick'>;
 
 /**
  * Whether the squad controls a member now: not while its brain serves a need (travel to a bed and
- * sleep included), flees, retreats or is a patient (16 § Squads).
+ * sleep included), flees, retreats, is a patient (16 § Squads) or marches with a raid (27 § The muster).
  */
 function followsSquad(entities: EntityStore, id: EntityId): boolean {
   const behavior = entities.get(id, C.Brain)?.behavior;
-  return behavior !== 'need' && behavior !== 'flee' && behavior !== 'retreat' && behavior !== 'patient';
+  return behavior !== 'need' && behavior !== 'flee' && behavior !== 'retreat' && behavior !== 'patient' && behavior !== 'march';
 }
 
 /**
@@ -70,17 +73,19 @@ function memberOnDuty(entities: EntityStore, registry: Registry | undefined, squ
 
 /**
  * `memberOnDuty`, and § Squads, standing by the wounded: whoever is out and stands by stays on duty, though the
- * squad's kills are done, and the one who carries the wounded home is off it, whatever the alert.
+ * squad's kills are done, and the one who carries the wounded home is off it, whatever the alert; and a medic is off a drill for a patient.
  */
 export function updateSquadDuty(entities: EntityStore, alert: Alert, registry?: Registry, readers?: ReaderSetLike): void {
-  for (const squadId of entities.with(C.Squad)) {
+  const squadIds = entities.with(C.Squad);
+  const called = readers === undefined ? undefined : medicsCalled(readers, squadIds.flatMap((id) => entities.get(id, C.Squad) ?? []), alert);
+  for (const squadId of squadIds) {
     const squad = entities.get(squadId, C.Squad);
     if (squad === undefined) continue;
     const hurt = readers !== undefined && squad.members.some((m) => entities.has(m, C.Patient));
     for (const memberId of squad.members) {
       const soldier = entities.get(memberId, C.Soldier);
       if (soldier !== undefined) {
-        const stays = hurt && carriesHome(readers, squad, memberId) ? false
+        const stays = (hurt && carriesHome(readers, squad, memberId)) || called?.has(memberId) === true ? false
           : soldier.onDuty && squad.standBy !== undefined && (readers === undefined || standsBy(readers, squad, memberId)) ? true : null;
         const onDuty = stays ?? memberOnDuty(entities, registry, squad, alert, memberId, readers, soldier.onDuty);
         if (soldier.onDuty !== onDuty) {
@@ -429,9 +434,10 @@ export function renameSquad(entities: EntityStore, cmd: Command): CommandResult 
 
 /**
  * 16 § Squads: the posts around a station: the point, then outward on its level through tiles a walker can
- * stand on, nearest first and ties by index, without passing through a door. As many as `count`, if there are.
+ * stand on, nearest first and ties by index, without passing through a door, nor, for a squad on
+ * `hold`, through a door that was broken in. As many as `count`, if there are.
  */
-function stationPosts(ctx: PostContext, point: TileIndex, count: number): TileIndex[] {
+function stationPosts(ctx: PostContext, point: TileIndex, count: number, holds: boolean): TileIndex[] {
   const map = ctx.world.map;
   const pathing = ctx.readers.pathing;
   const doorAt = (t: TileIndex): boolean => ctx.readers.has('14') && ctx.readers.of<{ doorAt(i: TileIndex): boolean }>('14').doorAt(t);
@@ -444,7 +450,7 @@ function stationPosts(ctx: PostContext, point: TileIndex, count: number): TileIn
       for (const n of map.neighbors8(t)) {
         if (seen.has(n)) continue;
         seen.add(n);
-        if (isSolidBottomed(map.kindAt(n)) && pathing.passable(n, 'walker', { faction: 'fortress' }) && !doorAt(n)) next.push(n);
+        if (isSolidBottomed(map.kindAt(n)) && pathing.passable(n, 'walker', { faction: 'fortress' }) && !doorAt(n) && !(holds && breachAt(ctx, n))) next.push(n);
       }
     }
     next.sort((a, b) => a - b);
@@ -511,7 +517,7 @@ function fixedPost(
 ): TileIndex | null {
   const memberIndex = Math.max(0, squad.members.slice().sort((a, b) => a - b).indexOf(m));
   const postOf = (point: TileIndex): TileIndex => {
-    const posts = stationPosts(ctx, point, squad.members.length);
+    const posts = stationPosts(ctx, point, squad.members.length, squad.stance === 'hold');
     return posts[memberIndex % posts.length] as TileIndex;
   };
   if (currentOrder) {
@@ -572,6 +578,7 @@ export function stepSquads(
   updateSquadDuty(entities, alert, ctx.registry, ctx.readers);
   holdPosts.clear();
   const shotAt = shotAtSquads(ctx, targets);
+  const attackers = attackersOfTheHall(ctx, targets);
 
   for (const squadId of entities.with(C.Squad)) {
     const squad = entities.get(squadId, C.Squad);
@@ -616,7 +623,7 @@ export function stepSquads(
     // § Squads, closing up: the tile beside a foe at one of its posts that a member steps up to.
     let closeUp: ReadonlyMap<EntityId, TileIndex> | null = null;
     const holds = squad.stance === 'hold' && currentOrder?.kind !== 'kill';
-    if (squad.cover !== undefined || shotAt.has(squadId) || (holds && squad.members.some((m) => targets.targetOf(m) !== 0))) {
+    if (squad.cover !== undefined || shotAt.has(squadId) || (holds && (attackers.length > 0 || squad.members.some((m) => targets.targetOf(m) !== 0)))) {
       const posted: Posted[] = [];
       for (const m of holds ? squad.members : []) {
         const pos = entities.get(m, C.Position);
@@ -626,6 +633,8 @@ export function stepSquads(
       }
       cover = stepCover(ctx, squadId, squad, posted, shotAt.get(squadId) ?? [], targets);
       if (cover === null) closeUp = stepCloseUp(ctx, posted, targets);
+      // § Squads, to the rescue: with nobody at its posts, the way to a foe who attacks one of the hall.
+      if (closeUp?.size === 0) closeUp = stepRescue(ctx, posted, attackers, targets);
     }
 
     for (const m of squad.members) {

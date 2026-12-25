@@ -3,7 +3,7 @@
  * and arrays returned are fresh copies; entity references are ids.
  */
 
-import type { EntityId, TileIndex } from '@core/types';
+import type { EntityId, Tick, TileIndex } from '@core/types';
 import type { BestiaryRow } from './bestiary';
 import type { SpeciesRow } from './facts';
 import type { Habit } from './habits';
@@ -23,6 +23,10 @@ export interface AnimalsReader {
   pastureOf(id: EntityId): EntityId;
   condition(id: EntityId): number;
   assignedTo(id: EntityId): EntityId;
+  /** Whether a wild animal is running from a fight hurt, its blood below the species' flee percent (§ Player-facing behavior). */
+  drivenOff(id: EntityId): boolean;
+  /** Whether a wild animal's blow at the target does `QUIET_REGION_HARM_PERCENT` of its harm (§ Wild behavior, *Loses its nerve*). */
+  holdsBack(id: EntityId, target: EntityId): boolean;
   /** Whether the animal currently treats the fortress as a threat (16 reads it for hostility). */
   threatTo(id: EntityId): boolean;
   def(species: number | string): SpeciesRow | undefined;
@@ -54,6 +58,8 @@ export interface AnimalsReader {
   dams(): ReadonlyMap<TileIndex, boolean>;
   /** `08` § Bestiary: every species of the region and of each breached cavern, and any other that has been seen, with what the hall has learned of it. */
   bestiary(): BestiaryRow[];
+  /** `08` § Habits, `signal`: whether the heralds have told the hall of a war party that is still to come after `now`. */
+  heralded(now: Tick): boolean;
   /** `08` § Vermin: it lives on what the hall leaves about. */
   isVermin(species: number | string): boolean;
   /** The vermin living in the hall now. */

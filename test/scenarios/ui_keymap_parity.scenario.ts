@@ -62,6 +62,10 @@ const CONTEXT_OF: Readonly<Record<string, string>> = {
   'Look panel': 'look_panel',
   'Help panel': 'help_panel',
   'Debug panel': 'debug_panel',
+  'Our raids panel': 'sorties_panel',
+  'Far places': 'far_map',
+  'Sending a party': 'send_sortie',
+  'A tale': 'tale',
   // U-06: the labor manager and the units and military panels' own keys.
   'Labor manager': 'labor_manager',
   'Profession templates': 'labor_templates',
@@ -123,13 +127,16 @@ function keymapRows(text: string): DocRow[] {
   return out;
 }
 
+/** Panels whose id is not their title: the player reads "Our raids", the code says sortie (27). */
+const PANEL_IDS: Readonly<Record<string, string>> = { 'Our raids': 'sorties' };
+
 function panelRows(text: string): { key: string; panel: string }[] {
   const out: { key: string; panel: string }[] = [];
   for (const line of section(text, '## Fortress panels').split('\n')) {
     if (!line.trim().startsWith('|')) continue;
     const row = cells(line);
     if (row.length < 2 || row[0] === 'Hotkey' || (row[0] as string).startsWith('-')) continue;
-    out.push({ key: (row[0] as string).replace(/`/g, ''), panel: (row[1] as string).toLowerCase() });
+    out.push({ key: (row[0] as string).replace(/`/g, ''), panel: PANEL_IDS[row[1] as string] ?? (row[1] as string).toLowerCase() });
   }
   return out;
 }

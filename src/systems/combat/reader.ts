@@ -10,7 +10,7 @@ import type { Alert, BodySlot, DamageType, EntityId, TileIndex } from '@core/typ
 import { isCreatureHostile } from './factions';
 import { armorReduction } from './melee';
 import type { TargetManager } from './targets';
-import { isOnStationShift } from './training';
+import { drillsOnly } from './ward-call';
 import type { BearerRefusal } from './bearer';
 import type { BearerWorth } from './bearer-worth';
 import { armorSpeedModifier } from './equipment';
@@ -55,6 +55,8 @@ export interface CombatReader extends BearerRules {
    * to stand, and for a creature in no squad.
    */
   postOf(dwarfId: EntityId): TileIndex | null;
+  /** § Squads, a breach: whether a door was broken in on the tile and none has been hung there since. */
+  brokenDoorAt(tile: TileIndex): boolean;
   alert(): Alert;
   weaponOf(id: EntityId): EntityId;
   armorOf(id: EntityId): Record<'head' | 'body' | 'arms' | 'legs' | 'feet', EntityId>;
@@ -63,6 +65,8 @@ export interface CombatReader extends BearerRules {
   lineOfSight(from: TileIndex, to: TileIndex): boolean;
   /** § Ranged resolution, Held shot: the ally in whose way a shooter's missile would come, for which it waits now; 0 when none. */
   shotHeldFor(id: EntityId): EntityId;
+  /** The same for a hunter and its quarry, which 16 holds as nobody's target (09 § Hunting); 0 when nobody is in the way. */
+  onHuntLine(hunterId: EntityId, quarryId: EntityId): EntityId;
 }
 
 export function makeCombatReader(
@@ -75,6 +79,8 @@ export function makeCombatReader(
   postOf: (dwarfId: EntityId) => TileIndex | null = () => null,
   bearer: BearerRules = NO_BEARERS,
   shotHeldFor: (id: EntityId) => EntityId = () => 0,
+  onHuntLine: (hunterId: EntityId, quarryId: EntityId) => EntityId = () => 0,
+  brokenDoorAt: (tile: TileIndex) => boolean = () => false,
 ): CombatReader {
   return {
     ...bearer,
@@ -125,12 +131,13 @@ export function makeCombatReader(
     onlyTrains: (dwarfId: EntityId): boolean => {
       const soldier = entities.get(dwarfId, C.Soldier);
       const squad = soldier?.onDuty !== true ? undefined : entities.get(soldier.squadId, C.Squad);
-      return squad?.mode === 'train' && getAlert() === 'calm' && squad.orders.length === 0 && squad.standBy === undefined &&
-        (squad.patrol ?? []).length === 0 && !isOnStationShift(squad, dwarfId, getTick());
+      return squad !== undefined && drillsOnly(squad, dwarfId, getAlert(), getTick());
     },
 
     postOf,
+    brokenDoorAt,
     shotHeldFor,
+    onHuntLine,
 
     alert: (): Alert => {
       return getAlert();

@@ -236,6 +236,9 @@ partyThink(P):
     loiter:   if not P.stalled and a member perceives a reachable fortress creature: P.state = 'engage'
               if P is a raid or siege and its goal is unreachable: after WRECK_LOOK_TICKS with no breaker at work and no member in the hall, survey what stands outside once, emit RaidShutOut, and keep up to WRECK_BANDS bands out at it;
                 its share wrecked, or WRECK_NOTHING_TICKS after finding nothing: P.state = 'retreat', as below   // 18 § Siege breakers, Wrecking
+                P.frost.ticks >= FROST_PATIENCE_TICKS and nothing outside, or all that is left in its bands' hands: P.state = 'retreat'; the last bands finish and follow   // 18 § Party AI, Freezing
+              if P is an ambush or bandits, P.frost.ticks >= FROST_PATIENCE_TICKS and no member is at a door: P.state = 'retreat'
+              if P.frost.now and it is not told (an ambush only once sprung): emit PartyFreezing
               if tick - P.stateSince > LOITER_DAYS(P.purpose) * TICKS_PER_DAY: P.state = 'retreat'; outcome = P.loot.length ? 'looted' : 'withdrew'
     retreat:  if all members despawned or dead: P.state='gone'; emit RaidEnded{outcome}
 chooseGoal(P): thief → most valuable reachable unattended item / small tame animal (outdoors preferred); bandits → nearest stockpile tile; ambush → nearest outdoor dwarf; raid/siege → hearth tile (or wagon, or nearest fortress building); a mindless party (every living member's species `mindless`: mindlessParty) → nearest fortress creature, chosen again after ENGAGE_IDLE_TICKS at an empty goal or one it cannot come at, never loiter

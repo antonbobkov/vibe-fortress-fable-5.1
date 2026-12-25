@@ -162,7 +162,7 @@ export interface Title {
 }
 
 export interface Brain {
-  behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | 'work' | 'social' | 'idle';
+  behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | 'work' | 'social' | 'idle' | 'march';
   behaviorUntil: Tick;
   targetTile: TileIndex;
   activity: string;
@@ -612,6 +612,8 @@ export interface Party {
   breached?: true;
   /** 18 § Siege breakers, Wrecking (T-1563): what a raid or siege with no way in does to what stands outside. Absent: it has not looked in vain. */
   wreck?: WreckState;
+  /** 18 § Party AI, Freezing (T-1632): the ticks the party has stood in a cold that wounds. Absent: none. */
+  frost?: { ticks: number; /** It stood in it at its last think. */ now?: true; /** It has been told of. */ told?: true };
 }
 
 /** 18 § Great beasts: one kind of thing a beast has taken, and how many. */
@@ -748,6 +750,8 @@ export interface WreckState {
   shutOut?: Tick;
   /** There was nothing outside to wreck. */
   nothing?: true;
+  /** 18 § Party AI, Freezing: the party has turned home, and the bands still out follow when what they are at is wrecked. */
+  last?: true;
   why: UselessBreaker[];
   /** How many more things of each kind it will wreck, and in all. */
   left: Record<WreckKind, number>;
@@ -904,6 +908,8 @@ export interface Hostile {
   outdoors?: true;
   /** 18 § Party composition, The dead who rise: the tile a restless dead stood up on; absent for every other hostile, and in older saves. */
   rose?: TileIndex;
+  /** 27 § The fight: the post of one of a people who hold a place, and how far from it he goes after a foe; absent for every other hostile. */
+  post?: { tile: TileIndex; reach: number };
 }
 
 /** 18 § Cavern monsters: a barrow's keeper, whose `home` is the barrow's middle. */
@@ -955,6 +961,8 @@ export interface Wild {
   mealId?: EntityId;
   /** A heavy sleeper, decided once at its arrival (08 § Wild behavior, `sleep`, T-540); absent: not. */
   heavySleeper?: true;
+  /** 08 § Wild behavior, *Loses its nerve* (T-1623): the tick it did, in a region of peril 0; it goes for no dwarf since, unless one strikes it. Absent: it has not. */
+  nerveLost?: Tick;
   /** 08 § Fliers: a roost flier's roost (the drop tile it hangs over); absent: none. */
   roost?: TileIndex;
   /** 08 § Fliers: a predator flier's dive at its target lasts until this tick; absent: not diving. */
@@ -1133,6 +1141,17 @@ export interface Lingering {
   weekTick?: Tick;
   /** The last dwarf of the hall the log said it sat with. Absent: none. */
   satWithLast?: EntityId;
+}
+
+/**
+ * A dwarf or an animal of the hall that is off the map with one of its raids (27 § Being away). It has no
+ * `Position`, and all by which a system finds one to work on is put away in `kept`, so that no loop over the
+ * hall's people meets it; what it is to others (its name, its ties, its skills, its title) stays with it.
+ */
+export interface Away {
+  sortieId: number;
+  /** By component name: the save's form of the components put away, as JSON text, which a load leaves as it is. */
+  kept: Record<string, string>;
 }
 
 /**
@@ -1362,6 +1381,7 @@ const SPECS: Spec[] = [
   { name: 'Summoned', owner: '25' },
   { name: 'Risen', owner: '25' },
   { name: 'Lingering', owner: '10' },
+  { name: 'Away', owner: '27' },
 ];
 
 function define<T>(spec: Spec, id: number): ComponentType<T> {
@@ -1429,6 +1449,7 @@ export const C = {
   Summoned: typed<Summoned>('Summoned'),
   Risen: typed<Risen>('Risen'),
   Lingering: typed<Lingering>('Lingering'),
+  Away: typed<Away>('Away'),
 } as const;
 
 /** An entity store that knows every component type. `entities.ts` stays free of this module. */

@@ -590,6 +590,38 @@
     "announce": false
   },
   {
+    "id": "cold_side_of_the_bed",
+    "name": "cold side of the bed",
+    "text": "The other side of the bed is cold.",
+    "value": {
+      "formula": "−2"
+    },
+    "hours": 168,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "SortieLeft",
+      "target": ": the spouse of one who went"
+    },
+    "announce": false
+  },
+  {
+    "id": "counted_them_home",
+    "name": "counted them home",
+    "text": "They are back. I counted them twice.",
+    "value": 3,
+    "hours": 72,
+    "decay": "linear",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "SortieReturned",
+      "target": "of a party with nobody missing: everyone who stayed"
+    },
+    "announce": false
+  },
+  {
     "id": "deep_stirred_dread",
     "name": "deep stirred dread",
     "text": "Something below has noticed us.",
@@ -797,6 +829,23 @@
     "announce": false
   },
   {
+    "id": "empty_chair",
+    "name": "empty chair",
+    "text": "There is an empty chair at supper. I know whose.",
+    "value": {
+      "formula": "−2"
+    },
+    "hours": 120,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "SortieLeft",
+      "target": ": the friends of those who went, who stayed"
+    },
+    "announce": false
+  },
+  {
     "id": "feasted",
     "name": "feasted",
     "text": "Ate at a feast.",
@@ -933,6 +982,23 @@
     "announce": false
   },
   {
+    "id": "friend_in_a_cage",
+    "name": "friend in a cage",
+    "text": "{name} is in a cage, and I am at supper.",
+    "value": {
+      "formula": "−4"
+    },
+    "hours": 672,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "CaptiveHeld",
+      "target": ": the friends and the spouse of the one held; {name} is his"
+    },
+    "announce": false
+  },
+  {
     "id": "friend_is_still",
     "name": "friend is still",
     "text": "{name} is still again.",
@@ -944,6 +1010,21 @@
     "trigger": {
       "event": "RisenFell",
       "target": "a dead dwarf, friends of the dead"
+    },
+    "announce": false
+  },
+  {
+    "id": "friend_out_of_the_cage",
+    "name": "friend out of the cage",
+    "text": "{name} is back. There is less of him, but he is back.",
+    "value": 7,
+    "hours": 336,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "CaptiveReturned",
+      "target": ": his friends and his spouse; {name} is his"
     },
     "announce": false
   },
@@ -988,6 +1069,51 @@
     "trigger": {
       "event": "SulkHappened",
       "target": "the dwarf"
+    },
+    "announce": false
+  },
+  {
+    "id": "got_mine_back",
+    "name": "got mine back",
+    "text": "They went and got what was mine.",
+    "value": 6,
+    "hours": 336,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "GrudgeStruck",
+      "target": "the owners of what came home"
+    },
+    "announce": false
+  },
+  {
+    "id": "grudge_avenged",
+    "name": "grudge avenged",
+    "text": "{name} is answered for.",
+    "value": 8,
+    "hours": 336,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "GrudgeStruck",
+      "target": "the friends of its dead; {name} is their names"
+    },
+    "announce": false
+  },
+  {
+    "id": "grudge_struck",
+    "name": "grudge struck",
+    "text": "The grudge book is a line shorter.",
+    "value": 4,
+    "hours": 168,
+    "decay": "linear",
+    "cap": 2,
+    "group": "pride",
+    "trigger": {
+      "event": "GrudgeStruck",
+      "target": "a line struck, not sold (everyone)"
     },
     "announce": false
   },
@@ -1134,6 +1260,21 @@
     "announce": false
   },
   {
+    "id": "home_from_the_cage",
+    "name": "home from the cage",
+    "text": "I am home. Do not ask me about the soup.",
+    "value": 8,
+    "hours": 336,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "CaptiveReturned",
+      "target": ": himself"
+    },
+    "announce": false
+  },
+  {
     "id": "hungry",
     "name": "hungry",
     "text": "I am hungry.",
@@ -1256,7 +1397,24 @@
     "group": "pride",
     "trigger": {
       "event": "KillRecorded",
-      "target": "killer, hostile victim"
+      "target": "killer, hostile victim but no raised dwarf"
+    },
+    "announce": false
+  },
+  {
+    "id": "killed_one_of_ours",
+    "name": "killed one of ours",
+    "text": "It was my shot that killed {name}.",
+    "value": {
+      "formula": "−12"
+    },
+    "hours": 504,
+    "decay": "halflife",
+    "cap": 2,
+    "group": "loss",
+    "trigger": {
+      "event": "KillRecorded",
+      "target": "with mistake, a dwarf, the shooter"
     },
     "announce": false
   },
@@ -1288,6 +1446,23 @@
     "trigger": {
       "event": "LaidToRest",
       "target": "(everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "left_one_there",
+    "name": "left one there",
+    "text": "We left {name} there.",
+    "value": {
+      "formula": "−6"
+    },
+    "hours": 336,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "loss",
+    "trigger": {
+      "event": "SortieReturned",
+      "target": "with one whose body was not brought, or whom a people kept: each who came home; {name} is their names"
     },
     "announce": false
   },
@@ -1557,6 +1732,23 @@
     "announce": false
   },
   {
+    "id": "one_short_at_the_gate",
+    "name": "one short at the gate",
+    "text": "They came in at the gate, and I went on counting. My friend was not with them.",
+    "value": {
+      "formula": "−5"
+    },
+    "hours": 336,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "loss",
+    "trigger": {
+      "event": "SortieReturned",
+      "target": ": the friends of each of the dead"
+    },
+    "announce": false
+  },
+  {
     "id": "opened_a_grave",
     "name": "opened a grave",
     "text": "Dug into a grave. It was somebody's.",
@@ -1604,6 +1796,21 @@
     "trigger": {
       "event": "PutToFlight",
       "target": "self"
+    },
+    "announce": false
+  },
+  {
+    "id": "put_to_rest",
+    "name": "put to rest",
+    "text": "I put {name} to rest. Somebody had to.",
+    "value": 2,
+    "hours": 48,
+    "decay": "linear",
+    "cap": 1,
+    "group": "loss",
+    "trigger": {
+      "event": "KillRecorded",
+      "target": "of a raised dwarf, killer (in place of killed_hostile)"
     },
     "announce": false
   },
@@ -1733,6 +1940,21 @@
     "trigger": {
       "event": "LingererSeen",
       "target": "the dwarf, no friend of the dead (10 source); {name} is the dead"
+    },
+    "announce": false
+  },
+  {
+    "id": "saw_another_valley",
+    "name": "saw another valley",
+    "text": "Saw another valley. Ours is better.",
+    "value": 4,
+    "hours": 336,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "SortieReturned",
+      "target": ": each of the party or the scouts who came home"
     },
     "announce": false
   },
@@ -1873,6 +2095,23 @@
     "trigger": {
       "event": "TileIgnited",
       "target": "the dwarf"
+    },
+    "announce": false
+  },
+  {
+    "id": "shot_one_of_ours",
+    "name": "shot one of ours",
+    "text": "I shot one of ours.",
+    "value": {
+      "formula": "−4"
+    },
+    "hours": 72,
+    "decay": "halflife",
+    "cap": 2,
+    "group": "loss",
+    "trigger": {
+      "event": "AttackResolved",
+      "target": "a missile gone astray that hurt a dwarf of the hall, the shooter"
     },
     "announce": false
   },
@@ -2437,6 +2676,23 @@
     "announce": false
   },
   {
+    "id": "they_are_late",
+    "name": "they are late",
+    "text": "They should have been back by now.",
+    "value": {
+      "formula": "−3"
+    },
+    "hours": 120,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "SortieOverdue",
+      "target": ": the friends and the spouses of those who went"
+    },
+    "announce": false
+  },
+  {
     "id": "they_raised_my_friend",
     "name": "they raised my friend",
     "text": "They got {name} up again. That was not {name}.",
@@ -2554,7 +2810,7 @@
   {
     "id": "uncomfortable",
     "name": "uncomfortable",
-    "text": "There is nowhere to sit.",
+    "text": "I have not sat down in comfort for days.",
     "value": {
       "formula": "−(comfort − 55) / 10, min −4"
     },
@@ -2641,6 +2897,36 @@
     "trigger": {
       "event": "Slept",
       "target": "with rest reaching 0"
+    },
+    "announce": false
+  },
+  {
+    "id": "went_for_it",
+    "name": "went for it",
+    "text": "We went for {item}. We have it.",
+    "value": 5,
+    "hours": 336,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "SortieReturned",
+      "target": "with a good that the order named first: each who came home; {item} is the good"
+    },
+    "announce": false
+  },
+  {
+    "id": "went_for_my_work",
+    "name": "went for my work",
+    "text": "They went all that way for something I made.",
+    "value": 5,
+    "hours": 336,
+    "decay": "linear",
+    "cap": 1,
+    "group": "craft",
+    "trigger": {
+      "event": "GrudgeStruck",
+      "target": "the makers of what came home, where another owned it or nobody did"
     },
     "announce": false
   },

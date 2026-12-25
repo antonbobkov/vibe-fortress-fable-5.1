@@ -53,8 +53,8 @@ describe('T-786 the cavern lines say where', () => {
     const done = log.announce({ type: 'CavernBreached', cavern: 2, tile } as unknown as GameEvent, w.readers, 10);
     expect(done?.severity).toBe('alert');
     expect(done?.focus).toBe(tile);
-    expect(lineText(done!.line, strings)).toBe('! Cavern 2 is open at (2,14,z13). What lives there can walk in.');
-    expect(done?.line.key).toBe('announce.cavern_breached');
+    expect(lineText(done!.line, strings)).toBe('! The pick breaks through. A second world lies under the first, and nobody has ever drawn a map of it. Cavern 2 is open at (2,14,z13): what lives there can walk in.');
+    expect(done?.line.key).toBe('announce.cavern_first.open');
   });
 
   it('a respawn names its species and cavern, folds by cavern and day, and is silent when it cannot reach', () => {

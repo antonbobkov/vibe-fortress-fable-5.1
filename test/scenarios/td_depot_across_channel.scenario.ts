@@ -86,7 +86,7 @@ const scenario: Scenario = {
 
     const at = w.events('CaravanAtDepot')[0]!;
     const note = log.announce(at, w.readers, w.tick);
-    expect(note?.line.text).toBe('The Hillfolk caravan is at Trade depot #1: [c] or the depot to trade.');
+    expect(note?.line.text).toBe('The Hillfolk caravan is at Trade depot #1: [c] or the depot to trade. No Broker: appoint one in Units [u].');
     expect(note?.severity).toBe('note');
     expect(note?.focus).toBe(footprint[0]);
     expect(w.game.world.entities.get(depot, C.Container)?.contents.length).toBeGreaterThan(0);

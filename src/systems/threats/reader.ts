@@ -5,7 +5,7 @@
 import type { CaptainArt, CaptainArtSeen } from './captain-art';
 import type { BeastOutlook } from './beast-schedule';
 import type { MistSeen } from './mist';
-import type { OpenHall } from './open-hall';
+import type { HallWay, OpenHall } from './open-hall';
 import { SEASON_NAMES } from '@core/calendar';
 import { C, type Party } from '@core/components';
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
@@ -30,6 +30,14 @@ export interface ComingParty {
   readonly bonecaller?: true;
   /** 18 § Artifacts in captains' hands: what its captain carries, as its warning said; absent: nothing. */
   readonly artifact?: CaptainArtSeen;
+  /** 18 § The answer: the far place it comes for; absent: none. */
+  readonly cause?: string;
+}
+
+/** 18 § The answer: what the goblins owe the hall, and until when they keep away. */
+export interface GoblinsAnswer {
+  readonly owed: readonly { readonly place: string; readonly notBefore: Tick }[];
+  readonly lull?: { readonly place: string; readonly until: Tick };
 }
 
 /** When a threat kind is first possible: a season and a year (1 is the first), never the exact tick. */
@@ -110,6 +118,8 @@ export interface ThreatsReader {
   cavernMonsters(n: number): EntityId[];
   /** The warned parties still to come, soonest first. */
   coming(): readonly ComingParty[];
+  /** 18 § The answer: the raids that will come for what the hall did abroad, and the quiet it has won. */
+  answer(): GoblinsAnswer;
   /**
    * 08 § Habits, `signal`: the raids, sieges and ambushes whose warning, or whose coming when they give
    * none, falls within `days` days, soonest first: the kind, the edge and the tick; no size and no hour.
@@ -136,6 +146,8 @@ export interface ThreatsReader {
    * its doors shut; null for none and under any other alert. Looked for again at most hourly, or `now`.
    */
   openHall(now?: boolean): OpenHall | null;
+  /** The same search whatever the alert, made as it is asked: the way in with its tiles, `shut` for a hall with none, null with no hall to judge. */
+  hallWay(): HallWay | 'shut' | null;
 }
 
 export function makeThreatsReader(
@@ -163,6 +175,8 @@ export function makeThreatsReader(
   getOpenHall?: (now: boolean) => OpenHall | null,
   getMarkedOut?: () => boolean | null,
   getBeastAfterHerd?: () => boolean,
+  getHallWay?: () => HallWay | 'shut' | null,
+  getAnswer?: () => GoblinsAnswer,
 ): ThreatsReader {
   return {
     dueWithin: (days) => getDue?.(days) ?? [],
@@ -172,6 +186,8 @@ export function makeThreatsReader(
     beastAfterHerd: () => getBeastAfterHerd?.() ?? false,
     markedOut: () => getMarkedOut?.() ?? null,
     openHall: (now = false) => getOpenHall?.(now) ?? null,
+    hallWay: () => getHallWay?.() ?? null,
+    answer: () => getAnswer?.() ?? { owed: [] },
     activeParties: () => {
       const parties: EntityId[] = [];
       for (const id of entities.with(C.Party)) {
@@ -220,7 +236,7 @@ export function makeThreatsReader(
         return {
           kind: a.kind, civ: a.civ, sizeBand: sizeBandOf(a.members ?? a.size), edge: a.edge, arrivalTick: a.arrivalTick,
           ...(a.breakers !== undefined && a.breakers.length > 0 ? { breakers: a.breakers } : {}), ...(a.bonecaller === true ? { bonecaller: true as const } : {}),
-          ...(artifact === null ? {} : { artifact }),
+          ...(artifact === null ? {} : { artifact }), ...(a.cause === undefined ? {} : { cause: a.cause }),
         };
       })
       .sort((a, b) => a.arrivalTick - b.arrivalTick),

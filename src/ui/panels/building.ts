@@ -119,8 +119,23 @@ export function itemIcon(registry: Registry, id: string, material?: number): Ico
   return { sprite: `item:${id}`, glyph: row.glyph, fg: row.fg ?? materialColour(registry, material) ?? ICON_FG };
 }
 
+/** The pictures of a registry's categories and matches already looked up: a list asks for each again every frame, and each look reads the items table through. */
+const foundIcons = new WeakMap<Registry, Map<string, IconCell>>();
+
+function iconOnce(registry: Registry, key: string, find: () => IconCell): IconCell {
+  let found = foundIcons.get(registry);
+  if (found === undefined) foundIcons.set(registry, found = new Map());
+  let icon = found.get(key);
+  if (icon === undefined) found.set(key, icon = find());
+  return icon;
+}
+
 /** A stock category's picture (`item-cat:<path>`), falling back to the glyph of the first item filed under it. */
 export function categoryIcon(registry: Registry, path: string): IconCell {
+  return iconOnce(registry, `category:${path}`, () => findCategoryIcon(registry, path));
+}
+
+function findCategoryIcon(registry: Registry, path: string): IconCell {
   const items = registry.table<{ id: string; category: string; glyph: string }>('items');
   const first = items.ids().map((id) => items.byId(id)).find((row) => row !== undefined && (row.category === path || row.category.startsWith(`${path}/`)));
   const own = first === undefined ? null : itemIcon(registry, first.id);
@@ -132,6 +147,10 @@ export function categoryIcon(registry: Registry, path: string): IconCell {
  * alternative's item, else the category it names, else the category it ends ("fuel": `bar/…`).
  */
 export function matchIcon(registry: Registry, match: string): IconCell {
+  return iconOnce(registry, `match:${match}`, () => findMatchIcon(registry, match));
+}
+
+function findMatchIcon(registry: Registry, match: string): IconCell {
   const part = match.split('|')[0] ?? '';
   const own = itemIcon(registry, part);
   if (own !== null) return own;
@@ -433,10 +452,20 @@ export class BuildingPanel {
     confirmThen(ctx, 'c_release_cage', { creature: this.creatureName(ctx, occupant), cage: this.name(ctx) }, () => ctx.submit({ type: 'ReleaseCage', cageBuildingId: id }));
   }
 
+  /** Whether a trainer could tame what the cage holds (08 § Taming): an animal of a species that can be, and no summon. */
+  tameable(ctx: PanelContext): boolean {
+    const occupant = this.occupant(ctx);
+    const creature = occupant === 0 ? undefined : ctx.readers.entities.get(occupant, C.Creature);
+    if (creature === undefined || ctx.readers.entities.has(occupant, C.Summoned)) return false;
+    const row = ctx.registry.table<{ id: string; tameable?: boolean; flags?: { tameable?: boolean } }>('creatures').byIndex(creature.species);
+    return row?.tameable === true || row?.flags?.tameable === true;
+  }
+
   /** `TameCaged`. */
   tame(ctx: PanelContext): Command | null {
     const occupant = this.occupant(ctx);
     if (occupant === 0) { this.say(ctx, 'ui.building.cage_empty', { building: this.name(ctx) }); return null; }
+    if (!this.tameable(ctx)) { this.say(ctx, 'ui.building.tame_never', { creature: capitalize(this.creatureName(ctx, occupant)) }); return null; }
     const cmd: Command = { type: 'TameCaged', cageId: this.id };
     ctx.submit(cmd);
     this.say(ctx, 'ui.building.tame_sent', { creature: this.creatureName(ctx, occupant) });
@@ -786,7 +815,7 @@ export class BuildingPanel {
       const doing = view.state === 'built' ? this.cageWork(ctx, occupant) : '';
       if (doing !== '') out.push({ id: 'cage_work', text: s.get(doing), tone: 'dim' });
       out.push({ id: 'release', text: key('r', s.get('ui.building.release_caption')), key: 'r', run: () => this.release(ctx), help: s.get('ui.building.release_help') });
-      out.push({ id: 'tame', text: key('g', s.get('ui.building.tame_caption')), key: 'g', run: () => void this.tame(ctx), help: s.get('ui.building.tame_help') });
+      if (this.tameable(ctx)) out.push({ id: 'tame', text: key('g', s.get('ui.building.tame_caption')), key: 'g', run: () => void this.tame(ctx), help: s.get('ui.building.tame_help') });
     }
     if (tags.includes('sleep') || tags.includes('coffin')) {
       const coffin = tags.includes('coffin');
@@ -1023,6 +1052,8 @@ export class BuildingPanel {
     if (letter === '') return false;
     // A coffin that holds a body does not offer the key, and says why to a player who presses it.
     if (letter === 'w' && view?.state === 'built' && this.tags(ctx).includes('coffin') && this.coffinTaken(ctx)) return this.startOwner(ctx) || true;
+    // Nor does a cage offer to tame what cannot be tamed.
+    if (letter === 'g' && this.tags(ctx).includes('cage') && this.occupant(ctx) !== 0 && !this.tameable(ctx)) return this.tame(ctx) === null;
     const line = lines.find((l) => l.key === letter && l.run !== undefined);
     if (line === undefined) return false;
     line.run?.();

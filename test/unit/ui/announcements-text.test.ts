@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HeadlessGame } from '@app/headless';
-import { Strings } from '@ui/strings';
+import { Strings, UI_STRINGS } from '@ui/strings';
 import type { AnnouncementSpec } from '@core/system';
 
 function keysForSpec(spec: AnnouncementSpec): string[] {
@@ -13,7 +13,8 @@ function keysForSpec(spec: AnnouncementSpec): string[] {
   if (spec.keyField === 'season') {
     return [0, 1, 2, 3].map((s) => `${spec.stringKey}.${s}`);
   }
-  return [spec.stringKey];
+  const under = Object.keys(UI_STRINGS).filter((key) => key.startsWith(`${spec.stringKey}.`));
+  return under.length > 0 ? under : [spec.stringKey];
 }
 
 describe('F-09a: announcement text', () => {

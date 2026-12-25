@@ -119,7 +119,7 @@ A crowded tile makes everything on it take `crowdPercent` of its time. `movement
 - a step onto a tile, by the crowd of the tile stepped onto (§ Movement helper);
 - job work, treatment included, by the crowd of the worker's tile on each work tick (11 § Job steps);
 - eating and drinking, by the crowd of the eater's tile when it starts (10 § Eating and drinking);
-- an attack's cooldown, by the crowd of the attacker's tile when it attacks (16 § Attack cooldown).
+- an attack's cooldown, by the crowd of the attacker's tile when it attacks (16 § Attack cooldown, which also says how many may strike from one tile).
 
 Crowding never moves a creature off a tile: creatures that keep apart do so because their brain sends them to different tiles (18 § Party AI, Loiter, where a loitering party spreads `CROWD_FREE` to a tile).
 

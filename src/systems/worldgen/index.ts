@@ -39,6 +39,7 @@ export type {
 export { CIVS, EDGES } from './state';
 export { landHas, regionFauna, stageFauna, type RegionFauna } from './stages/fauna';
 export { hasLandRoute } from './stages/civilizations';
+export { roadTo, travelCosts, wayTo, WAYS, type Way } from './travel';
 export { matchesFilter, worldReader, type RegionFilter, type WorldgenReader } from './reader';
 
 /** The stage names, in order (`01` § Stage order and rng streams). */

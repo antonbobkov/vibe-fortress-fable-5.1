@@ -926,6 +926,16 @@ export class ItemCore implements ItemsApi {
     if (it !== undefined) this.artifacts.lose(itemId, it, how, civ);
   }
 
+  /** `items.cameBack(itemId, now)`: 27 writes back what a raid did to a thing it took along. */
+  cameBack(itemId: EntityId, now: Item): void {
+    const it = this.get(itemId);
+    if (it === undefined) return;
+    this.account(itemId, it, -1);
+    this.entities.add<Item>(itemId, C.Item, { ...now, containerId: it.containerId, carriedBy: it.carriedBy, reservedBy: it.reservedBy, ownerId: it.ownerId, flags: it.flags });
+    this.account(itemId, this.item(itemId), 1);
+    this.notify(itemId, 'count');
+  }
+
   /**
    * `items.setBearer(itemId, dwarfId)` (16 § Bearing an artifact): the order's half that is the item's. The
    * caller moves the item afterwards, so that no `fell` is told of a thing the player took back.

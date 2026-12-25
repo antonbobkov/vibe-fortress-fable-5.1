@@ -202,7 +202,8 @@ In graphics mode (`02-systems/24-ui-and-input.md` § Graphical interface) each c
 │                                                            │ Goblins             no land route;│
 │                                                            │                     arrives from  │
 │                                                            │                     the E edge.   │
-│                                                            │                     Raids from the│
+│                                                            │                     Goblin raids  │
+│                                                            │                     from the      │
 │                                                            │                     second year.  │
 │                                                            │ Great beasts        none          │
 │                                                            │ Dangerous animals   snow leopard  │
@@ -231,7 +232,7 @@ The site summary is `02-systems/02-embark-and-loadout.md` § Site summary, one r
 
 Two blocks end the panel, each after an empty row, its head in the key colour, its labels in a `COMES_LABEL_COLS` column and its values wrapped under themselves, every name written out:
 
-- *Who comes here*: Goblins, their distance and edge and the first year a raid may come at the region's peril (18 § Schedule; "61 regions (W). Raids from the second year."); Great beasts, a row for each the region can send (18 § Great beasts), its picture (graphics mode), its name and what it is after (`ui.site.beast.<id>`, or the first sentence of `ui.threats.beast_takes.<id>` for a beast without one), or "none"; Dangerous animals, Other animals and Passing herds ("saiga, in spring and autumn", left out where none pass) from 02 § Site summary; Below, "not known". In a region of peril 0, and in one of `serene_vale`, where only a thief comes, one sentence stands for the goblins and the beasts: "A quiet region. No raid, ambush, siege or great beast comes here, however rich the hall. A thief may." (`ui.site.quiet`), and nothing says where the goblins would come from.
+- *Who comes here*: Goblins, their distance and edge and the first year a raid may come at the region's peril (18 § Schedule; "61 regions (W). Goblin raids from the second year."); Great beasts, a row for each the region can send (18 § Great beasts), its picture (graphics mode), its name and what it is after (`ui.site.beast.<id>`, or the first sentence of `ui.threats.beast_takes.<id>` for a beast without one), or "none"; Dangerous animals, Other animals and Passing herds ("saiga, in spring and autumn", left out where none pass) from 02 § Site summary; Below, "not known". In a region of peril 0, and in one of `serene_vale`, where only a thief comes, one sentence stands for the goblins and the beasts: "A quiet region. No goblin raid, ambush, siege or great beast comes here, however rich the hall. A thief may." (`ui.site.quiet`), and nothing says where the goblins would come from.
 - *Neighbours*: the Mountainhome, the Hillfolk and the Wildwood, each with its distance and edge.
 
 In graphics mode (`02-systems/24-ui-and-input.md` § Graphical interface › Screens outside the fortress) the map keeps its grid, one region a cell, and every key and click; each cell is a picture of the sprite atlas (`02-systems/23-rendering.md` § Graphical mode › The sprite atlas) in its own colours:
@@ -366,6 +367,49 @@ Every line of the record wraps at the screen's width, at word boundaries, so no 
 In graphics mode (`02-systems/24-ui-and-input.md` § Graphical interface › Menus and dialogs) the record keeps its words, its wrapping and its cells, and is dressed: the fortress's name in the key colour; each heading (Milestones, Notable, Last words) in the key colour with an iron rule after it to the panel's edge, and a blank row before it, which the scroll counts; before each milestone's first row the calendar's icon (`icon:panel/calendar`) and its date dim; before each kill of note the portrait of its doer, one cell, by the species the record keeps for it (`killDoers`): a dwarf of its name's looks (`render/sprites/appearance.ts`), bare-headed, a child's bust when it was a child at its latest kill, and any other species its own portrait, so a named dog is a dog; a record written before it kept them knows its doers by name alone: an animal's species when the name is a creature's id or name (an animal with no name of its own is named by its species), else a dwarf of that name's looks, grown and bare-headed; before each last word's first row the log's icon of its mark (`!!` the danger's `icon:log/danger`, `!` the alert's `icon:log/alert`), its mark in that kind's colour. Each sits in the indent's last cell, a cell before the line's words. The keys are buttons with key caps, as in every menu.
 
 Keys: `↑` `↓` and the wheel scroll the record a row, `PageUp` `PageDown` a page less one row, `Home` `End` to its ends. The scroll counts wrapped rows and stops at the last page, with the last row on the page's last row, so the scroll line ("↑↓ Scroll 43/62") never shows a number above its total.
+
+## Far places
+
+`far_map`, over the fortress from Our raids `[w]`; the simulation keeps its speed under it. The land about the hall, close up, out to the reach of a march, with the hall and every far place the hall has heard of: the mark of its kind (a rumour has a mark of its own), its name and the days to it. No name covers a mark or another name. The road to the chosen place is drawn over the land. At the side the places as rows, the nearest first, and the chosen one told as in Our raids.
+
+`↑` `↓` or a click choose a place; `Enter` or a double click opens the send screen for it, `s` the same with scouts; `Esc` goes back. The marks are `src/render/sprites/art/places.ts`, the picture `src/render/far-map.ts`, the screen `src/ui/screens/far_map.ts`.
+
+## Sending a raid
+
+`send_sortie`, over the fortress or the far map. The simulation stands still while it is open and goes on at its old speed after, since what it says is of the party as it is now. One wide window, titled "Our raid on Cinder Hole" or "Our scouts to Cinder Hole". Over the columns: what the place is and who is there, what it holds, the days out, there and home with the day they would be back.
+
+| Column | Raid | Scouts |
+|---|---|---|
+| 1 Who goes | Every squad with a switch and how many of it can go. A chosen one shows its members, each with weapon and armour, for a sneak "loud" for one in metal, and who stays and why. Then a medic, a miner and a handler from those in no squad, two of the three at most, and the animals that carry. Then how many go and how many stay | One or two dwarves, those in no metal first |
+| 2 What they do | Sneak or storm, each with what it means. Up to three goods to take first, numbered in order, those the hall lacks marked with why. When to turn back, with the count ("3 of 7"). Food and drink against what the hall can spare, the cages for what is to come alive, the room for goods, and that without a miner, or in a sneak, only a third of what the rock holds comes along. That they cannot be called back | What scouts do and what they bring back; food and drink |
+| 3 How it may go | The trial fights, the warnings, the red box, the last word | That scouts do not fight |
+
+It opens with an order that could be sent as it stands: the squad with the most who can go, the best medic, two animals, the goods the hall lacks, turn back at a third; storm where half of them or more wear metal, else sneak.
+
+**The trial fights** (27 § The reckoning; `core/reckoning.ts`). One lamp a trial in rows of 16, sorted: green for won, amber for turned back, red for lost, dark for one still to come; the count is the shape's, never a fixed one. Under them the three counts, then how many are struck down, how many are dead or lost, how many are taken alive (only where a trial saw it), what is likely to come home, what that is worth beside the same days at home, and with every clean count what it cannot show ("No try lost them all. A chance under one in 16 may not show."). Where half the trials or more turned for home at the order, a line says so, and that a party told to stay longer wins some of those and is lost in others. The heading says how far they are. They never hold up the sending.
+
+**Warnings**, in the alert colour: for a place known by words alone, that the odds are for what such a place may be, may be far off for this one, and that scouts would tell (what is likely to come home is then named without counts); how many wear metal, for a sneak; that goblin raiders may come meanwhile, by the first date of the Threats panel; for a people's place, whom of ours it holds, that it is wary, and what its people will do about it, struck or taken (27 § What each people does back); how many soldiers stay, and that more than half of the hall's fighting skill goes, where it does.
+
+The window is 47 rows, 54 for a place whose people have something to say back.
+
+**The red box** says what is gone if none come home: the dwarves, the animals, the worth of the kit, and how many the hall goes on with.
+
+**The last word** is the day they are home, or in its place up to two of the reasons the order would be refused, in plain words, and then `Enter` is dim. The screen asks 27's `check` at every draw, so `SendSortie` never surprises. Two confirmations may follow, both defaulting to No: `c_sortie_odds` when a third of the trials were lost, once for an order, and `c_sortie_artifact` for each artifact that goes along.
+
+Every line that can be changed takes the cursor: `↑` `↓` within a column, `←` `→` `Tab` across, `Space` changes it, `+` `-` step a count or a name; a click does what `Space` does. `s` changes between scouts and fighters; a place only rumoured takes scouts alone. `Enter` sends and closes the far map too, so that the party stands in Our raids; `Esc` or a right click goes back with nothing sent. The choices are `src/ui/sorties/draft.ts`, the words `send-words.ts`, the drawing `src/ui/screens/send_sortie.ts`.
+
+## A tale
+
+`tale`, over the fortress from Our raids. The simulation stands still while it is open and goes on at its old speed after. The fight of a raid that is over, fought again in the ordinary map view in either mode, in a brass frame that says so ("It has happened: Our raid on Cinder Hole, 14 Summer, Year 4"), with the tale beside it.
+
+- **The picture.** The map view on the fight's own small map, with a camera, a zoom and a turn of its own. The tale leads it: to the one the moment is about and what he fights, between moments to the middle of the fight, and at the end after those who leave. The place is dressed (27 § The tale, *The place*), and the last picture is the party on its way home with what it carries. The arrows take the view, `f` follows one of them, and `f` again gives it back to the tale. The line that is happening stands under the picture; lines that come close on one another wait their turn.
+- **The panel.** The place, the day, how it ended. The tale, the line of now marked, those to come dim; a click on a line goes to it. Then who is there and how each is ("fighting, left arm hurt", "carried by Brynja", "bound and dragged off", "on the way home"), a click follows him; how many of the holders are left; what was taken. `Tab` shows the fight's log in their place, without the advice the hall's log gives. `k` or a click on the map shows Look's view of one of them, a thing or a tile, without its line on care.
+- **The track** at the foot, with a mark for each moment; a click goes there.
+- **The pace.** "As it is told", as it opens: quick over the road in, near life while blows fall, slow at the first who falls and at the last blow. A whole fight takes half a minute to a minute. `1` to `4` are half, one, two and four times life, `.` a quarter of a second.
+- **Going back** is fighting it again from the beginning, up to 0.4 s.
+- **When it cannot be shown**, the tale stands in the frame to be read, with one line of why: the rules of fighting have changed, it is older than the last twelve, or nobody was there.
+
+`p` keeps the fight of a tale, or lets it go; `[` and `]` turn to the raid before and after. The keys are § A tale of `ui-keymap-and-screens.md`. The fight is `src/app/tale-fight.ts`, its picture `src/app/tale-map.ts` over the dressed place of `src/app/tale-place.ts` and `src/app/tale-readers.ts`, all behind `src/ui/sorties/tale-show.ts`; the words are `src/ui/sorties/tale-words.ts`, the drawing `src/ui/screens/tale.ts`.
 
 ## A new embark on the same world
 

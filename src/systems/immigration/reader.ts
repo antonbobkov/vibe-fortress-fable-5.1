@@ -11,7 +11,7 @@ export interface ImmigrationReader {
   waiting(): { count: number; kind: string } | null;
   nextEvaluation(): string;
   lastSkipReason(): string | null;
-  /** The fortress's wealth and what the next evaluation asks of it: `WEALTH_PER_WAVE × wavesSoFar`, or 0 for one of Year 1's guaranteed waves. */
+  /** The fortress's wealth and what the next evaluation asks of it: `WEALTH_PER_WAVE × wavesSoFar`, or 0 for one of Year 1's guaranteed waves and in the spring after a great midwinter feast. */
   wealthBar(): WealthBar;
   /** The wealth and the bar at the last skip when it was for wealth; null otherwise, and for an older save. */
   lastSkipWealth(): WealthBar | null;

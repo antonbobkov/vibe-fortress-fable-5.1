@@ -32,6 +32,7 @@ Every feature in the original brief maps to at least one document in `02-systems
 | A graphical mode beside the ASCII one, with a graphical UI and graphics for everything in the game (an owner request after version 1) | 23 Rendering § Graphical mode, 24 UI & Input § Graphical interface | every drawable row, by id; glyphs-and-colors for colours and the fallback | Code-drawn pixel art in a steep diagonal cut view; the player picks the mode; ASCII stays first-class |
 | Magic, as runecraft (an owner request after version 1) | 25 Runecraft | their rows in the `03-content` tables 25 names | A substance grown, distilled and spent. The player never casts; the hall raises no one; magic trails steel |
 | The unquiet dead (an owner request after version 1) | 10, 14, 15, 18, 25 | their rows in the `03-content` tables | Burial that counts, the dead who linger, old ground, a goblin bone-caller. The hall raises no one; a grave ends every haunting |
+| The hall's own raids on far places (an owner request after version 1) | 27 Sorties | places | The world stays off the map: a place is a line in a list until a party goes there |
 
 ## In scope for version 1
 

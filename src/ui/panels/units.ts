@@ -38,8 +38,10 @@ import type { JobsReader } from '@systems/jobs';
 import type { MoraleReader } from '@systems/morale';
 import { TITLE_IDS, UI_COMPACT_SPACING, UNITS_ACTIVITY_MIN_COLS } from '../constants';
 import type { Surface } from '../surface';
+import { awayRoll } from '../sorties/words';
 import { captionButtons, clampList, label, Marks, separator, table, tabs, tabsWidth, type ListState } from '../widgets';
 import { whimBeddingText, whimElsewhere, whimHalfText, whimKind, whimMaker, whimNearestText, whimProgressText, whimSkillText, whimToMake, whimToPlace, whimWhereMade, wrapText, zoneName } from '../messages';
+import { chiefMedicJoins } from '../wounded-wait';
 import { roomRaiseLines } from './zones';
 import type { BuildingsReader } from '@systems/buildings';
 import { markPortrait } from '../graphical/portraits';
@@ -180,6 +182,25 @@ function initialForm(name: string): string | null {
   return at <= 0 ? null : `${Array.from(name)[0] ?? ''}. ${name.slice(at + 1)}`;
 }
 
+/** For a list of names, whose each shortened form is: the one name that shortens so, or null when two do. */
+const formOwners = new WeakMap<readonly string[], ReadonlyMap<string, string | null>>();
+
+/** {@link formOwners} of a list, worked out at its first name: each row of a list asks about the whole list. */
+function ownersOf(names: readonly string[]): ReadonlyMap<string, string | null> {
+  const known = formOwners.get(names);
+  if (known !== undefined) return known;
+  const owners = new Map<string, string | null>();
+  for (const name of names) {
+    const short = initialForm(name);
+    if (short === null) continue;
+    const owner = owners.get(short);
+    if (owner === undefined) owners.set(short, name);
+    else if (owner !== name) owners.set(short, null);
+  }
+  formOwners.set(names, owners);
+  return owners;
+}
+
 /** `text` in `room` cells, its last cell `»` when it is cut. */
 function cut(text: string, room: number): string {
   const chars = Array.from(text);
@@ -191,12 +212,14 @@ function cut(text: string, room: number): string {
  * A dwarf's name in `room` cells, told apart from the other names of the list (`names`)
  * (`fortress-screen.md` § Sidebar open): the whole name when it fits; else, when no other name of
  * the list shortens the same way, the given name's initial and the rest ("R. Brightvein"), cut
- * with `»` if even that does not fit; else the whole name cut with `»`.
+ * with `»` if even that does not fit; else the whole name cut with `»`. `names` is not changed after
+ * its first use here.
  */
 export function fitName(name: string, room: number, names: readonly string[]): string {
   if (Array.from(name).length <= room) return name;
   const short = initialForm(name);
-  if (short !== null && !names.some((other) => other !== name && initialForm(other) === short)) return cut(short, room);
+  const owner = short === null ? null : ownersOf(names).get(short);
+  if (short !== null && (owner === undefined || owner === name)) return cut(short, room);
   return cut(name, room);
 }
 
@@ -553,7 +576,9 @@ export class UnitsPanel {
       ctx.notice?.(ctx.strings.get('ui.units.squad_nobody', { squad: squad.name }));
       return null;
     }
-    ctx.notice?.(ctx.strings.get(skipped > 0 ? 'ui.units.squad_added_skipped' : 'ui.units.squad_added', { n: add.length, squad: squad.name, skipped }));
+    const added = ctx.strings.get(skipped > 0 ? 'ui.units.squad_added_skipped' : 'ui.units.squad_added', { n: add.length, squad: squad.name, skipped });
+    const cost = chiefMedicJoins(ctx, add, squad.name);
+    ctx.notice?.(cost === null ? added : `${added} ${cost}`);
     this.marks.clear();
     return { type: 'SetSquadMembers', squadId: squad.id, members: [...squad.members, ...add] };
   }
@@ -959,6 +984,20 @@ function drawLingering(s: Surface, rect: Rect, ids: readonly EntityId[], ctx: Pa
   });
 }
 
+/** 27: those of the hall who are not at home, under its roll: our raid in one row, and each of the held with where. */
+function drawAwayRoll(s: Surface, rect: Rect, roll: ReturnType<typeof awayRoll>, ctx: PanelContext): void {
+  if (roll.n === 0) return;
+  const t = s.theme;
+  label(s, rect.col, rect.row, ctx.strings.get('ui.units.away', { n: roll.n }), { fg: t.key, width: rect.cols, keys: false });
+  roll.rows.forEach(({ id, who, where, held }, k) => {
+    const row = rect.row + 1 + k;
+    label(s, rect.col + 1, row, creatureGlyph(ctx.readers, ctx.registry, id), { width: 1, keys: false });
+    if (s.mode === 'graphics') markPortrait(s, ctx, { col: rect.col + 1, row, cols: 1, rows: 1 }, id);
+    label(s, rect.col + 3, row, who, { width: Math.max(1, rect.cols - 4 - where.length), keys: false });
+    label(s, rect.col + rect.cols - where.length, row, where, { fg: held ? t.alert : t.dim, width: where.length, keys: false });
+  });
+}
+
 export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: PanelContext): void {
   const t = s.theme;
   const strings = ctx.strings;
@@ -1029,7 +1068,10 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   // 10 § The lingering: the dead who have not left, under the dwarves; no row is taken while none has.
   const lingerers = dwarves?.lingerers?.() ?? [];
   const lingering = lingerers.length === 0 ? 0 : lingerers.length + 2;
-  const under = lingering + section.rows;
+  // 27: and those who are not at home.
+  const roll = awayRoll(ctx);
+  const abroad = roll.n === 0 ? 0 : roll.rows.length + 2;
+  const under = abroad + lingering + section.rows;
   const height = Math.max(2, rect.rows - 2 - ACTION_ROWS - top - under);
   const area = { col: rect.col + 1, row: rect.row + 1 + top, cols: rect.cols - 2, rows: height };
   // The name column widens to the longest name shown (with its title mark), as far as the activity
@@ -1068,8 +1110,9 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     (index) => panel.marks.has(rows[index] as EntityId),
   );
   const below = area.row + Math.min(height, rows.length + 1);
-  drawLingering(s, { col: area.col, row: below + 1, cols: area.cols, rows: lingering - 1 }, lingerers, ctx);
-  section.draw(s, { col: area.col, row: below + lingering, cols: area.cols, rows: section.rows });
+  drawAwayRoll(s, { col: area.col, row: below + 1, cols: area.cols, rows: abroad - 1 }, roll, ctx);
+  drawLingering(s, { col: area.col, row: below + abroad + 1, cols: area.cols, rows: lingering - 1 }, lingerers, ctx);
+  section.draw(s, { col: area.col, row: below + abroad + lingering, cols: area.cols, rows: section.rows });
   // An empty idle list says so, under the header, as Jobs and the Log do.
   if (rows.length === 0 && panel.idleOnly) label(s, area.col, area.row + 1, strings.get('ui.units.no_idle'), { fg: t.dim, width: area.cols, keys: false });
   // The mood tier glyph after the name, in its tier's colour (inverted with the cursor's row).

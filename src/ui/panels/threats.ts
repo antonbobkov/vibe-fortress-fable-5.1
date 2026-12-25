@@ -24,8 +24,11 @@ import { hostilesSeen } from '../status';
 import type { Rgb } from '@render/palette';
 import { capitalize, listText, speciesPlural, withArticle } from '../messages';
 import { beastComingLines, beastHereLines, beastHidden, beastHiddenText, beastOutlookText, beastSendsText, outlookOf, type BeastLine } from '../beast-lines';
+import { spentTraps } from '../spent-traps';
+import { placeWords } from '../sorties/words';
+import { dayWords } from './look-lingerer';
 import { bonecallerLines, breakerLines, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
-import { wreckLines } from '../wreck-lines';
+import { frostLines, wreckLines } from '../wreck-lines';
 import { openHallSaid } from '../open-hall';
 import { moraleOf } from '@systems/threats/morale';
 import { markPortrait } from '../graphical/portraits';
@@ -324,8 +327,8 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
             row += 1;
           }
         }
-        // 18 § Siege breakers, Wrecking: no way in, why, and what is lost.
-        for (const line of wreckLines(ctx.strings, ctx.registry, ctx.readers, p)) {
+        // 18 § Siege breakers, Wrecking: no way in, why, and what is lost; § Party AI, Freezing: the frost on them.
+        for (const line of [...wreckLines(ctx.strings, ctx.registry, ctx.readers, p), ...frostLines(ctx.strings, p)]) {
           for (const part of wrapHang(line, width, 2)) {
             if (row >= rect.row + rect.rows) break;
             label(s, col, row, part, { fg: t.bad, width, keys: false });
@@ -375,13 +378,37 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
 
   // The parties a warning announced, until they come.
   for (const coming of threats?.coming() ?? []) {
-    for (const part of wrapHang(comingText(ctx.strings, ctx.registry, coming, ctx.readers.calendar.tick), width, 2)) {
+    for (const part of wrapHang(comingText(ctx.strings, ctx.registry, coming, ctx.readers.calendar.tick, coming.cause === undefined ? '' : placeWords(ctx, coming.cause)), width, 2)) {
       if (row >= rect.row + rect.rows) break;
       label(s, col, row, part, { fg: t.alert, width, keys: false });
       row += 1;
     }
     const art = comingArtifact(ctx.strings, ctx.registry, coming);
     if (art !== null) row = drawCaptainArtifact(s, { ...rect, row }, art.text, art.lines);
+  }
+
+  // 18 § The answer: what the goblins owe for a camp of theirs, and the quiet that one taken has bought.
+  const answer = threats?.answer?.() ?? { owed: [] };
+  const answered: [string, typeof t.alert][] = [
+    ...answer.owed.map((o): [string, typeof t.alert] => [ctx.strings.get('ui.threats.owed', { place: placeWords(ctx, o.place), date: dayWords(o.notBefore) }), t.alert]),
+    ...(answer.lull === undefined ? [] : [[ctx.strings.get('ui.threats.lull', { place: placeWords(ctx, answer.lull.place), date: dayWords(answer.lull.until) }), t.good] as [string, typeof t.alert]]),
+  ];
+  for (const [text, fg] of answered) {
+    for (const part of wrapHang(text, width, 2)) {
+      if (row >= rect.row + rect.rows) break;
+      label(s, col, row, part, { fg, width, keys: false });
+      row += 1;
+    }
+  }
+
+  // 19 § Player-facing behavior: the traps that would catch nothing now; a click goes to one.
+  for (const spent of spentTraps(ctx.strings, ctx.registry, ctx.readers)) {
+    for (const part of wrapHang(spent.text, width, 2)) {
+      if (row >= rect.row + rect.rows) break;
+      label(s, col, row, part, { fg: spent.wanting ? t.alert : t.dim, width, keys: false });
+      s.hit({ col, row, cols: width, rows: 1 }, () => ctx.focusOn(spent.tile));
+      row += 1;
+    }
   }
 
   // 18 § Great beasts: the one warned of.

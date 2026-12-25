@@ -74,7 +74,7 @@ describe('T-1584 the midwinter feast', () => {
     expect(answer(w, 'yes')).toEqual({ ok: false, reason: 'no_feast' });
     wait(w, ids, () => w.events('MidwinterOffered').length > 0, 2);
     expect(dayOfSeasonOf(w.tick)).toBe(4);
-    expect(say(w, w.events('MidwinterOffered')[0]!)).toBe('! Midwinter is 10 days off. Shall the hall keep a feast? All it takes is here.');
+    expect(say(w, w.events('MidwinterOffered')[0]!)).toBe('! Midwinter is 10 days off. Shall the hall keep a feast? [u] [f] answers. All it takes is here.');
     expect(reader(w).midwinter()).toEqual({ state: 'offered', days: 10, guests: 4, grade: 'great', again: false,
       parts: [{ part: 'ale', have: 20, need: 20 }, { part: 'meals', have: 4, need: 4 }, { part: 'seats', have: 4, need: 4 }] });
     expect(answer(w, 'maybe')).toEqual({ ok: false, reason: 'bad_setting' });
@@ -98,7 +98,7 @@ describe('T-1584 the midwinter feast', () => {
   it('short of seats it is a fair one, short of half the ale a poor one, and it says of what', () => {
     const fair = hold('t1584-fair', { seats: 1 });
     expect(fair.feast).toMatchObject({ grade: 'fair', short: 'seats', came: 4 });
-    expect(say(fair.w, fair.feast)).toBe('The midwinter feast: 20 drinks and 4 good meals. A good evening. Some ate standing.');
+    expect(say(fair.w, fair.feast)).toBe('! The midwinter feast: 20 drinks and 4 good meals. A good evening. Some ate standing.');
     fair.w.step(2);
     expect(thoughts(fair.w, fair.ids[0]!)).toContain('midwinter_kept');
     expect(reader(fair.w).feastWord(0, 2)).toBe(false);
@@ -106,7 +106,7 @@ describe('T-1584 the midwinter feast', () => {
     const poor = hold('t1584-poor', { ale: 9 });
     expect(poor.feast).toMatchObject({ grade: 'poor', short: 'ale', ale: 9 });
     expect(reader(poor.w).isTipsy(poor.ids[0]!)).toBe(false);
-    expect(say(poor.w, { ...poor.feast, names: ['Orm Ashbrow'] })).toBe('The midwinter feast: 9 drinks and 4 good meals. The barrels ran dry early. It was a short evening. They drank first to Orm Ashbrow.');
+    expect(say(poor.w, { ...poor.feast, names: ['Orm Ashbrow'] })).toBe('! The midwinter feast: 9 drinks and 4 good meals. The barrels ran dry early. It was a short evening.');
     poor.w.step(2);
     expect(thoughts(poor.w, poor.ids[0]!)).toContain('midwinter_poor');
   });

@@ -200,6 +200,8 @@ export function setBearer(ctx: TickContext, cmd: Command): CommandResult {
     const p = entities.get(id, C.Position);
     return p === undefined ? -1 : map.index(p.x, p.y, p.z);
   };
+  // 27 § Being away: what is off the map with a raid is in nobody's hands here.
+  if (entities.has(item.carriedBy, C.Away) || entities.has(dwarfId, C.Away)) return reject('on_sortie');
   if (dwarfId === 0) {
     items.setBearer(itemId, 0);
     items.setOwner(itemId, 0);

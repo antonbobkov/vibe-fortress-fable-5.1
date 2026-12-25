@@ -19,7 +19,7 @@ import type { Designation, Map3D, TileFlag, TileKind } from './map3d';
 import type { EntityStore } from './entities';
 import type { CalendarReader, EntityReader, FortressReader, MapReader, PathingReader, SpatialReader } from './readers';
 import type { ArtifactDesign, ArtifactGain, ArtifactLoss, ArtifactSpec, KeptArtifact, LayOptions } from './artifacts';
-import type { FortressState, ItemEnchant } from './components';
+import type { FortressState, Item, ItemEnchant } from './components';
 
 /** A system number from `02-systems/README.md` (`'03'`, `'21'`), or `'core'`. */
 export type SystemId = string;
@@ -100,6 +100,8 @@ export interface BlastRequest {
    */
   readonly cause: 'charge' | 'misfire' | 'hostile' | 'fire' | 'rune' | 'jolt' | 'trap';
   readonly byId: EntityId;
+  /** Who carried the powder that went off, and that powder's item type (`fire`, `jolt`); absent when it lay on its own. */
+  readonly carried?: { readonly id: EntityId; readonly type: number };
 }
 
 /** `11 jobs`. The real implementation arrives with T-M1-08 (`src/systems/jobs`). */
@@ -184,6 +186,16 @@ export interface CoreServices {
   combat: CombatApi | null;
   /** 25's casting API, installed by 25 at `init`; null without a magic system. */
   magic: MagicApi | null;
+  /** 27's ear for what is taken off the map, installed by 27 at `init`; null without it. */
+  losses: LossesApi | null;
+}
+
+/** `27-sorties.md` § The grudge book: told of a thing of the hall's as a party leaves the map with it, before it is gone. */
+export interface LossesApi {
+  /** 13, before it destroys what was carried off. */
+  carriedOff(itemId: EntityId, partyId: EntityId, ctx: TickContext): void;
+  /** 18, before it destroys an animal led off. True: the animal is off the map and 27's now, and lives. */
+  ledOff(animalId: EntityId, partyId: EntityId, ctx: TickContext): boolean;
 }
 
 /** `25-runecraft.md` § Spells: a Firebloom cast in 16's loop queues its bloom with 25. */
@@ -213,6 +225,10 @@ export interface CombatApi {
   /** 16 § Targeting: ticks since a blow by the creature did damage in its fight with its current target (a fight it cannot win); 0 without one. */
   toothlessFor(id: EntityId): number;
   fireAt(shooterId: EntityId, targetId: EntityId): boolean;
+  /** 16 § Ranged resolution, Held shot, a hunt: who stands on the line of the hunter's shot at its quarry; 0 for nobody. Draws nothing. */
+  onHuntLine(hunterId: EntityId, quarryId: EntityId): EntityId;
+  /** The nearest tile within `steps` of the hunter with a clear shot at its quarry; -1 for none. Draws nothing. */
+  clearHuntTile(hunterId: EntityId, quarryId: EntityId, steps: number): TileIndex;
   lineOfSight(from: TileIndex, to: TileIndex): boolean;
   /** The sight line with glass walls blocking: what a shot needs (`22` § Line of sight). */
   lineOfFire(from: TileIndex, to: TileIndex): boolean;
@@ -253,6 +269,11 @@ export interface ItemsApi {
   gainArtifact?(itemId: EntityId, how: ArtifactGain, byId?: EntityId): void;
   /** It leaves the hall: recorded away, `ArtifactLost`. Called before the caller destroys it or hands it over. */
   loseArtifact?(itemId: EntityId, how: ArtifactLoss, civ?: string): void;
+  /**
+   * An item that was off the map in a dwarf's hands as it is now (27 § Being away): worn, spent, renamed. It
+   * stays where it is, with its owner and its flags; what holds other things keeps those of them that are here still.
+   */
+  cameBack?(itemId: EntityId, now: Item): void;
   /** An artifact apart from its entity, to lay again; undefined for any other item. */
   artifactOf?(itemId: EntityId): KeptArtifact | undefined;
   /** An artifact is given to a dwarf by order, or taken back (0): `BearerSet`; the caller then moves it (16 § Bearing an artifact). */

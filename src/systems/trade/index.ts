@@ -24,7 +24,7 @@ import type { ItemsReader } from '@systems/items/reader';
 import type { Job, JobsReader } from '@systems/jobs';
 import { grantXp } from '@systems/dwarves/skills';
 import { STEP_COST } from '@core/path-constants';
-import { OLD_ROOT_REP, REQUEST_AFFORD_MIN, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GIVE_UP_DAYS, CARAVAN_GUARD_FIGHT_DAYS, DEPOT_DEFEND_RADIUS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, REP_STRAY_HIT, REP_STRAY_KILL, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, REP_DISLIKED_GOOD, REP_DISLIKED_OFFER_STACKS, STANDING_DAY, BARROW_REP, BARROW_AMENDS, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
+import { OLD_ROOT_REP, REQUEST_AFFORD_MIN, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GIVE_UP_DAYS, CARAVAN_GUARD_FIGHT_DAYS, DEPOT_DEFEND_RADIUS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, REP_STRAY_HIT, REP_STRAY_KILL, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, FREED_REP, REP_DISLIKED_GOOD, REP_DISLIKED_OFFER_STACKS, STANDING_DAY, BARROW_REP, BARROW_AMENDS, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
 import { edgeReaches, edgeSurface, spawnCaravan, wayGap, type WayGap } from './caravan';
 import { blastingOilGood, generateGoods, neverSold, rollBlastingOil } from './goods';
 import { rollOldWork } from './old-work';
@@ -46,7 +46,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   readonly id = '20';
   readonly order = 20;
   override readonly ownsCommands = ['MoveToDepot', 'RemoveFromDepot', 'TradeOpen', 'TradeOffer', 'TradeCancel', 'SetRequests'] as const;
-  override readonly subscribes: readonly EventType[] = ['DayPassed', 'YearPassed', 'BuildingCompleted', 'AttackResolved', 'CreatureDied', 'TitleAssigned', 'BarrowOpened', 'BarrowQuieted', 'BarrowDisturbed', 'BuildingRemoved', 'BeastLeft'];
+  override readonly subscribes: readonly EventType[] = ['DayPassed', 'YearPassed', 'BuildingCompleted', 'AttackResolved', 'CreatureDied', 'TitleAssigned', 'BarrowOpened', 'BarrowQuieted', 'BarrowDisturbed', 'BuildingRemoved', 'BeastLeft', 'PlaceSacked', 'StrangerFreed'];
   private rng!: RngStream;
   private scheduleState: TradeStateV1['schedule'] = {};
   private active: ActiveCaravan | null = null;
@@ -185,6 +185,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     ctx.register.announcement('TradeCompleted', { severity: 'note', stringKey: 'announce.trade_completed' });
     ctx.register.announcement('TradeMissed', { severity: 'alert', stringKey: 'announce.trade_missed' });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_waiting', oneOf: { field: 'reason', values: ['waiting'] } });
+    ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_asleep', oneOf: { field: 'reason', values: ['merchants_down'] } });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_raiders', oneOf: { field: 'reason', values: ['raiders'] } });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_downed', oneOf: { field: 'reason', values: ['downed'] } });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_stray', oneOf: { field: 'reason', values: ['stray'] } });
@@ -934,6 +935,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
    * § The session: a day before a stay ends, a caravan nothing was traded with (no trade, no gift, no
    * trader on the way, none of the fortress's goods at the depot) says it leaves tomorrow, once a
    * stay. An open session with an empty depot is no trade going on, and does not keep it quiet.
+   * With every merchant unconscious it says that, for nobody can trade (`reason: merchants_down`).
    */
   private warnLeaving(ctx: TickContext, a: ActiveCaravan): void {
     if (a.leavingWarned === true || ctx.tick - a.stateSince < (CARAVAN_STAY_DAYS - CARAVAN_LEAVING_WARN_DAYS) * TICKS_PER_DAY) return;
@@ -943,7 +945,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     if (a.boughtValue > 0 || a.soldValue > 0 || (a.giftedThisCaravan ?? 0) > 0) return;
     if (ctx.readers.of<JobsReader>('11').byKey(`trade:${a.depotId}`)) return;
     if (this.depotHoldsGoods(ctx, a.depotId)) return;
-    ctx.emit({ type: 'CaravanLeaving', civ: a.civ, partyId: a.partyId, depotId: a.depotId });
+    ctx.emit({ type: 'CaravanLeaving', civ: a.civ, partyId: a.partyId, depotId: a.depotId, ...(this.merchantsDown(ctx, a) ? { reason: 'merchants_down' } : {}) });
   }
 
   /**
@@ -973,10 +975,16 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   /**
    * § The session: a stay that ends with a trade request still waiting (its job not done, no session
    * open) says so, naming the dwarf the job waited for (its worker, else the Broker it was for, else 0).
+   * So does one whose merchants all lie unconscious with a trade asked for (`reason: merchants_down`).
    */
   private missed(ctx: TickContext, a: ActiveCaravan): void {
     const job = ctx.readers.of<JobsReader>('11').byKey(`trade:${a.depotId}`);
-    if (!job || this.sessionState) return;
+    if (this.sessionState) return;
+    if ((job !== undefined || a.tradeAsked === true) && this.merchantsDown(ctx, a)) {
+      ctx.emit({ type: 'TradeMissed', civ: a.civ, depotId: a.depotId, traderId: 0, reason: 'merchants_down' });
+      return;
+    }
+    if (!job) return;
     const assigned = job.data['assignedWorker'];
     const traderId = job.workerId !== 0 ? job.workerId : typeof assigned === 'number' ? assigned : 0;
     ctx.emit({ type: 'TradeMissed', civ: a.civ, depotId: a.depotId, traderId });
@@ -985,6 +993,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   private pack(ctx: TickContext, a: ActiveCaravan): void {
     this.cancelTradeJob(ctx, a.depotId);
     this.sessionState = null;
+    delete a.tradeAsked;
     let carrier = 0;
     for (const id of a.animals) if (ctx.world.entities.alive(id)) { carrier = id; break; }
     for (const id of a.goods) {
@@ -1042,6 +1051,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     const days = (ctx.tick - a.downSince) / TICKS_PER_DAY;
     if (all) {
       if (days < CARAVAN_GIVE_UP_DAYS) return false;
+      if (a.state === 'atDepot') this.missed(ctx, a);
       this.depart(ctx, 'given_up');
       return true;
     }
@@ -1222,6 +1232,12 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
         // Favours fade slowly and grudges faster (20 § Reputation effects).
         if (rep !== 0) this.reputation(ctx, civ, -Math.sign(rep) * Math.min(Math.abs(rep), rep > 0 ? REP_DRIFT_FAVOUR_PER_YEAR : REP_DRIFT_GRUDGE_PER_YEAR), 'yearly_drift');
       }
+    } else if (event.type === 'StrangerFreed') {
+      if (event['how'] !== 'stays') this.reputation(ctx, event['civ'] as Civ, FREED_REP[String(event['civ'])] ?? 0, 'freed_theirs');
+    } else if (event.type === 'PlaceSacked') {
+      // § Reputation events: a bandit killed abroad is a bandit killed.
+      const bandits = (event['slain'] as readonly { readonly species: string; readonly n: number }[]).reduce((n, s) => (s.species === 'hillfolk_bandit' ? n + s.n : n), 0);
+      if (bandits > 0) this.reputation(ctx, 'hillfolk', REP_BANDIT_KILLED * bandits, 'bandits_abroad');
     } else if (event.type === 'BeastLeft') {
       // § Reputation effects: old root is the Wildwood's kin.
       if (event['species'] === 'old_root' && event['outcome'] === 'slain') this.reputation(ctx, 'wildwood', OLD_ROOT_REP, 'old_root_felled');

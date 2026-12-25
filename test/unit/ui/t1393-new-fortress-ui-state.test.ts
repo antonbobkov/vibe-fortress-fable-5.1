@@ -54,7 +54,7 @@ describe('T-1393 a new fortress keeps nothing of the one before it', () => {
       camX: 12, camY: 7, zoom: 2, panel: 'stocks', overlays: ['zones'], cursor: { x: 3, y: 4 },
       deepFound: true, patientSeen: true, wildlifeAlerted: true, miasmaAdvised: true, waterFroze: true,
       hintsShown: ['hint_food'], hintPending: ['hint_beds'], hintBareSince: [[1, 2]], hintUnreachableSince: [[3, 4]],
-      hintWalks: { beds: [1], food: [2] }, foodTold: { food: 40, tick: 50 }, workshopIdleNotes: [9], breaches: [[1, 99]],
+      hintWalks: { beds: [1], food: [2] }, foodTold: { food: 40, tick: 50 }, breaches: [[1, 99]],
     } satisfies Partial<UiState>);
     screen.resetHints();
     const fresh = defaultUiState(ui.z);

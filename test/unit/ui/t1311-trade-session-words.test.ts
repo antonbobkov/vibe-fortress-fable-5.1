@@ -79,6 +79,20 @@ describe('T-1315 a caravan cage names its animal', () => {
     expect(text).toContain('1 pine cage of a sheep');
     expect(text).toContain('2 pine cages of goats');
   });
+
+  it('a creature that still has an artifact is a row of its own, with it (T-1631)', () => {
+    const f = session('hillfolk', (w) => [0, 1].map((k) => {
+      const id = w.spawnItem('cage', 'pine', at(w, k), 1, 1);
+      const captive = w.spawnCreature('gloam_captain', w.index(40 + k, 40, Z), 'hostile:gloam');
+      const core = w.game.world.services.items as ItemCore;
+      core.setOccupant(id, captive);
+      if (k === 1) core.attachToCarrier(core.layArtifact({ type: 'mace', material: 'iron', traits: ['old_edge'], name: 'Mirebrow' }, 2, at(w, 5), { road: 'captain', from: 'a goblin captain', how: 'taken' }), captive);
+      return id;
+    }), () => []);
+    const text = f.lines().join('\n');
+    expect(text).toMatch(/1 pine cage of a goblin captain +60/);
+    expect(text).toMatch(/1 pine cage of a goblin captain wi/);
+  });
 });
 
 describe('T-1316 the verdict reads the marks', () => {

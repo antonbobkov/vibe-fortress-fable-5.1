@@ -54,6 +54,14 @@ export interface PanelContext {
   confirm?(id: string, params: Readonly<Record<string, string | number>>, run: () => void): void;
   /** Open the labor manager, with these dwarves marked or the cursor on one (U-06). Absent outside the app. */
   laborManager?(open: { readonly marked?: readonly EntityId[]; readonly focus?: EntityId | undefined }): void;
+  /** Open the send screen for a far place, with scouts chosen when `scouts`. Absent while no party can go: outside the app, a final save. */
+  sendSortie?(place: string, scouts: boolean): void;
+  /** Open the tale of a raid that is over (`ui-screens/menus-and-world.md` § A tale). Absent outside the app. */
+  openTale?(sortieId: number): void;
+  /** What the hall's site lacks (02 § What a site has and lacks): material ids, classes and words. */
+  siteLacks?(): readonly string[];
+  /** Open the far map on a place (`''`: the nearest). Absent outside the app. */
+  farMap?(place: string): void;
   /** Ask for a line of text (the `text_input` dialog): a rename (U-06). Absent outside the app. */
   prompt?(spec: { readonly title: string; readonly value: string; readonly maxLength: number }, answer: (text: string | null) => void): void;
   /** In a playground (24 § Playground): what its build tool offers. Absent in a game. */
@@ -64,6 +72,25 @@ export interface PanelContext {
    * outside the fortress screen.
    */
   ownKey?(key: string, shift?: boolean): void;
+}
+
+/** What {@link whileWorldStands} worked out for a game's readers, while its world's stamp holds. */
+const workedOut = new WeakMap<ReaderSet, { readonly stamp: string; readonly found: Map<string, unknown> }>();
+
+/**
+ * What `make` finds in the world, worked out once while the world stands ({@link PanelContext.worldStamp})
+ * for each `key`: a list draws dozens of rows a frame, and each row would ask the same thing of the whole
+ * hall again. `key` names all that the answer depends on beside the world. Without a stamp nothing is kept.
+ */
+export function whileWorldStands<T>(ctx: Pick<PanelContext, 'readers' | 'worldStamp'>, key: string, make: () => T): T {
+  const stamp = ctx.worldStamp?.() ?? '';
+  if (stamp === '') return make();
+  let kept = workedOut.get(ctx.readers);
+  if (kept === undefined || kept.stamp !== stamp) workedOut.set(ctx.readers, kept = { stamp, found: new Map() });
+  if (kept.found.has(key)) return kept.found.get(key) as T;
+  const value = make();
+  kept.found.set(key, value);
+  return value;
 }
 
 /** A caption piece that presses the open panel's key `key` ({@link PanelContext.ownKey}); `null` where the host has none. */

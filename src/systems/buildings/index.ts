@@ -19,7 +19,7 @@ import { BaseSystem, type InitContext, type TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { workshopHasWork } from '@core/workshop-use';
 import { BuildingStore } from './build';
-import { BurialStore, CUT_KEY } from './burial';
+import { BurialStore, CUT_KEY, type JobsView } from './burial';
 import { makeReader, type BuildingsReader } from './reader';
 import type { BuildingsStateV1 } from './state';
 import { ZoneStore } from './zones';
@@ -200,7 +200,9 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     ctx.register.announcement('Buried', { severity: 'note', stringKey: 'announce.buried' });
     ctx.register.announcement('SlabNamed', { severity: 'note', stringKey: 'announce.slab_named', oneOf: { field: 'where', values: ['stock'] } });
     ctx.register.announcement('RemainsBuried', { severity: 'note', stringKey: 'announce.remains_buried', keyField: 'kind', oneOf: { field: 'kind', values: ['skull', 'bog_body'] } });
-    ctx.register.announcement('RoomQualityChanged', { severity: 'note', stringKey: 'announce.room_quality', atLeast: { field: 'tier', value: 4 } });
+    // § Room behaviors, Bedroom (T-1643): a room of several beds that the daily assignment gives to one dwarf.
+    ctx.register.announcement('RoomAssigned', { severity: 'note', stringKey: 'announce.bedroom_taken', atLeast: { field: 'beds', value: 2 } });
+    ctx.register.announcement('RoomQualityChanged', { severity: 'alert', stringKey: 'announce.room_quality', atLeast: { field: 'tier', value: 4 } });
     const items = (): { value(id: number): number; get(id: number): { quality: number } | undefined } | null =>
       readers.has('13') ? readers.of('13') : null;
     const bars = ctx.registry.table<{ id: string; mult: number }>('items');
@@ -229,7 +231,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       readers.has('13') ? readers.of<{ countAvailable(f: Record<string, unknown>): number }>('13').countAvailable(filter) : 0);
     const buildProducer = store.producer();
     const burial = this.burialRef;
-    burial.jobs = () => (readers.has('11') ? readers.of<{ byKey(key: string): Readonly<Job> | undefined }>('11') : null);
+    burial.jobs = () => (readers.has('11') ? readers.of<JobsView>('11') : null);
     const slabTypes = ctx.registry.table('items').has('memorial_slab') ? [ctx.registry.table('items').index('memorial_slab')] : [];
     burial.slabs = () => (slabTypes.length > 0 && readers.has('13') ? readers.of<{ ofTypes(types: readonly number[]): EntityId[] }>('13').ofTypes(slabTypes) : []);
     burial.ordered = () => (!readers.has('12') ? [] : readers.of<{ allOrders(): readonly { readonly order: { readonly memorialDwarfId?: EntityId } }[] }>('12')
