@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { roundTrip } from '@app/game-save';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
+import type { PocketResult } from '@core/pocket';
 import type { EntityId } from '@core/types';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import { LOST_DAYS, OVERDUE_DAYS, RUNNER_DAYS_AHEAD, SCOUT_FRESH_DAYS, STRAY_DAYS, tripDays } from '@systems/sorties';
@@ -39,9 +40,17 @@ function sound(h: RaidHall): void {
   }
 }
 
+/** The fight's end as it was sealed: the raid keeps it only until the hall has heard. */
+function sealed(h: ReturnType<typeof raidHall>): () => PocketResult {
+  let end: PocketResult | undefined;
+  h.fated((r) => (end = r));
+  return () => end as PocketResult;
+}
+
 describe('T-1648 a raid of the hall\'s own', () => {
   it('goes, takes the place, sends a runner ahead and comes home, and all of it adds up', () => {
     const h = raidHall({ squad: 'copper', minDays: 3 });
+    const end = sealed(h);
     const before = census(h.w);
     const kit = new Map(h.fighters.map((id) => [id, h.w.readers.of<{ carriedItems(id: EntityId): EntityId[] }>('13').carriedItems(id)]));
     expect(h.send({ hands: [h.home[0]!], beasts: [...h.mules] })).toBe('ok');
@@ -70,14 +79,14 @@ describe('T-1648 a raid of the hall\'s own', () => {
     const after = census(h.w);
     expect(after).toMatchObject({ dwarves: before.dwarves - told!.dead.length, animals: before.animals - (2 - told!.beasts.length) });
     // Each thing that went is home, or is where the sealed end says it was left or used up.
-    const lost = new Set(h.system().serialize().sorties![0]!.result!.things.map((t) => t.id));
+    const lost = new Set(end().things.map((t) => t.id));
     for (const [who, things] of kit) for (const id of things) expect(after.things.has(id), `${who}'s ${id}`).toBe(!lost.has(id));
     const gone = [...before.things].filter(([id]) => !after.things.has(id) && !lost.has(id)).map(([, type]) => type);
     expect(gone.filter((type) => !['easy_meal', 'drink'].includes(type))).toEqual([]);
     expect(supplies).toEqual({ meals: Math.ceil((7 * (2 * h.days + 1)) / 4), drinks: Math.ceil((7 * (2 * h.days + 1) * 2) / 5) });
     // Those who fell there and were carried home lie at the depot, to be buried.
     expect(h.w.events('CreatureDied').filter((e) => told!.dead.includes(e['id'] as EntityId)).map((e) => e['cause'])).toEqual(told!.dead.map(() => 'abroad'));
-    expect(h.w.game.world.entities.with(C.Corpse).filter((id) => h.w.game.world.entities.get(id, C.Corpse)!.dwarfName !== null)).toHaveLength(h.system().serialize().sorties![0]!.result!.bodies.length);
+    expect(h.w.game.world.entities.with(C.Corpse).filter((id) => h.w.game.world.entities.get(id, C.Corpse)!.dwarfName !== null)).toHaveLength(end().bodies.length);
     for (const id of h.w.game.world.entities.with(C.Away)) expect(id).toBe(0);
     sound(h);
     expect(h.reader().holders(h.place)).toEqual([]);
@@ -88,6 +97,7 @@ describe('T-1648 a raid of the hall\'s own', () => {
 
   it('leaves its dead and what they carried where beasts hold the ground', () => {
     const h = raidHall({ squad: 'iron3', minDays: 1, home: 9 });
+    const end = sealed(h);
     const before = census(h.w);
     const carried = h.w.readers.of<{ carriedItems(id: EntityId): EntityId[] }>('13');
     const kit = new Map(h.fighters.map((id) => [id, carried.carriedItems(id)]));
@@ -97,13 +107,13 @@ describe('T-1648 a raid of the hall\'s own', () => {
     expect(told!.outcome).toBe('turned_back');
     expect(told!.dead.length).toBeGreaterThan(0);
     expect(census(h.w).dwarves).toBe(before.dwarves - told!.dead.length);
-    const { result } = h.system().serialize().sorties![0]!;
-    const lost = new Set(result!.things.map((t) => t.id));
+    const result = end();
+    const lost = new Set(result.things.map((t) => t.id));
     for (const [id, things] of kit) for (const item of things) {
       expect(h.w.game.world.entities.alive(item), `${id}'s ${item}`).toBe(!lost.has(item));
       if (told!.home.includes(id) && !lost.has(item)) expect([id, 0]).toContain(h.w.game.world.entities.get(item, C.Item)?.carriedBy);
     }
-    expect(h.w.game.world.entities.with(C.Corpse).filter((id) => h.w.game.world.entities.get(id, C.Corpse)!.dwarfName !== null)).toHaveLength(result!.bodies.length);
+    expect(h.w.game.world.entities.with(C.Corpse).filter((id) => h.w.game.world.entities.get(id, C.Corpse)!.dwarfName !== null)).toHaveLength(result.bodies.length);
     // 17 has the hurt among its wounded, and nobody bled on the road.
     const hurt = told!.home.filter((id) => h.w.game.world.entities.get(id, C.Body)!.parts.some((p) => p.wounds.length > 0));
     const { wounded } = h.w.game.world.scheduler.byId('17')!.serialize() as { wounded: EntityId[] };
@@ -176,7 +186,7 @@ describe('T-1648 a raid of the hall\'s own', () => {
       seen.add(now);
       warned ||= now.includes('runner');
     }
-    expect([...seen]).toEqual(expect.arrayContaining(['mustering', 'leaving', 'away, fighting', 'away, sealed', 'away, sealed, runner', 'returning, sealed, runner', 'home, sealed, runner']));
+    expect([...seen]).toEqual(expect.arrayContaining(['mustering', 'leaving', 'away, fighting', 'away, sealed', 'away, sealed, runner', 'returning, runner', 'home, runner']));
     expect(warned).toBe(true);
   }, LONG);
 

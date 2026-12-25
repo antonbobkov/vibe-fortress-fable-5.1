@@ -23,7 +23,7 @@ import type { LocalMapSpec } from '@systems/embark/spec';
 import type { ItemsReader } from '@systems/items/reader';
 import { sizeBandOf } from '@systems/threats/reader';
 import { wayTo, type WorldMap } from '@systems/worldgen';
-import { PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, PLACE_WAVE_BUILT, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, TALES_KEPT } from './constants';
+import { PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, PLACE_WAVE_BUILT, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, TALES_KEPT, TALES_PINNED_MOST } from './constants';
 import { GrudgeBook, type GrudgeNews } from './grudge';
 import { caveBeast, placeHolders, placeStrength, type Holders } from './holders';
 import { drawHolds, goodWorth, type HeldGood } from './holds';
@@ -32,10 +32,12 @@ import { HOME_CAVE, placeKey, placesInReach, settledBy, type PlaceInReach } from
 import type { AwayView, SortieOrder, SortieView } from './order';
 import type { SortiePort } from './port';
 import type { PlaceView, SortiesReader } from './reader';
+import { packed, unpacked } from './record';
 import { Road } from './road';
-import { checkOrder, choices, orderOf, type SortieHall } from './rules';
+import { checkOrder, choices, orderOf, tripDays, type SortieHall } from './rules';
 import { KNOWINGS, type HeardPlace, type Knowing, type PlaceSource, type Sortie, type SortiesStateV1 } from './state';
 import { placeKind } from './tables';
+import { writeEmptyTale, writeTale, type TaleFacts } from './tale';
 
 export * from './constants';
 export { caveBeast, caveBeasts, foundStrength, placeHolders, placeStrength, placeTier, type HeldPlace, type Holders } from './holders';
@@ -48,8 +50,10 @@ export { builtKinds, drawnPlaces, placeKey, placesInReach, settledBy, type Place
 export * from './order';
 export type { Departure, Fight, SortiePort } from './port';
 export type { PlaceView, SortiesReader } from './reader';
+export { packed, unpacked, type PackedInput } from './record';
 export { carries, drinksFor, mealsFor, tripDays } from './rules';
 export type { CancelWhy, HeardPlace, Knowing, PlaceSource, Sortie, SortiesStateV1 } from './state';
+export { takingWords, writeTale, type TaleFacts, type TaleLine } from './tale';
 export { grudgeKinds, placeHolds, placeKind, placeKinds, type GrudgeKind, type HoldRow, type HoldWhat, type PlaceKindRow } from './tables';
 
 export interface SortiesOptions {
@@ -68,7 +72,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   readonly id = '27';
   readonly order = 27;
   override readonly subscribes: readonly EventType[] = ['CaravanAtDepot', 'CreatureDied', 'RaidEnded', 'ArtifactGained', 'DayPassed'];
-  override readonly ownsCommands: readonly CommandType[] = ['SendSortie', 'CancelSortie'];
+  override readonly ownsCommands: readonly CommandType[] = ['SendSortie', 'CancelSortie', 'KeepTale'];
 
   private readonly map: WorldMap | null;
   private readonly hall: number;
@@ -113,6 +117,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       scouted: (place, ctx) => this.learn(place, 'scouted', 'scouts', ctx),
       get rng() { return own().rngRef as RngStream; },
       book: this.book,
+      tell: (s, ctx) => this.tell(s, ctx),
     });
   }
 
@@ -205,6 +210,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   override applyCommand(cmd: Command, ctx: TickContext): CommandResult {
     if (cmd.type === 'SendSortie') return this.send(orderOf(cmd), ctx);
     if (cmd.type === 'CancelSortie') return this.cancel(cmd['sortieId'], ctx);
+    if (cmd.type === 'KeepTale') return this.keepTale(cmd['sortieId'], cmd['on'], ctx);
     return reject('not_found');
   }
 
@@ -213,11 +219,6 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const check = checkOrder(this.rulesHall(), order);
     const refusal = check.refusals[0];
     if (refusal !== undefined) return reject(refusal.reason);
-    // An old raid is remembered by how it ended; what its fight can be fought again from is kept for the last few.
-    for (const old of this.sorties.slice(0, Math.max(0, this.sorties.length + 1 - TALES_KEPT))) {
-      delete old.input;
-      delete old.result;
-    }
     const sortie: Sortie = {
       id: this.sorties.length + 1, order, state: 'mustering', ordered: ctx.tick, since: ctx.tick, members: [...check.goes], hands: [...order.hands].sort((a, b) => a - b),
       beasts: [...order.beasts].sort((a, b) => a - b), supplies: { meals: check.supplies.meals.needs, drinks: check.supplies.drinks.needs },
@@ -235,12 +236,51 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     return OK;
   }
 
+  // ---------- the tale ----------
+
+  /** § The tale: written as the hall hears of it. The fight is put by for as long as it may be watched, packed; its end is in the tale. */
+  private tell(s: Sortie, ctx: TickContext): void {
+    if (s.order.way === 'scout') return;
+    const { input, result } = s;
+    const place = this.heard.get(s.order.place) as HeardPlace;
+    const species = (id: EntityId): string => {
+      const own = input?.party.rows.find((r) => r.id === id)?.components[C.Creature.name] as { species?: string } | undefined;
+      return own?.species ?? ctx.registry.table<{ id: string }>('creatures').byIndex(ctx.world.entities.get(id, C.Creature)?.species ?? -1)?.id ?? '';
+    };
+    const facts: TaleFacts = {
+      place: place.name, days: tripDays(place.travel).out, way: wayTo(this.map?.size ?? 1, this.hall, place.region), left: s.left ?? ctx.tick, went: s.members.length + s.hands.length,
+      beasts: s.beasts.map(species), lost: s.told?.outcome === 'lost', nth: this.sorties.filter((other) => other.tale !== undefined).length, seed: ctx.world.seed,
+    };
+    s.tale = input === undefined || result === undefined ? writeEmptyTale(facts, ctx.registry) : writeTale(input, result, facts, ctx.registry);
+    if (input !== undefined && result !== undefined) {
+      s.fought = input.startTick;
+      s.fight = { record: packed(input), digest: result.digest };
+    }
+    delete s.input;
+    delete s.result;
+    for (const old of this.sorties.filter((other) => other.fight !== undefined && other.pinned !== true).slice(0, -TALES_KEPT)) delete old.fight;
+  }
+
+  /** Pin a tale, so that its fight is not forgotten when twelve more have been told; or let it go. */
+  private keepTale(id: unknown, on: unknown, ctx: TickContext): CommandResult {
+    const sortie = this.sorties.find((s) => s.id === id);
+    if (sortie?.tale === undefined) return reject('not_found');
+    if (typeof on !== 'boolean') return reject('bad_setting');
+    if (on && sortie.fight === undefined) return reject('precondition_failed');
+    if (on && sortie.pinned !== true && this.sorties.filter((s) => s.pinned === true).length >= TALES_PINNED_MOST) return reject('tale_limit');
+    if (on) sortie.pinned = true;
+    else delete sortie.pinned;
+    ctx.emit({ type: 'TaleKept', sortieId: sortie.id, on });
+    return OK;
+  }
+
   private sortieView(sortie: Sortie): SortieView {
-    const { id, order, state, members, hands, beasts, supplies, ordered, left, due, overdue, runner, told } = sortie;
+    const { id, order, state, members, hands, beasts, supplies, ordered, left, due, overdue, runner, told, tale } = sortie;
     return {
       id, order, state, members: [...members], hands: [...hands], beasts: [...beasts], supplies: { ...supplies }, ordered,
       ...(left === undefined ? {} : { left }), ...(due === undefined ? {} : { due }), ...(overdue === undefined ? {} : { overdue }),
       ...(runner === undefined ? {} : { runner: structuredClone(runner) }), ...(told === undefined ? {} : { told: structuredClone(told) }),
+      ...(tale === undefined ? {} : { tale: { lines: tale.map((l) => ({ ...l })), ...(sortie.fought === undefined ? {} : { fought: sortie.fought }), watch: sortie.fight !== undefined, pinned: sortie.pinned === true } }),
     };
   }
 
@@ -420,6 +460,10 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
         return sortie === undefined ? undefined : this.sortieView(sortie);
       },
       sent: () => this.sorties.map((s) => this.sortieView(s)),
+      taleFight: (id) => {
+        const fight = this.sorties.find((s) => s.id === id)?.fight;
+        return fight === undefined ? undefined : { input: unpacked(fight.record), digest: fight.digest };
+      },
       awayAt: (id) => this.awayAt(id),
       lacks: () => this.lacks(),
       marchTile: (id) => this.road.marchTile(this.live(), id),

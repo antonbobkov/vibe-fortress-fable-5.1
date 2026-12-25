@@ -17,6 +17,7 @@
 | `labor_manager` | Every dwarf's labors, the labor priorities, profession templates | fortress (labors panel › `Enter`; units panel with marked dwarves) | fortress |
 | `far_map` | The land about the hall and the far places it has heard of, close up | fortress (Our raids › `w`) | send_sortie, fortress |
 | `send_sortie` | A party for a far place: who goes, what they do, how it may go | fortress (Our raids › `Enter`, `s`), far_map | back |
+| `tale` | The tale of a raid, and its fight to watch again | fortress (Our raids › `t`, a click on one that is over) | fortress |
 | `legend` | A finished fortress's record | fortress end, main_menu › Legends | main_menu |
 | `settings` | Keys, palette, auto-pause, hints, autosave, master volume and mute, music, sounds, ambience | main_menu, fortress menu | back |
 | `load` | Saves and autosaves | main_menu, fortress menu | fortress |
@@ -479,6 +480,7 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 | `w` | the far map |
 | `c` | call off the party that has not left yet |
 | `g` | the grudge book, and back |
+| `t` | the tale of the last of our raids |
 
 ### Labor manager
 
@@ -532,6 +534,25 @@ Over the fortress; `ui-screens/menus-and-world.md` § Sending a raid.
 | `+` `-` | more or fewer |
 | `s` | scouts, or fighters |
 | `Enter` | send them |
+
+### A tale
+
+Over the fortress; `ui-screens/menus-and-world.md` § A tale. The arrows move the view, `Ctrl+↑` `Ctrl+↓` and the wheel zoom it, `Ctrl+←` `Ctrl+→` turn it, and `PageUp` `PageDown` scroll the panel. While one is looked at, `Tab`, `Enter`, `Backspace`, `c` and `h` are Look's.
+
+| Key | Action |
+|---|---|
+| `Space` | stop, or go on; at the end, from the beginning |
+| `1` `2` `3` `4` | half speed, as it was, twice, four times as fast |
+| `t` | as it is told: fast over the quiet, slow at the worst |
+| `,` | back to the moment before |
+| `.` | on by a step |
+| `m` | the next moment |
+| `f` | follow one of them, or let the tale lead |
+| `k` | look at the one followed, or stop looking |
+| `Tab` | the log of the fight, or who is there |
+| `p` | keep this tale, or let it go |
+| `[` | the tale of our raid before this |
+| `]` | the tale of our raid after this |
 
 ### Trade session
 

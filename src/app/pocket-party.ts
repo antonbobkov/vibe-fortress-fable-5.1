@@ -218,7 +218,7 @@ export class PartyConduct {
         if (map.zOf(this.at(dwarf)) !== map.zOf(at) || far > reach) continue;
         const loudness = loud ? LOUD_FIGHT : this.wearsMetal(dwarf) ? LOUD_METAL : LOUD_SOFT;
         if (!this.rng.chance(Math.floor((loudness * (reach + 1 - Math.max(1, far))) / reach))) continue;
-        this.wake(id, dwarf);
+        this.wake(id, dwarf, loud ? 'noise' : this.wearsMetal(dwarf) ? 'mail' : 'step');
         break;
       }
     }
@@ -232,8 +232,8 @@ export class PartyConduct {
     return [kit.shield, ...Object.values(kit.armor)].some((it) => it !== 0 && materials.byIndex(world.entities.get(it, C.Item)?.material ?? 0)?.class === 'metal');
   }
 
-  /** A holder is up, by whom it heard or who struck it. In a sneak they are found out by it. */
-  wake(id: EntityId, by: EntityId): void {
+  /** A holder is up, by whom it heard and `how`, or the one nearest to it. In a sneak they are found out by it. */
+  wake(id: EntityId, by: EntityId, how?: PocketMoment['how']): void {
     if (!this.asleep.delete(id)) return;
     const h = this.hostile(id);
     if (h !== undefined) {
@@ -241,7 +241,7 @@ export class PartyConduct {
       delete h.quiet;
     }
     const what = this.speciesOf(id);
-    if (!this.wokeTold) this.host.note('woke', { who: id, by, what });
+    if (!this.wokeTold) this.host.note('woke', { who: id, by, what, ...(how === undefined ? {} : { how }) });
     this.wokeTold = true;
     if (!this.seen) this.foundOut(by);
     if (this.asleep.size === 0 && !this.upTold && this.host.holders.length > 1) {
@@ -786,9 +786,14 @@ export class PartyConduct {
   }
 
   private offTheMap(): void {
-    const { map } = this.host.game;
+    const { map, world } = this.host.game;
+    const atEdge = (id: EntityId): boolean => map.yOf(this.at(id)) >= POCKET_H - 2 && map.zOf(this.at(id)) === map.zOf(this.host.ground.edge);
+    // A mule is led off with the first of them, not left standing there.
+    if (this.host.people.some((id) => world.entities.alive(id) && !world.entities.has(id, C.Position))) {
+      for (const id of this.host.animals) if (world.entities.alive(id) && world.entities.has(id, C.Position) && atEdge(id)) this.host.leave(id);
+    }
     for (const id of this.host.onFeet()) {
-      if (map.yOf(this.at(id)) < POCKET_H - 2 || map.zOf(this.at(id)) !== map.zOf(this.host.ground.edge)) continue;
+      if (!atEdge(id)) continue;
       for (const [who, by] of [...this.inArms]) {
         if (by !== id) continue;
         this.inArms.delete(who);
@@ -799,7 +804,7 @@ export class PartyConduct {
   }
 
   private lead(tile: TileIndex): void {
-    for (const id of this.host.animals) if (this.host.game.world.entities.alive(id)) this.walk(id, tile);
+    for (const id of this.host.animals) if (this.host.game.world.entities.has(id, C.Position)) this.walk(id, tile);
   }
 
   // ---------- comrades ----------

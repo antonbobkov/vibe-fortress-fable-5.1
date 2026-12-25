@@ -4,8 +4,9 @@
  */
 
 import type { RejectReason } from '@core/command-types';
-import type { PocketOutcome, PocketTaking } from '@core/pocket';
+import type { PocketInput, PocketOutcome, PocketTaking } from '@core/pocket';
 import type { EntityId, Tick } from '@core/types';
+import type { TaleLine } from './tale';
 
 /** How a party goes in; `scout`: one or two go to look and nobody goes in. */
 export const SORTIE_WAYS = ['storm', 'sneak', 'scout'] as const;
@@ -136,6 +137,25 @@ export interface SortieView {
   readonly runner?: { readonly tick: Tick; readonly id: EntityId; readonly hurt: readonly EntityId[]; readonly dead: readonly EntityId[] };
   /** How it went, once the hall has been told. */
   readonly told?: SortieTold;
+  /** The tale of it, from the same day on; none of scouts. */
+  readonly tale?: SortieTale;
+}
+
+/** A raid as it was told in the hall. */
+export interface SortieTale {
+  readonly lines: readonly TaleLine[];
+  /** When they went in; none where nobody was. */
+  readonly fought?: Tick;
+  /** Its fight can still be watched. */
+  readonly watch: boolean;
+  /** The player keeps it. */
+  readonly pinned: boolean;
+}
+
+/** What a fight is watched from: its record, and the digest it came to. */
+export interface TaleFight {
+  readonly input: PocketInput;
+  readonly digest: string;
 }
 
 /** `empty`: nobody held the place; `looked`: scouts. */

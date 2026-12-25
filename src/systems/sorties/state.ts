@@ -5,6 +5,8 @@ import type { EntityId, Tick, TileIndex } from '@core/types';
 import type { GrudgesState } from './grudge';
 import type { HeldGood } from './holds';
 import type { SortieOrder, SortieState, SortieTold, SortieView } from './order';
+import type { PackedInput } from './record';
+import type { TaleLine } from './tale';
 
 /** How well the hall knows a place, the least first. */
 export const KNOWINGS = ['rumoured', 'known', 'scouted'] as const;
@@ -78,6 +80,14 @@ export interface Sortie {
   /** The animal that came back alone. */
   stray?: EntityId;
   told?: SortieTold;
+  /** As it was told in the hall, for good; absent: scouts, and one not told of yet. */
+  tale?: TaleLine[];
+  /** When they went in, from the day the tale is told: the record knows it no longer once it is forgotten. */
+  fought?: Tick;
+  /** From `told` on, in place of `input` and `result`: what the fight can be watched from, for the last `TALES_KEPT` and the pinned; and the digest it must come to. */
+  fight?: { record: PackedInput; digest: string };
+  /** The player keeps this tale's fight. */
+  pinned?: true;
 }
 
 export interface SortiesStateV1 {

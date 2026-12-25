@@ -354,6 +354,7 @@ export const EVENT_TYPES = [
   'StrayCameHome',
   'GrudgeWritten',
   'GrudgeStruck',
+  'TaleKept',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -707,6 +708,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   SortieReturned: "sortieId, place, outcome, home, dead, beasts, sent, takings, sought, left",
   SortieOverdue: "sortieId, place, dueTick, dwarves",
   SortieLost: "sortieId, place, dead",
+  TaleKept: "sortieId, on",
   StrayCameHome: "sortieId, place, animalId",
   GrudgeWritten: "place, lines",
   GrudgeStruck: "place, lines, how, owners, makers, friends, dead",

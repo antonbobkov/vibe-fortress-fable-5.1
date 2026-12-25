@@ -95,6 +95,11 @@ export class SortiesPanel {
     }
     if (letter === 'g' && this.turn(ctx)) return true;
     if (letter === 'c' && this.callOff(ctx)) return true;
+    const tale = tales(ctx)[0];
+    if (letter === 't' && tale !== undefined && ctx.openTale !== undefined) {
+      ctx.openTale(tale.id);
+      return true;
+    }
     return scrollKey(this.view, press);
   }
 }
@@ -239,25 +244,34 @@ function drawPlaces(s: Surface, col: number, row: number, cols: number, panel: S
   return row;
 }
 
-/** How the last raids went, the newest first; nothing before the first. */
+/** The raids there is a tale of, the newest first; what scouts saw is told by the place. */
+const tales = (ctx: Pick<PanelContext, 'readers'>): readonly SortieView[] => (reader(ctx)?.sent() ?? []).filter((sortie) => sortie.tale !== undefined).reverse();
+
+/** How the last raids went, the newest first; nothing before the first. A click on one opens its tale. */
 function drawTales(s: Surface, col: number, row: number, cols: number, ctx: PanelContext): number {
   const t = s.theme;
   const { strings } = ctx;
-  const tales = (reader(ctx)?.sent() ?? []).filter((sortie) => sortie.told !== undefined).slice(-TALES_SHOWN).reverse();
-  if (tales.length === 0) return row;
+  const over = (reader(ctx)?.sent() ?? []).filter((sortie) => sortie.told !== undefined).slice(-TALES_SHOWN).reverse();
+  if (over.length === 0) return row;
   separator(s, col, row, cols, strings.get('ui.sorties.tales'));
   row += 1;
-  for (const sortie of tales) {
+  for (const sortie of over) {
     const told = toldText(strings, sortie);
     const place = placeOf(ctx, sortie.order.place);
     if (told === null || sortie.told === undefined) continue;
     if (place !== undefined) placeMark(s, col, row, place);
     const date = sortieDate(strings, sortie.told.tick);
+    const first = row;
     row += wrapLabel(s, col + 2, row, sortieTitle(ctx, sortie.order), { width: cols - 2, keys: false });
     label(s, col + cols - date.length, row, date, { fg: t.dim, keys: false });
     row += wrapLabel(s, col + 2, row, told.text, { fg: told.tone === 'bad' ? t.bad : told.tone === 'alert' ? t.alert : t.good, width: cols - date.length - 3, keys: false });
     const { takings } = sortie.told;
     if (takings !== undefined) row += wrapLabel(s, col + 2, row, strings.get('ui.sorties.brought', { goods: takingsText(strings, ctx.registry, takings), worth: takingsWorth(ctx.registry, takings).toLocaleString('en-US') }), { fg: t.dim, width: cols - 2, keys: false });
+    if (sortie.tale !== undefined && ctx.openTale !== undefined) s.hit({ col: col - 1, row: first, cols: cols + 1, rows: row - first }, () => ctx.openTale?.(sortie.id));
+  }
+  if (tales(ctx).length > 0 && ctx.openTale !== undefined) {
+    captionButtons(s, col, row, strings.get('ui.sorties.key.tale'), [() => ctx.ownKey?.('t')], { width: cols });
+    row += 1;
   }
   return row;
 }
