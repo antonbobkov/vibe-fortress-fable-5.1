@@ -175,6 +175,11 @@ function missingNote(ctx: PanelContext, reason: string | null, recipe?: RecipeRo
  * make it: "· no thread: made at a loom"; none does: "· no fat (from butchering)". Nothing two steps away.
  */
 export function chainNote(ctx: PanelContext, recipe: RecipeRow, reason: string | null): string {
+  // Each row asks for its note when it is measured and again when it is drawn, and reading the recipes through for a maker is dear.
+  return whileWorldStands(ctx, `chain note|${recipe.id}|${reason ?? ''}`, () => chainNoteNow(ctx, recipe, reason));
+}
+
+function chainNoteNow(ctx: PanelContext, recipe: RecipeRow, reason: string | null): string {
   const s = ctx.strings;
   const waiting = waitingFor(ctx, reason, recipe);
   const lack = lackWords(ctx, reason, recipe);
