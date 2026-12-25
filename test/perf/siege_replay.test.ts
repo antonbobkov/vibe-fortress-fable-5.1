@@ -88,7 +88,7 @@ describe.skipIf(SAVE === '')('a saved siege, played over', () => {
       for (let k = FROM; k < FROM + N; k += 1) {
         const row = await play(name, k);
         rows.push(row);
-        appendFileSync('out/siege-replay.jsonl', `${JSON.stringify(row)}\n`);
+        appendFileSync('out/siege-replay.jsonl', `${JSON.stringify({ save: SAVE, ...row })}\n`);
       }
       console.log(`${name}: alive ${mean(rows.map((r) => r.alive)).toFixed(1)} of ${rows[0]!.before}, foes dead ${mean(rows.map((r) => r.foesDead)).toFixed(1)}, most foes on a tile ${mean(rows.map((r) => r.mostFoesOnTile)).toFixed(1)}`);
     }, 100_000_000);
