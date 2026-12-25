@@ -58,6 +58,7 @@ import { drawSpanRow, spansText, stringSpans, wrapSpans, type LinkSink, type Loo
 import { ideaColours, lookIdeaRows } from './units-ideas';
 import { LINGERER_FIELDS, lingererRows } from './look-lingerer';
 import { creatureGone, drawGoneView, drawLookFoot, footRows, itemGone, type LookFoot } from './look-gone';
+import { isSlab, slabState } from './slab';
 
 interface TileInspection {
   readonly discovered: boolean;
@@ -676,6 +677,7 @@ export function tileListRows(readers: ReaderSet, registry: Registry, strings: St
     const id = b.at(i);
     const bld = id === 0 ? undefined : b.get(id);
     if (bld !== undefined) {
+      const itemId = readers.entities.get(id, C.Building)?.itemId ?? 0;
       // The goods a building holds lie on one of its tiles (the wagon's at its centre, 02 § Arrival).
       const goods = (it?.inContainer(id) ?? []).filter((g) => it?.tileOf(g) === i && it.get(g) !== undefined).sort((x, y) => x - y);
       const mode = bld.mode === '' ? '' : ` · ${bld.mode.replace(/_/g, ' ')}`;
@@ -683,7 +685,7 @@ export function tileListRows(readers: ReaderSet, registry: Registry, strings: St
       // 24 § Inspection, Epitaphs: under a coffin or a slab, the epitaph of the dwarf it is for.
       const said = epitaphAt(readers, registry, strings, id);
       rows.push({ target: { kind: 'building', id }, glyph: buildingGlyph(readers, registry, id, i), name: buildingName({ readers, registry }, id), fact: `${bld.state}${mode}${inside}`, inner: false,
-        notes: said === '' ? [] : [{ text: said, tone: 'text' }] });
+        notes: said !== '' ? [{ text: said, tone: 'text' }] : isSlab({ readers, registry }, itemId) && bld.state === 'built' ? [{ text: slabState({ readers, registry, strings }, itemId, true).text, tone: 'text' }] : [] });
       for (const g of goods) withContents(g, true);
     }
     const zoneId = b.zoneAt(i);
@@ -1339,6 +1341,11 @@ export function drawItemView(
   // 14 § Burial, Remains: how far the order to bury them has come.
   const order = has(readers, '14') ? readers.of<BuildingsReader>('14').remainsOrdered(id) : null;
   if (order !== null) pinned(strings.get(`ui.look.remains.${order}`), order === 'waiting' ? t.alert : t.value);
+  // 14 § Burial, A name on a slab: whose name it bears, or that it has none and what can be done.
+  if (has(readers, '14') && isSlab({ readers, registry }, id)) {
+    const slab = slabState({ readers, registry, strings }, id, ((it.get(id)?.flags ?? 0) & ItemFlag.Installed) !== 0);
+    for (const part of wrapHang(slab.text, width, 2)) pinned(part, slab.alert ? t.alert : t.value);
+  }
   // 13 § Putting a grave good back: how far the order has come.
   const back = it.returnOrdered(id);
   if (back !== null) {

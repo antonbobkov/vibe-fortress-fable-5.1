@@ -53,7 +53,7 @@ describe('T-1599 a hunting party goes together', () => {
     expect(s.squad().muster?.closed).toBe(true);
   });
 
-  it('it waits no longer once the creature goes for one of them, nor past MUSTER_WAIT_TICKS', () => {
+  it('it waits no longer once a foe goes for one of the hall, nor past MUSTER_WAIT_TICKS, twice that for one on the way', () => {
     const struck = hunt('t1599-struck', [57, 20]);
     struck.w.step(10);
     const [first] = struck.members as [EntityId, EntityId];
@@ -64,17 +64,35 @@ describe('T-1599 a hunting party goes together', () => {
     struck.w.step(1);
     expect(struck.combat.targetOf(first)).toBe(struck.boar);
 
-    // The second is kept where it is, and the first goes in alone in the end.
-    const late = hunt('t1599-late', [57, 20]);
-    const home = { ...late.ent.get(late.members[1] as EntityId, C.Position)! };
-    let waited = 0;
-    while (late.combat.targetOf(late.members[0] as EntityId) === 0 && waited < 2 * MUSTER_WAIT_TICKS) {
-      late.w.step(1);
-      waited += 1;
-      late.ent.add(late.members[1] as EntityId, C.Position, { ...home });
+    // Another beast at a dwarf who is no soldier, far from the boar.
+    const other = hunt('t1599-civilian', [57, 20]);
+    const civilian = other.w.spawnDwarf({ at: other.w.index(20, 60, Z) });
+    const wolf = other.w.spawnCreature('wolf', other.w.index(22, 60, Z), 'wild');
+    other.w.step(5);
+    other.ent.add(wolf, C.Wild, { ...other.ent.get(wolf, C.Wild)!, state: 'attack' });
+    other.w.game.world.services.combat?.setTarget(wolf, civilian);
+    other.w.step(1);
+    expect(other.squad().muster?.closed).toBe(true);
+
+    // The second is kept where it is, and the first goes in alone in the end: later while the second is on its way.
+    const waits = (seed: string, errand: boolean): number => {
+      const late = hunt(seed, [57, 20]);
+      const [first1, second] = late.members as [EntityId, EntityId];
+      const home = { ...late.ent.get(second, C.Position)! };
+      let waited = 0;
+      while (late.combat.targetOf(first1) === 0 && waited < 3 * MUSTER_WAIT_TICKS) {
+        late.ent.add(second, C.Position, { ...home });
+        if (errand) late.w.setNeed(second, 'hunger', 90);
+        late.w.step(1);
+        waited += 1;
+      }
+      return waited;
+    };
+    for (const [errand, limit] of [[true, MUSTER_WAIT_TICKS], [false, 2 * MUSTER_WAIT_TICKS]] as const) {
+      const waited = waits(`t1599-late-${errand}`, errand);
+      expect(waited).toBeGreaterThan(limit - 10);
+      expect(waited).toBeLessThanOrEqual(limit + 1);
     }
-    expect(waited).toBeGreaterThan(MUSTER_WAIT_TICKS - 10);
-    expect(waited).toBeLessThanOrEqual(MUSTER_WAIT_TICKS + 1);
   });
 
   it('hungry when the order comes, a soldier eats first; hungry on the way it goes on, until its hold mark', () => {

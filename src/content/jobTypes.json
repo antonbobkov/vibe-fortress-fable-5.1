@@ -196,6 +196,19 @@
     "interruptible": true
   },
   {
+    "id": "cut_name",
+    "name": "Cut a name",
+    "labor": "crafts",
+    "skill": "engraving",
+    "target": "entity",
+    "workTile": "adjacent",
+    "baseTicks": "NAME_CUT_TICKS",
+    "tool": null,
+    "xp": 8,
+    "producer": "buildings",
+    "interruptible": true
+  },
+  {
     "id": "deconstruct",
     "name": "Deconstruct",
     "labor": "category",

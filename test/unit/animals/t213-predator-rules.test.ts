@@ -7,6 +7,8 @@ import { TileKind } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import { EAT_CORPSE_TICKS, thinkWild } from '@systems/animals';
 import type { ItemsReader } from '@systems/items';
+import { AnnouncementLog } from '@ui/announcements';
+import { Strings } from '@ui/strings';
 import { TestWorld } from '../../scenarios/test-world';
 
 function hunter(species = 'dwarf') {
@@ -84,6 +86,19 @@ describe('T-213 a predator walks to and eats the corpse of its kill', () => {
     a.w.step(1); expect(a.e.alive(a.corpse)).toBe(false);
     expect(a.e.get(a.wolf, C.Wild)?.hungry).toBe(false);
     expect(a.w.events('ItemDestroyed').filter(e => e['id'] === a.corpse)).toHaveLength(1);
+  });
+
+  it('tells a dwarf\'s body eaten, by name, and a rabbit\'s not at all (T-1601)', () => {
+    const a = kill('dwarf'); const name = a.e.get(a.corpse, C.Corpse)!.dwarfName;
+    const log = new AnnouncementLog(new Strings(a.w.game.registry), a.w.game.registry); log.register(a.w.game.world.registrations.announcements);
+    a.e.add(a.wolf, C.Wild, { ...a.e.get(a.wolf, C.Wild)!, state: 'eat', mealId: a.corpse });
+    a.w.until(() => !a.e.alive(a.corpse), 2 * EAT_CORPSE_TICKS + 200); a.w.step(1);
+    const eaten = a.w.events('HabitActed').filter(e => e['told'] === 'eaten');
+    expect(eaten).toHaveLength(1); expect(eaten[0]).toMatchObject({ species: 'wolf', of: 'dwarf', name });
+    const said = log.announce(eaten[0]!, a.w.readers, a.w.tick);
+    expect(said?.severity).toBe('alert'); expect(said?.line.text).toBe(`A wolf has eaten the body of ${name}.`);
+    const b = kill(); b.w.until(() => !b.e.alive(b.corpse), 2 * EAT_CORPSE_TICKS + 200); b.w.step(1);
+    expect(b.w.events('HabitActed')).toEqual([]);
   });
 
   it('preserves a half-eaten meal and every next continuation hash across save/load', () => {

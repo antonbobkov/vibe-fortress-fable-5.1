@@ -42,8 +42,10 @@ export interface AnimalsReader {
   hiveFlowers(id: EntityId): number;
   /** The combs lying in a hive. */
   hiveCombs(id: EntityId): number;
-  /** Whether a species is dangerous: a surface species that is not timid and hunts or attacks dwarves. */
+  /** Whether a species is told as a danger: a surface species that attacks dwarves, by itself or on its ground (§ Registrations). */
   isDangerous(species: number | string): boolean;
+  /** Whether a dangerous species comes for dwarves by itself, not only for whoever walks onto its ground. */
+  huntsDwarves(species: number | string): boolean;
   /** The species' habit (`habits.md`), with its own way of it; undefined for none (`08` § Habits). */
   habit(species: number | string): Habit | undefined;
   /** `08` § Habits, `nest`: each nest tree with how many things lie in it, from the first brought there until the tree is felled. */

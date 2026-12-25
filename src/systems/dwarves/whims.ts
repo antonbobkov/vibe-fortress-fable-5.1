@@ -5,12 +5,12 @@
  */
 import type { Registry } from '@core/registry';
 import type { ReaderSetLike } from '@core/system';
-import type { EntityId } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemFilter, ItemsReader } from '@systems/items';
 import { C, ItemFlag, type Item, type WorkOrder } from '@core/components';
 import type { EntityStore } from '@core/entities';
-import { FIRST_WINTER_TIER_GAP, SMOOTH_HALL_MAX, SMOOTH_HALL_MIN } from './constants';
+import { FIRST_WINTER_TIER_GAP, SMOOTH_HALL_MAX, SMOOTH_HALL_MIN, SMOOTH_ROOM_MIN } from './constants';
 import type { DwarvesReader } from './reader';
 import { recipeInputFilter, type RecipeRow as OperateRecipe } from '@systems/workshops/operate';
 import type { WorkshopsReader } from '@systems/workshops/reader';
@@ -34,12 +34,12 @@ export interface WhimRow {
   /** The zone is the Thane's own. */
   readonly thane?: boolean;
   readonly count: number;
-  /** `first`: a row the first winter is drawn from; `only`: that, and drawn in winters alone. */
-  readonly winter?: 'first' | 'only';
+  /** `first`: a row the first winter is drawn from; `only`: that, and drawn in winters alone; `last`: drawn in the first winter alone, when none of the others is possible. */
+  readonly winter?: 'first' | 'only' | 'last';
   readonly text: string;
 }
 
-/** `stock`, `room`, `tier` (the hall a tier up), `engraved` (the Thane's bedroom engraved) and `smoothed` (the hall's stone smoothed). */
+/** `stock`, `room`, `tier` (the hall a tier up), `engraved` (the Thane's bedroom engraved) and `smoothed` (the stone of the hall, or of the Thane's bedroom, smoothed). */
 export type WhimKind = 'stock' | 'room' | 'tier' | 'engraved' | 'smoothed';
 
 /** The highest room tier (royal): a `tier` whim is not possible at it. */
@@ -102,30 +102,52 @@ function stockFilter(registry: Registry, row: WhimRow): ItemFilter | null {
  * quality or better (the building's item), in its zone; with a second type, the fewer of the two.
  */
 function roomMatches(readers: ReaderSetLike, registry: Registry, row: WhimRow, thaneId: EntityId): number {
-  const first = row.item === undefined ? 0 : roomMatchesOf(readers, registry, row, row.item, thaneId);
-  return row.also === undefined ? first : Math.min(first, roomMatchesOf(readers, registry, row, row.also, thaneId));
+  return Math.min(...whimPieces(readers, registry, row, thaneId).map((piece) => piece.inPlace));
 }
 
-function roomMatchesOf(readers: ReaderSetLike, registry: Registry, row: WhimRow, type: string, thaneId: EntityId): number {
-  if (!readers.has('14')) return 0;
+/** One building type a room whim asks for: how many answer it in its zone, and those that would but stand somewhere else. */
+export interface WhimPiece {
+  /** The building type, which is also its item type. */
+  readonly item: string;
+  readonly inPlace: number;
+  readonly elsewhere: readonly EntityId[];
+}
+
+/** `10` § The Thane's whim: the types a `room` whim asks for (one or two), each with what stands of it. */
+export function whimPieces(readers: ReaderSetLike, registry: Registry, row: WhimRow, thaneId: EntityId): WhimPiece[] {
+  return [row.item ?? '', ...(row.also === undefined ? [] : [row.also])].map((type) => roomPiece(readers, registry, row, type, thaneId));
+}
+
+/** A building stands where a room whim wants it. A dining hall's furniture counts in the hearth hall too, where a young hall eats, zoned or only the hearth's square. */
+function inWhimZone(b14: BuildingsReader, row: WhimRow, footprint: readonly TileIndex[], thaneId: EntityId): boolean {
+  const zones = new Set(footprint.flatMap((t) => b14.zonesAt(t)));
+  if (Array.from(zones).some((z) => (row.zone === undefined || b14.zone(z)?.type === row.zone) && (row.thane !== true || (thaneId !== 0 && b14.ownerOf(z) === thaneId)))) return true;
+  if (row.zone !== 'dining_hall') return false;
+  if (Array.from(zones).some((z) => b14.zone(z)?.type === 'hearth_hall')) return true;
+  const hall = b14.hearthHallTiles();
+  return footprint.some((t) => hall.includes(t));
+}
+
+function roomPiece(readers: ReaderSetLike, registry: Registry, row: WhimRow, type: string, thaneId: EntityId): WhimPiece {
+  const none: WhimPiece = { item: type, inPlace: 0, elsewhere: [] };
+  if (!readers.has('14')) return none;
   const b14 = readers.of<BuildingsReader>('14');
   const items13 = readers.has('13') ? readers.of<ItemsReader>('13') : null;
   const materials = registry.table('materials');
   const material = row.material === undefined ? -1 : materials.has(row.material) ? materials.index(row.material) : -2;
-  if (material === -2) return 0;
-  let n = 0;
+  if (material === -2) return none;
+  let inPlace = 0;
+  const elsewhere: EntityId[] = [];
   for (const id of b14.byType(type)) {
     const b = b14.get(id);
     if (b === undefined || b.state !== 'built') continue;
     if (material >= 0 && b.material !== material) continue;
     if (row.quality !== undefined && (b.itemId === 0 || (items13?.get(b.itemId)?.quality ?? 0) < row.quality)) continue;
     if (row.bedding !== undefined && b14.bedding(id) !== row.bedding) continue;
-    const zones = new Set(b.footprint.flatMap((t) => b14.zonesAt(t)));
-    const inZone = Array.from(zones).some((z) => (row.zone === undefined || b14.zone(z)?.type === row.zone) &&
-      (row.thane !== true || (thaneId !== 0 && b14.ownerOf(z) === thaneId)));
-    if (inZone) n += 1;
+    if (inWhimZone(b14, row, b.footprint, thaneId)) inPlace += 1;
+    else elsewhere.push(id);
   }
-  return n;
+  return { item: type, inPlace, elsewhere };
 }
 
 /**
@@ -153,9 +175,9 @@ function hallZone(readers: ReaderSetLike): EntityId {
   return zone !== 0 && b14.zone(zone)?.type === 'hearth_hall' ? zone : 0;
 }
 
-/** What the walls and floors of the hearth hall's zone are, or undefined without one. */
-function hallDiagnostics(readers: ReaderSetLike): ReturnType<BuildingsReader['roomDiagnostics']> {
-  const hall = hallZone(readers);
+/** What the walls and floors of a `smoothed` whim's room are, the hearth hall's zone or the Thane's bedroom, or undefined without one. */
+function smoothDiagnostics(readers: ReaderSetLike, row: WhimRow, thaneId: EntityId): ReturnType<BuildingsReader['roomDiagnostics']> {
+  const hall = row.thane === true ? thaneBedroom(readers, thaneId) : hallZone(readers);
   return hall === 0 ? undefined : readers.of<BuildingsReader>('14').roomDiagnostics(hall);
 }
 
@@ -164,7 +186,7 @@ function hallDiagnostics(readers: ReaderSetLike): ReturnType<BuildingsReader['ro
  * of its item in stock (available) for a `stock` whim, built buildings that answer it for a `room`
  * whim, the hall's tier against the tier wished for for a `tier` whim, and the engraved tiles against
  * the engraved and smoothed ones of the Thane's bedroom for an `engraved` whim (0 of 0 without one),
- * and the worked tiles of the hearth hall's natural stone against all of it for a `smoothed` one.
+ * and the worked tiles of the room's natural stone against all of it for a `smoothed` one.
  */
 export function whimProgress(readers: ReaderSetLike, registry: Registry, row: WhimRow, thaneId: EntityId, whim?: Whim): { have: number; count: number } {
   if (row.kind === 'room') return { have: roomMatches(readers, registry, row, thaneId), count: row.count };
@@ -173,7 +195,7 @@ export function whimProgress(readers: ReaderSetLike, registry: Registry, row: Wh
     return { have, count: whim?.target ?? Math.min(TOP_ROOM_TIER, have + 1) };
   }
   if (row.kind === 'smoothed') {
-    const d = hallDiagnostics(readers);
+    const d = smoothDiagnostics(readers, row, thaneId);
     return d === undefined ? { have: 0, count: 0 } : { have: d.plainSmoothed + d.engraved, count: d.rough + d.plainSmoothed + d.engraved };
   }
   if (row.kind === 'engraved') {
@@ -396,8 +418,8 @@ export function whimPossible(readers: ReaderSetLike, registry: Registry, row: Wh
     return b14.hearthHallTiles().length > 0 && b14.hearthHallTier() < TOP_ROOM_TIER;
   }
   if (row.kind === 'smoothed') {
-    const rough = hallDiagnostics(readers)?.rough ?? 0;
-    return rough >= SMOOTH_HALL_MIN && rough <= SMOOTH_HALL_MAX;
+    const rough = smoothDiagnostics(readers, row, thaneId)?.rough ?? 0;
+    return rough >= (row.thane === true ? SMOOTH_ROOM_MIN : SMOOTH_HALL_MIN) && rough <= SMOOTH_HALL_MAX;
   }
   if (row.kind === 'engraved') {
     const room = thaneBedroom(readers, thaneId);
@@ -420,7 +442,8 @@ function tierGap(readers: ReaderSetLike, registry: Registry): number {
 /**
  * `10` § The Thane's whim, the rows a season is drawn from. In the winter of Year 1 they are the rows
  * marked for it, which stone, wood and work indoors meet, a hall's next tier only when it is near; while
- * there is none of them, and in every other season, all that are possible, without a winter's own outside winter. A row
+ * there is none of them, the row that takes nothing but work, or none. In every other season they are all that are
+ * possible, without that row, and without a winter's own outside winter. A row
  * the hall has already is no wish. Last season's row is left out while another is possible, and one not
  * met then is left out in any case, but for the first winter's.
  */
@@ -429,10 +452,11 @@ export function whimsToDraw(readers: ReaderSetLike, registry: Registry, facts: W
   const wanted = rows.filter((row) => whimPossible(readers, registry, row, facts, thaneId) && !whimHad(readers, registry, row, thaneId, facts));
   const others = (all: readonly WhimRow[]): WhimRow[] => all.filter((row) => row.id !== last.id);
   if (when.winter && when.first) {
-    const near = wanted.filter((row) => row.winter !== undefined && (row.kind !== 'tier' || tierGap(readers, registry) <= FIRST_WINTER_TIER_GAP));
+    const near = wanted.filter((row) => row.winter !== undefined && row.winter !== 'last' && (row.kind !== 'tier' || tierGap(readers, registry) <= FIRST_WINTER_TIER_GAP));
     if (near.length > 0) return others(near).length > 0 ? others(near) : near;
+    return wanted.filter((row) => row.winter === 'last');
   }
-  const all = wanted.filter((row) => when.winter || row.winter !== 'only');
+  const all = wanted.filter((row) => row.winter !== 'last' && (when.winter || row.winter !== 'only'));
   return last.missed || all.length > 1 ? others(all) : all;
 }
 

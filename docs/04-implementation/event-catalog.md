@@ -117,7 +117,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ToolEquipped` / `ToolDropped` | `dwarfId, itemId` / `itemId` | 11 | 11 (retry), 16 |
 | `ItemCrafted` | `itemId, quality, crafterId, workshopId, recipeId` | 12 | 10 (the smokehouse's hunger), 13, 15, 16 (better gear), 24 (milestones) |
 | `MasterworkCreated` | `itemId, crafterId[, tile]` | 12, 03 | 15, ui |
-| `WorkOrderCompleted` | `workshopId, recipeId` | 12 | ui (none) |
+| `WorkOrderCompleted` | `workshopId, recipeId[, memorialDwarfId]` | 12 | ui (none) |
 | `StoneSet` | `itemId, enchantId, tier, smithId` | 12 | 24 (legend), ui (a masterwork setting: 25's announcement) |
 | `SmokyFuelBurned` | `workshopId, tile` | 12, 10 | 05 (smoke), 15 (`smoky_hall`) |
 | `DeepsilverWorked` | `amount, tile` | 12 (a `rune_work` building consumed a metal with `runePressure`), 03 (a burst rune spent, as one bar) | 18 |
@@ -165,7 +165,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `FortressShutOut` | `id, doors[], tile` | 14 | ui |
 | `AlertLocksHeld` | `id, doors[], tile` | 14 | ui |
 | `AlertLocksCleared` | `id, doors[], tile` | 14 | ui |
-| `Buried` | `dwarfId, name, coffinId, tombTier` | 14 | 10 (the wake, the lingering), 14 (the remembered), 15, ui |
+| `Buried` | `dwarfId, name, coffinId, tombTier` | 14 | 10 (the wake, the lingering), 12 (the orders for a slab in its name go), 14 (the remembered), 15, ui |
+| `SlabNamed` | `itemId, dwarfId, name, where, byId` | 14 (a dead dwarf's name is cut into a blank slab; `where`: `standing` or `stock`) | ui |
 | `RemainsBuried` | `itemId, kind[, name], coffinId, tombTier, byId` | 14 | 15, 18 (the revenant's skull, a bog body), ui |
 | `MechanismToggled` | `id, newState` | 14 (`newState` `fired`: a blast trap's link sent it a signal) | 19 (fires the blast trap), ui (none) |
 | `MoodTierChanged` | `id, from, to` | 15 | 10, ui |
@@ -298,7 +299,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `RisenReleased` | `casterId, count, reason` | 25 (`reason`: `caller_died`, `caller_caged` or `caller_left`) | ui |
 | `SentryCalled` | `id, species, cause, tile[, targetId][, who, civ]` | 08 (§ Habits, signal; `cause`: `hidden`, `dangerous` or `stranger`; `who`: `caravan` or `migrants`) | 18 (`hidden`: `targetId` is spotted), 15 (`stranger`), ui |
 | `HeraldGathered` | `species, edge` | 08 (§ Habits, signal: a war party due) | ui |
-| `HabitActed` | `id, species, habit, act, count, tile, told[, itemType, material][, of, name][, bodyId][, smell][, nest]` | 08 (`nest`: the tree a thing is taken to, where the line's place is; § Habits, forage and works_terrain; `bodyId`: the water a fish came out of; `smell`: what drew it; `told`: the note's `act`, `alert` for a dwarf's body, or `none`; `of`: a body's species, `name` a dwarf's) | 04 (`act` `dam`: `tile` is the dam's floor, and the water on the bed under it is gone), 09 (`bodyId`: one fish less), ui |
+| `HabitActed` | `id, species, habit, act, count, tile, told[, itemType, material][, of, name][, bodyId][, smell][, nest]` | 08 (`nest`: the tree a thing is taken to, where the line's place is; § Habits, forage and works_terrain; `bodyId`: the water a fish came out of; `smell`: what drew it; `told`: the note's `act`, `alert` for a dwarf's body carried off, `eaten` for one eaten, or `none`; a hunter that eats its kill, a dwarf, emits it with `habit` `hunt`; `of`: a body's species, `name` a dwarf's) | 04 (`act` `dam`: `tile` is the dam's floor, and the water on the bed under it is gone), 09 (`bodyId`: one fish less), ui |
 | `HerdMoved` | `species, how, from, to, count, tile, told` | 08 (§ Habits, herd_response: `how` is `run`, `from` one side of the map `to` another, or `ring`; `told`: `how`, or `none`) | ui |
 | `HerdPassage` | `species, from, to, when, count` | 08 (§ Habits, passage; `when`: `due` the day before, `begun` as the herd comes) | ui |
 | `VerminSeen` | `species, count, loose` | 08 (§ Vermin: the first of a season) | ui |

@@ -92,6 +92,15 @@
     "text": "a smooth hearth hall"
   },
   {
+    "id": "whim_smooth_room",
+    "kind": "smoothed",
+    "zone": "bedroom",
+    "thane": true,
+    "count": 1,
+    "winter": "last",
+    "text": "a smooth bedroom"
+  },
+  {
     "id": "whim_spirits",
     "kind": "stock",
     "item": "drink",

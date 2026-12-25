@@ -1,6 +1,8 @@
 # T-1600 — A tunnel into a cavern already seen is not told
 
-**Source:** [play-test 39](../../reports/audits/2026-12-24-playtest-39.md), finding 5 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [play-test 39](../../../reports/audits/2026-12-24-playtest-39.md), finding 5 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -24,3 +26,7 @@ Load `A05-spider` in `out/t-playtest-39-saves/` (Summer 7, hour 9) and open Thre
 ## Done when
 
 The save's tunnel, dug again, says that the cavern is open, and a test digs a second way in.
+
+## Decision
+
+As written. Each dig, and each blast, that joins the fortress's floors to a cavern that is seen and not open says `CavernOpened` once, at the first such tile, and a cavern told open is not told again: widening the way is no news. A way walled up again is not told, as it was not for the first way in. Threats says "1: open near (19,43,z21)" of a cavern whose monsters can reach the halls, told or not, so a fortress saved before this reads right too. `A04`, its tunnel dug again, says it at (20,42,z21); test `test/unit/terrain/t1600-second-way-in.test.ts`.

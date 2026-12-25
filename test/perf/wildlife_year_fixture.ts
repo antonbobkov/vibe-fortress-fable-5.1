@@ -1,4 +1,5 @@
 /** T-136: a command-only version of the browser year's opening and wildlife response. */
+import { EVERYTHING_WITH_REFUSE } from '../scenarios/script-commands';
 import { HeadlessGame, regionSpec } from '@app/headless';
 import { C } from '@core/components';
 import type { Command } from '@core/commands';
@@ -373,7 +374,7 @@ export function playWildlifeYear(seed: string, biome: string, options: WildlifeO
   result.setup.siteSteps = patches.slice(0, 6).map((p) => steps.get(map.index(p.x + 1, p.y + 1, p.z)) ?? -1);
   const pile = zone('stockpile', rect(wx + 3, wy + 2, 4, 4));
   game.step(1);
-  command({ type: 'SetStockpileFilter', zoneId: pile, filter: 'everything' });
+  command({ type: 'SetStockpileFilter', zoneId: pile, filter: EVERYTHING_WITH_REFUSE });
   // T-454: a slope may leave little of a plot's rectangle farmable (ramps qualify for no plot); no
   // player farms the one tile left, so a plot with under half its tiles moves as an empty one does.
   result.setup.surfacePlots.push(plot(rect(wx + 2, wy - 5, 4, 3), 'turnip', [0, 1, 2], 6));

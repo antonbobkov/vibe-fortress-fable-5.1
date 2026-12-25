@@ -38,11 +38,11 @@ import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, 
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
-import { batchReach, boxLevels, DESIGNATION_IDS, drawDesignatePanel, DesignateTool, priorityWithWord, rampTopped, rectTiles, stairOverAir, type BatchReach, type DesignatePlan, type TilePoint } from '../panels/designate';
+import { boxLevels, drawDesignatePanel, DesignateTool, fortressReach, priorityWithWord, rampTopped, rectTiles, stairOverAir, type BatchReach, type DesignatePlan, type TilePoint } from '../panels/designate';
 import { ideaOf } from '../inspiration';
 import { midwinterOf } from '../panels/units-midwinter';
 import { BuildTool, drawBuildPanel } from '../panels/build';
-import { BuildingPanel, drawBuildingPanel } from '../panels/building';
+import { BuildingPanel, drawBuildingLines, drawBuildingPanel } from '../panels/building';
 import { buildings, confirmThen, type PanelContext, type PlaygroundView } from '../panels/context';
 import { cellIcon, panelIcon, rowMark } from '../panels/gfx';
 import { drawJobsPanel, JobsPanel, type WaitingOrders } from '../panels/jobs';
@@ -68,6 +68,7 @@ import { identityLine, isDwarf } from '../panels/look-dwarf';
 import { lingererTile } from '../panels/look-lingerer';
 import { creatureGone, deathKiller, drawGoneView, itemGone, type GoneState, type LookEnd, type LookFoot } from '../panels/look-gone';
 import { BearerChoice, bearerFootText, drawBearerChoice, isArtifact } from '../panels/look-bearer';
+import { isSlab, SlabNameChoice, slabNameRows, slabState } from '../panels/slab';
 import { drawPastureChoice, moveAllGrazers, PastureChoice, pastureFootText, pastureGrazer } from '../panels/look-pasture';
 import type { ItemsReader } from '@systems/items';
 import { drawLogPanel, drawLogStrip, filterLines, LogView, matchLines, type LogFilter } from '../panels/log';
@@ -339,6 +340,8 @@ export class FortressScreen implements Screen {
   readonly lookPasture = new PastureChoice();
   /** An artifact's view choosing who bears it (16 § Bearing an artifact). */
   readonly lookBearer = new BearerChoice();
+  /** Whose name is cut in the blank slab whose view is open (14 § Burial, A name on a slab). */
+  readonly lookSlabName = new SlabNameChoice();
   /** How the things Look shows or can go back to ended: a death with its cause and body, an item's destruction (24 § Inspection). */
   private readonly lookEnds = new Map<EntityId, LookEnd>();
   logFilter: LogFilter = 0;
@@ -1910,7 +1913,7 @@ export class FortressScreen implements Screen {
       if (stock !== '') return s.get('ui.status.build_stock', { tool, stock });
       return s.get(this.build.multi(this.ctx) ? 'ui.status.build_many' : 'ui.status.build', { tool });
     }
-    if (this.zones.selected !== 0 && this.ui.panel === 'zones' && this.zones.anchor === null) {
+    if (this.zones.selected !== 0 && this.ui.panel === 'zones' && this.zones.anchor === null && !this.zones.resizing) {
       return s.get('ui.zone.selected_status', { name: zoneName(this.ctx, this.zones.selected), n: this.host.readers.has('14') ? (this.host.readers.of<import('@systems/buildings').BuildingsReader>('14').zone(this.zones.selected)?.tiles.length ?? 0) : 0 });
     }
     if (this.zones.active) {
@@ -1925,7 +1928,7 @@ export class FortressScreen implements Screen {
         // A first corner set by a click: the rectangle follows the cursor until the second (24 § Input model).
         return s.get(this.zones.end === null && !this.dragging ? 'ui.status.zone_corner' : 'ui.status.zone_drag', { tool: name, w, h, n: w * h, ok });
       }
-      return s.get('ui.status.zone', { tool: name });
+      return this.zones.resizing ? s.get('ui.status.zone_resize', { name: zoneName(this.ctx, this.zones.selected) }) : s.get('ui.status.zone', { tool: name });
     }
     if (this.tool.active) {
       const name = this.tool.name(s);
@@ -2421,6 +2424,7 @@ export class FortressScreen implements Screen {
     if (id !== 'zones') this.zones.cancel();
     // Zones opens on its menu (T-680): a zone's settings come from a click on it or from the menu's list.
     if (id === 'zones' && (this.ui.panel !== 'zones' || !this.ui.sidebar)) this.zones.menu();
+    if (id === 'civilizations' && (this.ui.panel !== 'civilizations' || !this.ui.sidebar)) this.civilizations.open(this.ctx);
     if (id !== 'building') this.building.cancel();
     // Any panel puts the playground's erase tool away.
     this.disarmErase();
@@ -2449,6 +2453,7 @@ export class FortressScreen implements Screen {
       this.lookFollow = false;
       this.lookPasture.close();
       this.lookBearer.close();
+      this.lookSlabName.close();
     }
     this.zones.byClick = false;
     // The log opens on its newest entry, unmarked: a choice holds while the panel stays open (24 § Announcements and the log).
@@ -2972,12 +2977,20 @@ export class FortressScreen implements Screen {
     return at.kind === 'item' && this.lookGone() === null && isArtifact(this.host.readers.entities, at.id) ? at.id : 0;
   }
 
+  /** The memorial slab whose view is open, when a name can be cut in it or an order for one withdrawn; or 0. */
+  private lookSlab(): EntityId {
+    const at = this.lookAt;
+    return at.kind === 'item' && this.lookGone() === null && this.host.readers.has('14') && isSlab(this.ctx, at.id) && slabState(this.ctx, at.id, false).action !== null ? at.id : 0;
+  }
+
   /**
-   * `[b]` in the view of a stranger's remains or of a barrow's good (nothing once a dwarf has begun), or of an
-   * artifact. False in any other view, where the letter keeps its other meaning.
+   * `[b]` in the view of a stranger's remains or of a barrow's good (nothing once a dwarf has begun), of a blank
+   * memorial slab, or of an artifact. False in any other view, where the letter keeps its other meaning.
    */
   private lookBury(): boolean {
     if (this.lookBearerToggle()) return true;
+    const slab = this.lookSlab();
+    if (slab !== 0) { this.lookSlabName.press(this.ctx, slab); return true; }
     const cmd = this.lookBurial() ?? this.lookReturn();
     if (cmd !== null) this.host.submit(cmd);
     return this.lookRemains() !== 0 || this.lookGraveGood() !== 0;
@@ -2989,6 +3002,7 @@ export class FortressScreen implements Screen {
     const grazer = at.kind === 'creature' && pastureGrazer(this.host.readers, at.id);
     const burial = this.lookBurial();
     const back = this.lookReturn();
+    const slab = this.lookSlab();
     return {
       following: this.lookFollow,
       centre: () => void this.lookCentre(),
@@ -2999,6 +3013,7 @@ export class FortressScreen implements Screen {
       ...(grazer ? { action: { text: pastureFootText(this.ctx, at.id), run: () => void this.lookPastureToggle() } } : {}),
       ...(burial === null ? {} : { action: { text: this.strings.get(burial['cancel'] === true ? 'ui.look.remains.withdraw' : 'ui.look.remains.bury'), run: () => void this.lookBury() } }),
       ...(back === null ? {} : { action: { text: this.strings.get(back['cancel'] === true ? 'ui.look.return.withdraw' : 'ui.look.return.order'), run: () => void this.lookBury() } }),
+      ...(slab === 0 ? {} : { action: { text: this.strings.get(`ui.slab.look.${slabState(this.ctx, slab, false).action}`), run: () => void this.lookBury() } }),
       ...(this.lookArtifact() === 0 ? {} : { action: { text: bearerFootText(this.ctx, at.kind === 'item' ? at.id : 0), run: () => void this.lookBearerToggle() } }),
     };
   }
@@ -3031,10 +3046,17 @@ export class FortressScreen implements Screen {
     }
     else if (at.kind === 'item') {
       const submit = (cmds: readonly Command[]): void => { for (const c of cmds) this.host.submit(c); };
-      const picker = this.lookBearer.showing(readers, at.id) ? (region: Rect): void => drawBearerChoice(surface, region, this.ctx, this.lookBearer, submit) : undefined;
+      const picker = this.lookBearer.showing(readers, at.id) ? (region: Rect): void => drawBearerChoice(surface, region, this.ctx, this.lookBearer, submit)
+        : this.lookSlabName.showing(this.ctx, at.id) ? (region: Rect): void => this.drawSlabNames(surface, region) : undefined;
       drawItemView(surface, body, readers, this.host.registry, this.strings, at.id, this.ui.z, this.lookView, at.last, open, this.lookFoot(), picker);
     }
     else drawTileList(surface, body, readers, this.host.registry, this.strings, this.cursorTile(), this.lookView, () => true, open);
+  }
+
+  /** Whose name is cut in the slab, in place of its view's fields: "Whose name?", then the dead who can be named. */
+  private drawSlabNames(surface: Surface, region: Rect): void {
+    drawBuildingLines(surface, region, [{ id: 'title', text: this.strings.get('ui.slab.prompt'), tone: 'value' }, ...slabNameRows(this.ctx).map((row) => ({
+      id: `name:${row.dwarfId}`, text: row.text, help: this.strings.get('ui.building.owner_help'), run: (): void => this.lookSlabName.choose(this.ctx, row.dwarfId) }))], this.lookSlabName.list);
   }
 
   /** Submit a finished zone rectangle. */
@@ -3396,28 +3418,7 @@ export class FortressScreen implements Screen {
    * is no `Designate` in it, no dwarf or no pathing to ask.
    */
   private batchReachOf(commands: readonly Command[]): BatchReach | null {
-    const readers = this.host.readers;
-    if (!readers.has('pathing') || !commands.some((c) => c.type === 'Designate')) return null;
-    const pathing = readers.pathing;
-    const labels = new Set<number>();
-    for (const id of dwarvesOf(this.ctx)) {
-      const p = readers.entities.get(id, C.Position);
-      const label = p === undefined ? 0 : pathing.labelOf(readers.map.index(p.x, p.y, p.z), 'walker');
-      if (label !== 0) labels.add(label);
-    }
-    if (labels.size === 0) return null;
-    // The designations already made are worked with the batch: a room under a shaft not yet carved is in reach.
-    const pending = readers.has('03')
-      ? readers.of<TerrainReader>('03').designations().flatMap((d) => {
-        const id = DESIGNATION_IDS[d.kind];
-        return id === undefined ? [] : [[d.tile, id] as const];
-      })
-      : [];
-    return batchReach(readers.map, {
-      reached: (i) => labels.has(pathing.labelOf(i, 'walker')),
-      passable: (i) => pathing.passable(i, 'walker'),
-      cornerBlocks: (i) => pathing.cornerBlocks(i, 'walker'),
-    }, commands, pending);
+    return fortressReach(this.host.readers, dwarvesOf(this.ctx), commands);
   }
 
   /**
@@ -3536,6 +3537,7 @@ export class FortressScreen implements Screen {
     }
     if (this.ui.panel === 'look' && this.lookAt.kind === 'creature' && this.lookPasture.showing(this.host.readers, this.lookAt.id)) { this.lookPasture.close(); return; }
     if (this.ui.panel === 'look' && this.lookAt.kind === 'item' && this.lookBearer.showing(this.host.readers, this.lookAt.id)) { this.lookBearer.close(); return; }
+    if (this.ui.panel === 'look' && this.lookAt.kind === 'item' && this.lookSlabName.showing(this.ctx, this.lookAt.id)) { this.lookSlabName.close(); return; }
     if (this.military.settingStation || this.military.settingPatrol || this.military.settingKill || this.military.settingFollow || this.military.memberChoice) { this.military.cancel(); return; }
     if (this.zones.farmMenus.some((m) => m.open)) { for (const m of this.zones.farmMenus) m.open = false; return; }
     if (this.zones.cancelEditor()) return;
@@ -3956,7 +3958,7 @@ export class FortressScreen implements Screen {
   private lookViewOwns(press: KeyPress): boolean {
     if (!lookViewLetter(this.keymap, press)) return true;
     const id = this.keymap.resolve('look_panel', press)?.id;
-    if (id === 'bury') return this.lookRemains() !== 0 || this.lookGraveGood() !== 0 || this.lookArtifact() !== 0;
+    if (id === 'bury') return this.lookRemains() !== 0 || this.lookGraveGood() !== 0 || this.lookSlab() !== 0 || this.lookArtifact() !== 0;
     if (id !== 'pasture') return this.lookAt.kind !== 'tile';
     return this.lookAt.kind === 'creature' && this.lookGone() === null && pastureGrazer(this.host.readers, this.lookAt.id);
   }
@@ -4111,6 +4113,8 @@ export class FortressScreen implements Screen {
         if (this.lookAt.kind === 'creature' && this.lookPasture.showing(this.host.readers, this.lookAt.id) && !press.shift && this.lookPasture.key(ctx, press, submit)) return true;
         // An artifact's bearer picker does the same.
         if (this.lookAt.kind === 'item' && this.lookBearer.showing(this.host.readers, this.lookAt.id) && !press.shift && this.lookBearer.key(ctx, press, submit)) return true;
+        // So does the choice of a slab's name.
+        if (this.lookAt.kind === 'item' && this.lookSlabName.showing(ctx, this.lookAt.id) && !press.shift && this.lookSlabName.key(ctx, press)) return true;
         // 24 § Inspection: the view scrolls a page; the arrows stay the map's.
         if (k === 'PageUp' || k === 'PageDown') { this.lookView.page(k === 'PageUp' ? -1 : 1); return true; }
         return false;

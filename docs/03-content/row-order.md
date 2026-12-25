@@ -990,3 +990,5 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | midwinter_great |
 | thoughts | midwinter_kept |
 | thoughts | midwinter_poor |
+| jobTypes | cut_name |
+| whims | whim_smooth_room |

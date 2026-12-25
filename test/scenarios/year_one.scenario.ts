@@ -40,7 +40,7 @@ import type { Registry } from '@core/registry';
 import type { Scenario } from './runner';
 import { TestWorld } from './test-world';
 import { checkInvariants, watchInvariants } from './invariants';
-import { command } from './script-commands';
+import { command, EVERYTHING_WITH_REFUSE } from './script-commands';
 import { roundTrip } from '@app/game-save';
 import type { TradeReader } from '@systems/trade/reader';
 import { requiredValue } from '@systems/trade/valuation';
@@ -188,7 +188,7 @@ export function playYearOne(registry: Registry, shift = 0): YearOneResult {
   const rSp = command(w, { type: 'CreateZone', zoneType: 'stockpile', tiles: spTiles });
   if (!rSp.ok) throw new Error(`Stockpile CreateZone failed: ${rSp.reason}`);
   const spId = bSystem.lastCreatedZone;
-  const rFilter = command(w, { type: 'SetStockpileFilter', zoneId: spId, filter: 'everything' });
+  const rFilter = command(w, { type: 'SetStockpileFilter', zoneId: spId, filter: EVERYTHING_WITH_REFUSE });
   if (!rFilter.ok) throw new Error(`SetStockpileFilter failed: ${rFilter.reason}`);
 
   // 3. DesignateStairwell { x: cx+6, y: cy+6, zTop: 32, zBottom: 29 }

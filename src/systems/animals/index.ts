@@ -365,6 +365,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     ctx.register.announcement('SentryCalled', { severity: 'note', stringKey: 'announce.sentry.stranger' });
     ctx.register.announcement('HeraldGathered', { severity: 'alert', stringKey: 'announce.herald_gathered' });
     ctx.register.announcement('HabitActed', { severity: 'alert', stringKey: 'announce.animal_habit.body_taken', oneOf: { field: 'told', values: ['alert'] } });
+    ctx.register.announcement('HabitActed', { severity: 'alert', stringKey: 'announce.animal_habit.body_eaten', oneOf: { field: 'told', values: ['eaten'] } });
     ctx.register.announcement('HabitActed', { severity: 'alert', stringKey: 'announce.animal_habit.smell', oneOf: { field: 'told', values: ['smell'] } });
     ctx.register.announcement('HabitActed', { severity: 'note', stringKey: 'announce.animal_habit', keyField: 'told', oneOf: { field: 'told', values: ['eat', 'nest', 'carry_off', 'strip', 'pilfer', 'dam'] } });
     ctx.register.announcement('HerdMoved', { severity: 'alert', stringKey: 'announce.herd_moved', keyField: 'told', oneOf: { field: 'told', values: ['run', 'ring'] } });
@@ -374,7 +375,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     // `08` § Player-facing behavior: "A pack of wolves has arrived from the north" (note) (T-M7-10).
     // A dangerous surface species is an alert (08 § Player-facing behavior); the first row that matches wins.
     const dangerous: string[] = [];
-    for (let s = 1; s <= this.facts.size; s += 1) if (this.facts.isDangerous(s)) dangerous.push(this.facts.idOf(s));
+    for (let s = 1; s <= this.facts.size; s += 1) if (this.facts.alarms(s)) dangerous.push(this.facts.idOf(s));
     if (dangerous.length > 0) ctx.register.announcement('AnimalSpawned', { severity: 'alert', stringKey: 'announce.dangerous_arrived', oneOf: { field: 'species', values: dangerous } });
     ctx.register.announcement('AnimalSpawned', { severity: 'note', stringKey: 'announce.animal_spawned' });
     ctx.register.inspector('creature', { id: 'animal', order: 20 });
@@ -2117,7 +2118,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       pastureRoom: () => this.pastureRoom(),
       // Worked out afresh: a read between ticks must not fill the tick's memo the brains use.
       pastureRest: (zoneId) => this.workOutRest(zoneId, new Set(this.readers.has('07') ? this.readers.of<PlantsReader>('07').bareSoil() : [])),
-      isDangerous: (s) => this.facts.isDangerous(asSpecies(s)),
+      isDangerous: (s) => this.facts.alarms(asSpecies(s)),
+      huntsDwarves: (s) => this.facts.huntsDwarves(asSpecies(s)),
       habit: (s) => this.facts.habitOf(asSpecies(s)),
       nests: () => this.nests(),
       dams: () => this.works.tiles({ map: this.map, readers: this.readers }),

@@ -11,7 +11,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { ThreatsReader } from '@systems/threats';
 import { AnnouncementLog, lineText } from '@ui/announcements';
 import type { PanelContext } from '@ui/panels/context';
-import { cavernMonstersText } from '@ui/panels/threats';
+import { cavernMonstersText, cavernWayText } from '@ui/panels/threats';
 import { TestWorld } from '../../scenarios/test-world';
 import { strings } from './ui-fixture';
 
@@ -102,5 +102,15 @@ describe('T-786 the cavern lines say where', () => {
     expect(cavernMonstersText(ctx, threats, 1)).toBe('2 monsters, none can reach the halls');
     expect(cavernMonstersText(ctx, threats, 2)).toBe('3 monsters, 1 can reach the halls');
     expect(cavernMonstersText(ctx, threats, 3)).toBe('no monsters');
+    // T-1600: what can walk in makes a cavern open, told or not; near the first that can, while it is in the band.
+    expect(cavernWayText(ctx, threats, 1)).toBeNull();
+    expect(cavernWayText(ctx, threats, 3)).toBeNull();
+    expect(cavernWayText(ctx, threats, 2)).toBe('2: open');
+    const den = w.index(30, 20, CAVERN_Z);
+    w.carve(den, TileKind.Floor);
+    w.spawnDwarf({ at: den });
+    monsters.set(2, [w.spawnCreature('cave_crawler', den, 'hostile:cavern')]);
+    w.step(1);
+    expect(cavernWayText(ctx, threats, 2)).toBe('2: open near (30,20,z12)');
   });
 });

@@ -14,6 +14,7 @@ import type { MidwinterView } from './midwinter';
 import type { InspirationMark, InspirationView, InspireKept } from './inspiration';
 import type { BodyState } from './lingering';
 import type { TitleName } from './state';
+import type { WhimPiece } from './whims';
 import { isUnclothed } from './clothing';
 
 export interface DwarvesReader {
@@ -99,6 +100,8 @@ export interface WhimView {
   readonly count: number;
   /** How many of them the fortress has now, as the judgement counts them. */
   readonly have: number;
+  /** A `room` whim's building types, each with how many are in place and those that would answer it but stand somewhere else. */
+  readonly pieces?: readonly WhimPiece[];
   /** It was judged met this season, and stays met. */
   readonly done?: true;
 }

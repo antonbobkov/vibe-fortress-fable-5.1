@@ -6,7 +6,7 @@ import type { EventType } from '@core/event-types';
 import type { GameEvent } from '@core/events';
 import { BaseSystem, type InitContext, type TickContext } from '@core/system';
 import { CLOTH_KEPT, FOOD_KEPT, WorkshopOperator } from './operate';
-import { applyOrderCommand, applyWorkerCommand } from './orders';
+import { applyOrderCommand, applyWorkerCommand, dropMemorialOrders } from './orders';
 import { makeReader, type WorkshopsReader } from './reader';
 import { keepTombOrders } from './tomb-orders';
 import type { WorkshopsStateV1 } from './state';
@@ -25,7 +25,7 @@ export class WorkshopsSystem extends BaseSystem<WorkshopsStateV1> {
   readonly id = WORKSHOPS_ID;
   readonly order = 12;
   override readonly ownsCommands: readonly CommandType[] = ['AddWorkOrder', 'EditWorkOrder', 'RemoveWorkOrder', 'ReorderWorkOrder', 'SetWorkshopWorker', 'SuspendWorkshop'];
-  override readonly subscribes: readonly EventType[] = ['BuildingCompleted', 'BuildingRemoved', 'JobCancelled', 'JobCompleted', 'SkillLevelUp', 'CreatureDied', 'BuildingStateChanged', 'DayPassed', 'Embarked', 'ImmigrantsArrived'];
+  override readonly subscribes: readonly EventType[] = ['BuildingCompleted', 'BuildingRemoved', 'JobCancelled', 'JobCompleted', 'SkillLevelUp', 'CreatureDied', 'BuildingStateChanged', 'DayPassed', 'Embarked', 'ImmigrantsArrived', 'Buried'];
   private op: WorkshopOperator | null = null;
   private readerRef: WorkshopsReader | null = null;
   private ticked = false;
@@ -110,6 +110,7 @@ export class WorkshopsSystem extends BaseSystem<WorkshopsStateV1> {
     else if (event.type === 'ImmigrantsArrived') bringWorkshops(op, (event['ids'] as number[] | undefined) ?? [], (e) => ctx.emit(e));
     // 12 § Operation 2: a door, hatch or bridge that changes may bring inputs back within reach.
     else if (event.type === 'BuildingStateChanged') op.clearOutOfReach();
+    else if (event.type === 'Buried') dropMemorialOrders(op, event['dwarfId'] as number);
     // 12 § Work orders, Coffins for a tomb: the tombs' standing coffin orders, once a day.
     else if (event.type === 'DayPassed') keepTombOrders(op);
   }

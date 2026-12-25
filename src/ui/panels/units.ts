@@ -39,7 +39,7 @@ import type { MoraleReader } from '@systems/morale';
 import { TITLE_IDS, UI_COMPACT_SPACING, UNITS_ACTIVITY_MIN_COLS } from '../constants';
 import type { Surface } from '../surface';
 import { captionButtons, clampList, label, Marks, separator, table, tabs, tabsWidth, type ListState } from '../widgets';
-import { whimKind, whimMaker, whimProgressText, whimSkillText, whimToPlace, whimWhereMade, wrapText, zoneName } from '../messages';
+import { whimElsewhere, whimHalfText, whimKind, whimMaker, whimProgressText, whimSkillText, whimToMake, whimToPlace, whimWhereMade, wrapText, zoneName } from '../messages';
 import { roomRaiseLines } from './zones';
 import type { BuildingsReader } from '@systems/buildings';
 import { markPortrait } from '../graphical/portraits';
@@ -118,14 +118,19 @@ export function whimLine(ctx: PanelContext, whim: { readonly id: string; readonl
   if (!whim.met && whimKind(ctx.registry, whim.id) === 'smoothed') return s.get('ui.units.whim_smooth', { text });
   if (!whim.met && whimKind(ctx.registry, whim.id) === 'engraved') return s.get('ui.units.whim_engrave', { text });
   // What only waits to be placed says so in place of where it is made.
+  const half = whim.met ? '' : whimHalfText(ctx.registry, whim.id, s, ctx.readers);
+  const elsewhere = whim.met ? null : whimElsewhere(ctx.registry, whim.id, s, ctx.readers);
   const place = whim.met ? '' : whimToPlace(ctx.registry, whim.id, s, ctx.readers);
   // A whim of a quality names, of the workshops that make its item, only those of the maker the skill sentence names.
-  const maker = whim.met ? null : whimMaker(ctx.registry, whim.id, ctx.readers);
-  const where = whim.met ? '' : whimWhereMade(ctx.registry, whim.id, ctx.strings, ctx.readers, maker ?? undefined);
-  const making = where === '' ? text : s.get('ui.units.whim_where', { text, where });
+  const toMake = !whim.met && whimToMake(ctx.registry, whim.id, ctx.readers);
+  const maker = !toMake ? null : whimMaker(ctx.registry, whim.id, ctx.readers);
+  const where = !toMake ? '' : whimWhereMade(ctx.registry, whim.id, ctx.strings, ctx.readers, maker ?? undefined);
+  const halved = half === '' ? text : `${text} ${half}`;
+  const standing = elsewhere === null ? halved : s.get('ui.units.whim_elsewhere', { text: halved, ...elsewhere });
+  const making = where === '' ? standing : s.get('ui.units.whim_where', { text: standing, where });
   const made = place === '' ? making : s.get('ui.units.whim_place', { text: making, items: place });
   // A whim of a quality names the skill that makes it and the fortress's best (10 § The Thane's whim).
-  const skill = whim.met ? '' : whimSkillText(ctx.registry, whim.id, ctx.strings, ctx.readers);
+  const skill = !toMake ? '' : whimSkillText(ctx.registry, whim.id, ctx.strings, ctx.readers);
   return skill === '' ? made : s.get('ui.units.whim_with_skill', { text: made, skill });
 }
 

@@ -1,7 +1,18 @@
 import type { Command, CommandResult } from '@core/commands';
 import type { CommandType } from '@core/command-types';
+import { STOCKPILE_PRESETS } from '@systems/items';
 import type { TestWorld } from './test-world';
 import { forgetWaiting, giveWaitingOrders, keepStudies, studyInstead } from './script-studies';
+
+/**
+ * T-1601: the long scripts' first stockpile, by the gate: Everything (13 § Presets) and the refuse too,
+ * as the preset took it when these runs were measured. They keep no refuse stockpile of their own, so
+ * their timelines stay those the balance figures were read from.
+ */
+export const EVERYTHING_WITH_REFUSE = Object.freeze({
+  preset: 'everything', allowRot: true,
+  categories: Object.freeze([...(STOCKPILE_PRESETS['everything']?.categories ?? []), 'refuse']),
+});
 
 /**
  * T-156: the commands of a long script and what became of them. A script sends every command

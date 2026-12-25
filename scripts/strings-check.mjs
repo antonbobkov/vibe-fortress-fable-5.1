@@ -311,9 +311,10 @@ export const LITERAL_ALLOWED = new Map([
   // The settings store's values and defaults (24 § State).
   ['src/ui/constants.ts', SETTING_VALUES],
   ['src/ui/settings.ts', SETTING_VALUES],
-  // Event types (`Starving` of 15, `Lingered` of 10, `Slept` and `Buried` of 14), one word with one capital.
+  // Event types (`Starving` of 15, `Lingered` of 10, `Slept` and `Buried` of 14), one word with one capital;
+  // and in the hints the command type `Designate`, planned over for its reach.
   ['src/ui/announcements.ts', ['Starving', 'Buried', 'Lingered']],
-  ['src/ui/hints.ts', ['Starving', 'Slept']],
+  ['src/ui/hints.ts', ['Starving', 'Slept', 'Designate']],
   // The world map's filter rows: `x` marks a ticked row (`[x]`), a mark like the stockpile editor's `■`, not a word.
   ['src/ui/screens/world_map.ts', ['x']],
   // A catalog row's `condition` (`embark.md` § Supplies), parsed; and the presets menu's option id.

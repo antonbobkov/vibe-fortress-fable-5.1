@@ -1513,7 +1513,7 @@ export class WorkshopOperator {
       const next = { ...order, remaining: order.remaining - 1 };
       if (next.remaining <= 0) {
         orders.splice(index, 1);
-        ctx.emit({ type: 'WorkOrderCompleted', workshopId: id, recipeId: recipe.id });
+        ctx.emit({ type: 'WorkOrderCompleted', workshopId: id, recipeId: recipe.id, ...(order.memorialDwarfId === undefined ? {} : { memorialDwarfId: order.memorialDwarfId }) });
       } else orders[index] = next;
     }
     if (global) this.reindexGlobalJobs();
