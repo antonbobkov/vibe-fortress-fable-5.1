@@ -1,5 +1,5 @@
 /**
- * 16 § Squads: a squad on hold behind a gate keeps out of the breach when the gate is broken in, posts and closing up both,
+ * 16 § Squads: a squad on hold behind a gate keeps out of the breach when the gate is broken in
  * and meets on its own side who comes through. § Fleeing and morale in combat: a soldier in Dread with nowhere to run strikes who stands beside it.
  */
 import { describe, expect, it } from 'vitest';
@@ -18,14 +18,14 @@ const Z = FLAT_TEST_SURFACE_Z;
 /** A wall along y 40 with an iron door in it at x 47; the squad's side is south of it. */
 const GATE = { x: 47, y: 40 };
 
-function behindAGate(seed: string, stance: 'hold' | 'pursue' = 'hold', stationY = 41) {
+function behindAGate(seed: string, stance: 'hold' | 'pursue' = 'hold') {
   const w = new TestWorld({ seed: `breach-${seed}`, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
   for (let x = 37; x <= 57; x += 1) if (x !== GATE.x) w.carve(w.index(x, GATE.y, Z), TileKind.Wall);
   const tile = w.index(GATE.x, GATE.y, Z);
   const doorId = w.build('door', tile, 'iron');
   const dwarves = Array.from({ length: 6 }, (_, k) => w.spawnDwarf({ at: w.index(45 + k, 44, Z), skills: { axe: 10, dodge: 10 } }));
   for (const id of dwarves) equip(w, id, w.movement.tileOf(id), { weapon: ['axe', 'iron'], body: ['mail_shirt', 'iron'], head: ['helm', 'iron'] });
-  const squadId = makeSquad(w, 'Guard', dwarves, false, w.index(GATE.x, stationY, Z));
+  const squadId = makeSquad(w, 'Guard', dwarves, false, w.index(GATE.x, 41, Z));
   w.game.world.applyCommand({ type: 'SetSquadStance', squadId, stance });
   w.step(80);
   const breakIn = (): void => {
@@ -69,6 +69,22 @@ describe('a squad on hold behind a gate that is broken in', () => {
       expect(Math.min(...s.ys())).toBeGreaterThan(GATE.y);
     }
     expect(s.ys()).toEqual([41, 41, 41, 41, 41, 41]);
+    expect(s.dwarves.every((id) => s.combat().targetOf(id) === foe)).toBe(true);
+  }, 60_000);
+
+  it('closes up on a foe beside the breach without stepping into it', () => {
+    const s = behindAGate('beside');
+    s.breakIn();
+    // From the post east of the gate the breach is as near a tile beside him as the one inside it.
+    const inside = s.w.index(46, 41, Z);
+    const foe = s.w.spawnCreature('gloam_warrior', inside, 'hostile:gloam');
+    const whole = structuredClone(s.w.game.world.entities.get(foe, C.Body)!);
+    for (let k = 0; k < 30; k += 1) {
+      s.w.game.world.entities.add(foe, C.Body, structuredClone(whole));
+      s.w.movement.teleport(foe, inside);
+      s.w.step(1);
+      expect(Math.min(...s.ys())).toBeGreaterThan(GATE.y);
+    }
     expect(s.dwarves.every((id) => s.combat().targetOf(id) === foe)).toBe(true);
   }, 60_000);
 });

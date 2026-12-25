@@ -7,7 +7,6 @@ import type { EntityStore } from '@core/entities';
 import { CROWD_FREE } from '@core/path-constants';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
-import { breachAt } from './breach';
 import { CLOSE_UP_STEPS } from './constants';
 import type { Posted } from './cover';
 import { isCreatureHostile, isGuest } from './factions';
@@ -62,10 +61,9 @@ export function strikeWhoIsBeside(ctx: TickContext, m: EntityId, tile: TileIndex
 
 /**
  * The nearest foe to a post by steps on its level, of those about the squad's posts, and the tile beside him to strike
- * from: one with room on it (`CROWD_FREE`) before a crowded one. Null with none within
- * `CLOSE_UP_STEPS`, through a door, or in or beyond a breach that is none of the squad's `posts`.
+ * from: one with room on it (`CROWD_FREE`) before a crowded one. Null with none within `CLOSE_UP_STEPS`, or through a door.
  */
-function stepUp(ctx: TickContext, post: TileIndex, foes: readonly Foe[], crowd: ReadonlyMap<TileIndex, number>, posts: ReadonlySet<TileIndex>): { foe: Foe; tile: TileIndex } | null {
+function stepUp(ctx: TickContext, post: TileIndex, foes: readonly Foe[], crowd: ReadonlyMap<TileIndex, number>): { foe: Foe; tile: TileIndex } | null {
   const { map } = ctx.world;
   const { pathing } = ctx.readers;
   const doorAt = (t: TileIndex): boolean => ctx.readers.has('14') && ctx.readers.of<{ doorAt(i: TileIndex): boolean }>('14').doorAt(t);
@@ -84,7 +82,6 @@ function stepUp(ctx: TickContext, post: TileIndex, foes: readonly Foe[], crowd: 
     for (const from of ring) {
       for (const [t, cost] of pathing.edges(from, 'walker')) {
         if (seen.has(t) || !Number.isFinite(cost) || map.zOf(t) !== map.zOf(post) || doorAt(t) || !pathing.passable(t, 'walker', { faction: 'fortress' })) continue;
-        if (!posts.has(t) && breachAt(ctx, t)) continue;
         seen.add(t);
         next.push(t);
       }
@@ -117,9 +114,8 @@ export function stepCloseUp(ctx: TickContext, members: readonly Posted[], target
     if (strikesHeld(ctx, m.id, tile, targets)) stand(tile);
     else free.push(m);
   }
-  const posts = new Set(members.map((m) => m.post));
   for (const m of free) {
-    const to = stepUp(ctx, m.post, about, crowd, posts);
+    const to = stepUp(ctx, m.post, about, crowd);
     if (to === null) continue;
     stand(to.tile);
     targets.setTarget(m.id, to.foe.id);

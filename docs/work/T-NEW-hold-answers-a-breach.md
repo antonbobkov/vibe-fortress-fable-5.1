@@ -1,0 +1,19 @@
+# T-NEW — A squad on hold stands by while the hall is killed a few tiles away
+
+**Source:** [play-test 43](../../reports/audits/2026-12-25-playtest-43.md), "Which defence", and [hold in a siege](../../reports/balance/2026-12-25-hold-in-a-siege.md) · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** open
+
+## What was seen
+
+A siege came into the hall by a tunnel, behind the gate. The squads on hold kept their posts ten steps from the killing. Replayed 30 times from the play-test's save, hold left 10.6 ± 4.1 of 57 dwarves alive and pursue 20.2 ± 6.7. The rules of 12-25 (closing up, the broken gate, striking back in Dread) do not change that: they act at a post.
+
+## What to do
+
+1. Try the play-test's rule: a squad on hold goes to whoever is inside the hall, and back to its post when nobody is. Say what "inside" is (under a roof, on the fortress's side of its doors), and who stays at a gate that is under attack at the same time.
+2. Measure it in a real hall, not in the gatehouse arena alone. A rule that kept squads out of every doorway saved 3 to 8 dwarves a raid in the arena and cost 6 of 57 in the hall.
+3. With it, look again at a squad on hold just inside an open doorway: pursue loses 6 fewer there at peril 4 in iron.
+
+The replay is on branch `t-hold-siege-replay` (`test/perf/zz_replay.test.ts`, with the save beside it; not for master).
+
+## Done when
+
+Hold loses no more than pursue in that siege, the gatehouse arena's figures for hold are no worse, and the Military panel's line for hold says what it does.
