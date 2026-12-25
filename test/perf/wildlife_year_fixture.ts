@@ -60,6 +60,10 @@ export interface WildlifeOptions {
   relief?: 0 | 1 | 2 | 3;
   /** A command the game refuses is passed over: the opening is drawn for the instrument's biomes, and tundra's soil is thin. */
   lenient?: boolean;
+  /** T-1574: the region's peril; 0 when absent. */
+  peril?: number;
+  /** T-1574: called once with the game as it is made. */
+  prepare?: (game: HeadlessGame) => void;
   /** Called after every look (20 ticks) of the year with the alert level; a probe's hook, absent in the instrument. */
   observe?: (game: HeadlessGame, level: string) => void;
   /**
@@ -109,10 +113,11 @@ const HEARTH_HOLD_MAX = 3600;
 export function playWildlifeYear(seed: string, biome: string, options: WildlifeOptions = {}): WildlifeYear {
   // Standard-sized generated map, west embark like the browser sample. No serene_vale
   // wildlife suppression; biome, soil, plants, weather and all natural arrivals are real.
-  const spec = regionSpec(seed, { biome, peril: 0, wealth: 2, temper: 0, traits: [], relief: options.relief ?? WILDLIFE_RELIEF,
+  const spec = regionSpec(seed, { biome, peril: options.peril ?? 0, wealth: 2, temper: 0, traits: [], relief: options.relief ?? WILDLIFE_RELIEF,
     ...(options.brook === undefined ? {} : { river: { class: 'brook' as const, inflow: [options.brook === 'west' ? 'w' as const : 'n' as const], outflow: 's' as const } }),
     nearestEdgeTo: { mountainhome: 'w', hillfolk: 'w', wildwood: 'w', gloam: 'w' } });
   const game = new HeadlessGame({ seed, world: 'local', spec, embark: 'default' });
+  options.prepare?.(game);
   if ((options.shift ?? 0) > 0) game.step(options.shift);
   const world = game.world;
   const entities = world.entities;
