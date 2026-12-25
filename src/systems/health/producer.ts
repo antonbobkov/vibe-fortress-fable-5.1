@@ -271,11 +271,14 @@ export class HealthProducer implements JobProducer {
       const at = tileOf(forId);
       if (items === null || at < 0) return null;
       const map = ctx.world.map;
-      const places = [...(placesOf(forId) ?? []), null];
-      for (let k = 0; k < places.length; k += 1) {
-        const allowed = places[k] ?? null;
-        const found = items.findItems(bandage ? BANDAGE_FILTER : CLOTH_FILTER, 1, at, 'walker', { reservable: true, ...(allowed === null ? {} : { allowedTile: allowed }) })[0];
-        if (found !== undefined) return { place: k, far: estDistance(map.unpack(at), map.unpack(items.tileOf(found))) };
+      const places = placesOf(forId) ?? [];
+      // One search, nearest first, one of a tile (a place takes tiles): the first in the best place that has any (T-1595).
+      const tiles = items.findItems(bandage ? BANDAGE_FILTER : CLOTH_FILTER, places.length === 0 ? 1 : Number.POSITIVE_INFINITY, at, 'walker', { reservable: true, onePerTile: true })
+        .map((id) => items.tileOf(id));
+      for (let k = 0; k <= places.length; k += 1) {
+        const allowed = places[k];
+        const found = allowed === undefined ? tiles[0] : tiles.find((t) => allowed(t));
+        if (found !== undefined) return { place: k, far: estDistance(map.unpack(at), map.unpack(found)) };
       }
       return null;
     };
