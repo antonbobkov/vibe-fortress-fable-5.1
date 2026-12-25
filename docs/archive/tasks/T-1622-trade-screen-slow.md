@@ -1,6 +1,8 @@
 # T-1622 — The trade screen takes two seconds a key with a thousand loose arrows at the depot
 
-**Source:** [play-test 41](../../reports/audits/2026-12-25-playtest-41.md) · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25, in 5fcea9ce6.
+
+**Source:** [play-test 41](../../../reports/audits/2026-12-25-playtest-41.md) · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
