@@ -95,7 +95,7 @@ So the panel's words are right: hold for a gate, pursue for the rest.
 
 ## Not looked at
 
-- Those who stand behind the front walking round to a free side of their foe: in the open that would give back some of what the cap takes from a raid, and at a gate nothing ([T-NEW](../../docs/work/T-NEW-behind-the-front-goes-round.md)).
+- Those who stand behind the front walking round to a free side of their foe: in the open that would give back some of what the cap takes from a raid, and at a gate nothing ([T-NEW](../../docs/work/T-1678-behind-the-front-goes-round.md)).
 - Animals in packs, the Deep, and caravans, whose numbers on one tile the cap binds as well.
 - No three-year sweep. Raids kill fewer, so a fortress's years are easier by some amount that is not known.
 

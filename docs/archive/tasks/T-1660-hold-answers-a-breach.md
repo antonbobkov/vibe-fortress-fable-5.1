@@ -1,6 +1,8 @@
 # T-1660 — A squad on hold stands by while the hall is killed a few tiles away
 
-**Source:** [play-test 43](../../reports/audits/2026-12-25-playtest-43.md), "Which defence", and [hold in a siege](../../reports/balance/2026-12-25-hold-in-a-siege.md) · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 43](../../../reports/audits/2026-12-25-playtest-43.md), "Which defence", and [hold in a siege](../../../reports/balance/2026-12-25-hold-in-a-siege.md) · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -20,4 +22,8 @@ Hold loses no more than pursue in that siege, the gatehouse arena's figures for 
 
 ## So far (2026-12-25)
 
-Item 1 is in the game: 16 § Squads, To the rescue. A squad on hold with nobody at its posts goes to a foe who attacks one of the hall within 12 tiles, and back. In that siege 14.3 of 57 live in place of 7.5; the arena's figures for hold are as they were, and the panel says it. Pursue still saves ten more there (24.4), so the first condition is not met. A longer reach and help for soldiers attacked elsewhere were tried and dropped ([the report](../../reports/balance/2026-12-25-front-of-a-tile.md)).
+Item 1 is in the game: 16 § Squads, To the rescue. A squad on hold with nobody at its posts goes to a foe who attacks one of the hall within 12 tiles, and back. In that siege 14.3 of 57 live in place of 7.5; the arena's figures for hold are as they were, and the panel says it. Pursue still saves ten more there (24.4), so the first condition is not met. A longer reach and help for soldiers attacked elsewhere were tried and dropped ([the report](../../../reports/balance/2026-12-25-front-of-a-tile.md)).
+
+## Decision
+
+2026-12-25, orchestrator: closed with the rescue rule. Hold is the order for a gate and pursue the one for an enemy inside; the panel says so, and with four to a tile hold loses 3.3 where pursue loses 16.2 behind a gate. That pursue saves more in a hall already entered is as it should be.
