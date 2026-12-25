@@ -24,6 +24,10 @@ export const TOOL_STOCK_MIN = 2;
 /** 21 § Composition, step 6: the metal of the pick or axe an immigrant brings when the fortress is short. */
 export const IMMIGRANT_TOOL_METAL = 'iron';
 export const ARRIVAL_INTERVAL_TICKS = 20;
+/** 21 § Arrival: the party kinds newcomers wait for, on the map or warned of; an ambush counts once it has sprung. */
+export const WAVE_WAITS_FOR: readonly string[] = ['raid', 'siege', 'bandits'];
+/** 21 § Arrival: the longest a wave waits on the road before it comes in whatever is about (*unmeasured*). */
+export const WAVE_WAIT_DAYS = 14;
 export const FINE_INDEX = 2;
 export const POPULATION_CAP_MIN = 20;
 export const POPULATION_CAP_MAX = 200;

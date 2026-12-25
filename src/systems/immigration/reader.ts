@@ -7,6 +7,8 @@ export interface ImmigrationReader {
    * index and a year), can bring a wave, why not, and whether it is one of Year 1's guaranteed waves.
    */
   eligibility(at?: { season: number; year: number }): { eligible: boolean; reasons: string[]; guaranteed: boolean };
+  /** The wave that waits on the road: how many, and the kind of party it waits for (`raid`, `siege`, `bandits`, `ambush`); null for none. */
+  waiting(): { count: number; kind: string } | null;
   nextEvaluation(): string;
   lastSkipReason(): string | null;
   /** The fortress's wealth and what the next evaluation asks of it: `WEALTH_PER_WAVE × wavesSoFar`, or 0 for one of Year 1's guaranteed waves. */

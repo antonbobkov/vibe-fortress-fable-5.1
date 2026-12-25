@@ -33,6 +33,7 @@ import { fadeGrudges, fadeTies } from './ties';
 import { Activities, hallStand, wagonStand, drinkingWater } from './activities';
 import { Mourning } from './mourning';
 import { bitingCold, wagonOutOfCold } from './shelter';
+import { wentAstray } from '@systems/combat/factions';
 import { SMOKE_RADIUS } from '@systems/materials/constants';
 import { TALLOW_SMOKE_PERMILLE } from '@systems/buildings/constants';
 import { SMOKEHOUSE_HUNGER } from '@systems/workshops/constants';
@@ -776,7 +777,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       return;
     }
     if (event.type === 'AttackResolved') {
-      this.caughtFleeing(ctx, event['attackerId'] as EntityId, event['defenderId'] as EntityId, event['outcome']);
+      // 16 § Ranged resolution: a comrade's or a guest's missile gone astray catches nobody.
+      if (!wentAstray(ctx.world.entities, event)) this.caughtFleeing(ctx, event['attackerId'] as EntityId, event['defenderId'] as EntityId, event['outcome']);
       return;
     }
     if (event.type === 'AlertChanged') {

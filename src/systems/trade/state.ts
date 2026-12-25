@@ -50,6 +50,8 @@ export interface ActiveCaravan {
   stayed?: number;
   /** § Movement step 4: since when its unconscious hold it up: one of them on the way in, all of them at any time (omitted while none do). */
   downSince?: number;
+  /** § Movement step 5: the members struck by a missile of the fortress's meant for another, and whose it was (omitted while none). */
+  astray?: Record<number, EntityId>;
   /** § Old work: the artifact it brought to sell, until the fortress buys it; `last` the second time (omitted when none). */
   oldWork?: { itemId: EntityId; last?: true };
 }

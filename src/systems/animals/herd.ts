@@ -71,17 +71,17 @@ export class Herds {
       host.map.zOf(tileOf(host, o)) === host.map.zOf(at)).sort((a, b) => a - b);
   }
 
-  /** One of a herd was attacked. */
-  struck(host: BrainHost, ctx: TickContext, id: EntityId, by: EntityId): void {
+  /** One of a herd was struck by `by`; `foe`: whom a ring turns on for it, 0 for nobody (a mishap). */
+  struck(host: BrainHost, ctx: TickContext, id: EntityId, by: EntityId, foe: EntityId): void {
     const species = host.entities.get(id, C.Creature)?.species ?? 0;
     const p = this.paramsOf(host, species);
     if (p?.startles?.includes('struck') !== true || host.entities.get(id, C.Creature)?.cagedIn) return;
     const act = this.acts.find((a) => a.members.some(([m]) => m === id));
     if (act !== undefined) {
-      if (act.how === 'ring') { act.foe = by; act.until = ctx.tick + HERD_RING_TICKS; }
+      if (act.how === 'ring') { if (foe !== 0) act.foe = foe; act.until = ctx.tick + HERD_RING_TICKS; }
       return;
     }
-    this.start(host, ctx, id, tileOf(host, by), p, by);
+    this.start(host, ctx, id, tileOf(host, by), p, foe);
   }
 
   /** A blast within a herd's `radius`. */

@@ -16,13 +16,15 @@ import type { BuildingsReader } from '@systems/buildings/reader';
 import type { ThreatsReader } from '@systems/threats/reader';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import type { CombatReader } from '@systems/combat/reader';
+import { wentAstray } from '@systems/combat/factions';
+import { weaponOf } from '@systems/combat/melee';
 import { ARTIFACT_STREAMS } from '@systems/items/artifacts';
 import { removeLeavingEquipment } from '@systems/items/leaving';
 import type { ItemsReader } from '@systems/items/reader';
 import type { Job, JobsReader } from '@systems/jobs';
 import { grantXp } from '@systems/dwarves/skills';
 import { STEP_COST } from '@core/path-constants';
-import { OLD_ROOT_REP, REQUEST_AFFORD_MIN, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GIVE_UP_DAYS, CARAVAN_GUARD_FIGHT_DAYS, DEPOT_DEFEND_RADIUS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, REP_DISLIKED_GOOD, REP_DISLIKED_OFFER_STACKS, BARROW_REP, BARROW_AMENDS, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
+import { OLD_ROOT_REP, REQUEST_AFFORD_MIN, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GIVE_UP_DAYS, CARAVAN_GUARD_FIGHT_DAYS, DEPOT_DEFEND_RADIUS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, REP_STRAY_HIT, REP_STRAY_KILL, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, REP_DISLIKED_GOOD, REP_DISLIKED_OFFER_STACKS, BARROW_REP, BARROW_AMENDS, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
 import { edgeReaches, edgeSurface, spawnCaravan, wayGap, type WayGap } from './caravan';
 import { blastingOilGood, generateGoods, neverSold, rollBlastingOil } from './goods';
 import { rollOldWork } from './old-work';
@@ -181,7 +183,9 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_waiting', oneOf: { field: 'reason', values: ['waiting'] } });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_raiders', oneOf: { field: 'reason', values: ['raiders'] } });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_downed', oneOf: { field: 'reason', values: ['downed'] } });
+    ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_stray', oneOf: { field: 'reason', values: ['stray'] } });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving' });
+    ctx.register.announcement('CaravanHitAstray', { severity: 'alert', stringKey: 'announce.caravan_hit_astray' });
     ctx.register.announcement('DepotGoodsReturned', { severity: 'note', stringKey: 'announce.depot_goods_returned' });
     ctx.register.announcement('ReputationChanged', { severity: 'note', stringKey: 'announce.reputation_changed', atMost: { field: 'delta', value: 0 } });
   }
@@ -944,6 +948,15 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     if (party) { party.state = 'leave'; party.stateSince = a.stateSince; }
   }
 
+  /** § Movement step 5, a missile gone astray (T-1607): told, and a small loss of standing once a visit. */
+  private hitAstray(ctx: TickContext, a: ActiveCaravan, id: EntityId, shooterId: EntityId): void {
+    const first = a.astray === undefined;
+    a.astray = { ...a.astray, [id]: shooterId };
+    const launcher = weaponOf(ctx.world.entities, ctx.registry, shooterId)?.weaponDef.launcher;
+    ctx.emit({ type: 'CaravanHitAstray', civ: a.civ, partyId: a.partyId, id, shooterId, missile: launcher?.ammo ?? 'spell' });
+    if (first) this.reputation(ctx, a.civ, REP_STRAY_HIT, 'stray_hit');
+  }
+
   private down(ctx: TickContext, id: EntityId): boolean {
     return ctx.world.entities.get(id, C.Body)?.conscious === false;
   }
@@ -1177,6 +1190,13 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       if (!a || !members?.includes(defender)) return;
       // § Movement step 5: a comrade's stray shot is not an attack; the caravan never turns on its own (T-517).
       if (members.includes(attacker)) return;
+      // Nor is a missile of the fortress's that was meant for another than one of the caravan (T-1607).
+      const byHall = ctx.world.entities.get(attacker, C.Creature)?.faction === 'fortress';
+      if (byHall && wentAstray(ctx.world.entities, event) && !members.includes(event['aimedAt'] as EntityId)) {
+        if (event['outcome'] === 'hit') this.hitAstray(ctx, a, defender, attacker);
+        return;
+      }
+      if (byHall && a.astray !== undefined) delete a.astray[defender];
       if (!a.attacked) ctx.emit({ type: 'CaravanAttacked', civ: a.civ, partyId: a.partyId });
       a.attacked = true;
       this.cancelTradeJob(ctx, a.depotId);
@@ -1209,7 +1229,19 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       a.dead.push(id);
       // § Movement step 5, blame: only a death the fortress caused counts against it; a comrade's
       // stray arrow, a raider's blow or a wild animal's bite costs the fortress nothing.
-      const blamed = fortressKilled(ctx, event['killerId'] as EntityId);
+      // One who dies of a missile gone astray is mourned, at a lower price and with no ban, and nothing of the
+      // caravan's falls to the fortress: it takes its goods home.
+      const killer = event['killerId'] as EntityId;
+      const mishap = killer !== 0 && a.astray?.[id] === killer;
+      const blamed = !mishap && fortressKilled(ctx, killer);
+      if (mishap) {
+        this.reputation(ctx, a.civ, REP_STRAY_KILL, 'stray_kill');
+        if (a.merchants.includes(id) && !a.lost && a.state !== 'leave') {
+          ctx.emit({ type: 'CaravanLeaving', civ: a.civ, partyId: a.partyId, depotId: a.depotId, reason: 'stray' });
+          this.pack(ctx, a);
+        }
+        return;
+      }
       if (blamed) {
         this.reputation(ctx, a.civ, REP_FORTRESS_KILL, 'caravan_member_killed');
         const schedule = this.scheduleState[a.civ];

@@ -165,12 +165,15 @@ export class MagicSystem extends BaseSystem<MagicStateV1> implements MagicHost, 
     const faction = entities.get(bloom.casterId, C.Creature)?.faction ?? 'fortress';
     const firebloom = ctx.registry.table<{ id: string; kind: string }>('spells').rows.find((r) => r?.kind === 'burst')?.id ?? 'firebloom';
     const weaponDef = { skill: RUNECRAFT, size: 0 } as unknown as WieldedWeapon['weaponDef'];
+    // Whom the caster goes for: anyone else it catches was not meant (16 § Ranged resolution, A missile gone astray).
+    const meant = ctx.world.services.combat?.targetOf(bloom.casterId) ?? 0;
     let burned = 0;
     for (const id of struck) {
       if (!entities.alive(id)) continue;
       const own = entities.get(id, C.Creature)?.faction === faction;
       // Only a hit counts as burning one of its own: a shield's block or armour that takes it all does not.
-      const dealt = resolveProjectileHit(ctx, entities, ctx.registry, ctx.rng, bloom.casterId, id, bloom.raw, 'ember', weaponDef);
+      const dealt = resolveProjectileHit(ctx, entities, ctx.registry, ctx.rng, bloom.casterId, id, bloom.raw, 'ember', weaponDef,
+        id === meant ? undefined : { aimedAt: meant });
       if (burned === 0 && own && dealt > 0) burned = id;
     }
     if (burned !== 0 && !this.bloomAlertsToday.has(bloom.casterId)) {

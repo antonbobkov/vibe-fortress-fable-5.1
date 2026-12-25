@@ -65,6 +65,7 @@ import {
   RATTER_GIFT_ONE_IN,
   RATTER_RADIUS,
 } from './constants';
+import { wentAstray } from '@systems/combat/factions';
 import { removeLeavingEquipment } from '@systems/items/leaving';
 import type { DueParty } from '@systems/threats/reader';
 import { AnimalFacts } from './facts';
@@ -1856,7 +1857,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       const attacker = event['attackerId'];
       if (typeof target === 'number' && typeof attacker === 'number' && ctx.world.entities.alive(target)) {
         this.provoked.set(target, attacker);
-        this.herds.struck(this.brain, ctx, target, attacker);
+        // 16 § Ranged resolution: a missile gone astray startles a tame herd, and gives it no foe.
+        this.herds.struck(this.brain, ctx, target, attacker, wentAstray(ctx.world.entities, event) ? 0 : attacker);
         const brain = this.brainOf(target);
         const wild = ctx.world.entities.get(target, C.Wild);
         if (wild !== undefined && !this.herds.has(target)) {
