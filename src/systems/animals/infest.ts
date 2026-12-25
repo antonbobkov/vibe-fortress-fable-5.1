@@ -57,7 +57,10 @@ export class Infest {
       const tiles = Array.from(new Set(h.foraging.looseFood(h.brain, ctx.tick).map((c) => c.tile))).filter((t) => h.brain.readers.pathing.passable(t, cls)).sort((a, b) => a - b);
       if (tiles.length === 0) continue;
       // No `AnimalSpawned`: the season's one notice tells of them.
-      h.spawn(species, tiles[h.stream().int(0, tiles.length - 1)] as TileIndex);
+      const id = h.spawn(species, tiles[h.stream().int(0, tiles.length - 1)] as TileIndex);
+      // Its first meal waits a rest too, so that a cat may have it first (T-1574).
+      const wild = h.brain.entities.get(id, C.Wild);
+      if (wild !== undefined) wild.forageAt = ctx.tick + (p.rest ?? 0);
       this.memo.tick = -1;
       const season = ctx.readers.calendar.year * 4 + ctx.readers.calendar.season;
       if (this.noticed.get(facts.idOf(species)) !== season) {

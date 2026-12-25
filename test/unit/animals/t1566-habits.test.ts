@@ -286,6 +286,9 @@ describe('08 § Vermin', () => {
     w.until(() => w.events('VerminSeen').length > 0, 2 * TICKS_PER_DAY);
     expect(reader(w).verminCount()).toBe(1);
     expect(said(log)).toContain('note: There are rats in the larder: 10 barrels would hold what lies loose.');
+    // It looks round for two days before its first meal, so that a cat may have it first.
+    w.step(2 * TICKS_PER_DAY - 200);
+    expect(w.events('HabitActed')).toHaveLength(0);
     w.until(() => w.events('HabitActed').length > 0, 2 * TICKS_PER_DAY);
     expect(w.events('HabitActed')[0]).toMatchObject({ species: 'rat', act: 'eat', count: 1, told: 'none' });
     w.until(() => reader(w).verminCount() >= 2, 2 * TICKS_PER_DAY);
