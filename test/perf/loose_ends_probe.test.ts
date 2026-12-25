@@ -20,7 +20,8 @@
  * `LE_RUNS=<seed>@<shift>[@<biome>[@<days>]],…` plays them, `LE_JOBS` (default 4) at a time, each in a process of its own:
  * `-f suite=perf -f file=test/perf/loose_ends_probe.test.ts -f perf_env="LE_RUNS=three-years-p2-1@0"`. The figures go to
  * `out/loose-ends.jsonl`. `LE_WALL=<day>` orders a line of `WALL_LINE` walls under the sky near the hearth on that day, at
- * the default priority or `LE_WALL_PRIORITY`, for the second question. `LE_HERD=1` lets the saiga in near dwarves. Not part of `npm test`.
+ * the default priority or `LE_WALL_PRIORITY`, for the second question. `LE_HERD=1` lets the saiga in near dwarves.
+ * `LE_OLD_WAIT=1` leaves a builder waiting on the site of another's wall, as before 14's rule for it, for a pair. Not part of `npm test`.
  */
 
 import { spawn } from 'node:child_process';
@@ -38,6 +39,7 @@ import {
 } from '../scenarios/three_years_fortress';
 import type { AnimalsSystem } from '@systems/animals';
 import type { BuildingsReader } from '@systems/buildings';
+import type { JobsSystem } from '@systems/jobs';
 import type { TestWorld } from '../scenarios/test-world';
 import { LooseEndsWatch } from './loose_ends_watch';
 
@@ -93,6 +95,7 @@ function play(run: string): void {
   const w = threeYearsWorld(seed, peril, undefined, undefined, undefined, biome);
   const watch = new LooseEndsWatch(w);
   if (process.env['LE_HERD'] === '1') letHerdsIn(w);
+  if (process.env['LE_OLD_WAIT'] === '1') for (const p of (w.game.world.scheduler.byId('11') as JobsSystem).board.producers) if (p.waitsOff !== undefined) p.waitsOff = () => false;
   const t0 = Date.now();
   let failed = '';
   let line = 0;
