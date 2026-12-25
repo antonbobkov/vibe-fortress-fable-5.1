@@ -13,7 +13,7 @@ import type { PocketInput, PocketResult } from '@core/pocket';
 import type { TrialPatch } from '@core/reckoning';
 import { FightBench, type FightAnswer, type FightOrder } from './fight-bench';
 
-/** The most threads: `reports/audits/2026-12-25-raids-estimate.md` § Threads. */
+/** The most threads: measured in T-1652, where a third gained nothing on four virtual cores. */
 export const FIGHT_SEATS_MAX = 2;
 /** What a frame of the game gives to a fight where there are no other threads. */
 export const FIGHT_FRAME_MS = 8;

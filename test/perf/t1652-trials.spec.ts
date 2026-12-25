@@ -1,6 +1,6 @@
 /**
  * T-1652: how long the send screen's trials take in Chromium on one, two and three threads and on the game's own, and what
- * the game's frames feel of it. The figures are printed; reports/audits/2026-12-25-raids-estimate.md has them.
+ * the game's frames feel of it. The figures are printed; the task's file has them.
  *
  *   gh workflow run measure.yml --ref <branch> -f suite=graphics -f perf_env="GRAPHICS_GREP=T-1652"
  */
