@@ -31,7 +31,7 @@ import type { LostThing } from './grudge-things';
 import type { GrudgeBook, LostDwarf } from './grudge';
 import type { Holders } from './holders';
 import { goodWorth, type HeldGood } from './holds';
-import { emptyCages, layNew, layTakings } from './loot';
+import { comesOnARope, emptyCages, layNew, layTakings } from './loot';
 import type { SortieOutcome } from './order';
 import type { Fight, SortiePort } from './port';
 import { carries, DRINK, drinksFor, foesAtTheEdge, FOOD, mealsFor, staysHome, threatNear, tripDays } from './rules';
@@ -411,7 +411,7 @@ export class Road {
     layNew(ctx, result.back, input.party.firstSlot, depot);
     this.host.place(s.order.place).goods = (result.remains as readonly HeldGood[]).filter((g) => g.count > 0);
     // A raid that left before cages went along takes what cage it finds here.
-    const caged = result.takings.reduce((sum, t) => (t.what === 'animal' ? sum + t.count : sum), 0);
+    const caged = result.takings.reduce((sum, t) => (t.what === 'animal' && !comesOnARope(ctx.registry, t.good) ? sum + t.count : sum), 0);
     return layTakings(ctx, result.takings, s.cages === undefined ? emptyCages(ctx, caged, depot) : this.cagesOf(s, ctx), depot);
   }
 

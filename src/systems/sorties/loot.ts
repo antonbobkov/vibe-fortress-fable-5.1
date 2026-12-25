@@ -9,6 +9,7 @@ import type { CrossingRow, PocketTaking } from '@core/pocket';
 import type { Registry } from '@core/registry';
 import type { ReaderSetLike, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
+import { arrivalTame } from '@systems/embark';
 import type { ItemFilter } from '@systems/items/search';
 import type { ItemsReader } from '@systems/items/reader';
 import { revived } from './away';
@@ -16,9 +17,12 @@ import type { HeldGood } from './holds';
 
 const EMPTY_CAGE = (registry: Registry): ItemFilter => ({ type: registry.table('items').index('cage'), unoccupied: true });
 
-/** The live animals among some goods, and how many empty cages of the hall's stock would go along for them, one each. */
+/** One of a people's own beasts, which comes on a rope and is the hall's; any other is wild and needs a cage. */
+export const comesOnARope = (registry: Registry, species = ''): boolean => registry.table<{ id: string; factionDefault?: string }>('creatures').byId(species)?.factionDefault === 'fortress';
+
+/** The wild animals among some goods, and how many empty cages of the hall's stock would go along for them, one each. */
 export function cagesFor(readers: ReaderSetLike, registry: Registry, goods: readonly HeldGood[] = []): { readonly alive: number; readonly cages: number } {
-  const alive = goods.reduce((sum, g) => (g.what === 'animal' ? sum + g.count : sum), 0);
+  const alive = goods.reduce((sum, g) => (g.what === 'animal' && !comesOnARope(registry, g.good) ? sum + g.count : sum), 0);
   return { alive, cages: alive === 0 ? 0 : Math.min(alive, readers.of<ItemsReader>('13').countAvailable(EMPTY_CAGE(registry))) };
 }
 
@@ -35,7 +39,9 @@ export function layTakings(ctx: TickContext, takings: readonly PocketTaking[], c
   const laid: PocketTaking[] = [];
   for (const taking of takings) {
     let count = 0;
-    if (taking.what === 'animal') {
+    if (taking.what === 'animal' && comesOnARope(ctx.registry, taking.good)) {
+      for (; count < taking.count; count += 1) ctx.world.entities.add(ctx.spawn.creature(ctx.registry.table('creatures').index(taking.good), at, 'fortress'), C.Tame, arrivalTame('none'));
+    } else if (taking.what === 'animal') {
       // One whose cage was lost on the way is let go.
       while (count < taking.count && free.length > 0) {
         cage(ctx, taking.good, free.shift() as EntityId, at);

@@ -5,7 +5,7 @@
  *   T1655=1 T1655_SIZES=7 T1655_ARMOUR=iron npx vitest run -c vitest.perf.config.ts test/perf/t1655_camp_odds.test.ts
  *
  * `T1655_N` fights each (12); lists by commas: `T1655_SIZES` (4,7,12), `T1655_SKILLS`, `T1655_ARMOUR`, `T1655_WAYS`, `T1655_KINDS`,
- * `T1655_STRENGTHS`, `T1655_PERILS` (2), `T1655_WARY` (0), `T1655_NARROW` (0: a storm by the wide gap), `T1655_HOUR` (the way's own), `T1655_MORALE` (0: the kind's own), `T1655_HANDS` (none; medic,miner,handler), `T1655_MULES` (0), and `T1655_TURN`, the order to turn back in thousandths of the party (333; 0 never, 1 at the first).
+ * `T1655_STRENGTHS`, `T1655_PERILS` (2), `T1655_WARY` (0), `T1655_MORALE` (0: the kind's own), `T1655_HANDS` (none; medic,miner,handler), `T1655_MULES` (0), and `T1655_TURN`, the order to turn back in thousandths of the party (333; 0 never, 1 at the first).
  */
 import { describe, it } from 'vitest';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -33,7 +33,7 @@ describe.runIf(process.env['T1655'] === '1')('T-1655 the odds of a raid on a cam
         // No bandits are more than ten, and no goblins fewer than six.
         if (kind === 'bandit_camp' ? strength > 10 : strength < 6) continue;
         for (let n = 0; n < N; n += 1) {
-          const pocket = new Pocket(sortieOnCamp(sending, { kind, strength, peril, wary: process.env['T1655_WARY'] === '1', narrow: process.env['T1655_NARROW'] === '1', ...(process.env['T1655_HOUR'] === undefined ? {} : { hour: Number(process.env['T1655_HOUR']) }), ...(morale === 0 ? {} : { morale }) }, n, { way, turnBack: turn === 0 ? 0 : Math.max(1, Math.ceil((size * turn) / 1000)) }));
+          const pocket = new Pocket(sortieOnCamp(sending, { kind, strength, peril, wary: process.env['T1655_WARY'] === '1', ...(morale === 0 ? {} : { morale }) }, n, { way, turnBack: turn === 0 ? 0 : Math.max(1, Math.ceil((size * turn) / 1000)) }));
           const r = pocket.seal();
           appendFileSync(OUT, `${JSON.stringify({
             size, skill, armour, way, beast: kind, strength, peril, morale, turn, n, outcome: r.outcome, ticks: r.ticks, seen: r.seen, dead: r.dead.length, left: r.taken.length, down: r.fates.filter((f) => f.down).length,

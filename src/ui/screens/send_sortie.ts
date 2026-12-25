@@ -29,7 +29,7 @@ import { graphics, rowMark } from '../panels/gfx';
 import { placeGoods, placeGoodText, placeHeldBy, placeSprite, placeStanding } from '../place-lines';
 import { clickHit, type CellPointer, type Screen } from '../screen';
 import { goodId, HAND_ROLES, SortieDraft, wearsMetal } from '../sorties/draft';
-import { answerLines, bestGo, raidsMeanwhile, refusalText, unseenText, spreadText, takingsText, tradeText, trialsText, turnBackAt, worstText } from '../sorties/send-words';
+import { answerLines, bestGo, raidsMeanwhile, refusalText, unseenText, spreadText, takingsText, tradeText, trialsText, turnBackAt, turnsEarly, worstText } from '../sorties/send-words';
 import { hallWants, type Want } from '../sorties/wants';
 import { sortieDate, sortieTitle } from '../sorties/words';
 import type { Strings } from '../strings';
@@ -588,6 +588,7 @@ export class SendSortieScreen implements Screen {
     if (r.gone !== undefined) fact('ui.send_sortie.not_home', spreadText(strings, r.gone), r.gone.usual > 0 ? t.bad : r.gone.most > 0 ? t.alert : t.good);
     if (r.taken !== undefined) fact('ui.send_sortie.taken', spreadText(strings, r.taken), r.taken.usual > 0 ? t.bad : t.alert);
     if (r.run > 0) fact('ui.send_sortie.likely_home', takingsText(this.host, r) || strings.get('ui.send_sortie.nothing'), r.takings.length > 0 ? t.good : t.dim);
+    if (turnsEarly(r)) row += wrapLabel(s, col, row, strings.get('ui.send_sortie.turns_early', { n: r.turnedBack, of: r.run }), { fg: t.alert, width: cols, keys: false });
     const trade = tradeText(this.host, r, check, order, this.wants);
     if (trade.text !== '') row += wrapLabel(s, col, row, trade.text, { fg: trade.poor ? t.alert : t.good, width: cols, keys: false });
     const unseen = unseenText(strings, r);

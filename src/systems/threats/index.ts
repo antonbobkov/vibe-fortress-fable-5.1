@@ -354,7 +354,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     });
     // 18 § The answer.
     ctx.register.announcement('ReprisalOwed', { severity: 'alert', stringKey: 'announce.reprisal.owed' });
-    ctx.register.announcement('GoblinsQuiet', { severity: 'note', stringKey: 'announce.reprisal.quiet' });
+    ctx.register.announcement('GoblinsQuiet', { severity: 'note', stringKey: 'announce.reprisal.quiet', keyField: 'how' });
     // 25 § Hexers, The bone-caller: said under the warning, with the bodies it could raise.
     ctx.register.announcement('ArtifactHums', { severity: 'note', stringKey: 'announce.artifact.hums' });
     ctx.register.announcement('BonecallerWarned', { severity: 'alert', stringKey: 'announce.threat.bonecaller_drawn', oneOf: { field: 'drawn', values: [true] } });
@@ -600,12 +600,17 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       ctx.emit({ type: 'ReprisalOwed', place, notBefore: answer.owed.notBefore });
       return;
     }
+    const owed = this.owed.length;
     this.owed = this.owed.filter((o) => o.place !== place);
     const raids = this.schedule.get('raid');
-    if (raids === undefined || raids.earliestTick < 0) return;
+    if (raids === undefined || raids.earliestTick < 0) {
+      // No raid comes to this valley but one that is owed.
+      if (this.owed.length < owed) ctx.emit({ type: 'GoblinsQuiet', place, until: ctx.tick, how: 'settled' });
+      return;
+    }
     raids.nextTick = Math.max(raids.nextTick, answer.until);
     this.lull = { place, until: answer.until };
-    ctx.emit({ type: 'GoblinsQuiet', place, until: answer.until });
+    ctx.emit({ type: 'GoblinsQuiet', place, until: answer.until, how: 'lull' });
   }
 
   /** 18 § The answer: the first raid owed is warned of when its day has come and nobody else is about. */

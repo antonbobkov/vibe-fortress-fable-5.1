@@ -45,6 +45,9 @@ export function turnBackAt(turn: TurnBack, n: number): number | null {
   return turn === 'never' ? null : turn === 'first' ? 1 : Math.max(1, Math.ceil(n / (turn === 'third' ? 3 : 2)));
 }
 
+/** Half the trials or more turned for home at the order: a party told to stay longer wins some of those, and is lost in others. */
+export const turnsEarly = (r: Reckoning): boolean => r.enough && r.turnedBack * 2 >= r.run;
+
 /** How far the trials have come: what the lamps' heading says. */
 export function trialsText(strings: Strings, r: Reckoning): string {
   if (r.run === 0) return strings.get('ui.send_sortie.trying');

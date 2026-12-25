@@ -3,9 +3,12 @@
 import { describe, expect, it } from 'vitest';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
+import type { GameEvent } from '@core/events';
+import { RngStream, seedFor } from '@core/rng';
 import type { EntityId } from '@core/types';
 import { CAPTIVE_DAYS, goodWorth, lostAt, type SortiesStateV1 } from '@systems/sorties';
 import type { ItemsReader } from '@systems/items/reader';
+import { answerTo } from '@systems/threats/answer';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { answerLines } from '@ui/sorties/send-words';
 import { campHall, type CampHall } from './camp-hall';
@@ -105,7 +108,7 @@ describe('what each people does', () => {
     expect(coming).toMatchObject({ kind: 'raid', civ: 'gloam', cause: h.camp('goblin_camp') });
     expect(coming!.arrivalTick - h.w.tick).toBeGreaterThan(2 * TICKS_PER_DAY);
     expect(threats(h).answer().owed).toEqual([]);
-    expect(h.lines.some((l) => l.includes('want back what was taken. Goblin scouts have been seen'))).toBe(true);
+    expect(h.lines.some((l) => l.includes('want back what was taken. A '))).toBe(true);
     // A quiet hall's one raid: saved and loaded it still comes.
     h.reload();
     expect(threats(h).coming()).toHaveLength(1);
@@ -121,8 +124,36 @@ describe('what each people does', () => {
     h.raid('goblin_camp');
     expect(threats(h).answer().owed).toEqual([]);
     expect(h.w.game.world.fortress.reputation.hillfolk).toBe(standing + 10);
-    const raids = threats(h).schedulePreview()['raid'];
-    if (raids != null) expect(threats(h).answer().lull!.until - h.w.tick).toBeGreaterThan(55 * TICKS_PER_DAY);
+    expect(of(h, 'GoblinsQuiet')).toHaveLength(1);
+    if (threats(h).schedulePreview()['raid'] == null) expect(h.lines.some((l) => l.includes('Nobody is left at'))).toBe(true);
+    else expect(threats(h).answer().lull!.until - h.w.tick).toBeGreaterThan(55 * TICKS_PER_DAY);
     expect(h.reader().seenPlace(h.camp('goblin_camp'))!.wary).toBeUndefined();
   }, 90_000);
+});
+
+describe('the answer', () => {
+  const sacking = (more: Record<string, unknown>): GameEvent => ({ type: 'PlaceSacked', place: 'goblin_camp:7', kind: 'goblin_camp', civ: 'gloam', outcome: 'slipped_out', seen: true, standing: 4, slain: [], loot: 0, ...more }) as never;
+  const answer = (more: Record<string, unknown>, day = 30, peril = 2): ReturnType<typeof answerTo> => answerTo(sacking(more), day * TICKS_PER_DAY, { peril, most: 12 }, new RngStream(seedFor('t1655', 'answer')));
+
+  it('nobody saw, nothing was taken and nobody killed, or nobody came back to boast: nothing is owed', () => {
+    expect(answer({ seen: false, loot: 900 })).toBeNull();
+    expect(answer({})).toBeNull();
+    expect(answer({ outcome: 'lost', slain: [{ species: 'gloam_warrior', n: 3 }] })).toBeNull();
+  });
+
+  it('the more was taken the more come, never fewer than still stand there nor more than a raid has', () => {
+    const size = (more: Record<string, unknown>): number => (answer(more) as { owed: { size: number } }).owed.size;
+    expect(size({ loot: 100 })).toBe(6);
+    expect(size({ loot: 1100 })).toBe(8);
+    expect(size({ loot: 100, standing: 9 })).toBe(9);
+    expect(size({ loot: 9000 })).toBe(12);
+  });
+
+  it('winter puts it off to the first days of spring where the passes close', () => {
+    const day = (from: number, peril: number): number => (answer({ loot: 100 }, from, peril) as { owed: { notBefore: number } }).owed.notBefore / TICKS_PER_DAY;
+    expect(day(80, 2)).toBeGreaterThanOrEqual(112);
+    expect(day(80, 2)).toBeLessThanOrEqual(121);
+    expect(day(80, 3)).toBeLessThan(121);
+    expect(answer({ outcome: 'won', standing: 0 }, 30)).toEqual({ until: 86 * TICKS_PER_DAY });
+  });
 });

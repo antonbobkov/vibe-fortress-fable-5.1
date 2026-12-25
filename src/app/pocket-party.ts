@@ -332,7 +332,7 @@ export class PartyConduct {
   /** The gathering places on the way in: a sneak comes by the narrow gap, where there is one. */
   private wayIn(): readonly TileIndex[] {
     const { ground, input } = this.host;
-    return input.way === 'sneak' || input.narrow === true ? ground.byNight ?? ground.way : ground.way;
+    return input.way === 'sneak' ? ground.byNight ?? ground.way : ground.way;
   }
 
   /** From one gathering place to the next, together: the last is waited for a while, and nobody goes on past a foe. */
