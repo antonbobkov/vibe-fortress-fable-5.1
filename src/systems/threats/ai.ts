@@ -603,6 +603,10 @@ export function despawnMember(m: EntityId, partyId: EntityId, P: Party, ctx: Tic
 
   if (P.animalCarriers !== undefined && Object.keys(P.animalCarriers).length === 0) delete P.animalCarriers;
 
+  // 27 § The grudge book: what a great beast carries is written down as it goes.
+  if (P.beast !== undefined && ctx.readers.has('13')) {
+    for (const id of ctx.readers.of<ItemsReader>('13').carriedItems(m)) ctx.world.services.losses?.carriedOff(id, partyId, ctx);
+  }
   offTheMap(m, P.captainIds?.includes(m) === true, ctx, escapedLoot);
   P.despawnedCount = (P.despawnedCount ?? 0) + 1;
 
@@ -1475,7 +1479,7 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
       const spTable = ctx.registry.table<{ id: string; temper: string; fleeBloodPercent: number | null }>('creatures');
       const sp = spTable.byIndex(creature.species);
       const fleeThresh = sp?.fleeBloodPercent ?? (sp?.temper === 'aggressive' ? null : 50);
-      if (H.nerveLost === true || (fleeThresh !== null && ((body.blood / body.maxBlood) * 100) < fleeThresh)) {
+      if (H.nerveLost === true || (fleeThresh !== null && H.cornered !== true && ((body.blood / body.maxBlood) * 100) < fleeThresh)) {
         if (H.behaviorState !== 'flee') {
           H.behaviorState = 'flee';
           ctx.emit({ type: 'HostileFled', id: m });

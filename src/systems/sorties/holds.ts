@@ -1,11 +1,13 @@
 /** What a place holds: `02-systems/27-sorties.md` § What a place holds; the rows are `places.md`'s. */
 
 import { hash, hash64 } from '@core/noise';
+import type { KeptArtifact } from '@core/artifacts';
 import type { Registry } from '@core/registry';
 import { RngStream } from '@core/rng';
 import type { RegionRecord, WorldMap } from '@systems/worldgen';
 import { foundStrength, placeTier } from './holders';
-import type { Place } from './places';
+import { artWorth, graveGoods, oldArtifact, ownThings, thingWorth, wornArms } from './old-things';
+import { OLD_HALL, ruinOf, type Place } from './places';
 import { placeHolds, placeKind, type HoldRow, type HoldWhat } from './tables';
 
 /** One good of a place. */
@@ -18,10 +20,16 @@ export interface HeldGood {
   readonly count: number;
   /** The spot of the ground it lies on. */
   readonly on: string;
+  /** An item's quality. Absent: common. */
+  readonly quality?: number;
+  /** An `artifact`'s own. */
+  readonly art?: KeptArtifact;
+  /** The mound of a barrow field that it lies in. */
+  readonly grave?: number;
 }
 
 /** A good by its sort, wherever it lies: a place's, or one that came home. */
-export type SortOfGood = Pick<HeldGood, 'good' | 'material'> & { readonly what: string };
+export type SortOfGood = Pick<HeldGood, 'good' | 'material' | 'quality' | 'art'> & { readonly what: string };
 
 interface RockRow {
   readonly id: string;
@@ -43,11 +51,12 @@ function ofTheRock(sort: NonNullable<HoldRow['ofTheRock']>, geology: string, reg
   });
 }
 
-function lies(row: HoldRow, region: RegionRecord): boolean {
+function lies(row: HoldRow, region: RegionRecord, beast: string | undefined): boolean {
   const { where } = row;
   if (where === undefined) return true;
   if (where.volcano === true && !region.volcano) return false;
   if (where.tier !== undefined && placeTier(region) < where.tier) return false;
+  if (where.beast !== undefined && where.beast !== beast) return false;
   return where.biome === undefined || where.biome === region.biome;
 }
 
@@ -55,7 +64,7 @@ function lies(row: HoldRow, region: RegionRecord): boolean {
  * The goods of a place as the world has them, before anyone has been there. Every row takes the same
  * draws whether it holds or not, so a row's change moves no other's.
  */
-export function drawHolds(world: WorldMap, place: Pick<Place, 'kind' | 'region' | 'grain'>, registry: Registry): readonly HeldGood[] {
+export function drawHolds(world: WorldMap, place: Pick<Place, 'kind' | 'region' | 'grain'> & Partial<Pick<Place, 'name' | 'beast' | 'ended'>>, registry: Registry): readonly HeldGood[] {
   const region = world.regions[place.region] as RegionRecord;
   const { strength } = placeKind(registry, place.kind);
   const rng = new RngStream(hash(hash64(world.seed), 'places.holds', region.id, place.kind));
@@ -68,18 +77,20 @@ export function drawHolds(world: WorldMap, place: Pick<Place, 'kind' | 'region' 
     const [least, most] = row.count;
     const some = rng.int(least, most);
     const materials = row.ofTheRock === undefined ? row.materials : ofTheRock(row.ofTheRock, region.geology, registry);
-    above = (row.withAbove !== true || above) && chance <= row.permille && lies(row, region) && materials?.length !== 0;
+    above = (row.withAbove !== true || above) && chance <= row.permille && lies(row, region, place.beast) && materials?.length !== 0;
     if (!above) continue;
     const good = row.goods?.[which % row.goods.length];
     const material = materials?.[which % materials.length];
-    out.push({
-      what: row.what,
-      ...(good === undefined ? {} : { good }),
-      ...(material === undefined ? {} : { material }),
-      count: least === most ? some : Math.floor((some * foundStrength(strength, place.grain)) / strength.base),
-      on: row.on,
-    });
+    const count = least === most ? some : Math.floor((some * foundStrength(strength, place.grain)) / strength.base);
+    // What a rule of its own makes is made here, on a stream of its own; what a beast took from the hall is in the grudge book.
+    if (row.what === 'took') continue;
+    if (row.what === 'arms' && place.kind === OLD_HALL) out.push(...wornArms(world, place, count, row.on));
+    else if (row.what === 'artifact' && place.kind === OLD_HALL) out.push(...oldArtifact(world, place, row.on, registry));
+    else if (row.what === 'grave') out.push(...graveGoods(world, place, foundStrength(strength, place.grain), row.on, registry));
+    else out.push({ what: row.what, ...(good === undefined ? {} : { good }), ...(material === undefined ? {} : { material }), count, on: row.on });
   }
+  const ruin = place.ended === undefined ? undefined : ruinOf(world, place.region);
+  if (ruin !== undefined) out.push(...ownThings(ruin, 'vault', registry));
   return out;
 }
 
@@ -87,7 +98,6 @@ export function drawHolds(world: WorldMap, place: Pick<Place, 'kind' | 'region' 
 export function goodWorth(good: SortOfGood, registry: Registry): number {
   if (good.good === undefined) return 0;
   if (good.what === 'animal') return registry.table<{ id: string; value: number }>('creatures').byId(good.good)?.value ?? 0;
-  const mult = registry.table<{ id: string; mult: number }>('items').byId(good.good)?.mult ?? 0;
-  const value = registry.table<{ id: string; value: number }>('materials').byId(good.material ?? '')?.value ?? 1;
-  return Math.floor((mult * value) / 1000);
+  if (good.art !== undefined) return artWorth(registry, good.art);
+  return thingWorth(registry, good.good, good.material, good.quality ?? 1);
 }

@@ -11,7 +11,7 @@ import { RngStream, seedFor } from '@core/rng';
 import type { EntityId, Tick } from '@core/types';
 import { cagesFor, carries, placeKind, type HeldGood, type Holders, type SortieOrder, type SortiesReader, type TurnBack } from '@systems/sorties';
 import { campFight } from '@systems/sorties/camp';
-import { caveHolders, hourOfFight, rockOf } from '@systems/sorties/fight';
+import { groundFight, hourOfFight } from '@systems/sorties/fight';
 import type { HeadlessGame } from './headless';
 import { partyOf } from './pocket';
 import type { TrialSource } from './trial-runner';
@@ -54,10 +54,7 @@ function groundOf(hall: HeadlessGame, order: SortieOrder, holders: readonly Hold
       kin: reader.held().filter((h) => h.place === order.place && h.due === undefined).map((h) => ({ species: 'dwarf', who: h.id })),
     }, registry);
   }
-  return {
-    ground: { kind: 'cave', seed, volcano: region?.volcano === true, ...(region === undefined ? {} : { rock: rockOf(region, registry) }) },
-    holders: caveHolders(holders, way, registry),
-  };
+  return groundFight(place, holders, way, region, seed, registry);
 }
 
 /** How often the hall has sent a party to fight at a place, this one counted. */

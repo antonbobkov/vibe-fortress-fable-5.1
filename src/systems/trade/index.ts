@@ -1238,6 +1238,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       // § Reputation events: a bandit killed abroad is a bandit killed.
       const bandits = (event['slain'] as readonly { readonly species: string; readonly n: number }[]).reduce((n, s) => (s.species === 'hillfolk_bandit' ? n + s.n : n), 0);
       if (bandits > 0) this.reputation(ctx, 'hillfolk', REP_BANDIT_KILLED * bandits, 'bandits_abroad');
+      // Their graves abroad are their graves.
+      if (Number(event['mounds'] ?? 0) > 0) this.reputation(ctx, 'hillfolk', BARROW_REP * Number(event['mounds']), 'barrow_opened');
     } else if (event.type === 'BeastLeft') {
       // § Reputation effects: old root is the Wildwood's kin.
       if (event['species'] === 'old_root' && event['outcome'] === 'slain') this.reputation(ctx, 'wildwood', OLD_ROOT_REP, 'old_root_felled');

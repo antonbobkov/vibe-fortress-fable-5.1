@@ -680,8 +680,8 @@
       "bronze"
     ],
     "count": [
-      5,
-      15
+      3,
+      8
     ],
     "permille": 900,
     "on": "vault"
@@ -696,8 +696,8 @@
       "gold"
     ],
     "count": [
-      2,
-      5
+      1,
+      2
     ],
     "permille": 300,
     "on": "vault"
@@ -715,8 +715,8 @@
       "emerald"
     ],
     "count": [
-      2,
-      8
+      1,
+      3
     ],
     "permille": 600,
     "on": "vault"
@@ -731,8 +731,8 @@
       "granite"
     ],
     "count": [
-      2,
-      5
+      1,
+      3
     ],
     "permille": 600,
     "on": "vault"
@@ -757,8 +757,8 @@
     "kind": "old_hall",
     "what": "arms",
     "count": [
-      3,
-      8
+      2,
+      4
     ],
     "permille": 1000,
     "on": "bones"
@@ -835,6 +835,78 @@
     ],
     "permille": 1000,
     "on": "heap"
+  },
+  {
+    "kind": "beast_lair",
+    "what": "stolen",
+    "count": [
+      250,
+      500
+    ],
+    "permille": 1000,
+    "on": "heap"
+  },
+  {
+    "kind": "beast_lair",
+    "what": "item",
+    "goods": [
+      "ring",
+      "figurine",
+      "amulet"
+    ],
+    "materials": [
+      "gold"
+    ],
+    "count": [
+      2,
+      5
+    ],
+    "permille": 1000,
+    "on": "heap",
+    "where": {
+      "beast": "hoard_drake"
+    }
+  },
+  {
+    "kind": "beast_lair",
+    "what": "item",
+    "goods": [
+      "cut_gem"
+    ],
+    "materials": [
+      "amethyst",
+      "garnet",
+      "emerald",
+      "ruby"
+    ],
+    "count": [
+      2,
+      4
+    ],
+    "permille": 1000,
+    "on": "heap",
+    "where": {
+      "beast": "hoard_drake"
+    }
+  },
+  {
+    "kind": "beast_lair",
+    "what": "item",
+    "goods": [
+      "bar"
+    ],
+    "materials": [
+      "gold"
+    ],
+    "count": [
+      3,
+      6
+    ],
+    "permille": 600,
+    "on": "heap",
+    "where": {
+      "beast": "hoard_drake"
+    }
   },
   {
     "kind": "settlement",

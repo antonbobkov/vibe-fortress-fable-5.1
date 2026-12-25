@@ -39,6 +39,8 @@ export interface PlaceView {
   readonly goods?: readonly HeldGood[];
   /** What the traders told of it for: one of `RARE_GOODS`. */
   readonly said?: string;
+  /** It was the player's own, in an earlier game: when it ended. */
+  readonly ended?: number;
   /** What lies there that was the hall's (§ The grudge book); absent: nothing. */
   readonly ours?: readonly LostThing[];
   /** A line of the grudge book is open against it; absent: none. */

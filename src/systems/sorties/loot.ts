@@ -49,6 +49,10 @@ export function layTakings(ctx: TickContext, takings: readonly PocketTaking[], c
         cage(ctx, taking.good, free.shift() as EntityId, at);
         count += 1;
       }
+    } else if (taking.art !== undefined) {
+      // A thing with a name is itself, wherever it lay.
+      const { design, quality, road, from, fromTick, stone } = taking.art;
+      if ((ctx.world.services.items?.layArtifact?.(design, quality as Item['quality'], at, { road, fromTick, how: 'found', ...(from === undefined ? {} : { from }), ...(stone === undefined ? {} : { stone }) }) ?? 0) !== 0) count = 1;
     } else {
       const type = items.index(taking.good);
       const material = taking.material === undefined ? 0 : ctx.registry.table('materials').index(taking.material);

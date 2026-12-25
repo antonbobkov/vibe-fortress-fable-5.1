@@ -885,6 +885,8 @@ export interface Hostile {
    * an older save's, where a sleeping guardian counts as yes).
    */
   wakesNear?: boolean;
+  /** A great beast in its own lair: it has nowhere to flee to, whatever it has lost (27 § The fight, *The lair*). Absent: no. */
+  cornered?: true;
   /**
    * 18 § Cavern monsters: a cavern monster not yet heard: it woke before its cavern was breached, or its
    * line was dropped because it could not walk to the fortress. It is announced when it first can, at

@@ -8,7 +8,7 @@
  */
 
 import { yearOf } from '@core/calendar';
-import { TICKS_PER_DAY } from '@core/constants';
+import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import type { CommandType } from '@core/command-types';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import type { EventType } from '@core/event-types';
@@ -23,13 +23,13 @@ import type { LocalMapSpec } from '@systems/embark/spec';
 import type { ItemsReader } from '@systems/items/reader';
 import { sizeBandOf } from '@systems/threats/reader';
 import { wayTo, type WorldMap } from '@systems/worldgen';
-import { PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, PLACE_WAVE_BUILT, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, TALES_KEPT, TALES_PINNED_MOST } from './constants';
+import { EMPTY_FOR_GOOD, PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, PLACE_WAVE_BUILT, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, TALES_KEPT, TALES_PINNED_MOST } from './constants';
 import { GrudgeBook, type GrudgeNews } from './grudge';
 import { caveBeast, placeHolders, placeStrength, type Holders } from './holders';
 import { Captivity, lostAt } from './held';
 import { drawHolds, goodWorth, type HeldGood } from './holds';
 import { goodAnswers, hallLacks } from './lacks';
-import { HOME_CAVE, placeKey, placesInReach, settledBy, type PlaceInReach } from './places';
+import { HOME_CAVE, LAIR, placeKey, placesInReach, settledBy, type PlaceInReach } from './places';
 import type { AwayView, SortieOrder, SortieView } from './order';
 import type { SortiePort } from './port';
 import type { PlaceView, SortiesReader } from './reader';
@@ -73,7 +73,7 @@ function holderWords(holders: readonly Holders[]): PlaceView['holder'] {
 export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   readonly id = '27';
   readonly order = 27;
-  override readonly subscribes: readonly EventType[] = ['CaravanAtDepot', 'CreatureDied', 'RaidEnded', 'ArtifactGained', 'DayPassed'];
+  override readonly subscribes: readonly EventType[] = ['CaravanAtDepot', 'CreatureDied', 'RaidEnded', 'ArtifactGained', 'DayPassed', 'BeastLeft'];
   override readonly ownsCommands: readonly CommandType[] = ['SendSortie', 'CancelSortie', 'PayRansom', 'KeepTale'];
 
   private readonly map: WorldMap | null;
@@ -97,6 +97,10 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     nearest: (kinds, tick) => {
       const place = this.inReach().find((p) => kinds.includes(p.kind) && this.holdersOf(this.heard.get(placeKey(p)) ?? { ...p, goods: [], known: 'rumoured', learned: 0, from: 'loss' }, tick).length > 0);
       return place === undefined ? undefined : placeKey(place);
+    },
+    lair: (species) => {
+      const lair = this.lairOf(species);
+      return lair === undefined ? undefined : placeKey(lair);
     },
     learn: (key, ctx) => {
       const place = this.heard.get(key) ?? this.inReach().find((p) => placeKey(p) === key);
@@ -187,10 +191,33 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     else if (event.type === 'CreatureDied') this.book.death(event, ctx);
     else if (event.type === 'RaidEnded') this.book.gone(event['partyId'] as EntityId, ctx);
     else if (event.type === 'ArtifactGained') this.book.regained(String(event['name']), ctx);
+    else if (event.type === 'BeastLeft') this.tracks(String(event['species']), event, ctx);
     else if (event.type === 'DayPassed') {
       this.captivity.day(ctx);
       this.book.day(ctx);
+      this.remember(ctx);
     }
+  }
+
+  /** § What the hall knows, tracks: a great beast that was here has left a way that can be followed, alive or dead. A lair whose beast lies dead stands open. */
+  private tracks(species: string, event: GameEvent, ctx: TickContext): void {
+    const lair = this.lairOf(species);
+    if (lair !== undefined) {
+      const key = placeKey(lair);
+      const slain = event['outcome'] === 'slain';
+      this.learn(this.heard.get(key) ?? lair, 'known', 'tracks', ctx);
+      const heard = this.heard.get(key) as HeardPlace;
+      if (slain) heard.emptyUntil = ctx.tick + EMPTY_FOR_GOOD * TICKS_PER_YEAR;
+      else delete heard.emptyUntil;
+    }
+    // It is gone when its party is: 18 ends no raid of a beast.
+    this.book.gone(event['partyId'] as EntityId, ctx);
+  }
+
+  /** § What the hall knows, the player's own: the Legends say where a hall of an earlier game lies, one a day. */
+  private remember(ctx: TickContext): void {
+    const own = this.inReach().find((p) => p.ended !== undefined && !this.heard.has(placeKey(p)));
+    if (own !== undefined) this.learn(own, 'known', 'ruin', ctx);
   }
 
   /**
@@ -322,6 +349,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const fresh = this.inReach().filter((p) => !this.heard.has(placeKey(p)) && other(p));
     const rumours = this.nearest().filter((p) => p.known === 'rumoured' && other(p));
     const lying = (p: PlaceInReach | HeardPlace): readonly HeldGood[] => ('goods' in p ? p.goods : drawHolds(this.map as WorldMap, p, this.registry));
+    // Of a great beast's lair they talk last, when they have nothing else to say.
+    fresh.sort((a, b) => Number(a.kind === LAIR) - Number(b.kind === LAIR));
     const news = [...fresh, ...rumours].sort((a, b) => a.travel - b.travel).map((place) => ({ place, goods: lying(place) }));
     for (const lack of this.lacks()) {
       if (this.answered(lack)) continue;
@@ -344,6 +373,10 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   /** The hall knows where to go for it. */
   private answered(lack: string): boolean {
     return this.nearest().some((p) => (this.view(p).goods ?? []).some((g) => goodAnswers(lack, g, this.registry)));
+  }
+
+  private lairOf(species: string): PlaceInReach | undefined {
+    return this.inReach().find((p) => p.kind === LAIR && p.beast === species);
   }
 
   /** The places the hall may hear of, the nearest first; none without a world. */
@@ -380,7 +413,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const world = this.map as WorldMap;
     return {
       kind, region, grain, name, travel,
-      ...(kind === HOME_CAVE ? { beast: caveBeast(world, place, this.registry) } : {}),
+      ...(kind === HOME_CAVE ? { beast: caveBeast(world, place, this.registry) } : place.beast === undefined ? {} : { beast: place.beast }),
+      ...(place.ended === undefined ? {} : { ended: place.ended }),
       goods: drawHolds(world, place, this.registry),
       known, learned, from,
     };
@@ -433,7 +467,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const ours = this.book.lostAt(placeKey(place)).map(({ thing: { item: _item, corpse: _corpse, ...thing } }) => thing);
     const worth = (g: HeldGood): number => (place.said !== undefined && goodAnswers(place.said, g, registry) ? Infinity : goodWorth(g, registry) * g.count);
     // With nobody there, there are no beasts to cut up.
-    const goods = place.goods.filter((g) => g.what !== 'products' || (place.emptyUntil ?? 0) <= tick).sort((a, b) => (worth(a) === worth(b) ? 0 : worth(b) - worth(a)));
+    const goods = place.goods.filter((g) => (g.what !== 'products' && g.what !== 'trophy') || (place.emptyUntil ?? 0) <= tick).sort((a, b) => (worth(a) === worth(b) ? 0 : worth(b) - worth(a)));
     return {
       key: placeKey(place),
       kind: place.kind,
@@ -450,6 +484,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       ...(told ? { name: place.name, goods: place.known === 'scouted' ? goods : goods.slice(0, PLACE_KNOWN_GOODS) } : {}),
       ...(holder === undefined ? {} : { holder }),
       ...(fresh ? { holders } : {}),
+      ...(place.ended === undefined ? {} : { ended: place.ended }),
       ...(place.wary === true && holders.length > 0 ? { wary: true as const } : {}),
       ...(days === undefined ? {} : { scoutedDays: days }),
       ...(ours.length === 0 ? {} : { ours }),

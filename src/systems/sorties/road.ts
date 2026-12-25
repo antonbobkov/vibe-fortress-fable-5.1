@@ -378,7 +378,8 @@ export class Road {
     home.forEach((a, k) => { for (const b of home.slice(k + 1)) for (let day = 0; day < days; day += 1) talkedTogether(ctx.world.entities, a, b); });
 
     // Nobody holds it for its kind's years, or ever again.
-    if (result !== undefined && result.holders.came > 0 && result.holders.standing === 0) place.emptyUntil = ctx.tick + (placeKind(ctx.registry, place.kind).strength.emptyYears ?? EMPTY_FOR_GOOD) * TICKS_PER_YEAR;
+    if (result?.marks !== undefined) place.marks = result.marks;
+    if (result !== undefined && result.holders.came > 0 && result.holders.standing === 0 && (result.holders.waiting ?? 0) === 0) place.emptyUntil = ctx.tick + (placeKind(ctx.registry, place.kind).strength.emptyYears ?? EMPTY_FOR_GOOD) * TICKS_PER_YEAR;
     if (outcome === 'looked') this.host.scouted(place, ctx);
     else {
       place.known = 'scouted';
@@ -451,9 +452,10 @@ export class Road {
       this.host.captivity.opened(s.order.place, ctx);
     } else if (result.seen && row.strength.wary === true) place.wary = true;
     if (row.offends.length === 0) return;
+    const opened = row.ground === 'mounds' ? (result.marks?.dug?.length ?? 0) - (s.input?.ground.marks?.dug?.length ?? 0) : 0;
     ctx.emit({
       type: 'PlaceSacked', place: s.order.place, kind: place.kind, civ: row.offends[0], outcome: result.outcome, seen: result.seen, standing: result.holders.standing,
-      slain: result.slain.map((r) => ({ ...r })), loot: Math.round(takings.reduce((sum, t) => sum + goodWorth(t, ctx.registry) * t.count, 0)),
+      slain: result.slain.map((r) => ({ ...r })), ...(opened === 0 ? {} : { mounds: opened }), loot: Math.round(takings.reduce((sum, t) => sum + goodWorth(t, ctx.registry) * t.count, 0)),
     });
   }
 

@@ -26,6 +26,7 @@ import {
   POCKET_W,
   type CrossingRow,
   type PocketFate,
+  type PocketHolder,
   type PocketInput,
   type PocketMoment,
   type PocketOutcome,
@@ -33,6 +34,7 @@ import {
   type PocketResult,
   type PocketWork,
 } from '@core/pocket';
+import { TICKS_PER_HOUR } from '@core/constants';
 import type { Registry } from '@core/registry';
 import { RngStream, seedFor } from '@core/rng';
 import { StateHasher, deserializeValue, serializeValue } from '@core/serialize';
@@ -54,6 +56,9 @@ import { ThreatsSystem } from '@systems/threats';
 import { GARRISON_LEASH } from '@systems/sorties/fight';
 import { campGround } from '@systems/sorties/ground-camp';
 import { OUTSIDE, caveGround, type Ground } from '@systems/sorties/ground-cave';
+import { lairGround } from '@systems/sorties/ground-lair';
+import { moundsGround } from '@systems/sorties/ground-mounds';
+import { ruinGround } from '@systems/sorties/ground-ruin';
 import { MORALE_START } from '@systems/threats/constants';
 import { spawnHostileMember } from '@systems/threats/parties';
 import { HeadlessGame, FLAT_TEST_SPEC } from './headless';
@@ -69,6 +74,12 @@ const CROSSING: readonly ComponentType<unknown>[] = [
 const RETURNING: readonly ComponentType<unknown>[] = [
   C.Body, C.Skills, C.Equipment, C.Rune, C.Spellbound, C.Item, C.Container,
 ] as ComponentType<unknown>[];
+
+/** 01 § The day: the first hour of the evening, when what sleeps by day is up. */
+const DUSK_HOUR = 18;
+
+/** Under this no need sends anybody anywhere (10 § Needs, § Sleeping). */
+const NEED_MOST = 36;
 
 /** 08 brings no wild animals of its own to a map with no fauna. */
 const NO_FAUNA = { biome: 'ocean', traits: [] } as const;
@@ -179,6 +190,9 @@ function restoreRows(game: HeadlessGame, party: PocketParty): void {
 export function buildGround(ground: PocketInput['ground'], registry: Registry): Ground {
   if (ground.kind === 'cave') return caveGround(ground, registry);
   if (ground.kind === 'camp') return campGround(ground, registry);
+  if (ground.kind === 'ruin') return ruinGround(ground, registry);
+  if (ground.kind === 'mounds') return moundsGround(ground, registry);
+  if (ground.kind === 'lair') return lairGround(ground, registry);
   const map = new Map3D(POCKET_W, POCKET_H, POCKET_LEVELS);
   const rng = new RngStream(seedFor(ground.seed, 'places.ground'));
   map.material.fill(registry.table('materials').index('granite'));
@@ -218,7 +232,12 @@ export class Pocket {
   private readonly conduct: PartyConduct;
   private readonly corpses = new Map<EntityId, EntityId>();
   private readonly squads: EntityId[] = [];
+  /** Who is or was up on the ground, or asleep there; whoever has yet to rise is not one of them. */
   private readonly holders: EntityId[] = [];
+  private readonly kinds = new Map<EntityId, PocketHolder>();
+  private readonly waiting: PocketHolder[] = [];
+  /** Those of the restless dead whom the sunrise laid down again. */
+  private readonly laid = new Set<EntityId>();
   private readonly homeward = new Set<EntityId>();
   private readonly dead = new Map<EntityId, { cause: string; tile: TileIndex }>();
   private readonly downed = new Set<EntityId>();
@@ -252,7 +271,9 @@ export class Pocket {
       game: this.game, input, ground: this.ground, people: this.people, hands: input.party.hands, animals: this.animals, holders: this.holders, squads: this.squads, corpses: this.corpses,
       get ticks() { return ticks(); },
       get broke() { return broke(); },
+      holderOf: (id) => this.holderOf(id),
       onFeet: () => this.onFeet(),
+      opened: (grave) => { this.rise((h) => h.rises === 'mound' && h.grave === grave); },
       standing: () => this.standing(),
       leave: (id) => { this.leave(id); },
       takeOff: (id) => { this.takeOff(id); },
@@ -283,6 +304,11 @@ export class Pocket {
   runTo(tick: number): boolean {
     while (!this.over && this.ticks < tick) this.step();
     return this.over;
+  }
+
+  /** One of those who hold the place, as the record has it. */
+  holderOf(id: EntityId): PocketHolder | undefined {
+    return this.kinds.get(id);
   }
 
   /** The whole of it, whatever is left. */
@@ -341,15 +367,8 @@ export class Pocket {
     const sneaked = this.input.way === 'sneak';
     this.input.holders.forEach((holder, k) => {
       if (holder.kind === 'beast') {
-        const tile = posts[(k * 7) % posts.length] as TileIndex;
-        const species = creatures.index(holder.species);
-        const id = world.services.spawn.creature(species, tile, 'hostile:cavern');
-        // 18 § Cavern monsters: one with a `home` keeps to it. What wakes it is 27's own rule, not 18's `wakesNear`.
-        entities.add(id, C.Hostile, {
-          partyId: 0, role: 'cavern_monster', behaviorState: holder.asleep ? 'asleep' : 'wander', stealthed: creatures.byIndex(species)?.flags?.stealth === true,
-          spotted: false, breakingDoorId: 0, breakingSince: 0, home: tile, wakesNear: false,
-        });
-        this.holders.push(id);
+        if (holder.rises === undefined) this.placeBeast(holder, k);
+        else this.waiting.push(holder);
         return;
       }
       if (partyId === 0) {
@@ -367,6 +386,7 @@ export class Pocket {
       placed[at] += 1;
       const id = spawnHostileMember(world, registry, world.rngFor('18'), partyId, holder.species, holder.role, tile, holder.gearTier, holder.captain);
       this.holders.push(id);
+      this.kinds.set(id, holder);
       const h = entities.get(id, C.Hostile);
       if (!garrison || h === undefined) return;
       h.post = { tile, reach: GARRISON_LEASH };
@@ -374,6 +394,34 @@ export class Pocket {
       // Until they know of the party they hear and see it by 27's rules alone.
       if (at === 'bed' || sneaked) h.wakesNear = false;
     });
+  }
+
+  private placeBeast(holder: PocketHolder & { kind: 'beast' }, k: number): EntityId {
+    const { world, registry } = this.game;
+    const { posts, chambers } = this.ground;
+    const creatures = registry.table<{ id: string; flags?: { stealth?: boolean } }>('creatures');
+    const tile = (holder.grave === undefined ? posts[(k * 7) % posts.length] : chambers?.[holder.grave]?.[0]) ?? this.ground.goal;
+    const species = creatures.index(holder.species);
+    const id = world.services.spawn.creature(species, tile, 'hostile:cavern');
+    // 18 § Cavern monsters: one with a `home` keeps to it. What wakes it is 27's own rule, not 18's `wakesNear`.
+    world.entities.add(id, C.Hostile, {
+      partyId: 0, role: 'cavern_monster', behaviorState: holder.asleep ? 'asleep' : 'wander', stealthed: creatures.byIndex(species)?.flags?.stealth === true,
+      spotted: false, breakingDoorId: 0, breakingSince: 0, home: tile, wakesNear: false, ...(holder.great === true ? { cornered: true as const } : {}),
+    });
+    this.holders.push(id);
+    this.kinds.set(id, holder);
+    return id;
+  }
+
+  /** § The fight, *The old hall*, *The barrow field*: those of the dead who were not up as the party came. */
+  private rise(which: (holder: PocketHolder & { kind: 'beast' }) => boolean): void {
+    const up: EntityId[] = [];
+    for (const holder of [...this.waiting]) {
+      if (holder.kind !== 'beast' || !which(holder)) continue;
+      this.waiting.splice(this.waiting.indexOf(holder), 1);
+      up.push(this.placeBeast(holder, this.input.holders.indexOf(holder)));
+    }
+    if (up.length > 0) this.conduct.met(up);
   }
 
   private formSquad(name: string, members: readonly EntityId[], station: TileIndex, stance: 'hold' | 'pursue'): EntityId {
@@ -392,6 +440,7 @@ export class Pocket {
   // ---------- running it ----------
 
   private step(): void {
+    if (this.ticks % TICKS_PER_HOUR === 0) this.keepUp();
     this.game.step(1);
     const { entities } = this.game.world;
     for (const id of [...this.conduct.asleep]) {
@@ -404,6 +453,8 @@ export class Pocket {
     const lost = this.people.filter((id) => this.dead.has(id) || this.conduct.seized.has(id) || (!this.homeward.has(id) && entities.get(id, C.Body)?.conscious === false)).length;
     // Nobody turns his back on a people that runs.
     if (this.conduct.mayTurn && !this.broke && ((this.input.turnBack > 0 && lost >= this.input.turnBack) || this.ticks >= POCKET_TURN_TICKS)) this.conduct.turn();
+    // Whoever is on his way out by dusk has got away with it.
+    if (this.waiting.length > 0 && this.conduct.phase !== 'off' && this.game.world.calendar.hour >= DUSK_HOUR) this.rise((h) => h.rises === 'dusk');
     this.conduct.step();
     const awake = this.onFeet();
     if (awake.length > 0 && this.ticks < POCKET_MAX_TICKS) return;
@@ -416,6 +467,16 @@ export class Pocket {
     this.conduct.bindForTheRoad(home);
     if (home.length > 0) this.note('away', { n: home.length });
     this.over = true;
+  }
+
+  /** Nobody goes to look for a bed or for company at the place, however long they are at it: the most that he needs is less than would send him. */
+  private keepUp(): void {
+    const { entities } = this.game.world;
+    for (const id of this.people) {
+      const needs = entities.get(id, C.Needs);
+      if (needs === undefined || Object.values(needs).every((n) => n <= NEED_MOST)) continue;
+      entities.add(id, C.Needs, Object.fromEntries(Object.entries(needs).map(([name, n]) => [name, Math.min(n, NEED_MOST)])) as unknown as typeof needs);
+    }
   }
 
   /** The one of the party nearest to a holder, awake. */
@@ -466,6 +527,7 @@ export class Pocket {
 
   private watch(event: GameEvent): void {
     const id = Number(event['id'] ?? 0);
+    if (event.type === 'TrapTriggered') this.conduct.sprung(Number(event['trapId'] ?? 0), Number(event['creatureId'] ?? 0));
     if (event.type === 'AttackResolved') this.conduct.struck(Number(event['defenderId'] ?? 0), Number(event['attackerId'] ?? 0));
     if (event.type === 'CreatureUnconscious' && this.people.includes(id) && !this.downed.has(id)) {
       this.downed.add(id);
@@ -476,14 +538,18 @@ export class Pocket {
       if (this.people.includes(id)) {
         this.dead.set(id, { cause: String(event['cause']), tile: Number(event['tile'] ?? -1) });
         this.note('died', { who: id, ...(by === 0 ? {} : { by }), ...this.beastOf(by) });
+      } else if (this.holders.includes(id) && event['cause'] === 'dawn') {
+        this.laid.add(id);
+        if (this.laid.size === 1) this.note('laid', { what: this.speciesOf(id) });
       } else if (this.holders.includes(id)) {
         this.fallen.add(id);
         this.note('holder_died', { who: id, ...(by === 0 ? {} : { by }), what: this.speciesOf(id) });
       }
     } else if (event.type === 'AttackResolved' && event['outcome'] === 'hit') {
       const [who, by] = [Number(event['defenderId']), Number(event['attackerId'])];
-      this.hitBy.set(who, by);
-      if (!this.moments.some((m) => m.kind === 'first_blood')) this.note('first_blood', { who, by, ...this.beastOf(who), ...this.beastOf(by) });
+      const trapped = !this.people.includes(by) && !this.holders.includes(by);
+      if (!trapped) this.hitBy.set(who, by);
+      if (!trapped && !this.moments.some((m) => m.kind === 'first_blood')) this.note('first_blood', { who, by, ...this.beastOf(who), ...this.beastOf(by) });
     } else if (event.type === 'CorpseCreated') {
       this.corpses.set(Number(event['creatureId']), Number(event['itemId']));
     }
@@ -500,7 +566,7 @@ export class Pocket {
   }
 
   private speciesOf(id: EntityId): string {
-    return this.input.holders[this.holders.indexOf(id)]?.species ?? '';
+    return this.kinds.get(id)?.species ?? '';
   }
 
   // ---------- its end ----------
@@ -520,7 +586,7 @@ export class Pocket {
     const animals = this.animals.filter((id) => this.homeward.has(id));
     const { conduct } = this;
     const way = this.input.way ?? 'storm';
-    const nothing = this.holders.length === 0 && (this.input.goods ?? []).every((g) => g.count === 0);
+    const nothing = this.holders.length === 0 && this.waiting.length === 0 && (this.input.goods ?? []).every((g) => g.count === 0);
     /** Where a thing of the hall's lies: with one who is in the cage, there. */
     const tileOf = (id: EntityId): TileIndex => {
       let holder = id;
@@ -540,6 +606,7 @@ export class Pocket {
       if (on === undefined) return row;
       return { ...row, components: { ...row.components, [C.Item.name]: { ...(row.components[C.Item.name] as object), carriedBy: on } } };
     });
+    const marks = conduct.marks([...this.fallen].flatMap((id) => { const h = this.kinds.get(id); return h?.kind === 'beast' && h.grave !== undefined ? [h.grave] : []; }));
     return {
       outcome,
       ticks: this.ticks,
@@ -548,7 +615,10 @@ export class Pocket {
       taken: kept.map((id) => ({ id, tile: cage, row: rowOf(this.game, id, RETURNING) })),
       freed: home.length > 0 ? conduct.freed() : [],
       dead: this.people.filter((id) => this.dead.has(id)).map((id) => ({ id, ...(this.dead.get(id) as { cause: string; tile: TileIndex }) })),
-      holders: { came: this.holders.length, dead: this.fallen.size, fled: this.holders.length - this.fallen.size - standing - down, down, standing },
+      holders: {
+        came: this.holders.length, dead: this.fallen.size, fled: this.holders.length - this.fallen.size - this.laid.size - standing - down, down, standing: standing + this.laid.size,
+        ...(this.waiting.length === 0 ? {} : { waiting: this.waiting.length }),
+      },
       way,
       seen: conduct.seen,
       fates: this.people.map((id) => this.fate(id)),
@@ -561,6 +631,7 @@ export class Pocket {
         return all;
       }, []),
       bodies,
+      ...(marks === undefined ? {} : { marks }),
       moments: this.moments,
       back,
       things: this.input.party.rows.filter((r) => r.kind === 'item' && !came.has(r.id)).map((r) => ({ id: r.id, tile: entities.alive(r.id) ? tileOf(r.id) : -1 })),

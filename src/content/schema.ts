@@ -1426,7 +1426,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     permille: int,
     withAbove: opt(bool),
     on: nonEmptyStr,
-    where: opt(obj({ volcano: opt(bool), tier: opt(int), biome: opt(ref('biomes')) })),
+    where: opt(obj({ volcano: opt(bool), tier: opt(int), biome: opt(ref('biomes')), beast: opt(ref('creatures')) })),
   }),
 
   placeNames: {
