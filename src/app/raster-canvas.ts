@@ -226,7 +226,8 @@ export class RasterCtx implements Ctx2D {
   drawImage(image: unknown, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number): void {
     if (!(image instanceof RasterCanvas)) throw new Error('raster canvas: drawImage needs a raster canvas');
     const c = this.canvas;
-    const s = image.data;
+    // A canvas drawn onto itself is drawn from a copy of itself, as a browser's is: a pan moves the composer's base so.
+    const s = image === c ? image.data.slice() : image.data;
     const ga = this.alpha255();
     if (ga === 0) return;
     const ox = Math.round(dx);

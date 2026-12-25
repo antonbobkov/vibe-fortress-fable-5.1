@@ -1,3 +1,4 @@
+import { EVERYTHING_WITH_REFUSE } from '../scenarios/script-commands';
 import { stepThreeYears } from '../scenarios/three_years_measurements';
 /**
  * Reusable instrument for T-M8-06: decomposes dwarf mood in the three_years simulation.
@@ -204,7 +205,7 @@ function runBare2fcf0b6(seed: string): MoodDecompositionResult {
   const rSp = w.game.world.applyCommand({ type: 'CreateZone', zoneType: 'stockpile', tiles: spTiles });
   if (!rSp.ok) throw new Error(`Stockpile CreateZone failed: ${rSp.reason}`);
   const spId = bSystem.lastCreatedZone;
-  w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: spId, filter: 'everything' });
+  w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: spId, filter: EVERYTHING_WITH_REFUSE });
 
   // 3. Stairwell to rock layer
   const rStairs = w.game.world.applyCommand({ type: 'DesignateStairwell', x: cx + 6, y: cy + 6, zTop: 32, zBottom: 29 });

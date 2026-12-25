@@ -752,6 +752,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.animal_habit.carry_off` | "{a_species_cap} is dragging off {thing}." |
 | `announce.animal_habit.strip` | "{animals_cap} have picked {thing} clean." |
 | `announce.animal_habit.body_taken` | "{a_species_cap} is dragging off the body of {name}!" |
+| `announce.animal_habit.body_eaten` | "{a_species_cap} has eaten the body of {name}." |
 | `announce.animal_habit.pilfer` | "{animals_cap} have been in {place}." |
 | `announce.animal_habit.dam` | "{animals_cap} have dammed the brook by {near}. Anyone can walk across on the dam until a tile of it is removed." |
 | `announce.animal_habit.smell` | "{a_species_cap} has smelled {smell}, and is coming." |
@@ -885,11 +886,11 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_haulers` | DayPassed: more than IDLE_HAULER_WARNING items want hauling and fewer than HAULER_WARNING_MIN_WORKERS dwarves have hauling enabled | "Items are waiting to be hauled. Enable hauling for more dwarves in the labors panel." |
 | `hint_no_miners` | a dig designation exists, the fortress has a living dwarf and none has mining enabled; hourly | "No one has mining enabled. Turn it on in Labors [l]." |
 | `hint_shelter` | from day 3 of the first spring, no squad exists | "Wild beasts will come. Dig a hall into rock, put a door on it, click the door and choose Lock on alert. Make a squad in [m] and arm it with iron spears: clubs lose to boars. Order a kill when a beast comes." |
-| `hint_predator` | first `AnimalSpawned` of a dangerous species while the fortress has a shelter (a hearth hall, a built door or a bedroom zone) | "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert: civilians go to the hearth and doors set to Lock on alert shut. [n] then [2] says where it is; a click on its row shows it." |
-| `hint_predator_open` | first `AnimalSpawned` of a dangerous species while the fortress has no shelter | "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert once your hall has a door: before that there is nowhere to shelter, and the dwarves work on in the open. [n] then [2] says where it is; a click on its row shows it." |
+| `hint_predator` | first `AnimalSpawned` of a species that hunts dwarves (`animals.huntsDwarves`) while the fortress has a shelter (a hearth hall, a built door or a bedroom zone) | "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert: civilians go to the hearth and doors set to Lock on alert shut. [n] then [2] says where it is; a click on its row shows it." |
+| `hint_predator_open` | first `AnimalSpawned` of a species that hunts dwarves while the fortress has no shelter | "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert once your hall has a door: before that there is nowhere to shelter, and the dwarves work on in the open. [n] then [2] says where it is; a click on its row shows it." |
 | `hint_food` | edible items in stock fall below `HINT_FOOD_DAYS` days for the population, hourly | "Food is running low. Check the farm plots' crops [z], order meals at a kitchen, and gather plants [d]." |
 | `hint_starving` | the first `Starving` of the fortress for hunger, after that day's starving line | "Dwarves are starving, and there is food at hand: {food}." |
-| `hint_no_path` | a job remains blocked unreachable for a whole day from first hourly observation | "Jobs are blocked: no path. Check for doors, water and undug rock." |
+| `hint_no_path` | a job remains blocked unreachable for a whole day from first hourly observation, but for a designation other designations lead to (11) | "Jobs are blocked: no path. Check for doors, water and undug rock." |
 | `hint_glowcap` | glowcap seeds in stock; or a sanctum zone, or a building tagged `rune_circle`, exists with no glowcap seeds in stock | "Glowcap grows in the dark under a glowstone lamp, from seeds the Mountainhome sells in spring or from a glowcap patch in the caverns: order a lamp at a jeweler's ([o], 'Glowstone lamp'), then place it [b > Furniture > Statue] in the middle of a dark plot." |
 | `hint_glowcap_patch` | first glowcap patch discovered (`TilesDiscovered` of a tile whose plant is `glowcap_patch`) | "A glowcap patch: gather it [d g] for glowcap and, sometimes, its seed." |
 | `hint_runeforge` | a runeforge is placed | "The runeforge burns vials, not coal." |

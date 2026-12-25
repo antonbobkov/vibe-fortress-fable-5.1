@@ -725,6 +725,11 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
         host.movement?.stopWalking(id);
         next.stateUntil = ctx.tick + EAT_CORPSE_TICKS;
       } else if (ctx.tick >= next.stateUntil) {
+        // 08 § Habits, What is said: a dwarf's body eaten is told by name.
+        const body = host.entities.get(meal, C.Corpse);
+        if (body !== undefined && body.dwarfName !== null) {
+          ctx.emit({ type: 'HabitActed', id, species: host.facts.idOf(speciesOf(host, id)), habit: 'hunt', act: 'eat', count: 1, tile: mealTile, of: host.facts.idOf(body.species), name: body.dwarfName, told: 'eaten' });
+        }
         ctx.world.services.items?.consume(meal, 1);
         delete next.mealId; toIdle(host, ctx, id, next);
       }

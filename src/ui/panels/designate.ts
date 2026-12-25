@@ -14,8 +14,10 @@
 import { PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN } from '@core/constants';
 import type { Command } from '@core/commands';
 import { Designation, TileFlag, TileKind } from '@core/map3d';
-import type { MapReader } from '@core/readers';
-import type { TileIndex } from '@core/types';
+import { C } from '@core/components';
+import type { MapReader, ReaderSet } from '@core/readers';
+import type { EntityId, TileIndex } from '@core/types';
+import type { TerrainReader } from '@systems/terrain';
 import type { Rect } from '@render/cellbuffer';
 import type { TilePoint } from '@render/map-view';
 import { acceleratorLabel } from '../keymap';
@@ -429,6 +431,34 @@ export const DESIGNATION_IDS: Readonly<Partial<Record<Designation, string>>> = {
   [Designation.Ignite]: 'ignite',
   [Designation.Blast]: 'blast',
 };
+
+/**
+ * {@link batchReach} asked of the fortress as it stands: its dwarves' walker labels, 22's steps and
+ * every designation already made. Null with no `Designate` in the batch, no dwarf or no pathing to ask.
+ */
+export function fortressReach(readers: ReaderSet, dwarves: readonly EntityId[], commands: readonly Command[]): BatchReach | null {
+  if (!readers.has('pathing') || !commands.some((c) => c.type === 'Designate')) return null;
+  const pathing = readers.pathing;
+  const labels = new Set<number>();
+  for (const id of dwarves) {
+    const p = readers.entities.get(id, C.Position);
+    const label = p === undefined ? 0 : pathing.labelOf(readers.map.index(p.x, p.y, p.z), 'walker');
+    if (label !== 0) labels.add(label);
+  }
+  if (labels.size === 0) return null;
+  // The designations already made are worked with the batch: a room under a shaft not yet carved is in reach.
+  const pending = readers.has('03')
+    ? readers.of<TerrainReader>('03').designations().flatMap((d) => {
+      const id = DESIGNATION_IDS[d.kind];
+      return id === undefined ? [] : [[d.tile, id] as const];
+    })
+    : [];
+  return batchReach(readers.map, {
+    reached: (i) => labels.has(pathing.labelOf(i, 'walker')),
+    passable: (i) => pathing.passable(i, 'walker'),
+    cornerBlocks: (i) => pathing.cornerBlocks(i, 'walker'),
+  }, commands, pending);
+}
 
 /**
  * The stairs tool over several levels (24 § Input model): whether a column of the box left out of

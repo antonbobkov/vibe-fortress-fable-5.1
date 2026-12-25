@@ -151,12 +151,12 @@
   },
   {
     "id": "hint_predator",
-    "trigger": "first AnimalSpawned of a dangerous species while the fortress has a shelter (a hearth hall, a built door or a bedroom zone)",
+    "trigger": "first AnimalSpawned of a species that hunts dwarves (animals.huntsDwarves) while the fortress has a shelter (a hearth hall, a built door or a bedroom zone)",
     "text": "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert: civilians go to the hearth and doors set to Lock on alert shut. [n] then [2] says where it is; a click on its row shows it."
   },
   {
     "id": "hint_predator_open",
-    "trigger": "first AnimalSpawned of a dangerous species while the fortress has no shelter",
+    "trigger": "first AnimalSpawned of a species that hunts dwarves while the fortress has no shelter",
     "text": "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert once your hall has a door: before that there is nowhere to shelter, and the dwarves work on in the open. [n] then [2] says where it is; a click on its row shows it."
   },
   {
@@ -171,7 +171,7 @@
   },
   {
     "id": "hint_no_path",
-    "trigger": "a job remains blocked unreachable for a whole day from first hourly observation",
+    "trigger": "a job remains blocked unreachable for a whole day from first hourly observation, but for a designation other designations lead to (11)",
     "text": "Jobs are blocked: no path. Check for doors, water and undug rock."
   },
   {

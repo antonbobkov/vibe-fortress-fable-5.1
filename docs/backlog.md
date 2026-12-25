@@ -14,8 +14,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1564 | [More monsters: habits, great beasts as rare visits, goblins, the quiet hall](work/T-1564-more-monsters.md) | owner 2026-12-24, [more monsters](../reports/designs/2026-12-24-more-monsters-detailed.html) | — | open |
 | T-1574 | [Measure the new animals and the visits](work/T-1574-monster-measurements.md) | owner 2026-12-24, [more monsters](../reports/designs/2026-12-24-more-monsters-detailed.html) | T-1568, T-1571 | open |
 | T-1595 | [The 12-24 batch may have made a tick a fifth dearer](work/T-1595-batch-tick-cost.md) | [raid cost](../reports/audits/2026-12-24-raid-cost.md) | — | open |
-| T-1600 | [A tunnel into a cavern already seen is not told](work/T-1600-second-way-into-a-cavern-untold.md) | [play-test 39](../reports/audits/2026-12-24-playtest-39.md) | — | open |
-| T-1601 | [Small lines that mislead, from play-test 39](work/T-1601-small-lines-39.md) | [play-test 39](../reports/audits/2026-12-24-playtest-39.md) | — | open |
 | T-1603 | [Hunters go home and leave a wounded comrade in the snow](work/T-1603-hunters-leave-the-wounded.md) | [T-1597](archive/tasks/T-1597-one-archer-takes-every-arrow.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

@@ -33,7 +33,7 @@ import { CRITICAL, WANT } from '@systems/dwarves/needs';
 import type { JobsReader } from '@systems/jobs';
 import { TestWorld } from './test-world';
 import { edgeSite } from '@systems/embark/edge-site';
-import { command, isKeptOff } from './script-commands';
+import { command, EVERYTHING_WITH_REFUSE, isKeptOff } from './script-commands';
 import { ambushFromDay, armingSquad, assignBroker, BUILD, cavePlotTiles, dedicate, specialistCandidates, checkEconomy, stepTrading, KIT_FIRST, METAL_BUILD, owned, placeEconomyBuilding, ROUTINE, SQUAD_KIT, SQUAD_SIZE, HUNT_KIT, type EconomyState } from './three_years_economy';
 import { attachThreeYearsMeasurements, note, observeImmigration, stepThreeYears, type ThreeYearsMeasurements } from './three_years_measurements';
 import { keepWaterInside, watchCistern } from './three_years_cistern';
@@ -837,7 +837,7 @@ export function setupThreeYearsFortress(w: TestWorld, gate: { x: number; y: numb
   const rSp = command(w, { type: 'CreateZone', zoneType: 'stockpile', tiles: spTiles });
   if (!rSp.ok) throw new Error(`Stockpile CreateZone failed: ${rSp.reason}`);
   const spId = bSystem.lastCreatedZone;
-  command(w, { type: 'SetStockpileFilter', zoneId: spId, filter: 'everything' });
+  command(w, { type: 'SetStockpileFilter', zoneId: spId, filter: EVERYTHING_WITH_REFUSE });
 
   // 2b. Surface dedicated drink stockpile directly south of the still (3x2: x = cx..cx + 2, y = cy + 13..cy + 14)
   const drinkSpSurfaceTiles: number[] = [];

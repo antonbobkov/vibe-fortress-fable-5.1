@@ -577,6 +577,8 @@ export class AnnouncementLog {
       out['pasture'] = zoneName({ readers, strings: this.strings }, Number(e['zoneId'])) || this.strings.get('ui.zone.type.pasture');
       out['animals'] = speciesPlural(this.registry.table<NamedRow & { plural?: string }>('creatures').byIndex(Number(e['species'] ?? 0)));
     }
+    // 14 § Rooms: which room, by its zone's name ("Hearth hall #1").
+    if (event.type === 'RoomQualityChanged') out['room'] = zoneName({ readers, strings: this.strings }, Number(e['zoneId'])) || this.strings.get('ui.room.unnamed');
     if (event.type === 'PlotNeedsSeeds') out['plot'] = zoneName({ readers, strings: this.strings }, Number(e['zoneId'])) || this.strings.get('ui.zone.type.farm_plot');
     // A workshop waiting for an empty container names the container class (12 § Operation 3).
     if (event.type === 'WorkshopBlocked' && typeof e['container'] === 'string') out['container'] = itemName(this.registry, this.strings, e['container']);
@@ -2039,7 +2041,8 @@ export class AnnouncementLog {
    * for a day (a unit for each `HINT_FOOD_DAYS_PER_ITEM` dwarves), an alert names the units, the
    * largest such stack and its place, and focuses that stack's tile. Merchants' goods are not the
    * fortress's. Returns what it appended, or null when no alert is due. `harvested`: a farm of the
-   * fortress has borne (07's `CropHarvested`); before that the surplus note does not say to farm less.
+   * fortress has borne (07's `CropHarvested`); before that, and before a winter
+   * the stock would not outlast, the surplus note does not say to farm less.
    */
   rotAlert(readers: ReaderSet, tick: number, harvested = true): Announced | null {
     if (!readers.has('13') || !readers.has('10')) return null;
@@ -2067,7 +2070,11 @@ export class AnnouncementLog {
       const since = this.lastOf('announce.rot_surplus');
       if (since !== null && tick - since < ROT_SURPLUS_NOTE_DAYS * TICKS_PER_DAY) return null;
       const days = Math.floor((food * HINT_FOOD_DAYS_PER_ITEM) / population);
-      const key = harvested ? 'announce.rot_surplus' : 'announce.rot_surplus_unfarmed';
+      // From autumn on, a stock is too much only when it outlasts the winter, when no field grows, and the season its crops need.
+      const { season, dayOfSeason } = readers.calendar;
+      const winter = season >= 2 ? (4 - season) * DAYS_PER_SEASON - dayOfSeason : 0;
+      const over = (food - n) * HINT_FOOD_DAYS_PER_ITEM >= population * (DAYS_PER_SEASON + winter);
+      const key = harvested && over ? 'announce.rot_surplus' : 'announce.rot_surplus_unfarmed';
       // Both wordings are one note, keyed as the surplus note, so either keeps the other back.
       const note = this.append('note', this.strings.get(key, { n, days: ROT_ALERT_DAYS, food, eating: days }), tick, tile >= 0 ? tile : undefined, undefined, 'announce.rot_surplus');
       note.subject = largest.id;

@@ -100,8 +100,8 @@ export const STOCKPILE_PRESETS: Readonly<Record<string, { categories: readonly s
   powder: { categories: ['powder'], allowRot: false },
   everything: {
     categories: ['food', 'drink', 'seed', 'stone', 'ore', 'wood', 'bar', 'furniture', 'container', 'weapon', 'ammo', 'armor',
-      'clothing', 'tool', 'craft', 'textile', 'medical', 'farm', 'refuse'],
-    allowRot: true,
+      'clothing', 'tool', 'craft', 'textile', 'medical', 'farm'],
+    allowRot: false,
   },
   hospital: {
     categories: [

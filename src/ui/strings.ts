@@ -567,6 +567,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.embark.keys.dwarves': '[Tab] list  [↑][↓] select  [+][-] points  [0] clear  [/] find skill',
   'ui.embark.keys.dwarves_wide': '[Tab] list  [↑][↓] select  [PageUp][PageDown] dwarf  [+][-] points  [0] clear  [/] find skill',
   'ui.embark.keys.dwarves_testing': '[Tab] list  [+][-] level  [0] clear  [*] to every dwarf  [/] find skill',
+  // What a click does, at the end of the keys line where it has room.
+  'ui.embark.keys.click_skill': 'click a skill to add one',
+  'ui.embark.keys.click_row': 'click a row to add one',
   'ui.embark.keys.supplies': '[←][→] group  [↑][↓] select  [+][-] count  [0] none  [/] find  [l] loadouts',
   'ui.embark.keys.animals': '[↑][↓] select  [+][-] count  [0] none  [/] find',
   'ui.embark.hint': 'Hint: two picks and one axe are the minimum for a working start.',
@@ -928,6 +931,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.threats.caverns': 'Caverns',
   'ui.threats.cavern_breached': '{n}: open',
   'ui.threats.cavern_sealed': '{n}: sealed',
+  'ui.threats.cavern_open_near': '{n}: open near ({x},{y},z{z})',
   'ui.threats.cavern_seen_at': '{n}: seen at ({x},{y},z{z}), not open',
   'ui.threats.vaults': 'Sealed vaults',
   'ui.threats.vault_unread': '({x},{y},z{z}): its carving unread',
@@ -1159,6 +1163,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // A building input counted by the tiles it covers ("n blocks").
   'ui.build.input_tiles': 'n {item}',
   'ui.status.zone': '{tool} · drag a rectangle, or click two corners · [Esc] cancel',
+  'ui.status.zone_resize': '{name} · drag its whole new shape: what you leave out is given up · [Esc] cancel',
   'ui.status.zone_drag': '{tool} {w}×{h} ({n} tiles, {ok} qualify)',
   'ui.status.zone_corner': '{tool} {w}×{h} ({n} tiles, {ok} qualify) · click the other corner, or drag · [Esc] lets go',
   'ui.build.category.construction': 'Constructions',
@@ -1856,6 +1861,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.jobs.threat_at': '{creature} at ({x},{y},z{z})',
   'ui.jobs.reason_long.unreachable': 'No path: blocked by water, a locked door or undug rock. A Floor over water is a bridge: [b] Constructions.',
   'ui.jobs.reason_long.unreachable_footing': 'No path: nothing to stand on beside it. Build a floor next to it first, or plan it on the ground.',
+  'ui.jobs.reason.behind': 'behind {building}',
+  'ui.jobs.reason_long.behind': '{building} stands before it at ({x},{y}). Take it down, and build it again when the wall is done.',
   'ui.jobs.reason_long.unreachable_rock': 'No path: undug rock all round it. Dig to it from an open side, or cut a stair to its level.',
   'ui.jobs.reason_long.unreachable_tree': 'No path: the bridge at ({x},{y}) lands on a {tree}: fell it [d] [t].',
   'ui.jobs.reason_long.no_tool': 'Waiting for {tool}: none is free.',
@@ -2531,6 +2538,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // A workshop's waiting line (`12` § Operation 3: "waiting for <input>"; D-U4).
   'ui.block.waiting_for': 'Waiting for {item} ({n} available)',
   // T-1443: an input the recipe takes only of some materials (brew: brewable plants).
+  // A container its output goes into: a barrel that holds drink is no barrel for the next brew.
+  'ui.block.waiting_for_container': 'Waiting for an {item} ({n}, all in use)',
   'ui.block.waiting_for_property': 'Waiting for {item} ({n} available; {other} {others} not {property})',
   'ui.block.property_item': '{property} {item}',
   'ui.workshop.input_property_none': '{item} ({other} {others}, none {property})',
@@ -2555,6 +2564,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.block.material_kept_idea': "Waiting: the {material} {item} is kept for {recipe}, an inspired dwarf's idea. Set this order's material to {material} to take it anyway.",
   'ui.block.material_kept': "Waiting: the {material} {item} is kept for the {recipe} order. Set this order's material to {material} to take it anyway.",
   'ui.block.cloth_kept': "Waiting: the last {kept} cloth and bandages are kept to bandage wounds ({n} cloth in stock). Weave more cloth or lower a hospital's cloth supply; a bed can be stuffed with straw or wool instead.",
+  'ui.block.cloth_kept_twin': 'Waiting: the last {kept} cloth and bandages are kept to bandage wounds ({n} cloth in stock). Order {recipe} instead, which takes no cloth.',
   'ui.block.food_kept': "Waiting: the last {kept} food is kept for eating, a season's for the hall ({n} in stock). Farm, gather or fish for more; an order to brew once takes the last.",
   'ui.block.inputs': 'Waiting for inputs',
   'ui.block.workshop_suspended': 'Suspended: [S-s] resume',
@@ -3821,7 +3831,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.food_order_plan': 'The {recipe} order at {where} will take {planned} {input} of the {food} food, and the hall eats {need} a season: [o] lower or remove it.',
   'announce.food_order_plan_many': 'The {recipe} order at {where} and {more|other order|other orders} will take {planned} of the {food} food, and the hall eats {need} a season: [o] lower or remove them.',
   'announce.food_order.any_workshop': 'any workshop',
-  'announce.room_quality': 'A room has become {tierName}.',
+  'announce.room_quality': '{room} has become {tierName}.',
+  'ui.room.unnamed': 'A room',
   'announce.artifact.gained.vault': 'The vault held {artifact}. {lines}',
   'announce.artifact.gained.taken': '{artifact}, is ours, taken from {from}. {lines}',
   'announce.artifact.gained.regained': '{artifact}, is ours again.',

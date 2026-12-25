@@ -126,7 +126,7 @@ Use seed `year-one`, a 48×48 flat-test map and default (Balanced) embark. Coord
 At day zero, in this order:
 
 1. Make a level-7 water source at `(cx+8, cy+3, Z)`, with granite walls on its four cardinal neighbours, through the terrain and fluids APIs.
-2. Create a 6×4 stockpile starting at `(cx−3, cy+4, Z)` and set its filter to Everything.
+2. Create a 6×4 stockpile starting at `(cx−3, cy+4, Z)` and set its filter to Everything with the refuse and rot too (the script keeps no Refuse stockpile).
 3. Designate the stairwell at `(cx+6, cy+6)` from `Z` to `Z−3`, and a priority-4 5×5 dig starting at `(cx+7, cy+4, Z−3)`.
 4. Place orientation-0, material-choice-0 buildings on `Z`: carpenter at `(cx−8, cy+10)`, mason at `(cx−4, cy+10)`, still at `(cx, cy+10)`, kitchen at `(cx+4, cy+10)` and hearth at `(cx−1, cy+15)`.
 5. Create a 5×3 meeting area starting at `(cx−3, cy+16, Z)`.
