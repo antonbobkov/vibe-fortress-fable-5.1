@@ -786,9 +786,14 @@ export class PartyConduct {
   }
 
   private offTheMap(): void {
-    const { map } = this.host.game;
+    const { map, world } = this.host.game;
+    const atEdge = (id: EntityId): boolean => map.yOf(this.at(id)) >= POCKET_H - 2 && map.zOf(this.at(id)) === map.zOf(this.host.ground.edge);
+    // A mule is led off with the first of them, not left standing there.
+    if (this.host.people.some((id) => world.entities.alive(id) && !world.entities.has(id, C.Position))) {
+      for (const id of this.host.animals) if (world.entities.alive(id) && world.entities.has(id, C.Position) && atEdge(id)) this.host.leave(id);
+    }
     for (const id of this.host.onFeet()) {
-      if (map.yOf(this.at(id)) < POCKET_H - 2 || map.zOf(this.at(id)) !== map.zOf(this.host.ground.edge)) continue;
+      if (!atEdge(id)) continue;
       for (const [who, by] of [...this.inArms]) {
         if (by !== id) continue;
         this.inArms.delete(who);
@@ -799,7 +804,7 @@ export class PartyConduct {
   }
 
   private lead(tile: TileIndex): void {
-    for (const id of this.host.animals) if (this.host.game.world.entities.alive(id)) this.walk(id, tile);
+    for (const id of this.host.animals) if (this.host.game.world.entities.has(id, C.Position)) this.walk(id, tile);
   }
 
   // ---------- comrades ----------

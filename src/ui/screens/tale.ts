@@ -20,7 +20,8 @@ import { TALES_PINNED_MOST, type SortiesReader, type SortieView } from '@systems
 import { lineText } from '../announcements';
 import { markPortrait } from '../graphical/portraits';
 import type { KeyContext } from '../keymap';
-import { drawCreatureView, drawItemView, drawTileList, LookScroll } from '../panels/look';
+import { creatureNameOf } from '../creature-name';
+import { drawCreatureView, drawItemView, drawTileList, itemTitle, LookScroll, tileTitle } from '../panels/look';
 import type { LookFoot } from '../panels/look-gone';
 import type { LookTarget } from '../panels/look-links';
 import { colorOf } from '../panels/log';
@@ -43,8 +44,9 @@ const FRAME_MS_MOST = 100;
 const FRAME_TICKS_MOST = 20;
 /** How fast the picture goes to where it is wanted: two thirds of the way in so many ms. */
 const GLIDE_MS = 450;
-/** How long a line of the tale stands under the picture. */
+/** How long a line of the tale stands under the picture, and how long at the least when more is to be told. */
 const CAPTION_MS = 6000;
+const CAPTION_MS_LEAST = 2400;
 /** `step`: a quarter of a second of the fight. */
 const STEP_TICKS = 5;
 /** `back` within so many ticks of a stop goes to the stop before it. */
@@ -92,7 +94,8 @@ export class TaleScreen implements Screen {
   /** The next frame's picture stands where it is wanted at once: the first, and after a jump. */
   private jump = true;
   private line = -1;
-  private captionTill = 0;
+  /** When `line` began to be told. */
+  private lineSince = 0;
   private notice = '';
   private last: Surface | null = null;
   private map: Rect = { col: 0, row: 0, cols: 1, rows: 1 };
@@ -133,11 +136,15 @@ export class TaleScreen implements Screen {
     }
     const lines = this.sortie()?.tale?.lines ?? [];
     const line = show === null ? -1 : lineAt(lines, show.tick);
-    if (line !== this.line) {
-      this.line = line;
-      this.captionTill = nowMs + CAPTION_MS;
-    }
+    // What happened at once is told one line after the other; a jump is where it is.
+    if (this.jump && show !== null && show.tick > 0) this.tell(line, nowMs);
+    else if (line > this.line && !this.paused && (this.line < 0 || nowMs - this.lineSince >= CAPTION_MS_LEAST)) this.tell(this.line + 1, nowMs);
     this.lead(ms);
+  }
+
+  private tell(line: number, nowMs: number): void {
+    this.line = line;
+    this.lineSince = nowMs;
   }
 
   /** The picture goes to whom it follows, or where the tale has it. */
@@ -266,6 +273,7 @@ export class TaleScreen implements Screen {
       },
       back: () => this.lookBack(),
       link: () => { this.looks.cycle(1); },
+      noCare: true,
     };
   }
 
@@ -447,7 +455,7 @@ export class TaleScreen implements Screen {
       picture.lay(s, this.map, this.focus());
       this.drawCaption(s, sortie);
     } else this.drawRead(s, sortie);
-    this.drawFrame(s, { col: 0, row: 0, cols, rows }, taleHead(this.words, sortie));
+    this.drawFrame(s, { col: 0, row: 0, cols, rows }, taleHead(this.words, sortie, this.startTick()));
     this.drawPanel(s, { col: cols, row: 0, cols: PANEL_COLS, rows }, sortie, seen);
     this.drawFoot(s, rows, sortie);
     drawTooltip(s, this.pointer);
@@ -472,7 +480,7 @@ export class TaleScreen implements Screen {
   private drawCaption(s: Surface, sortie: SortieView): void {
     const asking = this.host.show?.state === 'asking';
     const line = sortie.tale?.lines[this.line];
-    if (!asking && (line === undefined || (!this.paused && (this.lastMs ?? 0) > this.captionTill))) return;
+    if (!asking && (line === undefined || (!this.paused && !this.over && (this.lastMs ?? 0) - this.lineSince > CAPTION_MS))) return;
     const r = this.map;
     const text = asking ? this.host.strings.get('ui.tale.asking') : line?.text ?? '';
     const rows = wrapHang(text, Math.min(76, r.cols - 8), 0);
@@ -502,12 +510,12 @@ export class TaleScreen implements Screen {
 
   private drawPanel(s: Surface, r: Rect, sortie: SortieView, seen: boolean): void {
     const t = s.theme;
-    const title = sortieTitle(this.words, sortie.order);
+    const { target, show } = this;
+    const title = (target === null || show === null ? '' : this.lookTitle(show, target)) || sortieTitle(this.words, sortie.order);
     if (graphics(s)) s.mark({ kind: 'panel', rect: r, title });
     label(s, r.col + 1, r.row, title, { fg: t.key, keys: false, width: r.cols - 2 });
-    const { target, show } = this;
     if (target !== null && show !== null) {
-      this.drawLook(s, { col: r.col, row: r.row + 1, cols: r.cols, rows: r.rows - 1 }, show, target);
+      this.drawLook(s, { col: r.col + 1, row: r.row + 2, cols: r.cols - 2, rows: r.rows - 3 }, show, target);
       return;
     }
     const body = { col: r.col + 1, row: r.row + 1, cols: r.cols - 2, rows: r.rows - 1 };
@@ -562,9 +570,10 @@ export class TaleScreen implements Screen {
     separator(s, col, row, cols, strings.get('ui.tale.who'));
     let to = row + 1;
     for (const id of show.people) {
-      const name = show.readers.entities.get(id, C.Creature)?.name ?? '';
+      const name = show.nameOf(id);
       const { text, tone } = doingText(this.words, show, id);
       const at = big ? 3 : 0;
+      let extra = 0;
       const rect = { col: col - 1, row: to, cols: cols + 2, rows: big ? 2 : 1 };
       const on = this.following === id;
       if (on) rowMark(s, rect, true);
@@ -576,10 +585,10 @@ export class TaleScreen implements Screen {
       } else {
         const first = name.split(' ')[0] ?? name;
         label(s, col, to, first, { fg, keys: false });
-        label(s, col + 11, to, text, { fg: this.tone(s, tone), width: cols - 11, keys: false });
+        extra = wrapLabel(s, col + 11, to, text, { fg: this.tone(s, tone), width: cols - 11, indent: 2, keys: false }) - 1;
       }
       s.hit(rect, () => this.follow(on ? null : id));
-      to += big ? 2 : 1;
+      to += big ? 2 : 1 + extra;
     }
     const foes = foesText(this.words, show);
     if (foes.length > 0) {
@@ -605,6 +614,13 @@ export class TaleScreen implements Screen {
     const shown = rows.slice(-Math.max(12, bottom - row - 2));
     shown.forEach(({ text, fg }, k) => label(s, col, row + 1 + k, text, { fg, keys: false }));
     return row + 1 + shown.length;
+  }
+
+  private lookTitle(show: TaleShow, target: Looked): string {
+    const { registry, strings } = this.host;
+    if (target.kind === 'tile') return tileTitle(show.readers, strings, target.tile);
+    if (target.kind === 'item') return itemTitle(show.readers, registry, strings, target.id);
+    return show.readers.entities.has(target.id, C.Creature) ? creatureNameOf(show.readers, registry, target.id) : show.nameOf(target.id);
   }
 
   private drawLook(s: Surface, r: Rect, show: TaleShow, target: Looked): void {
@@ -663,6 +679,11 @@ export class TaleScreen implements Screen {
       for (const [text, run] of keys) at += captionButtons(s, at, top + 3 + k, text, [run], { width: s.cols - at - 1 }) + 3;
       if (k === 1 && this.notice !== '') label(s, at, top + 3 + k, this.notice, { fg: t.alert, keys: false });
     });
+  }
+
+  /** Whether the last frame's map was drawn whole. */
+  settled(): boolean {
+    return this.host.picture?.settled() ?? true;
   }
 
   /** Graphics mode: the map's pixels, in the hole its cells left. */

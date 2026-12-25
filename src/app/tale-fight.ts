@@ -21,6 +21,9 @@ import type { Strings } from '@ui/strings';
 import { FightRunner, type FightAsked } from './fight-runner';
 import { Pocket } from './pocket';
 
+/** What the hall's log says so that the player may do something about it: here it is past doing. */
+const ADVICE: ReadonlySet<string> = new Set(['NoDressing', 'NoMedic']);
+
 export interface TaleFightOptions {
   readonly registry: Registry;
   readonly strings: Strings;
@@ -68,7 +71,13 @@ export class TaleFightShow implements TaleShow {
     this.lines = new AnnouncementLog(this.options.strings, this.options.registry);
     this.lines.register(world.registrations.announcements);
     world.onEvents((events) => {
-      for (const e of events) this.lines.engage(e, world.readers, world.calendar.tick) ?? this.lines.announce(e, world.readers, world.calendar.tick);
+      const at = world.calendar.tick;
+      for (const e of events) {
+        if (ADVICE.has(e.type)) continue;
+        // Why nobody bound the wound is advice as well.
+        const said = 'untreated' in e ? { ...e, untreated: undefined } : e;
+        this.lines.engage(said, world.readers, at) ?? this.lines.announce(said, world.readers, at);
+      }
       if (!this.skipping) this.options.events?.(events);
     });
     this.look();
@@ -90,14 +99,19 @@ export class TaleFightShow implements TaleShow {
     return this.seen.get(id) ?? null;
   }
 
-  foes(): readonly { readonly species: string; readonly of: number; readonly up: number }[] {
+  nameOf(id: EntityId): string {
+    const row = this.fight.input.party.rows.find((r) => r.id === id)?.components[C.Creature.name] as { readonly name?: string } | undefined;
+    return row?.name ?? this.readers.entities.get(id, C.Creature)?.name ?? '';
+  }
+
+  foes(): readonly { readonly species: string; readonly of: number; readonly left: number }[] {
     const { entities } = this.pocket.game.world;
-    const rows = new Map<string, { species: string; of: number; up: number }>();
+    const rows = new Map<string, { species: string; of: number; left: number }>();
     this.pocket.foes.forEach((id, k) => {
       const species = this.fight.input.holders[k]?.species ?? '';
-      const row = rows.get(species) ?? { species, of: 0, up: 0 };
+      const row = rows.get(species) ?? { species, of: 0, left: 0 };
       row.of += 1;
-      if (entities.alive(id) && entities.has(id, C.Position) && entities.get(id, C.Body)?.conscious !== false) row.up += 1;
+      if (entities.alive(id) && entities.has(id, C.Position)) row.left += 1;
       rows.set(species, row);
     });
     return [...rows.values()];

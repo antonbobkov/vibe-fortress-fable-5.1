@@ -944,14 +944,14 @@ export function drawCreatureView(
   const region = { col: rect.col, row, cols: rect.cols, rows: bottom - feet - row };
   // A choice the view's own key opened (a tame grazer's pasture picker) takes the sections' place while it is open.
   if (picker !== undefined) picker(region);
-  else scrolled(s, region, view, `creature:${id}`, (pen) => creatureSections(s, rect, pen, readers, registry, strings, id, dwarf, gfx), sink);
+  else scrolled(s, region, view, `creature:${id}`, (pen) => creatureSections(s, rect, pen, readers, registry, strings, id, dwarf, gfx, foot?.noCare), sink);
 }
 
 /**
  * The sections of a creature under its pinned lines, in the wireframe's order; `gfx` adds their
  * pictures in graphics mode, null in glyph mode.
  */
-function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, registry: Registry, strings: Strings, id: EntityId, dwarf: boolean, gfx: CreatureGraphics | null = null): void {
+function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, registry: Registry, strings: Strings, id: EntityId, dwarf: boolean, gfx: CreatureGraphics | null = null, noCare = false): void {
   const t = s.theme;
   const { line, wrapped, put } = pen;
   const col = rect.col + 1;
@@ -1078,7 +1078,7 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
     const body = readers.entities.get(id, C.Body);
     if (body !== undefined) {
       const isPatient = readers.entities.has(id, C.Patient);
-      const care = careLine(readers, registry, strings, id);
+      const care = noCare ? null : careLine(readers, registry, strings, id);
       const careRows = (p: Pen = pen): void => {
         if (care !== null) for (const text of hangingRows(care.text, p.cols)) p.line(text, care.urgent ? t.alert : t.text);
       };

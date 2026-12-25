@@ -33,8 +33,10 @@ export interface TaleShow {
   /** The whole fight's end; null while it is asked. */
   readonly result: PocketResult | null;
   readonly people: readonly EntityId[];
-  /** Who held the place, by kind: how many there were and how many are on their feet. */
-  foes(): readonly { readonly species: string; readonly of: number; readonly up: number }[];
+  /** One's name, dead or alive; '' for one the fight does not know. */
+  nameOf(id: EntityId): string;
+  /** Who held the place, by kind: how many there were and how many are left. */
+  foes(): readonly { readonly species: string; readonly of: number; readonly left: number }[];
   /** The fight's own log so far, the oldest first. */
   readonly log: readonly LogLine[];
   /** Where one was last seen on the small map; null for one never there. */
@@ -53,6 +55,8 @@ export interface TalePicture {
   lay(s: Surface, rect: Rect, focus: EntityId | null): void;
   /** Graphics mode: the pixels of the map. */
   paint(marks: readonly MapMark[]): void;
+  /** Whether the last frame drew its view whole. */
+  settled(): boolean;
   /** Move the view a part of the way (`0` to `1`) to a point of the map, and onto its level. */
   glide(to: TilePoint, part: number): void;
 }
@@ -156,11 +160,11 @@ export function doingOf(show: TaleShow, id: EntityId): { readonly doing: Doing; 
   if (!readers.entities.alive(id)) return { doing: 'dead' };
   const here = at(readers, id);
   if (here === null) return { doing: 'gone' };
-  // Who is taken up is wherever the one who carries it is.
+  // One who is carried is where his bearer is, or a step behind.
   const lifts = (result?.moments ?? []).filter((m) => m.kind === 'lifted' && m.at <= tick);
   const together = (who: EntityId, by: EntityId): boolean => {
     const [a, b] = [at(readers, who), at(readers, by)];
-    return !awake(readers, who) && awake(readers, by) && a !== null && b !== null && a.x === b.x && a.y === b.y && a.z === b.z;
+    return !awake(readers, who) && awake(readers, by) && a !== null && b !== null && a.z === b.z && Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= 1;
   };
   if (!awake(readers, id)) {
     const lift = lifts.filter((m) => m.who === id).pop();

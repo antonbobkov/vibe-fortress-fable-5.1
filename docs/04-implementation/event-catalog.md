@@ -323,6 +323,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `SortieOverdue` | `sortieId, place, dueTick` | 27 | ui
 | `SortieLost` | `sortieId, place, dead` | 27 (nobody is coming) | ui
 | `StrayCameHome` | `sortieId, place, animalId` | 27 (an animal of a raid that is lost) | 17, ui
+| `TaleKept` | `sortieId, on` | 27 (the player keeps a raid's tale, or lets it go; § The tale) | ui
 
 For a need errand's `ItemReleased`, `jobId` carries the eating or drinking dwarf's id; for a job reservation it carries the job id.
 

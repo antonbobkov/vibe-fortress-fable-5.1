@@ -137,6 +137,10 @@ export class TaleMap implements TalePicture {
     g.painter.paint({ readers: this.options.readers(), view: { ...this.state(), holeMap: true }, rect: this.pxRect(), marks, animMs: this.options.reducedMotion() ? 0 : Date.now() });
   }
 
+  settled(): boolean {
+    return this.painter?.settled() ?? true;
+  }
+
   glide(to: TilePoint, part: number): void {
     const g = this.graphics();
     if (g !== null) {

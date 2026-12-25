@@ -203,8 +203,9 @@ interface SortiesState { stateVersion: 1;
     goods: { what: string; good?: string; material?: Id<MaterialDef>; count: number; on: string }[]; known: 'rumoured'|'known'|'scouted'; learned: Tick; from: 'traders'|'scouts'; civ?: Civ; scouted?: Tick; visits?: number /* parties sent there to fight; absent: none */; emptyUntil?: Tick /* nobody holds it before this */ }[] /* in the order heard of */;
   sorties?: { id: number; order: SortieOrder /* the fields of SendSortie */; state: 'mustering'|'leaving'|'away'|'waiting'|'returning'|'home'|'lost'|'cancelled'; ordered: Tick; since: Tick;
     members: EntityId[]; hands: EntityId[]; beasts: EntityId[]; supplies: { meals: number; drinks: number }; stands?: [EntityId, TileIndex][]; gate?: TileIndex; left?: Tick; due?: Tick;
-    input?: PocketInput; result?: PocketResult /* core/pocket.ts; both for the last TALES_KEPT raids */; runner?: { tick: Tick; id: EntityId; hurt: EntityId[]; dead: EntityId[] }; overdue?: true; stray?: EntityId;
-    told?: { outcome: SortieOutcome; tick: Tick; home: EntityId[]; dead: EntityId[]; beasts: EntityId[] } }[] /* 27 § State; the hall's raids, the oldest first; absent: none */ }
+    input?: PocketInput; result?: PocketResult /* core/pocket.ts; both until the raid is told of */; runner?: { tick: Tick; id: EntityId; hurt: EntityId[]; dead: EntityId[] }; overdue?: true; stray?: EntityId;
+    told?: { outcome: SortieOutcome; tick: Tick; home: EntityId[]; dead: EntityId[]; beasts: EntityId[] };
+    tale?: { at: number; beat: string; text: string }[] /* from `told` on, for good */; fight?: { record: PackedInput /* sorties/record.ts */; digest: string } /* the last TALES_KEPT and the pinned */; pinned?: true }[] /* 27 § State; the hall's raids, the oldest first; absent: none */ }
 // 27 § What the hall knows: omitted while the hall has heard of none; absent in older saves means none, and a save with no state of 27 loads as one with none.
 
 interface ImmigrationState { stateVersion: 1; wavesSoFar: number; guaranteedDone: [boolean, boolean]; lastWave: { tick: Tick; count: number } | null;

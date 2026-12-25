@@ -155,6 +155,7 @@
   "announce.died.burnt": "{name} has burned to death.",
   "announce.died.magma": "{name} has died in magma.",
   "announce.died.drowned": "{name} has drowned.",
+  "announce.died.abroad": "{name} fell on our raid.",
   "announce.died.lightning": "{name} has been struck dead by lightning.",
   "announce.died.fell": "{name} has died in a fall.",
   "announce.died.slaughter": "{name} has been slaughtered.",

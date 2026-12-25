@@ -396,6 +396,19 @@ It opens with an order that could be sent as it stands: the squad with the most 
 
 Every line that can be changed takes the cursor: `↑` `↓` within a column, `←` `→` `Tab` across, `Space` changes it, `+` `-` step a count or a name; a click does what `Space` does. `s` changes between scouts and fighters; a place only rumoured takes scouts alone. `Enter` sends and closes the far map too, so that the party stands in Our raids; `Esc` or a right click goes back with nothing sent. The choices are `src/ui/sorties/draft.ts`, the words `send-words.ts`, the drawing `src/ui/screens/send_sortie.ts`.
 
+## A tale
+
+`tale`, over the fortress from Our raids. The simulation stands still while it is open and goes on at its old speed after. The fight of a raid that is over, fought again in the ordinary map view in either mode, in a brass frame that says so ("It has happened: Our raid on Cinder Hole, 14 Summer, Year 4"), with the tale beside it.
+
+- **The picture.** The map view on the fight's own small map, with a camera, a zoom and a turn of its own. The tale leads it: to the one the moment is about and what he fights, between moments to the middle of the fight, and at the end after those who leave. The arrows take the view, `f` follows one of them, and `f` again gives it back to the tale. The line that is happening stands under the picture; lines that come close on one another wait their turn.
+- **The panel.** The place, the day, how it ended. The tale, the line of now marked, those to come dim; a click on a line goes to it. Then who is there and how each is ("fighting, left arm hurt", "carried by Brynja", "on the way home"), a click follows him; how many of the holders are left; what was taken. `Tab` shows the fight's log in their place, without the advice the hall's log gives. `k` or a click on the map shows Look's view of one of them, a thing or a tile, without its line on care.
+- **The track** at the foot, with a mark for each moment; a click goes there.
+- **The pace.** "As it is told", as it opens: quick over the road in, near life while blows fall, slow at the first who falls and at the last blow. A whole fight takes half a minute to a minute. `1` to `4` are the hall's four speeds, `.` one tick.
+- **Going back** is fighting it again from the beginning, up to 0.4 s.
+- **When it cannot be shown**, the tale stands in the frame to be read, with one line of why: the rules of fighting have changed, it is older than the last twelve, or nobody was there.
+
+`p` keeps the fight of a tale, or lets it go; `[` and `]` turn to the raid before and after. The keys are § A tale of `ui-keymap-and-screens.md`. The fight is `src/app/tale-fight.ts`, its picture `src/app/tale-map.ts`, both behind `src/ui/sorties/tale-show.ts`; the words are `src/ui/sorties/tale-words.ts`, the drawing `src/ui/screens/tale.ts`.
+
 ## A new embark on the same world
 
 A fortress can end and a new one start on the world it stood on (T-672):

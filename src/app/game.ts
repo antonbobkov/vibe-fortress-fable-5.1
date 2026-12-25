@@ -2652,7 +2652,8 @@ export class Game {
 
   /** Whether the map's last frame drew its view whole (graphics mode: no view held while a level's or a turn's layers are built); always in glyph mode. */
   mapSettled(): boolean {
-    return this.mapPainter?.settled() ?? true;
+    const top = this.top();
+    return top instanceof TaleScreen ? top.settled() : this.mapPainter?.settled() ?? true;
   }
 
   /** What building the sprite atlas cost (built now if no frame has built it yet), for the perf hook; null in glyph mode. */

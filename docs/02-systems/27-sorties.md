@@ -158,7 +158,7 @@ A thing of the hall's is therefore always one of four: with its bearer, at the d
 
 ### The port
 
-A fight is a second world, and only `src/app` puts systems together. The system hands who stepped off to its `SortiePort` (`src/systems/sorties/port.ts`), gets the fight's record, and keeps it. `src/app/sortie-port.ts` is the port, and `sortieRecord` in `src/app/sortie-record.ts` makes the record of the real fight and of the trials alike. A save keeps the record. After a load the fight is worked out again from its start, to the same end.
+A fight is a second world, and only `src/app` puts systems together. The system hands who stepped off to its `SortiePort` (`src/systems/sorties/port.ts`), gets the fight's record, and keeps it. `src/app/sortie-port.ts` is the port, and `sortieRecord` in `src/app/sortie-record.ts` makes the record of the real fight and of the trials alike. A save keeps the record. After a load the fight is worked out again from its start, to the same end. Once the raid has been told of, the tale keeps the record (§ The tale).
 
 ### The reckoning
 
@@ -220,6 +220,20 @@ Nobody bleeds to death on the road: who comes away has his bleeding stopped, and
 
 **Moments.** The fight writes down what a tale needs, with its tick: they go in, the first holder wakes and by whom, all are up, a sneak is seen, first blood, who falls and who dies by whom, each holder killed, a people breaking, the ground held, who is bound and who taken up, turning back, the three best goods taken, and how many came away.
 
+### The tale
+
+When the party is home, or when word comes that it is not, the hall tells of it: a tale of six to ten short lines, written once, saved as text and kept for good. Scouts have none, and a place found empty has a short one.
+
+- **What it is made from.** The fight's moments, its sealed end and what the hall knows of the road; never from how the fight looked. So it says nothing that did not happen. It names who fell and to what, who carried whom, who made an end of the last, what woke the first of them, who was left and why.
+- **Which lines.** The road, the going in, each who fell, the end, and how many came home are always told. Of the rest the weightiest, while there is room for `TALE_LINES_MOST`; the lesser ones only up to `TALE_LINES_FILL`. Many who fell are told in one line. The lines stand in the order of the fight.
+- **The wordings** are content: [tales.md](../03-content/tales.md). Each beat has several, and each tale of a hall takes the one after the last tale's, so that a wording comes back only after all of its beat. Where they begin is `seedFor` of the hall's seed and the beat; no stream is drawn on.
+- **A name** is said in full once, and after that by the first name.
+- **From a raid nobody came home from** the tale is pieced together, and says so first.
+
+**The fight again.** Beside the last `TALES_KEPT` tales, and those the player keeps (`KeepTale`, `TALES_PINNED_MOST` at most), the record is saved, packed (`record.ts`), with the digest the fight came to. The sealed end is not: the record comes to it again. When a thirteenth is told, the oldest record nobody keeps is forgotten; its tale stays.
+
+The tale's screen ([`menus-and-world.md`](../04-implementation/ui-screens/menus-and-world.md) § A tale) fights it again from the record on a small map of its own. The hall stands still behind it, and nothing of it reaches the hall, its log, its sounds or its save. The whole fight is worked out first beside the screen: when it does not come to the digest, because the rules of fighting have changed since, the tale is there to read and the screen says that the fight cannot be shown.
+
 **The odds, measured.** Fights won of twelve, and dwarves dead or left behind in a raid. 48 fights a cell over caves of wolves, crawlers, bears and wargs, turning back at a third, one in four of the party with a crossbow, no hands along. Green is Novice, trained Skilled.
 
 | a storm, by the cave's strength | 1 | 3 | 5 | 7 | 9 |
@@ -274,11 +288,14 @@ interface Sortie {
   stands?: [EntityId, TileIndex][];   // while they are called: where each is to stand
   gate?: TileIndex;              // the tile of the edge they leave and come home by
   left?: Tick; due?: Tick;
-  input?: PocketInput;           // the fight's record; absent for scouts and where nobody held the place
-  result?: PocketResult;         // its end, SEAL_TICKS after they left; its rows are dropped once they are home
+  input?: PocketInput;           // the fight's record, until it is told of; absent for scouts and where nobody held the place
+  result?: PocketResult;         // its end, SEAL_TICKS after they left, until it is told of
   runner?: { tick: Tick; id: EntityId; hurt: EntityId[]; dead: EntityId[] };
   overdue?: true; stray?: EntityId;
   told?: { outcome: SortieOutcome; tick: Tick; home: EntityId[]; dead: EntityId[]; beasts: EntityId[] };   // the count at the gate
+  tale?: { at: number; beat: string; text: string }[];   // from `told` on, for good; at: the tick of the fight, -1 before it
+  fight?: { record: PackedInput; digest: string };       // in place of input and result: the last TALES_KEPT and the pinned
+  pinned?: true;                 // KeepTale
 }
 interface HeardPlace {
   kind: string; region: number; grain: number; name: string;
@@ -293,7 +310,7 @@ interface HeardPlace {
 }
 ```
 
-The system: `SortiesSystem` in `src/systems/sorties/index.ts`, `id '27'`, `order 27`, cadence 1, phase 0, last in `HeadlessGame.standardSystems`. `input` and `result` are kept for the last `TALES_KEPT` raids. Its tick moves the raid that is not over; with none it does nothing. It is given the world's map (`HeadlessOptions.worldMap`, which a save carries) and the hall's region. A game without a world, a test fixture or a playground, has no places.
+The system: `SortiesSystem` in `src/systems/sorties/index.ts`, `id '27'`, `order 27`, cadence 1, phase 0, last in `HeadlessGame.standardSystems`. Its tick moves the raid that is not over; with none it does nothing. It is given the world's map (`HeadlessOptions.worldMap`, which a save carries) and the hall's region. A game without a world, a test fixture or a playground, has no places.
 
 ## Interfaces
 
@@ -308,13 +325,14 @@ The `interface:check` script compares this section with the code.
 - `sorties.current()` — the raid that is not over, as the hall knows it; `sorties.sent()` — every one, the oldest first; `sorties.awayAt(id)` — where one who is off the map is, and until when
 - `sorties.marchTile(id)` — where one of a raid that is on the map is called to, or -1; 10 and 08 walk it there
 - `sorties.strength(key)` — its strength now; `sorties.holders(key)` — who holds it now, by species
+- `sorties.taleFight(sortieId)` — what the fight of a tale is watched from: its record and the digest it came to
 - `sorties.guesses(key)` — who may hold a place by all the hall has been told, each as likely as the next, for the trial fights
 
 Besides the reader, `@systems/sorties` exports the plain functions these are made of: `placesInReach`, `drawnPlaces`, `placeStrength`, `foundStrength`, `placeHolders`, `placeTier`, `caveBeast` and `drawHolds`. The system's method `learn`, of a place, a state and who told of it, is the one way a hall learns of a place.
 
 ### Commands
 
-`SendSortie { place, way, squads[], members[], hands[], beasts[], first[], turnBack, confirmed[] }`, `CancelSortie { sortieId }`.
+`SendSortie { place, way, squads[], members[], hands[], beasts[], first[], turnBack, confirmed[] }`, `CancelSortie { sortieId }`, `KeepTale { sortieId, on }`.
 
 ### Events consumed
 
@@ -322,7 +340,7 @@ Besides the reader, `@systems/sorties` exports the plain functions these are mad
 
 ### Events emitted
 
-`PlaceLearned { place, kind, known, from, civ? }`, `SortieMustering { sortieId, place, way, members[], hands[], beasts[] }`, `SortieCancelled { sortieId, place, why }`, `SortieLeft { sortieId, place, way, dwarves[], beasts[], dueTick }`, `SortieRunner { sortieId, dwarfId, place, outcome, hurt[], dead[] }`, `SortieWaiting { sortieId, place, kind }`, `SortieReturned { sortieId, place, outcome, home[], dead[], beasts[], sent }`, `SortieOverdue { sortieId, place, dueTick }`, `SortieLost { sortieId, place, dead[] }`, `StrayCameHome { sortieId, place, animalId }`. `InfectionStarted` is told of a wound that went bad on the road. One who fell dies by 17's kill, with the cause `abroad`.
+`PlaceLearned { place, kind, known, from, civ? }`, `SortieMustering { sortieId, place, way, members[], hands[], beasts[] }`, `SortieCancelled { sortieId, place, why }`, `SortieLeft { sortieId, place, way, dwarves[], beasts[], dueTick }`, `SortieRunner { sortieId, dwarfId, place, outcome, hurt[], dead[] }`, `SortieWaiting { sortieId, place, kind }`, `SortieReturned { sortieId, place, outcome, home[], dead[], beasts[], sent }`, `SortieOverdue { sortieId, place, dueTick }`, `SortieLost { sortieId, place, dead[] }`, `StrayCameHome { sortieId, place, animalId }`, `TaleKept { sortieId, on }`. `InfectionStarted` is told of a wound that went bad on the road. One who fell dies by 17's kill, with the cause `abroad`.
 
 ### Registrations
 
@@ -334,6 +352,7 @@ Panel `sorties` ("Our raids", `[r]`); announcement `PlaceLearned` (note, categor
 - **A raid, in the log.** "Our raid on Ash Pit is mustering at the depot."; "Our raid on Ash Pit has left: 6 dwarves and 2 animals. Home by Day 10 of Spring."; "Bergthor Coalvein is at the gate, running ahead of our raid. Ash Pit is taken."; "Our raiding party is home from Ash Pit, and the place is taken: 6 of 6 dwarves and 2 animals.". Each of the dead has a line: "Ketil Ironvein fell on our raid.".
 - **Our raids** (`[r]`; [`ui-screens/panels.md`](../04-implementation/ui-screens/panels.md) § Our raids): who is out and when they are due, the places heard of with what the hall lacks, how the last raids went.
 - **The far map** (`[w]` there; [`ui-screens/menus-and-world.md`](../04-implementation/ui-screens/menus-and-world.md) § Far places): the same places on the land about the hall, with the road to the chosen one.
+- **The tale** (`[t]` in Our raids, or a click on a raid that is over; § A tale there): the tale beside its fight, fought again as often as one likes.
 - **The send screen** (`Enter` or `[s]` in either; § Sending a raid there): the order, what is said of it before it is given, the trial fights, the worst case, the reasons it would be refused, the confirmations.
 
 ## Tuning constants
@@ -368,7 +387,9 @@ They are in `src/systems/sorties/constants.ts`.
 | `OVERDUE_DAYS`, `STRAY_DAYS`, `LOST_DAYS` | 3, 5, 10 | days | after the day due |
 | `ROAD_INFECTION_ROLLS` | 5 | rolls | |
 | `EMPTY_FOR_GOOD` | 10000 | years | |
-| `TALES_KEPT` | 12 | raids | |
+| `TALES_KEPT` | 12 | raids | whose fights can be watched |
+| `TALES_PINNED_MOST` | 24 | raids | kept besides; some 2.5 KB of a save each |
+| `TALE_LINES_MOST`, `TALE_LINES_FILL` | 10, 8 | lines | in `tale.ts` |
 
 Those of the reckoning are the app's and the core's (`src/core/reckoning.ts`, `src/app/trial-runner.ts`, `src/app/fight-runner.ts`):
 
@@ -405,6 +426,8 @@ Those of the fight are in `src/systems/sorties/fight.ts`.
 `test/unit/sorties/t1653-send.test.ts` and `t1653-far-map.test.ts`: the panel, the far map and the send screen in both modes; a raid is sent with the keys alone.
 
 `test/unit/sorties/t1646-places.test.ts`: every hall has a cave in reach, two halls on one world find the same places, a later wave moves none, a trader's talk makes a rumour and then more of it, a view holds nothing the hall was not told, a save keeps it all.
+
+`test/unit/sorties/t1651-tale.test.ts`: a tale has six to ten lines, the same each time and no two alike in a row, and says only what the fight holds; a record is packed and unpacked to the same; the thirteenth forgets the first, not one that is kept. `t1651-viewer.test.ts`: the hall is the same to a hash after its tale was watched, in both modes; a fight that no longer comes out as it did is not shown.
 
 `test/unit/sorties/t1649-cave-fight.test.ts`: a cave is the same ground every time and all of it can be reached, a sneak nobody hears strikes no blow, one that is heard meets them all, turning back saves lives, the takings and what is left add up. `test/unit/t1645-pocket.test.ts`: a fight is the same however it is worked out, and leaves no trace in the hall.
 

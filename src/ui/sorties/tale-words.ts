@@ -14,8 +14,8 @@ import { doingOf, type TaleShow, type Tone } from './tale-show';
 import { sortieDate, sortieTitle, type SortieWords } from './words';
 
 /** "It has happened: Our raid on Cinder Hole, 13 Summer, Year 4". */
-export function taleHead(ctx: SortieWords, sortie: SortieView): string {
-  const at = sortie.left ?? sortie.ordered;
+export function taleHead(ctx: SortieWords, sortie: SortieView, start: Tick | null): string {
+  const at = start ?? sortie.left ?? sortie.ordered;
   return ctx.strings.get('ui.tale.happened', { title: sortieTitle(ctx, sortie.order), date: sortieDate(ctx.strings, at), year: yearOf(at) });
 }
 
@@ -39,7 +39,6 @@ export function lineAt(lines: readonly TaleLine[], tick: number): number {
   return at;
 }
 
-const nameOf = (show: TaleShow, id: EntityId | undefined): string => (id === undefined ? '' : show.readers.entities.get(id, C.Creature)?.name ?? '');
 /** One's first name: beside a full one there is no room for another. */
 const short = (name: string): string => name.split(' ')[0] ?? name;
 
@@ -48,7 +47,7 @@ export function doingText(ctx: SortieWords, show: TaleShow, id: EntityId): { rea
   const { strings, registry } = ctx;
   const { doing, by } = doingOf(show, id);
   const body = show.readers.entities.get(id, C.Body);
-  const say = (key: string): string => strings.get(`ui.tale.doing.${key}`, { who: short(nameOf(show, by)), his: strings.get(show.readers.entities.get(id, C.Creature)?.sex === 1 ? 'ui.tale.her' : 'ui.tale.his') });
+  const say = (key: string): string => strings.get(`ui.tale.doing.${key}`, { who: by === undefined ? '' : short(show.nameOf(by)), his: strings.get(show.readers.entities.get(id, C.Creature)?.sex === 1 ? 'ui.tale.her' : 'ui.tale.his') });
   if (doing === 'dead' || doing === 'carried') return { text: say(doing), tone: doing === 'dead' ? 'bad' : 'alert' };
   if (doing === 'down') return { text: say(body?.parts.some((p) => p.wounds.some((w) => w.bleed > 0 && !w.bandaged)) === true ? 'bleeding' : 'down'), tone: 'bad' };
   const names = bodyPartNames(show.readers.entities, registry, id);
@@ -57,10 +56,10 @@ export function doingText(ctx: SortieWords, show: TaleShow, id: EntityId): { rea
   return { text: hurt.length === 1 ? strings.get('ui.tale.doing.hurt', { doing: say(doing), part: hurt[0] as string }) : strings.get('ui.tale.doing.hurts', { doing: say(doing), n: hurt.length }), tone: 'alert' };
 }
 
-/** "2 of 5 cave crawlers on their feet", one line a kind. */
+/** "2 of 5 cave crawlers left", one line a kind. */
 export function foesText(ctx: SortieWords, show: TaleShow): readonly string[] {
   const { registry, strings } = ctx;
-  return show.foes().map(({ species, of, up }) => strings.get('ui.tale.beasts_up', { n: up, of, beasts: speciesPlural(registry.table<{ id: string; name: string; plural?: string }>('creatures').byId(species)) }));
+  return show.foes().map(({ species, of, left }) => strings.get('ui.tale.beasts_left', { n: left, of, beasts: speciesPlural(registry.table<{ id: string; name: string; plural?: string }>('creatures').byId(species)) }));
 }
 
 /** What they have taken: all of it once the fight is over, before that whether anything has been. */
