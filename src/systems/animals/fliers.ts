@@ -45,7 +45,7 @@ import {
   SWOOPS_BEFORE_LEAVING,
   WANDER_TIMEOUT_TICKS,
 } from './constants';
-import { chunkCentre, edgeTile, isEdgeTile, isRestTime, movementClassOf, thinkInterval, tileOf, woundedToFlee, type BrainHost } from './brain';
+import { chunkCentre, edgeTile, isEdgeTile, isRestTime, movementClassOf, senseless, thinkInterval, tileOf, woundedToFlee, type BrainHost } from './brain';
 
 /** A creature of 22's `flier` class. */
 export function isFlier(host: Pick<BrainHost, 'entities'>, id: EntityId): boolean {
@@ -436,6 +436,7 @@ export function tickFlier(host: BrainHost, ctx: TickContext, id: EntityId): void
   const w = host.entities.get(id, C.Wild);
   if (w === undefined) return;
   dropIfDown(host, ctx, id);
+  if (senseless(host, id)) return;
   const due = w.state === 'attack' && w.swoopUntil !== undefined && ctx.tick >= w.swoopUntil;
   if (due || ctx.tick >= w.lastThinkTick + thinkInterval(host, id)) host.entities.add(id, C.Wild, thinkFlier(host, ctx, id, w));
   host.movement?.moveAlongPath(id, ctx);

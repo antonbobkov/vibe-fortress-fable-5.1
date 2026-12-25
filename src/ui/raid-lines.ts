@@ -531,12 +531,14 @@ export function raidEndedText(strings: Strings, registry: Registry, readers: Rea
   const party = readers.of<ThreatsReader>('18').party(partyId);
   if (party === undefined) return null;
   const said = (key: string, params: Readonly<Record<string, string | number>> = {}): Said => ({ key, text: strings.get(key, params) });
-  if (party.purpose === 'thief') return outcome === 'looted' ? null : said('announce.raid_ended.thief');
+  // One its party left lying senseless has neither fled nor fallen (18 § Party AI, Left behind).
+  const down = party.members.filter((m) => readers.entities.alive(m) && (readers.entities.get(m, C.Creature)?.cagedIn ?? 0) === 0 && readers.entities.get(m, C.Hostile)?.leftBehind !== undefined).length;
+  if (party.purpose === 'thief') return outcome === 'looted' ? null : said(down > 0 ? 'announce.raid_ended.thief_down' : 'announce.raid_ended.thief');
   const total = party.members.length;
   const fled = Math.min(total, party.despawnedCount ?? 0);
-  // A member still on the map when its party ended is in a cage (18 § Party AI): caught, not fled or fallen.
+  // A member in a cage when its party ended (18 § Party AI) is caught, not fled or fallen.
   const caught = party.members.filter((m) => readers.entities.alive(m) && (readers.entities.get(m, C.Creature)?.cagedIn ?? 0) !== 0).length;
-  const fell = Math.max(0, total - fled - caught);
+  const fell = Math.max(0, total - fled - caught - down);
   const goods = party.escapedLootCount ?? 0;
   const raiders = (n: number): string => strings.get(n === 1 ? 'announce.raid_ended.raider' : 'announce.raid_ended.raiders', { n });
   const parts: string[] = [];
@@ -550,6 +552,7 @@ export function raidEndedText(strings: Strings, registry: Registry, readers: Rea
     else parts.push(strings.get(parts.length === 0 ? 'announce.raid_ended.fell_first' : 'announce.raid_ended.fell', { n: fell, who: raiders(fell) }));
   }
   if (caught > 0) parts.push(strings.get(parts.length === 0 ? 'announce.raid_ended.caught_first' : 'announce.raid_ended.caught', { n: caught, who: raiders(caught) }));
+  if (down > 0) parts.push(strings.get(parts.length === 0 ? 'announce.raid_ended.down_first' : 'announce.raid_ended.down', { n: down, who: raiders(down) }));
   const key = `announce.raid_ended.${outcome}`;
   if (parts.length === 0 || !strings.has(key)) return null;
   return said(key, { party: partyWords(strings, registry, party), counts: parts.join(', ') });

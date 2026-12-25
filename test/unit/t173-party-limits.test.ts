@@ -140,13 +140,13 @@ describe('T-173 hostile parties leave empty goals and bound a stalled retreat', 
     partyThink(partyId, party, { ...ctx, tick: 2400 });
     expect(party.state).toBe('gone');
   });
-  it('includes unconscious surviving members in the retreat deadline', () => {
+  it('ends at the retreat deadline and leaves an unconscious member behind (T-1604)', () => {
     const { w, party, partyId, member, ctx } = setup();
     party.state = 'retreat';
     party.outcome = 'repelled';
     w.game.world.entities.get(member, C.Body)!.conscious = false;
     partyThink(partyId, party, { ...ctx, tick: 2 * TICKS_PER_DAY });
-    expect(w.game.world.entities.alive(member)).toBe(false);
+    expect(w.game.world.entities.alive(member)).toBe(true);
     expect(party.state).toBe('gone');
     expect(party.outcome).toBe('repelled');
   });

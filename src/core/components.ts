@@ -852,6 +852,11 @@ export interface Hostile {
   moraleLoss?: number;
   /** 18 § Morale, Nerve: this raider has lost its nerve and runs for its edge; absent: no. */
   nerveLost?: boolean;
+  /**
+   * 18 § Party AI, Left behind: its party went home while it lay senseless. The last tick it lay so, from which its
+   * own time to leave the map runs. Absent: no.
+   */
+  leftBehind?: Tick;
   /** Stable exit and progress clock for the current retreat; absent in older saves. */
   retreat?: { stateSince: Tick; goalTile: TileIndex; bestDistance: number; progressSince: Tick };
   /** 18 § Siege breakers, the rockgnaw (T-825): the tick it slipped its chain; it is nobody's now (`partyId` 0). Absent: chained, or not a rockgnaw. */
