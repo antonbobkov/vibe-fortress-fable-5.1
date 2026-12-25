@@ -7,6 +7,7 @@ import { checkInvariants } from '../scenarios/invariants';
 import {
   buildWorld,
   winterWorld,
+  WINTER_COMMANDS,
   validTarget,
   pools,
   FIELDS,
@@ -29,7 +30,7 @@ describe('T-176 command fuzz', () => {
       accepted = 0,
       saves = 0;
     for (const type of COMMAND_TYPES) {
-      const base = type === 'AnswerMidwinter' ? winter : hall;
+      const base = WINTER_COMMANDS.includes(type) ? winter : hall;
       let game = roundTrip(base).game;
       expect(game.hash()).toBe(base.hash());
       const p = pools(game);

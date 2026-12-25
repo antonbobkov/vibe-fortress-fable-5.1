@@ -58,3 +58,42 @@ export const KEY_PROFESSIONS = [
 /** `21` § Evaluation: what word of a great midwinter feast adds to the spring's chance of a wave, permille, and to its size (*unmeasured*). */
 export const FEAST_WORD_PERMILLE = 200;
 export const FEAST_WORD_SIZE = 2;
+
+/** `21` § The traveller snowed in: the first winter one may come (year 1 is the first), and the years from one to the next at the least: one winter in three. */
+export const TRAVELLER_FIRST_YEAR = 2;
+export const TRAVELLER_REST_YEARS = 3;
+/** The chance of one in a winter that may have one, permille (*unmeasured*). */
+export const TRAVELLER_PERMILLE = 500;
+/** The day of winter from which the first snowfall brings them, drawn, and the last on which it still does. */
+export const TRAVELLER_DAY_MIN = 2;
+export const TRAVELLER_DAY_MAX = 10;
+export const TRAVELLER_LAST_DAY = 16;
+/** Hours they wait at the door for an answer. */
+export const TRAVELLER_WAIT_HOURS = 24;
+/** The hour the hall sits down and they with it. */
+export const TRAVELLER_SUPPER_HOUR = 19;
+/** What they take of an evening; one who drinks for two takes twice the drink (*unmeasured*). */
+export const TRAVELLER_MEALS = 1;
+export const TRAVELLER_DRINKS = 1;
+/** Evenings running with nothing on the table after which they go on. */
+export const TRAVELLER_HUNGRY_DAYS = 3;
+/** Evenings after which a flaw is told of. */
+export const TRAVELLER_FLAW_DAYS = 4;
+export const TRAVELLER_FLAW_PERMILLE = 250;
+/** Their level in their trade, and what an evening of it teaches the best of the hall below it (*unmeasured*). */
+export const TRAVELLER_SKILL_MIN = 7;
+export const TRAVELLER_SKILL_MAX = 10;
+export const TRAVELLER_TEACH_XP = 20;
+/** Days a leave may take; after them they are gone, unless they lie unconscious. */
+export const TRAVELLER_LEAVE_DAYS = 3;
+/** The chance that one turned away gets home, permille. */
+export const TRAVELLER_HOME_PERMILLE = 700;
+/** The peoples they may be of, by weight. */
+export const TRAVELLER_CIVS = [['mountainhome', 2], ['hillfolk', 1], ['wildwood', 1]] as const;
+/** What they pay with in spring, by weight; only one of the Mountainhome, a dwarf, may stay. */
+export const TRAVELLER_PAYS = [['tale', 1], ['mark', 1]] as const;
+export const TRAVELLER_DWARF_PAYS = [['stay', 2], ['tale', 1], ['mark', 1]] as const;
+/** Why they were on the road, by what they will pay with: a hint for who reads it. */
+export const TRAVELLER_WHYS = { tale: ['songs', 'wedding', 'bet'], mark: ['map', 'hills', 'surveyor'], stay: ['hall', 'home', 'road'] } as const;
+/** § Tuning: the tiles of the hearth hall nearest the hearth they sit on, a different one each day. */
+export const TRAVELLER_SEATS = 6;

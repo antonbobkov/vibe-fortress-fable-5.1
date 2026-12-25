@@ -289,6 +289,41 @@ are slow the morning after.
 - How it would go is in the good colour for one to remember, in the bad one for a poor one. The winter after a great one says that another so soon is only a good evening.
 - After `[y]` the page stays, goes on counting, and offers `[x] Call it off`. After `[x]` the list comes back; the line still opens the page, and `[y]` still calls it.
 
+### The traveller
+
+While somebody snowed in is at the door or by the hearth (21 § The traveller snowed in) the Dwarves tab has a line under the feast's, in the value colour until it is answered and dim after, and a click on it, `[h]`, or the knock's line in the log opens their page: `A stranger stands at the door in the snow: Meg, a brewer of the Hillfolk. Your answer: [h].`, `Meg, a brewer of the Hillfolk, has a place by the hearth [h].`
+
+The page takes the panel's place as the feast's does:
+
+```
+A stranger at the door
+Meg, a brewer of the Hillfolk.
+Their map has a road here. It is a
+good map otherwise.
+They wait 24 hours more. No answer is
+a no.
+──────────────────────────────────────
+Till spring, in 22 days, they take:
+√ 22 meals                    have 57
+√ 22 drinks                   have 57
+They do no work, but of an evening
+they teach Orm Ashbrow what they know
+of brewing.
+After three evenings running with no
+food for them they go on.
+──────────────────────────────────────
+They have no money. In spring they pay
+with a tale or a mark on your map.
+[y] Let them in
+[x] Turn them away  costs nothing
+[Esc] Back
+```
+
+- What they may pay with is what one of their people may: `themselves, and stay` only of the Mountainhome. Which it will be is not said.
+- Of the second and later ones a dim line tells what is said of this hall on the road, if the last one had anything to say.
+- For a guest the title is `The guest by the hearth`, the counts go on, a flaw has a line once it is noticed, and `[x] Send them on` is the one answer.
+- The All tab gives a traveller the fact `Guest`.
+
 ## Jobs (j)
 
 ```

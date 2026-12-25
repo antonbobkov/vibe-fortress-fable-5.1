@@ -96,6 +96,7 @@ export const COMMAND_TYPES = [
   'SetBearer',
   'AnswerInspiration',
   'AnswerMidwinter',
+  'AnswerTraveller',
 ] as const;
 
 export type CommandType = (typeof COMMAND_TYPES)[number];
@@ -218,6 +219,7 @@ export const COMMAND_OWNERS: Readonly<Record<CommandType, string>> = Object.free
   SetBearer: '16',
   AnswerInspiration: '10',
   AnswerMidwinter: '10',
+  AnswerTraveller: '21',
 });
 
 /** The documented field list of each command. */
@@ -314,6 +316,7 @@ export const COMMAND_FIELDS: Readonly<Record<CommandType, string>> = Object.free
   SetBearer: "itemId, dwarfId (0: nobody)",
   AnswerInspiration: "inspirationId, answer",
   AnswerMidwinter: "answer",
+  AnswerTraveller: "answer",
 });
 
 /** The fixed rejection reasons of command-catalog.md § Rejection reasons. */
@@ -376,6 +379,7 @@ export const REJECT_REASONS = [
   'borne',
   'no_inspiration',
   'no_feast',
+  'no_traveller',
   'already_held',
   'already_deferred',
 ] as const;

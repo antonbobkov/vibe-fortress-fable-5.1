@@ -13,6 +13,7 @@ import type { JobsReader } from '@systems/jobs';
 import { STANDING_ORDERS } from '@systems/jobs/constants';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { DwarvesSystem } from '@systems/dwarves';
+import type { ImmigrationSystem } from '@systems/immigration';
 import type { ItemsReader, ItemsSystem } from '@systems/items';
 import type { TerrainSystem } from '@systems/terrain';
 import type { TradeReader } from '@systems/trade';
@@ -88,11 +89,16 @@ const previouslyUnaccepted = [
   'AnswerInspiration',
 ] as const;
 
-/** A small hall in the first winter with its midwinter feast on offer: the one command that a season allows (T-1584). */
+/** The commands that only a winter allows. */
+const WINTER_COMMANDS: readonly string[] = ['AnswerMidwinter', 'AnswerTraveller'];
+
+/** A small hall in the first winter with its midwinter feast on offer (T-1584) and a traveller at the door (21 § The traveller snowed in). */
 function winterWorld(): TestWorld {
   const w = new TestWorld({ seed: 'command-winter', world: 'flat-test', embark: 'none', startTick: 88 * TICKS_PER_DAY });
   w.spawnDwarf({ at: w.index(20, 20, 32) });
   (w.game.world.scheduler.byId('10') as DwarvesSystem).midwinter.restore({ year: 1, state: 'offered' });
+  const id = w.spawnCreature('human', w.index(22, 20, 32), 'trader:hillfolk');
+  (w.game.world.scheduler.byId('21') as ImmigrationSystem).traveller.restore({ year: 1, phase: 'door', id, name: 'Wat', civ: 'hillfolk', sex: 0, skill: 'brewing', level: 8, why: 'songs', pay: 'tale', until: w.tick + TICKS_PER_DAY });
   return w;
 }
 
@@ -206,6 +212,7 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
     case 'ReturnGraveGood':
       return { type, itemId: e.with(C.Item).find((id) => e.get(id, C.Item)?.graveOf !== undefined) };
     case 'AnswerMidwinter':
+    case 'AnswerTraveller':
       return { type, answer: 'yes' };
     case 'AnswerInspiration':
       return { type, inspirationId: 1, answer: 'yes' };
@@ -293,7 +300,7 @@ const FIELDS: Record<string, string[]> = {
   '17': ['zoneId', 'wants'],
   '19': ['trapId', 'mode', 'leverId'],
   '20': ['itemIds', 'depotId', 'give', 'take', 'civ', 'entries'],
-  '21': ['n'],
+  '21': ['n', 'answer'],
   core: ['name'],
 };
 /** The documented fields of each command, so the single-field sweep starts from the right shape. */
@@ -326,6 +333,7 @@ const OWN: Record<string, string[]> = {
   RenameDwarf: ['dwarfId', 'name'],
   SetSchedule: ['dwarfId', 'sleepStartHour'],
   AnswerInspiration: ['inspirationId', 'answer'],
+  AnswerTraveller: ['answer'],
   AddWorkOrder: ['workshopId', 'order'],
   EditWorkOrder: ['workshopId', 'index', 'patch'],
   RemoveWorkOrder: ['workshopId', 'index'],
@@ -1286,7 +1294,7 @@ function show(v: unknown): string {
 }
 
 export {
-  buildWorld, winterWorld,
+  buildWorld, winterWorld, WINTER_COMMANDS,
   validTarget,
   pools,
   FIELDS,

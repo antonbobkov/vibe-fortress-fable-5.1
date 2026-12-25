@@ -1,3 +1,5 @@
+import type { TravellerView } from './traveller';
+
 export interface ImmigrationReader {
   cap(): number;
   wavesSoFar(): number;
@@ -13,6 +15,8 @@ export interface ImmigrationReader {
   wealthBar(): WealthBar;
   /** The wealth and the bar at the last skip when it was for wealth; null otherwise, and for an older save. */
   lastSkipWealth(): WealthBar | null;
+  /** § The traveller snowed in: who is at the door, by the hearth or on their way out; null for nobody. */
+  traveller(): TravellerView | null;
 }
 
 export interface WealthBar {

@@ -5,6 +5,7 @@ import { roundTrip } from '@app/game-save';
 import {
   buildWorld,
   winterWorld,
+  WINTER_COMMANDS,
   validTarget,
   pools,
   OWN,
@@ -20,7 +21,7 @@ describe('T-184 paused command catalog continuation', () => {
     const [hall, winter] = [buildWorld().game, winterWorld().game];
     const accepted = new Set<string>();
     for (const type of COMMAND_TYPES) {
-      const base = type === 'AnswerMidwinter' ? winter : hall;
+      const base = WINTER_COMMANDS.includes(type) ? winter : hall;
       let game = roundTrip(base).game;
       const target = validTarget(game, type);
       const p = pools(game);

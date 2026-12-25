@@ -272,7 +272,14 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CaravanLeaving` | `civ, partyId, depotId[, reason]` | 20 | ui (an alert: a caravan nothing was traded with leaves tomorrow; with `reason: waiting`, a caravan still waiting at the edge for a depot gives up tomorrow; with `reason: raiders`, one with no guards packs up before raiders at its depot) |
 | `DepotGoodsReturned` | `depotId, count` | 20 | ui (a note: a caravan's departure took the goods left at a depot back to stock) |
 | `ReputationChanged` | `civ, delta, reason` | 20 | 21 (Mountainhome), ui |
-| `ImmigrantsArrived` | `ids[], count, children, guaranteed[, feast]` | 21 | 11, 12 (the bringing check), 15, ui |
+| `ImmigrantsArrived` | `ids[], count, children, guaranteed[, feast, traveller]` | 21 | 11, 12 (the bringing check), 15, ui |
+| `TravellerOffered` | `id, name, civ, skill, tile, hours` | 21 (on `HourPassed`, in the snow of one winter in three at most: who stands at the door, and how long) | ui |
+| `TravellerLetIn` | `id, name, civ` | 21 (on `AnswerTraveller`, a yes) | ui |
+| `TravellerFlaw` | `id, name, flaw` | 21 (at supper on `TRAVELLER_FLAW_DAYS`: `flaw` is `thirsty` or `same_tale`) | 15, ui |
+| `TravellerPaid` | `id, name, civ, ate, drank, pay[, what, of, n, tile]` | 21 (at the first quiet supper of spring: `pay` is `tale` (`what` `artifact`, `vault`, `beast` or `road`), `mark` (`what` `vault` or `vein`, at `tile`) or `stay`; `of` names it, `n` is a depth in levels or a season) | 15, ui |
+| `TravellerLeft` | `id, name, civ, reason` | 21 (`reason` is `refused`, `unanswered`, `sent` or `hungry`) | ui |
+| `TravellerWord` | `name, civ, fate, refused` | 21 (on `DayPassed`, in the spring after a `TravellerLeft`: `fate` is `home` or `snow`) | ui |
+| `TravellerDied` | `id, name, civ, guest` | 21 (on their `CreatureDied`; `guest` when they had sat at the hearth) | 15, ui |
 | `ImmigrationSkipped` | `reason[, wealth, need, spirit]` | 21 | ui (`wealth` and `need`, the fortress's wealth and the bar, with reason `wealth`; `spirit`, the hall spirit rounded down, with reason `spirit`) |
 | `EntitiesMoved` | `moves: [id, from, to][]` | core movement helper | 03, 04, 18, 19 |
 | `Fell` | `id, levels, landedOn` | core movement helper; 18 (a raider on a ladder pushed down, 18 § Siege breakers, ladders; no `landedOn`) | 17 |

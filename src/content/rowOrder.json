@@ -3934,5 +3934,17 @@
   {
     "table": "whims",
     "id": "whim_smooth_room"
+  },
+  {
+    "table": "thoughts",
+    "id": "traveller_tale"
+  },
+  {
+    "table": "thoughts",
+    "id": "traveller_same_tale"
+  },
+  {
+    "table": "thoughts",
+    "id": "traveller_died"
   }
 ]

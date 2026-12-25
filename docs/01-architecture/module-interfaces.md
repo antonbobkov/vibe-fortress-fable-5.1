@@ -161,7 +161,7 @@ Command ownership by system (the full list is `04-implementation/command-catalog
 | 18 threats | none |
 | 19 defense | `PullLever`, `SetTrapMode` |
 | 20 trade | `MoveToDepot`, `RemoveFromDepot`, `TradeOpen`, `TradeOffer`, `TradeCancel`, `SetRequests` |
-| 21 immigration | `SetPopulationCap` |
+| 21 immigration | `SetPopulationCap`, `AnswerTraveller` |
 | core | `RenameFortress` |
 | app | `Save`, `Load`, `RetireFortress`, `SetSpeed`, `SetSetting` and the embark-session commands of 02 (not simulation commands; handled by the app) |
 

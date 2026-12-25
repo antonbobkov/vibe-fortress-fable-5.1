@@ -992,3 +992,6 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | midwinter_poor |
 | jobTypes | cut_name |
 | whims | whim_smooth_room |
+| thoughts | traveller_tale |
+| thoughts | traveller_same_tale |
+| thoughts | traveller_died |

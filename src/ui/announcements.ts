@@ -45,6 +45,8 @@ import { grassOutlook, overGrazed, pastureFeed, sparePasture } from './pasture';
 import { fishingTrouble } from './fishing';
 import { inspirationParams } from './inspiration';
 import { midwinterLacks, midwinterOf } from './panels/units-midwinter';
+import { travellerParams } from './panels/units-traveller';
+import { hasOwnName } from './creature-name';
 import { habitParams } from './habits';
 import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
@@ -98,6 +100,8 @@ export interface LogLine {
   idea?: number;
   /** The line is the offer of a midwinter feast: while it may be answered the line opens it (10 § The midwinter feast). Saved with the line. */
   feast?: true;
+  /** The line is the knock of a traveller, by their id: while they are here it opens their page (21 § The traveller snowed in). Saved with the line. */
+  traveller?: EntityId;
 }
 
 /** A line's words and the string key they were filled from (T-725). */
@@ -324,7 +328,7 @@ export class AnnouncementLog {
       const creature = readers.entities.get(deadId, C.Creature);
       const rawName = typeof e['name'] === 'string' && e['name'].length > 0 ? e['name'] : creature?.name;
       const speciesIdx = typeof e['species'] === 'number' ? e['species'] : creature?.species;
-      const trader = this.traderWords(e['faction'] ?? creature?.faction, speciesIdx, Array.isArray(e['wornItems']) ? e['wornItems'].length > 0 : readers.entities.has(deadId, C.Equipment));
+      const trader = this.traderWords(e['faction'] ?? creature?.faction, speciesIdx, Array.isArray(e['wornItems']) ? e['wornItems'].length > 0 : readers.entities.has(deadId, C.Equipment), rawName);
       if (trader !== null && event.type === 'CreatureDied') this.tradersFallen.set(deadId, trader);
       const formatted = trader ?? this.formatCreatureName(rawName, speciesIdx);
       out['name'] = formatted;
@@ -490,6 +494,8 @@ export class AnnouncementLog {
       out['lacks'] = feast === null ? '' : midwinterLacks(this.strings, feast);
     }
     if (event.type === 'MidwinterFeast') out['short'] = e['short'] === '' ? '' : this.strings.get(`announce.midwinter.short.${String(e['short'])}`);
+    // 21 § The traveller snowed in: who they are, and what they paid with.
+    if (/^Traveller/.test(event.type)) Object.assign(out, travellerParams({ readers, registry: this.registry, strings: this.strings }, e));
     // 10 § Titles: a title reads by its name ("is now the Thane"); the line of a title taken away names who held it.
     if (event.type === 'TitleAssigned' && typeof e['title'] === 'string' && this.strings.has(`ui.title.${e['title']}`)) out['title'] = this.strings.get(`ui.title.${e['title']}`);
     const skill = e['skill'];
@@ -794,9 +800,9 @@ export class AnnouncementLog {
     return names.length === 1 ? 'announce.immigrant_named' : 'announce.immigrants_named';
   }
 
-  /** 10 § The midwinter feast: the dead it drank to first; 21 § Evaluation: a wave that word of one brought. */
+  /** 10 § The midwinter feast: the dead it drank to first; 21 § Evaluation: a wave that word of one brought, or a traveller who stays. */
   private feastTail(fields: Record<string, unknown>, type: string): string | null {
-    if (type === 'ImmigrantsArrived') return fields['feast'] === true ? this.strings.get('announce.immigrants_feast') : null;
+    if (type === 'ImmigrantsArrived') return fields['feast'] === true ? this.strings.get('announce.immigrants_feast') : fields['traveller'] === true ? this.strings.get('announce.immigrants_traveller') : null;
     const names = type === 'MidwinterFeast' ? stringsOf(fields['names']) : [];
     if (names.length === 0) return null;
     const told = names.slice(-NAMES_READ).reverse();
@@ -807,7 +813,9 @@ export class AnnouncementLog {
    * One of a caravan's people, which have no names: "a Mountainhome guard", "a Hillfolk merchant", so that a dwarf of
    * theirs that falls is not taken for one of ours. Null for anybody else, and for their pack animals.
    */
-  private traderWords(faction: unknown, species: unknown, armed: boolean): string | null {
+  private traderWords(faction: unknown, species: unknown, armed: boolean, name?: string): string | null {
+    // 21 § The traveller snowed in: who has a name goes by it.
+    if (typeof species === 'number' && hasOwnName(this.registry, { name: name ?? '', species })) return null;
     const civ = typeof faction === 'string' && faction.startsWith('trader:') ? faction.slice('trader:'.length) : '';
     const row = this.registry.table<{ id: string; merchantSpecies?: string }>('civilizations').byId(civ);
     if (row === undefined || typeof species !== 'number' || this.registry.table<{ id: string }>('creatures').byIndex(species)?.id !== row.merchantSpecies) return null;
@@ -817,7 +825,7 @@ export class AnnouncementLog {
   /** The same for one on the map. */
   private traderOf(readers: ReaderSet, id: EntityId): string | null {
     const c = readers.entities.get(id, C.Creature);
-    return c === undefined ? null : this.traderWords(c.faction, c.species, readers.entities.has(id, C.Equipment));
+    return c === undefined ? null : this.traderWords(c.faction, c.species, readers.entities.has(id, C.Equipment), c.name);
   }
 
   private formatCreatureName(name: string | undefined, speciesIndex: number | undefined): string {
@@ -846,6 +854,7 @@ export class AnnouncementLog {
     const idea = (event as unknown as Record<string, unknown>)['inspirationId'];
     if (typeof idea === 'number' && event.type !== 'ArtifactMade') line.idea = idea;
     if (event.type === 'MidwinterOffered') line.feast = true;
+    if (event.type === 'TravellerOffered') line.traveller = event['id'] as EntityId;
     return line.focus === done.focus ? done : { ...done, focus: line.focus };
   }
 

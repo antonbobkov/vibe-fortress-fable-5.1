@@ -72,6 +72,14 @@ Meal names are "{ingredient} {dish}" with `dish` by meal tier: easy → stew, ma
 
 The Hearthguard, The Deep Wardens, The Iron Line, The Ember Watch, The Gate Axes, The Cold Bolts, The Stone Shields, The Raven Company. The player renames freely.
 
+## Traveller names
+
+The traveller snowed in (21 § The traveller snowed in) has a name of their own people: one of the Mountainhome is named as a dwarf is; the others have one name, for either sex.
+
+**Hillfolk (24):** Wat, Hob Miller, Tib, Perkin, Maud, Joan Reeve, Alder, Hodge, Cissy, Nan Carter, Dickon, Agnes, Rafe, Marjory, Tam Shepherd, Bet, Piers, Lettice, Gib, Ansel, Meg, Jankin, Sib, Wilkin.
+
+**Wildwood (24):** Ilvane, Sorrel, Thessaly, Lirien, Faelan, Quill, Miravel, Ashlin, Oriel, Vesper, Caladh, Nimue, Tansy, Elowen, Ferren, Ysolde, Larkin, Sedge, Aveline, Rush, Corvin, Willow, Hazel, Isen.
+
 ## Caravan and hostile names
 
 Traders and hostiles are unnamed ("a Hillfolk merchant", "a goblin captain"). A goblin captain who survives a raid and returns in a later one is named on the second appearance from the hall-name lists with a goblin prefix (Gnash, Sneer, Rat, Grub, Mire, Skulk) and shown as "Gnashvein the captain, returned"; the legend records them.

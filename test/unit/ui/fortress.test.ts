@@ -484,6 +484,13 @@ describe('T-M1-14 announcements', () => {
       MidwinterOffered: 'alert',
       MidwinterPutOff: 'note',
       MidwinterFeast: 'note',
+      TravellerOffered: 'alert',
+      TravellerLetIn: 'note',
+      TravellerFlaw: 'note',
+      TravellerPaid: 'alert',
+      TravellerLeft: 'note',
+      TravellerWord: 'note',
+      TravellerDied: 'note',
       // T-469: 25 § Registrations (a mishap's line per kind, the last an alert; the first runecaster).
       Mishap: 'alert',
       FirstRunecaster: 'note',

@@ -48,8 +48,10 @@ import { INSPIRE_MIN_LEVEL, LINGERERS_MAX } from '@systems/dwarves/constants';
 import { ideaOf, inspiredJobText } from '../inspiration';
 import { drawIdeaPage, ideasInOrder, layoutSection } from './units-ideas';
 import { drawMidwinterPage, midwinterLine, midwinterOf } from './units-midwinter';
+import { drawTravellerPage, travellerAsked, travellerLine } from './units-traveller';
 import { accel, confirmThen, type PanelContext } from './context';
 import { nightsOf, type MidwinterView } from '@systems/dwarves';
+import type { TravellerView } from '@systems/immigration';
 import { isWeaponSkill, TRIAL_PREFIX } from '@systems/workshops';
 import { allCreatures, creatureFact, creatureGlyph, isWounded, kindCounts, CREATURE_KINDS, type CreatureKind, type CreatureRow } from './units-all';
 
@@ -372,8 +374,8 @@ export class UnitsPanel {
   ideas: { selected: number } | null = null;
   /** The idea whose page stands in the panel's place, by its number. */
   idea: number | null = null;
-  /** The page of the midwinter feast stands in the panel's place (10 § The midwinter feast). */
-  feast = false;
+  /** A winter's page stands in the panel's place: the midwinter feast's (10), or the traveller's (21 § The traveller snowed in). */
+  page: 'feast' | 'traveller' | null = null;
   /** T-678: `[1]` the dwarves, `[2]` every creature the map draws. Kept while the fortress is open, not saved. */
   tab: 0 | 1 = 0;
   /** `[g]` on the All tab: the one kind shown, or null for all. */
@@ -626,26 +628,47 @@ export class UnitsPanel {
 
   /** `[f]`, a click on its line, or its log line: the midwinter feast's page, while it may be answered. */
   openFeast(): void {
+    this.openPage('feast');
+  }
+
+  /** `[h]`, a click on their line, or the log line of the knock: the traveller's page. */
+  openTraveller(): void {
+    this.openPage('traveller');
+  }
+
+  private openPage(page: 'feast' | 'traveller'): void {
     this.openIdea(0);
     this.idea = null;
-    this.feast = true;
+    this.page = page;
+  }
+
+  /** The traveller whose page is open: at the door, or a guest. */
+  openedTraveller(ctx: Pick<PanelContext, 'readers'>): TravellerView | null {
+    return this.page === 'traveller' ? travellerAsked(ctx.readers) : null;
+  }
+
+  /** Let in, or turned away or sent on. A yes stays on the page. */
+  answerTraveller(ctx: PanelContext, answer: 'yes' | 'no', who: TravellerView): void {
+    ctx.submit({ type: 'AnswerTraveller', answer });
+    ctx.notice?.(ctx.strings.get(`ui.traveller.said.${answer}`, { name: who.name }));
+    if (answer === 'no') this.page = null;
   }
 
   /** The feast whose page is open. */
   openedFeast(ctx: Pick<PanelContext, 'readers'>): MidwinterView | null {
-    return this.feast ? midwinterOf(ctx.readers) : null;
+    return this.page === 'feast' ? midwinterOf(ctx.readers) : null;
   }
 
   /** The answer to the feast. A yes stays on the page, which goes on counting. */
   answerFeast(ctx: PanelContext, answer: 'yes' | 'no'): void {
     ctx.submit({ type: 'AnswerMidwinter', answer });
     ctx.notice?.(ctx.strings.get(`ui.midwinter.said.${answer}`));
-    if (answer === 'no') this.feast = false;
+    if (answer === 'no') this.page = null;
   }
 
   /** `Esc` or `Backspace`: from the page to the list, from the section to the dwarves; false with neither. */
   leaveIdeas(): boolean {
-    if (this.feast) { this.feast = false; return true; }
+    if (this.page !== null) { this.page = null; return true; }
     if (this.idea === null && this.ideas === null) return false;
     if (this.idea !== null) this.idea = null;
     else this.ideas = null;
@@ -654,7 +677,7 @@ export class UnitsPanel {
 
   /** The panel closes or opens anew: it shows the dwarves. */
   resetIdeas(): void {
-    this.feast = false;
+    this.page = null;
     this.idea = null;
     this.ideas = null;
   }
@@ -715,12 +738,25 @@ export class UnitsPanel {
     if (feast !== null) {
       if (letter === 'y') { if (feast.state !== 'called') this.answerFeast(ctx, 'yes'); }
       else if (letter === 'x') { if (feast.state !== 'declined') this.answerFeast(ctx, 'no'); }
-      else if (k === 'Backspace' || letter === 'f') this.feast = false;
+      else if (k === 'Backspace' || letter === 'f') this.page = null;
+      else if (k === '1' || k === '2') { this.resetIdeas(); this.setTab(k === '1' ? 0 : 1); }
+      else return TABLE_KEYS.includes(letter === '' ? k : letter) || LIST_KEYS.includes(k);
+      return true;
+    }
+    const traveller = this.openedTraveller(ctx);
+    if (traveller !== null) {
+      if (letter === 'y') { if (traveller.phase === 'door') this.answerTraveller(ctx, 'yes', traveller); }
+      else if (letter === 'x') this.answerTraveller(ctx, 'no', traveller);
+      else if (k === 'Backspace' || letter === 'h') this.page = null;
       else if (k === '1' || k === '2') { this.resetIdeas(); this.setTab(k === '1' ? 0 : 1); }
       else return TABLE_KEYS.includes(letter === '' ? k : letter) || LIST_KEYS.includes(k);
       return true;
     }
     if (this.openedIdea(ctx) !== undefined) return this.pageKey(ctx, k, letter);
+    if (letter === 'h' && travellerAsked(ctx.readers) !== null) {
+      this.openTraveller();
+      return true;
+    }
     if (letter === 'f' && midwinterOf(ctx.readers) !== null) {
       this.openFeast();
       return true;
@@ -978,7 +1014,13 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     drawMidwinterPage(s, whole, ctx, feastPage, { yes: () => panel.answerFeast(ctx, 'yes'), no: () => panel.answerFeast(ctx, 'no'), back: () => { panel.leaveIdeas(); } });
     return;
   }
-  panel.feast = false;
+  // 21 § The traveller snowed in: their page, while they are at the door or by the hearth.
+  const caller = panel.openedTraveller(ctx);
+  if (caller !== null) {
+    drawTravellerPage(s, whole, ctx, caller, { yes: () => panel.answerTraveller(ctx, 'yes', caller), no: () => panel.answerTraveller(ctx, 'no', caller), back: () => { panel.leaveIdeas(); } });
+    return;
+  }
+  panel.page = null;
   // T-678: `[1] Dwarves (80)  [2] All (134)`, each a button. Graphics mode: each tab its icon, a
   // cell apart, as long as the row fits the panel to its edge; otherwise as glyph mode draws them.
   const items = [
@@ -1003,7 +1045,10 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   // 10 § The midwinter feast: its line under the Thane's, a click opens its page.
   const feast = midwinterOf(ctx.readers);
   const feastRows = feast === null ? [] : wrapText(midwinterLine(ctx, feast), rect.cols - 2, WHIM_ROWS);
-  const top = whimRows.length + feastRows.length;
+  // 21 § The traveller snowed in: the same for them.
+  const traveller = travellerAsked(ctx.readers);
+  const travellerRows = traveller === null ? [] : wrapText(travellerLine(ctx, traveller), rect.cols - 2, WHIM_ROWS);
+  const top = whimRows.length + feastRows.length + travellerRows.length;
   // 10 § Inspiration: the ideas of the inspired, under the dwarves; nothing without one.
   const ideas = panel.ideaRows(ctx);
   if (ideas.length === 0) panel.ideas = null;
@@ -1021,6 +1066,11 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     const row = rect.row + 1 + whimRows.length + k;
     label(s, rect.col + 1, row, text, { fg: feast?.state === 'offered' ? t.value : t.dim, width: rect.cols - 2 });
     s.hit({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, () => panel.openFeast());
+  });
+  travellerRows.forEach((text, k) => {
+    const row = rect.row + 1 + whimRows.length + feastRows.length + k;
+    label(s, rect.col + 1, row, text, { fg: traveller?.phase === 'door' ? t.value : t.dim, width: rect.cols - 2 });
+    s.hit({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, () => panel.openTraveller());
   });
   // 10 § The lingering: the dead who have not left, under the dwarves; no row is taken while none has.
   const lingerers = dwarves?.lingerers?.() ?? [];

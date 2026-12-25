@@ -23,10 +23,15 @@ export interface OpenHall {
   readonly doorId: EntityId;
   /** It is to be locked, and somebody in its doorway keeps it open. */
   readonly held: boolean;
+  /** On a quiet day (`calm`): the first tile past it that a roof covers, clear of the door. */
+  readonly inside?: TileIndex;
 }
 
-/** A way in with the alert's doors shut, or null: the hall is shut, its hearth stands under the open sky, or it has none. */
-export function findOpenHall(readers: ReaderSetLike, world: { readonly map: Map3D; readonly entities: EntityStore }, edge: Edge, tick: number): OpenHall | null {
+/**
+ * A way in with the alert's doors shut, or null: the hall is shut, its hearth stands under the open sky, or it has none.
+ * `calm`: as the doors stand on a quiet day, those that lock on alert open (21 § The traveller snowed in).
+ */
+export function findOpenHall(readers: ReaderSetLike, world: { readonly map: Map3D; readonly entities: EntityStore }, edge: Edge, tick: number, calm = false): OpenHall | null {
   if (!readers.has('14') || !readers.has('pathing')) return null;
   const { map } = world;
   const { pathing } = readers;
@@ -41,7 +46,7 @@ export function findOpenHall(readers: ReaderSetLike, world: { readonly map: Map3
   const doorOn = (t: TileIndex): ReturnType<BuildingsReader['get']> => (buildings.doorAt(t) ? buildings.get(buildings.at(t)) : undefined);
   const shuts = (t: TileIndex): boolean => {
     const door = doorOn(t);
-    if (door?.mode !== 'lock_on_alert') return false;
+    if (calm || door?.mode !== 'lock_on_alert') return false;
     const at = door.settings['alertAt'];
     return typeof at !== 'number' || tick - at < ALERT_LOCK_GRACE_TICKS;
   };
@@ -67,8 +72,9 @@ export function findOpenHall(readers: ReaderSetLike, world: { readonly map: Map3
   // A door that stands at the way in is what shuts it, not a wall before it.
   const doorTile = way.slice(last, last + 1 + WRECK_ROOF_TILES).find((t) => doorOn(t) !== undefined);
   const door = doorTile === undefined ? undefined : doorOn(doorTile);
-  return door === undefined ? { tile: way[last] as TileIndex, doorId: 0, held: false }
-    : { tile: doorTile as TileIndex, doorId: door.id, held: door.mode === 'lock_on_alert' || door.mode === 'locked' };
+  const inside = calm ? { inside: way[(doorTile === undefined ? last : Math.max(last, way.indexOf(doorTile))) + 1] ?? (way[way.length - 1] as TileIndex) } : {};
+  return door === undefined ? { tile: way[last] as TileIndex, doorId: 0, held: false, ...inside }
+    : { tile: doorTile as TileIndex, doorId: door.id, held: door.mode === 'lock_on_alert' || door.mode === 'locked', ...inside };
 }
 
 /**

@@ -14,7 +14,7 @@ import { Designation, FluidType, Map3D, TileFlag, TileKind, isSolidBottomed } fr
 import type { EntityStore } from '@core/entities';
 import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
-import type { BlastDirection, CoreServices, TerrainApi, TickContext } from '@core/system';
+import type { BlastDirection, CoreServices, HiddenPlace, TerrainApi, TickContext } from '@core/system';
 import type { EntityId, Priority, TileIndex } from '@core/types';
 import { goodsBack } from './barrows';
 import { detonate, fuseZone, type BlastOutcome, type BlastSpec } from './blast';
@@ -23,6 +23,7 @@ import { barrowIndexAt, inBarrowChamber } from './generate/barrows';
 import type { VaultContent } from './generate/vaults';
 import { computeLitLevel, GLASS, nextLight, SKY } from './generate/light';
 import type { TerrainFacts } from './facts';
+import { hiddenVault, showPlace } from './hearsay';
 import { constructionItem, floorUnderConstruction, iceDesignationHolds, isStructuralKind, isSupportKind, precondition } from './rules/transitions';
 import { sortedIndexOf, sortedInsert, sortedRemove, type BarrowState, type MereState, type PendingTerrain, type VaultState } from './state';
 
@@ -702,6 +703,20 @@ export class TerrainCore implements TerrainApi {
   setBarrowKeeper(index: number, id: EntityId): void {
     const b = this.barrows[index];
     if (b !== undefined) b.keeperId = id;
+  }
+
+  /** `03` § Discovery, hearsay (hearsay.ts). */
+  hiddenVault(): HiddenPlace | null {
+    return hiddenVault(this);
+  }
+
+  showPlace(want: HiddenPlace['kind'], near: TileIndex): HiddenPlace | null {
+    return showPlace(this, want, near);
+  }
+
+  /** `03` § Discovery, hearsay: a tile somebody told of is discovered; its neighbours are not. */
+  discover(i: TileIndex): void {
+    this.discoverOne(i, 0);
   }
 
   /**

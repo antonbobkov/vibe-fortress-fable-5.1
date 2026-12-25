@@ -240,6 +240,7 @@ export function exportNames() {
             .split(',')
             .map((s) => s.trim())
             .filter(Boolean),
+    travellers: { hillfolk: listAfter(text, 'Hillfolk'), wildwood: listAfter(text, 'Wildwood') },
     gloamPrefix: gloam === null ? [] : gloam[1].split(',').map((s) => s.trim()),
   };
 }

@@ -373,6 +373,8 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The beavers had plans | Beavers fell a tree and dam the brook from bank to bank, and anyone can walk across on it, raiders too. Take a tile down for a log, and they start again in three days; build within eight tiles, and they go elsewhere | 08 § Habits, works_terrain | The row `dams` of `habits.md` |
 | Monkeys can open doors | A troop comes in by any door that is not locked, eats, and leaves what else it took about the yard | 08 § Habits, forage | The word `O` in the `troop_monkey` row |
 | The cricket in the cage | A caged cave cricket falls silent when something hides near. Nobody within three tiles of it sleeps well | 08 § Habits, signal | The row `falls_silent` of `habits.md`; the thought `kept_awake_by_crickets` |
+| Somebody at the door | In a later winter a stranger is snowed in at the door. Fed till spring they pay with a tale, a mark on the map, or stay. Turned away they cost nothing, and in spring there is word of how they fared | 21 § The traveller snowed in | `TRAVELLER_PERMILLE` to 0 |
+| The tale of the goose | One guest in six has a flaw: some drink for two, some tell the same tale every evening. They pay in spring like the others | 21 § The traveller snowed in | `TRAVELLER_FLAW_PERMILLE` to 0 |
 
 ## Declined
 
