@@ -74,7 +74,7 @@ Drawn once, when the hall first hears of the place, on `hash(S, 'places.holds', 
 
 **What the dead left.** An old hall's `arms` lie by the bones: arms of bronze and iron, worn poor (`WORN_ARMS`, `WORN_METALS`, `WORN_QUALITY`). `artifact` is one thing with a name, made as a sealed vault's is ([13](13-items-and-storage.md) § Artifacts) with one to `OLD_ART_BUDGET` traits, from that hall; until it is home the hall knows of it as "something with a name". In a hall of the player's own there lie besides its own artifacts, `OWN_ART_MOST` at most, and of what the ruin's record has of arms, crafts, gems and metal the dearest for their weight, up to `OWN_THINGS_WORTH` ☼.
 
-A mound's `grave` is a weapon or a piece of armour of bronze and a ring, poor or plain, each marked with the mound it lay in. A lair's `trophy` is the beast's own great hide, horn or heart, as it drops one at the hall's gate ([09](09-hunting-gathering-fishing.md)); its `stolen` is as a camp's. What a great beast carried off from the hall itself is in the grudge book (`beast_took`), and lies there as the very things.
+A mound's `grave` is a weapon or a piece of armour of bronze and a ring, poor, each marked with the mound it lay in. A lair's `trophy` is the beast's own great hide, horn or heart, as it drops one at the hall's gate ([09](09-hunting-gathering-fishing.md)); its `stolen` is as a camp's. What a great beast carried off from the hall itself is in the grudge book (`beast_took`), and lies there as the very things.
 
 Distance adds nothing to the goods. It is paid in days.
 
@@ -497,6 +497,91 @@ The region's peril is the goblins' metal, and weighs as much as their number: at
 | bandits, nobody along | 225 | 224 | 225 | |
 
 A goblin captain who falls instead of running, in one fight of five, adds some 120 ☼ of kit. Four trained in leather who go in by stealth bring some 150 ☼ from goblins and 170 ☼ from bandits. Whoever is in the cage, and what lies there of the hall's own, comes on top.
+
+**The odds at an old hall, a barrow field and a lair, measured.** 12 fights a cell (24 for blind stalkers and for 4 or 5 mounds, 16 for a lair), otherwise as above, nobody along. In each cell of a storm: won of twelve, dead, ☼ brought home. In each of a sneak the unseen in a hundred stand in place of the won.
+
+| old hall, stormed; barrow field, stormed | blind stalkers | 6 dead | 9 or more dead | 3 mounds | 4 or 5 mounds | 6 mounds |
+|---|---|---|---|---|---|---|
+| 4 green, leather | 12 · 0.0 · 370 | 5 · 0.8 · 80 | 0 · 1.4 · 0 | 6 · 1.3 · 140 | 7 · 1.1 · 250 | 7 · 1.2 · 190 |
+| 4 green, iron | 12 · 0.1 · 370 | 12 · 0.1 · 450 | 12 · 0.0 · 580 | 12 · 0.0 · 420 | 12 · 0.2 · 410 | 12 · 0.2 · 430 |
+| 4 green, steel | 12 · 0.1 · 360 | 12 · 0.1 · 450 | 12 · 0.0 · 580 | 12 · 0.1 · 420 | 12 · 0.0 · 530 | 12 · 0.1 · 520 |
+| 4 trained, leather | 12 · 0.1 · 360 | 12 · 0.1 · 440 | 9 · 0.6 · 260 | 12 · 0.0 · 420 | 11 · 0.2 · 460 | 11 · 0.4 · 430 |
+| 4 trained, iron | 12 · 0.0 · 360 | 12 · 0.1 · 450 | 12 · 0.0 · 580 | 12 · 0.0 · 420 | 12 · 0.0 · 530 | 12 · 0.0 · 570 |
+| 4 trained, steel | 12 · 0.1 · 350 | 12 · 0.1 · 450 | 12 · 0.0 · 580 | 12 · 0.0 · 420 | 12 · 0.0 · 590 | 12 · 0.0 · 650 |
+| 7 green, leather | 12 · 0.1 · 390 | 12 · 1.0 · 390 | 9 · 1.5 · 220 | 9 · 1.8 · 300 | 8 · 1.7 · 280 | 7 · 1.6 · 260 |
+| 7 green, iron | 12 · 0.2 · 390 | 12 · 0.2 · 500 | 12 · 0.1 · 690 | 12 · 0.3 · 400 | 12 · 0.5 · 390 | 12 · 0.4 · 410 |
+| 7 green, steel | 12 · 0.2 · 390 | 12 · 0.2 · 500 | 12 · 0.1 · 690 | 12 · 0.2 · 420 | 12 · 0.1 · 510 | 12 · 0.2 · 510 |
+| 7 trained, leather | 12 · 0.2 · 390 | 12 · 0.2 · 490 | 12 · 0.6 · 590 | 11 · 0.3 · 380 | 12 · 0.7 · 470 | 12 · 0.6 · 430 |
+| 7 trained, iron | 12 · 0.2 · 390 | 12 · 0.0 · 520 | 12 · 0.1 · 690 | 12 · 0.2 · 400 | 12 · 0.0 · 530 | 12 · 0.1 · 510 |
+| 7 trained, steel | 12 · 0.2 · 390 | 12 · 0.0 · 520 | 12 · 0.1 · 690 | 12 · 0.0 · 420 | 12 · 0.0 · 590 | 12 · 0.0 · 630 |
+| 12 green, leather | 12 · 0.2 · 390 | 12 · 1.3 · 490 | 12 · 1.3 · 650 | 9 · 1.4 · 320 | 12 · 1.4 · 440 | 12 · 1.5 · 370 |
+| 12 green, iron | 12 · 0.1 · 390 | 12 · 0.0 · 520 | 12 · 0.0 · 720 | 12 · 0.1 · 420 | 12 · 0.3 · 390 | 12 · 0.2 · 430 |
+| 12 green, steel | 12 · 0.1 · 390 | 12 · 0.0 · 520 | 12 · 0.0 · 720 | 12 · 0.0 · 420 | 12 · 0.0 · 510 | 12 · 0.0 · 510 |
+| 12 trained, leather | 12 · 0.2 · 390 | 12 · 0.1 · 520 | 12 · 0.4 · 710 | 12 · 0.2 · 420 | 12 · 0.3 · 560 | 12 · 0.0 · 520 |
+| 12 trained, iron | 12 · 0.2 · 390 | 12 · 0.0 · 520 | 12 · 0.0 · 720 | 12 · 0.0 · 420 | 12 · 0.0 · 550 | 12 · 0.0 · 540 |
+| 12 trained, steel | 12 · 0.1 · 390 | 12 · 0.0 · 520 | 12 · 0.1 · 720 | 12 · 0.0 · 420 | 12 · 0.0 · 610 | 12 · 0.0 · 670 |
+
+| the same, by stealth | blind stalkers | 6 dead | 9 or more dead | 3 mounds | 4 or 5 mounds | 6 mounds |
+|---|---|---|---|---|---|---|
+| 4 green, leather | 42 · 0.2 · 300 | 0 · 0.3 · 330 | 0 · 0.2 · 510 | 100 · 0.0 · 280 | 96 · 0.0 · 270 | 92 · 0.0 · 280 |
+| 4 green, iron | 29 · 0.1 · 320 | 0 · 0.1 · 450 | 0 · 0.0 · 580 | 83 · 0.0 · 250 | 71 · 0.0 · 250 | 50 · 0.0 · 210 |
+| 4 trained, leather | 42 · 0.1 · 310 | 0 · 0.1 · 430 | 0 · 0.1 · 560 | 100 · 0.0 · 280 | 92 · 0.0 · 260 | 100 · 0.0 · 280 |
+| 4 trained, iron | 29 · 0.1 · 330 | 0 · 0.1 · 450 | 0 · 0.1 · 570 | 92 · 0.0 · 260 | 71 · 0.0 · 250 | 58 · 0.0 · 210 |
+| 7 green, leather | 58 · 0.2 · 360 | 0 · 0.9 · 410 | 0 · 0.6 · 600 | 100 · 0.0 · 420 | 83 · 0.0 · 470 | 83 · 0.0 · 500 |
+| 7 green, iron | 25 · 0.2 · 380 | 0 · 0.2 · 510 | 0 · 0.0 · 690 | 75 · 0.0 · 330 | 58 · 0.0 · 370 | 25 · 0.0 · 330 |
+| 7 trained, leather | 54 · 0.2 · 360 | 0 · 0.1 · 510 | 0 · 0.0 · 680 | 100 · 0.0 · 420 | 92 · 0.0 · 480 | 100 · 0.0 · 500 |
+| 7 trained, iron | 21 · 0.2 · 380 | 0 · 0.0 · 520 | 0 · 0.0 · 690 | 75 · 0.0 · 360 | 62 · 0.0 · 380 | 58 · 0.0 · 370 |
+| 12 green, leather | 46 · 0.1 · 380 | 0 · 0.2 · 520 | 0 · 0.2 · 720 | 100 · 0.0 · 420 | 92 · 0.0 · 630 | 75 · 0.0 · 780 |
+| 12 green, iron | 25 · 0.1 · 390 | 0 · 0.1 · 520 | 0 · 0.1 · 720 | 67 · 0.0 · 330 | 58 · 0.0 · 480 | 25 · 0.0 · 540 |
+| 12 trained, leather | 46 · 0.2 · 380 | 0 · 0.0 · 520 | 0 · 0.2 · 710 | 100 · 0.0 · 420 | 92 · 0.0 · 630 | 83 · 0.0 · 820 |
+| 12 trained, iron | 25 · 0.1 · 380 | 0 · 0.0 · 520 | 0 · 0.0 · 720 | 67 · 0.0 · 330 | 71 · 0.0 · 520 | 25 · 0.1 · 530 |
+
+The dead of a hall are up after dark, so a sneak on them is always seen; four and seven green in leather win eleven or twelve of twelve so. By storm the dead rise while they are at work, and against nine or more the four win none and the seven nine. In steel a sneak goes as in iron. A sneak among the mounds costs next to nobody his life there; what it costs comes to the hall afterwards.
+
+| lair, stormed | hill giant | hoard drake | iron boar | roc | old root | rime wyrm | dawn troll | black hound |
+|---|---|---|---|---|---|---|---|---|
+| 4 green, leather | 2 · 1.3 · 40 | 2 · 1.9 · 200 | 5 · 1.6 · 200 | 8 · 1.1 · 280 | 7 · 1.2 · 260 | 8 · 1.1 · 340 | 0 · 1.4 · 0 | 11 · 0.7 · 540 |
+| 4 green, iron | 2 · 1.1 · 50 | 4 · 1.5 · 570 | 8 · 0.9 · 380 | 11 · 0.9 · 390 | 7 · 1.0 · 180 | 8 · 0.8 · 440 | 0 · 1.3 · 0 | 11 · 0.6 · 540 |
+| 4 green, steel | 4 · 1.1 · 140 | 5 · 1.6 · 910 | 11 · 0.5 · 550 | 12 · 0.3 · 590 | 8 · 1.0 · 240 | 12 · 0.4 · 780 | 0 · 1.2 · 0 | 11 · 0.4 · 650 |
+| 4 trained, leather | 8 · 1.0 · 210 | 9 · 0.8 · 1430 | 12 · 0.4 · 590 | 12 · 0.4 · 550 | 11 · 0.5 · 460 | 12 · 0.4 · 780 | 5 · 1.0 · 260 | 12 · 0.2 · 640 |
+| 4 trained, iron | 10 · 0.9 · 310 | 9 · 0.8 · 1380 | 12 · 0.3 · 590 | 12 · 0.4 · 560 | 11 · 0.4 · 500 | 12 · 0.4 · 770 | 5 · 1.1 · 260 | 12 · 0.1 · 650 |
+| 4 trained, steel | 12 · 0.5 · 490 | 11 · 0.3 · 2340 | 12 · 0.2 · 640 | 12 · 0.1 · 710 | 12 · 0.3 · 710 | 12 · 0.1 · 960 | 10 · 0.4 · 680 | 12 · 0.1 · 930 |
+| 7 green, leather | 8 · 1.8 · 310 | 6 · 1.9 · 1040 | 10 · 1.1 · 580 | 12 · 1.1 · 560 | 10 · 1.3 · 430 | 10 · 1.3 · 430 | 0 · 2.3 · 0 | 12 · 0.6 · 760 |
+| 7 green, iron | 8 · 1.6 · 300 | 7 · 2.1 · 1030 | 11 · 0.8 · 630 | 12 · 0.9 · 590 | 12 · 0.8 · 570 | 12 · 1.1 · 580 | 2 · 2.1 · 30 | 12 · 0.2 · 760 |
+| 7 green, steel | 11 · 1.2 · 430 | 10 · 1.6 · 1620 | 12 · 0.4 · 700 | 12 · 0.1 · 740 | 10 · 0.8 · 580 | 12 · 0.4 · 900 | 9 · 1.2 · 510 | 12 · 0.1 · 890 |
+| 7 trained, leather | 10 · 0.9 · 470 | 11 · 1.1 · 1800 | 12 · 0.4 · 710 | 12 · 0.3 · 610 | 12 · 0.3 · 620 | 12 · 0.3 · 880 | 11 · 0.9 · 650 | 12 · 0.0 · 800 |
+| 7 trained, iron | 12 · 0.4 · 590 | 12 · 0.8 · 2020 | 12 · 0.3 · 740 | 12 · 0.2 · 630 | 12 · 0.1 · 660 | 12 · 0.2 · 880 | 11 · 0.9 · 630 | 12 · 0.0 · 800 |
+| 7 trained, steel | 12 · 0.4 · 610 | 12 · 0.4 · 2530 | 12 · 0.1 · 760 | 12 · 0.1 · 820 | 12 · 0.1 · 830 | 12 · 0.1 · 1080 | 12 · 0.3 · 900 | 12 · 0.0 · 1020 |
+| 12 green, leather | 8 · 1.8 · 400 | 8 · 2.2 · 1370 | 12 · 0.7 · 730 | 12 · 1.1 · 690 | 10 · 0.9 · 570 | 12 · 1.0 · 800 | 5 · 2.6 · 320 | 12 · 0.2 · 930 |
+| 12 green, iron | 10 · 1.2 · 520 | 11 · 1.9 · 2030 | 12 · 0.4 · 730 | 12 · 0.8 · 650 | 11 · 0.9 · 600 | 11 · 0.9 · 730 | 8 · 2.4 · 510 | 12 · 0.3 · 900 |
+| 12 green, steel | 12 · 0.8 · 650 | 12 · 1.2 · 2540 | 12 · 0.1 · 770 | 12 · 0.4 · 790 | 11 · 1.0 · 650 | 12 · 0.4 · 1060 | 10 · 1.1 · 860 | 12 · 0.1 · 950 |
+| 12 trained, leather | 11 · 0.8 · 600 | 11 · 0.9 · 2110 | 12 · 0.2 · 760 | 12 · 0.2 · 720 | 12 · 0.4 · 670 | 12 · 0.4 · 900 | 12 · 0.9 · 950 | 12 · 0.0 · 930 |
+| 12 trained, iron | 12 · 0.5 · 610 | 12 · 0.9 · 2250 | 12 · 0.2 · 760 | 12 · 0.1 · 720 | 12 · 0.1 · 680 | 12 · 0.4 · 900 | 12 · 0.9 · 970 | 12 · 0.0 · 930 |
+| 12 trained, steel | 12 · 0.4 · 650 | 12 · 0.6 · 2990 | 12 · 0.1 · 790 | 12 · 0.1 · 920 | 12 · 0.1 · 740 | 12 · 0.1 · 1150 | 12 · 0.4 · 1030 | 12 · 0.0 · 1030 |
+
+| lair, by stealth | hill giant | hoard drake | iron boar | roc | old root | rime wyrm | dawn troll | black hound |
+|---|---|---|---|---|---|---|---|---|
+| 4 green, leather | 75 · 0.0 · 290 | 69 · 0.4 · 1600 | 44 · 0.6 · 300 | 56 · 0.3 · 300 | 50 · 0.4 · 270 | 62 · 0.0 · 310 | 75 · 0.2 · 390 | 31 · 0.8 · 230 |
+| 4 green, iron | 38 · 0.0 · 230 | 38 · 0.5 · 1250 | 31 · 0.6 · 200 | 38 · 0.6 · 190 | 25 · 0.4 · 160 | 62 · 0.0 · 290 | 44 · 0.1 · 280 | 31 · 0.6 · 180 |
+| 4 trained, leather | 69 · 0.0 · 290 | 69 · 0.2 · 1650 | 44 · 0.4 · 310 | 50 · 0.2 · 300 | 50 · 0.4 · 300 | 69 · 0.0 · 340 | 69 · 0.1 · 380 | 44 · 0.4 · 270 |
+| 4 trained, iron | 56 · 0.0 · 220 | 50 · 0.2 · 1270 | 25 · 0.5 · 210 | 38 · 0.3 · 210 | 38 · 0.4 · 210 | 62 · 0.0 · 290 | 44 · 0.0 · 280 | 31 · 0.5 · 190 |
+| 7 green, leather | 44 · 0.0 · 370 | 56 · 0.5 · 1780 | 44 · 1.0 · 340 | 19 · 1.2 · 300 | 25 · 0.9 · 330 | 56 · 0.0 · 400 | 38 · 0.2 · 360 | 44 · 0.9 · 280 |
+| 7 green, iron | 31 · 0.0 · 270 | 31 · 0.7 · 1150 | 0 · 1.2 · 140 | 6 · 0.8 · 120 | 0 · 0.7 · 100 | 56 · 0.0 · 360 | 25 · 0.0 · 280 | 25 · 0.5 · 180 |
+| 7 trained, leather | 50 · 0.0 · 390 | 44 · 0.4 · 1650 | 38 · 0.8 · 330 | 38 · 0.8 · 360 | 31 · 0.9 · 300 | 62 · 0.0 · 430 | 69 · 0.0 · 440 | 25 · 0.6 · 230 |
+| 7 trained, iron | 38 · 0.0 · 240 | 38 · 0.4 · 1260 | 12 · 0.4 · 210 | 25 · 0.1 · 180 | 19 · 0.7 · 190 | 50 · 0.0 · 380 | 38 · 0.0 · 280 | 12 · 0.4 · 180 |
+| 12 green, leather | 38 · 0.1 · 390 | 12 · 0.9 · 1650 | 12 · 1.2 · 310 | 6 · 1.1 · 310 | 6 · 1.3 · 210 | 31 · 0.1 · 440 | 44 · 0.1 · 460 | 25 · 1.2 · 300 |
+| 12 green, iron | 12 · 0.2 · 140 | 6 · 1.4 · 950 | 0 · 0.9 · 60 | 0 · 0.6 · 90 | 6 · 1.0 · 90 | 19 · 0.1 · 240 | 19 · 0.1 · 260 | 12 · 0.9 · 140 |
+| 12 trained, leather | 25 · 0.1 · 360 | 19 · 0.2 · 1450 | 12 · 0.9 · 280 | 19 · 0.2 · 410 | 6 · 0.7 · 300 | 25 · 0.0 · 440 | 38 · 0.0 · 420 | 19 · 0.6 · 280 |
+| 12 trained, iron | 6 · 0.1 · 150 | 19 · 0.0 · 1110 | 0 · 0.3 · 120 | 6 · 0.4 · 140 | 0 · 0.9 · 130 | 25 · 0.0 · 310 | 6 · 0.0 · 140 | 12 · 0.4 · 140 |
+
+With a medic, a miner and a mule along, seven trained in iron, 24 fights a cell; dead and ☼, by storm and by stealth:
+
+| | blind stalkers | 6 dead | 9 or more dead | 3 mounds | 4 or 5 mounds | 6 mounds | iron boar | hill giant | dawn troll | hoard drake |
+|---|---|---|---|---|---|---|---|---|---|---|
+| storm | 0.1 · 530 | 0.1 · 670 | 0.2 · 870 | 0.0 · 410 | 0.0 · 570 | 0.0 · 610 | 0.2 · 730 | 0.5 · 610 | 1.1 · 900 | 1.0 · 2,180 |
+| stealth | 0.1 · 520 | 0.0 · 670 | 0.1 · 870 | 0.0 · 300 | 0.0 · 380 | 0.0 · 300 | 0.5 · 200 | 0.0 · 240 | 0.0 · 260 | 0.6 · 1,310 |
+
+The takings of a lair are with stolen goods worth 400 to 800 ☼ in it, and without what its beast took from the hall.
 
 ## State
 
