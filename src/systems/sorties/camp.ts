@@ -18,10 +18,10 @@ export interface CampState {
   readonly wary?: boolean;
 }
 
-/** The people of a camp as the party finds them: by day they sit by the fire, by night they sleep; two keep watch at all hours. */
+/** The people of a camp as the party finds them: by day they sit by the fire, by night they sleep; two keep watch at all hours, and twice as many where they are wary. */
 export function campHolders(holders: readonly Holders[], way: PocketWay, registry: Registry, { peril, wary = false }: CampState): readonly PocketHolder[] {
   const all = holders.flatMap(({ species, n }) => Array.from({ length: n }, () => species));
-  let watch = Math.min(CAMP_WATCH, all.length >> 1);
+  let watch = Math.min(wary ? 2 * CAMP_WATCH : CAMP_WATCH, all.length >> 1);
   const creatures = registry.table<{ id: string; factionDefault: string }>('creatures');
   return all.map((species): PocketHolder => {
     const role = ROLES[species] ?? 'warriors';

@@ -44,7 +44,8 @@ describe('T-1655 the camp', () => {
     const at = (way: 'storm' | 'sneak', wary = false): string[] => campHolders(goblins, way, registry, { peril: 2, wary }).map((h) => (h.kind === 'raider' && h.at) || '');
     expect(at('storm')).toEqual(['fire', 'fire', 'fire', 'gap', 'gap', 'fire', 'fire']);
     expect(at('sneak')).toEqual(['bed', 'bed', 'bed', 'gap', 'gap', 'bed', 'bed']);
-    expect(at('sneak', true)).not.toContain('bed');
+    // Twice the watch, but never more than half of them.
+    expect(at('sneak', true)).toEqual(['fire', 'fire', 'fire', 'gap', 'gap', 'gap', 'fire']);
     // 18 § Hostile gear: a captain a tier above the rest, bandits in the poorest.
     expect(campHolders(goblins, 'storm', registry, { peril: 2 }).map((h) => h.kind === 'raider' && h.gearTier)).toEqual([3, 2, 2, 2, 2, 2, 2]);
     expect(campHolders([{ species: 'hillfolk_bandit', n: 1 }], 'storm', registry, { peril: 3 })[0]).toMatchObject({ gearTier: 0, role: 'warriors' });
