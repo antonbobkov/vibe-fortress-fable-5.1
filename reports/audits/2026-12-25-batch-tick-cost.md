@@ -16,3 +16,9 @@ How it is judged:
 - *Dearer*: the ratio less its error is above 1, and the ratio is at least 1.03. *Not dearer*: the ratio with its error is below 1.05. Anything else is *not resolved*, and the passes are repeated on more fortresses once.
 - The counts of dwarves, animals, hostiles and items are averaged over the timed ticks on both sides. Where they differ by more than 2%, the ratio is also given with that save left out.
 - A system is looked into when its own difference is above its error and at least 0.03 ms a tick.
+
+### Added after run 51732589980 was read, before the second run
+
+- By the rules above: small halls *dearer* (1.063 ± 0.022); large halls and raids *not resolved* (1.018 ± 0.091 and 1.027 ± 0.081). In the large halls one save makes the whole width, the furniture fixture, where two dwarves die in the old build and none in the new; the eighteen sweep saves are all between 1.00 and 1.12. In the raids the fight itself goes another way in the two builds. Both are measured once more with three more fortresses (p0-2, p2-2, p4-4), as the rule says.
+- No system reached 0.03 ms on the same saves; 08 came nearest (+0.029 ± 0.006). It was looked into all the same.
+- In the halls the new build played itself, 11 was up to twice as dear in some fortnights of years 2 and 3. A profile led to 12's search for an input of one material, which is mended in e691ab42e. Run 51748417502 times old, new and mended (*fix*) on the same saves, new and mended on every Year 3 save of the new build's four halls, and the three whole plays of p0-1 and p0-3. The mended build must reach the same world hash as the new one after every replay and every fortnight's counts must be equal; otherwise it is not the same game and the mend is wrong.
