@@ -2726,9 +2726,18 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.kill_unarmed': '{n|unarmed member stays|unarmed members stay} back from the kill ({names}).',
   'ui.military.kill_unarmed_all': 'No one in {squad} holds a weapon: no one goes for the kill until one is armed.',
   'ui.military.kill_unarmed_go': '{squad} is on duty, so its {n|unarmed member goes|unarmed members go} for the kill too ({names}).',
+  // Why a kill order cannot start (16 § Squads).
+  'ui.military.held.door': '{squad} cannot reach {target}: the {face} is locked.',
+  'ui.military.held.door_alert': '{squad} cannot reach {target}: the {face} is locked until the alert is Calm [m] [1].',
+  'ui.military.held.no_way': '{squad} cannot reach {target}: no way leads there.',
+  'ui.military.held.hold': '{squad} is on hold and does not go for {target}: [i] pursue lets it go.',
+  'ui.military.held.away': '{squad} waits for {target}, which is gone until dusk.',
   'ui.military.now.at_post': '{n} at post',
   'ui.military.now.standing': '{n} standing',
   'ui.military.now.fighting': '{n} fighting',
+  'ui.military.now.shut_in': '{n} shut in',
+  'ui.military.now.holding': '{n} on hold',
+  'ui.military.now.waiting': '{n} waiting',
   'ui.military.now.on_the_way': '{n} on the way',
   'ui.military.now.at_work': '{n} at work',
   'ui.military.now.eating': '{n} eating',
@@ -3817,6 +3826,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 13 § Rot: before the fortress's first harvest the hall has grown nothing; the note says only the cure.
   'announce.miasma_surplus_unfarmed': 'Rotten food spreads miasma: {what} in {place}. A refuse stockpile outdoors, or a dump, takes the rot away.',
   'announce.miasma_surplus_full_unfarmed': 'Rotten food spreads miasma: {what} in {place}: refuse is full. A larger refuse stockpile, or a dump, takes the rot away.',
+  'announce.vermin_taken': 'The {who} took {what} this season.',
   'announce.animal_spawned': '{a_species_cap} has arrived.',
   'announce.pet_adopted': '{pet} has adopted {dwarf}.',
   // 12 § Registrations: a created masterwork names its maker and item; missing magma is an alert.

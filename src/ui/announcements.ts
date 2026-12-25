@@ -221,6 +221,13 @@ const TUNNEL_UNPLACED: Readonly<Record<string, string>> = {
   'announce.engraving_defaced': 'announce.engraving_defaced_unplaced',
 };
 
+/** 08 § Vermin: what the hall's animals caught of one kind this season, and the kinds that did, by content id. */
+export interface VerminTaken {
+  readonly species: string;
+  readonly by: string[];
+  n: number;
+}
+
 export class AnnouncementLog {
   /** The fortress's engagement line while its blows keep coming (presentation state, not saved). */
   private engagement: Engagement | null = null;
@@ -268,7 +275,7 @@ export class AnnouncementLog {
     /** The game's strings, which every line is worded from. */
     readonly strings: Strings,
     private readonly registry: Registry,
-    private readonly history: { workshopIdleNotes: number[]; miasmaAdvised?: boolean; waterFroze?: boolean; cropHarvested?: boolean } = { workshopIdleNotes: [] },
+    private readonly history: { workshopIdleNotes: number[]; miasmaAdvised?: boolean; waterFroze?: boolean; cropHarvested?: boolean; verminTaken?: VerminTaken[] } = { workshopIdleNotes: [] },
   ) {}
 
   /** Load the rows systems registered (`register.announcement`). */
@@ -811,10 +818,57 @@ export class AnnouncementLog {
     return line.focus === done.focus ? done : { ...done, focus: line.focus };
   }
 
+  /** 08 § Vermin: whether a creature of a species is vermin, or hunts them (`ratter`), by its index. */
+  private isVermin(species: unknown, word: 'vermin' | 'ratter' = 'vermin'): boolean {
+    return typeof species === 'number' && this.registry.table<{ id: string; flags?: Readonly<Record<string, unknown>> }>('creatures').byIndex(species)?.flags?.[word] === true;
+  }
+
+  /**
+   * 08 § Vermin: a rat's coming, wounds and death make no line: the season's note tells of them, and what the
+   * animals of the hall caught is counted for its last day ({@link announceVerminTaken}).
+   */
+  private ofVermin(event: GameEvent, readers: ReaderSet): boolean {
+    const e = event as unknown as Record<string, unknown>;
+    const speciesOf = (id: unknown): number | undefined => (typeof id === 'number' ? readers.entities.get(id, C.Creature)?.species : undefined);
+    if (event.type === 'AttackResolved') {
+      const [struck, by] = [speciesOf(e['defenderId']), speciesOf(e['attackerId'])];
+      // What a cat struck and is gone already was a rat, or nothing anybody could name.
+      return this.isVermin(struck) || this.isVermin(by) || (struck === undefined && this.isVermin(by, 'ratter'));
+    }
+    if (event.type === 'CreatureDied' || event.type === 'LimbLost') return this.isVermin(e['species']);
+    if (event.type === 'KillRecorded') return this.isVermin(e['victimSpecies']);
+    if (event.type === 'AnimalSpawned') return this.isVermin(speciesOf(e['id']));
+    if (event.type !== 'VerminKilled') return false;
+    const by = typeof e['by'] === 'number' && readers.entities.has(e['by'], C.Tame) ? this.registry.table<{ id: string }>('creatures').byIndex(speciesOf(e['by']) ?? -1)?.id : undefined;
+    if (by === undefined) return true;
+    const taken = this.history.verminTaken ??= [];
+    const row = taken.find((t) => t.species === e['species']);
+    if (row === undefined) taken.push({ species: String(e['species']), by: [by], n: 1 });
+    else {
+      row.n += 1;
+      if (!row.by.includes(by)) row.by.push(by);
+    }
+    return true;
+  }
+
+  /** The season's last note of the vermin its animals took: "The cats and dogs took 26 rats this season."; none for a season without. */
+  private announceVerminTaken(tick: number): void {
+    const table = this.registry.table<NamedRow & { plural?: string }>('creatures');
+    for (const t of this.history.verminTaken ?? []) {
+      const who = listText(this.strings, t.by.map((id) => speciesPlural(table.byId(id))), 'and');
+      const what = t.n === 1 ? withArticle(this.strings, (table.byId(t.species)?.name ?? t.species).toLowerCase()) : `${t.n} ${speciesPlural(table.byId(t.species))}`;
+      const said = this.say('announce.vermin_taken', { who, what });
+      this.append('note', said.text, tick, undefined, undefined, said.key);
+    }
+    this.history.verminTaken = [];
+  }
+
   private announceLine(event: GameEvent, readers: ReaderSet, tick: number): Announced | null {
     const fields = event as unknown as Record<string, unknown>;
     // 16 § Kills and loot: a fortress dwarf's death line that named its killer is the kill's only line.
     if (event.type === 'KillRecorded' && typeof fields['victimId'] === 'number' && this.killsTold.delete(fields['victimId'])) return null;
+    if (this.ofVermin(event, readers)) return null;
+    if (event.type === 'SeasonChanged') this.announceVerminTaken(tick);
     if (event.type === 'AlertChanged') this.shutIn.reset();
     // 06 § Registrations: the spring line says the river runs again only after outdoor water froze or thawed.
     if (event.type === 'TileFrozen' || event.type === 'TileThawed') { this.history.waterFroze = true; return null; }
@@ -1165,6 +1219,7 @@ export class AnnouncementLog {
     const attacker = fields['attackerId'];
     const defender = fields['defenderId'];
     if (typeof attacker !== 'number' || typeof defender !== 'number') return null;
+    if (this.ofVermin(event, readers)) return null;
     const prior = this.engagement;
     const open = prior !== null && tick - prior.last <= LOG_ENGAGEMENT_TICKS && this.lines.includes(prior.line) ? prior : null;
     const side = (id: number): 'ours' | 'foe' | 'other' | null => {
@@ -2271,7 +2326,8 @@ export class AnnouncementLog {
   private toldThisSeason(key: string, text: string, tick: number): boolean {
     const words = text.length > 0 ? text.charAt(0).toUpperCase() + text.slice(1) : text;
     const season = Math.floor(dayIndexOf(tick) / DAYS_PER_SEASON);
-    return this.lines.some((line) => line.key === key && line.text === words && Math.floor(dayIndexOf(line.tick) / DAYS_PER_SEASON) === season);
+    // One of this same moment is counted into its line: "A fox has arrived. ×2".
+    return this.lines.some((line) => line.key === key && line.text === words && line.tick !== tick && Math.floor(dayIndexOf(line.tick) / DAYS_PER_SEASON) === season);
   }
 
   /** The condition a standing alert's line tells of: its key's naming placeholders as its text fills them ('' for the fortress's own). */
