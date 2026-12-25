@@ -3,6 +3,7 @@
  * Private to the system.
  */
 
+import type { MidwinterState } from './midwinter';
 import type { RngState } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
 import type { InspirationState } from './inspiration';
@@ -39,6 +40,8 @@ export interface ActivityPlan {
   plant?: true;
   /** 10 § Mourning: a hall errand at a wake: the name of the dead it is kept for. Absent on every other plan. */
   wake?: string;
+  /** 10 § The midwinter feast: a hall errand at it. Absent on every other plan. */
+  feast?: true;
   /** 10 § Mourning: a visit to this dead dwarf's coffin or slab. Absent on every other plan. */
   visit?: EntityId;
   /**
@@ -73,6 +76,8 @@ export interface DwarvesStateV1 extends InspirationState {
   craterEntered?: true;
   /** `10` § The Thane's whim: the whim of the season (its row id, the tick it was set, a `tier` whim's tier, and whether it was met already). Absent: none. */
   whim?: { id: string; setTick: number; target?: number; met?: true };
+  /** `10` § The midwinter feast: this winter's, or the last. Absent: none was ever offered. */
+  midwinter?: MidwinterState;
   /** `10` § The lingering: the dead not laid to rest and not lingering yet, oldest first. Absent: none; a save from before the lingering keeps none of its old dead. */
   unlaid?: UnlaidDead[];
   needRetryUntil?: [EntityId, NeedName, number][];

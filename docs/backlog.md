@@ -19,6 +19,5 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1581 | [Five soldiers in plain iron kill the hill giant without a loss](work/T-1581-hill-giant-faints-in-a-fight.md) | [play-test 37](../reports/audits/2026-12-24-playtest-37.md) | — | open |
 | T-1582 | [Merchants stand by while raiders break the depot under their feet](work/T-1582-caravan-stands-among-the-raiders.md) | [play-test 37](../reports/audits/2026-12-24-playtest-37.md) | — | open |
 | T-1583 | [Small lines that mislead, from play-test 37](work/T-1583-small-lines-37.md) | [play-test 37](../reports/audits/2026-12-24-playtest-37.md) | — | open |
-| T-1584 | [The first winter has nothing to want in it](work/T-1584-first-winter-has-nothing-to-want.md) | [play-test 37](../reports/audits/2026-12-24-playtest-37.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

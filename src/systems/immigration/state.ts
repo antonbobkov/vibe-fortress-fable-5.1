@@ -17,6 +17,8 @@ export interface PendingWave {
   nextIndex: number;
   nextSpawnTick: number;
   guaranteed: boolean;
+  /** Word of a midwinter feast brought it (10). */
+  feast?: true;
 }
 
 export interface ImmigrationStateV1 {

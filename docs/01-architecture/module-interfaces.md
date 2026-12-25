@@ -150,7 +150,7 @@ Command ownership by system (the full list is `04-implementation/command-catalog
 | 07 plants | `SetPlotCrop`, `DesignateHarvest` |
 | 08 animals | `AssignPasture`, `MarkSlaughter`, `UnmarkSlaughter`, `TrainAnimal`, `TameCaged`, `AssignAnimal`, `SetBreedingCap`, `ReleaseCaged`, `NameAnimal` |
 | 09 foraging | `SetHuntable` (gather and fishing zones are 14's `CreateZone`) |
-| 10 dwarves | `AssignTitle`, `RenameDwarf`, `SetSchedule`, `AnswerInspiration` |
+| 10 dwarves | `AssignTitle`, `RenameDwarf`, `SetSchedule`, `AnswerInspiration`, `AnswerMidwinter` |
 | 11 jobs | `SetLabor`, `SetLaborPriority`, `CancelJob`, `SetJobPriority`, `SetStandingOrder` |
 | 12 workshops | `AddWorkOrder`, `EditWorkOrder`, `RemoveWorkOrder`, `ReorderWorkOrder`, `SetWorkshopWorker`, `SuspendWorkshop` |
 | 13 items | `ForbidItem`, `ClaimItem`, `DumpItem`, `MeltItem`, `SetStockpileFilter`, `SetStockpileContainers`, `SetStockpilePriority`, `LinkStockpile`, `SetStockpileCellar`, `ReturnGraveGood` |

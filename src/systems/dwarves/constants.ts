@@ -193,3 +193,26 @@ export const INSPIRE_WAIT_ANSWER_DAYS = 7;
 export const INSPIRE_WAIT_HOLD_DAYS = 28;
 /** `10`: The priority of the job of an inspired work. */
 export const INSPIRE_PRIORITY = 3;
+/** `10` § The Thane's whim: the least rough stone tiles of a hearth hall the Thane wishes smoothed, and the most (*unmeasured*). */
+export const SMOOTH_HALL_MIN = 8;
+export const SMOOTH_HALL_MAX = 160;
+/** `10` § The Thane's whim: the room score a hearth hall may lack of its next tier for the first winter to wish for it (*unmeasured*). */
+export const FIRST_WINTER_TIER_GAP = 40;
+/** `10` § The Thane's whim: days before winter's end that a wish not yet met is told again. */
+export const WISH_REMIND_DAYS = 7;
+/** `10` § The midwinter feast: the day of winter it is offered, and the last on which a hall that was not calm still hears of it. */
+export const FEAST_OFFER_DAY = 4;
+export const FEAST_OFFER_LAST_DAY = 9;
+/** `10` § The midwinter feast: the day of winter it is held, and the last to which an alarm puts it off. */
+export const FEAST_DAY = 14;
+export const FEAST_LAST_DAY = 18;
+/** `10` § The midwinter feast: the drinks it takes for each adult (*unmeasured*). */
+export const FEAST_ALE_EACH = 5;
+/** `10` § The midwinter feast: the most seats it asks for; a larger hall eats by turns. */
+export const FEAST_SEATS_MAX = 40;
+/** `10` § The midwinter feast: of a hundred of the ale and of the meals it asks, what a feast that is not a poor one has. */
+export const FEAST_FAIR_PERCENT = 50;
+/** `10` § The midwinter feast: ticks an adult who came is tipsy, half a day (*unmeasured*). */
+export const FEAST_TIPSY_TICKS = 600;
+/** `10` § The midwinter feast: days back a burial still has the hall drink to its dead first. */
+export const FEAST_MOURN_DAYS = 28;

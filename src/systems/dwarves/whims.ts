@@ -10,6 +10,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { ItemFilter, ItemsReader } from '@systems/items';
 import { C, ItemFlag, type Item, type WorkOrder } from '@core/components';
 import type { EntityStore } from '@core/entities';
+import { FIRST_WINTER_TIER_GAP, SMOOTH_HALL_MAX, SMOOTH_HALL_MIN } from './constants';
 import type { DwarvesReader } from './reader';
 import { recipeInputFilter, type RecipeRow as OperateRecipe } from '@systems/workshops/operate';
 import type { WorkshopsReader } from '@systems/workshops/reader';
@@ -33,11 +34,13 @@ export interface WhimRow {
   /** The zone is the Thane's own. */
   readonly thane?: boolean;
   readonly count: number;
+  /** `first`: a row the first winter is drawn from; `only`: that, and drawn in winters alone. */
+  readonly winter?: 'first' | 'only';
   readonly text: string;
 }
 
-/** `stock`, `room`, `tier` (the hall a tier up) and `engraved` (the Thane's bedroom engraved). */
-export type WhimKind = 'stock' | 'room' | 'tier' | 'engraved';
+/** `stock`, `room`, `tier` (the hall a tier up), `engraved` (the Thane's bedroom engraved) and `smoothed` (the hall's stone smoothed). */
+export type WhimKind = 'stock' | 'room' | 'tier' | 'engraved' | 'smoothed';
 
 /** The highest room tier (royal): a `tier` whim is not possible at it. */
 const TOP_ROOM_TIER = 5;
@@ -141,17 +144,37 @@ function thaneBedroom(readers: ReaderSetLike, thaneId: EntityId): EntityId {
   return thaneId === 0 || !readers.has('14') ? 0 : readers.of<BuildingsReader>('14').bedroomOf(thaneId);
 }
 
+/** The hearth hall's zone, or 0 while the hall is only the hearth's square. */
+function hallZone(readers: ReaderSetLike): EntityId {
+  if (!readers.has('14')) return 0;
+  const b14 = readers.of<BuildingsReader>('14');
+  const tile = b14.hearthHallTiles()[0];
+  const zone = tile === undefined ? 0 : b14.zoneAt(tile);
+  return zone !== 0 && b14.zone(zone)?.type === 'hearth_hall' ? zone : 0;
+}
+
+/** What the walls and floors of the hearth hall's zone are, or undefined without one. */
+function hallDiagnostics(readers: ReaderSetLike): ReturnType<BuildingsReader['roomDiagnostics']> {
+  const hall = hallZone(readers);
+  return hall === 0 ? undefined : readers.of<BuildingsReader>('14').roomDiagnostics(hall);
+}
+
 /**
  * How much of a whim the fortress has now, against what it asks, as the judgement counts them: units
  * of its item in stock (available) for a `stock` whim, built buildings that answer it for a `room`
  * whim, the hall's tier against the tier wished for for a `tier` whim, and the engraved tiles against
- * the engraved and smoothed ones of the Thane's bedroom for an `engraved` whim (0 of 0 without one).
+ * the engraved and smoothed ones of the Thane's bedroom for an `engraved` whim (0 of 0 without one),
+ * and the worked tiles of the hearth hall's natural stone against all of it for a `smoothed` one.
  */
 export function whimProgress(readers: ReaderSetLike, registry: Registry, row: WhimRow, thaneId: EntityId, whim?: Whim): { have: number; count: number } {
   if (row.kind === 'room') return { have: roomMatches(readers, registry, row, thaneId), count: row.count };
   if (row.kind === 'tier') {
     const have = readers.has('14') ? readers.of<BuildingsReader>('14').hearthHallTier() : 0;
     return { have, count: whim?.target ?? Math.min(TOP_ROOM_TIER, have + 1) };
+  }
+  if (row.kind === 'smoothed') {
+    const d = hallDiagnostics(readers);
+    return d === undefined ? { have: 0, count: 0 } : { have: d.plainSmoothed + d.engraved, count: d.rough + d.plainSmoothed + d.engraved };
   }
   if (row.kind === 'engraved') {
     const room = thaneBedroom(readers, thaneId);
@@ -185,7 +208,8 @@ export interface WhimFacts {
   lyingInStock(match: (it: Item) => boolean): number;
 }
 
-const HELD = ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.Merchant | ItemFlag.Foreign | ItemFlag.Installed;
+/** Not in stock (available). */
+export const HELD = ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.Merchant | ItemFlag.Foreign | ItemFlag.Installed;
 /** Not the fortress's to count as lying in its stock: a dwarf's own, installed, a merchant's or foreign. */
 const NOT_LYING = ItemFlag.Owned | ItemFlag.Merchant | ItemFlag.Foreign | ItemFlag.Installed;
 
@@ -371,12 +395,45 @@ export function whimPossible(readers: ReaderSetLike, registry: Registry, row: Wh
     const b14 = readers.of<BuildingsReader>('14');
     return b14.hearthHallTiles().length > 0 && b14.hearthHallTier() < TOP_ROOM_TIER;
   }
+  if (row.kind === 'smoothed') {
+    const rough = hallDiagnostics(readers)?.rough ?? 0;
+    return rough >= SMOOTH_HALL_MIN && rough <= SMOOTH_HALL_MAX;
+  }
   if (row.kind === 'engraved') {
     const room = thaneBedroom(readers, thaneId);
     return room !== 0 && (readers.of<BuildingsReader>('14').roomDiagnostics(room)?.plainSmoothed ?? 0) > 0;
   }
   if (row.also !== undefined && !itemPossible(readers, registry, { ...row, item: row.also }, facts)) return false;
   return itemPossible(readers, registry, row, facts);
+}
+
+/** The room score the hearth hall lacks of its next tier; no end of it for a hall not zoned, or one zoned that does not count as a hearth hall yet. */
+function tierGap(readers: ReaderSetLike, registry: Registry): number {
+  const b14 = readers.of<BuildingsReader>('14');
+  const hall = hallZone(readers);
+  const score = hall === 0 ? undefined : b14.roomScore(hall);
+  const tiers = registry.table<{ id: string; tier: number; score: number }>('roomTiers');
+  const next = tiers.ids().map((id) => tiers.byId(id)).find((t) => t?.tier === b14.hearthHallTier() + 1);
+  return score === undefined || next === undefined || score.tier !== b14.hearthHallTier() ? Infinity : next.score - score.score;
+}
+
+/**
+ * `10` § The Thane's whim, the rows a season is drawn from. In the winter of Year 1 they are the rows
+ * marked for it, which stone, wood and work indoors meet, a hall's next tier only when it is near; while
+ * there is none of them, and in every other season, all that are possible, without a winter's own outside winter. A row
+ * the hall has already is no wish. Last season's row is left out while another is possible, and one not
+ * met then is left out in any case, but for the first winter's.
+ */
+export function whimsToDraw(readers: ReaderSetLike, registry: Registry, facts: WhimFacts, thaneId: EntityId, when: { readonly winter: boolean; readonly first: boolean }, last: { readonly id: string | null; readonly missed: boolean }): WhimRow[] {
+  const rows = whimRows(registry);
+  const wanted = rows.filter((row) => whimPossible(readers, registry, row, facts, thaneId) && !whimHad(readers, registry, row, thaneId, facts));
+  const others = (all: readonly WhimRow[]): WhimRow[] => all.filter((row) => row.id !== last.id);
+  if (when.winter && when.first) {
+    const near = wanted.filter((row) => row.winter !== undefined && (row.kind !== 'tier' || tierGap(readers, registry) <= FIRST_WINTER_TIER_GAP));
+    if (near.length > 0) return others(near).length > 0 ? others(near) : near;
+  }
+  const all = wanted.filter((row) => when.winter || row.winter !== 'only');
+  return last.missed || all.length > 1 ? others(all) : all;
 }
 
 /** A `stock` or `room` row's item could be had: in stock, or made from what is at hand. */

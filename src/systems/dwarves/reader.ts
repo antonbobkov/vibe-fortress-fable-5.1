@@ -10,6 +10,7 @@ import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
 import { ADULT_AGE_YEARS, FLED_AVOID_TICKS } from './constants';
 import { tierName } from './rules/skills';
+import type { MidwinterView } from './midwinter';
 import type { InspirationMark, InspirationView, InspireKept } from './inspiration';
 import type { BodyState } from './lingering';
 import type { TitleName } from './state';
@@ -80,6 +81,10 @@ export interface DwarvesReader {
   keptByInspirations(): InspireKept[];
   /** The `inspired_work` job made for this bench, or 0. */
   inspiredJob(benchId: EntityId): number;
+  /** This winter's feast, from its offer to its evening; null at any other time (`10` § The midwinter feast). */
+  midwinter(): MidwinterView | null;
+  /** Word of a great midwinter feast goes round in this season of this year: the spring after it. */
+  feastWord(season: number, year: number): boolean;
   /** The tile a dwarf standing on `from` would drink water from, beside a working well or open water (`10` § Eating and drinking), or -1. A search of the map: ask it seldom. */
   drinkingWater(from: TileIndex): TileIndex;
 }
@@ -89,8 +94,8 @@ export interface WhimView {
   readonly id: string;
   readonly text: string;
   readonly met: boolean;
-  readonly kind: 'stock' | 'room' | 'tier' | 'engraved';
-  /** The units (`stock`), buildings (`room`), tier (`tier`) or tiles (`engraved`) the whim asks for. */
+  readonly kind: 'stock' | 'room' | 'tier' | 'engraved' | 'smoothed';
+  /** The units (`stock`), buildings (`room`), tier (`tier`) or tiles (`engraved`, `smoothed`) the whim asks for. */
   readonly count: number;
   /** How many of them the fortress has now, as the judgement counts them. */
   readonly have: number;
@@ -99,7 +104,7 @@ export interface WhimView {
 }
 
 export function makeReader(entities: EntityStore, registry: Registry, titles: () => Record<TitleName, EntityId>, moodProductivity: (id: EntityId) => number = () => 100, avoidedThreatTile: (id: EntityId) => TileIndex = () => -1, bedHolder: (bedId: EntityId) => EntityId = () => 0, tick: () => number = () => 0, tipsy: (id: EntityId) => boolean = () => false, whim: () => WhimView | null = () => null, unsheltered: () => EntityId[] = () => [], isUnsheltered: (id: EntityId) => boolean = () => false, wagonTile: () => TileIndex = () => -1, downActivity: (id: EntityId) => string | null = () => null, avoidedThreat: (id: EntityId) => EntityId = () => 0,
-  dead: Pick<DwarvesReader, 'lingerers' | 'bodyState' | 'nightWatch' | 'inspirations' | 'inspired' | 'restingMakers' | 'keptByInspirations' | 'inspiredJob' | 'drinkingWater'> = { lingerers: () => [], bodyState: () => 'lost', nightWatch: () => [], inspirations: () => [], inspired: () => [], restingMakers: () => [], keptByInspirations: () => [], inspiredJob: () => 0, drinkingWater: () => -1 }): DwarvesReader {
+  dead: Pick<DwarvesReader, 'lingerers' | 'bodyState' | 'nightWatch' | 'inspirations' | 'inspired' | 'restingMakers' | 'keptByInspirations' | 'inspiredJob' | 'drinkingWater' | 'midwinter' | 'feastWord'> = { lingerers: () => [], bodyState: () => 'lost', nightWatch: () => [], inspirations: () => [], inspired: () => [], restingMakers: () => [], keptByInspirations: () => [], inspiredJob: () => 0, drinkingWater: () => -1, midwinter: () => null, feastWord: () => false }): DwarvesReader {
   const skills = registry.table('skills');
   const list = (): EntityId[] => entities.with(C.Brain, C.Creature).filter((id) => entities.alive(id));
   const isChild = (id: EntityId): boolean => {

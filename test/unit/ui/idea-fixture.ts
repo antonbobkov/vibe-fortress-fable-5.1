@@ -18,9 +18,9 @@ export const IDEA: Omit<Inspiration, 'dwarfId'> = {
   needs: [{ match: 'bar', material: 'bronze', count: 6, part: 'stuff' }, { match: 'totem', count: 1, part: 'heart' }, { match: 'log', material: 'oak', count: 2, part: 'own' }],
 };
 
-export function ideaFixture(seed: string, spec = FLAT_TEST_SPEC) {
+export function ideaFixture(seed: string, spec = FLAT_TEST_SPEC, startTick = 0) {
   const z = IDEA_Z;
-  const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none', spec });
+  const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none', spec, startTick });
   const smith = w.spawnDwarf({ at: w.index(12, 12, z), name: 'Brynja Coldhammer', skills: { weaponsmithing: 16 } });
   w.spawnItem('bar', 'bronze', w.index(4, 6, z), 9);
   w.spawnItem('log', 'oak', w.index(5, 6, z), 31);

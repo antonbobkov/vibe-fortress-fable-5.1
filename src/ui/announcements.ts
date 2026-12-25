@@ -37,13 +37,14 @@ import { noDressingToBeHad } from './hospital';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { REVENANT_SPECIES } from '@systems/threats/revenant';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
-import { artifactWords, capitalize, enchantedName, inputLackOf, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, nearestPlace, speciesPlural, stackName, tradeWaitFor, whimProgressText, withArticle, zonesByNumber } from './messages';
+import { artifactWords, capitalize, enchantedName, inputLackOf, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, nearestPlace, speciesPlural, stackName, tradeWaitFor, whimHowText, whimProgressText, withArticle, zonesByNumber } from './messages';
 import { markFigure } from './panels/context';
-import { NAMES_LONG } from '@systems/dwarves/constants';
+import { NAMES_LONG, NAMES_READ } from '@systems/dwarves/constants';
 import { moodTierName } from './panels/mood';
 import { grassOutlook, overGrazed, pastureFeed, sparePasture } from './pasture';
 import { fishingTrouble } from './fishing';
 import { inspirationParams } from './inspiration';
+import { midwinterLacks, midwinterOf } from './panels/units-midwinter';
 import { habitParams } from './habits';
 import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
@@ -95,6 +96,8 @@ export interface LogLine {
   named?: EntityId[];
   /** The inspiration the line is about, by its number: while the idea lasts the line opens it (10 § Inspiration). Saved with the line. */
   idea?: number;
+  /** The line is the offer of a midwinter feast: while it may be answered the line opens it (10 § The midwinter feast). Saved with the line. */
+  feast?: true;
 }
 
 /** A line's words and the string key they were filled from (T-725). */
@@ -460,7 +463,16 @@ export class AnnouncementLog {
       out['progress'] = view?.id === whimId
         ? whimProgressText(this.strings, this.registry, String(whimId), view.have, view.count)
         : whimProgressText(this.strings, this.registry, String(whimId), 0);
+      out['how'] = whimHowText(this.registry, String(whimId), this.strings, readers);
+      if (event.type === 'WhimWaiting') out['n'] = Number(e['daysLeft'] ?? 0);
     }
+    // 10 § The midwinter feast: how long there is and what is wanting; what it had, and what it was shortest of.
+    if (event.type === 'MidwinterOffered') {
+      const feast = midwinterOf(readers);
+      out['n'] = Number(e['days'] ?? 0);
+      out['lacks'] = feast === null ? '' : midwinterLacks(this.strings, feast);
+    }
+    if (event.type === 'MidwinterFeast') out['short'] = e['short'] === '' ? '' : this.strings.get(`announce.midwinter.short.${String(e['short'])}`);
     // 10 § Titles: a title reads by its name ("is now the Thane"); the line of a title taken away names who held it.
     if (event.type === 'TitleAssigned' && typeof e['title'] === 'string' && this.strings.has(`ui.title.${e['title']}`)) out['title'] = this.strings.get(`ui.title.${e['title']}`);
     const skill = e['skill'];
@@ -761,6 +773,15 @@ export class AnnouncementLog {
     return names.length === 1 ? 'announce.immigrant_named' : 'announce.immigrants_named';
   }
 
+  /** 10 § The midwinter feast: the dead it drank to first; 21 § Evaluation: a wave that word of one brought. */
+  private feastTail(fields: Record<string, unknown>, type: string): string | null {
+    if (type === 'ImmigrantsArrived') return fields['feast'] === true ? this.strings.get('announce.immigrants_feast') : null;
+    const names = type === 'MidwinterFeast' ? stringsOf(fields['names']) : [];
+    if (names.length === 0) return null;
+    const told = names.slice(-NAMES_READ).reverse();
+    return this.strings.get('announce.midwinter.mourned', { names: listText(this.strings, names.length > told.length ? [...told, this.strings.get('announce.names_read.more', { n: names.length - told.length })] : told, 'and') });
+  }
+
   private formatCreatureName(name: string | undefined, speciesIndex: number | undefined): string {
     return creatureWords(this.strings, this.registry, name, speciesIndex);
   }
@@ -786,6 +807,7 @@ export class AnnouncementLog {
     }
     const idea = (event as unknown as Record<string, unknown>)['inspirationId'];
     if (typeof idea === 'number' && event.type !== 'ArtifactMade') line.idea = idea;
+    if (event.type === 'MidwinterOffered') line.feast = true;
     return line.focus === done.focus ? done : { ...done, focus: line.focus };
   }
 
@@ -897,6 +919,7 @@ export class AnnouncementLog {
     }
     // §4.5: "drop the clause when 0" children came.
     if (event.type === 'ImmigrantsArrived' && fields['children'] === 0) key = 'announce.immigrants_arrived_adults';
+    if (event.type === 'MidwinterFeast' && fields['again'] === true) key = 'announce.midwinter.great_again';
     // 18 § Arrival and warning: a raid's warning by its size band, a siege's by its kind.
     if (event.type === 'ThreatWarning') {
       const which = fields['kind'] === 'siege' ? 'siege' : fields['kind'] === 'raid' ? String(fields['sizeBand']) : '';
@@ -991,7 +1014,7 @@ export class AnnouncementLog {
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     // 03 § Sealed vaults: a carving read names the artifact.
-    const tail = raidArrival(fields) ? calmTail(this.strings, readers) : this.carvingTail(event) ?? this.revenantTail(event, readers);
+    const tail = raidArrival(fields) ? calmTail(this.strings, readers) : this.carvingTail(event) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type);
     const text = tail === null ? said : `${said} ${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).

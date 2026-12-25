@@ -967,3 +967,7 @@ Every new row of every table goes at the end of this table, including generated 
 | materials | troop_monkey_meat |
 | materials | troop_monkey_hide |
 | milestones | m_bestiary |
+| whims | whim_smooth_hall |
+| thoughts | midwinter_great |
+| thoughts | midwinter_kept |
+| thoughts | midwinter_poor |

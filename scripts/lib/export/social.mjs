@@ -112,8 +112,8 @@ export function exportThoughts() {
  * personality-and-thoughts.md § Whims: what the Thane may wish for in a season (10 § The Thane's
  * whim). The `what` cell names the item or building type first ("any item" for any), then "and
  * `type`" for a second building type, "of `material`", "of <quality> quality", "made up with
- * feathers" and "in a `zone`" or "in the Thane's `zone`". A `tier` or `engraved` row names its zone
- * first and no item.
+ * feathers" and "in a `zone`" or "in the Thane's `zone`". A `tier`, `engraved` or `smoothed` row names its
+ * zone first and no item. `winter` is `first`, `only` or a dash.
  */
 const WHIM_QUALITY = { fine: 2, superior: 3, exceptional: 4, masterwork: 5 };
 export function exportWhims() {
@@ -122,7 +122,7 @@ export function exportWhims() {
     asObjects(findTable(tables, 'Whims', 'kind')).map((row) => {
       const what = String(row.what ?? '');
       const kind = plain(row.kind);
-      const zoneFirst = kind === 'tier' || kind === 'engraved';
+      const zoneFirst = kind === 'tier' || kind === 'engraved' || kind === 'smoothed';
       const type = zoneFirst ? undefined : /^\s*any item/.test(plain(what)) ? 'any' : /^\s*`([a-z_]+)`/.exec(what)?.[1];
       if (type === undefined && !zoneFirst) throw new Error('personality-and-thoughts.md § Whims: no type in ' + what);
       const quality = /of ([a-z]+) quality/.exec(what)?.[1];
@@ -137,6 +137,7 @@ export function exportWhims() {
         zone: zoneFirst ? /`([a-z_]+)`/.exec(what)?.[1] : /in (?:a|the Thane's) `([a-z_]+)`/.exec(what)?.[1],
         thane: /the Thane's/.test(what) ? true : undefined,
         count: int(row.count),
+        winter: isBlank(row.winter) ? undefined : plain(row.winter),
         text: unquote(row.text),
       });
     }),

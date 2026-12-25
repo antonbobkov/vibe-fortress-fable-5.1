@@ -251,6 +251,42 @@ Answer within 28 days.
 - After a yes the page stays, headed `Brynja Coldhammer holds an idea`: `Held for 160 more days.`, what the work waits for, and `[x] Give it up`. At work it says how far it is (`The goods are on their way to the forge.` until it has begun); while its job is blocked it says what stops it instead, in the bad colour and in the words of the Jobs panel (`Waiting: 2 yew logs, out of reach — …`), and Look says the same of the dwarf's idea. After any other answer the list comes back, and the status row says what comes of each answer.
 - The page also opens from a log line about the idea: a click on its card or its row of the strip, or `Enter` on it in the log panel, while the dwarf has the idea; and from the idea's name in the dwarf's view in Look, where `Backspace` goes back. An idea that is gone closes its page.
 
+### The midwinter feast
+
+From its offer to its evening (10 § The midwinter feast) the Dwarves tab has a line under the Thane's, in the value colour until it is answered and dim after, and a click on it, `[f]`, or the offer's line in the log opens its page. The line says what is asked or what was answered, and what the hall is short of: `A midwinter feast in 10 days? Your answer: [f]. Short of 12 table seats.`, `The midwinter feast is in 6 days [f]. All it takes is here.`, `No midwinter feast this year [f].`
+
+The page takes the panel's place as an idea's does (§ Inspirations), and is read afresh as things stand:
+
+```
+The midwinter feast
+At sunset, in 10 days.
+Shall the hall keep one? With no
+answer there is none.
+──────────────────────────────────────
+It takes, for 17:            1 missing
+√ 80 drinks                   have 142
+√ 17 good meals               have 133
+x 17 table seats   have 5, 12 short
+  A chair beside a table, in Build [b]
+It uses them up, and would leave 62
+drinks and 116 good meals. …
+──────────────────────────────────────
+As things stand: a good evening, and
+not enough of everything.
+One to remember keeps spirits up till
+spring, and brings more newcomers then.
+All who can come leave their work, and
+are slow the morning after.
+[y] Call it
+[x] Let it go  costs nothing
+[Esc] Back
+```
+
+- Under a part the hall is short of, dim, how to come by it, in the words of an order's step back (§ Add order).
+- What the feast would leave of the drinks and of the good meals is said, for the winter goes on after it.
+- How it would go is in the good colour for one to remember, in the bad one for a poor one. The winter after a great one says that another so soon is only a good evening.
+- After `[y]` the page stays, goes on counting, and offers `[x] Call it off`. After `[x]` the list comes back; the line still opens the page, and `[y]` still calls it.
+
 ## Jobs (j)
 
 ```
