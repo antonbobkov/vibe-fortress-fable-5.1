@@ -9,6 +9,8 @@
 
 import { yearOf } from '@core/calendar';
 import { TICKS_PER_DAY } from '@core/constants';
+import type { CommandType } from '@core/command-types';
+import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import type { EventType } from '@core/event-types';
 import type { GameEvent } from '@core/events';
 import type { Registry } from '@core/registry';
@@ -21,20 +23,24 @@ import { PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, SCOUT_FRESH_DAYS, SORTIE_DA
 import { caveBeast, placeHolders, placeStrength, type Holders } from './holders';
 import { drawHolds, goodWorth } from './holds';
 import { HOME_CAVE, placeKey, placesInReach, settledBy, type PlaceInReach } from './places';
+import type { SortieOrder, SortieView } from './order';
 import type { PlaceView, SortiesReader } from './reader';
-import { KNOWINGS, type HeardPlace, type Knowing, type PlaceSource, type SortiesStateV1 } from './state';
+import { checkOrder, choices, orderOf, type SortieHall } from './rules';
+import { KNOWINGS, type HeardPlace, type Knowing, type PlaceSource, type Sortie, type SortiesStateV1 } from './state';
 import { placeKind } from './tables';
 
 export * from './constants';
 export { caveBeast, caveBeasts, foundStrength, placeHolders, placeStrength, placeTier, type HeldPlace, type Holders } from './holders';
 export { drawHolds, goodWorth, type HeldGood } from './holds';
 export { builtKinds, drawnPlaces, placeKey, placesInReach, settledBy, type Place, type PlaceInReach } from './places';
+export * from './order';
 export type { PlaceView, SortiesReader } from './reader';
-export type { HeardPlace, Knowing, PlaceSource, SortiesStateV1 } from './state';
+export { carries, drinksFor, mealsFor, tripDays } from './rules';
+export type { HeardPlace, Knowing, PlaceSource, Sortie, SortiesStateV1 } from './state';
 export { placeHolds, placeKind, placeKinds, type HoldRow, type HoldWhat, type PlaceKindRow } from './tables';
 
 export interface SortiesOptions {
-  readonly spec: Pick<LocalMapSpec, 'regionId'>;
+  readonly spec: Pick<LocalMapSpec, 'regionId'> & { readonly peril?: number };
   readonly world?: WorldMap | null;
 }
 
@@ -42,12 +48,16 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   readonly id = '27';
   readonly order = 27;
   override readonly subscribes: readonly EventType[] = ['CaravanAtDepot'];
+  override readonly ownsCommands: readonly CommandType[] = ['SendSortie', 'CancelSortie'];
 
   private readonly map: WorldMap | null;
   private readonly hall: number;
+  private readonly peril: number;
   /** By key, in the order they were heard of. */
   private readonly heard = new Map<string, HeardPlace>();
+  private sorties: Sortie[] = [];
   private registryRef: Registry | null = null;
+  private ctxRef: InitContext | null = null;
   private now: () => Tick = () => 0;
   private reach: readonly PlaceInReach[] | null = null;
 
@@ -55,10 +65,12 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     super();
     this.map = options.world ?? null;
     this.hall = options.spec.regionId;
+    this.peril = options.spec.peril ?? 0;
   }
 
   override init(ctx: InitContext): void {
     this.registryRef = ctx.registry;
+    this.ctxRef = ctx;
     ctx.register.panel({ id: 'sorties', title: 'Our raids', hotkey: 'r' });
     this.now = () => ctx.world.calendar.tick;
     ctx.register.announcement('PlaceLearned', {
@@ -75,6 +87,64 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
 
   override handle(event: GameEvent, ctx: TickContext): void {
     if (event.type === 'CaravanAtDepot') this.tradersTalk(event['civ'] as Civ, ctx);
+  }
+
+  // ---------- the order ----------
+
+  /** The raid that is not over. */
+  private live(): Sortie | undefined {
+    const last = this.sorties[this.sorties.length - 1];
+    return last === undefined || last.state === 'home' || last.state === 'lost' || last.state === 'cancelled' ? undefined : last;
+  }
+
+  /** What the rules of an order read. */
+  private rulesHall(): SortieHall {
+    const ctx = this.ctxRef as InitContext;
+    const regions = this.map?.regions;
+    return {
+      entities: ctx.world.entities,
+      registry: ctx.registry,
+      readers: ctx.readers,
+      tick: this.now(),
+      peril: this.peril,
+      place: (key) => this.heard.get(key),
+      mountainous: (region) => ['mountain', 'alpine'].includes(regions?.[region]?.biome ?? ''),
+      out: () => this.live()?.order.place,
+    };
+  }
+
+  override applyCommand(cmd: Command, ctx: TickContext): CommandResult {
+    if (cmd.type === 'SendSortie') return this.send(orderOf(cmd), ctx);
+    if (cmd.type === 'CancelSortie') return this.cancel(cmd['sortieId']);
+    return reject('not_found');
+  }
+
+  private send(order: SortieOrder | null, ctx: TickContext): CommandResult {
+    if (order === null) return reject('bad_setting');
+    const check = checkOrder(this.rulesHall(), order);
+    const refusal = check.refusals[0];
+    if (refusal !== undefined) return reject(refusal.reason);
+    this.sorties.push({
+      id: this.sorties.length + 1, order, state: 'mustering', ordered: ctx.tick, members: [...check.goes], hands: [...order.hands].sort((a, b) => a - b),
+      beasts: [...order.beasts].sort((a, b) => a - b), supplies: { meals: check.supplies.meals.needs, drinks: check.supplies.drinks.needs },
+    });
+    return OK;
+  }
+
+  private cancel(id: unknown): CommandResult {
+    const sortie = this.sorties.find((s) => s.id === id);
+    if (sortie === undefined) return reject('not_found');
+    if (sortie.state !== 'mustering' && sortie.state !== 'leaving') return reject('precondition_failed');
+    sortie.state = 'cancelled';
+    return OK;
+  }
+
+  private sortieView(sortie: Sortie): SortieView {
+    const { id, order, state, members, hands, beasts, supplies, ordered, left, due } = sortie;
+    return {
+      id, order, state, members: [...members], hands: [...hands], beasts: [...beasts], supplies: { ...supplies }, ordered,
+      ...(left === undefined ? {} : { left }), ...(due === undefined ? {} : { due }),
+    };
   }
 
   /**
@@ -201,16 +271,26 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
         const place = this.heard.get(key);
         return place === undefined ? [] : this.holdersOf(place, this.now());
       },
+      choices: () => choices(this.rulesHall()),
+      check: (order) => checkOrder(this.rulesHall(), order),
+      current: () => {
+        const sortie = this.live();
+        return sortie === undefined ? undefined : this.sortieView(sortie);
+      },
+      sent: () => this.sorties.map((s) => this.sortieView(s)),
+      awayAt: () => undefined,
     };
   }
 
   serialize(): SortiesStateV1 {
-    return { stateVersion: 1, ...(this.heard.size === 0 ? {} : { places: Array.from(this.heard.values(), (p) => ({ ...p })) }) };
+    return { stateVersion: 1, ...(this.heard.size === 0 ? {} : { places: Array.from(this.heard.values(), (p) => ({ ...p })) }),
+      ...(this.sorties.length === 0 ? {} : { sorties: structuredClone(this.sorties) }) };
   }
 
   deserialize(state: SortiesStateV1, ctx: InitContext): void {
     if (this.registryRef === null) this.init(ctx);
     this.heard.clear();
     for (const place of state.places ?? []) this.heard.set(placeKey(place), { ...place });
+    this.sorties = structuredClone(state.sorties ?? []);
   }
 }
