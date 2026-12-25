@@ -173,12 +173,14 @@ describe('T-332 panels: Build, Zones, Stocks, Units, Jobs and Labors', () => {
     // The haul of the embark's empty barrel to the Food stockpile, which wants a barrel a tile, and the dig order;
     // the wagon's food waits for the barrel.
     expect(rows[0]).toBe('1 open · 1 claimed · 0 blocked');
-    expect(rows[1]).toMatch(/^\/filter: \[ _+ \]$/);
-    expect(rows[2]).toBe('[l] labor: all');
-    expect(rows[3]).toBe('[s] state: all');
-    expect(rows[4]).toMatch(/^Pri Job +Who \/ reason$/);
-    expect(rows[5]).toMatch(/^ 3 {2}Dig \(60,30,z32\) \S+ \S+$/);
-    expect(rows[6]).toMatch(/^ 5 {2}Haul barrel +-$/);
+    // What the hall is doing, after the counts.
+    expect(rows[1]).toBe('Dwarves: 1 at work, 6 idle');
+    expect(rows[2]).toMatch(/^\/filter: \[ _+ \]$/);
+    expect(rows[3]).toBe('[l] labor: all');
+    expect(rows[4]).toBe('[s] state: all');
+    expect(rows[5]).toMatch(/^Pri Job +Who \/ reason$/);
+    expect(rows[6]).toMatch(/^ 3 {2}Dig \(60,30,z32\) \S+ \S+$/);
+    expect(rows[7]).toMatch(/^ 5 {2}Haul barrel +-$/);
     expect(rows[33]).toBe('[Enter] center  [x] cancel');
     expect(rows[34]).toBe('[p] sooner  [S-p] later (1 first)');
     expect(rows[35]).toBe('[o] standing orders');

@@ -41,6 +41,8 @@ export interface PanelContext {
    * so a paused frame counts nothing again (24 § Panels). Absent, nothing is kept.
    */
   worldStamp?(): string;
+  /** Since when each job has had no way to it, by job id (24 § Hints, `hint_no_path`); null before the first check. Absent outside the fortress screen. */
+  noPathClock?(): ReadonlyMap<number, number> | null;
   /** An interactive pick prompt replaces an earlier status notice. */
   clearNotice?(): void;
   /** The letters the open panel's accelerators keep on `Shift` (`[S-d]` dump, D-253), by their default keys. None when absent. */

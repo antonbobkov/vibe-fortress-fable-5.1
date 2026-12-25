@@ -104,7 +104,8 @@ describe('T-739 Jobs batches jobs on named targets', () => {
     expect(a.f.jobs.rows(a.f.ctx).map((r) => r.jobs.length)).toEqual([8, 1]);
     const rows = draw(a.f);
     expect(rows.some((row) => /Build bed x8 +waiting: 1 log$/.test(row))).toBe(true);
-    expect(rows.some((row) => /Build bed +waiting$/.test(row))).toBe(true);
+    // A reason too long for its column names what is missing.
+    expect(rows.some((row) => /Build bed +needs block$/.test(row))).toBe(true);
   });
 
   it('a claimed build leaves the batch: its worker is its fact', () => {
@@ -131,7 +132,9 @@ describe('T-739 Jobs batches jobs on named targets', () => {
     // The rest stay opened: their rows last while their jobs do.
     expect(a.f.jobs.rows(a.f.ctx)).toHaveLength(9);
     expect(a.f.jobs.selected(a.f.ctx)?.id).toBe(ids[5]);
-    expect(draw(a.f)[5 + 6]).toMatch(/Build bed +Orm Ashbrow$/);
+    // The claimed one stands among the work, after the eight still stuck, and the cursor went with it.
+    expect(a.f.jobs.list.selected).toBe(8);
+    expect(draw(a.f).filter((row) => row.includes('Build bed')).at(-1)).toMatch(/Build bed +Orm Ashbrow$/);
   });
 
   it('twenty straw hauls with seed hauls between them are one row with the oldest age', () => {

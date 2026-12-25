@@ -321,19 +321,20 @@ test('panels-act', async ({ page }) => {
     }, initialJob0.id);
   }).toBe((initialJob0.priority % 9) + 1);
 
-  const secondJobId = await page.evaluate(() => {
+  // The cursor went down the list with that job: the job above it is the next to take.
+  const secondJobId = await page.evaluate((id) => {
     const h = (window as unknown as { __deepholm: PanelsActHook }).__deepholm;
     const jobs = h.readers.of<JobsReader>('11').list()
       .filter((j) => j.state !== 'done' && j.state !== 'cancelled')
       .sort((a, b) => a.priority - b.priority || a.id - b.id);
-    return jobs[1]?.id;
-  });
+    return jobs[jobs.findIndex((j) => j.id === id) - 1]?.id;
+  }, initialJob0.id);
   expect(secondJobId).toBeDefined();
 
-  // Select second job with ArrowDown
-  await page.keyboard.press('ArrowDown');
+  // Select it with ArrowUp
+  await page.keyboard.press('ArrowUp');
 
-  // Cancel second job (x)
+  // Cancel it (x)
   await page.keyboard.press('x');
   await expect.poll(async () => {
     return page.evaluate((id) => {

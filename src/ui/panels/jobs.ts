@@ -11,15 +11,18 @@ import type { Command } from '@core/commands';
 import { PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, TICKS_PER_DAY } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
+import type { DwarvesReader } from '@systems/dwarves';
 import type { JobsReader } from '@systems/jobs';
 import type { Surface } from '../surface';
 import { acceleratorLabel } from '../keymap';
 import { PanelFilter, drawPanelFilter } from './filter';
-import { buildingNumber, jobBlockText, keepCounts, wrapHang, wrapText } from '../messages';
+import { buildingName, buildingNumber, capitalize, jobBlockText, keepCounts, type JobBlockText, wrapHang, wrapText } from '../messages';
 import { jobWait } from '../job-wait';
+import { byTrouble, jobTrouble, siteOf, type JobPart, type JobTrouble } from '../job-trouble';
 import { inspiredJobText } from '../inspiration';
 import { captionButtons, clampList, keyCells, label, separator, table, wrapLabel, type ListState } from '../widgets';
 import { buildings, ownKeyRun, tileXyz, type PanelContext } from './context';
+import { dwarvesOf, isIdle } from './units';
 import { listIcons } from './gfx';
 
 type JobLike = ReturnType<JobsReader['list']>[number];
@@ -27,10 +30,34 @@ type JobLike = ReturnType<JobsReader['list']>[number];
 /**
  * A row of the job list: one job, or a batch (`panels.md` § Jobs): two or more jobs of one type and
  * priority, all open or all blocked for the same reason, on bare tiles or on targets of one kind (a
- * building type, an item type), standing as one row in the place of the first of them.
+ * building type, an item type), standing as one row in the place of the first of them. The `fold` row
+ * holds every job set aside, and stands above their own rows when `Enter` has opened it.
  */
 export interface JobRow {
   readonly jobs: readonly JobLike[];
+  readonly part: JobPart;
+  readonly fold: boolean;
+  /** What the cursor follows as the list moves under it: the batch's key, or the job's. */
+  readonly key: string;
+}
+
+/** The key of the row that folds the jobs set aside. */
+const FOLD_KEY = 'fold';
+
+/** A job as the list places it: its part, and its reason's words when it is blocked. */
+interface Placed {
+  readonly job: JobLike;
+  readonly trouble: JobTrouble;
+  readonly block: JobBlockText | null;
+}
+
+/** What the panel works out from the board, kept while the world's stamp and the filters hold. */
+interface JobsView {
+  readonly jobs: readonly JobLike[];
+  readonly rows: readonly JobRow[];
+  readonly placed: ReadonlyMap<number, Placed>;
+  /** What the dwarves are at ({@link dwarvesLine}). */
+  readonly doing: string;
 }
 
 /**
@@ -39,10 +66,11 @@ export interface JobRow {
  * species: "deer"); null for a job that never batches: claimed (its worker is its fact), or on a
  * creature the list names by its own name (a dwarf a patient's carry is for, a named animal).
  */
-function batchKey(ctx: PanelContext, panel: JobsPanel, j: JobLike): string | null {
+function batchKey(ctx: PanelContext, panel: JobsPanel, p: Placed): string | null {
+  const j = p.job;
   if (j.state !== 'open' && !(j.state === 'blocked' && j.blockedReason !== null)) return null;
   if (j.target.kind !== 'tile' && ownNamed(ctx, j.target.ref)) return null;
-  const reason = j.state === 'blocked' ? `${j.blockedReason ?? ''}:${jobBlockText(ctx, j).short}` : '';
+  const reason = j.state === 'blocked' ? `${j.blockedReason ?? ''}:${p.trouble.inTurn ? 'turn' : p.block?.short ?? ''}` : '';
   const target = j.target.kind === 'tile' ? '' : jobText(ctx, panel, j);
   return `${j.type}|${j.priority}|${j.state}|${reason}|${j.target.kind}|${target}`;
 }
@@ -59,6 +87,12 @@ export class JobsPanel {
   state: 'all' | 'open' | 'claimed' | 'blocked' = 'all';
   /** Jobs whose batch `Enter` has opened to its rows. Presentation state, not saved. */
   private readonly opened = new Set<number>();
+  /** `Enter` has opened the jobs set aside to their rows. */
+  private asideOpen = false;
+  /** The row the cursor is on, so it stays on it as the list moves. */
+  private anchor: { readonly key: string; readonly job: number; readonly index: number } | null = null;
+  /** The list as last worked out, and the stamp and filters it was worked out for ({@link PanelContext.worldStamp}). */
+  private memo: { readonly readers: PanelContext['readers']; readonly stamp: string; readonly view: JobsView } | null = null;
   /**
    * The line under the list for a job open more than a day: why nobody has taken it
    * ({@link jobWait}); '' for any other job. Read each frame, so a labor turned on while paused
@@ -71,7 +105,7 @@ export class JobsPanel {
 
   /**
    * The live jobs, by priority. Each call copies the whole board (`JobsReader.list()` copies every
-   * job with its inputs), so a frame reads it once and passes it to {@link jobs} and {@link rows}.
+   * job with its inputs), so the draw reads {@link view}, which is kept.
    */
   allJobs(ctx: PanelContext): JobLike[] {
     if (!ctx.readers.has('11')) return [];
@@ -87,7 +121,7 @@ export class JobsPanel {
     return typeof override === 'string' ? override : ctx.registry.table<{ id: string; labor: string }>('jobTypes').byIndex(j.type)?.labor ?? '';
   }
 
-  /** The jobs the filters let through, of `all` when the caller has read them this frame. */
+  /** The jobs the filters let through, by priority; of `all` when the caller has read them. */
   jobs(ctx: PanelContext, all: readonly JobLike[] = this.allJobs(ctx)): JobLike[] {
     const text = this.filter.value.toLowerCase();
     return all.filter(j => (this.labor === '' || this.laborOf(ctx, j) === this.labor)
@@ -125,7 +159,14 @@ export class JobsPanel {
     return true;
   }
 
+  /** The panel closed: it opens again at its top, the jobs set aside folded. */
+  closed(): void {
+    this.asideOpen = false;
+    this.resetSelection();
+  }
+
   resetSelection(): void {
+    this.anchor = null;
     this.waitingList.selected = 0;
     this.waitingList.scroll = 0;
     this.list.selected = 0;
@@ -146,40 +187,107 @@ export class JobsPanel {
   }
 
   /**
-   * The list's rows: each batch one row until `Enter` opens it, in the place of its first job; of
-   * `jobs` (by priority) when the caller has them.
+   * The list, in its three parts (`panels.md` § Jobs, *Order*): the stuck jobs, what someone waits for
+   * and the newest first; the work, by priority; the jobs set aside, folded into one row. Worked out
+   * once for a world's stamp: a frame of a paused game reads nothing again.
    */
-  rows(ctx: PanelContext, jobs: readonly JobLike[] = this.jobs(ctx)): JobRow[] {
-    const runs: JobLike[][] = [];
-    // The batches of the priority being read, by key: a later job of one joins it, wherever it stands.
+  view(ctx: PanelContext): JobsView {
+    const world = ctx.worldStamp?.();
+    const stamp = world === undefined || world === '' ? null : `${world}|${this.labor}|${this.state}|${String(this.asideOpen)}|${this.opened.size}|${this.filter.value}`;
+    let view = this.memo?.view;
+    if (view === undefined || stamp === null || this.memo?.readers !== ctx.readers || this.memo.stamp !== stamp) {
+      view = this.build(ctx);
+      this.memo = stamp === null ? null : { readers: ctx.readers, stamp, view };
+    }
+    this.follow(view.rows);
+    return view;
+  }
+
+  private build(ctx: PanelContext): JobsView {
+    const jobs = this.jobs(ctx);
+    const clock = ctx.noPathClock?.() ?? null;
+    const placed = new Map<number, Placed>();
+    const parts: Record<JobPart, Placed[]> = { stuck: [], work: [], aside: [] };
+    for (const job of jobs) {
+      const block = job.state === 'blocked' && job.blockedReason !== null ? jobBlockText(ctx, job) : null;
+      const p: Placed = { job, trouble: jobTrouble(ctx, job, clock, block?.coming === true), block };
+      placed.set(job.id, p);
+      parts[p.trouble.part].push(p);
+    }
+    const order = (a: Placed, b: Placed): number => byTrouble(a, b);
+    const rows = [...this.batches(ctx, 'stuck', parts.stuck.sort(order)), ...this.batches(ctx, 'work', parts.work)];
+    const aside = parts.aside.sort(order);
+    // A text filter looks for a job by its name, so it shows the ones set aside too.
+    const fold = aside.length > 0 && this.filter.value === '';
+    if (fold) rows.push({ jobs: aside.map((p) => p.job), part: 'aside', fold: true, key: FOLD_KEY });
+    if (!fold || this.asideOpen) rows.push(...this.batches(ctx, 'aside', aside));
+    return { jobs, rows, placed, doing: dwarvesLine(ctx) };
+  }
+
+  /** The rows of one part: each batch one row until `Enter` opens it, in the place of its first job. */
+  private batches(ctx: PanelContext, part: JobPart, placed: readonly Placed[]): JobRow[] {
+    const rows: { jobs: JobLike[]; key: string }[] = [];
+    // A batch's key holds its priority: a later job of one joins it, wherever it stands.
     const batches = new Map<string, JobLike[]>();
-    let priority: number | null = null;
-    for (const j of jobs) {
-      if (j.priority !== priority) { batches.clear(); priority = j.priority; }
+    for (const p of placed) {
       // A job of an opened batch is a row of its own, in its own place, while it lasts.
-      const key = this.opened.has(j.id) ? null : batchKey(ctx, this, j);
+      const key = this.opened.has(p.job.id) ? null : batchKey(ctx, this, p);
       const run = key === null ? undefined : batches.get(key);
-      if (run !== undefined) { run.push(j); continue; }
-      const fresh = [j];
-      runs.push(fresh);
+      if (run !== undefined) { run.push(p.job); continue; }
+      const fresh = [p.job];
+      rows.push({ jobs: fresh, key: key === null ? `job:${p.job.id}` : `${part}:${key}` });
       if (key !== null) batches.set(key, fresh);
     }
-    return runs.map((jobs) => ({ jobs }));
+    return rows.map((r) => ({ ...r, part, fold: false }));
+  }
+
+  /** The cursor stays on its row when the rows above it come and go, so `[x]` meets the row that was looked at. */
+  private follow(rows: readonly JobRow[]): void {
+    const was = this.anchor;
+    if (was !== null && was.index === this.list.selected && rows[was.index]?.key !== was.key) {
+      const byKey = rows.findIndex((r) => r.key === was.key);
+      const at = byKey >= 0 ? byKey : rows.findIndex((r) => !r.fold && r.jobs.some((j) => j.id === was.job));
+      if (at >= 0) this.list.selected = at;
+    }
+    const row = rows[this.list.selected];
+    this.anchor = row === undefined ? null : { key: row.key, job: row.fold ? 0 : row.jobs[0]?.id ?? 0, index: this.list.selected };
+  }
+
+  rows(ctx: PanelContext): readonly JobRow[] {
+    return this.view(ctx).rows;
   }
 
   selectedRow(ctx: PanelContext): JobRow | undefined {
     return this.rows(ctx)[this.list.selected];
   }
 
-  /** The selected row's job, or a batch's first. */
+  /** Whether the cursor is on the row that folds the jobs set aside. */
+  onFold(ctx: PanelContext): boolean {
+    return this.selectedRow(ctx)?.fold === true;
+  }
+
+  /** Whether the jobs set aside are listed under their row. */
+  get asideListed(): boolean {
+    return this.asideOpen;
+  }
+
+  /** The selected row's job, or a batch's first; none on the row that folds the jobs set aside. */
   selected(ctx: PanelContext): JobLike | undefined {
-    return this.selectedRow(ctx)?.jobs[0];
+    const row = this.selectedRow(ctx);
+    return row === undefined || row.fold ? undefined : row.jobs[0];
+  }
+
+  /** `Enter` on the row of the jobs set aside lists them under it, or folds them away; false on any other row. */
+  toggleAside(ctx: PanelContext): boolean {
+    if (this.selectedRow(ctx)?.fold !== true) return false;
+    this.asideOpen = !this.asideOpen;
+    return true;
   }
 
   /** `Enter` on a batch opens it to its rows; false on a row of one job. */
   openBatch(ctx: PanelContext): boolean {
     const row = this.selectedRow(ctx);
-    if (row === undefined || row.jobs.length < 2) return false;
+    if (row === undefined || row.fold || row.jobs.length < 2) return false;
     for (const j of row.jobs) this.opened.add(j.id);
     return true;
   }
@@ -196,7 +304,7 @@ export class JobsPanel {
   priority(ctx: PanelContext, later = false): Command[] | null {
     const row = this.selectedRow(ctx);
     const j = row?.jobs[0];
-    if (row === undefined || j === undefined) return null;
+    if (row === undefined || row.fold || j === undefined) return null;
     const next = later ? Math.min(PRIORITY_MAX, j.priority + 1) : Math.max(PRIORITY_MIN, j.priority - 1);
     if (next === j.priority) return [];
     return row.jobs.map((job) => ({ type: 'SetJobPriority', jobId: job.id, priority: next }));
@@ -209,7 +317,8 @@ export class JobsPanel {
    */
   cancel(ctx: PanelContext): Command[] | null {
     const row = this.selectedRow(ctx);
-    if (row === undefined) return null;
+    // The jobs set aside are of many kinds: `Enter` lists them, and each kind is cancelled on its own.
+    if (row === undefined || row.fold) return null;
     const cancels: Command[] = row.jobs.map((job) => plannedBuilding(ctx, job)
       ? { type: 'CancelBuilding', buildingId: job.target.ref }
       : { type: 'CancelJob', jobId: job.id });
@@ -350,10 +459,11 @@ export function batchDetail(ctx: PanelContext, panel: JobsPanel, row: JobRow): s
 }
 
 /** Who holds the job, why it is blocked, or how long it has been open when that is more than a day ("open 41 days"). */
-function whoText(ctx: PanelContext, row: JobRow): string {
+function whoText(ctx: PanelContext, row: JobRow, placed: Placed | undefined): string {
   const j = row.jobs[0] as JobLike;
   if (j.workerId !== 0) return ctx.readers.entities.get(j.workerId, C.Creature)?.name ?? '';
-  if (j.state === 'blocked' && j.blockedReason !== null) return jobBlockText(ctx, j).short;
+  if (placed?.trouble.inTurn === true) return ctx.strings.get('ui.jobs.reason.in_turn');
+  if (placed?.block) return placed.block.short;
   if (j.state === 'open') {
     const since = Math.min(...row.jobs.map((job) => job.createdTick));
     const age = ctx.readers.calendar.tick - since;
@@ -366,21 +476,59 @@ function whoText(ctx: PanelContext, row: JobRow): string {
 }
 
 /**
- * `11` § Player-facing behavior: the summary names the blocked jobs by reason ("6 blocked (4
- * unreachable, 2 missing materials)"); the second header line when any job is blocked.
+ * `11` § Player-facing behavior: the summary names the stuck jobs by reason and counts those set aside
+ * ("Stuck: 4 no path, 2 missing items · 31 set aside"); "Nothing is stuck" when all that is blocked is
+ * set aside, and '' with neither.
  */
-export function blockedSummary(ctx: PanelContext, jobs: readonly JobLike[]): string {
-  const counts = new Map<string, number>();
-  for (const j of jobs) {
-    if (j.state !== 'blocked') continue;
-    const key = j.blockedReason ?? '';
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  if (counts.size === 0) return '';
+export function stuckSummary(ctx: Pick<PanelContext, 'strings'>, stuck: readonly Pick<JobLike, 'blockedReason'>[], aside: number): string {
   const s = ctx.strings;
+  if (stuck.length === 0 && aside === 0) return '';
+  const counts = new Map<string, number>();
+  for (const j of stuck) counts.set(j.blockedReason ?? '', (counts.get(j.blockedReason ?? '') ?? 0) + 1);
   const parts = Array.from(counts).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([reason, n]) =>
     `${n} ${s.has(`ui.jobs.summary.${reason}`) ? s.get(`ui.jobs.summary.${reason}`) : s.get('ui.jobs.summary.other')}`);
-  return s.get('ui.jobs.blocked_by', { parts: parts.join(', ') });
+  const text = parts.length === 0 ? s.get('ui.jobs.nothing_stuck') : s.get('ui.jobs.blocked_by', { parts: parts.join(', ') });
+  return aside === 0 ? text : s.get('ui.jobs.aside_count', { text, n: aside });
+}
+
+/** What the hall's dwarves are doing, in the order the line names them. */
+const DWARF_STATES = ['work', 'duty', 'retreat', 'flee', 'idle', 'need', 'patient'] as const;
+
+/** "Dwarves: 19 at work, 9 on duty, 8 idle, 23 resting": what the hall is doing; '' with no dwarf. */
+export function dwarvesLine(ctx: PanelContext): string {
+  if (!ctx.readers.has('10')) return '';
+  const reader = ctx.readers.of<DwarvesReader>('10');
+  const counts = new Map<string, number>();
+  for (const id of dwarvesOf(ctx)) {
+    const behavior = reader.behavior(id);
+    const known = (DWARF_STATES as readonly string[]).includes(behavior) && behavior !== 'idle';
+    // Idle as the Units panel counts it; a talk, a wake or a feast is rest.
+    const state = known ? behavior : isIdle(ctx, id) ? 'idle' : 'need';
+    counts.set(state, (counts.get(state) ?? 0) + 1);
+  }
+  const parts = DWARF_STATES.flatMap((state) => (counts.has(state) ? [ctx.strings.get(`ui.jobs.dwarves.${state}`, { n: counts.get(state) ?? 0 })] : []));
+  return parts.length === 0 ? '' : ctx.strings.get('ui.jobs.dwarves', { parts: parts.join(', ') });
+}
+
+/** Who or what waits for a stuck job, when its row does not say: a patient by name, the building on a tree's site. */
+function waitsForIt(ctx: PanelContext, j: JobLike): string {
+  const site = siteOf(ctx, j);
+  const b = buildings(ctx);
+  const who = j.producer === 'health' && j.target.kind === 'entity' ? creatureTargetName(ctx, j.target.ref) ?? ''
+    : site !== 0 && b !== null ? buildingName(ctx, site) : '';
+  return who === '' ? '' : ctx.strings.get('ui.jobs.waits_for_it', { who });
+}
+
+/** The line under the list for the row of the jobs set aside: how many of each kind, the most first. */
+function asideDetail(ctx: PanelContext, row: JobRow): string {
+  const reader = ctx.readers.of<JobsReader>('11');
+  const kinds = new Map<string, number>();
+  for (const j of row.jobs) {
+    const name = jobTypeName(ctx, reader.typeOf(j.id) ?? '').toLowerCase();
+    kinds.set(name, (kinds.get(name) ?? 0) + 1);
+  }
+  const parts = Array.from(kinds).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([name, n]) => ctx.strings.get('ui.jobs.batch', { name, n })).join(', ');
+  return ctx.strings.get(row.jobs.length === 1 ? 'ui.jobs.aside_detail.one' : 'ui.jobs.aside_detail.many', { n: row.jobs.length, parts });
 }
 
 /** How many "Orders waiting" rows show at once. */
@@ -411,7 +559,12 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   // The counts and the blocked summary wrap: a large fortress's do not fit one row.
   const counts = wrapText(strings.get('ui.jobs.counts', { open: c.open, claimed: c.claimed, blocked: c.blocked }), width, 2);
   counts.forEach((line, k) => label(s, rect.col + 1, rect.row + k, line, { fg: t.value, width }));
-  const filterRow = rect.row + counts.length;
+  // The job list is read once for a world's stamp: every read copies the whole board.
+  const { jobs, rows, placed, doing } = panel.view(ctx);
+  // What the hall is doing: its dwarves by what they are at.
+  const doingLines = doing === '' ? [] : wrapText(doing, width, 3);
+  doingLines.forEach((line, k) => label(s, rect.col + 1, rect.row + counts.length + k, line, { width }));
+  const filterRow = rect.row + counts.length + doingLines.length;
   drawPanelFilter(s, rect.col + 1, filterRow, width, panel.filter, ctx);
   const labors = ctx.registry.table<{ id: string; name: string }>('labors');
   const labor = panel.labor === '' ? strings.get('ui.jobs.filter.all') : labors.byId(panel.labor)?.name ?? panel.labor;
@@ -421,24 +574,25 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   };
   cycle(filterRow + 1, strings.get('ui.jobs.filter.labor', { key: acceleratorLabel('l', ctx.shiftLetters), labor }), () => panel.cycleLabor(ctx));
   cycle(filterRow + 2, strings.get('ui.jobs.filter.state', { key: acceleratorLabel('s', ctx.shiftLetters), state: strings.get(`ui.jobs.filter.${panel.state}`) }), () => panel.cycleState());
-  // The job list is read once a frame: every read copies the whole board.
-  const jobs = panel.jobs(ctx);
-  const summary = blockedSummary(ctx, jobs);
+  const troubles = Array.from(placed.values());
+  const stuck = troubles.filter((p) => p.trouble.part === 'stuck').map((p) => p.job);
+  const summary = stuckSummary(ctx, stuck, troubles.filter((p) => p.trouble.part === 'aside').length);
   const summaryLines = summary === '' ? [] : wrapText(summary, width, 2);
-  summaryLines.forEach((line, k) => label(s, rect.col + 1, filterRow + 3 + k, line, { fg: t.dim, width }));
-  const top = counts.length + 3 + summaryLines.length;
+  summaryLines.forEach((line, k) => label(s, rect.col + 1, filterRow + 3 + k, line, { fg: stuck.length > 0 ? t.alert : t.dim, width }));
+  const top = counts.length + doingLines.length + 3 + summaryLines.length;
   const changed = labors.ids().filter(id => reader.laborPriority(id) !== PRIORITY_DEFAULT)
     .map(id => `${labors.byId(id)?.name ?? id} ${reader.laborPriority(id)}`);
   const priorities = wrapText(changed.length ? changed.join(' \u00b7 ') : strings.get('ui.jobs.priorities_default', { priority: PRIORITY_DEFAULT }), width, rect.rows);
-  const rows = panel.rows(ctx, jobs);
   const chosenRow = rows[panel.list.selected];
-  const chosen = chosenRow?.jobs[0];
-  const blockText = chosen !== undefined && chosen.state === 'blocked' && chosen.blockedReason !== null ? jobBlockText(ctx, chosen).long : '';
+  const chosen = chosenRow?.fold === true ? undefined : chosenRow?.jobs[0];
+  const how = chosen === undefined ? undefined : placed.get(chosen.id);
+  const waits = how?.trouble.part === 'stuck' ? waitsForIt(ctx, how.job) : '';
+  const blockText = how?.trouble.inTurn === true ? strings.get('ui.jobs.reason_long.in_turn') : waits === '' ? how?.block?.long ?? '' : `${waits} ${capitalize(how?.block?.long ?? '')}`;
   // A job open more than a day: why nobody has taken it.
   const waitText = chosen === undefined ? '' : panel.waitLine(ctx, chosen);
   const reason = blockText !== '' ? blockText : waitText;
   const batch = chosenRow !== undefined && chosenRow.jobs.length > 1;
-  const detailText = batch ? `${batchDetail(ctx, panel, chosenRow)} ${reason}`.trim() : reason;
+  const detailText = chosenRow?.fold === true ? panel.asideListed ? strings.get('ui.jobs.aside_open') : asideDetail(ctx, chosenRow) : batch ? `${batchDetail(ctx, panel, chosenRow)} ${reason}`.trim() : reason;
   const waiting = panel.waitingOf(orders);
   // Three orders show at a time, each wrapped under itself ("×1 Brew drink · waiting for" / "plant (0)").
   const list = panel.waitingList;
@@ -448,7 +602,7 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   const waitingRows = waiting.length === 0 ? 0 : waitingShown.reduce((n, o) => n + o.lines.length, 0) + 1;
   // The reason wraps over as many rows as it needs, the list giving them up down to its header and one row.
   const detail = detailText === '' ? [] : wrapText(detailText, width, Math.max(2, rect.rows - top - 5 - priorities.length - waitingRows - 2));
-  const detailColor = waitText !== '' ? t.value : t.alert;
+  const detailColor = waitText !== '' || (chosenRow !== undefined && chosenRow.part !== 'stuck') ? t.value : t.alert;
   const height = Math.max(2, rect.rows - top - 5 - priorities.length - detail.length - waitingRows);
   // The columns keep their widths and cut names only: a job too long for its column is named by its
   // kind ("Haul to depot"), a reason too long by its first word ("waiting"), the whole in the cell's
@@ -457,12 +611,19 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   const jobRoom = JOB_COLS - 1;
   const whoRoom = width - PRI_COLS - JOB_COLS - (scrolls ? 1 : 0);
   const cells = rows.map((r) => {
+    if (r.fold) {
+      const job = strings.get('ui.jobs.aside', { n: r.jobs.length });
+      const who = strings.get('ui.jobs.reason.unreachable');
+      return { job, who, shownJob: job, shownWho: who };
+    }
     const j = r.jobs[0] as JobLike;
     const job = r.jobs.length > 1 ? batchText(ctx, panel, r) : jobText(ctx, panel, j);
-    const who = whoText(ctx, r);
+    const how = placed.get(j.id);
+    const who = whoText(ctx, r, how);
+    const needs = how?.block?.needs;
     const kind = jobShortName(ctx, j);
     const shownJob = r.jobs.length > 1 ? batchCell(ctx, job, kind, r.jobs.length, jobRoom) : fitCell(job, kind, jobRoom);
-    return { job, who, shownJob, shownWho: fitCell(who, who.split(/[:,]/)[0] ?? who, whoRoom) };
+    return { job, who, shownJob, shownWho: needs !== undefined && Array.from(who).length > whoRoom && Array.from(needs).length <= whoRoom ? needs : fitCell(who, who.split(/[:,]/)[0] ?? who, whoRoom) };
   });
   table(
     s,
@@ -472,16 +633,19 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
       { title: strings.get('ui.jobs.job'), width: JOB_COLS },
       { title: strings.get('ui.jobs.who'), width: width - PRI_COLS - JOB_COLS },
     ],
-    rows.map((r, k) => [` ${(r.jobs[0] as JobLike).priority}`, cells[k]?.shownJob ?? '', cells[k]?.shownWho ?? '']),
+    rows.map((r, k) => [r.fold ? ` ${panel.asideListed ? '▾' : '▸'}` : ` ${(r.jobs[0] as JobLike).priority}`, cells[k]?.shownJob ?? '', cells[k]?.shownWho ?? '']),
     panel.list,
     (index) => {
       panel.list.selected = index;
     },
+    undefined,
+    // What is stuck stands out, as the orders waiting do; what is set aside stands back.
+    (index) => (rows[index]?.part === 'stuck' ? t.alert : rows[index]?.part === 'aside' ? t.dim : undefined),
   );
   if (jobs.length === 0) wrapLabel(s, rect.col + 1, rect.row + top + 1, strings.get('ui.jobs.empty'), { fg: t.dim, width: rect.cols - 2, maxRows: Math.max(1, height - 1) });
   // Graphics mode: each job's labor (or its kind) as a picture in the blank cell before its priority.
   listIcons(s, rect.col + 1, rect.row + top + 1, height - 1, panel.list.scroll, rows.length, (index) => {
-    const job = rows[index]?.jobs[0];
+    const job = rows[index]?.fold === true ? undefined : rows[index]?.jobs[0];
     return job === undefined ? null : jobIcon(ctx, reader.typeOf(job.id));
   });
   for (let r = 0; r < height - 1; r += 1) {
@@ -494,6 +658,7 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
     if (cell.shownWho !== cell.who) s.tooltip({ col: rect.col + 1 + PRI_COLS + JOB_COLS, row: at, cols: whoRoom, rows: 1 }, cell.who);
     s.hit({ col: rect.col + 1 + PRI_COLS, row: at, cols: JOB_COLS, rows: 1 }, () => {
       panel.list.selected = index;
+      if (panel.toggleAside(ctx)) return;
       const tile = panel.tileOf(ctx, job);
       if (tile !== null) ctx.focusOn(tile);
     });
@@ -521,7 +686,8 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   separator(s, rect.col + 1, row, rect.cols - 2);
   // Every action row is clickable (`panels.md`): each piece does what its key does, or nothing with no job selected.
   const picked = panel.selected(ctx) !== undefined;
-  captionButtons(s, rect.col + 1, row + 1, strings.get('ui.jobs.actions1'), [picked ? ownKeyRun(ctx, 'Enter') : null, picked ? ownKeyRun(ctx, 'x') : null], { width: rect.cols - 2 });
+  if (chosenRow?.fold === true) captionButtons(s, rect.col + 1, row + 1, strings.get('ui.jobs.actions_aside'), [ownKeyRun(ctx, 'Enter')], { width: rect.cols - 2 });
+  else captionButtons(s, rect.col + 1, row + 1, strings.get('ui.jobs.actions1'), [picked ? ownKeyRun(ctx, 'Enter') : null, picked ? ownKeyRun(ctx, 'x') : null], { width: rect.cols - 2 });
   captionButtons(s, rect.col + 1, row + 2, strings.get('ui.jobs.actions_priority'), [picked ? ownKeyRun(ctx, 'p') : null, picked ? ownKeyRun(ctx, 'p', true) : null], { width: rect.cols - 2 });
   captionButtons(s, rect.col + 1, row + 3, strings.get('ui.jobs.actions2'), [() => ctx.openPanel('orders')], { width: rect.cols - 2 });
   row += 4;
