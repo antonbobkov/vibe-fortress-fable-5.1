@@ -1,6 +1,8 @@
 # T-1609 — Newcomers arrive in the hour a warned raid does, on the same edge
 
-**Source:** [play-test 40](../../reports/audits/2026-12-24-playtest-40.md), finding 3 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 40](../../../reports/audits/2026-12-24-playtest-40.md), finding 3 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -22,3 +24,14 @@ Load `19-ambush` in `out/t-playtest-40-saves/` and play to Spring 1, Year 4.
 ## Done when
 
 A test has a warned raid due on the day of a wave, and nobody arrives until it has gone.
+
+## Decision
+
+- **The season is judged on its day, and the wave waits.** Before, a battle put the judging off a day at a time, and the wave might not come at all. Now it is planned at once, so "newcomers are on the road" is true, and only their coming waits.
+- **For what:** a raid, a siege or bandits, on the map or warned of, and an ambush that has sprung. A hidden ambush or a thief says nothing and holds nobody. Bandits on the map did not hold a wave before; they do now, since a warning of them does.
+- **Not for ever:** 14 days after they first waited they come whatever is about (`WAVE_WAIT_DAYS`, *unmeasured*). If nobody lives in the hall by then, they turn back.
+- **Said** once in the log, and in the Population panel as long as they wait.
+
+## Seen
+
+`19-ambush` to Spring 1, Year 4: twelve newcomers waited and said so in the hour the raid came; the raid was driven off on Spring 2 at hour 6, and all twelve had come by hour 11.

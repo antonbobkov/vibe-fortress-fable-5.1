@@ -389,6 +389,8 @@ describe('T-M1-14 announcements', () => {
       CaravanWaiting: 'alert',
       // T-833: 20 § Registrations (a caravan a wagon short).
       CaravanOilLost: 'note',
+      CaravanHitAstray: 'alert',
+      ImmigrantsWaiting: 'alert',
       // T-1524: 20 § Registrations (old work to sell).
       TraderArtifactShown: 'note',
       CaravanAtDepot: 'note',

@@ -392,6 +392,13 @@ export class AnnouncementLog {
       // 18 § Arrival and warning: a warning's stands before a noun, "goblin raiders".
       out['civ'] = event.type === 'ThreatWarning' ? civAdjective(this.strings, this.registry, civ) : capitalize(name.replace(/^the /, ''));
     }
+    // 20 § Movement step 5: a missile gone astray names whose it was and whom it hit ("a Wildwood merchant").
+    if (event.type === 'CaravanHitAstray') {
+      out['shooter'] = this.creatureLabel(readers, Number(e['shooterId']), true);
+      out['whom'] = this.creatureLabel(readers, Number(e['id']), false);
+      const missile = String(e['missile']);
+      out['missile'] = missile === 'spell' ? this.strings.get('announce.missile_spell') : itemName(this.registry, this.strings, missile, 1);
+    }
     // 20 § Movement: a caravan's lines name its depot ("Trade depot #1") and its edge ("west"); so does the goods' return.
     if ((event.type === 'CaravanWaiting' || event.type === 'CaravanAtDepot' || event.type === 'DepotGoodsReturned') && typeof e['depotId'] === 'number') {
       out['depot'] = buildingName({ readers, registry: this.registry }, e['depotId']) || this.strings.get('ui.depot.a_depot');

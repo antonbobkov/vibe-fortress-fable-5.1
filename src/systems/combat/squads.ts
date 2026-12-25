@@ -15,7 +15,7 @@ import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { PathingReader } from '@core/readers';
 import { PERCEPTION_RADIUS, STAND_BY_TILES } from './constants';
 import { shotAtSquads, stepCover, type Posted } from './cover';
-import { isCreatureHostile } from './factions';
+import { isCreatureHostile, isGuest } from './factions';
 import { gathersFor, nearPrey, stepMuster } from './muster';
 import { carriesHome, standsBy, stepStandBy } from './stand-by';
 import { liesUnderFire } from '@systems/health/wounds';
@@ -655,6 +655,10 @@ export function stepSquads(
       // One that stands by the wounded lets go a foe that is out of his sight and goes for nobody.
       if (stands && targets.targetOf(m) !== 0 && !nearPrey(entities, wounded, targets.targetOf(m)) &&
         entities.get(targets.targetOf(targets.targetOf(m)), C.Creature)?.faction !== 'fortress') targets.clearTarget(m);
+      // § Squads, a caravan's people: nobody goes on at one the squad was not sent to kill, unless that one goes for the squad.
+      const held = targets.targetOf(m);
+      if (held !== 0 && isGuest(entities, held) && !squad.orders.some((o) => o.kind === 'kill' && o.targetId === held) &&
+        !squad.members.includes(targets.targetOf(held))) targets.clearTarget(m);
       const activeTarget = targets.targetOf(m);
       if (activeTarget !== 0) {
         if (!stands && soldier.stance === 'hold' && currentOrder?.kind !== 'kill') {

@@ -78,7 +78,6 @@ goodsGeneration(civ): budget = CARAVAN_VALUE_BASE + renown*CARAVAN_VALUE_PER_REN
 ```
 evaluate():
   if population == 0: return
-  if activeRaid: deferredUntil = tomorrow; return
   guaranteed = (year==1 and season==summer and not done[0]) or (year==1 and season==autumn and not done[1])
   if guaranteed: size = rng.int(GUARANTEED_SIZE_MIN, GUARANTEED_SIZE_MAX); mark done; arrive(size, true); return
   reasons = []

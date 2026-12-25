@@ -69,6 +69,9 @@ export const CARAVAN_THINK_TICKS = 50;
 export const REP_NO_DEPOT = -2;
 export const REP_FORTRESS_KILL = -50;
 export const REP_CARAVAN_LOST = -10;
+/** 20 § Movement step 5: a missile of the fortress's gone astray into a caravan, once a visit, and a member who dies of one, with no ban (*unmeasured*). */
+export const REP_STRAY_HIT = -2;
+export const REP_STRAY_KILL = -10;
 export const REP_BANDIT_KILLED = -1;
 export const REP_BANDIT_CAGED = 3;
 /** 20 § The session: each disliked good offered (wood to the Wildwood), once per item per session. */

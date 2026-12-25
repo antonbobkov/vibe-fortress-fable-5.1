@@ -5,6 +5,7 @@
 import { isBodiless } from '@core/species-flags';
 import { C } from '@core/components';
 import type { EntityStore } from '@core/entities';
+import type { GameEvent } from '@core/events';
 import { isQuiet } from '@core/keeper';
 import type { EntityId } from '@core/types';
 
@@ -36,6 +37,25 @@ export function isFactionHostile(factionA: string, factionB: string): boolean {
   }
 
   return false;
+}
+
+/** One of the hall or of a caravan at its depot: no foe of either. */
+function friendly(entities: EntityStore, id: EntityId): boolean {
+  const faction = entities.get(id, C.Creature)?.faction;
+  return faction === 'fortress' || isGuest(entities, id);
+}
+
+/** One of a caravan (20), its guards and beasts too. */
+export function isGuest(entities: EntityStore, id: EntityId): boolean {
+  return entities.get(id, C.Creature)?.faction.startsWith('trader') === true;
+}
+
+/**
+ * 16 § Ranged resolution, A missile gone astray: an `AttackResolved` that struck one it was not meant for
+ * (`aimedAt`), between two of the hall or its guests. It is a mishap and no attack: nobody strikes back.
+ */
+export function wentAstray(entities: EntityStore, event: GameEvent): boolean {
+  return event['aimedAt'] !== undefined && friendly(entities, event['attackerId'] as EntityId) && friendly(entities, event['defenderId'] as EntityId);
 }
 
 /**

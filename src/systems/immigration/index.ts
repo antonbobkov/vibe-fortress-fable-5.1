@@ -24,7 +24,7 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import { findEdgeTiles } from '@systems/threats/parties';
 import { ARRIVAL_SPREAD } from '@systems/threats/constants';
 import { AMMO_FETCH } from '@systems/foraging/constants';
-import { ARRIVAL_INTERVAL_TICKS, FEAST_WORD_PERMILLE, FEAST_WORD_SIZE, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, TOOL_STOCK_MIN, WAVE_MAX, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
+import { ARRIVAL_INTERVAL_TICKS, FEAST_WORD_PERMILLE, FEAST_WORD_SIZE, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, TOOL_STOCK_MIN, WAVE_MAX, WAVE_WAIT_DAYS, WAVE_WAITS_FOR, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
 import type { ImmigrationReader, WealthBar } from './reader';
 import type { ImmigrationStateV1, PendingWave, PlannedImmigrant } from './state';
 import { coverage, guaranteedSize, planWave, seasonRoll, waveSize } from './waves';
@@ -65,6 +65,11 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
         const next = at ?? this.upcoming(ctx);
         return this.eligibility(ctx, next.season, next.year);
       },
+      waiting: () => {
+        const wave = this.pending;
+        const kind = wave?.waitSince === undefined ? null : this.danger(ctx);
+        return wave === null || kind === null ? null : { count: wave.planned.length - wave.nextIndex, kind };
+      },
       nextEvaluation: () => SEASON_NAMES[(seasonOf(ctx.world.calendar.tick) + 1) % SEASON_NAMES.length] ?? 'spring',
       lastSkipReason: () => this.lastSkip,
       wealthBar: () => {
@@ -77,17 +82,36 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     };
     ctx.register.announcement('ImmigrantsArrived', { severity: 'alert', stringKey: 'announce.immigrants_arrived' });
     ctx.register.announcement('ImmigrationSkipped', { severity: 'note', stringKey: 'announce.immigration_skipped' });
+    ctx.register.announcement('ImmigrantsWaiting', { severity: 'alert', stringKey: 'announce.immigrants_waiting_bandits', oneOf: { field: 'kind', values: ['bandits'] } });
+    ctx.register.announcement('ImmigrantsWaiting', { severity: 'alert', stringKey: 'announce.immigrants_waiting' });
   }
 
   override reader(): ImmigrationReader { return this.readerRef; }
 
-  /** A battle on the map: a raid, a siege, or an ambush that has sprung (a hidden one nobody knows of). */
-  private raidActive(ctx: InitContext): boolean {
+  /** The kind of a battle on the map: a raid, a siege, bandits, or an ambush that has sprung (a hidden one nobody knows of); null for none. */
+  private battle(ctx: InitContext): string | null {
     const threats = ctx.readers.of<ThreatsReader>('18');
-    return threats.activeParties().some((id) => {
+    for (const id of threats.activeParties()) {
       const p = threats.party(id);
-      return p?.purpose === 'raid' || p?.purpose === 'siege' || (p?.purpose === 'ambush' && p.ambushSprung === true);
-    });
+      if (p !== undefined && (WAVE_WAITS_FOR.includes(p.purpose) || (p.purpose === 'ambush' && p.ambushSprung === true))) return p.purpose;
+    }
+    return null;
+  }
+
+  /** What newcomers wait for (§ Arrival): a battle on the map, or a party the hall was warned of and that is still to come. */
+  private danger(ctx: InitContext): string | null {
+    return this.battle(ctx) ?? ctx.readers.of<ThreatsReader>('18').coming().find((c) => WAVE_WAITS_FOR.includes(c.kind))?.kind ?? null;
+  }
+
+  /** § Arrival: whether the next of the wave waits now. A wave of which nobody has come yet says so, once; none waits more than `WAVE_WAIT_DAYS`. */
+  private waits(ctx: TickContext, wave: PendingWave): boolean {
+    const kind = this.danger(ctx);
+    if (kind === null && !(this.raidOngoing && wave.nextIndex > 0)) return false;
+    if (wave.waitSince === undefined) {
+      wave.waitSince = ctx.tick;
+      if (wave.nextIndex === 0 && kind !== null) ctx.emit({ type: 'ImmigrantsWaiting', count: wave.planned.length, kind });
+    }
+    return ctx.tick - wave.waitSince < WAVE_WAIT_DAYS * TICKS_PER_DAY;
   }
 
   /** The evaluation to come: a deferred one, or the next season's (21 § Reader). */
@@ -106,7 +130,6 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
   private eligibility(ctx: InitContext, season: number, year: number): { eligible: boolean; reasons: string[]; guaranteed: boolean } {
     const population = ctx.readers.of<DwarvesReader>('10').population();
     if (population === 0) return { eligible: false, reasons: ['no_population'], guaranteed: false };
-    if (this.raidActive(ctx)) return { eligible: false, reasons: ['raid'], guaranteed: false };
     const cap = ctx.world.fortress.populationCap;
     if (cap <= population) return { eligible: false, reasons: ['cap'], guaranteed: false };
     if (this.guaranteedWave(season, year)) return { eligible: true, reasons: [], guaranteed: true };
@@ -129,15 +152,8 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       return;
     }
     if (ctx.readers.of<DwarvesReader>('10').population() === 0) return;
-    if (this.raidActive(ctx)) {
-      this.raidOngoing = true;
-      this.deferredUntilTick = ctx.tick + TICKS_PER_DAY;
-      this.deferredSeason = season;
-      this.deferredYear = year;
-      return;
-    }
     this.deferredUntilTick = 0;
-    this.raidOngoing = false;
+    this.raidOngoing = this.battle(ctx) !== null;
     const eligible = this.eligibility(ctx, season, year);
     if (!eligible.eligible) {
       this.skip(ctx, eligible.reasons[0] ?? 'cap');
@@ -206,7 +222,14 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     this.wavesSoFarState += 1;
     this.lastSkip = null;
     this.lastSkipWealthState = null;
-    this.spawnNext(ctx);
+    this.comeOn(ctx, this.pending);
+  }
+
+  /** The next of the wave comes, unless it waits; a wave that waited for a hall where nobody lives any more turns back. */
+  private comeOn(ctx: TickContext, wave: PendingWave): void {
+    if (this.waits(ctx, wave)) wave.nextSpawnTick = ctx.tick + ARRIVAL_INTERVAL_TICKS;
+    else if (wave.nextIndex === 0 && ctx.readers.of<DwarvesReader>('10').population() === 0) this.pending = null;
+    else this.spawnNext(ctx);
   }
 
   private materialFor(ctx: TickContext, itemType: string): number {
@@ -304,13 +327,13 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
   }
 
   override tick(ctx: TickContext): void {
-    if (this.pending === null || this.raidOngoing || ctx.tick < this.pending.nextSpawnTick) return;
-    this.spawnNext(ctx);
+    if (this.pending === null || ctx.tick < this.pending.nextSpawnTick) return;
+    this.comeOn(ctx, this.pending);
   }
 
   override handle(event: GameEvent, ctx: TickContext): void {
     if (event.type === 'RaidArrived' || event.type === 'AmbushSprung') this.raidOngoing = true;
-    else if (event.type === 'RaidEnded') this.raidOngoing = this.raidActive(ctx);
+    else if (event.type === 'RaidEnded') this.raidOngoing = this.battle(ctx) !== null;
     else if (event.type === 'SeasonChanged') this.evaluate(ctx, event['season'] as number, event['year'] as number);
     else if (event.type === 'DayPassed' && this.deferredUntilTick > 0 && ctx.tick >= this.deferredUntilTick) this.evaluate(ctx, this.deferredSeason, this.deferredYear);
   }

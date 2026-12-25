@@ -481,9 +481,12 @@ export function resolveProjectileHit(
     missile?: boolean | undefined;
     /** The launcher it left, when that has a killer's trait. */
     launcherId?: EntityId | undefined;
+    /** Whom it was meant for, when that is not the defender: the event says so (`aimedAt`, 0 for nobody). */
+    aimedAt?: EntityId | undefined;
   },
 ): number {
   if (options?.out !== undefined) options.out.part = null;
+  const astray = options?.aimedAt === undefined ? {} : { aimedAt: options.aimedAt };
   // Shield block check
   const shieldId = shieldOf(entities, registry, defenderId);
   const defConscious = isConscious(entities, defenderId);
@@ -502,6 +505,7 @@ export function resolveProjectileHit(
         damageType,
         amount: 0,
         outcome: 'blocked',
+        ...astray,
       });
       if (!options?.skipXp) {
         grantXp(entities, registry, defenderId, 'shield', 2, (e) => ctx.emit(e));
@@ -561,6 +565,7 @@ export function resolveProjectileHit(
     damageType,
     amount: damage,
     outcome: 'hit',
+    ...astray,
   });
 
   if (!options?.skipXp) {
@@ -928,7 +933,7 @@ function advanceSingleProjectile(
           proj.damage,
           proj.damageType,
           wDef,
-          { out, skipXp: proj.skipXp, missile: proj.itemId !== 0, launcherId: proj.launcherId },
+          { out, skipXp: proj.skipXp, missile: proj.itemId !== 0, launcherId: proj.launcherId, aimedAt: proj.targetId },
         );
         if (proj.spell !== undefined && dealt > 0) applySpellOnHit(ctx, proj.spell, proj.spellPower ?? 1000, proj.shooterId, bystander, dealt);
         ammoOnHit(ctx, proj.itemId, proj.shooterId, bystander, out.part, dealt);

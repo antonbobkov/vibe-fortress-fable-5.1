@@ -93,6 +93,11 @@ export function drawPopulationPanel(s: Surface, rect: Rect, ctx: PanelContext): 
   label(s, col, top + 3, strings.get('ui.population.next', { season: seasonName(strings, next) }), { width });
   // Why no wave comes is the line's fact: it wraps under itself rather than being cut.
   let row = top + 4;
+  const waiting = immigration.waiting();
+  if (waiting !== null) {
+    const foes = strings.get(waiting.kind === 'bandits' ? 'ui.population.waiting_bandits' : 'ui.population.waiting_goblins');
+    row += wrapLabel(s, col, row, strings.get('ui.population.waiting', { n: waiting.count, foes }), { width, indent: 2 });
+  }
   const eligibility = immigration.eligibility();
   row += wrapLabel(s, col, row, eligibilityText(eligibility.reasons, strings, eligibility.guaranteed, ids.length), { width, indent: 2 });
   // While wealth holds the next wave back, its bar and the wealth (Stocks' figure), whatever the first reason.
