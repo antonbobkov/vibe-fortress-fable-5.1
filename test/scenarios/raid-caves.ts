@@ -8,7 +8,7 @@ import { C } from '@core/components';
 import type { PocketInput, PocketWork } from '@core/pocket';
 import { caveHolders, hourOfFight } from '@systems/sorties/fight';
 import { placeHolders, type Holders } from '@systems/sorties/holders';
-import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { SQUAD_MAX_SIZE, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TestWorld } from './test-world';
 import { equip, makeSquad, type Kit } from './wild-squad-arena';
 
@@ -45,7 +45,8 @@ export function raidParty(p: RaidParty, seed = 't1649-hall'): RaidSending {
     Array.from({ length: n }, (_, k) => w.spawnDwarf({ at: w.index(42 + k, y, z), skills: { [skill]: level, shield: level, dodge: level, armor_use: level, hammer: 2 } }));
   const guard = crew(p.size - shots, 40, 'axe');
   const bolts = crew(shots, 43, 'crossbow');
-  const squads = [makeSquad(w, 'Guard', guard, false, station), ...(shots > 0 ? [makeSquad(w, 'Bolts', bolts, true, station)] : [])];
+  const halves = guard.length > SQUAD_MAX_SIZE ? [guard.slice(0, guard.length >> 1), guard.slice(guard.length >> 1)] : [guard];
+  const squads = [...halves.map((some) => makeSquad(w, 'Guard', some, false, station)), ...(shots > 0 ? [makeSquad(w, 'Bolts', bolts, true, station)] : [])];
   const hands = (p.hands ?? []).map((_, k) => w.spawnDwarf({ at: w.index(42 + k, 46, z), skills: { medicine: 8 } }));
   const mules = Array.from({ length: p.mules ?? 0 }, (_, k) => w.spawnCreature('mule', w.index(42 + k, 48, z), 'fortress'));
   w.step(1);
@@ -63,6 +64,7 @@ export function raidParty(p: RaidParty, seed = 't1649-hall'): RaidSending {
   const party = partyOf(w.game, squads, hands, () => true, {
     works: hands.map((id, k) => ({ id, work: (p.hands ?? [])[k] as PocketWork })), beasts: mules.map((id) => ({ id, carries: 20 })),
   });
+  if (party.squads.reduce((sum, q) => sum + q.members.length, 0) !== p.size) throw new Error('raid-caves: a squad took not all of its own');
   return { hall: w, party };
 }
 
