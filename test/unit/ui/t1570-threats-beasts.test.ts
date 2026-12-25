@@ -5,6 +5,7 @@ import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { TileIndex } from '@core/types';
 import type { PanelContext } from '@ui/panels/context';
+import { hostileFields } from '@ui/panels/look-hostile';
 import { drawThreatsPanel, ThreatsPanel } from '@ui/panels/threats';
 import { beastComes, beastHall, beastState, Z } from '../../scenarios/beast-arena';
 import { TestWorld } from '../../scenarios/test-world';
@@ -81,5 +82,19 @@ describe('T-1570 the great beasts in the Threats panel', () => {
     const text = lines.slice(at).join('\n');
     expect(text).toContain('\n Active: none\n Thieves: one, now and then.\n Great beasts: none come to a quiet region.\n');
     expect(text).not.toMatch(/Raids|Sieges|Breakers|Ambushes|Bandits|Wealth and population/);
+  });
+
+  it('Look says what one that is let be does to people', () => {
+    const state = (species: string, dwarves = 2): string => {
+      const { w } = beastHall({ seed: `t1570-look-${species}`, dwarves });
+      const beast = beastComes(w, species);
+      const name = w.game.world.entities.get(beast.party().beast?.marked ?? 0, C.Creature)?.name ?? '';
+      w.game.world.entities.get(beast.id, C.Hostile)!.stealthed = false;
+      const state = hostileFields({ readers: w.readers, registry, strings, shown: () => true }, beast.id).find((f) => f.name === 'state')!;
+      return state.value.map((v) => v.text).join('').replace(name === '' ? '-' : name, 'NAME');
+    };
+    expect(state('hill_giant')).toBe('lets everyone be while nobody strikes it');
+    expect(state('rime_wyrm')).toBe('goes for whoever comes near it');
+    expect(state('black_hound')).toBe('is after NAME, and lets the rest be while nobody strikes it');
   });
 });
