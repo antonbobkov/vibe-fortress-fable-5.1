@@ -1082,11 +1082,15 @@ export interface LingerSeek {
   buildingId?: EntityId;
 }
 
+/** 10 § The lingering: what a dead dwarf's body was lost to. */
+export type BodyLost = 'blast' | 'fire' | 'eaten' | 'taken' | 'magma';
 /** `10` § The lingering: a dead dwarf that has not left. It has a `Position` only from sunset to sunrise. */
 export interface Lingering {
   dwarfId: EntityId;
   /** Its corpse; 0 when it never had one. */
   corpseId: EntityId;
+  /** What took the corpse, where that is known. Absent: nothing has, or nobody knows. */
+  bodyLost?: BodyLost;
   traits: Idx<'TraitDef'>[];
   profession: string;
   diedTick: Tick;

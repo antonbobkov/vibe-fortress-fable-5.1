@@ -1,8 +1,10 @@
 /**
  * The dead after play-test 41 (`10` § The lingering, § Mourning): the friend in training comes to sit
- * (T-1616), a ghost left alone (T-1619) and the hall round the hearth on the Night of Names (T-1620).
+ * (T-1616), a ghost left alone (T-1619), the hall round the hearth on the Night of Names (T-1620) and the
+ * words of its page (T-1621).
  */
 import { describe, expect, it } from 'vitest';
+import { roundTrip } from '@app/game-save';
 import { C, type Lingering } from '@core/components';
 import { DAYS_PER_SEASON, TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
 import type { EventType } from '@core/event-types';
@@ -37,7 +39,7 @@ function toHour(w: TestWorld, hour: number): void {
 }
 
 /** Orm Ashbrow dies at (30,30) and his body is lost: he stands there from the first sunset. */
-function haunted(seed: string, before: (w: TestWorld, dead: EntityId) => void = () => {}, trait = 'patient', startTick?: number): { w: TestWorld; id: EntityId; dead: EntityId } {
+function haunted(seed: string, before: (w: TestWorld, dead: EntityId) => void = () => {}, trait = 'patient', startTick?: number, how = 'burned'): { w: TestWorld; id: EntityId; dead: EntityId } {
   const w = flat(seed, startTick);
   const dead = w.spawnDwarf({ at: w.index(30, 30, Z), name: 'Orm Ashbrow' });
   w.game.world.entities.add(dead, C.Personality, { traits: [trait, 'stoic', 'patient'].map((t) => w.game.registry.table('personality').index(t)) as [number, number, number] });
@@ -46,7 +48,7 @@ function haunted(seed: string, before: (w: TestWorld, dead: EntityId) => void = 
   const hp = w.game.world.entities.get(dead, C.Body)!.parts[1]!.maxHp;
   w.game.world.emit({ type: 'DamageDealt', defenderId: dead, attackerId: 0, part: 'torso', damageType: 'blunt', amount: hp * 3 });
   w.until(() => w.events('CorpseCreated').length > 0, 60);
-  w.game.world.services.items?.destroy(w.events('CorpseCreated')[0]!['id'] as EntityId, 'burned');
+  w.game.world.services.items?.destroy(w.events('CorpseCreated')[0]!['id'] as EntityId, how);
   toHour(w, light(w)[1]);
   w.step(2);
   return { w, id: w.readers.of<DwarvesReader>('10').lingerers()[0]!, dead };
@@ -249,4 +251,27 @@ describe('T-1620 the Night of Names', () => {
     w.step(3 * TICKS_PER_HOUR);
     expect(w.events('NamesRead')).toHaveLength(1);
   }, 120_000);
+});
+
+describe('T-1621 the page of one that lingers', () => {
+  it.each([
+    ['blasted', 'lost: gone in the blast'], ['burned', 'lost: burned to ash'], ['eaten', 'lost: eaten'],
+    ['stolen', 'lost: carried off the map'], ['melted', 'lost: the magma has it'], ['rotted', 'lost: nothing left to bury'],
+  ])('a body that went with %s: "%s", and then only a slab is its grave', (reason, words) => {
+    const { w, id } = haunted(`t1621-${reason}`, (world) => { world.spawnDwarf({ at: world.index(14, 14, Z), name: 'Dain Pinehammer' }); }, 'patient', TICKS_PER_YEAR, reason);
+    expect(rowOf(w, id, 'body')).toBe(words);
+    const rows = lingererRows({ readers: w.readers, registry: w.game.registry, strings: new Strings(w.game.registry) }, id);
+    expect(rows.filter((r) => r.name === null).map((r) => r.text)).toEqual([expect.stringMatching(/Died of wounds on Day 1 of Spring, Year \d\.$/)]);
+    expect(rows.find((r) => r.name === 'or' || (r.name === 'wish' && /slab/.test(r.text)))?.text).toBe('A name on a slab.');
+    const again = roundTrip(w.game).game;
+    expect(again.world.entities.get(id, C.Lingering)).toEqual(component(w, id));
+  }, 60_000);
+
+  it('every death a dwarf can have has its sentence on the page', () => {
+    const strings = new Strings(flat('t1621-words').game.registry);
+    const causes = strings.templates('announce.died.').map(([k]) => k.slice('announce.died.'.length))
+      .filter((k) => !k.includes('.') && !['slaughter', 'dawn'].includes(k));
+    expect(causes.length).toBeGreaterThan(10);
+    expect(causes.filter((k) => !strings.has(`ui.look.lingerer.died.${k}`))).toEqual([]);
+  });
 });

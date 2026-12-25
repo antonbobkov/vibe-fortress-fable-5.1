@@ -102,7 +102,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   readonly id = DWARVES_ID;
   readonly order = 10;
   override readonly subscribes: readonly EventType[] = ['HourPassed', 'DayPassed', 'YearPassed', 'JobCompleted', 'CreatureDied', 'CreatureUnconscious', 'PatientAdmitted', 'PatientDischarged', 'EntitiesMoved', 'SulkHappened', 'ThreatNearby', 'AttackResolved',
-    'AlertChanged', 'BuildingStateChanged', 'ItemCrafted', 'MasterworkCreated', 'ArtifactMade', 'SeasonChanged', 'TrainingSession', 'CorpseCreated', 'Buried', 'Sat', 'SquadOrderIssued'];
+    'AlertChanged', 'BuildingStateChanged', 'ItemCrafted', 'MasterworkCreated', 'ArtifactMade', 'SeasonChanged', 'TrainingSession', 'CorpseCreated', 'ItemDestroyed', 'Buried', 'Sat', 'SquadOrderIssued'];
   override readonly ownsCommands: readonly CommandType[] = ['AssignTitle', 'RenameDwarf', 'SetSchedule', 'AnswerInspiration', 'AnswerMidwinter'];
 
   private world: WorldLike | null = null;
@@ -857,6 +857,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       return;
     }
     if (event.type === 'Sat') { keepCompany(ctx, this.lingerers.list(ctx), event['id'] as EntityId); return; }
+    if (event.type === 'ItemDestroyed') { this.lingerers.bodyGone(event['id'] as EntityId, String(event['reason'] ?? ''), ctx); return; }
     if (event.type === 'CorpseCreated') { this.lingerers.corpse(event['id'] as EntityId, event['creatureId'] as EntityId, ctx); return; }
     if (event.type === 'Buried') {
       this.mourning.buried(event['dwarfId'] as EntityId, event['coffinId'] as EntityId);

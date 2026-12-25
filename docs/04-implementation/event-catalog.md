@@ -129,7 +129,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `StudyCompleted` | `studyId, workshopId, dwarfId, opens, workshopType` | 12 (a study reached its size; `opens` `workshop` or `recipes`, `workshopType` the workshop it opens, else the one it was done at) | 15, 24 (legend), ui |
 | `WorkshopBrought` | `workshopType, dwarfId, skill` | 12 (a dwarf of the fortress has a bringing craft at `CRAFT_KNOWN_LEVEL`) | 24 (legend), ui |
 | `ItemCreated` | `id, itemType, material, count` | 13 | 11, 12, 16, 17 |
-| `ItemDestroyed` | `id, itemType, reason, crafterId` | 13 | 11, 12, 15, 18 (the revenant's skull, a bog body) |
+| `ItemDestroyed` | `id, itemType, reason, crafterId` | 13 | 10 (what took a dead dwarf's body), 11, 12, 15, 18 (the revenant's skull, a bog body) |
 | `ItemMerged` | `id, into, count` | 13 (`items.merge`: stack `id` joined stack `into` and is gone, with no `ItemDestroyed`) | 11, ui |
 | `ArtifactGained` | `itemId, name, how[, byId]` | 13 (`how`: vault, bought, taken, made, regained, found; `byId` the dwarf who took it up) | 15, 24 (legend), ui |
 | `ArtifactLost` | `name, how, itemType, material[, civ, makerId, bearerId]` | 13 (one that was the hall's; `how`: stolen, looted, carried_off, sold, gifted, destroyed) | 15, 24 (legend), ui |

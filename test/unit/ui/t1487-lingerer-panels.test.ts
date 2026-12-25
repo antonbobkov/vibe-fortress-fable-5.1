@@ -59,7 +59,7 @@ describe('T-1487 a lingerer in the panels', () => {
     const { w, id, dead, living } = haunted();
     const night = look(w, id);
     const text = night.lines.join('\n');
-    for (const part of ['Lingering', 'At (', 'Was a mason. Died on Day 1 of Spring', 'Orm Ashbrow has died of wounds.', "Mason's workshop", 'A coffin, or a name on a slab.', 'lost: only a slab will do']) expect(text, part).toContain(part);
+    for (const part of ['Lingering', 'At (', 'Was a mason. Died of wounds on Day 1 of', "Mason's workshop", 'A name on a slab.', 'lost: burned to ash']) expect(text, part).toContain(part);
     const costs = night.lines.findIndex((line) => line.includes('Costs'));
     expect(night.lines[costs]).toContain('-1 to all until laid to rest');
     expect(fgOfText(night.s, costs, '-1 to all')).toBe(hexOf(theme.bad));
@@ -88,7 +88,7 @@ describe('T-1487 a lingerer in the panels', () => {
     expect(lingered.line.text).not.toContain('{');
     expect(lingered.line.subject).toBe(id);
     expect(said({ type: 'LingererSeen', id, dwarfId: dead, byId: living, name: 'Orm Ashbrow', tile: w.index(25, 20, Z), first: true } as GameEvent)!.line.text)
-      .toBe('Orm Ashbrow was seen last night at (25,20,z32), by Sigrun Oakhand.');
+      .toBe('Sigrun Oakhand has seen Orm Ashbrow at (25,20,z32).');
     toHour(w, w.readers.of<WeatherReader>('06').daylightHours()[0]);
     w.step(2);
     expect(w.game.world.entities.has(id, C.Position)).toBe(false);

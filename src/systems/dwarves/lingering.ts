@@ -2,7 +2,7 @@
  * `10` § The lingering: a dead dwarf that no one lays to rest does not leave. It stands at a place of
  * its own life from sunset to sunrise, until a grave (or its wish) lets it go.
  */
-import { C, type Brain, type LingerPlace, type Lingering, type Relationships } from '@core/components';
+import { C, type BodyLost, type Brain, type LingerPlace, type Lingering, type Relationships } from '@core/components';
 import { MAX_CREATURES, TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import { TileFlag } from '@core/map3d';
@@ -49,6 +49,8 @@ export interface UnlaidDead {
   sex: 0 | 1;
   /** Absent until 13 has made the corpse. */
   corpseId?: EntityId;
+  /** What took the body, where that is known. */
+  bodyLost?: BodyLost;
   diedTick: number;
   cause: string;
   killerName?: string;
@@ -61,6 +63,9 @@ export interface UnlaidDead {
   friends?: EntityId[];
   grudge?: EntityId;
 }
+
+/** What a body was lost to, by the `ItemDestroyed` reason of its corpse. One raised or laid in its grave is not lost. */
+const LOST_TO: Readonly<Record<string, BodyLost>> = { blasted: 'blast', ignited: 'blast', burned: 'fire', eaten: 'eaten', stolen: 'taken', left_map: 'taken', melted: 'magma' };
 
 /** The skills that make things of quality: those of the recipes that roll it. */
 function crafts(registry: Registry): Set<string> {
@@ -202,6 +207,18 @@ export class Lingerers {
     for (const id of this.list(ctx)) {
       const l = ctx.world.entities.get(id, C.Lingering) as Lingering;
       if (l.dwarfId === dwarfId) ctx.world.entities.add(id, C.Lingering, { ...l, corpseId });
+    }
+  }
+
+  /** `ItemDestroyed`: what took the body of one of these dead, for the words of its view. */
+  bodyGone(itemId: EntityId, reason: string, ctx: TickContext): void {
+    const bodyLost = LOST_TO[reason];
+    if (bodyLost === undefined) return;
+    const dead = this.unlaid.find((d) => d.corpseId === itemId);
+    if (dead !== undefined) dead.bodyLost = bodyLost;
+    for (const id of this.list(ctx)) {
+      const l = ctx.world.entities.get(id, C.Lingering) as Lingering;
+      if (l.corpseId === itemId) ctx.world.entities.add(id, C.Lingering, { ...l, bodyLost });
     }
   }
 
@@ -473,7 +490,7 @@ export class Lingerers {
     services.spatial?.remove(id, first.tile);
     entities.remove(id, C.Position);
     const lingering: Lingering = {
-      dwarfId: dead.dwarfId, corpseId: dead.corpseId ?? 0,
+      dwarfId: dead.dwarfId, corpseId: dead.corpseId ?? 0, ...(dead.bodyLost === undefined ? {} : { bodyLost: dead.bodyLost }),
       traits: dead.traits.filter((t) => traits.has(t)).map((t) => traits.index(t)),
       profession: dead.profession, diedTick: dead.diedTick, cause: dead.cause,
       ...(dead.killerName === undefined ? {} : { killerName: dead.killerName }),

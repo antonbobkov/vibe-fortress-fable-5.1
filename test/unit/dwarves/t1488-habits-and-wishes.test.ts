@@ -229,12 +229,12 @@ describe('T-1488 wishes', () => {
     expect(drawn.size).toBeGreaterThan(1);
     const { w, id } = lingering('t1488-none', 'patient');
     expect(component(w, id).wish).toBe('a_grave');
-    expect(words(w, id)).toEqual(['Only stands.', 'A coffin, or a name on a slab.']);
+    expect(words(w, id)).toEqual(['Only stands.', 'A name on a slab.']);
   }, 120_000);
 
   it('ling_wish: my_killer: a wolf that starves grants nothing, one the hall kills does, and it goes at the next sunrise', () => {
     const { w, id, dead } = wishing('t1488-killer', 'my_killer', (world) => ({ killerSpecies: wolf(world) }));
-    expect(words(w, id)).toEqual(['Only stands.', 'The hall kills a wolf.', 'A coffin, or a name on a slab.']);
+    expect(words(w, id)).toEqual(['Only stands.', 'The hall kills a wolf.', 'A name on a slab.']);
     const soldier = w.spawnDwarf({ at: w.index(12, 12, Z) });
     const fields = { type: 'CreatureDied', species: wolf(w), name: 'wolf', faction: 'wild', ageTicks: 0, wornItems: [], tile: w.index(40, 40, Z), noCorpse: true } as const;
     w.game.world.emit({ ...fields, id: 0, cause: 'starvation', killerId: 0 } as never);

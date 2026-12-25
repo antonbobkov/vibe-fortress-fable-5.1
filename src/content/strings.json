@@ -37,7 +37,7 @@
   "announce.ribs_entered": "{dwarf} stood inside the ribs of something enormous.",
   "announce.lingered": "{name} has not left, unburied at ({x},{y},z{z}). A coffin gives rest; Look says what else would.",
   "announce.lingered.lost": "{name} has not left, body lost. A memorial slab [b > Furniture] or the wish in Look gives rest.",
-  "announce.lingerer_seen": "{name} was seen last night at ({x},{y},z{z}), by {by}.",
+  "announce.lingerer_seen": "{by} has seen {name} at ({x},{y},z{z}).",
   "announce.laid_to_rest.a_grave": "{name} has gone. The grave was enough.",
   "announce.laid_to_rest.my_killer": "{name} has gone. {victim} is dead.",
   "announce.laid_to_rest.my_work": "{name} has gone. The {what} was good enough.",

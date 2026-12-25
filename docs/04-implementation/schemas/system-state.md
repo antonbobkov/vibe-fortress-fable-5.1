@@ -141,7 +141,7 @@ interface BuildingsState { stateVersion: 1; zoneAt: [TileIndex, EntityId][]; hea
   remembered?: { dwarfId: EntityId; name: string; coffinId: EntityId; buildingId: EntityId; tick: Tick; facts?: DeathFacts }[] /* 14 § Burial, The remembered: in the order buried; absent: none */; deathFacts?: [EntityId, DeathFacts][] /* the dead not remembered; absent: none */;
   rng: RngState }   // pendingJobs: buildings waiting for their build or deconstruct job; magmaTouched: tiles `MagmaContact` named, for 14's next tick; brokenFurniture, doorBreakProgress, deadDwarves and burialAssignments: absent in older saves means none
 
-interface UnlaidDead { dwarfId: EntityId; name: string; sex: 0 | 1; corpseId?: EntityId; diedTick: Tick; cause: string; killerName?: string; killerSpecies?: string; profession: string; traits: string[]; places: { kind: 'work' | 'bed' | 'death'; tile: TileIndex; buildingId?: EntityId }[]; skill?: string /* its best craft from WISH_SKILL_LEVEL */; friends?: EntityId[] /* the closest first */; grudge?: EntityId /* the latest */ }
+interface UnlaidDead { dwarfId: EntityId; name: string; sex: 0 | 1; corpseId?: EntityId; bodyLost?: 'blast' | 'fire' | 'eaten' | 'taken' | 'magma' /* what took the corpse */; diedTick: Tick; cause: string; killerName?: string; killerSpecies?: string; profession: string; traits: string[]; places: { kind: 'work' | 'bed' | 'death'; tile: TileIndex; buildingId?: EntityId }[]; skill?: string /* its best craft from WISH_SKILL_LEVEL */; friends?: EntityId[] /* the closest first */; grudge?: EntityId /* the latest */ }
 
 interface DeathFacts { tick: Tick; cause?: string; killerName?: string; killerSpecies?: string; profession?: string; trait?: string; age?: number; kills?: number }
 

@@ -199,8 +199,7 @@ A hostile's view (18's `creature › hostile`) has, under the rule, the same dim
 A lingerer's view (10 § The lingering) has the portrait of the dwarf it was, `Lingering`, and where it stands, or by day `Seen from sunset to sunrise.` in the dim colour. Then, each fact with its dim label:
 
 ```
-Was a mason. Died on Day 12 of Autumn, Year 3.
-Orm Ashbrow has been killed by a wolf.
+Was a mason. Killed by a wolf on Day 12 of Autumn, Year 3.
 Here since  Day 16 of Autumn, 9 nights
 Haunt       Mason's workshop #1
 Habit       Tidy: puts one loose thing away each night. 19 nights more.
@@ -210,7 +209,7 @@ Body        lies at (54,49,z17)
 Costs       -1 to all until laid to rest
 ```
 
-The cause is its death's log line. A haunt with no workshop reads `the old bed`, `where it happened`, or `where the old workshop stood` when it is gone. A lost body reads `lost: only a slab will do`, one a bone-caller has raised `up and walking: a bone-caller has it`. `Costs` is in the bad colour. `Habit` is its row's text with the nights left of it, or `Only stands.` with no habit or none left. Once its habit's nights are over and it stands by what it wishes for (T-1619), `Haunt` says by what (`by the bed of Signe Deepfist`, `near Signe Deepfist`, `by Mason's workshop #1`, `by the weapon rack`, `where the squads train`, `by the body`, `by the graves of the others`, and on the Night of Names `by the hearth, to hear the names`) and `Habit` reads `Stands there and waits.` `Wish` is its row's text; one that waits for a dwarf who is kept from coming says by what: `She is on duty.`, `He waits for a calm night.`, `She is in the hospital.`; one whose wish is the grave has no `or` row. Once a grave has let it go, `Wish` reads `Granted. Goes at sunrise.` and the last two rows are gone.
+The first line tells its death as the log did, or `Died on` with its day for a death with no line of its own. A haunt with no workshop reads `the old bed`, `where it happened`, or `where the old workshop stood` when it is gone. A lost body says what took it, where that is known: `lost: gone in the blast`, `lost: burned to ash`, `lost: eaten`, `lost: carried off the map`, `lost: the magma has it`, else `lost: nothing left to bury`; the grave it can still have then reads `A name on a slab.` A body a bone-caller has raised reads `up and walking: a bone-caller has it`. `Costs` is in the bad colour. `Habit` is its row's text with the nights left of it, or `Only stands.` with no habit or none left. Once its habit's nights are over and it stands by what it wishes for (T-1619), `Haunt` says by what (`by the bed of Signe Deepfist`, `near Signe Deepfist`, `by Mason's workshop #1`, `by the weapon rack`, `where the squads train`, `by the body`, `by the graves of the others`, and on the Night of Names `by the hearth, to hear the names`) and `Habit` reads `Stands there and waits.` `Wish` is its row's text; one that waits for a dwarf who is kept from coming says by what: `She is on duty.`, `He waits for a calm night.`, `She is in the hospital.`; one whose wish is the grave has no `or` row. Once a grave has let it go, `Wish` reads `Granted. Goes at sunrise.` and the last two rows are gone.
 
 A click on one loose item opens the item's view:
 

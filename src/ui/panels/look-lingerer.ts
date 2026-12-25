@@ -70,7 +70,20 @@ function bodyWords(env: Env, l: Lingering): string {
   const body = readers.of<DwarvesReader>('10').bodyState(l.dwarfId);
   if (body === 'walking') return strings.get('ui.look.lingerer.body_walks');
   const tile = body === 'present' && readers.has('13') ? readers.of<ItemsReader>('13').tileOf(l.corpseId) : -1;
-  return tile < 0 ? strings.get('ui.look.lingerer.body_lost') : strings.get('ui.look.lingerer.body_lies', { ...readers.map.unpack(tile) });
+  return tile < 0 ? strings.get(`ui.look.lingerer.body_lost${l.bodyLost === undefined ? '' : `.${l.bodyLost}`}`) : strings.get('ui.look.lingerer.body_lies', { ...readers.map.unpack(tile) });
+}
+
+/** What a grave can be for it: with its body lost, no coffin (T-1621). */
+function graveWords(env: Env, l: Lingering): string {
+  return env.readers.of<DwarvesReader>('10').bodyState(l.dwarfId) === 'lost' ? env.strings.get('ui.look.lingerer.slab') : wishText(env.registry, GRAVE_WISH);
+}
+
+/** How and when it died, in one sentence: "Bled to death on Day 6 of Spring, Year 5." */
+function deathWords(env: Env, l: Lingering): string {
+  const { registry, strings } = env;
+  const killer = l.killerName === undefined && l.killerSpecies === undefined ? '' : killerWords(strings, registry, l.killerName, l.killerSpecies);
+  const own = deathLineKey(strings, l.cause, killer)?.replace('announce.died', 'ui.look.lingerer.died');
+  return strings.get(own !== undefined && strings.has(own) ? own : 'ui.look.lingerer.died', { killer, date: formatDate(l.diedTick) });
 }
 
 /** Its habit, with the nights left of it; what one without a habit does, or one whose habit is over. */
@@ -105,23 +118,20 @@ export function grantedWords(registry: Registry, strings: Strings, wish: string,
 }
 
 export function lingererRows(env: Env, id: EntityId): LingererRow[] {
-  const { readers, registry, strings } = env;
+  const { readers, strings } = env;
   const l = lingeringOf(readers, id);
   if (l === undefined) return [];
-  const name = readers.entities.get(id, C.Creature)?.name ?? '';
-  const killer = l.killerName === undefined && l.killerSpecies === undefined ? '' : killerWords(strings, registry, l.killerName, l.killerSpecies);
-  const cause = deathLineKey(strings, l.cause, killer);
+  const death = deathWords(env, l);
   const rows: LingererRow[] = [
-    { name: null, text: strings.get(l.profession === '' ? 'ui.look.lingerer.was_plain' : 'ui.look.lingerer.was', { profession: withArticle(strings, l.profession.toLowerCase()), date: formatDate(l.diedTick) }) },
+    { name: null, text: l.profession === '' ? death : strings.get('ui.look.lingerer.was', { profession: withArticle(strings, l.profession.toLowerCase()), death }) },
   ];
-  if (cause !== null) rows.push({ name: null, text: strings.get(cause, { name, killer }) });
   rows.push({ name: 'since', text: strings.get('ui.look.lingerer.nights', { date: dayWords(l.since), n: nightsOf(l, readers.calendar.tick) }) });
   rows.push({ name: 'haunt', text: hauntWords(env, l) });
   rows.push({ name: 'habit', text: habitWords(env, l) });
   if (l.atRest !== undefined) return [...rows, { name: 'wish', text: strings.get('ui.look.lingerer.at_rest') }];
-  rows.push({ name: 'wish', text: wishWords(env, l) });
+  rows.push({ name: 'wish', text: l.wish === GRAVE_WISH ? graveWords(env, l) : wishWords(env, l) });
   // A grave always does as well.
-  if (l.wish !== GRAVE_WISH) rows.push({ name: 'or', text: wishText(registry, GRAVE_WISH) });
+  if (l.wish !== GRAVE_WISH) rows.push({ name: 'or', text: graveWords(env, l) });
   rows.push({ name: 'body', text: bodyWords(env, l) });
   rows.push({ name: 'costs', text: strings.get('ui.look.lingerer.costs'), tone: 'bad' });
   return rows;
