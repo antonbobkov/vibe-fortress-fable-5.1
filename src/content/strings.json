@@ -199,6 +199,7 @@
   "confirm.c_embark_no_food": "Embark with no food?",
   "confirm.c_embark_no_pick": "Embark without a pick?",
   "confirm.c_first_ignite": "Set a fire on purpose? Fire spreads to anything that burns, your own floors and fields too, and rain is the only thing that puts it out.",
+  "confirm.c_grave_good": "Let the {good} out of its grave? Someone will carry it off to a stockpile. If the barrow at ({x},{y},z{z}) lacks it at sunset, it is robbed again.{cost}{keeper}",
   "confirm.c_inspiration_no": "Tell {dwarf} no? {name} will not be made, and it takes a while to have another idea.",
   "confirm.c_leave_embark": "Go back to the world map? The skills and supplies you have set here are lost.",
   "confirm.c_load_loadout": "Load {loadout}? It replaces the skills and supplies you have set.",

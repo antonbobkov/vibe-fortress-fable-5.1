@@ -242,7 +242,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
         raisableBodies: () => raisableBodies(core, ctx.registry, world.entities),
         bodiesInTheOpen: () => bodiesInTheOpen(core, ctx.registry, world.entities, (tile) => outdoorTile(world.map, tile)),
       },
-      { returnable: (id) => returns.returnable(id), returnOrdered: (id) => returns.ordered(id) });
+      { inGrave: (id) => returns.inGrave(id), returnable: (id) => returns.returnable(id), returnOrdered: (id) => returns.ordered(id) });
     type BuildingsView = {
       zoneAt(i: TileIndex): number;
       zone(id: number): { readonly type: string; readonly tiles: readonly TileIndex[] } | undefined;
@@ -605,7 +605,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     if (cmd.type === 'ReturnGraveGood') return this.returnsRef?.order(cmd, ctx) ?? reject('not_found');
     const handler = COMMAND_HANDLERS[cmd.type];
     if (handler === undefined) return reject('not_found');
-    return handler({ core: this.core, entities: ctx.readers.entities, jobs: ctx.jobs }, cmd);
+    return handler({ core: this.core, entities: ctx.readers.entities, jobs: ctx.jobs, inGrave: (id) => this.returnsRef?.inGrave(id) === true }, cmd);
   }
 
   override reader(): ItemsReader {

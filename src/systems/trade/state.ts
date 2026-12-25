@@ -16,7 +16,8 @@ export interface TradeSession {
   /** 20 § Trading: an offer of this session has held star steel, and the merchant asked (absent: no). */
   starSteelAsked?: boolean;
 }
-export interface ReputationEntry { tick: number; civ: Civ; delta: number; reason: string }
+/** `barrow`: the barrow that changed it (03 § Barrows), by its place in the list; absent for every other reason. */
+export interface ReputationEntry { tick: number; civ: Civ; delta: number; reason: string; barrow?: number }
 
 export interface ActiveCaravan {
   partyId: EntityId;

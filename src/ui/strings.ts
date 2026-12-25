@@ -3118,6 +3118,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 13 § Putting a grave good back: the order's key at the foot of the good's view, and how far it has come.
   'ui.look.return.order': '[b] put it back',
   'ui.look.return.withdraw': '[b] do not put it back',
+  'ui.look.return.allow': '[b] let it be taken',
+  'ui.look.return.keep': '[b] leave it in its grave',
   'ui.look.return.waiting': 'To be put back by daylight',
   'ui.look.return.no_way': 'To be put back: no way in',
   'ui.look.return.shut_in': 'To be put back: its container is forbidden',
@@ -3125,6 +3127,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.return.begun': 'On the way back to its barrow',
   'ui.look.grave_good_unkept': 'From the barrow at ({x},{y},z{z}).',
   // 24 § Confirmations: `c_barrow`'s parts, each mark of standing named only when the order crosses it, and the status line of a later grave.
+  // `c_grave_good`'s parts, and the goods an allowance of a whole type leaves in their graves (T-1618).
+  'ui.barrow.good_costs': 'If it is out at sunset, {cost} standing goes with it ({now}, then {then}).',
+  'ui.barrow.good_keeper': 'The keeper gets up to look for it.',
+  'ui.barrow.left': '{n|lies in a Hillfolk grave and stays there|lie in Hillfolk graves and stay there}: Look allows them one by one.',
   'ui.barrow.grave': 'this Hillfolk grave',
   'ui.barrow.graves': 'these {n} Hillfolk graves',
   'ui.barrow.bandits': 'Under {limit} their bandits come for you again.',
@@ -3681,7 +3687,12 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.barrows.known': 'This land has {count|barrow|barrows}, each marked by a stone. They are Hillfolk graves.',
   'announce.barrow.opened': 'The barrow at ({x},{y},z{z}) is opened.{keeper}{standing}',
   'announce.barrow.quiet': 'Every grave good lies in the barrow at ({x},{y},z{z}).{keeper}{standing}',
-  'announce.barrow.disturbed': 'The barrow at ({x},{y},z{z}) is robbed again.{keeper}{standing}',
+  'announce.barrow.disturbed': 'The barrow at ({x},{y},z{z}) is robbed again.{good}{keeper}{standing}',
+  // What a barrow robbed again lacks, and where that lies now (T-1618).
+  'announce.barrow.good_lies': '{good} lies in {place}: Look puts it back [b].',
+  'announce.barrow.good_taken': '{good} is out of it, in other hands.',
+  'announce.barrow.good_gone': 'What was taken is gone for good.',
+  'announce.barrow.good_more': '{n|more good is|more goods are} out of it.',
   'announce.barrow.unkept': 'The barrow at ({x},{y},z{z}) has no keeper now.',
   'announce.barrow.wakes': 'Its keeper wakes.',
   'announce.barrow.lies_down': 'Its keeper lies down.',

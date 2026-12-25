@@ -64,6 +64,8 @@ export interface ItemsReader {
   raisableBodies(): EntityId[];
   /** How many of them lie under the sky: what a warning and the Threats panel count. */
   bodiesInTheOpen(): number;
+  /** § Putting a grave good back: a good that lies in the chamber of the open barrow it is from. */
+  inGrave(itemId: EntityId): boolean;
   /** § Putting a grave good back: a good of an open barrow that lies free outside its chamber (`ReturnGraveGood`). */
   returnable(itemId: EntityId): boolean;
   /** § Putting a grave good back: how far the order to put it back has come, or null with none. */
@@ -167,7 +169,7 @@ export function makeReader(
   rotOutlook: (id: EntityId) => RotOutlook | null = () => null,
   haulState: (id: EntityId) => HaulState = () => 'none',
   bodies: Pick<ItemsReader, 'raisableAt' | 'raisableBodies' | 'bodiesInTheOpen'> = { raisableAt: () => -1, raisableBodies: () => [], bodiesInTheOpen: () => 0 },
-  returns: Pick<ItemsReader, 'returnable' | 'returnOrdered'> = { returnable: () => false, returnOrdered: () => null },
+  returns: Pick<ItemsReader, 'inGrave' | 'returnable' | 'returnOrdered'> = { inGrave: () => false, returnable: () => false, returnOrdered: () => null },
 ): ItemsReader {
   const facts = core.host.facts;
   const typeOf = (typeId: string | number): number => (typeof typeId === 'number' ? typeId : facts.typeIndex(typeId));

@@ -207,12 +207,12 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     return reputation <= CARAVAN_BAN_REP || year <= (this.scheduleState[civ]?.banUntilYear ?? 0);
   }
 
-  private reputation(ctx: TickContext, civ: Civ, delta: number, reason: string): void {
+  private reputation(ctx: TickContext, civ: Civ, delta: number, reason: string, barrow?: number): void {
     const old = ctx.world.fortress.reputation[civ] ?? 0;
     const next = Math.max(REPUTATION_MIN, Math.min(REPUTATION_MAX, old + delta));
     ctx.world.fortress.reputation[civ] = next;
     if (next !== old) {
-      this.reputationEntries.push({ tick: ctx.tick, civ, delta: next - old, reason });
+      this.reputationEntries.push({ tick: ctx.tick, civ, delta: next - old, reason, ...(barrow === undefined ? {} : { barrow }) });
       ctx.emit({ type: 'ReputationChanged', civ, delta: next - old, reason });
     }
   }
@@ -1184,12 +1184,12 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       // § Reputation effects: old root is the Wildwood's kin.
       if (event['species'] === 'old_root' && event['outcome'] === 'slain') this.reputation(ctx, 'wildwood', OLD_ROOT_REP, 'old_root_felled');
     } else if (event.type === 'BarrowOpened') {
-      this.reputation(ctx, 'hillfolk', BARROW_REP, 'barrow_opened');
+      this.reputation(ctx, 'hillfolk', BARROW_REP, 'barrow_opened', Number(event['barrow']));
     } else if (event.type === 'BarrowQuieted' || event.type === 'BarrowDisturbed') {
       // § Reputation effects: the amends are given once a barrow, and taken back once if it is robbed again.
       if (event['amends'] !== true) return;
-      if (event.type === 'BarrowQuieted') this.reputation(ctx, 'hillfolk', BARROW_AMENDS, 'barrow_amends');
-      else this.reputation(ctx, 'hillfolk', -BARROW_AMENDS, 'barrow_disturbed');
+      if (event.type === 'BarrowQuieted') this.reputation(ctx, 'hillfolk', BARROW_AMENDS, 'barrow_amends', Number(event['barrow']));
+      else this.reputation(ctx, 'hillfolk', -BARROW_AMENDS, 'barrow_disturbed', Number(event['barrow']));
     } else if (event.type === 'BuildingRemoved') {
       if (event['buildingType'] === 'trade_depot') this.freeLooseGoods(ctx);
     } else if (event.type === 'BuildingCompleted' && this.active?.state === 'waiting') {
