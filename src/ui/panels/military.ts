@@ -19,6 +19,7 @@ import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { Rect } from '@render/cellbuffer';
 import { nearPrey } from '@systems/combat/muster';
 import { carriesHome, standsBy } from '@systems/combat/stand-by';
+import { drillsOnly } from '@systems/combat/ward-call';
 import { type CombatReader, type KitKept, kitKept, type SquadWithId } from '@systems/combat';
 import { Strings } from '../strings';
 import type { Surface } from '../surface';
@@ -34,6 +35,7 @@ import { creaturesAt } from './look';
 import { creatureWords } from '../announcements';
 import { gaveGroundText, heldBack, killHeldText } from '../held-back';
 import { listText, militaryNoSquad, wrapHang, wrapText, zoneName, zonesByNumber } from '../messages';
+import { chiefMedicJoins } from '../wounded-wait';
 import { SQUAD_NAME_MAX_CHARS } from '../constants';
 import { cutOff, SHUT_NEEDS, type ShutNeed } from '../shut-in';
 import type { BuildingsReader } from '@systems/buildings';
@@ -152,7 +154,7 @@ function readyToKill(ctx: PanelContext, id: EntityId): boolean {
 }
 
 /** What a member of a squad on duty is doing, in the order the status line counts them. */
-const SQUAD_STATES = ['at_post', 'standing', 'in_cover', 'fighting', 'shut_in', 'holding', 'waiting', 'gathering', 'standing_by', 'carrying', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'down', 'fled'] as const;
+const SQUAD_STATES = ['at_post', 'standing', 'in_cover', 'fighting', 'shut_in', 'holding', 'waiting', 'gathering', 'standing_by', 'carrying', 'with_wounded', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'down', 'fled'] as const;
 type SquadState = typeof SQUAD_STATES[number];
 
 /** What a member that its kill order cannot send is doing, by what holds it back ({@link heldBack}). */
@@ -187,6 +189,8 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   if (brain?.behavior === 'need' && brain.activity === 'sleep' && !liesAsleep(readers.entities, readers.map, id)) return 'to_bed';
   if (brain?.behavior === 'need') return NEED_STATES[brain.activity] ?? 'on_break';
   const combat = readers.of<CombatReader>('16');
+  // 16 § Squads: a medic who left the drill for the wounded.
+  if (drillsOnly(squad, id, combat.alert(), readers.calendar.tick) && !combat.onDuty(id)) return 'with_wounded';
   if (combat.targetOf(id) === 0 && standsBy(readers, squad, id)) return 'standing_by';
   const first = squad.orders[0];
   const held = first?.kind === 'kill' ? heldBack(readers, ctx.registry, id, first.targetId) : null;
@@ -855,6 +859,9 @@ export class MilitaryPanel {
     if (picked.length === 0) return [];
     const members = choice.kind === 'add' ? [...squad.members, ...picked].slice(0, SQUAD_MAX_SIZE) : squad.members.filter((m) => !picked.includes(m));
     if (choice.kind === 'remove') this.sayKit(ctx, squad.name, picked);
+    // 17 § Player-facing behavior: the Chief medic in a squad has a price.
+    const cost = choice.kind === 'add' ? chiefMedicJoins(ctx, picked.filter((id) => members.includes(id)), squad.name) : null;
+    if (cost !== null) ctx.notice?.(cost);
     return [{ type: 'SetSquadMembers', squadId: squad.id, members }];
   }
 

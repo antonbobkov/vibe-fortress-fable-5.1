@@ -25,7 +25,9 @@ import { categoryIcon, itemIcon, type IconCell } from './building';
 import { stocksCategory, treeCategory } from '../stock-category';
 import { graphics, listIcons } from './gfx';
 import { ArtifactTab, drawArtifactTab, drawStocksTabs } from './stocks-artifacts';
-import { ageNote, agedMaterial, capitalize, corpseWhose, enchantedName, remainsWhose, rotText, wrapHang } from '../messages';
+import { ageNote, agedMaterial, capitalize, corpseWhose, enchantedName, listText, remainsWhose, rotText, wrapHang } from '../messages';
+import { cageArtifacts, creatureInCage } from '../full-cages';
+import { creatureNameOf } from '../creature-name';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { AnimalsReader } from '@systems/animals';
 import { LOOSE_FOOD_NOTE_MIN, ROT_ALERT_DAYS, STOCKS_PLAIN_QUALITY, STOCKS_USE_ROWS } from '../constants';
@@ -268,7 +270,12 @@ export class StocksPanel {
       // with quality names its tier first, unless it is the plain one ("fine steel ×1", "steel ×1").
       const enchanted = enchantedName(ctx.readers, id, material);
       const tier = rec === undefined || !quality ? '' : qualityWord(ctx, rec.quality);
-      const tiered = tier === '' ? enchanted : ctx.strings.get('ui.stocks.quality_name', { quality: tier, name: enchanted });
+      const graded = tier === '' ? enchanted : ctx.strings.get('ui.stocks.quality_name', { quality: tier, name: enchanted });
+      // 19 § Caged creatures: a full cage says who sits in it, and with what: it goes to the depot with them (T-1631).
+      const caged = creatureInCage(ctx.readers, id);
+      const wears = caged === 0 ? [] : cageArtifacts(ctx.strings, ctx.registry, ctx.readers, id);
+      const tiered = caged === 0 ? graded : ctx.strings.get(wears.length === 0 ? 'ui.stocks.caged' : 'ui.stocks.caged_with', {
+        cage: graded, creature: creatureNameOf(ctx.readers, ctx.registry, caged), artifact: listText(ctx.strings, wears, 'and') });
       // 03 § Sealed vaults: a thing with a name of its own is named first by it ("Grimsong, deepsilver ×1"); remains are by whose they are.
       const name = rec?.name === undefined || remainsWhose(ctx, id) !== null ? tiered : ctx.strings.get('ui.item.named', { name: rec.name, item: tiered });
       // 13 § Rot: a stale stack, or one that rots within `ROT_ALERT_DAYS`, is drawn in the alert colour.

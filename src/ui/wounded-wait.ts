@@ -178,3 +178,10 @@ export function woundedWait(env: MessageEnv, tick: number): WoundedWait | null {
   const who = s.get(ids.length === 1 ? 'announce.wounded_wait.one' : 'announce.wounded_wait.many', { dwarf: name(first), n: ids.length });
   return { text: s.get('announce.wounded_wait', { who, why: parts.join(' ') }), ids };
 }
+
+/** What the hall gives up when the Chief medic is one of those who join a squad (17 § Player-facing behavior), or null. */
+export function chiefMedicJoins(env: MessageEnv, joining: readonly EntityId[], squad: string): string | null {
+  const chief = env.readers.has('10') ? env.readers.of<DwarvesReader>('10').holder('chief_medic') : 0;
+  if (chief === 0 || !joining.includes(chief)) return null;
+  return env.strings.get('ui.military.chief_medic', { medic: env.readers.entities.get(chief, C.Creature)?.name ?? '', squad });
+}

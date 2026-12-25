@@ -24,6 +24,7 @@ import { hostilesSeen } from '../status';
 import type { Rgb } from '@render/palette';
 import { capitalize, listText, speciesPlural, withArticle } from '../messages';
 import { beastComingLines, beastHereLines, beastHidden, beastHiddenText, beastOutlookText, beastSendsText, outlookOf, type BeastLine } from '../beast-lines';
+import { spentTraps } from '../spent-traps';
 import { bonecallerLines, breakerLines, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
 import { wreckLines } from '../wreck-lines';
 import { openHallSaid } from '../open-hall';
@@ -382,6 +383,16 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
     }
     const art = comingArtifact(ctx.strings, ctx.registry, coming);
     if (art !== null) row = drawCaptainArtifact(s, { ...rect, row }, art.text, art.lines);
+  }
+
+  // 19 § Player-facing behavior: the traps that would catch nothing now; a click goes to one.
+  for (const spent of spentTraps(ctx.strings, ctx.registry, ctx.readers)) {
+    for (const part of wrapHang(spent.text, width, 2)) {
+      if (row >= rect.row + rect.rows) break;
+      label(s, col, row, part, { fg: spent.wanting ? t.alert : t.dim, width, keys: false });
+      s.hit({ col, row, cols: width, rows: 1 }, () => ctx.focusOn(spent.tile));
+      row += 1;
+    }
   }
 
   // 18 § Great beasts: the one warned of.

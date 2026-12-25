@@ -1419,7 +1419,8 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
   const caged = readers.entities.get(id, C.Item)?.occupantId ?? 0;
   if (caged !== 0 && readers.entities.has(caged, C.Creature)) rows.push({ name: 'holds', value: creatureLink(readers, registry, caged) });
   // 13 § Artifacts: a body keeps what it had on it until it is stripped, a fallen captain's artifact too.
-  for (const a of carriedArtifacts(strings, registry, readers, id)) {
+  // 19 § Caged creatures: and one in a cage, until it is let out and falls.
+  for (const a of [id, caged].flatMap((bearer) => (bearer === 0 ? [] : carriedArtifacts(strings, registry, readers, bearer)))) {
     rows.push({ name: 'carries', value: [{ text: a.artifact, target: { kind: 'item', id: a.itemId }, gold: true }, { text: `. ${a.lines.join(' ')}` }] });
   }
   // Why it still lies there: the strip's wait, as the Jobs panel says it (in shelter under the Hearth alert, a foe near).
