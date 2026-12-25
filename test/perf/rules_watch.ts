@@ -7,6 +7,7 @@
 import { C } from '@core/components';
 import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
 import type { GameEvent } from '@core/events';
+import { TileFlag } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { DwarvesReader } from '@systems/dwarves/reader';
@@ -62,7 +63,16 @@ export interface RulesFigures {
   standBy: number; squadSamples: number;
   /** Dwarf-samples hurt with a need of care, and of those with nobody caring for them. */
   needCare: number; uncared: number;
+  /** Every raid's captain, the warriors of its party beside it for comparison: what it did and what became of it. */
+  captains: FoeRecord[]; warriors: FoeRecord[];
   hash: string;
+}
+
+export interface FoeRecord {
+  id: number; came: number; gone: number; died: boolean; by: string; weapon: string;
+  blows: number; hits: number; harm: number; taken: number; hurt: number; kills: number;
+  /** Looks in each state, and looks while unconscious or indoors. */
+  looks: Record<string, number>; out: number; indoors: number;
 }
 
 const LOOK_TICKS = 100;
@@ -73,12 +83,13 @@ const COUNTED = new Set(['CaravanArrived', 'CaravanDeparted', 'CaravanLost', 'Ca
 export class RulesWatch {
   readonly figures: RulesFigures = {
     waves: [], skipped: {}, waiting: [], raids: [], deaths: [], doing: {}, samples: 0, calm: {}, calmSamples: 0, seasons: [], ghosts: [], names: [], astray: {}, shots: 0, counts: {},
-    asleepSteps: {}, standBy: 0, squadSamples: 0, needCare: 0, uncared: 0, hash: '',
+    asleepSteps: {}, standBy: 0, squadSamples: 0, needCare: 0, uncared: 0, captains: [], warriors: [], hash: '',
   };
   private last = -Infinity;
   private season = 0;
   private readonly came = new Map<EntityId, number>();
   private readonly fell = new Set<EntityId>();
+  private readonly foes = new Map<EntityId, FoeRecord>();
   private readonly hurt = new Map<EntityId, { first: number; last: number; treated: number; out: number; outAt: number; waited: number; soldier: boolean; onDuty: boolean; tending: boolean; medic: boolean }>();
   private readonly unsub: () => void;
 
@@ -113,6 +124,7 @@ export class RulesWatch {
     const add = (r: Record<string, number>, k: string, n = 1): void => { r[k] = (r[k] ?? 0) + n; };
     const type: string = e.type;
     if (COUNTED.has(type)) add(f.counts, type);
+    this.seeFoe(e);
     switch (type) {
       case 'EntitiesMoved':
         for (const [id] of e['moves'] as [EntityId, TileIndex, TileIndex][]) {
@@ -176,6 +188,30 @@ export class RulesWatch {
     }
   }
 
+  private seeFoe(e: GameEvent): void {
+    const ents = this.w.game.world.entities;
+    if (e.type === 'HostileSpawned') {
+      const id = Number(e['id']);
+      const species = this.w.game.registry.table<{ id: string }>('creatures').byIndex(ents.get(id, C.Creature)?.species ?? -1)?.id;
+      if (species !== 'gloam_captain' && species !== 'gloam_warrior') return;
+      const item = ents.get(ents.get(id, C.Equipment)?.weapon ?? 0, C.Item);
+      const weapon = item === undefined ? 'none' : `${this.w.game.registry.table<{ id: string }>('items').byIndex(item.type)?.id ?? '?'}:${this.w.game.registry.table<{ id: string }>('materials').byIndex(item.material)?.id ?? '?'}`;
+      const rec: FoeRecord = { id, came: this.w.tick, gone: -1, died: false, by: '', weapon, blows: 0, hits: 0, harm: 0, taken: 0, hurt: 0, kills: 0, looks: {}, out: 0, indoors: 0 };
+      this.foes.set(id, rec);
+      (species === 'gloam_captain' ? this.figures.captains : this.figures.warriors).push(rec);
+    } else if (e.type === 'AttackResolved') {
+      const by = this.foes.get(Number(e['attackerId']));
+      if (by !== undefined) { by.blows += 1; if (e['outcome'] === 'hit') { by.hits += 1; by.harm += Number(e['amount']); } }
+      const at = this.foes.get(Number(e['defenderId']));
+      if (at !== undefined) { at.taken += 1; if (e['outcome'] === 'hit') at.hurt += Number(e['amount']); }
+    } else if (e.type === 'CreatureDied') {
+      const dead = this.foes.get(Number(e['id']));
+      if (dead !== undefined) { dead.gone = this.w.tick; dead.died = true; dead.by = `${String(e['cause'])}:${(ents.get(Number(e['killerId']), C.Creature)?.faction ?? '?').split(':')[0]}`; }
+      const by = this.foes.get(Number(e['killerId']));
+      if (by !== undefined && e['faction'] === 'fortress') by.kills += 1;
+    }
+  }
+
   private foeNear(tile: number): boolean {
     const m = this.w.map;
     if (tile < 0 || !m.validIndex(tile)) return false;
@@ -214,6 +250,15 @@ export class RulesWatch {
         const cared = jobs.list().some((j) => j.workerId !== 0 && j.workerId !== id && (j.target.ref === id || j.data['patientId'] === id));
         if (!cared) { f.uncared += 1; if (h !== undefined) h.waited += passed; }
       } else if (h !== undefined && (ents.get(id, C.Body)?.parts.every((p) => p.wounds.length === 0) ?? true)) this.hurt.delete(id);
+    }
+    for (const [id, rec] of this.foes) {
+      if (rec.gone >= 0) continue;
+      const h = ents.get(id, C.Hostile);
+      const p = ents.get(id, C.Position);
+      if (h === undefined || p === undefined) { rec.gone = w.tick; continue; }
+      rec.looks[h.behaviorState] = (rec.looks[h.behaviorState] ?? 0) + 1;
+      if (ents.get(id, C.Body)?.conscious === false) rec.out += 1;
+      if (!w.map.hasFlag(w.map.index(p.x, p.y, p.z), TileFlag.Outdoor)) rec.indoors += 1;
     }
     for (const id of ents.with(C.Squad)) {
       f.squadSamples += 1;

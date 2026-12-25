@@ -37,7 +37,7 @@ import {
   squadRecord,
   type SquadRecord,
 } from '../scenarios/three_years_fortress';
-import { scriptRecord } from '../scenarios/script-commands';
+import { command, scriptRecord } from '../scenarios/script-commands';
 import { CrowdWatch, type CrowdFigures } from '../scenarios/crowd-watch';
 import { StuckJobTrace } from './stuck-job-trace';
 import { WatchState } from './watch-state';
@@ -295,6 +295,12 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
     checkFortressRooms(w, state);
     checkFortressCaveFarm(w, state);
     checkFortressDefense(w, state);
+    // The newest-rules sweep: the scripted player leaves its squads on `pursue`; `THREE_YEARS_STANCE=hold` keeps every one on `hold`.
+    if (process.env['THREE_YEARS_STANCE'] === 'hold') {
+      for (const squadId of w.game.world.entities.with(C.Squad)) {
+        if (w.game.world.entities.get(squadId, C.Squad)?.stance !== 'hold') command(w, { type: 'SetSquadStance', squadId, stance: 'hold' });
+      }
+    }
 
     if (w.tick === year1Tick) {
       y1Wealth = items.wealth();
