@@ -386,7 +386,7 @@ Keys: `↑` `↓` and the wheel scroll the record a row, `PageUp` `PageDown` a p
 
 It opens with an order that could be sent as it stands: the squad with the most who can go, the best medic, two animals, the goods the hall lacks, turn back at a third; storm where half of them or more wear metal, else sneak.
 
-**The trial fights** (27 § The reckoning; `core/reckoning.ts`). One lamp a trial in rows of 16, sorted: green for won, amber for turned back, red for lost, dark for one still to come; the count is the shape's, never a fixed one. Under them the three counts, then how many are struck down, how many do not return, what is likely to come home, and what the trials cannot rule out ("None were lost. The danger may still be as high as one in 16."), which waits until enough have run. The heading says how far they are. They never hold up the sending.
+**The trial fights** (27 § The reckoning; `core/reckoning.ts`). One lamp a trial in rows of 16, sorted: green for won, amber for turned back, red for lost, dark for one still to come; the count is the shape's, never a fixed one. Under them the three counts, then how many are struck down, how many do not return, what is likely to come home, and and with every clean count what it cannot show ("None was lost. A chance under one in 16 may not show."). The heading says how far they are. They never hold up the sending.
 
 **Warnings**, in the alert colour: that the hall does not know just who is there; how many wear metal, for a sneak; that goblin raiders may come meanwhile, by the first date of the Threats panel.
 

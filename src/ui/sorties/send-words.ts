@@ -56,14 +56,12 @@ export function spreadText(strings: Strings, s: Spread): string {
   return s.usual === s.most ? strings.get('ui.send_sortie.each_time', { n: usual }) : strings.get('ui.send_sortie.at_worst', { usual, most: s.most });
 }
 
-/** What the trials cannot rule out; '' until there are enough of them. */
-export function riskText(strings: Strings, r: Reckoning): string {
-  if (!r.enough) return '';
-  if (r.mayLoseOneIn < 2) return strings.get('ui.send_sortie.risk_high');
-  return strings.get(r.lost === 0 ? 'ui.send_sortie.risk_none_lost' : 'ui.send_sortie.risk', { n: r.mayLoseOneIn });
+/** What a clean count cannot show: said with every one, as a limit of the trials and not as the odds; '' once one was lost. */
+export function unseenText(strings: Strings, r: Reckoning): string {
+  return r.lost > 0 || r.mayLoseOneIn < 2 ? '' : strings.get('ui.send_sortie.unseen', { n: r.mayLoseOneIn });
 }
 
-/** What came home in most trials: "12 brimstone and 3 ember newts"; '' for nothing yet. */
+/** What came home in most trials: "12 brimstone and 3 ember newts", without the counts where the trials only guess at the place; '' for nothing yet. */
 export function takingsText(ctx: SortieWords, r: Reckoning): string {
   const items = ctx.registry.table<{ id: string; name: string; plural?: string; category?: string }>('items');
   const beasts = ctx.registry.table<{ id: string; name: string; plural?: string }>('creatures');
@@ -71,8 +69,9 @@ export function takingsText(ctx: SortieWords, r: Reckoning): string {
   return listText(ctx.strings, r.takings.map(({ good, material, count }) => {
     const beast = beasts.byId(good);
     const item = items.byId(good);
-    const words = beast !== undefined ? (count === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good : materialItemName(materials.byId(material ?? '')?.name ?? '', item, count);
-    return `${count} ${words}`;
+    const n = r.about ? 2 : count;
+    const words = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good : materialItemName(materials.byId(material ?? '')?.name ?? '', item, n);
+    return r.about ? words : `${count} ${words}`;
   }), 'and');
 }
 
