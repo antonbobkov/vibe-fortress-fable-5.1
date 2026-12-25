@@ -68,6 +68,15 @@ describe('T-1650 the takings', () => {
     for (const t of again) expect(t.count).toBeLessThanOrEqual(lies(after, t));
   }, LONG);
 
+  it('keeps hands free for what the order names and the miner has still to break out', () => {
+    const h = raidHall({ squad: 'iron5-skilled', minDays: 1 });
+    stock(h, [{ what: 'item', good: 'ore', material: 'brimstone', count: 5, on: 'rock' }, { what: 'item', good: 'horn', material: 'horn', count: 40, on: 'heap' }]);
+    expect(h.send({ hands: [h.home[1]!], first: ['brimstone'] })).toBe('ok');
+    until(h, 'returning', 8);
+    // One of the five lies loose, and there are horns enough for every hand.
+    expect(last(h).told!.takings!.find((t) => t.material === 'brimstone')!.count).toBeGreaterThan(2);
+  }, LONG);
+
   it('takes the hall\'s own cages along for what is to come alive, and brings them home full or empty', () => {
     const h = raidHall({ squad: 'iron5-skilled', minDays: 1 });
     stock(h, [{ what: 'animal', good: 'ember_newt', count: 2, on: 'pool' }]);

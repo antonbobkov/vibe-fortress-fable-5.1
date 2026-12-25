@@ -264,7 +264,7 @@ Who cannot be taken up is left, and the result says why: `beset` (a holder stand
 
 Then everybody living goes home together, on somebody's back if he must.
 
-**Loads.** A dwarf carries `CARRY_DWARF` in weight besides his kit, or one thing alone whatever it weighs. One who is hurt enough to be a patient carries nothing. An animal has room as its order says and is loaded at the camp. Of what the rock holds a third (`ROCK_LOOSE_PERCENT`, at least one) lies loose. A miner breaks out the rest while anybody has room, one in `ROCK_TAKE_TICKS`. A beast that does not fight, an ember newt, comes alive in a cage: one to a cage, `CAGE_TICKS` to catch, half with a handler, and the weight of its cage. Without a cage it stays.
+**Loads.** A dwarf carries `CARRY_DWARF` in weight besides his kit, or one thing alone whatever it weighs. One who is hurt enough to be a patient carries nothing. An animal has room as its order says and is loaded at the camp. Of what the rock holds a third (`ROCK_LOOSE_PERCENT`, at least one) lies loose. A miner breaks out the rest while anybody has room, one in `ROCK_TAKE_TICKS`. For what the order names, and he has still to break out, hands are kept free: so many of the others take nothing the order names later or not at all. A beast that does not fight, an ember newt, comes alive in a cage: one to a cage, `CAGE_TICKS` to catch, half with a handler, and the weight of its cage. Without a cage it stays.
 
 **The medic** waits at the camp, and goes in to one who lies bleeding when no holder that is up is within five tiles of him.
 

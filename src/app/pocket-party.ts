@@ -441,8 +441,7 @@ export class PartyConduct {
   /** Whether somebody could still carry off one more of a good than lies there: an animal, or a dwarf, who takes one heavy thing if he has nothing else. */
   private roomForMore(good: number): boolean {
     const { entities } = this.host.game.world;
-    const type = this.host.game.registry.table<{ id: string; weight: string }>('items').byId(this.goods[good]?.good ?? '');
-    const weight = weightUnits(type?.weight ?? 'light');
+    const weight = this.unitWeight(good);
     let fits = 0;
     for (const b of this.host.input.party.beasts ?? []) if (entities.alive(b.id)) fits += Math.max(0, Math.floor((b.carries - this.load(b.id)) / weight));
     for (const id of this.host.onFeet()) {
@@ -506,6 +505,33 @@ export class PartyConduct {
     return this.rank(a) - this.rank(b) || this.worth(b) - this.worth(a) || a - b;
   }
 
+  /** How many could take up one more thing, whatever it weighs. */
+  private handsFree(): number {
+    return this.host.onFeet().filter((id) => !this.hurt(id) && this.held(id).length === 0 && !this.errands.has(id)).length;
+  }
+
+  /** How many hands wait for what the miner has still to break out, of the goods the order names before a rank: else all are full of bones before he has the first of it. */
+  private handsKept(rank: number): number {
+    const { entities } = this.host.game.world;
+    const miner = this.worker('miner');
+    if (miner === undefined || !this.awake(miner) || this.hurt(miner) || this.host.ticks >= TAKE_UNTIL) return 0;
+    let room = 0;
+    for (const b of this.host.input.party.beasts ?? []) if (entities.alive(b.id)) room += Math.max(0, b.carries - this.load(b.id));
+    let hands = 0;
+    for (const [k, n] of this.inRock) {
+      if (n <= 0 || this.rank(k) >= rank) continue;
+      const weight = this.unitWeight(k);
+      const packed = Math.min(n, Math.floor(room / weight));
+      room -= packed * weight;
+      hands += Math.ceil((n - packed) / Math.max(1, Math.floor(CARRY_DWARF / weight)));
+    }
+    return hands;
+  }
+
+  private unitWeight(k: number): number {
+    return weightUnits(this.host.game.registry.table<{ id: string; weight: string }>('items').byId(this.goods[k]?.good ?? '')?.weight ?? 'light');
+  }
+
   /** The next good for one with room, and of one good the nearest. A sneak takes what it was sent for, and only if none of that lies loose the dearest. */
   private nextGood(id: EntityId, sneaking: boolean): Errand | undefined {
     const room = CARRY_DWARF - this.load(id);
@@ -525,7 +551,7 @@ export class PartyConduct {
     // One load each: having what it was sent for, a sneak does not fill its hands with what it was not.
     if (sneaking && named.length === 0 && !empty) return undefined;
     const best = (named.length > 0 ? named : lies).sort((a, b) => this.before(a.good, b.good) || a.far - b.far || a.target - b.target)[0];
-    if (best === undefined) return undefined;
+    if (best === undefined || (!sneaking && empty && this.handsFree() <= this.handsKept(this.rank(best.good)))) return undefined;
     return this.errand(best.kind, best.target, best.kind === 'good' ? TAKE_TICKS : this.worker('handler') === undefined ? CAGE_TICKS : CAGE_TICKS / 2);
   }
 
