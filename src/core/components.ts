@@ -755,6 +755,8 @@ export interface BreachPlan {
   /** The breaker worked the face on its last think. */
   working: boolean;
   dropped?: boolean;
+  /** The ram: the face its line last named (`RamAtFace`), kept through a new plan; absent: none. */
+  told?: EntityId;
   /** The picklock (T-823): ticks of picking done at this face's lock; absent: none. */
   done?: number;
   /** The picklock: a fortress dwarf has heard it at this lock (said once a lock); absent: no. */

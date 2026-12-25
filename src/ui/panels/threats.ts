@@ -22,9 +22,10 @@ import { dayIndexOf } from '@core/calendar';
 import { hostilesSeen } from '../status';
 import type { Rgb } from '@render/palette';
 import { capitalize, listText, speciesPlural, withArticle } from '../messages';
-import { beastComingLines, beastHereLines, beastOutlookText, outlookOf } from '../beast-lines';
+import { beastComingLines, beastHereLines, beastHidden, beastHiddenText, beastOutlookText, beastSendsText, outlookOf, type BeastLine } from '../beast-lines';
 import { bonecallerLines, breakerLines, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
 import { wreckLines } from '../wreck-lines';
+import { openHallSaid } from '../open-hall';
 import { moraleOf } from '@systems/threats/morale';
 import { markPortrait } from '../graphical/portraits';
 import { creatureNameOf } from '../creature-name';
@@ -231,15 +232,26 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   row += wrapLabel(s, col, row, renownText(ctx.strings, threats), { fg: t.value, width }) - 1;
   row += 1;
   row += markRenownBar(s, col, row, width, ctx, threats, peril);
-  row += wrapLabel(s, col, row, attentionText(ctx.strings, peril, threats), { fg: t.dim, width }) - 1;
-  row += 1;
-
-  // 18 § Great beasts: whether this hall draws them, how often and which.
+  // What renown does to the schedule, dim; in a quiet region, that nothing of it comes, which is news and not a note.
+  const quiet = peril === 0;
+  row += wrapLabel(s, col, row, attentionText(ctx.strings, peril, threats), { fg: quiet ? t.text : t.dim, width });
   const outlook = outlookOf(ctx.readers);
-  if (outlook !== null) row += wrapLabel(s, col, row, beastOutlookText(ctx.strings, ctx.registry, outlook), { fg: t.dim, width });
+  const tones = { alert: t.alert, bad: t.bad, text: t.text, good: t.good, dim: t.dim } as const;
+  const beastLine = (line: BeastLine): void => {
+    row += wrapLabel(s, col + line.indent, row, line.text, { fg: tones[line.tone], width: width - line.indent, indent: line.indent === 0 ? 2 : 0, keys: false });
+  };
 
   // Active threats
   const active = threats ? visibleThreatParties(threats) : [];
+  // 18 § Great beasts: one that hides was warned of, so it is told, and where it is, is not.
+  const lurking = (threats?.activeParties() ?? []).flatMap((id) => {
+    const p = active.includes(id) ? undefined : threats?.party(id);
+    return p !== undefined && beastHidden(ctx.readers, p) ? [p] : [];
+  });
+  for (const p of lurking) {
+    beastLine({ text: beastHiddenText(ctx.strings, ctx.registry, p), indent: 0, tone: 'bad' });
+    for (const line of beastHereLines(ctx.strings, ctx.registry, ctx.readers, p, ctx.readers.calendar.tick)) beastLine(line);
+  }
   // D-U8: the status bar's `!n` and this line agree: hostiles in view without a party (a cavern
   // monster come up, a wild predator) are counted here too, while they can walk to the fortress.
   const seen = hostilesSeen(ctx.readers);
@@ -248,8 +260,8 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   if (active.length === 0) {
     const none = wildlife.length > 0 ? ctx.strings.get('ui.threats.active_wildlife') : ctx.strings.get('ui.threats.active_none');
     if (seenIds.length === 0) {
-      label(s, col, row, none, { fg: wildlife.length > 0 ? t.bad : t.text, width });
-      row += 1;
+      if (lurking.length === 0) label(s, col, row, none, { fg: wildlife.length > 0 ? t.bad : t.text, width });
+      if (lurking.length === 0) row += 1;
     } else {
       // What the hostiles in view are; a click centres on the first.
       const first = tileOf(ctx, seenIds[0] as EntityId);
@@ -273,10 +285,8 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
           if (lead !== undefined && lead !== null) s.hit({ col, row, cols: width, rows: 1 }, () => ctx.focusOn(lead));
           row += 1;
         }
-        // 18 § Great beasts: what it takes, and when it goes if nobody fights it.
-        for (const line of beastHereLines(ctx.strings, ctx.registry, ctx.readers, p, ctx.readers.calendar.tick)) {
-          row += wrapLabel(s, col + 2, row, line, { fg: t.alert, width: width - 2 });
-        }
+        // 18 § Great beasts: when it goes if nobody fights it.
+        for (const line of beastHereLines(ctx.strings, ctx.registry, ctx.readers, p, ctx.readers.calendar.tick)) beastLine(line);
         // What the party is made of, by species, under its Active line (`panels.md` § Threats).
         const makeup = partyMakeupText(ctx.strings, ctx.registry, ctx.readers, p);
         if (makeup !== '') {
@@ -337,6 +347,17 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
     }
   }
 
+  // 18 § Player-facing behavior, The hall lies open: while a raid would find a way in past the Hearth alert's doors; a click goes there.
+  const open = threats?.openHall?.() ?? null;
+  if (open !== null) {
+    for (const part of wrapHang(openHallSaid(ctx.strings, ctx.registry, ctx.readers, open).text, width, 2)) {
+      if (row >= rect.row + rect.rows) break;
+      label(s, col, row, part, { fg: t.alert, width, keys: false });
+      s.hit({ col, row, cols: width, rows: 1 }, () => ctx.focusOn(open.tile));
+      row += 1;
+    }
+  }
+
   // The parties a warning announced, until they come.
   for (const coming of threats?.coming() ?? []) {
     for (const part of wrapHang(comingText(ctx.strings, ctx.registry, coming, ctx.readers.calendar.tick), width, 2)) {
@@ -349,9 +370,7 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   }
 
   // 18 § Great beasts: the one warned of.
-  for (const line of outlook === null ? [] : beastComingLines(ctx.strings, ctx.registry, outlook, ctx.readers.calendar.tick)) {
-    row += wrapLabel(s, col + line.indent, row, line.text, { fg: t.alert, width: width - line.indent });
-  }
+  for (const line of outlook === null ? [] : beastComingLines(ctx.strings, ctx.registry, outlook, ctx.readers.calendar.tick)) beastLine(line);
 
   // 18 § The revenant: from the sunrise that warns of him until he rises.
   const revenant = threats?.revenant?.() ?? null;
@@ -371,8 +390,8 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
     }
   }
 
-  // Schedule preview
-  const preview = threats ? threats.schedulePreview() : {};
+  // Schedule preview: in a quiet region the thief's row and the great beasts' alone.
+  const preview = threats && !quiet ? threats.schedulePreview() : {};
   if (preview['raid'] !== undefined && preview['raid'] !== null) {
     label(s, col, row, ctx.strings.get('ui.threats.raids', { when: shortSchedule(ctx.strings, preview['raid']) }), { width });
     row += 1;
@@ -400,8 +419,14 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
     label(s, col, row, ctx.strings.get('ui.threats.bandits', { when: shortSchedule(ctx.strings, preview['bandits']) }), { width });
     row += 1;
   }
-  label(s, col, row, ctx.strings.get('ui.threats.thieves', { when: shortSchedule(ctx.strings, preview['thief']) }), { width });
+  label(s, col, row, quiet ? ctx.strings.get('ui.threats.thieves_quiet') : ctx.strings.get('ui.threats.thieves', { when: shortSchedule(ctx.strings, preview['thief']) }), { width });
   row += 1;
+  // 18 § Great beasts: from when, or how often, and which; or why none comes.
+  if (outlook !== null) {
+    beastLine({ text: beastOutlookText(ctx.strings, outlook), indent: 0, tone: 'text' });
+    const sends = beastSendsText(ctx.registry, outlook);
+    if (sends !== '') beastLine({ text: sends, indent: 2, tone: 'dim' });
+  }
 
   // Wildlife: the dangerous species on the map (08 § Registrations).
   if (wildlife.length > 0) {

@@ -985,3 +985,4 @@ Every new row of every table goes at the end of this table, including generated 
 | creatures | black_hound |
 | materials | hound_pelt |
 | items | hound_pelt |
+| milestones | m_bestiary |

@@ -43,6 +43,7 @@ import { arriveParty, bonecallerCount, calculatePartyComposition, forgetDestroye
 import { breakerPreview, breakersFor, ROCKGNAW_ROLE } from './breakers';
 import { POWDER_ROLE, powderBlasted, powderHit, powderWatch } from './powder';
 import { ENGINE_ROLE, engineSmashed, watchLadders } from './siege';
+import { OpenHallView } from './open-hall';
 import { animalFelled, lineBroken, watchWrecks } from './wreck';
 import { humOfTheHidden } from './hum';
 import { countCasualty, killPercent, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
@@ -88,6 +89,7 @@ export * from './ai';
 export * from './caverns';
 export * from './deep';
 export * from './beast-schedule';
+export type { OpenHall } from './open-hall';
 
 import { TileFlag, type Map3D } from '@core/map3d';
 import type { EntityStore } from '@core/entities';
@@ -297,6 +299,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.deepState.pressure = ctx.world.fortress?.deepPressure ?? 0;
     this.deepState.level = ctx.world.fortress?.deepLevel ?? 0;
 
+    // The edge every raid and siege comes over (§ Schedule).
+    const openHall = new OpenHallView(ctx.readers, ctx.world, () => (this.spec?.civEdges?.gloam ?? 'n') as Edge);
     this.readerRef = makeThreatsReader(
       ctx.world.entities,
       () => this.renownVal,
@@ -325,6 +329,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       (days) => this.dueWithin(days, ctx.world.calendar.tick),
       () => hiddenEyes(ctx.world.entities, ctx.world.map, ctx.readers, ctx.registry),
       (partyId) => this.pendingSpawns.filter((s) => s.partyId === partyId).length,
+      (now) => openHall.get(ctx.world.calendar.tick, now),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     ctx.register.announcement('ThreatWarning', {
@@ -352,6 +357,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     });
     // 18 § Siege breakers: the ram crew lost a member and dropped its ram.
     ctx.register.announcement('RamDropped', { severity: 'note', stringKey: 'announce.ram_dropped' });
+    ctx.register.announcement('RamAtFace', { severity: 'alert', stringKey: 'announce.ram_at' });
     // 18 § Siege breakers, the picklock (T-823): heard at a lock (by a dwarf, or a dog that barks, or
     // seen in candle light), and the lock that gives.
     ctx.register.announcement('LockPickHeard', { severity: 'alert', stringKey: 'announce.lock_pick_heard' });
@@ -925,11 +931,6 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           H.breakingDoorId = 0;
           H.breakingSince = 0;
         }
-      }
-      // A broken door or wall may open the way a failed walk could not take: the loiter rechecks the goal.
-      for (const pId of ctx.world.entities.with(C.Party)) {
-        const P = ctx.world.entities.get(pId, C.Party);
-        if (P?.state === 'loiter' && P.walkUnreachable === true) P.walkUnreachable = false;
       }
       lineBroken(ctx);
     } else if (event.type === 'LockPicked' || event.type === 'TunnelBroke' || event.type === 'PowderBlown') {

@@ -35,10 +35,10 @@ export function lostText(strings: Strings, registry: Registry, lost: WreckState[
   return listText(strings, parts, 'and');
 }
 
-/** The Threats panel's lines under a party that has found no way in. */
+/** The Threats panel's lines under a party that has found no way in; none while it has one in the making, or a member in the hall. */
 export function wreckLines(strings: Strings, registry: Registry, readers: ReaderSet, party: Party): string[] {
   const W = party.wreck;
-  if (W?.shutOut === undefined || party.state === 'retreat' || party.goalUnreachable !== true) return [];
+  if (W?.shutOut === undefined || W.idleSince === undefined || party.state === 'retreat' || party.goalUnreachable !== true) return [];
   const lost = lostText(strings, registry, W.lost);
   return [
     strings.get(W.nothing === true ? 'ui.threats.shut_out_nothing' : 'ui.threats.shut_out'),

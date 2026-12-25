@@ -236,6 +236,7 @@ export const EVENT_TYPES = [
   'HostileFled',
   'DoorBreakAttempt',
   'RamDropped',
+  'RamAtFace',
   'LockPickHeard',
   'LockPicked',
   'TunnelHeard',
@@ -326,6 +327,7 @@ export const EVENT_TYPES = [
   'HerdPassage',
   'VerminSeen',
   'VerminKilled',
+  'BestiaryEntry',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -564,6 +566,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   HostileFled: "id[, nerve, species]",
   DoorBreakAttempt: "id, doorId[, ram, strikes, engine, eaten] (eaten: the door is gone at once, into something's belly; strikes: the strikes it counts, for a catapult's stone; engine: a catapult's)",
   RamDropped: "partyId, id, tile",
+  RamAtFace: "partyId, id, tile, kind, material",
   LockPickHeard: "partyId, id, doorId, tile, kind, material, by",
   LockPicked: "partyId, id, doorId, tile, kind, material[, wrong]",
   TunnelHeard: "partyId, id, tile, into, by[, digger]",
@@ -654,6 +657,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   HerdPassage: "species, from, to, when, count",
   VerminSeen: "species, count, loose",
   VerminKilled: "species, by[, gift]",
+  BestiaryEntry: "species, what[, whole]",
 });
 
 const EVENT_TYPE_SET: ReadonlySet<string> = new Set<string>(EVENT_TYPES);

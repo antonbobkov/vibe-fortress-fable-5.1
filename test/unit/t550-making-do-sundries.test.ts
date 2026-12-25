@@ -78,14 +78,14 @@ describe('T-550 what a site has and lacks', () => {
     expect(siteSummary(s, registry).signature.lacks.slice(0, 2)).toEqual(['wood', 'clay']);
   });
 
-  it('the region panel shows the two rows after Wildlife, the lacks as scarce in the text colour, a chance good "likely"', () => {
+  it('the region panel shows the two rows after the last subject, the lacks as scarce in the text colour, a chance good "likely"', () => {
     const world = generate('t550-sites', 32, registry);
     const desert = world.regions.find((r) => r.biome === 'desert' && !r.traits.includes('glasslands'));
     expect(desert).toBeDefined();
     const screen = new WorldMapScreen(world, { embark: () => {}, back: () => {} }, keymap, strings, new WorldMapCompositor(registry, palette), registry);
     screen.cursor = { x: desert!.id % world.size, y: Math.floor(desert!.id / world.size) };
     const text = screen.regionLines().join(' ').replace(/\s+/g, ' ');
-    expect(text).toMatch(/Wildlife .* This site has: sand, salt crust, cactus fiber, camels, likely giant bones, .*\. Scarce here \(dear from caravans\): wood, clay, honey, peat/);
+    expect(text).toMatch(/Climate .* This site has: sand, salt crust, cactus fiber, camels, likely giant bones, .*\. Scarce here \(dear from caravans\): wood, clay, honey, peat/);
     const s = surface(100, 60);
     screen.draw(s);
     const rows = s.lines();

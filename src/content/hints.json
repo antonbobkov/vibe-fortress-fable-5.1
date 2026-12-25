@@ -101,7 +101,7 @@
   },
   {
     "id": "hint_troll",
-    "trigger": "first DoorBroken",
+    "trigger": "first ThreatWarning that names a ram or trollkin (a siege's, or a party's with a ram), with the warning",
     "text": "Trollkin break doors, and a siege's ram breaks built walls too; raised bridges and rock hold. A metal door holds longest."
   },
   {

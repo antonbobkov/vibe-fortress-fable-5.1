@@ -4,6 +4,7 @@
  */
 
 import type { EntityId, TileIndex } from '@core/types';
+import type { BestiaryRow } from './bestiary';
 import type { SpeciesRow } from './facts';
 import type { Habit } from './habits';
 import type { PastureRest, PastureRoom } from './pastures';
@@ -47,6 +48,8 @@ export interface AnimalsReader {
   habit(species: number | string): Habit | undefined;
   /** `08` § Habits, `nest`: each nest tree with how many things lie in it, from the first brought there until the tree is felled. */
   nests(): ReadonlyMap<TileIndex, number>;
+  /** `08` § Bestiary: every species of the region and of each breached cavern, and any other that has been seen, with what the hall has learned of it. */
+  bestiary(): BestiaryRow[];
   /** `08` § Vermin: it lives on what the hall leaves about. */
   isVermin(species: number | string): boolean;
   /** The vermin living in the hall now. */

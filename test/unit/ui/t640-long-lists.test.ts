@@ -86,8 +86,8 @@ describe('T-640 Animals groups unnamed animals and names its columns', () => {
     const { f } = herd();
     const rows = draw(f, 'animals');
     expect(rows[0]).toMatch(/^\[1\] Tame \(94\)/);
-    expect(rows[1]).toMatch(/^Animal +Pasture Fed Trained$/);
-    const listed = rows.slice(2).filter((row) => /^\S/.test(row) && !/^[─[]/.test(row)).slice(0, 7);
+    expect(rows[2]).toMatch(/^Animal +Pasture Fed Trained$/);
+    const listed = rows.slice(3).filter((row) => /^\S/.test(row) && !/^[─[]/.test(row)).slice(0, 7);
     // The glyph set draws `×` as `x`, `—` as `-` and `▓` `░` as themselves.
     expect(listed.map((row) => row.split(/ {2,}/)[0])).toEqual(['chicken x23', 'cow x8', 'cow x13', 'cow x2', 'dog Bramble', 'dog Sooty', 'goat x23']);
     expect(listed[1]).toMatch(/^cow x8 +#1 +▓▓▓/);

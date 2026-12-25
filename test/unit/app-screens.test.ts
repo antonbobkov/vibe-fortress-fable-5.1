@@ -42,7 +42,7 @@ describe('T-M1-12 app: main menu → world generation → world map', () => {
     key(game, 'Enter');
     key(game, '←');
     key(game, 'g');
-    expect(game.textRows().join('\n')).toContain('Stage: names');
+    expect(game.textRows().join('\n')).toContain('Stage: fauna');
     key(game, 'Enter');
     expect(game.screen).toBe('world_map');
 

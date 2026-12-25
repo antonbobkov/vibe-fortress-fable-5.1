@@ -1390,6 +1390,7 @@
   {
     "id": "heartwood",
     "name": "heartwood",
+    "plural": "heartwood",
     "category": "textile/skull",
     "mult": 1000,
     "stack": 1,

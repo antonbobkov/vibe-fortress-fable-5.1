@@ -91,6 +91,8 @@ export interface AnimalsProducerHost {
   stingCollector(workerId: EntityId, emit: TickContext['emit']): void;
   /** `08` § Products, The camel spits: the worker's spit roll after a milking or shearing, on 08's stream. */
   spit(workerId: EntityId, animalId: EntityId, tick: number, emit: TickContext['emit']): void;
+  /** `08` § Bestiary: an animal milked or shorn, or an egg collected: what its species gives is known. */
+  gave(id: EntityId, tick: number, emit: TickContext['emit']): void;
   animalNear(id: EntityId, tile: TileIndex): boolean;
   /** Whether the animal is the fortress's own, on the map and out of a cage. */
   animalOurs(id: EntityId): boolean;
@@ -328,6 +330,7 @@ export class AnimalsProducer implements JobProducer {
           ctx.registry.table('materials').index(material), tile, 1);
         this.host.ready.delete(productKey(animal, product));
         this.host.spit(job.workerId, animal, ctx.tick, (e) => ctx.emit(e));
+        this.host.gave(animal, ctx.tick, (e) => ctx.emit(e));
       }
     }
     const hive = job.data['hive'];
@@ -349,6 +352,7 @@ export class AnimalsProducer implements JobProducer {
     }
     const egg = job.data['egg'];
     if (typeof egg === 'number') {
+      this.host.gave(egg, ctx.tick, (e) => ctx.emit(e));
       this.host.eggs.delete(egg);
       const items = ctx.world.services.items;
       const worker = ctx.world.entities.get(job.workerId, C.Position);

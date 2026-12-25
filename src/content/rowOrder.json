@@ -3906,5 +3906,9 @@
   {
     "table": "items",
     "id": "hound_pelt"
+  },
+  {
+    "table": "milestones",
+    "id": "m_bestiary"
   }
 ]

@@ -145,9 +145,11 @@ describe('T-1385 Greenmoor, a coast with the sea to the west', () => {
     expect(spec.civEdges).toEqual({ mountainhome: 'e', gloam: 's', hillfolk: 'n', wildwood: 'n' });
     const screen = new WorldMapScreen(world, { embark: () => {}, back: () => {} }, keymap, strings, new WorldMapCompositor(registry, palette), registry);
     screen.cursor = { x: COAST % world.size, y: Math.floor(COAST / world.size) };
-    const panel = screen.panelLines(60).map((l) => ('text' in l ? l.text : ''));
-    expect(panel).toContain('Goblins 37 regions (S)');
-    expect(panel).toContain('Wildwood 20 regions (N)');
-    expect(panel).toContain('Mountainhome 12 regions (E)');
+    const panel = screen.panelLines(90).map((l) => ('text' in l ? l.text : ''));
+    // A quiet region does not say where the goblins would come from (T-1570).
+    expect(r.peril).toBe(0);
+    expect(panel.some((l) => l.startsWith('Goblins'))).toBe(false);
+    expect(panel).toContain('Wildwood            20 regions (N)');
+    expect(panel).toContain('Mountainhome        12 regions (E)');
   });
 });

@@ -428,6 +428,7 @@ describe('T-M1-14 announcements', () => {
       // T-504: 18 § Registrations (a raider that lost its nerve; a flight on blood is not announced).
       HostileFled: 'note',
       RamDropped: 'note',
+      RamAtFace: 'alert', // T-1579
       // T-823: 18 § Siege breakers, the picklock.
       LockPickHeard: 'alert',
       LockPicked: 'danger',

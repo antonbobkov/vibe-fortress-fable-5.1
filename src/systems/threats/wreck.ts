@@ -21,7 +21,7 @@ import { pickTicksOf } from '@systems/buildings/breaking';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { MaterialsReader } from '@systems/materials';
 import { MATERIALS_CADENCE } from '@systems/materials/constants';
-import { chebyshevDist, positionOf, type FortressTarget } from './ai';
+import { askWayAgain, chebyshevDist, positionOf, type FortressTarget } from './ai';
 import { breakerStanding, PICKLOCK_ROLE, planBreach, RAM_ROLE, SAPPER_ROLE, standing } from './breakers';
 import {
   ARRIVAL_TICKS,
@@ -262,6 +262,21 @@ function wayInMaking(P: Party, alive: readonly EntityId[], ctx: TickContext): bo
   return false;
 }
 
+/**
+ * Whether a member of the party stands in the hall: under a roof that is not `outside`, once a line of the hall has given;
+ * with none broken, only where the party's ground holds a zone's tile under such a roof too, for a long passage before a
+ * shut gate is not the hall.
+ */
+function indoors(P: Party, alive: readonly EntityId[], ctx: TickContext): boolean {
+  const { pathing } = ctx.readers;
+  const roofed = (t: TileIndex): boolean => t >= 0 && pathing.labelOf(t, 'walker') !== 0 && !outside(t, pathing.labelOf(t, 'walker'), P, ctx);
+  if (!alive.some((m) => roofed(positionOf(m, ctx)))) return false;
+  if (P.breached === true) return true;
+  const entities = ctx.world.entities;
+  const want = region(P, ctx);
+  return entities.with(C.Zone).some((id) => entities.get(id, C.Zone)?.tiles.some((t) => pathing.labelOf(t, 'walker') === want && roofed(t)) === true);
+}
+
 /** Why the breakers that still stand are of no use here, for the player's lines. */
 function uselessBreakers(P: Party, ctx: TickContext): UselessBreaker[] {
   const entities = ctx.world.entities;
@@ -323,7 +338,7 @@ function cropsOn(tiles: readonly TileIndex[], ctx: TickContext): number {
 
 /**
  * A loitering party's think: true when it goes home, its fill of wrecking had or nothing found to wreck.
- * Its look for a way in starts anew each time a breaker has something to work at.
+ * Its look for a way in starts anew each time a breaker has something to work at, or a member stands in the hall.
  */
 export function wreckParty(partyId: EntityId, P: Party, alive: readonly EntityId[], ctx: TickContext): boolean {
   if (P.purpose !== 'raid' && P.purpose !== 'siege') return false;
@@ -332,7 +347,7 @@ export function wreckParty(partyId: EntityId, P: Party, alive: readonly EntityId
     callBack();
     return false;
   }
-  if (ctx.tick - P.arrivedTick <= ARRIVAL_TICKS || wayInMaking(P, alive, ctx)) {
+  if (ctx.tick - P.arrivedTick <= ARRIVAL_TICKS || wayInMaking(P, alive, ctx) || indoors(P, alive, ctx)) {
     callBack();
     if (P.wreck !== undefined) delete P.wreck.idleSince;
     return false;
@@ -488,10 +503,14 @@ export function watchWrecks(ctx: TickContext): void {
   }
 }
 
-/** A door, a wall or a lock of the hall gave: what is roofed is the hall's from now on, for every raid and siege on the map. */
+/**
+ * A door, a wall or a lock of the hall gave: every party on the map asks for its way again (§ Party AI, Loiter), and what is
+ * roofed is the hall's from now on, for every raid and siege.
+ */
 export function lineBroken(ctx: TickContext): void {
   for (const id of ctx.world.entities.with(C.Party)) {
     const P = ctx.world.entities.get(id, C.Party);
+    if (P !== undefined) askWayAgain(P);
     if (P !== undefined && P.state !== 'gone' && (P.purpose === 'raid' || P.purpose === 'siege')) P.breached = true;
   }
 }

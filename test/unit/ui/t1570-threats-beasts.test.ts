@@ -1,0 +1,75 @@
+/** T-1570: `panels.md` § Threats: what comes, what is here, how often, and a quiet region. */
+import { describe, expect, it } from 'vitest';
+import { FLAT_TEST_SPEC } from '@app/headless';
+import { C } from '@core/components';
+import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import type { TileIndex } from '@core/types';
+import type { PanelContext } from '@ui/panels/context';
+import { drawThreatsPanel, ThreatsPanel } from '@ui/panels/threats';
+import { beastComes, beastHall, beastState, Z } from '../../scenarios/beast-arena';
+import { TestWorld } from '../../scenarios/test-world';
+import { fgOfText, hexOf, registry, strings, surface, theme } from './ui-fixture';
+
+function shown(w: TestWorld): { lines: string[]; fg: (text: string) => string | null } {
+  const ctx = { readers: w.readers, registry, strings, submit: () => {}, focusOn: (_: TileIndex) => {}, look: () => {}, openPanel: () => {} } as unknown as PanelContext;
+  const s = surface(80, 60);
+  drawThreatsPanel(s, { col: 0, row: 0, cols: 80, rows: 60 }, new ThreatsPanel(), ctx);
+  const lines = s.lines().map((l) => l.trimEnd());
+  return { lines, fg: (text) => fgOfText(s, lines.findIndex((l) => l.includes(text)), text) };
+}
+
+describe('T-1570 the great beasts in the Threats panel', () => {
+  it('coming: who, when and from where in yellow, its aim in white, that it leaves in the good colour', () => {
+    const w = new TestWorld({ seed: 't1570-coming', world: 'flat-test', embark: 'none', spec: { ...FLAT_TEST_SPEC, biome: 'temperate_hills', peril: 2, traits: [] } } as never);
+    w.step(1);
+    beastState(w).beasts = { nextTick: Number.MAX_SAFE_INTEGER, coming: { species: 'hill_giant', edge: 's', arrivalTick: w.tick + 3 * TICKS_PER_DAY } };
+    const { lines, fg } = shown(w);
+    const at = lines.indexOf(' Coming in 3 days: a hill giant, from the south.');
+    expect(lines[at - 1]).toBe(' Active: none');
+    expect(lines.slice(at + 1, at + 3)).toEqual(['   It takes food, drink and animals left under the sky.', '   It leaves in 3 days if nobody fights it.']);
+    expect([fg('Coming'), fg('It takes'), fg('It leaves')]).toEqual([theme.alert, theme.text, theme.good].map(hexOf));
+    const thieves = lines.findIndex((l) => l.startsWith(' Thieves from'));
+    expect(lines[thieves + 1]).toBe(' Great beasts from Spring, Y3');
+    expect(lines[thieves + 2]).toMatch(/^ {3}hill giant, hoard drake/);
+    expect(fg('hill giant, hoard')).toBe(hexOf(theme.dim));
+  });
+
+  it('here: when it goes; struck, that it may go sooner; hidden, that it is in the dark and not where', () => {
+    const { w } = beastHall({ seed: 't1570-here', yard: 10 });
+    const beast = beastComes(w, 'hill_giant');
+    let p = shown(w);
+    let at = p.lines.findIndex((l) => l.startsWith(' Active: hill giant, '));
+    expect(p.lines[at + 1]).toBe('   It leaves in 2 days if nobody fights it.');
+    expect(p.fg('It leaves')).toBe(hexOf(theme.good));
+    beast.party().beast!.engaged = w.tick;
+    expect(shown(w).lines[at + 1]).toBe('   It was struck. It leaves in 2 days, or when it is hurt enough.');
+    delete beast.party().beast!.engaged;
+    const h = w.game.world.entities.get(beast.id, C.Hostile)!;
+    w.game.world.entities.add(beast.id, C.Hostile, { ...h, stealthed: true, spotted: false });
+    p = shown(w);
+    at = p.lines.indexOf(' Active: hill giant, somewhere in the dark');
+    expect(at).toBeGreaterThan(0);
+    expect(p.lines[at + 1]).toBe('   It leaves after 2 more nights.');
+    expect(p.lines).not.toContain(' Active: none');
+  });
+
+  it('a black hound away for the day: until when, for whom, and in nights', () => {
+    const { w } = beastHall({ seed: 't1570-away', dwarves: 2, startTick: 57 * TICKS_PER_DAY + 19 * TICKS_PER_HOUR });
+    const beast = beastComes(w, 'black_hound');
+    const at = (text: string): string[] => { const { lines } = shown(w); const k = lines.indexOf(text); return k < 0 ? [] : lines.slice(k + 1, k + 4); };
+    const name = w.game.world.entities.get(beast.party().beast!.marked!, C.Creature)!.name;
+    expect(at(' Active: black hound, somewhere in the dark')[0]).toBe(`   It wants ${name}. It leaves after 3 more nights.`);
+    beast.party().beast!.under = w.index(2, 2, Z) as TileIndex;
+    expect(at(' Active: black hound, gone until dusk').join(' ').replace(/\s+/g, ' ')).toContain(` It is nowhere to be seen by day, and will be back at dusk for ${name}. It leaves after 3 more nights.`);
+    expect(shown(w).lines).not.toContain(' Active: none');
+  });
+
+  it('a quiet region is told in one sentence, with no row of what never comes', () => {
+    const { lines, fg } = shown(new TestWorld({ seed: 't1570-quiet', world: 'flat-test', embark: 'none' }));
+    const at = lines.findIndex((l) => l.startsWith(' A quiet region: no armed party'));
+    expect(fg('A quiet region')).toBe(hexOf(theme.text));
+    const text = lines.slice(at).join('\n');
+    expect(text).toContain('\n Active: none\n Thieves: one, now and then.\n Great beasts: none come to a quiet region.\n');
+    expect(text).not.toMatch(/Raids|Sieges|Breakers|Ambushes|Bandits|Wealth and population/);
+  });
+});

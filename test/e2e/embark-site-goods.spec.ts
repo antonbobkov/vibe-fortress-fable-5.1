@@ -1,6 +1,6 @@
 /**
  * E2E `embark-site-goods` (T-550): on the world map, an alpine site's region panel says what the
- * site has and what is scarce there, after the Wildlife row, both in the text colour
+ * site has and what is scarce there, after the Bats row, both in the text colour
  * (`02-systems/02-embark-and-loadout.md` § What a site has and lacks;
  * `ui-screens/menus-and-world.md` § World map). The scarce line is the list the merchants charge
  * the scarcity price for.
@@ -40,7 +40,7 @@ test('embark-site-goods', async ({ page }) => {
   await moveCursorTo(page, target);
   await expect.poll(() => textOf(page)).toContain('Alpine');
 
-  // The two rows follow Wildlife; on a short window the panel scrolls to them.
+  // The two rows follow Bats; on a short window the panel scrolls to them.
   if (!(await textOf(page)).includes('Scarce here (dear from caravans):')) await page.keyboard.press('PageDown');
   const text = await textOf(page);
   expect(text).toContain('This site has: stone, lichen,');
@@ -48,10 +48,10 @@ test('embark-site-goods', async ({ page }) => {
   const panel = text.split('\n').map((line) => (line.split('│')[1] ?? '').trim()).join(' ').replace(/\s+/g, ' ');
   expect(panel).toContain('Scarce here (dear from caravans): wood, soil, clay,');
   const rows = text.split('\n');
-  const wildlife = rows.findIndex((line) => line.includes('Wildlife'));
+  const bats = rows.findIndex((line) => line.includes('Bats '));
   const has = rows.findIndex((line) => line.includes('This site has:'));
   const lacks = rows.findIndex((line) => line.includes('Scarce here (dear from caravans):'));
-  if (wildlife >= 0) expect(wildlife).toBeLessThan(has);
+  if (bats >= 0) expect(bats).toBeLessThan(has);
   expect(has).toBeLessThan(lacks);
 
   // The scarce line is drawn in the text colour, as the has line is; the alert colour is the missing essentials'.

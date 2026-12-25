@@ -43,13 +43,15 @@ describe('T-444 a civilization with no land route', () => {
     expect(flat).not.toContain(String(unreachable));
     let noRoute = 0;
     for (const civ of CIVS) {
+      // A quiet region says that no goblins come, and not from where (T-1570).
+      if (civ === 'gloam' && region!.peril === 0) continue;
       // The edge it arrives over: its nearest, or the nearest land edge when that is sea (T-1385).
       const edge = localMapSpec(world, region!.id, registry).civEdges[civ].toUpperCase();
       if (region!.civDistance[civ] === unreachable) {
         noRoute += 1;
-        expect(flat).toContain(`${civName(civ)}: no land route; arrives from the ${edge} edge`);
+        expect(flat).toContain(`${civName(civ)} no land route; arrives from the ${edge} edge`);
       } else {
-        expect(flat).toContain(`${civName(civ)} ${region!.civDistance[civ]} regions (${edge})`);
+        expect(flat).toContain(`${civName(civ)} ${region!.civDistance[civ]} region${region!.civDistance[civ] === 1 ? '' : 's'} (${edge})`);
       }
     }
     expect(noRoute).toBeGreaterThan(0);
@@ -57,12 +59,12 @@ describe('T-444 a civilization with no land route', () => {
 
   it('a region every civilization reaches keeps the distance form', () => {
     const land = world.regions.find((r) => r.biome !== 'ocean' && r.biome !== 'glacier') as (typeof world.regions)[number];
-    const reached = { ...land, civDistance: { mountainhome: 9, gloam: 22, hillfolk: 5, wildwood: 3 } };
+    const reached = { ...land, peril: 1, traits: [], civDistance: { mountainhome: 9, gloam: 22, hillfolk: 5, wildwood: 3 } };
     const regions = world.regions.map((r) => (r.id === land.id ? reached : r));
     const compositor = new WorldMapCompositor(registry, palette);
     const screen = new WorldMapScreen({ ...world, regions }, { embark: vi.fn(), back: vi.fn() }, keymap, strings, compositor, registry);
     screen.cursor = { x: land.id % world.size, y: Math.floor(land.id / world.size) };
-    const text = screen.regionLines().join(' ');
+    const text = screen.regionLines(90).join(' ').replace(/ +/g, ' ');
     expect(text).not.toContain('no land route');
     expect(text.match(/ regions \(/g)).toHaveLength(CIVS.length);
     expect(text).toContain(`Goblins 22 regions (${land.nearestEdgeTo.gloam.toUpperCase()})`);

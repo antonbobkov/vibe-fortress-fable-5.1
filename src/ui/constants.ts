@@ -506,8 +506,11 @@ export const SITE_LIST_NAMES = 2;
 /** How long the world map's cursor rests on a site before its local map is looked at for bat roosts, in milliseconds. */
 export const SITE_SURVEY_REST_MS = 300;
 
-/** The width of the site summary's row labels in the region panel ("Wildlife" and a space). */
+/** The width of the site summary's row labels in the region panel ("Climate" and two spaces). */
 export const SITE_LABEL_COLS = 9;
+
+/** Where the words of the region panel's blocks Who comes here and Neighbours start ("Dangerous animals" and three spaces). */
+export const COMES_LABEL_COLS = 20;
 
 /**
  * The world map's starting cursor prefers a site that lacks no essential only within the world's size

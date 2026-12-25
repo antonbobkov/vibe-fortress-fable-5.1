@@ -5,13 +5,13 @@
  * every other line names its beast by its species' name.
  */
 
-import { seasonOf, SEASON_NAMES, yearOf } from '@core/calendar';
+import { dayIndexOf, seasonOf, SEASON_NAMES, yearOf } from '@core/calendar';
 import { C, type BeastTook, type Hostile, type Party } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import { BEAST_CHARGE_GROUND, BEAST_CHILL_RADIUS, BEAST_RENOWN_MIN } from '@systems/threats/constants';
 import type { ThreatsReader } from '@systems/threats';
-import type { BeastOutlook, BeastVisitRecord, GreatBeastRow } from '@systems/threats/beast-schedule';
+import { beastSchedule, beastsOf, type BeastOutlook, type BeastVisitRecord, type GreatBeastRow } from '@systems/threats/beast-schedule';
 import { listText, withArticle } from './messages';
 import { seasonName } from './panels/calendar';
 import { stolenOf, whenWords, type Stolen } from './raid-lines';
@@ -60,19 +60,20 @@ function pluralSpecies(registry: Registry, id: string): string {
   return row?.plural ?? `${(row?.name ?? id).toLowerCase()}s`;
 }
 
-/** A line of the Threats panel and how far in it stands. */
+/** A line of the Threats panel, how far in it stands and its colour. */
 export interface BeastLine {
   readonly text: string;
   readonly indent: number;
+  readonly tone: 'alert' | 'bad' | 'text' | 'good' | 'dim';
 }
 
 /** "Spring, Y5". */
-function seasonYear(strings: Strings, season: number, year: number): string {
+export function seasonYear(strings: Strings, season: number, year: number): string {
   return strings.get('ui.threats.beasts.when', { season: seasonName(strings, SEASON_NAMES[season] ?? 'spring'), year });
 }
 
-/** The panel's Great beasts line: none ever, none yet, too poor, resting, or how often and which. */
-export function beastOutlookText(strings: Strings, registry: Registry, o: BeastOutlook): string {
+/** The panel's Great beasts line: none ever, from when, too poor, resting, or how often. */
+export function beastOutlookText(strings: Strings, o: BeastOutlook): string {
   const get = (key: string, params: Readonly<Record<string, string | number>> = {}): string => strings.get(`ui.threats.beasts.${key}`, params);
   if (o.from === null) return get('never');
   if (o.sends.length === 0) return get('nowhere');
@@ -82,48 +83,119 @@ export function beastOutlookText(strings: Strings, registry: Registry, o: BeastO
     return get(last.outcome === 'slain' || last.outcome === 'dawn' ? 'resting_slain' : 'resting', { when: seasonYear(strings, seasonOf(last.tick), yearOf(last.tick)) });
   }
   if (o.chance <= 0) return get('poor', { n: BEAST_RENOWN_MIN });
-  const list = listText(strings, o.sends.map((id) => beastName(registry, id)), 'and');
-  return get(o.years <= 1 ? 'rich_yearly' : 'rich', { n: o.years, list });
+  return get(o.years <= 1 ? 'rich_yearly' : 'rich', { n: o.years });
+}
+
+/** The names under that line, where it says when or how often they come: "hill giant, iron boar, hoard drake"; '' else. */
+export function beastSendsText(registry: Registry, o: BeastOutlook): string {
+  const last = o.visits.at(-1);
+  const told = o.from !== null && (o.early || (!(o.resting && last !== undefined) && o.chance > 0));
+  return told ? o.sends.map((id) => beastName(registry, id)).join(', ') : '';
+}
+
+/** Whether the beast comes by night and is gone by day: its stay is told in nights. A row says so among its manners. */
+function byNight(row: GreatBeastRow | undefined): boolean {
+  return hasManner(row, 'nights');
+}
+
+function hasManner(row: GreatBeastRow | undefined, manner: string): boolean {
+  return row?.manner?.includes(manner) === true;
+}
+
+/** How long it stays: "3 days", "3 nights". */
+export function beastStayText(strings: Strings, row: GreatBeastRow): string {
+  return strings.get(byNight(row) ? 'ui.beast.nights' : 'ui.beast.days', { n: row.stayDays });
 }
 
 function rowOf(registry: Registry, id: string): GreatBeastRow | undefined {
   return registry.derived<readonly GreatBeastRow[]>('greatBeasts').find((r) => r.id === id);
 }
 
-function takesText(strings: Strings, registry: Registry, id: string, name = ''): string {
+/** What it does here, in its own words (`ui.threats.beast_takes.<id>`). `name`: the dwarf it comes for, where it comes for one. */
+export function beastTakesText(strings: Strings, registry: Registry, id: string, name = ''): string {
   const key = `ui.threats.beast_takes.${id}`;
   return strings.has(key) ? strings.get(key, { a_day: rowOf(registry, id)?.perDay || (rowOf(registry, id)?.breaks?.perDay ?? 0), ground: BEAST_CHARGE_GROUND, cold: BEAST_CHILL_RADIUS, name }) : '';
 }
 
 /** What keeps it off or sends it home, for a beast that has such a line of its own (`ui.threats.beast_ways.<id>`); '' for any other. */
-function waysText(strings: Strings, registry: Registry, id: string, name = ''): string {
+export function beastWaysText(strings: Strings, registry: Registry, id: string, name = ''): string {
   const key = `ui.threats.beast_ways.${id}`;
   return strings.has(key) ? strings.get(key, { n: (rowOf(registry, id)?.sated[0]?.count ?? 0).toLocaleString('en-US'), name }) : '';
 }
 
-/** The Coming block of a warned beast: "Coming in 2 days:", "a hill giant, from the south", what it takes, and that it goes. */
+/** The great beasts a region can send, in the table's order; none to a quiet one. */
+export function regionBeasts(registry: Registry, region: { readonly biome: string; readonly peril: number; readonly traits: readonly string[] }): string[] {
+  return beastSchedule(registry, region.peril, region.traits) === null ? [] : beastsOf(registry, region.biome, region.peril).map((r) => r.id);
+}
+
+/**
+ * What a beast is after, in the region panel's few words: its own (`ui.site.beast.<id>`), or for one
+ * with none the first sentence of what it does, "It takes food." as "takes food".
+ */
+export function beastAimText(strings: Strings, registry: Registry, id: string): string {
+  const key = `ui.site.beast.${id}`;
+  if (strings.has(key)) return strings.get(key);
+  const first = beastTakesText(strings, registry, id, strings.get('ui.bestiary.somebody')).split('. ')[0] ?? '';
+  return first.replace(/^(It|He|She) /, '').replace(/\.$/, '');
+}
+
+/** The Coming block of a warned beast: who, when and from where; what it does here; and that it goes. */
 export function beastComingLines(strings: Strings, registry: Registry, o: BeastOutlook, now: number): BeastLine[] {
   const c = o.coming;
   if (c === null) return [];
-  const line = (text: string, indent = 2): BeastLine => ({ text, indent });
-  return [
-    line(strings.get('ui.threats.beast_coming', { when: whenWords(strings, c.arrivalTick, now) }), 0),
-    line(strings.get('ui.threats.beast_who', { a_species: withArticle(strings, beastName(registry, c.species)), edge: strings.get(`ui.edge.${c.edge}`) })),
-    line(takesText(strings, registry, c.species, c.markedName)),
-    line(waysText(strings, registry, c.species, c.markedName)),
-    line(strings.get('ui.threats.beast_stays', { n: rowOf(registry, c.species)?.stayDays ?? 0 })),
-  ].filter((l) => l.text !== '');
+  const row = rowOf(registry, c.species);
+  const name = c.markedName;
+  const n = row?.stayDays ?? 0;
+  const lines: BeastLine[] = [
+    { text: strings.get('ui.threats.beast_coming', { when: whenWords(strings, c.arrivalTick, now), a_species: withArticle(strings, beastName(registry, c.species)), edge: strings.get(`ui.edge.${c.edge}`) }), indent: 0, tone: 'alert' },
+    { text: beastTakesText(strings, registry, c.species, name), indent: 2, tone: 'text' },
+    { text: strings.get(hasManner(row, 'stone') ? 'ui.threats.beast_stays_stone' : byNight(row) ? 'ui.threats.beast_stays_nights' : 'ui.threats.beast_stays', { n }), indent: 2, tone: 'good' },
+  ];
+  return lines.filter((l) => l.text !== '');
 }
 
-/** Under the Active line of a beast on the map: what it takes and when it goes, while nobody has struck it; that it fights, once somebody has. */
-export function beastHereLines(strings: Strings, registry: Registry, readers: ReaderSet, party: Party, now: number): string[] {
+/** Whether a great beast's party is on the map with nothing of it to be seen: in the dark, or away for the day. */
+export function beastHidden(readers: ReaderSet, party: Party): boolean {
+  const h = beastOf(readers, party);
+  return h !== undefined && h.stealthed === true && h.spotted !== true;
+}
+
+/** By day some lie under something or are nowhere: the visit says so. */
+function beastUnder(party: Party): boolean {
+  return party.beast?.under !== undefined;
+}
+
+/** The hidden one's Active line: "Active: black hound, somewhere in the dark", and by day "…, gone until dusk". */
+export function beastHiddenText(strings: Strings, registry: Registry, party: Party): string {
+  const doing = strings.get(`ui.threats.doing.beast.${beastUnder(party) ? 'away' : 'hidden'}`);
+  return strings.get('ui.threats.active_beast', { party: beastName(registry, party.beast?.species ?? ''), doing });
+}
+
+/** Under the Active line of a beast on the map: when it goes if nobody fights it, or, once somebody has struck it, that it may go sooner. */
+export function beastHereLines(strings: Strings, registry: Registry, readers: ReaderSet, party: Party, now: number): BeastLine[] {
   const visit = party.beast;
   if (visit === undefined || party.state === 'retreat' || beastOf(readers, party) === undefined) return [];
+  const line = (text: string, tone: BeastLine['tone']): BeastLine => ({ text, indent: 2, tone });
   const when = whenWords(strings, visit.stayUntil, now);
+  const nights = Math.max(1, dayIndexOf(visit.stayUntil) - dayIndexOf(now));
   const name = visit.marked === undefined ? '' : readers.entities.get(visit.marked, C.Creature)?.name ?? '';
-  if (visit.under !== undefined) return [strings.get(`ui.threats.beast_under.${visit.species}`, { name }), strings.get('ui.threats.beast_goes', { when })];
-  if (visit.engaged !== undefined) return [strings.get('ui.threats.beast_fights', { when })];
-  return [takesText(strings, registry, visit.species, name), waysText(strings, registry, visit.species, name), strings.get('ui.threats.beast_goes', { when })].filter((t) => t !== '');
+  const night = byNight(rowOf(registry, visit.species));
+  const goes = line(night ? strings.get('ui.threats.beast_goes_nights', { n: nights }) : strings.get('ui.threats.beast_goes', { when }), 'good');
+  const under = `ui.threats.beast_under.${visit.species}`;
+  if (beastUnder(party) && strings.has(under)) return [line(strings.get(under, { name }), 'text'), goes];
+  if (beastHidden(readers, party)) {
+    return [line([...(name === '' ? [] : [strings.get('ui.threats.beast_wants', { name })]), strings.get('ui.threats.beast_goes_nights', { n: nights })].join(' '), 'text')];
+  }
+  if (visit.engaged !== undefined) return [line(strings.get('ui.threats.beast_fights', { when }), 'text')];
+  return [goes];
+}
+
+/** A visit's end in the bestiary: "left. It took 640 silver bars and 3 goats." */
+export function beastVisitText(strings: Strings, registry: Registry, visit: Pick<BeastVisitRecord, 'outcome' | 'took'>): string {
+  const key = `ui.bestiary.end.${visit.outcome}`;
+  const end = strings.has(key) ? strings.get(key) : strings.get('ui.bestiary.end.left');
+  const list = beastTookText(strings, registry, visit.took);
+  return list === '' ? end : `${end} ${strings.get('ui.bestiary.took', { list })}`;
 }
 
 /** The threats reader's outlook, where 18 is there to give it. */

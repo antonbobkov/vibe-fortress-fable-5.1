@@ -61,6 +61,7 @@ import { DepotPanel, depotGaps, drawDepotPanel } from '../panels/depot';
 import { C } from '@core/components';
 import { blockedTiles, mayPart, sealedBy } from '../seal-check';
 import { ShutOutWatch } from '../shut-out';
+import { openHallNews } from '../open-hall';
 import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
 import { identityLine, isDwarf } from '../panels/look-dwarf';
 import { lingererTile } from '../panels/look-lingerer';
@@ -695,7 +696,10 @@ export class FortressScreen implements Screen {
     // 24 § Announcements and the log, Shut outside: read once the batch is over, when the labels know of every lock.
     const shut = this.shutOut.check(events, readers);
     const line = shut === null ? null : this.log.shutOutAlert(readers, shut, readers.calendar.tick);
-    if (line !== null) {
+    // 18 § Player-facing behavior, The hall lies open: asked once as the Hearth alert is raised or a raid is announced under it.
+    const open = openHallNews(events, readers);
+    if (open !== null) this.log.openHallAlert(readers, open, readers.calendar.tick);
+    if (line !== null || open !== null) {
       this.flashUntil = this.host.now() + ALERT_FLASH_MS;
       if (this.settings.autoPauseAlert) this.host.setSpeed(0);
     }
@@ -4292,7 +4296,7 @@ export class FortressScreen implements Screen {
         }
         // `[p]`'s pasture picker takes its arrows, `Enter`, `Backspace` and `Esc` first (T-1345).
         if (this.animals.tab === 0 && this.animals.pastureKey(ctx, press, submit)) return true;
-        if (k === '1' || k === '2') { this.animals.trainChoice = null; this.animals.pastureChoice.close(); this.animals.follow = 0; this.animals.tab = k === '1' ? 0 : 1; this.animals.list.selected = 0; return true; }
+        if (k === '1' || k === '2' || k === '3') { this.animals.trainChoice = null; this.animals.pastureChoice.close(); this.animals.follow = 0; this.animals.tab = k === '1' ? 0 : k === '2' ? 1 : 2; this.animals.list.selected = 0; return true; }
         if (!press.shift && (up || down)) { this.animals.move(up ? -1 : 1, ctx); return true; }
         if (this.animals.tab === 0) {
           if (letter === 'p') { this.animals.startPasture(ctx); return true; }
@@ -4302,8 +4306,8 @@ export class FortressScreen implements Screen {
           if (letter === 'n') { this.animals.startName(ctx); return true; }
           if (letter === 't') { this.animals.startTrain(ctx); return true; }
         } else {
-          if (letter === 'h') return submit(this.animals.hunt(ctx));
-          // `panels.md` § Animals: `Enter` on a Wild row goes to its animal.
+          if (letter === 'h' && this.animals.tab === 1) return submit(this.animals.hunt(ctx));
+          // `panels.md` § Animals: `Enter` on a Wild row goes to its animal, on a Bestiary row to the nearest one in sight.
           if (k === 'Enter') { this.animals.goTo(ctx); return true; }
         }
         return false;

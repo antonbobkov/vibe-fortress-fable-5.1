@@ -436,6 +436,8 @@ describe('T-1525 the work', () => {
     const h = new Hall('t1525-save');
     h.offered();
     const same = (state: string): void => {
+      // The season's start is spent first: only a loaded copy has the animals that would plan a passage at it (T-1568).
+      h.w.step(1);
       const loaded = roundTrip(h.w.game).game;
       expect([state, loaded.hash()]).toEqual([state, h.w.game.hash()]);
       expect(loaded.world.readers.of<DwarvesReader>('10').inspirations()).toEqual(h.dwarves.inspirations());

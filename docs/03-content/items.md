@@ -333,6 +333,7 @@ More than one of an item is named by its name with an `s`, or with `es` after a 
 | `rotten` | rotten food |
 | `raw_fish` | raw fish |
 | `cured_fish` | cured fish |
+| `heartwood` | heartwood |
 
 ## Names without a material
 

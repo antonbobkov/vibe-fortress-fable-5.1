@@ -327,7 +327,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'on the Artifacts tab: center the map on the artifact': 'artifact_center',
   'return the selected goods to stock': 'depot_remove',
   'open the trade session': 'trade',
-  'tame / wild tab': 'tab',
+  'tame / wild / bestiary tab': 'tab',
   "choose the row's pasture from a list": 'pasture',
   'mark for slaughter (confirm)': 'slaughter',
   'edit the breeding cap': 'cap',

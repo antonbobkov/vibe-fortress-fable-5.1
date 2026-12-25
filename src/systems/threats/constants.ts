@@ -298,3 +298,5 @@ export const BEAST_BED_STONES = 3;
 export const BEAST_BURN_SIDE = 5;
 export const BEAST_BURN_TICKS = 100;
 export const BEAST_POWDER_RADIUS = 3;
+/** 18 § Player-facing behavior, The hall lies open: how often the Threats panel's answer is looked for again, an hour. */
+export const OPEN_HALL_TICKS = 50;

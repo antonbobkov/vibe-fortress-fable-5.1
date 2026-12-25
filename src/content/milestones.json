@@ -133,5 +133,10 @@
     "id": "m_great_beast",
     "trigger": "first BeastLeft",
     "text": "A great beast came to the hall and went."
+  },
+  {
+    "id": "m_bestiary",
+    "trigger": "BestiaryEntry with whole",
+    "text": "Every beast of the region was known to the hall."
   }
 ]

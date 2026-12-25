@@ -12,24 +12,24 @@ import { registry, strings } from './ui-fixture';
 const outlook = (over: Partial<BeastOutlook> = {}): BeastOutlook => ({
   from: { season: 0, year: 3 }, early: false, chance: 620, years: 4, resting: false, sends: ['hill_giant'], coming: null, visits: [], ...over,
 });
-const text = (over: Partial<BeastOutlook>): string => beastOutlookText(strings, registry, outlook(over));
+const text = (over: Partial<BeastOutlook>): string => beastOutlookText(strings, outlook(over));
 const TOOK = [{ what: 'drink', id: 'drink', material: 'ale', count: 20 }, { what: 'food', id: 'dimcap', count: 3 }, { what: 'animal', id: 'goat', count: 1 }];
 
 describe('great beasts in words', () => {
   it('the panel\'s line in every case', () => {
     expect(text({ from: null, sends: [] })).toBe('Great beasts: none come to a quiet region.');
     expect(text({ sends: [] })).toBe('Great beasts: none live near this region.');
-    expect(text({ early: true })).toBe('Great beasts: none before Spring, Y3.');
+    expect(text({ early: true })).toBe('Great beasts from Spring, Y3');
     expect(text({ chance: 0, years: 0 })).toBe('Great beasts: this hall is too poor to draw one. Renown 30 draws them.');
     const visits = [{ species: 'hill_giant', tick: 4 * DAYS_PER_YEAR * TICKS_PER_DAY, outcome: 'left', took: [] }];
     expect(text({ resting: true, visits })).toBe('Great beasts: none for a while. The last left in Spring, Y5.');
-    expect(text({})).toBe('Great beasts: rich enough to draw one, about once in 4 years. This region sends: hill giant.');
+    expect(text({})).toBe('Great beasts: about 1 in 4 years');
   });
 
   it('what is coming, what it does here, and what it took', () => {
     const coming = { species: 'hill_giant', edge: 's' as const, arrivalTick: 2 * TICKS_PER_DAY };
     expect(beastComingLines(strings, registry, outlook({ coming }), 0).map((l) => l.text)).toEqual([
-      'Coming in 2 days:', 'a hill giant, from the south.', 'It takes food, drink and animals left under the sky.', 'It leaves in 3 days if nobody fights it.',
+      'Coming in 2 days: a hill giant, from the south.', 'It takes food, drink and animals left under the sky.', 'It leaves in 3 days if nobody fights it.',
     ]);
     expect(beastTookText(strings, registry, TOOK)).toBe('a goat, 20 ale and 3 dimcap crops');
     expect(beastLegendText(strings, registry, { species: 'hill_giant', tick: 0, outcome: 'left', took: TOOK }))
@@ -50,7 +50,7 @@ describe('great beasts in words', () => {
     expect(say(come)).toMatch(/^A hill giant has come from the north\. He is looking at the brewery\./);
     w.until(() => beast.party().state === 'loiter', 1000);
     expect(partyActiveText(strings, registry, w.readers, beast.party())).toBe('Active: hill giant, eating');
-    expect(beastHereLines(strings, registry, w.readers, beast.party(), w.tick)).toEqual(['It takes food, drink and animals left under the sky.', 'It leaves in 2 days if nobody fights it.']);
+    expect(beastHereLines(strings, registry, w.readers, beast.party(), w.tick).map((l) => l.text)).toEqual(['It leaves in 2 days if nobody fights it.']);
     expect(say({ type: 'BeastEngaged', partyId: beast.partyId, id: beast.id, species: 'hill_giant', by: dwarves[0]! })).toMatch(/ has struck the hill giant\. It is coming for the gate\.$/);
     expect(say({ type: 'BeastFed', partyId: beast.partyId, id: beast.id, species: 'hill_giant', took: TOOK })).toBe('The hill giant has taken a goat, 20 ale and 3 dimcap crops.');
     const left = (outcome: string, took: unknown[]): string => say({ type: 'BeastLeft', partyId: beast.partyId, species: 'hill_giant', outcome, took, engaged: false, owners: [], killed: 0 });

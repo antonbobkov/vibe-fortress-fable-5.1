@@ -34,7 +34,7 @@
 | `o` | Orders | 12, 11 | work orders across workshops; standing orders |
 | `s` | Stocks | 13 | category tree with counts and values; forbid, dump, melt |
 | `m` | Military | 16 | squads, alert |
-| `n` | Animals | 08, 09 | tame and wild tabs, huntable toggles |
+| `n` | Animals | 08, 09 | tame, wild and bestiary tabs, huntable toggles |
 | `t` | Threats | 18 | parties, renown, schedule preview, Deep gauge |
 | `c` | Civilizations | 20 | reputation, schedule, requests, depot |
 | `p` | Population | 21 | cap, eligibility |
@@ -379,7 +379,7 @@ The building panel's keys (`ui-screens/panels.md` § Building). The panel opens 
 
 | Key | Action |
 |---|---|
-| `1` `2` | tame / wild tab |
+| `1` `2` `3` | tame / wild / bestiary tab |
 | `[p]` | choose the row's pasture from a list |
 | `[S-s]` | mark for slaughter (confirm) |
 | `[c]` | edit the breeding cap |
@@ -857,7 +857,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_fortify` | first fortification placed | "A dwarf beside a fortification shoots through it, and shots in at one beside it hit 1 time in 4. But a raider who stands beside the slit too shoots back at open odds, and on through it into the room behind. Keep a ditch or a gap of floor between the slits and the raiders' path, or fire down from one level above." |
 | `hint_line_of_fire` | the first hit from beyond arm's reach by a hostile that attacks from range on a dwarf of the fortress indoors and not on duty | "Raiders are shooting into the halls. The tiles they can shoot into show red on the map, and dwarves keep out of them while they can. A raider beside a fortification shoots through it: wall off the way from the slits into the hall, or set the slits back behind a ditch." |
 | `hint_cage` | first cage trap built | "Cage traps catch anything smaller than a wyrm. Place a full cage with [b] [f] Cage: there the beast can be tamed, with a kennel, kept or let go. Or sell it as it is." |
-| `hint_troll` | first `DoorBroken` | "Trollkin break doors, and a siege's ram breaks built walls too; raised bridges and rock hold. A metal door holds longest." |
+| `hint_troll` | first `ThreatWarning` that names a ram or trollkin (a siege's, or a party's with a ram), with the warning | "Trollkin break doors, and a siege's ram breaks built walls too; raised bridges and rock hold. A metal door holds longest." |
 | `hint_picklock` | first `LockPicked` | "A picked lock is open, not broken: lock the door again. No picklock opens a metal door, and a war dog by the gate scares it off." |
 | `hint_sapper` | first `TunnelBroke` | "A sapper digs through soil, never rock or anything built: put the gate in rock, dig the moat down to rock, or line the soil with built walls. A tunnel that is heard shows on the map; post a squad at its mouth, and wall it up after." |
 | `hint_rockgnaw` | first `TunnelHeard` by a rockgnaw | "A rockgnaw gnaws through rock, but never through anything built. Its driver walks behind it: kill the driver and the beast turns on the goblins. Post a squad and an archer at the tunnel's mouth on the map, and keep a second line locked inside." |
@@ -966,6 +966,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `m_first_artifact` | first `ArtifactGained` | "{name} was the hall's first artifact." |
 | `m_inspired_work` | first `ArtifactMade` | "A work of inspiration was made." |
 | `m_great_beast` | first `BeastLeft` | "A great beast came to the hall and went." |
+| `m_bestiary` | `BestiaryEntry` with `whole` | "Every beast of the region was known to the hall." |
 
 ## Confirmations
 

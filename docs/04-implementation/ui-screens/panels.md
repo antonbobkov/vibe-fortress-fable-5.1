@@ -688,6 +688,7 @@ The line under the alert row says what the current alert does, wrapped whole ove
 ```
 │ Animals                        [x]  │
 │ [1] Tame (94)  [2] Wild (23)        │
+│ [3] Bestiary  9 of 17 known         │
 │ Animal       Pasture Fed Trained    │
 │ ▶ chicken ×23  —     —              │
 │   cow ×8       #1    ▓▓▓            │
@@ -703,6 +704,8 @@ The line under the alert row says what the current alert does, wrapped whole ove
 │ [t] train                         │
 ```
 
+The three tabs stand on two rows, the same on each tab, the open tab's name in the value colour and the count of known kinds dim. `1` `2` `3` or a click chooses one.
+
 The Tame tab has a row per kind of animal: unnamed animals of one species, pasture, hunger, training, owner, slaughter mark and wounds (bleeding, wounded or unhurt) are one row with their count (`cow ×8`); an animal with a name of its own is a row of its own, its species then its name (`dog Bramble`). A row of wounded animals starts with `+`, the status bar's mark for the wounded (`+dog Bramble`, `+cow ×2`), where no cut reaches it. Rows go by species, the groups before the named animals, then by pasture (none last), the best fed first. The columns are `Animal`, `Pasture` (its number among the pastures, `—` for none), `Fed`, a bar of three cells for a grazer's hunger (08's condition: `▓▓▓` fed below 34, `▓▓░` hungry below 67, `▓░░` very hungry below 100, `░░░` starving; `—` for an animal that does not graze, whose condition does not change) and `Trained`. The line under the list, over up to two rows, says the selected row in words: how many and of what (`8 cows`, `2 sheep`, `1 cow`, `Bramble the dog`; the plural from `creatures.md` § Plurals), the pasture, how fed, how many are pregnant, the training (`in training`, `trained for war`, `trained for hunting`), the dwarf it is with and `marked for slaughter`; a wounded row's words say `bleeding` (a wound bleeds unbandaged) or `wounded` (any other wound) right after how many and of what (`Bramble the dog · bleeding · no pasture · trained for war`), and a bleeding row's are in the alert colour, not dim. An animal's view says which wound and what its care waits for (`fortress-screen.md` § Inspection panel). On a group, `[p] pasture` opens a picker in the actions' place, as a tame grazer's view in Look does (24 § Inspection), for every animal of it: `Pasture for 2 cows:`, `Off pasture`, then every pasture with, at the right, what its grass will feed with the row's animals on it (`Feeds 3 of 5 grazers`, in the alert colour when it is too small), the row's pasture now chosen, and `[Enter] choose  [Esc] cancel`; the list gives up rows to it when the pastures are many. `↑` `↓` move the choice, `Enter` or a click on a row moves the row's animals there, and `Esc`, `Backspace`, `[p]` again or another row chosen close it; a row that does not graze is refused on the status row as `AssignPasture` refuses it. The move says so on the status row: "2 cows to Pasture #1.", "2 cows off the pasture.", or, in the alert colour when the grazers the pasture will then hold are more than its grass feeds, "2 cows to Pasture #1: it feeds 0 of 6 grazers." (08 § Player-facing behavior); slaughter, assign, name and train act on its first animal, which a slaughter mark or a name takes out of the group to a row of its own. The Wild tab has a row per species, in the order they were first seen, with its count (`glow beetle ×6`; a name too long is cut before the count, `glow be» ×6`), of the wild animals the map draws (on a discovered tile; one on a tile not yet discovered is in neither the row's count nor the tab's, so `[2] Wild (11)` and Units › All's `11 wild` agree), `Hunt` (`yes` or `no`, from 09), `Where` one of them is and what it is doing. That one is the first of them attacking a dwarf or a tame animal, else the first hunting one, else the first. `Doing` is `attacking` or `hunting` for a beast after the fortress, else its state, `graze`, `sleep`, `flee` (its `hunt` and `attack` are of other game), or `down` while it is unconscious, as the Military panel says of a soldier; Units' `unconscious` does not fit the column's nine cells. `Where` is its distance in tiles from the hearth (from the wagon while there is no hearth) and the compass point it lies toward, north up the map, then the levels it lies above (`↑`) or below (`↓`) them: `31 SW`, `12 N ↓3`, `here`. A click on a Wild row, or `Enter`, chooses it and centres the view on its animal, on its level, as a click on a dwarf in a list chooses the dwarf; the keys under the list say so, `[h] hunt toggle  [Enter] go to it`. A tab with no rows says so in one dim line under its header, wrapped as it needs: "No tame animals. Buy them from a caravan, or build a kennel, then cage wild ones and tame them." (`ui.animals.empty_tame`) or "No wild animals seen yet." (`ui.animals.empty_wild`); its actions, with no row to act on, are dim words, with no key caps and no clicks.
 
 The Tame tab offers a clickable `[t] train` row below the existing actions, visible at the normal sidebar width. It opens War/Hunting; arrows select and Enter submits, or click a choice. Esc or its Cancel button returns to the list. The Trained column shows training while a job exists, including retraining an animal that already has a role, otherwise war, hunting or blank. With no selected tame animal, or a non-trainable species, the normal message path explains the refusal. All panel letters keep their usual behavior inside both choice rows; Help lists this action and its controls.
@@ -710,6 +713,33 @@ The Tame tab offers a clickable `[t] train` row below the existing actions, visi
 The clickable `[c] cap` action opens an inline number field for the selected species. Digits replace its initial value and then append; Backspace removes the last digit. `+`/`-` step by one, or ten with Shift, clamped to 0–100 without wrapping. Enter or Set sends `SetBreedingCap`; Esc or Cancel discards the edit. The field's minus and plus controls are clickable. Letters still open panels, cancelling the cap edit when leaving Animals; the editor never changes game speed or tabs with its numeric keys. Help lists its controls. Above the actions the selected species' cap reads "Breeding cap: 12"; for a grazer, while the pastures have no room for young (08 § Breeding, the pastures' room), the line under it says so in the alert colour, over up to two rows: "Breeding stopped: 9 grazers; pastures feed 9 at full grass", with young on the way "Breeding stopped: 8 grazers and 1 unborn; pastures feed 9 at full grass", and with no pasture "Breeding stopped: no pasture feeds the grazers".
 
 `[p]` opens the pasture picker for the selected row's animals; after a choice the highlight stays on those animals wherever the list sorts their row now, until another row is chosen (`↑` `↓`, a click, or a tab).
+
+*Bestiary* (08 § Bestiary):
+
+```
+│ Animals         Temper      Seen    │
+│ ▶ wolf          aggressive  Y1      │
+│ b boar          territorial Y1      │
+│ d deer          timid       -       │
+│ Great beasts    Stays       Came    │
+│ G hill giant    3 days      Y3      │
+│ B iron boar     2 days      -       │
+│ ─────────────────────────────────── │
+│ hill giant · stays 3 days           │
+│ It takes food, drink and animals    │
+│ left under the sky.                 │
+│ Leaves if nobody fights it.         │
+│ Leaves, if killed: a giant tooth,   │
+│ what it carried.                    │
+│ Autumn, Y3: driven off. It took     │
+│ 1 goat.                             │
+│ ─────────────────────────────────── │
+│ [Enter] go to it                    │
+```
+
+Up to three blocks: Animals, the surface kinds, aggressive first, then territorial, then the rest, each A to Z, and after them the vermin seen; Below, the kinds of the caverns broken into; Great beasts, those the region can send (18), left out in a region none comes to. A row is the kind's glyph or picture, its name, its temper and the year it was first seen, a dash before that; a great beast's its stay ("3 days", "3 nights") and the year it last came. A kind not seen yet is dim, but a great beast's stay is not. A temper is in the bad colour when aggressive and in the alert colour when territorial. The arrows pass over the heads; the list scrolls with a scrollbar.
+
+Under a rule, the entry of the chosen row. An animal's: "wolf · aggressive"; its habit's line (08 § Habits), or, with no habit, a line by its temper ("Attacks dwarves on sight."); "Not seen yet.", or "First seen 4 Spring, Y1. Killed 2, caged 1."; from the first sight, what it is beside a wolf: its size, the hardest of its bites, its armour and how soon it flees, each from the species' own row; and, once one has been butchered, milked, shorn or has laid, "Gives 6 meat, 1 hide, 4 bone, 2 fat, a skull. Alive: milk." ("Gives nothing." from the first sight for a kind that gives nothing). A great beast's: what it takes and that it leaves if nobody fights it; once one has been warned of, what keeps it off or sends it home and what it leaves if killed; then its last three visits, the newest first, each by its end and what it took. `Enter`, or a second click on a row, centres on the nearest of the kind that the map shows, by the hearth or the wagon.
 
 ## Threats (t)
 
@@ -729,6 +759,8 @@ The clickable `[c] cap` action opens an inline number field for the selected spe
 │ Ambushes from Autumn, Y1            │
 │ Bandits from Autumn, Y1             │
 │ Thieves: frequent                   │
+│ Great beasts: about 1 in 3 years    │
+│   hill giant, iron boar             │
 │ ── Wildlife ────────────────────── │
 │ bear ×1  near the hall              │
 │ wolf ×3  far                        │
@@ -760,7 +792,9 @@ Under the Coming line of a party whose captain carries an artifact (18 § Artifa
 
 Under the peril line, the renown line wraps to say renown and what it is made of, in whole points (18 § Renown): "Renown 48: goods 30, trade 6, people 12", and ", deeds 10" after them once a deed has earned renown. Under it, a dim line wraps to say what renown does to the schedule (18 § Schedule peril, § Player-facing behavior): "Wealth and population draw attention: at renown 60, the goblins come as at peril 3." before a step, "Wealth and population have drawn the goblins: they come as at peril 3, and at renown 120 as at peril 4." after one, the plain "Wealth and population draw attention." where renown cannot move the schedule, and "A quiet region: no armed party comes here, whatever the hall is worth." in a region of peril 0. The schedule preview lists raids, then sieges, then the breakers, then ambushes, then bandits, each once it is possible at the schedule peril ("Sieges from Spring, Y4"), and thieves always. Bandits have no row while the Hillfolk's reputation is `BANDIT_REPUTATION_LIMIT` (18) or more, since none come then. The breakers' row (18 § Siege breakers, § Player-facing behavior; 18's `threats.breakerPreview()`) names when each breaker role can first come, soonest first, the roles of one date together, with a role's renown floor beside it while the fortress's renown is below it, and wraps under itself with a two-cell indent: "Breakers: picklocks from Spring, Y3; rams from Spring, Y4; sappers and powder crews (renown 25) from Spring, Y5; rockgnaws (renown 30) from Spring, Y6." It is absent where no breaker can come.
 
-The Great beasts line stands under the dim line on what renown does, in every region, dim and wrapped (18 § Player-facing behavior). A beast warned of has a block in the Coming section, after the warned parties; one on the map is an Active line, with what it takes and when it leaves indented under it.
+The Great beasts line stands under the thieves' in every region, in the text colour (18 § Player-facing behavior), and two cells in under it, dim, the beasts the region can send, unless its words say that none comes. A beast warned of has a block in the Coming section, after the warned parties: "Coming in 3 days: a hill giant, from the south." in the alert colour, and two cells in what it takes, in the text colour, and that it leaves if nobody fights it, in the good colour. One on the map is an Active line with when it leaves two cells under it, in the good colour, or, once struck, "It was struck. It leaves in 2 days, or when it is hurt enough." in the text colour. One that hides has the line "Active: black hound, somewhere in the dark", in the bad colour, with no picture and no click, for as long as nobody has spotted it. By day, while it is away, the line is "Active: black hound, gone until dusk". A beast that comes by night is told in nights: "It leaves after 2 more nights."
+
+In a region of peril 0 the line on what renown does is in the text colour, not dim, and the schedule preview is two rows: "Thieves: one, now and then." and "Great beasts: none come to a quiet region.".
 
 The Sealed vaults section shows once a vault's wardstone has been seen (03 § Sealed vaults): a row a vault found, in the order generation laid them, at the tile first seen, "(31,40,z12): its carving unread" (dim) until an engraver of skill 3 has read its carving or it is opened, then its kind, "a treasure vault, sealed" or "… opened"; under a sealed one, dim, what its carving names of the artifact in it; a click on a row centres the view on its tile. While a vault's kind is unknown a dim line wraps under the rows: "An engraver of skill 3 beside the wardstone reads what a vault holds. Only a deepsilver pick or a blast opens one."
 
