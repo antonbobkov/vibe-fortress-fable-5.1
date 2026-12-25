@@ -60,9 +60,9 @@ export function wreckSaid(strings: Strings, registry: Registry, readers: ReaderS
     return list === '' ? null : say('announce.yard_lost', { list });
   }
   const how = String(event['how']);
-  // 18 § Great beasts: a beast's fire is not the goblins'.
+  // 18 § Great beasts: a beast's fire and what it breaks are not the goblins'.
   const beast = readers.entities.get(Number(event['partyId']), C.Party)?.beast?.species;
-  const line = beast !== undefined && how === 'alight' ? 'announce.wrecked.beast_alight' : `announce.wrecked.${how}`;
+  const line = beast !== undefined && (how === 'alight' || how === 'broken') ? `announce.wrecked.beast_${how}` : `announce.wrecked.${how}`;
   const who = beast === undefined ? {} : { species: beastName(registry, beast) };
   if (how === 'torn_down') return say('announce.wrecked.torn_down');
   if (event['what'] !== 'building') return say(line, { ...who, place: nearestPlace({ readers, registry, strings }, event['tile'] as number, 0) ?? strings.get('ui.threats.lost.field') });

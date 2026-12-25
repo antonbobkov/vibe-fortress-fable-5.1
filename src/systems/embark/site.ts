@@ -8,6 +8,7 @@
  */
 
 import { DEEPSILVER_Z_MAX, LOCAL_MAP_H, LOCAL_MAP_W, MAGMA_SEA_TOP_Z } from '@core/constants';
+import { SEASON_NAMES } from '@core/calendar';
 import { FIXED_SCALE, type Fixed } from '@core/fixed';
 import type { Registry } from '@core/registry';
 import type { Edge } from '@core/types';
@@ -20,6 +21,7 @@ import { expectedOreCount } from '@systems/terrain/generate/minerals';
 import { carvesLake, carvesRiver } from '@systems/terrain/generate/rivers';
 import { marshBiome } from '@systems/terrain/generate/marsh';
 import { seaEdgesOfSpec } from '@systems/terrain/generate/coast';
+import { habitOf } from '@systems/animals/habits';
 import { SEA_BAND, SEA_BEACH } from '@systems/terrain/constants';
 import { surfaceTreeDensity } from '@systems/terrain/generate/vegetation';
 import { SPRING, SUMMER, WINTER, allowed, seasonBase, surfaceTemp, temperSpread, type Climate } from '@systems/weather/transitions';
@@ -80,11 +82,14 @@ export interface SiteSummary {
      */
     readonly frostbite: { readonly season: number; readonly nightC: number; readonly limitC: number; readonly arrival: boolean } | null;
   };
-  /** Surface wildlife, most common first: aggressive or territorial species, and the rest. */
-  readonly wildlife: { readonly dangerous: readonly string[]; readonly other: readonly string[] };
+  /**
+   * Surface wildlife, most common first: the aggressive species, then the territorial; the rest, the herds that
+   * live here all year among them; and the herds that only pass through, with the seasons they do it in.
+   */
+  readonly wildlife: { readonly dangerous: readonly string[]; readonly other: readonly string[]; readonly passing: readonly { readonly species: string; readonly seasons: readonly number[] }[] };
   /** The missing essentials, in this order. */
   readonly lacks: readonly ('soil' | 'trees' | 'water')[];
-  /** What the site has and lacks (§ What a site has and lacks): the rows after Wildlife. */
+  /** What the site has and lacks (§ What a site has and lacks): the rows after Bats. */
   readonly signature: SiteSignature;
 }
 
@@ -115,6 +120,9 @@ interface CreatureRow {
   readonly factionDefault: string;
   readonly flags?: { readonly fauna?: boolean };
   readonly biomes?: readonly { readonly biome: string; readonly weight: number }[];
+  readonly herd?: { readonly biomes: readonly { readonly biome: string; readonly weight: number }[]; readonly season?: readonly number[] };
+  readonly cavern?: unknown;
+  readonly habit?: string;
 }
 
 interface MineralRow {
@@ -434,13 +442,21 @@ export function siteSummary(spec: LocalMapSpec, registry: Registry): SiteSummary
   // 08: the biome's surface species, without serene_vale's banned ones; of the later ones, those the region has (01 § The signature set).
   const later = spec.fauna ?? regionFauna(spec.seed, { ...spec, id: spec.regionId }, registry).species;
   const creatures = registry.table<CreatureRow>('creatures');
-  const dangerous: [string, number][] = [];
+  const aggressive: [string, number][] = [];
+  const territorial: [string, number][] = [];
   const other: [string, number][] = [];
+  const passing: { species: string; seasons: readonly number[] }[] = [];
   for (const id of creatures.ids()) {
     const c = creatures.byId(id) as CreatureRow;
     const w = c.factionDefault === 'wild' ? weightIn(c.biomes, spec.biome) : 0;
-    if (w <= 0 || (serene && SERENE_VALE_BANNED.includes(id)) || (c.flags?.fauna === true && !later.includes(id))) continue;
-    (c.temper === 'aggressive' || c.temper === 'territorial' ? dangerous : other).push([id, w]);
+    const herd = weightIn(c.herd?.biomes, spec.biome);
+    // A later species the region has though its biome lacks it, a trait brings (`regionTraits`, `comes`).
+    const brought = c.flags?.fauna === true && c.cavern === undefined && w + herd <= 0 && later.includes(id);
+    if ((w + herd <= 0 && !brought) || (serene && SERENE_VALE_BANNED.includes(id)) || (c.flags?.fauna === true && !later.includes(id))) continue;
+    const habit = habitOf(registry, c);
+    const seasons = habit?.hooks.includes('passage') === true ? (habit.params.seasons ?? []).map((word) => SEASON_NAMES.indexOf(word)) : c.herd?.season;
+    if (seasons !== undefined && seasons.length < SEASON_NAMES.length) passing.push({ species: id, seasons });
+    else (c.temper === 'aggressive' ? aggressive : c.temper === 'territorial' ? territorial : other).push([id, w + herd]);
   }
   // `frostmarrow` brings wild yaks (08 § Wild spawning, T-445).
   if (spec.traits.includes('frostmarrow') && creatures.byId(FROSTMARROW_YAK) !== undefined && !other.some(([id]) => id === FROSTMARROW_YAK)) other.push([FROSTMARROW_YAK, FROSTMARROW_YAK_WEIGHT]);
@@ -467,7 +483,7 @@ export function siteSummary(spec: LocalMapSpec, registry: Registry): SiteSummary
       longWinter: spec.traits.includes('frostmarrow'),
       frostbite,
     },
-    wildlife: { dangerous: byWeight(dangerous), other: byWeight(other) },
+    wildlife: { dangerous: [...byWeight(aggressive), ...byWeight(territorial)], other: byWeight(other), passing },
     lacks,
     signature: siteSignature(spec, registry),
   };

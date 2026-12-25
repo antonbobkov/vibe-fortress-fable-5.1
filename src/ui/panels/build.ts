@@ -56,9 +56,9 @@ function listed(row: BuildingRow, ctx: PanelContext): boolean {
   return offered(row, ctx) && (row.category !== 'workshop' || !ctx.readers.has('12') || ctx.readers.of<WorkshopsReader>('12').knowsWorkshop(row.id));
 }
 
-/** Not the wagon, and a workshop only if a recipe names it or a job is worked at it (`workshopHasWork`). */
+/** Not what is only ever placed by the game (the wagon, a troll's stones), and a workshop only if a recipe names it or a job is worked at it (`workshopHasWork`). */
 function offered(row: BuildingRow, ctx: PanelContext): boolean {
-  if (row.id === 'wagon') return false;
+  if (row.labor === 'none') return false;
   if (row.category !== 'workshop') return true;
   return ctx.readers.has('12') && workshopHasWork(ctx.registry, row.id, ctx.readers.of<WorkshopsReader>('12').recipesFor(row.id).length);
 }

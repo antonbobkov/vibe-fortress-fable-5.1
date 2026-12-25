@@ -13,9 +13,11 @@ import { TileKind, type Map3D } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
-import type { Edge, Tick } from '@core/types';
+import type { Edge, EntityId, Tick } from '@core/types';
 import type { WeatherReader } from '@systems/weather/reader';
-import { BEAST_RENOWN_MIN, FIRST_ROLL_DAYS } from './constants';
+import { MARKED, markDwarf } from './beast-marked';
+import { byNight, duskOf } from './beast-nights';
+import { BEAST_HERD_TICKS, BEAST_RENOWN_MIN, FIRST_ROLL_DAYS } from './constants';
 import { isAtEdge } from './ai';
 import { findEdgeTiles } from './parties';
 import { risingRows } from './risings';
@@ -39,8 +41,11 @@ export interface GreatBeastRow {
   readonly aim: string;
   readonly perDay: number;
   readonly sated: readonly { readonly what: string; readonly count: number }[];
-  readonly livestock?: { readonly perDay: number; readonly maxSize: number; readonly fromDay: number };
+  readonly livestock?: { readonly perDay: number; readonly maxSize: number; readonly fromDay: number; readonly wild?: true };
   readonly burnsPerDay?: number;
+  readonly breaks?: { readonly perDay: number; readonly wooden?: true };
+  /** The rules of its own: `dives`, `sows`, `catches`, `chills`, `nights`, `stone`. */
+  readonly manner?: readonly string[];
   readonly asleep?: string;
   readonly sack?: { readonly count: number; readonly min: number; readonly max: number };
 }
@@ -65,7 +70,7 @@ export interface BeastState {
   /** The season, counted from the first, that last had or announced a siege or a rising. Absent: none. */
   held?: number;
   /** The beast warned of and not yet come. */
-  coming?: { species: string; edge: Edge; arrivalTick: Tick };
+  coming?: { species: string; edge: Edge; arrivalTick: Tick; /** The dwarf it wants, for one that wants one. */ marked?: EntityId; markedName?: string };
   /** The visits that have ended, oldest first. Absent: none. */
   visits?: BeastVisitRecord[];
 }
@@ -174,12 +179,13 @@ export function beastDay(state: BeastState | null, hall: BeastHall, ctx: TickCon
   if (chance > 0 && rng.int(0, 999) < chance) {
     const beast = drawBeast(beastsOf(ctx.registry, hall.biome, hall.peril, seasonOf(tick)), state.last, rng);
     const edges = beast === null ? [] : landEdges(ctx.world.map);
-    if (beast !== null && edges.length > 0) {
+    const mark = beast?.aim === MARKED ? markDwarf(ctx) : undefined;
+    if (beast !== null && edges.length > 0 && mark !== null) {
       const edge = edges[rng.int(0, edges.length - 1)] as Edge;
       const seen = ctx.readers.has('06') ? ctx.readers.of<WeatherReader>('06').visibilityModifier() : 100;
       const lead = Math.floor((beast.warningDays * TICKS_PER_DAY * seen) / 100);
-      state.coming = { species: beast.id, edge, arrivalTick: tick + lead + 1 };
-      ctx.emit({ type: 'ThreatWarning', kind: BEAST_KIND, civ: BEAST_KIND, sizeBand: 'few', edge, species: beast.id, breakers: [] });
+      state.coming = { species: beast.id, edge, arrivalTick: byNight(beast) ? duskOf(ctx, tick + lead) : tick + lead + 1, ...(mark === undefined ? {} : { marked: mark.id, markedName: mark.name }) };
+      ctx.emit({ type: 'ThreatWarning', kind: BEAST_KIND, civ: BEAST_KIND, sizeBand: 'few', edge, species: beast.id, breakers: [], ...(mark === undefined ? {} : { marked: mark.id, name: mark.name }) });
     }
   }
   state.nextTick = tick + rng.int(min, max) * TICKS_PER_DAY;
@@ -193,6 +199,17 @@ export function beastVisitOver(state: BeastState, visit: BeastVisitRecord, hall:
   state.nextTick = Math.max(state.nextTick, state.restUntil);
   state.last = visit.species;
   (state.visits ??= []).push(visit);
+}
+
+/** Whether a beast that takes animals (`livestock`) is on the map, or due within `BEAST_HERD_TICKS`. */
+export function beastAfterHerd(state: BeastState | null, entities: EntityStore, tick: Tick, registry: Registry): boolean {
+  const hunts = (species: string): boolean => greatBeastRow(registry, species)?.livestock !== undefined;
+  const coming = state?.coming;
+  if (coming !== undefined && coming.arrivalTick - tick <= BEAST_HERD_TICKS && hunts(coming.species)) return true;
+  return entities.with(C.Party).some((id) => {
+    const P = entities.get(id, C.Party);
+    return P?.beast !== undefined && P.state !== 'gone' && hunts(P.beast.species);
+  });
 }
 
 /** What the player may know of the great beasts (18 § Player-facing behavior): never a date. */
@@ -209,7 +226,7 @@ export interface BeastOutlook {
   readonly resting: boolean;
   /** The beasts the region can send, in their order. */
   readonly sends: readonly string[];
-  readonly coming: { readonly species: string; readonly edge: Edge; readonly arrivalTick: Tick } | null;
+  readonly coming: { readonly species: string; readonly edge: Edge; readonly arrivalTick: Tick; readonly marked?: EntityId; readonly markedName?: string } | null;
   /** The visits that have ended, oldest first. */
   readonly visits: readonly BeastVisitRecord[];
 }

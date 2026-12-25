@@ -94,7 +94,7 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.rot_soon': [],
   'announce.workshop_no_container': ['container'],
   'announce.workshop_blocked': [],
-  'announce.miasma': [],
+  'announce.miasma': ['place'],
   'announce.miasma_from': ['place'],
   'announce.animal_starving': ['animal'],
   'announce.animal_starving.pasture': ['animal', 'pasture'],
@@ -123,10 +123,11 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
 
 /**
  * The seasonal notes (24 § Announcements and the log): notes of a condition that, once told, stands
- * for a while (a stockpile full, emptied a little and filled again each day), told once a season: a
+ * for a while (a stockpile full, emptied a little and filled again each day) or is the same news again
+ * (another fox), told once a season: a
  * line of the key and the same words already in the log from this season takes the repeat silently.
  */
-export const LOG_SEASON_NOTES: readonly string[] = Object.freeze(['announce.stockpile_full']);
+export const LOG_SEASON_NOTES: readonly string[] = Object.freeze(['announce.stockpile_full', 'announce.animal_spawned']);
 
 /** An entry of the stock bar (24 § Fortress screen layout): the stocked types it counts and the stock category whose picture it shows. */
 export interface HudStock {
@@ -506,8 +507,11 @@ export const SITE_LIST_NAMES = 2;
 /** How long the world map's cursor rests on a site before its local map is looked at for bat roosts, in milliseconds. */
 export const SITE_SURVEY_REST_MS = 300;
 
-/** The width of the site summary's row labels in the region panel ("Wildlife" and a space). */
+/** The width of the site summary's row labels in the region panel ("Climate" and two spaces). */
 export const SITE_LABEL_COLS = 9;
+
+/** Where the words of the region panel's blocks Who comes here and Neighbours start ("Dangerous animals" and three spaces). */
+export const COMES_LABEL_COLS = 20;
 
 /**
  * The world map's starting cursor prefers a site that lacks no essential only within the world's size
@@ -588,6 +592,9 @@ export const PLAYGROUND_MATERIALS: readonly string[] = [
   'iron', 'copper', 'bronze', 'steel', 'silver', 'gold', 'star_steel',
   'glass', 'glowstone', 'bone',
 ];
+
+/** How many rows of Look's tile list get a number to open them by, `[1]` to `[9]` (24 § Inspection). */
+export const LOOK_NUMBERED_ROWS = 9;
 
 /** The fewest columns at which New world and the world map take the large screen's layout (*unmeasured*). */
 export const FRONT_WIDE_COLS = 100;

@@ -10,6 +10,7 @@
 import type { RngState } from '@core/rng';
 import type { Wild } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
+import type { BestiaryKept } from './bestiary';
 import type { HerdAct } from './herd';
 import type { PassageDue } from './passage';
 
@@ -91,4 +92,6 @@ export interface AnimalsStateV1 {
   hives?: EntityId[];
   /** `08` § Hives: each comb lying in a hive, `[comb, hive]` by comb; omitted when none. */
   combs?: [EntityId, EntityId][];
+  /** `08` § Bestiary: each species' entry, by species id; omitted while nothing is written (older saves too). */
+  bestiary?: [string, BestiaryKept][];
 }

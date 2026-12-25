@@ -80,20 +80,25 @@
 </head>
 <body>
 <main>
-  <div class="eyebrow">Deepholm · design · 2026-12-24 · second pass: schools of magic · options to pick from, nothing built</div>
+  <div class="eyebrow">Deepholm · design · 2026-12-24 · third pass: one school to a wizard · options to pick from, nothing built</div>
   <h1>Battle Magic</h1>
-  <p class="lede">Spells for the fight: fire seven tiles across, lightning that jumps from mail to mail, a front rank frozen and broken with mauls. They are stronger than any axe, they take a season to make ready, and <b>they are not choosy</b>: the hall's own stand in them unless the hall planned for it. Every spell belongs to one of <b>five schools</b>, and a caster is as good as the school it gave its years to.</p>
-  <p class="meta">The owner's requests of 2026-12-24, in two passes. This page read the specification only (<code>docs/</code>). No code, spec or backlog is changed. "Magic trails steel" is lifted (§ 16) and "the player never casts" is kept in every option, as the first brief settled. <b>Every number that is not cited to the spec is an unmeasured guess.</b> Tags: <span class="tag s">start</span> in the recommended first step, <span class="tag g">goofy</span>, <span class="tag p">price</span> a drawback built in, <span class="tag r">two schools</span>. Use is rated 1 to 5 for a fight; build size is S, M or L.</p>
+  <p class="lede">Spells for the fight: fire seven tiles across, lightning that jumps from mail to mail, a front rank frozen and broken with mauls. They are stronger than any axe, they take a season to make ready, and <b>they are not choosy</b>: the hall's own stand in them unless the hall planned for it. Every spell belongs to one of <b>five schools</b>, every wizard to one school for life, and a hall gets variety by fielding wizards of different schools side by side.</p>
+  <p class="meta">The owner's requests of 2026-12-24, in three passes. This page read the specification only (<code>docs/</code>). No code, spec or backlog is changed. "Magic trails steel" is lifted (§ 16) and "the player never casts" is kept in every option, as the first brief settled. <b>Every number that is not cited to the spec is an unmeasured guess.</b> Tags: <span class="tag s">start</span> in the recommended first step, <span class="tag g">goofy</span>, <span class="tag p">price</span> a drawback built in. Use is rated 1 to 5 for a fight; build size is S, M or L.</p>
 
   <div class="callout fork">
-    <p><b>What changed in this pass.</b></p>
+    <p><b>What changed, over three passes.</b></p>
     <ul>
-      <li><b>Schools</b> (new § 3). Five, by where the power comes from: <b>Ember, Storm, Stone, Word, Deep</b>. Every spell today and every spell here has one. Four great spells need two.</li>
-      <li><b>Two kinds of skill</b> (new § 4). <code>runecraft</code> stays the general skill: the rune pool, its return, and how much schooling a dwarf can hold. Five school skills decide which spells a caster may cast, how hard they hit, how long they take and how often they go wrong, today's spells included.</li>
-      <li><b>Spreading has a price.</b> A caster's school levels add up to at most its <code>runecraft</code> plus five. One school is the usual choice; two is a real one; four is a dabbler who never casts a great spell.</li>
-      <li><b>A staff takes a second, lesser stone</b>, so a second school has somewhere to go.</li>
-      <li><b>The catalogue is regrouped by school</b>: 43 candidates. Four were dropped (Hopping ember, Glassbite, Stonethorn, Stonewall), six added to fill the thin schools and the two-school rank, Blindglare became Lightless, and Dreadfog is now the Deep's rank III.</li>
-      <li>The raiders are <b>goblins</b>. Their casters have schools, the warning names the school, and they answer in the school the hall used most.</li>
+      <li><b>First.</b> Battle spells stronger than steel and harder to make; friendly fire as a system; the warrior-wizard; reactions between rune and steel.</li>
+      <li><b>Second.</b> Five schools, cut by where the power comes from: <b>Ember, Storm, Stone, Word, Deep</b>. Every spell, today's and this page's, sits in one. The raiders became goblins, and their casters have schools.</li>
+      <li><b>Third, this one.</b> The owner's three rules: each school has one skill, each wizard has one school, each spell has one school.
+        <ul>
+          <li>A wizard has <b>one magic skill, its school's</b>. It does all that <code>runecraft</code> did and all the school skill did. <code>runecraft</code> as a separate skill is retired (§ 4).</li>
+          <li>Gone: the second school, the dabbler, the cap on school levels, letting a school go, the joint casting, and the second stone on a staff. One stone to a staff, as the spec has it.</li>
+          <li>The four two-school spells: <b>Hammerfall</b> and <b>Stonesleep</b> are Stone's, <b>Doomsaying</b> is Deep's, and <b>Quenching</b> is dropped: what it did is the Quench-crack reaction, which now takes an Ember wizard and a Storm wizard.</li>
+          <li>Word gains <b>Rousing word</b>. Stone, Word and Deep, the thin schools, stand at nine spells each. The catalogue is 43 candidates.</li>
+          <li>Variety is a force, not a wizard: § 4 compares one wizard, three of one school, and three of three schools.</li>
+        </ul>
+      </li>
     </ul>
   </div>
 
@@ -101,7 +106,7 @@
     <li><a href="#short">In short</a></li>
     <li><a href="#today">What exists today, counted</a></li>
     <li><a href="#schools">Schools of magic</a></li>
-    <li><a href="#skills">Two kinds of skill</a></li>
+    <li><a href="#skills">One skill, one school</a></li>
     <li><a href="#model">How a great spell works</a></li>
     <li><a href="#catalogue">The spell catalogue, by school (43)</a></li>
     <li><a href="#fire">Friendly fire, designed</a></li>
@@ -122,17 +127,17 @@
   <h2 id="short"><span class="num">1</span>In short</h2>
   <div class="tiles">
     <div class="tile"><div class="v">5 schools</div><div class="k">Ember, Storm, Stone, Word, Deep: 51 spells, today's eight among them</div></div>
+    <div class="tile"><div class="v">1 school</div><div class="k">to a wizard, for life; its skill in it is its only magic skill</div></div>
     <div class="tile"><div class="v">40 → 92</div><div class="k">raw fire of the best area spell, on 9 tiles today and on 49</div></div>
-    <div class="tile"><div class="v">runecraft + 5</div><div class="k">all the school levels one caster can hold: 20 + 5, 14 + 11, or 7 + 6 + 6 + 6</div></div>
-    <div class="tile"><div class="v">4</div><div class="k">great spells that need two schools, in one caster or in two casting together</div></div>
+    <div class="tile"><div class="v">2 wizards</div><div class="k">of two schools, or a wizard and steel: what every reaction takes</div></div>
   </div>
   <ul>
-    <li><b>Five schools</b> (§ 3). Ember burns crowds, Storm freezes and strikes through mail, Stone wards and throws, Word stills the living, Deep frightens and binds. Each has its stones, its place of strength, its weakness and the kit that answers it.</li>
-    <li><b>A general skill and five school skills.</b> <code>runecraft</code> is the pool. A school skill is the spell: rank II asks for 10 in its school and rank III for 14, and each level over the need adds 2% to the spell, takes 3% off its wind-up and cuts its backlash.</li>
+    <li><b>Five schools</b> (§ 3). Ember burns crowds, Storm freezes and strikes through mail, Stone wards and throws, Word stills the living, Deep frightens and binds. Each has its stones, its place of strength, its weakness, the kit that answers it, and enough spells for a whole career.</li>
+    <li><b>One skill.</b> A wizard's level in its school is its rune pool and its spells: a great stone asks for 10 and a working for 14, and each level over the need adds 2% to the spell, takes 3% off its wind-up and cuts its backlash.</li>
     <li><b>Three ranks.</b> Today's spells are rank I. A <b>great stone</b> (rank II) is a gem fused with something rare and takes a wind-up in the fight. A <b>working</b> (rank III) also spends a made primer at every cast, or needs a crewed circle.</li>
-    <li><b>Friendly fire is a system.</b> Every area spell shows its ground before it lands and hits whoever is in it. The player answers with crafted wards, a fire policy for each squad, marked kill-ground and formation. The default policy never casts on the hall's own.</li>
-    <li><b>Four hybrids.</b> A runeblade whose blows loose its spell, a war-chanter whose banner keeps an effect on the squad, an armoured caster with a runespear, and a sworn pair. Each has a school.</li>
-    <li><b>Steel plus rune wins.</b> A reactions table (frozen + hammer, wet + lightning, hot mail + frost) makes a mixed squad kill faster than the same number of soldiers or of casters. Half the reactions cross two schools. § 17 sets the mixed squad as a measured gate.</li>
+    <li><b>Friendly fire is a system.</b> Every area spell shows its ground before it lands and hits whoever is in it. The player answers with crafted wards, a fire policy for each squad and marked kill-ground. The default policy never casts on the hall's own.</li>
+    <li><b>Four hybrids</b>, each of one school: a runeblade, a war-chanter with a banner, an armoured caster with a runespear, and a sworn pair.</li>
+    <li><b>Steel plus rune wins.</b> A reactions table (frozen + hammer, wet + lightning, hot mail + frost) makes a mixed squad kill faster than as many soldiers or casters. A wizard carries one stone, so every reaction takes a second wizard, steel or the weather.</li>
     <li><b>My pick</b>: great stones on the existing staff. First the five school skills, today's spells placed in them, and Ember whole, with the wind-up and the fire policy. Then Storm and the reactions; then the runeblade, the chanter and Stone; then Word, Deep and one circle working. The goblins answer only a hall that has used great spells, and in its school.</li>
   </ul>
 
@@ -151,38 +156,40 @@
     </table>
   </div>
 
-  <p><b>How far below steel it sits.</b> The deepsilver masterwork great axe does 72 raw on one foe every 32 ticks and never runs out. The best Emberbolt, from a deepsilver masterwork staff (power 2.88), does 52: 72% of the axe, on a hit roll, for 1 rune. The best Firebloom does 40 on a 3×3. In measured fights it is less: a Proficient caster with an iron staff of embers moves an ambush's losses from 0.88 soldiers to 0.71, and "in the open against a raid of ten it changes little" (balance.md § Combat pace). The exceptions are in the spec's own numbers: a ward caster is worth "about two soldiers" and a Daze caster ordered onto the captain wins 44 fights of 48 (25 § Spells, How strong). So "magic trails steel" has only ever been true of damage. The strongest area effect in the game is a barrel of powder: measured, 34 of a siege's 42 dead.</p>
+  <p><b>How far below steel it sits.</b> The deepsilver masterwork great axe does 72 raw on one foe every 32 ticks and never runs out. The best Emberbolt, from a deepsilver masterwork staff (power 2.88), does 52: 72% of the axe, on a hit roll, for 1 rune. The best Firebloom does 40 on a 3×3. In measured fights it is less: a Proficient caster with an iron staff of embers moves an ambush's losses from 0.88 soldiers to 0.71 (balance.md § Combat pace). The exceptions are in the spec's own numbers: a ward caster is worth "about two soldiers" and a Daze caster ordered onto the captain wins 44 fights of 48 (25 § Spells, How strong). So "magic trails steel" has only ever been true of damage. The strongest area effect in the game is a barrel of powder: measured, 34 of a siege's 42 dead.</p>
 
   <h2 id="schools"><span class="num">3</span>Schools of magic</h2>
-  <p>A school is one more column on <code>spells</code> (<code>school</code>, and <code>school2</code> on four rows), the same column on <code>enchants</code> and draughts, and five rows of <code>skills</code>. The owner fixed four things: every spell has a school, the rarest need two, there is a general skill and a skill per school, and one school is the usual choice. The rest is below.</p>
-
-  <h3>Three ways to cut them</h3>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Cut</th><th>Schools, with their spells (today's eight and this page's 43)</th><th>What it gives</th><th>What goes wrong</th></tr></thead>
-      <tbody>
-        <tr><td>By element</td><td>Flame 14 · Frost 5 · Lightning 5 · Earth 7 · Mind 14 · Calling 2, and the four doubles</td><td>The easiest to say. One ward per school.</td><td>Three thin schools. A frost master has five spells and no working; Calling is one spell and a ward for the dead. Mind is a drawer for everything left over.</td></tr>
-        <tr><td>By what a spell does</td><td>Break 15 · Bind 17 · Shield 8 · Move 10 · Call 1</td><td>Squad roles read at a glance: the breaker, the binder.</td><td>A school has no element, so a hexer's school does not say which kit to wear. One Break master carries all the damage in the hall. Stones stop meaning anything: a ruby is Break and Move. Every reaction is Bind into Break.</td></tr>
-        <tr><td><b>By where the power comes from</b></td><td><b>Ember 14 · Storm 10 · Stone 7 · Word 8 · Deep 8</b>, and four that need two</td><td>Each school has a place in the world, a family of stones, a kit that answers it and a weakness tied to that place. The map decides which schools a hall can reach.</td><td>Storm holds two damage types (frost and spark), so its kit is two wards. Word and Deep were thin, and three spells were added to them.</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p><span class="rec">The third. Five schools, named for the source.</span></p>
+  <p>A school is one column on <code>spells</code>, the same column on <code>enchants</code> and draughts, and five rows of <code>skills</code>. Three rules are the owner's: <b>each school has one skill, each wizard has one school, each spell has one school.</b> The cut, by where the power comes from, was chosen in the second pass over two others: by element (six schools, three of them too thin for a career) and by what a spell does (a school with no element tells nobody which kit to wear).</p>
 
   <h3>The five schools</h3>
   <div class="table-wrap">
     <table>
       <thead><tr><th>School</th><th>In a sentence</th><th>Good at</th><th>Weak at, and its price</th><th>Its stones</th><th>What answers it</th><th class="n">I · II · III · chants · brands</th></tr></thead>
       <tbody>
-        <tr><td><b class="name">Ember</b></td><td>Fire from under the mountain: it kills crowds and closes ground.</td><td>Area damage; ground nobody can cross. A quarter stronger within 5 tiles of magma.</td><td>It burns the hall's own, its timber and its powder. The wet take half, so rain and a moat blunt it. It stops nobody who is not on fire.</td><td>garnet, ruby, brimstone, coal, peat; ember gland, wyrmscale</td><td><code>emberward</code>, <code>newtward</code>, <code>wyrmhide</code>, the ash-quilt, being wet</td><td class="n">4 · 6 · 1 · 2 · 1</td></tr>
-        <tr><td><b class="name">Storm</b></td><td>The sky's weather: it soaks, freezes and strikes, and sets up the kill for someone else.</td><td>Holding a line still; lightning that mail and plate do not stop. A quarter stronger under open sky in rain, snow or storm.</td><td>Frost kills nothing by itself. Under a roof it has no weather to lean on. Its lightning looks for metal, and the hall's soldiers wear the most.</td><td>amethyst, sky-glass, shell; winter ice</td><td><code>rimeward</code>, fur lining, an <code>earthed</code> piece, leather</td><td class="n">2 · 5 · 1 · 0 · 2</td></tr>
-        <tr><td><b class="name">Stone</b></td><td>The mountain itself: it wards, throws and breaks ground.</td><td>Defence; moving foes and ground; ending a ram or a ladder.</td><td>It needs rock or soil underfoot: nothing on a bridge or a built floor, nothing against a flier. Its harm is falls and walls, so on flat open ground it only delays.</td><td>quartz, raw stone, salt, soil</td><td>ordinary armour, a shield on <code>hold</code>, sheer size</td><td class="n">2 · 3 · 1 · 1 · 0</td></tr>
-        <tr><td><b class="name">Word</b></td><td>What is said to the living: it mends, marks, stills and commands.</td><td>The one target that matters: a captain, a hexer, a giant. Keeping a squad on its feet.</td><td>Every hostile Word is a resist roll against Willpower. The mindless do not hear it: the risen and the Deep's own. It kills nothing.</td><td>emerald, diamond, horn, feather</td><td>Willpower, a <code>calm</code> piece, a smoked visor</td><td class="n">3 · 3 · 1 · 1 · 0</td></tr>
-        <tr><td><b class="name">Deep</b></td><td>The dark under the hall: fear, blindness, binding and things called up.</td><td>Breaking a raid's heart before its body; silencing casters; laying what a bone-caller raises.</td><td><b>The Deep hears it</b>: each great Deep cast adds 1 to the Deep's pressure. Fear takes dwarves as easily as goblins. Nothing here touches the Deep's own creatures.</td><td>sapphire, glowstone; hollow ichor, spider venom; bone, for goblins only</td><td>a <code>calm</code> piece, an Unbowed chanter</td><td class="n">3 · 3 · 1 · 1 · 0</td></tr>
+        <tr><td><b class="name">Ember</b></td><td>Fire from under the mountain: it kills crowds and closes ground.</td><td>Area damage; ground nobody can cross. A quarter stronger within 5 tiles of magma.</td><td>It burns the hall's own, its timber and its powder. The wet take half, so rain and a moat blunt it. It stops nobody who is not on fire.</td><td>garnet, ruby, brimstone, coal, peat; ember gland, wyrmscale</td><td><code>emberward</code>, <code>newtward</code>, <code>wyrmhide</code>, the ash-quilt, being wet</td><td class="n">4 · 6 · 1 · 2 · 1 = 14</td></tr>
+        <tr><td><b class="name">Storm</b></td><td>The sky's weather: it soaks, freezes and strikes, and sets up the kill for someone else.</td><td>Holding a line still; lightning that mail and plate do not stop. A quarter stronger under open sky in rain, snow or storm.</td><td>Frost kills nothing by itself. Under a roof it has no weather to lean on. Its lightning looks for metal, and the hall's soldiers wear the most.</td><td>amethyst, sky-glass, shell; winter ice</td><td><code>rimeward</code>, fur lining, an <code>earthed</code> piece, leather</td><td class="n">2 · 5 · 1 · 0 · 2 = 10</td></tr>
+        <tr><td><b class="name">Stone</b></td><td>The mountain itself: it wards, throws and breaks ground, and turns a giant to rock.</td><td>Defence; moving foes and ground; ending a ram, a ladder or a trollkin.</td><td>It needs rock or soil underfoot: nothing on a bridge or a built floor, nothing against a flier. Its harm is falls, walls and the squad's hammers, so alone on flat ground it only delays.</td><td>quartz, obsidian, raw stone, salt, soil</td><td>ordinary armour, a shield on <code>hold</code>, sheer size</td><td class="n">2 · 3 · 3 · 1 · 0 = 9</td></tr>
+        <tr><td><b class="name">Word</b></td><td>What is said to the living: it mends, marks, stills and commands.</td><td>The one target that matters: a captain, a hexer. Keeping a squad on its feet.</td><td>Every hostile Word is a resist roll against Willpower. The mindless do not hear it: the risen and the Deep's own. It kills nothing.</td><td>emerald, diamond, horn, feather</td><td>Willpower, a <code>calm</code> piece, a smoked visor</td><td class="n">3 · 4 · 1 · 1 · 0 = 9</td></tr>
+        <tr><td><b class="name">Deep</b></td><td>The dark under the hall: fear, blindness, binding and things called up.</td><td>Breaking a raid's heart before its body; laying what a bone-caller raises.</td><td><b>The Deep hears it</b>: each great Deep cast adds 1 to the Deep's pressure. Fear takes dwarves as easily as goblins. Nothing here touches the Deep's own creatures.</td><td>sapphire, glowstone; hollow ichor, spider venom; bone, for goblins only</td><td>a <code>calm</code> piece, an Unbowed chanter</td><td class="n">3 · 3 · 2 · 1 · 0 = 9</td></tr>
       </tbody>
     </table>
   </div>
-  <p>A map shapes a hall's schools without a rule saying so. No magma level: no brimstone, no newts, no great Ember. A <code>serene_vale</code>: no storms, no sky-glass. No deepsilver and no Hollow: Deep stops at rank II. Every school keeps two lesser spells on common stones, so no hall is shut out of a school entirely.</p>
+  <p>A map shapes a hall's schools without a rule saying so. No magma level: no brimstone, no newts, no great Ember. A <code>serene_vale</code>: no storms, no sky-glass. No deepsilver and no Hollow: Deep stops at rank II.</p>
+
+  <h3>A whole career in each school</h3>
+  <p>A wizard never leaves its school, so each must have work at every rank and at every stage of a fight. Stone, Word and Deep were the thin ones: Stone took Hammerfall and Stonesleep, Deep took Doomsaying, Word gained Rousing word.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>School</th><th>Before the lines meet</th><th>In the clash</th><th>The kill</th><th>When it goes wrong</th></tr></thead>
+      <tbody>
+        <tr><td>Ember</td><td>Emberwall across the approach, a Sleeping rune, Smokeshroud against archers</td><td>Emberbolt, Emberburst, Firelance, Pitchfall; Brandsong</td><td>Wyrmfire on the packed crowd; Forge-heat on the captain</td><td>Emberwall to shut a breach; Wyrmsong; Smokeshroud over a retreat</td></tr>
+        <tr><td>Storm</td><td>Blacksky; Rimefield; a Thunderpool at the moat</td><td>Frostbind, Hoarfall, Winter's Breath</td><td>Stormlash through the mail; Frostbrand, then a hammer</td><td>Drench on the burning; Rimefield behind a retreat</td></tr>
+        <tr><td>Stone</td><td>Hammerfall on the kill-ground; Mire; Rockfall in the tunnel</td><td>Ward, Stonehide, Hammerword, Groundshake</td><td>Stonesleep on the giant; Rustword on the captain</td><td>Ward; Groundshake to break contact; Hammerword off the bridge</td></tr>
+        <tr><td>Word</td><td>Quarry-rune for the crossbows; Unsay on the hexer</td><td>Daze, Hallshout, Quickstep</td><td>The Great Stillness; Sunflash</td><td>Mend; Rousing word; Hallshout to get out</td></tr>
+        <tr><td>Deep</td><td>Doomsaying; Lightless on the captain; Call</td><td>Dread, Marrow-ache, Tether</td><td>Dreadfog; a Tether under one heavy blow</td><td>Unbowed; Gravebind when the dead get up</td></tr>
+      </tbody>
+    </table>
+  </div>
 
   <h3>What the spec has today, by school</h3>
   <div class="table-wrap">
@@ -198,93 +205,64 @@
       </tbody>
     </table>
   </div>
-  <p>A gem mostly tells its school, with one exception: a diamond is Word's in a channel (Daze) and Stone's in a setting (<code>sunder</code>, <code>adamant</code>), so the school is written on the row, not the gem. <b>Enchantments and draughts need no school skill.</b> A runesmith sets by <code>runesmithing</code> and an alchemist brews by <code>alchemy</code>, as today. Their school is a label: it says what they answer and what they react with. Brands are the exception (§ 9).</p>
-  <p><b>A hall already built on today's rules.</b> On load nothing is taken away. <code>runecraft</code> is untouched. A caster gets its <code>runecraft</code> level in the school of the stone it carries, or in its bent (§ 4) if it carries none. Today any caster may pick up any staff, so a dwarf who swapped between three schools keeps the one in its hands; each of the others is two days' study to get back (Dabbling takes two days: 25 § The sanctum) and fits inside the five spare levels. Every spell today is rank I and asks 1 in its school. A hall with no runecraft has five empty skill rows, grown with zeros as 25 § Row numbering already does for <code>Skills.level</code>, and plays as before.</p>
+  <p>A gem mostly tells its school, with one exception: a diamond is Word's in a channel (Daze) and Stone's in a setting (<code>sunder</code>, <code>adamant</code>), so the school is written on the row, not the gem. <b>Enchantments and draughts need no school skill.</b> A runesmith sets by <code>runesmithing</code> and an alchemist brews by <code>alchemy</code>, as today. Their school is a label: it says what they answer and what they react with. Brands, chants and a runespear's stone are the exception (§ 9).</p>
 
-  <h2 id="skills"><span class="num">4</span>Two kinds of skill</h2>
-  <p>Today there is one, <code>runecraft</code> (labor <code>attunement</code>, Willpower and Wits, 20 levels on the common xp table, and "No skill rust": 10 § Rules). It feeds the rune pool (5 a level), its return (0.1 a level an hour) and the sanctum's mishap roll, and it is the weapon skill of a channel, so it is a bolt's hit roll. It feeds <b>nothing else</b>: a spell's strength is the staff's, and its pace is the staff's size. A Legendary caster and a Novice throw the same Emberbolt.</p>
+  <h2 id="skills"><span class="num">4</span>One skill, one school</h2>
+  <p>Today there is one magic skill, <code>runecraft</code> (labor <code>attunement</code>, Willpower and Wits, 20 levels on the common xp table). It feeds the rune pool (5 a level), its return (0.1 a level an hour) and the sanctum's mishap roll, and it is the weapon skill of a channel, so it is a bolt's hit roll. It feeds <b>nothing else</b>: a spell's strength is the staff's, and its pace is the staff's size. A Legendary caster and a Novice throw the same Emberbolt.</p>
+  <p><b>The choice: a wizard has one magic skill, its school's.</b> With one school to a wizard, a general skill and a school skill would grow side by side and always show the same number. I looked for something only a general skill could do and found nothing. No non-caster uses it: runesmiths and alchemists have their own skills. Row numbering does not need it in play: the <code>runecraft</code> row stays in the table, retired, so nothing is renumbered (row-order.md: a row "keeps its number for good"). A hall built on today's rules keeps every level it earned, in a school.</p>
   <div class="screens">
-    <div class="screen"><div class="cap">The split · r = runecraft, s = the spell's school, n = the level the spell asks</div><pre>
- <span class="d">general, as today</span>
- rune max   = 5 × r                    regen = 0.1 × r an hour
- sanctum mishap, vials, the circlet    <span class="d">unchanged</span>
- <span class="k">schooling a dwarf can hold:  sum of its school levels ≤ r + 5,  each ≤ r</span>
+    <div class="screen"><div class="cap">The one skill · s = the wizard's level in its school, n = the level a spell asks</div><pre>
+ <span class="d">what runecraft did, unchanged in size</span>
+ rune max   = 5 × s                    regen = 0.1 × s an hour
+ sanctum mishap, vials, the circlet    hit roll of a bolt = s
 
- <span class="d">school</span>
+ <span class="d">what the skill now also does</span>
  n          = 1 lesser · 10 great stone · 14 working · 8 chant · 5 brand
- may cast   = s ≥ n            <span class="d">two schools: 12 in the first and 8 in the second</span>
+ may cast   = the stone is of its school, and s ≥ n
  power      × (100 + 2 × (s − n)) %
  wind-up    × (100 − 3 × (s − n)) %
  backlash   = max(20, 150 − 20 × (s − n)) in a thousand casts
- hit roll   = s, where a bolt used r
 
- <span class="d">growth</span>
- an attune session: 25 xp to r <span class="d">(as today)</span> and 25 to the school studied
- a cast in a fight: 5 xp to its school     the caster's bent: +25% in one school</pre></div>
+ <span class="d">growth, at today's pace</span>
+ an attune session: 25 xp     10 in 74 days · 14 in 137 · 20 in 268
+ a cast in a fight: 5 xp      the wizard's bent: +25% in one school</pre></div>
   </div>
   <p>So the catalogue's numbers are a spell at the least skill that can cast it, and a master adds to them: +38% on an Emberbolt at Ember 20 (the best staff's 52 becomes 72, the best axe's raw), +20% on a great stone, +12% on a working. This is where today's spells change. A hall with casters gets a little stronger as they learn; a hall with none sees nothing.</p>
 
-  <h3>Specializing against spreading</h3>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>What a second school costs</th><th>Rule</th><th>What happens by year 8</th><th></th></tr></thead>
-      <tbody>
-        <tr><td>Study time only</td><td>Each school is its own 74 days to rank II.</td><td>Every caster holds three schools. Specializing is only being early.</td><td>no</td></tr>
-        <tr><td><b>A shared cap</b></td><td><b>School levels add up to at most <code>runecraft</code> + 5, and none passes <code>runecraft</code>.</b></td><td>Builds are choices that last: 20 + 5, 14 + 11, 10 + 10 + 5, 7 + 6 + 6 + 6. The panel says "room for 3 more levels".</td><td><b>pick</b></td></tr>
-        <tr><td>Slower growth per extra school</td><td>School xp is divided by the schools known.</td><td>The same end as time only, later. The first day of a second school is the dearest, which reads as a bug.</td><td>no</td></tr>
-        <tr><td>The off school rusts</td><td>A school not cast or studied for a season falls a level.</td><td>Works, but it is a decay pass the spec chose not to have: "No skill rust."</td><td>no</td></tr>
-        <tr><td>A limit by the general skill alone</td><td>No school above <code>runecraft</code>.</td><td>No price at all. Kept as the cap's second clause.</td><td>kept</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p>The cap is forgiving in one way: a school can be <b>let go</b>. Marked so in the sanctum panel, it falls one level for each two days its dwarf studies another, and the room comes back.</p>
-
-  <h3>Three casters, at year 3 and at year 8</h3>
-  <p>Each sat in a sanctum from the start of year 2, two sessions a day: 224 days by the end of year 3, <code>runecraft</code> 18. Numbers are at the best staff.</p>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Caster</th><th>Year 3</th><th>Year 8</th><th>What the hall has</th></tr></thead>
-      <tbody>
-        <tr><td><b>Tova Emberhand</b><br>one school</td><td><code>runecraft</code> 18 · Ember 18. Emberburst 73 (+16%) on a wind-up of 23; Wyrmfire 99 (+8%).</td><td>20 · Ember 20 · Stone 5. Emberburst 76 on a wind-up of 21, backlash at the floor of 20; Wyrmfire 103 on 66. A Ward on the staff's heel, for her own fire.</td><td>The big gun. She cannot call a double working alone.</td></tr>
-        <tr><td><b>Solveig Deephand</b><br>two schools</td><td>18 · Ember 12 · Storm 11, at the cap of 23. Emberburst 66 and Hoarfall 30, both near their need. Quenching, alone. No working of her own.</td><td>20 · Ember 14 · Storm 11. Wyrmfire at its need: 92, a wind-up of 80, and 150 casts in a thousand go wrong. Or Forge-heat with Frostbind on the heel: Quench-crack with no partner.</td><td>A reaction in one dwarf, and weaker than Tova at everything Tova does.</td></tr>
-        <tr><td><b>Ketil Ironvein</b><br>four schools</td><td>18 · Ember 6 · Storm 6 · Stone 6 · Word 5.</td><td>20 · 7 · 6 · 6 · 6. Never a great stone, never a chant (8). Emberbolt 58, Drench, Ward, Mend, Daze, Quarry-rune: any two at a time.</td><td>The squad's field kit, and the best runeblade in the hall: a brand of any of four schools asks 5.</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <h3>Who decides what a dwarf studies</h3>
+  <h3>How a wizard gets its school</h3>
   <ul>
-    <li><b>Study follows the staff.</b> An apprentice studies the school of the stone on the head of the staff it carries. The player already picks that stone, so the usual case needs no new decision.</li>
-    <li><b>A bent.</b> Each dwarf leans to one school, drawn once from its attributes and shown in its inspector: <span class="line">Bent: Storm.</span> It learns that school a quarter faster, and studies it when it holds no staff.</li>
-    <li><b>An order when the player wants one.</b> <code>SetStudy { dwarfId, school | staff | none }</code> in the sanctum panel. Study past the cap is refused with a reason line.</li>
-    <li><b>Keystones.</b> A circle teaches a school only while a cut stone of that school is set in it: kept, not spent. A hall teaches the schools it has found stones for.</li>
+    <li><b>When.</b> At its first attune session.</li>
+    <li><b>Who chooses.</b> The player, once, in the sanctum panel, as the player already chooses who sits there: <code>SetSchool { dwarfId, school }</code>. The panel offers the dwarf's <b>bent</b>, a lean to one school drawn once from its attributes and shown in its inspector (<span class="line">Bent: Storm.</span>). A dwarf learns its bent a quarter faster. Left unordered, it takes its bent.</li>
+    <li><b>What the hall can teach.</b> A circle teaches a school only while a cut stone of that school is set in it as a <b>keystone</b>: kept, not spent. A hall teaches the schools it has found stones for.</li>
+    <li><b>Changing.</b> A wizard may <b>forsake</b> its school and start again from nothing: skill 0, rune 0, and a new first session. <span class="rec">Allow this and nothing gentler. "Never" is cleaner, but a wrong click, or a map that turns out to hold no rubies, should cost a dwarf its years and not its whole use.</span></li>
+    <li><b>A hall already built on today's rules.</b> On load each caster's <code>runecraft</code> level and xp move whole into the school of the stone it carries, or into its bent if it carries none. Its school stays open until its first session or cast after the load, so the player can still set it. After that, staffs of other schools are dark to it: the one thing lost is swapping stones across schools. Every spell today is rank I and asks 1. A hall with no runecraft has five empty skill rows and one retired one, and plays as before.</li>
   </ul>
   <div class="screens">
     <div class="screen"><div class="cap">Zones · sanctum panel</div><pre>
  The Low Circle · tier 2 · 4 seats · glowcap 61
  Keystones: <span class="k">♦</span> garnet Ember  <span class="k">♦</span> amethyst Storm  <span class="k">♦</span> quartz Stone
 
- Tova Emberhand     rc 18  Ember 18             studies: <span class="g">as her staff</span> (Ember)
- Solveig Deephand   rc 18  Ember 12 · Storm 11  studies: <span class="g">Storm</span>    <span class="k">at the cap (23)</span>
- Ketil Ironvein     rc 12  Stone 6 · Word 5     studies: <span class="g">Word</span>     <span class="k">no Word keystone: waits</span>
- Brynja Coldhammer  rc  4  Storm 4              studies: by her bent (Storm)
- <span class="k">[s]</span> set study   <span class="k">[l]</span> let a school go   <span class="k">[k]</span> set a keystone</pre></div>
+ Tova Emberhand     Ember 18   rune 90   staff of wyrmfire
+ Solveig Deephand   Storm 12   rune 60   staff of hoarfall
+ Ketil Ironvein     Stone  6   rune 30   staff of warding
+ Brynja Coldhammer  <span class="g">no school yet</span> · bent: Storm   <span class="k">choose: Ember · Storm · Stone</span>
+ <span class="d">Word and Deep: no keystone</span>
+ <span class="k">[s]</span> choose a school (once)   <span class="k">[f]</span> forsake   <span class="k">[k]</span> set a keystone</pre></div>
   </div>
 
-  <h3>Spells that need two schools</h3>
-  <p>Four, all rank III, each a thing neither school can do alone. They are the last rows of § 6.</p>
+  <h3>Variety is a force, not a wizard</h3>
+  <p>One school to a wizard and one stone to a staff: a wizard is one spell at a time. What a hall can do is decided by which wizards stand together. Each sat in a sanctum from the start of year 2 (224 days by the end of year 3: skill 18). Numbers are at the best staff.</p>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Spell</th><th>Schools</th><th>In a line</th><th>Why two</th></tr></thead>
+      <thead><tr><th>The hall has</th><th>Year 3</th><th>Year 8</th><th>What it gains, and gives up</th></tr></thead>
       <tbody>
-        <tr><td><b class="name">Hammerfall</b></td><td>Stone + Ember</td><td>A burning stone out of the sky: a keg's blast on marked ground.</td><td>Stone has the weight, Ember the fall.</td></tr>
-        <tr><td><b class="name">Quenching</b></td><td>Ember + Storm</td><td>Every piece of metal worn within 2 tiles is heated and quenched at once, and cracks.</td><td>It is the Quench-crack reaction in one cast, on a crowd.</td></tr>
-        <tr><td><b class="name">Stonesleep</b></td><td>Stone + Word</td><td>One creature of any size stands as stone, and a hammer breaks it.</td><td>Word alone cannot still a giant; Stone alone has no hold on a mind.</td></tr>
-        <tr><td><b class="name">Doomsaying</b></td><td>Word + Deep</td><td>The whole raid loses heart: its morale falls by 30, once.</td><td>Word carries it to every ear; Deep is what they hear.</td></tr>
+        <tr><td><b>One wizard</b><br>Tova, Ember</td><td>Ember 18, rune 90. The hall has made one great stone: Emberburst 73 on a wind-up of 23, eleven to a fight.</td><td>Ember 20. Emberburst 76 on 21, or Wyrmfire 103 on 66: she carries one or the other.</td><td>One kit to make. Her reactions are with steel and the place only: Fire-walk, Keg-shot. When she is in a bed the hall has no magic.</td></tr>
+        <tr><td><b>Three of one school</b><br>three of Ember</td><td>Emberburst, Emberwall and Pitchfall: the court burns three ways, and Tallow-and-torch is theirs alone.</td><td>All at 20, and a crew for an Ember circle: a Wyrmfire of radius 4 on the kill-ground.</td><td>One fire kit proofs the squad against all three, and a circle needs a crew of one school. A rainy day, a moat or a captain in ember-warded mail blunts all three at once.</td></tr>
+        <tr><td><b>Three of three schools</b><br>Ember, Storm, Word</td><td>Forge-heat, Hoarfall, Quarry-rune: Quench-crack on the captain, Shatter along the front rank, a mark for the crossbows.</td><td>All at 20: Wyrmfire, Hoarfall, The Great Stillness. Whatever school the goblins' warning names, one of the three has met it.</td><td>Reactions no single school has, and an answer to any hexer. But a piece of armour takes one stone: a squad proofed against its Ember wizard freezes in its Storm wizard's Hoarfall. Fire and frost on one ground undo each other (<code>thaw</code>). No circle.</td></tr>
       </tbody>
     </table>
   </div>
-  <p><b>Who may cast one.</b> Either one caster with 12 in the spell's first school and 8 in its second, or <b>two casters together</b>: each with 12 in one of the two schools, within 2 tiles of each other, both winding up, both paying the full rune. A wound to either breaks it for both. <span class="rec">Allow both. The joint casting is how a hall of specialists reaches a double working, at the price of two casters' rune and two chances to be interrupted. The lone caster pays in the cap instead.</span> A circle's crew of three is a joint casting already: its schools may be spread among the crew.</p>
+  <p><b>Circles and their crews.</b> A war circle is keyed to one school by its keystone, and its crew are three wizards of that school, one of them at 14. Hammerfall wants three of Stone, Blacksky three of Storm. It is the thing three of one school can do that a mixed three cannot.</p>
 
   <h2 id="model"><span class="num">5</span>How a great spell works</h2>
   <div class="table-wrap">
@@ -298,9 +276,7 @@
     </table>
   </div>
   <ul>
-    <li><b>Columns, not code.</b> <code>spells</code> gains <code>school</code>, <code>school2</code>, <code>rank</code>, <code>shape</code>, <code>size</code>, <code>windup</code>, <code>leaves</code>, <code>gives</code>, <code>primer</code>, <code>minSkill</code>. Wyrmfire is <code>{ stone: wyrmfire_stone, school: ember, kind: burst, size: 3, base: 32, type: ember, cost: 20, windup: 80, leaves: runefire 150, primer: fire_heart, minSkill: 14 }</code>. Power scales <code>base</code> and <code>ticks</code> as today; cost never scales.</li>
-    <li><b>Shapes.</b> Today: <code>bolt</code>, <code>burst</code> (fixed 3×3), <code>single</code>. New: a burst with a radius, <code>line</code>, <code>cone</code>, <code>chain</code>, <code>wall</code>, <code>cloud</code>, <code>placed</code>, <code>aura</code> (a chant) and <code>brand</code> (loosed by a weapon's blow).</li>
-    <li><b>Two stones to a staff.</b> A staff's head takes any stone and its heel a lesser one; a wand takes one. A stone whose school its bearer lacks stays dark. The great stone is cast when its ground holds enough foes and the policy allows; otherwise the lesser.</li>
+    <li><b>Columns, not code.</b> <code>spells</code> gains <code>school</code>, <code>rank</code>, <code>shape</code>, <code>size</code>, <code>windup</code>, <code>leaves</code>, <code>gives</code>, <code>primer</code>, <code>minSkill</code>. Wyrmfire is <code>{ stone: wyrmfire_stone, school: ember, kind: burst, size: 3, base: 32, type: ember, cost: 20, windup: 80, leaves: runefire 150, primer: fire_heart, minSkill: 14 }</code>. Power scales <code>base</code> and <code>ticks</code> as today; cost never scales.</li>
     <li><b>The wind-up.</b> The caster stands still for <code>windup</code> ticks. The spell's ground is drawn from the first tick and is closed to the hall's movers exactly as a charge's fuse zone is (03 § Blasting; 22 § Passability): nobody of the hall walks in, those inside may walk out. A blow that wounds the caster breaks the wind-up: the rune is spent and § 8's backlash is rolled. This is the warning before harm, and it mends Firebloom's known hole.</li>
     <li><b>Ground states</b>, a small table <code>grounds</code> that 25 owns, each with a glyph and a colour, empty when unused: <code>runefire</code> (burns as a burning tile does and blocks movers, on any floor, and does not spread unless the tile can burn by 05's rule, when it becomes a real fire), <code>rime</code> (a step costs double; one step in six is a fall), <code>charged</code> (wet ground that shocks who enters), <code>steam</code> and <code>smoke</code> (no line of fire through them), <code>rune_ice</code> (water held as a floor for a while). Mud is 04's.</li>
     <li><b>Statuses</b>, new kinds on <code>Spellbound</code>, each read at one named place: <code>wet</code>, <code>oiled</code>, <code>burning</code>, <code>chilled</code>, <code>frozen</code>, <code>marked</code>, <code>blind</code>, <code>rusted</code>, <code>hot_metal</code>, <code>cracked</code>, <code>tethered</code>, <code>silenced</code>. 05 already names "a creature carrying a burning status" as an ignition and marks it "not in version 1".</li>
@@ -309,7 +285,7 @@
   </ul>
 
   <h2 id="catalogue"><span class="num">6</span>The spell catalogue, by school</h2>
-  <p>Forty-three candidates by school: within a school by rank, then its chants and brands, and the four that need two schools last. <b>Beside every number, read today's best:</b> Emberbolt, 52 raw on one target; Firebloom, 40 raw on 9 tiles; the deepsilver masterwork great axe, 72 raw on one foe every 32 ticks. Raw numbers below are at the same best staff (power 2.88) and at the least school level that can cast the spell (§ 4, which also has what a master adds). An iron staff (1.2) gives 42% of them. "Ready" is the rank of § 5 and what the stone is fused from; § 8 has the whole chain. The fire wards are § 7's.</p>
+  <p>Forty-three candidates by school: within a school by rank, then its chants and brands. <b>Beside every number, read today's best:</b> Emberbolt, 52 raw on one target; Firebloom, 40 raw on 9 tiles; the deepsilver masterwork great axe, 72 raw on one foe every 32 ticks. Raw numbers below are at the same best staff (power 2.88) and at the least school level that can cast the spell (§ 4, which also has what a master adds). An iron staff (1.2) gives 42% of them. "Ready" is the rank of § 5 and what the stone is fused from; § 8 has the whole chain. The fire wards are § 7's.</p>
   <div class="table-wrap">
     <table class="cat">
       <thead><tr><th>Spell</th><th>The rule the game prints</th><th>Damage and area</th><th>Cast · ready</th><th>Also hits · what protects</th><th>Spec rule read or bent</th><th>Use · size</th></tr></thead>
@@ -337,36 +313,34 @@
         <tr><td><b class="name">Blacksky</b> <span class="tag p">price</span></td><td>The weather turns to storm for 6 hours.</td><td>none of its own: outdoor ground is wet, fire spreads at 20‰ where it spread at 150, lightning falls 250‰ an hour on trees and the tall, and everyone outdoors is <code>wet</code></td><td>the crew's rune to 0 · primed after the warning, wind-up 100 · III: a war circle with a keystone of 3 sky-glass</td><td>The hall's pastures and herds; our own fire spells are halved · roofs</td><td class="cite">06 § Weather transitions (a forced state, here with an end); § Effects of each state</td><td>4 · L</td></tr>
         <tr><td><b class="name">Frostbrand</b> <span class="tag">brand</span></td><td>On a blow that wounds, the struck foe is chilled; chilled already, it freezes for 60 ticks.</td><td>none of its own; on a hammer it sets up its own Shatter (§ 10): the third blow is doubled</td><td>2 rune a loosing · amethyst + 1 winter ice</td><td>No one</td><td class="cite">25 § Effects (<code>slow</code>; Stun)</td><td>5 on a hammer · M</td></tr>
         <tr><td><b class="name">Stormbrand</b> <span class="tag">brand</span> <span class="tag p">price</span></td><td>On a blow that wounds, lightning leaps from the struck foe to 2 more creatures within 1.</td><td>base 8 × the blade's power: 19 spark each, through mail and plate</td><td>3 rune a loosing · sky-glass</td><td>The nearest creatures, and a shield-mate in mail is one · an <code>earthed</code> piece on the bearer's neighbours</td><td class="cite">as Stormlash</td><td>4 · M</td></tr>
-        <tr class="grp"><td colspan="7">Stone · 7 with today's Ward · the mountain itself</td></tr>
+        <tr class="grp"><td colspan="7">Stone · 9 with today's Ward · the mountain itself</td></tr>
         <tr><td><b class="name">Mire</b> <span class="tag g">goofy</span></td><td>Rock and soil within 2 tiles turn to mud. Walkers in it move at half pace for 300 ticks.</td><td>none; the mud stays for good, and mud can be farmed</td><td>4 rune · at once · I: a load of soil</td><td>Ours wade too · fliers</td><td class="cite">04 § Mud ("Mud is what lets farm plots be placed on rock")</td><td>3 · S</td></tr>
         <tr><td><b class="name">Hammerword</b></td><td>Every creature on a line 3 wide and 4 long is thrown 3 tiles. What meets a wall is hurt; what leaves the floor falls.</td><td>base 6 → 17 blunt at a wall; a fall is 17's: 24 from two levels, 54 from three; magma is a death</td><td>7 rune · wind-up 20 · II: quartz + 1 steel bar</td><td>Ours on the line go too · size 150 and over is thrown 1, a shield on <code>hold</code> 1</td><td class="cite">17 § Wound creation (Falling; Magma); 04 § Creatures and items in fluid ("pushed by a bridge")</td><td>5 at a drop, 2 on the flat · M</td></tr>
         <tr><td><b class="name">Rockfall</b> <span class="tag g">goofy</span></td><td>Stones from a rock ceiling fall on a 3×3, on heads first, and the stones stay.</td><td>base 14 → 40 blunt, the head's weight doubled; 1 to 3 raw stones are left; under natural rock only</td><td>6 rune · wind-up 30 · II: quartz + 2 raw stone</td><td>All on the 3×3 · a helm, and padding under it</td><td class="cite">19 § Trap kinds (<code>stone_fall</code>: head weight doubled, the stone becomes an item)</td><td>4 in a tunnel · S</td></tr>
         <tr><td><b class="name">Rustword</b></td><td>Metal armour within 1 tile of the mark counts for half for 300 ticks.</td><td>none; a steel great axe on a captain's fine steel breastplate does 23 where it did 10</td><td>7 rune · wind-up 20 · II: quartz + 3 salt</td><td>Ours on the 3×3 · leather and scale do not rust; deepsilver does not</td><td class="cite">25 § Enchantments in combat (<code>armor_percent</code>, in <code>armorReduction</code>)</td><td>5 · S</td></tr>
         <tr><td><b class="name">Groundshake</b> <span class="tag p">price</span></td><td>Every walker within 3 tiles falls for 60 ticks. What two were carrying is dropped.</td><td>none; 49 tiles; a ram and a ladder are dropped; fliers are spared</td><td>18 rune and 1 stone block · wind-up 60 · III: quartz + 1 burst rune</td><td>Ours fall too; a hauler of ours with a cask of blasting oil goes up · distance; a soldier on <code>hold</code> is down for 20</td><td class="cite">18 § Siege breakers ("The ram is dropped" when one of its crew is down); 03 § Blasting, Blasting oil (a jolt)</td><td>4 · M</td></tr>
+        <tr><td><b class="name">Stonesleep</b></td><td>One creature of any size stands as stone for 200 ticks: it does nothing, and a blunt blow on it does double.</td><td>none of its own; a steel maul on a trollkin does 81 where it did 39: dead in two blows, not four</td><td>15 rune and 1 stone block · wind-up 60, one target within 8 · III: quartz + 3 obsidian</td><td>No one; an edged blow on stone does half, so the axes wait · no resist roll; the Deep's own stand for half as long</td><td class="cite">25 § Spells (Daze's <code>single</code>; <code>MENTAL_IMMUNE_SIZE</code>, which this passes by); § 10's <code>shatter</code></td><td>5 against a giant · M</td></tr>
+        <tr><td><b class="name">Hammerfall</b> <span class="tag p">price</span></td><td>A stone out of the sky on marked ground: a keg's blast to creatures, and the rock is left alone.</td><td><b>70% of every part's hit points</b> on a 3×3; knock-down in a ring of 2; no armour counts</td><td>the crew's rune to 0 and 1 burst rune · primed in 600 ticks, wind-up 100 · III: a war circle keyed to Stone and three Stone wizards, one at 14</td><td>All · nothing worn; the answer is where the ground was marked</td><td class="cite">03 § Blasting (<code>blast</code>, a new shape that moves no tile); 25 § The burst rune (each one spent raises the Deep's pressure by 10)</td><td>5 · L</td></tr>
         <tr><td><b class="name">Stonehide</b> <span class="tag">chant</span></td><td>While its chanter chants, everyone of its side within 3 has a ward of 3.</td><td>3 armour on every part; 6 against fire, frost and spark (the ward column is 2.0)</td><td>4 rune an hour while a foe is held · a quartz</td><td>Ends when the chanter falls</td><td class="cite">25 § Enchantments in combat (<code>aura</code>, <code>refreshAuras</code>); § Effects (<code>ward</code>)</td><td>4 · M</td></tr>
-        <tr class="grp"><td colspan="7">Word · 8 with today's Mend and Daze · what is said to the living</td></tr>
+        <tr class="grp"><td colspan="7">Word · 9 with today's Mend and Daze · what is said to the living</td></tr>
         <tr><td><b class="name">Quarry-rune</b> <span class="tag s">start</span></td><td>Its target is marked for 300 ticks: every blow and shot at it has +20 to hit, and shooters with no order shoot it first.</td><td>none; four marksdwarves at 8 tiles land 2.3 bolts of a volley where they landed 1.5</td><td>2 rune · at once, range 12 · I: a horn</td><td>No one · smoke hides the mark</td><td class="cite">16 § Targeting (the breaker rule); 25 § Enchantments in combat (<code>to_hit</code>)</td><td>5 · S</td></tr>
         <tr><td><b class="name">Hallshout</b> <span class="tag g">goofy</span></td><td>Every other creature within 2 of the caster is thrown a tile back and knocked down for 40 ticks.</td><td>base 4 → 12 blunt; the 5×5 around the caster</td><td>6 rune · at once: it is the way out · II: emerald + 2 horn</td><td>The caster's own guard · a shield on <code>hold</code> keeps its feet; size 150 and over is not thrown</td><td class="cite">03 § Blasting (the knock-down: <code>CreatureStunned</code>, <code>BLAST_KNOCK_TICKS</code>); 16 § Squads (stance)</td><td>4 · S</td></tr>
         <tr><td><b class="name">Sunflash</b> <span class="tag g">goofy</span></td><td>Everyone within 3 tiles who does not look through smoked glass is blind for 100 ticks.</td><td>none; 49 tiles</td><td>9 rune · wind-up 30 · II: diamond + 3 glowstone</td><td>Ours, all of them · a smoked visor on the helm (the kiln, 1 glass; −5 to its wearer's own shots)</td><td class="cite">25 § Effects; 16 § Ranged resolution</td><td>4 · M</td></tr>
         <tr><td><b class="name">Unsay</b></td><td>A caster of the foe spends no rune for 300 ticks.</td><td>none; a silenced bone-caller raises no one, and what it raised still stands</td><td>5 rune · wind-up 20, one target within 10, the resist roll · II: diamond + 1 wand taken from a hexer</td><td>No one</td><td class="cite">25 § Hexers; § Channels (<code>mayWield</code>)</td><td>4 where hexers come · S</td></tr>
+        <tr><td><b class="name">Rousing word</b></td><td>Each of the hall's own within 3 tiles who is down gets up, and feels half its pain for 200 ticks.</td><td>none; the fallen, the stunned and those fainted of pain stand; those fainted of lost blood do not</td><td>6 rune · at once · II: emerald + 1 mending draught</td><td>Ours only; a dwarf stood up on a broken leg fights badly · nothing needed</td><td class="cite">17 § Bleeding, pain, consciousness; 25 § Effects (<code>pain_half</code>, the stout draught's)</td><td>4 · S</td></tr>
         <tr><td><b class="name">The Great Stillness</b> <span class="tag p">price</span></td><td>Every foe within 3 tiles that fails its resist roll stands dazed for 100 ticks.</td><td>none; 49 tiles; the dazed do not act, which is three free swings of a great axe at each</td><td>18 rune and 1 calm draught · wind-up 60 · III: diamond + 3 horn</td><td>Foes only; the caster is <code>drained</code>, so the killing is the squad's · Willpower, a <code>calm</code> piece; size 180 and over and the Deep are immune</td><td class="cite">25 § Spells (Daze, Resist, <code>MENTAL_IMMUNE_SIZE</code>; <code>daze_resist</code>)</td><td>5 · M</td></tr>
         <tr><td><b class="name">Quickstep</b> <span class="tag">chant</span></td><td>While its chanter chants, everyone of its side within 3 is hasted by 15%.</td><td>a great axe swings every 27 ticks, not 32; the largest haste counts, so it does not add to a draught's 25</td><td>4 rune an hour · a feather</td><td>—</td><td class="cite">25 § Effects (<code>haste</code>, <code>hastedTicks</code>)</td><td>4 · S</td></tr>
-        <tr class="grp"><td colspan="7">Deep · 8 with today's Dread and Call · the dark under the hall · each great cast adds 1 to the Deep's pressure</td></tr>
+        <tr class="grp"><td colspan="7">Deep · 9 with today's Dread and Call · the dark under the hall · each great cast adds 1 to the Deep's pressure</td></tr>
         <tr><td><b class="name">Marrow-ache</b></td><td>Its target is in pain for 300 ticks.</td><td>none; a <code>pain</code> of 30 added to its wounds' own, so it faints at wounds it would have fought through</td><td>2 rune · at once, the resist roll · I: a spider's venom</td><td>No one · Willpower; the bloodless feel nothing</td><td class="cite">17 § Bleeding, pain, consciousness (a <code>pain</code> effect "adds its value to the sum"); the <code>venomed</code> row</td><td>3 · S</td></tr>
         <tr><td><b class="name">Tether</b></td><td>Up to 3 foes within 2 of each other share wounds for 200 ticks: what one takes, each of the others takes half of, through no armour.</td><td>none of its own; a 68 axe blow on one is 34 more on each of two others</td><td>8 rune · wind-up 30 · II: sapphire + 1 spider venom</td><td>Only foes are bound, but a bound foe in our fire shares that too · the resist roll; the Deep and size 180 and over are immune</td><td class="cite">25 § Spells (Resist; <code>MENTAL_IMMUNE_SIZE</code>); 16 § Melee resolution (<code>DamageDealt</code>)</td><td>5 · M</td></tr>
         <tr><td><b class="name">Lightless</b></td><td>Its target sees nothing for 200 ticks: −40 to hit, no shot and no spell. A blind captain leads no one.</td><td>none; a raid whose captain is blind breaks below 50 morale when out of a fight, not 20</td><td>6 rune · wind-up 20, one target within 8, the resist roll · II: sapphire + 1 glowstone</td><td>No one · Willpower; the Deep is immune</td><td class="cite">25 § Spells (Daze's <code>single</code>; Resist); 18 § Morale (<code>MORALE_BREAK_LEADERLESS</code>)</td><td>5 · M</td></tr>
         <tr><td><b class="name">Gravebind</b></td><td>The risen within 2 tiles fall, and nothing lying on that ground is raised for a day.</td><td>none; a bone-caller has 4 raisings, and this undoes them in one cast</td><td>6 rune · wind-up 20 · II: sapphire + 3 bone</td><td>A wisp or shade of the hall's own in the ground fades · it does not reach the lingering, whom only a slab lays</td><td class="cite">25 § Hexers (the bone-caller); § Summons (<code>risen</code>). "The hall raises no one" is kept: this lays</td><td>4 where bone-callers come · S</td></tr>
         <tr><td><b class="name">Dreadfog</b> <span class="tag p">price</span></td><td>A cloud within 3 tiles for 300 ticks. Whoever enters and does not resist runs from it.</td><td>none; no count of four, as Dread has</td><td>16 rune and 1 murky draught, the laboratory's spoiled batch · wind-up 60 · III: sapphire + 2 hollow ichor</td><td>Dwarves too, soldiers on duty included · a <code>calm</code> piece; the Deep and size 180 and over are immune</td><td class="cite">25 § Spells (Dread, Resist, <code>DREAD_MAX_TARGETS</code>); 10 § Behavior selection (Dread)</td><td>4 · M</td></tr>
+        <tr><td><b class="name">Doomsaying</b> <span class="tag p">price</span></td><td>Every foe that hears it loses heart: the raid's morale falls by 30. A raid hears it once.</td><td>none; a siege starts at 100 and breaks at 20, so this is a captain's death said aloud</td><td>20 rune and 1 hollow ichor · wind-up 80, within 12 of any foe · III: sapphire + 2 hollow ichor</td><td>Each of ours within 3 of the caster thinks <code>heard_the_doom</code>; the Deep's pressure rises by 5 · what has no morale is not moved: beasts, the risen, the Deep</td><td class="cite">18 § Morale (a captain lost costs 30)</td><td>5 · S</td></tr>
         <tr><td><b class="name">Unbowed</b> <span class="tag">chant</span></td><td>While its chanter chants, nobody of its side within 3 is put to flight.</td><td><code>flee_immune</code>: the answer to a dread hexer, and to our own Dreadfog</td><td>3 rune an hour · a sapphire</td><td>—</td><td class="cite">25 § Effects (<code>flee_immune</code>: "Only an artifact's aura gives it")</td><td>3 · S</td></tr>
-        <tr class="grp"><td colspan="7">Two schools · 4 · rank III · one caster with 12 and 8, or two casting together (§ 4)</td></tr>
-        <tr><td><b class="name">Hammerfall</b> <span class="tag r">Stone + Ember</span> <span class="tag p">price</span></td><td>A burning stone out of the sky on marked ground: a keg's blast to creatures, and the rock is left alone.</td><td><b>70% of every part's hit points</b> on a 3×3; knock-down in a ring of 2; no armour counts</td><td>the crew's rune to 0 and 1 burst rune · primed in 600 ticks, wind-up 100 · III: a war circle and three casters, Stone 12 and Ember 12 among them</td><td>All · nothing worn; the answer is where the ground was marked</td><td class="cite">03 § Blasting (<code>blast</code>, a new shape that moves no tile); 25 § The burst rune (each one spent raises the Deep's pressure by 10)</td><td>5 · L</td></tr>
-        <tr><td><b class="name">Quenching</b> <span class="tag r">Ember + Storm</span></td><td>Every piece of metal worn within 2 tiles is heated and quenched at once: it cracks, and counts for nothing for 300 ticks.</td><td>base 10 → 29 ember to each wearer on 25 tiles; then a great axe on a captain's breastplate does 35 where it did 10</td><td>16 rune and 2 winter ice · wind-up 60 · III: ruby + amethyst</td><td>Ours in the 5×5 lose their armour too · leather and scale do not crack; deepsilver does not; a fire ward saves its piece</td><td class="cite">25 § Enchantments in combat (<code>armor_percent</code>, in <code>armorReduction</code>); § 10's <code>quench_crack</code></td><td>5 against steel, 1 against leather · M</td></tr>
-        <tr><td><b class="name">Stonesleep</b> <span class="tag r">Stone + Word</span></td><td>One creature of any size stands as stone for 200 ticks: it does nothing, and a blunt blow on it does double.</td><td>none of its own; a steel maul on a trollkin does 81 where it did 39: dead in two blows, not four</td><td>15 rune and 1 stone block · wind-up 60, one target within 8 · III: quartz + diamond</td><td>No one; an edged blow on stone does half, so the axes wait · no resist roll; the Deep's own stand for half as long</td><td class="cite">25 § Spells (Daze's <code>single</code>; <code>MENTAL_IMMUNE_SIZE</code>, which this passes by); § 10's <code>shatter</code></td><td>5 against a giant · M</td></tr>
-        <tr><td><b class="name">Doomsaying</b> <span class="tag r">Word + Deep</span> <span class="tag p">price</span></td><td>Every foe that hears it loses heart: the raid's morale falls by 30. A raid hears it once.</td><td>none; a siege starts at 100 and breaks at 20, so this is a captain's death said aloud</td><td>20 rune and 1 hollow ichor · wind-up 80, within 12 of any foe · III: sapphire + diamond</td><td>Each of ours within 3 of the caster thinks <code>heard_the_doom</code>; the Deep's pressure rises by 5 · what has no morale is not moved: beasts, the risen, the Deep</td><td class="cite">18 § Morale (a captain lost costs 30)</td><td>5 · S</td></tr>
       </tbody>
     </table>
   </div>
-  <p class="cite">Glyphs, for the fourth pillar, all in CP437: a wind-up's ground is the tiles' background in its school's dim colour with <code>○</code> at its mark; runefire <code>^</code>; rime <code>·</code> on pale blue; charged water <code>*</code>; smoke and steam in 05's and 04's tints; a sleeping rune <code>▲</code>; a war circle <code>◘</code>; a standard <code>¶</code>. Graphical mode draws each by its row and falls back to these.</p>
 
   <h2 id="fire"><span class="num">7</span>Friendly fire, designed</h2>
   <p>05 says it: "the fire is not choosy." Every spell with an area hits whoever is in it, whatever its side, as Firebloom does today. The player gets tools on both ends: keeping the hall's own out of the fire, and proofing them so it can be thrown into the melee on purpose.</p>
@@ -383,7 +357,7 @@
     </table>
   </div>
 
-  <p><b>By school.</b> Ember and Storm carry nearly all of this: fire on everyone in the ground, lightning that jumps to the hall's own mail. Stone's is being thrown or shaken down beside the foe. Word speaks to foes only, but for Hallshout and Sunflash. Deep's is fear: a Dreadfog empties the hall's line as fast as the goblins'. The policy and the wind-up ground are the same for all five.</p>
+  <p><b>By school.</b> Ember and Storm carry nearly all of this: fire on everyone in the ground, lightning that jumps to the hall's own mail. Stone's is being thrown or shaken down beside the foe. Word speaks to foes only, but for Hallshout and Sunflash. Deep's is fear: a Dreadfog empties the hall's line as fast as the goblins'.</p>
 
   <h3>The same Wyrmfire, five ways</h3>
   <p>Tova Emberhand, Ember 14, a fine silver staff (power 1.716): Wyrmfire is 55 raw ember on each creature within 3 tiles. Orm Ashbrow is in it. A hit takes one part by the body's weights: torso 35, arms 24, legs 31, head 10.</p>
@@ -458,15 +432,14 @@
         <tr><td><b>1. Rare things</b></td><td>Brimstone and ember newts beside the magma; wyrmscale (a <code>wyrm_roost</code> map, or a wyrm the Deep sends); hollow ichor and deepsilver (the endgame, and the Hollow's price); spider venom; rubies and diamonds (1 and 0.5 clusters a map at wealth 2); a hexer's wand off its corpse. Two new ones: <b>winter ice</b>, cut outdoors while the water is frozen, and <b>sky-glass</b>, below.</td></tr>
         <tr><td><b>2. A fused stone</b></td><td>One job at the runeforge: the cut gem, the rare thing and 8 to 12 vials. <code>runesmithing</code> 6, about a hundred settings' practice. Under it half the fusings are spoiled and the goods are gone.</td></tr>
         <tr><td><b>3. A primer at every cast</b></td><td>Rank III only. A fire-heart is 1 blasting powder + 1 ember gland + 2 vials at the laboratory, two to a job. Powder needs a nitre bed, which ripens in 28 days. The stocks panel is the count of Wyrmfires the hall owns.</td></tr>
-        <tr><td><b>4. Skill</b></td><td>The stone's school at 10 for a great stone: 74 days and 148 glowcap at two sessions a day. At 14 for a working: 137 days and 274 glowcap. A second school to 10 is another 74 days, and it comes out of the cap (§ 4). The sanctum seats four.</td></tr>
-        <tr><td><b>5. A place</b></td><td>A storm rod under open sky; a war circle with the sky above it; marked ground. Ember within 5 tiles of magma, and Storm under open sky in rain, snow or storm, gain a quarter of their power.</td></tr>
-        <tr><td><b>6. Time</b></td><td>A circle is primed in 600 ticks, so the day of warning before a raid is when it is done. In the fight a wind-up of 20 to 100 ticks, standing still, broken by a wound.</td></tr>
-        <tr><td><b>7. Backlash</b></td><td>Rolled when a wind-up is broken, and on <code>max(20, 150 − 20 × (school − need))</code> casts in a thousand. None kills the caster or takes a limb, as the sanctum's mishaps do not.</td></tr>
-        <tr><td><b>8. A ceiling</b></td><td>Rune is the general skill's: at <code>runecraft</code> 10 six Emberbursts, at 14 three Wyrmfires, and either fills again in 50 hours. One great stone to a staff, and one lesser. A great stone <b>knows its caster</b>: it answers a new hand only after seven days carried. One working to a circle for each warning.</td></tr>
+        <tr><td><b>4. Skill</b></td><td>The stone's school at 10 for a great stone: 74 days and 148 glowcap at two sessions a day. At 14 for a working: 137 days and 274 glowcap. A wizard has one school for life (§ 4), so a second school is a second dwarf. The sanctum seats four.</td></tr>
+        <tr><td><b>5. Time</b></td><td>A circle is primed in 600 ticks, so the day of warning before a raid is when it is done. In the fight a wind-up of 20 to 100 ticks, standing still, broken by a wound.</td></tr>
+        <tr><td><b>6. Backlash</b></td><td>Rolled when a wind-up is broken, and on <code>max(20, 150 − 20 × (school − need))</code> casts in a thousand. None kills the caster or takes a limb, as the sanctum's mishaps do not.</td></tr>
+        <tr><td><b>7. A ceiling</b></td><td>Rune comes from the same skill: at 10 six Emberbursts, at 14 three Wyrmfires, and either fills again in 50 hours. One stone to a staff, so a great stone's wizard has nothing to throw at three stragglers. A great stone <b>knows its caster</b>: it answers a new hand only after seven days carried. One working to a circle for each warning.</td></tr>
       </tbody>
     </table>
   </div>
-  <p><b>Sky-glass</b> <span class="tag g">goofy</span> is the storm's stone. A <b>storm rod</b> (a new building: 1 copper bar with a cut quartz on top, outdoors) takes one lightning strike in four of a storm's. A strike turns the quartz: <span class="line">Lightning struck the storm rod. The quartz in it is sky-glass now.</span> A storm hour strikes 250 times in a thousand (06), so a rod wants about sixteen storm hours. A <code>thunderhead</code> region makes it twice as fast. A <code>serene_vale</code> has no storms and no storm magic, unless a caravan sells the glass.</p>
+  <p><b>Sky-glass</b> <span class="tag g">goofy</span> is the storm's stone. A <b>storm rod</b> (a new building: 1 copper bar with a cut quartz on top, outdoors) takes one lightning strike in four of a storm's. A strike turns the quartz: <span class="line">Lightning struck the storm rod. The quartz in it is sky-glass now.</span> A storm hour strikes 250 times in a thousand (06), so a rod wants about sixteen storm hours.</p>
   <p><b>Backlash</b>, by weight: <code>fizzle</code> 45 (the rune is spent and nothing comes); the school's own 25 (Ember: scorched hands, a light burn already clean; Storm: soaked and chilled for 200 ticks; Stone: knocked flat for 40; Word: tongue-tied, no cast for 300; Deep: the Deep's pressure rises by 2); <code>staggered</code> 15 (down for 40 ticks); <code>went_wide</code> 12, an alert (the spell lands 1 or 2 tiles off its mark, and its new ground is drawn for the last 20 ticks); <code>stone_dark</code> 3, an alert (the stone casts nothing for seven days). <span class="line">Tova's wyrmfire went wide.</span></p>
 
   <h3>Two chains beside a steel great axe</h3>
@@ -476,11 +449,10 @@
       <tbody>
         <tr><td><b>Steel great axe</b></td><td>dig 2 iron ore and 3 flux stone → burn 6 charcoal → smelt twice (150 each) → make 3 steel (200 each) → forge (300)</td><td class="n">5</td><td class="n">1,200 ticks: 1 dwarf-day, about 2 with the charcoal</td><td>2 ore, 3 flux stone, 6 fuel</td><td>the steel study</td><td>any soldier; Proficient after about 84 days of drill</td></tr>
         <tr><td><b>Wyrmfire</b> (III)</td><td>dig to the magma → dig a ruby and 5 brimstone, cut the ruby → hunt 7 ember newts and strip them → grow 28 glowcap, distil 14 vials → ripen nitre, grind powder → fuse the stone (400) → shoe the staff (300) → make 2 fire-hearts (200) → school a caster to Ember 14 → wind up 80 ticks</td><td class="n">10</td><td class="n">about 3,300 ticks: 3 dwarf-days, and 68 dwarf-days at the rune circle</td><td>1 ruby, 7 glands, 5 brimstone, 302 glowcap, 1 log, 1 bar, nitre and charcoal; a heart a cast after</td><td>the magma level; the newts; 28 days of nitre; 137 days of study</td><td>one caster at Ember 14: three casts if it has the hearts, then 50 hours</td></tr>
-        <tr><td><b>Hammerfall</b> (III, two schools, a circle)</td><td>school three casters, Stone 12 and Ember 12 among them → build a war circle under the sky (9 stone blocks, 3 vials, 1 burst rune) → inscribe a burst rune for each working (stone block + rough glowstone, 200) → mark kill-ground → <i>on the warning</i>, prime for 600 ticks → wind up 100 ticks</td><td class="n">6</td><td class="n">about 1,250 ticks to build; 1.5 dwarf-days of the crew for each working; 140 at the circle</td><td>9 blocks, 3 vials, 570 glowcap; a glowstone a working</td><td>about 280 caster-days of study; the warning; the Deep, which each burst rune stirs by 10</td><td>the crew: one working a warning, on ground marked beforehand</td></tr>
+        <tr><td><b>Hammerfall</b> (III, a circle)</td><td>school three Stone wizards, one to 14 → build a war circle under the sky (9 stone blocks, 3 vials, 1 burst rune) → inscribe a burst rune for each working (stone block + rough glowstone, 200) → mark kill-ground → <i>on the warning</i>, prime for 600 ticks → wind up 100 ticks</td><td class="n">6</td><td class="n">about 1,250 ticks to build; 1.5 dwarf-days of the crew for each working; 142 at the circle</td><td>9 blocks, 3 vials, 570 glowcap; a glowstone a working</td><td>285 caster-days of study; the warning; the Deep, which each burst rune stirs by 10</td><td>the crew: one working a warning, on ground marked beforehand</td></tr>
       </tbody>
     </table>
   </div>
-  <p>The bench work is the same order as an axe's. What makes a great spell dear is the dwarf: twenty to seventy times an axe's dwarf-days go into the caster, and the goods come from the bottom of the map or out of the sky.</p>
 
   <h2 id="hybrid"><span class="num">9</span>The warrior-wizard</h2>
   <div class="table-wrap">
@@ -494,7 +466,7 @@
       </tbody>
     </table>
   </div>
-  <p><b>Schools and the hybrids.</b> A brand, a chant and a runespear's stone each have a school, and the bearer needs it at 5, 8 and 10. That makes the runeblade the dabbler's craft and the chanter a soldier's second career. Every school but Storm has a chant; Storm has two brands in its place. A sworn pair's caster keeps its own school, and its soldier needs none.</p>
+  <p><b>One school each.</b> A hybrid is a wizard of one school who also fights. Its brand, chant or runespear stone is of its school and asks that skill at 5, 8 or 10. Brands are Ember's and Storm's; chants are Ember's, Stone's, Word's and Deep's; a runespear takes any stone. A sworn pair may be two schools in two dwarves: an Ember wizard with Forge-heat sworn to a Storm runeblade with a Frostbrand is Quench-crack at every blow.</p>
   <p><b>What changes for a caster in armour.</b> Today each worn piece of metal mail or plate takes 20% off rune regen, to a floor of 20%, and never touches the maximum (25 § Rune of one's own). I would keep that rule whole. It already says what a hybrid is: a soldier with a full pool who spends it in one fight and waits ten days. The Runeblade lives inside it. The Iron-singer buys its way out piece by piece with <code>runebound</code>, at the cost of each piece's stone.</p>
 
   <h2 id="combos"><span class="num">10</span>Steel plus rune: reactions</h2>
@@ -536,7 +508,7 @@
  { id: charged,      on: wet | mud | water, by: spark, gives: charged 200 }</pre></div>
   </div>
   <p>The two in amber are why order matters: a caster who throws fire at the frozen frees them, and rain puts out a Tallow-and-torch. Casters read the table: one with frost holds while its squad's fire is winding up on the same ground, and says so.</p>
-  <p><b>By school.</b> Inside one school: Tallow-and-torch (Ember), Stormgrip and Ice-lock (Storm). Across two: Quench-crack, Wet shields and Steam-screen (Ember with Storm), and a Thunderpool laid on a Mire (Storm with Stone). With steel alone: Shatter, The Anvil, The Long Step, Called volley, Headless. So a one-school master works her own school's reaction in two casts, a two-school caster carries both halves of a cross reaction on one staff, and two specialists do it fastest. <code>thaw</code> is Ember undoing Storm.</p>
+  <p><b>Who it takes.</b> A wizard carries one stone, so no wizard works a reaction alone. A wizard with steel or the place: Shatter, The Anvil, The Long Step, Called volley, Headless, Fire-walk, Keg-shot, Wound-tether; Ice-lock and Steam-screen at water; Stormgrip in rain or at a moat; Tallow-and-torch with fire-tipped bolts. Two wizards of one school: Stormgrip on dry ground (Drench, then Stormlash), Tallow-and-torch without archers. Two wizards of two schools: Quench-crack and Wet shields (Ember with Storm), a Thunderpool laid on a Mire (Storm with Stone). <code>thaw</code> is the price of mixing: Ember undoes Storm on the same ground.</p>
 
   <h3>Three forces of twelve against the same siege</h3>
   <p>The siege is the measured one: 42 goblins at schedule peril 2 and renown 60. The first row is measured (balance.md § Combat pace). <b>The other two are paper</b>, and guard rail G3 is the run that replaces them.</p>
@@ -552,7 +524,7 @@
   </div>
 
   <h2 id="options"><span class="num">11</span>Five frames</h2>
-  <p>Five ways to build the same catalogue. Schools and the two kinds of skill (§ 3, § 4) sit under all five. The first pass had a sixth, the war-college, where spells were learned forms: school skills gave its good half to every frame, and it is gone. The frames differ in where the strength lives and where the cost is paid.</p>
+  <p>Five ways to build the same catalogue. Schools, one to a wizard (§ 3, § 4), sit under all five. The first pass had a sixth, the war-college, where spells were learned forms: school skills gave its good half to every frame, and it is gone. The frames differ in where the strength lives and where the cost is paid.</p>
   <div class="table-wrap">
     <table>
       <thead><tr><th>Frame</th><th>Pitch</th><th>Rules</th><th>Numbers</th><th>The player sees and sets</th><th>What can go wrong</th></tr></thead>
@@ -574,22 +546,19 @@
         <tr><td>Giant fiery explosions</td><td><b>yes</b></td><td><b>yes</b></td><td>no</td><td>yes, one a siege</td><td>no</td></tr>
         <tr><td>Friendly fire as play</td><td><b>the whole of § 7</b></td><td>§ 7, and broken flasks</td><td>the chains only</td><td>the marked ground only</td><td>brands on flankers</td></tr>
         <tr><td>Where "harder" is paid</td><td>rare goods, fusing, skill, wind-up</td><td>goods at every cast</td><td>two casters and the right weapons</td><td>three casters, a place, the warning</td><td>the weapon's one stone</td></tr>
-        <tr><td>Catalogue rows it carries</td><td class="n">35</td><td class="n">35</td><td class="n">about 21</td><td class="n">3</td><td class="n">8</td></tr>
-        <tr><td>What a school is in it</td><td>who may bear the stone, and how well</td><td>who may break the flask; skill matters least here</td><td>the two halves of a reaction: its best fit</td><td>what a crew must hold between them</td><td>the school of a brand or a standard</td></tr>
-        <tr><td>Hybrid</td><td>added by F</td><td>a soldier could throw a flask</td><td>Shatter needs the hammer</td><td>none</td><td><b>all four</b></td></tr>
+        <tr><td>What a school is in it</td><td>who may bear the stone, and how well</td><td>who may break the flask; skill matters least here</td><td>the two halves of a reaction: its best fit</td><td>the circle's one school, and its crew's</td><td>the school of a brand or a standard</td></tr>
         <tr><td>Other spec lines bent</td><td>05's underground fire, by a ground state of 25's own</td><td>"only a dwarf's own rune"</td><td>none</td><td>06's forced weather</td><td>the regen penalty, by <code>runebound</code></td></tr>
-        <tr><td>Size</td><td>M, in steps</td><td>M</td><td>M–L</td><td>L</td><td>M</td></tr>
       </tbody>
     </table>
   </div>
 
   <h2 id="rec"><span class="num">13</span>Recommendation and phasing</h2>
-  <p><b>A as the spine, on five schools; C's table inside it; F's two best hybrids on top; one working from E.</b> A is the only frame that gives the first request whole: stronger, harder to make, and with friendly fire that the player plans around. Schools cost it little: a column, five skill rows and a cap. C's reactions are what make a second school worth its price. B is a fair second choice if the owner wants strength paid per cast; I keep its idea only as rank III's primer.</p>
+  <p><b>A as the spine, on five schools; C's table inside it; F's two best hybrids on top; one working from E.</b> A is the only frame that gives the first request whole: stronger, harder to make, and with friendly fire that the player plans around. Schools cost it little: a column, and five skill rows that take over from the one there is. C's reactions are what make a second wizard, of another school, worth training. B is a fair second choice if the owner wants strength paid per cast; I keep its idea only as rank III's primer.</p>
   <ol class="steps">
-    <li><b>Schools, and Ember whole.</b> The <code>school</code> column on today's ten spells and 27 enchantments; five skill rows, the cap, study that follows the staff, the bent; power, wind-up and backlash by school level; the second stone on a staff. Then fire and the rules that make it safe: the <code>rank</code>, <code>size</code>, <code>windup</code> and <code>leaves</code> columns; the wind-up ground, closed and drawn; <code>SetFirePolicy</code> and kill-ground; the never-sever rule; fire wards counting against burning ground. Spells: Emberburst, Wyrmfire, Emberwall, and one lesser spell each for two more schools, Drench (Storm) and Quarry-rune (Word). Kit: <code>newtward</code>, the ash-quilt. The spec lines of § 16. <b>Worth having alone:</b> today's casters get a craft to grow in, the owner's first example is complete, and Firebloom's walk-in is fixed on the way. <span class="tag">M–L</span></li>
-    <li><b>Storm, and the reactions.</b> <code>spark</code>, sky-glass and the storm rod; Hoarfall, Winter's Breath, Rimefield, Stormlash, Thunderpool; Ember's Forge-heat and Pitchfall; the <code>reactions</code> table; <code>earthed</code> and <code>fur_lined</code>; Quenching, the first double working, and the joint casting. <span class="tag">M–L</span></li>
+    <li><b>Schools, and Ember whole.</b> The <code>school</code> column on today's ten spells and 27 enchantments; five skill rows, with <code>runecraft</code> retired into them; a school chosen at the first session, the bent, keystones; power, wind-up and backlash by skill. Then fire and the rules that make it safe: the <code>rank</code>, <code>size</code>, <code>windup</code> and <code>leaves</code> columns; the wind-up ground, closed and drawn; <code>SetFirePolicy</code> and kill-ground; the never-sever rule; fire wards counting against burning ground. Spells: Emberburst, Wyrmfire, Emberwall, and one lesser spell each for two more schools, so that a second wizard is worth having: Drench (Storm) and Quarry-rune (Word). Kit: <code>newtward</code>, the ash-quilt. The spec lines of § 16. <b>Worth having alone:</b> today's casters get a craft to grow in, the owner's first example is complete, and Firebloom's walk-in is fixed on the way. <span class="tag">M–L</span></li>
+    <li><b>Storm, and the reactions.</b> <code>spark</code>, sky-glass and the storm rod; Hoarfall, Winter's Breath, Rimefield, Stormlash, Thunderpool; Ember's Forge-heat and Pitchfall; the <code>reactions</code> table; <code>earthed</code> and <code>fur_lined</code>. <span class="tag">M–L</span></li>
     <li><b>The hybrids, and Stone.</b> Brands and the runeblade; the standard and the five chants; the sworn pair. Hammerword, Rustword, Groundshake, Stonesleep. The Iron-singer last, if wanted. <span class="tag">M</span></li>
-    <li><b>Word, Deep, the circle and the other side.</b> The Great Stillness, Lightless, Tether, Gravebind, Dreadfog, Doomsaying; the war circle with Hammerfall; the goblins' answer by school (§ 14). The rest of the catalogue as rows, by taste. <span class="tag">L</span></li>
+    <li><b>Word, Deep, the circle and the other side.</b> The Great Stillness, Rousing word, Lightless, Tether, Gravebind, Dreadfog, Doomsaying; the war circle with Hammerfall; the goblins' answer by school (§ 14). The rest of the catalogue as rows, by taste. <span class="tag">L</span></li>
   </ol>
 
   <h2 id="foe"><span class="num">14</span>The other side</h2>
@@ -597,33 +566,31 @@
     <table>
       <thead><tr><th>What raids and sieges do</th><th>Rule</th><th>For a hall that uses great spells</th><th>For a hall that never does</th></tr></thead>
       <tbody>
-        <tr><td>Stay as they are</td><td>Nothing changes.</td><td>The gate court becomes a furnace and sieges stop mattering by year 4.</td><td>Unchanged.</td></tr>
         <tr><td><b>Their casters have schools</b></td><td>A label on what exists: the frost hexer is Storm, the dread hexer and the bone-caller are Deep. The warning names the school.</td><td>The hall has its day of warning to hand out the right kit: <code>rimeward</code> against Storm, <code>calm</code> against Deep.</td><td>The same words in the warning. No number moves.</td></tr>
         <tr><td><b>Scale by what the hall made</b></td><td>No new rule. Renown already counts portable wealth (18), and a great stone on a silver staff is a costly thing.</td><td>Larger parties, as for any rich hall.</td><td>Unchanged.</td></tr>
         <tr><td><b>The goblins answer in the hall's school</b></td><td>Once the hall has loosed three great spells at goblins, a raid may bring one great hexer in a hexer's place, <b>of the school the hall has used most</b>. Ember: an ash-hexer, Emberburst from an iron wand (15 raw on a 5×5, wind-up 40, four casts). Storm: a storm-hexer, Stormlash (11 spark, then 8 and 6, which the hall's mail does not stop). Stone, Word or Deep: a hexer with Unsay, for the hall's best caster. From the second such raid, captains wear the ward against that school.</td><td>The same friendly-fire rules, turned round: its ground is drawn, the hall's own walk out of it, and the goblins' own burn in it too. The school the hall fights in is the school it meets, so the kit it made against its own fire is the kit it needs.</td><td><b>Never sees one.</b> The gate is the hall's own casts, so 25 § What no runecraft means holds and no new "deliberate move" is added.</td></tr>
       </tbody>
     </table>
   </div>
-  <p><b>Suggested: the three in bold.</b> The warning line, a day ahead as every raid's is: <span class="line">The goblins have heard of the fire. An ash-hexer comes with them: Ember.</span> 15 raw on a dwarf in steel is a light or serious burn and never a death (a helmed head takes 7 of its 30), and the wind-up ground is closed to the hall like any other, so an idle hall loses nobody to it. The forgiving-fortress test is G9.</p>
+  <p><b>Suggested: all three.</b> The warning line, a day ahead as every raid's is: <span class="line">The goblins have heard of the fire. An ash-hexer comes with them: Ember.</span> 15 raw on a dwarf in steel is a light or serious burn and never a death (a helmed head takes 7 of its 30), and the wind-up ground is closed to the hall like any other, so an idle hall loses nobody to it.</p>
 
   <h2 id="steer"><span class="num">15</span>How the player steers it</h2>
-  <p>The player never picks a target or a moment. Everything below is set before the fight, or is one of 16's existing orders.</p>
+  <p>The player never picks a target or a moment.</p>
   <div class="table-wrap">
     <table>
       <thead><tr><th>The player sets</th><th>With</th><th>The caster then decides, by a rule it can print</th></tr></thead>
       <tbody>
-        <tr><td>What each apprentice studies</td><td><code>SetStudy</code>; by default, the school of its staff (§ 4)</td><td>Nothing: it studies, and says when it is at the cap.</td></tr>
-        <tr><td>The stones on each staff (one great, one lesser), the brand on each blade, one standard a squad</td><td>the runeforge's orders; the kit look, which hands a staff only to a dwarf with its school</td><td>Which spell: the great stone when its ground holds enough foes and the policy allows, otherwise the lesser.</td></tr>
+        <tr><td>Each wizard's one school</td><td><code>SetSchool</code>, once, at its first session; the panel offers its bent (§ 4)</td><td>Nothing. It is of that school for life, unless forsaken.</td></tr>
+        <tr><td>The stone on each staff, the brand on each blade, one standard a squad</td><td>the runeforge's orders; the kit look, which hands a stone only to a wizard of its school</td><td>Which spell: the one its stone is.</td></tr>
         <tr><td>The squad's fire policy and its proofing</td><td><code>SetFirePolicy</code>; <code>proof</code> in <code>SetSquadEquipment</code></td><td>Whether a ground with one of ours in it may be called.</td></tr>
         <tr><td>Kill-ground</td><td>a zone, painted like any other</td><td>Where a caster under <code>ground</code> and a circle may strike.</td></tr>
         <tr><td>How many foes are worth a great cast</td><td><code>minFoes</code> on the squad: 1 to 8, default 3 for rank II and 5 for rank III</td><td>The ground within reach that holds the most foes and passes the policy. Fewer than <code>minFoes</code>: it holds.</td></tr>
         <tr><td>When</td><td><code>cast when</code> (§ 7); the cast stance (§ 9)</td><td>The first tick its rule is met and it is not on cooldown.</td></tr>
-        <tr><td>Where the line stands</td><td>station, <code>hold</code>, a kill order (16)</td><td>A kill order's target is the centre of its next cast if the policy allows.</td></tr>
         <tr><td>A circle's working</td><td><code>LooseWorking { circleId }</code>, offered only while primed, as a lever is pulled</td><td>Nothing: the ground was marked beforehand.</td></tr>
       </tbody>
     </table>
   </div>
-  <p>Every cast not made has a reason in the caster's inspector, from a fixed list: <span class="line">Holds wyrmfire: 2 foes in reach, wants 5.</span> <span class="line">Holds wyrmfire: Orm Ashbrow stands in it.</span> <span class="line">Holds hoarfall: Tova's fire is winding up there.</span> <span class="line">Holds wyrmfire: the powder store is within 2 tiles.</span> <span class="line">No fire-hearts.</span> <span class="line">Drained.</span> <span class="line">Staff dark: no Storm.</span></p>
+  <p>Every cast not made has a reason in the caster's inspector, from a fixed list: <span class="line">Holds wyrmfire: 2 foes in reach, wants 5.</span> <span class="line">Holds wyrmfire: Orm Ashbrow stands in it.</span> <span class="line">Holds hoarfall: Tova's fire is winding up there.</span> <span class="line">Holds wyrmfire: the powder store is within 2 tiles.</span> <span class="line">No fire-hearts.</span> <span class="line">Drained.</span> <span class="line">Staff dark: not her school.</span></p>
 
   <h2 id="lines"><span class="num">16</span>Spec lines</h2>
   <h3>"Magic trails steel": the five places, and new wording</h3>
@@ -650,9 +617,8 @@
         <tr><td>"Only a dwarf's own rune is ever spent on a spell." (25 § Concepts)</td><td>Kept in A, C, E and F: a primer is spent beside the rune, not in its place. Bent by B.</td></tr>
         <tr><td>"A staff is a stone on a stick: the stone is the spell, the dwarf is the fuel." (25, the hint)</td><td>Bent a little in every frame: the stone is still the spell, but the dwarf is more than fuel now. Its school level scales what the stone does.</td></tr>
         <tr><td>"It is not a weapon system: the fire is not choosy." · "Fire never burns underground except on wooden constructions and items." (05 § Fire)</td><td>The second half of the first is this page's rule. The first half already reads oddly beside <code>blaze</code>; suggested: "Fire is not choosy, whoever lit it." The second is kept: runefire is a ground state of 25's with its own timer, deals 05's damage and spreads nowhere; above ground on grass or timber it lights a real fire.</td></tr>
-        <tr><td>"The stone set in a channel fixes its spell" (weapons-and-armor.md § Spells) · "One per item, permanent." (25 § Setting stones)</td><td>The first is bent in every frame: a staff takes a second, lesser stone, and each stone still fixes its spell. The second is kept: it speaks of settings in weapons and armour.</td></tr>
-        <tr><td>"No skill rust." (10 § Rules)</td><td>Kept. Spreading is priced by a cap, not by decay. A school falls only when the player lets it go.</td></tr>
-        <tr><td>The <code>runecraft</code> row of <code>skills</code>; a channel's weapon skill is <code>runecraft</code> (25 § Channels, Training)</td><td>The row stays. Five rows are added (<code>ember</code>, <code>storm</code>, <code>stone</code>, <code>word</code>, <code>deep</code>), hidden at embark and from immigrants as <code>runecraft</code> is. A channel's weapon skill becomes its stone's school.</td></tr>
+        <tr><td>"The stone set in a channel fixes its spell" (weapons-and-armor.md § Spells) · "One per item, permanent." (25 § Setting stones)</td><td>Both kept. One stone to a staff, as today.</td></tr>
+        <tr><td>The <code>runecraft</code> row of <code>skills</code>; a channel's weapon skill is <code>runecraft</code> (25 § Channels, Training)</td><td>The row is retired: it stays in the table so nothing is renumbered, hidden and never trained. Five rows are added (<code>ember</code>, <code>storm</code>, <code>stone</code>, <code>word</code>, <code>deep</code>), hidden at embark and from immigrants as <code>runecraft</code> is. On load a caster's level and xp move into its school. The pool, the sanctum's mishap and a channel's weapon skill read the school.</td></tr>
       </tbody>
     </table>
   </div>
@@ -673,7 +639,7 @@
         <tr><td>G9</td><td>The other side stays forgiving.</td><td>Raids with an ash-hexer against an idle hall with doors shut: dwarves dead of its fire 0 in 24.</td></tr>
         <tr><td>G10</td><td>Backlash never kills or maims.</td><td>10,000 rolled: worst outcome a light burn.</td></tr>
         <tr><td>G11</td><td>Both display modes.</td><td>Each ground state, the wind-up ground and each new status has a glyph and colour row and a graphical fallback; the ASCII gallery shows all.</td></tr>
-        <tr><td>G12</td><td>One school is the usual choice, and two is a real one.</td><td>In its school a master at 20 out-damages a 14 + 11 caster by 15 to 25% a rune. The 14 + 11 caster alone lands a cross-school reaction the master cannot. Both hold in the arena.</td></tr>
+        <tr><td>G12</td><td>A mixed three and a deep three are both worth having.</td><td>Three wizards of three schools land two cross-school reactions a fight that three of one school cannot. Three of one school crew a circle and need one kit. Against the same sieges neither hall beats the other by more than a fifth.</td></tr>
         <tr><td>G13</td><td>No school is thin.</td><td>Each has at least 2 lesser spells on common stones, 3 great stones and 1 working of its own. The content check counts them.</td></tr>
         <tr><td>G14</td><td>A built hall loses nothing.</td><td>An old save with casters loads, and each casts what it cast before from the staff in its hands, at no less than before.</td></tr>
       </tbody>
@@ -682,22 +648,21 @@
 
   <h2 id="sisters"><span class="num">18</span>The sister designs</h2>
   <ul>
-    <li><b>Artifacts and inspiration</b> (<code>2026-12-23-artifacts-and-inspiration-detailed.html</code>). Its check "Wild on the best staff, 65 against 72, so trails steel holds" goes with the line. <b>Twin-voiced</b> now means two <i>great</i> stones on one staff, since a lesser second stone is everyone's: of two schools it is a reaction in one hand, and its bearer needs both. <b>Blood-fed</b> can come in with step 1. A new trait to offer, <b>School-sworn</b> (2 points): its bearer counts three levels higher in one named school, over the cap. <b>Deep well</b> is the general skill's: one more great cast. <b>Far-speaking</b> should reach a chant's radius.</li>
-    <li><b>The unquiet dead</b> (<code>2026-12-23-the-unquiet-dead-detailed.html</code>). Deep is the school that touches the dead, and in the hall's hands it only lays. Gravebind fells what a bone-caller raised and bars that ground for a day. Raise stays a row only a hostile may wield. Nothing here reaches the lingering: they are bodiless and only a slab lays them. Fire still matters to it: a body "eaten, burned or blown up" has its state lost, so a hall that burns the gate court leaves a bone-caller less to raise, and a dwarf burned to nothing lingers.</li>
-    <li><b>More monsters</b> (<code>2026-12-24-more-monsters.html</code>). The raiders' name follows it: goblins. A great beast gets two columns, the school it is weak to and the school it is proof against: the rime wyrm shrugs off Storm's frost and takes half again from Ember; a salamander the reverse. The beast's warning names both, so the hall can re-stone a staff before it comes. Stonesleep is the giant's answer: size 180 and over ignores Word and frost, and does not ignore it.</li>
+    <li><b>Artifacts and inspiration</b> (<code>2026-12-23-artifacts-and-inspiration-detailed.html</code>). Its check "Wild on the best staff, 65 against 72, so trails steel holds" goes with the line. <b>Twin-voiced</b> is now the only way to carry two stones: both of its bearer's school, so one wizard can work its own school's reaction. <b>Blood-fed</b> can come in with step 1. A new trait to offer, <b>School-sworn</b> (2 points): the staff is of one named school and its bearer counts three levels higher in it. <b>Far-speaking</b> should reach a chant's radius.</li>
+    <li><b>The unquiet dead</b> (<code>2026-12-23-the-unquiet-dead-detailed.html</code>). Deep is the school that touches the dead, and in the hall's hands it only lays. Gravebind fells what a bone-caller raised and bars that ground for a day. Raise stays a row only a hostile may wield. Nothing here reaches the lingering: only a slab lays them. A burned body has its state lost, so a hall that burns the gate court leaves a bone-caller less to raise, and a dwarf burned to nothing lingers.</li>
+    <li><b>More monsters</b> (<code>2026-12-24-more-monsters.html</code>). The raiders' name follows it: goblins. A great beast gets two columns, the school it is weak to and the school it is proof against: the rime wyrm shrugs off Storm's frost and takes half again from Ember; a salamander the reverse. The beast's warning names both. Stonesleep is the giant's answer: size 180 and over ignores Word and frost, and does not ignore it.</li>
   </ul>
 
   <h2 id="questions"><span class="num">19</span>Questions for the owner</h2>
   <ol class="questions">
-    <li><b>Which cut of schools?</b> <span class="rec">By where the power comes from: Ember, Storm, Stone, Word, Deep.</span></li>
-    <li><b>Split Storm into Frost and Lightning?</b> <span class="rec">No. Apart they are five spells each. Together, a school with two damage types and two wards is its character.</span></li>
-    <li><b>The price of a second school?</b> <span class="rec">The cap: school levels add up to <code>runecraft</code> + 5. A school can be let go, slowly.</span></li>
-    <li><b>Does school level scale today's spells?</b> <span class="rec">Yes, 2% a level over the need. The best Emberbolt at Ember 20 equals the best axe's raw.</span></li>
-    <li><b>May two casters cast a double working together?</b> <span class="rec">Yes. It is what lets a hall of specialists reach all four.</span></li>
-    <li><b>A second stone on a staff?</b> <span class="rec">Yes, a lesser one. Without it a second school has nowhere to go.</span></li>
-    <li><b>Who picks a dwarf's school?</b> <span class="rec">Its staff, unless the player orders otherwise. The bent is a nudge the player can read.</span></li>
+    <li><b>One magic skill, or a general one beside the school's?</b> <span class="rec">One: the school's. The other answer keeps <code>runecraft</code> for the pool and its return and lets the school decide the spells; it costs a second number that always equals the first.</span></li>
+    <li><b>May a wizard ever change school?</b> <span class="rec">Only by forsaking it and starting from nothing. The other answer is never.</span></li>
+    <li><b>When is the school chosen, and by whom?</b> <span class="rec">At the first session, by the player, with the dwarf's bent offered. The other answer is by its first staff.</span></li>
+    <li><b>Is a circle's crew one school?</b> <span class="rec">Yes, the circle's. It is what three wizards of one school can do that a mixed three cannot.</span></li>
+    <li><b>A second stone of the same school on a staff?</b> <span class="rec">No. One stone is the spec's rule and keeps a wizard readable. Twin-voiced stays the artifact that breaks it.</span></li>
     <li><b>Keystones in the sanctum?</b> <span class="rec">Yes: cheap, and it makes the map choose the schools. Drop it first if it plays as a chore.</span></li>
-    <li><b>How strong?</b> <span class="rec">One caster with a great stone at its need is worth about four soldiers against a crowd, and a rank III cast on a packed siege is worth a powder keg. G3 and G4 hold it there.</span></li>
+    <li><b>Does skill scale today's spells?</b> <span class="rec">Yes, 2% a level over the need. The best Emberbolt at Ember 20 equals the best axe's raw.</span></li>
+    <li><b>How strong?</b> <span class="rec">One wizard with a great stone at its need is worth about four soldiers against a crowd, and a rank III cast on a packed siege is worth a powder keg. G3 and G4 hold it there.</span></li>
     <li><b>Default fire policy?</b> <span class="rec"><code>clear</code>: never on the hall's own. Burning them is a choice the player makes once, with a count of who is not proofed.</span></li>
     <li><b>May an area spell take a limb?</b> <span class="rec">No, for every creature. A head or torso can still be a death.</span></li>
     <li><b>A third rune damage type?</b> <span class="rec">Yes, <code>spark</code>, with its own <code>shock</code> wound. It is what makes Storm a school and metal armour a choice.</span></li>

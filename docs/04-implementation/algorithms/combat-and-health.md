@@ -111,7 +111,7 @@ for id in union(wounded, admittedPatients) (ascending, once each):
   if bleed > 0: B.blood -= bleed else B.blood = min(B.maxBlood, B.blood + BLOOD_REGEN_PER_TICK) unless infected
   B.pain = Σ w.pain * (100 - wil(id)/2)/100 (+10 if any infected)
   wasConscious = B.conscious
-  B.conscious = B.pain < PAIN_UNCONSCIOUS and B.blood >= B.maxBlood * BLOOD_UNCONSCIOUS_PERCENT/100
+  B.conscious = (B.pain < PAIN_UNCONSCIOUS or greatBeast(id)) and B.blood >= B.maxBlood * BLOOD_UNCONSCIOUS_PERCENT/100
   if wasConscious != B.conscious: emit CreatureUnconscious / CreatureConscious
   if B.blood < B.maxBlood * BLOOD_DEATH_PERCENT/100: die(id, 'bled_out', lastAttacker[id]); continue
   for w in wounds: if healing blocked (fracture not splinted → rate 25%; infected → 0; wasting while starving → 0): rate accordingly

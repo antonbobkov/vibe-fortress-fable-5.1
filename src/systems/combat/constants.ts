@@ -69,6 +69,11 @@ export const CHARGE_REST_TICKS = 150;
 /** The charge: longer than this on one tile and the run is broken (*unmeasured*). */
 export const CHARGE_STOP_TICKS = 30;
 
+/** § Squads, giving ground: the most steps from its post at which a soldier on hold looks for a tile out of the foe's line (*unmeasured*). */
+export const COVER_STEPS = 10;
+/** Giving ground: a squad goes back once its foe has had no line of fire to its posts for this long (*unmeasured*). */
+export const COVER_RETURN_TICKS = 300;
+
 /** A creature under a `flee` effect walks to a tile this far from the effect's source (25 § Effects). */
 export const FLEE_EFFECT_TILES = 12;
 /** `16`: Added to a kit score for each trait point of an artifact the kit look may take. */

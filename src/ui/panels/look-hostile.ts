@@ -9,13 +9,13 @@
  * linked: the view of one is not drawn at all (24 § Inspection).
  */
 
-import { C } from '@core/components';
+import { C, type Party } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import type { ThreatsReader } from '@systems/threats';
 import { creatureNameOf } from '../creature-name';
-import { carriedArtifacts, partyCountWords, partyDoingWords, partyWords } from '../raid-lines';
+import { beastMinds, carriedArtifacts, partyCountWords, partyDoingWords, partyWords } from '../raid-lines';
 import type { Strings } from '../strings';
 import type { Span } from './look-links';
 
@@ -54,6 +54,14 @@ function creatureSpan(ctx: HostileContext, id: EntityId): Span[] {
   return [{ text: creatureNameOf(ctx.readers, ctx.registry, id), target: { kind: 'creature', id } }];
 }
 
+/** What one that is let be does to people: nothing, or it goes for whoever comes near, or for the one dwarf it wants. */
+function quietWords(ctx: HostileContext, party: Party | undefined): string {
+  const { strings, readers } = ctx;
+  const beast = party?.beast;
+  if (beast?.marked !== undefined && readers.entities.alive(beast.marked)) return strings.get('ui.look.hostile.marked', { name: readers.entities.get(beast.marked, C.Creature)?.name ?? '' });
+  return strings.get(beast !== undefined && beastMinds(ctx.registry, beast.species) ? 'ui.look.hostile.minds' : 'ui.look.hostile.quiet');
+}
+
 /**
  * The rows of a hostile's sections, in the inspector list's order; none for a creature that is not
  * hostile, or that the map hides.
@@ -82,7 +90,7 @@ export function hostileFields(ctx: HostileContext, id: EntityId): HostileField[]
     row('leader', creatureSpan(ctx, party.leaderId));
   }
   // 18 § Great beasts: one let be is no foe yet.
-  const state = [strings.get(hostile.quiet === true ? 'ui.look.hostile.quiet' : 'ui.look.hostile.hostile')];
+  const state = [hostile.quiet === true ? quietWords(ctx, party) : strings.get('ui.look.hostile.hostile')];
   if (hostile.breakingDoorId !== 0) state.push(strings.get('ui.look.hostile.door'));
   const carries = party !== undefined && party.loot.some((item) => (readers.entities.get(item, C.Item)?.carriedBy ?? party.animalCarriers?.[item] ?? 0) === id);
   if (carries) state.push(strings.get('ui.look.hostile.loot'));

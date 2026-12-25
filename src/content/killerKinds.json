@@ -170,7 +170,8 @@
     "test": {
       "species": [
         "magma_wyrm",
-        "hoard_drake"
+        "hoard_drake",
+        "rime_wyrm"
       ]
     },
     "phrase": "wyrms and drakes",

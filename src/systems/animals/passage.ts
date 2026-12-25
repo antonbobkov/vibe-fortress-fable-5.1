@@ -26,7 +26,7 @@ const OPPOSITE: Readonly<Record<Edge, Edge>> = { n: 's', s: 'n', e: 'w', w: 'e' 
 export interface PassageDue { readonly species: number; readonly day: number; readonly from: Edge }
 
 /** The later species of the region that come in passage, in any season, ascending. */
-function passers(host: SpawnHost): number[] {
+export function passers(host: SpawnHost): number[] {
   return host.facts.withHook('passage').filter((s) => host.hasFauna?.(s) !== false &&
     host.facts.row(s)?.biomes?.some((b) => b.biome === host.biome && b.weight > 0) === true);
 }

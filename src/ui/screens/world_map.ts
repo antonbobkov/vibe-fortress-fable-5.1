@@ -25,13 +25,16 @@ import { WORLD_RIVER_KEY, WORLD_RUIN_KEY, worldBiomeKey, worldHomeKey } from '@r
 import type { RoostCount } from '@systems/terrain/generate/roost-survey';
 import { localMapSpec, SIGNATURE_LIKELY, siteFrostbite, siteLacks, siteSummary, type LocalMapSpec, type SiteSummary } from '@systems/embark';
 import { CIVS, hasLandRoute, matchesFilter, type RegionFilter, type RegionRecord, type WorldMap } from '@systems/worldgen';
-import { FRONT_WIDE_COLS, FRONT_WIDE_ROWS, SITE_LABEL_COLS, SITE_LIST_NAMES, SITE_SURVEY_REST_MS, START_SITE_EASY_BIOMES, START_SITE_HARD_BIOMES, START_SITE_REACH_DIVISOR } from '../constants';
+import { COMES_LABEL_COLS, FRONT_WIDE_COLS, FRONT_WIDE_ROWS, SITE_LABEL_COLS, SITE_LIST_NAMES, SITE_SURVEY_REST_MS, START_SITE_EASY_BIOMES, START_SITE_HARD_BIOMES, START_SITE_REACH_DIVISOR } from '../constants';
+import { beastAimText, beastName, regionBeasts } from '../beast-lines';
 import type { KeyContext, Keymap } from '../keymap';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { bar, button, label, list, separator, type ListState } from '../widgets';
 import { chainText, listText, wrapHang, wrapText } from '../messages';
+import { creatureIcon, drawIcon } from '../panels/building';
+import { firstRaidYear } from '../raid-lines';
 import { sortByWords } from '../words-order';
 
 /** The season words of `ui.season.<word>`, spring … winter. */
@@ -92,7 +95,7 @@ type TriState = 'any' | 'yes' | 'no';
 export type PanelTone = 'key' | 'text' | 'dim' | 'alert';
 
 /** One line of the region panel: words in a tone, or a rating with its bar. */
-export type PanelLine = { readonly text: string; readonly fg: PanelTone } | { readonly rating: string; readonly value: number };
+export type PanelLine = { readonly text: string; readonly fg: PanelTone; /** The species whose picture stands in the line's first cell. */ readonly icon?: string } | { readonly rating: string; readonly value: number };
 
 /** A row of the filter panel; `range` marks a rating bound, stepped by its `[-]` and `[+]`. */
 export interface FilterRow {
@@ -412,7 +415,6 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     const s = this.strings;
     const material = (id: string): string => this.materialNames.get(id) ?? id;
     const plant = (id: string): string => this.plantNames.get(id) ?? id;
-    const creature = (id: string): string => this.creatureNames.get(id) ?? id;
     const count = (c: { estimate: number; species: readonly string[] } | null): string =>
       c === null ? s.get('ui.site.none') : s.get('ui.site.count', { n: c.estimate.toLocaleString('en-US'), species: this.listOf(c.species.map(plant)) });
 
@@ -439,11 +441,6 @@ export class WorldMapScreen implements Screen, ScreenPictures {
 
     const ores = site.ores.length > 0 ? s.get('ui.site.ores_value', { ores: this.listOf(site.ores.map(material)) }) : s.get('ui.site.ores_none');
     const c = site.climate;
-    const wild = site.wildlife;
-    const wildlife = [
-      wild.dangerous.length > 0 ? s.get('ui.site.dangerous', { list: this.listOf(wild.dangerous.map(creature)) }) : s.get('ui.site.harmless'),
-      ...(wild.other.length > 0 ? [s.get('ui.site.also', { list: this.listOf(wild.other.map(creature)) })] : []),
-    ];
     return [
       [s.get('ui.site.soil'), soil],
       [s.get('ui.site.trees'), count(site.trees)],
@@ -459,13 +456,55 @@ export class WorldMapScreen implements Screen, ScreenPictures {
             ? s.get('ui.site.frostbite_later', { season: s.get(`ui.season.${SEASON_WORDS[c.frostbite.season] ?? 'winter'}`).toLowerCase(), c: c.frostbite.nightC })
             : ''),
       ],
-      [s.get('ui.site.wildlife'), wildlife.join('; ')],
       ...(this.host.roosts === undefined ? [] : [[s.get('ui.site.bats'), this.batsText()] as [string, string]]),
     ];
   }
 
   /**
-   * The summary's two rows after Wildlife (`02` § What a site has and lacks): "This site has:" and
+   * "Who comes here" and "Neighbours" (menus-and-world.md § World map): who raids and from when, each great
+   * beast the region can send and what it is after, the animals, what is below; then the three peoples who trade.
+   * A quiet region says in one sentence that nobody comes in arms, and not where the goblins would.
+   */
+  private comers(r: RegionRecord, site: SiteSummary, width: number): PanelLine[] {
+    const s = this.strings;
+    const { registry } = this;
+    const out: PanelLine[] = [];
+    const row = (name: string, value: string): void => {
+      for (const t of wrapHang(`${name.padEnd(COMES_LABEL_COLS - 1)} ${value}`, width, COMES_LABEL_COLS)) out.push({ text: t, fg: 'text' });
+    };
+    const list = (ids: readonly string[]): string => (ids.length === 0 ? s.get('ui.site.none') : ids.map((id) => this.creatureNames.get(id) ?? id).join(', '));
+    // Each people comes over the spec's edge for it: its nearest edge, or the nearest land edge when that is sea (02).
+    const { civEdges } = this.siteOf(r);
+    const way = (civ: Civ): string => s.get(hasLandRoute(this.world.size, r.civDistance[civ]) ? 'ui.worldmap.civ' : 'ui.worldmap.civ_no_route',
+      { n: r.civDistance[civ], edge: s.get(`ui.edge_short.${civEdges[civ]}`) });
+    out.push({ text: '', fg: 'text' }, { text: s.get('ui.site.comes'), fg: 'key' });
+    const raids = firstRaidYear(registry, r.peril, r.traits);
+    if (raids === null) for (const t of wrapHang(s.get('ui.site.quiet'), width, 0)) out.push({ text: t, fg: 'text' });
+    else {
+      row(s.get('ui.site.goblins'), s.get('ui.site.goblins_value', { where: way('gloam'), raids: s.get(raids <= 2 ? `ui.site.raids.${raids}` : 'ui.site.raids.later', { n: raids }) }));
+      const beasts = regionBeasts(registry, r);
+      if (beasts.length === 0) row(s.get('ui.site.beasts'), s.get('ui.site.none'));
+      else out.push({ text: s.get('ui.site.beasts'), fg: 'text' });
+      for (const id of beasts) {
+        const words = `  ${beastName(registry, id).padEnd(COMES_LABEL_COLS - 3)} ${beastAimText(s, registry, id)}`;
+        wrapHang(words, width, COMES_LABEL_COLS).forEach((t, k) => out.push({ text: t, fg: 'text', ...(k === 0 ? { icon: id } : {}) }));
+      }
+    }
+    const wild = site.wildlife;
+    row(s.get('ui.site.dangerous'), list(wild.dangerous));
+    row(s.get('ui.site.others'), list(wild.other));
+    if (wild.passing.length > 0) {
+      row(s.get('ui.site.passing'), wild.passing.map((p) => s.get('ui.site.passing_one', { species: this.creatureNames.get(p.species) ?? p.species,
+        seasons: listText(s, p.seasons.map((q) => s.get(`ui.season.${SEASON_WORDS[q] ?? 'spring'}`).toLowerCase()), 'and') })).join('; '));
+    }
+    row(s.get('ui.site.below'), s.get('ui.site.below_unknown'));
+    out.push({ text: '', fg: 'text' }, { text: s.get('ui.site.neighbours'), fg: 'key' });
+    for (const civ of CIVS as readonly Civ[]) if (civ !== 'gloam') row(capitalize(this.civNames.get(civ) ?? civ), way(civ));
+    return out;
+  }
+
+  /**
+   * The summary's two rows after the last subject (`02` § What a site has and lacks): "This site has:" and
    * "Scarce here (dear from caravans):", the lacks, each its goods in table order, a good the map
    * gets only by a roll "likely".
    */
@@ -485,7 +524,7 @@ export class WorldMapScreen implements Screen, ScreenPictures {
   /**
    * The region panel's lines, in words (`01` § Player-facing behavior; menus-and-world.md § World
    * map): the name and biome, the missing essentials in the alert colour, the site summary, the
-   * ratings and traits, and each civilization's distance.
+   * ratings and traits, who comes here and who lives near.
    */
   panelLines(width: number): PanelLine[] {
     const s = this.strings;
@@ -522,7 +561,7 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     out.push({ text: '', fg: 'text' });
     out.push({ rating: 'ui.worldmap.wealth', value: r.wealth });
     out.push({ rating: 'ui.worldmap.peril', value: r.peril });
-    for (const t of wrapText(s.get(r.peril === 0 ? 'ui.worldmap.peril_note_quiet' : 'ui.worldmap.peril_note'), width, 5)) text(t, 'dim');
+    for (const t of wrapText(s.get(firstRaidYear(this.registry, r.peril, r.traits) === null ? 'ui.worldmap.peril_note_quiet' : 'ui.worldmap.peril_note'), width, 5)) text(t, 'dim');
     out.push({ rating: 'ui.worldmap.temper', value: r.temper });
     for (const t of wrapText(s.get('ui.worldmap.temper_note'), width, 3)) text(t, 'dim');
     // Each trait on its own line, and under it what the trait does.
@@ -533,19 +572,7 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     }
     // A fortress that ended here, by its legend record: the site is remembered, not rebuilt (T-672).
     for (const ruin of this.host.ruins?.(r.id) ?? []) for (const t of wrapHang(s.get('ui.worldmap.ruins', ruin), width, 2)) text(t, 'dim');
-    out.push({ text: '', fg: 'text' });
-    // Each civilization arrives over the spec's edge for it: its nearest edge, or the nearest land edge when that is sea (02).
-    const civEdges = this.siteOf(r).civEdges;
-    for (const civ of CIVS as readonly Civ[]) {
-      const params = {
-        civ: capitalize(this.civNames.get(civ) ?? civ),
-        n: r.civDistance[civ],
-        edge: s.get(`ui.edge_short.${civEdges[civ]}`),
-      };
-      // A civilization no land route reaches still sends its caravans and raiders in from that edge (18, 20).
-      if (hasLandRoute(this.world.size, r.civDistance[civ])) text(s.get('ui.worldmap.civ', params));
-      else for (const t of wrapHang(s.get('ui.worldmap.civ_no_route', params), width, 2)) text(t);
-    }
+    out.push(...this.comers(r, site, width));
     return out;
   }
 
@@ -585,6 +612,7 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     const s = this.strings;
     const t = surface.theme;
     const tone: Record<PanelTone, typeof t.text> = { key: t.key, text: t.text, dim: t.dim, alert: t.alert };
+    const creatures = this.registry.table('creatures');
     const lines = this.panelLines(Math.max(1, panel.cols - 2));
     const height = this.regionHeight(panel, lines.length);
     this.regionScroll = Math.max(0, Math.min(Math.max(0, lines.length - height), this.regionScroll));
@@ -597,6 +625,9 @@ export class WorldMapScreen implements Screen, ScreenPictures {
         label(surface, panel.col + 9 + RATING_BAR_CELLS + 1, row, String(l.value), { fg: t.value });
       } else {
         label(surface, panel.col + 1, row, l.text, { fg: tone[l.fg], width: panel.cols - 2 });
+        const icon = l.icon === undefined || !creatures.has(l.icon) ? null : creatureIcon(this.registry, creatures.index(l.icon));
+        if (icon !== null && surface.mode === 'graphics') drawIcon(surface, panel.col + 1, row, icon);
+        else if (icon !== null) surface.put(panel.col + 1, row, surface.glyphs.index(icon.glyph), surface.color(icon.fg), surface.theme.black);
       }
     });
     // The text scrolls (PageUp, PageDown, the wheel); arrows at the right edge say there is more.

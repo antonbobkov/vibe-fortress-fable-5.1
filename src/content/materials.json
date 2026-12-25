@@ -936,6 +936,19 @@
     "burnTicks": 0
   },
   {
+    "id": "heartwood",
+    "name": "heartwood",
+    "class": "bone",
+    "value": 80,
+    "density": 100,
+    "hardness": 100,
+    "color": "hide_brown",
+    "meltsAtC": 300,
+    "burnable": false,
+    "burnTicks": 0,
+    "sharpness": 500
+  },
+  {
     "id": "hematite",
     "name": "hematite",
     "class": "ore",
@@ -995,6 +1008,19 @@
     "density": 120,
     "hardness": 100,
     "color": "horn_gray",
+    "meltsAtC": 300,
+    "burnable": false,
+    "burnTicks": 0,
+    "sharpness": 500
+  },
+  {
+    "id": "hound_pelt",
+    "name": "black pelt",
+    "class": "bone",
+    "value": 400,
+    "density": 100,
+    "hardness": 100,
+    "color": "peat_black",
     "meltsAtC": 300,
     "burnable": false,
     "burnTicks": 0,
@@ -1574,6 +1600,32 @@
     "burnTicks": 0
   },
   {
+    "id": "rime_heart",
+    "name": "rime heart",
+    "class": "bone",
+    "value": 500,
+    "density": 100,
+    "hardness": 100,
+    "color": "frost_blue",
+    "meltsAtC": 300,
+    "burnable": false,
+    "burnTicks": 0,
+    "sharpness": 500
+  },
+  {
+    "id": "roc_feather",
+    "name": "roc feather",
+    "class": "bone",
+    "value": 60,
+    "density": 100,
+    "hardness": 100,
+    "color": "eagle_brown",
+    "meltsAtC": 300,
+    "burnable": false,
+    "burnTicks": 0,
+    "sharpness": 500
+  },
+  {
     "id": "rootwine",
     "name": "rootwine",
     "class": "liquid",
@@ -1989,6 +2041,19 @@
     "burnable": true,
     "burnTicks": 300,
     "sharpness": 400
+  },
+  {
+    "id": "troll_heartstone",
+    "name": "troll heartstone",
+    "class": "bone",
+    "value": 400,
+    "density": 100,
+    "hardness": 100,
+    "color": "pebble_gray",
+    "meltsAtC": 300,
+    "burnable": false,
+    "burnTicks": 0,
+    "sharpness": 500
   },
   {
     "id": "wardstone",

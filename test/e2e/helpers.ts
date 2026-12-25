@@ -44,7 +44,7 @@ export async function generateWorld(page: Page, seed: string, path = '/'): Promi
   await page.keyboard.type(seed);
   await page.keyboard.press('Enter');
   await page.keyboard.press('g');
-  await expect.poll(() => textOf(page), { timeout: 30_000 }).toContain('Stage: names');
+  await expect.poll(() => textOf(page), { timeout: 30_000 }).toContain('Stage: fauna');
   await page.keyboard.press('Enter');
   await expect.poll(() => screenOf(page)).toBe('world_map');
 }

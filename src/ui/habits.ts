@@ -54,7 +54,9 @@ export function habitParams(env: MessageEnv, e: Readonly<Record<string, unknown>
     const row = registry.table<ItemRowLike>('items').byId(e['itemType']) ?? registry.table<ItemRowLike>('buildings').byId(e['itemType']) ?? { id: e['itemType'], name: e['itemType'] };
     const material = registry.table<{ id: string; name: string }>('materials').byId(String(e['material']))?.name ?? '';
     const words = materialItemName(material.toLowerCase(), { ...row, name: row.name.toLowerCase() }, n);
-    out['thing'] = n === 1 ? withArticle(strings, words) : `${n} ${words}`;
+    // "bones", which has no other plural, takes no article.
+    const many = row.plural === undefined && row.name.endsWith('s');
+    out['thing'] = n === 1 ? (many ? words : withArticle(strings, words)) : `${n} ${words}`;
   }
   if (e['loose'] !== undefined) out['barrels'] = Math.max(1, Math.ceil((Number(e['loose']) || 0) / BARREL_UNITS));
   return out;

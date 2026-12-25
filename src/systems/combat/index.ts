@@ -19,6 +19,7 @@ import {
 import type { Alert, EntityId, TileIndex } from '@core/types';
 import { speciesHas } from '@core/species-flags';
 import type { BuildingsReader } from '@systems/buildings';
+import { moverOf } from '@systems/dwarves/shut-away';
 import type { ItemsReader } from '@systems/items';
 import {
   COMBAT_CADENCE,
@@ -51,7 +52,7 @@ import {
 import type { CombatStateV1 } from './state';
 import type { JobsReader } from '@systems/jobs/reader';
 import { TargetManager } from './targets';
-import { threatScan } from './threats';
+import { strikeTile, threatScan } from './threats';
 import { clearLineTile, kitingTile } from './kiting';
 import { artifactFetched, bearerRefusal, borneBy, fetchedFor, putsDown, setBearer } from './bearer';
 import { bearerWorth } from './bearer-worth';
@@ -214,6 +215,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     // § Bearing an artifact, Fetched first: the job is over when its item is in hand (`ArtifactGained`), so nothing is left to complete.
     ctx.register.jobProducer({ id: 'combat', produce: () => {} });
     ctx.register.announcement('ArtifactTakenUp', { severity: 'note', stringKey: 'announce.artifact.taken_up' });
+    // § Squads, giving ground (T-1593): the post is left, for a while.
+    ctx.register.announcement('SquadGaveGround', { severity: 'alert', stringKey: 'announce.squad_gave_ground' });
     // A blow is a note of the Combat tab; the fortress's engagement line is the alert (16 § Combat log).
     ctx.register.announcement('AttackResolved', {
       severity: 'note',
@@ -765,7 +768,9 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
             continue;
           }
 
-          const outcome = ctx.world.services.movement?.walkTo(id, tileT, 'combat', ctx);
+          // § Targeting: what no door lets in comes up beside one who stands in a doorway.
+          const stand = creatureA?.faction === 'fortress' ? tileT : strikeTile(ctx.readers, entities, id, tileA, tileT, moverOf(ctx, id).mover);
+          const outcome = ctx.world.services.movement?.walkTo(id, stand < 0 ? tileT : stand, 'combat', ctx);
           if (outcome === 'unreachable') {
             if (!this.targets.unreachableSince.has(id)) this.targets.unreachableSince.set(id, tick);
           } else if (outcome === 'arrived' || (outcome === 'moving' && ctx.world.services.movement?.tileOf(id) !== tileA)) {

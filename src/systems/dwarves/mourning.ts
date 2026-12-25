@@ -103,6 +103,15 @@ export class Mourning {
   }
 
   private callToWake(ctx: TickContext, id: EntityId, name: string): boolean {
+    return this.callAway(ctx, id, (next) => this.activities.startHallErrand(ctx, id, next, undefined, name));
+  }
+
+  /** § The midwinter feast: calls a dwarf a wake would call; whether it set out. */
+  call(ctx: TickContext, id: EntityId, dwarves: DwarvesReader, start: (next: Brain) => boolean): boolean {
+    return this.mayMourn(ctx, id, dwarves) && this.callAway(ctx, id, start);
+  }
+
+  private callAway(ctx: TickContext, id: EntityId, start: (next: Brain) => boolean): boolean {
     const entities = ctx.world.entities;
     const brain = entities.get(id, C.Brain);
     if (brain === undefined || !this.activities.canStartHallErrand(ctx, id)) return false;
@@ -110,7 +119,7 @@ export class Mourning {
     if ((entities.get(id, C.Worker)?.jobId ?? 0) !== 0) ctx.jobs.interrupt(id, true);
     ctx.world.services.movement?.stopWalking(id);
     const next = { ...(entities.get(id, C.Brain) ?? brain) };
-    const set = this.activities.startHallErrand(ctx, id, next, undefined, name);
+    const set = start(next);
     entities.add(id, C.Brain, next);
     return set;
   }

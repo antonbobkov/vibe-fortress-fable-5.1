@@ -15,7 +15,8 @@ import { MATERIALS_CADENCE } from '@systems/materials/constants';
 import type { PlantsReader } from '@systems/plants/reader';
 import { chebyshevDist, hearthGoalTarget, isAtEdge, positionOf, retreatMember } from './ai';
 import { inOpen, type Beast } from './beast-aims';
-import { BEAST_BURN_SIDE, BEAST_BURN_TICKS, BEAST_HOP_TILES, BEAST_LEG_TILES, BEAST_PERCH_RADIUS, BEAST_POWDER_RADIUS } from './constants';
+import { greatBeastRow } from './beast-schedule';
+import { BEAST_BURN_SIDE, BEAST_BURN_TICKS, BEAST_DIVE_LEVELS, BEAST_DIVE_REST_TICKS, BEAST_HOP_TILES, BEAST_LEG_TILES, BEAST_PERCH_RADIUS, BEAST_POWDER_RADIUS } from './constants';
 import { breakable, burns, wetWeather } from './wreck';
 
 /** Whether a creature is of the class that flies (22 § Flight). */
@@ -150,6 +151,39 @@ export function landingTile(b: Beast, target: TileIndex, range: number, clear: r
     }
   }
   return best;
+}
+
+/** One that dives has landed a blow: it lifts at once, and hangs over the place out of every blade's reach, not out of a bolt's (22 § Line of sight, the sky). */
+export function beastDived(ctx: TickContext, id: EntityId): void {
+  const H = ctx.world.entities.get(id, C.Hostile);
+  const visit = H === undefined ? undefined : ctx.world.entities.get(H.partyId, C.Party)?.beast;
+  if (visit === undefined || greatBeastRow(ctx.registry, visit.species)?.manner?.includes('dives') !== true) return;
+  const { map } = ctx.world;
+  const { x, y, z } = map.unpack(positionOf(id, ctx));
+  let tile = -1;
+  for (let up = 1; up <= BEAST_DIVE_LEVELS && z + up < map.d; up += 1) {
+    const t = map.index(x, y, z + up);
+    if (!ctx.readers.pathing.passable(t, 'flier', { openSky: true })) break;
+    tile = t;
+  }
+  if (tile < 0) return;
+  visit.up = { tile, until: ctx.tick + BEAST_DIVE_REST_TICKS };
+  delete visit.landing;
+  delete visit.closeSince;
+  ctx.world.services.combat?.clearTarget(id);
+}
+
+/** It hangs in the air after a blow; false once it comes down again. */
+export function hanging(b: Beast): boolean {
+  const { ctx, visit, pos, H } = b;
+  if (visit.up === undefined) return false;
+  if (ctx.tick >= visit.up.until) {
+    delete visit.up;
+    return false;
+  }
+  H.behaviorState = 'attack';
+  if (pos !== visit.up.tile) goTo(b, visit.up.tile);
+  return true;
 }
 
 // ---------- what it burns ----------

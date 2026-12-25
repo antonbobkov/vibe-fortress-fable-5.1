@@ -68,13 +68,13 @@ describe('T-332 screens: what each outside screen says', () => {
     // T-801: the Ores row ends with where and how deep deepsilver lies, two rows more.
     expect(panel.slice(16, 19).join(' ')).toMatch(/^deepsilver likely, beside the Sea of Fire \(about \d+ levels down\)$/);
     expect(panel[19]).toMatch(/^Climate {2}warm, about \d+°C; summer$/);
-    expect(panel[21]).toMatch(/^Wildlife dangerous: /);
-    // T-550: what the site has and lacks, after Wildlife; the lacks as scarce (T-1244); the soil goods first (T-599), the shore's sand among them.
-    expect(panel.slice(24, 28).map((line) => line.replace(/ +▼$/, ''))).toEqual(['This site has: clay, sand, wood,', 'honey, nettle fiber, copper,', 'gems.', 'Scarce here (dear from caravans):']);
-    // The ratings, the trait and the neighbours are below the fold of this 32-row window: the panel scrolls.
-    expect(panel[27]).toMatch(/▼$/);
-    expect(panel[28]).toBe('[f] filter  [?] legend');
-    expect(panel[29]).toBe('[Enter] Embark here');
+    // T-1570: the animals are under Who comes here, below the fold.
+    // T-550: what the site has and lacks, after Bats; the lacks as scarce (T-1244); the soil goods first (T-599), the shore's sand among them.
+    expect(panel.slice(21, 25).map((line) => line.replace(/ +▼$/, ''))).toEqual(['This site has: clay, sand, wood,', 'honey, nettle fiber, copper,', 'gems.', 'Scarce here (dear from caravans):']);
+    // Some ratings, the trait, who comes and the neighbours are below the fold of this 32-row window: the panel scrolls.
+    expect(panel[26]).toMatch(/▼$/);
+    expect(panel[27]).toBe('[f] filter  [?] legend');
+    expect(panel[28]).toBe('[Enter] Embark here');
   });
 
   it('the Dwarves tab lists the seven dwarves with the cursor on the first, and details that dwarf: name, age, attributes, traits and skills', () => {
@@ -103,7 +103,8 @@ describe('T-332 screens: what each outside screen says', () => {
 
   it('the Supplies tab lists the items with price and count, shows the cost of each chosen line, and gives the hint', () => {
     // T-1496: All opens first, each line with its group, and Chosen ends the bar.
-    const r = rows('embark_supplies');
+    // T-1583: the scrollbar at the window's edge is not a line's own.
+    const r = rows('embark_supplies').map((row) => row.replace(/ +[█│▲▼░]$/, ''));
     expect(r[2]).toMatch(/^\/filter: \[ _+ \] +All │ Tools │ Food │ Drink │ Seeds │ Materials │ Furniture │ Chosen$/);
     expect(r[3]).toMatch(/^► Iron anvil +270 ☼ +\[-\] +0 \[\+\] +Tools$/);
     const chosen = r.slice(3, 23).filter((row) => row.includes('='));

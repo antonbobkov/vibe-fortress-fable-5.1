@@ -19,6 +19,7 @@ import type { ItemsReader } from '@systems/items/reader';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { CANDLE_SPOT_BONUS } from '@systems/buildings/constants';
 import type { CombatReader } from '@systems/combat/reader';
+import { strikeTile } from '@systems/combat/threats';
 import { wornSpotRadius } from '@systems/magic/enchant';
 import { RISEN_ROLE } from '@systems/magic/raise';
 import {
@@ -311,7 +312,6 @@ export function findCombatTarget(
   const mx = map.xOf(pos);
   const my = map.yOf(pos);
   const mz = map.zOf(pos);
-  const movementClass = ctx.world.entities.get(m, C.Motion)?.movementClass ?? 'walker';
 
   let bestSoldier: EntityId = 0;
   let bestSoldierDist = Infinity;
@@ -330,7 +330,7 @@ export function findCombatTarget(
 
     if (!pathing.lineOfSight(pos, target.tile)) continue;
 
-    if (requireReachable && !pathing.reachable(pos, target.tile, movementClass)) continue;
+    if (requireReachable && strikeTile(ctx.readers, ctx.world.entities, m, pos, target.tile) < 0) continue;
 
     if (target.soldier && dist < bestSoldierDist) {
       bestSoldier = target.id;
@@ -353,7 +353,7 @@ export function findCombatTarget(
   if (current !== 0 && ctx.world.entities.alive(current) && p !== undefined &&
       ctx.world.entities.get(current, C.Creature)?.faction === 'fortress' &&
       Math.abs(p.z - mz) <= 2 && Math.max(Math.abs(p.x - mx), Math.abs(p.y - my)) <= PERCEPTION_RADIUS &&
-      (!requireReachable || pathing.reachable(pos, map.index(p.x, p.y, p.z), movementClass))) return current;
+      (!requireReachable || strikeTile(ctx.readers, ctx.world.entities, m, pos, map.index(p.x, p.y, p.z)) >= 0)) return current;
   return 0;
 }
 
@@ -1222,6 +1222,23 @@ export function springAmbush(partyId: EntityId, P: Party, ctx: TickContext): voi
 }
 
 /**
+ * 18 § Caravans: a member of a party struck by one of a caravan, its guard, strikes back, and the band it wrecks
+ * with beside it, while they have no quarrel with the fortress in hand. 16 ends it when either falls or is out of sight.
+ */
+export function strikeBackAtTrader(ctx: TickContext, struck: EntityId, by: EntityId): void {
+  const { entities, services } = ctx.world;
+  const partyId = entities.get(struck, C.Hostile)?.partyId ?? 0;
+  const P = partyId === 0 ? undefined : entities.get(partyId, C.Party);
+  if (P === undefined || P.state === 'retreat' || P.state === 'gone' || P.purpose === 'beast' || P.purpose === 'thief') return;
+  if (entities.get(by, C.Creature)?.faction.startsWith('trader:') !== true) return;
+  for (const m of P.wreck?.bands.find((band) => band.crew.includes(struck))?.crew ?? [struck]) {
+    const H = entities.get(m, C.Hostile);
+    if (H === undefined || !entities.alive(m) || H.role === ENGINE_ROLE || H.nerveLost === true || (services.combat?.targetOf(m) ?? 0) !== 0) continue;
+    services.combat?.setTarget(m, by);
+  }
+}
+
+/**
  * 18 § Engage: a member keeps the target it holds while that one is no farther than the nearest
  * (and, for an archer, while it is a soldier or the nearest is not). Retargeting on a tie, between
  * two creatures on two tiles, restarted the member's path every think and it never moved.
@@ -1238,7 +1255,7 @@ function keepHeldTarget(m: EntityId, pos: TileIndex, found: EntityId, isArcher: 
   if (Math.abs(map.zOf(heldPos) - map.zOf(pos)) > 2 || distance(heldPos) > PERCEPTION_RADIUS || distance(heldPos) > distance(foundPos)) return found;
   if (isArcher && entities.has(found, C.Soldier) && !entities.has(held, C.Soldier)) return found;
   if (!ctx.readers.pathing.lineOfSight(pos, heldPos)) return found;
-  if (requireReachable && !ctx.readers.pathing.reachable(pos, heldPos, entities.get(m, C.Motion)?.movementClass ?? 'walker')) return found;
+  if (requireReachable && strikeTile(ctx.readers, entities, m, pos, heldPos) < 0) return found;
   return held;
 }
 
@@ -1420,7 +1437,7 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
       H.behaviorState = 'attack';
       if (P && P.stalled !== true && (P.state === 'approach' || (P.state === 'loiter' && !allowUnreachable))) {
         const targetPos = positionOf(target, ctx);
-        if (targetPos >= 0 && ctx.readers.pathing.reachable(pos, targetPos, entities.get(m, C.Motion)?.movementClass ?? 'walker')) {
+        if (targetPos >= 0 && strikeTile(ctx.readers, entities, m, pos, targetPos) >= 0) {
           P.state = 'engage';
           P.stateSince = ctx.tick;
         }

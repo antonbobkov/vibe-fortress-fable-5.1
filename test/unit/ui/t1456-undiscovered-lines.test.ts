@@ -57,6 +57,6 @@ describe('T-1456 no line for a death or a miasma on an undiscovered tile', () =>
     expect(log.announce({ type: 'MiasmaSpread', tiles: [tile] } as GameEvent, w.readers, w.tick)).toBeNull();
     // Spread onto a discovered tile too: the line tells of the miasma, not of the hidden rot.
     const line = log.announce({ type: 'MiasmaSpread', tiles: [tile, w.index(13, 12, Z)] } as GameEvent, w.readers, w.tick + 1);
-    expect(line?.line.text).toBe('Miasma spreads.');
+    expect(line?.line.text).toBe('Miasma has come to the open.');
   });
 });

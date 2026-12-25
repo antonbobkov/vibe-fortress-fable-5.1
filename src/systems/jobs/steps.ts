@@ -74,6 +74,13 @@ export function chooseStand(board: JobBoard, job: Job, workerId: EntityId): Tile
   if (reached.length === 0) return -1;
   const stands = board.finishingStands(job, workerId) ?? reached;
   if (typeof kept === 'number' && stands.includes(kept)) return kept;
+  const best = nearestStand(board, workerId, stands);
+  job.data['standTile'] = best;
+  return best;
+}
+
+/** The nearest of some stands to the worker, by estimated distance, ties by tile index. */
+function nearestStand(board: JobBoard, workerId: EntityId, stands: readonly TileIndex[]): TileIndex {
   const map = board.world.map;
   const from = map.unpack(board.workerTile(workerId));
   let best = stands[0] as TileIndex;
@@ -86,7 +93,6 @@ export function chooseStand(board: JobBoard, job: Job, workerId: EntityId): Tile
       bestD = d;
     }
   }
-  job.data['standTile'] = best;
   return best;
 }
 
@@ -225,6 +231,14 @@ export function stepWorker(board: JobBoard, workerId: EntityId, ctx: TickContext
             if (ctx.tick - since >= wait.ticks) {
               delete job.data['completeWaitSince'];
               board.unclaim(job, wait.reason, null);
+            }
+          } else if (producer.waitsOff?.(job, board.workerTile(workerId)) === true) {
+            const free = (t: TileIndex): boolean => producer.waitsOff?.(job, t) !== true;
+            const near = board.reachableStands(job, workerId).filter(free);
+            const off = near.length === 0 ? near : board.finishingStands(job, workerId)?.filter(free) ?? near;
+            if (off.length > 0) {
+              job.data['standTile'] = nearestStand(board, workerId, off);
+              job.state = 'travelling';
             }
           }
           return;

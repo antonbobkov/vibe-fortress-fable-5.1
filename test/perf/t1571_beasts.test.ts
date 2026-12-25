@@ -1,25 +1,36 @@
 /**
- * T-1571: the hoard drake and the iron boar measured (18 § Great beasts). Observation only; not part of `npm test`.
+ * T-1571, T-1581: the hoard drake, the iron boar and the hill giant measured (18 § Great beasts). Observation only; not part of `npm test`.
  *
  *  - `doors`: a hall of thirty behind a shut door, its goods, goats, workshop and field left out, nobody striking,
  *    `T1571_N` (24) visits: what is lost, and that nobody is hurt;
  *  - `open`: the same with the door open and the dwarves about their work, nobody striking: who comes too near;
  *  - `squad`: one squad (`T1571_SQUADS`, of `wild-squad-arena.ts`) sent to kill it as it comes, the door open.
  *
- * The dead are counted a day after it has gone, with no medic.
+ * The dead are counted a day after it has gone, with no medic. `T1571_ROWS` tries other numbers, armor and flee, several
+ * to a beast: `hill_giant:9:60,hill_giant:12:67` runs the giant twice; without it each beast is as its row says.
  *
- *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t1571_beasts.test.ts -f perf_env="T1571=doors,open,squad T1571_BEASTS=hoard_drake,iron_boar"
+ *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t1571_beasts.test.ts -f perf_env="T1571=doors,open,squad T1571_BEASTS=hoard_drake,iron_boar,hill_giant"
  */
-import { describe, it } from 'vitest';
+import { afterAll, describe, it, vi } from 'vitest';
 import { appendFileSync, mkdirSync } from 'node:fs';
+import type * as Loader from '@content/loader';
+import creatures from '@content/creatures.json';
+import type { Registry } from '@core/registry';
 import { C, type BeastTook } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { EntityId } from '@core/types';
 import { beastComes, beastHall, YARD, Z } from '../scenarios/beast-arena';
 import { fieldSquad, type ArenaSquad } from '../scenarios/wild-squad-arena';
 
+const tried = vi.hoisted((): { registry: unknown } => ({ registry: null }));
+vi.mock('@content/loader', async (original) => {
+  const loader = await original<typeof Loader>();
+  return { ...loader, contentRegistry: (): Registry => (tried.registry as Registry | null) ?? loader.contentRegistry() };
+});
+
 const KINDS = (process.env['T1571'] ?? '').split(',');
-const BEASTS = (process.env['T1571_BEASTS'] ?? 'hoard_drake,iron_boar').split(',');
+const BEASTS = (process.env['T1571_BEASTS'] ?? 'hoard_drake,iron_boar,hill_giant').split(',');
+const ROWS = (process.env['T1571_ROWS'] ?? '').split(',').filter((r) => r !== '').map((r) => r.split(':') as [string, string, string]);
 const N = Number(process.env['T1571_N'] ?? 24);
 const SQUADS = (process.env['T1571_SQUADS'] ?? 'copper,iron3-full,iron5,iron5-skilled,steel5,steel').split(',') as ArenaSquad[];
 const OUT = 'out/t1571-beasts.txt';
@@ -69,15 +80,33 @@ function report(name: string, trials: readonly Trial[]): void {
   say(`${name}: n ${trials.length}, ${[...outcomes].map(([k, v]) => `${k} ${v}`).join(', ')}; days ${r1(mean(trials.map((t) => t.days)))}; took ${took || 'nothing'}; dwarves dead mean ${r1(mean(trials.map((t) => t.dead)))} max ${Math.max(...trials.map((t) => t.dead))} (${dead}), hit ${r1(mean(trials.map((t) => t.hurt)))}; fires ${r1(mean(trials.map((t) => t.fires)))}, buildings burnt ${r1(mean(trials.map((t) => t.burnt)))}; doors broken ${trials.reduce((a, t) => a + t.doors, 0)}; its blood at the end ${r1(mean(trials.map((t) => t.blood)))}%, pain ${r1(mean(trials.map((t) => t.pain)))}; ticks from the first blow to its end ${r1(mean(trials.map((t) => t.fight)))}`);
 }
 
-describe('T-1571: the hoard drake and the iron boar', () => {
+/** The numbers a beast is measured with: its row's, or each pair of `T1571_ROWS` for it. */
+const triesOf = (species: string): (readonly [number, number] | null)[] => {
+  const pairs = ROWS.filter(([id]) => id === species).map(([, armor, flee]) => [Number(armor), Number(flee)] as const);
+  return pairs.length === 0 ? [null] : pairs;
+};
+
+async function use(species: string, numbers: readonly [number, number] | null): Promise<void> {
+  if (numbers === null) { tried.registry = null; return; }
+  const { loadContent } = await import('@content/loader');
+  tried.registry = loadContent({ overrides: { creatures: creatures.map((row) => (row.id === species ? { ...row, naturalArmor: numbers[0], fleeBloodPercent: numbers[1] } : row)) } });
+}
+
+describe('T-1571: the great beasts measured', () => {
+  afterAll(() => { tried.registry = null; });
   for (const species of BEASTS) {
-    for (const kind of ['doors', 'open'] as const) {
-      it.runIf(KINDS.includes(kind))(`${species}, ${kind}`, () => {
-        report(`${species}, ${kind}`, Array.from({ length: N }, (_, k) => visit(species, kind, k)));
+    for (const numbers of triesOf(species)) {
+      const name = numbers === null ? species : `${species} (armor ${numbers[0]}, flee ${numbers[1]})`;
+      for (const kind of ['doors', 'open'] as const) {
+        it.runIf(KINDS.includes(kind))(`${name}, ${kind}`, async () => {
+          await use(species, numbers);
+          report(`${name}, ${kind}`, Array.from({ length: N }, (_, k) => visit(species, kind, k)));
+        }, 3_000_000);
+      }
+      it.runIf(KINDS.includes('squad'))(`${name}, one squad`, async () => {
+        await use(species, numbers);
+        for (const squad of SQUADS) report(`${name}, squad ${squad}`, Array.from({ length: N }, (_, k) => visit(species, squad, k)));
       }, 3_000_000);
     }
-    it.runIf(KINDS.includes('squad'))(`${species}, one squad`, () => {
-      for (const squad of SQUADS) report(`${species}, squad ${squad}`, Array.from({ length: N }, (_, k) => visit(species, squad, k)));
-    }, 3_000_000);
   }
 });

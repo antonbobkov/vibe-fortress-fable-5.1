@@ -46,23 +46,27 @@ export function list(
     if (index === state.selected) s.invert(cells);
     if (onSelect !== undefined) s.hit(cells, () => onSelect(index));
   }
-  if (!scrollbar) return;
-  const track = s.glyphs.index('│');
+  if (scrollbar) scrollTrack(s, { col: rect.col + rect.cols - 1, row: rect.row, cols: 1, rows: rect.rows }, rows.length, rect.rows, state);
+}
+
+/** A list's scrollbar in `track`, one column wide: `of` rows in all, `shown` of them in view (each may be several cells tall). */
+export function scrollTrack(s: Surface, track: Rect, of: number, shown: number, state: ListState): void {
+  const line = s.glyphs.index('│');
   const thumb = s.glyphs.index('█');
-  const thumbRow = Math.floor((state.scroll * (rect.rows - 1)) / Math.max(1, rows.length - rect.rows));
-  const maxScroll = Math.max(0, rows.length - rect.rows);
+  const maxScroll = Math.max(0, of - shown);
+  const thumbRow = Math.floor((state.scroll * (track.rows - 1)) / Math.max(1, maxScroll));
   // A press on the track jumps the list to that place and a drag along it follows the pointer; the
   // scroll is proportional to the pointer's row and the selection stays inside the window.
   const jump = (r: number): void => {
-    const at = Math.max(0, Math.min(rect.rows - 1, r));
-    state.scroll = Math.round((at * maxScroll) / Math.max(1, rect.rows - 1));
-    state.selected = Math.max(state.scroll, Math.min(state.scroll + rect.rows - 1, state.selected));
+    const at = Math.max(0, Math.min(track.rows - 1, r));
+    state.scroll = Math.round((at * maxScroll) / Math.max(1, track.rows - 1));
+    state.selected = Math.max(state.scroll, Math.min(state.scroll + shown - 1, state.selected));
   };
-  const trackRect = { col: rect.col + rect.cols - 1, row: rect.row, cols: 1, rows: rect.rows };
-  s.mark({ kind: 'scrollbar', rect: trackRect, at: state.scroll, of: rows.length });
-  for (let r = 0; r < rect.rows; r += 1) {
-    s.put(trackRect.col, rect.row + r, r === thumbRow ? thumb : track, s.theme.border, s.theme.black);
-    s.hit({ col: trackRect.col, row: rect.row + r, cols: 1, rows: 1 }, () => jump(r));
+  const tall = track.rows / shown;
+  s.mark({ kind: 'scrollbar', rect: track, at: state.scroll * tall, of: of * tall });
+  for (let r = 0; r < track.rows; r += 1) {
+    s.put(track.col, track.row + r, r === thumbRow ? thumb : line, s.theme.border, s.theme.black);
+    s.hit({ col: track.col, row: track.row + r, cols: 1, rows: 1 }, () => jump(r));
   }
-  s.scrollbar(trackRect, (row) => jump(row - rect.row));
+  s.scrollbar(track, (row) => jump(row - track.row));
 }

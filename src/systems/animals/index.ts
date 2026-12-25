@@ -74,6 +74,7 @@ import { CONDITION_MAX, STARVE_TICKS, breedRadiusOk, conditionRise, isAdult, isD
 import { AnimalsProducer, productKey, slaughterKey, trainKey, type AnimalsProducerHost } from './producer';
 import { Hives } from './hives';
 import type { AnimalsReader } from './reader';
+import { Bestiary } from './bestiary';
 import { Foraging } from './forage';
 import { Herds } from './herd';
 import { Infest, type InfestHost } from './infest';
@@ -98,6 +99,7 @@ export { edgeChunk, Signals } from './signal';
 export { Herds, type HerdAct } from './herd';
 export { Passages, type PassageDue } from './passage';
 export { Works } from './works';
+export { type BestiaryPlace, type BestiaryRow } from './bestiary';
 export { cavernCap, dailyFauna, dailyHerds, dailySpawn, dangerousQuiet, edgeSpawnTiles, farFromDwarves, groupSize, groupTiles, herdPermille, leavers, regionSurfaceSpecies, spawnPermille, surfaceCap, type SpawnHost } from './spawn';
 export type { AnimalsReader } from './reader';
 
@@ -131,7 +133,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   readonly order = 8;
   override readonly cadence = ANIMALS_CADENCE;
   override readonly phase = ANIMALS_PHASE;
-  override readonly subscribes: readonly EventType[] = ['HourPassed', 'DayPassed', 'SeasonChanged', 'CreatureDied', 'CorpseCreated', 'AttackResolved', 'BuildingCompleted', 'BuildingRemoved', 'ZoneChanged', 'ThreatNearby', 'CreatureCaged', 'CaravanArrived', 'ImmigrantsArrived', 'TilesChanged', 'Blasted'];
+  override readonly subscribes: readonly EventType[] = ['HourPassed', 'DayPassed', 'SeasonChanged', 'CreatureDied', 'CorpseCreated', 'AttackResolved', 'BuildingCompleted', 'BuildingRemoved', 'ZoneChanged', 'ThreatNearby', 'CreatureCaged', 'CaravanArrived', 'ImmigrantsArrived', 'TilesChanged', 'Blasted', 'AnimalTamed', 'ButcheryDone', 'ThreatWarning'];
   override readonly ownsCommands: readonly CommandType[] = [
     'SetBreedingCap',
     'AssignPasture',
@@ -166,6 +168,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   });
   readonly works = new Works({ firstToday: (species, tick) => this.firstToday(species, tick) });
   readonly passages = new Passages();
+  /** `08` § Bestiary: what the hall has learned of the beasts of the land. */
+  private bestiaryRef: Bestiary | null = null;
   /** `08` § Habits, `brings`: a tame animal's errand, thought out as a wild one's is. */
   private readonly errands = new Map<EntityId, Wild>();
   /** `08` § Fauna: the region's traits' rules, by species. */
@@ -214,6 +218,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   /** T-1346: each pasture whose grazers broke out, and the season (year × 4 + season) its line went out. */
   readonly brokeOutAnnounced = new Map<EntityId, number>();
   private readonly lastTameThink = new Map<EntityId, number>();
+  /** 18's answer of the tick: whether a great beast is after the herd (derived, not saved). */
+  private herdBeast = { tick: -1, near: false };
   /** `08` § Bat roosts: each roost's drop tile, in generation order (its index is its place here). */
   readonly roosts: TileIndex[] = [];
   /** `08` § Fliers: the roosts (by index) whose colony has come. */
@@ -337,6 +343,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     this.faunaBrainRef = Object.create(this.brainRef, { rng: { get: () => worldOf.rngFor(FAUNA_STREAM) } }) as BrainHost;
     this.tameHostRef = this.makeTameHost();
     this.spawnRef = this.makeSpawnHost();
+    this.bestiaryRef = new Bestiary(this.facts);
     this.hivesRef = new Hives({
       rng: this.rng,
       buildings: () => (this.readers.has('14') ? this.readers.of<BuildingsReader>('14') : null),
@@ -568,6 +575,11 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
         }
         return -1;
       },
+      beastAfterHerd: (tick) => {
+        if (this.herdBeast.tick !== tick) this.herdBeast = { tick, near: this.readers.has('18') && this.readers.of<{ beastAfterHerd?(): boolean }>('18').beastAfterHerd?.() === true };
+        return this.herdBeast.near;
+      },
+      starvedFor: (animalId, tick) => tick - (this.starvingSince.get(animalId) ?? tick),
       pastureResting: (zoneId, tick) => this.pastureRest(zoneId, tick).resting,
       brokeOut: (zoneId, animalId, ctx) => {
         const calendar = this.readers.calendar;
@@ -606,6 +618,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       },
       stingCollector: (workerId, emit) => this.hives.stingCollector(workerId, emit),
       spit: (workerId, animalId, tick, emit) => this.spit(workerId, animalId, tick, emit),
+      gave: (id, tick, emit) => this.bestiary.learn(this.spawner, this.eggs.get(id)?.species ?? this.entities.get(id, C.Creature)?.species ?? 0, 'given', tick, emit),
       animalNear: (id, tile) => {
         const at = this.tileOf(id);
         return at >= 0 && Math.max(Math.abs(this.map.xOf(at) - this.map.xOf(tile)), Math.abs(this.map.yOf(at) - this.map.yOf(tile))) <= 1 && this.map.zOf(at) === this.map.zOf(tile);
@@ -940,6 +953,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   private hourly(ctx: TickContext): void {
     if (this.readers.has('18')) this.signals.herald(this.brain, ctx, (days) => this.readers.of<{ dueWithin?(days: number): DueParty[] }>('18').dueWithin?.(days) ?? []);
     this.noticeRoost(ctx);
+    this.bestiary.look(this.spawner, ctx.world.entities, this.map, ctx.tick, { verminNoticed: this.infest.noticed, actedOnDay: this.actedOnDay }, (e) => ctx.emit(e));
     this.colonize(ctx);
     const entities = ctx.world.entities;
     const coldSnap = ctx.readers.has('06') && ctx.readers.of<{ state(): string }>('06').state() === 'cold_snap';
@@ -1225,7 +1239,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
    * `08` § Fliers, colonies: the first hour a roost's drop tile is discovered and still under its ceiling,
    * its colony comes: for each species with a `creatures.md` § Roost colonies row of the roost's cavern,
    * `count` of them (one draw each) plus one for each `perPeril` steps of 18's schedule peril, hanging
-   * in the open tile over the drop tile. A roost is colonized once a game.
+   * in the open tile over the drop tile, whose level says which cavern it is. A roost is colonized once a game.
    */
   private colonize(ctx: TickContext): void {
     if (this.roosts.length === 0) return;
@@ -1236,7 +1250,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       const drop = this.roosts[k] as TileIndex;
       if (!map.validIndex(drop) || !map.hasFlag(drop, TileFlag.Discovered) || !roostCeilingOver(map, drop)) continue;
       this.colonized.add(k);
-      const z = map.zOf(drop);
+      // The cavern is the air the colony hangs in: a cavern's lowest floors lie just under its band.
+      const z = map.zOf(drop) + 1;
       const tier = CAVERN_BAND.findIndex((band) => z >= band[0] && z <= band[1]) + 1;
       if (tier <= 0) continue;
       for (const group of roostColony(this.brain, ctx, k, drop, tier, peril, (species, at) => this.spawnCreature(species, at))) {
@@ -1685,7 +1700,22 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
         if (!this.caged.some(([c, cr]) => c === cageId && cr === creatureId)) {
           this.caged.push([cageId, creatureId]);
         }
+        const creature = ctx.world.entities.get(creatureId, C.Creature);
+        if (creature?.faction === 'wild' && !ctx.world.entities.has(creatureId, C.Summoned)) this.bestiary.learn(this.spawner, creature.species, 'caged', ctx.tick, (e) => ctx.emit(e));
       }
+      return;
+    }
+    // `08` § Bestiary: a taming, the first corpse of a species butchered, and a great beast's first warning.
+    if (event.type === 'ThreatWarning') {
+      if (typeof event['species'] === 'string') this.bestiary.learn(this.spawner, this.facts.indexOf(event['species']), 'seen', ctx.tick, (e) => ctx.emit(e));
+      return;
+    }
+    if (event.type === 'AnimalTamed') {
+      this.bestiary.learn(this.spawner, ctx.world.entities.get(event['id'] as EntityId, C.Creature)?.species ?? 0, 'tamed', ctx.tick, (e) => ctx.emit(e));
+      return;
+    }
+    if (event.type === 'ButcheryDone') {
+      this.bestiary.learn(this.spawner, this.facts.indexOf(String(event['species'])), 'given', ctx.tick, (e) => ctx.emit(e));
       return;
     }
     if (event.type === 'ZoneChanged' && event['zoneType'] === PASTURE_ZONE && event['change'] === 'removed') {
@@ -1765,6 +1795,9 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     if (event.type === 'CreatureDied') {
       const id = event['id'] as EntityId;
       this.verminDied(event, id, ctx);
+      if (event['faction'] === 'wild' && !ctx.world.entities.has(id, C.Summoned) && this.byTheHall(Number(event['killerId'] ?? 0) as EntityId)) {
+        this.bestiary.learn(this.spawner, Number(event['species'] ?? 0), 'killed', ctx.tick, (e) => ctx.emit(e));
+      }
       for (const animalId of ctx.world.entities.with(C.Tame)) {
         const tame = ctx.world.entities.get(animalId, C.Tame);
         if (tame !== undefined && tame.petOf === id) ctx.world.entities.add(animalId, C.Tame, { ...tame, petOf: 0 });
@@ -2024,6 +2057,19 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     ctx.emit({ type: 'VerminKilled', species: this.facts.idOf(species), by, ...(gift ? { gift: owner } : {}) });
   }
 
+  /** `08` § Bestiary: whether a kill is the hall's: by one of its own, or in a trap it set. */
+  private byTheHall(killer: EntityId): boolean {
+    if (killer === 0) return false;
+    if (this.entities.get(killer, C.Creature)?.faction === 'fortress') return true;
+    const mode = this.readers.has('19') ? this.readers.of<{ trapMode(id: EntityId): string | null }>('19').trapMode(killer) : null;
+    return mode !== null && mode !== 'anyone';
+  }
+
+  private get bestiary(): Bestiary {
+    if (this.bestiaryRef === null) throw new Error('08 animals: bestiary before init');
+    return this.bestiaryRef;
+  }
+
   /** The ids that are no summon; the list itself when the game has none. */
   private unsummoned(ids: EntityId[]): EntityId[] {
     if (this.entities.store(C.Summoned).size === 0) return ids;
@@ -2073,6 +2119,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       isDangerous: (s) => this.facts.isDangerous(asSpecies(s)),
       habit: (s) => this.facts.habitOf(asSpecies(s)),
       nests: () => this.nests(),
+      bestiary: () => this.bestiary.rows(this.spawner),
       isVermin: (s) => this.facts.isVermin(asSpecies(s)),
       verminCount: () => this.infest.living(this.brain).length,
       looseFood: () => this.foraging.looseUnits(this.brain),
@@ -2145,6 +2192,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
         .sort((a, b) => a[0] - b[0])
         .map(([k, v]): [EntityId, EntityId] => [k, v]),
       ...this.hives.serialize(),
+      ...this.bestiary.serialize(),
     };
   }
 
@@ -2213,6 +2261,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     this.lastTameThink.clear();
     for (const [a, b] of state.lastTameThink ?? []) this.lastTameThink.set(a, b);
     this.hives.deserialize(state);
+    this.bestiary.deserialize(state);
     this.cavernTileCache = [null, null, null, null];
   }
 }

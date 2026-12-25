@@ -29,6 +29,7 @@ import type { KeyPress } from '@platform/input';
 import type { FortressHost } from '../screens/fortress';
 import { creaturesAt } from './look';
 import { creatureWords } from '../announcements';
+import { gaveGroundText, heldBack, killHeldText } from '../held-back';
 import { listText, militaryNoSquad, wrapHang, wrapText, zoneName, zonesByNumber } from '../messages';
 import { SQUAD_NAME_MAX_CHARS } from '../constants';
 import { cutOff, SHUT_NEEDS, type ShutNeed } from '../shut-in';
@@ -124,15 +125,19 @@ export function armedLines(ctx: PanelContext, squad: SquadWithId): { readonly te
 }
 
 /** What a member of a squad on duty is doing, in the order the status line counts them. */
-const SQUAD_STATES = ['at_post', 'standing', 'fighting', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'in_hospital', 'down', 'fled'] as const;
+const SQUAD_STATES = ['at_post', 'standing', 'in_cover', 'fighting', 'shut_in', 'holding', 'waiting', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'in_hospital', 'down', 'fled'] as const;
 type SquadState = typeof SQUAD_STATES[number];
+
+/** What a member that its kill order cannot send is doing, by what holds it back ({@link heldBack}). */
+const HELD_STATES = { door: 'shut_in', no_way: 'shut_in', hold: 'holding', away: 'waiting' } as const;
 
 /** The need errands a member on duty may leave its post for, by the activity 10 gives them. */
 const NEED_STATES: Readonly<Record<string, SquadState>> = { hunger: 'eating', thirst: 'drinking', sleep: 'asleep' };
 
 /**
  * One member's part of the status line (`ui-screens/panels.md` § Military): down (17), in hospital,
- * fled, serving a need (its brain behavior, 16 § Squads), fighting (a target), else by its post
+ * fled, serving a need (its brain behavior, 16 § Squads), kept from the kill it is ordered to (shut in
+ * by a locked door, on hold, waiting for one that is away), fighting (a target), else by its post
  * (`combat.postOf`): at it or within one tile of it, on the way to it, or standing with no post
  * (on the way, under a patrol, a follow or a kill order).
  */
@@ -148,6 +153,12 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   if (brain?.behavior === 'need' && brain.activity === 'sleep' && !liesAsleep(readers.entities, readers.map, id)) return 'to_bed';
   if (brain?.behavior === 'need') return NEED_STATES[brain.activity] ?? 'on_break';
   const combat = readers.of<CombatReader>('16');
+  const first = squad.orders[0];
+  const held = first?.kind === 'kill' ? heldBack(readers, ctx.registry, id, first.targetId) : null;
+  // One it fights at hand on the way is a fight, whatever the order waits for.
+  if (held !== null && first?.kind === 'kill' && (combat.targetOf(id) === 0 || combat.targetOf(id) === first.targetId)) return HELD_STATES[held.by];
+  // 16 § Squads, giving ground: one whose post is under a fire the squad cannot answer.
+  if (squad.cover?.tiles.some(([m, at, tile]) => m === id && at !== tile) === true) return 'in_cover';
   if (combat.targetOf(id) !== 0) return 'fighting';
   const post = combat.postOf(id);
   if (post === null) return squad.orders.length > 0 || (squad.patrol?.length ?? 0) > 0 ? 'on_the_way' : 'standing';
@@ -262,6 +273,17 @@ function killGoers(ctx: PanelContext, members: readonly EntityId[], kill: string
   if (armed.length === 0) return ctx.strings.get('ui.military.kill_none_go', { orders: kill });
   const names = armed.map((id) => shortDwarfName(ctx.readers.entities.get(id, C.Creature)?.name ?? '')).join(', ');
   return ctx.strings.get('ui.military.kill_stay', { orders: kill, goes: ctx.strings.get(armed.length === 1 ? 'ui.military.kill_goes_one' : 'ui.military.kill_goes_many', { names }), n: unarmed });
+}
+
+/** Those a squad's kill order sends: whoever is up, and of a squad called from work the armed alone (16 § Squads). */
+function killers(ctx: PanelContext, squad: Pick<SquadWithId, 'members' | 'mode'>): EntityId[] {
+  return squad.members.filter((id) => !isDown(ctx, id) && (!calledForKill(ctx, squad) || heldWeapon(ctx.readers, ctx.registry, id) !== 0));
+}
+
+/** Why nobody goes for the squad's first kill order; '' while somebody does, or with none. */
+function killHeld(ctx: PanelContext, squad: SquadWithId): string {
+  const first = squad.orders[0];
+  return first?.kind === 'kill' ? killHeldText(ctx, squad, killers(ctx, squad), first.targetId) ?? '' : '';
 }
 
 const ALERT_RANK: Readonly<Record<Alert, number>> = { calm: 0, watchful: 1, hearth: 2 };
@@ -869,7 +891,10 @@ export class MilitaryPanel {
     const up = squad.members.filter((id) => !isDown(ctx, id));
     const unarmed = up.filter((id) => heldWeapon(ctx.readers, ctx.registry, id) === 0);
     const names = unarmed.map((id) => shortDwarfName(ctx.readers.entities.get(id, C.Creature)?.name ?? '')).join(', ');
-    if (this.settingKill && unarmed.length > 0 && !calledForKill(ctx, squad)) {
+    // An order that cannot start says why, before anything else.
+    const held = this.settingKill ? killHeldText(ctx, squad, killers(ctx, squad), target) : null;
+    if (held !== null) ctx.notice?.(held);
+    else if (this.settingKill && unarmed.length > 0 && !calledForKill(ctx, squad)) {
       ctx.notice?.(ctx.strings.get('ui.military.kill_unarmed_go', { squad: squad.name, n: unarmed.length, names }));
     } else if (this.settingKill && unarmed.length > 0) {
       ctx.notice?.(unarmed.length === up.length ? ctx.strings.get('ui.military.kill_unarmed_all', { squad: squad.name })
@@ -1186,6 +1211,11 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
       row += 1;
     }
   }
+  const ground = gaveGroundText(ctx, squad);
+  for (const part of ground === '' ? [] : wrapHang(ground, width, 2)) {
+    label(s, col, row, part, { fg: t.alert, width, keys: false });
+    row += 1;
+  }
   // What the members hold, and what to do when the stock has no weapon for them.
   const armed = armedLines(ctx, squad);
   if (armed !== null) {
@@ -1277,6 +1307,12 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
   if (ordersNow !== '') {
     for (const part of wrapHang(ctx.strings.get('ui.military.orders_now', { list: ordersNow }), width, 7)) {
       label(s, col, row, part, { fg: t.value, width, keys: false });
+      row += 1;
+    }
+    // Why nobody goes for the kill: a locked door, the stance.
+    const held = killHeld(ctx, squad);
+    for (const part of held === '' ? [] : wrapHang(held, width, 2)) {
+      label(s, col, row, part, { fg: t.alert, width });
       row += 1;
     }
   }

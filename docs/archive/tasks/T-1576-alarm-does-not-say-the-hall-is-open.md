@@ -1,6 +1,8 @@
 # T-1576 — The Hearth alert shuts the doors and does not say that the hall is still open elsewhere
 
-**Source:** [play-test 37](../../reports/audits/2026-12-24-playtest-37.md), finding 1 · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24, in 85a1c36b9.
+
+**Source:** [play-test 37](../../../reports/audits/2026-12-24-playtest-37.md), finding 1 · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

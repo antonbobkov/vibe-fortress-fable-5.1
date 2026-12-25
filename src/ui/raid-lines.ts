@@ -7,6 +7,7 @@
 import { dayIndexOf } from '@core/calendar';
 import { C, ItemFlag, type BreachPlan, type Party } from '@core/components';
 import { TileKind } from '@core/map3d';
+import { greatBeastRow } from '@systems/threats/beast-schedule';
 import { TUNNEL_CLOSE_TILES } from '@systems/threats/constants';
 import { packTicks } from '@systems/threats/powder';
 import type { ReaderSet } from '@core/readers';
@@ -16,7 +17,7 @@ import { pickTicksOf } from '@systems/buildings/breaking';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { CombatReader } from '@systems/combat';
 import { attacksFromRange } from '@systems/combat/threats';
-import type { ComingParty, ThreatsReader } from '@systems/threats';
+import { sizeBandOf, type ComingParty, type ThreatsReader } from '@systems/threats';
 import type { ItemsReader } from '@systems/items/reader';
 import type { MagicReader } from '@systems/magic';
 import type { Said } from './announcements';
@@ -55,6 +56,13 @@ export function whenWords(strings: Strings, tick: number, now: number): string {
   if (days <= 0) return strings.get('ui.threats.when_today');
   if (days === 1) return strings.get('ui.threats.when_tomorrow');
   return strings.get('ui.threats.when_days', { n: days });
+}
+
+/** The first year a goblin raid may come to a region; null for a quiet one, where nobody comes in arms (18 § Schedule; `serene_vale` keeps only its thieves). */
+export function firstRaidYear(registry: Registry, peril: number, traits: readonly string[]): number | null {
+  if (traits.includes('serene_vale')) return null;
+  const rows = registry.derived<readonly { readonly kind: string; readonly peril: number; readonly earliest: { readonly year: number } | null }[]>('threatSchedules');
+  return rows.find((r) => r.kind === 'raid' && r.peril === peril)?.earliest?.year ?? null;
 }
 
 /**
@@ -441,9 +449,13 @@ export function partyMakeupText(strings: Strings, registry: Registry, readers: R
 
 /**
  * How many of a party's members are still on the map: "10", or "7 of 10" when some are dead, fled
- * or caged. Only the members `counted` keeps are counted (Look leaves out those the map hides).
+ * or caged, or its size in words ("a horde") while it is still walking in. Only the members `counted` keeps are counted (Look leaves out those the map hides).
  */
 export function partyCountWords(strings: Strings, readers: ReaderSet, party: Party, counted: (m: number) => boolean = () => true): string {
+  // 18 § Arrival and warning: while some have still to step onto the map, the whole party by its band.
+  const partyId = readers.entities.get(party.leaderId, C.Hostile)?.partyId ?? 0;
+  const toCome = ARRIVED_KINDS.includes(party.purpose) && readers.has('18') ? readers.of<ThreatsReader>('18').stillToCome(partyId) : 0;
+  if (toCome > 0) return sizeWords(strings, sizeBandOf(party.members.length + toCome));
   const members = party.members.filter(counted);
   const total = members.length;
   const here = members.filter((m) => onMap(readers, m)).length;
@@ -572,6 +584,31 @@ export function calmTail(strings: Strings, readers: ReaderSet): string | null {
   const key = manned.length === 0 ? 'announce.raid_calm_tail.no_squad'
     : manned.some((squad) => squad.mode === 'active') ? 'announce.raid_calm_tail' : 'announce.raid_calm_tail.squads';
   return strings.get(key);
+}
+
+/**
+ * 18 § Registrations: what the arrival of a great beast adds. No squad goes to one that nobody has struck but on a
+ * kill order, Active or not, so the raid's advice is none here. One that lets everyone be says so, the black hound in
+ * words of its own for the dwarf it wants (`name`); one that minds its ground says that, and under a Calm alert how the
+ * civilians are kept off it. Null for any other event.
+ */
+export function beastTail(strings: Strings, registry: Registry, readers: ReaderSet, event: Readonly<Record<string, unknown>>, name = ''): string | null {
+  if (event['type'] !== 'BeastArrived') return null;
+  const id = String(event['species']);
+  const row = greatBeastRow(registry, id);
+  if (row === undefined) return null;
+  if (!beastMinds(registry, id)) {
+    const own = `announce.beast.${id}.lets_be`;
+    return strings.get(strings.has(own) ? own : 'announce.beast.lets_be', { days: row.stayDays, name });
+  }
+  const said = strings.get('announce.beast.keeps_off', { stay: strings.get(row.manner?.includes('nights') === true ? 'ui.beast.nights' : 'ui.beast.days', { n: row.stayDays }) });
+  return readers.has('16') && readers.of<CombatReader>('16').alert() === 'calm' ? `${said} ${strings.get('announce.raid_calm_tail')}` : said;
+}
+
+/** Whether a great beast goes for whoever comes near it, struck or not: its temper is not neutral (18 § Great beasts). */
+export function beastMinds(registry: Registry, id: string): boolean {
+  const species = greatBeastRow(registry, id)?.species ?? '';
+  return (registry.table<{ id: string; temper: string }>('creatures').byId(species)?.temper ?? 'neutral') !== 'neutral';
 }
 
 /**

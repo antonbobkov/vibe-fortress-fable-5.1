@@ -20,6 +20,8 @@ export const FIRE_OVERRIDE = 12;
 export const SPRING_OVERRIDE = 5;
 /** −10 at an ice wall or floor and at Chebyshev distance 1 on its level (`05` § Ice constructions; *unmeasured*). */
 export const ICE_OVERRIDE = 2;
+/** `05` § Temperature model: the cold round a rime wyrm, under the open sky (18 § Great beasts). */
+export const COLD_OVERRIDE = 7;
 /** Days an ice construction stands underground before it melts (`05` § Ice constructions; *unmeasured*). */
 export const ICE_CONSTRUCTION_DAYS = 84;
 /** −5. */

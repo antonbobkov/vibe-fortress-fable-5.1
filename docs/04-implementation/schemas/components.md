@@ -152,7 +152,9 @@ interface Squad { name: string; leaderId: EntityId; members: EntityId[]; mode: '
                   equipment: { weaponClass: string | 'any'; armor: 'metal'|'leather'|'any'; ranged: boolean;
                                draughts?: string[] /* draught item ids in the order they are drunk (25); absent: none */ };
                   orders: SquadOrder[]; barracksZoneId: EntityId;
-                  stance?: 'hold'|'pursue' /* every member's stance (16 § Squads); absent: pursue, which is not stored */ }
+                  stance?: 'hold'|'pursue' /* every member's stance (16 § Squads); absent: pursue, which is not stored */;
+                  cover?: { foe: EntityId; seen: Tick; tiles: [EntityId, TileIndex, TileIndex][] /* member, its post, where it stands instead */ } /* a squad on hold that gave ground (16 § Squads); absent: it keeps its posts */;
+                  coverTold?: EntityId /* the party, or lone foe, the log last told of that for; absent: none */ }
 type SquadOrder = { kind: 'kill'; targetId: EntityId } | { kind: 'station'; tile: TileIndex }
                 | { kind: 'patrol'; tiles: TileIndex[] } | { kind: 'follow'; dwarfId: EntityId };
 interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush'|'raid'|'siege'|'restless'|'caravan'|'beast';
@@ -170,7 +172,7 @@ interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush
 interface BeastTook { what: string /* food, drink, hoard, crops or animal */; id: string; material?: string; count: number; worth?: number /* the lot, in marks; absent: counted in units */ }
 interface BeastBurn { what: 'building'|'crops'; id: EntityId; typeId: string; number: number; tiles: TileIndex[]; stand: TileIndex; since?: Tick }
 interface BeastVisit { species: string; stayUntil: Tick; engaged?: Tick /* absent: let be */; took: BeastTook[]; day?: BeastTook[] /* since its last note */;
-                  eaten?: Record<string, number>; livestock?: number /* today's; absent: none */; prey?: { id: EntityId; since: Tick }; leg?: { goal: TileIndex; tile: TileIndex } /* of a long flight */; landing?: TileIndex; closeSince?: Tick /* a foe stands beside it */;
+                  eaten?: Record<string, number>; livestock?: number /* today's; absent: none */; prey?: { id: EntityId; since: Tick }; leg?: { goal: TileIndex; tile: TileIndex } /* of a long flight */; landing?: TileIndex; closeSince?: Tick /* a foe stands beside it */; up?: { tile: TileIndex; until: Tick } /* one that dives hangs there after a blow */; work?: { id: EntityId; stand: TileIndex; since?: Tick } /* what it is about to break */; broke?: number /* today */; trod?: { tile: TileIndex; steps: number } /* one that sows */; alight?: Tick /* one that catches fire: when it last did */; cold?: TileIndex /* one that chills: where 05 has its cold */; lair?: TileIndex /* one that lies by the water: where, -1 for the gate; absent: not chosen yet */; marked?: EntityId /* the dwarf it wants */; markOut?: true /* and the player knows they are in reach */; bed?: TileIndex /* the ground it goes to dig in */; under?: TileIndex /* one that comes by night: where it was, while it is gone for the day */;
                   burn?: BeastBurn; burnt?: number /* today's */; fires?: WreckFire[] /* buildings alight */; killed?: number; nextAt?: Tick;
                   owners?: EntityId[]; seenBy?: EntityId[] /* ascending; absent: none */; leaving?: string /* left, sated or driven_off; absent: it stays */ }   // 18 § Great beasts
 type WreckKind = 'building'|'goods'|'crops'|'animal'|'fence';

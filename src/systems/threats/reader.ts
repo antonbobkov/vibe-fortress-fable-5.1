@@ -83,6 +83,8 @@ export interface DueParty {
 export interface ThreatsReader {
   activeParties(): readonly EntityId[];
   party(id: EntityId): Party | undefined;
+  /** How many of an arrived party have still to step onto the map (§ Arrival and warning). */
+  stillToCome(partyId: EntityId): number;
   partyOf(creatureId: EntityId): Party | undefined;
   /** 18 § Morale: a party's morale in words ('' for a party without morale or no party). */
   moraleWord(partyId: EntityId): MoraleWord | '';
@@ -123,6 +125,10 @@ export interface ThreatsReader {
   mist(): MistSeen | null;
   /** 18 § Great beasts: what the player may know of them. */
   beasts(): BeastOutlook | null;
+  /** 18 § Great beasts: whether one that takes animals is on the map, or due within `BEAST_HERD_TICKS` (08 keeps herds in under a roof). */
+  beastAfterHerd(): boolean;
+  /** 18 § The black hound: whether the dwarf a beast comes for is where it could come at them now, with no door between; null for a beast that wants none, or no beast. */
+  markedOut(): boolean | null;
   /** 18 § Great beasts: the hidden great beasts that show their two eyes, ascending; never another hidden foe. */
   hiddenEyes(): readonly EntityId[];
   /**
@@ -153,13 +159,18 @@ export function makeThreatsReader(
   getBeasts?: () => BeastOutlook,
   getDue?: (days: number) => readonly DueParty[],
   getHiddenEyes?: () => readonly EntityId[],
+  getStillToCome?: (partyId: EntityId) => number,
   getOpenHall?: (now: boolean) => OpenHall | null,
+  getMarkedOut?: () => boolean | null,
+  getBeastAfterHerd?: () => boolean,
 ): ThreatsReader {
   return {
     dueWithin: (days) => getDue?.(days) ?? [],
     mist: () => getMist?.() ?? null,
     beasts: () => getBeasts?.() ?? null,
     hiddenEyes: () => getHiddenEyes?.() ?? [],
+    beastAfterHerd: () => getBeastAfterHerd?.() ?? false,
+    markedOut: () => getMarkedOut?.() ?? null,
     openHall: (now = false) => getOpenHall?.(now) ?? null,
     activeParties: () => {
       const parties: EntityId[] = [];
@@ -172,6 +183,7 @@ export function makeThreatsReader(
       return parties;
     },
     party: (id: EntityId) => entities.get(id, C.Party),
+    stillToCome: (partyId) => getStillToCome?.(partyId) ?? 0,
     partyOf: (creatureId: EntityId) => {
       const h = entities.get(creatureId, C.Hostile);
       return h && h.partyId !== 0 ? entities.get(h.partyId, C.Party) : undefined;

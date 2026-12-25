@@ -3830,5 +3830,101 @@
   {
     "table": "materials",
     "id": "troop_monkey_hide"
+  },
+  {
+    "table": "creatures",
+    "id": "roc"
+  },
+  {
+    "table": "materials",
+    "id": "roc_feather"
+  },
+  {
+    "table": "materials",
+    "id": "roc_meat"
+  },
+  {
+    "table": "items",
+    "id": "roc_feather"
+  },
+  {
+    "table": "creatures",
+    "id": "old_root"
+  },
+  {
+    "table": "materials",
+    "id": "heartwood"
+  },
+  {
+    "table": "items",
+    "id": "heartwood"
+  },
+  {
+    "table": "creatures",
+    "id": "rime_wyrm"
+  },
+  {
+    "table": "materials",
+    "id": "rime_heart"
+  },
+  {
+    "table": "materials",
+    "id": "rime_wyrm_meat"
+  },
+  {
+    "table": "items",
+    "id": "rime_heart"
+  },
+  {
+    "table": "creatures",
+    "id": "dawn_troll"
+  },
+  {
+    "table": "materials",
+    "id": "troll_heartstone"
+  },
+  {
+    "table": "items",
+    "id": "troll_heartstone"
+  },
+  {
+    "table": "buildings",
+    "id": "troll_boulders"
+  },
+  {
+    "table": "buildings",
+    "id": "troll_statue"
+  },
+  {
+    "table": "creatures",
+    "id": "black_hound"
+  },
+  {
+    "table": "materials",
+    "id": "hound_pelt"
+  },
+  {
+    "table": "items",
+    "id": "hound_pelt"
+  },
+  {
+    "table": "milestones",
+    "id": "m_bestiary"
+  },
+  {
+    "table": "whims",
+    "id": "whim_smooth_hall"
+  },
+  {
+    "table": "thoughts",
+    "id": "midwinter_great"
+  },
+  {
+    "table": "thoughts",
+    "id": "midwinter_kept"
+  },
+  {
+    "table": "thoughts",
+    "id": "midwinter_poor"
   }
 ]
