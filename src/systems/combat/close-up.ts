@@ -91,7 +91,7 @@ function stepUp(ctx: TickContext, post: TileIndex, foes: readonly Foe[], crowd: 
     const next: TileIndex[] = [];
     for (const from of ring) {
       for (const [t, cost] of pathing.edges(from, 'walker')) {
-        if ((TRY.v === 4 || TRY.v === 7 || (TRY.v === 6 && !posts.has(t))) && gap(ctx, t) && !gap(ctx, from)) continue;
+        if ((TRY.v === 4 || TRY.v === 7 || ((TRY.v === 6 || TRY.v === 9) && !posts.has(t))) && gap(ctx, t) && !gap(ctx, from)) continue;
         if (seen.has(t) || !Number.isFinite(cost) || map.zOf(t) !== map.zOf(post) || doorAt(t) || !pathing.passable(t, 'walker', { faction: 'fortress' })) continue;
         seen.add(t);
         next.push(t);

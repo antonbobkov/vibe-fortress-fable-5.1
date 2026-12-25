@@ -444,7 +444,7 @@ function stationPosts(ctx: PostContext, point: TileIndex, count: number): TileIn
       for (const n of map.neighbors8(t)) {
         if (seen.has(n)) continue;
         seen.add(n);
-        if (isSolidBottomed(map.kindAt(n)) && pathing.passable(n, 'walker', { faction: 'fortress' }) && !doorAt(n) && !(TRY.v >= 6 && gap(ctx, n) && !gap(ctx, t))) next.push(n);
+        if (isSolidBottomed(map.kindAt(n)) && pathing.passable(n, 'walker', { faction: 'fortress' }) && !doorAt(n) && !(TRY.v >= 6 && TRY.v !== 9 && gap(ctx, n) && !gap(ctx, t))) next.push(n);
       }
     }
     next.sort((a, b) => a - b);
