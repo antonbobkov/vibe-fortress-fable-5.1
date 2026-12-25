@@ -343,8 +343,8 @@ The tale's screen ([`menus-and-world.md`](../04-implementation/ui-screens/menus-
 | 4 trained, leather | 12 · 0.0 | 12 · 0.0 | 12 · 0.3 | 11 · 0.6 | 5 · 1.2 |
 | 4 green, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.2 | 12 · 0.4 | 9 · 0.7 |
 | 4 trained, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 |
-| 7 green, leather | 12 · 0.0 | 12 · 0.3 | 12 · 1.0 | 8 · 1.7 | 6 · 2.1 |
-| 7 trained, leather | 12 · 0.0 | 12 · 0.0 | 12 · 0.2 | 12 · 0.7 | 12 · 0.9 |
+| 7 green, leather | 12 · 0.0 | 12 · 0.2 | 12 · 1.0 | 8 · 1.7 | 6 · 2.0 |
+| 7 trained, leather | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 | 12 · 0.6 | 12 · 0.9 |
 | 7 green, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 | 12 · 0.1 | 12 · 0.5 |
 | 7 trained, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 |
 | 12 green, leather | 12 · 0.0 | 12 · 0.1 | 12 · 0.4 | 12 · 0.9 | 12 · 1.6 |
@@ -356,8 +356,8 @@ Four or more in steel, and twelve trained in iron, lose 0.1 or less at any stren
 | a sneak: unseen in a hundred, and lost | 1 | 3 | 5 | 7 | 9 |
 |---|---|---|---|---|---|
 | 4 green, leather | 93 · 0.0 | 89 · 0.1 | 77 · 0.3 | 62 · 0.8 | 68 · 0.9 |
-| 7 green, leather | 89 · 0.0 | 85 · 0.0 | 68 · 0.3 | 37 · 1.2 | 50 · 1.5 |
-| 7 trained, leather | 91 · 0.0 | 83 · 0.0 | 77 · 0.1 | 45 · 0.1 | 62 · 0.4 |
+| 7 green, leather | 89 · 0.0 | 85 · 0.0 | 68 · 0.3 | 37 · 1.1 | 50 · 1.5 |
+| 7 trained, leather | 91 · 0.0 | 83 · 0.0 | 77 · 0.1 | 45 · 0.1 | 62 · 0.3 |
 | 4 green, iron | 64 · 0.0 | 60 · 0.0 | 45 · 0.1 | 33 · 0.2 | 37 · 0.4 |
 | 7 green, iron | 64 · 0.0 | 41 · 0.0 | 25 · 0.0 | 14 · 0.0 | 22 · 0.2 |
 
@@ -366,8 +366,8 @@ The order to turn back, for green dwarves in leather against crawlers (24 fights
 | | at the first | a third | half | never |
 |---|---|---|---|---|
 | 4 at strength 7 | 1.0 | 1.8 | 1.8 | 3.7 |
-| 7 at strength 7 | 0.9 | 2.3 | 2.4 | 2.8 |
-| 7 at strength 9 | 0.6 | 2.5 | 3.5 | 4.6 |
+| 7 at strength 7 | 0.9 | 2.2 | 2.4 | 2.8 |
+| 7 at strength 9 | 0.6 | 2.5 | 3.4 | 4.5 |
 
 Five trained in iron who storm a cave bring home 230 ☼ in the middle of 17 caves (80 to 1,800), and 340 with a miner and two mules.
 
