@@ -90,21 +90,14 @@
     <ul>
       <li><b>First.</b> Battle spells stronger than steel and harder to make; friendly fire as a system; the warrior-wizard; reactions between rune and steel.</li>
       <li><b>Second.</b> Five schools, cut by where the power comes from: <b>Ember, Storm, Stone, Word, Deep</b>. Every spell, today's and this page's, sits in one. The raiders became goblins, and their casters have schools.</li>
-      <li><b>Third, this one.</b> The owner's three rules: each school has one skill, each wizard has one school, each spell has one school.
-        <ul>
-          <li>A wizard has <b>one magic skill, its school's</b>. It does all that <code>runecraft</code> did and all the school skill did. <code>runecraft</code> as a separate skill is retired (§ 4).</li>
-          <li>Gone: the second school, the dabbler, the cap on school levels, letting a school go, the joint casting, and the second stone on a staff. One stone to a staff, as the spec has it.</li>
-          <li>The four two-school spells: <b>Hammerfall</b> and <b>Stonesleep</b> are Stone's, <b>Doomsaying</b> is Deep's, and <b>Quenching</b> is dropped: what it did is the Quench-crack reaction, which now takes an Ember wizard and a Storm wizard.</li>
-          <li>Word gains <b>Rousing word</b>. Stone, Word and Deep, the thin schools, stand at nine spells each. The catalogue is 43 candidates.</li>
-          <li>Variety is a force, not a wizard: § 4 compares one wizard, three of one school, and three of three schools.</li>
-        </ul>
-      </li>
+      <li><b>Third.</b> The owner's three rules: each school has one skill, each wizard one school, each spell one school. A wizard's one magic skill is its school's, and <code>runecraft</code> as a separate skill is retired (§ 4). Gone: the second school, the dabbler, the cap on school levels, joint casting and the second stone on a staff. <b>Hammerfall</b> and <b>Stonesleep</b> are Stone's, <b>Doomsaying</b> is Deep's, and <b>Quenching</b> is dropped for the Quench-crack reaction between an Ember and a Storm wizard. Word gains <b>Rousing word</b>; the catalogue is 43 candidates.</li>
+      <li><b>Added since.</b> § 2 now sums up today's magic: every spell, how rune (the mana) works, how a caster levels, and four wizards compared.</li>
     </ul>
   </div>
 
   <ol class="toc">
     <li><a href="#short">In short</a></li>
-    <li><a href="#today">What exists today, counted</a></li>
+    <li><a href="#today">Magic today: spells, rune, levels</a></li>
     <li><a href="#schools">Schools of magic</a></li>
     <li><a href="#skills">One skill, one school</a></li>
     <li><a href="#model">How a great spell works</a></li>
@@ -141,22 +134,100 @@
     <li><b>My pick</b>: great stones on the existing staff. First the five school skills, today's spells placed in them, and Ember whole, with the wind-up and the fire policy. Then Storm and the reactions; then the runeblade, the chanter and Stone; then Word, Deep and one circle working. The goblins answer only a hall that has used great spells, and in its school.</li>
   </ul>
 
-  <h2 id="today"><span class="num">2</span>What exists today, counted</h2>
+  <h2 id="today"><span class="num">2</span>Magic today: spells, rune, levels</h2>
+  <p>This section is the specification as it stands, not the design. The spec calls magic <b>runecraft</b>. A caster is a dwarf who studied in a stone room; its spell is fixed by the gem set in the wand or staff it carries; the player never casts, only chooses who studies and who carries what.</p>
+
+  <h3>The spells</h3>
+  <p>Ten rows, nine spells, eight the hall can make. The numbers are the row's own; the channel scales them (below).</p>
   <div class="table-wrap">
-    <table>
-      <thead><tr><th>Hook</th><th>What the spec says</th><th>Where</th></tr></thead>
-      <tbody>
-        <tr><td>Spells</td><td>10 rows of <code>spells</code>: nine the hall makes (Emberbolt twice, on garnet and on brimstone) and one that is the goblins' (Raise). <b>Three do damage</b>: Emberbolt (base 18 ember, one target), Frostbind (8 frost and a 50% slow), Firebloom (14 ember on a 3×3 after 20 ticks). Two take a foe out of the fight: Dread (up to 4 flee) and Daze (a captain or a creature of size 100 or more, stunned 150 ticks). Three help: Ward, Mend, Call.</td><td class="cite">weapons-and-armor.md § Spells; 25 § Spells</td></tr>
-        <tr><td>Channels</td><td>2: a wand (range 8, power 0.70, one hand) and a staff (range 12, power 1.20, two hands). Power is the row × the shoe's <code>runeMult</code> × quality: 0.7 to 2.88.</td><td class="cite">weapons-and-armor.md § Channels; 25 § Channels</td></tr>
-        <tr><td>Rune</td><td>5 a level (Proficient 50, Legendary 100; +10 with a circlet), back at 0.1 a level an hour. Three vials of 5 a day. Each worn piece of metal mail or plate takes 20% off the regen, down to a floor of 20%.</td><td class="cite">25 § Rune of one's own, § Vials</td></tr>
-        <tr><td>Casting</td><td>Casting rides in 16's creature loop. A bolt is a launcher's shot: hit roll, held shot, bystanders. A burst and a single have no roll. "A bystander can be an ally: friendly fire is real by construction." Firebloom is never thrown with one of the hall's in the square, and "soldiers walk in while it blooms".</td><td class="cite">25 § Casting, § Spells; 16 § Ranged resolution</td></tr>
-        <tr><td>Enemy casters</td><td>3: the frost hexer (20 bolts of 6 frost from an oak wand), the dread hexer (one hexer in three) and the bone-caller (4 raisings). One hexer in a raid and two in a siege, from schedule peril 3 in year 3 and peril 4 in year 2.</td><td class="cite">25 § Hexers; threat-schedules.md § Party composition</td></tr>
-        <tr><td>Fire</td><td>A burning tile deals <code>BURN_TICK_DAMAGE</code> 6 every 10 ticks to whoever stands on it and blocks every mover. Dwarves step off burning ground; "other creatures do not". "Fire never burns underground except on wooden constructions and items." And: "It is not a weapon system: the fire is not choosy."</td><td class="cite">05 § Fire; 22 § Passability</td></tr>
-      </tbody>
-    </table>
+<table>
+<thead><tr><th>Spell</th><th>Stone</th><th>Kind</th><th>Rune</th><th>Numbers</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><b>Emberbolt</b></td><td>garnet</td><td>bolt</td><td>1</td><td>18 ember; reach is the channel's</td><td>A missile at one foe, on a hit roll like an arrow's. "A bystander can be an ally: friendly fire is real by construction." A burn: pain and part damage, little blood. 13 from a wand, 22 from an iron staff.</td></tr>
+<tr><td><b>Emberbolt</b></td><td>brimstone, a raw ore</td><td>bolt</td><td>1</td><td>12 ember; channel's reach</td><td>The cheap fire stone, two thirds of the garnet's: 8 from a wand, 14 from an iron staff.</td></tr>
+<tr><td><b>Frostbind</b></td><td>amethyst</td><td>bolt</td><td>1</td><td>8 frost; slow 50% for 300 ticks; channel's reach</td><td>A missile. A hit that wounds also halves the foe's pace.</td></tr>
+<tr><td><b>Ward</b></td><td>quartz</td><td>ward</td><td>2</td><td>+4 armour for 600 ticks; within 3 of the caster</td><td>Everyone of the caster's side in reach, on every part. Cast again when the caster's own runs out. A wand gives 3 for 420 ticks, an iron staff 5 for 720.</td></tr>
+<tr><td><b>Mend</b></td><td>emerald</td><td>heal</td><td>2</td><td>range 4; nothing scales</td><td>The nearest of its side who bleeds or lies senseless from wounds: every bleeding wound bandaged, light wounds gone, the rest cleaned.</td></tr>
+<tr><td><b>Dread</b></td><td>sapphire</td><td>fear</td><td>2</td><td>flight for 400 ticks; range 4; up to 4 foes</td><td>Cast when two or more foes stand within 4. Each resists on Willpower / 2 percent; the rest run and come back. One Dread at a time.</td></tr>
+<tr><td><b>Firebloom</b></td><td>ruby</td><td>burst</td><td>3</td><td>14 ember on a 3×3; range 8; lands 20 ticks after the cast</td><td>No hit roll; shields and armour count. It burns everyone in the square, whatever side. Not thrown with one of the caster's side in the square, but soldiers can walk in before it lands.</td></tr>
+<tr><td><b>Daze</b></td><td>diamond</td><td>single target</td><td>3</td><td>stun 150 ticks; range 6</td><td>Only a captain or a creature of size 100 or more, which resists as against Dread. Size 180 and over and the Deep's creatures are immune.</td></tr>
+<tr><td><b>Call</b></td><td>glowstone</td><td>summon</td><td>3</td><td>a summon for a day; 2 at a time; nothing scales</td><td>A helper beside the caster that fights as a war animal: a wisp, a stone warden or a deep shade, by the staff's metal (below).</td></tr>
+<tr><td><b>Raise</b></td><td>bone</td><td>summon</td><td>3</td><td>range 6; 2 at a time</td><td><b>Only hostiles wield it</b>: the goblins' bone-caller. A fresh body stands up as a risen dead for a day, or until its caller dies. The hall cannot make it, and its stone splits when its holder dies.</td></tr>
+</tbody>
+</table>
+  </div>
+  <p class="cite">weapons-and-armor.md § Spells; 25 § Spells, § Casting, § Summons; 16 § Ranged resolution</p>
+  <div class="table-wrap">
+<table>
+<thead><tr><th>Channel</th><th>Range</th><th>Power</th><th>Hands</th><th>Between casts</th></tr></thead>
+<tbody>
+<tr><td>Wand</td><td>8</td><td>0.70</td><td>one; keeps a shield</td><td>14 ticks</td></tr>
+<tr><td>Staff</td><td>12</td><td>1.20</td><td>two</td><td>26 ticks</td></tr>
+</tbody>
+</table>
+  </div>
+  <p>A channel's power is its row × the staff's metal (copper 0.8, bronze 0.9, iron 1.0, steel 1.1, silver 1.3, star steel 1.4, deepsilver 1.6, the soft metals 0.7) × its quality (fine 1.1, masterwork 1.5): an iron staff is 1.2, the best staff 2.88. Power multiplies a spell's damage and its ticks, never its rune cost. A bolt flies as far as the channel reaches; the other spells keep the range on their row. <span class="cite">weapons-and-armor.md § Channels; 25 § Channels, § Casting</span></p>
+
+  <h3>Rune, the game's mana</h3>
+  <p>The spec's word is <b>rune</b>: "The game's mana." Only a dwarf's own is ever spent on a spell (25 § Concepts).</p>
+  <ul>
+<li><b>The pool</b> is 5 rune a level of <code>runecraft</code>: 50 at level 10, 100 at level 20. It starts empty at level 1. A circlet adds 10.</li>
+<li><b>It comes back</b> each hour by 0.1 a level: 1 an hour at level 10. Pool and return grow together, so <b>a full refill takes 50 hours at every level</b>, a little over two days. A runed robe makes it 34 hours. A hostile caster's rune never comes back.</li>
+<li><b>Worn metal slows it.</b> Each piece of metal mail or plate takes 20% off the return, down to a floor of 20%. A circlet, cloth and leather do not count.</li>
+<li><b>A cast costs</b> 1, 2 or 3 rune, the same from any channel.</li>
+<li><b>Vials.</b> A caster in a squad carries 3 rune vials of 5 rune each and may drink 3 a day, only in a fight and only when it is below its spell's cost. With three drunk and a foe beside it, it drinks a fourth for 2.5 rune and feels sick. A vial is 2 glowcap, distilled.</li>
+<li><b>At zero</b> the log says the caster's rune is spent, and the channel is a club at half damage until the pool is back over the spell's cost.</li>
+  </ul>
+  <p class="cite">25 § Rune of one's own, § Vials, § Casting; weapons-and-armor.md § Armor</p>
+  <p><b>Four wizards under today's rules.</b> Casts are from a full pool. Cast counts and days are arithmetic from the spec's numbers, at Wits 50 and two sessions a day.</p>
+  <div class="table-wrap">
+<table>
+<thead><tr><th></th><th>Novice<br>level 3</th><th>Proficient<br>level 10</th><th>Expert<br>level 16</th><th>Legendary<br>level 20</th></tr></thead>
+<tbody>
+<tr><td>Rune pool, and so its Emberbolts or Frostbinds at 1 rune</td><td>15</td><td>50</td><td>80</td><td>100</td></tr>
+<tr><td>Wards, Mends or Dreads, 2 rune</td><td>7</td><td>25</td><td>40</td><td>50</td></tr>
+<tr><td>Fireblooms, Dazes or Calls, 3 rune</td><td>5</td><td>16</td><td>26</td><td>33</td></tr>
+<tr><td>Casts at 1 · 2 · 3 rune with the day's 3 vials (+15)</td><td>30 · 15 · 10</td><td>65 · 32 · 21</td><td>95 · 47 · 31</td><td>115 · 57 · 38</td></tr>
+<tr><td>Full refill from empty</td><td colspan="4">50 hours for all four with no metal worn (34 in a runed robe); 84 in an iron helm and mail shirt; 250, over ten days, in four or more metal pieces, the 20% floor</td></tr>
+<tr><td>Days of study to get there (glowcap eaten)</td><td>10 (20)</td><td>74 (148)</td><td>176 (352)</td><td>268 (536)</td></tr>
+</tbody>
+</table>
+  </div>
+  <p>What else differs between them today: a bolt's hit roll, which reads the level as a weapon skill; the mishap chance of a study session (5.4%, 4%, 2.8% and 2% in a bare sanctum); and careless bolts through an ally on the line (the Novice 35% of the times it could, the others never). <b>What does not differ is the spell</b>: all four throw the same Emberbolt for the same damage, the same Ward for the same time. In one fight time runs out before rune: a staff casts once in 26 ticks, so the Novice's 5 Fireblooms are gone in 130 ticks, under three hours, while the Proficient's 50 bolts would take 1,300 ticks of nothing but casting, more than a day. The pool matters to a low caster with a 3-rune stone, and to anyone when two fights come within 50 hours.</p>
+
+  <h3>Levels</h3>
+  <ul>
+<li><b>The skill</b> is <code>runecraft</code>: labor <code>attunement</code>, title Runecaster, attributes Willpower and Wits. No dwarf starts with it or arrives with it. <span class="cite">skills-and-professions.md § Skills; 25 § Workshops</span></li>
+<li><b>Levels</b> are the common 20, each costing 100 + 60 × level xp: 3,700 to level 10, 13,400 to level 20. Titles: Dabbling 1, Novice 2–3, Adequate 4–5, Competent 6–7, Skilled 8–9, Proficient 10–11, Talented 12–13, Adept 14–15, Expert 16–17, Master 18–19, Legendary 20. <span class="cite">skills-and-professions.md § Skill levels</span></li>
+<li><b>Study is the main source.</b> The player names up to 4 apprentices to a sanctum, a room with a rune circle (3 stone blocks and a rune vial). A session at the circle takes 300 ticks, eats 1 glowcap and gives 25 xp × (100 + Wits) / 150, at most twice a day, until level 20. At that pace: Novice in 6 days, Proficient in 74, Legendary in 268 (2.4 years). <span class="cite">25 § The sanctum</span></li>
+<li><b>Casting and drill.</b> A bolt gives its thrower +3 xp a hit and +1 a miss, as any shot does; the spec names none for the other kinds of spell. A squad member holding a channel drills alone at the barracks: 27 xp a session, about once a day, halved from level 10, with no rune spent. <span class="cite">25 § Casting, § Channels; 16 § Training</span></li>
+<li><b>What a level gives:</b> 5 rune of pool, 0.1 rune an hour, 0.2% off the mishap chance, a better hit roll with a bolt, and below level 10 fewer careless bolts. Level 1 makes the dwarf a caster. <b>It does not give</b> damage, duration, range, area, a lower cost, a faster cast or a better chance against a foe's resistance: those are the stone's and the staff's.</li>
+<li><b>The sanctum's tier</b> is any room's, 0 to 5. Each tier adds 5% to a session's xp and takes 0.1% off the mishap chance.</li>
+<li><b>Upkeep is glowcap</b>, a cave crop that grows only in the dark under a glowstone lamp. An apprentice eats 2 a day, the crop of 2.4 lamps.</li>
+<li><b>Mishaps.</b> One roll a session: 6% less 0.2% a level and 0.1% a tier, never under 1%. Most are a singed arm or a blackout of 200 ticks; some destroy the circle, loose a wisp or light a fire beside it; a rare surge singes everyone within 3 and gives the xp twice. "None kills a dwarf, takes a limb or touches a stockpile." <span class="cite">25 § The sanctum</span></li>
+<li><b>Nothing fades.</b> "No skill rust." <span class="cite">10 § Skills and experience</span></li>
+  </ul>
+
+  <h3>The rest of today's magic</h3>
+  <div class="table-wrap">
+<table>
+<thead><tr><th>What</th><th>What the spec says</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>Enchantments</td><td>27 rows: 12 for a melee weapon, 9 for an armour piece, 6 for a set of 25 bolts or arrows. A runesmith sets a stone at the runeforge for 0 to 12 vials; one to an item, for good. Keen (quartz) adds 10% damage; of embers (garnet) adds a second hit of 8 ember; and sundering (diamond) lets half the foe's armour count.</td><td class="cite">weapons-and-armor.md § Enchantments; 25 § Setting stones</td></tr>
+<tr><td>Draughts</td><td>6 brewed at the laboratory, and a murky one from a spoiled batch. Soldiers drink by trigger: mending when badly hurt, stoutness (pain halved) and quickness (25% haste) when a raid arrives, hollowsight against the Deep, wyrmblood (no burn) against fire; calming is for a miserable dwarf. Each lasts a day times its quality, then three days with none.</td><td class="cite">items.md § Draughts; 25 § Draughts</td></tr>
+<tr><td>Summons</td><td>A wand, or a staff of iron or a lesser metal, brings a wisp (6 ember as fought); steel, silver or star steel a stone warden (22 blunt, armour 8); deepsilver a deep shade (18 edge), which comes through hostile and hidden 1 time in 20. Each lasts a day and fades when its caster dies.</td><td class="cite">25 § Summons; creatures.md § Summons</td></tr>
+<tr><td>Enemy casters</td><td>Three. The frost hexer has 20 rune: twenty bolts of 6 frost. One hexer in three is a dread hexer: ten Dreads of 280 ticks. One hexer comes with a raid and two with a siege, at peril 3 from year 3 and peril 4 from year 2. The bone-caller has 12 rune, four raisings, and comes at peril 4 from year 3, or from peril 2 to a hall with ten bodies lying in the open.</td><td class="cite">25 § Hexers; 18 § Tuning constants</td></tr>
+<tr><td>Fire</td><td>A burning tile deals <code>BURN_TICK_DAMAGE</code> 6 every 10 ticks to whoever stands on it and blocks every mover. Dwarves step off burning ground; "other creatures do not".</td><td class="cite">05 § Fire; 22 § Passability</td></tr>
+</tbody>
+</table>
   </div>
 
-  <p><b>How far below steel it sits.</b> The deepsilver masterwork great axe does 72 raw on one foe every 32 ticks and never runs out. The best Emberbolt, from a deepsilver masterwork staff (power 2.88), does 52: 72% of the axe, on a hit roll, for 1 rune. The best Firebloom does 40 on a 3×3. In measured fights it is less: a Proficient caster with an iron staff of embers moves an ambush's losses from 0.88 soldiers to 0.71 (balance.md § Combat pace). The exceptions are in the spec's own numbers: a ward caster is worth "about two soldiers" and a Daze caster ordered onto the captain wins 44 fights of 48 (25 § Spells, How strong). So "magic trails steel" has only ever been true of damage. The strongest area effect in the game is a barrel of powder: measured, 34 of a siege's 42 dead.</p>
+  <p><b>How far below steel it sits.</b> The deepsilver masterwork great axe does 72 raw on one foe every 32 ticks and never runs out. The best Emberbolt, from a deepsilver masterwork staff (power 2.88), does 52: 72% of the axe, on a hit roll, for 1 rune. The best Firebloom does 40 on a 3×3. The exceptions are the spec's own: a ward caster is worth "about two soldiers" and a Daze caster ordered onto the captain wins 44 fights of 48 (25 § Spells, How strong). So "magic trails steel" has only ever been true of damage. The strongest area effect in the game is a barrel of powder: measured, 34 of a siege's 42 dead.</p>
+
+  <div class="callout">
+<p><b>What this design changes about the three.</b> <b>Spells</b> get a school and a rank, and 43 more join today's eight (§ 3, § 6). <b>Rune</b> works as above, but the pool reads the wizard's one skill, its school's, in place of <code>runecraft</code> (§ 4). <b>A level</b> now adds power: 2% to a spell for each level over the spell's need, and a shorter wind-up (§ 4).</p>
+<p>The same four under the design, with the same pools. The <b>Novice</b> casts lesser spells of its school only, 4% stronger. The <b>Proficient</b> reaches the great stones (need 10) and the chants (need 8), with lesser spells 18% stronger. The <b>Expert</b> reaches the workings (need 14), 4% stronger, with great stones 12% stronger on an 18% shorter wind-up. The <b>Legendary</b> has lesser spells 38% stronger, great stones 20% and workings 12%.</p>
+  </div>
 
   <h2 id="schools"><span class="num">3</span>Schools of magic</h2>
   <p>A school is one column on <code>spells</code>, the same column on <code>enchants</code> and draughts, and five rows of <code>skills</code>. Three rules are the owner's: <b>each school has one skill, each wizard has one school, each spell has one school.</b> The cut, by where the power comes from, was chosen in the second pass over two others: by element (six schools, three of them too thin for a career) and by what a spell does (a school with no element tells nobody which kit to wear).</p>
@@ -208,7 +279,7 @@
   <p>A gem mostly tells its school, with one exception: a diamond is Word's in a channel (Daze) and Stone's in a setting (<code>sunder</code>, <code>adamant</code>), so the school is written on the row, not the gem. <b>Enchantments and draughts need no school skill.</b> A runesmith sets by <code>runesmithing</code> and an alchemist brews by <code>alchemy</code>, as today. Their school is a label: it says what they answer and what they react with. Brands, chants and a runespear's stone are the exception (§ 9).</p>
 
   <h2 id="skills"><span class="num">4</span>One skill, one school</h2>
-  <p>Today there is one magic skill, <code>runecraft</code> (labor <code>attunement</code>, Willpower and Wits, 20 levels on the common xp table). It feeds the rune pool (5 a level), its return (0.1 a level an hour) and the sanctum's mishap roll, and it is the weapon skill of a channel, so it is a bolt's hit roll. It feeds <b>nothing else</b>: a spell's strength is the staff's, and its pace is the staff's size. A Legendary caster and a Novice throw the same Emberbolt.</p>
+  <p>Today's one magic skill, <code>runecraft</code>, feeds the rune pool, its return, the sanctum's mishap roll and a bolt's hit roll, and <b>nothing else</b> (§ 2).</p>
   <p><b>The choice: a wizard has one magic skill, its school's.</b> With one school to a wizard, a general skill and a school skill would grow side by side and always show the same number. I looked for something only a general skill could do and found nothing. No non-caster uses it: runesmiths and alchemists have their own skills. Row numbering does not need it in play: the <code>runecraft</code> row stays in the table, retired, so nothing is renumbered (row-order.md: a row "keeps its number for good"). A hall built on today's rules keeps every level it earned, in a school.</p>
   <div class="screens">
     <div class="screen"><div class="cap">The one skill · s = the wizard's level in its school, n = the level a spell asks</div><pre>
