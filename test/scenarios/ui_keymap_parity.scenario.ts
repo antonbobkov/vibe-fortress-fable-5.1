@@ -129,7 +129,9 @@ function panelRows(text: string): { key: string; panel: string }[] {
     if (!line.trim().startsWith('|')) continue;
     const row = cells(line);
     if (row.length < 2 || row[0] === 'Hotkey' || (row[0] as string).startsWith('-')) continue;
-    out.push({ key: (row[0] as string).replace(/`/g, ''), panel: (row[1] as string).toLowerCase() });
+    const name = (row[1] as string).toLowerCase();
+    // A row is headed by its panel's id, but for the raids of the hall's own: the player never reads "sorties" (27 § The word).
+    out.push({ key: (row[0] as string).replace(/`/g, ''), panel: name === 'our raids' ? 'sorties' : name });
   }
   return out;
 }
