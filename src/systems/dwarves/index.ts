@@ -5,7 +5,7 @@
  */
 
 import { C, type Needs } from '@core/components';
-import { NEED_MAX, TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
+import { DAYS_PER_SEASON, NEED_MAX, TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import type { CommandType } from '@core/command-types';
 import type { EventType } from '@core/event-types';
@@ -23,11 +23,12 @@ import { movementEffects, type MoveFacts } from './movement-effects';
 import type { DwarvesStateV1, ThreatMemory, TitleName } from './state';
 import { TileFlag } from '@core/map3d';
 import type { WeatherReader } from '@systems/weather';
+import { dayOfSeasonOf, seasonOf, yearOf } from '@core/calendar';
 import type { ItemsReader } from '@systems/items';
 import { borneArtEffects } from '@systems/items/item-effects';
 import type { BuildingsReader } from '@systems/buildings';
 import { CRITICAL, NEED_NAMES, advanceNeeds, crossed, firstCritical, pastHoldMark, raiseNeed, type NeedName } from './needs';
-import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, GIVE_UP_TICKS, GRUDGE_DAYS, MIST_JOY, WARM_SPRING_JOY, SLEEP_NEED_MIN, STARVE_DAYS, TALK_FADE_DAYS, THREAT_RADIUS, TIPSY_SLOW_PERCENT } from './constants';
+import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, GIVE_UP_TICKS, GRUDGE_DAYS, MIST_JOY, WARM_SPRING_JOY, SLEEP_NEED_MIN, STARVE_DAYS, TALK_FADE_DAYS, THREAT_RADIUS, TIPSY_SLOW_PERCENT, WISH_REMIND_DAYS } from './constants';
 import { fadeGrudges, fadeTies } from './ties';
 import { Activities, hallStand, wagonStand, drinkingWater } from './activities';
 import { Mourning } from './mourning';
@@ -36,7 +37,8 @@ import { SMOKE_RADIUS } from '@systems/materials/constants';
 import { TALLOW_SMOKE_PERMILLE } from '@systems/buildings/constants';
 import { SMOKEHOUSE_HUNGER } from '@systems/workshops/constants';
 import { SMOKEHOUSE_RECIPES, dwarvesNear } from '@systems/morale/thoughts';
-import { WHIMS_STREAM, whimFacts, whimHad, whimMet, whimPossible, whimProgress, whimRows, type Whim } from './whims';
+import { WHIMS_STREAM, whimFacts, whimMet, whimProgress, whimRows, whimsToDraw, type Whim } from './whims';
+import { Midwinter } from './midwinter';
 import type { WhimView } from './reader';
 import { habitThoughts, keepCompany } from './habits';
 import { Inspirations } from './inspiration';
@@ -45,6 +47,7 @@ import { Lingerers } from './lingering';
 export { makeReader, type DwarvesReader, type WhimView } from './reader';
 export { GRAVE_WISH, LINGERER_SPECIES, type BodyState } from './lingering';
 export { habitOf, nightsOf } from './habits';
+export type { MidwinterView } from './midwinter';
 export { INSPIRED_JOB, places, type InspirationMark, type InspirationView, type InspireKept, type InspireNeedView } from './inspiration';
 export { CARRIED_ACTIVITY, FIGHTING_ACTIVITY, FLEEING_ACTIVITY, HIDING_ACTIVITY, NO_JOB, select, tickDwarf, UNCONSCIOUS_ACTIVITY, type BrainHost } from './brain';
 export { grantXp } from './skills';
@@ -83,6 +86,9 @@ interface SpeciesRow {
   readonly size: number;
 }
 
+/** The season of the winter wishes (`seasonOf`). */
+const WINTER = 3;
+
 interface JobTypeRow {
   readonly id: string;
   readonly name: string;
@@ -95,7 +101,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   readonly order = 10;
   override readonly subscribes: readonly EventType[] = ['HourPassed', 'DayPassed', 'YearPassed', 'JobCompleted', 'CreatureDied', 'CreatureUnconscious', 'PatientAdmitted', 'PatientDischarged', 'EntitiesMoved', 'SulkHappened', 'ThreatNearby', 'AttackResolved',
     'AlertChanged', 'BuildingStateChanged', 'ItemCrafted', 'SeasonChanged', 'TrainingSession', 'CorpseCreated', 'Buried', 'Sat'];
-  override readonly ownsCommands: readonly CommandType[] = ['AssignTitle', 'RenameDwarf', 'SetSchedule', 'AnswerInspiration'];
+  override readonly ownsCommands: readonly CommandType[] = ['AssignTitle', 'RenameDwarf', 'SetSchedule', 'AnswerInspiration', 'AnswerMidwinter'];
 
   private world: WorldLike | null = null;
   private rng: RngStream | null = null;
@@ -126,6 +132,9 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   readonly activities = new Activities();
   /** `10` § Mourning: the wake to hold and the graves visited. */
   readonly mourning = new Mourning(this.activities, (id) => this.threatened.get(id)?.hostileId ?? 0);
+
+  /** `10` § The midwinter feast. */
+  readonly midwinter = new Midwinter(this.activities, this.mourning);
   /** `10` § The lingering. */
   readonly lingerers = new Lingerers();
   readonly idleAnnounced = new Set<EntityId>();
@@ -266,16 +275,20 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       this.whim = null;
     }
     if (thane === 0) return;
-    const facts = whimFacts(this.reader(), ctx.world.entities);
-    // A whim the fortress already has at the draw is no wish: it is not drawn (10 § The Thane's whim).
-    const all = rows.filter((row) => whimPossible(ctx.readers, ctx.registry, row, facts, thane) && !whimHad(ctx.readers, ctx.registry, row, thane, facts));
-    // A whim the Thane did not get is not wished again next season: another, or none.
-    const possible = missed || all.length > 1 ? all.filter((row) => row.id !== previous) : all;
+    const when = { winter: seasonOf(ctx.tick) === WINTER, first: yearOf(ctx.tick) === 1 };
+    const possible = whimsToDraw(ctx.readers, ctx.registry, whimFacts(this.reader(), ctx.world.entities), thane, when, { id: previous, missed });
     if (possible.length === 0) return;
     const row = possible[ctx.world.rngFor(WHIMS_STREAM).int(0, possible.length - 1)] as (typeof possible)[number];
     const target = row.kind === 'tier' ? whimProgress(ctx.readers, ctx.registry, row, thane).count : undefined;
     this.whim = { id: row.id, setTick: ctx.tick, ...(target === undefined ? {} : { target }) };
     ctx.emit({ type: 'WhimSet', thaneId: thane, whimId: row.id });
+  }
+
+  /** `10` § The Thane's whim: `WISH_REMIND_DAYS` before winter ends, the Thane says again what it still waits for. */
+  private winterWhim(ctx: TickContext): void {
+    if (seasonOf(ctx.tick) !== WINTER || dayOfSeasonOf(ctx.tick) !== DAYS_PER_SEASON - WISH_REMIND_DAYS + 1) return;
+    const view = this.whimView();
+    if (view !== null && !view.met && this.titles.thane !== 0) ctx.emit({ type: 'WhimWaiting', thaneId: this.titles.thane, whimId: view.id, daysLeft: WISH_REMIND_DAYS });
   }
 
   /** The whim of the season, how much of it there is now and whether it is met (the units panel's Thane line), or null. */
@@ -502,6 +515,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       (id) => (ctx.world.entities.get(id, C.Soldier)?.onDuty || this.threatTile(id) < 0 ? 0 : this.threatened.get(id)?.hostileId ?? 0),
       { lingerers: () => this.lingerers.list(ctx), bodyState: (dwarfId) => this.lingerers.bodyState(ctx, dwarfId), nightWatch: () => this.lingerers.watch(ctx),
         inspirations: () => this.inspirations.views(), inspired: () => this.inspirations.marks(), restingMakers: () => this.inspirations.resting(), keptByInspirations: () => this.inspirations.kept(), inspiredJob: (benchId) => this.inspirations.jobAt(benchId),
+        midwinter: () => this.midwinter.view(ctx.world.entities, ctx.registry, ctx.readers, this.reader(), ctx.world.calendar.tick), feastWord: (season, year) => this.midwinter.word(season, year),
         drinkingWater: (from) => drinkingWater(ctx, from) });
     this.inspirations.init(ctx);
     const jobTypes = ctx.registry.table<JobTypeRow>('jobTypes');
@@ -583,6 +597,11 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     ctx.register.announcement('WhimSet', { severity: 'note', stringKey: 'announce.thane_whim' });
     ctx.register.announcement('WhimJudged', { severity: 'note', stringKey: 'announce.thane_whim_met', oneOf: { field: 'met', values: [true] } });
     ctx.register.announcement('WhimJudged', { severity: 'note', stringKey: 'announce.thane_whim_missed', oneOf: { field: 'met', values: [false] } });
+    ctx.register.announcement('WhimWaiting', { severity: 'note', stringKey: 'announce.thane_whim_waiting' });
+    // `10` § The midwinter feast: the offer is an alert, how it went a note.
+    ctx.register.announcement('MidwinterOffered', { severity: 'alert', stringKey: 'announce.midwinter.offered' });
+    for (const over of [false, true]) ctx.register.announcement('MidwinterPutOff', { severity: 'note', stringKey: over ? 'announce.midwinter.over' : 'announce.midwinter.waits', oneOf: { field: 'over', values: [over] } });
+    for (const grade of ['great', 'fair', 'poor']) ctx.register.announcement('MidwinterFeast', { severity: 'note', stringKey: `announce.midwinter.${grade}`, oneOf: { field: 'grade', values: [grade] } });
     // `10` § Mourning: the wake and the Night of Names are notes.
     ctx.register.announcement('WakeHeld', { severity: 'note', stringKey: 'announce.wake' });
     ctx.register.announcement('NamesRead', { severity: 'note', stringKey: 'announce.names_read' });
@@ -699,9 +718,10 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       this.mourning.hour(ctx, event['hour'] as number, this.reader());
       this.lingerers.hour(ctx, event['hour'] as number, this.reader().list());
       this.whimHour(ctx);
+      this.midwinter.hour(ctx, event['hour'] as number, this.reader());
       return;
     }
-    if (event.type === 'DayPassed') { this.daily(ctx); this.inspirations.day(ctx); return; }
+    if (event.type === 'DayPassed') { this.daily(ctx); this.inspirations.day(ctx); this.winterWhim(ctx); this.midwinter.day(ctx, this.reader()); return; }
     if (event.type === 'YearPassed') { this.yearly(ctx); return; }
     if (event.type === 'SeasonChanged') { this.seasonWhim(ctx); this.inspirations.season(ctx); return; }
     if (event.type === 'SulkHappened') {
@@ -923,6 +943,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     const entities = ctx.world.entities;
     const reader = this.reader();
     const dwarfId = cmd['dwarfId'];
+    if (cmd.type === 'AnswerMidwinter') return this.midwinter.answer(cmd, ctx);
     if (cmd.type === 'AnswerInspiration') return this.inspirations.answer(cmd, ctx);
     const isDwarf = (id: unknown): id is EntityId => typeof id === 'number' && entities.alive(id) && entities.has(id, C.Brain);
     if (cmd.type === 'AssignTitle') {
@@ -997,6 +1018,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       ...(this.whim !== null ? { whim: { ...this.whim } } : {}),
       ...this.mourning.serialize(),
       ...this.inspirations.serialize(),
+      ...this.midwinter.serialize(),
       ...(this.lingerers.unlaid.length > 0 ? { unlaid: this.lingerers.serialize() } : {}),
       ...(this.activities.serializeRetryUntil().length > 0 ? { needRetryUntil: this.activities.serializeRetryUntil() } : {}),
       ...(this.activities.talks.size > 0 ? { talks: this.activities.serializeTalks() } : {}),
@@ -1042,6 +1064,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     for (const [id, itemId] of state.sawMasterworks ?? []) this.sawMasterworks.add(`${id}:${itemId}`);
     this.craterEntered = state.craterEntered === true;
     this.inspirations.restore(state);
+    this.midwinter.restore(state.midwinter);
     this.whim = state.whim === undefined ? null : { ...state.whim };
     this.mourning.restore(state.wake ?? [], state.visited ?? []);
     this.lingerers.restore(state.unlaid ?? []);

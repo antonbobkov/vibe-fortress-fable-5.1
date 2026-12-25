@@ -44,6 +44,13 @@ export * from './constants';
 export * from './wounds';
 export * from './state';
 
+/** creatures.md § Damage taken: what of a blow or a burn a species takes by its type, at least one of any that lands. */
+function taken(ctx: TickContext, id: EntityId, type: string, amount: number): number {
+  const species = ctx.world.entities.get(id, C.Creature)?.species ?? -1;
+  const percent = ctx.registry.table<{ id: string; takes?: Readonly<Record<string, number>> }>('creatures').byIndex(species)?.takes?.[type];
+  return percent === undefined || amount <= 0 ? amount : Math.max(1, Math.floor((amount * percent) / 100));
+}
+
 export class HealthSystem extends BaseSystem<HealthStateV1> {
   override readonly id: SystemId = '17';
   override readonly order: number = 17;
@@ -235,7 +242,7 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
       const attacker = (event['attackerId'] ?? event['attacker'] ?? 0) as EntityId;
       const part = event['part'] as BodySlot;
       const damageType = (event['damageType'] ?? 'blunt') as string;
-      const amount = (event['amount'] as number) ?? 0;
+      const amount = taken(ctx, defender, damageType, (event['amount'] as number) ?? 0);
       // A `clean` hit (25's mishap burn) makes a wound that cannot take infection.
       applyDamage(ctx, defender, part, damageType, amount, attacker, this.wounded, this.lastAttacker, 'killed', this.lastHospitalTier, event['clean'] === true, false,
         Number(event['weaponId'] ?? 0));
@@ -249,7 +256,7 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
 
     if (event.type === 'BurnDamage') {
       const id = event['id'] as EntityId;
-      const amount = (event['amount'] as number) ?? 5;
+      const amount = taken(ctx, id, 'burn', (event['amount'] as number) ?? 5);
       const b = ctx.world.entities.get(id, C.Body);
       // What lives in magma does not mind a fire.
       const kind = ctx.registry.table<{ id: string; flags?: { magmaSafe?: boolean } }>('creatures').byIndex(ctx.world.entities.get(id, C.Creature)?.species ?? -1);

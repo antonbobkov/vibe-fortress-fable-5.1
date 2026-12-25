@@ -9,7 +9,7 @@ import { dayIndexOf, seasonOf, SEASON_NAMES, yearOf } from '@core/calendar';
 import { C, type BeastTook, type Hostile, type Party } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
-import { BEAST_CHARGE_GROUND, BEAST_RENOWN_MIN } from '@systems/threats/constants';
+import { BEAST_CHARGE_GROUND, BEAST_CHILL_RADIUS, BEAST_RENOWN_MIN } from '@systems/threats/constants';
 import type { ThreatsReader } from '@systems/threats';
 import { beastSchedule, beastsOf, type BeastOutlook, type BeastVisitRecord, type GreatBeastRow } from '@systems/threats/beast-schedule';
 import { listText, withArticle } from './messages';
@@ -17,8 +17,8 @@ import { seasonName } from './panels/calendar';
 import { stolenOf, whenWords, type Stolen } from './raid-lines';
 import type { Strings } from './strings';
 
-/** How many kinds of thing a line names before "n more". */
-const TOOK_LISTED = 3;
+/** How many kinds of thing a line names before "n more": the giant's bill is an animal of two kinds, a drink and a food. */
+const TOOK_LISTED = 5;
 
 /** The purpose of a great beast's party (18 § Great beasts). */
 export const BEAST_PURPOSE = 'beast';
@@ -80,7 +80,7 @@ export function beastOutlookText(strings: Strings, o: BeastOutlook): string {
   if (o.early) return get('early', { when: seasonYear(strings, o.from.season, o.from.year) });
   const last = o.visits.at(-1);
   if (o.resting && last !== undefined) {
-    return get(last.outcome === 'slain' ? 'resting_slain' : 'resting', { when: seasonYear(strings, seasonOf(last.tick), yearOf(last.tick)) });
+    return get(last.outcome === 'slain' || last.outcome === 'dawn' ? 'resting_slain' : 'resting', { when: seasonYear(strings, seasonOf(last.tick), yearOf(last.tick)) });
   }
   if (o.chance <= 0) return get('poor', { n: BEAST_RENOWN_MIN });
   return get(o.years <= 1 ? 'rich_yearly' : 'rich', { n: o.years });
@@ -99,7 +99,7 @@ function byNight(row: GreatBeastRow | undefined): boolean {
 }
 
 function hasManner(row: GreatBeastRow | undefined, manner: string): boolean {
-  return (row as { readonly manner?: readonly string[] } | undefined)?.manner?.includes(manner) === true;
+  return row?.manner?.includes(manner) === true;
 }
 
 /** How long it stays: "3 days", "3 nights". */
@@ -114,7 +114,7 @@ function rowOf(registry: Registry, id: string): GreatBeastRow | undefined {
 /** What it does here, in its own words (`ui.threats.beast_takes.<id>`). `name`: the dwarf it comes for, where it comes for one. */
 export function beastTakesText(strings: Strings, registry: Registry, id: string, name = ''): string {
   const key = `ui.threats.beast_takes.${id}`;
-  return strings.has(key) ? strings.get(key, { a_day: rowOf(registry, id)?.perDay ?? 0, ground: BEAST_CHARGE_GROUND, name }) : '';
+  return strings.has(key) ? strings.get(key, { a_day: rowOf(registry, id)?.perDay || (rowOf(registry, id)?.breaks?.perDay ?? 0), ground: BEAST_CHARGE_GROUND, cold: BEAST_CHILL_RADIUS, name }) : '';
 }
 
 /** What keeps it off or sends it home, for a beast that has such a line of its own (`ui.threats.beast_ways.<id>`); '' for any other. */
@@ -144,7 +144,7 @@ export function beastComingLines(strings: Strings, registry: Registry, o: BeastO
   const c = o.coming;
   if (c === null) return [];
   const row = rowOf(registry, c.species);
-  const name = (c as { readonly markedName?: string }).markedName;
+  const name = c.markedName;
   const n = row?.stayDays ?? 0;
   const lines: BeastLine[] = [
     { text: strings.get('ui.threats.beast_coming', { when: whenWords(strings, c.arrivalTick, now), a_species: withArticle(strings, beastName(registry, c.species)), edge: strings.get(`ui.edge.${c.edge}`) }), indent: 0, tone: 'alert' },
@@ -154,20 +154,21 @@ export function beastComingLines(strings: Strings, registry: Registry, o: BeastO
   return lines.filter((l) => l.text !== '');
 }
 
-/** Whether a great beast's party is on the map with nothing of it to be seen: in the dark, and not under its stones or away. */
+/** Whether a great beast's party is on the map with nothing of it to be seen: in the dark, or away for the day. */
 export function beastHidden(readers: ReaderSet, party: Party): boolean {
   const h = beastOf(readers, party);
-  return h !== undefined && h.stealthed === true && h.spotted !== true && !beastUnder(party);
+  return h !== undefined && h.stealthed === true && h.spotted !== true;
 }
 
 /** By day some lie under something or are nowhere: the visit says so. */
 function beastUnder(party: Party): boolean {
-  return (party.beast as { readonly under?: unknown } | undefined)?.under !== undefined;
+  return party.beast?.under !== undefined;
 }
 
-/** The hidden one's Active line: "Active: black hound, somewhere in the dark". */
+/** The hidden one's Active line: "Active: black hound, somewhere in the dark", and by day "…, gone until dusk". */
 export function beastHiddenText(strings: Strings, registry: Registry, party: Party): string {
-  return strings.get('ui.threats.active_beast', { party: beastName(registry, party.beast?.species ?? ''), doing: strings.get('ui.threats.doing.beast.hidden') });
+  const doing = strings.get(`ui.threats.doing.beast.${beastUnder(party) ? 'away' : 'hidden'}`);
+  return strings.get('ui.threats.active_beast', { party: beastName(registry, party.beast?.species ?? ''), doing });
 }
 
 /** Under the Active line of a beast on the map: when it goes if nobody fights it, or, once somebody has struck it, that it may go sooner. */
@@ -177,16 +178,16 @@ export function beastHereLines(strings: Strings, registry: Registry, readers: Re
   const line = (text: string, tone: BeastLine['tone']): BeastLine => ({ text, indent: 2, tone });
   const when = whenWords(strings, visit.stayUntil, now);
   const nights = Math.max(1, dayIndexOf(visit.stayUntil) - dayIndexOf(now));
-  const marked = (visit as { readonly marked?: number }).marked;
-  const name = marked === undefined ? '' : readers.entities.get(marked, C.Creature)?.name ?? '';
+  const name = visit.marked === undefined ? '' : readers.entities.get(visit.marked, C.Creature)?.name ?? '';
   const night = byNight(rowOf(registry, visit.species));
+  const goes = line(night ? strings.get('ui.threats.beast_goes_nights', { n: nights }) : strings.get('ui.threats.beast_goes', { when }), 'good');
   const under = `ui.threats.beast_under.${visit.species}`;
-  if (beastUnder(party) && strings.has(under)) return [line(strings.get(under, { name }), 'text'), line(strings.get('ui.threats.beast_goes', { when }), 'good')];
+  if (beastUnder(party) && strings.has(under)) return [line(strings.get(under, { name }), 'text'), goes];
   if (beastHidden(readers, party)) {
     return [line([...(name === '' ? [] : [strings.get('ui.threats.beast_wants', { name })]), strings.get('ui.threats.beast_goes_nights', { n: nights })].join(' '), 'text')];
   }
   if (visit.engaged !== undefined) return [line(strings.get('ui.threats.beast_fights', { when }), 'text')];
-  return [line(night ? strings.get('ui.threats.beast_goes_nights', { n: nights }) : strings.get('ui.threats.beast_goes', { when }), 'good')];
+  return [goes];
 }
 
 /** A visit's end in the bestiary: "left. It took 640 silver bars and 3 goats." */

@@ -23,7 +23,7 @@ Turn damage into consequences that unfold over time and can be treated: wounds t
 
 ### Wound creation
 
-On `DamageDealt { defender, part, damageType, amount }`:
+On `DamageDealt { defender, part, damageType, amount }`, the amount first taken in the percent the species' `takes` has for its type, at least 1 ([creatures.md](../03-content/creatures.md) § Damage taken; a burn as well):
 
 1. `ratio = amount / maxHp(part)`. `severity`: `light` if `ratio < LIGHT_MAX`, `serious` if `< SERIOUS_MAX`, else `grievous`.
 2. `part.hp −= amount`. If `part.hp ≤ 0`: the part is **destroyed**: for `head` or `torso` the creature dies (`CreatureDied { cause: killed, killerId }`); for a limb the limb is lost (`permanent: lost_<part>`, `LimbLost` event, the `lost_limb` thought), its wounds are removed, and a grievous `cut` remains at the stump with heavy bleeding.
@@ -58,6 +58,7 @@ Each health tick (every 5 ticks) for each creature in the `wounded` list or stil
 - `pain = Σ wound.pain × (100 − Willpower / 2) / 100` (dwarves; other creatures use 100). A `pain` effect (25's `venomed` blade, or a giant cave spider's bite) adds its value to the sum while it lasts, and keeps the creature in the `wounded` list until it ends. Under a `pain_half` effect (25's draught of stoutness) the sum is halved, rounded down, before Willpower.
 - `conscious = pain < PAIN_UNCONSCIOUS and blood ≥ floor(maxBlood × BLOOD_UNCONSCIOUS_PERCENT / 100) and tick ≥ stunnedUntil` (the cut-off rounded down: a creature of 597 blood faints below 238, not 238.8; the death cut-off likewise). An unconscious creature does nothing, is hit at +40, and is carried as a patient if a dwarf.
 - **Bloodless.** A `bloodless` species ([creatures.md](../03-content/creatures.md) § Column key; a machine, `construct`, is one) neither bleeds, nor feels pain, a venomed blow's neither, nor falls unconscious of its wounds, and none of them festers: only a destroyed head or torso ends it. Its view calls none of its wounds bleeding. A stun holds it as any other.
+- **Great beasts** (18 § Great beasts; every species of that table) feel pain and bear it: it never makes one unconscious. One falls of its blood, or of a stun, as any other.
 - **Bodiless.** A `bodiless` species is spawned with no `Body` (`Creature.bodiless`): nothing wounds, treats, chills, burns, drowns or stuns it. It dies only as a summon fades (`faded`) or of its dawn (`dawn`).
 - **Mend.** On `Mended { id, casterId }` (25's Mend) a living creature with a body has every bleeding wound `bandaged` (its bleed 0), every light wound removed with its damage back to the part's hp, and every other wound `cleaned`. An infected wound keeps its infection and its cleaning request until a medic cures it. Mend is not a treatment job and gives no xp.
 - **Stun.** On `CreatureStunned { id, until }` (25's daze and blackout) a living creature with a body is held unconscious until `until`: `stunnedUntil` keeps the later of two stuns, the creature joins `wounded` and stays there while the stun lasts, and a conscious body becomes unconscious at once with `CreatureUnconscious`. The first health tick at or after `until` drops the entry and wakes it by the line above, with `CreatureConscious`. A stun is not a wound: it admits no patient and does not keep one from discharge.

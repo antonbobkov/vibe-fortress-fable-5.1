@@ -295,7 +295,9 @@ export function drawCivilizationsPanel(s: Surface, rect: Rect, panel: Civilizati
   // 20 § Movement step 2: a caravan waiting at its edge for a depot says where, and when it gives up.
   const edgeWait = active?.civ === civ && active.state === 'waiting' && active.edge !== undefined
     ? ctx.strings.get('ui.civ.waiting', { edge: ctx.strings.get(`ui.edge.${active.edge}`), days: Math.max(1, active.daysRemaining) }) : null;
-  const wait = edgeWait ?? (active?.civ === civ ? civilizationsTradeWait(ctx) : null);
+  // Step 4: one whose depot is gone waits where it stands.
+  const depotless = active?.civ === civ && active.state === 'stranded' ? ctx.strings.get('ui.civ.depotless', { days: Math.max(1, active.daysRemaining) }) : null;
+  const wait = edgeWait ?? depotless ?? (active?.civ === civ ? civilizationsTradeWait(ctx) : null);
   if (wait !== null) {
     const lines = wrapHang(wait, width, 0);
     const shown = lines.slice(0, DEPOT_WARNING_ROWS);

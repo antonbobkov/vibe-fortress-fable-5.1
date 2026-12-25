@@ -11,6 +11,7 @@
  * - an engraved bedroom: the smoothed tiles of the Thane's bedroom designated for engraving;
  * - a grander hall: what the room inspector says raises it: the hall's rough stone smoothed and its
  *   smoothed tiles engraved, and once nothing is left to smooth or engrave, a statue in a free corner;
+ * - a smooth hearth hall: the hall's rough stone smoothed;
  * - something superior: no answer; the crafters make what they make.
  * The designations go a step ahead of routine work (`whimWork`), and those already standing are raised
  * to it. A statue or a piece of furniture placed for the Thane stays (it joins the halls' furniture,
@@ -29,7 +30,7 @@ import { forbid, freeItems } from './three_years_making_do';
 import type { TestWorld } from './test-world';
 
 /** The builder's whims the script answers. */
-export const BUILDER_WHIMS: ReadonlySet<string> = new Set(['whim_statue_hall', 'whim_fine_furniture', 'whim_engraved_room', 'whim_hall_tier']);
+export const BUILDER_WHIMS: ReadonlySet<string> = new Set(['whim_statue_hall', 'whim_fine_furniture', 'whim_engraved_room', 'whim_hall_tier', 'whim_smooth_hall']);
 /** Fine: the quality the fine table and chair ask for. */
 export const FINE_QUALITY = 2;
 /**
@@ -206,6 +207,13 @@ function raiseTheHall(w: TestWorld, state: FortressState): boolean {
   return statueInHall(w, state, true);
 }
 
+/** A smooth hearth hall: its rough stone, floors and walls, designated for smoothing. */
+function smoothTheHall(w: TestWorld, state: FortressState): void {
+  if (!state.hearthHallSetup) return;
+  designateSmoothTiles(w, state.hearthHallTiles, whimWork());
+  raiseDesignations(w, withBorderWalls(w, state.hearthHallTiles), [Designation.Smooth]);
+}
+
 /** The Thane's builder's whim of the season, answered at every look of the script (`whimId` is the whim standing, or null). */
 export function answerTheBuilder(w: TestWorld, state: FortressState, whimId: string | null): void {
   tendPieces(w, state, whimId);
@@ -213,6 +221,7 @@ export function answerTheBuilder(w: TestWorld, state: FortressState, whimId: str
   if (whimId === 'whim_statue_hall') statue = statueInHall(w, state, false);
   else if (whimId === 'whim_hall_tier') statue = raiseTheHall(w, state);
   else if (whimId === 'whim_engraved_room') engraveThaneBedroom(w);
+  else if (whimId === 'whim_smooth_hall') smoothTheHall(w, state);
   else if (whimId === 'whim_fine_furniture') {
     table = fineInDiningHall(w, state, 'table');
     chair = fineInDiningHall(w, state, 'chair');

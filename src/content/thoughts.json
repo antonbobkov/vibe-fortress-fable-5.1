@@ -1447,6 +1447,53 @@
     "announce": false
   },
   {
+    "id": "midwinter_great",
+    "name": "midwinter great",
+    "text": "A midwinter feast to remember.",
+    "value": 6,
+    "hours": 504,
+    "decay": "linear",
+    "cap": 1,
+    "group": "social",
+    "trigger": {
+      "event": "MidwinterFeast",
+      "target": "great, and none the winter before (everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "midwinter_kept",
+    "name": "midwinter kept",
+    "text": "We kept midwinter together.",
+    "value": 3,
+    "hours": 168,
+    "decay": "linear",
+    "cap": 1,
+    "group": "social",
+    "trigger": {
+      "event": "MidwinterFeast",
+      "target": "fair, or great again (everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "midwinter_poor",
+    "name": "midwinter poor",
+    "text": "A midwinter feast, and not enough of it.",
+    "value": {
+      "formula": "−4"
+    },
+    "hours": 120,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "MidwinterFeast",
+      "target": "poor (everyone)"
+    },
+    "announce": false
+  },
+  {
     "id": "nettles",
     "name": "nettles",
     "text": "Nettles. Of course.",

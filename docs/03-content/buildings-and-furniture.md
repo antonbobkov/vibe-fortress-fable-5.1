@@ -83,6 +83,10 @@ A pallet and a straw pallet are laid from their materials, not from an item: the
 | `drying_rack` | drying rack | 1×1 | floor | 2 `log`, `stone_block` or `bone_pile` | construction | 60 | rack | no | 3 | `╤` material | 5 units of its drying rows |
 | `nitre_bed` | nitre bed | 2×2 | a soil floor, or a muddy floor, under a roof | 2 `log` or `stone_block` | construction | 100 | rack | no | 3 | `≈` `salt_white` | 4 units of its drying rows |
 | `candle_stand` | candle stand | 1×1 | floor | 1 `stone_block` or `bar` | construction | 40 | light | no | 2 | `ì` material | 5 `candle` |
+| `troll_boulders` | heap of boulders | 1×1 | placed by a dawn troll only | — | — | — | — | no | 0 | `•` material | — |
+| `troll_statue` | troll of stone | 1×1 | placed by a dawn troll only | — | — | — | — | no | 800 | `Ω` material | — |
+
+A heap of boulders is what a dawn troll sleeps under by day, and a troll of stone is one the sun has caught ([18](../02-systems/18-threats-monsters-and-raids.md) § Great beasts); nobody builds either, and nobody carries one. Taken apart, a heap gives 3 raw stones and the statue 3 and its `troll_heartstone`. The heap is not taken apart while the troll is under it (`under_it`).
 
 A candle stand is built of its block or bar (returned when it is taken apart) and is impassable. It wants 5 candles, counted in units (a stack of candles is brought whole), burns the first and lights its 3×3 while it holds one; the candles it holds add their value to its room as furniture does ([14](../02-systems/14-buildings-and-rooms.md) § Candle stands and lanterns). A lantern is placed from its item, links it, and lights its 3×3 forever.
 

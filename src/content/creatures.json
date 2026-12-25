@@ -314,6 +314,48 @@
     "fg": "hide_brown"
   },
   {
+    "id": "black_hound",
+    "name": "black hound",
+    "plan": "quadruped",
+    "size": 155,
+    "speed": 300,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "large",
+    "nocturnal": true,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 30,
+        "size": 7
+      }
+    ],
+    "naturalArmor": 8,
+    "fleeBloodPercent": null,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "stealth": true,
+      "trainable": "none"
+    },
+    "factionDefault": "hostile:beast",
+    "perception": 12,
+    "remains": [
+      {
+        "item": "hound_pelt",
+        "count": 1
+      }
+    ],
+    "glyph": "H",
+    "fg": "peat_black"
+  },
+  {
     "id": "blind_fish",
     "name": "blind fish",
     "plural": "blind fish",
@@ -1199,6 +1241,56 @@
     "perception": 12,
     "glyph": "A",
     "fg": "croc_green"
+  },
+  {
+    "id": "dawn_troll",
+    "name": "dawn troll",
+    "plan": "humanoid",
+    "size": 260,
+    "speed": 150,
+    "diet": "none",
+    "temper": "aggressive",
+    "movementClass": "large",
+    "nocturnal": true,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "fist",
+        "type": "blunt",
+        "damage": 42,
+        "size": 10
+      },
+      {
+        "name": "thrown boulder",
+        "type": "blunt",
+        "damage": 26,
+        "size": 8,
+        "range": 6
+      }
+    ],
+    "naturalArmor": 13,
+    "fleeBloodPercent": null,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "breaksDoors": true,
+      "trainable": "none",
+      "bloodless": true
+    },
+    "factionDefault": "hostile:beast",
+    "perception": 12,
+    "remains": [
+      {
+        "item": "troll_heartstone",
+        "count": 1
+      }
+    ],
+    "glyph": "T",
+    "fg": "pebble_gray"
   },
   {
     "id": "deep_shade",
@@ -2408,8 +2500,8 @@
         "range": 8
       }
     ],
-    "naturalArmor": 6,
-    "fleeBloodPercent": 50,
+    "naturalArmor": 19,
+    "fleeBloodPercent": 60,
     "group": [
       1,
       1
@@ -2502,8 +2594,8 @@
         "ignites": true
       }
     ],
-    "naturalArmor": 18,
-    "fleeBloodPercent": 20,
+    "naturalArmor": 15,
+    "fleeBloodPercent": 62,
     "group": [
       1,
       1
@@ -2898,8 +2990,8 @@
         "size": 8
       }
     ],
-    "naturalArmor": 13,
-    "fleeBloodPercent": 12,
+    "naturalArmor": 8,
+    "fleeBloodPercent": 82,
     "group": [
       1,
       1
@@ -3600,6 +3692,54 @@
     "fg": "slate_gray"
   },
   {
+    "id": "old_root",
+    "name": "old root",
+    "plan": "humanoid",
+    "size": 280,
+    "speed": 50,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "large",
+    "nocturnal": false,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "limb",
+        "type": "blunt",
+        "damage": 36,
+        "size": 10
+      }
+    ],
+    "naturalArmor": 8,
+    "fleeBloodPercent": null,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "breaksDoors": true,
+      "trainable": "none"
+    },
+    "factionDefault": "hostile:beast",
+    "perception": 12,
+    "remains": [
+      {
+        "item": "heartwood",
+        "count": 6
+      }
+    ],
+    "takes": {
+      "blunt": 50,
+      "pierce": 50,
+      "burn": 200,
+      "ember": 200
+    },
+    "glyph": "I",
+    "fg": "jungle_green"
+  },
+  {
     "id": "otter",
     "name": "otter",
     "plan": "quadruped",
@@ -4056,6 +4196,67 @@
     "fg": "undead_gray"
   },
   {
+    "id": "rime_wyrm",
+    "name": "rime wyrm",
+    "plan": "serpent",
+    "size": 200,
+    "speed": 120,
+    "diet": "none",
+    "temper": "territorial",
+    "movementClass": "large",
+    "nocturnal": false,
+    "meatValue": 5,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 34,
+        "size": 8
+      },
+      {
+        "name": "tail",
+        "type": "blunt",
+        "damage": 24,
+        "size": 8
+      },
+      {
+        "name": "frost",
+        "type": "frost",
+        "damage": 20,
+        "size": 8,
+        "range": 5
+      }
+    ],
+    "naturalArmor": 11,
+    "fleeBloodPercent": 65,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "butcherable": true,
+      "trainable": "none"
+    },
+    "factionDefault": "hostile:beast",
+    "perception": 12,
+    "remains": [
+      {
+        "item": "rime_heart",
+        "count": 1
+      }
+    ],
+    "coldC": -90,
+    "takes": {
+      "burn": 200,
+      "ember": 200,
+      "frost": 50
+    },
+    "glyph": "W",
+    "fg": "frost_blue"
+  },
+  {
     "id": "risen",
     "name": "risen dead",
     "plural": "risen dead",
@@ -4100,6 +4301,54 @@
     "namedGlyph": "☻",
     "namedFg": "hostile_bright",
     "fg": "hostile"
+  },
+  {
+    "id": "roc",
+    "name": "roc",
+    "plan": "winged",
+    "size": 180,
+    "speed": 300,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "flier",
+    "nocturnal": false,
+    "meatValue": 5,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "talons",
+        "type": "edge",
+        "damage": 30,
+        "size": 8
+      },
+      {
+        "name": "beak",
+        "type": "pierce",
+        "damage": 24,
+        "size": 6
+      }
+    ],
+    "naturalArmor": 10,
+    "fleeBloodPercent": 65,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "butcherable": true,
+      "trainable": "none"
+    },
+    "factionDefault": "hostile:beast",
+    "perception": 12,
+    "remains": [
+      {
+        "item": "roc_feather",
+        "count": 6
+      }
+    ],
+    "glyph": "R",
+    "fg": "eagle_brown"
   },
   {
     "id": "rockgnaw",

@@ -248,6 +248,7 @@ An action applies to every marked dwarf when the cursor's row is marked, otherwi
 | `[c]` | center the map on the creature |
 | `1` `2` | dwarves / all creatures tab |
 | `[v]` | the cursor to the ideas of the inspired, and back |
+| `[f]` | the midwinter feast, while it is offered |
 | `[g]` | all creatures: show one kind / all |
 
 ### Labors panel
@@ -544,6 +545,15 @@ The page of one idea in the units panel, whole, and its answer (`ui-screens/pane
 | `n` | not now: the days to answer start again, once |
 | `x` | No, or give up a held idea |
 
+### Midwinter
+
+The page of the midwinter feast in the units panel, and its answer (`ui-screens/panels.md` § Units, The midwinter feast). While it is open its keys come in place of the units panel's; `Esc` or `Backspace` goes back.
+
+| Key | Action |
+|---|---|
+| `y` | call the feast |
+| `x` | let it go, or call it off |
+
 ### Main menu
 
 | Key | Action |
@@ -655,7 +665,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 
 ## Announcements
 
-`MiasmaSpread` uses alert severity and the line "Miasma spreads.", which names what rots and where when rotting items lie on its tiles (`announce.miasma_from`); the first such line of a fortress adds `announce.miasma_advice`. A day's `Starving` lines of one need are one (`announce.starving_many`; a dwarf shut away from the food or drink the fortress stores has a line of its own, `announce.starving_shut_in` or `announce.thirsting_shut_in`, a standing alert; thirst's lines are `announce.thirsting` and `announce.thirsting_many`), and so are a day's falls to Miserable (`announce.mood_tier_many`, 15 § Registrations) and a thought many dwarves gain in one tick (`announce.thought_pair`, `announce.thought_many`); the alert before food rots is `announce.rot_soon` (24 § Announcements and the log), and the alert of the unburied dead is `announce.unburied`, `.few` or `.free` by the free coffins (15 § Registrations). A death's line is `announce.died.<cause>` where its cause has one (17 § Registrations), a title holder's names its titles (`announce.titled_name`) and the alert under it says they are vacant (`announce.title_vacated_died`, `_many`; 24 § Announcements and the log), and the immigrants line names a small wave (`announce.immigrants_named`) and counts a larger one (`announce.immigrants_counted`) (21 § Registrations). A breach names its cavern and place (`announce.cavern_breached`; `announce.cavern_breached_unplaced` without them), and a day's monsters of one cavern are one line (`announce.monster_spawned`, `announce.monster_spawned_many`; 18 § Cavern monsters). The once-per-alert line of sheltering dwarves locked away from their drink or their food is `announce.shut_in.thirst` or `announce.shut_in.hunger` (19 § Hearth alert retreat). A farm plot whose growing crops the heat has stopped is told once a season, `announce.crop_heat` (07 § Player-facing behavior).
+`MiasmaSpread` uses alert severity and the line "Miasma has come to {place}.", or one that names what rots and where when rotting items lie on its tiles (`announce.miasma_from`); the first such line of a fortress adds `announce.miasma_advice`. A day's `Starving` lines of one need are one (`announce.starving_many`; a dwarf shut away from the food or drink the fortress stores has a line of its own, `announce.starving_shut_in` or `announce.thirsting_shut_in`, a standing alert; thirst's lines are `announce.thirsting` and `announce.thirsting_many`), and so are a day's falls to Miserable (`announce.mood_tier_many`, 15 § Registrations) and a thought many dwarves gain in one tick (`announce.thought_pair`, `announce.thought_many`); the alert before food rots is `announce.rot_soon` (24 § Announcements and the log), and the alert of the unburied dead is `announce.unburied`, `.few` or `.free` by the free coffins (15 § Registrations). A death's line is `announce.died.<cause>` where its cause has one (17 § Registrations), a title holder's names its titles (`announce.titled_name`) and the alert under it says they are vacant (`announce.title_vacated_died`, `_many`; 24 § Announcements and the log), and the immigrants line names a small wave (`announce.immigrants_named`) and counts a larger one (`announce.immigrants_counted`) (21 § Registrations). A breach names its cavern and place (`announce.cavern_breached`; `announce.cavern_breached_unplaced` without them), and a day's monsters of one cavern are one line (`announce.monster_spawned`, `announce.monster_spawned_many`; 18 § Cavern monsters). The once-per-alert line of sheltering dwarves locked away from their drink or their food is `announce.shut_in.thirst` or `announce.shut_in.hunger` (19 § Hearth alert retreat). A farm plot whose growing crops the heat has stopped is told once a season, `announce.crop_heat` (07 § Player-facing behavior).
 
 ### Announcement strings
 
@@ -677,6 +687,8 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.trade_missed` | "The {civ} caravan is leaving without trading. {why}" |
 | `announce.caravan_leaving` | "The {civ} caravan leaves tomorrow: [c] [t] to trade." |
 | `announce.caravan_leaving_waiting` | "The {civ} caravan leaves tomorrow: build a trade depot it can reach." |
+| `announce.caravan_depot_lost` | "The {civ} caravan has no depot to trade at: build another before it leaves." |
+| `announce.caravan_leaving_raiders` | "Raiders are at the depot, and the {civ} caravan has no guard to stand up to them: it packs up and leaves." |
 | `announce.depot_goods_returned` | "{count\|good\|goods} taken back from {depot}." |
 | `announce.immigrants_arrived` | "{count} dwarves have come to join the hall, {children\|of them a child\|of them children}." |
 | `announce.immigration_skipped` | "No immigrants this season: {reason}." |
@@ -701,9 +713,17 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.habit.puts_away` | "Something was put away in the night near ({x},{y},z{z}). {name} was tidy." |
 | `announce.habit.takes_its_share` | "One mug of {drink} is unaccounted for." |
 | `announce.thief_spotted.by_the_dead` | "{name} has seen a thief at ({x},{y},z{z}). {name} has been dead since {season}." |
-| `announce.thane_whim` | "{dwarf}, Thane, wishes for {whim} by the end of the season: {progress}." |
+| `announce.thane_whim` | "{dwarf}, Thane, wishes for {whim} by the end of the season: {progress}.{how}" |
 | `announce.thane_whim_met` | "The Thane's wish was met: {whim}." |
 | `announce.thane_whim_missed` | "The Thane wished for {whim}, and did not get it." |
+| `announce.thane_whim_waiting` | "The Thane still waits for {whim}: {progress}, {n\|day\|days} left.{how}" |
+| `announce.midwinter.offered` | "Midwinter is {n\|day\|days} off. Shall the hall keep a feast? {lacks}" |
+| `announce.midwinter.waits` | "No feast with the enemy so near: it waits for a calm evening." |
+| `announce.midwinter.over` | "Midwinter has gone by with no feast. The hall had other things to see to." |
+| `announce.midwinter.great` | "The midwinter feast: {ale} drinks, {meals} good meals, and a seat for everyone. They will talk of it till spring." |
+| `announce.midwinter.great_again` | "The midwinter feast: {ale} drinks, {meals} good meals, and a seat for everyone. As good as last winter's, they say, and no better." |
+| `announce.midwinter.fair` | "The midwinter feast: {ale} drinks and {meals} good meals. A good evening. {short}" |
+| `announce.midwinter.poor` | "The midwinter feast: {ale} drinks and {meals} good meals. {short} It was a short evening." |
 | `announce.inspiration.offered` | "{dwarf} is inspired: {name}, {thing}." |
 | `announce.inspiration.waiting.offered` | "{dwarf} still waits for an answer about {name}: {n\|day\|days}." |
 | `announce.inspiration.waiting.held` | "{dwarf}'s {name} will fade in {n\|day\|days}. It still wants {missing}." |

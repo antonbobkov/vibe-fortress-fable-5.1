@@ -27,6 +27,8 @@ export const RAIDING: readonly string[] = ['raid', 'siege', 'bandits', 'beast'];
 /** T-517: a leave's limit, and how long within it a guard keeps fighting. */
 export const CARAVAN_LEAVE_DAYS = 2;
 export const CARAVAN_GUARD_FIGHT_DAYS = 1;
+/** Tiles from the depot at which its guards go for a band sent to wreck it, or a caravan with none packs up (20 § Movement step 5); *unmeasured*. */
+export const DEPOT_DEFEND_RADIUS = 6;
 export const DEPOT_HAUL_PRIORITY = 3;
 /** The `trade` job's priority, above the depot's hauls, so the trader does not wait behind the goods (20 § The session). */
 export const TRADE_JOB_PRIORITY = 2;
@@ -71,6 +73,8 @@ export const REP_BANDIT_CAGED = 3;
 export const REP_DISLIKED_GOOD = -2;
 /** 20 § Reputation effects: a Hillfolk barrow opened (03 § Barrows), and what they give back, once a barrow, when its goods are (unmeasured). */
 export const BARROW_REP = -10;
+/** `20` § Reputation effects: the Wildwood's standing for old root felled (18 § Great beasts). */
+export const OLD_ROOT_REP = -5;
 export const BARROW_AMENDS = 5;
 /** 20 § The session: the most disliked goods one offer is charged for, so an offer costs at most −6. */
 export const REP_DISLIKED_OFFER_STACKS = 3;

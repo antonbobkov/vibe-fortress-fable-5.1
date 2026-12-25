@@ -23,13 +23,14 @@ export function effectValue(entities: EffectStore, id: EntityId, kind: string, t
 }
 
 /**
- * An attack's or a drink's wait under `haste` (25 § Effects): `× 100 / (100 + haste)`, rounded
- * down, at least 1. With no haste the ticks are returned as they are.
+ * An attack's or a drink's wait under `haste` and `numb` (25 § Effects): `× (100 + numb) / (100 + haste)`,
+ * rounded down, at least 1. With neither the ticks are returned as they are.
  */
 export function hastedTicks(entities: EffectStore, id: EntityId, ticks: number, tick: Tick): number {
   const haste = effectValue(entities, id, 'haste', tick);
-  if (haste <= 0) return ticks;
-  return Math.max(1, Math.floor((ticks * 100) / (100 + haste)));
+  const numb = effectValue(entities, id, 'numb', tick);
+  if (haste <= 0 && numb <= 0) return ticks;
+  return Math.max(1, Math.floor((ticks * (100 + numb)) / (100 + haste)));
 }
 
 /**

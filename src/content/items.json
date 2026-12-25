@@ -1388,6 +1388,21 @@
     "quality": true
   },
   {
+    "id": "heartwood",
+    "name": "heartwood",
+    "plural": "heartwood",
+    "category": "textile/skull",
+    "mult": 1000,
+    "stack": 1,
+    "container": "none",
+    "rotDays": 0,
+    "weight": "medium",
+    "materials": "any",
+    "glyph": "≡",
+    "fg": "hide_brown",
+    "quality": false
+  },
+  {
     "id": "helm",
     "name": "helm",
     "category": "armor/head",
@@ -1505,6 +1520,20 @@
     "tags": [
       "weapon"
     ]
+  },
+  {
+    "id": "hound_pelt",
+    "name": "black pelt",
+    "category": "textile/skull",
+    "mult": 1000,
+    "stack": 1,
+    "container": "none",
+    "rotDays": 0,
+    "weight": "medium",
+    "materials": "any",
+    "glyph": "≈",
+    "fg": "peat_black",
+    "quality": false
   },
   {
     "id": "iron_bristle",
@@ -2125,6 +2154,20 @@
     "quality": false
   },
   {
+    "id": "rime_heart",
+    "name": "rime heart",
+    "category": "textile/skull",
+    "mult": 1000,
+    "stack": 1,
+    "container": "none",
+    "rotDays": 0,
+    "weight": "heavy",
+    "materials": "any",
+    "glyph": "♥",
+    "fg": "frost_blue",
+    "quality": false
+  },
+  {
     "id": "ring",
     "name": "ring",
     "category": "craft/ring",
@@ -2145,6 +2188,20 @@
     "tags": [
       "craft"
     ]
+  },
+  {
+    "id": "roc_feather",
+    "name": "roc feather",
+    "category": "textile/skull",
+    "mult": 1000,
+    "stack": 1,
+    "container": "none",
+    "rotDays": 0,
+    "weight": "medium",
+    "materials": "any",
+    "glyph": "/",
+    "fg": "eagle_brown",
+    "quality": false
   },
   {
     "id": "rope",
@@ -2766,6 +2823,20 @@
     "tags": [
       "weapon"
     ]
+  },
+  {
+    "id": "troll_heartstone",
+    "name": "troll's heartstone",
+    "category": "textile/skull",
+    "mult": 1000,
+    "stack": 1,
+    "container": "none",
+    "rotDays": 0,
+    "weight": "heavy",
+    "materials": "any",
+    "glyph": "♥",
+    "fg": "pebble_gray",
+    "quality": false
   },
   {
     "id": "trousers",

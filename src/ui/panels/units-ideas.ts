@@ -166,7 +166,7 @@ function linesOf(row: IdeaRow, width: number): string[] {
 const heightOf = (rows: readonly IdeaRow[], width: number): number => rows.reduce((sum, row) => sum + linesOf(row, width).length, 0);
 
 /** Draw the rows from the top of `rect` down to its end; the rows they took. */
-function drawRows(s: Surface, rect: Rect, rows: readonly IdeaRow[]): number {
+export function drawRows(s: Surface, rect: Rect, rows: readonly IdeaRow[]): number {
   const tones = ideaColours(s);
   let at = rect.row;
   const end = rect.row + rect.rows;

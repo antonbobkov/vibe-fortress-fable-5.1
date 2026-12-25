@@ -55,3 +55,6 @@ export const KEY_PROFESSIONS = [
   { id: 'animal_trainer', primary: 'animal_training', secondary: 'animal_care' },
   { id: 'leatherworker', primary: 'leatherworking', secondary: 'tanning' },
 ] as const;
+/** `21` § Evaluation: what word of a great midwinter feast adds to the spring's chance of a wave, permille, and to its size (*unmeasured*). */
+export const FEAST_WORD_PERMILLE = 200;
+export const FEAST_WORD_SIZE = 2;

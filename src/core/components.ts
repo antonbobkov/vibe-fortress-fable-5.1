@@ -642,6 +642,25 @@ export interface BeastVisit {
   landing?: TileIndex;
   /** The tick from which a foe has stood beside a flier on the ground; absent: none does. */
   closeSince?: Tick;
+  /** One that dives has struck and lifted: where it hangs, and until when; absent: it is down, or on its way. */
+  up?: { tile: TileIndex; until: Tick };
+  /** The building it is about to break, and since when it strikes it; absent: none. */
+  work?: { id: EntityId; stand: TileIndex; since?: Tick };
+  /** Buildings it broke today; absent: none. */
+  broke?: number;
+  /** One that sows: the tile it stood on last, and the tiles walked since its last sapling. */
+  trod?: { tile: TileIndex; steps: number };
+  /** One that catches fire: when it last caught; absent: never. */
+  alight?: Tick;
+  /** One that chills: the tile 05 has its cold at; absent: none yet. */
+  cold?: TileIndex;
+  /** One that comes for a dwarf: whom, and that the player has been told they are where it can come at them. */
+  marked?: EntityId;
+  markOut?: true;
+  /** One that comes by night and digs itself in: the ground it is on its way to; absent: none. */
+  bed?: TileIndex;
+  /** One that comes by night: where it was when it was gone for the day; absent: it is on the map. */
+  under?: TileIndex;
   /** What it is about to burn; absent: nothing. */
   burn?: BeastBurn;
   /** Things it set alight today; absent: none. */
@@ -656,7 +675,7 @@ export interface BeastVisit {
   owners?: EntityId[];
   /** The dwarves who have seen it, ascending (15's `saw_great_beast` is once a visit); absent: none. */
   seenBy?: EntityId[];
-  /** Why it leaves, once it does: `left`, `sated` or `driven_off`. */
+  /** Why it leaves, once it does: `left`, `sated`, `driven_off` or `dawn`. */
   leaving?: string;
 }
 

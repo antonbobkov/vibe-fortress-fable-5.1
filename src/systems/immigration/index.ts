@@ -24,7 +24,7 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import { findEdgeTiles } from '@systems/threats/parties';
 import { ARRIVAL_SPREAD } from '@systems/threats/constants';
 import { AMMO_FETCH } from '@systems/foraging/constants';
-import { ARRIVAL_INTERVAL_TICKS, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, TOOL_STOCK_MIN, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
+import { ARRIVAL_INTERVAL_TICKS, FEAST_WORD_PERMILLE, FEAST_WORD_SIZE, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, TOOL_STOCK_MIN, WAVE_MAX, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
 import type { ImmigrationReader, WealthBar } from './reader';
 import type { ImmigrationStateV1, PendingWave, PlannedImmigrant } from './state';
 import { coverage, guaranteedSize, planWave, seasonRoll, waveSize } from './waves';
@@ -148,20 +148,24 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     const guaranteedIndex = year === 1 && season === 1 && !this.guaranteedDone[0] ? 0
       : year === 1 && season === 2 && !this.guaranteedDone[1] ? 1 : -1;
     let size: number;
+    let feast = false;
     if (guaranteedIndex >= 0) {
       size = guaranteedSize(this.rng, remaining);
       if (guaranteedIndex === 0) this.guaranteedDone[0] = true;
       else this.guaranteedDone[1] = true;
     } else {
       const rep = ctx.world.fortress.reputation.mountainhome ?? 0;
-      if (seasonRoll(ctx.world.seed, year, season) >= IMMIGRATION_PERMILLE + rep * REP_PERMILLE_PER_POINT) { this.skip(ctx, 'luck'); return; }
+      // Word of a great midwinter feast (10): a likelier wave in spring, and a larger one.
+      feast = ctx.readers.of<DwarvesReader>('10').feastWord(season, year);
+      if (seasonRoll(ctx.world.seed, year, season) >= IMMIGRATION_PERMILLE + rep * REP_PERMILLE_PER_POINT + (feast ? FEAST_WORD_PERMILLE : 0)) { this.skip(ctx, 'luck'); return; }
       const morale = ctx.readers.of<MoraleReader>('15');
       size = waveSize(ctx.readers.of<ItemsReader>('13').wealth(), morale.hallSpiritTier(), rep, remaining, season === 3);
+      if (feast) size = Math.min(remaining, WAVE_MAX, size + FEAST_WORD_SIZE);
       // The kin make a hall below a founding party up to one.
       if (population < KIN_POPULATION) size = Math.max(size, Math.min(KIN_POPULATION - population, remaining));
     }
     if (size <= 0) { this.skip(ctx, 'cap'); return; }
-    this.startWave(ctx, size, guaranteedIndex >= 0);
+    this.startWave(ctx, size, guaranteedIndex >= 0, feast);
   }
 
   /** The fortress's wealth (13's, as Stocks shows it) and what the next wave asks: `WEALTH_PER_WAVE × wavesSoFar`. */
@@ -187,7 +191,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     ctx.emit({ type: 'ImmigrationSkipped', reason });
   }
 
-  private startWave(ctx: TickContext, size: number, guaranteed: boolean): void {
+  private startWave(ctx: TickContext, size: number, guaranteed: boolean, feast: boolean): void {
     const dwarves = ctx.readers.of<DwarvesReader>('10');
     const adultSkills = dwarves.adults().map((id) => Object.fromEntries(
       ctx.registry.table('skills').ids().map((skill) => [skill, dwarves.skill(id, skill)]),
@@ -198,7 +202,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     const edge = this.spec?.civEdges.mountainhome ?? 'n';
     const tiles = findEdgeTiles(ctx.world.map, edge, planned.length);
     for (let i = 0; i < planned.length; i += 1) (planned[i] as PlannedImmigrant).tile = tiles[i] as number;
-    this.pending = { planned, ids: [], nextIndex: 0, nextSpawnTick: ctx.tick, guaranteed };
+    this.pending = { planned, ids: [], nextIndex: 0, nextSpawnTick: ctx.tick, guaranteed, ...(feast ? { feast: true as const } : {}) };
     this.wavesSoFarState += 1;
     this.lastSkip = null;
     this.lastSkipWealthState = null;
@@ -295,7 +299,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     }
     this.lastWaveState = { tick: ctx.tick, count: wave.ids.length };
     ctx.emit({ type: 'ImmigrantsArrived', ids: wave.ids.slice(), count: wave.ids.length,
-      children: wave.planned.filter((entry) => entry.record.ageYears < ADULT_AGE_YEARS).length, guaranteed: wave.guaranteed });
+      children: wave.planned.filter((entry) => entry.record.ageYears < ADULT_AGE_YEARS).length, guaranteed: wave.guaranteed, ...(wave.feast === true ? { feast: true } : {}) });
     this.pending = null;
   }
 

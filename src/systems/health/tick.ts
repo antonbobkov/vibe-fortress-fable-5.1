@@ -39,6 +39,7 @@ import { NO_JOB } from '@systems/dwarves/brain';
 import { itemEffect } from '@systems/items/item-effects';
 import type { ItemsReader } from '@systems/items/reader';
 import type { JobsReader } from '@systems/jobs';
+import { greatSpecies } from '@systems/threats/hidden-eyes';
 import { createWound, exposed, severityFor, woundTreatmentNeeds, woundTypeFor } from './wounds';
 import { standsOn } from './last-stand';
 import { hasCrutchItem } from './reader';
@@ -643,7 +644,9 @@ export function tickHealth(
     const stunEnd = stunnedUntil?.get(id) ?? 0;
     const stunned = ctx.tick < stunEnd;
     if (stunEnd !== 0 && !stunned) stunnedUntil?.delete(id);
-    b.conscious = b.pain < PAIN_UNCONSCIOUS && b.blood >= unconsciousBloodThreshold && !stunned;
+    // § Great beasts bear any pain: one falls only of its blood, or a stun.
+    const bearsPain = greatSpecies(ctx.registry).has(entities.get(id, C.Creature)?.species ?? -1);
+    b.conscious = (bearsPain || b.pain < PAIN_UNCONSCIOUS) && b.blood >= unconsciousBloodThreshold && !stunned;
     if (!b.conscious && !stunned && (effectValue(entities, id, 'stand', ctx.tick) > 0 || (wasConscious && standsOn(ctx, id)))) b.conscious = true;
 
     if (wasConscious && !b.conscious) {

@@ -39,7 +39,7 @@ import type { MoraleReader } from '@systems/morale';
 import { TITLE_IDS, UI_COMPACT_SPACING, UNITS_ACTIVITY_MIN_COLS } from '../constants';
 import type { Surface } from '../surface';
 import { captionButtons, clampList, label, Marks, separator, table, tabs, tabsWidth, type ListState } from '../widgets';
-import { whimKind, whimMaker, whimProgressText, whimSkillText, whimWhereMade, wrapText, zoneName } from '../messages';
+import { whimKind, whimMaker, whimProgressText, whimSkillText, whimToPlace, whimWhereMade, wrapText, zoneName } from '../messages';
 import { roomRaiseLines } from './zones';
 import type { BuildingsReader } from '@systems/buildings';
 import { markPortrait } from '../graphical/portraits';
@@ -47,8 +47,9 @@ import { shutInNeed } from '../shut-in';
 import { INSPIRE_MIN_LEVEL, LINGERERS_MAX } from '@systems/dwarves/constants';
 import { ideaOf, inspiredJobText } from '../inspiration';
 import { drawIdeaPage, ideasInOrder, layoutSection } from './units-ideas';
+import { drawMidwinterPage, midwinterLine, midwinterOf } from './units-midwinter';
 import { accel, confirmThen, type PanelContext } from './context';
-import { nightsOf } from '@systems/dwarves';
+import { nightsOf, type MidwinterView } from '@systems/dwarves';
 import { isWeaponSkill, TRIAL_PREFIX } from '@systems/workshops';
 import { allCreatures, creatureFact, creatureGlyph, isWounded, kindCounts, CREATURE_KINDS, type CreatureKind, type CreatureRow } from './units-all';
 
@@ -114,10 +115,15 @@ export function whimLine(ctx: PanelContext, whim: { readonly id: string; readonl
   const progress = whimProgressText(s, ctx.registry, whim.id, whim.have, whim.count);
   const text = s.get(whim.met ? 'ui.units.whim_met' : 'ui.units.whim_unmet', { whim: whim.text, season: ctx.readers.calendar.seasonName, progress });
   if (!whim.met && whimKind(ctx.registry, whim.id) === 'tier') return whimHallText(ctx, text);
+  if (!whim.met && whimKind(ctx.registry, whim.id) === 'smoothed') return s.get('ui.units.whim_smooth', { text });
+  if (!whim.met && whimKind(ctx.registry, whim.id) === 'engraved') return s.get('ui.units.whim_engrave', { text });
+  // What only waits to be placed says so in place of where it is made.
+  const place = whim.met ? '' : whimToPlace(ctx.registry, whim.id, s, ctx.readers);
   // A whim of a quality names, of the workshops that make its item, only those of the maker the skill sentence names.
   const maker = whim.met ? null : whimMaker(ctx.registry, whim.id, ctx.readers);
   const where = whim.met ? '' : whimWhereMade(ctx.registry, whim.id, ctx.strings, ctx.readers, maker ?? undefined);
-  const made = where === '' ? text : s.get('ui.units.whim_where', { text, where });
+  const making = where === '' ? text : s.get('ui.units.whim_where', { text, where });
+  const made = place === '' ? making : s.get('ui.units.whim_place', { text: making, items: place });
   // A whim of a quality names the skill that makes it and the fortress's best (10 § The Thane's whim).
   const skill = whim.met ? '' : whimSkillText(ctx.registry, whim.id, ctx.strings, ctx.readers);
   return skill === '' ? made : s.get('ui.units.whim_with_skill', { text: made, skill });
@@ -194,9 +200,9 @@ export function isIdle(ctx: PanelContext, id: EntityId): boolean {
 }
 
 /** The need errands whose activity is the need's own name, read as verbs (10 § Player-facing behavior). */
-const NEED_ACTIVITIES = new Set(['hunger', 'thirst', 'sleep', 'social', 'comfort', 'joy', 'wake', 'grave']);
-/** The picture of a mourner's errand (10 § Mourning): company's at a wake, rest's by a grave. */
-const MOURNING_ICON: Readonly<Record<string, string>> = { wake: 'social', grave: 'comfort' };
+const NEED_ACTIVITIES = new Set(['hunger', 'thirst', 'sleep', 'social', 'comfort', 'joy', 'wake', 'grave', 'feast']);
+/** The picture of a mourner's errand (10 § Mourning): company's at a wake and at a feast, rest's by a grave. */
+const MOURNING_ICON: Readonly<Record<string, string>> = { wake: 'social', grave: 'comfort', feast: 'social' };
 /** Rest's errand, by the activity 10 gives it. */
 const SLEEP_ACTIVITY = 'sleep';
 
@@ -361,6 +367,8 @@ export class UnitsPanel {
   ideas: { selected: number } | null = null;
   /** The idea whose page stands in the panel's place, by its number. */
   idea: number | null = null;
+  /** The page of the midwinter feast stands in the panel's place (10 § The midwinter feast). */
+  feast = false;
   /** T-678: `[1]` the dwarves, `[2]` every creature the map draws. Kept while the fortress is open, not saved. */
   tab: 0 | 1 = 0;
   /** `[g]` on the All tab: the one kind shown, or null for all. */
@@ -611,8 +619,28 @@ export class UnitsPanel {
     return this.idea === null ? undefined : ideaOf(ctx.readers, this.idea);
   }
 
+  /** `[f]`, a click on its line, or its log line: the midwinter feast's page, while it may be answered. */
+  openFeast(): void {
+    this.openIdea(0);
+    this.idea = null;
+    this.feast = true;
+  }
+
+  /** The feast whose page is open. */
+  openedFeast(ctx: Pick<PanelContext, 'readers'>): MidwinterView | null {
+    return this.feast ? midwinterOf(ctx.readers) : null;
+  }
+
+  /** The answer to the feast. A yes stays on the page, which goes on counting. */
+  answerFeast(ctx: PanelContext, answer: 'yes' | 'no'): void {
+    ctx.submit({ type: 'AnswerMidwinter', answer });
+    ctx.notice?.(ctx.strings.get(`ui.midwinter.said.${answer}`));
+    if (answer === 'no') this.feast = false;
+  }
+
   /** `Esc` or `Backspace`: from the page to the list, from the section to the dwarves; false with neither. */
   leaveIdeas(): boolean {
+    if (this.feast) { this.feast = false; return true; }
     if (this.idea === null && this.ideas === null) return false;
     if (this.idea !== null) this.idea = null;
     else this.ideas = null;
@@ -621,6 +649,7 @@ export class UnitsPanel {
 
   /** The panel closes or opens anew: it shows the dwarves. */
   resetIdeas(): void {
+    this.feast = false;
     this.idea = null;
     this.ideas = null;
   }
@@ -677,7 +706,20 @@ export class UnitsPanel {
       // The chooser is modal within the panel: the list keys under it wait.
       return true;
     }
+    const feast = this.openedFeast(ctx);
+    if (feast !== null) {
+      if (letter === 'y') { if (feast.state !== 'called') this.answerFeast(ctx, 'yes'); }
+      else if (letter === 'x') { if (feast.state !== 'declined') this.answerFeast(ctx, 'no'); }
+      else if (k === 'Backspace' || letter === 'f') this.feast = false;
+      else if (k === '1' || k === '2') { this.resetIdeas(); this.setTab(k === '1' ? 0 : 1); }
+      else return TABLE_KEYS.includes(letter === '' ? k : letter) || LIST_KEYS.includes(k);
+      return true;
+    }
     if (this.openedIdea(ctx) !== undefined) return this.pageKey(ctx, k, letter);
+    if (letter === 'f' && midwinterOf(ctx.readers) !== null) {
+      this.openFeast();
+      return true;
+    }
     if (letter === 'v') {
       this.goToIdeas(ctx);
       return true;
@@ -925,6 +967,13 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     return;
   }
   panel.idea = null;
+  // 10 § The midwinter feast: its page, while it may be answered.
+  const feastPage = panel.openedFeast(ctx);
+  if (feastPage !== null) {
+    drawMidwinterPage(s, whole, ctx, feastPage, { yes: () => panel.answerFeast(ctx, 'yes'), no: () => panel.answerFeast(ctx, 'no'), back: () => { panel.leaveIdeas(); } });
+    return;
+  }
+  panel.feast = false;
   // T-678: `[1] Dwarves (80)  [2] All (134)`, each a button. Graphics mode: each tab its icon, a
   // cell apart, as long as the row fits the panel to its edge; otherwise as glyph mode draws them.
   const items = [
@@ -946,7 +995,10 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   // 10 § The Thane's whim: the Thane's line, under the filter, while the season has a whim.
   const whim = dwarves?.whim?.() ?? null;
   const whimRows = whim === null ? [] : wrapText(whimLine(ctx, whim), rect.cols - 2, WHIM_ROWS);
-  const top = whimRows.length;
+  // 10 § The midwinter feast: its line under the Thane's, a click opens its page.
+  const feast = midwinterOf(ctx.readers);
+  const feastRows = feast === null ? [] : wrapText(midwinterLine(ctx, feast), rect.cols - 2, WHIM_ROWS);
+  const top = whimRows.length + feastRows.length;
   // 10 § Inspiration: the ideas of the inspired, under the dwarves; nothing without one.
   const ideas = panel.ideaRows(ctx);
   if (ideas.length === 0) panel.ideas = null;
@@ -959,6 +1011,11 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   }, open: (id) => panel.openIdea(id) }, rect.cols - 2, rect.rows);
   whimRows.forEach((text, k) => {
     label(s, rect.col + 1, rect.row + 1 + k, text, { fg: whim?.met === true ? t.value : t.dim, width: rect.cols - 2, keys: false });
+  });
+  feastRows.forEach((text, k) => {
+    const row = rect.row + 1 + whimRows.length + k;
+    label(s, rect.col + 1, row, text, { fg: feast?.state === 'offered' ? t.value : t.dim, width: rect.cols - 2 });
+    s.hit({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, () => panel.openFeast());
   });
   // 10 § The lingering: the dead who have not left, under the dwarves; no row is taken while none has.
   const lingerers = dwarves?.lingerers?.() ?? [];

@@ -69,6 +69,7 @@ const CONTEXT_OF: Readonly<Record<string, string>> = {
   'Game menu': 'game_menu',
   Confirmation: 'confirm',
   Inspiration: 'inspiration',
+  Midwinter: 'midwinter',
   'Main menu': 'main_menu',
   'World generation': 'world_gen',
   'World map': 'world_map',

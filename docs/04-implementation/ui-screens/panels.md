@@ -251,6 +251,42 @@ Answer within 28 days.
 - After a yes the page stays, headed `Brynja Coldhammer holds an idea`: `Held for 160 more days.`, what the work waits for, and `[x] Give it up`. At work it says how far it is (`The goods are on their way to the forge.` until it has begun); while its job is blocked it says what stops it instead, in the bad colour and in the words of the Jobs panel (`Waiting: 2 yew logs, out of reach — …`), and Look says the same of the dwarf's idea. After any other answer the list comes back, and the status row says what comes of each answer.
 - The page also opens from a log line about the idea: a click on its card or its row of the strip, or `Enter` on it in the log panel, while the dwarf has the idea; and from the idea's name in the dwarf's view in Look, where `Backspace` goes back. An idea that is gone closes its page.
 
+### The midwinter feast
+
+From its offer to its evening (10 § The midwinter feast) the Dwarves tab has a line under the Thane's, in the value colour until it is answered and dim after, and a click on it, `[f]`, or the offer's line in the log opens its page. The line says what is asked or what was answered, and what the hall is short of: `A midwinter feast in 10 days? Your answer: [f]. Short of 12 table seats.`, `The midwinter feast is in 6 days [f]. All it takes is here.`, `No midwinter feast this year [f].`
+
+The page takes the panel's place as an idea's does (§ Inspirations), and is read afresh as things stand:
+
+```
+The midwinter feast
+At sunset, in 10 days.
+Shall the hall keep one? With no
+answer there is none.
+──────────────────────────────────────
+It takes, for 17:            1 missing
+√ 80 drinks                   have 142
+√ 17 good meals               have 133
+x 17 table seats   have 5, 12 short
+  A chair beside a table, in Build [b]
+It uses them up, and would leave 62
+drinks and 116 good meals. …
+──────────────────────────────────────
+As things stand: a good evening, and
+not enough of everything.
+One to remember keeps spirits up till
+spring, and brings more newcomers then.
+All who can come leave their work, and
+are slow the morning after.
+[y] Call it
+[x] Let it go  costs nothing
+[Esc] Back
+```
+
+- Under a part the hall is short of, dim, how to come by it, in the words of an order's step back (§ Add order).
+- What the feast would leave of the drinks and of the good meals is said, for the winter goes on after it.
+- How it would go is in the good colour for one to remember, in the bad one for a poor one. The winter after a great one says that another so soon is only a good evening.
+- After `[y]` the page stays, goes on counting, and offers `[x] Call it off`. After `[x]` the list comes back; the line still opens the page, and `[y]` still calls it.
+
 ## Jobs (j)
 
 ```
@@ -792,7 +828,7 @@ Under the Coming line of a party whose captain carries an artifact (18 § Artifa
 
 Under the peril line, the renown line wraps to say renown and what it is made of, in whole points (18 § Renown): "Renown 48: goods 30, trade 6, people 12", and ", deeds 10" after them once a deed has earned renown. Under it, a dim line wraps to say what renown does to the schedule (18 § Schedule peril, § Player-facing behavior): "Wealth and population draw attention: at renown 60, the goblins come as at peril 3." before a step, "Wealth and population have drawn the goblins: they come as at peril 3, and at renown 120 as at peril 4." after one, the plain "Wealth and population draw attention." where renown cannot move the schedule, and "A quiet region: no armed party comes here, whatever the hall is worth." in a region of peril 0. The schedule preview lists raids, then sieges, then the breakers, then ambushes, then bandits, each once it is possible at the schedule peril ("Sieges from Spring, Y4"), and thieves always. Bandits have no row while the Hillfolk's reputation is `BANDIT_REPUTATION_LIMIT` (18) or more, since none come then. The breakers' row (18 § Siege breakers, § Player-facing behavior; 18's `threats.breakerPreview()`) names when each breaker role can first come, soonest first, the roles of one date together, with a role's renown floor beside it while the fortress's renown is below it, and wraps under itself with a two-cell indent: "Breakers: picklocks from Spring, Y3; rams from Spring, Y4; sappers and powder crews (renown 25) from Spring, Y5; rockgnaws (renown 30) from Spring, Y6." It is absent where no breaker can come.
 
-The Great beasts line stands under the thieves' in every region, in the text colour (18 § Player-facing behavior), and two cells in under it, dim, the beasts the region can send, unless its words say that none comes. A beast warned of has a block in the Coming section, after the warned parties: "Coming in 3 days: a hill giant, from the south." in the alert colour, and two cells in what it takes, in the text colour, and that it leaves if nobody fights it, in the good colour. One on the map is an Active line with when it leaves two cells under it, in the good colour, or, once struck, "It was struck. It leaves in 2 days, or when it is hurt enough." in the text colour. One that hides has the line "Active: black hound, somewhere in the dark", in the bad colour, with no picture and no click, for as long as nobody has spotted it.
+The Great beasts line stands under the thieves' in every region, in the text colour (18 § Player-facing behavior), and two cells in under it, dim, the beasts the region can send, unless its words say that none comes. A beast warned of has a block in the Coming section, after the warned parties: "Coming in 3 days: a hill giant, from the south." in the alert colour, and two cells in what it takes, in the text colour, and that it leaves if nobody fights it, in the good colour. One on the map is an Active line with when it leaves two cells under it, in the good colour, or, once struck, "It was struck. It leaves in 2 days, or when it is hurt enough." in the text colour. One that hides has the line "Active: black hound, somewhere in the dark", in the bad colour, with no picture and no click, for as long as nobody has spotted it. By day, while it is away, the line is "Active: black hound, gone until dusk". A beast that comes by night is told in nights: "It leaves after 2 more nights."
 
 In a region of peril 0 the line on what renown does is in the text colour, not dim, and the schedule preview is two rows: "Thieves: one, now and then." and "Great beasts: none come to a quiet region.".
 
@@ -833,7 +869,7 @@ Under the request rows a dim line, at most three rows, says roughly what the cho
 
 Under the civilization's header (and the caravan's line below) a dim line, at most four rows, says what raises its regard and what the next band opens (20 § Reputation effects): "Trade and gifts raise reputation; at 50: horses, fine meals, no more bandits."; with every band open it reads "They keep nothing back from us." (`ui.trade.regard.*`, `ui.trade.band.*`).
 
-Under the civilization's header, while its caravan waits at the map's edge for a depot it can reach (20 § Movement step 2), a line says where and how long it waits: "Waiting at the north edge for a trade depot: leaves in 3 days." (`ui.civ.waiting`, wrapped as below). Otherwise, while its caravan is here and a trade request waits, the depot's waiting line (§ Depot) says who the trade waits for and why, wrapped over at most `DEPOT_WARNING_ROWS` rows.
+Under the civilization's header, while its caravan waits at the map's edge for a depot it can reach (20 § Movement step 2), a line says where and how long it waits: "Waiting at the north edge for a trade depot: leaves in 3 days." (`ui.civ.waiting`, wrapped as below). While it has lost its depot and found no other (step 4) the line is "Their depot is gone: waiting for another they can reach, leaves in 2 days." (`ui.civ.depotless`), and `[t] trade` says the like. Otherwise, while its caravan is here and a trade request waits, the depot's waiting line (§ Depot) says who the trade waits for and why, wrapped over at most `DEPOT_WARNING_ROWS` rows.
 
 "Last brought" names the goods of the civilization's last caravan, each kind once by its name and with its count when it came more than once ("leather ×4, goat, dung ×3"); an animal is named by its species.
 

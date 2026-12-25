@@ -15,6 +15,7 @@ export const Z = FLAT_TEST_SURFACE_Z;
 export const HALL = { x: 42, y: 50, w: 13, h: 11 } as const;
 export const DOOR = { x: 48, y: HALL.y } as const;
 export const YARD = { x: 44, y: 38 } as const;
+export const POOL = { x: 54, y: 42 } as const;
 export const FIELD = { x: 24, y: 34 } as const;
 
 export interface BeastHallOptions {
@@ -29,6 +30,10 @@ export interface BeastHallOptions {
   readonly crops?: number;
   /** Silver bars in the yard, and in the hall (0: none). */
   readonly silver?: readonly [number, number];
+  /** Oak logs in the yard. */
+  readonly logs?: number;
+  /** A pool of three by three east of the yard, a level down. */
+  readonly pool?: boolean;
   readonly locked?: boolean;
   readonly startTick?: number;
   /** The map's own wild animals come too (a save plays on only with them). */
@@ -81,6 +86,17 @@ export function beastHall(o: BeastHallOptions): BeastHall {
   lay(w, 'drink', 'ale', larder, HALL.x + 1, HALL.y + 2);
   lay(w, 'bar', 'silver', o.silver?.[0] ?? 0, YARD.x, YARD.y - 3);
   lay(w, 'bar', 'silver', o.silver?.[1] ?? 0, HALL.x + 1, HALL.y + 3);
+  lay(w, 'log', 'oak', o.logs ?? 0, YARD.x - 4, YARD.y - 5);
+  if (o.pool === true) {
+    for (let k = 0; k < 9; k += 1) {
+      const t = w.index(POOL.x + (k % 3), POOL.y + Math.floor(k / 3), Z);
+      const below = w.map.offset(t, 0, 0, -1);
+      w.carve(below, TileKind.Floor);
+      w.carve(t, TileKind.Open);
+      w.map.setFlag(below, TileFlag.Outdoor, true);
+      w.setFluid(below, 7);
+    }
+  }
   sow(w, o.crops ?? 0);
   const goats: EntityId[] = [];
   if ((o.goats ?? 0) > 0) {

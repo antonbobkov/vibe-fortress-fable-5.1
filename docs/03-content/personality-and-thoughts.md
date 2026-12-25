@@ -160,6 +160,9 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `smelled_smokehouse` | "Smells of smoked {meat}. Hungry now." | +1 | 12 | linear | 1 | comfort | `ItemCrafted` of `smoke_meat` or `smoke_fish` within `SMOKE_RADIUS` of the smokehouse, not its worker; `{meat}` is the meat's species |
 | `held_a_feast` | "We held a feast." | +3 | 72 | linear | 1 | social | `ItemCrafted` of a feast (everyone) |
 | `thane_pleased` | "The Thane got what the Thane wanted." | +3 | 72 | linear | 1 | social | `WhimJudged` met (everyone) |
+| `midwinter_great` | "A midwinter feast to remember." | +6 | 504 | linear | 1 | social | `MidwinterFeast` great, and none the winter before (everyone) |
+| `midwinter_kept` | "We kept midwinter together." | +3 | 168 | linear | 1 | social | `MidwinterFeast` fair, or great again (everyone) |
+| `midwinter_poor` | "A midwinter feast, and not enough of it." | −4 | 120 | linear | 1 | comfort | `MidwinterFeast` poor (everyone) |
 | `thane_grumbled` | "Nobody listens to the Thane." | −1 | 72 | linear | 1 | none | `WhimJudged` missed (the Thane) |
 
 ### Work and skill
@@ -284,23 +287,24 @@ A dwarf with every need met, no bedroom (−2), unclothed (−3) and three death
 
 ## Whims
 
-What the Thane may wish for in a season ([10](../02-systems/10-dwarves.md) § The Thane's whim). `kind` `stock`: at least `count` units of the item type, of the material when one is named, of the quality or better when one is named, in stock at some hour of the season; `room`: `count` built buildings of the type (and of the second type, when the row names two), of the material when one is named, whose item is of the quality or better when one is named, inside a zone of the zone type (the Thane's own when it says so; a featherbed is a bed made up with feather bedding and a feather pillow, 14 § Beds); `tier`: the zone (the hearth hall) one room tier above its tier at the draw; `engraved`: every smoothed tile of the Thane's own zone (its floors and the walls on its border) engraved. `text` fills `{whim}` in the whim's announcements. A row is possible when its item type is in the content and the fortress has one such item in stock, or a built workshop with a recipe the fortress knows ([12](../02-systems/12-workshops-and-professions.md) § Studies) that makes that type (of the named material, when the recipe fixes its output's material) from inputs at hand: in stock, or made one step away from what is in stock; `any` item is possible with any built workshop that makes quality goods from inputs at hand. A row of a quality also takes a dwarf skilled enough to roll it, and the featherbed a bedding and a pillow of feathers at hand. A `tier` row is possible while the hearth is built and its hall is below royal; an `engraved` row while the Thane owns a bedroom with a smoothed tile not yet engraved ([10](../02-systems/10-dwarves.md) § The Thane's whim). A row the Thane did not get last season is not drawn the next: another possible row is, or none.
+What the Thane may wish for in a season ([10](../02-systems/10-dwarves.md) § The Thane's whim). `kind` `stock`: at least `count` units of the item type, of the material when one is named, of the quality or better when one is named, in stock at some hour of the season; `room`: `count` built buildings of the type (and of the second type, when the row names two), of the material when one is named, whose item is of the quality or better when one is named, inside a zone of the zone type (the Thane's own when it says so; a featherbed is a bed made up with feather bedding and a feather pillow, 14 § Beds); `tier`: the zone (the hearth hall) one room tier above its tier at the draw; `engraved`: every smoothed tile of the Thane's own zone (its floors and the walls on its border) engraved; `smoothed`: every tile of natural stone of the hearth hall's zone (its floors and the walls on its border) smoothed or engraved. `winter`: `first`, a row the winter of Year 1 is drawn from; `only`, that, and drawn in winters alone. `text` fills `{whim}` in the whim's announcements. A row is possible when its item type is in the content and the fortress has one such item in stock, or a built workshop with a recipe the fortress knows ([12](../02-systems/12-workshops-and-professions.md) § Studies) that makes that type (of the named material, when the recipe fixes its output's material) from inputs at hand: in stock, or made one step away from what is in stock; `any` item is possible with any built workshop that makes quality goods from inputs at hand. A row of a quality also takes a dwarf skilled enough to roll it, and the featherbed a bedding and a pillow of feathers at hand. A `tier` row is possible while the hearth is built and its hall is below royal; an `engraved` row while the Thane owns a bedroom with a smoothed tile not yet engraved; a `smoothed` row while the hall has from `SMOOTH_HALL_MIN` to `SMOOTH_HALL_MAX` rough tiles of stone ([10](../02-systems/10-dwarves.md) § The Thane's whim). A row the Thane did not get last season is not drawn the next: another possible row is, or none.
 
-| id | kind | what | count | text |
-|---|---|---|---|---|
-| `whim_lantern` | room | `lantern` in a `dining_hall` | 1 | "a lantern in the dining hall" |
-| `whim_mead` | stock | `drink` of `mead` | 20 | "a barrel of mead" |
-| `whim_ivory_statue` | room | `statue` of `ivory` in a `hearth_hall` | 1 | "a statue of ivory in the hall" |
-| `whim_fine_meal` | stock | `fine_meal` | 20 | "fine meals for everyone" |
-| `whim_cheese` | stock | `cheese` | 10 | "a store of cheese" |
-| `whim_spirits` | stock | `drink` of `deepfire` | 10 | "something strong" |
-| `whim_masterwork` | stock | any item of masterwork quality | 1 | "a masterwork, any masterwork" |
-| `whim_featherbed` | room | `bed` made up with feathers in the Thane's `bedroom` | 1 | "a featherbed" |
-| `whim_statue_hall` | room | `statue` in a `hearth_hall` | 1 | "a statue in the hall" |
-| `whim_hall_tier` | tier | the `hearth_hall` one tier above its tier at the draw | 1 | "a grander hearth hall" |
-| `whim_engraved_room` | engraved | every smoothed tile of the Thane's `bedroom` engraved | 1 | "an engraved bedroom" |
-| `whim_fine_furniture` | room | `table` and `chair` of fine quality in a `dining_hall` | 1 | "a fine table and chair in the dining hall" |
-| `whim_superior` | stock | any item of superior quality | 1 | "something superior, of anyone's make" |
+| id | kind | what | count | winter | text |
+|---|---|---|---|---|---|
+| `whim_lantern` | room | `lantern` in a `dining_hall` | 1 | — | "a lantern in the dining hall" |
+| `whim_mead` | stock | `drink` of `mead` | 20 | — | "a barrel of mead" |
+| `whim_ivory_statue` | room | `statue` of `ivory` in a `hearth_hall` | 1 | — | "a statue of ivory in the hall" |
+| `whim_fine_meal` | stock | `fine_meal` | 20 | — | "fine meals for everyone" |
+| `whim_cheese` | stock | `cheese` | 10 | — | "a store of cheese" |
+| `whim_spirits` | stock | `drink` of `deepfire` | 10 | — | "something strong" |
+| `whim_masterwork` | stock | any item of masterwork quality | 1 | — | "a masterwork, any masterwork" |
+| `whim_featherbed` | room | `bed` made up with feathers in the Thane's `bedroom` | 1 | — | "a featherbed" |
+| `whim_statue_hall` | room | `statue` in a `hearth_hall` | 1 | first | "a statue in the hall" |
+| `whim_hall_tier` | tier | the `hearth_hall` one tier above its tier at the draw | 1 | first | "a grander hearth hall" |
+| `whim_engraved_room` | engraved | every smoothed tile of the Thane's `bedroom` engraved | 1 | first | "an engraved bedroom" |
+| `whim_fine_furniture` | room | `table` and `chair` of fine quality in a `dining_hall` | 1 | — | "a fine table and chair in the dining hall" |
+| `whim_superior` | stock | any item of superior quality | 1 | — | "something superior, of anyone's make" |
+| `whim_smooth_hall` | smoothed | the natural stone of the `hearth_hall`, floors and walls | 1 | only | "a smooth hearth hall" |
 
 ## Habits
 

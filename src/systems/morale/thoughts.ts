@@ -180,7 +180,7 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     // 18 § Great beasts: how the visit ended.
     case 'beast_went_away': return ['left', 'sated'].includes(s(event, 'outcome')) && n(event, 'killed') === 0;
     case 'beast_driven_off': return s(event, 'outcome') === 'driven_off';
-    case 'beast_slain': return s(event, 'outcome') === 'slain';
+    case 'beast_slain': return ['slain', 'dawn'].includes(s(event, 'outcome'));
     case 'beast_took_mine': return ((event['owners'] as readonly EntityId[] | undefined) ?? []).length > 0;
     case 'raid_repelled': return ['repelled', 'wiped'].includes(s(event, 'outcome'));
     // 25 § Hexers: only a dwarf raised, and only a dwarf's bones, are a friend's.
@@ -224,6 +224,10 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'drank_from_a_mug': return event['mug'] === true;
     case 'held_a_feast': return s(event, 'recipeId') === FEAST_RECIPE;
     case 'thane_pleased': return event['met'] === true;
+    // 10 § The midwinter feast: a great one soon after another is a midwinter kept, no more.
+    case 'midwinter_great': return s(event, 'grade') === 'great' && event['again'] !== true;
+    case 'midwinter_kept': return s(event, 'grade') === 'fair' || event['again'] === true;
+    case 'midwinter_poor': return s(event, 'grade') === 'poor';
     case 'thane_grumbled': return event['met'] === false;
     // 10 § Inspiration: an idea nobody answered or the hall never fed, and one refused.
     case 'inspiration_faded': return s(event, 'why') !== 'maker_gone';
@@ -313,7 +317,7 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
   const dead = n(event, 'id') || n(event, 'dwarfId');
   if (def.id === 'dwarf_died' || def.id === 'child_died') return all.filter((id) => id !== dead);
   if (['hearth_lit', 'new_hearth_hall_tier', 'raid_arrived', 'raid_repelled', 'caravan_arrived',
-    'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'the_captain_rests', 'saw_wisp', 'held_a_feast', 'thane_pleased', 'night_of_names', 'the_mere_is_quiet', 'laid_to_rest',
+    'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'the_captain_rests', 'saw_wisp', 'held_a_feast', 'thane_pleased', 'midwinter_great', 'midwinter_kept', 'midwinter_poor', 'night_of_names', 'the_mere_is_quiet', 'laid_to_rest',
     'beast_went_away', 'beast_driven_off', 'beast_slain'].includes(def.id)) return all;
   if (def.id === 'beast_took_mine') return ((event['owners'] as readonly EntityId[] | undefined) ?? []).filter((id) => all.includes(id));
   // 10 § The Thane's whim: a whim missed grumbles the Thane alone.

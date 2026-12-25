@@ -40,6 +40,7 @@ import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
 import { batchReach, boxLevels, DESIGNATION_IDS, drawDesignatePanel, DesignateTool, priorityWithWord, rampTopped, rectTiles, stairOverAir, type BatchReach, type DesignatePlan, type TilePoint } from '../panels/designate';
 import { ideaOf } from '../inspiration';
+import { midwinterOf } from '../panels/units-midwinter';
 import { BuildTool, drawBuildPanel } from '../panels/build';
 import { BuildingPanel, drawBuildingPanel } from '../panels/building';
 import { buildings, confirmThen, type PanelContext, type PlaygroundView } from '../panels/context';
@@ -537,7 +538,8 @@ export class FortressScreen implements Screen {
     // Zones shows its menu or a zone's settings in its place, never both: the kinds' letters are the menu's only (T-680).
     const own = panel === 'zones' && this.zones.inspects(this.host) ? 'zone_inspector'
       // An idea's page stands in the place of the Units table, whose keys wait (10 § Inspiration).
-      : panel === 'units' && this.units.openedIdea(this.host) !== undefined ? 'inspiration' : panel === null ? undefined : PANEL_CONTEXTS[panel];
+      : panel === 'units' && this.units.openedIdea(this.host) !== undefined ? 'inspiration'
+      : panel === 'units' && this.units.openedFeast(this.host) !== null ? 'midwinter' : panel === null ? undefined : PANEL_CONTEXTS[panel];
     if (own !== undefined) out.push(own);
     if (this.selection !== null) out.push('selection');
     if (panel !== null) out.push('panel');
@@ -555,7 +557,7 @@ export class FortressScreen implements Screen {
    */
   private markKey(): boolean {
     if (!this.ui.sidebar) return false;
-    if (this.ui.panel === 'units' && this.units.tab === 0 && !this.units.editing && this.units.choice === null && this.units.idea === null && this.units.ideas === null) {
+    if (this.ui.panel === 'units' && this.units.tab === 0 && !this.units.editing && this.units.choice === null && this.units.idea === null && !this.units.feast && this.units.ideas === null) {
       this.units.toggleMark(this.ctx);
       return true;
     }
@@ -987,12 +989,22 @@ export class FortressScreen implements Screen {
     this.look(p);
   }
 
+  /** Whether a log line is the offer of a feast that may still be answered (10 § The midwinter feast). */
+  private feastLine(line: LogLine): boolean {
+    return line.feast === true && midwinterOf(this.host.readers) !== null;
+  }
+
   /** Whether a log line is about an idea a dwarf still has. */
   private ideaLine(line: LogLine): boolean {
     return line.idea !== undefined && ideaOf(this.host.readers, line.idea) !== undefined;
   }
 
   private openIdea(line: LogLine): boolean {
+    if (this.feastLine(line)) {
+      this.openPanel('units');
+      this.units.openFeast();
+      return true;
+    }
     if (!this.ideaLine(line)) return false;
     this.showIdea(line.idea as number);
     return true;
@@ -1353,7 +1365,7 @@ export class FortressScreen implements Screen {
       // A click centres on the entry's place; a click on the chosen entry goes there (T-679).
       if (again) this.goToLine(line);
       else if (line.focus !== undefined) this.focusLine(line.focus);
-    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null, idea: (line) => this.ideaLine(line) }, ctx,
+    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null, idea: (line) => this.ideaLine(line), feast: (line) => this.feastLine(line) }, ctx,
     (filter) => ctx.ownKey?.(String(filter + 1)));
     if (panel.id !== 'help') this.drawShiftNote(surface, body);
     // A cut panel that drew past the cap's rows cannot lay itself out in them.
