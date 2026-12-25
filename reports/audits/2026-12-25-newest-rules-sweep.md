@@ -1,0 +1,34 @@
+# Whole halls under the rules of 12-24 and 12-25
+
+Some twenty rules came in on 2026-12-24 and 12-25 (T-1603 to T-1625), each tested by itself or in an arena. This sweep plays whole three-year halls with all of them together, against the same halls without them.
+
+## What is compared
+
+- **Before:** `97df6dc6e` (branch `t-newest-sweep-base`): master at `1b4bd7950`, the last commit before T-1603, with T-1574's branch as it stood before it took T-1603 in, and T-1574's last change to the rats. T-1574's own last code (`f93d51d55`) will not do: it holds T-1603, T-1604 and T-1605 already. The base differs from it by the code of those three alone (checked: the two diffs of `src` are the same).
+- **After:** `153a51545` (origin/t-batch-next).
+- The same seeds and shifts in both, the scripted player, three years. Two new files in `test/perf` watch the halls and change nothing in them.
+- An older run of T-1574 on `f93d51d55` (51764753288, 20 halls at shift 0) lies between the two and helps to tell which rule did what.
+
+## What is expected, written before the first figure
+
+A difference is the mean over pairs (seed and shift); its error is one standard error over the pairs. Some thirty figures at three perils are looked at, so two or so will pass two errors by chance alone. **Off** means past three errors, or past two and wrong by the lines below; from two to three errors with nothing wrong is said and left.
+
+From T-1574's 80 halls the deaths a hall vary by 4.1 at peril 2 (mean 4) and 4.4 at peril 4 (mean 12.5). With 16 shifts a seed (112 pairs at peril 2, 96 at peril 4) the error is 0.55 and 0.64: a tenth of the deaths at peril 4 is two errors, at peril 2 it stays unresolved.
+
+| Figure | Expected | Wrong if |
+|---|---|---|
+| Halls lost | none in either | any more than before |
+| Deaths, peril 0 | about 0 | more than 0.3 a hall |
+| Deaths, perils 2 and 4 | the same or a little lower (the wounded stood by, two down, newcomers kept from raids); fire held for guests and a squad on hold closing up could cost some | up by more than two errors |
+| Dead of blood loss with no treatment | fewer | more |
+| Killed while tending the wounded | fewer (T-1603) | more |
+| Soldiers' share of the dead | up a little: they stand by the wounded, and newcomers are spared | up by more than a tenth of all the dead with the sum not down |
+| Dwarves at the end of each year | the same within two errors | fewer by more than two errors at any year |
+| Newcomers | as many in the end, fewer of them dead in their first two days; waves in a raid come up to 14 days late and can come close to the next | fewer in all by more than two errors; two waves within two days; a wave lost |
+| Jobs standing over ten days | the same or fewer | up by a fifth |
+| Idle time | the same; the Night of Names and ghosts' friends take hours a year | up by more than two points of a hundred |
+| Food and drink at the seasons' ends | the same (once orders go first, but not under seven days of either) | down by a tenth at any peril, or more halls under seven days |
+| Ghosts | as many for each of the dead; shorter stays (friends come) | longer stays, or a ghost that is never let go where it was before |
+| Shots | fewer into friends and guests | caravans lost or hit more often |
+| Steps of the unconscious | many before, none after | any after |
+| Invariants, errors thrown, stuck jobs | none | any that the base has not |

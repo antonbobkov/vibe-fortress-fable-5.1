@@ -48,6 +48,7 @@ import { StudyWatch, type StudyFigures } from './study_watch';
 import { DeadWatch, type DeadFigures } from './dead_watch';
 import { SiegeFlierWatch, type SiegeFlierFigures } from './siege_flier_watch';
 import { MonsterWatch, withoutMonsters, type MonsterFigures } from './monster_watch';
+import { RulesWatch, type RulesFigures } from './rules_watch';
 
 export interface SeedConfig {
   readonly seed: string;
@@ -142,6 +143,8 @@ export interface ThreeYearsSeedResult {
   readonly dead?: DeadFigures;
   /** T-1574: the dangerous arrivals, the killers, what the habits took, the rats and the great beasts (`monster_watch.ts`), and the wall time played. */
   readonly monsters?: MonsterFigures & { readonly ms: number };
+  /** The newest-rules sweep of 2026-12-25: newcomers, the dead, idle time, standing jobs, stores and ghosts (`rules_watch.ts`). */
+  readonly rules?: RulesFigures;
 }
 
 /** `observe`: a read-only look at the world as it is made (a trace of a seed, T-1399); it must not change it. */
@@ -155,6 +158,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   // T-1229: from the arrival, so the party's brought workshops are seen.
   const studyWatch = new StudyWatch(w);
   const siegeFlierWatch = new SiegeFlierWatch(w);
+  const rulesWatch = new RulesWatch(w);
   // Kept (T-334): the T-176 invariants hold in every state of the game, whatever the order of jobs.
   // T-513: a finding is kept, with its tick, and asserted once the seed's figures are written, so a
   // fortress that breaks one still counts in the sweep's verdict as what it was.
@@ -165,7 +169,8 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
     stuck.findings(findings);
     for (const f of findings) if (!invariantFindings.some((g) => g.inv === f.inv && g.cls === f.cls)) invariantFindings.push(f);
   };
-  const stopInvariants = peril === 2 || peril === 4 ? watchInvariants(w.game, keepFindings) : () => {};
+  const watched = peril === 2 || peril === 4 || process.env['THREE_YEARS_INVARIANTS'] === 'all';
+  const stopInvariants = watched ? watchInvariants(w.game, keepFindings) : () => {};
   // T-513: the same code a few ticks later plays another timeline; the bootstrap ends on day 20 as before.
   if (shift > 0) w.step(shift);
   const state = setupThreeYearsFortress(w);
@@ -281,7 +286,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
       extinctDay = Math.floor(w.tick / TICKS_PER_DAY) + 1;
     }
 
-    playThreeYears(w, state, Math.min(300, totalTicks - w.tick), () => { crowdWatch.sample(); watchState.sample(); depotWatch.traceLook(); });
+    playThreeYears(w, state, Math.min(300, totalTicks - w.tick), () => { crowdWatch.sample(); watchState.sample(); depotWatch.traceLook(); rulesWatch.sample(); });
     timberWatch.sample();
     dressingsWatch.sample();
     depotWatch.sample();
@@ -312,9 +317,10 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   studyWatch.stop();
   siegeFlierWatch.stop();
   monsterWatch.stop();
+  rulesWatch.stop();
   stopInvariants();
   stuck.stop();
-  if (peril === 2 || peril === 4) keepFindings(checkInvariants(w.game));
+  if (watched) keepFindings(checkInvariants(w.game));
   console.log(`[three_years_hash] ${JSON.stringify({ seed, peril, tick: w.tick, hash: w.hash() })}`);
 
   y3Wealth = items.wealth();
@@ -421,6 +427,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
     siegeFliers: siegeFlierWatch.figures,
     dead: deadWatch.figures,
     monsters: { ...monsterWatch.figures, ms: Date.now() - startedAt },
+    rules: rulesWatch.figures,
   };
   // Preserve the measurement even when a deterministic guarantee fails.
   console.log(`[three_years_seeds_detail] ${JSON.stringify(result)}`);
