@@ -379,7 +379,7 @@ export class AnnouncementLog {
     }
     // A species with its article, for a line that names one: "An elk has arrived.", "The cage trap has caught a boar.".
     if (typeof out['species'] === 'string' && out['species'] !== '') {
-      out['a_species'] = withArticle(this.strings, out['species'].toLowerCase());
+      out['a_species'] = withArticle(this.strings, out['species']);
       out['a_species_cap'] = capitalize(out['a_species']);
     }
     // 08 § Player-facing behavior: a pet by its own name, else as "The cat" ("The cat has adopted Ketil Ironvein.").
@@ -560,7 +560,7 @@ export class AnnouncementLog {
     // 25 § Hexers, The bone-caller: a raising and a risen's fall name the body and the place.
     if (RISEN_PLACED[event.type] === true && typeof e['tile'] === 'number' && e['tile'] >= 0) {
       Object.assign(out, readers.map.unpack(e['tile']));
-      out['body'] = this.registry.table<NamedRow>('creatures').byIndex(Number(e['fromSpecies'] ?? 0))?.name.toLowerCase() ?? this.strings.get('ui.creature.unknown');
+      out['body'] = this.registry.table<NamedRow>('creatures').byIndex(Number(e['fromSpecies'] ?? 0))?.name ?? this.strings.get('ui.creature.unknown');
     }
     // 03 § Sealed vaults: a king's tomb's relic by its material and type ("deepsilver warhammer").
     if (event.type === 'VaultOpened' && typeof e['relicType'] === 'string') {
@@ -728,7 +728,7 @@ export class AnnouncementLog {
     const creature = typeof id === 'number' ? readers.entities.get(id, C.Creature) : undefined;
     const row = creature === undefined ? undefined : this.registry.table<NamedRow>('creatures').byIndex(creature.species);
     const own = creature !== undefined && creature.name !== '' && creature.name !== row?.name && creature.name !== row?.id;
-    params['animal'] = own ? creature.name : capitalize(this.strings.get('ui.creature.the_species', { species: (row?.name ?? this.strings.get('ui.creature.unknown_animal')).toLowerCase() }));
+    params['animal'] = own ? creature.name : capitalize(this.strings.get('ui.creature.the_species', { species: row?.name ?? this.strings.get('ui.creature.unknown_animal') }));
     const pasture = typeof id === 'number' && readers.has('08') ? readers.of<AnimalsReader>('08').pastureOf(id) : 0;
     const feed = pasture === 0 ? null : pastureFeed(readers, pasture);
     // A pasture with grass to spare is named, so the player can move the herd there; not while a beast would take it (18).
@@ -912,7 +912,7 @@ export class AnnouncementLog {
     const table = this.registry.table<NamedRow & { plural?: string }>('creatures');
     for (const t of this.history.verminTaken ?? []) {
       const who = listText(this.strings, t.by.map((id) => speciesPlural(table.byId(id))), 'and');
-      const what = t.n === 1 ? withArticle(this.strings, (table.byId(t.species)?.name ?? t.species).toLowerCase()) : `${t.n} ${speciesPlural(table.byId(t.species))}`;
+      const what = t.n === 1 ? withArticle(this.strings, table.byId(t.species)?.name ?? t.species) : `${t.n} ${speciesPlural(table.byId(t.species))}`;
       const said = this.say('announce.vermin_taken', { who, what });
       this.append('note', said.text, tick, undefined, undefined, said.key);
     }
@@ -1911,7 +1911,7 @@ export class AnnouncementLog {
     const creature = readers.entities.get(id, C.Creature);
     const row = creature === undefined ? undefined : this.registry.table<NamedRow>('creatures').byIndex(creature.species);
     if (creature !== undefined && creature.name !== '' && creature.name !== row?.name && creature.name !== row?.id) return creature.name;
-    const species = (row?.name ?? 'animal').toLowerCase();
+    const species = row?.name ?? 'animal';
     const trained = readers.entities.get(id, C.Tame)?.trained;
     const key = trained === 'war' ? 'announce.no_dressing.the_war' : trained === 'hunting' ? 'announce.no_dressing.the_hunting' : 'ui.creature.the_species';
     return this.strings.get(key, { species });

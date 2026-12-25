@@ -412,7 +412,7 @@ export class BuildingPanel {
     // An animal is named after its species until the player names it: "a wolf".
     const species = ctx.registry.table<{ id: string; name: string }>('creatures').byIndex(creature.species);
     if (hasOwnName(ctx.registry, creature)) return creature.name;
-    return species === undefined ? '' : withArticle(ctx.strings, species.name.toLowerCase());
+    return species === undefined ? '' : withArticle(ctx.strings, species.name);
   }
 
   /** The string key of what a caged creature does in a built cage, or '' (14 § Cages). */

@@ -42,7 +42,7 @@ export interface ActiveCaravan {
   broughtPrice?: number;
   /** § Reputation effects: the reputation this visit's trades have given so far (omitted while none). */
   tradeRegard?: number;
-  /** A `TradeOpen` sent while the caravan walked to the depot: the trade job is made when it reaches it (omitted while false). */
+  /** A `TradeOpen` sent while the caravan walked to the depot, or while none of its merchants was awake: the trade job is made when it reaches it, or one wakes (omitted while false). */
   tradeAsked?: boolean;
   /** The day-before-leaving alert has been raised for this stay (omitted while false). */
   leavingWarned?: boolean;

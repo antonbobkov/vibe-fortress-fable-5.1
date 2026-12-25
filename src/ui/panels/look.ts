@@ -344,10 +344,10 @@ export function careLine(readers: ReaderSet, registry: Registry, strings: String
       const hostile = Number(carry.data['threatHostile'] ?? 0);
       const species = readers.entities.get(hostile, C.Creature)?.species;
       const name = species === undefined ? undefined : registry.table<{ id: string; name?: string }>('creatures').byIndex(species)?.name;
-      const creature = withArticle(strings, (name ?? strings.get('ui.creature.unknown')).toLowerCase());
+      const creature = withArticle(strings, name ?? strings.get('ui.creature.unknown'));
       const foe = readers.entities.get(hostile, C.Position);
       const byIt = pos === undefined || foe === undefined || (foe.z === pos.z && Math.max(Math.abs(foe.x - pos.x), Math.abs(foe.y - pos.y)) <= THREAT_RADIUS);
-      return say(byIt ? 'ui.look.care.threatened' : 'ui.look.care.bed_threatened', { creature: byIt ? creature : creature.charAt(0).toUpperCase() + creature.slice(1) }, true);
+      return say(byIt ? 'ui.look.care.threatened' : patient.bedId === 0 ? 'ui.look.care.roof_threatened' : 'ui.look.care.bed_threatened', { creature: byIt ? creature : creature.charAt(0).toUpperCase() + creature.slice(1) }, true);
     }
     // Its bandaging waits for a dressing the fortress does not have: the one fact that kills by itself.
     // T-1373: one the fortress has but no carer can reach says where it is, behind the locks or out of reach.
