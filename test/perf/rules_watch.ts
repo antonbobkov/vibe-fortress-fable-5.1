@@ -78,11 +78,17 @@ export class RulesWatch {
   private last = -Infinity;
   private season = 0;
   private readonly came = new Map<EntityId, number>();
+  private readonly fell = new Set<EntityId>();
   private readonly hurt = new Map<EntityId, { first: number; last: number; treated: number; out: number; outAt: number; waited: number; soldier: boolean; onDuty: boolean; tending: boolean; medic: boolean }>();
   private readonly unsub: () => void;
 
   constructor(private readonly w: TestWorld) {
-    this.unsub = w.game.world.onEvents((batch) => { for (const e of batch) this.see(e); });
+    this.unsub = w.game.world.onEvents((batch) => {
+      // Who falls in the very tick it stepped was awake for the step: the batch is told when the tick is over.
+      this.fell.clear();
+      for (const e of batch) if (e.type === 'CreatureUnconscious') this.fell.add(Number(e['id']));
+      for (const e of batch) this.see(e);
+    });
   }
 
   stop(): void { this.unsub(); this.figures.hash = this.w.hash(); }
@@ -110,7 +116,7 @@ export class RulesWatch {
     switch (type) {
       case 'EntitiesMoved':
         for (const [id] of e['moves'] as [EntityId, TileIndex, TileIndex][]) {
-          if (ents.get(id, C.Body)?.conscious !== false || w.readers.of<JobsReader>('11').carrierOf(id) !== 0) continue;
+          if (ents.get(id, C.Body)?.conscious !== false || this.fell.has(id) || w.readers.of<JobsReader>('11').carrierOf(id) !== 0) continue;
           add(f.asleepSteps, ents.get(id, C.Creature)?.faction ?? '?');
         }
         return;
