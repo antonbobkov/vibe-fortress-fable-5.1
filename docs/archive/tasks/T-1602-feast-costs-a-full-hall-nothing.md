@@ -1,6 +1,8 @@
 # T-1602 — The midwinter feast costs a stocked hall nothing
 
-**Source:** [play-test 39](../../reports/audits/2026-12-24-playtest-39.md), question 3 · **Severity:** to decide · **Size:** S · **Needs:** the owner's taste · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [play-test 39](../../../reports/audits/2026-12-24-playtest-39.md), question 3 · **Severity:** to decide · **Size:** S · **Needs:** the owner's taste · **Status:** open
 
 ## What was seen
 
