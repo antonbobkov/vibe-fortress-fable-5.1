@@ -149,6 +149,18 @@ function trace(seed: string, peril: number, biome: string, from: number, to: num
       else if (e.type.startsWith('Beast') || e.type === 'AlertChanged' || e.type === 'DoorBroken' || e.type === 'ThreatWarning' || e.type === 'SquadOrderIssued') say(JSON.stringify(e).slice(0, 300));
     }
   });
+  // Each morning, the stills: their orders, what holds them and the hour's job.
+  const shop = w.game.registry.table<{ id: string }>('buildings');
+  const recipes = w.game.registry.table<{ id: string }>('recipes');
+  w.game.world.onEvents((batch) => {
+    if (!batch.some((e) => e.type === 'DayPassed') || Math.floor(w.tick / TICKS_PER_DAY) + 1 < from) return;
+    for (const id of ent.with(C.Workshop)) {
+      const b = ent.get(id, C.Building);
+      if (b === undefined || shop.byIndex(b.type)?.id !== 'still') continue;
+      const { orders, ...rest } = ent.get(id, C.Workshop)!;
+      console.log(`[trace] d${Math.floor(w.tick / TICKS_PER_DAY) + 1} still ${id} ${b.state} ${JSON.stringify(rest)} ${JSON.stringify(orders.map((o) => ({ ...o, recipe: recipes.byIndex(o.recipe)?.id })))}`);
+    }
+  });
   play(w, to, () => {});
   write({ seed, peril, biome, to, ...hall(w) });
 }
