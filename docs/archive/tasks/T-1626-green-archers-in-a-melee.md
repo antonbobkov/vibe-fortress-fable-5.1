@@ -55,3 +55,4 @@ Means a fight ± 95% from `test/perf/t1626_own_arrows_arena.test.ts` on GitHub. 
 - **The price is waiting.** In the siege the archers' idle ticks went from 919 ± 476 to 5054 ± 2629 a play, and the longest wait of one from 251 to 538 ticks: they stand in a one-tile corridor behind the comrades who fight in it, where no tile has a clear line.
 - **Tried and dropped:** a held archer with no clear tile beside it goes on toward its target. The siege gave 0.17 ± 0.33 dead by own shots, and no less idling (6226 ± 3289).
 - **The open is unchanged.** What is left there is the careless shot past one who is not in a melee, as decided.
+- **Changed the same day:** the rule is the hall's alone. Raiders who spared their own killed 3.5 more of twelve soldiers a raid at peril 4, so a raid's archers and a caravan's guards are careless again ([why raids grew deadlier](../../../reports/balance/2026-12-25-raids-grew-deadlier.md)).

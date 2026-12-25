@@ -7,7 +7,8 @@
  *     -f perf_env="HOP_N=40 HOP_FROM=0 HOP_RAIDS=p2-siege HOP_ARMIES=iron12 HOP_POSTS=behind HOP_CASES=pursue,hold,hold-close"
  *
  * `HOP_POSTS` are the army arena's posts. A case is a stance, then what is changed about it: `-close` no closing up,
- * `-breach` a squad on hold goes into a broken gate, `-bay` a soldier in Dread never strikes, `-one` one squad of twelve in place of
+ * `-breach` a squad on hold goes into a broken gate, `-bay` a soldier in Dread never strikes, `-spare` the raid's
+ * archers never shoot past their own in a melee, `-one` one squad of twelve in place of
  * two of six. `HOP_CASES` lists them; the first is what the others are compared with.
  *
  * One JSON row a trial in `out/hold-or-pursue.jsonl`; the test prints each case's means, and its paired differences to
@@ -17,12 +18,17 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { describe, it, vi } from 'vitest';
 import { armyTrial, type Trial } from './t842_army_arena.test';
 
-const off = vi.hoisted(() => ({ close: false, breach: false, bay: false }));
+const off = vi.hoisted(() => ({ close: false, breach: false, bay: false, spare: false }));
 vi.mock('@systems/combat/close-up', async (original) => {
   const real = await original<typeof import('@systems/combat/close-up')>();
   const stepCloseUp: typeof real.stepCloseUp = (...args) => (off.close ? new Map() : real.stepCloseUp(...args));
   const strikeWhoIsBeside: typeof real.strikeWhoIsBeside = (...args) => { if (!off.close) real.strikeWhoIsBeside(...args); };
   return { ...real, stepCloseUp, strikeWhoIsBeside };
+});
+vi.mock('@systems/combat/clear-shot', async (original) => {
+  const real = await original<typeof import('@systems/combat/clear-shot')>();
+  const mindsMelee: typeof real.mindsMelee = (...args) => off.spare || real.mindsMelee(...args);
+  return { ...real, mindsMelee };
 });
 vi.mock('@systems/combat/breach', async (original) => {
   const real = await original<typeof import('@systems/combat/breach')>();
@@ -62,6 +68,10 @@ const FIGURES: Record<string, (t: Trial) => number> = {
   'struck in Dread': (t) => t.struckInDread,
   'blows in Dread': (t) => t.blowsInDread,
   'dead in Dread': (t) => t.deadInDread,
+  'raiders\' shots': (t) => t.foeShots,
+  'raiders\' shots that hit': (t) => t.foeShotHits,
+  'raiders\' shots that hit their own': (t) => t.foeOwnHits,
+  'our shots that hit our own': (t) => t.ownHits,
 };
 const mean = (xs: readonly number[]): number => xs.reduce((a, x) => a + x, 0) / xs.length;
 function half(xs: readonly number[]): number {
@@ -71,10 +81,11 @@ function half(xs: readonly number[]): number {
 
 function play(raid: string, army: string, post: string, name: string, seed: number): Trial {
   const [stance, ...changes] = name.split('-') as [string, ...string[]];
-  for (const c of changes) if (!['close', 'breach', 'bay', 'one'].includes(c)) throw new Error(`hold or pursue: unknown case ${name}`);
+  for (const c of changes) if (!['close', 'breach', 'bay', 'one', 'spare'].includes(c)) throw new Error(`hold or pursue: unknown case ${name}`);
   off.close = changes.includes('close');
   off.breach = changes.includes('breach');
   off.bay = changes.includes('bay');
+  off.spare = changes.includes('spare');
   return armyTrial(raid, army, seed, post, stance, { one: changes.includes('one') });
 }
 
