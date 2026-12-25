@@ -7,6 +7,8 @@
  *    `monsters` 0 the later animals and the rats stay away, and what comes is what came before the batch.
  *  - `years` (`seed:peril:biome:years[:0]`; the 0: without the monsters): the scripted hall played on for `years`: every great beast, what it took, and
  *    the hall at the end of each year. The script shelters at a beast's warning, strikes at none and asks for none.
+ *  - `visits` (`seed:peril:from`): the scripted hall from day `from` on under one great beast after another, all eight, each let
+ *    be by a script that gives no warning's alert and no order, with no armed party about: what a visit costs a hall nobody answers for.
  *  - `trace` (`seed:peril:biome:from:to`): the same hall to day `to`, with every blow at or by a great beast, every death
  *    and every alert of the days from `from` in the log.
  *  - `feast` (`seed:peril:arm`): the scripted hall to the end of its second autumn. `none`: the offer is let go. `yes`: it is called, with
@@ -19,7 +21,7 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import type { HeadlessGame } from '@app/headless';
 import { hourOf } from '@core/calendar';
 import { C } from '@core/components';
-import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
+import { DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag } from '@core/map3d';
 import type { EntityId } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
@@ -29,6 +31,7 @@ import type { ItemsReader } from '@systems/items';
 import type { MoraleReader } from '@systems/morale/reader';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { checkFortressCaveFarm, checkFortressDefense, checkFortressRooms, checkFortressWorkOrders, playThreeYears, setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
+import { beastState } from '../scenarios/beast-arena';
 import type { TestWorld } from '../scenarios/test-world';
 import { MonsterWatch, withoutMonsters } from './monster_watch';
 import { playWildlifeYear } from './wildlife_year_fixture';
@@ -113,6 +116,53 @@ function years(seed: string, peril: number, biome: string, n: number, monsters: 
     });
   } catch (error) { failed = String((error as Error).message).slice(0, 300); }
   write({ seed, peril, biome, years: n, monsters, rows, raids, ...(failed === undefined ? {} : { failed, at: Math.floor(w.tick / TICKS_PER_DAY) }), ...watch.figures, ms: Date.now() - t0 });
+}
+
+const VISITS = ['iron_boar', 'hill_giant', 'dawn_troll', 'roc', 'hoard_drake', 'old_root', 'rime_wyrm', 'black_hound'];
+
+function visits(seed: string, peril: number, from: number): void {
+  const w = threeYearsWorld(seed, peril);
+  const watch = new MonsterWatch(w.game);
+  const ent = w.game.world.entities;
+  const t0 = Date.now();
+  let hits = 0;
+  let engagedBy = '';
+  let now: { species: string; before: Record<string, unknown>; seen: number } | undefined;
+  let k = 0;
+  let due = 0;
+  w.game.world.onEvents((batch) => {
+    for (const e of batch) {
+      if (e.type === 'AttackResolved' && e['outcome'] === 'hit' && ent.get(Number(e['attackerId']), C.Creature)?.faction === 'hostile:beast' && ent.has(Number(e['defenderId']), C.Labors)) hits += 1;
+      if (e.type === 'BeastEngaged') engagedBy = `${ent.has(Number(e['by']), C.Soldier) ? 'soldier' : Number(e['by']) === 0 ? 'trap' : 'other'}`;
+    }
+  });
+  play(w, from + 72, () => {
+    const day = Math.floor(w.tick / TICKS_PER_DAY);
+    if (day < from) return;
+    noParties(w.game);
+    const system = beastState(w);
+    const on = ent.with(C.Party).some((id) => ent.get(id, C.Party)?.beast !== undefined && ent.get(id, C.Party)?.state !== 'gone');
+    if (now !== undefined && !on && system.beasts?.coming === undefined) {
+      const beast = watch.figures.beasts[now.seen];
+      // The wounded of one visit may die in the days after it.
+      if (due === 0) due = w.tick + 2 * TICKS_PER_DAY;
+      if (w.tick < due) return;
+      write({ seed, peril, day, ...now, ...beast, hits, engagedBy, after: hall(w) });
+      now = undefined;
+      due = 0;
+      hits = 0;
+      engagedBy = '';
+    }
+    if (now !== undefined || on || k >= VISITS.length) return;
+    const species = VISITS[k] as string;
+    const nights = species === 'dawn_troll' || species === 'black_hound';
+    system.beasts = { nextTick: Number.MAX_SAFE_INTEGER, coming: { species, edge: (['n', 'e', 's', 'w'] as const)[k % 4] as 'n', arrivalTick: nights ? (day + 1) * TICKS_PER_DAY + 19 * TICKS_PER_HOUR : w.tick + 100 } };
+    now = { species, before: hall(w), seen: watch.figures.beasts.length };
+    // It comes unwarned; the watch enters a visit at its warning.
+    watch.figures.beasts.push({ species, warned: day, renown: 0, took: {}, broke: 0, dwarves: 0 });
+    k += 1;
+  });
+  console.log(`[visits] ${seed} ${k} beasts, ${Math.round((Date.now() - t0) / 1000)} s`);
 }
 
 function trace(seed: string, peril: number, biome: string, from: number, to: number): void {
@@ -222,6 +272,7 @@ describe('T-1574 the monsters batch measured', () => {
     const p = one.split(':');
     it.runIf(PART === 'biomes')(`biomes ${one}`, () => biomeYear(p[0]!, Number(p[1]), Number(p[2]), p[3] !== '0'), LONG);
     it.runIf(PART === 'years')(`years ${one}`, () => years(p[0]!, Number(p[1]), p[2]!, Number(p[3]), p[4] !== '0'), LONG);
+    it.runIf(PART === 'visits')(`visits ${one}`, () => visits(p[0]!, Number(p[1]), Number(p[2])), LONG);
     it.runIf(PART === 'trace')(`trace ${one}`, () => trace(p[0]!, Number(p[1]), p[2]!, Number(p[3]), Number(p[4])), LONG);
     it.runIf(PART === 'feast')(`feast ${one}`, () => feast(p[0]!, Number(p[1]), p[2]!), LONG);
   }
