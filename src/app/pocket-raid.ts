@@ -677,11 +677,12 @@ export class Raid {
     this.rally(this.host.ground.goal, 'hold');
   }
 
-  /** Who can takes up one who cannot walk, and the rest stand over the fallen, until it is done or cannot be. */
+  /** Who can stops the bleeding of one who cannot walk and takes him up; the rest stand over the fallen, until it is done or cannot be. */
   private lift(): void {
-    const lying = this.down().filter((id) => !this.inArms.has(id));
+    const { ticks } = this.host;
+    const lying = this.lying();
     const free = this.fighters().filter((id) => !this.carrying(id));
-    if (lying.length === 0 || free.length === 0 || this.host.ticks - this.phaseSince >= STAND_OVER_TICKS) {
+    if (lying.length === 0 || free.length === 0 || ticks - this.phaseSince >= STAND_OVER_TICKS) {
       for (const id of lying) this.whyLeft.set(id, this.beset(id, 1) ? 'beset' : 'no_arms');
       this.go('home');
       return;
@@ -691,14 +692,31 @@ export class Raid {
       const by = free.filter((id) => !sent.has(id)).sort((a, b) => this.apart(this.at(a), this.at(who)) - this.apart(this.at(b), this.at(who)) || a - b)[0];
       if (by === undefined) break;
       sent.add(by);
-      if (this.beside(by, this.at(who))) this.takeUp(by, who);
-      else this.send(by, this.at(who));
+      const e = this.errands.get(by);
+      const had = e?.target === who ? e : this.errand('fetch', who, LIFT_TICKS);
+      this.errands.set(by, had);
+      if (!this.beside(by, this.at(who))) {
+        had.until = -1;
+        this.send(by, this.at(who));
+      } else if (had.until < 0) {
+        had.until = ticks + LIFT_TICKS;
+        this.send(by, this.at(by));
+      } else if (ticks >= had.until) {
+        this.errands.delete(by);
+        this.bind(who, 0);
+        this.takeUp(by, who);
+      }
     }
     for (const id of this.host.onFeet()) {
       if (sent.has(id)) continue;
       if (this.carrying(id) || this.host.hands.includes(id)) this.send(id, this.host.ground.camp);
       else this.send(id, this.at(lying[0] as EntityId));
     }
+  }
+
+  /** The fallen who are in nobody's arms and not given up. */
+  private lying(): EntityId[] {
+    return this.down().filter((id) => !this.inArms.has(id) && !this.whyLeft.has(id));
   }
 
   private carrying(id: EntityId): boolean {
@@ -709,6 +727,11 @@ export class Raid {
   /** Everybody goes, striking what comes beside him, and nobody stays to fight. Those with a comrade in their arms are not left behind. */
   private goHome(): void {
     const { edge } = this.host.ground;
+    // One who falls on the way is gone back for.
+    if (this.lying().length > 0 && this.fighters().some((id) => !this.carrying(id))) {
+      this.go('lift');
+      return;
+    }
     const last = Math.max(-1, ...[...this.inArms.values()].map((id) => this.toEdge(this.at(id))));
     for (const id of this.host.onFeet()) {
       const waits = !this.carrying(id) && !this.host.hands.includes(id) && this.toEdge(this.at(id)) < last - 2;
