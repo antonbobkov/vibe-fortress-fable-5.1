@@ -1931,9 +1931,13 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
         const step = (sign: number) => (): void => panel.adjust(ctx, sign * (ctx.shiftClick() ? ORDER_COUNT_BIG_STEP : 1));
         captionButtons(s, col + n + used + 1, row + 2, strings.get('ui.orders.count_help'), [[step(1), step(-1)]], { fg: t.dim, width: width - n - used - 1 });
       } else label(s, col, row + 2, strings.get('ui.orders.slab_for', { name: buildings(ctx)?.deadName(dead) ?? '' }), { width, keys: false });
+      const mode = strings.get('ui.orders.mode_action', { mode: strings.get(`ui.orders.mode.${order.mode}`) });
+      const priority = strings.get('ui.orders.priority', { n: order.priority });
+      // Beside "keep in stock" a narrow panel has no room to say which end is first.
+      const room = dead === 0 ? width - mode.length - 2 : width;
       actionRow(s, col, row + 3, width, [
-        ...(dead === 0 ? [{ text: strings.get('ui.orders.mode_action', { mode: strings.get(`ui.orders.mode.${order.mode}`) }), run: () => panel.toggleMode(ctx) }] : []),
-        { text: strings.get('ui.orders.priority', { n: order.priority }), run: () => panel.nextPriority(ctx) },
+        ...(dead === 0 ? [{ text: mode, run: () => panel.toggleMode(ctx) }] : []),
+        { text: room >= priority.length ? priority : strings.get('ui.orders.priority_short', { n: order.priority }), run: () => panel.nextPriority(ctx) },
       ]);
       const transform = reader.recipe(order.recipe)?.transform === true;
       actionRow(s, col, row + 4, width, [

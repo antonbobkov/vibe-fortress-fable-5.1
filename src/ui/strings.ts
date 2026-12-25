@@ -2112,6 +2112,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.mode.maintain': 'keep in stock',
   'ui.orders.mode_action': '[m] {mode}',
   'ui.orders.priority': '[p] priority {n} (1 first)',
+  'ui.orders.priority_short': '[p] priority {n}',
   'ui.orders.material': '[f] {material} ▼',
   'ui.orders.any_material': 'any material',
   // 12 § Work orders: a transform recipe's target type, stepped by a click; and its once-only mode.
