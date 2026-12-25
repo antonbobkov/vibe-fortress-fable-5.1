@@ -110,7 +110,8 @@ function resolveMaterial(registry: Registry, key: string, reputation: number, rn
   return byClass.length > 0 ? materials.index(rng.pick(byClass)) : 0;
 }
 
-function drawGood(registry: Registry, entry: GoodsEntry, reputation: number, rng: RngStream, requested?: TradeRequest): PlannedGood | null {
+/** One lot of an entry, as a caravan of the people brings it; null when the tables hold nothing of the kind. */
+export function drawGood(registry: Registry, entry: GoodsEntry, reputation: number, rng: RngStream, requested?: TradeRequest): PlannedGood | null {
   const keys = Array.isArray(entry.item) ? entry.item : [entry.item];
   const packaged = entry.container !== undefined || keys.includes('drink') || keys.includes('seed') || keys.includes('flour');
   const units = (id: string): number => entry.units ?? CARAVAN_BUNDLE_UNITS[id] ?? 1;
