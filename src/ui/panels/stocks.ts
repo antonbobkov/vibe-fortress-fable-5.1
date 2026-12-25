@@ -25,7 +25,9 @@ import { categoryIcon, itemIcon, type IconCell } from './building';
 import { stocksCategory, treeCategory } from '../stock-category';
 import { graphics, listIcons } from './gfx';
 import { ArtifactTab, drawArtifactTab, drawStocksTabs } from './stocks-artifacts';
-import { ageNote, agedMaterial, capitalize, corpseWhose, enchantedName, remainsWhose, rotText, wrapHang } from '../messages';
+import { ageNote, agedMaterial, capitalize, corpseWhose, enchantedName, listText, remainsWhose, rotText, wrapHang } from '../messages';
+import { cageArtifacts, creatureInCage } from '../full-cages';
+import { creatureNameOf } from '../creature-name';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { AnimalsReader } from '@systems/animals';
 import { LOOSE_FOOD_NOTE_MIN, ROT_ALERT_DAYS, STOCKS_PLAIN_QUALITY, STOCKS_USE_ROWS } from '../constants';
@@ -59,6 +61,9 @@ export function unusableReason(rec: { flags: number; carriedBy: EntityId; occupa
   if ((rec.flags & ItemFlag.Foreign) !== 0) return 'foreign';
   return null;
 }
+
+/** What never goes to the depot: a merchant's, a dwarf's own, installed, forbidden, or there already. */
+const NOT_FOR_DEPOT = ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden | ItemFlag.AtDepot;
 
 /** The id prefix of a row of like stacks under a type: `stacks:<type>:<what they share>`. */
 const STACKS_ROW = 'stacks:';
@@ -268,7 +273,12 @@ export class StocksPanel {
       // with quality names its tier first, unless it is the plain one ("fine steel ×1", "steel ×1").
       const enchanted = enchantedName(ctx.readers, id, material);
       const tier = rec === undefined || !quality ? '' : qualityWord(ctx, rec.quality);
-      const tiered = tier === '' ? enchanted : ctx.strings.get('ui.stocks.quality_name', { quality: tier, name: enchanted });
+      const graded = tier === '' ? enchanted : ctx.strings.get('ui.stocks.quality_name', { quality: tier, name: enchanted });
+      // 19 § Caged creatures: a full cage says who sits in it, and with what: it goes to the depot with them (T-1631).
+      const caged = rec === undefined ? 0 : creatureInCage(ctx.readers, id);
+      const wears = caged === 0 ? [] : cageArtifacts(ctx.strings, ctx.registry, ctx.readers, id);
+      const tiered = caged === 0 ? graded : ctx.strings.get(wears.length === 0 ? 'ui.stocks.caged' : 'ui.stocks.caged_with', {
+        cage: graded, creature: creatureNameOf(ctx.readers, ctx.registry, caged), artifact: listText(ctx.strings, wears, 'and') });
       // 03 § Sealed vaults: a thing with a name of its own is named first by it ("Grimsong, deepsilver ×1"); remains are by whose they are.
       const name = rec?.name === undefined || remainsWhose(ctx, id) !== null ? tiered : ctx.strings.get('ui.item.named', { name: rec.name, item: tiered });
       // 13 § Rot: a stale stack, or one that rots within `ROT_ALERT_DAYS`, is drawn in the alert colour.
@@ -278,7 +288,7 @@ export class StocksPanel {
       // 13 § Artifacts: in gold, and by its own name alone where the whole does not fit.
       const own = ctx.readers.entities.get(id, C.Item)?.art === undefined ? undefined : rec?.name;
       // The units are in the count column too: a row too narrow for them drops them from its name.
-      const row = { id: `item:${id}`, name: `${name} ×${rec?.count ?? 1}${note === '' ? '' : ` (${note})`}`, short: own ?? label, children: [], ...(alert ? { alert } : {}), ...(own === undefined ? {} : { gold: true }) };
+      const row = { id: `item:${id}`, name: `${name} ×${rec?.count ?? 1}${note === '' ? '' : ` (${note})`}`, short: own ?? (caged === 0 ? label : creatureNameOf(ctx.readers, ctx.registry, caged)), children: [], ...(alert ? { alert } : {}), ...(own === undefined ? {} : { gold: true }) };
       const key = rec === undefined ? `${id}` : stackKey(rec, label, alert);
       const group = groups.get(key);
       if (group === undefined) groups.set(key, { name: label, alert, rows: [row], ids: [id] });
@@ -356,8 +366,19 @@ export class StocksPanel {
     if (!node || !reader) return [];
     return this.rowItems(ctx, node).filter((id) => {
       const item = reader.get(id);
-      return item !== undefined && (item.flags & (ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden | ItemFlag.AtDepot)) === 0 && !passedOver(item, node);
+      return item !== undefined && item.carriedBy === 0 && (item.flags & NOT_FOR_DEPOT) === 0 && !passedOver(item, node);
     });
+  }
+
+  /** The units under the current tree row that would go to the depot but for the hands and backs they are on. */
+  private depotCarried(ctx: PanelContext): number {
+    const node = this.selectedNode(ctx);
+    const reader = items(ctx);
+    if (!node || !reader) return 0;
+    return this.rowItems(ctx, node).reduce((n, id) => {
+      const item = reader.get(id);
+      return item !== undefined && item.carriedBy !== 0 && (item.flags & NOT_FOR_DEPOT) === 0 && !passedOver(item, node) ? n + item.count : n;
+    }, 0);
   }
 
   /**
@@ -391,7 +412,7 @@ export class StocksPanel {
     for (const id of this.rowItems(ctx, node)) {
       if (this.depotChosen.has(id)) chosen += 1;
       else if (passedOver(reader?.get(id), node)) continue;
-      else if (((reader?.get(id)?.flags ?? ItemFlag.Merchant) & (ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden | ItemFlag.AtDepot)) === 0) open += 1;
+      else if (((reader?.get(id)?.flags ?? ItemFlag.Merchant) & NOT_FOR_DEPOT) === 0 && reader?.get(id)?.carriedBy === 0) open += 1;
     }
     return chosen === 0 ? 'none' : open === 0 ? 'all' : 'partial';
   }
@@ -411,6 +432,8 @@ export class StocksPanel {
       if (add) this.depotLeft.add(id);
       else this.depotLeft.delete(id);
     }
+    const carried = add || choices.length + left.length === 0 ? this.depotCarried(ctx) : 0;
+    if (carried > 0) ctx.notice?.(ctx.strings.get(choices.length + left.length === 0 ? 'ui.stocks.depot_carried_all' : 'ui.stocks.depot_carried', { n: carried }));
   }
 
   /**

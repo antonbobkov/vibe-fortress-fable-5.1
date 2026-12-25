@@ -72,6 +72,8 @@ export const LOITER_DAYS_SIEGE = 5;
 export const WRECK_LOOK_TICKS = 200;
 /** § Wrecking: with nothing outside to wreck it goes home after this, a raid and a siege: half a day, a day. */
 export const WRECK_NOTHING_TICKS = { raid: 600, siege: 1200 } as const;
+/** 18 § Party AI, Freezing: with nothing left to break, a party goes home after this long in a cold that wounds: half a day, a siege a day. */
+export const FROST_PATIENCE_TICKS = { raid: 600, siege: 1200, ambush: 600, bandits: 600 } as const;
 /** § Wrecking: the share of what stands outside, of each kind and of the whole, that a raid and a siege wreck. */
 export const WRECK_SHARE_PERCENT = { raid: 35, siege: 60 } as const;
 /** § Wrecking: the bands a party sends out at most, half of it at most in all, and the raiders in each. */

@@ -40,6 +40,7 @@ import { TITLE_IDS, UI_COMPACT_SPACING, UNITS_ACTIVITY_MIN_COLS } from '../const
 import type { Surface } from '../surface';
 import { captionButtons, clampList, label, Marks, separator, table, tabs, tabsWidth, type ListState } from '../widgets';
 import { whimBeddingText, whimElsewhere, whimHalfText, whimKind, whimMaker, whimNearestText, whimProgressText, whimSkillText, whimToMake, whimToPlace, whimWhereMade, wrapText, zoneName } from '../messages';
+import { chiefMedicJoins } from '../wounded-wait';
 import { roomRaiseLines } from './zones';
 import type { BuildingsReader } from '@systems/buildings';
 import { markPortrait } from '../graphical/portraits';
@@ -574,7 +575,9 @@ export class UnitsPanel {
       ctx.notice?.(ctx.strings.get('ui.units.squad_nobody', { squad: squad.name }));
       return null;
     }
-    ctx.notice?.(ctx.strings.get(skipped > 0 ? 'ui.units.squad_added_skipped' : 'ui.units.squad_added', { n: add.length, squad: squad.name, skipped }));
+    const added = ctx.strings.get(skipped > 0 ? 'ui.units.squad_added_skipped' : 'ui.units.squad_added', { n: add.length, squad: squad.name, skipped });
+    const cost = chiefMedicJoins(ctx, add, squad.name);
+    ctx.notice?.(cost === null ? added : `${added} ${cost}`);
     this.marks.clear();
     return { type: 'SetSquadMembers', squadId: squad.id, members: [...squad.members, ...add] };
   }

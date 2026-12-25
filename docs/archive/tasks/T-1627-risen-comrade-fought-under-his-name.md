@@ -1,6 +1,8 @@
 # T-1627 — A raised comrade is fought under the dead man's name, so the log reads as murder
 
-**Source:** [play-test 43](../../reports/audits/2026-12-25-playtest-43.md), finding 2 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 43](../../../reports/audits/2026-12-25-playtest-43.md), finding 2 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -27,3 +29,7 @@ A test kills a risen dwarf, and no line says that a dwarf of ours was hit or sla
 ## Decision
 
 2026-12-25 (orchestrator): As written: "the risen Dagny" in every line, and the kill line puts it to rest.
+
+## Outcome
+
+A raised dwarf is "the risen Dagny" in blows and "the risen Dagny Copperspark" in every other line, and is put to rest. 25 had a thought for the dead one's friends (`friend_is_still`) and none for the one who did it: that is now `put_to_rest`, in place of `killed_hostile`.

@@ -22,6 +22,7 @@ import {
   SUTURED_HEAL_PERCENT,
   TEMPERATURE_INJURY_DAMAGE,
   UNTREATED_FRACTURE_PERCENT,
+  DRESSING_TREATMENTS,
 } from './constants';
 import { COLD_INJURY_C, HEAT_INJURY_C } from '@systems/materials/constants';
 import { FLUID_DEEP_LEVEL, FLUID_MAX_LEVEL, SEASONS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
@@ -35,6 +36,7 @@ import { BODY_SLOTS } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { CombatReader } from '@systems/combat';
 import { armorCovering } from '@systems/combat/melee';
+import { killedByMistake } from '@systems/combat/mishap';
 import { NO_JOB } from '@systems/dwarves/brain';
 import { itemEffect } from '@systems/items/item-effects';
 import type { ItemsReader } from '@systems/items/reader';
@@ -96,12 +98,15 @@ export function killCreature(
   const trap = killerId === 0 || killer !== undefined ? undefined : entities.get(killerId, C.Building);
   const killerName = killer?.name ?? (trap === undefined ? '' : ctx.registry.table<{ id: string; name: string }>('buildings').byIndex(trap.type)?.name ?? '');
 
+  const mistake = killedByMistake(entities, ctx.registry, killerId, id);
+
   ctx.emit({
     type: 'CreatureDied',
     id,
     cause,
     killerId,
     ...(killerId === 0 ? {} : { killerName, ...(killer === undefined ? {} : { killerSpecies: killer.species }) }),
+    ...(mistake === undefined ? {} : { mistake }),
     tile,
     species: creature?.species,
     name: creature?.name,
@@ -197,9 +202,6 @@ function newestUnclotted(wounds: readonly Wound[]): number {
 
 /** Why a dwarf that bled to death was not bandaged (17 § Death and corpses, T-1364). */
 export type Untreated = 'no_dressing' | 'dressing_held' | 'dressing_shut_out' | 'dressing_out_of_reach' | 'no_medic' | 'no_way';
-
-/** The treatments that take a dressing: a bandage, else a cloth (17 § Patients and hospitals, Bandages first). */
-export const DRESSING_TREATMENTS: readonly string[] = ['stop_bleeding', 'dress_burn', 'bandage_animal'];
 
 /**
  * 17 § Player-facing behavior (T-1442): the bandages and cloth the dressing jobs of other creatures than `id` hold (reserved

@@ -1256,7 +1256,24 @@
     "group": "pride",
     "trigger": {
       "event": "KillRecorded",
-      "target": "killer, hostile victim"
+      "target": "killer, hostile victim but no raised dwarf"
+    },
+    "announce": false
+  },
+  {
+    "id": "killed_one_of_ours",
+    "name": "killed one of ours",
+    "text": "It was my shot that killed {name}.",
+    "value": {
+      "formula": "−12"
+    },
+    "hours": 504,
+    "decay": "halflife",
+    "cap": 2,
+    "group": "loss",
+    "trigger": {
+      "event": "KillRecorded",
+      "target": "with mistake, a dwarf, the shooter"
     },
     "announce": false
   },
@@ -1608,6 +1625,21 @@
     "announce": false
   },
   {
+    "id": "put_to_rest",
+    "name": "put to rest",
+    "text": "I put {name} to rest. Somebody had to.",
+    "value": 2,
+    "hours": 48,
+    "decay": "linear",
+    "cap": 1,
+    "group": "loss",
+    "trigger": {
+      "event": "KillRecorded",
+      "target": "of a raised dwarf, killer (in place of killed_hostile)"
+    },
+    "announce": false
+  },
+  {
     "id": "raid_arrived",
     "name": "raid arrived",
     "text": "Raiders are at the gate.",
@@ -1873,6 +1905,23 @@
     "trigger": {
       "event": "TileIgnited",
       "target": "the dwarf"
+    },
+    "announce": false
+  },
+  {
+    "id": "shot_one_of_ours",
+    "name": "shot one of ours",
+    "text": "I shot one of ours.",
+    "value": {
+      "formula": "−4"
+    },
+    "hours": 72,
+    "decay": "halflife",
+    "cap": 2,
+    "group": "loss",
+    "trigger": {
+      "event": "AttackResolved",
+      "target": "a missile gone astray that hurt a dwarf of the hall, the shooter"
     },
     "announce": false
   },

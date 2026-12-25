@@ -27,9 +27,10 @@ import {
   TREAT_TICKS,
   BANDAGE_TICKS,
   PAIN_UNCONSCIOUS,
+  DRESSING_TREATMENTS,
 } from './constants';
 import { hospitalDressings } from './supplies';
-import { DRESSING_TREATMENTS, updatePatient } from './tick';
+import { updatePatient } from './tick';
 import { awaitsBandage, clearOfFire, needsCleaning, roofTile, onlyLightBurnsUndressed, woundTreatmentNeeds } from './wounds';
 
 /** The cloth `stop_bleeding`, `dress_burn` and `bandage_animal` take when no bandage is to be had. */

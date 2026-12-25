@@ -60,7 +60,14 @@ import { HeatWatch } from './farm-heat';
 import { drinkWords, type DrinkStock, type FoodTold } from './drink-low';
 import type { ShutOut } from './shut-out';
 import { huntAmmo } from './hunt-ammo';
+import { isRisenDwarf } from './creature-name';
+import { wentAstray } from '@systems/combat/factions';
+import { missileOf } from '@systems/combat/mishap';
 import { fortressLabels, reachesFortress } from './cavern-reach';
+import { cageArtifacts } from './full-cages';
+import { noCageFor, spentTraps } from './spent-traps';
+import { woundedWait } from './wounded-wait';
+import { coffinReached, stairsCut } from './seal-check';
 import type { Strings } from './strings';
 
 export type Severity = 'note' | 'alert' | 'danger';
@@ -571,6 +578,16 @@ export class AnnouncementLog {
       out['y'] = at.y;
       out['z'] = at.z;
     }
+    // 03 § Blasting: a charge's, a blast's and spoiled powder's lines name their place, and the powder's carrier.
+    if (BLAST_UNPLACED[event.type] !== undefined) {
+      if (typeof e['tile'] === 'number' && e['tile'] >= 0) Object.assign(out, readers.map.unpack(e['tile']));
+      if (typeof e['carrierId'] === 'number') {
+        out['carrier'] = this.formatCreatureName(String(e['carrierName'] ?? ''), Number(e['carrierSpecies'] ?? 0));
+        const powder = this.registry.table<NamedRow>('items').byIndex(Number(e['powder'] ?? 0))?.name.toLowerCase();
+        if (powder === undefined) delete out['powder'];
+        else out['powder'] = powder;
+      }
+    }
     // 25 § Hexers, The bone-caller: a raising and a risen's fall name the body and the place.
     if (RISEN_PLACED[event.type] === true && typeof e['tile'] === 'number' && e['tile'] >= 0) {
       Object.assign(out, readers.map.unpack(e['tile']));
@@ -662,6 +679,9 @@ export class AnnouncementLog {
       const detail = e['detail'];
       if (thoughtRow?.text !== undefined) out['thought'] = typeof detail === 'string' ? thoughtRow.text.replace(/\{[a-z]+\}/, detail) : thoughtRow.text;
     }
+    // 16 § Ranged resolution, A missile gone astray: what one of ours was shot with by mistake.
+    if (event.type === 'AttackResolved' && wentAstray(readers.entities, event)) out['missile'] = missileWord(this.strings, this.registry, missileOf(readers.entities, this.registry, e['attackerId'] as EntityId));
+    if (typeof e['mistake'] === 'string') out['missile'] = missileWord(this.strings, this.registry, e['mistake']);
     // A creature with a name of its own by that name (a blow by its first word: "Halvar hits a
     // goblin archer"), any other by its species with an article, never its content id; one that is
     // gone by the time the line is drawn is "a creature".
@@ -767,6 +787,7 @@ export class AnnouncementLog {
     const creature = readers.entities.get(id, C.Creature);
     if (creature === undefined) return creatureWords(this.strings, this.registry, undefined, undefined);
     const words = this.traderOf(readers, id) ?? creatureWords(this.strings, this.registry, creature.name, creature.species);
+    if (short && isRisenDwarf(this.registry, creature)) return creatureWords(this.strings, this.registry, creature.name.split(' ')[0], creature.species);
     return short && words === creature.name ? words.split(' ')[0] ?? words : words;
   }
 
@@ -1007,12 +1028,14 @@ export class AnnouncementLog {
     // 03 § Barrows: a barrow's own line tells the standing it cost.
     if (event.type === 'ReputationChanged' && toldByBarrow(fields['reason'])) return null;
     // 18 § Siege breakers, Wrecking (T-1563).
-    if (event.type === 'RaidShutOut' || event.type === 'OutdoorWrecked' || event.type === 'YardLost') {
+    if (event.type === 'RaidShutOut' || event.type === 'PartyFreezing' || event.type === 'OutdoorWrecked' || event.type === 'YardLost') {
       const said = wreckSaid(this.strings, this.registry, readers, event);
       if (said === null) return null;
       const tile = typeof fields['tile'] === 'number' ? fields['tile'] : undefined;
       return this.done(this.append(spec.severity, said.text, tick, tile, spec.category, said.key));
     }
+    // 03 § Blasting, a stair broken: a stair with another way round it is no news.
+    if (event.type === 'StairsBlown' && !stairsCut(readers, fields)) return null;
     // 05 § Fire, A set fire: what the raiders burned is told by its own line.
     if (event.type === 'FireOut' && fields['set'] === true) return null;
     if (event.type === 'CropDied') return this.announceFrost(fields, readers, tick, spec);
@@ -1052,7 +1075,7 @@ export class AnnouncementLog {
     // A creature that dies on a tile the player has not discovered (a cavern nobody has found) has no line.
     if (event.type === 'CreatureDied' && !dwarfDeath && !petDeath && typeof fields['tile'] === 'number' && !discovered(readers, fields['tile'])) return null;
     // 25 § Summons, The risen: the end of a raised dwarf is `RisenFell`'s line, however it fell.
-    if (event.type === 'CreatureDied' && isRisenDwarf(this.registry, fields)) return null;
+    if (event.type === 'CreatureDied' && isRisenDwarf(this.registry, { name: String(fields['name'] ?? ''), species: Number(fields['species'] ?? -1) })) return null;
     // 18 § Great beasts: the statue is told by the end of its visit, and dust is none of it.
     if (event.type === 'CreatureDied' && fields['cause'] === 'dawn' && String(fields['faction']) === `hostile:${BEAST_PURPOSE}`) return null;
     if (event.type === 'BeastFed' && ((fields['took'] as readonly BeastTook[] | undefined) ?? []).every((t) => t.what === 'animal')) return null;
@@ -1081,6 +1104,10 @@ export class AnnouncementLog {
       // 18 § Great beasts: each kind's warning is its own.
       if (fields['kind'] === 'beast') key = `announce.beast.${String(fields['species'])}.warned`;
     }
+    // 19 § Player-facing behavior: a catch that still wears an artifact says so; a cage trap says when no empty cage is left.
+    const kept = event.type === 'CreatureCaged' ? cageArtifacts(this.strings, this.registry, readers, Number(fields['cageItemId'])) : [];
+    if (kept.length > 0) key = 'announce.creature_caged.artifact';
+    if (event.type === 'TrapSpent' && noCageFor(this.registry, readers, Number(fields['trapId']))) key = 'announce.trap_spent.no_cage';
     if (event.type === 'BeastArrived') key = `announce.beast.${String(fields['species'])}.arrived`;
     if (event.type === 'BeastEngaged') {
       const own = `announce.beast.${String(fields['species'])}.engaged`;
@@ -1110,6 +1137,7 @@ export class AnnouncementLog {
         : petDeath ? 'announce.pet_died' : 'announce.creature_died';
     }
     const params = this.params(event, readers);
+    if (kept.length > 0) params['artifact'] = listText(this.strings, kept, 'and');
     // 10 § Inspiration: the thing, what it still wants, and the finished work in its own words.
     if (typeof fields['inspirationId'] === 'number') Object.assign(params, inspirationParams({ registry: this.registry, strings: this.strings, readers }, fields));
     if (key === 'announce.inspiration.waiting.held' && params['missing'] === '') key = 'announce.inspiration.waiting.held_bench';
@@ -1130,6 +1158,15 @@ export class AnnouncementLog {
     }
     // A fortress dwarf killed by a creature: the death line names the killer and is a combat line too.
     const killTold = dwarfDeath && key === 'announce.died.killed_by' && typeof creatureId === 'number';
+    // 16 § Kills and loot: one of ours whom one of ours shot died of a mistake, and nobody slew it.
+    if (killTold && typeof fields['mistake'] === 'string') key = 'announce.killed_by_mistake';
+    if (event.type === 'KillRecorded') {
+      if (typeof fields['mistake'] === 'string') key = 'announce.kill_recorded.mistake';
+      else if (isRisenDwarf(this.registry, { name: String(fields['victimName'] ?? ''), species: Number(fields['victimSpecies'] ?? -1) })) key = 'announce.kill_recorded.risen';
+    }
+    if (event.type === 'AttackResolved' && params['missile'] !== undefined && (fields['outcome'] === 'hit' || fields['outcome'] === 'blocked')) {
+      key = `announce.attack_astray.${fields['outcome'] === 'hit' && fields['amount'] === 0 ? 'harmless' : fields['outcome']}`;
+    }
     if (killTold) this.killsTold.add(creatureId);
     if (event.type === 'ImmigrantsArrived') key = this.immigrantsLine(fields, readers, params) ?? key;
     // A breach that names no cavern or place keeps the plain line.
@@ -1139,6 +1176,7 @@ export class AnnouncementLog {
     if (event.type === 'HuntAbandoned' && fields['reason'] === 'no_ammo' && typeof fields['hunterId'] === 'number') key = this.huntAmmoKey(fields['hunterId'], readers, params) ?? key;
     // 03 § Blasting: a charge's lines name its tile; one with no tile keeps the plain line.
     if (BLAST_UNPLACED[event.type] !== undefined && params['x'] === undefined) key = BLAST_UNPLACED[event.type] as string;
+    else if (params['carrier'] !== undefined && params['powder'] !== undefined) key = fields['cause'] === 'jolt' ? 'announce.oil_jolted_carried' : 'announce.powder_ignited_carried';
     // 03 § Sealed vaults: a vault's lines name its tile; one with no tile keeps the plain line.
     if (event.type === 'VaultFound' && params['x'] === undefined) key = 'announce.vault_found_unplaced';
     if (event.type === 'MereKnown' && params['x'] === undefined) key = 'announce.mere.known_unplaced';
@@ -1204,7 +1242,7 @@ export class AnnouncementLog {
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     // 03 § Sealed vaults: a carving read names the artifact.
-    const tail = raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type) ?? this.depotTail(event, readers);
+    const tail = raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.spentTail(fields, readers) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type) ?? this.depotTail(event, readers);
     const text = tail === null ? said : `${said} ${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
@@ -1217,7 +1255,7 @@ export class AnnouncementLog {
       severity = petDeath ? 'alert' : 'note';
     }
     // A blow that does no damage says so, rather than "0 edge".
-    if (event.type === 'AttackResolved' && fields['outcome'] === 'hit' && fields['amount'] === 0) {
+    if (key === 'announce.attack_resolved.hit' && fields['amount'] === 0) {
       return this.done(this.append(severity, this.strings.get('announce.attack_harmless', params), tick, focus, category, 'announce.attack_harmless'));
     }
     if (key === 'announce.animal_spawned') return this.announceWild(fields['species'], text, tick, focus, spec);
@@ -1280,6 +1318,12 @@ export class AnnouncementLog {
   /** 18 § Great beasts: a beast's warning ends with where its answer stands; the black hound's says it itself. Null for any other line. */
   private beastWarnedTail(fields: Record<string, unknown>): string | null {
     return fields['type'] === 'ThreatWarning' && fields['kind'] === 'beast' && typeof fields['marked'] !== 'number' ? this.strings.get('announce.beast.answers') : null;
+  }
+
+  /** 19 § Player-facing behavior: a raid's or a siege's warning ends with the traps that are spent. */
+  private spentTail(fields: Record<string, unknown>, readers: ReaderSet): string | null {
+    const spent = fields['type'] === 'ThreatWarning' && fields['kind'] !== 'beast' ? spentTraps(this.strings, this.registry, readers) : [];
+    return spent.length === 0 ? null : spent.map((s) => s.text).join(' ');
   }
 
   /** 03 § Sealed vaults, the artifact: "The carving names a weapon, lightly cut."; null for a vault that holds none. */
@@ -2405,7 +2449,7 @@ export class AnnouncementLog {
    * an alert counts every unburied dwarf body and says what holds the burials back, the first that
    * applies: bodies no living dwarf can walk to, when the free coffins (14's `freeCoffins`) are
    * enough for the rest (named, with where the oldest lies, and the memorial slab once only bones are
-   * left); every tomb full; then the coffins missing, to build while some are in stock and to order
+   * left); free coffins that no dwarf can walk to, when those it can are too few; every tomb full; then the coffins missing, to build while some are in stock and to order
    * (or set the first tomb's coffins ready) while none are. Its focus is the oldest body, or the
    * oldest out of reach. A standing alert: it folds by day. Returns what it appended, or null when no
    * alert is due.
@@ -2434,7 +2478,9 @@ export class AnnouncementLog {
     }
     if (oldest === null) return null;
     const buildings = readers.of<BuildingsReader>('14');
-    const free = buildings.freeCoffins().length;
+    const coffins = buildings.freeCoffins();
+    const shut = coffins.filter((id) => !coffinReached(readers, id, reached));
+    const free = coffins.length - shut.length;
     // The bodies a hauler can carry to a coffin.
     const need = n - far;
     // With a coffin for each, haulers have `UNBURIED_DAYS` to bring them; short of coffins, it is told the first morning (T-1643).
@@ -2454,6 +2500,12 @@ export class AnnouncementLog {
       params = { n, who, far, x: p.x, y: p.y, z: p.z };
       subject = farOldest.id;
       tile = farOldest.tile;
+    } else if (free < need && shut.length > 0 && free + shut.length >= need) {
+      // 14 § Burial: coffins stand free behind something that shuts the way to them.
+      subject = shut[0] as EntityId;
+      tile = buildings.get(subject)?.origin ?? tile;
+      key = 'announce.unburied.shut';
+      params = { n, shut: shut.length, ...readers.map.unpack(tile) };
     } else if (free < need && tombs.length > 0 && tombs.every((z) => buildings.tombFull(z))) {
       // 14 § Burial, Coffins ready: no tomb can take another coffin, the first thing to fix.
       key = tombs.length === 1 ? 'announce.unburied.tomb_full' : 'announce.unburied.tombs_full';
@@ -2469,9 +2521,11 @@ export class AnnouncementLog {
         : stock > 0 ? (free === 0 ? 'announce.unburied' : 'announce.unburied.few')
         : free > 0 ? 'announce.unburied.few_order'
         : tomb === undefined ? 'announce.unburied.order_no_tomb' : 'announce.unburied.order';
-      params = { n, free, more: need - free, tomb: tomb === undefined ? '' : zoneName(env, tomb) };
+      params = { n, free, more: need - free - shut.length, tomb: tomb === undefined ? '' : zoneName(env, tomb) };
     }
-    const text = this.strings.get(key, params);
+    // Those still missing are told first, then the coffins that stand but cannot be reached.
+    const text = this.strings.get(key, params) + (key === 'announce.unburied.shut' || free >= need || shut.length === 0 ? ''
+      : ` ${this.strings.get('announce.unburied.shut_too', { shut: shut.length, ...readers.map.unpack(buildings.get(shut[0] as EntityId)?.origin ?? 0) })}`);
     const focus = tile >= 0 ? tile : undefined;
     const done = this.appendStanding('alert', text, tick, focus, undefined, key);
     done.line.subject = subject;
@@ -2497,6 +2551,16 @@ export class AnnouncementLog {
     const tile = hospital === undefined ? undefined : readers.of<BuildingsReader>('14').zone(hospital)?.tiles[0];
     const done = this.appendStanding('alert', this.strings.get(key), tick, tile, undefined, key);
     if (hospital !== undefined) done.line.subject = hospital;
+    return done;
+  }
+
+  /** 17 § Player-facing behavior, the wounded who wait ({@link woundedWait}): the caller asks once a day, on `DayPassed`. A standing alert: it folds by day. */
+  woundedAlert(readers: ReaderSet, tick: number): Announced | null {
+    const told = woundedWait({ readers, registry: this.registry, strings: this.strings }, tick);
+    if (told === null) return null;
+    const first = told.ids[0] as EntityId;
+    const done = this.appendStanding('alert', told.text, tick, entityTile(readers, first), undefined, 'announce.wounded_wait');
+    done.line.subject = first;
     return done;
   }
 
@@ -2672,12 +2736,18 @@ export function deathLineKey(strings: Strings, cause: unknown, killer: unknown, 
   return strings.has(key) ? key : null;
 }
 
-/** A creature as a line names it: its own name, else its species with an article ("a deer"). */
+/** What a mistaken shot was: "arrow", "bolt", "spell", or "shot" when nobody can say (`missileOf`). */
+export function missileWord(strings: Strings, registry: Registry, missile: string): string {
+  return missile === 'spell' || missile === 'shot' ? strings.get(`announce.missile_${missile}`) : itemName(registry, strings, missile, 1);
+}
+
+/** A creature as a line names it: its own name ("the risen Dagny Copperspark" for a raised dwarf), else its species with an article ("a deer"). */
 export function creatureWords(strings: Strings, registry: Registry, name: string | undefined, speciesIndex: number | undefined): string {
   const table = registry.table<NamedRow>('creatures');
   const speciesRow = typeof speciesIndex === 'number' ? table.byIndex(speciesIndex) : undefined;
   if (name && (!speciesRow || (name !== speciesRow.id && name !== speciesRow.name))) {
-    return name;
+    // 25 § Summons, The risen: a raised dwarf is never the dwarf whose name it bears.
+    return speciesIndex !== undefined && isRisenDwarf(registry, { name, species: speciesIndex }) ? strings.get('ui.creature.risen_named', { name }) : name;
   }
   return withArticle(strings, speciesRow?.name ?? speciesRow?.id ?? strings.get('ui.creature.unknown'));
 }
@@ -2811,6 +2881,7 @@ const BLAST_UNPLACED: Readonly<Record<string, string>> = {
   FuseLit: 'announce.fuse_lit_unplaced',
   ChargeMisfired: 'announce.charge_misfired_unplaced',
   Blasted: 'announce.blasted_unplaced',
+  StairsBlown: 'announce.stairs_blown',
   ChargeDrowned: 'announce.charge_drowned_unplaced',
   PowderSpoiled: 'announce.powder_spoiled_unplaced',
 };
@@ -2922,12 +2993,6 @@ export function subjectOf(event: GameEvent, readers: ReaderSet): EntityId | unde
 function bearsQuality(registry: Registry, readers: ReaderSet, itemId: unknown): boolean {
   const item = typeof itemId === 'number' ? readers.entities.get(itemId, C.Item) : undefined;
   return item === undefined || registry.table<{ id: string; quality?: boolean }>('items').byIndex(item.type)?.quality === true;
-}
-
-/** Whether a `CreatureDied` is a risen that bore a dwarf's name. */
-function isRisenDwarf(registry: Registry, fields: Readonly<Record<string, unknown>>): boolean {
-  const row = typeof fields['species'] === 'number' ? registry.table<NamedRow>('creatures').byIndex(fields['species']) : undefined;
-  return row?.id === 'risen' && typeof fields['name'] === 'string' && fields['name'] !== '' && fields['name'] !== row.id && fields['name'] !== row.name;
 }
 
 function escapeRegExp(text: string): string {

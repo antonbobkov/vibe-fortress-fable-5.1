@@ -372,6 +372,11 @@ function onMap(readers: ReaderSet, m: number): boolean {
  * word reads as itself.
  */
 export function partyDoingWords(strings: Strings, readers: ReaderSet, party: Party, registry: Registry): string {
+  // 18 § Party AI: those who lie senseless do nothing, whatever the party is about.
+  const shown = party.members.filter((m) => onMap(readers, m) && memberShown(readers, m));
+  if (party.purpose !== 'beast' && shown.length > 0 && shown.every((m) => readers.entities.get(m, C.Body)?.conscious === false)) {
+    return strings.get(shown.filter((m) => frozenDown(readers, m)).length * 2 > shown.length ? 'ui.threats.doing.frozen' : 'ui.threats.doing.down');
+  }
   // 18 § Great beasts: a beast is told by what it does, "eating", "asleep".
   const beast = party.purpose === 'beast' ? readers.entities.get(party.leaderId, C.Hostile) : undefined;
   if (beast !== undefined && party.state !== 'retreat') {
@@ -518,6 +523,13 @@ function goodsWords(strings: Strings, n: number): string {
   return n === 1 ? strings.get('announce.goods_one') : strings.get('announce.goods', { n });
 }
 
+/** Whether it is the cold that has laid a raider low: more than half of its pain is frostbite's (17 § Wound creation, Heat and cold). */
+function frozenDown(readers: ReaderSet, m: EntityId): boolean {
+  const wounds = readers.entities.get(m, C.Body)?.parts.flatMap((part) => part.wounds) ?? [];
+  const pain = (type?: string): number => wounds.reduce((sum, w) => sum + (type === undefined || w.type === type ? w.pain : 0), 0);
+  return pain('frost') * 2 > pain();
+}
+
 /**
  * `RaidEnded` by its outcome, with the party's counts: "The goblin raid is over: 6 raiders fled
  * with 14 goods, 3 fell.", "The goblin raid was driven off: 4 raiders fled, 5 fell, 1 caught.",
@@ -532,7 +544,9 @@ export function raidEndedText(strings: Strings, registry: Registry, readers: Rea
   if (party === undefined) return null;
   const said = (key: string, params: Readonly<Record<string, string | number>> = {}): Said => ({ key, text: strings.get(key, params) });
   // One its party left lying senseless has neither fled nor fallen (18 § Party AI, Left behind).
-  const down = party.members.filter((m) => readers.entities.alive(m) && (readers.entities.get(m, C.Creature)?.cagedIn ?? 0) === 0 && readers.entities.get(m, C.Hostile)?.leftBehind !== undefined).length;
+  const left = party.members.filter((m) => readers.entities.alive(m) && (readers.entities.get(m, C.Creature)?.cagedIn ?? 0) === 0 && readers.entities.get(m, C.Hostile)?.leftBehind !== undefined);
+  const down = left.length;
+  const frozen = left.filter((m) => frozenDown(readers, m)).length;
   if (party.purpose === 'thief') return outcome === 'looted' ? null : said(down > 0 ? 'announce.raid_ended.thief_down' : 'announce.raid_ended.thief');
   const total = party.members.length;
   const fled = Math.min(total, party.despawnedCount ?? 0);
@@ -552,7 +566,8 @@ export function raidEndedText(strings: Strings, registry: Registry, readers: Rea
     else parts.push(strings.get(parts.length === 0 ? 'announce.raid_ended.fell_first' : 'announce.raid_ended.fell', { n: fell, who: raiders(fell) }));
   }
   if (caught > 0) parts.push(strings.get(parts.length === 0 ? 'announce.raid_ended.caught_first' : 'announce.raid_ended.caught', { n: caught, who: raiders(caught) }));
-  if (down > 0) parts.push(strings.get(parts.length === 0 ? 'announce.raid_ended.down_first' : 'announce.raid_ended.down', { n: down, who: raiders(down) }));
+  if (frozen > 0) parts.push(strings.get(parts.length === 0 ? 'announce.raid_ended.frozen_first' : 'announce.raid_ended.frozen', { n: frozen, who: raiders(frozen) }));
+  if (down > frozen) parts.push(strings.get(parts.length === 0 ? 'announce.raid_ended.down_first' : 'announce.raid_ended.down', { n: down - frozen, who: raiders(down - frozen) }));
   const key = `announce.raid_ended.${outcome}`;
   if (parts.length === 0 || !strings.has(key)) return null;
   return said(key, { party: partyWords(strings, registry, party), counts: parts.join(', ') });
@@ -695,7 +710,7 @@ export function stolenOf(strings: Strings, registry: Registry, fields: Readonly<
 /**
  * The goods of a theft line: one kind by itself ("an iron short sword", "6 iron bars"); more,
  * counted and listed by kind in the order they went, up to {@link THEFT_GROUPS_LISTED} ("14 goods:
- * iron bars ×6, oak logs ×7 and an iron short sword", "… and 2 more").
+ * iron bars ×6, oak logs ×7 and an iron short sword", "… and 2 more kinds").
  */
 export function stolenGoodsText(strings: Strings, stolen: readonly Stolen[]): string {
   const groups: Stolen[] = [];
@@ -712,7 +727,7 @@ export function stolenGoodsText(strings: Strings, stolen: readonly Stolen[]): st
   const shown = groups.slice(0, THEFT_GROUPS_LISTED).map(word);
   const rest = groups.length - shown.length;
   const list = rest > 0
-    ? strings.get('announce.list_and', { list: shown.join(', '), last: strings.get('announce.theft.more', { n: rest }) })
+    ? strings.get('announce.list_and', { list: shown.join(', '), last: strings.get('announce.theft.more_kinds', { n: rest }) })
     : strings.get('announce.list_and', { list: shown.slice(0, -1).join(', '), last: shown[shown.length - 1] as string });
   return strings.get('announce.theft.goods', { n: total, list });
 }

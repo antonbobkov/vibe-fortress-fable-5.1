@@ -406,6 +406,7 @@ Rows carry `flags.summoned: true` (the word `summoned` in the flags column), and
 
 - belongs to no party: no morale, no loot, no door broken or opened, no retreat, and no count of a raid's losses has it. 18 walks it to the fortress's people (18 § Party AI, The risen), and 16 fights it;
 - is `mindless` and `bloodless`: no pain, no bleeding, no fear of its own. A Dread sends it off like any creature that is not `fearless`;
+- is never named as the dwarf it was: a raised dwarf is "the risen Dagny Copperspark" in the log's lines, and whoever kills it has put it to rest, not slain it (16 § Combat log, T-1627), with the thought `put_to_rest` in place of `killed_hostile`;
 - falls for good. However it falls, 13 lays down what it leaves (13 § Corpses): a dwarf its own bones with its name on them, anyone else a pile of bones. Neither is raised again.
 
 Nothing raised stands more than an hour without a living caller at large. Each tick 25 looks at the callers of the risen that stand (nothing when none does): when one has died, sits in a cage or is no longer on the map, all its risen get `fadesAt = tick`, so they fade at the next `HourPassed`, and `RisenReleased { casterId, count, reason }` (`caller_died`, `caller_caged`, `caller_left`) says so once.

@@ -3940,6 +3940,18 @@
     "id": "c_grave_good"
   },
   {
+    "table": "thoughts",
+    "id": "shot_one_of_ours"
+  },
+  {
+    "table": "thoughts",
+    "id": "killed_one_of_ours"
+  },
+  {
+    "table": "thoughts",
+    "id": "put_to_rest"
+  },
+  {
     "table": "hints",
     "id": "hint_stone"
   },

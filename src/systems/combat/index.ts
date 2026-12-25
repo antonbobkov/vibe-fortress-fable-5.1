@@ -61,7 +61,7 @@ import { lacksShots, shareAmmunition } from './ammunition';
 import { clearDestroyedEquipment, clearGearNotHeld, dropWhatArmsCannotHold, handInKit, holdsTrainingWeapon, realWeaponFree, reequipAllSquads, reequipSoldier, reequipSquad } from './equipment';
 import { getBarracksForSquad, stepTraining, wardenOf } from './training';
 import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, runeCovers, type CastHost } from '@systems/magic/cast';
-import { allyOn, allyOnLine, carelessThisTime, nearestClearTarget, type RayTo } from './clear-shot';
+import { allyOn, allyOnLine, carelessThisTime, meleeOnLine, nearestClearTarget, type RayTo } from './clear-shot';
 import { CASTER_HOLD_DISTANCE } from '@systems/magic/constants';
 import { FLEE_TICKS, QUIET_REGION_HARM_PERCENT, WAR_ANIMAL_RADIUS } from '@systems/animals/constants';
 import type { AnimalsReader } from '@systems/animals/reader';
@@ -452,7 +452,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       return target;
     }
     // An ally on the line: one draw on the shooter's own stream decides whether it is careless.
-    const weigh = held === null ? { drew: false, careless: false } : this.weighShot(ctx, id, w, channel);
+    const weigh = held === null ? { drew: false, careless: false } : this.weighShot(ctx, id, w, channel, target, held);
     if (weigh.careless) return target;
     const isHostile = (a: EntityId, b: EntityId): boolean => isCreatureHostile(ctx.world.entities, a, b, (e) => this.targets.targetOf(e));
     const other = channel
@@ -559,9 +559,12 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
 
   /**
    * § Ranged resolution, Held shot: the one draw of a shooter with an ally on its line, on 16's
-   * stream for a launcher with ammunition and on 25's for a caster, by its shooting skill.
+   * stream for a launcher with ammunition and on 25's for a caster, by its shooting skill. Nobody is careless, and
+   * nothing is drawn, past one of its own in a melee (T-1626).
    */
-  private weighShot(ctx: TickContext, id: EntityId, w: ReturnType<typeof weaponOf>, channel: boolean): { drew: boolean; careless: boolean } {
+  private weighShot(ctx: TickContext, id: EntityId, w: ReturnType<typeof weaponOf>, channel: boolean,
+    target: EntityId, line: { tile: TileIndex; ray: readonly TileIndex[] }): { drew: boolean; careless: boolean } {
+    if (meleeOnLine(ctx, id, target, line.tile, line.ray, (a, b) => isCreatureHostile(ctx.world.entities, a, b, (e) => this.targets.targetOf(e)))) return { drew: false, careless: false };
     const skill = w === null ? 0 : getSkill(ctx.world.entities, ctx.registry, id, w.weaponDef.skill);
     return carelessThisTime(channel ? ctx.world.rngFor('25') : this.rng, skill);
   }
@@ -586,7 +589,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     const line = this.rayFrom(ctx, ctx.world.map.index(pos.x, pos.y, pos.z), launcher.range)(target);
     if (line === null || !allyOnLine(ctx, shooterId, line.tile, line.ray)) return false;
     if ((this.targets.cooldownUntil.get(shooterId) ?? 0) > ctx.tick) return true;
-    const weigh = this.weighShot(ctx, shooterId, w, false);
+    const weigh = this.weighShot(ctx, shooterId, w, false, target, line);
     if (weigh.careless) return false;
     if (weigh.drew) this.holdAim(ctx, shooterId, w);
     return true;
@@ -942,6 +945,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
           type: 'KillRecorded', killerId: killer, victimId: id, hostile, hunted,
           killerName, killerSpecies: killerCreature?.species ?? 0,
           victimName: typeof event['name'] === 'string' ? event['name'] : '', victimSpecies,
+          ...(typeof event['mistake'] === 'string' ? { mistake: event['mistake'] } : {}),
         });
       }
       return;

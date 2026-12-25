@@ -115,6 +115,7 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.starving_shut_in': ['dwarf'],
   'announce.thirsting_shut_in': ['dwarf'],
   'announce.unburied.order': [],
+  'announce.unburied.shut': [],
   'announce.unburied.order_no_tomb': [],
   'announce.unburied.few_order': [],
   'announce.unburied.tomb_full': [],
@@ -123,6 +124,7 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.unburied.unreachable_slab': [],
   'announce.hospital_no_dressing': [],
   'announce.no_hospital': [],
+  'announce.wounded_wait': [],
 });
 
 /**

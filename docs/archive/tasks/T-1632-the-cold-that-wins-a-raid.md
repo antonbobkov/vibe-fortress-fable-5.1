@@ -1,6 +1,8 @@
 # T-1632 — A raid shut out of a tundra hall in a cold snap freezes, and nothing says it was the frost
 
-**Source:** [play-test 43](../../reports/audits/2026-12-25-playtest-43.md), finding 7 · **Severity:** to decide · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25, in a3a0f4056.
+
+**Source:** [play-test 43](../../../reports/audits/2026-12-25-playtest-43.md), finding 7 · **Severity:** to decide · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -31,3 +33,10 @@ A player who shuts the gate in a cold snap reads what the snow does, and it is d
 ## Decision
 
 2026-12-25 (orchestrator): All three: the win is kept and told, and a party that can break nothing and freezes goes home after half a day.
+
+### As built
+
+- The raid of `A12-raid-hatch` had a trade depot to break until the end, so "nothing to break" alone would have left it standing in the frost. A raid also goes when all that is left of its share is in the hands of its bands: those finish and follow. While more is left than the bands hold, or a breaker has work, it stays.
+- A siege stands it for a day, twice a raid's half day.
+- Bandits and ambushes wreck nothing, so the frost alone sends them, unless one of them is at a door. An ambush that has not sprung is not told of. On a run of `A13-ambush-hums` the bandits went home by themselves before the half day was up, so for them the rule seldom matters.
+- On `A12-raid-hatch` the raid turned home at tick 498,381, about 400 ticks sooner than before. Most of it still fell on the walk: collapse comes after 16 to 20 hours of such cold, and the walk is long. The win is kept.

@@ -11,14 +11,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
-| T-1626 | [Archers of little skill shot about half of our own dead in a siege, and nothing says so](work/T-1626-green-archers-in-a-melee.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
-| T-1627 | [A raised comrade is fought under the dead man's name, so the log reads as murder](work/T-1627-risen-comrade-fought-under-his-name.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
-| T-1628 | [Every blast reads "A blast has torn open the rock.", and a keg may be carried past a fire without a warning](work/T-1628-blast-lines-name-no-place.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
-| T-1629 | [Seven die of infection in the weeks after a siege, and only the Jobs panel knows why](work/T-1629-wounded-wait-for-a-medic-on-duty.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
 | T-1630 | [33 warriors fight from one tile of a gateway, so a narrow gate is no defence](work/T-1630-a-horde-in-one-tile-of-a-gateway.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
-| T-1631 | [What to do with a full cage is hard to find, and a caged captain keeps the artifact unsaid](work/T-1631-after-the-cage-trap.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
-| T-1632 | [A raid shut out of a tundra hall in a cold snap freezes, and nothing says it was the frost](work/T-1632-the-cold-that-wins-a-raid.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
-| T-1633 | [Small lines about a war that mislead](work/T-1633-small-lines-43.md) | [play-test 43](../reports/audits/2026-12-25-playtest-43.md) | — | open |
 | T-1636 | [A burial keeps a coffin that nobody can reach, while another stands free](work/T-1636-burial-keeps-a-coffin-out-of-reach.md) | [play-test 42](../reports/audits/2026-12-25-playtest-42.md) | — | open |
 | T-1638 | [A great feast promises newcomers, and the hall's wealth quietly shuts them out](work/T-1638-feast-promises-newcomers.md) | [play-test 42](../reports/audits/2026-12-25-playtest-42.md) | — | open |
 | T-1639 | ["The hall still lies open" is first told when the goblins are at the door](work/T-1639-hall-lies-open-told-in-time.md) | [play-test 42](../reports/audits/2026-12-25-playtest-42.md) | — | open |

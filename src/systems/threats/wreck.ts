@@ -35,6 +35,7 @@ import {
   WRECK_SHARE_PERCENT,
   WRECK_TICKS,
 } from './constants';
+import { hadEnoughFrost } from './frost';
 
 const KINDS: readonly WreckKind[] = ['building', 'goods', 'crops', 'animal', 'fence'];
 
@@ -337,7 +338,8 @@ function cropsOn(tiles: readonly TileIndex[], ctx: TickContext): number {
 }
 
 /**
- * A loitering party's think: true when it goes home, its fill of wrecking had or nothing found to wreck.
+ * A loitering party's think: true when it goes home, its fill of wrecking had or nothing found to wreck; or when it has
+ * frozen its patience (§ Party AI, Freezing) and all that is left is in the hands of bands, who finish it and follow.
  * Its look for a way in starts anew each time a breaker has something to work at, or a member stands in the hall.
  */
 export function wreckParty(partyId: EntityId, P: Party, alive: readonly EntityId[], ctx: TickContext): boolean {
@@ -365,15 +367,24 @@ export function wreckParty(partyId: EntityId, P: Party, alive: readonly EntityId
     if (things.length === 0) W.nothing = true;
     ctx.emit({ type: 'RaidShutOut', partyId, tile: P.goalTile, nothing: things.length === 0, why: W.why });
   }
-  if (W.nothing === true) return ctx.tick - W.shutOut >= WRECK_NOTHING_TICKS[P.purpose];
+  if (W.nothing === true) return ctx.tick - W.shutOut >= WRECK_NOTHING_TICKS[P.purpose] || hadEnoughFrost(P);
 
+  reviewBands(P, W, ctx);
+  if (sendBands(P, W, alive, ctx) === 0) return true;
+  if (!hadEnoughFrost(P) || W.total > W.bands.length || W.bands.some((band) => band.kind === 'animal')) return false;
+  W.last = true;
+  return true;
+}
+
+/** A band with nobody left, with nothing left to wreck, or that cannot come at its thing is done with it. */
+export function reviewBands(P: Party, W: WreckState, ctx: TickContext): void {
   for (const band of W.bands.slice()) {
-    band.crew = band.crew.filter((m) => m !== P.leaderId && standing(ctx.world.entities, m));
+    // The leader keeps the gate; of the last bands anyone may come to lead, as the rest leave the map.
+    band.crew = band.crew.filter((m) => (W.last === true || m !== P.leaderId) && standing(ctx.world.entities, m));
     const stuck = ctx.tick - band.since >= WRECK_GIVE_UP_TICKS;
     if (stuck) W.skipped.push(band.kind === 'animal' ? -band.id : band.tiles[0] as TileIndex);
     if (stuck || band.crew.length === 0 || !holds(band, ctx)) disband(W, band, ctx);
   }
-  return sendBands(P, W, alive, ctx) === 0;
 }
 
 /** Send bands out while there are hands, things and a share left; the bands that are out. */
@@ -412,7 +423,7 @@ function sendBands(P: Party, W: WreckState, alive: readonly EntityId[], ctx: Tic
 /** A band member's think: to its thing, and at it. True when this was its think. */
 export function wreckStep(m: EntityId, H: Hostile, P: Party, pos: TileIndex, ctx: TickContext): boolean {
   const W = P.wreck;
-  const band = P.state !== 'loiter' ? undefined : W?.bands.find((b) => b.crew.includes(m));
+  const band = P.state !== 'loiter' && !(P.state === 'retreat' && W?.last === true) ? undefined : W?.bands.find((b) => b.crew.includes(m));
   if (W === undefined || band === undefined) return false;
   const movement = ctx.world.services.movement;
   if (band.kind === 'animal') {

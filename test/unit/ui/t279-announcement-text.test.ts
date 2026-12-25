@@ -30,6 +30,8 @@ function sample(type: EventType, ids: { dwarf: number; beast: number; item: numb
     if (name === '') continue;
     if (name === 'itemId') event[name] = ids.item;
     else if (name === 'tile') event[name] = ids.tile;
+    else if (name === 'foot') event[name] = ids.tile;
+    else if (name === 'heads') event[name] = [ids.tile];
     else if (name === 'barrow') event[name] = 0;
     else if (name === 'bodies') event[name] = type === 'MistGathering' ? [{ itemId: ids.item, tile: 100 }] : 2;
     else if (name === 'why') event[name] = [{ role: 'ram', reason: 'none' }];
