@@ -7,6 +7,7 @@ import { C, type Wound } from '@core/components';
 import type { ReaderSetLike } from '@core/system';
 import type { EntityId, Fixed, Severity, Tick, TileIndex, WoundType } from '@core/types';
 import type { EntityStore } from '@core/entities';
+import type { BuildingsReader } from '@systems/buildings/reader';
 import type { CombatReader } from '@systems/combat/reader';
 import { walksTo } from '@systems/combat/threats';
 import { THREAT_RADIUS } from '@systems/dwarves/constants';
@@ -129,6 +130,33 @@ function foeClose(readers: ReaderSetLike, id: EntityId): boolean {
 function broughtHome({ entities }: ReaderSetLike, id: EntityId): boolean {
   const s = entities.get(entities.get(id, C.Soldier)?.squadId ?? 0, C.Squad)?.standBy;
   return s !== undefined && s.over !== true;
+}
+
+/** Whether a conscious patient is on its way to its bed, or with none to a roof (T-1606), and not lying still for its bandage. */
+export function goesHome(readers: ReaderSetLike, id: EntityId, tick: Tick): boolean {
+  return ((readers.entities.get(id, C.Patient)?.bedId ?? 0) !== 0 || roofTile(readers, id) >= 0) && !awaitsBandage(readers, id, tick);
+}
+
+/**
+ * § Patients and hospitals, *Under a roof* (T-1606): where a soldier who is hurt under the open sky goes, or is carried, when no
+ * bed is free: the nearest tile of a hearth hall that has a roof, that he can walk to and where nobody stands; -1 for none.
+ */
+export function roofTile(readers: ReaderSetLike, id: EntityId): TileIndex {
+  const { entities, map, pathing, spatial } = readers;
+  const p = entities.get(id, C.Position);
+  if (p === undefined || !entities.has(id, C.Soldier) || (entities.get(id, C.Patient)?.bedId ?? 0) !== 0 || !readers.has('14')) return -1;
+  const from = map.index(p.x, p.y, p.z);
+  let best = -1;
+  let bestFar = Infinity;
+  for (const tile of readers.of<BuildingsReader>('14').hearthHallTiles()) {
+    const q = map.unpack(tile);
+    const far = Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)) + 6 * Math.abs(q.z - p.z);
+    if (far > bestFar || (far === bestFar && tile > best) || map.isOutdoor(tile) || !pathing.passable(tile, 'walker') || !pathing.reachable(from, tile, 'walker')) continue;
+    if (spatial.someAt(tile, (other) => other !== id && entities.has(other, C.Creature))) continue;
+    best = tile;
+    bestFar = far;
+  }
+  return best;
 }
 
 /** Whether a creature lies in a hostile shooter's line of fire (19's `underFire`). */
