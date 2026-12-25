@@ -9,7 +9,7 @@ import type { PocketHolder, PocketInput, PocketWork } from '@core/pocket';
 import { fightSeed, trialSeed, type WorstCase } from '@core/reckoning';
 import { RngStream, seedFor } from '@core/rng';
 import type { EntityId, Tick } from '@core/types';
-import { carries, type SortieOrder, type SortiesReader, type TurnBack } from '@systems/sorties';
+import { carries, type PlaceView, type SortieOrder, type SortiesReader, type TurnBack } from '@systems/sorties';
 import { caveHolders, hourOfFight, rockOf } from '@systems/sorties/fight';
 import type { ItemsReader } from '@systems/items/reader';
 import type { HeadlessGame } from './headless';
@@ -75,12 +75,12 @@ export function sortieRecord(hall: HeadlessGame, order: SortieOrder, arrive: Tic
     way: order.way,
     first: order.first,
     goods: place.goods,
-    cages: cagesFor(hall, place.goods),
+    cages: cagesFor(hall, reader.seenPlace(order.place)?.goods),
   };
 }
 
-/** A cage for each live animal the place holds, of the empty ones in the hall's stock. */
-function cagesFor(hall: HeadlessGame, goods: PocketInput['goods'] = []): number {
+/** A cage for each live animal the hall knows to be there, of the empty ones in its stock. */
+function cagesFor(hall: HeadlessGame, goods: PlaceView['goods'] = []): number {
   const alive = goods.reduce((sum, g) => (g.what === 'animal' ? sum + g.count : sum), 0);
   return alive === 0 ? 0 : Math.min(alive, hall.world.readers.of<ItemsReader>('13').countAvailable({ type: hall.registry.table('items').index('cage'), unoccupied: true }));
 }

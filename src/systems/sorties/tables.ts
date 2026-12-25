@@ -65,7 +65,7 @@ export interface HoldRow {
   readonly what: HoldWhat;
   readonly goods?: readonly string[];
   readonly materials?: readonly string[];
-  readonly ofTheRock?: 'gem' | 'flux';
+  readonly ofTheRock?: 'gem' | 'flux' | 'ore';
   readonly count: readonly [number, number];
   readonly permille: number;
   readonly withAbove?: boolean;

@@ -868,6 +868,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `ui.starving_hint.caravan_trade` | "the {civ} caravan sells food: trade at the depot [c]" |
 | `ui.starving_hint.shut_in` | "Food is in the stockpiles, but {n\|dwarf cannot\|dwarves cannot} reach it: [u] lists them." |
 | `ui.starving_hint.none` | "Dwarves are starving, and nothing to eat is at hand: dig down to a cavern, or trade with the next caravan." |
+| `announce.died.abroad` | "{name} fell on our raid." |
 | `announce.died.bled_out` | "{name} has bled to death." |
 | `announce.died.bled_out.no_dressing` | "{name} has bled to death: there was no bandage or cloth to bandage the wound. Buy them [c] or weave cloth at a loom." |
 | `announce.died.bled_out.dressing_shut_out` | "{name} has bled to death: the cloth was outside the locked doors. Keep cloth in the hospital." |
@@ -885,7 +886,6 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.died.burnt` | "{name} has burned to death." |
 | `announce.died.magma` | "{name} has died in magma." |
 | `announce.died.drowned` | "{name} has drowned." |
-| `announce.died.abroad` | "{name} fell on our raid." |
 | `announce.died.lightning` | "{name} has been struck dead by lightning." |
 | `announce.died.fell` | "{name} has died in a fall." |
 | `announce.died.slaughter` | "{name} has been slaughtered." |

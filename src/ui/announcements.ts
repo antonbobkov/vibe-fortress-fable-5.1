@@ -57,7 +57,8 @@ import { feastTile, wonderKey } from './great-moments';
 import { inDoorway, infectionCare, orderWaitingFor, pileFull, rotPiles } from './small-lines';
 import type { SortiesReader } from '@systems/sorties';
 import type { OpenHall } from '@systems/threats';
-import { placeCalled, placeHeldBy, placeRoad, placeTitle } from './place-lines';
+import type { PocketTaking } from '@core/pocket';
+import { placeCalled, placeHeldBy, placeRoad, placeTitle, takingsText, takingsWorth } from './place-lines';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
 import { drinkWords, type DrinkStock, type FoodTold } from './drink-low';
@@ -848,6 +849,11 @@ export class AnnouncementLog {
     out['hurt'] = told('hurt');
     out['dead'] = told('dead');
     out['home'] = ids('home').length;
+    if (Array.isArray(e['takings'])) {
+      const takings = e['takings'] as readonly PocketTaking[];
+      out['takings'] = takings.length > 0 ? this.strings.get('announce.sortie.takings', { goods: takingsText(this.strings, this.registry, takings), worth: takingsWorth(this.registry, takings).toLocaleString('en-US') })
+        : e['outcome'] === 'looked' || e['outcome'] === 'turned_back' ? '' : this.strings.get('announce.sortie.no_takings');
+    }
     out['beasts'] = ids('beasts').length === 0 ? '' : this.strings.get('announce.sortie.beasts', { n: ids('beasts').length });
     if (typeof e['dueTick'] === 'number') out['date'] = dayWords(e['dueTick']);
     if (typeof e['dwarfId'] === 'number') out['name'] = names([e['dwarfId']]);

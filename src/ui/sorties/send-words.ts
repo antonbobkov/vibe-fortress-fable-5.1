@@ -8,7 +8,8 @@ import type { Reckoning, Spread } from '@core/reckoning';
 import type { EntityId } from '@core/types';
 import { SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type SortieCheck, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
 import type { ThreatsReader } from '@systems/threats/reader';
-import { listText, materialItemName, speciesPlural } from '../messages';
+import { listText, speciesPlural } from '../messages';
+import { goodName } from '../place-lines';
 import type { Strings } from '../strings';
 import { beastsText, sortieTitle, speciesOf, type SortieWords } from './words';
 
@@ -70,7 +71,7 @@ export function takingsText(ctx: SortieWords, r: Reckoning): string {
     const beast = beasts.byId(good);
     const item = items.byId(good);
     const n = r.about ? 2 : count;
-    const words = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good : materialItemName(materials.byId(material ?? '')?.name ?? '', item, n);
+    const words = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good : goodName(ctx.registry, good, materials.byId(material ?? '')?.name ?? '', material ?? '', item, n);
     return r.about ? words : `${count} ${words}`;
   }), 'and');
 }

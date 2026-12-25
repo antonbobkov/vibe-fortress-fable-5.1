@@ -319,7 +319,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `SortieLeft` | `sortieId, place, way, dwarves, beasts, dueTick` | 27 (they step off the map; § The road) | ui
 | `SortieRunner` | `sortieId, dwarfId, place, outcome, hurt, dead` | 27 (one comes ahead with the news; § The road) | 17 (its wounds), ui
 | `SortieWaiting` | `sortieId, place, kind` | 27 (due, but a hostile party of `kind` is near; once a raid) | ui
-| `SortieReturned` | `sortieId, place, outcome, home, dead, beasts, sent` | 27 (the count at the gate; `outcome`: `won`, `slipped_out`, `turned_back`, `empty` or `looked`; § Coming home) | 17 (their wounds), ui
+| `SortieReturned` | `sortieId, place, outcome, home, dead, beasts, sent, takings` | 27 (the count at the gate; `outcome`: `won`, `slipped_out`, `turned_back`, `empty` or `looked`; § Coming home) | 17 (their wounds), ui
 | `SortieOverdue` | `sortieId, place, dueTick` | 27 | ui
 | `SortieLost` | `sortieId, place, dead` | 27 (nobody is coming) | ui
 | `StrayCameHome` | `sortieId, place, animalId` | 27 (an animal of a raid that is lost) | 17, ui
