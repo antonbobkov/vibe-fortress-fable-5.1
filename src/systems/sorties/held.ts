@@ -198,7 +198,7 @@ export class Captivity {
       const civ: Civ = species === 'dwarf' ? 'mountainhome' : 'hillfolk';
       const dwarves = ctx.readers.of<DwarvesReader>('10');
       const stays = species === 'dwarf' && this.host.rng.chance(STRANGER_STAYS_PERMILLE) && dwarves.population() < ctx.world.fortress.populationCap;
-      ctx.emit({ type: 'StrangerFreed', place, civ, stays, ...(stays ? { dwarfId: this.newcomer(this.host.place(place).kind, gate, ctx) } : {}) });
+      ctx.emit({ type: 'StrangerFreed', place, civ, how: stays ? 'stays' : 'goes', ...(stays ? { dwarfId: this.newcomer(this.host.place(place).kind, gate, ctx) } : {}) });
     }
   }
 

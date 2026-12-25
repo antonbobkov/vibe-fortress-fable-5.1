@@ -720,7 +720,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   CaptiveLost: "dwarfId, place",
   RansomAsked: "dwarfId, place, good, material, count",
   RansomPaid: "dwarfId, place, good, material, count, dueTick",
-  StrangerFreed: "place, civ, stays, dwarfId?",
+  StrangerFreed: "place, civ, how, dwarfId?",
   PlaceSacked: "place, kind, civ, outcome, seen, standing, slain, loot",
   ReprisalOwed: "place, notBefore",
   GoblinsQuiet: "place, until",

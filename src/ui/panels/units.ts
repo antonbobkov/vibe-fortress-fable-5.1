@@ -38,6 +38,7 @@ import type { JobsReader } from '@systems/jobs';
 import type { MoraleReader } from '@systems/morale';
 import { TITLE_IDS, UI_COMPACT_SPACING, UNITS_ACTIVITY_MIN_COLS } from '../constants';
 import type { Surface } from '../surface';
+import { awayRoll } from '../sorties/words';
 import { captionButtons, clampList, label, Marks, separator, table, tabs, tabsWidth, type ListState } from '../widgets';
 import { whimBeddingText, whimElsewhere, whimHalfText, whimKind, whimMaker, whimNearestText, whimProgressText, whimSkillText, whimToMake, whimToPlace, whimWhereMade, wrapText, zoneName } from '../messages';
 import { chiefMedicJoins } from '../wounded-wait';
@@ -983,6 +984,20 @@ function drawLingering(s: Surface, rect: Rect, ids: readonly EntityId[], ctx: Pa
   });
 }
 
+/** 27: those of the hall who are not at home, under its roll: our raid in one row, and each of the held with where. */
+function drawAwayRoll(s: Surface, rect: Rect, roll: ReturnType<typeof awayRoll>, ctx: PanelContext): void {
+  if (roll.n === 0) return;
+  const t = s.theme;
+  label(s, rect.col, rect.row, ctx.strings.get('ui.units.away', { n: roll.n }), { fg: t.key, width: rect.cols, keys: false });
+  roll.rows.forEach(({ id, who, where, held }, k) => {
+    const row = rect.row + 1 + k;
+    label(s, rect.col + 1, row, creatureGlyph(ctx.readers, ctx.registry, id), { width: 1, keys: false });
+    if (s.mode === 'graphics') markPortrait(s, ctx, { col: rect.col + 1, row, cols: 1, rows: 1 }, id);
+    label(s, rect.col + 3, row, who, { width: Math.max(1, rect.cols - 4 - where.length), keys: false });
+    label(s, rect.col + rect.cols - where.length, row, where, { fg: held ? t.alert : t.dim, width: where.length, keys: false });
+  });
+}
+
 export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: PanelContext): void {
   const t = s.theme;
   const strings = ctx.strings;
@@ -1053,7 +1068,10 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   // 10 § The lingering: the dead who have not left, under the dwarves; no row is taken while none has.
   const lingerers = dwarves?.lingerers?.() ?? [];
   const lingering = lingerers.length === 0 ? 0 : lingerers.length + 2;
-  const under = lingering + section.rows;
+  // 27: and those who are not at home.
+  const roll = awayRoll(ctx);
+  const abroad = roll.n === 0 ? 0 : roll.rows.length + 2;
+  const under = abroad + lingering + section.rows;
   const height = Math.max(2, rect.rows - 2 - ACTION_ROWS - top - under);
   const area = { col: rect.col + 1, row: rect.row + 1 + top, cols: rect.cols - 2, rows: height };
   // The name column widens to the longest name shown (with its title mark), as far as the activity
@@ -1092,8 +1110,9 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     (index) => panel.marks.has(rows[index] as EntityId),
   );
   const below = area.row + Math.min(height, rows.length + 1);
-  drawLingering(s, { col: area.col, row: below + 1, cols: area.cols, rows: lingering - 1 }, lingerers, ctx);
-  section.draw(s, { col: area.col, row: below + lingering, cols: area.cols, rows: section.rows });
+  drawAwayRoll(s, { col: area.col, row: below + 1, cols: area.cols, rows: abroad - 1 }, roll, ctx);
+  drawLingering(s, { col: area.col, row: below + abroad + 1, cols: area.cols, rows: lingering - 1 }, lingerers, ctx);
+  section.draw(s, { col: area.col, row: below + abroad + lingering, cols: area.cols, rows: section.rows });
   // An empty idle list says so, under the header, as Jobs and the Log do.
   if (rows.length === 0 && panel.idleOnly) label(s, area.col, area.row + 1, strings.get('ui.units.no_idle'), { fg: t.dim, width: area.cols, keys: false });
   // The mood tier glyph after the name, in its tier's colour (inverted with the cursor's row).

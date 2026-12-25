@@ -29,7 +29,7 @@ import { graphics, rowMark } from '../panels/gfx';
 import { placeGoods, placeGoodText, placeHeldBy, placeSprite, placeStanding } from '../place-lines';
 import { clickHit, type CellPointer, type Screen } from '../screen';
 import { goodId, HAND_ROLES, SortieDraft, wearsMetal } from '../sorties/draft';
-import { raidsMeanwhile, refusalText, unseenText, spreadText, takingsText, trialsText, turnBackAt, worstText } from '../sorties/send-words';
+import { answerLines, raidsMeanwhile, refusalText, unseenText, spreadText, takingsText, trialsText, turnBackAt, worstText } from '../sorties/send-words';
 import { hallWants, type Want } from '../sorties/wants';
 import { sortieDate, sortieTitle } from '../sorties/words';
 import type { Strings } from '../strings';
@@ -510,6 +510,7 @@ export class SendSortieScreen implements Screen {
     const loud = order.way === 'sneak' ? check.goes.filter((id) => wearsMetal(readers, registry, id)).length : 0;
     if (loud > 0) say(strings.get('ui.send_sortie.loud_line', { n: loud }), t.alert);
     const { due } = check;
+    if (!scouting) for (const line of answerLines(this.host, order.place)) say(line, t.alert);
     say(raidsMeanwhile(this.host, { year: yearOf(due), season: seasonOf(due) }), t.alert);
     row += 1;
     if (!scouting && check.goes.length > 0) row = this.drawWorst(s, col, row, cols, order, check);
@@ -558,6 +559,7 @@ export class SendSortieScreen implements Screen {
     };
     if (r.down !== undefined) fact('ui.send_sortie.struck_down', spreadText(strings, r.down), t.text);
     if (r.gone !== undefined) fact('ui.send_sortie.not_home', spreadText(strings, r.gone), r.gone.usual > 0 ? t.bad : r.gone.most > 0 ? t.alert : t.good);
+    if (r.taken !== undefined) fact('ui.send_sortie.taken', spreadText(strings, r.taken), r.taken.usual > 0 ? t.bad : t.alert);
     if (r.run > 0) fact('ui.send_sortie.likely_home', takingsText(this.host, r) || strings.get('ui.send_sortie.nothing'), r.takings.length > 0 ? t.good : t.dim);
     const unseen = unseenText(strings, r);
     if (unseen !== '') row += wrapLabel(s, col, row, unseen, { fg: t.alert, width: cols, keys: false });

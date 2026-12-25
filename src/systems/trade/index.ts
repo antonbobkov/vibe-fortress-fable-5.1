@@ -1233,7 +1233,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
         if (rep !== 0) this.reputation(ctx, civ, -Math.sign(rep) * Math.min(Math.abs(rep), rep > 0 ? REP_DRIFT_FAVOUR_PER_YEAR : REP_DRIFT_GRUDGE_PER_YEAR), 'yearly_drift');
       }
     } else if (event.type === 'StrangerFreed') {
-      if (event['stays'] !== true) this.reputation(ctx, event['civ'] as Civ, FREED_REP[String(event['civ'])] ?? 0, 'freed_theirs');
+      if (event['how'] !== 'stays') this.reputation(ctx, event['civ'] as Civ, FREED_REP[String(event['civ'])] ?? 0, 'freed_theirs');
     } else if (event.type === 'PlaceSacked') {
       // § Reputation events: a bandit killed abroad is a bandit killed.
       const bandits = (event['slain'] as readonly { readonly species: string; readonly n: number }[]).reduce((n, s) => (s.species === 'hillfolk_bandit' ? n + s.n : n), 0);

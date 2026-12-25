@@ -22,7 +22,7 @@ import type { Civ, Edge, EntityId, Tick } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark/spec';
 import { sizeBandOf } from '@systems/threats/reader';
 import { wayTo, type WorldMap } from '@systems/worldgen';
-import { PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, TALES_KEPT } from './constants';
+import { PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, PLACE_WAVE_BUILT, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, TALES_KEPT } from './constants';
 import { caveBeast, placeHolders, placeStrength, type Holders } from './holders';
 import { Captivity, lostAt } from './held';
 import { drawHolds, goodWorth } from './holds';
@@ -37,6 +37,7 @@ import { placeKind } from './tables';
 
 export * from './constants';
 export { caveBeast, caveBeasts, foundStrength, placeHolders, placeStrength, placeTier, type HeldPlace, type Holders } from './holders';
+export { lostAt } from './held';
 export { drawHolds, goodWorth, type HeldGood, type SortOfGood } from './holds';
 export { builtKinds, drawnPlaces, placeKey, placesInReach, settledBy, type Place, type PlaceInReach } from './places';
 export * from './order';
@@ -80,6 +81,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   private ctxRef: InitContext | null = null;
   private now: () => Tick = () => 0;
   private reach: readonly PlaceInReach[] | null = null;
+  private waveBuilt = PLACE_WAVE_BUILT;
 
   constructor(options: SortiesOptions) {
     super();
@@ -104,6 +106,13 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       scouted: (place, ctx) => this.learn(place, 'scouted', 'scouts', ctx),
       get rng() { return own().rngRef as RngStream; },
     });
+  }
+
+  /** The kinds of place built, for a test or a picture of a wave to come: a game has `PLACE_WAVE_BUILT`. */
+  get wave(): number { return this.waveBuilt; }
+  set wave(wave: number) {
+    this.waveBuilt = wave;
+    this.reach = null;
   }
 
   override init(ctx: InitContext): void {
@@ -135,7 +144,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     line('RansomAsked', 'alert', 'ransom_asked');
     line('RansomPaid', 'note', 'ransom_paid');
     line('CaptiveReturned', 'alert', 'captive_back', { keyField: 'how' });
-    line('StrangerFreed', 'note', 'stranger');
+    line('StrangerFreed', 'note', 'stranger', { keyField: 'how' });
   }
 
   override tick(ctx: TickContext): void {
@@ -240,7 +249,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   /** The places the hall may hear of, the nearest first; none without a world. */
   inReach(): readonly PlaceInReach[] {
     if (this.map === null) return [];
-    return (this.reach ??= placesInReach(this.map, this.hall, this.registry));
+    return (this.reach ??= placesInReach(this.map, this.hall, this.registry, this.waveBuilt));
   }
 
   /**

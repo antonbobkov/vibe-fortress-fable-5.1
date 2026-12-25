@@ -10,7 +10,7 @@ import { TICKS_PER_DAY } from '@core/constants';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId, Tick } from '@core/types';
-import type { PlaceView, SortieOrder, SortiesReader, SortieView } from '@systems/sorties';
+import type { HeldDwarf, PlaceView, SortieOrder, SortiesReader, SortieView } from '@systems/sorties';
 import { listText, speciesPlural, withArticle } from '../messages';
 import { placeCalled } from '../place-lines';
 import type { Strings } from '../strings';
@@ -42,7 +42,39 @@ export function sortieTitle(ctx: SortieWords, order: Pick<SortieOrder, 'place' |
   return ctx.strings.get(order.way === 'scout' ? 'ui.sorties.scouts_to' : 'ui.sorties.raid_on', { place: place === undefined ? ctx.strings.get('ui.sorties.somewhere') : placeCalled(ctx.strings, ctx.registry, place) });
 }
 
-const nameOf = (ctx: SortieWords, id: EntityId): string => ctx.readers.entities.get(id, C.Creature)?.name || ctx.strings.get('announce.unknown_dwarf');
+/** What the hall calls the place of a key: "Reedmoor". */
+export function placeWords(ctx: SortieWords, key: string): string {
+  const place = placeOf(ctx, key);
+  return place === undefined ? ctx.strings.get('ui.sorties.somewhere') : placeCalled(ctx.strings, ctx.registry, place);
+}
+
+/** "held at Reedmoor", as the roll has it. */
+export const heldAt = (ctx: SortieWords, held: Pick<HeldDwarf, 'place'>): string => ctx.strings.get('ui.sorties.held_at', { place: placeWords(ctx, held.place) });
+
+/** Those of the hall who are not at home, for its roll: the party that is out in one row, then each of the held; `n` of them in all. */
+export function awayRoll(ctx: SortieWords): { readonly n: number; readonly rows: readonly { readonly id: EntityId; readonly who: string; readonly where: string; readonly held: boolean }[] } {
+  if (!ctx.readers.has('27')) return { n: 0, rows: [] };
+  const sorties = ctx.readers.of<SortiesReader>('27');
+  const out = sorties.current();
+  const party = out === undefined ? [] : [...out.members, ...out.hands].filter((id) => sorties.awayAt(id) !== undefined);
+  const held = sorties.held?.() ?? [];
+  const lead = party[0];
+  return {
+    n: party.length + held.length,
+    rows: [
+      ...(out === undefined || lead === undefined ? [] : [{
+        id: lead, held: false, who: ctx.strings.get('ui.units.away_party', { n: party.length, party: sortieTitle(ctx, out.order) }),
+        where: out.due === undefined ? '' : ctx.strings.get('ui.units.away_until', { date: sortieDate(ctx.strings, out.due) }),
+      }]),
+      ...held.map((h) => ({ id: h.id, held: true, who: nameOf(ctx, h.id), where: heldAt(ctx, h) })),
+    ],
+  };
+}
+
+/** Some of the hall by name. */
+export const namesOf = (ctx: SortieWords, ids: readonly EntityId[]): string => listText(ctx.strings, ids.map((id) => nameOf(ctx, id)), 'and');
+
+export const nameOf = (ctx: SortieWords, id: EntityId): string => ctx.readers.entities.get(id, C.Creature)?.name || ctx.strings.get('announce.unknown_dwarf');
 
 /** "2 mules and a camel", animals by their kinds; '' for none. */
 export function beastsText(ctx: SortieWords, species: readonly string[]): string {
@@ -89,7 +121,7 @@ export function toldText(strings: Strings, sortie: SortieView): { readonly text:
   if (told === undefined) return null;
   const of = sortie.members.length + sortie.hands.length;
   return {
-    text: strings.get('ui.sorties.told', { outcome: strings.get(`ui.sorties.outcome.${told.outcome}`), n: told.home.length, of }),
-    tone: told.outcome === 'lost' ? 'bad' : told.outcome === 'turned_back' || told.dead.length > 0 ? 'alert' : 'good',
+    text: strings.get(told.taken === undefined ? 'ui.sorties.told' : 'ui.sorties.told_taken', { outcome: strings.get(`ui.sorties.outcome.${told.outcome}`), n: told.home.length, of, taken: told.taken?.length ?? 0 }),
+    tone: told.outcome === 'lost' ? 'bad' : told.outcome === 'turned_back' || told.dead.length > 0 || told.taken !== undefined ? 'alert' : 'good',
   };
 }

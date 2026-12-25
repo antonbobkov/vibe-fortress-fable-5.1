@@ -10,6 +10,7 @@ import { deadNames } from './look-lingerer';
 import { IMMIGRATION_SPIRIT_MIN, KIN_POPULATION } from '@systems/immigration/constants';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
+import { awayRoll } from '../sorties/words';
 import { keyCells, label, wrapLabel } from '../widgets';
 import { seasonName } from './calendar';
 import { markFigure, type PanelContext } from './context';
@@ -77,7 +78,11 @@ export function drawPopulationPanel(s: Surface, rect: Rect, ctx: PanelContext): 
   const strings = ctx.strings;
   label(s, col, rect.row, strings.get('ui.population.dwarves', { n: ids.length, children }), { width });
   // Graphics mode: the dwarves' portraits under the count; every row below moves down by their rows.
-  const top = rect.row + drawPortraitRows(s, ctx, col, rect.row + 1, width, ids);
+  let top = rect.row + drawPortraitRows(s, ctx, col, rect.row + 1, width, ids);
+  // Those who are out on our raid or held somewhere are no part of the count above.
+  const away = awayRoll(ctx).n;
+  if (away > 0) label(s, col, top + 1, strings.get('ui.population.away', { n: away }), { fg: s.theme.dim, width, keys: false });
+  if (away > 0) top += 1;
   const cap = immigration.cap();
   const capRow = top + 1;
   const capText = strings.get('ui.population.cap', { cap });
