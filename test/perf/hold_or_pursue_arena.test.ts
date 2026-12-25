@@ -8,7 +8,7 @@
  *
  * `HOP_POSTS` are the army arena's posts. A case is a stance, then what is changed about it: `-close` no closing up,
  * `-breach` a squad on hold goes into a broken gate, `-bay` a soldier in Dread never strikes, `-spare` the raid's
- * archers never shoot past their own in a melee, `-cap6` six strike from one tile and `-cap0` all, `-help0` a squad on
+ * archers never shoot past their own in a melee, `-cap6` six strike from one tile and `-cap0` all (and nobody goes round), `-round0` nobody goes round, `-round12` within 12 steps, `-help0` a squad on
  * hold never goes to the rescue and `-help12` within 12 tiles, `-one` one squad of twelve in place of
  * two of six. `HOP_CASES` lists them; the first is what the others are compared with.
  *
@@ -19,7 +19,7 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { describe, it, vi } from 'vitest';
 import { armyTrial, type Trial } from './t842_army_arena.test';
 
-const off = vi.hoisted(() => ({ close: false, breach: false, bay: false, spare: false, cap: -1, help: -1 }));
+const off = vi.hoisted(() => ({ close: false, breach: false, bay: false, spare: false, cap: -1, help: -1, round: -1 }));
 vi.mock('@systems/combat/close-up', async (original) => {
   const real = await original<typeof import('@systems/combat/close-up')>();
   const stepCloseUp: typeof real.stepCloseUp = (...args) => (off.close ? new Map() : real.stepCloseUp(...args));
@@ -35,6 +35,17 @@ vi.mock('@systems/combat/front', async (original) => {
   const real = await original<typeof import('@systems/combat/front')>();
   const inFront: typeof real.inFront = (readers, id, tile, targetOf) => (off.cap === 0 ? true : off.cap > 0 ? real.inFront(readers, id, tile, targetOf, off.cap) : real.inFront(readers, id, tile, targetOf));
   return { ...real, inFront };
+});
+vi.mock('@systems/combat/go-round', async (original) => {
+  const real = await original<typeof import('@systems/combat/go-round')>();
+  class GoRound extends real.GoRound {
+    override step(...args: Parameters<InstanceType<typeof real.GoRound>['step']>): number {
+      if (off.cap === 0 || off.round === 0) return -1;
+      if (off.round > 0) args[7] = off.round;
+      return super.step(...args);
+    }
+  }
+  return { ...real, GoRound };
 });
 vi.mock('@systems/combat/rescue', async (original) => {
   const real = await original<typeof import('@systems/combat/rescue')>();
@@ -95,12 +106,13 @@ function half(xs: readonly number[]): number {
 
 function play(raid: string, army: string, post: string, name: string, seed: number): Trial {
   const [stance, ...changes] = name.split('-') as [string, ...string[]];
-  for (const c of changes) if (!['close', 'breach', 'bay', 'one', 'spare'].includes(c) && !/^(cap|help)\d+$/.test(c)) throw new Error(`hold or pursue: unknown case ${name}`);
+  for (const c of changes) if (!['close', 'breach', 'bay', 'one', 'spare'].includes(c) && !/^(cap|help|round)\d+$/.test(c)) throw new Error(`hold or pursue: unknown case ${name}`);
   off.close = changes.includes('close');
   off.breach = changes.includes('breach');
   off.bay = changes.includes('bay');
   off.spare = changes.includes('spare');
   off.help = Number(changes.find((c) => c.startsWith('help'))?.slice(4) ?? -1);
+  off.round = Number(changes.find((c) => c.startsWith('round'))?.slice(5) ?? -1);
   off.cap = Number(changes.find((c) => c.startsWith('cap'))?.slice(3) ?? -1);
   return armyTrial(raid, army, seed, post, stance, { one: changes.includes('one') });
 }

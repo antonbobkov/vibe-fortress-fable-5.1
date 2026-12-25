@@ -5,7 +5,7 @@
  *   gh workflow run measure.yml --ref <branch with the save> -f suite=perf -f file=test/perf/siege_replay.test.ts \
  *     -f perf_env="REPLAY_SAVE=test/perf/a05.deepholm REPLAY_N=10 REPLAY_FROM=0 REPLAY_CASES=hold,pursue,hold-cap0"
  *
- * Every squad is on the case's stance from the first tick; `-cap6` six strike from one tile (16 § Melee), `-cap0` all;
+ * Every squad is on the case's stance from the first tick; `-cap6` six strike from one tile (16 § Melee), `-cap0` all (and nobody goes round); `-round0` nobody goes round, `-round12` within 12 steps;
  * `-help12` a squad on hold goes to the rescue within 12 tiles of its posts, `-help0` never.
  * Each play of a case gives the `hearth` alert three ticks later than the one before, counted from the siege's arrival, or
  * from the first tick when it is on the map already. It ends at `REPLAY_UNTIL` (a tick). One JSON row a play in `out/siege-replay.jsonl`.
@@ -17,13 +17,24 @@ import { C } from '@core/components';
 import type { GameEvent } from '@core/events';
 import type { EntityId } from '@core/types';
 
-const rule = vi.hoisted(() => ({ cap: -1, help: -1 }));
+const rule = vi.hoisted(() => ({ cap: -1, help: -1, round: -1 }));
 vi.mock('@systems/combat/front', async (original) => {
   const real = await original<typeof import('@systems/combat/front')>();
   const inFront: typeof real.inFront = (readers, id, tile, targetOf) => (rule.cap === 0 ? true : rule.cap > 0 ? real.inFront(readers, id, tile, targetOf, rule.cap) : real.inFront(readers, id, tile, targetOf));
   return { ...real, inFront };
 });
 
+vi.mock('@systems/combat/go-round', async (original) => {
+  const real = await original<typeof import('@systems/combat/go-round')>();
+  class GoRound extends real.GoRound {
+    override step(...args: Parameters<InstanceType<typeof real.GoRound>['step']>): number {
+      if (rule.cap === 0 || rule.round === 0) return -1;
+      if (rule.round > 0) args[7] = rule.round;
+      return super.step(...args);
+    }
+  }
+  return { ...real, GoRound };
+});
 vi.mock('@systems/combat/rescue', async (original) => {
   const real = await original<typeof import('@systems/combat/rescue')>();
   const stepRescue: typeof real.stepRescue = (ctx, members, attackers, targets) =>
@@ -43,6 +54,7 @@ async function play(name: string, k: number): Promise<Row> {
   const [stance, ...changes] = name.split('-') as [string, ...string[]];
   rule.cap = Number(changes.find((c) => c.startsWith('cap'))?.slice(3) ?? -1);
   rule.help = Number(changes.find((c) => c.startsWith('help'))?.slice(4) ?? -1);
+  rule.round = Number(changes.find((c) => c.startsWith('round'))?.slice(5) ?? -1);
   const { game } = await loadGame(new Uint8Array(readFileSync(SAVE)), { now: () => 0 });
   const { world } = game;
   const ent = world.entities;

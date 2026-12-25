@@ -25,6 +25,7 @@ import {
   COMBAT_CADENCE,
   COMBAT_PHASE,
   FLEE_BLOOD_PERCENT,
+  GO_ROUND_STEPS,
   GUEST_HOLD_TICKS,
   HELD_SHOT_TILES_PAST,
   REEQUIP_CHECK_DAYS,
@@ -53,7 +54,7 @@ import {
 import type { CombatStateV1 } from './state';
 import type { JobsReader } from '@systems/jobs/reader';
 import { TargetManager } from './targets';
-import { strikeTile, threatScan } from './threats';
+import { rangeOf, strikeTile, threatScan } from './threats';
 import { clearLineTile, kitingTile } from './kiting';
 import { artifactFetched, bearerRefusal, borneBy, fetchedFor, putsDown, setBearer } from './bearer';
 import { bearerWorth } from './bearer-worth';
@@ -67,6 +68,7 @@ import { FLEE_TICKS, QUIET_REGION_HARM_PERCENT, WAR_ANIMAL_RADIUS } from '@syste
 import type { AnimalsReader } from '@systems/animals/reader';
 import { foeAtBay } from './at-bay';
 import { inFront } from './front';
+import { GoRound } from './go-round';
 import { stepFled } from './fled';
 import { chargeOf, Charges } from './charge';
 
@@ -161,6 +163,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
   private readonly brokenDoors = new Set<TileIndex>();
   /** § Melee resolution, The charge: the runs of the creatures that charge. */
   private readonly charges = new Charges();
+  private readonly round = new GoRound();
   /** Event dispatch sees all items created by the previous tick before any ItemCreated handler. */
   private lastItemReequipTick = -1;
 
@@ -629,6 +632,21 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     return true;
   }
 
+  /**
+   * § Attack cooldown, the front of a tile: a step on `id`'s way round to a tile beside its target with room to strike.
+   * False for one who has no way, and for one who does not go: a squad on hold, a civilian, a chained animal, one with a launcher.
+   */
+  private stepRound(ctx: TickContext, id: EntityId, from: TileIndex, target: EntityId, to: TileIndex): boolean {
+    const entities = ctx.world.entities;
+    const soldier = entities.get(id, C.Soldier);
+    if (soldier?.onDuty === true ? soldier.stance === 'hold' : entities.has(id, C.Brain)) return false;
+    if ((entities.get(id, C.Tame)?.assignedTo ?? 0) !== 0 || rangeOf(entities, ctx.registry, id) !== undefined) return false;
+    const next = this.round.step(ctx, id, from, target, to, (e) => this.targets.targetOf(e), () => moverOf(ctx, id).mover);
+    if (next < 0) return false;
+    ctx.world.services.movement?.walkTo(id, next, 'combat', ctx);
+    return true;
+  }
+
   override tick(ctx: TickContext): void {
     this.currentCtx = ctx;
     const entities = ctx.world.entities;
@@ -786,10 +804,11 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
 
       if (isAdjacent) {
         this.targets.unreachableSince.delete(id);
-        if (ready) {
-          this.targets.engagements.set(id, tick);
-          // § Melee, the front of a tile: whoever stands behind it waits. A charge has come at a run and strikes.
-          if (charging !== 'strikes' && !inFront(ctx.readers, id, tileA, (e) => this.targets.targetOf(e))) continue;
+        // § Attack cooldown, the front of a tile: whoever stands behind it goes round, or waits. A charge has come at a run and strikes.
+        const behind = charging !== 'strikes' && !inFront(ctx.readers, id, tileA, (e) => this.targets.targetOf(e));
+        if (ready) this.targets.engagements.set(id, tick);
+        if (behind) this.stepRound(ctx, id, tileA, target, tileT);
+        else if (ready) {
           resolveMelee(ctx, id, target, this.targets.cooldownUntil, {
             ...(charging === 'strikes' && charge !== undefined ? { charge: charge.attack } : {}),
             ...(entities.has(id, C.Wild) && this.initCtx?.readers.has('08') === true && this.initCtx.readers.of<AnimalsReader>('08').holdsBack(id, target) ? { harmPercent: QUIET_REGION_HARM_PERCENT } : {}),
@@ -859,6 +878,12 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
             } else {
               ctx.world.services.movement?.stopWalking(id);
             }
+            continue;
+          }
+
+          // § Attack cooldown, the front of a tile: where a tile beside the foe is full, straight to one with room.
+          if (dz === 0 && dist <= GO_ROUND_STEPS && this.stepRound(ctx, id, tileA, target, tileT)) {
+            this.targets.unreachableSince.delete(id);
             continue;
           }
 
