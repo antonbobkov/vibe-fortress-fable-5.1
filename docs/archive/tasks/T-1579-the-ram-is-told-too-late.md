@@ -1,6 +1,8 @@
 # T-1579 — What stops a ram is told when the ram has already broken the door
 
-**Source:** [play-test 37](../../reports/audits/2026-12-24-playtest-37.md), finding 4 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24, in 85a1c36b9.
+
+**Source:** [play-test 37](../../../reports/audits/2026-12-24-playtest-37.md), finding 4 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
