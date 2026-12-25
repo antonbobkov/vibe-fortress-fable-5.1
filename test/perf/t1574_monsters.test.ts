@@ -132,7 +132,7 @@ function trace(seed: string, peril: number, biome: string, from: number, to: num
   const great = (id: number): boolean => ent.get(id, C.Creature)?.faction === 'hostile:beast';
   const party = (id: number): string => {
     const p = ent.get(ent.get(id, C.Hostile)?.partyId ?? 0, C.Party);
-    return `${p?.state ?? '-'} target ${ent.get(id, C.Combat)?.targetId ?? 0} engaged ${p?.beast?.engaged ?? '-'}`;
+    return `${p?.state ?? '-'} target ${w.game.world.services.combat?.targetOf(id as EntityId) ?? 0} engaged ${p?.beast?.engaged ?? '-'}`;
   };
   w.game.world.onEvents((batch) => {
     const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
