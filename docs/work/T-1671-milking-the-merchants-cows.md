@@ -23,3 +23,7 @@ Milk and wool are ready, and their jobs made, only for an animal of the fortress
 ## Done when
 
 `su11b` has no such job after an hour, and a test holds it for milk and for wool.
+
+## Decision
+
+Eggs too: a caravan's hens laid in our nest boxes by the same rule. A ready product of a beast that is not ours is dropped with its job, so an older save clears itself (`su11b`: 17 jobs, none a day later).

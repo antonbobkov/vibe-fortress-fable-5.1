@@ -107,6 +107,8 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.animal_starving': ['animal'],
   'announce.animal_starving.pasture': ['animal', 'pasture'],
   'announce.animal_starving.spare': ['animal'],
+  'announce.animal_starving.shut': ['animal'],
+  'announce.animal_starving.shut_waits': ['animal'],
   'announce.animal_starving.pasture_spare': ['animal', 'pasture'],
   'announce.pasture_bare': ['pasture'],
   'announce.fishing_no_path': ['zone'],

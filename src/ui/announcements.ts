@@ -41,7 +41,7 @@ import { artifactWords, capitalize, enchantedName, finePiece, qualityWord, input
 import { markFigure } from './panels/context';
 import { NAMES_LONG, NAMES_READ } from '@systems/dwarves/constants';
 import { moodTierName } from './panels/mood';
-import { grassOutlook, overGrazed, pastureFeed, sparePasture } from './pasture';
+import { grassOutlook, overGrazed, pastureFeed, shutInOf, sparePasture } from './pasture';
 import { fishingTrouble } from './fishing';
 import { inspirationParams } from './inspiration';
 import { midwinterLacks, midwinterOf } from './panels/units-midwinter';
@@ -790,6 +790,12 @@ export class AnnouncementLog {
     const own = creature !== undefined && creature.name !== '' && creature.name !== row?.name && creature.name !== row?.id;
     params['animal'] = own ? creature.name : capitalize(this.strings.get('ui.creature.the_species', { species: row?.name ?? this.strings.get('ui.creature.unknown_animal') }));
     const pasture = typeof id === 'number' && readers.has('08') ? readers.of<AnimalsReader>('08').pastureOf(id) : 0;
+    // One still in its crate finds no grass anywhere: the line says where it sits, and what lets it out.
+    const shut = typeof id === 'number' ? shutInOf(readers, id) : null;
+    if (shut !== null) {
+      params['where'] = this.strings.get(shut.kind === 'cage' ? 'announce.animal_starving.in_cage' : shut.atDepot ? 'announce.animal_starving.in_crate_depot' : 'announce.animal_starving.in_crate');
+      return pasture === 0 ? 'announce.animal_starving.shut' : 'announce.animal_starving.shut_waits';
+    }
     const feed = pasture === 0 ? null : pastureFeed(readers, pasture);
     // A pasture with grass to spare is named, so the player can move the herd there; not while a beast would take it (18).
     const hunted = readers.has('18') && readers.of<ThreatsReader>('18').beastAfterHerd?.() === true;

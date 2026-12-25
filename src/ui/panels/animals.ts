@@ -15,7 +15,7 @@ import { dwarvesOf, isDown } from './units';
 import { acceleratorLabel } from '../keymap';
 import { rejectionText, speciesPlural, wrapText, zoneName, zoneNumber } from '../messages';
 import { beastHunt } from '../beast-hunt';
-import { breedingStoppedText, overGrazed, pastureFeed, pasturesFeed } from '../pasture';
+import { breedingStoppedText, overGrazed, pastureFeed, pasturesFeed, shutInOf } from '../pasture';
 import { hasOwnName } from '../creature-name';
 import { bestiaryCount, BestiaryTab } from './bestiary';
 import { creatureIcon } from './building';
@@ -156,7 +156,7 @@ export class AnimalsPanel {
       const fed = fedLevel(r, id, species) ?? 4;
       const own = named(creature?.name ?? '', def);
       const status = trainStatus(ctx, id, tame?.trained ?? 'none');
-      const key = own ? `id:${id}` : [species, pasture, fed, status, tame?.assignedTo ?? 0, tame?.slaughter === true ? 1 : 0, hurtLevel(ctx.readers, id)].join(':');
+      const key = own ? `id:${id}` : [species, pasture, fed, status, tame?.assignedTo ?? 0, tame?.slaughter === true ? 1 : 0, hurtLevel(ctx.readers, id), shutInOf(ctx.readers, id)?.kind ?? ''].join(':');
       const row = byKey.get(key);
       if (row !== undefined) row.ids.push(id);
       else byKey.set(key, { ids: [id], sort: [speciesName, own ? 1 : 0, own ? creature?.name ?? '' : '', pasture === 0 ? Infinity : pasture, -fed, id] });
@@ -393,6 +393,8 @@ export function tameDetail(ctx: PanelContext, r: AnimalsReader, ids: readonly En
   // Its wounds next, where the two rows never cut them (17's `Body`).
   const hurt = hurtLevel(ctx.readers, id);
   if (hurt > 0) parts.push(s.get(hurt === 2 ? 'ui.animals.detail.bleeding' : 'ui.animals.detail.wounded'));
+  const shut = shutInOf(ctx.readers, id);
+  if (shut !== null) parts.push(s.get(`ui.animals.detail.${shut.kind}`));
   const pasture = r.pastureOf(id);
   parts.push(pasture === 0 ? s.get('ui.animals.detail.no_pasture')
     : s.get('ui.animals.detail.pasture', { n: zoneNumberOf(ctx, pasture) }));
@@ -451,7 +453,11 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
   }
   const groups = panel.groups(ctx);
   const str = ctx.strings;
-  const pastureText = (id: EntityId): string => (r.pastureOf(id) === 0 ? '—' : `#${zoneNumberOf(ctx, r.pastureOf(id))}`);
+  // One still in its crate stands in no pasture, whatever it was given: the line under the list says which.
+  const pastureText = (id: EntityId): string => {
+    const shut = shutInOf(ctx.readers, id);
+    return shut !== null ? str.get(`ui.animals.${shut.kind}`) : r.pastureOf(id) === 0 ? '—' : `#${zoneNumberOf(ctx, r.pastureOf(id))}`;
+  };
   // The selected tame row in words, under the list: what the columns say, and what they do not.
   const chosen = panel.tab === 0 ? groups[Math.min(panel.list.selected, groups.length - 1)] : undefined;
   // The picker is for the selected row's animals: another row chosen closes it.
