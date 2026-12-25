@@ -54,6 +54,10 @@ export interface PanelContext {
   confirm?(id: string, params: Readonly<Record<string, string | number>>, run: () => void): void;
   /** Open the labor manager, with these dwarves marked or the cursor on one (U-06). Absent outside the app. */
   laborManager?(open: { readonly marked?: readonly EntityId[]; readonly focus?: EntityId | undefined }): void;
+  /** Open the send screen for a far place, with scouts chosen when `scouts`. Absent while no party can go: outside the app, a final save. */
+  sendSortie?(place: string, scouts: boolean): void;
+  /** What the hall's site lacks (02 § What a site has and lacks): material ids, classes and words. */
+  siteLacks?(): readonly string[];
   /** Open the far map on a place (`''`: the nearest). Absent outside the app. */
   farMap?(place: string): void;
   /** Ask for a line of text (the `text_input` dialog): a rename (U-06). Absent outside the app. */
