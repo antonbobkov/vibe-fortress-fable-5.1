@@ -5,8 +5,10 @@
  *  - `biomes` (`biome:n:peril:monsters`): the wildlife instrument's careful year in any biome, with no armed party and
  *    the dwarves kept fed and watered, so that what kills is an animal: the dangerous arrivals and the deaths. With
  *    `monsters` 0 the later animals and the rats stay away, and what comes is what came before the batch.
- *  - `years` (`seed:peril:biome:years`): the scripted hall played on for `years`: every great beast, what it took, and
+ *  - `years` (`seed:peril:biome:years[:0]`; the 0: without the monsters): the scripted hall played on for `years`: every great beast, what it took, and
  *    the hall at the end of each year. The script shelters at a beast's warning, strikes at none and asks for none.
+ *  - `trace` (`seed:peril:biome:from:to`): the same hall to day `to`, with every blow at or by a great beast, every death
+ *    and every alert of the days from `from` in the log.
  *  - `feast` (`seed:peril:arm`): the scripted hall to the end of its second autumn. `none`: the offer is let go. `yes`: it is called, with
  *    what the hall has. `great`: called, and lent the seats and the good meals it lacks for the evening; the ale is its own.
  *
@@ -18,8 +20,10 @@ import type { HeadlessGame } from '@app/headless';
 import { hourOf } from '@core/calendar';
 import { C } from '@core/components';
 import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
+import { TileFlag } from '@core/map3d';
 import type { EntityId } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
+import type { CombatReader } from '@systems/combat/reader';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import type { MoraleReader } from '@systems/morale/reader';
@@ -89,8 +93,9 @@ function play(w: TestWorld, days: number, look: () => void): void {
   }
 }
 
-function years(seed: string, peril: number, biome: string, n: number): void {
+function years(seed: string, peril: number, biome: string, n: number, monsters: boolean): void {
   const w = threeYearsWorld(seed, peril, undefined, undefined, undefined, biome);
+  if (!monsters) withoutMonsters(w.game);
   const watch = new MonsterWatch(w.game);
   const t0 = Date.now();
   const rows: Record<string, unknown>[] = [];
@@ -107,7 +112,45 @@ function years(seed: string, peril: number, biome: string, n: number): void {
       console.log(`${seed} p${peril} ${biome} ${JSON.stringify(rows[rows.length - 1])} beasts ${watch.figures.beasts.length} (${Math.round((Date.now() - t0) / 1000)} s)`);
     });
   } catch (error) { failed = String((error as Error).message).slice(0, 300); }
-  write({ seed, peril, biome, years: n, rows, raids, ...(failed === undefined ? {} : { failed, at: Math.floor(w.tick / TICKS_PER_DAY) }), ...watch.figures, ms: Date.now() - t0 });
+  write({ seed, peril, biome, years: n, monsters, rows, raids, ...(failed === undefined ? {} : { failed, at: Math.floor(w.tick / TICKS_PER_DAY) }), ...watch.figures, ms: Date.now() - t0 });
+}
+
+function trace(seed: string, peril: number, biome: string, from: number, to: number): void {
+  const w = threeYearsWorld(seed, peril, undefined, undefined, undefined, biome);
+  const ent = w.game.world.entities;
+  const creatures = w.game.registry.table<{ id: string }>('creatures');
+  const at = (id: number): string => {
+    const q = ent.get(id, C.Position);
+    return q === undefined ? '-' : `${q.x},${q.y},${q.z}${w.map.hasFlag(w.index(q.x, q.y, q.z), TileFlag.Outdoor) ? '' : ' in'}`;
+  };
+  const squads = (): Set<number> => new Set(w.readers.of<CombatReader>('16').squads().flatMap((sq) => sq.members));
+  const who = (id: number): string => {
+    const c = ent.get(id, C.Creature);
+    const doing = ent.get(id, C.Brain);
+    return `${creatures.byIndex(c?.species ?? -1)?.id ?? '?'} ${id}${squads().has(id) ? ' soldier' : ''} ${doing === undefined ? '' : `${doing.behavior}/${doing.activity}`} @${at(id)}`;
+  };
+  const great = (id: number): boolean => ent.get(id, C.Creature)?.faction === 'hostile:beast';
+  const party = (id: number): string => {
+    const p = ent.get(ent.get(id, C.Hostile)?.partyId ?? 0, C.Party);
+    return `${p?.state ?? '-'} target ${ent.get(id, C.Combat)?.targetId ?? 0} engaged ${p?.beast?.engaged ?? '-'}`;
+  };
+  w.game.world.onEvents((batch) => {
+    const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
+    if (day < from) return;
+    for (const e of batch) {
+      const say = (text: string): void => { console.log(`[trace] d${day} t${w.tick} ${e.type} ${text}`); };
+      if (e.type === 'AttackResolved') {
+        const a = Number(e['attackerId']);
+        const d = Number(e['defenderId']);
+        if (great(a)) say(`${String(e['outcome'])} ${String(e['amount'])}: beast at ${who(d)}; ${party(a)}`);
+        else if (great(d)) say(`${String(e['outcome'])} ${String(e['amount'])}: ${who(a)} at the beast @${at(d)}; ${party(d)}`);
+      } else if (e.type === 'CreatureDied' && e['faction'] === 'fortress') say(`${who(Number(e['id']))} ${String(e['cause'])} killer ${Number(e['killerId'] ?? 0)}`);
+      else if (e.type === 'BeastEngaged') say(`by ${who(Number(e['by']))}; ${party(Number(e['id']))}`);
+      else if (e.type.startsWith('Beast') || e.type === 'AlertChanged' || e.type === 'DoorBroken' || e.type === 'ThreatWarning' || e.type === 'SquadOrderIssued') say(JSON.stringify(e).slice(0, 300));
+    }
+  });
+  play(w, to, () => {});
+  write({ seed, peril, biome, to, ...hall(w) });
 }
 
 /** Lends the hall the seats and the good meals its feast lacks; gives back what puts the seats away again. */
@@ -166,7 +209,8 @@ describe('T-1574 the monsters batch measured', () => {
   for (const one of CASES) {
     const p = one.split(':');
     it.runIf(PART === 'biomes')(`biomes ${one}`, () => biomeYear(p[0]!, Number(p[1]), Number(p[2]), p[3] !== '0'), LONG);
-    it.runIf(PART === 'years')(`years ${one}`, () => years(p[0]!, Number(p[1]), p[2]!, Number(p[3])), LONG);
+    it.runIf(PART === 'years')(`years ${one}`, () => years(p[0]!, Number(p[1]), p[2]!, Number(p[3]), p[4] !== '0'), LONG);
+    it.runIf(PART === 'trace')(`trace ${one}`, () => trace(p[0]!, Number(p[1]), p[2]!, Number(p[3]), Number(p[4])), LONG);
     it.runIf(PART === 'feast')(`feast ${one}`, () => feast(p[0]!, Number(p[1]), p[2]!), LONG);
   }
   it.skipIf(CASES.length > 0)('has cases to play', () => { /* T1574 and T1574_CASES name them. */ });
