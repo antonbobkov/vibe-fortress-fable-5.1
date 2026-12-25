@@ -61,6 +61,8 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
     ctx.register.announcement('TrapTriggered', { severity: 'note', stringKey: 'announce.trap_triggered' });
     ctx.register.announcement('TrapJammed', { severity: 'alert', stringKey: 'announce.trap_jammed' });
     ctx.register.announcement('TrapSpent', { severity: 'note', stringKey: 'announce.trap_spent' });
+    ctx.register.announcement('LeverIdle', { severity: 'note', stringKey: 'announce.lever_idle.unlinked', oneOf: { field: 'linked', values: [false] } });
+    ctx.register.announcement('LeverIdle', { severity: 'note', stringKey: 'announce.lever_idle' });
     ctx.register.announcement('CreatureCaged', { severity: 'alert', stringKey: 'announce.creature_caged' });
     ctx.register.inspector('building', { id: 'trap', order: 30 });
     ctx.register.inspector('building', { id: 'plate', order: 31 });
@@ -166,9 +168,15 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
       const id = event['target'];
       const b = typeof id === 'number' ? ctx.world.entities.get(id, C.Building) : undefined;
       if (b === undefined) return;
-      const on = !b.toggled;
+      // § Levers: a pull turns over what the lever is linked to, wherever the lever stood; with nothing
+      // to turn, only the lever moves, and a pull that sets off no blast trap either says so.
+      const turn = ctx.readers.of<BuildingsReader>('14').leverTurn(id as EntityId);
+      const on = turn ?? !b.toggled;
       ctx.world.entities.add(id as EntityId, C.Building, { ...b, toggled: on });
       ctx.emit({ type: 'MechanismTriggered', sourceId: id, on });
+      if (turn === null && !b.linkedIds.some((target) => this.traps.get(target)?.kind === 'blast' && this.traps.get(target)?.state === 'armed')) {
+        ctx.emit({ type: 'LeverIdle', leverId: id, linked: b.linkedIds.length > 0, tile: b.origin });
+      }
     }
     if (event.type === 'FluidsChanged') {
       for (const id of Array.from(this.plates.keys()).sort((a, b) => a - b)) updatePlate(ctx, id, this.plates.get(id) as PlateRecord);

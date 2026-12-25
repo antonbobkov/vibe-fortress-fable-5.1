@@ -256,7 +256,8 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       const b = store.get(id);
       const need = b === undefined || b.state !== 'built' ? 0 : breakTicksOf(b, true, ctx.registry) * RAM_STRIKES;
       return need === 0 ? null : { done: this.doorBreakProgress.get(id) ?? 0, need };
-    }, this.rememberedRef);
+    }, this.rememberedRef, (id) => this.pendingToggles.reduce<{ on: boolean; atTick: number } | undefined>(
+      (last, next) => next.id === id && next.atTick >= (last?.atTick ?? 0) ? next : last, undefined)?.on);
   }
 
   override handle(event: GameEvent, _ctx: TickContext): void {

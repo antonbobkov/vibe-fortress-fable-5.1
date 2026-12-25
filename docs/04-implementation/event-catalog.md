@@ -261,6 +261,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `TrapTriggered` / `TrapSpent` / `TrapJammed` / `TrapRearmed` | `trapId[, creatureId, kind, outcome]` | 19 | 08 (cage), 18 (spotting, morale), ui |
 | `CreatureCaged` | `creatureId, cageItemId` | 19 | 08, 13, 18, ui |
 | `MechanismTriggered` | `sourceId, on` | 19 | 14 |
+| `LeverIdle` | `leverId, linked, tile` | 19 (a lever pulled that moved nothing; `linked` whether it is linked to anything) | ui |
 | `CaravanArrived` | `civ[, …]` | 20 | 15, ui |
 | `CaravanWaiting` | `civ, partyId, edge, reason, days[, depotId, tile, depotSide]` | 20 | ui |
 | `CaravanOilLost` | `civ, partyId` | 20 (the caravan arrived a wagon short: its cask of blasting oil went off on the road) | ui |

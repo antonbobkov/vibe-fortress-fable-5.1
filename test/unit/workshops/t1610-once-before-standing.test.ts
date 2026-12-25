@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import { C, type WorkOrder } from '@core/components';
+import { TICKS_PER_DAY } from '@core/constants';
+import type { JobsReader } from '@systems/jobs/reader';
+import type { WorkshopsReader } from '@systems/workshops';
+import type { PanelContext } from '@ui/panels/context';
+import { OrdersPanel } from '@ui/panels/orders';
+import { TestWorld } from '../../scenarios/test-world';
+import { strings } from '../ui/ui-fixture';
+
+/**
+ * T-1610: in play-test 40 a hall of 60 ordered eight fine meals under "≥30 Easy meal", which its one
+ * kitchen never fills, and none was cooked in three seasons (12 § Work orders, Turns).
+ */
+const Z = 32;
+
+function hall(type: string, dwarves = 1, drinks = 200): { w: TestWorld; shop: number } {
+  const w = new TestWorld({ seed: 't1610', world: 'flat-test', embark: 'none' });
+  const shop = w.build(type, w.index(15, 15, Z));
+  for (let k = 0; k < dwarves; k += 1) w.spawnDwarf({ at: w.index(18 + (k % 8), 20 + Math.floor(k / 8), Z), ageYears: 30 });
+  w.spawnItem('log', 'oak', w.index(17, 18, Z), 60);
+  w.spawnItem('plant_food', 'barley', w.index(13, 18, Z), 200);
+  w.spawnItem('plant_food', 'dimcap', w.index(11, 18, Z), 200);
+  w.spawnItem('drink', 'ale', w.index(14, 18, Z), drinks);
+  w.step(1);
+  return { w, shop };
+}
+
+function order(w: TestWorld, workshopId: number, o: Record<string, unknown>): void {
+  expect(w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId, order: { priority: 5, ...o } })).toEqual({ ok: true });
+}
+
+const orders = (w: TestWorld, shop: number): readonly WorkOrder[] => w.game.world.entities.get(shop, C.Workshop)?.orders ?? [];
+
+/** The recipe the workshop is at work on. */
+function atWork(w: TestWorld, shop: number): unknown {
+  w.step(2);
+  return w.readers.of<JobsReader>('11').get(w.game.world.entities.get(shop, C.Workshop)?.currentJobId ?? 0)?.data['recipe'];
+}
+
+describe('T-1610 a once order comes before a standing one', () => {
+  it('fine meals ordered once are cooked before easy meals that are never full', () => {
+    const { w, shop } = hall('kitchen');
+    order(w, shop, { recipeId: 'cook_easy_meal', mode: 'maintain', threshold: 999 });
+    order(w, shop, { recipeId: 'cook_fine_meal', mode: 'once', remaining: 2 });
+    w.until(() => orders(w, shop).length === 1, 3 * TICKS_PER_DAY);
+    expect(w.events('ItemCrafted').filter((e) => e['recipeId'] === 'cook_fine_meal')).toHaveLength(2);
+    expect(atWork(w, shop)).toBe('cook_easy_meal');
+  }, 120_000);
+
+  it('a standing order more urgent than the once order keeps its place, and the once order says since when it waits', () => {
+    const { w, shop } = hall('carpenter');
+    order(w, shop, { recipeId: 'make_barrel', mode: 'maintain', threshold: 999, priority: 4 });
+    order(w, shop, { recipeId: 'make_door_wood', mode: 'once', remaining: 1 });
+    expect(atWork(w, shop)).toBe('make_barrel');
+    const behind = w.readers.of<WorkshopsReader>('12').waitsBehind(shop, 1);
+    expect(behind?.order.mode).toBe('maintain');
+    // The panel says so after a day, not at once.
+    const panel = new OrdersPanel();
+    const ctx = { registry: w.game.registry, readers: w.readers, strings } as unknown as PanelContext;
+    const status = (): { short: string; long: string } => panel.status(ctx, { kind: 'live', entry: { workshopId: shop, index: 1, order: orders(w, shop)[1] as WorkOrder } });
+    expect(status().short).toBe('queued');
+    w.step(TICKS_PER_DAY);
+    expect(status().short).toBe('behind Barrel');
+    expect(status().long).toBe('Behind ≥999 Barrel for 1 day, not full yet. [S-↑] moves it up.');
+    // As urgent, it goes first, and its wait is over once it is at work.
+    expect(w.game.world.applyCommand({ type: 'EditWorkOrder', workshopId: shop, index: 1, patch: { priority: 4 } })).toEqual({ ok: true });
+    w.until(() => orders(w, shop).length === 1, 2 * TICKS_PER_DAY);
+    expect(orders(w, shop)[0]?.waitingSince).toBeUndefined();
+  }, 120_000);
+
+  it('a global once order goes before a standing order of the workshop', () => {
+    const { w, shop } = hall('carpenter');
+    order(w, shop, { recipeId: 'make_barrel', mode: 'maintain', threshold: 999 });
+    order(w, 0, { recipeId: 'make_door_wood', mode: 'once', remaining: 1 });
+    expect(atWork(w, shop)).toBe('make_door_wood');
+  });
+
+  it('a hall short of drink brews, and makes the barrels for it, before what it ordered once', () => {
+    const { w, shop } = hall('carpenter', 7, 6);
+    const still = w.build('still', w.index(30, 15, Z));
+    w.spawnItem('barrel', 'oak', w.index(28, 18, Z), 1);
+    w.step(1);
+    order(w, shop, { recipeId: 'make_barrel', mode: 'maintain', threshold: 5 });
+    order(w, shop, { recipeId: 'make_door_wood', mode: 'once', remaining: 20 });
+    order(w, still, { recipeId: 'brew', mode: 'maintain', threshold: 80 });
+    order(w, still, { recipeId: 'distill', mode: 'once', remaining: 5 });
+    expect(atWork(w, shop)).toBe('make_barrel');
+    expect(atWork(w, still)).toBe('brew');
+  });
+
+  it('with drink for the week the once order goes first', () => {
+    const { w, shop } = hall('carpenter', 7);
+    order(w, shop, { recipeId: 'make_barrel', mode: 'maintain', threshold: 5 });
+    order(w, shop, { recipeId: 'make_door_wood', mode: 'once', remaining: 20 });
+    expect(atWork(w, shop)).toBe('make_door_wood');
+  });
+});
