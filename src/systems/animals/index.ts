@@ -69,7 +69,7 @@ import { removeLeavingEquipment } from '@systems/items/leaving';
 import type { DueParty } from '@systems/threats/reader';
 import { AnimalFacts } from './facts';
 import { dropIfDown, flierLanded, flierStruck, isFlier, roostColony, tickFlier } from './fliers';
-import { chunkCentre, fightNoise, hearsNoise, isHeavySleeperId, movementClassOf, packOf, strikeBack, tickAnimal, tileOf, wakeStruck, type BrainHost } from './brain';
+import { chunkCentre, fightNoise, hearsNoise, isHeavySleeperId, movementClassOf, packOf, senseless, strikeBack, tickAnimal, tileOf, wakeStruck, type BrainHost } from './brain';
 import { CONDITION_MAX, STARVE_TICKS, breedRadiusOk, conditionRise, isAdult, isDoorTile, pastureSide, stepOffDoor, thinkTame, type TameHost } from './tame';
 import { AnimalsProducer, productKey, slaughterKey, trainKey, type AnimalsProducerHost } from './producer';
 import { Hives } from './hives';
@@ -632,7 +632,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       animalCanCome: (id, tile) => {
         const creature = this.entities.get(id, C.Creature);
         const at = this.tileOf(id);
-        if (creature === undefined || creature.faction !== 'fortress' || creature.cagedIn || at < 0 || tile < 0) return false;
+        if (creature === undefined || creature.faction !== 'fortress' || creature.cagedIn || at < 0 || tile < 0 || senseless(this.tameHost, id)) return false;
         return this.readers.pathing.reachable(at, tile, this.entities.get(id, C.Motion)?.movementClass ?? 'walker');
       },
     };
@@ -927,6 +927,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   private errand(ctx: TickContext, id: EntityId, t: Tame, last: number): boolean {
     if (this.facts.habitOf(ctx.world.entities.get(id, C.Creature)?.species ?? 0)?.params.brings !== true) return false;
     const brain = this.brainOf(id);
+    // 17: unconscious, it neither sets out nor picks anything up; its errand waits.
+    if (senseless(brain, id)) return false;
     const was = this.errands.get(id);
     if (was?.state !== 'forage' && (t.slaughter || !isAdult(t, ctx.tick) || this.tameHost.calledIn() || ctx.world.entities.get(id, C.Creature)?.faction !== 'fortress')) return false;
     if (ctx.tick - last >= TAME_THINK_TICKS) {

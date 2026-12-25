@@ -22,7 +22,7 @@ import type { ItemsReader } from '@systems/items/reader';
 import type { Job, JobsReader } from '@systems/jobs';
 import { grantXp } from '@systems/dwarves/skills';
 import { STEP_COST } from '@core/path-constants';
-import { OLD_ROOT_REP, REQUEST_AFFORD_MIN, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GUARD_FIGHT_DAYS, DEPOT_DEFEND_RADIUS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, REP_DISLIKED_GOOD, REP_DISLIKED_OFFER_STACKS, BARROW_REP, BARROW_AMENDS, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
+import { OLD_ROOT_REP, REQUEST_AFFORD_MIN, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GIVE_UP_DAYS, CARAVAN_GUARD_FIGHT_DAYS, DEPOT_DEFEND_RADIUS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, REP_DISLIKED_GOOD, REP_DISLIKED_OFFER_STACKS, BARROW_REP, BARROW_AMENDS, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
 import { edgeReaches, edgeSurface, spawnCaravan, wayGap, type WayGap } from './caravan';
 import { blastingOilGood, generateGoods, neverSold, rollBlastingOil } from './goods';
 import { rollOldWork } from './old-work';
@@ -173,12 +173,14 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     // § Old work: the artifact it has to sell; its people bring one that nobody bought once more.
     ctx.register.announcement('TraderArtifactShown', { severity: 'note', stringKey: 'announce.trader_artifact.last', oneOf: { field: 'last', values: [true] } });
     ctx.register.announcement('TraderArtifactShown', { severity: 'note', stringKey: 'announce.trader_artifact' });
+    ctx.register.announcement('CaravanDeparted', { severity: 'note', stringKey: 'announce.caravan_given_up', oneOf: { field: 'reason', values: ['given_up'] } });
     ctx.register.announcement('CaravanDeparted', { severity: 'note', stringKey: 'announce.caravan_departed' });
     ctx.register.announcement('CaravanLost', { severity: 'alert', stringKey: 'announce.caravan_lost' });
     ctx.register.announcement('TradeCompleted', { severity: 'note', stringKey: 'announce.trade_completed' });
     ctx.register.announcement('TradeMissed', { severity: 'alert', stringKey: 'announce.trade_missed' });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_waiting', oneOf: { field: 'reason', values: ['waiting'] } });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_raiders', oneOf: { field: 'reason', values: ['raiders'] } });
+    ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_downed', oneOf: { field: 'reason', values: ['downed'] } });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving' });
     ctx.register.announcement('DepotGoodsReturned', { severity: 'note', stringKey: 'announce.depot_goods_returned' });
     ctx.register.announcement('ReputationChanged', { severity: 'note', stringKey: 'announce.reputation_changed', atMost: { field: 'delta', value: 0 } });
@@ -946,10 +948,43 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     return ctx.world.entities.get(id, C.Body)?.conscious === false;
   }
 
+  /** The caravan's living members on the map. */
+  private present(ctx: TickContext, a: ActiveCaravan): EntityId[] {
+    return [...a.merchants, ...a.guards, ...a.animals].filter((id) => ctx.world.entities.alive(id) && !a.dead.includes(id) && ctx.world.entities.has(id, C.Position));
+  }
+
   /** § Movement step 4: some of the caravan live, on the map, and every one of them lies senseless. */
   private allDown(ctx: TickContext, a: ActiveCaravan): boolean {
-    const here = [...a.merchants, ...a.guards, ...a.animals].filter((id) => ctx.world.entities.alive(id) && !a.dead.includes(id) && ctx.world.entities.has(id, C.Position));
+    const here = this.present(ctx, a);
     return here.length > 0 && here.every((id) => this.down(ctx, id));
+  }
+
+  /**
+   * § Movement step 4, held up by its unconscious (T-1605). On its way in it waits `CARAVAN_LEAVE_DAYS` for one
+   * who does not get up, then turns back with everyone. With nobody awake for `CARAVAN_GIVE_UP_DAYS`, wherever it
+   * is, it is over: its people come for it, and all that is still the merchants' goes home. True when it is over.
+   */
+  private givenUp(ctx: TickContext, a: ActiveCaravan): boolean {
+    const here = this.present(ctx, a);
+    const down = here.filter((id) => this.down(ctx, id)).length;
+    const all = down > 0 && down === here.length;
+    if (!all && (down === 0 || a.state !== 'toDepot')) {
+      delete a.downSince;
+      return false;
+    }
+    a.downSince ??= ctx.tick;
+    const days = (ctx.tick - a.downSince) / TICKS_PER_DAY;
+    if (all) {
+      if (days < CARAVAN_GIVE_UP_DAYS) return false;
+      this.depart(ctx, 'given_up');
+      return true;
+    }
+    if (days >= CARAVAN_LEAVE_DAYS) {
+      ctx.emit({ type: 'CaravanLeaving', civ: a.civ, partyId: a.partyId, depotId: a.depotId, reason: 'downed' });
+      delete a.downSince;
+      this.pack(ctx, a);
+    }
+    return false;
   }
 
   private depart(ctx: TickContext, reason?: string): void {
@@ -1023,6 +1058,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   override tick(ctx: TickContext): void {
     const a = this.active;
     if (!a) return;
+    if (ctx.tick % CARAVAN_THINK_TICKS === 0 && this.givenUp(ctx, a)) return;
     if (a.state === 'waiting') {
       if (ctx.tick - a.stateSince >= DEPOT_WAIT_DAYS * TICKS_PER_DAY && !this.allDown(ctx, a)) this.depart(ctx, 'no_depot');
       return;
@@ -1083,11 +1119,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       // One still at the raiders who broke the last depot comes after.
       if (!leaving && a.stayed !== undefined && a.guards.includes(id) && (ctx.world.services.combat?.targetOf(id) ?? 0) !== 0) { remaining += 1; continue; }
       const target = leaving ? a.edgeTile : a.destinations[id] ?? goal;
-      // One knocked senseless does not walk off: the others take it along from the edge, or at the leave's end.
-      if (leaving && this.down(ctx, id)) {
-        if (movement.tileOf(id) !== target) remaining += 1;
-        continue;
-      }
+      // One knocked senseless walks nowhere (22 § Movement helper): on a leave the others take it along from the
+      // edge, or at the leave's end; on the way in they wait for it (`givenUp`).
       const status = movement.walkTo(id, target, leaving ? 'flee' : 'caravan', ctx);
       if (status === 'unreachable' && !leaving) this.redestine(ctx, a, id);
       if (status !== 'arrived') remaining += 1;
