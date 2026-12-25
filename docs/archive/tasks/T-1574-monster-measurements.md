@@ -1,8 +1,10 @@
 # T-1574 — Measure the new animals and the visits
 
-**Source:** owner, 2026-12-24: implement [more monsters, detailed](../../reports/designs/2026-12-24-more-monsters-detailed.html) · **Size:** M · **Needs:** T-1568, T-1571 · **Status:** open
+**Closed:** 2026-12-25.
 
-Part of [T-1564](T-1564-more-monsters.md); the design page holds the detail, and its section numbers are used here.
+**Source:** owner, 2026-12-24: implement [more monsters, detailed](../../../reports/designs/2026-12-24-more-monsters-detailed.html) · **Size:** M · **Needs:** T-1568, T-1571 · **Status:** open
+
+Part of [T-1564](../../work/T-1564-more-monsters.md); the design page holds the detail, and its section numbers are used here.
 
 ## What to do
 
@@ -38,9 +40,11 @@ Halls are scripted ones unless said. The lines are those of the plan, not moved 
 
 An earlier sweep (51709219950, cancelled after 37 halls) had the boar kill 10 dwarves in 12 halls at peril 2. That is the rule changed below. Wolves and bears, which are not of the batch, killed 30 at peril 2 and 10 at peril 4.
 
+*Tick time.* Against the base sweep a dwarf-day took 7.8%, 13.7% and 16.2% longer at perils 0, 2 and 4: over the line of 10% at two of the three, but with the day's raid changes in it and each hall on another machine. With and without the batch on one machine (51769677781, eight pairs, the order swapped): +8.2% (± 4 with the order taken out; whichever plays second is some 13% slower). So the batch is under the line on the mean, and 10% is not ruled out.
+
 **2. Great beasts.** Twelve halls of eight years (51724017739, three biomes at perils 1 to 4): 23 visits, two dwarves dead, both by the boar. Forced visits (51721555456, all eight beasts, one after another, to six grown halls that gave no order): 48 visits, two dead, one by the boar and one by the black hound. None by the giant, the roc, the drake, old root, the wyrm or the troll. A visit took at most 40 food and 40 drink, 36 crops, 20 wood or 32 of a hoard, and broke up to six things (the troll and the drake); what the broken things were worth was not measured. The schedule alone (51757287454, 13 biomes, 2,000 halls each, at the renown of the eight-year halls): 4.4 to 4.6 years between visits at peril 1, 3.3 at 2, 2.7 to 3.2 at 3 and 2.2 at 4, never under 2; the first at peril 2 in Year 4.3 to 4.7. No beast has over 60% where three can come. In the grassland, the tropical forest and the desert only one ever comes.
 
-**3. Wild animals** (51709243480; 14 biomes, eight seeds an arm, no squad): 2.4, 2.9 and 3.1 dangerous arrivals a year at peril 0 without the later animals, at peril 0 and at peril 3. By biome 1.0 to 3.5; the taiga at peril 3 has 4.2 ± 0.2, over the line. Deaths a year 0.55 ± 0.14, 0.56 ± 0.11 and 0.84 ± 0.18: the later animals add none at peril 0, but the level is over the line. The savanna's hyenas (0 → 0.62 ± 0.42) are within two standard errors. Both that are off are in [T-NEW](T-NEW-wildlife-at-peril-0.md).
+**3. Wild animals** (51709243480; 14 biomes, eight seeds an arm, no squad): 2.4, 2.9 and 3.1 dangerous arrivals a year at peril 0 without the later animals, at peril 0 and at peril 3. By biome 1.0 to 3.5; the taiga at peril 3 has 4.2 ± 0.2, over the line. Deaths a year 0.55 ± 0.14, 0.56 ± 0.11 and 0.84 ± 0.18: the later animals add none at peril 0, but the level is over the line. The savanna's hyenas (0 → 0.62 ± 0.42) are within two standard errors. Both that are off are in [T-NEW](../../work/T-NEW-wildlife-at-peril-0.md).
 
 **4. Pests.** What rats eat, in units for every 100 meals of the hall (three years; most of it raw plants left loose):
 
