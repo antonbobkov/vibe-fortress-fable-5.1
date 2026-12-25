@@ -63,6 +63,19 @@ describe('the black hound (18 § Great beasts)', () => {
     expect(w.events('BeastCalledOff')).toEqual([expect.objectContaining({ species: 'black_hound', name: 'Ketil' })]);
   });
 
+  it('whose dwarf dies while it is away for the day is told gone within the hour, and does not rise at dusk', () => {
+    const { w, dwarves } = beastHall({ seed: 't1572-hound-away', dwarves: 2, larder: 20, startTick: NOON + 7 * TICKS_PER_HOUR });
+    const beast = beastComes(w, 'black_hound');
+    w.until(() => beast.party().beast?.under !== undefined, TICKS_PER_DAY);
+    killCreature((w.game.world as unknown as { tickContext(s: unknown): TickContext }).tickContext(w.game.world.scheduler.byId('17')), beast.party().beast!.marked!, 'old_age');
+    w.step(TICKS_PER_HOUR + 1);
+    expect(w.events('BeastLeft')).toEqual([expect.objectContaining({ species: 'black_hound', outcome: 'left' })]);
+    expect(dwarves).toHaveLength(2);
+    w.step(TICKS_PER_DAY);
+    expect(w.events('BeastRose')).toHaveLength(0);
+    expect(w.game.world.entities.alive(beast.id)).toBe(false);
+  }, 60_000);
+
   it('is seen by whoever stands near it, and minds nobody but its dwarf', () => {
     const { w } = beastHall({ seed: 't1572-hound-seen', dwarves: 2, startTick: NOON + 7 * TICKS_PER_HOUR });
     const beast = beastComes(w, 'black_hound');

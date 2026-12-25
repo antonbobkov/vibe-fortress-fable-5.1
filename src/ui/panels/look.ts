@@ -45,7 +45,7 @@ import { DREAD_MAX_TARGETS, FIREBLOOM_DELAY_TICKS, FROSTBIND_SLOW_PERCENT, MAX_S
 import { dwarfHelpsText, helpedThought, moodTierName, thoughtText, weighedThoughts } from './mood';
 import type { Surface } from '../surface';
 import { captionButtons, cutKeepingBrackets, label, separator, wrapLabel } from '../widgets';
-import { HEALTH_PART_BAR_CELLS } from '../constants';
+import { HEALTH_PART_BAR_CELLS, LOOK_NUMBERED_ROWS } from '../constants';
 import { barCells } from '../widgets/bar';
 import { priorityWithWord } from './designate';
 import { creatureActivity, creatureActivitySpans } from './look-activity';
@@ -642,7 +642,7 @@ function itemRow(readers: ReaderSet, registry: Registry, strings: Strings, id: E
  * The rows of a tile's list (24 § Inspection), in the click ladder's order: the creatures the map
  * shows (dwarves, animals, the rest) with their activity, the loose items with what each holds
  * indented under it, the building with the goods it holds on this tile under it (each stack opens),
- * the zone. An undiscovered tile has none.
+ * the zone; the building and the zone before the items where these would leave them no number. An undiscovered tile has none.
  */
 export function tileListRows(readers: ReaderSet, registry: Registry, strings: Strings, i: TileIndex): TileListRow[] {
   if (!discovered(readers, i)) return [];
@@ -666,7 +666,10 @@ export function tileListRows(readers: ReaderSet, registry: Registry, strings: St
     rows.push(itemRow(readers, registry, strings, id, inner, true));
     for (const held of it?.inContainer(id) ?? []) if (it?.get(held) !== undefined) rows.push(itemRow(readers, registry, strings, held, true));
   };
-  for (const id of looseItemsAt(readers, i)) withContents(id, false);
+  const loose = looseItemsAt(readers, i);
+  // Under a heap of things the building, a door they lie in say, would stand last and without a number: it comes first.
+  const heaped = rows.length + loose.length >= LOOK_NUMBERED_ROWS;
+  if (!heaped) for (const id of loose) withContents(id, false);
   if (has(readers, '14')) {
     const b = readers.of<BuildingsReaderLike>('14');
     const id = b.at(i);
@@ -688,6 +691,7 @@ export function tileListRows(readers: ReaderSet, registry: Registry, strings: St
       rows.push({ target: { kind: 'zone', id: zoneId }, glyph: '░', name: zoneName({ readers, strings }, zoneId), fact: strings.get('ui.look.zone_fact', { n: zone.tiles.length }), inner: false, notes: [] });
     }
   }
+  if (heaped) for (const id of loose) withContents(id, false);
   return rows;
 }
 
@@ -802,7 +806,7 @@ export function drawTileList(
       pen.put((r) => {
         const target = row.target;
         const can = target !== null && opens(target);
-        const digit = can && numbered.length < 9 ? String(numbered.length + 1) : '';
+        const digit = can && numbered.length < LOOK_NUMBERED_ROWS ? String(numbered.length + 1) : '';
         if (digit !== '') numbered.push(target as LookTarget);
         const lead = row.inner ? `${digit.padEnd(1)}     ` : `${digit.padEnd(1)} ${row.glyph} `;
         const fact = row.inner ? '' : row.fact;

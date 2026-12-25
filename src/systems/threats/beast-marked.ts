@@ -5,17 +5,20 @@
 
 import { hourOf } from '@core/calendar';
 import { C, type Hostile } from '@core/components';
+import type { EntityStore } from '@core/entities';
+import type { Map3D } from '@core/map3d';
 import { TICKS_PER_HOUR } from '@core/constants';
-import type { TickContext } from '@core/system';
+import type { ReaderSetLike, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
+import { classWalksTo, strikeTile } from '@systems/combat/threats';
 import type { DwarvesReader } from '@systems/dwarves/reader';
-import { moverOf } from '@systems/dwarves/shut-away';
 import { checkSpotted, chebyshevDist, positionOf, type FortressTarget } from './ai';
 import { goTo } from './beast-air';
 import type { Beast } from './beast-aims';
 import { sunset, vanish, visits } from './beast-nights';
 import type { BeastState } from './beast-schedule';
 import { BEAST_MARK_HOURS, BEAST_SPRING_TILES } from './constants';
+import { findEdgeTiles } from './parties';
 
 /** The aim of a beast that wants one dwarf (`greatBeasts.aim`). */
 export const MARKED = 'marked';
@@ -35,10 +38,10 @@ export function stillHere(ctx: TickContext, id: EntityId): boolean {
   return entities.alive(id) && !entities.has(id, C.Corpse) && entities.get(id, C.Creature)?.faction === 'fortress';
 }
 
-/** The tile of its dwarf if it has a way there, through no door; -1 for none. */
+/** The tile it goes to for its dwarf, theirs or, for one in a doorway, the one before it, if it has a way there through no door; -1 for none. */
 function wayTo(ctx: TickContext, beast: EntityId, pos: TileIndex, dwarf: EntityId): TileIndex {
   const at = positionOf(dwarf, ctx);
-  return at >= 0 && ctx.readers.pathing.reachable(pos, at, moverOf(ctx, beast).cls) ? at : -1;
+  return at < 0 ? -1 : strikeTile(ctx.readers, ctx.world.entities, beast, pos, at);
 }
 
 /** Hidden, it is seen as a thief is (§ Stealth); once it is, it stays seen until the next dusk. */
@@ -54,17 +57,29 @@ function comeOut(H: Hostile): void {
   H.spotted = true;
 }
 
+/** With its dwarf dead, by it or not, it is gone for good from where it is, before it lies up for the day. */
+export function dwarfGone(b: Pick<Beast, 'ctx' | 'id' | 'H' | 'P' | 'visit'>): boolean {
+  const { ctx, visit } = b;
+  if (visit.marked === undefined || stillHere(ctx, visit.marked)) return false;
+  vanish(b, (visit.killed ?? 0) > 0 ? 'sated' : 'left');
+  return true;
+}
+
+/** Each hour, before dusk brings any back: one that is away for the day, and whose dwarf has died, does not come again. */
+export function markedAway(ctx: TickContext): void {
+  for (const { id, P, visit } of [...visits(ctx)]) {
+    const H = ctx.world.entities.get(id, C.Hostile);
+    if (visit.under !== undefined && H !== undefined) dwarfGone({ ctx, id, H, P, visit });
+  }
+}
+
 /**
  * It goes for its dwarf wherever it can come at them, unseen until it is `BEAST_SPRING_TILES` away. False while a
- * door stands between them. With that dwarf dead, by it or not, it is gone where it stands.
+ * door stands between them.
  */
 export function seek(b: Beast): boolean {
   const { ctx, id, H, P, visit, pos } = b;
   const dwarf = visit.marked ?? 0;
-  if (!stillHere(ctx, dwarf)) {
-    vanish(b, (visit.killed ?? 0) > 0 ? 'sated' : 'left');
-    return true;
-  }
   const combat = ctx.world.services.combat;
   const at = wayTo(ctx, id, pos, dwarf);
   if (at < 0) {
@@ -109,3 +124,27 @@ export function markedHour(state: BeastState | null, ctx: TickContext): void {
   }
 }
 
+
+/**
+ * `threats.markedOut()`: whether the dwarf a beast comes for is where it could come at them this moment, through no
+ * door: from where it is, from where it was at sunrise, or, while it is still to come, from its edge. Null with none.
+ */
+export function markedOut(state: BeastState | null, readers: ReaderSetLike, world: { readonly map: Map3D; readonly entities: EntityStore }): boolean | null {
+  const { map, entities } = world;
+  const tileOf = (id: EntityId): TileIndex => {
+    const p = entities.alive(id) ? entities.get(id, C.Position) : undefined;
+    return p === undefined ? -1 : map.index(p.x, p.y, p.z);
+  };
+  let from: TileIndex[] = [];
+  let dwarf = state?.coming?.marked;
+  if (dwarf !== undefined) from = findEdgeTiles(map, state?.coming?.edge ?? 'n', map.w + map.h);
+  for (const partyId of dwarf === undefined ? entities.with(C.Party) : []) {
+    const P = entities.get(partyId, C.Party);
+    if (P?.beast?.marked === undefined || P.state === 'gone' || P.state === 'retreat') continue;
+    dwarf = P.beast.marked;
+    from = [P.beast.under ?? tileOf(P.leaderId)];
+  }
+  const at = dwarf === undefined ? -1 : tileOf(dwarf);
+  if (at < 0 || !readers.has('pathing')) return null;
+  return from.some((t) => t >= 0 && classWalksTo(readers, 'large', t, at));
+}

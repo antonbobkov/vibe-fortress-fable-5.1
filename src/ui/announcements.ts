@@ -48,8 +48,8 @@ import { midwinterLacks, midwinterOf } from './panels/units-midwinter';
 import { habitParams } from './habits';
 import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
-import { beastGoneText, beastTookText } from './beast-lines';
-import { bringing, calmTail, civAdjective, faceWords, letsBeTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
+import { BEAST_PURPOSE, beastGoneText, beastName, beastTookText } from './beast-lines';
+import { bringing, calmTail, civAdjective, civWords, faceWords, beastTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { wreckSaid } from './wreck-lines';
 import { openHallSaid } from './open-hall';
 import type { OpenHall } from '@systems/threats';
@@ -221,11 +221,20 @@ const TUNNEL_UNPLACED: Readonly<Record<string, string>> = {
   'announce.engraving_defaced': 'announce.engraving_defaced_unplaced',
 };
 
+/** 08 § Vermin: what the hall's animals caught of one kind this season, and the kinds that did, by content id. */
+export interface VerminTaken {
+  readonly species: string;
+  readonly by: string[];
+  n: number;
+}
+
 export class AnnouncementLog {
   /** The fortress's engagement line while its blows keep coming (presentation state, not saved). */
   private engagement: Engagement | null = null;
   /** Fortress dwarves whose death line named the killer: their `KillRecorded` makes no line. */
   private readonly killsTold = new Set<number>();
+  /** One of a caravan's people whose death was told, by id, until its `KillRecorded` names it too. */
+  private readonly tradersFallen = new Map<number, string>();
   readonly lines: LogLine[] = [];
   private readonly specs = new Map<string, AnnouncementSpec[]>();
   private readonly seen = new Set<string>();
@@ -268,7 +277,7 @@ export class AnnouncementLog {
     /** The game's strings, which every line is worded from. */
     readonly strings: Strings,
     private readonly registry: Registry,
-    private readonly history: { workshopIdleNotes: number[]; miasmaAdvised?: boolean; waterFroze?: boolean; cropHarvested?: boolean } = { workshopIdleNotes: [] },
+    private readonly history: { workshopIdleNotes: number[]; miasmaAdvised?: boolean; waterFroze?: boolean; cropHarvested?: boolean; verminTaken?: VerminTaken[] } = { workshopIdleNotes: [] },
   ) {}
 
   /** Load the rows systems registered (`register.announcement`). */
@@ -315,7 +324,9 @@ export class AnnouncementLog {
       const creature = readers.entities.get(deadId, C.Creature);
       const rawName = typeof e['name'] === 'string' && e['name'].length > 0 ? e['name'] : creature?.name;
       const speciesIdx = typeof e['species'] === 'number' ? e['species'] : creature?.species;
-      const formatted = this.formatCreatureName(rawName, speciesIdx);
+      const trader = this.traderWords(e['faction'] ?? creature?.faction, speciesIdx, Array.isArray(e['wornItems']) ? e['wornItems'].length > 0 : readers.entities.has(deadId, C.Equipment));
+      if (trader !== null && event.type === 'CreatureDied') this.tradersFallen.set(deadId, trader);
+      const formatted = trader ?? this.formatCreatureName(rawName, speciesIdx);
       out['name'] = formatted;
       out['dwarf'] = formatted;
     }
@@ -398,7 +409,8 @@ export class AnnouncementLog {
       const who = readers.entities.get(Number(e['by'] ?? 0), C.Creature);
       out['by'] = capitalize(this.formatCreatureName(who?.name, who?.species));
     }
-    if (event.type === 'BeastFed') out['list'] = beastTookText(this.strings, this.registry, (e['took'] as readonly BeastTook[] | undefined) ?? []);
+    // An animal it took was told as it was taken.
+    if (event.type === 'BeastFed') out['list'] = beastTookText(this.strings, this.registry, ((e['took'] as readonly BeastTook[] | undefined) ?? []).filter((t) => t.what !== 'animal'));
     // 08 § Habits and § Vermin (T-1566): the kind as a plural, its voice, the place, and the thing.
     if (event.type === 'SentryCalled' || event.type === 'HeraldGathered' || event.type === 'HabitActed' || event.type === 'VerminSeen' || event.type === 'HerdMoved' || event.type === 'HerdPassage') {
       Object.assign(out, habitParams({ readers, registry: this.registry, strings: this.strings }, e));
@@ -627,8 +639,9 @@ export class AnnouncementLog {
     if (event.type === 'KillRecorded') {
       // The event carries the names taken when the victim died; the creatures may be gone by now.
       const named = (name: unknown, species: unknown): string => this.formatCreatureName(typeof name === 'string' ? name : undefined, typeof species === 'number' ? species : undefined);
-      out['killer'] = named(e['killerName'], e['killerSpecies']);
-      out['victim'] = named(e['victimName'], e['victimSpecies']);
+      out['killer'] = this.traderOf(readers, Number(killerId ?? 0)) ?? named(e['killerName'], e['killerSpecies']);
+      out['victim'] = this.tradersFallen.get(Number(e['victimId'] ?? 0)) ?? named(e['victimName'], e['victimSpecies']);
+      this.tradersFallen.delete(Number(e['victimId'] ?? 0));
       return out;
     }
     if ((event.type === 'CreatureDied' || event.type === 'RevenantFell') && typeof killerId === 'number' && killerId !== 0) {
@@ -686,8 +699,9 @@ export class AnnouncementLog {
     params['animal'] = own ? creature.name : capitalize(this.strings.get('ui.creature.the_species', { species: (row?.name ?? this.strings.get('ui.creature.unknown_animal')).toLowerCase() }));
     const pasture = typeof id === 'number' && readers.has('08') ? readers.of<AnimalsReader>('08').pastureOf(id) : 0;
     const feed = pasture === 0 ? null : pastureFeed(readers, pasture);
-    // A pasture with grass to spare is named, so the player can move the herd there.
-    const spare = sparePasture(readers, pasture);
+    // A pasture with grass to spare is named, so the player can move the herd there; not while a beast would take it (18).
+    const hunted = readers.has('18') && readers.of<ThreatsReader>('18').beastAfterHerd?.() === true;
+    const spare = hunted ? null : sparePasture(readers, pasture);
     if (spare !== null) {
       params['spare'] = zoneName({ readers, strings: this.strings }, spare.zoneId);
       params['grass'] = spare.grass;
@@ -703,7 +717,7 @@ export class AnnouncementLog {
   private creatureLabel(readers: ReaderSet, id: number, short: boolean): string {
     const creature = readers.entities.get(id, C.Creature);
     if (creature === undefined) return creatureWords(this.strings, this.registry, undefined, undefined);
-    const words = creatureWords(this.strings, this.registry, creature.name, creature.species);
+    const words = this.traderOf(readers, id) ?? creatureWords(this.strings, this.registry, creature.name, creature.species);
     return short && words === creature.name ? words.split(' ')[0] ?? words : words;
   }
 
@@ -782,6 +796,23 @@ export class AnnouncementLog {
     return this.strings.get('announce.midwinter.mourned', { names: listText(this.strings, names.length > told.length ? [...told, this.strings.get('announce.names_read.more', { n: names.length - told.length })] : told, 'and') });
   }
 
+  /**
+   * One of a caravan's people, which have no names: "a Mountainhome guard", "a Hillfolk merchant", so that a dwarf of
+   * theirs that falls is not taken for one of ours. Null for anybody else, and for their pack animals.
+   */
+  private traderWords(faction: unknown, species: unknown, armed: boolean): string | null {
+    const civ = typeof faction === 'string' && faction.startsWith('trader:') ? faction.slice('trader:'.length) : '';
+    const row = this.registry.table<{ id: string; merchantSpecies?: string }>('civilizations').byId(civ);
+    if (row === undefined || typeof species !== 'number' || this.registry.table<{ id: string }>('creatures').byIndex(species)?.id !== row.merchantSpecies) return null;
+    return withArticle(this.strings, this.strings.get(armed ? 'announce.trader.guard' : 'announce.trader.merchant', { civ: civWords(this.registry, civ) }));
+  }
+
+  /** The same for one on the map. */
+  private traderOf(readers: ReaderSet, id: EntityId): string | null {
+    const c = readers.entities.get(id, C.Creature);
+    return c === undefined ? null : this.traderWords(c.faction, c.species, readers.entities.has(id, C.Equipment));
+  }
+
   private formatCreatureName(name: string | undefined, speciesIndex: number | undefined): string {
     return creatureWords(this.strings, this.registry, name, speciesIndex);
   }
@@ -811,10 +842,57 @@ export class AnnouncementLog {
     return line.focus === done.focus ? done : { ...done, focus: line.focus };
   }
 
+  /** 08 § Vermin: whether a creature of a species is vermin, or hunts them (`ratter`), by its index. */
+  private isVermin(species: unknown, word: 'vermin' | 'ratter' = 'vermin'): boolean {
+    return typeof species === 'number' && this.registry.table<{ id: string; flags?: Readonly<Record<string, unknown>> }>('creatures').byIndex(species)?.flags?.[word] === true;
+  }
+
+  /**
+   * 08 § Vermin: a rat's coming, wounds and death make no line: the season's note tells of them, and what the
+   * animals of the hall caught is counted for its last day ({@link announceVerminTaken}).
+   */
+  private ofVermin(event: GameEvent, readers: ReaderSet): boolean {
+    const e = event as unknown as Record<string, unknown>;
+    const speciesOf = (id: unknown): number | undefined => (typeof id === 'number' ? readers.entities.get(id, C.Creature)?.species : undefined);
+    if (event.type === 'AttackResolved') {
+      const [struck, by] = [speciesOf(e['defenderId']), speciesOf(e['attackerId'])];
+      // What a cat struck and is gone already was a rat, or nothing anybody could name.
+      return this.isVermin(struck) || this.isVermin(by) || (struck === undefined && this.isVermin(by, 'ratter'));
+    }
+    if (event.type === 'CreatureDied' || event.type === 'LimbLost') return this.isVermin(e['species']);
+    if (event.type === 'KillRecorded') return this.isVermin(e['victimSpecies']);
+    if (event.type === 'AnimalSpawned') return this.isVermin(speciesOf(e['id']));
+    if (event.type !== 'VerminKilled') return false;
+    const by = typeof e['by'] === 'number' && readers.entities.has(e['by'], C.Tame) ? this.registry.table<{ id: string }>('creatures').byIndex(speciesOf(e['by']) ?? -1)?.id : undefined;
+    if (by === undefined) return true;
+    const taken = this.history.verminTaken ??= [];
+    const row = taken.find((t) => t.species === e['species']);
+    if (row === undefined) taken.push({ species: String(e['species']), by: [by], n: 1 });
+    else {
+      row.n += 1;
+      if (!row.by.includes(by)) row.by.push(by);
+    }
+    return true;
+  }
+
+  /** The season's last note of the vermin its animals took: "The cats and dogs took 26 rats this season."; none for a season without. */
+  private announceVerminTaken(tick: number): void {
+    const table = this.registry.table<NamedRow & { plural?: string }>('creatures');
+    for (const t of this.history.verminTaken ?? []) {
+      const who = listText(this.strings, t.by.map((id) => speciesPlural(table.byId(id))), 'and');
+      const what = t.n === 1 ? withArticle(this.strings, (table.byId(t.species)?.name ?? t.species).toLowerCase()) : `${t.n} ${speciesPlural(table.byId(t.species))}`;
+      const said = this.say('announce.vermin_taken', { who, what });
+      this.append('note', said.text, tick, undefined, undefined, said.key);
+    }
+    this.history.verminTaken = [];
+  }
+
   private announceLine(event: GameEvent, readers: ReaderSet, tick: number): Announced | null {
     const fields = event as unknown as Record<string, unknown>;
     // 16 § Kills and loot: a fortress dwarf's death line that named its killer is the kill's only line.
     if (event.type === 'KillRecorded' && typeof fields['victimId'] === 'number' && this.killsTold.delete(fields['victimId'])) return null;
+    if (this.ofVermin(event, readers)) return null;
+    if (event.type === 'SeasonChanged') this.announceVerminTaken(tick);
     if (event.type === 'AlertChanged') this.shutIn.reset();
     // 06 § Registrations: the spring line says the river runs again only after outdoor water froze or thawed.
     if (event.type === 'TileFrozen' || event.type === 'TileThawed') { this.history.waterFroze = true; return null; }
@@ -902,6 +980,9 @@ export class AnnouncementLog {
     if (event.type === 'CreatureDied' && !dwarfDeath && !petDeath && typeof fields['tile'] === 'number' && !discovered(readers, fields['tile'])) return null;
     // 25 § Summons, The risen: the end of a raised dwarf is `RisenFell`'s line, however it fell.
     if (event.type === 'CreatureDied' && isRisenDwarf(this.registry, fields)) return null;
+    // 18 § Great beasts: the statue is told by the end of its visit, and dust is none of it.
+    if (event.type === 'CreatureDied' && fields['cause'] === 'dawn' && String(fields['faction']) === `hostile:${BEAST_PURPOSE}`) return null;
+    if (event.type === 'BeastFed' && ((fields['took'] as readonly BeastTook[] | undefined) ?? []).every((t) => t.what === 'animal')) return null;
     // 18 § Mist nights: a kind of the dead who rise with a dawn line of its own is counted in it.
     if (event.type === 'CreatureDied' && fields['cause'] === 'dawn' && typeof fields['species'] === 'number') {
       const kind = this.registry.table<{ id: string }>('creatures').byIndex(fields['species'])?.id ?? '';
@@ -965,6 +1046,13 @@ export class AnnouncementLog {
     // 17 § Registrations: a death says how it came, by its cause ("Ketil Ironvein has bled to death.").
     // T-1364: a dwarf that bled to death unbandaged says why: no dressing, no medic, no way to it.
     if (event.type === 'CreatureDied' && key !== 'announce.summon_faded') key = this.deathKey(fields['cause'], params['killer'], dwarfDeath ? fields['untreated'] : undefined) ?? key;
+    // 18 § Great beasts: an animal a beast eats is told as it is taken: "The roc has taken a goat."
+    if (event.type === 'CreatureDied' && fields['cause'] === 'eaten' && typeof creatureId === 'number') {
+      key = 'announce.beast.fed';
+      params['species'] = beastName(this.registry, this.registry.table<{ id: string }>('creatures').byIndex(Number(fields['killerSpecies'] ?? -1))?.id ?? '');
+      params['list'] = String(params['name'] ?? '');
+      this.killsTold.add(creatureId);
+    }
     // A fortress dwarf killed by a creature: the death line names the killer and is a combat line too.
     const killTold = dwarfDeath && key === 'announce.died.killed_by' && typeof creatureId === 'number';
     if (killTold) this.killsTold.add(creatureId);
@@ -1014,7 +1102,7 @@ export class AnnouncementLog {
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     // 03 § Sealed vaults: a carving read names the artifact.
-    const tail = raidArrival(fields) ? letsBeTail(this.strings, this.registry, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.carvingTail(event) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type);
+    const tail = raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type);
     const text = tail === null ? said : `${said} ${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
@@ -1038,6 +1126,11 @@ export class AnnouncementLog {
     if (key === 'announce.immigrant_named' || key === 'announce.immigrants_named') done.line.named = immigrantIds(fields);
     if (dwarfDeath && typeof creatureId === 'number') this.rememberDeath(creatureId, done.line, key, params, tick);
     return done;
+  }
+
+  /** 18 § Great beasts: a beast's warning ends with where its answer stands; the black hound's says it itself. Null for any other line. */
+  private beastWarnedTail(fields: Record<string, unknown>): string | null {
+    return fields['type'] === 'ThreatWarning' && fields['kind'] === 'beast' && typeof fields['marked'] !== 'number' ? this.strings.get('announce.beast.answers') : null;
   }
 
   /** 03 § Sealed vaults, the artifact: "The carving names a weapon, lightly cut."; null for a vault that holds none. */
@@ -1160,6 +1253,7 @@ export class AnnouncementLog {
     const attacker = fields['attackerId'];
     const defender = fields['defenderId'];
     if (typeof attacker !== 'number' || typeof defender !== 'number') return null;
+    if (this.ofVermin(event, readers)) return null;
     const prior = this.engagement;
     const open = prior !== null && tick - prior.last <= LOG_ENGAGEMENT_TICKS && this.lines.includes(prior.line) ? prior : null;
     const side = (id: number): 'ours' | 'foe' | 'other' | null => {
@@ -2266,7 +2360,8 @@ export class AnnouncementLog {
   private toldThisSeason(key: string, text: string, tick: number): boolean {
     const words = text.length > 0 ? text.charAt(0).toUpperCase() + text.slice(1) : text;
     const season = Math.floor(dayIndexOf(tick) / DAYS_PER_SEASON);
-    return this.lines.some((line) => line.key === key && line.text === words && Math.floor(dayIndexOf(line.tick) / DAYS_PER_SEASON) === season);
+    // One of this same moment is counted into its line: "A fox has arrived. ×2".
+    return this.lines.some((line) => line.key === key && line.text === words && line.tick !== tick && Math.floor(dayIndexOf(line.tick) / DAYS_PER_SEASON) === season);
   }
 
   /** The condition a standing alert's line tells of: its key's naming placeholders as its text fills them ('' for the fortress's own). */

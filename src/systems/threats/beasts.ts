@@ -17,7 +17,7 @@ import { APPROACH_RADIUS, TERRITORY_RADIUS } from '@systems/animals/constants';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { chargeOf } from '@systems/combat/charge';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
-import { rangeOf } from '@systems/combat/threats';
+import { rangeOf, strikeTile } from '@systems/combat/threats';
 import { moverOf } from '@systems/dwarves/shut-away';
 import { killCreature } from '@systems/health/tick';
 import { neverSold } from '@systems/trade/goods';
@@ -26,7 +26,7 @@ import { chebyshevDist, findCombatTarget, fortressTargets, hearthGoalTarget, isA
 import { burnIt, findBurn, flies, flyHome, goTo, hanging, hunted, landingTile, perchTile, skyGround } from './beast-air';
 import { BEAST_AIMS, beastSated, inOpen, note, standFor, type Beast, type BeastAim } from './beast-aims';
 import { chill, thaw, waterside } from './beast-cold';
-import { lookedAt, markDwarf, MARKED, seek, stillHere } from './beast-marked';
+import { dwarfGone, lookedAt, markDwarf, MARKED, seek, stillHere } from './beast-marked';
 import { byNight, hides, turnIn, turningTick } from './beast-nights';
 import { smoulder, sow } from './beast-root';
 import { breakWork, findWork } from './beast-works';
@@ -300,6 +300,7 @@ export function beastThink(id: EntityId, H: Hostile, P: Party, pos: TileIndex, c
 /** The night of one that wants a dwarf: that dwarf, then whoever struck it, then the wait at the door nearest its dwarf. */
 function huntMarked(b: Beast, targets: readonly FortressTarget[]): void {
   const { ctx, id, H, P, visit, pos } = b;
+  if (dwarfGone(b)) return;
   lookedAt(b, targets);
   if ((ctx.world.services.combat?.targetOf(id) ?? 0) === 0 && turnIn(b)) return;
   if (seek(b) || (visit.engaged !== undefined && fight(b, targets))) return;
@@ -533,11 +534,11 @@ const TEMPER_RADIUS: Readonly<Record<string, number>> = { territorial: TERRITORY
  */
 function quarrel(b: Beast, temper: string, targets: readonly FortressTarget[]): boolean {
   const { ctx, id, H, P, visit, pos } = b;
+  const { entities, map } = ctx.world;
   // A charge needs room: one that has it minds a wider ground (08 § Habits, `charge`).
-  const radius = temper === 'territorial' && chargeOf(ctx.registry, ctx.world.entities.get(id, C.Creature)?.species ?? -1) !== undefined ? BEAST_CHARGE_GROUND : TEMPER_RADIUS[temper] ?? 0;
+  const radius = temper === 'territorial' && chargeOf(ctx.registry, entities.get(id, C.Creature)?.species ?? -1) !== undefined ? BEAST_CHARGE_GROUND : TEMPER_RADIUS[temper] ?? 0;
   if (radius === 0) return false;
   const combat = ctx.world.services.combat;
-  const { map } = ctx.world;
   const air = flies(ctx, id);
   const held = combat?.targetOf(id) ?? 0;
   let target: FortressTarget | null = null;
@@ -548,7 +549,7 @@ function quarrel(b: Beast, temper: string, targets: readonly FortressTarget[]): 
     if (!t.dwarf && !t.guard) continue;
     // One that flies comes down to whoever goes for it under arms: a squad need not climb to its perch.
     if (!inOpen(ctx, t.tile) || far >= least || far > (t.id === held || (air && hunted(ctx, id, t.id)) ? PERCEPTION_RADIUS : radius)) continue;
-    if (!ctx.readers.pathing.reachable(pos, t.tile, moverOf(ctx, id).cls) || !ctx.readers.pathing.lineOfSight(pos, t.tile)) continue;
+    if (strikeTile(ctx.readers, entities, id, pos, t.tile) < 0 || !ctx.readers.pathing.lineOfSight(pos, t.tile)) continue;
     target = t;
     least = far;
   }

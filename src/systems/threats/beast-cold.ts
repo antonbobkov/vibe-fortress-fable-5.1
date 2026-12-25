@@ -12,7 +12,7 @@ import type { MaterialsReader } from '@systems/materials';
 import { chebyshevDist, hearthGoalTarget, type FortressTarget } from './ai';
 import { inOpen, round, type Beast } from './beast-aims';
 import type { BuildingsReader } from '@systems/buildings/reader';
-import { BEAST_CHILL_MOVES, BEAST_CHILL_RADIUS, BEAST_COLD_C, BEAST_COLD_NUMB, BEAST_COLD_SLOW, BEAST_COLD_TICKS } from './constants';
+import { BEAST_CHILL_MOVES, BEAST_CHILL_RADIUS, BEAST_COLD_C, BEAST_COLD_NUMB, BEAST_COLD_SLOW, BEAST_COLD_TICKS, BEAST_WATER_REACH } from './constants';
 
 /** One tick of its cold: 05 hears where it is now, and whoever of the fortress stands near it at `BEAST_COLD_C` or below is slowed. A roof or a fire keeps a tile warmer than that. */
 export function chill(b: Beast, targets: readonly FortressTarget[]): void {
@@ -39,30 +39,57 @@ export function thaw(ctx: TickContext, id: EntityId, visit: BeastVisit): void {
   ctx.emit({ type: 'ColdMoved', id, tile: -1, radius: 0 });
 }
 
-/** The tile of its ground beside the water nearest the hearth, where it lies; -1 with no water it can come to. */
+/**
+ * Where it lies, chosen once a visit, since its own cold freezes the water: beside the open water the hall uses (a
+ * working well or a fishing zone, under the open sky), the nearest to the hearth, else beside the open water nearest
+ * the hearth within `BEAST_WATER_REACH` of it; -1 with none, or with all of it ice already.
+ */
 export function waterside(b: Beast, ground: ReadonlySet<TileIndex>): TileIndex {
-  const { ctx } = b;
+  const { ctx, visit } = b;
+  if (visit.lair !== undefined && (visit.lair < 0 || ground.has(visit.lair))) return visit.lair;
+  visit.lair = openWater(ctx, b.pos, ground);
+  return visit.lair;
+}
+
+function openWater(ctx: TickContext, from: TileIndex, ground: ReadonlySet<TileIndex>): TileIndex {
   if (!ctx.readers.has('04')) return -1;
   const { map } = ctx.world;
   const fluids = ctx.readers.of<FluidsReader>('04');
-  const hearth = hearthGoalTarget(b.pos, ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null, ctx);
-  let best = -1;
-  let least = Infinity;
-  for (const t of ground) {
-    const far = chebyshevDist(t, hearth, map);
-    if (far > least || (far === least && t > best)) continue;
-    let wet = false;
+  const buildings = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null;
+  const hearth = hearthGoalTarget(from, buildings, ctx);
+  const nearest = (tiles: Iterable<TileIndex>, reach: number, fits: (t: TileIndex) => boolean): TileIndex => {
+    let best = -1;
+    let least = reach;
+    for (const t of tiles) {
+      const far = chebyshevDist(t, hearth, map);
+      if (far > least || (far === least && best >= 0 && t > best) || !ground.has(t) || !fits(t)) continue;
+      best = t;
+      least = far;
+    }
+    return best;
+  };
+  const wet = (t: TileIndex): boolean => {
     for (const n of round(ctx, t)) {
       const below = map.offset(n, 0, 0, -1);
-      if (n !== t && (water(fluids, n) || (below >= 0 && inOpen(ctx, below) && water(fluids, below)))) { wet = true; break; }
+      if (n !== t && (open(ctx, fluids, n) || (below >= 0 && open(ctx, fluids, below)))) return true;
     }
-    if (!wet) continue;
-    best = t;
-    least = far;
-  }
-  return best;
+    return false;
+  };
+  const wells = (buildings?.wells() ?? []).filter((id) => buildings?.wellWorking(id) === true).map((id) => buildings?.get(id)?.origin ?? -1).filter((t) => inOpen(ctx, t) && !iced(ctx, fluids, t));
+  const beside = new Set(wells.flatMap((t) => [...round(ctx, t)].filter((n) => n !== t)));
+  const banks = (buildings?.zonesOfType('fishing') ?? []).flatMap((id) => [...buildings?.zone(id)?.tiles ?? []]);
+  const used = nearest([...beside, ...banks], Infinity, (t) => beside.has(t) || wet(t));
+  return used >= 0 ? used : nearest(ground, BEAST_WATER_REACH, wet);
 }
 
-function water(fluids: FluidsReader, tile: TileIndex): boolean {
-  return fluids.levelAt(tile) > 0 && fluids.typeAt(tile) === 'water';
+/** Water under the open sky that is not ice. */
+function open(ctx: TickContext, fluids: FluidsReader, tile: TileIndex): boolean {
+  return fluids.levelAt(tile) > 0 && fluids.typeAt(tile) === 'water' && !fluids.isFrozen(tile) && inOpen(ctx, tile);
+}
+
+/** Whether the first water under a well is ice. */
+function iced(ctx: TickContext, fluids: FluidsReader, well: TileIndex): boolean {
+  const { map } = ctx.world;
+  for (let t = map.offset(well, 0, 0, -1); t >= 0; t = map.offset(t, 0, 0, -1)) if (fluids.levelAt(t) > 0) return fluids.isFrozen(t);
+  return false;
 }
