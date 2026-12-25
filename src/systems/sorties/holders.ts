@@ -5,7 +5,7 @@ import { hash, hash64 } from '@core/noise';
 import type { Registry } from '@core/registry';
 import { RngStream } from '@core/rng';
 import { regionFauna, type RegionRecord, type WorldMap } from '@systems/worldgen';
-import { CAVE_BEAST_SIZE, CAVE_CRAWLER_DEEPNESS, CAVE_CRAWLER_WEIGHT, CAVE_SPIDER_GRAIN } from './constants';
+import { CAVE_BEAST_LEAST, CAVE_BEAST_SIZE, CAVE_CRAWLER_DEEPNESS, CAVE_CRAWLER_WEIGHT, CAVE_SPIDER_GRAIN } from './constants';
 import { HOME_CAVE, settledBy, type Place } from './places';
 import { placeKind, type HolderRow, type StrengthRow } from './tables';
 
@@ -104,6 +104,7 @@ function holds(row: HolderRow, place: HeldPlace, strength: number, region: Pick<
 function caveHolders(place: HeldPlace, strength: number, registry: Registry): readonly Holders[] {
   const species = place.beast ?? CRAWLER;
   const size = registry.table<CreatureRow>('creatures').byId(species)?.size ?? CAVE_BEAST_SIZE;
-  const pack = { species, n: Math.max(1, Math.floor(strength / Math.ceil(size / CAVE_BEAST_SIZE))) };
+  const each = Math.max(size, CAVE_BEAST_LEAST);
+  const pack = { species, n: Math.max(1, Math.floor((strength * CAVE_BEAST_SIZE + (each >> 1)) / each)) };
   return species === CRAWLER && place.grain >= CAVE_SPIDER_GRAIN ? [pack, { species: SPIDER, n: 1 }] : [pack];
 }

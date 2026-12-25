@@ -176,7 +176,9 @@ export function caveGround(ground: { readonly seed: string; readonly rock?: stri
   const lairs = den.tiles.filter((t) => apart(t, den) <= 3 && map.kind[tile(t)] === TileKind.Floor);
   const heap = den.tiles.slice().sort((a, b) => apart(b, fore) - apart(a, fore) || a.y - b.y || a.x - b.x).filter((t) => apart(t, den) >= 2 && apart(t, den) <= 4).slice(0, 5);
   const posts: Spot[] = [];
-  for (let k = 0; k < lairs.length; k += 1) posts.push(lairs[(k * 7 + (lairs.length >> 1)) % lairs.length] as Spot);
+  // Spread over them, the middle first: a step that has no factor of their number comes to each once.
+  const stride = [7, 11, 13, 1].find((n) => n === 1 || lairs.length % n !== 0) as number;
+  for (let k = 0; k < lairs.length; k += 1) posts.push(lairs[(k * stride + (lairs.length >> 1)) % lairs.length] as Spot);
 
   // The holders' door: the first of the way to them from which one of them is within a stone's throw.
   const path = denOther ? far : inner;
@@ -187,9 +189,11 @@ export function caveGround(ground: { readonly seed: string; readonly rock?: stri
   if (ground.volcano === true) {
     const low = hollow(rng, { x: deep.x, y: deep.y }, 6, 4);
     for (const t of low.tiles) set(t.x, t.y, LOW, TileKind.Floor, DARK);
-    const openAbove = new Set(deep.tiles.map((t) => key(t.x, t.y)));
-    const way = low.tiles.filter((t) => openAbove.has(key(t.x, t.y)) && !heap.some((h) => apart(h, t) < 1))
-      .sort((a, b) => hand * (a.x - b.x) || a.y - b.y).find((t) => apart(t, deep) >= 2) ?? (low.tiles[0] as Spot);
+    // The way down leans on the low chamber's wall, with the chamber's own floor over that wall.
+    const leans = (t: Spot): boolean => ([[0, -1], [1, 0], [0, 1], [-1, 0]] as const).some(([dx, dy]) =>
+      map.kind[map.index(t.x + dx, t.y + dy, LOW)] === TileKind.Wall && map.kind[map.index(t.x + dx, t.y + dy, MIDDLE)] === TileKind.Floor);
+    const down = low.tiles.filter((t) => leans(t) && !heap.some((h) => apart(h, t) < 1) && !posts.slice(0, 9).some((l) => apart(l, t) < 1)).sort((a, b) => hand * (a.x - b.x) || a.y - b.y);
+    const way = down[0] ?? (low.tiles[0] as Spot);
     set(way.x, way.y, LOW, TileKind.Ramp, DARK);
     set(way.x, way.y, MIDDLE, TileKind.Open, DARK);
     const magma = low.tiles.filter((t) => apart(t, way) >= 6);
@@ -203,9 +207,10 @@ export function caveGround(ground: { readonly seed: string; readonly rock?: stri
   }
 
   // What the rock bears shows in the walls of the deepest chamber.
+  const middle = (t: Spot): boolean => map.kind[tile(t)] === TileKind.Floor;
   const beside: { readonly wall: TileIndex; readonly stand: TileIndex }[] = [];
   for (const t of deep.tiles) {
-    if (map.kind[tile(t)] !== TileKind.Floor) continue;
+    if (!middle(t)) continue;
     const wall = ([[0, -1], [1, 0], [-1, 0], [0, 1]] as const).map(([dx, dy]) => map.index(t.x + dx, t.y + dy, MIDDLE)).find((i) => map.kind[i] === TileKind.Wall);
     if (wall !== undefined && !beside.some((b) => b.wall === wall)) beside.push({ wall, stand: tile(t) });
   }

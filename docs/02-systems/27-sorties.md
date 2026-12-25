@@ -159,6 +159,19 @@ A thing of the hall's is therefore always one of four: with its bearer, at the d
 
 A fight is a second world, and only `src/app` puts systems together. The system hands who stepped off to its `SortiePort` (`src/systems/sorties/port.ts`), gets the fight's record, and keeps it. `src/app/sortie-port.ts` is the port, and `sortieRecord` in `src/app/sortie-record.ts` makes the record of the real fight and of the trials alike. A save keeps the record. After a load the fight is worked out again from its start, to the same end.
 
+### The reckoning
+
+While the player makes up an order, the fight it would come to is fought beforehand on other seeds, and the send screen counts how those trials ended. A trial is the rule of the real fight, from the same record: the party as it stands, the orders as set, the place as the hall knows it. Only its seed is its own: the real fight's is `<world seed>|sortie.fight|<place>|<visit>`, a trial's `<world seed>|sortie.trial|<place>|<visit>|<k>`. So the reckoning is as true as the rules are, and it never tells how this fight will go.
+
+- **How many.** After `TRIAL_FIGHTS` the odds are worth reading, and until then the screen says that it is trying. The trials go on to `TRIAL_FIGHTS_MOST` while the screen stays on the order: twelve cannot tell a safe raid from one that is lost one time in fifteen.
+- **What it knows.** Of a place that scouts have just looked over, who holds it and all its goods. Of any other, only what the hall was told: each trial draws who holds it from all that a place of that kind may be and that fits the words ("a band of wolves"), each grain as likely as another, and only the goods the hall has heard of lie there. The screen then says "about", and names what may come home without a count.
+- **What it says.** How many were won (a sneak that slipped out with a load, and a place found empty, count as won), turned back and lost. How many were struck down, the usual count and the most in any trial. What came home in at least half of them. And whatever the trials say, the worst case: how many dwarves and animals go, what they wear and carry is worth, and how many grown dwarves stay.
+- **What it cannot tell, it says too.** With no trial lost: "None was lost. A chance under one in 16 may not show." A greater chance than that would have shown a loss 19 times in 20 (`lossAtMost`; one in 4 after twelve trials). A clean count is never shown without it, and never as a certainty; nor does it say that one in 16 *is* lost, which of a safe raid is as untrue.
+- **Asked twice.** When one trial in `ODDS_ASKED_ONE_IN` or more was lost, the odds are asked once more before the party goes.
+- **What it never says.** Who falls, where a thing lies, or anything of a place the hall has not been told.
+
+It is the screen's alone: in no save and no command, and it draws on no stream of the hall. An order must stand still for `TRIAL_PAUSE_MS` before its trials start; another order drops them, and one looked at before is as it was left until the screen closes. The trials run on threads of their own ([architecture](../01-architecture/architecture-overview.md) § Extension points).
+
 ## State
 
 ```ts
@@ -211,6 +224,7 @@ The `interface:check` script compares this section with the code.
 - `sorties.current()` — the raid that is not over, as the hall knows it; `sorties.sent()` — every one, the oldest first; `sorties.awayAt(id)` — where one who is off the map is, and until when
 - `sorties.marchTile(id)` — where one of a raid that is on the map is called to, or -1; 10 and 08 walk it there
 - `sorties.strength(key)` — its strength now; `sorties.holders(key)` — who holds it now, by species
+- `sorties.guesses(key)` — who may hold a place by all the hall has been told, each as likely as the next, for the trial fights
 
 Besides the reader, `@systems/sorties` exports the plain functions these are made of: `placesInReach`, `drawnPlaces`, `placeStrength`, `foundStrength`, `placeHolders`, `placeTier`, `caveBeast` and `drawHolds`. The system's method `learn`, of a place, a state and who told of it, is the one way a hall learns of a place.
 
@@ -268,6 +282,17 @@ They are in `src/systems/sorties/constants.ts`.
 | `ROAD_INFECTION_ROLLS` | 5 | rolls | |
 | `EMPTY_FOR_GOOD` | 10000 | years | |
 | `TALES_KEPT` | 12 | raids | |
+
+Those of the reckoning are the app's and the core's (`src/core/reckoning.ts`, `src/app/trial-runner.ts`, `src/app/fight-runner.ts`):
+
+| Constant | Value | Unit | Note |
+|---|---|---|---|
+| `TRIAL_FIGHTS` | 12 | fights | the odds are shown from here on |
+| `TRIAL_FIGHTS_MOST` | 48 | fights | |
+| `ODDS_ASKED_ONE_IN` | 3 | one trial in | |
+| `TRIAL_PAUSE_MS` | 250 | ms | |
+| `FIGHT_SEATS_MAX` | 2 | threads | a third gains nothing on four cores |
+| `FIGHT_FRAME_MS` | 8 | ms a frame | where there are no threads |
 
 ## Acceptance
 

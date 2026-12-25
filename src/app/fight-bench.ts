@@ -66,7 +66,7 @@ export class FightBench {
       const order = this.queue.shift();
       if (order === undefined) return;
       const input = this.records.get(order.record);
-      if (input === undefined) { this.answer({ type: 'failed', job: order.job, why: 'its record was never sent' }); return; }
+      if (input === undefined) { this.answer({ type: 'failed', job: order.job, why: 'no_record' }); return; }
       this.current = { job: order.job, pocket: null, input: order.patch === null ? input : { ...input, ...order.patch }, ms: 0 };
     }
     const at = this.current;
