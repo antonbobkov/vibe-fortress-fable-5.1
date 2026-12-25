@@ -172,7 +172,7 @@ export class FarMapScreen implements Screen {
     separator(s, col, row, cols);
     wrapLabel(s, col, row + 1, strings.get('ui.far_map.reach', { days: SORTIE_REACH * SORTIE_DAYS_PER_COST }), { fg: t.dim, width: cols, keys: false });
     const keys: readonly (readonly [string, () => void])[] = [
-      ...(place === undefined || this.host.send === undefined ? [] : [['ui.far_map.key.send', () => this.send(false)], ['ui.far_map.key.scouts', () => this.send(true)]] as const),
+      ...(place === undefined || this.host.send === undefined ? [] : [...(place.known === 'rumoured' ? [] : [['ui.far_map.key.send', () => this.send(false)] as const]), ['ui.far_map.key.scouts', () => this.send(true)]] as const),
       ...(place === undefined ? [] : [['ui.far_map.key.next', () => this.move(1)]] as const),
       ['ui.far_map.key.back', () => this.host.back()],
     ];
