@@ -174,6 +174,7 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | The barrels ran dry | A midwinter feast called with too little ale or too few good meals is worse than none, and calling it off costs nothing until the evening | 10 § The midwinter feast | The `midwinter_poor` row |
 | The morning after | A feast with drink enough leaves every adult tipsy till noon, the soldiers off duty too: a raid at dawn meets a slow hall | 10 § The midwinter feast | `FEAST_TIPSY_TICKS` to 0 |
 | As good as last winter's | Two great feasts running: the second is only a good evening, and nobody comes to join for it. Every other winter is the cheap way | 10 § The midwinter feast | The `again` test in `midwinter.ts` |
+| The sneak in mail | A party told to go in quietly may go in iron, and the cave hears it at the door: the first wolf that wakes wakes them all, and everybody drops the bones he was carrying | 27 § The fight, *Sleepers*, *A sneak* | `LOUD_METAL` to `LOUD_SOFT` in 27's `fight.ts` |
 
 ## Candidates, not yet planned
 

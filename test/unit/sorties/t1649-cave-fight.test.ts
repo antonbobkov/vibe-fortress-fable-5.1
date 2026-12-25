@@ -13,11 +13,11 @@ import { serializeJson } from '@core/serialize';
 import { weightUnits } from '@systems/items/value';
 import { CARRY_DWARF, caveHolders, hourOfFight } from '@systems/sorties/fight';
 import { caveGround } from '@systems/sorties/ground-cave';
-import { raidOn, raidParty } from '../../scenarios/raid-caves';
+import { sortieOn, sortieParty } from '../../scenarios/sortie-caves';
 
 const registry = contentRegistry();
-const leather4 = raidParty({ size: 4, skill: 'green', armour: 'leather' });
-const iron7 = raidParty({ size: 7, skill: 'trained', armour: 'iron', hands: ['medic', 'miner'], mules: 1 });
+const leather4 = sortieParty({ size: 4, skill: 'green', armour: 'leather' });
+const iron7 = sortieParty({ size: 7, skill: 'trained', armour: 'iron', hands: ['medic', 'miner'], mules: 1 });
 const count = (r: PocketResult, good: string, material?: string): number => r.takings.filter((t) => t.good === good && (material === undefined || t.material === material)).reduce((sum, t) => sum + t.count, 0);
 const kinds = (r: PocketResult): string[] => r.moments.map((m) => m.kind);
 
@@ -47,7 +47,7 @@ describe('T-1649 the cave', () => {
 });
 
 describe('T-1649 storm and sneak', () => {
-  const sneaks = Array.from({ length: 10 }, (_, n) => new Pocket(raidOn(leather4, { beast: 'cave_crawler', strength: 4 }, n, { way: 'sneak', first: ['horn'], turnBack: 2 })).seal());
+  const sneaks = Array.from({ length: 10 }, (_, n) => new Pocket(sortieOn(leather4, { beast: 'cave_crawler', strength: 4 }, n, { way: 'sneak', first: ['horn'], turnBack: 2 })).seal());
 
   it('a sneak nobody hears leaves with a load each, what it was sent for first, and no blow is struck', () => {
     const unheard = sneaks.filter((r) => !r.seen);
@@ -78,7 +78,7 @@ describe('T-1649 turning back', () => {
     let stayed = 0;
     let carried = 0;
     for (let n = 0; n < 5; n += 1) {
-      const input = raidOn(leather4, { beast: 'cave_crawler', strength: 8 }, n);
+      const input = sortieOn(leather4, { beast: 'cave_crawler', strength: 8 }, n);
       const r = new Pocket({ ...input, turnBack: 1 }).seal();
       expect(r.outcome).toBe('turned_back');
       for (const f of r.fates) expect(f.why !== undefined, `${n}: ${f.id}`).toBe(f.end === 'left');
@@ -103,7 +103,7 @@ describe('T-1649 what is taken', () => {
   };
 
   it('is what the order names first, what fits, and with a miner what the rock still holds', () => {
-    const input = raidOn(iron7, { beast: 'wolf', strength: 3 }, 0, { first: ['raw_stone'] });
+    const input = sortieOn(iron7, { beast: 'wolf', strength: 3 }, 0, { first: ['raw_stone'] });
     const r = new Pocket(input).seal();
     expect(r.outcome).toBe('won');
     accounted(input, r);
@@ -122,7 +122,7 @@ describe('T-1649 what is taken', () => {
   });
 
   it('brings ember newts home alive, one to a cage', () => {
-    const input = raidOn(iron7, { beast: 'bear', strength: 3, volcano: true, goods: [{ what: 'animal', good: 'ember_newt', count: 3, on: 'pool' }] }, 0, { cages: 2 });
+    const input = sortieOn(iron7, { beast: 'bear', strength: 3, volcano: true, goods: [{ what: 'animal', good: 'ember_newt', count: 3, on: 'pool' }] }, 0, { cages: 2 });
     const r = new Pocket(input).seal();
     expect(r.takings).toEqual([{ what: 'animal', good: 'ember_newt', count: 2 }]);
     expect(r.remains[0]?.count).toBe(1);
@@ -131,14 +131,14 @@ describe('T-1649 what is taken', () => {
   });
 
   it('is the same to the last count from the saved record', () => {
-    const input = raidOn(iron7, { beast: 'cave_crawler', strength: 7, spider: true }, 1, { way: 'sneak', turnBack: 3 });
+    const input = sortieOn(iron7, { beast: 'cave_crawler', strength: 7, spider: true }, 1, { way: 'sneak', turnBack: 3 });
     const again = new Pocket(JSON.parse(serializeJson(input)) as PocketInput);
     while (!again.runTo(again.ticks + 11));
     expect(again.result()).toEqual(new Pocket(input).seal());
   });
 
   it('is nothing where nobody and nothing is', () => {
-    const r = new Pocket({ ...raidOn(leather4, { beast: 'wolf', strength: 3, goods: [] }, 0), holders: [] }).seal();
+    const r = new Pocket({ ...sortieOn(leather4, { beast: 'wolf', strength: 3, goods: [] }, 0), holders: [] }).seal();
     expect([r.outcome, r.home.length, r.takings]).toEqual(['empty', 4, []]);
   });
 });

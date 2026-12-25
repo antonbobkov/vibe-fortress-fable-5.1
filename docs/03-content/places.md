@@ -95,6 +95,8 @@ The seven small maps, each `POCKET_W` × `POCKET_H` and `POCKET_LEVELS` deep. `s
 | `lair` | heap, beast |
 | `steading` | store, pens |
 
+The cave is drawn from the place's seed ([27](../02-systems/27-sorties.md) § The fight, *The cave*; `src/systems/sorties/ground-cave.ts`): `heap` is behind the holders, `rock` along the walls of the deepest chamber, `pool` by the magma under a volcano, `beast` wherever a holder falls.
+
 ## What they hold
 
 One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `material` are ids, or a kind of good a later wave makes by a rule of its own: `products` (what butchering the beasts gives, less the meat), `arms` (what the fallen wore), `captive`, `stolen` (caravan goods worth that many ☼), `wand` (a hexer's), `artifact`, `grave` (03's grave goods, [03](../02-systems/03-terrain-and-mining.md) § Barrows), `trophy` (a great beast's), `took` (what the beast took from this hall), `caravan` (rows of that people's caravan list). Two materials or more: one of them, each as likely. `gem of the rock` and `flux of the rock` are the gems and the flux stones that the layers of the region's geology bear; where they bear none the row holds nothing.
