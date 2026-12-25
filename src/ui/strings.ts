@@ -1283,7 +1283,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.sorties.good.wand': 'a wand',
   'ui.sorties.good.artifact': 'something with a name',
   'ui.sorties.good.grave': 'what lies with its dead',
-  'ui.sorties.good.trophy': 'the beast itself',
+  'ui.sorties.good.trophy': 'a trophy',
   'ui.sorties.good.took': 'what it has carried off',
   'ui.sorties.good.called': '{good} called {name}',
   // The tale of a raid (27 § The tale; ui-screens/menus-and-world.md § A tale).

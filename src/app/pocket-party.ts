@@ -301,8 +301,10 @@ export class PartyConduct {
         const far = this.apart(at, this.at(dwarf));
         if (map.zOf(this.at(dwarf)) !== map.zOf(at) || far > reach) continue;
         const holder = this.host.holderOf(id);
-        const ears = holder?.kind === 'beast' && holder.great === true ? LAIR_EARS : 1;
-        const loudness = loud ? LOUD_FIGHT : ears * (this.wearsMetal(dwarf) ? LOUD_METAL : LOUD_SOFT);
+        const great = holder?.kind === 'beast' && holder.great === true;
+        // Gold clinks: whoever carries of the heap is as loud as one in mail.
+        const clinks = this.wearsMetal(dwarf) || (great && this.load(dwarf) > 0);
+        const loudness = loud ? LOUD_FIGHT : (great ? LAIR_EARS : 1) * (clinks ? LOUD_METAL : LOUD_SOFT);
         if (!this.rng.chance(Math.floor((loudness * (reach + 1 - Math.max(1, far))) / reach))) continue;
         this.wake(id, dwarf, loud ? 'noise' : this.wearsMetal(dwarf) ? 'mail' : 'step');
         break;
