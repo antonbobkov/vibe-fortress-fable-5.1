@@ -218,7 +218,7 @@ export class PartyConduct {
         if (map.zOf(this.at(dwarf)) !== map.zOf(at) || far > reach) continue;
         const loudness = loud ? LOUD_FIGHT : this.wearsMetal(dwarf) ? LOUD_METAL : LOUD_SOFT;
         if (!this.rng.chance(Math.floor((loudness * (reach + 1 - Math.max(1, far))) / reach))) continue;
-        this.wake(id, dwarf);
+        this.wake(id, dwarf, loud ? 'noise' : this.wearsMetal(dwarf) ? 'mail' : 'step');
         break;
       }
     }
@@ -232,8 +232,8 @@ export class PartyConduct {
     return [kit.shield, ...Object.values(kit.armor)].some((it) => it !== 0 && materials.byIndex(world.entities.get(it, C.Item)?.material ?? 0)?.class === 'metal');
   }
 
-  /** A holder is up, by whom it heard or who struck it. In a sneak they are found out by it. */
-  wake(id: EntityId, by: EntityId): void {
+  /** A holder is up, by whom it heard and `how`, or the one nearest to it. In a sneak they are found out by it. */
+  wake(id: EntityId, by: EntityId, how?: PocketMoment['how']): void {
     if (!this.asleep.delete(id)) return;
     const h = this.hostile(id);
     if (h !== undefined) {
@@ -241,7 +241,7 @@ export class PartyConduct {
       delete h.quiet;
     }
     const what = this.speciesOf(id);
-    if (!this.wokeTold) this.host.note('woke', { who: id, by, what });
+    if (!this.wokeTold) this.host.note('woke', { who: id, by, what, ...(how === undefined ? {} : { how }) });
     this.wokeTold = true;
     if (!this.seen) this.foundOut(by);
     if (this.asleep.size === 0 && !this.upTold && this.host.holders.length > 1) {

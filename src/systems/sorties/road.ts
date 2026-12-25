@@ -43,6 +43,8 @@ export interface RoadHost {
   /** The scouts' report. */
   scouted(place: HeardPlace, ctx: TickContext): void;
   readonly rng: RngStream;
+  /** The hall is told of it: the tale is written, and the fight put by. */
+  tell(s: Sortie, ctx: TickContext): void;
 }
 
 const EDGES: readonly Edge[] = ['n', 'e', 's', 'w'];
@@ -345,7 +347,7 @@ export class Road {
       place.scouted = ctx.tick;
     }
     s.told = { outcome, tick: ctx.tick, home, dead: fallen, beasts: [...s.beasts] };
-    this.closed(s);
+    this.host.tell(s, ctx);
     s.state = 'returning';
     s.since = ctx.tick;
     this.callTo(s, depot, [...walking, ...s.beasts], ctx);
@@ -356,10 +358,10 @@ export class Road {
   private lost(s: Sortie, ctx: TickContext): void {
     const fallen = fallenOf(s.result);
     const gate = this.arrival(s, ctx);
+    s.told = { outcome: 'lost', tick: ctx.tick, home: [], dead: fallen, beasts: s.stray === undefined ? [] : [s.stray] };
     this.settleThings(s, [], false, gate, ctx);
     this.leaveThere([...fallen, ...s.beasts.filter((id) => id !== s.stray)], gate, ctx);
-    s.told = { outcome: 'lost', tick: ctx.tick, home: [], dead: fallen, beasts: s.stray === undefined ? [] : [s.stray] };
-    this.closed(s);
+    this.host.tell(s, ctx);
     s.state = 'lost';
     ctx.emit({ type: 'SortieLost', sortieId: s.id, place: s.order.place, dead: fallen });
   }
@@ -369,11 +371,6 @@ export class Road {
     s.stray = id;
     stepOn(ctx, id, this.arrival(s, ctx));
     ctx.emit({ type: 'StrayCameHome', sortieId: s.id, place: s.order.place, animalId: id });
-  }
-
-  /** The hall knows now: what came home is in the hall, and the record keeps the fight and its end. */
-  private closed(s: Sortie): void {
-    if (s.result !== undefined) s.result = { ...s.result, back: [] };
   }
 
   /**

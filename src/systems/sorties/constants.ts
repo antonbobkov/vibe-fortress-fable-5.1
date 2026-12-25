@@ -63,5 +63,6 @@ export const LOST_DAYS = 10;
 export const ROAD_INFECTION_ROLLS = 5;
 /** Years a place stands empty that nobody takes again. */
 export const EMPTY_FOR_GOOD = 10_000;
-/** The last so many raids are kept with all that their fights can be fought again from. */
+/** The last so many raids are kept with all that their fights can be watched from, and besides them the ones the player keeps, at most so many. */
 export const TALES_KEPT = 12;
+export const TALES_PINNED_MOST = 24;

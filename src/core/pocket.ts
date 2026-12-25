@@ -125,18 +125,20 @@ export interface PocketMoment {
   /** Ticks since the party went in. */
   readonly at: number;
   /**
-   * `in`: they go in (`n` of them); `woke`: a holder woke, by whom it heard; `all_up`: all of them are up; `seen`: a sneak is found
-   * out; `lifted`: a comrade is taken up; `bound`: a medic bound one; `took`: `n` of a good are taken; `held`: no holder stands.
+   * `in`: they go in (`n` of them); `woke`: a holder woke, by whom it heard and `how`, or absent the one nearest to it; `all_up`: all
+   * of them are up; `seen`: a sneak is found out; `down`: one falls, `by` who hit it last; `lifted`: a comrade is taken up; `bound`: a medic bound one; `took`: `n` of a good are taken; `held`: no holder stands.
    */
   readonly kind:
     | 'in' | 'woke' | 'all_up' | 'seen' | 'first_blood' | 'down' | 'died' | 'holder_died' | 'broke' | 'held'
     | 'took' | 'bound' | 'lifted' | 'turned' | 'away';
   readonly who?: EntityId;
   readonly by?: EntityId;
-  /** A good's item or creature id, or a holder's species. */
+  /** A good's item or creature id, or the species of the holder in it. */
   readonly what?: string;
   readonly material?: string;
   readonly n?: number;
+  /** `woke`: what it heard, metal, a step or the noise of the fight. */
+  readonly how?: 'mail' | 'step' | 'noise';
 }
 
 /** The end of a fight, sealed. */

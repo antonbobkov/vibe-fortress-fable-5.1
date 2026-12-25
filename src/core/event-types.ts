@@ -351,6 +351,7 @@ export const EVENT_TYPES = [
   'SortieReturned',
   'SortieOverdue',
   'SortieLost',
+  'TaleKept',
   'StrayCameHome',
 ] as const;
 
@@ -705,6 +706,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   SortieReturned: "sortieId, place, outcome, home, dead, beasts, sent",
   SortieOverdue: "sortieId, place, dueTick",
   SortieLost: "sortieId, place, dead",
+  TaleKept: "sortieId, on",
   StrayCameHome: "sortieId, place, animalId",
 });
 

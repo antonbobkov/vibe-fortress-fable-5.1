@@ -4,7 +4,7 @@ import type { SizeBand } from '@systems/threats/reader';
 import type { Way } from '@systems/worldgen';
 import type { Holders } from './holders';
 import type { HeldGood } from './holds';
-import type { AwayView, SortieCheck, SortieChoice, SortieOrder, SortieView } from './order';
+import type { AwayView, SortieCheck, SortieChoice, SortieOrder, SortieView, TaleFight } from './order';
 import type { HeardPlace, Knowing } from './state';
 import type { EntityId, TileIndex } from '@core/types';
 
@@ -60,6 +60,8 @@ export interface SortiesReader {
   current(): SortieView | undefined;
   /** Every raid the hall has sent, the oldest first, as the hall knows of them. */
   sent(): readonly SortieView[];
+  /** What the fight of a tale is watched from; undefined for one that cannot be watched any more, or never was a fight. */
+  taleFight(sortieId: number): TaleFight | undefined;
   /** Where one who is off the map with a raid is, and until when; undefined for anybody else. */
   awayAt(id: EntityId): AwayView | undefined;
   /** Where a dwarf or an animal of a raid that is on the map is called to (the muster, the map's edge, home from it), or -1: 10 and 08 walk it there. */

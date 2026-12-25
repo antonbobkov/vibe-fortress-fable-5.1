@@ -222,6 +222,8 @@ export class Pocket {
   private readonly dead = new Map<EntityId, { cause: string; tile: TileIndex }>();
   private readonly downed = new Set<EntityId>();
   private readonly fallen = new Set<EntityId>();
+  /** Who hit one last. */
+  private readonly hitBy = new Map<EntityId, EntityId>();
   private readonly moments: PocketMoment[] = [];
   private holderParty = 0;
   private broke = false;
@@ -436,21 +438,29 @@ export class Pocket {
     const id = Number(event['id'] ?? 0);
     if (event.type === 'CreatureUnconscious' && this.people.includes(id) && !this.downed.has(id)) {
       this.downed.add(id);
-      this.note('down', { who: id });
+      const by = this.hitBy.get(id);
+      this.note('down', { who: id, ...(by === undefined ? {} : { by }), ...this.beastOf(by) });
     } else if (event.type === 'CreatureDied') {
       const by = Number(event['killerId'] ?? 0);
       if (this.people.includes(id)) {
         this.dead.set(id, { cause: String(event['cause']), tile: Number(event['tile'] ?? -1) });
-        this.note('died', { who: id, ...(by === 0 ? {} : { by }) });
+        this.note('died', { who: id, ...(by === 0 ? {} : { by }), ...this.beastOf(by) });
       } else if (this.holders.includes(id)) {
         this.fallen.add(id);
         this.note('holder_died', { who: id, ...(by === 0 ? {} : { by }), what: this.speciesOf(id) });
       }
-    } else if (event.type === 'AttackResolved' && event['outcome'] === 'hit' && !this.moments.some((m) => m.kind === 'first_blood')) {
-      this.note('first_blood', { who: Number(event['defenderId']), by: Number(event['attackerId']) });
+    } else if (event.type === 'AttackResolved' && event['outcome'] === 'hit') {
+      const [who, by] = [Number(event['defenderId']), Number(event['attackerId'])];
+      this.hitBy.set(who, by);
+      if (!this.moments.some((m) => m.kind === 'first_blood')) this.note('first_blood', { who, by, ...this.beastOf(who), ...this.beastOf(by) });
     } else if (event.type === 'CorpseCreated') {
       this.corpses.set(Number(event['creatureId']), Number(event['itemId']));
     }
+  }
+
+  /** `what`, when it is a holder. */
+  private beastOf(id: EntityId | undefined): { what?: string } {
+    return id !== undefined && this.holders.includes(id) ? { what: this.speciesOf(id) } : {};
   }
 
   private speciesOf(id: EntityId): string {
