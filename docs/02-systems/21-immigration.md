@@ -112,8 +112,8 @@ Panel `population` (population, cap editor, hall spirit, eligibility reasons, la
 | `SPIRIT_SIZE_STEP` | 2 | |
 | `REP_PER_IMMIGRANT` | 25 | *unmeasured* |
 | `WAVE_MAX` | 12 | |
-| `FEAST_WORD_PERMILLE` | 200 | Added to the chance of a wave in the spring after a great midwinter feast (*unmeasured*) |
-| `FEAST_WORD_SIZE` | 2 | Added to that wave's size (*unmeasured*) |
+| `FEAST_WORD_PERMILLE` | 200 | Added to the chance of a wave in the spring after a great midwinter feast (measured with the row below, T-1574, twelve halls an arm: 6.2 came with no feast, 9.1 after a great one, and no hall ran short of drink or food) |
+| `FEAST_WORD_SIZE` | 2 | Added to that wave's size (measured, T-1574) |
 | `COVERAGE_SKILL` | 5 | *unmeasured* |
 | `UNCOVERED_WEIGHT` | 2 | *unmeasured* |
 | `PEASANT_PERMILLE` | 200 | *unmeasured* |

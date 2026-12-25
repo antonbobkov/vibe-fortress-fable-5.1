@@ -23,3 +23,30 @@ Each figure has a line past which it counts as off:
 3. **Dangerous arrivals** (`t1574_monsters.test.ts`, `biomes`: a careful year in each of the 14 biomes, eight seeds, no armed party, nobody hungry; perils 0 and 3, and peril 0 without the batch). Off: more than 4 a year on the mean in any biome; more than 0.083 deaths a hall-year at peril 0 (the design's 0.25 a three-year hall), or a rise of more than two standard errors over the year without the batch.
 4. **Pests** (counted in 1 and 3). Off: rats eat more than 5% of what the hall eats; any other takes more than 1% of the hall's wealth a year; nothing taken at all by a species in the years it was there.
 5. **The spring wave** (`feast`: twelve scripted halls, the offer let go, taken up as they are, and taken up with seats and meals lent). Off: a wave of the great feast more than 4 larger on the mean than the one without; a hall that dies of thirst or hunger after it and not without it; more than 7 days more without drink.
+
+## Results
+
+Halls are scripted ones unless said. The lines are those of the plan, not moved after the runs.
+
+**1. The paired sweep** (51722472584 on 6d0199487 against 51665227975; 80 halls each; the day's raid changes lie between). Verdict *pass*: deaths +0.25 (± 12.79), living +26.75 (± 36.3).
+
+| Peril | Deaths a hall | Living | Spirit | Wealth | Dead by the batch's animals or beasts |
+|---|---|---|---|---|---|
+| 0 | 0.11 → 0 | 70 → 73 | 64.9 → 64.1 | 90k → 90k | 0 |
+| 2 | 4.18 → 3.75 | 63 → 61 | 63.0 → 62.3 | 87k → 86k | 0 |
+| 4 | 11.9 → 12.5 | 49 → 52 | 61.4 → 62.0 | 66k → 64k | 0 |
+
+An earlier sweep (51709219950, cancelled after 37 halls) had the boar kill 10 dwarves in 12 halls at peril 2. That is the rule changed below. Wolves and bears, which are not of the batch, killed 30 at peril 2 and 10 at peril 4.
+
+**2. Great beasts.** Twelve halls of eight years (51724017739, three biomes at perils 1 to 4): 23 visits, two dwarves dead, both by the boar. Forced visits (51721555456, all eight beasts, one after another, to six grown halls that gave no order): 48 visits, two dead, one by the boar and one by the black hound. None by the giant, the roc, the drake, old root, the wyrm or the troll. A visit took at most 40 food and 40 drink, 36 crops, 20 wood or 32 of a hoard, and broke up to six things (the troll and the drake); what the broken things were worth was not measured.
+
+**3. Wild animals** (51709243480; 14 biomes, eight seeds an arm, no squad): 2.4, 2.9 and 3.1 dangerous arrivals a year at peril 0 without the later animals, at peril 0 and at peril 3. By biome 1.0 to 3.5; the taiga at peril 3 has 4.2 ± 0.2, over the line. Deaths a year 0.55 ± 0.14, 0.56 ± 0.11 and 0.84 ± 0.18: the later animals add none at peril 0, but the level is over the line. The savanna's hyenas (0 → 0.62 ± 0.42) are within two standard errors. Both that are off are in [T-NEW](T-NEW-wildlife-at-peril-0.md).
+
+**5. The spring wave** (51719596021, twelve halls an arm): 6.2 come with no feast, 6.3 after one as the hall can give it, 9.1 after a great one. No hall was a day without drink or lost anyone to hunger or thirst in any arm. In two of the twelve the feast could not show: one had no wave in any arm, one the full twelve in all.
+
+## What was changed
+
+- **A beast let be drives off, and does not fight the hall** (18 § The ground a beast keeps). It struck at whoever came near, a soldier on duty struck back, and it then fought everybody: ten dead in one visit of the boar. Now a blow struck in its defence starts no fight, it does half its harm, minds nobody for a day after a hit, and dwarves at work leave its ground.
+- **Rats** (08 § Vermin): one for 80 units and eight at most (from 40 and twelve), a unit every two days (from one), and none in the first two days.
+- **Monkeys**: they take once a day, from twice.
+- **The three-year script** builds a workshop that raiders wrecked again. Without that a hall died of thirst with its still gone, which was no fault of the game.
