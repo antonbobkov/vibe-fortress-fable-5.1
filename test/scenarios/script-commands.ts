@@ -97,7 +97,10 @@ export function command(w: TestWorld, given: Command, expected: readonly string[
     record.accepted.set(cmd.type, (record.accepted.get(cmd.type) ?? 0) + 1);
     return result;
   }
-  if (!expected.includes(result.reason)) {
+  // T-1574: an order to a workshop raiders have wrecked since the script looked goes nowhere: `rebuildLost` gives its orders again.
+  const shop = cmd['workshopId'];
+  const lost = result.reason === 'not_found' && typeof shop === 'number' && shop > 0 && !w.game.world.entities.alive(shop);
+  if (!lost && !expected.includes(result.reason)) {
     throw new UnexpectedRejection(`tick ${w.tick}: ${cmd.type} rejected (${result.reason}): ${JSON.stringify(cmd).slice(0, 300)}`);
   }
   const key = `${cmd.type}:${result.reason}`;
