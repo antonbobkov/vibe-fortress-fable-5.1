@@ -8,7 +8,7 @@
  *
  * `HOP_POSTS` are the army arena's posts. A case is a stance, then what is changed about it: `-close` no closing up,
  * `-breach` a squad on hold goes into a broken gate, `-bay` a soldier in Dread never strikes, `-spare` the raid's
- * archers never shoot past their own in a melee, `-one` one squad of twelve in place of
+ * archers never shoot past their own in a melee, `-cap6` six strike from one tile and `-cap0` all, `-one` one squad of twelve in place of
  * two of six. `HOP_CASES` lists them; the first is what the others are compared with.
  *
  * One JSON row a trial in `out/hold-or-pursue.jsonl`; the test prints each case's means, and its paired differences to
@@ -18,7 +18,7 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { describe, it, vi } from 'vitest';
 import { armyTrial, type Trial } from './t842_army_arena.test';
 
-const off = vi.hoisted(() => ({ close: false, breach: false, bay: false, spare: false }));
+const off = vi.hoisted(() => ({ close: false, breach: false, bay: false, spare: false, cap: -1 }));
 vi.mock('@systems/combat/close-up', async (original) => {
   const real = await original<typeof import('@systems/combat/close-up')>();
   const stepCloseUp: typeof real.stepCloseUp = (...args) => (off.close ? new Map() : real.stepCloseUp(...args));
@@ -29,6 +29,11 @@ vi.mock('@systems/combat/clear-shot', async (original) => {
   const real = await original<typeof import('@systems/combat/clear-shot')>();
   const mindsMelee: typeof real.mindsMelee = (...args) => off.spare || real.mindsMelee(...args);
   return { ...real, mindsMelee };
+});
+vi.mock('@systems/combat/front', async (original) => {
+  const real = await original<typeof import('@systems/combat/front')>();
+  const inFront: typeof real.inFront = (readers, id, tile, targetOf) => (off.cap === 0 ? true : off.cap > 0 ? real.inFront(readers, id, tile, targetOf, off.cap) : real.inFront(readers, id, tile, targetOf));
+  return { ...real, inFront };
 });
 vi.mock('@systems/combat/breach', async (original) => {
   const real = await original<typeof import('@systems/combat/breach')>();
@@ -72,6 +77,8 @@ const FIGURES: Record<string, (t: Trial) => number> = {
   'raiders\' shots that hit': (t) => t.foeShotHits,
   'raiders\' shots that hit their own': (t) => t.foeOwnHits,
   'our shots that hit our own': (t) => t.ownHits,
+  'most raiders on a tile': (t) => t.mostOnTile,
+  'most soldiers on a tile': (t) => t.mostOfOurs,
 };
 const mean = (xs: readonly number[]): number => xs.reduce((a, x) => a + x, 0) / xs.length;
 function half(xs: readonly number[]): number {
@@ -81,11 +88,12 @@ function half(xs: readonly number[]): number {
 
 function play(raid: string, army: string, post: string, name: string, seed: number): Trial {
   const [stance, ...changes] = name.split('-') as [string, ...string[]];
-  for (const c of changes) if (!['close', 'breach', 'bay', 'one', 'spare'].includes(c)) throw new Error(`hold or pursue: unknown case ${name}`);
+  for (const c of changes) if (!['close', 'breach', 'bay', 'one', 'spare'].includes(c) && !/^cap\d+$/.test(c)) throw new Error(`hold or pursue: unknown case ${name}`);
   off.close = changes.includes('close');
   off.breach = changes.includes('breach');
   off.bay = changes.includes('bay');
   off.spare = changes.includes('spare');
+  off.cap = Number(changes.find((c) => c.startsWith('cap'))?.slice(3) ?? -1);
   return armyTrial(raid, army, seed, post, stance, { one: changes.includes('one') });
 }
 
