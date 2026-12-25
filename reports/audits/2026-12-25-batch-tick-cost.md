@@ -2,7 +2,7 @@
 
 ## What was decided before the results were read
 
-Written and pushed while run 51732345395 was playing its first fortress.
+Written and pushed while run 51732589980 was playing its first fortress.
 
 One job on one machine (`t-tick-cost-probe`, `test/perf/tick-cost.sh`, not for master) holds the old build f97987247 and the new one 10c397dd3 side by side.
 
