@@ -25,8 +25,9 @@ export function gathersFor(entities: Pick<EntityStore, 'get'>, prey: EntityId): 
 
 /**
  * One tick of a squad with a kill order: the members who are there and hold back for the others, or null when nobody
- * does: all are there, one of them is attacked, or `MUSTER_WAIT_TICKS` are out. From then on the squad gathers no more
- * for this creature. The squad waits for whoever is on the way or on a short errand, not for one asleep or in bed.
+ * does: all are there, a foe goes for anybody of the hall, or `MUSTER_WAIT_TICKS` are out (twice that while somebody is
+ * walking there). From then on the squad gathers no more for this creature. The squad waits for whoever is on the way or
+ * on a short errand, not for one asleep or in bed.
  */
 export function stepMuster(ctx: TickContext, squad: Squad, prey: EntityId, targets: TargetManager): ReadonlySet<EntityId> | null {
   const entities = ctx.world.entities as EntityStore;
@@ -38,19 +39,23 @@ export function stepMuster(ctx: TickContext, squad: Squad, prey: EntityId, targe
   const to = map.index(p.x, p.y, p.z);
   const here: EntityId[] = [];
   let away = 0;
+  let coming = false;
   for (const id of squad.members) {
     const q = entities.get(id, C.Position);
     const brain = entities.get(id, C.Brain);
     if (q === undefined || entities.get(id, C.Soldier)?.onDuty !== true || entities.get(id, C.Body)?.conscious === false) continue;
     if (brain?.behavior === 'flee' || brain?.behavior === 'retreat' || brain?.behavior === 'patient' || (brain?.behavior === 'need' && brain.activity === 'sleep')) continue;
     if (brain?.behavior !== 'need' && nearPrey(entities, id, prey)) here.push(id);
-    else if (entities.get(prey, C.Motion)?.movementClass === 'flier' || walksTo(ctx.readers, entities, id, map.index(q.x, q.y, q.z), to)) away += 1;
+    else if (entities.get(prey, C.Motion)?.movementClass === 'flier' || walksTo(ctx.readers, entities, id, map.index(q.x, q.y, q.z), to)) {
+      away += 1;
+      if (brain?.behavior === 'duty') coming = true;
+    }
   }
   if (here.length === 0 || (was === undefined && away === 0)) return null;
   const since = was?.since ?? ctx.tick;
-  const attacked = [...targets.targets].some(([foe, target]) => squad.members.includes(target) && entities.alive(foe)) ||
-    entities.get(targets.targetOf(prey), C.Creature)?.faction === 'fortress';
-  if (away === 0 || attacked || ctx.tick - since >= MUSTER_WAIT_TICKS) {
+  const ours = (id: EntityId): boolean => entities.get(id, C.Creature)?.faction === 'fortress';
+  const attacked = [...targets.targets].some(([foe, target]) => entities.alive(foe) && !ours(foe) && ours(target));
+  if (away === 0 || attacked || ctx.tick - since >= MUSTER_WAIT_TICKS * (coming ? 2 : 1)) {
     squad.muster = { targetId: prey, since, closed: true };
     return null;
   }
