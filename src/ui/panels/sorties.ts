@@ -171,7 +171,7 @@ function drawPlaces(s: Surface, col: number, row: number, cols: number, panel: S
       if (goods !== '') say(strings.get(place.known === 'scouted' ? 'ui.sorties.holds' : 'ui.sorties.said', { goods }), want === undefined ? t.text : t.good, 2);
       if (placeTooFar(place)) say(strings.get('ui.sorties.round_trip_far', { road: placeRoadShort(strings, place) }), t.alert, 2);
       else if (ctx.sendSortie !== undefined) {
-        captionButtons(s, col + 2, row, strings.get('ui.sorties.key.place'), [() => ctx.ownKey?.('Enter'), () => ctx.ownKey?.('s')], { width: cols - 2 });
+        captionButtons(s, col + 2, row, strings.get(place.known === 'rumoured' ? 'ui.sorties.key.rumour' : 'ui.sorties.key.place'), [() => ctx.ownKey?.('Enter'), () => ctx.ownKey?.('s')], { width: cols - 2 });
         row += 1;
       }
     }
