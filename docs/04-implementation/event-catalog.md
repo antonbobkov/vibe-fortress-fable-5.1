@@ -275,7 +275,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CaravanAtDepot` | `civ, partyId, depotId` | 20 | ui |
 | `CaravanDeparted` / `CaravanLost` / `CaravanAttacked` | `civ[, …]` | 20 | 18 (departed, `reason: given_up` when its people came for one with nobody awake: the revenant's skull sold; attacked → nothing; reputation in 20), ui |
 | `CaravanHitAstray` | `civ, partyId, id, shooterId, missile` | 20 | ui (an alert: a missile or spell of the fortress's hit one of the caravan by mistake) |
-| `TradeCompleted` / `TradeRefused` / `GiftGiven` | `civ, givenValue, receivedValue` / `shortfall` / `civ, value` | 20 | 10 (xp), 18 (renown), ui |
+| `TradeCompleted` / `TradeRefused` / `GiftGiven` | `civ, givenValue, receivedValue, meals?` (the trade's meals, when some were paid at half: 20 § Meals) / `shortfall` / `civ, value` | 20 | 10 (xp), 18 (renown), ui |
 | `TradeMissed` | `civ, depotId, traderId[, reason]` | 20 | ui (an alert: the stay ended with a trade request waiting; with `reason: merchants_down`, its merchants lay unconscious) |
 | `CaravanLeaving` | `civ, partyId, depotId[, reason]` | 20 | ui (an alert: a caravan nothing was traded with leaves tomorrow; with `reason: waiting`, a caravan still waiting at the edge for a depot gives up tomorrow; with `reason: raiders`, one with no guards packs up before raiders at its depot; with `reason: downed`, one on its way in turns back with its unconscious; with `reason: stray`, one goes home after a merchant died of a shot gone astray; with `reason: merchants_down`, its merchants lie unconscious the day before it leaves) |
 | `DepotGoodsReturned` | `depotId, count` | 20 | ui (a note: a caravan's departure took the goods left at a depot back to stock) |

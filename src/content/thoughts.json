@@ -992,6 +992,23 @@
     "announce": false
   },
   {
+    "id": "grove_went_dark",
+    "name": "grove went dark",
+    "text": "There were trees down there that shone. We made chairs of them.",
+    "value": {
+      "formula": "−3"
+    },
+    "hours": 96,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "GroveDark",
+      "target": ", every dwarf who has seen the grove"
+    },
+    "announce": false
+  },
+  {
     "id": "harvest_in",
     "name": "harvest in",
     "text": "The harvest is in.",
@@ -1905,6 +1922,21 @@
     "trigger": {
       "event": "CarvingSeen",
       "target": "of one of the hall's dead, the dwarf passing ([03](../02-systems/03-terrain-and-mining.md) § Engravings)"
+    },
+    "announce": false
+  },
+  {
+    "id": "saw_the_grove",
+    "name": "saw the grove",
+    "text": "Stood where the trees shine. Did not want to be the first to leave.",
+    "value": 6,
+    "hours": 96,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "GroveSeen",
+      "target": "the dwarf"
     },
     "announce": false
   },

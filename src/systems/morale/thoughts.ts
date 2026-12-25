@@ -339,6 +339,8 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
   if (['hearth_lit', 'the_fire_came_too', 'new_hearth_hall_tier', 'raid_arrived', 'raid_repelled', 'caravan_arrived',
     'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'the_captain_rests', 'saw_wisp', 'held_a_feast', 'thane_pleased', 'midwinter_great', 'midwinter_kept', 'midwinter_poor', 'night_of_names', 'the_mere_is_quiet', 'laid_to_rest',
     'beast_went_away', 'beast_driven_off', 'beast_slain'].includes(def.id)) return all;
+  // 03 § The lanternwood grove: those who have stood by it.
+  if (def.id === 'grove_went_dark') return ((event['seen'] as readonly EntityId[] | undefined) ?? []).filter((id) => all.includes(id));
   if (def.id === 'beast_took_mine') return ((event['owners'] as readonly EntityId[] | undefined) ?? []).filter((id) => all.includes(id));
   // 10 § The Thane's whim: a whim missed grumbles the Thane alone.
   if (def.id === 'thane_grumbled') return all.includes(n(event, 'thaneId')) ? [n(event, 'thaneId')] : [];

@@ -260,6 +260,8 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `dosed_again` | "Another draught. I am tired of draughts." | −4 | 72 | halflife | 1 | none | `DraughtDrunk` of a calming draught within 7 days of the last |
 | `walked_with_the_fire` | "Walked behind the fire to the new hearth. Nobody dropped it." | +8 | 120 | linear | 1 | pride | `Sat` with `embers`, by the new hearth ([14](../02-systems/14-buildings-and-rooms.md) § Carry the hearth) |
 | `the_fire_came_too` | "The fire has moved, and home went with it." | +5 | 120 | linear | 1 | none | `HearthMoved` (everyone) |
+| `saw_the_grove` | "Stood where the trees shine. Did not want to be the first to leave." | +6 | 96 | linear | 1 | pride | `GroveSeen` the dwarf |
+| `grove_went_dark` | "There were trees down there that shone. We made chairs of them." | −3 | 96 | halflife | 1 | none | `GroveDark`, every dwarf who has seen the grove |
 | `saw_it_carved` | "Passed a carving of it. I was there. It was louder." | +2 | 36 | linear | 1 | pride | `CarvingSeen` of a moment the dwarf lived through ([03](../02-systems/03-terrain-and-mining.md) § Engravings) |
 | `saw_myself_carved` | "They have carved me. The nose is wrong." | +3 | 72 | linear | 1 | pride | `CarvingSeen` of the dwarf itself |
 | `saw_the_star` | "Stood where the star fell." | +3 | 168 | linear | 1 | pride | `CraterEntered` the dwarf |

@@ -4,7 +4,8 @@
  *
  * - **Sources.** A built hearth, a built workshop that works with fire (tag `fire`), a burning
  *   candle stand or a built lantern (tag `light`), a pan of embers on its way to a new hearth (10's
- *   `embers`, by its carrier's tile), and a burning tile (05's `burningTiles`), each
+ *   `embers`, by its carrier's tile), and a burning tile (05's `burningTiles`), what
+ *   is built of a wood that shines (14's `glowing`) and the trees of the lanternwood grove (03's), each
  *   with its strength and reach ({@link ISO_FIRE_LIGHT}).
  * - **The pool.** From each source a flood over the tiles of its level, 8-connected, within its
  *   reach from the source's middle: the light falls smoothly from the source's strength to nothing
@@ -47,6 +48,7 @@ import { type Turn, worldDelta } from './projection';
 interface BuildingsLike {
   byTag(tag: string): EntityId[];
   get(id: EntityId): { readonly state: string; readonly origin: TileIndex; readonly footprint: readonly TileIndex[] } | undefined;
+  glowing?(): readonly EntityId[];
   standCandles?(id: EntityId): { readonly burning: string } | undefined;
   doorAt?(i: TileIndex): boolean;
   blocksSightAt?(i: TileIndex): boolean;
@@ -67,6 +69,9 @@ const CANDLE_EVENTS: ReadonlySet<string> = new Set(['JobCompleted', 'DayPassed']
 
 /** The events after which the burning tiles may have changed. */
 const FIRE_EVENTS: ReadonlySet<string> = new Set(['FireStarted', 'FireSpread', 'FireOut']);
+
+/** The events after which the lanternwood grove may have changed: made, or a tree of it felled. */
+const GROVE_EVENTS: ReadonlySet<string> = new Set(['GroveLit', 'TreeFelled']);
 
 /** A light building found: its id, its seeds and its light, and whether it lights only while it burns a candle. */
 interface Lamp {
@@ -90,6 +95,12 @@ function lamps(readers: ReaderSet): Lamp[] {
       out.push({ id, source: { seeds: v.footprint.length > 0 ? v.footprint : [v.origin], strength: light.strength, reach: light.reach }, candle: tag === 'light' && b.standCandles?.(id) !== undefined });
     }
   }
+  // 14 § Candle stands and lanterns: what is built of a wood that shines.
+  for (const id of b.glowing?.() ?? []) {
+    const v = b.get(id);
+    if (seen.has(id) || v === undefined) continue;
+    out.push({ id, source: { seeds: v.footprint.length > 0 ? v.footprint : [v.origin], ...ISO_FIRE_LIGHT.glow }, candle: false });
+  }
   return out;
 }
 
@@ -105,6 +116,12 @@ function fires(readers: ReaderSet): LightSource[] {
   return burning.map((i) => ({ seeds: [i], strength: ISO_FIRE_LIGHT.burning.strength, reach: ISO_FIRE_LIGHT.burning.reach }));
 }
 
+/** 03 § The lanternwood grove: its standing trees as sources. */
+function grove(readers: ReaderSet): LightSource[] {
+  const trees = readers.has('03') ? readers.of<{ lanternGrove?(): readonly TileIndex[] }>('03').lanternGrove?.() ?? [] : [];
+  return trees.map((i) => ({ seeds: [i], ...ISO_FIRE_LIGHT.grove }));
+}
+
 /** 14 § Carry the hearth: the tile a pan of embers is carried on now, or -1. */
 function embersTile(readers: ReaderSet): TileIndex {
   const carrier = readers.has('10') ? readers.of<{ embers?(): { readonly carrierId: EntityId } | null }>('10').embers?.()?.carrierId ?? 0 : 0;
@@ -117,7 +134,7 @@ function embersTile(readers: ReaderSet): TileIndex {
  * one burns a candle) and lanterns, burning tiles.
  */
 export function lightSources(readers: ReaderSet): LightSource[] {
-  return [...lamps(readers).filter((l) => !l.candle || burns(readers, l.id)).map((l) => l.source), ...fires(readers)];
+  return [...lamps(readers).filter((l) => !l.candle || burns(readers, l.id)).map((l) => l.source), ...fires(readers), ...grove(readers)];
 }
 
 /** What {@link lightParts} works out: each tile's light, and the tiles its floods reached (whose change may move it), by level. */
@@ -305,10 +322,12 @@ export class FireLight {
   private staleLamps = true;
   private staleCandles = true;
   private staleFires = true;
+  private staleGrove = true;
   private staleStops = true;
   private lamps: Lamp[] = [];
   private lit: LightSource[] = [];
   private fires: LightSource[] = [];
+  private grove: LightSource[] = [];
   /** 14 § Carry the hearth: the tile the pan of embers was on when last looked, or -1; it moves with its carrier. */
   private embers: TileIndex = -1;
   /** The sources the light was last worked out from, as text. */
@@ -332,6 +351,7 @@ export class FireLight {
         this.allStale = true;
       } else if (CANDLE_EVENTS.has(t)) this.staleCandles = true;
       else if (FIRE_EVENTS.has(t)) this.staleFires = true;
+      else if (GROVE_EVENTS.has(t)) this.staleGrove = true;
       else if (t === 'MechanismToggled') {
         this.staleStops = true;
         this.allStale = true;
@@ -356,10 +376,12 @@ export class FireLight {
     this.staleLamps = true;
     this.staleCandles = true;
     this.staleFires = true;
+    this.staleGrove = true;
     this.staleStops = true;
     this.lamps = [];
     this.lit = [];
     this.fires = [];
+    this.grove = [];
     this.sourcesKey = '';
     this.levels = { parts: new Map(), reached: new Map() };
     this.floods.clear();
@@ -382,16 +404,18 @@ export class FireLight {
     const embers = embersTile(readers);
     const moved = embers !== this.embers;
     this.embers = embers;
-    if (!this.staleLamps && !this.staleCandles && !this.staleFires && !this.staleStops && !moved) return;
+    if (!this.staleLamps && !this.staleCandles && !this.staleFires && !this.staleGrove && !this.staleStops && !moved) return;
     if (this.staleLamps) this.lamps = lamps(readers);
     if (this.staleLamps || this.staleCandles) this.lit = this.lamps.filter((l) => !l.candle || burns(readers, l.id)).map((l) => l.source);
     if (this.staleFires) this.fires = fires(readers);
+    if (this.staleGrove) this.grove = grove(readers);
     const stops = this.staleStops;
     this.staleLamps = false;
     this.staleCandles = false;
     this.staleFires = false;
+    this.staleGrove = false;
     this.staleStops = false;
-    const sources = [...this.lit, ...this.fires, ...(embers < 0 ? [] : [{ seeds: [embers], ...ISO_FIRE_LIGHT.embers }])];
+    const sources = [...this.lit, ...this.fires, ...this.grove, ...(embers < 0 ? [] : [{ seeds: [embers], ...ISO_FIRE_LIGHT.embers }])];
     const keys = sources.map(keyOf);
     const key = keys.join(';');
     if (key === this.sourcesKey && !stops) return;

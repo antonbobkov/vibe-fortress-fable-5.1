@@ -52,6 +52,8 @@ export interface TerrainReader {
   materialClassAt(i: TileIndex): MaterialClass;
   spec(): LocalMapSpec | null;
   isForbidden(i: TileIndex): boolean;
+  /** The standing trees of the second cavern's lanternwood grove, ascending (`03` § The lanternwood grove). */
+  lanternGrove(): TileIndex[];
   /** The tile is one of a `starfall` map's crater tiles (`03` § State `craterTiles`). */
   isCrater(i: TileIndex): boolean;
   /** The boneyard whose ribs hold the tile, or -1 (`03` § State `boneyards`). */
@@ -170,6 +172,7 @@ export function makeReader(
     materialClassAt,
     spec,
     isForbidden: (i) => core.isForbidden(i),
+    lanternGrove: () => core.standingGrove(),
     isCrater: (i) => core.isCrater(i),
     boneyardAt: (i) => core.boneyardAt(i),
     boneyardEntered: (b) => core.boneyardsEntered[b] === true,

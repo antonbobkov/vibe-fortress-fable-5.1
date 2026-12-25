@@ -3978,5 +3978,21 @@
   {
     "table": "thoughts",
     "id": "the_fire_came_too"
+  },
+  {
+    "table": "materials",
+    "id": "lanternwood"
+  },
+  {
+    "table": "plants",
+    "id": "lanternwood"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_the_grove"
+  },
+  {
+    "table": "thoughts",
+    "id": "grove_went_dark"
   }
 ]

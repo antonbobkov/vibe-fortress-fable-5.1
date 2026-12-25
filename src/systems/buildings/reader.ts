@@ -170,6 +170,8 @@ export interface BuildingsReader {
     comfortLightAt(i: TileIndex): boolean;
     /** The tile is lit only by stands burning tallow candles: no `lit` flag, hearth, lamp, lantern or beeswax stand (14 § Candle stands and lanterns). */
     tallowSmokeAt(i: TileIndex): boolean;
+    /** The buildings of a wood that shines, which light as lanterns do (14 § Candle stands and lanterns). */
+    glowing(): EntityId[];
     /** A candle stand's candles held, the burning one's material and its days left; undefined for anything else. */
     standCandles(id: EntityId): StandView | undefined;
   /** The living patient or walking/sleeping dwarf holding a built bed, or 0. */
@@ -359,6 +361,7 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
       comfortLightAt: (i) => rooms.hearthLightAt(i) || buildings.lampLight.has(i) || (candles !== null && candles.at(i) !== 0),
       tallowSmokeAt: (i) => candles !== null && candles.at(i) === TALLOW && !buildings.host.map.hasFlag(i, TileFlag.Lit)
         && !rooms.hearthLightAt(i) && !buildings.lampLight.has(i),
+      glowing: () => (candles === null ? [] : buildings.all().filter((id) => candles.glows(buildings.get(id) as Building))),
       standCandles: (id) => candles?.view(id),
     bedHolder: (id) => rooms.bedHolder(id),
     freeBeds: (id) => rooms.freeBeds(id),

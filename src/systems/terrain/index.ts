@@ -18,7 +18,7 @@ import { Designation, TileFlag } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
 import { ARTIFACT_STREAMS } from '@systems/items/artifacts';
-import { TerrainCore, type BlastCharge } from './api';
+import { cavernAt, TerrainCore, type BlastCharge } from './api';
 import {
   applyConfirmBarrow, applyConfirmDeepsilver, applyConfirmIgnite,
   applyDesignate,
@@ -41,8 +41,9 @@ import { vaultCarving } from './generate/vault-artifacts';
 import type { StackLayer } from './generate/common';
 import { BLAST_STREAM, misfirePermille, misfireShape, rollMisfire } from './blast';
 import { chargeDrowned, fireTiles, powderIgnitesAt } from './powder';
-import { BURST_RUNE_LENGTH, FUSE_TICKS, VAULT_CARVING_SKILL } from './constants';
-import { TICKS_PER_HOUR } from '@core/constants';
+import { BURST_RUNE_LENGTH, FUSE_TICKS, GROVE_AGAIN_DAYS, GROVE_SEEN, VAULT_CARVING_SKILL } from './constants';
+import { cavernFloor, GROVE_CAVERN, LANTERNWOOD } from './grove';
+import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { jobKey } from './producer';
 import type { JobsReader } from '@systems/jobs';
 import { C } from '@core/components';
@@ -101,7 +102,7 @@ const COMMAND_HANDLERS: Partial<Record<CommandType, (host: CommandHost, cmd: Com
 export class TerrainSystem extends BaseSystem<TerrainStateV1> {
   readonly id = TERRAIN_ID;
   readonly order = 3;
-  override readonly subscribes: readonly EventType[] = ['JobCompleted', 'JobCancelled', 'JobStarted', 'EntitiesMoved', 'BuildingPlaced', 'BuildingCompleted', 'RibsEntered', 'Embarked', 'HourPassed'];
+  override readonly subscribes: readonly EventType[] = ['JobCompleted', 'JobCancelled', 'JobStarted', 'EntitiesMoved', 'BuildingPlaced', 'BuildingCompleted', 'RibsEntered', 'Embarked', 'HourPassed', 'TreeFelled'];
   override readonly ownsCommands: readonly CommandType[] = [
     'Designate',
     'UndoDesignation',
@@ -170,6 +171,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       blastRng: () => world.rngFor(BLAST_STREAM),
     });
     this.coreRef = core;
+    core.lanternwood = materials.has(LANTERNWOOD) ? materials.index(LANTERNWOOD) : -1;
     // `03` § Discovery: whether a breach lets a walker in, by 22's steps as they stand now.
     core.walkerStep = (from, to) => {
       if (!ctx.readers.has('pathing')) return true;
@@ -213,6 +215,11 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     ctx.register.announcement('FuseLit', { severity: 'alert', stringKey: 'announce.fuse_lit' });
     ctx.register.announcement('ChargeMisfired', { severity: 'alert', stringKey: 'announce.charge_misfired' });
     ctx.register.announcement('Blasted', { severity: 'note', stringKey: 'announce.blasted', oneOf: { field: 'cause', values: ['charge'] } });
+    // `03` § Discovery, the word at the brink; § The lanternwood grove: one an older save's cavern had all along, and its end.
+    ctx.register.announcement('CavernWord', { severity: 'note', stringKey: 'announce.cavern_word', keyField: 'cavern', oneOf: { field: 'cavern', values: [1, 2, 3] } });
+    ctx.register.announcement('GroveLit', { severity: 'note', stringKey: 'announce.grove_lit', oneOf: { field: 'late', values: [true] } });
+    ctx.register.announcement('GroveSeen', { severity: 'note', stringKey: 'announce.grove_seen', oneOf: { field: 'first', values: [true] } });
+    ctx.register.announcement('GroveDark', { severity: 'note', stringKey: 'announce.grove_dark' });
     // § Blasting, the hazards: powder or a charge set off by fire or heat, and a charge that water reached.
     ctx.register.announcement('Blasted', { severity: 'alert', stringKey: 'announce.powder_ignited', oneOf: { field: 'cause', values: ['fire'] } });
     // § Blasting, a stair broken: told when nothing else joins its two ends.
@@ -254,6 +261,29 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     for (const [id, , to] of moves) {
       if (to < 0 || !core.isFortressCreature(id)) continue;
       if (!core.allDiscoveredAround(to)) core.discoverAround(to, id);
+    }
+    this.lookRound(moves, ctx);
+  }
+
+  /** `03` § Discovery, the word at the brink, and § The lanternwood grove: the first dwarf on a cavern's own floor, and the dwarves by the grove. */
+  private lookRound(moves: readonly Move[], ctx: TickContext): void {
+    const core = this.core;
+    const map = core.host.map;
+    const grove = core.grove === null || core.grove.length === 0 ? [] : core.standingGrove();
+    if (grove.length === 0 && [1, 2, 3].every((c) => core.cavernBreached[c - 1] !== true || core.brinks.includes(c))) return;
+    for (const [id, , to] of moves) {
+      if (to < 0 || !core.isFortressCreature(id) || !ctx.world.entities.has(id, C.Skills)) continue;
+      const cavern = cavernAt(map.zOf(to));
+      if (cavern > 0 && core.cavernBreached[cavern - 1] === true && !core.brinks.includes(cavern) && cavernFloor(map, to)) {
+        core.brinks.push(cavern);
+        core.brinks.sort((a, b) => a - b);
+        ctx.emit({ type: 'CavernWord', cavern, dwarfId: id, tile: to });
+      }
+      if (cavern !== GROVE_CAVERN || ctx.tick - (core.groveSeen.get(id) ?? -Infinity) < GROVE_AGAIN_DAYS * TICKS_PER_DAY) continue;
+      if (!grove.some((t) => Math.abs(map.xOf(t) - map.xOf(to)) <= GROVE_SEEN && Math.abs(map.yOf(t) - map.yOf(to)) <= GROVE_SEEN && Math.abs(map.zOf(t) - map.zOf(to)) <= 1)) continue;
+      const first = core.groveSeen.size === 0;
+      core.groveSeen.set(id, ctx.tick);
+      ctx.emit({ type: 'GroveSeen', dwarfId: id, tile: to, first });
     }
   }
 
@@ -419,7 +449,12 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       // `03` § State: 10 found the first dwarf in this boneyard's ribs; the record is marked.
       const b = Number(event['boneyard']);
       if (b >= 0 && b < this.core.boneyards.length) this.core.boneyardsEntered[b] = true;
+    } else if (event.type === 'TreeFelled') {
+      // `03` § The lanternwood grove: the last of it is down.
+      if (event['species'] === LANTERNWOOD && this.core.standingGrove().length === 0) ctx.emit({ type: 'GroveDark', tile: event['tile'] as TileIndex, seen: Array.from(this.core.groveSeen.keys()).sort((a, b) => a - b) });
     } else if (event.type === 'HourPassed') {
+      // `03` § The lanternwood grove: an older save's second cavern was seen before it had one.
+      if (this.core.grove === null && this.core.cavernBreached[GROVE_CAVERN - 1] === true) this.core.lightGrove(-1);
       // `03` § Barrows: sunrise finds the goods put back, sunset finds them taken again.
       if (!this.core.barrows.some((b) => b.opened)) return;
       const [sunrise, sunset] = ctx.readers.has('06') ? ctx.readers.of<{ daylightHours(): readonly [number, number] }>('06').daylightHours() : [6, 18];
@@ -509,6 +544,9 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       ...(core.vaults.length > 0 ? { vaults: core.vaults.map((v) => ({ ...v, contents: v.contents.map((c) => ({ ...c })), blasted: v.blasted.slice() })) } : {}),
       ...(core.barrows.length > 0 ? { barrows: core.barrows.map(copyBarrow) } : {}),
       ...(core.mere !== null ? { mere: copyMere(core.mere) } : {}),
+      ...(core.grove !== null ? { grove: core.grove.slice() } : {}),
+      ...(core.groveSeen.size > 0 ? { groveSeen: Array.from(core.groveSeen).sort((a, b) => a[0] - b[0]) } : {}),
+      ...(core.brinks.length > 0 ? { brinks: core.brinks.slice() } : {}),
       spec: this.specValue,
       pendingMoves: this.pendingMoves.map((m) => [m[0], m[1], m[2]] as [EntityId, TileIndex, TileIndex]),
       producerCurrent: this.producer?.current ?? false,
@@ -534,6 +572,11 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     for (const w of state.cavernWatch ?? []) core.cavernWatch.push([w[0], w[1], w[2]]);
     core.veinsFound.length = 0;
     core.veinsFound.push(...state.veinsFound);
+    core.grove = state.grove === undefined ? null : state.grove.slice();
+    core.groveSeen.clear();
+    for (const [id, tick] of state.groveSeen ?? []) core.groveSeen.set(id, tick);
+    core.brinks.length = 0;
+    core.brinks.push(...(state.brinks ?? []));
     core.fossilFound = state.fossilFound === true;
     core.rockDug = state.rockDug === true;
     core.craterTiles.length = 0;

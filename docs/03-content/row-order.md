@@ -1003,3 +1003,7 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | saw_myself_carved |
 | thoughts | walked_with_the_fire |
 | thoughts | the_fire_came_too |
+| materials | lanternwood |
+| plants | lanternwood |
+| thoughts | saw_the_grove |
+| thoughts | grove_went_dark |

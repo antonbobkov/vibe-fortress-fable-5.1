@@ -15,7 +15,8 @@ import type { EntityStore } from '@core/entities';
 import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
 import type { BlastDirection, CoreServices, TerrainApi, TickContext } from '@core/system';
-import type { EntityId, Priority, TileIndex } from '@core/types';
+import type { EntityId, Priority, Tick, TileIndex } from '@core/types';
+import { GROVE_CAVERN, groveTiles } from './grove';
 import { goodsBack } from './barrows';
 import { detonate, fuseZone, type BlastOutcome, type BlastSpec } from './blast';
 import { BLAST_CAP_KEGS, OIL_KEGS, VAULT_WATER_LEVEL } from './constants';
@@ -159,6 +160,14 @@ export class TerrainCore implements TerrainApi {
   readonly barrows: BarrowState[] = [];
   /** `03` § State `mere`: the black mere, or null on a map without one. */
   mere: MereState | null = null;
+  /** `03` § The lanternwood grove, § State `grove`: the tiles its trees were made on, ascending; null before the second cavern is seen, empty where it has no trees enough. */
+  grove: TileIndex[] | null = null;
+  /** `03` § State `groveSeen`: when each dwarf was last moved by the grove. */
+  readonly groveSeen = new Map<EntityId, Tick>();
+  /** `03` § State `brinks`: the caverns a dwarf has given its word on, ascending. */
+  readonly brinks: number[] = [];
+  /** The material index of the grove's wood; -1 with content that has none. Installed by the system. */
+  lanternwood = -1;
   /** The fuse zones: tile → the key of the charge whose zone holds it (its tile + 1). */
   private readonly zones = new Map<TileIndex, number>();
 
@@ -533,9 +542,28 @@ export class TerrainCore implements TerrainApi {
       if (!open) this.cavernWatch.push([cavern, i, this.landingTile(n)]);
       this.host.emit({ type: 'CavernBreached', cavern, tile: n, open });
       this.discoverCavern(n, cavern);
+      if (cavern === GROVE_CAVERN) this.lightGrove(n);
       return cavern;
     }
     return 0;
+  }
+
+  /** `03` § The lanternwood grove: trees of the second cavern, far from the breach `from` (-1: none), turned to lanternwood, once. */
+  lightGrove(from: TileIndex): void {
+    if (this.grove !== null || this.lanternwood < 0) return;
+    this.grove = groveTiles(this.map, from);
+    for (const t of this.grove) {
+      this.map.material[t] = this.lanternwood;
+      this.map.markChunkDirty(t, true, false);
+      this.changed.push(t);
+    }
+    const first = this.grove[0];
+    if (first !== undefined) this.host.emit({ type: 'GroveLit', tile: this.grove[this.grove.length >> 1] ?? first, trees: this.grove.length, late: from < 0 });
+  }
+
+  /** `03` § The lanternwood grove: its trees still standing, ascending. */
+  standingGrove(): TileIndex[] {
+    return this.grove === null ? [] : this.grove.filter((t) => this.map.kindAt(t) === TileKind.Tree && this.map.materialAt(t) === this.lanternwood);
   }
 
   /**

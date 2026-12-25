@@ -85,10 +85,13 @@ Columns: `logs` per chop `[min, max]`; `saplingYears`; `biomes (weight)`.
 | `tower_shroom` | tower shroom | 1–3 | 2 | cavern 1 (60), cavern 2 (40), cavern 3 (20) | `♠` | `shroom_gray` |
 | `stalk_fern` | stalk fern | 1–2 | 1 | cavern 1 (30), cavern 2 (50), cavern 3 (40) | `↑` | `fern_teal` |
 | `ironwood` | ironwood | 1–2 | 5 | — (converted) | `♣` | `ironwood_dark` |
+| `lanternwood` | lanternwood | 1–2 | 9 | — (converted) | `♠` | `gold_yellow` |
 
 Tropical forest and savanna use `oak` (as "broadleaf") with weight 40 and `ash` 20; desert and badlands use only `pine`, weight 1, with `treeDensity` from the biome table in `regions-biomes-and-traits.md`; glacier none.
 
 `ironwood` has no weights: generation converts existing trees into it (§ Conversions), and no ironwood sapling ever grows by itself, so an ironwood felled is gone. Its wood is the hardest (`materials.md` § Wood): it chops at twice the time and is hard to set alight.
+
+`lanternwood` has no weights either, and no conversion pass: 03 makes the grove of it from trees of the second cavern when that cavern is first seen (03 § The lanternwood grove). Felled, it is gone.
 
 ## Conversions
 

@@ -31,7 +31,7 @@ import { rollOldWork } from './old-work';
 import { arrivalTick, initialSchedule, skipCaravan, TRADE_CIVS } from './schedule';
 import type { TradeReader } from './reader';
 import type { ActiveCaravan, OfferLine, ReputationEntry, TradeRequest, TradeSession, TradeStateV1 } from './state';
-import { giftReputation, marginPercent, merchantPrice, preferencePercent, requiredValue, tradeClass, tradeReputation } from './valuation';
+import { giftReputation, marginPercent, mealsTired, merchantPrice, preferencePercent, requiredValue, tradeClass, tradeReputation } from './valuation';
 
 export * from './constants';
 export * from './schedule';
@@ -41,6 +41,9 @@ export * from './caravan';
 export * from './valuation';
 export type { TradeReader } from './reader';
 export type { TradeRequest, TradeStateV1 } from './state';
+
+/** § Meals: the category of every cooked meal (13 § Category tree). */
+const MEAL_CATEGORY = 'food/meal';
 
 export class TradeSystem extends BaseSystem<TradeStateV1> {
   readonly id = '20';
@@ -100,6 +103,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       price: (civ, id) => this.price(ctx, civ, id),
       tradeRegard: (price) => this.tradeRegard(ctx, price),
       giftRegard: (value) => giftReputation(value, this.active?.giftedThisCaravan ?? 0),
+      isMeal: (id) => this.isMeal(ctx, id),
+      mealsTaken: () => this.active?.mealsTaken ?? 0,
       dislikes: (civ, id) => this.dislikes(ctx, civ, id),
       refuses: (id) => this.refuses(ctx, id),
       affordable: () => this.affordable(ctx.world.calendar.tick, false),
@@ -182,6 +187,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     ctx.register.announcement('CaravanDeparted', { severity: 'note', stringKey: 'announce.caravan_given_up', oneOf: { field: 'reason', values: ['given_up'] } });
     ctx.register.announcement('CaravanDeparted', { severity: 'note', stringKey: 'announce.caravan_departed' });
     ctx.register.announcement('CaravanLost', { severity: 'alert', stringKey: 'announce.caravan_lost' });
+    ctx.register.announcement('TradeCompleted', { severity: 'note', stringKey: 'announce.trade_completed.meals', atLeast: { field: 'meals', value: 1 } });
     ctx.register.announcement('TradeCompleted', { severity: 'note', stringKey: 'announce.trade_completed' });
     ctx.register.announcement('TradeMissed', { severity: 'alert', stringKey: 'announce.trade_missed' });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_waiting', oneOf: { field: 'reason', values: ['waiting'] } });
@@ -239,6 +245,13 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   /** § Valuation: an item's valuation, with what it holds (a barrel of ale is the barrel's and the ale's, each by its own preference). */
   private valuation(ctx: InitContext, civ: Civ, id: EntityId): number {
     return this.parts(ctx, id).reduce((sum, part) => sum + this.ownValuation(ctx, civ, part), 0);
+  }
+
+  /** § Meals: a cooked meal of any kind. */
+  private isMeal(ctx: InitContext, id: EntityId): boolean {
+    const items = ctx.readers.of<ItemsReader>('13');
+    const item = items.get(id);
+    return item !== undefined && items.categoryOf(item.type).startsWith(MEAL_CATEGORY);
   }
 
   private ownValuation(ctx: InitContext, civ: Civ, id: EntityId): number {
@@ -496,7 +509,14 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     const t = take.map((line) => value(line, true));
     if ([...g, ...t].some((n) => n < 0)) return reject('not_at_depot');
     if (give.some((line) => this.refuses(ctx, line.itemId))) return reject('ill_omened');
-    const givenValue = g.reduce((sum, n) => sum + n, 0);
+    // § Meals: the caravan tires of them past the first `MEALS_FULL_PRICE`.
+    const meals = give.flatMap((line, k) => {
+      const count = line.count || (items.get(line.itemId)?.count ?? 0);
+      return count > 0 && this.isMeal(ctx, line.itemId) ? [{ unit: (g[k] ?? 0) / count, count }] : [];
+    });
+    const mealCount = meals.reduce((sum, m) => sum + m.count, 0);
+    const tired = mealsTired(meals, a.mealsTaken ?? 0);
+    const givenValue = g.reduce((sum, n) => sum + n, 0) - tired;
     const receivedValue = t.reduce((sum, n) => sum + merchantPrice(n), 0);
     const required = requiredValue(receivedValue, this.margin(ctx, a.civ));
     session.give = give;
@@ -548,6 +568,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     const regard = this.tradeRegard(ctx, receivedValue);
     for (const line of give) transfer(line, true);
     for (const line of take) transfer(line, false);
+    if (mealCount > 0) a.mealsTaken = (a.mealsTaken ?? 0) + mealCount;
     if (take.length === 0) {
       const delta = giftReputation(givenValue, a.giftedThisCaravan ?? 0);
       a.giftedThisCaravan = (a.giftedThisCaravan ?? 0) + delta;
@@ -561,7 +582,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       a.tradeRegard = (a.tradeRegard ?? 0) + regard;
       this.reputation(ctx, a.civ, regard, 'trade');
       grantXp(ctx.world.entities, ctx.registry, session.traderId, 'trading', TRADE_XP * (1 + averageValue / TRADE_XP_VALUE), (event) => ctx.emit(event));
-      ctx.emit({ type: 'TradeCompleted', civ: a.civ, givenValue, receivedValue });
+      ctx.emit({ type: 'TradeCompleted', civ: a.civ, givenValue, receivedValue, ...(tired > 0 ? { meals: mealCount } : {}) });
     }
     session.give = [];
     session.take = [];
