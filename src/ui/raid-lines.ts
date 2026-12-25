@@ -576,15 +576,15 @@ export function calmTail(strings: Strings, readers: ReaderSet): string | null {
 
 /**
  * 18 § Registrations: what the arrival of a great beast that lets everyone be adds (a neutral one, § Great beasts):
- * Active squads take no notice of it, so the alert's keys are no advice. Null for a beast that goes for people.
+ * Active squads take no notice of it, so the alert's keys are no advice. The black hound's own words are for the dwarf it wants (`name`). Null for a beast that goes for people.
  */
-export function letsBeTail(strings: Strings, registry: Registry, event: Readonly<Record<string, unknown>>): string | null {
+export function letsBeTail(strings: Strings, registry: Registry, event: Readonly<Record<string, unknown>>, name = ''): string | null {
   if (event['type'] !== 'BeastArrived') return null;
   const id = String(event['species']);
   const row = greatBeastRow(registry, id);
   if (row === undefined || registry.table<{ id: string; temper: string }>('creatures').byId(row.species)?.temper !== 'neutral') return null;
   const own = `announce.beast.${id}.lets_be`;
-  return strings.get(strings.has(own) ? own : 'announce.beast.lets_be', { days: row.stayDays });
+  return strings.get(strings.has(own) ? own : 'announce.beast.lets_be', { days: row.stayDays, name });
 }
 
 /**

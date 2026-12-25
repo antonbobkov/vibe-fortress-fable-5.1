@@ -251,16 +251,26 @@ A great beast comes alone, by the schedule kind `beast` ([18](../02-systems/18-t
 | `hill_giant` | hill giant | humanoid | 240 | 0.12 | neutral | large | 0 | 0 | club blunt 38 size 10; thrown stone blunt 20 ranged 8 size 6 | 19 | 60 | D | `J` | `hide_brown` |
 | `hoard_drake` | hoard drake | serpent | 230 | 0.18 | aggressive | flier | 0 | 0 | bite edge 40 size 9; claw edge 28 size 7; fire breath burn 35 ranged 6 size 10 (ignites) | 15 | 88 | M | `W` | `gold_yellow` |
 | `iron_boar` | iron boar | quadruped | 200 | 0.165 | territorial | large | 6 | 14 | tusk pierce 36 size 9 (charge: 4 tiles, ×2, knocks down); trample blunt 20 size 8 | 8 | 82 | B | `B` | `slate_gray` |
+| `roc` | roc | winged | 180 | 0.30 | neutral | flier | 5 | 0 | talons edge 30 size 8; beak pierce 24 size 6 | 10 | 65 | B | `R` | `eagle_brown` |
+| `old_root` | old root | humanoid | 280 | 0.05 | neutral | large | 0 | 0 | limb blunt 36 size 10 | 8 | — | D | `I` | `jungle_green` |
+| `rime_wyrm` | rime wyrm | serpent | 200 | 0.12 | territorial | large | 5 | 0 | bite edge 34 size 8; tail blunt 24 size 8; frost breath frost 20 ranged 5 size 8 | 11 | 65 | B | `W` | `frost_blue` |
+| `dawn_troll` | dawn troll | humanoid | 260 | 0.15 | aggressive | large | 0 | 0 | fist blunt 42 size 10; thrown boulder blunt 26 ranged 6 size 8 | 13 | — | D N; bloodless | `T` | `pebble_gray` |
+| `black_hound` | black hound | quadruped | 155 | 0.30 | neutral | large | 0 | 0 | bite edge 30 size 7 | 8 | — | S N | `H` | `peat_black` |
 
 ### Visits
 
-What a beast's visit is, one row a beast (`greatBeasts`). `biomes` and `peril` (the least region peril) say which regions send it, `season` when, `weight` how likely it is among those that could come. `warn` is the days between its warning and its arrival, `stay` the days it stays, the day of its arrival counted: it goes at the dusk of the last. `aim` is what it wants, one of the aims 18 knows; `a day` is how many of each thing in `sated` it takes a day at most, and `sated` is how many of each make it go at once. `livestock` is the pastured animals it takes besides. `burns` is the things of the hall under the open sky it sets alight a day. `asleep` is when it lies down, `—` never. `sack` is the trade goods it leaves when it is killed, and what one of them is worth in marks.
+What a beast's visit is, one row a beast (`greatBeasts`). `biomes` and `peril` (the least region peril) say which regions send it, `season` when, `weight` how likely it is among those that could come. `warn` is the days between its warning and its arrival, `stay` the days it stays, the day of its arrival counted: it goes at the dusk of the last. `aim` is what it wants, one of the aims 18 knows; `a day` is how many of each thing in `sated` it takes a day at most, and `sated` is how many of each make it go at once. `livestock` is the pastured animals it takes besides; with `else wild`, a wild grazer under the open sky on a day no pastured one is there to take. `burns` is the things of the hall under the open sky it sets alight a day. `breaks` is the buildings under the open sky it knocks down a day; `wooden`, those of wood alone, doors too. `manner` is what it does that is a rule of its own (18 § Great beasts): `dives`, it strikes once and lifts away; `sows`, saplings grow where it has walked; `catches`, fire that touches it stays on it; `chills`, a cold goes about with it; `nights`, it comes at dusk and is gone by day, and `stay` counts its nights; `stone`, the sun turns it to stone. With `sated` `—` nothing sends it home before its days are up. `asleep` is when it lies down, `—` never. `sack` is the trade goods it leaves when it is killed, and what one of them is worth in marks.
 
-| id | biomes | peril | weight | season | warn | stay | aim | a day | sated | livestock | burns | asleep | sack |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `hill_giant` | taiga, mountain, temperate_hills, cold_steppe | 1 | 30 | all | 2 | 3 | `larder` | 30 | 40 food, 40 drink | 1 a day of size 120 or less, from day 2 | — | night | 3 of 50–200 |
-| `hoard_drake` | mountain, alpine, temperate_hills, badlands | 2 | 15 | spring–autumn | 3 | 3 | `hoard` | 1000 | 1000 hoard | 1 a day of size 120 or less, from day 1 | 1 a day | — | — |
-| `iron_boar` | temperate_forest, temperate_grassland, temperate_hills, savanna, wetland | 1 | 30 | spring–autumn | 2 | 5 | `crops` | 12 | 36 crops | — | — | — | — |
+| id | biomes | peril | weight | season | warn | stay | aim | a day | sated | livestock | burns | breaks | manner | asleep | sack |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `hill_giant` | taiga, mountain, temperate_hills, cold_steppe | 1 | 30 | all | 2 | 3 | `larder` | 30 | 40 food, 40 drink | 1 a day of size 120 or less, from day 2 | — | — | — | night | 3 of 50–200 |
+| `hoard_drake` | mountain, alpine, temperate_hills, badlands | 2 | 15 | spring–autumn | 3 | 3 | `hoard` | 1000 | 1000 hoard | 1 a day of size 120 or less, from day 1 | 1 a day | — | — | — | — |
+| `iron_boar` | temperate_forest, temperate_grassland, temperate_hills, savanna, wetland | 1 | 30 | spring–autumn | 2 | 5 | `crops` | 12 | 36 crops | — | — | — | — | — | — |
+| `roc` | savanna, desert, badlands, mountain | 1 | 20 | spring–autumn | 2 | 6 | `herd` | 1 | 4 animal | 1 a day of size 120 or less, from day 1, else wild | — | — | dives | — | — |
+| `old_root` | temperate_forest, dark_forest, tropical_forest, taiga | 1 | 20 | spring–autumn | 3 | 5 | `wood` | 10 | 20 wood | — | — | 1 a day, wooden | sows, catches | — | — |
+| `rime_wyrm` | tundra, alpine, taiga | 1 | 20 | autumn–spring | 2 | 4 | `water` | 0 | — | — | — | — | chills | — | — |
+| `dawn_troll` | mountain, alpine, temperate_hills, tundra | 2 | 20 | all | 1 | 3 | `works` | 0 | — | — | — | 3 a day | nights, stone | — | — |
+| `black_hound` | dark_forest, wetland, temperate_hills, taiga | 2 | 15 | autumn–winter | 3 | 3 | `marked` | 0 | — | — | — | — | nights | — | — |
 
 Its lines are the strings `announce.beast.<id>.warned`, `.arrived` and `ui.threats.beast_takes.<id>`; every row has all three. One may have its own `announce.beast.<id>.engaged` and `.gone.<outcome>` in place of the common line, and `ui.threats.beast_ways.<id>`, what keeps it off or sends it home. `hoard` counts in marks, every other thing in units.
 
@@ -301,6 +311,11 @@ What a dead creature leaves on its corpse besides its gear: items made of the ma
 | `hill_giant` | 1 `giant_knuckle` |
 | `hoard_drake` | 4 `wyrmscale`, 1 `drake_heart` |
 | `iron_boar` | 1 `iron_bristle` |
+| `roc` | 6 `roc_feather` |
+| `old_root` | 6 `heartwood` |
+| `rime_wyrm` | 1 `rime_heart` |
+| `dawn_troll` | 1 `troll_heartstone` |
+| `black_hound` | 1 `hound_pelt` |
 | `dune_scorpion` | 1 `spider_venom` |
 
 ## Butcher parts
@@ -332,6 +347,15 @@ What a butchered corpse gives besides meat, hide, bone, fat, skull and shell ([0
 | `musk_ox` | `horn` | `horn` | 2 |
 | `saiga` | `horn` | `horn` | 2 |
 
+## Damage taken
+
+What a blow or a burn does to a species that is not flesh like the rest, in percent of what it would do, after its armor (`takes`; 17 § Wound creation). A species or a type not listed takes it whole. Every number is *unmeasured* unless 18 says so.
+
+| species | takes |
+|---|---|
+| `old_root` | blunt 50, pierce 50, burn 200, ember 200 |
+| `rime_wyrm` | burn 200, ember 200, frost 50 |
+
 ## Cold tolerance
 
 The animals of the cold biomes, furred or fat against it, take frostbite only below their own `coldC` in °C, a row's `coldC` field, in place of 17's `COLD_INJURY_C` ([17](../02-systems/17-health-and-medicine.md) § Wound creation, Heat and cold). Each lies below the coldest night of the biomes it lives in, a winter cold snap on the coldest tundra, so the tundra's own wildlife does not freeze where it lives. A species not listed takes frostbite below `COLD_INJURY_C`. Every number in the table is *unmeasured*.
@@ -359,6 +383,7 @@ The animals of the cold biomes, furred or fat against it, take frostbite only be
 | `warg` | −50 |
 | `saiga` | −40 |
 | `aurochs` | −30 |
+| `rime_wyrm` | −90 |
 
 ## Plurals
 

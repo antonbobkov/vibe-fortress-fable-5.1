@@ -28,8 +28,10 @@ interface CreatureRow {
   readonly plan: string;
 }
 const creatures = registry.table<CreatureRow>('creatures');
+/** Great beasts of the plan, which T-1573 modelled with the other monsters (`creatures-monsters.ts`). */
+const MODELLED = ['dawn_troll', 'old_root'];
 // A lingerer is drawn with the parts of the dwarf it was (23 › Creatures), so its row has no art.
-const humanoids = creatures.ids().filter((id) => (creatures.byId(id) as CreatureRow).plan === 'humanoid' && id !== 'lingerer');
+const humanoids = creatures.ids().filter((id) => (creatures.byId(id) as CreatureRow).plan === 'humanoid' && id !== 'lingerer' && !MODELLED.includes(id));
 
 describe('T-951 art: the dwarf body and the humanoids', () => {
   it('gives every humanoid row art of its own', () => {

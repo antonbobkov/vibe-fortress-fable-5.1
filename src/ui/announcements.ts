@@ -988,7 +988,7 @@ export class AnnouncementLog {
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     // 03 § Sealed vaults: a carving read names the artifact.
-    const tail = raidArrival(fields) ? letsBeTail(this.strings, this.registry, fields) ?? calmTail(this.strings, readers) : this.carvingTail(event) ?? this.revenantTail(event, readers);
+    const tail = raidArrival(fields) ? letsBeTail(this.strings, this.registry, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.carvingTail(event) ?? this.revenantTail(event, readers);
     const text = tail === null ? said : `${said} ${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).

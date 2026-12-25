@@ -112,7 +112,10 @@ import {
 import { raiseKeeper, rouseKeeper, settleKeeper } from './barrow-keeper';
 import { handleRisingsHour } from './risings';
 import { BEAST_KIND, BEAST_STREAM, beastDay, beastOutlook, beastVisitOver, seasonCount, takesSeason, type BeastHall, type BeastState } from './beast-schedule';
-import { watchBeastFires } from './beast-air';
+import { beastDived, watchBeastFires } from './beast-air';
+import { beastCatches } from './beast-root';
+import { markedHour } from './beast-marked';
+import { beastsAtDusk, beastsAtSunrise } from './beast-nights';
 import { beastArrives, beastDayOver, beastKilled, dropSack, engageBeast } from './beasts';
 import { handleRevenantHour, meetRevenant, prowl, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
 import { buryBody, copyMist, loseBody, mistDawn, mistDusk, mistRises, mistSeen, startMist, type MistState } from './mist';
@@ -208,6 +211,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     'MistGathering',
     'SpellCast',
     'BeastLeft',
+    // Old root: fire that has touched it.
+    'DamageDealt',
+    'BurnDamage',
     // 08 § Habits: a sentry animal called at someone hidden.
     'SentryCalled',
   ];
@@ -427,8 +433,14 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // 18 § Great beasts. Its warning is a `ThreatWarning`, worded by its species.
     ctx.register.announcement('BeastArrived', { severity: 'danger', stringKey: 'announce.beast.arrived' });
     ctx.register.announcement('BeastEngaged', { severity: 'alert', stringKey: 'announce.beast.engaged' });
+    ctx.register.announcement('BeastMark', { severity: 'alert', stringKey: 'announce.beast.mark', oneOf: { field: 'out', values: [false] } });
+    ctx.register.announcement('BeastMark', { severity: 'danger', stringKey: 'announce.beast.mark_out', oneOf: { field: 'out', values: [true] } });
+    ctx.register.announcement('BeastSpotted', { severity: 'alert', stringKey: 'announce.beast.spotted' });
+    ctx.register.announcement('BeastCalledOff', { severity: 'note', stringKey: 'announce.beast.called_off' });
+    ctx.register.announcement('BeastWentUnder', { severity: 'note', stringKey: 'announce.beast.went_under' });
+    ctx.register.announcement('BeastRose', { severity: 'alert', stringKey: 'announce.beast.rose' });
     ctx.register.announcement('BeastFed', { severity: 'note', stringKey: 'announce.beast.fed' });
-    ctx.register.announcement('BeastLeft', { severity: 'alert', stringKey: 'announce.beast.gone', keyField: 'outcome', oneOf: { field: 'outcome', values: ['left', 'sated', 'driven_off', 'slain'] } });
+    ctx.register.announcement('BeastLeft', { severity: 'alert', stringKey: 'announce.beast.gone', keyField: 'outcome', oneOf: { field: 'outcome', values: ['dawn', 'left', 'sated', 'driven_off', 'slain'] } });
     ctx.register.announcement('PerilRose', {
       severity: 'alert',
       stringKey: 'announce.peril_rose',
@@ -746,6 +758,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (mist !== null && this.wasDaylight && !isDaylight) mistDusk(mist, night);
       if (mist !== null && !this.wasDaylight && isDaylight) mistDawn(mist, night);
       if (this.revenant !== null) handleRevenantHour(ctx, this.revenant, this.wasDaylight, isDaylight);
+      if (this.wasDaylight && !isDaylight) beastsAtDusk(ctx);
+      if (!this.wasDaylight && isDaylight) beastsAtSunrise(ctx);
+      markedHour(this.beasts, ctx);
       this.wasDaylight = isDaylight;
       humOfTheHidden(ctx);
     } else if (event.type === 'Embarked') {
@@ -882,12 +897,16 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           }
         }
       }
+    } else if (event.type === 'DamageDealt' || event.type === 'BurnDamage') {
+      const struck = event.type === 'DamageDealt';
+      if (!struck || event['damageType'] === 'ember' || event['damageType'] === 'burn') beastCatches(ctx, Number(event[struck ? 'defenderId' : 'id']) as EntityId, struck);
     } else if (event.type === 'AttackResolved') {
       rouseKeeper(ctx, event['attackerId'] as EntityId, event['defenderId'] as EntityId);
       engageBeast(ctx, event['defenderId'] as EntityId, event['attackerId'] as EntityId);
       strikeBackAtTrader(ctx, event['defenderId'] as EntityId, event['attackerId'] as EntityId);
       // 18 § Morale: a hit from one of its own (a careless archer's arrow) shakes the party.
       if (event['outcome'] !== 'hit') return;
+      beastDived(ctx, event['attackerId'] as EntityId);
       // T-826: a blow on a powder crew's packer at work may set its charge off.
       powderHit(event['defenderId'] as EntityId, ctx);
       const a = ctx.world.entities.get(event['attackerId'] as EntityId, C.Hostile);

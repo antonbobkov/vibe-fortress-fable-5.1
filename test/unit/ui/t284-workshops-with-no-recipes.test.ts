@@ -55,8 +55,8 @@ describe('T-284 the build menu', () => {
     expect(offered.has('butcher')).toBe(true);
     expect(offered.has('kennel')).toBe(true);
     expect(offered.has('magma_kiln')).toBe(true);
-    for (const row of all.filter((r) => r.category !== 'workshop' && r.id !== 'wagon')) expect(offered.has(row.id), row.id).toBe(true);
-    expect(offered.has('wagon')).toBe(false);
+    for (const row of all.filter((r) => r.category !== 'workshop' && r.id !== 'wagon' && !r.id.startsWith('troll_'))) expect(offered.has(row.id), row.id).toBe(true);
+    for (const id of ['wagon', 'troll_boulders', 'troll_statue']) expect(offered.has(id), id).toBe(false);
   });
 });
 

@@ -9,7 +9,7 @@ import { seasonOf, SEASON_NAMES, yearOf } from '@core/calendar';
 import { C, type BeastTook, type Hostile, type Party } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
-import { BEAST_CHARGE_GROUND, BEAST_RENOWN_MIN } from '@systems/threats/constants';
+import { BEAST_CHARGE_GROUND, BEAST_CHILL_RADIUS, BEAST_RENOWN_MIN } from '@systems/threats/constants';
 import type { ThreatsReader } from '@systems/threats';
 import type { BeastOutlook, BeastVisitRecord, GreatBeastRow } from '@systems/threats/beast-schedule';
 import { listText, withArticle } from './messages';
@@ -79,7 +79,7 @@ export function beastOutlookText(strings: Strings, registry: Registry, o: BeastO
   if (o.early) return get('early', { when: seasonYear(strings, o.from.season, o.from.year) });
   const last = o.visits.at(-1);
   if (o.resting && last !== undefined) {
-    return get(last.outcome === 'slain' ? 'resting_slain' : 'resting', { when: seasonYear(strings, seasonOf(last.tick), yearOf(last.tick)) });
+    return get(last.outcome === 'slain' || last.outcome === 'dawn' ? 'resting_slain' : 'resting', { when: seasonYear(strings, seasonOf(last.tick), yearOf(last.tick)) });
   }
   if (o.chance <= 0) return get('poor', { n: BEAST_RENOWN_MIN });
   const list = listText(strings, o.sends.map((id) => beastName(registry, id)), 'and');
@@ -90,15 +90,15 @@ function rowOf(registry: Registry, id: string): GreatBeastRow | undefined {
   return registry.derived<readonly GreatBeastRow[]>('greatBeasts').find((r) => r.id === id);
 }
 
-function takesText(strings: Strings, registry: Registry, id: string): string {
+function takesText(strings: Strings, registry: Registry, id: string, name = ''): string {
   const key = `ui.threats.beast_takes.${id}`;
-  return strings.has(key) ? strings.get(key, { a_day: rowOf(registry, id)?.perDay ?? 0, ground: BEAST_CHARGE_GROUND }) : '';
+  return strings.has(key) ? strings.get(key, { a_day: rowOf(registry, id)?.perDay || (rowOf(registry, id)?.breaks?.perDay ?? 0), ground: BEAST_CHARGE_GROUND, cold: BEAST_CHILL_RADIUS, name }) : '';
 }
 
 /** What keeps it off or sends it home, for a beast that has such a line of its own (`ui.threats.beast_ways.<id>`); '' for any other. */
-function waysText(strings: Strings, registry: Registry, id: string): string {
+function waysText(strings: Strings, registry: Registry, id: string, name = ''): string {
   const key = `ui.threats.beast_ways.${id}`;
-  return strings.has(key) ? strings.get(key, { n: (rowOf(registry, id)?.sated[0]?.count ?? 0).toLocaleString('en-US') }) : '';
+  return strings.has(key) ? strings.get(key, { n: (rowOf(registry, id)?.sated[0]?.count ?? 0).toLocaleString('en-US'), name }) : '';
 }
 
 /** The Coming block of a warned beast: "Coming in 2 days:", "a hill giant, from the south", what it takes, and that it goes. */
@@ -109,8 +109,8 @@ export function beastComingLines(strings: Strings, registry: Registry, o: BeastO
   return [
     line(strings.get('ui.threats.beast_coming', { when: whenWords(strings, c.arrivalTick, now) }), 0),
     line(strings.get('ui.threats.beast_who', { a_species: withArticle(strings, beastName(registry, c.species)), edge: strings.get(`ui.edge.${c.edge}`) })),
-    line(takesText(strings, registry, c.species)),
-    line(waysText(strings, registry, c.species)),
+    line(takesText(strings, registry, c.species, c.markedName)),
+    line(waysText(strings, registry, c.species, c.markedName)),
     line(strings.get('ui.threats.beast_stays', { n: rowOf(registry, c.species)?.stayDays ?? 0 })),
   ].filter((l) => l.text !== '');
 }
@@ -120,8 +120,10 @@ export function beastHereLines(strings: Strings, registry: Registry, readers: Re
   const visit = party.beast;
   if (visit === undefined || party.state === 'retreat' || beastOf(readers, party) === undefined) return [];
   const when = whenWords(strings, visit.stayUntil, now);
+  const name = visit.marked === undefined ? '' : readers.entities.get(visit.marked, C.Creature)?.name ?? '';
+  if (visit.under !== undefined) return [strings.get(`ui.threats.beast_under.${visit.species}`, { name }), strings.get('ui.threats.beast_goes', { when })];
   if (visit.engaged !== undefined) return [strings.get('ui.threats.beast_fights', { when })];
-  return [takesText(strings, registry, visit.species), waysText(strings, registry, visit.species), strings.get('ui.threats.beast_goes', { when })].filter((t) => t !== '');
+  return [takesText(strings, registry, visit.species, name), waysText(strings, registry, visit.species, name), strings.get('ui.threats.beast_goes', { when })].filter((t) => t !== '');
 }
 
 /** The threats reader's outlook, where 18 is there to give it. */

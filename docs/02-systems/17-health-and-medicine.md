@@ -23,7 +23,7 @@ Turn damage into consequences that unfold over time and can be treated: wounds t
 
 ### Wound creation
 
-On `DamageDealt { defender, part, damageType, amount }`:
+On `DamageDealt { defender, part, damageType, amount }`, the amount first taken in the percent the species' `takes` has for its type, at least 1 ([creatures.md](../03-content/creatures.md) § Damage taken; a burn as well):
 
 1. `ratio = amount / maxHp(part)`. `severity`: `light` if `ratio < LIGHT_MAX`, `serious` if `< SERIOUS_MAX`, else `grievous`.
 2. `part.hp −= amount`. If `part.hp ≤ 0`: the part is **destroyed**: for `head` or `torso` the creature dies (`CreatureDied { cause: killed, killerId }`); for a limb the limb is lost (`permanent: lost_<part>`, `LimbLost` event, the `lost_limb` thought), its wounds are removed, and a grievous `cut` remains at the stump with heavy bleeding.

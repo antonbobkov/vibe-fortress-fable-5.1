@@ -63,9 +63,13 @@ describe('great beasts in words', () => {
     const { w } = beastHall({ seed: 't1580-arrival', yard: 10 });
     const log = new AnnouncementLog(strings, registry);
     log.register(w.game.world.registrations.announcements);
-    const say = (species: string): string => log.announce({ type: 'BeastArrived', partyId: 1, id: 2, species, edge: 'n', tile: 0 }, w.readers, w.tick)?.line.text ?? '';
+    const say = (species: string, more: { name?: string } = {}): string => log.announce({ type: 'BeastArrived', partyId: 1, id: 2, species, edge: 'n', tile: 0, ...more }, w.readers, w.tick)?.line.text ?? '';
     expect(say('hill_giant')).toBe('A hill giant has come from the north. He is looking at the brewery. Bring in food, drink and animals; he goes by himself in 3 days. A squad fights him only on a kill order [m] [S-k].');
-    for (const species of ['hoard_drake', 'iron_boar']) expect(say(species)).toMatch(/The alert is Calm: \[m\] \[3\] sends the civilians to shelter/);
+    expect(say('roc')).toBe('A roc has come from the north. It is looking at the herd. Bring the animals in under a roof; it goes by itself in 6 days. A squad fights it only on a kill order [m] [S-k].');
+    expect(say('old_root')).toBe('An old root has come from the north, a step at a time. It is looking for its wood. Bring in the logs; it goes by itself in 5 days. A squad fights it only on a kill order [m] [S-k].');
+    // The hound lets everyone be but one, who is told so.
+    expect(say('black_hound', { name: 'Ketil Ironvein' })).toBe('The black hound has come from the north, for Ketil Ironvein. It will kill them if it can come at them: keep Ketil Ironvein behind a shut door from dusk to sunrise, 3 nights long. It hunts nobody else.');
+    for (const species of ['hoard_drake', 'iron_boar', 'rime_wyrm', 'dawn_troll']) expect(say(species)).toMatch(/The alert is Calm: \[m\] \[3\] sends the civilians to shelter/);
     const bill = [{ what: 'animal', id: 'sheep', count: 1 }, { what: 'animal', id: 'goat', count: 1 }, { what: 'drink', id: 'drink', material: 'dimcap_ale', count: 40 }, { what: 'food', id: 'easy_meal', material: 'dimcap', count: 20 }];
     expect(beastTookText(strings, registry, bill)).toBe('a sheep, a goat, 40 dimcap ale and 20 dimcap easy meals');
   });

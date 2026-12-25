@@ -10,6 +10,7 @@ import { CHUNK_SIZE } from '@core/constants';
 import { FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFlag, type Map3D } from '@core/map3d';
 import type { ChunkIndex, TileIndex } from '@core/types';
 import {
+  COLD_OVERRIDE,
   DEEP_HEAT_PER_Z,
   DEEP_HEAT_START_Z,
   FIRE_OVERRIDE,
@@ -51,6 +52,8 @@ export interface OverrideSources {
   isWarmSpring(i: TileIndex): boolean;
   /** A constructed wall or floor of `ice` (`05` § Ice constructions); null while none stands. */
   readonly isIce?: ((i: TileIndex) => boolean) | null;
+  /** The rime wyrm's cold, by its tile (`05` § Temperature model); absent while there is none. */
+  readonly colds?: readonly { readonly tile: TileIndex; readonly radius: number }[];
 }
 
 function isMagma(map: Map3D, i: TileIndex): boolean {
@@ -94,6 +97,12 @@ export function overrideAt(map: Map3D, i: TileIndex, sources: OverrideSources): 
   }
   if (sources.isWarmSpring(i)) sum += SPRING_OVERRIDE;
   if (map.hasFlag(i, TileFlag.Snow)) sum -= SNOW_OVERRIDE;
+  // Under the open sky alone: a roof keeps it off.
+  if (sources.colds !== undefined && map.hasFlag(i, TileFlag.Outdoor)) {
+    for (const c of sources.colds) {
+      if (Math.abs(map.zOf(c.tile) - z) <= 1 && Math.max(Math.abs(map.xOf(c.tile) - x), Math.abs(map.yOf(c.tile) - y)) <= c.radius) sum -= COLD_OVERRIDE;
+    }
+  }
   return sum > TEMP_OVERRIDE_LIMIT ? TEMP_OVERRIDE_LIMIT : sum < -TEMP_OVERRIDE_LIMIT ? -TEMP_OVERRIDE_LIMIT : sum;
 }
 

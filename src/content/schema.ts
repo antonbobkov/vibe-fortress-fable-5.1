@@ -965,6 +965,8 @@ export const SCHEMAS: Record<string, TableSchema> = {
     /** `creatures.md` § Roost colonies: the bat roosts' colonies this species is of (08 § Bat roosts). */
     roost: opt(arr(obj({ cavern: int, count: tupleOf(2, int), perPeril: opt(int) }), 1)),
     coldC: opt(int),
+    /** `creatures.md` § Damage taken: percent of a blow or a burn by its type; absent: whole. */
+    takes: opt(record(int)),
     /** The row of `habits.md` it lives by (08 § Habits). */
     habit: opt(ref('creatureHabits')),
   }),
@@ -1370,13 +1372,18 @@ export const SCHEMAS: Record<string, TableSchema> = {
     warningDays: int,
     stayDays: int,
     /** The aims 18 knows (`BEAST_AIMS`). */
-    aim: enumOf(['larder', 'hoard', 'crops']),
+    aim: enumOf(['larder', 'hoard', 'crops', 'herd', 'wood', 'water', 'works', 'marked']),
     perDay: int,
-    /** What it takes, by the kinds its aim knows, and how much of each makes it go. */
-    sated: arr(obj({ what: enumOf(['food', 'drink', 'hoard', 'crops']), count: int }), 1),
-    livestock: opt(obj({ perDay: int, maxSize: int, fromDay: int })),
+    /** What it takes, by the kinds its aim knows, and how much of each makes it go; none: its days alone do. */
+    sated: arr(obj({ what: enumOf(['food', 'drink', 'hoard', 'crops', 'animal', 'wood']), count: int })),
+    /** `wild`: a wild grazer on a day no pastured animal is there to take. */
+    livestock: opt(obj({ perDay: int, maxSize: int, fromDay: int, wild: opt(bool) })),
     /** The things of the hall under the open sky it sets alight a day. */
     burnsPerDay: opt(int),
+    /** The buildings under the open sky it knocks down a day; `wooden`, those of wood alone. */
+    breaks: opt(obj({ perDay: int, wooden: opt(bool) })),
+    /** The rules of its own (18 § Great beasts). */
+    manner: opt(arr(enumOf(['dives', 'sows', 'catches', 'chills', 'nights', 'stone']), 1)),
     asleep: opt(enumOf(['night'])),
     sack: opt(obj({ count: int, min: int, max: int })),
   }),
