@@ -13,7 +13,7 @@ const base: HintFacts = {
   hearthMissing: false, hasDiningHall: false, bedrooms: 0, containersMissing: false,
   fuelBlocked: false, barrelBlocked: false, hunterReady: false, farmRejected: false, harvested: false,
   bareRoomDays: 0, threatWarned: false, depotMissing: false, seriousWound: false,
-  immigrationSkipped: false, raidEnded: false, cageTrapBuilt: false, doorBroken: false, lockPicked: false,
+  immigrationSkipped: false, raidEnded: false, cageTrapBuilt: false, ramWarned: false, lockPicked: false,
   deepsilverFound: false, cavernTwoBreached: false,
 };
 
@@ -47,7 +47,7 @@ const positive: Record<string, Partial<HintFacts>> = {
   hint_cage: { cageTrapBuilt: true },
   hint_fortify: { fortificationPlaced: true },
   hint_line_of_fire: { shotIntoHall: true },
-  hint_troll: { doorBroken: true },
+  hint_troll: { ramWarned: true },
   hint_picklock: { lockPicked: true },
   hint_sapper: { tunnelBroke: true },
   hint_rockgnaw: { rockgnawHeard: true },

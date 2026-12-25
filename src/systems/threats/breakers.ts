@@ -477,6 +477,8 @@ export function ramThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, ctx:
     const found = planBreach(P, pos, cls, RAM_FACES, ctx);
     plan = found === null ? { targetId: 0, tile: -1, stands: [], kind: 'door', plannedTick: ctx.tick, working: false }
       : { ...found, plannedTick: ctx.tick, working: false };
+    const told = plans[RAM_ROLE]?.told;
+    if (told !== undefined) plan.told = told;
     plans[RAM_ROLE] = plan;
   }
   if (plan === undefined || plan.targetId === 0) {
@@ -506,6 +508,12 @@ function workFace(m: EntityId, H: Hostile, P: Party, plan: BreachPlan, crew: rea
     if (plan.working) {
       H.breakingDoorId = plan.targetId;
       ctx.emit({ type: 'DoorBreakAttempt', id: m, doorId: plan.targetId, ram: true });
+      // Its first strike at each thing it turns to is told.
+      if (plan.told !== plan.targetId) {
+        plan.told = plan.targetId;
+        const material = ctx.world.entities.get(plan.targetId, C.Building)?.material ?? 0;
+        ctx.emit({ type: 'RamAtFace', partyId: H.partyId, id: m, tile: plan.tile, kind: plan.kind, material: ctx.registry.table<{ id: string }>('materials').byIndex(material)?.id ?? '' });
+      }
       holdLoiter(P);
     }
   } else {

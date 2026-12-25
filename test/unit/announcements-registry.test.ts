@@ -113,6 +113,7 @@ const DOCUMENTED: readonly { event: string; severity: 'note' | 'alert' | 'danger
   { event: 'BogBodySurfaced', severity: 'note', doc: '18' },
   { event: 'MereQuiet', severity: 'note', doc: '18' },
   { event: 'RamDropped', severity: 'note', doc: '18' },
+  { event: 'RamAtFace', severity: 'alert', doc: '18' },
   // `19` § Registrations ("`TrapTriggered` (note; alert when a creature is caged)").
   { event: 'TrapTriggered', severity: 'note', doc: '19' },
   { event: 'CreatureCaged', severity: 'alert', doc: '19' },

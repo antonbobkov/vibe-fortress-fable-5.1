@@ -5,6 +5,7 @@
 import type { CaptainArt, CaptainArtSeen } from './captain-art';
 import type { BeastOutlook } from './beast-schedule';
 import type { MistSeen } from './mist';
+import type { OpenHall } from './open-hall';
 import { SEASON_NAMES } from '@core/calendar';
 import { C, type Party } from '@core/components';
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
@@ -124,6 +125,11 @@ export interface ThreatsReader {
   beasts(): BeastOutlook | null;
   /** 18 § Great beasts: the hidden great beasts that show their two eyes, ascending; never another hidden foe. */
   hiddenEyes(): readonly EntityId[];
+  /**
+   * 18 § Player-facing behavior, The hall lies open: where a raid would find a way to the hearth under a `hearth` alert,
+   * its doors shut; null for none and under any other alert. Looked for again at most hourly, or `now`.
+   */
+  openHall(now?: boolean): OpenHall | null;
 }
 
 export function makeThreatsReader(
@@ -147,12 +153,14 @@ export function makeThreatsReader(
   getBeasts?: () => BeastOutlook,
   getDue?: (days: number) => readonly DueParty[],
   getHiddenEyes?: () => readonly EntityId[],
+  getOpenHall?: (now: boolean) => OpenHall | null,
 ): ThreatsReader {
   return {
     dueWithin: (days) => getDue?.(days) ?? [],
     mist: () => getMist?.() ?? null,
     beasts: () => getBeasts?.() ?? null,
     hiddenEyes: () => getHiddenEyes?.() ?? [],
+    openHall: (now = false) => getOpenHall?.(now) ?? null,
     activeParties: () => {
       const parties: EntityId[] = [];
       for (const id of entities.with(C.Party)) {

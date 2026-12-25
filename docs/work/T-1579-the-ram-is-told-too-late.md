@@ -20,3 +20,8 @@ Load `out/t-playtest-37-saves/B18-siege.deepholm` and let it run two days.
 ## Done when
 
 The hint comes with the warning in a new world, and the line is there once in the ram's test.
+
+## Decision
+
+- The hint comes with a siege's warning, or with that of any party that has a ram, in the log right after it. The first broken door no longer gives it.
+- The line is a new event, `RamAtFace`, once for each door or wall the ram strikes. It is kept with the ram's plan (`told`), so a crew drawn off and back does not say it twice.

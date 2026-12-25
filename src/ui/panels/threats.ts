@@ -25,6 +25,7 @@ import { capitalize, listText, speciesPlural, withArticle } from '../messages';
 import { beastComingLines, beastHereLines, beastOutlookText, outlookOf } from '../beast-lines';
 import { bonecallerLines, breakerLines, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
 import { wreckLines } from '../wreck-lines';
+import { openHallSaid } from '../open-hall';
 import { moraleOf } from '@systems/threats/morale';
 import { markPortrait } from '../graphical/portraits';
 import { creatureNameOf } from '../creature-name';
@@ -333,6 +334,17 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
       if (row >= rect.row + rect.rows) break;
       label(s, col, row, part, { fg: t.dim, width, keys: false });
       if (first !== null) s.hit({ col, row, cols: width, rows: 1 }, () => ctx.focusOn(first));
+      row += 1;
+    }
+  }
+
+  // 18 § Player-facing behavior, The hall lies open: while a raid would find a way in past the Hearth alert's doors; a click goes there.
+  const open = threats?.openHall?.() ?? null;
+  if (open !== null) {
+    for (const part of wrapHang(openHallSaid(ctx.strings, ctx.registry, ctx.readers, open).text, width, 2)) {
+      if (row >= rect.row + rect.rows) break;
+      label(s, col, row, part, { fg: t.alert, width, keys: false });
+      s.hit({ col, row, cols: width, rows: 1 }, () => ctx.focusOn(open.tile));
       row += 1;
     }
   }

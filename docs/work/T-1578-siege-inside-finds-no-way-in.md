@@ -21,3 +21,9 @@ Load `out/t-playtest-37-saves/B20-rambroke.deepholm` and let it run 20 hours. Th
 ## Done when
 
 A test with a wall broken by a ram has no `RaidShutOut` after it.
+
+## Decision
+
+- **The cause was another.** The way was asked for again at each think, and the answer was wrong. Nobody can stand on the hearth, and the search for the nearest tile to it looked at the level below first: it found the cellar under the hearth, which is not beside the hearth, and so called the hearth out of reach. Any hall with a room dug under its hearth was "shut" to a raid standing in it. A raid now takes the first tile it can reach of the hearth's own and the eight beside it.
+- The two asks named above are in as well: every party asks for its way again when a line gives, and a party does as it comes back from a fight.
+- A party with a member in the hall is not shut out. Before a line has given, that holds only where the party's ground has a roofed zone on it, or a long passage before a shut gate would count as the hall and no raid there would ever turn on the yard (T-1563). A party stuck behind a broken gate therefore waits out its stay.
