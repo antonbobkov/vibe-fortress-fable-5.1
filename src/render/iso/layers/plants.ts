@@ -203,8 +203,8 @@ function stump(ctx: LayerContext, tile: LayerTile, m: PlantMemory): void {
 /** A tree, sapling or shrub standing on the tile. */
 function wildPlant(ctx: LayerContext, tile: LayerTile): void {
   plantAt(ctx, tile, tile.i, tile.sx, tile.sy, 1, tile.steps, tile.light ?? 0);
-  // What grows on a hill is drawn with the hill (`terrain.ts`'s mound).
-  if (ctx.scene.mound(tile.i)) plantAt(ctx, tile, tile.i + ctx.readers.map.w * ctx.readers.map.h, tile.sx, tile.sy - ISO_LEVEL_PX, 1, tile.steps, tile.light ?? 0);
+  // What grows on the hill of a tale's place is drawn with the hill (`terrain.ts`'s mound).
+  if (ctx.scene.dressed && ctx.scene.mound(tile.i)) plantAt(ctx, tile, tile.i + ctx.readers.map.w * ctx.readers.map.h, tile.sx, tile.sy - ISO_LEVEL_PX, 1, tile.steps, tile.light ?? 0);
 }
 
 /** The wild plant of tile `i`, if any, anchored at world px `(x, y)`, at `alpha`, lit by `steps` and `light`. */
