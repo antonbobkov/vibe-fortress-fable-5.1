@@ -1877,6 +1877,26 @@ export class BuildingStore {
     return OK;
   }
 
+  /**
+   * 14 § Mechanisms, A pull: the state a pull of a lever sends to what it is linked to. What has a state goes to `on` (raised, locked, open floodgate, extended) unless all
+   * of it is there already, then to `off`; a signal still on its way (`coming`) counts as arrived. With
+   * nothing but cages, a pull opens those that hold a creature. Null when no state is to be turned.
+   */
+  leverTurn(source: Building, coming: (id: EntityId) => boolean | undefined): boolean | null {
+    const states: boolean[] = [];
+    let caged = false;
+    for (const id of source.linkedIds) {
+      const b = this.get(id);
+      if (b === undefined || b.state !== 'built') continue;
+      const tags = this.row(b.type).tags;
+      if (tags.includes('door') || tags.includes('hatch')) states.push(coming(id) ?? (b.mode === 'locked' || this.doorLocked(b)));
+      else if (tags.includes('floodgate') || tags.includes('bridge') || tags.includes('trap:spike')) states.push(coming(id) ?? b.toggled);
+      else if (tags.includes('cage')) caged ||= Number(b.settings['occupantId'] ?? 0) !== 0;
+    }
+    if (states.length > 0) return !states.every((on) => on);
+    return caged ? true : null;
+  }
+
   /** Apply a pending trigger after 14's LINK_DELAY_TICKS queue matures. */
   applyMechanism(id: EntityId, on: boolean, ctx: TickContext, rng: RngStream): void {
     const b = this.get(id);

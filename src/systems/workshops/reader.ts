@@ -33,6 +33,12 @@ export interface WorkshopsReader {
    */
   orderStock(order: WorkOrder): number;
   /**
+   * The order that has held this one back at a workshop, and the tick since which it has waited (12 § Work
+   * orders, Turns): `index` is its place in the workshop's list, or, with `global`, among the global orders.
+   * Null when nothing before it could run.
+   */
+  waitsBehind(workshopId: EntityId, index: number, global?: boolean): { readonly order: WorkOrder; readonly global: boolean; readonly since: number } | null;
+  /**
    * The units of one material another order waits for, of a same-material input this `maintain`
    * order's output fills, taking no fewer units than its threshold, while its stock holds fewer of
    * every material (12 § Work orders): such an order runs past its threshold. 0 when no order so
@@ -95,6 +101,7 @@ export function makeReader(op: WorkshopOperator): WorkshopsReader {
       const recipe = op.recipe(order.recipe);
       return recipe === undefined ? 0 : op.items.countAvailable(outputFilter(registry, recipe, order));
     },
+    waitsBehind: (id, index, global = false) => op.waitsBehind(id, index, global),
     oneMaterialWait: (order) => {
       const recipe = op.recipe(order.recipe);
       return recipe === undefined || order.mode !== 'maintain' ? 0 : op.oneMaterialWait(recipe, order.threshold, outputFilter(registry, recipe, order));

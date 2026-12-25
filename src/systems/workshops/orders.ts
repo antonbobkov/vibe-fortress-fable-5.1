@@ -62,6 +62,8 @@ export function applyOrderCommand(op: WorkshopOperator, cmd: Command): CommandRe
     if (global) { op.ensureGlobalSerials(); order.serial = before.serial as number; }
     // A tomb's standing coffin order stays the tomb's when the player edits it.
     if (before.forZoneId !== undefined) order.forZoneId = before.forZoneId;
+    // Another count or priority does not begin its wait again (12 § Work orders, Turns).
+    if (before.waitingSince !== undefined) order.waitingSince = before.waitingSince;
     cancelCurrent();
     orders[index] = order;
   } else if (cmd.type === 'RemoveWorkOrder') {

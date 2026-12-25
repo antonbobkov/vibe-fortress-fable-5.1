@@ -404,6 +404,8 @@ export class AnnouncementLog {
       const table = this.registry.table<NamedRow>('civilizations');
       out['civs'] = listText(this.strings, (e['civs'] as readonly string[]).map((id) => this.strings.get('announce.standing_faded.people', { civ: capitalize((table.byId(id)?.name ?? id).replace(/^the /, '')) })), 'and');
     }
+    // 19 § Levers: a pull that moved nothing names its lever.
+    if (event.type === 'LeverIdle' && typeof e['leverId'] === 'number') out['building'] = buildingName({ readers, registry: this.registry }, e['leverId']);
     // 20 § Movement: a caravan's lines name its depot ("Trade depot #1") and its edge ("west"); so does the goods' return.
     if ((event.type === 'CaravanWaiting' || event.type === 'CaravanAtDepot' || event.type === 'DepotGoodsReturned') && typeof e['depotId'] === 'number') {
       out['depot'] = buildingName({ readers, registry: this.registry }, e['depotId']) || this.strings.get('ui.depot.a_depot');
