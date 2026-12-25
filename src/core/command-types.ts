@@ -96,6 +96,8 @@ export const COMMAND_TYPES = [
   'SetBearer',
   'AnswerInspiration',
   'AnswerMidwinter',
+  'SendSortie',
+  'CancelSortie',
 ] as const;
 
 export type CommandType = (typeof COMMAND_TYPES)[number];
@@ -218,6 +220,8 @@ export const COMMAND_OWNERS: Readonly<Record<CommandType, string>> = Object.free
   SetBearer: '16',
   AnswerInspiration: '10',
   AnswerMidwinter: '10',
+  SendSortie: '27',
+  CancelSortie: '27',
 });
 
 /** The documented field list of each command. */
@@ -314,6 +318,8 @@ export const COMMAND_FIELDS: Readonly<Record<CommandType, string>> = Object.free
   SetBearer: "itemId, dwarfId (0: nobody)",
   AnswerInspiration: "inspirationId, answer",
   AnswerMidwinter: "answer",
+  SendSortie: "place, way, squads[], members[], hands[], beasts[], first[], turnBack, confirmed[]",
+  CancelSortie: "sortieId",
 });
 
 /** The fixed rejection reasons of command-catalog.md § Rejection reasons. */
@@ -378,6 +384,14 @@ export const REJECT_REASONS = [
   'no_feast',
   'already_held',
   'already_deferred',
+  'out_of_reach',
+  'home_floor',
+  'one_out',
+  'threat_near',
+  'winter_closed',
+  'too_few',
+  'short_supplies',
+  'unconfirmed',
 ] as const;
 
 export type RejectReason = (typeof REJECT_REASONS)[number];

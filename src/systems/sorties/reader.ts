@@ -4,7 +4,9 @@ import type { SizeBand } from '@systems/threats/reader';
 import type { Way } from '@systems/worldgen';
 import type { Holders } from './holders';
 import type { HeldGood } from './holds';
+import type { AwayView, SortieCheck, SortieChoice, SortieOrder, SortieView } from './order';
 import type { HeardPlace, Knowing } from './state';
+import type { EntityId } from '@core/types';
 
 /** A place as the hall may be told of it: what it does not know is not there. */
 export interface PlaceView {
@@ -45,4 +47,14 @@ export interface SortiesReader {
   strength(key: string): number;
   /** Who holds it now, by species. */
   holders(key: string): readonly Holders[];
+  /** What may be sent now: the squads with who of them can go, the hands, the scouts and the animals. */
+  choices(): SortieChoice;
+  /** What is said of an order before it is given: why it would be refused, what it asks a second yes for, its supplies and days. */
+  check(order: SortieOrder): SortieCheck;
+  /** The raid that is mustering, away or on its way in; undefined for none. One is out at a time. */
+  current(): SortieView | undefined;
+  /** Every raid the hall has sent, the oldest first, as the hall knows of them. */
+  sent(): readonly SortieView[];
+  /** Where one who is off the map with a raid is, and until when; undefined for anybody else. */
+  awayAt(id: EntityId): AwayView | undefined;
 }

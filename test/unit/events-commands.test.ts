@@ -249,7 +249,7 @@ describe('T-M0-07 catalogs: the type unions contain every catalog name', () => {
 
   it('every rejection reason of the catalog exists with its strings key', () => {
     expect([...REJECT_REASONS]).toEqual(reasons);
-    expect(REJECT_REASONS.length).toBe(60); // 10 § The midwinter feast: no_feast; T-1572: under_it; T-559: ignite_unconfirmed; 12 § Studies: not_known; 10 § Inspiration: no_inspiration, already_held, already_deferred; 20 § Old work: ill_omened; 16 § Bearing an artifact: eight
+    expect(REJECT_REASONS.length).toBe(68); // 27 § The order: eight; 10 § The midwinter feast: no_feast; T-1572: under_it; T-559: ignite_unconfirmed; 12 § Studies: not_known; 10 § Inspiration: no_inspiration, already_held, already_deferred; 20 § Old work: ill_omened; 16 § Bearing an artifact: eight
     expect(rejectStringKey('out_of_bounds')).toBe('reject.out_of_bounds');
   });
 

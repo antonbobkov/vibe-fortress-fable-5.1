@@ -1,7 +1,8 @@
 /** System 27's saved state: `04-implementation/schemas/system-state.md` § SortiesState. */
 
-import type { Tick } from '@core/types';
+import type { EntityId, Tick } from '@core/types';
 import type { HeldGood } from './holds';
+import type { SortieOrder, SortieState } from './order';
 
 /** How well the hall knows a place, the least first. */
 export const KNOWINGS = ['rumoured', 'known', 'scouted'] as const;
@@ -34,8 +35,26 @@ export interface HeardPlace {
   scouted?: Tick;
 }
 
+/** A raid of the hall's own, from its order to its end. */
+export interface Sortie {
+  readonly id: number;
+  readonly order: SortieOrder;
+  state: SortieState;
+  readonly ordered: Tick;
+  /** Who goes: the fighters or the scouts, ascending; the hands and the animals are the order's. */
+  members: EntityId[];
+  hands: EntityId[];
+  beasts: EntityId[];
+  /** Meals and drinks for the road. */
+  supplies: { meals: number; drinks: number };
+  left?: Tick;
+  due?: Tick;
+}
+
 export interface SortiesStateV1 {
   stateVersion: 1;
+  /** Every raid ordered, the oldest first; absent: none. */
+  sorties?: Sortie[];
   /** By the order they were heard of; absent: none. */
   places?: HeardPlace[];
 }
