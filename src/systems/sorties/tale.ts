@@ -291,6 +291,7 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   }
   const ends = new Map(fates.map((f) => [f.id, f]));
   const died = all('died').filter((m) => party.has(m.who));
+  // One who bled to death is told of where he went down.
   died.forEach((m, k) => {
     const who = m.who as EntityId;
     if (k >= 2) return;
@@ -298,12 +299,13 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
     const tie = (kind: 'wed' | 'friend'): EntityId | undefined => fates.find((f) => f.end === 'home' && party.tie(who, f.id) === kind)?.id;
     const [wed, friend] = [tie('wed'), tie('friend')];
     const cause = result.dead.find((d) => d.id === who)?.cause;
-    const felledBy = moments.find((d) => d.kind === 'down' && d.who === who)?.what;
+    const felled = moments.find((d) => d.kind === 'down' && d.who === who);
+    const felledBy = felled?.what;
     if (wed !== undefined) tell(m.at, 'died.wed', MUST, () => ({ who: party.name(who), friend: party.name(wed), ...him }));
     else if (friend !== undefined) tell(m.at, 'died.friend', MUST, () => ({ who: party.name(who), friend: party.name(friend), ...him }));
     else if (party.has(m.by) && m.by !== who) tell(m.at, 'died.astray', MUST, () => ({ who: party.name(who), by: party.name(m.by as EntityId) }));
-    else if (cause === 'bled_out' && felledBy !== undefined) tell(m.at, 'died.brought', MUST, () => ({ who: party.name(who), a_foe: aFoe(felledBy), ...him }));
-    else if (cause === 'bled_out') tell(m.at, 'died.bled', MUST, () => ({ who: party.name(who) }));
+    else if (cause === 'bled_out' && felledBy !== undefined) tell(felled?.at ?? m.at, 'died.brought', MUST, () => ({ who: party.name(who), a_foe: aFoe(felledBy), ...him }));
+    else if (cause === 'bled_out') tell(felled?.at ?? m.at, 'died.bled', MUST, () => ({ who: party.name(who) }));
     else if (m.what !== undefined) tell(m.at, 'died.by', MUST, () => ({ who: party.name(who), a_foe: aFoe(m.what) }));
     else tell(m.at, 'died.other', MUST, () => ({ who: party.name(who) }));
   });

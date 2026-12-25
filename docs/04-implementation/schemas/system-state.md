@@ -205,7 +205,7 @@ interface SortiesState { stateVersion: 1;
     members: EntityId[]; hands: EntityId[]; beasts: EntityId[]; supplies: { meals: number; drinks: number }; stands?: [EntityId, TileIndex][]; gate?: TileIndex; left?: Tick; due?: Tick;
     input?: PocketInput; result?: PocketResult /* core/pocket.ts; both until the raid is told of */; runner?: { tick: Tick; id: EntityId; hurt: EntityId[]; dead: EntityId[] }; overdue?: true; stray?: EntityId;
     told?: { outcome: SortieOutcome; tick: Tick; home: EntityId[]; dead: EntityId[]; beasts: EntityId[] };
-    tale?: { at: number; beat: string; text: string }[] /* from `told` on, for good */; fight?: { record: PackedInput /* sorties/record.ts */; digest: string } /* the last TALES_KEPT and the pinned */; pinned?: true }[] /* 27 § State; the hall's raids, the oldest first; absent: none */ }
+    tale?: { at: number; beat: string; text: string }[] /* from `told` on, for good */; fought?: Tick /* when they went in */; fight?: { record: PackedInput /* sorties/record.ts */; digest: string } /* the last TALES_KEPT and the pinned */; pinned?: true }[] /* 27 § State; the hall's raids, the oldest first; absent: none */ }
 // 27 § What the hall knows: omitted while the hall has heard of none; absent in older saves means none, and a save with no state of 27 loads as one with none.
 
 interface ImmigrationState { stateVersion: 1; wavesSoFar: number; guaranteedDone: [boolean, boolean]; lastWave: { tick: Tick; count: number } | null;

@@ -1201,7 +1201,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.tale.over': 'It is over.',
   'ui.tale.asking': 'They are calling it to mind.',
   'ui.tale.not.changed': 'The rules of fighting have changed since. It can be read, but no longer watched.',
-  'ui.tale.not.dropped': 'The hall remembers the fights of its last {n} raids, and of those it was told to keep. This one can be read, but no longer watched.',
+  'ui.tale.not.dropped': 'The hall remembers the fights of the last {n} of our raids, and of those it was told to keep. This one can be read, but no longer watched.',
   'ui.tale.not.empty': 'Nobody was there, so there was no fight to watch.',
   'ui.tale.key.pause': '[Space] pause',
   'ui.tale.key.go': '[Space] go on',

@@ -479,7 +479,7 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 | `s` | send scouts there |
 | `w` | the far map |
 | `c` | call off the party that has not left yet |
-| `t` | the tale of the last raid |
+| `t` | the tale of the last of our raids |
 
 ### Labor manager
 
@@ -550,8 +550,8 @@ Over the fortress; `ui-screens/menus-and-world.md` § A tale. The arrows move th
 | `k` | look at the one followed, or stop looking |
 | `Tab` | the log of the fight, or who is there |
 | `p` | keep this tale, or let it go |
-| `[` | the tale of the raid before |
-| `]` | the tale of the raid after |
+| `[` | the tale of our raid before this |
+| `]` | the tale of our raid after this |
 
 ### Trade session
 

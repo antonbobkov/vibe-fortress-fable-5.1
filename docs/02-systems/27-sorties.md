@@ -225,7 +225,7 @@ Nobody bleeds to death on the road: who comes away has his bleeding stopped, and
 When the party is home, or when word comes that it is not, the hall tells of it: a tale of six to ten short lines, written once, saved as text and kept for good. Scouts have none, and a place found empty has a short one.
 
 - **What it is made from.** The fight's moments, its sealed end and what the hall knows of the road; never from how the fight looked. So it says nothing that did not happen. It names who fell and to what, who carried whom, who made an end of the last, what woke the first of them, who was left and why.
-- **Which lines.** The road, the going in, each who fell, the end, and how many came home are always told. Of the rest the weightiest, while there is room for `TALE_LINES_MOST`; the lesser ones only up to `TALE_LINES_FILL`. Many who fell are told in one line. The lines stand in the order of the fight.
+- **Which lines.** The road, the going in, each who fell, the end, and how many came home are always told. Of the rest the weightiest, while there is room for `TALE_LINES_MOST`; the lesser ones only up to `TALE_LINES_FILL`. Many who fell are told in one line. The lines stand in the order of the fight; one who bled to death is told of where he went down.
 - **The wordings** are content: [tales.md](../03-content/tales.md). Each beat has several, and each tale of a hall takes the one after the last tale's, so that a wording comes back only after all of its beat. Where they begin is `seedFor` of the hall's seed and the beat; no stream is drawn on.
 - **A name** is said in full once, and after that by the first name.
 - **From a raid nobody came home from** the tale is pieced together, and says so first.
@@ -294,6 +294,7 @@ interface Sortie {
   overdue?: true; stray?: EntityId;
   told?: { outcome: SortieOutcome; tick: Tick; home: EntityId[]; dead: EntityId[]; beasts: EntityId[] };   // the count at the gate
   tale?: { at: number; beat: string; text: string }[];   // from `told` on, for good; at: the tick of the fight, -1 before it
+  fought?: Tick;                 // when they went in, with the tale
   fight?: { record: PackedInput; digest: string };       // in place of input and result: the last TALES_KEPT and the pinned
   pinned?: true;                 // KeepTale
 }
@@ -388,7 +389,7 @@ They are in `src/systems/sorties/constants.ts`.
 | `ROAD_INFECTION_ROLLS` | 5 | rolls | |
 | `EMPTY_FOR_GOOD` | 10000 | years | |
 | `TALES_KEPT` | 12 | raids | whose fights can be watched |
-| `TALES_PINNED_MOST` | 24 | raids | kept besides; some 2.5 KB of a save each |
+| `TALES_PINNED_MOST` | 24 | raids | kept besides; 0.4 to 2.5 KB of a save each |
 | `TALE_LINES_MOST`, `TALE_LINES_FILL` | 10, 8 | lines | in `tale.ts` |
 
 Those of the reckoning are the app's and the core's (`src/core/reckoning.ts`, `src/app/trial-runner.ts`, `src/app/fight-runner.ts`):

@@ -207,7 +207,10 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       beasts: s.beasts.map(species), lost: s.told?.outcome === 'lost', nth: this.sorties.filter((other) => other.tale !== undefined).length, seed: ctx.world.seed,
     };
     s.tale = input === undefined || result === undefined ? writeEmptyTale(facts, ctx.registry) : writeTale(input, result, facts, ctx.registry);
-    if (input !== undefined && result !== undefined) s.fight = { record: packed(input), digest: result.digest };
+    if (input !== undefined && result !== undefined) {
+      s.fought = input.startTick;
+      s.fight = { record: packed(input), digest: result.digest };
+    }
     delete s.input;
     delete s.result;
     for (const old of this.sorties.filter((other) => other.fight !== undefined && other.pinned !== true).slice(0, -TALES_KEPT)) delete old.fight;
@@ -232,7 +235,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       id, order, state, members: [...members], hands: [...hands], beasts: [...beasts], supplies: { ...supplies }, ordered,
       ...(left === undefined ? {} : { left }), ...(due === undefined ? {} : { due }), ...(overdue === undefined ? {} : { overdue }),
       ...(runner === undefined ? {} : { runner: structuredClone(runner) }), ...(told === undefined ? {} : { told: structuredClone(told) }),
-      ...(tale === undefined ? {} : { tale: { lines: tale.map((l) => ({ ...l })), watch: sortie.fight !== undefined, pinned: sortie.pinned === true } }),
+      ...(tale === undefined ? {} : { tale: { lines: tale.map((l) => ({ ...l })), ...(sortie.fought === undefined ? {} : { fought: sortie.fought }), watch: sortie.fight !== undefined, pinned: sortie.pinned === true } }),
     };
   }
 

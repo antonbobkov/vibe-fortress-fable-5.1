@@ -76,7 +76,7 @@ export class TaleFightShow implements TaleShow {
         if (ADVICE.has(e.type)) continue;
         // Why nobody bound the wound is advice as well.
         const said = 'untreated' in e ? { ...e, untreated: undefined } : e;
-        this.lines.engage(said, world.readers, at) ?? this.lines.announce(said, world.readers, at);
+        if (this.lines.engage(said, world.readers, at) === null) this.lines.announce(said, world.readers, at);
       }
       if (!this.skipping) this.options.events?.(events);
     });

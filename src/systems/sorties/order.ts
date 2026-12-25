@@ -144,6 +144,8 @@ export interface SortieView {
 /** A raid as it was told in the hall. */
 export interface SortieTale {
   readonly lines: readonly TaleLine[];
+  /** When they went in; none where nobody was. */
+  readonly fought?: Tick;
   /** Its fight can still be watched. */
   readonly watch: boolean;
   /** The player keeps it. */

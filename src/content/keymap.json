@@ -1247,7 +1247,7 @@
   {
     "context": "sorties_panel",
     "key": "t",
-    "action": "the tale of the last raid"
+    "action": "the tale of the last of our raids"
   },
   {
     "context": "labor_manager",
@@ -1477,12 +1477,12 @@
   {
     "context": "tale",
     "key": "[",
-    "action": "the tale of the raid before"
+    "action": "the tale of our raid before this"
   },
   {
     "context": "tale",
     "key": "]",
-    "action": "the tale of the raid after"
+    "action": "the tale of our raid after this"
   },
   {
     "context": "trade_session",

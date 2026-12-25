@@ -6,7 +6,7 @@
 import { yearOf } from '@core/calendar';
 import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
-import type { EntityId, Tick } from '@core/types';
+import type { EntityId } from '@core/types';
 import { bodyPartNames } from '@systems/health';
 import { TALES_KEPT, takingWords, type SortieView, type TaleLine } from '@systems/sorties';
 import { capitalize, speciesPlural } from '../messages';
@@ -14,14 +14,14 @@ import { doingOf, type TaleShow, type Tone } from './tale-show';
 import { sortieDate, sortieTitle, type SortieWords } from './words';
 
 /** "It has happened: Our raid on Cinder Hole, 13 Summer, Year 4". */
-export function taleHead(ctx: SortieWords, sortie: SortieView, start: Tick | null): string {
-  const at = start ?? sortie.left ?? sortie.ordered;
+export function taleHead(ctx: SortieWords, sortie: SortieView): string {
+  const at = sortie.tale?.fought ?? sortie.left ?? sortie.ordered;
   return ctx.strings.get('ui.tale.happened', { title: sortieTitle(ctx, sortie.order), date: sortieDate(ctx.strings, at), year: yearOf(at) });
 }
 
 /** "14 Summer, Year 4, by night": the hour they went in; the day they left when nobody fought. */
-export function taleDate(ctx: SortieWords, sortie: SortieView, start: Tick | null): string {
-  const at = start ?? sortie.left ?? sortie.ordered;
+export function taleDate(ctx: SortieWords, sortie: SortieView): string {
+  const at = sortie.tale?.fought ?? sortie.left ?? sortie.ordered;
   const hour = Math.floor((at % TICKS_PER_DAY) / TICKS_PER_HOUR);
   return ctx.strings.get(hour >= 18 || hour < 5 ? 'ui.tale.by_night' : 'ui.tale.by_day', { date: sortieDate(ctx.strings, at), year: yearOf(at) });
 }

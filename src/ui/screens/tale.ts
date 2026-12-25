@@ -118,7 +118,7 @@ export class TaleScreen implements Screen {
 
   private get over(): boolean {
     const { show } = this;
-    return show?.result != null && show.tick >= show.result.ticks;
+    return show !== null && show.result !== null && show.tick >= show.result.ticks;
   }
 
   // ---------- time ----------
@@ -128,7 +128,7 @@ export class TaleScreen implements Screen {
     const ms = this.lastMs === null ? 0 : Math.min(FRAME_MS_MOST, Math.max(0, nowMs - this.lastMs));
     this.lastMs = nowMs;
     const { show } = this;
-    if (show?.result != null && !this.paused && !this.over) {
+    if (show !== null && show.result !== null && !this.paused && !this.over) {
       this.owed += (ms / 1000) * SIM_TICKS_PER_SECOND * (this.pace === 'told' ? toldPace(show.result, show.tick) : this.pace);
       const ticks = Math.min(FRAME_TICKS_MOST, Math.floor(this.owed));
       this.owed = Math.min(this.owed - ticks, 1);
@@ -441,7 +441,7 @@ export class TaleScreen implements Screen {
   focus(): EntityId | null {
     const { show } = this;
     if (this.target?.kind === 'creature') return this.target.id;
-    return this.following ?? (show?.result == null ? null : momentOf(show.result, show.tick));
+    return this.following ?? (show === null || show.result === null ? null : momentOf(show.result, show.tick));
   }
 
   draw(s: Surface): void {
@@ -457,7 +457,7 @@ export class TaleScreen implements Screen {
       picture.lay(s, this.map, this.focus());
       this.drawCaption(s, sortie);
     } else this.drawRead(s, sortie);
-    this.drawFrame(s, { col: 0, row: 0, cols, rows }, taleHead(this.words, sortie, this.startTick()));
+    this.drawFrame(s, { col: 0, row: 0, cols, rows }, taleHead(this.words, sortie));
     this.drawPanel(s, { col: cols, row: 0, cols: PANEL_COLS, rows }, sortie, seen);
     this.drawFoot(s, rows, sortie);
     drawTooltip(s, this.pointer);
@@ -538,14 +538,9 @@ export class TaleScreen implements Screen {
     const at = big ? 4 : 0;
     const told = toldText(this.host.strings, sortie);
     let to = row;
-    to += wrapLabel(s, col + at, to, taleDate(this.words, sortie, this.startTick()), { fg: s.theme.dim, width: cols - at, keys: false });
+    to += wrapLabel(s, col + at, to, taleDate(this.words, sortie), { fg: s.theme.dim, width: cols - at, keys: false });
     if (told !== null) to += wrapLabel(s, col + at, to, told.text, { fg: told.tone === 'good' ? s.theme.good : this.tone(s, told.tone), width: cols - at, keys: false });
     return Math.max(to, big ? row + 3 : to);
-  }
-
-  private startTick(): number | null {
-    const { show } = this.host;
-    return show === null ? null : show.readers.calendar.tick - show.tick;
   }
 
   private drawLines(s: Surface, col: number, row: number, cols: number, sortie: SortieView): number {
@@ -645,11 +640,11 @@ export class TaleScreen implements Screen {
     const say = (key: string): string => strings.get(`ui.tale.${key}`);
     const { show } = this;
     const pinned = sortie.tale?.pinned === true;
-    const keep: [string, CaptionRun][] = this.host.keep === undefined || (sortie.tale?.watch !== true && !pinned) ? [] : [[say(pinned ? 'key.kept' : 'key.keep'), () => this.keep()]];
+    const keep: [string, CaptionRun][] = this.host.keep === undefined || ((sortie.tale?.watch !== true || this.host.show?.state === 'changed') && !pinned) ? [] : [[say(pinned ? 'key.kept' : 'key.keep'), () => this.keep()]];
     const close: [string, CaptionRun] = [say('key.close'), () => this.host.back()];
     const others: (readonly [string, CaptionRun])[] = ([[-1, 'key.older'], [1, 'key.newer']] as const).flatMap(([by, key]) => (this.neighbour(by) === undefined ? [] : [[say(key), () => this.turnTo(by)] as const]));
     const rows: (readonly [string, CaptionRun])[][] = [[], [...keep, ...others, close]];
-    if (show?.result != null) {
+    if (show !== null && show.result !== null) {
       const total = Math.max(1, show.result.ticks);
       const cols = s.cols - 34;
       const stops = this.stops();
