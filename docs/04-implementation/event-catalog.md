@@ -115,7 +115,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ItemReserved` | `itemId, jobId` | 11 | 13 |
 | `ItemReleased` | `itemId, jobId` | 10, 11 | 13 |
 | `ToolEquipped` / `ToolDropped` | `dwarfId, itemId` / `itemId` | 11 | 11 (retry), 16 |
-| `ItemCrafted` | `itemId, quality, crafterId, workshopId, recipeId` | 12 | 10 (the smokehouse's hunger), 13, 15, 16 (better gear), 24 (milestones) |
+| `ItemCrafted` | `itemId, quality, crafterId, workshopId, recipeId` | 12 | 10 (the smokehouse's hunger), 13, 14 (a slab made to order), 15, 16 (better gear), 24 (milestones) |
 | `MasterworkCreated` | `itemId, crafterId[, tile]` | 12, 03 | 10 (a wish), 15, ui |
 | `WorkOrderCompleted` | `workshopId, recipeId[, memorialDwarfId]` | 12 | ui (none) |
 | `StoneSet` | `itemId, enchantId, tier, smithId` | 12 | 24 (legend), ui (a masterwork setting: 25's announcement) |
@@ -166,7 +166,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `AlertLocksHeld` | `id, doors[], tile` | 14 | ui |
 | `AlertLocksCleared` | `id, doors[], tile` | 14 | ui |
 | `Buried` | `dwarfId, name, coffinId, tombTier` | 14 | 10 (the wake, the lingering), 12 (the orders for a slab in its name go), 14 (the remembered), 15, ui |
-| `SlabNamed` | `itemId, dwarfId, name, where, byId` | 14 (a dead dwarf's name is cut into a blank slab; `where`: `standing` or `stock`) | ui |
+| `SlabNamed` | `itemId, dwarfId, name, where, byId` | 14 (a dead dwarf's name is cut into a blank slab, or a slab made to order with one is finished; `where`: `standing` or `stock`) | ui |
 | `RemainsBuried` | `itemId, kind[, name], coffinId, tombTier, byId` | 14 | 15, 18 (the revenant's skull, a bog body), ui |
 | `MechanismToggled` | `id, newState` | 14 (`newState` `fired`: a blast trap's link sent it a signal) | 19 (fires the blast trap), ui (none) |
 | `MoodTierChanged` | `id, from, to` | 15 | 10, ui |

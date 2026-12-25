@@ -64,6 +64,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     'BeastBuilt',
     'MechanismTriggered',
     'CorpseCreated',
+    'ItemCrafted',
     'CreatureDied',
     'ItemDestroyed',
     'BuildingCompleted',
