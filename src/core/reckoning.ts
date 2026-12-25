@@ -23,8 +23,10 @@ export interface TrialEnd {
   readonly ticks: number;
   /** How many of the party were struck down at some time in the fight, those who died among them. */
   readonly down: number;
-  /** How many of the party did not come home: dead, or left there. */
+  /** How many of the party did not come home and are dead: they fell, or beasts have them. */
   readonly gone: number;
+  /** How many a people has in its cage. */
+  readonly taken: number;
   /** What came home that is new to the hall. */
   readonly takings: readonly PocketTaking[];
 }
@@ -69,6 +71,8 @@ export interface Reckoning {
   /** Absent until a trial has run. */
   readonly down?: Spread;
   readonly gone?: Spread;
+  /** Absent too where no trial saw anybody taken. */
+  readonly taken?: Spread;
   /** What came home in at least half of the trials run, first taken first, with the usual count where it came home. */
   readonly takings: readonly PocketTaking[];
   /** The hall does not know the place well, and each trial guessed at who holds it: say "about". */
@@ -102,7 +106,8 @@ export const trialEnd = (result: PocketResult): TrialEnd => ({
   outcome: result.outcome,
   ticks: result.ticks,
   down: result.fates.filter((f) => f.down || f.end === 'dead').length,
-  gone: result.fates.filter((f) => f.end !== 'home').length,
+  gone: result.fates.filter((f) => f.end === 'dead' || f.end === 'left').length,
+  taken: result.taken.length,
   takings: result.takings,
 });
 
@@ -157,6 +162,7 @@ export function reckon(trials: readonly (TrialEnd | null)[], about: boolean, wor
     mayLoseOneIn: Math.max(1, Math.floor(1 / lossAtMost(lost, done.length))),
     askOdds: done.length > 0 && lost * ODDS_ASKED_ONE_IN >= done.length,
     ...(done.length === 0 ? {} : { down: spread(done.map((t) => t.down)), gone: spread(done.map((t) => t.gone)) }),
+    ...(done.some((t) => t.taken > 0) ? { taken: spread(done.map((t) => t.taken)) } : {}),
     takings,
     about,
     worst,

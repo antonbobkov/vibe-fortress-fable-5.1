@@ -37,6 +37,8 @@ export interface HeardPlace {
   scouted?: Tick;
   /** How often a party of the hall has gone there to fight; absent: never. */
   visits?: number;
+  /** Its people have seen a party of the hall's and know that it may come again (places.md, `wary`); absent: no. */
+  wary?: true;
   /** Nobody holds it before this tick: the hall has won there. */
   emptyUntil?: Tick;
 }
@@ -77,10 +79,30 @@ export interface Sortie {
   told?: SortieTold;
 }
 
+/** One of the hall's in the cage of a people (§ The taken). */
+export interface HeldDwarf {
+  readonly id: EntityId;
+  /** `placeKey`. */
+  readonly place: string;
+  readonly sortieId: number;
+  /** When the hall was told of it. */
+  readonly since: Tick;
+  /** The squad he was in; he has his place again if there is one. */
+  readonly squad?: EntityId;
+  readonly gate?: TileIndex;
+  /** What is asked for him; absent: nothing yet, or never. */
+  ransom?: { readonly good: string; readonly material: string; readonly count: number; readonly asked: Tick };
+  /** He is on his way, and when he is at the gate. */
+  due?: Tick;
+  how?: 'bought' | 'freed' | 'walked';
+}
+
 export interface SortiesStateV1 {
   stateVersion: 1;
   /** Every raid ordered, the oldest first; absent: none. */
   sorties?: Sortie[];
+  /** Those a people holds, the longest held first; absent: nobody. */
+  held?: HeldDwarf[];
   /** By the order they were heard of; absent: none. */
   places?: HeardPlace[];
 }

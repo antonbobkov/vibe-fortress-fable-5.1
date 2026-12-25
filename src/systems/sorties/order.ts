@@ -133,7 +133,7 @@ export interface SortieView {
   /** `due` is past by `OVERDUE_DAYS`. */
   readonly overdue?: true;
   /** What the runner said: the place is taken, and who of the party is hurt or dead. */
-  readonly runner?: { readonly tick: Tick; readonly id: EntityId; readonly hurt: readonly EntityId[]; readonly dead: readonly EntityId[] };
+  readonly runner?: { readonly tick: Tick; readonly id: EntityId; readonly hurt: readonly EntityId[]; readonly dead: readonly EntityId[]; /** Absent: nobody. */ readonly taken?: readonly EntityId[] };
   /** How it went, once the hall has been told. */
   readonly told?: SortieTold;
 }
@@ -148,6 +148,10 @@ export interface SortieTold {
   readonly home: readonly EntityId[];
   readonly dead: readonly EntityId[];
   readonly beasts: readonly EntityId[];
+  /** Whom a people has in its cage; absent: nobody. */
+  readonly taken?: readonly EntityId[];
+  /** Those of ours held there whom this raid brought home; absent: nobody. */
+  readonly freed?: readonly EntityId[];
   /** What they brought, by good, what they were to take first first; absent: nothing. */
   readonly takings?: readonly PocketTaking[];
 }
@@ -156,6 +160,8 @@ export interface SortieTold {
 export interface AwayView {
   readonly sortieId: number;
   readonly place: string;
-  /** When they are due home. */
+  /** When they are due home; of one held there, when he is given up. */
   readonly until: Tick;
+  /** He is in its cage. */
+  readonly held?: true;
 }

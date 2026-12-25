@@ -61,6 +61,27 @@ export const STRAY_DAYS = 5;
 export const LOST_DAYS = 10;
 /** The most rolls for infection an open wound gets for the road, one a day. */
 export const ROAD_INFECTION_ROLLS = 5;
+/** § The taken. Days a held dwarf is hoped for, and until his wounds have healed. */
+export const CAPTIVE_DAYS = 112;
+export const CAPTIVE_MENDS_DAYS = 20;
+/** The chance in a thousand, on the first day of each season, that one of them walks in. */
+export const CAPTIVE_WALKS_PERMILLE = 100;
+/** The kinds of place that sell a dwarf back, the days until they ask, and the price in marks: the least, more for each level of his best skill, and the most. */
+export const RANSOM_PLACES: readonly string[] = ['bandit_camp'];
+export const RANSOM_ASK_DAYS = 6;
+export const CAPTIVE_RANSOM_MIN = 300;
+export const CAPTIVE_RANSOM_LEVEL = 30;
+export const CAPTIVE_RANSOM_MAX = 600;
+/** What they ask for: one of these, an item of a material. */
+export const RANSOM_GOODS: readonly (readonly [string, string])[] = [
+  ['drink', 'ale'], ['cheese', 'cheese'], ['cloth', 'wool_cloth'], ['cloth', 'flax_cloth'], ['leather_piece', 'leather'], ['bar', 'copper'], ['bar', 'iron'], ['bar', 'silver'], ['bar', 'gold'],
+];
+/** What one is made to do at each kind of place. */
+export const CAPTIVE_LEARNS: Readonly<Record<string, string>> = { bandit_camp: 'cooking', goblin_camp: 'weaponsmithing' };
+/** The needs he comes home with. */
+export const CAPTIVE_NEEDS = { hunger: 70, thirst: 55, rest: 65, social: 60, comfort: 60 } as const;
+/** The chance in a thousand that a freed dwarf of another hall asks to stay. */
+export const STRANGER_STAYS_PERMILLE = 600;
 /** Years a place stands empty that nobody takes again. */
 export const EMPTY_FOR_GOOD = 10_000;
 /** The last so many raids are kept with all that their fights can be fought again from. */
