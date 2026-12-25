@@ -10,11 +10,13 @@ import { fromPlace, talePlace, toPlace } from '@app/tale-place';
 import { taleReaders } from '@app/tale-readers';
 import { C } from '@core/components';
 import { TileFlag, TileKind } from '@core/map3d';
-import type { PocketInput } from '@core/pocket';
+import { POCKET_MAX_TICKS, type PocketInput } from '@core/pocket';
 import { dressOf } from '@render/scene/dress';
 import { endOf, type TaleShow } from '@ui/sorties/tale-show';
 import type { TaleScreen } from '@ui/screens/tale';
 import { registry } from '../ui/ui-fixture';
+import { sortieOnCamp } from '../../scenarios/sortie-camps';
+import { sortieParty } from '../../scenarios/sortie-caves';
 import { fightOf, LOST, taleHall, TURNED, WON } from './tale-hall';
 
 const fights = [WON, TURNED, LOST].map(fightOf);
@@ -49,6 +51,26 @@ describe('T-1651: the place of a tale', () => {
     }
   }, 120_000);
 
+  it('dresses a camp too: a fire, beds by night, and nothing in the way of the gaps', () => {
+    const party = sortieParty({ size: 8, skill: 'trained', armour: 'iron', hands: ['medic'], mules: 1 });
+    for (let seed = 1; seed <= 6; seed += 1) {
+      const input = sortieOnCamp(party, { kind: seed % 2 === 0 ? 'goblin_camp' : 'bandit_camp', strength: 6 }, seed, { way: seed % 2 === 0 ? 'sneak' : 'storm' });
+      const place = talePlace(input, registry, { biome: 'temperate_forest', season: 0 });
+      expect(place.fires.length, `${seed}`).toBeGreaterThan(0);
+      expect(place.torches.length, `${seed}`).toBeGreaterThan(0);
+      const pocket = new Pocket(input);
+      while (!pocket.done) {
+        pocket.runTo(pocket.ticks + 10);
+        for (const id of [...input.party.squads.flatMap((s) => s.members), ...input.party.hands, ...pocket.foes]) {
+          const p = pocket.game.world.entities.get(id, C.Position);
+          if (p === undefined) continue;
+          const i = toPlace(pocket.game.map.index(p.x, p.y, p.z));
+          expect(STANDS.has(place.map.kindAt(i)) || (place.map.fluid[i]! & 7) > 0, `${seed}, tick ${pocket.ticks}: ${p.x},${p.y}`).toBe(false);
+        }
+      }
+    }
+  }, 120_000);
+
   it('is only looked at: a fight read through it comes to its own digest', () => {
     const { input, result } = fights[0]!;
     const pocket = new Pocket(input);
@@ -63,8 +85,11 @@ describe('T-1651: the place of a tale', () => {
         expect(readers.entities.at(i)).toContain(id);
         expect(fromPlace(i)).toBeGreaterThanOrEqual(0);
         readers.entities.get(id, C.Worker);
+        // However long it takes, nobody lies down to sleep on the way out.
+        expect(readers.entities.get(id, C.Brain)?.behavior, `tick ${pocket.ticks}`).not.toBe('need');
       }
     }
+    expect(pocket.ticks).toBeLessThan(POCKET_MAX_TICKS);
     expect(pocket.result().digest).toBe(result.digest);
     expect(place.torches.every((i) => place.map.hasFlag(i, TileFlag.Discovered))).toBe(true);
   });

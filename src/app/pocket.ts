@@ -210,7 +210,7 @@ export function buildGround(ground: PocketInput['ground'], registry: Registry): 
 // ---------- the fight ----------
 
 /** The most any need of the party grows to at a place: less than any that a dwarf stops for (10 § Needs). */
-const POCKET_NEED_MOST = 50;
+const POCKET_NEED_MOST = 45;
 
 export class Pocket {
   readonly game: HeadlessGame;

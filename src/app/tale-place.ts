@@ -234,7 +234,7 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
   const pond = new Set<TileIndex>();
   if (biome === 'wetland' || (!DRY.has(biome) && rng.chance(550))) {
     const side = rng.int(0, 1) === 0 ? -1 : 1;
-    const mid = { x: edge.x + side * rng.int(14, 19), y: LAND + rng.int(35, 44) };
+    const mid = { x: edge.x + side * rng.int(14, 19), y: LAND + rng.int(35, 44) + (cave ? 0 : POCKET_H - 26) };
     const [rx, ry] = [rng.int(3, 5), rng.int(2, 4)];
     for (let y = mid.y - 7; y <= mid.y + 7; y += 1) {
       for (let x = mid.x - 7; x <= mid.x + 7; x += 1) {
@@ -276,10 +276,12 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
       // On the hill's rim over the mouth nothing hides who comes and goes.
       const rim = high ? (foot[x] as number) - y : 9;
       const room = high ? (rim <= 1 ? 0 : 1) : Math.max(0, Math.min(1, (far - 5) / 7)) * (inside(x, y) ? 0.7 : 1);
-      const treed = row.treeDensity * 1.9 * room * Math.max(0, wood - 260) / 500;
+      // A camp stands in a clearing: whoever runs from it, or after him, may come by anywhere.
+      const cleared = !cave && inside(x, y);
+      const treed = cleared ? 0 : row.treeDensity * 1.9 * room * Math.max(0, wood - 260) / 500;
       const roll = chance(9, x, y);
       if (trees.length > 0 && roll < treed) grow(i, TileKind.Tree, pick(trees, hashInts(salt, 10, x, y)));
-      else if (trees.length > 0 && roll < treed * 1.25 + 4 && far > 3) grow(i, TileKind.Sapling, pick(trees, hashInts(salt, 10, x, y)));
+      else if (trees.length > 0 && roll < treed * 1.25 + 4 && far > 3 && !cleared) grow(i, TileKind.Sapling, pick(trees, hashInts(salt, 10, x, y)));
       else if (shrubs.length > 0 && far > 2.4 && chance(11, x, y) < 12 + row.shrubDensity * 0.5 * Math.max(0, drift(12, x, y, 7) - 400) / 600) grow(i, TileKind.Shrub, pick(shrubs, hashInts(salt, 13, x, y)));
       else if (chance(14, x, y) < (high ? 22 : inside(x, y) ? 0 : 7)) {
         stand(i, TileKind.Boulder, rock);
