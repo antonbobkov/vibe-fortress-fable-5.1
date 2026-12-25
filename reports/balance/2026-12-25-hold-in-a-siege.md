@@ -5,10 +5,10 @@
 ## Answer
 
 - **Behind the gate the mend of the morning did harm.** When the ram broke the gate, closing up and the posts themselves drew the squad into the breach: ten or eleven soldiers on the gate's one tile, facing the whole siege. Sixteen in steel lost 19 of the 26 dwarves in the yard, as on pursue, against 8 without closing up. Mended by a rule: to a squad on hold a door that was broken in still counts as a door. It loses 7.3 now.
-- **An open doorway one tile wide.** Closing up is worth 2 to 9 dead there with the post just inside. Hold is no better than pursue, and at peril 4 with the post just inside it is worse, by 1.2 in steel and 5.9 in iron. With the post in the doorway the two are alike.
+- **An open doorway one tile wide.** Closing up is worth 2 to 9 dead there with the post just inside. In iron at peril 4 with the post just inside, hold is worse than pursue by 3 to 6. Otherwise the two are alike, within what these trials show. Nothing was changed for it.
 - **Two squads of six on one post fight about as well as one of twelve**, a little better at peril 2 and a little worse at peril 4, in steel. Counting each other changed neither the crowding nor the dead. Not built.
-- **Steel at peril 4** at the mouth: hold cost 0.8 ± 0.6 more than pursue on a hundred seeds and 0.3 ± 0.7 on sixty others. With the second mend the two are level.
-- **Dread did cost lives.** A soldier in Dread with nowhere to run now strikes the foe beside him. That saves 0.67 ± 0.29 of twelve in steel and 0.60 ± 0.24 in iron at peril 4, and nothing at peril 2.
+- **Steel at peril 4** at the mouth: hold was the worse order by 0.8 ± 0.6 on a hundred seeds. With the mend for Dread the two were level, and on the base with the day's other merges hold is better by 1.9 ± 0.7.
+- **Dread did cost lives.** A soldier in Dread with nowhere to run now strikes the foe beside him. That saves about 0.7 of twelve in steel and 0.6 in iron at peril 4 (1.3 and 0.2 on the merged base), and nothing at peril 2.
 - **It does not mend a real siege that comes in elsewhere.** Play-test 43's siege, replayed 30 times on hold, kills nearly everybody with the rules or without. See the end.
 
 ## Expected, written before the first figure (2026-12-25)
@@ -46,7 +46,7 @@ Loot at the mouth at peril 4 falls by 0.6 ± 0.5 in steel and 3.3 ± 1.1 in iron
 
 Two armies say nothing about the orders: twelve in steel at skill 10 lose everybody to either siege in every trial, and so do sixteen at skill 20 at peril 4. With marksdwarves at the slits the gate fell in one trial of eight at peril 4 and in none at peril 2, so the squad behind it hardly fought.
 
-Open doorway, raids. The figures are hold as it was. No door is broken there, and only 1 or 2 blows a raid fall on a soldier in Dread, so the mends should change little; the final rules were not played there by themselves.
+Open doorway, raids. The figures are hold as it was. No door is broken there, and only 1 or 2 blows a raid fall on a soldier in Dread, so the mends change next to nothing (next table).
 
 | Post, raid | Army | Hold | Pursue | Without closing up | Pursue less hold |
 |---|---|---|---|---|---|
@@ -60,6 +60,18 @@ Open doorway, raids. The figures are hold as it was. No door is broken there, an
 | | iron | 11.12 | 11.88 | 13.60 | +0.8 ± 2.2 |
 
 One squad of twelve less two of six, at the mouth, both with the mend for Dread: +0.4 ± 0.2 and 0.0 ± 0.3 at peril 2 (steel, iron), −0.6 ± 0.6 and −0.6 ± 1.1 at peril 4. Counting each other, on 40 seeds: 0.0 and +0.2 at peril 2, +0.6 ± 0.9 and 0.0 ± 0.9 at peril 4, with the same crowd on a tile (150% of a blow's time before and after).
+
+**Again on the finished code**, after the day's other merges, seeds 6000 to 6059, dwarves dead:
+
+| Case | Before | Now | Pursue | Now less before | Pursue less now |
+|---|---|---|---|---|---|
+| Behind the gate, siege of 42, sixteen in steel | 19.65 | **6.93** | 19.37 | **−12.7 ± 1.0** | +12.4 ± 1.1 |
+| Mouth, peril 4, steel | 6.63 | **5.32** | 7.17 | **−1.3 ± 0.6** | +1.9 ± 0.7 |
+| Mouth, peril 4, iron | 9.73 | 9.53 | 11.10 | −0.2 ± 0.2 | +1.6 ± 0.6 |
+| Inside the doorway, peril 4, steel | 7.42 | 7.42 | 8.57 | 0 | +1.2 ± 1.3 |
+| Inside the doorway, peril 4, iron | 16.72 | 16.72 | 13.40 | 0 | −3.3 ± 1.8 |
+
+Both mends hold. In iron the one for Dread is not clear in this set by itself. At the mouth and in the doorway a raid at peril 4 now kills more than it did in the morning, and pursue lost most by it. Something merged during the day does that; it was not traced, and the seeds differ too. The tables above are from the morning's base, so compare within a table, not across.
 
 ## Why
 
@@ -89,7 +101,9 @@ Paired, both rules less neither: −1.2 ± 3.0, no difference that 30 plays can 
 - A wall that is broken, a tunnel, a drawbridge, and a gate more than one tile wide.
 - Marksdwarves in the open yard behind a gate, barracks as the post, and a squad on hold with more than one breach.
 - Other values of `CLOSE_UP_STEPS`.
+- Why raids at peril 4 kill more on the merged base.
+- The replay above, the peril-2 cases and the doorway itself on the merged base.
 
 Great beasts at the gate (T-1593's arena, 16 trials a case) lose hold the same as this morning for the giant, the drake and the troll. The rime wyrm kills fewer than then (0.6 and 0.2 against 1.9 and 0.5); the day's change to how a beast that is let be holds back (T-1574) is the likely cause, which was not traced.
 
-Runs: 51773341495, 51773351544, 51773362138, 51773373736, 51776171316, 51776182045, 51780489037, 51780516506, 51780540369, 51789318705, 51789342503, 51789368537, 51789393939 (choosing); 51779291071, 51779302692, 51796027543, 51797965064, 51799383081, 51799768188, 51803506942, 51807736840, 51810396270 (fresh seeds); 51810407990 (great beasts); 51795694891, 51795705230, 51795715289, 51801106788, 51802635673, 51803133815, 51807693723, 51807707130, 51807721086 (play-test 43's siege, branch `t-hold-siege-replay`).
+Runs: 51773341495, 51773351544, 51773362138, 51773373736, 51776171316, 51776182045, 51780489037, 51780516506, 51780540369, 51789318705, 51789342503, 51789368537, 51789393939 (choosing); 51779291071, 51779302692, 51796027543, 51797965064, 51799383081, 51799768188, 51803506942, 51807736840, 51810396270 (fresh seeds); 51815703968, 51815706924, 51815709663 (the finished code); 51810407990 (great beasts); 51795694891, 51795705230, 51795715289, 51801106788, 51802635673, 51803133815, 51807693723, 51807707130, 51807721086 (play-test 43's siege, branch `t-hold-siege-replay`).
