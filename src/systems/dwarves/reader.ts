@@ -14,7 +14,7 @@ import type { MidwinterView } from './midwinter';
 import type { InspirationMark, InspirationView, InspireKept } from './inspiration';
 import type { BodyState } from './lingering';
 import type { TitleName } from './state';
-import type { WhimPiece } from './whims';
+import type { WhimBed, WhimPiece } from './whims';
 import { isUnclothed } from './clothing';
 
 export interface DwarvesReader {
@@ -56,6 +56,8 @@ export interface DwarvesReader {
    * much of it the fortress has now and whether it is met now, or null (`10` § The Thane's whim).
    */
   whim(): WhimView | null;
+  /** `dwarves.whimBed()`: while a wish for a made-up bed stands and is not met, the bed 13 makes up first and the stuffing it takes; else null. */
+  whimBed(): WhimBed | null;
   /**
    * `dwarves.unsheltered()`: the living civilians the `hearth` alert finds no shelter for (19 `retreatTile`
    * gave none at their last ask: the watched shut-out ids of § Behavior selection, step 2), ascending; empty
@@ -109,7 +111,8 @@ export interface WhimView {
 }
 
 export function makeReader(entities: EntityStore, registry: Registry, titles: () => Record<TitleName, EntityId>, moodProductivity: (id: EntityId) => number = () => 100, avoidedThreatTile: (id: EntityId) => TileIndex = () => -1, bedHolder: (bedId: EntityId) => EntityId = () => 0, tick: () => number = () => 0, tipsy: (id: EntityId) => boolean = () => false, whim: () => WhimView | null = () => null, unsheltered: () => EntityId[] = () => [], isUnsheltered: (id: EntityId) => boolean = () => false, wagonTile: () => TileIndex = () => -1, downActivity: (id: EntityId) => string | null = () => null, avoidedThreat: (id: EntityId) => EntityId = () => 0,
-  dead: Pick<DwarvesReader, 'lingerers' | 'bodyState' | 'nightWatch' | 'inspirations' | 'inspired' | 'restingMakers' | 'keptByInspirations' | 'inspiredJob' | 'drinkingWater' | 'midwinter' | 'feastWord'> = { lingerers: () => [], bodyState: () => 'lost', nightWatch: () => [], inspirations: () => [], inspired: () => [], restingMakers: () => [], keptByInspirations: () => [], inspiredJob: () => 0, drinkingWater: () => -1, midwinter: () => null, feastWord: () => false }): DwarvesReader {
+  dead: Pick<DwarvesReader, 'lingerers' | 'bodyState' | 'nightWatch' | 'inspirations' | 'inspired' | 'restingMakers' | 'keptByInspirations' | 'inspiredJob' | 'drinkingWater' | 'midwinter' | 'feastWord'> = { lingerers: () => [], bodyState: () => 'lost', nightWatch: () => [], inspirations: () => [], inspired: () => [], restingMakers: () => [], keptByInspirations: () => [], inspiredJob: () => 0, drinkingWater: () => -1, midwinter: () => null, feastWord: () => false },
+  whimBed: () => WhimBed | null = () => null): DwarvesReader {
   const skills = registry.table('skills');
   const list = (): EntityId[] => entities.with(C.Brain, C.Creature).filter((id) => entities.alive(id));
   const isChild = (id: EntityId): boolean => {
@@ -150,6 +153,7 @@ export function makeReader(entities: EntityStore, registry: Registry, titles: ()
     bedHolder,
     isTipsy: tipsy,
     whim,
+    whimBed,
     unsheltered,
     isUnsheltered,
     wagonTile,

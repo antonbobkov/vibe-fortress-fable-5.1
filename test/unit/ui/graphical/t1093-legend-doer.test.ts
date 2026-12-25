@@ -37,7 +37,7 @@ function portraits(record: LegendRecord): Portrait[] {
   return s.marks.filter((m): m is Portrait => m.kind === 'portrait');
 }
 
-/** A world with a named fortress dog, a grown dwarf and a child, each to kill a hillfolk bandit. */
+/** A world with a named fortress dog, a grown dwarf and a child, each to kill a Hillfolk bandit. */
 function killers(seed: string): { w: TestWorld; dog: EntityId; grown: EntityId; child: EntityId } {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
   const at = (x: number) => w.index(40 + x, 48, w.map.columnSurfaceZ(40 + x, 48));

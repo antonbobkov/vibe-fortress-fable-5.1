@@ -109,14 +109,14 @@ export function footRows(rows: number, extra = 0): number {
   return rows >= 7 + extra ? 3 + extra : 0;
 }
 
-/** A dead creature's cause, as its log line says it: "Roald Deephelm has been killed by a hillfolk bandit." (a bleeding left untreated says why, T-1364) */
+/** A dead creature's cause, as its log line says it: "Roald Deephelm has been killed by a Hillfolk bandit." (a bleeding left untreated says why, T-1364) */
 function causeText(strings: Strings, name: string, state: { cause: string; killer: string; untreated?: string }): string {
   if (state.cause === 'faded') return strings.get('announce.summon_faded', { name });
   const key = deathLineKey(strings, state.cause, state.killer, state.untreated) ?? 'ui.look.died';
   return strings.get(key, { name, killer: state.killer });
 }
 
-/** The killer of a death event in the words its line uses ("a hillfolk bandit"), or ''. */
+/** The killer of a death event in the words its line uses ("a Hillfolk bandit"), or ''. */
 export function deathKiller(strings: Strings, registry: Registry, event: Readonly<Record<string, unknown>>): string {
   if (Number(event['killerId'] ?? 0) === 0) return '';
   const name = typeof event['killerName'] === 'string' ? event['killerName'] : undefined;

@@ -312,6 +312,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
         }
         return { wants, tile };
       },
+      wishedHolder: () => (readers.has('10') ? readers.of<{ whimBed?(): { id: EntityId; stuffing: number } | null }>('10').whimBed?.() ?? null : null),
       nearestOf: (types, from, count, materials) =>
         this.search?.findItems(materials === undefined ? { types: types.slice() } : { types: types.slice(), materialIds: materials.slice() }, count, from) ?? [],
     });

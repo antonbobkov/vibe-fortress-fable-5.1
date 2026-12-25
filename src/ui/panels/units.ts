@@ -226,12 +226,13 @@ export function isDown(ctx: Pick<PanelContext, 'readers'>, id: EntityId): boolea
 
 /**
  * The words of a creature that is down, over whatever it was doing when it fell: "Carried to the
- * hospital" while a carrier has a dwarf in its arms (17's `carry_patient`); "Unconscious in bed" on its patient's
+ * hospital" while a carrier has a dwarf in its arms (17's `carry_patient`), or "Carried to the hearth hall" with no
+ * bed to go to (17 § Patients and hospitals, *Under a roof*); "Unconscious in bed" on its patient's
  * bed, "Unconscious on the stairs" on a stair, "Unconscious on a ramp" on a ramp, else "Unconscious".
  */
 function downLabel(ctx: Pick<PanelContext, 'readers' | 'strings'>, id: EntityId, raw: string): string {
   const { readers, strings } = ctx;
-  if (raw === CARRIED_ACTIVITY) return strings.get('ui.units.down_carried');
+  if (raw === CARRIED_ACTIVITY) return strings.get((readers.entities.get(id, C.Patient)?.bedId ?? 0) === 0 ? 'ui.units.down_carried_roof' : 'ui.units.down_carried');
   const pos = readers.entities.get(id, C.Position);
   if (pos === undefined) return strings.get('ui.units.down');
   const tile = readers.map.index(pos.x, pos.y, pos.z);

@@ -118,7 +118,7 @@ export function wildlifeRows(ctx: PanelContext): WildlifeRow[] {
     const old = rows.get(row.id) ?? { count: 0, near: false };
     rows.set(row.id, { count: old.count + 1, near: old.near || near });
   }
-  return Array.from(rows, ([id, v]) => ({ name: (creatures.byId(id)?.name ?? id).toLowerCase(), ...v })).sort((a, b) => a.name.localeCompare(b.name));
+  return Array.from(rows, ([id, v]) => ({ name: creatures.byId(id)?.name ?? id, ...v })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** A breached cavern's monsters and how many can walk to the halls: "5 monsters, 1 can reach the halls", "no monsters". */
@@ -159,7 +159,7 @@ export function hostilesText(ctx: PanelContext, ids: readonly EntityId[]): strin
     groups.set(species, (groups.get(species) ?? 0) + 1);
   }
   const parts = [...groups].map(([species, n]) => {
-    const name = (creatures.byIndex(species)?.name ?? ctx.strings.get('ui.creature.unknown')).toLowerCase();
+    const name = creatures.byIndex(species)?.name ?? ctx.strings.get('ui.creature.unknown');
     return n === 1 ? withArticle(ctx.strings, name) : `${n} ${speciesPlural(creatures.byIndex(species))}`;
   });
   const shown = parts.slice(0, ACTIVE_KINDS_NAMED);

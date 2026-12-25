@@ -2524,7 +2524,7 @@
   },
   {
     "id": "hillfolk_bandit",
-    "name": "hillfolk bandit",
+    "name": "Hillfolk bandit",
     "plan": "humanoid",
     "size": 70,
     "speed": 165,

@@ -39,7 +39,7 @@ import { SMOKE_RADIUS } from '@systems/materials/constants';
 import { TALLOW_SMOKE_PERMILLE } from '@systems/buildings/constants';
 import { SMOKEHOUSE_HUNGER } from '@systems/workshops/constants';
 import { SMOKEHOUSE_RECIPES, dwarvesNear } from '@systems/morale/thoughts';
-import { WHIMS_STREAM, whimFacts, whimMade, whimMet, whimPieces, whimProgress, whimRows, whimsToDraw, type Whim } from './whims';
+import { WHIMS_STREAM, whimBed, whimFacts, whimMade, whimMet, whimPieces, whimProgress, whimRows, whimsToDraw, type Whim, type WhimBed } from './whims';
 import { Midwinter } from './midwinter';
 import type { WhimView } from './reader';
 import { habitThoughts, keepCompany } from './habits';
@@ -334,6 +334,15 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     return { id: row.id, text: row.text, met: done || (count > 0 && have >= count), kind: row.kind, count, have, ...(made === true ? { made } : {}), ...(row.kind === 'room' ? { pieces: whimPieces(this.readersRef, this.registryRef, row, this.titles.thane) } : {}), ...(done ? { done } : {}) };
   }
 
+  /** The bed the season's wish waits for (`10` § The Thane's whim, *A bed made up first*), or null when none does. */
+  private whimBedView(): WhimBed | null {
+    if (this.whim === null || this.whim.met === true || this.readersRef === null || this.registryRef === null) return null;
+    const row = whimRows(this.registryRef).find((r) => r.id === this.whim?.id);
+    if (row?.bedding === undefined) return null;
+    this.seedTitles();
+    return whimBed(this.readersRef, this.registryRef, row, this.titles.thane);
+  }
+
   /** TestWorld's direct setup helper uses the same crossing rule as an hourly update. */
   setNeed(id: EntityId, name: NeedName, value: number): void {
     if (this.world === null) throw new Error('10 dwarves: used before init');
@@ -547,7 +556,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       { lingerers: () => this.lingerers.list(ctx), bodyState: (dwarfId) => this.lingerers.bodyState(ctx, dwarfId), nightWatch: () => this.lingerers.watch(ctx),
         inspirations: () => this.inspirations.views(), inspired: () => this.inspirations.marks(), restingMakers: () => this.inspirations.resting(), keptByInspirations: () => this.inspirations.kept(), inspiredJob: (benchId) => this.inspirations.jobAt(benchId),
         midwinter: () => this.midwinter.view(ctx.world.entities, ctx.registry, ctx.readers, this.reader(), ctx.world.calendar.tick), feastWord: (season, year) => this.midwinter.word(season, year),
-        drinkingWater: (from) => drinkingWater(ctx, from) });
+        drinkingWater: (from) => drinkingWater(ctx, from) },
+      () => this.whimBedView());
     this.inspirations.init(ctx);
     const jobTypes = ctx.registry.table<JobTypeRow>('jobTypes');
     // § Behavior selection, step 9: the hearth hall tile nearest the dwarf, else the wagon (or its stand-in out of the cold).

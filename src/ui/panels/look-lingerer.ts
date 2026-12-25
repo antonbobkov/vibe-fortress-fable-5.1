@@ -113,7 +113,7 @@ function wishWords(env: Env, l: Lingering): string {
 
 /** What granted a wish, in words: "a wolf", the item made, or the visitor's name. */
 export function grantedWords(registry: Registry, strings: Strings, wish: string, what: string): string {
-  if (wish === 'my_killer') return withArticle(strings, (registry.table<{ id: string; name: string }>('creatures').byId(what)?.name ?? what).toLowerCase());
+  if (wish === 'my_killer') return withArticle(strings, registry.table<{ id: string; name: string }>('creatures').byId(what)?.name ?? what);
   return wish === 'my_work' ? (registry.table<{ id: string; name: string }>('items').byId(what)?.name ?? what).toLowerCase() : what;
 }
 
