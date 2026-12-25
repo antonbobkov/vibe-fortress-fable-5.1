@@ -248,8 +248,8 @@ A great beast comes alone, by the schedule kind `beast` ([18](../02-systems/18-t
 
 | id | name | plan | size | speed | temper | class | meat | hide | attacks | armor | flee | flags | glyph | fg |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `hill_giant` | hill giant | humanoid | 240 | 0.12 | neutral | large | 0 | 0 | club blunt 38 size 10; thrown stone blunt 20 ranged 8 size 6 | 19 | 67 | D | `J` | `hide_brown` |
-| `hoard_drake` | hoard drake | serpent | 230 | 0.18 | aggressive | flier | 0 | 0 | bite edge 40 size 9; claw edge 28 size 7; fire breath burn 35 ranged 6 size 10 (ignites) | 15 | 85 | M | `W` | `gold_yellow` |
+| `hill_giant` | hill giant | humanoid | 240 | 0.12 | neutral | large | 0 | 0 | club blunt 38 size 10; thrown stone blunt 20 ranged 8 size 6 | 19 | 60 | D | `J` | `hide_brown` |
+| `hoard_drake` | hoard drake | serpent | 230 | 0.18 | aggressive | flier | 0 | 0 | bite edge 40 size 9; claw edge 28 size 7; fire breath burn 35 ranged 6 size 10 (ignites) | 15 | 88 | M | `W` | `gold_yellow` |
 | `iron_boar` | iron boar | quadruped | 200 | 0.165 | territorial | large | 6 | 14 | tusk pierce 36 size 9 (charge: 4 tiles, ×2, knocks down); trample blunt 20 size 8 | 8 | 82 | B | `B` | `slate_gray` |
 
 ### Visits

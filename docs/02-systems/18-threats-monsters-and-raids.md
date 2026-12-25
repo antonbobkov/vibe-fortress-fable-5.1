@@ -156,30 +156,18 @@ It is **here** first. Every `BEAST_LOOK_TICKS` it looks over the ground it can w
 
 One struck on its way home goes on. Killed, it is `slain`: it leaves its remains ([creatures.md](../03-content/creatures.md) § Remains) and its `sack`, that many metal crafts and cut gems, each worth what the row says, on the tile where it fell. `BeastLeft` ends the visit, the rest begins, the visit goes into the record that the Threats panel reads, and the legend records `m_great_beast` the first time.
 
-Measured with the hill giant, 24 visits a case (`test/perf/t1569_beasts.test.ts`). Behind a shut door, a hall of thirty with 90 food, 90 drink and 4 goats left in the yard and nobody striking: every visit ends `sated` on the second day, with 40 food, 40 drink and one goat gone, no door broken and no dwarf hurt. Sent to kill him as he comes, with a kill order:
+Measured, 24 visits a case (`test/perf/t1571_beasts.test.ts`, GitHub run 51689860073). Let be, behind a shut door and behind an open one alike, nobody is hurt and no door broken. The hill giant, with 90 food, 90 drink and 4 goats in the yard, goes `sated` on the second day with 40 food, 40 drink and one goat. The drake, with 30 silver bars in the hall, and 6 more, 4 goats and a wooden workshop outside, stays its three days and takes the 6 bars (150 ☼), 3 goats and the workshop; the boar has its 36 crops on the third day and goes. Sent to kill them, with a kill order (slain, driven off, went by itself; dwarves dead a visit, and the most):
 
-| Squad | Slain | Driven off | Dwarves dead a visit | From the first blow to his end |
-|---|---|---|---|---|
-| five in copper, level 2, three marksdwarves and a runecaster | 24 | 0 | under 0.1, at most 1 | 9 hours |
-| three in iron, level 2 | 20 | 4 | under 0.1, at most 1 | 12 hours |
-| five in iron, level 2 | 19 | 5 | none | 8 hours |
-| five in iron, level 8, two marksdwarves | 24 | 0 | under 0.1, at most 1 | 7 hours |
-| five in steel, level 10 | 24 | 0 | none | 5 hours |
+| Squad | Hill giant | Dead | Hoard drake | Dead | Iron boar | Dead |
+|---|---|---|---|---|---|---|
+| five in copper, level 2, three marksdwarves and a runecaster | 0, 0, 24 | 7.1, 9 | 0, 24, 0 | 1.5, 3 | 0, 24, 0 | 0.9, 2 |
+| three in iron, level 2 | 0, 0, 24 | 3.1, 5 | 1, 20, 3 | 1.8, 3 | 0, 24, 0 | 1.5, 3 |
+| five in iron, level 2 | 0, 19, 5 | 2.8, 7 | 0, 24, 0 | 1.8, 3 | 0, 24, 0 | 1.3, 3 |
+| five in iron, level 8, two marksdwarves | 4, 20, 0 | 1.2, 3 | 0, 24, 0 | 0.7, 2 | 0, 24, 0 | 0.5, 2 |
+| five in steel, level 10 | 23, 1, 0 | 0.4, 1 | 0, 24, 0 | 0.5, 2 | 2, 22, 0 | 0.3, 2 |
+| steel, with marksdwarves and a runecaster | 22, 2, 0 | 0.4, 1 | 0, 24, 0 | 0.4, 2 | 10, 14, 0 | 0.2, 2 |
 
-He turns for home in every one of these fights, some two hours in; most squads run him down, for he is slow and a kill order pursues.
-
-Measured with the hoard drake and the iron boar, 24 visits a case (`test/perf/t1571_beasts.test.ts`). Let be, with 30 silver bars in the hall, and 6 more, 4 goats, a wooden workshop and 80 crops outside, behind a shut door and behind an open one alike: nobody hurt, no door broken. The drake stays its three days and takes the 6 bars (150 ☼), 3 goats and the workshop; the boar has its 36 crops on the third day and goes. Sent to kill them, with a kill order:
-
-| Squad | Drake: slain, driven off, left | Dead a visit | Boar: slain, driven off | Dead a visit |
-|---|---|---|---|---|
-| five in copper, level 2, three marksdwarves and a runecaster | 0, 24, 0 | 3.6, at most 6 | 17, 7 | 0.9, at most 2 |
-| three in iron, level 2 | 0, 3, 21 | 3.0, at most 5 | 7, 17 | 1.5, at most 3 |
-| five in iron, level 2 | 0, 24, 0 | 1.8, at most 4 | 8, 16 | 1.1, at most 3 |
-| five in iron, level 8, two marksdwarves | 2, 22, 0 | 0.7, at most 2 | 16, 8 | 0.5, at most 2 |
-| five in steel, level 10 | 3, 21, 0 | 0.4, at most 1 | 19, 5 | 0.3, at most 1 |
-| steel, with marksdwarves and a runecaster | 11, 13, 0 | 0.3, at most 1 | 22, 2 | 0.1, at most 1 |
-
-Skill and steel tell against both. The drake is easier to send home than to kill, for it flies off hurt; three alone cannot turn it, and mostly die.
+Skill and steel tell against all three. Copper does not bite the giant at all, and iron only just, so he is for a trained squad, and even that pays; he hurts nobody who lets him be. The drake is easily sent home and hardly ever killed, for it flies off hurt.
 
 ### Arrival and warning
 

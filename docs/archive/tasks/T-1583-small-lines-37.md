@@ -1,6 +1,8 @@
 # T-1583 — Small lines that mislead, from play-test 37
 
-**Source:** [play-test 37](../../reports/audits/2026-12-24-playtest-37.md), finding 8 · **Severity:** low · **Size:** S · **Needs:** nothing; T-1570 has the bestiary and the region panel · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [play-test 37](../../../reports/audits/2026-12-24-playtest-37.md), finding 8 · **Severity:** low · **Size:** S · **Needs:** nothing; T-1570 has the bestiary and the region panel · **Status:** open
 
 | Where | Now | Should |
 |---|---|---|
@@ -16,3 +18,13 @@
 ## Done when
 
 Each row reads as it should.
+
+## Decision
+
+`test/unit/ui/t1583-small-lines.test.ts` has a test for each row done.
+
+- **Left to T-1570:** the Site panel's "Goblins: none come here", with the rest of the region panel.
+- **Miasma:** the place was missing when what rots was on a hauler's back. The line is now "Miasma has come to Stockpile #2 (Food).", once a day a place.
+- **The goose** reads "Once tamed: Honks at strangers. All strangers."
+- **The raid** is told by its band until all of it is in, and Look says the same.
+- **Embark:** a scroll bar, on Supplies and Animals.

@@ -1,6 +1,8 @@
 # T-1580 — The hill giant's arrival gives the advice for a raid
 
-**Source:** [play-test 37](../../reports/audits/2026-12-24-playtest-37.md), finding 5 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [play-test 37](../../../reports/audits/2026-12-24-playtest-37.md), finding 5 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -19,3 +21,10 @@ The visit was started by the debug hook. Load `out/t-playtest-37-saves/G1-come.d
 ## Done when
 
 The arrival line of a quiet beast has its own ending, and the four things of the bill are all named.
+
+## Decision
+
+Built. The ending goes by the beast's temper: a neutral one gets it (`announce.beast.lets_be`, or its own `announce.beast.<id>.lets_be`), one that goes for people keeps the raid's. `test/unit/ui/t1569-beast-lines.test.ts`.
+
+- The ending stands under every alert, not only a Calm one: Active squads take no notice of him whatever the alert.
+- The bill names up to five kinds before "n more".
