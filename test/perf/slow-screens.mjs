@@ -88,7 +88,7 @@ const CASES = [
   { name: 'build walls', open: ['b', 'c', 'Enter'], keys: ['ArrowRight', '+Enter', '+ArrowRight', '+ArrowDown', 'ArrowRight', 'x', 'x'] },
   { name: 'civilizations', open: ['c'], keys: ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowRight', 'a', ...DOWN, 'Escape'] },
   { name: 'depot', open: ['c', 'd'], keys: [...DOWN, 'ArrowUp'] },
-  { name: 'trade', open: ['c', 'd', 't'], keys: [...LIST, '+', 'a', '-', 'Tab', ...DOWN, '+', '-', 'Home'], run: false },
+  { name: 'trade', open: ['c', 'd', 'broker'], keys: [...LIST, '+', 'a', '-', 'Tab', ...DOWN, '+', '-', 'Home'], run: false },
   { name: 'population', open: ['p'], keys: ['+', '-'] },
   { name: 'mood', open: ['e'], keys: [...LIST, 's', 's', 'Enter', 'ArrowDown', 'Backspace'] },
   { name: 'log', open: ['a'], keys: [...LIST, '2', '3', '1', 'PageDown', 'PageDown', ...typed('oak'), 'Enter'] },
@@ -106,6 +106,16 @@ const CASES = [
   { name: 'load', open: ['Escape', '+l'], keys: ['ArrowDown', 'ArrowDown', 'ArrowUp'], run: false },
   { name: 'dialog', open: ['F9'], keys: ['ArrowDown', 'ArrowRight'], run: false },
 ];
+
+/** The screens outside a running fortress, one after another in one walk from the fortress: it is retired, and a new world made to the embark. */
+const OUTER = [
+  { name: 'outer legend', open: ['Escape', '+x', 'y', 'screen:legend'], keys: [...LIST] },
+  { name: 'outer main menu', open: ['Escape', 'screen:main_menu'], keys: [...DOWN, 'ArrowUp'] },
+  { name: 'outer legends', open: ['g', 'screen:legend'], keys: ['ArrowDown', 'Enter', ...LIST, 'Escape'] },
+  { name: 'outer new world', open: ['Escape', 'screen:main_menu', 'n', 'screen:world_gen', ...Array(20).fill('Backspace'), '7', 'Enter', 'g', 'until:100%'], keys: [] },
+  { name: 'outer world map', open: ['Enter', 'screen:world_map'], keys: [...DOWN, 'ArrowRight', 'ArrowRight', '+ArrowDown', '+ArrowRight', 'ArrowUp'] },
+  { name: 'outer embark', open: ['Enter', 'screen:embark'], keys: [...DOWN, 'Tab', ...DOWN, '2', ...LIST, '+', '-', '3', ...DOWN, '+', '-', 'p', 'ArrowDown', 'Escape', '1'] },
+].map((c) => ({ ...c, run: false, outer: true }));
 
 /** Runs in the page: the keys, the pointer, the clicks, the tiles, and the timing. */
 function pageSide() {
@@ -282,13 +292,26 @@ async function play(c) {
       if (!(await run(`const tile = ${what} === 'full' ? s.fullest() : s.buildingTile(${what}); return tile >= 0 && s.walk(tile);`))) throw new Error(`no way to ${key}`);
       return null;
     }
+    if (key === 'broker') {
+      // The trade opens once the broker stands at the depot.
+      if (!(await run("for (let k = 0; k < 200; k += 1) { s.press('t'); if (h.screen() !== 'fortress') return true; if (h.readers.ui.panel !== 'depot') return false; h.host.step(25); await s.turn(); } return false;"))) throw new Error('no trade here');
+      return null;
+    }
+    if (key.startsWith('screen:') || key.startsWith('until:')) {
+      const what = JSON.stringify(key.slice(key.indexOf(':') + 1));
+      await run('window.__hold = false;');
+      await until(key.startsWith('screen:') ? `h.screen() === ${what}` : `h.text().some((l) => l.includes(${what}))`, key);
+      await wait(500);
+      await run('await h.settled(); window.__hold = true; await s.turn();');
+      return null;
+    }
     if (key === 'building') {
       if (!(await run("for (const n of '123456789') { s.press(n); if (/^(workshop|building|depot)$/.test(h.readers.ui.panel)) return true; s.press('Backspace'); } return false;"))) throw new Error('no building there');
       return null;
     }
     return cost(`s.press(${JSON.stringify(key)});`);
   };
-  await fresh();
+  if (c.outer !== true) await fresh();
   if (PROFILE === '1') await cdp.send('Profiler.start');
   try {
     const keys = [];
@@ -319,12 +342,11 @@ await bare();
 await bare();
 plains.shift();
 
-for (const c of CASES) {
-  if (ONLY.length > 0 && !ONLY.some((o) => c.name.startsWith(o))) continue;
+async function measure(c) {
   const row = { name: c.name };
   try {
     const passes = [];
-    for (let k = 0; k < PASSES; k += 1) passes.push(await play(c));
+    for (let k = 0; k < (c.outer === true ? 1 : PASSES); k += 1) passes.push(await play(c));
     const [first] = passes;
     texts[c.name] = first.seen;
     row.same = passes.every((p) => p.seen.join() === first.seen.join());
@@ -349,8 +371,12 @@ for (const c of CASES) {
   console.log(`${c.name.padEnd(26)} key max ${n(row.worst?.[1])} (${row.worst?.[0]}) med ${n(row.keyMedian)} over ${row.over}/${row.keys?.length} | still ${n(row.still)} move ${n(row.move)} | running ${n(row.running)} max ${n(row.runningMax)}${row.same === false ? ' (texts differ between passes)' : ''}${row.error ? `  ERROR ${row.error}` : ''}`);
   if (row.profile) console.log(`   own: ${row.profile.own.join(' | ')}\n   with calls: ${row.profile.all.join(' | ')}`);
 }
+const chosen = (c) => ONLY.length === 0 || ONLY.some((o) => c.name.startsWith(o));
+for (const c of CASES.filter(chosen)) await measure(c);
 for (let k = 0; k < PASSES; k += 1) await bare();
 const plain = median(quickest(plains));
+// Last, for they leave the fortress: all or none, each goes on from the one before.
+if (OUTER.some(chosen)) { await fresh(); for (const c of OUTER) await measure(c); }
 console.log(`no panel open: running frame ${plain.toFixed(1)} ms`);
 for (const row of results) if (row.running !== undefined) row.adds = row.running - plain;
 writeFileSync(outFile, `${JSON.stringify({ save, mode, plain, errors, results }, null, 1)}\n`);
