@@ -1215,6 +1215,31 @@
     "action": "hash world"
   },
   {
+    "context": "sorties_panel",
+    "key": "↑",
+    "action": "choose a place"
+  },
+  {
+    "context": "sorties_panel",
+    "key": "↓",
+    "action": "choose a place"
+  },
+  {
+    "context": "sorties_panel",
+    "key": "Enter",
+    "action": "send a party there"
+  },
+  {
+    "context": "sorties_panel",
+    "key": "s",
+    "action": "send scouts there"
+  },
+  {
+    "context": "sorties_panel",
+    "key": "w",
+    "action": "the far map"
+  },
+  {
     "context": "labor_manager",
     "key": "arrows",
     "action": "move the labor cursor (Shift+↑↓: mark the rows passed)"
@@ -1303,6 +1328,26 @@
     "context": "labor_templates",
     "key": "9",
     "action": "choose that template"
+  },
+  {
+    "context": "far_map",
+    "key": "↑",
+    "action": "choose a place"
+  },
+  {
+    "context": "far_map",
+    "key": "↓",
+    "action": "choose a place"
+  },
+  {
+    "context": "far_map",
+    "key": "Enter",
+    "action": "send a party there"
+  },
+  {
+    "context": "far_map",
+    "key": "s",
+    "action": "send scouts there"
   },
   {
     "context": "trade_session",

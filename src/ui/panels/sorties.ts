@@ -6,6 +6,7 @@
 import type { Rect } from '@render/cellbuffer';
 import type { KeyPress } from '@platform/input';
 import type { PlaceView, SortiesReader } from '@systems/sorties';
+import { acceleratorOf } from '../keymap';
 import { placeGoods, placeHeldBy, placeRoad, placeTitle } from '../place-lines';
 import type { Surface } from '../surface';
 import { label, scrolledBody, scrollKey, scrollView, separator, wrapLabel, type ScrollView } from '../widgets';
@@ -15,7 +16,11 @@ export class SortiesPanel {
   /** The panel scrolls as a whole, as Threats does. */
   readonly view: ScrollView = scrollView();
 
-  key(_ctx: PanelContext, press: KeyPress): boolean {
+  key(ctx: PanelContext, press: KeyPress): boolean {
+    if (acceleratorOf(press) === 'w' && ctx.farMap !== undefined) {
+      ctx.farMap('');
+      return true;
+    }
     return scrollKey(this.view, press);
   }
 }

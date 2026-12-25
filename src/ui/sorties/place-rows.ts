@@ -32,16 +32,20 @@ export function placeRow(s: Surface, col: number, row: number, cols: number, pla
   const { strings, registry } = words;
   const far = placeTooFar(place);
   const rect = { col: col - 1, row, cols: cols + 1, rows: 1 };
+  // Glyph mode's selection is the row inverted: one plain bar, whatever its words' colours.
+  const bar = chosen && !graphics(s);
+  if (bar) s.fill(rect, t.black);
   rowMark(s, rect, chosen);
-  placeMark(s, col, row, place);
+  if (bar) s.put(col, row, s.glyphs.index(placeGlyph(place).glyph), t.text, t.black);
+  else placeMark(s, col, row, place);
   const road = far ? strings.get('ui.sorties.too_far') : placeRoadShort(strings, place);
   // The way takes two cells, so that the days stand under each other.
   const roadCol = col + cols - Math.max(road.length, far ? 0 : strings.get('ui.sorties.road_short', { days: place.days, way: '  ' }).length);
   const name = capitalize(placeCalled(strings, registry, place));
-  const n = label(s, col + 2, row, name, { fg: chosen ? t.key : far || place.known === 'rumoured' ? t.dim : t.text, width: roadCol - col - 3, keys: false });
-  if (note !== undefined && col + 3 + n + note.text.length < roadCol) label(s, col + 3 + n, row, note.text, { fg: note.fg, keys: false });
-  label(s, roadCol, row, road, { fg: far ? t.alert : t.value, keys: false });
-  if (chosen && !graphics(s)) s.invert(rect);
+  const n = label(s, col + 2, row, name, { fg: bar ? t.text : chosen ? t.key : far || place.known === 'rumoured' ? t.dim : t.text, width: roadCol - col - 3, keys: false });
+  if (note !== undefined && col + 3 + n + note.text.length < roadCol) label(s, col + 3 + n, row, note.text, { fg: bar ? t.text : note.fg, keys: false });
+  label(s, roadCol, row, road, { fg: bar ? t.text : far ? t.alert : t.value, keys: false });
+  if (bar) s.invert(rect);
 }
 
 /** The head of a chosen place: its mark three cells wide, its name, what it is and its road. Returns the row after. */

@@ -90,18 +90,24 @@ export function farCorner(plan: Pick<FarPlan, 'units' | 'x0' | 'y0'>, size: numb
 }
 
 /**
- * Lay the map out with the hall in the middle. The words of a mark stand to its right, or to its left,
- * under it or over it where they would cover another mark, other words or the edge; the chosen place's
- * are set first, then the hall's, then the nearest first.
+ * Lay the map out with the hall in the middle, or as near it as the world's edges let it stand with no
+ * blank beside them. The words of a mark stand to its right, or to its left, under it or over it where
+ * they would cover another mark, other words, the road or the edge (the road before the rest, when no
+ * side is free of all); the chosen place's are set first, then the hall's, then the nearest first.
  */
 export function farMapPlan(frame: FarMapFrame, units: FarUnits): FarPlan {
   const { size } = frame.world;
   const { region: u, letter, line, gap } = units;
-  const middle = (n: number, at: number): number => Math.round((n - u) / 2) - at * u;
+  const middle = (n: number, at: number): number => {
+    const free = n - size * u;
+    const want = Math.round((n - u) / 2) - at * u;
+    return free >= 0 ? Math.floor(free / 2) : Math.max(free, Math.min(0, want));
+  };
   const plan = { units, x0: middle(units.cols, frame.hall % size), y0: middle(units.rows, Math.floor(frame.hall / size)) };
   const markOf = (region: number): FarBox => ({ ...farCorner(plan, size, region), w: u, h: u });
   const all: (FarPlace | null)[] = [...frame.places.filter((p) => p.key === frame.chosen), null, ...frame.places.filter((p) => p.key !== frame.chosen)];
   const marks = all.map((p) => markOf(p?.region ?? frame.hall));
+  const road = between(frame).map(markOf);
   const taken: FarBox[] = [];
   const spots = all.map((place, k): FarSpot => {
     const mark = marks[k] as FarBox;
@@ -119,7 +125,8 @@ export function farMapPlan(frame: FarMapFrame, units: FarUnits): FarPlan {
       const box = { x, y, w, h };
       return within(box, units) && !taken.some((b) => meets(b, box)) && !marks.some((m) => m !== mark && meets(m, box));
     };
-    const [x, y, side] = ways.find(free) ?? (ways[0] as (typeof ways)[number]);
+    const clear = ([x, y]: readonly [number, number, unknown]): boolean => !road.some((r) => meets(r, { x, y, w, h }));
+    const [x, y, side] = ways.find((way) => free(way) && clear(way)) ?? ways.find(free) ?? (ways[0] as (typeof ways)[number]);
     const words = { x, y, w, h };
     taken.push(words);
     const lines = texts.map((t, row) => {

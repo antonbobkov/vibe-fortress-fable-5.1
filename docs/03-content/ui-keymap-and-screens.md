@@ -15,6 +15,7 @@
 | `fortress` | The game | embark, load | legend, main_menu |
 | `trade_session` | Modal exchange | fortress (depot panel › Trade) | fortress |
 | `labor_manager` | Every dwarf's labors, the labor priorities, profession templates | fortress (labors panel › `Enter`; units panel with marked dwarves) | fortress |
+| `far_map` | The land about the hall and the far places it has heard of, close up | fortress (Our raids › `w`) | fortress |
 | `legend` | A finished fortress's record | fortress end, main_menu › Legends | main_menu |
 | `settings` | Keys, palette, auto-pause, hints, autosave, master volume and mute, music, sounds, ambience | main_menu, fortress menu | back |
 | `load` | Saves and autosaves | main_menu, fortress menu | fortress |
@@ -467,6 +468,15 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 | `[r]` | replay season log |
 | `[h]` | hash world |
 
+### Our raids panel
+
+| Key | Action |
+|---|---|
+| `↑` `↓` | choose a place |
+| `Enter` | send a party there |
+| `s` | send scouts there |
+| `w` | the far map |
+
 ### Labor manager
 
 Opened with `Enter` in the labors panel, or from the units panel with dwarves marked.
@@ -495,6 +505,16 @@ The labor manager's template menu: `↑` `↓` and `Enter` choose too.
 | Key | Action |
 |---|---|
 | `1`–`9` | choose that template |
+
+### Far places
+
+Over the fortress; `ui-screens/menus-and-world.md` § Far places.
+
+| Key | Action |
+|---|---|
+| `↑` `↓` | choose a place |
+| `Enter` | send a party there |
+| `s` | send scouts there |
 
 ### Trade session
 

@@ -10,7 +10,7 @@
 
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
-import type { KeyPress } from '@platform/input';
+import { normalizeKey, type KeyPress } from '@platform/input';
 import { GLYPH_MAP_HOLE } from '@render/cellbuffer';
 import { composeFarMap, farCells, FarMapPicture, farMapPlan, farPixels, farPlaceAt, type FarMapFrame, type FarPlan } from '@render/far-map';
 import type { Palette } from '@render/palette';
@@ -85,14 +85,14 @@ export class FarMapScreen implements Screen {
 
   key(press: KeyPress): boolean {
     if (press.ctrl || press.alt || press.meta) return false;
-    const letter = press.key.toLowerCase();
-    if (press.key === 'Escape') this.host.back();
-    else if (press.key === 'ArrowDown') this.move(1);
-    else if (press.key === 'ArrowUp') this.move(-1);
-    else if (press.key === 'PageDown' || press.key === 'End') this.move(this.places().length);
-    else if (press.key === 'PageUp' || press.key === 'Home') this.move(-this.places().length);
-    else if (press.key === 'Enter') this.send(false);
-    else if (letter === 's') this.send(true);
+    const key = normalizeKey(press.key);
+    if (key === 'Esc') this.host.back();
+    else if (key === '↓') this.move(1);
+    else if (key === '↑') this.move(-1);
+    else if (key === 'PageDown' || key === 'End') this.move(this.places().length);
+    else if (key === 'PageUp' || key === 'Home') this.move(-this.places().length);
+    else if (key === 'Enter') this.send(false);
+    else if (key.toLowerCase() === 's') this.send(true);
     else return false;
     return true;
   }
