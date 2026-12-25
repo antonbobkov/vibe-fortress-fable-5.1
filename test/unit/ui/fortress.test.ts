@@ -423,6 +423,7 @@ describe('T-M1-14 announcements', () => {
       ImmigrantsWaiting: 'alert',
       // T-1524: 20 § Registrations (old work to sell).
       TraderArtifactShown: 'note',
+      RequestMisread: 'note',
       CaravanAtDepot: 'note',
       CaravanDeparted: 'note',
         CaravanLost: 'alert',

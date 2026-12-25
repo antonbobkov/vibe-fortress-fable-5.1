@@ -269,6 +269,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CaravanWaiting` | `civ, partyId, edge, reason, days[, depotId, tile, depotSide]` | 20 | ui |
 | `CaravanOilLost` | `civ, partyId` | 20 (the caravan arrived a wagon short: its cask of blasting oil went off on the road) | ui |
 | `TraderArtifactShown` | `itemId, civ, name, itemType, material, price, last` | 20 (a caravan arrives with an artifact to sell; `last`: its second and last showing) | ui |
+| `RequestMisread` | `civ, partyId, itemType, material, count, say` | 20 (at the depot: a trader misread a request and brought far more; `material` empty for an animal, `say` which of the lines tells it) | ui |
 | `CaravanAtDepot` | `civ, partyId, depotId` | 20 | ui |
 | `CaravanDeparted` / `CaravanLost` / `CaravanAttacked` | `civ[, …]` | 20 | 18 (departed, `reason: given_up` when its people came for one with nobody awake: the revenant's skull sold; attacked → nothing; reputation in 20), ui |
 | `CaravanHitAstray` | `civ, partyId, id, shooterId, missile` | 20 | ui (an alert: a missile or spell of the fortress's hit one of the caravan by mistake) |

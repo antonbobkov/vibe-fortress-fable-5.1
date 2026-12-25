@@ -130,6 +130,7 @@ const DOCUMENTED: readonly { event: string; severity: 'note' | 'alert' | 'danger
   { event: 'TradeCompleted', severity: 'note', doc: '20' },
   { event: 'ReputationChanged', severity: 'note', doc: '20' },
   // `21` § Registrations.
+  { event: 'RequestMisread', severity: 'note', doc: '20' },
   { event: 'ImmigrantsArrived', severity: 'alert', doc: '21' },
   { event: 'ImmigrationSkipped', severity: 'note', doc: '21' },
 ];

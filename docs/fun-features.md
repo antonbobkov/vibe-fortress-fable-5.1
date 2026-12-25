@@ -401,6 +401,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Ravens know first | With ravens at the edge of the map no raid of ours sets out, though nobody has seen an enemy yet: "They know when a battle is near. Nobody leaves." | 27 § The order | The `omen` of `threatNear` in `systems/sorties/rules.ts` |
 | An empty chair at supper | Friends of those who are away look at the chair, the spouse finds the other side of the bed cold, and when all are back somebody counts them twice | 27 § Coming home | The rows `empty_chair`, `cold_side_of_the_bed` and `counted_them_home` of the thoughts |
 | The grudge book | Every loss with a known thief is a line in a dwarf's book of wrongs: who has the mug, and that he did not make it. The very mug comes home when the camp falls, and its owner says so. Bandits sell on after two years, and the book closes the line and does not forgive it | 27 § The grudge book | `systems/sorties/grudge.ts`, `ui.grudge.line.*` |
+| "You did say fourteen?" | One caravan in twenty misreads what it was asked for and brings a herd for the one cow, or a cellar of honey; the trader says so at the depot, one time that he thought it was for a feast (T-1675) | 20 § Requests, Misread | `REQUEST_MISREAD_PERMILLE` to 0 |
 
 ## Declined
 

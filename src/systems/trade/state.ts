@@ -39,6 +39,8 @@ export interface ActiveCaravan {
   attacked: boolean;
   lost: boolean;
   giftedThisCaravan?: number;
+  /** § Requests: the order its trader misread, told as it stands at the depot (omitted when none, and once told). */
+  misread?: { itemType: string; material: string; count: number };
   /** § Reputation effects: the price of what it brought, old work apart, taken as it unloads (absent in older saves: reckoned from what is left). */
   broughtPrice?: number;
   /** § Reputation effects: the reputation this visit's trades have given so far (omitted while none). */

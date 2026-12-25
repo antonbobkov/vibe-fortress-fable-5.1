@@ -652,6 +652,16 @@ export class AnnouncementLog {
     // A workshop waiting for an empty container names the container class (12 § Operation 3).
     if (event.type === 'WorkshopBlocked' && typeof e['container'] === 'string') out['container'] = itemName(this.registry, this.strings, e['container']);
     // 13 § Artifacts: "Stormfell, a bronze great axe", what it does, whose it was and who took it up.
+    if (event.type === 'RequestMisread') {
+      const n = Number(e['count']);
+      const id = String(e['itemType']);
+      const words = this.strings.get('announce.request_misread.words').split(',');
+      const many = words[n - 4] ?? String(n);
+      const beasts = this.registry.table<{ id: string; name: string; plural?: string }>('creatures');
+      const type = this.registry.table<{ id: string; name: string; plural?: string; category?: string }>('items').byId(id);
+      const material = this.registry.table<{ id: string; name: string }>('materials').byId(String(e['material']))?.name ?? '';
+      Object.assign(out, { n, many, manyBig: capitalize(many), goods: type === undefined ? speciesPlural(beasts.byId(id)) : materialItemName(material, type, n) });
+    }
     if (event.type === 'ArtifactGained' || event.type === 'ArtifactLost' || event.type === 'TraderArtifactShown' || event.type === 'CaptainArtifactWarned' || event.type === 'BearerSet') Object.assign(out, this.artifactParams(e, readers));
     if (event.type === 'BearerSet') {
       out['dwarf'] = String(e['bearer'] ?? '');

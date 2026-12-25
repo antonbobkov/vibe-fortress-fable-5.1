@@ -4985,6 +4985,13 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.midwinter.short.meals': 'The good food did not go round.',
   'announce.midwinter.short.seats': 'Some ate standing.',
   'announce.midwinter.mourned': 'They drank first to {names}.',
+  // 20 § Requests: a trader misread the order. {many} is the number as a word, {goods} what was asked for ("cows").
+  'announce.request_misread.1': 'The {civ} have brought {n} {goods}. "You did say {many}?"',
+  'announce.request_misread.2': '"{manyBig} {goods}, as ordered," say the {civ}. They have brought {n}, and nobody remembers writing that.',
+  'announce.request_misread.3': 'The {civ} read our order upside down. They have brought {n} {goods}.',
+  'announce.request_misread.4': 'Somebody spilled ale on our order. The {civ} have brought {n} {goods}, to be safe.',
+  'announce.request_misread.5': 'The {civ} thought it was for a feast. They have brought {n} {goods}.',
+  'announce.request_misread.words': 'four,five,six,seven,eight,nine,ten,eleven,twelve,thirteen,fourteen,fifteen,sixteen,seventeen,eighteen,nineteen,twenty',
   'announce.immigrants_feast': 'They had heard of the feast.',
   'announce.immigrants_heard.grand': 'They had heard of {room}.',
   'announce.immigrants_heard.royal': 'The whole road talks of {room}, they say.',
