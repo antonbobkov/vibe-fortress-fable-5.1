@@ -66,6 +66,7 @@ import { CASTER_HOLD_DISTANCE } from '@systems/magic/constants';
 import { FLEE_TICKS, QUIET_REGION_HARM_PERCENT, WAR_ANIMAL_RADIUS } from '@systems/animals/constants';
 import type { AnimalsReader } from '@systems/animals/reader';
 import { foeAtBay } from './at-bay';
+import { inFront } from './front';
 import { stepFled } from './fled';
 import { chargeOf, Charges } from './charge';
 
@@ -787,6 +788,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
         this.targets.unreachableSince.delete(id);
         if (ready) {
           this.targets.engagements.set(id, tick);
+          // § Melee, the front of a tile: whoever stands behind it waits. A charge has come at a run and strikes.
+          if (charging !== 'strikes' && !inFront(ctx.readers, id, tileA, (e) => this.targets.targetOf(e))) continue;
           resolveMelee(ctx, id, target, this.targets.cooldownUntil, {
             ...(charging === 'strikes' && charge !== undefined ? { charge: charge.attack } : {}),
             ...(entities.has(id, C.Wild) && this.initCtx?.readers.has('08') === true && this.initCtx.readers.of<AnimalsReader>('08').holdsBack(id, target) ? { harmPercent: QUIET_REGION_HARM_PERCENT } : {}),

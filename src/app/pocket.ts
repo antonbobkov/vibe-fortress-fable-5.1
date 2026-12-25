@@ -209,6 +209,9 @@ export function buildGround(ground: PocketInput['ground'], registry: Registry): 
 
 // ---------- the fight ----------
 
+/** The most any need of the party grows to at a place: less than any that a dwarf stops for (10 § Needs). */
+const POCKET_NEED_MOST = 45;
+
 export class Pocket {
   readonly game: HeadlessGame;
   readonly input: PocketInput;
@@ -216,6 +219,7 @@ export class Pocket {
   private readonly people: readonly EntityId[];
   private readonly animals: readonly EntityId[];
   private readonly conduct: PartyConduct;
+  private out = { n: 0, from: 0, to: 0 };
   private readonly corpses = new Map<EntityId, EntityId>();
   private readonly squads: EntityId[] = [];
   private readonly holders: EntityId[] = [];
@@ -272,6 +276,26 @@ export class Pocket {
   /** What the party is about now. */
   get phase(): string {
     return this.conduct.phase;
+  }
+
+  /** What one is seen to carry: one of the party in his arms, else what he has taken; 0 for nothing. */
+  laden(id: EntityId): EntityId {
+    for (const who of this.conduct.carriedBy.keys()) if (this.bearerOf(who) === id) return who;
+    return this.conduct.laden(id);
+  }
+
+  /** Who has one of the party in his arms now, or 0. */
+  bearerOf(who: EntityId): EntityId {
+    const { entities } = this.game.world;
+    const by = this.conduct.carriedBy.get(who) ?? 0;
+    const [a, b] = [entities.get(who, C.Position), entities.get(by, C.Position)];
+    if (a === undefined || b === undefined || entities.get(who, C.Body)?.conscious !== false) return 0;
+    return a.z === b.z && Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= 1 ? by : 0;
+  }
+
+  /** Whether the holders know of the party. */
+  get heard(): boolean {
+    return this.conduct.seen;
   }
 
   /** The people who hold the place have broken and run for their edge (18 § Morale). */
@@ -394,6 +418,11 @@ export class Pocket {
   private step(): void {
     this.game.step(1);
     const { entities } = this.game.world;
+    // A need that grows on them on a long day never comes over them: nobody lies down to sleep on the way out.
+    for (const id of this.people) {
+      const needs = entities.get(id, C.Needs) as Record<string, number> | undefined;
+      if (needs !== undefined) for (const need of Object.keys(needs)) needs[need] = Math.min(POCKET_NEED_MOST, needs[need] as number);
+    }
     for (const id of [...this.conduct.asleep]) {
       if (entities.alive(id) && entities.get(id, C.Hostile)?.behaviorState !== 'asleep') this.conduct.wake(id, this.nearest(id));
     }
@@ -405,6 +434,7 @@ export class Pocket {
     // Nobody turns his back on a people that runs.
     if (this.conduct.mayTurn && !this.broke && ((this.input.turnBack > 0 && lost >= this.input.turnBack) || this.ticks >= POCKET_TURN_TICKS)) this.conduct.turn();
     this.conduct.step();
+    this.watchOut();
     const awake = this.onFeet();
     if (awake.length > 0 && this.ticks < POCKET_MAX_TICKS) return;
     // Who holds the ground brings everybody living home; else those who can walk, and the rest are left.
@@ -416,6 +446,15 @@ export class Pocket {
     this.conduct.bindForTheRoad(home);
     if (home.length > 0) this.note('away', { n: home.length });
     this.over = true;
+  }
+
+  /** For the tale's last picture: when most of the party and its animals were out under the sky on their way home. */
+  private watchOut(): void {
+    if (this.conduct.phase !== 'home' && this.conduct.phase !== 'off') return;
+    const { entities } = this.game.world;
+    const n = [...this.people, ...this.animals].filter((id) => entities.has(id, C.Position) && entities.alive(id) && this.game.map.hasFlag(this.game.movement.tileOf(id), TileFlag.Outdoor)).length;
+    if (n > this.out.n) this.out = { n, from: this.ticks, to: this.ticks };
+    else if (n === this.out.n) this.out.to = this.ticks;
   }
 
   /** The one of the party nearest to a holder, awake. */
@@ -564,6 +603,7 @@ export class Pocket {
       moments: this.moments,
       back,
       things: this.input.party.rows.filter((r) => r.kind === 'item' && !came.has(r.id)).map((r) => ({ id: r.id, tile: entities.alive(r.id) ? tileOf(r.id) : -1 })),
+      ...(this.out.n === 0 ? {} : { going: Math.round(this.out.to - (this.out.to - this.out.from) / 4) }),
       digest: this.digest(outcome),
     };
   }

@@ -1,6 +1,8 @@
 # T-1630 — 33 warriors fight from one tile of a gateway, so a narrow gate is no defence
 
-**Source:** [play-test 43](../../reports/audits/2026-12-25-playtest-43.md), finding 5 · **Severity:** to decide · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 43](../../../reports/audits/2026-12-25-playtest-43.md), finding 5 · **Severity:** to decide · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

@@ -30,6 +30,8 @@ When a sound of `AUDIO_DUCK_SOUNDS` plays (the alarm, the war horn, a monster's 
 
 A sound row whose `Plays on` is `moment:<event type>` or `moment:<event type>.<field>=<value>` (`03-content/sounds.md` § Recipes) is a moment: it is heard while a fortress runs, on the fortress screen and on every screen over it, in the middle (no pan), at the row's level, wherever the event happened and whatever the view shows. A `species` field is matched by the creature row's id (`species=dwarf`). It keeps its row's `Gap` (wall-clock time) and counts against the rate of 24 § Sound effects like any sound; a moment is always placed before the sounds of the view in a frame, so the rate never lets one go for a pick. A hidden tab, Sounds off or Mute all plays none, and none is kept for later.
 
+While a tale's fight is watched ([27](27-sorties.md) § The tale) the sounds of the view are that fight's, heard from its picture and at its pace; the hall is silent, and no moment plays: the end of a dwarf in a tale is no news.
+
 ### Interface sounds
 
 `ui:click` and `ui:toggle` rows are the interface's sounds, heard on every screen (the menus before a fortress too), on the cue bus, at the Sound volume:

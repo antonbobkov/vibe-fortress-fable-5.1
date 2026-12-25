@@ -798,7 +798,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.stance_pursue': 'Stance [i] pursue: chase foes',
   'ui.military.stance_hold': 'Stance [i] hold: keep the post',
   'ui.military.stance_pursue_for': 'For open ground: they go out to any foe they see, archers too.',
-  'ui.military.stance_hold_for': 'For a gate: they meet together whoever comes up to the post, and go no farther.',
+  'ui.military.stance_hold_for': 'For a gate: they meet together whoever comes up to the post, and leave it only for one of the hall attacked close by.',
   'ui.military.no_squads_tip1': 'A squad of three with iron spears',
   'ui.military.no_squads_tip2': 'and a kill order holds off boars.',
   'ui.threats.active_none': 'Active: none',
@@ -1293,6 +1293,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.tale.doing.down': 'down',
   'ui.tale.doing.bleeding': 'down, bleeding',
   'ui.tale.doing.carried': 'carried by {who}',
+  'ui.tale.doing.taken': 'bound and dragged off',
   'ui.tale.doing.carrying': 'carrying {who}',
   'ui.tale.doing.dead': 'dead',
   'ui.tale.doing.standing': 'on {his} feet',
@@ -3757,6 +3758,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.draught_rest': 'Can take a draught again in {n} days.',
   'ui.look.draught_rest_one': 'Can take a draught again tomorrow.',
   'ui.look.here': 'Here',
+  // Under Here, on a tile where more fighters of one side stand than can strike from it (16 § Melee, the front of a tile).
+  'ui.look.front': '{crowd} fighters stand here. {n} can strike from one tile, and the rest wait.',
   'ui.look.title_tile': 'Tile ({x}, {y}, z{z})',
   'ui.look.tile_section': 'Tile',
   'ui.look.list_keys': '[1]-[9] open  [Enter] the first',
@@ -4035,6 +4038,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.help.legend.designation_steady': 'designation steady: blocked, or Reduced motion is on',
   'ui.status.here_one': '{summary} · {thing}',
   'ui.status.here_more': '{summary} · {n} more here',
+  'ui.status.front': ', {n} can strike',
   // 08 § Vermin: after the goods they are among, "3 rats".
   'ui.status.vermin': '{n} {animals}',
   // 24 § Fortress screen layout: the hover line on a creature drawn below the view, through an open tile (23 › Picking).

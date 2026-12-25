@@ -19,8 +19,8 @@
 import { grey, OUTLINE_COLOR, type Raster, type Rgb } from '../raster';
 import { defineSprite } from '../registry';
 
-/** Where a carried picture is held: before the body at the hands, or up on the shoulder. */
-export type CarryPlace = 'hands' | 'shoulder';
+/** Where a carried picture is held: before the body at the hands, or up on the shoulder; an animal's load is on its back. */
+export type CarryPlace = 'hands' | 'shoulder' | 'back';
 
 /** A dead dwarf carried across the arms, by layer, bottom first; each tinted by its looks' colour in its pallor. */
 export const CARRY_BODY_KEYS = { skin: 'carry:body/skin', clothes: 'carry:body/clothes', hair: 'carry:body/hair' } as const;

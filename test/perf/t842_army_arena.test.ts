@@ -155,6 +155,8 @@ export interface Trial {
   foeShots: number; foeShotHits: number; foeOwnHits: number;
   /** Missiles of the fortress that hit one of its own. */
   ownHits: number;
+  /** The most raiders, and the most soldiers, on their feet on one tile once they have met (a look every 20 ticks). */
+  mostOnTile: number; mostOfOurs: number;
 }
 
 /** `one` puts all the melee soldiers in one squad, larger than the game allows (`SQUAD_MAX_SIZE`): for comparison only. */
@@ -265,7 +267,7 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
 
   const soldierSet = new Set(soldiers), markSet = new Set(marks), civSet = new Set(civilians), raiderSet = new Set(raiders);
   const fortRole = (id: EntityId): string => (soldierSet.has(id) ? 'soldier' : markSet.has(id) ? 'marks' : civSet.has(id) ? 'civilian' : 'other');
-  const t = { hitsGiven: 0, hitsTaken: 0, damageTaken: 0, shots: 0, shotHits: 0, struck: 0, struckNoAnswer: 0, struckNoFoe: 0, blows: 0, crowded: 0, crowdPercent: 0, dreaded: 0, struckInDread: 0, blowsInDread: 0, deadInDread: 0, foeShots: 0, foeShotHits: 0, foeOwnHits: 0, ownHits: 0, wrecked: 0 };
+  const t = { hitsGiven: 0, hitsTaken: 0, damageTaken: 0, shots: 0, shotHits: 0, struck: 0, struckNoAnswer: 0, struckNoFoe: 0, blows: 0, crowded: 0, crowdPercent: 0, dreaded: 0, struckInDread: 0, blowsInDread: 0, deadInDread: 0, foeShots: 0, foeShotHits: 0, foeOwnHits: 0, ownHits: 0, mostOnTile: 0, mostOfOurs: 0, wrecked: 0 };
   /** The tick at which each soldier's Dread ends. */
   const dreadUntil = new Map<EntityId, number>();
   const inDread = (id: EntityId): boolean => w.tick <= (dreadUntil.get(id) ?? -1);
@@ -366,6 +368,15 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
         if (!ent.alive(id)) continue;
         w.setNeed(id, 'hunger', 0); w.setNeed(id, 'thirst', 0); w.setNeed(id, 'rest', 0);
       }
+    }
+    if (firstContact !== null) {
+      const most = (ids: EntityId[]): number => {
+        const on = new Map<string, number>();
+        for (const id of ids) { const p = standing(w, id) ? ent.get(id, C.Position) : undefined; if (p !== undefined) on.set(`${p.x},${p.y},${p.z}`, (on.get(`${p.x},${p.y},${p.z}`) ?? 0) + 1); }
+        return Math.max(0, ...on.values());
+      };
+      t.mostOnTile = Math.max(t.mostOnTile, most(raiders));
+      t.mostOfOurs = Math.max(t.mostOfOurs, most(soldiers));
     }
     const P = ent.get(partyId, C.Party);
     if (TRACE && (w.tick - start) % 400 === 0) {

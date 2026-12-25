@@ -41,6 +41,7 @@ import {
   ISO_FIRE_LIGHT_PARTS,
   ISO_FIRE_LIGHT_WALL,
 } from '../constants';
+import { dressOf } from '../scene/dress';
 import { type Shade, shadeOf } from './draw-list';
 import { type Turn, worldDelta } from './projection';
 
@@ -315,6 +316,8 @@ export interface LightMarks {
   markRedraw(cx: number, cy: number, z: number): void;
 }
 
+const NO_LIGHTS: readonly LightSource[] = [];
+
 /** One renderer's fire light: each tile's part, worked out again only after the events that may move it. */
 export class FireLight {
   private map: unknown = null;
@@ -330,6 +333,8 @@ export class FireLight {
   private grove: LightSource[] = [];
   /** 14 § Carry the hearth: the tile the pan of embers was on when last looked, or -1; it moves with its carrier. */
   private embers: TileIndex = -1;
+  /** The lights of a tale's place (`scene/dress.ts`). */
+  private dressed: readonly LightSource[] = NO_LIGHTS;
   /** The sources the light was last worked out from, as text. */
   private sourcesKey = '';
   private levels: LightLevels = { parts: new Map(), reached: new Map() };
@@ -382,6 +387,7 @@ export class FireLight {
     this.lit = [];
     this.fires = [];
     this.grove = [];
+    this.dressed = NO_LIGHTS;
     this.sourcesKey = '';
     this.levels = { parts: new Map(), reached: new Map() };
     this.floods.clear();
@@ -404,6 +410,11 @@ export class FireLight {
     const embers = embersTile(readers);
     const moved = embers !== this.embers;
     this.embers = embers;
+    const dressed = dressOf(readers)?.lights() ?? NO_LIGHTS;
+    if (dressed !== this.dressed) {
+      this.dressed = dressed;
+      this.staleFires = true;
+    }
     if (!this.staleLamps && !this.staleCandles && !this.staleFires && !this.staleGrove && !this.staleStops && !moved) return;
     if (this.staleLamps) this.lamps = lamps(readers);
     if (this.staleLamps || this.staleCandles) this.lit = this.lamps.filter((l) => !l.candle || burns(readers, l.id)).map((l) => l.source);
@@ -415,7 +426,7 @@ export class FireLight {
     this.staleFires = false;
     this.staleGrove = false;
     this.staleStops = false;
-    const sources = [...this.lit, ...this.fires, ...this.grove, ...(embers < 0 ? [] : [{ seeds: [embers], ...ISO_FIRE_LIGHT.embers }])];
+    const sources = [...this.lit, ...this.fires, ...this.grove, ...this.dressed, ...(embers < 0 ? [] : [{ seeds: [embers], ...ISO_FIRE_LIGHT.embers }])];
     const keys = sources.map(keyOf);
     const key = keys.join(';');
     if (key === this.sourcesKey && !stops) return;

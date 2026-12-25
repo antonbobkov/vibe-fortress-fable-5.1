@@ -141,7 +141,7 @@ describe('T-865 the Military panel says the stance and [i] toggles it', () => {
     expect(panel.key(ctx, press('i'))).toBe(true);
     expect(sent).toEqual([{ type: 'SetSquadStance', squadId, stance: 'hold' }]);
     expect(rows(ctx, panel)).toContain('Stance [i] hold: keep the post');
-    expect(rows(ctx, panel).join(' ').replace(/\s+/g, ' ')).toContain('For a gate: they meet together whoever comes up to the post, and go no farther.');
+    expect(rows(ctx, panel).join(' ').replace(/\s+/g, ' ')).toContain('For a gate: they meet together whoever comes up to the post, and leave it only for one of the hall attacked close by.');
     expect(stanceOf(w, a)).toBe('hold');
 
     expect(panel.key(ctx, press('i'))).toBe(true);
