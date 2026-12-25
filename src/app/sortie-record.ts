@@ -65,11 +65,10 @@ export function sortieRecord(hall: HeadlessGame, order: SortieOrder, arrive: Tic
       ...(region === undefined ? {} : { rock: rockOf(region, hall.registry) }),
     },
     startTick: arrive - (arrive % TICKS_PER_DAY) + hourOfFight(holders, order.way, hall.registry) * TICKS_PER_HOUR,
-    party: {
-      ...partyOf(hall, order.squads, order.hands, (id) => goes.includes(id)),
+    party: partyOf(hall, order.squads, order.hands, (id) => goes.includes(id), {
       works: worksOf(hall, order.hands),
       beasts: order.beasts.map((id) => ({ id, carries: carries({ entities: hall.world.entities, registry: hall.registry, tick: hall.tick }, id) })),
-    },
+    }),
     holders: caveHolders(holders, order.way, hall.registry),
     turnBack: turnBackAt(order.turnBack, goes.length + order.hands.length),
     way: order.way,

@@ -388,7 +388,7 @@ It opens with an order that could be sent as it stands: the squad with the most 
 
 **The trial fights** (27 § The reckoning; `core/reckoning.ts`). One lamp a trial in rows of 16, sorted: green for won, amber for turned back, red for lost, dark for one still to come; the count is the shape's, never a fixed one. Under them the three counts, then how many are struck down, how many do not return, what is likely to come home, and and with every clean count what it cannot show ("None was lost. A chance under one in 16 may not show."). The heading says how far they are. They never hold up the sending.
 
-**Warnings**, in the alert colour: that the hall does not know just who is there; how many wear metal, for a sneak; that goblin raiders may come meanwhile, by the first date of the Threats panel.
+**Warnings**, in the alert colour: for a place known by words alone, that the odds are for what such a place may be, may be far off for this one, and that scouts would tell (what is likely to come home is then named without counts); how many wear metal, for a sneak; that goblin raiders may come meanwhile, by the first date of the Threats panel.
 
 **The red box** says what is gone if none come home: the dwarves, the animals, the worth of the kit, and how many the hall goes on with.
 

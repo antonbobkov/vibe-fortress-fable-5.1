@@ -1112,7 +1112,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.send_sortie.each_time': '{n}',
   'ui.send_sortie.at_worst': '{usual}, at worst {most}',
   'ui.send_sortie.unseen': 'None was lost. A chance under one in {n} may not show.',
-  'ui.send_sortie.about': 'We do not know just who is there. The tries are guesses. Scouts would tell.',
+  'ui.send_sortie.about': 'These are the odds for what such a place may be. For this one they may be far off. Scouts would tell.',
   'ui.send_sortie.loud_line': '{n|of them wears|of them wear} metal. In a sneak it is heard three times as far.',
   'ui.send_sortie.raids_meanwhile': 'Goblin raiders may come here while they are away.',
   'ui.send_sortie.if_none': 'If none come home',
