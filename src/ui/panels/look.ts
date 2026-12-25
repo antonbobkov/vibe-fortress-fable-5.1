@@ -36,6 +36,7 @@ import { stripKey, type ItemsReader } from '@systems/items';
 import { IRON_TOOL_PERMILLE, toolPermilleOf, type JobsReader } from '@systems/jobs';
 import type { MagicReader, SpellView } from '@systems/magic';
 import type { PlantsReader } from '@systems/plants';
+import { designationWait } from '../job-wait';
 import type { ChargeSeen } from '@systems/terrain';
 import { BLASTING_OIL } from '@systems/terrain/api';
 import { VAULT_CARVING_SKILL } from '@systems/terrain/constants';
@@ -344,10 +345,10 @@ export function careLine(readers: ReaderSet, registry: Registry, strings: String
       const hostile = Number(carry.data['threatHostile'] ?? 0);
       const species = readers.entities.get(hostile, C.Creature)?.species;
       const name = species === undefined ? undefined : registry.table<{ id: string; name?: string }>('creatures').byIndex(species)?.name;
-      const creature = withArticle(strings, (name ?? strings.get('ui.creature.unknown')).toLowerCase());
+      const creature = withArticle(strings, name ?? strings.get('ui.creature.unknown'));
       const foe = readers.entities.get(hostile, C.Position);
       const byIt = pos === undefined || foe === undefined || (foe.z === pos.z && Math.max(Math.abs(foe.x - pos.x), Math.abs(foe.y - pos.y)) <= THREAT_RADIUS);
-      return say(byIt ? 'ui.look.care.threatened' : 'ui.look.care.bed_threatened', { creature: byIt ? creature : creature.charAt(0).toUpperCase() + creature.slice(1) }, true);
+      return say(byIt ? 'ui.look.care.threatened' : patient.bedId === 0 ? 'ui.look.care.roof_threatened' : 'ui.look.care.bed_threatened', { creature: byIt ? creature : creature.charAt(0).toUpperCase() + creature.slice(1) }, true);
     }
     // Its bandaging waits for a dressing the fortress does not have: the one fact that kills by itself.
     // T-1373: one the fortress has but no carer can reach says where it is, behind the locks or out of reach.
@@ -745,12 +746,17 @@ function tileLines(readers: ReaderSet, registry: Registry, strings: Strings, i: 
     // 16 § Ranged resolution, Cover: how a fortification shields, on the tile of one.
     if (info.discovered && info.kind === TileKind.Fortification) out.push(strings.get('ui.build.note.fortification'));
     // 19 § Hearth alert retreat: a tile a hostile shooter can shoot into says so.
-    if (info.discovered && has(readers, '19') && readers.of<{ underFire?(tile: TileIndex): boolean }>('19').underFire?.(i) === true) out.push(strings.get('ui.look.under_fire'));
+    const defense = info.discovered && has(readers, '19') ? readers.of<{ underFire?(tile: TileIndex): boolean; beastGround?(tile: TileIndex): boolean }>('19') : null;
+    if (defense?.beastGround?.(i) === true) out.push(strings.get('ui.look.beast_ground'));
+    else if (defense?.underFire?.(i) === true) out.push(strings.get('ui.look.under_fire'));
     const charge = terrain.charges?.().find((c) => c.tile === i);
     if (charge !== undefined) out.push(chargeLine(strings, charge));
     if (info.designation !== null) {
       const kind = strings.get(`ui.tool.designate.${DESIGNATION_IDS[info.designation.kind] ?? ''}`);
       out.push(strings.get('ui.look.designation', { kind, priority: priorityWithWord(strings, info.designation.priority) }));
+      // 11 § Player-facing behavior: a designation nobody can work on yet says why.
+      const wait = designationWait({ readers, registry, strings }, i);
+      if (wait !== '') out.push(wait);
     }
     if (info.forbidden) out.push(strings.get('ui.look.forbidden'));
     else if (info.restricted) out.push(strings.get('ui.look.restricted'));

@@ -1,6 +1,6 @@
 /**
  * T-942 picture golden `iso/creatures-raid` (23 § Graphical mode › Creatures): the played fixture's
- * raid, a hillfolk bandit by the wagon among the dwarves (three to a tile at two places, two on their way to bed),
+ * raid, a Hillfolk bandit by the wagon among the dwarves (three to a tile at two places, two on their way to bed),
  * with tame and wild animals set down beside them, a calf among them, drawn by the iso renderer
  * through the raster backend at two turns. `npm run golden:update -- iso/creatures-raid` rewrites
  * the hashes and writes the PNGs to `out/golden-iso/creatures-raid-<n>.png`; a view that fails

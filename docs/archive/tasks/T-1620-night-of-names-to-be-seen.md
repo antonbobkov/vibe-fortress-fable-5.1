@@ -1,6 +1,8 @@
 # T-1620 — The Night of Names happens in the log only
 
-**Source:** [play-test 41](../../reports/audits/2026-12-25-playtest-41.md), finding 5 · **Severity:** to decide · **Size:** S · **Needs:** the owner's word · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 41](../../../reports/audits/2026-12-25-playtest-41.md), finding 5 · **Severity:** to decide · **Size:** S · **Needs:** the owner's word · **Status:** open
 
 ## What was seen
 
@@ -27,3 +29,8 @@ A clip shows the hall gathered round the hearth, and a test has the reader there
 ## Decision
 
 2026-12-25 (orchestrator): as written under "What to do". It changes "nobody walks anywhere" of the design, under a calm alert only; the owner is told.
+
+Built (2026-12-25, build agent), with these choices:
+- The names are read at the end of the hour, not at the sunset itself, so that the hall is there to hear them.
+- After the friends and the gregarious, whoever has no work in hand comes too, up to the same twelve: in the play-test's hall of 48 a wake would have called two.
+- A ghost whose body lies in a coffin by that evening is not counted among the unnamed.

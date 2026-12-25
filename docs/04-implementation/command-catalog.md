@@ -36,7 +36,7 @@ Every command, its fields, its owning system, its validation and the events its 
 | `EditWorkOrder` / `RemoveWorkOrder` / `ReorderWorkOrder` | `workshopId, index[, patch \| to]` | 12 | index valid; Edit requires a non-null record `patch` (`precondition_failed` otherwise) and validates and normalises `materialFilter`, the mode and `targetType` as AddWorkOrder before cancelling work; a study order's edit changes its priority only, and no edit turns a study order into a recipe order or back | — |
 | `SetWorkshopWorker` | `workshopId, dwarfId \| 0` | 12 | dwarf has any enabled recipe labor for the workshop type | — |
 | `SuspendWorkshop` | `workshopId, on` | 12 | — | `JobCancelled` if running |
-| `ForbidItem` / `ClaimItem` / `DumpItem` / `MeltItem` | `itemId \| tiles[] \| typeId, on` | 13 | items exist; melt only metal items; marks no artifact its bearer holds (`borne`; 16 § Bearing an artifact) | `ItemReleased` when forbidding a reserved item cancels its job |
+| `ForbidItem` / `ClaimItem` / `DumpItem` / `MeltItem` | `itemId \| tiles[] \| typeId, on` | 13 | items exist; melt only metal items; marks no artifact its bearer holds (`borne`; 16 § Bearing an artifact); by tiles or type lifts no mark from a good in its barrow (13) | `ItemReleased` when forbidding a reserved item cancels its job |
 | `SetStockpileFilter` | `zoneId, filter` | 13 | zone is a stockpile or a hospital, not a compost heap (`not_found`); category nodes exist; material classes exist and material tags are `flux` (T-665) | — |
 | `SetStockpileContainers` / `SetStockpilePriority` / `LinkStockpile` | `zoneId, …` | 13 | not a compost heap (`not_found`) | — |
 | `SetStockpileCellar` | `zoneId, on` | 13 | zone is a stockpile (not a hospital); `on` is a boolean (`bad_setting`) | — |

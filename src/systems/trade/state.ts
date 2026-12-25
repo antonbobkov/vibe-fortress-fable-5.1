@@ -16,7 +16,8 @@ export interface TradeSession {
   /** 20 § Trading: an offer of this session has held star steel, and the merchant asked (absent: no). */
   starSteelAsked?: boolean;
 }
-export interface ReputationEntry { tick: number; civ: Civ; delta: number; reason: string }
+/** `barrow`: the barrow that changed it (03 § Barrows), by its place in the list; absent for every other reason. */
+export interface ReputationEntry { tick: number; civ: Civ; delta: number; reason: string; barrow?: number }
 
 export interface ActiveCaravan {
   partyId: EntityId;
@@ -42,7 +43,7 @@ export interface ActiveCaravan {
   broughtPrice?: number;
   /** § Reputation effects: the reputation this visit's trades have given so far (omitted while none). */
   tradeRegard?: number;
-  /** A `TradeOpen` sent while the caravan walked to the depot: the trade job is made when it reaches it (omitted while false). */
+  /** A `TradeOpen` sent while the caravan walked to the depot, or while none of its merchants was awake: the trade job is made when it reaches it, or one wakes (omitted while false). */
   tradeAsked?: boolean;
   /** The day-before-leaving alert has been raised for this stay (omitted while false). */
   leavingWarned?: boolean;

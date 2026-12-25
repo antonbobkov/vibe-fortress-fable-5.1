@@ -144,8 +144,8 @@ describe('T-1522 giving an artifact up', () => {
     const readers = Object.assign(Object.create(h.w.readers) as typeof h.w.readers, { of: (id: string) => id === '20' ? trade : h.w.readers.of(id as never) });
     const screen = new TradeSessionScreen({ readers, registry: h.w.game.registry, strings, submit: (c) => { sent.push(c); }, commandTick: () => {}, back: () => {},
       confirm: (id, params, answer) => { asked.push([id, params]); answer(yes); } });
-    const at = screen as unknown as { rawGoods: (side: string) => unknown[]; give: Map<EntityId, number>; offer(gift: boolean): void };
-    at.rawGoods = (side) => side === 'fortress' ? [{ id: h.axe, count: 1 }, { id: h.spear, count: 1 }] : [];
+    const at = screen as unknown as { column: (side: string) => { stacks: unknown[] }; give: Map<EntityId, number>; offer(gift: boolean): void };
+    at.column = (side) => ({ stacks: side === 'fortress' ? [{ id: h.axe, count: 1 }, { id: h.spear, count: 1 }] : [] });
     at.give.set(h.axe, 1);
     at.offer(true);
     expect(asked).toEqual([['c_trade_artifact', { artifact: 'Stormfell, bronze great axe' }]]);

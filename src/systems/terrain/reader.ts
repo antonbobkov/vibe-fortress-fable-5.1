@@ -98,7 +98,7 @@ export interface TerrainReader {
 }
 
 /** A barrow as the other systems and the map see it (`03` § Barrows). */
-export type BarrowSeen = Readonly<Pick<BarrowState, 'centre' | 'stone' | 'opened' | 'keeperId' | 'laid'>>;
+export type BarrowSeen = Readonly<Pick<BarrowState, 'centre' | 'stone' | 'opened' | 'keeperId' | 'laid' | 'quiet' | 'amends'>>;
 
 /** A packed charge as the map and the look panel show it (`03` § Blasting). */
 export interface ChargeSeen {
@@ -184,8 +184,9 @@ export function makeReader(
     fuseZoneAt: (i) => core.closedZoneAt(i),
     vaultsFound: () => core.vaults.flatMap((v, index) => v.seenAt < 0 ? [] : [{ index, tile: v.seenAt, kind: v.read || v.opened ? v.kind : null, opened: v.opened, ...(v.read ? vaultCarving(v, facts.registry) : {}) }]),
     isWardstone: (i) => map.validIndex(i) && facts.isWardstone(map.materialAt(i)),
-    barrows: () => core.barrows.map(({ centre, stone, opened, keeperId, laid }) => ({
+    barrows: () => core.barrows.map(({ centre, stone, opened, keeperId, laid, quiet, amends }) => ({
       centre, stone, opened, ...(keeperId === undefined ? {} : { keeperId }), ...(laid === undefined ? {} : { laid: [...laid] }),
+      ...(quiet === undefined ? {} : { quiet }), ...(amends === undefined ? {} : { amends }),
     })),
     barrowAt: (i) => core.barrowAt(i),
     barrowStoneAt: (i) => (core.barrows.length === 0 || map.kindAt(i) !== TileKind.Boulder ? -1 : core.barrows.findIndex((b) => b.stone === i)),

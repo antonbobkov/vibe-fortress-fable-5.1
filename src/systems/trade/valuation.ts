@@ -4,8 +4,20 @@ import { GIFT_REPUTATION_CAP, GIFT_REPUTATION_VALUE, MARGIN_BASE, MARGIN_MIN, MA
 
 interface Preference { civ: Civ; key: string; percent: number }
 
-/** Authored preference rows, with the W4 specificity order. */
+/** The percents already read off a registry's preference rows, by what they were asked for: a caravan's stacks and a full depot ask the same few hundreds of times a frame. */
+const percents = new WeakMap<Registry, Map<string, number>>();
+
+/** What a civilization pays for a kind of good, in percent of its value: the authored preference rows, with the W4 specificity order. */
 export function preferencePercent(registry: Registry, civ: Civ, category: string, material: string, materialClass: string, caged = false): number {
+  let known = percents.get(registry);
+  if (known === undefined) percents.set(registry, known = new Map());
+  const key = `${civ}|${category}|${material}|${materialClass}|${caged ? 1 : 0}`;
+  let percent = known.get(key);
+  if (percent === undefined) known.set(key, percent = readPercent(registry, civ, category, material, materialClass, caged));
+  return percent;
+}
+
+function readPercent(registry: Registry, civ: Civ, category: string, material: string, materialClass: string, caged: boolean): number {
   const rows = registry.derived<readonly Preference[]>('preferences').filter((row) => row.civ === civ);
   const exact = (key: string): number | undefined => rows.find((row) => row.key === key)?.percent;
   if (material === 'deepsilver') return exact('bar deepsilver, deepsilver items') ?? 100;

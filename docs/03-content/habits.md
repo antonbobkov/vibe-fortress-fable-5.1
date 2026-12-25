@@ -12,7 +12,7 @@ What an animal does that no other does: one thing a player can see, and a line t
 
 | id | hook | parameters | line |
 |---|---|---|---|
-| `raids_stores` | infest, forage | stock loose_food; perHead 40; max 12; target loose_food; act eat; rest 1200; shy 3 | "Eats food left out of barrels. Where there is one there are more." |
+| `raids_stores` | infest, forage | stock loose_food; perHead 120; max 8; target loose_food; act eat; rest 4800; shy 3 | "Eats food left out of barrels. Where there is one there are more." |
 | `sentry` | signal | trigger hidden; radius 8; tells tame; strangers yes | "Honks at strangers. All strangers." |
 | `herald` | signal | trigger war_party; days 1; tells wild, tame | "Gathers where a war party will come from, a day ahead." |
 | `steals_shiny` | forage | target shiny; act nest; worth 20; rest 1200; trinket 10 | "Takes small bright things to its nest. Fell the tree." |
@@ -28,7 +28,7 @@ What an animal does that no other does: one thing a player can see, and a line t
 | `man_hunter` | quarry_order | order dwarves, tame, game; peril 2 | "Hungry, it hunts dwarves before deer." |
 | `drawn_by_smell` | forage | target smell; act eat; work 100; rest 1200; reach 60 | "Walks to the strongest smell in the valley." |
 | `migrates` | passage | seasons spring, autumn; crossing 3; follower wolf; drawnTimes 3 | "Crosses the land in a great herd, spring and autumn." |
-| `pilfers` | forage | target food, goods; act pilfer; worth 5; rest 600; reach 40; scatters 20 | "Walks in at any door that is not locked. Takes what it likes." |
+| `pilfers` | forage | target food, goods; act pilfer; worth 5; rest 1200; reach 40; scatters 20 | "Walks in at any door that is not locked. Takes what it likes." |
 | `falls_silent` | signal | trigger hidden; radius 8; tells caged | "Sings in a cage. Stops when something creeps near." |
 
 The parameters:

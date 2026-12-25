@@ -180,6 +180,25 @@ function initialForm(name: string): string | null {
   return at <= 0 ? null : `${Array.from(name)[0] ?? ''}. ${name.slice(at + 1)}`;
 }
 
+/** For a list of names, whose each shortened form is: the one name that shortens so, or null when two do. */
+const formOwners = new WeakMap<readonly string[], ReadonlyMap<string, string | null>>();
+
+/** {@link formOwners} of a list, worked out at its first name: each row of a list asks about the whole list. */
+function ownersOf(names: readonly string[]): ReadonlyMap<string, string | null> {
+  const known = formOwners.get(names);
+  if (known !== undefined) return known;
+  const owners = new Map<string, string | null>();
+  for (const name of names) {
+    const short = initialForm(name);
+    if (short === null) continue;
+    const owner = owners.get(short);
+    if (owner === undefined) owners.set(short, name);
+    else if (owner !== name) owners.set(short, null);
+  }
+  formOwners.set(names, owners);
+  return owners;
+}
+
 /** `text` in `room` cells, its last cell `»` when it is cut. */
 function cut(text: string, room: number): string {
   const chars = Array.from(text);
@@ -191,12 +210,14 @@ function cut(text: string, room: number): string {
  * A dwarf's name in `room` cells, told apart from the other names of the list (`names`)
  * (`fortress-screen.md` § Sidebar open): the whole name when it fits; else, when no other name of
  * the list shortens the same way, the given name's initial and the rest ("R. Brightvein"), cut
- * with `»` if even that does not fit; else the whole name cut with `»`.
+ * with `»` if even that does not fit; else the whole name cut with `»`. `names` is not changed after
+ * its first use here.
  */
 export function fitName(name: string, room: number, names: readonly string[]): string {
   if (Array.from(name).length <= room) return name;
   const short = initialForm(name);
-  if (short !== null && !names.some((other) => other !== name && initialForm(other) === short)) return cut(short, room);
+  const owner = short === null ? null : ownersOf(names).get(short);
+  if (short !== null && (owner === undefined || owner === name)) return cut(short, room);
   return cut(name, room);
 }
 
@@ -208,9 +229,9 @@ export function isIdle(ctx: PanelContext, id: EntityId): boolean {
 }
 
 /** The need errands whose activity is the need's own name, read as verbs (10 § Player-facing behavior). */
-const NEED_ACTIVITIES = new Set(['hunger', 'thirst', 'sleep', 'social', 'comfort', 'joy', 'wake', 'grave', 'feast']);
+const NEED_ACTIVITIES = new Set(['hunger', 'thirst', 'sleep', 'social', 'comfort', 'joy', 'wake', 'grave', 'feast', 'names']);
 /** The picture of a mourner's errand (10 § Mourning): company's at a wake and at a feast, rest's by a grave. */
-const MOURNING_ICON: Readonly<Record<string, string>> = { wake: 'social', grave: 'comfort', feast: 'social' };
+const MOURNING_ICON: Readonly<Record<string, string>> = { wake: 'social', grave: 'comfort', feast: 'social', names: 'social' };
 /** Rest's errand, by the activity 10 gives it. */
 const SLEEP_ACTIVITY = 'sleep';
 
@@ -226,12 +247,13 @@ export function isDown(ctx: Pick<PanelContext, 'readers'>, id: EntityId): boolea
 
 /**
  * The words of a creature that is down, over whatever it was doing when it fell: "Carried to the
- * hospital" while a carrier has a dwarf in its arms (17's `carry_patient`); "Unconscious in bed" on its patient's
+ * hospital" while a carrier has a dwarf in its arms (17's `carry_patient`), or "Carried to the hearth hall" with no
+ * bed to go to (17 § Patients and hospitals, *Under a roof*); "Unconscious in bed" on its patient's
  * bed, "Unconscious on the stairs" on a stair, "Unconscious on a ramp" on a ramp, else "Unconscious".
  */
 function downLabel(ctx: Pick<PanelContext, 'readers' | 'strings'>, id: EntityId, raw: string): string {
   const { readers, strings } = ctx;
-  if (raw === CARRIED_ACTIVITY) return strings.get('ui.units.down_carried');
+  if (raw === CARRIED_ACTIVITY) return strings.get((readers.entities.get(id, C.Patient)?.bedId ?? 0) === 0 ? 'ui.units.down_carried_roof' : 'ui.units.down_carried');
   const pos = readers.entities.get(id, C.Position);
   if (pos === undefined) return strings.get('ui.units.down');
   const tile = readers.map.index(pos.x, pos.y, pos.z);

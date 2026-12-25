@@ -20,7 +20,7 @@ import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { captionButtons, label, separator, wrapHang, wrapLabel, type ListState } from '../widgets';
 import { dwarvesOf, fitName, nameOf } from './units';
-import { ownKeyRun, type PanelContext } from './context';
+import { ownKeyRun, whileWorldStands, type PanelContext } from './context';
 import { cellIcon, cellPortrait, rowMark, scrollMark } from './gfx';
 
 /** A mood tier's name (15 § Tiers), lowest first: `ui.mood_tier.<tier>`. */
@@ -121,16 +121,21 @@ export function weighedThoughts(morale: MoraleReader, id: EntityId): ThoughtView
   return morale.thoughts(id).filter((t) => Math.round(t.value) !== 0).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
 }
 
+/** {@link weighedThoughts}, read once while the world stands: the summary counts every dwarf's, and the list lays them all out for its height. */
+function thoughtsOf(ctx: PanelContext, morale: MoraleReader, id: EntityId): readonly ThoughtView[] {
+  return whileWorldStands(ctx, `thoughts:${id}`, () => weighedThoughts(morale, id));
+}
+
 /**
  * Every thought the dwarves hold, by its text, with the number of dwarves who hold it: most held
  * first, then the heavier (the larger total weight), then by text. A thought that rounds to 0 is
  * not counted; a dwarf holding one text twice counts once, at its stronger weight.
  */
-export function heldThoughts(morale: MoraleReader, ids: readonly EntityId[]): HeldThought[] {
+export function heldThoughts(morale: MoraleReader, ids: readonly EntityId[], of: (id: EntityId) => readonly ThoughtView[] = (id) => weighedThoughts(morale, id)): HeldThought[] {
   const byText = new Map<string, { id: string; sum: number; holders: EntityId[] }>();
   for (const id of ids) {
     const strongest = new Map<string, { id: string; value: number }>();
-    for (const t of weighedThoughts(morale, id)) if (!strongest.has(t.text)) strongest.set(t.text, { id: t.id, value: Math.round(t.value) });
+    for (const t of of(id)) if (!strongest.has(t.text)) strongest.set(t.text, { id: t.id, value: Math.round(t.value) });
     for (const [text, { id: thought, value }] of strongest) {
       const entry = byText.get(text) ?? { id: thought, sum: 0, holders: [] };
       entry.sum += value;
@@ -159,7 +164,7 @@ export class MoodPanel {
   summary(ctx: PanelContext): HeldThought[] {
     const morale = this.morale(ctx);
     if (morale === null) return [];
-    const all = heldThoughts(morale, dwarvesOf(ctx));
+    const all = whileWorldStands(ctx, 'held-thoughts', () => heldThoughts(morale, dwarvesOf(ctx), (id) => thoughtsOf(ctx, morale, id)));
     const top = all.slice(0, MOOD_SUMMARY_THOUGHTS);
     const held = this.held === null ? undefined : all.find((t) => t.text === this.held);
     if (held === undefined) this.held = null;
@@ -241,7 +246,7 @@ function layoutDwarves(ctx: PanelContext, morale: MoraleReader, ids: readonly En
   const nameCols = Math.max(1, Math.min(longest + 1, listCols - TIER_COLS));
   const room = listCols - THOUGHT_INDENT;
   const dwarves = ids.map((id, k) => {
-    const shown = weighedThoughts(morale, id).slice(0, TOP_THOUGHTS);
+    const shown = thoughtsOf(ctx, morale, id).slice(0, TOP_THOUGHTS);
     const helped = helpedThought(ctx.strings, shown);
     return {
       id,

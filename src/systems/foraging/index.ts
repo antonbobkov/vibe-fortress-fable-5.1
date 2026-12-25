@@ -102,6 +102,8 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
       oneOf: { field: 'reason', values: ['no_weapon'] } });
     ctx.register.announcement('HuntAbandoned', { severity: 'note', stringKey: 'announce.hunt_escaped',
       oneOf: { field: 'reason', values: ['escaped'] } });
+    ctx.register.announcement('HuntAbandoned', { severity: 'note', stringKey: 'announce.hunt_held',
+      oneOf: { field: 'reason', values: ['held'] } });
     ctx.register.inspector('zone', { id: 'fishing', order: 30 });
     ctx.register.inspector('zone', { id: 'gather', order: 31 });
   }

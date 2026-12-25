@@ -14,7 +14,8 @@ import type { Alert, EntityId, TileIndex } from '@core/types';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { PathingReader } from '@core/readers';
 import { PERCEPTION_RADIUS, STAND_BY_TILES } from './constants';
-import { gap, stepCloseUp, strikeWhoIsBeside, TRY } from './close-up';
+import { breachAt } from './breach';
+import { stepCloseUp, strikeWhoIsBeside } from './close-up';
 import { shotAtSquads, stepCover, type Posted } from './cover';
 import { isCreatureHostile, isGuest } from './factions';
 import { gathersFor, nearPrey, stepMuster } from './muster';
@@ -429,9 +430,10 @@ export function renameSquad(entities: EntityStore, cmd: Command): CommandResult 
 
 /**
  * 16 § Squads: the posts around a station: the point, then outward on its level through tiles a walker can
- * stand on, nearest first and ties by index, without passing through a door. As many as `count`, if there are.
+ * stand on, nearest first and ties by index, without passing through a door, nor, for a squad on
+ * `hold`, through a door that was broken in. As many as `count`, if there are.
  */
-function stationPosts(ctx: PostContext, point: TileIndex, count: number): TileIndex[] {
+function stationPosts(ctx: PostContext, point: TileIndex, count: number, holds: boolean): TileIndex[] {
   const map = ctx.world.map;
   const pathing = ctx.readers.pathing;
   const doorAt = (t: TileIndex): boolean => ctx.readers.has('14') && ctx.readers.of<{ doorAt(i: TileIndex): boolean }>('14').doorAt(t);
@@ -444,7 +446,7 @@ function stationPosts(ctx: PostContext, point: TileIndex, count: number): TileIn
       for (const n of map.neighbors8(t)) {
         if (seen.has(n)) continue;
         seen.add(n);
-        if (isSolidBottomed(map.kindAt(n)) && pathing.passable(n, 'walker', { faction: 'fortress' }) && !doorAt(n) && !(TRY.v >= 6 && TRY.v !== 9 && gap(ctx, n) && !gap(ctx, t))) next.push(n);
+        if (isSolidBottomed(map.kindAt(n)) && pathing.passable(n, 'walker', { faction: 'fortress' }) && !doorAt(n) && !(holds && breachAt(ctx, n))) next.push(n);
       }
     }
     next.sort((a, b) => a - b);
@@ -511,7 +513,7 @@ function fixedPost(
 ): TileIndex | null {
   const memberIndex = Math.max(0, squad.members.slice().sort((a, b) => a - b).indexOf(m));
   const postOf = (point: TileIndex): TileIndex => {
-    const posts = stationPosts(ctx, point, squad.members.length);
+    const posts = stationPosts(ctx, point, squad.members.length, squad.stance === 'hold');
     return posts[memberIndex % posts.length] as TileIndex;
   };
   if (currentOrder) {
@@ -572,7 +574,6 @@ export function stepSquads(
   updateSquadDuty(entities, alert, ctx.registry, ctx.readers);
   holdPosts.clear();
   const shotAt = shotAtSquads(ctx, targets);
-  const closeUpCrowd = new Map<TileIndex, number>();
 
   for (const squadId of entities.with(C.Squad)) {
     const squad = entities.get(squadId, C.Squad);
@@ -626,7 +627,7 @@ export function stepSquads(
         if (post !== null) posted.push({ id: m, post, up: followsSquad(entities, m) });
       }
       cover = stepCover(ctx, squadId, squad, posted, shotAt.get(squadId) ?? [], targets);
-      if (cover === null) closeUp = stepCloseUp(ctx, posted, targets, closeUpCrowd);
+      if (cover === null) closeUp = stepCloseUp(ctx, posted, targets);
     }
 
     for (const m of squad.members) {

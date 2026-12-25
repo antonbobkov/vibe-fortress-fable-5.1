@@ -7,24 +7,27 @@
  *     -f perf_env="HOP_N=40 HOP_FROM=0 HOP_RAIDS=p2-siege HOP_ARMIES=iron12 HOP_POSTS=behind HOP_CASES=pursue,hold,hold-close"
  *
  * `HOP_POSTS` are the army arena's posts. A case is a stance, then what is changed about it: `-close` no closing up,
- * `-crowd` the squads that close up do not count each other, `-bay` a soldier in Dread never strikes, `-one` one squad of
- * twelve in place of two of six. `HOP_CASES` lists them; the first is what the others are compared with.
+ * `-breach` a squad on hold goes into a broken gate, `-bay` a soldier in Dread never strikes, `-one` one squad of twelve in place of
+ * two of six. `HOP_CASES` lists them; the first is what the others are compared with.
  *
  * One JSON row a trial in `out/hold-or-pursue.jsonl`; the test prints each case's means, and its paired differences to
  * the first with their 95% interval.
  */
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { describe, it, vi } from 'vitest';
-import { TRY } from '@systems/combat/close-up';
 import { armyTrial, type Trial } from './t842_army_arena.test';
 
-const off = vi.hoisted(() => ({ close: false, crowd: false, bay: false }));
+const off = vi.hoisted(() => ({ close: false, breach: false, bay: false }));
 vi.mock('@systems/combat/close-up', async (original) => {
   const real = await original<typeof import('@systems/combat/close-up')>();
-  const stepCloseUp: typeof real.stepCloseUp = (ctx, members, targets, crowd) =>
-    off.close ? new Map() : real.stepCloseUp(ctx, members, targets, off.crowd ? new Map() : crowd);
+  const stepCloseUp: typeof real.stepCloseUp = (...args) => (off.close ? new Map() : real.stepCloseUp(...args));
   const strikeWhoIsBeside: typeof real.strikeWhoIsBeside = (...args) => { if (!off.close) real.strikeWhoIsBeside(...args); };
   return { ...real, stepCloseUp, strikeWhoIsBeside };
+});
+vi.mock('@systems/combat/breach', async (original) => {
+  const real = await original<typeof import('@systems/combat/breach')>();
+  const breachAt: typeof real.breachAt = (...args) => !off.breach && real.breachAt(...args);
+  return { ...real, breachAt };
 });
 vi.mock('@systems/combat/at-bay', async (original) => {
   const real = await original<typeof import('@systems/combat/at-bay')>();
@@ -68,11 +71,10 @@ function half(xs: readonly number[]): number {
 
 function play(raid: string, army: string, post: string, name: string, seed: number): Trial {
   const [stance, ...changes] = name.split('-') as [string, ...string[]];
-  for (const c of changes) if (!['close', 'crowd', 'bay', 'one', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7'].includes(c)) throw new Error(`hold or pursue: unknown case ${name}`);
+  for (const c of changes) if (!['close', 'breach', 'bay', 'one'].includes(c)) throw new Error(`hold or pursue: unknown case ${name}`);
   off.close = changes.includes('close');
-  off.crowd = changes.includes('crowd');
+  off.breach = changes.includes('breach');
   off.bay = changes.includes('bay');
-  TRY.v = Number(changes.find((c) => /^v\d$/.test(c))?.slice(1) ?? 0);
   return armyTrial(raid, army, seed, post, stance, { one: changes.includes('one') });
 }
 

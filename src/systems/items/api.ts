@@ -191,12 +191,34 @@ export class ItemCore implements ItemsApi {
       for (const id of this.locations.get(chunk * stride + type) ?? []) if (inRadius(id)) out.push(id);
     }
     // Containers move independently of their children; read their live position here.
-    for (const [holder, ids] of this.contained) {
+    for (const [holder, ids] of this.holdersOf(types)) {
       if (!this.isItem(holder) || !inRadius(holder)) continue;
-      for (const id of ids) if (types.includes(this.get(id)?.type ?? 0) && this.container(holder)?.contents.includes(id)) out.push(id);
+      const contents = this.container(holder)?.contents;
+      if (contents !== undefined) for (const id of ids) if (contents.includes(id)) out.push(id);
     }
     return out.sort((a, b) => a - b);
   }
+
+  /**
+   * The holders of items of these types with the items of theirs, kept while no item's type or container changes
+   * (`typeChanges`, `holdChanges`): a search asks it at each of its rings (T-1595).
+   */
+  private holdersOf(types: readonly number[]): readonly (readonly [EntityId, readonly EntityId[]])[] {
+    const kept = this.holdersKept.get(types);
+    if (kept !== undefined && kept.typeChanges === this.typeChanges && kept.holdChanges === this.holdChanges) return kept.list;
+    const wanted = new Set(types);
+    const list: [EntityId, EntityId[]][] = [];
+    for (const [holder, ids] of this.contained) {
+      const of = Array.from(ids).filter((id) => wanted.has(this.get(id)?.type ?? 0));
+      if (of.length > 0) list.push([holder, of]);
+    }
+    this.holdersKept.set(types, { typeChanges: this.typeChanges, holdChanges: this.holdChanges, list });
+    return list;
+  }
+
+  /** Counts each item's container changing in the search index; derived, never saved. */
+  private holdChanges = 0;
+  private readonly holdersKept = new WeakMap<readonly number[], { readonly typeChanges: number; readonly holdChanges: number; readonly list: readonly (readonly [EntityId, readonly EntityId[]])[] }>();
 
   carriedItems(carrier: EntityId): EntityId[] {
     this.ensureSearchIndex();
@@ -350,6 +372,7 @@ export class ItemCore implements ItemsApi {
       }
     };
     if (old?.type !== item?.type) this.typeChanges += 1;
+    if (old?.container !== item?.containerId) this.holdChanges += 1;
     update(this.searchTypes, old?.type, item?.type);
     update(this.carriers, old?.carrier, item?.carriedBy);
     update(this.contained, old?.container, item?.containerId);

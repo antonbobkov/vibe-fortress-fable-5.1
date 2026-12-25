@@ -21,7 +21,7 @@ import { sizeBandOf, type ComingParty, type ThreatsReader } from '@systems/threa
 import type { ItemsReader } from '@systems/items/reader';
 import type { MagicReader } from '@systems/magic';
 import type { Said } from './announcements';
-import { artifactWords, capitalize, listText, materialItemName, speciesPlural, withArticle } from './messages';
+import { artifactWords, capitalize, isProperName, listText, materialItemName, speciesPlural, withArticle } from './messages';
 import type { Strings } from './strings';
 
 interface NamedRow {
@@ -350,7 +350,7 @@ export function partyWords(strings: Strings, registry: Registry, party: Party, r
 /** 18 § Great beasts: a beast's party of one is the beast, "hill giant". */
 function beastPartyName(registry: Registry, party: Party): string {
   const species = party.beast?.species ?? '';
-  return (registry.table<NamedRow>('creatures').byId(species)?.name ?? species).toLowerCase();
+  return registry.table<NamedRow>('creatures').byId(species)?.name ?? species;
 }
 
 /** The species of a party of the dead who rise (18 § Party composition), when its members on the map are of one. */
@@ -437,12 +437,12 @@ export function partyMakeupText(strings: Strings, registry: Registry, readers: R
     if (species !== undefined) kinds.set(species, (kinds.get(species) ?? 0) + 1);
   }
   const prefix = `${civAdjective(strings, registry, party.civ).toLowerCase()} `;
-  const bare = (name: string): string => (name.startsWith(prefix) && name.length > prefix.length ? name.slice(prefix.length) : name);
+  const bare = (name: string): string => (name.toLowerCase().startsWith(prefix) && name.length > prefix.length ? name.slice(prefix.length) : name);
   return [...kinds]
     .sort(([a, na], [b, nb]) => nb - na || a - b)
     .map(([species, n]) => {
       const row = creatures.byIndex(species);
-      return n === 1 ? withArticle(strings, bare((row?.name ?? strings.get('ui.creature.unknown')).toLowerCase())) : `${n} ${bare(speciesPlural(row))}`;
+      return n === 1 ? withArticle(strings, bare(row?.name ?? strings.get('ui.creature.unknown'))) : `${n} ${bare(speciesPlural(row))}`;
     })
     .join(', ');
 }
@@ -670,13 +670,13 @@ export interface Stolen {
 export function stolenOf(strings: Strings, registry: Registry, fields: Readonly<Record<string, unknown>>): Stolen | null {
   const species = fields['species'];
   if (typeof fields['animalId'] === 'number' && typeof species === 'string' && species !== '') {
-    const name = (registry.table<NamedRow>('creatures').byId(species)?.name ?? species.replace(/_/g, ' ')).toLowerCase();
+    const name = registry.table<NamedRow>('creatures').byId(species)?.name ?? species.replace(/_/g, ' ');
     return { name, plural: name, n: 1 };
   }
   const whose = fields['whose'];
   if (typeof whose === 'string' && whose !== '') {
-    // As `corpseName`: a proper name, one with a capital in it, is whose body it is; a kind is what it was.
-    if (whose !== whose.toLowerCase()) {
+    // As `corpseName`: a proper name is whose body it is; a kind is what it was.
+    if (isProperName(registry, whose)) {
       const name = strings.get('announce.theft.body', { whose });
       return { name, plural: name, n: 1, whole: true };
     }
