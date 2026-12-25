@@ -3349,6 +3349,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.draught_rest': 'Can take a draught again in {n} days.',
   'ui.look.draught_rest_one': 'Can take a draught again tomorrow.',
   'ui.look.here': 'Here',
+  // Under Here, on a tile where more fighters of one side stand than can strike from it (16 § Melee, the front of a tile).
+  'ui.look.front': '{crowd} fighters stand here. {n} can strike from one tile, and the rest wait.',
   'ui.look.title_tile': 'Tile ({x}, {y}, z{z})',
   'ui.look.tile_section': 'Tile',
   'ui.look.list_keys': '[1]-[9] open  [Enter] the first',
@@ -3624,6 +3626,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.help.legend.designation_steady': 'designation steady: blocked, or Reduced motion is on',
   'ui.status.here_one': '{summary} · {thing}',
   'ui.status.here_more': '{summary} · {n} more here',
+  'ui.status.front': ', {n} can strike',
   // 08 § Vermin: after the goods they are among, "3 rats".
   'ui.status.vermin': '{n} {animals}',
   // 24 § Fortress screen layout: the hover line on a creature drawn below the view, through an open tile (23 › Picking).

@@ -32,6 +32,8 @@ Soldiers on duty with no order pick the nearest hostile within perception and li
 
 `cooldownTicks = weapon.size × 3 + 10 − Agility / 10`, minimum `MIN_ATTACK_COOLDOWN`. Natural attacks use the species' attack size, and an artifact's `size_delta` is on top of its weapon's (25 § Enchantments in combat). On a crowded tile the attacker's cooldown takes longer (22 § Crowding). Under a `haste` effect (a draught of quickness, 25 § Effects) the result, crowd included, is `× 100 / (100 + haste)`, rounded down, at least 1; a missile's and a cast's cooldown likewise.
 
+**The front of a tile** (`combat/front.ts`, T-1630). `STRIKERS_PER_TILE` of one side strike at arm's length from one tile: the first by id of those of one faction who are on their feet there with their target at arm's length. The others stand behind them, keep their targets, and strike once one of the front falls, goes, or has nobody in reach. It binds both sides alike, on any ground. Shots and casts from the tile, and the blow that ends a charge, are not counted. Look says it on such a tile (`ui-screens/fortress-screen.md`). *Measured* in the gatehouse arena and in play-test 43's siege ([the report](../../reports/balance/2026-12-25-front-of-a-tile.md)): without it 33 warriors struck from one tile of a gateway, and a narrow gate was no defence.
+
 ### Melee resolution
 
 ```
@@ -349,6 +351,7 @@ Panel `military`; inspector section `creature › combat` (weapon, armor per par
 | `CHARGE_KNOCK_TICKS` / `CHARGE_STUN_TICKS` | 50 / 100 | How long whom it knocks down stays down, as by a blast; and a charger that met a wall (*unmeasured*) |
 | `CHARGE_REST_TICKS` / `CHARGE_STOP_TICKS` | 150 / 30 | Ticks between two charges; the longest a run stands on one tile (*unmeasured*) |
 | `COVER_STEPS` | 10 | The most steps from its post at which a soldier giving ground looks for a tile (§ Squads, Giving ground; *unmeasured*) |
+| `STRIKERS_PER_TILE` | 4 | How many of one side strike at arm's length from one tile (§ Attack cooldown, The front of a tile); measured against 6 and no cap |
 | `CLOSE_UP_STEPS` | 4 | The most steps from its post at which a soldier on `hold` steps up beside a foe who is at one of the squad's posts (§ Squads, Closing up; *unmeasured*) |
 | `COVER_RETURN_TICKS` | 300 | How long the foe must have had no line of fire to a post before the squad goes back to them (*unmeasured*) |
 | `MUSTER_WAIT_TICKS` | 200 | The longest the first within sight of a kill order's creature wait for the others, doubled while one is walking there (§ Squads, Going together): four hours; the play-test's last archer came 144 ticks after the first |

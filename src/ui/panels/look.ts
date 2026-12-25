@@ -58,6 +58,8 @@ import { attributeRows, CreatureGraphics, equipmentSpans, identityLine, isDwarf,
 import { drawSpanRow, spansText, stringSpans, wrapSpans, type LinkSink, type LookTarget, type Span } from './look-links';
 import { ideaColours, lookIdeaRows } from './units-ideas';
 import { LINGERER_FIELDS, lingererRows } from './look-lingerer';
+import { fightersBeyondFront } from './look-front';
+import { STRIKERS_PER_TILE } from '@systems/combat/constants';
 import { creatureGone, drawGoneView, drawLookFoot, footRows, itemGone, type LookFoot } from './look-gone';
 import { isSlab, slabState } from './slab';
 
@@ -254,7 +256,10 @@ export function tileContents(readers: ReaderSet, registry: Registry, strings: St
   const others = creatures.length - (creatures.length > 0 ? 1 : 0) + items.length;
   const wait = (vermin.length === 0 ? '' : ` · ${verminText(readers, registry, strings, vermin)}`) + buildingWait(readers, strings, i) + beastText(readers, registry, strings, i, marks);
   if (others === 0) return summary + wait;
-  if (others > 1) return strings.get('ui.status.here_more', { summary, n: others }) + wait;
+  if (others > 1) {
+    const front = fightersBeyondFront(readers, creatures) > 0 ? strings.get('ui.status.front', { n: STRIKERS_PER_TILE }) : '';
+    return strings.get('ui.status.here_more', { summary, n: others }) + front + wait;
+  }
   const thing = items.length === 1 ? itemName(readers, registry, strings, items[0] as EntityId) : creatureNameOf(readers, registry, creatures[1] as EntityId);
   return strings.get('ui.status.here_one', { summary, thing }) + wait;
 }
@@ -814,6 +819,8 @@ export function drawTileList(
   const region = { col: rect.col, row: rect.row + 1, cols: rect.cols, rows: rect.rows - 1 - foot };
   scrolled(s, region, view, `tile:${tile}:${rows.map((r) => `${r.target?.kind ?? ''}${r.target?.id ?? ''}`).join(',')}`, (pen) => {
     if (rows.length > 0) pen.put((r) => separator(s, rect.col + 1, r, width, strings.get('ui.look.here')));
+    const crowd = fightersBeyondFront(readers, creaturesAt(readers, tile));
+    if (crowd > 0) pen.wrapped('', strings.get('ui.look.front', { crowd, n: STRIKERS_PER_TILE }), t.text);
     for (const row of rows) {
       pen.put((r) => {
         const target = row.target;
