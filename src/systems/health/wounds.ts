@@ -6,6 +6,10 @@
 import { C, type Wound } from '@core/components';
 import type { ReaderSetLike } from '@core/system';
 import type { EntityId, Fixed, Severity, Tick, TileIndex, WoundType } from '@core/types';
+import type { EntityStore } from '@core/entities';
+import type { CombatReader } from '@systems/combat/reader';
+import { walksTo } from '@systems/combat/threats';
+import { THREAT_RADIUS } from '@systems/dwarves/constants';
 import type { JobsReader } from '@systems/jobs';
 import { RESERVE_KEEP_TICKS } from '@systems/jobs/constants';
 import { FRACTURE_PERCENT } from '@systems/combat/constants';
@@ -87,7 +91,10 @@ export function awaitsBandage(readers: ReaderSetLike, id: EntityId, tick: Tick):
   return jobs.byKey(`stop_bleeding:${id}`)?.state !== 'blocked' && jobs.workersWithLabor('medicine').some(w => w !== id);
 }
 
-/** Whether the medic who comes to bandage a patient is within `MEET_MEDIC_TILES` of it, the bandage in her hands, and neither fire nor a party keeps her off (T-1603). */
+/**
+ * Whether the medic who comes to bandage a patient is within `MEET_MEDIC_TILES` of it, the bandage in her hands, and the
+ * place is quiet enough to wait for her (T-1603): as far out of a line of fire as a carrier lays a patient down, and no foe close.
+ */
 export function medicNear(readers: ReaderSetLike, id: EntityId): boolean {
   if (!readers.has('11')) return false;
   const { entities } = readers;
@@ -97,7 +104,22 @@ export function medicNear(readers: ReaderSetLike, id: EntityId): boolean {
   const p = entities.get(id, C.Position);
   const q = entities.get(job.workerId, C.Position);
   return p !== undefined && q !== undefined && Math.abs(p.z - q.z) <= 2 && Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) <= MEET_MEDIC_TILES &&
-    !liesUnderFire(readers, id) && readers.of<JobsReader>('11').partyByPatient(id) === 0;
+    clearOfFire(readers, id) && !foeClose(readers, id);
+}
+
+/** Whether a foe that is awake and neither hidden nor caged can walk to a creature from within `THREAT_RADIUS` on its level. */
+function foeClose(readers: ReaderSetLike, id: EntityId): boolean {
+  const { entities, map, spatial } = readers;
+  const p = entities.get(id, C.Position);
+  if (p === undefined || !readers.has('16')) return false;
+  const combat = readers.of<CombatReader>('16');
+  const at = map.index(p.x, p.y, p.z);
+  return spatial.onLevel(at, THREAT_RADIUS, 'creature').some((foe) => {
+    const q = entities.get(foe, C.Position);
+    return foe !== id && q !== undefined && entities.alive(foe) && combat.isHostile(id, foe) && entities.get(foe, C.Body)?.conscious !== false &&
+      entities.get(foe, C.Hostile)?.stealthed !== true && (entities.get(foe, C.Creature)?.cagedIn ?? 0) === 0 &&
+      walksTo(readers, entities as unknown as EntityStore, foe, map.index(q.x, q.y, q.z), at);
+  });
 }
 
 /**

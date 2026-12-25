@@ -9,7 +9,7 @@ import type { ReaderSetLike, TickContext } from '@core/system';
 import type { Alert, EntityId, Tick } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { WATCH_HOURS } from '@systems/dwarves/constants';
-import { awaitsBandage } from '@systems/health/wounds';
+import { awaitsBandage, liesUnderFire } from '@systems/health/wounds';
 import type { JobsReader } from '@systems/jobs';
 import { STAND_BY_TILES } from './constants';
 import type { TargetManager } from './targets';
@@ -88,7 +88,8 @@ export function stepStandBy(ctx: TickContext, squad: Squad, alert: Alert, target
   const lies = (m: EntityId): boolean => liesOut(view, m) && (jobs?.carrierOf(m) ?? 0) === 0;
   const who = was !== undefined && lies(was.memberId) ? was.memberId
     : squad.members.find((m) => (was !== undefined || entities.get(m, C.Soldier)?.onDuty === true) && lies(m));
-  if (who === undefined || calledHome(entities, alert)) {
+  // Nobody stands still in a line of fire: he is fetched out of it by 17's rules, and the squad fights or goes to its post.
+  if (who === undefined || calledHome(entities, alert) || liesUnderFire(view, who)) {
     delete squad.standBy;
     return;
   }

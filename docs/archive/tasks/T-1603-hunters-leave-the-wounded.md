@@ -46,3 +46,10 @@ The order to kill all four wolves of `A12-wolves`, 3,500 ticks, from 20 starts (
 - In that run 17 of the 29 died within 350 ticks of the wound, several serious cuts at once. No medic can be in time for those.
 - When a wolf is in his sight his comrades fight it while he walks on, so he can be a dozen tiles ahead of them.
 - `pp_defence` (m8) passes.
+
+## Mended after the full check (2026-12-25)
+
+- T-1308's test failed: a carrier with a bleeding dwarf waited for the near medic on the first tile out of the line of fire, one step from it, and the dwarf bled to death there. The wait looked at the patient's own tile only.
+- Now nobody waits within `LAY_DOWN_CLEAR_TILES` (8) of a line of fire, nor with a foe within `THREAT_RADIUS` that is awake and can walk to him. A squad does not stand by one who lies in a line of fire, and nobody of it stands in one.
+- `A12-wolves` again, ten starts, in the batch with T-1604: 26 dead without the rule, 17 with it. The mend changes no death there.
+- **Still open.** Of those 17, six were not soldiers (two of 26 without the rule). In the two starts traced, two hunters were wounded at once. The comrades went home with the one who could walk. The other had no free bed, so he lay where he was, alone, and a medic on her way to him was killed. These came with T-1604, whose wolves no longer vanish at the map's edge.

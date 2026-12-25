@@ -18,6 +18,7 @@ import { shotAtSquads, stepCover, type Posted } from './cover';
 import { isCreatureHostile } from './factions';
 import { gathersFor, nearPrey, stepMuster } from './muster';
 import { carriesHome, standsBy, stepStandBy } from './stand-by';
+import { liesUnderFire } from '@systems/health/wounds';
 import { hasShotToHand, soldierReaches } from './threats';
 import { weaponOf } from './melee';
 import type { TargetManager } from './targets';
@@ -722,7 +723,7 @@ export function stepSquads(
       // No hostile in perception that it can come at: execute squad positioning
       const by = stands ? entities.get(wounded, C.Position) : undefined;
       if (by !== undefined) {
-        if (by.z !== posM.z || Math.max(Math.abs(by.x - posM.x), Math.abs(by.y - posM.y)) > STAND_BY_TILES) {
+        if (by.z !== posM.z || Math.max(Math.abs(by.x - posM.x), Math.abs(by.y - posM.y)) > STAND_BY_TILES || liesUnderFire(ctx.readers, m)) {
           ctx.world.services.movement?.walkTo(m, map.index(by.x, by.y, by.z), 'combat', ctx);
         } else ctx.world.services.movement?.stopWalking(m);
         continue;
