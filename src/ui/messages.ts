@@ -399,6 +399,8 @@ export function materialItemName(material: string, type: { readonly name: string
   const ends = (long: readonly string[], short: readonly string[]): boolean => long.length >= short.length && long.slice(long.length - short.length).join(' ') === short.join(' ');
   if (m.length > t.length && ends(m, t)) return material;
   if (ends(t, m)) return typeName;
+  // A type named by the material's plural is the material ("bones" of bone).
+  if (t.length === 1 && t[0] === `${m[m.length - 1]}s`) return [...m.slice(0, -1), typeName].join(' ');
   for (let k = Math.min(m.length, t.length); k >= 1; k -= 1) {
     if (m.slice(m.length - k).join(' ') === t.slice(0, k).join(' ')) return [...m.slice(0, m.length - k), typeName].join(' ');
   }

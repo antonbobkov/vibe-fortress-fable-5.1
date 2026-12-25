@@ -82,6 +82,8 @@ export interface DueParty {
 export interface ThreatsReader {
   activeParties(): readonly EntityId[];
   party(id: EntityId): Party | undefined;
+  /** How many of an arrived party have still to step onto the map (§ Arrival and warning). */
+  stillToCome(partyId: EntityId): number;
   partyOf(creatureId: EntityId): Party | undefined;
   /** 18 § Morale: a party's morale in words ('' for a party without morale or no party). */
   moraleWord(partyId: EntityId): MoraleWord | '';
@@ -147,6 +149,7 @@ export function makeThreatsReader(
   getBeasts?: () => BeastOutlook,
   getDue?: (days: number) => readonly DueParty[],
   getHiddenEyes?: () => readonly EntityId[],
+  getStillToCome?: (partyId: EntityId) => number,
 ): ThreatsReader {
   return {
     dueWithin: (days) => getDue?.(days) ?? [],
@@ -164,6 +167,7 @@ export function makeThreatsReader(
       return parties;
     },
     party: (id: EntityId) => entities.get(id, C.Party),
+    stillToCome: (partyId) => getStillToCome?.(partyId) ?? 0,
     partyOf: (creatureId: EntityId) => {
       const h = entities.get(creatureId, C.Hostile);
       return h && h.partyId !== 0 ? entities.get(h.partyId, C.Party) : undefined;

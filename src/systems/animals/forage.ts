@@ -412,7 +412,7 @@ export class Foraging {
         if (to < 0) return done();
         const unit = habit.params.act === 'nest' && item.count > 1 ? api.split(errand.id, 1) : errand.id;
         api.attachToCarrier(unit, id);
-        tell({ count: habit.params.act === 'nest' ? 1 : item.count });
+        tell(habit.params.act === 'nest' ? { count: 1, nest: w.nest } : { count: item.count });
         w.forage = { target: errand.target, id: unit, to, carrying: true };
         w.stateUntil = ctx.tick + FORAGE_MAX_TICKS;
         this.walk(host, ctx, id, to);

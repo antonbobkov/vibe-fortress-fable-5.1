@@ -3413,6 +3413,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.animal.dangerous': 'dangerous',
   'ui.look.animal.hungry': 'hungry',
   'ui.look.animal.fortress': 'the fortress',
+  'ui.look.animal.habit_tamed': 'Once tamed: {habit}',
   'ui.look.animal.hunger': '{hunger} ({fed})',
   'ui.look.animal.untrained': 'untrained',
   'ui.look.animal.untrainable': 'cannot be trained',
@@ -3757,7 +3758,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.artifact.fell.death': '{artifact}, lies where {dwarf} fell, at ({x},{y},z{z}).',
   'announce.artifact.fell.dropped': '{artifact}, has slipped from {dwarf}\'s hands and lies at ({x},{y},z{z}).',
   'announce.stockpile_full': '{zone} is full.',
-  'announce.miasma': 'Miasma spreads.',
+  'announce.miasma': 'Miasma has come to {place}.',
   // 07 § Registrations ("announcement `PlotNeedsSeeds` as a note"); text D-065.
   // 07 § Registrations (T-516): a frost's kills on one plot, merged into one line per crop.
   'announce.crop_frost': 'Frost killed {n|plant|plants} of {crop} on {plot}.',

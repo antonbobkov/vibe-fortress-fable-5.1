@@ -66,9 +66,8 @@ describe('great beasts in words', () => {
     const say = (species: string): string => log.announce({ type: 'BeastArrived', partyId: 1, id: 2, species, edge: 'n', tile: 0 }, w.readers, w.tick)?.line.text ?? '';
     expect(say('hill_giant')).toBe('A hill giant has come from the north. He is looking at the brewery. Bring in food, drink and animals; he goes by himself in 3 days. A squad fights him only on a kill order [m] [S-k].');
     for (const species of ['hoard_drake', 'iron_boar']) expect(say(species)).toMatch(/The alert is Calm: \[m\] \[3\] sends the civilians to shelter/);
-    const bill = [{ what: 'animal', id: 'sheep', count: 1 }, { what: 'animal', id: 'goat', count: 1 }, { what: 'drink', id: 'ale', material: 'dimcap', count: 40 }, { what: 'food', id: 'easy_meal', material: 'dimcap', count: 20 }];
-    const said = beastTookText(strings, registry, bill);
-    expect(said).toMatch(/^a sheep, a goat, 40 .*ale and 20 .*meals$/);
+    const bill = [{ what: 'animal', id: 'sheep', count: 1 }, { what: 'animal', id: 'goat', count: 1 }, { what: 'drink', id: 'drink', material: 'dimcap_ale', count: 40 }, { what: 'food', id: 'easy_meal', material: 'dimcap', count: 20 }];
+    expect(beastTookText(strings, registry, bill)).toBe('a sheep, a goat, 40 dimcap ale and 20 dimcap easy meals');
   });
 
   it('every row of the table has its three lines', () => {

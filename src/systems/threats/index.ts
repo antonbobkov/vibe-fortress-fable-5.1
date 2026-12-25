@@ -318,6 +318,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       () => beastOutlook(this.beasts, this.hall(), ctx.world.calendar.tick, ctx.registry),
       (days) => this.dueWithin(days, ctx.world.calendar.tick),
       () => hiddenEyes(ctx.world.entities, ctx.world.map, ctx.readers, ctx.registry),
+      (partyId) => this.pendingSpawns.filter((s) => s.partyId === partyId).length,
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     ctx.register.announcement('ThreatWarning', {

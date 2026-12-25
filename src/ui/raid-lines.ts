@@ -17,7 +17,7 @@ import { pickTicksOf } from '@systems/buildings/breaking';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { CombatReader } from '@systems/combat';
 import { attacksFromRange } from '@systems/combat/threats';
-import type { ComingParty, ThreatsReader } from '@systems/threats';
+import { sizeBandOf, type ComingParty, type ThreatsReader } from '@systems/threats';
 import type { ItemsReader } from '@systems/items/reader';
 import type { MagicReader } from '@systems/magic';
 import type { Said } from './announcements';
@@ -437,9 +437,13 @@ export function partyMakeupText(strings: Strings, registry: Registry, readers: R
 
 /**
  * How many of a party's members are still on the map: "10", or "7 of 10" when some are dead, fled
- * or caged. Only the members `counted` keeps are counted (Look leaves out those the map hides).
+ * or caged, or its size in words ("a horde") while it is still walking in. Only the members `counted` keeps are counted (Look leaves out those the map hides).
  */
 export function partyCountWords(strings: Strings, readers: ReaderSet, party: Party, counted: (m: number) => boolean = () => true): string {
+  // 18 § Arrival and warning: while some have still to step onto the map, the whole party by its band.
+  const partyId = readers.entities.get(party.leaderId, C.Hostile)?.partyId ?? 0;
+  const toCome = ARRIVED_KINDS.includes(party.purpose) && readers.has('18') ? readers.of<ThreatsReader>('18').stillToCome(partyId) : 0;
+  if (toCome > 0) return sizeWords(strings, sizeBandOf(party.members.length + toCome));
   const members = party.members.filter(counted);
   const total = members.length;
   const here = members.filter((m) => onMap(readers, m)).length;

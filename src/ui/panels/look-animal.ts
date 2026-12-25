@@ -14,6 +14,7 @@ import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import type { AnimalsReader } from '@systems/animals';
 import type { ForagingReader } from '@systems/foraging';
+import type { ThreatsReader } from '@systems/threats';
 import { zoneName } from '../messages';
 import type { Strings } from '../strings';
 import { fedLevel, trainStatus } from './animals';
@@ -61,8 +62,12 @@ export function animalFields(ctx: AnimalContext, id: EntityId): AnimalField[] {
   const text = (value: string): Span[] => [{ text: value }];
   row('species', text(def?.name ?? ''));
   // 08 § Habits: what it does that no other does, last of its rows.
-  const habit = r.habit(species)?.line;
+  const own = r.habit(species);
   const tame = readers.entities.get(id, C.Tame);
+  // One that tells of war parties has nothing to tell where none comes; one that calls only for its keepers says so.
+  const idle = own?.params.trigger === 'war_party' && readers.has('18') && readers.of<ThreatsReader>('18').schedulePeril() === 0;
+  const habit = own === undefined || idle ? undefined
+    : tame === undefined && own.params.tells?.includes('wild') === false ? strings.get('ui.look.animal.habit_tamed', { habit: own.line }) : own.line;
   if (tame === undefined) {
     const wild = readers.entities.get(id, C.Wild);
     const state = [strings.get('ui.look.animal.wild')];

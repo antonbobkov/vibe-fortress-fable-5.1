@@ -633,7 +633,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   RisenReleased: "casterId, count, reason",
   SentryCalled: "id, species, cause, tile[, targetId][, who, civ]",
   HeraldGathered: "species, edge",
-  HabitActed: "id, species, habit, act, count, tile, told[, itemType, material][, of, name][, bodyId][, smell]",
+  HabitActed: "id, species, habit, act, count, tile, told[, itemType, material][, of, name][, bodyId][, smell][, nest]",
   HerdMoved: "species, how, from, to, count, tile, told",
   HerdPassage: "species, from, to, when, count",
   VerminSeen: "species, count, loose",
