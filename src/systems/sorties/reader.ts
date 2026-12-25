@@ -35,6 +35,8 @@ export interface PlaceView {
   readonly wary?: true;
   /** Known: the dearest of its goods; scouted: all of them. */
   readonly goods?: readonly HeldGood[];
+  /** What the traders told of it for: one of `RARE_GOODS`. */
+  readonly said?: string;
 }
 
 export interface SortiesReader {
@@ -66,6 +68,8 @@ export interface SortiesReader {
   awayAt(id: EntityId): AwayView | undefined;
   /** Those of the hall whom a people holds, the longest held first. */
   held(): readonly HeldDwarf[];
+  /** § What the hall lacks: `RARE_GOODS` ids, those its own rock does not bear first. */
+  lacks(): readonly string[];
   /** Where a dwarf or an animal of a raid that is on the map is called to (the muster, the map's edge, home from it), or -1: 10 and 08 walk it there. */
   marchTile(id: EntityId): TileIndex;
 }

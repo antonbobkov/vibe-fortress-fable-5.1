@@ -6,7 +6,7 @@ import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { PocketTaking } from '@core/pocket';
 import type { EntityId } from '@core/types';
-import type { HeldGood } from '@systems/sorties';
+import { drawHolds, goodAnswers, placeKey, type HeldGood } from '@systems/sorties';
 import { raidHall, type RaidHall } from './raid-hall';
 
 const LONG = 240_000;
@@ -83,5 +83,48 @@ describe('T-1650 the takings', () => {
     for (const id of full) expect(entities.get(entities.get(id, C.Item)!.occupantId!, C.Creature)).toMatchObject({ cagedIn: id });
     for (const id of cages) expect(entities.get(id, C.Item)!.carriedBy).toBe(0);
     expect(entities.with(C.Away)).toEqual([]);
+  }, LONG);
+});
+
+describe('T-1650 what the hall lacks', () => {
+  it('hears first of a place that holds what it has none of, and goes there for it', () => {
+    const h = raidHall({ minDays: 3 });
+    const system = h.system();
+    const map = h.world;
+    const talk = (): void => { system.handle({ type: 'CaravanAtDepot', civ: 'hillfolk', partyId: 1, depotId: 1 }, { world: h.w.game.world, tick: h.w.game.tick, readers: h.w.readers, emit: (e: never) => h.w.game.world.events.emit(e) } as never); h.w.step(1); };
+    const lacks = h.reader().lacks();
+    expect(lacks[0]).toBe('brimstone');
+    const all = system.inReach().map((p) => ({ key: placeKey(p), goods: drawHolds(map, p, h.w.game.registry) }));
+    const wanted = lacks.find((l) => all.some(({ key, goods }) => key !== h.place && goods.some((g) => goodAnswers(l, g, h.w.game.registry))) && !(h.reader().seenPlace(h.place)!.goods!).some((g) => goodAnswers(l, g, h.w.game.registry)))!;
+    expect(wanted).toBeDefined();
+    talk();
+    const told = h.reader().seen().find((p) => p.said !== undefined)!;
+    expect(told).toMatchObject({ said: wanted, known: 'known' });
+    expect(goodAnswers(wanted, told.goods![0]!, h.w.game.registry)).toBe(true);
+    expect(h.lines[h.lines.length - 1]).toMatch(/^day [\d.]+: The Hillfolk traders tell of .+ in .+, a beast cave, \d+ days? to the /);
+    // With some of it in the hall, it is no lack.
+    h.w.spawnItem('ore', 'brimstone', h.w.index(44, 58, Z), 1, 1);
+    expect(h.reader().lacks()).not.toContain('brimstone');
+  }, LONG);
+
+  it('gives the party a thought of the road, and the ones at home an empty chair', () => {
+    const h = raidHall({ squad: 'iron5-skilled', minDays: 1 });
+    stock(h, [{ what: 'item', good: 'bar', material: 'silver', count: 5, on: 'heap' }]);
+    const { entities } = h.w.game.world;
+    const [friend, spouse] = [h.home[0]!, h.home[1]!];
+    const goes = h.fighters[0]!;
+    entities.add(friend, C.Relationships, { ...entities.get(friend, C.Relationships)!, friends: [goes] });
+    entities.add(spouse, C.Relationships, { ...entities.get(spouse, C.Relationships)!, spouse: goes });
+    const thinks = (id: EntityId): string[] => h.w.readers.of<{ thoughts(id: EntityId): { id: string; text: string }[] }>('15').thoughts(id).map((t) => t.text);
+    expect(h.send({ first: ['silver'] })).toBe('ok');
+    until(h, 'away', 2);
+    h.w.step(2);
+    expect(thinks(friend)).toContain('There is an empty chair at supper. I know whose.');
+    expect(thinks(spouse)).toContain('The other side of the bed is cold.');
+    until(h, 'returning', 8);
+    h.w.step(2);
+    expect(last(h).told!.home).toHaveLength(h.fighters.length);
+    expect(thinks(goes)).toEqual(expect.arrayContaining(['Saw another valley. Ours is better.', 'We went for silver. We have it.']));
+    expect(thinks(friend)).toContain('They are back. I counted them twice.');
   }, LONG);
 });

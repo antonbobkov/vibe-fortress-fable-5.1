@@ -6,12 +6,13 @@
 import { C } from '@core/components';
 import type { Reckoning, Spread } from '@core/reckoning';
 import type { EntityId } from '@core/types';
-import { placeKind, SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type SortieCheck, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
+import { HOME_DAY_WORTH, placeKind, SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type SortieCheck, type SortieChoice, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { listText, speciesPlural } from '../messages';
-import { goodName } from '../place-lines';
+import { goodName, takingsWorth } from '../place-lines';
 import type { Strings } from '../strings';
 import { beastsText, namesOf, sortieTitle, speciesOf, type SortieWords } from './words';
+import type { Want } from './wants';
 
 const nameOf = (ctx: SortieWords, id: EntityId): string => ctx.readers.entities.get(id, C.Creature)?.name || ctx.strings.get('announce.unknown_dwarf');
 const FIRST_NAME = /^\S+/u;
@@ -74,6 +75,40 @@ export function takingsText(ctx: SortieWords, r: Reckoning): string {
     const words = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good : goodName(ctx.registry, good, materials.byId(material ?? '')?.name ?? '', material ?? '', item, n);
     return r.about ? words : `${count} ${words}`;
   }), 'and');
+}
+
+/** The skills a fighter lives by; of the weapons only his best counts. */
+const WEAPON_SKILLS: readonly string[] = ['sword', 'axe', 'mace', 'hammer', 'spear', 'dagger', 'pick', 'crossbow', 'bow', 'sling', 'unarmed'];
+const GUARD_SKILLS: readonly string[] = ['shield', 'armor_use', 'dodge'];
+
+/**
+ * Whether those who go have more of the hall's fighting skill than all the soldiers who stay: a hall was overrun
+ * three days after its best squad had left it, and never so when it sent another (T-1650).
+ */
+export function bestGo(ctx: SortieWords, choice: SortieChoice, goes: readonly EntityId[]): boolean {
+  const skills = ctx.registry.table('skills');
+  const skill = (id: EntityId): number => {
+    const level = (name: string): number => ctx.readers.entities.get(id, C.Skills)?.level[skills.index(name)] ?? 0;
+    return Math.max(...WEAPON_SKILLS.map(level)) + GUARD_SKILLS.reduce((sum, name) => sum + level(name), 0);
+  };
+  const sum = (ids: readonly EntityId[]): number => ids.reduce((n, id) => n + skill(id), 0);
+  return sum(goes) > sum(choice.squads.flatMap((q) => q.goes).filter((id) => !goes.includes(id)));
+}
+
+/**
+ * What the likely goods are worth, held against what the same dwarves would make at home (27 § Is it worth the walk);
+ * '' before the odds can be read. `poor`: the days are worth more than the goods.
+ */
+export function tradeText(ctx: SortieWords, r: Reckoning, check: SortieCheck, order: SortieOrder, wants: readonly Want[]): { readonly text: string; readonly poor: boolean } {
+  if (!r.enough) return { text: '', poor: false };
+  const { strings, registry } = ctx;
+  const round = (n: number): string => (Math.round(n / 10) * 10).toLocaleString('en-US');
+  const worth = takingsWorth(registry, r.takings);
+  const home = (check.goes.length + order.hands.length) * check.days.total * HOME_DAY_WORTH;
+  const poor = worth < home;
+  const want = wants.find((w) => r.takings.some((t) => w.covers(t)));
+  const verdict = !poor ? '' : ` ${want === undefined ? strings.get('ui.send_sortie.poor_trade') : strings.get('ui.send_sortie.poor_but_wanted', { want: want.word })}`;
+  return { text: strings.get('ui.send_sortie.worth', { worth: round(worth), home: round(home) }) + verdict, poor };
 }
 
 /** "We lose 7 dwarves and 2 mules, and kit worth 2,340 ☼. The hall goes on with 53 grown dwarves." */

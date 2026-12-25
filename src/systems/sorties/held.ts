@@ -27,7 +27,7 @@ import {
   CAPTIVE_DAYS, CAPTIVE_LEARNS, CAPTIVE_MENDS_DAYS, CAPTIVE_NEEDS, CAPTIVE_RANSOM_LEVEL, CAPTIVE_RANSOM_MAX, CAPTIVE_RANSOM_MIN, CAPTIVE_WALKS_PERMILLE, RANSOM_ASK_DAYS, RANSOM_GOODS, RANSOM_PLACES, SORTIE_DAYS_PER_COST, STRANGER_STAYS_PERMILLE,
 } from './constants';
 import type { HeldGood } from './holds';
-import { threatNear } from './rules';
+import { foesAtTheEdge } from './rules';
 import type { HeardPlace, HeldDwarf, Sortie } from './state';
 
 /** What the held ask of the system that owns them. */
@@ -92,12 +92,12 @@ export class Captivity {
     for (const h of [...this.held]) {
       const days = Math.floor((ctx.tick - h.since) / TICKS_PER_DAY);
       if (h.due !== undefined) {
-        if (ctx.tick >= h.due && threatNear(ctx.readers) === undefined) this.home(h.id, h.how ?? 'walked', ctx);
+        if (ctx.tick >= h.due && foesAtTheEdge(ctx.readers, ctx.tick) === undefined) this.home(h.id, h.how ?? 'walked', ctx);
       } else if (days >= CAPTIVE_DAYS) this.lose(h, ctx);
       else if (days > 0 && dayOfSeasonOf(ctx.tick) === 1 && this.host.rng.chance(CAPTIVE_WALKS_PERMILLE)) {
         h.due = ctx.tick;
         h.how = 'walked';
-        if (threatNear(ctx.readers) === undefined) this.home(h.id, 'walked', ctx);
+        if (foesAtTheEdge(ctx.readers, ctx.tick) === undefined) this.home(h.id, 'walked', ctx);
       } else if (h.ransom === undefined && days >= RANSOM_ASK_DAYS && RANSOM_PLACES.includes(this.host.place(h.place).kind)) this.ask(h, ctx);
     }
   }

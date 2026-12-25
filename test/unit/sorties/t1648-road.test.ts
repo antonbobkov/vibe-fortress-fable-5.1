@@ -16,9 +16,9 @@ const state = (h: RaidHall): string => last(h).state;
 const until = (h: RaidHall, done: () => boolean, days: number): void => { h.w.until(done, days * TICKS_PER_DAY); expect(done(), `${state(h)} on tick ${h.w.game.tick}`).toBe(true); };
 const has = (h: RaidHall, id: EntityId, type: (typeof C)[keyof typeof C]): boolean => h.w.game.world.entities.has(id, type as typeof C.Away);
 /** A danger that 18 has warned of, or none. */
-const warn = (h: RaidHall, kind: string | null): void => {
+const warn = (h: RaidHall, kind: string | null, inDays = 0): void => {
   const threats = h.w.readers.of<{ coming(): unknown[] }>('18') as { coming(): unknown[] };
-  threats.coming = () => (kind === null ? [] : [{ kind, tick: 0 }]);
+  threats.coming = () => (kind === null ? [] : [{ kind, arrivalTick: h.w.game.tick + inDays * TICKS_PER_DAY }]);
 };
 
 /** What animals of a raid still carry. */
@@ -219,9 +219,15 @@ describe('T-1648 a raid of the hall\'s own', () => {
     until(h, () => state(h) === 'waiting', 4);
     h.w.step(600);
     expect(state(h)).toBe('waiting');
-    warn(h, null);
+    // One that is a day off yet does not keep them out: the hall wants them at home for it.
+    warn(h, 'siege', 1);
     until(h, () => state(h) === 'home', 2);
     expect(h.w.events('SortieWaiting')).toHaveLength(1);
+    // The ravens know of a battle before the hall does.
+    warn(h, null);
+    const animals = h.w.readers.of<{ heralded(now: number): boolean }>('08') as { heralded(now: number): boolean };
+    animals.heralded = () => true;
+    expect(h.reader().check(h.order()).refusals).toMatchObject([{ reason: 'threat_near', kind: 'omen' }]);
   }, LONG);
 
   it('makes a place scouted when one goes to look', () => {

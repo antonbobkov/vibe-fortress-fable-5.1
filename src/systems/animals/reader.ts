@@ -3,7 +3,7 @@
  * and arrays returned are fresh copies; entity references are ids.
  */
 
-import type { EntityId, TileIndex } from '@core/types';
+import type { EntityId, Tick, TileIndex } from '@core/types';
 import type { BestiaryRow } from './bestiary';
 import type { SpeciesRow } from './facts';
 import type { Habit } from './habits';
@@ -58,6 +58,8 @@ export interface AnimalsReader {
   dams(): ReadonlyMap<TileIndex, boolean>;
   /** `08` § Bestiary: every species of the region and of each breached cavern, and any other that has been seen, with what the hall has learned of it. */
   bestiary(): BestiaryRow[];
+  /** `08` § Habits, `signal`: whether the heralds have told the hall of a war party that is still to come after `now`. */
+  heralded(now: Tick): boolean;
   /** `08` § Vermin: it lives on what the hall leaves about. */
   isVermin(species: number | string): boolean;
   /** The vermin living in the hall now. */

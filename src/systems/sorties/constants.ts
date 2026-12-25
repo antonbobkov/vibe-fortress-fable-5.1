@@ -10,8 +10,10 @@ export const SORTIE_DAYS_PER_COST = 1;
 export const SCOUT_FRESH_DAYS = 28;
 /** A trading people talks of places from this standing. */
 export const PLACE_TALK_MIN_STANDING = 0;
-/** What a known place shows of its goods: the dearest of them. */
+/** What a known place shows of its goods: what it was told of for, then the dearest lots. */
 export const PLACE_KNOWN_GOODS = 3;
+/** § What the hall lacks: the goods worth a walk to a hall that has none, the most wanted first. */
+export const RARE_GOODS: readonly string[] = ['flux', 'brimstone', 'iron', 'halite', 'tin', 'silver', 'gold', 'diamond', 'ruby', 'sapphire', 'emerald', 'platinum', 'bismuth', 'zinc'];
 
 /** The deepness from which cave crawlers come up into a region's caves, and their weight there. */
 export const CAVE_CRAWLER_DEEPNESS = 140;
@@ -40,6 +42,8 @@ export const SORTIE_DRINKS_PER_5_DAYS = 2;
 export const SORTIE_DAYS_AT_PLACE = 1;
 /** The least peril of a hall's region whose passes stay open in winter. */
 export const SORTIE_WINTER_PERIL = 3;
+/** What a grown dwarf makes at home in a day, in marks: halls of 12 to 50 dwarves gained 3 to 7. The send screen holds a raid's goods against it. */
+export const HOME_DAY_WORTH = 5;
 /** Units of weight a dwarf in its kit carries home, and a grown tame animal of each species that carries. */
 export const CARRY_DWARF = 6;
 export const BEAST_CARRIES: Readonly<Record<string, number>> = { mule: 30, camel: 40, yak: 25, horse: 20, reindeer: 15 };
@@ -55,6 +59,8 @@ export const SEAL_TICKS = 1200;
 /** § Coming home. The runner is so many days ahead, where the walk home is at least this long. */
 export const RUNNER_DAYS_AHEAD = 2;
 export const RUNNER_MIN_ROAD = 3;
+/** They come in when the next foe is still so far off: time to be at the depot before it. */
+export const COME_IN_TICKS = 600;
 /** Days after the day due: the hall worries, one animal comes back alone, and the raid is counted lost. */
 export const OVERDUE_DAYS = 3;
 export const STRAY_DAYS = 5;

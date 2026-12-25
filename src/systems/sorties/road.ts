@@ -32,7 +32,7 @@ import { goodWorth, type HeldGood } from './holds';
 import { emptyCages, layNew, layTakings } from './loot';
 import type { SortieOutcome } from './order';
 import type { Fight, SortiePort } from './port';
-import { carries, DRINK, drinksFor, FOOD, mealsFor, staysHome, threatNear, tripDays } from './rules';
+import { carries, DRINK, drinksFor, foesAtTheEdge, FOOD, mealsFor, staysHome, threatNear, tripDays } from './rules';
 import type { CancelWhy, HeardPlace, Sortie } from './state';
 import { placeKind } from './tables';
 
@@ -68,6 +68,8 @@ const fallenOf = (result: PocketResult | undefined): EntityId[] =>
 
 /** Those a people kept. */
 const takenOf = (result: PocketResult | undefined): EntityId[] => (result?.taken ?? []).map((t) => t.id);
+/** What they went for and brought: the first good the order names that came home, by the id it names it by; '' for none. */
+const soughtOf = (s: Sortie, takings: readonly PocketTaking[]): string => s.order.first.find((id) => takings.some((t) => t.good === id || t.material === id)) ?? '';
 
 const rowOf = (result: PocketResult | undefined, id: EntityId): CrossingRow | undefined => result?.back.find((r) => r.id === id);
 
@@ -125,7 +127,7 @@ export class Road {
       delete s.stands;
       return;
     }
-    if (threatNear(ctx.readers) !== undefined) { this.cancel(s, 'threat', ctx); return; }
+    if (threatNear(ctx.readers, ctx.tick) !== undefined) { this.cancel(s, 'threat', ctx); return; }
     if (!late && here.length < called.length) return;
     s.members = s.members.filter((id) => here.includes(id));
     s.hands = s.hands.filter((id) => here.includes(id));
@@ -257,15 +259,15 @@ export class Road {
     if (outcome === 'lost') {
       if (s.overdue !== true && ctx.tick >= due + OVERDUE_DAYS * TICKS_PER_DAY) {
         s.overdue = true;
-        ctx.emit({ type: 'SortieOverdue', sortieId: s.id, place: s.order.place, dueTick: due });
+        ctx.emit({ type: 'SortieOverdue', sortieId: s.id, place: s.order.place, dueTick: due, dwarves: peopleOf(s) });
       }
-      if (s.stray === undefined && s.beasts.length > 0 && ctx.tick >= due + STRAY_DAYS * TICKS_PER_DAY && threatNear(ctx.readers) === undefined) this.strayHome(s, ctx);
+      if (s.stray === undefined && s.beasts.length > 0 && ctx.tick >= due + STRAY_DAYS * TICKS_PER_DAY && foesAtTheEdge(ctx.readers, ctx.tick) === undefined) this.strayHome(s, ctx);
       if (ctx.tick >= due + LOST_DAYS * TICKS_PER_DAY) this.lost(s, ctx);
       return;
     }
     if (s.state === 'away' && s.runner === undefined && ctx.tick < due && ctx.tick >= due - RUNNER_DAYS_AHEAD * TICKS_PER_DAY) this.sendRunner(s, ctx);
     if (ctx.tick < due) return;
-    const kind = threatNear(ctx.readers);
+    const kind = foesAtTheEdge(ctx.readers, ctx.tick);
     if (kind === undefined) this.comeHome(s, outcome, ctx);
     else if (s.state === 'away') {
       s.state = 'waiting';
@@ -287,7 +289,7 @@ export class Road {
   /** § The runner: the fastest of the unhurt, two days ahead of a party that won and has three days or more to walk. */
   private sendRunner(s: Sortie, ctx: TickContext): void {
     const { result } = s;
-    if (result === undefined || (result.outcome !== 'won' && result.outcome !== 'slipped_out') || this.host.place(s.order.place).travel < RUNNER_MIN_ROAD || threatNear(ctx.readers) !== undefined) return;
+    if (result === undefined || (result.outcome !== 'won' && result.outcome !== 'slipped_out') || this.host.place(s.order.place).travel < RUNNER_MIN_ROAD || foesAtTheEdge(ctx.readers, ctx.tick) !== undefined) return;
     const { entities } = ctx.world;
     const hurt = result.home.filter((id) => this.hurt(result, id, ctx));
     const fit = result.home.filter((id) => !hurt.includes(id));
@@ -360,6 +362,7 @@ export class Road {
     }
     // The dead whom a comrade or an animal carried home are laid down at the depot, in what they wore.
     for (const id of bodies) { stepOn(ctx, id, depot); killCreature(ctx, id, 'abroad'); }
+    const left = fallen.filter((id) => !bodies.includes(id)).map((id) => ctx.world.entities.get(id, C.Creature)?.name ?? '').filter((n) => n !== '');
     this.leaveThere([...fallen.filter((id) => !bodies.includes(id)), ...s.beasts.filter((id) => !beasts.includes(id))], gate, ctx);
     const taken = takenOf(result);
     this.host.captivity.take(s, result?.taken ?? [], ctx);
@@ -382,7 +385,7 @@ export class Road {
     s.state = 'returning';
     s.since = ctx.tick;
     this.callTo(s, depot, [...walking, ...beasts], ctx);
-    ctx.emit({ type: 'SortieReturned', sortieId: s.id, place: s.order.place, outcome, home, dead: fallen, taken, beasts, sent: peopleOf(s).length, takings });
+    ctx.emit({ type: 'SortieReturned', sortieId: s.id, place: s.order.place, outcome, home, dead: fallen, taken, beasts, sent: peopleOf(s).length, takings, sought: soughtOf(s, takings), left });
     this.host.captivity.freed(result?.freed ?? [], ctx);
     this.host.captivity.strangers(s.order.place, result?.freed ?? [], gate, ctx);
     this.sacked(s, takings, ctx);

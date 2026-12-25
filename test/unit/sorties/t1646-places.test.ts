@@ -119,12 +119,14 @@ describe('T-1646 what the hall knows', () => {
   const map = world('t1646-talk');
   const home = halls(map, 1).find((id) => placesInReach(map, id, registry).length >= 2) as number;
 
-  it('hears a rumour from a trader, then more of it, and shows only what it has been told', () => {
+  it('hears enough of its first place to go there, then rumours, then more of them, and shows only what it has been told', () => {
     const { game, talk, reader } = hall(map, home);
     const near = placesInReach(map, home, registry);
     talk('hillfolk');
-    const [rumour] = reader().seen();
-    expect(rumour).toMatchObject({ known: 'rumoured', kind: 'beast_cave', days: near[0]?.travel, civ: 'hillfolk' });
+    expect(reader().seen()).toMatchObject([{ known: 'known', days: near[0]?.travel, civ: 'hillfolk' }]);
+    talk('hillfolk');
+    const rumour = reader().seen().find((p) => p.known === 'rumoured');
+    expect(rumour).toMatchObject({ kind: 'beast_cave', days: near[1]?.travel, civ: 'hillfolk' });
     expect(rumour?.name ?? rumour?.holder ?? rumour?.goods).toBeUndefined();
     // Each talk tells of the next place, and when all are heard of, more of the nearest.
     for (const _ of near) talk('wildwood');

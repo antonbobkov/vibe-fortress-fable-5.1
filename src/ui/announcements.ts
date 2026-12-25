@@ -58,7 +58,7 @@ import { inDoorway, infectionCare, orderWaitingFor, pileFull, rotPiles } from '.
 import type { SortiesReader } from '@systems/sorties';
 import type { OpenHall } from '@systems/threats';
 import type { PocketTaking } from '@core/pocket';
-import { placeCalled, placeGoodText, placeHeldBy, placeRoad, placeTitle, takingsText, takingsWorth } from './place-lines';
+import { placeCalled, placeGoodText, placeHeldBy, placeRoad, placeTitle, rareWord, takingsText, takingsWorth } from './place-lines';
 import { placeWords } from './sorties/words';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
@@ -434,7 +434,7 @@ export class AnnouncementLog {
     // 27 § What the hall knows: a far place as the hall may be told of it when the line is drawn.
     if (event.type === 'PlaceLearned' && readers.has('27')) {
       const place = readers.of<SortiesReader>('27').seenPlace(String(e['place']));
-      if (place !== undefined) Object.assign(out, { place: placeTitle(this.strings, this.registry, place, true), road: placeRoad(this.strings, place), holders: placeHeldBy(this.strings, this.registry, place) });
+      if (place !== undefined) Object.assign(out, { place: placeTitle(this.strings, this.registry, place, true), road: placeRoad(this.strings, place), holders: placeHeldBy(this.strings, this.registry, place), ...(place.said === undefined ? {} : { good: rareWord(this.strings, this.registry, place.said) }) });
     }
     // 27 § The road and § Coming home: our own raid.
     if (typeof e['sortieId'] === 'number' || ABROAD_LINES.has(event.type)) Object.assign(out, this.sortieParams(e, readers));
@@ -1223,6 +1223,7 @@ export class AnnouncementLog {
     if (killTold) this.killsTold.add(creatureId);
     if (event.type === 'SortieLeft' && key === 'announce.sortie.left.scout' && Number(params['n']) > 1) key = 'announce.sortie.left.scouts';
     if (event.type === 'PlaceLearned' && fields['known'] === 'scouted' && params['holders'] === '') key = 'announce.place_learned.scouted_empty';
+    if (event.type === 'PlaceLearned' && fields['known'] === 'known' && typeof fields['said'] === 'string') key = 'announce.place_learned.known_for';
     if (event.type === 'ImmigrantsArrived') key = this.immigrantsLine(fields, readers, params) ?? key;
     // A breach that names no cavern or place keeps the plain line.
     if ((event.type === 'CavernBreached' || event.type === 'CavernOpened') && (typeof fields['cavern'] !== 'number' || params['x'] === undefined)) key = 'announce.cavern_breached_unplaced';
