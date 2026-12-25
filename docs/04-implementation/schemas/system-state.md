@@ -157,6 +157,7 @@ interface CombatState { version: 1 /* the code's name for stateVersion; the save
   sessionEnds?: [EntityId, Tick][] /* 16 § Training: each member whose next session is still to come and the tick it may start, by id; omitted when none, absent in older saves means none (T-1448) */;
   reequipPhase?: number /* 16 § Equipment: the day refresh comes on each DayPassed whose day index plus this is a multiple of REEQUIP_CHECK_DAYS; omitted at 0, absent in older saves means 0 (T-1448) */;
   kitOwed?: EntityId[] /* 16 § Equipment: the dwarves in no squad who still hold a squad's kit to hand in, by id; omitted when none, absent in older saves means none (T-1515) */;
+  brokenDoors?: TileIndex[] /* 16 § Squads: the tiles of the doors broken in with no new door hung yet, ascending; omitted when none, absent in older saves means none */;
   charges?: [EntityId, { at: TileIndex; since: Tick; dx: number; dy: number; run: number; to?: TileIndex; again?: Tick }][] /* 16 § Melee resolution, The charge: each creature with a charging attack and a target, and its run, by id; omitted when none, absent in older saves means none */ }
 // unreachableSince: when each creature's approach to its target first failed (16 § Targeting). 16's stream is saved in the rng section; a squad's name comes with `CreateSquad`, so no name counter is kept.
 

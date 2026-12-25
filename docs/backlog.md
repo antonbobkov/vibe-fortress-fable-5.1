@@ -27,5 +27,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1657 | [Wave 3: old halls, barrow fields, lairs](work/T-1657-raids-old-halls-barrows-lairs.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1655 | blocked (T-1655) |
 | T-1658 | [Wave 4: goblin holds](work/T-1658-raids-goblin-holds.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1655 | blocked (T-1655) |
 | T-1659 | [Wave 5: steadings and groves](work/T-1659-raids-steadings-and-groves.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1655 | blocked (T-1655) |
+| T-1660 | [A squad on hold stands by while the hall is killed a few tiles away](work/T-1660-hold-answers-a-breach.md) | [hold in a siege](../reports/balance/2026-12-25-hold-in-a-siege.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
