@@ -1198,6 +1198,7 @@ export class AnnouncementLog {
       key = `announce.attack_astray.${fields['outcome'] === 'hit' && fields['amount'] === 0 ? 'harmless' : fields['outcome']}`;
     }
     if (killTold) this.killsTold.add(creatureId);
+    if (event.type === 'SortieLeft' && key === 'announce.sortie.left.scout' && Number(params['n']) > 1) key = 'announce.sortie.left.scouts';
     if (event.type === 'PlaceLearned' && fields['known'] === 'scouted' && params['holders'] === '') key = 'announce.place_learned.scouted_empty';
     if (event.type === 'ImmigrantsArrived') key = this.immigrantsLine(fields, readers, params) ?? key;
     // A breach that names no cavern or place keeps the plain line.

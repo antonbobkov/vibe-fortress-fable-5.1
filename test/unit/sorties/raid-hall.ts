@@ -22,6 +22,7 @@ const worldMap = (): WorldMap => (map ??= generate('t1648', WORLD_SIZE_STANDARD,
 
 export interface RaidHall {
   readonly w: TestWorld;
+  readonly world: WorldMap;
   readonly squad: EntityId;
   readonly fighters: readonly EntityId[];
   readonly home: readonly EntityId[];
@@ -57,8 +58,10 @@ export function raidHall(options: { readonly squad?: ArenaSquad; readonly home?:
     if (near !== undefined && near.travel >= minDays && near.travel <= minDays + 1) break;
   }
   const near = sys().inReach()[0]!;
-  const { guard, soldiers } = fieldSquad(w, options.squad ?? 'iron5-skilled', 46, 40, Z);
-  const home = Array.from({ length: options.home ?? 8 }, (_, k) => w.spawnDwarf({ at: w.index(40 + k, 50, Z), ageYears: 60, ...(k === 0 ? { skills: { medicine: 5 } } : {}) }));
+  const { guard, marks } = fieldSquad(w, options.squad ?? 'iron5-skilled', 46, 40, Z);
+  const fighters = w.game.world.entities.get(guard, C.Squad)!.members.slice().sort((a, b) => a - b);
+  // Eight stay, any marksdwarves of a second squad among them.
+  const home = Array.from({ length: (options.home ?? 8) - marks.length }, (_, k) => w.spawnDwarf({ at: w.index(40 + k, 50, Z), ageYears: 60, ...(k === 0 ? { skills: { medicine: 5 } } : k === 1 ? { skills: { mining: 5 } } : {}) }));
   const mules = [0, 1].map((k) => w.spawnTame('mule', w.index(50 + k, 52, Z)));
   w.build('trade_depot', w.index(56, 46, Z));
   const larder = options.larder ?? 400;
@@ -67,7 +70,7 @@ export function raidHall(options: { readonly squad?: ArenaSquad; readonly home?:
     w.spawnItem('drink', 'ale', w.index(40 + k, 56, Z), larder / 4, 1);
   }
   const lines: string[] = [];
-  const log = new AnnouncementLog(new Strings(), registry);
+  const log = new AnnouncementLog(new Strings(registry), registry);
   log.register(w.game.world.registrations.announcements);
   const listen = (): void => {
     w.game.world.onEvents((events: readonly GameEvent[]) => {
@@ -92,7 +95,7 @@ export function raidHall(options: { readonly squad?: ArenaSquad; readonly home?:
     place: placeKey(near), way: 'storm', squads: [guard], members: [], hands: [], beasts: [], first: [], turnBack: 'never', confirmed: [], ...more,
   });
   return {
-    w, squad: guard, fighters: soldiers, home, mules, place: placeKey(near), days: near.travel, lines,
+    w, world, squad: guard, fighters, home, mules, place: placeKey(near), days: near.travel, lines,
     system: sys,
     reader: () => sys().reader(),
     order,
@@ -109,13 +112,13 @@ export function raidHall(options: { readonly squad?: ArenaSquad; readonly home?:
   };
 }
 
-/** Everybody alive of the hall, home or away, and every item with its count: what a raid may only change by what is told of it. */
-export function census(w: TestWorld): { dwarves: number; animals: number; things: Map<EntityId, number> } {
+/** Everybody alive of the hall, home or away, and every item with its type: what a raid may only change by what is told of it. */
+export function census(w: TestWorld): { dwarves: number; animals: number; things: Map<EntityId, string> } {
   const { entities } = w.game.world;
   const ours = entities.with(C.Creature).filter((id) => entities.alive(id) && entities.get(id, C.Creature)?.faction === 'fortress');
   return {
     dwarves: ours.filter((id) => entities.has(id, C.Attributes)).length,
     animals: ours.filter((id) => !entities.has(id, C.Attributes)).length,
-    things: new Map(entities.with(C.Item).map((id) => [id, entities.get(id, C.Item)?.count ?? 0])),
+    things: new Map(entities.with(C.Item).map((id) => [id, w.game.registry.table<{ id: string }>('items').byIndex(entities.get(id, C.Item)?.type ?? 0)?.id ?? ''])),
   };
 }

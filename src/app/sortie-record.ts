@@ -11,6 +11,7 @@ import { RngStream, seedFor } from '@core/rng';
 import type { EntityId, Tick } from '@core/types';
 import { carries, type SortieOrder, type SortiesReader, type TurnBack } from '@systems/sorties';
 import { caveHolders, hourOfFight, rockOf } from '@systems/sorties/fight';
+import type { ItemsReader } from '@systems/items/reader';
 import type { HeadlessGame } from './headless';
 import { partyOf } from './pocket';
 import type { TrialSource } from './trial-runner';
@@ -74,7 +75,14 @@ export function sortieRecord(hall: HeadlessGame, order: SortieOrder, arrive: Tic
     way: order.way,
     first: order.first,
     goods: place.goods,
+    cages: cagesFor(hall, place.goods),
   };
+}
+
+/** A cage for each live animal the place holds, of the empty ones in the hall's stock. */
+function cagesFor(hall: HeadlessGame, goods: PocketInput['goods'] = []): number {
+  const alive = goods.reduce((sum, g) => (g.what === 'animal' ? sum + g.count : sum), 0);
+  return alive === 0 ? 0 : Math.min(alive, hall.world.readers.of<ItemsReader>('13').countAvailable({ type: hall.registry.table('items').index('cage'), unoccupied: true }));
 }
 
 /** What the hall knows of the fight it is sending a party to, for the send screen's trials (§ The reckoning). */

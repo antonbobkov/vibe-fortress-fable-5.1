@@ -389,6 +389,9 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | A wolf with second thoughts | In a region of peril 0 a wolf pack that has bitten one dwarf thinks better of it and lets the hall be for the rest of its stay, hungry or not. It still takes the goats; and whoever strikes a wolf that has lost its nerve finds it again, for one bite | 08 § Wild behavior, *Loses its nerve* | `quietRegion` in 08's brain host |
 | The Thane's dormitory | A bedroom laid over five beds goes to the Thane, all five of them, and he sleeps alone among the empty ones; the log says so | 14 § Room behaviors, Bedroom | `atLeast` of `RoomAssigned` in 14's registrations (the line), `autoAssign` (the custom) |
 | A line of wonder | The first sight of each cavern stops the day with a line about what lies there: a wood with no sky, a lake with no moon, a fire no dwarf lit; and at the midwinter feast the game slows and looks at the table once | 03 § Registrations, 24 § Announcements and the log | `announce.cavern_first.*`, `greatMoment` in the fortress screen |
+| The one who ran ahead | From a place taken, the quickest of the unhurt is at the gate two days before the rest, out of breath, with who is hurt and who is dead | 27 § The road | `sendRunner` in `systems/sorties/road.ts` |
+| The mule came back | A raid nobody comes home from is first overdue, then a mule walks in alone, and days later a trader's boy brings the word | 27 § The road | `STRAY_DAYS`, `LOST_DAYS` |
+| Nine days on a road | Dwarves who go on a raid together come home friends: a talk for each day away | 27 § Being away | `talkedTogether` in `comeHome` |
 
 ## Declined
 
