@@ -263,7 +263,7 @@ The alert is the fortress's **engagement line**, one at a time. A blow between a
 
 - `combat.isHostile(a, b)`, `combat.factionOf(id)`, `combat.targetOf(id)`
 - `combat.lastEngagementTick(id)` — the last recorded melee or ranged attack opportunity, or undefined; reads the saved engagement map
-- `combat.squads()`, `combat.squad(id)`, `combat.squadOf(dwarfId)`, `combat.onDuty(dwarfId)`
+- `combat.squads()`, `combat.squad(id)`, `combat.squadOf(dwarfId)`, `combat.onDuty(dwarfId)`, `combat.onlyTrains(dwarfId)` (on duty for its training alone: its squad in `train` under a `calm` alert, with no order and no patrol, and the soldier on no station shift now; 10 § The lingering)
 - `combat.postOf(dwarfId)` — the member's post as § Squads positions it now (its tile at a `station` order's point or the squad's station, its station shift's or barracks tile while the squad trains, its barracks tile), or null: under a patrol, follow or kill order, with nowhere to stand, and for a creature in no squad. A read: it moves no one
 - `combat.alert()`
 - `combat.weaponOf(id)`, `combat.armorOf(id)`, `combat.armorValue(id, part, damageType)` (for the inspector)

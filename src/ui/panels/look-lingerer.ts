@@ -8,7 +8,7 @@ import { C, type Lingering } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
-import { GRAVE_WISH, habitOf, nightsOf, type DwarvesReader } from '@systems/dwarves';
+import { GRAVE_WISH, habitOf, heldBack, nightsOf, type DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import { deathLineKey, killerWords } from '../announcements';
 import { buildingName, withArticle } from '../messages';
@@ -77,7 +77,10 @@ function wishWords(env: Env, l: Lingering): string {
   const dwarf = readers.entities.get(l.wishDwarf ?? 0, C.Creature)?.name ?? l.wishName ?? '';
   const killer = l.killerSpecies === undefined ? '' : killerWords(strings, registry, undefined, l.killerSpecies);
   const words: Readonly<Record<string, string>> = { killer, skill, dwarf };
-  return wishText(registry, l.wish).replace(/\{(\w+)\}/g, (_, word: string) => words[word] ?? '');
+  const text = wishText(registry, l.wish).replace(/\{(\w+)\}/g, (_, word: string) => words[word] ?? '');
+  // T-1616: what keeps the one it waits for.
+  const held = l.wishDwarf === undefined ? null : heldBack(readers, l.wishDwarf);
+  return held === null ? text : `${text} ${strings.get(`ui.look.lingerer.held.${held}.${readers.entities.get(l.wishDwarf ?? 0, C.Creature)?.sex ?? 0}`)}`;
 }
 
 /** What granted a wish, in words: "a wolf", the item made, or the visitor's name. */

@@ -1,6 +1,8 @@
 # T-1616 — A friend who is a soldier never comes to sit with the ghost
 
-**Source:** [play-test 41](../../reports/audits/2026-12-25-playtest-41.md), finding 1 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 41](../../../reports/audits/2026-12-25-playtest-41.md), finding 1 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

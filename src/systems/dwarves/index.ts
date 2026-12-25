@@ -13,7 +13,8 @@ import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
 import { BaseSystem, type InitContext, type TickContext, type ThoughtSource, type WorldLike } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
-import { CARRIED_ACTIVITY, chilled, onWatch, tickDwarf, UNCONSCIOUS_ACTIVITY, WATCH_TICKS, type BrainHost } from './brain';
+import { CARRIED_ACTIVITY, chilled, hasHostileInSight, onWatch, tickDwarf, UNCONSCIOUS_ACTIVITY, WATCH_TICKS, type BrainHost } from './brain';
+import type { CombatReader } from '@systems/combat/reader';
 import type { HealthReader } from '@systems/health/reader';
 import type { JobsReader } from '@systems/jobs';
 import { makeReader, type DwarvesReader } from './reader';
@@ -46,7 +47,7 @@ import { Inspirations } from './inspiration';
 import { Lingerers } from './lingering';
 
 export { makeReader, type DwarvesReader, type WhimView } from './reader';
-export { GRAVE_WISH, LINGERER_SPECIES, type BodyState } from './lingering';
+export { GRAVE_WISH, heldBack, LINGERER_SPECIES, type BodyState } from './lingering';
 export { habitOf, nightsOf } from './habits';
 export type { MidwinterView } from './midwinter';
 export { INSPIRED_JOB, places, type InspirationMark, type InspirationView, type InspireKept, type InspireNeedView } from './inspiration';
@@ -589,6 +590,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       },
       activities: this.activities,
       visitGrave: (tick, id, b, safeTarget) => this.lingerers.visit(tick, id, b, safeTarget, this.activities) || this.mourning.visit(tick, id, b, safeTarget),
+      sitWithLingerer: (tick, id, b, safeTarget) => this.lingerers.callFor(tick, id) !== undefined && !hasHostileInSight(tick, id) && this.lingerers.visit(tick, id, b, safeTarget, this.activities),
       dayOff: (id) => ctx.readers.has('15') && ctx.readers.of<{ dayOff(id: EntityId): boolean }>('15').dayOff(id),
       takeInterrupt: (id) => this.takeInterrupt(id),
       dwarfIds: () => this.reader().list(),
@@ -742,11 +744,21 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     }
   }
 
+  /** § The lingering: each hour of the night, a soldier in training that a lingerer waits for selects again. */
+  private callFromTraining(ctx: TickContext): void {
+    if (!ctx.readers.has('16')) return;
+    const combat = ctx.readers.of<CombatReader>('16');
+    for (const id of this.lingerers.awaited(ctx)) {
+      if (ctx.world.entities.get(id, C.Brain)?.behavior === 'duty' && combat.onlyTrains(id)) this.interruptFlags.add(id);
+    }
+  }
+
   override handle(event: GameEvent, ctx: TickContext): void {
     if (event.type === 'HourPassed') {
       this.hourly(ctx, event['hour'] as number);
       this.mourning.hour(ctx, event['hour'] as number, this.reader());
       this.lingerers.hour(ctx, event['hour'] as number, this.reader().list());
+      this.callFromTraining(ctx);
       this.whimHour(ctx);
       this.midwinter.hour(ctx, event['hour'] as number, this.reader());
       return;

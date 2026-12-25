@@ -8,9 +8,10 @@ import type { GameEvent } from '@core/events';
 import { TileFlag } from '@core/map3d';
 import { liesAsleep } from '@core/movement';
 import type { Registry } from '@core/registry';
-import type { TickContext } from '@core/system';
+import type { ReaderSetLike, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
+import type { CombatReader } from '@systems/combat';
 import type { HealthReader } from '@systems/health';
 import type { ItemsReader } from '@systems/items';
 import { UNBURIED_DAYS } from '@systems/morale/constants';
@@ -161,6 +162,17 @@ function ofTheHall(ctx: TickContext, event: GameEvent): boolean {
 /** The causes of a death by somebody's hand: a foe that bleeds out of the hall's blows is the hall's kill (`killerId`), as the legend counts it. */
 const BY_A_BLOW: ReadonlySet<unknown> = new Set(['killed', 'bled_out']);
 
+/** What keeps the dwarf a lingerer waits for from coming (§ The lingering, wishes): its bed in the hospital, the alert, or its duty. */
+export type HeldBack = 'patient' | 'alert' | 'duty';
+
+export function heldBack(readers: ReaderSetLike, id: EntityId): HeldBack | null {
+  if (readers.has('17') && readers.of<HealthReader>('17').isPatient(id)) return 'patient';
+  if (!readers.has('16')) return null;
+  const combat = readers.of<CombatReader>('16');
+  if (combat.alert() !== 'calm') return 'alert';
+  return combat.onDuty(id) && !combat.onlyTrains(id) ? 'duty' : null;
+}
+
 export class Lingerers {
   /** The dead not laid to rest and not lingering, oldest death first (saved). */
   unlaid: UnlaidDead[] = [];
@@ -255,13 +267,23 @@ export class Lingerers {
     }
   }
 
+  /** The lingerer that stands now and waits for this dwarf to come. */
+  callFor(ctx: TickContext, id: EntityId): [EntityId, Lingering] | undefined {
+    return this.waiting(ctx, 'my_friend', 'my_grudge').find(([lingerer, l]) => l.wishDwarf === id && ctx.world.entities.has(lingerer, C.Position));
+  }
+
+  /** The dwarves waited for by a lingerer that stands now. */
+  awaited(ctx: TickContext): EntityId[] {
+    return this.waiting(ctx, 'my_friend', 'my_grudge').filter(([id]) => ctx.world.entities.has(id, C.Position)).map(([, l]) => l.wishDwarf ?? 0);
+  }
+
   /**
-   * Step 8 of behavior selection: the dwarf a wish waits for goes to sit at the haunt while the lingerer
-   * stands there, under a `calm` alert. Returns whether it set out.
+   * Step 8 of behavior selection, and step 5 for a soldier that only trains: the dwarf a wish waits for goes to
+   * sit at the haunt while the lingerer stands there, under a `calm` alert. Returns whether it set out.
    */
   visit(ctx: TickContext, id: EntityId, b: Brain, allowed: ((tile: TileIndex) => boolean) | undefined, activities: Activities): boolean {
     if (this.list(ctx).length === 0) return false;
-    const call = this.waiting(ctx, 'my_friend', 'my_grudge').find(([lingerer, l]) => l.wishDwarf === id && ctx.world.entities.has(lingerer, C.Position));
+    const call = this.callFor(ctx, id);
     if (call === undefined || !calm(ctx) || activities.isBlocked(id, 'comfort', ctx.tick)) return false;
     const movement = ctx.world.services.movement;
     const from = movement?.tileOf(id) ?? -1;

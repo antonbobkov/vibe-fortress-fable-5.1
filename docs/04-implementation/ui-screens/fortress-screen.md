@@ -210,7 +210,7 @@ Body        lies at (54,49,z17)
 Costs       -1 to all until laid to rest
 ```
 
-The cause is its death's log line. A haunt with no workshop reads `the old bed`, `where it happened`, or `where the old workshop stood` when it is gone. A lost body reads `lost: only a slab will do`, one a bone-caller has raised `up and walking: a bone-caller has it`. `Costs` is in the bad colour. `Habit` is its row's text with the nights left of it, or `Only stands.` with no habit or none left. `Wish` is its row's text; one whose wish is the grave has no `or` row. Once a grave has let it go, `Wish` reads `Granted. Goes at sunrise.` and the last two rows are gone.
+The cause is its death's log line. A haunt with no workshop reads `the old bed`, `where it happened`, or `where the old workshop stood` when it is gone. A lost body reads `lost: only a slab will do`, one a bone-caller has raised `up and walking: a bone-caller has it`. `Costs` is in the bad colour. `Habit` is its row's text with the nights left of it, or `Only stands.` with no habit or none left. `Wish` is its row's text; one that waits for a dwarf who is kept from coming says by what: `She is on duty.`, `He waits for a calm night.`, `She is in the hospital.`; one whose wish is the grave has no `or` row. Once a grave has let it go, `Wish` reads `Granted. Goes at sunrise.` and the last two rows are gone.
 
 A click on one loose item opens the item's view:
 

@@ -3333,6 +3333,13 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.lingerer.place.bed': 'the old bed',
   'ui.look.lingerer.place.death': 'where it happened',
   'ui.look.lingerer.at_rest': 'Granted. Goes at sunrise.',
+  // What keeps the one a lingerer waits for, by his or her sex (T-1616).
+  'ui.look.lingerer.held.duty.0': 'He is on duty.',
+  'ui.look.lingerer.held.duty.1': 'She is on duty.',
+  'ui.look.lingerer.held.alert.0': 'He waits for a calm night.',
+  'ui.look.lingerer.held.alert.1': 'She waits for a calm night.',
+  'ui.look.lingerer.held.patient.0': 'He is in the hospital.',
+  'ui.look.lingerer.held.patient.1': 'She is in the hospital.',
   'ui.look.lingerer.body_lies': 'lies at ({x},{y},z{z})',
   'ui.look.lingerer.body_walks': 'up and walking: a bone-caller has it',
   'ui.look.lingerer.body_lost': 'lost: only a slab will do',
