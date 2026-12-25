@@ -205,6 +205,20 @@ Measured with the hoard drake and the iron boar, 24 visits a case (`test/perf/t1
 
 Skill and steel tell against both. The drake is easier to send home than to kill, for it flies off hurt; three alone cannot turn it, and mostly die.
 
+Measured with the other five, 24 visits a case (`test/perf/t1572_beasts.test.ts`). Let be, behind a shut door and behind an open one alike: nobody hurt, no door broken. The roc has its four animals on the fourth day behind a shut door (behind an open one it takes three and stays its days), old root its twenty logs on the second; the rime wyrm, the dawn troll and the black hound leave on their last day. The hound's dwarf, named three days ahead and kept behind a door, lived in all 24 visits with the door locked and in all 24 with it only shut; in a hall with no door at all the hound killed that one dwarf in all 24, and nobody else. Sent to kill them, with a kill order, dwarves dead a visit and the most in one:
+
+| Squad | Roc | Old root | Rime wyrm | Dawn troll | Black hound |
+|---|---|---|---|---|---|
+| five in copper, level 2, three marksdwarves and a runecaster | 2.3, 3 | 1.9, 3 | 1.9, 4 | 2.4, 4 | 2.3, 4 |
+| three in iron, level 2 | 2.8, 4 | 2.8, 3 | 2.5, 3 | 2.2, 3 | 2.3, 3 |
+| five in iron, level 2 | 2.2, 3 | 2.6, 5 | 2.0, 4 | 2.0, 4 | 2.0, 3 |
+| the same, with what the beast cannot bear | | 2.0, 5 (fire) | 1.1, 2 (fire) | 1.0, 2 (sent out two hours after midnight) | |
+| five in iron, level 8, two marksdwarves | 1.2, 2 | 1.1, 3 | 1.0, 2 | 1.2, 2 | 1.2, 3 |
+| five in steel, level 10 | 0.7, 2 | 0.6, 2 | 0.4, 2 | 0.8, 1 | 0.3, 1 |
+| steel, with marksdwarves and a runecaster | 0.5, 2 | 0.5, 2 | 0.5, 2 | 0.8, 2 | 0.5, 2 |
+
+Five in iron at level 2 drive off the roc and the rime wyrm every time and kill neither; with fire they kill the wyrm every time. The dawn troll was stone at sunrise in every fight with iron or copper but one; only steel kills it in the dark (17 and 20 of 24). Three in iron turn the roc, the wyrm and the hound in about half their visits and mostly die.
+
 ### Arrival and warning
 
 - Parties arrive at the map edge nearest the civ (the site's `civEdges[civ]`: `nearestEdgeTo`, or the nearest land edge when the sea lies along it, 02 § Local map specification), at a walkable outdoor tile at least `ARRIVAL_SPREAD` apart per member, spawned over `ARRIVAL_TICKS` so they trickle in (a bone-caller last, at its end, and not counted in the others' pace). Every civilization's edge is land, and on a map with the sea (water over more than half of the surface of some edge, 03 stage 2c) a tile under water never counts, so parties, caravans (20) and migrants (21) all come in on dry ground, never where the sea reaches round the corner of their edge. A member still to come when its party has ended does not come: a party whose first members leave or fall before the rest arrive (an ambush spotted on arrival and sent home, its members still standing at the edge where they came in) ends on its last member on the map, as any party does, and the rest of it never sets out.

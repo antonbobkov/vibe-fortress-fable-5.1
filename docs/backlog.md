@@ -13,7 +13,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 |---|---|---|---|---|
 | T-1564 | [More monsters: habits, great beasts as rare visits, goblins, the quiet hall](work/T-1564-more-monsters.md) | owner 2026-12-24, [more monsters](../reports/designs/2026-12-24-more-monsters-detailed.html) | — | open |
 | T-1570 | [The bestiary, the region panel and the beast lines of the Threats panel](work/T-1570-bestiary-and-panels.md) | owner 2026-12-24, [more monsters](../reports/designs/2026-12-24-more-monsters-detailed.html) | T-1567, T-1568, T-1569 | open |
-| T-1572 | [Five more great beasts: rime wyrm, roc, dawn troll, black hound, old root](work/T-1572-five-more-beasts.md) | owner 2026-12-24, [more monsters](../reports/designs/2026-12-24-more-monsters-detailed.html) | T-1571 | open |
 | T-1574 | [Measure the new animals and the visits](work/T-1574-monster-measurements.md) | owner 2026-12-24, [more monsters](../reports/designs/2026-12-24-more-monsters-detailed.html) | T-1568, T-1571 | open |
 | T-1576 | [The Hearth alert shuts the doors and does not say that the hall is still open elsewhere](work/T-1576-alarm-does-not-say-the-hall-is-open.md) | [play-test 37](../reports/audits/2026-12-24-playtest-37.md) | — | open |
 | T-1577 | [A caravan whose depot was broken can never trade at the one built in its place](work/T-1577-rebuilt-depot-refuses-the-caravan.md) | [play-test 37](../reports/audits/2026-12-24-playtest-37.md) | — | open |
