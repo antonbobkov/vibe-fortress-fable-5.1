@@ -553,6 +553,8 @@ export interface Party {
   morale?: number;
   /** 18 § Party AI, Heard of the gateway (T-1562): somebody else goes ahead of its captains; absent: no. */
   wary?: true;
+  /** 18 § Morale: the hall's traps that have shaken a wary party, once each; absent: none. */
+  trapsMet?: EntityId[];
   /** The loss of the last captain has been taken from morale (once); absent: not yet. */
   captainLost?: boolean;
   /** Animal loot has no Position while held; this records its individual carrier. */
