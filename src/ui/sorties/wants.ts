@@ -1,7 +1,7 @@
 /**
- * What the hall lacks and a far place may hold (27 § Player-facing behavior; `ui-screens/panels.md` §
- * Our raids): what its open ideas are short of (10 § Inspiration), then what its site lacks (02 § What a
- * site has and lacks) and it has none of. A place is judged by what the hall has been told of it alone.
+ * What the hall lacks and a far place may hold (27 § What the hall lacks; `ui-screens/panels.md` §
+ * Our raids): what its open ideas are short of (10 § Inspiration), then the rare goods it has none of, then
+ * what its site lacks (02 § What a site has and lacks). A place is judged by what the hall has been told of it alone.
  */
 
 import type { ReaderSet } from '@core/readers';
@@ -9,8 +9,9 @@ import type { Registry } from '@core/registry';
 import type { DwarvesReader } from '@systems/dwarves';
 import { goodCovers } from '@systems/embark/signatures';
 import type { ItemsReader } from '@systems/items';
-import type { HeldGood, PlaceView } from '@systems/sorties';
+import { goodAnswers, type PlaceView, type SortiesReader, type SortOfGood } from '@systems/sorties';
 import { makerName, needNoun, shortOf } from '../inspiration';
+import { rareWord } from '../place-lines';
 import type { Strings } from '../strings';
 
 export interface WantsContext {
@@ -26,14 +27,14 @@ export interface Want {
   readonly word: string;
   /** "for Tova's staff"; '' for what the site lacks. */
   readonly why: string;
-  covers(good: HeldGood): boolean;
+  covers(good: SortOfGood): boolean;
 }
 
 interface MaterialLike { readonly id: string; readonly name: string; readonly class: string; readonly tags?: readonly string[] }
 interface ItemLike { readonly id: string; readonly name: string; readonly tags?: readonly string[] }
 
-/** The most of the site's lacks a line names. */
-const SITE_WANTS = 4;
+/** The most a line names of what the hall has none of, besides what its open ideas want. */
+const LACKS_NAMED = 5;
 
 export function hallWants(ctx: WantsContext): readonly Want[] {
   const { readers, registry, strings } = ctx;
@@ -57,10 +58,13 @@ export function hallWants(ctx: WantsContext): readonly Want[] {
   }
   const stock = readers.has('13') ? readers.of<ItemsReader>('13') : null;
   const had = stock === null ? [] : Array.from(stock.availableByMaterial({}).keys(), (index) => materials.byIndex(index)).filter((m): m is MaterialLike => m !== undefined);
-  let named = 0;
+  // 27 § What the hall lacks: what the traders have ears for too.
+  const rare = readers.has('27') ? readers.of<SortiesReader>('27').lacks() : [];
+  for (const lack of rare.slice(0, LACKS_NAMED)) out.push({ word: rareWord(strings, registry, lack), why: '', covers: (good) => goodAnswers(lack, good, registry) });
+  let named = Math.min(rare.length, LACKS_NAMED);
   for (const lack of ctx.siteLacks?.() ?? []) {
     const isIt = (m: MaterialLike | undefined): boolean => m !== undefined && goodCovers(lack, m as never) > 0;
-    if (!materials.ids().some((id) => isIt(materials.byId(id))) || had.some(isIt) || named === SITE_WANTS) continue;
+    if (!materials.ids().some((id) => isIt(materials.byId(id))) || had.some(isIt) || rare.includes(lack) || named >= LACKS_NAMED) continue;
     named += 1;
     out.push({ word: strings.has(`ui.site.good.${lack}`) ? strings.get(`ui.site.good.${lack}`) : (materials.byId(lack)?.name ?? lack.replace(/_/g, ' ')).toLowerCase(), why: '', covers: (good) => isIt(materials.byId(good.material ?? '')) });
   }

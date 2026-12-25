@@ -33,6 +33,8 @@ export interface PlaceView {
   readonly scoutedDays?: number;
   /** Known: the dearest of its goods; scouted: all of them. */
   readonly goods?: readonly HeldGood[];
+  /** What the traders told of it for: one of `RARE_GOODS`. */
+  readonly said?: string;
 }
 
 export interface SortiesReader {
@@ -64,6 +66,8 @@ export interface SortiesReader {
   taleFight(sortieId: number): TaleFight | undefined;
   /** Where one who is off the map with a raid is, and until when; undefined for anybody else. */
   awayAt(id: EntityId): AwayView | undefined;
+  /** § What the hall lacks: `RARE_GOODS` ids, those its own rock does not bear first. */
+  lacks(): readonly string[];
   /** Where a dwarf or an animal of a raid that is on the map is called to (the muster, the map's edge, home from it), or -1: 10 and 08 walk it there. */
   marchTile(id: EntityId): TileIndex;
 }

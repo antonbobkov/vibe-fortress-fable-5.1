@@ -35,6 +35,8 @@ export interface HeardPlace {
   from: PlaceSource;
   /** The traders' people. */
   civ?: string;
+  /** The good the traders told of it for, which the hall had none of: one of `RARE_GOODS`. */
+  said?: string;
   /** When scouts, or a party that fought there, last looked it over. */
   scouted?: Tick;
   /** How often a party of the hall has gone there to fight; absent: never. */

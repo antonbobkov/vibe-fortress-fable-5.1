@@ -3966,5 +3966,37 @@
   {
     "table": "confirmations",
     "id": "c_sortie_artifact"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_another_valley"
+  },
+  {
+    "table": "thoughts",
+    "id": "went_for_it"
+  },
+  {
+    "table": "thoughts",
+    "id": "left_one_there"
+  },
+  {
+    "table": "thoughts",
+    "id": "counted_them_home"
+  },
+  {
+    "table": "thoughts",
+    "id": "one_short_at_the_gate"
+  },
+  {
+    "table": "thoughts",
+    "id": "cold_side_of_the_bed"
+  },
+  {
+    "table": "thoughts",
+    "id": "empty_chair"
+  },
+  {
+    "table": "thoughts",
+    "id": "they_are_late"
   }
 ]
