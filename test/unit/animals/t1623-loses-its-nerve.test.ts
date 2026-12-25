@@ -92,6 +92,22 @@ describe('T-1623 at peril 0 an animal loses its nerve at the first blood', () =>
     expect(wild(other.w, other.a).nerveLost).toBeUndefined();
   });
 
+  it('its blows do a dwarf half their harm at peril 0, and a dog the whole of it', () => {
+    const { w, dwarf, a } = pack();
+    const dog = w.spawnTame('dog', w.index(34, 32, Z));
+    const animals = (x: TestWorld): AnimalsReader => x.readers.of<AnimalsReader>('08');
+    expect([animals(w).holdsBack(a, dwarf), animals(w).holdsBack(a, dog)]).toEqual([true, false]);
+    const other = pack(1);
+    expect(animals(other.w).holdsBack(other.a, other.dwarf)).toBe(false);
+    // The harm of the wolf's first blow that lands, played on by the game itself.
+    const bite = (x: ReturnType<typeof pack>): number => {
+      const hit = (): GameEvent | undefined => x.w.events('AttackResolved').find((e) => e['targetId'] === x.dwarf && e['outcome'] === 'hit');
+      x.w.until(() => hit() !== undefined, 600);
+      return Number(hit()!['amount']);
+    };
+    expect(bite(pack())).toBeLessThanOrEqual(Math.ceil(bite(pack(1)) / 2));
+  });
+
   it('Look and the log tell a wolf that lost its nerve from one driven off', () => {
     const { w, dwarf, a, b } = pack();
     strike(w, a, dwarf);

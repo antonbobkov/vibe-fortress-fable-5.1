@@ -10,8 +10,8 @@ import type { EntityId } from '@core/types';
 import { isDwarf, packOf, startFlee, type BrainHost } from './brain';
 import { isFlier } from './fliers';
 
-/** Whether a wild animal of the species may lose its nerve here: an animal of the surface, in a region of peril 0. A cavern's keep theirs. */
-function timorous(host: BrainHost, id: EntityId): boolean {
+/** Whether a wild animal may lose its nerve here: one of the surface, in a region of peril 0. A cavern's keep theirs. */
+export function timorous(host: BrainHost, id: EntityId): boolean {
   if (host.quietRegion !== true || host.entities.has(id, C.Summoned)) return false;
   return (host.facts.row(host.entities.get(id, C.Creature)?.species ?? 0)?.biomes ?? []).length > 0;
 }

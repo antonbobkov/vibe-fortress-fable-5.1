@@ -602,6 +602,8 @@ export interface MeleeOptions {
   surprised?: boolean;
   /** § The charge: this blow ends a charge, with the attack of the row at this place. */
   charge?: number;
+  /** 08 § Wild behavior, *Loses its nerve*: the share of its harm that the blow does; absent: all of it. */
+  harmPercent?: number;
 }
 
 /** 25 § Enchantments in combat, `melee_as`: hand to hand it is the named weapon, of its own metal and quality; any other weapon is itself. */
@@ -824,6 +826,7 @@ export function resolveMelee(
   if (charge !== undefined) raw *= charge.times;
   // 18 § Great beasts, The ground a beast keeps: one let be drives off, and holds back.
   if (isQuiet(entities.get(attackerId, C.Hostile))) raw *= BEAST_HOLDS_BACK_PERCENT / 100;
+  if (options?.harmPercent !== undefined) raw *= options.harmPercent / 100;
 
   // 25 § Enchantments in combat: `damage_percent`, and what the weapon has against the target's kind
   // (`vs_deep_percent`, a killer's `vs_kind_percent`), add to the blow before armor; `armor_percent`

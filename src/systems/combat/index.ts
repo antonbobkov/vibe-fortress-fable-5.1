@@ -63,7 +63,8 @@ import { getBarracksForSquad, stepTraining, wardenOf } from './training';
 import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, runeCovers, type CastHost } from '@systems/magic/cast';
 import { allyOn, allyOnLine, carelessThisTime, nearestClearTarget, type RayTo } from './clear-shot';
 import { CASTER_HOLD_DISTANCE } from '@systems/magic/constants';
-import { FLEE_TICKS, WAR_ANIMAL_RADIUS } from '@systems/animals/constants';
+import { FLEE_TICKS, QUIET_REGION_HARM_PERCENT, WAR_ANIMAL_RADIUS } from '@systems/animals/constants';
+import type { AnimalsReader } from '@systems/animals/reader';
 import { stepFled } from './fled';
 import { chargeOf, Charges } from './charge';
 
@@ -734,7 +735,10 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
         this.targets.unreachableSince.delete(id);
         if (ready) {
           this.targets.engagements.set(id, tick);
-          resolveMelee(ctx, id, target, this.targets.cooldownUntil, charging === 'strikes' && charge !== undefined ? { charge: charge.attack } : undefined);
+          resolveMelee(ctx, id, target, this.targets.cooldownUntil, {
+            ...(charging === 'strikes' && charge !== undefined ? { charge: charge.attack } : {}),
+            ...(entities.has(id, C.Wild) && this.initCtx?.readers.has('08') === true && this.initCtx.readers.of<AnimalsReader>('08').holdsBack(id, target) ? { harmPercent: QUIET_REGION_HARM_PERCENT } : {}),
+          });
         }
       } else if (
         isRanged &&

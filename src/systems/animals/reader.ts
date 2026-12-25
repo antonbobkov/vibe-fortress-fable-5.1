@@ -25,6 +25,8 @@ export interface AnimalsReader {
   assignedTo(id: EntityId): EntityId;
   /** Whether a wild animal is running from a fight hurt, its blood below the species' flee percent (§ Player-facing behavior). */
   drivenOff(id: EntityId): boolean;
+  /** Whether a wild animal's blow at the target does `QUIET_REGION_HARM_PERCENT` of its harm (§ Wild behavior, *Loses its nerve*). */
+  holdsBack(id: EntityId, target: EntityId): boolean;
   /** Whether the animal currently treats the fortress as a threat (16 reads it for hostility). */
   threatTo(id: EntityId): boolean;
   def(species: number | string): SpeciesRow | undefined;
