@@ -196,6 +196,8 @@ export const INSPIRE_PRIORITY = 3;
 /** `10` § The Thane's whim: the least rough stone tiles of a hearth hall the Thane wishes smoothed, and the most (*unmeasured*). */
 export const SMOOTH_HALL_MIN = 8;
 export const SMOOTH_HALL_MAX = 160;
+/** `10` § The Thane's whim: the least rough stone tiles of the Thane's own bedroom for the first winter to wish it smooth (*unmeasured*). */
+export const SMOOTH_ROOM_MIN = 4;
 /** `10` § The Thane's whim: the room score a hearth hall may lack of its next tier for the first winter to wish for it (*unmeasured*). */
 export const FIRST_WINTER_TIER_GAP = 40;
 /** `10` § The Thane's whim: days before winter's end that a wish not yet met is told again. */

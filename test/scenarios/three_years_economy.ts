@@ -1297,7 +1297,9 @@ export function keepWorkBelow(w: TestWorld, state: FortressState, day: number): 
     if (twin.state !== 'built') continue;
     // The twin stands: it takes the surface workshop's orders, in their order, and its worker.
     const old = move.old === undefined ? undefined : entities.get(move.old, C.Workshop);
-    const orders = old ? old.orders : move.orders;
+    const orders = old ? [...old.orders] : move.orders;
+    // A dead dwarf has one slab to come (14 § Burial, A name on a slab): the old workshop gives up its order before the new one takes it.
+    if (old && move.old !== undefined) for (let i = old.orders.length - 1; i >= 0; i -= 1) if (old.orders[i]?.memorialDwarfId !== undefined) command(w, { type: 'RemoveWorkOrder', workshopId: move.old, index: i });
     for (const o of orders) {
       const recipeId = recipes.byIndex(o.recipe)?.id;
       // T-582: a memorial slab's order for a dwarf since buried in a coffin names nobody it may.

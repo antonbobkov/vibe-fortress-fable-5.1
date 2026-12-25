@@ -3926,5 +3926,13 @@
   {
     "table": "thoughts",
     "id": "midwinter_poor"
+  },
+  {
+    "table": "jobTypes",
+    "id": "cut_name"
+  },
+  {
+    "table": "whims",
+    "id": "whim_smooth_room"
   }
 ]

@@ -36,6 +36,7 @@ import { carriedArtifacts } from '../raid-lines';
 import type { Surface } from '../surface';
 import { label, type ListState } from '../widgets';
 import { accel, buildings, confirmThen, items, type PanelContext } from './context';
+import { nameSlab, slabNameRows, slabState } from './slab';
 import { dwarvesOf, nameOf } from './units';
 
 /** The door and hatch modes in the order the panel lists them (14 § Doors and hatches). */
@@ -183,8 +184,8 @@ interface Trigger {
 export class BuildingPanel {
   /** The building the panel shows. */
   id: EntityId = 0;
-  /** `link`: choosing a link target; `owner`: choosing an owner. */
-  mode: 'main' | 'link' | 'owner' = 'main';
+  /** `link`: choosing a link target; `owner`: choosing an owner; `name`: choosing whose name is cut in a slab. */
+  mode: 'main' | 'link' | 'owner' | 'name' = 'main';
   readonly list: ListState = { selected: 0, scroll: 0 };
   /** The cursor of the target and owner choosers. */
   readonly pick: ListState = { selected: 0, scroll: 0 };
@@ -203,7 +204,7 @@ export class BuildingPanel {
   }
 
   get choosing(): boolean {
-    return this.mode === 'owner';
+    return this.mode === 'owner' || this.mode === 'name';
   }
 
   /** `Esc`: leave a chooser. Returns whether one was open. */
@@ -675,6 +676,14 @@ export class BuildingPanel {
     if (this.mode === 'owner') {
       return ownerPickLines(ctx, name, this.owner(ctx), (id) => void this.assign(ctx, id));
     }
+    if (this.mode === 'name') {
+      const rows = slabNameRows(ctx);
+      if (rows.length > 0 && slabState(ctx, view.itemId, true).action === 'name') {
+        return [{ id: 'title', text: s.get('ui.slab.prompt'), tone: 'value' }, ...rows.map((row): BuildingLine => ({ id: `name:${row.dwarfId}`, text: row.text, help: s.get('ui.building.owner_help'),
+          run: () => { this.mode = 'main'; nameSlab(ctx, view.itemId, row.dwarfId); } }))];
+      }
+      this.mode = 'main';
+    }
     const tags = this.tags(ctx);
     const material = ctx.registry.table<{ id: string; name: string }>('materials').byIndex(view.material)?.name ?? '';
     const doomed = view.settings['deconstruct'] === true;
@@ -796,6 +805,7 @@ export class BuildingPanel {
     if (tags.includes('coffin') || tags.includes('memorial')) {
       const said = epitaphAt(ctx.readers, ctx.registry, s, this.id);
       if (said !== '') out.push({ id: 'epitaph', text: said });
+      else if (tags.includes('memorial')) out.push(...this.slabLines(ctx, view.itemId, key));
     }
     // 14 § Special buildings: a built statue of glowstone is a lamp, and says what it lights.
     if (isLamp(view.typeId, ctx.registry.table<{ id: string }>('materials').byIndex(view.material)?.id)) out.push({ id: 'lamp', text: s.get('ui.building.lamp'), tone: 'good' });
@@ -805,6 +815,27 @@ export class BuildingPanel {
     out.push({ id: 'look', text: s.get('ui.building.look'), run: () => ctx.look(view.origin), help: s.get('ui.building.look_help') });
     if (takeApart !== undefined && !doomed) out.push({ id: 'take_apart', text: key('x', s.get('ui.building.take_apart')), key: 'x', run: () => takeApart(this.id), help: s.get('ui.building.take_apart_help') });
     return out;
+  }
+
+  /** 24 § Building panel: a slab that remembers nobody says whose name it bears, or that it has none, and `[w]` has one cut (14 § Burial, A name on a slab). */
+  private slabLines(ctx: PanelContext, itemId: EntityId, key: (letter: string, caption: string) => string): BuildingLine[] {
+    const s = ctx.strings;
+    const { text, alert, action } = slabState(ctx, itemId, true);
+    const out: BuildingLine[] = [{ id: 'slab', text, tone: alert ? 'alert' : 'text' }];
+    if (action !== null) out.push({ id: 'slab_name', key: 'w', text: key('w', s.get(`ui.slab.${action}_caption`)), help: s.get(`ui.slab.${action}_help`), run: () => this.startName(ctx, itemId) });
+    return out;
+  }
+
+  /** `[w]` on a slab: the one dead dwarf who can be named is named at once, several are asked for, and an order is withdrawn. */
+  private startName(ctx: PanelContext, itemId: EntityId): void {
+    const rows = slabNameRows(ctx);
+    if (slabState(ctx, itemId, true).action === 'withdraw') nameSlab(ctx, itemId, 0);
+    else if (rows.length === 1) nameSlab(ctx, itemId, rows[0]?.dwarfId ?? 0);
+    else if (rows.length > 1) {
+      this.mode = 'name';
+      this.pick.selected = 0;
+      this.pick.scroll = 0;
+    }
   }
 
   /** What a wreck gives back when it is taken apart (14 § Wrecks): "stone block ×1, log ×1", or "nothing". */

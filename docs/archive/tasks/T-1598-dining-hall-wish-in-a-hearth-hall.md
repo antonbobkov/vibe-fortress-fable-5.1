@@ -1,6 +1,8 @@
 # T-1598 — "A fine table and chair in the dining hall" cannot be met where the hall dines
 
-**Source:** [play-test 39](../../reports/audits/2026-12-24-playtest-39.md), finding 3 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-24.
+
+**Source:** [play-test 39](../../../reports/audits/2026-12-24-playtest-39.md), finding 3 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -29,3 +31,10 @@ In the second hall it was the wish of the first winter, in a hall with ten logs 
 ## Done when
 
 A fine table and chair by the hearth meet the wish, and a test holds it.
+
+## What was done
+
+- A table, a chair and a lantern in the hearth hall, zoned or only the hearth's square, count as in the dining hall.
+- The line says which of the pair is in place, names a piece that stands where it does not count, and names the fine piece in stock ("a fine yew table"). The workshop and the skill are named only while a piece is still to be made. The build list names the best piece of the material chosen.
+- In the first winter, with none of its rows possible, the Thane wishes for a smooth bedroom (`whim_smooth_room`, `winter` `last`): it takes no goods and no luck. With no such bedroom there is no wish.
+- `A10-feast-offer` and `A15-spring2` meet the wish with the table where it stands; `B04-offer` draws the smooth bedroom, 15 rough tiles.

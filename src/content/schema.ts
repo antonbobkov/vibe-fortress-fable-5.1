@@ -1261,7 +1261,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     zone: opt(ref('zoneTypes')),
     thane: opt(bool),
     count: int,
-    winter: opt(enumOf(['first', 'only'])),
+    winter: opt(enumOf(['first', 'only', 'last'])),
     text: nonEmptyStr,
   }),
 

@@ -8,7 +8,7 @@ import type { HeadlessGame } from '@app/headless';
 import { TileFlag, TileKind } from '@core/map3d';
 import { stageLength } from '@systems/plants/growth';
 import type { PlantRow } from '@systems/plants';
-import type { BuildingsReader } from '@systems/buildings';
+import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import type { JobsReader } from '@systems/jobs';
 import { STANDING_ORDERS } from '@systems/jobs/constants';
 import { TICKS_PER_DAY } from '@core/constants';
@@ -40,6 +40,9 @@ function completeTargets(w: TestWorld): void {
   w.game.world.services.items!.setOccupant!(cage, boar);
   w.game.world.emit({ type: 'CreatureCaged', creatureId: boar, cageItemId: cage });
   w.game.world.services.items!.setName!(w.spawnItem('skull', 'skull_bone', w.index(64, 70, Z)), 'Hrolf Notchbrow');
+  // A blank memorial slab in stock and a dead dwarf whose body is lost, for NameSlab.
+  w.spawnItem('memorial_slab', 'granite', w.index(70, 72, Z));
+  (w.game.world.scheduler.byId('14') as BuildingsSystem).burial.dead.set(999_999, { id: 999_999, name: 'Gloin Runepick', corpseId: 0, buried: false });
   // An open barrow whose one good lies outside its chamber, for ReturnGraveGood.
   const good = w.spawnItem('ring', 'gold', w.index(66, 70, Z));
   entities.add(good, C.Item, { ...entities.get(good, C.Item)!, graveOf: 0 });
@@ -76,6 +79,7 @@ const previouslyUnaccepted = [
   'ReleaseCage',
   'AssignCoffin',
   'BuryRemains',
+  'NameSlab',
   'ReturnGraveGood',
   'SetTrapMode',
   'ReleaseHeld',
@@ -197,6 +201,8 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
       return { type, coffinId: b.byType('coffin')[0], dwarfId: dwarf };
     case 'BuryRemains':
       return { type, itemId: e.with(C.Item).find((id) => b.isRemains(id)) };
+    case 'NameSlab':
+      return { type, itemId: e.with(C.Item).find((id) => e.get(id, C.Item)?.type === game.registry.table('items').index('memorial_slab')), dwarfId: 999_999 };
     case 'ReturnGraveGood':
       return { type, itemId: e.with(C.Item).find((id) => e.get(id, C.Item)?.graveOf !== undefined) };
     case 'AnswerMidwinter':
@@ -270,6 +276,7 @@ const FIELDS: Record<string, string[]> = {
     'trigger',
     'cageBuildingId',
     'coffinId',
+    'itemId',
   ],
   '16': [
     'name',
@@ -359,6 +366,7 @@ const OWN: Record<string, string[]> = {
   ReleaseCage: ['cageBuildingId'],
   AssignCoffin: ['coffinId', 'dwarfId'],
   BuryRemains: ['itemId', 'cancel'],
+  NameSlab: ['itemId', 'dwarfId'],
   ReturnGraveGood: ['itemId', 'cancel'],
   ReleaseHeld: ['buildingId'],
   SetRackDrying: ['buildingId', 'rows'],
