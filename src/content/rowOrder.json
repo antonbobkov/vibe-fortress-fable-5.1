@@ -3958,5 +3958,9 @@
   {
     "table": "hints",
     "id": "hint_ore"
+  },
+  {
+    "table": "hints",
+    "id": "hint_anvil"
   }
 ]

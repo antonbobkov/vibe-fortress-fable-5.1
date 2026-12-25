@@ -998,3 +998,4 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | put_to_rest |
 | hints | hint_stone |
 | hints | hint_ore |
+| hints | hint_anvil |

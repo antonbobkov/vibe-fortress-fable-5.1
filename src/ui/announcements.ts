@@ -52,6 +52,7 @@ import { BEAST_PURPOSE, beastGoneText, beastName, beastTookText } from './beast-
 import { bringing, calmTail, civAdjective, civWords, faceWords, beastTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { wreckSaid } from './wreck-lines';
 import { openHallSaid, type HallSays } from './open-hall';
+import { canBuildText } from './workshop-cost';
 import { wealthFell } from './wealth-mark';
 import { feastTile, wonderKey } from './great-moments';
 import { inDoorway, infectionCare, orderWaitingFor, pileFull, rotPiles } from './small-lines';
@@ -566,6 +567,7 @@ export class AnnouncementLog {
           ? this.registry.table<{ id: string; name: string; at: string; recipes?: readonly string[] }>('studies').byId(String(e['studyId'])) : undefined;
         const recipes = this.registry.table<NamedRow>('recipes');
         out['workshop'] = typeName(e['workshopType']);
+        out['can'] = canBuildText({ readers, registry: this.registry, strings: this.strings }, String(e['workshopType'] ?? ''));
         // A study this content does not hold (an old save's, a test's) still reads as a sentence.
         out['host'] = typeName(study?.at) || 'workshop';
         out['study'] = study?.name ?? String(e['studyId'] ?? '').replace(/_/g, ' ');

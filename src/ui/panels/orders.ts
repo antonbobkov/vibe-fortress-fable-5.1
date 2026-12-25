@@ -29,6 +29,7 @@ import {
 } from '../constants';
 import { inputStep } from '../input-step';
 import { jobLabor, jobWait } from '../job-wait';
+import { buildCostText, onlyTraded, tradedText } from '../workshop-cost';
 import { alternativesName, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, lackItemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
@@ -873,7 +874,7 @@ export class OrdersPanel {
     if (after !== null) { ctx.notice?.(s.get('ui.study.after', { study: after.name })); return null; }
     const cmd: Command = { type: 'AddWorkOrder', workshopId: p.workshopId, order: { studyId: study.id, priority: PRIORITY_DEFAULT } };
     ctx.submit(cmd);
-    ctx.notice?.(s.get('ui.study.ordered', { study: studyName(ctx, study), where: this.whereName(ctx, p.workshopId, recipe) }));
+    ctx.notice?.(studyOrdered(ctx, study, this.whereName(ctx, p.workshopId, recipe)));
     const back = p.fromWorkshop && ctx.readers.entities.has(p.workshopId, C.Workshop);
     this.added = { workshopId: p.workshopId, recipeId: recipe.id };
     this.selectAdded = !back;
@@ -1330,7 +1331,7 @@ export class OrdersPanel {
     const cmd: Command = { type: 'AddWorkOrder', workshopId: id, order: { studyId: study.row.id, priority: PRIORITY_DEFAULT } };
     ctx.submit(cmd);
     this.added = { workshopId: id, recipeId: study.trial.id };
-    ctx.notice?.(s.get('ui.study.ordered', { study: studyName(ctx, study.row), where: buildingName(ctx, id) }));
+    ctx.notice?.(studyOrdered(ctx, study.row, buildingName(ctx, id)));
     return cmd;
   }
 
@@ -1945,7 +1946,11 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
     if (study !== undefined && selected.kind === 'live') {
       // A study's order (12 § Studies): its points and its trial, then its priority, removal and place.
       const order = selected.entry.order;
-      label(s, col, row + 2, strings.get('ui.orders.study_line', { stuff: trialText(ctx.registry, strings, study.trial) }), { fg: t.dim, width, keys: false });
+      // T-1662: a workshop's study goes on to say what the workshop itself takes, where the panel has the rows for it.
+      const built = study.workshop === undefined ? '' : ` ${buildCostText(ctx, study.workshop)}`;
+      const about = wrapText(`${strings.get('ui.orders.study_line', { stuff: trialText(ctx.registry, strings, study.trial) })}${built}`, width, Math.max(1, end - row - 5));
+      about.forEach((line, k) => label(s, col, row + 2 + k, line, { fg: t.dim, width, keys: false }));
+      row += about.length - 1;
       actionRow(s, col, row + 3, width, [{ text: strings.get('ui.orders.priority', { n: order.priority }), run: () => panel.nextPriority(ctx) }]);
       actionRow(s, col, row + 5, width, [
         { text: strings.get('ui.orders.actions.remove'), run: () => panel.remove(ctx) },
@@ -2236,7 +2241,7 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
 }
 
 /** A study's rows under the chosen one's explanation: at most this many. */
-const WORKSHOP_STUDY_EXPLAIN = 4;
+const WORKSHOP_STUDY_EXPLAIN = 7;
 /** Rows a fortress that studies adds under the recipe list: the explanation and the row of `[t]`. */
 const WORKSHOP_STUDY_ROWS = WORKSHOP_STUDY_EXPLAIN + 1;
 
@@ -2309,7 +2314,15 @@ export function studyExplain(ctx: PanelContext, study: WorkshopStudy): string {
   const where = study.view.orderedAt === null ? '' : ` ${s.get('ui.study.ordered_at', {
     workshop: study.view.orderedAt === 0 ? s.get('ui.orders.group.global') : buildingName(ctx, study.view.orderedAt), points: study.view.points, size: study.view.size })}`;
   const after = study.after === null ? '' : ` ${s.get('ui.study.after', { study: study.after.name })}`;
-  return `${opens} ${cost}${after}${where}`;
+  const built = study.row.workshop === undefined ? '' : ` ${buildCostText(ctx, study.row.workshop)}`;
+  return `${opens} ${cost}${built}${after}${where}`;
+}
+
+/** The status row as a study is ordered; for a workshop that wants what only a caravan brings, that too (T-1662). */
+export function studyOrdered(ctx: PanelContext, row: StudyRow, where: string): string {
+  const said = ctx.strings.get('ui.study.ordered', { study: studyName(ctx, row), where });
+  const only = row.workshop === undefined ? null : onlyTraded(ctx, row.workshop);
+  return only === null ? said : `${said} ${ctx.strings.get('ui.study.wants', { item: withArticle(ctx.strings, alternativesName(ctx.registry, only.match, 1, ctx.strings)) })} ${tradedText(ctx, only)}`;
 }
 
 /** The labor of a study's first craft, lower case ("crafts"). */
