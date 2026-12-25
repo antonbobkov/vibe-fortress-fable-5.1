@@ -25,7 +25,7 @@ From reading `combat/squads.ts` and `combat/index.ts`, not from any run:
 `test/perf/hold_or_pursue_arena.test.ts`, over T-842's army arena: a yard with a gatehouse, its gate locked, the squads stationed at the mouth outside it, ten iron bars before it, and the raid that renown 60 draws (22 raiders at peril 2, 27 at peril 4). Each seed is played on both orders against the same raid, 60 seeds a case. Differences are paired by seed, with a 95% interval.
 
 - Seeds 0 to 59, before the mend, both orders: runs 51763886893, 51763889705, 51763892666, 51763895386. The mend was made on these.
-- Seeds 1000 to 1059, fresh: with the mend, both orders, runs 51765081381, 51765084215, 51765087120, 51765090320; hold without it (branch `t-hold-or-pursue-base`), runs 51765858559, 51765861260.
+- Seeds 1000 to 1059, fresh: with the mend, both orders, runs 51765081381, 51765084215, 51765087120, 51765090320; hold without it (commit e60460ce9), runs 51765858559, 51765861260.
 
 The dead are counted a day after the raid has gone, with no medic. "Left" are the raiders who left the map alive, driven off or with loot. "Time" is in ticks from the raid's arrival until it turns for home.
 
