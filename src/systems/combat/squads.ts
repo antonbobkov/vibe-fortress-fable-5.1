@@ -14,8 +14,8 @@ import type { Alert, EntityId, TileIndex } from '@core/types';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { PathingReader } from '@core/readers';
 import { PERCEPTION_RADIUS, STAND_BY_TILES } from './constants';
+import { breachAt } from './breach';
 import { stepCloseUp, strikeWhoIsBeside } from './close-up';
-import { entersGap } from './gaps';
 import { shotAtSquads, stepCover, type Posted } from './cover';
 import { isCreatureHostile, isGuest } from './factions';
 import { gathersFor, nearPrey, stepMuster } from './muster';
@@ -431,7 +431,7 @@ export function renameSquad(entities: EntityStore, cmd: Command): CommandResult 
 /**
  * 16 § Squads: the posts around a station: the point, then outward on its level through tiles a walker can
  * stand on, nearest first and ties by index, without passing through a door, nor, for a squad on
- * `hold`, into a gap one tile wide. As many as `count`, if there are.
+ * `hold`, through a door that was broken in. As many as `count`, if there are.
  */
 function stationPosts(ctx: PostContext, point: TileIndex, count: number, holds: boolean): TileIndex[] {
   const map = ctx.world.map;
@@ -446,7 +446,7 @@ function stationPosts(ctx: PostContext, point: TileIndex, count: number, holds: 
       for (const n of map.neighbors8(t)) {
         if (seen.has(n)) continue;
         seen.add(n);
-        if (isSolidBottomed(map.kindAt(n)) && pathing.passable(n, 'walker', { faction: 'fortress' }) && !doorAt(n) && !(holds && entersGap(ctx, t, n))) next.push(n);
+        if (isSolidBottomed(map.kindAt(n)) && pathing.passable(n, 'walker', { faction: 'fortress' }) && !doorAt(n) && !(holds && breachAt(ctx, n))) next.push(n);
       }
     }
     next.sort((a, b) => a - b);

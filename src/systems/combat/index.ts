@@ -123,6 +123,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     'ZoneChanged',
     'AttackResolved',
     'ArtifactGained',
+    'DoorBroken',
   ];
 
   private releaseDestroyObserver: (() => void) | null = null;
@@ -154,6 +155,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
    * out of danger hand it in. Saved, omitted when none.
    */
   private readonly kitOwed = new Set<EntityId>();
+  /** § Squads, a breach: the tiles of the doors broken in. Saved, omitted when none. */
+  private readonly brokenDoors = new Set<TileIndex>();
   /** § Melee resolution, The charge: the runs of the creatures that charge. */
   private readonly charges = new Charges();
   /** Event dispatch sees all items created by the previous tick before any ItemCreated handler. */
@@ -201,6 +204,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       },
       (id) => this.shotHeldFor(id),
       (hunterId, quarryId) => this.onHuntLine(hunterId, quarryId),
+      (tile) => this.brokenDoors.has(tile),
     );
 
     // Registrations
@@ -952,7 +956,15 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       return;
     }
 
+    if (event.type === 'DoorBroken') {
+      this.brokenDoors.add(event['tile'] as TileIndex);
+      return;
+    }
     if (event.type === 'HourPassed') {
+      if (this.brokenDoors.size > 0 && ctx.readers.has('14')) {
+        const buildings = ctx.readers.of<BuildingsReader>('14');
+        for (const tile of [...this.brokenDoors]) if (buildings.doorAt(tile)) this.brokenDoors.delete(tile);
+      }
       // § Equipment: those who owe a kit look again each hour; what they put down goes to the soldiers who lack it.
       if (this.kitOwed.size > 0 && this.leaveKit(ctx, [...this.kitOwed].sort((a, b) => a - b))) reequipAllSquads(ctx);
       // And a squad with a shooter that has nothing left to shoot looks for ammunition, and shares what it has (T-1597).
@@ -1091,6 +1103,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       ...(sessionEnds.length > 0 ? { sessionEnds } : {}),
       ...(this.reequipPhase !== 0 ? { reequipPhase: this.reequipPhase } : {}),
       ...(this.kitOwed.size > 0 ? { kitOwed: Array.from(this.kitOwed).sort((a, b) => a - b) } : {}),
+      ...(this.brokenDoors.size > 0 ? { brokenDoors: Array.from(this.brokenDoors).sort((a, b) => a - b) } : {}),
       ...(this.threatThrottles.size > 0 ? { threatThrottles: Array.from(this.threatThrottles).sort((a, b) => a[0] - b[0]) } : {}),
       ...(this.charges.runs.size > 0 ? { charges: this.charges.save() } : {}),
       alert: this.alertState,
@@ -1116,6 +1129,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     this.reequipPhase = state.reequipPhase ?? 0;
     this.kitOwed.clear();
     for (const id of state.kitOwed ?? []) this.kitOwed.add(id);
+    this.brokenDoors.clear();
+    for (const tile of state.brokenDoors ?? []) this.brokenDoors.add(tile);
     this.charges.load(state.charges);
     if (this.targetManager !== null) {
       this.targetManager.targets.clear();
