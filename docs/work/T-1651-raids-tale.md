@@ -48,3 +48,13 @@ Opening: 0.5 to 1.1 s on a busy machine, with the map already there and the firs
 
 - A list of all the tales, and the copy of the tales in the legend of a hall that is over.
 - Sounds of the fight.
+
+## Watched
+
+Three whole fights, played by a made clock through the real screen, as numbers for every frame and as pictures at the moments; not live at a desk.
+
+- **Won** (34 s): the road in is quick and the wake-up is seen from the door. The best moment is Asgeir, who falls when it is already quiet. The end drags a little: he walks out alone after the others.
+- **Turned back** (24 s): the one to watch twice. The wargs come after the bearers up the passage, and the medic at the ramp fights with them.
+- **Lost** (38 s): long, and rightly so. The last one stands alone at the chamber's door for ten seconds.
+- In all three the thickest of the fight is hard to read: the rules let fighters stand on one tile, and four of them there are a smear.
+- The tale's lead keeps each fall, death and last blow within two tiles or so of the middle, on the right level.
