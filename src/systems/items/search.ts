@@ -466,6 +466,9 @@ export class ItemSearch {
     if (filter.type !== undefined || filter.types !== undefined || filter.category !== undefined || filter.tag !== undefined
       || filter.edible !== undefined || filter.drinkable !== undefined || filter.emptyContainer !== undefined) {
       core.forEachOfTypes(this.candidateTypes(filter), count);
+    } else if (filter.itemId !== undefined) {
+      // One item asked for by its id (a haul's own load): no other can match.
+      count(filter.itemId);
     } else {
       for (const id of this.host.entities.with(C.Item)) count(id);
     }

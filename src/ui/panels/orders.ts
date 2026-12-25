@@ -36,7 +36,7 @@ import type { CardTone } from '../ui-marks';
 import { asWritten, captionButtons, label, list, numberField, separator, textField, type ListState } from '../widgets';
 import { shortDwarfName } from './military';
 import { buildingIcon, creatureIcon, drawIcon, itemIcon, matchIcon, type IconCell } from './building';
-import { accel, buildings, confirmThen, figure, type PanelContext } from './context';
+import { accel, buildings, confirmThen, figure, whileWorldStands, type PanelContext } from './context';
 import { SLAB_RECIPE, slabChoices, slabChoiceText } from './slab';
 import { dwarvesOf, nameOf } from './units';
 import { TITLE_IDS } from '../constants';
@@ -348,7 +348,7 @@ export class OrdersPanel {
   workshopsOfType(ctx: PanelContext, type: string): EntityId[] {
     const b = this.buildings(ctx);
     if (b === null) return [];
-    return (ctx.readers.entities.with(C.Workshop) as EntityId[]).filter((id) => b.get(id)?.typeId === type).sort((x, y) => x - y);
+    return whileWorldStands(ctx, `workshops|${type}`, () => (ctx.readers.entities.with(C.Workshop) as EntityId[]).filter((id) => b.get(id)?.typeId === type).sort((x, y) => x - y));
   }
 
   /**
@@ -395,7 +395,12 @@ export class OrdersPanel {
    * fortress that studies, then its studies under "To work out", and, while a filter is typed, the
    * recipes it matches that are not worked out yet, each naming the study that opens it (12 § Studies).
    */
-  pickerRows(ctx: PanelContext): PickerRow[] {
+  pickerRows(ctx: PanelContext): readonly PickerRow[] {
+    const p = this.picker;
+    return whileWorldStands(ctx, `picker rows|${p.fixed ? 1 : 0}|${p.workshopId}|${p.filter}|${this.recent.join()}`, () => this.pickerRowsNow(ctx));
+  }
+
+  private pickerRowsNow(ctx: PanelContext): PickerRow[] {
     const needle = this.picker.filter;
     const match = (r: RecipeRow): boolean => recipeFound(r.name, needle);
     // Within a filter's matches: what a built workshop can make now, then what lacks an input, then what has no workshop.
@@ -482,12 +487,17 @@ export class OrdersPanel {
     return best;
   }
 
+  /** Whether a workshop can run a recipe now, and what it waits for if not: a list asks it several times a row. */
+  private runs(ctx: PanelContext, reader: WorkshopsReader, recipe: RecipeRow, id: EntityId): { runnable: boolean; reason: string | null } {
+    return whileWorldStands(ctx, `runs|${recipe.id}|${id}`, () => reader.isRunnable(recipe.id, id));
+  }
+
   /** 0: a built workshop can make it now; 1: its workshop exists but lacks an input; 2: no such workshop is built. */
   rank(ctx: PanelContext, recipe: RecipeRow): number {
     // The order must not depend on the workshop chosen in the picker, or choosing one would move the recipe.
     const reader = this.reader(ctx);
     const where = this.picker.fixed ? [this.picker.workshopId] : this.workshopsOfType(ctx, recipe.workshop);
-    if (reader !== null && where.some((id) => reader.isRunnable(recipe.id, id).runnable)) return 0;
+    if (reader !== null && where.some((id) => this.runs(ctx, reader, recipe, id).runnable)) return 0;
     return where.length > 0 ? 1 : 2;
   }
 
@@ -508,18 +518,29 @@ export class OrdersPanel {
    * eats 49 a season)"; '' for any other recipe.
    */
   foodNote(ctx: PanelContext, recipe: RecipeRow): string {
+    return whileWorldStands(ctx, `food note|${recipe.id}`, () => this.foodNoteNow(ctx, recipe));
+  }
+
+  private foodNoteNow(ctx: PanelContext, recipe: RecipeRow): string {
     const reader = this.reader(ctx);
     const at = reader?.foodInputs(recipe.id)[0];
     const input = at === undefined ? undefined : recipe.inputs[at];
-    const need = foodNeed(ctx);
+    if (input === undefined) return '';
+    const [stock, need] = this.food(ctx);
     // A hall with no dwarves eats nothing: no note.
-    if (input === undefined || need === 0) return '';
-    return ctx.strings.get('ui.orders.pick.eats_food', { input: matchName(ctx.registry, input.match, 2, ctx.strings), food: foodInStock(ctx), need });
+    if (need === 0) return '';
+    return ctx.strings.get('ui.orders.pick.eats_food', { input: matchName(ctx.registry, input.match, 2, ctx.strings), food: stock, need });
+  }
+
+  /** The food in stock and a season's eating (24 § Alerts' counts), read once however many recipes ask. */
+  private food(ctx: PanelContext): readonly [stock: number, need: number] {
+    return whileWorldStands(ctx, 'food', () => [foodInStock(ctx), foodNeed(ctx)] as const);
   }
 
   /** Whether the fortress has less than a season's eating (24 § Alerts' count): the picker's food note is then in the alert colour. */
   foodShort(ctx: PanelContext): boolean {
-    return foodInStock(ctx) < foodNeed(ctx);
+    const [stock, need] = this.food(ctx);
+    return stock < need;
   }
 
   /** {@link pickerNote}'s wait: what keeps a recipe from running now. */
@@ -540,7 +561,7 @@ export class OrdersPanel {
     const reader = this.reader(ctx);
     if (rank === 0 || reader === null || this.makeable(ctx, recipe)) return '';
     const where = this.picker.fixed ? [this.picker.workshopId] : this.workshopsOfType(ctx, recipe.workshop);
-    return chainNote(ctx, recipe, reader.isRunnable(recipe.id, where[0] as EntityId).reason);
+    return chainNote(ctx, recipe, this.runs(ctx, reader, recipe, where[0] as EntityId).reason);
   }
 
   /**
@@ -587,7 +608,7 @@ export class OrdersPanel {
     const reader = this.reader(ctx);
     if (reader === null || this.studyAfter(ctx, recipe) !== null) return false;
     const where = this.picker.workshopId !== 0 ? [this.picker.workshopId] : this.workshopsOfType(ctx, recipe.workshop);
-    return where.some((id) => reader.isRunnable(recipe.id, id).runnable);
+    return where.some((id) => this.runs(ctx, reader, recipe, id).runnable);
   }
 
   /** Where the picked recipe's order can go: any workshop of its type (0), or one of them. */
