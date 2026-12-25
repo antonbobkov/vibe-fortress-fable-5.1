@@ -160,6 +160,7 @@ const KEY_CONTEXTS = [
   ['Profession templates', 'labor_templates'],
   ['Far places', 'far_map'],
   ['Sending a party', 'send_sortie'],
+  ['A tale', 'tale'],
   ['Trade session', 'trade_session'],
   ['Game menu', 'game_menu'],
   ['Confirmation', 'confirm'],

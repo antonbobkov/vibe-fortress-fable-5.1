@@ -46,7 +46,7 @@ export type { PlaceView, SortiesReader } from './reader';
 export { packed, unpacked, type PackedInput } from './record';
 export { carries, drinksFor, mealsFor, tripDays } from './rules';
 export type { CancelWhy, HeardPlace, Knowing, PlaceSource, Sortie, SortiesStateV1 } from './state';
-export { writeTale, type TaleFacts, type TaleLine } from './tale';
+export { takingWords, writeTale, type TaleFacts, type TaleLine } from './tale';
 export { placeHolds, placeKind, placeKinds, type HoldRow, type HoldWhat, type PlaceKindRow } from './tables';
 
 export interface SortiesOptions {

@@ -28,6 +28,7 @@ export type ScreenId =
   | 'labor_manager'
   | 'far_map'
   | 'send_sortie'
+  | 'tale'
   | 'confirm'
   | 'text_input'
   | 'playground';

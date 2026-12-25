@@ -16,6 +16,9 @@ import type { MapView, TilePoint } from '@render/map-view';
 import type { LogLine } from '../announcements';
 import type { Surface } from '../surface';
 
+/** A colour of the theme, by what it says. */
+export type Tone = 'text' | 'dim' | 'alert' | 'bad';
+
 /**
  * `asking`: the whole fight is being fought again, to see that it still comes out as it did; `changed`: it does not,
  * or cannot be fought at all: the rules of fighting are not what they were.
@@ -30,6 +33,8 @@ export interface TaleShow {
   /** The whole fight's end; null while it is asked. */
   readonly result: PocketResult | null;
   readonly people: readonly EntityId[];
+  /** Who held the place, by kind: how many there were and how many are on their feet. */
+  foes(): readonly { readonly species: string; readonly of: number; readonly up: number }[];
   /** The fight's own log so far, the oldest first. */
   readonly log: readonly LogLine[];
   /** Where one was last seen on the small map; null for one never there. */
@@ -44,8 +49,8 @@ export interface TaleShow {
 /** The map of a fight on the screen, in either display mode, with a camera of its own. */
 export interface TalePicture {
   readonly view: MapView;
-  /** Lay the map into `rect`: its cells, or in graphics mode the hole {@link paint} fills. */
-  lay(s: Surface, rect: Rect): void;
+  /** Lay the map into `rect`: its cells, `focus` lit, or in graphics mode the hole {@link paint} fills. */
+  lay(s: Surface, rect: Rect, focus: EntityId | null): void;
   /** Graphics mode: the pixels of the map. */
   paint(marks: readonly MapMark[]): void;
   /** Move the view a part of the way (`0` to `1`) to a point of the map, and onto its level. */

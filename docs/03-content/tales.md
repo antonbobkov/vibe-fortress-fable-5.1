@@ -217,7 +217,7 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `deeds.all` | {who} killed every one of them. |
 | `deeds.all` | All {n} were {who}'s work. |
 | `deeds.fell` | {who} had killed {n} of them first. |
-| `deeds.fell` | {N} of the {foes} went before {him}. |
+| `deeds.fell` | {N} of the {foes} fell to {who} first. |
 | `deeds.fell` | {N} of them were {who}'s work by then. |
 | `last.many` | The last {foe} fell to {who}. |
 | `last.many` | {who} killed the last of them. |

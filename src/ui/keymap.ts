@@ -26,7 +26,7 @@ export const KEY_CONTEXTS = [
   'designate_panel', 'build_panel', 'zones_panel', 'zone_inspector', 'units_panel', 'labors_panel', 'jobs_panel',
   'orders_panel', 'workshop_panel', 'building_panel', 'stocks_panel', 'depot_panel', 'military_panel', 'animals_panel',
   'civilizations_panel', 'population_panel', 'mood_panel', 'log_panel', 'look_panel', 'help_panel', 'debug_panel', 'sorties_panel',
-  'labor_manager', 'labor_templates', 'far_map', 'send_sortie', 'trade_session', 'game_menu', 'confirm', 'inspiration', 'midwinter',
+  'labor_manager', 'labor_templates', 'far_map', 'send_sortie', 'tale', 'trade_session', 'game_menu', 'confirm', 'inspiration', 'midwinter',
   'main_menu', 'world_gen', 'world_map', 'embark', 'load',
 ] as const;
 
@@ -187,6 +187,20 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'choose a line': 'select',
   'next or previous column': 'switch_column',
   'change the chosen line': 'toggle',
+  'the tale of the last raid': 'tale',
+  // The tale of a raid.
+  'stop, or go on; at the end, from the beginning': 'pause',
+  'half speed, as it was, twice, four times as fast': 'pace',
+  'as it is told: fast over the quiet, slow at the worst': 'pace_told',
+  'back to the moment before': 'moment_back',
+  'on by a step': 'step',
+  'the next moment': 'moment_next',
+  'follow one of them, or let the tale lead': 'follow',
+  'look at the one followed, or stop looking': 'look',
+  'the log of the fight, or who is there': 'tab',
+  'keep this tale, or let it go': 'keep',
+  'the tale of the raid before': 'tale_older',
+  'the tale of the raid after': 'tale_newer',
   'more or fewer': 'adjust',
   // U-06: the labor manager and the multi-select lists of the units and military panels.
   'move the labor cursor (Shift+↑↓: mark the rows passed)': 'cursor',

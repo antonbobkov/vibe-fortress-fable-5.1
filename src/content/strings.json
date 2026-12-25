@@ -386,7 +386,7 @@
   "tale.deeds.both.1": "{who} killed both of them.",
   "tale.deeds.both.2": "Both were {who}'s work.",
   "tale.deeds.fell.1": "{who} had killed {n} of them first.",
-  "tale.deeds.fell.2": "{N} of the {foes} went before {him}.",
+  "tale.deeds.fell.2": "{N} of the {foes} fell to {who} first.",
   "tale.deeds.fell.3": "{N} of them were {who}'s work by then.",
   "tale.deeds.many.1": "{who} killed {n} of them.",
   "tale.deeds.many.2": "{N} of the {foes} were {who}'s work.",

@@ -408,6 +408,9 @@ export class Pocket {
     return this.people.filter((id) => !this.homeward.has(id) && entities.alive(id) && entities.get(id, C.Body)?.conscious !== false);
   }
 
+  /** Who held the place as the party came in, in the record's order. */
+  get foes(): readonly EntityId[] { return this.holders; }
+
   /** The holders still up on the ground. */
   private standing(): EntityId[] {
     const { entities } = this.game.world;

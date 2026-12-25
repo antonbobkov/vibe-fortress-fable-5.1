@@ -90,6 +90,19 @@ export class TaleFightShow implements TaleShow {
     return this.seen.get(id) ?? null;
   }
 
+  foes(): readonly { readonly species: string; readonly of: number; readonly up: number }[] {
+    const { entities } = this.pocket.game.world;
+    const rows = new Map<string, { species: string; of: number; up: number }>();
+    this.pocket.foes.forEach((id, k) => {
+      const species = this.fight.input.holders[k]?.species ?? '';
+      const row = rows.get(species) ?? { species, of: 0, up: 0 };
+      row.of += 1;
+      if (entities.alive(id) && entities.has(id, C.Position) && entities.get(id, C.Body)?.conscious !== false) row.up += 1;
+      rows.set(species, row);
+    });
+    return [...rows.values()];
+  }
+
   play(ticks: number): void {
     for (let k = 0; k < ticks && !this.pocket.done; k += 1) {
       this.pocket.runTo(this.pocket.ticks + 1);

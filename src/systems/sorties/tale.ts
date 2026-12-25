@@ -203,6 +203,9 @@ class Party {
 }
 
 /** The road, and the place found empty: there was no fight, so there is little to tell. */
+/** What was taken, in the tale's words: "twelve hides", "brimstone". */
+export const takingWords = (registry: Registry, taking: PocketTaking): string => new Words(registry, { nth: 0, seed: '' }).good(taking);
+
 export function writeEmptyTale(facts: TaleFacts, registry: Registry): TaleLine[] {
   const w = new Words(registry, facts);
   return [
@@ -358,8 +361,7 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
       const ids = fates.filter((f) => f.end === 'left' && f.why === why).map((f) => f.id);
       if (ids.length > 0) tell(last, `left.${why}`, MUST, () => ({ list: names(ids) }));
     }
-    // Who holds the ground brings home all of his dead (27 § The count at the gate).
-    const brings = (id: EntityId): boolean => result.outcome === 'won' || result.bodies.includes(id);
+    const brings = (id: EntityId): boolean => result.bodies.includes(id);
     const dead = fates.filter((f) => f.end === 'dead').map((f) => f.id);
     const [brought, there] = [dead.filter(brings), dead.filter((id) => !brings(id))];
     if (brought.length > 0) tell(last, 'bodies', 65, () => ({ list: names(brought) }));

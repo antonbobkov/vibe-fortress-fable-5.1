@@ -4,10 +4,12 @@
  * painters are not touched; only the sprite atlas is shared, which is the same pictures.
  */
 
+import { C } from '@core/components';
 import { STATUS_ROWS } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
+import type { EntityId } from '@core/types';
 import type { CanvasFactory, Ctx2D } from '@platform/canvas';
 import type { GlyphMask } from '@render/atlas';
 import { GLYPH_MAP_HOLE, type Rect } from '@render/cellbuffer';
@@ -44,7 +46,8 @@ export class TaleMap implements TalePicture {
   /** The view's centre between tiles, while it glides in glyph mode. */
   private centre: { x: number; y: number } | null = null;
   private rect: Rect = { col: 0, row: 0, cols: 1, rows: 1 };
-  private zoom: number | 'auto' = 'auto';
+  /** Closer than the hall's map: the small map is a fifth of its width, and a fight is a few dwarves. */
+  private zoom: number | 'auto' = 2;
   private compositor: Compositor | null = null;
   private painter: IsoMapPainter | null = null;
   private iso: IsoMapView | null = null;
@@ -103,7 +106,7 @@ export class TaleMap implements TalePicture {
     this.compositor?.onEvents(events, Math.floor(Date.now() / FLUID_ANIM_MS));
   }
 
-  lay(s: Surface, rect: Rect): void {
+  lay(s: Surface, rect: Rect, focus: EntityId | null): void {
     this.rect = rect;
     if (this.graphics() !== null) {
       for (let row = rect.row; row < rect.row + rect.rows; row += 1) for (let col = rect.col; col < rect.col + rect.cols; col += 1) s.put(col, row, GLYPH_MAP_HOLE, s.theme.black, s.theme.black);
@@ -118,6 +121,10 @@ export class TaleMap implements TalePicture {
         s.put(rect.col + col, rect.row + row, cells.glyph[k] as number, cells.fg[k] as number, cells.bg[k] as number);
       }
     }
+    const p = focus === null ? undefined : this.options.readers().entities.get(focus, C.Position);
+    if (p === undefined || p.z !== this.cam.z) return;
+    const [col, row] = [p.x - this.cam.camX, p.y - this.cam.camY];
+    if (col >= 0 && col < rect.cols && row >= 0 && row < rect.rows) s.invert({ col: rect.col + col, row: rect.row + row, cols: 1, rows: 1 });
   }
 
   private state(): ViewState {

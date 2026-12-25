@@ -1245,6 +1245,11 @@
     "action": "call off the party that has not left yet"
   },
   {
+    "context": "sorties_panel",
+    "key": "t",
+    "action": "the tale of the last raid"
+  },
+  {
     "context": "labor_manager",
     "key": "arrows",
     "action": "move the labor cursor (Shift+↑↓: mark the rows passed)"
@@ -1403,6 +1408,81 @@
     "context": "send_sortie",
     "key": "Enter",
     "action": "send them"
+  },
+  {
+    "context": "tale",
+    "key": "Space",
+    "action": "stop, or go on; at the end, from the beginning"
+  },
+  {
+    "context": "tale",
+    "key": "1",
+    "action": "half speed, as it was, twice, four times as fast"
+  },
+  {
+    "context": "tale",
+    "key": "2",
+    "action": "half speed, as it was, twice, four times as fast"
+  },
+  {
+    "context": "tale",
+    "key": "3",
+    "action": "half speed, as it was, twice, four times as fast"
+  },
+  {
+    "context": "tale",
+    "key": "4",
+    "action": "half speed, as it was, twice, four times as fast"
+  },
+  {
+    "context": "tale",
+    "key": "t",
+    "action": "as it is told: fast over the quiet, slow at the worst"
+  },
+  {
+    "context": "tale",
+    "key": ",",
+    "action": "back to the moment before"
+  },
+  {
+    "context": "tale",
+    "key": ".",
+    "action": "on by a step"
+  },
+  {
+    "context": "tale",
+    "key": "m",
+    "action": "the next moment"
+  },
+  {
+    "context": "tale",
+    "key": "f",
+    "action": "follow one of them, or let the tale lead"
+  },
+  {
+    "context": "tale",
+    "key": "k",
+    "action": "look at the one followed, or stop looking"
+  },
+  {
+    "context": "tale",
+    "key": "Tab",
+    "action": "the log of the fight, or who is there"
+  },
+  {
+    "context": "tale",
+    "key": "p",
+    "action": "keep this tale, or let it go"
+  },
+  {
+    "context": "tale",
+    "key": "[",
+    "action": "the tale of the raid before"
+  },
+  {
+    "context": "tale",
+    "key": "]",
+    "action": "the tale of the raid after"
   },
   {
     "context": "trade_session",
