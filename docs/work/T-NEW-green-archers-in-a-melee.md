@@ -1,4 +1,4 @@
-# T-NEW — Archers of little skill kill more of our own than the enemy does indoors, and nothing says so
+# T-NEW — Archers of little skill shot about half of our own dead in a siege, and nothing says so
 
 **Source:** [play-test 43](../../reports/audits/2026-12-25-playtest-43.md), finding 1 · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** open
 
