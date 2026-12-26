@@ -330,6 +330,14 @@ export class BurialStore {
     return this.begun(itemId) ? 'begun' : 'ready';
   }
 
+  /** `buildings.bodyBurial(corpseId)`: how far the burial of a dwarf's body has come; `no_way`: no dwarf can walk to it. */
+  bodyBurial(corpseId: EntityId): RemainsOrder | 'no_way' {
+    if (this.assignments.has(corpseId)) return this.begun(corpseId) ? 'begun' : 'ready';
+    const { entities, map } = this.buildings.host;
+    const at = entities.get(corpseId, C.Position);
+    return at !== undefined && this.outOfReach(map.index(at.x, at.y, at.z)) ? 'no_way' : 'waiting';
+  }
+
   /** A dwarf has taken the bury job: it is no longer waiting for one, nor blocked. */
   private begun(itemId: EntityId): boolean {
     const state = this.jobs()?.byKey(buryKey(itemId))?.state;

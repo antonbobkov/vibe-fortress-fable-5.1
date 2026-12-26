@@ -230,7 +230,7 @@ interface Risen { fromSpecies: Idx<SpeciesDef>; diedTick: Tick /* when the body 
 interface LingerPlace { kind: 'work' | 'bed' | 'death'; tile: TileIndex; buildingId?: EntityId /* the workshop of a `work` place */ }
 interface Lingering { dwarfId: EntityId /* the dead dwarf (10 § The lingering); a Position only from sunset to sunrise */; corpseId: EntityId /* 0: it never had one */;
                       bodyLost?: 'blast' | 'fire' | 'eaten' | 'taken' | 'magma' /* what took the corpse; absent: nothing has, or it is not known */;
-                      traits: Idx<TraitDef>[]; profession: string; diedTick: Tick; cause: string /* the death, as CreatureDied gave it */;
+                      traits: Idx<TraitDef>[]; profession: string; title?: 'thane' | 'warden' | 'broker' | 'chief_medic'; diedTick: Tick; cause: string /* the death, as CreatureDied gave it */;
                       killerName?: string; killerSpecies?: Idx<SpeciesDef>;
                       places: LingerPlace[]; haunt: number /* index of places */; wish: string /* a row of the wishes table */; since: Tick;
                       wishDwarf?: EntityId; wishName?: string /* whom my_friend and my_grudge wait for */; wishSkill?: Idx<SkillDef> /* the craft of my_work */;

@@ -1116,6 +1116,8 @@ export interface Lingering {
   bodyLost?: BodyLost;
   traits: Idx<'TraitDef'>[];
   profession: string;
+  /** The title it held when it died. Absent: none. */
+  title?: 'thane' | 'warden' | 'broker' | 'chief_medic';
   diedTick: Tick;
   /** Its death as `CreatureDied` gave it. */
   cause: string;

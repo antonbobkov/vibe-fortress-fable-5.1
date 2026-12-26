@@ -556,7 +556,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
         return ctx.readers.has('11') && ctx.readers.of<JobsReader>('11').carrierOf(id) !== 0 ? CARRIED_ACTIVITY : UNCONSCIOUS_ACTIVITY;
       },
       (id) => (ctx.world.entities.get(id, C.Soldier)?.onDuty || this.threatTile(id) < 0 ? 0 : this.threatened.get(id)?.hostileId ?? 0),
-      { lingerers: () => this.lingerers.list(ctx), bodyState: (dwarfId) => this.lingerers.bodyState(ctx, dwarfId), nightWatch: () => this.lingerers.watch(ctx),
+      { lingerers: () => this.lingerers.list(ctx), bodyState: (dwarfId) => this.lingerers.bodyState(ctx, dwarfId), nightWatch: () => this.lingerers.watch(ctx), fallen: (corpseId) => this.lingerers.fallen(ctx, corpseId),
         inspirations: () => this.inspirations.views(), inspired: () => this.inspirations.marks(), restingMakers: () => this.inspirations.resting(), keptByInspirations: () => this.inspirations.kept(), inspiredJob: (benchId) => this.inspirations.jobAt(benchId),
         midwinter: () => this.midwinter.view(ctx.world.entities, ctx.registry, ctx.readers, this.reader(), ctx.world.calendar.tick), feastWord: (season, year) => this.midwinter.word(season, year),
         embers: () => this.embers.view(), drinkingWater: (from) => drinkingWater(ctx, from) },
@@ -893,7 +893,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     }
     if (event.type === 'CreatureDied') {
       const id = event['id'] as EntityId;
-      this.lingerers.died(event, ctx);
+      this.seedTitles();
+      this.lingerers.died(event, ctx, TITLES.find((title) => this.titles[title] === id));
       this.lingerers.creatureDied(event, ctx);
       if (ctx.world.entities.has(id, C.Worker)) {
         ctx.jobs.workerDied?.(id, typeof event['tile'] === 'number' ? event['tile'] : undefined);
@@ -904,7 +905,6 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
         if (this.threatened.get(dwarfId)?.hostileId === id) this.threatened.delete(dwarfId);
         if (this.gaveUp.get(dwarfId)?.hostileId === id) this.gaveUp.delete(dwarfId);
       }
-      this.seedTitles();
       // § Titles: a holder's death vacates each title it held, as a vacate does, with the event.
       for (const title of TITLES) {
         if (this.titles[title] !== id) continue;
