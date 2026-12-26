@@ -88,6 +88,7 @@ Every command, its fields, its owning system, its validation and the events its 
 | `AnswerMuster` | `sortieId, answer, without[]` | 27 | the raid exists (`not_found`); `answer` is `go` or `wait` (`bad_setting`); the player is asked (`precondition_failed`); for `go`, everybody missing is in `without` (`precondition_failed`) and enough have come (`too_few`) (27 § The muster) | — |
 | `CallInSortie` | `sortieId` | 27 | the raid exists (`not_found`); it waits in the hills, and there is an edge to step on at (`precondition_failed`) (27 § The road, *Calling them in*) | `SortieReturned` |
 | `AnswerTraveller` | `answer` | 21 | `answer` is `yes` or `no` (`bad_setting`); a traveller stands at the door or sits by the hearth (`no_traveller`) | `TravellerLetIn`, `TravellerLeft` |
+| `AnswerRaiders` | `partyId, answer` | 18 | `answer` is `yes` or `no` (`bad_setting`); the party's offer stands (`not_found`): made, somebody of it still shut in, no last rush begun, and no yes older than `SHUT_IN_TRUCE_TICKS` | — |
 
 App-level (not simulation commands, not logged): `Save`, `Load`, `RetireFortress`, `SetSpeed`, `SetSetting`, and the embark-session commands of 02 (`SetSkill`, `RerollDwarf`, `RenameDwarf`, `SetSupply`, `ApplyPreset`, `SetFortressName`, `ConfirmEmbark`, and testing mode's `SetEmbarkMode`, `AddDwarf`, `RemoveDwarf`, `SetSkillAll`, `AddItem`, `SetItemCount`), which run before the world exists.
 

@@ -3,6 +3,7 @@ import { speciesHas } from '@core/species-flags';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { resolveMelee, weightedPickPart } from '@systems/combat';
+import { underTruce } from '@systems/threats/shut-in';
 import { CAGE_MAX_SIZE, STONE_FALL_DAMAGE, TRAP_JAM_PERMILLE, TRAP_SKILL } from './constants';
 import type { TrapRecord } from './state';
 
@@ -14,6 +15,8 @@ export function trapTargets(ctx: TickContext, creatureId: EntityId, mode: TrapRe
   const creature = ctx.world.entities.get(creatureId, C.Creature);
   // What has no body springs nothing, a ruin's old trap neither.
   if (creature === undefined || creature.bodiless === true) return false;
+  // 18 § Party AI, Shut in: raiders let go by the hall's word have been told where the traps lie.
+  if (underTruce(ctx, ctx.world.entities.get(creatureId, C.Hostile))) return false;
   // 08 § Vermin: too small to spring one, a ruin's old trap too.
   if (speciesHas(ctx.registry, creature.species, 'vermin')) return false;
   // A ruin's old trap is no one's: it springs on every creature, the fortress's tame animals too.

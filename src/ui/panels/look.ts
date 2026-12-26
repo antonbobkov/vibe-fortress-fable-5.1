@@ -1573,14 +1573,14 @@ export function vialsLine(readers: ReaderSet, strings: Strings, id: EntityId): s
 
 /**
  * The creature's timed effects (25 § Effects): "Under: ward 5 (340 ticks), slowed 50% (120
- * ticks)." Null with none.
+ * ticks)." Null with none. What hunger does to raiders shut in is told as hunger (18 § Party AI, Shut in).
  */
 export function effectsLine(readers: ReaderSet, strings: Strings, id: EntityId): string | null {
   if (!has(readers, '25')) return null;
   const effects = readers.of<MagicReader>('25').effects(id);
   if (effects.length === 0) return null;
   const tick = readers.calendar.tick;
-  const parts = effects.map((e) => strings.get(`ui.look.effect.${e.kind}`, { value: e.value, ticks: e.until - tick }));
+  const parts = effects.map((e) => strings.get(`ui.look.effect.${e.kind}${e.kind === 'numb' && readers.entities.get(e.sourceId, C.Party) !== undefined ? '.hunger' : ''}`, { value: e.value, ticks: e.until - tick }));
   return strings.get('ui.look.effects', { list: parts.join(', ') });
 }
 

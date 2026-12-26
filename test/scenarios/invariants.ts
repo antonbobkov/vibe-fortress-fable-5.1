@@ -810,12 +810,14 @@ class Probe {
         }
         if (pt.state !== 'gone' && livingMembers.length === 0 && tick - rec.first > 400)
           this.hit(tick, 'party.active-with-no-living-member', cls, info, `p${id}`);
-        if (pt.state === 'retreat' && tick - pt.stateSince > 2 * TICKS_PER_DAY)
+        // 18 § Party AI, Shut in: whom the hall's works keep in has a clock of his own, eleven days at the most.
+        const shutIn = pt.shutIn === undefined ? 0 : 11 * TICKS_PER_DAY;
+        if (pt.state === 'retreat' && tick - pt.stateSince > 2 * TICKS_PER_DAY + shutIn)
           this.hit(tick, 'party.retreat-over-2d', cls, info, `p${id}`);
         if (pt.state === 'gone' && tick - rec.stateSince > 2 * TICKS_PER_DAY)
           this.hit(tick, 'party.gone-not-removed-2d', cls, info, `p${id}`);
         // 18 § Siege breakers, The loiter clock: breaker work holds a loiter's clock, and going home keeps what it held.
-        if (pt.state !== 'gone' && tick - rec.first > 10 * TICKS_PER_DAY + (pt.loiterHold?.ticks ?? 0))
+        if (pt.state !== 'gone' && tick - rec.first > 10 * TICKS_PER_DAY + (pt.loiterHold?.ticks ?? 0) + shutIn)
           this.hit(tick, 'party.active-over-10d', cls, info, `p${id}`);
         if (pt.state === 'approach' && tick - pt.stateSince > 3 * TICKS_PER_DAY)
           this.hit(tick, 'party.approach-over-3d', cls, info, `p${id}`);

@@ -258,6 +258,15 @@ function cameOver(plan: BreachPlan, ctx: TickContext): boolean {
   return (plan.ladder === 'down' || plan.ladder === 'broken' || plan.ladder === 'dropped') && (plan.over === true || (plan.pushes ?? 0) > 0) && ladderHolds(plan, ctx);
 }
 
+/** The region a member would come down in if it climbed back over the wall it came by, or 0 with no such way (§ Party AI, Shut in). */
+export function wayBackOver(m: EntityId, P: Party, pos: TileIndex, ctx: TickContext): number {
+  if (P.breach === undefined || !climbs(m, ctx)) return 0;
+  const label = (t: TileIndex | undefined): number => (t === undefined || t < 0 ? 0 : ctx.readers.pathing.labelOf(t, 'walker'));
+  const mine = label(pos);
+  const plan = laddersOf(P).find((p) => (p.ladder === 'up' || cameOver(p, ctx)) && label(p.landing) === mine && label(p.stands[0]) !== mine);
+  return label(plan?.stands[0]);
+}
+
 /**
  * 18 § Siege breakers, ladders: a raider and a raised ladder. A humanoid walker on the ladder's foot
  * side climbs it while its party's goal is shut away or its leader is over; going home or running, one
