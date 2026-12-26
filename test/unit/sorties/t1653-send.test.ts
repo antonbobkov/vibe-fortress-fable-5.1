@@ -170,6 +170,13 @@ describe('T-1653 the send screen', () => {
     expect(at(true)).toContain('Scouts would tell');
   });
 
+  it('T-1694: says what the middle try that brought anything is worth, and how many did', () => {
+    const goods = (good: string, count: number): TrialEnd => ({ ...trial('won'), takings: [{ what: 'item', good, count }] as unknown as TrialEnd['takings'] });
+    const said = (ends: readonly TrialEnd[]): string => open(hall(), false, { reckoner: reckoner(ends) }).draw().replace(/[\s│]+/g, ' ');
+    expect(said(Array.from({ length: 48 }, (_, k) => (k < 7 ? trial('won') : goods(k % 3 === 0 ? 'bone' : k % 3 === 1 ? 'brimstone' : 'horn', 40))))).toMatch(/About [\d,]+ ☼, in 41 of 48 tries\./);
+    expect(said(Array.from({ length: 48 }, () => trial('won')))).toContain('No try brought anything home.');
+  });
+
   it('asks once more when a third of the trials were lost, and once only', () => {
     const r = reckoner(Array.from({ length: 48 }, (_, k) => trial(k % 2 === 0 ? 'lost' : 'won')));
     const { screen, submit, confirm } = open(hall(), false, { reckoner: r });
