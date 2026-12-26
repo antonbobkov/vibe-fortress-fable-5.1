@@ -37,7 +37,13 @@ export interface ShutOut {
   readonly bleeds?: true;
 }
 
-interface Closing { readonly id: EntityId; readonly by: ClosedBy; readonly tiles: readonly TileIndex[] }
+export interface Closing {
+  readonly id: EntityId;
+  readonly by: ClosedBy;
+  readonly tiles: readonly TileIndex[];
+  /** Nothing stands there: the way itself was dug or taken away ({@link CutOffWatch} alone asks of these). */
+  readonly gone?: true;
+}
 
 /** The states a `BuildingStateChanged` gives of a building that closes, and what closed it. */
 const CLOSED_STATES: Readonly<Record<string, ClosedBy>> = { locked: 'lock', raised: 'bridge', closed: 'built' };
@@ -46,11 +52,18 @@ const ORDER: readonly ClosedBy[] = ['alert', 'lock', 'bridge', 'built'];
 
 export class ShutOutWatch {
   /** The dwarves already told of, until each has a way home again. */
-  private readonly told = new Set<EntityId>();
+  readonly told = new Set<EntityId>();
   /** Of those, the ones told of as wounded: once for each, until it has a way home again (T-1732). */
   private readonly bled = new Set<EntityId>();
   /** The dwarves an alert's locks shut out with none left at home: told unless 14 says it of the whole fortress first. */
   private held: { readonly found: ShutOut; readonly tick: number } | null = null;
+
+  /** Another fortress: nobody is told of yet. */
+  reset(): void {
+    this.told.clear();
+    this.bled.clear();
+    this.held = null;
+  }
 
   /** Those a batch of events shut outside, when some were who are not yet told of; null for none. */
   check(events: readonly GameEvent[], readers: ReaderSet): ShutOut | null {
@@ -162,7 +175,7 @@ function standNear(readers: ReaderSet, ids: readonly EntityId[]): boolean {
 }
 
 /** What an event closed, with the tiles a walker can no longer enter; null when it closed nothing. */
-function closingOf(event: Record<string, unknown>, type: string, readers: ReaderSet): Closing | null {
+export function closingOf(event: Record<string, unknown>, type: string, readers: ReaderSet): Closing | null {
   if (!readers.has('14')) return null;
   const buildings = readers.of<BuildingsReader>('14');
   const id = Number(event['id']);
@@ -179,7 +192,7 @@ function closingOf(event: Record<string, unknown>, type: string, readers: Reader
 }
 
 /** The labels of the regions that run to the open edge of the map. */
-function openLabels(readers: ReaderSet): Set<number> {
+export function openLabels(readers: ReaderSet): Set<number> {
   const { map, pathing } = readers;
   const out = new Set<number>();
   const look = (x: number, y: number): void => {
@@ -196,19 +209,21 @@ function openLabels(readers: ReaderSet): Set<number> {
   return out;
 }
 
-/**
- * The labels the closings parted from home's, each with the closings on the way: closed tiles that touch, and the
- * regions beside them, were one walk before (the two doors of an airlock locked in one batch join the outside to
- * the hall through the room between them). The way is the shortest in closings, so a wall elsewhere is not named.
- */
-function partedFrom(readers: ReaderSet, inside: ReadonlySet<number>, closings: readonly Closing[]): Map<number, readonly Closing[]> {
+/** What lies beside each closing: the walker regions, a tile of each, and the other closings its own tiles touch. */
+export function touching(readers: ReaderSet, closings: readonly Closing[]): Map<Closing, { labels: Set<number>; next: Set<Closing>; at: Map<number, TileIndex> }> {
   const { map, pathing } = readers;
   const at = new Map<TileIndex, Closing>();
   for (const closing of closings) for (const t of closing.tiles) at.set(t, closing);
-  const beside = new Map<Closing, { labels: Set<number>; next: Set<Closing> }>();
+  const beside = new Map<Closing, { labels: Set<number>; next: Set<Closing>; at: Map<number, TileIndex> }>();
   for (const [tile, closing] of at) {
-    const entry = beside.get(closing) ?? { labels: new Set<number>(), next: new Set<Closing>() };
+    const entry = beside.get(closing) ?? { labels: new Set<number>(), next: new Set<Closing>(), at: new Map<number, TileIndex>() };
     beside.set(closing, entry);
+    const meet = (n: TileIndex): void => {
+      const label = pathing.passable(n, 'walker') ? pathing.labelOf(n, 'walker') : 0;
+      if (label === 0) return;
+      entry.labels.add(label);
+      if (!entry.at.has(label)) entry.at.set(label, n);
+    };
     const { x, y, z } = map.unpack(tile);
     for (let dz = -1; dz <= 1; dz += 1) for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
       if ((dx === 0 && dy === 0 && dz === 0) || !map.inBounds(x + dx, y + dy, z + dz)) continue;
@@ -217,10 +232,24 @@ function partedFrom(readers: ReaderSet, inside: ReadonlySet<number>, closings: r
       if (dz === 0 && other !== undefined) { if (other !== closing) entry.next.add(other); continue; }
       // Up and down only by a stair or a ramp there.
       if (dz !== 0 && !climbs(map.kindAt(n))) continue;
-      const label = pathing.passable(n, 'walker') ? pathing.labelOf(n, 'walker') : 0;
-      if (label !== 0) entry.labels.add(label);
+      meet(n);
     }
+    if (closing.gone !== true) continue;
+    // What was dug away may leave the digger at the bottom of the hole.
+    let down = z;
+    while (down > 0 && map.kindAt(map.index(x, y, down)) === TileKind.Open) down -= 1;
+    if (down < z) meet(map.index(x, y, down));
   }
+  return beside;
+}
+
+/**
+ * The labels the closings parted from home's, each with the closings on the way: closed tiles that touch, and the
+ * regions beside them, were one walk before (the two doors of an airlock locked in one batch join the outside to
+ * the hall through the room between them). The way is the shortest in closings, so a wall elsewhere is not named.
+ */
+export function partedFrom(readers: ReaderSet, inside: ReadonlySet<number>, closings: readonly Closing[]): Map<number, readonly Closing[]> {
+  const beside = touching(readers, closings);
   const out = new Map<number, readonly Closing[]>();
   const reached = new Map<Closing, readonly Closing[]>();
   let front: { labels: Set<number>; closings: Set<Closing>; way: readonly Closing[] }[] = [{ labels: new Set(inside), closings: new Set(), way: [] }];
@@ -245,7 +274,7 @@ function climbs(kind: TileKind): boolean {
   return kind === TileKind.Ramp || kind === TileKind.StairsUp || kind === TileKind.StairsDown || kind === TileKind.StairsUpDown;
 }
 
-function labelOf(readers: ReaderSet, id: EntityId): number {
+export function labelOf(readers: ReaderSet, id: EntityId): number {
   const p = readers.entities.get(id, C.Position);
   return p === undefined ? 0 : readers.pathing.labelOf(readers.map.index(p.x, p.y, p.z), 'walker');
 }

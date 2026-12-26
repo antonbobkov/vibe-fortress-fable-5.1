@@ -5,6 +5,7 @@
  * `01-architecture/constants.md`; they live here verbatim, as `src/render/constants.ts` holds 23's
  * rows (docs/process/tooling.md § Where code constants live outside the systems).
  */
+import { TICKS_PER_DAY } from '@core/constants';
 import { ISO_ZOOM_LEVELS } from '@render/constants';
 import type { UserSettings } from './settings';
 
@@ -82,6 +83,14 @@ export const LOG_STARVING_NAMES = 6;
 export const LOG_SHUT_OUT_NAMES = 3;
 /** That line says "at … and near" when all it tells of stand within this many tiles of the first. */
 export const SHUT_OUT_NEAR_TILES = 12;
+/** The line of the dwarves cut off from the stores names at most this many; more are counted. */
+export const LOG_CUT_OFF_NAMES = 3;
+/** The line of the dwarves cut off from the stores comes at most once in this many ticks, the largest group first (a quarter of a day; *unmeasured*). */
+export const CUT_OFF_REST_TICKS = TICKS_PER_DAY / 4;
+/** What that line named is not named again within this many days: a door locked again on the same dwarf is meant (*unmeasured*). */
+export const CUT_OFF_MEANT_DAYS = 7;
+/** The build tool says of a part of the hall with no room in it that a placement shuts it off when it has at least this many tiles. */
+export const SEAL_PART_TILES = 6;
 /** Ticks after which the build tool looks again at whom a placement under the pointer would shut in or out. */
 export const SEAL_PREVIEW_TICKS = 50;
 /** Ticks that line waits, when an alert's locks left no dwarf at home, for 14's own line of it (`FortressShutOut`). */

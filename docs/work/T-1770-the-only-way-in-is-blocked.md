@@ -18,3 +18,13 @@ The second is what saves a hall. The first need not look far: a flood of a few h
 ## Done when
 
 A rack placed in the only doorway of a store room is told within the hour it stands there, by its name and place.
+
+## Decision (2026-12-26)
+
+The build tool already told dwarves sealed in or shut out and, since T-1633, one room shut off; the log told those shut outside. Built on those:
+
+1. **Under the ghost**: the rooms are counted, and said along with the dwarves (who walk out before the rack is built, when the stores stay). With neither, the way out of the hall or the tiles beyond are named.
+2. **The alert** (24 § Announcements and the log, Cut off; `src/ui/cut-off.ts`): one line for a rack, a wall, a locked door or hatch, a raised bridge, a closed floodgate or a way dug away, by name and place, asked each game hour from the walker labels. The Units panel puts those cut off first.
+3. **Changed from the pick above**: not "once for each building" for ever but once in seven days; "food and drink" each by itself, as a hall may lose one of them; and stores a dwarf can reach, or water for thirst, keep it quiet.
+4. **Shut in on purpose** is told by three things: an alert or a raid on the map (doors, hatches, bridges and floodgates wait for its end); stores of their own on the inside; and the same thing shut again within the week of its line. A door locked on one dwarf in a calm hall is told once: the game cannot know, and a dwarf's life hangs on it.
+5. **Cost**: nothing in a tick without a closing; 0.4 to 0.9 ms a game hour in halls of 83 to 105 dwarves, 8 to 10 ms while somebody is cut off (the search for water).

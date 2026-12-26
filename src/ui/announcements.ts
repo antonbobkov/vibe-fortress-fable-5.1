@@ -23,7 +23,7 @@ import { HIVE_FLOWERS_MIN, HIVE_FLOWER_RADIUS } from '@systems/animals/constants
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
-import { HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
+import { HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { artifactFrom } from './panels/look-artifact';
 import { dayWords, deadNames, grantedWords, lingererTile, seekParams } from './panels/look-lingerer';
@@ -81,6 +81,7 @@ import { fireNear, fireSays, firesFound, newFire, type FireTold } from './fire-w
 import type { MaterialsReader } from '@systems/materials';
 import { drinkWords, type DrinkStock, type FoodTold } from './drink-low';
 import { foodFor, foodGone } from './larder-days';
+import type { CutOff } from './cut-off';
 import type { ShutOut } from './shut-out';
 import { huntAmmo } from './hunt-ammo';
 import { isRisenDwarf } from './creature-name';
@@ -2207,6 +2208,33 @@ export class AnnouncementLog {
     const line = this.append(severity, s.get(key, { names: listText(s, names, 'and'), x: at.x, y: at.y, z: at.z, open }), tick, focus, undefined, key);
     line.subject = first;
     return { line, severity, focus };
+  }
+
+  /**
+   * 24 § Announcements and the log, Cut off: the thing that keeps dwarves from the drink or the food in the stores, its
+   * place, and who they are: "Weapon rack #1 at (12,30,z27) shuts 11 dwarves off from the drink and the food. [u]
+   * lists them first." Its focus is the thing, its subject the first of them.
+   */
+  cutOffAlert(readers: ReaderSet, cut: CutOff, tick: number): Announced {
+    const s = this.strings;
+    const names = cut.ids.map((id) => readers.entities.get(id, C.Creature)?.name ?? s.get('announce.unknown_dwarf'));
+    const who = names.length > LOG_CUT_OFF_NAMES ? s.get('announce.cut_off.many', { n: names.length }) : listText(s, names, 'and');
+    const goods = listText(s, cut.needs.map((need) => s.get(`announce.cut_off.goods.${need}`)), 'and');
+    const { x, y, z } = readers.map.unpack(cut.tile);
+    const key = `announce.cut_off.${cut.by}`;
+    const text = s.get(key, { what: cut.buildingId === 0 ? '' : buildingName({ readers, registry: this.registry }, cut.buildingId), x, y, z, who, have: s.get(names.length === 1 ? 'announce.cut_off.has' : 'announce.cut_off.have'), goods });
+    const line = this.append('alert', text, tick, cut.tile, undefined, key);
+    line.subject = cut.ids[0] as EntityId;
+    return { line, severity: 'alert', focus: cut.tile };
+  }
+
+  /** When the line above last named something on one of `tiles`, or anything with null, by the lines still in the log. */
+  cutOffTold(tiles: readonly TileIndex[] | null): number | undefined {
+    for (let k = this.lines.length - 1; k >= 0; k -= 1) {
+      const line = this.lines[k] as LogLine;
+      if (line.key?.startsWith('announce.cut_off.') === true && (tiles === null || (line.focus !== undefined && tiles.includes(line.focus)))) return line.tick;
+    }
+    return undefined;
   }
 
   /** The great moments, the first bar and the first forged piece (T-1664): each once in a hall, its focus the thing made, else the workshop. */

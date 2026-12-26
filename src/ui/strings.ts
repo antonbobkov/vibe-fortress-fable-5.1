@@ -2386,6 +2386,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.units.idle': 'Idle',
   'ui.units.idle_no_shelter': 'Idle (no shelter)',
   'ui.units.shut_in': 'Shut in',
+  // Not hungry or thirsty yet, but with no way to the stores (24 § Announcements and the log, Cut off).
+  'ui.units.cut_off': 'Cut off',
   'ui.units.down': 'Unconscious',
   'ui.units.down_bed': 'Unconscious in bed',
   'ui.units.down_stairs': 'Unconscious on the stairs',
@@ -3588,6 +3590,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.build.shuts_out': '{text} · shuts {n|dwarf|dwarves} out, at ({x},{y},z{z})',
   // The same before it is placed, in the build tool's own row.
   'ui.build.would_shut_room': 'shuts off {room}',
+  'ui.build.shuts_rooms_more': '{room} and {n|more room|more rooms}',
+  'ui.build.would_shut_way_out': 'shuts the way out of the hall',
+  'ui.build.would_shut_part': 'shuts the way to {n|tile|tiles} beyond',
   'ui.build.shuts_room': '{text} · shuts off {room} at ({x},{y},z{z})',
   'ui.build.would_seal': 'seals {n|dwarf|dwarves} from the {home}',
   'ui.build.powder_way': 'The powder will pass the {fire} at ({x},{y},z{z}). It may go off.',
@@ -5029,6 +5034,17 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.engraving_defaced_in': 'A goblin driver has defaced an engraving in {place}.',
   'announce.engraving_defaced_unplaced': 'A goblin driver has defaced an engraving.',
   // T-1546: the dwarves shut outside when the way in is closed, and what lets them in.
+  // 24 § Announcements and the log, Cut off: something the player did keeps dwarves from the stores.
+  'announce.cut_off.built': '{what} at ({x},{y},z{z}) shuts {who} off from the {goods}. [u] lists them first.',
+  'announce.cut_off.locked': '{what} at ({x},{y},z{z}) is locked, and shuts {who} off from the {goods}. [u] lists them first.',
+  'announce.cut_off.raised': '{what} at ({x},{y},z{z}) is raised, and shuts {who} off from the {goods}. [u] lists them first.',
+  'announce.cut_off.closed': '{what} at ({x},{y},z{z}) is closed, and shuts {who} off from the {goods}. [u] lists them first.',
+  'announce.cut_off.gone': 'The way at ({x},{y},z{z}) is gone: {who} {have} no other to the {goods}. [u] lists them first.',
+  'announce.cut_off.many': '{n|dwarf|dwarves}',
+  'announce.cut_off.has': 'has',
+  'announce.cut_off.have': 'have',
+  'announce.cut_off.goods.thirst': 'drink',
+  'announce.cut_off.goods.hunger': 'food',
   'announce.shut_out.one': '{names} is shut outside, at ({x},{y},z{z}): {open}.',
   'announce.shut_out.near': '{names} are shut outside, at ({x},{y},z{z}) and near: {open}.',
   'announce.shut_out.apart': '{names} are shut outside, the first at ({x},{y},z{z}): {open}.',

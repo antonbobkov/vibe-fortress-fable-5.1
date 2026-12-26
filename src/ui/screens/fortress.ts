@@ -35,7 +35,7 @@ import { barrowDialog, barrowNotice, barrowOrders, graveGoodDialog, sparingBarro
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { FightWatch } from '../fight-watch';
 import { HintEngine, type HintRow } from '../hints';
-import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, SEAL_PREVIEW_TICKS, STATUS_HINT_SECONDS } from '../constants';
+import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, SEAL_PART_TILES, SEAL_PREVIEW_TICKS, STATUS_HINT_SECONDS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
@@ -66,7 +66,8 @@ import { CivilizationsPanel, drawCivilizationsPanel } from '../panels/civilizati
 import { DepotPanel, depotGaps, drawDepotPanel } from '../panels/depot';
 import { C, ItemFlag } from '@core/components';
 import { CHARGE_POWDER, powderWayText, TRAP_POWDER } from '../powder-warning';
-import { blockedTiles, mayPart, roomShutBy, sealedBy } from '../seal-check';
+import { blockedTiles, mayPart, sealedBy, wayShutBy, type WayShut } from '../seal-check';
+import { CutOffWatch } from '../cut-off';
 import { ShutOutWatch } from '../shut-out';
 import { openHallNews } from '../open-hall';
 import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, looseItemsAt, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
@@ -428,6 +429,8 @@ export class FortressScreen implements Screen {
   private readonly lowWatch = new StockWatch();
   /** The dwarves shut outside as a way in closes (24 § Announcements and the log, Shut outside). */
   private readonly shutOut = new ShutOutWatch();
+  /** Those kept from the drink or the food by something built, shut or dug away (24 § Announcements and the log, Cut off). */
+  private readonly cutOff = new CutOffWatch();
   /** What the build tool's placement would shut in or out, for the status row; looked at anew when the placement changes, and each `SEAL_PREVIEW_TICKS`. */
   private sealPreview: { key: string; text: string } = { key: '', text: '' };
   /** The fire that the powder for a blast trap or a charge under the pointer would pass; kept as {@link sealPreview} is. */
@@ -766,13 +769,16 @@ export class FortressScreen implements Screen {
     // 24 § Announcements and the log, Shut outside: read once the batch is over, when the labels know of every lock.
     const shut = this.shutOut.check(events, readers);
     const line = shut === null ? null : this.log.shutOutAlert(readers, shut, readers.calendar.tick);
+    // The same section, Cut off: asked each game hour, of what was built, shut or dug away since.
+    const cut = this.cutOff.check(events, readers, this.shutOut.told, (tiles) => this.log.cutOffTold(tiles));
+    if (cut !== null) this.log.cutOffAlert(readers, cut, readers.calendar.tick);
     // 18 § Player-facing behavior, The hall lies open: asked once as the Hearth alert is raised or a raid is announced under it,
     // as the first Lock on alert door is set, and as a dig opens a hall that could be shut.
     const open = openHallNews(events, readers, this.ui);
     if (open !== null) this.log.openHallAlert(readers, open.open, readers.calendar.tick, open.says);
     // The great moments: the hall's first bar and first forged piece flash and offer the way there, and never pause.
     if (this.log.firstMetalAlerts(events, readers, this.ui.onceTold, readers.calendar.tick).length > 0) this.flashUntil = this.host.now() + ALERT_FLASH_MS;
-    if (line !== null || open !== null) {
+    if (line !== null || cut !== null || open !== null) {
       this.flashUntil = this.host.now() + ALERT_FLASH_MS;
       if (this.settings.autoPauseAlert) this.host.setSpeed(0);
     }
@@ -937,6 +943,8 @@ export class FortressScreen implements Screen {
     // A danger line pinned in the fortress before is not a line of this one: it would show twice.
     this.pinned = null;
     this.fights.reset();
+    this.shutOut.reset();
+    this.cutOff.reset();
     this.banner.reset();
     this.orders.reset();
     this.ui.mark = null;
@@ -3432,16 +3440,22 @@ export class FortressScreen implements Screen {
    * 24 § Input model: the status row's words when the blocked tiles of a placement, once built, would
    * shut fortress dwarves away from the hall (the wagon with no hearth): "Coffin placed · seals 4
    * dwarves at (28,20,z28) from the hall", "Wall placed · shuts 3 dwarves out, at (52,40,z32)", also an
-   * alert in the log at the first such dwarf. With no dwarf shut
-   * away, the room (a zone) it shuts off: "Coffin placed · shuts off Tomb #1 at (30,20,z28)". Null when it shuts none.
+   * alert in the log at the first such dwarf; the rooms it shuts off follow. With no dwarf shut away, the rooms
+   * (zones) alone: "Coffin placed · shuts off Tomb #1 at (30,20,z28)"; with no room either, the way out or the part
+   * behind it, on the status row only. Null when it shuts none.
    */
   private sealNotice(text: string, blocked: readonly TileIndex[]): string | null {
     const readers = this.host.readers;
     const sealed = sealedBy(readers, blocked);
     if (sealed === null) {
-      const room = roomShutBy(readers, blocked);
-      if (room === null) return null;
-      const line = this.strings.get('ui.build.shuts_room', { text, room: zoneName({ readers, strings: this.strings }, room.zone), ...readers.map.unpack(room.tile) });
+      const way = wayShutBy(readers, blocked);
+      const room = way?.rooms[0];
+      if (way === null) return null;
+      if (room === undefined) {
+        const shuts = this.wayShutText(way);
+        return shuts === '' ? null : `${text} · ${shuts}`;
+      }
+      const line = this.strings.get('ui.build.shuts_room', { text, room: this.roomsText(way), ...readers.map.unpack(room.tile) });
       this.log.append('alert', line, readers.calendar.tick, room.tile);
       return line;
     }
@@ -3453,13 +3467,15 @@ export class FortressScreen implements Screen {
     }
     const at = readers.entities.get((sealed.ids[0] ?? sealed.out[0]) as EntityId, C.Position);
     if (at === undefined) return null;
+    const way = wayShutBy(readers, blocked);
+    if (way !== null && way.rooms.length > 0) said = `${said} · ${this.wayShutText(way)}`;
     this.log.append('alert', said, readers.calendar.tick, readers.map.index(at.x, at.y, at.z));
     return said;
   }
 
   /**
    * 24 § Input model: what the tiles the build tool would place now would shut in or out once built, for
-   * the status row before the click: "seals 4 dwarves from the hall", "shuts 3 dwarves out", "shuts off Tomb #1"; '' for none.
+   * the status row before the click: "seals 4 dwarves from the hall", "shuts 3 dwarves out", "shuts off Tomb #1", "shuts the way out of the hall"; '' for none.
    * A look round the tiles comes first (`mayPart`), so the pointer on open ground costs no search of the map.
    */
   private wouldSeal(tiles: readonly TileIndex[]): string {
@@ -3470,15 +3486,31 @@ export class FortressScreen implements Screen {
     const key = `${row?.id ?? ''}:${blocked.length}:${blocked[0] ?? -1}:${blocked[blocked.length - 1] ?? -1}:${Math.floor(readers.calendar.tick / SEAL_PREVIEW_TICKS)}`;
     if (key !== this.sealPreview.key) {
       const sealed = mayPart(readers, blocked) ? sealedBy(readers, blocked) : null;
-      const room = sealed === null ? roomShutBy(readers, blocked) : null;
-      const parts = sealed === null ? (room === null ? [] : [this.strings.get('ui.build.would_shut_room', { room: zoneName({ readers, strings: this.strings }, room.zone) })]) : [
+      const way = wayShutBy(readers, blocked);
+      const parts = sealed === null ? (way === null ? [] : [this.wayShutText(way)]) : [
         ...(sealed.ids.length === 0 ? [] : [this.strings.get('ui.build.would_seal', { n: sealed.ids.length, home: this.strings.get(`ui.build.seals.${sealed.home}`) })]),
         ...(sealed.out.length === 0 ? [] : [this.strings.get('ui.build.would_shut_out', { n: sealed.out.length })]),
+        // The dwarves walk out of a room before it is shut; the stores in it stay.
+        ...(way === null || way.rooms.length === 0 ? [] : [this.wayShutText(way)]),
       ];
       this.sealPreview = { key, text: parts.join(' · ') };
     }
     if (this.sealPreview.text !== '') this.sealShown = true;
     return this.sealPreview.text;
+  }
+
+  /** "Tomb #1", "Tomb #1 and 2 more rooms": the rooms a placement shuts off. */
+  private roomsText(way: WayShut): string {
+    const first = way.rooms[0];
+    const room = first === undefined ? '' : zoneName({ readers: this.host.readers, strings: this.strings }, first.zone);
+    return way.rooms.length < 2 ? room : this.strings.get('ui.build.shuts_rooms_more', { room, n: way.rooms.length - 1 });
+  }
+
+  /** What a placement shuts off with no dwarf in it: the rooms, else the way out, else the part behind it, a nook left out; '' for none. */
+  private wayShutText(way: WayShut): string {
+    if (way.rooms.length > 0) return this.strings.get('ui.build.would_shut_room', { room: this.roomsText(way) });
+    if (way.out) return this.strings.get('ui.build.would_shut_way_out');
+    return way.tiles < SEAL_PART_TILES ? '' : this.strings.get('ui.build.would_shut_part', { n: way.tiles });
   }
 
   /** What the build tool's building is loaded with, when it is a blast trap: a keg or a cask. */

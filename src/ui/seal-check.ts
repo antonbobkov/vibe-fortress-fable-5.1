@@ -187,12 +187,21 @@ export function sealedBy(readers: ReaderSet, placed: readonly TileIndex[]): Seal
   return ids.length === 0 && out.length === 0 ? null : { ids, out, home: home.kind };
 }
 
+/** What `placed` parts from home once built, with no dwarf in it. */
+export interface WayShut {
+  /** The zones with ground home reaches now and none it would reach then, by id, each with a tile of it. */
+  readonly rooms: readonly { readonly zone: EntityId; readonly tile: TileIndex }[];
+  /** Home reaches the map's open edge now, by the way this shuts, and no more then. */
+  readonly out: boolean;
+  /** The walkable tiles of the parts shut off that do not run to the open edge. */
+  readonly tiles: number;
+}
+
 /**
- * The room `placed` shuts off once built, and a tile of it: the first zone (by id) with ground home reaches now
- * and none it would reach then, on the far side of the placed tiles. A side that runs to the open edge of the
- * map is no room, and a zone that keeps some of its ground is not shut off. Null for none.
+ * What `placed` shuts off from home once built, on the far side of the placed tiles. A side that runs to the open
+ * edge of the map is no room, and a zone that keeps some of its ground is not shut off. Null when the way stays open.
  */
-export function roomShutBy(readers: ReaderSet, placed: readonly TileIndex[]): { readonly zone: EntityId; readonly tile: TileIndex } | null {
+export function wayShutBy(readers: ReaderSet, placed: readonly TileIndex[]): WayShut | null {
   if (!mayPart(readers, placed)) return null;
   const { pathing } = readers;
   const home = homeOf(readers);
@@ -204,18 +213,25 @@ export function roomShutBy(readers: ReaderSet, placed: readonly TileIndex[]): { 
   const reachedNow = (t: TileIndex): boolean => pathing.passable(t, 'walker') && homeSide.has(pathing.labelOf(t, 'walker'));
   const rim = new Set(placed.filter(reachedNow).flatMap((t) => pathing.edges(t, 'walker').map(([to]) => to)).filter((t) => !blocked.has(t) && !starts.has(t)));
   const seen = new Set<TileIndex>(starts);
-  floodWays(readers, blocked, seen, Array.from(starts), (t) => { rim.delete(t); }, () => rim.size === 0);
+  let homeOpen = false;
+  floodWays(readers, blocked, seen, Array.from(starts), (t) => { rim.delete(t); homeOpen ||= atOpenEdge(readers, t); }, () => rim.size === 0);
   if (rim.size === 0) return null;
-  const cut = new Set<TileIndex>(rim);
-  let edge = false;
-  floodWays(readers, blocked, cut, Array.from(rim), (t) => { edge ||= atOpenEdge(readers, t); }, () => edge);
-  if (edge) return null;
-  const zones = new Set(Array.from(cut).flatMap((t) => buildings.zonesAt(t)));
-  for (const zone of Array.from(zones).sort((a, b) => a - b)) {
-    const ground = (buildings.zone(zone)?.tiles ?? []).filter((t) => !blocked.has(t) && reachedNow(t));
-    if (ground.length > 0 && ground.every((t) => cut.has(t))) return { zone, tile: ground[0] as TileIndex };
+  const cut = new Set<TileIndex>();
+  let open = false;
+  for (const from of rim) {
+    if (cut.has(from) || seen.has(from)) continue;
+    const part = new Set<TileIndex>([from]);
+    let edge = false;
+    floodWays(readers, blocked, part, [from], (t) => { edge ||= atOpenEdge(readers, t); }, () => edge);
+    if (edge) { open = true; for (const t of part) seen.add(t); } else for (const t of part) cut.add(t);
   }
-  return null;
+  const zones = new Set(Array.from(cut).flatMap((t) => buildings.zonesAt(t)));
+  const rooms = Array.from(zones).sort((a, b) => a - b).flatMap((zone) => {
+    const ground = (buildings.zone(zone)?.tiles ?? []).filter((t) => !blocked.has(t) && reachedNow(t));
+    return ground.length > 0 && ground.every((t) => cut.has(t)) ? [{ zone, tile: ground[0] as TileIndex }] : [];
+  });
+  const out = open && !homeOpen && home.kind === 'hall';
+  return rooms.length === 0 && !out && cut.size === 0 ? null : { rooms, out, tiles: cut.size };
 }
 
 /** Walk on from `queue` over the walker's steps without the blocked tiles, marking `seen`, until `done`. */

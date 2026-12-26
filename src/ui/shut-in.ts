@@ -54,7 +54,8 @@ export function cutOff(readers: ReaderSet, need: ShutNeed): EntityId[] {
   const critical = CRITICAL[need] as number;
   const dwarves = readers.of<DwarvesReader>('10');
   const candidates = dwarves.list().filter((id) => {
-    if (dwarves.isUnsheltered(id)) return false;
+    // The locks are not what keeps these: the alert Cut off has named it.
+    if (dwarves.isUnsheltered(id) || isCutOff(readers, id)) return false;
     if ((readers.entities.get(id, C.Needs)?.[need] ?? 0) < critical) return false;
     const brain = readers.entities.get(id, C.Brain);
     if (brain === undefined || brain.behavior === 'patient') return false;
@@ -90,9 +91,26 @@ export function cutOff(readers: ReaderSet, need: ShutNeed): EntityId[] {
 export function shutAway(readers: ReaderSet, id: EntityId, need: ShutNeed): boolean {
   if (!readers.has('13') || !readers.has('pathing')) return false;
   const tile = tileOf(readers, id);
-  if (tile < 0) return false;
+  return tile >= 0 && storeOutOfReach(readers, tile, need);
+}
+
+/** The fortress stores something for `need`, and none of it lies on the walker label of `from`. */
+export function storeOutOfReach(readers: ReaderSet, from: TileIndex, need: ShutNeed): boolean {
   const items = readers.of<ItemsReader>('13');
-  return items.countAvailable(FILTER[need]) > 0 && items.findItem(FILTER[need], tile, 'walker', { reservable: true }) === 0;
+  return items.countAvailable(FILTER[need]) > 0 && items.findItem(FILTER[need], from, 'walker', { reservable: true }) === 0;
+}
+
+/** The dwarves the alert Cut off (`cut-off.ts`) knows of now, for each reader set. */
+const cutOffNow = new WeakMap<ReaderSet, ReadonlySet<EntityId>>();
+
+/** Keeps who is cut off from the stores now, as the watch last found it. */
+export function markCutOff(readers: ReaderSet, ids: ReadonlySet<EntityId>): void {
+  cutOffNow.set(readers, ids);
+}
+
+/** 24 § Announcements and the log, Cut off: something built, shut or dug away keeps the dwarf from the drink or the food, needed yet or not. */
+export function isCutOff(readers: ReaderSet, id: EntityId): boolean {
+  return cutOffNow.get(readers)?.has(id) === true;
 }
 
 /**
