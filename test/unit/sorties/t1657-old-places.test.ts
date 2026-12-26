@@ -115,7 +115,7 @@ const robbed = (): CampHall => {
 describe('what a grave wants back', () => {
   it('the one left in its mound comes by night for its own, takes it and harms nobody; the Hillfolk mind the mounds and the amends', () => {
     const h = campHall({ kinds: ['barrow_field'] });
-    expect(answerLines(h.words(), h.camp('barrow_field'))).toHaveLength(1);
+    expect(answerLines(h.words(), h.order({ place: h.camp('barrow_field') }))).toHaveLength(1);
     const before = stands(h);
     h.ends({ outcome: 'won', standing: 1, waiting: 1, takings: TOOK, marks: { dug: [0, 1], quiet: [0] } });
     h.raid('barrow_field');

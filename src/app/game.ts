@@ -79,6 +79,7 @@ import { TradeSessionScreen } from '@ui/screens/trade_session';
 import { LaborManagerScreen, type LaborManagerOpen } from '@ui/screens/labor_manager';
 import { FarMapScreen } from '@ui/screens/far_map';
 import { TaleScreen } from '@ui/screens/tale';
+import { musterAsked, MusterScreen } from '@ui/screens/muster';
 import { SendSortieScreen } from '@ui/screens/send_sortie';
 import { stockBarRect, underStockBar } from '@ui/stock-bar';
 import { TextInputScreen, type TextInputSpec } from '@ui/screens/text_input';
@@ -452,6 +453,7 @@ export class Game {
       farMap: (place) => this.openFarMap(place),
       openTale: (sortieId) => this.openTale(sortieId),
       sendSortie: (place, scouts) => this.openSendSortie(place, scouts),
+      ...(this.host.viewOnly ? {} : { openMuster: () => this.openMuster() }),
       siteLacks: () => this.siteLacks(),
       prompt: (spec, answer) => this.prompt(spec, answer),
       viewOnlyLine: () => this.viewOnlyLine(),
@@ -1432,6 +1434,46 @@ export class Game {
     this.render();
   }
 
+  /** A muster's question waits until the page over the fortress is closed. */
+  private musterLater = false;
+
+  /**
+   * Somebody has not come to the muster (`ui-screens/menus-and-world.md` § Somebody is missing): the question over the
+   * fortress. The hall stands still behind it and goes on at its old speed once it is answered; put off, it stays still.
+   */
+  openMuster(): void {
+    this.musterLater = false;
+    if (!this.host.started || this.host.viewOnly) return;
+    const sortie = musterAsked(this.host.readers);
+    if (sortie?.muster === undefined) return;
+    const speed = this.host.speed();
+    this.host.setSpeed(0);
+    if (this.top() !== FORTRESS) {
+      this.musterLater = true;
+      return;
+    }
+    const { here } = sortie.muster;
+    const reckoner = new TrialRunner(new SortieTrials(this.host.headless, sortie.members.filter((id) => here.includes(id))));
+    const unhook = reckoner.onChange(() => this.render());
+    const screen: MusterScreen = new MusterScreen({
+      readers: this.host.readers,
+      registry: this.registry,
+      strings: this.strings,
+      reckoner,
+      submit: (command) => this.host.submit(command),
+      back: (answered) => {
+        if (this.top() !== screen) return;
+        unhook();
+        reckoner.close();
+        this.popScreen();
+        if (answered) this.host.setSpeed(speed);
+        this.render();
+      },
+    });
+    this.pushScreen(screen);
+    this.render();
+  }
+
   /**
    * The tale of a raid over the fortress, and its fight fought again (`ui-screens/menus-and-world.md` § A tale).
    * The hall stands still behind it; the fight has a world, a camera and painters of its own, and its events go to them alone.
@@ -1757,6 +1799,8 @@ export class Game {
 
   popScreen(): void {
     if (this.stack.length > 1) this.stack.pop();
+    // A question that came while another page lay over the fortress is asked now.
+    if (this.musterLater && this.top() === FORTRESS) this.openMuster();
   }
 
   /** Replace the whole stack with one screen. */
@@ -2299,7 +2343,7 @@ export class Game {
    */
   private overFortress(): boolean {
     if (this.uiPainter === null || !this.host.started) return false;
-    const modal = (e: StackEntry): boolean => e instanceof GameMenuScreen || e instanceof ConfirmScreen || e instanceof TextInputScreen || e instanceof SendSortieScreen;
+    const modal = (e: StackEntry): boolean => e instanceof GameMenuScreen || e instanceof ConfirmScreen || e instanceof TextInputScreen || e instanceof SendSortieScreen || e instanceof MusterScreen;
     if (!modal(this.top())) return false;
     for (let k = this.stack.length - 1; k >= 0; k -= 1) {
       const e = this.stack[k] as StackEntry;

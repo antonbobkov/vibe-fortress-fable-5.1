@@ -74,6 +74,12 @@ export interface Sortie {
   since: Tick;
   /** While they are on the map and called: where each of them is to stand. */
   stands?: [EntityId, TileIndex][];
+  /** When the time is up, where the player has given them longer; absent: after `MUSTER_DAYS` or `MARCH_DAYS`. */
+  until?: Tick;
+  /** Since when the player is asked whether to go without who is missing; absent: not asked. */
+  asked?: Tick;
+  /** Those of the order who stayed at home by the player's word, ascending; absent: nobody. */
+  stayed?: EntityId[];
   /** The tile of the map's edge they leave by and come home by. */
   gate?: TileIndex;
   left?: Tick;

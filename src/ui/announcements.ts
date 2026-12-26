@@ -64,6 +64,7 @@ import type { SortiesReader } from '@systems/sorties';
 import type { OpenHall } from '@systems/threats';
 import type { PocketTaking } from '@core/pocket';
 import { placeCalled, placeGoodText, placeHeldBy, placeRoad, placeTitle, rareWord, takingsText, takingsWorth } from './place-lines';
+import { calledNames } from './sorties/muster-words';
 import { placeWords } from './sorties/words';
 import { grudgeSubject, struckText, thingsText, writtenText } from './sorties/grudge-words';
 import { ShutInWatch, shutAway } from './shut-in';
@@ -897,6 +898,17 @@ export class AnnouncementLog {
     const names = (list: readonly number[]): string => listText(this.strings, list.map((id) => readers.entities.get(id, C.Creature)?.name ?? '').filter((n) => n !== ''), 'and');
     const told = (key: 'hurt' | 'dead' | 'taken'): string => (ids(key).length === 0 ? '' : this.strings.get(`announce.sortie.${key}`, { names: names(ids(key)) }));
     out['n'] = ids('dwarves').length;
+    const words = { readers, registry: this.registry, strings: this.strings };
+    if (e['type'] === 'SortieLeft') {
+      const stayed = ids('stayed');
+      const dwarves = stayed.filter((id) => readers.entities.has(id, C.Attributes)).length;
+      out['party'] = dwarves === 0 ? this.strings.get('announce.sortie.party', { n: Number(out['n']) }) : this.strings.get('announce.sortie.party_of', { n: Number(out['n']), of: Number(out['n']) + dwarves });
+      out['stayed'] = stayed.length === 0 ? '' : this.strings.get('announce.sortie.stayed', { names: calledNames(words, stayed, Infinity) });
+    }
+    if (Array.isArray(e['missing'])) {
+      out['missing'] = capitalize(calledNames(words, ids('missing')));
+      if (e['type'] === 'SortieShort') out['n'] = ids('missing').length;
+    }
     out['names'] = names(ids('dwarves'));
     out['hurt'] = told('hurt');
     out['dead'] = told('dead');

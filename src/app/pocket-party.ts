@@ -747,7 +747,9 @@ export class PartyConduct {
     const first = this.host.input.first ?? [];
     const g = this.goods[k];
     const cls = this.host.game.registry.table<{ id: string; class?: string }>('materials').byId(g?.material ?? '')?.class;
-    const at = first.findIndex((f) => f === g?.good || f === g?.material || f === cls);
+    // A sort of good by its name: the wares that stolen goods are, and what the fallen had on them.
+    const sort = g?.from === undefined ? g?.what : this.goods[g.from]?.what;
+    const at = first.findIndex((f) => f === g?.good || f === g?.material || f === cls || f === sort || (f === 'arms' && g?.on === 'holder' && g.stone === undefined));
     return at < 0 ? first.length : at;
   }
 

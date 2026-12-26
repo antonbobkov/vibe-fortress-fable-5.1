@@ -1265,6 +1265,11 @@
     "action": "pay the price asked for one of ours, the one asked for longest"
   },
   {
+    "context": "sorties_panel",
+    "key": "a",
+    "action": "a word to a party that waits for somebody"
+  },
+  {
     "context": "labor_manager",
     "key": "arrows",
     "action": "move the labor cursor (Shift+↑↓: mark the rows passed)"
@@ -1423,6 +1428,21 @@
     "context": "send_sortie",
     "key": "Enter",
     "action": "send them"
+  },
+  {
+    "context": "muster",
+    "key": "y",
+    "action": "go without them"
+  },
+  {
+    "context": "muster",
+    "key": "w",
+    "action": "wait one more day"
+  },
+  {
+    "context": "muster",
+    "key": "n",
+    "action": "call it off"
   },
   {
     "context": "tale",
