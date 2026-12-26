@@ -168,7 +168,10 @@ One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `ma
 | `beast_lair` | item | `cut_gem` | `amethyst`, `garnet`, `emerald`, `ruby` | 2–4 | 1000 | heap | beast hoard_drake |
 | `beast_lair` | item | `bar` | `gold` | 3–6 | 600 | heap | beast hoard_drake |
 | `settlement` | caravan | — | — | 6–10 | 1000 | store | — |
-| `settlement` | animal | `cow`, `sheep`, `goat`, `pig` | — | 2–6 | 1000 | pens | — |
+| `settlement` | animal | `horse` | — | 2–4 | 1000 | pens | people hillfolk |
+| `settlement` | animal | `cow`, `sheep`, `goat`, `pig` | — | 2–6 | 1000 | pens | people hillfolk |
+| `settlement` | animal | `horse`, `reindeer` | — | 2–5 | 1000 | pens | people wildwood |
+| `settlement` | animal | `dog` | — | 1–3 | 1000 | pens | people wildwood |
 
 No place holds more than two bars of deepsilver, and none holds star steel or hollow ichor.
 

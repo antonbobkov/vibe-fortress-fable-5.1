@@ -50,12 +50,16 @@ export const HOME_DAY_WORTH = 5;
 export const CARRY_DWARF = 10;
 export const BEAST_CARRIES: Readonly<Record<string, number>> = { mule: 30, camel: 40, yak: 25, horse: 20, reindeer: 15 };
 
-/** § The muster. They leave with those who have come after so many days, and are off the map in one more. */
+/** § The muster. All are to be at the depot after so many days, and at the edge of the map in one more. */
 export const MUSTER_DAYS = 2;
 export const MARCH_DAYS = 1;
 /** One is there within so many tiles of its place; looked at every so many ticks. */
 export const MUSTER_REACH = 2;
 export const MUSTER_LOOK_TICKS = 10;
+/** Who is called eats, drinks and sleeps before setting out, from these marks on; and a want met on the way to the edge, from its own mark. */
+export const MUSTER_NEEDS = { thirst: 40, hunger: 40, rest: 30 } as const;
+/** Somebody is missing when the time is up: so many days more the others wait, for the player's word or on it. */
+export const MUSTER_WAIT_DAYS = 1;
 /** § The fight, sealed. So many ticks after they left its end is written. */
 export const SEAL_TICKS = 1200;
 /** § Coming home. The runner is so many days ahead, where the walk home is at least this long. */
@@ -85,10 +89,13 @@ export const CAPTIVE_RANSOM_MAX = 600;
 export const RANSOM_GOODS: readonly (readonly [string, string])[] = [
   ['drink', 'ale'], ['cheese', 'cheese'], ['cloth', 'wool_cloth'], ['cloth', 'flax_cloth'], ['leather_piece', 'leather'], ['bar', 'copper'], ['bar', 'iron'], ['bar', 'silver'], ['bar', 'gold'],
 ];
-/** What one is made to do at each kind of place. */
-export const CAPTIVE_LEARNS: Readonly<Record<string, string>> = { bandit_camp: 'cooking', goblin_camp: 'weaponsmithing' };
-/** The needs he comes home with. */
+/** What one is made to do at each kind of place, or finds to do there. */
+export const CAPTIVE_LEARNS: Readonly<Record<string, string>> = { bandit_camp: 'cooking', goblin_camp: 'weaponsmithing', settlement: 'animal_care' };
+/** The needs he comes home with; from a trading people, who fed him, he brings only the walk. */
 export const CAPTIVE_NEEDS = { hunger: 70, thirst: 55, rest: 65, social: 60, comfort: 60 } as const;
+export const GUEST_NEEDS = { hunger: 30, thirst: 30, rest: 40, social: 40, comfort: 30 } as const;
+/** § The settlement. The days after which a trading people sends home whom it took. */
+export const SETTLEMENT_HOLD_DAYS = 28;
 /** The chance in a thousand that a freed dwarf of another hall asks to stay. */
 export const STRANGER_STAYS_PERMILLE = 600;
 /** Years a place stands empty that nobody takes again. */

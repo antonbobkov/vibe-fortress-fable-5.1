@@ -26,7 +26,7 @@ export const KEY_CONTEXTS = [
   'designate_panel', 'build_panel', 'zones_panel', 'zone_inspector', 'units_panel', 'labors_panel', 'jobs_panel',
   'orders_panel', 'workshop_panel', 'building_panel', 'stocks_panel', 'depot_panel', 'military_panel', 'animals_panel',
   'civilizations_panel', 'population_panel', 'mood_panel', 'log_panel', 'look_panel', 'help_panel', 'debug_panel', 'sorties_panel',
-  'labor_manager', 'labor_templates', 'far_map', 'send_sortie', 'tale', 'trade_session', 'game_menu', 'confirm', 'inspiration', 'midwinter', 'traveller',
+  'labor_manager', 'labor_templates', 'far_map', 'send_sortie', 'muster', 'tale', 'trade_session', 'game_menu', 'confirm', 'inspiration', 'midwinter', 'traveller',
   'main_menu', 'world_gen', 'world_map', 'embark', 'load',
 ] as const;
 
@@ -190,6 +190,11 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'change the chosen line': 'toggle',
   'the tale of the last of our raids': 'tale',
   'pay the price asked for one of ours, the one asked for longest': 'ransom',
+  'a word to a party that waits for somebody': 'answer',
+  // Somebody has not come to the muster.
+  'go without them': 'go',
+  'wait one more day': 'wait',
+  'call it off': 'call_off',
   // The tale of a raid.
   'stop, or go on; at the end, from the beginning': 'pause',
   'half speed, as it was, twice, four times as fast': 'pace',

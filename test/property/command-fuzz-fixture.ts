@@ -19,7 +19,7 @@ import type { TerrainSystem } from '@systems/terrain';
 import type { TradeReader } from '@systems/trade';
 import type { SortiesReader, SortiesStateV1 } from '@systems/sorties';
 import { TestWorld } from '../scenarios/test-world';
-import { raidHall } from '../unit/sorties/raid-hall';
+import { raidHall, shortRaid } from '../unit/sorties/raid-hall';
 import { fightOf, taleHall, TURNED, WON } from '../unit/sorties/tale-hall';
 import { prepareBusyFortress } from '../scenarios/core_save_roundtrip.scenario';
 
@@ -97,7 +97,8 @@ function worldsFor(): (type: string) => HeadlessGame {
   const [hall, winter, raiding, mustering] = [buildWorld().game, winterWorld().game, raidHall({ minDays: 1 }), raidHall({ minDays: 1 })];
   const asked = askedWorld();
   if (mustering.send() !== 'ok') throw new Error('command fuzz: the raid was refused');
-  const own: Readonly<Record<string, HeadlessGame>> = { AnswerMidwinter: winter, AnswerTraveller: winter, SendSortie: raiding.w.game, CancelSortie: mustering.w.game, PayRansom: asked, KeepTale: taleHall([WON]).h.w.game };
+  const short = shortRaid().w.game;
+  const own: Readonly<Record<string, HeadlessGame>> = { AnswerMidwinter: winter, AnswerTraveller: winter, SendSortie: raiding.w.game, CancelSortie: mustering.w.game, PayRansom: asked, KeepTale: taleHall([WON]).h.w.game, AnswerMuster: short };
   return (type) => own[type] ?? hall;
 }
 
@@ -253,6 +254,8 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
       return { type, dwarfId: r27.held()[0]?.id };
     case 'KeepTale':
       return { type, sortieId: r27.sent()[0]?.id, on: true };
+    case 'AnswerMuster':
+      return { type, sortieId: r27.current()?.id, answer: 'go', without: r27.current()?.muster?.missing.map((m) => m.id) };
     case 'SetBearer':
       return { type, itemId: e.with(C.Item).find((id) => e.get(id, C.Item)?.art !== undefined), dwarfId: dwarf };
     case 'SetSquadStance':
@@ -441,6 +444,7 @@ const OWN: Record<string, string[]> = {
   CancelSortie: ['sortieId'],
   PayRansom: ['dwarfId'],
   KeepTale: ['sortieId', 'on'],
+  AnswerMuster: ['sortieId', 'answer', 'without'],
 };
 
 let seed = 987654321;

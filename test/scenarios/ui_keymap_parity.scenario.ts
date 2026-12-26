@@ -65,6 +65,7 @@ const CONTEXT_OF: Readonly<Record<string, string>> = {
   'Our raids panel': 'sorties_panel',
   'Far places': 'far_map',
   'Sending a party': 'send_sortie',
+  'Somebody is missing': 'muster',
   'A tale': 'tale',
   // U-06: the labor manager and the units and military panels' own keys.
   'Labor manager': 'labor_manager',

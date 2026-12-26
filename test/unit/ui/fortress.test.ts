@@ -359,6 +359,7 @@ describe('T-M1-14 announcements', () => {
       GroveDark: 'note',
       // 27 § The road (T-1648) and § The grudge book (T-1656).
       SortieMustering: 'note',
+      SortieShort: 'alert',
       SortieCancelled: 'note',
       SortieLeft: 'note',
       SortieRunner: 'alert',

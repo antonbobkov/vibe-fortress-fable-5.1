@@ -24,7 +24,7 @@ import type { ItemsReader } from '@systems/items/reader';
 import type { Job, JobsReader } from '@systems/jobs';
 import { grantXp } from '@systems/dwarves/skills';
 import { STEP_COST } from '@core/path-constants';
-import { OLD_ROOT_REP, REQUEST_AFFORD_MIN, REQUEST_MISREAD_LINES, REQUEST_STREAM, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GIVE_UP_DAYS, CARAVAN_GUARD_FIGHT_DAYS, DEPOT_DEFEND_RADIUS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, REP_STRAY_HIT, REP_STRAY_KILL, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, FREED_REP, REP_DISLIKED_GOOD, REP_DISLIKED_OFFER_STACKS, STANDING_DAY, BARROW_REP, BARROW_AMENDS, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
+import { OLD_ROOT_REP, SETTLEMENT_REP, REQUEST_AFFORD_MIN, REQUEST_MISREAD_LINES, REQUEST_STREAM, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GIVE_UP_DAYS, CARAVAN_GUARD_FIGHT_DAYS, DEPOT_DEFEND_RADIUS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, REP_STRAY_HIT, REP_STRAY_KILL, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, FREED_REP, REP_DISLIKED_GOOD, REP_DISLIKED_OFFER_STACKS, STANDING_DAY, BARROW_REP, BARROW_AMENDS, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
 import { edgeReaches, edgeSurface, spawnCaravan, wayGap, type WayGap } from './caravan';
 import { blastingOilGood, generateGoods, misreadOrder, neverSold, rollBlastingOil } from './goods';
 import { rollOldWork } from './old-work';
@@ -196,6 +196,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_raiders', oneOf: { field: 'reason', values: ['raiders'] } });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_downed', oneOf: { field: 'reason', values: ['downed'] } });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_stray', oneOf: { field: 'reason', values: ['stray'] } });
+    ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_robbed', oneOf: { field: 'reason', values: ['robbed'] } });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving' });
     ctx.register.announcement('CaravanHitAstray', { severity: 'alert', stringKey: 'announce.caravan_hit_astray' });
     ctx.register.announcement('DepotGoodsReturned', { severity: 'note', stringKey: 'announce.depot_goods_returned' });
@@ -1039,6 +1040,21 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     if (party) { party.state = 'leave'; party.stateSince = a.stateSince; }
   }
 
+  /**
+   * § Reputation effects, a settlement robbed: their next `CARAVAN_BAN_YEARS` visits do not come, this year's among them if
+   * it was still to come, and one that is here has heard of it too: it packs up at once.
+   */
+  private robbed(civ: Civ, ctx: TickContext): void {
+    this.reputation(ctx, civ, SETTLEMENT_REP, 'settlement_robbed');
+    const entry = this.scheduleState[civ];
+    if (entry !== undefined) entry.banUntilYear = Math.max(entry.banUntilYear, yearOf(Math.max(ctx.tick, entry.nextArrivalTick)) + CARAVAN_BAN_YEARS - 1);
+    const a = this.active;
+    if (a === null || a.civ !== civ || a.state === 'leave' || a.lost) return;
+    ctx.emit({ type: 'CaravanLeaving', civ, partyId: a.partyId, depotId: a.depotId, reason: 'robbed' });
+    if (a.state === 'waiting') this.depart(ctx, 'robbed');
+    else this.pack(ctx, a);
+  }
+
   /** § Movement step 5, a missile gone astray (T-1607): told, and a small loss of standing once a visit. */
   private hitAstray(ctx: TickContext, a: ActiveCaravan, id: EntityId, shooterId: EntityId): void {
     const first = a.astray === undefined;
@@ -1271,6 +1287,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       if (Number(event['mounds'] ?? 0) > 0) this.reputation(ctx, 'hillfolk', BARROW_REP * Number(event['mounds']), 'barrow_opened');
       // Old root is the Wildwood's kin wherever it stands.
       if (event['beast'] === 'old_root' && event['standing'] === 0) this.reputation(ctx, 'wildwood', OLD_ROOT_REP, 'old_root_felled');
+      if (event['kind'] === 'settlement') this.robbed(event['civ'] as Civ, ctx);
     } else if (event.type === 'GraveWalkerGone') {
       // § Reputation effects: it has all that was its own again.
       if (event['how'] === 'has') this.reputation(ctx, 'hillfolk', BARROW_AMENDS, 'barrow_amends');

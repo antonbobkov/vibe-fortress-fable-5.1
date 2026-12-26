@@ -1,6 +1,8 @@
 # T-1680 — A raid leaves with whoever happens to stand there
 
-**Source:** [play-test 46](../../reports/audits/2026-12-25-playtest-46.md), finding 1 · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 46](../../../reports/audits/2026-12-25-playtest-46.md), finding 1 · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

@@ -58,6 +58,7 @@ function sample(type: EventType, ids: { dwarf: number; beast: number; item: numb
     else event[name] = 'other';
   }
   if (keyField !== undefined) event[keyField] = keyValue;
+  if (type === 'CaptiveReturned' && keyValue === 'sent') Object.assign(event, { place: 'settlement:0', kept: 'axe' });
   return event as unknown as GameEvent;
 }
 
@@ -72,10 +73,13 @@ describe('T-279 no announcement prints a raw placeholder, an empty hole or a dou
     // A far place is read as the hall has been told of it (27).
     const sorties = w.game.world.scheduler.byId('27') as SortiesSystem;
     const cave = { kind: 'beast_cave', region: 0, grain: 500, name: 'Dun Hollow', travel: 5, beast: 'wolf', goods: [], known: 'scouted', learned: 0, from: 'traders' } as const;
+    // Only a trading people sends anyone home; whose a settlement is, is read from the land it lies in.
+    const steading = { ...cave, kind: 'settlement', name: 'Frost Garth', beast: undefined };
+    (sorties as unknown as { map: unknown }).map = { size: 1, regions: [{ civDistance: { hillfolk: 1, wildwood: 9 } }] };
     // The grudge book has a line, and one of whose two things came home this minute.
     const lost = { kind: 'item', type: 'mug', material: 'silver', count: 1, worth: 40, quality: 1 } as const;
     const grudges = { lines: [{ id: 1, kind: 'theft', place: 'beast_cave:0', tick: 0, things: [{ ...lost }] }, { id: 2, kind: 'theft', place: 'beast_cave:0', tick: 0, things: [{ ...lost }, { ...lost, home: w.game.tick }] }] };
-    sorties.deserialize({ stateVersion: 1, places: [cave], grudges } as Parameters<SortiesSystem['deserialize']>[0], {} as InitContext);
+    sorties.deserialize({ stateVersion: 1, places: [cave, steading], grudges } as Parameters<SortiesSystem['deserialize']>[0], {} as InitContext);
     const checked = new Set<string>();
     for (const { type, spec } of w.game.world.registrations.announcements) {
       const values: (string | undefined)[] = spec.keyField === undefined ? [undefined]

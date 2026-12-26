@@ -305,6 +305,11 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `friend_in_a_cage` | "{name} is in a cage, and I am at supper." | −4 | 672 | halflife | 1 | none | `CaptiveHeld`: the friends and the spouse of the one held; `{name}` is his |
 | `friend_out_of_the_cage` | "{name} is back. There is less of him, but he is back." | +7 | 336 | linear | 1 | pride | `CaptiveReturned`: his friends and his spouse; `{name}` is his |
 | `home_from_the_cage` | "I am home. Do not ask me about the soup." | +8 | 336 | linear | 1 | comfort | `CaptiveReturned`: himself |
+| `robbed_neighbours` | "We robbed people who sold us cheese." | −3 | 336 | linear | 1 | none | `PlaceSacked` of a settlement: everyone but the greedy |
+| `robbed_them_well` | "We robbed people who sold us cheese. It was good cheese." | +2 | 168 | linear | 1 | wealth | `PlaceSacked` of a settlement: the greedy |
+| `friend_with_the_neighbours` | "{name} is with the people we robbed. Somebody should say sorry." | −2 | 336 | halflife | 1 | none | `CaptiveHeld` with `until`: the friends and the spouse of the one held; `{name}` is his |
+| `friend_sent_home` | "They sent {name} home. With a loaf." | +5 | 168 | linear | 1 | social | `CaptiveReturned`, `sent`: his friends and his spouse; `{name}` is his |
+| `home_from_the_neighbours` | "They gave me supper every night and never once shouted. It was awful." | +3 | 336 | linear | 1 | comfort | `CaptiveReturned`, `sent`: himself |
 | `kept_awake_by_crickets` | "The crickets sang all night." | −1 | 12 | halflife | 1 | comfort | `Slept` within `CRICKET_RADIUS` of a built cage with a creature that sings in one (08 § Habits, signal) |
 | `warm_in_qiviut` | "Warm, in this cold." | +2 | 12 | halflife | 1 | comfort | `DwarfOutdoorsIn` a cold snap, the dwarf in `qiviut_cloth`, in place of `bitter_cold` |
 
