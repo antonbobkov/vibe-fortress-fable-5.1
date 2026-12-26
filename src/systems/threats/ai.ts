@@ -58,7 +58,7 @@ import { beforeShutDoor } from './way';
 import { aimGoal, callMemberThink, callPartyThink, holdsTruce, roadLeash } from './aims';
 import { droveOff } from './deeds';
 import { beastGone, beastPartyThink, beastThink } from './beasts';
-import { hasWayOut, isShutIn, shutBetween, shutInStep, shutInThink, wordKept } from './shut-in';
+import { hasWayOut, isShutIn, shutBetween, shutInStep, shutInThink, underTruce, wordKept } from './shut-in';
 
 export interface FortressTarget {
   id: EntityId;
@@ -616,8 +616,10 @@ export function despawnMember(m: EntityId, partyId: EntityId, P: Party, ctx: Tic
   if (P.beast !== undefined && ctx.readers.has('13')) {
     for (const id of ctx.readers.of<ItemsReader>('13').carriedItems(m)) ctx.world.services.losses?.carriedOff(id, partyId, ctx);
   }
+  const byWord = P.shutIn?.paid === true && underTruce(ctx, entities.get(m, C.Hostile));
   offTheMap(m, P.captainIds?.includes(m) === true, ctx, escapedLoot);
   P.despawnedCount = (P.despawnedCount ?? 0) + 1;
+  if (byWord && P.shutIn !== undefined) P.shutIn.home = (P.shutIn.home ?? 0) + 1;
 
   const remainingAlive = P.members.filter((id) => inParty(entities, id));
   if (remainingAlive.length === 0) endParty(partyId, P, ctx);

@@ -4,7 +4,7 @@
  *
  *   LOG_SAVES=<dir with *.deepholm> LOG_HALLS=peril4,cavern LOG_DAYS=56 npx vitest run -c vitest.perf.config.ts test/perf/log_reads.test.ts
  *
- * The player is a simple one: the doors shut while raiders are on the map (five days at the most), every question is answered with
+ * The player is a simple one: the doors shut while raiders are on the map (nine days at the most), every question is answered with
  * yes, drink and meals and coffins are kept, and the hall named in `LOG_RAIDS` sends its best squad out every twelve days. The
  * lines go to `LOG_OUT/<hall>.jsonl`. It uses only what builds since 2026-12-20 have, so an older build can be set beside this one.
  */
@@ -26,11 +26,11 @@ const HALLS = (process.env['LOG_HALLS'] ?? '').split(',').filter((h) => h !== ''
 const RAIDS = (process.env['LOG_RAIDS'] ?? 'raider').split(',');
 const DAYS = Number(process.env['LOG_DAYS'] ?? 56);
 const OUT = process.env['LOG_OUT'] ?? 'out/log-reads';
-const ALERT_DAYS = 5;
+const ALERT_DAYS = 9;
 const RAID_EVERY = 12;
 
 /** What one line did at one moment. */
-interface Row { tick: number; day: number; severity: string; key: string; text: string; category?: string; what: 'new' | 'count' | 'told'; flash?: true; pause?: true; count?: number; days?: number }
+interface Row { id: number; tick: number; day: number; severity: string; key: string; text: string; category?: string; what: 'new' | 'count' | 'told'; last?: string; flash?: true; pause?: true; count?: number; days?: number }
 
 async function play(hall: string): Promise<Record<string, unknown>> {
   const loaded = await loadGame(new Uint8Array(readFileSync(`${DIR}/${hall}.deepholm`)), { registry, now: () => 0 });
@@ -48,8 +48,8 @@ async function play(hall: string): Promise<Record<string, unknown>> {
   const screen = new FortressScreen(host, keymap, strings);
   if (loaded.ui !== null) screen.log.lines.push(...fromSaved(ui, loaded.ui as SavedUiState));
   ui.panel = null;
-  const known = new WeakMap<LogLine, { count: number; tick: number }>();
-  for (const line of screen.log.lines) known.set(line, { count: line.count, tick: line.tick });
+  const known = new Map<LogLine, { count: number; tick: number; days: number; row?: Row | undefined }>();
+  for (const line of screen.log.lines) known.set(line, { count: line.count, tick: line.tick, days: line.days ?? 1 });
   const from = world.calendar.tick;
   const rows: Row[] = [];
   const said: Record<string, string> = {};
@@ -61,6 +61,15 @@ async function play(hall: string): Promise<Record<string, unknown>> {
     } catch (e) { said[String(cmd['type'])] = String(e).slice(0, 80); return false; }
   };
   const todo: (() => void)[] = [];
+  let ids = 0;
+  // The player does as the line says: the door by which the hall lies open is set to Lock on alert, and locked now.
+  const shutDoor = (at: number): void => {
+    const p = world.map.unpack(at);
+    for (const id of entities.with(C.Building)) {
+      const q = entities.get(id, C.Position);
+      if (q !== undefined && q.z === p.z && Math.abs(q.x - p.x) <= 1 && Math.abs(q.y - p.y) <= 1) command({ type: 'SetDoorMode', buildingId: id, mode: 'lock_on_alert' });
+    }
+  };
   const parties = new Set<number>();
   let shutSince = -1;
   world.onEvents((events: readonly GameEvent[]) => {
@@ -75,15 +84,21 @@ async function play(hall: string): Promise<Record<string, unknown>> {
       const line = lines[k] as LogLine;
       const was = known.get(line);
       if (was !== undefined && was.count === line.count && was.tick === line.tick) continue;
-      known.set(line, { count: line.count, tick: line.tick });
-      now.push({ tick, day: Math.floor(tick / TICKS_PER_DAY) + 1, severity: line.severity, key: line.key ?? '', text: lineText(line, strings), ...(line.category === undefined ? {} : { category: line.category }),
+      const days = line.days ?? 1;
+      const grew = was !== undefined && was.count === line.count && was.days === days;
+      known.set(line, { ...was, count: line.count, tick: line.tick, days });
+      // A line that only took new words is written down once, with its last ones.
+      if (grew) continue;
+      now.push({ id: was?.row?.id ?? (ids += 1), tick, day: Math.floor(tick / TICKS_PER_DAY) + 1, severity: line.severity, key: line.key ?? '', text: lineText(line, strings), ...(line.category === undefined ? {} : { category: line.category }),
         what: was === undefined ? 'new' : was.count < line.count ? 'count' : 'told', ...(line.count > 1 ? { count: line.count } : {}), ...(line.days === undefined ? {} : { days: line.days }) });
+      if (was?.row === undefined) (known.get(line) as { row?: Row }).row = now[now.length - 1] as Row;
+      if (String(line.key).startsWith('announce.hall_open') && line.focus !== undefined) { const at = line.focus; todo.push(() => shutDoor(at)); }
     }
     // The pause and the flash belong to the gravest line of the batch.
     const rank = (r: Row): number => (r.severity === 'danger' ? 2 : r.severity === 'alert' ? 1 : 0);
     const top = [...now].sort((a, b) => rank(b) - rank(a))[0];
     if (top !== undefined && flash) top.flash = true;
-    if (paused) { if (top !== undefined) top.pause = true; else now.push({ tick, day: Math.floor(tick / TICKS_PER_DAY) + 1, severity: 'none', key: 'pause', text: events.map((e) => e.type).join(' '), what: 'new', pause: true }); }
+    if (paused) { if (top !== undefined) top.pause = true; else now.push({ id: 0, tick, day: Math.floor(tick / TICKS_PER_DAY) + 1, severity: 'none', key: 'pause', text: events.map((e) => e.type).join(' '), what: 'new', pause: true }); }
     rows.push(...now);
     for (const e of events) {
       if (e.type === 'RaidArrived' && ['raid', 'siege', 'ambush', 'bandits', 'bandit'].includes(String(e['kind']))) parties.add(Number(e['partyId']));
@@ -132,11 +147,12 @@ async function play(hall: string): Promise<Record<string, unknown>> {
     for (const act of todo.splice(0)) act();
     if (k % 100 !== 0) continue;
     const { alert } = world.fortress;
-    if (parties.size > 0 && shutSince < 0 && alert === 'calm') { shutSince = k; command({ type: 'SetAlert', level: 'hearth' }); }
+    if (parties.size > 0 && shutSince < 0 && alert === 'calm') { shutSince = k; for (const squadId of entities.with(C.Squad)) command({ type: 'SetSquadMode', squadId, mode: 'active' }); command({ type: 'SetAlert', level: 'hearth' }); }
     if (shutSince >= 0 && alert !== 'calm' && (parties.size === 0 || k - shutSince > ALERT_DAYS * TICKS_PER_DAY)) { command({ type: 'SetAlert', level: 'calm' }); if (parties.size === 0) shutSince = -1; }
     if (parties.size === 0) shutSince = -1;
     if (RAIDS.includes(hall) && k % (RAID_EVERY * TICKS_PER_DAY) === 0) raid();
   }
+  for (const [line, { row }] of known) if (row !== undefined && lineText(line, strings) !== row.text) row.last = lineText(line, strings);
   mkdirSync(OUT, { recursive: true });
   const head = { hall, from, to: world.calendar.tick, start, end: dwarves(), said, died, ms: Date.now() - t0 };
   writeFileSync(`${OUT}/${hall}.jsonl`, `${[head, ...rows].map((r) => JSON.stringify(r)).join('\n')}\n`);
