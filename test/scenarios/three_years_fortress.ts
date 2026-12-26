@@ -14,7 +14,7 @@ import { HeadlessGame, regionSpec, FLAT_TEST_SURFACE_Z, type HeadlessEmbark } fr
 import { contentRegistry } from '@content/loader';
 import { Map3D } from '@core/map3d';
 import { generateLocal } from '@systems/terrain/generate';
-import { DAYS_PER_YEAR, LOCAL_MAP_Z, NEED_MAX, TICKS_PER_DAY } from '@core/constants';
+import { DAYS_PER_YEAR, LOCAL_MAP_Z, NEED_MAX, TICKS_PER_DAY, WORLD_SIZE_STANDARD } from '@core/constants';
 import { Designation, TileFlag, TileKind } from '@core/map3d';
 import { C, ItemFlag } from '@core/components';
 import type { Registry } from '@core/registry';
@@ -42,6 +42,8 @@ import { askGalleryHatch, galleryColumn, galleryFloor, galleryPost, galleryShut,
 import { GATE_JOURNAL, journalGate } from './three_years_gate_journal';
 import { SAPPER_DEPTH, SAPPER_START_RADIUS } from '@systems/threats/constants';
 import { keepMasonStone, stoneInReach } from './three_years_mason';
+import { SortiesSystem, type SortiesReader } from '@systems/sorties';
+import { generate, type WorldMap } from '@systems/worldgen';
 import { STUDIES_AT_EMBARK } from '@systems/workshops/constants';
 
 export const Z = FLAT_TEST_SURFACE_Z;
@@ -134,6 +136,21 @@ export function threeYearsStudies(): boolean {
   return forced === '1' ? true : forced === '0' ? false : STUDIES_AT_EMBARK;
 }
 
+/**
+ * The world about the fortress, for its own raids (`THREE_YEARS_RAIDS`, test/perf/raid_habit.ts): a standard world and a region of it
+ * with the fixture's biome and peril. The fortress's own map stays the fixture's, so that its timeline is that of the sweeps until a
+ * party is sent. Null in every other run: 27 then has no places. `THREE_YEARS_SHIFT` picks another region.
+ */
+export function threeYearsLand(seed: string, peril: number, biome: string, registry: Registry): { readonly map: WorldMap; readonly region: number } | null {
+  if ((process.env['THREE_YEARS_RAIDS'] ?? '') === '') return null;
+  const map = generate(`raids-${seed}`, WORLD_SIZE_STANDARD, registry);
+  const homes = Object.values(map.civHomes);
+  const land = map.regions.filter((r) => r.biome !== 'ocean' && r.biome !== 'glacier' && !homes.includes(r.id));
+  const fits = [land.filter((r) => r.peril === peril && r.biome === biome), land.filter((r) => r.peril === peril), land].find((some) => some.length > 0) as typeof land;
+  const pick = Number(process.env['THREE_YEARS_SHIFT'] ?? 0) / 25;
+  return { map, region: (fits[(Math.floor(fits.length / 2) + 7 * Math.floor(pick)) % fits.length] as (typeof land)[number]).id };
+}
+
 export function threeYearsWorld(seed: string, peril = 0, surfaceWildlife?: 'none', relief: 0 | 1 | 2 | 3 = THREE_YEARS_RELIEF, studies = threeYearsStudies(),
   biome = 'temperate_forest'): TestWorld {
   const registry = contentRegistry();
@@ -143,10 +160,12 @@ export function threeYearsWorld(seed: string, peril = 0, surfaceWildlife?: 'none
   const map = new Map3D(48, 48, LOCAL_MAP_Z);
   const local = generateLocal(spec, map, registry);
   let instrument: ThreeYearsMeasurements | null = null;
+  const land = threeYearsLand(seed, peril, biome, registry);
   const systems = HeadlessGame.standardSystems(spec, local.layerStack, local).map((s) =>
-    s.id === '21' ? observeImmigration(s, () => instrument) : s);
+    s.id === '21' ? observeImmigration(s, () => instrument) : land !== null && s.id === '27' ? new SortiesSystem({ spec: { regionId: land.region }, world: land.map }) : s);
   const w = new TestWorld({ seed, registry, map, spec,
     systems,
+    ...(land === null ? {} : { worldMap: land.map }),
     ...(surfaceWildlife === undefined ? {} : { surfaceWildlife }),
     ...(studies ? { studies: true } : {}),
     embark: threeYearsEmbark(registry, seed, peril) });
@@ -4906,6 +4925,8 @@ export function squadTrains(skills: readonly number[], adults: number, barracks:
  */
 function keepStrongSquad(w: TestWorld, state: FortressState, adults: readonly number[]): boolean {
   if (state.strongSquad !== true || state.squadId === 0) return false;
+  // Off with a raid of the hall's own (27), or called to one: its roster waits until it is home.
+  if (state.strong?.since !== undefined && w.readers.has('27') && w.readers.of<SortiesReader>('27').current()?.order.squads.includes(state.squadId) === true) return true;
   const day = Math.floor(w.tick / TICKS_PER_DAY);
   const strong = (state.strong ??= { marksSquadId: 0, trained: [], day: -1 });
   if (strong.day === day || w.game.world.fortress.alert !== 'calm') return strong.since !== undefined;

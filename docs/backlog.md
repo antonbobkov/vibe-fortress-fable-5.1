@@ -13,8 +13,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 |---|---|---|---|---|
 | T-1642 | [An aim for the weeks when a new hall has none](work/T-1642-an-aim-for-the-first-winter.md) | [play-test 42](../reports/audits/2026-12-25-playtest-42.md) | — | open |
 | T-1647 | [Mock-ups of the far map, the panel, the send screen and the tale viewer](work/T-1647-raids-mockups.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
-| T-1713 | [Six masters of arms lose nobody to a drake, and one dwarf in two raids on a goblin hold](work/T-1713-masters-feel-no-hold.md) | [raids measured](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
-| T-1724 | [In iron nobody is hurt, in leather nobody comes home](work/T-1724-iron-decides-every-raid.md) | [play-test 49](../reports/audits/2026-12-26-playtest-49.md) | — | open |
 | T-1730 | [Things that look alike on the ASCII map](work/T-1730-things-that-look-alike-in-ascii.md) | [play-test 50](../reports/audits/2026-12-26-playtest-50.md) | — | open |
 | T-1734 | [The restless dead arm the hall in steel](work/T-1734-swords-of-the-restless-dead.md) | [play-test 50](../reports/audits/2026-12-26-playtest-50.md) | — | open |
 

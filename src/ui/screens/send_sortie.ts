@@ -29,7 +29,7 @@ import { graphics, rowMark } from '../panels/gfx';
 import { placeBare, placeEmpty, placeGoods, placeGoodText, placeHeldBy, placeSprite, placeStanding } from '../place-lines';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
 import { HAND_ROLES, SortieDraft, wearsMetal } from '../sorties/draft';
-import { answerLines, bestGo, larderLines, noHealerText, offerNote, offerText, peopleWords, raidsMeanwhile, refusalText, tradeText, truceLine, turnBackAt, worstText } from '../sorties/send-words';
+import { answerLines, bestGo, larderLines, noDresserText, noHealerText, offerNote, offerText, peopleWords, raidsMeanwhile, refusalText, tradeText, truceLine, turnBackAt, worstText } from '../sorties/send-words';
 import { drawTrials, trialsRows } from '../sorties/trials-view';
 import { thingsText } from '../sorties/grudge-words';
 import { closeText, killersText, lastPickText } from '../sorties/owed-words';
@@ -609,6 +609,7 @@ export class SendSortieScreen implements Screen {
     const { due } = check;
     if (!scouting) for (const line of answerLines(this.host, order)) add(line, t.alert);
     add(raidsMeanwhile(this.host, due), t.alert);
+    if (check.goes.length > 0) add(noDresserText(this.host, order, this.sorties().seenPlace(order.place)), t.alert);
     add(noHealerText(this.host, [...check.goes, ...order.members, ...order.hands]), t.bad);
     if (!scouting) {
       const guards = choice.squads.reduce((n, q) => (order.squads.includes(q.id) ? n : n + q.goes.length), 0);

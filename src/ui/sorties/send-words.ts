@@ -247,6 +247,8 @@ export function answerLines(ctx: SortieWords, order: Pick<SortieOrder, 'place' |
   // What the place itself has for them (27 § The old hall, § The lair).
   if (place.kind === 'old_hall') out.push(strings.get('ui.send_sortie.answer.old_hall'));
   if (place.kind === 'old_hall' && place.holder?.species === 'restless_dead') out.push(strings.get('ui.send_sortie.answer.old_dead'));
+  if (order.way === 'storm' && place.empty === undefined && place.kind === 'beast_cave') out.push(strings.get('ui.send_sortie.peril.roof'));
+  if (order.way === 'storm' && place.empty === undefined && place.kind === 'barrow_field') out.push(strings.get('ui.send_sortie.peril.cold'));
   if (place.here === true && place.home !== undefined) out.push(...lairOutWords(ctx, place, place.home));
   if (place.kind === 'beast_lair' && place.holder !== undefined) {
     if (order.way === 'storm' && place.here !== true && place.holder.species in HOME_TRAITS) out.push(strings.get(`ui.send_sortie.at_home.${place.holder.species}`));
@@ -275,6 +277,13 @@ export function noHealerText(ctx: SortieWords, going: readonly EntityId[]): stri
   const health = readers.of<HealthReader>('17');
   const n = dwarves.list().filter((id) => !going.includes(id) && health.isPatient(id)).length;
   return n === 0 ? strings.get('ui.send_sortie.no_healer') : strings.get('ui.send_sortie.no_healer_wounded', { n });
+}
+
+/** That none of the hands can bind a wound (27 § Coming home: an open one may fester on the way); '' while one can, for scouts, and where nobody is to fight. */
+export function noDresserText({ readers, strings }: SortieWords, order: Pick<SortieOrder, 'place' | 'way' | 'hands'>, place: PlaceView | undefined): string {
+  if (order.way === 'scout' || place === undefined || place.empty !== undefined || !readers.has('10')) return '';
+  const dwarves = readers.of<DwarvesReader>('10');
+  return order.hands.some((id) => dwarves.skill(id, 'medicine') > 0) ? '' : strings.get('ui.send_sortie.no_dresser');
 }
 
 /** What taking a goblin camp buys, for a party home at `due`: `bought` false where the goblins are used to it. Null for any other place, and where no goblin raid comes by the schedule. */

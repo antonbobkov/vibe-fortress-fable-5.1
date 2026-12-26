@@ -1,5 +1,7 @@
 # T-1713 — Six masters of arms lose nobody to a drake, and one dwarf in two raids on a goblin hold
 
+**Closed:** 2026-12-26, in ce52ed64f.
+
 **Source:** t-raids-tuned, a look at the hold after play-test 47 · **Severity:** low · **Size:** M (measure first) · **Needs:** nothing · **Status:** open
 
 ## What was seen

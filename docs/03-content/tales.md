@@ -118,6 +118,7 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `laid` | The sun lays the dead down again. |
 | `ran` | Found out at a mound or a lair, they run with what they hold. |
 | `at_home.<beast>` | A great beast does what it does only on its own ground, the first time it does (27 § The fight, *At home*). |
+| `at_home.roof`, `at_home.barrow_wight` | The first stones that a fight brings down from a cave's roof; the first cold of a mound's dead (27 § The fight, *What the place has for them*). |
 | `in.yard.many`, `in.yard.one` | They come to a settlement by day, by how many guard it. |
 | `in.yard_steal.many`, `in.yard_steal.one` | They come to one by night, to steal. |
 | `in.yard_wary.many`, `in.yard_wary.one` | The same, where they have been before and nobody sleeps. |
@@ -465,6 +466,10 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `at_home.dawn_troll` | It roared until the roof began to fall in. |
 | `at_home.black_hound` | They howled. It is worse from close by. |
 | `at_home.black_hound` | The hounds howled, and every hair stood up. |
+| `at_home.roof` | The noise brought part of the roof down. It took no side. |
+| `at_home.roof` | Stones came down on them from the roof. A cave does not like shouting. |
+| `at_home.barrow_wight` | The dead have cold hands. It goes through mail as if it were lace. |
+| `at_home.barrow_wight` | Whoever stood next to it could not feel his fingers for an hour. |
 | `in.yard.many` | They came to the gate {hour}. {N} {foes} stood in the yard. |
 | `in.yard.many` | They came in by the gate {hour}. {N} {foes} had been expecting a wagon. |
 | `in.yard.many` | {Hour} they were at the gate. {N} {foes} asked what we were selling. |
