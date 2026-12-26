@@ -173,7 +173,7 @@ export function playDays(options: DaysOptions): DaysRun {
       if (items().countAvailable({ type: itemsTable.index(good) }) < 60) { w.spawnItem(good, material, at(), 60, 1); count(`topped.${good}`); }
     }
     for (const [type, material, n] of STORES) if (items().countAvailable({ type: itemsTable.index(type) }) < 2 && roll(2) === 0) w.spawnItem(type, material, roll(4) === 0 ? yard() : at(), n);
-    if (people().length < 14) for (let k = 0; k < 4; k += 1) w.spawnDwarf({ at: w.index(50 + k, 50, Z), ageYears: 25 + roll(60), skills: { [some(['brewing', 'medicine', 'mining', 'farming', 'masonry'])]: 3 } });
+    if (people().length < 14) for (let k = 0; k < 4; k += 1) w.spawnDwarf({ at: yard(), ageYears: 25 + roll(60), skills: { [some(['brewing', 'medicine', 'mining', 'farming', 'masonry'])]: 3 } });
     if (livestock().length < 3) w.spawnTame(some(['goat', 'dog', 'sheep', 'mule', 'chicken', 'cow', 'pig'].filter((s) => registry.table('creatures').has(s))), yard());
   };
 
