@@ -15,7 +15,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1644 | [The hall's own raids: a party sent to a far place, a fight on a small map, loot, a tale](work/T-1644-dwarf-raids.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
 | T-1647 | [Mock-ups of the far map, the panel, the send screen and the tale viewer](work/T-1647-raids-mockups.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
 | T-1654 | [Beast caves measured and played](work/T-1654-raids-wave-1-measured.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1650, T-1651, T-1652, T-1653 | blocked (T-1650, T-1651, T-1652, T-1653) |
-| T-1658 | [Wave 4: goblin holds](work/T-1658-raids-goblin-holds.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1655 | blocked (T-1655) |
 | T-1681 | [The caged, arms and stolen goods cannot be named on the send screen](work/T-1681-name-the-caged-and-the-goods.md) | [play-test 46](../reports/audits/2026-12-25-playtest-46.md) | — | open |
 | T-1682 | [What was stolen from us comes home without anybody fetching it](work/T-1682-own-things-lie-in-the-camp.md) | [play-test 46](../reports/audits/2026-12-25-playtest-46.md) | — | open |
 | T-1683 | [A won camp is left full, with our dead in it](work/T-1683-winners-bring-their-dead-home.md) | [play-test 46](../reports/audits/2026-12-25-playtest-46.md) | — | open |

@@ -11,6 +11,8 @@ import { RngStream } from '@core/rng';
 import { artifactFacts } from '@systems/items/artifacts';
 import { artifactValue, isCraftCategory, itemValue, weightUnits } from '@systems/items/value';
 import { BARROW_ARMOR, BARROW_ARMS_METAL, barrowWeapons } from '@systems/terrain/generate/barrows';
+import { CAPTAIN_FROM, captainDesign } from '@systems/threats/captain-art';
+import { CAPTAIN_QUALITY } from '@systems/threats/gear';
 import type { RuinRecord, WorldMap } from '@systems/worldgen';
 import { GRAVE_QUALITY, GRAVE_RINGS, OLD_ART_BUDGET, OWN_ART_MOST, OWN_THINGS_KINDS, OWN_THINGS_LEAST, OWN_THINGS_WORTH, WORN_ARMS, WORN_METALS, WORN_QUALITY } from './constants';
 import type { HeldGood } from './holds';
@@ -63,6 +65,12 @@ export function oldArtifact(world: WorldMap, place: Pick<Place, 'kind' | 'region
   if (design === null) return [];
   const gems = facts.channelGems(design.type, design.traits);
   return [artGood({ design, quality, road: 'vault', fromTick: OLDER_THAN_THE_HALL, ...(place.name === undefined ? {} : { from: place.name }), ...(gems.length === 0 ? {} : { stone: rng.pick(gems) }) }, on)];
+}
+
+/** The one thing with a name that the captain of a hold may have in his hands or on: as a captain's who comes to the hall (18 § Artifacts in captains' hands). */
+export function captainThing(world: WorldMap, place: Pick<Place, 'kind' | 'region'>, on: string, registry: Registry, tier: number, again: number): HeldGood[] {
+  const design = captainDesign(registry, tier, tier, stream(world, place, again === 0 ? 'artifact' : `artifact.${again}`));
+  return design === null ? [] : [artGood({ design, quality: CAPTAIN_QUALITY, road: 'captain', fromTick: OLDER_THAN_THE_HALL, from: CAPTAIN_FROM }, on)];
 }
 
 /** What is in each of `n` mounds: a weapon or a piece of armour of bronze, and a ring. */

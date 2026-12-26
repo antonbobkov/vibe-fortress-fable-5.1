@@ -11,7 +11,7 @@ import { sortieRecord } from './sortie-record';
 
 export function sortiePort(hall: HeadlessGame): SortiePort {
   return {
-    record: ({ order, startTick, visit, members }) => sortieRecord(hall, order, startTick, visit, members),
+    record: ({ order, startTick, visit, members, means }) => sortieRecord(hall, order, startTick, visit, members, means),
     open: (input) => new Pocket(input, hall.registry),
   };
 }

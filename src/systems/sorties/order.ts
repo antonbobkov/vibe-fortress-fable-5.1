@@ -4,7 +4,7 @@
  */
 
 import type { RejectReason } from '@core/command-types';
-import type { PocketInput, PocketOutcome, PocketTaking } from '@core/pocket';
+import type { PocketInput, PocketMeans, PocketOutcome, PocketTaking } from '@core/pocket';
 import type { Civ, EntityId, Tick } from '@core/types';
 import type { TaleLine } from './tale';
 
@@ -100,6 +100,8 @@ export interface SortieCheck {
   /** The tick it is due home, if it left now. */
   readonly due: Tick;
   readonly supplies: { readonly meals: SupplyCount; readonly drinks: SupplyCount };
+  /** At a hold whose people are at home: how they are through its wall. Absent elsewhere, and where they have nothing to go over it with. */
+  readonly means?: PocketMeans;
   /** What dwarves and animals can carry home, in units of weight. */
   readonly room: number;
   /** The worth of what they wear and hold, in marks. */

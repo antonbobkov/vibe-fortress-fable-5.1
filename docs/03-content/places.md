@@ -15,7 +15,7 @@ Every table here is a list in its own order: the draws go over the rows as they 
 | `beast_cave` | beast cave | cave | `○` | `prof_brown` | 40 | — | `cave` | — | 1 |
 | `bandit_camp` | bandit camp | camp | `^` | `hostile` | 100 | — | `camp` | `hillfolk` | 2 |
 | `goblin_camp` | goblin camp | camp | `¥` | `hostile` | 40 | — | `camp` | `gloam` | 2 |
-| `goblin_hold` | goblin hold | stronghold | `Π` | `hostile_bright` | 40 | — | `hold` | `gloam` | 4 |
+| `goblin_hold` | goblin hold | stronghold | `π` | `hostile_bright` | 40 | — | `hold` | `gloam` | 4 |
 | `old_hall` | old hall | old hall | `Ω` | `magenta` | 0 | trait `sunken_halls`, ruins | `ruin` | — | 3 |
 | `barrow_field` | barrow field | field of mounds | `Θ` | `mound_green` | 20 | trait `barrow_downs` | `mounds` | `hillfolk` | 3 |
 | `beast_lair` | lair | lair | `*` | `hostile` | 0 | beasts | `lair` | — | 3 |
@@ -43,7 +43,7 @@ A drawn kind is allowed in a region that fits any one of its rows; a row holds w
 
 ### How strong
 
-The strength of a place is `min(max, base + ⌊grain × spread / 1000⌋ + ⌊years × a year⌋)` ([27](../02-systems/27-sorties.md) § Strength). `morale` is what its holders start with; `—` holders flee by their own row or not at all. `empty` is how many years it stands empty once the hall has won there, `—` for good; what comes back is stronger by `back` in a hundred, at most `back max`. `wary`: its holders do not sleep once the hall has been there.
+The strength of a place is `min(max, base + ⌊grain × spread / 1000⌋ + ⌊years × a year⌋)` ([27](../02-systems/27-sorties.md) § Strength). `morale` is what its holders start with; `—` holders flee by their own row or not at all. `empty` is how many years it stands empty once the hall has won there, `—` for good; what comes back is stronger by `back` in a hundred for each time it was taken, at most `back max`. `wary`: its holders do not sleep once the hall has been there.
 
 | kind | base | spread | a year | max | morale | empty | back | back max | wary |
 |---|---|---|---|---|---|---|---|---|---|
@@ -98,6 +98,8 @@ The seven small maps, each `POCKET_W` × `POCKET_H` and `POCKET_LEVELS` deep. `s
 The cave is drawn from the place's seed ([27](../02-systems/27-sorties.md) § The fight, *The cave*; `src/systems/sorties/ground-cave.ts`): `heap` is behind the holders, `rock` along the walls of the deepest chamber, `pool` by the magma under a volcano, `beast` wherever a holder falls.
 
 The camp is drawn the same way (27 § The fight, *The camp*; `src/systems/sorties/ground-camp.ts`): `hoard` is the tent beside the fire, `fire` the ground about it, `pen` the fenced corner, `cage` one tile, `holder` wherever a goblin falls.
+
+The hold too (27 § The fight, *The hold*; `src/systems/sorties/ground-hold.ts`): `cellar` is under the hall, `yard` the logs in the yard, `cages` three single tiles, `holder` wherever a goblin falls, `captain` whichever of them has the thing with a name.
 
 ## What they hold
 
@@ -172,6 +174,8 @@ One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `ma
 | `settlement` | animal | `cow`, `sheep`, `goat`, `pig` | — | 2–6 | 1000 | pens | people hillfolk |
 | `settlement` | animal | `horse`, `reindeer` | — | 2–5 | 1000 | pens | people wildwood |
 | `settlement` | animal | `dog` | — | 1–3 | 1000 | pens | people wildwood |
+| `goblin_hold` | item | `ring`, `amulet`, `figurine` | `gold` | 5–10 | 850 | cellar | — |
+| `goblin_hold` | stolen | — | — | 800–1500 | 900 | cellar | — |
 
 No place holds more than two bars of deepsilver, and none holds star steel or hollow ichor.
 

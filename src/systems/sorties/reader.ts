@@ -49,6 +49,8 @@ export interface PlaceView {
   readonly story?: readonly string[];
   /** What lies there that was the hall's (§ The grudge book); absent: nothing. */
   readonly ours?: readonly LostThing[];
+  /** Scouted: the name of the hall's artifact that its captain has. */
+  readonly carries?: string;
   /** A line of the grudge book is open against it; absent: none. */
   readonly owes?: true;
 }

@@ -44,11 +44,11 @@ export function campCaptives(kind: string, goods: readonly PocketGood[], seed: s
   return [...strangers, ...kin];
 }
 
+/** All that the fight at a place of a people is made of. */
+export interface CampFightOf extends CampState { readonly kind: string; readonly holders: readonly Holders[]; readonly way: PocketWay; readonly goods: readonly PocketGood[]; readonly seed: string; readonly kin?: readonly PocketCaptive[] }
+
 /** What of a fight's record is a camp's own: spread it over the rest. */
-export function campFight(
-  camp: CampState & { readonly kind: string; readonly holders: readonly Holders[]; readonly way: PocketWay; readonly goods: readonly PocketGood[]; readonly seed: string; readonly kin?: readonly PocketCaptive[] },
-  registry: Registry,
-): Pick<PocketInput, 'ground' | 'holders' | 'captives'> & { readonly morale: number } {
+export function campFight(camp: CampFightOf, registry: Registry): Pick<PocketInput, 'ground' | 'holders' | 'captives'> & { readonly morale: number } {
   return {
     ground: { kind: 'camp', seed: camp.seed }, holders: campHolders(camp.holders, camp.way, registry, camp), morale: placeKind(registry, camp.kind).strength.morale ?? 100,
     captives: campCaptives(camp.kind, camp.goods, camp.seed, camp.kin),

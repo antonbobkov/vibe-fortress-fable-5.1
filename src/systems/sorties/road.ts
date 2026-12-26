@@ -7,7 +7,7 @@
 import { C } from '@core/components';
 import type { RejectReason } from '@core/command-types';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
-import { POCKET_TICKS_PER_HALL_TICK, type CrossingRow, type PocketInput, type PocketResult, type PocketTaking } from '@core/pocket';
+import { pocketClock, type CrossingRow, type PocketInput, type PocketResult, type PocketTaking } from '@core/pocket';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import type { Civ, Edge, EntityId, Tick, TileIndex } from '@core/types';
@@ -33,6 +33,7 @@ import type { LostThing } from './grudge-things';
 import type { GrudgeBook, LostDwarf } from './grudge';
 import type { Holders } from './holders';
 import { goodWorth, type HeldGood } from './holds';
+import { HOLD, meansFor, meansTaken, theirs } from './hold';
 import { LAIR } from './places';
 import { comesOnARope, emptyCages, layNew, layTakings, oursToTake, takingsWeight } from './loot';
 import type { MissingWhy, Muster, SortieOutcome } from './order';
@@ -306,8 +307,14 @@ export class Road {
     s.supplies = { meals: mealsFor(people.length, days.total), drinks: drinksFor(people.length, days.total) };
     const items = ctx.readers.of<ItemsReader>('13');
     if (items.countAvailable(FOOD) < s.supplies.meals || items.countAvailable(DRINK) < s.supplies.drinks) { this.cancel(s, 'short_supplies', ctx); return; }
+    // What they are through the wall of a hold with is what the hall has on the day they go.
+    const held = s.order.way !== 'scout' && place.kind === HOLD && this.host.holders(place, ctx.tick).length > 0;
+    const means = held ? meansFor(s.order.way === 'sneak' ? 'sneak' : 'storm', ctx.readers, ctx.registry) : undefined;
+    if (held && means === undefined) { this.cancel(s, 'no_way_in', ctx); return; }
     this.load(FOOD, s.supplies.meals, s.gate as TileIndex, ctx);
     this.load(DRINK, s.supplies.drinks, s.gate as TileIndex, ctx);
+    const taken = meansTaken(ctx.registry, means);
+    if (taken !== null) this.load(taken.filter, taken.count, s.gate as TileIndex, ctx);
 
     s.state = 'away';
     s.since = ctx.tick;
@@ -318,7 +325,7 @@ export class Road {
       place.visits = (place.visits ?? 0) + 1;
       if (this.host.holders(place, ctx.tick).length > 0 || place.goods.some((g) => g.count > 0)) {
         const order = { ...s.order, hands: s.hands, beasts: s.beasts };
-        const input = this.host.port?.record({ order, members: s.members, visit: place.visits, startTick: ctx.tick + days.out * TICKS_PER_DAY });
+        const input = this.host.port?.record({ order, members: s.members, visit: place.visits, ...(means === undefined ? {} : { means }), startTick: ctx.tick + days.out * TICKS_PER_DAY });
         if (input) s.input = input;
       }
     }
@@ -378,7 +385,7 @@ export class Road {
     if (s.input === undefined || s.result !== undefined || this.host.port === null) return;
     if (this.fight?.of !== s.id) this.fight = { of: s.id, run: this.host.port.open(s.input) };
     const since = ctx.tick - (s.left as Tick);
-    this.fight.run.runTo(since * POCKET_TICKS_PER_HALL_TICK);
+    this.fight.run.runTo(since * pocketClock(s.input.ground.kind).perHallTick);
     if (since < SEAL_TICKS) return;
     s.result = this.fight.run.seal();
     this.fight = null;
@@ -510,7 +517,8 @@ export class Road {
     const { input, result } = s;
     if (input === undefined || result === undefined) return [];
     layNew(ctx, result.back, input.party.firstSlot, depot);
-    this.host.place(s.order.place).goods = (result.remains as readonly HeldGood[]).filter((g) => g.count > 0);
+    const place = this.host.place(s.order.place);
+    place.goods = theirs(place.goods, result.remains as readonly HeldGood[]).filter((g) => g.count > 0);
     // A raid that left before cages went along takes what cage it finds here.
     const caged = result.takings.reduce((sum, t) => (t.what === 'animal' && !comesOnARope(ctx.registry, t.good) ? sum + t.count : sum), 0);
     // 18 § What a grave wants back: what lay with one of the dead who was not laid to rest there.
@@ -551,6 +559,11 @@ export class Road {
       if (!minds) return;
     } else if (result.holders.standing === 0) {
       delete place.wary;
+      // A people that comes back stronger has learned: it never sleeps again.
+      if (row.strength.backPercent !== undefined) {
+        place.wary = true;
+        place.taken = (place.taken ?? 0) + 1;
+      }
       this.host.captivity.opened(s.order.place, ctx);
     } else if (result.seen && row.strength.wary === true) place.wary = true;
     const beast = place.kind === LAIR ? place.beast : undefined;
@@ -558,6 +571,7 @@ export class Road {
     const opened = row.ground === 'mounds' ? (result.marks?.dug?.length ?? 0) - (went?.ground.marks?.dug?.length ?? 0) : 0;
     ctx.emit({
       type: 'PlaceSacked', place: s.order.place, kind: place.kind, ...(beast === undefined ? { civ: robbed ?? row.offends[0] } : { beast }), outcome: result.outcome, seen: result.seen, standing: result.holders.standing,
+      ...(result.holders.standing === 0 && place.taken === 1 ? { first: true } : {}),
       slain: result.slain.map((r) => ({ ...r })), ...(opened === 0 ? {} : { mounds: opened }), loot: Math.round(takings.reduce((sum, t) => sum + goodWorth(t, ctx.registry) * t.count, 0)),
     });
   }

@@ -37,9 +37,11 @@ interface TraitRow {
 /** What a place is without the years: its base and its grain's part. Its goods go by this alone. */
 export const foundStrength = (row: StrengthRow, grain: number): number => Math.min(row.max, row.base + Math.floor((grain * row.spread) / 1000));
 
-/** The strength of a place `years` after the first or after its holders came back. */
-export const placeStrength = (row: StrengthRow, grain: number, years: number): number =>
-  Math.min(row.max, row.base + Math.floor((grain * row.spread) / 1000) + toInt(Math.max(0, years) * row.perYear));
+/** The strength of a place `years` after the first; `taken`: how often the hall has driven its people out, who come back stronger each time where the row says so. */
+export function placeStrength(row: StrengthRow, grain: number, years: number, taken = 0): number {
+  const strength = Math.min(row.max, row.base + Math.floor((grain * row.spread) / 1000) + toInt(Math.max(0, years) * row.perYear));
+  return taken === 0 || row.backPercent === undefined ? strength : Math.min(row.backMax ?? row.max, strength + Math.floor((strength * row.backPercent * taken) / 100));
+}
 
 /** The kinds of beast that may hold a cave of a region, `[species, weight]` in row order. */
 export function caveBeasts(world: WorldMap, region: RegionRecord, registry: Registry): readonly (readonly [string, number])[] {
@@ -94,7 +96,10 @@ export function placeHolders(place: HeldPlace, strength: number, region: Pick<Re
   for (const { species, number, onTop } of rows) {
     const n = number.n ?? (number.each !== undefined ? Math.floor(strength / number.each) : number.perPoint !== undefined ? strength * number.perPoint : number.oneIn !== undefined ? Math.floor(some / number.oneIn) : left);
     if (onTop !== true && number.n === undefined) left = Math.max(0, left - n);
-    if (n > 0) out.push({ species, n });
+    // Two rows of one kind, as the hexers of a strong hold, are one word: "2 goblin hexers".
+    const last = out.at(-1);
+    if (n > 0 && last?.species === species) out[out.length - 1] = { species, n: last.n + n };
+    else if (n > 0) out.push({ species, n });
   }
   return out;
 }

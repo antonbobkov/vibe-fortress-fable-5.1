@@ -109,6 +109,25 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `shame` | They have goods of a settlement, and go home. |
 | `kept.one` | A trading people keeps one of the party, and has no cage. |
 | `kept.many` | the same, of more |
+| `in.wall.day` | They come to the wall of a hold. {n} is all of its people. |
+| `in.wall.night` | The same, of a sneak. |
+| `keg_up` | Of a hold: {by} fell with the keg, and {who} took it on. |
+| `gate.powder_keg` | {who} set the keg that opened the gate. |
+| `gate.burst_rune` | The same, of a burst rune. |
+| `gate.axes` | They cut through the gate, {who} first among them. |
+| `gate.under.one` | One goblin stood under it as it went up, or fell with the walk. |
+| `gate.under.many` | the same, of more |
+| `gate.stood` | They were never through the gate. |
+| `over` | They are over the wall by their ropes, {who} the first. |
+| `pen` | The trollkin are let out. |
+| `walk` | No archer is left on the walk of the wall. |
+| `captain.one` | {who} killed one of its captains. |
+| `captain.one.bled` | One of them bled to death. |
+| `captain.last` | {who} killed the only one, or both are dead and this was the last. |
+| `captain.last.bled` | The same, and he bled to death. |
+| `captain.ran` | No captain died, and one was the first to run. |
+| `captain.had` | What a captain had with a name comes home. |
+| `captain.has` | It does not. |
 
 ## Wordings
 
@@ -396,6 +415,47 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `kept.one` | {list} is in their barn, with a blanket and a good deal to think about. |
 | `kept.many` | The {foes} have {list}. They have given them soup, and they are very disappointed. |
 | `kept.many` | {list} are in their barn, with blankets and a good deal to think about. |
+| `in.wall.day` | They stood before the wall {hour}. {N} {foes} were behind it. |
+| `in.wall.day` | The hold has a wall, and {n} {foes} were behind it. They came to it {hour}. |
+| `in.wall.day` | {Hour} they came out of the trees before the wall. It had {n} {foes} behind it, and all of them were shouting. |
+| `in.wall.night` | {Hour} they lay in the grass below the wall. {N} {foes} were behind it, and most of them slept. |
+| `in.wall.night` | The hold has a wall. They came to the back of it {hour}, where nobody was looking. |
+| `keg_up` | {by} fell with the keg. {who} picked it up and went on. |
+| `keg_up` | {by} did not get as far as the gate. {who} took the keg the rest of the way. |
+| `gate.powder_keg` | {who} ran to the gate with the keg, and ran back a good deal faster. The gate went up. |
+| `gate.powder_keg` | {who} set the keg against the gate and lit it. Then there was no gate. |
+| `gate.powder_keg` | {who} had the keg. It was a good gate. It is all over the yard now. |
+| `gate.burst_rune` | {who} put the rune against the gate and ran. The gate went up in blue fire. |
+| `gate.burst_rune` | {who} set the burst rune. The gate was there, and then it was not. |
+| `gate.axes` | They cut through the gate, with arrows coming down on them all the while. {who} was the first through. |
+| `gate.axes` | It is ironwood, that gate. {who} and the others hewed at it until it fell. |
+| `gate.axes` | They had no powder, so they used axes. {who} says that the gate had it coming. |
+| `gate.under.one` | One of them had been leaning on it. |
+| `gate.under.one` | One of them had stood too near to it. |
+| `gate.under.many` | {N} of them had been standing too near to it. |
+| `gate.under.many` | {N} of them went up with it. |
+| `gate.stood` | The gate held. They never saw the inside of it. |
+| `gate.stood` | They did not get through the gate. |
+| `over` | {who} went up the rope first. Then they were all over the wall. |
+| `over` | They threw their ropes, and {who} was first over the wall. |
+| `pen` | Somebody in there let the {beasts} out of their pen. |
+| `pen` | Then the goblins opened the pen, and out came the {beasts}. |
+| `walk` | They cleared the walk on top of the wall. No more arrows came. |
+| `walk` | They went up on the wall after the archers, and that was the end of the arrows. |
+| `captain.one` | {who} killed one of their captains. |
+| `captain.one` | One of their captains came at {who}. It was his last idea. |
+| `captain.one.bled` | One of their captains was dead by then. |
+| `captain.one.bled` | One of their captains bled to death where he stood shouting. |
+| `captain.last` | {who} killed their captain, and there was no other. |
+| `captain.last` | Their captain fell to {who}. Nobody told the rest what to do after that. |
+| `captain.last.bled` | Their captain was dead by then. |
+| `captain.last.bled` | Their captain gave orders for as long as he had blood for it. |
+| `captain.ran` | Their captain was the first out of the little door at the back. |
+| `captain.ran` | Their captain left by a small door in the north. He had told nobody about it. |
+| `captain.had` | Their captain had had {thing}. It is in the hall now. |
+| `captain.had` | They brought home {thing}, which their captain needs no more. |
+| `captain.has` | Their captain still has {thing}. |
+| `captain.has` | {Thing} is still with their captain. |
 
 ## Words
 
@@ -436,3 +496,4 @@ What fills the braces.
 | `guard` | guard |
 | `guards` | guards |
 | `trap` | trap |
+| `foes.hold` | goblins |

@@ -403,6 +403,7 @@ export const REJECT_REASONS = [
   'winter_closed',
   'too_few',
   'short_supplies',
+  'no_way_in',
   'unconfirmed',
   'on_sortie',
   'tale_limit',

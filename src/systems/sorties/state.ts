@@ -51,12 +51,14 @@ export interface HeardPlace {
   visits?: number;
   /** Its people have seen a party of the hall's and know that it may come again (places.md, `wary`); absent: no. */
   wary?: true;
+  /** A place whose people come back stronger: how often the hall has taken it; absent: never. */
+  taken?: number;
   /** Nobody holds it before this tick: the hall has won there. */
   emptyUntil?: Tick;
 }
 
-/** Why an order was called off: the player's word, too few who came, a hostile party, no supplies left, no way off the map. */
-export type CancelWhy = 'player' | 'too_few' | 'threat' | 'short_supplies' | 'no_way';
+/** Why an order was called off: the player's word, too few who came, a hostile party, no supplies left, no way off the map, nothing left to go over a hold's wall with. */
+export type CancelWhy = 'player' | 'too_few' | 'threat' | 'short_supplies' | 'no_way' | 'no_way_in';
 
 /** A raid of the hall's own, from its order to its end. */
 export interface Sortie {

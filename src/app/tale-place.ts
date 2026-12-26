@@ -16,6 +16,7 @@ import type { TileIndex } from '@core/types';
 import type { DressThing } from '@render/scene/dress';
 import { OUTSIDE, type Ground } from '@systems/sorties/ground-cave';
 import { buildGround } from './pocket';
+import { dressHold } from './tale-hold-place';
 import { type PlaceKit, dressOldPlace } from './tale-old-places';
 import { dressSteading } from './tale-steading';
 
@@ -444,8 +445,8 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
       input, ground, map, rng, top, box: { x: LAND, y: LAND, w: POCKET_W, h: POCKET_H }, things, toPlace, chance, drift, bones, loam: mat('cave_loam'),
       put: (i, thing, moving) => { put(i, thing, moving === true ? alive : things); },
     };
-    if (kind === 'steading') {
-      const theirs = dressSteading(kit);
+    if (kind === 'steading' || kind === 'hold') {
+      const theirs = kind === 'hold' ? dressHold(kit) : dressSteading(kit);
       torches.push(...theirs.torches);
       fires.push(...theirs.fires);
     } else torches.push(...dressOldPlace(kit));

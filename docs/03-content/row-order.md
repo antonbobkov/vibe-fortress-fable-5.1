@@ -1041,3 +1041,4 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | friend_with_the_neighbours |
 | thoughts | friend_sent_home |
 | thoughts | home_from_the_neighbours |
+| milestones | m_hold |

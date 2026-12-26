@@ -18,6 +18,8 @@ export interface SortieParty {
   readonly size: number;
   readonly skill: 'green' | 'trained';
   readonly armour: SortieArmour;
+  /** How many of them shoot; a quarter if not said. */
+  readonly shots?: number;
   readonly hands?: readonly PocketWork[];
   /** Mules, each with room for 20. */
   readonly mules?: number;
@@ -39,7 +41,7 @@ export function sortieParty(p: SortieParty, seed = 't1649-hall'): SortieSending 
   const z = FLAT_TEST_SURFACE_Z;
   const level = p.skill === 'green' ? 2 : 8;
   const { weapon, shield, kit } = ARMOUR[p.armour];
-  const shots = Math.round(p.size / 4);
+  const shots = p.shots ?? Math.round(p.size / 4);
   const station = w.index(46, 40, z);
   const crew = (n: number, y: number, skill: string): number[] =>
     Array.from({ length: n }, (_, k) => w.spawnDwarf({ at: w.index(42 + k, y, z), skills: { [skill]: level, shield: level, dodge: level, armor_use: level, hammer: 2 } }));
