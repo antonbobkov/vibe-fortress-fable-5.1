@@ -5,6 +5,8 @@
 
 /** Between a trigger and the mechanism acting. */
 export const LINK_DELAY_TICKS = 100;
+/** How long a finished wall's builder waits for a creature standing on its tile before the job is given back. */
+export const BUILD_WAIT_TICKS = 100;
 /** Work at each end of a mechanism link (`jobs.md`). */
 export const LINK_WORK_TICKS = 150;
 /** 14 § Burial, A name on a slab: the work of cutting a dead dwarf's name into a blank slab. */

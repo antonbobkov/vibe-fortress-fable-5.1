@@ -133,6 +133,9 @@ function moveMug(ctx: TickContext, id: EntityId, at: TileIndex): void {
   if (table === null) return;
   const itemId = mugOf(table.id);
   api.uninstall(itemId, table.tile);
+  // The table holds it no more, and wants another (14 § Building wants).
+  const b = ctx.world.entities.get(table.id, C.Building);
+  if (b !== undefined) ctx.world.entities.add(table.id, C.Building, { ...b, held: (b.held ?? []).filter((it) => it !== itemId) });
   tell(ctx, id, 'moves_a_mug', table.tile, { itemId });
 }
 

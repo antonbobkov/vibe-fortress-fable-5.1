@@ -167,6 +167,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       // The wagon holds the embark supplies in its own container (D-074).
       holderTile: (id) => (ctx.readers.has('14') ? ctx.readers.of<{ holderTile(id: number): TileIndex }>('14').holderTile(id) : -1),
       destroyed: (id) => world.services.jobs.itemDestroyed?.(id),
+      thoughtOf: (name) => ctx.readers.has('10') && ctx.readers.of<{ hasIdeaNamed?(name: string): boolean }>('10').hasIdeaNamed?.(name) === true,
     });
     this.coreRef = core;
     this.rng = ctx.rng;
@@ -550,7 +551,8 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
         const partyId = Number(event['partyId'] ?? 0);
         const party = ctx.world.entities.get(partyId, C.Party);
         ctx.world.services.losses?.carriedOff(itemId, partyId, ctx);
-        if (party !== undefined && party.purpose !== 'thief') core.loseArtifact(itemId, 'looted');
+        // What lies in a bin goes with it, and how it went is told of it as of the bin.
+        if (party !== undefined && party.purpose !== 'thief') for (const id of [itemId, ...core.container(itemId)?.contents ?? []]) core.loseArtifact(id, 'looted');
         core.destroy(itemId, 'stolen');
       }
     } else if (event.type === 'DayPassed') {

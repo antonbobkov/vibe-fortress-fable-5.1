@@ -16,6 +16,7 @@ import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import { pickTicksOf, RAM_BREAKS } from '@systems/buildings/breaking';
 import { CANDLE_SPOT_BONUS } from '@systems/buildings/constants';
 import type { BuildingsReader, BuildingView } from '@systems/buildings/reader';
+import type { ItemsReader } from '@systems/items/reader';
 import { TerrainFacts } from '@systems/terrain/facts';
 import { chebyshevDist, fortressTargets, hearthGoalTarget, loseNerve, positionOf, type FortressTarget } from './ai';
 import { countCasualty } from './morale';
@@ -1219,7 +1220,7 @@ function slipChain(m: EntityId, H: Hostile, P: Party, pos: TileIndex, cause: 'ch
  * 18 § Siege breakers, the loose rockgnaw: for `ROCKGNAW_LOOSE_TICKS` it turns on the nearest
  * creature it can reach within `ROCKGNAW_LOOSE_RADIUS` (on its level or one either side; awake and
  * out of a cage; the nearest, then the lowest id), keeping the one it holds while it can; then it
- * burrows away into the deep and is gone (`RockgnawGone`).
+ * burrows away into the deep and is gone (`RockgnawGone`), without the loot it had.
  */
 function looseThink(m: EntityId, H: Hostile, pos: TileIndex, ctx: TickContext): void {
   const entities = ctx.world.entities;
@@ -1227,6 +1228,8 @@ function looseThink(m: EntityId, H: Hostile, pos: TileIndex, ctx: TickContext): 
   const combat = ctx.world.services.combat;
   if (ctx.tick - (H.loose ?? ctx.tick) >= ROCKGNAW_LOOSE_TICKS) {
     combat?.clearTarget(m);
+    // What it took in the hall lies where it went in.
+    if (ctx.readers.has('13')) for (const id of ctx.readers.of<ItemsReader>('13').carriedItems(m)) ctx.world.services.items?.dropAt(id, pos);
     ctx.emit({ type: 'RockgnawGone', id: m, tile: pos });
     entities.destroy(m);
     return;

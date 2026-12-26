@@ -192,7 +192,7 @@ describe('T-802 the threats system steps on DayPassed', () => {
       emit: (e: GameEvent) => events.push(e),
       // T-1569: the great beasts roll on a stream of their own.
       rngFor: () => beasts,
-      map: { w: 48, h: 48, columnSurfaceZ: () => 32, index: (x: number, y: number, z: number) => (z * 48 + y) * 48 + x, kindAt: () => 1, fluidLevelAt: () => 0 },
+      map: { w: 48, h: 48, columnSurfaceZ: () => 32, index: (x: number, y: number, z: number) => (z * 48 + y) * 48 + x, kindAt: () => 1, fluidLevelAt: () => 0, buildingAtTile: () => 0, hasFlag: () => false },
       services: { spawn: { creature: () => entities.create('creature'), item: () => entities.create('item') } },
     } as unknown as World;
     const init = { rng: new RngStream(42), registry, world, register: { panel: () => {}, announcement: () => {} } } as unknown as InitContext;

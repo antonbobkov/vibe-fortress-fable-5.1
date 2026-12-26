@@ -65,6 +65,17 @@ describe('T-1519 artifacts as items', () => {
       ['Bloodletter', 3, 'Wounds it makes bleed at twice the rate.'], ['Bat-killer', 1, '+75% damage to bats.']]);
   });
 
+  it('takes another thing that happens to bear the name of a lost one for another', () => {
+    const { w, reader, core, at } = hall('t1519-namesake');
+    const axe = core.layArtifact(STORMFELL, 4, at(4), { road: 'vault', how: 'vault' });
+    core.loseArtifact(axe, 'stolen');
+    core.destroy(axe, 'stolen');
+    const helm = core.layArtifact({ type: 'helm', material: 'iron', traits: ['old_edge'], name: 'Stormfell' }, 2, at(5), { road: 'vault', how: 'found' });
+    w.step(1);
+    expect(w.events('ArtifactGained').map((e) => (e as { how?: string }).how)).toEqual(['vault', 'found']);
+    expect(reader.artifacts()).toMatchObject([{ name: 'Stormfell', itemId: 0, away: { how: 'stolen' } }, { name: 'Stormfell', itemId: helm, held: true }]);
+  });
+
   it('keeps a record of each: found, stolen, back in a captain\'s hand, taken again', () => {
     const { w, reader, core, at } = hall('t1519-list');
     const dwarf = w.spawnDwarf({ at: at(8) });
