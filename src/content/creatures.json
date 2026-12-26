@@ -3803,6 +3803,57 @@
     "fg": "hide_brown"
   },
   {
+    "id": "pale_hart",
+    "name": "pale hart",
+    "plan": "quadruped",
+    "size": 60,
+    "speed": 240,
+    "diet": "grazer",
+    "temper": "timid",
+    "movementClass": "walker",
+    "nocturnal": false,
+    "meatValue": 4,
+    "hideValue": 8,
+    "value": 200,
+    "attacks": [
+      {
+        "name": "kick",
+        "type": "blunt",
+        "damage": 8,
+        "size": 5
+      }
+    ],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 80,
+    "group": [
+      1,
+      1
+    ],
+    "cavern": {
+      "tier": 2,
+      "weight": 0,
+      "cap": 1,
+      "initial": 0,
+      "respawnPermille": 0
+    },
+    "flags": {
+      "butcherable": true,
+      "trainable": "none",
+      "only": true
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "butcherParts": [
+      {
+        "item": "horn",
+        "material": "horn",
+        "count": 2
+      }
+    ],
+    "glyph": "d",
+    "fg": "bone_white"
+  },
+  {
     "id": "pig",
     "name": "pig",
     "plan": "quadruped",

@@ -21,7 +21,8 @@ import { BUTCHER_ROT_LIMIT } from '@systems/foraging/constants';
 import type { WorkshopsReader } from '@systems/workshops';
 import type { UiState } from './ui-state';
 import type { AnnouncementLog } from './announcements';
-import { HINT_CHECK_HOURS, HINT_FOOD_DAYS, HINT_FOOD_DAYS_PER_ITEM, QUALITY_HINT_TIER, THANE_HINT_DWARVES, WALK_HINT_ERRANDS, WALK_HINT_TILES } from './constants';
+import { HINT_CHECK_HOURS, HINT_FOOD_DAYS, QUALITY_HINT_TIER, THANE_HINT_DWARVES, WALK_HINT_ERRANDS, WALK_HINT_TILES } from './constants';
+import { foodFor } from './larder-days';
 import { itemName, speciesPlural, studyHostOf, withArticle } from './messages';
 import { raidArrival, withRam } from './raid-lines';
 import { DESIGNATION_IDS, fortressReach } from './panels/designate';
@@ -717,7 +718,7 @@ export class HintEngine {
       predatorArrived: this.pending('hint_predator'),
       predatorNoShelter: this.pending('hint_predator_open'),
       foodShort: readers.has('10') && items !== null &&
-        items.countMatching({ edible: true }) < Math.ceil((readers.of<{ population(): number }>('10').population() * HINT_FOOD_DAYS) / HINT_FOOD_DAYS_PER_ITEM),
+        items.countMatching({ edible: true }) < foodFor(readers, readers.of<{ population(): number }>('10').population(), HINT_FOOD_DAYS),
       tick: cal.tick, year: cal.year, season: cal.season, day: cal.dayOfSeason,
       stillMissing: byType('still').every((id) => buildings?.get(id)?.state === 'ruined'), drinkLow: (items?.count('drink') ?? 0) < 40,
       stockpileMissing: stockpiles.length === 0, groundItems: readers.entities.with(C.Item, C.Position).length,

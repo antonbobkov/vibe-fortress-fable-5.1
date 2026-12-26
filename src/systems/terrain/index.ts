@@ -219,7 +219,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     ctx.register.announcement('CavernWord', { severity: 'note', stringKey: 'announce.cavern_word', keyField: 'cavern', oneOf: { field: 'cavern', values: [1, 2, 3] } });
     ctx.register.announcement('GroveLit', { severity: 'note', stringKey: 'announce.grove_lit', oneOf: { field: 'late', values: [true] } });
     ctx.register.announcement('GroveSeen', { severity: 'note', stringKey: 'announce.grove_seen', oneOf: { field: 'first', values: [true] } });
-    ctx.register.announcement('GroveDark', { severity: 'note', stringKey: 'announce.grove_dark' });
+    ctx.register.announcement('GroveDark', { severity: 'note', stringKey: 'announce.grove_dark', keyField: 'how', oneOf: { field: 'how', values: ['felled', 'blast'] } });
     // § Blasting, the hazards: powder or a charge set off by fire or heat, and a charge that water reached.
     ctx.register.announcement('Blasted', { severity: 'alert', stringKey: 'announce.powder_ignited', oneOf: { field: 'cause', values: ['fire'] } });
     // § Blasting, a stair broken: told when nothing else joins its two ends.
@@ -480,7 +480,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       if (b >= 0 && b < this.core.boneyards.length) this.core.boneyardsEntered[b] = true;
     } else if (event.type === 'TreeFelled') {
       // `03` § The lanternwood grove: the last of it is down.
-      if (event['species'] === LANTERNWOOD && this.core.standingGrove().length === 0) ctx.emit({ type: 'GroveDark', tile: event['tile'] as TileIndex, seen: Array.from(this.core.groveSeen.keys()).sort((a, b) => a - b) });
+      if (event['species'] === LANTERNWOOD) this.core.groveLost(event['tile'] as TileIndex, 'felled');
     } else if (event.type === 'HourPassed') {
       // `03` § The lanternwood grove: an older save's second cavern was seen before it had one.
       if (this.core.grove === null && this.core.cavernBreached[GROVE_CAVERN - 1] === true) this.core.lightGrove(-1);

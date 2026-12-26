@@ -82,7 +82,7 @@ interface CreatureHabitDef extends RowBase { // habits.md; the hooks and paramet
   own?: { species: Id<SpeciesDef>; params: Record<string, number | string | boolean | string[]>; line?: string }[];
 }
 interface SpeciesDef extends RowBase {
-  habit?: Id<CreatureHabitDef>; // and the flags fauna, vermin, ratter
+  habit?: Id<CreatureHabitDef>; // and the flags fauna, vermin, ratter, only
   plan: Id<BodyPlanDef>; size: number; speed: Fixed; diet: 'grazer'|'carnivore'|'omnivore'|'none';
   temper: 'timid'|'neutral'|'territorial'|'aggressive'; movementClass: MovementClass; nocturnal: boolean;
   products?: { kind: 'milk'|'wool'|'eggs'; intervalDays: number }[]; meatValue: number; hideValue: number; shell?: boolean;

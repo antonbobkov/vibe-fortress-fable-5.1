@@ -15,6 +15,7 @@ import type { Rect } from '@render/cellbuffer';
 import { categoryUnder, type ItemsReader } from '@systems/items';
 import type { DwarvesReader } from '@systems/dwarves';
 import { DRINK_LOW_DAYS, HINT_FOOD_DAYS, HUD_STOCKS, type HudStock } from './constants';
+import { andGuest } from './larder-days';
 import type { LowStocks } from './drink-low';
 import { categoryIcon, type IconCell } from './panels/building';
 import { figure } from './panels/context';
@@ -29,8 +30,8 @@ export interface StockEntry {
   readonly word: string;
   readonly icon: IconCell;
   readonly n: number;
-  /** Food or drink under its mark (`drink-low.ts`): the days the mark counts and the dwarves it feeds; absent while there is enough. */
-  readonly low?: { readonly days: number; readonly dwarves: number };
+  /** Food or drink under its mark (`drink-low.ts`): the days the mark counts, the dwarves it feeds and the guest with them; absent while there is enough. */
+  readonly low?: { readonly days: number; readonly dwarves: number; readonly guest: string };
 }
 
 /** Whether a stocked type counts toward an entry. */
@@ -52,8 +53,9 @@ export function stockEntries(readers: ReaderSet, registry: Registry, strings: St
     HUD_STOCKS.forEach((entry, k) => { if (takes(entry, row, category)) counts[k] = (counts[k] ?? 0) + n; });
   }
   const dwarves = low !== undefined && (low.food || low.drink !== null) ? readers.of<DwarvesReader>('10').population() : 0;
-  const lowOf = (key: HudStock['key']): Pick<StockEntry, 'low'> => (key === 'food' && low?.food === true ? { low: { days: HINT_FOOD_DAYS, dwarves } }
-    : key === 'drink' && low !== undefined && low.drink !== null ? { low: { days: DRINK_LOW_DAYS, dwarves } } : {});
+  const guest = dwarves > 0 ? andGuest(readers, strings) : '';
+  const lowOf = (key: HudStock['key']): Pick<StockEntry, 'low'> => (key === 'food' && low?.food === true ? { low: { days: HINT_FOOD_DAYS, dwarves, guest } }
+    : key === 'drink' && low !== undefined && low.drink !== null ? { low: { days: DRINK_LOW_DAYS, dwarves, guest } } : {});
   return HUD_STOCKS.map((entry, k) => ({
     key: entry.key,
     word: strings.get(`ui.stock_bar.${entry.key}`),
@@ -129,7 +131,7 @@ export function drawStockBar(s: Surface, map: Rect, entries: readonly StockEntry
     if (form !== 'pictures') col += label(s, col, bar.row, `${entry.word} `, { fg: t.dim, bg: t.panelBg, keys: false });
     col += label(s, col, bar.row, figure(entry.n), { fg: entry.low === undefined ? t.value : t.alert, bg: t.panelBg, keys: false });
     const tip = strings.get(`ui.stock_bar.tip.${entry.key}`, { n: figure(entry.n) });
-    s.tooltip({ col: from, row: bar.row, cols: width, rows: 1 }, entry.low === undefined ? tip : strings.get('ui.stock_bar.tip.low', { text: tip, days: entry.low.days, n: entry.low.dwarves }));
+    s.tooltip({ col: from, row: bar.row, cols: width, rows: 1 }, entry.low === undefined ? tip : strings.get('ui.stock_bar.tip.low', { text: tip, days: entry.low.days, n: entry.low.dwarves, guest: entry.low.guest }));
     col += GAP;
   }
   label(s, keyAt, bar.row, key, { bg: t.panelBg });

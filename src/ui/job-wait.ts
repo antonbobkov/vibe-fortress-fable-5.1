@@ -29,7 +29,7 @@ import type { Job, JobsReader } from '@systems/jobs';
 import { estDistance } from '@systems/jobs/assign';
 import { jobKey } from '@systems/terrain';
 import { JOB_THREAT_FLIGHTS } from './constants';
-import { capitalize, jobBlockText, jobThreatText, nothingToStandOn, noWayText, SURROUND, threatAtText, type MessageEnv } from './messages';
+import { capitalize, freesSoldier, jobBlockText, jobThreatText, nothingToStandOn, noWayText, SURROUND, threatAtText, type MessageEnv } from './messages';
 import { activityLabel } from './panels/units';
 
 /** Why an open job waits, most decisive first. */
@@ -165,7 +165,7 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
     else available.push(id);
   }
   if (available.length === 0) {
-    if (duty === workers.length) return say('on_duty');
+    if (duty === workers.length) return say('on_duty', { free: capitalize(freesSoldier(env, workers)) });
     if (hurt === workers.length) return say('hurt');
     if (sheltering === workers.length) return say('sheltering');
     return { reason: 'away', text: s.get('ui.job_wait.away', { whom, labor }) };

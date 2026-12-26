@@ -6,7 +6,7 @@ import { FightRunner, type FightThread } from '@app/fight-runner';
 import { Pocket } from '@app/pocket';
 import { TRIAL_PAUSE_MS, TrialRunner, type TrialSource } from '@app/trial-runner';
 import type { PocketInput } from '@core/pocket';
-import { fightSeed, lossAtMost, reckon, trialSeed, type TrialEnd } from '@core/reckoning';
+import { fightSeed, lossAtMost, middleHaul, reckon, trialSeed, type TrialEnd } from '@core/reckoning';
 import { FIGHTS, hallWith, inputFor } from '../scenarios/pocket-fights';
 
 const WORST = { dwarves: 7, beasts: 0, marks: 100, stay: 9 };
@@ -106,6 +106,15 @@ describe('T-1652 the trial fights', () => {
     expect([0, 1, 12, 48].map(clean)).toEqual([1, 1, 4, 16]);
     expect(lossAtMost(1, 12)).toBeCloseTo(0.339, 3);
     expect(reckon([end('won', 0, 0), end('won', 0, 0), end('lost', 7, 0)], false, WORST).askOdds).toBe(true);
+  });
+
+  it('T-1694: weighs the middle one of the trials that brought anything, where no one good comes home in half of them', () => {
+    const end = (good: string, count: number): TrialEnd => ({ outcome: 'won', ticks: 1, down: 0, gone: 0, taken: 0, takings: count === 0 ? [] : [{ what: 'item', good, count }] });
+    const r = reckon([end('a', 300), end('b', 340), end('c', 400), end('d', 0), null], false, WORST);
+    expect(r.takings).toEqual([]);
+    expect(r.hauls).toHaveLength(3);
+    expect(middleHaul(r, (haul) => haul.takings.reduce((sum, t) => sum + t.count, 0))).toBe(340);
+    expect(middleHaul({ hauls: [] }, () => 1)).toBe(0);
   });
 
   it('never gives a trial the seed of a real fight', () => {
