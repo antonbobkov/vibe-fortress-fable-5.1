@@ -536,7 +536,20 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.tutorial.skip': '[F1] skip step',
   'ui.tutorial.end': '[Shift+F1] end tutorial',
   'ui.tutorial.close': '[F1] close',
-  'ui.tutorial.done': 'That is the tutorial. The fortress is yours: keep digging, and feed and house your dwarves. Lost? [?] has a page, Start, on what comes first, and lists every key.',
+  'ui.tutorial.done': 'The hearth is lit. This is a deepholm now, and it is yours. A door for it comes next: [?] has a page, Start, on what to do first, and lists every key.',
+  'ui.tutorial.done_skipped': 'That is the tutorial. The fortress is yours. Lost? [?] has a page, Start, on what to do first, and lists every key.',
+  // What undug rock looks like in each mode, for `{undug}` in a step's text.
+  'ui.tutorial.undug.graphics': 'grey',
+  'ui.tutorial.undug.glyphs': 'black',
+  // One line each, no longer than the box's 40 cells.
+  'ui.tutorial.wait.paused': 'Time stands still: [Space] runs it.',
+  'ui.tutorial.wait.trees': 'Trees are being felled: wood {n} of {of}.',
+  'ui.tutorial.wait.beds': 'The beds are being set up.',
+  'ui.tutorial.wait.stone': 'Waits for stone: dig in the rock below.',
+  'ui.tutorial.wait.order': 'Waits for 3 blocks: [o] orders them.',
+  'ui.tutorial.wait.blocks': 'Waits for 3 blocks from the mason.',
+  'ui.tutorial.wait.log': 'Waits for a log: fell a tree.',
+  'ui.tutorial.wait.building': 'The hearth is being built.',
   // Embark (`ui-screens/embark.md`; `02` § Player-facing behavior).
   'ui.embark.title': 'Embark at {region}',
   'ui.embark.tab.dwarves': 'Dwarves',
@@ -2887,7 +2900,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.help.start.3': '3. Wood: [d] Chop tree.',
   'ui.help.start.4': "4. Workshops: [b] Workshops, then orders with [o]. A carpenter's and a mason's workshop first. A still brews plants you could eat: farm first.",
   'ui.help.start.5': '5. Food: [z] Farm plot on soil; pick a crop for each season.',
-  'ui.help.start.6': "6. Home: place the wagon's beds ([b] Furniture), draw a Bedroom over them. New beds need cloth or wool, and cloth is kept for wounds. A hearth [b > Special] (3 blocks from the mason) makes a hall where dwarves sit and talk; [e] Mood says what they miss.",
+  'ui.help.start.6': "6. Home: place the wagon's beds ([b] Furniture), draw a Bedroom over one for the Thane. New beds need cloth or wool, and cloth is kept for wounds. A hearth [b > Special] (3 blocks from the mason) makes a hall where dwarves sit and talk; [e] Mood says what they miss.",
   'ui.help.start.7': '7. Safety: a door on your hall set to Lock on alert, and a squad [m] with iron spears.',
   'ui.help.start.8': '8. Space pauses. [?] opens this help.',
   // The Later tab (T-1665): what the first year does not need, three subjects of a few lines.

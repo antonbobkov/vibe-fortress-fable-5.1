@@ -80,32 +80,34 @@ It plays at launch, before the main menu, when the Intro at launch setting is `a
 
 ## Tutorial
 
-The tutorial walks a new player through the basics of a fortress, one step at a time, over the ordinary fortress screen of an ordinary game.
+The tutorial walks a new player through the basics of a fortress, one step at a time, over the ordinary fortress screen of an ordinary game, and leaves them when the hearth is lit.
 
 **The site.** It generates the standard-size world of the seed `TUTORIAL_WORLD_SEED` and embarks on one of its regions with the `balanced` preset, as `Embark` would; the fortress is a normal fortress, saved and loaded like any other. The region is the one that ranks first by, in turn: the fewest missing essentials of its site summary (soil, trees, water: `02-systems/02-embark-and-loadout.md` § Site summary), the lowest peril, a river or brook, the `temperate_forest` biome, the fewest traits, a temperate climate, and the lowest id. Oceans and other biomes no one can embark on are not ranked. The rule, not a region id, is fixed, so the tutorial keeps a friendly site when world generation changes.
 
 **The box.** While the tutorial runs, a box is drawn over the top left corner of the map view, `TUTORIAL_BOX_COLS` wide (narrower when the map view is): its title names the step and the count, the step's text follows, wrapped, and its last row holds two buttons.
 
 ```
-┌─ Tutorial · step 4 of 12 ────────────────┐
+┌─ Tutorial · step 4 of 15 ────────────────┐
 │ Open Designate with [d]: Dig is chosen.  │
-│ Click one corner of a box on a hillside  │
-│ or rock face, then the opposite corner   │
-│ (or Enter twice). Dwarves dig into rock  │
-│ from the side; the marked tiles blink    │
-│ while the work waits for a miner. They   │
-│ start once time runs: [Space].           │
+│ Click one corner of a box in the grey,   │
+│ right beside open ground, then the       │
+│ opposite corner (or Enter twice): five   │
+│ by five is a good first room. Dwarves    │
+│ dig in from the side. They start once    │
+│ time runs: [Space].                      │
 │ [F1] skip step  [Shift+F1] end tutorial  │
 └──────────────────────────────────────────┘
 ```
 
-Every key a step's text or a button names is the key its binding has now (24 § Settings): the text is read in the global and panel-letter contexts, the step's panel, and then the map and list contexts, so a letter the panel and the map both have is the panel's, and a panel letter in it puts that panel's keys first for the keys after it (`[z]`, then `[s]`), and a kind of the Zones menu puts the zone inspector's keys first, as the new zone's settings show in the menu's place (`[z]`, `[s]`, then `[p]` is the stockpile's preset, not the pasture), so a rebound key shows as rebound. Each step's text names the keys that work from where the step before leaves the player (24 § Input model: inside a panel its own letters come first), or says the keys that get there. `F1` (Global, "skip the tutorial step") goes on to the next step, and `Shift+F1` ("end the tutorial") ends the tutorial at once; a click on a button does the same. A click elsewhere on the box does nothing, and the map under it is reached by panning. The box is drawn only while the fortress screen is on top; a screen or dialog over the fortress hides it, and the tutorial goes on.
+The last three steps are done when a thing stands, not when it is ordered. Once such a step's orders are given the box shrinks to its title, one line that says what is waited for (`ui.tutorial.wait.<what>`, no longer than the box is wide) and its buttons, until the thing stands or the orders are gone: `trees` while more trees are marked for felling than when the step began (with the logs in stock and the number asked for), `beds` while a bed placed in a bedroom does not stand yet, and for the placed hearth what it lacks, in the order of its inputs: `order` (too few blocks, and none ordered), `stone` (ordered, with no stone in stock to cut them from), `blocks`, `log`, and else `building`. While the game is paused the line is `paused`.
+
+Every key a step's text or a button names is the key its binding has now (24 § Settings): the text is read in the global and panel-letter contexts, the step's panel, and then the map and list contexts, so a letter the panel and the map both have is the panel's, and a panel letter in it puts that panel's keys first for the keys after it (`[z]`, then `[s]`), and a kind of the Zones menu puts the zone inspector's keys first, as the new zone's settings show in the menu's place (`[z]`, `[s]`, then `[p]` is the stockpile's preset, not the pasture), so a rebound key shows as rebound. Each step's text names the keys that work from where the step before leaves the player (24 § Input model: inside a panel its own letters come first), or says the keys that get there. `F1` (Global, "skip the tutorial step") goes on to the next step, and `Shift+F1` ("end the tutorial") ends the tutorial at once; a click on a button does the same. A click elsewhere on the box does nothing, and the map under it is reached by panning. The box is drawn only while the fortress screen is on top; a screen or dialog over the fortress hides it, and the tutorial goes on. The raid banner and the feed's cards stand to the right of it.
 
 **The steps.** The steps are content (`03-content/ui-keymap-and-screens.md` § Tutorial): each row names its text (the string `tutorial.<id>`), its highlight and its check. A step waits for the player: it is done when its check holds, and the next step then begins. The checks are a fixed set, each read from the simulation's readers or the presentation state; a check that compares against the step's start takes that start when the step begins, and a check with two parts holds when each part has held at some time during the step:
 
 | Check | Done when |
 |---|---|
-| `view_moved` | the camera has moved (or the whole map fits the view) and the level has changed, since the step began |
+| `view_moved` | the camera has moved (or the whole map fits the view), and the level has changed and come back to the one the step began on |
 | `looked` | the look panel has shown a tile with no dwarf of the fortress on it, and one with a dwarf of the fortress |
 | `dig_designated` | a tile is designated for digging |
 | `stairs_designated` | a tile is designated for down stairs or up/down stairs, or more tiles are down or up/down stairs than when the step began |
@@ -117,14 +119,17 @@ Every key a step's text or a button names is the key its binding has now (24 § 
 | `labors_changed` | any dwarf's labors differ from what they were when the step began |
 | `paused_and_sped` | the game has run at 2× or 4×, and has been paused while it ran, since the step began |
 | `saved` | a manual or quick save of the fortress has been written since the step began |
+| `trees_felled` | `TUTORIAL_LOGS` logs are in stock, as the stock bar counts wood |
+| `beds_stand` | a bed stands in a bedroom |
+| `hearth_lit` | the hearth stands |
 
 The checks are made after every key and click, after a save is written, and otherwise every `TUTORIAL_CHECK_MS`. A check never acts: the tutorial changes no simulation rule, gives no command and draws on no random stream, so a fortress played with it is the fortress played without it.
 
 **Highlights.** A step's highlight draws over the UI in the key colour, without any glyph changed: a panel id highlights that panel's title row while the panel is open, and otherwise its entry in the hotkey strip of status row 2; `z`, `speed` and `menu` highlight the level, the speed and the `[Esc] menu` fields of status row 1. A highlight that is not on screen (a strip entry a narrow window drops) is not drawn. Highlights never block input: they take no click and no key.
 
-**The end.** After the last step, the box says `ui.tutorial.done` ("That is the tutorial. The fortress is yours: keep digging, and feed and house your dwarves. Lost? [?] has a page, Start, on what comes first, and lists every key.") with one button, `[F1] close`. The tutorial ends when it is closed or ended, and when the fortress is left: a load, a new game or the main menu. It is presentation state and is not saved: a saved tutorial fortress loads as a plain fortress.
+**The end.** After the last step, the box says `ui.tutorial.done` ("The hearth is lit. This is a deepholm now, and it is yours. A door for it comes next: [?] has a page, Start, on what to do first, and lists every key."), or, when the last step was skipped, `ui.tutorial.done_skipped` ("That is the tutorial. The fortress is yours. Lost? [?] has a page, Start, on what to do first, and lists every key."), with one button, `[F1] close`. The tutorial ends when it is closed or ended, and when the fortress is left: a load, a new game or the main menu. It is presentation state and is not saved: a saved tutorial fortress loads as a plain fortress.
 
-Strings: `ui.menu.tutorial` "Tutorial", `ui.busy.tutorial` "Making the tutorial world...", `ui.tutorial.title` "Tutorial · step {n} of {total}", `ui.tutorial.done_title` "Tutorial · done", `ui.tutorial.skip` "[F1] skip step", `ui.tutorial.end` "[Shift+F1] end tutorial", `ui.tutorial.close` "[F1] close", `ui.tutorial.done`.
+Strings: `ui.menu.tutorial` "Tutorial", `ui.busy.tutorial` "Making the tutorial world...", `ui.tutorial.title` "Tutorial · step {n} of {total}", `ui.tutorial.done_title` "Tutorial · done", `ui.tutorial.skip` "[F1] skip step", `ui.tutorial.end` "[Shift+F1] end tutorial", `ui.tutorial.close` "[F1] close", `ui.tutorial.done`, `ui.tutorial.done_skipped`, `ui.tutorial.wait.<what>`.
 
 ## World generation
 

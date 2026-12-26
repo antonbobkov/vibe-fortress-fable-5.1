@@ -1,7 +1,7 @@
 [
   {
     "id": "hint_dig",
-    "trigger": "tick 1",
+    "trigger": "tick 1, unless a dig has been ordered; not while the tutorial runs",
     "text": "Designate a place to dig with [d]. Dwarves dig into rock faces from the side."
   },
   {

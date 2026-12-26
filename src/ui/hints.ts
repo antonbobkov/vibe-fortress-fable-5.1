@@ -138,6 +138,8 @@ export interface HintFacts {
   stoneMissing?: boolean;
   /** 12: a workshop first had no ore, or the Orders search said it is wanted (`showOre`), never by the hourly facts. */
   oreMissing?: boolean;
+  /** The tutorial runs, whose own step teaches digging (`hint_dig`). */
+  tutorial?: boolean;
   /** 12 § Studies: the hall has no forge, no anvil and none asked for, and the one people that brings one is soon due. */
   anvilWanted?: boolean;
 }
@@ -154,7 +156,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_no_miners': return f.noMiners === true;
     case 'hint_no_path': return f.noPath === true;
     case 'hint_haulers': return f.haulingPressure === true;
-    case 'hint_dig': return f.tick >= 1;
+    case 'hint_dig': return f.tick >= 1 && f.tutorial !== true;
     case 'hint_still': return f.stillMissing && f.drinkLow;
     case 'hint_stockpile': return f.stockpileMissing && f.groundItems > 20;
     case 'hint_winter': return f.year === 1 && f.season === 0 && f.day === 20;
@@ -250,6 +252,8 @@ const ANVIL_HINT_DAY = 20;
 
 export class HintEngine {
   readonly registered: HintRow[] = [];
+  /** Whether the tutorial runs; the app says. */
+  tutorial: () => boolean = () => false;
   constructor(private readonly registry: Registry, private readonly ui: UiState, private readonly log: AnnouncementLog) {
     for (const id of registry.table<HintRow>('hints').ids()) this.hint(registry.table<HintRow>('hints').byId(id) as HintRow);
   }
@@ -269,6 +273,13 @@ export class HintEngine {
     this.ui.hintsShown.sort();
     this.ui.hintPending = this.ui.hintPending.filter((pending) => pending !== id);
     return true;
+  }
+
+  /** A hint the player no longer needs: it counts as shown, and says nothing. */
+  known(id: string): void {
+    if (this.ui.hintsShown.includes(id)) return;
+    this.ui.hintsShown.push(id);
+    this.ui.hintsShown.sort();
   }
 
   /** `hint_ore` (T-1642): how to look for ore, with what the rock seen so far may hold. Shown when a workshop first has none (a smelter, or the bench that works the smelter out), or the Orders search first says it is wanted. */
@@ -721,7 +732,7 @@ export class HintEngine {
       rackBuilt: this.pending('hint_rack'),
       powderNearFire: !this.ui.hintsShown.includes('hint_powder_fire') && anyPowderPileNearFire(readers),
       spiderRanch: this.pending('hint_spider_ranch'),
-      anvilWanted: this.anvilWanted(readers),
+      anvilWanted: this.anvilWanted(readers), tutorial: this.tutorial(),
       hiveShort: readers.has('08') && readers.of<AnimalsReader>('08').hives()
         .some((id) => readers.of<AnimalsReader>('08').hiveFlowers(id) < HIVE_FLOWERS_MIN),
       skylightBuilt: this.pending('hint_skylight'),

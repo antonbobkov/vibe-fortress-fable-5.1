@@ -77,9 +77,9 @@ function bindingIndex(keys: Keymap, context: string, id: string): number {
 
 describe('T-755 the tutorial: the order', () => {
   it('teaches time third, after looking and before the first job, and the dig text says how to start the work', () => {
-    expect(steps.map((s) => s.id)).toEqual(['view', 'look', 'speed', 'dig', 'stairs', 'stockpile', 'workshop', 'study', 'order', 'farm', 'labors', 'save']);
+    expect(steps.map((s) => s.id)).toEqual(['view', 'look', 'speed', 'dig', 'stairs', 'stockpile', 'workshop', 'study', 'order', 'farm', 'labors', 'save', 'trees', 'beds', 'hearth']);
     expect(steps.map((s) => s.check)).toEqual(['view_moved', 'looked', 'paused_and_sped', 'dig_designated', 'stairs_designated',
-      'stockpile_made', 'workshop_placed', 'study_ordered', 'order_queued', 'farm_plot_made', 'labors_changed', 'saved']);
+      'stockpile_made', 'workshop_placed', 'study_ordered', 'order_queued', 'farm_plot_made', 'labors_changed', 'saved', 'trees_felled', 'beds_stand', 'hearth_lit']);
     const dig = strings.get('tutorial.dig');
     expect(dig).toContain('They start once time runs: [Space].');
     // The dig stays on the surface: no level change before the box (the stairs step teaches going down).

@@ -612,6 +612,7 @@ This entire document.
 | `SETTINGS_VOLUME_STEP` | 10 | Step of the music and sound volumes |
 | `TUTORIAL_WORLD_SEED` | tutorial-vale | The seed of the tutorial's world (standard size) |
 | `TUTORIAL_BOX_COLS` | 44 | Width of the tutorial's box, cells (*unmeasured*) |
+| `TUTORIAL_LOGS` | 12 | Logs in stock that end the tutorial's step on felling trees: the hearth, a carpenter's workshop, a door and some to spare (*unmeasured*) |
 | `TUTORIAL_CHECK_MS` | 250 | Longest time between two checks of the tutorial's step while no key or click comes, ms (*unmeasured*) |
 | `INTRO_STAGE_COLS` | 64 | Width of the intro's stage, cells |
 | `INTRO_STAGE_ROWS` | 16 | Height of the intro's stage, cells |

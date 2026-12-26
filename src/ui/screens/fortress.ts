@@ -494,6 +494,9 @@ export class FortressScreen implements Screen {
     return this.host.ui;
   }
 
+  /** The columns of the map view's left that the tutorial's box covers: the banner and the cards stand beside it. */
+  leftTaken = 0;
+
   /** What the T-M2-09 panels reach. */
   get ctx(): PanelContext {
     const host = this.host;
@@ -854,7 +857,7 @@ export class FortressScreen implements Screen {
   }
 
   /** 02 § Arrival: the first hint appears when the paused fortress screen opens. */
-  showFirstHint(): void { this.hints.show('hint_dig', this.host.readers.calendar.tick, this.hintsOn); }
+  showFirstHint(): void { if (!this.hints.tutorial()) this.hints.show('hint_dig', this.host.readers.calendar.tick, this.hintsOn); }
 
   /** 24 § Interfaces: future systems and content can add a hint through the UI registry. */
   registerHint(hint: HintRow): void { this.hints.hint(hint); }
@@ -868,6 +871,7 @@ export class FortressScreen implements Screen {
    * while the tutorial runs, whose own step teaches time.
    */
   noteCommand(command: Command, tutorial: boolean): void {
+    if (command.type === 'Designate' && command.kind === 'dig') this.hints.known('hint_dig');
     if (tutorial || this.ranSinceEntered || this.host.speed() !== 0 || !PAUSED_HINT_COMMANDS.has(command.type)) return;
     this.hints.show('hint_paused', this.host.readers.calendar.tick, this.hintsOn);
   }
@@ -2252,13 +2256,14 @@ export class FortressScreen implements Screen {
    * Where the boxes over the map lay out (24 § Fortress screen layout): in the map view under the
    * stock bar (`under`). The minimap, the gauge and the camera bar keep its bottom right corner, a
    * panel laid over the map ending above them ({@link panelCap}); the raid banner, its tags and the
-   * feed's cards keep to the part left of a laid-over panel (`left`).
+   * feed's cards keep to the part left of a laid-over panel and right of the tutorial's box (`left`).
    */
   private boxesArea(layout: Layout): BoxesArea {
     const under = underStockBar(layout.map);
     const side = layout.sidebar;
-    if (layout.over !== true || side === null) return { under, left: under };
-    return { under, left: { ...under, cols: Math.max(0, side.col - under.col) } };
+    const col = under.col + Math.min(this.leftTaken, under.cols);
+    const end = layout.over !== true || side === null ? under.col + under.cols : side.col;
+    return { under, left: { ...under, col, cols: Math.max(0, end - col) } };
   }
 
   /**

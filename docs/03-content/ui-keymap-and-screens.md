@@ -966,7 +966,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 
 | id | Trigger | Text |
 |---|---|---|
-| `hint_dig` | tick 1 | "Designate a place to dig with [d]. Dwarves dig into rock faces from the side." |
+| `hint_dig` | tick 1, unless a dig has been ordered; not while the tutorial runs | "Designate a place to dig with [d]. Dwarves dig into rock faces from the side." |
 | `hint_still` | no still exists and drink < 40 units | "Dwarves need drink. Build a still [b > Workshops] and brew from plants." |
 | `hint_stockpile` | no stockpile exists and items on the ground > 20 | "Set up a stockpile [z] so hauled goods have somewhere to go." |
 | `hint_winter` | day 20 of spring, year 1 | "Winter comes in 60 days. Farms need soil or mud. Cave crops grow in the dark, but in a cold region a cave within two levels of the surface freezes in winter; three levels down stays warm." |
@@ -1050,22 +1050,25 @@ With none of them the hint is `ui.starving_hint.none`. Reach comes first: while 
 
 ## Tutorial
 
-The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world.md` § Tutorial). `Check` names one of the fixed checks of that section; `Highlight` is a fortress panel id, or `z`, `speed` or `menu`, a field of status row 1. The text is the string `tutorial.<id>`; each `[k]` key in it, and each key word, is shown as its binding has it now.
+The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world.md` § Tutorial). `Check` names one of the fixed checks of that section; `Highlight` is a fortress panel id, or `z`, `speed` or `menu`, a field of status row 1. The text is the string `tutorial.<id>`; each `[k]` key in it, and each key word, is shown as its binding has it now. `{undug}` is what undug rock looks like: grey in graphics mode, black in glyph mode.
 
 | id | Check | Highlight | Text |
 |---|---|---|---|
-| `view` | `view_moved` | `z` | "Welcome to your hall. Move the view with ←→ ↑↓ (or drag with the middle button), and change the level with [<] and [>] (or the wheel). Do both: the z field below shows the level." |
+| `view` | `view_moved` | `z` | "Welcome to your hall. Move the view with ←→ ↑↓ (or drag with the middle button). Then go one level down with [<] and up again with [>] (or the wheel); the z field below shows the level. The plain {undug} is the inside of the hill, not dug yet." |
 | `look` | `looked` | `look` | "Look at things with [k], or a click on the map. The look panel lists all that is on the tile, and a click on a dwarf opens its view; the status row names what is under the pointer. Look at a tile, then at one of your dwarves." |
 | `speed` | `paused_and_sped` | `speed` | "Time stands still while the game is paused. [Space] pauses and resumes, and [+] and [-] change the speed. Run the fortress at 2× or 4×, then pause it again." |
-| `dig` | `dig_designated` | `designate` | "Open Designate with [d]: Dig is chosen. Click one corner of a box on a hillside or rock face, then the opposite corner (or Enter twice). Dwarves dig into rock from the side; the marked tiles blink while the work waits for a miner. They start once time runs: [Space]." |
-| `stairs` | `stairs_designated` | `designate` | "Stairs lead down. In Designate, [w] chooses stairs: click a floor tile twice for a down stair and the stair beneath it. Change the level between the two clicks and the box makes a whole shaft." |
-| `stockpile` | `stockpile_made` | `zones` | "Hauled goods need a place. Open Zones with [z], choose a stockpile with [s], and drag a rectangle over open floor. A new stockpile takes nothing: choose its Preset with [p] (Everything will do)." |
-| `workshop` | `workshop_placed` | `build` | "Close Zones with Esc (twice from a zone's settings), then open Build with [b] and [w] for the workshops. A new hall knows four of them: choose the mason's workshop with ↑↓ and Enter, then click a free spot, or Enter at the cursor. Dwarves build it once time runs." |
-| `study` | `study_ordered` | `orders` | "The hall works out its other workshops at the ones it knows. Open Orders with [o]; [n] adds an order. Type craftsdwarf, and Enter orders the craftsdwarf's workshop listed under To work out. Crafters then make trials of stone at the mason's workshop until the hall knows it." |
-| `order` | `order_queued` | `orders` | "Workshops make what is ordered. In Orders, [n] adds another order: type part of a recipe's name, such as blocks, and press Enter. An order waits for a workshop that can make it." |
+| `dig` | `dig_designated` | `designate` | "Open Designate with [d]: Dig is chosen. Click one corner of a box in the {undug}, right beside open ground, then the opposite corner (or Enter twice): five by five is a good first room. Dwarves dig in from the side. They start once time runs: [Space]." |
+| `stairs` | `stairs_designated` | `designate` | "Under the soil is rock, and workshops want its stone. In Designate, [w] chooses stairs: press Enter in a corner of your first room, go four levels down with [<], and press Enter again. That is a whole shaft." |
+| `stockpile` | `stockpile_made` | `zones` | "Hauled goods need a place. Go back up with [>], open Zones with [z], choose a stockpile with [s], and drag a rectangle over open floor. A new stockpile takes nothing: choose its Preset with [p] (Everything will do)." |
+| `workshop` | `workshop_placed` | `build` | "Close Zones with Esc (twice from a zone's settings), then open Build with [b] and [w] for the workshops. Choose the mason's workshop with ↑↓ and Enter, then click a free spot, or Enter at the cursor. It wants 2 stone: dig a room at the foot of the shaft too. Three tiles of rock in ten give one." |
+| `study` | `study_ordered` | `orders` | "A hall works out its other workshops at the ones it knows, by trials. Open Orders with [o]; [n] adds an order. Type craftsdwarf, and Enter orders the craftsdwarf's workshop, listed under To work out. What it makes sells to caravans." |
+| `order` | `order_queued` | `orders` | "Workshops make what is ordered. In Orders, [n] adds another order: type blocks, or part of any name. The hearth will want 3 and a stone gives 2, so make the quantity 2 with [+]; then press Enter. An order waits for a workshop that can make it." |
 | `farm` | `farm_plot_made` | `zones` | "Food grows on soil. In Zones ([z]), [f] chooses a farm plot: drag it over soil or grass. Its settings then show the seasons: Enter lists this season's crops, and ↑↓ and Enter choose one." |
 | `labors` | `labors_changed` | `labors` | "A dwarf works only at the labors that are on. Open Labors with [l]: ↑↓ choose a dwarf, a click on a cell turns that labor on or off, and [a] turns the whole row." |
 | `save` | `saved` | `menu` | "Save your fortress: [F5] makes a quick save, and Esc opens the game menu, which has Save. Saves are kept in this browser." |
+| `trees` | `trees_felled` | `designate` | "Wood is next. In Designate ([d]), [t] chooses Chop trees: drag a box over the nearest wood. Fell until the bar at the top reads Wood 12, with time running." |
+| `beds` | `beds_stand` | `build` | "Nobody likes to sleep on the ground. The wagon brought 3 beds: in Build ([b]), [f] lists the furniture; set them in your first room. Then draw a bedroom over one with [z] and [b]: the Thane takes it. Beds with no bedroom are for anyone." |
+| `hearth` | `hearth_lit` | `build` | "Now the heart of the hall. In Build ([b]), [s] lists the hearth: set it in the middle of a room, with space to sit around it. It takes 3 blocks and a log." |
 
 ## Milestones (legend record)
 
