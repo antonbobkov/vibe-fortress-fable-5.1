@@ -610,7 +610,7 @@ export class Pocket {
     const animals = this.animals.filter((id) => this.homeward.has(id));
     const { conduct } = this;
     const way = this.input.way ?? 'storm';
-    const nothing = this.holders.length === 0 && this.waiting.length === 0 && (this.input.goods ?? []).every((g) => g.count === 0);
+    const nothing = this.holders.length === 0 && this.waiting.length === 0 && (this.input.goods ?? []).every((g) => g.count === 0) && this.input.ours === undefined;
     /** Where a thing of the hall's lies: with one who is in the cage, there. */
     const tileOf = (id: EntityId): TileIndex => {
       let holder = id;
@@ -647,6 +647,7 @@ export class Pocket {
       seen: conduct.seen,
       fates: this.people.map((id) => this.fate(id)),
       takings: conduct.takings(carriers),
+      ...(this.input.ours === undefined ? {} : { ours: conduct.ours(carriers) }),
       remains: conduct.remains(carriers),
       slain: [...this.fallen].map((id) => this.speciesOf(id)).sort().reduce<{ species: string; n: number }[]>((all, species) => {
         const row = all.find((x) => x.species === species);

@@ -102,6 +102,20 @@ export interface PocketCaptive {
   readonly who?: EntityId;
 }
 
+/** What of the hall's lay at a place before this raid came: stolen, or left there by an earlier one. */
+export interface PocketOurs {
+  /** The hall's own word for it (27 § The grudge book). */
+  readonly key: string;
+  readonly what: 'item' | 'artifact' | 'animal' | 'body';
+  /** An item or creature id. */
+  readonly good: string;
+  readonly material?: string;
+  readonly quality?: number;
+  readonly count: number;
+  /** An artifact's or an animal's name; of a body, whose it is. */
+  readonly name?: string;
+}
+
 export interface PocketInput {
   readonly version: 1;
   /** The fight's own seed; every stream of the pocket comes from it. */
@@ -129,6 +143,8 @@ export interface PocketInput {
   readonly goods?: readonly PocketGood[];
   /** Empty cages brought along, one for each beast to be taken alive. */
   readonly cages?: number;
+  /** What of the hall's lies there. Absent: nothing. */
+  readonly ours?: readonly PocketOurs[];
 }
 
 /** `slipped_out`: a sneak that left with holders still there; `empty`: there was nobody and nothing. */
@@ -191,6 +207,8 @@ export interface PocketMoment {
   readonly what?: string;
   readonly material?: string;
   readonly n?: number;
+  /** `took`: it was the hall's (`PocketInput.ours`), by its place in that list. */
+  readonly ours?: number;
   /** `woke`: what it heard, metal, a step or the noise of the fight. */
   readonly how?: 'mail' | 'step' | 'noise';
 }
@@ -217,6 +235,8 @@ export interface PocketResult {
   readonly fates: readonly PocketFate[];
   /** What was taken, by good, in the order it was first taken. The hall's own things that come home are in `back`. */
   readonly takings: readonly PocketTaking[];
+  /** What was brought away of `PocketInput.ours`, by its key: all of it, or `count` of it. Absent where nothing of ours lay there. */
+  readonly ours?: readonly { readonly key: string; readonly count: number }[];
   /** `goods` as they are left, each at its own place in the list; a count of 0 is all taken. */
   readonly remains: readonly PocketGood[];
   /** What the ground is like from now on. Absent: as it was made. */

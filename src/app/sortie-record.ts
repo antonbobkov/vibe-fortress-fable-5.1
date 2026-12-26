@@ -57,6 +57,14 @@ function groundOf(hall: HeadlessGame, order: SortieOrder, holders: readonly Hold
   return groundFight(place, holders, way, region, seed, registry);
 }
 
+/** What of the hall's lies there, as the grudge book has it. */
+function oursAt(hall: HeadlessGame, place: string): Pick<PocketInput, 'ours'> {
+  const ours = sorties(hall).lostAt(place).map(({ key, thing: { kind, type, material, quality, count, name } }) => ({
+    key, what: kind, good: type, count, ...(material === undefined ? {} : { material }), ...(quality === undefined ? {} : { quality }), ...(name === undefined ? {} : { name }),
+  }));
+  return ours.length === 0 ? {} : { ours };
+}
+
 /** How often the hall has sent a party to fight at a place, this one counted. */
 export function visitOf(hall: HeadlessGame, place: string): number {
   return 1 + sorties(hall).sent().filter((s) => s.order.place === place && s.order.way !== 'scout' && s.left !== undefined).length;
@@ -89,6 +97,7 @@ export function sortieRecord(hall: HeadlessGame, order: SortieOrder, arrive: Tic
     goods: place.goods,
     // A cage for each live animal the hall knows to be there.
     cages: cagesFor(hall.world.readers, hall.registry, reader.seenPlace(order.place)?.goods).cages,
+    ...oursAt(hall, order.place),
   };
 }
 

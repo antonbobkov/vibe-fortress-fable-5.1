@@ -7,7 +7,7 @@
  */
 
 import { C } from '@core/components';
-import type { PocketMoment, PocketResult } from '@core/pocket';
+import type { PocketMoment, PocketOurs, PocketResult } from '@core/pocket';
 import type { ReaderSet } from '@core/readers';
 import type { EntityId } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
@@ -33,6 +33,8 @@ export interface TaleShow {
   /** The whole fight's end; null while it is asked. */
   readonly result: PocketResult | null;
   readonly people: readonly EntityId[];
+  /** What of the hall's lay there. */
+  readonly ours: readonly PocketOurs[];
   /** One's name, dead or alive; '' for one the fight does not know. */
   nameOf(id: EntityId): string;
   /** Who held the place, by kind: how many there were and how many are left. */

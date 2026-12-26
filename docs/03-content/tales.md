@@ -79,6 +79,7 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `unburied` | The dead who did not. |
 | `unhurt` | Nobody of the party has a wound. |
 | `took.some` | What they took. |
+| `took.ours` | What they brought away of the hall's own things that lay there. |
 | `took.none` | They took nothing. |
 | `home.all` | Everybody came home. |
 | `home.some` | Some did. |
@@ -292,6 +293,9 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `took.some` | They came away with {goods}. |
 | `took.some` | {Goods} came home with them. |
 | `took.some` | For their trouble they had {goods}. |
+| `took.ours` | They came away with {goods}. |
+| `took.ours` | {Goods} came home. |
+| `took.ours` | They have {goods} back. |
 | `took.none` | They brought nothing back. |
 | `took.none` | They came away with nothing. |
 | `took.none` | There was nothing to show for it. |
@@ -397,6 +401,9 @@ What fills the braces.
 | `the` | the {noun} |
 | `numbers` | one, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen, seventeen, eighteen, nineteen, twenty |
 | `called` | {noun} called {name} |
+| `our` | our {noun} |
+| `body_of` | the body of {whose} |
+| `more_ours` | more that is ours |
 | `foe.restless_dead` | dead one |
 | `foes.restless_dead` | dead |
 | `trap` | trap |

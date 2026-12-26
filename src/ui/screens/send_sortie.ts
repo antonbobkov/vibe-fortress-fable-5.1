@@ -31,6 +31,7 @@ import { clickHit, type CellPointer, type Screen } from '../screen';
 import { HAND_ROLES, SortieDraft, wearsMetal } from '../sorties/draft';
 import { answerLines, bestGo, offerNote, offerText, raidsMeanwhile, refusalText, tradeText, turnBackAt, worstText } from '../sorties/send-words';
 import { drawTrials } from '../sorties/trials-view';
+import { thingsText } from '../sorties/grudge-words';
 import { hallWants, type Want } from '../sorties/wants';
 import { sortieDate, sortieTitle } from '../sorties/words';
 import type { Strings } from '../strings';
@@ -432,6 +433,8 @@ export class SendSortieScreen implements Screen {
     row += 1;
     const offers = draft.offers().slice(0, GOODS_SHOWN);
     heading('ui.send_sortie.take_first');
+    const { ours } = draft.place;
+    if (ours !== undefined) row += wrapLabel(s, col + 2, row, strings.get('ui.send_sortie.ours_before_all', { things: thingsText(strings, this.host.registry, ours, 0, true).text }), { fg: t.good, width: cols - 2, keys: false });
     for (const offer of offers) {
       const { id, good } = offer;
       const at = draft.first.indexOf(id);
@@ -526,7 +529,7 @@ export class SendSortieScreen implements Screen {
       if (text !== '') row += wrapLabel(s, col, row, text, { fg, width: cols, keys: false });
     };
     const r = this.reckoning(order, check);
-    if (r !== null) row = drawTrials(s, { col, row, cols }, r, this.host, tradeText(this.host, r, check, order, this.wants)) + 1;
+    if (r !== null) row = drawTrials(s, { col, row, cols }, r, this.host, order.place, tradeText(this.host, r, check, order, this.wants)) + 1;
     else if (scouting) {
       say(strings.get('ui.send_sortie.scouts_safe'), t.good);
       row += 1;

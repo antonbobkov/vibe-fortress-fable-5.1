@@ -57,7 +57,7 @@ export type { PlaceView, SortiesReader } from './reader';
 export { packed, unpacked, type PackedInput } from './record';
 export { carries, drinksFor, mealsFor, tripDays } from './rules';
 export type { CancelWhy, HeardPlace, HeldDwarf, Knowing, PlaceSource, Sortie, SortiesStateV1 } from './state';
-export { heaped, takingWords, writeTale, type TaleFacts, type TaleLine } from './tale';
+export { heaped, oursWords, takingWords, writeTale, type TaleFacts, type TaleLine } from './tale';
 export { grudgeKinds, placeHolds, placeKind, placeKinds, type GrudgeKind, type HoldRow, type HoldWhat, type PlaceKindRow } from './tables';
 
 export interface SortiesOptions {
@@ -493,7 +493,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const holders = told ? this.holdersOf(place, fresh ? (place.scouted as Tick) : tick) : [];
     const holder = holderWords(holders);
     const story = this.storyOf(place);
-    const ours = this.book.lostAt(placeKey(place)).map(({ thing: { item: _item, corpse: _corpse, ...thing } }) => thing);
+    const ours = this.lostAt(placeKey(place)).map(({ thing: { item: _item, corpse: _corpse, ...thing } }) => thing);
     const worth = (g: HeldGood): number => (place.said !== undefined && goodAnswers(place.said, g, registry) ? Infinity : goodWorth(g, registry) * g.count);
     // With nobody there, there are no beasts to cut up.
     const goods = place.goods.filter((g) => (g.what !== 'products' && g.what !== 'trophy') || (place.emptyUntil ?? 0) <= tick).sort((a, b) => (worth(a) === worth(b) ? 0 : worth(b) - worth(a)));
@@ -562,9 +562,14 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       marchNeeds: (id) => this.road.marks(this.live(), id),
       waits: (id) => this.ctxRef !== null && this.road.atPlace(this.live(), id, this.ctxRef),
       grudges: () => this.book.read((artifact) => this.isAway(artifact)),
-      lostAt: (key) => this.book.lostAt(key),
+      lostAt: (key) => this.lostAt(key),
       smallLosses: () => this.book.uncounted(),
     };
+  }
+
+  /** What of the hall's lies in a place now; not an artifact that a captain has out with him. */
+  private lostAt(key: string): ReturnType<GrudgeBook['lostAt']> {
+    return this.book.lostAt(key).filter(({ thing }) => thing.kind !== 'artifact' || this.isAway(thing.name ?? ''));
   }
 
   /** 13 has the artifact written down as away: no captain carries it on the map. */

@@ -921,7 +921,7 @@ export class AnnouncementLog {
     if (Array.isArray(e['takings'])) {
       const takings = e['takings'] as readonly PocketTaking[];
       out['takings'] = takings.length > 0 ? this.strings.get('announce.sortie.takings', { goods: takingsText(this.strings, this.registry, takings), worth: takingsWorth(this.registry, takings).toLocaleString('en-US') })
-        : e['outcome'] === 'looked' || e['outcome'] === 'turned_back' ? '' : this.strings.get('announce.sortie.no_takings');
+        : Number(e['ours'] ?? 0) > 0 ? this.strings.get('announce.sortie.what_was_ours') : e['outcome'] === 'looked' || e['outcome'] === 'turned_back' ? '' : this.strings.get('announce.sortie.no_takings');
     }
     out['beasts'] = ids('beasts').length === 0 ? '' : this.strings.get('announce.sortie.beasts', { n: ids('beasts').length });
     if (typeof e['dueTick'] === 'number') out['date'] = dayWords(e['dueTick']);

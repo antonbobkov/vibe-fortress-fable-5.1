@@ -26,7 +26,7 @@ import { findEdgeTiles } from '@systems/threats/parties';
 import type { Way } from '@systems/worldgen';
 import { carriedBy, clothesOf, heldBy, revived, stepOff, stepOn, writeThings } from './away';
 import {
-  CARRY_DWARF, EMPTY_FOR_GOOD, LOST_DAYS, MARCH_DAYS, MUSTER_DAYS, MUSTER_LOOK_TICKS, MUSTER_NEEDS, MUSTER_REACH, MUSTER_WAIT_DAYS, OVERDUE_DAYS, ROAD_INFECTION_ROLLS, RUNNER_DAYS_AHEAD, RUNNER_MIN_ROAD, SEAL_TICKS, SORTIE_MIN_FIGHTERS, STRAY_DAYS,
+  EMPTY_FOR_GOOD, LOST_DAYS, MARCH_DAYS, MUSTER_DAYS, MUSTER_LOOK_TICKS, MUSTER_NEEDS, MUSTER_REACH, MUSTER_WAIT_DAYS, OVERDUE_DAYS, ROAD_INFECTION_ROLLS, RUNNER_DAYS_AHEAD, RUNNER_MIN_ROAD, SEAL_TICKS, SORTIE_MIN_FIGHTERS, STRAY_DAYS,
 } from './constants';
 import type { Captivity } from './held';
 import type { LostThing } from './grudge-things';
@@ -34,7 +34,7 @@ import type { GrudgeBook, LostDwarf } from './grudge';
 import type { Holders } from './holders';
 import { goodWorth, type HeldGood } from './holds';
 import { LAIR } from './places';
-import { comesOnARope, emptyCages, layNew, layTakings, oursToTake, takingsWeight } from './loot';
+import { comesOnARope, emptyCages, layNew, layTakings } from './loot';
 import type { MissingWhy, Muster, SortieOutcome } from './order';
 import type { Fight, SortiePort } from './port';
 import { carries, DRINK, drinksFor, foesAtTheEdge, FOOD, mealsFor, staysHome, threatNear, tripDays } from './rules';
@@ -474,28 +474,31 @@ export class Road {
       place.scouted = ctx.tick;
     }
     // Once it is told of, the fight's record is put by.
-    const packs = s.input?.party.beasts ?? [];
     const freed = (result?.freed ?? []).flatMap((c) => (c.who === undefined ? [] : [c.who]));
     s.told = {
       outcome, tick: ctx.tick, home, dead: fallen, beasts, ...(taken.length === 0 ? {} : { taken }), ...(freed.length === 0 ? {} : { freed }), ...(takings.length === 0 ? {} : { takings }),
     };
+    // Those who held it fell, and not on an earlier day.
+    const won = outcome === 'won' && (result?.holders.came ?? 1) > 0;
+    const ours = this.broughtOfOurs(s, outcome);
     this.host.tell(s, ctx);
     s.state = 'returning';
     s.since = ctx.tick;
     this.callTo(s, depot, [...walking, ...beasts], ctx);
-    ctx.emit({ type: 'SortieReturned', sortieId: s.id, place: s.order.place, outcome, home, dead: fallen, taken, beasts, sent: peopleOf(s).length, takings, sought: soughtOf(s, takings), left });
+    ctx.emit({ type: 'SortieReturned', sortieId: s.id, place: s.order.place, outcome, home, dead: fallen, taken, beasts, sent: peopleOf(s).length, takings, sought: soughtOf(s, takings), left, ours: ours.length });
     this.host.captivity.take(s, result?.taken ?? [], ctx);
     this.host.captivity.freed(result?.freed ?? [], ctx);
     this.host.captivity.strangers(s.order.place, result?.freed ?? [], gate, ctx);
     this.sacked(s, result, takings, ctx);
-    // All of ours that lay there comes home from a place that is taken; from one that they only stole out of, what they had room for.
-    if (outcome === 'won' || outcome === 'empty') this.host.book.settle(s.order.place, { things: 'all', won: outcome === 'won', at: depot }, ctx);
-    else if (walking.length > 0 && (outcome === 'slipped_out' || takings.length > 0)) {
-      const room = walking.length * CARRY_DWARF + packs.reduce((sum, b) => sum + (beasts.includes(b.id) ? b.carries : 0), 0);
-      const things = oursToTake(ctx.registry, this.host.book.lostAt(s.order.place), room - takingsWeight(ctx.registry, takings));
-      this.host.book.settle(s.order.place, { things, won: false, at: depot }, ctx);
-    }
+    if (won || ours.length > 0) this.host.book.settle(s.order.place, { things: ours, won, at: depot }, ctx);
     this.writeLeft(s, ctx);
+  }
+
+  /** § The grudge book, *Striking a line*: what of the hall's own they carried out. A raid that left before the fight knew of such things brings all that lay there then, unless it turned back. */
+  private broughtOfOurs(s: Sortie, outcome: SortieOutcome): readonly { readonly key: string; readonly count?: number }[] {
+    if (s.input?.ours !== undefined) return s.result?.ours ?? [];
+    if (outcome !== 'won' && outcome !== 'empty' && outcome !== 'slipped_out') return [];
+    return this.host.book.lostAt(s.order.place).filter((t) => t.since < (s.left as Tick)).map(({ key }) => ({ key }));
   }
 
   private cagesOf(s: Sortie, ctx: TickContext): EntityId[] {

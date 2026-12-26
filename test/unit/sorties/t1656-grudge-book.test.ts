@@ -165,7 +165,7 @@ describe('T-1656 how much is written', () => {
     h.rob('raid', [h.thing('helm', 'steel'), h.thing('mace', 'steel')]);
     const { place } = lines(h)[0]!;
     const [first, second] = h.reader().lostAt(place);
-    h.system().settleGrudges(place, { things: [first!.key], won: false, at: home(h) }, h.ctx());
+    h.system().settleGrudges(place, { things: [{ key: first!.key }], won: false, at: home(h) }, h.ctx());
     h.w.step(1);
     expect(lines(h)[0]!.closed).toBeUndefined();
     expect(h.reader().lostAt(place)).toEqual([second]);

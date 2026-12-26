@@ -6,13 +6,14 @@
 import { C } from '@core/components';
 import type { Reckoning, Spread } from '@core/reckoning';
 import type { EntityId } from '@core/types';
-import { HOME_DAY_WORTH, placeKind, SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type PlaceView, type SortieCheck, type SortieChoice, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
+import { HOME_DAY_WORTH, placeKind, SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type LostThing, type PlaceView, type SortieCheck, type SortieChoice, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { listText, speciesPlural } from '../messages';
 import { goodName, placeGoodText, takingsWorth } from '../place-lines';
 import type { Strings } from '../strings';
 import { beastsText, namesOf, sortieTitle, speciesOf, type SortieWords } from './words';
 import { kinAt, wornByThem, type Offer } from './draft';
+import { thingsText } from './grudge-words';
 import type { Want } from './wants';
 
 const nameOf = (ctx: SortieWords, id: EntityId): string => ctx.readers.entities.get(id, C.Creature)?.name || ctx.strings.get('announce.unknown_dwarf');
@@ -67,18 +68,25 @@ export function unseenText(strings: Strings, r: Reckoning): string {
   return r.lost > 0 || r.mayLoseOneIn < 2 ? '' : strings.get('ui.send_sortie.unseen', { n: r.mayLoseOneIn });
 }
 
-/** What came home in most trials: "12 brimstone and 3 ember newts", without the counts where the trials only guess at the place; '' for nothing yet. */
-export function takingsText(ctx: SortieWords, r: Reckoning): string {
+/** What of the hall's own came home in most trials. */
+const oursHome = (ctx: SortieWords, r: Reckoning, place: string): LostThing[] => {
+  const there = ctx.readers.of<SortiesReader>('27').lostAt(place);
+  return r.ours.flatMap(({ key, count }) => there.filter((t) => t.key === key).map(({ thing }) => ({ ...thing, count, worth: (thing.worth * count) / thing.count })));
+};
+
+/** What came home in most trials: "our 5 iron bars, 12 brimstone and 3 ember newts", without the counts where the trials only guess at the place; '' for nothing yet. */
+export function takingsText(ctx: SortieWords, r: Reckoning, place: string): string {
   const items = ctx.registry.table<{ id: string; name: string; plural?: string; category?: string }>('items');
   const beasts = ctx.registry.table<{ id: string; name: string; plural?: string }>('creatures');
   const materials = ctx.registry.table<{ id: string; name: string }>('materials');
-  return listText(ctx.strings, r.takings.map(({ good, material, count }) => {
+  const ours = oursHome(ctx, r, place);
+  return listText(ctx.strings, [...(ours.length === 0 ? [] : [thingsText(ctx.strings, ctx.registry, ours, 0, true).text]), ...r.takings.map(({ good, material, count }) => {
     const beast = beasts.byId(good);
     const item = items.byId(good);
     const n = r.about ? 2 : count;
     const words = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good : goodName(ctx.strings, ctx.registry, good, materials.byId(material ?? '')?.name ?? '', material ?? '', item, n);
     return r.about ? words : `${count} ${words}`;
-  }), 'and');
+  })], 'and');
 }
 
 /** The skills a fighter lives by; of the weapons only his best counts. */
@@ -107,7 +115,7 @@ export function tradeText(ctx: SortieWords, r: Reckoning, check: SortieCheck, or
   if (!r.enough) return { text: '', poor: false };
   const { strings, registry } = ctx;
   const round = (n: number): string => (Math.round(n / 10) * 10).toLocaleString('en-US');
-  const worth = takingsWorth(registry, r.takings);
+  const worth = takingsWorth(registry, r.takings) + oursHome(ctx, r, order.place).reduce((sum, t) => sum + t.worth, 0);
   const home = (check.goes.length + order.hands.length) * check.days.total * HOME_DAY_WORTH;
   const poor = worth < home;
   const want = wants.find((w) => r.takings.some((t) => w.covers(t)));
@@ -154,6 +162,10 @@ export function answerLines(ctx: SortieWords, order: Pick<SortieOrder, 'place' |
   const kin = kinAt(readers, key);
   const cage = order.way === 'storm' ? 'storm' : order.first.includes('captive') ? 'sneak' : 'passed_by';
   if (kin.length > 0) out.push(strings.get('ui.send_sortie.held_there', { names: namesOf(ctx, kin), n: kin.length, then: strings.get(`ui.send_sortie.cage.${cage}`, { n: kin.length }) }));
+  // Whoever steals goes for something.
+  if (order.way === 'sneak' && kin.length === 0 && place.ours === undefined && (place.goods ?? []).every((g) => wornByThem(g) || g.what === 'products')) {
+    out.push(strings.get(place.known === 'scouted' ? 'ui.send_sortie.sneak_for_nothing' : 'ui.send_sortie.sneak_for_unknown'));
+  }
   if (place.wary === true) out.push(strings.get('ui.send_sortie.wary'));
   const threats = readers.has('18') ? readers.of<ThreatsReader>('18') : null;
   for (const civ of placeKind(registry, place.kind).offends) {

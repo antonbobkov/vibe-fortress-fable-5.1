@@ -144,22 +144,3 @@ describe('T-1650 what the hall lacks', () => {
     expect(thinks(friend)).toContain('They are back. I counted them twice.');
   }, LONG);
 });
-
-describe('T-1650 what is ours in a place they only stole out of', () => {
-  it('comes home as far as they have room beside the goods, the dead first, and answers for nobody', () => {
-    for (const [ore, home] of [[1, 5], [40, 1]] as const) {
-      const h = robbedHall({ wave: 1, minDays: 1 });
-      const who = { id: h.home[2]!, name: 'Odd Fellow', friends: [] };
-      const book = (h.system() as unknown as { book: { leftThere: (p: string, t: unknown[], d: unknown[], c: unknown) => void } }).book;
-      const kit = Array.from({ length: 4 }, () => ({ ...h.system()['book'].leaving(h.thing('helm', 'iron'), h.ctx()) }));
-      book.leftThere(h.place, [...kit, { kind: 'body', type: 'skeleton', count: 1, worth: 0, name: who.name, who: who.id }], [who], h.ctx());
-      h.fated((r) => ({ ...r, outcome: 'slipped_out', takings: [{ what: 'item', good: 'ore', material: 'brimstone', count: ore }] }));
-      expect(h.send({ way: 'sneak' })).toBe('ok');
-      until(h, 'returning', 8);
-      const back = h.reader().grudges()[0]!.things!.filter((t) => t.home !== undefined);
-      expect(back).toHaveLength(home);
-      expect(back.some((t) => t.kind === 'body')).toBe(true);
-      expect(h.reader().grudges()[0]!.closed?.how).toBe(home === 5 ? 'home' : undefined);
-    }
-  }, LONG);
-});

@@ -9,7 +9,7 @@
 
 import { seasonOf, SEASON_NAMES } from '@core/calendar';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
-import { POCKET_TURN_TICKS, type CrossingRow, type PocketInput, type PocketMoment, type PocketResult, type PocketTaking } from '@core/pocket';
+import { POCKET_TURN_TICKS, type CrossingRow, type PocketInput, type PocketMoment, type PocketOurs, type PocketResult, type PocketTaking } from '@core/pocket';
 import { pluralName } from '@core/plural';
 import type { Registry } from '@core/registry';
 import { seedFor } from '@core/rng';
@@ -149,6 +149,14 @@ class Words {
     return tally(one, one === name ? item.plural ?? pluralName(name) : pluralName(one));
   }
 
+  /** Some of the hall's own things: "our five iron bars", "Ulf Boarhide's body", "Bess". */
+  ours({ what, good, material, name }: PocketOurs, count: number): string {
+    if (what === 'body') return this.word('body_of', { whose: name ?? '' });
+    if (name !== undefined) return name;
+    const noun = this.good({ good, count, ...(material === undefined ? {} : { material }) }, true);
+    return this.word('our', { noun: count === 1 ? noun.replace(/^an? /, '') : noun });
+  }
+
   /** What stood in the way, by its building: "stone-fall trap". */
   trap(type: string | undefined): string {
     return (this.row('buildings', type ?? '')?.name ?? this.word('trap')).toLowerCase();
@@ -228,6 +236,9 @@ export function heaped(takings: readonly PocketTaking[]): readonly PocketTaking[
 
 /** What was taken, in the tale's words: "twelve hides", "brimstone". */
 export const takingWords = (registry: Registry, taking: PocketTaking): string => new Words(registry, { nth: 0, seed: '' }).good(taking);
+
+/** Some of the hall's own things, in the same words: "our five iron bars". */
+export const oursWords = (registry: Registry, ours: PocketOurs, count: number): string => new Words(registry, { nth: 0, seed: '' }).ours(ours, count);
 
 /** The road, and the place found empty: there was no fight, so there is little to tell. */
 export function writeEmptyTale(facts: TaleFacts, registry: Registry): TaleLine[] {
@@ -430,8 +441,10 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
     if (there.length > 0) tell(last, 'unburied', 68, () => ({ list: names(there) }));
     if (blood !== undefined && fates.every((f) => f.end === 'home') && !result.back.some((r) => party.has(r.id) && hurt(r))) tell(last, 'unhurt', 48);
     const taken = heaped(result.takings).slice(0, 4);
+    const own = (result.ours ?? []).flatMap(({ key, count }) => (input.ours ?? []).filter((o) => o.key === key).map((o) => w.ours(o, count)));
+    if (own.length > 0) tell(first('took')?.at ?? last, 'took.ours', MUST, () => ({ goods: w.list(own.length > 5 ? [...own.slice(0, 4), w.word('more_ours')] : own) }));
     if (taken.length > 0) tell(first('took')?.at ?? last, 'took.some', MUST, () => ({ goods: w.list(taken.map((t) => w.good(t))) }));
-    else tell(last, 'took.none', 60);
+    else if (own.length === 0) tell(last, 'took.none', 60);
   }
   const { home } = result;
   if (home.length === 0) tell(last, 'home.none', MUST, () => ({ of: w.number(facts.went) }));

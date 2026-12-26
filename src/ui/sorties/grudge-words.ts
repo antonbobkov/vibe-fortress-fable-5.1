@@ -26,11 +26,12 @@ export function grudgeDate(strings: Strings, tick: Tick, now: Tick): string {
 }
 
 /** One sort of thing, `n` of it: "Dagny Boar's silver mug", "a masterwork steel axe by Urist Oak", "6 iron bars", "Bess the mule". */
-function thingWords(strings: Strings, registry: Registry, thing: LostThing, n: number): string {
+function thingWords(strings: Strings, registry: Registry, thing: LostThing, n: number, our = false): string {
   if (thing.kind === 'body') return strings.get('announce.theft.body', { whose: thing.name ?? '' });
   if (thing.kind === 'animal') {
     const species = registry.table<NamedRow>('creatures').byId(thing.type)?.name ?? thing.type;
     if (thing.name !== undefined) return strings.get('ui.animals.detail.named', { name: thing.name, species });
+    if (our && thing.owner === undefined) return strings.get('ui.grudge.our', { item: species });
     return thing.owner === undefined ? withArticle(strings, species) : strings.get('ui.grudge.owned', { owner: thing.owner, item: species });
   }
   const row = registry.table<NamedRow>('items').byId(thing.type);
@@ -40,7 +41,7 @@ function thingWords(strings: Strings, registry: Registry, thing: LostThing, n: n
   const plain = row === undefined ? thing.type : materialItemName(material, row, n).toLowerCase();
   const noun = best ? `${strings.get(`ui.item.quality.${GRUDGE_QUALITY}`)} ${plain}` : plain;
   if (thing.owner !== undefined) return strings.get('ui.grudge.owned', { owner: thing.owner, item: n === 1 ? noun : `${n} ${noun}` });
-  const some = n > 1 ? `${n} ${noun}` : row?.plural === undefined && noun.endsWith('s') ? noun : withArticle(strings, noun);
+  const some = our ? strings.get('ui.grudge.our', { item: n > 1 ? `${n} ${noun}` : noun }) : n > 1 ? `${n} ${noun}` : row?.plural === undefined && noun.endsWith('s') ? noun : withArticle(strings, noun);
   return best && thing.maker !== undefined ? strings.get('ui.grudge.masterwork', { maker: thing.maker, item: some }) : some;
 }
 
@@ -48,8 +49,8 @@ const alike = (a: LostThing, b: LostThing): boolean =>
   a.kind === 'item' && b.kind === 'item' && a.type === b.type && a.material === b.material && a.name === b.name && a.owner === b.owner
   && (a.quality ?? 0) >= GRUDGE_QUALITY === (b.quality ?? 0) >= GRUDGE_QUALITY && ((a.quality ?? 0) < GRUDGE_QUALITY || a.maker === b.maker);
 
-/** Things by name, the like ones together: "Dagny Boar's silver mug, 2 iron helms and 14 other things"; `n`, how many in all. */
-export function thingsText(strings: Strings, registry: Registry, things: readonly LostThing[], more = 0): { readonly text: string; readonly n: number } {
+/** Things by name, the like ones together: "Dagny Boar's silver mug, 2 iron helms and 14 other things"; `n`, how many in all. `our`: said of a place where not all is ours, "our 2 iron helms". */
+export function thingsText(strings: Strings, registry: Registry, things: readonly LostThing[], more = 0, our = false): { readonly text: string; readonly n: number } {
   const groups: { thing: LostThing; n: number }[] = [];
   // What lies there with its owner needs no second telling of whose it is.
   const lying = things.filter((t) => t.kind === 'body').map((t) => t.who);
@@ -61,7 +62,7 @@ export function thingsText(strings: Strings, registry: Registry, things: readonl
   }
   const shown = groups.slice(0, groups.length === THINGS_NAMED + 1 && more === 0 ? THINGS_NAMED + 1 : THINGS_NAMED);
   const others = more + groups.slice(shown.length).reduce((sum, g) => sum + g.n, 0);
-  const parts = shown.map((g) => thingWords(strings, registry, g.thing, g.n));
+  const parts = shown.map((g) => thingWords(strings, registry, g.thing, g.n, our));
   if (others > 0) parts.push(strings.get('ui.grudge.more_things', { n: others }));
   return { text: listText(strings, parts, 'and'), n: others + shown.reduce((sum, g) => sum + g.n, 0) };
 }

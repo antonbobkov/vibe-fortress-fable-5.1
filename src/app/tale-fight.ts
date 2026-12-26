@@ -7,7 +7,7 @@
  * Going back is fighting again from the beginning: a whole fight takes a third of a second or so.
  */
 
-import type { PocketResult } from '@core/pocket';
+import type { PocketOurs, PocketResult } from '@core/pocket';
 import { seasonOf } from '@core/calendar';
 import { C } from '@core/components';
 import type { GameEvent } from '@core/events';
@@ -43,6 +43,7 @@ export class TaleFightShow implements TaleShow {
   state: TaleShowState = 'asking';
   result: PocketResult | null = null;
   readonly people: readonly EntityId[];
+  readonly ours: readonly PocketOurs[];
   private pocket!: Pocket;
   private readonly place: TalePlace;
   private dressed!: ReaderSet;
@@ -56,6 +57,7 @@ export class TaleFightShow implements TaleShow {
 
   constructor(private readonly fight: TaleFight, private readonly options: TaleFightOptions) {
     const { party } = fight.input;
+    this.ours = fight.input.ours ?? [];
     this.people = [...party.squads.flatMap((s) => s.members), ...party.hands];
     this.place = talePlace(fight.input, options.registry, { season: seasonOf(fight.input.startTick), ...(options.biome === undefined ? {} : { biome: options.biome }) });
     this.begin();
