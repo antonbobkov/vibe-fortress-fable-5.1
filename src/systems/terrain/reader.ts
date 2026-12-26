@@ -9,6 +9,7 @@ import type { EntityId, Priority, TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
 import { POWDER_KEG_ITEM, type IntendedDrop, type TerrainCore } from './api';
 import type { BlastDirection } from '@core/system';
+import { cavernStranded, hallLabel } from './cavern-way';
 import { hasDeepsilver } from './hearsay';
 import { vaultCarving, type VaultArtClass } from './generate/vault-artifacts';
 import type { MaterialClass } from './rules/transitions';
@@ -49,8 +50,16 @@ export interface TerrainReader {
   isSupported(i: TileIndex): boolean;
   /** `n` is 1, 2 or 3. */
   cavernBreached(n: number): boolean;
-  /** A breached cavern a walker can enter: seen beside a dig past rock it is breached and not yet open (§ Discovery). */
+  /** A breached cavern whose ground can be walked to from the hall now: one only seen, or walled up again, is not (§ Discovery). */
   cavernOpen(n: number): boolean;
+  /** The walker label (22) most of the dwarves stand on, the hall as a walk; 0 with none. */
+  hallWalk(): number;
+  /** Where cavern `n` lies open now, a tile, or -1 while it is shut. */
+  cavernWay(n: number): TileIndex;
+  /** Cavern `n` has been open, now or once: what tells one shut again from one only ever seen. */
+  cavernEntered(n: number): boolean;
+  /** The dwarves cut off from the hall on the far side of a cavern's way, ascending. */
+  cavernStranded(n: number): EntityId[];
   /** A tile of rock has been mined in this fortress (`03` § State `rockDug`). */
   rockDug(): boolean;
   materialClassAt(i: TileIndex): MaterialClass;
@@ -179,7 +188,17 @@ export function makeReader(
     surfaceZ: (x, y) => map.columnSurfaceZ(x, y),
     isSupported: (i) => core.isSupported(i),
     cavernBreached: (n) => core.cavernBreached[n - 1] === true,
-    cavernOpen: (n) => core.cavernOpen(n),
+    cavernOpen: (n) => core.cavernOpen(n, core.wayShown),
+    hallWalk: () => {
+      const view = core.hallView();
+      return view === null ? 0 : hallLabel(view);
+    },
+    cavernWay: (n) => core.cavernWayNow(n, core.wayShown),
+    cavernEntered: (n) => core.cavernBreached[n - 1] === true && !core.cavernWatch.some(([c]) => c === n),
+    cavernStranded: (n) => {
+      const view = core.hallView();
+      return view === null || core.cavernBreached[n - 1] !== true ? [] : cavernStranded(view, n);
+    },
     rockDug: () => core.rockDug,
     materialClassAt,
     spec,

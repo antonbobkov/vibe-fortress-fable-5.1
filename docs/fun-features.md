@@ -440,6 +440,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Supper over the shining wood | Play-test 53: a dining hall cut high in a cavern's wall, its side left open. Nobody climbs in over a drop, so it counts as closed, and those who eat there look down on the lanternwood. Fell the grove for its timber, and the view is gone from every supper after. | 03 § The view over a cavern; 10 § Needs, *A hall with a view* | Keep |
 | Grand by lever | T-1756: a hall just short of Grand becomes it while its waterfall runs, "has become grand" is told and everybody is glad of it, and at dawn it is Fine again. Pull the lever the next evening and all are glad again | 14 § Rooms and quality; Fluids | Keep: it costs a cistern of water and a dwarf at the lever each time |
 | Gone when a goblin falls | Play-test 52: an archer who fell in a siege walked as a ghost in the middle of it, and left when a goblin was struck down. Nobody had to know his wish | 10 § The lingering, Its wish | The `my_killer` row |
+| It tries the door | What lives in a cavern comes up the stair by ones and twos, finds the door shut, goes home and comes back another day (T-1762). Leave the door open once and it is in the dormitory | 18 § Cavern monsters | `CAVE_BALK_TICKS`; the counts in [threat-schedules.md](03-content/threat-schedules.md) § Cavern monsters |
 
 ## Declined
 

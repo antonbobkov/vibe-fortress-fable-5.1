@@ -1079,3 +1079,4 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | idled_over_the_grove |
 | hints | hint_water |
 | jobTypes | cage_animal |
+| hints | hint_web |

@@ -18,7 +18,7 @@ import { Designation, TileFlag } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
 import { ARTIFACT_STREAMS } from '@systems/items/artifacts';
-import { CAVERN_BANDS, CAVERN_GROUND_BELOW, cavernOver, TerrainCore, type BlastCharge } from './api';
+import { cavernOver, TerrainCore, type BlastCharge } from './api';
 import {
   applyConfirmBarrow, applyConfirmDeepsilver, applyConfirmIgnite,
   applyDesignate,
@@ -178,7 +178,13 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       if (!ctx.readers.has('pathing')) return true;
       return ctx.readers.pathing.edges(from, 'walker').some(([m]) => m === to);
     };
-    core.walkerJoined = (a, b) => ctx.readers.has('pathing') && ctx.readers.pathing.reachable(a, b, 'walker');
+    // § Discovery, open or shut: the walks as 22 labels them, and where the dwarves stand.
+    const dwarves = (): EntityId[] => world.entities.with(C.Skills, C.Position).filter((id) => core.isFortressCreature(id));
+    const tileOf = (id: EntityId): TileIndex => {
+      const p = world.entities.get(id, C.Position);
+      return p === undefined || !world.map.inBounds(p.x, p.y, p.z) ? -1 : world.map.index(p.x, p.y, p.z);
+    };
+    core.hallView = () => (ctx.readers.has('pathing') ? { map: world.map, pathing: ctx.readers.pathing, dwarves, tileOf } : null);
     const byKind = core.walkable;
     core.walkable = (i) => (ctx.readers.has('pathing') ? ctx.readers.pathing.passable(i, 'walker') : byKind(i));
     core.craterTiles.push(...[...(this.options.craterTiles ?? [])].sort((a, b) => a - b));
@@ -260,7 +266,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     if (core.charges.length > 0) this.burnFuses(ctx);
     if (core.vaults.length > 0) this.watchVaults(ctx);
     core.barrows.forEach((b, k) => { if (!b.opened && b.openAt >= 0) core.openBarrow(k); });
-    if (core.cavernWatch.length > 0) this.watchCaverns(ctx);
+    if (ctx.tick % TICKS_PER_HOUR === 0 && core.cavernBreached.some((b) => b)) this.watchCaverns(ctx);
     if (this.pendingMoves.length === 0) return;
     const moves = this.pendingMoves;
     this.pendingMoves = [];
@@ -427,47 +433,21 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
   }
 
   /**
-   * `03` § Discovery: a breached cavern no walker could enter is open once its floor shares a walker
-   * label with the tile dug beside it (22's labels, exact at the start of the tick): `CavernOpened`. The floor under the
-   * first glimpse is asked for each tick; any other ground of it, as when that floor is a lake's bed, once an hour (T-1663).
+   * `03` § Discovery, once an hour: whether each breached cavern lies open to the hall. One that never did is told
+   * (`CavernOpened`) by whatever way it was joined: a stair ended on its floor, a ramp built, a cave of the rock (T-1663).
+   * One shut again, by a wall or a floor over the hole, is noted and not told, and so is one that a bridge lowered opens again.
    */
   private watchCaverns(ctx: TickContext): void {
     const core = this.core;
     if (!ctx.readers.has('pathing')) return;
-    const pathing = ctx.readers.pathing;
-    const hourly = ctx.tick % TICKS_PER_HOUR === 0;
-    for (const [cavern, from, to] of core.cavernWatch.slice()) {
-      const tile = pathing.reachable(from, to, 'walker') ? to : hourly ? this.cavernEntered(ctx, cavern, from, to) : -1;
-      if (tile < 0) continue;
-      core.cavernWatch.splice(core.cavernWatch.findIndex(([c]) => c === cavern), 1);
-      ctx.emit({ type: 'CavernOpened', cavern, tile });
+    for (const cavern of [1, 2, 3]) {
+      if (core.cavernBreached[cavern - 1] !== true) continue;
+      const tile = core.cavernWayNow(cavern);
+      const first = core.cavernWatch.some(([c]) => c === cavern);
+      if (tile >= 0) core.openAt(cavern, tile);
+      else if (!first) core.cavernWays.set(cavern, -1);
+      if (tile >= 0 && first) ctx.emit({ type: 'CavernOpened', cavern, tile });
     }
-  }
-
-  /**
-   * The first ground of a watched cavern that a walker comes to from the tile it was seen at, or -1: a floor of its band or
-   * under it with the cavern's own air over it. The labels are read first; the ways are searched only once they say yes.
-   */
-  private cavernEntered(ctx: TickContext, cavern: number, from: TileIndex, seen: TileIndex): TileIndex {
-    const core = this.core;
-    const { map } = ctx.world;
-    const { pathing } = ctx.readers;
-    const label = pathing.labelOf(from, 'walker');
-    if (label === 0) return -1;
-    const [low, high] = CAVERN_BANDS[cavern] as readonly [number, number];
-    const level = map.w * map.h;
-    const ground = (t: TileIndex): boolean => core.highFloor(t);
-    let any = false;
-    for (let t = Math.max(0, low - CAVERN_GROUND_BELOW) * level; t < (high + 1) * level && !any; t += 1) any = ground(t) && pathing.labelOf(t, 'walker') === label && cavernOver(map, t) === cavern;
-    if (!any) return -1;
-    const air = core.cavernAir(cavern, seen);
-    const steps = pathing.searchEdges('walker');
-    const met = new Set<TileIndex>([from]);
-    for (const t of met) {
-      if (ground(t) && (air.has(t) || air.has(t + level) || air.has(t + 2 * level))) return t;
-      steps(t, (to) => { met.add(to); });
-    }
-    return -1;
   }
 
   /**
@@ -578,6 +558,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       engravings,
       forbiddenTiles: core.forbidden.slice(),
       cavernBreached: [core.cavernBreached[0], core.cavernBreached[1], core.cavernBreached[2]],
+      ...(core.cavernWays.size > 0 ? { cavernWays: Array.from(core.cavernWays).sort((a, b) => a[0] - b[0]) } : {}),
       ...(core.cavernWatch.length > 0 ? { cavernWatch: core.cavernWatch.map((w): [number, TileIndex, TileIndex] => [w[0], w[1], w[2]]) } : {}),
       ...(core.cavernBreached.some((b) => b) ? { cavernsWhole: true as const } : {}),
       layerStack: this.layerStack.map((l) => ({ ...l })),
@@ -623,6 +604,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     core.cavernBreached[0] = state.cavernBreached[0];
     core.cavernBreached[1] = state.cavernBreached[1];
     core.cavernBreached[2] = state.cavernBreached[2];
+    core.cavernWays.clear();
+    for (const [cavern, tile] of state.cavernWays ?? []) core.cavernWays.set(cavern, tile);
     core.cavernWatch.length = 0;
     for (const w of state.cavernWatch ?? []) core.cavernWatch.push([w[0], w[1], w[2]]);
     core.veinsFound.length = 0;

@@ -114,10 +114,16 @@ export function gaveGroundText(ctx: { readonly readers: ReaderSet; readonly regi
  */
 export function killHeldText(ctx: { readonly readers: ReaderSet; readonly registry: Registry; readonly strings: Strings }, squad: Pick<SquadWithId, 'name'>, goers: readonly EntityId[], target: EntityId): string | null {
   const { readers, registry, strings } = ctx;
+  const { entities } = readers;
   const all = goers.map((id) => heldBack(readers, registry, id, target));
   const held = all.find((h) => h?.by === 'door') ?? all[0] ?? null;
   if (held === null || all.includes(null)) return null;
   const params = { squad: squad.name, target: theCreature(strings, registry, readers.entities.get(target, C.Creature)) };
+  if (held.by === 'no_way') {
+    // T-1762: on another level it says what can be done: nobody shoots at what stands higher (16 § Ranged resolution).
+    const higher = (entities.get(target, C.Position)?.z ?? 0) - (entities.get(goers[0] ?? 0, C.Position)?.z ?? 0);
+    return strings.get(`ui.military.held.no_way${higher > 0 ? '_up' : higher < 0 ? '_down' : ''}`, params);
+  }
   if (held.by !== 'door') return strings.get(`ui.military.held.${held.by}`, params);
   const door = readers.of<BuildingsReader>('14').get(held.door);
   const face = faceWords(strings, registry, readers, door?.origin ?? 0, 'door', registry.table<{ id: string }>('materials').byIndex(door?.material ?? -1)?.id ?? '');

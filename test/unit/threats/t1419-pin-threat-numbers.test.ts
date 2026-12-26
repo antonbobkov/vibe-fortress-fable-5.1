@@ -82,8 +82,8 @@ const KINDS: readonly [string, string, number][] = [
 describe('T-1419 18 § Tuning constants', () => {
   it('every number row of 18 § Tuning constants is the constant in threats/constants.ts', () => {
     const rows = tuningConstants('02-systems/18-threats-monsters-and-raids.md');
-    // T-1576: `OPEN_HALL_TICKS`. T-1486: `REVENANT_SHIFT` and `REVENANT_SEARCH`. T-1490: the barrow keeper's reach by night and day, its truce's ring and its balk. T-1492: `MIST_DAYS_MIN` and `MIST_DAYS_MAX`. T-1495: `RESTLESS_LEASH` and `SHUT_DOOR_SEARCH`. T-1519: the artifacts' renown cap, the captain's and the siege's chance, their peril and year, and the return's. T-1569: the great beasts' six and `FIRST_ROLL_DAYS`. T-1571: the seven of a beast that flies and the charger's ground. T-1563: the six of wrecking that are one number. T-1573: how near a hidden beast shows its eyes. T-1562: `MORALE_TRAP_HEARD`. T-NEW: the two of the dead that draw a bone-caller. T-1691: `REPRISAL_WARNING_DAYS`, on a row of its own since `LULL_DAYS` is a pair. T-1658: `RENOWN_HOLD_TAKEN`. T-1732: `AMBUSH_ON_TILES`. T-1727: `MORALE_TRAP_PARTY`. T-1745: `MORALE_TRAP_FLOOR` and `MORALE_TRAP_FOE`. T-1749: the three of `SIEGE_TALK`. T-1742: `PYRE_FEAR` and `PYRE_FEAR_DAYS`. T-1737: `LEFT_FROST_HOURS`. T-1751: the ten of `SHUT_IN` and `RENOWN_WORD_KEPT`. T-1738: `OLD_HALL_RENOWN` and `AIM_PERMILLE`. T-1751: the ten of `SHUT_IN` and `RENOWN_WORD_KEPT`.
-    expect(rows.length).toBe(189);
+    // T-1576: `OPEN_HALL_TICKS`. T-1486: `REVENANT_SHIFT` and `REVENANT_SEARCH`. T-1490: the barrow keeper's reach by night and day, its truce's ring and its balk. T-1492: `MIST_DAYS_MIN` and `MIST_DAYS_MAX`. T-1495: `RESTLESS_LEASH` and `SHUT_DOOR_SEARCH`. T-1519: the artifacts' renown cap, the captain's and the siege's chance, their peril and year, and the return's. T-1569: the great beasts' six and `FIRST_ROLL_DAYS`. T-1571: the seven of a beast that flies and the charger's ground. T-1563: the six of wrecking that are one number. T-1573: how near a hidden beast shows its eyes. T-1562: `MORALE_TRAP_HEARD`. T-NEW: the two of the dead that draw a bone-caller. T-1691: `REPRISAL_WARNING_DAYS`, on a row of its own since `LULL_DAYS` is a pair. T-1658: `RENOWN_HOLD_TAKEN`. T-1732: `AMBUSH_ON_TILES`. T-1727: `MORALE_TRAP_PARTY`. T-1745: `MORALE_TRAP_FLOOR` and `MORALE_TRAP_FOE`. T-1749: the three of `SIEGE_TALK`. T-1742: `PYRE_FEAR` and `PYRE_FEAR_DAYS`. T-1737: `LEFT_FROST_HOURS`. T-1751: the ten of `SHUT_IN` and `RENOWN_WORD_KEPT`. T-1738: `OLD_HALL_RENOWN` and `AIM_PERMILLE`. T-1751: the ten of `SHUT_IN` and `RENOWN_WORD_KEPT`. T-1762: `CAVE_FAR_SHORE` and `CAVE_BALK_TICKS`.
+    expect(rows.length).toBe(191);
     expect([K.REVENANT_SHIFT, K.REVENANT_SEARCH]).toEqual([5, 3000]);
     const values: Record<string, number> = { ...(K as unknown as Record<string, number>), CANDLE_SPOT_BONUS };
     for (const row of rows) expect([row.name, values[row.name]]).toEqual([row.name, row.value]);
@@ -158,10 +158,10 @@ describe('T-1419 threat-schedules.md read apart from the exporter', () => {
         initial: (initial as string).replace(/`/g, ''), cap: Number(cap), respawnPermille: Number(respawn) });
     });
     expect(spawns.map((r) => [r.species, r.cap, r.respawnPermille])).toEqual([
-      ['cave_crawler', 10, 80], ['giant_cave_spider', 3, 30], ['blind_stalker', 6, 60], ['troll', 4, 40], ['magma_wyrm', 1, 0]]);
+      ['cave_crawler', 3, 30], ['giant_cave_spider', 3, 30], ['blind_stalker', 3, 30], ['troll', 2, 20], ['magma_wyrm', 1, 0], ['blind_stalker', 2, 20], ['troll', 2, 20]]);
     expect(spawns.map((r) => initialSpawns(r.initial))).toEqual([
-      { packs: 2, min: 3, max: 5 }, { packs: 2, min: 1, max: 1 }, { packs: 3, min: 1, max: 1 }, { packs: 2, min: 1, max: 1 },
-      { packs: 0, min: 1, max: 1 }]);
+      { packs: 2, min: 1, max: 1 }, { packs: 2, min: 1, max: 1 }, { packs: 2, min: 1, max: 1 }, { packs: 1, min: 1, max: 1 },
+      { packs: 0, min: 1, max: 1 }, { packs: 1, min: 1, max: 1 }, { packs: 1, min: 1, max: 1 }]);
     expect([3, 4, 6, 10].map((c) => cavernCap(c, ['fungal_depths']))).toEqual([5, 6, 9, 15]);
     expect(cavernCap(3, [])).toBe(3);
   });

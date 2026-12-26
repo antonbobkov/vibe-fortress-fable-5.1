@@ -112,7 +112,9 @@ export interface TerrainStateV1 {
   engravings: [TileIndex, Engraving][];
   forbiddenTiles: TileIndex[];
   cavernBreached: [boolean, boolean, boolean];
-  /** Each breached cavern no walker can enter yet, `[cavern, fortress tile, cavern floor tile]` (`03` § Discovery). Absent in older saves and while empty. */
+  /** Where each cavern that has been open lies open, `[cavern, tile]`, the tile -1 while it is shut again (`03` § Discovery). Absent in older saves and while empty. */
+  cavernWays?: [number, TileIndex][];
+  /** Each breached cavern never open yet, `[cavern, fortress tile, cavern floor tile]` (`03` § Discovery). Absent in older saves and while empty. */
   cavernWatch?: [number, TileIndex, TileIndex][];
   /** § Discovery: the halls of the breached caverns were seen whole, their lakes too (T-1763). Omitted while none is breached; absent beside one: a load sees to it. */
   cavernsWhole?: true;
