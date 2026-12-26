@@ -470,7 +470,8 @@ export class Inspirations {
   private clocks(ctx: TickContext): void {
     for (const [id, until] of [...this.rest]) if (until <= ctx.tick) this.rest.delete(id);
     if (this.all.length === 0) return;
-    const living = new Set(this.dwarves.list());
+    // One who is away with a raid, or held far off (27), is still the maker.
+    const living = new Set([...this.dwarves.list(), ...this.dwarves.away()]);
     for (const i of this.all.slice()) {
       if (!living.has(i.dwarfId)) { this.gone(i.dwarfId, ctx); continue; }
       if (i.state === 'offered') {
