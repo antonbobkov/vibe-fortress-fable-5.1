@@ -223,6 +223,8 @@ export function answerLines(ctx: SortieWords, order: Pick<SortieOrder, 'place' |
   // What the place itself has for them (27 § The old hall, § The lair).
   if (place.kind === 'old_hall') out.push(strings.get('ui.send_sortie.answer.old_hall'));
   if (place.kind === 'old_hall' && place.holder?.species === 'restless_dead') out.push(strings.get('ui.send_sortie.answer.old_dead'));
+  if (order.way === 'storm' && place.empty === undefined && place.kind === 'beast_cave') out.push(strings.get('ui.send_sortie.peril.roof'));
+  if (order.way === 'storm' && place.empty === undefined && place.kind === 'barrow_field') out.push(strings.get('ui.send_sortie.peril.cold'));
   if (place.here === true && place.home !== undefined) out.push(...lairOutWords(ctx, place, place.home));
   if (place.kind === 'beast_lair' && place.holder !== undefined) {
     if (order.way === 'storm' && place.here !== true && place.holder.species in HOME_TRAITS) out.push(strings.get(`ui.send_sortie.at_home.${place.holder.species}`));
