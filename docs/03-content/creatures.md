@@ -177,10 +177,10 @@ The fliers that live in a bat roost ([08](../02-systems/08-animals-and-domestica
 
 | id | name | plan | size | speed | temper | class | attacks | armor | flee | group | cavern (initial, cap, respawn) | flags | glyph | fg |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `cave_crawler` | cave crawler | crawler | 45 | 0.21 | aggressive | walker | bite edge 12 size 3; claw edge 8 size 2 | 2 | 30 | 3–5 | 1 (2 packs, cap 10, daily 80‰) | B N | `C` | `hostile` |
+| `cave_crawler` | cave crawler | crawler | 45 | 0.21 | aggressive | walker | bite edge 12 size 3; claw edge 8 size 2 | 2 | 30 | 1–2 | 1 (2, cap 3, daily 30‰) | B N | `C` | `hostile` |
 | `giant_cave_spider` | giant cave spider | crawler | 70 | 0.165 | territorial | walker | bite pierce 16 size 4 (venom: pain +20 for 300 ticks) | 3 | 40 | 1 | 1 (2, cap 3, daily 30‰); spins `web` on 8 tiles around its lair each day; in a built cage, spins around the cage | B S | `S` | `hostile` |
-| `blind_stalker` | blind stalker | humanoid | 65 | 0.18 | aggressive | walker | claw edge 14 size 3; bite edge 10 size 3 | 2 | 25 | 1–2 | 2 (3, cap 6, daily 60‰) | S N | `S` | `hostile` |
-| `troll` | troll | humanoid | 140 | 0.135 | aggressive | large | slam blunt 26 size 8; bite edge 14 size 5 | 4 | 30 | 1–2 | 2 (2, cap 4, daily 40‰) | D B | `T` | `hostile` |
+| `blind_stalker` | blind stalker | humanoid | 65 | 0.18 | aggressive | walker | claw edge 14 size 3; bite edge 10 size 3 | 2 | 25 | 1–2 | 2 (2, cap 3, daily 30‰); 3 (1, cap 2, daily 20‰) | S N | `S` | `hostile` |
+| `troll` | troll | humanoid | 140 | 0.135 | aggressive | large | slam blunt 26 size 8; bite edge 14 size 5 | 4 | 30 | 1–2 | 2 (1, cap 2, daily 20‰); 3 (1, cap 2, daily 20‰) | D B | `T` | `hostile` |
 | `magma_wyrm` | magma wyrm | serpent | 220 | 0.12 | aggressive | large | bite edge 45 size 9; tail blunt 30 size 8; fire breath burn 40 ranged 6 size 10 | 12 | — | 1 | 3 (1 in `wyrm_roost`, else 0; cap 1; no respawn; the Deep may send one) | M D | `W` | `wyrm_red` |
 | `vault_warden` | vault warden | humanoid | 200 | 0.15 | aggressive | walker | glaive edge 36 size 7; slam blunt 28 size 8 | 14 | — | 1 | — (a king's tomb's guardian at cavern three's depth or below, [03](../02-systems/03-terrain-and-mining.md) § Sealed vaults; no cavern spawns it) | D M | `V` | `ward_violet` |
 

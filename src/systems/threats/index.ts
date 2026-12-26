@@ -120,6 +120,7 @@ import {
   spawnVaultGuardian,
   spinSpiderWebs,
   stepCavernMonsters,
+  clearTheBreach,
   wakeCavernMonsters,
   wakeNearBlast,
 } from './caverns';
@@ -954,6 +955,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       this.skullSold = false;
     } else if (event.type === 'CavernBreached') {
       const tier = event['cavern'] as number;
+      clearTheBreach(ctx, this.rng, tier, event['tile'] as TileIndex, this.monsterInfo);
       wakeCavernMonsters(ctx.world, tier, this.monsterInfo, reachOf(ctx));
     } else if (event.type === 'Blasted') {
       wakeNearBlast(ctx.world, event['tile'] as TileIndex, this.monsterInfo, breachedOf(ctx), reachOf(ctx));

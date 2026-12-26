@@ -436,6 +436,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | A day alone at the lock | Play-test 52: with both doors locked the siege's picklock works by himself for a day while the Threats panel counts: "72% picked." | 18 § Siege breakers, the picklock | Keep |
 | One went out | Play-test 52: "Revna went out, and they went home." Forty goblins had walked over six traps, and one dwarf has the credit | 18 § Who drove them off | Keep; who has the credit with [T-1745](archive/tasks/T-1745-six-traps-and-an-open-door.md) |
 | Gone when a goblin falls | Play-test 52: an archer who fell in a siege walked as a ghost in the middle of it, and left when a goblin was struck down. Nobody had to know his wish | 10 § The lingering, Its wish | The `my_killer` row |
+| It tries the door | What lives in a cavern comes up the stair by ones and twos, finds the door shut, goes home and comes back another day (T-1762). Leave the door open once and it is in the dormitory | 18 § Cavern monsters | `CAVE_BALK_TICKS`; the counts in [threat-schedules.md](03-content/threat-schedules.md) § Cavern monsters |
 
 ## Declined
 

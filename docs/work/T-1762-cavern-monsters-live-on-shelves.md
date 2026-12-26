@@ -1,6 +1,6 @@
 # T-1762 — What lives in the caverns lives on shelves, and can never come
 
-**Source:** [play-test 53](../../reports/audits/2026-12-26-playtest-53.md), finding 2 · **Kind:** fault, balance · **Severity:** high: the danger that the game warns of does not exist · **Size:** M, with a measured run · **Needs:** T-1746's squads that gather would help · **Status:** open
+**Source:** [play-test 53](../../reports/audits/2026-12-26-playtest-53.md), finding 2 · **Kind:** fault, balance · **Severity:** high: the danger that the game warns of does not exist · **Size:** M, with a measured run · **Needs:** T-1746's squads that gather would help · **Status:** done
 
 ## What was seen
 
@@ -48,3 +48,36 @@ Open Threats in `A20-room-with-a-view` or `W02-open` in `out/t-playtest-53-saves
 ## Done when
 
 On a new map most of cavern one's monsters can walk to a stair cut down to its floor. A run of a season with an open cavern has at least one come up. The three measured cases are in the task.
+
+## Decision
+
+They lie on the cavern's ground and come up. The spider keeps her shelf. In an older save those who lie there stay; whoever comes later is laid on the ground.
+
+**The numbers**, measured over a season with cavern one opened in five halls of Year 2 and 3 (`test/perf/t1762_open_cavern.test.ts`, GitHub runs 51999317177, 52000780734 and 52004651246; no raid or beast beside it). The last run, four halls at perils 1, 3 and 4 with 12, 15, 25 and 31 dwarves, six games each:
+
+| What stands at the way in | Games with a death | Killed, of 498 dwarves | Half the hall or more lost | Beasts slain |
+|---|---|---|---|---|
+| no way in (the measure of the season itself) | 1 of 24 | 1 | 0 | 1 |
+| a locked door, no soldiers | 0 | 0 | 0 | 0 |
+| a door and the squads behind it | 1 | 3 | 0 | 4 |
+| a door, the squads at the foot of the stair, gatherers and woodcutters at work below | 9 | 19 | 0 | 36 |
+| nothing, and the alert and the squads after the first death | 13 | 34 | 1 | 35 |
+| nothing, and nobody ever answers | 13 | 93 | 2, one of them lost | 21 |
+| nothing, and a wall on the fourth day | 10 | 63, by those already in | 2, one of them lost | 12 |
+
+- After the wall nobody came in, in any game. At peril 0 (six games each) nobody came in and nobody died.
+- The first walked in between 7 hours and 26 days after the breach, half of them within 27 hours.
+- With the old numbers (ten crawlers, two packs of 3 to 5, seeking at any distance) five came together within eight hours and took halls of 12, 15 and 25 almost whole. So: **crawlers 2, cap 3, 30‰ a day** (was 2 packs of 3–5, 10, 80‰); **stalkers 2, cap 3, 30‰** (3, 6, 60‰); **trolls 1, cap 2, 20‰** (2, 4, 40‰). A hall of 68 with cavern two open lost up to 42 with the old numbers of cavern two, up to 15 with these.
+- **Cavern three** has one stalker and one troll, cap 2 each. In the games measured nobody came up from there: it is far down.
+
+**What changed besides the numbers**
+
+- `CAVE_SEEK_RADIUS` counts tiles from the beast, levels too, and is 20. It was 30 levels off the band at any distance across the map: the whole cavern set out at once.
+- **The far shore** is 40 tiles (`CAVE_FAR_SHORE`), or `SPAWN_MIN_DISTANCE` where there is no room.
+- One that finds the way shut lets it be for two hours and goes home, and tries again when it comes by. Behind a door that is shut, locked or not, they mostly do not climb the stair at all. A troll takes no stair and breaks a locked door it stands beside.
+- It takes up a fight only with whom it sees. Before, it ran at a dwarf behind a wall, lost it on the way round and stood there for good.
+- **The Hearth alert and forbidden traffic** work below: in 22 of 24 games everybody was out of the cavern eight hours after the alert, in one a straggler came two hours later, and in one, after a bad fight, somebody was still below at the season's end (not looked into; a second play of it had nobody). With the way forbidden no gatherer went down.
+- **A beast on a shelf above:** nobody shoots upward, as before. The kill order says "no way leads up there, and nobody shoots upward. A ramp or a stair would do."
+- Help has it: "A shut door holds all but a troll; a wall closes the way again."
+
+Tests: `test/unit/threats/t1762-out-of-the-cavern.test.ts`, two more in `kill-order-held.test.ts`.

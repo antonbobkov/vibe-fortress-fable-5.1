@@ -421,9 +421,9 @@
     "cavern": {
       "tier": 2,
       "weight": 0,
-      "cap": 6,
-      "initial": 3,
-      "respawnPermille": 60
+      "cap": 3,
+      "initial": 2,
+      "respawnPermille": 30
     },
     "flags": {
       "stealth": true,
@@ -878,15 +878,15 @@
     "naturalArmor": 2,
     "fleeBloodPercent": 30,
     "group": [
-      3,
-      5
+      1,
+      2
     ],
     "cavern": {
       "tier": 1,
       "weight": 0,
-      "cap": 10,
+      "cap": 3,
       "initial": 2,
-      "respawnPermille": 80
+      "respawnPermille": 30
     },
     "flags": {
       "butcherable": true,
@@ -4790,9 +4790,9 @@
     "cavern": {
       "tier": 2,
       "weight": 0,
-      "cap": 4,
-      "initial": 2,
-      "respawnPermille": 40
+      "cap": 2,
+      "initial": 1,
+      "respawnPermille": 20
     },
     "flags": {
       "breaksDoors": true,

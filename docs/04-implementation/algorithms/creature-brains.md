@@ -284,7 +284,7 @@ Thief specifics: on reaching the goal item: pick up (`P.loot`), `P.state = 'retr
 
 On `CavernBreached`, change each living sleeping monster of that cavern to `wander` and emit `MonsterSpawned { id, cavern }` once for it; leave already-awake monsters and other caverns unchanged, except an `unheralded` one that can now walk to the fortress. Each `MonsterSpawned` of a monster that cannot walk to the fortress then (no fortress dwarf's walker label is its own) sets `unheralded`; on `TilesChanged`, each `unheralded` monster that now can emits its `MonsterSpawned` and clears the flag (18 § Cavern monsters).
 
-Cavern monsters: `Wild`-like idle/wander within the cavern band; aggressive ones every think check `spatial.nearest(fortress creature within CAVE_SEEK_RADIUS)` and set targets; return after `CAVE_RETURN_TICKS` without a target. Hollow-born: target = nearest fortress creature on the map (global search every 50 ticks through the spatial index rings).
+Cavern monsters: `Wild`-like idle/wander within the cavern, its band and the ground under it; aggressive ones every think take the nearest fortress creature of their own walker label within `CAVE_SEEK_RADIUS` tiles and set targets (none for `CAVE_BALK_TICKS` after a walk that found no way); return after `CAVE_RETURN_TICKS` without a target. Hollow-born: target = nearest fortress creature on the map (global search every 50 ticks through the spatial index rings).
 
 Animal loot saves its carrier in Party.animalCarriers and has neither Position nor a spatial entry while held; pickup stops its movement. Only its carrier reports its escape. CreatureDied restores the carrier's stolen animals at the recorded death tile through the movement/spatial API, then clears their party loot and carrier entries.
 

@@ -12,12 +12,15 @@ import type { RngStream } from '@core/rng';
 import type { TickContext, WorldLike } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
-import { CAVERN_BANDS, cavernAt } from '@systems/terrain/api';
+import { CAVERN_BANDS, CAVERN_GROUND_BELOW, cavernAt, cavernOver } from '@systems/terrain/api';
+import { cavernGround, onCavernGround } from '@systems/terrain/cavern-way';
 import { BLAST_WAKE_RADIUS } from '@systems/terrain/constants';
 import type { TerrainReader } from '@systems/terrain/reader';
 import type { PathingReader } from '@core/readers';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import {
+  CAVE_BALK_TICKS,
+  CAVE_FAR_SHORE,
   CAVE_RETURN_TICKS,
   CAVE_SEEK_RADIUS,
   MONSTER_WAKE_RADIUS,
@@ -50,23 +53,44 @@ function vaultFloor(map: Map3D, i: TileIndex): boolean {
 }
 
 /**
- * Returns all walkable floor tiles in the given cavern tier band.
- */
-/**
  * 18 § Cavern monsters: a respawn tile is at least `SPAWN_MIN_DISTANCE` (08) from every dwarf, in
  * Chebyshev distance with levels counted (T-1416).
  */
 export function farFromDwarves(map: Map3D, tile: TileIndex, dwarfTiles: readonly TileIndex[]): boolean {
-  const tx = map.xOf(tile);
-  const ty = map.yOf(tile);
-  const tz = map.zOf(tile);
-  for (const dt of dwarfTiles) {
-    const d = Math.max(Math.abs(map.xOf(dt) - tx), Math.abs(map.yOf(dt) - ty), Math.abs(map.zOf(dt) - tz));
-    if (d < SPAWN_MIN_DISTANCE) return false;
-  }
-  return true;
+  return dwarfTiles.every((dt) => tilesApart(map, tile, dt) >= SPAWN_MIN_DISTANCE);
 }
 
+/** The Chebyshev distance of two tiles, levels counted. */
+function tilesApart(map: Map3D, a: TileIndex, b: TileIndex): number {
+  return Math.max(Math.abs(map.xOf(a) - map.xOf(b)), Math.abs(map.yOf(a) - map.yOf(b)), Math.abs(map.zOf(a) - map.zOf(b)));
+}
+
+/** Whether a tile belongs to cavern `tier`: in its band, or its ground under the band (03 § Discovery). */
+function inCavern(map: Map3D, tile: TileIndex, tier: number): boolean {
+  return cavernOver(map, tile) === tier;
+}
+
+/**
+ * 18 § Cavern monsters: where a cavern's creatures are laid. All but the spider lie on its ground (T-1762), of a region
+ * a dwarf's stair would come down to; the spider, and every one in a cavern without ground, on the shelves of its band.
+ */
+export function layingTiles(map: Map3D, pathing: PathingReader | undefined, tier: number, species: string): TileIndex[] {
+  if (species !== SPIDER && pathing !== undefined && typeof map.kindAt === 'function') {
+    const labels = cavernGround(map, pathing, tier);
+    const level = map.w * map.h;
+    const low = (CAVERN_BANDS[tier]?.[0] ?? 0) * level;
+    const out: TileIndex[] = [];
+    if (labels.size > 0) {
+      for (let i = Math.max(0, low - CAVERN_GROUND_BELOW * level); i < low; i += 1) {
+        if (map.kindAt(i) === TileKind.Floor && map.fluidLevelAt(i) === 0 && !vaultFloor(map, i) && labels.has(pathing.labelOf(i, 'walker')) && onCavernGround(map, i, tier)) out.push(i);
+      }
+    }
+    if (out.length > 0) return out;
+  }
+  return getWalkableCavernTiles(map, pathing, tier);
+}
+
+/** All walkable floor tiles in the band of a cavern: the shelves up its walls. */
 export function getWalkableCavernTiles(
   map: Map3D,
   pathing: PathingReader | undefined,
@@ -123,11 +147,10 @@ export function spawnInitialCavernMonsters(
   }>('creatures');
 
   for (let tier = 1; tier <= 3; tier++) {
-    const tiles = getWalkableCavernTiles(world.map, pathing, tier);
-    if (tiles.length === 0) continue;
-
     const rows = spawns.filter((r) => r.tier === tier);
     for (const r of rows) {
+      const tiles = layingTiles(world.map, pathing, tier, r.species);
+      if (tiles.length === 0) continue;
       if (r.species === 'cave_crawler') {
         // "2 packs of 3–5"
         const pack = initialSpawns(r.initial);
@@ -407,6 +430,47 @@ function wakeMonster(
 }
 
 /**
+ * 18 § Cavern monsters, the far shore (T-1762): a sleeper of the breached cavern within `CAVE_FAR_SHORE` tiles of the
+ * breach is laid farther off, a pack together, so that nothing walks in with the first dwarf. In a cavern with no room so
+ * far off, `SPAWN_MIN_DISTANCE` does. One on a shelf or in a pocket, and a creature of the spawn list, keep their beds.
+ */
+export function clearTheBreach(ctx: TickContext, rng: RngStream, tier: number, breach: TileIndex, monsterInfo: Map<EntityId, CavernMonsterInfo>): void {
+  const { map, entities, services } = ctx.world;
+  const ground = cavernGround(map, ctx.readers.pathing, tier);
+  const off = (t: TileIndex): number => tilesApart(map, t, breach);
+  const shores = new Map<string, TileIndex[]>();
+  const shoreOf = (species: string): TileIndex[] => {
+    let far = shores.get(species);
+    if (far === undefined) {
+      const tiles = layingTiles(map, ctx.readers.pathing, tier, species);
+      far = tiles.filter((t) => off(t) >= CAVE_FAR_SHORE);
+      if (far.length === 0) far = tiles.filter((t) => off(t) >= SPAWN_MIN_DISTANCE);
+      shores.set(species, far);
+    }
+    return far;
+  };
+  let bed: TileIndex[] = [];
+  let last = -1;
+  for (const [id, info] of monsterInfo) {
+    const H = entities.get(id, C.Hostile);
+    if (info.tier !== tier || H?.behaviorState !== 'asleep' || H.wakesNear === true || off(info.lairTile) >= CAVE_FAR_SHORE
+      || !ground.has(ctx.readers.pathing.labelOf(info.lairTile, 'walker'))) continue;
+    const far = shoreOf(info.species);
+    if (far.length === 0) continue;
+    // One pack's members lie side by side: they keep together.
+    if (bed.length === 0 || last < 0 || tilesApart(map, last, info.lairTile) > 2) {
+      const centre = far[rng.int(0, far.length - 1)] as TileIndex;
+      const good = new Set(far);
+      bed = [centre, ...map.neighbors8(centre).filter((t) => good.has(t))];
+    }
+    last = info.lairTile;
+    const to = bed.shift() as TileIndex;
+    services.movement?.teleport(id, to);
+    info.lairTile = to;
+  }
+}
+
+/**
  * 18 § Cavern monsters, `CavernBreached`: wakes every sleeping monster of the cavern and heralds it
  * ({@link herald}: one in a pocket the breach did not open is unheralded), and heralds every
  * `unheralded` one that can now walk to the fortress, one `MonsterSpawned` each.
@@ -549,9 +613,6 @@ export function dailyCavernRespawn(
   for (let tier = 1; tier <= 3; tier++) {
     if (!terrain.cavernBreached(tier)) continue;
 
-    const tiles = getWalkableCavernTiles(ctx.world.map, ctx.readers.pathing, tier);
-    if (tiles.length === 0) continue;
-
     const rows = spawns.filter((r) => r.tier === tier);
     for (const r of rows) {
       if (r.respawnPermille <= 0) continue;
@@ -570,6 +631,8 @@ export function dailyCavernRespawn(
 
       if (!rng.chance(r.respawnPermille)) continue;
 
+      const tiles = layingTiles(ctx.world.map, ctx.readers.pathing, tier, r.species);
+      if (tiles.length === 0) continue;
       const candidates = tiles.filter((t) => farFromDwarves(ctx.world.map, t, dwarfTiles));
 
       const spawnTiles = candidates.length > 0 ? candidates : tiles;
@@ -684,79 +747,57 @@ export function handleWebEntangle(
   }
 }
 
-/**
- * Finds the nearest walkable tile in the cavern band to return to.
- */
-function findNearestWalkableTileInBand(
-  myTile: TileIndex,
-  band: readonly [number, number],
-  ctx: TickContext,
-): TileIndex {
-  const map = ctx.world.map;
+/** Whether a monster may walk to a tile on its own walk: the same walker label, or with no label to go by any passable one. */
+function onWalk(ctx: TickContext, tile: TileIndex, label: number): boolean {
+  const { map } = ctx.world;
+  if (map.kindAt(tile) !== TileKind.Floor || map.fluidLevelAt(tile) !== 0 || vaultFloor(map, tile)) return false;
   const pathing = ctx.readers.pathing;
+  return !pathing || (label !== 0 ? pathing.labelOf(tile, 'walker') === label : pathing.passable(tile, 'walker'));
+}
+
+/** The nearest tile of its cavern that a monster outside it can walk to, within 15 tiles; else its lair; -1 when neither. */
+function wayHome(myTile: TileIndex, info: CavernMonsterInfo, ctx: TickContext): TileIndex {
+  const map = ctx.world.map;
+  const [low, high] = CAVERN_BANDS[info.tier] as readonly [number, number];
+  const label = ctx.readers.pathing?.labelOf(myTile, 'walker') ?? 0;
   const myX = map.xOf(myTile);
   const myY = map.yOf(myTile);
-
   let bestTile = -1;
   let bestDist = Infinity;
-
-  for (let z = band[0]; z <= band[1]; z++) {
+  for (let z = Math.max(0, low - CAVERN_GROUND_BELOW); z <= high; z++) {
     for (let dy = -15; dy <= 15; dy++) {
       for (let dx = -15; dx <= 15; dx++) {
-        const x = myX + dx;
-        const y = myY + dy;
-        if (!map.inBounds(x, y, z)) continue;
-        const i = map.index(x, y, z);
-        if (map.kindAt(i) === TileKind.Floor && map.fluidLevelAt(i) === 0 && !vaultFloor(map, i)) {
-          if (!pathing || pathing.passable(i, 'walker')) {
-            const dist = Math.abs(dx) + Math.abs(dy);
-            if (dist < bestDist) {
-              bestDist = dist;
-              bestTile = i;
-            }
-          }
-        }
+        const dist = Math.abs(dx) + Math.abs(dy);
+        if (dist >= bestDist || !map.inBounds(myX + dx, myY + dy, z)) continue;
+        const i = map.index(myX + dx, myY + dy, z);
+        if (!onWalk(ctx, i, label) || !inCavern(map, i, info.tier)) continue;
+        bestDist = dist;
+        bestTile = i;
       }
     }
   }
-
-  return bestTile;
+  return bestTile < 0 && onWalk(ctx, info.lairTile, label) ? info.lairTile : bestTile;
 }
 
 /**
- * Picks a random walkable tile on the monster's level (in its cavern band) within ten tiles, of its own
- * walkable region: one it can walk to (T-1259: a cavern broken into pockets made most picks unreachable).
- * Not the tile it stands on; -1 when there is none (a pocket of one tile).
+ * Picks a random tile of its cavern on the monster's level within ten tiles, of its own walkable region: one it can walk
+ * to (T-1259: a cavern broken into pockets made most picks unreachable). Not the tile it stands on; -1 when there is
+ * none (a pocket of one tile).
  */
-function pickRandomCavernTileInBand(
-  myTile: TileIndex,
-  band: readonly [number, number],
-  ctx: TickContext,
-  rng: RngStream,
-): TileIndex {
+function pickRandomCavernTile(myTile: TileIndex, tier: number, ctx: TickContext, rng: RngStream): TileIndex {
   const map = ctx.world.map;
-  const pathing = ctx.readers.pathing;
   const myX = map.xOf(myTile);
   const myY = map.yOf(myTile);
-  const myZ = Math.max(band[0], Math.min(band[1], map.zOf(myTile)));
-  const label = pathing?.labelOf(myTile, 'walker') ?? 0;
-
+  const myZ = map.zOf(myTile);
+  const label = ctx.readers.pathing?.labelOf(myTile, 'walker') ?? 0;
   const candidates: TileIndex[] = [];
-
   for (let dy = -10; dy <= 10; dy++) {
     for (let dx = -10; dx <= 10; dx++) {
-      const x = myX + dx;
-      const y = myY + dy;
-      if (!map.inBounds(x, y, myZ)) continue;
-      const i = map.index(x, y, myZ);
-      if (map.kindAt(i) === TileKind.Floor && map.fluidLevelAt(i) === 0 && !vaultFloor(map, i)) {
-        if (i !== myTile && (!pathing || (label !== 0 ? pathing.labelOf(i, 'walker') === label : pathing.passable(i, 'walker')))) {
-          candidates.push(i);
-        }
-      }
+      if ((dx === 0 && dy === 0) || !map.inBounds(myX + dx, myY + dy, myZ)) continue;
+      const i = map.index(myX + dx, myY + dy, myZ);
+      if (onWalk(ctx, i, label) && inCavern(map, i, tier)) candidates.push(i);
     }
   }
-
   if (candidates.length === 0) return -1;
   return candidates[rng.int(0, candidates.length - 1)] ?? candidates[0] ?? -1;
 }
@@ -807,8 +848,6 @@ export function stepCavernMonsters(
     const pos = entities.get(m, C.Position);
     if (!pos) continue;
     const myTile = map.index(pos.x, pos.y, pos.z);
-    const band = CAVERN_BANDS[info.tier] ?? [pos.z, pos.z];
-
     const creature = entities.get(m, C.Creature);
     const spRow = creature ? spTable.byIndex(creature.species) : undefined;
     const breaksDoors = spRow?.flags?.breaksDoors === true || spRow?.breaksDoors === true;
@@ -839,41 +878,23 @@ export function stepCavernMonsters(
       continue;
     }
 
-    // 3. Aggressive seek check:
-    // Fortress creatures within CAVE_SEEK_RADIUS (30) of any cavern tile
-    if (spRow?.temper === 'aggressive') {
+    // 3. An aggressive one goes for the nearest fortress creature on its own walk within CAVE_SEEK_RADIUS tiles of it, any
+    // level; not again for a while after no way led there (a shut door, a stair for the large).
+    if (spRow?.temper === 'aggressive' && info.noTargetTicks > 0) {
       let bestTarget = 0;
-      let bestDist = Infinity;
+      let bestDist = CAVE_SEEK_RADIUS + 1;
       const label = ctx.readers.pathing.labelOf(myTile, 'walker');
-
-      for (const { id: c, pos: cPos } of fortress.get(label) ?? []) {
-
-        // Distance to cavern band: z distance if outside band, 0 if inside band
-        const zDist =
-          cPos.z < band[0] ? band[0] - cPos.z : cPos.z > band[1] ? cPos.z - band[1] : 0;
-        if (zDist <= CAVE_SEEK_RADIUS) {
-          // Check reachability
-          if (
-            ctx.world.services.movement &&
-            label !== 0
-          ) {
-            const dist = Math.max(
-              Math.abs(cPos.x - pos.x),
-              Math.abs(cPos.y - pos.y),
-              Math.abs(cPos.z - pos.z),
-            );
-            if (dist < bestDist) {
-              bestDist = dist;
-              bestTarget = c;
-            }
-          }
-        }
+      for (const { id: c, pos: cPos } of label === 0 ? [] : fortress.get(label) ?? []) {
+        const dist = Math.max(Math.abs(cPos.x - pos.x), Math.abs(cPos.y - pos.y), Math.abs(cPos.z - pos.z));
+        if (dist < bestDist) { bestDist = dist; bestTarget = c; }
       }
 
       if (bestTarget !== 0) {
         info.noTargetTicks = 0;
         const to = entities.get(bestTarget, C.Position);
-        const near = to !== undefined && Math.max(Math.abs(to.x - pos.x), Math.abs(to.y - pos.y)) <= PERCEPTION_RADIUS && Math.abs(to.z - pos.z) <= 2;
+        // In sight of it; else the walk goes round, or finds that there is none.
+        const near = to !== undefined && Math.max(Math.abs(to.x - pos.x), Math.abs(to.y - pos.y)) <= PERCEPTION_RADIUS && Math.abs(to.z - pos.z) <= 2
+          && ctx.world.services.combat?.lineOfSight(myTile, map.index(to.x, to.y, to.z)) !== false;
         if (near || to === undefined) {
           ctx.world.services.combat?.setTarget(m, bestTarget);
         } else {
@@ -881,43 +902,36 @@ export function stepCavernMonsters(
           const movement = ctx.world.services.movement;
           if (H.behaviorState !== 'seek') movement?.stopWalking(m);
           const walking = movement?.walkTarget(m) ?? -1;
-          movement?.walkTo(m, walking >= 0 ? walking : map.index(to.x, to.y, to.z), 'wander', ctx);
+          if (movement?.walkTo(m, walking >= 0 ? walking : map.index(to.x, to.y, to.z), 'wander', ctx) === 'unreachable') {
+            // It lets it be, and out of its cavern it turns home.
+            movement.stopWalking(m);
+            info.noTargetTicks = -CAVE_BALK_TICKS;
+            H.behaviorState = 'return';
+            continue;
+          }
         }
         H.behaviorState = 'seek';
         continue;
       }
     }
 
-    // 4. Outside cavern band and no target for CAVE_RETURN_TICKS -> return!
-    const isInsideBand = pos.z >= band[0] && pos.z <= band[1];
-    if (!isInsideBand && info.noTargetTicks >= CAVE_RETURN_TICKS) {
+    // 4. Out of its cavern with no target for CAVE_RETURN_TICKS, or after no way led to one: home.
+    const movement = ctx.world.services.movement;
+    const walkTarget = movement?.walkTarget(m) ?? -1;
+    const homeward = walkTarget >= 0 && inCavern(map, walkTarget, info.tier);
+    if (!inCavern(map, myTile, info.tier)) {
+      if (H.behaviorState !== 'return' && info.noTargetTicks < CAVE_RETURN_TICKS) { H.behaviorState = 'wander'; continue; }
+      const returnTile = homeward && H.behaviorState === 'return' ? walkTarget : wayHome(myTile, info, ctx);
       H.behaviorState = 'return';
-      const returnTile = findNearestWalkableTileInBand(myTile, band, ctx);
-      if (returnTile >= 0) {
-        ctx.world.services.movement?.walkTo(m, returnTile, 'wander', ctx);
-      }
+      // A door shut behind it: it waits, and tries again.
+      if (returnTile < 0 || movement?.walkTo(m, returnTile, 'wander', ctx) === 'unreachable') { info.noTargetTicks = 0; H.behaviorState = 'wander'; }
       continue;
     }
 
-    // 5. Inside cavern band -> wander
-    // "monsters wander their cavern", within the walkable region they stand on
-    // "monsters do not leave the band without a target"
+    // 5. In its cavern it wanders, within the walkable region it stands on. T-1259: the walk goes on each tick (`walkTo`
+    // follows the path); once it arrives or cannot, the walk is gone and the next tick picks another tile.
     H.behaviorState = 'wander';
-    if (isInsideBand) {
-      const movement = ctx.world.services.movement;
-      const walkTarget = movement?.walkTarget(m) ?? -1;
-      const targetZ = walkTarget >= 0 ? map.zOf(walkTarget) : -1;
-      if (walkTarget < 0 || targetZ < band[0] || targetZ > band[1]) {
-        const wanderTile = pickRandomCavernTileInBand(myTile, band, ctx, rng);
-        if (wanderTile >= 0) {
-          movement?.walkTo(m, wanderTile, 'wander', ctx);
-        }
-      } else {
-        // T-1259: the walk goes on each tick (`walkTo` follows the path); it was begun and never
-        // called again, so it stayed pending and the monster stood still for ever. Once it arrives
-        // or cannot, the walk is gone and the next tick picks another tile.
-        movement?.walkTo(m, walkTarget, 'wander', ctx);
-      }
-    }
+    const to = homeward ? walkTarget : pickRandomCavernTile(myTile, info.tier, ctx, rng);
+    if (to >= 0) movement?.walkTo(m, to, 'wander', ctx);
   }
 }

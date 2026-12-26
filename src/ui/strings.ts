@@ -3628,6 +3628,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.held.door': '{squad} cannot reach {target}: the {face} is locked.',
   'ui.military.held.door_alert': '{squad} cannot reach {target}: the {face} is locked until the alert is Calm [m] [1].',
   'ui.military.held.no_way': '{squad} cannot reach {target}: no way leads there.',
+  'ui.military.held.no_way_up': '{squad} cannot reach {target}: no way leads up there, and nobody shoots upward. A ramp or a stair would do.',
+  'ui.military.held.no_way_down': '{squad} cannot reach {target}: no way leads down there. A ramp or a stair would do.',
   'ui.military.held.hold': '{squad} is on hold and does not go for {target}: [i] pursue lets it go.',
   'ui.military.held.away': '{squad} waits for {target}, which is gone until dusk.',
   'ui.military.gave_ground': '{squad} is out of the way of {target}, which nobody in it can strike from the post. It goes back when it can, or when {target} is out of sight.',
