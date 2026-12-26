@@ -4102,5 +4102,9 @@
   {
     "table": "itemQuirks",
     "id": "staring"
+  },
+  {
+    "table": "thoughts",
+    "id": "one_short_on_the_road"
   }
 ]

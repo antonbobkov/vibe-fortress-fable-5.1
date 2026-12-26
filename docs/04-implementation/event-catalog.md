@@ -329,7 +329,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `SortieWaiting` | `sortieId, place, kind` | 27 (due, but a hostile party of `kind` is near; once a raid) | ui |
 | `SortieReturned` | `sortieId, place, outcome, home, dead, taken, beasts, sent, takings, sought, left, ours` | 27 (the count at the gate; `ours`: how many of the hall's own things that lay there came home; `takings`: the goods laid down, § The takings; `sought`: the first good the order names that came home, by the id it names it by, else ''; `left`: the names of those who lie there still; `outcome`: `won`, `slipped_out`, `turned_back`, `empty` or `looked`; § Coming home) | 17 (their wounds), 15, ui |
 | `SortieOverdue` | `sortieId, place, dueTick, dwarves` | 27 | 15 (their friends), ui |
-| `SortieLost` | `sortieId, place, dead, taken` | 27 (nobody is coming) | ui |
+| `SortieLost` | `sortieId, place, dead, names, taken` | 27 (nobody is coming; `names`: the dead by name, who are gone from the hall by then) | ui |
 | `StrayCameHome` | `sortieId, place, animalId` | 27 (an animal of a raid that is lost) | 17, ui |
 | `CaptiveHeld` | `dwarfId, place, ransom` | 27 (the hall hears that a people has one of its own; `ransom`: they will ask a price; § The taken) | 15 (his friends), ui |
 | `CaptiveReturned` | `dwarfId, place, how, days, skill?` | 27 (`how`: `bought`, `freed` or `walked`; `skill`: what he learned there) | 15, ui |

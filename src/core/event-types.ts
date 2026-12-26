@@ -736,7 +736,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   SortieWaiting: "sortieId, place, kind",
   SortieReturned: "sortieId, place, outcome, home, dead, taken, beasts, sent, takings, sought, left, ours",
   SortieOverdue: "sortieId, place, dueTick, dwarves",
-  SortieLost: "sortieId, place, dead, taken",
+  SortieLost: "sortieId, place, dead, names, taken",
   TaleKept: "sortieId, on",
   SortieShort: "sortieId, place, here, missing, until",
   StrayCameHome: "sortieId, place, animalId",

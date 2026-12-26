@@ -158,7 +158,7 @@ export function middleOf(show: TaleShow): TilePoint | null {
   return { x: on.reduce((sum, p) => sum + p.x, 0) / on.length, y: on.reduce((sum, p) => sum + p.y, 0) / on.length, z };
 }
 
-export type Doing = 'fighting' | 'down' | 'carried' | 'dead' | 'standing' | 'carrying' | 'taken' | 'gone';
+export type Doing = 'fighting' | 'down' | 'carried' | 'dead' | 'standing' | 'carrying' | 'taken' | 'gone' | 'caged';
 
 /** What one of the party is doing now: `by`, who carries it, or whom it carries, or the foe. */
 export function doingOf(show: TaleShow, id: EntityId): { readonly doing: Doing; readonly by?: EntityId } {
@@ -167,7 +167,8 @@ export function doingOf(show: TaleShow, id: EntityId): { readonly doing: Doing; 
   const here = at(readers, id);
   if (here === null) {
     const bound = (result?.moments ?? []).filter((m) => (m.kind === 'taken' || m.kind === 'freed') && m.who === id && m.at <= tick).pop();
-    return { doing: bound?.kind === 'taken' ? 'taken' : 'gone' };
+    // One who was left lying is in their hands once the fight is over.
+    return { doing: bound?.kind === 'taken' ? 'taken' : result?.taken.some((t) => t.id === id) === true ? 'caged' : 'gone' };
   }
   // One who is carried is where his bearer is, or a step behind.
   const lifts = (result?.moments ?? []).filter((m) => m.kind === 'lifted' && m.at <= tick);

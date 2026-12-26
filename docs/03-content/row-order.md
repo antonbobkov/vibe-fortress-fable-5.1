@@ -1034,3 +1034,4 @@ Every new row of every table goes at the end of this table, including generated 
 | itemTraits | never_old |
 | itemTraits | kingly |
 | itemQuirks | staring |
+| thoughts | one_short_on_the_road |

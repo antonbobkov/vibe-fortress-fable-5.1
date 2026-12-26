@@ -92,7 +92,8 @@ export function squadPresetNames(strings: Strings): string[] {
  */
 export function armedLines(ctx: PanelContext, squad: SquadWithId): { readonly text: string; readonly alert: boolean; readonly stock: string | null; readonly ammo: readonly string[] } | null {
   // A member who is down is counted in the status line ({@link squadStatus}), not here.
-  const members = squad.members.filter((id) => !isDown(ctx, id));
+  // One who is out with a raid of the hall's has his kit with him.
+  const members = squad.members.filter((id) => !isDown(ctx, id) && !ctx.readers.entities.has(id, C.Away));
   if (members.length === 0) return null;
   const { readers, registry, strings } = ctx;
   const pref = squad.equipment.weaponClass;
@@ -171,7 +172,7 @@ function readyToKill(ctx: PanelContext, id: EntityId): boolean {
 }
 
 /** What a member of a squad on duty is doing, in the order the status line counts them. */
-const SQUAD_STATES = ['at_post', 'standing', 'in_cover', 'fighting', 'shut_in', 'holding', 'waiting', 'gathering', 'standing_by', 'carrying', 'with_wounded', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'in_shelter', 'down', 'fled'] as const;
+const SQUAD_STATES = ['on_raid', 'at_post', 'standing', 'in_cover', 'fighting', 'shut_in', 'holding', 'waiting', 'gathering', 'standing_by', 'carrying', 'with_wounded', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'in_shelter', 'down', 'fled'] as const;
 type SquadState = typeof SQUAD_STATES[number];
 
 /** What a member that its kill order cannot send is doing, by what holds it back ({@link heldBack}). */
@@ -189,6 +190,7 @@ const NEED_STATES: Readonly<Record<string, SquadState>> = { hunger: 'eating', th
  */
 function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): SquadState {
   const { readers } = ctx;
+  if (readers.entities.has(id, C.Away)) return 'on_raid';
   if (isDown(ctx, id)) return 'down';
   const brain = readers.entities.get(id, C.Brain);
   const at = readers.entities.get(id, C.Position);
@@ -245,7 +247,7 @@ export function squadStatus(ctx: PanelContext, squad: SquadWithId): { readonly t
   if (squad.members.length === 0 || !ctx.readers.has('16')) return null;
   const strings = ctx.strings;
   if (squad.mode === 'off' && ctx.readers.of<CombatReader>('16').alert() === 'calm' && !squad.orders.some((o) => o.kind === 'kill') &&
-    squad.standBy === undefined && !squad.members.some((id) => carriesHome(ctx.readers, squad, id))) return { text: strings.get('ui.military.off_duty'), alert: false };
+    squad.standBy === undefined && !squad.members.some((id) => carriesHome(ctx.readers, squad, id) || ctx.readers.entities.has(id, C.Away))) return { text: strings.get('ui.military.off_duty'), alert: false };
   const counts = new Map<SquadState, EntityId[]>();
   for (const id of squad.members) {
     const state = memberState(ctx, squad, id);
@@ -1261,9 +1263,10 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
   ], { width });
   row += 1;
   // 16 § Squads: a member of a squad on Train works no job, with or without a barracks to drill at; the line under the mode's keys says so.
-  if (squad.mode === 'train' && squad.members.length > 0) {
+  const atHome = squad.members.filter((id) => !ctx.readers.entities.has(id, C.Away)).length;
+  if (squad.mode === 'train' && atHome > 0) {
     const noBarracks = panel.assignedBarracks(ctx, squad.id) === 0 && panel.defaultBarracks(ctx, squad) === 0;
-    const cost = ctx.strings.get(noBarracks ? 'ui.military.train_cost_no_barracks' : 'ui.military.train_cost', { n: squad.members.length });
+    const cost = ctx.strings.get(noBarracks ? 'ui.military.train_cost_no_barracks' : 'ui.military.train_cost', { n: atHome });
     for (const line of wrapHang(cost, width, 2)) {
       label(s, col, row, line, { fg: noBarracks ? t.alert : t.dim, width });
       row += 1;

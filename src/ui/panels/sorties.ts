@@ -288,10 +288,11 @@ function drawAway(s: Surface, col: number, row: number, cols: number, sortie: So
   }
   if (sortie.state === 'waiting' || sortie.state === 'returning') say(strings.get(`ui.sorties.state.${sortie.state}`), t.value);
   else if (sortie.overdue === true) say(strings.get('ui.sorties.overdue'), t.alert);
+  else if (due !== undefined && now > due) say(strings.get('ui.sorties.late', { date: sortieDate(strings, due), days: daysTo(due, now) }), t.alert);
   else if (due !== undefined) say(strings.get('ui.sorties.home_by', { date: sortieDate(strings, due), days: daysTo(now, due) }), t.value);
   if (sortie.runner !== undefined) {
     const { hurt, dead, taken } = sortie.runner;
-    say(strings.get('ui.sorties.runner', { hurt: hurt.length, dead: dead.length }), dead.length > 0 ? t.alert : t.good);
+    say(strings.get(`ui.sorties.runner.${sortie.runner.outcome ?? (sortie.order.way === 'sneak' ? 'slipped_out' : 'won')}`, { hurt: hurt.length, dead: dead.length }), dead.length > 0 ? t.alert : t.good);
     if (taken !== undefined) say(strings.get('ui.sorties.runner_taken', { names: namesOf(ctx, taken) }), t.bad);
   } else if (sortie.state === 'away' && sortie.overdue !== true) say(strings.get(sortie.order.way === 'scout' ? 'ui.sorties.no_calling_scouts' : 'ui.sorties.no_calling'), t.dim);
   return row;

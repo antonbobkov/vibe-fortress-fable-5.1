@@ -393,7 +393,7 @@ export class Road {
     const quick = (id: EntityId): number => entities.get(id, C.Attributes)?.agi ?? 0;
     const id = fit.reduce((best, next) => (quick(next) > quick(best) ? next : best));
     const taken = takenOf(result);
-    s.runner = { tick: ctx.tick, id, hurt, dead: fallenOf(result), ...(taken.length === 0 ? {} : { taken }) };
+    s.runner = { tick: ctx.tick, id, outcome: result.outcome, hurt, dead: fallenOf(result), ...(taken.length === 0 ? {} : { taken }) };
     const gate = this.arrival(s, ctx);
     writeThings(ctx, result.back, [id], this.gathering(ctx, gate));
     // What of his is used up is gone; what another has, or what lies there, is still on its way or lost, and not his to show.
@@ -526,6 +526,8 @@ export class Road {
   private lost(s: Sortie, ctx: TickContext): void {
     const fallen = fallenOf(s.result);
     const gate = this.arrival(s, ctx);
+    // They are gone from the hall's books before the word is read.
+    const names = fallen.map((id) => ctx.world.entities.get(id, C.Creature)?.name ?? '').filter((name) => name !== '');
     this.settleThings(s, [], gate, ctx);
     this.leaveThere([...fallen, ...s.beasts.filter((id) => id !== s.stray)], gate, ctx);
     const taken = takenOf(s.result);
@@ -533,7 +535,7 @@ export class Road {
     s.told = { outcome: 'lost', tick: ctx.tick, home: [], dead: fallen, beasts: s.stray === undefined ? [] : [s.stray], ...(taken.length === 0 ? {} : { taken }) };
     this.host.tell(s, ctx);
     s.state = 'lost';
-    ctx.emit({ type: 'SortieLost', sortieId: s.id, place: s.order.place, dead: fallen, taken });
+    ctx.emit({ type: 'SortieLost', sortieId: s.id, place: s.order.place, dead: fallen, names, taken });
     this.host.captivity.take(s, result?.taken ?? [], ctx);
     this.writeLeft(s, ctx);
     this.sacked(s, result, [], ctx);

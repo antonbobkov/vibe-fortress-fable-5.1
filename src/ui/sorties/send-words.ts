@@ -153,6 +153,15 @@ export function offerNote(ctx: SortieWords, place: PlaceView, way: SortieOrder['
   return strings.get(place.known === 'scouted' ? 'ui.send_sortie.take_nothing_left' : 'ui.send_sortie.take_nothing_known');
 }
 
+/** Whether a raid of the hall's own has been to a goblin camp before, and is told of. */
+const struckGoblins = (ctx: SortieWords): boolean => {
+  const sorties = ctx.readers.of<SortiesReader>('27');
+  return sorties.sent().some((s) => {
+    const place = s.told === undefined || s.order.way === 'scout' ? undefined : sorties.seenPlace(s.order.place);
+    return place !== undefined && placeKind(ctx.registry, place.kind).offends.includes('gloam');
+  });
+};
+
 /** What the people of the place do about it, said before the order is given: a line for each thing. */
 export function answerLines(ctx: SortieWords, order: Pick<SortieOrder, 'place' | 'way' | 'first'>): readonly string[] {
   const { place: key } = order;
@@ -173,7 +182,7 @@ export function answerLines(ctx: SortieWords, order: Pick<SortieOrder, 'place' |
   // Those who are gone do nothing about it.
   for (const civ of place.empty === undefined ? placeKind(registry, place.kind).offends : []) {
     if (civ === 'gloam' && threats?.answer().owed.some((o) => o.place === key) === true) out.push(strings.get('ui.send_sortie.answer.owed'));
-    else if (civ === 'gloam') out.push(strings.get(threats !== null && (threats.schedulePreview()['raid'] ?? null) === null ? 'ui.send_sortie.answer.gloam_quiet' : 'ui.send_sortie.answer.gloam'));
+    else if (civ === 'gloam') out.push(strings.get(`ui.send_sortie.answer.${threats === null || (threats.schedulePreview()['raid'] ?? null) !== null ? 'gloam' : struckGoblins(ctx) ? 'gloam_quiet' : 'gloam_first'}`));
     else if (civ === 'hillfolk' && place.kind === 'bandit_camp') out.push(strings.get('ui.send_sortie.answer.hillfolk'));
     else if (civ === 'hillfolk' && place.kind === 'barrow_field') out.push(strings.get('ui.send_sortie.answer.barrow'));
   }

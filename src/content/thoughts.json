@@ -1775,7 +1775,24 @@
     "group": "loss",
     "trigger": {
       "event": "SortieReturned",
-      "target": ": the friends of each of the dead"
+      "target": ": the friends of each of the dead who stayed at home"
+    },
+    "announce": false
+  },
+  {
+    "id": "one_short_on_the_road",
+    "name": "one short on the road",
+    "text": "We walked home one short. I kept looking round.",
+    "value": {
+      "formula": "−5"
+    },
+    "hours": 336,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "loss",
+    "trigger": {
+      "event": "SortieReturned",
+      "target": ": the friends of each of the dead who were on the raid themselves"
     },
     "announce": false
   },

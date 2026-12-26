@@ -49,7 +49,7 @@ export function doingText(ctx: SortieWords, show: TaleShow, id: EntityId): { rea
   const body = show.readers.entities.get(id, C.Body);
   const say = (key: string): string => strings.get(`ui.tale.doing.${key}`, { who: by === undefined ? '' : short(show.nameOf(by)), his: strings.get(show.readers.entities.get(id, C.Creature)?.sex === 1 ? 'ui.tale.her' : 'ui.tale.his') });
   if (doing === 'dead' || doing === 'carried') return { text: say(doing), tone: doing === 'dead' ? 'bad' : 'alert' };
-  if (doing === 'taken') return { text: say(doing), tone: 'bad' };
+  if (doing === 'taken' || doing === 'caged') return { text: say(doing), tone: 'bad' };
   if (doing === 'down') return { text: say(body?.parts.some((p) => p.wounds.some((w) => w.bleed > 0 && !w.bandaged)) === true ? 'bleeding' : 'down'), tone: 'bad' };
   const names = bodyPartNames(show.readers.entities, registry, id);
   const hurt = (body?.parts ?? []).flatMap((p, k) => (p.wounds.length > 0 ? [names[k] ?? ''] : []));
