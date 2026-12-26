@@ -75,6 +75,7 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
     'SortieRunner',
     'SortieReturned',
     'StrayCameHome',
+    'CaptiveReturned',
   ];
 
   override readonly ownsCommands: readonly CommandType[] = ['SetHospitalSupplies'];
@@ -196,7 +197,7 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
     }
 
     // 27 § Being away: who comes home hurt is among the wounded again.
-    if (event.type === 'SortieRunner' || event.type === 'SortieReturned' || event.type === 'StrayCameHome') {
+    if (event.type === 'SortieRunner' || event.type === 'SortieReturned' || event.type === 'StrayCameHome' || event.type === 'CaptiveReturned') {
       const back = [event['dwarfId'], event['animalId'], ...(event['home'] as EntityId[] ?? []), ...(event['beasts'] as EntityId[] ?? [])] as (EntityId | undefined)[];
       for (const id of back) {
         if (id === undefined) continue;

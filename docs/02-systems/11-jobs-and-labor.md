@@ -142,7 +142,7 @@ A re-evaluated job opens only when its reason is gone: a worker with the labor e
 - A `build` job comes back while its building is planned or being built (14's producer makes it again), so the player drops it with its plan: Jobs' `[x]` on one sends 14's `CancelBuilding`, which removes the plan and cancels its job (T-1478).
 - Cancelling a `deconstruct` job with `CancelJob` takes the building's mark to be taken apart with it, so the building stands and the job does not come back; `DeconstructBuilding` marks it again.
 - A target that changes (a tile designated for digging that is now a floor): the producer notices on `TilesChanged` and cancels with `target_invalid`.
-- A worker who dies: the job returns to `open` with progress kept; only reservations on dropped held items release; all other inputs remain with their job. Before the creature is removed, `jobs.workerDied(id, deathTile)` releases its held, unworn items and clears its worker fields. Repeating this on the later death notification changes nothing.
+- A worker who dies: the job returns to `open` with progress kept; reservations on dropped held items release at once, and all other undelivered ones are kept as after an interruption: for `RESERVE_KEEP_TICKS`, for whoever takes the job up (a dressing job's not at all). Inputs delivered to a building or a workshop remain with their job. Before the creature is removed, `jobs.workerDied(id, deathTile)` releases its held, unworn items and clears its worker fields. Repeating this on the later death notification changes nothing.
 
 ### Standing orders
 

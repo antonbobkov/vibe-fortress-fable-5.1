@@ -349,7 +349,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `SortieLost` | `sortieId, place, dead, names, taken` | 27 (nobody is coming; `names`: the dead by name, who are gone from the hall by then) | ui |
 | `StrayCameHome` | `sortieId, place, animalId` | 27 (an animal of a raid that is lost) | 17, ui |
 | `CaptiveHeld` | `dwarfId, place, ransom[, until]` | 27 (the hall hears that a people has one of its own; `ransom`: they will ask a price; `until`: a trading people sends him home then; § The taken) | 15 (his friends), ui |
-| `CaptiveReturned` | `dwarfId, place, how, days, skill?, kept?` | 27 (`how`: `bought`, `freed`, `walked` or `sent`; `skill`: what he learned there; `kept`: the type of the weapon they kept) | 15, ui |
+| `CaptiveReturned` | `dwarfId, place, how, days, skill?, kept?` | 27 (`how`: `bought`, `freed`, `walked` or `sent`; `skill`: what he learned there; `kept`: the type of the weapon they kept) | 15, 17, ui |
 | `CaptiveLost` | `dwarfId, place` | 27 (given up after a year; his `CreatureDied` follows) | ui |
 | `RansomAsked` | `dwarfId, place, good, material, count` | 27 | ui |
 | `RansomPaid` | `dwarfId, place, good, material, count, dueTick` | 27 (`PayRansom`) | ui |
