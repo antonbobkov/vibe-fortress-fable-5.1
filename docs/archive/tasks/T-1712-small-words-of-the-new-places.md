@@ -1,5 +1,7 @@
 # T-1712 — Small things about the new places, gathered
 
+**Closed:** 2026-12-25.
+
 **Source:** play-test 47 · **Severity:** low · **Size:** S each · **Needs:** nothing · **Status:** open
 
 1. **The dead speak.** "They had no powder, so they used axes. Ivar Ravenhand says that the gate had it coming." Three lines on he is dead (`H3-hold`). `tale.gate.axes.3` should take one who came home, or say "said".

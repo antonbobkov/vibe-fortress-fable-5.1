@@ -1,5 +1,7 @@
 # T-1708 — Our raid sits in the hills for two and a half days while the hall is cut down
 
+**Closed:** 2026-12-25.
+
 **Source:** play-test 47 · **Severity:** medium · **Size:** S to M · **Needs:** nothing · **Status:** open
 
 ## What was seen
