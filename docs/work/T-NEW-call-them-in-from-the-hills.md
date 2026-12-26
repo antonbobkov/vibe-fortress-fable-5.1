@@ -1,10 +1,10 @@
-# T-NEW — Our raid sits in the hills for four days while the hall is cut down
+# T-NEW — Our raid sits in the hills for two and a half days while the hall is cut down
 
 **Source:** play-test 47 · **Severity:** medium · **Size:** S to M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
-Save `R4`. Both squads of Runehearth are at The Cold Sisters when a goblin horde with a ram comes to the hall. On Summer 28 the log says "Our raiding party is in the hills. It will come in when the danger here has passed." Eleven fighters stand off the map until Autumn 2. In those four days the ram breaks the wall, five of the twelve at home are killed and fourteen goods carried off. Then the eleven walk in.
+Save `R4`. Both squads of Runehearth are at The Cold Sisters when a goblin horde with a ram comes to the hall. On Summer 28 the log says "Our raiding party is in the hills. It will come in when the danger here has passed." Eleven fighters stand off the map until Autumn 2. In that time the ram breaks the wall, five of the twelve at home are killed and fourteen goods carried off. Then the eleven walk in.
 
 The rule is right as a default: tired and laden, they should not stumble into a siege. But the player who sees it has nothing to press. It is the moment every tale is about.
 
