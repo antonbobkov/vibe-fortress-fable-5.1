@@ -27,5 +27,14 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1724 | [In iron nobody is hurt, in leather nobody comes home](work/T-1724-iron-decides-every-raid.md) | [play-test 49](../reports/audits/2026-12-26-playtest-49.md) | — | open |
 | T-1725 | [The tale leaves out the two dragged off, and the film ends before the cage is opened](work/T-1725-the-tale-leaves-out-the-best.md) | [play-test 49](../reports/audits/2026-12-26-playtest-49.md) | — | open |
 | T-1726 | [A raid for the dead reads "a poor trade for the days"](work/T-1726-who-the-raid-is-for.md) | [play-test 49](../reports/audits/2026-12-26-playtest-49.md) | — | open |
+| T-1727 | [Five traps send a siege of forty home in an hour](work/T-1727-five-traps-send-a-siege-home.md) | [play-test 50](../reports/audits/2026-12-26-playtest-50.md) | — | open |
+| T-1728 | [The hover line names no building: a trap is "Silt floor"](work/T-1728-hover-names-no-building.md) | [play-test 50](../reports/audits/2026-12-26-playtest-50.md) | — | open |
+| T-1729 | [In ASCII the Legend does not say what the colours mean](work/T-1729-the-legend-does-not-say-what-the-colours-mean.md) | [play-test 50](../reports/audits/2026-12-26-playtest-50.md) | — | open |
+| T-1730 | [Things that look alike on the ASCII map](work/T-1730-things-that-look-alike-in-ascii.md) | [play-test 50](../reports/audits/2026-12-26-playtest-50.md) | — | open |
+| T-1731 | [The tutorial says "in the black" where ASCII is brown, and the map filter has no colours](work/T-1731-tutorial-says-black-and-the-filter-is-white.md) | [play-test 50](../reports/audits/2026-12-26-playtest-50.md) | — | open |
+| T-1732 | [Lines on which a life hangs go by like any other](work/T-1732-lines-on-which-a-life-hangs.md) | [play-test 50](../reports/audits/2026-12-26-playtest-50.md) | — | open |
+| T-1733 | ["The restless dead rise", every night of every autumn](work/T-1733-the-restless-dead-rise-every-night.md) | [play-test 50](../reports/audits/2026-12-26-playtest-50.md) | — | open |
+| T-1734 | [The restless dead arm the hall in steel](work/T-1734-swords-of-the-restless-dead.md) | [play-test 50](../reports/audits/2026-12-26-playtest-50.md) | — | open |
+| T-1735 | [Small lines from play-test 50](work/T-1735-small-lines-50.md) | [play-test 50](../reports/audits/2026-12-26-playtest-50.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
