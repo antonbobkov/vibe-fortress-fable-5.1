@@ -34,7 +34,7 @@ export interface RaidsRun {
 const NOT_OURS = /^(dwarf\.frozen|dwarf\.flee-1d|container\.no-work-tile|job\.|building\.|party\.|caravan\.|item\.on-)/;
 
 /** A stream of the probe's own: nothing of the game's is drawn on. */
-function dice(seed: string): (n: number) => number {
+export function dice(seed: string): (n: number) => number {
   let k = 0;
   return (n) => Number(BigInt(`0x${hash64(`${seed}/${(k += 1)}`)}`) % BigInt(n)) % n;
 }
