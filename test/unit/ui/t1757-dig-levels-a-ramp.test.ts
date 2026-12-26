@@ -1,6 +1,6 @@
 /**
  * T-1757: a dig on a natural ramp levels it (03 § Tile transitions), and the words that send the player there (24 § Input
- * model, 14 § UI).
+ * model, 14 § UI). T-1758: whoever lets deep water in stands on the dry side (03 § Digging as a job, Away from the water).
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
@@ -77,5 +77,28 @@ describe('T-1757 a dig levels a ramp', () => {
     expect(plan([30, 20], [30, 20]).designated).toBe(0);
     const env = { readers: w.readers, registry: w.game.registry, strings };
     expect(blockedText(env, 'floodgate_building', w.readers.of<BuildingsReader>('14').ghost('floodgate_building', ramps[0] as number, 0))).toBe('stands on no ramp: take the built ramp down with Remove first');
+  });
+});
+
+describe('T-1758 whoever lets the water in stands away from it', () => {
+  it('digs the last wall from the far side, and steps off a channel to the far side', () => {
+    const w = new TestWorld({ seed: 't1758-wall', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const z = 28;
+    // A tank of water at (20..21,20), a wall at (22,20) to open, and a room round the wall's other three sides.
+    w.digRoom(22, 19, z, 4, 3);
+    w.carve(w.index(22, 20, z), TileKind.Wall, w.map.materialAt(w.index(27, 20, z)));
+    w.digRoom(20, 20, z, 2, 1);
+    for (const x of [20, 21]) w.setFluid(w.index(x, 20, z), 7);
+    for (let x = 19; x < 27; x += 1) for (let y = 18; y < 23; y += 1) w.discover(w.index(x, y, z));
+    w.carve(w.index(21, 19, z), TileKind.Wall);
+    const id = miner(w, w.index(22, 19, z));
+    expect(w.game.world.applyCommand({ type: 'Designate', kind: 'dig', tiles: [w.index(22, 20, z)], priority: 1 }).ok).toBe(true);
+    let last = -1;
+    w.until(() => {
+      const p = w.game.world.entities.get(id, C.Position);
+      if (w.map.kindAt(w.index(22, 20, z)) === TileKind.Wall && p !== undefined) last = p.x;
+      return w.map.kindAt(w.index(22, 20, z)) === TileKind.Floor;
+    }, 1200);
+    expect(last).toBe(23);
   });
 });

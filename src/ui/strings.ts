@@ -1603,7 +1603,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.status.unreachable.all': '{text} · no dwarf can reach it yet: open a side or a stair above.',
   'ui.status.unreachable.some': '{text} · {n} out of reach: open a side (not a corner) or a stair.',
   'ui.status.stairs_over_air': 'The stairs end over open air at z {z}: there is no way down from them. Carve the shaft on below the air, or build stairs up to it.',
-  'ui.status.beside_water': '{text} · {n} beside deep water: it will run in.',
+  'ui.status.beside_water': '{text} · {n} beside deep water: it will run in, and whoever digs there may drown.',
   'ui.status.unreachable.ramp_top': '{tool}: {n} designated · the top is a ramp: start the column on a floor beside it.',
   'ui.status.skip_reason': '{n} {reason}',
   'ui.status.skip.open': 'already open',

@@ -12,7 +12,7 @@
 import { C } from '@core/components';
 import type { GameEvent } from '@core/events';
 import { FLUID_DEEP_LEVEL } from '@core/constants';
-import { Designation, TileKind, isSolidBottomed } from '@core/map3d';
+import { Designation, FluidType, TileFlag, TileKind, isSolidBottomed } from '@core/map3d';
 import type { RngStream } from '@core/rng';
 import type { JobProducer, ReaderSetLike, TickContext } from '@core/system';
 import type { EntityId, Priority, TileIndex } from '@core/types';
@@ -354,7 +354,8 @@ export class TerrainProducer implements JobProducer {
   }
 
   /**
-   * `03` § Digging as a job, a ramp levelled: of the stand tiles, those above the ramp, which keep the way out.
+   * `03` § Digging as a job, *Away from the water*, and a ramp levelled: of the stand tiles, those above the ramp, which
+   * keep the way out; and those farthest from the deep water the tile would let in. Undefined where neither matters.
    */
   finishingStands(jobIn: unknown, stands: readonly TileIndex[]): readonly TileIndex[] | undefined {
     const job = jobIn as Job;
@@ -364,7 +365,28 @@ export class TerrainProducer implements JobProducer {
       const over = stands.filter((t) => this.map.zOf(t) > this.map.zOf(tile));
       return over.length > 0 ? over : undefined;
     }
-    return undefined;
+    if (kind !== Designation.Dig && kind !== Designation.Ramp && kind !== Designation.StairsUp && kind !== Designation.StairsUpDown) return undefined;
+    const water = this.deepWaterBy(tile, false);
+    if (water.length === 0) return undefined;
+    const best = Math.max(...stands.map((t) => this.clearOf(t, water)));
+    return stands.filter((t) => this.clearOf(t, water) === best);
+  }
+
+  /** The deep running water the fortress has seen over a tile or at its four sides; for a channel, at those of the tile below too. */
+  private deepWaterBy(tile: TileIndex, channel: boolean): TileIndex[] {
+    const map = this.map;
+    const sides = (dz: number): TileIndex[] => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => map.offset(tile, dx as number, dy as number, dz));
+    return [map.above(tile), ...sides(0), ...(channel ? sides(-1) : [])].filter((t) => t >= 0 && map.fluidLevelAt(t) >= FLUID_DEEP_LEVEL &&
+      map.fluidTypeAt(t) === FluidType.Water && !map.fluidFrozenAt(t) && map.hasFlag(t, TileFlag.Discovered));
+  }
+
+  /** How far a tile is from the nearest of some water, in tiles across; a level above it counts as far as can be. */
+  private clearOf(t: TileIndex, water: readonly TileIndex[]): number {
+    const p = this.map.unpack(t);
+    return Math.min(...water.map((w) => {
+      const q = this.map.unpack(w);
+      return p.z > q.z ? 99 : Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) * 2 + (p.x !== q.x && p.y !== q.y ? 1 : 0);
+    }));
   }
 
   /** The rolls a transition needs, drawn from 03's stream. Public so the unit tests can sample them. */
@@ -695,7 +717,11 @@ export class TerrainProducer implements JobProducer {
     const walked = new Set<TileIndex>();
     let best: TileIndex = -1;
     let bestCount = 0;
-    for (const n of this.stepOffTiles(tile)) {
+    // Away from the water it lets in first (*Away from the water*); with none, in the order they come.
+    const water = this.deepWaterBy(tile, true);
+    const ways = this.stepOffTiles(tile);
+    if (water.length > 0) ways.sort((a, b) => this.clearOf(b, water) - this.clearOf(a, water));
+    for (const n of ways) {
       // A neighbour an earlier neighbour's walk reached shares its count and comes later in tile order.
       if (walked.has(n)) continue;
       const seen = new Set<TileIndex>([n]);
