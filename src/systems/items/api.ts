@@ -1263,6 +1263,8 @@ export class ItemCore implements ItemsApi {
     const flags = on ? it.flags | flag : it.flags & ~flag;
     if (flags === it.flags) return;
     this.mutate(itemId, { flags });
+    // One that was sold and that the merchants left behind (20 § Movement) is on the list again: here, and nobody's.
+    if (it.art !== undefined && flag === ItemFlag.Merchant && !on) this.artifacts.laid(itemId, it.name ?? '', this.host.facts.row(it.type).id, this.host.facts.materialIdOf(it.material));
     this.notify(itemId, 'flags');
   }
 

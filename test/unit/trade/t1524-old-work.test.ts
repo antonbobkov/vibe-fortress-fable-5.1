@@ -179,6 +179,22 @@ describe('T-1524 at the depot', () => {
     expect(w.events('ArtifactLost').length).toBe(2);
   });
 
+  it('one sold to a caravan that is lost lies there as nobody\'s, on the list, until a dwarf has it again', () => {
+    const { w, depot } = world();
+    arrive(w, null);
+    const pick = ours(w, w.items.layArtifact!({ ...PICK.design, name: 'Bluntnose' }, 2, { containerId: depot }, { road: 'vault', how: 'vault' }));
+    expect(offer(w, [pick], [trade(w).reader().merchantItems()[0]!])).toEqual({ ok: true });
+    trade(w).active!.lost = true;
+    depart(w);
+    const list = () => w.readers.of<ItemsReader>('13').artifacts();
+    expect(list()).toEqual([{ name: 'Bluntnose', itemId: pick, had: true }]);
+    w.replaceGame(roundTrip(w.game).game);
+    expect(list()).toEqual([{ name: 'Bluntnose', itemId: pick, had: true }]);
+    w.items.attachToCarrier(pick, w.spawnDwarf({ at: w.index(44, 12, Z) }));
+    w.step(1);
+    expect(w.events('ArtifactGained').at(-1)).toMatchObject({ itemId: pick, how: 'regained' });
+  });
+
   it('of a lost caravan it stays at the depot as the hall\'s to find, and its people hold nothing', () => {
     const { w } = world();
     const id = arrive(w, PICK)!;
