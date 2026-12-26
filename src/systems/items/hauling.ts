@@ -44,7 +44,7 @@ export interface JobsView {
   } | undefined;
   /** `get` without the copy, read within the call (11's `jobs.peek`). */
   peek?(id: number): ReturnType<JobsView['get']>;
-  byKey(key: string): { readonly id: number; readonly state?: string } | undefined;
+  byKey(key: string): { readonly id: number; readonly state?: string; readonly blockedReason?: string | null } | undefined;
   list(): readonly { readonly id: number; readonly producer: string; readonly workTile: unknown; readonly target?: { readonly ref: number }; readonly data: Readonly<Record<string, unknown>> }[];
 }
 
@@ -1101,7 +1101,7 @@ export class Hauling {
         if (have >= want.count) continue;
         if (!want.types.some((t) => core.counts.available(t) > 0)) continue;
         if (coming === null) coming = this.holderHauls();
-        const onWay = sum(coming.get(id) ?? []);
+        const onWay = sum((coming.get(id) ?? []).filter((it) => !this.stuck(it)));
         let short = want.count - have - onWay;
         if (short <= 0) continue;
         // A want of one stuffing, or a pyre's of some bodies, looks past the pieces it does not take.
@@ -1131,6 +1131,12 @@ export class Hauling {
       }
     }
     return made;
+  }
+
+  /** The item's haul is blocked by more than a foe who passes: nobody comes to it, and another item is looked for. */
+  private stuck(it: EntityId): boolean {
+    const job = this.host.jobsView()?.byKey(haulKey(it));
+    return job?.state === 'blocked' && job.blockedReason !== 'threatened';
   }
 
   /** The available units of the types that are not on their way to a building. */

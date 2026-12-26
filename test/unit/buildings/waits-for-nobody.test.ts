@@ -1,0 +1,62 @@
+/** The review of daily life (2026-12-26): a building waits for nothing that will never come, and a coffin for nobody who lies elsewhere. */
+import { describe, expect, it } from 'vitest';
+import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
+import { contentRegistry } from '@content/loader';
+import { C } from '@core/components';
+import { TICKS_PER_DAY } from '@core/constants';
+import { TileKind } from '@core/map3d';
+import type { TickContext } from '@core/system';
+import type { EntityId } from '@core/types';
+import type { BuildingsReader } from '@systems/buildings';
+import { killCreature } from '@systems/health/tick';
+import { TestWorld } from '../../scenarios/test-world';
+
+const registry = contentRegistry();
+const b14 = (w: TestWorld): BuildingsReader => w.readers.of<BuildingsReader>('14');
+const world = (seed: string): TestWorld => { const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' }); w.forceWeather('clear'); return w; };
+/** Walls all round one tile. */
+const wallIn = (w: TestWorld, x: number, y: number): void => { for (let dx = -1; dx <= 1; dx += 1) for (let dy = -1; dy <= 1; dy += 1) if (dx !== 0 || dy !== 0) w.carve(w.index(x + dx, y + dy, Z), TileKind.Wall); };
+const awake = (w: TestWorld, who: EntityId, done: () => boolean, days: number): boolean => { for (let k = 0; k < days * (TICKS_PER_DAY / 10) && !done(); k += 1) { for (const need of ['rest', 'hunger', 'thirst']) w.setNeed(who, need as 'rest', 0); w.step(10); } return done(); };
+
+describe('what is on its way and never comes', () => {
+  it('a pyre is lit though one body that was to come lies behind a wall now', () => {
+    const w = world('waits-pyre');
+    const pyre = w.build('pyre', w.index(30, 30, Z), 'granite');
+    const hauler = w.spawnDwarf({ at: w.index(28, 28, Z) });
+    const body = (x: number, y: number): void => {
+      const id = w.game.world.services.spawn.item(registry.table('items').index('corpse'), registry.table('materials').index('skull_bone'), w.index(x, y, Z), 1);
+      w.game.world.entities.add(id, C.Corpse, { species: registry.table('creatures').index('gloam_warrior'), diedTick: w.tick, wornItems: [], dwarfName: null });
+    };
+    body(24, 30);
+    body(60, 60);
+    for (let n = 0; n < 3; n += 1) w.spawnItem('log', 'oak', w.index(35, 28 + n, Z));
+    w.step(3);
+    wallIn(w, 60, 60);
+    expect(awake(w, hauler, () => w.events('PyreLit').length > 0, 3)).toBe(true);
+    expect(w.events('PyreLit')[0]).toMatchObject({ id: pyre, bodies: 1 });
+  });
+
+  it('a bed gets another pillow when the one sent for is walled in', () => {
+    const w = world('waits-bed');
+    const bed = w.build('bed', w.index(30, 30, Z), 'oak');
+    const hauler = w.spawnDwarf({ at: w.index(28, 28, Z) });
+    w.spawnItem('pillow', 'flax_cloth', w.index(40, 40, Z));
+    w.step(3);
+    wallIn(w, 40, 40);
+    const near = w.spawnItem('pillow', 'flax_cloth', w.index(50, 30, Z));
+    expect(awake(w, hauler, () => b14(w).held(bed).includes(near), 2)).toBe(true);
+  });
+});
+
+it('a coffin kept for one who lies in another is anyone\'s again', () => {
+  const w = world('waits-coffin');
+  const first = w.build('coffin', w.index(30, 30, Z), 'granite');
+  const [dead, digger] = [w.spawnDwarf({ at: w.index(28, 28, Z) }), w.spawnDwarf({ at: w.index(29, 28, Z) })];
+  killCreature((w.game.world as unknown as { tickContext(s: unknown): TickContext }).tickContext(w.game.world.scheduler.byId('17')), dead, 'killed', 0);
+  // The second is kept for him while the first carries on: both were.
+  const second = w.build('coffin', w.index(33, 30, Z), 'granite');
+  for (const id of [first, second]) w.game.world.entities.add(id, C.Building, { ...w.game.world.entities.get(id, C.Building)!, ownerId: dead });
+  expect(awake(w, digger, () => w.events('Buried').length > 0, 2)).toBe(true);
+  const other = w.events('Buried')[0]!['coffinId'] === first ? second : first;
+  expect(b14(w).get(other)!.ownerId).toBe(0);
+});
