@@ -138,6 +138,19 @@ describe('things with a name', () => {
     expect(h.w.game.world.entities.with(C.Item).filter((x) => h.w.game.world.entities.get(x, C.Item)?.name === 'Grimsong')).toEqual([id]);
     expect(last(h).told!.takings ?? []).toEqual([]);
   }, LONG);
+
+  it('another that bears the name of one at home comes in all the same', () => {
+    const h = campHall({ kinds: ['goblin_hold'], peril: 4 });
+    const id = sword(h, 'Grimsong');
+    h.w.step(1);
+    const art = h.w.game.world.services.items!.artifactOf!(id)!;
+    h.w.game.world.services.items!.setFlag(id, ItemFlag.Forbidden, true);
+    const other = { ...art, design: { ...art.design, type: 'axe' } };
+    h.ends({ outcome: 'won', standing: 0, takings: [{ what: 'artifact', good: 'axe', material: 'steel', count: 1, quality: 5, art: other }] });
+    h.raid('goblin_hold');
+    expect(items(h).artifacts().filter((r) => r.name === 'Grimsong')).toHaveLength(2);
+    expect(last(h).told!.takings ?? []).toHaveLength(1);
+  }, LONG);
 });
 
 describe('the grudge book', () => {

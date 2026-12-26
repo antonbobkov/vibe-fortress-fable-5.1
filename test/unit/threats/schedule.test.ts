@@ -300,6 +300,8 @@ describe('Threats schedule and renown (T-M6-08)', () => {
           index: (x: number, y: number, z: number) => (z * 48 + y) * 48 + x,
           kindAt: () => 1, // TileKind.Floor
           fluidLevelAt: () => 0,
+          buildingAtTile: () => 0,
+          hasFlag: () => false,
         },
         services: {
           spawn: {
@@ -365,6 +367,8 @@ describe('Threats schedule and renown (T-M6-08)', () => {
           index: (x: number, y: number, z: number) => (z * 48 + y) * 48 + x,
           kindAt: () => 1,
           fluidLevelAt: () => 0,
+          buildingAtTile: () => 0,
+          hasFlag: () => false,
         },
         services: {
           spawn: {

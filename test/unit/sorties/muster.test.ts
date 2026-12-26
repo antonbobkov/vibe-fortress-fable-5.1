@@ -19,6 +19,7 @@ import type { SortieOrder, SortiesReader, SortieView } from '@systems/sorties';
 import type { Screen } from '@ui/screen';
 import { MUSTER_DAYS, MUSTER_NEEDS } from '@systems/sorties/constants';
 import { MusterScreen } from '@ui/screens/muster';
+import { fieldSquad } from '../../scenarios/wild-squad-arena';
 import { press, registry, strings, surface } from '../ui/ui-fixture';
 import { raidHall, shortRaid, type RaidHall } from './raid-hall';
 
@@ -175,5 +176,40 @@ describe('27 the muster', () => {
         expect(asks()).toBe(false);
       }
     }
+  }, 120_000);
+});
+
+describe('who is taken out of his squad while they gather', () => {
+  const order = (h: RaidHall, cmd: Record<string, unknown>): void => expect(h.w.game.world.applyCommand(cmd as never)).toEqual({ ok: true });
+  const until = (h: RaidHall, done: () => boolean, days: number): void => { for (let t = 0; t < days * TICKS_PER_DAY && !done(); t += 10) h.w.step(10); expect(done()).toBe(true); };
+
+  it('stays at home, and the others go without him', () => {
+    const h = raidHall({ minDays: 1 });
+    expect(h.send()).toBe('ok');
+    const who = h.fighters[1]!;
+    const rest = h.fighters.filter((id) => id !== who);
+    order(h, { type: 'SetSquadMembers', squadId: h.squad, members: rest });
+    until(h, () => now(h).told !== undefined, 40);
+    const { entities } = h.w.game.world;
+    expect(now(h).members).toEqual(rest);
+    expect([...now(h).told!.home, ...now(h).told!.dead].sort((a, b) => a - b)).toEqual(rest);
+    expect(entities.has(who, C.Away)).toBe(false);
+    expect(entities.has(who, C.Position)).toBe(true);
+  }, 120_000);
+
+  it('a squad that is disbanded calls its raid off; of two, the other goes', () => {
+    const alone = raidHall({ minDays: 1 });
+    const off = said(alone, 'SortieCancelled');
+    expect(alone.send()).toBe('ok');
+    order(alone, { type: 'DisbandSquad', squadId: alone.squad });
+    until(alone, () => now(alone).state === 'cancelled', 1);
+    expect(off).toMatchObject([{ why: 'too_few', missing: alone.fighters }]);
+
+    const two = raidHall({ minDays: 1 });
+    const { guard } = fieldSquad(two.w, 'copper', 36, 40, FLAT_TEST_SURFACE_Z);
+    expect(two.send({ squads: [two.squad, guard] })).toBe('ok');
+    order(two, { type: 'DisbandSquad', squadId: guard });
+    until(two, () => now(two).left !== undefined, 4);
+    expect(now(two).members).toEqual(two.fighters);
   }, 120_000);
 });

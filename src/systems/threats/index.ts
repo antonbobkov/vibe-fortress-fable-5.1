@@ -45,7 +45,7 @@ import {
 } from './constants';
 import { captainArtifact, captainArtSeen, rollCaptainArt, type CaptainArt } from './captain-art';
 import { calculateGearTier } from './gear';
-import { arriveParty, bonecallerCount, calculatePartyComposition, forgetDestroyedLoot, spawnHostileMember } from './parties';
+import { arrivalGround, arriveParty, bonecallerCount, calculatePartyComposition, forgetDestroyedLoot, spawnHostileMember } from './parties';
 import { breakerPreview, breakersFor, ROCKGNAW_ROLE } from './breakers';
 import { POWDER_ROLE, powderBlasted, powderHit, powderWatch } from './powder';
 import { ENGINE_ROLE, engineSmashed, watchLadders } from './siege';
@@ -736,7 +736,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         s.partyId,
         s.species,
         s.role,
-        s.tile,
+        arrivalGround(ctx.world, s.tile),
         s.gearTier,
         s.isCaptain,
       );

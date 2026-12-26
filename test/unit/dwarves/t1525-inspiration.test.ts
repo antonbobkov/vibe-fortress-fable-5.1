@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { roundTrip } from '@app/game-save';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
+import { RngStream } from '@core/rng';
 import type { EntityId } from '@core/types';
 import type { DwarvesReader, DwarvesSystem, InspirationView, LikeDef } from '@systems/dwarves';
 import type { Inspiration } from '@systems/dwarves/inspiration';
@@ -101,6 +102,16 @@ describe('T-1525 the idea', () => {
       expect(h.say('no').ok).toBe(true);
       (h.w.game.world.scheduler.byId('10') as DwarvesSystem).inspirations.rest.clear();
     }
+  });
+
+  it('has its name to itself: a thing drawn for a trader meanwhile gets another', () => {
+    const h = new Hall('t1525-names');
+    h.offered();
+    const spec = { road: 'trader', type: 'axe', material: 'iron', budget: 3 } as const;
+    const drawn = (): string => h.core.designArtifact(spec, RngStream.forStream('7', 'names'))!.name;
+    const name = drawn();
+    (h.raw[0] as { design: { name: string } }).design.name = name;
+    expect(drawn()).not.toBe(name);
   });
 
   it('is mostly of what the dwarf likes, and wants two of a liked material the design is not of', () => {

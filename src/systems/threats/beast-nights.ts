@@ -93,7 +93,8 @@ export function turnIn(b: Beast): boolean {
   P.goalEntity = 0;
   H.breakingDoorId = 0;
   const { entities, services } = ctx.world;
-  const last = ctx.tick >= visit.stayUntil;
+  // Its last morning, though the sun comes up earlier than on the day it came: the season may have turned.
+  const last = ctx.tick >= visit.stayUntil - TICKS_PER_DAY / 2;
   services.movement?.stopWalking(id);
   services.combat?.clearTarget(id);
   if (stone) ctx.emit({ type: 'BeastBuilt', id, buildingType: 'troll_boulders', tile: pos, inputs: Array.from({ length: BEAST_BED_STONES }, () => 'raw_stone'), under: last ? 0 : id });
@@ -129,14 +130,18 @@ export function beastsAtDusk(ctx: TickContext): void {
     const at = visit.under;
     if (at === undefined) continue;
     const tile = standBy(ctx, at);
-    if (tile < 0) continue;
+    const H = ctx.world.entities.get(id, C.Hostile);
+    if (tile < 0) {
+      // Built over, dug away or drowned all about: it stays under, and once its days are over it is gone.
+      if (H !== undefined && ctx.tick >= visit.stayUntil) vanish({ ctx, id, H, P, visit }, 'left');
+      continue;
+    }
     delete visit.under;
     delete visit.broke;
     visit.nextAt = ctx.tick;
     P.state = 'loiter';
     P.goalTile = 0;
     ctx.world.services.movement?.teleport(id, tile);
-    const H = ctx.world.entities.get(id, C.Hostile);
     if (H !== undefined) {
       H.behaviorState = 'sit';
       hides(ctx, id, H);

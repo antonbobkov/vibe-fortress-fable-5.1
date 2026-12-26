@@ -44,7 +44,7 @@ import { CLEAR_PLANT_TICKS } from '@systems/plants/constants';
 import { nextNumber, numberUnnumbered } from './numbers';
 import { tilesWithWayHome } from './way-home';
 import { CONSTRUCTION_KIND, constructionFlags, fellsTrees, isClearablePlant, onRuleHolds, onRuleOf, standsAt, supported, treeRefuses, type OnRule } from './constructions';
-import { BRIDGE_MAX, BUILD_BASE_TICKS, BRIDGE_CRUSH_DAMAGE, DOOR_MODES, GATE_SEARCH_LIMIT, HATCH_MODES, HEARTH_MOVE_MIN, LINK_WORK_TICKS, MADE_UP_REST_PERCENT, STONE_WORKSHOP_TICKS_PERCENT, WAGON_CAPACITY, WELL_DEPTH } from './constants';
+import { BRIDGE_MAX, BUILD_BASE_TICKS, BUILD_WAIT_TICKS, BRIDGE_CRUSH_DAMAGE, DOOR_MODES, GATE_SEARCH_LIMIT, HATCH_MODES, HEARTH_MOVE_MIN, LINK_WORK_TICKS, MADE_UP_REST_PERCENT, STONE_WORKSHOP_TICKS_PERCENT, WAGON_CAPACITY, WELL_DEPTH } from './constants';
 import { ALERT_LOCK_GRACE_TICKS, ALERT_OUTSIDE_CLEAR_TICKS } from '@systems/defense/constants';
 
 export interface BuildingRow {
@@ -392,9 +392,9 @@ export class BuildingStore {
 
   // ---------- building wants and beds (14 § Building wants, § Beds) ----------
 
-  /** The living items a building holds, in its order. */
+  /** The living items a building holds, in its order. One that was taken off it, in a save from before the list was kept (`moves_a_mug`), is not `installed`. */
   heldOf(b: Building): EntityId[] {
-    return (b.held ?? []).filter((it) => this.host.entities.has(it, C.Item));
+    return (b.held ?? []).filter((it) => ((this.host.entities.get(it, C.Item)?.flags ?? 0) & ItemFlag.Installed) !== 0);
   }
 
   /** Whether an item answers a want's match. */
@@ -1187,6 +1187,8 @@ export class BuildingStore {
       extraStandTiles: (job) => this.extraStandTiles(job as JobLike),
       finishingStands: (job, stands) => this.finishingStands(job as JobLike, stands),
       waitsOff: (_job, tile) => this.toBeShut(tile),
+      completeWait: (job) => (this.creatureInWay(job as JobLike) ? { ticks: BUILD_WAIT_TICKS, reason: 'in_the_way' } : undefined),
+      blockHolds: (job) => this.creatureInWay(job as JobLike),
       onJobEvent: (event) => {
         if (event.type === 'JobClaimed' && event['jobType'] === 'build') {
           const id = event['target'] as EntityId;
@@ -1434,10 +1436,18 @@ export class BuildingStore {
     if (typeof id !== 'number' || !job.key.startsWith('build:')) return true;
     const b = this.get(id);
     if (b === undefined) return true;
-    const kind = CONSTRUCTION_KIND[this.row(b.type).id];
-    if ((kind === TileKind.Wall || kind === TileKind.Fortification) && b.footprint.some((t) => this.host.creaturesAt(t).length !== 0)) return false;
+    if (this.creatureInWay(job)) return false;
     const { delivered, take } = this.buildInputs(job);
     return this.sealedItemMoves(b, delivered, take) !== null;
+  }
+
+  /** Whether a creature stands where a wall or a fortification is to be: one of a caravan at the depot stays for days. */
+  private creatureInWay(job: JobLike): boolean {
+    const id = job.data['building'];
+    const b = typeof id === 'number' && job.key.startsWith('build:') ? this.get(id) : undefined;
+    if (b === undefined) return false;
+    const kind = CONSTRUCTION_KIND[this.row(b.type).id];
+    return (kind === TileKind.Wall || kind === TileKind.Fortification) && b.footprint.some((t) => this.host.creaturesAt(t).length !== 0);
   }
 
   private onComplete(job: JobLike, _ctx: TickContext): void {
@@ -1755,7 +1765,11 @@ export class BuildingStore {
     map.markChunkDirty(at, true, true);
     this.host.emit({ type: 'BuildingPlaced', id, buildingType, tiles: [at] });
     this.onFootprintChanged([at]);
-    this.host.emit({ type: 'BuildingCompleted', id, buildingType, value: this.valueOf(this.get(id) as Building) });
+    // Nobody and nothing is shut in it: a dwarf may have stood hand to hand with the troll as the sun came up.
+    const left = this.get(id) as Building;
+    this.stepOffBlockedTiles(left);
+    for (const [item, to] of this.sealedItemMoves(left, []) ?? []) this.host.services.items?.dropAt(item, to);
+    this.host.emit({ type: 'BuildingCompleted', id, buildingType, value: this.valueOf(left) });
     return id;
   }
 

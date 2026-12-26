@@ -42,6 +42,8 @@ export interface ItemHost {
   holderTile?(id: EntityId): TileIndex;
   /** An item was destroyed: 11 lets it go from every job at once (`jobs.itemDestroyed`), in whatever phase of the tick. */
   destroyed?(id: EntityId): void;
+  /** A thing not made yet has the name: a master's idea (10 § Inspiration). */
+  thoughtOf?(name: string): boolean;
 }
 
 /** What happened to an item, for the listeners that keep derived sets (the wants-hauling set). */
@@ -859,9 +861,9 @@ export class ItemCore implements ItemsApi {
 
   // ---------- artifacts (§ Artifacts) ----------
 
-  /** `items.designArtifact(spec, rng)`: an artifact drawn on `rng`, its name on no record of the list; null when nothing fits. */
+  /** `items.designArtifact(spec, rng)`: an artifact drawn on `rng`, its name on no record of the list and of no idea; null when nothing fits. */
   designArtifact(spec: ArtifactSpec, rng: RngStream): ArtifactDesign | null {
-    return this.host.facts.artifacts.design(spec, rng, (name) => this.artifacts.hasName(name));
+    return this.host.facts.artifacts.design(spec, rng, (name) => this.artifacts.hasName(name) || this.host.thoughtOf?.(name) === true);
   }
 
   /**
@@ -887,7 +889,7 @@ export class ItemCore implements ItemsApi {
       ...(stone === undefined ? {} : { stone: facts.materialIndex(stone) as Idx<'MaterialDef'> }),
       ...(enchant === undefined ? {} : { enchant: { id: facts.registry.table('enchants').index(enchant.id), tier: enchant.tier as Quality } }),
     });
-    this.artifacts.laid(id, design.name);
+    this.artifacts.laid(id, design.name, design.type, design.material);
     this.notify(id, 'flags');
     if (carrier !== 0) this.attachToCarrier(id, carrier);
     if (options.how !== undefined) this.gainArtifact(id, options.how);
@@ -920,7 +922,7 @@ export class ItemCore implements ItemsApi {
   /** `items.gainArtifact(itemId, how, byId)`: it is the hall's now; `ArtifactGained` once, `regained` for one that was. */
   gainArtifact(itemId: EntityId, how: ArtifactGain, byId: EntityId = 0): void {
     const it = this.get(itemId);
-    if (it?.art !== undefined) this.artifacts.gain(itemId, it.name ?? '', how, byId);
+    if (it?.art !== undefined) this.artifacts.gain(itemId, it.name ?? '', this.host.facts.row(it.type).id, this.host.facts.materialIdOf(it.material), how, byId);
   }
 
   /** `items.loseArtifact(itemId, how, civ)`: it leaves the hall, recorded away; the caller then destroys it or hands it over. */
@@ -1261,6 +1263,8 @@ export class ItemCore implements ItemsApi {
     const flags = on ? it.flags | flag : it.flags & ~flag;
     if (flags === it.flags) return;
     this.mutate(itemId, { flags });
+    // One that was sold and that the merchants left behind (20 § Movement) is on the list again: here, and nobody's.
+    if (it.art !== undefined && flag === ItemFlag.Merchant && !on) this.artifacts.laid(itemId, it.name ?? '', this.host.facts.row(it.type).id, this.host.facts.materialIdOf(it.material));
     this.notify(itemId, 'flags');
   }
 
