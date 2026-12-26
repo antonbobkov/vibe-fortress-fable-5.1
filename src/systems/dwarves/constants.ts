@@ -3,6 +3,8 @@
  * verbatim.
  */
 
+import { TICKS_PER_YEAR } from '@core/constants';
+
 export const ADULT_AGE_YEARS = 12;
 /** Per level-up. */
 export const ATTRIBUTE_DRIFT = 1;
@@ -144,6 +146,10 @@ export const EMBERS_PACE_PERCENT = 70;
 export const WAKE_MAX = 12;
 /** `10` § Mourning: ticks a dwarf stands by a coffin or slab. */
 export const GRAVE_VISIT_TICKS = 50;
+/** `10` § Social, comfort, joy, At the pyre: how far off a pyre on fire draws a dwarf with no work, how far from it they stand, and how many at once. */
+export const PYRE_WATCH_FAR = 24;
+export const PYRE_WATCH_RING = 2;
+export const PYRE_WATCHERS = 12;
 /** `10` § Mourning: hours of daylight that must be left for a visit to a grave outdoors (*unmeasured*). */
 export const GRAVE_DAYLIGHT_HOURS = 2;
 /** `10` § Mourning: the names the Night of Names' line tells, the latest first. */
@@ -226,6 +232,8 @@ export const WISH_DAY = 2;
 /** `10` § Inspiration: the first and the last day of a season its idea may come on; the day is drawn as the season turns. */
 export const INSPIRE_FIRST_DAY = 3;
 export const INSPIRE_LAST_DAY = 9;
+/** `10` § The Thane's whim: how long a row wished for is not wished for again while there is anything else, two years. */
+export const WISH_AGAIN_TICKS = 2 * TICKS_PER_YEAR;
 /** `10` § The Thane's whim: food for each dwarf in stock below which the Thane does not wish for fine meals (*unmeasured*). */
 export const WISH_MEAL_FOOD_EACH = 3;
 /** `10` § The Thane's whim: days before winter's end that a wish not yet met is told again. */

@@ -34,7 +34,7 @@ function setup(seed: string) {
 }
 
 describe('T-1643 small lines', () => {
-  it('a dormitory given to one dwarf says so, with its beds; a room of one bed does not', () => {
+  it('a dormitory given to one dwarf says so, with its beds; a room of one bed does not, and the Thane has that one (T-1740)', () => {
     const { w, screen } = setup('t1643-beds');
     w.digRoom(10, 10, Z, 6, 3);
     const tiles = (x: number, n: number) => Array.from({ length: n }, (_, k) => w.index(x + k, 11, Z));
@@ -47,9 +47,10 @@ describe('T-1643 small lines', () => {
     w.game.world.onEvents((events) => screen.onEvents(events));
     w.until(() => w.events('RoomAssigned').length > 1, 3 * TICKS_PER_DAY);
     w.step(1);
-    expect(w.events('RoomAssigned').map((e) => e['beds'])).toEqual([3, 1]);
+    expect(w.events('RoomAssigned').map((e) => e['beds'])).toEqual([1, 3]);
+    expect(w.events('RoomAssigned')[0]).toMatchObject({ dwarfId: thane });
     expect(screen.log.lines.filter((l) => l.key === 'announce.bedroom_taken').map((l) => l.text))
-      .toEqual(['The Thane has taken Bedroom #1, all 3 beds of it. Beds with no bedroom are for anyone.']);
+      .toEqual(['Gorm Golddelve has taken Bedroom #1, all 3 beds of it. Beds with no bedroom are for anyone.']);
   });
 
   it('an infection says who cleans it and with what, or that there is nothing or nobody', () => {

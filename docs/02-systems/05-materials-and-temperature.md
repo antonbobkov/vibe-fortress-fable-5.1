@@ -35,7 +35,7 @@ else:
       base = surface + trunc((UNDERGROUND_BASE_C - surface) * depthBelowSurface / NEAR_SURFACE_DEPTH)
   else:
       base = UNDERGROUND_BASE_C + max(0, (DEEP_HEAT_START_Z − z)) × DEEP_HEAT_PER_Z
-return base + tempOverride(i) × 5 + (HEARTH_WARMTH_C if i is inside the built hearth's HEARTH_HALL_SIDE square (14))
+return base + tempOverride(i) × 5 + buildings.warmthAt(i) (14: HEARTH_WARMTH_C inside the built hearth's HEARTH_HALL_SIDE square, PYRE_WARMTH_C by a pyre on fire)
 ```
 
 `surface` is 06's cached surface temperature, or `SURFACE_FALLBACK_C = UNDERGROUND_BASE_C` when 06 is absent. A covered tile one or two levels below its column's surface follows the surface: in a −12 °C winter it is −5 °C one level down and 2 °C two levels down, and on a −18 °C night −9 °C and 0 °C. From `NEAR_SURFACE_DEPTH` levels down a tile is `UNDERGROUND_BASE_C` in every climate and every season, which is the depth a cave crop needs to grow through a cold winter (07 § Growth). A `skylit` tile (03 § Outdoor and lit: daylight through glass floors) is lit but covered: it follows the near-surface blend and the deep base like any covered tile, its depth counted from the glass floor, the column's highest solid tile. So a greenhouse one level under a skylight in a −12 °C winter is −5 °C, two levels down 2 °C, and from `NEAR_SURFACE_DEPTH` down `UNDERGROUND_BASE_C`; the day's swing of the surface reaches it in the same proportion; the hearth's square adds `HEARTH_WARMTH_C` and a magma channel its override, as anywhere. Every other `lit` tile (a cave mouth, a hall lit through an opening) takes the surface temperature. A forced tile temperature, set by the test/debug `forceTemperature(tile, c)`, takes precedence over the model and is saved; `null` releases it.

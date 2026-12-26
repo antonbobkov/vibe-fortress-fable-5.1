@@ -73,5 +73,7 @@ export interface TradeStateV1 {
   recentTrades?: { tick: number; given: number }[];
   /** § Old work: by civilization, the artifact its last caravan took home unsold and its next brings once more (omitted while empty). */
   heldArtifact?: Partial<Record<Civ, KeptArtifact>>;
+  /** § Movement step 4: the peoples whose caravan froze here and now comes in furs: `first` until the first such has come (omitted while empty). */
+  furs?: Partial<Record<Civ, 'first' | 'again'>>;
   rng: RngState;
 }

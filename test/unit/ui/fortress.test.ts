@@ -280,6 +280,7 @@ describe('T-M1-14 announcements', () => {
       DeepsilverMined: 'danger',
       ConstructionCollapsed: 'alert',
       FossilFound: 'note',
+      WaterStruck: 'alert',
       // T-829: 03 § Registrations, blasting.
       ChargePacked: 'note',
       FuseLit: 'alert',
@@ -354,12 +355,17 @@ describe('T-M1-14 announcements', () => {
       EmbersLifted: 'note',
       HearthMoved: 'alert',
       CavernWord: 'note',
+      DeepsilverWord: 'note',
       GroveLit: 'note',
       GroveSeen: 'note',
       GroveDark: 'note',
       // 08 § The pale hart.
       HartSeen: 'note',
       HartDied: 'note',
+      // 14 § The pyre (T-1742).
+      PyreLit: 'note',
+      PyreBurnt: 'note',
+      PyreFeared: 'note',
       // 27 § The road (T-1648) and § The grudge book (T-1656).
       SortieMustering: 'note',
       SortieShort: 'alert',
@@ -390,6 +396,7 @@ describe('T-M1-14 announcements', () => {
       GraveWalkerGone: 'note',
       BeastRobbed: 'alert',
       PartyFreezing: 'alert',
+      LeftToFrost: 'note',
       StairsBlown: 'alert',
       // T-1566: 08 § Habits and § Vermin (a stranger's call and a habit's act are notes, a dwarf's body taken an alert).
       SentryCalled: 'note',

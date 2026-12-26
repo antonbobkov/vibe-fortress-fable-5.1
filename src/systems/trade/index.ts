@@ -61,6 +61,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   private recentTrades: { tick: number; given: number }[] = [];
   /** § Old work: what each people's last caravan took home unsold, to bring once more. */
   private heldArtifact: Partial<Record<Civ, KeptArtifact>> = {};
+  /** § Movement step 4: the peoples a caravan of whom froze here: `first` until one has come in furs, then `again` (saved). */
+  private furs: Partial<Record<Civ, 'first' | 'again'>> = {};
   private readerRef!: TradeReader;
   // A completion rejected in 10 is retried in 11 after the old job is removed.
   // This flag is cleared in the same atomic tick, before any save can observe it.
@@ -184,6 +186,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     });
     ctx.register.announcement('CaravanHeld', { severity: 'alert', stringKey: 'announce.caravan_held' });
     ctx.register.announcement('CaravanTurnedBack', { severity: 'alert', stringKey: 'announce.caravan_turned_back' });
+    ctx.register.announcement('CaravanArrived', { severity: 'alert', stringKey: 'announce.caravan_arrived_furs', oneOf: { field: 'furs', values: [true] } });
     ctx.register.announcement('CaravanArrived', { severity: 'alert', stringKey: 'announce.caravan_arrived' });
     ctx.register.announcement('CaravanWaiting', { severity: 'alert', stringKey: 'announce.caravan_unreachable', oneOf: { field: 'reason', values: ['unreachable'] } });
     ctx.register.announcement('CaravanWaiting', { severity: 'alert', stringKey: 'announce.caravan_depot_lost', oneOf: { field: 'reason', values: ['depot_lost'] } });
@@ -924,7 +927,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     const cask = oil === 'carried' ? blastingOilGood(ctx.registry) : null;
     if (cask !== null) goods.push(cask);
     const edge = this.spec?.civEdges[civ] ?? 'n';
-    this.active = spawnCaravan(ctx, civ, edge, this.spec?.peril ?? 0, this.spec?.traits.includes('twilight_pass') ?? false, rep, goods, this.rng);
+    this.active = spawnCaravan(ctx, civ, edge, this.spec?.peril ?? 0, this.spec?.traits.includes('twilight_pass') ?? false, rep, goods, this.rng, this.furs[civ]);
+    if (this.furs[civ] !== undefined) this.furs[civ] = 'again';
     if (misread !== null && this.active) this.active.misread = misread;
     if (oil === 'lost' && this.active) ctx.emit({ type: 'CaravanOilLost', civ, partyId: this.active.partyId });
     this.bringOldWork(ctx, civ, rep);
@@ -1110,6 +1114,17 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     return ctx.world.entities.get(id, C.Body)?.conscious === false;
   }
 
+  /** Whether it is the cold that has laid a member low: more than half of its pain is frostbite's (17 § Wound creation, Heat and cold). */
+  private frozen(ctx: TickContext, id: EntityId): boolean {
+    let frost = 0;
+    let all = 0;
+    for (const part of ctx.world.entities.get(id, C.Body)?.parts ?? []) for (const w of part.wounds) {
+      all += w.pain;
+      if (w.type === 'frost') frost += w.pain;
+    }
+    return frost * 2 > all;
+  }
+
   /** The caravan's living members on the map. */
   private present(ctx: TickContext, a: ActiveCaravan): EntityId[] {
     return [...a.merchants, ...a.guards, ...a.animals].filter((id) => ctx.world.entities.alive(id) && !a.dead.includes(id) && ctx.world.entities.has(id, C.Position));
@@ -1138,6 +1153,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     const days = (ctx.tick - a.downSince) / TICKS_PER_DAY;
     if (all) {
       if (days < CARAVAN_GIVE_UP_DAYS) return false;
+      if (here.filter((id) => this.frozen(ctx, id)).length * 2 > here.length) this.furs[a.civ] ??= 'first';
       if (a.state === 'atDepot') this.missed(ctx, a);
       this.depart(ctx, 'given_up');
       return true;
@@ -1430,6 +1446,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       requests: structuredClone(this.requestsState), lastBrought: structuredClone(this.lastBroughtState), rng: this.rng.state(),
       session: this.sessionState && structuredClone(this.sessionState), reputationLog: structuredClone(this.reputationEntries),
       ...(this.recentTrades.length > 0 ? { recentTrades: structuredClone(this.recentTrades) } : {}),
+      ...(Object.keys(this.furs).length > 0 ? { furs: { ...this.furs } } : {}),
       ...(Object.keys(this.heldArtifact).length > 0 ? { heldArtifact: structuredClone(this.heldArtifact) } : {}),
     };
   }
@@ -1447,6 +1464,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     this.reputationEntries = structuredClone(state.reputationLog ?? []);
     this.recentTrades = structuredClone(state.recentTrades ?? []);
     this.heldArtifact = structuredClone(state.heldArtifact ?? {});
+    this.furs = { ...state.furs };
     this.rng.setState(state.rng);
   }
 }

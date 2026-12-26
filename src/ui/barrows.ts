@@ -25,7 +25,7 @@ function terrainOf(readers: ReaderSet): TerrainReader | null {
   return readers.has('03') ? readers.of<TerrainReader>('03') : null;
 }
 
-function standingOf(readers: ReaderSet): number {
+export function standingOf(readers: ReaderSet): number {
   return readers.has('20') ? readers.of<TradeReader>('20').reputation('hillfolk') : 0;
 }
 

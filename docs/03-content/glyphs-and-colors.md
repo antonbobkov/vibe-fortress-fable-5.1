@@ -359,7 +359,14 @@ depot        wagon        alchemist    runeforge    kiln         smokehouse
 ▄ ═ ▄        ○ ═ ○        ¡ ╥ ¡        Ξ ¡ Ξ        ▄ ▲ ▄        ≡ ≡ ≡
 ═ ┼ ═        ═ ▄ ═        ╥ ┼ ╥        ♦ ┼ ♦        █ ┼ █        ≡ ┼ ≡
 ▄ ═ ▄        ○ ═ ○        ¡ ╥ ¡        Ξ ¡ Ξ        ▀ ☼ ▀        ▀ % ▀
+
+pyre
+• • •
+• ░ •
+• • •
 ```
+
+A pyre's corners are always its stones; its other five tiles show what is on it: nothing (the pattern), laid (`≡` in `brown` round a `%` in `corpse_red`), on fire (`▲` in `hearth_orange`, its middle in `yellow`, on the hearth's pulsing `bg`, which its stones have too), or burnt out (`░` in `gray` round a `%` in `bone_white`).
 
 The center `┼` is the work tile; the south-center tile is the output tile. Impassable corner tiles (smelter, forge, furnace, runeforge and magma variants) are the `▒`, `Ξ` glyphs. Magma variants draw the pattern in `magma_2` instead of the material color.
 

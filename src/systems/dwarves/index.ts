@@ -29,9 +29,10 @@ import type { ItemsReader } from '@systems/items';
 import { borneArtEffects } from '@systems/items/item-effects';
 import type { BuildingsReader } from '@systems/buildings';
 import { CRITICAL, NEED_NAMES, advanceNeeds, crossed, firstCritical, pastHoldMark, raiseNeed, type NeedName } from './needs';
-import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, EMBERS_PACE_PERCENT, GIVE_UP_TICKS, GRUDGE_DAYS, MIST_JOY, WARM_SPRING_JOY, SLEEP_NEED_MIN, STARVE_DAYS, TALK_FADE_DAYS, THREAT_RADIUS, TIPSY_SLOW_PERCENT, WISH_DAY, WISH_REMIND_DAYS } from './constants';
+import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, EMBERS_PACE_PERCENT, GIVE_UP_TICKS, GRUDGE_DAYS, MIST_JOY, WARM_SPRING_JOY, SLEEP_NEED_MIN, STARVE_DAYS, TALK_FADE_DAYS, THREAT_RADIUS, TIPSY_SLOW_PERCENT, WISH_AGAIN_TICKS, WISH_DAY, WISH_REMIND_DAYS } from './constants';
 import { fadeGrudges, fadeTies } from './ties';
 import { Activities, hallStand, wagonStand, drinkingWater } from './activities';
+import { watchPyre } from './pyre-watch';
 import { Mourning } from './mourning';
 import { bitingCold, wagonOutOfCold } from './shelter';
 import { wentAstray } from '@systems/combat/factions';
@@ -150,6 +151,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   whim: Whim | null = null;
   /** `10` § The Thane's whim: the season turned and its wish is drawn on `WISH_DAY` (saved; absent: none is due). */
   private whimDue: { id?: string; missed?: true } | null = null;
+  /** `10` § The Thane's whim: the wishes of the seasons before, oldest first: the row and the tick it was set (saved; those older than `WISH_AGAIN_TICKS` go at the next draw). */
+  private wished: [string, number][] = [];
 
   /** `10` § Inspiration. */
   readonly inspirations = new Inspirations();
@@ -290,6 +293,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   /** `10` § The Thane's whim: on `SeasonChanged`, the whim of the season ending is judged; the next is due on `WISH_DAY`, and a miss is told then. */
   private seasonTurned(ctx: TickContext): void {
     this.whimHour(ctx);
+    if (this.whim !== null) this.wished.push([this.whim.id, this.whim.setTick]);
     this.whimDue = this.whim === null ? {} : { id: this.whim.id, ...(this.whim.met === true ? {} : { missed: true as const }) };
     this.whim = null;
   }
@@ -309,8 +313,9 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     this.whimDue = null;
     if (missed) ctx.emit({ type: 'WhimJudged', thaneId: thane, whimId: previous, met: false });
     if (thane === 0) return;
+    this.wished = this.wished.filter(([, tick]) => ctx.tick - tick < WISH_AGAIN_TICKS);
     const when = { winter: seasonOf(ctx.tick) === WINTER, first: yearOf(ctx.tick) === 1 };
-    const possible = whimsToDraw(ctx.readers, ctx.registry, whimFacts(this.reader(), ctx.world.entities), thane, when, { id: previous, missed });
+    const possible = whimsToDraw(ctx.readers, ctx.registry, whimFacts(this.reader(), ctx.world.entities), thane, when, { id: previous, missed }, new Set(this.wished.map((w) => w[0])));
     if (possible.length === 0) return;
     const row = possible[ctx.world.rngFor(WHIMS_STREAM).int(0, possible.length - 1)] as (typeof possible)[number];
     const target = row.kind === 'tier' ? whimProgress(ctx.readers, ctx.registry, row, thane).count : undefined;
@@ -605,6 +610,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       },
       activities: this.activities,
       visitGrave: (tick, id, b, safeTarget) => this.lingerers.visit(tick, id, b, safeTarget, this.activities) || this.mourning.visit(tick, id, b, safeTarget),
+      watchPyre: (tick, id, b, safeTarget) => watchPyre(tick, id, b, safeTarget, this.activities),
       sitWithLingerer: (tick, id, b, safeTarget) => this.lingerers.callFor(tick, id) !== undefined && !hasHostileInSight(tick, id) && this.lingerers.visit(tick, id, b, safeTarget, this.activities),
       dayOff: (id) => ctx.readers.has('15') && ctx.readers.of<{ dayOff(id: EntityId): boolean }>('15').dayOff(id),
       takeInterrupt: (id) => this.takeInterrupt(id),
@@ -1109,6 +1115,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       ...(this.craterEntered ? { craterEntered: true } : {}),
       ...(this.whim !== null ? { whim: { ...this.whim } } : {}),
       ...(this.whimDue !== null ? { whimDue: { ...this.whimDue } } : {}),
+      ...(this.wished.length > 0 ? { wished: this.wished.map((w) => [...w] as [string, number]) } : {}),
       ...this.mourning.serialize(),
       ...this.inspirations.serialize(),
       ...this.midwinter.serialize(),
@@ -1163,6 +1170,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     this.embers.restore(state.embers);
     this.whim = state.whim === undefined ? null : { ...state.whim };
     this.whimDue = state.whimDue === undefined ? null : { ...state.whimDue };
+    this.wished = (state.wished ?? []).map((w) => [...w] as [string, number]);
     this.mourning.restore(state.wake ?? [], state.visited ?? [], state.reading);
     this.lingerers.restore(state.unlaid ?? []);
     this.lingerers.quietSince = state.lingerQuiet ?? 0;

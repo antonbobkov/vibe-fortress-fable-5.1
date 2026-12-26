@@ -3231,6 +3231,21 @@
     "announce": false
   },
   {
+    "id": "watched_pyre",
+    "name": "watched pyre",
+    "text": "Watched the pyre burn. It was warm, and smelled better than it should have.",
+    "value": 3,
+    "hours": 48,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "PyreWatched",
+      "target": "the dwarf"
+    },
+    "announce": false
+  },
+  {
     "id": "well_rested",
     "name": "well rested",
     "text": "Feel well rested.",

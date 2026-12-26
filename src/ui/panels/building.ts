@@ -581,6 +581,7 @@ export class BuildingPanel {
     });
     const stand = reader.standCandles(this.id);
     if (tags.includes('rack')) out.push(...this.rackLines(ctx));
+    else if (tags.includes('pyre')) out.push(...this.pyreLines(ctx));
     else if (stand !== undefined) out.push(...this.standLines(ctx, stand, wants.flatMap((w) => w.match.split('|'))));
     else if (tags.includes('sleep')) {
       if (wants.length > 0) {
@@ -594,6 +595,24 @@ export class BuildingPanel {
       if (missing.length > 0) out.push({ id: 'wants', text: s.get('ui.building.wants', { items: missing.join(', ') }), tone: 'dim', ...wantIcon });
     }
     if (held.length > 0) out.push({ id: 'take_out', text: key('h', s.get('ui.building.take_out')), key: 'h', run: () => void this.takeOut(ctx), help: s.get('ui.building.take_out_help') });
+    return out;
+  }
+
+  /** 24 § Building panel: a pyre says what lies on it, the wood it has and needs, when it is lit, and what beside it will catch. */
+  private pyreLines(ctx: PanelContext): BuildingLine[] {
+    const pyre = buildings(ctx)?.pyre(this.id);
+    if (pyre === undefined) return [];
+    const s = ctx.strings;
+    const out: BuildingLine[] = [];
+    if (pyre.look === 'burning') return [{ id: 'pyre', text: s.get('ui.building.pyre_burning', { n: pyre.bodies }), tone: 'value' }];
+    if (pyre.look === 'burnt') out.push({ id: 'pyre', text: s.get('ui.building.pyre_burnt', { n: pyre.bodies }), tone: 'value' });
+    if (pyre.look !== 'laid') out.push({ id: 'pyre:empty', text: s.get('ui.building.pyre_empty'), tone: 'dim' });
+    else {
+      out.push({ id: 'pyre', text: s.get('ui.building.pyre_bodies', { n: pyre.bodies, room: pyre.room }), tone: 'value' });
+      out.push({ id: 'pyre:wood', text: s.get('ui.building.pyre_fuel', { n: pyre.fuel, need: pyre.fuelNeeded }), tone: 'value' });
+      out.push({ id: 'pyre:when', text: s.get(pyre.fuel < pyre.fuelNeeded ? 'ui.building.pyre_needs' : pyre.wet ? 'ui.building.pyre_wet' : pyre.match ? 'ui.building.pyre_ready' : 'ui.building.pyre_match'), tone: 'dim' });
+    }
+    if (pyre.catches) out.push({ id: 'pyre:catches', text: s.get('ui.building.pyre_catches'), tone: 'alert' });
     return out;
   }
 

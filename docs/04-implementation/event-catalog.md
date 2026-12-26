@@ -22,10 +22,12 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `VeinFound` | `material, tile, finderId` | 03 (first mined tile of a new face-connected mineral vein key; for deepsilver, its first discovered tile, `finderId` 0) | ui (the line, `hint_deep`, and the Deep gauge's unlock, 18 § Player-facing behavior) |
 | `MineralMined` | `tile, material, minerId` | 03 (an ore, gem or bone tile dug) | 13 (item spawn is done by 03 via spawn API; 13 counts) |
 | `FossilFound` | `dwarfId, tile` | 03 (the first tile of class `bone` dug in a fortress, once) | 15, ui |
+| `WaterStruck` | `dwarfId, tile` | 03 (a tile dug under a roof lets deep water in) | ui |
 | `DeepsilverMined` | `tile, minerId` | 03 | 18, ui |
 | `CavernBreached` | `cavern, tile, open` | 03 | 08, 18, 24 (milestone), ui |
 | `CavernOpened` | `cavern, tile` | 03 | ui |
-| `CavernWord` | `cavern, dwarfId, tile` | 03 (§ Discovery: the first dwarf on a breached cavern's own floor, once a cavern) | ui |
+| `CavernWord` | `cavern, dwarfId, tile, vein` | 03 (§ Discovery: the first dwarf on a breached cavern's own floor, once a cavern; `vein`, of the third alone and where there is one: a tile of the nearest deepsilver nobody has seen) | ui |
+| `DeepsilverWord` | `dwarfId, vein` | 03 (§ Discovery, the pale metal: a hall whose third cavern had its word before; once) | ui |
 | `GroveLit` | `tile, trees, late` | 03 (§ The lanternwood grove: made; `late` in a save older than groves) | ui |
 | `GroveSeen` | `dwarfId, tile, first` | 03 (a dwarf by the grove) | 15, 24, ui |
 | `GroveDark` | `tile, how, seen` | 03 (its last tree is gone, `how`: `felled` or `blast`; `seen` the dwarves who had stood by it) | 15, 24, ui |
@@ -148,7 +150,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `InspirationReady` | `inspirationId, dwarfId, name, itemType, material, benchId, bench` | 10 (the job of the work is made; `bench` its workshop type) | ui |
 | `InspirationLapsed` | `inspirationId, dwarfId, name, itemType, material, why` | 10 (`why`: unanswered, unmade, maker_gone) | 15, ui |
 | `ArtifactMade` | `itemId, name, makerId, quality, inspirationId, recipeId` | 10 (the last tick of an inspired work, after `ArtifactGained`) | 10 (a wish), 15, 24 (milestone, legend), ui |
-| `ArtifactHums` | `itemId, dwarfId, name` | 18 (an artifact that hums while a foe hides, once a day) | 13 (`art.humDay`), ui |
+| `ArtifactHums` | `itemId, dwarfId, name` | 18 (an artifact that hums of a foe that hides, once for each foe) | 13 (`art.humDay`), ui |
 | `ArtifactStood` | `itemId, dwarfId, name` | 17 (a last stand: it keeps its wearer up, once a day) | 13 (`art.stoodDay`), ui |
 | `ItemRotStage` / `ItemRotted` | `id, stage` / `id` | 13 | ui (none) |
 | `PowderSpoiled` | `tile, itemType, count` | 13 (water or rain spoiled blasting powder or a keg to wet powder), 19 (water spoiled a blast trap's keg) | ui |
@@ -253,6 +255,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `EngineTaken` | `partyId, id, tile, logs` | 18 (a catapult whose crew is gone, or whose party leaves, taken by the fortress) | ui |
 | `RaidShutOut` | `partyId, tile, nothing, why[]` | 18 (a raid or siege that finds no way in, once its look is over) | ui |
 | `PartyFreezing` | `partyId, tile, snow` | 18 (a waiting party most of which stands in a cold that wounds, once) | ui |
+| `LeftToFrost` | `count, tile, thieves, snow` | 18 (those a party left behind senseless die of the frost) | ui |
 | `OutdoorWrecked` | `partyId, id, tile, tiles[], how, what, buildingId, buildingType, number, zoneId` | 18 (raiders set a thing outside alight, broke it, trod it down, or it has burnt down; a great beast set it alight) | 07 (trampled crops), 14 (a building broken or burned), ui |
 | `YardLost` | `partyId, buildings[], crops, goods, animals, fences` | 18 (what a party wrecked outside, once it has gone and its fires are out) | ui |
 | `RestlessRose` | `count[, tile, rising]` | 18 | ui (`tile`, where the first stood up; `rising`, the risings row's id; absent for `restless_dead`) |
@@ -323,7 +326,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `RisenReleased` | `casterId, count, reason` | 25 (`reason`: `caller_died`, `caller_caged` or `caller_left`) | ui |
 | `SentryCalled` | `id, species, cause, tile[, targetId][, who, civ]` | 08 (§ Habits, signal; `cause`: `hidden`, `dangerous` or `stranger`; `who`: `caravan` or `migrants`) | 18 (`hidden`: `targetId` is spotted), 15 (`stranger`), ui |
 | `HeraldGathered` | `species, edge` | 08 (§ Habits, signal: a war party due) | ui |
-| `HabitActed` | `id, species, habit, act, count, tile, told[, itemType, material][, of, name][, bodyId][, smell][, nest]` | 08 (`nest`: the tree a thing is taken to, where the line's place is; § Habits, forage and works_terrain; `bodyId`: the water a fish came out of; `smell`: what drew it; `told`: the note's `act`, `alert` for a dwarf's body carried off, `eaten` for one eaten, or `none`; a hunter that eats its kill, a dwarf, emits it with `habit` `hunt`; `of`: a body's species, `name` a dwarf's) | 04 (`act` `dam`: `tile` is the dam's floor, and the water on the bed under it is gone), 09 (`bodyId`: one fish less), ui |
+| `HabitActed` | `id, species, habit, act, count, tile, told[, itemType, material][, of, name][, bodyId][, smell][, nest][, dwarfId]` | 08 (`nest`: the tree a thing is taken to, where the line's place is; § Habits, forage and works_terrain; `bodyId`: the water a fish came out of; `smell`: what drew it; `told`: the note's `act`, `alert` for a dwarf's body carried off, `eaten` for one eaten, `danger` with `act` `near` and the `dwarfId` when it comes close to a dwarf outdoors, or `none`; a hunter that eats its kill, a dwarf, emits it with `habit` `hunt`; `of`: a body's species, `name` a dwarf's) | 04 (`act` `dam`: `tile` is the dam's floor, and the water on the bed under it is gone), 09 (`bodyId`: one fish less), ui |
 | `HerdMoved` | `species, how, from, to, count, tile, told` | 08 (§ Habits, herd_response: `how` is `run`, `from` one side of the map `to` another, or `ring`; `told`: `how`, or `none`) | ui |
 | `HerdPassage` | `species, from, to, when, count` | 08 (§ Habits, passage; `when`: `due` the day before, `begun` as the herd comes) | ui |
 | `VerminSeen` | `species, count, loose` | 08 (§ Vermin: the first of a season) | ui |
@@ -331,6 +334,10 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BestiaryEntry` | `species, what[, whole]` | 08 (§ Bestiary; `what`: `seen`, `killed`, `caged`, `tamed` or `given`; `whole`: every surface species of the region is now known) | 24 (Legend) |
 | `HartSeen` | `dwarfId, tile, first` | 08 (§ The pale hart: a dwarf's first sight of it; `first`: the hall's) | 15, 24, ui |
 | `HartDied` | `tile, seen` | 08 (§ The pale hart; `seen` the dwarves who had seen it; not emitted when nobody has) | 15, ui |
+| `PyreLit` | `id, tile, bodies, foes, great, byId` | 14 (§ The pyre; `bodies` laid on it, `foes` of them of hostile peoples and creatures; `great`: `PYRE_GREAT` or more; `byId`: who set its match) | ui |
+| `PyreBurnt` | `id, tile, bodies, ash` | 14 (§ The pyre; `ash`: the bone ash left at `tile`) | ui |
+| `PyreWatched` | `id, buildingId, tile` | 10 (§ Social, comfort, joy, At the pyre) | 14, 15 |
+| `PyreFeared` | `partyId, kind` | 18 (§ Morale; a goblin party that has seen a great pyre arrives; `kind`: its purpose) | ui |
 | `PlaceLearned` | `place, kind, known, from[, civ][, said]` | 27 (`said`: the good the hall lacks that it was told for, an id of `RARE_GOODS`; `place`: its key, `<kind>:<region>`; `known`: `rumoured`, `known` or `scouted`; `from`: `traders`, with their `civ`, or `scouts`; § What the hall knows) | ui |
 | `SortieMustering` | `sortieId, place, way, members, hands, beasts` | 27 (a raid of the hall's is ordered; `way`: `storm`, `sneak` or `scout`; § The muster) | ui |
 | `SortieCancelled` | `sortieId, place, why, missing` | 27 (`why`: `player`, `too_few`, `threat`, `short_supplies`, `no_way` or `no_way_in`; `missing`: with `too_few`, for whom the others waited in vain) | ui |

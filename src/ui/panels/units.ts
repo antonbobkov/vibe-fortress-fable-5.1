@@ -157,9 +157,10 @@ function whimHallText(ctx: PanelContext, text: string): string {
   if (hall === 0 || b.zone(hall)?.type !== 'hearth_hall') return ctx.strings.get('ui.units.whim_hall_none', { text });
   const score = b.roomScore(hall);
   const diagnostics = b.roomDiagnostics(hall);
-  if (score === undefined || diagnostics === undefined) return text;
+  const growth = b.roomGrowth(hall);
+  if (score === undefined || diagnostics === undefined || growth === undefined) return text;
   const lines = diagnostics.missing.length === 0
-    ? roomRaiseLines(ctx, score, diagnostics, b.zone(hall)?.tiles.length ?? 0).map((line) => line.text)
+    ? roomRaiseLines(ctx, score, diagnostics, growth, true).map((line) => line.text)
     : diagnostics.missing.map((missing) => ctx.strings.get(`ui.zone.needs.${missing}`));
   if (lines.length === 0) return text;
   return ctx.strings.get('ui.units.whim_hall', { text, hall: zoneName({ readers: ctx.readers, strings: ctx.strings }, hall), raise: lines.join('; ') });
@@ -236,9 +237,9 @@ export function isIdle(ctx: PanelContext, id: EntityId): boolean {
 }
 
 /** The need errands whose activity is the need's own name, read as verbs (10 § Player-facing behavior). */
-const NEED_ACTIVITIES = new Set(['hunger', 'thirst', 'sleep', 'social', 'comfort', 'joy', 'wake', 'grave', 'feast', 'names', 'embers', 'embers_walk']);
+const NEED_ACTIVITIES = new Set(['hunger', 'thirst', 'sleep', 'social', 'comfort', 'joy', 'wake', 'grave', 'pyre', 'feast', 'names', 'embers', 'embers_walk']);
 /** The picture of a mourner's errand (10 § Mourning): company's at a wake and at a feast, rest's by a grave. */
-const MOURNING_ICON: Readonly<Record<string, string>> = { wake: 'social', grave: 'comfort', feast: 'social', names: 'social', embers: 'joy', embers_walk: 'joy' };
+const MOURNING_ICON: Readonly<Record<string, string>> = { wake: 'social', grave: 'comfort', pyre: 'joy', feast: 'social', names: 'social', embers: 'joy', embers_walk: 'joy' };
 /** Rest's errand, by the activity 10 gives it. */
 const SLEEP_ACTIVITY = 'sleep';
 

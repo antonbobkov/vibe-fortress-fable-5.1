@@ -76,19 +76,14 @@ describe('T-1429 lists in the order of their words', () => {
     expect(groups.some((row) => 'recipe' in row)).toBe(true);
   });
 
-  it('Orders\' material filter: the classes, then each class\'s materials A to Z', async () => {
+  it('Orders\' material filter: what is in the store A to Z, then the rest A to Z (T-1743)', async () => {
     const g = await halls();
     const recipe = g.registry.table<RecipeRow & { id: string }>('recipes').byId('make_bed') as RecipeRow;
-    const options = g.fortress.orders.materialOptions(g.fortress.ctx, recipe);
-    const materials = g.registry.table<{ id: string; class: string }>('materials');
-    const byClass = new Map<string, string[]>();
-    for (const o of options) {
-      if (!materials.has(o.id)) continue;
-      const c = materials.byId(o.id)?.class as string;
-      byClass.set(c, [...(byClass.get(c) ?? []), o.name]);
-    }
-    expect(byClass.size).toBeGreaterThan(0);
-    for (const [c, names] of byClass) expect(names, c).toEqual(sorted(names));
+    const options = g.fortress.orders.materialOptions(g.fortress.ctx, recipe).slice(1);
+    const have = options.filter((o) => (o.have ?? 0) > 0).map((o) => o.name);
+    const none = options.filter((o) => (o.have ?? 0) === 0).map((o) => o.name);
+    expect(none.length).toBeGreaterThan(0);
+    expect(options.map((o) => o.name)).toEqual([...sorted(have), ...sorted(none)]);
   });
 
   it('the world map: the filter\'s biomes and the legend\'s, A to Z by name', () => {

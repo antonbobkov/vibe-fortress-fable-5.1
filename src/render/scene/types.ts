@@ -124,8 +124,8 @@ export type SceneBuildingRole = 'pattern' | 'door' | 'lever' | 'plate' | 'bridge
 
 export type SceneBuildingStage = 'planned' | 'constructing' | 'built' | 'wreck';
 
-/** Door or floodgate open or closed, bridge raised or lowered, lever on or off, trap armed, sprung or jammed; a coffin holding its dead or a memorial slab bearing a name occupied. */
-export type SceneBuildingState = 'open' | 'closed' | 'raised' | 'lowered' | 'on' | 'off' | 'armed' | 'sprung' | 'jammed' | 'occupied';
+/** Door or floodgate open or closed, bridge raised or lowered, lever on or off, trap armed, sprung or jammed; a coffin holding its dead or a memorial slab bearing a name occupied; a pyre laid, burning or burnt out. */
+export type SceneBuildingState = 'open' | 'closed' | 'raised' | 'lowered' | 'on' | 'off' | 'armed' | 'sprung' | 'jammed' | 'occupied' | 'laid' | 'burning' | 'burnt';
 
 export interface SceneBuilding {
   readonly entity: EntityId;

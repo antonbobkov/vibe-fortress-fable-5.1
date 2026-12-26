@@ -14,6 +14,7 @@
  */
 
 import { C, ItemFlag, type Wild } from '@core/components';
+import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import type { TickContext } from '@core/system';
@@ -21,9 +22,10 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ForagingReader } from '@systems/foraging';
 import { FISH_ITEM, FISH_MATERIAL } from '@systems/foraging/constants';
+import type { CombatReader } from '@systems/combat';
 import type { ItemsReader } from '@systems/items';
-import { edgeTile, isEdgeTile, isRestTime, movementClassOf, tileOf, type BrainHost } from './brain';
-import { FORAGE_LOOK_TICKS, FORAGE_MAX_TICKS, FORAGE_TRIES, NEST_RADIUS, SCATTER_TRIES, SMELL_EAT_RADIUS } from './constants';
+import { edgeTile, isDwarf, isEdgeTile, isRestTime, movementClassOf, packOf, tileOf, type BrainHost } from './brain';
+import { BEAST_ALERT_TICKS, BEAST_ALERTS_SEASON, BEAST_NEAR_RADIUS, BEAST_NOTE_DAYS, FORAGE_LOOK_TICKS, FORAGE_MAX_TICKS, FORAGE_TRIES, NEST_RADIUS, SCATTER_TRIES, SMELL_EAT_RADIUS } from './constants';
 import type { ForageTarget, Habit } from './habits';
 
 interface ItemRowLike { readonly id: string; readonly category: string; readonly weight: string }
@@ -44,6 +46,11 @@ export interface ForageDeps {
 
 /** What a forager may set out for: an item, or a building for `metal_door`. */
 interface Candidate { readonly id: EntityId; readonly tile: TileIndex }
+
+/** The season a tick is in, counted from the first. */
+function seasonNumber(tick: number): number {
+  return Math.floor(tick / (DAYS_PER_SEASON * TICKS_PER_DAY));
+}
 
 export class Foraging {
   private readonly deps: ForageDeps;
@@ -276,17 +283,69 @@ export class Foraging {
     w.state = 'forage';
     w.stateUntil = ctx.tick + FORAGE_MAX_TICKS;
     w.forage = { target: found.kind, id: found.id, to: found.tile };
-    if (found.kind === 'smell') this.tellSmell(host, ctx, id, habit, species, found.id, found.tile);
+    if (found.kind === 'smell') this.tellSmell(host, ctx, id, w, habit, species, found.id, found.tile);
     host.movement?.stopWalking(id);
     this.walk(host, ctx, id, found.tile);
     return true;
   }
 
-  /** What it smells, told as it sets out: the player has the walk to put it away. */
-  private tellSmell(host: BrainHost, ctx: TickContext, id: EntityId, habit: Habit, species: number, source: EntityId, tile: TileIndex): void {
+  /** What it smells, told as it sets out: the player has the walk to put it away. An alert the first time, for each beast; then a note now and again. */
+  private tellSmell(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild, habit: Habit, species: number, source: EntityId, tile: TileIndex): void {
     const corpse = host.entities.get(source, C.Corpse);
     const smell = this.buildings(host)?.get(source) !== undefined ? this.buildings(host)?.byType('smokehouse').includes(source) === true ? 'smokehouse' : 'butcher' : corpse === undefined ? 'refuse' : 'body';
-    ctx.emit({ type: 'HabitActed', id, species: host.facts.idOf(species), habit: habit.id, act: 'smell', count: 1, tile, smell, told: this.deps.firstToday(species, ctx.tick) ? 'smell' : 'none' });
+    const first = w.warned === undefined;
+    const told = first ? 'smell' : this.noteDue(w, ctx.tick) ? 'smell_again' : 'none';
+    if (told !== 'none') this.spoken(host, id, w, ctx.tick, first);
+    ctx.emit({ type: 'HabitActed', id, species: host.facts.idOf(species), habit: habit.id, act: 'smell', count: 1, tile, smell, told });
+  }
+
+  /** § What is said of a beast: whether a note of it is due, once it has had its alert. */
+  private noteDue(w: Wild, tick: number): boolean {
+    return w.warned === undefined || tick >= w.warned.at + BEAST_NOTE_DAYS * TICKS_PER_DAY;
+  }
+
+  /** The alerts it has had this season; the line of its coming is one. */
+  private alertsOf(w: Wild, tick: number): number {
+    const season = seasonNumber(tick);
+    return w.warned?.season === season ? w.warned.alerts : seasonNumber(w.arrivedTick) === season ? 1 : 0;
+  }
+
+  /** The log has spoken of the beast, and so of the whole pack it came with. */
+  private spoken(host: BrainHost, id: EntityId, w: Wild, tick: number, alert: boolean, danger = w.warned?.danger): void {
+    w.warned = { at: tick, season: seasonNumber(tick), alerts: this.alertsOf(w, tick) + (alert ? 1 : 0), ...(danger === undefined ? {} : { danger }) };
+    for (const mate of packOf(host, id)) {
+      const other = host.entities.get(mate, C.Wild);
+      if (other !== undefined) host.entities.add(mate, C.Wild, { ...other, warned: { ...w.warned } });
+    }
+  }
+
+  /**
+   * § What is said of a beast: a dwarf outdoors, and not a soldier on duty, whom a dangerous forager sees
+   * within `BEAST_NEAR_RADIUS` is named in an alert, before the first blow: at most one in `BEAST_ALERT_TICKS`
+   * and `BEAST_ALERTS_SEASON` a season.
+   */
+  watch(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): void {
+    if (!['idle', 'wander', 'forage', 'hunt', 'eat'].includes(w.state) || w.nerveLost !== undefined) return;
+    if (w.warned?.danger !== undefined && ctx.tick < w.warned.danger + BEAST_ALERT_TICKS) return;
+    const species = host.entities.get(id, C.Creature)?.species ?? 0;
+    const habit = host.facts.habitOf(species);
+    if (habit === undefined || !habit.hooks.includes('forage') || !host.facts.huntsDwarves(species) || this.alertsOf(w, ctx.tick) >= BEAST_ALERTS_SEASON) return;
+    const at = tileOf(host, id);
+    if (at < 0) return;
+    const soldiers = host.readers.has('16') ? host.readers.of<CombatReader>('16') : null;
+    const far = (t: TileIndex): number => Math.max(Math.abs(host.map.xOf(t) - host.map.xOf(at)), Math.abs(host.map.yOf(t) - host.map.yOf(at)));
+    let near: EntityId = 0;
+    let best = Number.MAX_SAFE_INTEGER;
+    for (const other of host.readers.spatial.onLevel(at, BEAST_NEAR_RADIUS, 'creature')) {
+      if (!isDwarf(host, other) || soldiers?.onDuty(other) === true) continue;
+      const to = tileOf(host, other);
+      if (to < 0 || !host.map.hasFlag(to, TileFlag.Outdoor) || far(to) >= best || !host.readers.pathing.lineOfSight(at, to)) continue;
+      near = other;
+      best = far(to);
+    }
+    if (near === 0) return;
+    this.spoken(host, id, w, ctx.tick, true, ctx.tick);
+    ctx.emit({ type: 'HabitActed', id, species: host.facts.idOf(species), habit: habit.id, act: 'near', count: best, tile: at, dwarfId: near, told: 'danger' });
   }
 
   private walk(host: BrainHost, ctx: TickContext, id: EntityId, to: TileIndex): 'pending' | 'moving' | 'arrived' | 'unreachable' {
@@ -391,8 +450,11 @@ export class Foraging {
       const what = meal === undefined ? undefined : host.entities.get(meal, C.Item);
       if (meal === undefined || what === undefined) return done();
       const dead = host.entities.get(meal, C.Corpse);
+      const ours = dead !== undefined && dead.dwarfName !== null;
+      const note = ours || this.noteDue(w, ctx.tick);
+      if (note) this.spoken(host, id, w, ctx.tick, false);
       ctx.emit({ type: 'HabitActed', ...said, itemType: this.deps.registry.table('items').idOf(what.type), material: this.deps.registry.table('materials').idOf(what.material),
-        ...(dead === undefined ? {} : { of: host.facts.idOf(dead.species), ...(dead.dwarfName === null ? {} : { name: dead.dwarfName }) }), told: dead === undefined || dead.dwarfName === null ? 'eat' : 'eaten' });
+        ...(dead === undefined ? {} : { of: host.facts.idOf(dead.species), ...(dead.dwarfName === null ? {} : { name: dead.dwarfName }) }), told: ours ? 'eaten' : note ? 'eat' : 'none' });
       api?.consume(meal, 1);
       w.hungry = false;
       return done();

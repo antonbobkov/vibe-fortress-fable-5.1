@@ -49,6 +49,8 @@ export interface ActivityPlan {
   feast?: true;
   /** 10 § Mourning: a visit to this dead dwarf's coffin or slab. Absent on every other plan. */
   visit?: EntityId;
+  /** 10 § Social, comfort, joy, At the pyre: the pyre it stands by. Absent on every other plan. */
+  fire?: EntityId;
   /**
    * 10 § Eating and drinking, § Sleeping: the tiles walked on the errand's way, before its `use`
    * phase, and the tile last counted from. Absent on a plan of an older save (counted from its next step).
@@ -83,6 +85,8 @@ export interface DwarvesStateV1 extends InspirationState {
   whim?: { id: string; setTick: number; target?: number; met?: true; made?: number };
   /** `10` § The Thane's whim: the season turned and its wish is still to be drawn (`WISH_DAY`): the last season's row, and whether it was missed. Absent: none is. */
   whimDue?: { id?: string; missed?: true };
+  /** `10` § The Thane's whim: the wishes of the last two years, oldest first: the row id and the tick it was set. Absent: none yet, and in older saves. */
+  wished?: [string, number][];
   /** `10` § The midwinter feast: this winter's, or the last. Absent: none was ever offered. */
   midwinter?: MidwinterState;
   /** `10` § The lingering: the dead not laid to rest and not lingering yet, oldest first. Absent: none; a save from before the lingering keeps none of its old dead. */

@@ -50,6 +50,7 @@ interface BuildingsLike {
   byTag(tag: string): EntityId[];
   get(id: EntityId): { readonly state: string; readonly origin: TileIndex; readonly footprint: readonly TileIndex[] } | undefined;
   glowing?(): readonly EntityId[];
+  pyresBurning?(): readonly EntityId[];
   standCandles?(id: EntityId): { readonly burning: string } | undefined;
   doorAt?(i: TileIndex): boolean;
   blocksSightAt?(i: TileIndex): boolean;
@@ -96,6 +97,8 @@ function lamps(readers: ReaderSet): Lamp[] {
       out.push({ id, source: { seeds: v.footprint.length > 0 ? v.footprint : [v.origin], strength: light.strength, reach: light.reach }, candle: tag === 'light' && b.standCandles?.(id) !== undefined });
     }
   }
+  // 14 § The pyre: one on fire (its `BuildingStateChanged` says when).
+  for (const id of b.pyresBurning?.() ?? []) out.push({ id, source: { seeds: b.get(id)?.footprint ?? [], ...ISO_FIRE_LIGHT.pyre }, candle: false });
   // 14 § Candle stands and lanterns: what is built of a wood that shines.
   for (const id of b.glowing?.() ?? []) {
     const v = b.get(id);

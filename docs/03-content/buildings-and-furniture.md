@@ -85,8 +85,11 @@ A pallet and a straw pallet are laid from their materials, not from an item: the
 | `candle_stand` | candle stand | 1×1 | floor | 1 `stone_block` or `bar` | construction | 40 | light | no | 2 | `ì` material | 5 `candle` |
 | `troll_boulders` | heap of boulders | 1×1 | placed by a dawn troll only | — | — | — | — | no | 0 | `•` material | — |
 | `troll_statue` | troll of stone | 1×1 | placed by a dawn troll only | — | — | — | — | no | 800 | `Ω` material | — |
+| `pyre` | pyre | 3×3 | an outdoor floor | 4 `raw_stone` or `stone_block` | construction | 100 | pyre | no | 2 | pattern `pyre` | 40 `corpse` or `skeleton` + 5 `log` or `peat_brick` or `dung_cake` |
 
 A heap of boulders is what a dawn troll sleeps under by day, and a troll of stone is one the sun has caught ([18](../02-systems/18-threats-monsters-and-raids.md) § Great beasts); nobody builds either, and nobody carries one. Taken apart, a heap gives 3 raw stones and the statue 3 and its `troll_heartstone`. The heap is not taken apart while the troll is under it (`under_it`).
+
+A pyre is a ring of stones for the bodies of foes and beasts, never of a dwarf, and the wood to burn them; it is lit at dusk and is used again and again ([14](../02-systems/14-buildings-and-rooms.md) § The pyre). Its `wants` are the most it holds: the wood is one unit to start the fire and one for every ten bodies.
 
 A candle stand is built of its block or bar (returned when it is taken apart) and is impassable. It wants 5 candles, counted in units (a stack of candles is brought whole), burns the first and lights its 3×3 while it holds one; the candles it holds add their value to its room as furniture does ([14](../02-systems/14-buildings-and-rooms.md) § Candle stands and lanterns). A lantern is placed from its item, links it, and lights its 3×3 forever.
 

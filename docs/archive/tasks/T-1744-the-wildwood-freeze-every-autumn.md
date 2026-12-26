@@ -1,6 +1,8 @@
 # T-1744 — The Wildwood caravan freezes in our yard every autumn
 
-**Source:** [play-test 51](../../reports/audits/2026-12-26-playtest-51.md), finding 7 · **Kind:** idea · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 51](../../../reports/audits/2026-12-26-playtest-51.md), finding 7 · **Kind:** idea · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -21,3 +23,9 @@ The first time it is one of the best lines there are. The third time one asks wh
 ## Done when
 
 The same thing does not happen a third time.
+
+## Decision
+
+- The first of the three. A people whose caravan the cold laid low comes in furs from then on, merchants, guards and beasts, and the cold does not wound them. The first time they say so: "The Wildwood are back, in furs this time." After that the ordinary line.
+- Each people learns it by itself, so the Hillfolk may still freeze once.
+- A save from before this rule does not know that they froze, so in such a hall it happens once more.

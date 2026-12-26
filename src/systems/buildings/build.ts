@@ -411,8 +411,8 @@ export class BuildingStore {
     const b = this.get(id);
     if (b === undefined || b.state !== 'built') return [];
     const row = this.row(b.type);
-    // A drying rack's wants are its setting's rows (14 § The drying rack): `racks.wants`, not a view.
-    if (row.wants?.some((w) => w.match === 'drying') === true) return [];
+    // A drying rack's wants are its setting's rows (14 § The drying rack): `racks.wants`, not a view; a pyre's are `pyres.wants`.
+    if (row.wants?.some((w) => w.match === 'drying') === true || row.tags.includes('pyre')) return [];
     const held = this.heldOf(b);
     const used = new Set<EntityId>();
     return (row.wants ?? []).map((want) => {
@@ -517,13 +517,16 @@ export class BuildingStore {
     return feather ? 'feather' : 'soft';
   }
 
+  /** Where a building that nobody can walk over lays down what it held (a pyre, 14 § The pyre); undefined: on its middle tile. */
+  landingBeside: ((b: Building) => TileIndex | undefined) | undefined;
+
   /** `ReleaseHeld { buildingId }`: every held item drops on the building's tile, unflagged. */
   releaseHeld(cmd: Command): CommandResult {
     const id = cmd['buildingId'];
     const b = typeof id === 'number' ? this.get(id) : undefined;
     if (b === undefined) return reject('not_found');
     if (b.state !== 'built' || this.heldOf(b).length === 0) return reject('precondition_failed');
-    const anchor = this.anchorOf(b);
+    const anchor = this.landingBeside?.(b) ?? this.anchorOf(b);
     for (const it of this.heldOf(b)) this.host.services.items?.uninstall?.(it, anchor);
     const next = { ...this.write(id as EntityId, { held: [] }) };
     // A drying rack's days go with its items (14 § The drying rack), and a stand's burning candle's.
@@ -1366,9 +1369,11 @@ export class BuildingStore {
       const remaining = this.host.itemsAt(tile).filter((id) => id !== keep &&
         (this.host.entities.get(id, C.Item)?.count ?? 0) > (consumed.get(id) ?? 0));
       if (remaining.length === 0) continue;
-      const destination = this.map.neighbors8(tile).filter((at) =>
+      const beside = (tiles: readonly TileIndex[]): TileIndex | undefined => tiles.flatMap((t) => this.map.neighbors8(t)).filter((at) =>
         !sealed.includes(at) && isSolidBottomed(this.map.kindAt(at)) && this.host.walkable(at))
         .sort((a, other) => a - other)[0];
+      // The middle of a wide building has no tile of its own beside it: what lies there goes beside the building.
+      const destination = beside([tile]) ?? beside(sealed);
       if (destination === undefined) return null;
       for (const id of remaining) moves.push([id, destination]);
     }
