@@ -1006,7 +1006,7 @@ The reputation log lists the civilization's changes newest first, as many as fit
 
 Under the request rows a dim line, at most three rows, says roughly what the chosen request costs (20 § Requests, `requestEstimate`): "anvil: about 270 ☼.", for a lot "bar: iron: about 90 ☼ for 5."; when that is more than the fortress can afford (`trade.affordable()`, its trade of the last year), it goes on "More than our 255 ☼ of trade this year: one lot comes." It is not drawn while the editor is open. A good that is on no list of theirs never comes, however long the request stands (powder kegs, from anyone): the line then says so in the bad colour, "powder keg: no Hillfolk caravan brings it.", under the chosen request, and in the editor under the good it would add (`everBrings`; a good that hangs on the site, the Hillfolk's honey and camels, is not said to be off the list).
 
-Under the civilization's header (and the caravan's line below) a dim line, at most four rows, says what raises its regard and what the next band opens (20 § Reputation effects): "Trade and gifts raise reputation; at 50: horses, fine meals, no more bandits."; with every band open it reads "They keep nothing back from us." (`ui.trade.regard.*`, `ui.trade.band.*`).
+Under the civilization's header (and the caravan's line below) a dim line, at most four rows, says what raises its regard and what the next band opens (20 § Reputation effects): "Trade and gifts raise reputation; at 50: horses, fine meals, no more bandits."; with every band open it reads "They keep nothing back from us." (`ui.trade.regard.*`, `ui.trade.band.*`). Under it, dim, what they pay more for than others do (`caravan-goods.md` § Preferences): "They pay well for cut gems, cloth, clothes and caged beasts. They dislike wood." (`ui.civ.pays.<civ>`).
 
 Under the civilization's header, while its caravan waits at the map's edge for a depot it can reach (20 § Movement step 2), a line says where and how long it waits: "Waiting at the north edge for a trade depot: leaves in 3 days." (`ui.civ.waiting`, wrapped as below). While it has lost its depot and found no other (step 4) the line is "Their depot is gone: waiting for another they can reach, leaves in 2 days." (`ui.civ.depotless`), and `[t] trade` says the like. Otherwise, while its caravan is here and a trade request waits, the depot's waiting line (§ Depot) says who the trade waits for and why, wrapped over at most `DEPOT_WARNING_ROWS` rows.
 
@@ -1126,6 +1126,29 @@ Nothing in Help is cut: a line that does not fit the panel wraps, with a hanging
 In graphics mode (`02-systems/24-ui-and-input.md` § Graphical interface › Menus and dialogs) the keys at the start of a `Keys` row are written as key caps, each in its brackets: a run of digits (`[1–9]`) or the arrows (`[←→↑↓]`) one cap, a chord a cap for each part joined by `+` (`[Ctrl]+[S]`, `[Shift]+[F1]`), any other key a cap of its own (`[d]`, `[+] [=]`); and every `[k]` key that a line of any tab names whole (a `Start` step's, a note's) is a key cap, as a hint's is. On `Legend` the rows and words are glyph mode's, and the map's pictures stand over the glyphs: a creature's, an item's or a building's row has its content row's picture over its glyph (the glyph on a plinth while the row has no art); a Terrain row has the terrain layer's picture over each of its glyphs (a wall's top, `tile:wall/<finish>`; a floor's, `tile:floor/…`; the ramp, the stairs up, down and both ways, the fortification and the boulder; grass in its greens; the flowers as their specks, in the row's colour, on the grass's picture; the web; a tree glyph its first species' `plant:` picture in summer, the sapling the first tree's sapling), tinted as the layer tints it (the row's colour, else the colour of the first stone of the materials table); a Fluids row the fluids layer's (the water's and the magma's surface in the band's ramp colour, ice's floor, the fire's flames). After Terrain comes a **Cut** section, in graphics mode only: the cut of stone (`tile:cut/section`), then one row per material class or id the cut hatches in a pattern of its own (soil, sand, clay, ore, gem, obsidian, ice, glass, ward stone, wood and metal, built), each tinted as the terrain layer tints a cut top (the cut's colour leaned toward the colour of that material, or of the first material of that class), then "undiscovered rock" with its block in `undiscovered`. Terrain ends, in graphics mode only, with "ground seen through open air, on a lower level" and the grass floor's picture: above the surface or over a shaft the map shows the levels below through the open air, at their own colours. Under Overlays each overlay's line has the overlay's icon, and the three blink lines the dig tint's diamond: "blinking" beside it the bare tile's diamond in `gray`, "pulsing brighter" beside it the tint brightened by `DESIGNATION_PULSE_FACTOR`, "steady" the tint alone. After them, in graphics mode only, come one row per designation tint naming the tools that lay it ("designated: Dig, Cut ice"), the zone tint, the building ghost where it fits (`ghost_ok`) and where it is blocked (`ghost_bad`), each as a diamond in its colour, the ring under a hostile creature in `hostile`, "a raider: a red ring round its hostile ring" with that ring and the `danger` ring beside it, and "the tag over a raider names it, and how many of its kind stand with it (×12)" with the hostiles' icon (`icon:status/hostiles`). Glyph mode's Legend has none of these rows. A picture of the map on the Legend (a terrain's, a fluid's, the cut's, a creature's, an item's, a building's) is two cells square and its row two lines tall at least, the row's later lines hanging under its words, and its row ends with a blank line under its words, so a row whose words wrap ("tree: maple, oak, willow, ironwood" at the sidebar's width) takes a line more than they do and never touches the next row's words; an interface icon (an overlay's, a diamond, a ring) keeps one cell.
 
 In glyph mode every panel that shows an `[x]` caption ends with one dim line, "S- is Shift", when its last row is free; graphics mode's caps draw the Shift sign for `S-` (24 § Graphical interface › Marks), so it has no such line.
+
+## Calendar
+
+```
+│ Spring, Year 1                 [x]  │
+│ Day 26, hour 8                      │
+│ Daylight 6-19                       │
+│ clear, 5 h left · 14°C              │
+│                                     │
+│ ── To come ──                       │
+│ Summer begins                3 days │
+│ Hillfolk caravan          7-20 days │
+│ Harvest: 9 barley           12 days │
+│ Wildwood caravan         35-48 days │
+│ …                                   │
+```
+
+Opened with `y` or by a click on the date. Under the season, the day, the daylight and the weather stands what a player may know is to come, the soonest first, its days dim at the right edge ("today", "tomorrow", "12 days"):
+
+- The next season, and winter with what it does: "Winter: crops freeze".
+- Each people's next caravan, as the span of days it keeps to (`CARAVAN_DAY_MIN` to `CARAVAN_DAY_MAX` of its season, 20 § Schedule), never the day drawn: "7-20 days", "any day now" within the span, "is here". A people that stays away is listed for the year it comes again, one whose standing is too low not at all.
+- The midwinter feast (10), until it is held or declined.
+- Each kind of crop in the farm plots, once: how many ripen and the days until the first plot's do, reckoned as the plot's panel does (§ Zones).
 
 ## All panels
 

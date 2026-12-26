@@ -173,6 +173,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   close: 'cancel',
   'hide (the trade stays open)': 'cancel',
   'done trading': 'done_trading',
+  'send goods to the depot (the trade waits hidden)': 'send_goods',
   'none of the selected goods': 'none',
   'all of the selected goods': 'all',
   'all of the selected goods, or none when all are chosen': 'all_or_none',

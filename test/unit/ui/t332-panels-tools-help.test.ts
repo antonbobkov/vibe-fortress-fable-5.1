@@ -190,7 +190,7 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
 
   it('Calendar gives the season and year, the day and hour, the hours of daylight, and the weather with the temperature', () => {
     const s = surface(36, 24);
-    drawCalendarPanel(s, { col: 0, row: 0, cols: 36, rows: 24 }, game.host.readers, strings);
+    drawCalendarPanel(s, { col: 0, row: 0, cols: 36, rows: 24 }, game.fortress.ctx);
     const rows = rowsOf(s.lines());
     expect(rows[0]).toBe('Spring, Year 1');
     expect(rows[1]).toBe('Day 1, hour 8');

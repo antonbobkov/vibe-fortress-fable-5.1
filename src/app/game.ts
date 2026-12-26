@@ -2302,6 +2302,7 @@ export class Game {
         commandTick: () => this.host.step(1),
         back: () => this.popScreen(),
         hide: () => { this.tradeHidden = true; },
+        moveGoods: () => { this.tradeHidden = true; this.popScreen(); this.fortress.moveGoodsTo(this.host.readers.of<TradeReader>('20').session()?.depotId ?? 0); },
         confirm: (id, params, answer) => this.confirm(id, params, answer),
         strings: this.strings,
       });

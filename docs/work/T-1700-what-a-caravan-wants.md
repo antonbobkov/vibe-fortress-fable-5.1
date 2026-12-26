@@ -26,3 +26,10 @@ The first caravan of each hall was lost to me, for want of three words.
 ## Done when
 
 A newcomer who does what the hint says has goods on the right side when the first caravan stands at the depot.
+
+## Decision
+
+- The hint comes on day 26 of spring and says "in a week or two": the caravan keeps to days 5 to 18 of summer, and the day drawn is told nowhere. It takes the place of the hint of day 14 of summer, which came after most caravans had.
+- What a people pays well for stands in its page of Civilizations, not in the hint: metal, salt and glass are nothing a hall has in its first summer.
+- `[m]` works in the trade page itself, and hides it while the goods are carried.
+- "Nobody knows Trading yet." where the file had "Magnar (0)": with everybody at 0 the first name is no advice.

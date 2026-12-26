@@ -59,6 +59,9 @@ import { allCreatures, creatureFact, creatureGlyph, isWounded, kindCounts, CREAT
 
 type TitleId = (typeof TITLE_IDS)[number];
 
+/** The skill a title's work is done with (10 § Titles); the Thane's and the Warden's use none. */
+const TITLE_SKILLS: Readonly<Partial<Record<TitleId, string>>> = { broker: 'trading', chief_medic: 'medicine' };
+
 interface DwarvesReaderLike {
   list(): EntityId[];
   activityText(id: EntityId): string;
@@ -517,6 +520,21 @@ export class UnitsPanel {
     return TITLE_IDS.map((id) => ({ id, holder: dwarves?.holder?.(id) ?? 0 }));
   }
 
+  /**
+   * What a title does and, for one that uses a skill, the grown dwarf best at it: "Trades at the
+   * depot. Best at Trading: Magnar (3)." Of equals the first in the list's order.
+   */
+  titleLine(ctx: PanelContext, title: TitleId): string {
+    const does = ctx.strings.get(`ui.title.does.${title}`);
+    const skill = TITLE_SKILLS[title];
+    if (skill === undefined || !ctx.readers.has('10')) return does;
+    const dwarves = ctx.readers.of<DwarvesReaderLike>('10');
+    let best = 0;
+    for (const id of dwarves.list()) if (!this.isChild(ctx, id) && dwarves.skill(id, skill) > (best === 0 ? 0 : dwarves.skill(best, skill))) best = id;
+    const name = ctx.registry.table<{ id: string; name: string }>('skills').byId(skill)?.name ?? skill;
+    return `${does} ${best === 0 ? ctx.strings.get('ui.title.best_none', { skill: name }) : ctx.strings.get('ui.title.best', { skill: name, dwarf: nameOf(ctx, best), n: dwarves.skill(best, skill) })}`;
+  }
+
   /** `Enter` in the title list: give the title to the cursor's dwarf, or take it away when they hold it. */
   assignTitle(ctx: PanelContext, index: number): Command | null {
     const dwarf = this.selectedId(ctx);
@@ -894,6 +912,32 @@ function drawChoice(s: Surface, rect: Rect, panel: UnitsPanel, ctx: PanelContext
   const lines = choice.kind === 'title'
     ? panel.titleRows(ctx).map((r) => `${strings.get(`ui.title.${r.id}`).padEnd(12)} ${r.holder === 0 ? strings.get('ui.units.vacant') : nameOf(ctx, r.holder)}`)
     : panel.squads(ctx).map((sq) => `${sq.name.padEnd(20)} ${sq.members.length}/${SQUAD_MAX_SIZE}`);
+  // Under each title, dim, what it does and who is best at it, on the rows its words need.
+  const under = choice.kind === 'title' ? panel.titleRows(ctx).map((r) => wrapText(panel.titleLine(ctx, r.id), Math.max(1, width - 2), 3)) : [];
+  if (lines.length + under.reduce((sum, u) => sum + u.length, 0) <= rect.rows - 3) {
+    let row = rect.row + 1;
+    lines.forEach((text, index) => {
+      const said = under[index] ?? [];
+      const cells = { col, row, cols: width, rows: 1 };
+      label(s, col, row, text, { width, keys: false });
+      if (index === choice.selected) s.invert(cells);
+      said.forEach((part, k) => label(s, col + 2, row + 1 + k, part, { fg: s.theme.dim, width: width - 2, keys: false }));
+      s.hit({ ...cells, rows: 1 + said.length }, () => panel.choose(ctx, index));
+      row += 1 + said.length;
+    });
+  } else drawChoiceRows(s, rect, panel, ctx, lines);
+  actionRow(s, col, rect.row + rect.rows - 1, width, [
+    [strings.get(choice.kind === 'title' ? 'ui.units.choice_title_keys' : 'ui.units.choice_squad_keys'), () => panel.choose(ctx, choice.selected)],
+    [strings.get('ui.units.choice_back'), () => { panel.choice = null; }],
+  ]);
+}
+
+/** The chooser's rows alone, scrolled: more of them than the panel has room for. */
+function drawChoiceRows(s: Surface, rect: Rect, panel: UnitsPanel, ctx: PanelContext, lines: readonly string[]): void {
+  const choice = panel.choice;
+  if (choice === null) return;
+  const col = rect.col + 1;
+  const width = rect.cols - 2;
   const height = Math.max(1, rect.rows - 3);
   const state = { selected: choice.selected, scroll: 0 };
   clampList(state, lines.length, height);
@@ -905,10 +949,6 @@ function drawChoice(s: Surface, rect: Rect, panel: UnitsPanel, ctx: PanelContext
     if (index === choice.selected) s.invert(cells);
     s.hit(cells, () => panel.choose(ctx, index));
   }
-  actionRow(s, col, rect.row + rect.rows - 1, width, [
-    [strings.get(choice.kind === 'title' ? 'ui.units.choice_title_keys' : 'ui.units.choice_squad_keys'), () => panel.choose(ctx, choice.selected)],
-    [strings.get('ui.units.choice_back'), () => { panel.choice = null; }],
-  ]);
 }
 
 /**

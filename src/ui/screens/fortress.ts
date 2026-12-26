@@ -1445,7 +1445,7 @@ export class FortressScreen implements Screen {
     else if (panel.id === 'mood') drawMoodPanel(surface, body, this.mood, ctx);
     else if (panel.id === 'population') drawPopulationPanel(surface, body, ctx);
     else if (panel.id === 'look') this.drawLook(surface, body);
-    else if (panel.id === 'calendar') drawCalendarPanel(surface, body, readers, this.strings);
+    else if (panel.id === 'calendar') drawCalendarPanel(surface, body, ctx);
     else if (panel.id === 'overlays') drawOverlaysPanel(surface, body, this.overlayMenu, this.ui.overlays, this.strings);
     else if (panel.id === 'help') drawHelpPanel(surface, body, this.help, (spec) => void this.pressKey(spec));
     else if (panel.id === 'panels') this.drawPanelList(surface, body);
@@ -2615,6 +2615,12 @@ export class FortressScreen implements Screen {
       this.openPanel('building');
       this.building.open(buildingId);
     }
+  }
+
+  /** The trade session's `[m]`: the goods to send to its depot. */
+  moveGoodsTo(depotId: EntityId): void {
+    this.depot.select(this.ctx, depotId);
+    this.moveGoods();
   }
 
   private moveGoods(): void {

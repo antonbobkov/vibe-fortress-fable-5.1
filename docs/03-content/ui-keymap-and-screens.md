@@ -582,6 +582,7 @@ Over the fortress; `ui-screens/menus-and-world.md` § A tale. The arrows move th
 | `End` | all of the selected goods |
 | `=` | quantity |
 | `a` | all of the selected goods, or none when all are chosen |
+| `m` | send goods to the depot (the trade waits hidden) |
 
 ### Game menu
 
@@ -979,7 +980,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_seeds` | first harvest | "Harvest returns a seed, half the time two. Brewing and cooking do not." |
 | `hint_room` | a bedroom zone with tier bare exists for 3 days | "A room needs walls or doors around it, a bed, and smooth stone to be worth sleeping in." |
 | `hint_alert` | first `ThreatWarning`, or the first fortress dwarf wounded by an animal, or a raid's arrival (`RaidArrived` of a raid, a siege or bandits) or an ambush sprung while the alert is Calm | "Click a door and choose Lock on alert. Then [m] and [3] raise the Hearth alert: civilians go to the hearth and those doors lock, but a dwarf in dire need still goes out to eat, drink or sleep, and the medics still tend the wounded." |
-| `hint_depot` | day 14 of summer, year 1, no depot | "Build a trade depot [b > Special] before the caravan arrives." |
+| `hint_depot` | day 26 of spring, year 1 | "The Hillfolk's caravan comes in a week or two. Build a trade depot [b > Special] and move goods to it: stone crafts sell." |
 | `hint_hospital` | first serious wound to a dwarf of the fortress with no hospital | "A hospital zone needs a bed, a chest, cloth and thread. Brightleaf treats infection." |
 | `hint_immigration` | first `ImmigrationSkipped` for spirit | "Immigrants come at the turn of the season when hall spirit is 55 or more. Good rooms, meals and drink raise it." |
 | `hint_gate` | first raid ended | "A drawbridge over a channel is the surest gate. Build a lever inside [b], click it, press [i] and click the bridge; [y] pulls it." |

@@ -66,8 +66,8 @@
   },
   {
     "id": "hint_depot",
-    "trigger": "day 14 of summer, year 1, no depot",
-    "text": "Build a trade depot [b > Special] before the caravan arrives."
+    "trigger": "day 26 of spring, year 1",
+    "text": "The Hillfolk's caravan comes in a week or two. Build a trade depot [b > Special] and move goods to it: stone crafts sell."
   },
   {
     "id": "hint_hospital",

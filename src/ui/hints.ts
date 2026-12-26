@@ -54,7 +54,7 @@ export interface HintFacts {
   stillMissing: boolean; drinkLow: boolean; stockpileMissing: boolean; groundItems: number;
   hearthMissing: boolean; hasDiningHall: boolean; bedrooms: number; containersMissing: boolean;
   fuelBlocked: boolean; barrelBlocked: boolean; hunterReady: boolean; farmRejected: boolean; harvested: boolean;
-  bareRoomDays: number; threatWarned: boolean; depotMissing: boolean; seriousWound: boolean;
+  bareRoomDays: number; threatWarned: boolean; seriousWound: boolean;
   immigrationSkipped: boolean; raidEnded: boolean; cageTrapBuilt: boolean; ramWarned: boolean; lockPicked: boolean; tunnelBroke?: boolean; rockgnawHeard?: boolean;
   deepsilverFound: boolean; magmaSeen: boolean;
   haulingPressure?: boolean;
@@ -169,7 +169,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_seeds': return f.harvested;
     case 'hint_room': return f.bareRoomDays >= 3;
     case 'hint_alert': return f.threatWarned;
-    case 'hint_depot': return f.year === 1 && f.season === 1 && f.day === 14 && f.depotMissing;
+    case 'hint_depot': return f.year === 1 && f.season === 0 && f.day === CARAVAN_HINT_DAY;
     case 'hint_hospital': return f.seriousWound;
     case 'hint_immigration': return f.immigrationSkipped;
     case 'hint_gate': return f.raidEnded;
@@ -246,6 +246,9 @@ export const HINT_WORKSHOPS: Readonly<Record<string, readonly string[]>> = {
   hint_cap: ['runeforge'],
   hint_anvil: ['forge'],
 };
+
+/** The day of spring, in Year 1, that tells of the first caravan: at least a week before it, three at most. */
+const CARAVAN_HINT_DAY = 26;
 
 /** The day of winter from which `hint_anvil` may show. */
 const ANVIL_HINT_DAY = 20;
@@ -706,7 +709,7 @@ export class HintEngine {
       fuelBlocked: this.pending('hint_fuel'), barrelBlocked: this.pending('hint_barrel'),
       hunterReady: hunterLabor && (items?.count('bow') ?? 0) + (items?.count('crossbow') ?? 0) === 0,
       farmRejected: this.pending('hint_farm'), harvested: this.pending('hint_seeds'), bareRoomDays,
-      threatWarned: this.pending('hint_alert'), depotMissing: (buildings?.depots().length ?? 0) === 0,
+      threatWarned: this.pending('hint_alert'),
       seriousWound: this.pending('hint_hospital') && zones('hospital').length === 0,
       immigrationSkipped: this.pending('hint_immigration'), raidEnded: this.pending('hint_gate'),
       cageTrapBuilt: this.pending('hint_cage'), ramWarned: this.pending('hint_troll'), lockPicked: this.pending('hint_picklock'), tunnelBroke: this.pending('hint_sapper'), rockgnawHeard: this.pending('hint_rockgnaw'),

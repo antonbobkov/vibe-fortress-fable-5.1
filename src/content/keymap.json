@@ -1580,6 +1580,11 @@
     "action": "all of the selected goods, or none when all are chosen"
   },
   {
+    "context": "trade_session",
+    "key": "m",
+    "action": "send goods to the depot (the trade waits hidden)"
+  },
+  {
     "context": "game_menu",
     "key": "r",
     "action": "Resume"
