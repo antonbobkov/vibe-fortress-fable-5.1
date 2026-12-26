@@ -147,9 +147,9 @@ describe('the grudge book', () => {
     h.rob('bandits', [named, h.thing('helm', 'steel')]);
     const line = () => h.reader().grudges()[0]!;
     // As a raid that fell writes it: one line for all that was left there.
-    const [art, helm] = h.reader().grudges().map((l) => l.things![0]!).sort((a) => (a.kind === 'artifact' ? -1 : 1));
-    const book = (h.system() as unknown as { book: { lines: object[] } }).book;
-    book.lines.splice(0, 9, { id: 1, kind: 'kit_left', place: line().place, tick: line().tick, things: [art, helm] });
+    const book = (h.system() as unknown as { book: { lines: { kind: string; things: object[] }[] } }).book;
+    const [art, helm] = [true, false].map((named) => book.lines.find((l) => (l.kind === 'artifact') === named)!.things[0]!);
+    book.lines.splice(0, 9, { id: 1, kind: 'kit_left', place: line().place, tick: line().tick, things: [art, helm] } as never);
     h.system().settleGrudges(line().place, { things: [{ key: '1:1' }], won: false, at: h.w.index(56, 48, Z) }, h.ctx());
     h.w.step(2);
     expect(line().closed).toBeUndefined();
