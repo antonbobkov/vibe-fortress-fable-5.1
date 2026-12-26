@@ -6,6 +6,8 @@ import { readFileSync } from 'node:fs';
 import { Game } from '@app/game';
 import { saveGame } from '@app/game-save';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
+import { Pocket } from '@app/pocket';
+import { SortieTrials } from '@app/sortie-record';
 import { fontMasksByChar, RasterCanvas, rasterCanvasFactory } from '@app/raster-canvas';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
@@ -13,7 +15,7 @@ import type { GameEvent } from '@core/events';
 import type { TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import { killCreature } from '@systems/health/tick';
-import type { SortiesReader, SortieView } from '@systems/sorties';
+import type { SortieOrder, SortiesReader, SortieView } from '@systems/sorties';
 import type { Screen } from '@ui/screen';
 import { MUSTER_DAYS, MUSTER_NEEDS } from '@systems/sorties/constants';
 import { MusterScreen } from '@ui/screens/muster';
@@ -127,6 +129,11 @@ describe('27 the muster', () => {
       expect(text).toContain('dead');
     }
     expect(looked.length).toBeGreaterThan(0);
+    // The trials are of those who are there, and end one way or the other.
+    const { here } = now(h).muster!;
+    const record = new SortieTrials(h.w.game, now(h).members.filter((id) => here.includes(id))).record(looked[0] as SortieOrder)!;
+    expect(record.party.squads.flatMap((q) => q.members).sort()).toEqual(h.fighters.slice(1).sort());
+    expect(new Pocket(record).seal().home.length).toBeLessThanOrEqual(h.fighters.length - 1);
     for (const key of ['y', 'w', 'n', 'Escape']) screen.key(press(key));
     const sortieId = now(h).id;
     expect(submit.mock.calls.map(([c]) => c)).toEqual([
