@@ -55,7 +55,7 @@ export const SORTIE_MAX_FIRST = 3;
 export const SCOUTS_MAX = 2;
 /** Of the chosen squads, at least this many must be able to go. */
 export const SORTIE_MIN_FIGHTERS = 2;
-/** Food and drink left for those at home, in days. */
+/** With food or drink left for fewer days than these for those at home, the send screen says for how many. */
 export const SORTIE_LARDER_KEEP_DAYS = 14;
 /** Days a meal lasts a dwarf, on the road and at home; drinks each has in five days. */
 export const SORTIE_MEAL_DAYS = 4;

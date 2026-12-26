@@ -25,3 +25,7 @@ Count `'dawn'` as slain in `tracks()`. The lair then stands open, as after any o
 ## Done when
 
 After a dawn troll turns to stone, its lair reads as empty, and a test holds it.
+
+## Decision
+
+As proposed. A save made after a troll turned to stone keeps its lair as it was written then.

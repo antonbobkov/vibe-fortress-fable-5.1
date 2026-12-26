@@ -57,6 +57,24 @@ function clipRows(r: Rect, from: number, to: number): Rect | null {
   return end > top ? { col: r.col, row: top, cols: r.cols, rows: end - top } : null;
 }
 
+/** A body drawn whole on a surface of its own, before it is known how many of its lines will be in view. */
+export interface ScrolledPage {
+  readonly on: Surface;
+  readonly cells: CellBuffer;
+  readonly lines: number;
+}
+
+/** Draw every line of a body `cols` wide: `draw` is given the rect of the scratch surface and returns the row after its last line. */
+export function scrolledPage(s: Surface, cols: number, draw: (on: Surface, rect: Rect) => number): ScrolledPage {
+  const t = s.theme;
+  const cells = new CellBuffer(cols, SCROLLED_ROWS_MAX);
+  cells.fill(32, t.text, t.black);
+  const on = new Surface(cells, s.glyphs, t, s.palette);
+  on.mode = s.mode;
+  on.keyNames = s.keyNames;
+  return { on, cells, lines: Math.max(0, Math.min(SCROLLED_ROWS_MAX, draw(on, { col: 0, row: 0, cols, rows: SCROLLED_ROWS_MAX }))) };
+}
+
 /**
  * Draw a body that scrolls as a whole. `draw` draws every line into the rect it is given (at the
  * scratch surface's top left, {@link SCROLLED_ROWS_MAX} rows tall) and returns the row after its
@@ -64,13 +82,13 @@ function clipRows(r: Rect, from: number, to: number): Rect | null {
  */
 export function scrolledBody(s: Surface, rect: Rect, view: ScrollView, draw: (on: Surface, rect: Rect) => number): void {
   if (rect.rows <= 0 || rect.cols <= 0) return;
+  layScrolled(s, rect, view, scrolledPage(s, rect.cols, draw));
+}
+
+/** Copy the lines of a page that are in view into `rect`, as wide as the page is, with its scrollbar where they are not all in view. */
+export function layScrolled(s: Surface, rect: Rect, view: ScrollView, { on, cells, lines }: ScrolledPage): void {
+  if (rect.rows <= 0) return;
   const t = s.theme;
-  const cells = new CellBuffer(rect.cols, SCROLLED_ROWS_MAX);
-  cells.fill(32, t.text, t.black);
-  const on = new Surface(cells, s.glyphs, t, s.palette);
-  on.mode = s.mode;
-  on.keyNames = s.keyNames;
-  const lines = Math.max(0, Math.min(SCROLLED_ROWS_MAX, draw(on, { col: 0, row: 0, cols: rect.cols, rows: SCROLLED_ROWS_MAX })));
   const visible = rect.rows;
   view.lines = lines;
   view.visible = visible;

@@ -156,7 +156,7 @@ describe('T-1656 how much is written', () => {
     expect(line).toMatchObject({ kind: 'goblin_loot', more: 6 });
     expect(line!.things).toHaveLength(8);
     expect(line!.things![0]).toMatchObject({ type: 'ring' });
-    expect(grudgeText(words(h), line!, h.w.game.tick)).toMatch(/masterwork copper ring by .+, 7 iron helms and 6 other things/);
+    expect(grudgeText(words(h), line!, h.w.game.tick)).toMatch(/masterwork copper ring by .+ and 7 iron helms.* 6 more things went with them, gone for good\./);
     expect(h.reader().smallLosses()).toBe(8);
   }, LONG);
 

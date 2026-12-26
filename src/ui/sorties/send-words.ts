@@ -21,6 +21,7 @@ import type { Strings } from '../strings';
 import { beastsText, namesOf, sortieDate, sortieTitle, speciesOf, type SortieWords } from './words';
 import { kinAt, wornByThem, type Offer } from './draft';
 import { thingsText } from './grudge-words';
+import { forSomebody } from './owed-words';
 import type { Want } from './wants';
 
 const nameOf = (ctx: SortieWords, id: EntityId): string => ctx.readers.entities.get(id, C.Creature)?.name || ctx.strings.get('announce.unknown_dwarf');
@@ -41,7 +42,7 @@ export function refusalText(ctx: SortieWords, order: SortieOrder, refusal: Sorti
   }
   if (reason === 'out_of_reach') return say('out_of_reach', { days: n });
   if (reason === 'home_floor') return say('home_floor', { floor: SORTIE_HOME_FLOOR, n });
-  if (reason === 'short_supplies') return say(refusal.what === 'drinks' ? 'short_drinks' : 'short_meals', { needs, n, days: SORTIE_LARDER_KEEP_DAYS });
+  if (reason === 'short_supplies') return say(refusal.what === 'drinks' ? 'short_drinks' : 'short_meals', { needs, n });
   if (reason === 'too_few') {
     const only = refusal.ids?.[0];
     if (order.way === 'scout') return say('no_scout');
@@ -55,13 +56,27 @@ export function refusalText(ctx: SortieWords, order: SortieOrder, refusal: Sorti
   return say(reason === 'not_known' || reason === 'winter_closed' || reason === 'no_way_in' ? reason : 'not_found');
 }
 
+/** For how few days food and drink are left to those at home, a line for each of the two that is short; none for a hall with enough. */
+export const larderLines = (strings: Strings, check: SortieCheck): readonly string[] => (['meals', 'drinks'] as const).flatMap((what) => {
+  const { left } = check.supplies[what];
+  return left >= SORTIE_LARDER_KEEP_DAYS ? [] : [strings.get(`ui.send_sortie.left.${what}${left === 0 ? '.none' : ''}`, { days: left })];
+});
+
 /** The dwarves down at which a party of `n` turns for home; null for never. */
 export function turnBackAt(turn: TurnBack, n: number): number | null {
   return turn === 'never' ? null : turn === 'first' ? 1 : Math.max(1, Math.ceil(n / (turn === 'third' ? 3 : 2)));
 }
 
-/** Half the trials or more turned for home at the order: a party told to stay longer wins some of those, and is lost in others. */
-export const turnsEarly = (r: Reckoning): boolean => r.enough && r.turnedBack * 2 >= r.run;
+/**
+ * Where half the trials or more turned for home, why they did: at the order, and a party told to stay longer wins some of
+ * those and is lost in others; as thieves who were seen, where they do not stay to fight; told never to turn, by the clock. '' for fewer.
+ */
+export function turnedText(ctx: SortieWords, r: Reckoning, order: Pick<SortieOrder, 'place' | 'way' | 'turnBack'>): string {
+  if (!r.enough || r.turnedBack * 2 < r.run) return '';
+  const kind = ctx.readers.of<SortiesReader>('27').seenPlace(order.place)?.kind;
+  const runs = order.way === 'sneak' && kind !== undefined && ['mounds', 'lair'].includes(placeKind(ctx.registry, kind).ground);
+  return ctx.strings.get(`ui.send_sortie.turns_${runs ? 'seen' : order.turnBack === 'never' ? 'late' : 'early'}`, { n: r.turnedBack, of: r.run });
+}
 
 /** How far the trials have come: what the lamps' heading says. */
 export function trialsText(strings: Strings, r: Reckoning, way: SortieOrder['way']): string {
@@ -141,7 +156,8 @@ export function tradeText(ctx: SortieWords, r: Reckoning, check: SortieCheck, or
   const worth = middleHaul(r, (haul) => takingsWorth(registry, haul.takings) + oursHome(ctx, haul.ours ?? [], order.place).reduce((sum, t) => sum + t.worth, 0));
   const home = (check.goes.length + order.hands.length) * check.days.total * HOME_DAY_WORTH;
   const brought = r.hauls.length;
-  const poor = worth < home || brought * 2 < r.run;
+  // Nobody weighs the dead, or one in a cage, against what he would have made at home.
+  const poor = !forSomebody(ctx.readers, order.place) && (worth < home || brought * 2 < r.run);
   const want = wants.find((w) => r.takings.some((t) => w.covers(t)));
   const verdict = !poor ? '' : ` ${want === undefined ? strings.get('ui.send_sortie.poor_trade') : strings.get('ui.send_sortie.poor_but_wanted', { want: want.word })}`;
   const said = brought === 0 ? strings.get('ui.send_sortie.worth_none', { home: round(home) }) : strings.get('ui.send_sortie.worth', { worth: round(worth), n: brought, of: r.run, home: round(home) });

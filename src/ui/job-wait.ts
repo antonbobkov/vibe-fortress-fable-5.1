@@ -264,7 +264,7 @@ function nearer(env: MessageEnv, job: Job, mine: number, effective: (j: Pick<Job
 const TOOL_CATEGORY: Readonly<Record<string, string>> = { pick: 'tool/pick', axe: 'tool/axe', ranged: 'weapon/ranged' };
 
 /** Whether a dwarf holds a tool of that category: its `Worker.toolId` or its weapon slot, in its hands. */
-function holdsTool(env: MessageEnv, items: ItemsReader, id: EntityId, category: string): boolean {
+export function holdsTool(env: Pick<MessageEnv, 'readers'>, items: ItemsReader, id: EntityId, category: string): boolean {
   for (const itemId of [env.readers.entities.get(id, C.Worker)?.toolId ?? 0, env.readers.entities.get(id, C.Equipment)?.weapon ?? 0]) {
     const item = itemId === 0 ? undefined : items.get(itemId);
     if (item !== undefined && item.carriedBy === id && items.categoryOf(item.type) === category) return true;

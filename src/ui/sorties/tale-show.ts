@@ -45,6 +45,8 @@ export interface TaleShow {
   readonly log: readonly LogLine[];
   /** Where one was last seen on the small map; null for one never there. */
   lastSeen(id: EntityId): TilePoint | null;
+  /** Where the cage stands that one of them has opened by now, seen from who opened it last; null for none. */
+  readonly cage: TilePoint | null;
   /** Go on for so many ticks, to the end at most. */
   play(ticks: number): void;
   /** Be at a tick: forward from here, back from the beginning. */
@@ -88,6 +90,7 @@ export function stopsOf(result: FilmedEnd): readonly PocketMoment[] {
   const out: PocketMoment[] = [];
   for (const m of result.moments) {
     const last = out[out.length - 1];
+    if (m.kind !== 'away' && m.at > endOf(result)) continue;
     if (m.kind === 'in' || m.kind === 'away' || (weight(m, result.moments) > 0 && m.kind !== 'holder_died') || weight(m, result.moments) === 3) {
       if (last !== undefined && m.at - last.at < APART && m.kind !== 'away') {
         if (weight(m, result.moments) > weight(last, result.moments)) out[out.length - 1] = m;
@@ -97,8 +100,24 @@ export function stopsOf(result: FilmedEnd): readonly PocketMoment[] {
   return out;
 }
 
-/** Where a fight that is watched ends: on the party as it goes, not on the ground it has left (27 § The tale, *The end*). */
-export const endOf = (result: FilmedEnd): number => result.going ?? result.ticks;
+/** The end of a rescue stands so long after the last cage was opened: they are out of it, and not yet on their way. */
+const CAGE_TICKS = 16;
+
+/** The tick at which the last of a people's captives was let out by one of the party with the ground already theirs; null for any other fight. */
+export function rescueOf(result: FilmedEnd): number | null {
+  const held = result.moments.find((m) => m.kind === 'held')?.at;
+  const last = result.moments.filter((m) => m.kind === 'freed' && m.by !== undefined).pop()?.at;
+  return held === undefined || last === undefined || last < held ? null : last;
+}
+
+/** Where a fight that is watched ends: a rescue at the open cage, any other on the party as it goes, not on the ground it has left (27 § The tale, *The end*). */
+export function endOf(result: FilmedEnd): number {
+  const [gone, cage] = [result.going ?? result.ticks, rescueOf(result)];
+  return cage === null ? gone : Math.min(gone, cage + CAGE_TICKS);
+}
+
+/** Whether the picture stands on the open cage: from the first who is let out, to the end of a rescue. */
+export const atCage = (result: FilmedEnd, tick: number): boolean => rescueOf(result) !== null && tick >= (result.moments.find((m) => m.kind === 'freed' && m.by !== undefined)?.at ?? Infinity);
 
 /** The tick the picture stands at for a stop: a little before it. */
 export const stopTick = (m: PocketMoment, result: FilmedEnd): number => (m.kind === 'in' ? 0 : m.kind === 'away' ? endOf(result) : Math.max(0, m.at - LEAD_TICKS));
@@ -114,6 +133,7 @@ export function toldPace(result: FilmedEnd, tick: number): number {
   const to = moments.find((m) => m.kind === 'held')?.at ?? result.ticks;
   if (from !== undefined && tick >= from - 40 && tick <= to + 20) pace = 1.5;
   if (tick > endOf(result) - 70) pace = Math.min(pace, 2);
+  if (atCage(result, tick)) return 0.5;
   for (const m of moments) {
     const w = weight(m, moments);
     if (w === 3 && tick >= m.at - 14 && tick <= m.at + 12) return 0.5;
@@ -127,7 +147,9 @@ export function momentOf(result: FilmedEnd, tick: number): EntityId | null {
   let best: { id: EntityId; w: number; far: number } | null = null;
   for (const m of result.moments) {
     const w = weight(m, result.moments);
-    const id = m.kind === 'woke' || m.kind === 'down' || m.kind === 'died' || m.kind === 'holder_died' || m.kind === 'lifted' || m.kind === 'bound' || m.kind === 'alarm' || m.kind === 'taken' || m.kind === 'dug' || m.kind === 'rose' || m.kind === 'trap' || m.kind === 'keg_up' || m.kind === 'over' ? m.who : undefined;
+    const id = m.kind === 'woke' || m.kind === 'down' || m.kind === 'died' || m.kind === 'holder_died' || m.kind === 'lifted' || m.kind === 'bound' || m.kind === 'alarm' || m.kind === 'taken' || m.kind === 'dug' || m.kind === 'rose' || m.kind === 'trap' || m.kind === 'keg_up' || m.kind === 'over' ? m.who
+      // A captive is known on the small map by another number than the hall's: the one who lets him out is beside him.
+      : m.kind === 'freed' ? m.by ?? m.who : undefined;
     if (id === undefined || w < 2 || tick < m.at - LEAD_TICKS || tick > m.at + 24) continue;
     const far = Math.abs(m.at - tick);
     if (best === null || w > best.w || (w === best.w && far < best.far)) best = { id, w, far };
