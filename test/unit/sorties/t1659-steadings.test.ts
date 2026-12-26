@@ -15,6 +15,7 @@ import { steadingGround } from '@systems/sorties/ground-steading';
 import { writeTale } from '@systems/sorties/tale';
 import { SETTLEMENT_REP, skipCaravan, type TradeReader, type TradeSystem } from '@systems/trade';
 import { grudgeText } from '@ui/sorties/grudge-words';
+import { placeEmpty } from '@ui/place-lines';
 import { answerLines } from '@ui/sorties/send-words';
 import { sortieParty } from '../../scenarios/sortie-caves';
 import { sortieOnSteading } from '../../scenarios/sortie-steading';
@@ -109,7 +110,7 @@ describe('the price', () => {
     expect(yearOf(system(h).serialize().schedule[h.people]!.nextArrivalTick)).toBe(yearOf(h.w.tick) + 1);
   }, LONG);
 
-  it('an unseen sneak that takes nothing costs nothing; taking from an empty steading does', () => {
+  it('an unseen sneak that takes nothing costs nothing; a steading once taken stands empty of folk and goods until they are back, wary', () => {
     const h = hall();
     const confirmed = [`robs:${h.people}`];
     const rep = trade(h).reputation(h.people);
@@ -117,13 +118,25 @@ describe('the price', () => {
     h.raid('settlement', { way: 'sneak', confirmed });
     expect(trade(h).reputation(h.people)).toBe(rep);
     expect(of(h, 'PlaceSacked')).toEqual([]);
-    // Taken once, it stands empty: what is gone from it is missed all the same.
-    h.ends({ outcome: 'won' });
+    h.ends({ outcome: 'won', takings: CHEESE });
     h.raid('settlement', { confirmed });
     const after = trade(h).reputation(h.people);
-    h.ends({ outcome: 'empty', seen: false, takings: CHEESE });
-    h.raid('settlement', { confirmed });
-    expect(trade(h).reputation(h.people)).toBe(after + SETTLEMENT_REP);
+    expect(after).toBe(rep + SETTLEMENT_REP);
+    // T-1711: its folk have carried off the rest, and nobody is robbed by a second visit, nor asked about.
+    const key = h.camp('settlement');
+    expect(h.reader().seenPlace(key)).toMatchObject({ goods: [], empty: {} });
+    expect(placeEmpty(h.words().strings, h.reader().seenPlace(key)!)).toMatch(/^Nobody is there now\. Its folk have carried off what was left\. They may come back from/);
+    expect(answerLines(h.words(), { place: key, way: 'storm', first: [] }).join(' ')).not.toContain('guards');
+    h.ends(null);
+    h.raid('settlement');
+    expect(h.reader().sent().at(-1)?.told).toMatchObject({ outcome: 'empty' });
+    expect(h.reader().sent().at(-1)?.told?.takings ?? []).toEqual([]);
+    expect(trade(h).reputation(h.people)).toBe(after);
+    (h.system().reader().place(key) as { emptyUntil?: number }).emptyUntil = h.w.tick;
+    h.pass(1);
+    expect(h.reader().seenPlace(key)).toMatchObject({ wary: true });
+    expect(h.reader().seenPlace(key)!.goods!.length).toBeGreaterThan(3);
+    expect(answerLines(h.words(), { place: key, way: 'storm', first: [] }).join(' ')).toContain('who traded with us until we robbed them');
   }, LONG);
 
   it('a caravan of theirs at the depot has heard of it, and packs up with nothing lost or broken', () => {

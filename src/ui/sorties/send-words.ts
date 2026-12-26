@@ -13,6 +13,7 @@ import type { DwarvesReader } from '@systems/dwarves/reader';
 import type { HealthReader } from '@systems/health/reader';
 import { HOME_DAY_WORTH, LAIR_HOME_DAYS, LAIR_MUSTER_TICKS, placeKind, SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type LostThing, type PlaceView, type SortieCheck, type SortieChoice, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
 import type { ThreatsReader } from '@systems/threats/reader';
+import type { TradeReader } from '@systems/trade';
 import { listText, speciesPlural } from '../messages';
 import { goodName, placeGoodText, takingsWorth } from '../place-lines';
 import type { Strings } from '../strings';
@@ -209,7 +210,10 @@ export function answerLines(ctx: SortieWords, order: Pick<SortieOrder, 'place' |
     else if (civ === 'hillfolk' && place.kind === 'barrow_field') out.push(strings.get('ui.send_sortie.answer.barrow'));
   }
   if (place.carries !== undefined) out.push(strings.get('ui.sorties.captain_has_ours', { name: place.carries }));
-  if (place.people !== undefined) out.push(strings.get('ui.send_sortie.answer.settlement', { people: peopleWords(registry, place.people) }));
+  if (place.people !== undefined && place.empty === undefined) {
+    const robbed = (readers.has('20') ? readers.of<TradeReader>('20').isBanned(place.people) : false);
+    out.push(strings.get(`ui.send_sortie.answer.settlement${robbed ? '_no_more' : ''}`, { people: peopleWords(registry, place.people) }));
+  }
   // What the place itself has for them (27 § The old hall, § The lair).
   if (place.kind === 'old_hall') out.push(strings.get('ui.send_sortie.answer.old_hall'));
   if (place.kind === 'old_hall' && place.holder?.species === 'restless_dead') out.push(strings.get('ui.send_sortie.answer.old_dead'));

@@ -263,7 +263,9 @@ A steading of the Hillfolk or a grove of the Wildwood, by whose land it lies in.
 - one of their caravans that is here: it has heard, packs up and goes;
 - the hall's own peace of mind: `robbed_neighbours` for everyone at home and abroad but the greedy, who have `robbed_them_well`.
 
-Taking from a steading that stands empty costs the same. Scouts cost nothing, nor does a sneak that nobody heard and that took nothing: they never learn of it. The other people think no worse of us, and neither ever sends a war party.
+**After a won storm** nobody is there for its kind's year, and nothing: its folk come out from behind their door when the party has gone, and carry off all that was left (the hall's own lost things lie there still). A second visit brings nothing, costs nothing and asks nothing. When the year is over they are back, with a new store, and wary. The screens say that nobody is there, that what was left is carried off, and from which season they may be back; and of a people whose caravans stay away, that they traded with us once.
+
+Scouts cost nothing, nor does a sneak that nobody heard and that took nothing: they never learn of it. The other people think no worse of us, and neither ever sends a war party.
 
 It is told before it is made: by the send screen in its warnings, and in a question of its own, `c_sortie_robs`, with the regard before and after. Where that comes to −50 or less the question is `c_sortie_robs_deep`, which says that two years may not be the end of it. The answer is No unless the player says Yes.
 

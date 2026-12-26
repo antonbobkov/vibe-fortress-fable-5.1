@@ -654,6 +654,8 @@ export class Road {
     if (result === undefined) return;
     const place = this.host.place(s.order.place);
     const row = placeKind(ctx.registry, place.kind);
+    // § The settlement: its folk come out when we have gone, and carry off what is left.
+    if (this.host.people(place) !== undefined && result.holders.came > 0 && result.holders.standing === 0) place.goods = [];
     // § The settlement: its people mind what is gone, whether anybody was at home; and mind nothing of a visit they never learn of.
     const robbed = this.host.people(place);
     const minds = robbed !== undefined && (result.seen || takings.length > 0 || result.slain.length > 0);

@@ -245,7 +245,11 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     if (this.map === null) return;
     // In the order they were heard of, which is the map's own.
     for (const place of Array.from(this.heard.values())) {
-      if (place.taken === undefined || place.emptyUntil === undefined || place.emptyUntil > ctx.tick) continue;
+      // § The settlement: its folk have carried off what was left, and come back with a new store, on their guard.
+      const folk = peopleOf(place, this.map) !== undefined;
+      if (folk && place.emptyUntil !== undefined && place.emptyUntil > ctx.tick) place.goods = [];
+      if ((place.taken === undefined && !folk) || place.emptyUntil === undefined || place.emptyUntil > ctx.tick) continue;
+      if (folk) place.wary = true;
       delete place.emptyUntil;
       place.goods = [...place.goods, ...drawHolds(this.map, place, this.registry, place.taken)];
     }

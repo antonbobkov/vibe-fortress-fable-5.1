@@ -230,7 +230,9 @@ export function checkOrder(hall: SortieHall, order: SortieOrder): SortieCheck {
 
   const given = (id: string): { readonly id: string; readonly given: boolean } => ({ id, given: order.confirmed.includes(id) });
   // § The order, whom they trade with: scouts only look, and harm nobody.
-  const robbed = scouting || place === undefined ? undefined : hall.people(place);
+  // Nor is anybody robbed where all have gone, and all they had with them.
+  const bare = place !== undefined && (place.emptyUntil ?? 0) > hall.tick && place.goods.length === 0;
+  const robbed = scouting || place === undefined || bare ? undefined : hall.people(place);
   const now = robbed === undefined ? 0 : hall.standing(robbed);
   const confirmations: SortieConfirmation[] = [
     ...(robbed === undefined ? [] : [{ ...given(`robs:${robbed}`), kind: 'robs' as const, civ: robbed, standing: { now, after: Math.max(REPUTATION_MIN, now + SETTLEMENT_REP) } }]),
