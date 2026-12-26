@@ -1,5 +1,7 @@
 # T-1692 — A tale can no longer be watched once the rules of fighting change
 
+**Closed:** 2026-12-25, in 0b34ddd61.
+
 **Source:** the clips of 2026-12-25, made from play-test 46's saves · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
