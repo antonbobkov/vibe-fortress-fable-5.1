@@ -100,6 +100,7 @@ describe('T-1753 a job that turns everybody back is left alone, longer each time
       board.turnBack(miner, 'water');
     };
     const waits: number[] = [];
+    const told = board.now;
     for (let k = 0; k < 6; k += 1) {
       flee();
       waits.push(job.state === 'blocked' ? job.retryTick - board.now : 0);
@@ -108,8 +109,10 @@ describe('T-1753 a job that turns everybody back is left alone, longer each time
     const text = jobBlockText(env, job);
     expect(text.short).toBe('left alone for now');
     expect(text.long).toBe('Left alone for now: 6 went, and the water at (24,21,z28) turned them back. Somebody tries again in 24 hours.');
+    w.step(1);
+    expect(w.events('JobTurnedBack')).toMatchObject([{ jobId: job.id, danger: 'water', times: 3 }]);
     const saved = board.serialize();
-    expect(saved.turnsTold).toEqual([['water', board.now]]);
+    expect(saved.turnsTold).toEqual([['water', told]]);
     board.deserialize(structuredClone(saved));
     expect(board.serialize()).toEqual(saved);
   });

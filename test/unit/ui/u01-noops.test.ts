@@ -61,7 +61,7 @@ describe('U-01 silent no-ops get a status message (§4.2, Q6)', () => {
     screen.tool.choose('d');
     expect(screen.commit({ x: 10, y: 10, z }, { x: 13, y: 12, z })).toEqual([]);
     expect(sent).toEqual([]);
-    expect(screen.statusRow2()).toBe('No tile here can be dug: dig marks rock walls and boulders.');
+    expect(screen.statusRow2()).toBe('No tile here can be dug: dig marks rock walls and boulders, and levels natural ramps.');
   });
 
   it('a zone rectangle where no tile qualifies names the rule, and a farm plot brings up hint_farm (Q12)', () => {
