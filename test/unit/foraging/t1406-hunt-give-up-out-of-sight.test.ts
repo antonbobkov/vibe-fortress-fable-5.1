@@ -9,6 +9,7 @@ import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { EntityId } from '@core/types';
 import { HUNT_GIVE_UP_TICKS } from '@systems/foraging/constants';
+import { FAILED_WALK_RETRY_TICKS } from '@systems/jobs/constants';
 import { TestWorld } from '../../scenarios/test-world';
 
 const Z = 32;
@@ -47,6 +48,17 @@ describe('T-1406 a hunter gives up a quarry out of sight for HUNT_GIVE_UP_TICKS'
     expect(w.events('HuntAbandoned')).toEqual([]);
     for (let t = 0; t < 20; t += 1) stepWithDeer(w, hunter, deer, false);
     expect(w.events('HuntAbandoned')).toEqual([expect.objectContaining({ hunterId: hunter, targetId: deer, reason: 'lost_target' })]);
+  });
+
+  it('the next to go for it looks for it anew, and does not give it up at his first step', () => {
+    const { w, hunter, deer } = huntWorld('t1406-again');
+    for (let t = 0; t < TICKS_PER_DAY && w.events('HuntStarted').length === 0; t += 1) stepWithDeer(w, hunter, deer, true);
+    for (let t = 0; t < TICKS_PER_DAY && w.events('HuntAbandoned').length === 0; t += 1) stepWithDeer(w, hunter, deer, false);
+    const jobOf = () => w.game.world.entities.get(hunter, C.Worker)?.jobId ?? 0;
+    for (let t = 0; t < 2 * FAILED_WALK_RETRY_TICKS && jobOf() === 0; t += 1) stepWithDeer(w, hunter, deer, false);
+    expect(jobOf()).not.toBe(0);
+    for (let t = 0; t < 100; t += 1) stepWithDeer(w, hunter, deer, false);
+    expect(w.events('HuntAbandoned')).toHaveLength(1);
   });
 
   it('a deer seen again at tick 200 resets the count', () => {

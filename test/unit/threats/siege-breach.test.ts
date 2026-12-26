@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { C, type Party } from '@core/components';
+import { TICKS_PER_DAY } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import type { CombatReader } from '@systems/combat/reader';
 import { LADDER_PUSH_TICKS } from '@systems/threats/constants';
@@ -99,6 +100,33 @@ describe('sieges that breach', () => {
     expect(['down', 'broken']).toContain(party(w, partyId).breach?.['ladder']?.ladder);
     expect(typeof pushed['broken']).toBe('boolean');
   });
+
+  // A siege of the five years' halls: 29 raiders over the wall of a closed room, the ladder pushed down behind them and
+  // broken. Turned home, they stood there for two days and were gone from inside the hall with 34 pieces of loot.
+  for (const how of ['going home', 'running'] as const) {
+    it(`${how}, those over the wall come back over it when the ladder has been pushed down behind them`, () => {
+      const w = new TestWorld({ world: 'flat-test', seed: 'siege-ladder', embark: 'none' });
+      walledHearth(w);
+      const { partyId } = siege(w, [...ladderCrew, ['warriors', 'gloam_warrior'], ['warriors', 'gloam_warrior']]);
+      const entities = w.game.world.entities;
+      const inside = (): EntityId[] => entities.with(C.Hostile).filter((id) => {
+        const p = entities.get(id, C.Position);
+        return p !== undefined && p.x > 20 && p.x < 28 && p.y > 20 && p.y < 28;
+      });
+      w.until(() => inside().length >= 3, 3600);
+      const P = party(w, partyId);
+      Object.assign(P.breach!['ladder']!, { ladder: 'broken', pushes: 1, push: 0 });
+      delete P.breach!['ladder']!.climber;
+      const shut = inside();
+      if (how === 'going home') Object.assign(P, { state: 'retreat', stateSince: w.tick, outcome: 'withdrew' });
+      else for (const id of shut) entities.get(id, C.Hostile)!.nerveLost = true;
+      w.until(() => inside().length === 0, TICKS_PER_DAY / 4);
+      const out = shut.filter((id) => entities.alive(id));
+      expect(out.length).toBeGreaterThan(0);
+      w.until(() => shut.every((id) => !entities.alive(id)), TICKS_PER_DAY / 2);
+      expect(w.events('CreatureDied').filter((e) => shut.includes(e['id'] as EntityId))).toEqual([]);
+    });
+  }
 
   it('a catapult breaks a built wall from range', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 'siege-engine', embark: 'none' });

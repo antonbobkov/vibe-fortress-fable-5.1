@@ -249,6 +249,8 @@ export class Road {
       return;
     }
     if (threatNear(ctx.readers, ctx.tick, lairBeast(this.host.place(s.order.place))) !== undefined) { this.cancel(s, 'threat', ctx); return; }
+    const dismissed = this.dismissed(s, ctx);
+    if (s.members.length < leastOf(s)) { this.cancel(s, 'too_few', ctx, dismissed.map((id) => ({ id, why: 'busy' }))); return; }
     const { here, missing } = this.atMuster(s, ctx) as Muster;
     if (missing.length > 0) {
       // Nobody leaves without who is missing but by the player's word; where no word comes, the raid is called off.
@@ -269,6 +271,19 @@ export class Road {
     s.since = ctx.tick;
     s.gate = gate;
     this.callTo(s, gate, allOf(s), ctx);
+  }
+
+  /** § The muster: whom the player has taken out of the squads that go, since he ordered it, stays at home. The dead are missing. */
+  private dismissed(s: Sortie, ctx: TickContext): EntityId[] {
+    if (s.order.way === 'scout') return [];
+    const { entities } = ctx.world;
+    const theirs = new Set(s.order.squads.flatMap((id) => entities.get(id, C.Squad)?.members ?? []));
+    const out = s.members.filter((id) => entities.alive(id) && !theirs.has(id));
+    if (out.length === 0) return out;
+    s.members = s.members.filter((id) => !out.includes(id));
+    s.stands = (s.stands ?? []).filter(([id]) => !out.includes(id));
+    s.stayed = [...(s.stayed ?? []), ...out].sort((a, b) => a - b);
+    return out;
   }
 
   /** Whether one of the party stands or lies where it is called to. */

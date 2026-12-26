@@ -82,6 +82,8 @@ export interface DwarvesReader {
   nightWatch(): EntityId[];
   /** The ideas offered, held and worked (`10` § Inspiration), in the order they came. */
   inspirations(): InspirationView[];
+  /** Whether an idea of the hall's has the name. */
+  hasIdeaNamed(name: string): boolean;
   /** Whose each of them is and where it stands, without its lines: the map asks each frame (23 § Compositor). */
   inspired(): InspirationMark[];
   /** The masters who have no new idea for a while, and the days left, soonest first. */
@@ -119,7 +121,7 @@ export interface WhimView {
 }
 
 export function makeReader(entities: EntityStore, registry: Registry, titles: () => Record<TitleName, EntityId>, moodProductivity: (id: EntityId) => number = () => 100, avoidedThreatTile: (id: EntityId) => TileIndex = () => -1, bedHolder: (bedId: EntityId) => EntityId = () => 0, tick: () => number = () => 0, tipsy: (id: EntityId) => boolean = () => false, whim: () => WhimView | null = () => null, unsheltered: () => EntityId[] = () => [], isUnsheltered: (id: EntityId) => boolean = () => false, wagonTile: () => TileIndex = () => -1, downActivity: (id: EntityId) => string | null = () => null, avoidedThreat: (id: EntityId) => EntityId = () => 0,
-  dead: Pick<DwarvesReader, 'lingerers' | 'bodyState' | 'fallen' | 'nightWatch' | 'inspirations' | 'inspired' | 'restingMakers' | 'keptByInspirations' | 'inspiredJob' | 'drinkingWater' | 'midwinter' | 'feastWord' | 'embers'> = { lingerers: () => [], bodyState: () => 'lost', fallen: () => null, nightWatch: () => [], inspirations: () => [], inspired: () => [], restingMakers: () => [], keptByInspirations: () => [], inspiredJob: () => 0, drinkingWater: () => -1, midwinter: () => null, feastWord: () => false, embers: () => null },
+  dead: Pick<DwarvesReader, 'lingerers' | 'bodyState' | 'fallen' | 'nightWatch' | 'inspirations' | 'hasIdeaNamed' | 'inspired' | 'restingMakers' | 'keptByInspirations' | 'inspiredJob' | 'drinkingWater' | 'midwinter' | 'feastWord' | 'embers'> = { lingerers: () => [], bodyState: () => 'lost', fallen: () => null, nightWatch: () => [], inspirations: () => [], hasIdeaNamed: () => false, inspired: () => [], restingMakers: () => [], keptByInspirations: () => [], inspiredJob: () => 0, drinkingWater: () => -1, midwinter: () => null, feastWord: () => false, embers: () => null },
   whimBed: () => WhimBed | null = () => null): DwarvesReader {
   const skills = registry.table('skills');
   const list = (): EntityId[] => entities.with(C.Brain, C.Creature).filter((id) => entities.alive(id));

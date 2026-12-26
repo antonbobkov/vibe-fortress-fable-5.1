@@ -231,8 +231,10 @@ export function stepWorker(board: JobBoard, workerId: EntityId, ctx: TickContext
             if (ctx.tick - since >= wait.ticks) {
               delete job.data['completeWaitSince'];
               board.unclaim(job, wait.reason, null);
+              return;
             }
-          } else if (producer.waitsOff?.(job, board.workerTile(workerId)) === true) {
+          }
+          if (producer.waitsOff?.(job, board.workerTile(workerId)) === true) {
             const free = (t: TileIndex): boolean => producer.waitsOff?.(job, t) !== true;
             const near = board.reachableStands(job, workerId).filter(free);
             const off = near.length === 0 ? near : board.finishingStands(job, workerId)?.filter(free) ?? near;
@@ -474,6 +476,9 @@ function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
     job.data['lostTicks'] = lostTicks;
     if (lostTicks >= HUNT_GIVE_UP_TICKS) {
       ctx.emit({ type: 'HuntAbandoned', hunterId: workerId, targetId, reason: 'lost_target' });
+      // Whoever goes for it next looks for it anew, or he gives it up at his first step.
+      delete job.data['lostTicks'];
+      delete job.data['quarrySeen'];
       board.unclaim(job, 'unreachable');
       return;
     }
@@ -530,6 +535,7 @@ function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
       job.data['unreachableTicks'] = stuck;
       if (stuck >= HUNT_GIVE_UP_TICKS) {
         ctx.emit({ type: 'HuntAbandoned', hunterId: workerId, targetId, reason: 'unreachable' });
+        delete job.data['unreachableTicks'];
         board.unclaim(job, 'unreachable');
       }
     } else {
