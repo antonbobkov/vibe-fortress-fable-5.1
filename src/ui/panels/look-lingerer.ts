@@ -79,7 +79,7 @@ function graveWords(env: Env, l: Lingering): string {
 }
 
 /** How and when it died, in one sentence: "Bled to death on Day 6 of Spring, Year 5." */
-function deathWords(env: Env, l: Lingering): string {
+export function deathWords(env: Env, l: Pick<Lingering, 'cause' | 'killerName' | 'killerSpecies' | 'diedTick'>): string {
   const { registry, strings } = env;
   const killer = l.killerName === undefined && l.killerSpecies === undefined ? '' : killerWords(strings, registry, l.killerName, l.killerSpecies);
   // 16 § Kills and loot: a dwarf kills a dwarf of the hall by mistake alone.
@@ -101,7 +101,7 @@ function wishText(registry: Registry, wish: string): string {
 }
 
 /** Its wish: the row's text with its killer, its craft or the one it waits for filled in. */
-function wishWords(env: Env, l: Lingering): string {
+export function wishWords(env: Env, l: Lingering): string {
   const { readers, registry, strings } = env;
   const skill = registry.table<{ id: string; name: string }>('skills').byIndex(l.wishSkill ?? 0)?.name.toLowerCase() ?? '';
   const dwarf = readers.entities.get(l.wishDwarf ?? 0, C.Creature)?.name ?? l.wishName ?? '';

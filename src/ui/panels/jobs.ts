@@ -13,6 +13,8 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { JobsReader } from '@systems/jobs';
+import { WANTS_SHOWN } from '../constants';
+import type { LogLine } from '../announcements';
 import type { Surface } from '../surface';
 import { acceleratorLabel } from '../keymap';
 import { PanelFilter, drawPanelFilter } from './filter';
@@ -545,6 +547,8 @@ function fitCell(text: string, shorter: string, room: number): string {
 
 /** Orders with no job and why, with a way to open Orders on one (the "Orders waiting" section). */
 export interface WaitingOrders {
+  /** What waits for the player (24 § Announcements and the log): the standing alerts of now, and the way to one's place. */
+  readonly wants?: { readonly list: readonly LogLine[]; readonly go: (line: LogLine) => void };
   list(): readonly { readonly index: number; readonly text: string }[];
   open(index: number): void;
 }
@@ -579,7 +583,23 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   const summary = stuckSummary(ctx, stuck, troubles.filter((p) => p.trouble.part === 'aside').length);
   const summaryLines = summary === '' ? [] : wrapText(summary, width, 2);
   summaryLines.forEach((line, k) => label(s, rect.col + 1, filterRow + 3 + k, line, { fg: stuck.length > 0 ? t.alert : t.dim, width }));
-  const top = counts.length + doingLines.length + 3 + summaryLines.length;
+  // What waits for the player: the alerts that stay true, in the one place that does not scroll away.
+  const wants = orders?.wants?.list ?? [];
+  let wantRow = filterRow + 3 + summaryLines.length;
+  if (wants.length > 0) {
+    separator(s, rect.col + 1, wantRow, width, strings.get('ui.jobs.wants', { n: wants.length }));
+    wantRow += 1;
+    for (const want of wants.slice(0, wants.length > WANTS_SHOWN ? WANTS_SHOWN - 1 : WANTS_SHOWN)) {
+      const lines = wrapHang(want.text, width, 2);
+      lines.forEach((line, k) => label(s, rect.col + 1, wantRow + k, line, { fg: t.alert, width }));
+      if (want.focus !== undefined) s.hit({ col: rect.col + 1, row: wantRow, cols: width, rows: lines.length }, () => orders?.wants?.go(want));
+      wantRow += lines.length;
+    }
+    if (wants.length > WANTS_SHOWN) label(s, rect.col + 1, wantRow++, strings.get('ui.jobs.wants_more', { n: wants.length - WANTS_SHOWN + 1 }), { fg: t.dim, width });
+    separator(s, rect.col + 1, wantRow, width, strings.get('ui.jobs.list'));
+    wantRow += 1;
+  }
+  const top = wantRow - rect.row;
   const changed = labors.ids().filter(id => reader.laborPriority(id) !== PRIORITY_DEFAULT)
     .map(id => `${labors.byId(id)?.name ?? id} ${reader.laborPriority(id)}`);
   const priorities = wrapText(changed.length ? changed.join(' \u00b7 ') : strings.get('ui.jobs.priorities_default', { priority: PRIORITY_DEFAULT }), width, rect.rows);

@@ -1,6 +1,8 @@
 # T-1702 — "We drove them off." The dog did
 
-**Source:** [play-test 48](../../reports/audits/2026-12-25-playtest-48.md), finding 8 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 48](../../../reports/audits/2026-12-25-playtest-48.md), finding 8 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

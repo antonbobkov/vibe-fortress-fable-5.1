@@ -1,6 +1,8 @@
 # T-1696 — "Active sends the squads", and they stay in the barracks
 
-**Source:** [play-test 48](../../reports/audits/2026-12-25-playtest-48.md), finding 2 · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 48](../../../reports/audits/2026-12-25-playtest-48.md), finding 2 · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

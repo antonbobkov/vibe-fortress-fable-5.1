@@ -51,8 +51,9 @@ describe('T-1389 before the first harvest the surplus note does not say "farm le
     expect(text).not.toContain('farm less');
   });
 
-  it('after a harvest the same surplus says to farm less, and the harvest is remembered across a save', () => {
+  it('after a harvest, while something grows, the same surplus says to farm less, and the harvest is remembered across a save', () => {
     const { w, f, ui } = setup('t1389-farmed');
+    w.plantCrop(w.index(30, 30, Z), 'turnip');
     w.game.world.emit({ type: 'CropHarvested', tile: w.index(5, 5, Z), species: 'turnip', count: 1, farmerId: 0 });
     w.step(2 * TICKS_PER_HOUR);
     expect(ui.cropHarvested).toBe(true);

@@ -144,7 +144,8 @@ const CONSUMED_ELSEWHERE: Readonly<Record<string, string>> = {
   Embarked: 'the fortress screen opens, and the first hint',
   InspirationAnswered: 'the status row, as the dialog closes on the answer',
   CommandRejected: 'the status bar for two seconds (24 § Events consumed)',
-  FireSpread: 'the compositor’s fire layer; 05 names only FireStarted and FireOut',
+  FireSpread: 'the compositor’s fire layer; the fire watch, which tells a fire that spreads (T-1695)',
+  ItemDestroyed: 'the fire watch: what a fire took (T-1695)',
   CropPlanted: 'the zones panel’s farm settings (crops by stage)',
   CropHarvested: 'the zones panel’s farm settings',
   CropDied: 'the zones panel’s farm settings',
@@ -229,7 +230,7 @@ describe('T-M7-10 announcement registry and the strings audit', () => {
       if (keys === null) {
         // A `keyField` spec has one line per value; at least one must exist.
         const prefix = `${spec.stringKey}.`;
-        const any = ['0', '1', '2', '3', 'storm', 'snow', 'heatwave', 'skull', 'cold_snap', 'hit', 'miss', 'parried', 'blocked', 'day_off', 'argue', 'weep', 'raid', 'treasure', 'dawn', 'sold', 'caller_died', 'frozen', 'vault', 'bought', 'stolen', 'death', 'slain', 'broken', 'hidden', 'eat', 'run', 'due', 'pack', 'known', 'player', 'won', 'struck', 'lull', 'stays', 'along', 'down']
+        const any = ['0', '1', '2', '3', 'storm', 'snow', 'heatwave', 'skull', 'cold_snap', 'hit', 'miss', 'parried', 'blocked', 'day_off', 'argue', 'weep', 'raid', 'treasure', 'dawn', 'sold', 'caller_died', 'frozen', 'vault', 'bought', 'stolen', 'death', 'slain', 'broken', 'hidden', 'eat', 'run', 'due', 'pack', 'known', 'player', 'won', 'struck', 'lull', 'stays', 'along', 'down', 'felled']
           .some((value) => strings.has(`${prefix}${value}`));
         expect(any, `${type}: no line under ${spec.stringKey}`).toBe(true);
         continue;

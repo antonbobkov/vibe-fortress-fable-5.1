@@ -67,12 +67,12 @@ describe('T-635 a creature in a line is named by its species, never its content 
     expect(log.announce(back, w.readers, 2)?.line.text).toBe('Halvar hits a Hillfolk bandit: 5 edge.');
   });
 
-  it('a creature gone before its line is drawn is "a creature", not "defender"', () => {
+  it('a blow at a creature gone before its line is drawn has no line: its death has one (T-1702)', () => {
     const { w } = setup('t635-gone');
     const log = announcer(w);
     const archer = w.spawnCreature('gloam_archer', w.index(11, 10, z), 'hostile:gloam');
     const hit = { type: 'AttackResolved', attackerId: archer, defenderId: 987654, part: 'torso', damageType: 'pierce', amount: 13, outcome: 'hit' } as unknown as GameEvent;
-    expect(log.announce(hit, w.readers, 1)?.line.text).toBe('A goblin archer hits a creature: 13 pierce.');
+    expect(log.announce(hit, w.readers, 1)).toBeNull();
   });
 
   it('the Jobs panel capitalises a job without a string of its own and names a hunted animal by its species', () => {

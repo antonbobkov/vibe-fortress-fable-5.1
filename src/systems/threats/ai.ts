@@ -52,6 +52,7 @@ import { countFrost, hadEnoughFrost, tellFrost } from './frost';
 import { reviewBands, sparesHerd, withoutHerd, wreckParty, wreckStep } from './wreck';
 import { engineerThink, engineThink, ENGINE_ROLE, ladderClimb, ladderThink } from './siege';
 import { beforeShutDoor } from './way';
+import { droveOff } from './deeds';
 import { beastGone, beastPartyThink, beastThink } from './beasts';
 
 export interface FortressTarget {
@@ -1040,7 +1041,7 @@ function endParty(partyId: EntityId, P: Party, ctx: TickContext): void {
   const outcome = finalPartyOutcome(P, ctx.world.entities);
   P.outcome = outcome;
   // The dead who rise are no raid: they came with no `RaidArrived`, and their deaths or the sunrise tell their end.
-  if (P.purpose !== 'restless') ctx.emit({ type: 'RaidEnded', partyId, outcome });
+  if (P.purpose !== 'restless') ctx.emit({ type: 'RaidEnded', partyId, outcome, ...(outcome === 'repelled' || outcome === 'wiped' ? droveOff(P, ctx.world.entities) : {}) });
 }
 
 export function checkPartyCasualties(partyId: EntityId, P: Party, ctx: TickContext): void {

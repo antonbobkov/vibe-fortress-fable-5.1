@@ -14,7 +14,7 @@ import { MOMENTS_KEPT, MOMENTS_PER_KIND, TALLY_KILLS, TALLY_NAMES } from './cons
 /** What a moment's `what` names, by kind: the content table of its id, `word` for a plain word, or nothing. */
 export const MOMENT_WHAT = {
   raid_shut: 'civ', raid_fled: 'civ', raid_wiped: 'civ', raid_looted: 'civ', siege: 'civ', thief: 'item',
-  death_by: 'species', death: '', pet_died: 'species', kill: 'species', pet_kill: 'species', ratter: 'species', tally: '',
+  death_by: 'species', death: '', pet_died: 'species', kill: 'species', pet_kill: 'species', pet_stand: 'species', ratter: 'species', tally: '',
   cavern: '', vault: 'word', barrow: '', mere: '', bones: '', star: '', bats: '', fossil: '', vein: 'material', grove: '', grove_dark: '', hart: '',
   feast: '', feast_dry: '', names: '', arrivals: '', caravan: 'civ', caravan_lost: 'civ', thane: '', whim: 'whim', whim_missed: 'whim',
   study: 'building', masterwork: 'item', artifact: 'word', legendary: 'skill', metal: 'material', brew: 'material', meals: '',
@@ -80,6 +80,8 @@ export function momentOf(event: GameEvent, ctx: TickContext, registry: Registry)
       const party = entities.get(num(event, 'partyId'), C.Party);
       if (party === undefined || party.purpose === 'caravan' || party.purpose === 'thief') return null;
       const outcome = str(event, 'outcome');
+      // 18 § Party AI, Who drove them off: a beast that held them alone and died of it is the scene, not they.
+      if (event['by'] === 'beast' && event['byFell'] === true) return of('pet_stand', { who: str(event, 'byName') || str(event, 'byWhat'), what: str(event, 'byWhat'), n: party.size });
       const foes = { n: party.size, what: party.civ };
       if (outcome === 'wiped') return of('raid_wiped', foes);
       if (outcome === 'looted') return of('raid_looted', foes);

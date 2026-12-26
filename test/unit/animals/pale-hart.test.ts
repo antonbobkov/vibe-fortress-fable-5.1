@@ -66,7 +66,7 @@ it('a hart lives by the grove, is seen, is let be, and is missed', async () => {
   const log = new AnnouncementLog(new Strings(g.registry), g.registry);
   log.register(g.world.registrations.announcements);
   const line = (e: GameEvent): string => log.announce(e, g.world.readers, g.world.calendar.tick)?.line.text ?? '';
-  expect(line(sights[0] as GameEvent)).toContain('under the trees that shine: a hart.');
+  expect(line(sights[0] as GameEvent)).toContain('has seen a white hart under the trees that shine.');
 
   const { game } = await roundTrip(g);
   const later: GameEvent[] = [];

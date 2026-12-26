@@ -202,12 +202,13 @@ export class Fire {
     }
     this.pendingIgnite.clear();
     const setOut: TileIndex[] = [];
-    for (const t of Array.from(this.pendingSet).sort((a, b) => a - b)) if (this.setFire(t, ctx)) spread.push(t);
+    const setOn: TileIndex[] = [];
+    for (const t of Array.from(this.pendingSet).sort((a, b) => a - b)) if (this.setFire(t, ctx)) setOn.push(t);
     this.pendingSet.clear();
     const raining = this.host.raining();
     for (const t of Array.from(this.burning.keys()).sort((a, b) => a - b)) {
       const s = this.burning.get(t);
-      if (s === undefined || started.includes(t) || spread.includes(t)) continue;
+      if (s === undefined || started.includes(t) || spread.includes(t) || setOn.includes(t)) continue;
       if (s.set === true) {
         if (this.tickSet(t, s, raining, ctx)) setOut.push(t);
         continue;
@@ -256,6 +257,7 @@ export class Fire {
       if (p === undefined || !this.burning.has(map.index(p.x, p.y, p.z))) this.itemBurn.delete(id);
     }
     for (const t of started) ctx.emit({ type: 'FireStarted', tile: t });
+    if (setOn.length > 0) ctx.emit({ type: 'FireSpread', tiles: setOn, set: true });
     if (spread.length > 0) ctx.emit({ type: 'FireSpread', tiles: spread.sort((a, b) => a - b) });
     if (out.length > 0) ctx.emit({ type: 'FireOut', tiles: out.sort((a, b) => a - b) });
     if (setOut.length > 0) ctx.emit({ type: 'FireOut', tiles: setOut, set: true });
