@@ -7,6 +7,13 @@
   </head>
   <body>
     <canvas id="screen"></canvas>
+    <script>
+      // A page kept by the browser from before a release asks for a script the site no longer has.
+      addEventListener('error', function (event) {
+        if (!event.target || event.target.tagName !== 'SCRIPT') return;
+        document.body.innerHTML = '<div style="color:#FFB000;font:14px monospace;padding:16px"><p>Deepholm has not come: there is no connection, or a newer release of the game is out.</p><button type="button" onclick="location.reload()">Load the page again</button></div>';
+      }, true);
+    </script>
     <script type="module" src="/src/app/main.ts"></script>
   </body>
 </html>

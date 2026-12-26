@@ -54,6 +54,7 @@ const KEYS_KEPT = 8;
 export class Front {
   readonly keymap: Keymap;
   readonly menu: MainMenuScreen;
+  readonly newestLine: string | null;
   /** What was chosen on the menu, for the game to do. */
   chosen: string | null = null;
   /** The game's own keys that were pressed here (the display key, the music key). */
@@ -88,9 +89,10 @@ export class Front {
     this.graphics = settings.display === 'graphics';
     this.surface = new CanvasSurface(options.canvas, { devicePixelRatio: options.devicePixelRatio });
     const { newest } = options;
+    this.newestLine = newest === null ? null : this.strings.get('ui.menu.continue_sub', { fortress: newest.fortress, year: newest.year });
     const choose = (entry: string): void => this.choose(entry);
     this.menu = new MainMenuScreen({
-      newestSave: () => (newest === null ? null : this.strings.get('ui.menu.continue_sub', { fortress: newest.fortress, year: newest.year })),
+      newestSave: () => this.newestLine,
       newWorld: () => choose('new_world'),
       continueGame: () => choose('continue'),
       available: (entry) => entry !== 'about',
@@ -134,6 +136,7 @@ export class Front {
   trouble(why: Trouble | 'slow' | null): void {
     this.stuck = why !== null;
     this.word = why === null ? null : { text: this.strings.get(`ui.part.game.${why}`), bad: why !== 'slow' };
+    if (why === null && this.menu.selected === 'reload') this.menu.selected = this.chosen ?? 'new_world';
     if (why === null && this.chosen !== null) this.choose(this.chosen);
   }
 

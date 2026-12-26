@@ -20,6 +20,11 @@ const SLOW_MS = 15_000;
 /** A game that did not come is asked for again after so long, ms. */
 const AGAIN_MS = 5000;
 
+/** The art is drawn for so long at a time, ms: what is left of a frame is the menu's. */
+const ART_SLICE_MS = 8;
+/** The same once the player has chosen and waits for it. */
+const ART_HURRY_MS = 50;
+
 const pause = (ms: number): Promise<void> => new Promise((done) => { setTimeout(done, ms); });
 /** What was drawn is on the screen; a hidden page draws none. */
 const seen = (): Promise<void> => Promise.race([pause(100), new Promise<void>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done())); })]);
@@ -116,11 +121,23 @@ export async function launch(): Promise<void> {
       await Promise.race([pause(AGAIN_MS), new Promise((done) => { window.addEventListener('online', done, { once: true }); })]);
     }
   };
-  // The art comes beside the game, not after it; whether it came, the game asks.
-  if (display === 'graphics') void loadGraphics().catch(() => {});
+  // The art comes beside the game, not after it, and is drawn between the menu's frames: a second or two of work.
+  // Whether it came, the game asks.
+  const art = async (): Promise<void> => {
+    if (display !== 'graphics') return;
+    try {
+      const steps = (await loadGraphics()).drawAhead();
+      for (;;) {
+        for (const until = performance.now() + (front.chosen === null ? ART_SLICE_MS : ART_HURRY_MS); performance.now() < until;) if (steps.next().done === true) return;
+        await pause(0);
+      }
+    } catch { /* The game draws it, or says that it cannot. */ }
+  };
+  const drawn = art();
   const { boot } = await theGame();
-  // Setting the game up takes the page's thread for a second or two: not while the intro plays, and after what was
-  // just drawn has been seen.
+  await drawn;
+  // The rest of the setting up takes the page's thread for part of a second: not while the intro plays, and after
+  // what was just drawn has been seen.
   do { await front.quiet(); await seen(); } while (front.moving);
   const game = await boot({ storage, ...(straight ? {} : { front }) });
   over = true;

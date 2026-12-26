@@ -1866,10 +1866,11 @@ export class Game {
   // ---------- the screens outside the fortress (T-M1-12) ----------
 
   /** The first screen of a normal start (24 § Screens outside the fortress). */
-  async showMainMenu(selected?: string): Promise<void> {
-    this.newest = await this.newestSaveSummary();
+  /** `from`: the front's menu, taken over as it stands: its row, and its line of the newest save, read a moment ago. */
+  async showMainMenu(from?: Pick<Front, 'newestLine'> & { readonly menu: { readonly selected: string } }): Promise<void> {
+    this.newest = from === undefined ? await this.newestSaveSummary() : from.newestLine;
     const menu = this.mainMenu();
-    if (selected !== undefined) menu.selected = selected;
+    if (from !== undefined) menu.selected = from.menu.selected;
     this.resetTo(menu);
     this.render();
   }
@@ -3035,7 +3036,7 @@ export interface BootOptions {
   /** The page's storage, where it is open already. */
   readonly storage?: StorageAdapter;
   /** The front whose menu is up (`launch.ts`): the game opens on the menu as it stands there. Without it, on the intro or the menu. */
-  readonly front?: Pick<Front, 'menu' | 'touched'>;
+  readonly front?: Pick<Front, 'menu' | 'newestLine' | 'touched'>;
 }
 
 /**
@@ -3094,7 +3095,7 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
   if (playground !== null && start === null) await game.startPlayground(playground);
   else if (start === 'flat-test') await game.start({ seed: options.seed ?? 'deepholm', ...(query?.get('embark') === 'default' ? { embark: 'default' as const } : {}) });
   // The intro plays at launch as its setting says; a test build skips it unless `?intro=on`.
-  else if (options.front !== undefined) await game.showMainMenu(options.front.menu.selected);
+  else if (options.front !== undefined) await game.showMainMenu(options.front);
   else if ((!testBuild || query?.get('intro') === 'on') && game.introAtLaunch()) game.openIntro();
   else await game.showMainMenu();
 

@@ -33,7 +33,7 @@ describe('T-1714 the front', () => {
     const game = new Game({ canvas, seed: 't1714', registry, createCanvas: rasterCanvasFactory(masks), devicePixelRatio: 1, width, height, reducedMotion: true });
     game.startDisplay(display);
     await game.displayReady();
-    await game.showMainMenu('settings');
+    await game.showMainMenu({ newestLine: null, menu: { selected: 'settings' } });
     const { front: f, canvas: before } = front(display);
     f.menu.selected = 'settings';
     f.render();
@@ -58,7 +58,8 @@ describe('T-1714 the front', () => {
     expect(f.keys.map((k) => k.key)).toEqual(['F6']);
     expect(words(f)).toContain('Settings: one moment, the rest of the game is still on its way.');
     const game = new Game({ canvas: new RasterCanvas(width, height, masks), seed: 't1714', registry, createCanvas: rasterCanvasFactory(masks), devicePixelRatio: 1, width, height, reducedMotion: true });
-    await game.showMainMenu(f.menu.selected);
+    await game.showMainMenu(f);
+    expect(game.textRows().join(' ')).toContain('Emberhall · Year 2');
     game.goOnFrom(f);
     expect(game.display).toBe('graphics');
     expect(game.screen).toBe('settings');
