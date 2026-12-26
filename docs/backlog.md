@@ -27,5 +27,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1676 | [No artifact can come from a mason or an engraver](work/T-1676-masters-of-stone-have-ideas-too.md) | Play-test 45 | — | open |
 | T-1677 | [Small lines that misled a peaceful hall](work/T-1677-small-lines-45.md) | Play-test 45 | — | open |
 | T-1678 | [Whoever stands behind the front of a tile does not look for a way round](work/T-1678-behind-the-front-goes-round.md) | T-1630 | — | open |
+| T-1679 | [A squad on hold walks half way to a kill and stands there](work/T-1679-hold-walks-half-way-to-a-kill.md) | [newest rules sweep](../reports/audits/2026-12-25-newest-rules-sweep.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
