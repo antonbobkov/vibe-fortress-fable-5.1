@@ -121,6 +121,11 @@ export class PyreStore {
     return (this.host.items()?.rotStage(itemId) ?? 0) === 2 || !this.store.byType('butcher').some((id) => this.store.get(id)?.state === 'built');
   }
 
+  /** The hauls bound for it that can go on: one that is blocked (a body behind a locked door, or in a pit) may be so for ever, and nobody waits for it. */
+  private bound(id: EntityId): Job[] {
+    return (this.host.jobs()?.list() ?? []).filter((job) => job.data['holder'] === id && job.state !== 'blocked');
+  }
+
   /** What 13 carries to it: bodies up to its row's count, and once one lies there, first, the wood for them and for those on their way; nothing while it burns. */
   wants(id: EntityId): HolderWantView[] {
     const b = this.store.get(id);
@@ -130,7 +135,7 @@ export class PyreStore {
     const dead: HolderWantView = { types: this.store.typesOf(body.match), count: body.count, accepts: (it) => this.takes(it) };
     const laid = this.bodies(b).length;
     if (laid === 0) return [dead];
-    const coming = laid >= body.count ? 0 : (this.host.jobs()?.list() ?? []).filter((job) => job.data['holder'] === id && this.store.host.entities.has(job.target.ref as EntityId, C.Corpse)).length;
+    const coming = laid >= body.count ? 0 : this.bound(id).filter((job) => this.store.host.entities.has(job.target.ref as EntityId, C.Corpse)).length;
     const types = this.store.typesOf(wood.match);
     const leave = this.host.ordersNeed(types);
     return [{ types, count: PyreStore.fuelFor(Math.min(body.count, laid + coming)), units: true, ...(leave > 0 ? { leave } : {}) }, dead];
@@ -228,7 +233,7 @@ export class PyreStore {
   private ready(id: EntityId, waits: boolean): boolean {
     const v = this.view(id);
     if (v === undefined || v.look !== 'laid' || v.wet || v.fuel < v.fuelNeeded || this.store.get(id)?.settings['deconstruct'] === true) return false;
-    return !waits || v.bodies >= v.room || !(this.host.jobs()?.list() ?? []).some((job) => job.data['holder'] === id);
+    return !waits || v.bodies >= v.room || this.bound(id).length === 0;
   }
 
   /** The match is set. */

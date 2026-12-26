@@ -67,6 +67,20 @@ describe('T-1267 a hunt is a kill only when its quarry dies', () => {
     expect(w.events('HuntAbandoned')).toEqual([]);
   });
 
+  it('a kill that a hauler has in his arms already stays with him, though he walks over the hunter\'s tile (review of daily life)', () => {
+    const { w, hunter, quarry } = huntWorld('t1267-arms', 'deer');
+    const ent = w.game.world.entities;
+    w.until((v) => v.events('HuntStarted').length > 0, TICKS_PER_DAY);
+    w.game.world.emit({ type: 'DamageDealt', defenderId: quarry, attackerId: hunter, part: 'torso', damageType: 'pierce', amount: ent.get(quarry, C.Body)!.parts[1]!.maxHp * 2 });
+    w.until(() => ent.with(C.Corpse).length > 0, 50);
+    const corpse = ent.with(C.Corpse)[0]!;
+    const hauler = w.spawnDwarf({ at: w.movement.tileOf(hunter) });
+    w.game.world.services.items!.attachToCarrier(corpse, hauler);
+    ent.add(hauler, C.Worker, { ...ent.get(hauler, C.Worker)!, carrying: corpse });
+    for (let k = 0; k < 20; k += 1) { w.movement.teleport(hauler, w.movement.tileOf(hunter)); w.step(1); expect(ent.get(hunter, C.Worker)!.carrying).toBe(0); }
+    expect(ent.get(corpse, C.Item)!.carriedBy).toBe(hauler);
+  });
+
   it('a mammoth, too big to carry, is butchered where it fell at FIELD_BUTCHER_PERCENT, its tusks whole', () => {
     const { w, hunter, quarry } = huntWorld('t1267-mammoth', 'mammoth');
     const ent = w.game.world.entities;

@@ -3,7 +3,7 @@
  * held items gain on each `DayPassed` by the day's weather, and their dried forms. 13 hauls to it by
  * the rule of § Building wants; nobody works it.
  */
-import { C, type Building } from '@core/components';
+import { C, ItemFlag, type Building } from '@core/components';
 import { reject, OK, type Command, type CommandResult } from '@core/commands';
 import { TileFlag } from '@core/map3d';
 import type { TickContext } from '@core/system';
@@ -200,7 +200,7 @@ export class RackStore {
     });
   }
 
-  /** `SetRackDrying { buildingId, rows }`: which drying rows the rack takes; a held item none takes drops on its tile. */
+  /** `SetRackDrying { buildingId, rows }`: which drying rows the rack takes; a held item none takes drops beside it. */
   setDrying(cmd: Command): CommandResult {
     const id = cmd['buildingId'];
     const b = typeof id === 'number' ? this.store.get(id) : undefined;
@@ -217,12 +217,12 @@ export class RackStore {
     return OK;
   }
 
-  /** Every held item no enabled row takes, as its input or its second input, drops on the rack's tile. */
+  /** Every held item no enabled row takes, as its input or its second input, drops beside the rack. */
   private releaseUntaken(id: EntityId, b: Building): void {
     const kept: EntityId[] = [];
     for (const it of this.store.heldOf(b)) {
       if (this.rowFor(b, it) !== undefined || this.withFor(b, it) !== undefined) kept.push(it);
-      else this.store.host.services.items?.uninstall?.(it, b.origin);
+      else this.store.host.services.items?.uninstall?.(it, this.store.landing(b));
     }
     this.writeHeld(id, kept, new Map(b.dryDays ?? []));
   }
@@ -255,8 +255,8 @@ export class RackStore {
 
   /**
    * `DayPassed`: each held item of each rack gains its drying days (under a roof one; outdoors two
-   * on a day clear all day, none on a wet one, else one); a dry item becomes its dried form on the
-   * rack's tile, released.
+   * on a day clear all day, none on a wet one, else one); a dry item becomes its dried form
+   * beside the rack, released.
    */
   dayPassed(ctx: TickContext): void {
     const racks = this.racks();
@@ -266,8 +266,19 @@ export class RackStore {
     this.day = this.fresh(this.weather());
   }
 
+  /** What lies loose on the rack's own tile, where nobody can stand to fetch it, is laid beside it: older games dried it there. */
+  private clearTile(b: Building, ctx: TickContext): void {
+    const at = this.store.landing(b);
+    if (at === b.origin) return;
+    for (const it of this.store.host.itemsAt(b.origin).slice()) {
+      const item = this.store.host.entities.get(it, C.Item);
+      if (item !== undefined && item.carriedBy === 0 && item.reservedBy === 0 && (item.flags & ItemFlag.Installed) === 0) ctx.world.services.items?.dropAt(it, at);
+    }
+  }
+
   private dry(id: EntityId, day: RackDay, ctx: TickContext): void {
     const b = this.store.get(id) as Building;
+    this.clearTile(b, ctx);
     const held = this.store.heldOf(b);
     if (held.length === 0) {
       if (b.dryDays !== undefined) this.writeHeld(id, [], new Map());
@@ -311,7 +322,7 @@ export class RackStore {
         items?.consume(it, take);
         need -= take;
       }
-      ctx.spawn.item(out, material, b.origin, groups * row.output.count, 1);
+      ctx.spawn.item(out, material, this.store.landing(b), groups * row.output.count, 1);
     }
     const living = held.filter((it) => this.store.host.entities.has(it, C.Item));
     this.writeHeld(id, living, days);

@@ -721,7 +721,8 @@ export class StocksPanel {
   }
 
   private isMetal(ctx: PanelContext, material: number): boolean {
-    return ctx.registry.table<{ id: string; class: string }>('materials').byIndex(material)?.class === 'metal';
+    const row = ctx.registry.table<{ id: string; class: string; tags?: readonly string[] }>('materials').byIndex(material);
+    return row?.class === 'metal' && row.tags?.includes('fuel') !== true;
   }
 
   private typeCommands(ctx: PanelContext, kind: 'ForbidItem' | 'DumpItem' | 'MeltItem', type: number, flag: ItemFlag): Command[] {

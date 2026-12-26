@@ -247,6 +247,8 @@ describe('T-M2-01 items: flag commands', () => {
     expect(apply({ type: 'DumpItem', tiles: [t], on: true })).toEqual({ ok: true });
     expect(items(w).get(log)?.flags).toBe(ItemFlag.Dump);
     expect(apply({ type: 'MeltItem', itemId: log, on: true })).toEqual({ ok: false, reason: 'not_metal' });
+    // What a smelter burns is not for melting, though it is kept in bars.
+    expect(apply({ type: 'MeltItem', itemId: w.spawnItem('charcoal_bar', 'charcoal', w.index(24, 22, Z)), on: true })).toEqual({ ok: false, reason: 'not_metal' });
     expect(apply({ type: 'MeltItem', typeId: 'bar', on: true })).toEqual({ ok: true });
     expect(items(w).get(bar)?.flags).toBe(ItemFlag.Melt);
     expect(apply({ type: 'ForbidItem', itemId: 424242, on: true })).toEqual({ ok: false, reason: 'not_found' });

@@ -114,8 +114,9 @@ function candidates(game: HeadlessGame, of: EntityRef['of']): EntityId[] {
     });
   }
   if (of === 'metal_item') {
-    const materials = game.registry.table<{ id: string; class: string }>('materials');
-    return e.with(C.Item).filter((id) => materials.byIndex(e.get(id, C.Item)?.material ?? -1)?.class === 'metal');
+    const materials = game.registry.table<{ id: string; class: string; tags?: readonly string[] }>('materials');
+    // Coal and charcoal are kept in bars as metals are, and are not melted.
+    return e.with(C.Item).filter((id) => { const m = materials.byIndex(e.get(id, C.Item)?.material ?? -1); return m?.class === 'metal' && m.tags?.includes('fuel') !== true; });
   }
   if (of === 'depot') return game.world.readers.of<{ depots(): EntityId[] }>('14').depots();
   if (of === 'workshop') return e.with(C.Workshop);

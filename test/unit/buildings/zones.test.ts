@@ -128,6 +128,7 @@ describe('T-M2-03 stockpiles', () => {
     expect(apply(w, { type: 'SetStockpilePriority', zoneId: sp, priority: 10 })).toEqual({ ok: false, reason: 'out_of_range' });
     expect(apply(w, { type: 'SetStockpileFilter', zoneId: sp, filter: { categories: ['food/nothing'] } })).toEqual({ ok: false, reason: 'bad_category' });
     expect(apply(w, { type: 'SetStockpileFilter', zoneId: sp, filter: 'no_such_preset' })).toEqual({ ok: false, reason: 'bad_category' });
+    expect(apply(w, { type: 'SetStockpileFilter', zoneId: sp, filter: 'constructor' })).toEqual({ ok: false, reason: 'bad_category' });
     expect(apply(w, { type: 'SetStockpileFilter', zoneId: sp, filter: { categories: ['wood'], minQuality: 4, maxQuality: 2 } })).toEqual({
       ok: false,
       reason: 'out_of_range',

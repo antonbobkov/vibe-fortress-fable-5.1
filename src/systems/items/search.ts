@@ -28,7 +28,7 @@ import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import { underWater } from '@core/wading';
 import type { ItemCore } from './api';
 import { FIND_RADII } from './constants';
-import { UNRESERVABLE, isAvailable } from './counts';
+import { UNRESERVABLE } from './counts';
 import { categoryUnder } from './facts';
 // Tiles of horizontal distance one z-level counts as: 11's `Z_DISTANCE_WEIGHT`, which the algorithm uses.
 import { Z_DISTANCE_WEIGHT } from '@systems/jobs/constants';
@@ -483,7 +483,7 @@ export class ItemSearch {
 
   /**
    * `items.countAvailable(filter)`: units of matching items that are available as the stock counts
-   * say (`isAvailable`: not forbidden, reserved, owned, carried, installed, at the trade depot or a
+   * say (`ItemCore.free`: not forbidden nor in a forbidden container, reserved, owned, carried, installed, at the trade depot or a
    * merchant's, nor a cage with a creature in it), and not foreign. A filter of one type reads the
    * stock counts; any other filter counts the items by the same rule.
    */
@@ -522,7 +522,7 @@ export class ItemSearch {
     const see = (id: EntityId): void => {
       const it = core.get(id);
       if (it === undefined) return;
-      if ((it.flags & ItemFlag.Foreign) !== 0 || !isAvailable(it.flags, it.occupantId ?? 0, it.carriedBy)) return;
+      if ((it.flags & ItemFlag.Foreign) !== 0 || !core.free(it)) return;
       if (matches(core, id, it, filter)) visit(it);
     };
     // A filter that names a type, a tag, a category, a food or drink kind or a container class only

@@ -11,6 +11,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { RngStream } from '@core/rng';
 import type { AnimalsReader, SpeciesRow } from '@systems/animals';
 import type { BuildingsReader } from '@systems/buildings';
+import type { DwarvesReader } from '@systems/dwarves';
 import type { Job, JobSink, JobsReader } from '@systems/jobs';
 import type { ItemsReader } from '@systems/items';
 import type { PlantsReader } from '@systems/plants';
@@ -254,6 +255,36 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     }
   }
 
+  /** Whether some dwarf at home can walk to the tile. */
+  private reached(ctx: TickContext, tile: TileIndex): boolean {
+    const { pathing } = ctx.readers;
+    return ctx.readers.has('10') && ctx.readers.of<DwarvesReader>('10').adults().some((id) => {
+      const p = ctx.world.entities.get(id, C.Position);
+      return p !== undefined && pathing.reachable(this.map.index(p.x, p.y, p.z), tile, 'walker');
+    });
+  }
+
+  /** The bank a zone is fished from: its first that a dwarf can walk to (a zone over a river has two sides), else its first, whose job says that nobody can. */
+  private bankOf(ctx: TickContext, tiles: readonly TileIndex[]): { bank: TileIndex; reached: boolean } | undefined {
+    let first: TileIndex | undefined;
+    for (const tile of tiles) {
+      if (!this.canFishAt(tile)) continue;
+      if (this.reached(ctx, tile)) return { bank: tile, reached: true };
+      first ??= tile;
+    }
+    return first === undefined ? undefined : { bank: first, reached: false };
+  }
+
+  /** The butcher's shop that bodies are brought to: the first that a dwarf can walk to, else the first; none built: undefined. */
+  private shop(ctx: TickContext): { id: EntityId; tile: TileIndex; reached: boolean } | undefined {
+    const built = this.buildings.byType('butcher').flatMap((id) => {
+      const b = this.buildings.get(id);
+      return b?.state === 'built' && b.origin >= 0 ? [{ id, tile: b.origin }] : [];
+    });
+    const near = built.find((b) => this.reached(ctx, b.tile));
+    return near !== undefined ? { ...near, reached: true } : built[0] === undefined ? undefined : { ...built[0], reached: false };
+  }
+
   /** Job producer: one fishing job per zone; butcher every eligible corpse at a built workshop. */
   produce(ctx: TickContext, sinkIn: unknown): void {
     const sink = sinkIn as JobSink;
@@ -279,31 +310,39 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     for (const id of this.buildings.zonesOfType('fishing')) {
       if (ctx.tick < (this.nextFishTick.get(id) ?? 0)) continue;
       const zone = this.buildings.zone(id);
-      const bank = zone?.tiles.find((tile) => this.canFishAt(tile));
-      if (bank === undefined) continue;
+      const found = this.bankOf(ctx, zone?.tiles ?? []);
+      if (found === undefined) continue;
+      const { bank } = found;
       const water = this.waterOfBank(bank);
       let bodyId = this.bodyOfTile.get(water);
       if (bodyId === undefined && this.bodiesStale) { this.ensureBodies(); bodyId = this.bodyOfTile.get(water); }
       const body = bodyId === undefined ? undefined : this.body(bodyId);
       if (body === undefined || body.fishPool < 1) continue;
       const key = `fish:${id}`;
-      if (sink.exists(key)) continue;
+      const old = sink.byKey(key);
+      if (old !== undefined) {
+        // It waits at a bank that nobody can walk to, with one that somebody can.
+        if (old.workerId !== 0 || old.blockedReason !== 'unreachable' || !found.reached || old.data['bank'] === bank) continue;
+        sink.cancel(old.id, 'target_invalid');
+      }
       sink.create(key, { type: 'fish', target: { kind: 'zone', ref: id }, workTile: bank, data: { bank, anchorTile: bank } });
     }
-    const workshop = this.buildings.byType('butcher').find((id) => this.buildings.get(id)?.state === 'built');
-    if (workshop === undefined) return;
-    const workTile = this.buildings.get(workshop)?.origin ?? -1;
-    if (workTile < 0) return;
+    const shop = this.shop(ctx);
     for (const corpse of ctx.world.entities.with(C.Corpse, C.Item)) {
+      const key = `butcher:${corpse}`;
+      const old = sink.byKey(key);
+      // Its shop has been taken apart, or nobody can walk there and there is one where they can.
+      if (old !== undefined && old.workerId === 0 && old.data['workshop'] !== shop?.id &&
+        (this.buildings.get(old.data['workshop'] as EntityId)?.state !== 'built' || (old.blockedReason === 'unreachable' && shop?.reached === true))) sink.cancel(old.id, 'target_invalid');
+      if (shop === undefined) continue;
       const c = ctx.world.entities.get(corpse, C.Corpse);
       const row = c === undefined ? undefined : this.row(c.species);
       if (row?.flags['butcherable'] !== true) continue;
       // `items.md` § Refuse: an animal skeleton still yields `bone_pile` when butchered.
       if (this.items.rotStage(corpse) > BUTCHER_ROT_LIMIT && this.items.def(this.items.get(corpse)?.type ?? 0)?.id !== 'skeleton') continue;
-      const key = `butcher:${corpse}`;
       if (sink.exists(key)) continue;
-      sink.create(key, { type: 'butcher', target: { kind: 'entity', ref: corpse }, workTile,
-        inputs: [{ filter: { itemId: corpse }, count: 1 }], data: { corpse, workshop, anchorTile: workTile, deliveryTile: workTile } });
+      sink.create(key, { type: 'butcher', target: { kind: 'entity', ref: corpse }, workTile: shop.tile,
+        inputs: [{ filter: { itemId: corpse }, count: 1 }], data: { corpse, workshop: shop.id, anchorTile: shop.tile, deliveryTile: shop.tile } });
     }
   }
 

@@ -55,7 +55,7 @@ with `hallSpiritTierIndex` 0..4 for Miserable..Ecstatic and `FINE_INDEX = 2`. A 
 - New dwarves walk to the hearth hall (or the wagon) and then behave normally. Before each staggered arrival, validate the saved entry as a currently walkable entry tile connected to the hearth hall, or the wagon when there is no hall. Without either anchor, use the lowest-id living resident's tile. An isolated edge floor is not an entry, even if its terrain is otherwise walkable. Keep a valid planned tile; otherwise choose qualifying tiles on the same civilization edge in coordinate order with the ordinary arrival spread, checking every edge tile if no spread candidate qualifies.
 - **Waiting for a raid (T-1609).** Nobody of a wave comes while there is something to wait for: a raid, a siege or bandits (`WAVE_WAITS_FOR`) on the map, an ambush that has sprung (18 § Stealth; a hidden one, which nobody knows of, holds nobody), or a raid, a siege or bandits the hall was warned of and that is still to come (18's `coming()`). A wave of which nobody has come yet says so once, `ImmigrantsWaiting { count, kind }` (alert): "Newcomers are on the road. They wait until the goblins have gone.", or "the bandits"; the population panel says it as long as they wait. They come when it is over, and at the latest `WAVE_WAIT_DAYS` (14) after they first waited, whatever is about, so nobody waits for ever. A wave that finds nobody alive in the hall by then turns back.
 - A wave still arriving stops in the same way, and also from the arrival of any other announced party until `RaidEnded` leaves no battle; the rest of it arrives after. An ambush that springs on the wave's first arrivals holds the others at the edge.
-- If that edge has no qualifying entry, keep the same planned wave queued and retry after `ARRIVAL_INTERVAL_TICKS`. Do not spawn at an unreachable fallback or redraw the wave. A season evaluation that occurs while a wave is still pending waits and rechecks daily after that wave finishes. The saved next member and next-arrival tick preserve that wait and its continuation across load; recheck connectivity before spawning each remaining member.
+- If that edge has no qualifying entry, keep the same planned wave queued and retry after `ARRIVAL_INTERVAL_TICKS`. After `WAVE_SHUT_OUT_TICKS` of finding no way in the wave says so, once: `ImmigrantsWaiting { count, kind: no_way }` (alert), "Newcomers are on the road, and find no way in: nothing leads from the edge of the map to your hall.", and the population panel says it while it is so. Later waves wait behind it. Do not spawn at an unreachable fallback or redraw the wave. A season evaluation that occurs while a wave is still pending waits and rechecks daily after that wave finishes. The saved next member and next-arrival tick preserve that wait and its continuation across load; recheck connectivity before spawning each remaining member.
 
 ### The traveller snowed in
 
@@ -91,7 +91,7 @@ In a later winter somebody stands at the hall's door in the snow. The player let
 - `immigration.cap()`, `immigration.wavesSoFar()`, `immigration.lastWave()`
 - `immigration.eligibility(at?)` — `{ eligible, reasons: string[], guaranteed }` for the evaluation to come (a deferred one, or the next season's, as `wealthBar()` reads it), or for `at` (`{ season, year }`), computed from current readers for the panel; `guaranteed` when it is one of Year 1's guaranteed waves, which is eligible whatever the spirit, wealth or season
 - `immigration.nextEvaluation()` — the next season name
-- `immigration.waiting()` — `{ count, kind }` of the wave that waits on the road and the kind of party it waits for, or null
+- `immigration.waiting()` — `{ count, kind }` of the wave that waits on the road and the kind of party it waits for (`no_way`: a way in), or null
 - `immigration.lastSkipReason()` — why the last wave was skipped, or null
 - `immigration.wealthBar()` — `{ wealth, need }`: the fortress's wealth now and what the evaluation to come asks of it, `WEALTH_PER_WAVE × wavesSoFar` less what word of its fine rooms takes off (0 when it is one of Year 1's guaranteed waves, or the spring after a great midwinter feast)
 - `immigration.heardOf()` — `{ zoneId, type, tier, less }[]`: the rooms newcomers have heard of, the finest first, and how much less wealth each makes them ask
@@ -111,7 +111,7 @@ In a later winter somebody stands at the hall's door in the snow. The player let
 
 ### Events emitted
 
-`ImmigrantsArrived`, `ImmigrantsWaiting { count, kind }` (`kind`: `raid`, `siege`, `bandits` or `ambush`), `ImmigrationSkipped { reason[, wealth, need, spirit, asked] }`, and § The traveller snowed in: `TravellerOffered`, `TravellerLetIn`, `TravellerFlaw`, `TravellerPaid`, `TravellerLeft`, `TravellerWord`, `TravellerDied`.
+`ImmigrantsArrived`, `ImmigrantsWaiting { count, kind }` (`kind`: `raid`, `siege`, `bandits`, `ambush` or `no_way`), `ImmigrationSkipped { reason[, wealth, need, spirit, asked] }`, and § The traveller snowed in: `TravellerOffered`, `TravellerLetIn`, `TravellerFlaw`, `TravellerPaid`, `TravellerLeft`, `TravellerWord`, `TravellerDied`.
 
 ### Registrations
 
@@ -147,6 +147,7 @@ Panel `population` (population, cap editor, hall spirit, eligibility reasons, la
 | `WAVE_MAX` | 12 | |
 | `WAVE_WAITS_FOR` | raid, siege, bandits | The party kinds newcomers wait for, on the map or warned of (§ Arrival) |
 | `WAVE_WAIT_DAYS` | 14 | The longest a wave waits on the road (§ Arrival; *unmeasured*) |
+| `WAVE_SHUT_OUT_TICKS` | 600 | How long a wave finds no way in before it says so (§ Arrival) |
 | `FEAST_WORD_PERMILLE` | 200 | Added to the chance of a wave in the spring after a great midwinter feast (measured with the row below, T-1574, twelve halls an arm: 6.2 came with no feast, 9.1 after a great one, and no hall ran short of drink or food) |
 | `FEAST_WORD_SPIRIT` | 5 | Less spirit asked in the spring after a great midwinter feast, so that a feast to remember is not undone by a point (*unmeasured*) |
 | `FEAST_WORD_SIZE` | 2 | Added to that wave's size (measured, T-1574) |
