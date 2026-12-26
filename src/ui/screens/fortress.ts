@@ -767,6 +767,12 @@ export class FortressScreen implements Screen {
       this.flashUntil = this.host.now() + ALERT_FLASH_MS;
       if (this.settings.autoPauseAlert) this.host.setSpeed(0);
     }
+    // T-1732: a dwarf bleeding before a locked door is a danger line like any other.
+    if (line?.severity === 'danger') {
+      this.pinned = line.line;
+      if (this.settings.autoPauseDanger) this.host.setSpeed(0);
+      if (line.focus !== undefined) this.focusLine(line.focus);
+    }
     // T-684: a line naming a stack that merged names the stack it joined.
     if (merges.size > 0) this.log.followMerges(merges);
     this.hints.onEvents(events, readers, this.hintsOn);
@@ -774,7 +780,7 @@ export class FortressScreen implements Screen {
 
   /**
    * 24 § Announcements and the log, The great moments (T-1637): the first sight of a cavern pauses, holds its
-   * line and takes the view there; the midwinter feast slows the game to normal speed and takes the view to
+   * line and takes the view there, as does the knock of a stranger in the snow (T-1732); the midwinter feast slows the game to normal speed and takes the view to
    * the hall. Either pauses or slows while one of the auto-pause settings is on, and the view stays where it is
    * for a player in the middle of something ({@link occupied}).
    */
@@ -783,9 +789,10 @@ export class FortressScreen implements Screen {
     // 05 § Player-facing behavior: a fire that spreads takes the view there, once.
     if (event.type === 'FireSpread' && done.severity === 'alert' && done.focus !== undefined && !this.occupied()) this.focusLine(done.focus);
     if (event.type === 'SortieShort' && (this.settings.autoPauseDanger || this.settings.autoPauseAlert)) this.host.openMuster?.();
-    if (event.type !== 'CavernBreached' && event.type !== 'MidwinterFeast') return;
+    if (event.type !== 'CavernBreached' && event.type !== 'MidwinterFeast' && event.type !== 'TravellerOffered') return;
     if (this.settings.autoPauseDanger || this.settings.autoPauseAlert) {
-      if (event.type === 'CavernBreached') {
+      // 21 § The traveller snowed in: a question that only the player can answer, and a life hangs on it.
+      if (event.type !== 'MidwinterFeast') {
         this.pinned = done.line;
         this.host.setSpeed(0);
       } else if (this.host.speed() > 1) this.host.setSpeed(1);

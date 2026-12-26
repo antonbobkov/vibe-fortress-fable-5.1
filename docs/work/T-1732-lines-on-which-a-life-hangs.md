@@ -26,3 +26,10 @@ Keep the ending in the snow for whoever says no.
 ## Done when
 
 None of the three can be missed at the highest speed.
+
+## Decision
+
+- **The wounded shut out** are a danger line: it stops the clock (auto-pause on danger), holds the strip and goes there. Once for each dwarf until it has a way home again. It now also comes for a dwarf that was told of as shut out unhurt and is wounded later: before, the first line used up the second, whoever he was.
+- **The stranger's knock** stays an alert, and stops the clock, holds the strip and shows the door while either auto-pause setting is on, as the first sight of a cavern does. No second line at nightfall.
+- **An ambush** names the dwarf nearest the raider that was seen, within 12 tiles (`AMBUSH_ON_TILES`), and the zone he stands in; one of a raid of ours on its way over the map is "our raiders, coming home" (or "on their way out", or "our scouts"). The view goes to that dwarf, no longer to the ambush's leader.
+- With both settings off nothing stops, and the lines are there.

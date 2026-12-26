@@ -146,6 +146,8 @@ export const RESTLESS_PER_NIGHT_MIN = 2;
 export const RESTLESS_PER_NIGHT_MAX = 8;
 /** 18 § Party composition, The dead who rise: a restless dead takes no quarry farther than this many tiles from where it rose, and lets go of one. */
 export const RESTLESS_LEASH = 7;
+/** 18 § Stealth: an ambush is told of as sprung on the dwarf nearest the raider that was seen, when one is within this many tiles of it. */
+export const AMBUSH_ON_TILES = 12;
 /** 18 § The revenant: how far from where his skull lay he may rise, or his axe lie, in tiles. */
 export const REVENANT_SHIFT = 5;
 /** § Party AI, A mindless party: tiles searched from the walker, and from its goal, for the one before the shut door. */

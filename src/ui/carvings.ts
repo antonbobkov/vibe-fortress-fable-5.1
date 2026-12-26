@@ -34,7 +34,7 @@ function wordings(strings: Strings, key: string): number {
 }
 
 /** "nine", and figures past twenty. */
-function numberWord(strings: Strings, n: number): string {
+export function numberWord(strings: Strings, n: number): string {
   return strings.get('ui.carving.numbers').split(' ')[n - 1] ?? String(n);
 }
 

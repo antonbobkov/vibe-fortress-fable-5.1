@@ -39,6 +39,7 @@ import {
   RISEN_FOLLOW_TILES,
   RISEN_LOOK_TICKS,
   RISEN_WAYS,
+  AMBUSH_ON_TILES,
   SPOT_RADIUS,
   SPOT_RADIUS_DOG,
   STEAL_MAX_SIZE,
@@ -1294,8 +1295,23 @@ function freezesForNothing(P: Party, alive: readonly EntityId[], ctx: TickContex
   return !alive.some((m) => (ctx.world.entities.get(m, C.Hostile)?.breakingDoorId ?? 0) !== 0);
 }
 
-/** Creature and trap spotting share one saved party-wide reveal. */
-export function springAmbush(partyId: EntityId, P: Party, ctx: TickContext): void {
+/** The fortress dwarf nearest a tile, levels counted as tiles, within `reach` of it; 0 for none. */
+function dwarfNear(tile: TileIndex, reach: number, ctx: TickContext): EntityId {
+  const { entities, map } = ctx.world;
+  let best = 0;
+  let least = reach + 1;
+  for (const id of entities.with(C.Brain, C.Position)) {
+    if (entities.get(id, C.Creature)?.faction !== 'fortress') continue;
+    const at = positionOf(id, ctx);
+    if (at < 0) continue;
+    const far = Math.max(Math.abs(map.xOf(at) - map.xOf(tile)), Math.abs(map.yOf(at) - map.yOf(tile)), Math.abs(map.zOf(at) - map.zOf(tile)));
+    if (far < least) { least = far; best = id; }
+  }
+  return best;
+}
+
+/** Creature and trap spotting share one saved party-wide reveal. `by`: the member that was seen or stepped on the trap; the event names the dwarf nearest it and the place. */
+export function springAmbush(partyId: EntityId, P: Party, ctx: TickContext, by: EntityId): void {
   if (P.ambushSprung === true) return;
   P.ambushSprung = true;
   P.state = 'engage';
@@ -1307,7 +1323,10 @@ export function springAmbush(partyId: EntityId, P: Party, ctx: TickContext): voi
     hostile.stealthed = false;
     hostile.spotted = true;
   }
-  ctx.emit({ type: 'AmbushSprung', partyId });
+  const at = positionOf(by, ctx);
+  const onId = at < 0 ? 0 : dwarfNear(at, AMBUSH_ON_TILES, ctx);
+  const tile = onId === 0 ? at : positionOf(onId, ctx);
+  ctx.emit({ type: 'AmbushSprung', partyId, ...(tile < 0 ? {} : { tile }), ...(onId === 0 ? {} : { onId }) });
 }
 
 /**
@@ -1390,7 +1409,7 @@ function risenWalk(m: EntityId, pos: TileIndex, ctx: TickContext, targets: reado
 interface Leash { readonly tile: TileIndex; readonly reach: number }
 
 /** 18 § Party composition, The dead who rise: whether a tile is within a restless dead's reach of where it rose, or a garrison's of its post, levels counted as tiles. */
-function withinLeash(leash: Leash, tile: TileIndex, ctx: TickContext): boolean {
+export function withinLeash(leash: Leash, tile: TileIndex, ctx: TickContext): boolean {
   const map = ctx.world.map;
   const at = leash.tile;
   return Math.max(Math.abs(map.xOf(tile) - map.xOf(at)), Math.abs(map.yOf(tile) - map.yOf(at)), Math.abs(map.zOf(tile) - map.zOf(at))) <= leash.reach;
@@ -1417,7 +1436,7 @@ function spotted(m: EntityId, H: Hostile, P: Party | undefined, byId: EntityId, 
     P.state = 'retreat';
     P.outcome = P.loot.length > 0 || (P.escapedLootCount ?? 0) > 0 ? 'looted' : 'withdrew';
   } else if (P?.purpose === 'ambush') {
-    springAmbush(H.partyId, P, ctx);
+    springAmbush(H.partyId, P, ctx, m);
   }
 }
 
@@ -1531,6 +1550,10 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
     const found = findCombatTarget(m, pos, H.role, ctx, near, !allowUnreachable);
     const target = found === 0 ? 0 : keepHeldTarget(m, pos, found, isArcher, !allowUnreachable, ctx);
     if (target !== 0) {
+      // § Party composition, The dead who rise: one of them has a dwarf in reach.
+      if (H.rose !== undefined && entities.has(target, C.Brain) && ctx.world.services.combat?.targetOf(m) !== target) {
+        ctx.emit({ type: 'RestlessNear', id: m, targetId: target, tile: positionOf(target, ctx) });
+      }
       ctx.world.services.combat?.setTarget(m, target);
       H.behaviorState = 'attack';
       if (P && P.stalled !== true && (P.state === 'approach' || (P.state === 'loiter' && !allowUnreachable))) {

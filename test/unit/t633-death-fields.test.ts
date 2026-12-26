@@ -82,8 +82,8 @@ describe('T-633 a slaughter and a restless dead carry a death\'s fields', () => 
       expect(ent.alive(died['id'] as number)).toBe(false);
       // Its bones are its remains: no corpse of it.
       expect(w.events('CorpseCreated').some((e) => e['creatureId'] === died['id'])).toBe(false);
-      // Its own line: it falls to dust at dawn (T-714).
-      expect(log.announce(died, w.readers, w.tick)?.line.text).toBe('A restless dead has fallen to dust.');
+      // Nobody was fighting it: its fall is no news (T-1733).
+      expect(log.announce(died, w.readers, w.tick)).toBeNull();
     }
     expect(ent.with(C.Corpse).filter((id) => ent.get(id, C.Corpse)?.species === species)).toEqual([]);
   });

@@ -10,7 +10,7 @@
  * announcements within `LOG_DEDUP_TICKS`, or within one day, are merged with a count ("×3")."
  */
 
-import { dayIndexOf, SEASON_NAMES, seasonOf } from '@core/calendar';
+import { dayIndexOf, dayOfSeasonOf, SEASON_NAMES, seasonOf } from '@core/calendar';
 import { C, type BeastTook, ItemFlag } from '@core/components';
 import type { EventType } from '@core/event-types';
 import type { GameEvent } from '@core/events';
@@ -36,7 +36,9 @@ import { HOSPITAL_ALERT_DWARVES } from '@systems/health/constants';
 import { barrowLineParams, toldByBarrow } from './barrows';
 import { noDressingToBeHad } from './hospital';
 import type { ThreatsReader } from '@systems/threats/reader';
+import { RESTLESS_LEASH } from '@systems/threats/constants';
 import { REVENANT_SPECIES } from '@systems/threats/revenant';
+import { numberWord } from './carvings';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
 import { droveWords } from './drove-off';
 import { artifactWords, capitalize, enchantedName, finePiece, qualityWord, inputLackOf, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimHowText, whimProgressText, withArticle, zonesByNumber } from './messages';
@@ -293,6 +295,9 @@ export class AnnouncementLog {
   private readonly frostLines = new Map<string, { line: LogLine; n: number }>();
   /** The day's obsidian line and its count (`announceObsidian`; not saved). */
   private obsidianLine: { line: LogLine; n: number } | null = null;
+  /** When each restless dead last traded a blow with one of ours, and the last night on which one had a dwarf in reach was told of (not saved). */
+  private readonly restlessBlows = new Map<number, number>();
+  private restlessNight = -1;
   /** The last sunrise's line of a kind of dead and its count (`announceDawn`; not saved). */
   private dawnLine: { kind: string; line: LogLine; n: number } | null = null;
   /** The open line of what each party escaped with (`announceTheft`). */
@@ -543,6 +548,17 @@ export class AnnouncementLog {
         : this.strings.get(`ui.breaker.face_${kind}_unplaced`);
     }
     if (event.type === 'EngineTaken') out['logs'] = String(e['logs'] ?? 0);
+    if (event.type === 'AmbushSprung' || event.type === 'RestlessNear') {
+      const on = e[event.type === 'AmbushSprung' ? 'onId' : 'targetId'];
+      out['who'] = (typeof on === 'number' ? readers.entities.get(on, C.Creature)?.name : undefined) ?? this.strings.get('announce.unknown_dwarf');
+      out['place'] = this.zoneWords(readers, e['tile']);
+      if (typeof e['tile'] === 'number') Object.assign(out, readers.map.unpack(e['tile']));
+    }
+    if (event.type === 'RestlessRose' && typeof e['tile'] === 'number') {
+      out['n'] = capitalize(numberWord(this.strings, Number(e['count'])));
+      out['side'] = sideWords(this.strings, readers, e['tile']);
+      out['reach'] = RESTLESS_LEASH;
+    }
     // 18 § Siege breakers, the sapper (T-824): a tunnel by its side of the hearth, and the room it broke into.
     // T-825: the engraving a rockgnaw's driver defaced, by the room it faced, else its side.
     if ((event.type === 'TunnelHeard' || event.type === 'TunnelClose' || event.type === 'TunnelBroke' || event.type === 'EngravingDefaced') && typeof e['tile'] === 'number' && e['tile'] >= 0) {
@@ -1267,6 +1283,8 @@ export class AnnouncementLog {
     if (event.type === 'CreatureDied' && fields['cause'] === 'dawn' && typeof fields['species'] === 'number') {
       const kind = this.registry.table<{ id: string }>('creatures').byIndex(fields['species'])?.id ?? '';
       if (this.strings.has(`announce.died.dawn.${kind}`)) return this.announceDawn(kind, tick, focusOf(event, readers));
+      // 18 § Party composition: a restless dead that falls to dust is no news but to who was fighting it.
+      if (kind === 'restless_dead' && tick - (this.restlessBlows.get(Number(creatureId)) ?? -Infinity) > LOG_ENGAGEMENT_TICKS) return null;
     }
     if (spec.once === true) {
       if (this.seen.has(event.type)) return null;
@@ -1297,6 +1315,15 @@ export class AnnouncementLog {
       const own = `announce.beast.${String(fields['species'])}.engaged`;
       if (Number(fields['by'] ?? 0) === 0) key = 'announce.beast.engaged_trap';
       else if (this.strings.has(own)) key = own;
+    }
+    // 18 § Stealth: on whom the ambush fell, and where.
+    if (event.type === 'AmbushSprung') key = ambushKey(readers, fields, typeof fields['onId'] === 'number' && this.zoneWords(readers, fields['tile']) !== '');
+    // 18 § Party composition: the restless dead of an old battlefield are told of on the first night of the autumn, and after it only as one has a dwarf in reach, once a night.
+    if (event.type === 'RestlessRose' && fields['rising'] === undefined && dayOfSeasonOf(tick) !== 1) return null;
+    if (event.type === 'RestlessNear') {
+      const night = Math.floor((tick - TICKS_PER_DAY / 2) / TICKS_PER_DAY);
+      if (this.restlessNight === night) return null;
+      this.restlessNight = night;
     }
     // 18 § Party composition: the dead who rise, each kind by its row's line.
     if (event.type === 'RestlessRose' && typeof fields['rising'] === 'string') {
@@ -1703,6 +1730,7 @@ export class AnnouncementLog {
     this.enlist(fight.ours, ours, readers);
     this.enlist(fight.foes, foe, readers);
     fight.last = tick;
+    if (readers.entities.get(foe, C.Hostile)?.rose !== undefined) this.restlessBlows.set(foe, tick);
     // A cavern or Deep foe fighting in the halls makes the line a danger line; an open alert turns into one once.
     const toHalls = !fight.halls && fight.foes.some((f) => f.deep) && inHalls(readers, focus);
     if (toHalls) fight.halls = true;
@@ -1793,6 +1821,12 @@ export class AnnouncementLog {
     const line = this.append(spec.severity, text, tick, tile, spec.category, spec.stringKey);
     this.frostLines.set(key, { line, n });
     return { line, severity: spec.severity, focus: tile };
+  }
+
+  /** The name of the zone a tile is in; '' for none. */
+  private zoneWords(readers: ReaderSet, tile: unknown): string {
+    const zone = typeof tile === 'number' && tile >= 0 && readers.has('14') ? readers.of<BuildingsReader>('14').zoneAt(tile) : 0;
+    return zone === 0 ? '' : zoneName({ readers, strings: this.strings }, zone);
   }
 
   /** The dead of one kind that a sunrise lays to rest are one line ("3 drowned dead have gone back to the water."). */
@@ -2080,7 +2114,7 @@ export class AnnouncementLog {
    * 24 § Announcements and the log, Shut outside: the dwarves a closing left with no way home, by name (a
    * title in brackets), where they are, and what lets them in: "Dain Pinehammer (Thane) and Jarl
    * Stormfist are shut outside, at (52,40,z32) and near: open a way in for them." Its focus and its
-   * subject are the first.
+   * subject are the first. With one of them wounded it is a danger line (T-1732).
    */
   shutOutAlert(readers: ReaderSet, shut: ShutOut, tick: number): Announced | null {
     const first = shut.ids[0];
@@ -2098,9 +2132,10 @@ export class AnnouncementLog {
     const open = s.get(`announce.shut_out.open.${shut.by}`, { what: buildingName({ readers, registry: this.registry }, shut.buildingId) });
     const key = shut.wounded === true ? (shut.ids.length === 1 ? 'announce.shut_out.wounded' : 'announce.shut_out.wounded_all') : shut.ids.length === 1 ? 'announce.shut_out.one' : shut.near ? 'announce.shut_out.near' : 'announce.shut_out.apart';
     const focus = readers.map.index(at.x, at.y, at.z);
-    const line = this.append('alert', s.get(key, { names: listText(s, names, 'and'), x: at.x, y: at.y, z: at.z, open }), tick, focus, undefined, key);
+    const severity = shut.bleeds === true ? 'danger' : 'alert';
+    const line = this.append(severity, s.get(key, { names: listText(s, names, 'and'), x: at.x, y: at.y, z: at.z, open }), tick, focus, undefined, key);
     line.subject = first;
-    return { line, severity: 'alert', focus };
+    return { line, severity, focus };
   }
 
   /** The great moments, the first bar and the first forged piece (T-1664): each once in a hall, its focus the thing made, else the workshop. */
@@ -3134,6 +3169,19 @@ function sulkPiece(event: GameEvent, readers: ReaderSet): { typeId: string; tile
 function discovered(readers: ReaderSet, tile: TileIndex): boolean {
   const map = readers.map;
   return tile >= 0 && tile < map.w * map.h * map.d && (map.flagsAt(tile) & TileFlag.Discovered) !== 0;
+}
+
+/** 18 § Stealth: the line of a sprung ambush: on our raiders or scouts who are going out or coming home, on a dwarf (`placed`: in a zone with a name), or only where. */
+function ambushKey(readers: ReaderSet, fields: Readonly<Record<string, unknown>>, placed: boolean): string {
+  if (typeof fields['tile'] !== 'number') return 'announce.ambush_sprung';
+  const on = fields['onId'];
+  if (typeof on !== 'number') return 'announce.ambush_sprung.at';
+  const sortie = readers.has('27') ? readers.of<SortiesReader>('27').current() : undefined;
+  const road = sortie?.state === 'returning' ? 'home' : sortie?.state === 'leaving' ? 'out' : null;
+  if (sortie !== undefined && road !== null && (sortie.members.includes(on) || sortie.hands.includes(on))) {
+    return `announce.ambush_sprung.${sortie.order.way === 'scout' ? 'scouts' : 'raiders'}_${road}`;
+  }
+  return placed ? 'announce.ambush_sprung.place' : 'announce.ambush_sprung.on';
 }
 
 export function focusOf(event: GameEvent, readers?: ReaderSet): TileIndex | undefined {

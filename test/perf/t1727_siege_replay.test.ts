@@ -24,7 +24,7 @@ describe.skipIf(SAVE === '')('T-1727 a siege at a trapped gateway, played on', (
     const ent = world.entities;
     const at = (id: number): string => { const p = ent.get(id, C.Position); return p === undefined ? '-' : `${p.x},${p.y},${p.z}`; };
     /** The breakers, the leader and the goal, and what each breaker makes for. */
-    const crew = (P: Party): string => `leader ${at(P.leaderId)} goal ${tileAt(P.goalTile)} loiter ${P.loiterTile === undefined ? '-' : tileAt(P.loiterTile)} | ${P.members.filter((m) => !['warriors', 'archers', undefined].includes(ent.get(m, C.Hostile)?.role)).map((m) => `${ent.get(m, C.Hostile)!.role} ${at(m)}`).join('; ')} | ${JSON.stringify(P.breach ?? {}).slice(0, 400)}`;
+    const crew = (P: Party): string => `leader ${at(P.leaderId)} goal ${tileAt(P.goalTile)} | ${P.members.filter((m) => !['warriors', 'archers', undefined].includes(ent.get(m, C.Hostile)?.role)).map((m) => `${ent.get(m, C.Hostile)!.role} ${at(m)}`).join('; ')} | ${JSON.stringify(P.breach ?? {}).slice(0, 400)}`;
     const tileAt = (t: number): string => `${world.map.xOf(t)},${world.map.yOf(t)},${world.map.zOf(t)}`;
     const alert = process.env['T1727_ALERT'];
     if (alert !== undefined) world.applyCommand({ type: 'SetAlert', level: alert as 'hearth' });

@@ -467,7 +467,7 @@ describe('T-M1-14 announcements', () => {
       MonsterSpawned: 'note',
       DeepStirred: 'danger',
       MonsterEmerged: 'danger',
-      RestlessRose: 'alert',
+      RestlessRose: 'alert', RestlessNear: 'alert',
       // T-1486: 18 § The revenant.
       RevenantKnown: 'alert', RevenantStirs: 'alert', RevenantRose: 'alert', RevenantFell: 'note', RevenantRested: 'note', RevenantGone: 'note',
       // T-1492: 18 § Mist nights.
