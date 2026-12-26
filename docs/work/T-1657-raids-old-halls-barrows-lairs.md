@@ -31,7 +31,8 @@ All of it is built. `PLACE_WAVE_BUILT` is still 1: no hall hears of these places
 - A lair is where a beast of the hall's own region is at home, two days off at the least, so that whoever comes to the hall has a lair to go to.
 - A beast in its lair does not run, and is asleep by night, so that a quiet theft is a way to raid it. The design has it awake.
 - While a beast is at the hall its lair is empty; one that is warned of waits while our party is on its way to its lair.
-- Takings are far under the design's 1,500 to 5,000 ☼ for an old hall and 500 to 700 ☼ a mound, on the scale of the caves and camps. A drake's hoard is the richest thing in the land.
+- Takings are far under the design's 1,500 to 5,000 ☼ for an old hall and 500 to 700 ☼ a mound, on the scale of the caves and camps: a good party brings 530 to 870 ☼ from an old hall, 410 to 610 from mounds, 610 to 940 from a lair and some 2,200 from a drake's. The dead of an old hall make it richer by half as much as a camp's do.
+- Gold clinks: whoever carries of a beast's heap is as loud as one in mail.
 - An old hall of the player's has the things that lay in it on its last day, not a bar for each 2,000 ☼ of its wealth.
 
 ## Still open
