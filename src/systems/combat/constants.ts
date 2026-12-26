@@ -3,6 +3,8 @@
  * `02-systems/16-combat.md` § Tuning constants.
  */
 
+import { TICKS_PER_HOUR } from '@core/constants';
+
 export const COMBAT_CADENCE = 1;
 export const COMBAT_PHASE = 0;
 
@@ -105,6 +107,12 @@ export const STAND_BY_TILES = 2;
 export const FLEE_EFFECT_TILES = 12;
 /** `16`: Added to a kit score for each trait point of an artifact the kit look may take. */
 export const ARTIFACT_CLAIM_BONUS = 0.5;
+
+/** § Squads, up for a raid: how long nobody has been fought when the soldiers of an active squad rest by turns (*unmeasured*). */
+export const RAID_QUIET_TICKS = 6 * TICKS_PER_HOUR;
+
+/** § Squads, up for a raid: the longest an alarm keeps them all up; a watch (10's `WATCH_HOURS`). */
+export const RAID_UP_TICKS = 24 * TICKS_PER_HOUR;
 
 /** § Squads, to a comrade: how far off, a level counting two, an active squad sets out for one of the hall who is fought (*unmeasured*). */
 export const COMRADE_TILES = 30;

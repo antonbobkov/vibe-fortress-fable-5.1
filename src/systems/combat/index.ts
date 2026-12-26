@@ -34,6 +34,7 @@ import { isCreatureHostile, isFactionHostile } from './factions';
 import { bloodBelowPercent, getSkill, outOfPerception, resolveMelee, targetLost, weaponOf } from './melee';
 import { advanceProjectiles, blocksProjectile, bresenhamRay, findAmmoForShooter, fireRanged, lineOfSightRanged, shotCooldownTicks } from './ranged';
 import { NOBODY, type ToComrade } from './to-comrade';
+import { raidCall, stepRaidWatch, type RaidWatch } from './raid-watch';
 import { makeCombatReader, type CombatReader } from './reader';
 import {
   createSquad,
@@ -150,6 +151,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
   private readonly holdPosts = new Map<EntityId, TileIndex>();
   /** § Squads, to a comrade: who went for whom at the last tick. Derived; not saved. */
   private comrades: ToComrade = NOBODY;
+  /** § Squads, up for a raid. Saved, omitted when no raid is in view. */
+  private raid: RaidWatch | null = null;
   /**
    * § Training: the tick from which each member may start its next session. Saved (T-1448): the
    * entries still to come, which are all that a later tick can tell from an absent one.
@@ -219,6 +222,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       (hunterId, quarryId) => this.onHuntLine(hunterId, quarryId),
       (tile) => this.brokenDoors.has(tile),
       (id) => this.comrades.aid.get(id) ?? null,
+      () => raidCall(this.raid, this.world?.calendar.tick ?? 0),
     );
 
     // Registrations
@@ -930,6 +934,9 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       }
     }
 
+    // § Squads, up for a raid: a rule of the hall, as going to a comrade is.
+    if (this.options.toComrades !== false) this.raid = stepRaidWatch(ctx, this.raid, this.targets);
+
     threatScan(ctx, this.threatThrottles, (e: EntityId) => this.targets.targetOf(e));
   }
 
@@ -1161,6 +1168,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       ...(this.brokenDoors.size > 0 ? { brokenDoors: Array.from(this.brokenDoors).sort((a, b) => a - b) } : {}),
       ...(this.threatThrottles.size > 0 ? { threatThrottles: Array.from(this.threatThrottles).sort((a, b) => a[0] - b[0]) } : {}),
       ...(this.charges.runs.size > 0 ? { charges: this.charges.save() } : {}),
+      ...(this.raid !== null ? { raid: this.raid } : {}),
       alert: this.alertState,
       targets: this.targetManager ? Array.from(this.targetManager.targets.entries()) : [],
       cooldownUntil: this.targetManager ? Array.from(this.targetManager.cooldownUntil.entries()) : [],
@@ -1187,6 +1195,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     this.brokenDoors.clear();
     for (const tile of state.brokenDoors ?? []) this.brokenDoors.add(tile);
     this.charges.load(state.charges);
+    this.raid = state.raid ?? null;
     if (this.targetManager !== null) {
       this.targetManager.targets.clear();
       for (const [k, v] of state.targets ?? []) this.targetManager.targets.set(k, v);

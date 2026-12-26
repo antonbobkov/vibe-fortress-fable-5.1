@@ -35,7 +35,7 @@ describe('T-1350 a line whose dwarf is gone', () => {
     const said = log.announce({ type: 'CreatureUnconscious', id: gone }, w.readers, w.tick);
     // An unconscious creature that is not a dwarf has no line at all; a legendary dwarf's line is a note.
     expect(said).toBeNull();
-    const legend = log.announce({ type: 'LegendaryReached', id: gone, skill: 'mining' }, w.readers, w.tick);
+    const legend = log.announce({ type: 'LegendaryReached', id: gone, skill: 'mining', first: true }, w.readers, w.tick);
     expect(legend?.line.text.startsWith('A dwarf')).toBe(true);
     expect(legend?.line.text.includes('{')).toBe(false);
   });

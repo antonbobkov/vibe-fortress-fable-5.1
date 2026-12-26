@@ -81,7 +81,7 @@ evaluate():
   guaranteed = (year==1 and season==summer and not done[0]) or (year==1 and season==autumn and not done[1])
   if guaranteed: size = rng.int(GUARANTEED_SIZE_MIN, GUARANTEED_SIZE_MAX); mark done; arrive(size, true); return
   reasons = []
-  if hallSpirit < IMMIGRATION_SPIRIT_MIN: reasons.push('spirit')
+  if hallSpirit < IMMIGRATION_SPIRIT_MIN - (feastWord ? FEAST_WORD_SPIRIT : 0): reasons.push('spirit')
   if population >= cap: reasons.push('cap')
   if wealth < WEALTH_PER_WAVE * wavesSoFar and not dwarves.feastWord(season, year): reasons.push('wealth')
   if season == winter and temper >= 2: reasons.push('winter')

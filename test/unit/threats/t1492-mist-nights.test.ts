@@ -115,7 +115,7 @@ describe('T-1492 the mist nights', () => {
     const find = w.game.world.entities.with(C.Item).filter((id) => items.tileOf(id) === first.tile && id !== body);
     expect(find.map((id) => w.game.registry.table<{ id: string }>('items').byIndex(items.get(id)!.type)?.id)).toEqual([first.find!.type]);
     const at = w.game.world.map.unpack(first.tile);
-    expect(say(w, 'BogBodySurfaced')[0]).toMatch(new RegExp(`^The mere has given up a body at \\(${at.x},${at.y},z${at.z}\\), and an? (gold|bronze) (ring|amulet) with it\\. 0 of ${total} are buried\\. Bury it before the next mist\\.$`));
+    expect(say(w, 'BogBodySurfaced')[0]).toMatch(new RegExp(`^The mere has given up a body at \\(${at.x},${at.y},z${at.z}\\), and an? (gold|bronze) (ring|amulet) with it\\. 0 of ${total} are buried\\. Bury it before the next mist\\. No coffin stands free: build one \\[b\\]\\.$`));
     expect(mistOf(w).nextDay - today(w)).toBeGreaterThanOrEqual(MIST_DAYS_MIN);
   });
 

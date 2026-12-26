@@ -12,6 +12,7 @@ import { armorReduction } from './melee';
 import type { TargetManager } from './targets';
 import { drillsOnly } from './ward-call';
 import type { Aid } from './to-comrade';
+import type { RaidCall } from './raid-watch';
 import type { BearerRefusal } from './bearer';
 import type { BearerWorth } from './bearer-worth';
 import { armorSpeedModifier } from './equipment';
@@ -40,6 +41,8 @@ export interface CombatReader extends BearerRules {
   targetOf(id: EntityId): EntityId;
   /** § Squads, to a comrade: whom a squad member goes to, or would if they were not too few; null for nobody. */
   aidOf(id: EntityId): Aid | null;
+  /** § Squads, up for a raid: what a raid in view asks of an active squad now. */
+  raidCall(): RaidCall;
   /** Last melee/ranged attack opportunity, from the saved engagement map. */
   lastEngagementTick(id: EntityId): number | undefined;
   squads(): readonly SquadWithId[];
@@ -85,10 +88,12 @@ export function makeCombatReader(
   onHuntLine: (hunterId: EntityId, quarryId: EntityId) => EntityId = () => 0,
   brokenDoorAt: (tile: TileIndex) => boolean = () => false,
   aidOf: (id: EntityId) => Aid | null = () => null,
+  raidCall: () => RaidCall = () => 'none',
 ): CombatReader {
   return {
     ...bearer,
     aidOf,
+    raidCall,
     isHostile: (a: EntityId, b: EntityId): boolean => {
       return isCreatureHostile(entities, a, b, (id) => targets.targetOf(id));
     },

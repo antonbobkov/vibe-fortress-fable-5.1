@@ -11,6 +11,7 @@ import { regardNext } from '../regard';
 import { DEPOT_WARNING_ROWS } from '../constants';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
+import { noGrassText } from '../pasture';
 import { captionButtons, label, wrapLabel, type CaptionRun } from '../widgets';
 import { accel, buildings, ownKeyRun, type PanelContext } from './context';
 import { drawPanelFilter, PanelFilter } from './filter';
@@ -358,6 +359,9 @@ export function drawCivilizationsPanel(s: Surface, rect: Rect, panel: Civilizati
   const asked = panel.choosingRequest ? panel.candidateRequest(ctx) : chosen ?? null;
   const never = asked === null || everBrings(ctx.registry, civ, trade.reputation(civ), asked.itemType) ? []
     : wrapHang(ctx.strings.get('ui.civ.request_never', { item: requestText(ctx.registry, ctx.strings, asked), civ: civName(ctx, civ) }), width, 2).slice(0, 3);
+  // 08 § Pastures and feeding: a grazer that no pasture of ours feeds would starve.
+  const hungry = asked === null || never.length > 0 || !(ctx.registry.hasTable('creatures') && ctx.registry.table('creatures').has(asked.itemType)) ? null : noGrassText(ctx.readers, ctx.strings, asked.itemType);
+  if (hungry !== null) never.push(...wrapHang(hungry, width, 2).slice(0, 3));
   const sayNever = (): void => { for (const line of never) if (row < rect.row + rect.rows - 4) label(s, col, row++, line, { fg: s.theme.bad, width }); };
   if (!panel.choosingRequest) sayNever();
   if (panel.choosingRequest && row < rect.row + rect.rows - 5) {

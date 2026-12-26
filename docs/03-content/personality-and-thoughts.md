@@ -319,7 +319,7 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 
 ## Announcement flags
 
-`announce: true` for `made_masterwork`, `legendary`, `hearth_lit`, `raid_repelled`, `argued`, `glad_of_relic` (its line names the relic: '3 dwarves: "Grimsong is ours now. Just what I like."'), and every sulk. Everything else is visible only in the dwarf's thought list and the mood panel. `stood_in_the_ribs` is not flagged: its event, `RibsEntered`, is a note of its own ("{dwarf} stood inside the ribs of something enormous."), and the flag would say it twice.
+`announce: true` for `made_masterwork`, `hearth_lit`, `raid_repelled`, `argued`, `glad_of_relic` (its line names the relic: '3 dwarves: "Grimsong is ours now. Just what I like."'), and every sulk. Everything else is visible only in the dwarf's thought list and the mood panel. `stood_in_the_ribs` is not flagged: its event, `RibsEntered`, is a note of its own ("{dwarf} stood inside the ribs of something enormous."), and the flag would say it twice; no more is `legendary`, whose event's own line holds its words (10 § Skills).
 
 ## Consistency check with the mood formula
 

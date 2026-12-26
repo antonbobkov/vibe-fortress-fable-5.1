@@ -1,6 +1,8 @@
 # T-1722 — Small lines from play-test 49
 
-**Source:** [play-test 49](../../reports/audits/2026-12-26-playtest-49.md), finding 11 · **Kind:** faults, small · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 49](../../../reports/audits/2026-12-26-playtest-49.md), finding 11 · **Kind:** faults, small · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 **Of raids**
 1. "Our raid is home: a troll's troll heartstone", and on the send screen "troll's troll heartstones". The item is "troll's heartstone" and its material "troll heartstone" (`docs/03-content/items.md`, `materials.md`).
@@ -21,6 +23,14 @@
 13. "The bog body: 3 of 4 buried" comes back as an alert for a year. The last piece needs a coffin built by hand, and the alert does not say that.
 14. A pack mule starves within a day in a land of snow. Say so where it is bought or ordered.
 15. "2 coffins stand empty where no one can reach, the first at (72,62,z32)" does not say that it is other coffins that shut the way.
+
+**Done, 11 to 15** (branch t-hall-49); 1 to 10 are left:
+
+- 11: "The midwinter feast: 285 drinks, 65 good meals, and a seat for everyone. 14 came, and drank for 65." From half the hall on, "41 of 65 came."
+- 12: in the spring after a great feast newcomers ask 5 less spirit, 50 for 55 (21 § Evaluation). The Population panel and the skip's line give the figure that was asked.
+- 13: the mere's lines and the Threats panel add "No coffin stands free: build one [b]."
+- 14: "A mule lives on grass, and ours lies under snow: it would starve before the thaw." (in that hall 7,742 tiles of grass, all of them under snow in Spring and again in Autumn), when one is taken at the depot and when one is asked for in Civilizations.
+- 15: "… the first at (72,62,z32): the coffin at (71,62,z32) stands in the way."
 
 ## Done when
 

@@ -28,6 +28,7 @@ import { awaitsBandage, roofTile } from '@systems/health/wounds';
 import type { JobsReader } from '@systems/jobs';
 import { PATIENT_SUMMON_PRIORITY } from '@systems/jobs/constants';
 import type { CombatReader } from '@systems/combat/reader';
+import type { RaidCall } from '@systems/combat/raid-watch';
 import { HARMLESS_FIGHT_TICKS, PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { foeAtBay } from '@systems/combat/at-bay';
 import { fleeSource, stepFled } from '@systems/combat/fled';
@@ -376,7 +377,11 @@ function patientCareUnderAlert(host: BrainHost, ctx: TickContext, id: EntityId, 
   if (!host.hasJobs) return false;
   const jobs = ctx.readers.of<JobsReader>('11');
   if (jobIdOf(ctx, id) !== 0) {
-    if (!jobs.holdsShelterWork(id)) return false;
+    if (!jobs.holdsShelterWork(id)) {
+      // A lever it cannot go to is let go at once: another may have a way to it (11 § Assignment, a lever under the Hearth alert).
+      if (jobs.typeOf(jobIdOf(ctx, id)) === 'pull_lever') ctx.jobs.interrupt(id, true);
+      return false;
+    }
     host.clearIdle(id);
     b.behavior = 'work';
     b.activity = host.jobName(id);
@@ -859,8 +864,13 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     if (host.hasJobs && jobIdOf(ctx, id) !== 0) ctx.jobs.interrupt(id, true);
     const combat = ctx.readers.has('16') ? ctx.readers.of<CombatReader>('16') : undefined;
     // Purpose has no errand: a want of it alone gives nothing for duty to hold back.
-    const wants = n === undefined ? [] : ranked(n, false).filter((want) => want !== 'purpose');
-    const sleepWindow = n !== undefined && schedule !== undefined && hourOf(ctx.tick) === schedule.sleepStartHour && n.rest > SLEEP_NEED_MIN;
+    // 16 § Squads, up for a raid: only hunger and thirst are served, or while they rest by turns and the squad cannot spare
+    // this one, a rest past its hold mark too. One that is worn out has gone to bed above (step 4).
+    const asks = raidAsks(ctx, id);
+    const keptUp = asks === 'up' || (asks === 'turns' && !squadSpares(ctx, id));
+    const wants = n === undefined ? [] : ranked(n, false).filter((want) => want !== 'purpose' &&
+      (!keptUp || want === 'hunger' || want === 'thirst' || (asks === 'turns' && pastHoldMark(n, want))));
+    const sleepWindow = !keptUp && n !== undefined && schedule !== undefined && hourOf(ctx.tick) === schedule.sleepStartHour && n.rest > SLEEP_NEED_MIN;
     // Under an alert every squad is treated as active (16 § Squads). The sight scan runs only
     // when there is a want to hold back and no alert order already holds it; combat keeps its
     // own perception scan and target retention. An order holds a want back only to its hold mark
@@ -889,7 +899,7 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     // T-1555: by turns, and not while a raid is near: a raider on the stair above is out of sight, and all began their watch with the alert.
     let raidMemo: boolean | undefined;
     const raid = (): boolean => (raidMemo ??= raiderNear(ctx, id));
-    const relieved = ordered && ctx.tick - (b.watchSince as number) >= WATCH_TICKS && squadSpares(ctx, id) && !raid();
+    const relieved = ordered && ctx.tick - (b.watchSince as number) >= WATCH_TICKS && asks !== 'up' && squadSpares(ctx, id) && !raid();
     if (ordered && b.watchLeft === true && !relieved) {
       b.watchSince = ctx.tick;
       delete b.watchLeft;
@@ -1011,6 +1021,26 @@ export function onWatch(ctx: TickContext, id: EntityId, alert?: string): boolean
   }
   return squad !== undefined &&
     (squad.station !== null || (squad.patrol !== null && squad.patrol.length > 0) || squad.orders.length > 0);
+}
+
+/**
+ * 16 § Squads, up for a raid: what a raid in view asks of the dwarf. A soldier on duty of a squad on `active`, or of any squad
+ * under Watch, is up while the hall is fought (`up`), and rests by turns when nobody has been for a while (`turns`).
+ */
+function raidAsks(ctx: TickContext, id: EntityId): RaidCall {
+  if (!ctx.readers.has('16')) return 'none';
+  const combat = ctx.readers.of<CombatReader>('16');
+  const call = combat.raidCall();
+  if (call === 'none' || !combat.onDuty(id)) return 'none';
+  return combat.alert() === 'watchful' || combat.squadOf(id)?.mode === 'active' ? call : 'none';
+}
+
+/** 16 § Squads, up for a raid: whether the alarm fetches the soldier from what it is at: a bed, unless it is worn out, a talk, a seat, the hearth; not a meal or a drink. */
+function alarmFetches(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): boolean {
+  if (b.behavior === 'social') return true;
+  const need = b.behavior === 'need' ? host.activities.plans.get(id)?.need : undefined;
+  if (need === undefined || need === 'hunger' || need === 'thirst') return false;
+  return need !== 'rest' || (ctx.world.entities.get(id, C.Needs)?.rest ?? 0) < (CRITICAL.rest as number);
 }
 
 /** Since when the soldier stands by its squad's wounded (16 § Squads, T-1603); -1 while it does not. */
@@ -1281,6 +1311,18 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
   if (fleeFire(host, ctx, id, b)) { write(ctx, id, b); return; }
   if (fleeBlast(host, ctx, id, b)) { write(ctx, id, b); return; }
   if (fleeDread(host, ctx, id, b)) { write(ctx, id, b); return; }
+  // 16 § Squads, up for a raid: the alarm wakes who sleeps, and who was kept up chooses afresh when it is over.
+  const heard = b.raid;
+  const asks = raidAsks(ctx, id);
+  if (asks === 'none') delete b.raid;
+  else b.raid = asks;
+  if (asks === 'up' && heard !== 'up' && alarmFetches(host, ctx, id, b)) {
+    host.activities.cancel(ctx, id);
+    movement?.stopWalking(id);
+    select(host, ctx, id, b);
+    write(ctx, id, b);
+    return;
+  }
   // Alert/shelter changes interrupt even a running activity or job; flee still wins in select. An errand
   // to eat or drink at a critical need, or past its hold mark (T-1178), is not one of them: the need
   // overrides the retreat (step 2), and restarting it at every interrupt (a need crossing its want mark)
@@ -1385,7 +1427,7 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
   } else if (b.behavior === 'duty') {
     const civ = !ctx.readers.has('16') || !ctx.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(id);
     // Off duty, or admitted as a patient with no hostile in sight: the soldier selects again.
-    if (civ || shouldRestPatient(ctx, id)) {
+    if (civ || shouldRestPatient(ctx, id) || (heard !== undefined && heard !== asks)) {
       reselect = true;
     }
   } else if (b.behavior === 'work') {
