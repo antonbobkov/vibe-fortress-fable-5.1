@@ -69,7 +69,9 @@ describe('T-170 a scheduled ambush hides and springs once for the whole party', 
     expect(w.events('AmbushSprung')).toHaveLength(1);
     const event = w.events('AmbushSprung')[0]!;
     expect(event['partyId']).toBe(partyId);
-    expect(focusOf(event, w.readers)).toBe(w.movement.tileOf(party.leaderId));
+    // T-1732: it says on whom it fell, and shows the dwarf.
+    expect(event['onId']).toBe(dwarf);
+    expect(focusOf(event, w.readers)).toBe(w.movement.tileOf(dwarf));
     expect(party.state).toBe('engage');
     expect(visible(w, party)).toEqual(party.members.map(() => false));
     expect(drawn(w, 20, 20)).not.toBeNull();

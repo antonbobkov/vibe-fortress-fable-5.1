@@ -104,6 +104,8 @@ export const MORALE_CAPTAIN_LOST = 30;
 export const MORALE_TRAP = 3;
 /** 18 § Morale: what a trap of the hall costs a party that has heard of its gateway, the first time it takes one of it. */
 export const MORALE_TRAP_HEARD = 11;
+/** 18 § Morale: up to so many members a trap costs a party its whole shock; a larger party's shrinks by its size, never below 1. */
+export const MORALE_TRAP_PARTY = 25;
 /** Morale a hit from one of its own costs (a careless archer's arrow). */
 export const MORALE_OWN_FIRE = 2;
 /** Morale a fortress creature killed or downed by a member gives. */
@@ -146,6 +148,8 @@ export const RESTLESS_PER_NIGHT_MIN = 2;
 export const RESTLESS_PER_NIGHT_MAX = 8;
 /** 18 § Party composition, The dead who rise: a restless dead takes no quarry farther than this many tiles from where it rose, and lets go of one. */
 export const RESTLESS_LEASH = 7;
+/** 18 § Stealth: an ambush is told of as sprung on the dwarf nearest the raider that was seen, when one is within this many tiles of it. */
+export const AMBUSH_ON_TILES = 12;
 /** 18 § The revenant: how far from where his skull lay he may rise, or his axe lie, in tiles. */
 export const REVENANT_SHIFT = 5;
 /** § Party AI, A mindless party: tiles searched from the walker, and from its goal, for the one before the shut door. */

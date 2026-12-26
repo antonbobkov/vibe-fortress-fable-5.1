@@ -102,6 +102,7 @@ const DOCUMENTED: readonly { event: string; severity: 'note' | 'alert' | 'danger
   { event: 'DeepStirred', severity: 'danger', doc: '18' },
   { event: 'MonsterEmerged', severity: 'danger', doc: '18' },
   { event: 'RestlessRose', severity: 'alert', doc: '18' },
+  { event: 'RestlessNear', severity: 'alert', doc: '18' },
   // `18` § The revenant.
   { event: 'RevenantKnown', severity: 'alert', doc: '18' },
   { event: 'RevenantStirs', severity: 'alert', doc: '18' },

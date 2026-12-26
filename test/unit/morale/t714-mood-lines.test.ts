@@ -135,11 +135,16 @@ describe('T-731 the miserable line keeps its string key', () => {
 });
 
 describe('T-714 the restless dead fall to dust at dawn', () => {
-  it('a restless dead returning to rest at dawn has its own line', () => {
+  it('a restless dead returning to rest at dawn has its own line for who was fighting it, and none else (T-1733)', () => {
     const w = world('t714-dust');
     const log = announcer(w);
     const species = w.game.registry.table('creatures').index('restless_dead');
     const died = { type: 'CreatureDied', id: 999, cause: 'dawn', killerId: 0, species, name: '', faction: 'hostile', ageTicks: 0, wornItems: [], noCorpse: true } as unknown as GameEvent;
-    expect(log.announce(died, w.readers, 100)?.line.text).toBe('A restless dead has fallen to dust.');
+    expect(log.announce(died, w.readers, 100)).toBeNull();
+    const dwarf = w.spawnDwarf({ at: w.index(20, 20, FLAT_TEST_SURFACE_Z) });
+    const dead = w.game.world.services.spawn.creature(species, w.index(21, 20, FLAT_TEST_SURFACE_Z), 'hostile:undead');
+    w.game.world.entities.add(dead, C.Hostile, { partyId: 0, role: 'restless', behaviorState: 'attack', stealthed: false, spotted: true, breakingDoorId: 0, breakingSince: 0, rose: w.index(21, 20, FLAT_TEST_SURFACE_Z) });
+    log.engage({ type: 'AttackResolved', attackerId: dead, defenderId: dwarf, outcome: 'miss' } as unknown as GameEvent, w.readers, 200);
+    expect(log.announce({ ...died, id: dead } as GameEvent, w.readers, 300)?.line.text).toBe('A restless dead has fallen to dust.');
   });
 });
