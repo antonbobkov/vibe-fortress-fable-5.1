@@ -3,14 +3,15 @@
  * how the trial fights stand and what is lost if nobody comes home, all in plain words.
  */
 
-import { seasonOf, yearOf } from '@core/calendar';
+import { dayIndexOf, seasonOf, yearOf } from '@core/calendar';
 import { C } from '@core/components';
+import { TICKS_PER_DAY } from '@core/constants';
 import type { Reckoning, Spread } from '@core/reckoning';
 import type { Registry } from '@core/registry';
 import type { EntityId, Tick } from '@core/types';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import type { HealthReader } from '@systems/health/reader';
-import { HOME_DAY_WORTH, placeKind, SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type LostThing, type PlaceView, type SortieCheck, type SortieChoice, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
+import { HOME_DAY_WORTH, LAIR_HOME_DAYS, LAIR_MUSTER_TICKS, placeKind, SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type LostThing, type PlaceView, type SortieCheck, type SortieChoice, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { listText, speciesPlural } from '../messages';
 import { goodName, placeGoodText, takingsWorth } from '../place-lines';
@@ -212,9 +213,19 @@ export function answerLines(ctx: SortieWords, order: Pick<SortieOrder, 'place' |
   // What the place itself has for them (27 § The old hall, § The lair).
   if (place.kind === 'old_hall') out.push(strings.get('ui.send_sortie.answer.old_hall'));
   if (place.kind === 'old_hall' && place.holder?.species === 'restless_dead') out.push(strings.get('ui.send_sortie.answer.old_dead'));
-  if (place.here === true) out.push(strings.get('ui.send_sortie.answer.lair_out'));
+  if (place.here === true && place.home !== undefined) out.push(...lairOutWords(ctx, place, place.home));
   if (place.kind === 'beast_lair' && place.holder !== undefined) out.push(strings.get('ui.send_sortie.answer.lair'));
   return out;
+}
+
+/** § The lair, *While the beast is out*: when it goes, when it is home, how far it is, and who is there first. */
+function lairOutWords({ readers, strings }: SortieWords, place: PlaceView, home: number): string[] {
+  const now = readers.calendar.tick;
+  const goes = home - LAIR_HOME_DAYS * TICKS_PER_DAY;
+  const n = dayIndexOf(goes) - dayIndexOf(now);
+  const there = now + LAIR_MUSTER_TICKS + place.days * TICKS_PER_DAY;
+  const late = Math.abs(home - there) < LAIR_MUSTER_TICKS ? 'close' : home > there ? 'first' : home + TICKS_PER_DAY > there ? 'late_up' : 'late';
+  return [strings.get(`ui.send_sortie.answer.lair_${goes <= now ? 'way' : n < 1 ? 'out_today' : 'out'}`, { n, days: place.days }), strings.get(`ui.send_sortie.answer.lair_${late}`)];
 }
 
 /** That the last who have learned to heal go along (any hand may try, and an unskilled one often fails), and how many wounded they leave; '' while one stays, or where the hall has none. */

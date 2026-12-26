@@ -96,7 +96,7 @@ export function raidHall(options: { readonly squad?: ArenaSquad; readonly home?:
   const arrange = (): void => {
     const real = sys().port!;
     const end = fate;
-    if (end !== null) sys().port = { record: (go) => real.record(go), open: (input) => { const fight = real.open(input); return { runTo: (t) => fight.runTo(t), seal: () => end(fight.seal(), input) }; } };
+    if (end !== null) sys().port = { record: (go) => real.record(go), ...(real.meets === undefined ? {} : { meets: real.meets }), open: (input) => { const fight = real.open(input); return { runTo: (t) => fight.runTo(t), seal: () => end(fight.seal(), input) }; } };
   };
   const order = (more: Partial<SortieOrder> = {}): SortieOrder => ({
     place: placeKey(near), way: 'storm', squads: [guard], members: [], hands: [], beasts: [], first: [], turnBack: 'never', confirmed: [], ...more,

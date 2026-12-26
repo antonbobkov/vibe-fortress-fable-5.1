@@ -57,6 +57,8 @@ export interface HeardPlace {
   taken?: number;
   /** Nobody holds it before this tick: the hall has won there. */
   emptyUntil?: Tick;
+  /** A lair whose beast has been at the hall and left it: when it is at home again; absent: it never was here, or was slain. */
+  backAt?: Tick;
   /** Those the hall's raids killed there, for whom nobody has come yet; absent: none. */
   fallen?: readonly Fallen[];
 }
@@ -97,6 +99,10 @@ export interface Sortie {
   gate?: TileIndex;
   left?: Tick;
   due?: Tick;
+  /** The beast of the lair they went to was out as they left: who is at home is seen when they come there. Absent: it was not, or they have come. */
+  out?: true;
+  /** When they came to such a lair, from which the fight's clock runs; absent: from `left`. */
+  came?: Tick;
   /** What the fight is fought from, copied as they left; absent for scouts and for a place nobody held. */
   input?: PocketInput;
   /** Its end, sealed a day after they left. The hall has not heard of it before `told`, `runner` or `overdue` says so. */

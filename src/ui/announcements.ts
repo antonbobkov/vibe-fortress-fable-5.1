@@ -1387,6 +1387,7 @@ export class AnnouncementLog {
     if (event.type === 'RevenantFell' && params['killer'] === undefined) key = 'announce.revenant.fell.dawn';
     // 18 § What a grave wants back.
     if (event.type === 'GraveRobbed' && params['n'] === 1) key = 'announce.grave.robbed_one';
+    if (event.type === 'BeastRobbed' && event['out'] === true) key = 'announce.beast.robbed_out';
     if (event.type === 'GraveWalkerGone' && fields['how'] === 'dawn' && fields['again'] !== true) key = 'announce.grave.gone.dawn_last';
     if (event.type === 'GraveWalkerGone' && fields['how'] === 'slain' && params['killer'] === undefined) key = 'announce.grave.gone.slain_plain';
     // A tunnel line with no tile keeps a line with no side.

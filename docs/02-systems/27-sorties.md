@@ -131,7 +131,7 @@ A party that comes home from a place has seen it as scouts do. Once none of its 
 | `out_of_reach` | the place is beyond `SORTIE_REACH` |
 | `too_few` | fewer than `SORTIE_MIN_FIGHTERS` of the squads can go |
 | `home_floor` | fewer than `SORTIE_HOME_FLOOR` grown dwarves would stay |
-| `threat_near` | a hostile party is on the map or warned of, or ravens gather for one that is coming ([08](08-animals-and-domestication.md)). A thief, and an ambush not yet sprung, are not told |
+| `threat_near` | a hostile party is on the map or warned of (but for the beast of the lair they go to, § The lair), or ravens gather for one that is coming ([08](08-animals-and-domestication.md)). A thief, and an ambush not yet sprung, are not told |
 | `winter_closed` | a day of the trip falls in winter, unless the hall lies at peril `SORTIE_WINTER_PERIL` or more and the place not in mountain or alpine land |
 | `short_supplies` | the food or drink for the trip is more than the hall has beyond `SORTIE_LARDER_KEEP_DAYS` days for those who stay |
 | `no_way_in` | a sneak on a hold whose people are at home, and fewer than two ropes (`HOLD_ROPES`) in the stock |
@@ -355,7 +355,11 @@ A hold is given more time than other places: the party turns at `HOLD_TURN_TICKS
 
 **The barrow field.** Grass, and three to six mounds in two rows, each a chamber of stone with one of the dead in it and what lies with him. The party opens one after another from its south side (`DIG_MOUND`). By day, whoever lies in it gets up as it is opened, and the fight is with one at a time. None is opened after the tick `MOUND_UNTIL`, nor while fewer than `MOUND_FIT_PERCENT` of the fighters are unhurt. A sneak digs softly by night, and he sleeps on unless he hears it; found out, the party runs with what it holds. A mound opened is open for good, and one whose own dead was not slain has him up on the next visit.
 
-**The lair.** One great beast, and behind it its heap. The black hound does not live alone: two are at home (`LAIR_HOLDERS`). That of most is a chamber deep under a hill; the hill giant, the iron boar, the roc and old root (`liesUnderTheSky`) have a ring of crags. A storm finds it as its hours have it. It does not run while it is at home (`Hostile.cornered`), it takes no more prisoners than any beast, and when it lies dead the trophy is cut first. A sneak finds it asleep and passes it to get at the heap, and it hears `LAIR_EARS` times as well as any other beast, and gold clinks: whoever carries of the heap is as loud as one in metal; if it wakes, the party runs. Nobody can bar its way, and a dwarf who runs may be caught. While the beast is at the hall its lair is empty, and a party that sets out then finds only the heap.
+**The lair.** One great beast, and behind it its heap. The black hound does not live alone: two are at home (`LAIR_HOLDERS`). That of most is a chamber deep under a hill; the hill giant, the iron boar, the roc and old root (`liesUnderTheSky`) have a ring of crags. A storm finds it as its hours have it. It does not run while it is at home (`Hostile.cornered`), it takes no more prisoners than any beast, and when it lies dead the trophy is cut first. A sneak finds it asleep and passes it to get at the heap, and it hears `LAIR_EARS` times as well as any other beast, and gold clinks: whoever carries of the heap is as loud as one in metal; if it wakes, the party runs. Nobody can bar its way, and a dwarf who runs may be caught. While the beast is at the hall its lair is empty.
+
+**While the beast is out.** An order to the lair of the very beast that is at the hall is not refused for it (`threat_near`), nor is its muster called off, where no other hostile party is about or warned of. They leave by the edge farthest from it. The beast is at home `LAIR_HOME_DAYS` after it has left the hall (`backAt`), whether its days were up or it was driven off or sated. Who is at home is looked at when the party comes to the lair, not when it leaves: is the beast still out then, they find the heap and nobody by it; is it at home, they have it to do with, and one that has been home for less than a day is awake, for a sneak too. The fight is worked out in the day after that. A party that took of the heap while the beast was out is told of as any other (`PlaceSacked`, with `out`), and the beast comes for what is gone ([18](18-threats-monsters-and-raids.md) § Great beasts, A lair robbed).
+
+The send screen says when it leaves, that it is home a day after, how far the lair is, and who would be there first, `LAIR_MUSTER_TICKS` reckoned for the muster; its trial fights are those of an empty lair or of the beast at home accordingly.
 
 **The steading.** A yard of 30 × 24 on open ground, with a fence round it, a gate for wagons in the south and a wicket in one side. The Hillfolk have a longhouse with no way in, a store house, a barn to sleep in, pens in a corner and a well. The Wildwood's fence is a ring of living trees. Their houses stand on boards on the level above, with a rail along the rim, and two ramps of logs lead up to them. The place's seed says which hand it lies to and where gate and wicket are (`src/systems/sorties/ground-steading.ts`). By day the guards are about the yard, two of them at the gate; a storm comes by the gate. By night all but the watch sleep in the barn, or up in the house of beds, and a sneak comes by the wicket. At the alarm the Wildwood's come down: from the boards nobody can shoot at what is under them. They are a people at home, as below, with the morale of 80; they keep whom they fell.
 
@@ -793,6 +797,7 @@ interface Sortie {
   runner?: { tick: Tick; id: EntityId; outcome?: 'won' | 'slipped_out'; hurt: EntityId[]; dead: EntityId[] };
   overdue?: true; stray?: EntityId;
   called?: true;                 // the player called them in from the hills
+  out?: true; came?: Tick;       // a lair whose beast was out as they left, until they come there; and when they came
   told?: { outcome: SortieOutcome; tick: Tick; home: EntityId[]; dead: EntityId[]; beasts: EntityId[]; takings?: PocketTaking[] };   // the count at the gate
   tale?: { at: number; beat: string; text: string }[];   // from `told` on, for good; at: the tick of the fight, -1 before it
   fought?: Tick;                 // when they went in, with the tale
@@ -820,6 +825,7 @@ interface HeardPlace {
   scouted?: Tick;                // when scouts, or a party that fought there, last looked it over
   visits?: number;               // how often a party went there to fight; absent: never
   emptyUntil?: Tick;             // nobody holds it before this: the hall has won there
+  backAt?: Tick;                 // a lair: when its beast, gone from the hall, is at home again
   taken?: number;                // a hold: how often the hall has taken it; absent: never
 }
 ```
@@ -860,7 +866,7 @@ Besides the reader, `@systems/sorties` exports the plain functions these are mad
 
 ### Events emitted
 
-`PlaceLearned { place, kind, known, from, civ?, said? }`, `SortieMustering { sortieId, place, way, members[], hands[], beasts[] }`, `SortieCancelled { sortieId, place, why, missing[] }`, `SortieShort { sortieId, place, here[], missing[], until }`, `SortieLeft { sortieId, place, way, dwarves[], beasts[], dueTick, stayed[] }`, `SortieRunner { sortieId, dwarfId, place, outcome, hurt[], dead[], taken[] }`, `SortieWaiting { sortieId, place, kind }`, `SortieReturned { sortieId, place, outcome, home[], dead[], taken[], beasts[], sent, takings[], sought, left[], ours }`, `SortieOverdue { sortieId, place, dueTick, dwarves[] }`, `SortieLost { sortieId, place, dead[], names[], taken[] }`, `StrayCameHome { sortieId, place, animalId }`, `TaleKept { sortieId, on }`, `CaptiveHeld { dwarfId, place, ransom }`, `CaptiveReturned { dwarfId, place, how, days, skill? }` (`how`: `bought`, `freed`, `walked`), `CaptiveLost { dwarfId, place }`, `RansomAsked { dwarfId, place, good, material, count }`, `RansomPaid { dwarfId, place, good, material, count, dueTick }`, `StrangerFreed { place, civ, how, dwarfId? }` (`how`: `stays`, `goes`), `PlaceSacked { place, kind, civ?, beast?, outcome, seen, standing, slain[], loot, mounds? }`, `GraveRobbed { place, graves[] }`, `GrudgeWritten { place, lines[] }`, `GrudgeStruck { place, lines[], how, owners[], makers[], friends[], dead[] }` (`how`: `struck`; `some`, things are home and no line is struck; `sold`). `CorpseCreated` is told of bones that came home, for their burial. `InfectionStarted` is told of a wound that went bad on the road. One who fell dies by 17's kill, with the cause `abroad`; one of the taken who is given up with the cause `held_abroad`.
+`PlaceLearned { place, kind, known, from, civ?, said? }`, `SortieMustering { sortieId, place, way, members[], hands[], beasts[] }`, `SortieCancelled { sortieId, place, why, missing[] }`, `SortieShort { sortieId, place, here[], missing[], until }`, `SortieLeft { sortieId, place, way, dwarves[], beasts[], dueTick, stayed[] }`, `SortieRunner { sortieId, dwarfId, place, outcome, hurt[], dead[], taken[] }`, `SortieWaiting { sortieId, place, kind }`, `SortieReturned { sortieId, place, outcome, home[], dead[], taken[], beasts[], sent, takings[], sought, left[], ours }`, `SortieOverdue { sortieId, place, dueTick, dwarves[] }`, `SortieLost { sortieId, place, dead[], names[], taken[] }`, `StrayCameHome { sortieId, place, animalId }`, `TaleKept { sortieId, on }`, `CaptiveHeld { dwarfId, place, ransom }`, `CaptiveReturned { dwarfId, place, how, days, skill? }` (`how`: `bought`, `freed`, `walked`), `CaptiveLost { dwarfId, place }`, `RansomAsked { dwarfId, place, good, material, count }`, `RansomPaid { dwarfId, place, good, material, count, dueTick }`, `StrangerFreed { place, civ, how, dwarfId? }` (`how`: `stays`, `goes`), `PlaceSacked { place, kind, civ?, beast?, outcome, seen, standing, out?, slain[], loot, mounds? }`, `GraveRobbed { place, graves[] }`, `GrudgeWritten { place, lines[] }`, `GrudgeStruck { place, lines[], how, owners[], makers[], friends[], dead[] }` (`how`: `struck`; `some`, things are home and no line is struck; `sold`). `CorpseCreated` is told of bones that came home, for their burial. `InfectionStarted` is told of a wound that went bad on the road. One who fell dies by 17's kill, with the cause `abroad`; one of the taken who is given up with the cause `held_abroad`.
 
 ### Registrations
 
@@ -915,6 +921,8 @@ They are in `src/systems/sorties/constants.ts`.
 | `RARE_GOODS` | flux, brimstone, iron, halite, tin, silver, gold, diamond, ruby, sapphire, emerald, platinum, bismuth, zinc | | the most wanted first |
 | `HOME_DAY_WORTH` | 5 | ☼ a dwarf a day | halls of 11 to 25 dwarves gained 3 to 7 |
 | `COME_IN_TICKS` | 600 | ticks | time to be at the depot before the foe |
+| `LAIR_HOME_DAYS` | 1 | days | a great beast travels faster than a party on foot |
+| `LAIR_MUSTER_TICKS` | 600 | ticks | what the send screen reckons for the muster |
 | `CALL_IN_CLEAR` | 20 | tiles | they are not called in into the arms of the foe |
 | `CARRY_DWARF`, `BEAST_CARRIES` | 10; mule 30, camel 40, yak 25, horse 20, reindeer 15 | weight | |
 | `MUSTER_DAYS`, `MARCH_DAYS` | 2, 1 | days | |

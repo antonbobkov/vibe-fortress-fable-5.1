@@ -50,6 +50,7 @@ import {
   type SupplyCount,
 } from './order';
 import { HOLD, meansFor } from './hold';
+import { LAIR } from './places';
 import type { HeardPlace } from './state';
 
 /** What the rules read. */
@@ -139,11 +140,14 @@ export function choices(hall: SortieHall): SortieChoice {
 /** What 08's heralds tell of: a war party of which the hall knows no more than that. */
 const OMEN = 'omen';
 
-/** The kind of a party of 18's that is on the map or warned of, by a warning or by the ravens, for which nobody leaves; undefined for none. */
-export function threatNear(readers: ReaderSetLike, tick: Tick): string | undefined {
+/**
+ * The kind of a party of 18's that is on the map or warned of, by a warning or by the ravens, for which nobody leaves;
+ * undefined for none. `lair`: the beast to whose lair they go, which keeps nobody at home while it is here itself.
+ */
+export function threatNear(readers: ReaderSetLike, tick: Tick, lair?: string): string | undefined {
   if (!readers.has('18')) return undefined;
   const omen = readers.has('08') && readers.of<AnimalsReader>('08').heralded?.(tick) === true;
-  return foesHere(readers) ?? readers.of<ThreatsReader>('18').coming()[0]?.kind ?? (omen ? OMEN : undefined);
+  return hostileParties(readers).find((p) => lair === undefined || p.beast?.species !== lair)?.purpose ?? readers.of<ThreatsReader>('18').coming()[0]?.kind ?? (omen ? OMEN : undefined);
 }
 
 /** The kind of a party of 18's that a raiding party would walk into at the edge of the map: one that is there, or is there within `COME_IN_TICKS`. */
@@ -151,6 +155,9 @@ export function foesAtTheEdge(readers: ReaderSetLike, tick: Tick): string | unde
   if (!readers.has('18')) return undefined;
   return foesHere(readers) ?? readers.of<ThreatsReader>('18').coming().find((c) => c.arrivalTick - tick < COME_IN_TICKS)?.kind;
 }
+
+/** The beast of a lair; undefined for any other place. */
+export const lairBeast = (place: Pick<HeardPlace, 'kind' | 'beast'> | undefined): string | undefined => (place !== undefined && place.kind === LAIR ? place.beast : undefined);
 
 const foesHere = (readers: ReaderSetLike): string | undefined => hostileParties(readers)[0]?.purpose;
 
@@ -202,7 +209,7 @@ export function checkOrder(hall: SortieHall, order: SortieOrder): SortieCheck {
   if (goes.length < (scouting ? 1 : SORTIE_MIN_FIGHTERS)) refusals.push({ reason: 'too_few', ids: goes });
   const home = adults.filter((id) => !people.includes(id)).length;
   if (home < SORTIE_HOME_FLOOR) refusals.push({ reason: 'home_floor', n: home });
-  const kind = threatNear(readers, hall.tick);
+  const kind = threatNear(readers, hall.tick, lairBeast(place));
   if (kind !== undefined) refusals.push({ reason: 'threat_near', kind });
 
   const days = tripDays(place?.travel ?? 0);
