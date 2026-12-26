@@ -19,5 +19,13 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1750 | [A beast the hall was warned of does not come, and nobody says so](work/T-1750-a-beast-warned-of-never-comes.md) | [things and monsters reviewed](../reports/audits/2026-12-26-things-and-monsters-review.md) | — | open |
 | T-1751 | [Raiders who are locked in stand still for two days and vanish with the loot](work/T-1751-raiders-locked-in-vanish-with-the-loot.md) | [things and monsters reviewed](../reports/audits/2026-12-26-things-and-monsters-review.md) | — | open |
 | T-1752 | [A save goes on naming raiders and animals that left the map](work/T-1752-saves-name-those-who-left.md) | [things and monsters reviewed](../reports/audits/2026-12-26-things-and-monsters-review.md) | — | open |
+| T-1753 | [They go into the water, turn round, and go in again](work/T-1753-back-into-the-water.md) | [play-test 54](../reports/audits/2026-12-26-playtest-54.md) | — | open |
+| T-1754 | [One level decides how far water runs, and nothing says so](work/T-1754-one-level-decides-how-far-water-runs.md) | [play-test 54](../reports/audits/2026-12-26-playtest-54.md) | — | open |
+| T-1755 | ["Load of soil out of reach", with fifty loads of clay in the yard](work/T-1755-a-load-of-soil-that-must-be-sand.md) | [play-test 54](../reports/audits/2026-12-26-playtest-54.md) | — | open |
+| T-1756 | [Nobody at table sees the waterfall](work/T-1756-nobody-sees-the-waterfall.md) | [play-test 54](../reports/audits/2026-12-26-playtest-54.md) | — | open |
+| T-1757 | [A ramp stands where the gate should, and no tool takes it away](work/T-1757-a-ramp-where-the-gate-should-stand.md) | [play-test 54](../reports/audits/2026-12-26-playtest-54.md) | — | open |
+| T-1758 | ["It will run in", and the digger stands in it](work/T-1758-it-will-run-in-and-drown-the-digger.md) | [play-test 54](../reports/audits/2026-12-26-playtest-54.md) | — | open |
+| T-1759 | [The hall may raise beasts and never sell one](work/T-1759-the-herd-that-cannot-be-sold.md) | [play-test 54](../reports/audits/2026-12-26-playtest-54.md) | — | open |
+| T-1760 | [Small lines from play-test 54](work/T-1760-small-lines-54.md) | [play-test 54](../reports/audits/2026-12-26-playtest-54.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
