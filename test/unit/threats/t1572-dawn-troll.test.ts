@@ -33,6 +33,19 @@ describe('the dawn troll (18 § Great beasts, By night)', () => {
     expect(dwarves.every((id) => w.game.world.entities.alive(id))).toBe(true);
   }, 120_000);
 
+  it('built over all about, it never comes up again, and is gone when its days are over', () => {
+    const { w } = beastHall({ seed: 't1572-troll-buried', startTick: EVENING });
+    beastComes(w, 'dawn_troll');
+    w.until(() => w.events('BeastWentUnder').length > 0, TICKS_PER_DAY);
+    const { entities } = w.game.world;
+    // As deep in the rock as nothing stands, in place of a yard full of walls.
+    const visit = entities.get(entities.with(C.Party).find((id) => entities.get(id, C.Party)?.beast !== undefined)!, C.Party)!.beast!;
+    visit.under = w.index(YARD.x, YARD.y, 3);
+    w.until(() => w.events('BeastLeft').length > 0, 6 * TICKS_PER_DAY);
+    expect(w.events('BeastRose')).toEqual([]);
+    expect(w.events('BeastLeft')[0]).toMatchObject({ outcome: 'left' });
+  }, 120_000);
+
   it('caught by the sunrise, held or senseless, it is a statue with its heartstone in it', () => {
     const { w } = beastHall({ seed: 't1572-troll-dawn', startTick: 20 * TICKS_PER_HOUR });
     const beast = beastComes(w, 'dawn_troll');
