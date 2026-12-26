@@ -72,10 +72,14 @@ describe('T-1714 the front', () => {
     expect(words(f)).toMatch(/\[r\] Load the page again .*A newer release of the game came out/);
     f.key(press('r'));
     expect(reload).toHaveBeenCalledTimes(1);
+    // Nothing else can be had from this page: any other choice points at that one.
+    f.key(press('l'));
+    f.key(press('Enter'));
+    expect(reload).toHaveBeenCalledTimes(2);
     for (const why of ['offline', 'broken', 'slow'] as const) { f.trouble(why); expect(words(f)).toMatch(/Load the page again .*The rest of the game/); }
     f.trouble(null);
     expect(words(f)).not.toContain('Load the page again');
-    expect(words(f)).toContain('New world: one moment');
+    expect(words(f)).toContain('Load: one moment');
   });
 
   it('plays the intro first, and the game is set up after it', async () => {
@@ -106,6 +110,16 @@ describe('T-1714 a part of the page', () => {
     const at = page(() => Promise.reject(new Error('no line')));
     expect(await loadPart(failing(2), at)).toBe('here');
     expect(at.waits).toEqual(PART_RETRY_MS);
+  });
+
+  it('is asked for by another name once the browser has given its own up', async () => {
+    const at = page(() => Promise.reject(new Error('no line')));
+    const asked: string[] = [];
+    const gone = (url: string): Error => new TypeError(`Failed to fetch dynamically imported module: ${url}`);
+    const from = (url: string): Promise<unknown> => { asked.push(url); return asked.length < 2 ? Promise.reject(gone(url)) : Promise.resolve('here'); };
+    expect(await loadPart(() => Promise.reject(gone('https://x.test/assets/game-abc.js')), at, from)).toBe('here');
+    expect(asked.map((url) => url.replace(/\d+$/, ''))).toEqual(Array(2).fill('https://x.test/assets/game-abc.js?again='));
+    expect(new Set(asked).size).toBe(2);
   });
 
   it('that does not come says whether it is the line, a newer release or neither', async () => {

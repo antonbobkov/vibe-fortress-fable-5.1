@@ -96,6 +96,7 @@ export async function launch(): Promise<void> {
 
   const say = (why: Trouble | 'slow' | null): void => { front.trouble(why); stale = true; };
   const theGame = async (): Promise<typeof import('./game')> => {
+    let gone = false;
     for (;;) {
       const slow = setTimeout(() => say('slow'), SLOW_MS);
       try {
@@ -107,6 +108,9 @@ export async function launch(): Promise<void> {
         say(why);
         // The file is gone for good: only the page can be loaded again.
         if (why === 'newer') await new Promise(() => {});
+        // The line is back and still it does not come: the browser holds on to a script that failed without it. There is nothing here to lose.
+        if (gone && why === 'broken') { window.location.reload(); await new Promise(() => {}); }
+        gone = why === 'offline';
       } finally {
         clearTimeout(slow);
       }

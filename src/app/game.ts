@@ -889,7 +889,9 @@ export class Game {
         const why = error instanceof PartError ? error.trouble : 'broken';
         const text = this.strings.get(`ui.part.graphics.${why}`);
         this.graphicsTrouble = { why, text };
-        this.note('danger', why === 'offline' ? text : `${text} ${this.strings.get('ui.part.save_first')}`);
+        this.note('danger', text);
+        // A line of its own: the strip cuts a long one short, and this is the half that matters.
+        if (why !== 'offline' && this.host.started) this.note('danger', this.strings.get('ui.part.save_first'));
         this.render();
       },
     );
