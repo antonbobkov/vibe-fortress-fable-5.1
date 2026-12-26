@@ -4,6 +4,7 @@ import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { C } from '@core/components';
 import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
+import type { CombatReader } from '@systems/combat';
 import { STRIKERS_PER_TILE } from '@systems/combat/constants';
 import { TestWorld } from '../../scenarios/test-world';
 import { equip, makeSquad } from '../../scenarios/wild-squad-arena';
@@ -20,7 +21,7 @@ function scene(name: string, posts: readonly (readonly [number, number])[], n: n
   const struck = new Set<EntityId>();
   for (let k = 0; k < ticks; k += 1) {
     for (const [id, body] of whole) ent.add(id, C.Body, structuredClone(body));
-    dwarves.forEach((id, i) => w.movement.teleport(id, tiles[i]!));
+    dwarves.forEach((id, i) => { w.movement.stopWalking(id); w.movement.teleport(id, tiles[i]!); });
     for (const id of foes) w.game.world.services.combat!.setTarget(id, dwarves[Math.floor(dwarves.length / 2)]!);
     w.step(1);
     for (const e of w.events('AttackResolved')) if (foes.includes(e['attackerId'] as EntityId)) struck.add(e['attackerId'] as EntityId);
@@ -49,7 +50,12 @@ describe('whoever stands behind the front of a tile', () => {
     expect(s.most).toBe(12);
   }, 60_000);
 
-  it.each([['pursue', true], ['hold', false]] as const)('is a soldier as well, on %s', (stance, goes) => {
+  it('does not walk through a line of dwarves with gaps of a tile, and strikes from its near side', () => {
+    const s = scene('line', Array.from({ length: 15 }, (_, k) => [33 + 2 * k, 41] as const), 20, 150, false);
+    expect(s.struck).toBe(3 * STRIKERS_PER_TILE);
+  }, 60_000);
+
+  it.each([['pursue'], ['hold']] as const)('is a soldier as well, on %s', (stance) => {
     const w = new TestWorld({ seed: `round-${stance}`, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
     const ent = w.game.world.entities;
     const post = w.index(40, 40, Z);
@@ -66,6 +72,11 @@ describe('whoever stands behind the front of a tile', () => {
       for (const id of guards) w.game.world.services.combat!.setTarget(id, foe);
       w.step(1);
     }
-    expect(guards.some((id) => w.movement.tileOf(id) !== post)).toBe(goes);
+    // On hold only from one of the squad's posts to another.
+    const combat = w.readers.of<CombatReader>('16');
+    const posts = new Set(guards.map((id) => combat.postOf(id)));
+    const tiles = guards.map((id) => w.movement.tileOf(id));
+    expect(new Set(tiles).size).toBeGreaterThan(1);
+    if (stance === 'hold') expect(tiles.every((t) => posts.has(t))).toBe(true);
   }, 60_000);
 });

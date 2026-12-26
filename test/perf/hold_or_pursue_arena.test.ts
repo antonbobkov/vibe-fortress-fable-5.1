@@ -6,7 +6,7 @@
  *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/hold_or_pursue_arena.test.ts \
  *     -f perf_env="HOP_N=40 HOP_FROM=0 HOP_RAIDS=p2-siege HOP_ARMIES=iron12 HOP_POSTS=behind HOP_CASES=pursue,hold,hold-close"
  *
- * `HOP_POSTS` are the army arena's posts. A case is a stance, then what is changed about it: `-close` no closing up, `-past` closing up leaves the squad's posts,
+ * `HOP_POSTS` are the army arena's posts. A case is a stance, then what is changed about it: `-close` no closing up,
  * `-breach` a squad on hold goes into a broken gate, `-bay` a soldier in Dread never strikes, `-spare` the raid's
  * archers never shoot past their own in a melee, `-cap6` six strike from one tile and `-cap0` all (and nobody goes round), `-round0` nobody goes round, `-round12` within 12 steps, `-room2` to a tile with fewer than two of its side, `-help0` a squad on
  * hold never goes to the rescue and `-help12` within 12 tiles, `-one` one squad of twelve in place of
@@ -19,10 +19,10 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { describe, it, vi } from 'vitest';
 import { armyTrial, type Trial } from './t842_army_arena.test';
 
-const off = vi.hoisted(() => ({ close: false, past: false, breach: false, bay: false, spare: false, cap: -1, help: -1, round: -1, room: -1 }));
+const off = vi.hoisted(() => ({ close: false, breach: false, bay: false, spare: false, cap: -1, help: -1, round: -1, room: -1 }));
 vi.mock('@systems/combat/close-up', async (original) => {
   const real = await original<typeof import('@systems/combat/close-up')>();
-  const stepCloseUp: typeof real.stepCloseUp = (...args) => (off.close ? new Map() : real.stepCloseUp(args[0], args[1], args[2], off.past));
+  const stepCloseUp: typeof real.stepCloseUp = (...args) => (off.close ? new Map() : real.stepCloseUp(...args));
   const strikeWhoIsBeside: typeof real.strikeWhoIsBeside = (...args) => { if (!off.close) real.strikeWhoIsBeside(...args); };
   return { ...real, stepCloseUp, strikeWhoIsBeside };
 });
@@ -107,9 +107,8 @@ function half(xs: readonly number[]): number {
 
 function play(raid: string, army: string, post: string, name: string, seed: number): Trial {
   const [stance, ...changes] = name.split('-') as [string, ...string[]];
-  for (const c of changes) if (!['close', 'past', 'breach', 'bay', 'one', 'spare'].includes(c) && !/^(cap|help|round|room)\d+$/.test(c)) throw new Error(`hold or pursue: unknown case ${name}`);
+  for (const c of changes) if (!['close', 'breach', 'bay', 'one', 'spare'].includes(c) && !/^(cap|help|round|room)\d+$/.test(c)) throw new Error(`hold or pursue: unknown case ${name}`);
   off.close = changes.includes('close');
-  off.past = changes.includes('past');
   off.breach = changes.includes('breach');
   off.bay = changes.includes('bay');
   off.spare = changes.includes('spare');

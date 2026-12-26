@@ -1,6 +1,6 @@
 /**
  * 16 § Squads, closing up: a squad on `hold` meets whoever comes up to one of its posts together. Those who cannot
- * strike him from where they stand step up beside him, and are back at their posts when he is down or gone.
+ * strike him from where they stand step to a post beside him that has room, and are back at their posts when he is down or gone.
  */
 import { C } from '@core/components';
 import type { EntityStore } from '@core/entities';
@@ -61,10 +61,10 @@ export function strikeWhoIsBeside(ctx: TickContext, m: EntityId, tile: TileIndex
 
 /**
  * The nearest foe to a post by steps on its level, of those about the squad's posts, and the tile beside him to strike
- * from: one with room on it (`CROWD_FREE`) before a crowded one, and none that is full (`STRIKERS_PER_TILE`). With `posts`, only
- * one of those will do. Null with none within `CLOSE_UP_STEPS`, or through a door.
+ * from: one with room on it (`CROWD_FREE`) before a crowded one, and none that is full (`STRIKERS_PER_TILE`). Only
+ * one of the squad's posts will do. Null with none within `CLOSE_UP_STEPS`, or through a door.
  */
-function stepUp(ctx: TickContext, post: TileIndex, foes: readonly Foe[], crowd: ReadonlyMap<TileIndex, number>, posts: ReadonlySet<TileIndex> | null): { foe: Foe; tile: TileIndex } | null {
+function stepUp(ctx: TickContext, post: TileIndex, foes: readonly Foe[], crowd: ReadonlyMap<TileIndex, number>, posts: ReadonlySet<TileIndex>): { foe: Foe; tile: TileIndex } | null {
   const { map } = ctx.world;
   const { pathing } = ctx.readers;
   const doorAt = (t: TileIndex): boolean => ctx.readers.has('14') && ctx.readers.of<{ doorAt(i: TileIndex): boolean }>('14').doorAt(t);
@@ -73,7 +73,7 @@ function stepUp(ctx: TickContext, post: TileIndex, foes: readonly Foe[], crowd: 
   let crowded: { foe: Foe; tile: TileIndex } | null = null;
   for (let k = 0; ring.length > 0; k += 1) {
     for (const tile of ring) {
-      const foe = posts?.has(tile) === false ? undefined : foes.find((f) => beside(ctx, tile, f.tile));
+      const foe = posts.has(tile) ? foes.find((f) => beside(ctx, tile, f.tile)) : undefined;
       if (foe === undefined) continue;
       const there = crowd.get(tile) ?? 0;
       if (there < CROWD_FREE) return { foe, tile };
@@ -94,10 +94,11 @@ function stepUp(ctx: TickContext, post: TileIndex, foes: readonly Foe[], crowd: 
 }
 
 /**
- * One tick of a squad on `hold` that keeps its posts: the tile beside a foe that each member steps up to, with that foe
- * its target. Whoever has a foe to strike where it stands stays there, and so does whoever fights with a launcher or a channel.
+ * One tick of a squad on `hold` that keeps its posts: the post beside a foe that each member steps up to, with that foe
+ * its target. Whoever strikes a foe where it stands stays there, and so does whoever fights with a launcher or a channel; whoever
+ * stands behind the front of a tile is free to step up.
  */
-export function stepCloseUp(ctx: TickContext, members: readonly Posted[], targets: TargetManager, leaves = false): ReadonlyMap<EntityId, TileIndex> {
+export function stepCloseUp(ctx: TickContext, members: readonly Posted[], targets: TargetManager): ReadonlyMap<EntityId, TileIndex> {
   const entities = ctx.world.entities as EntityStore;
   const out = new Map<EntityId, TileIndex>();
   // A foe about is some member's target already: a quiet watch asks nothing of the ground.
@@ -106,7 +107,7 @@ export function stepCloseUp(ctx: TickContext, members: readonly Posted[], target
   for (const { id, post } of members) for (const f of foesBeside(ctx, id, post, targets)) foes.set(f.id, f);
   if (foes.size === 0) return out;
   const about = [...foes.values()].sort((a, b) => a.id - b.id);
-  const posts = leaves ? null : new Set(members.map((m) => m.post));
+  const posts = new Set(members.map((m) => m.post));
   const crowd = new Map<TileIndex, number>();
   // Another squad's soldiers who strike from a tile take room there as well.
   const squad = new Set(members.map((m) => m.id));
