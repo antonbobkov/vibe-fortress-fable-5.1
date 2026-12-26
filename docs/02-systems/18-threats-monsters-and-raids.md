@@ -114,7 +114,7 @@ A raid of the hall's opened a mound in a far barrow field and brought home what 
 5. **Goes.** At sunrise it is gone, with what it has (`how: 'dawn'`). While it wants for anything it comes the next night, `GRAVE_NIGHTS` in all, and then gives it up.
 6. **Fights.** Struck, it is a foe like any other wight. Killed, it is at rest: what was taken is the hall's (`how: 'slain'`).
 
-What the hall has sold, buried or melted down it does not come for, and with nothing left to want it does not come at all.
+What the hall has sold, buried or melted down it does not come for, and with nothing left to want it does not come at all. A thing that somebody has with him who is away with a raid of the hall's it waits for: with the rest in hand it goes, as at sunrise, and comes again for that one.
 
 ### Great beasts
 
