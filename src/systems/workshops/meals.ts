@@ -13,11 +13,11 @@ interface DishNames { readonly dishes: Readonly<Record<MealTier, readonly string
 /** The seasoning whose meal is named "salted …". */
 const SALT = 'salt';
 
-/** A crafted meal keeps its first ingredient's material, so no extra item state is required. */
+/** A crafted meal keeps its first ingredient's material, so no extra item state is required; one that has rotted says so ("rotten honey feast"). */
 export function mealName(entities: EntityStore, registry: Registry, itemId: EntityId): string | null {
   const item = entities.get(itemId, C.Item);
   if (item === undefined) return null;
-  const category = registry.table<ItemRow>('items').byIndex(item.type)?.category ?? '';
+  const category = registry.table<ItemRow>('items').byIndex(item.dish ?? item.type)?.category ?? '';
   const tier = category.startsWith('food/meal/') ? category.slice('food/meal/'.length) : '';
   if (tier !== 'easy' && tier !== 'fine' && tier !== 'lavish') return null;
   const ingredient = registry.table<MaterialRow>('materials').byIndex(item.material)?.name ?? '';
@@ -26,5 +26,5 @@ export function mealName(entities: EntityStore, registry: Registry, itemId: Enti
   // 12 § Smoke, salt and the smokehouse: a meal seasoned with salt is "salted boar stew".
   const materials = registry.table<MaterialRow>('materials');
   const salted = (item.seasoned ?? []).some((m) => materials.byIndex(m)?.id === SALT);
-  return `${salted ? 'salted ' : ''}${ingredient} ${words[hashString(String(itemId)) % words.length]}`;
+  return `${item.dish === undefined ? '' : 'rotten '}${salted ? 'salted ' : ''}${ingredient} ${words[hashString(String(itemId)) % words.length]}`;
 }

@@ -41,13 +41,16 @@ function sample(type: EventType, ids: { dwarf: number; beast: number; item: numb
     else if (name === 'bodies') event[name] = type === 'MistGathering' ? [{ itemId: ids.item, tile: 100 }] : 2;
     else if (name === 'why') event[name] = [{ role: 'ram', reason: 'none' }];
     else if (type === 'YardLost' && name !== 'partyId') event[name] = name === 'buildings' ? [['bed', 2], ['carpenter', 1]] : 3;
+    else if (type.startsWith('GraveWalker') && (name === 'took' || name === 'goods')) event[name] = [{ type: 'ring', material: 'gold', quality: 1 }];
     else if (name === 'took') event[name] = [{ what: 'animal', id: 'goat', count: 1 }, { what: 'drink', id: 'drink', material: 'ale', count: 2 }];
+    else if (name === 'heard') event[name] = 'dining_hall';
+    else if (name === 'heardTier') event[name] = 'grand';
     else if (name === 'owners') event[name] = [ids.dwarf];
     else if (name === 'missing') event[name] = [{ match: 'cut_gem', count: 1 }];
     else if (name === 'thoughtId') event[name] = registry.table<{ id: string }>('thoughts').ids()[0];
     else if (name === 'id' || /Id$/.test(name)) event[name] = name === 'targetId' || name === 'victimId' || name === 'creatureId' ? ids.beast : ids.dwarf;
     else if (type.startsWith('Grudge') && name === 'lines') event[name] = keyValue === 'some' ? [] : [1];
-    else if (/^(PlaceLearned|Sortie|Stray|Grudge|Captive|Ransom|ReprisalOwed|GoblinsQuiet)/.test(type) && name === 'place') event[name] = 'beast_cave:0';
+    else if (/^(PlaceLearned|Sortie|Stray|Grudge|Captive|Ransom|ReprisalOwed|GoblinsQuiet|GraveWalker|GraveRobbed|BeastRobbed)/.test(type) && name === 'place') event[name] = 'beast_cave:0';
     else if (/^(Captive|Ransom|StrangerFreed)/.test(type) && name in ABROAD) event[name] = ABROAD[name];
     else if (name === 'inTheWay') event[name] = ids.beast;
     else if (name === 'species' || /Species$/.test(name)) event[name] = 'wolf';

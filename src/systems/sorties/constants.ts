@@ -8,6 +8,8 @@ export const SORTIE_REACH = 12;
 export const SORTIE_DAYS_PER_COST = 1;
 /** A scouts' report tells the count for this many days. */
 export const SCOUT_FRESH_DAYS = 28;
+/** No great beast has its lair nearer to a hall than this. */
+export const LAIR_TRAVEL_LEAST = 2;
 /** A trading people talks of places from this standing. */
 export const PLACE_TALK_MIN_STANDING = 0;
 /** What a known place shows of its goods: what it was told of for, then the dearest lots. */
@@ -103,3 +105,23 @@ export const GRUDGE_QUALITY = 5;
 export const GRUDGE_LEAST_WORTH = 100;
 /** The most things one line keeps, the dearest; the rest are only counted. */
 export const GRUDGE_THINGS_KEPT = 8;
+
+/** § Old halls. What lies by the bones of the dead there, of these metals, and how well it has kept. */
+export const WORN_ARMS: readonly string[] = ['axe', 'short_sword', 'mace', 'spear', 'helm', 'shield'];
+export const WORN_METALS: readonly string[] = ['iron', 'bronze'];
+export const WORN_QUALITY = 0;
+/** The most points of an artifact found there. */
+export const OLD_ART_BUDGET = 3;
+/** Of a hall of the player's own: the artifacts still there, the kinds of other things, what one is worth at least and all of them at most, in marks. */
+export const OWN_ART_MOST = 2;
+export const OWN_THINGS_KINDS = 5;
+export const OWN_THINGS_LEAST = 25;
+export const OWN_THINGS_WORTH = 600;
+/** § Barrow fields. The metals of a ring in a mound, each as likely. */
+export const GRAVE_RINGS: readonly string[] = ['bronze', 'bronze', 'silver', 'gold'];
+/** And how well its things have kept: they are of lesser folk than the lord of a barrow at home (03 § Barrows). */
+export const GRAVE_QUALITY = 0;
+
+/** § The old hall, its story: how many lived there, and for how many years. */
+export const OLD_FOLK: readonly [number, number] = [18, 90];
+export const OLD_YEARS: readonly [number, number] = [12, 240];

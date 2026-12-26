@@ -67,6 +67,7 @@ A soil tagged `drains` lets rain through: rain and melting snow leave no mud on 
 | `tower_shroom` | tower shroom | wood | 2 | 40 | 30 | `shroom_gray` | 300 | cavern fungus wood |
 | `stalk_fern` | stalk fern | wood | 1 | 35 | 25 | `fern_teal` | 250 | cavern fungus wood |
 | `ironwood` | ironwood | wood | 6 | 90 | 200 | `ironwood_dark` | 1200 | `fire_resistant`: spread fire catches it at a quarter of the chance (05); chops at twice the time (07); weapons and bolts at 0.60 (sharpness) |
+| `lanternwood` | lanternwood | wood | 12 | 45 | 50 | `gold_yellow` | 500 | `glows`: a thing built of it lights its 3×3 as a lantern does (14 § Candle stands and lanterns); only the second cavern's grove has it (03 § The lanternwood grove), and no caravan |
 
 All wood is burnable and melts (burns) at 300 °C for the melting rule. Wood's weapons are at 0.40 sharpness; a row that names its own in the notes ("at 0.60 (sharpness)") has that.
 

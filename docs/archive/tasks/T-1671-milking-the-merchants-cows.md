@@ -1,6 +1,8 @@
 # T-1671 — Our farmers want to milk the merchants' cows
 
-**Source:** [play-test 45](../../reports/audits/2026-12-25-playtest-45.md), finding 2 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 45](../../../reports/audits/2026-12-25-playtest-45.md), finding 2 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -23,3 +25,7 @@ Milk and wool are ready, and their jobs made, only for an animal of the fortress
 ## Done when
 
 `su11b` has no such job after an hour, and a test holds it for milk and for wool.
+
+## Decision
+
+Eggs too: a caravan's hens laid in our nest boxes by the same rule. A ready product of a beast that is not ours is dropped with its job, so an older save clears itself (`su11b`: 17 jobs, none a day later).

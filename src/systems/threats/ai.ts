@@ -7,6 +7,7 @@
 import { speciesHas } from '@core/species-flags';
 import { C, type Hostile, type Party } from '@core/components';
 import { effectValue } from '@core/effects';
+import { mealName } from '@systems/workshops/meals';
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { Edge, EntityId, Tick, TileIndex } from '@core/types';
 import type { TickContext } from '@core/system';
@@ -564,6 +565,7 @@ export function despawnMember(m: EntityId, partyId: EntityId, P: Party, ctx: Tic
     if (it && it.carriedBy === m) {
       const ownerId = it.ownerId;
       const corpse = entities.get(lootId, C.Corpse);
+      const dish = mealName(entities, ctx.registry, lootId);
       // What was taken, by content id, for the line that names it: the item is gone when it is read.
       ctx.emit({
         type: 'ThiefEscaped',
@@ -574,6 +576,7 @@ export function despawnMember(m: EntityId, partyId: EntityId, P: Party, ctx: Tic
         itemType: ctx.registry.table<{ id: string }>('items').byIndex(it.type)?.id ?? '',
         material: ctx.registry.table<{ id: string }>('materials').byIndex(it.material)?.id ?? '',
         count: it.count,
+        ...(dish === null ? {} : { dish }),
         // A body is named after whose it is: its material is a stand-in (13 § Corpses).
         ...(corpse === undefined ? {} : {
           whose: corpse.dwarfName || (ctx.registry.table<{ id: string; name: string }>('creatures').byIndex(corpse.species)?.name ?? ''),
@@ -603,6 +606,10 @@ export function despawnMember(m: EntityId, partyId: EntityId, P: Party, ctx: Tic
 
   if (P.animalCarriers !== undefined && Object.keys(P.animalCarriers).length === 0) delete P.animalCarriers;
 
+  // 27 § The grudge book: what a great beast carries is written down as it goes.
+  if (P.beast !== undefined && ctx.readers.has('13')) {
+    for (const id of ctx.readers.of<ItemsReader>('13').carriedItems(m)) ctx.world.services.losses?.carriedOff(id, partyId, ctx);
+  }
   offTheMap(m, P.captainIds?.includes(m) === true, ctx, escapedLoot);
   P.despawnedCount = (P.despawnedCount ?? 0) + 1;
 
@@ -1431,6 +1438,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   if (down) return;
   // The keeper of a barrow minds only what 18 § Cavern monsters gives it.
   if (H.keeper !== undefined) return;
+  // One of the far dead that nobody has struck minds only its own things (`grave-walk.ts`).
+  if (H.quiet === true && P === undefined) return;
   // A sleeper and a watch at a place of 27's hear and see by 27's rules alone, and one who binds a prisoner minds nothing else.
   if ((H.behaviorState === 'asleep' || H.behaviorState === 'watch' || H.behaviorState === 'bind') && H.wakesNear === false) return;
 
@@ -1475,7 +1484,7 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
       const spTable = ctx.registry.table<{ id: string; temper: string; fleeBloodPercent: number | null }>('creatures');
       const sp = spTable.byIndex(creature.species);
       const fleeThresh = sp?.fleeBloodPercent ?? (sp?.temper === 'aggressive' ? null : 50);
-      if (H.nerveLost === true || (fleeThresh !== null && ((body.blood / body.maxBlood) * 100) < fleeThresh)) {
+      if (H.nerveLost === true || (fleeThresh !== null && H.cornered !== true && ((body.blood / body.maxBlood) * 100) < fleeThresh)) {
         if (H.behaviorState !== 'flee') {
           H.behaviorState = 'flee';
           ctx.emit({ type: 'HostileFled', id: m });

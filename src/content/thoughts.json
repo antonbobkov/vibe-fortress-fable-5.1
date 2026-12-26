@@ -639,6 +639,20 @@
     "announce": false
   },
   {
+    "id": "dined_like_a_king",
+    "name": "dined like a king",
+    "text": "Ate at {artifact}. A king could not sit better.",
+    "value": 3,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "room",
+    "trigger": {
+      "condition": "ate on a chair or at a table that is an artifact with a user_thought of this row; {artifact} is its name"
+    },
+    "announce": false
+  },
+  {
     "id": "dosed_again",
     "name": "dosed again",
     "text": "Another draught. I am tired of draughts.",
@@ -1084,6 +1098,23 @@
     "trigger": {
       "event": "GrudgeStruck",
       "target": "the owners of what came home"
+    },
+    "announce": false
+  },
+  {
+    "id": "grove_went_dark",
+    "name": "grove went dark",
+    "text": "There were trees down there that shone. We made chairs of them.",
+    "value": {
+      "formula": "−3"
+    },
+    "hours": 96,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "GroveDark",
+      "target": ", every dwarf who has seen the grove"
     },
     "announce": false
   },
@@ -2010,6 +2041,35 @@
     "announce": false
   },
   {
+    "id": "saw_it_carved",
+    "name": "saw it carved",
+    "text": "Passed a carving of it. I was there. It was louder.",
+    "value": 2,
+    "hours": 36,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "CarvingSeen",
+      "target": "of a moment the dwarf lived through ([03](../02-systems/03-terrain-and-mining.md) § Engravings)"
+    },
+    "announce": false
+  },
+  {
+    "id": "saw_likeness",
+    "name": "saw likeness",
+    "text": "Stopped before the statue of {name}.",
+    "value": 4,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 2,
+    "group": "comfort",
+    "trigger": {
+      "condition": "passing an artifact statue made in the likeness of one of the hall's dead, in place of admired_statue and as often; {name} is the dead's"
+    },
+    "announce": false
+  },
+  {
     "id": "saw_masterwork",
     "name": "saw masterwork",
     "text": "Saw a masterwork.",
@@ -2040,6 +2100,21 @@
     "announce": false
   },
   {
+    "id": "saw_myself_carved",
+    "name": "saw myself carved",
+    "text": "They have carved me. The nose is wrong.",
+    "value": 3,
+    "hours": 72,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "CarvingSeen",
+      "target": "of the dwarf itself"
+    },
+    "announce": false
+  },
+  {
     "id": "saw_sunlight",
     "name": "saw sunlight",
     "text": "Saw the sky again.",
@@ -2050,6 +2125,36 @@
     "group": "comfort",
     "trigger": {
       "condition": "first outdoor tile after 7+ days underground"
+    },
+    "announce": false
+  },
+  {
+    "id": "saw_the_dead_carved",
+    "name": "saw the dead carved",
+    "text": "Stopped at {name}, in the stone.",
+    "value": 1,
+    "hours": 48,
+    "decay": "linear",
+    "cap": 1,
+    "group": "loss",
+    "trigger": {
+      "event": "CarvingSeen",
+      "target": "of one of the hall's dead, the dwarf passing ([03](../02-systems/03-terrain-and-mining.md) § Engravings)"
+    },
+    "announce": false
+  },
+  {
+    "id": "saw_the_grove",
+    "name": "saw the grove",
+    "text": "Stood where the trees shine. Did not want to be the first to leave.",
+    "value": 6,
+    "hours": 96,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "GroveSeen",
+      "target": "the dwarf"
     },
     "announce": false
   },
@@ -2456,6 +2561,22 @@
     "announce": false
   },
   {
+    "id": "stared_at",
+    "name": "stared at",
+    "text": "{artifact} watched me all the way past.",
+    "value": {
+      "formula": "−2"
+    },
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "fear",
+    "trigger": {
+      "condition": "passing a statue with a user_thought of this row, as often as it is admired; {artifact} is its name"
+    },
+    "announce": false
+  },
+  {
     "id": "stood_in_the_ribs",
     "name": "stood in the ribs",
     "text": "Stood inside the ribs of something enormous.",
@@ -2661,6 +2782,21 @@
     "announce": false
   },
   {
+    "id": "the_fire_came_too",
+    "name": "the fire came too",
+    "text": "The fire has moved, and home went with it.",
+    "value": 5,
+    "hours": 120,
+    "decay": "linear",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "HearthMoved",
+      "target": "(everyone)"
+    },
+    "announce": false
+  },
+  {
     "id": "the_mere_is_quiet",
     "name": "the mere is quiet",
     "text": "The mere has its dead back, in better beds.",
@@ -2820,6 +2956,21 @@
     "group": "need",
     "trigger": {
       "condition": "comfort ≥ 55"
+    },
+    "announce": false
+  },
+  {
+    "id": "walked_with_the_fire",
+    "name": "walked with the fire",
+    "text": "Walked behind the fire to the new hearth. Nobody dropped it.",
+    "value": 8,
+    "hours": 120,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "Sat",
+      "target": "with embers, by the new hearth ([14](../02-systems/14-buildings-and-rooms.md) § Carry the hearth)"
     },
     "announce": false
   },

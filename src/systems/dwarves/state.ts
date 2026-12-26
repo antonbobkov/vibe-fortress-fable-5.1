@@ -3,6 +3,7 @@
  * Private to the system.
  */
 
+import type { EmbersState } from './embers';
 import type { MidwinterState } from './midwinter';
 import type { RngState } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
@@ -42,6 +43,8 @@ export interface ActivityPlan {
   wake?: string;
   /** 10 § Mourning, The Night of Names: a stand by the hearth while the names are read. Absent on every other plan. */
   names?: true;
+  /** 14 § Carry the hearth: at the old hearth for the embers, or on the way with them. Absent on every other plan. */
+  embers?: true;
   /** 10 § The midwinter feast: a hall errand at it. Absent on every other plan. */
   feast?: true;
   /** 10 § Mourning: a visit to this dead dwarf's coffin or slab. Absent on every other plan. */
@@ -102,6 +105,8 @@ export interface DwarvesStateV1 extends InspirationState {
   tipsyUntil?: [EntityId, number][];
   /** 10 § Mourning, The Night of Names: who is to read and since when the hall gathers. Absent: no reading waits. */
   reading?: { readerId: EntityId; since: number };
+  /** 14 § Carry the hearth: the walk of the embers under way. Absent: none. */
+  embers?: EmbersState;
   /** 10 § Mourning: the dead buried in a coffin since the last wake. Absent: none. */
   wake?: EntityId[];
   /** 10 § Mourning: the dead each dwarf has sat with. Absent: none. */

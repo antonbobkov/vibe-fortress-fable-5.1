@@ -310,6 +310,8 @@ export interface Item {
   age?: 1 | 2;
   /** A meal's seasonings: the materials of its ingredients tagged `seasoning`, ascending (`12` § Operation); absent: none. */
   seasoned?: Idx<'MaterialDef'>[];
+  /** Rotten food that was a dish: the meal's type before it rotted (`13` § Rot); absent: no dish. */
+  dish?: Idx<'ItemTypeDef'>;
   /** A `stuffed` item's stuffing: the material of its last input (`12` § Operation); absent: none. */
   stuffing?: Idx<'MaterialDef'>;
   /** The tick it turns to compost on a compost heap (`13` § The compost heap); absent: no count. */
@@ -342,6 +344,8 @@ export interface ItemArt {
   from?: string;
   /** An inspired work's least worth. */
   floor?: number;
+  /** Whose likeness a statue is, by name. */
+  of?: string;
   /** The dwarf it was given to (`16` § Equipment). */
   bearerId?: EntityId;
   /** The dwarf who bore it last, once it is nobody's again (15: `artifact_lost`); absent: none yet, or one bears it now. */
@@ -885,6 +889,8 @@ export interface Hostile {
    * an older save's, where a sleeping guardian counts as yes).
    */
   wakesNear?: boolean;
+  /** A great beast in its own lair: it has nowhere to flee to, whatever it has lost (27 § The fight, *The lair*). Absent: no. */
+  cornered?: true;
   /**
    * 18 § Cavern monsters: a cavern monster not yet heard: it woke before its cavern was breached, or its
    * line was dropped because it could not walk to the fortress. It is announced when it first can, at

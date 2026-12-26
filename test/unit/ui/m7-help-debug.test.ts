@@ -148,7 +148,8 @@ describe('T-M7-08 help screen, legend of glyphs, overlays panel, debug panel', (
       drawHelpPanel(legend, rect, panel);
       expect(legend.lines()[2]).toContain('Terrain');
       // Walk to the fluid rows and check the ice line is drawn in `ice_blue`.
-      const iceAt = panel.rows((g) => glyphs.char(g)).findIndex((row) => row.text.endsWith('ice'));
+      // The panel scrolls by lines, and the row of the shroom trees takes two (T-1666).
+      const iceAt = helpLines(panel.rows((g) => glyphs.char(g)), rect.cols - 2).findIndex((line) => line.text.endsWith('ice'));
       expect(iceAt).toBeGreaterThan(0);
       panel.scroll = iceAt;
       drawHelpPanel(legend, rect, panel);

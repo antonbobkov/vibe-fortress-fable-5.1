@@ -248,7 +248,7 @@
     "lies": [],
     "strength": {
       "base": 1,
-      "spread": 2,
+      "spread": 3,
       "perYear": 0,
       "max": 3
     },

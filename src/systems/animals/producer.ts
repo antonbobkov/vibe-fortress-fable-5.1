@@ -21,6 +21,7 @@ import {
   ANIMAL_WAIT_TICKS,
   COLLECT_HONEY_TICKS,
   KENNEL_WORKSHOP,
+  LET_OUT_TICKS,
   TRAIN_TICKS,
   trainingSuccessChance,
 } from './constants';
@@ -62,6 +63,11 @@ export function tameKey(cageId: EntityId): string {
   return `tame_animal:${cageId}`;
 }
 
+/** `08` § Cages: the `let_out_animal` job of a tame animal in a crate or a cage. */
+export function letOutKey(animalId: EntityId): string {
+  return `let_out:${animalId}`;
+}
+
 export interface AnimalsProducerHost {
   /** Ready products, `<kind>:<animalId>` → the animal. */
   readonly ready: Map<string, EntityId>;
@@ -78,6 +84,10 @@ export interface AnimalsProducerHost {
   releaseCagedRecord(cageId: EntityId, creatureId: EntityId): void;
   /** `08` § Training and taming: where the caged creature's cage stands or lies; -1 while nobody may work at it (forbidden, in a hauler's arms); null when the order is void (freed, or a trader's). */
   cageTile(creatureId: EntityId): TileIndex | null;
+  /** `08` § Cages: the fortress's tame animals in a cage, ascending, each with the tile its cage is opened at when it is to be let out (-1 while nobody may work at it), or null when it stays in. */
+  crated(): readonly { readonly id: EntityId; readonly tile: TileIndex | null }[];
+  /** Opens the cage a creature is in: it steps out beside it, and the cage stays. False when it is in none, or no floor is free there. */
+  letOut(creatureId: EntityId): boolean;
   buildings(): BuildingsReader | null;
   jobs(): JobsReader | null;
   alive(id: EntityId): boolean;
@@ -131,6 +141,7 @@ export class AnimalsProducer implements JobProducer {
       return TRAIN_TICKS * 100;
     }
     if (job.key.startsWith('collect_honey:')) return COLLECT_HONEY_TICKS * 100;
+    if (job.key.startsWith('let_out:')) return LET_OUT_TICKS * 100;
     return undefined;
   }
 
@@ -150,6 +161,12 @@ export class AnimalsProducer implements JobProducer {
           this.host.ready.delete(key);
           continue;
         }
+        // T-1671: the merchants' animals are theirs to milk, and nobody milks one in a crate.
+        if (!this.host.animalOurs(animalId)) {
+          if (this.host.factionOf(animalId) !== 'fortress') this.host.ready.delete(key);
+          if (sink.exists(key)) sink.cancelKey(key, 'target_gone');
+          continue;
+        }
         if (sink.exists(key)) continue;
         sink.create(key, {
           type,
@@ -158,6 +175,14 @@ export class AnimalsProducer implements JobProducer {
           data: { animal: animalId, product: kind, anchorTile: farm },
         });
       }
+    }
+    // T-1670: a tame animal in a crate that has somewhere to go is let out where the crate stands or lies.
+    for (const { id, tile } of this.host.crated()) {
+      const key = letOutKey(id);
+      if (tile !== null && sink.byKey(key)?.data['anchorTile'] === tile) continue;
+      if (sink.exists(key)) sink.cancelKey(key, 'target_gone');
+      if (tile === null || tile < 0) continue;
+      sink.create(key, { type: 'let_out_animal', target: { kind: 'entity', ref: id }, workTile: 'adjacent', data: { creature: id, anchorTile: tile } });
     }
     const marked = this.host.marked();
     const butcher = marked.length === 0 ? -1 : this.workshopTile(BUTCHER_WORKSHOP);
@@ -319,6 +344,12 @@ export class AnimalsProducer implements JobProducer {
           ctx.emit({ type: 'AnimalTamed', id: creatureId });
         }
       }
+      return;
+    }
+    if (job.key.startsWith('let_out:')) {
+      const creatureId = job.data['creature'];
+      // Freed, sold or carried off under the handler's hands: nothing to open.
+      if (typeof creatureId === 'number' && this.host.crated().some((c) => c.id === creatureId && c.tile === job.data['anchorTile'])) this.host.letOut(creatureId);
       return;
     }
     if (typeof animal === 'number' && typeof product === 'string') {

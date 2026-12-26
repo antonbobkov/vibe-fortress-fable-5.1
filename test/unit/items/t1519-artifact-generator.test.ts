@@ -20,7 +20,7 @@ const quirk = (id: string): ItemQuirkDef => registry.table<ItemQuirkDef>('itemQu
 const cost = (d: ArtifactDesign): number => d.traits.reduce((sum, t) => sum + (t === 'killer' ? kindRow(d.kind as string).points : trait(t).points), 0);
 const stream = (name: string): RngStream => RngStream.forStream('7', name);
 const SOURCES = ['vault', 'hollow_vault', 'tomb', 'trader_mountainhome', 'trader_hillfolk', 'trader_wildwood', 'inspired_weaponsmithing',
-  'inspired_armorsmithing', 'inspired_carpentry', 'inspired_leatherworking', 'inspired_clothesmaking', 'inspired_crafting', 'inspired_runesmithing'];
+  'inspired_armorsmithing', 'inspired_carpentry', 'inspired_leatherworking', 'inspired_clothesmaking', 'inspired_crafting', 'inspired_runesmithing', 'inspired_masonry'];
 
 function check(d: ArtifactDesign, spec: ArtifactSpec): void {
   const rows = d.traits.map(trait);
@@ -142,8 +142,10 @@ describe('T-1519 the artifact generator', () => {
     expect(inClass('metal_armor')).toEqual(['breastplate', 'gauntlets', 'greaves', 'helm', 'mail_shirt', 'metal_boots']);
     expect(inClass('shield')).toEqual(['buckler', 'shield']);
     expect(inClass('robe')).toEqual(['rune_robe']);
+    expect(inClass('furniture')).toEqual(['chair', 'statue', 'table']);
+    expect(inClass('any')).not.toContain('statue');
     expect(facts.classesOf('cloak').has('worn') && facts.classesOf('rune_robe').has('worn')).toBe(true);
-    for (const id of ['mug', 'crown', 'club', 'fishing_rod', 'bolt', 'chair']) expect(facts.classesOf(id).size).toBe(0);
+    for (const id of ['mug', 'crown', 'club', 'fishing_rod', 'bolt', 'bed']) expect(facts.classesOf(id).size).toBe(0);
   });
 
   it('knows a creature of a killer kind by every test the kind names', () => {

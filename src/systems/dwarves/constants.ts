@@ -127,6 +127,19 @@ export const CACTUS_THIRST_RELIEF = 40;
 /** `10` § Concepts, likes (`15` § Likes): the chance a dwarf likes two things, not one, in thousandths. */
 export const LIKES_TWO_PERMILLE = 500;
 
+/** `14` § Carry the hearth: the hours of the day in which the embers are fetched, from and before. */
+export const EMBERS_FROM_HOUR = 10;
+export const EMBERS_TO_HOUR = 16;
+/** `14` § Carry the hearth: who walks behind the fire at most, and how many a busy hall spares from their work. */
+export const EMBERS_WALKERS = 16;
+export const EMBERS_FEW = 8;
+/** `14` § Carry the hearth: ticks the carrier waits at the old hearth for the hall to gather; ticks between one walker and the next; ticks the fire waits at the new hearth for them all. */
+export const EMBERS_GATHER_TICKS = 100;
+export const EMBERS_GAP = 14;
+export const EMBERS_LAY_TICKS = 200;
+/** `14` § Carry the hearth: the pace of the walk, in percent of a dwarf of middling Agility's. */
+export const EMBERS_PACE_PERCENT = 70;
+
 /** `10` § Mourning: the mourners a wake calls at most. */
 export const WAKE_MAX = 12;
 /** `10` § Mourning: ticks a dwarf stands by a coffin or slab. */

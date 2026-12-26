@@ -100,6 +100,8 @@ function whereCell(row) {
   if (isBlank(row.where)) return undefined;
   const s = plain(row.where);
   const tier = /^tier (\d)$/.exec(s);
+  const beast = /^beast (\w+)$/.exec(s);
+  if (beast !== null) return { beast: beast[1] };
   return s === 'volcano' ? { volcano: true } : tier !== null ? { tier: Number(tier[1]) } : { biome: s };
 }
 

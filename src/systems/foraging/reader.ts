@@ -4,6 +4,8 @@ import type { WaterBody } from './fishing';
 
 export interface ForagingReader {
   isHuntable(species: string | number): boolean;
+  /** The hall has a bow or a crossbow: without one no hunt is made. */
+  armed(): boolean;
   huntTargets(): EntityId[];
   waterBodyAt(tile: TileIndex): WaterBody | undefined;
   fishPool(bodyId: number): number;

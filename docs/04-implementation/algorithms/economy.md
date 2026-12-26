@@ -62,7 +62,7 @@ paved(t) = a built paved_floor stands on t (14 § Constructions: no room value; 
 valuation(civ, it) = value(it) * preference(civ, keyOf(it)) / 100          // keyOf: most specific matching row (material deepsilver > category > class > default)
 price(civ, it) = valuation(civ, it) * MERCHANT_MARKUP / 100
 margin(civ) = max(MARGIN_MIN, MARGIN_BASE - tradingSkill(trader) * MARGIN_PER_SKILL - reputation[civ] / MARGIN_REP_DIVISOR)
-acceptOffer(give, take): G = Σ valuation(civ, it)*qty for give; T = Σ price(civ, it)*qty for take
+acceptOffer(give, take): G = Σ valuation(civ, it)*qty for give, less half the valuation of each cooked meal past the visit's first 30, the dearest first (20 § Meals); T = Σ price(civ, it)*qty for take
   if take empty: gift: reputation += min(10 - giftedThisCaravan, G/100); transfer; emit GiftGiven; return
   if G >= ceil(T * (100 + margin)/100): transfer both ways; visit.bought += T; r = max(visit.bought > 100 ? 2 : 1, min(15, round(15 * visit.bought * 100 / (visit.brought * 25)))); reputation += max(0, r - visit.regard); visit.regard = max(visit.regard, r); xp(trader, 'trading', TRADE_XP * (1 + (G+T)/2000)); emit TradeCompleted
   else: emit TradeRefused{ shortfall: ceil(ceil(T*(100+margin)/100) - G) }

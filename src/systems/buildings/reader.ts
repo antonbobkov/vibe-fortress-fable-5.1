@@ -9,10 +9,10 @@ import type { MoverOptions } from '@core/pathfinding';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import type { Bedding, BuildingRow, BuildingStore, WantView } from './build';
 import type { DryingRow, HolderWantView, RackItemView, RackStore } from './racks';
-import { TALLOW, type CandleStore, type StandView } from './candles';
+import { CANDLE_STAND, TALLOW, type CandleStore, type StandView } from './candles';
 import type { RoomStore, RoomScore, RoomDiagnostics } from './rooms';
 import type { ZoneStore } from './zones';
-import type { BurialStore, MemorialDead, RemainsOrder, SlabCut, StrangerHeld } from './burial';
+import type { BurialStore, MemorialDead, MemorialSoon, RemainsOrder, SlabCut, StrangerHeld } from './burial';
 import type { TombKeeper, TombShortfall } from './tombs';
 import type { Remembered, RememberedStore } from './remembered';
 
@@ -83,6 +83,10 @@ export interface BuildingsReader {
   memorialEligible(id: EntityId): boolean;
   /** 14 § Burial, A name on a slab: the dead a slab can name, ascending id, each with what is already to bear its name. */
   memorialDead(): MemorialDead[];
+  /** The dead dwarf is not at rest and not up and walking: a slab that bears its name gives it rest. */
+  memorialWanted(id: EntityId): boolean;
+  /** The dead whose bodies nobody can reach and whom no slab can name yet, by when it can (§ Burial). */
+  memorialSoon(): MemorialSoon[];
   /** A dead dwarf's name, or '' for one this system does not know. */
   deadName(id: EntityId): string;
   /** A slab can name this dead dwarf, and none is to bear its name yet. */
@@ -170,6 +174,8 @@ export interface BuildingsReader {
     comfortLightAt(i: TileIndex): boolean;
     /** The tile is lit only by stands burning tallow candles: no `lit` flag, hearth, lamp, lantern or beeswax stand (14 § Candle stands and lanterns). */
     tallowSmokeAt(i: TileIndex): boolean;
+    /** The buildings of a wood that shines, which light as lanterns do (14 § Candle stands and lanterns). */
+    glowing(): EntityId[];
     /** A candle stand's candles held, the burning one's material and its days left; undefined for anything else. */
     standCandles(id: EntityId): StandView | undefined;
   /** The living patient or walking/sleeping dwarf holding a built bed, or 0. */
@@ -180,6 +186,10 @@ export interface BuildingsReader {
   diningSeats(): EntityId[];
   /** The hearth, or 0. */
   hearth(): EntityId;
+  /** 14 § Carry the hearth: the new hearth, built and cold, that waits for the embers of the old one; 0 for none. */
+  coldHearth(): EntityId;
+  /** 14 § Carry the hearth: why no hearth may be placed (at `origin`, or anywhere), or null. */
+  hearthRefusal(origin?: TileIndex): string | null;
   /** A building's contribution to wealth when built (`materialValue + valueBonus`). */
   value(id: EntityId): number;
   /** `buildings.wants(id)`: each want of a built building with its count held and on its way (14 § Building wants); [] for none. */
@@ -216,7 +226,7 @@ export interface BuildingsReader {
 const CARDINALS: readonly (readonly [number, number])[] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
 export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: RoomStore,
-  burial: Pick<BurialStore, 'eligible' | 'memorialDead' | 'memorialFree' | 'slabCut' | 'isRemains' | 'remainsOrdered' | 'deadOf' | 'dead'> | null = null,
+  burial: Pick<BurialStore, 'eligible' | 'memorialDead' | 'memorialSoon' | 'memorialWanted' | 'memorialFree' | 'slabCut' | 'isRemains' | 'remainsOrdered' | 'deadOf' | 'dead'> | null = null,
   /** The items on their way to a building that holds items (13's hauls to it). */
   coming: (id: EntityId) => readonly EntityId[] = () => [],
   racks: RackStore | null = null,
@@ -288,6 +298,8 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     freeCoffins: () => buildings.coffins.filter((id) => ((buildings.get(id)?.settings['occupantId'] as number | undefined) ?? 0) === 0),
     memorialEligible: (id) => burial?.eligible(id) ?? false,
     memorialDead: () => burial?.memorialDead() ?? [],
+    memorialWanted: (id) => burial?.memorialWanted(id) ?? false,
+    memorialSoon: () => burial?.memorialSoon() ?? [],
     deadName: (id) => burial?.dead.get(id)?.name ?? '',
     memorialFree: (id) => burial?.memorialFree(id) ?? false,
     slabCut: (id) => burial?.slabCut(id) ?? null,
@@ -355,11 +367,14 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
       comfortLightAt: (i) => rooms.hearthLightAt(i) || buildings.lampLight.has(i) || (candles !== null && candles.at(i) !== 0),
       tallowSmokeAt: (i) => candles !== null && candles.at(i) === TALLOW && !buildings.host.map.hasFlag(i, TileFlag.Lit)
         && !rooms.hearthLightAt(i) && !buildings.lampLight.has(i),
+      glowing: () => (candles === null ? [] : buildings.all().filter((id) => candles.glows(buildings.get(id) as Building))),
       standCandles: (id) => candles?.view(id),
     bedHolder: (id) => rooms.bedHolder(id),
     freeBeds: (id) => rooms.freeBeds(id),
     diningSeats: () => rooms.seatsAmong(buildings.all().filter((id) => buildings.get(id)?.state === 'built')),
     hearth: () => buildings.hearthId,
+    coldHearth: () => buildings.coldHearth(),
+    hearthRefusal: (origin) => buildings.hearthRefusal(origin),
     value: (id) => {
       const b = buildings.get(id);
       return b === undefined || b.state !== 'built' ? 0 : buildings.valueOf(b);
@@ -390,7 +405,11 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
       if (b === undefined || b.state !== 'built') return [];
       if (racks !== null && racks.isRack(b)) return racks.wants(id);
       // A want counts units: a stack of candles brought to a stand is that many candles (a bed's bedding is one).
-      return (buildings.row(b.type).wants ?? []).map((w) => ({ types: buildings.typesOf(w.match), count: buildings.wantCount(b, w), units: true }));
+      return (buildings.row(b.type).wants ?? []).map((w) => {
+        const types = buildings.typesOf(w.match);
+        const leave = buildings.row(b.type).id === CANDLE_STAND ? candles?.ordersNeed(types) ?? 0 : 0;
+        return { types, count: buildings.wantCount(b, w), units: true, ...(leave > 0 ? { leave } : {}) };
+      });
     },
     dryingRows: () => racks?.rows() ?? [],
     rackDrying: (id) => {

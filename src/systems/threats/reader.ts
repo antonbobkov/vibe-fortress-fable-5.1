@@ -76,6 +76,14 @@ export function sizeBandOf(members: number): SizeBand {
   return members < 6 ? 'few' : members <= 15 ? 'band' : 'horde';
 }
 
+/** 18 § What a grave wants back, as the panels read it: whence, not before when, the one who walks, and how many things it wants. */
+export interface GraveView {
+  readonly place: string;
+  readonly due: Tick;
+  readonly walks: EntityId;
+  readonly things: number;
+}
+
 /** 18 § The revenant, as the panels read him. */
 export interface RevenantView extends Readonly<RevenantState> {
   readonly due: 'tomorrow' | 'tonight' | null;
@@ -128,6 +136,8 @@ export interface ThreatsReader {
   /** The living Hollow-born, ascending (the Threats panel's Deep count). */
   hollowBorn(): EntityId[];
   /** 18 § The revenant: the named dead of an old battlefield, and when he rises next, once warned of; null for none. */
+  /** 18 § What a grave wants back: the robbed dead who have yet to come, or who walk now (`walks`, else 0). Absent: none. */
+  graves?(): readonly GraveView[];
   revenant(): RevenantView | null;
   /** The tile the next emergence would crack at (§ The Deep), or -1 with no base. */
   emergenceBase(): TileIndex;
@@ -166,6 +176,7 @@ export function makeThreatsReader(
   getRenownParts?: () => RenownBreakdown,
   getBreakerFirsts?: () => readonly { readonly role: string; readonly tick: number; readonly renown: number }[],
   getRevenant?: () => RevenantView | null,
+  getGraves?: () => readonly GraveView[],
   getMist?: () => MistSeen | null,
   seenArt?: (art: CaptainArt) => CaptainArtSeen | null,
   getBeasts?: () => BeastOutlook,
@@ -228,6 +239,7 @@ export function makeThreatsReader(
     cavernMonsters: (n: number) => getCavernMonsters?.(n) ?? [],
     hollowBorn: () => getHollowBorn?.() ?? [],
     revenant: () => getRevenant?.() ?? null,
+    graves: () => getGraves?.() ?? [],
     emergenceBase: () => getEmergenceBase?.() ?? -1,
     coming: () => (getPendingArrivals?.() ?? [])
       .filter((a) => a.warningEmitted)

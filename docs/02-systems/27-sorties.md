@@ -49,6 +49,10 @@ Measured over 24 worlds and 6,268 halls (every fifth region of ten small, ten st
 | bandit camps, goblin camps in reach, mean | 0.2, 0.7 | 0.7, 1.7 | 0.6, 1.5 |
 | barrow fields, settlements, holds in reach, mean | 0.6, 0.1, 0 | 1.2, 0.4, 0.1 | 1.6, 0.1, 0 |
 
+**Lairs.** The great beasts that may come to a hall ([18](18-threats-monsters-and-raids.md) § Great beasts) live somewhere. For each kind the hall's own region can send, in the order of their rows, the nearest region of a biome it is at home in, `LAIR_TRAVEL_LEAST` or more off, is its lair, one that holds nothing else if there is such a one. A beast with no home in reach has none, and a hall no beast ever comes to has no lairs. It is drawn on nothing, and is the hall's own as the nearest cave is.
+
+**The player's own.** A hall of an earlier game in the same world that ended ([02](02-embark-and-loadout.md) § Ruins) is an old hall there, under its own name, in place of whatever its region held. The Legends know it: a hall in whose reach it lies learns of it by itself, `known`, one a day (`from: 'ruin'`).
+
 ### Strength
 
 `strength = min(max, base + ⌊grain × spread / 1000⌋ + ⌊years × a year⌋)`, by the kind's row ([places.md](../03-content/places.md) § How strong). `years` is the calendar's year, 1 in Year 1. The strength without the years is what the place was *found* with, and its goods go by that.
@@ -66,7 +70,11 @@ A point is a beast of `CAVE_BEAST_SIZE`, so there are `strength × CAVE_BEAST_SI
 
 ### What a place holds
 
-Drawn once, when the hall first hears of the place, on `hash(S, 'places.holds', region id, kind)`. Every row of the kind takes three draws, its chance, its choice and its count, whether it holds or not, so a change of one row moves no other. A range of counts grows with the found strength, `⌊count × found / base⌋`; a single count does not. What a rock bears follows the geology's layers: gems by their host stones, flux by the flux stones among them.
+Drawn once, when the hall first hears of the place, on `hash(S, 'places.holds', region id, kind)`. Every row of the kind takes three draws, its chance, its choice and its count, whether it holds or not, so a change of one row moves no other. A range of counts grows with the found strength, `⌊count × found / base⌋`; in an old hall by half as much, `⌊count × (base + found) / 2 base⌋`; a single count does not. What a rock bears follows the geology's layers: gems by their host stones, flux by the flux stones among them.
+
+**What the dead left.** An old hall's `arms` lie by the bones: arms of bronze and iron, worn poor (`WORN_ARMS`, `WORN_METALS`, `WORN_QUALITY`). `artifact` is one thing with a name, made as a sealed vault's is ([13](13-items-and-storage.md) § Artifacts) with one to `OLD_ART_BUDGET` traits, from that hall; until it is home the hall knows of it as "something with a name". In a hall of the player's own there lie besides its own artifacts, `OWN_ART_MOST` at most, and of what the ruin's record has of arms, crafts, gems and metal the dearest for their weight, up to `OWN_THINGS_WORTH` ☼.
+
+A mound's `grave` is a weapon or a piece of armour of bronze and a ring, poor, each marked with the mound it lay in. A lair's `trophy` is the beast's own great hide, horn or heart, as it drops one at the hall's gate ([09](09-hunting-gathering-fishing.md)); its `stolen` is as a camp's. What a great beast carried off from the hall itself is in the grudge book (`beast_took`), and lies there as the very things.
 
 Distance adds nothing to the goods. It is paid in days.
 
@@ -98,7 +106,9 @@ A hall knows nothing of a place until it is told, and what it knows only grows.
 | `known` | more talk | its name and kind, who holds it and about how many (18's few, band, horde; one alone is one), and the `PLACE_KNOWN_GOODS` dearest of its goods |
 | `scouted` | the hall's scouts | the count of its holders on the day they looked, and all its goods with their counts |
 
-**Traders' talk.** When a caravan reaches a depot, its people, if their standing is `PLACE_TALK_MIN_STANDING` or more, tell of one place. First the nearest that holds something the hall lacks, the most wanted lack first, if no place it knows of has that already: such a place is `known` at once, told by that good (`said`). Then the nearest place in reach that the hall has not heard of, a rumour; the first place a hall ever hears of is known at once, so that it can go there. When there is none left they tell more of the nearest rumour, which is then known. A people says nothing of its own settlements. One piece of news a caravan, and no draw.
+**Traders' talk.** When a caravan reaches a depot, its people, if their standing is `PLACE_TALK_MIN_STANDING` or more, tell of one place. First the nearest that holds something the hall lacks, the most wanted lack first, if no place it knows of has that already: such a place is `known` at once, told by that good (`said`). Then the nearest place in reach that the hall has not heard of, a rumour; the first place a hall ever hears of is known at once, so that it can go there. When there is none left they tell more of the nearest rumour, which is then known. A people says nothing of its own settlements, and speaks of lairs last. One piece of news a caravan, and no draw.
+
+**Tracks.** A great beast that has been at the hall and is gone, alive or dead, leaves a way to follow: its lair is `known` that day (`from: 'tracks'`). One slain at the gate leaves its lair open, with nobody in it and everything on the heap.
 
 **A scouts' report** gives the count for `SCOUT_FRESH_DAYS`. After that the place still counts as scouted, its goods as they saw them, but of its holders only about how many. A second look makes it fresh again.
 
@@ -202,11 +212,15 @@ A captive who is not the hall's (`captive` among the goods) comes home with the 
 
 ### What each people does back
 
-A fight with a people is told of once, when the hall is (`PlaceSacked`), whatever came of it. Beasts do nothing.
+A fight with a people is told of once, when the hall is (`PlaceSacked`), whatever came of it. So is one with a great beast in its lair, with the `beast` in place of the people. Other beasts do nothing.
 
 - **The camp.** One that has seen the party and still stands is **wary** from then on, until it is emptied: nobody sleeps, the watch is doubled, and the send screen says so. The trial fights know it.
 - **The goblins** send a raid of their own for a camp struck and left standing, and none for two seasons after one that is taken ([18](18-threats-monsters-and-raids.md) § The answer). A sneak nobody saw has no answer.
 - **The Hillfolk** mind it a little: their bandits are Hillfolk gone bad, and each one killed abroad costs as much standing as one killed at home ([20](20-trade-and-caravans.md) § Reputation).
+
+- **The Hillfolk, for their graves.** Each mound opened costs `BARROW_REP`, as one on the hall's own land does ([20](20-trade-and-caravans.md) § Reputation).
+- **The dead of the mounds** want back what lay with them ([18](18-threats-monsters-and-raids.md) § What a grave wants back). `GraveRobbed` names the things brought home from each mound whose own dead was not laid to rest there.
+- **A great beast** slain in its lair comes to the hall no more, as if it had been slain at the gate. One that woke to a theft and stands comes for what is gone ([18](18-threats-monsters-and-raids.md) § Great beasts, A lair robbed). A theft it slept through has no answer. While our raid is on its way to a lair or home from it, 18 does not send that beast.
 
 The send screen says beforehand which of these to expect.
 
@@ -226,7 +240,7 @@ A loss with a place on it is a line in the grudge book, and striking the line br
 | `kin_killed` | a dwarf was killed by one of the party who got away. One who died here, or sits in a cage here, has answered for it, and so has a death by a trap, a fall or a fire |
 | `kit_left`, `body_left` | a raid of our own left things there, by the measure of `goblin_loot`; or its dead, with their kit |
 
-`kin_held` is written for each of the taken, and struck when he is home, however he came (§ The taken). `beast_took` has its row and its words, and nothing writes it until there are lairs (T-1657).
+`kin_held` is written for each of the taken, and struck when he is home, however he came (§ The taken). `beast_took` is written when a great beast is gone with a thing or an animal of the hall's, against its own lair; where it has no lair in reach, nothing is.
 
 **What is worth a line.** Small things (food, drink, seeds, stone, logs, cloth and the like: whatever is not in `GRUDGE_KEPT`) are never named and only counted. A thing with a name, an owner or a masterwork's quality is worth a line by itself, and so are an animal and a body. A line keeps the `GRUDGE_THINGS_KEPT` dearest things, the bodies all; the rest are counted and are gone.
 
@@ -266,6 +280,17 @@ A raid is fought on a small map by the rules of [16](16-combat.md), [17](17-heal
 **The cave.** An open hillside in the south, where the party comes on. Ramps lead down into a mouth, a bent passage to a fore chamber, and from it to a second chamber and, in half the caves, a third. The holders lie about the middle of one of the inner chambers with the heap of bones behind them, never the fore chamber. What the rock bears shows in the walls of the deepest chamber. Under a volcano a ramp goes down from there to a low chamber with a pool of magma that does not move, and the newts sit by it. The ground is drawn on `hash(place's seed, 'places.ground')`: the same cave on every visit.
 
 **The camp.** Bandits and goblins camp alike: open ground, and on it a ring of stakes, 20 × 16, with two gaps and no gate, one gap three tiles wide and one of a single tile, one in the south and one in a side. Inside are a fire in the middle, a tent with the hoard, a pen in a corner, a cage, and four to six tents of hide to sleep in, open to the fire. Stakes and the backs of tents stop sight. The place's seed says which hand it lies to, which gap is the wide one and where the tents stand (`src/systems/sorties/ground-camp.ts`). A storm makes for the wide gap and fights the first holder it sees on the way; a sneak comes by the narrow one.
+
+**The old hall.** A gate in a hillside, a passage, and behind it a hall with its hearth cold, four rooms, two of them shut by fallen stone, and a stair down to the vault, before which the roof has come in. Six places in it have old traps, falling stones or blades. The dead lie in the hall and the rooms. The party looks to its feet, digs, and looks again.
+
+- **Traps.** One in four is still armed (`OLD_TRAP_ARMED`), as the place's seed has it. Every `TRAP_LOOK_TICKS` each dwarf looks at those within `TRAP_LOOK_TILES`, and sees one with the chance `TRAP_SEEN + TRAP_SEEN_LEVEL × level` in a thousand, the level his better of mining and mechanics, twice that in a sneak. One seen is taken apart by the next to pass. One not seen goes off as the hall's own do ([19](19-defense-and-traps.md)), once. What went off or was taken apart is so on the next visit.
+- **What is shut.** A fall is a number of ticks of digging, `DIG_VAULT` before the vault and `DIG_ROOM` at a room. As many as `DIGGERS_MOST` dig at one, and a miner digs as `DIG_MINER` of them; a place at the vault is kept for him. A sneak digs softly, at `DIG_SOFT_PERCENT` of that. What was dug stays open.
+- **Who is there.** Half of them have blind stalkers, which came up out of the deep and sleep by day. The others have their own dead. These lie as bones until dusk, so that a storm, which goes in at sunrise, has the day; at dusk they are all up. A sneak goes in after dark, and they are up already. At sunrise whichever stand lie down again.
+- **The story.** Each has one: who dug it, how long it stood, how it fell, and what the last page of its book says. It is drawn on `hash(S, 'places.story', region id, name)` from [tales.md](../03-content/tales.md), and how it fell goes by who is there. The hall reads it with the place once that is known, and the last page when the vault is open. One of the player's own has its true name and year, and a page.
+
+**The barrow field.** Grass, and three to six mounds in two rows, each a chamber of stone with one of the dead in it and what lies with him. The party opens one after another from its south side (`DIG_MOUND`). By day, whoever lies in it gets up as it is opened, and the fight is with one at a time. None is opened after the tick `MOUND_UNTIL`, nor while fewer than `MOUND_FIT_PERCENT` of the fighters are unhurt. A sneak digs softly by night, and he sleeps on unless he hears it; found out, the party runs with what it holds. A mound opened is open for good, and one whose own dead was not slain has him up on the next visit.
+
+**The lair.** One great beast, and behind it its heap. That of most is a chamber deep under a hill; the hill giant, the iron boar, the roc and old root (`liesUnderTheSky`) have a ring of crags. A storm finds it as its hours have it. It does not run while it is at home (`Hostile.cornered`), it takes no more prisoners than any beast, and when it lies dead the trophy is cut first. A sneak finds it asleep and passes it to get at the heap, and it hears `LAIR_EARS` times as well as any other beast, and gold clinks: whoever carries of the heap is as loud as one in metal; if it wakes, the party runs. Nobody can bar its way, and a dwarf who runs may be caught. While the beast is at the hall its lair is empty, and a party that sets out then finds only the heap.
 
 **Going in.** The party gathers before the mouth, in the fore chamber and at the holders' door, and goes on when all who can are within `GATHER_TILES` or the first have waited `GATHER_TICKS`. Hands and animals wait at the camp before the mouth. When a fighter has a foe the party goes in, whether all are gathered or not. With nobody in reach for `SEARCH_TICKS` it goes to the nearest holder left.
 
@@ -319,7 +344,7 @@ Then everybody living goes home together, on somebody's back if he must. No need
 
 Nobody bleeds to death on the road: who comes away has his bleeding stopped, and his wounds bound if a medic came away too.
 
-**Moments.** The fight writes down what a tale needs, with its tick: they go in, the first holder wakes and by whom, all are up, a sneak is seen, first blood, who falls and who dies by whom, each holder killed, a watch asleep, the alarm, who is bound by a people and who is let out, a people breaking, the ground held, who is bound and who taken up, turning back, the three best goods taken, and how many came away.
+**Moments.** The fight writes down what a tale needs, with its tick (of the old places besides: a trap sprung or seen, a way dug open, the dead risen or laid down by the sun, a run): they go in, the first holder wakes and by whom, all are up, a sneak is seen, first blood, who falls and who dies by whom, each holder killed, a watch asleep, the alarm, who is bound by a people and who is let out, a people breaking, the ground held, who is bound and who taken up, turning back, the three best goods taken, and how many came away.
 
 ### The tale
 
@@ -328,6 +353,7 @@ When the party is home, or when word comes that it is not, the hall tells of it:
 - **What it is made from.** The fight's moments, its sealed end and what the hall knows of the road; never from how the fight looked. So it says nothing that did not happen. It names who fell and to what, who carried whom, who made an end of the last, what woke the first of them, who was left and why.
 - **Which lines.** The road, the going in, each who fell, the end, and how many came home are always told. Of the rest the weightiest, while there is room for `TALE_LINES_MOST`; the lesser ones only up to `TALE_LINES_FILL`. Many who fell are told in one line. The lines stand in the order of the fight; one who bled to death is told of where he went down.
 - **The wordings** are content: [tales.md](../03-content/tales.md). Each beat has several, and each tale of a hall takes the one after the last tale's, so that a wording comes back only after all of its beat. Where they begin is `seedFor` of the hall's seed and the beat; no stream is drawn on.
+- **An old hall** has its story in the tale, after the road, and the last page of its book when the vault is opened.
 - **A name** is said in full once, and after that by the first name.
 - **From a raid nobody came home from** the tale is pieced together, and says so first.
 
@@ -335,11 +361,14 @@ When the party is home, or when word comes that it is not, the hall tells of it:
 
 The tale's screen ([`menus-and-world.md`](../04-implementation/ui-screens/menus-and-world.md) § A tale) fights it again from the record on a small map of its own. The hall stands still behind it, and nothing of it reaches the hall, its log or its save. The whole fight is worked out first beside the screen: when it does not come to the digest, because the rules of fighting have changed since, the tale is there to read and the screen says that the fight cannot be shown.
 
-**The place** of a tale is dressed for the eye (`src/app/tale-place.ts`): the small map is shown inside a wider land, and what stands and lies there follows from the place's seed (`seedFor(ground's seed, 'places.dress')`), the kind of land it lies in and the season. So a place looks the same each time.
+**The place** of a tale is dressed for the eye (`src/app/tale-place.ts`, `tale-old-places.ts`): the small map is shown inside a wider land, and what stands and lies there follows from the place's seed (`seedFor(ground's seed, 'places.dress')`), the kind of land it lies in and the season. So a place looks the same each time.
 
 - *Round a cave:* its hill goes on beyond the small map, with the trees, shrubs, pond and snow of the land, and a trodden way up to the mouth.
 - *In a cave:* moss, fungi, rubble, a pool; where the holders sleep a nest for each, old bones and somebody who came before; webs where crawlers live.
 - *At a camp:* the fire and logs to sit on, beds in the tents, chests, the cage, a torch at each gap. It stands in a clearing, with the stumps of what its stakes were cut from; the wood begins beyond the small map.
+- *In an old hall:* a statue on either side of the gate, a cold hearth, what the rooms were furnished with, webs, fallen stone, chests in the vault; the dead where they fell, or the nests of what moved in.
+- *On a barrow field:* each mound has a stone by it and a coffin inside; mist between them, and old arms rusting in the grass. Nothing taller than a shrub grows there.
+- *In a lair:* a bed as wide as the beast, the heap behind it, a floor of bones and one who came for it before. A hoard drake lies on bars of gold and has scorched the floor. A lair under the sky has crags two levels high round it.
 - *The light* is the hour's in a mild land. The party sets torches in the ground along its way as it goes, and in the dark two of it carry one; a party that sneaks shows no light until it is heard.
 
 The fight reads none of it and comes to the same digest. Nothing that stands is put where anybody of a fight walks.
@@ -356,8 +385,8 @@ The fight reads none of it and comes to the same digest. Nothing that stands is 
 | 4 trained, leather | 12 · 0.0 | 12 · 0.0 | 12 · 0.3 | 11 · 0.6 | 5 · 1.2 |
 | 4 green, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.2 | 12 · 0.4 | 9 · 0.7 |
 | 4 trained, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 |
-| 7 green, leather | 12 · 0.0 | 12 · 0.3 | 12 · 1.0 | 8 · 1.7 | 6 · 2.1 |
-| 7 trained, leather | 12 · 0.0 | 12 · 0.0 | 12 · 0.2 | 12 · 0.7 | 12 · 0.9 |
+| 7 green, leather | 12 · 0.0 | 12 · 0.2 | 12 · 1.0 | 8 · 1.7 | 6 · 2.0 |
+| 7 trained, leather | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 | 12 · 0.6 | 12 · 0.9 |
 | 7 green, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 | 12 · 0.1 | 12 · 0.5 |
 | 7 trained, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 |
 | 12 green, leather | 12 · 0.0 | 12 · 0.1 | 12 · 0.4 | 12 · 0.9 | 12 · 1.6 |
@@ -369,8 +398,8 @@ Four or more in steel, and twelve trained in iron, lose 0.1 or less at any stren
 | a sneak: unseen in a hundred, and lost | 1 | 3 | 5 | 7 | 9 |
 |---|---|---|---|---|---|
 | 4 green, leather | 93 · 0.0 | 89 · 0.1 | 77 · 0.3 | 62 · 0.8 | 68 · 0.9 |
-| 7 green, leather | 89 · 0.0 | 85 · 0.0 | 68 · 0.3 | 37 · 1.2 | 50 · 1.5 |
-| 7 trained, leather | 91 · 0.0 | 83 · 0.0 | 77 · 0.1 | 45 · 0.1 | 62 · 0.4 |
+| 7 green, leather | 89 · 0.0 | 85 · 0.0 | 68 · 0.3 | 37 · 1.1 | 50 · 1.5 |
+| 7 trained, leather | 91 · 0.0 | 83 · 0.0 | 77 · 0.1 | 45 · 0.1 | 62 · 0.3 |
 | 4 green, iron | 64 · 0.0 | 60 · 0.0 | 45 · 0.1 | 33 · 0.2 | 37 · 0.4 |
 | 7 green, iron | 64 · 0.0 | 41 · 0.0 | 25 · 0.0 | 14 · 0.0 | 22 · 0.2 |
 
@@ -379,8 +408,8 @@ The order to turn back, for green dwarves in leather against crawlers (24 fights
 | | at the first | a third | half | never |
 |---|---|---|---|---|
 | 4 at strength 7 | 1.0 | 1.8 | 1.8 | 3.7 |
-| 7 at strength 7 | 0.9 | 2.3 | 2.4 | 2.8 |
-| 7 at strength 9 | 0.6 | 2.5 | 3.5 | 4.6 |
+| 7 at strength 7 | 0.9 | 2.2 | 2.4 | 2.8 |
+| 7 at strength 9 | 0.6 | 2.5 | 3.4 | 4.5 |
 
 Five trained in iron who storm a cave bring home 230 ☼ in the middle of 17 caves (80 to 1,800), and 340 with a miner and two mules.
 
@@ -469,6 +498,91 @@ The region's peril is the goblins' metal, and weighs as much as their number: at
 
 A goblin captain who falls instead of running, in one fight of five, adds some 120 ☼ of kit. Four trained in leather who go in by stealth bring some 150 ☼ from goblins and 170 ☼ from bandits. Whoever is in the cage, and what lies there of the hall's own, comes on top.
 
+**The odds at an old hall, a barrow field and a lair, measured.** 12 fights a cell (24 for blind stalkers and for 4 or 5 mounds, 16 for a lair), otherwise as above, nobody along. In each cell of a storm: won of twelve, dead, ☼ brought home. In each of a sneak the unseen in a hundred stand in place of the won.
+
+| old hall, stormed; barrow field, stormed | blind stalkers | 6 dead | 9 or more dead | 3 mounds | 4 or 5 mounds | 6 mounds |
+|---|---|---|---|---|---|---|
+| 4 green, leather | 12 · 0.0 · 370 | 5 · 0.8 · 80 | 0 · 1.4 · 0 | 6 · 1.3 · 140 | 7 · 1.1 · 250 | 7 · 1.2 · 190 |
+| 4 green, iron | 12 · 0.1 · 370 | 12 · 0.1 · 450 | 12 · 0.0 · 580 | 12 · 0.0 · 420 | 12 · 0.2 · 410 | 12 · 0.2 · 430 |
+| 4 green, steel | 12 · 0.1 · 360 | 12 · 0.1 · 450 | 12 · 0.0 · 580 | 12 · 0.1 · 420 | 12 · 0.0 · 530 | 12 · 0.1 · 520 |
+| 4 trained, leather | 12 · 0.1 · 360 | 12 · 0.1 · 440 | 9 · 0.6 · 260 | 12 · 0.0 · 420 | 11 · 0.2 · 460 | 11 · 0.4 · 430 |
+| 4 trained, iron | 12 · 0.0 · 360 | 12 · 0.1 · 450 | 12 · 0.0 · 580 | 12 · 0.0 · 420 | 12 · 0.0 · 530 | 12 · 0.0 · 570 |
+| 4 trained, steel | 12 · 0.1 · 350 | 12 · 0.1 · 450 | 12 · 0.0 · 580 | 12 · 0.0 · 420 | 12 · 0.0 · 590 | 12 · 0.0 · 650 |
+| 7 green, leather | 12 · 0.1 · 390 | 12 · 1.0 · 390 | 9 · 1.5 · 220 | 9 · 1.8 · 300 | 8 · 1.7 · 280 | 7 · 1.6 · 260 |
+| 7 green, iron | 12 · 0.2 · 390 | 12 · 0.2 · 500 | 12 · 0.1 · 690 | 12 · 0.3 · 400 | 12 · 0.5 · 390 | 12 · 0.4 · 410 |
+| 7 green, steel | 12 · 0.2 · 390 | 12 · 0.2 · 500 | 12 · 0.1 · 690 | 12 · 0.2 · 420 | 12 · 0.1 · 510 | 12 · 0.2 · 510 |
+| 7 trained, leather | 12 · 0.2 · 390 | 12 · 0.2 · 490 | 12 · 0.6 · 590 | 11 · 0.3 · 380 | 12 · 0.7 · 470 | 12 · 0.6 · 430 |
+| 7 trained, iron | 12 · 0.2 · 390 | 12 · 0.0 · 520 | 12 · 0.1 · 690 | 12 · 0.2 · 400 | 12 · 0.0 · 530 | 12 · 0.1 · 510 |
+| 7 trained, steel | 12 · 0.2 · 390 | 12 · 0.0 · 520 | 12 · 0.1 · 690 | 12 · 0.0 · 420 | 12 · 0.0 · 590 | 12 · 0.0 · 630 |
+| 12 green, leather | 12 · 0.2 · 390 | 12 · 1.3 · 490 | 12 · 1.3 · 650 | 9 · 1.4 · 320 | 12 · 1.4 · 440 | 12 · 1.5 · 370 |
+| 12 green, iron | 12 · 0.1 · 390 | 12 · 0.0 · 520 | 12 · 0.0 · 720 | 12 · 0.1 · 420 | 12 · 0.3 · 390 | 12 · 0.2 · 430 |
+| 12 green, steel | 12 · 0.1 · 390 | 12 · 0.0 · 520 | 12 · 0.0 · 720 | 12 · 0.0 · 420 | 12 · 0.0 · 510 | 12 · 0.0 · 510 |
+| 12 trained, leather | 12 · 0.2 · 390 | 12 · 0.1 · 520 | 12 · 0.4 · 710 | 12 · 0.2 · 420 | 12 · 0.3 · 560 | 12 · 0.0 · 520 |
+| 12 trained, iron | 12 · 0.2 · 390 | 12 · 0.0 · 520 | 12 · 0.0 · 720 | 12 · 0.0 · 420 | 12 · 0.0 · 550 | 12 · 0.0 · 540 |
+| 12 trained, steel | 12 · 0.1 · 390 | 12 · 0.0 · 520 | 12 · 0.1 · 720 | 12 · 0.0 · 420 | 12 · 0.0 · 610 | 12 · 0.0 · 670 |
+
+| the same, by stealth | blind stalkers | 6 dead | 9 or more dead | 3 mounds | 4 or 5 mounds | 6 mounds |
+|---|---|---|---|---|---|---|
+| 4 green, leather | 42 · 0.2 · 300 | 0 · 0.3 · 330 | 0 · 0.2 · 510 | 100 · 0.0 · 280 | 96 · 0.0 · 270 | 92 · 0.0 · 280 |
+| 4 green, iron | 29 · 0.1 · 320 | 0 · 0.1 · 450 | 0 · 0.0 · 580 | 83 · 0.0 · 250 | 71 · 0.0 · 250 | 50 · 0.0 · 210 |
+| 4 trained, leather | 42 · 0.1 · 310 | 0 · 0.1 · 430 | 0 · 0.1 · 560 | 100 · 0.0 · 280 | 92 · 0.0 · 260 | 100 · 0.0 · 280 |
+| 4 trained, iron | 29 · 0.1 · 330 | 0 · 0.1 · 450 | 0 · 0.1 · 570 | 92 · 0.0 · 260 | 71 · 0.0 · 250 | 58 · 0.0 · 210 |
+| 7 green, leather | 58 · 0.2 · 360 | 0 · 0.9 · 410 | 0 · 0.6 · 600 | 100 · 0.0 · 420 | 83 · 0.0 · 470 | 83 · 0.0 · 500 |
+| 7 green, iron | 25 · 0.2 · 380 | 0 · 0.2 · 510 | 0 · 0.0 · 690 | 75 · 0.0 · 330 | 58 · 0.0 · 370 | 25 · 0.0 · 330 |
+| 7 trained, leather | 54 · 0.2 · 360 | 0 · 0.1 · 510 | 0 · 0.0 · 680 | 100 · 0.0 · 420 | 92 · 0.0 · 480 | 100 · 0.0 · 500 |
+| 7 trained, iron | 21 · 0.2 · 380 | 0 · 0.0 · 520 | 0 · 0.0 · 690 | 75 · 0.0 · 360 | 62 · 0.0 · 380 | 58 · 0.0 · 370 |
+| 12 green, leather | 46 · 0.1 · 380 | 0 · 0.2 · 520 | 0 · 0.2 · 720 | 100 · 0.0 · 420 | 92 · 0.0 · 630 | 75 · 0.0 · 780 |
+| 12 green, iron | 25 · 0.1 · 390 | 0 · 0.1 · 520 | 0 · 0.1 · 720 | 67 · 0.0 · 330 | 58 · 0.0 · 480 | 25 · 0.0 · 540 |
+| 12 trained, leather | 46 · 0.2 · 380 | 0 · 0.0 · 520 | 0 · 0.2 · 710 | 100 · 0.0 · 420 | 92 · 0.0 · 630 | 83 · 0.0 · 820 |
+| 12 trained, iron | 25 · 0.1 · 380 | 0 · 0.0 · 520 | 0 · 0.0 · 720 | 67 · 0.0 · 330 | 71 · 0.0 · 520 | 25 · 0.1 · 530 |
+
+The dead of a hall are up after dark, so a sneak on them is always seen; four and seven green in leather win eleven or twelve of twelve so. By storm the dead rise while they are at work, and against nine or more the four win none and the seven nine. In steel a sneak goes as in iron. A sneak among the mounds costs next to nobody his life there; what it costs comes to the hall afterwards.
+
+| lair, stormed | hill giant | hoard drake | iron boar | roc | old root | rime wyrm | dawn troll | black hound |
+|---|---|---|---|---|---|---|---|---|
+| 4 green, leather | 2 · 1.3 · 40 | 2 · 1.9 · 200 | 5 · 1.6 · 200 | 8 · 1.1 · 280 | 7 · 1.2 · 260 | 8 · 1.1 · 340 | 0 · 1.4 · 0 | 11 · 0.7 · 540 |
+| 4 green, iron | 2 · 1.1 · 50 | 4 · 1.5 · 570 | 8 · 0.9 · 380 | 11 · 0.9 · 390 | 7 · 1.0 · 180 | 8 · 0.8 · 440 | 0 · 1.3 · 0 | 11 · 0.6 · 540 |
+| 4 green, steel | 4 · 1.1 · 140 | 5 · 1.6 · 910 | 11 · 0.5 · 550 | 12 · 0.3 · 590 | 8 · 1.0 · 240 | 12 · 0.4 · 780 | 0 · 1.2 · 0 | 11 · 0.4 · 650 |
+| 4 trained, leather | 8 · 1.0 · 210 | 9 · 0.8 · 1430 | 12 · 0.4 · 590 | 12 · 0.4 · 550 | 11 · 0.5 · 460 | 12 · 0.4 · 780 | 5 · 1.0 · 260 | 12 · 0.2 · 640 |
+| 4 trained, iron | 10 · 0.9 · 310 | 9 · 0.8 · 1380 | 12 · 0.3 · 590 | 12 · 0.4 · 560 | 11 · 0.4 · 500 | 12 · 0.4 · 770 | 5 · 1.1 · 260 | 12 · 0.1 · 650 |
+| 4 trained, steel | 12 · 0.5 · 490 | 11 · 0.3 · 2340 | 12 · 0.2 · 640 | 12 · 0.1 · 710 | 12 · 0.3 · 710 | 12 · 0.1 · 960 | 10 · 0.4 · 680 | 12 · 0.1 · 930 |
+| 7 green, leather | 8 · 1.8 · 310 | 6 · 1.9 · 1040 | 10 · 1.1 · 580 | 12 · 1.1 · 560 | 10 · 1.3 · 430 | 10 · 1.3 · 430 | 0 · 2.3 · 0 | 12 · 0.6 · 760 |
+| 7 green, iron | 8 · 1.6 · 300 | 7 · 2.1 · 1030 | 11 · 0.8 · 630 | 12 · 0.9 · 590 | 12 · 0.8 · 570 | 12 · 1.1 · 580 | 2 · 2.1 · 30 | 12 · 0.2 · 760 |
+| 7 green, steel | 11 · 1.2 · 430 | 10 · 1.6 · 1620 | 12 · 0.4 · 700 | 12 · 0.1 · 740 | 10 · 0.8 · 580 | 12 · 0.4 · 900 | 9 · 1.2 · 510 | 12 · 0.1 · 890 |
+| 7 trained, leather | 10 · 0.9 · 470 | 11 · 1.1 · 1800 | 12 · 0.4 · 710 | 12 · 0.3 · 610 | 12 · 0.3 · 620 | 12 · 0.3 · 880 | 11 · 0.9 · 650 | 12 · 0.0 · 800 |
+| 7 trained, iron | 12 · 0.4 · 590 | 12 · 0.8 · 2020 | 12 · 0.3 · 740 | 12 · 0.2 · 630 | 12 · 0.1 · 660 | 12 · 0.2 · 880 | 11 · 0.9 · 630 | 12 · 0.0 · 800 |
+| 7 trained, steel | 12 · 0.4 · 610 | 12 · 0.4 · 2530 | 12 · 0.1 · 760 | 12 · 0.1 · 820 | 12 · 0.1 · 830 | 12 · 0.1 · 1080 | 12 · 0.3 · 900 | 12 · 0.0 · 1020 |
+| 12 green, leather | 8 · 1.8 · 400 | 8 · 2.2 · 1370 | 12 · 0.7 · 730 | 12 · 1.1 · 690 | 10 · 0.9 · 570 | 12 · 1.0 · 800 | 5 · 2.6 · 320 | 12 · 0.2 · 930 |
+| 12 green, iron | 10 · 1.2 · 520 | 11 · 1.9 · 2030 | 12 · 0.4 · 730 | 12 · 0.8 · 650 | 11 · 0.9 · 600 | 11 · 0.9 · 730 | 8 · 2.4 · 510 | 12 · 0.3 · 900 |
+| 12 green, steel | 12 · 0.8 · 650 | 12 · 1.2 · 2540 | 12 · 0.1 · 770 | 12 · 0.4 · 790 | 11 · 1.0 · 650 | 12 · 0.4 · 1060 | 10 · 1.1 · 860 | 12 · 0.1 · 950 |
+| 12 trained, leather | 11 · 0.8 · 600 | 11 · 0.9 · 2110 | 12 · 0.2 · 760 | 12 · 0.2 · 720 | 12 · 0.4 · 670 | 12 · 0.4 · 900 | 12 · 0.9 · 950 | 12 · 0.0 · 930 |
+| 12 trained, iron | 12 · 0.5 · 610 | 12 · 0.9 · 2250 | 12 · 0.2 · 760 | 12 · 0.1 · 720 | 12 · 0.1 · 680 | 12 · 0.4 · 900 | 12 · 0.9 · 970 | 12 · 0.0 · 930 |
+| 12 trained, steel | 12 · 0.4 · 650 | 12 · 0.6 · 2990 | 12 · 0.1 · 790 | 12 · 0.1 · 920 | 12 · 0.1 · 740 | 12 · 0.1 · 1150 | 12 · 0.4 · 1030 | 12 · 0.0 · 1030 |
+
+| lair, by stealth | hill giant | hoard drake | iron boar | roc | old root | rime wyrm | dawn troll | black hound |
+|---|---|---|---|---|---|---|---|---|
+| 4 green, leather | 75 · 0.0 · 290 | 69 · 0.4 · 1600 | 44 · 0.6 · 300 | 56 · 0.3 · 300 | 50 · 0.4 · 270 | 62 · 0.0 · 310 | 75 · 0.2 · 390 | 31 · 0.8 · 230 |
+| 4 green, iron | 38 · 0.0 · 230 | 38 · 0.5 · 1250 | 31 · 0.6 · 200 | 38 · 0.6 · 190 | 25 · 0.4 · 160 | 62 · 0.0 · 290 | 44 · 0.1 · 280 | 31 · 0.6 · 180 |
+| 4 trained, leather | 69 · 0.0 · 290 | 69 · 0.2 · 1650 | 44 · 0.4 · 310 | 50 · 0.2 · 300 | 50 · 0.4 · 300 | 69 · 0.0 · 340 | 69 · 0.1 · 380 | 44 · 0.4 · 270 |
+| 4 trained, iron | 56 · 0.0 · 220 | 50 · 0.2 · 1270 | 25 · 0.5 · 210 | 38 · 0.3 · 210 | 38 · 0.4 · 210 | 62 · 0.0 · 290 | 44 · 0.0 · 280 | 31 · 0.5 · 190 |
+| 7 green, leather | 44 · 0.0 · 370 | 56 · 0.5 · 1780 | 44 · 1.0 · 340 | 19 · 1.2 · 300 | 25 · 0.9 · 330 | 56 · 0.0 · 400 | 38 · 0.2 · 360 | 44 · 0.9 · 280 |
+| 7 green, iron | 31 · 0.0 · 270 | 31 · 0.7 · 1150 | 0 · 1.2 · 140 | 6 · 0.8 · 120 | 0 · 0.7 · 100 | 56 · 0.0 · 360 | 25 · 0.0 · 280 | 25 · 0.5 · 180 |
+| 7 trained, leather | 50 · 0.0 · 390 | 44 · 0.4 · 1650 | 38 · 0.8 · 330 | 38 · 0.8 · 360 | 31 · 0.9 · 300 | 62 · 0.0 · 430 | 69 · 0.0 · 440 | 25 · 0.6 · 230 |
+| 7 trained, iron | 38 · 0.0 · 240 | 38 · 0.4 · 1260 | 12 · 0.4 · 210 | 25 · 0.1 · 180 | 19 · 0.7 · 190 | 50 · 0.0 · 380 | 38 · 0.0 · 280 | 12 · 0.4 · 180 |
+| 12 green, leather | 38 · 0.1 · 390 | 12 · 0.9 · 1650 | 12 · 1.2 · 310 | 6 · 1.1 · 310 | 6 · 1.3 · 210 | 31 · 0.1 · 440 | 44 · 0.1 · 460 | 25 · 1.2 · 300 |
+| 12 green, iron | 12 · 0.2 · 140 | 6 · 1.4 · 950 | 0 · 0.9 · 60 | 0 · 0.6 · 90 | 6 · 1.0 · 90 | 19 · 0.1 · 240 | 19 · 0.1 · 260 | 12 · 0.9 · 140 |
+| 12 trained, leather | 25 · 0.1 · 360 | 19 · 0.2 · 1450 | 12 · 0.9 · 280 | 19 · 0.2 · 410 | 6 · 0.7 · 300 | 25 · 0.0 · 440 | 38 · 0.0 · 420 | 19 · 0.6 · 280 |
+| 12 trained, iron | 6 · 0.1 · 150 | 19 · 0.0 · 1110 | 0 · 0.3 · 120 | 6 · 0.4 · 140 | 0 · 0.9 · 130 | 25 · 0.0 · 310 | 6 · 0.0 · 140 | 12 · 0.4 · 140 |
+
+With a medic, a miner and a mule along, seven trained in iron, 24 fights a cell; dead and ☼, by storm and by stealth:
+
+| | blind stalkers | 6 dead | 9 or more dead | 3 mounds | 4 or 5 mounds | 6 mounds | iron boar | hill giant | dawn troll | hoard drake |
+|---|---|---|---|---|---|---|---|---|---|---|
+| storm | 0.1 · 530 | 0.1 · 670 | 0.2 · 870 | 0.0 · 410 | 0.0 · 570 | 0.0 · 610 | 0.2 · 730 | 0.5 · 610 | 1.1 · 900 | 1.0 · 2,180 |
+| stealth | 0.1 · 520 | 0.0 · 670 | 0.1 · 870 | 0.0 · 300 | 0.0 · 380 | 0.0 · 300 | 0.5 · 200 | 0.0 · 240 | 0.0 · 260 | 0.6 · 1,310 |
+
+The takings of a lair are with stolen goods worth 400 to 800 ☼ in it, and without what its beast took from the hall.
+
 ## State
 
 ```ts
@@ -531,11 +645,13 @@ interface HeldDwarf {
 interface HeardPlace {
   kind: string; region: number; grain: number; name: string;
   travel: number;                // land travel cost from the hall
-  beast?: string;                // a cave's species
-  goods: { what: string; good?: string; material?: string; count: number; on: string }[];
+  beast?: string;                // a cave's species, or a lair's
+  ended?: Tick;                  // an old hall that was the player's own: when it ended
+  marks?: { dug?: number[]; quiet?: number[]; spent?: number[] };   // what earlier raids opened, whom they laid to rest, which traps are done with
+  goods: { what: string; good?: string; material?: string; count: number; on: string; quality?: number; grave?: number; art?: KeptArtifact }[];
   known: 'rumoured' | 'known' | 'scouted';
   said?: string;                 // the good the hall lacked that it was told for
-  learned: Tick; from: 'traders' | 'scouts' | 'loss'; civ?: Civ;
+  learned: Tick; from: 'traders' | 'scouts' | 'loss' | 'tracks' | 'ruin'; civ?: Civ;
   scouted?: Tick;                // when scouts, or a party that fought there, last looked it over
   visits?: number;               // how often a party went there to fight; absent: never
   emptyUntil?: Tick;             // nobody holds it before this: the hall has won there
@@ -573,11 +689,11 @@ Besides the reader, `@systems/sorties` exports the plain functions these are mad
 
 ### Events consumed
 
-`CaravanAtDepot` (traders' talk); for the grudge book `CreatureDied` (who killed one of ours), `RaidEnded` (a party's losses are written down), `ArtifactGained` (its line is struck) and `DayPassed` (bandits sell; what becomes of the taken). What is carried or led off the map comes by a call, `services.losses`, before 13 and 18 destroy it.
+`CaravanAtDepot` (traders' talk); for the grudge book `CreatureDied` (who killed one of ours), `RaidEnded` (a party's losses are written down), `ArtifactGained` (its line is struck), `BeastLeft` (its tracks, and what it took) and `DayPassed` (bandits sell; what becomes of the taken). What is carried or led off the map comes by a call, `services.losses`, before 13 and 18 destroy it.
 
 ### Events emitted
 
-`PlaceLearned { place, kind, known, from, civ?, said? }`, `SortieMustering { sortieId, place, way, members[], hands[], beasts[] }`, `SortieCancelled { sortieId, place, why }`, `SortieLeft { sortieId, place, way, dwarves[], beasts[], dueTick }`, `SortieRunner { sortieId, dwarfId, place, outcome, hurt[], dead[], taken[] }`, `SortieWaiting { sortieId, place, kind }`, `SortieReturned { sortieId, place, outcome, home[], dead[], taken[], beasts[], sent, takings[], sought, left[] }`, `SortieOverdue { sortieId, place, dueTick, dwarves[] }`, `SortieLost { sortieId, place, dead[], taken[] }`, `StrayCameHome { sortieId, place, animalId }`, `TaleKept { sortieId, on }`, `CaptiveHeld { dwarfId, place, ransom }`, `CaptiveReturned { dwarfId, place, how, days, skill? }` (`how`: `bought`, `freed`, `walked`), `CaptiveLost { dwarfId, place }`, `RansomAsked { dwarfId, place, good, material, count }`, `RansomPaid { dwarfId, place, good, material, count, dueTick }`, `StrangerFreed { place, civ, how, dwarfId? }` (`how`: `stays`, `goes`), `PlaceSacked { place, kind, civ, outcome, seen, standing, slain[], loot }`, `GrudgeWritten { place, lines[] }`, `GrudgeStruck { place, lines[], how, owners[], makers[], friends[], dead[] }` (`how`: `struck`; `some`, things are home and no line is struck; `sold`). `CorpseCreated` is told of bones that came home, for their burial. `InfectionStarted` is told of a wound that went bad on the road. One who fell dies by 17's kill, with the cause `abroad`; one of the taken who is given up with the cause `held_abroad`.
+`PlaceLearned { place, kind, known, from, civ?, said? }`, `SortieMustering { sortieId, place, way, members[], hands[], beasts[] }`, `SortieCancelled { sortieId, place, why }`, `SortieLeft { sortieId, place, way, dwarves[], beasts[], dueTick }`, `SortieRunner { sortieId, dwarfId, place, outcome, hurt[], dead[], taken[] }`, `SortieWaiting { sortieId, place, kind }`, `SortieReturned { sortieId, place, outcome, home[], dead[], taken[], beasts[], sent, takings[], sought, left[] }`, `SortieOverdue { sortieId, place, dueTick, dwarves[] }`, `SortieLost { sortieId, place, dead[], taken[] }`, `StrayCameHome { sortieId, place, animalId }`, `TaleKept { sortieId, on }`, `CaptiveHeld { dwarfId, place, ransom }`, `CaptiveReturned { dwarfId, place, how, days, skill? }` (`how`: `bought`, `freed`, `walked`), `CaptiveLost { dwarfId, place }`, `RansomAsked { dwarfId, place, good, material, count }`, `RansomPaid { dwarfId, place, good, material, count, dueTick }`, `StrangerFreed { place, civ, how, dwarfId? }` (`how`: `stays`, `goes`), `PlaceSacked { place, kind, civ?, beast?, outcome, seen, standing, slain[], loot, mounds? }`, `GraveRobbed { place, graves[] }`, `GrudgeWritten { place, lines[] }`, `GrudgeStruck { place, lines[], how, owners[], makers[], friends[], dead[] }` (`how`: `struck`; `some`, things are home and no line is struck; `sold`). `CorpseCreated` is told of bones that came home, for their burial. `InfectionStarted` is told of a wound that went bad on the road. One who fell dies by 17's kill, with the cause `abroad`; one of the taken who is given up with the cause `held_abroad`.
 
 ### Registrations
 
@@ -607,6 +723,11 @@ They are in `src/systems/sorties/constants.ts`.
 | `SCOUT_FRESH_DAYS` | 28 | days | a season |
 | `PLACE_TALK_MIN_STANDING` | 0 | standing | |
 | `PLACE_KNOWN_GOODS` | 3 | goods | |
+| `LAIR_TRAVEL_LEAST` | 2 | travel cost | |
+| `WORN_QUALITY`, `GRAVE_QUALITY` | 0, 0 | quality | |
+| `OLD_ART_BUDGET` | 3 | traits | a sealed vault's has more |
+| `OWN_ART_MOST`, `OWN_THINGS_KINDS`, `OWN_THINGS_LEAST`, `OWN_THINGS_WORTH` | 2, 5, 25, 600 | things, kinds, ☼ each, ☼ | of a hall of the player's own |
+| `OLD_FOLK`, `OLD_YEARS` | 18–90, 12–240 | dwarves, years | in the story |
 | `CAVE_CRAWLER_DEEPNESS` | 140 | deepness | |
 | `CAVE_CRAWLER_WEIGHT` | 30 | weight | a third of the caves are crawlers' |
 | `CAVE_SPIDER_GRAIN` | 700 | grain | three crawlers' caves in ten |
@@ -679,8 +800,14 @@ Those of the fight are in `src/systems/sorties/fight.ts`.
 | `RISE_TICKS` | 5–20 | ticks | |
 | `GARRISON_LEASH` | 12 | tiles | |
 | `SEIZE_TICKS`, `FREE_TICKS`, `LEAD_TICKS`, `STRIP_TICKS` | 20, 40, 30, 30 | ticks | |
-| `POCKET_NEED_MOST` | 45 | | below the lowest at which a dwarf stops for one (10 § Needs) |
+| `POCKET_NEED_MOST` | 36 | | below the lowest at which a dwarf stops for one (10 § Needs) |
 | `CAPTIVE_DWARF_PERMILLE` | 250, 500 | ‰ | at a bandit camp, at a goblin camp |
+| `DIG_VAULT`, `DIG_ROOM`, `DIG_MOUND` | 900, 200, 240 | ticks of one digger | |
+| `DIG_MINER`, `DIGGERS_MOST`, `DIG_SOFT_PERCENT` | 4, 3, 50 | diggers, diggers, % | |
+| `OLD_TRAP_ARMED` | 250 | ‰ | at 500 falling stones killed one in 15 of a hundred raids |
+| `TRAP_LOOK_TICKS`, `TRAP_LOOK_TILES`, `TRAP_SEEN`, `TRAP_SEEN_LEVEL` | 10, 2, 120, 20 | ticks, tiles, ‰, ‰ a level | |
+| `MOUND_FIT_PERCENT`, `MOUND_UNTIL` | 50, 1300 | %, tick of the fight | |
+| `LAIR_EARS` | 3 | times | |
 
 ## Acceptance
 
@@ -699,6 +826,8 @@ Those of the fight are in `src/systems/sorties/fight.ts`.
 `test/unit/sorties/t1655-taken.test.ts`, on a hall with the camps of wave 2 switched on: one taken is held over a save, asked for, paid for and home; one is freed by a second raid; one walks in and one is lost; a stranger stays or goes; goblins answer a camp struck and are quiet for one taken; the marks and the winter of the answer.
 
 `test/unit/sorties/t1656-grudge-book.test.ts`, on a hall that is robbed with the camps of wave 2 switched on: a thief's mug lies in the camp over a save and comes home the very mug to its owner; the dead are answered for by a camp that falls and by nothing less; bandits sell; an artifact comes back with a captain; small things are counted; without the camps nothing is written; our own dead in a cave are, and their bones come home.
+
+`test/unit/sorties/t1657-old-places.test.ts`: where the three lie and who holds them; what a visit leaves dug, spent and laid to rest; the dead rise by their hour and by their mound; a great beast's loot is a line of the grudge book; a robbed grave's own comes for its things, by night and one at a time, and what a robbed or a slain beast does; the story of an old hall and the tale of each kind.
 
 ## Extension points
 

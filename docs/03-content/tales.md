@@ -85,13 +85,28 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `home.one` | One did. |
 | `home.none` | Nobody did. |
 | `empty` | Nobody held the place. |
+| `hall.lived` | Of an old hall, after the road: who dug it. |
+| `hall.ours` | The same of a hall that was the player's own, in an earlier game. |
+| `hall.fell_dead` | How it fell, where its own dead hold it. |
+| `hall.fell_deep` | How it fell, where the deep came into it. |
+| `hall.page` | Its vault is open, and the last page of its book is read. |
+| `in.still` | They go in, and nobody is up: all who hold the place are yet to rise. |
+| `trap` | One of the party springs an old trap. |
+| `trap_seen` | One of them sees an old trap in time. |
+| `dug.vault` | They are through the fall of stone before the vault. |
+| `dug.mound.one` | They opened one mound. |
+| `dug.mound.many` | the same, of more |
+| `rose.dusk` | The dead of an old hall get up, at dusk. |
+| `rose.mound` | The first of the mounds' dead rises, when its mound is opened. |
+| `laid` | The sun lays the dead down again. |
+| `ran` | Found out at a mound or a lair, they run with what they hold. |
 
 ## Wordings
 
 | beat | wording |
 |---|---|
 | `road` | {N} went to {place}, {days} to the {way}. |
-| `road` | {place} lies {days} to the {way}. {N} went there. |
+| `road` | {Place} lies {days} to the {way}. {N} went there. |
 | `road` | {N} set out {way} in {season}, {days} on the road to {place}. |
 | `road` | It was {days} {way} to {place}, and {n} walked it. |
 | `road` | In {season} {n} took the road {way} to {place}. It is {days} long. |
@@ -294,6 +309,59 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `empty` | The place stood empty. |
 | `empty` | They found it cold and empty. |
 | `empty` | There was nobody there, and nothing to take. |
+| `hall.lived` | {founder} dug it, with {n} others. It stood {years} years. |
+| `hall.lived` | It was {founder}'s hall. {n} lived in it, and it stood {years} years. |
+| `hall.lived` | {founder} came there with {n} dwarves and one mule. The hall stood {years} years. The mule did not. |
+| `hall.lived` | {n} dwarves lived there once, and {founder} was their Thane. That was so for {years} years. |
+| `hall.lived` | {founder} meant to stay one winter. The hall stood {years} years. |
+| `hall.ours` | It was ours once. It fell in its year {year}. |
+| `hall.ours` | We dug it ourselves, and lost it in year {year}. The stairs are where we left them. |
+| `hall.ours` | That was our own hall, until year {year}. Nobody had been back. |
+| `hall.fell_dead` | One winter they barred the doors from within. Nobody unbarred them. |
+| `hall.fell_dead` | A siege sat before it until spring, and went home. The hall had starved by midwinter. |
+| `hall.fell_dead` | A sickness came with the salt. The last one alive shut the doors. |
+| `hall.fell_dead` | The well went bad. They were too proud to say so. |
+| `hall.fell_dead` | They ran out of ale in autumn, and of tempers by winter. |
+| `hall.fell_deep` | They dug one level too far. It is still open. |
+| `hall.fell_deep` | They dug into the dark below, and the dark came up. |
+| `hall.fell_deep` | One night the hearth went out, and something was in the hall with them. |
+| `hall.fell_deep` | They heard knocking under the floor, and knocked back. |
+| `hall.fell_deep` | The miners broke into a cavern on a feast day. Nobody was on watch. |
+| `hall.page` | There was a book in the vault. The last page says: "The ale is gone. We shall manage." |
+| `hall.page` | There was a book in the vault. The last page says: "Counted the stores. Counted them again." |
+| `hall.page` | There was a book in the vault. The last page says: "{founder} says that it is only the wind." |
+| `hall.page` | There was a book in the vault. The last page says: "Somebody is knocking. We are all in here." |
+| `hall.page` | There was a book in the vault. The last page says: "Finished the good socks today. Nobody has noticed." |
+| `hall.page` | There was a book in the vault. The last page says: "To whoever reads this: the third stair is loose." |
+| `hall.page` | There was a book in the vault. The last page says: "Mended the lamp. We can see it better now. I wish we could not." |
+| `hall.page` | There was a book in the vault. The last page is a list of who owes whom a mug. |
+| `in.still` | They went in {hour}. Nothing stirred. |
+| `in.still` | {Hour} they went in. It was as still as it looked. |
+| `in.still` | {Hour} they were in. Nobody was up. |
+| `trap` | {who} stepped where nobody had stepped for years, and an old {what} went off. |
+| `trap` | There was an old {what} still set. {who} found it with a foot. |
+| `trap` | An old {what} still worked. {who} can say so. |
+| `trap_seen` | {who} saw an old {what} in time, and took it apart. |
+| `trap_seen` | There was an old {what} still set. {who} saw it first. |
+| `trap_seen` | {who} held up a hand before an old {what}, and took it to pieces. |
+| `dug.vault` | They dug through the fall, and the vault lay open. |
+| `dug.vault` | Behind the fallen stone was the vault. |
+| `dug.vault` | They cleared the stone away. Nobody had seen that vault since. |
+| `dug.mound.one` | They opened one mound. |
+| `dug.mound.one` | They dug into one of the mounds. |
+| `dug.mound.many` | They opened {n} of the mounds. |
+| `dug.mound.many` | They dug into {n} mounds, one after the other. |
+| `rose.dusk` | At dusk the dead got up, {n} of them. |
+| `rose.dusk` | The light went, and {n} dead stood up where they had lain. |
+| `rose.dusk` | They stayed until dusk. So did the dead, and then {n} of them got up. |
+| `rose.mound` | {A_foe} sat up in its mound, and wanted to know. |
+| `rose.mound` | The mound was not empty. {A_foe} got up in it. |
+| `rose.mound` | {A_foe} rose, with its hand out for what was its own. |
+| `laid` | The sun came up, and what was still standing lay down again. |
+| `laid` | At sunrise the dead lay down where they stood. |
+| `ran` | They ran for it, with what they had in their arms. |
+| `ran` | Then they ran. Nobody dropped anything. |
+| `ran` | They did not stay to argue. They ran. |
 
 ## Words
 
@@ -328,3 +396,7 @@ What fills the braces.
 | `an` | an {noun} |
 | `the` | the {noun} |
 | `numbers` | one, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen, seventeen, eighteen, nineteen, twenty |
+| `called` | {noun} called {name} |
+| `foe.restless_dead` | dead one |
+| `foes.restless_dead` | dead |
+| `trap` | trap |

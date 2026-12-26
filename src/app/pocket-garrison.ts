@@ -193,7 +193,7 @@ export class GarrisonConduct {
   }
 
   private speciesOf(id: EntityId): string {
-    return this.host.input.holders[this.host.holders.indexOf(id)]?.species ?? '';
+    return this.host.holderOf(id)?.species ?? '';
   }
 
   private hostile(id: EntityId): Hostile | undefined {

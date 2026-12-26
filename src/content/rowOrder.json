@@ -4030,5 +4030,77 @@
   {
     "table": "thoughts",
     "id": "home_from_the_cage"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_the_dead_carved"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_it_carved"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_myself_carved"
+  },
+  {
+    "table": "thoughts",
+    "id": "walked_with_the_fire"
+  },
+  {
+    "table": "thoughts",
+    "id": "the_fire_came_too"
+  },
+  {
+    "table": "materials",
+    "id": "lanternwood"
+  },
+  {
+    "table": "plants",
+    "id": "lanternwood"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_the_grove"
+  },
+  {
+    "table": "thoughts",
+    "id": "grove_went_dark"
+  },
+  {
+    "table": "jobTypes",
+    "id": "let_out_animal"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_likeness"
+  },
+  {
+    "table": "thoughts",
+    "id": "dined_like_a_king"
+  },
+  {
+    "table": "thoughts",
+    "id": "stared_at"
+  },
+  {
+    "table": "itemTraits",
+    "id": "hall_proud"
+  },
+  {
+    "table": "itemTraits",
+    "id": "room_warming"
+  },
+  {
+    "table": "itemTraits",
+    "id": "never_old"
+  },
+  {
+    "table": "itemTraits",
+    "id": "kingly"
+  },
+  {
+    "table": "itemQuirks",
+    "id": "staring"
   }
 ]

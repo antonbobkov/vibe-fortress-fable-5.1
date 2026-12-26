@@ -188,6 +188,9 @@ export function buildingName(env: Omit<MessageEnv, 'strings'>, id: EntityId): st
   const view = b?.get(id);
   if (b === null || view === undefined) return '';
   const row = env.registry.table<NamedRow>('buildings').byId(view.typeId);
+  // 13 § Artifacts: a piece with a name of its own goes by it: "Stormseat, chair".
+  const piece = view.itemId === 0 ? undefined : env.readers.entities.get(view.itemId, C.Item);
+  if (piece?.art !== undefined && piece.name !== undefined) return `${piece.name}, ${row?.name ?? view.typeId.replace(/_/g, ' ')}`;
   const name = capitalize(row?.name ?? view.typeId.replace(/_/g, ' '));
   const n = buildingNumber(b, id);
   return n > 0 ? `${name} #${n}` : name;
@@ -396,6 +399,7 @@ function namedByMaterial(category: string | undefined): boolean {
 export function materialItemName(material: string, type: { readonly name: string; readonly plural?: string | undefined; readonly category?: string | undefined }, n = 1): string {
   // A name that already ends in s ("boots") is its own plural when the table gives none.
   const typeName = n === 1 ? type.name : type.plural ?? itemPlural(type.name);
+  if (type.category === 'refuse/rotten' && material !== '') return `${type.name.split(' ')[0]} ${material}`;
   if (material === '' || (type.category !== undefined && NAMED_BY_TYPE.includes(type.category))) return typeName;
   if (namedByMaterial(type.category)) return material;
   const m = material.split(' ');
@@ -899,10 +903,12 @@ export function producersOf(registry: Registry, itemId: string): string[] {
 
 /**
  * "a carpenter's workshop", "a carpenter's workshop or a forge"; empty for none or more than three.
- * With `readers`, one the fortress has not worked out says where it is worked out ({@link studyHostOf}).
+ * With `readers`, one the fortress has not worked out says where it is worked out ({@link studyHostOf});
+ * with `only`, no workshop but these is named.
  */
-export function whereMade(registry: Registry, itemIds: readonly string[], strings: Strings, readers?: ReaderSet): string {
-  return workshopList(registry, Array.from(new Set(itemIds.flatMap((id) => producerTypesOf(registry, id)))), strings, readers, itemIds);
+export function whereMade(registry: Registry, itemIds: readonly string[], strings: Strings, readers?: ReaderSet, only?: readonly string[]): string {
+  const types = Array.from(new Set(itemIds.flatMap((id) => producerTypesOf(registry, id))));
+  return workshopList(registry, only === undefined ? types : types.filter((type) => only.includes(type)), strings, readers, itemIds);
 }
 
 /** A building row's inputs as the buildings table gives them. */
@@ -1998,13 +2004,18 @@ export function itemRotText(env: Omit<MessageEnv, 'registry'>, id: EntityId): st
   return rotText(env.strings, items.rotOutlook(id), items.def(it.type)?.edible === true);
 }
 
+/** A dish as the hall names it (12 § Smoke, salt and the smokehouse): "honey feast", "rotten honey feast"; null for what is no dish. */
+export function dishName(readers: ReaderSet, id: EntityId): string | null {
+  return readers.has('12') ? readers.of<WorkshopsReader>('12').mealName(id) : null;
+}
+
 /** A stack as the log names it: its count and its name ("20 turnip", "10 turnip stew", "3 oak logs"). */
 export function stackName(env: MessageEnv, id: EntityId): string {
   if (!env.readers.has('13')) return '';
   const items = env.readers.of<ItemsReader>('13');
   const it = items.get(id);
   if (it === undefined) return '';
-  const meal = env.readers.has('12') ? env.readers.of<{ mealName(itemId: EntityId): string | null }>('12').mealName(id) : null;
+  const meal = dishName(env.readers, id);
   const material = env.registry.table<NamedRow>('materials').byIndex(it.material)?.name ?? '';
   return `${it.count} ${corpseName(env, id) ?? meal ?? materialItemName(material, items.def(it.type) ?? { name: '' }, it.count)}`;
 }
@@ -2028,7 +2039,7 @@ export function miasmaSource(env: MessageEnv, tiles: readonly TileIndex[]): { wh
       if (it === undefined || it.rotStage !== 2 || it.containerId !== 0) continue;
       const corpse = readers.entities.get(id, C.Corpse);
       const species = corpse === undefined ? null : registry.table<NamedRow>('creatures').byIndex(corpse.species)?.name ?? '';
-      const material = registry.table<NamedRow>('materials').byIndex(it.material)?.name ?? '';
+      const material = dishName(readers, id)?.replace(/^rotten /, '') ?? registry.table<NamedRow>('materials').byIndex(it.material)?.name ?? '';
       const place = itemPlace(env, tile);
       const key = `${place}|${species === null ? `m:${material}` : `c:${species}`}`;
       const g = groups.get(key) ?? { place, tile, n: 0, material, species };

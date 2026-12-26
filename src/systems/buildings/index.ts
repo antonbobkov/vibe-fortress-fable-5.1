@@ -10,6 +10,7 @@
 
 import { isBodiless } from '@core/species-flags';
 import { C } from '@core/components';
+import { itemEffect } from '@systems/items/item-effects';
 import { reject, type Command, type CommandResult } from '@core/commands';
 import type { CommandType } from '@core/command-types';
 import type { EventType } from '@core/event-types';
@@ -32,12 +33,13 @@ import { MOOD_BASELINE } from '@core/constants';
 import { breakTicksOf } from './breaking';
 import { LINK_DELAY_TICKS, RAM_STRIKES } from './constants';
 import type { Job } from '@systems/jobs';
+import { fortressLabels } from '@systems/threats/reach';
 
 export { ZoneStore, settingKey, type ZoneTypeRow } from './zones';
 export { BuildingStore, buildKey, buildTicksOf, deconstructKey, inputsOf, isLamp, LAMP_BUILDING, LAMP_MATERIAL, linksItem, mayBeOfBlocks, type Bedding, type BuildingRow, type WantView } from './build';
 export { CONSTRUCTION_KIND, onRuleOf, onRuleHolds, type OnRule } from './constructions';
 export { RoomStore, ROOM_TYPES, type RoomScore, type RoomDiagnostics } from './rooms';
-export type { MemorialDead, RemainsOrder, SlabCut, SlabTaken, StrangerHeld } from './burial';
+export type { MemorialDead, MemorialSoon, RemainsOrder, SlabCut, SlabTaken, StrangerHeld } from './burial';
 export type { BuildingsReader, ZoneView, BuildingView } from './reader';
 export { RackStore, RACK_TAG, type DryingRow, type HolderWantView, type RackItemView } from './racks';
 export { CandleStore, CANDLE_STAND, LANTERN, type StandView } from './candles';
@@ -60,6 +62,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     'SulkHappened',
     'DoorBreakAttempt',
     'LockPicked',
+    'HearthMoved',
     'OutdoorWrecked',
     'BeastBuilt',
     'MechanismTriggered',
@@ -214,7 +217,8 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       zones: this.zones,
       buildings: store,
       emit: (event) => world.emit(event),
-      itemValue: (id) => items()?.value(id) ?? 0,
+      // 25 § Enchantments in combat, `room_value_percent`: an artifact that counts for more in its room than it is worth.
+      itemValue: (id) => ((items()?.value(id) ?? 0) * (100 + itemEffect(world.entities, ctx.registry, id, 'room_value_percent'))) / 100,
       itemQuality: (id) => items()?.get(id)?.quality ?? 0,
       engravingQuality: (i) =>
         readers.has('03') ? (readers.of<{ engravingAt(i: number): { quality: number } | null }>('03').engravingAt(i)?.quality ?? 0) : 0,
@@ -227,10 +231,15 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     this.racksRef = new RackStore(store, () => (readers.has('06') ? readers.of<{ state(): string }>('06').state() : null));
     const racks = this.racksRef;
     this.candlesRef = new CandleStore(store);
+    this.candlesRef.ordersNeed = (types) => (readers.has('12') ? readers.of<{ ordersNeed(types: readonly number[]): number }>('12').ordersNeed(types) : 0);
     this.tombsRef = new TombKeeper(this.zones, store, (filter) =>
       readers.has('13') ? readers.of<{ countAvailable(f: Record<string, unknown>): number }>('13').countAvailable(filter) : 0);
     const buildProducer = store.producer();
     const burial = this.burialRef;
+    burial.outOfReach = (tile) => {
+      const labels = fortressLabels(readers);
+      return labels !== null && labels.size > 0 && !labels.has(readers.pathing.labelOf(tile, 'walker'));
+    };
     burial.jobs = () => (readers.has('11') ? readers.of<JobsView>('11') : null);
     const slabTypes = ctx.registry.table('items').has('memorial_slab') ? [ctx.registry.table('items').index('memorial_slab')] : [];
     burial.slabs = () => (slabTypes.length > 0 && readers.has('13') ? readers.of<{ ofTypes(types: readonly number[]): EntityId[] }>('13').ofTypes(slabTypes) : []);
@@ -340,6 +349,8 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     } else if (event.type === 'BeastBuilt') {
       // 18 § Great beasts, By night: the heap of stones a troll sleeps under, and the statue it is in the sun.
       this.buildings.placeLeft(String(event['buildingType']), event['tile'] as TileIndex, event['inputs'] as readonly string[], Number(event['under']) as EntityId);
+    } else if (event.type === 'HearthMoved') {
+      this.buildings.hearthMoved(event['id'] as EntityId);
     } else if (event.type === 'LockPicked') {
       // 14 § Doors and hatches; 18 § Siege breakers, the picklock (T-823): the lock is open, not
       // broken. The door (or hatch) is set `open`, as by hand, and can be locked again.
@@ -425,7 +436,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     const b = store.get(id);
     if (b === undefined || b.state === 'built') return;
     store.complete(id, [], material, linked);
-    if (store.get(id)?.state !== 'built') return;
+    if (store.get(id)?.state !== 'built' && store.coldHearth() !== id) return;
     const at = store.pending.indexOf(id);
     if (at >= 0) store.pending.splice(at, 1);
   }
@@ -440,6 +451,8 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       stateVersion: 1,
       zoneAt: this.zones.serialize(),
       hearthId: this.buildings.hearthId,
+      ...(this.buildings.nextHearthId === 0 ? {} : { nextHearthId: this.buildings.nextHearthId }),
+      ...(this.buildings.hearthMovedAt === null ? {} : { hearthMovedAt: this.buildings.hearthMovedAt }),
       depots: this.buildings.depots.slice(),
       coffins: this.buildings.coffins.slice(),
       dirtyRooms: this.rooms.dirty.slice(),
@@ -466,6 +479,8 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     this.buildings.numberOlder();
     this.buildings.rebuildCovered();
     this.buildings.hearthId = state.hearthId;
+    this.buildings.nextHearthId = state.nextHearthId ?? 0;
+    this.buildings.hearthMovedAt = state.hearthMovedAt ?? null;
     this.buildings.depots.splice(0, this.buildings.depots.length, ...state.depots);
     this.buildings.coffins.splice(0, this.buildings.coffins.length, ...state.coffins);
     this.rooms.dirty.splice(0, this.rooms.dirty.length, ...state.dirtyRooms);

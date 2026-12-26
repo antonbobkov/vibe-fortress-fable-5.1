@@ -70,7 +70,7 @@ export interface HoldRow {
   readonly permille: number;
   readonly withAbove?: boolean;
   readonly on: string;
-  readonly where?: { readonly volcano?: boolean; readonly tier?: number; readonly biome?: string };
+  readonly where?: { readonly volcano?: boolean; readonly tier?: number; readonly biome?: string; readonly beast?: string };
 }
 
 export interface PlaceNamesTable {

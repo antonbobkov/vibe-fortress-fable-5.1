@@ -35,7 +35,7 @@ const scenario: Scenario = {
     expect(w.events('HearthLit')).toHaveLength(1);
     expect(w.readers.of<MoraleReader>('15').thoughts(dwarf).some((t) => t.id === 'hearth_lit' && t.value > 0)).toBe(true);
     expect(w.game.world.applyCommand({ type: 'PlaceBuilding', buildingType: 'hearth', origin: outside, orientation: 0, materialChoice: 'granite' }))
-      .toEqual({ ok: false, reason: 'hearth_exists' });
+      .toEqual({ ok: false, reason: 'hearth_same_room' });
     expect(w.game.world.applyCommand({ type: 'DeconstructBuilding', buildingId: hearth }))
       .toEqual({ ok: false, reason: 'hearth_is_home' });
     w.digRoom(60, 60, z, 2, 2);

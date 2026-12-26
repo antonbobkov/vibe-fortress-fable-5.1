@@ -12,13 +12,12 @@ import type { Registry } from '@core/registry';
 import type { ReaderSetLike, TickContext } from '@core/system';
 import type { EntityId, Tick } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
-import type { ThreatsReader } from '@systems/threats';
 import type { WeatherReader } from '@systems/weather';
 import type { Activities } from './activities';
 import {
   FEAST_ALE_EACH, FEAST_DAY, FEAST_FAIR_PERCENT, FEAST_LAST_DAY, FEAST_MOURN_DAYS, FEAST_OFFER_DAY, FEAST_OFFER_LAST_DAY, FEAST_SEATS_MAX, FEAST_TIPSY_TICKS, MIST_JOY,
 } from './constants';
-import { calm, type Mourning } from './mourning';
+import { quiet, type Mourning } from './mourning';
 import type { DwarvesReader } from './reader';
 import { HELD } from './whims';
 
@@ -136,7 +135,7 @@ export class Midwinter {
     const day = dayOfSeasonOf(ctx.tick);
     const year = yearOf(ctx.tick);
     if (seasonOf(ctx.tick) !== WINTER || day < FEAST_OFFER_DAY || day > FEAST_OFFER_LAST_DAY || this.feast?.year === year) return;
-    if (dwarves.adults().length === 0 || !this.hearthLit(ctx) || !this.quiet(ctx)) return;
+    if (dwarves.adults().length === 0 || !this.hearthLit(ctx) || !quiet(ctx)) return;
     this.feast = { ...this.feast, year, state: 'offered' };
     ctx.emit({ type: 'MidwinterOffered', days: FEAST_DAY - day });
   }
@@ -145,17 +144,6 @@ export class Midwinter {
     if (!ctx.readers.has('14')) return false;
     const buildings = ctx.readers.of<BuildingsReader>('14');
     return buildings.get(buildings.hearth())?.state === 'built';
-  }
-
-  /** No alarm, and no battle on the map: a raid, a siege or an ambush that has sprung. */
-  private quiet(ctx: TickContext): boolean {
-    if (!calm(ctx)) return false;
-    if (!ctx.readers.has('18')) return true;
-    const threats = ctx.readers.of<ThreatsReader>('18');
-    return !threats.activeParties().some((id) => {
-      const party = threats.party(id);
-      return party?.purpose === 'raid' || party?.purpose === 'siege' || (party?.purpose === 'ambush' && party.ambushSprung === true);
-    });
   }
 
   /** `AnswerMidwinter { answer }`: called, or let go or called off; it may be answered anew till its evening. */
@@ -176,7 +164,7 @@ export class Midwinter {
     const day = dayOfSeasonOf(ctx.tick);
     if (feast === null || day < FEAST_DAY || hour !== (ctx.readers.has('06') ? ctx.readers.of<WeatherReader>('06').daylightHours()[1] : EVENING_HOUR)) return;
     if (feast.state !== 'called') { this.feast = { ...feast, state: 'passed' }; return; }
-    if (this.quiet(ctx) && this.hold(ctx, feast, dwarves)) return;
+    if (quiet(ctx) && this.hold(ctx, feast, dwarves)) return;
     const over = day >= FEAST_LAST_DAY;
     if (over) this.feast = { ...feast, state: 'passed' };
     if (over || day === FEAST_DAY) ctx.emit({ type: 'MidwinterPutOff', over });

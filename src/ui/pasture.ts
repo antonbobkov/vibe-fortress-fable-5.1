@@ -4,7 +4,7 @@
  * all say it in the same words ("Pasture #1 feeds 0 of 6 grazers"). Presentation only.
  */
 
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { EntityId } from '@core/types';
 import type { AnimalsReader } from '@systems/animals';
@@ -15,6 +15,7 @@ import { HOURS_PER_DAY } from '@core/constants';
 import { TileFlag } from '@core/map3d';
 import type { TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
+import type { ItemsReader } from '@systems/items';
 import type { PlantsReader } from '@systems/plants';
 import type { Strings } from './strings';
 
@@ -45,6 +46,18 @@ export function pastureFeed(readers: ReaderSet, zoneId: EntityId, moving: readon
   const on = [...animals.tameList().filter((id) => !moved.has(id) && animals.pastureOf(id) === zoneId), ...moved];
   const grazes = (id: EntityId): boolean => animals.def(readers.entities.get(id, C.Creature)?.species ?? 0)?.diet === 'grazer';
   return { grass, shrubs, supported, grazers: on.filter(grazes).length, animals: on.length };
+}
+
+/** 08 § Cages: what a tame animal is shut in, `crate` (its cage lies loose or stands in a depot) or `cage` (a built one), and whether that is at a depot; null for one that is out. */
+export function shutInOf(readers: ReaderSet, id: EntityId): { readonly kind: 'crate' | 'cage'; readonly atDepot: boolean } | null {
+  const cage = readers.entities.get(id, C.Creature)?.cagedIn ?? 0;
+  const item = cage === 0 ? undefined : readers.entities.get(cage, C.Item);
+  if (item === undefined) return null;
+  if ((item.flags & ItemFlag.Installed) !== 0) return { kind: 'cage', atDepot: false };
+  const depots = readers.has('14') ? readers.of<BuildingsReader>('14').depots() : [];
+  const tile = readers.has('13') ? readers.of<ItemsReader>('13').tileOf(cage) : -1;
+  const atDepot = depots.some((d) => item.containerId === d || (tile >= 0 && readers.of<BuildingsReader>('14').get(d)?.footprint.includes(tile) === true));
+  return { kind: 'crate', atDepot };
 }
 
 /** Whether a pasture holds more grazers than its grass feeds. */
