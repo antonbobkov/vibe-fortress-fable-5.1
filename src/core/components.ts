@@ -24,6 +24,7 @@ import {
 } from './entities';
 import type {
   Alert,
+  Civ,
   DamageType,
   EntityId,
   Fixed,
@@ -248,6 +249,8 @@ export interface Soldier {
   targetId: EntityId;
   cooldownUntil: Tick;
   lastShiftTick: Tick;
+  /** `16` § Squads, a duel: the foe he is sent out to alone, whatever his squad does; absent: none. */
+  duel?: EntityId;
 }
 
 export interface Patient {
@@ -563,7 +566,27 @@ export interface Squad {
 /** One of the hall that hurt a party: a dwarf, a beast by its species or a trap by its kind. */
 export interface HallDeed { readonly id: EntityId; readonly kind: 'dwarf' | 'beast' | 'trap'; readonly what: string; readonly name: string; readonly sex?: 0 | 1 }
 
+/**
+ * 18 § What an old hall is worth: what a goblin raid comes for in place of the hearth. `road`: it lies on a people's road
+ * (`tile` its camp). `call`: its captain stands at `tile` and calls out one dwarf, and nobody strikes till that is settled.
+ */
+export type PartyAim =
+  | { kind: 'road'; tile: TileIndex; people: Civ }
+  | {
+    kind: 'call'; tile: TileIndex; dwarfId: EntityId; name: string; captain: string;
+    /** The dwarf killed his brother; absent: many of his kin. */
+    brother?: true;
+    /** The tick his patience ends; absent: he has not begun to call. */
+    until?: Tick;
+    /** They have crossed arms. */
+    met?: true;
+    /** How it was settled; absent: it is not, and the truce holds. */
+    end?: 'won' | 'lost' | 'spared' | 'refused' | 'broken';
+  };
+
 export interface Party {
+  /** 18 § What an old hall is worth; absent: the raid comes for the hearth. */
+  aim?: PartyAim;
   civ: string;
   purpose: 'thief' | 'bandits' | 'ambush' | 'raid' | 'siege' | 'restless' | 'caravan' | 'beast';
   members: EntityId[];

@@ -172,7 +172,7 @@ function readyToKill(ctx: PanelContext, id: EntityId): boolean {
 }
 
 /** What a member of a squad on duty is doing, in the order the status line counts them. */
-const SQUAD_STATES = ['on_raid', 'at_post', 'standing', 'in_cover', 'fighting', 'shut_in', 'holding', 'waiting', 'gathering', 'standing_by', 'carrying', 'with_wounded', 'to_comrade', 'too_few', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'in_shelter', 'down', 'fled'] as const;
+const SQUAD_STATES = ['on_raid', 'duel', 'at_post', 'standing', 'in_cover', 'fighting', 'shut_in', 'holding', 'waiting', 'gathering', 'standing_by', 'carrying', 'with_wounded', 'to_comrade', 'too_few', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'in_shelter', 'down', 'fled'] as const;
 type SquadState = typeof SQUAD_STATES[number];
 
 /** What a member that its kill order cannot send is doing, by what holds it back ({@link heldBack}). */
@@ -200,6 +200,8 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
     return tile >= 0 && readers.map.isOutdoor(tile) && (bed === 0 || readers.of<BuildingsReader>('14').get(bed)?.origin !== tile) ? 'hurt_out' : 'in_hospital';
   }
   if (brain?.behavior === 'flee') return 'fled';
+  // 16 § Squads, a duel.
+  if (readers.entities.get(id, C.Soldier)?.duel !== undefined) return 'duel';
   // One gone to the shelter under the Hearth alert has not fled. When the alert is over it is on its way to its post (T-1665).
   if (brain?.behavior === 'retreat' && readers.has('16') && readers.of<CombatReader>('16').alert() === 'hearth') return 'in_shelter';
   // 16 § Squads, standing by the wounded: the one who carries him, and below the rest.
@@ -250,7 +252,7 @@ export function squadStatus(ctx: PanelContext, squad: SquadWithId): { readonly t
   if (squad.members.length === 0 || !ctx.readers.has('16')) return null;
   const strings = ctx.strings;
   if (squad.mode === 'off' && ctx.readers.of<CombatReader>('16').alert() === 'calm' && !squad.orders.some((o) => o.kind === 'kill') &&
-    squad.standBy === undefined && !squad.members.some((id) => carriesHome(ctx.readers, squad, id) || ctx.readers.entities.has(id, C.Away))) return { text: strings.get('ui.military.off_duty'), alert: false };
+    squad.standBy === undefined && !squad.members.some((id) => ctx.readers.entities.get(id, C.Soldier)?.duel !== undefined || carriesHome(ctx.readers, squad, id) || ctx.readers.entities.has(id, C.Away))) return { text: strings.get('ui.military.off_duty'), alert: false };
   const counts = new Map<SquadState, EntityId[]>();
   for (const id of squad.members) {
     const state = memberState(ctx, squad, id);

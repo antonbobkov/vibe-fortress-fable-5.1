@@ -15,7 +15,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1647 | [Mock-ups of the far map, the panel, the send screen and the tale viewer](work/T-1647-raids-mockups.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
 | T-1730 | [Things that look alike on the ASCII map](work/T-1730-things-that-look-alike-in-ascii.md) | [play-test 50](../reports/audits/2026-12-26-playtest-50.md) | — | open |
 | T-1734 | [The restless dead arm the hall in steel](work/T-1734-swords-of-the-restless-dead.md) | [play-test 50](../reports/audits/2026-12-26-playtest-50.md) | — | open |
-| T-1738 | [Every goblin party is at its largest since Year 6](work/T-1738-every-party-at-its-largest-since-year-six.md) | [play-test 51](../reports/audits/2026-12-26-playtest-51.md) | — | open |
 | T-1749 | [A day behind the door](work/T-1749-a-day-behind-the-door.md) | [play-test 52](../reports/audits/2026-12-26-playtest-52.md) | — | open |
 | T-1750 | [A beast the hall was warned of does not come, and nobody says so](work/T-1750-a-beast-warned-of-never-comes.md) | [things and monsters reviewed](../reports/audits/2026-12-26-things-and-monsters-review.md) | — | open |
 | T-1751 | [Raiders who are locked in stand still for two days and vanish with the loot](work/T-1751-raiders-locked-in-vanish-with-the-loot.md) | [things and monsters reviewed](../reports/audits/2026-12-26-things-and-monsters-review.md) | — | open |

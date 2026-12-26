@@ -395,6 +395,10 @@ export const EVENT_TYPES = [
   'GrudgeStruck',
   'TaleKept',
   'SortieShort',
+  'CaptainCalls',
+  'CaptainAnswered',
+  'CaravanHeld',
+  'CaravanTurnedBack',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -620,11 +624,11 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   NoMedic: "id",
   Frostbitten: "id",
   TreatmentDone: "patientId, medicId, kind",
-  ThreatWarning: "kind, civ, sizeBand, edge, breakers[], bonecaller?, wary?, cause?[, species]",
+  ThreatWarning: "kind, civ, sizeBand, edge, breakers[], bonecaller?, wary?, cause?[, species][, aim, people, tile, easy? or aim, dwarfId, name, captain, brother?]",
   BonecallerWarned: "kind, edge, bodies[, drawn]",
   CaptainArtifactWarned: "kind, edge, name, itemType, material, lines[], returned",
   CaptainArtifactLeft: "name",
-  RaidArrived: "partyId, kind, size, edge",
+  RaidArrived: "partyId, kind, size, edge[, aim]",
   RaidEnded: "partyId, outcome[, by, byWhat, byId, byName, bySex, byCount, byFell]",
   BeastArrived: "partyId, id, species, edge, tile[, name]",
   BeastSeen: "partyId, id, species",
@@ -792,6 +796,10 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   GrudgeStruck: "place, lines, how, owners, makers, friends, dead",
   TaleKept: "sortieId, on",
   SortieShort: "sortieId, place, here, missing, until",
+  CaptainCalls: "partyId, id, dwarfId, name, captain, until, tile",
+  CaptainAnswered: "partyId, how, dwarfId, name, captain, tile",
+  CaravanHeld: "civ, edge, days",
+  CaravanTurnedBack: "civ, edge",
 });
 
 const EVENT_TYPE_SET: ReadonlySet<string> = new Set<string>(EVENT_TYPES);

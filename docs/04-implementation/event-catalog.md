@@ -203,11 +203,11 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `NoMedic` | `id` | 17 | ui |
 | `Frostbitten` | `id` | 17 | ui |
 | `TreatmentDone` | `patientId, medicId, kind` | 17 | 10 (xp) |
-| `ThreatWarning` | `kind, civ, sizeBand, edge, breakers[], bonecaller?, wary?, cause?[, species]` | 18 (`cause`: the far place a raid comes for, § The answer; `species` a great beast's, `kind` `beast`) | 24 (hint), ui |
+| `ThreatWarning` | `kind, civ, sizeBand, edge, breakers[], bonecaller?, wary?, cause?[, species][, aim, people, tile, easy? or aim, dwarfId, name, captain, brother?]` | 18 (`cause`: the far place a raid comes for, § The answer; `aim`: `road` or `call`, § What an old hall is worth; `species` a great beast's, `kind` `beast`) | 24 (hint), ui |
 | `BonecallerWarned` | `kind, edge, bodies[, drawn]` | 18 (with a `ThreatWarning` whose party brings a bone-caller; `bodies`: 13's `bodiesInTheOpen`; `drawn` when they brought it, not the peril) | ui |
 | `CaptainArtifactWarned` | `kind, edge, name, itemType, material, lines[], returned` | 18 (with a `ThreatWarning` whose captain carries an artifact; `lines`: every sentence of its traits and its quirk; `returned`: it was the hall's) | 24 (hint), ui |
 | `CaptainArtifactLeft` | `name` | 18 (a captain leaves the map with the artifact it carries, not with one it looted) | ui |
-| `RaidArrived` | `partyId, kind, size, edge` | 18 | 15, 16, 20, 21, 25, ui |
+| `RaidArrived` | `partyId, kind, size, edge[, aim]` | 18 | 15, 16, 20, 21, 25, ui |
 | `RaidEnded` | `partyId, outcome[, by, byWhat, byId, byName, bySex, byCount, byFell]` | 18 (`by`…: who of the hall did it alone, § Party AI, Who drove them off) | 15, 21, 24 (milestone), ui |
 | `BeastArrived` | `partyId, id, species, edge, tile[, name]` | 18 § Great beasts (`name`: the dwarf a black hound comes for) | ui |
 | `BeastSeen` | `partyId, id, species` | 18 § Great beasts (`id` a dwarf who sees the beast for the first time this visit) | 15 |
@@ -366,6 +366,10 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `GrudgeStruck` | `place, lines, how, owners, makers, friends, dead` | 27 (things came home or a place was taken; `how`: `struck`, `some`, `sold`; whom it touches; the names of the dead answered for) | 15, ui |
 | `TaleKept` | `sortieId, on` | 27 (the player keeps a raid's tale, or lets it go; § The tale) | ui (none) |
 | `SortieShort` | `sortieId, place, here, missing, until` | 27 (the time of the muster is up and somebody has not come; the player is asked; `until`: when it is called off with no answer; § The muster) | ui |
+| `CaptainCalls` | `partyId, id, dwarfId, name, captain, until, tile` | 18 (a raid's captain stands before the hall and calls a dwarf out; § What an old hall is worth) | ui |
+| `CaptainAnswered` | `partyId, how, dwarfId, name, captain, tile` | 18 (`how`: `won`, `lost`, `spared`, `refused`, `broken`) | ui |
+| `CaravanHeld` | `civ, edge, days` | 20 (goblins lie on its road; § Movement, the road held) | ui |
+| `CaravanTurnedBack` | `civ, edge` | 20 | ui |
 
 For a need errand's `ItemReleased`, `jobId` carries the eating or drinking dwarf's id; for a job reservation it carries the job id.
 

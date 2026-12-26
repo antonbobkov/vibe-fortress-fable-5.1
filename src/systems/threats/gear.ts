@@ -93,7 +93,7 @@ export function isCombatSkill(row: SkillKindRow | undefined): boolean {
 
 /**
  * Assigns Skills to a hostile creature: every combat skill ({@link isCombatSkill}) at
- * `2 + HOSTILE_SKILL_PER_TIER × gear tier` (captains + 2), every other skill 0 (T-866).
+ * `2 + HOSTILE_SKILL_PER_TIER × gear tier` (captains + 2), or `atLeast`, every other skill 0 (T-866).
  */
 export function assignHostileSkills(
   entities: EntityStore,
@@ -101,18 +101,25 @@ export function assignHostileSkills(
   creatureId: EntityId,
   gearTier: number,
   isCaptain: boolean,
+  atLeast = 0,
 ): void {
   const table = registry.table<SkillKindRow>('skills');
   const skillsCount = table.size;
   const level = new Uint8Array(skillsCount + 1);
   const xp = new Uint16Array(skillsCount + 1);
-  const skillVal = 2 + HOSTILE_SKILL_PER_TIER * gearTier + (isCaptain ? 2 : 0);
+  const skillVal = Math.max(atLeast, 2 + HOSTILE_SKILL_PER_TIER * gearTier + (isCaptain ? 2 : 0));
 
   for (let s = 1; s <= skillsCount; s++) {
     if (isCombatSkill(table.byIndex(s))) level[s] = skillVal;
   }
 
   entities.add(creatureId, C.Skills, { level, xp, lastRaised: 0 });
+}
+
+/** The highest combat skill of a creature; 0 with none. */
+export function bestCombatSkill(entities: EntityStore, registry: Registry, id: EntityId): number {
+  const table = registry.table<SkillKindRow>('skills');
+  return Array.from(entities.get(id, C.Skills)?.level ?? []).reduce((best, level, s) => (s > 0 && level > best && isCombatSkill(table.byIndex(s)) ? level : best), 0);
 }
 
 /** 25 § Hexers: a hexer whose entity id is a multiple of `DREAD_HEXER_EVERY` takes the dread hexer kit. */

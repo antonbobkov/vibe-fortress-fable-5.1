@@ -62,7 +62,7 @@ Every command, its fields, its owning system, its validation and the events its 
 | `DisbandSquad` | `squadId` | 16 | exists; none of it is away with a raid (`on_sortie`) | — |
 | `SetSquadMembers` | `squadId, members[]` | 16 | adults; at most `SQUAD_MAX_SIZE`; not in another squad; none of it is away with a raid (`on_sortie`) | — |
 | `SetSquadLeader` / `SetSquadMode` / `SetSquadEquipment` / `SetSquadStation` / `SetSquadPatrol` | `squadId, …` | 16 | — | — |
-| `SquadOrder` | `squadId, order` | 16 | target exists; tiles walkable | `SquadOrderIssued` |
+| `SquadOrder` | `squadId, order` | 16 | target exists; tiles walkable; `duel { dwarfId, targetId }`: the captain has called that member (16 § Squads), `targetId` 0 calls him back | `SquadOrderIssued` |
 | `SetAlert` | `level` | 16 | — | `AlertChanged` |
 | `SetHospitalSupplies` | `zoneId, wants` | 17 | hospital zone; wants is a supply-kind record with integer counts 0 to HOSPITAL_SUPPLY_MAX (`bad_setting` otherwise) | — |
 | `SetTrapMode` | `trapId, mode` | 19 | trap exists; `mode` is `enemies` or `all` (`bad_setting`; `anyone` is a ruin's old trap's and cannot be set) | — |
