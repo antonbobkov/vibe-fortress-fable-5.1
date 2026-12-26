@@ -12,6 +12,8 @@ export interface SortieCamp {
   /** The region's peril; 2 if not said. */
   readonly peril?: number;
   readonly wary?: boolean;
+  /** The year it is, for those who come to a camp later; 3 if not said. */
+  readonly year?: number;
   readonly goods?: PocketInput['goods'];
   readonly kin?: readonly PocketCaptive[];
   /** Another morale than the kind's, to tune by. */
@@ -39,9 +41,9 @@ export const CAMP_GOODS: Readonly<Record<SortieCamp['kind'], NonNullable<PocketI
 
 export function sortieOnCamp(sending: SortieSending, camp: SortieCamp, n: number, order: Partial<Pick<PocketInput, 'way' | 'first' | 'turnBack'>> = {}): PocketInput {
   const { registry } = sending.hall.game;
-  const { kind, strength, peril = 2, wary = false, goods = CAMP_GOODS[kind] } = camp;
+  const { kind, strength, peril = 2, wary = false, year = 3, goods = CAMP_GOODS[kind] } = camp;
   const region = { peril, civDistance: {} } as unknown as Parameters<typeof placeHolders>[2];
-  const holders = placeHolders({ kind, grain: 500 }, strength, region, registry);
+  const holders = placeHolders({ kind, grain: 500 }, strength, region, registry, year);
   const way = order.way ?? 'storm';
   const seed = `t1655|${kind}|${strength}|${n}`;
   return {

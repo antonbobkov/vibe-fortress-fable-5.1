@@ -16,7 +16,9 @@ import type { TileIndex } from '@core/types';
 import type { DressThing } from '@render/scene/dress';
 import { OUTSIDE, type Ground } from '@systems/sorties/ground-cave';
 import { buildGround } from './pocket';
-import { dressOldPlace } from './tale-old-places';
+import { dressHold } from './tale-hold-place';
+import { type PlaceKit, dressOldPlace } from './tale-old-places';
+import { dressSteading } from './tale-steading';
 
 /** How much land lies round the small map on each side: whole chunks, and more than a view of it shows at the closest. */
 export const LAND = 32;
@@ -77,10 +79,11 @@ const WINTER = 3;
 const FUNGI = ['glowcap_patch', 'dimcap_patch', 'pale_bell_patch', 'sporecloth_patch', 'sweetroot_patch'] as const;
 
 /**
- * `biome`: the land the place lies in, when the hall still knows; `season`: of the fight. The small map is the record's own.
+ * `biome`: the land the place lies in, when the hall still knows; `season`: of the fight; `made`: the ground they fought on, as
+ * it was when the fight began, from its film.
  */
-export function talePlace(input: PocketInput, registry: Registry, land: { readonly biome?: string; readonly season: number }): TalePlace {
-  const ground: AnyGround = buildGround(input.ground, registry);
+export function talePlace(input: PocketInput, registry: Registry, land: { readonly biome?: string; readonly season: number }, made: Ground = buildGround(input.ground, registry)): TalePlace {
+  const ground: AnyGround = made;
   const { seed } = input.ground;
   const salt = seedFor(seed, 'places.dress');
   const rng = new RngStream(salt);
@@ -439,10 +442,15 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
         }
       }
     }
-    torches.push(...dressOldPlace({
+    const kit: PlaceKit = {
       input, ground, map, rng, top, box: { x: LAND, y: LAND, w: POCKET_W, h: POCKET_H }, things, toPlace, chance, drift, bones, loam: mat('cave_loam'),
       put: (i, thing, moving) => { put(i, thing, moving === true ? alive : things); },
-    }));
+    };
+    if (kind === 'steading' || kind === 'hold') {
+      const theirs = kind === 'hold' ? dressHold(kit) : dressSteading(kit);
+      torches.push(...theirs.torches);
+      fires.push(...theirs.fires);
+    } else torches.push(...dressOldPlace(kit));
   } else {
     const fire = spotOf(ground.goal);
     put(at(fire, top), { key: 'building:hearth', color: 'gray', moves: true, glyph: ['☼', 'ember_orange'] }, alive);

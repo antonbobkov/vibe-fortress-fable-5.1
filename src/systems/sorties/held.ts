@@ -7,7 +7,7 @@
 import { dayOfSeasonOf } from '@core/calendar';
 import { C, type Body } from '@core/components';
 import { SQUAD_MAX_SIZE, TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
-import type { CrossingRow, PocketCaptive } from '@core/pocket';
+import type { CrossingRow, PocketCaptive, PocketInput } from '@core/pocket';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
@@ -24,12 +24,13 @@ import type { ItemsReader } from '@systems/items/reader';
 import { itemValue } from '@systems/items/value';
 import { keepAs, stepOn } from './away';
 import {
-  CAPTIVE_DAYS, CAPTIVE_LEARNS, CAPTIVE_MENDS_DAYS, CAPTIVE_NEEDS, CAPTIVE_RANSOM_LEVEL, CAPTIVE_RANSOM_MAX, CAPTIVE_RANSOM_MIN, CAPTIVE_WALKS_AFTER, CAPTIVE_WALKS_PERMILLE, RANSOM_ASK_DAYS, RANSOM_GOODS, RANSOM_PLACES, SORTIE_DAYS_PER_COST, STRANGER_STAYS_PERMILLE,
+  CAPTIVE_DAYS, CAPTIVE_LEARNS, CAPTIVE_MENDS_DAYS, CAPTIVE_NEEDS, CAPTIVE_RANSOM_LEVEL, CAPTIVE_RANSOM_MAX, CAPTIVE_RANSOM_MIN, CAPTIVE_WALKS_AFTER, CAPTIVE_WALKS_PERMILLE, GUEST_NEEDS, RANSOM_ASK_DAYS, RANSOM_GOODS, RANSOM_PLACES, SETTLEMENT_HOLD_DAYS, SORTIE_DAYS_PER_COST, STRANGER_STAYS_PERMILLE,
 } from './constants';
 import type { GrudgeBook } from './grudge';
 import type { HeldGood } from './holds';
 import { foesAtTheEdge } from './rules';
 import type { HeardPlace, HeldDwarf, Sortie } from './state';
+import { SETTLEMENT } from './steading';
 
 /** What the held ask of the system that owns them. */
 export interface CaptivityHost {
@@ -64,6 +65,13 @@ function mended(body: Body, days: number): Body {
   };
 }
 
+/** What one of a party had in his hand when it went: the type of the item. */
+function armOf(went: PocketInput | undefined, id: EntityId): string | undefined {
+  const row = (of: EntityId): CrossingRow | undefined => went?.party.rows.find((r) => r.id === of);
+  const held = (row(id)?.components['Equipment'] as { readonly weapon?: EntityId } | undefined)?.weapon ?? 0;
+  return held === 0 ? undefined : (row(held)?.components['Item'] as { readonly type?: string } | undefined)?.type;
+}
+
 export class Captivity {
   /** Ascending by when they were taken. */
   private held: HeldDwarf[] = [];
@@ -77,7 +85,7 @@ export class Captivity {
   load(held: readonly HeldDwarf[]): void { this.held = held.map((h) => ({ ...h })); }
 
   /** The hall has been told that a people kept them: each as the fight left him, and out of his squad until he is home. */
-  take(s: Sortie, taken: readonly { readonly id: EntityId; readonly row: CrossingRow }[], ctx: TickContext): void {
+  take(s: Sortie, taken: readonly { readonly id: EntityId; readonly row: CrossingRow }[], went: PocketInput | undefined, ctx: TickContext): void {
     const { entities } = ctx.world;
     const kept = taken.filter(({ id }) => entities.alive(id) && entities.has(id, C.Away));
     for (const { id, row } of kept) {
@@ -85,8 +93,14 @@ export class Captivity {
       const squad = entities.with(C.Squad).find((q) => entities.get(q, C.Squad)?.members.includes(id));
       const members = squad === undefined ? undefined : entities.get(squad, C.Squad);
       if (squad !== undefined && members !== undefined) entities.add(squad, C.Squad, { ...members, members: members.members.filter((m) => m !== id) });
-      this.held.push({ id, place: s.order.place, sortieId: s.id, since: ctx.tick, ...(squad === undefined ? {} : { squad }), ...(s.gate === undefined ? {} : { gate: s.gate }) });
-      ctx.emit({ type: 'CaptiveHeld', dwarfId: id, place: s.order.place, ransom: RANSOM_PLACES.includes(this.host.place(s.order.place).kind) });
+      const { kind } = this.host.place(s.order.place);
+      const arm = armOf(went, id);
+      this.held.push({
+        id, place: s.order.place, sortieId: s.id, since: ctx.tick, ...(squad === undefined ? {} : { squad }), ...(s.gate === undefined ? {} : { gate: s.gate }), ...(arm === undefined ? {} : { arm }),
+      });
+      ctx.emit({
+        type: 'CaptiveHeld', dwarfId: id, place: s.order.place, ransom: RANSOM_PLACES.includes(kind), ...(kind === SETTLEMENT ? { until: ctx.tick + SETTLEMENT_HOLD_DAYS * TICKS_PER_DAY } : {}),
+      });
     }
     this.host.book.heldThere(s.order.place, kept.map(({ id }) => id), ctx);
   }
@@ -97,6 +111,12 @@ export class Captivity {
       const days = Math.floor((ctx.tick - h.since) / TICKS_PER_DAY);
       if (h.due !== undefined) {
         if (ctx.tick >= h.due && foesAtTheEdge(ctx.readers, ctx.tick) === undefined) this.home(h.id, h.how ?? 'walked', ctx);
+      } else if (this.host.place(h.place).kind === SETTLEMENT) {
+        // § The settlement: nobody there wants him, and he eats.
+        if (days < SETTLEMENT_HOLD_DAYS) continue;
+        h.due = ctx.tick;
+        h.how = 'sent';
+        if (foesAtTheEdge(ctx.readers, ctx.tick) === undefined) this.home(h.id, 'sent', ctx);
       } else if (days >= CAPTIVE_DAYS) this.lose(h, ctx);
       else if (days >= CAPTIVE_WALKS_AFTER && dayOfSeasonOf(ctx.tick) === 1 && this.host.rng.chance(CAPTIVE_WALKS_PERMILLE)) {
         h.due = ctx.tick;
@@ -166,13 +186,13 @@ export class Captivity {
     const body = entities.get(id, C.Body);
     if (body !== undefined) entities.add(id, C.Body, mended(body, days));
     const needs = entities.get(id, C.Needs);
-    if (needs !== undefined) entities.add(id, C.Needs, { ...needs, ...CAPTIVE_NEEDS });
     const place = this.host.place(h.place);
+    if (needs !== undefined) entities.add(id, C.Needs, { ...needs, ...(place.kind === SETTLEMENT ? GUEST_NEEDS : CAPTIVE_NEEDS) });
     const learned = this.learn(id, CAPTIVE_LEARNS[place.kind], ctx);
     // He has counted them from the cage every day.
     place.known = 'scouted';
     place.scouted = ctx.tick;
-    ctx.emit({ type: 'CaptiveReturned', dwarfId: id, place: h.place, how, days, ...(learned === undefined ? {} : { skill: learned }) });
+    ctx.emit({ type: 'CaptiveReturned', dwarfId: id, place: h.place, how, days, ...(learned === undefined ? {} : { skill: learned }), ...(how === 'sent' && h.arm !== undefined ? { kept: h.arm } : {}) });
     this.host.book.heldHome(id, ctx);
   }
 
@@ -227,5 +247,5 @@ export class Captivity {
   }
 }
 
-/** When one held there now is given up. */
-export const lostAt = (h: HeldDwarf): Tick => h.since + CAPTIVE_DAYS * TICKS_PER_DAY;
+/** When one held there now is given up, or sent home. */
+export const lostAt = (h: HeldDwarf): Tick => h.since + (h.place.startsWith(`${SETTLEMENT}:`) ? SETTLEMENT_HOLD_DAYS : CAPTIVE_DAYS) * TICKS_PER_DAY;

@@ -51,11 +51,27 @@ with `hallSpiritTierIndex` 0..4 for Miserable..Ecstatic and `FINE_INDEX = 2`. A 
 ### Arrival
 
 - Spawn at `nearestEdgeTo.mountainhome` (the site's `civEdges.mountainhome`, a land edge, 02 § Local map specification), one every `ARRIVAL_INTERVAL_TICKS`, with needs at 30, all labors enabled, no bedroom (14 auto-assigns daily).
-- `ImmigrantsArrived { ids, count, children, guaranteed[, feast][, heard, heardTier, zoneId] }` (`feast`: word of a midwinter feast went round, and the line ends "They had heard of the feast."; `heard`: the finest room they had heard of when they set out, its zone type, tier and zone: "They had heard of the dining hall.", for a Royal one "The whole road talks of the dining hall, they say.", a bedroom by its owner, "… of Revna Ironvein's bedroom.", and both "They had heard of the feast, and of the dining hall."; never the guaranteed waves of Year 1, who come to their kin) (alert) is emitted once, after the last member of the wave has arrived: "Six dwarves have come to join the hall, two of them children." Everyone gets `immigrants_arrived`.
+- `ImmigrantsArrived { ids, count, children, guaranteed[, feast, traveller][, heard, heardTier, zoneId] }` (`feast`: word of a midwinter feast went round, and the line ends "They had heard of the feast."; `heard`: the finest room they had heard of when they set out, its zone type, tier and zone: "They had heard of the dining hall.", for a Royal one "The whole road talks of the dining hall, they say.", a bedroom by its owner, "… of Revna Ironvein's bedroom.", and both "They had heard of the feast, and of the dining hall."; never the guaranteed waves of Year 1, who come to their kin; `traveller`: § The traveller snowed in) (alert) is emitted once, after the last member of the wave has arrived: "Six dwarves have come to join the hall, two of them children." Everyone gets `immigrants_arrived`.
 - New dwarves walk to the hearth hall (or the wagon) and then behave normally. Before each staggered arrival, validate the saved entry as a currently walkable entry tile connected to the hearth hall, or the wagon when there is no hall. Without either anchor, use the lowest-id living resident's tile. An isolated edge floor is not an entry, even if its terrain is otherwise walkable. Keep a valid planned tile; otherwise choose qualifying tiles on the same civilization edge in coordinate order with the ordinary arrival spread, checking every edge tile if no spread candidate qualifies.
 - **Waiting for a raid (T-1609).** Nobody of a wave comes while there is something to wait for: a raid, a siege or bandits (`WAVE_WAITS_FOR`) on the map, an ambush that has sprung (18 § Stealth; a hidden one, which nobody knows of, holds nobody), or a raid, a siege or bandits the hall was warned of and that is still to come (18's `coming()`). A wave of which nobody has come yet says so once, `ImmigrantsWaiting { count, kind }` (alert): "Newcomers are on the road. They wait until the goblins have gone.", or "the bandits"; the population panel says it as long as they wait. They come when it is over, and at the latest `WAVE_WAIT_DAYS` (14) after they first waited, whatever is about, so nobody waits for ever. A wave that finds nobody alive in the hall by then turns back.
 - A wave still arriving stops in the same way, and also from the arrival of any other announced party until `RaidEnded` leaves no battle; the rest of it arrives after. An ambush that springs on the wave's first arrivals holds the others at the edge.
 - If that edge has no qualifying entry, keep the same planned wave queued and retry after `ARRIVAL_INTERVAL_TICKS`. Do not spawn at an unreachable fallback or redraw the wave. A season evaluation that occurs while a wave is still pending waits and rechecks daily after that wave finishes. The saved next member and next-arrival tick preserve that wait and its continuation across load; recheck connectivity before spawning each remaining member.
+
+### The traveller snowed in
+
+In a later winter somebody stands at the hall's door in the snow. The player lets them in, and they eat with the hall till spring and pay with what they have; or does not, and they go on. The texts say "they" of them.
+
+- **When.** On an `HourPassed` with snow falling, of a winter from `TRAVELLER_FIRST_YEAR` on, `TRAVELLER_REST_YEARS` after the last one's at the least (so one winter in three at the most), with a chance of `TRAVELLER_PERMILLE`; from a day drawn between `TRAVELLER_DAY_MIN` and `TRAVELLER_DAY_MAX`, to `TRAVELLER_LAST_DAY`. It takes an adult in the hall, the alert `calm`, nothing that newcomers would wait for (§ Arrival: a battle on the map, or a raid, a siege or bandits warned of), and a way on foot from the edge of their own people to a hearth under a roof, with the doors as they stand (18's search, `findHallWay`; a way to the rest of the hall alone, the hearth shut in behind its own doors, is none). An adult who is away with a raid (27) is not in the hall. Without all of these by the last day nobody comes. A hall in a land with no snow never has one.
+- **Who.** `drawTraveller`: a people (the Mountainhome 2, the Hillfolk 1, the Wildwood 1), a name of theirs (`names.md` § Traveller names), a trade (a key profession's primary skill, § Composition) at level `TRAVELLER_SKILL_MIN … TRAVELLER_SKILL_MAX`, what they will pay with, why they were on the road (`TRAVELLER_WHYS`: three lines for each payment, so that who reads them may guess), and with `TRAVELLER_FLAW_PERMILLE` a flaw (one tale all winter only for who will pay with one, so one guest in six has any). All of it is drawn on a stream of its own, `21.traveller.<year>`, seeded from the world seed and the year alone, as the season's roll is: a hall that has none is as it was.
+- **At the door.** They are a creature of faction `trader:<civ>` with a name and clothes, on the first tile under a roof past the way in, clear of the door. `TravellerOffered` is an alert. They wait `TRAVELLER_WAIT_HOURS`; no answer is a no.
+- **A yes** (`AnswerTraveller { answer: 'yes' }`, `TravellerLetIn`). They sit by the hearth, on a free tile of the hearth hall among the `TRAVELLER_SEATS` nearest it, another every six hours (so they follow a hearth that is moved, 14 § Carry the hearth). At `TRAVELLER_SUPPER_HOUR` they take `TRAVELLER_MEALS` meal (any food without one) and `TRAVELLER_DRINKS` drink out of the stock, and of that evening the best of those at home at their trade who is still below them has `TRAVELLER_TEACH_XP` experience in it. They do no other work. `TRAVELLER_HUNGRY_DAYS` evenings running with no food for them, and on the first of those that is as quiet as a knock asks they go on and pay nothing: a larder shut away by the alert's doors sends nobody out into a siege.
+- **Flaws**, told on the evening `TRAVELLER_FLAW_DAYS` (`TravellerFlaw`): `thirsty` drinks for two; `same_tale` has one tale and tells it every evening (15 `traveller_same_tale`), and has a better one for spring. Neither changes what they pay.
+- **Spring.** At the first supper after winter that is as quiet as a knock asks they pay (`TravellerPaid`), and go home:
+  - *a tale*: something true of this world. One is drawn among an artifact the hall lost (stolen, looted, carried off, or left behind by a raid of its own), a sealed vault nobody has seen and how deep it lies, and a great beast the region sends and a season it comes in; with none of them, the road. Everyone thinks `traveller_tale` (15).
+  - *a mark on the map*: a place of 03 § Discovery, hearsay: a sealed vault for one who looked for something in the hills, else a vein; the other where there is none of the kind, and a tale where there is neither.
+  - *themselves*, one of the Mountainhome only: the guest is a dwarf of the hall from then on, with their name, sex and trade, and a third of its level in the related skill. `ImmigrantsArrived { …, traveller: true }` tells it, and the line ends "They came in out of the snow, and mean to stay." It is no wave: `wavesSoFar` is as it was. A hall at its population cap has a tale instead.
+- **A no**, or a guest sent on (`answer: 'no'` while they sit there): `TravellerLeft { reason }`, and they walk off at the edge of their own people. It costs nothing and nobody thinks anything of it. In spring there is word of whoever went out into the winter (`TravellerWord`): with `TRAVELLER_HOME_PERMILLE` they got home, else the snow had them. One who was turned away and got home tells there that this hall keeps its door shut, one who paid that it has a good fire, and the next traveller's page says so. It says no more than that.
+- **Death.** Nothing waits for them. A guest who dies, in a raid or otherwise, is told of (`TravellerDied`) and everyone thinks `traveller_died` (15); one who was turned away has a line. Foes take them for a trader. A leave that is not done in `TRAVELLER_LEAVE_DAYS`, a hall shut up with them in it say, is done then; who lies unconscious does not go.
 
 ### Population cap
 
@@ -64,6 +80,7 @@ with `hallSpiritTierIndex` 0..4 for Miserable..Ecstatic and `FINE_INDEX = 2`. A 
 ## State
 
 - `wavesSoFar`, `guaranteedDone: [boolean, boolean]`, `lastWave: { tick, count }`, `deferredUntilTick`, `lastSkipReason`, `lastSkipWealth: { wealth, need }` (only after a skip for wealth; missing in older saves means none), the pending wave (its plan, the members already arrived, the tick of the next arrival and, once it has waited, since when) and whether a battle holds it, which are saved so that the remaining arrivals resume after a load.
+- `traveller`: the last traveller snowed in, who they are and how it stands with them; missing before the first and in older saves.
 - Rng stream, which plans the waves and sizes the guaranteed ones. The season's roll (§ Evaluation) is derived, not saved: nothing of it is in the state or in the `rng` section.
 
 ## Interfaces
@@ -80,22 +97,23 @@ with `hallSpiritTierIndex` 0..4 for Miserable..Ecstatic and `FINE_INDEX = 2`. A 
 - `immigration.feastWord()` — whether the evaluation to come is the spring after a great midwinter feast
 - `immigration.waveToCome()` — how many the evaluation to come would bring if it brings a wave; null while it cannot, or for one of Year 1's guaranteed waves
 - `immigration.lastSkipWealth()` — `{ wealth, need }` as they were at the last skip when it was for wealth, or null
+- `immigration.traveller()` — the traveller at the door, by the hearth or on their way out: who they are, what they take till spring and what of it there is, whom they teach, how long they wait, and what such a one may pay with; or null
 
 ### Commands
 
-`SetPopulationCap { n }`.
+`SetPopulationCap { n }`, `AnswerTraveller { answer }` (`yes` or `no`, else `bad_setting`; `no_traveller` with nobody at the door or by the hearth).
 
 ### Events consumed
 
-`SeasonChanged`, `DayPassed` (deferred checks), `RaidArrived`, `AmbushSprung`, `RaidEnded`.
+`SeasonChanged`, `DayPassed` (deferred checks, word of a traveller), `RaidArrived`, `AmbushSprung`, `RaidEnded`, `HourPassed` and `CreatureDied` (the traveller).
 
 ### Events emitted
 
-`ImmigrantsArrived`, `ImmigrantsWaiting { count, kind }` (`kind`: `raid`, `siege`, `bandits` or `ambush`), `ImmigrationSkipped { reason[, wealth, need, spirit] }`.
+`ImmigrantsArrived`, `ImmigrantsWaiting { count, kind }` (`kind`: `raid`, `siege`, `bandits` or `ambush`), `ImmigrationSkipped { reason[, wealth, need, spirit] }`, and § The traveller snowed in: `TravellerOffered`, `TravellerLetIn`, `TravellerFlaw`, `TravellerPaid`, `TravellerLeft`, `TravellerWord`, `TravellerDied`.
 
 ### Registrations
 
-Panel `population` (population, cap editor, hall spirit, eligibility reasons, last wave, next evaluation, a wave that waits); announcements: `ImmigrantsArrived` (alert), `ImmigrantsWaiting` (alert), `ImmigrationSkipped` (note, once per season). The `ImmigrantsArrived` line names a wave of up to `LOG_IMMIGRANT_NAMES` (24) dwarves, each with their best skill and its level (the highest, ties by the skill table's order; none at level 0) and a child as a child: "Vigga Pinegate (Farming 5), Ivar Coaleye (Woodcutting 3) and Ottar Brightfist have come to join the hall.", "Asa Forgehall (a child) has come to join the hall." A larger wave is counted and says where to see them: "6 dwarves have come to join the hall, 2 of them children. [u] lists them."
+Panel `population` (population, cap editor, hall spirit, eligibility reasons, last wave, next evaluation, a wave that waits); announcements: `ImmigrantsArrived` (alert), `ImmigrantsWaiting` (alert), `ImmigrationSkipped` (note, once per season), `TravellerOffered` and `TravellerPaid` (alerts; one who stays is told as an arrival), the traveller's other events (notes). The `ImmigrantsArrived` line names a wave of up to `LOG_IMMIGRANT_NAMES` (24) dwarves, each with their best skill and its level (the highest, ties by the skill table's order; none at level 0) and a child as a child: "Vigga Pinegate (Farming 5), Ivar Coaleye (Woodcutting 3) and Ottar Brightfist have come to join the hall.", "Asa Forgehall (a child) has come to join the hall." A larger wave is counted and says where to see them: "6 dwarves have come to join the hall, 2 of them children. [u] lists them."
 
 ## Player-facing behavior
 
@@ -105,6 +123,7 @@ Panel `population` (population, cap editor, hall spirit, eligibility reasons, la
 - **More mouths.** While the evaluation to come can bring a wave, the panel says how many it would be and what they would live on: "About 4 would come. The food lasts 22 days for 19.", in the alert colour under `NEWCOMERS_FOOD_DAYS` (24). And `NEWCOMERS_FOOD_LEAD_DAYS` days before the season turns the log says it once, if the food is that short (alert): "Newcomers may come in Summer, about 4, and the stores hold 40 food: 8 days' eating for 19. Lay in more.", for a hall that would be over the least cap "Lay in more, or lower the cap: [p]." The guaranteed waves of Year 1 are not told of so.
 - **Wealth fallen below the mark.** The log says once a winter, in its last `WEALTH_FELL_DAYS` days (24), that the hall's wealth is below what spring's wave asks when it has stood at that mark before, since the last wave: "The hall is worth 3,626 ☼ now, and newcomers ask 4,000 ☼: none will set out in spring unless it rises." (alert). It is looked at each `DayPassed`; a hall that never stood there, one at its cap, and one that spring asks no wealth of (a great feast) are told nothing.
 - A skip for spirit names the bar and the spirit at the skip, rounded down: "No immigrants this season: hall spirit must reach 55 (now 54, Fine)." The panel's hall spirit is rounded down too, so 55 never stands beside "below 55".
+- The traveller: a line in the units panel while they are at the door or by the hearth; `[h]`, a click on it or on the knock's line in the log opens their page, which says who they are, what they will eat and drink and what the hall has, whom they teach and what they may pay with, and takes the answer (`ui-screens/panels.md` § Units, The traveller). The All tab lists them as a guest.
 - Hints: "Immigrants come at the turn of the season when hall spirit is 55 or more" at the first skip for spirit (never for another reason), "Set a population cap in the population panel".
 
 ## Tuning constants
@@ -128,6 +147,19 @@ Panel `population` (population, cap editor, hall spirit, eligibility reasons, la
 | `WAVE_WAIT_DAYS` | 14 | The longest a wave waits on the road (§ Arrival; *unmeasured*) |
 | `FEAST_WORD_PERMILLE` | 200 | Added to the chance of a wave in the spring after a great midwinter feast (measured with the row below, T-1574, twelve halls an arm: 6.2 came with no feast, 9.1 after a great one, and no hall ran short of drink or food) |
 | `FEAST_WORD_SIZE` | 2 | Added to that wave's size (measured, T-1574) |
+| `TRAVELLER_FIRST_YEAR` / `TRAVELLER_REST_YEARS` | 2 / 3 | The first year whose winter may bring a traveller, and the years from one to the next (§ The traveller snowed in) |
+| `TRAVELLER_PERMILLE` | 500 | Chance of one in a winter that may have one (*unmeasured*) |
+| `TRAVELLER_DAY_MIN` / `TRAVELLER_DAY_MAX` / `TRAVELLER_LAST_DAY` | 2 / 10 / 16 | Days of winter: the first they may come on is drawn between two, the last it still may be |
+| `TRAVELLER_WAIT_HOURS` | 24 | They wait at the door |
+| `TRAVELLER_SUPPER_HOUR` | 19 | They eat |
+| `TRAVELLER_MEALS` / `TRAVELLER_DRINKS` | 1 / 1 | An evening; `thirsty` twice the drink (*unmeasured*) |
+| `TRAVELLER_HUNGRY_DAYS` | 3 | Evenings with no food, and they go |
+| `TRAVELLER_FLAW_PERMILLE` / `TRAVELLER_FLAW_DAYS` | 250 / 4 | One with a flaw, and the evening it is told |
+| `TRAVELLER_SKILL_MIN` / `TRAVELLER_SKILL_MAX` | 7 / 10 | Level in their trade (*unmeasured*) |
+| `TRAVELLER_TEACH_XP` | 20 | Experience an evening: about a level over a winter (*unmeasured*) |
+| `TRAVELLER_LEAVE_DAYS` | 3 | Days a leave may take |
+| `TRAVELLER_HOME_PERMILLE` | 700 | One who went out into the snow gets home |
+| `TRAVELLER_SEATS` | 6 | Tiles by the hearth they sit on in turn |
 | `COVERAGE_SKILL` | 5 | *unmeasured* |
 | `UNCOVERED_WEIGHT` | 2 | *unmeasured* |
 | `PEASANT_PERMILLE` | 200 | *unmeasured* |

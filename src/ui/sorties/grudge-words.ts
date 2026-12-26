@@ -91,10 +91,11 @@ export function grudgeSubject(ctx: Pick<SortieWords, 'strings' | 'registry'>, li
 export function grudgeText(ctx: SortieWords, line: GrudgeView, now: Tick): string {
   const { strings, registry } = ctx;
   // An animal goes on a rope and not in a sack.
-  const kind = line.dead === undefined && line.things?.every((t) => t.kind === 'animal') === true ? 'led_off' : line.kind;
+  // A trading people has no cage.
+  const place = placeOf(ctx, line.place);
+  const kind = line.dead === undefined && line.things?.every((t) => t.kind === 'animal') === true ? 'led_off' : line.kind === 'kin_held' && place?.people !== undefined ? 'kin_guest' : line.kind;
   let wordings = 0;
   while (strings.has(`ui.grudge.line.${kind}.${wordings + 1}`)) wordings += 1;
-  const place = placeOf(ctx, line.place);
   const { text, n } = grudgeSubject(ctx, line);
   const killer = line.killer === undefined ? strings.get('ui.grudge.they') : withArticle(strings, registry.table<NamedRow>('creatures').byId(line.killer)?.name ?? line.killer);
   const said = [strings.get(`ui.grudge.line.${kind}.${line.nth % Math.max(1, wordings) + 1}`, {

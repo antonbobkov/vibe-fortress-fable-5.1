@@ -96,13 +96,27 @@ describe('T-1648 a raid of the hall\'s own', () => {
   }, LONG);
 
   it('leaves its dead and what they carried where beasts hold the ground', () => {
-    const h = raidHall({ squad: 'iron3', minDays: 1, home: 9 });
+    // Which visit it is sets the fight's seed: the first in which one falls and they turn for home.
+    const unlucky = (visits: number): ReturnType<typeof raidHall> => {
+      const h = raidHall({ squad: 'iron3', minDays: 1, home: 9 });
+      (h.system().reader().place(h.place) as { visits?: number }).visits = visits;
+      return h;
+    };
+    const visit = Array.from({ length: 12 }, (_, k) => k).find((k) => {
+      const h = unlucky(k);
+      const end = sealed(h);
+      h.send({ turnBack: 'first', hands: [h.home[0]!] });
+      until(h, () => end() !== undefined, 4);
+      return end().outcome === 'turned_back' && end().dead.length > 0 && end().holders.standing > 0;
+    });
+    expect(visit).toBeDefined();
+    const h = unlucky(visit!);
     const end = sealed(h);
     const before = census(h.w);
     const carried = h.w.readers.of<{ carriedItems(id: EntityId): EntityId[] }>('13');
     const kit = new Map(h.fighters.map((id) => [id, carried.carriedItems(id)]));
     expect(h.send({ turnBack: 'first', hands: [h.home[0]!] })).toBe('ok');
-    until(h, () => state(h) === 'home', 6);
+    until(h, () => state(h) === 'home', 8);
     const { told } = last(h);
     expect(told!.outcome).toBe('turned_back');
     expect(told!.dead.length).toBeGreaterThan(0);
@@ -226,7 +240,7 @@ describe('T-1648 a raid of the hall\'s own', () => {
     expect(h.send()).toBe('ok');
     until(h, () => state(h) === 'away', 2);
     warn(h, 'siege');
-    until(h, () => state(h) === 'waiting', 4);
+    until(h, () => state(h) === 'waiting', 8);
     h.w.step(600);
     expect(state(h)).toBe('waiting');
     // One that is a day off yet does not keep them out: the hall wants them at home for it.

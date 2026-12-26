@@ -202,8 +202,8 @@ interface GreatBeastDef { id: string; species: Id<SpeciesDef>; biomes: Id<BiomeD
 interface PlaceKindDef { id: string; name: string; rumoured: string; glyph: string; fg: ColorId; permille: Permille; wave: number;   /* places.md; 27 § Places of a region */
   fixed: { trait?: Id<RegionTraitDef>; ruins?: true; beasts?: true }; ground: string /* a PlaceGroundDef */; offends: Civ[];
   lies: { volcano?: true; river?: true; deepness?: number; peril?: number; biomes?: Id<BiomeDef>[]; people?: Civ; travel?: [number, number] }[]; // any one of them
-  strength: { base: number; spread: number; perYear: Fixed; max: number; morale?: number; emptyYears?: number; backPercent?: number; backMax?: number; wary?: true };
-  holders: { species: Id<SpeciesDef>; number: { n?: number; oneIn?: number; each?: number; perPoint?: number; rest?: true } /* one of them */; onTop?: true; strength?: number; tier?: number; grain?: [number, number]; people?: Civ }[] }
+  strength: { base: number; spread: number; perYear: Fixed; max: number; near?: number; morale?: number; emptyYears?: number; backPercent?: number; backMax?: number; wary?: true };
+  holders: { species: Id<SpeciesDef>; number: { n?: number; oneIn?: number; each?: number; perPoint?: number; rest?: true } /* one of them */; onTop?: true; strength?: number; tier?: number; grain?: [number, number]; people?: Civ; role?: string /* 18's */; gear?: number /* its gear tier */; year?: number /* from this year on */ }[] }
 interface PlaceGroundDef { id: string; spots: string[] }
 interface PlaceHoldDef { kind: string; what: 'item'|'animal'|'products'|'arms'|'captive'|'stolen'|'wand'|'artifact'|'grave'|'trophy'|'took'|'caravan'; goods?: (Id<ItemTypeDef> | Id<SpeciesDef>)[]; materials?: Id<MaterialDef>[]; ofTheRock?: 'gem'|'flux';
   count: [number, number]; permille: Permille; withAbove?: true; on: string /* a spot of the kind's ground */; where?: { volcano?: true; tier?: number; biome?: Id<BiomeDef> } }

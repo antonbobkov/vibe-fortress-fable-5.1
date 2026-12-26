@@ -26,6 +26,8 @@ export const RENOWN_SMOOTH_DAYS = 28;
 export const RENOWN_PERIL_STEP = 60;
 /** 18 § Renown: what opening a treasure vault adds to renown, for good (03 § Sealed vaults). */
 export const RENOWN_TREASURE_VAULT = 10;
+/** Renown the first taking of a goblin hold adds, for good. */
+export const RENOWN_HOLD_TAKEN = 10;
 /** 18 § The Deep: a Hollow vault opened raises the pressure as this many deepsilver tiles mined would (03 § Sealed vaults). */
 export const VAULT_HOLLOW_TILES = 6;
 /** 18 § Cavern monsters, a king's tomb's guardian: it hunts fortress creatures this near its tomb (Chebyshev, every level), and walks home without one. */
@@ -327,8 +329,8 @@ export const REPRISAL_DELAY_MAX = 40;
 export const REPRISAL_SPRING_DAYS = 9;
 /** The days it is warned ahead: they are angry, and loud. */
 export const REPRISAL_WARNING_DAYS = 3;
-/** The days no goblin raid comes by the schedule once the hall has taken a camp: two seasons. */
-export const LULL_DAYS = 56;
+/** The days no goblin raid comes by the schedule once the hall has taken a camp: two seasons, for the second within a year one season more, for a third none. */
+export const LULL_DAYS: readonly number[] = [56, 28];
 
 /** § What a grave wants back: days from one of the robbed dead to the next, the first counted from the party's return; and the nights one comes at the most. */
 export const GRAVE_DAYS: readonly [number, number] = [3, 7];

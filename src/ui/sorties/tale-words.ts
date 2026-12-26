@@ -60,7 +60,8 @@ export function doingText(ctx: SortieWords, show: TaleShow, id: EntityId): { rea
 /** "2 of 5 cave crawlers left", one line a kind. */
 export function foesText(ctx: SortieWords, show: TaleShow): readonly string[] {
   const { registry, strings } = ctx;
-  return show.foes().map(({ species, of, left }) => {
+  return show.foes().map(({ species, of, left, guards }) => {
+    if (guards === true) return strings.get('ui.tale.guards_left', { n: left, of });
     const row = registry.table<{ id: string; name: string; plural?: string }>('creatures').byId(species);
     return strings.get('ui.tale.beasts_left', { n: left, of, beasts: of === 1 && row !== undefined ? row.name : speciesPlural(row) });
   });

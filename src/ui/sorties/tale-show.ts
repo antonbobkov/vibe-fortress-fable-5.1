@@ -7,12 +7,14 @@
  */
 
 import { C } from '@core/components';
-import type { PocketMoment, PocketOurs, PocketResult } from '@core/pocket';
+import { TileKind } from '@core/map3d';
+import type { PocketMoment, PocketOurs } from '@core/pocket';
 import type { ReaderSet } from '@core/readers';
-import type { EntityId } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { MapMark } from '@render/map-marks';
 import type { MapView, TilePoint } from '@render/map-view';
+import type { FilmedEnd } from '@systems/sorties';
 import type { LogLine } from '../announcements';
 import type { Surface } from '../surface';
 
@@ -20,8 +22,8 @@ import type { Surface } from '../surface';
 export type Tone = 'text' | 'dim' | 'alert' | 'bad';
 
 /**
- * `asking`: the whole fight is being fought again, to see that it still comes out as it did; `changed`: it does not,
- * or cannot be fought at all: the rules of fighting are not what they were.
+ * `asking`: the whole fight is being fought again, to see that it still comes out as it did, for a tale that has no film of
+ * it; `changed`: it does not, or cannot be fought at all: the rules of fighting are not what they were.
  */
 export type TaleShowState = 'asking' | 'ready' | 'changed';
 
@@ -31,21 +33,21 @@ export interface TaleShow {
   readonly readers: ReaderSet;
   readonly tick: number;
   /** The whole fight's end; null while it is asked. */
-  readonly result: PocketResult | null;
+  readonly result: FilmedEnd | null;
   readonly people: readonly EntityId[];
   /** What of the hall's lay there. */
   readonly ours: readonly PocketOurs[];
   /** One's name, dead or alive; '' for one the fight does not know. */
   nameOf(id: EntityId): string;
-  /** Who held the place, by kind: how many there were and how many are left. */
-  foes(): readonly { readonly species: string; readonly of: number; readonly left: number }[];
+  /** Who held the place, by kind: how many there were and how many are left. `guards`: they stood guard for others. */
+  foes(): readonly { readonly species: string; readonly of: number; readonly left: number; readonly guards?: true }[];
   /** The fight's own log so far, the oldest first. */
   readonly log: readonly LogLine[];
   /** Where one was last seen on the small map; null for one never there. */
   lastSeen(id: EntityId): TilePoint | null;
-  /** Fight on for so many ticks, to the end at most. */
+  /** Go on for so many ticks, to the end at most. */
   play(ticks: number): void;
-  /** Be at a tick: forward by fighting on, back by fighting from the beginning. */
+  /** Be at a tick: forward from here, back from the beginning. */
   seek(tick: number): void;
   close(): void;
 }
@@ -68,8 +70,9 @@ function weight(m: PocketMoment, all: readonly PocketMoment[]): number {
   switch (m.kind) {
     case 'down': case 'died': return all.find((x) => x.kind === 'down' || x.kind === 'died') === m ? 3 : 2;
     case 'holder_died': return all.filter((x) => x.kind === 'holder_died').pop() === m ? 3 : 1;
-    case 'woke': case 'seen': case 'turned': case 'lifted': case 'alarm': case 'taken': case 'freed': case 'rose': case 'ran': case 'trap': return 2;
-    case 'first_blood': case 'bound': case 'broke': case 'in': case 'dozes': case 'laid': return 1;
+    case 'woke': case 'seen': case 'turned': case 'lifted': case 'alarm': case 'taken': case 'freed': case 'rose': case 'ran': case 'trap':
+    case 'keg_up': case 'gate': case 'over': case 'pen': return 2;
+    case 'first_blood': case 'bound': case 'broke': case 'in': case 'dozes': case 'laid': case 'walk': case 'postern': return 1;
     case 'dug': return m.what === 'vault' ? 2 : 1;
     case 'all_up': case 'held': case 'took': case 'away': case 'trap_seen': return 0;
   }
@@ -81,7 +84,7 @@ const APART = 12;
 export const LEAD_TICKS = 30;
 
 /** What `next moment` goes to, in order: every moment that matters, those of one breath as one; the coming in first and the leaving last. */
-export function stopsOf(result: PocketResult): readonly PocketMoment[] {
+export function stopsOf(result: FilmedEnd): readonly PocketMoment[] {
   const out: PocketMoment[] = [];
   for (const m of result.moments) {
     const last = out[out.length - 1];
@@ -95,16 +98,16 @@ export function stopsOf(result: PocketResult): readonly PocketMoment[] {
 }
 
 /** Where a fight that is watched ends: on the party as it goes, not on the ground it has left (27 § The tale, *The end*). */
-export const endOf = (result: PocketResult): number => result.going ?? result.ticks;
+export const endOf = (result: FilmedEnd): number => result.going ?? result.ticks;
 
 /** The tick the picture stands at for a stop: a little before it. */
-export const stopTick = (m: PocketMoment, result: PocketResult): number => (m.kind === 'in' ? 0 : m.kind === 'away' ? endOf(result) : Math.max(0, m.at - LEAD_TICKS));
+export const stopTick = (m: PocketMoment, result: FilmedEnd): number => (m.kind === 'in' ? 0 : m.kind === 'away' ? endOf(result) : Math.max(0, m.at - LEAD_TICKS));
 
 /**
  * The pace of a fight that is told: how many times the hall's own at speed 1. A tale hurries along the road in and
  * the gathering up, goes at the fight's pace while blows fall, and slows down for the first who falls and the last blow.
  */
-export function toldPace(result: PocketResult, tick: number): number {
+export function toldPace(result: FilmedEnd, tick: number): number {
   const { moments } = result;
   let pace = 5;
   const from = moments.find((m) => m.kind === 'first_blood' || m.kind === 'woke' || m.kind === 'alarm' || m.kind === 'rose')?.at;
@@ -120,16 +123,30 @@ export function toldPace(result: PocketResult, tick: number): number {
 }
 
 /** Whom the picture is on because of what is about to happen, or has just happened; null: nobody in particular. */
-export function momentOf(result: PocketResult, tick: number): EntityId | null {
+export function momentOf(result: FilmedEnd, tick: number): EntityId | null {
   let best: { id: EntityId; w: number; far: number } | null = null;
   for (const m of result.moments) {
     const w = weight(m, result.moments);
-    const id = m.kind === 'woke' || m.kind === 'down' || m.kind === 'died' || m.kind === 'holder_died' || m.kind === 'lifted' || m.kind === 'bound' || m.kind === 'alarm' || m.kind === 'taken' || m.kind === 'dug' || m.kind === 'rose' || m.kind === 'trap' ? m.who : undefined;
+    const id = m.kind === 'woke' || m.kind === 'down' || m.kind === 'died' || m.kind === 'holder_died' || m.kind === 'lifted' || m.kind === 'bound' || m.kind === 'alarm' || m.kind === 'taken' || m.kind === 'dug' || m.kind === 'rose' || m.kind === 'trap' || m.kind === 'keg_up' || m.kind === 'over' ? m.who : undefined;
     if (id === undefined || w < 2 || tick < m.at - LEAD_TICKS || tick > m.at + 24) continue;
     const far = Math.abs(m.at - tick);
     if (best === null || w > best.w || (w === best.w && far < best.far)) best = { id, w, far };
   }
   return best?.id ?? null;
+}
+
+/** The tile the picture is on because something happens to the place itself: a gate that goes up. */
+export function whereOf(result: FilmedEnd, tick: number): TileIndex | null {
+  return result.moments.find((m) => m.where !== undefined && tick >= m.at - LEAD_TICKS && tick <= m.at + 24)?.where ?? null;
+}
+
+/** A point on open ground is looked at from the level over it while anybody is up there who can be seen from it: on the walk of a hold's wall. */
+export function fromAbove(show: TaleShow, p: TilePoint): TilePoint {
+  const { map, entities } = show.readers;
+  const over = p.z + 1;
+  if (over >= map.d || map.kindAt(map.index(Math.round(p.x), Math.round(p.y), over)) !== TileKind.Open) return p;
+  const up = entities.with(C.Creature).some((id) => entities.get(id, C.Position)?.z === over && awake(show.readers, id));
+  return up ? { ...p, z: over } : p;
 }
 
 const at = (readers: ReaderSet, id: EntityId): TilePoint | null => {
@@ -168,7 +185,7 @@ export function doingOf(show: TaleShow, id: EntityId): { readonly doing: Doing; 
   if (here === null) {
     const bound = (result?.moments ?? []).filter((m) => (m.kind === 'taken' || m.kind === 'freed') && m.who === id && m.at <= tick).pop();
     // One who was left lying is in their hands once the fight is over.
-    return { doing: bound?.kind === 'taken' ? 'taken' : result?.taken.some((t) => t.id === id) === true ? 'caged' : 'gone' };
+    return { doing: bound?.kind === 'taken' ? 'taken' : result?.caged?.includes(id) === true ? 'caged' : 'gone' };
   }
   // One who is carried is where his bearer is, or a step behind.
   const lifts = (result?.moments ?? []).filter((m) => m.kind === 'lifted' && m.at <= tick);

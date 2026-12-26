@@ -1,10 +1,12 @@
 /** System 27's saved state: `04-implementation/schemas/system-state.md` § SortiesState. */
 
+import type { Film } from '@core/film';
 import type { PocketInput, PocketMarks, PocketResult } from '@core/pocket';
 import type { EntityId, Tick, TileIndex } from '@core/types';
 import type { GrudgesState } from './grudge';
+import type { Holders } from './holders';
 import type { HeldGood } from './holds';
-import type { SortieOrder, SortieState, SortieTold, SortieView } from './order';
+import type { SortieOrder, SortieState, SortieTold, SortieView, TaleFight } from './order';
 import type { PackedInput } from './record';
 import type { TaleLine } from './tale';
 
@@ -51,12 +53,23 @@ export interface HeardPlace {
   visits?: number;
   /** Its people have seen a party of the hall's and know that it may come again (places.md, `wary`); absent: no. */
   wary?: true;
+  /** A place whose people come back stronger: how often the hall has taken it; absent: never. */
+  taken?: number;
   /** Nobody holds it before this tick: the hall has won there. */
   emptyUntil?: Tick;
+  /** Those the hall's raids killed there, for whom nobody has come yet; absent: none. */
+  fallen?: readonly Fallen[];
 }
 
-/** Why an order was called off: the player's word, too few who came, a hostile party, no supplies left, no way off the map. */
-export type CancelWhy = 'player' | 'too_few' | 'threat' | 'short_supplies' | 'no_way';
+/** The dead of one raid at a place, missing there from the day the hall's party was home until others come. */
+export interface Fallen {
+  readonly from: Tick;
+  readonly until: Tick;
+  readonly slain: readonly Holders[];
+}
+
+/** Why an order was called off: the player's word, too few who came, a hostile party, no supplies left, no way off the map, nothing left to go over a hold's wall with. */
+export type CancelWhy = 'player' | 'too_few' | 'threat' | 'short_supplies' | 'no_way' | 'no_way_in';
 
 /** A raid of the hall's own, from its order to its end. */
 export interface Sortie {
@@ -90,6 +103,8 @@ export interface Sortie {
   result?: PocketResult;
   /** The hall's empty cages they took along for what is to come home alive; absent: none. */
   cages?: EntityId[];
+  /** The film of the fight, from its seal until the tale is told. */
+  film?: Film;
   runner?: NonNullable<SortieView['runner']>;
   overdue?: true;
   /** The animal that came back alone. */
@@ -100,7 +115,7 @@ export interface Sortie {
   /** When they went in, from the day the tale is told: the record knows it no longer once it is forgotten. */
   fought?: Tick;
   /** From `told` on, in place of `input` and `result`: what the fight can be watched from, for the last `TALES_KEPT` and the pinned; and the digest it must come to. */
-  fight?: { record: PackedInput; digest: string };
+  fight?: { record: PackedInput; digest: string; film?: NonNullable<TaleFight['film']> };
   /** The player keeps this tale's fight. */
   pinned?: true;
 }
@@ -120,7 +135,9 @@ export interface HeldDwarf {
   ransom?: { readonly good: string; readonly material: string; readonly count: number; readonly asked: Tick };
   /** He is on his way, and when he is at the gate. */
   due?: Tick;
-  how?: 'bought' | 'freed' | 'walked';
+  how?: 'bought' | 'freed' | 'walked' | 'sent';
+  /** What he had in his hand, which they keep; absent: nothing, or nobody wrote it down. */
+  readonly arm?: string;
 }
 
 export interface SortiesStateV1 {

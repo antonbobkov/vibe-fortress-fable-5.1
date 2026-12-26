@@ -3,9 +3,11 @@
  * how the trial fights stand and what is lost if nobody comes home, all in plain words.
  */
 
+import { seasonOf, yearOf } from '@core/calendar';
 import { C } from '@core/components';
 import type { Reckoning, Spread } from '@core/reckoning';
-import type { EntityId } from '@core/types';
+import type { Registry } from '@core/registry';
+import type { EntityId, Tick } from '@core/types';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import type { HealthReader } from '@systems/health/reader';
 import { HOME_DAY_WORTH, placeKind, SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type LostThing, type PlaceView, type SortieCheck, type SortieChoice, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
@@ -13,7 +15,7 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import { listText, speciesPlural } from '../messages';
 import { goodName, placeGoodText, takingsWorth } from '../place-lines';
 import type { Strings } from '../strings';
-import { beastsText, namesOf, sortieTitle, speciesOf, type SortieWords } from './words';
+import { beastsText, namesOf, sortieDate, sortieTitle, speciesOf, type SortieWords } from './words';
 import { kinAt, wornByThem, type Offer } from './draft';
 import { thingsText } from './grudge-words';
 import type { Want } from './wants';
@@ -21,6 +23,9 @@ import type { Want } from './wants';
 const nameOf = (ctx: SortieWords, id: EntityId): string => ctx.readers.entities.get(id, C.Creature)?.name || ctx.strings.get('announce.unknown_dwarf');
 const FIRST_NAME = /^\S+/u;
 const shortName = (ctx: SortieWords, id: EntityId): string => FIRST_NAME.exec(nameOf(ctx, id))?.[0] ?? '';
+
+/** "the Hillfolk", "the Wildwood". */
+export const peopleWords = (registry: Registry, civ: string): string => registry.table<{ id: string; name: string }>('civilizations').byId(civ)?.name ?? civ;
 
 /** Why an order would be refused, one line. */
 export function refusalText(ctx: SortieWords, order: SortieOrder, refusal: SortieRefusal): string {
@@ -41,7 +46,7 @@ export function refusalText(ctx: SortieWords, order: SortieOrder, refusal: Sorti
     const key = `ui.send_sortie.no.threat_near.${refusal.kind ?? ''}`;
     return strings.has(key) ? strings.get(key) : say('threat_near');
   }
-  return say(reason === 'not_known' || reason === 'winter_closed' ? reason : 'not_found');
+  return say(reason === 'not_known' || reason === 'winter_closed' || reason === 'no_way_in' ? reason : 'not_found');
 }
 
 /** The dwarves down at which a party of `n` turns for home; null for never. */
@@ -72,23 +77,33 @@ export function unseenText(strings: Strings, r: Reckoning): string {
 
 /** What of the hall's own came home in most trials. */
 const oursHome = (ctx: SortieWords, r: Reckoning, place: string): LostThing[] => {
+  if (r.ours.length === 0) return [];
   const there = ctx.readers.of<SortiesReader>('27').lostAt(place);
   return r.ours.flatMap(({ key, count }) => there.filter((t) => t.key === key).map(({ thing }) => ({ ...thing, count, worth: (thing.worth * count) / thing.count })));
 };
+
+/** The goods it names before it says "and other things": the holds of a people have two dozen kinds in them. */
+const LIKELY_NAMED = 10;
 
 /** What came home in most trials: "our 5 iron bars, 12 brimstone and 3 ember newts", without the counts where the trials only guess at the place; '' for nothing yet. */
 export function takingsText(ctx: SortieWords, r: Reckoning, place: string): string {
   const items = ctx.registry.table<{ id: string; name: string; plural?: string; category?: string }>('items');
   const beasts = ctx.registry.table<{ id: string; name: string; plural?: string }>('creatures');
   const materials = ctx.registry.table<{ id: string; name: string }>('materials');
-  const ours = oursHome(ctx, r, place);
-  return listText(ctx.strings, [...(ours.length === 0 ? [] : [thingsText(ctx.strings, ctx.registry, ours, 0, true).text]), ...r.takings.map(({ good, material, count }) => {
+  const long = r.takings.length > LIKELY_NAMED;
+  const worth = (t: Reckoning['takings'][number]): number => takingsWorth(ctx.registry, [t]);
+  const named = long ? [...r.takings].sort((a, b) => worth(b) - worth(a)).slice(0, LIKELY_NAMED - 1) : r.takings;
+  const words = named.map(({ good, material, count, art }) => {
+    if (art !== undefined) return art.design.name;
     const beast = beasts.byId(good);
     const item = items.byId(good);
     const n = r.about ? 2 : count;
-    const words = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good : goodName(ctx.strings, ctx.registry, good, materials.byId(material ?? '')?.name ?? '', material ?? '', item, n);
-    return r.about ? words : `${count} ${words}`;
-  })], 'and');
+    const said = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good : goodName(ctx.strings, ctx.registry, good, materials.byId(material ?? '')?.name ?? '', material ?? '', item, n);
+    return r.about ? said : `${count} ${said}`;
+  });
+  const ours = oursHome(ctx, r, place);
+  if (ours.length > 0) words.unshift(thingsText(ctx.strings, ctx.registry, ours, 0, true).text);
+  return listText(ctx.strings, long ? [...words, ctx.strings.get('ui.sorties.other_things')] : words, 'and');
 }
 
 /** The skills a fighter lives by; of the weapons only his best counts. */
@@ -135,11 +150,12 @@ export function worstText(ctx: SortieWords, order: SortieOrder, check: SortieChe
 }
 
 /** A line of what may be taken first: "Einar and Ketil, in the cage", "their weapons", "5 rough emeralds". */
-export function offerText(ctx: SortieWords, offer: Offer, counted: boolean): string {
+export function offerText(ctx: SortieWords, offer: Offer, counted: boolean, place?: PlaceView): string {
   const { strings } = ctx;
   if (offer.id !== 'captive') return offer.good === undefined ? '' : placeGoodText(strings, ctx.registry, offer.good, counted);
   if (offer.kin.length === 0) return strings.get('ui.send_sortie.whoever_caged');
   const names = listText(strings, offer.kin.map((id) => shortName(ctx, id)), 'and');
+  if (place?.people !== undefined) return strings.get('ui.send_sortie.kin_housed', { names });
   return strings.get(offer.good === undefined ? 'ui.send_sortie.kin_caged' : 'ui.send_sortie.kin_and_others_caged', { names });
 }
 
@@ -171,21 +187,28 @@ export function answerLines(ctx: SortieWords, order: Pick<SortieOrder, 'place' |
   if (place === undefined || place.known === 'rumoured') return [];
   const out: string[] = [];
   const kin = kinAt(readers, key);
-  const cage = order.way === 'storm' ? 'storm' : order.first.includes('captive') ? 'sneak' : 'passed_by';
-  if (kin.length > 0) out.push(strings.get('ui.send_sortie.held_there', { names: namesOf(ctx, kin), n: kin.length, then: strings.get(`ui.send_sortie.cage.${cage}`, { n: kin.length }) }));
+  if (kin.length > 0) {
+    const cage = order.way === 'storm' ? 'storm' : order.first.includes('captive') ? 'sneak' : 'passed_by';
+    const [held, then] = place.people === undefined ? ['held_there', 'cage'] : ['kept_there', 'house'];
+    out.push(strings.get(`ui.send_sortie.${held}`, { names: namesOf(ctx, kin), n: kin.length, then: strings.get(`ui.send_sortie.${then}.${cage}`, { n: kin.length }) }));
+  }
   // Whoever steals goes for something.
   if (order.way === 'sneak' && kin.length === 0 && place.ours === undefined && (place.goods ?? []).every((g) => wornByThem(g) || g.what === 'products')) {
     out.push(strings.get(place.known === 'scouted' ? 'ui.send_sortie.sneak_for_nothing' : 'ui.send_sortie.sneak_for_unknown'));
   }
   if (place.wary === true) out.push(strings.get('ui.send_sortie.wary'));
+  if (place.fewer !== undefined) out.push(strings.get('ui.send_sortie.fewer', { n: place.fewer }));
   const threats = readers.has('18') ? readers.of<ThreatsReader>('18') : null;
   // Those who are gone do nothing about it.
   for (const civ of place.empty === undefined ? placeKind(registry, place.kind).offends : []) {
     if (civ === 'gloam' && threats?.answer().owed.some((o) => o.place === key) === true) out.push(strings.get('ui.send_sortie.answer.owed'));
+    else if (civ === 'gloam' && place.kind === 'goblin_hold') out.push(strings.get('ui.send_sortie.answer.hold'));
     else if (civ === 'gloam') out.push(strings.get(`ui.send_sortie.answer.${threats === null || (threats.schedulePreview()['raid'] ?? null) !== null ? 'gloam' : struckGoblins(ctx) ? 'gloam_quiet' : 'gloam_first'}`));
     else if (civ === 'hillfolk' && place.kind === 'bandit_camp') out.push(strings.get('ui.send_sortie.answer.hillfolk'));
     else if (civ === 'hillfolk' && place.kind === 'barrow_field') out.push(strings.get('ui.send_sortie.answer.barrow'));
   }
+  if (place.carries !== undefined) out.push(strings.get('ui.sorties.captain_has_ours', { name: place.carries }));
+  if (place.people !== undefined) out.push(strings.get('ui.send_sortie.answer.settlement', { people: peopleWords(registry, place.people) }));
   // What the place itself has for them (27 § The old hall, § The lair).
   if (place.kind === 'old_hall') out.push(strings.get('ui.send_sortie.answer.old_hall'));
   if (place.kind === 'old_hall' && place.holder?.species === 'restless_dead') out.push(strings.get('ui.send_sortie.answer.old_dead'));
@@ -206,11 +229,28 @@ export function noHealerText(ctx: SortieWords, going: readonly EntityId[]): stri
   return n === 0 ? strings.get('ui.send_sortie.no_healer') : strings.get('ui.send_sortie.no_healer_wounded', { n });
 }
 
-/** That goblin raids may come while they are away, by the first date the Threats panel gives; '' while none can. */
-export function raidsMeanwhile(ctx: SortieWords, due: { readonly year: number; readonly season: number }): string {
+/** What taking a goblin camp buys, for a party home at `due`: `bought` false where the goblins are used to it. Null for any other place, and where no goblin raid comes by the schedule. */
+export function truceLine(ctx: SortieWords, key: string, due: Tick): { readonly text: string; readonly bought: boolean } | null {
+  const place = ctx.readers.of<SortiesReader>('27').seenPlace(key);
+  if (place === undefined || place.known === 'rumoured' || place.holder === undefined || !ctx.readers.has('18')) return null;
+  const threats = ctx.readers.of<ThreatsReader>('18');
+  if (!placeKind(ctx.registry, place.kind).offends.includes('gloam') || (threats.schedulePreview()['raid'] ?? null) === null) return null;
+  const until = threats.answer().ifTaken(due);
+  return until === null ? { text: ctx.strings.get('ui.send_sortie.truce_none'), bought: false } : { text: ctx.strings.get('ui.send_sortie.truce', { date: sortieDate(ctx.strings, until) }), bought: true };
+}
+
+/**
+ * That goblin raids may come while they are away, home at `tick`: by the first date the Threats panel gives, and not
+ * while a camp taken keeps them off, but for one that is owed. '' while none can.
+ */
+export function raidsMeanwhile(ctx: SortieWords, tick: Tick): string {
   if (!ctx.readers.has('18')) return '';
-  const first = ctx.readers.of<ThreatsReader>('18').schedulePreview()['raid'];
-  if (first === null || first === undefined) return '';
+  const threats = ctx.readers.of<ThreatsReader>('18');
+  const { owed, lull } = threats.answer();
+  if (owed.some((o) => o.notBefore <= tick)) return ctx.strings.get('ui.send_sortie.raids_meanwhile');
+  const first = threats.schedulePreview()['raid'];
+  if (first === null || first === undefined || (lull !== undefined && lull.until >= tick)) return '';
+  const due = { year: yearOf(tick), season: seasonOf(tick) };
   const from = first.year * 4 + ['spring', 'summer', 'autumn', 'winter'].indexOf(first.season);
   return from <= due.year * 4 + due.season ? ctx.strings.get('ui.send_sortie.raids_meanwhile') : '';
 }

@@ -2,6 +2,7 @@
 
 import { Pocket } from '@app/pocket';
 import { saveGame } from '@app/game-save';
+import type { Film } from '@core/film';
 import type { PocketInput, PocketResult } from '@core/pocket';
 import type { TickContext } from '@core/system';
 import type { Sortie } from '@systems/sorties';
@@ -25,7 +26,8 @@ export const LOST: Told = { party: { size: 4, skill: 'green', armour: 'leather' 
 export interface TaleHall {
   readonly h: RaidHall;
   readonly fights: readonly { readonly input: PocketInput; readonly result: PocketResult }[];
-  tell(input: PocketInput, result: PocketResult): number;
+  /** `film`: as the road hands it on; without, a tale from before there were films. */
+  tell(input: PocketInput, result: PocketResult, film?: Film): number;
   save(): Promise<Uint8Array>;
 }
 
@@ -46,12 +48,12 @@ export function taleHall(tales: readonly Told[] = []): TaleHall {
   const system = h.system() as unknown as { sorties: Sortie[]; tell(s: Sortie, ctx: TickContext): void };
   const { game } = h.w;
   const ctx = { world: game.world, readers: h.w.readers, registry: game.registry, tick: game.tick, emit: () => {} } as unknown as TickContext;
-  const tell = (input: PocketInput, result: PocketResult): number => {
+  const tell = (input: PocketInput, result: PocketResult, film?: Film): number => {
     const id = system.sorties.length + 1;
     const sortie = {
       id, order: h.order({ turnBack: (input.turnBack ?? 0) > 0 ? 'third' : 'never' }), state: result.outcome === 'lost' ? 'lost' : 'home',
       members: input.party.squads.flatMap((s) => [...s.members]), hands: [...input.party.hands], beasts: (input.party.beasts ?? []).map((b) => b.id),
-      supplies: { meals: 1, drinks: 1 }, ordered: game.tick, since: game.tick, left: input.startTick - TICKS_PER_DAY, input, result,
+      supplies: { meals: 1, drinks: 1 }, ordered: game.tick, since: game.tick, left: input.startTick - TICKS_PER_DAY, input, result, ...(film === undefined ? {} : { film }),
       told: { outcome: result.outcome, tick: game.tick, home: [...result.home], dead: result.dead.map((d) => d.id), beasts: [] },
     } as unknown as Sortie;
     system.sorties.push(sortie);

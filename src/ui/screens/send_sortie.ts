@@ -14,22 +14,22 @@ import type { ReaderSet } from '@core/readers';
 import type { Reckoner, Reckoning } from '@core/reckoning';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
-import { seasonOf, yearOf } from '@core/calendar';
 import { normalizeKey, type KeyPress } from '@platform/input';
 import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
 import type { ItemsReader } from '@systems/items';
+import { CARAVAN_BAN_REP } from '@systems/trade/constants';
 import { cagesFor, comesOnARope, SORTIE_MAX_FIRST, type SortieCheck, type SortieChoice, type SortieOrder, type SortiesReader, type StaysWhy, type TurnBack } from '@systems/sorties';
 import { markPortrait } from '../graphical/portraits';
 import type { KeyContext } from '../keymap';
-import { capitalize, listText, speciesPlural } from '../messages';
+import { capitalize, listText, reputationFigure, speciesPlural } from '../messages';
 import { professionOf } from '../panels/units';
 import { gearName, heldWeapon } from '../panels/gear';
 import { graphics, rowMark } from '../panels/gfx';
 import { placeEmpty, placeGoods, placeGoodText, placeHeldBy, placeSprite, placeStanding } from '../place-lines';
 import { clickHit, type CellPointer, type Screen } from '../screen';
 import { HAND_ROLES, SortieDraft, wearsMetal } from '../sorties/draft';
-import { answerLines, bestGo, noHealerText, offerNote, offerText, raidsMeanwhile, refusalText, tradeText, turnBackAt, worstText } from '../sorties/send-words';
+import { answerLines, bestGo, noHealerText, offerNote, offerText, peopleWords, raidsMeanwhile, refusalText, tradeText, truceLine, turnBackAt, worstText } from '../sorties/send-words';
 import { drawTrials } from '../sorties/trials-view';
 import { thingsText } from '../sorties/grudge-words';
 import { hallWants, type Want } from '../sorties/wants';
@@ -132,6 +132,12 @@ export class SendSortieScreen implements Screen {
         this.send();
       });
     };
+    // Whom we rob is asked before how it may go.
+    const robs = check.confirmations.find((c) => c.kind === 'robs' && !c.given);
+    if (robs?.kind === 'robs') {
+      ask(robs.id, robs.standing.after <= CARAVAN_BAN_REP ? 'c_sortie_robs_deep' : 'c_sortie_robs', { people: capitalize(peopleWords(this.host.registry, robs.civ)), now: robs.standing.now === 0 ? '0' : reputationFigure(robs.standing.now), after: reputationFigure(robs.standing.after) });
+      return;
+    }
     const odds = this.reckoning(order, check);
     // Asked once for this very order: another party has other odds.
     const same = `odds:${JSON.stringify({ ...order, confirmed: [] })}`;
@@ -139,7 +145,7 @@ export class SendSortieScreen implements Screen {
       ask(same, 'c_sortie_odds', { n: odds.lost, of: odds.run });
       return;
     }
-    if (owed !== undefined) {
+    if (owed?.kind === 'artifact') {
       const item = readers.entities.get(owed.itemId, C.Item);
       const dwarf = readers.entities.get(owed.dwarfId, C.Creature)?.name ?? strings.get('announce.unknown_dwarf');
       ask(owed.id, 'c_sortie_artifact', { dwarf, artifact: item?.name ?? gearName(readers, this.host.registry, strings, owed.itemId), value: Math.round(readers.of<ItemsReader>('13').value(owed.itemId)).toLocaleString('en-US') });
@@ -433,7 +439,7 @@ export class SendSortieScreen implements Screen {
       if (graphics(s)) s.mark({ kind: 'toggle', rect: lamp, on, look: 'lamp' });
       label(s, col + 3, row, strings.get(`ui.send_sortie.way.${way}`), { fg: on ? t.key : t.dim, keys: false });
       row += 1;
-      row += wrapLabel(s, col + 3, row, strings.get(`ui.send_sortie.way_text.${way}`), { fg: on ? t.text : t.dim, width: cols - 3, keys: false });
+      row += wrapLabel(s, col + 3, row, strings.get(way === 'storm' && draft.place.people !== undefined ? 'ui.send_sortie.way_text.storm_people' : `ui.send_sortie.way_text.${way}`), { fg: on ? t.text : t.dim, width: cols - 3, keys: false });
     }
     row += 1;
     const offers = draft.offers().slice(0, GOODS_SHOWN);
@@ -448,7 +454,7 @@ export class SendSortieScreen implements Screen {
       label(s, col, row, at < 0 ? '∙' : `${at + 1}`, { fg: at < 0 ? t.dim : t.key, keys: false });
       const want = good === undefined ? undefined : this.wants.find((w) => w.covers(good));
       const why = want === undefined ? '' : want.why === '' ? strings.get('ui.send_sortie.we_lack_it') : want.why;
-      label(s, col + 2, row, offerText(this.host, offer, draft.place.known === 'scouted'), { fg: at >= 0 ? t.key : full ? t.dim : t.text, width: cols - why.length - 3, keys: false });
+      label(s, col + 2, row, offerText(this.host, offer, draft.place.known === 'scouted', this.draft.place), { fg: at >= 0 ? t.key : full ? t.dim : t.text, width: cols - why.length - 3, keys: false });
       label(s, col + cols - why.length, row, why, { fg: t.good, keys: false });
       row += 1;
     }
@@ -499,6 +505,7 @@ export class SendSortieScreen implements Screen {
       label(s, col + cols - text.length, row, text, { fg: needs > spare ? t.alert : t.good, keys: false });
       row += 1;
     }
+    if (check.means !== undefined) row += wrapLabel(s, col + 2, row, strings.get(`ui.send_sortie.means.${check.means}`), { fg: check.means === 'axes' ? t.alert : t.good, width: cols - 2, keys: false });
     const { registry, readers } = this.host;
     // Cattle come on a rope.
     const live = this.draft.way === 'scout' ? [] : (this.draft.place.goods ?? []).filter((g) => g.what === 'animal' && !comesOnARope(registry, g.good));
@@ -534,6 +541,9 @@ export class SendSortieScreen implements Screen {
     const say = (text: string, fg: Rgb): void => {
       if (text !== '') row += wrapLabel(s, col, row, text, { fg, width: cols, keys: false });
     };
+    // What a camp of the goblins' is best for stands first.
+    const truce = scouting ? null : truceLine(this.host, order.place, check.due);
+    if (truce !== null) { say(truce.text, truce.bought ? t.good : t.dim); row += 1; }
     const r = this.reckoning(order, check);
     if (r !== null) row = drawTrials(s, { col, row, cols }, r, this.host, order, tradeText(this.host, r, check, order, this.wants)) + 1;
     else if (scouting) {
@@ -551,7 +561,7 @@ export class SendSortieScreen implements Screen {
     if (loud > 0) say(strings.get('ui.send_sortie.loud_line', { n: loud }), t.alert);
     const { due } = check;
     if (!scouting) for (const line of answerLines(this.host, order)) say(line, t.alert);
-    say(raidsMeanwhile(this.host, { year: yearOf(due), season: seasonOf(due) }), t.alert);
+    say(raidsMeanwhile(this.host, due), t.alert);
     say(noHealerText(this.host, [...check.goes, ...order.members, ...order.hands]), t.bad);
     if (!scouting) {
       const guards = choice.squads.reduce((n, q) => (order.squads.includes(q.id) ? n : n + q.goes.length), 0);

@@ -757,8 +757,8 @@
     "kind": "old_hall",
     "what": "arms",
     "count": [
-      2,
-      4
+      1,
+      3
     ],
     "permille": 1000,
     "on": "bones"
@@ -922,6 +922,22 @@
     "kind": "settlement",
     "what": "animal",
     "goods": [
+      "horse"
+    ],
+    "count": [
+      2,
+      4
+    ],
+    "permille": 1000,
+    "on": "pens",
+    "where": {
+      "people": "hillfolk"
+    }
+  },
+  {
+    "kind": "settlement",
+    "what": "animal",
+    "goods": [
       "cow",
       "sheep",
       "goat",
@@ -932,6 +948,70 @@
       6
     ],
     "permille": 1000,
-    "on": "pens"
+    "on": "pens",
+    "where": {
+      "people": "hillfolk"
+    }
+  },
+  {
+    "kind": "settlement",
+    "what": "animal",
+    "goods": [
+      "horse",
+      "reindeer"
+    ],
+    "count": [
+      2,
+      5
+    ],
+    "permille": 1000,
+    "on": "pens",
+    "where": {
+      "people": "wildwood"
+    }
+  },
+  {
+    "kind": "settlement",
+    "what": "animal",
+    "goods": [
+      "dog"
+    ],
+    "count": [
+      1,
+      3
+    ],
+    "permille": 1000,
+    "on": "pens",
+    "where": {
+      "people": "wildwood"
+    }
+  },
+  {
+    "kind": "goblin_hold",
+    "what": "item",
+    "goods": [
+      "ring",
+      "amulet",
+      "figurine"
+    ],
+    "materials": [
+      "gold"
+    ],
+    "count": [
+      5,
+      10
+    ],
+    "permille": 850,
+    "on": "cellar"
+  },
+  {
+    "kind": "goblin_hold",
+    "what": "stolen",
+    "count": [
+      800,
+      1500
+    ],
+    "permille": 900,
+    "on": "cellar"
   }
 ]

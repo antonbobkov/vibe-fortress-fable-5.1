@@ -86,6 +86,8 @@ export interface ThreatsStateV1 {
   owed?: OwedRaid[];
   /** 18 § The answer: a camp of theirs is taken, and none of their raids comes by the schedule before `until`; absent: no. */
   lull?: { place: string; until: number };
+  /** 18 § The answer: when the hall took a camp of theirs, those of the last year, the first first; absent: none. */
+  taken?: number[];
   pendingArrivals?: PendingArrivalState[];
   pendingSpawns?: PendingSpawnState[];
   nextHollowWaveTick?: number;

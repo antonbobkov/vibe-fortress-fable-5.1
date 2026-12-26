@@ -7,10 +7,10 @@
 import { C } from '@core/components';
 import type { RejectReason } from '@core/command-types';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
-import { POCKET_TICKS_PER_HALL_TICK, type CrossingRow, type PocketResult, type PocketTaking } from '@core/pocket';
+import { pocketClock, type CrossingRow, type PocketInput, type PocketResult, type PocketTaking } from '@core/pocket';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
-import type { Edge, EntityId, Tick, TileIndex } from '@core/types';
+import type { Civ, Edge, EntityId, Tick, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import { talkedTogether } from '@systems/dwarves/ties';
@@ -26,13 +26,14 @@ import { findEdgeTiles } from '@systems/threats/parties';
 import type { Way } from '@systems/worldgen';
 import { carriedBy, clothesOf, heldBy, revived, stepOff, stepOn, writeThings } from './away';
 import {
-  EMPTY_FOR_GOOD, LOST_DAYS, MARCH_DAYS, MUSTER_DAYS, MUSTER_LOOK_TICKS, MUSTER_NEEDS, MUSTER_REACH, MUSTER_WAIT_DAYS, OVERDUE_DAYS, ROAD_INFECTION_ROLLS, RUNNER_DAYS_AHEAD, RUNNER_MIN_ROAD, SEAL_TICKS, SORTIE_MIN_FIGHTERS, STRAY_DAYS,
+  EMPTY_FOR_GOOD, FALLEN_DAYS, LOST_DAYS, MARCH_DAYS, MUSTER_DAYS, MUSTER_LOOK_TICKS, MUSTER_NEEDS, MUSTER_REACH, MUSTER_WAIT_DAYS, OVERDUE_DAYS, ROAD_INFECTION_ROLLS, RUNNER_DAYS_AHEAD, RUNNER_MIN_ROAD, SEAL_TICKS, SORTIE_MIN_FIGHTERS, STRAY_DAYS,
 } from './constants';
 import type { Captivity } from './held';
 import type { LostThing } from './grudge-things';
 import type { GrudgeBook, LostDwarf } from './grudge';
 import type { Holders } from './holders';
 import { goodWorth, type HeldGood } from './holds';
+import { HOLD, meansFor, meansTaken, theirs } from './hold';
 import { LAIR } from './places';
 import { comesOnARope, emptyCages, layNew, layTakings } from './loot';
 import type { MissingWhy, Muster, SortieOutcome } from './order';
@@ -45,6 +46,8 @@ import { placeKind } from './tables';
 export interface RoadHost {
   place(key: string): HeardPlace;
   holders(place: HeardPlace, tick: Tick): readonly Holders[];
+  /** The trading people whose settlement it is; undefined for any other place. */
+  people(place: HeardPlace): Civ | undefined;
   /** The way the place lies, on the world's map. */
   way(place: HeardPlace): Way;
   readonly seaEdges: readonly Edge[];
@@ -304,8 +307,14 @@ export class Road {
     s.supplies = { meals: mealsFor(people.length, days.total), drinks: drinksFor(people.length, days.total) };
     const items = ctx.readers.of<ItemsReader>('13');
     if (items.countAvailable(FOOD) < s.supplies.meals || items.countAvailable(DRINK) < s.supplies.drinks) { this.cancel(s, 'short_supplies', ctx); return; }
+    // What they are through the wall of a hold with is what the hall has on the day they go.
+    const held = s.order.way !== 'scout' && place.kind === HOLD && this.host.holders(place, ctx.tick).length > 0;
+    const means = held ? meansFor(s.order.way === 'sneak' ? 'sneak' : 'storm', ctx.readers, ctx.registry) : undefined;
+    if (held && means === undefined) { this.cancel(s, 'no_way_in', ctx); return; }
     this.load(FOOD, s.supplies.meals, s.gate as TileIndex, ctx);
     this.load(DRINK, s.supplies.drinks, s.gate as TileIndex, ctx);
+    const taken = meansTaken(ctx.registry, means);
+    if (taken !== null) this.load(taken.filter, taken.count, s.gate as TileIndex, ctx);
 
     s.state = 'away';
     s.since = ctx.tick;
@@ -316,7 +325,7 @@ export class Road {
       place.visits = (place.visits ?? 0) + 1;
       if (this.host.holders(place, ctx.tick).length > 0 || place.goods.some((g) => g.count > 0)) {
         const order = { ...s.order, hands: s.hands, beasts: s.beasts };
-        const input = this.host.port?.record({ order, members: s.members, visit: place.visits, startTick: ctx.tick + days.out * TICKS_PER_DAY });
+        const input = this.host.port?.record({ order, members: s.members, visit: place.visits, ...(means === undefined ? {} : { means }), startTick: ctx.tick + days.out * TICKS_PER_DAY });
         if (input) s.input = input;
       }
     }
@@ -376,9 +385,11 @@ export class Road {
     if (s.input === undefined || s.result !== undefined || this.host.port === null) return;
     if (this.fight?.of !== s.id) this.fight = { of: s.id, run: this.host.port.open(s.input) };
     const since = ctx.tick - (s.left as Tick);
-    this.fight.run.runTo(since * POCKET_TICKS_PER_HALL_TICK);
+    this.fight.run.runTo(since * pocketClock(s.input.ground.kind).perHallTick);
     if (since < SEAL_TICKS) return;
     s.result = this.fight.run.seal();
+    const film = this.fight.run.filmed?.();
+    if (film !== undefined) s.film = film;
     this.fight = null;
   }
 
@@ -481,15 +492,16 @@ export class Road {
     // Those who held it fell, and not on an earlier day.
     const won = outcome === 'won' && (result?.holders.came ?? 1) > 0;
     const ours = this.broughtOfOurs(s, outcome);
+    const went = s.input;
     this.host.tell(s, ctx);
     s.state = 'returning';
     s.since = ctx.tick;
     this.callTo(s, depot, [...walking, ...beasts], ctx);
     ctx.emit({ type: 'SortieReturned', sortieId: s.id, place: s.order.place, outcome, home, dead: fallen, taken, beasts, sent: peopleOf(s).length, takings, sought: soughtOf(s, takings), left, ours: ours.length });
-    this.host.captivity.take(s, result?.taken ?? [], ctx);
+    this.host.captivity.take(s, result?.taken ?? [], went, ctx);
     this.host.captivity.freed(result?.freed ?? [], ctx);
     this.host.captivity.strangers(s.order.place, result?.freed ?? [], gate, ctx);
-    this.sacked(s, result, takings, ctx);
+    this.sacked(s, result, went, takings, ctx);
     if (won || ours.length > 0) this.host.book.settle(s.order.place, { things: ours, won, at: depot }, ctx);
     this.writeLeft(s, ctx);
   }
@@ -510,7 +522,8 @@ export class Road {
     const { input, result } = s;
     if (input === undefined || result === undefined) return [];
     layNew(ctx, result.back, input.party.firstSlot, depot);
-    this.host.place(s.order.place).goods = (result.remains as readonly HeldGood[]).filter((g) => g.count > 0);
+    const place = this.host.place(s.order.place);
+    place.goods = theirs(place.goods, result.remains as readonly HeldGood[]).filter((g) => g.count > 0);
     // A raid that left before cages went along takes what cage it finds here.
     const caged = result.takings.reduce((sum, t) => (t.what === 'animal' && !comesOnARope(ctx.registry, t.good) ? sum + t.count : sum), 0);
     // 18 § What a grave wants back: what lay with one of the dead who was not laid to rest there.
@@ -531,30 +544,46 @@ export class Road {
     this.settleThings(s, [], gate, ctx);
     this.leaveThere([...fallen, ...s.beasts.filter((id) => id !== s.stray)], gate, ctx);
     const taken = takenOf(s.result);
-    const { result } = s;
+    const { result, input: went } = s;
     s.told = { outcome: 'lost', tick: ctx.tick, home: [], dead: fallen, beasts: s.stray === undefined ? [] : [s.stray], ...(taken.length === 0 ? {} : { taken }) };
     this.host.tell(s, ctx);
     s.state = 'lost';
     ctx.emit({ type: 'SortieLost', sortieId: s.id, place: s.order.place, dead: fallen, names, taken });
-    this.host.captivity.take(s, result?.taken ?? [], ctx);
+    this.host.captivity.take(s, result?.taken ?? [], went, ctx);
     this.writeLeft(s, ctx);
-    this.sacked(s, result, [], ctx);
+    this.sacked(s, result, went, [], ctx);
   }
 
   /** § What each people does back: told of once, when the hall is; and the place is as the fight left it. */
-  private sacked(s: Sortie, result: PocketResult | undefined, takings: readonly PocketTaking[], ctx: TickContext): void {
-    if (result === undefined || result.holders.came === 0) return;
+  private sacked(s: Sortie, result: PocketResult | undefined, went: PocketInput | undefined, takings: readonly PocketTaking[], ctx: TickContext): void {
+    if (result === undefined) return;
     const place = this.host.place(s.order.place);
     const row = placeKind(ctx.registry, place.kind);
-    if (result.holders.standing === 0) {
+    // § The settlement: its people mind what is gone, whether anybody was at home; and mind nothing of a visit they never learn of.
+    const robbed = this.host.people(place);
+    const minds = robbed !== undefined && (result.seen || takings.length > 0 || result.slain.length > 0);
+    if (result.holders.came === 0) {
+      if (!minds) return;
+    } else if (result.holders.standing === 0) {
       delete place.wary;
+      delete place.fallen;
+      // A people that comes back stronger has learned: it never sleeps again.
+      if (row.strength.backPercent !== undefined) {
+        place.wary = true;
+        place.taken = (place.taken ?? 0) + 1;
+      }
       this.host.captivity.opened(s.order.place, ctx);
-    } else if (result.seen && row.strength.wary === true) place.wary = true;
+    } else {
+      if (result.seen && row.strength.wary === true) place.wary = true;
+      // The dead of the mounds are laid to rest for good: the place's marks have them.
+      if (result.slain.length > 0 && row.ground !== 'mounds') place.fallen = [...(place.fallen ?? []).filter((f) => f.until > ctx.tick), { from: ctx.tick, until: ctx.tick + FALLEN_DAYS * TICKS_PER_DAY, slain: result.slain.map((r) => ({ ...r })) }];
+    }
     const beast = place.kind === LAIR ? place.beast : undefined;
-    if (row.offends.length === 0 && beast === undefined) return;
-    const opened = row.ground === 'mounds' ? (result.marks?.dug?.length ?? 0) - (s.input?.ground.marks?.dug?.length ?? 0) : 0;
+    if ((row.offends.length === 0 && beast === undefined) || (robbed !== undefined && !minds)) return;
+    const opened = row.ground === 'mounds' ? (result.marks?.dug?.length ?? 0) - (went?.ground.marks?.dug?.length ?? 0) : 0;
     ctx.emit({
-      type: 'PlaceSacked', place: s.order.place, kind: place.kind, ...(beast === undefined ? { civ: row.offends[0] } : { beast }), outcome: result.outcome, seen: result.seen, standing: result.holders.standing,
+      type: 'PlaceSacked', place: s.order.place, kind: place.kind, ...(beast === undefined ? { civ: robbed ?? row.offends[0] } : { beast }), outcome: result.outcome, seen: result.seen, standing: result.holders.standing,
+      ...(result.holders.standing === 0 && place.taken === 1 ? { first: true } : {}),
       slain: result.slain.map((r) => ({ ...r })), ...(opened === 0 ? {} : { mounds: opened }), loot: Math.round(takings.reduce((sum, t) => sum + goodWorth(t, ctx.registry) * t.count, 0)),
     });
   }

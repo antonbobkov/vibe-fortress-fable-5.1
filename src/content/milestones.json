@@ -138,5 +138,10 @@
     "id": "m_bestiary",
     "trigger": "BestiaryEntry with whole",
     "text": "Every beast of the region was known to the hall."
+  },
+  {
+    "id": "m_hold",
+    "trigger": "PlaceSacked of a goblin_hold, nobody left standing",
+    "text": "A goblin hold was taken."
   }
 ]

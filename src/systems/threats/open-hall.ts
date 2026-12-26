@@ -37,8 +37,9 @@ export interface HallWay { readonly open: OpenHall; readonly way: readonly TileI
  * A way in with the alert's doors shut: to the hearth, else, with the hearth safe behind its doors, to a room of the hall
  * outside them (T-1661, {@link restOfHall}). `shut` for a hall that has none, null for no hall to judge: it has no hearth,
  * or one under the open sky.
+ * `calm`: as the doors stand on a quiet day, those that lock on alert open (21 § The traveller snowed in).
  */
-export function findHallWay(readers: ReaderSetLike, world: { readonly map: Map3D; readonly entities: EntityStore }, edge: Edge, tick: number): HallWay | 'shut' | null {
+export function findHallWay(readers: ReaderSetLike, world: { readonly map: Map3D; readonly entities: EntityStore }, edge: Edge, tick: number, calm = false): HallWay | 'shut' | null {
   if (!readers.has('14') || !readers.has('pathing')) return null;
   const { map } = world;
   const buildings = readers.of<BuildingsReader>('14');
@@ -46,14 +47,14 @@ export function findHallWay(readers: ReaderSetLike, world: { readonly map: Map3D
   const goal = hearthGoalTarget(0, buildings, { world });
   if (map.hasFlag(goal, TileFlag.Outdoor)) return null;
   const from = goalStands(goal, map).filter((t) => readers.pathing.labelOf(t, 'walker') !== 0);
-  const toHearth = wayTo(readers, map, edge, tick, from, false);
+  const toHearth = wayTo(readers, map, edge, tick, from, false, calm);
   if (toHearth !== null) return toHearth;
   const rest = restOfHall(readers, map, from);
-  return (rest.length === 0 ? null : wayTo(readers, map, edge, tick, rest, true)) ?? 'shut';
+  return (rest.length === 0 ? null : wayTo(readers, map, edge, tick, rest, true, calm)) ?? 'shut';
 }
 
 /** The nearest way from the raiders' edge to any of `goals`, the alert's doors shut; null for none. */
-function wayTo(readers: ReaderSetLike, map: Map3D, edge: Edge, tick: number, goals: readonly TileIndex[], rest: boolean): HallWay | null {
+function wayTo(readers: ReaderSetLike, map: Map3D, edge: Edge, tick: number, goals: readonly TileIndex[], rest: boolean, calm: boolean): HallWay | null {
   const { pathing } = readers;
   const buildings = readers.of<BuildingsReader>('14');
   const labels = new Set(goals.map((t) => pathing.labelOf(t, 'walker')));
@@ -62,7 +63,7 @@ function wayTo(readers: ReaderSetLike, map: Map3D, edge: Edge, tick: number, goa
   const doorOn = (t: TileIndex): ReturnType<BuildingsReader['get']> => (buildings.doorAt(t) ? buildings.get(buildings.at(t)) : undefined);
   const shuts = (t: TileIndex): boolean => {
     const door = doorOn(t);
-    if (door?.mode !== 'lock_on_alert') return false;
+    if (calm || door?.mode !== 'lock_on_alert') return false;
     const at = door.settings['alertAt'];
     return typeof at !== 'number' || tick - at < ALERT_LOCK_GRACE_TICKS;
   };

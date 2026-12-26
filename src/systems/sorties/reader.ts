@@ -8,7 +8,7 @@ import type { Holders } from './holders';
 import type { HeldGood } from './holds';
 import type { AwayView, SortieCheck, SortieChoice, SortieOrder, SortieView, TaleFight } from './order';
 import type { HeardPlace, HeldDwarf, Knowing } from './state';
-import type { EntityId, TileIndex } from '@core/types';
+import type { Civ, EntityId, TileIndex } from '@core/types';
 
 /** A place as the hall may be told of it: what it does not know is not there. */
 export interface PlaceView {
@@ -27,6 +27,8 @@ export interface PlaceView {
   readonly learned: number;
   readonly from: HeardPlace['from'];
   readonly civ?: string;
+  /** Known, a settlement: whose it is. */
+  readonly people?: Civ;
   /** Known: the most numerous of its holders, and about how many hold it in all. */
   readonly holder?: { readonly species: string; readonly size: 'one' | SizeBand };
   /** From a fresh scouts' report: the count. */
@@ -37,6 +39,8 @@ export interface PlaceView {
   readonly empty?: { readonly season?: number; readonly year?: number; readonly now?: true };
   /** Its people know the hall and do not sleep. */
   readonly wary?: true;
+  /** So many fewer hold it than when our last raid came: those it killed, whose place nobody has taken yet. */
+  readonly fewer?: number;
   /** A lair whose beast is at the hall now: nobody is at home. */
   readonly here?: true;
   /** Known: the dearest of its goods; scouted: all of them. */
@@ -49,6 +53,8 @@ export interface PlaceView {
   readonly story?: readonly string[];
   /** What lies there that was the hall's (§ The grudge book); absent: nothing. */
   readonly ours?: readonly LostThing[];
+  /** Scouted: the name of the hall's artifact that its captain has. */
+  readonly carries?: string;
   /** A line of the grudge book is open against it; absent: none. */
   readonly owes?: true;
 }

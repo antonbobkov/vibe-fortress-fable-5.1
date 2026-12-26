@@ -11,7 +11,10 @@ import { RngStream, seedFor } from '@core/rng';
 import type { EntityId, Tick } from '@core/types';
 import { cagesFor, carries, placeKind, type HeldGood, type Holders, type SortieOrder, type SortiesReader, type TurnBack } from '@systems/sorties';
 import { campFight } from '@systems/sorties/camp';
+import { holdFight, withOurs } from '@systems/sorties/hold';
+import type { ItemsReader } from '@systems/items/reader';
 import { groundFight, hourOfFight } from '@systems/sorties/fight';
+import { peopleOf, steadingFight } from '@systems/sorties/steading';
 import type { HeadlessGame } from './headless';
 import { partyOf } from './pocket';
 import type { TrialSource } from './trial-runner';
@@ -48,22 +51,28 @@ function groundOf(hall: HeadlessGame, order: SortieOrder, holders: readonly Hold
   const region = hall.worldMap?.regions[place.region];
   const seed = `${hall.worldMap?.seed ?? hall.world.seed}|${order.place}`;
   const way = order.way === 'sneak' ? 'sneak' : 'storm';
-  if (placeKind(registry, place.kind).ground === 'camp') {
-    return campFight({
+  const kin = reader.held().filter((h) => h.place === order.place && h.due === undefined).map((h) => ({ species: 'dwarf', who: h.id }));
+  const { ground } = placeKind(registry, place.kind);
+  if (ground === 'camp' || ground === 'hold') {
+    return (ground === 'hold' ? holdFight : campFight)({
       kind: place.kind, holders, way, goods, seed, peril: region?.peril ?? 1, wary: place.wary === true,
-      kin: reader.held().filter((h) => h.place === order.place && h.due === undefined).map((h) => ({ species: 'dwarf', who: h.id })),
+      kin,
     }, registry);
   }
+  const people = peopleOf(place, hall.worldMap);
+  if (people !== undefined) return steadingFight({ people, holders, way, seed, wary: place.wary === true, kin }, registry);
   return groundFight(place, holders, way, region, seed, registry);
 }
 
-/** What of the hall's lies there, as the grudge book has it. */
-function oursAt(hall: HeadlessGame, place: string): Pick<PocketInput, 'ours'> {
-  const ours = sorties(hall).lostAt(place).map(({ key, thing: { kind, type, material, quality, count, name } }) => ({
+/** What of the hall's lies there, as the grudge book has it, but for a thing that a captain there has on him: that is one of the goods. */
+function oursAt(hall: HeadlessGame, place: string, goods: PocketInput['goods'] = []): Pick<PocketInput, 'ours'> {
+  const ours = sorties(hall).lostAt(place).filter(({ thing }) => thing.kind !== 'artifact' || !goods.some((g) => g.art?.design.name === thing.name)).map(({ key, thing: { kind, type, material, quality, count, name } }) => ({
     key, what: kind, good: type, count, ...(material === undefined ? {} : { material }), ...(quality === undefined ? {} : { quality }), ...(name === undefined ? {} : { name }),
   }));
   return ours.length === 0 ? {} : { ours };
 }
+
+const artifactsOf = (hall: HeadlessGame): ReturnType<ItemsReader['artifacts']> => (hall.world.readers.has('13') ? hall.world.readers.of<ItemsReader>('13').artifacts() : []);
 
 /** How often the hall has sent a party to fight at a place, this one counted. */
 export function visitOf(hall: HeadlessGame, place: string): number {
@@ -75,17 +84,18 @@ export function visitOf(hall: HeadlessGame, place: string): number {
  * who fight nobody, and for a place the hall has not heard of. `left`: the fighters who stepped off the map, when
  * they have; before that, those of the squads who can go.
  */
-export function sortieRecord(hall: HeadlessGame, order: SortieOrder, arrive: Tick, visit: number, left?: readonly EntityId[]): PocketInput | null {
+export function sortieRecord(hall: HeadlessGame, order: SortieOrder, arrive: Tick, visit: number, left?: readonly EntityId[], means: PocketInput['means'] = sorties(hall).check(order).means): PocketInput | null {
   const reader = sorties(hall);
   const place = reader.place(order.place);
   if (place === undefined || order.way === 'scout') return null;
   const goes = left ?? reader.check(order).goes;
   const { seed } = hall.world;
   const holders = reader.holders(order.place);
+  const goods = withOurs(place.goods, artifactsOf(hall));
   return {
     version: 1,
     seed: fightSeed(seed, order.place, visit),
-    ...groundOf(hall, order, holders, place.goods),
+    ...groundOf(hall, order, holders, goods),
     startTick: arrive - (arrive % TICKS_PER_DAY) + hourOfFight(holders, order.way, hall.registry) * TICKS_PER_HOUR,
     party: partyOf(hall, order.squads, order.hands, (id) => goes.includes(id), {
       works: worksOf(hall, order.hands),
@@ -93,11 +103,12 @@ export function sortieRecord(hall: HeadlessGame, order: SortieOrder, arrive: Tic
     }),
     turnBack: turnBackAt(order.turnBack, goes.length + order.hands.length),
     way: order.way,
+    ...(means === undefined ? {} : { means }),
     first: order.first,
-    goods: place.goods,
+    goods,
     // A cage for each live animal the hall knows to be there.
     cages: cagesFor(hall.world.readers, hall.registry, reader.seenPlace(order.place)?.goods).cages,
-    ...oursAt(hall, order.place),
+    ...oursAt(hall, order.place, goods),
   };
 }
 
@@ -120,7 +131,7 @@ export class SortieTrials implements TrialSource<SortieOrder> {
     const record = sortieRecord(this.hall, order, this.hall.tick + view.days * TICKS_PER_DAY, visitOf(this.hall, order.place), this.goes);
     if (record === null || record.party.squads.every((s) => s.members.length === 0)) return null;
     // Only the goods and the captives the hall has heard of; who holds the place is each trial's own.
-    const goods = view.goods ?? [];
+    const goods = withOurs(view.goods ?? [], artifactsOf(this.hall));
     return { ...record, ...groundOf(this.hall, order, [], goods), goods };
   }
 

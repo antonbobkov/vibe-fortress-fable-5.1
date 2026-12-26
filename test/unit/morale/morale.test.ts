@@ -60,6 +60,9 @@ function fixture(def: ThoughtDef): GameEvent | null {
   if (id === 'drank_from_a_mug') e.mug = true;
   if (id === 'held_a_feast') e.recipeId = 'cook_feast';
   if (id.startsWith('midwinter_')) e.grade = { midwinter_great: 'great', midwinter_kept: 'fair', midwinter_poor: 'poor' }[id];
+  if (id === 'traveller_tale') e.pay = 'tale';
+  if (id === 'traveller_same_tale') e.flaw = 'same_tale';
+  if (id === 'traveller_died') e.guest = true;
   if (id === 'thane_pleased') e.met = true;
   if (id === 'saw_myself_carved') e.own = true;
   if (id === 'saw_the_dead_carved') { e.scene = 'death'; e.who = 'Orm Ashbrow'; }
@@ -85,6 +88,9 @@ function fixture(def: ThoughtDef): GameEvent | null {
   if (id === 'counted_them_home') { e.outcome = 'won'; e.sent = 2; e.home = [1, 2]; }
   if (id === 'went_for_it') e.sought = 'brimstone';
   if (id === 'left_one_there') e.left = ['Orm Ashbrow'];
+  if (id === 'robbed_neighbours' || id === 'robbed_them_well') e.kind = 'settlement';
+  if (id === 'friend_with_the_neighbours') e.until = 1;
+  if (id === 'friend_sent_home' || id === 'home_from_the_neighbours') e.how = 'sent';
   if (id === 'cat_left_a_rat') e.gift = 1;
   if (id === 'woken_by_geese') e.cause = 'stranger';
   if (id === 'shot_one_of_ours') { e.aimedAt = 0; e.outcome = 'hit'; e.amount = 1; }

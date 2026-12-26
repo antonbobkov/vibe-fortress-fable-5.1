@@ -49,6 +49,8 @@ export interface LogCreatures {
   readonly idea?: (line: LogLine) => boolean;
   /** Whether a line offers a midwinter feast that may still be answered, which `Enter` opens. */
   readonly feast?: (line: LogLine) => boolean;
+  /** Whether a line is the knock of a traveller who is still here, whose page `Enter` opens (21 § The traveller snowed in). */
+  readonly traveller?: (line: LogLine) => boolean;
 }
 
 /** `0` all but the combat notes, `1` alerts and danger, `2` combat. */
@@ -292,12 +294,13 @@ export function drawLogPanel(
 function drawLogFooter(s: Surface, at: Rect, line: LogLine | null, strings: Strings, creatures?: LogCreatures): void {
   const name = line === null || creatures?.subject === undefined ? null : creatures.subject(line);
   const place = line?.focus !== undefined;
-  const text = line !== null && creatures?.feast?.(line) === true ? strings.get('ui.log.actions_feast')
+  const page = line === null ? null : creatures?.feast?.(line) === true ? 'ui.log.actions_feast' : creatures?.traveller?.(line) === true ? 'ui.log.actions_traveller' : null;
+  const text = page !== null ? strings.get(page)
     : place && name !== null ? strings.get(line !== null && creatures?.idea?.(line) === true ? 'ui.log.actions_idea' : 'ui.log.actions_view', { name })
     : place ? strings.get('ui.log.actions')
     : name !== null ? strings.get('ui.log.view_only', { name })
     : strings.get('ui.log.nowhere');
-  label(s, at.col, at.row, text, { width: at.cols, ...(place || name !== null || (line !== null && creatures?.feast?.(line) === true) ? {} : { fg: s.theme.dim }) });
+  label(s, at.col, at.row, text, { width: at.cols, ...(place || name !== null || page !== null ? {} : { fg: s.theme.dim }) });
 }
 
 /** A click on a creature's name in a log row inspects it; a longer name wins over a shorter one inside it. */

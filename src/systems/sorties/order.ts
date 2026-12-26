@@ -4,8 +4,9 @@
  */
 
 import type { RejectReason } from '@core/command-types';
-import type { PocketInput, PocketOutcome, PocketTaking } from '@core/pocket';
-import type { EntityId, Tick } from '@core/types';
+import type { Film } from '@core/film';
+import type { PocketInput, PocketMeans, PocketOutcome, PocketResult, PocketTaking } from '@core/pocket';
+import type { Civ, EntityId, Tick } from '@core/types';
 import type { TaleLine } from './tale';
 
 /** How a party goes in; `scout`: one or two go to look and nobody goes in. */
@@ -69,14 +70,15 @@ export interface SortieRefusal {
   readonly kind?: string;
 }
 
-/** A second yes the order owes. `artifact:<item id>`: the artifact goes with who bears it, and stays where he falls. */
-export interface SortieConfirmation {
-  readonly id: string;
-  readonly kind: 'artifact';
-  readonly itemId: EntityId;
-  readonly dwarfId: EntityId;
-  readonly given: boolean;
-}
+/**
+ * A second yes the order owes. `artifact:<item id>`: the artifact goes with who bears it, and stays where he falls.
+ * `robs:<people>`: the place is a settlement of a people that trades with the hall; `standing`, what they think of it now, and
+ * what they will.
+ */
+export type SortieConfirmation = { readonly id: string; readonly given: boolean } & (
+  | { readonly kind: 'artifact'; readonly itemId: EntityId; readonly dwarfId: EntityId }
+  | { readonly kind: 'robs'; readonly civ: Civ; readonly standing: { readonly now: number; readonly after: number } }
+);
 
 /** Meals or drinks for the road: what the order takes, what lies in the hall, and what of it the hall can spare. */
 export interface SupplyCount {
@@ -99,6 +101,8 @@ export interface SortieCheck {
   /** The tick it is due home, if it left now. */
   readonly due: Tick;
   readonly supplies: { readonly meals: SupplyCount; readonly drinks: SupplyCount };
+  /** At a hold whose people are at home: how they are through its wall. Absent elsewhere, and where they have nothing to go over it with. */
+  readonly means?: PocketMeans;
   /** What dwarves and animals can carry home, in units of weight. */
   readonly room: number;
   /** The worth of what they wear and hold, in marks. */
@@ -174,7 +178,12 @@ export interface SortieTale {
 export interface TaleFight {
   readonly input: PocketInput;
   readonly digest: string;
+  /** The fight as it was seen, and its end. Absent: one from before there were films, which has to be fought again. */
+  readonly film?: { readonly film: Film; readonly end: FilmedEnd };
 }
+
+/** What a tale's screen has to know of a fight's end besides its film. */
+export type FilmedEnd = Pick<PocketResult, 'outcome' | 'ticks' | 'going' | 'moments' | 'takings' | 'dead' | 'digest'> & { /** Those whom the people of the place keep; absent: nobody, or a film from before it was kept. */ readonly caged?: readonly EntityId[] };
 
 /** `empty`: nobody held the place; `looked`: scouts. */
 export type SortieOutcome = PocketOutcome | 'looked';

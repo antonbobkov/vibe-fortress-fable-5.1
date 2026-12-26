@@ -77,6 +77,19 @@ export interface TerrainApi {
   removeCharge?(tile: TileIndex): unknown;
   /** `03` § Barrows: record the creature 18 has set to keep a barrow. Optional as the M0 core implementation has none. */
   setBarrowKeeper?(barrow: number, id: EntityId): void;
+  /** `03` § Discovery, hearsay: a sealed vault nobody of the fortress has seen, or null. Optional as the M0 core implementation has none. */
+  hiddenVault?(): HiddenPlace | null;
+  /** `03` § Discovery, hearsay: mark an unseen vault or vein on the map (discover its shell, or its tiles), the kind wanted or else the other; null where there is neither. */
+  showPlace?(want: HiddenPlace['kind'], near: TileIndex): HiddenPlace | null;
+}
+
+/** `03` § Discovery, hearsay: a place somebody else knows of. */
+export interface HiddenPlace {
+  readonly kind: 'vault' | 'vein';
+  /** The vault's kind, or the vein's material. */
+  readonly what: string;
+  /** The middle of the vault's roof, or the vein's tile nearest the asker. */
+  readonly tile: TileIndex;
 }
 
 /** `03` § Blasting, the burst rune: the direction its line runs, on its level. */

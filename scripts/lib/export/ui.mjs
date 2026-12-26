@@ -167,6 +167,7 @@ const KEY_CONTEXTS = [
   ['Confirmation', 'confirm'],
   ['Inspiration', 'inspiration'],
   ['Midwinter', 'midwinter'],
+  ['Traveller', 'traveller'],
   ['Main menu', 'main_menu'],
   ['World generation', 'world_gen'],
   ['World map', 'world_map'],

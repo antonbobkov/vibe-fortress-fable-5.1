@@ -1043,6 +1043,38 @@
     "announce": false
   },
   {
+    "id": "friend_sent_home",
+    "name": "friend sent home",
+    "text": "They sent {name} home. With a loaf.",
+    "value": 5,
+    "hours": 168,
+    "decay": "linear",
+    "cap": 1,
+    "group": "social",
+    "trigger": {
+      "event": "CaptiveReturned",
+      "target": ", sent: his friends and his spouse; {name} is his"
+    },
+    "announce": false
+  },
+  {
+    "id": "friend_with_the_neighbours",
+    "name": "friend with the neighbours",
+    "text": "{name} is with the people we robbed. Somebody should say sorry.",
+    "value": {
+      "formula": "−2"
+    },
+    "hours": 336,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "CaptiveHeld",
+      "target": "with until: the friends and the spouse of the one held; {name} is his"
+    },
+    "announce": false
+  },
+  {
     "id": "glad_of_masterwork",
     "name": "glad of masterwork",
     "text": "A masterwork {item} is ours. Just what I like.",
@@ -1302,6 +1334,21 @@
     "trigger": {
       "event": "CaptiveReturned",
       "target": ": himself"
+    },
+    "announce": false
+  },
+  {
+    "id": "home_from_the_neighbours",
+    "name": "home from the neighbours",
+    "text": "They gave me supper every night and never once shouted. It was awful.",
+    "value": 3,
+    "hours": 336,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "CaptiveReturned",
+      "target": ", sent: himself"
     },
     "announce": false
   },
@@ -1924,6 +1971,38 @@
     "group": "need",
     "trigger": {
       "condition": "purpose ≥ 60, not on duty with a squad"
+    },
+    "announce": false
+  },
+  {
+    "id": "robbed_neighbours",
+    "name": "robbed neighbours",
+    "text": "We robbed people who sold us cheese.",
+    "value": {
+      "formula": "−3"
+    },
+    "hours": 336,
+    "decay": "linear",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "PlaceSacked",
+      "target": "of a settlement: everyone but the greedy"
+    },
+    "announce": false
+  },
+  {
+    "id": "robbed_them_well",
+    "name": "robbed them well",
+    "text": "We robbed people who sold us cheese. It was good cheese.",
+    "value": 2,
+    "hours": 168,
+    "decay": "linear",
+    "cap": 1,
+    "group": "wealth",
+    "trigger": {
+      "event": "PlaceSacked",
+      "target": "of a settlement: the greedy"
     },
     "announce": false
   },
@@ -2925,6 +3004,55 @@
     "trigger": {
       "event": "InspirationAnswered",
       "target": "no, the dwarf"
+    },
+    "announce": false
+  },
+  {
+    "id": "traveller_died",
+    "name": "traveller died",
+    "text": "The guest by our hearth is dead.",
+    "value": {
+      "formula": "−3"
+    },
+    "hours": 96,
+    "decay": "linear",
+    "cap": 1,
+    "group": "social",
+    "trigger": {
+      "event": "TravellerDied",
+      "target": "of a guest (everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "traveller_same_tale",
+    "name": "traveller same tale",
+    "text": "The tale of the goose again.",
+    "value": {
+      "formula": "−1"
+    },
+    "hours": 72,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "TravellerFlaw",
+      "target": "of the same tale (everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "traveller_tale",
+    "name": "traveller tale",
+    "text": "A tale from the road, and a true one.",
+    "value": 4,
+    "hours": 336,
+    "decay": "linear",
+    "cap": 1,
+    "group": "social",
+    "trigger": {
+      "event": "TravellerPaid",
+      "target": "with a tale (everyone)"
     },
     "announce": false
   },

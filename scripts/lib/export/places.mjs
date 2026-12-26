@@ -72,6 +72,7 @@ export function exportPlaceKinds() {
         spread: int(s[0].spread),
         perYear: fixed(s[0]['a year']),
         max: int(s[0].max),
+        near: optional(s[0].near, int),
         morale: optional(s[0].morale, int),
         emptyYears: optional(s[0].empty, int),
         backPercent: optional(s[0].back, int),
@@ -86,6 +87,9 @@ export function exportPlaceKinds() {
         tier: optional(h.tier, int),
         grain: optional(h.grain, range),
         people: optional(h.people, id),
+        role: optional(h.role, (cell) => plain(cell).split(' ')[0]),
+        gear: optional(h.role, (cell) => int(plain(cell).split(' ')[1])),
+        year: optional(h.year, int),
       })),
     };
   });
@@ -95,13 +99,15 @@ export function exportPlaceGrounds() {
   return asObjects(findTable(readTables(PATH), 'Grounds', 'spots')).map((row) => ({ id: id(row.id), spots: words(row.spots) }));
 }
 
-/** "volcano", "tier 2" or a biome. */
+/** "volcano", "tier 2", "beast roc", "people hillfolk" or a biome. */
 function whereCell(row) {
   if (isBlank(row.where)) return undefined;
   const s = plain(row.where);
   const tier = /^tier (\d)$/.exec(s);
   const beast = /^beast (\w+)$/.exec(s);
   if (beast !== null) return { beast: beast[1] };
+  const people = /^people (\w+)$/.exec(s);
+  if (people !== null) return { people: people[1] };
   return s === 'volcano' ? { volcano: true } : tier !== null ? { tier: Number(tier[1]) } : { biome: s };
 }
 

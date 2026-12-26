@@ -11,7 +11,7 @@ import type { Civ } from '@core/types';
 import { defaultFortressName } from '@systems/embark/party';
 import { beastSchedule, beastsOf } from '@systems/threats/beast-schedule';
 import { travelCosts, type RegionRecord, type RuinRecord, type WorldMap } from '@systems/worldgen';
-import { LAIR_TRAVEL_LEAST, PLACE_WAVE_BUILT, SORTIE_REACH } from './constants';
+import { FIRST_CAVE_GRAINS, FIRST_CAVE_TRAVEL, LAIR_TRAVEL_LEAST, PLACE_WAVE_BUILT, SORTIE_REACH } from './constants';
 import { placeKinds, placeNames, type LiesRow, type PlaceKindRow } from './tables';
 
 /** The kind the guarantee gives a hall that has none in reach. */
@@ -40,6 +40,8 @@ export interface Place {
 export interface PlaceInReach extends Place {
   /** Land travel cost from the hall. */
   readonly travel: number;
+  /** § The first cave: the one the hall is told of before any other place. */
+  readonly first?: true;
 }
 
 /** What a place is called in the state and the events: a region has at most one of a kind. */
@@ -217,8 +219,9 @@ function lairs(world: WorldMap, hall: number, near: readonly Near[], held: Reado
 
 /**
  * The places in reach of a hall, the nearest first and then by region id: the world's own, the
- * lairs of the beasts it may see at its gate, and where none of them is a beast cave, one more, in the nearest region that can
- * hold one and holds nothing the hall may find. Its own region holds none.
+ * lairs of the beasts it may see at its gate, and the first cave: the nearest within `FIRST_CAVE_TRAVEL`, or where there is
+ * none one more, in the nearest region of that way off that can hold one and holds nothing the hall may find. Where the
+ * land has no room for it so near, it is the nearest cave there is. Its own region holds none.
  */
 export function placesInReach(world: WorldMap, hall: number, registry: Registry, wave: number = PLACE_WAVE_BUILT): readonly PlaceInReach[] {
   const kinds = builtKinds(registry, wave);
@@ -235,10 +238,13 @@ export function placesInReach(world: WorldMap, hall: number, registry: Registry,
   }
   const regions = near.map(([id, travel]): Near => ({ region: world.regions[id] as RegionRecord, travel }));
   if (kinds.has(LAIR)) out.push(...lairs(world, hall, regions, new Set([...all.places.keys(), ...fixed.map((p) => p.region)]), registry));
-  if (!out.some((p) => p.kind === HOME_CAVE)) {
+  const [least, most] = FIRST_CAVE_TRAVEL;
+  const caves = out.filter((p) => p.kind === HOME_CAVE);
+  if (!caves.some((p) => p.travel <= most)) {
     const cave = placeKinds(registry).find((k) => k.id === HOME_CAVE) as PlaceKindRow;
     const free = regions.filter(({ region }) => bearsPlaces(world, region) && !all.places.has(region.id));
-    const spot = free.find(({ region }) => kindLies(cave, region)) ?? free[0];
+    const near = free.filter(({ travel }) => travel >= least && travel <= most);
+    const spot = near.find(({ region }) => kindLies(cave, region)) ?? near[0] ?? (caves.length > 0 ? undefined : free.find(({ region }) => kindLies(cave, region)) ?? free[0]);
     if (spot !== undefined) {
       const rng = new RngStream(hash(hash64(world.seed), 'worldgen.places.near', spot.region.id));
       const grain = rng.int(0, 999);
@@ -246,5 +252,11 @@ export function placesInReach(world: WorldMap, hall: number, registry: Registry,
       out.push({ kind: HOME_CAVE, region: spot.region.id, grain, name, travel: spot.travel });
     }
   }
-  return out.sort((a, b) => a.travel - b.travel || a.region - b.region);
+  out.sort((a, b) => a.travel - b.travel || a.region - b.region);
+  const first = out.findIndex((p) => p.kind === HOME_CAVE);
+  if (first >= 0) {
+    const cave = out[first] as PlaceInReach;
+    out[first] = { ...cave, grain: cave.grain % FIRST_CAVE_GRAINS, first: true };
+  }
+  return out;
 }

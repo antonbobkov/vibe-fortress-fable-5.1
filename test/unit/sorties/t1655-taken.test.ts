@@ -163,6 +163,6 @@ describe('the answer', () => {
     expect(day(80, 2)).toBeGreaterThanOrEqual(112);
     expect(day(80, 2)).toBeLessThanOrEqual(121);
     expect(day(80, 3)).toBeLessThan(121);
-    expect(answer({ outcome: 'won', standing: 0 }, 30)).toEqual({ until: 86 * TICKS_PER_DAY });
+    expect(answer({ outcome: 'won', standing: 0 }, 30)).toEqual({ taken: true });
   });
 });

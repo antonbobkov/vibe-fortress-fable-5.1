@@ -102,7 +102,7 @@ describe('T-1650 the takings', () => {
 });
 
 describe('T-1650 what the hall lacks', () => {
-  it('hears first of a place that holds what it has none of, and goes there for it', () => {
+  it('hears of a place that holds what it has none of before a nearer one, but for its first cave', () => {
     const h = raidHall({ minDays: 3 });
     const system = h.system();
     const map = h.world;
@@ -113,7 +113,10 @@ describe('T-1650 what the hall lacks', () => {
     const wanted = lacks.find((l) => all.some(({ key, goods }) => key !== h.place && goods.some((g) => goodAnswers(l, g, h.w.game.registry))) && !(h.reader().seenPlace(h.place)!.goods!).some((g) => goodAnswers(l, g, h.w.game.registry)))!;
     expect(wanted).toBeDefined();
     talk();
-    const told = h.reader().seen().find((p) => p.said !== undefined)!;
+    const first = system.inReach().find((p) => p.first === true)!;
+    expect(h.reader().seen().map((p) => p.key).sort()).toEqual([h.place, placeKey(first)].sort());
+    if (h.reader().seenPlace(placeKey(first))?.said !== wanted) talk();
+    const told = h.reader().seen().find((p) => p.said === wanted)!;
     expect(told).toMatchObject({ said: wanted, known: 'known' });
     expect(goodAnswers(wanted, told.goods![0]!, h.w.game.registry)).toBe(true);
     expect(h.lines[h.lines.length - 1]).toMatch(/^day [\d.]+: The Hillfolk traders tell of .+ in .+, a beast cave, \d+ days? to the /);

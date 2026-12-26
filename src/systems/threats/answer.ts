@@ -4,7 +4,7 @@
  */
 
 import { seasonOf } from '@core/calendar';
-import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
+import { DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
 import type { Tick } from '@core/types';
@@ -16,12 +16,24 @@ import type { OwedRaid } from './state';
 /** The passes are closed to a goblin raid that would arrive at `tick` (§ Schedule). */
 export const winterShuts = (peril: number, tick: Tick): boolean => peril <= 2 && seasonOf(tick) === 3;
 
+/** Of the ticks at which camps were taken, those within a year before `tick`. */
+export const takenOfLate = (taken: readonly Tick[], tick: Tick): Tick[] => taken.filter((t) => t > tick - TICKS_PER_YEAR && t <= tick);
+
+/**
+ * Until when no raid comes by the schedule, for a camp taken at `tick`, with those `taken` before it and the quiet that
+ * runs until `lull`: the first in a year buys the most, the next less, on top of what runs still. Null: they are used to it.
+ */
+export function quietUntil(taken: readonly Tick[], lull: Tick | undefined, tick: Tick): Tick | null {
+  const days = LULL_DAYS[takenOfLate(taken, tick).length];
+  return days === undefined ? null : Math.max(tick, lull ?? 0) + days * TICKS_PER_DAY;
+}
+
 /** What a sacking comes to: a raid owed for a camp struck and left standing, quiet for one taken, or nothing. */
-export function answerTo(event: GameEvent, tick: Tick, hall: { readonly peril: number; readonly most: number }, rng: RngStream): { readonly owed: OwedRaid } | { readonly until: Tick } | null {
+export function answerTo(event: GameEvent, tick: Tick, hall: { readonly peril: number; readonly most: number }, rng: RngStream): { readonly owed: OwedRaid } | { readonly taken: true } | null {
   const place = String(event['place']);
   const standing = Number(event['standing']);
   const loot = Number(event['loot']);
-  if (standing === 0) return { until: tick + LULL_DAYS * TICKS_PER_DAY };
+  if (standing === 0) return { taken: true };
   const slain = (event['slain'] as readonly { readonly n: number }[]).reduce((sum, s) => sum + s.n, 0);
   if (event['seen'] !== true || event['outcome'] === 'lost' || (loot === 0 && slain === 0)) return null;
   const size = Math.min(hall.most, Math.max(standing, REPRISAL_BASE + Math.floor(loot / REPRISAL_LOOT_DIVISOR)));

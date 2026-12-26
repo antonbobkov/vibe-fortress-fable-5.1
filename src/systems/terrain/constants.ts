@@ -338,3 +338,9 @@ export const GROVE_AGAIN_DAYS = 28;
 /** `03` § Discovery, the word at the brink: a cavern's own floor has this many open neighbours of eight, and something growing or wet within so many tiles. */
 export const BRINK_OPEN = 5;
 export const BRINK_WILD = 3;
+/** `03` § Discovery, hearsay: a vein of fewer tiles is not worth a mark. */
+export const HEARSAY_VEIN_TILES = 6;
+/** The same: the tiles past which more of a vein make a mark no better. */
+export const HEARSAY_VEIN_ENOUGH = 24;
+/** Tiles from the hearth at which a vein is worth half of one beside it. */
+export const HEARSAY_FAR = 24;

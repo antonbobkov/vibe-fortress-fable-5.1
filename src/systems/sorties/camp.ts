@@ -20,17 +20,16 @@ export interface CampState {
 
 /** The people of a camp as the party finds them: by day they sit by the fire, by night they sleep; two keep watch at all hours, and twice as many where they are wary. */
 export function campHolders(holders: readonly Holders[], way: PocketWay, registry: Registry, { peril, wary = false }: CampState): readonly PocketHolder[] {
-  const all = holders.flatMap(({ species, n }) => Array.from({ length: n }, () => species));
+  const all = holders.flatMap((h) => Array.from({ length: h.n }, () => h));
   let watch = Math.min(wary ? 2 * CAMP_WATCH : CAMP_WATCH, all.length >> 1);
   const creatures = registry.table<{ id: string; factionDefault: string }>('creatures');
-  return all.map((species): PocketHolder => {
-    const role = ROLES[species] ?? 'warriors';
+  return all.map(({ species, role = ROLES[species] ?? 'warriors', gear }): PocketHolder => {
     const captain = role === 'captain';
     const bandit = creatures.byId(species)?.factionDefault !== 'hostile:gloam';
     const onWatch = role === 'warriors' && watch > 0;
     if (onWatch) watch -= 1;
     return {
-      kind: 'raider', species, role, captain, gearTier: calculateGearTier(Math.max(1, peril), bandit ? 'bandits' : 'raid', captain),
+      kind: 'raider', species, role, captain, gearTier: gear ?? calculateGearTier(Math.max(1, peril), bandit ? 'bandits' : 'raid', captain),
       at: onWatch ? 'gap' : way === 'sneak' && !wary ? 'bed' : 'fire',
     };
   });
@@ -44,11 +43,11 @@ export function campCaptives(kind: string, goods: readonly PocketGood[], seed: s
   return [...strangers, ...kin];
 }
 
+/** All that the fight at a place of a people is made of. */
+export interface CampFightOf extends CampState { readonly kind: string; readonly holders: readonly Holders[]; readonly way: PocketWay; readonly goods: readonly PocketGood[]; readonly seed: string; readonly kin?: readonly PocketCaptive[] }
+
 /** What of a fight's record is a camp's own: spread it over the rest. */
-export function campFight(
-  camp: CampState & { readonly kind: string; readonly holders: readonly Holders[]; readonly way: PocketWay; readonly goods: readonly PocketGood[]; readonly seed: string; readonly kin?: readonly PocketCaptive[] },
-  registry: Registry,
-): Pick<PocketInput, 'ground' | 'holders' | 'captives'> & { readonly morale: number } {
+export function campFight(camp: CampFightOf, registry: Registry): Pick<PocketInput, 'ground' | 'holders' | 'captives'> & { readonly morale: number } {
   return {
     ground: { kind: 'camp', seed: camp.seed }, holders: campHolders(camp.holders, camp.way, registry, camp), morale: placeKind(registry, camp.kind).strength.morale ?? 100,
     captives: campCaptives(camp.kind, camp.goods, camp.seed, camp.kin),

@@ -1,6 +1,8 @@
 # T-1689 — Bandits are too weak for a ransom ever to be asked
 
-**Source:** [play-test 46](../../reports/audits/2026-12-25-playtest-46.md), finding 6 · **Severity:** to decide · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 46](../../../reports/audits/2026-12-25-playtest-46.md), finding 6 · **Severity:** to decide · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -24,4 +26,4 @@ Measure the caves again in the same run: the table in 27 § Balance is from befo
 
 ## Done when
 
-The table in [27](../02-systems/27-sorties.md) has the new odds for bandits and caves, and a green squad's try shows some red.
+The table in [27](../../02-systems/27-sorties.md) has the new odds for bandits and caves, and a green squad's try shows some red.

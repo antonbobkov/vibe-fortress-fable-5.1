@@ -12,6 +12,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import { arrivalTame } from '@systems/embark';
 import type { ItemFilter } from '@systems/items/search';
 import type { ItemsReader } from '@systems/items/reader';
+import { weightUnits } from '@systems/items/value';
 import { revived } from './away';
 import type { HeldGood } from './holds';
 
@@ -89,3 +90,12 @@ export function layNew(ctx: TickContext, rows: readonly CrossingRow[], firstSlot
     if (id !== 0) ctx.world.services.items?.cameBack?.(id, now);
   }
 }
+
+/** A beast in its cage on somebody's back, as the fight counts it (`app/pocket-party.ts`). */
+const CAGE_LOAD = 3;
+
+const weightOf = (registry: Registry, type: string): number => weightUnits(registry.table<{ id: string; weight: string }>('items').byId(type)?.weight ?? 'light');
+
+/** What the goods they brought weigh. */
+export const takingsWeight = (registry: Registry, takings: readonly PocketTaking[]): number =>
+  takings.reduce((sum, t) => sum + (t.what === 'animal' ? CAGE_LOAD : weightOf(registry, t.good)) * t.count, 0);

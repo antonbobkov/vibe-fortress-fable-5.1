@@ -20,26 +20,29 @@ import { C } from '@core/components';
 import type { RngStream } from '@core/rng';
 import type { Civ, Edge, EntityId, Tick } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark/spec';
+import type { ArtifactRecord } from '@systems/items/artifact-list';
 import type { ItemsReader } from '@systems/items/reader';
 import { sizeBandOf } from '@systems/threats/reader';
 import { wayTo, type WorldMap } from '@systems/worldgen';
-import { EMPTY_FOR_GOOD, PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, PLACE_WAVE_BUILT, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, TALES_KEPT, TALES_PINNED_MOST } from './constants';
+import { EMPTY_FOR_GOOD, NEAR_TRAVEL, PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, PLACE_WAVE_BUILT, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, TALES_KEPT, TALES_PINNED_MOST } from './constants';
 import { GrudgeBook, type GrudgeNews } from './grudge';
-import { caveBeast, placeHolders, placeStrength, type Holders } from './holders';
+import { caveBeast, placeHolders, placeStrength, withoutFallen, type Holders } from './holders';
 import { Captivity, lostAt } from './held';
 import { drawHolds, goodWorth, type HeldGood } from './holds';
+import { artifactAway, onCaptain, withOurs } from './hold';
 import { goodAnswers, hallLacks } from './lacks';
 import { RESTLESS } from './fight';
 import { HOME_CAVE, LAIR, OLD_HALL, placeKey, placesInReach, settledBy, type PlaceInReach } from './places';
 import type { AwayView, SortieOrder, SortieView } from './order';
 import type { SortiePort } from './port';
 import type { PlaceView, SortiesReader } from './reader';
-import { packed, unpacked } from './record';
+import { endOfFilm, packed, unpacked } from './record';
 import { Road } from './road';
 import { checkOrder, choices, orderOf, tripDays, type SortieHall } from './rules';
 import { KNOWINGS, type HeardPlace, type Knowing, type PlaceSource, type Sortie, type SortiesStateV1 } from './state';
 import { placeKind } from './tables';
 import { oldStory, type OldStory } from './old-story';
+import { peopleOf, SETTLEMENT } from './steading';
 import { writeEmptyTale, writeTale, type TaleFacts } from './tale';
 
 export * from './constants';
@@ -49,12 +52,13 @@ export type { LostThing } from './grudge-things';
 export { lostKey, type GrudgeEnd, type GrudgeLine, type GrudgeNews, type GrudgeView, type LostDwarf } from './grudge';
 export { goodAnswers } from './lacks';
 export { cagesFor, comesOnARope } from './loot';
+export { SETTLEMENT } from './steading';
 export { drawHolds, goodWorth, type HeldGood, type SortOfGood } from './holds';
 export { builtKinds, drawnPlaces, placeKey, placesInReach, settledBy, type Place, type PlaceInReach } from './places';
 export * from './order';
 export type { Departure, Fight, SortiePort } from './port';
 export type { PlaceView, SortiesReader } from './reader';
-export { packed, unpacked, type PackedInput } from './record';
+export { endOfFilm, packed, unpacked, type PackedInput } from './record';
 export { carries, drinksFor, mealsFor, tripDays } from './rules';
 export type { CancelWhy, HeardPlace, HeldDwarf, Knowing, PlaceSource, Sortie, SortiesStateV1 } from './state';
 export { heaped, oursWords, takingWords, writeTale, type TaleFacts, type TaleLine } from './tale';
@@ -140,6 +144,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       captivity: this.captivity,
       place: (key) => this.heard.get(key) as HeardPlace,
       holders: (place, tick) => this.holdersOf(place, tick),
+      people: (place) => peopleOf(place, this.map),
       way: (place) => wayTo(this.map?.size ?? 1, this.hall, place.region),
       seaEdges: this.seaEdges,
       get port() { return own().port; },
@@ -229,8 +234,20 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     this.book.gone(event['partyId'] as EntityId, ctx);
   }
 
+  /** § Strength: the people of a hold are back when its years are over, and have brought things of their own. */
+  private comeBack(ctx: TickContext): void {
+    if (this.map === null) return;
+    // In the order they were heard of, which is the map's own.
+    for (const place of Array.from(this.heard.values())) {
+      if (place.taken === undefined || place.emptyUntil === undefined || place.emptyUntil > ctx.tick) continue;
+      delete place.emptyUntil;
+      place.goods = [...place.goods, ...drawHolds(this.map, place, this.registry, place.taken)];
+    }
+  }
+
   /** § What the hall knows, the player's own: the Legends say where a hall of an earlier game lies, one a day. */
   private remember(ctx: TickContext): void {
+    this.comeBack(ctx);
     const own = this.inReach().find((p) => p.ended !== undefined && !this.heard.has(placeKey(p)));
     if (own !== undefined) this.learn(own, 'known', 'ruin', ctx);
   }
@@ -264,6 +281,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       peril: this.peril,
       place: (key) => this.heard.get(key),
       mountainous: (region) => ['mountain', 'alpine'].includes(regions?.[region]?.biome ?? ''),
+      people: (place) => peopleOf(place, this.map),
+      standing: (civ) => ctx.world.fortress.reputation[civ] ?? 0,
       out: () => this.live()?.order.place,
     };
   }
@@ -327,10 +346,11 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     s.tale = input === undefined || result === undefined ? writeEmptyTale(facts, ctx.registry) : writeTale(input, result, facts, ctx.registry);
     if (input !== undefined && result !== undefined) {
       s.fought = input.startTick;
-      s.fight = { record: packed(input), digest: result.digest };
+      s.fight = { record: packed(input), digest: result.digest, ...(s.film === undefined ? {} : { film: { film: s.film, end: endOfFilm(result) } }) };
     }
     delete s.input;
     delete s.result;
+    delete s.film;
     for (const old of this.sorties.filter((other) => other.fight !== undefined && other.pinned !== true).slice(0, -TALES_KEPT)) delete old.fight;
   }
 
@@ -375,7 +395,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     if ((ctx.world.fortress.reputation[civ] ?? 0) < PLACE_TALK_MIN_STANDING) return;
     const other = (place: Pick<HeardPlace, 'kind' | 'region'>): boolean => {
       const region = this.map?.regions[place.region];
-      return place.kind !== 'settlement' || region === undefined || settledBy(region) !== civ;
+      return place.kind !== SETTLEMENT || region === undefined || settledBy(region) !== civ;
     };
     const fresh = this.inReach().filter((p) => !this.heard.has(placeKey(p)) && other(p));
     const rumours = this.nearest().filter((p) => p.known === 'rumoured' && other(p));
@@ -383,6 +403,13 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     // Of a great beast's lair they talk last, when they have nothing else to say.
     fresh.sort((a, b) => Number(a.kind === LAIR) - Number(b.kind === LAIR));
     const news = [...fresh, ...rumours].sort((a, b) => a.travel - b.travel).map((place) => ({ place, goods: lying(place) }));
+    // § The first cave: the first raid a hall can make, before anything farther off, whatever lies there.
+    const first = fresh.find((p) => p.first === true);
+    if (first !== undefined) {
+      const said = this.lacks().find((lack) => lying(first).some((g) => goodAnswers(lack, g, this.registry)));
+      this.learn(first, 'known', 'traders', ctx, civ, said);
+      return;
+    }
     for (const lack of this.lacks()) {
       if (this.answered(lack)) continue;
       const has = news.find(({ goods }) => goods.some((g) => goodAnswers(lack, g, this.registry)));
@@ -463,7 +490,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
 
   /** § Strength: it grows by the calendar's years. */
   private strengthOf(place: HeardPlace, tick: Tick): number {
-    return placeStrength(placeKind(this.registry, place.kind).strength, place.grain, yearOf(tick));
+    const { strength } = placeKind(this.registry, place.kind);
+    return placeStrength(strength, place.grain, yearOf(tick), place.taken) - (place.travel <= NEAR_TRAVEL ? (strength.near ?? 0) : 0);
   }
 
   /** § The lair: the beast of it is at the hall, and so nobody is at home. */
@@ -477,7 +505,15 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
 
   private holdersOf(place: HeardPlace, tick: Tick): readonly Holders[] {
     if ((place.emptyUntil ?? 0) > tick || this.isHere(place)) return [];
-    return placeHolders(place, this.strengthOf(place, tick), this.map?.regions[place.region], this.registry);
+    return withoutFallen(placeHolders(place, this.strengthOf(place, tick), this.map?.regions[place.region], this.registry, yearOf(tick)), place.fallen, tick);
+  }
+
+  /** How many fewer hold a place now than when our last raid came there, as far as the hall knows. */
+  private fewer(place: HeardPlace, tick: Tick): number {
+    const last = Math.max(0, ...(place.fallen ?? []).map((f) => f.from));
+    if (last === 0 || (place.scouted ?? 0) < last) return 0;
+    const count = (at: Tick): number => this.holdersOf(place, at).reduce((sum, h) => sum + h.n, 0);
+    return Math.max(0, count(last - 1) - count(tick));
   }
 
   /** § The reckoning, what it knows. The true grain is among the grains that fit, so there is always a guess. */
@@ -504,20 +540,24 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const told = place.known !== 'rumoured';
     const holders = told ? this.holdersOf(place, fresh ? (place.scouted as Tick) : tick) : [];
     const holder = holderWords(holders);
+    const fewer = this.fewer(place, tick);
     const story = this.storyOf(place);
-    const ours = this.lostAt(placeKey(place)).map(({ thing: { item: _item, corpse: _corpse, ...thing } }) => thing);
+    const people = told ? peopleOf(place, this.map) : undefined;
     const worth = (g: HeldGood): number => (place.said !== undefined && goodAnswers(place.said, g, registry) ? Infinity : goodWorth(g, registry) * g.count);
     // With nobody there, nobody has anything on him, and there are no beasts to cut up. A wand is told of where a hexer has been seen.
     const until = place.emptyUntil ?? 0;
     const empty = until > tick;
     const hexer = place.known === 'scouted' && this.holdersOf(place, place.scouted ?? tick).some((h) => h.species === HEXER);
     const goods = place.goods.filter((g) => !(empty && (WORN.includes(g.on) || g.what === 'products' || g.what === 'trophy')) && (g.what !== 'wand' || hexer)).sort((a, b) => (worth(a) === worth(b) ? 0 : worth(b) - worth(a)));
+    const carried = place.known === 'scouted' && holders.length > 0 && goods.some(onCaptain) ? artifactAway(this.artifacts()) : undefined;
+    // What a captain has on him does not lie there with the rest.
+    const ours = this.lostAt(placeKey(place)).filter(({ thing }) => carried === undefined || thing.kind !== 'artifact' || thing.name !== carried.design.name).map(({ thing: { item: _item, corpse: _corpse, ...thing } }) => thing);
     return {
       key: placeKey(place),
       kind: place.kind,
       known: place.known,
       glyph: kind.glyph,
-      fg: kind.fg,
+      fg: people === undefined ? kind.fg : `trader_${people}`,
       region: place.region,
       days: place.travel * SORTIE_DAYS_PER_COST,
       way: wayTo(this.map?.size ?? 1, this.hall, place.region),
@@ -525,7 +565,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       from: place.from,
       ...(place.civ === undefined ? {} : { civ: place.civ }),
       ...(place.said === undefined ? {} : { said: place.said }),
-      ...(told ? { name: place.name, goods: place.known === 'scouted' ? goods : goods.slice(0, PLACE_KNOWN_GOODS) } : {}),
+      ...(told ? { name: place.name, goods: carried !== undefined ? withOurs(goods, this.artifacts()) : place.known === 'scouted' ? goods : goods.slice(0, PLACE_KNOWN_GOODS) } : {}),
+      ...(people === undefined ? {} : { people }),
       ...(holder === undefined ? {} : { holder }),
       ...(told && story !== undefined ? { story: [story.lived, ...(story.fell === undefined ? [] : [story.fell])] } : {}),
       ...(fresh ? { holders } : {}),
@@ -533,8 +574,10 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       ...(this.isHere(place) ? { here: true as const } : {}),
       ...(!told || !empty ? {} : { empty: backIn(until, tick) }),
       ...(place.wary === true && holders.length > 0 ? { wary: true as const } : {}),
+      ...(fewer === 0 || holders.length === 0 ? {} : { fewer }),
       ...(days === undefined ? {} : { scoutedDays: days }),
       ...(ours.length === 0 ? {} : { ours }),
+      ...(carried === undefined ? {} : { carries: carried.design.name }),
       ...(this.book.owes(placeKey(place)) ? { owes: true as const } : {}),
     };
   }
@@ -569,7 +612,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       sent: () => this.sorties.map((s) => this.sortieView(s)),
       taleFight: (id) => {
         const fight = this.sorties.find((s) => s.id === id)?.fight;
-        return fight === undefined ? undefined : { input: unpacked(fight.record), digest: fight.digest };
+        return fight === undefined ? undefined : { input: unpacked(fight.record), digest: fight.digest, ...(fight.film === undefined ? {} : { film: fight.film }) };
       },
       awayAt: (id) => this.awayAt(id),
       held: () => this.captivity.list().map((h) => ({ ...h })),
@@ -588,10 +631,14 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     return this.book.lostAt(key).filter(({ thing }) => thing.kind !== 'artifact' || this.isAway(thing.name ?? ''));
   }
 
+  private artifacts(): readonly ArtifactRecord[] {
+    const readers = this.ctxRef?.readers;
+    return readers?.has('13') === true ? readers.of<ItemsReader>('13').artifacts() : [];
+  }
+
   /** 13 has the artifact written down as away: no captain carries it on the map. */
   private isAway(artifact: string): boolean {
-    const readers = this.ctxRef?.readers;
-    return readers?.has('13') === true && readers.of<ItemsReader>('13').artifacts().some((r) => r.name === artifact && r.away !== undefined);
+    return this.artifacts().some((r) => r.name === artifact && r.away !== undefined);
   }
 
   private awayAt(id: EntityId): AwayView | undefined {

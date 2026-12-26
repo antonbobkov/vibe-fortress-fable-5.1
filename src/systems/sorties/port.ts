@@ -4,7 +4,8 @@
  * alone) finds every place empty.
  */
 
-import type { PocketInput, PocketResult } from '@core/pocket';
+import type { Film } from '@core/film';
+import type { PocketInput, PocketMeans, PocketResult } from '@core/pocket';
 import type { EntityId, Tick } from '@core/types';
 import type { SortieOrder } from './order';
 
@@ -16,6 +17,8 @@ export interface Departure {
   readonly members: readonly EntityId[];
   /** Which visit of the hall's to the place this is, from 1. */
   readonly visit: number;
+  /** What they took along for the wall of a hold. */
+  readonly means?: PocketMeans;
   /** The hall's clock when they come to the place. */
   readonly startTick: Tick;
 }
@@ -26,6 +29,8 @@ export interface Fight {
   runTo(tick: number): boolean;
   /** The whole of it, and its end. */
   seal(): PocketResult;
+  /** What there was to see of it, once it is over (§ The tale, *The film*). Absent: nobody filmed it. */
+  filmed?(): Film;
 }
 
 export interface SortiePort {
