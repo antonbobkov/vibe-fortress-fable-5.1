@@ -346,4 +346,4 @@ export const HEARSAY_VEIN_ENOUGH = 24;
 export const HEARSAY_FAR = 24;
 
 /** `03` § Discovery: tiles of its band from which a further hall of a cavern has a line of its own. */
-export const CAVERN_HALL_TILES = 40;
+export const CAVERN_HALL_TILES = 160;

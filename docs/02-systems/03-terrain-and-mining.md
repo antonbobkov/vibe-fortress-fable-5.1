@@ -394,7 +394,7 @@ Job producer `terrain` (designation jobs); overlay `designations`; inspector sec
 | `MISFIRE_SKILL_CAP` | 10 | The skill from which a charge misfires least |
 | `MISFIRE_EARLIEST_PERMILLE` / `MISFIRE_LATEST_PERMILLE` | 200 / 800 | The points of the packing between which a misfire comes |
 | `MISFIRE_SLAB_PERMILLE` | 500 | From this point of the packing a misfire clears a 3×3×1 slab; before it, the face tile |
-| `CAVERN_HALL_TILES` | 40 | Tiles of its band from which a further hall of a cavern has a line of its own (§ Discovery); a smaller nook is seen without one (*unmeasured*) |
+| `CAVERN_HALL_TILES` | 160 | Tiles of its band (about 40 of floor) from which a further hall of a cavern has a line of its own (§ Discovery); a smaller nook is seen without one (*unmeasured*) |
 | `POWDER_IGNITE_C` | 100 | Powder, a keg or a charge on a tile this hot goes off: a tile beside a magma pool (about 130 °C) does, one two tiles from it (about 70 °C) does not; measured in the arena |
 | `POWDER_FIRE_RADIUS` | 2 | Powder a fire reaches this near, through air, goes off, and the stockpile panel warns |
 | `POWDER_WET_CARRY_LEVEL` | 4 | Carried powder is wet in water this deep, past a wade (`FLUID_WADE_LEVEL` 3) |
