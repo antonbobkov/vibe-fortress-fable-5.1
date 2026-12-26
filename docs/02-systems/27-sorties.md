@@ -270,6 +270,8 @@ While the player makes up an order, the fight it would come to is fought beforeh
 - **Asked twice.** When one trial in `ODDS_ASKED_ONE_IN` or more was lost, the odds are asked once more before the party goes.
 - **What it never says.** Who falls, where a thing lies, or anything of a place the hall has not been told.
 
+**Is it honest?** Measured with real fights on the seeds of real raids beside the trials of the screen (`test/perf/t1652_honesty.test.ts`, `test/perf/t1654_worth_honesty.test.ts`). Over 100 orders on every kind of place, the share won after 48 trials is always within two in twelve of the truth, a loss shown one time in five is one in five, and "a chance under one in so many" holds on 99.6% of screens. The worth shown is within a quarter of what the middle raid brings for 43 orders of 48; where it is off it says too little, as among the mounds. One raid in eleven brings less than half of it, most of them because they turned back.
+
 It is the screen's alone: in no save and no command, and it draws on no stream of the hall. An order must stand still for `TRIAL_PAUSE_MS` before its trials start; another order drops them, and one looked at before is as it was left until the screen closes. The trials run on threads of their own ([architecture](../01-architecture/architecture-overview.md) § Extension points).
 
 ### The fight
@@ -409,7 +411,7 @@ Four or more in steel, and twelve trained in iron, lose 0.1 or less at any stren
 
 The order to turn back, for green dwarves in leather against crawlers (24 fights a cell; won of twelve, and dead or left):
 
-|  | at the first | a third | half | never |
+| | at the first | a third | half | never |
 |---|---|---|---|---|
 | 4 at strength 7 | 0 · 0.8 | 0 · 1.8 | 0 · 1.8 | 2 · 3.7 |
 | 7 at strength 7 | 0 · 0.8 | 6 · 2.4 | 8 · 2.5 | 10 · 3.0 |
@@ -419,7 +421,7 @@ Five trained in iron who storm a cave bring home 250 ☼ in the middle of 17 cav
 
 **The first cave, measured.** It is of strength 3 or 4 in the first years. Five green in leather with a medic, turning back at two down, 160 fights a cell and 40 on crawlers; won of twelve, and dead or left:
 
-|  | 3 | 4 | 5 | 6 | 7 | 9 |
+| | 3 | 4 | 5 | 6 | 7 | 9 |
 |---|---|---|---|---|---|---|
 | a storm, all four kinds | 12 · 0.5 | 11 · 0.7 | 9 · 1.2 | 5 · 1.3 | 3 · 1.4 | 1 · 1.6 |
 | a storm on crawlers | 11 · 0.7 | 9 · 1.1 | 6 · 1.4 | 3 · 1.6 | 0 · 1.7 | 0 · 1.8 |
@@ -503,7 +505,7 @@ Seven or more in iron are nearly always found out. Green dwarves win oftener by 
 
 The order to turn back, for green dwarves who storm goblins; won of twelve, and dead or taken:
 
-|  | at the first | a third | half | never |
+| | at the first | a third | half | never |
 |---|---|---|---|---|
 | 7 in leather at 8 | 2 · 0.5 | 6 · 1.6 | 8 · 2.1 | 12 · 1.8 |
 | 7 in leather at 13 | 0 · 0.4 | 0 · 2.0 | 1 · 3.3 | 2 · 5.9 |
@@ -512,7 +514,7 @@ The order to turn back, for green dwarves who storm goblins; won of twelve, and 
 
 Why that sneak does better is measured too: seven green in iron against thirteen goblins, 96 fights a cell.
 
-|  | won of twelve | turned back | lost | dead | taken |
+| | won of twelve | turned back | lost | dead | taken |
 |---|---|---|---|---|---|
 | storm, turn back at a third | 2 | 10 | 0 | 1.0 | 1.1 |
 | storm, never | 7 | – | 5 | 2.1 | 2.0 |
@@ -527,56 +529,56 @@ The region's peril is the goblins' metal, and weighs as much as their number: at
 
 **What a camp brings, measured.** ☼ of goods brought home by seven trained in iron who storm, 48 fights a cell at peril 2, the camp's stolen goods worth 350 ☼ in each (they are worth 200 to 500):
 
-|  | 6 | 8 | 10 | 13 |
+| | 6 | 8 | 10 | 13 |
 |---|---|---|---|---|
 | goblins, with a medic, a handler and two mules | 490 | 530 | 550 | 500 |
 | goblins, nobody along | 450 | 450 | 410 | 360 |
-| bandits, with a medic, a handler and two mules | 300 | 300 | 300 |  |
-| bandits, nobody along | 220 | 230 | 220 |  |
+| bandits, with a medic, a handler and two mules | 300 | 300 | 300 | |
+| bandits, nobody along | 220 | 230 | 220 | |
 
 A goblin captain who falls instead of running, in one fight of five, adds some 120 ☼ of kit. Four trained in leather who go in by stealth bring some 150 ☼ from either. Whoever is in the cage, and what lies there of the hall's own, comes on top.
 
 **The odds at an old hall, a barrow field and a lair, measured.** 12 fights a cell (24 for blind stalkers and for 4 or 5 mounds), otherwise as above, nobody along. In each cell of a storm: won of twelve, dead, ☼ brought home. A sneak has the unseen in a hundred before that; at a lair it has them in place of the won.
 
-| old hall, stormed; barrow field, stormed | 3 or 6 blind stalkers | 8 dead | 12 dead | 3 mounds | 4 or 5 mounds | 6 mounds |
-|---|---|---|---|---|---|---|
-| 4 green, leather | 10 · 0.9 · 170 | 1 · 1.6 · 10 | 0 · 2.2 · 0 | 6 · 1.3 · 140 | 7 · 1.1 · 250 | 7 · 1.2 · 190 |
-| 4 green, iron | 12 · 0.0 · 310 | 12 · 0.1 · 380 | 12 · 0.0 · 500 | 12 · 0.0 · 420 | 12 · 0.2 · 410 | 12 · 0.2 · 430 |
-| 4 green, steel | 12 · 0.1 · 310 | 12 · 0.1 · 380 | 12 · 0.0 · 500 | 12 · 0.1 · 420 | 12 · 0.0 · 530 | 12 · 0.1 · 520 |
-| 4 trained, leather | 12 · 0.3 · 280 | 10 · 0.8 · 200 | 2 · 1.2 · 40 | 12 · 0.0 · 420 | 11 · 0.2 · 460 | 11 · 0.4 · 430 |
-| 4 trained, iron | 12 · 0.1 · 310 | 12 · 0.1 · 380 | 12 · 0.0 · 500 | 12 · 0.0 · 420 | 12 · 0.0 · 530 | 12 · 0.0 · 570 |
-| 4 trained, steel | 12 · 0.1 · 310 | 12 · 0.1 · 380 | 12 · 0.0 · 500 | 12 · 0.0 · 420 | 12 · 0.0 · 590 | 12 · 0.0 · 650 |
-| 7 green, leather | 12 · 0.6 · 320 | 10 · 1.4 · 230 | 2 · 2.2 · 20 | 9 · 1.8 · 300 | 8 · 1.7 · 280 | 7 · 1.6 · 260 |
-| 7 green, iron | 12 · 0.2 · 340 | 12 · 0.2 · 410 | 12 · 0.1 · 590 | 12 · 0.3 · 400 | 12 · 0.5 · 390 | 12 · 0.4 · 410 |
-| 7 green, steel | 12 · 0.1 · 340 | 12 · 0.2 · 410 | 12 · 0.1 · 590 | 12 · 0.2 · 420 | 12 · 0.1 · 510 | 12 · 0.2 · 510 |
-| 7 trained, leather | 12 · 0.1 · 340 | 12 · 0.3 · 410 | 12 · 1.0 · 410 | 11 · 0.3 · 380 | 12 · 0.6 · 470 | 12 · 0.6 · 430 |
-| 7 trained, iron | 12 · 0.1 · 340 | 12 · 0.0 · 430 | 12 · 0.1 · 590 | 12 · 0.2 · 400 | 12 · 0.0 · 530 | 12 · 0.1 · 510 |
-| 7 trained, steel | 12 · 0.2 · 340 | 12 · 0.0 · 430 | 12 · 0.1 · 590 | 12 · 0.0 · 420 | 12 · 0.0 · 590 | 12 · 0.0 · 630 |
-| 12 green, leather | 12 · 0.2 · 340 | 12 · 1.1 · 430 | 12 · 2.2 · 470 | 9 · 1.4 · 320 | 12 · 1.4 · 430 | 12 · 1.4 · 380 |
-| 12 green, iron | 12 · 0.1 · 340 | 12 · 0.0 · 430 | 12 · 0.0 · 610 | 12 · 0.1 · 420 | 12 · 0.3 · 390 | 12 · 0.2 · 430 |
-| 12 green, steel | 12 · 0.1 · 340 | 12 · 0.0 · 430 | 12 · 0.1 · 610 | 12 · 0.0 · 420 | 12 · 0.0 · 510 | 12 · 0.0 · 510 |
-| 12 trained, leather | 12 · 0.1 · 340 | 12 · 0.1 · 430 | 12 · 0.4 · 600 | 12 · 0.2 · 420 | 12 · 0.3 · 560 | 12 · 0.0 · 520 |
-| 12 trained, iron | 12 · 0.1 · 340 | 12 · 0.0 · 430 | 12 · 0.0 · 610 | 12 · 0.0 · 420 | 12 · 0.0 · 550 | 12 · 0.0 · 540 |
-| 12 trained, steel | 12 · 0.1 · 340 | 12 · 0.0 · 430 | 12 · 0.0 · 610 | 12 · 0.0 · 420 | 12 · 0.0 · 610 | 12 · 0.0 · 670 |
+| old hall, stormed; barrow field, stormed | 3 blind stalkers | 6 blind stalkers | 8 dead | 12 dead | 3 mounds | 4 or 5 mounds | 6 mounds |
+|---|---|---|---|---|---|---|---|
+| 4 green, leather | 10 · 0.9 · 170 | 0 · 1.5 · 0 | 1 · 1.6 · 10 | 0 · 2.2 · 0 | 6 · 1.3 · 140 | 7 · 1.1 · 250 | 7 · 1.2 · 190 |
+| 4 green, iron | 12 · 0.0 · 310 | 10 · 0.7 · 320 | 12 · 0.1 · 380 | 12 · 0.0 · 500 | 12 · 0.0 · 420 | 12 · 0.2 · 410 | 12 · 0.2 · 430 |
+| 4 green, steel | 12 · 0.1 · 310 | 12 · 0.1 · 510 | 12 · 0.1 · 380 | 12 · 0.0 · 500 | 12 · 0.1 · 420 | 12 · 0.0 · 530 | 12 · 0.1 · 520 |
+| 4 trained, leather | 12 · 0.3 · 280 | 4 · 1.1 · 70 | 10 · 0.8 · 200 | 2 · 1.2 · 40 | 12 · 0.0 · 420 | 11 · 0.2 · 460 | 11 · 0.4 · 430 |
+| 4 trained, iron | 12 · 0.1 · 310 | 12 · 0.1 · 500 | 12 · 0.1 · 380 | 12 · 0.0 · 500 | 12 · 0.0 · 420 | 12 · 0.0 · 530 | 12 · 0.0 · 570 |
+| 4 trained, steel | 12 · 0.1 · 310 | 12 · 0.1 · 510 | 12 · 0.1 · 380 | 12 · 0.0 · 500 | 12 · 0.0 · 420 | 12 · 0.0 · 590 | 12 · 0.0 · 650 |
+| 7 green, leather | 12 · 0.6 · 320 | 4 · 2.2 · 110 | 10 · 1.4 · 230 | 2 · 2.2 · 20 | 9 · 1.8 · 300 | 8 · 1.7 · 280 | 7 · 1.6 · 260 |
+| 7 green, iron | 12 · 0.2 · 340 | 12 · 0.5 · 530 | 12 · 0.2 · 410 | 12 · 0.1 · 590 | 12 · 0.3 · 400 | 12 · 0.5 · 390 | 12 · 0.4 · 410 |
+| 7 green, steel | 12 · 0.1 · 340 | 12 · 0.2 · 560 | 12 · 0.2 · 410 | 12 · 0.1 · 590 | 12 · 0.2 · 420 | 12 · 0.1 · 510 | 12 · 0.2 · 510 |
+| 7 trained, leather | 12 · 0.1 · 340 | 12 · 0.9 · 480 | 12 · 0.3 · 410 | 12 · 1.0 · 410 | 11 · 0.3 · 380 | 12 · 0.6 · 470 | 12 · 0.6 · 430 |
+| 7 trained, iron | 12 · 0.1 · 340 | 12 · 0.2 · 560 | 12 · 0.0 · 430 | 12 · 0.1 · 590 | 12 · 0.2 · 400 | 12 · 0.0 · 530 | 12 · 0.1 · 510 |
+| 7 trained, steel | 12 · 0.2 · 340 | 12 · 0.1 · 560 | 12 · 0.0 · 430 | 12 · 0.1 · 590 | 12 · 0.0 · 420 | 12 · 0.0 · 590 | 12 · 0.0 · 630 |
+| 12 green, leather | 12 · 0.2 · 340 | 12 · 1.6 · 530 | 12 · 1.1 · 430 | 12 · 2.2 · 470 | 9 · 1.4 · 320 | 12 · 1.4 · 430 | 12 · 1.4 · 380 |
+| 12 green, iron | 12 · 0.1 · 340 | 12 · 0.1 · 570 | 12 · 0.0 · 430 | 12 · 0.0 · 610 | 12 · 0.1 · 420 | 12 · 0.3 · 390 | 12 · 0.2 · 430 |
+| 12 green, steel | 12 · 0.1 · 340 | 12 · 0.1 · 570 | 12 · 0.0 · 430 | 12 · 0.1 · 610 | 12 · 0.0 · 420 | 12 · 0.0 · 510 | 12 · 0.0 · 510 |
+| 12 trained, leather | 12 · 0.1 · 340 | 12 · 0.4 · 570 | 12 · 0.1 · 430 | 12 · 0.4 · 600 | 12 · 0.2 · 420 | 12 · 0.3 · 560 | 12 · 0.0 · 520 |
+| 12 trained, iron | 12 · 0.1 · 340 | 12 · 0.1 · 570 | 12 · 0.0 · 430 | 12 · 0.0 · 610 | 12 · 0.0 · 420 | 12 · 0.0 · 550 | 12 · 0.0 · 540 |
+| 12 trained, steel | 12 · 0.1 · 340 | 12 · 0.1 · 570 | 12 · 0.0 · 430 | 12 · 0.0 · 610 | 12 · 0.0 · 420 | 12 · 0.0 · 610 | 12 · 0.0 · 670 |
 
-| the same, by stealth | 3 or 6 blind stalkers | 8 dead | 12 dead | 3 mounds | 4 or 5 mounds | 6 mounds |
-|---|---|---|---|---|---|---|
-| 4 green, leather | 25 · 10 · 0.8 · 180 | 0 · 10 · 0.9 · 160 | 0 · 9 · 1.0 · 160 | 100 · 12 · 0.0 · 280 | 96 · 12 · 0.0 · 270 | 92 · 11 · 0.0 · 280 |
-| 4 green, iron | 0 · 12 · 0.1 · 310 | 0 · 12 · 0.1 · 380 | 0 · 12 · 0.0 · 490 | 83 · 10 · 0.0 · 250 | 71 · 8 · 0.0 · 250 | 50 · 6 · 0.0 · 210 |
-| 4 trained, leather | 21 · 12 · 0.1 · 280 | 0 · 12 · 0.1 · 360 | 0 · 12 · 0.1 · 460 | 100 · 12 · 0.0 · 280 | 92 · 11 · 0.0 · 260 | 100 · 12 · 0.0 · 280 |
-| 4 trained, iron | 0 · 12 · 0.0 · 320 | 0 · 12 · 0.1 · 380 | 0 · 12 · 0.0 · 500 | 92 · 11 · 0.0 · 260 | 71 · 8 · 0.0 · 250 | 58 · 7 · 0.0 · 210 |
-| 7 green, leather | 33 · 12 · 0.3 · 310 | 0 · 12 · 1.1 · 340 | 0 · 11 · 1.1 · 430 | 100 · 12 · 0.0 · 420 | 83 · 10 · 0.0 · 470 | 83 · 10 · 0.0 · 500 |
-| 7 green, iron | 4 · 12 · 0.1 · 330 | 0 · 12 · 0.2 · 420 | 0 · 12 · 0.0 · 580 | 75 · 9 · 0.0 · 330 | 58 · 7 · 0.0 · 370 | 25 · 3 · 0.0 · 330 |
-| 7 trained, leather | 33 · 12 · 0.1 · 320 | 0 · 12 · 0.1 · 420 | 0 · 12 · 0.4 · 520 | 100 · 12 · 0.0 · 420 | 92 · 11 · 0.0 · 480 | 100 · 12 · 0.0 · 500 |
-| 7 trained, iron | 0 · 12 · 0.1 · 340 | 0 · 12 · 0.0 · 420 | 0 · 12 · 0.0 · 590 | 75 · 9 · 0.0 · 360 | 62 · 8 · 0.0 · 380 | 58 · 7 · 0.0 · 370 |
-| 12 green, leather | 25 · 12 · 0.2 · 330 | 0 · 12 · 0.7 · 430 | 0 · 12 · 1.0 · 590 | 100 · 12 · 0.0 · 420 | 92 · 11 · 0.0 · 630 | 75 · 9 · 0.0 · 780 |
-| 12 green, iron | 0 · 12 · 0.0 · 340 | 0 · 12 · 0.1 · 420 | 0 · 12 · 0.1 · 600 | 67 · 8 · 0.0 · 330 | 58 · 7 · 0.0 · 480 | 25 · 3 · 0.0 · 540 |
-| 12 trained, leather | 21 · 12 · 0.2 · 330 | 0 · 12 · 0.1 · 420 | 0 · 12 · 0.4 · 600 | 100 · 12 · 0.0 · 420 | 92 · 11 · 0.0 · 630 | 83 · 10 · 0.0 · 820 |
-| 12 trained, iron | 4 · 12 · 0.0 · 340 | 0 · 12 · 0.1 · 420 | 0 · 12 · 0.1 · 600 | 67 · 8 · 0.0 · 330 | 71 · 8 · 0.0 · 520 | 25 · 3 · 0.1 · 530 |
+| the same, by stealth | 3 blind stalkers | 6 blind stalkers | 8 dead | 12 dead | 3 mounds | 4 or 5 mounds | 6 mounds |
+|---|---|---|---|---|---|---|---|
+| 4 green, leather | 25 · 10 · 0.8 · 180 | 0 · 0 · 2.2 · 0 | 0 · 10 · 0.9 · 160 | 0 · 9 · 1.0 · 160 | 100 · 12 · 0.0 · 280 | 96 · 12 · 0.0 · 270 | 92 · 11 · 0.0 · 280 |
+| 4 green, iron | 0 · 12 · 0.1 · 310 | 0 · 11 · 0.5 · 410 | 0 · 12 · 0.1 · 380 | 0 · 12 · 0.0 · 490 | 83 · 10 · 0.0 · 250 | 71 · 8 · 0.0 · 250 | 50 · 6 · 0.0 · 210 |
+| 4 trained, leather | 21 · 12 · 0.1 · 280 | 4 · 2 · 1.3 · 100 | 0 · 12 · 0.1 · 360 | 0 · 12 · 0.1 · 460 | 100 · 12 · 0.0 · 280 | 92 · 11 · 0.0 · 260 | 100 · 12 · 0.0 · 280 |
+| 4 trained, iron | 0 · 12 · 0.0 · 320 | 0 · 12 · 0.2 · 500 | 0 · 12 · 0.1 · 380 | 0 · 12 · 0.0 · 500 | 92 · 11 · 0.0 · 260 | 71 · 8 · 0.0 · 250 | 58 · 7 · 0.0 · 210 |
+| 7 green, leather | 33 · 12 · 0.3 · 310 | 4 · 4 · 2.3 · 100 | 0 · 12 · 1.1 · 340 | 0 · 11 · 1.1 · 430 | 100 · 12 · 0.0 · 420 | 83 · 10 · 0.0 · 470 | 83 · 10 · 0.0 · 500 |
+| 7 green, iron | 4 · 12 · 0.1 · 330 | 0 · 12 · 0.2 · 560 | 0 · 12 · 0.2 · 420 | 0 · 12 · 0.0 · 580 | 75 · 9 · 0.0 · 330 | 58 · 7 · 0.0 · 370 | 25 · 3 · 0.0 · 330 |
+| 7 trained, leather | 33 · 12 · 0.1 · 320 | 8 · 12 · 0.7 · 470 | 0 · 12 · 0.1 · 420 | 0 · 12 · 0.4 · 520 | 100 · 12 · 0.0 · 420 | 92 · 11 · 0.0 · 480 | 100 · 12 · 0.0 · 500 |
+| 7 trained, iron | 0 · 12 · 0.1 · 340 | 0 · 12 · 0.1 · 560 | 0 · 12 · 0.0 · 420 | 0 · 12 · 0.0 · 590 | 75 · 9 · 0.0 · 360 | 62 · 8 · 0.0 · 380 | 58 · 7 · 0.0 · 370 |
+| 12 green, leather | 25 · 12 · 0.2 · 330 | 4 · 12 · 1.3 · 500 | 0 · 12 · 0.7 · 430 | 0 · 12 · 1.0 · 590 | 100 · 12 · 0.0 · 420 | 92 · 11 · 0.0 · 630 | 75 · 9 · 0.0 · 780 |
+| 12 green, iron | 0 · 12 · 0.0 · 340 | 0 · 12 · 0.1 · 570 | 0 · 12 · 0.1 · 420 | 0 · 12 · 0.1 · 600 | 67 · 8 · 0.0 · 330 | 58 · 7 · 0.0 · 480 | 25 · 3 · 0.0 · 540 |
+| 12 trained, leather | 21 · 12 · 0.2 · 330 | 4 · 12 · 0.2 · 570 | 0 · 12 · 0.1 · 420 | 0 · 12 · 0.4 · 600 | 100 · 12 · 0.0 · 420 | 92 · 11 · 0.0 · 630 | 83 · 10 · 0.0 · 820 |
+| 12 trained, iron | 4 · 12 · 0.0 · 340 | 0 · 12 · 0.1 · 570 | 0 · 12 · 0.1 · 420 | 0 · 12 · 0.1 · 600 | 67 · 8 · 0.0 · 330 | 71 · 8 · 0.0 · 520 | 25 · 3 · 0.1 · 530 |
 
 The dead of a hall are up after dark, so a sneak on them is always seen; four green in leather still win nine or ten of twelve so, and seven all but one. By storm the dead rise while they are at work: against eight the four win one and the seven ten, against twelve none and two. In steel a sneak goes as in iron. A sneak among the mounds costs next to nobody his life there; what it costs comes to the hall afterwards: each mound is `BARROW_REP` with the Hillfolk, so that five of them stop their caravans, and the dead come for what is gone.
 
-**What an old place pays for.** An old hall and a mound ask for iron, not for skill: in iron nobody much is lost in either. The hall is the way that iron pays, with 310 to 610 ☼; whoever goes in leather loses one or two of seven to the dead. The mounds pay 420 to 670 ☼ and are paid for at home.
+**What an old place pays for.** An old hall asks for iron, not for skill. In iron hardly anybody is lost, for 310 to 610 ☼. In leather, green dwarves win where three stalkers live, and lose one to three of their own where six do or where the dead walk. The mounds pay 420 to 670 ☼ and are paid for at home.
 
 | lair, stormed | hill giant | hoard drake | iron boar | roc | old root | rime wyrm | dawn troll | two black hounds |
 |---|---|---|---|---|---|---|---|---|
@@ -616,7 +618,7 @@ The dead of a hall are up after dark, so a sneak on them is always seen; four gr
 
 With a medic, a miner and a mule along, seven trained in iron, 24 fights a cell; dead and ☼, by storm and by stealth:
 
-|  | 3 or 6 blind stalkers | 8 dead | 12 dead | 3 mounds | 4 or 5 mounds | 6 mounds | iron boar | hill giant | dawn troll | hoard drake | two black hounds |
+| | 3 blind stalkers | 8 dead | 12 dead | 3 mounds | 4 or 5 mounds | 6 mounds | iron boar | hill giant | dawn troll | hoard drake | two black hounds |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | storm | 0.1 · 480 | 0.1 · 570 | 0.2 · 750 | 0.0 · 410 | 0.0 · 570 | 0.0 · 610 | 0.2 · 770 | 0.5 · 620 | 1.0 · 930 | 0.5 · 2200 | 1.1 · 1220 |
 | stealth | 0.1 · 480 | 0.0 · 570 | 0.1 · 750 | 0.0 · 300 | 0.0 · 380 | 0.0 · 300 | 0.5 · 200 | 0.0 · 240 | 0.0 · 260 | 0.6 · 1310 | 0.7 · 130 |

@@ -10,6 +10,13 @@
 
 The figures are inside the page's lines or the numbers are changed, and wave 1 is released.
 
-## So far
+## What came of it
 
-2026-12-25: `t-front-goes-round` measures the tables of [27 § The odds](../02-systems/27-sorties.md) again, caves and camps, storm and sneak, with the rules of T-1630 and T-1678 in, and repeats the honesty run. **T-1657 (`t-raids-old-halls`) need not measure the cave tables again**, only its own new grounds. In a first look (12 fights a cell) five green dwarves in leather with a medic win a cave of 7 crawlers 0 or 1 time of 12 and one of 5 crawlers 7 of 12, and just so with any number striking from one tile: the cap is not what makes a first cave hard.
+2026-12-25, on `t-raids-tuned`, after T-1678 and T-1688 to T-1691; the tables are in [27 § The odds](../02-systems/27-sorties.md). Play-tests 43 and 46 are the play-test.
+
+- **Storm or sneak** is a choice still: by stealth green dwarves in leather win what they cannot storm and lose fewer; in metal both are won and a storm brings home up to two thirds more.
+- **Stay or go** is one too: seven green in iron who storm thirteen goblins win 2 of twelve and all come away beaten when they turn back at a third, and win 7 and lose everybody in 5 when they never do.
+- **Changed for the measure's sake:** three stalkers a point in an old hall and four of the dead, one to three old arms in it instead of two to four, and two black hounds in their lair. The mounds stay as they are, since they are paid for at home.
+- **The odds shown are honest**, over 100 orders. The worth shown is too, for 43 orders of 48; for the rest see T-NEW "About 230 ☼", and the mounds bring 340.
+
+Runs: caves 51879816579, camps 51879819154, old places 51880427919 and 51882542373, honesty 51881211776 and 51881214329.
