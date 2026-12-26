@@ -1,5 +1,7 @@
 # T-1694 — "About 230 ☼", and the mounds bring 340
 
+**Closed:** 2026-12-25, in 9a698ad33.
+
 **Source:** T-1654, the worth measured · **Severity:** minor · **Size:** S · **Needs:** T-1683 · **Status:** open
 
 ## What was seen
