@@ -17,14 +17,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1654 | [Beast caves measured and played](work/T-1654-raids-wave-1-measured.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1650, T-1651, T-1652, T-1653 | blocked (T-1650, T-1651, T-1652, T-1653) |
 | T-1658 | [Wave 4: goblin holds](work/T-1658-raids-goblin-holds.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1655 | blocked (T-1655) |
 | T-1659 | [Wave 5: steadings and groves](work/T-1659-raids-steadings-and-groves.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1655 | blocked (T-1655) |
-| T-1670 | [A bought cow starves in its crate at the depot](work/T-1670-bought-animal-starves-in-its-crate.md) | Play-test 45 | — | open |
-| T-1671 | [Our farmers want to milk the merchants' cows](work/T-1671-milking-the-merchants-cows.md) | Play-test 45 | — | open |
-| T-1672 | [A ghost asks for a slab that nobody may cut](work/T-1672-slab-for-a-body-out-of-reach.md) | Play-test 45 | — | open |
-| T-1673 | [A channel beside the sea drowns the digger, and nothing warns](work/T-1673-digging-beside-the-sea.md) | Play-test 45 | — | open |
-| T-1674 | [A beautiful hall brings nobody](work/T-1674-a-beautiful-hall-is-spoken-of.md) | Play-test 45 | — | open |
-| T-1675 | [One cow asked for, fourteen brought](work/T-1675-a-request-has-a-number.md) | Play-test 45 | — | open |
-| T-1676 | [No artifact can come from a mason or an engraver](work/T-1676-masters-of-stone-have-ideas-too.md) | Play-test 45 | — | open |
-| T-1677 | [Small lines that misled a peaceful hall](work/T-1677-small-lines-45.md) | Play-test 45 | — | open |
 | T-1678 | [Whoever stands behind the front of a tile does not look for a way round](work/T-1678-behind-the-front-goes-round.md) | T-1630 | — | open |
 | T-1679 | [A squad on hold walks half way to a kill and stands there](work/T-1679-hold-walks-half-way-to-a-kill.md) | [newest rules sweep](../reports/audits/2026-12-25-newest-rules-sweep.md) | — | open |
 | T-1680 | [A raid leaves with whoever happens to stand there](work/T-1680-muster-waits-for-the-party.md) | [play-test 46](../reports/audits/2026-12-25-playtest-46.md) | — | open |

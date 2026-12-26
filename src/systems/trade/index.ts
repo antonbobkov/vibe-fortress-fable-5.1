@@ -24,9 +24,9 @@ import type { ItemsReader } from '@systems/items/reader';
 import type { Job, JobsReader } from '@systems/jobs';
 import { grantXp } from '@systems/dwarves/skills';
 import { STEP_COST } from '@core/path-constants';
-import { OLD_ROOT_REP, REQUEST_AFFORD_MIN, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GIVE_UP_DAYS, CARAVAN_GUARD_FIGHT_DAYS, DEPOT_DEFEND_RADIUS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, REP_STRAY_HIT, REP_STRAY_KILL, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, FREED_REP, REP_DISLIKED_GOOD, REP_DISLIKED_OFFER_STACKS, STANDING_DAY, BARROW_REP, BARROW_AMENDS, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
+import { OLD_ROOT_REP, REQUEST_AFFORD_MIN, REQUEST_MISREAD_LINES, REQUEST_STREAM, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GIVE_UP_DAYS, CARAVAN_GUARD_FIGHT_DAYS, DEPOT_DEFEND_RADIUS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, REP_STRAY_HIT, REP_STRAY_KILL, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, FREED_REP, REP_DISLIKED_GOOD, REP_DISLIKED_OFFER_STACKS, STANDING_DAY, BARROW_REP, BARROW_AMENDS, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
 import { edgeReaches, edgeSurface, spawnCaravan, wayGap, type WayGap } from './caravan';
-import { blastingOilGood, generateGoods, neverSold, rollBlastingOil } from './goods';
+import { blastingOilGood, generateGoods, misreadOrder, neverSold, rollBlastingOil } from './goods';
 import { rollOldWork } from './old-work';
 import { arrivalTick, initialSchedule, skipCaravan, TRADE_CIVS } from './schedule';
 import type { TradeReader } from './reader';
@@ -179,6 +179,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     ctx.register.announcement('CaravanWaiting', { severity: 'alert', stringKey: 'announce.caravan_depot_lost', oneOf: { field: 'reason', values: ['depot_lost'] } });
     ctx.register.announcement('CaravanWaiting', { severity: 'alert', stringKey: 'announce.caravan_waiting' });
     ctx.register.announcement('CaravanAtDepot', { severity: 'note', stringKey: 'announce.caravan_at_depot' });
+    ctx.register.announcement('RequestMisread', { severity: 'note', stringKey: 'announce.request_misread', keyField: 'say' });
     // § Blasting oil: the caravan that arrives a wagon short.
     ctx.register.announcement('CaravanOilLost', { severity: 'note', stringKey: 'announce.oil_wagon_lost' });
     // § Old work: the artifact it has to sell; its people bring one that nobody bought once more.
@@ -871,15 +872,17 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     const renown = ctx.readers.of<ThreatsReader>('18').renown();
     const rep = ctx.world.fortress.reputation[civ] ?? 0;
     const distance = this.spec?.civDistance;
-    const goods = generateGoods(ctx.registry, civ, renown, rep, this.requestsState[civ] ?? [], this.rng, ctx.world.rngFor('25'),
-      { wildwoodFarther: distance !== undefined && distance.wildwood > distance.hillfolk, ...(this.spec ? { biome: this.spec.biome } : {}) },
-      this.affordable(ctx.tick));
+    const site = { wildwoodFarther: distance !== undefined && distance.wildwood > distance.hillfolk, ...(this.spec ? { biome: this.spec.biome } : {}) };
+    const goods = generateGoods(ctx.registry, civ, renown, rep, this.requestsState[civ] ?? [], this.rng, ctx.world.rngFor('25'), site,
+      this.affordable(ctx.tick), () => ctx.world.rngFor(REQUEST_STREAM));
+    const misread = misreadOrder(ctx.registry, civ, rep, goods, site);
     // § Blasting oil: a cask on top of the goods, last, on its own stream; or the wagon lost on the road.
     const oil = rollBlastingOil(yearOf(ctx.tick), () => ctx.world.rngFor(OIL_STREAM));
     const cask = oil === 'carried' ? blastingOilGood(ctx.registry) : null;
     if (cask !== null) goods.push(cask);
     const edge = this.spec?.civEdges[civ] ?? 'n';
     this.active = spawnCaravan(ctx, civ, edge, this.spec?.peril ?? 0, this.spec?.traits.includes('twilight_pass') ?? false, rep, goods, this.rng);
+    if (misread !== null && this.active) this.active.misread = misread;
     if (oil === 'lost' && this.active) ctx.emit({ type: 'CaravanOilLost', civ, partyId: this.active.partyId });
     this.bringOldWork(ctx, civ, rep);
     this.sessionState = null;
@@ -945,6 +948,11 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     const party = ctx.world.entities.get(a.partyId, C.Party);
     if (party) { party.state = 'wait'; party.stateSince = ctx.tick; }
     ctx.emit({ type: 'CaravanAtDepot', civ: a.civ, partyId: a.partyId, depotId: a.depotId });
+    // § Requests: a trader who misread the order says so over his crates.
+    if (a.misread !== undefined) {
+      ctx.emit({ type: 'RequestMisread', civ: a.civ, partyId: a.partyId, ...a.misread, say: ctx.world.rngFor(REQUEST_STREAM).int(1, REQUEST_MISREAD_LINES) });
+      delete a.misread;
+    }
     // § The session: a trade asked for on the way is sent now.
     if (a.tradeAsked === true) {
       delete a.tradeAsked;

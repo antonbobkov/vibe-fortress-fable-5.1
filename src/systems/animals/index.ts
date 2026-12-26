@@ -20,6 +20,7 @@ import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { RngStream } from '@core/rng';
 import { BaseSystem, type InitContext, type TickContext, type WorldLike } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
+import type { ItemsReader } from '@systems/items/reader';
 import type { BuildingsReader } from '@systems/buildings';
 import type { JobsReader } from '@systems/jobs';
 import type { DwarvesReader } from '@systems/dwarves';
@@ -610,6 +611,14 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
         if (idx >= 0) this.caged.splice(idx, 1);
       },
       cageTile: (creatureId) => this.cageTile(creatureId),
+      crated: () => this.entities.with(C.Tame).filter((id) => {
+        const creature = this.entities.get(id, C.Creature);
+        return creature?.cagedIn !== undefined && creature.cagedIn !== 0 && creature.faction === 'fortress';
+      }).map((id) => ({ id, tile: this.letOutTile(id) })),
+      letOut: (id) => {
+        const cage = this.entities.get(id, C.Creature)?.cagedIn ?? 0;
+        return cage !== 0 && this.openCage(cage, id);
+      },
       buildings: () => (this.readers.has('14') ? this.readers.of<BuildingsReader>('14') : null),
       jobs: () => (this.readers.has('11') ? this.readers.of<JobsReader>('11') : null),
       alive: (id) => this.entities.alive(id),
@@ -1353,7 +1362,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       const creature = entities.get(id, C.Creature);
       const row = creature === undefined ? undefined : this.facts.row(creature.species);
       if (t === undefined || creature === undefined || row?.products === undefined) continue;
-      if (!isAdult(t, ctx.tick) || t.slaughter) continue;
+      // A caravan's beasts give their own people milk, and nobody milks, shears or hears of an egg from one in a crate.
+      if (!isAdult(t, ctx.tick) || t.slaughter || creature.faction !== 'fortress' || (creature.cagedIn ?? 0) !== 0) continue;
       let current = t;
       for (const product of row.products) {
         // "milk: adult females of milking species"; eggs likewise.
@@ -1654,6 +1664,48 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     return this.tileOf(cageId);
   }
 
+  /** § Cages: where a tame animal's cage is opened to let it out; null when it stays in. */
+  private letOutTile(id: EntityId): TileIndex | null {
+    const creature = this.entities.get(id, C.Creature);
+    const t = this.entities.get(id, C.Tame);
+    const cage = this.entities.get(creature?.cagedIn ?? 0, C.Item);
+    if (creature === undefined || t === undefined || cage === undefined || creature.faction !== 'fortress') return null;
+    // A beast that eats no grass can be given no pasture: it comes out once its crate lies among the hall's own goods.
+    const loose = (cage.flags & (ItemFlag.Installed | ItemFlag.AtDepot)) === 0;
+    if (t.pastureId === 0 && !t.slaughter && (!loose || this.facts.dietOf(creature.species) === 'grazer')) return null;
+    const at = this.cageTile(id);
+    if (at === null || at >= 0 || cage.carriedBy !== 0 || (cage.flags & ItemFlag.Forbidden) !== 0) return at;
+    // Bought, it still stands in the depot: it is opened there.
+    return this.readers.has('13') ? this.readers.of<ItemsReader>('13').tileOf(creature.cagedIn as EntityId) : -1;
+  }
+
+  /** Opens a cage: the creature steps out beside it, or on its tile with no floor free there, and the cage stays, empty. False when there is no floor for it. */
+  private openCage(cageId: EntityId, occupantId: EntityId): boolean {
+    const entities = this.entities;
+    let originTile = entities.get(cageId, C.Building)?.origin ?? -1;
+    if (originTile < 0) originTile = this.tileOf(cageId);
+    if (originTile < 0) originTile = entities.with(C.Building).map((id) => entities.get(id, C.Building)).find((b) => b?.itemId === cageId)?.origin ?? -1;
+    if (originTile < 0 && this.readers.has('13')) originTile = this.readers.of<ItemsReader>('13').tileOf(cageId);
+    if (originTile < 0) return false;
+    const stands = (n: TileIndex): boolean => this.readers.pathing.passable(n, 'walker') && this.map.kindAt(n) === TileKind.Floor;
+    const releaseTile = this.map.neighbors(originTile).find(stands) ?? (stands(originTile) ? originTile : -1);
+    if (releaseTile < 0) return false;
+    const services = this.world?.services;
+    services?.movement?.teleport(occupantId, releaseTile);
+    services?.items?.setOccupant?.(cageId, 0);
+    for (const bId of entities.with(C.Building)) {
+      const bld = entities.get(bId, C.Building);
+      if (bld === undefined || (bId !== cageId && bld.itemId !== cageId && bld.settings['occupantId'] !== occupantId)) continue;
+      entities.add(bId, C.Building, { ...bld, settings: { ...bld.settings, occupantId: 0 } });
+      if (bld.itemId && bld.itemId !== cageId) services?.items?.setOccupant?.(bld.itemId, 0);
+    }
+    const creature = entities.get(occupantId, C.Creature);
+    if (creature !== undefined) entities.add(occupantId, C.Creature, { ...creature, cagedIn: 0 });
+    const idx = this.caged.findIndex(([c, cr]) => c === cageId || cr === occupantId);
+    if (idx >= 0) this.caged.splice(idx, 1);
+    return true;
+  }
+
   private findOccupant(cageId: EntityId): EntityId {
     const item = this.entities.get(cageId, C.Item);
     if (item?.occupantId) return item.occupantId;
@@ -1944,58 +1996,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       const occupantId = this.findOccupant(cageId);
       if (occupantId === 0 || !ctx.world.entities.alive(occupantId)) return reject('precondition_failed');
 
-      let originTile = -1;
-      const b = ctx.world.entities.get(cageId, C.Building);
-      if (b !== undefined) {
-        originTile = b.origin;
-      } else {
-        const pos = ctx.world.entities.get(cageId, C.Position);
-        if (pos !== undefined) {
-          originTile = this.map.index(pos.x, pos.y, pos.z);
-        } else {
-          for (const bId of ctx.world.entities.with(C.Building)) {
-            const bld = ctx.world.entities.get(bId, C.Building);
-            if (bld !== undefined && bld.itemId === cageId) {
-              originTile = bld.origin;
-              break;
-            }
-          }
-        }
-      }
-
-      if (originTile < 0) return reject('precondition_failed');
-
-      let releaseTile = -1;
-      for (const n of this.map.neighbors(originTile)) {
-        if (this.readers.pathing.passable(n, 'walker') && this.map.kindAt(n) === TileKind.Floor) {
-          releaseTile = n;
-          break;
-        }
-      }
-      if (releaseTile < 0 && this.readers.pathing.passable(originTile, 'walker') && this.map.kindAt(originTile) === TileKind.Floor) {
-        releaseTile = originTile;
-      }
-      if (releaseTile < 0) return reject('precondition_failed');
-
-      ctx.world.services.movement?.teleport(occupantId, releaseTile);
-
-      ctx.world.services.items?.setOccupant?.(cageId, 0);
-
-      for (const bId of ctx.world.entities.with(C.Building)) {
-        const bld = ctx.world.entities.get(bId, C.Building);
-        if (bld !== undefined && (bId === cageId || bld.itemId === cageId || bld.settings['occupantId'] === occupantId)) {
-          ctx.world.entities.add(bId, C.Building, { ...bld, settings: { ...bld.settings, occupantId: 0 } });
-          if (bld.itemId && bld.itemId !== cageId) {
-            ctx.world.services.items?.setOccupant?.(bld.itemId, 0);
-          }
-        }
-      }
-
-      const creature = ctx.world.entities.get(occupantId, C.Creature);
-      if (creature !== undefined) ctx.world.entities.add(occupantId, C.Creature, { ...creature, cagedIn: 0 });
-
-      const idx = this.caged.findIndex(([c, cr]) => c === cageId || cr === occupantId);
-      if (idx >= 0) this.caged.splice(idx, 1);
+      if (!this.openCage(cageId, occupantId)) return reject('precondition_failed');
       this.pendingTame.delete(cageId);
       return OK;
     }

@@ -19,10 +19,11 @@ import type { Registry } from '@core/registry';
 import type { AnnouncementSpec } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { AnimalsReader } from '@systems/animals';
+import { HIVE_FLOWERS_MIN, HIVE_FLOWER_RADIUS } from '@systems/animals/constants';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
-import { HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MIASMA_PLACES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS, LIGHTNING_PLACE_RADIUS } from './constants';
+import { HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MIASMA_PLACES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS, LIGHTNING_PLACE_RADIUS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { artifactFrom } from './panels/look-artifact';
 import { dayWords, deadNames, grantedWords, lingererTile, seekParams } from './panels/look-lingerer';
@@ -30,7 +31,7 @@ import { seasonName } from './panels/calendar';
 import type { MoraleReader } from '@systems/morale';
 import { UNBURIED_DAYS } from '@systems/morale/constants';
 import { tierOf } from '@systems/morale/mood';
-import { IMMIGRATION_SPIRIT_MIN } from '@systems/immigration/constants';
+import { IMMIGRATION_SPIRIT_MIN, POPULATION_CAP_MIN } from '@systems/immigration/constants';
 import { HOSPITAL_ALERT_DWARVES } from '@systems/health/constants';
 import { barrowLineParams, toldByBarrow } from './barrows';
 import { noDressingToBeHad } from './hospital';
@@ -41,7 +42,7 @@ import { artifactWords, capitalize, enchantedName, finePiece, qualityWord, input
 import { markFigure } from './panels/context';
 import { NAMES_LONG, NAMES_READ } from '@systems/dwarves/constants';
 import { moodTierName } from './panels/mood';
-import { grassOutlook, overGrazed, pastureFeed, sparePasture } from './pasture';
+import { grassOutlook, overGrazed, pastureFeed, shutInOf, sparePasture } from './pasture';
 import { fishingTrouble } from './fishing';
 import { inspirationParams } from './inspiration';
 import { midwinterLacks, midwinterOf } from './panels/units-midwinter';
@@ -53,7 +54,8 @@ import { bringing, calmTail, civAdjective, civWords, faceWords, beastTail, raidA
 import { wreckSaid } from './wreck-lines';
 import { openHallSaid, type HallSays } from './open-hall';
 import { canBuildText } from './workshop-cost';
-import { wealthFell } from './wealth-mark';
+import { newcomersHungry, wealthFell } from './wealth-mark';
+import type { ImmigrationReader } from '@systems/immigration/reader';
 import { carverText, firstMetal } from './first-metal';
 import { brinkWords, feastTile, wonderKey } from './great-moments';
 import { placedWait } from './placed-wait';
@@ -655,6 +657,16 @@ export class AnnouncementLog {
     // A workshop waiting for an empty container names the container class (12 § Operation 3).
     if (event.type === 'WorkshopBlocked' && typeof e['container'] === 'string') out['container'] = itemName(this.registry, this.strings, e['container']);
     // 13 § Artifacts: "Stormfell, a bronze great axe", what it does, whose it was and who took it up.
+    if (event.type === 'RequestMisread') {
+      const n = Number(e['count']);
+      const id = String(e['itemType']);
+      const words = this.strings.get('announce.request_misread.words').split(',');
+      const many = words[n - 4] ?? String(n);
+      const beasts = this.registry.table<{ id: string; name: string; plural?: string }>('creatures');
+      const type = this.registry.table<{ id: string; name: string; plural?: string; category?: string }>('items').byId(id);
+      const material = this.registry.table<{ id: string; name: string }>('materials').byId(String(e['material']))?.name ?? '';
+      Object.assign(out, { n, many, manyBig: capitalize(many), goods: type === undefined ? speciesPlural(beasts.byId(id)) : materialItemName(material, type, n) });
+    }
     if (event.type === 'ArtifactGained' || event.type === 'ArtifactLost' || event.type === 'TraderArtifactShown' || event.type === 'CaptainArtifactWarned' || event.type === 'BearerSet') Object.assign(out, this.artifactParams(e, readers));
     if (event.type === 'BearerSet') {
       out['dwarf'] = String(e['bearer'] ?? '');
@@ -794,6 +806,12 @@ export class AnnouncementLog {
     const own = creature !== undefined && creature.name !== '' && creature.name !== row?.name && creature.name !== row?.id;
     params['animal'] = own ? creature.name : capitalize(this.strings.get('ui.creature.the_species', { species: row?.name ?? this.strings.get('ui.creature.unknown_animal') }));
     const pasture = typeof id === 'number' && readers.has('08') ? readers.of<AnimalsReader>('08').pastureOf(id) : 0;
+    // One still in its crate finds no grass anywhere: the line says where it sits, and what lets it out.
+    const shut = typeof id === 'number' ? shutInOf(readers, id) : null;
+    if (shut !== null) {
+      params['where'] = this.strings.get(shut.kind === 'cage' ? 'announce.animal_starving.in_cage' : shut.atDepot ? 'announce.animal_starving.in_crate_depot' : 'announce.animal_starving.in_crate');
+      return pasture === 0 ? 'announce.animal_starving.shut' : 'announce.animal_starving.shut_waits';
+    }
     const feed = pasture === 0 ? null : pastureFeed(readers, pasture);
     // A pasture with grass to spare is named, so the player can move the herd there; not while a beast would take it (18).
     const hunted = readers.has('18') && readers.of<ThreatsReader>('18').beastAfterHerd?.() === true;
@@ -942,9 +960,21 @@ export class AnnouncementLog {
     return names.length === 1 ? 'announce.immigrant_named' : 'announce.immigrants_named';
   }
 
-  /** 21 § Evaluation: a wave that word of a midwinter feast brought. */
-  private feastTail(fields: Record<string, unknown>, type: string): string | null {
-    return type === 'ImmigrantsArrived' && fields['feast'] === true ? this.strings.get('announce.immigrants_feast') : null;
+  /** A room as people on the road speak of it: "the dining hall", "Revna Ironvein's bedroom". */
+  private heardRoom(readers: ReaderSet, type: string, zoneId: number): string {
+    const owner = readers.has('14') ? readers.of<BuildingsReader>('14').ownerOf(zoneId) : 0;
+    const name = owner === 0 ? '' : readers.entities.get(owner, C.Creature)?.name ?? '';
+    const room = this.strings.get(`ui.zone.type.${type}`).toLowerCase();
+    return name === '' ? this.strings.get('announce.immigrants_heard.the_room', { room }) : this.strings.get('announce.immigrants_heard.whose_room', { name, room });
+  }
+
+  /** 21 § Evaluation: what a wave had heard of: a midwinter feast, a fine room, or both. */
+  private feastTail(fields: Record<string, unknown>, type: string, readers: ReaderSet): string | null {
+    if (type !== 'ImmigrantsArrived') return null;
+    const feast = fields['feast'] === true;
+    if (typeof fields['heard'] !== 'string') return feast ? this.strings.get('announce.immigrants_feast') : null;
+    const room = this.heardRoom(readers, fields['heard'], Number(fields['zoneId']));
+    return this.strings.get(feast ? 'announce.immigrants_heard.feast' : fields['heardTier'] === 'royal' ? 'announce.immigrants_heard.royal' : 'announce.immigrants_heard.grand', { room });
   }
 
   /** 14 § Registrations (T-1664): a room that has become grand or royal names who carved it. */
@@ -1304,6 +1334,11 @@ export class AnnouncementLog {
     if (event.type === 'PowderMisfired' && Number(fields['caught'] ?? 0) > 1) key = 'announce.powder_misfired_many';
     // A blast at a drawbridge brings it down; whether the way is open is the channel's (T-870).
     if (event.type === 'PowderBlown' && fields['kind'] === 'bridge') key = 'announce.powder_blown_bridge';
+    // 18 § Artifacts in captains' hands: a piece of furniture of ours is carried along, not used.
+    if (event.type === 'CaptainArtifactWarned' && fields['returned'] === true) {
+      const kind = this.registry.table<{ id: string; category: string }>('items').byId(String(fields['itemType']))?.category ?? '';
+      if (kind.startsWith('furniture/')) key = kind === 'furniture/chair' ? 'announce.captain_artifact.seat' : 'announce.captain_artifact.piece';
+    }
     if (event.type === 'EngravingDefaced' && params['place'] !== undefined && params['place'] !== '') key = 'announce.engraving_defaced_in';
     // 15 § Sulks: a tantrum's line names the piece and its room; one that found nothing to smash says so.
     if (event.type === 'SulkHappened' && fields['kind'] === 'break') key = params['piece'] === undefined ? 'announce.sulk_break_nothing' : params['place'] === '' ? 'announce.sulk_break_unplaced' : 'announce.sulk_break';
@@ -1347,7 +1382,7 @@ export class AnnouncementLog {
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     // 03 § Sealed vaults: a carving read names the artifact.
-    const tail = raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.spentTail(fields, readers) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type) ?? this.depotTail(event, readers) ?? this.roomTail(event, readers);
+    const tail = raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.spentTail(fields, readers) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type, readers) ?? this.depotTail(event, readers) ?? this.roomTail(event, readers);
     const text = tail === null ? said : `${said} ${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
@@ -2425,11 +2460,12 @@ export class AnnouncementLog {
     if ((food - n) * HINT_FOOD_DAYS_PER_ITEM >= population * DAYS_PER_SEASON) {
       const since = this.lastOf('announce.rot_surplus');
       if (since !== null && tick - since < ROT_SURPLUS_NOTE_DAYS * TICKS_PER_DAY) return null;
-      const days = Math.floor((food * HINT_FOOD_DAYS_PER_ITEM) / population);
+      // T-1677: what rots later is not eaten either, so the days are those the stores feed the hall, not their units.
+      const days = Math.floor(foodLasts(readers));
       // From autumn on, a stock is too much only when it outlasts the winter, when no field grows, and the season its crops need.
       const { season, dayOfSeason } = readers.calendar;
       const winter = season >= 2 ? (4 - season) * DAYS_PER_SEASON - dayOfSeason : 0;
-      const over = (food - n) * HINT_FOOD_DAYS_PER_ITEM >= population * (DAYS_PER_SEASON + winter);
+      const over = days >= DAYS_PER_SEASON + winter;
       const key = harvested && over ? 'announce.rot_surplus' : 'announce.rot_surplus_unfarmed';
       // Both wordings are one note, keyed as the surplus note, so either keeps the other back.
       const note = this.append('note', this.strings.get(key, { n, days: ROT_ALERT_DAYS, food, eating: days }), tick, tile >= 0 ? tile : undefined, undefined, 'announce.rot_surplus');
@@ -2464,10 +2500,37 @@ export class AnnouncementLog {
       if (outlook === null || outlook.days === null || outlook.days >= PASTURE_BARE_WARN_DAYS) continue;
       const spare = sparePasture(readers, zoneId);
       const params = { pasture: zoneName(env, zoneId), days: outlook.days, n: outlook.grazers, grass: outlook.grass };
-      const key = spare === null ? 'announce.pasture_bare' : 'announce.pasture_bare.spare';
+      const key = `announce.pasture_bare${outlook.days < 1 ? '.now' : ''}${spare === null ? '' : '.spare'}`;
       const text = this.strings.get(key, spare === null ? params : { ...params, spare: zoneName(env, spare.zoneId), spareGrass: spare.grass });
       const zone = readers.of<BuildingsReader>('14').zone(zoneId);
       out.push(this.appendStanding('alert', text, tick, zone?.tiles[0], undefined, key));
+    }
+    return out;
+  }
+
+  /**
+   * 08 § Hives (T-1677): the caller asks once a day, on `DayPassed`. A hive that has stood `HIVE_EMPTY_DAYS` out of the
+   * winter with no comb and too few flowers is told once, with how many it has. `told` is `UiState.onceTold`: the day
+   * a hive was first seen so (`hive:<id>:<day>`), then that it was told (`hive:<id>`).
+   */
+  hiveAlerts(readers: ReaderSet, told: string[], tick: number): Announced[] {
+    if (!readers.has('08') || !readers.has('14') || readers.calendar.season === 3) return [];
+    const animals = readers.of<AnimalsReader>('08');
+    const day = dayIndexOf(tick);
+    const out: Announced[] = [];
+    for (const id of animals.hives()) {
+      if (told.includes(`hive:${id}`)) continue;
+      const mark = told.findIndex((t) => t.startsWith(`hive:${id}:`));
+      const flowers = animals.hiveFlowers(id);
+      if (flowers >= HIVE_FLOWERS_MIN || animals.hiveCombs(id) > 0) { if (mark >= 0) told.splice(mark, 1); continue; }
+      if (mark < 0) { told.push(`hive:${id}:${day}`); continue; }
+      const days = day - Number((told[mark] as string).split(':')[2]);
+      if (days < HIVE_EMPTY_DAYS) continue;
+      told[mark] = `hive:${id}`;
+      const env = { readers, registry: this.registry, strings: this.strings };
+      const focus = entityTile(readers, id) ?? undefined;
+      const text = this.strings.get('announce.hive_empty', { hive: buildingName(env, id), days, n: flowers, r: HIVE_FLOWER_RADIUS, min: HIVE_FLOWERS_MIN });
+      out.push({ line: this.append('note', text, tick, focus, undefined, 'announce.hive_empty'), severity: 'note', focus });
     }
     return out;
   }
@@ -2572,8 +2635,7 @@ export class AnnouncementLog {
    * dwarf's body has lain unburied past `UNBURIED_DAYS` (the `unburied_dead` thought's condition),
    * an alert counts every unburied dwarf body and says what holds the burials back, the first that
    * applies: bodies no living dwarf can walk to, when the free coffins (14's `freeCoffins`) are
-   * enough for the rest (named, with where the oldest lies, and the memorial slab once only bones are
-   * left); free coffins that no dwarf can walk to, when those it can are too few; every tomb full; then the coffins missing, to build while some are in stock and to order
+   * enough for the rest (named, with where the oldest lies, and the memorial slab once it can bear the name); free coffins that no dwarf can walk to, when those it can are too few; every tomb full; then the coffins missing, to build while some are in stock and to order
    * (or set the first tomb's coffins ready) while none are. Its focus is the oldest body, or the
    * oldest out of reach. A standing alert: it folds by day. Returns what it appended, or null when no
    * alert is due.
@@ -2618,8 +2680,9 @@ export class AnnouncementLog {
     if (farOldest !== null && free >= need) {
       // Every body that can be reached has its coffin: what holds the rest back is the way to them.
       const p = readers.map.unpack(farOldest.tile);
-      const bones = (items.get(farOldest.id)?.rotStage ?? 0) >= 3;
-      key = bones ? 'announce.unburied.unreachable_slab' : 'announce.unburied.unreachable';
+      // 14 § Burial: bones, and a body that has lain there long enough, can have a slab.
+      const slab = buildings.memorialEligible(buildings.deadOf(farOldest.id));
+      key = slab ? 'announce.unburied.unreachable_slab' : 'announce.unburied.unreachable';
       const who = far === 1 ? farOldest.name : this.strings.get('announce.unburied.who_more', { name: farOldest.name, more: far - 1 });
       params = { n, who, far, x: p.x, y: p.y, z: p.z };
       subject = farOldest.id;
@@ -2650,6 +2713,9 @@ export class AnnouncementLog {
     // Those still missing are told first, then the coffins that stand but cannot be reached.
     const text = this.strings.get(key, params) + (key === 'announce.unburied.shut' || free >= need || shut.length === 0 ? ''
       : ` ${this.strings.get('announce.unburied.shut_too', { shut: shut.length, ...readers.map.unpack(buildings.get(shut[0] as EntityId)?.origin ?? 0) })}`);
+    // T-1672: nobody can bring such a body, so its line comes again only by the week.
+    if (key === 'announce.unburied.unreachable_slab' && this.lines.some((l) => l.key === key && l.subject === subject && l.text === text &&
+      tick - l.tick < 7 * TICKS_PER_DAY)) return null;
     const focus = tile >= 0 ? tile : undefined;
     const done = this.appendStanding('alert', text, tick, focus, undefined, key);
     done.line.subject = subject;
@@ -2662,6 +2728,17 @@ export class AnnouncementLog {
     if (bar === null) return null;
     const key = 'announce.wealth_fell';
     const text = this.strings.get(key, { wealth: markFigure(Math.floor(bar.wealth)), need: markFigure(bar.need) });
+    return { line: this.append('alert', text, tick, undefined, undefined, key), severity: 'alert', focus: undefined };
+  }
+
+  /** 21 § Player-facing behavior: some days before the season turns, that newcomers may come to a hall short of food for them. The caller asks once a day. */
+  newcomersAlert(readers: ReaderSet, tick: number): Announced | null {
+    const wave = newcomersHungry({ readers, registry: this.registry, strings: this.strings }, tick);
+    if (wave === null) return null;
+    const season = seasonName(this.strings, readers.of<ImmigrationReader>('21').nextEvaluation());
+    // A cap cannot be set below its least: a small hall can only lay in food.
+    const key = wave.mouths > POPULATION_CAP_MIN ? 'announce.newcomers_food_cap' : 'announce.newcomers_food';
+    const text = this.strings.get(key, { season, n: wave.n, food: wave.food, days: wave.days, mouths: wave.mouths });
     return { line: this.append('alert', text, tick, undefined, undefined, key), severity: 'alert', focus: undefined };
   }
 
@@ -3132,16 +3209,24 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** 13 § Rot: the fortress's edible units feed its dwarves a season or more (`HINT_FOOD_DAYS_PER_ITEM` dwarves a unit a day). */
-export function foodSurplus(readers: ReaderSet): boolean {
-  if (!readers.has('13') || !readers.has('10')) return false;
+/**
+ * 13 § Rot: the days the fortress's food feeds its dwarves (`HINT_FOOD_DAYS_PER_ITEM` dwarves a unit a day),
+ * eaten in the order it rots: what is not eaten by the day it rots feeds nobody.
+ */
+export function foodLasts(readers: ReaderSet): number {
+  if (!readers.has('13') || !readers.has('10')) return 0;
   const population = readers.of<{ population(): number }>('10').population();
-  if (population <= 0) return false;
+  if (population <= 0) return 0;
   const items = readers.of<ItemsReader>('13');
-  let food = 0;
+  const stacks: { count: number; until: number }[] = [];
   for (const id of readers.entities.with(C.Item)) {
     const it = items.get(id);
-    if (it !== undefined && it.rotStage < 2 && (it.flags & ItemFlag.Merchant) === 0 && items.def(it.type)?.edible === true) food += it.count;
+    if (it !== undefined && it.rotStage < 2 && (it.flags & ItemFlag.Merchant) === 0 && items.def(it.type)?.edible === true) stacks.push({ count: it.count, until: (items.rotOutlook(id)?.toRot ?? Infinity) / TICKS_PER_DAY });
   }
-  return food * HINT_FOOD_DAYS_PER_ITEM >= population * DAYS_PER_SEASON;
+  return stacks.sort((a, b) => a.until - b.until).reduce((day, s) => Math.max(day, Math.min(s.until, day + (s.count * HINT_FOOD_DAYS_PER_ITEM) / population)), 0);
+}
+
+/** 13 § Rot: the fortress's food feeds its dwarves a season or more before it rots. */
+export function foodSurplus(readers: ReaderSet): boolean {
+  return foodLasts(readers) >= DAYS_PER_SEASON;
 }

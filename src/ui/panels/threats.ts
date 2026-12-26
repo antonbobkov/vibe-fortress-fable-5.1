@@ -26,6 +26,7 @@ import { capitalize, listText, speciesPlural, withArticle } from '../messages';
 import { beastComingLines, beastHereLines, beastHidden, beastHiddenText, beastOutlookText, beastSendsText, outlookOf, type BeastLine } from '../beast-lines';
 import { spentTraps } from '../spent-traps';
 import { placeWords } from '../sorties/words';
+import { standsInRooms } from './look-artifact';
 import { dayWords } from './look-lingerer';
 import { bonecallerLines, breakerLines, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
 import { frostLines, wreckLines } from '../wreck-lines';
@@ -321,7 +322,7 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
         row += markRaiderPortraits(s, ctx, col + 2, row, width - 2, p, rect.row + rect.rows);
         // 18 § Artifacts in captains' hands: what the captain carries and what it does.
         for (const a of captainArtifacts(ctx.strings, ctx.registry, ctx.readers, p)) {
-          row = drawCaptainArtifact(s, { ...rect, row }, ctx.strings.get('ui.threats.captain_artifact', { artifact: a.artifact }), a.lines);
+          row = drawCaptainArtifact(s, { ...rect, row }, ctx.strings.get(standsInRooms(ctx.readers, a.itemId) === null ? 'ui.threats.captain_artifact' : 'ui.threats.captain_seat', { artifact: a.artifact }), a.lines);
         }
         // 18 § Siege breakers: what each breaker is working, under the makeup.
         for (const line of breakerLines(ctx.strings, ctx.registry, ctx.readers, p)) {

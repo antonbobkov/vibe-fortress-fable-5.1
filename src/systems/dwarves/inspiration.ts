@@ -17,6 +17,7 @@ import type { EntityId, Quality, Tick, TileIndex } from '@core/types';
 import { LESSER } from '@content/artifacts';
 import { artifactFacts, ARTIFACT_STREAMS, artifactValue, type ArtifactParts, type ItemFilter, type ItemsReader } from '@systems/items';
 import { INSPIRE_FLOOR_PERCENT } from '@systems/items/constants';
+import type { BuildingsReader } from '@systems/buildings';
 import type { Job, JobSink } from '@systems/jobs';
 import { HALF_FUELS_PER_JOB } from '@systems/workshops/constants';
 import { recipeInputFilter, type RecipeRow } from '@systems/workshops/operate';
@@ -34,7 +35,7 @@ import { jobXp } from './rules/skills';
 import { grantXp } from './skills';
 
 /** The making skills, in the order a tie is settled. */
-export const MAKING_SKILLS = ['weaponsmithing', 'armorsmithing', 'carpentry', 'leatherworking', 'clothesmaking', 'crafting', 'runesmithing'] as const;
+export const MAKING_SKILLS = ['weaponsmithing', 'armorsmithing', 'carpentry', 'leatherworking', 'clothesmaking', 'crafting', 'runesmithing', 'masonry'] as const;
 
 /** One line of what an inspiration needs, as a recipe input names it: the stuff of the recipe, the heart of its dearest trait, the dwarf's own. */
 export interface InspireNeed {
@@ -116,6 +117,9 @@ export interface InspireKept { readonly id: number; readonly filter: ItemFilter;
 
 interface BuildingRow { readonly id: string; readonly tags: readonly string[]; readonly magmaVariantOf?: string; readonly workTile?: number; readonly outputTile?: number }
 interface Line { readonly filter: ItemFilter; readonly count: number; have: number }
+
+/** The one type that is made in somebody's likeness. */
+const LIKENESS_TYPE = 'statue';
 
 export const INSPIRED_JOB = 'inspired_work';
 /** The producer of the `inspired_work` job (`jobs.md`). */
@@ -271,7 +275,14 @@ export class Inspirations {
     }
     if (tooMany() && hearts.some(short)) hearts = [];
     if (tooMany()) return null;
-    return { dwarfId, skill, level, budget, recipe: recipe.id, design: { ...drawn, material }, needs: lines() };
+    const of = type === LIKENESS_TYPE ? this.likeness(rng) : undefined;
+    return { dwarfId, skill, level, budget, recipe: recipe.id, design: { ...drawn, material, ...(of === undefined ? {} : { of }) }, needs: lines() };
+  }
+
+  /** § Inspiration, The design: whose likeness a statue is: one of the hall's remembered dead, or nobody's while it has none. */
+  private likeness(rng: RngStream): string | undefined {
+    const names = this.ctx.readers.has('14') ? this.ctx.readers.of<BuildingsReader>('14').remembered().map((r) => r.name) : [];
+    return names.length === 0 ? undefined : rng.pick(names);
   }
 
   /** One of the candidates: one the dwarf likes at `INSPIRE_LIKE_PERMILLE` (`beside`: liked ones the list leaves out), else one draw; null of none. */
@@ -328,7 +339,7 @@ export class Inspirations {
   /** The alternatives of a match that are made of the material, by its class: of "shell, bones or horn" shell alone for chitin. */
   private partsOf(match: string, material: string): string[] {
     const cls = this.registry.table<{ id: string; class: string }>('materials').byId(material)?.class ?? '';
-    return match.split('|').filter((item) => (item === 'log' ? cls === 'wood' : item === 'bar' ? cls === 'metal' : item.startsWith(cls)));
+    return match.split('|').filter((item) => (item === 'log' ? cls === 'wood' : item === 'bar' ? cls === 'metal' : item === 'raw_stone' ? cls === 'stone' : item.startsWith(cls)));
   }
 
   /** The recipe's inputs twice over, its source input in the design's material and, of several alternatives, only those made of it. */
@@ -614,7 +625,7 @@ export class Inspirations {
       road: 'inspired', how: 'made', crafterId: i.dwarfId, floor: Math.floor((spent * INSPIRE_FLOOR_PERCENT) / 100),
       from: ctx.world.entities.get(i.dwarfId, C.Creature)?.name ?? '', ...(gem === undefined ? {} : { stone: gem }),
     });
-    ctx.emit({ type: 'ArtifactMade', itemId, name: i.design.name, makerId: i.dwarfId, quality: this.items.get(itemId)?.quality ?? quality, inspirationId: i.id });
+    ctx.emit({ type: 'ArtifactMade', itemId, name: i.design.name, makerId: i.dwarfId, quality: this.items.get(itemId)?.quality ?? quality, inspirationId: i.id, recipeId: i.recipe });
     const wits = ctx.world.entities.get(i.dwarfId, C.Attributes)?.wit ?? 0;
     grantXp(ctx.world.entities, this.registry, i.dwarfId, i.skill, jobXp(recipe.xp, wits) * XP_JOBS, (e) => ctx.emit(e));
     this.sleepOn(i.dwarfId, INSPIRE_REST_DAYS, ctx.tick);

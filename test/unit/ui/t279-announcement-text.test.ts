@@ -43,6 +43,8 @@ function sample(type: EventType, ids: { dwarf: number; beast: number; item: numb
     else if (type === 'YardLost' && name !== 'partyId') event[name] = name === 'buildings' ? [['bed', 2], ['carpenter', 1]] : 3;
     else if (type.startsWith('GraveWalker') && (name === 'took' || name === 'goods')) event[name] = [{ type: 'ring', material: 'gold', quality: 1 }];
     else if (name === 'took') event[name] = [{ what: 'animal', id: 'goat', count: 1 }, { what: 'drink', id: 'drink', material: 'ale', count: 2 }];
+    else if (name === 'heard') event[name] = 'dining_hall';
+    else if (name === 'heardTier') event[name] = 'grand';
     else if (name === 'owners') event[name] = [ids.dwarf];
     else if (name === 'missing') event[name] = [{ match: 'cut_gem', count: 1 }];
     else if (name === 'thoughtId') event[name] = registry.table<{ id: string }>('thoughts').ids()[0];

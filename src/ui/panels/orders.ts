@@ -30,7 +30,7 @@ import {
 import { inputStep } from '../input-step';
 import { jobLabor, jobWait } from '../job-wait';
 import { buildCostText, onlyTraded, tradedText } from '../workshop-cost';
-import { alternativesName, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, lackItemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
+import { alternativesName, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, inputUnits, itemName, lackItemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
@@ -2312,11 +2312,12 @@ export function studyExplain(ctx: PanelContext, study: WorkshopStudy): string {
   const cost = worker === null
     ? s.get('ui.study.explain_nobody', { stuff, labor: studyLabor(ctx, study.row) })
     : s.get('ui.study.explain', { stuff, points: worker.points, dwarf: nameOf(ctx, worker.id), n: reader.trialsLeft(study.row.id, worker.id) });
+  const takes = study.view.orderedAt === null ? studyTakes(ctx, study.row, false) : '';
   const where = study.view.orderedAt === null ? '' : ` ${s.get('ui.study.ordered_at', {
     workshop: study.view.orderedAt === 0 ? s.get('ui.orders.group.global') : buildingName(ctx, study.view.orderedAt), points: study.view.points, size: study.view.size })}`;
   const after = study.after === null ? '' : ` ${s.get('ui.study.after', { study: study.after.name })}`;
   const built = study.row.workshop === undefined ? '' : ` ${buildCostText(ctx, study.row.workshop)}`;
-  return `${opens} ${cost}${built}${after}${where}`;
+  return `${opens} ${cost}${takes}${built}${after}${where}`;
 }
 
 /** What the chosen order of a study says of it, wrapped: its trial, and for a workshop's study what the workshop is built of; none for any other order. */
@@ -2328,9 +2329,20 @@ function studyAbout(ctx: PanelContext, panel: OrdersPanel, width: number): strin
   return wrapText(`${ctx.strings.get('ui.orders.study_line', { stuff: trialText(ctx.registry, ctx.strings, study.trial) })}${built}`, width, WORKSHOP_STUDY_EXPLAIN_MAX);
 }
 
+/** T-1677: what the whole study takes of its trial's first good, and what is in stock (" Takes about 10 bars; 5 in stock."); with `short`, only when the stock will not do. */
+function studyTakes(ctx: PanelContext, row: StudyRow, short: boolean): string {
+  const first = row.trial[0];
+  if (first === undefined || ctx.playground !== undefined) return '';
+  const worker = studyWorker(ctx, row);
+  const need = first.count * ctx.readers.of<WorkshopsReader>('12').trialsLeft(row.id, worker?.id ?? 0);
+  const have = inputUnits(ctx.readers, first.match);
+  if (need === 0 || (short && have >= need)) return '';
+  return ` ${ctx.strings.get('ui.study.takes', { need: `${need} ${alternativesName(ctx.registry, first.match, need, ctx.strings)}`, have })}`;
+}
+
 /** The status row as a study is ordered; for a workshop that wants what only a caravan brings, that too (T-1662). */
 export function studyOrdered(ctx: PanelContext, row: StudyRow, where: string): string {
-  const said = ctx.strings.get('ui.study.ordered', { study: studyName(ctx, row), where });
+  const said = `${ctx.strings.get('ui.study.ordered', { study: studyName(ctx, row), where })}${studyTakes(ctx, row, true)}`;
   const only = row.workshop === undefined ? null : onlyTraded(ctx, row.workshop);
   return only === null ? said : `${said} ${ctx.strings.get('ui.study.wants', { item: withArticle(ctx.strings, alternativesName(ctx.registry, only.match, 1, ctx.strings)) })} ${tradedText(ctx, only)}`;
 }

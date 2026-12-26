@@ -1025,3 +1025,12 @@ Every new row of every table goes at the end of this table, including generated 
 | plants | lanternwood |
 | thoughts | saw_the_grove |
 | thoughts | grove_went_dark |
+| jobTypes | let_out_animal |
+| thoughts | saw_likeness |
+| thoughts | dined_like_a_king |
+| thoughts | stared_at |
+| itemTraits | hall_proud |
+| itemTraits | room_warming |
+| itemTraits | never_old |
+| itemTraits | kingly |
+| itemQuirks | staring |

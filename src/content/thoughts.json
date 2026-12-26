@@ -639,6 +639,20 @@
     "announce": false
   },
   {
+    "id": "dined_like_a_king",
+    "name": "dined like a king",
+    "text": "Ate at {artifact}. A king could not sit better.",
+    "value": 3,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "room",
+    "trigger": {
+      "condition": "ate on a chair or at a table that is an artifact with a user_thought of this row; {artifact} is its name"
+    },
+    "announce": false
+  },
+  {
     "id": "dosed_again",
     "name": "dosed again",
     "text": "Another draught. I am tired of draughts.",
@@ -2042,6 +2056,20 @@
     "announce": false
   },
   {
+    "id": "saw_likeness",
+    "name": "saw likeness",
+    "text": "Stopped before the statue of {name}.",
+    "value": 4,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 2,
+    "group": "comfort",
+    "trigger": {
+      "condition": "passing an artifact statue made in the likeness of one of the hall's dead, in place of admired_statue and as often; {name} is the dead's"
+    },
+    "announce": false
+  },
+  {
     "id": "saw_masterwork",
     "name": "saw masterwork",
     "text": "Saw a masterwork.",
@@ -2529,6 +2557,22 @@
     "trigger": {
       "event": "SpatOn",
       "target": "self"
+    },
+    "announce": false
+  },
+  {
+    "id": "stared_at",
+    "name": "stared at",
+    "text": "{artifact} watched me all the way past.",
+    "value": {
+      "formula": "−2"
+    },
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "fear",
+    "trigger": {
+      "condition": "passing a statue with a user_thought of this row, as often as it is admired; {artifact} is its name"
     },
     "announce": false
   },

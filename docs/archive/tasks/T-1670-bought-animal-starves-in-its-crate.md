@@ -1,6 +1,8 @@
 # T-1670 — A bought cow starves in its crate at the depot
 
-**Source:** [play-test 45](../../reports/audits/2026-12-25-playtest-45.md), finding 1 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 45](../../../reports/audits/2026-12-25-playtest-45.md), finding 1 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -25,3 +27,12 @@ A caravan's animal is spawned caged (`src/systems/trade/caravan.ts`) and stays s
 ## Done when
 
 On `su14b` both animals stand in Pasture #1 within two days of being given it, with no cage built. A test for each of the three.
+
+## Decision
+
+- The handler opens the crate where it stands, the depot too; the animal then walks to its pasture as any animal given one does. Nobody walks it there: one job with one place of work.
+- An animal marked for slaughter comes out as well, or its butcher waited for ever.
+- A beast that eats no grass (a dog, a hen) can be given no pasture, so it comes out by itself once its crate lies off the depot.
+- With a pasture given and nobody to open the crate, the line says that no dwarf with animal care has let it out yet.
+- Look on such a crate no longer says that a cage must be placed.
+- On `su14b` cow and goat stood in the open within a day and on the pasture on the next.

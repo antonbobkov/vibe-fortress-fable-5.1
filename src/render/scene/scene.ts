@@ -680,6 +680,7 @@ export class SceneLayers {
       material: b.material,
       magma: row.magmaVariantOf !== undefined || row.tags.includes('magma'),
       occupant: occupant === 0 ? null : occupant,
+      ...(b.state === 'built' && b.itemId !== 0 && readers.entities.get(b.itemId, C.Item)?.art !== undefined ? { art: true as const } : {}),
     };
   }
 

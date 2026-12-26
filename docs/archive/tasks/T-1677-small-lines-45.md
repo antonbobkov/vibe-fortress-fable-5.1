@@ -1,6 +1,8 @@
 # T-1677 — Small lines that misled a peaceful hall
 
-**Source:** [play-test 45](../../reports/audits/2026-12-25-playtest-45.md), finding 8 · **Severity:** low · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 45](../../../reports/audits/2026-12-25-playtest-45.md), finding 8 · **Severity:** low · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen, and what to do
 
@@ -21,3 +23,15 @@ In `out/t-playtest-45-saves/`: 1 `au12`; 2 `wi4`; 3 and 4 `au5`; 5 `sp9`; 6 `sp2
 ## Done when
 
 Each reads true in the case named, or is dropped with a line why.
+
+## As built
+
+1. The days are those the stores feed the hall when the first to rot is eaten first. A note that the hall has too much for now stays, without "farm less".
+2. A rotted meal keeps its type (`Item.dish`); a hall saved before says "rotten honey" of those it has, and "5 rotten salt" of what a thief took.
+3. Once a hive, after ten days outside winter with no comb.
+4. A block asked for in glass is sent to the workshops that make glass.
+5. A stand leaves what the orders still need. It takes whole stacks, so a single stack that an order needs one of waits until the order is done.
+6. In the Workshop panel, and on the status row as a study is ordered with too little in stock.
+7. No hunts are made while the hall has no bow and no crossbow; the Wild tab says so.
+8. The field begins empty.
+9. "Pasture #1 is bare: 1 grazer, 0 grass."

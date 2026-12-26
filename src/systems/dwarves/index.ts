@@ -867,6 +867,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     }
     if (event.type === 'BuildingStateChanged') { this.checkShelters(ctx); return; }
     if (event.type === 'ItemCrafted') { this.lingerers.crafted(event, ctx); this.smelledSmokehouse(event, ctx); this.whimWork(event, ctx); return; }
+    if (event.type === 'ArtifactMade') this.lingerers.crafted(event, ctx);
     if (event.type === 'ArtifactMade' || event.type === 'MasterworkCreated') { this.whimWork(event, ctx); return; }
     if (event.type === 'TrainingSession') {
       // `10` § Social, comfort, joy: a sparring pair's session is a talk between the two.

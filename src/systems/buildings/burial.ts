@@ -4,6 +4,8 @@ import { C, ItemFlag, type Building, type Item } from '@core/components';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import type { GameEvent } from '@core/events';
 import type { TickContext } from '@core/system';
+import { UNBURIED_DAYS } from '@systems/morale/constants';
+import { TICKS_PER_DAY } from '@core/constants';
 import { RAISED } from '@systems/items/bodies';
 import type { EntityId, TileIndex } from '@core/types';
 import type { Job } from '@systems/jobs';
@@ -25,6 +27,13 @@ export interface DeadDwarf {
 export interface StrangerHeld {
   readonly kind: string;
   readonly name?: string;
+}
+
+/** A dead dwarf whose body nobody can reach, and the tick from which a slab can name it. */
+export interface MemorialSoon {
+  readonly id: EntityId;
+  readonly name: string;
+  readonly from: number;
 }
 
 /** What already stands for a dead dwarf's slab: one that bears its name, a name being cut, or a work order for one. */
@@ -69,17 +78,48 @@ export class BurialStore {
   slabs: () => readonly EntityId[] = () => [];
   /** The dead whom a work order for a slab names (12). */
   ordered: () => readonly EntityId[] = () => [];
+  /** No living dwarf can walk to the tile (15 § The unburied dead); with no dwarf alive, none is out of reach. */
+  outOfReach: (tile: TileIndex) => boolean = () => false;
   /** 11's jobs, null in a world without them. */
   jobs: () => JobsView | null = () => null;
 
   constructor(private readonly buildings: BuildingStore, private readonly rooms: RoomStore,
     private readonly zones: ZoneStore) {}
 
+  /** A slab can name this dead dwarf: no whole body is left, or it has lain `UNBURIED_DAYS` and nobody can reach it (T-1672). */
   eligible(id: EntityId): boolean {
+    if (!this.memorialWanted(id)) return false;
+    const corpseId = (this.dead.get(id) as DeadDwarf).corpseId;
+    const item = this.buildings.host.entities.get(corpseId, C.Item);
+    if (item === undefined || item.rotStage >= 3) return true;
+    const from = this.nameFrom(corpseId);
+    return from !== null && this.buildings.host.tick() >= from;
+  }
+
+  /** `buildings.memorialWanted(id)`: not at rest yet, and not up and walking: a slab that bears its name already gives it rest, wherever its body lies now. */
+  memorialWanted(id: EntityId): boolean {
     const dead = this.dead.get(id);
-    if (dead === undefined || dead.buried || dead.walking === true) return false;
-    const item = this.buildings.host.entities.get(dead.corpseId, C.Item);
-    return item === undefined || item.rotStage >= 3;
+    return dead !== undefined && !dead.buried && dead.walking !== true;
+  }
+
+  /** The tick from which a slab can name a whole body that nobody can reach; null for one that can be reached or is carried. */
+  private nameFrom(corpseId: EntityId): number | null {
+    const { entities, map } = this.buildings.host;
+    const corpse = entities.get(corpseId, C.Corpse);
+    const at = entities.get(corpseId, C.Position);
+    if (corpse === undefined || at === undefined || (this.item(corpseId)?.carriedBy ?? 0) !== 0 || !this.outOfReach(map.index(at.x, at.y, at.z))) return null;
+    return corpse.diedTick + UNBURIED_DAYS * TICKS_PER_DAY;
+  }
+
+  /** `buildings.memorialSoon()`: the dead whose whole bodies nobody can reach and whom no slab can name yet, by when it can. */
+  memorialSoon(): MemorialSoon[] {
+    const out: MemorialSoon[] = [];
+    for (const d of Array.from(this.dead.values()).sort((a, b) => a.id - b.id)) {
+      if (!this.memorialWanted(d.id) || this.eligible(d.id)) continue;
+      const from = this.nameFrom(d.corpseId);
+      if (from !== null) out.push({ id: d.id, name: d.name, from });
+    }
+    return out.sort((a, b) => a.from - b.from || a.id - b.id);
   }
 
   /** What is already to bear each dead dwarf's name: a slab that has it, a name being cut, a work order. */
@@ -129,7 +169,7 @@ export class BurialStore {
     const good = (id: EntityId): boolean => {
       const it = this.item(id);
       return it !== undefined && (it.flags & NOT_FREE) === 0 && it.carriedBy === 0 && (material === 0 || it.material === material) &&
-        it.memorialDwarfId !== undefined && this.eligible(it.memorialDwarfId);
+        it.memorialDwarfId !== undefined && this.memorialWanted(it.memorialDwarfId);
     };
     if (!slabs.some(good)) return [];
     return slabs.filter((id) => !good(id) && ((this.item(id)?.flags ?? 0) & ItemFlag.Installed) === 0);
@@ -175,9 +215,11 @@ export class BurialStore {
   private layToRest(slabId: EntityId, ctx: TickContext): void {
     const b = this.buildings.get(slabId);
     const named = b?.state === 'built' ? this.item(b.itemId)?.memorialDwarfId : undefined;
-    if (named === undefined || !this.eligible(named)) return;
+    if (named === undefined || !this.memorialWanted(named)) return;
     const dead = this.dead.get(named) as DeadDwarf;
     dead.buried = true;
+    // The coffin that waited for a body nobody could bring is free again.
+    if (this.assignments.has(dead.corpseId)) this.release(dead.corpseId, ctx);
     const corpse = ctx.world.entities.get(dead.corpseId, C.Corpse);
     if (corpse !== undefined) ctx.world.entities.add(dead.corpseId, C.Corpse, { ...corpse, memorialized: true });
     ctx.emit({ type: 'Buried', dwarfId: named, name: dead.name, coffinId: 0, tombTier: 'none' });
@@ -231,7 +273,7 @@ export class BurialStore {
         this.dropCut(itemId, ctx);
         continue;
       }
-      const tile = this.eligible(dwarfId) ? this.slabTile(itemId, item) : -1;
+      const tile = this.memorialWanted(dwarfId) ? this.slabTile(itemId, item) : -1;
       const job = this.jobs()?.byKey(cutKey(itemId));
       if (job !== undefined) {
         if (tile >= 0 && job.data['anchorTile'] === tile) continue;

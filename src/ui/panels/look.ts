@@ -698,6 +698,8 @@ export function tileListRows(readers: ReaderSet, registry: Registry, strings: St
       const said = epitaphAt(readers, registry, strings, id);
       rows.push({ target: { kind: 'building', id }, glyph: buildingGlyph(readers, registry, id, i), name: buildingName({ readers, registry }, id), fact: `${bld.state}${mode}${inside}`, inner: false,
         notes: said !== '' ? [{ text: said, tone: 'text' }] : isSlab({ readers, registry }, itemId) && bld.state === 'built' ? [{ text: slabState({ readers, registry, strings }, itemId, true).text, tone: 'text' }] : [] });
+      // 13 § Artifacts: a named piece of furniture has a view of its own, as it has while it lies about.
+      if (bld.state === 'built' && isArtifact(readers, itemId)) withContents(itemId, true);
       for (const g of goods) withContents(g, true);
     }
     const zoneId = b.zoneAt(i);
@@ -1454,7 +1456,11 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
     pen.spans([{ text: head, fg: t.dim }, ...r.value], r.fg ?? t.text, pad);
   }
   if (waits !== null) pen.wrapped('', waits, t.dim);
-  if (caged !== 0 && (rec.flags & (ItemFlag.Foreign | ItemFlag.Merchant)) === 0) pen.wrapped('', strings.get('ui.look.item.caged'), t.dim);
+  if (caged !== 0 && (rec.flags & (ItemFlag.Foreign | ItemFlag.Merchant)) === 0) {
+    const tame = readers.entities.get(caged, C.Tame);
+    const grazer = has(readers, '08') && readers.of<AnimalsReader>('08').def(readers.entities.get(caged, C.Creature)?.species ?? 0)?.diet === 'grazer';
+    pen.wrapped('', strings.get(tame === undefined ? 'ui.look.item.caged' : grazer && tame.pastureId === 0 ? 'ui.look.item.caged_tame' : 'ui.look.item.caged_tame_loose'), t.dim);
+  }
   const spell = spellLine(readers, strings, id, true);
   if (spell !== null) pen.wrapped('', spell, t.dim);
   const enchant = art === undefined ? enchantLine(readers, strings, id) : null;

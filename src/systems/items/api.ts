@@ -1119,6 +1119,7 @@ export class ItemCore implements ItemsApi {
       x.stoneSplit === y.stoneSplit &&
       (x.seasoned ?? []).join(',') === (y.seasoned ?? []).join(',') &&
       x.stuffing === y.stuffing &&
+      x.dish === y.dish &&
       x.enchant?.id === y.enchant?.id &&
       x.enchant?.tier === y.enchant?.tier &&
       (x.age ?? 0) === (y.age ?? 0) &&
@@ -1388,7 +1389,10 @@ export class ItemCore implements ItemsApi {
 
   setRot(itemId: EntityId, stage: 0 | 1 | 2 | 3, type?: number, material?: number): void {
     if (!this.isItem(itemId)) return;
-    this.mutate(itemId, { rotStage: stage, ...(type === undefined ? {} : { type }), ...(material === undefined ? {} : { material }) });
+    // 13 § Rot: a dish keeps its name (T-1677).
+    const was = this.item(itemId).type;
+    const dish = stage === 2 && type !== undefined && this.host.facts.row(was).category.startsWith('food/meal/') ? { dish: was } : {};
+    this.mutate(itemId, { rotStage: stage, ...dish, ...(type === undefined ? {} : { type }), ...(material === undefined ? {} : { material }) });
     this.notify(itemId, 'flags');
   }
 
