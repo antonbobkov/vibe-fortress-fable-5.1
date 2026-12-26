@@ -117,6 +117,13 @@ describe('the price', () => {
     h.raid('settlement', { way: 'sneak', confirmed });
     expect(trade(h).reputation(h.people)).toBe(rep);
     expect(of(h, 'PlaceSacked')).toEqual([]);
+    // Taken once, it stands empty: what is gone from it is missed all the same.
+    h.ends({ outcome: 'won' });
+    h.raid('settlement', { confirmed });
+    const after = trade(h).reputation(h.people);
+    h.ends({ outcome: 'empty', seen: false, takings: CHEESE });
+    h.raid('settlement', { confirmed });
+    expect(trade(h).reputation(h.people)).toBe(after + SETTLEMENT_REP);
   }, LONG);
 
   it('a caravan of theirs at the depot has heard of it, and packs up with nothing lost or broken', () => {

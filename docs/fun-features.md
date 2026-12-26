@@ -404,6 +404,9 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Ravens know first | With ravens at the edge of the map no raid of ours sets out, though nobody has seen an enemy yet: "They know when a battle is near. Nobody leaves." | 27 § The order | The `omen` of `threatNear` in `systems/sorties/rules.ts` |
 | An empty chair at supper | Friends of those who are away look at the chair, the spouse finds the other side of the bed cold, and when all are back somebody counts them twice | 27 § Coming home | The rows `empty_chair`, `cold_side_of_the_bed` and `counted_them_home` of the thoughts |
 | The grudge book | Every loss with a known thief is a line in a dwarf's book of wrongs: who has the mug, and that he did not make it. The very mug comes home when the camp falls, and its owner says so. Bandits sell on after two years, and the book closes the line and does not forgive it | 27 § The grudge book | `systems/sorties/grudge.ts`, `ui.grudge.line.*` |
+| We robbed people who sold us cheese | The richest place that hardly fights back belongs to people who trade with us. The hall minds for two weeks, their caravans stay away for two visits, and one that is here packs up: "Nobody shouts." | 27 § The settlement | `SETTLEMENT_REP`, `robbed` in `systems/trade/index.ts` |
+| Sent home with a loaf | A dwarf the neighbours caught is kept four weeks in a barn, fed, taught to look after animals and sent home without his axe. "They gave me supper every night and never once shouted. It was awful." | 27 § The settlement | `SETTLEMENT_HOLD_DAYS`, `GUEST_NEEDS` |
+| They sang until it was over | Those who do not fight bar their door, and the tale says what they did behind it. "The song was about us." | 27 § A tale | `folk.*` and `shame` in `docs/03-content/tales.md` |
 
 ## Declined
 

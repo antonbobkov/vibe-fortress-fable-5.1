@@ -82,6 +82,9 @@ function fixture(def: ThoughtDef): GameEvent | null {
   if (id === 'counted_them_home') { e.outcome = 'won'; e.sent = 2; e.home = [1, 2]; }
   if (id === 'went_for_it') e.sought = 'brimstone';
   if (id === 'left_one_there') e.left = ['Orm Ashbrow'];
+  if (id === 'robbed_neighbours' || id === 'robbed_them_well') e.kind = 'settlement';
+  if (id === 'friend_with_the_neighbours') e.until = 1;
+  if (id === 'friend_sent_home' || id === 'home_from_the_neighbours') e.how = 'sent';
   if (id === 'cat_left_a_rat') e.gift = 1;
   if (id === 'woken_by_geese') e.cause = 'stranger';
   if (id === 'shot_one_of_ours') { e.aimedAt = 0; e.outcome = 'hit'; e.amount = 1; }
