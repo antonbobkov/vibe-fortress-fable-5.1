@@ -7,9 +7,10 @@
  */
 
 import { C } from '@core/components';
+import { TileKind } from '@core/map3d';
 import type { PocketMoment, PocketResult } from '@core/pocket';
 import type { ReaderSet } from '@core/readers';
-import type { EntityId } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { MapMark } from '@render/map-marks';
 import type { MapView, TilePoint } from '@render/map-view';
@@ -66,8 +67,9 @@ function weight(m: PocketMoment, all: readonly PocketMoment[]): number {
   switch (m.kind) {
     case 'down': case 'died': return all.find((x) => x.kind === 'down' || x.kind === 'died') === m ? 3 : 2;
     case 'holder_died': return all.filter((x) => x.kind === 'holder_died').pop() === m ? 3 : 1;
-    case 'woke': case 'seen': case 'turned': case 'lifted': case 'alarm': case 'taken': case 'freed': case 'rose': case 'ran': case 'trap': return 2;
-    case 'first_blood': case 'bound': case 'broke': case 'in': case 'dozes': case 'laid': return 1;
+    case 'woke': case 'seen': case 'turned': case 'lifted': case 'alarm': case 'taken': case 'freed': case 'rose': case 'ran': case 'trap':
+    case 'keg_up': case 'gate': case 'over': case 'pen': return 2;
+    case 'first_blood': case 'bound': case 'broke': case 'in': case 'dozes': case 'laid': case 'walk': case 'postern': return 1;
     case 'dug': return m.what === 'vault' ? 2 : 1;
     case 'all_up': case 'held': case 'took': case 'away': case 'trap_seen': return 0;
   }
@@ -122,12 +124,26 @@ export function momentOf(result: PocketResult, tick: number): EntityId | null {
   let best: { id: EntityId; w: number; far: number } | null = null;
   for (const m of result.moments) {
     const w = weight(m, result.moments);
-    const id = m.kind === 'woke' || m.kind === 'down' || m.kind === 'died' || m.kind === 'holder_died' || m.kind === 'lifted' || m.kind === 'bound' || m.kind === 'alarm' || m.kind === 'taken' || m.kind === 'dug' || m.kind === 'rose' || m.kind === 'trap' ? m.who : undefined;
+    const id = m.kind === 'woke' || m.kind === 'down' || m.kind === 'died' || m.kind === 'holder_died' || m.kind === 'lifted' || m.kind === 'bound' || m.kind === 'alarm' || m.kind === 'taken' || m.kind === 'dug' || m.kind === 'rose' || m.kind === 'trap' || m.kind === 'keg_up' || m.kind === 'over' ? m.who : undefined;
     if (id === undefined || w < 2 || tick < m.at - LEAD_TICKS || tick > m.at + 24) continue;
     const far = Math.abs(m.at - tick);
     if (best === null || w > best.w || (w === best.w && far < best.far)) best = { id, w, far };
   }
   return best?.id ?? null;
+}
+
+/** The tile the picture is on because something happens to the place itself: a gate that goes up. */
+export function whereOf(result: PocketResult, tick: number): TileIndex | null {
+  return result.moments.find((m) => m.where !== undefined && tick >= m.at - LEAD_TICKS && tick <= m.at + 24)?.where ?? null;
+}
+
+/** A point on open ground is looked at from the level over it while anybody is up there who can be seen from it: on the walk of a hold's wall. */
+export function fromAbove(show: TaleShow, p: TilePoint): TilePoint {
+  const { map, entities } = show.readers;
+  const over = p.z + 1;
+  if (over >= map.d || map.kindAt(map.index(Math.round(p.x), Math.round(p.y), over)) !== TileKind.Open) return p;
+  const up = entities.with(C.Creature).some((id) => entities.get(id, C.Position)?.z === over && awake(show.readers, id));
+  return up ? { ...p, z: over } : p;
 }
 
 const at = (readers: ReaderSet, id: EntityId): TilePoint | null => {

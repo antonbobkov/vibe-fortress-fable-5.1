@@ -6,7 +6,7 @@ import type { Registry } from '@core/registry';
 import { RngStream } from '@core/rng';
 import type { RegionRecord, WorldMap } from '@systems/worldgen';
 import { foundStrength, placeTier } from './holders';
-import { artWorth, graveGoods, oldArtifact, ownThings, thingWorth, wornArms } from './old-things';
+import { artWorth, captainThing, graveGoods, oldArtifact, ownThings, thingWorth, wornArms } from './old-things';
 import { OLD_HALL, ruinOf, settledBy, type Place } from './places';
 import { storeGoods } from './steading';
 import { placeHolds, placeKind, type HoldRow, type HoldWhat } from './tables';
@@ -64,12 +64,13 @@ function lies(row: HoldRow, region: RegionRecord, beast: string | undefined): bo
 
 /**
  * The goods of a place as the world has them, before anyone has been there. Every row takes the same
- * draws whether it holds or not, so a row's change moves no other's.
+ * draws whether it holds or not, so a row's change moves no other's. `again`: how often the hall has emptied it, for a place whose
+ * people come back with other things.
  */
-export function drawHolds(world: WorldMap, place: Pick<Place, 'kind' | 'region' | 'grain'> & Partial<Pick<Place, 'name' | 'beast' | 'ended'>>, registry: Registry): readonly HeldGood[] {
+export function drawHolds(world: WorldMap, place: Pick<Place, 'kind' | 'region' | 'grain'> & Partial<Pick<Place, 'name' | 'beast' | 'ended'>>, registry: Registry, again = 0): readonly HeldGood[] {
   const region = world.regions[place.region] as RegionRecord;
   const { strength } = placeKind(registry, place.kind);
-  const rng = new RngStream(hash(hash64(world.seed), 'places.holds', region.id, place.kind));
+  const rng = new RngStream(again === 0 ? hash(hash64(world.seed), 'places.holds', region.id, place.kind) : hash(hash64(world.seed), 'places.holds', region.id, place.kind, again));
   const out: HeldGood[] = [];
   let above = false;
   for (const row of placeHolds(registry)) {
@@ -91,6 +92,7 @@ export function drawHolds(world: WorldMap, place: Pick<Place, 'kind' | 'region' 
     if (row.what === 'took') continue;
     if (row.what === 'arms' && place.kind === OLD_HALL) out.push(...wornArms(world, place, count, row.on));
     else if (row.what === 'artifact' && place.kind === OLD_HALL) out.push(...oldArtifact(world, place, row.on, registry));
+    else if (row.what === 'artifact') out.push(...captainThing(world, place, row.on, registry, placeTier(region), again));
     else if (row.what === 'grave') out.push(...graveGoods(world, place, found, row.on, registry));
     else if (row.what === 'caravan') out.push(...storeGoods(world, place, count, row.on, registry));
     else out.push({ what: row.what, ...(good === undefined ? {} : { good }), ...(material === undefined ? {} : { material }), count, on: row.on });

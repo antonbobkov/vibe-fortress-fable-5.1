@@ -177,7 +177,7 @@
     "id": "goblin_hold",
     "name": "goblin hold",
     "rumoured": "stronghold",
-    "glyph": "Π",
+    "glyph": "π",
     "fg": "hostile_bright",
     "permille": 40,
     "fixed": {},

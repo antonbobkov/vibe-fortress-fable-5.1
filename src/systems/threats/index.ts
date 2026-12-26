@@ -35,6 +35,7 @@ import {
   PARTY_HISTORY_DAYS,
   RENOWN_PORTABLE_CAP,
   RENOWN_TRADE_DAYS,
+  RENOWN_HOLD_TAKEN,
   RENOWN_TREASURE_VAULT,
   POWDER_WITH_ROCKGNAW_YEAR,
   ENGINE_MIN_SIZE,
@@ -616,6 +617,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       return;
     }
     if (event['civ'] !== 'gloam') return;
+    // § Renown: the first time the hall takes a hold it is talked of like a treasure vault.
+    if (event['first'] === true) {
+      this.renownEarned += RENOWN_HOLD_TAKEN;
+      this.renownVal = renownTotal(this.renownParts, this.renownEarned);
+    }
     const answer = answerTo(event, ctx.tick, { peril: this.peril, most: mostOfRaid(ctx.registry, this.peril + this.renownStep) }, this.rng);
     const place = String(event['place']);
     if (answer === null) return;

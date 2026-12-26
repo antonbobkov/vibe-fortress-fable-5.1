@@ -497,6 +497,7 @@ export class SendSortieScreen implements Screen {
       label(s, col + cols - text.length, row, text, { fg: needs > spare ? t.alert : t.good, keys: false });
       row += 1;
     }
+    if (check.means !== undefined) row += wrapLabel(s, col + 2, row, strings.get(`ui.send_sortie.means.${check.means}`), { fg: check.means === 'axes' ? t.alert : t.good, width: cols - 2, keys: false });
     const { registry, readers } = this.host;
     const live = this.draft.way === 'scout' ? [] : (this.draft.place.goods ?? []).filter((g) => g.what === 'animal');
     if (live.length > 0) {

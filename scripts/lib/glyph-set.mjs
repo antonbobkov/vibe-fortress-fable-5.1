@@ -2,13 +2,13 @@
 //
 // The map's compositor resolves a glyph through the atlas only (CP437 at 0-255, then the content
 // extras of `glyphs.json`), with no aliases, and draws `?` for a glyph outside it. So every glyph a
-// row names for the map (an item, a building, a building's pattern, a creature, a plant) must be in
+// row names for the map (an item, a building, a building's pattern, a creature, a plant, a far place) must be in
 // the set. `content:check` and test/unit/content-glyph-set.test.ts both run this check.
 
 import { CP437 } from '../../src/render/cp437.ts';
 
 /** The tables whose rows carry a map glyph in their `glyph` field. */
-const GLYPH_TABLES = ['items', 'buildings', 'creatures', 'plants'];
+const GLYPH_TABLES = ['items', 'buildings', 'creatures', 'plants', 'placeKinds'];
 
 /**
  * Every glyph of the map tables that is not in the glyph set, as a message naming the row.

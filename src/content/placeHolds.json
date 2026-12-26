@@ -985,5 +985,33 @@
     "where": {
       "people": "wildwood"
     }
+  },
+  {
+    "kind": "goblin_hold",
+    "what": "item",
+    "goods": [
+      "ring",
+      "amulet",
+      "figurine"
+    ],
+    "materials": [
+      "gold"
+    ],
+    "count": [
+      5,
+      10
+    ],
+    "permille": 850,
+    "on": "cellar"
+  },
+  {
+    "kind": "goblin_hold",
+    "what": "stolen",
+    "count": [
+      800,
+      1500
+    ],
+    "permille": 900,
+    "on": "cellar"
   }
 ]

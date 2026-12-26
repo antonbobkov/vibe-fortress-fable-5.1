@@ -323,7 +323,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BestiaryEntry` | `species, what[, whole]` | 08 (§ Bestiary; `what`: `seen`, `killed`, `caged`, `tamed` or `given`; `whole`: every surface species of the region is now known) | 24 (Legend) |
 | `PlaceLearned` | `place, kind, known, from[, civ][, said]` | 27 (`said`: the good the hall lacks that it was told for, an id of `RARE_GOODS`; `place`: its key, `<kind>:<region>`; `known`: `rumoured`, `known` or `scouted`; `from`: `traders`, with their `civ`, or `scouts`; § What the hall knows) | ui |
 | `SortieMustering` | `sortieId, place, way, members, hands, beasts` | 27 (a raid of the hall's is ordered; `way`: `storm`, `sneak` or `scout`; § The muster) | ui |
-| `SortieCancelled` | `sortieId, place, why, missing` | 27 (`why`: `player`, `too_few`, `threat`, `short_supplies` or `no_way`; `missing`: with `too_few`, for whom the others waited in vain) | ui |
+| `SortieCancelled` | `sortieId, place, why, missing` | 27 (`why`: `player`, `too_few`, `threat`, `short_supplies`, `no_way` or `no_way_in`; `missing`: with `too_few`, for whom the others waited in vain) | ui |
 | `SortieLeft` | `sortieId, place, way, dwarves, beasts, dueTick, stayed` | 27 (they step off the map; `stayed`: those of the order whom the player left at home; § The road) | ui |
 | `SortieRunner` | `sortieId, dwarfId, place, outcome, hurt, dead, taken` | 27 (one comes ahead with the news; § The road) | 17 (its wounds), ui |
 | `SortieWaiting` | `sortieId, place, kind` | 27 (due, but a hostile party of `kind` is near; once a raid) | ui |
@@ -337,7 +337,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `RansomAsked` | `dwarfId, place, good, material, count` | 27 | ui |
 | `RansomPaid` | `dwarfId, place, good, material, count, dueTick` | 27 (`PayRansom`) | ui |
 | `StrangerFreed` | `place, civ, how, dwarfId?` | 27 (somebody not of the hall is out of a cage; `how`: `stays`, with his id, or `goes`; § The freed) | 20, ui |
-| `PlaceSacked` | `place, kind[, civ][, beast], outcome, seen, standing, slain, loot[, mounds]` | 27 (a fight with a people, or with a great beast in its lair (`beast`), is told of; `mounds`: opened there; `slain`: `{ species, n }` each; `loot`: ☼; § What each people does back) | 15 (a settlement), 18, 20 |
+| `PlaceSacked` | `place, kind[, civ][, beast], outcome, seen, standing, slain, loot[, mounds][, first]` | 27 (a fight with a people, or with a great beast in its lair (`beast`), is told of; `mounds`: opened there; `first`: true for the first hold the hall takes; `slain`: `{ species, n }` each; `loot`: ☼; § What each people does back) | 15 (a settlement), 18, 20, 24 |
 | `ReprisalOwed` | `place, notBefore` | 18 (§ The answer) | ui |
 | `GraveRobbed` | `place, graves` | 27 (`graves`: `{ grave, things[] }` for each mound whose own dead was left; 18 § What a grave wants back) | 18, ui |
 | `GraveWalkerCame` | `id, place, tile, goods, nights` | 18 (§ What a grave wants back; `goods`: `{ type, material, quality }` each; `nights`: how often it has come) | ui |

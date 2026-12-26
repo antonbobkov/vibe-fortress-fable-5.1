@@ -9,12 +9,13 @@
 
 import { seasonOf, SEASON_NAMES } from '@core/calendar';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
-import { POCKET_TURN_TICKS, type CrossingRow, type PocketInput, type PocketMoment, type PocketResult, type PocketTaking } from '@core/pocket';
+import { pocketClock, type CrossingRow, type PocketInput, type PocketMoment, type PocketResult, type PocketTaking } from '@core/pocket';
 import { pluralName } from '@core/plural';
 import type { Registry } from '@core/registry';
 import { seedFor } from '@core/rng';
 import type { EntityId, Tick } from '@core/types';
 import type { OldStory } from './old-story';
+import { holdBeats } from './tale-hold';
 
 /** One line, as it was told. It is text, so that it stays as it was told whatever becomes of the wordings. */
 export interface TaleLine {
@@ -50,6 +51,8 @@ export interface TaleFacts {
 
 /** The most lines of a tale, and how many it is filled up to with the lesser ones. */
 export const TALE_LINES_MOST = 10;
+/** That of a hold: two squads, and a wall. */
+export const TALE_LINES_HOLD = 12;
 export const TALE_LINES_FILL = 8;
 /** A beat of this weight is told whenever there is room; a lighter one only to fill. */
 const WORTH_TELLING = 45;
@@ -301,7 +304,8 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   else if (came > 0) {
     const how = wary ? 'wary' : result.way === 'sneak' ? 'steal' : input.holders.every((h) => h.kind === 'beast' && h.asleep) ? 'asleep' : 'awake';
     const n = many(main);
-    tell(0, `in.${people === undefined ? how : how === 'steal' ? 'yard_steal' : 'yard'}.${n === 1 ? 'one' : 'many'}`, MUST, () => ({ hour, n: w.number(n), foes: w.beast(main, n), a_foe: w.a(w.beast(main, 1)) }));
+    if (input.ground.kind === 'hold') tell(0, result.way === 'sneak' ? 'in.wall.night' : 'in.wall.day', MUST, () => ({ hour, n: w.number(came), foes: w.word('foes.hold') }));
+    else tell(0, `in.${people === undefined ? how : how === 'steal' ? 'yard_steal' : 'yard'}.${n === 1 ? 'one' : 'many'}`, MUST, () => ({ hour, n: w.number(n), foes: w.beast(main, n), a_foe: w.a(w.beast(main, 1)) }));
     const others = input.holders.filter((h) => h.species !== main).map((h) => h.species);
     if (others.length > 0) tell(0, `among.${others.length === 1 ? 'one' : 'many'}`, 40, () => ({ others: w.beasts(others) }));
   }
@@ -345,6 +349,12 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   if (sun !== undefined) tell(sun.at, 'laid', 74);
   const fled = first('ran');
   if (fled !== undefined) tell(fled.at, 'ran', 72);
+
+  if (input.ground.kind === 'hold') {
+    holdBeats(input, result, {
+      tell, name: (id) => party.name(id), has: (id): id is EntityId => party.has(id), number: (n) => w.number(n), beast: (species, n) => w.beast(species, n, true), good: (g) => w.good(g),
+    });
+  }
 
   // ---------- the fight ----------
   if (blood !== undefined && blood.who !== undefined && blood.at !== woke?.at) {
@@ -417,7 +427,7 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   const turned = first('turned');
   if (turned !== undefined) {
     const n = new Set(moments.filter((m) => m.at <= turned.at && (m.kind === 'down' || m.kind === 'died') && party.has(m.who)).map((m) => m.who)).size;
-    if (n === 0 || turned.at >= POCKET_TURN_TICKS) tell(turned.at, 'turned.time', MUST);
+    if (n === 0 || turned.at >= pocketClock(input.ground.kind).turn) tell(turned.at, 'turned.time', MUST);
     else tell(turned.at, n === 1 ? 'turned.one' : 'turned.many', MUST, () => ({ n: w.number(n) }));
   }
   // A people keeps alive whom it can: those are named whether anybody came home or not.
@@ -455,15 +465,15 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   else tell(last, 'home.some', MUST, () => ({ n: w.number(home.length), of: w.number(facts.went) }));
 
   // The names are given as the lines are told, so that each is whole where it first stands.
-  return choose(beats).map(({ at, beat, say, text }) => ({ at, beat, text: text ?? w.line(beat, say()) }));
+  return choose(beats, input.ground.kind === 'hold' ? TALE_LINES_HOLD : TALE_LINES_MOST).map(({ at, beat, say, text }) => ({ at, beat, text: text ?? w.line(beat, say()) }));
 }
 
 const hurt = (row: CrossingRow): boolean => ((row.components['Body'] as { parts?: readonly { wounds: readonly unknown[] }[] } | undefined)?.parts ?? []).some((p) => p.wounds.length > 0);
 
 /** The weightiest, as many as there is room for, in the order they happened. */
-function choose(beats: readonly Beat[]): readonly Beat[] {
+function choose(beats: readonly Beat[], most: number): readonly Beat[] {
   const order = beats.map((b, k) => ({ b, k }));
   const taken = [...order].sort((x, y) => y.b.weight - x.b.weight || x.k - y.k)
-    .filter(({ b }, k) => k < TALE_LINES_MOST && (b.weight >= WORTH_TELLING || k < TALE_LINES_FILL));
+    .filter(({ b }, k) => k < most && (b.weight >= WORTH_TELLING || k < TALE_LINES_FILL));
   return taken.sort((x, y) => x.b.at - y.b.at || x.k - y.k).map(({ b }) => b);
 }
