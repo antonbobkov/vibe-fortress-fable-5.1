@@ -254,6 +254,7 @@ export function playDays(options: DaysOptions): DaysRun {
   const died = new Set<EntityId>();
   const met = new Set<EntityId>();
   const dropped = new Map<string, number>();
+  const shutIn = new Set<EntityId>();
   /** How each job was last laid down. */
   const laidDown = new Map<number, string[]>();
   /** Of each dwarf asleep on the floor in a calm hall with a bed free: what he had to choose from. */
@@ -304,7 +305,7 @@ export function playDays(options: DaysOptions): DaysRun {
       for (const e of events) {
         if (e.type === 'CreatureDied') {
           died.add(Number(e['id']));
-          if (met.has(Number(e['id']))) { count(`died.${String(e['cause'])}`); if (e['cause'] === 'starvation' || e['cause'] === 'thirst') { const [meals, drinks] = ['easy_meal', 'drink'].map((t) => items().countAvailable({ type: itemsTable.index(t) })); fault(`dwarf ${Number(e['id'])} died of ${String(e['cause'])} with ${meals} meals and ${drinks} drinks about [${where(Number(e['id']))}] ${trail(Number(e['id']))}`); } }
+          if (met.has(Number(e['id']))) { count(`died.${String(e['cause'])}`); if (e['cause'] === 'starvation' || e['cause'] === 'thirst') && !shutIn.has(Number(e['id'])) { const [meals, drinks] = ['easy_meal', 'drink'].map((t) => items().countAvailable({ type: itemsTable.index(t) })); fault(`dwarf ${Number(e['id'])} died of ${String(e['cause'])} with ${meals} meals and ${drinks} drinks about [${where(Number(e['id']))}] ${trail(Number(e['id']))}`); } }
         }
         if (e.type === 'Slept') {
           count(e['onFloor'] === true ? 'slept.floor' : 'slept.bed');
@@ -379,6 +380,8 @@ export function playDays(options: DaysOptions): DaysRun {
       const idle = lasting(`idle ${id}`, work !== undefined);
       if (idle > TICKS_PER_DAY / 2) fault(`dwarf ${id} has stood idle ${(idle / TICKS_PER_DAY).toFixed(1)} days beside ${jobText(work!)} [${where(id)} || ${trail(id)}]`);
       const reaches = w.pathing.connectivity.reachable(tileOf(id), w.index(SHAFT[0], SHAFT[1], HALL), 'walker');
+      // One shut away from the stores (a coffin set in the passage): the game says so itself.
+      if (reaches) shutIn.delete(id); else shutIn.add(id);
       const well = !ents().has(id, C.Patient) && !b.isDown(id) && reaches && alarm === 'calm';
       if (lasting(`hungry ${id}`, needs.hunger >= 95 && meals > 10 && well) > TICKS_PER_DAY / 3) fault(`dwarf ${id} has gone hungry a third of a day with ${meals} meals about [${where(id)} || ${trail(id)}]`);
       if (lasting(`thirsty ${id}`, needs.thirst >= 95 && drinks > 10 && well) > TICKS_PER_DAY / 3) fault(`dwarf ${id} has gone thirsty a third of a day with ${drinks} drinks about [${where(id)} || ${trail(id)}]`);
