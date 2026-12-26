@@ -145,7 +145,7 @@ export const WAKE_MAX = 12;
 /** `10` § Mourning: ticks a dwarf stands by a coffin or slab. */
 export const GRAVE_VISIT_TICKS = 50;
 /** `10` § Social, comfort, joy, At the pyre: how far off a pyre on fire draws a dwarf with no work, how far from it they stand, and how many at once. */
-export const PYRE_WATCH_FAR = 48;
+export const PYRE_WATCH_FAR = 24;
 export const PYRE_WATCH_RING = 2;
 export const PYRE_WATCHERS = 12;
 /** `10` § Mourning: hours of daylight that must be left for a visit to a grave outdoors (*unmeasured*). */

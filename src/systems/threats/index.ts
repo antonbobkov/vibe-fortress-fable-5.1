@@ -377,6 +377,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // 25 § Hexers, The bone-caller: said under the warning, with the bodies it could raise.
     ctx.register.announcement('ArtifactHums', { severity: 'note', stringKey: 'announce.artifact.hums' });
     ctx.register.announcement('BonecallerWarned', { severity: 'alert', stringKey: 'announce.threat.bonecaller_drawn', oneOf: { field: 'drawn', values: [true] } });
+    ctx.register.announcement('BonecallerWarned', { severity: 'alert', stringKey: 'announce.threat.bonecaller.none', oneOf: { field: 'bodies', values: [0] } });
     ctx.register.announcement('BonecallerWarned', { severity: 'alert', stringKey: 'announce.threat.bonecaller' });
     // 18 § Artifacts in captains' hands: said under the warning, with what it does, or that it was ours.
     ctx.register.announcement('CaptainArtifactWarned', { severity: 'alert', stringKey: 'announce.captain_artifact', oneOf: { field: 'returned', values: [false] } });

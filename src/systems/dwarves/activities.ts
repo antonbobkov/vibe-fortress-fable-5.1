@@ -1297,9 +1297,12 @@ export class Activities {
         }
       }
     } else if (p.need === 'joy') {
-      change('joy', 30);
-      if (p.fire === undefined) ctx.emit({ type: 'HearthVisited', id });
-      else ctx.emit({ type: 'PyreWatched', id, buildingId: p.fire, tile: at });
+      if (p.fire === undefined) {
+        change('joy', 30); ctx.emit({ type: 'HearthVisited', id });
+      } else if (ctx.readers.of<BuildingsReader>('14').pyresBurning().includes(p.fire)) {
+        // Who comes when it has burnt out has seen nothing, and may come to the next.
+        change('joy', 30); ctx.emit({ type: 'PyreWatched', id, buildingId: p.fire, tile: at });
+      }
     }
     this.plans.delete(id);
     // A talk in passing that began over the meal, the drink or the seat is finished before leaving.

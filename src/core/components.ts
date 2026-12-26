@@ -413,9 +413,10 @@ export interface Building {
   burnDays?: number;
   /**
    * A pyre that burns or has burned (`14` § The pyre): on fire until `until`, the bodies of that fire, the
-   * tick a great one was last lit, and the dwarves who have come to watch since `seenSince`; absent: never lit.
+   * tick a great one was last lit, the dwarves who have come to watch since `seenSince`, and the dwarf who has set the
+   * match for the next one; absent: never lit, and no match set.
    */
-  pyre?: { burning?: true; until: Tick; bodies: number; great?: Tick; seenSince?: Tick; seen?: EntityId[] };
+  pyre?: { burning?: true; until: Tick; bodies: number; great?: Tick; seenSince?: Tick; seen?: EntityId[]; match?: EntityId };
   /**
    * Its number among the buildings of its type ("Kitchen #2", `14` § Names and numbers), given when
    * it is placed and never changed; absent only in an older save, which 14 numbers at load.

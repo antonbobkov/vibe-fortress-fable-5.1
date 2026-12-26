@@ -1367,9 +1367,11 @@ export class BuildingStore {
       const remaining = this.host.itemsAt(tile).filter((id) => id !== keep &&
         (this.host.entities.get(id, C.Item)?.count ?? 0) > (consumed.get(id) ?? 0));
       if (remaining.length === 0) continue;
-      const destination = this.map.neighbors8(tile).filter((at) =>
+      const beside = (tiles: readonly TileIndex[]): TileIndex | undefined => tiles.flatMap((t) => this.map.neighbors8(t)).filter((at) =>
         !sealed.includes(at) && isSolidBottomed(this.map.kindAt(at)) && this.host.walkable(at))
         .sort((a, other) => a - other)[0];
+      // The middle of a wide building has no tile of its own beside it: what lies there goes beside the building.
+      const destination = beside([tile]) ?? beside(sealed);
       if (destination === undefined) return null;
       for (const id of remaining) moves.push([id, destination]);
     }

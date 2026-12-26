@@ -1,7 +1,7 @@
 /**
  * `14` § The pyre: a ring of stones outdoors to which 13 carries the bodies of foes and beasts and the
- * wood to burn them (§ Building wants). At dusk, in dry weather, a dwarf lights what lies on it; it burns
- * till about dawn, warms and lights whoever stands by, and leaves bone ash. Never a body of ours.
+ * wood to burn them (§ Building wants). A dwarf sets a slow match to it by day; at dusk, in dry weather, it
+ * takes fire by itself, burns till about dawn, warms and lights whoever stands by, and leaves bone ash. Never a body of ours.
  * `Building.pyre` holds the fire and what 14 remembers of it; an empty pyre has none.
  */
 
@@ -37,6 +37,8 @@ export interface PyreView {
   readonly room: number;
   readonly fuel: number;
   readonly fuelNeeded: number;
+  /** A dwarf has set the slow match: it lights at the next dry dusk. */
+  readonly match: boolean;
   /** Rain or a storm keeps it from being lit now. */
   readonly wet: boolean;
   /** Its fire will take a grown tree or a wooden building beside it. */
@@ -64,7 +66,7 @@ interface SpeciesRow {
 }
 
 export class PyreStore {
-  private burningCache: { revision: number; ids: readonly EntityId[] } | null = null;
+  private litCache: { revision: number; burning: readonly EntityId[]; matched: readonly EntityId[] } | null = null;
 
   constructor(private readonly store: BuildingStore, private readonly host: PyreHost) {}
 
@@ -76,13 +78,19 @@ export class PyreStore {
     return this.store.byTag(PYRE_TAG).filter((id) => this.store.get(id)?.state === 'built');
   }
 
-  /** The pyres on fire, ascending; looked for again only when a building record has changed. */
-  burning(): readonly EntityId[] {
+  /** The pyres on fire, and those with a match set to them, ascending; looked for again only when a building record has changed. */
+  private lit(): { readonly burning: readonly EntityId[]; readonly matched: readonly EntityId[] } {
     const revision = this.store.host.entities.revision(C.Building);
-    if (this.burningCache === null || this.burningCache.revision !== revision) {
-      this.burningCache = { revision, ids: this.built().filter((id) => this.store.get(id)?.pyre?.burning === true) };
+    if (this.litCache === null || this.litCache.revision !== revision) {
+      const built = this.built();
+      this.litCache = { revision, burning: built.filter((id) => this.store.get(id)?.pyre?.burning === true), matched: built.filter((id) => this.store.get(id)?.pyre?.match !== undefined) };
     }
-    return this.burningCache.ids;
+    return this.litCache;
+  }
+
+  /** The pyres on fire, ascending. */
+  burning(): readonly EntityId[] {
+    return this.lit().burning;
   }
 
   /** The bodies a pyre holds. */
@@ -113,18 +121,19 @@ export class PyreStore {
     return (this.host.items()?.rotStage(itemId) ?? 0) === 2 || !this.store.byType('butcher').some((id) => this.store.get(id)?.state === 'built');
   }
 
-  /** What 13 carries to it: bodies up to its row's count, and once one lies there the wood for them; nothing while it burns. */
+  /** What 13 carries to it: bodies up to its row's count, and once one lies there, first, the wood for them and for those on their way; nothing while it burns. */
   wants(id: EntityId): HolderWantView[] {
     const b = this.store.get(id);
     if (b === undefined || b.state !== 'built' || b.pyre?.burning === true) return [];
     const [body, wood] = this.store.row(b.type).wants ?? [];
     if (body === undefined || wood === undefined) return [];
-    const out: HolderWantView[] = [{ types: this.store.typesOf(body.match), count: body.count, accepts: (it) => this.takes(it) }];
-    const needed = PyreStore.fuelFor(this.bodies(b).length);
+    const dead: HolderWantView = { types: this.store.typesOf(body.match), count: body.count, accepts: (it) => this.takes(it) };
+    const laid = this.bodies(b).length;
+    if (laid === 0) return [dead];
+    const coming = laid >= body.count ? 0 : (this.host.jobs()?.list() ?? []).filter((job) => job.data['holder'] === id && this.store.host.entities.has(job.target.ref as EntityId, C.Corpse)).length;
     const types = this.store.typesOf(wood.match);
-    const leave = needed > 0 ? this.host.ordersNeed(types) : 0;
-    if (needed > 0) out.push({ types, count: needed, units: true, ...(leave > 0 ? { leave } : {}) });
-    return out;
+    const leave = this.host.ordersNeed(types);
+    return [{ types, count: PyreStore.fuelFor(Math.min(body.count, laid + coming)), units: true, ...(leave > 0 ? { leave } : {}) }, dead];
   }
 
   view(id: EntityId): PyreView | undefined {
@@ -134,11 +143,12 @@ export class PyreStore {
     const burning = b.pyre?.burning === true;
     return {
       id,
-      look: burning ? 'burning' : laid > 0 ? 'laid' : b.pyre !== undefined ? 'burnt' : 'empty',
+      look: burning ? 'burning' : laid > 0 ? 'laid' : (b.pyre?.bodies ?? 0) > 0 ? 'burnt' : 'empty',
       bodies: burning || laid === 0 ? b.pyre?.bodies ?? 0 : laid,
       room: this.store.row(b.type).wants?.[0]?.count ?? 0,
       fuel: this.fuel(b),
       fuelNeeded: PyreStore.fuelFor(laid),
+      match: b.pyre?.match !== undefined,
       wet: WET.includes(this.host.weather()?.state() ?? ''),
       catches: this.beside(b).some((t) => this.wouldCatch(t)),
       seen: b.pyre?.seen ?? [],
@@ -198,39 +208,39 @@ export class PyreStore {
     return this.store.byTag(PYRE_TAG).reduce((last, id) => Math.max(last, this.store.get(id)?.pyre?.great ?? -1), -1);
   }
 
-  /** § The pyre: from dusk, `PYRE_LIGHT_HOURS` long, one `light_pyre` job for each that has its bodies and its wood, in dry weather. */
+  /** § The pyre: one `light_pyre` job for each that has its bodies and its wood and nothing more on its way, in dry weather, at any hour: it sets the match. */
   produce(ctx: TickContext): void {
-    const ids = this.store.byTag(PYRE_TAG);
-    if (ids.length === 0) return;
-    const hour = hourOf(ctx.tick);
-    const [, dusk] = this.host.weather()?.daylightHours() ?? [6, 18];
-    const evening = hour >= Math.floor(dusk) && hour < Math.floor(dusk) + PYRE_LIGHT_HOURS;
-    for (const id of ids) {
-      const wanted = evening && this.ready(id, hour < Math.floor(dusk) + PYRE_WAIT_HOURS);
+    for (const id of this.store.byTag(PYRE_TAG)) {
+      const wanted = this.store.get(id)?.pyre?.match === undefined && this.ready(id, true);
       if (wanted === ctx.jobs.exists(pyreKey(id))) continue;
       if (wanted) {
         const b = this.store.get(id) as Building;
         ctx.jobs.create(pyreKey(id), { type: 'light_pyre', target: { kind: 'building', ref: id }, workTile: 'adjacent', inputs: [], data: { anchorTile: b.origin } });
         continue;
       }
+      // A dwarf who has set out is not called back for one more body, only when there is nothing to light or it rains.
       const job = this.host.jobs()?.byKey(pyreKey(id));
-      // A dwarf already on the way lays the torch to it, unless there is nothing left to light or it rains.
-      if (job !== undefined && (!evening || !this.ready(id, false))) ctx.jobs.cancel(job.id, 'target_invalid');
+      if (job !== undefined && !this.ready(id, false)) ctx.jobs.cancel(job.id, 'target_invalid');
     }
   }
 
-  /** It has a body and the wood for what it holds, in dry weather; in the first hours of dusk also nothing more on its way, or no room for it. */
+  /** It has a body and the wood for what it holds, in dry weather; when it waits, also nothing more on its way, or no room for it. */
   private ready(id: EntityId, waits: boolean): boolean {
     const v = this.view(id);
     if (v === undefined || v.look !== 'laid' || v.wet || v.fuel < v.fuelNeeded || this.store.get(id)?.settings['deconstruct'] === true) return false;
     return !waits || v.bodies >= v.room || !(this.host.jobs()?.list() ?? []).some((job) => job.data['holder'] === id);
   }
 
-  /** The torch is laid to it: the bodies and the wood are the fire's now, and what stands too near catches. */
-  complete(job: Job, ctx: TickContext): void {
+  /** The match is set. */
+  complete(job: Job): void {
     const id = job.target.ref as EntityId;
     const b = this.store.get(id);
-    if (b === undefined || !this.ready(id, false)) return;
+    if (b !== undefined && this.ready(id, false)) this.store.write(id, { pyre: { until: 0, bodies: 0, ...b.pyre, match: job.workerId } });
+  }
+
+  /** It takes fire: the bodies and the wood are the fire's now, and what stands too near catches. */
+  private ignite(id: EntityId, ctx: TickContext): void {
+    const b = this.store.get(id) as Building;
     const { map, entities } = this.store.host;
     const dead = this.bodies(b);
     const species = this.store.host.registry.table<SpeciesRow>('creatures');
@@ -243,14 +253,19 @@ export class PyreStore {
       // Who has watched one lately has seen it: nobody comes every evening.
       seenSince: fresh ? ctx.tick : seenSince, seen: fresh ? [] : b.pyre?.seen ?? [] } });
     for (const it of this.store.heldOf(b)) ctx.world.services.items?.destroy(it, 'burned');
-    ctx.emit({ type: 'PyreLit', id, tile: this.store.anchorOf(b), bodies: dead.length, foes, great, byId: job.workerId });
+    ctx.emit({ type: 'PyreLit', id, tile: this.store.anchorOf(b), bodies: dead.length, foes, great, byId: b.pyre?.match ?? 0 });
     ctx.emit({ type: 'BuildingStateChanged', id, state: 'burning' });
     for (const t of this.beside(b)) if (this.wouldCatch(t) && map.fluidLevelAt(t) === 0) ctx.emit({ type: 'TileIgnited', tile: t, dwarfId: 0 });
   }
 
-  /** Each fire whose hours are over goes out, and leaves its ash beside it. */
+  /** From dusk, for `PYRE_LIGHT_HOURS`, each with a match set takes fire; each fire whose hours are over goes out, and leaves its ash beside it. */
   tick(ctx: TickContext): void {
-    const ids = this.burning();
+    const { burning: ids, matched } = this.lit();
+    if (matched.length > 0) {
+      const dusk = Math.floor(this.host.weather()?.daylightHours()[1] ?? 18);
+      const hour = hourOf(ctx.tick);
+      if (hour >= dusk && hour < dusk + PYRE_LIGHT_HOURS) for (const id of matched) if (this.ready(id, hour < dusk + PYRE_WAIT_HOURS)) this.ignite(id, ctx);
+    }
     if (ids.length === 0) return;
     const items = ctx.registry.table('items');
     const materials = ctx.registry.table('materials');

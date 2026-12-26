@@ -268,7 +268,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       produce: (tick, sink) => { buildProducer.produce(tick, sink); burial.produce(tick); pyres.produce(tick); },
       onComplete: (job, tick) => {
         if ((job as Job).key.startsWith('bury:') || (job as Job).key.startsWith(CUT_KEY)) burial.complete(job as Job, tick);
-        else if ((job as Job).key.startsWith(PYRE_KEY)) pyres.complete(job as Job, tick);
+        else if ((job as Job).key.startsWith(PYRE_KEY)) pyres.complete(job as Job);
         else buildProducer.onComplete?.(job, tick);
       },
     });

@@ -610,7 +610,7 @@ export class BuildingPanel {
     else {
       out.push({ id: 'pyre', text: s.get('ui.building.pyre_bodies', { n: pyre.bodies, room: pyre.room }), tone: 'value' });
       out.push({ id: 'pyre:wood', text: s.get('ui.building.pyre_fuel', { n: pyre.fuel, need: pyre.fuelNeeded }), tone: 'value' });
-      out.push({ id: 'pyre:when', text: s.get(pyre.fuel < pyre.fuelNeeded ? 'ui.building.pyre_needs' : pyre.wet ? 'ui.building.pyre_wet' : 'ui.building.pyre_ready'), tone: 'dim' });
+      out.push({ id: 'pyre:when', text: s.get(pyre.fuel < pyre.fuelNeeded ? 'ui.building.pyre_needs' : pyre.wet ? 'ui.building.pyre_wet' : pyre.match ? 'ui.building.pyre_ready' : 'ui.building.pyre_match'), tone: 'dim' });
     }
     if (pyre.catches) out.push({ id: 'pyre:catches', text: s.get('ui.building.pyre_catches'), tone: 'alert' });
     return out;

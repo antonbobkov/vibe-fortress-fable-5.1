@@ -1260,12 +1260,18 @@ const CHAR = 0x34302e;
 /** The dead on a pyre: goblin hide, wolf fur, rags. */
 const DEAD: readonly Rgb[] = [0x98a468, 0x7c5a40, 0xa4ae74, 0x7a7470, 0x8a4a3c];
 
+/** What is not of the pyre's own stone keeps its colours under the material's tint: wood, the dead, soot and smoke. */
+function own(part: Part): Part {
+  const keep = (c: number): number => (c < 0 || (c & EMIT) !== 0 ? c : cloth(c));
+  return part.kind === 'box' ? { ...part, paint: (s, a, b) => keep(part.paint(s, a, b)) } : { ...part, draw: (put) => part.draw((x, y, c, alpha) => put(x, y, keep(c), alpha)) };
+}
+
 /** The ring of stones, and the ground inside it blackened by the fires before. */
 function pyreRing(hot = false): Part[] {
   const p: Part[] = [];
   for (let u = 0; u < 3; u += 1) for (let v = 0; v < 3; v += 1) {
     const [cu, cv] = [u + 0.5, v + 0.5];
-    p.push(dots(cu, cv, 0, 0, (put) => {
+    p.push(own(dots(cu, cv, 0, 0, (put) => {
       for (let dy = -7; dy <= 7; dy += 1) for (let dx = -15; dx <= 15; dx += 1) {
         if (Math.abs(dx) / 16 + Math.abs(dy) / 8 > 1) continue;
         const [du, dv] = [(dx / 16 + dy / 8) / 2, (dy / 8 - dx / 16) / 2];
@@ -1273,7 +1279,7 @@ function pyreRing(hot = false): Part[] {
         const n = hash01((u * 32 + dx + 40) >> 1, (v * 32 + dy + 40) >> 1, 17);
         if (r < 1.25 && n < 1.5 - r * 0.9) put(dx, dy, hot && r < 1.1 && n < 0.3 ? glowing(EMBER) : n < 0.25 ? shade(CHAR, 1.5) : CHAR, 0.85);
       }
-    }));
+    })));
   }
   const N = 15;
   for (let k = 0; k < N; k += 1) {
@@ -1299,7 +1305,7 @@ function pyreStack(c: Rgb, layers: number, end: Rgb = WOOD_PALE): Part[] {
     };
     p.push(box(l % 2 === 0 ? B(from, at, l * d * 0.9, len, d, d * 0.9) : B(at, from, l * d * 0.9, d, len, d * 0.9), paint));
   }
-  return p;
+  return p.map(own);
 }
 
 /** A body on the stack, along u or v: a trunk, a head, legs that hang. */
@@ -1308,7 +1314,7 @@ function pyreBody(u: number, v: number, z: number, alongV: boolean, k: number): 
   const rag = DEAD[(k + 1) % DEAD.length] as Rgb;
   const b = (a0: number, len: number, w: number, h: number, c: Rgb): BoxPart =>
     box(alongV ? B(u - w / 2, v + a0, z, w, len, h) : B(u + a0, v - w / 2, z, len, w, h), capped(shade(c, 1.1), c));
-  return [b(0, 0.18, 0.18, 0.15, skin), b(0.18, 0.34, 0.26, 0.17, rag), b(0.52, 0.3, 0.18, 0.1, shade(skin, 0.85))];
+  return [b(0, 0.18, 0.18, 0.15, skin), b(0.18, 0.34, 0.26, 0.17, rag), b(0.52, 0.3, 0.18, 0.1, shade(skin, 0.85))].map(own);
 }
 
 /** A pyre laid: the logs crosswise, the dead over them. */
@@ -1322,7 +1328,7 @@ function pyreLaid(): Part[] {
 
 /** Burnt out: a low bed of ash with charred logs' ends, bones, and an ember or two. */
 function pyreBurnt(): Part[] {
-  const p: Part[] = pyreRing();
+  const p: Part[] = [];
   p.push(box(B(0.75, 0.75, 0, 1.5, 1.5, 0.07), (s, a, b) => {
     const n = hash01(Math.floor(a * 24), Math.floor(b * 24), 3);
     return s !== 'top' ? shade(ASH, 0.75) : n < 0.12 ? CHAR : n < 0.2 ? BONE : n < 0.24 ? glowing(EMBER) : shade(ASH, 0.85 + n * 0.25);
@@ -1333,7 +1339,7 @@ function pyreBurnt(): Part[] {
   p.push(heap(1.5, 1.45, [ASH, shade(ASH, 0.85), shade(ASH, 1.1), CHAR], 12, 16, 4));
   p.push(wares(1.3, 1.25, 0.12, [BONE, shade(BONE, 0.9)], 51, 5, 10));
   p.push(wares(1.9, 1.7, 0.08, [BONE, shade(BONE, 0.85)], 52, 4, 10));
-  return p;
+  return [...pyreRing(), ...p.map(own)];
 }
 
 /** A pillar of smoke, higher than a roof, with sparks in it. */
@@ -1341,14 +1347,14 @@ function pillar(u: number, v: number, z: number, work: number): DotPart {
   return dots(u, v, z, 0, (put) => {
     for (let k = 0; k < 7; k += 1) {
       const rise = k * 6 + work * 2;
-      if (rise > 36) continue;
-      const r = 2 + Math.floor(rise / 9);
+      if (rise > 24) continue;
+      const r = 3 + Math.floor(rise / 8);
       const x = Math.round(Math.sin(rise / 7) * 3) + Math.floor(rise / 9);
       for (let dy = -r; dy <= r; dy += 1) for (let dx = -r; dx <= r; dx += 1) {
-        if (dx * dx + dy * dy <= r * r && hash01(dx + 20, dy + rise, 6) < 0.85) put(x + dx, -rise + dy, shade(0x8c8680, 0.9 + (dx < 0 ? 0.15 : 0)), 0.8 - rise * 0.016);
+        if (dx * dx + dy * dy <= r * r && hash01(dx + 20, dy + rise, 6) < 0.85) put(x + dx, -rise + dy, shade(0x4e4a48, 0.9 + (dx < 0 ? 0.3 : 0)), 0.85 - rise * 0.02);
       }
     }
-    for (let k = 0; k < 7; k += 1) put(Math.round((hash01(k, work, 2) - 0.5) * 20), -Math.round(hash01(k, work, 4) * 38), glowing(k % 2 === 0 ? FIRE : FIRE_HOT));
+    for (let k = 0; k < 7; k += 1) put(Math.round((hash01(k, work, 2) - 0.5) * 20), -Math.round(hash01(k, work, 4) * 26), glowing(k % 2 === 0 ? FIRE : FIRE_HOT));
   }, false, true);
 }
 
@@ -1356,11 +1362,11 @@ function pillar(u: number, v: number, z: number, work: number): DotPart {
 function pyre(work: number | null): Part[] {
   if (work === null) return pyreRing();
   const p = [...pyreRing(true), ...pyreStack(CHAR, 3, EMBER)];
-  for (const [u, v, k] of [[0.8, 1.0, 0], [1.5, 1.3, 1], [0.9, 1.75, 2]] as const) p.push(...pyreBody(u, v, 0.5, false, k).map((b) => (b.kind === 'box' ? box(b.box, flat(CHAR)) : b)));
+  for (const [u, v, k] of [[0.8, 1.0, 0], [1.5, 1.3, 1], [0.9, 1.75, 2]] as const) p.push(...pyreBody(u, v, 0.5, false, k).map((b) => (b.kind === 'box' ? own(box(b.box, flat(CHAR))) : b)));
   const tongue = (n: number): number => (work + n) % 3;
   for (const [u, v, size, n] of [[0.95, 0.6, 1.5, 0], [0.6, 1.0, 1.4, 1], [1.5, 0.85, 3, 2], [0.85, 1.5, 3, 0], [2.2, 0.8, 1.5, 1], [0.8, 2.2, 1.5, 2], [1.5, 1.5, 4.2, 1], [2.15, 1.5, 2.3, 0],
     [1.5, 2.15, 2.4, 2], [2.35, 2.1, 1.4, 1], [2.05, 2.35, 1.3, 0]] as const) p.push(flames(u, v, 0.45, tongue(n), size));
-  p.push(pillar(1.5, 1.5, 2.1, work));
+  p.push(own(pillar(1.5, 1.5, 1.8, work)));
   p.push(glow(1.5, 1.6, 0.9, 16, FIRE, 0.28, true));
   return p;
 }

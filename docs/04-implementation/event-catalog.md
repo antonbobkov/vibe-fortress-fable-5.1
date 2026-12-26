@@ -331,7 +331,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BestiaryEntry` | `species, what[, whole]` | 08 (§ Bestiary; `what`: `seen`, `killed`, `caged`, `tamed` or `given`; `whole`: every surface species of the region is now known) | 24 (Legend) |
 | `HartSeen` | `dwarfId, tile, first` | 08 (§ The pale hart: a dwarf's first sight of it; `first`: the hall's) | 15, 24, ui |
 | `HartDied` | `tile, seen` | 08 (§ The pale hart; `seen` the dwarves who had seen it; not emitted when nobody has) | 15, ui |
-| `PyreLit` | `id, tile, bodies, foes, great, byId` | 14 (§ The pyre; `bodies` laid on it, `foes` of them of hostile peoples and creatures; `great`: `PYRE_GREAT` or more) | ui |
+| `PyreLit` | `id, tile, bodies, foes, great, byId` | 14 (§ The pyre; `bodies` laid on it, `foes` of them of hostile peoples and creatures; `great`: `PYRE_GREAT` or more; `byId`: who set its match) | ui |
 | `PyreBurnt` | `id, tile, bodies, ash` | 14 (§ The pyre; `ash`: the bone ash left at `tile`) | ui |
 | `PyreWatched` | `id, buildingId, tile` | 10 (§ Social, comfort, joy, At the pyre) | 14, 15 |
 | `PyreFeared` | `partyId, kind` | 18 (§ Morale; a goblin party that has seen a great pyre arrives; `kind`: its purpose) | ui |

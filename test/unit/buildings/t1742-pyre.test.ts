@@ -1,6 +1,6 @@
 /**
- * T-1742: `14` § The pyre. Foes and beasts are carried to it and stripped, our own never; it is lit at dusk in
- * dry weather, warms and lights whoever stands by, burns ten hours and leaves bone ash; what stands too near catches.
+ * T-1742: `14` § The pyre. Foes and beasts are carried to it and stripped, our own never; a match is set to it, and at a
+ * dry dusk it lights, warms and lights whoever stands by, burns ten hours and leaves bone ash; what stands too near catches.
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
@@ -10,7 +10,7 @@ import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
-import { PYRE_BURN_TICKS, PYRE_WARMTH_C } from '@systems/buildings/constants';
+import { PYRE_BURN_TICKS, PYRE_LIGHT_HOURS, PYRE_WARMTH_C } from '@systems/buildings/constants';
 import type { ItemsReader } from '@systems/items';
 import type { MaterialsReader } from '@systems/materials';
 import { MORALE_START, PYRE_FEAR, PYRE_FEAR_DAYS } from '@systems/threats/constants';
@@ -84,7 +84,19 @@ describe('T-1742 the pyre', () => {
     expect(w.events('PyreWatched')[0]).toMatchObject({ id: hauler, buildingId: pyre });
   });
 
-  it('is not lit in the rain, and lights a tree that stands beside it', () => {
+  it('is finished over what lies on its middle tile, which is laid beside it', () => {
+    const w = new TestWorld({ seed: 't1742-litter', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    w.spawnDwarf({ at: w.index(28, 28, Z) });
+    w.spawnItem('raw_stone', 'granite', w.index(27, 28, Z), 4);
+    const helm = w.spawnItem('helm', 'iron', w.index(31, 31, Z));
+    w.submit({ type: 'PlaceBuilding', buildingType: 'pyre', origin: w.index(30, 30, Z), materialChoice: 0 });
+    w.until((v) => b14(v).byType('pyre').some((id) => b14(v).get(id)!.state === 'built'), 2000);
+    const at = w.readers.of<ItemsReader>('13').tileOf(helm);
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(b14(w).get(b14(w).byType('pyre')[0]!)!.footprint).not.toContain(at);
+  });
+
+  it('a match is set by day and it lights itself at the next dry dusk; a tree beside it catches', () => {
     const { w, pyre } = yard('t1742-rain');
     const hauler = w.spawnDwarf({ at: w.index(28, 28, Z) });
     body(w, w.index(27, 30, Z), 'gloam_warrior');
@@ -94,12 +106,20 @@ describe('T-1742 the pyre', () => {
     w.carve(tree, TileKind.Tree, registry.table('materials').index('oak'));
     w.game.world.map.setFlag(tree, TileFlag.Outdoor, true);
     expect(b14(w).pyre(pyre)!.catches).toBe(true);
+    const dusk = Math.floor(w.readers.of<{ daylightHours(): readonly [number, number] }>('06').daylightHours()[1]);
+    const on = (until: () => boolean): number => w.until((v) => { v.setNeed(hauler, 'rest', 0); return until(); }, 2 * TICKS_PER_DAY);
+    on(() => b14(w).pyre(pyre)!.match);
+    expect(w.readers.calendar.hour).toBeLessThan(dusk);
+    // It rains the whole evening: the match waits, and needs nobody the next day.
     w.forceWeather('rain');
-    w.until((v) => { v.setNeed(hauler, 'rest', 0); return b14(v).pyre(pyre)!.fuel >= 2; }, TICKS_PER_DAY);
-    w.until((v) => v.readers.calendar.hour === 23, TICKS_PER_DAY);
+    on(() => w.readers.calendar.hour === dusk + PYRE_LIGHT_HOURS);
     expect(w.events('PyreLit')).toHaveLength(0);
     w.forceWeather('clear');
-    w.until((v) => { v.setNeed(hauler, 'rest', 0); return v.events('PyreLit').length > 0; }, TICKS_PER_DAY);
+    w.movement.teleport(hauler, w.index(90, 90, Z));
+    on(() => w.events('PyreLit').length > 0);
+    expect(w.readers.calendar.hour).toBe(dusk);
+    expect(w.events('PyreLit')[0]).toMatchObject({ byId: hauler });
+    expect(b14(w).pyre(pyre)!.match).toBe(false);
     w.step(TICKS_PER_HOUR);
     expect(w.events('TileIgnited').map((e) => e['tile'])).toEqual([tree]);
   });

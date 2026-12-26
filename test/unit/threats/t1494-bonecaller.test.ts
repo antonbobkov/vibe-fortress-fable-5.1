@@ -107,8 +107,9 @@ describe('T-1494 the warning and the panel', () => {
     expect(say({ type: 'ThreatWarning', kind: 'raid', civ: 'gloam', sizeBand: 'band', edge: 'n', breakers: ['picklock'], bonecaller: true }))
       .toBe('A band of goblin raiders has been seen at the northern edge, with a picklock and a bone-caller. They will come tomorrow.');
     expect(say({ type: 'BonecallerWarned', kind: 'raid', edge: 'n', bodies: 7 }))
-      .toBe('A bone-caller comes with them. It raises the dead it can see. 7 bodies lie in the open.');
-    expect(say({ type: 'BonecallerWarned', kind: 'raid', edge: 'n', bodies: 1 })).toMatch(/1 body lies in the open\.$/);
+      .toBe('A bone-caller comes to raise the dead. 7 bodies in the open: burn them on a pyre [b > Special], or store them [z].');
+    expect(say({ type: 'BonecallerWarned', kind: 'raid', edge: 'n', bodies: 1 })).toMatch(/ 1 body in the open: /);
+    expect(say({ type: 'BonecallerWarned', kind: 'raid', edge: 'n', bodies: 0 })).toMatch(/None lie in the open now\.$/);
     expect(comingText(strings, registry, { kind: 'raid', civ: 'gloam', sizeBand: 'horde', edge: 'n', arrivalTick: TICKS_PER_DAY + 10, bonecaller: true }, 10))
       .toBe('Coming: a horde of goblins from the north, with a bone-caller, tomorrow.');
   });
@@ -149,7 +150,7 @@ describe('T-1494 the warning and the panel', () => {
     const log = new AnnouncementLog(strings, w.game.registry);
     log.register(w.game.world.registrations.announcements);
     expect(log.announce(warned[0] as never, w.readers, w.tick)?.line.text)
-      .toBe('The dead left lying have drawn a bone-caller, who comes with them. It raises the dead it can see. 10 bodies lie in the open.');
+      .toBe('The dead left lying drew a bone-caller. 10 bodies in the open: burn them on a pyre [b > Special], or store them [z].');
     // The field is cleared before they come: the bone-caller comes all the same.
     for (const id of w.readers.of<ItemsReader>('13').raisableBodies()) w.game.world.services.items!.destroy(id, 'consumed');
     const callers = (): number => Array.from(w.game.world.entities.with(C.Hostile)).filter((id) => w.game.world.entities.get(id, C.Hostile)!.role === 'bonecaller').length;
@@ -172,7 +173,7 @@ describe('T-1494 the warning and the panel', () => {
     const party = (): Party => e.get(partyId, C.Party)!;
     const wand = e.get(caller, C.Equipment)!.weapon;
     expect(partyMakeupText(strings, registry, w.readers, party())).toBe('a bone-caller');
-    expect(bonecallerLines(strings, w.readers, party())).toEqual(['  Bone-caller: can raise 4 more. 0 risen stand.', '  Bodies in the open: 1']);
+    expect(bonecallerLines(strings, w.readers, party())).toEqual(['  Bone-caller: can raise 4 more. 0 risen stand.', '  Bodies in the open: 1. A pyre burns them [b > Special].']);
     expect(channelLine(w.readers, registry, strings, caller)).toMatch(/of raising.*Raise: gets a fresh body up for a day, 2 at a time, range \d+\. Ends with its caller\.$/);
     w.until(() => w.events('Raised').length > 0, 400);
     w.step(1);

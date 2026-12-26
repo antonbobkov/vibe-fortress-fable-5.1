@@ -470,7 +470,7 @@
   },
   {
     "id": "light_pyre",
-    "name": "Light the pyre",
+    "name": "Set the pyre's match",
     "labor": "hauling",
     "skill": null,
     "target": "building",
