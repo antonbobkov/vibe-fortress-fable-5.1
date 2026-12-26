@@ -15,7 +15,7 @@ import { steadingGround } from '@systems/sorties/ground-steading';
 import { writeTale } from '@systems/sorties/tale';
 import { SETTLEMENT_REP, skipCaravan, type TradeReader, type TradeSystem } from '@systems/trade';
 import { grudgeText } from '@ui/sorties/grudge-words';
-import { placeEmpty } from '@ui/place-lines';
+import { placeBare, placeEmpty } from '@ui/place-lines';
 import { answerLines } from '@ui/sorties/send-words';
 import { sortieParty } from '../../scenarios/sortie-caves';
 import { sortieOnSteading } from '../../scenarios/sortie-steading';
@@ -125,7 +125,8 @@ describe('the price', () => {
     // T-1711: its folk have carried off the rest, and nobody is robbed by a second visit, nor asked about.
     const key = h.camp('settlement');
     expect(h.reader().seenPlace(key)).toMatchObject({ goods: [], empty: {} });
-    expect(placeEmpty(h.words().strings, h.reader().seenPlace(key)!)).toMatch(/^Nobody is there now\. Its folk have carried off what was left\. They may come back from/);
+    expect(placeEmpty(h.words().strings, h.reader().seenPlace(key)!)).toMatch(/^Nobody is there now\. Its folk may come back from/);
+    expect(placeBare(h.words().strings, h.reader().seenPlace(key)!)).toBe('Its folk have carried off all that was left.');
     expect(answerLines(h.words(), { place: key, way: 'storm', first: [] }).join(' ')).not.toContain('guards');
     h.ends(null);
     h.raid('settlement');

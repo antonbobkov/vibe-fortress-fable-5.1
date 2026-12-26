@@ -11,7 +11,7 @@ import { TICKS_PER_HOUR } from '@core/constants';
 import type { EntityId } from '@core/types';
 import { lostAt, RANSOM_PLACES, type CallIn, type HeldDwarf, type PlaceView, type SortiesReader, type SortieView } from '@systems/sorties';
 import { acceleratorOf } from '../keymap';
-import { placeEmpty, placeGoods, placeHeldBy, placeRoadShort, placeSprite, placeStanding, placeTooFar, takingsText, takingsWorth } from '../place-lines';
+import { placeBare, placeEmpty, placeGoods, placeHeldBy, placeRoadShort, placeSprite, placeStanding, placeTooFar, takingsText, takingsWorth } from '../place-lines';
 import { priceOf, type Price } from '../sorties/price';
 import { drawGrudges, grudgeRows } from '../sorties/grudge-rows';
 import { thingsText } from '../sorties/grudge-words';
@@ -358,7 +358,7 @@ function drawPlaces(s: Surface, col: number, row: number, cols: number, panel: S
       if (place.known === 'rumoured') say(strings.get('ui.sorties.scouts_would_tell'), t.dim, 2);
       const goods = placeGoods(strings, registry, place);
       if (goods !== '') say(strings.get(place.known === 'scouted' ? 'ui.sorties.holds' : 'ui.sorties.said', { goods }), want === undefined ? t.text : t.good, 2);
-      if (goods === '' && place.known === 'scouted') say(strings.get('ui.sorties.nothing_left'), t.dim, 2);
+      if (goods === '' && place.known === 'scouted') say(placeBare(strings, place), t.dim, 2);
       if (place.ours !== undefined) say(strings.get('ui.sorties.ours_there', { goods: thingsText(strings, registry, place.ours).text }), t.alert, 2);
       if (place.carries !== undefined) say(strings.get('ui.sorties.captain_has_ours', { name: place.carries }), t.alert, 2);
       if (placeTooFar(place)) say(strings.get('ui.sorties.round_trip_far', { road: placeRoadShort(strings, place) }), t.alert, 2);

@@ -108,6 +108,9 @@ export function placeEmpty(strings: Strings, place: PlaceView): string {
   return strings.get('ui.sorties.nobody_now_until', { back: strings.get(strings.has(who) ? who : 'ui.sorties.back', { when }) });
 }
 
+/** What is said of a place with nothing in it: a steading's folk have it. */
+export const placeBare = (strings: Strings, place: PlaceView): string => strings.get(place.known !== 'scouted' ? 'ui.sorties.scouts_would_tell' : place.empty !== undefined && place.people !== undefined ? 'ui.sorties.carried_off' : 'ui.sorties.nothing_left');
+
 /** As one says it of a hoard: "3 rough emeralds", "12 brimstone"; an ore that no smelter takes is its stone's name alone. */
 export function goodName(strings: Strings, registry: Registry, good: string, material: string, materialId: string, item: NamedRow, n: number): string {
   if (good === 'rough_gem') return strings.get('ui.sorties.rough', { gem: n === 1 || /[sz]$/.test(material) ? material : itemPlural(material) });
