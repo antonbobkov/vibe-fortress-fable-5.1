@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { C, ItemFlag } from '@core/components';
 import type { EntityId } from '@core/types';
 import { TileKind } from '@core/map3d';
 import { entityIndex } from '@core/entities';
 import { ItemSearch, matches, type ItemFilter, type SearchHost, type SearchOptions } from '@systems/items/search';
-import type { ItemsSystem } from '@systems/items';
+import type { ItemsReader, ItemsSystem } from '@systems/items';
 import type { CombatReader } from '@systems/combat/reader';
 import { equipHostileCreature } from '@systems/threats/gear';
 import { fireRanged } from '@systems/combat/ranged';
@@ -102,7 +102,7 @@ describe('T-M8-01 indexed search retains the original choices', () => {
     };
     const compare = (): void => {
       for (const filter of countFilters) expect(indexed.countAvailable(filter), JSON.stringify(filter)).toBe(scanned(filter));
-      expect(core.meltMarked).toBe(w.game.world.entities.with(C.Item).filter((id) => (core.item(id).flags & ItemFlag.Melt) !== 0).length);
+      expect(core.meltMarked.size).toBe(w.game.world.entities.with(C.Item).filter((id) => (core.item(id).flags & ItemFlag.Melt) !== 0).length);
       for (const filter of [...filters, melt]) for (const opts of options) {
         expect(indexed.findItems(filter, 5, from, 'walker', opts), JSON.stringify([filter, opts]))
           .toEqual(legacy.findItems(filter, 5, from, 'walker', opts));
@@ -135,7 +135,7 @@ describe('T-M8-01 indexed search retains the original choices', () => {
     const merchantAxe = w.spawnItem('axe', 'iron', w.index(16, 10, 32));
     core.setFlag(axe, ItemFlag.Melt, true); core.setFlag(merchantAxe, ItemFlag.Melt, true);
     core.setFlag(merchantAxe, ItemFlag.Merchant, true); compare();
-    expect(core.meltMarked).toBe(2);
+    expect(core.meltMarked.size).toBe(2);
     core.setFlag(axe, ItemFlag.Melt, false); compare();
     core.setFlag(axe, ItemFlag.Melt, true); core.reserve(axe, 3); compare();
     core.release(axe);
@@ -150,9 +150,9 @@ describe('T-M8-01 indexed search retains the original choices', () => {
     core.destroy(far, 'test'); w.spawnItem('log', 'oak', w.index(9, 10, 32)); compare();
     core.destroy(merchantAxe, 'test'); compare();
     core.resetSearchIndex(); w.spatial.rebuild(); compare();
-    core.meltMarked = 99; core.rebuildStockCounts(); compare();
+    core.meltMarked.add(99); core.rebuildStockCounts(); compare();
     core.destroy(axe, 'test'); compare();
-    expect(core.meltMarked).toBe(0);
+    expect(core.meltMarked.size).toBe(0);
     expect(indexed.findItem(melt, from)).toBe(0);
     // The source itself is impassable: even a matching nearby or exact item must fail.
     w.carve(from, TileKind.Wall);
@@ -160,6 +160,25 @@ describe('T-M8-01 indexed search retains the original choices', () => {
     expect(w.readers.pathing.labelOf(from, 'walker')).toBe(0);
     filters.push({ itemId: log });
     compare();
+  });
+
+  it('asks only the marked things when none of them can be had for melting', () => {
+    const w = new TestWorld({ seed: 'melt-marks', world: 'flat-test', embark: 'none' });
+    const core = (w.game.world.scheduler.byId('13') as ItemsSystem).core;
+    const from = w.index(10, 10, 32);
+    for (let k = 0; k < 5; k += 1) w.spawnItem('axe', 'iron', w.index(12 + k, 10, 32));
+    const marked = w.spawnItem('axe', 'iron', w.index(20, 10, 32));
+    core.setFlag(marked, ItemFlag.Melt, true);
+    core.setFlag(marked, ItemFlag.Forbidden, true);
+    const items = w.readers.of<ItemsReader>('13');
+    const looks = [vi.spyOn(core, 'radiusItems'), vi.spyOn(core, 'idsOfTypes')];
+    const wanted: ItemFilter = { requiredFlags: ItemFlag.Melt };
+    expect(items.findItem(wanted, from)).toBe(0);
+    expect(items.findItems(wanted, 3, from)).toEqual([]);
+    for (const look of looks) expect(look).not.toHaveBeenCalled();
+    core.setFlag(marked, ItemFlag.Forbidden, false);
+    expect(items.findItem(wanted, from)).toBe(marked);
+    expect(items.findItems(wanted, 3, from)).toEqual([marked]);
   });
 
   it('retains the first entity slot for per-tile value ties after reuse, and only excludes forbidden or attended items', () => {

@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { C, type WorkOrder } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
+import type { JobBoard } from '@systems/jobs';
 import type { JobsReader } from '@systems/jobs/reader';
 import type { WorkshopsReader } from '@systems/workshops';
+import { outputFilter } from '@systems/workshops/operate';
 import type { PanelContext } from '@ui/panels/context';
 import { OrdersPanel } from '@ui/panels/orders';
 import { TestWorld } from '../../scenarios/test-world';
@@ -136,4 +138,21 @@ describe('T-1610 a once order comes before a standing one', () => {
     w.until(() => w.events('ItemCrafted').length >= 3, 3 * TICKS_PER_DAY);
     expect(w.events('ItemCrafted').map((e) => e['recipeId'])).not.toContain('make_door_wood');
   }, 120_000);
+
+  it('a look at the orders asks once what the planned workshops wait for, and the table of materials is read once', () => {
+    const { w, shop } = hall('carpenter', 2);
+    for (const recipeId of ['make_chair_wood', 'make_barrel', 'make_table_wood']) order(w, shop, { recipeId, mode: 'maintain', threshold: 999 });
+    order(w, shop, { recipeId: 'make_door_wood', mode: 'once', remaining: 10 });
+    const site = { type: 'PlaceBuilding', buildingType: 'kitchen', origin: w.index(24, 15, Z), orientation: 0 } as const;
+    expect(w.game.world.applyCommand(site)).toEqual({ ok: true });
+    const asked = vi.spyOn(w.game.world.services.jobs as JobBoard, 'byKey');
+    w.readers.of<WorkshopsReader>('12').waitsBehind(shop, 3);
+    expect(asked.mock.calls.filter(([key]) => String(key).startsWith('build:'))).toHaveLength(1);
+    const { registry } = w.game;
+    const [recipes, materials] = [registry.table<Parameters<typeof outputFilter>[1]>('recipes'), registry.table<{ id: string; meltsAtC?: number }>('materials')];
+    const blocks = recipes.ids().map((id) => recipes.byId(id)!).map((recipe) => outputFilter(registry, recipe, { materialFilter: null } as unknown as WorkOrder)).filter((f) => f.excludeMaterialIds !== undefined);
+    expect(blocks.length).toBeGreaterThan(1);
+    expect(new Set(blocks.map((f) => f.excludeMaterialIds)).size).toBe(1);
+    expect(blocks[0]!.excludeMaterialIds).toEqual(materials.ids().filter((id) => (materials.byId(id)!.meltsAtC ?? 1) <= 0).map((id) => materials.index(id)));
+  });
 });
