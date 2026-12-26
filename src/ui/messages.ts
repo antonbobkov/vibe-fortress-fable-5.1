@@ -1215,6 +1215,8 @@ export function blockedText(env: MessageEnv, typeId: string, ghost: { reason: st
       if (tags.includes('bridge')) return s.get('ui.build.rule.hinge', { side: s.get(`ui.edge.${ghost.hinge?.side ?? 'w'}`) });
     }
     if (ghost.rule === 'floor_or_open_supported' && ghost.bad.some((t) => env.readers.map.kindAt(t) === TileKind.Ramp)) return s.get('ui.build.rule.on_ramp');
+    // A stair is not hung from the one above it: it is built on the stair below.
+    if (ghost.rule === 'floor_over_open' && ghost.bad.some((t) => env.readers.map.kindAt(t) === TileKind.Open)) return s.get('ui.build.rule.stair_in_air');
     if (ghost.rule === 'floor_or_open_supported') {
       const kinds = ghost.bad.map((t) => env.readers.map.kindAt(t));
       if (kinds.some((k) => k === TileKind.StairsDown || k === TileKind.StairsUpDown)) return s.get('ui.build.rule.on_stair');

@@ -258,6 +258,12 @@ export function countStep(press: KeyPress): number {
   return up ? size : -size;
 }
 
+/** A recipe that is not worked out yet, with the study that opens it and where: "Cage · opens with Animal keeping at the carpenter's workshop". */
+function unknownText(ctx: PanelContext, row: { readonly unknown: RecipeRow; readonly study: StudyRow }): string {
+  const workshop = (ctx.registry.table<{ id: string; name: string }>('buildings').byId(row.unknown.workshop)?.name ?? row.unknown.workshop.replace(/_/g, ' ')).toLowerCase();
+  return ctx.strings.get('ui.orders.pick.unknown', { recipe: row.unknown.name, study: row.study.name, workshop });
+}
+
 export class OrdersPanel {
   readonly list: ListState = { selected: 0, scroll: 0 };
   readonly picker = new OrderPicker();
@@ -837,7 +843,10 @@ export class OrdersPanel {
     const p = this.picker;
     const recipe = this.pickerRecipe(ctx);
     if (recipe === undefined) {
-      ctx.notice?.(p.filter === '' ? ctx.strings.get('ui.orders.no_recipes') : ctx.strings.get('ui.orders.no_recipe', { filter: p.filter }));
+      // One not worked out yet says what opens it, as its row does.
+      const unknown = this.pickerRows(ctx).flatMap((row) => ('unknown' in row ? [row] : []));
+      const locked = unknown.find((row) => row.unknown.name.toLowerCase().startsWith(p.filter.toLowerCase())) ?? unknown[0];
+      ctx.notice?.(locked !== undefined ? unknownText(ctx, locked) : ctx.strings.get(p.filter === '' ? 'ui.orders.no_recipes' : 'ui.orders.no_recipe', { filter: p.filter }));
       return null;
     }
     if (!p.chosen) {
@@ -1784,8 +1793,7 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
       if ('heading' in row) return { heading: row.heading };
       // A recipe not worked out yet is read, never chosen: it names the study that opens it and where.
       if ('unknown' in row) {
-        const where = workshopOf(row.unknown).toLowerCase();
-        return { text: () => strings.get('ui.orders.pick.unknown', { recipe: row.unknown.name, study: row.study.name, workshop: where }), fg: t.dim, inert: true };
+        return { text: () => unknownText(ctx, row), fg: t.dim, inert: true };
       }
       const recipe = row.recipe;
       // A twin whose note is its missing workshop ("· no forge") is named by that note alone.

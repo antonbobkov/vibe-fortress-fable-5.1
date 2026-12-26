@@ -14,3 +14,9 @@
 ## Done when
 
 Each is mended or struck from this list with a reason.
+
+## Decision
+
+- 1, 3, 4, 5, 6 and 8 are mended. 2 is mended with the depot's quick goods: a door, a hatch, a lever and a plate open before the goods that lie on them.
+- 4 is said in one sentence that fits: "A pull turns all that is linked. If out of step, the first pull raises, locks or opens all."
+- 7 is struck. The cavern had been seen, and told, before this play-test began (`p00` has it breached). A hole that only water can use tells nothing new, and the line of the stair comes when somebody can walk in.
