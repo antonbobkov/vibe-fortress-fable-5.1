@@ -1,6 +1,6 @@
 # Named things, inspired masters, great beasts and sieges that breach, read as a whole
 
-**Date:** 2026-12-26 · **Branch:** t-review-things · **Base:** t-batch-next c8457c003, later f6f827388 · **Spec:** [10](../../docs/02-systems/10-dwarves.md), [13](../../docs/02-systems/13-items-and-storage.md), [18](../../docs/02-systems/18-threats-monsters-and-raids.md)
+**Date:** 2026-12-26 · **Branch:** t-review-things · **Base:** t-batch-next c8457c003, later cafca1b6c · **Spec:** [10](../../docs/02-systems/10-dwarves.md), [13](../../docs/02-systems/13-items-and-storage.md), [18](../../docs/02-systems/18-threats-monsters-and-raids.md)
 
 Many agents built these four side by side: artifacts and the masters who make them; the great beasts; the sieges with ladders, picklocks and catapults; the creatures that fly. This is one reading of them together, for faults a player can meet where two of them touch each other or something older; and a script that plays halls by chance and looks at them every day.
 
@@ -54,7 +54,7 @@ The specs 09, 10, 11, 13, 14, 16, 18, 20 and 27 now say what was mended, where t
 
 A short run of it (one hall, six days) is a unit test, `things-by-chance.test.ts`. The long one is `test/perf/t_review_things_probe.test.ts`.
 
-64 halls of 80 days each were played on Actions, in four runs as the mends came in: 577 visits of great beasts, 1,380 raids that ended, 988 ideas, 63 artifacts gained by taking them up, 26 looted or stolen.
+76 halls of 80 days each were played on Actions as the mends came in. In the first 64 there were 577 visits of great beasts, 1,380 raids that ended, 988 ideas, 63 artifacts gained by taking them up, 26 looted or stolen.
 
 | Run | Halls | Code | With a finding |
 |---|---|---|---|
@@ -63,14 +63,15 @@ A short run of it (one hall, six days) is a unit test, `things-by-chance.test.ts
 | 51959009994 | 41–56 | f78c0c631 | 2 (row 4; and three mistakes of the script or its checks, put right) |
 | 51963133583 | 61–76 | dc5ac7f65 | 1 (row 13) |
 | 51965408597 | 24, 29, 41, 42, 61 again | 4c3cc7d20 | 1 (row 1) |
-| LASTRUN | 42 again, 81–92 | LASTCODE | LASTFOUND |
+| 51967563179 | 42 again, 81–92 | b0b036ef4 | none |
 
-The hall of the five years of raids where the siege stuck (`safe:p2-6@0`) was played again: at f78c0c631 (run 51959018274) the siege leaves, and its one finding was the mug of row 12. HALLRUN
+The hall of the five years of raids where the siege stuck (`safe:p2-6@0`) was played again: at f78c0c631 (run 51959018274) the siege leaves, and its one finding was the mug of row 12. At 4c3cc7d20 (run 51965438143) nothing is found in it.
 
 ## What was decided
 
 - **Going back over a wall needs no ladder.** Raiders help one another over, at the ladder's pace. The other way was to let them starve or be cut down inside; but then pushing one ladder down would win a siege.
 - **The check "a party is active over ten days"** (`test/scenarios/invariants.ts`) now adds the days the breakers' work has held the siege. The rules allow five days, three more for breakers at work, and two to go home.
+- **Who is taken out of his squad while a raid gathers stays at home.** The other way was to refuse the order until the raid has left.
 - **An idea keeps its usual time while the master is away,** and none is added for the road. Whoever is held captive for a season has lost it by then.
 
 ## Filed, not mended
