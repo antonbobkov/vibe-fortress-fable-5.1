@@ -93,6 +93,8 @@ export interface PickerPreset {
   /** Select the first recipe that makes this item type. */
   readonly itemId?: string;
   readonly quantity?: number;
+  /** The material filter's option id. */
+  readonly material?: string;
 }
 
 /**
@@ -141,6 +143,8 @@ export class OrderPicker {
   mode: WorkOrder['mode'] = 'once';
   /** The material filter's option id; `''` is any. */
   material = '';
+  /** The recipe and material the picker opened on: that material is offered even where the recipe takes any. */
+  asked: { readonly recipeId: string; readonly material: string } | null = null;
   /** A memorial slab's order: whose name is cut in it; 0: nobody's; null: not chosen (14 § Burial, A name on a slab). */
   memorial: EntityId | null = null;
   /** 0: any workshop of the recipe's type (a global order). */
@@ -678,6 +682,7 @@ export class OrdersPanel {
     p.chosen = preset.recipeId !== undefined || preset.itemId !== undefined;
     p.mode = 'once';
     p.material = '';
+    p.asked = preset.recipeId === undefined || (preset.material ?? '') === '' ? null : { recipeId: preset.recipeId, material: preset.material as string };
     p.memorial = null;
     p.workshopId = preset.workshopId ?? 0;
     p.fixed = p.workshopId !== 0;
@@ -690,6 +695,8 @@ export class OrdersPanel {
     const wanted = (r: RecipeRow): boolean => (preset.recipeId !== undefined ? r.id === preset.recipeId : preset.itemId !== undefined && r.outputs.some((o) => o.item === preset.itemId));
     const at = recipes.findIndex((r, k) => k >= from && wanted(r));
     if (at >= 0) p.list.selected = at;
+    else p.chosen = false;
+    if (at >= 0 && preset.material !== undefined && this.materialOptions(ctx, recipes[at]).some((o) => o.id === preset.material)) p.material = preset.material;
   }
 
   /** Whether the picked recipe is the memorial slab's: its order names a dead dwarf (14 § Burial, A name on a slab). */
@@ -1412,8 +1419,9 @@ export class OrdersPanel {
     const materials = ctx.registry.table<{ id: string; name: string; class: string }>('materials').rows;
     // The classes, then each class's materials A to Z by name (`panels.md` § Orders).
     const sorted = Array.from(classes).sort();
+    const asked = this.picker.asked?.recipeId === recipe.id ? materials.filter((m) => m.id === this.picker.asked?.material && !classes.has(m.class)) : [];
     const each = sorted.flatMap((c) => sortByWords(materials.filter((m) => m.class === c), (m) => m.name));
-    return [any, ...sorted.map((id) => ({ id, name: ctx.strings.get('ui.orders.material_class', { class: id }) })), ...each.map((m) => ({ id: m.id, name: m.name }))];
+    return [any, ...asked.map((m) => ({ id: m.id, name: m.name })), ...sorted.map((id) => ({ id, name: ctx.strings.get('ui.orders.material_class', { class: id }) })), ...each.map((m) => ({ id: m.id, name: m.name }))];
   }
   /** A material filter as the panel names it. */
   materialName(ctx: PanelContext, filter: WorkOrder['materialFilter'] | string, recipe?: RecipeRow): string {

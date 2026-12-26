@@ -70,8 +70,8 @@ export interface GrudgeView extends GrudgeLine {
 
 /** What a raid of the hall's own brings to the book. */
 export interface GrudgeNews {
-  /** What came home of the things that lay there: all of them, or some by their keys. */
-  readonly things: 'all' | readonly string[];
+  /** What came home of the things that lay there: all of them, or some by their keys, whole or `count` of one. */
+  readonly things: 'all' | readonly { readonly key: string; readonly count?: number }[];
   /** Those who held the place fell. */
   readonly won: boolean;
   /** Where the things are laid down. */
@@ -250,9 +250,9 @@ export class GrudgeBook {
 
   // ---------- striking a line ----------
 
-  /** The things that lie in a place now, with the keys {@link settle} knows them by. */
-  lostAt(place: string): { readonly key: string; readonly thing: LostThing }[] {
-    return this.open().filter((l) => l.place === place).flatMap((l) => (l.things ?? []).map((thing, k) => ({ key: lostKey(l, k), thing })).filter(({ thing }) => thing.home === undefined));
+  /** The things that lie in a place now, with the keys {@link settle} knows them by and when they were lost. */
+  lostAt(place: string): { readonly key: string; readonly thing: LostThing; readonly since: Tick }[] {
+    return this.open().filter((l) => l.place === place).flatMap((l) => (l.things ?? []).map((thing, k) => ({ key: lostKey(l, k), thing, since: l.tick })).filter(({ thing }) => thing.home === undefined));
   }
 
   /** A line of the book is open against the place. */
@@ -270,7 +270,7 @@ export class GrudgeBook {
    * `won`: those who held the place fell; `at`: the tile they are laid down on.
    *
    * A raid of the hall's is home from a place: "this thing came home", "those who did it fell". Each thing named is
-   * laid down as it was. A line is struck when all its things are home, the bodies among them, and one of dwarves
+   * laid down as it was; of one that came home in part the rest lies there still. A line is struck when all its things are home, the bodies among them, and one of dwarves
    * killed in the hall when those who hold the place have fallen. The entities laid down, ascending.
    */
   settle(place: string, news: GrudgeNews, ctx: TickContext): EntityId[] {
@@ -279,8 +279,10 @@ export class GrudgeBook {
     const struck: GrudgeLine[] = [];
     // One who is held is home when he is home (`heldHome`).
     for (const line of this.open().filter((l) => l.place === place && l.kind !== 'kin_held')) {
-      for (const [k, thing] of (line.things ?? []).map((t, n) => [n, t] as const)) {
-        if (thing.home !== undefined || (news.things !== 'all' && !news.things.includes(lostKey(line, k)))) continue;
+      for (const [k, whole] of (line.things ?? []).map((t, n) => [n, t] as const)) {
+        const came = news.things === 'all' ? { count: whole.count } : news.things.find((t) => t.key === lostKey(line, k));
+        if (whole.home !== undefined || came === undefined) continue;
+        const thing = this.part(line, k, whole, came.count ?? whole.count);
         const id = layThing(ctx, thing, news.at);
         // An artifact that a captain has in his hand is not there to be found.
         if (id === 0 && thing.kind === 'artifact') continue;
@@ -296,6 +298,16 @@ export class GrudgeBook {
     }
     this.strike(struck, back, place, ctx);
     return laid.sort((a, b) => a - b);
+  }
+
+  /** What came home of a thing: itself, or some units of it, which the line has at its end from now on. */
+  private part(line: GrudgeLine, k: number, whole: LostThing, count: number): LostThing {
+    if (count >= whole.count) return whole;
+    const some = (n: number): LostThing => ({ ...whole, count: n, worth: Math.round((whole.worth * n) / whole.count) });
+    const part = some(count);
+    (line.things as LostThing[])[k] = some(whole.count - count);
+    line.things?.push(part);
+    return part;
   }
 
   private cameHome(thing: LostThing, tick: Tick): void {

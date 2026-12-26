@@ -104,6 +104,14 @@ export function attentionText(strings: Strings, peril: number, threats: ThreatsR
   return at === null ? strings.get('ui.threats.attention') : strings.get('ui.threats.attention_next', { at, next: now + 1 });
 }
 
+/** 18 § The answer: the raids the goblins owe, each with its place and its first day. */
+const owedOf = (ctx: PanelContext, threats: ThreatsReader | null): readonly { readonly place: string; readonly date: string }[] =>
+  (threats?.answer?.() ?? { owed: [] }).owed.map((o) => ({ place: placeWords(ctx, o.place), date: dayWords(o.notBefore) }));
+
+/** The same in a line; '' for none. */
+const owedText = (ctx: PanelContext, threats: ThreatsReader | null): string =>
+  owedOf(ctx, threats).map((o) => ctx.strings.get('ui.threats.owed_for', o)).join(ctx.strings.get('ui.threats.owed_and'));
+
 /** The dangerous species on the map: its name, how many, and whether one is within NEAR_DWARF_RADIUS of a dwarf. */
 export interface WildlifeRow { readonly name: string; readonly count: number; readonly near: boolean }
 
@@ -256,8 +264,8 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   const quiet = peril === 0;
   // 18 § The answer: what the goblins owe for a camp of theirs, and the quiet that one taken has bought.
   const answer = threats?.answer?.();
-  const owed = (answer?.owed ?? []).map((o) => ({ place: placeWords(ctx, o.place), date: dayWords(o.notBefore) }));
-  const quietBut = quiet ? owed.map((o) => ctx.strings.get('ui.threats.owed_for', o)).join(ctx.strings.get('ui.threats.owed_and')) : '';
+  const owed = owedOf(ctx, threats);
+  const quietBut = quiet ? owedText(ctx, threats) : '';
   row += wrapLabel(s, col, row, attentionText(ctx.strings, peril, threats, quietBut), { fg: quietBut !== '' ? t.alert : quiet ? t.text : t.dim, width });
   const outlook = outlookOf(ctx.readers);
   const tones = { alert: t.alert, bad: t.bad, text: t.text, good: t.good, dim: t.dim } as const;
@@ -620,7 +628,7 @@ function markRenownBar(s: Surface, col: number, row: number, width: number, ctx:
   const at = threats.nextPerilRenown();
   if (at === null || at <= 0 || width < 4) return 0;
   bar(s, col, row, Math.min(threats.renown(), at), at, width, s.theme.alert);
-  s.tooltip({ col, row, cols: width, rows: 1 }, `${renownText(ctx.strings, threats)} ${attentionText(ctx.strings, peril, threats)}`);
+  s.tooltip({ col, row, cols: width, rows: 1 }, `${renownText(ctx.strings, threats)} ${attentionText(ctx.strings, peril, threats, peril === 0 ? owedText(ctx, threats) : '')}`);
   return 1;
 }
 

@@ -112,8 +112,8 @@ export function layThing(ctx: TickContext, thing: LostThing, tile: TileIndex): E
   }
   if (thing.kind === 'body') return layBones(ctx, thing, tile);
   const item = revived<Item>(C.Item.name, thing.item, ctx.registry);
-  const id = ctx.spawn.item(item.type, item.material, tile, item.count, item.quality);
-  items.cameBack?.(id, item);
+  const id = ctx.spawn.item(item.type, item.material, tile, thing.count, item.quality);
+  items.cameBack?.(id, { ...item, count: thing.count });
   if (thing.ownerId !== undefined && entities.alive(thing.ownerId) && !entities.has(thing.ownerId, C.Away)) items.setOwner(id, thing.ownerId);
   return id;
 }

@@ -190,7 +190,8 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'next or previous column': 'switch_column',
   'change the chosen line': 'toggle',
   'the tale of the last of our raids': 'tale',
-  'pay the price asked for one of ours, the one asked for longest': 'ransom',
+  'pay the price asked for the chosen one of ours, or for the first the hall can pay for': 'ransom',
+  'order what that price is short of': 'order_rest',
   'a word to a party that waits for somebody': 'answer',
   // Somebody has not come to the muster.
   'go without them': 'go',

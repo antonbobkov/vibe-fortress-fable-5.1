@@ -4148,6 +4148,10 @@
     "id": "traveller_died"
   },
   {
+    "table": "thoughts",
+    "id": "one_short_on_the_road"
+  },
+  {
     "table": "hints",
     "id": "hint_born"
   },

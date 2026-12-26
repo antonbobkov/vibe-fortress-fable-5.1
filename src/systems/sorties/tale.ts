@@ -9,11 +9,12 @@
 
 import { seasonOf, SEASON_NAMES } from '@core/calendar';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
-import { pocketClock, type CrossingRow, type PocketInput, type PocketMoment, type PocketResult, type PocketTaking } from '@core/pocket';
+import { pocketClock, type CrossingRow, type PocketGood, type PocketInput, type PocketMoment, type PocketOurs, type PocketResult, type PocketTaking } from '@core/pocket';
 import { pluralName } from '@core/plural';
 import type { Registry } from '@core/registry';
 import { seedFor } from '@core/rng';
 import type { EntityId, Tick } from '@core/types';
+import { goodWorth } from './holds';
 import type { OldStory } from './old-story';
 import { holdBeats } from './tale-hold';
 
@@ -57,6 +58,8 @@ export const TALE_LINES_FILL = 8;
 /** A beat of this weight is told whenever there is room; a lighter one only to fill. */
 const WORTH_TELLING = 45;
 const MUST = 100;
+/** Goods left behind are named from so many marks on. */
+const REST_WORTH_TELLING = 60;
 
 interface Row { readonly id: string; readonly name: string; readonly plural?: string; readonly category?: string; readonly class?: string }
 interface Saved { readonly name?: string; readonly sex?: 0 | 1 }
@@ -155,6 +158,14 @@ class Words {
     return tally(one, one === name ? item.plural ?? pluralName(name) : pluralName(one));
   }
 
+  /** Some of the hall's own things: "our five iron bars", "Ulf Boarhide's body", "Bess". */
+  ours({ what, good, material, name }: PocketOurs, count: number): string {
+    if (what === 'body') return this.word('body_of', { whose: name ?? '' });
+    if (name !== undefined) return name;
+    const noun = this.good({ good, count, ...(material === undefined ? {} : { material }) }, true);
+    return this.word('our', { noun: count === 1 ? noun.replace(/^an? /, '') : noun });
+  }
+
   /** What stood in the way, by its building: "stone-fall trap". */
   trap(type: string | undefined): string {
     return (this.row('buildings', type ?? '')?.name ?? this.word('trap')).toLowerCase();
@@ -235,6 +246,9 @@ export function heaped(takings: readonly PocketTaking[]): readonly PocketTaking[
 /** What was taken, in the tale's words: "twelve hides", "brimstone". */
 export const takingWords = (registry: Registry, taking: PocketTaking): string => new Words(registry, { nth: 0, seed: '' }).good(taking);
 
+/** Some of the hall's own things, in the same words: "our five iron bars". */
+export const oursWords = (registry: Registry, ours: PocketOurs, count: number): string => new Words(registry, { nth: 0, seed: '' }).ours(ours, count);
+
 /** The road, and the place found empty: there was no fight, so there is little to tell. */
 export function writeEmptyTale(facts: TaleFacts, registry: Registry): TaleLine[] {
   const w = new Words(registry, facts);
@@ -302,7 +316,9 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   const wary = result.way === 'sneak' && input.ground.kind === 'camp' && input.holders.every((h) => h.kind === 'raider' && h.at !== 'bed');
   if (still) tell(0, 'in.still', MUST, () => ({ hour }));
   else if (came > 0) {
-    const how = wary ? 'wary' : result.way === 'sneak' ? 'steal' : input.holders.every((h) => h.kind === 'beast' && h.asleep) ? 'asleep' : 'awake';
+    // The restless dead are up at night, when a sneak comes: nobody crept in to where they slept.
+    const up = result.way === 'sneak' && input.holders.every((h) => h.kind === 'beast' && !h.asleep);
+    const how = wary ? 'wary' : result.way === 'sneak' && !up ? 'steal' : input.holders.every((h) => h.kind === 'beast' && h.asleep) ? 'asleep' : 'awake';
     const n = many(main);
     if (input.ground.kind === 'hold') tell(0, result.way === 'sneak' ? 'in.wall.night' : 'in.wall.day', MUST, () => ({ hour, n: w.number(came), foes: w.word('foes.hold') }));
     else tell(0, `in.${people === undefined ? how : how === 'steal' ? 'yard_steal' : 'yard'}.${n === 1 ? 'one' : 'many'}`, MUST, () => ({ hour, n: w.number(n), foes: w.beast(main, n), a_foe: w.a(w.beast(main, 1)) }));
@@ -323,7 +339,7 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
     else tell(woke.at, 'woke.near', 45, () => ({ who: party.name(by), a_foe: foe }));
   }
   const seen = first('seen');
-  if (seen !== undefined) tell(seen.at, came > 1 && !wary ? 'found.many' : 'found.one', 70);
+  if (seen !== undefined && input.holders.some((h) => h.kind !== 'beast' || h.asleep)) tell(seen.at, came > 1 && !wary ? 'found.many' : 'found.one', 70);
   const up = first('all_up');
   if (up !== undefined && seen === undefined && (up.n ?? 0) > 1) tell(up.at, 'all_up', 15, () => ({ n: w.number(up.n as number), foes }));
   if (quiet && came > 0 && !still) tell(last, `${wary ? 'unseen' : 'quiet'}.${came > 1 ? 'many' : 'one'}`, MUST, () => ({ n: w.number(many(main)), foe: w.beast(main, 1, true), foes }));
@@ -450,8 +466,12 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
     if (there.length > 0) tell(last, 'unburied', 68, () => ({ list: names(there) }));
     if (blood !== undefined && fates.every((f) => f.end === 'home') && !result.back.some((r) => party.has(r.id) && hurt(r))) tell(last, 'unhurt', 48);
     const taken = heaped(result.takings).slice(0, 4);
+    const own = (result.ours ?? []).flatMap(({ key, count }) => (input.ours ?? []).filter((o) => o.key === key).map((o) => w.ours(o, count)));
+    if (own.length > 0) tell(first('took')?.at ?? last, 'took.ours', MUST, () => ({ goods: w.list(own.length > 5 ? [...own.slice(0, 4), w.word('more_ours')] : own) }));
     if (taken.length > 0) tell(first('took')?.at ?? last, 'took.some', MUST, () => ({ goods: w.list(taken.map((t) => w.good(t))) }));
-    else tell(last, 'took.none', 60);
+    else if (own.length === 0) tell(last, 'took.none', 60);
+    const rest = result.outcome === 'won' ? leftBehind(input, result, registry) : [];
+    if (rest.length > 0) tell(last, 'rest', 58, () => ({ goods: w.list(rest.map((g) => ('key' in g ? w.ours(g, g.count) : g.good === undefined ? w.word(g.what) : w.good({ ...g, good: g.good })))) }));
     if (people !== undefined && taken.length > 0) {
       const led = result.takings.filter((t) => t.what === 'animal').flatMap((t) => Array<string>(t.count).fill(t.good));
       if (led.length > 0) tell(last, 'led', 64, () => ({ beasts: w.beasts(led) }));
@@ -466,6 +486,17 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
 
   // The names are given as the lines are told, so that each is whole where it first stands.
   return choose(beats, input.ground.kind === 'hold' ? TALE_LINES_HOLD : TALE_LINES_MOST).map(({ at, beat, say, text }) => ({ at, beat, text: text ?? w.line(beat, say()) }));
+}
+
+/** What a party that won could not carry, where it is worth the telling: the hall's own things, then the dearest two sorts of goods. What is in the rock or on a halter was no question of hands. */
+function leftBehind(input: PocketInput, result: PocketResult, registry: Registry): readonly (PocketOurs | PocketGood)[] {
+  const ours = (input.ours ?? []).flatMap((o) => {
+    const count = o.count - (result.ours?.find((b) => b.key === o.key)?.count ?? 0);
+    return count > 0 ? [{ ...o, count }] : [];
+  });
+  const worth = (g: PocketGood): number => (g.what === 'stolen' ? 1 : goodWorth(g, registry)) * g.count;
+  const goods = result.remains.filter((g) => ['item', 'stolen'].includes(g.what) && !['rock', 'holder', 'captain', 'beast'].includes(g.on) && worth(g) >= REST_WORTH_TELLING).sort((a, b) => worth(b) - worth(a));
+  return [...ours.slice(0, 3), ...goods.slice(0, 2)];
 }
 
 const hurt = (row: CrossingRow): boolean => ((row.components['Body'] as { parts?: readonly { wounds: readonly unknown[] }[] } | undefined)?.parts ?? []).some((p) => p.wounds.length > 0);

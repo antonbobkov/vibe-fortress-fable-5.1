@@ -2,6 +2,7 @@
 
 import type { Reckoning } from '@core/reckoning';
 import type { Rgb } from '@render/palette';
+import type { SortieOrder } from '@systems/sorties';
 import { graphics } from '../panels/gfx';
 import type { Surface } from '../surface';
 import { label, wrapLabel } from '../widgets';
@@ -16,12 +17,12 @@ const LAMPS_ACROSS = 16;
  * the odds are read at a glance; the ones still to come are dark. Then what the trials cost and brought; `trade`: what
  * that is worth. The row after it.
  */
-export function drawTrials(s: Surface, top: { readonly col: number; readonly row: number; readonly cols: number }, r: Reckoning, ctx: SortieWords, trade: { readonly text: string; readonly poor: boolean } = { text: '', poor: false }): number {
+export function drawTrials(s: Surface, top: { readonly col: number; readonly row: number; readonly cols: number }, r: Reckoning, ctx: SortieWords, order: Pick<SortieOrder, 'place' | 'way'>, trade: { readonly text: string; readonly poor: boolean } = { text: '', poor: false }): number {
   const { col, cols } = top;
   let { row } = top;
   const { strings } = ctx;
   const t = s.theme;
-  row += wrapLabel(s, col, row, trialsText(strings, r), { fg: t.value, width: cols, keys: false });
+  row += wrapLabel(s, col, row, trialsText(strings, r, order.way), { fg: t.value, width: cols, keys: false });
   const wide = Math.max(1, Math.floor(cols / LAMPS_ACROSS));
   r.ends.forEach((_, k) => {
     const fg = k < r.won ? t.good : k < r.won + r.turnedBack ? t.alert : k < r.run ? t.bad : t.dim;
@@ -43,7 +44,7 @@ export function drawTrials(s: Surface, top: { readonly col: number; readonly row
   if (r.down !== undefined) fact('ui.send_sortie.struck_down', spreadText(strings, r.down), t.text);
   if (r.gone !== undefined) fact('ui.send_sortie.not_home', spreadText(strings, r.gone), r.gone.usual > 0 ? t.bad : r.gone.most > 0 ? t.alert : t.good);
   if (r.taken !== undefined) fact('ui.send_sortie.taken', spreadText(strings, r.taken), r.taken.usual > 0 ? t.bad : t.alert);
-  if (r.run > 0) fact('ui.send_sortie.likely_home', takingsText(ctx, r) || strings.get('ui.send_sortie.nothing'), r.takings.length > 0 ? t.good : t.dim);
+  if (r.run > 0) fact('ui.send_sortie.likely_home', takingsText(ctx, r, order.place) || strings.get('ui.send_sortie.nothing'), r.takings.length + r.ours.length > 0 ? t.good : t.dim);
   if (turnsEarly(r)) row += wrapLabel(s, col, row, strings.get('ui.send_sortie.turns_early', { n: r.turnedBack, of: r.run }), { fg: t.alert, width: cols, keys: false });
   if (trade.text !== '') row += wrapLabel(s, col, row, trade.text, { fg: trade.poor ? t.alert : t.good, width: cols, keys: false });
   const unseen = unseenText(strings, r);
