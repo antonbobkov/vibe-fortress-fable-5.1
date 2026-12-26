@@ -103,7 +103,7 @@ export class RaidHabit {
     if (!this.scouted) this.scout();
   }
 
-  /** The first squad of soldiers, whole and unhurt, while another two or more under arms stay and nobody is short at home. */
+  /** The first squad of soldiers, four or more of them whole (the hurt stay in bed), while another two or more under arms stay and nobody is short at home; the greedy one leaves whom he leaves. */
   private squad(): EntityId {
     const { entities } = this.w.game.world;
     const choices = this.reader.choices();
@@ -111,10 +111,11 @@ export class RaidHabit {
     const at = choices.squads.find((s) => s.id === this.state.squadId);
     const no = (why: string): EntityId => { this.figures.why[why] = (this.figures.why[why] ?? 0) + 1; return 0; };
     if (at === undefined || at.goes.length + at.stays.length < 4) return no('no squad of four');
-    if (at.stays.length > 0) return no(`one stays: ${at.stays[0]?.why ?? ''}`);
+    if (at.goes.length < 4) return no(`fewer than four: ${at.stays[0]?.why ?? ''}`);
     if (!at.goes.every(whole)) return no('one is hurt');
     const watch = new Set((this.state.watch ?? []).map((x) => x.squadId));
     const others = choices.squads.filter((s) => s.id !== at.id && !watch.has(s.id)).reduce((n, s) => n + s.goes.length, 0);
+    if (this.figures.raider === 'greedy') return at.id;
     return others < 2 ? no('no other squad stays') : choices.adults < 3 * at.goes.length ? no('too few at home') : at.id;
   }
 
