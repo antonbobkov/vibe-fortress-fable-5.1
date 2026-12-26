@@ -4210,5 +4210,9 @@
   {
     "table": "hints",
     "id": "hint_siege"
+  },
+  {
+    "table": "hints",
+    "id": "hint_web"
   }
 ]

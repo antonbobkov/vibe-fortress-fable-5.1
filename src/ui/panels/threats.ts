@@ -11,7 +11,7 @@ import type { SchedulePreview, ThreatsReader } from '@systems/threats';
 import { BANDIT_REPUTATION_LIMIT } from '@systems/threats/constants';
 import type { TradeReader } from '@systems/trade';
 import type { TerrainReader, VaultSeen } from '@systems/terrain';
-import { cavernAt } from '@systems/terrain/api';
+import { CAVERN_BANDS, cavernAt } from '@systems/terrain/api';
 import type { Surface } from '../surface';
 import { bar, label, scrolledBody, scrollKey, scrollView, separator, wrapHang, wrapLabel, type ScrollView } from '../widgets';
 import type { Strings } from '../strings';
@@ -581,7 +581,12 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
       // A fact: it wraps under itself rather than being cut (24 § Input model).
       row += wrapLabel(s, col + 3, row, cavernMonstersText(ctx, threats, c), { width: width - 3, maxRows: rect.row + rect.rows - row }) - 1;
     } else {
-      label(s, col, row, ctx.strings.get('ui.threats.cavern_sealed', { n: c }), { fg: t.dim, width });
+      // A miner knows by the sound: the next one down says how deep (T-1765), its ground under the ground of the one above.
+      const [over, own] = [CAVERN_BANDS[c - 1], CAVERN_BANDS[c]];
+      const text = c > 1 && over !== undefined && own !== undefined && terrain?.cavernBreached(c - 1) === true
+        ? ctx.strings.get('ui.threats.cavern_sealed_depth', { n: c, levels: over[0] - own[0] })
+        : ctx.strings.get('ui.threats.cavern_sealed', { n: c });
+      row += wrapLabel(s, col, row, text, { fg: t.dim, width, maxRows: rect.row + rect.rows - row }) - 1;
     }
     row += 1;
   }

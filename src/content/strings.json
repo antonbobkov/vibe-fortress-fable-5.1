@@ -334,6 +334,7 @@
   "hint.hint_walk_beds": "Dwarves walk {tiles} tiles to bed on average. Beds near the workshops save long walks.",
   "hint.hint_walk_food": "Dwarves walk {tiles} tiles to their food and drink on average. Food and drink near the workshops save long walks.",
   "hint.hint_wand": "A wand is quick and soft; a shod staff is slow and hard.",
+  "hint.hint_web": "Webs are silk: draw a Gather zone [z] over them. She who spun them may be near.",
   "hint.hint_winter": "Winter comes in 60 days. Farms need soil or mud. Cave crops grow in the dark, but in a cold region a cave within two levels of the surface freezes in winter; three levels down stays warm.",
   "intro.deer": "The deer had seen dwarves before. It was not impressed.",
   "intro.found": "At last: a mountain with nobody in it.",

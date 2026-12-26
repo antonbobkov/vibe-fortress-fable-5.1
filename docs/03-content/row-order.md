@@ -1061,3 +1061,4 @@ Every new row of every table goes at the end of this table, including generated 
 | hints | hint_pyre |
 | patterns | pyre |
 | hints | hint_siege |
+| hints | hint_web |
