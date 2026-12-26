@@ -14,6 +14,7 @@ import { goodWorth } from '@systems/sorties';
 import { steadingGround } from '@systems/sorties/ground-steading';
 import { writeTale } from '@systems/sorties/tale';
 import { SETTLEMENT_REP, skipCaravan, type TradeReader, type TradeSystem } from '@systems/trade';
+import { grudgeText } from '@ui/sorties/grudge-words';
 import { answerLines } from '@ui/sorties/send-words';
 import { sortieParty } from '../../scenarios/sortie-caves';
 import { sortieOnSteading } from '../../scenarios/sortie-steading';
@@ -153,6 +154,8 @@ describe('one they took', () => {
     expect(thoughts(h, friend)).toContain('friend_with_the_neighbours');
     expect(thoughts(h, friend)).not.toContain('friend_in_a_cage');
     expect(h.lines.some((l) => l.includes('is to be sent home by'))).toBe(true);
+    const written = h.reader().grudges().find((l) => l.kind === 'kin_held')!;
+    expect(grudgeText(h.words(), written, h.w.tick)).toMatch(/kind about it|gets soup/);
     h.reload();
     h.pass(SETTLEMENT_HOLD_DAYS - 3);
     expect(h.reader().held()).toHaveLength(1);

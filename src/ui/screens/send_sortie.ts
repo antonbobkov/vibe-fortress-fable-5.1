@@ -135,7 +135,7 @@ export class SendSortieScreen implements Screen {
     // Whom we rob is asked before how it may go.
     const robs = check.confirmations.find((c) => c.kind === 'robs' && !c.given);
     if (robs?.kind === 'robs') {
-      ask(robs.id, robs.standing.after <= CARAVAN_BAN_REP ? 'c_sortie_robs_deep' : 'c_sortie_robs', { people: capitalize(peopleWords(this.host.registry, robs.civ)), now: reputationFigure(robs.standing.now), after: reputationFigure(robs.standing.after) });
+      ask(robs.id, robs.standing.after <= CARAVAN_BAN_REP ? 'c_sortie_robs_deep' : 'c_sortie_robs', { people: capitalize(peopleWords(this.host.registry, robs.civ)), now: robs.standing.now === 0 ? '0' : reputationFigure(robs.standing.now), after: reputationFigure(robs.standing.after) });
       return;
     }
     const odds = this.reckoning(order, check);
@@ -435,7 +435,7 @@ export class SendSortieScreen implements Screen {
       label(s, col, row, on ? '•' : '∙', { fg: on ? t.key : t.dim, keys: false });
       label(s, col + 2, row, strings.get(`ui.send_sortie.way.${way}`), { fg: on ? t.key : t.text, keys: false });
       row += 1;
-      row += wrapLabel(s, col + 2, row, strings.get(`ui.send_sortie.way_text.${way}`), { fg: t.dim, width: cols - 2, keys: false });
+      row += wrapLabel(s, col + 2, row, strings.get(way === 'storm' && draft.place.people !== undefined ? 'ui.send_sortie.way_text.storm_people' : `ui.send_sortie.way_text.${way}`), { fg: t.dim, width: cols - 2, keys: false });
     }
     row += 1;
     const goods = (draft.place.goods ?? []).flatMap((good) => {

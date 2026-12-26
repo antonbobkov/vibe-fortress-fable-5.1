@@ -74,7 +74,10 @@ export function placeTitle(strings: Strings, registry: Registry, place: PlaceVie
 /** Who holds it: the count of a fresh scouts' report, "4 wolves", or about how many, "a few wolves"; '' for a rumour. */
 export function placeHeldBy(strings: Strings, registry: Registry, place: PlaceView): string {
   const creatures = registry.table<NamedRow>('creatures');
+  // Who holds a settlement stands guard for the rest of it.
+  const guards = place.people === undefined ? undefined : strings.get('ui.sorties.guards');
   const counted = (species: string, n: number): string => {
+    if (guards !== undefined) return n === 1 ? strings.get('ui.sorties.one_guard') : `${n} ${guards}`;
     const row = creatures.byId(species);
     return n === 1 ? withArticle(strings, row?.name ?? species) : `${n} ${speciesPlural(row)}`;
   };
@@ -82,7 +85,7 @@ export function placeHeldBy(strings: Strings, registry: Registry, place: PlaceVi
   if (place.here === true) return strings.get('ui.sorties.beast_out');
   if (place.holder === undefined) return '';
   const { species, size } = place.holder;
-  return size === 'one' ? counted(species, 1) : strings.get(`ui.threats.band_${size}`, { civ: speciesPlural(creatures.byId(species)) });
+  return size === 'one' ? counted(species, 1) : strings.get(`ui.threats.band_${size}`, { civ: guards ?? speciesPlural(creatures.byId(species)) });
 }
 
 /** As one says it of a hoard: "3 rough emeralds", "12 brimstone"; an ore that no smelter takes is its stone's name alone. */
