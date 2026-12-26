@@ -132,9 +132,25 @@ describe('T-1692: the film of a fight', () => {
     show.close();
   }, 240_000);
 
+  it('shows a hold as it was fought for, with its gate blown in or a rope over its wall', () => {
+    const party = sortieParty({ size: 12, skill: 'trained', armour: 'steel' });
+    for (const way of ['storm', 'sneak'] as const) {
+      const input = sortieOnHold(party, { strength: 22 }, 1, { way });
+      const filmed = new FilmedFight(input, registry);
+      const end = filmed.seal();
+      expect(end.digest).toBe(new Pocket(input).seal().digest);
+      const film = filmed.filmed();
+      const [real, show] = [open({ input, digest: end.digest }), open({ input, digest: end.digest, film: { film, end } })];
+      expect(show.state).toBe('ready');
+      expect(watched(show).at).toEqual(watched(real).at);
+      real.close();
+      show.close();
+    }
+  }, 240_000);
+
   it('is no larger than it may be, and one that cannot be read leaves the fight to be fought again', async () => {
     const party = sortieParty({ size: 7, skill: 'trained', armour: 'iron', hands: ['miner'], mules: 1 });
-    const inputs: readonly PocketInput[] = [fightOf(WON).input, sortieOnOld(party, { kind: 'old_hall', grain: 800 }, 1), sortieOnOld(party, { kind: 'beast_lair', grain: 0, beast: 'hoard_drake' }, 1)];
+    const inputs: readonly PocketInput[] = [fightOf(WON).input, sortieOnOld(party, { kind: 'old_hall', grain: 800 }, 1), sortieOnOld(party, { kind: 'beast_lair', grain: 0, beast: 'hoard_drake' }, 1), sortieOnHold(party, { strength: 28 }, 1)];
     for (const input of inputs) {
       const filmed = new FilmedFight(input, registry);
       const result = filmed.seal();

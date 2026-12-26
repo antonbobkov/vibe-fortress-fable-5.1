@@ -40,6 +40,7 @@ import {
   POWDER_WITH_ROCKGNAW_YEAR,
   ENGINE_MIN_SIZE,
   REPRISAL_WARNING_DAYS,
+  LULL_DAYS,
 } from './constants';
 import { captainArtifact, captainArtSeen, rollCaptainArt, type CaptainArt } from './captain-art';
 import { calculateGearTier } from './gear';
@@ -78,7 +79,7 @@ import {
   stepThreatParties,
   strikeBackAtTrader,
 } from './ai';
-import { answerTo, winterShuts } from './answer';
+import { answerTo, quietUntil, takenOfLate, winterShuts } from './answer';
 import type {
   OwedRaid,
   PendingArrivalState,
@@ -256,6 +257,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   /** 18 § The answer: the raids that will come for what the hall did abroad, and the quiet a camp taken brought. */
   private owed: OwedRaid[] = [];
   private lull: ThreatsStateV1['lull'];
+  /** When the hall took a camp of the goblins', within the last year. */
+  private taken: Tick[] = [];
   private pendingSpawns: PendingSpawnState[] = [];
   private readerRef: ThreatsReader | null = null;
 
@@ -312,6 +315,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.trades = [];
     this.owed = [];
     this.lull = undefined;
+    this.taken = [];
     this.mist = null;
     this.beasts = null;
 
@@ -353,7 +357,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       () => markedOut(this.beasts, ctx.readers, ctx.world),
       () => beastAfterHerd(this.beasts, ctx.world.entities, ctx.world.calendar.tick, ctx.registry),
       () => openHall.way(ctx.world.calendar.tick),
-      () => ({ owed: this.owed.map(({ place, notBefore }) => ({ place, notBefore })), ...(this.lull === undefined || this.lull.until <= ctx.world.calendar.tick ? {} : { lull: { ...this.lull } }) }),
+      () => ({ owed: this.owed.map(({ place, notBefore }) => ({ place, notBefore })), ...(this.lull === undefined || this.lull.until <= ctx.world.calendar.tick ? {} : { lull: { ...this.lull } }), ifTaken: (tick) => quietUntil(this.taken, this.lull?.until, tick) }),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     ctx.register.announcement('ThreatWarning', {
@@ -605,7 +609,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     ctx.emit({ type: 'PerilRose', peril: this.peril + step });
   }
 
-  /** 18 § The answer: a camp of the goblins' struck and left standing sends a raid; a camp taken buys two seasons, and what it owed is off. */
+  /** 18 § The answer: a camp of the goblins' struck and left standing sends a raid; a camp taken buys a quiet, less the oftener, and what it owed is off. */
   private sacked(event: GameEvent, ctx: TickContext): void {
     if (typeof event['beast'] === 'string') {
       this.beasts ??= firstBeastState(ctx, this.hall(ctx.readers));
@@ -634,9 +638,15 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (this.owed.length < owed) ctx.emit({ type: 'GoblinsQuiet', place, until: ctx.tick, how: 'settled' });
       return;
     }
-    raids.nextTick = Math.max(raids.nextTick, answer.until);
-    this.lull = { place, until: answer.until };
-    ctx.emit({ type: 'GoblinsQuiet', place, until: answer.until, how: 'lull' });
+    const until = quietUntil(this.taken, this.lull?.until, ctx.tick);
+    this.taken = [...takenOfLate(this.taken, ctx.tick), ctx.tick];
+    if (until === null) {
+      ctx.emit({ type: 'GoblinsQuiet', place, until: ctx.tick, how: 'used' });
+      return;
+    }
+    raids.nextTick = Math.max(raids.nextTick, until);
+    this.lull = { place, until };
+    ctx.emit({ type: 'GoblinsQuiet', place, until, how: 'lull' });
   }
 
   /** 18 § The answer: the first raid owed is warned of when its day has come and nobody else is about. */
@@ -1137,6 +1147,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       namedCaptains: [],
       ...(this.owed.length > 0 ? { owed: this.owed.map((o) => ({ ...o })) } : {}),
       ...(this.lull === undefined ? {} : { lull: { ...this.lull } }),
+      ...(this.taken.length > 0 ? { taken: [...this.taken] } : {}),
       pendingArrivals: [...this.pendingArrivals],
       pendingSpawns: [...this.pendingSpawns],
       ...(this.deepState.nextHollowWaveTick > 0 ? { nextHollowWaveTick: this.deepState.nextHollowWaveTick } : {}),
@@ -1176,6 +1187,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     if (quiet) this.pendingArrivals = this.pendingArrivals.filter((a) => a.kind === 'thief' || a.cause !== undefined);
     this.owed = (state.owed ?? []).map((o) => ({ ...o }));
     this.lull = state.lull === undefined ? undefined : { ...state.lull };
+    // A save from before the goblins grew used to it: the quiet that runs was bought by the one camp it names.
+    this.taken = [...(state.taken ?? (state.lull === undefined ? [] : [state.lull.until - (LULL_DAYS[0] as number) * TICKS_PER_DAY]))];
     this.renownEarned = state.renownEarned ?? 0;
     this.rockgnawYear = state.rockgnawYear ?? 0;
     this.heardOfTraps = new Set(state.heardOfTraps ?? []);

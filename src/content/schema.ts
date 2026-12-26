@@ -1406,11 +1406,13 @@ export const SCHEMAS: Record<string, TableSchema> = {
     wave: int,
     /** Any one of these allows it; a drawn kind has one or more. */
     lies: arr(obj({ volcano: opt(bool), river: opt(bool), deepness: opt(int), peril: opt(int), biomes: opt(arr(ref('biomes'), 1)), people: opt(ref('civilizations')), travel: opt(tupleOf(2, int)) })),
-    strength: obj({ base: int, spread: int, perYear: fixed, max: int, morale: opt(int), emptyYears: opt(int), backPercent: opt(int), backMax: opt(int), wary: opt(bool) }),
+    strength: obj({ base: int, spread: int, perYear: fixed, max: int, near: opt(int), morale: opt(int), emptyYears: opt(int), backPercent: opt(int), backMax: opt(int), wary: opt(bool) }),
     holders: arr(obj({
       species: speciesRef,
       number: obj({ n: opt(int), oneIn: opt(int), each: opt(int), perPoint: opt(int), rest: opt(bool) }),
       onTop: opt(bool), strength: opt(int), tier: opt(int), grain: opt(tupleOf(2, int)), people: opt(ref('civilizations')),
+      /** 18's role, and the gear tier it is armed by. */
+      role: opt(nonEmptyStr), gear: opt(int), year: opt(int),
     })),
   }),
 

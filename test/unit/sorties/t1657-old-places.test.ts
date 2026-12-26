@@ -77,7 +77,7 @@ describe('who is up, and when', () => {
 
   it('an old hall is dug, its traps are done with, and the next raid finds it so; its tale has its story', () => {
     const sending = sortieParty({ size: 7, skill: 'trained', armour: 'iron', hands: ['miner'] });
-    const input = sortieOnOld(sending, { kind: 'old_hall', grain: 800 }, 1);
+    const input = sortieOnOld(sending, { kind: 'old_hall', grain: 600 }, 1);
     const result = new Pocket(input).seal();
     expect(result.outcome).toBe('won');
     expect(result.marks?.dug?.length).toBeGreaterThan(0);

@@ -37,6 +37,8 @@ export interface PlaceView {
   readonly scoutedDays?: number;
   /** Its people know the hall and do not sleep. */
   readonly wary?: true;
+  /** So many fewer hold it than when our last raid came: those it killed, whose place nobody has taken yet. */
+  readonly fewer?: number;
   /** A lair whose beast is at the hall now: nobody is at home. */
   readonly here?: true;
   /** Known: the dearest of its goods; scouted: all of them. */

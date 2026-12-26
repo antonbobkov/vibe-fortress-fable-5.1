@@ -26,7 +26,7 @@ import { findEdgeTiles } from '@systems/threats/parties';
 import type { Way } from '@systems/worldgen';
 import { carriedBy, clothesOf, heldBy, revived, stepOff, stepOn, writeThings } from './away';
 import {
-  CARRY_DWARF, EMPTY_FOR_GOOD, LOST_DAYS, MARCH_DAYS, MUSTER_DAYS, MUSTER_LOOK_TICKS, MUSTER_NEEDS, MUSTER_REACH, MUSTER_WAIT_DAYS, OVERDUE_DAYS, ROAD_INFECTION_ROLLS, RUNNER_DAYS_AHEAD, RUNNER_MIN_ROAD, SEAL_TICKS, SORTIE_MIN_FIGHTERS, STRAY_DAYS,
+  CARRY_DWARF, EMPTY_FOR_GOOD, FALLEN_DAYS, LOST_DAYS, MARCH_DAYS, MUSTER_DAYS, MUSTER_LOOK_TICKS, MUSTER_NEEDS, MUSTER_REACH, MUSTER_WAIT_DAYS, OVERDUE_DAYS, ROAD_INFECTION_ROLLS, RUNNER_DAYS_AHEAD, RUNNER_MIN_ROAD, SEAL_TICKS, SORTIE_MIN_FIGHTERS, STRAY_DAYS,
 } from './constants';
 import type { Captivity } from './held';
 import type { LostThing } from './grudge-things';
@@ -561,13 +561,18 @@ export class Road {
       if (!minds) return;
     } else if (result.holders.standing === 0) {
       delete place.wary;
+      delete place.fallen;
       // A people that comes back stronger has learned: it never sleeps again.
       if (row.strength.backPercent !== undefined) {
         place.wary = true;
         place.taken = (place.taken ?? 0) + 1;
       }
       this.host.captivity.opened(s.order.place, ctx);
-    } else if (result.seen && row.strength.wary === true) place.wary = true;
+    } else {
+      if (result.seen && row.strength.wary === true) place.wary = true;
+      // The dead of the mounds are laid to rest for good: the place's marks have them.
+      if (result.slain.length > 0 && row.ground !== 'mounds') place.fallen = [...(place.fallen ?? []).filter((f) => f.until > ctx.tick), { from: ctx.tick, until: ctx.tick + FALLEN_DAYS * TICKS_PER_DAY, slain: result.slain.map((r) => ({ ...r })) }];
+    }
     const beast = place.kind === LAIR ? place.beast : undefined;
     if ((row.offends.length === 0 && beast === undefined) || (robbed !== undefined && !minds)) return;
     const opened = row.ground === 'mounds' ? (result.marks?.dug?.length ?? 0) - (went?.ground.marks?.dug?.length ?? 0) : 0;

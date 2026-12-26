@@ -6,6 +6,13 @@ export const PLACE_WAVE_BUILT = 1;
 export const SORTIE_REACH = 12;
 /** Days on the road for each point of travel cost, one way. */
 export const SORTIE_DAYS_PER_COST = 1;
+/** § The first cave: it lies so far off, in land travel cost, and its grain is one of the first so many: a little less holds it and lies in it. */
+export const FIRST_CAVE_TRAVEL: readonly [number, number] = [3, 5];
+export const FIRST_CAVE_GRAINS = 500;
+/** § The lair: the great beasts that do not live alone, and how many are at home. Only one of them ever comes to a hall. */
+export const LAIR_HOLDERS: Readonly<Record<string, number>> = { black_hound: 2 };
+/** § Strength: a place no farther off than this has its kind's `near` fewer in it. */
+export const NEAR_TRAVEL = 3;
 /** A scouts' report tells the count for this many days. */
 export const SCOUT_FRESH_DAYS = 28;
 /** No great beast has its lair nearer to a hall than this. */
@@ -46,6 +53,8 @@ export const SORTIE_DAYS_AT_PLACE = 1;
 export const SORTIE_WINTER_PERIL = 3;
 /** What a grown dwarf makes at home in a day, in marks: halls of 12 to 50 dwarves gained 3 to 7. The send screen holds a raid's goods against it. */
 export const HOME_DAY_WORTH = 5;
+/** § What each people does back: so many days nobody takes the place of those our raid killed there. */
+export const FALLEN_DAYS = 56;
 /** Units of weight a dwarf in its kit carries home, and a grown tame animal of each species that carries. */
 export const CARRY_DWARF = 10;
 export const BEAST_CARRIES: Readonly<Record<string, number>> = { mule: 30, camel: 40, yak: 25, horse: 20, reindeer: 15 };

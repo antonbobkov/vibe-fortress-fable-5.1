@@ -14,7 +14,6 @@ import type { ReaderSet } from '@core/readers';
 import type { Reckoner, Reckoning } from '@core/reckoning';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
-import { seasonOf, yearOf } from '@core/calendar';
 import { normalizeKey, type KeyPress } from '@platform/input';
 import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
@@ -30,7 +29,7 @@ import { graphics, rowMark } from '../panels/gfx';
 import { placeGoods, placeGoodText, placeHeldBy, placeSprite, placeStanding } from '../place-lines';
 import { clickHit, type CellPointer, type Screen } from '../screen';
 import { HAND_ROLES, SortieDraft, wearsMetal } from '../sorties/draft';
-import { answerLines, bestGo, offerNote, offerText, peopleWords, raidsMeanwhile, refusalText, tradeText, turnBackAt, worstText } from '../sorties/send-words';
+import { answerLines, bestGo, offerNote, offerText, peopleWords, raidsMeanwhile, refusalText, tradeText, truceLine, turnBackAt, worstText } from '../sorties/send-words';
 import { drawTrials } from '../sorties/trials-view';
 import { hallWants, type Want } from '../sorties/wants';
 import { sortieDate, sortieTitle } from '../sorties/words';
@@ -533,6 +532,9 @@ export class SendSortieScreen implements Screen {
     const say = (text: string, fg: Rgb): void => {
       if (text !== '') row += wrapLabel(s, col, row, text, { fg, width: cols, keys: false });
     };
+    // What a camp of the goblins' is best for stands first.
+    const truce = scouting ? null : truceLine(this.host, order.place, check.due);
+    if (truce !== null) { say(truce.text, truce.bought ? t.good : t.dim); row += 1; }
     const r = this.reckoning(order, check);
     if (r !== null) row = drawTrials(s, { col, row, cols }, r, this.host, tradeText(this.host, r, check, order, this.wants)) + 1;
     else if (scouting) {
@@ -547,7 +549,7 @@ export class SendSortieScreen implements Screen {
     if (loud > 0) say(strings.get('ui.send_sortie.loud_line', { n: loud }), t.alert);
     const { due } = check;
     if (!scouting) for (const line of answerLines(this.host, order)) say(line, t.alert);
-    say(raidsMeanwhile(this.host, { year: yearOf(due), season: seasonOf(due) }), t.alert);
+    say(raidsMeanwhile(this.host, due), t.alert);
     if (!scouting) {
       const guards = choice.squads.reduce((n, q) => (order.squads.includes(q.id) ? n : n + q.goes.length), 0);
       say(guards === 0 ? strings.get('ui.send_sortie.no_guards') : strings.get('ui.send_sortie.guards_left', { n: guards }), guards === 0 ? t.bad : guards < check.goes.length ? t.alert : t.text);

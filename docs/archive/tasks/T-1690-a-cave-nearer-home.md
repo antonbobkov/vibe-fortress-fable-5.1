@@ -1,6 +1,8 @@
 # T-1690 — Every cave is more than a week away
 
-**Source:** [play-test 46](../../reports/audits/2026-12-25-playtest-46.md), finding 11 · **Severity:** to decide · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 46](../../../reports/audits/2026-12-25-playtest-46.md), finding 11 · **Severity:** to decide · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

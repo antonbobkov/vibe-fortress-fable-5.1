@@ -43,43 +43,46 @@ A drawn kind is allowed in a region that fits any one of its rows; a row holds w
 
 ### How strong
 
-The strength of a place is `min(max, base + ⌊grain × spread / 1000⌋ + ⌊years × a year⌋)` ([27](../02-systems/27-sorties.md) § Strength). `morale` is what its holders start with; `—` holders flee by their own row or not at all. `empty` is how many years it stands empty once the hall has won there, `—` for good; what comes back is stronger by `back` in a hundred for each time it was taken, at most `back max`. `wary`: its holders do not sleep once the hall has been there.
+The strength of a place is `min(max, base + ⌊grain × spread / 1000⌋ + ⌊years × a year⌋)` ([27](../02-systems/27-sorties.md) § Strength). `morale` is what its holders start with; `—` holders flee by their own row or not at all. `empty` is how many years it stands empty once the hall has won there, `—` for good; what comes back is stronger by `back` in a hundred for each time it was taken, at most `back max`. `near`: so many fewer where it lies close by. `wary`: its holders do not sleep once the hall has been there.
 
-| kind | base | spread | a year | max | morale | empty | back | back max | wary |
-|---|---|---|---|---|---|---|---|---|---|
-| `beast_cave` | 3 | 4 | 0.25 | 9 | — | 1 | — | — | — |
-| `bandit_camp` | 4 | 4 | 0.5 | 10 | 80 | 2 | — | — | yes |
-| `goblin_camp` | 6 | 6 | 1 | 16 | 80 | 1 | — | — | yes |
-| `goblin_hold` | 20 | 10 | 2 | 40 | 100 | 3 | 25 | 50 | yes |
-| `old_hall` | 1 | 3 | 0 | 3 | — | — | — | — | — |
-| `barrow_field` | 3 | 4 | 0 | 6 | — | — | — | — | — |
-| `beast_lair` | 1 | 0 | 0 | 1 | — | — | — | — | — |
-| `settlement` | 8 | 8 | 1 | 20 | 80 | 1 | — | — | yes |
+| kind | base | spread | a year | max | near | morale | empty | back | back max | wary |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `beast_cave` | 3 | 4 | 0.25 | 9 | — | — | 1 | — | — | — |
+| `bandit_camp` | 6 | 4 | 0.5 | 12 | 2 | 80 | 2 | — | — | yes |
+| `goblin_camp` | 6 | 6 | 1 | 16 | — | 80 | 1 | — | — | yes |
+| `goblin_hold` | 20 | 10 | 2 | 40 | — | 100 | 3 | 25 | 50 | yes |
+| `old_hall` | 1 | 3 | 0 | 3 | — | — | — | — | — | — |
+| `barrow_field` | 3 | 4 | 0 | 6 | — | — | — | — | — | — |
+| `beast_lair` | 1 | 0 | 0 | 1 | — | — | — | — | — | — |
+| `settlement` | 8 | 8 | 1 | 20 | — | 80 | 1 | — | — | yes |
 
 ### Who holds them
 
-The holders of a place of strength `s`, its rows in order. `number`: a plain number; `each n`, one for each `n` points of strength; `n a point`; `1 in n`, one in `n` of the strength that the plain numbers above it have not taken; `rest`, what is left of the strength. A row `on top` takes nothing from the strength. A row holds only from its `strength`, its gear `tier` (18's, the place's region peril up to 3) and within its `grain`. `people` is the settlement's.
+The holders of a place of strength `s`, its rows in order. `number`: a plain number; `each n`, one for each `n` points of strength; `n a point`; `1 in n`, one in `n` of the strength that the plain numbers above it have not taken; `rest`, what is left of the strength. A row `on top` takes nothing from the strength. A row holds only from its `strength`, its gear `tier` (18's, the place's region peril up to 3) and within its `grain`. `people` is the settlement's. `role` is one of 18's, with the gear tier it is armed by whatever the region's peril (a leader of bandits has a captain's iron); a row with a `year` holds from that year on.
 
-| kind | species | number | on top | strength | tier | grain | people |
-|---|---|---|---|---|---|---|---|
-| `bandit_camp` | `hillfolk_bandit` | rest | — | — | — | — | — |
-| `goblin_camp` | `gloam_captain` | 1 | — | — | — | — | — |
-| `goblin_camp` | `gloam_archer` | 1 in 3 | — | — | — | — | — |
-| `goblin_camp` | `gloam_warrior` | rest | — | — | — | — | — |
-| `goblin_camp` | `gloam_hexer` | 1 | yes | 12 | 2 | — | — |
-| `goblin_hold` | `gloam_captain` | 2 | — | — | — | — | — |
-| `goblin_hold` | `gloam_archer` | 1 in 3 | — | — | — | — | — |
-| `goblin_hold` | `gloam_warrior` | rest | — | — | — | — | — |
-| `goblin_hold` | `trollkin` | each 8 | yes | — | — | — | — |
-| `goblin_hold` | `gloam_hexer` | 1 | yes | — | — | — | — |
-| `goblin_hold` | `gloam_hexer` | 1 | yes | 30 | — | — | — |
-| `old_hall` | `blind_stalker` | rest | — | — | — | 0–499 | — |
-| `old_hall` | `restless_dead` | 3 a point | — | — | — | 500–999 | — |
-| `barrow_field` | `barrow_wight` | rest | — | — | — | — | — |
-| `settlement` | `human` | rest | — | — | — | — | `hillfolk` |
-| `settlement` | `elf` | rest | — | — | — | — | `wildwood` |
+| kind | species | number | on top | strength | tier | grain | people | role | year |
+|---|---|---|---|---|---|---|---|---|---|
+| `bandit_camp` | `hillfolk_bandit` | 1 | — | — | — | — | — | captain 3 | 3 |
+| `bandit_camp` | `hillfolk_bandit` | 1 in 3 | — | — | — | — | — | archers 1 | 3 |
+| `bandit_camp` | `hillfolk_bandit` | rest | — | — | — | — | — | warriors 1 | 3 |
+| `bandit_camp` | `hillfolk_bandit` | rest | — | — | — | — | — | — | — |
+| `goblin_camp` | `gloam_captain` | 1 | — | — | — | — | — | — | — |
+| `goblin_camp` | `gloam_archer` | 1 in 3 | — | — | — | — | — | — | — |
+| `goblin_camp` | `gloam_warrior` | rest | — | — | — | — | — | — | — |
+| `goblin_camp` | `gloam_hexer` | 1 | yes | 12 | 2 | — | — | — | — |
+| `goblin_hold` | `gloam_captain` | 2 | — | — | — | — | — | — | — |
+| `goblin_hold` | `gloam_archer` | 1 in 3 | — | — | — | — | — | — | — |
+| `goblin_hold` | `gloam_warrior` | rest | — | — | — | — | — | — | — |
+| `goblin_hold` | `trollkin` | each 8 | yes | — | — | — | — | — | — |
+| `goblin_hold` | `gloam_hexer` | 1 | yes | — | — | — | — | — | — |
+| `goblin_hold` | `gloam_hexer` | 1 | yes | 30 | — | — | — | — | — |
+| `old_hall` | `blind_stalker` | 3 a point | — | — | — | 0–499 | — | — | — |
+| `old_hall` | `restless_dead` | 4 a point | — | — | — | 500–999 | — | — | — |
+| `barrow_field` | `barrow_wight` | rest | — | — | — | — | — | — | — |
+| `settlement` | `human` | rest | — | — | — | — | `hillfolk` | — | — |
+| `settlement` | `elf` | rest | — | — | — | — | `wildwood` | — | — |
 
-A cave has no rows here: one kind of beast holds it, drawn from its region's own ([27](../02-systems/27-sorties.md) § Beasts of a cave). A lair is held by its great beast.
+A cave has no rows here: one kind of beast holds it, drawn from its region's own ([27](../02-systems/27-sorties.md) § Beasts of a cave). A lair is held by its great beast, the black hound's by two of them (`LAIR_HOLDERS`): they hunt together, and a hall sees no more than one.
 
 ## Grounds
 
@@ -158,7 +161,7 @@ One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `ma
 | `old_hall` | item | `cut_gem` | `quartz`, `amethyst`, `garnet`, `emerald` | 1–3 | 600 | vault | — |
 | `old_hall` | item | `mechanism` | `granite` | 1–3 | 600 | vault | — |
 | `old_hall` | item | `anvil` | `iron` | 1 | 300 | room | — |
-| `old_hall` | arms | — | — | 2–4 | 1000 | bones | — |
+| `old_hall` | arms | — | — | 1–3 | 1000 | bones | — |
 | `old_hall` | item | `bar` | `deepsilver` | 1 | 250 | vault | — |
 | `old_hall` | item | `bar` | `deepsilver` | 1 | = 250 | vault | — |
 | `old_hall` | artifact | — | — | 1 | 80 | vault | — |

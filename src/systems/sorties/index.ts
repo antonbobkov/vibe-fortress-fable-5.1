@@ -24,9 +24,9 @@ import type { ArtifactRecord } from '@systems/items/artifact-list';
 import type { ItemsReader } from '@systems/items/reader';
 import { sizeBandOf } from '@systems/threats/reader';
 import { wayTo, type WorldMap } from '@systems/worldgen';
-import { EMPTY_FOR_GOOD, PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, PLACE_WAVE_BUILT, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, TALES_KEPT, TALES_PINNED_MOST } from './constants';
+import { EMPTY_FOR_GOOD, NEAR_TRAVEL, PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, PLACE_WAVE_BUILT, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, TALES_KEPT, TALES_PINNED_MOST } from './constants';
 import { GrudgeBook, type GrudgeNews } from './grudge';
-import { caveBeast, placeHolders, placeStrength, type Holders } from './holders';
+import { caveBeast, placeHolders, placeStrength, withoutFallen, type Holders } from './holders';
 import { Captivity, lostAt } from './held';
 import { drawHolds, goodWorth, type HeldGood } from './holds';
 import { artifactAway, onCaptain, withOurs } from './hold';
@@ -391,6 +391,13 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     // Of a great beast's lair they talk last, when they have nothing else to say.
     fresh.sort((a, b) => Number(a.kind === LAIR) - Number(b.kind === LAIR));
     const news = [...fresh, ...rumours].sort((a, b) => a.travel - b.travel).map((place) => ({ place, goods: lying(place) }));
+    // § The first cave: the first raid a hall can make, before anything farther off, whatever lies there.
+    const first = fresh.find((p) => p.first === true);
+    if (first !== undefined) {
+      const said = this.lacks().find((lack) => lying(first).some((g) => goodAnswers(lack, g, this.registry)));
+      this.learn(first, 'known', 'traders', ctx, civ, said);
+      return;
+    }
     for (const lack of this.lacks()) {
       if (this.answered(lack)) continue;
       const has = news.find(({ goods }) => goods.some((g) => goodAnswers(lack, g, this.registry)));
@@ -471,7 +478,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
 
   /** § Strength: it grows by the calendar's years. */
   private strengthOf(place: HeardPlace, tick: Tick): number {
-    return placeStrength(placeKind(this.registry, place.kind).strength, place.grain, yearOf(tick), place.taken);
+    const { strength } = placeKind(this.registry, place.kind);
+    return placeStrength(strength, place.grain, yearOf(tick), place.taken) - (place.travel <= NEAR_TRAVEL ? (strength.near ?? 0) : 0);
   }
 
   /** § The lair: the beast of it is at the hall, and so nobody is at home. */
@@ -485,7 +493,15 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
 
   private holdersOf(place: HeardPlace, tick: Tick): readonly Holders[] {
     if ((place.emptyUntil ?? 0) > tick || this.isHere(place)) return [];
-    return placeHolders(place, this.strengthOf(place, tick), this.map?.regions[place.region], this.registry);
+    return withoutFallen(placeHolders(place, this.strengthOf(place, tick), this.map?.regions[place.region], this.registry, yearOf(tick)), place.fallen, tick);
+  }
+
+  /** How many fewer hold a place now than when our last raid came there, as far as the hall knows. */
+  private fewer(place: HeardPlace, tick: Tick): number {
+    const last = Math.max(0, ...(place.fallen ?? []).map((f) => f.from));
+    if (last === 0 || (place.scouted ?? 0) < last) return 0;
+    const count = (at: Tick): number => this.holdersOf(place, at).reduce((sum, h) => sum + h.n, 0);
+    return Math.max(0, count(last - 1) - count(tick));
   }
 
   /** § The reckoning, what it knows. The true grain is among the grains that fit, so there is always a guess. */
@@ -512,6 +528,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const told = place.known !== 'rumoured';
     const holders = told ? this.holdersOf(place, fresh ? (place.scouted as Tick) : tick) : [];
     const holder = holderWords(holders);
+    const fewer = this.fewer(place, tick);
     const story = this.storyOf(place);
     const people = told ? peopleOf(place, this.map) : undefined;
     const ours = this.book.lostAt(placeKey(place)).map(({ thing: { item: _item, corpse: _corpse, ...thing } }) => thing);
@@ -540,6 +557,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       ...(place.ended === undefined ? {} : { ended: place.ended }),
       ...(this.isHere(place) ? { here: true as const } : {}),
       ...(place.wary === true && holders.length > 0 ? { wary: true as const } : {}),
+      ...(fewer === 0 || holders.length === 0 ? {} : { fewer }),
       ...(days === undefined ? {} : { scoutedDays: days }),
       ...(ours.length === 0 ? {} : { ours }),
       ...(carried === undefined ? {} : { carries: carried.design.name }),

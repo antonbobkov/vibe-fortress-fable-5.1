@@ -26,6 +26,8 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `in.awake.one` | the same, of one |
 | `in.steal.many` | A sneak goes in. |
 | `in.steal.one` | the same, of one |
+| `in.wary.many` | A sneak goes into a camp that knows us, where nobody sleeps. |
+| `in.wary.one` | the same, of one |
 | `among.one` | One of another kind is with them. |
 | `among.many` | the same, of more |
 | `woke.metal` | The first to wake heard metal. {piece} is what the dwarf wore: "mail shirt", "shield", "helm". |
@@ -38,6 +40,8 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `all_up` | All of them are up. |
 | `quiet.many` | A sneak nobody heard. |
 | `quiet.one` | the same, of one |
+| `unseen.many` | A sneak in a camp where nobody slept, and nobody saw it. |
+| `unseen.one` | the same, of one |
 | `blood.ours` | The first blood, drawn by one of the party. |
 | `blood.theirs` | The first blood, one of the party's. |
 | `down.by` | One of the party falls and lives. |
@@ -180,6 +184,11 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `in.steal.one` | {A_foe} slept. They went in {hour} to steal, not to strike. |
 | `in.steal.one` | {Hour} they crept in. {A_foe} lay asleep. |
 | `in.steal.one` | Quiet was the word. {A_foe} slept, and they crept in {hour}. |
+| `in.wary.many` | {Hour} they crept in. {N} {foes} were up, and on their guard. |
+| `in.wary.many` | They crept in {hour}. They are known there, and none of the {n} {foes} slept. |
+| `in.wary.many` | {N} {foes} sat up in there. They crept in {hour} all the same. |
+| `in.wary.one` | {Hour} they crept in. {A_foe} was up, and on its guard. |
+| `in.wary.one` | They crept in {hour}. {A_foe} sat up in there, and knew of them. |
 | `among.one` | With them was {others}. |
 | `among.one` | And there was {others} among them. |
 | `among.one` | {Others} kept them company. |
@@ -214,6 +223,10 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `quiet.one` | The {foe} never woke. |
 | `quiet.one` | The {foe} slept through all of it. |
 | `quiet.one` | No blow was struck. The {foe} slept. |
+| `unseen.many` | {N} {foes} were awake, and not one of them saw a thing. |
+| `unseen.many` | No {foe} saw them, for all their watching. |
+| `unseen.one` | The {foe} was awake, and saw nothing. |
+| `unseen.one` | The {foe} never saw them, for all its watching. |
 | `blood.ours` | {who} drew the first blood. |
 | `blood.ours` | The first blow that told was {who}'s. |
 | `blood.ours` | {who} got in the first blow. |

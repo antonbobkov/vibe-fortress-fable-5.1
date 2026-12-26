@@ -254,8 +254,8 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   // What renown does to the schedule, dim; in a quiet region, that nothing of it comes, which is news and not a note.
   const quiet = peril === 0;
   // 18 § The answer: what the goblins owe for a camp of theirs, and the quiet that one taken has bought.
-  const answer = threats?.answer?.() ?? { owed: [] };
-  const owed = answer.owed.map((o) => ({ place: placeWords(ctx, o.place), date: dayWords(o.notBefore) }));
+  const answer = threats?.answer?.();
+  const owed = (answer?.owed ?? []).map((o) => ({ place: placeWords(ctx, o.place), date: dayWords(o.notBefore) }));
   const quietBut = quiet ? owed.map((o) => ctx.strings.get('ui.threats.owed_for', o)).join(ctx.strings.get('ui.threats.owed_and')) : '';
   row += wrapLabel(s, col, row, attentionText(ctx.strings, peril, threats, quietBut), { fg: quietBut !== '' ? t.alert : quiet ? t.text : t.dim, width });
   const outlook = outlookOf(ctx.readers);
@@ -395,7 +395,7 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   // In a quiet region the line under the renown has said what is owed.
   const answered: [string, typeof t.alert][] = [
     ...(quiet ? [] : owed).map((o): [string, typeof t.alert] => [ctx.strings.get('ui.threats.owed', o), t.alert]),
-    ...(answer.lull === undefined ? [] : [[ctx.strings.get('ui.threats.lull', { place: placeWords(ctx, answer.lull.place), date: dayWords(answer.lull.until) }), t.good] as [string, typeof t.alert]]),
+    ...(answer?.lull === undefined ? [] : [[ctx.strings.get('ui.threats.lull', { place: placeWords(ctx, answer.lull.place), date: dayWords(answer.lull.until) }), t.good] as [string, typeof t.alert]]),
   ];
   for (const [text, fg] of answered) {
     for (const part of wrapHang(text, width, 2)) {
