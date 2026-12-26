@@ -540,6 +540,8 @@ A goblin captain who falls instead of running, in one fight of five, adds some 1
 
 A keg is worth the most to those who are strong enough to use the way it opens, and the axes do it for them half as often. Ropes do nearly as well and bring less, for all of it goes over a wall by night. One squad has no business there except to steal. Four in leather come away with rings and gems about every second time; a time that goes wrong costs them one or two, most of them bound and taken. When to turn back matters more here than anywhere: two squads can lose a third in the gate before the goblins break. A fight takes 1 to 1.5 s of a common machine, the longest 3 s (design: under 4).
 
+The send screen tells the truth about a hold. Of 96 fights on the seeds of real raids and 96 on those of trials, on the ground of one hold each at strength 28, won or slipped out: two squads in steel with a keg 56 and 59, with ropes 82 and 83, two in iron with a keg 90 and 88, four in leather 57 and 54. Seven either way would be chance. The rows are not to be held against each other: the iron squads turned back at half and the steel ones at five down, and one hold's ground is not another's.
+
 **The odds at an old hall, a barrow field and a lair, measured.** 12 fights a cell (24 for blind stalkers and for 4 or 5 mounds, 16 for a lair), otherwise as above, nobody along. In each cell of a storm: won of twelve, dead, ☼ brought home. In each of a sneak the unseen in a hundred stand in place of the won.
 
 | old hall, stormed; barrow field, stormed | blind stalkers | 6 dead | 9 or more dead | 3 mounds | 4 or 5 mounds | 6 mounds |
