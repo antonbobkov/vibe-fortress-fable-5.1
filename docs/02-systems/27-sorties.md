@@ -582,6 +582,8 @@ In steel four or more win nearly every time. The roof takes one of them now and 
 
 What does the harm in the first three is what the place has for them (§ The fight), not who holds it. Before there was such a thing nobody in iron was hurt in a cave of wolves, and one raid in seven or eight had somebody down in the other caves, among the mounds and in the old halls.
 
+**What raids do to a hall over the years, measured.** Five years at peril 2, 24 halls, the same with and without raids. A player who sends one squad where nine trials of ten are won, twice a season at most and never the last guard, makes four or five raids in Years 2 to 5. At the end the hall is as rich as without them (-1,100 ☼ ± 3,300 of 130,000) and as many are alive, and three or four more have died: half a dwarf at the places, one of a fever after, and the others struck down at home. One who goes with every squad and at any odds sends twice as many, brings home a sixth more, and loses five or six more. Places are left in every hall after five years.
+
 The order to turn back, for green dwarves in leather against crawlers (24 fights a cell; won of twelve, and dead or left):
 
 | | at the first | a third | half | never |
