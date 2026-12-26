@@ -1,6 +1,8 @@
 # T-1728 — The hover line names no building: a trap is "Silt floor"
 
-**Source:** [play-test 50](../../reports/audits/2026-12-26-playtest-50.md), finding 2 · **Kind:** fault · **Severity:** medium: in ASCII the hover line is how one learns the map · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 50](../../../reports/audits/2026-12-26-playtest-50.md), finding 2 · **Kind:** fault · **Severity:** medium: in ASCII the hover line is how one learns the map · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

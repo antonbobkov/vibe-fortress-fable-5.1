@@ -74,7 +74,7 @@ describe('T-1666 the lanternwood grove', () => {
     const log = new AnnouncementLog(new Strings(g.registry), g.registry);
     log.register(g.world.registrations.announcements);
     const line = (type: string): string => log.announce(seen.find((e) => e.type === type) as GameEvent, g.world.readers, g.world.calendar.tick)?.line.text ?? '';
-    expect(line('CavernBreached')).toContain('Far off in it something shines');
+    expect(line('CavernBreached')).toMatch(/Far off to the [a-z-]+,? (\d levels? down, )?something shines/);
     // The first dwarf on its floor says what is there; the next says nothing.
     const at = map.index(20, 8, FLOOR);
     const beside = map.index(21, 8, FLOOR);

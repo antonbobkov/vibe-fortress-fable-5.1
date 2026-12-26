@@ -1002,7 +1002,7 @@
   "thought.woken_by_geese": "The geese woke me. It was the caravan.",
   "thought.worked_out_craft": "I worked out something new for the hall.",
   "tutorial.beds": "Nobody likes to sleep on the ground. The wagon brought 3 beds: in Build ([b]), [f] lists the furniture; set them in your first room. Then draw a bedroom over one with [z] and [b]: the Thane takes it. Beds with no bedroom are for anyone.",
-  "tutorial.dig": "Open Designate with [d]: Dig is chosen. Click one corner of a box in the {undug}, right beside open ground, then the opposite corner (or Enter twice): five by five is a good first room. Dwarves dig in from the side. They start once time runs: [Space].",
+  "tutorial.dig": "Open Designate with [d]: Dig is chosen. Click one corner of a box in the {face}, right beside open ground, then the opposite corner (or Enter twice): five by five is a good first room. Dwarves dig in from the side. They start once time runs: [Space].",
   "tutorial.farm": "Food grows on soil. In Zones ([z]), [f] chooses a farm plot: drag it over soil or grass. Its settings then show the seasons: Enter lists this season's crops, and ↑↓ and Enter choose one.",
   "tutorial.hearth": "Now the heart of the hall. In Build ([b]), [s] lists the hearth: set it in the middle of a room, with space to sit around it. It takes 3 blocks and a log.",
   "tutorial.labors": "A dwarf works only at the labors that are on. Open Labors with [l]: ↑↓ choose a dwarf, a click on a cell turns that labor on or off, and [a] turns the whole row.",

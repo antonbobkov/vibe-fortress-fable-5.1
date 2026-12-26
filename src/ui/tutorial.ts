@@ -406,7 +406,7 @@ export class Tutorial {
     if (this.waiting !== null) return this.keymap.relabel(this.waiting, [...STEP_CONTEXTS, ...STEP_AFTER], true);
     if (step === null) return this.keymap.relabel(this.strings.get(this.finished ? 'ui.tutorial.done' : 'ui.tutorial.done_skipped'), [...STEP_CONTEXTS, ...STEP_AFTER], true);
     const own = PANEL_CONTEXTS[step.highlight];
-    return this.keymap.relabel(this.strings.get(`tutorial.${step.id}`, { undug: this.strings.get(`ui.tutorial.undug.${this.mode}`) }), own === undefined ? [...STEP_CONTEXTS, ...STEP_AFTER] : [...STEP_CONTEXTS, own, ...STEP_AFTER], true);
+    return this.keymap.relabel(this.strings.get(`tutorial.${step.id}`, { undug: this.strings.get(`ui.tutorial.undug.${this.mode}`), face: this.strings.get(`ui.tutorial.face.${this.mode}`) }), own === undefined ? [...STEP_CONTEXTS, ...STEP_AFTER] : [...STEP_CONTEXTS, own, ...STEP_AFTER], true);
   }
 
   /** The box's title. */

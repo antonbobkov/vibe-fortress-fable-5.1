@@ -1,6 +1,8 @@
 # T-1735 — Small lines from play-test 50
 
-**Source:** [play-test 50](../../reports/audits/2026-12-26-playtest-50.md), finding 9 · **Kind:** faults, small; 11 to 13 are ideas · **Severity:** low · **Size:** S to M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 50](../../../reports/audits/2026-12-26-playtest-50.md), finding 9 · **Kind:** faults, small; 11 to 13 are ideas · **Severity:** low · **Size:** S to M · **Needs:** nothing · **Status:** open
 
 **Untrue or unclear**
 
@@ -25,6 +27,22 @@
 13. Loads of clay and silt on the floor have the sign of water and magma. I took the first for a leak.
 
 The captions of a film that lag behind the fight are in T-1725 (play-test 49, point 4). I saw the same twice: "At sunrise they went down. Five wolves were in there" with one of the five left, and "Seven goblin warriors held the place, and they were up" when none was.
+
+## What became of each
+
+1. Mended: an order for a recipe of two or more kinds of input ends "· 1 log and 1 bar each".
+2. Mended. The notice of a new order counted rightly; `+` in the list left the old "×1" standing. Each `+` and `-` now says the order's new line.
+3. Mended: what a hostile at large carries is not in Stocks. A caged one's gear still is.
+4. Mended: a name with no singular of its own takes no article ("escaped with bones", "with iron boots", "with charcoal").
+5. Mended in the words: such a party reads "waiting with loot". That is what it does: each member takes one thing and stands out the wait.
+6. Mended: "Going to shelter", then "In shelter".
+7. Mended: "wight, come for what was taken from its grave".
+8. Mended: the reason was said on the keys line at the foot of the screen, far from the button. The line itself now says "4 at most".
+9. Mended: the two lines about the skull name the click and `[b]`.
+10. Mended: the zone still opens, with the carving's sentence over its settings. A step of its own on the click ladder was not taken: in a hall carved all over no click would open the hall any more.
+11. Mended: "Far off to the south, 3 levels down, something shines, ...".
+12. Struck. A cavern is announced when it is first seen and again when a walker can cross. A second hole that no walker can use changes neither, and "seen, not open" stays right. What flies there (the bats of a roost) can come up such a shaft; a line for it would need an event of its own, for a thing nobody has yet been hurt by.
+13. Struck here: a sign's look is the owner's to pick. It is the sixth point of the mock-ups of [T-1730](../../work/T-1730-things-that-look-alike-in-ascii.md).
 
 ## Done when
 

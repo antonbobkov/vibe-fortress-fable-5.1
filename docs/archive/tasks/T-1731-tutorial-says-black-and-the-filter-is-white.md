@@ -1,6 +1,8 @@
 # T-1731 — The tutorial says "in the black" where ASCII is brown, and the map filter has no colours
 
-**Source:** [play-test 50](../../reports/audits/2026-12-26-playtest-50.md), finding 5 · **Kind:** faults; 3 is an idea · **Severity:** medium, since it meets every new player in ASCII · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 50](../../../reports/audits/2026-12-26-playtest-50.md), finding 5 · **Kind:** faults; 3 is an idea · **Severity:** medium, since it meets every new player in ASCII · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

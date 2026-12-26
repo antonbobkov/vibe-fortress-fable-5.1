@@ -430,6 +430,7 @@ export class Game {
       interfaceScale: () => (this.atlas.cellPx * this.cssScale) / (CELL_PX_ZOOM_1 * this.surface.pixelRatio),
       covered: () => this.top() !== FORTRESS,
       layout: () => this.compositor.layout,
+      legendCells: (samples) => this.compositor.legendCells(samples),
       precondition: (i, kind) => {
         facts ??= new TerrainFacts(this.registry);
         return precondition(this.host.headless.map, i, kind, facts);

@@ -117,6 +117,8 @@ const SUPPLY_NAME_COLS = 26;
 const SUPPLY_TAIL_COLS = 29;
 /** A supply or animal line's columns whole, its group's name included: what a press adds to, and its highlight in graphics mode. */
 const SUPPLY_LINE_COLS = 75;
+/** Where a line's "4 at most" stands past its number, when its group's name comes before it. */
+const SUPPLY_FULL_MIXED = 21;
 /** A skill's name's columns: the mark, the icon's blank and the name. */
 const SKILL_NAME_COLS = 18;
 
@@ -1142,6 +1144,9 @@ export class EmbarkScreen implements Screen {
       if (count > 0) label(surface, field + w + 2, y, `= ${String(entry.price * count).padStart(this.testing ? 5 : 4)}`, { fg: t.value });
       // Lines of several groups name theirs.
       if (mixed) label(surface, field + w + 10, y, this.categoryName(entry.category), { fg: off ?? t.dim, width: Math.max(1, surface.cols - (field + w + 11)) });
+      // A line at its most says so beside it (T-1735).
+      const at = field + w + (mixed ? SUPPLY_FULL_MIXED : 10);
+      if (!this.testing && count > 0 && count >= entry.max) label(surface, at, y, s.get('ui.embark.supply_full', { max: entry.max }), { fg: t.dim, width: Math.max(1, surface.cols - at - 1) });
     }
     // More lines than the window holds: the bar at the edge says so (T-1583).
     if (rows.length > shown) scrollTrack(surface, { col: surface.cols - 1, row, cols: 1, rows: shown * perLine }, rows.length, shown, this.items);

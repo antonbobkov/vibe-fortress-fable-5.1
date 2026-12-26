@@ -32,6 +32,7 @@ import { locksHold } from '../shut-in';
 import type { AnimalsReader } from '@systems/animals/reader';
 import type { MoraleReader } from '@systems/morale';
 import type { BuildingsReader } from '@systems/buildings';
+import type { DefenseReader } from '@systems/defense';
 import type { FluidsReader } from '@systems/fluids';
 import { stripKey, type ItemsReader } from '@systems/items';
 import { IRON_TOOL_PERMILLE, toolPermilleOf, type JobsReader } from '@systems/jobs';
@@ -237,13 +238,33 @@ export function fluidText(readers: ReaderSet, strings: Strings, i: TileIndex): s
 }
 
 /**
- * The hover line's tile summary (24 § Inspection): the first creature on the tile, or the terrain,
- * then the fluid, then what else is there: the one other thing by name, or how many.
+ * "Weapon trap #1, armed", "Door #2, locked", "Hearth #1", "Bed #3, being built": the building on a tile
+ * by name and number, with its state where it has one to tell (24 § Inspection), or '' for none.
+ */
+export function buildingSummary(readers: ReaderSet, registry: Registry, strings: Strings, i: TileIndex): string {
+  if (!has(readers, '14') || !discovered(readers, i)) return '';
+  const b = readers.of<BuildingsReader>('14');
+  const id = b.at(i);
+  const view = b.get(id);
+  if (view === undefined) return '';
+  const building = buildingName({ readers, registry }, id);
+  const trap = has(readers, '19') ? readers.of<DefenseReader>('19').trapState(id) : null;
+  const state = view.settings['deconstruct'] === true ? 'doomed' : view.settings['cold'] !== undefined ? 'cold' : view.state !== 'built' ? view.state : trap ?? b.mechanismState(id);
+  return state === '' ? building : strings.get('ui.look.building_state', { building, state: strings.get(`ui.building.state.${state}`) });
+}
+
+/**
+ * The hover line's tile summary (24 § Inspection): the building, which hides its ground, then the first
+ * creature on the tile (the terrain, with neither), then the fluid, then what else is there: the one
+ * other thing by name, or how many.
  */
 export function tileContents(readers: ReaderSet, registry: Registry, strings: Strings, i: TileIndex): string {
   const all = creaturesAt(readers, i);
   const marks = discovered(readers, i) ? monsterMarks(readers, registry) : null;
   const nest = marks?.nest(i) ?? null;
+  const building = buildingSummary(readers, registry, strings, i);
+  const place = building === '' ? tileSummary(readers, strings, i) : building;
+  const lead = building === '' ? '' : `${building} · `;
   // What lies in a nest is the nest's to tell.
   const items = nest !== null ? [] : itemsAt(readers, i);
   // Vermin among goods come last, as a count: the goods are what the tile is for.
@@ -252,13 +273,13 @@ export function tileContents(readers: ReaderSet, registry: Registry, strings: St
   if (vermin.length > 0 && creatures.length === 0) {
     const goods = itemName(readers, registry, strings, items[0] as EntityId);
     const rest = items.length > 1 ? strings.get('ui.status.here_more', { summary: goods, n: items.length - 1 }) : goods;
-    return `${rest} · ${verminText(readers, registry, strings, vermin)}${beastText(readers, registry, strings, i, marks)}`;
+    return `${lead}${rest} · ${verminText(readers, registry, strings, vermin)}${beastText(readers, registry, strings, i, marks)}`;
   }
   const carving = creatures.length > 0 || nest !== null || !discovered(readers, i) ? '' : carvingAt(readers, registry, strings, i);
-  if (carving !== '' && items.length === 0) return strings.get('ui.look.with_carving', { summary: tileSummary(readers, strings, i), carving });
-  const first = creatures.length > 0 ? creatureSummary(readers, registry, strings, creatures[0] as EntityId)
-    : nest !== null ? strings.get('ui.look.with_nest', { tile: tileSummary(readers, strings, i), nest: nestText(strings, nest) })
-      : (marks?.dam(i) ?? null) !== null ? strings.get('ui.look.with_dam', { tile: tileSummary(readers, strings, i) }) : tileSummary(readers, strings, i);
+  if (carving !== '' && items.length === 0) return strings.get('ui.look.with_carving', { summary: place, carving });
+  const first = creatures.length > 0 ? lead + creatureSummary(readers, registry, strings, creatures[0] as EntityId)
+    : nest !== null ? strings.get('ui.look.with_nest', { tile: place, nest: nestText(strings, nest) })
+      : (marks?.dam(i) ?? null) !== null ? strings.get('ui.look.with_dam', { tile: place }) : place;
   const fluid = fluidText(readers, strings, i);
   const summary = fluid === '' ? first : `${first} · ${fluid}`;
   const others = creatures.length - (creatures.length > 0 ? 1 : 0) + items.length;

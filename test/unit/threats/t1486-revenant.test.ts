@@ -138,8 +138,8 @@ describe('T-1486 what is said of him', () => {
     const say = (e: Record<string, unknown>): string | undefined => log.announce(e as unknown as GameEvent, w.readers, w.tick)?.line.text;
     const tile = r.home;
     const place = `(30,30,z${Z})`;
-    expect(say({ type: 'RevenantKnown', name: CAPTAIN, tile, itemId: r.skullId })).toBe(`This is an old battlefield. One of its dead is ${CAPTAIN}, who rises on the first night of every autumn. His skull lies at ${place}. Bury it in a coffin and he will rest.`);
-    expect(say({ type: 'RevenantStirs', name: CAPTAIN, tile, itemId: r.skullId })).toBe(`Tomorrow night ${CAPTAIN} rises. His skull lies unburied at ${place}.`);
+    expect(say({ type: 'RevenantKnown', name: CAPTAIN, tile, itemId: r.skullId })).toBe(`This is an old battlefield. One of its dead is ${CAPTAIN}, who rises on the first night of every autumn. His skull lies at ${place}. Build a coffin, then open the skull with a click and press [b] to bury it, and he will rest.`);
+    expect(say({ type: 'RevenantStirs', name: CAPTAIN, tile, itemId: r.skullId })).toBe(`Tomorrow night ${CAPTAIN} rises. His skull lies unburied at ${place}: [b] in its view buries it.`);
     expect(say({ type: 'RevenantRose', id: 0, name: CAPTAIN, tile, times: 1 })).toBe(`${CAPTAIN} has risen at ${place}. He falls at dawn.`);
     expect(say({ type: 'RevenantFell', name: CAPTAIN, by: 'dawn', killerId: 0, tile, times: 0, again: true })).toBe(`${CAPTAIN} has fallen to dust. He will rise next autumn unless his skull is buried.`);
     expect(say({ type: 'RevenantFell', name: CAPTAIN, by: 'dawn', killerId: 0, tile, times: 0, again: false })).toBe(`${CAPTAIN} has fallen to dust.`);

@@ -121,6 +121,12 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
     const s = surface(40, 31);
     game.fortress.help.tab = 1;
     game.fortress.help.scroll = 0;
+    // T-1729: "Colours and marks" stands on top; the terrain comes after it.
+    const all = surface(40, 400);
+    drawHelpPanel(all, { col: 0, row: 0, cols: 40, rows: 400 }, game.fortress.help);
+    expect(rowsOf(all.lines())[2]).toBe('Colours and marks');
+    const terrain = rowsOf(all.lines()).indexOf('Terrain') - 2;
+    game.fortress.help.scroll = terrain;
     drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 31 }, game.fortress.help);
     const rows = rowsOf(s.lines());
     expect(rows[0]).toBe('[1] Keys   [2] Legend');
@@ -137,8 +143,8 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
     expect(rows[25]).toBe('Fluids');
     expect(rows).toContain('~  water, levels 1-2');
     expect(rows).toContain('≈  water, levels 3-7');
-    expect(rows[30]).toMatch(/^ *page 1\/\d+$/);
-    game.fortress.help.scroll = 28;
+    expect(rows[30]).toMatch(/^ *page \d+\/\d+$/);
+    game.fortress.help.scroll = terrain + 28;
     drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 31 }, game.fortress.help);
     const next = rowsOf(s.lines());
     // The last two rows of the fluids run over onto the second page.

@@ -60,7 +60,7 @@ import { canBuildText } from './workshop-cost';
 import { newcomersHungry, wealthFell } from './wealth-mark';
 import type { ImmigrationReader } from '@systems/immigration/reader';
 import { carverText, firstMetal } from './first-metal';
-import { brinkWords, feastTile, wonderKey } from './great-moments';
+import { brinkWords, feastTile, groveFrom, wonderKey } from './great-moments';
 import { placedWait } from './placed-wait';
 import { infectionCare, orderWaitingFor, pileFull, rotPiles } from './small-lines';
 import type { SortiesReader } from '@systems/sorties';
@@ -577,7 +577,7 @@ export class AnnouncementLog {
       out['lacks'] = feast === null ? '' : midwinterLacks(this.strings, feast);
     }
     // 03 § Registrations (T-1637): what there is to see in a cavern as it is seen for the first time.
-    if (event.type === 'CavernBreached') out['wonder'] = this.strings.get(wonderKey(readers, e['cavern']) ?? 'announce.cavern_breached_unplaced');
+    if (event.type === 'CavernBreached') out['wonder'] = this.strings.get(wonderKey(readers, e['cavern']) ?? 'announce.cavern_breached_unplaced', { where: groveFrom(readers, this.strings, Number(e['tile'])) });
     // 03 § Discovery, the word at the brink.
     if (event.type === 'CavernWord') out['things'] = brinkWords(readers, this.registry, this.strings, Number(e['cavern']), Number(e['tile']));
     // 03 § Discovery, the word at the brink.
