@@ -573,6 +573,7 @@ export function stepSquads(
   patrolIndices: Map<EntityId, number>,
   holdPosts: Map<EntityId, TileIndex> = new Map(),
   breakerInShot: (m: EntityId, tile: TileIndex) => EntityId = () => 0,
+  toComrades = true,
 ): ToComrade {
   const entities = ctx.world.entities;
   const map = ctx.world.map;
@@ -586,7 +587,7 @@ export function stepSquads(
   const shotAt = shotAtSquads(ctx, targets);
   const attackers = attackersOfTheHall(ctx, targets);
   // § Squads, to a comrade: who of the squads without a foe in sight goes to one of the hall who is fought.
-  const comrades = stepToComrades(ctx, entities.with(C.Squad).flatMap((squadId) => {
+  const comrades = stepToComrades(ctx, !toComrades ? [] : entities.with(C.Squad).flatMap((squadId) => {
     const squad = entities.get(squadId, C.Squad);
     if (squad === undefined || !goesToComrades(squad, alert)) return [];
     return squad.members.filter((m) => entities.alive(m) && entities.has(m, C.Position) && entities.get(m, C.Soldier)?.onDuty === true && followsSquad(entities, m) &&

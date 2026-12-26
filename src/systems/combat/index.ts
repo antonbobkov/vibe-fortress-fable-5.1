@@ -131,6 +131,11 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     'DoorBroken',
   ];
 
+  /** `toComrades` false: squads go to no comrade by themselves (a raid's fight, where the party's own conduct says who goes where). */
+  constructor(private readonly options: { readonly toComrades?: boolean } = {}) {
+    super();
+  }
+
   private releaseDestroyObserver: (() => void) | null = null;
   private world: WorldLike | null = null;
   private initCtx: InitContext | null = null;
@@ -677,6 +682,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       this.patrolIndices,
       this.holdPosts,
       (m, tile) => this.breakerInShot(ctx, m, tile, breakers),
+      this.options.toComrades,
     );
 
     // Step barracks & archery range training

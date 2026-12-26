@@ -87,6 +87,6 @@ describe('T-130 retained animal and job decisions', () => {
   it('the generated catalog names real job and item payload fields', () => {
     for (const event of ['JobCreated', 'JobClaimed', 'JobStarted', 'JobCompleted', 'JobCancelled', 'JobBlocked', 'JobUnblocked'] as const) expect(EVENT_FIELDS[event]).toBe('jobId, jobType[, workerId, target, reason]');
     expect(EVENT_FIELDS.ItemCreated).toBe('id, itemType, material, count');
-    expect(EVENT_FIELDS.ItemDestroyed).toBe('id, itemType, reason, crafterId');
+    expect(EVENT_FIELDS.ItemDestroyed).toBe('id, itemType, reason, crafterId, count');
   });
 });
