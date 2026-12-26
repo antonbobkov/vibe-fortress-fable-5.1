@@ -268,7 +268,7 @@ export function lastWords(log: readonly LogLine[], strings: Strings): string[] {
     const last = entry.lines[entry.lines.length - 1] as LogLine;
     // A standing alert the log already folded (T-741) stands for its days in a row, up to its own.
     const dayset = new Set<number>();
-    for (const line of entry.lines) for (let d = 0; d < (line.days ?? 1); d += 1) dayset.add(dayIndexOf(line.tick) - d);
+    for (const line of entry.lines) for (let d = 0; d < (line.days ?? 1); d += 1) dayset.add(dayIndexOf(line.last ?? line.tick) - d);
     const days = dayset.size;
     if (days > 1) return strings.get('ui.legend.folded', { line: lineText({ ...last, count: 1, days: 1 }, strings), n: days });
     return lineText({ ...last, count: entry.lines.reduce((sum, line) => sum + line.count, 0), days: 1 }, strings);

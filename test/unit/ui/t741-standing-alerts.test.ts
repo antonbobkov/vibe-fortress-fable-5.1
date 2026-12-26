@@ -45,16 +45,17 @@ describe('T-741 a standing alert is one line while it comes day after day', () =
     const first = log.announce(barrel(), w.readers, at(10));
     expect(first?.folded).toBeUndefined();
     for (let day = 11; day < 15; day += 1) {
-      // Another line between, so that the fold is seen to move the line to the newest place.
+      // Another line between: on the third day the line is told again, at the newest place (T-1699); on the others it stays.
       log.append('note', `Note of day ${day}.`, at(day, 1));
       const again = log.announce(barrel(), w.readers, at(day));
       expect(again?.folded).toBe(true);
       expect(again?.line).toBe(first?.line);
+      expect(log.lines.at(-1) === first?.line).toBe(day === 12);
     }
     const standing = log.lines.filter((l) => l.key === 'announce.workshop_no_container');
     expect(standing).toHaveLength(1);
-    expect(log.lines.at(-1)).toBe(standing[0]);
-    expect(standing[0]?.tick).toBe(at(14));
+    expect(standing[0]?.tick).toBe(at(12));
+    expect(standing[0]?.last).toBe(at(14));
     expect(standing[0]?.days).toBe(5);
     expect(lineText(standing[0]!, strings)).toBe(`${BARREL} (5 days)`);
     // A second one the same day merges as any line of a day does, and still reads five days.

@@ -23,7 +23,7 @@ import { HIVE_FLOWERS_MIN, HIVE_FLOWER_RADIUS } from '@systems/animals/constants
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
-import { HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MIASMA_PLACES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
+import { HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { artifactFrom } from './panels/look-artifact';
 import { dayWords, deadNames, grantedWords, lingererTile, seekParams } from './panels/look-lingerer';
@@ -62,7 +62,7 @@ import type { ImmigrationReader } from '@systems/immigration/reader';
 import { carverText, firstMetal } from './first-metal';
 import { brinkWords, feastTile, wonderKey } from './great-moments';
 import { placedWait } from './placed-wait';
-import { inDoorway, infectionCare, orderWaitingFor, pileFull, rotPiles } from './small-lines';
+import { infectionCare, orderWaitingFor, pileFull, rotPiles } from './small-lines';
 import type { SortiesReader } from '@systems/sorties';
 import type { OpenHall } from '@systems/threats';
 import type { PocketTaking } from '@core/pocket';
@@ -114,6 +114,8 @@ export interface LogLine {
    * before took the newest words. Presentation state, saved with the line; absent is one day.
    */
   days?: number;
+  /** The tick a standing alert last came, when its line was not told again that day ({@link AnnouncementLog.fold}); absent: `tick`. Saved with the line. */
+  last?: number;
   /**
    * The creatures the line names, in the order it names them, when it names each by name: the
    * immigrants line's newcomers (graphics mode puts each one's portrait before its name).
@@ -155,6 +157,10 @@ export function combatOnly(line: LogLine): boolean {
   return line.category === 'combat' && line.severity === 'note';
 }
 
+/** The standing alerts that stand in Jobs while they wait for the player ({@link AnnouncementLog.wants}). */
+const WANTS: ReadonlySet<string> = new Set(Object.keys(LOG_STANDING_ALERTS).filter((key) =>
+  /^announce\.(rot_soon|unburied|hospital_no_dressing|no_hospital|wounded_wait|pasture_bare|fishing_no_path)/.test(key)));
+
 /**
  * A line as the strip and the log panel print it, with its merge count; a standing alert that has
  * come on more days than one is marked with them instead, as the legend's last words are
@@ -162,7 +168,9 @@ export function combatOnly(line: LogLine): boolean {
  */
 export function lineText(line: LogLine, strings: Strings): string {
   const days = line.days ?? 1;
-  if (days > 1) return strings.get('ui.legend.folded', { line: `${prefixOf(line.severity)}${line.text}`, n: days });
+  // One that waits for the player says, from the day it is told no more, where it stands.
+  const text = days >= LOG_STANDING_AGAIN_DAY && WANTS.has(line.key ?? '') ? strings.get('announce.stands', { text: line.text }) : line.text;
+  if (days > 1) return strings.get('ui.legend.folded', { line: `${prefixOf(line.severity)}${text}`, n: days });
   return `${prefixOf(line.severity)}${line.text}${line.count > 1 ? ` ×${line.count}` : ''}`;
 }
 
@@ -294,7 +302,11 @@ export class AnnouncementLog {
   private burials: { line: LogLine; names: string[]; tomb: string } | null = null;
   /** Each crafter's masterworks of the season, by item name in the order first made, and their line (`announceMasterwork`; not saved). */
   private readonly masterworks = new Map<number, { line: LogLine; season: number; items: Map<string, number>; n: number }>();
+  /** The last raid's end and who the event says did it, for the hall's line about it (`droveWords`; not saved). */
+  private drove: { tick: number; by: Readonly<Record<string, unknown>> } | null = null;
   /** The open line of each announced thought this tick and the dwarves it names (`announceThought`; not saved). */
+  /** While what waits for the player is asked for ({@link wants}): the alerts, which are not written then. */
+  private collecting: LogLine[] | null = null;
   private readonly thoughtLines = new Map<string, { line: LogLine; tick: number; ids: number[]; names: string[] }>();
   /** Where each party's last line put it, for a line that comes after it left the map (a theft, its raid's end; not saved). */
   private readonly partyTiles = new Map<number, TileIndex>();
@@ -302,8 +314,6 @@ export class AnnouncementLog {
   private readonly monsterLines = new Map<number, { line: LogLine; counts: Map<number, number> }>();
   /** The fortress dwarves whose death lines came within the day, by id (`rememberDeath`; not saved). */
   private readonly deaths = new Map<number, DeathRecord>();
-  /** The last raid's end and who the event says did it, for the hall's line about it (`droveWords`; not saved). */
-  private drove: { tick: number; by: Readonly<Record<string, unknown>> } | null = null;
   /** The tiles lightning struck lately and the tick of each, until their fire starts (`announceFire`; not saved). */
   private readonly strikes = new Map<TileIndex, number>();
   /** 08 § Player-facing behavior: the dangerous animals told as driven off, each once while the game is open. */
@@ -312,8 +322,6 @@ export class AnnouncementLog {
   private readonly filling = new Set<EntityId>();
   /** The wild animals of one kind that arrive in one tick, and their line once they have one (`announceWild`; not saved). */
   private arriving: { species: string; tick: number; n: number; line: LogLine | null } | null = null;
-  /** The places the day's miasma line names (`announceMiasmaPlace`; not saved: a line from before a load keeps its words as one place). */
-  private miasmaPlaces: { line: LogLine; places: string[] } | null = null;
   /** The standing alerts' templates as patterns (`templateOf`). */
   private readonly templates = new Map<string, RegExp>();
 
@@ -1212,6 +1220,8 @@ export class AnnouncementLog {
     if (event.type === 'ThiefSpotted' && typeof fields['byId'] === 'number') return this.announceWatch(fields['byId'], readers, tick, spec);
     if (event.type === 'Buried') return this.announceBuried(fields, readers, tick, spec);
     if (event.type === 'ThiefEscaped') return this.announceTheft(fields, readers, tick, spec);
+    // 16 § Announcements: a blow at one who is gone already is no news; its death has its own line.
+    if (event.type === 'AttackResolved' && typeof fields['defenderId'] === 'number' && !readers.entities.has(fields['defenderId'], C.Creature)) return null;
     if (event.type === 'RaidEnded') return this.announceRaidEnded(fields, readers, tick, spec);
     if (event.type === 'BeastLeft') return this.announceBeastLeft(fields, readers, tick, spec);
     if (event.type === 'MonsterSpawned') return this.announceMonster(fields, readers, tick, spec);
@@ -1222,8 +1232,6 @@ export class AnnouncementLog {
         (fields['species'] === this.registry.table('creatures').index('dwarf') && fields['faction'] === 'fortress'));
     // 08 § Death: a pet's death is an alert. The pet is gone when the line is drawn, so the event says whose it was.
     const petDeath = event.type === 'CreatureDied' && typeof fields['petOf'] === 'number' && fields['petOf'] !== 0;
-    // 16 § Announcements: a blow at one who is gone already is no news; its death has its own line.
-    if (event.type === 'AttackResolved' && typeof fields['defenderId'] === 'number' && !readers.entities.has(fields['defenderId'], C.Creature)) return null;
     if (event.type === 'CreatureUnconscious' && (typeof creatureId !== 'number' || !readers.entities.has(creatureId, C.Brain))) return null;
     // 18 § Siege breakers, the catapult: a machine has no death line; `EngineSmashed` tells it.
     if (event.type === 'CreatureDied' && typeof fields['species'] === 'number' &&
@@ -1892,6 +1900,7 @@ export class AnnouncementLog {
    * keep the alert (`raidGoneLine`).
    */
   private announceRaidEnded(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
+    this.drove = { tick, by: fields };
     const partyId = Number(fields['partyId']);
     const outcome = String(fields['outcome'] ?? '');
     const severity: Severity = outcome === 'looted' ? 'alert' : spec.severity;
@@ -1902,7 +1911,6 @@ export class AnnouncementLog {
     const line = said === null && purpose === 'thief' ? null : this.append(severity, told.text, tick, undefined, spec.category, told.key);
     const goneLine = raidGone(readers, partyId) ? raidGoneLine(this.strings, this.registry, readers, partyId) : null;
     const gone = goneLine === null ? null : this.append('alert', goneLine.text, tick, undefined, undefined, goneLine.key);
-    this.drove = { tick, by: fields };
     const shown = gone ?? line;
     return shown === null ? null : { line: shown, severity: shown.severity, focus: undefined };
   }
@@ -2419,22 +2427,22 @@ export class AnnouncementLog {
    * takes the newest heap's words and counts the times it came.
    */
   private announceMiasma(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
-    // Miasma spreading only over tiles the player has not discovered has no line, and the line names
+    // Miasma spreading only over tiles the player has not discovered, or in the open, where it harms nobody, has no line, and the line names
     // only rot on discovered tiles.
-    const tiles = (Array.isArray(fields['tiles']) ? fields['tiles'] as TileIndex[] : []).filter((t) => discovered(readers, t));
+    const tiles = (Array.isArray(fields['tiles']) ? fields['tiles'] as TileIndex[] : []).filter((t) => discovered(readers, t) && (readers.map.flagsAt(t) & TileFlag.Outdoor) === 0);
     if (tiles.length === 0) return null;
     // The event's tiles are those the miasma is new on: the rot may lie beside them, on a tile it had already.
     const env = { readers, registry: this.registry, strings: this.strings };
     const source = miasmaSource(env, tiles) ?? miasmaSource(env, this.beside(readers, tiles));
-    // What rots is gone from sight (on a hauler's back): the places it has come to, one line a day.
-    if (source === null) return this.announceMiasmaPlace(inDoorway(readers, tiles[0] as TileIndex) ? this.strings.get('ui.place.halls') : itemPlace(env, tiles[0] as TileIndex), tick, tiles[0] as TileIndex, spec);
-    if (source !== null && source.food && foodSurplus(readers)) {
-      // Rotten food of a fortress with a season's food to spare: a note, once a day, that says why and what to do.
+    // What rots is gone from sight: a hauler has it on his back, and the hall is told nothing it could still do.
+    if (source === null) return null;
+    if (source.food && foodSurplus(readers)) {
+      // Rotten food of a fortress with a season's food to spare: a note, once in `ROT_SURPLUS_NOTE_DAYS`, that says why and what to do.
       const since = this.lastOf('announce.miasma_surplus');
-      if (since !== null && dayIndexOf(since) === dayIndexOf(tick)) return null;
+      if (since !== null && tick - since < ROT_SURPLUS_NOTE_DAYS * TICKS_PER_DAY) return null;
       // Before a farm of the fortress has borne, the surplus is the party's provisions: the note does not say the hall grows more than it eats.
       const parts = [this.strings.get('announce.miasma_surplus', { what: source.what, place: source.place }),
-        this.history.cropHarvested === false ? '' : this.strings.get('announce.miasma_grows'), this.rotAdvice(readers)];
+        this.history.cropHarvested === false || !growing(readers) ? '' : this.strings.get('announce.miasma_grows'), this.rotAdvice(readers)];
       const note = this.append('note', parts.filter((part) => part !== '').join(' '), tick, source.tile, spec.category, 'announce.miasma_surplus');
       return { line: note, severity: 'note', focus: note.focus };
     }
@@ -2447,10 +2455,13 @@ export class AnnouncementLog {
     }
     const today = this.lineToday(key, text, tick);
     if (today !== null) {
+      // One line a day for the hall: the day's first place, with its newest heap.
+      if (this.templateOf(key).exec(today.text)?.groups?.['place'] !== this.templateOf(key).exec(text)?.groups?.['place']) return null;
       // The advice, once given in the day's line, stays.
       const was = this.templateOf(key).exec(today.text)?.[0] ?? today.text;
       today.text = advice === '' ? text + today.text.slice(was.length) : text;
-      today.tick = tick;
+      if (today.last === undefined) today.tick = tick;
+      else today.last = tick;
       today.count += 1;
       today.focus = source.tile;
       return { line: today, severity: spec.severity, focus: today.focus, folded: true };
@@ -2464,29 +2475,6 @@ export class AnnouncementLog {
     if (piles.room) return '';
     return piles.full === 0 ? this.strings.get('announce.miasma_advice')
       : this.strings.get('announce.miasma_refuse_full', { zone: stockpileName({ readers, strings: this.strings }, piles.full) });
-  }
-
-  /**
-   * 13 § Rot, miasma whose source is not in sight (T-1641): one line a day that grows with the places it has
-   * come to: "Miasma has come to Stockpile #3 (Food), Hospital #1 and the halls." Only the first is news.
-   */
-  private announceMiasmaPlace(place: string, tick: number, focus: TileIndex, spec: AnnouncementSpec): Announced | null {
-    const key = spec.stringKey;
-    const say = (places: readonly string[]): string => this.strings.get(key, {
-      place: listText(this.strings, places.length > LOG_MIASMA_PLACES + 1 ? [...places.slice(0, LOG_MIASMA_PLACES), this.strings.get('announce.miasma_more', { n: places.length - LOG_MIASMA_PLACES })] : places, 'and'),
-    });
-    const today = this.lineToday(key, say([place]), tick);
-    if (today === null) {
-      const done = this.appendStanding(spec.severity, say([place]), tick, focus, spec.category, key);
-      this.miasmaPlaces = { line: done.line, places: [place] };
-      return done;
-    }
-    if (this.miasmaPlaces?.line !== today) this.miasmaPlaces = { line: today, places: [this.templateOf(key).exec(today.text)?.groups?.['place'] ?? place] };
-    const places = this.miasmaPlaces.places;
-    if (places.some((p) => p === place || new RegExp(`${escapeRegExp(place)}(?!\\d)`).test(p))) return null;
-    places.push(place);
-    today.text = say(places);
-    return { line: today, severity: spec.severity, focus: today.focus, folded: true };
   }
 
   /**
@@ -2522,6 +2510,7 @@ export class AnnouncementLog {
     // A surplus: what is left after the rot still feeds the fortress a season. A calm note, once in `ROT_SURPLUS_NOTE_DAYS`, that says so.
     if ((food - n) * HINT_FOOD_DAYS_PER_ITEM >= population * DAYS_PER_SEASON) {
       const since = this.lastOf('announce.rot_surplus');
+      if (this.collecting !== null) return null;
       if (since !== null && tick - since < ROT_SURPLUS_NOTE_DAYS * TICKS_PER_DAY) return null;
       // T-1677: what rots later is not eaten either, so the days are those the stores feed the hall, not their units.
       const days = Math.floor(foodLasts(readers));
@@ -2529,7 +2518,8 @@ export class AnnouncementLog {
       const { season, dayOfSeason } = readers.calendar;
       const winter = season >= 2 ? (4 - season) * DAYS_PER_SEASON - dayOfSeason : 0;
       const over = days >= DAYS_PER_SEASON + winter;
-      const key = harvested && over ? 'announce.rot_surplus' : 'announce.rot_surplus_unfarmed';
+      // "Farm less" only while something grows, "cook it" only while no kitchen has an order to.
+      const key = `${harvested && over && growing(readers) ? 'announce.rot_surplus' : 'announce.rot_surplus_unfarmed'}${cooks(readers, this.registry) ? '.cooked' : ''}`;
       // Both wordings are one note, keyed as the surplus note, so either keeps the other back.
       const note = this.append('note', this.strings.get(key, { n, days: ROT_ALERT_DAYS, food, eating: days }), tick, tile >= 0 ? tile : undefined, undefined, 'announce.rot_surplus');
       note.subject = largest.id;
@@ -2777,7 +2767,7 @@ export class AnnouncementLog {
     const text = this.strings.get(key, params) + (key === 'announce.unburied.shut' || free >= need || shut.length === 0 ? ''
       : ` ${this.strings.get('announce.unburied.shut_too', { shut: shut.length, ...readers.map.unpack(buildings.get(shut[0] as EntityId)?.origin ?? 0) })}`);
     // T-1672: nobody can bring such a body, so its line comes again only by the week.
-    if (key === 'announce.unburied.unreachable_slab' && this.lines.some((l) => l.key === key && l.subject === subject && l.text === text &&
+    if (this.collecting === null && key === 'announce.unburied.unreachable_slab' && this.lines.some((l) => l.key === key && l.subject === subject && l.text === text &&
       tick - l.tick < 7 * TICKS_PER_DAY)) return null;
     const focus = tile >= 0 ? tile : undefined;
     const done = this.appendStanding('alert', text, tick, focus, undefined, key);
@@ -2838,14 +2828,19 @@ export class AnnouncementLog {
   }
 
   /**
-   * 24 § Announcements and the log (T-741): a standing alert (`LOG_STANDING_ALERTS`) that comes again
-   * on the day after its line of one key and one condition last came folds into that line: the line
-   * takes the newest words, time and place, counts one more day in a row, and moves to the newest
-   * place in the log; its subject is cleared for the caller to set anew. A day without it ends the
-   * run, so a later one starts a line of its own. Anything else, and a standing alert with no line
-   * of the day before, is appended as {@link append} does.
+   * 24 § Announcements and the log: a standing alert (`LOG_STANDING_ALERTS`) that comes again on the day after its line of one
+   * key and one condition last came folds into that line, with the newest words, place and one more day. It is told on its
+   * first day and on day `LOG_STANDING_AGAIN_DAY`, when the line takes the time and the newest place in the log; on the other
+   * days it stays where it is, and what waits for the player stands in Jobs ({@link wants}). A life in danger
+   * (`LOG_DAILY_ALERTS`) is told every day. A day without it ends the run (for rot, `LOG_ROT_GAP_DAYS` of them), so a later
+   * one starts a line of its own. Anything else, and a standing alert with no such line, is appended as {@link append} does.
    */
   private appendStanding(severity: Severity, text: string, tick: number, focus: TileIndex | undefined, category: string | undefined, key: string): Announced {
+    if (this.collecting !== null) {
+      const line: LogLine = { tick, severity, text: capitalize(text), count: 1, key, ...(focus === undefined ? {} : { focus }) };
+      this.collecting.push(line);
+      return { line, severity, focus };
+    }
     const folded = severity === 'alert' && category !== 'combat' ? this.fold(text, tick, focus, key) : null;
     if (folded !== null) return { line: folded, severity, focus: folded.focus, folded: true };
     const line = this.append(severity, text, tick, focus, category, key);
@@ -2860,20 +2855,47 @@ export class AnnouncementLog {
     for (let k = this.lines.length - 1; k >= 0; k -= 1) {
       const prev = this.lines[k] as LogLine;
       if (prev.key !== key || prev.severity !== 'alert' || prev.category === 'combat' || this.condition(key, prev.text) !== which) continue;
-      // The newest line of this condition: it folds only when it came the day before.
-      if (dayIndexOf(prev.tick) !== day - 1) return null;
+      // The newest line of this condition: it folds only when it came the day before, or, told on an earlier day, came today already.
+      const since = day - dayIndexOf(prev.last ?? prev.tick);
+      if (since > (LOG_ROT_ALERTS.includes(key) ? LOG_ROT_GAP_DAYS : 1) || (since === 0 && prev.last === undefined)) return null;
+      if (since > 0) prev.days = (prev.days ?? 1) + 1;
+      const days = prev.days ?? 1;
       prev.text = words;
-      prev.tick = tick;
       prev.count = 1;
-      prev.days = (prev.days ?? 1) + 1;
       if (focus === undefined) delete prev.focus;
       else prev.focus = focus;
       delete prev.subject;
+      if (since === 0 || (days !== LOG_STANDING_AGAIN_DAY && !LOG_DAILY_ALERTS.includes(key))) {
+        prev.last = tick;
+        return prev;
+      }
+      prev.tick = tick;
+      delete prev.last;
       this.lines.splice(k, 1);
       this.lines.push(prev);
       return prev;
     }
     return null;
+  }
+
+  /**
+   * What waits for the player now (24 § Announcements and the log), for the Jobs panel: the standing alerts that are asked for
+   * once a day, asked now and written nowhere. `ui`: what the hospital's and the rot's alert know of the hall.
+   */
+  wants(readers: ReaderSet, tick: number, ui: { readonly patientSeen: boolean; readonly cropHarvested: boolean }): readonly LogLine[] {
+    const out: LogLine[] = [];
+    this.collecting = out;
+    try {
+      this.unburiedAlert(readers, tick);
+      this.woundedAlert(readers, tick);
+      this.hospitalAlert(readers, tick, ui.patientSeen);
+      this.rotAlert(readers, tick, ui.cropHarvested);
+      this.herdAlerts(readers, tick);
+      this.fishingAlerts(readers, tick);
+    } finally {
+      this.collecting = null;
+    }
+    return out;
   }
 
   /** The newest line of a standing alert's key and condition ({@link condition}), when it last came on the day of `tick`; null otherwise. */
@@ -2882,7 +2904,7 @@ export class AnnouncementLog {
     const day = dayIndexOf(tick);
     for (let k = this.lines.length - 1; k >= 0; k -= 1) {
       const prev = this.lines[k] as LogLine;
-      if (prev.key === key && this.condition(key, prev.text) === which) return dayIndexOf(prev.tick) === day ? prev : null;
+      if (prev.key === key && this.condition(key, prev.text) === which) return dayIndexOf(prev.last ?? prev.tick) === day ? prev : null;
     }
     return null;
   }
@@ -3177,14 +3199,14 @@ const SUBJECT_KEYS = ['id', 'creatureId', 'itemId', 'dwarfId', 'victimId', 'defe
  * workshop that is not suspended. `input` is the edible input's match; `planned` the food a `once`
  * order will still take (its input's count times what is left of it), 0 for a `maintain` order.
  */
-export function foodOrders(readers: ReaderSet, registry?: Registry): { workshopId: EntityId; recipe: { readonly name: string }; input: string; property?: string; planned: number }[] {
+export function foodOrders(readers: ReaderSet, registry?: Registry): { workshopId: EntityId; recipe: { readonly name: string }; workshop: string; input: string; property?: string; planned: number }[] {
   if (!readers.has('12') || !readers.has('13')) return [];
   const workshops = readers.of<WorkshopsReader>('12');
   const items = readers.of<ItemsReader>('13');
   // 12 § Food kept for eating: a `maintain` order takes none of the food kept for eating.
   const kept = workshops.keptFood();
   const food = items.countAvailable({ edible: true });
-  const out: { workshopId: EntityId; recipe: { readonly name: string }; input: string; property?: string; planned: number }[] = [];
+  const out: { workshopId: EntityId; recipe: { readonly name: string }; workshop: string; input: string; property?: string; planned: number }[] = [];
   for (const { workshopId, order } of workshops.allOrders()) {
     if (order.mode === 'maintain' ? workshops.orderStock(order) >= order.threshold : order.remaining <= 0) continue;
     if (workshopId !== 0 && readers.entities.get(workshopId, C.Workshop)?.suspended === true) continue;
@@ -3197,10 +3219,20 @@ export function foodOrders(readers: ReaderSet, registry?: Registry): { workshopI
     // an order that can take none of it now takes no food.
     const usable = registry === undefined ? Infinity : items.countAvailable(recipeInputFilter(registry, input, order));
     if (usable < input.count) continue;
-    out.push({ workshopId, recipe, input: input.match, ...(input.materialProperty === undefined ? {} : { property: input.materialProperty }),
+    out.push({ workshopId, recipe, workshop: recipe.workshop, input: input.match, ...(input.materialProperty === undefined ? {} : { property: input.materialProperty }),
       planned: order.mode === 'once' ? Math.min(input.count * order.remaining, usable) : 0 });
   }
   return out;
+}
+
+/** Whether something grows on a plot of the hall. */
+function growing(readers: ReaderSet): boolean {
+  return readers.entities.with(C.Crop).length > 0;
+}
+
+/** Whether a kitchen's order cooks the hall's food now. */
+function cooks(readers: ReaderSet, registry: Registry): boolean {
+  return foodOrders(readers, registry).some((o) => o.workshop === 'kitchen');
 }
 
 /** Whether the input a workshop's order lacks is steel's flux stone, not any stone: the order's recipe, or with none named one ordered there, says so. */

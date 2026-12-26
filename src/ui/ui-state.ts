@@ -97,7 +97,7 @@ export interface SavedUiState {
   readonly foodTold?: { readonly food: number; readonly tick: number };
   readonly fires?: readonly FireTold[];
   readonly breaches?: readonly [number, number][];
-  readonly logTail: readonly { tick: number; severity: string; text: string; count?: number; focus?: number; category?: string; subject?: number; key?: string; days?: number; named?: number[] }[];
+  readonly logTail: readonly { tick: number; severity: string; text: string; count?: number; focus?: number; category?: string; subject?: number; key?: string; days?: number; last?: number; named?: number[] }[];
 }
 
 export function defaultUiState(z: number): UiState {
@@ -164,6 +164,7 @@ export function toSaved(ui: UiState, log: readonly LogLine[]): SavedUiState {
       ...(l.subject === undefined ? {} : { subject: l.subject }),
       ...(l.key === undefined ? {} : { key: l.key }),
       ...(l.days === undefined || l.days <= 1 ? {} : { days: l.days }),
+      ...(l.last === undefined ? {} : { last: l.last }),
       ...(l.named === undefined || l.named.length === 0 ? {} : { named: [...l.named] }) })),
   };
 }
@@ -214,6 +215,7 @@ export function fromSaved(ui: UiState, saved: SavedUiState): LogLine[] {
     ...(typeof l.key === 'string' && l.key !== '' ? { key: l.key } : {}),
     // T-741: a standing alert's days in a row; an older save's lines have none (one day).
     ...(typeof l.days === 'number' && Number.isInteger(l.days) && l.days > 1 ? { days: l.days } : {}),
+    ...(typeof l.last === 'number' ? { last: l.last } : {}),
     // The creatures a line names (the immigrants'); an older save's lines have none.
     ...(Array.isArray(l.named) && l.named.length > 0 ? { named: l.named.filter((id): id is number => typeof id === 'number') } : {}),
   }));

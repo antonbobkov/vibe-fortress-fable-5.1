@@ -112,7 +112,7 @@ export const TOMB_NAMES = 5;
 export const HERD_WINTER_NOTE_DAYS = 20;
 
 /** 13 § Rot, the alert before food rots: with a surplus (a season's eating left after the rot) it is a note, at most once in this many days. */
-export const ROT_SURPLUS_NOTE_DAYS = 7;
+export const ROT_SURPLUS_NOTE_DAYS = 28;
 /** 08 § Hives: days a hive stands empty for want of flowers before the log says why. */
 export const HIVE_EMPTY_DAYS = 10;
 
@@ -120,8 +120,7 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.rot_soon': [],
   'announce.workshop_no_container': ['container'],
   'announce.workshop_blocked': [],
-  'announce.miasma': [],
-  'announce.miasma_from': ['place'],
+  'announce.miasma_from': [],
   'announce.animal_starving': ['animal'],
   'announce.animal_starving.pasture': ['animal', 'pasture'],
   'announce.animal_starving.spare': ['animal'],
@@ -150,6 +149,22 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.no_hospital': [],
   'announce.wounded_wait': [],
 });
+
+/** 24 § Announcements and the log: a standing alert is told on its first day and on this one, in the days it has come; from then on it stands in Jobs. */
+export const LOG_STANDING_AGAIN_DAY = 3;
+
+/** The standing alerts of a life in danger: told every day. */
+export const LOG_DAILY_ALERTS: readonly string[] = Object.freeze([
+  'announce.animal_starving', 'announce.animal_starving.pasture', 'announce.animal_starving.spare', 'announce.animal_starving.shut',
+  'announce.animal_starving.shut_waits', 'announce.animal_starving.pasture_spare', 'announce.starving_shut_in', 'announce.thirsting_shut_in',
+]);
+
+/** The standing alerts of rot come and go with every heap: days without one end its run only when they are more than this. */
+export const LOG_ROT_GAP_DAYS = 7;
+export const LOG_ROT_ALERTS: readonly string[] = Object.freeze(['announce.rot_soon', 'announce.miasma_from']);
+
+/** The Jobs panel's "Waits for you" list shows this many of them; the rest are counted. */
+export const WANTS_SHOWN = 4;
 
 /**
  * The seasonal notes (24 § Announcements and the log): notes of a condition that, once told, stands
@@ -649,5 +664,3 @@ export const PLACED_WAIT_DAYS = 5;
 /** The same: the kinds of thing the line names at most, the most of a kind first (*unmeasured*). */
 export const PLACED_WAIT_KINDS = 3;
 export const HERD_NEWS_SIZE = 20;
-/** The places a day's miasma line names before it counts the rest. */
-export const LOG_MIASMA_PLACES = 4;

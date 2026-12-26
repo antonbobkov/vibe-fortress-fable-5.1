@@ -100,14 +100,16 @@ describe('T-1341 a surplus that rots is a calm note', () => {
     return { w, f };
   }
 
-  it('two seasons of food: the rot note at most once in 7 days, in the note colour', () => {
+  it('two seasons of food: the rot note at most once in 28 days, in the note colour', () => {
     const { w, f } = food('t1341-surplus', 30);
     const said: string[] = [];
-    for (let d = 0; d < 8; d += 1) {
+    // Something grows, so farming less helps.
+    w.plantCrop(w.index(30, 30, Z), 'turnip');
+    for (let d = 0; d < 29; d += 1) {
       const done = f.log.rotAlert(w.readers, w.tick + d * TICKS_PER_DAY);
       if (done !== null) { said.push(`${d}`); expect(done.severity).toBe('note'); }
     }
-    expect(said).toEqual(['0', '7']);
+    expect(said).toEqual(['0', '28']);
     expect(f.log.lines.find((l) => l.key === 'announce.rot_surplus')?.text).toMatch(/^4 food will rot within 3 days\. The stores hold \d+ food, \d+ days' eating: farm less, or cook it and keep it in barrels\.$/);
   });
 

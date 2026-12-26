@@ -2,7 +2,7 @@ import type { SortieOrder } from '@systems/sorties';
 import { onRuleOf, type BuildingsReader } from '@systems/buildings';
 import type { TerrainReader } from '@systems/terrain';
 import type { MoraleReader } from '@systems/morale';
-import { LEVELS_VISIBLE_BELOW, MIN_VIEW_COLS } from '@core/constants';
+import { TICKS_PER_HOUR, LEVELS_VISIBLE_BELOW, MIN_VIEW_COLS } from '@core/constants';
 /**
  * The fortress screen: `ui-screens/fortress-screen.md`, `02-systems/24-ui-and-input.md`
  * § Fortress screen layout, § Input model, § Inspection, § Announcements and the log, and
@@ -321,7 +321,12 @@ export function groundBelow(map: MapReader, tile: TileIndex): number | null {
 /** The powder an order takes from stock, and how many units of it. */
 interface PowderOrder { readonly filter: ItemFilter; readonly count: number }
 
+/** The events that may have settled what waits for the player, or begun it: a zone, a building, a burial, a death, an order. */
+const SETTLES_A_WANT: ReadonlySet<string> = new Set(['ZoneChanged', 'BuildingPlaced', 'BuildingCompleted', 'BuildingRemoved', 'Buried', 'CreatureDied', 'PatientAdmitted', 'PatientDischarged']);
+
 export class FortressScreen implements Screen {
+  /** What waits for the player as last asked, and in which hour; null: ask again (not saved). */
+  private wantsNow: { hour: number; list: readonly LogLine[] } | null = null;
   readonly id = 'fortress' as const;
   readonly tool = new DesignateTool();
   readonly build = new BuildTool();
@@ -650,6 +655,7 @@ export class FortressScreen implements Screen {
     const merges = new Map<EntityId, EntityId>();
     const refused = this.refusedInPress ?? new Set<string>();
     for (const event of events) {
+      if (SETTLES_A_WANT.has(event.type)) this.wantsNow = null;
       this.orders.onEvent(event);
       this.noteLookEnd(event);
       if (event.type === 'ItemMerged') merges.set(Number(event['id'] ?? 0), Number(event['into'] ?? 0));
@@ -2419,7 +2425,15 @@ export class FortressScreen implements Screen {
 
   /** The Jobs panel's "Orders waiting" rows and the way into Orders on one. */
   private waitingOrders(): WaitingOrders {
-    return { list: () => this.orders.waiting(this.ctx), open: (index) => { this.openPanel('orders'); this.orders.workshopId = 0; this.orders.list.selected = index; } };
+    return { wants: { list: this.wants(), go: (line) => { if (line.focus !== undefined) this.focusLine(line.focus); } }, list: () => this.orders.waiting(this.ctx), open: (index) => { this.openPanel('orders'); this.orders.workshopId = 0; this.orders.list.selected = index; } };
+  }
+
+  /** What waits for the player now ({@link AnnouncementLog.wants}), asked again each game hour and at every event that may have settled one. */
+  private wants(): readonly LogLine[] {
+    const { tick } = this.host.readers.calendar;
+    const hour = Math.floor(tick / TICKS_PER_HOUR);
+    if (this.wantsNow === null || this.wantsNow.hour !== hour) this.wantsNow = { hour, list: this.log.wants(this.host.readers, tick, this.ui) };
+    return this.wantsNow.list;
   }
 
   /** A panel hotkey: open it, or close it when it is the open one ("`?` help", "`F12` debug"). */

@@ -372,7 +372,7 @@ with a tale or a mark on your map.
 
 Since when a job has had no path is the hourly clock of `hint_no_path` (24 § Hints), which leaves out the digs that wait their turn; the clock runs with the hints turned off too. A job blocked for another reason counts from when it was made.
 
-The line under the counts says what the dwarves are at ("Dwarves: 19 at work, 9 on duty, 28 in shelter, 8 idle, 23 resting, 1 hurt"), leaving out what none is; idle is as Units counts it, and resting is any need, meal, talk or sleep. The summary over the list counts the stuck jobs by reason and the ones set aside ("Stuck: 19 no path, 3 missing items · 31 set aside"), in the alert colour, or says dimly "Nothing is stuck · 31 set aside".
+The line under the counts says what the dwarves are at ("Dwarves: 19 at work, 9 on duty, 28 in shelter, 8 idle, 23 resting, 1 hurt"), leaving out what none is; idle is as Units counts it, and resting is any need, meal, talk or sleep. The summary over the list counts the stuck jobs by reason and the ones set aside ("Stuck: 19 no path, 3 missing items · 31 set aside"), in the alert colour, or says dimly "Nothing is stuck · 31 set aside". Under it, while something waits for the player, a rule "Waits for you: 2" and the alerts that stand (24 § Announcements and the log), each wrapped under itself in the alert colour and a button that goes to its place, at most `WANTS_SHOWN` rows ("and 3 more"), then a rule "Jobs" over the list.
 
 The cursor stays on its job, or its batch, as rows come and go above it and when `[p]` moves it, so `[x]` meets the row that was looked at. The list is worked out once for a world's stamp (a tick, or a command applied) and kept for the frames between.
 
