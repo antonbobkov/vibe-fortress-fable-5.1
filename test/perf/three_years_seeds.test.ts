@@ -166,11 +166,14 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   // T-513: a finding is kept, with its tick, and asserted once the seed's figures are written, so a
   // fortress that breaks one still counts in the sweep's verdict as what it was.
   const invariantFindings: Finding[] = [];
+  let raidHabit: RaidHabit | null = null as RaidHabit | null;
   // T-855: a job found stuck is traced where it stands (journal only).
   const stuck = new StuckJobTrace(w, seed);
   const keepFindings = (findings: Finding[]): void => {
     stuck.findings(findings);
-    for (const f of findings) if (!invariantFindings.some((g) => g.inv === f.inv && g.cls === f.cls)) invariantFindings.push(f);
+    const fresh = findings.filter((f) => !invariantFindings.some((g) => g.inv === f.inv && g.cls === f.cls));
+    if (raidHabit !== null && fresh.some((f) => f.inv === 'item.carrier-dead')) console.log(`[three_years_dead_hand] ${seed} t${w.tick}\n${raidHabit.trace()}`);
+    invariantFindings.push(...fresh);
   };
   const watched = peril === 2 || peril === 4 || process.env['THREE_YEARS_INVARIANTS'] === 'all';
   const stopInvariants = watched ? watchInvariants(w.game, keepFindings) : () => {};
@@ -263,7 +266,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   const watchState = new WatchState(w, watch);
   const totalTicks = Number(process.env['THREE_YEARS_YEARS'] ?? 3) * DAYS_PER_YEAR * TICKS_PER_DAY;
   const raider = (process.env['THREE_YEARS_RAIDS'] ?? '') as Raider | '';
-  const raidHabit = raider === '' ? null : new RaidHabit(w, state, raider);
+  raidHabit = raider === '' ? null : new RaidHabit(w, state, raider);
   const year1Tick = DAYS_PER_YEAR * TICKS_PER_DAY;
   const year2Tick = 2 * DAYS_PER_YEAR * TICKS_PER_DAY;
 

@@ -63,6 +63,7 @@ export class RaidHabit {
   private readonly parties = new Map<number, { cause: boolean; empty: boolean; ended: number }>();
   private cause = false;
   private readonly home = new Map<EntityId, number>();
+  private readonly deaths: string[] = [];
 
   constructor(private readonly w: TestWorld, private readonly state: FortressState, raider: Raider) {
     this.figures = { raider, years: [], rows: [], looks: [], ms: 0, held: 0, left: { heard: {}, empty: {}, reach: {} }, refused: {}, why: {} };
@@ -270,6 +271,10 @@ export class RaidHabit {
       case 'CreatureDied': {
         if (e['species'] !== this.w.game.registry.table('creatures').index('dwarf') || e['faction'] === 'wild') return;
         if (e['faction'] !== undefined && e['faction'] !== 'fortress') return;
+        this.deaths.push(`t${this.w.tick} ${JSON.stringify(e)} carries ${this.w.readers.of<{ carriedItems(id: EntityId): EntityId[] }>('13').carriedItems(Number(e['id'])).join(' ')}`);
+        if (this.deaths.length > 12) this.deaths.shift();
+        // Those who fell on a raid, or died where they were held, are counted there.
+        if (String(e['cause']).endsWith('abroad')) return;
         y.homeDead += 1;
         const back = this.home.get(Number(e['id']));
         if (back !== undefined && this.w.tick - back < 10 * TICKS_PER_DAY) y.diedAfter += 1;
@@ -304,6 +309,12 @@ export class RaidHabit {
       case 'CaravanLost': y.caravansLost += 1; return;
       default:
     }
+  }
+
+  /** The last deaths of the hall as they were told of, and the last raid: for a thing found in a dead hand. */
+  trace(): string {
+    const last = this.reader.sent().at(-1);
+    return `${this.deaths.join('\n')}\n${JSON.stringify(last, (k, v: unknown) => (k === 'input' || k === 'result' || k === 'film' ? undefined : v))}`;
   }
 
   stop(): void {
