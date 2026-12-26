@@ -294,7 +294,7 @@ function drawAway(s: Surface, col: number, row: number, cols: number, sortie: So
     const { hurt, dead, taken } = sortie.runner;
     say(strings.get(`ui.sorties.runner.${sortie.runner.outcome ?? (sortie.order.way === 'sneak' ? 'slipped_out' : 'won')}`, { hurt: hurt.length, dead: dead.length }), dead.length > 0 ? t.alert : t.good);
     if (taken !== undefined) say(strings.get('ui.sorties.runner_taken', { names: namesOf(ctx, taken) }), t.bad);
-  } else if (sortie.state === 'away' && sortie.overdue !== true) say(strings.get(sortie.order.way === 'scout' ? 'ui.sorties.no_calling_scouts' : 'ui.sorties.no_calling'), t.dim);
+  } else if (sortie.state === 'away' && sortie.overdue !== true && (due === undefined || now <= due)) say(strings.get(sortie.order.way === 'scout' ? 'ui.sorties.no_calling_scouts' : 'ui.sorties.no_calling'), t.dim);
   return row;
 }
 

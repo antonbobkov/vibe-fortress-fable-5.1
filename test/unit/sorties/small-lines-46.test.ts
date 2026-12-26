@@ -40,6 +40,7 @@ describe('T-1686 the small lines', () => {
     expect(panel(h)).toContain('Home by');
     sortie.due = h.w.game.tick - 3 * TICKS_PER_DAY;
     expect(panel(h)).toMatch(/They should have been home by .+\. They are 3 days late\./);
+    expect(panel(h)).not.toContain('a runner comes');
     sortie.due = due;
     sortie.runner = { tick: h.w.game.tick, id: who, outcome: 'slipped_out', hurt: [], dead: [] };
     expect(panel(h)).toContain('in there and out again');

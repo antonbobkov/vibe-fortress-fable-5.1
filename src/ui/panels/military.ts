@@ -1132,7 +1132,9 @@ export function drawMilitaryPanel(
   ], { width });
   row += 1;
   // One line says what the current alert does, and under Calm who does not work; it wraps whole.
-  for (const line of wrapText(alertLine(ctx.strings, currentAlert, panel.squads(ctx), alertDoors(ctx.readers)), width, Infinity)) {
+  // Those who are out with a raid of the hall's are not here to leave their work.
+  const here = panel.squads(ctx).map((sq) => ({ ...sq, members: sq.members.filter((id) => !ctx.readers.entities.has(id, C.Away)) }));
+  for (const line of wrapText(alertLine(ctx.strings, currentAlert, here, alertDoors(ctx.readers)), width, Infinity)) {
     label(s, col, row, line, { fg: t.dim, width, keys: false });
     row += 1;
   }
