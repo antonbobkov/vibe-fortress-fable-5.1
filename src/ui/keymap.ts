@@ -181,7 +181,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'send a party there': 'send_sortie',
   'send scouts there': 'send_scouts',
   'the far map': 'far_map',
-  'call off the party that has not left yet': 'call_off',
+  'call off the party that has not left yet, or call in the one that waits in the hills': 'call_off',
   'the grudge book, and back': 'grudges',
   'send them': 'send',
   'scouts, or fighters': 'send_scouts',

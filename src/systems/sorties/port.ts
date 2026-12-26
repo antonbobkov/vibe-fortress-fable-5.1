@@ -36,5 +36,7 @@ export interface Fight {
 export interface SortiePort {
   /** The record of the fight they go to, taken while they still stand on the map. It changes nothing. */
   record(departure: Departure): PocketInput | null;
+  /** The same fight, made again as they come to a lair that was empty when they left: who is at home now. Absent: a port that knows no lairs. */
+  meets?(input: PocketInput, order: SortieOrder, startTick: Tick): PocketInput;
   open(input: PocketInput): Fight;
 }

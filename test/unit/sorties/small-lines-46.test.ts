@@ -58,7 +58,10 @@ describe('T-1686 the small lines', () => {
     expect(say({ ...lost, sortieId: 2 })).toContain('Nobody can say who died.');
 
     const warns = { type: 'ThreatWarning', tick: h.w.game.tick, partyId: 1, kind: 'raid', civ: 'gloam', sizeBand: 'band', edge: 'n', cause: h.camp('goblin_camp') };
-    h.ends({ outcome: 'turned_back', standing: 4 });
+    h.ends({ outcome: 'turned_back', standing: 8 });
+    h.raid('goblin_camp');
+    expect(say(warns)).toContain('have not forgotten who was at their gate.');
+    h.ends({ outcome: 'turned_back', standing: 6, slain: [{ species: 'gloam_warrior', n: 2 }] });
     h.raid('goblin_camp');
     expect(say(warns)).toContain('want to be paid for their dead.');
     h.ends({ outcome: 'slipped_out', standing: 4, takings: [{ what: 'item', good: 'cloth', material: 'flax_cloth', count: 2, quality: 0 } as never] });

@@ -4,7 +4,7 @@
  */
 
 import { seasonOf } from '@core/calendar';
-import { C } from '@core/components';
+import { C, type Party } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
@@ -50,6 +50,7 @@ import {
   type SupplyCount,
 } from './order';
 import { HOLD, meansFor } from './hold';
+import { LAIR } from './places';
 import type { HeardPlace } from './state';
 
 /** What the rules read. */
@@ -139,11 +140,14 @@ export function choices(hall: SortieHall): SortieChoice {
 /** What 08's heralds tell of: a war party of which the hall knows no more than that. */
 const OMEN = 'omen';
 
-/** The kind of a party of 18's that is on the map or warned of, by a warning or by the ravens, for which nobody leaves; undefined for none. */
-export function threatNear(readers: ReaderSetLike, tick: Tick): string | undefined {
+/**
+ * The kind of a party of 18's that is on the map or warned of, by a warning or by the ravens, for which nobody leaves;
+ * undefined for none. `lair`: the beast to whose lair they go, which keeps nobody at home while it is here itself.
+ */
+export function threatNear(readers: ReaderSetLike, tick: Tick, lair?: string): string | undefined {
   if (!readers.has('18')) return undefined;
   const omen = readers.has('08') && readers.of<AnimalsReader>('08').heralded?.(tick) === true;
-  return foesHere(readers) ?? readers.of<ThreatsReader>('18').coming()[0]?.kind ?? (omen ? OMEN : undefined);
+  return hostileParties(readers).find((p) => lair === undefined || p.beast?.species !== lair)?.purpose ?? readers.of<ThreatsReader>('18').coming()[0]?.kind ?? (omen ? OMEN : undefined);
 }
 
 /** The kind of a party of 18's that a raiding party would walk into at the edge of the map: one that is there, or is there within `COME_IN_TICKS`. */
@@ -152,15 +156,19 @@ export function foesAtTheEdge(readers: ReaderSetLike, tick: Tick): string | unde
   return foesHere(readers) ?? readers.of<ThreatsReader>('18').coming().find((c) => c.arrivalTick - tick < COME_IN_TICKS)?.kind;
 }
 
-function foesHere(readers: ReaderSetLike): string | undefined {
+/** The beast of a lair; undefined for any other place. */
+export const lairBeast = (place: Pick<HeardPlace, 'kind' | 'beast'> | undefined): string | undefined => (place !== undefined && place.kind === LAIR ? place.beast : undefined);
+
+const foesHere = (readers: ReaderSetLike): string | undefined => hostileParties(readers)[0]?.purpose;
+
+/** The parties of 18's on the map that keep a raiding party off it; a thief does not, nor an ambush nobody has met. */
+export function hostileParties(readers: ReaderSetLike): Party[] {
   const threats = readers.of<ThreatsReader>('18');
-  for (const id of threats.activeParties()) {
+  return threats.activeParties().flatMap((id) => {
     const party = threats.party(id);
-    if (party === undefined || party.purpose === 'caravan' || party.purpose === 'thief') continue;
-    if (party.purpose === 'ambush' && party.ambushSprung !== true) continue;
-    return party.purpose;
-  }
-  return undefined;
+    if (party === undefined || party.purpose === 'caravan' || party.purpose === 'thief') return [];
+    return party.purpose === 'ambush' && party.ambushSprung !== true ? [] : [party];
+  });
 }
 
 /** Every day of a trip that would fall in winter closes the passes (§ The order, winter). */
@@ -201,7 +209,7 @@ export function checkOrder(hall: SortieHall, order: SortieOrder): SortieCheck {
   if (goes.length < (scouting ? 1 : SORTIE_MIN_FIGHTERS)) refusals.push({ reason: 'too_few', ids: goes });
   const home = adults.filter((id) => !people.includes(id)).length;
   if (home < SORTIE_HOME_FLOOR) refusals.push({ reason: 'home_floor', n: home });
-  const kind = threatNear(readers, hall.tick);
+  const kind = threatNear(readers, hall.tick, lairBeast(place));
   if (kind !== undefined) refusals.push({ reason: 'threat_near', kind });
 
   const days = tripDays(place?.travel ?? 0);
@@ -222,7 +230,9 @@ export function checkOrder(hall: SortieHall, order: SortieOrder): SortieCheck {
 
   const given = (id: string): { readonly id: string; readonly given: boolean } => ({ id, given: order.confirmed.includes(id) });
   // § The order, whom they trade with: scouts only look, and harm nobody.
-  const robbed = scouting || place === undefined ? undefined : hall.people(place);
+  // Nor is anybody robbed where all have gone, and all they had with them.
+  const bare = place !== undefined && (place.emptyUntil ?? 0) > hall.tick && place.goods.length === 0;
+  const robbed = scouting || place === undefined || bare ? undefined : hall.people(place);
   const now = robbed === undefined ? 0 : hall.standing(robbed);
   const confirmations: SortieConfirmation[] = [
     ...(robbed === undefined ? [] : [{ ...given(`robs:${robbed}`), kind: 'robs' as const, civ: robbed, standing: { now, after: Math.max(REPUTATION_MIN, now + SETTLEMENT_REP) } }]),

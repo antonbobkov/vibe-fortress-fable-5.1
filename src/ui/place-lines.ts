@@ -108,10 +108,14 @@ export function placeEmpty(strings: Strings, place: PlaceView): string {
   return strings.get('ui.sorties.nobody_now_until', { back: strings.get(strings.has(who) ? who : 'ui.sorties.back', { when }) });
 }
 
+/** What is said of a place with nothing in it: a steading's folk have it. */
+export const placeBare = (strings: Strings, place: PlaceView): string => strings.get(place.known !== 'scouted' ? 'ui.sorties.scouts_would_tell' : place.empty !== undefined && place.people !== undefined ? 'ui.sorties.carried_off' : 'ui.sorties.nothing_left');
+
 /** As one says it of a hoard: "3 rough emeralds", "12 brimstone"; an ore that no smelter takes is its stone's name alone. */
 export function goodName(strings: Strings, registry: Registry, good: string, material: string, materialId: string, item: NamedRow, n: number): string {
   if (good === 'rough_gem') return strings.get('ui.sorties.rough', { gem: n === 1 || /[sz]$/.test(material) ? material : itemPlural(material) });
   if (good === 'ore' && (registry.table<{ id: string; yields?: readonly unknown[] }>('minerals').byId(materialId)?.yields ?? []).length === 0) return material;
+  if (item.category === 'textile/cloth' && material !== '') return strings.get(n === 1 ? 'ui.sorties.bolt' : 'ui.sorties.bolts', { cloth: material });
   return materialItemName(material, item, n);
 }
 
@@ -158,6 +162,13 @@ export const takingsWorth = (registry: Registry, takings: readonly PocketTaking[
 
 /** What is said to lie there, the dearest first; '' for a rumour. */
 export function placeGoods(strings: Strings, registry: Registry, place: PlaceView): string {
-  const words = (place.goods ?? []).map(({ art: _art, ...g }) => placeGoodText(strings, registry, g, place.known === 'scouted')).filter((w) => w !== '');
+  // What lies on several, or in several mounds, is one lot of its kind.
+  const lots: HeldGood[] = [];
+  for (const g of place.goods ?? []) {
+    const k = g.art !== undefined ? -1 : lots.findIndex((o) => o.art === undefined && o.what === g.what && o.good === g.good && o.material === g.material);
+    if (k < 0) lots.push(g);
+    else lots[k] = { ...(lots[k] as HeldGood), count: (lots[k] as HeldGood).count + g.count };
+  }
+  const words = lots.map(({ art: _art, ...g }) => placeGoodText(strings, registry, g, place.known === 'scouted')).filter((w) => w !== '');
   return listText(strings, words, 'and');
 }

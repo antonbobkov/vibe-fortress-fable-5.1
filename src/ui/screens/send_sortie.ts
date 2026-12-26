@@ -26,7 +26,7 @@ import { capitalize, listText, reputationFigure, speciesPlural } from '../messag
 import { professionOf } from '../panels/units';
 import { gearName, heldWeapon } from '../panels/gear';
 import { graphics, rowMark } from '../panels/gfx';
-import { placeEmpty, placeGoods, placeGoodText, placeHeldBy, placeSprite, placeStanding } from '../place-lines';
+import { placeBare, placeEmpty, placeGoods, placeGoodText, placeHeldBy, placeSprite, placeStanding } from '../place-lines';
 import { clickHit, type CellPointer, type Screen } from '../screen';
 import { HAND_ROLES, SortieDraft, wearsMetal } from '../sorties/draft';
 import { answerLines, bestGo, noHealerText, offerNote, offerText, peopleWords, raidsMeanwhile, refusalText, tradeText, truceLine, turnBackAt, worstText } from '../sorties/send-words';
@@ -265,7 +265,7 @@ export class SendSortieScreen implements Screen {
     const n = label(s, col, box.row + 2, held === '' ? `${what}.` : strings.get('ui.send_sortie.place', { what, who: held }), { width, keys: false });
     label(s, col + n + 1, box.row + 2, placeEmpty(strings, place), { fg: t.value, width: width - n - 1, keys: false });
     const goods = placeGoods(strings, registry, place);
-    if (goods === '') label(s, col, box.row + 3, strings.get(place.known === 'scouted' ? 'ui.sorties.nothing_left' : 'ui.sorties.scouts_would_tell'), { fg: t.dim, width, keys: false });
+    if (goods === '') label(s, col, box.row + 3, placeBare(strings, place), { fg: t.dim, width, keys: false });
     else label(s, col, box.row + 3, strings.get(place.known === 'scouted' ? 'ui.sorties.holds' : 'ui.sorties.said', { goods }), { fg: t.good, width, keys: false });
     const { out, there, home, total } = check.days;
     label(s, col, box.row + 4, strings.get('ui.send_sortie.days', { out, there, home, total, date: sortieDate(strings, check.due) }), { fg: t.value, width, keys: false });

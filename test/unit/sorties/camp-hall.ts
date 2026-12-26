@@ -42,6 +42,8 @@ export interface CampEnd {
   /** What of the place is opened, laid to rest or spent; and those of it who never rose. */
   readonly marks?: PocketResult['marks'];
   readonly waiting?: number;
+  /** Those still standing the sunrise laid down. */
+  readonly laid?: true;
   /** Wounds of the taken, as the fight left him. */
   readonly hurt?: (body: Record<string, unknown>) => Record<string, unknown>;
 }
@@ -62,6 +64,7 @@ function sealedAs(end: CampEnd, result: PocketResult, input: PocketInput): Pocke
       const row = rowOf(id);
       return { id, tile: 1, row: end.hurt === undefined ? row : { ...row, components: { ...row.components, [C.Body.name]: end.hurt(row.components[C.Body.name] as Record<string, unknown>) } } };
     }),
+    ...(end.laid === undefined ? {} : { moments: [...result.moments.filter((m) => m.kind !== 'laid'), { at: 5, kind: 'laid', what: 'restless_dead' }] }),
     freed: end.freed ?? [], holders: { came: 8, dead: 8 - (end.standing ?? 0), fled: 0, down: 0, standing: end.standing ?? 0, ...(end.waiting === undefined ? {} : { waiting: end.waiting }) }, ...(end.marks === undefined ? {} : { marks: end.marks }), slain: end.slain ?? [], takings: end.takings ?? [], remains: input.goods ?? [],
     back: input.party.rows.filter((row) => !lost.has(row.id)), things: [...lost].filter((id) => !taken.includes(id)).map((id) => ({ id, tile: 1 })),
   };

@@ -334,7 +334,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `SortieLeft` | `sortieId, place, way, dwarves, beasts, dueTick, stayed` | 27 (they step off the map; `stayed`: those of the order whom the player left at home; § The road) | ui |
 | `SortieRunner` | `sortieId, dwarfId, place, outcome, hurt, dead, taken` | 27 (one comes ahead with the news; § The road) | 17 (its wounds), ui |
 | `SortieWaiting` | `sortieId, place, kind` | 27 (due, but a hostile party of `kind` is near; once a raid) | ui |
-| `SortieReturned` | `sortieId, place, outcome, home, dead, taken, beasts, sent, takings, sought, left, ours` | 27 (the count at the gate; `ours`: how many of the hall's own things that lay there came home; `takings`: the goods laid down, § The takings; `sought`: the first good the order names that came home, by the id it names it by, else ''; `left`: the names of those who lie there still; `outcome`: `won`, `slipped_out`, `turned_back`, `empty` or `looked`; § Coming home) | 17 (their wounds), 15, ui |
+| `SortieReturned` | `sortieId, place, outcome, home, dead, taken, beasts, sent, takings, sought, left, ours[, lie]` | 27 (the count at the gate; `lie`: with `outcome` `dead_lie`, how many of the dead lie there still; `ours`: how many of the hall's own things that lay there came home; `takings`: the goods laid down, § The takings; `sought`: the first good the order names that came home, by the id it names it by, else ''; `left`: the names of those who lie there still; `outcome`: `won`, `slipped_out`, `turned_back`, `empty` or `looked`; § Coming home) | 17 (their wounds), 15, ui |
 | `SortieOverdue` | `sortieId, place, dueTick, dwarves` | 27 | 15 (their friends), ui |
 | `SortieLost` | `sortieId, place, dead, names, taken` | 27 (nobody is coming; `names`: the dead by name, who are gone from the hall by then) | ui |
 | `StrayCameHome` | `sortieId, place, animalId` | 27 (an animal of a raid that is lost) | 17, ui |
@@ -344,12 +344,12 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `RansomAsked` | `dwarfId, place, good, material, count` | 27 | ui |
 | `RansomPaid` | `dwarfId, place, good, material, count, dueTick` | 27 (`PayRansom`) | ui |
 | `StrangerFreed` | `place, civ, how, dwarfId?` | 27 (somebody not of the hall is out of a cage; `how`: `stays`, with his id, or `goes`; § The freed) | 20, ui |
-| `PlaceSacked` | `place, kind[, civ][, beast], outcome, seen, standing, slain, loot[, mounds][, first]` | 27 (a fight with a people, or with a great beast in its lair (`beast`), is told of; `mounds`: opened there; `first`: true for the first hold the hall takes; `slain`: `{ species, n }` each; `loot`: ☼; § What each people does back) | 15 (a settlement), 18, 20, 24 |
+| `PlaceSacked` | `place, kind[, civ][, beast], outcome, seen, standing[, out], slain, loot[, mounds][, first]` | 27 (a fight with a people, or with a great beast in its lair (`beast`), is told of; `mounds`: opened there; `first`: true for the first hold the hall takes; `out`: true where the beast was not at home; `slain`: `{ species, n }` each; `loot`: ☼; § What each people does back) | 15 (a settlement), 18, 20, 24 |
 | `ReprisalOwed` | `place, notBefore` | 18 (§ The answer) | ui |
 | `GraveRobbed` | `place, graves` | 27 (`graves`: `{ grave, things[] }` for each mound whose own dead was left; 18 § What a grave wants back) | 18, ui |
 | `GraveWalkerCame` | `id, place, tile, goods, nights` | 18 (§ What a grave wants back; `goods`: `{ type, material, quality }` each; `nights`: how often it has come) | ui |
 | `GraveWalkerGone` | `id, place, grave, how, took, left, again[, killerId]` | 18 (`how`: `has`, `dawn` or `slain`; `again`: it comes another night) | 20, ui |
-| `BeastRobbed` | `species, place` | 18 (§ Great beasts, A lair robbed) | ui |
+| `BeastRobbed` | `species, place[, out]` | 18 (§ Great beasts, A lair robbed; `out`: it was not at home) | ui |
 | `GoblinsQuiet` | `place, until, how` | 18 (§ The answer; `how`: `lull`, `settled` or `used`) | ui |
 | `GrudgeWritten` | `place, lines` | 27 (a party is gone, or a raid of the hall's left something: the numbers of the lines written) | ui |
 | `GrudgeStruck` | `place, lines, how, owners, makers, friends, dead` | 27 (things came home or a place was taken; `how`: `struck`, `some`, `sold`; whom it touches; the names of the dead answered for) | 15, ui |

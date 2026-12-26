@@ -8,6 +8,7 @@ import { C } from '@core/components';
 import type { RejectReason } from '@core/command-types';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { pocketClock, type CrossingRow, type PocketInput, type PocketResult, type PocketTaking } from '@core/pocket';
+import { TileFlag } from '@core/map3d';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import type { Civ, Edge, EntityId, Tick, TileIndex } from '@core/types';
@@ -23,10 +24,11 @@ import type { ItemFilter } from '@systems/items/search';
 import type { JobsReader } from '@systems/jobs';
 import { ARRIVAL_SPREAD } from '@systems/threats/constants';
 import { findEdgeTiles } from '@systems/threats/parties';
+import type { ThreatsReader } from '@systems/threats/reader';
 import type { Way } from '@systems/worldgen';
 import { carriedBy, clothesOf, heldBy, revived, stepOff, stepOn, writeThings } from './away';
 import {
-  EMPTY_FOR_GOOD, FALLEN_DAYS, LOST_DAYS, MARCH_DAYS, MUSTER_DAYS, MUSTER_LOOK_TICKS, MUSTER_NEEDS, MUSTER_REACH, MUSTER_WAIT_DAYS, OVERDUE_DAYS, ROAD_INFECTION_ROLLS, RUNNER_DAYS_AHEAD, RUNNER_MIN_ROAD, SEAL_TICKS, SORTIE_MIN_FIGHTERS, STRAY_DAYS,
+  CALL_IN_CLEAR, COME_IN_TICKS, EMPTY_FOR_GOOD, FALLEN_DAYS, LOST_DAYS, MARCH_DAYS, MUSTER_DAYS, MUSTER_LOOK_TICKS, MUSTER_NEEDS, MUSTER_REACH, MUSTER_WAIT_DAYS, OVERDUE_DAYS, ROAD_INFECTION_ROLLS, RUNNER_DAYS_AHEAD, RUNNER_MIN_ROAD, SEAL_TICKS, SORTIE_MIN_FIGHTERS, STRAY_DAYS,
 } from './constants';
 import type { Captivity } from './held';
 import type { LostThing } from './grudge-things';
@@ -34,12 +36,12 @@ import type { GrudgeBook, LostDwarf } from './grudge';
 import type { Holders } from './holders';
 import { goodWorth, type HeldGood } from './holds';
 import { HOLD, meansFor, meansTaken, theirs } from './hold';
-import { LAIR } from './places';
 import { comesOnARope, emptyCages, layNew, layTakings } from './loot';
-import type { MissingWhy, Muster, SortieOutcome } from './order';
+import type { CallIn, MissingWhy, Muster, SortieOutcome } from './order';
 import type { Fight, SortiePort } from './port';
-import { carries, DRINK, drinksFor, foesAtTheEdge, FOOD, mealsFor, staysHome, threatNear, tripDays } from './rules';
-import type { CancelWhy, HeardPlace, Sortie } from './state';
+import { carries, DRINK, drinksFor, foesAtTheEdge, FOOD, hostileParties, lairBeast, mealsFor, staysHome, threatNear, tripDays } from './rules';
+import { RESTLESS } from './fight';
+import type { CancelWhy, Fallen, HeardPlace, Sortie } from './state';
 import { placeKind } from './tables';
 
 /** What the road asks of the system that owns the raids. */
@@ -51,6 +53,8 @@ export interface RoadHost {
   /** The way the place lies, on the world's map. */
   way(place: HeardPlace): Way;
   readonly seaEdges: readonly Edge[];
+  /** The place is a lair whose beast is at the hall, or on its way home from it. */
+  isOut(place: HeardPlace, tick: Tick): boolean;
   readonly port: SortiePort | null;
   /** The scouts' report. */
   scouted(place: HeardPlace, ctx: TickContext): void;
@@ -74,8 +78,19 @@ const EDGES: readonly Edge[] = ['n', 'e', 's', 'w'];
 const allOf = (s: Sortie): EntityId[] => [...s.members, ...s.hands, ...s.beasts].sort((a, b) => a - b);
 const peopleOf = (s: Sortie): EntityId[] => [...s.members, ...s.hands].sort((a, b) => a - b);
 
-/** How a raid ended, whether or not the hall has been told; nobody there: it was empty. */
-export const outcomeOf = (s: Sortie): SortieOutcome => (s.order.way === 'scout' ? 'looked' : s.result?.outcome ?? 'empty');
+/** How a raid ended, whether or not the hall has been told; nobody there: it was empty; `dead_lie`: nobody stands there, but of the dead some whom nobody struck down lie there still. */
+export const outcomeOf = (s: Sortie): SortieOutcome => {
+  if (s.order.way === 'scout') return 'looked';
+  if (s.result === undefined) return 'empty';
+  if (s.result.outcome !== 'won') return s.result.outcome;
+  return nobodyThere(s.result) ? 'empty' : stillThere(s.result) > 0 ? 'dead_lie' : 'won';
+};
+
+/** How many of the dead nobody struck down: the sunrise laid them down again, or they never rose. */
+const stillThere = (result: PocketResult): number => (result.holders.waiting ?? 0) + (result.moments.some((m) => m.kind === 'laid') ? result.holders.standing : 0);
+
+/** Nobody held the place that day, nor lay there to rise. */
+const nobodyThere = (result: PocketResult): boolean => result.holders.came === 0 && (result.holders.waiting ?? 0) === 0;
 
 /** The fewest who set out: one scout, or two fighters. */
 export const leastOf = (s: { readonly order: Pick<Sortie['order'], 'way'> }): number => (s.order.way === 'scout' ? 1 : SORTIE_MIN_FIGHTERS);
@@ -93,6 +108,12 @@ const takenOf = (result: PocketResult | undefined): EntityId[] => (result?.taken
 const soughtOf = (s: Sortie, takings: readonly PocketTaking[]): string => s.order.first.find((id) => takings.some((t) => t.good === id || t.material === id)) ?? '';
 
 const rowOf = (result: PocketResult | undefined, id: EntityId): CrossingRow | undefined => result?.back.find((r) => r.id === id);
+
+/** § What each people does back, *The dead*: others take the place of those who fell; of the restless dead nobody does. */
+function fallenThere(slain: PocketResult['slain'], tick: Tick): Fallen[] {
+  const rows = (some: PocketResult['slain'], until: Tick): Fallen[] => (some.length === 0 ? [] : [{ from: tick, until, slain: some.map((r) => ({ ...r })) }]);
+  return [...rows(slain.filter((r) => r.species !== RESTLESS), tick + FALLEN_DAYS * TICKS_PER_DAY), ...rows(slain.filter((r) => r.species === RESTLESS), tick + EMPTY_FOR_GOOD * TICKS_PER_YEAR)];
+}
 
 export class Road {
   private readonly host: RoadHost;
@@ -211,7 +232,7 @@ export class Road {
       delete s.stands;
       return;
     }
-    if (threatNear(ctx.readers, ctx.tick) !== undefined) { this.cancel(s, 'threat', ctx); return; }
+    if (threatNear(ctx.readers, ctx.tick, lairBeast(this.host.place(s.order.place))) !== undefined) { this.cancel(s, 'threat', ctx); return; }
     const { here, missing } = this.atMuster(s, ctx) as Muster;
     if (missing.length > 0) {
       // Nobody leaves without who is missing but by the player's word; where no word comes, the raid is called off.
@@ -283,12 +304,19 @@ export class Road {
   /** The tile of the map's edge that faces the place, nearest to `from`; another edge when that one is sea or cannot be walked to; -1 when none can. */
   private gate(s: { readonly order: Pick<Sortie['order'], 'place'> }, from: TileIndex, ctx: TickContext): TileIndex {
     const map = ctx.world.map;
+    const reach = (t: TileIndex): boolean => ctx.readers.pathing.passable(t, 'walker') && ctx.readers.pathing.reachable(from, t, 'walker');
+    // With the beast of the lair at the hall, they go by the way that is farthest from it.
+    const foes = this.foesSeen(ctx);
+    if (foes.length > 0) {
+      const tiles = EDGES.filter((e) => !this.host.seaEdges.includes(e)).flatMap((e) => findEdgeTiles(map, e, Math.ceil(Math.max(map.w, map.h) / ARRIVAL_SPREAD), ARRIVAL_SPREAD, reach));
+      return this.farthest(tiles, foes.map((id) => this.tileOf(ctx, id)), ctx);
+    }
     const way = this.host.way(this.host.place(s.order.place));
     const facing = EDGES.filter((e) => way.includes(e));
     const far = (t: TileIndex): number => Math.max(Math.abs(map.xOf(t) - map.xOf(from)), Math.abs(map.yOf(t) - map.yOf(from)));
     for (const edge of [...facing, ...EDGES.filter((e) => !facing.includes(e))]) {
       if (this.host.seaEdges.includes(edge)) continue;
-      const tiles = findEdgeTiles(map, edge, Math.ceil(Math.max(map.w, map.h) / ARRIVAL_SPREAD), ARRIVAL_SPREAD, (t) => ctx.readers.pathing.passable(t, 'walker') && ctx.readers.pathing.reachable(from, t, 'walker'));
+      const tiles = findEdgeTiles(map, edge, Math.ceil(Math.max(map.w, map.h) / ARRIVAL_SPREAD), ARRIVAL_SPREAD, reach);
       if (tiles.length > 0) return tiles.reduce((best, t) => (far(t) < far(best) ? t : best));
     }
     return -1;
@@ -323,7 +351,9 @@ export class Road {
     delete s.stands;
     if (s.order.way !== 'scout') {
       place.visits = (place.visits ?? 0) + 1;
-      if (this.host.holders(place, ctx.tick).length > 0 || place.goods.some((g) => g.count > 0)) {
+      const out = this.host.isOut(place, ctx.tick);
+      if (out) s.out = true;
+      if (out || this.host.holders(place, ctx.tick).length > 0 || place.goods.some((g) => g.count > 0)) {
         const order = { ...s.order, hands: s.hands, beasts: s.beasts };
         const input = this.host.port?.record({ order, members: s.members, visit: place.visits, ...(means === undefined ? {} : { means }), startTick: ctx.tick + days.out * TICKS_PER_DAY });
         if (input) s.input = input;
@@ -382,15 +412,28 @@ export class Road {
 
   /** The fight is worked out in the day after they left, a little each tick, and sealed at its end: nothing reads it before the hall is told. */
   private fightOn(s: Sortie, ctx: TickContext): void {
-    if (s.input === undefined || s.result !== undefined || this.host.port === null) return;
+    if (s.out === true) this.comeToTheLair(s, ctx);
+    if (s.out === true || s.input === undefined || s.result !== undefined || this.host.port === null) return;
     if (this.fight?.of !== s.id) this.fight = { of: s.id, run: this.host.port.open(s.input) };
-    const since = ctx.tick - (s.left as Tick);
+    const since = ctx.tick - (s.came ?? s.left as Tick);
     this.fight.run.runTo(since * pocketClock(s.input.ground.kind).perHallTick);
     if (since < SEAL_TICKS) return;
     s.result = this.fight.run.seal();
     const film = this.fight.run.filmed?.();
     if (film !== undefined) s.film = film;
     this.fight = null;
+  }
+
+  /** § The lair, *While the beast is out*: who is at home is seen on the day they come there, and the fight is worked out in the day after. */
+  private comeToTheLair(s: Sortie, ctx: TickContext): void {
+    const place = this.host.place(s.order.place);
+    if (ctx.tick < (s.left as Tick) + tripDays(place.travel).out * TICKS_PER_DAY) return;
+    delete s.out;
+    s.came = ctx.tick;
+    const order = { ...s.order, hands: s.hands, beasts: s.beasts };
+    if (this.host.holders(place, ctx.tick).length > 0) {
+      if (s.input !== undefined) s.input = this.host.port?.meets?.(s.input, order, ctx.tick) ?? s.input;
+    } else if (!place.goods.some((g) => g.count > 0)) delete s.input;
   }
 
   /** § The runner: the fastest of the unhurt, two days ahead of a party that won and has three days or more to walk. */
@@ -404,7 +447,8 @@ export class Road {
     const quick = (id: EntityId): number => entities.get(id, C.Attributes)?.agi ?? 0;
     const id = fit.reduce((best, next) => (quick(next) > quick(best) ? next : best));
     const taken = takenOf(result);
-    s.runner = { tick: ctx.tick, id, outcome: result.outcome, hurt, dead: fallenOf(result), ...(taken.length === 0 ? {} : { taken }) };
+    const outcome = result.outcome === 'won' && stillThere(result) > 0 ? 'dead_lie' : result.outcome;
+    s.runner = { tick: ctx.tick, id, outcome, hurt, dead: fallenOf(result), ...(taken.length === 0 ? {} : { taken }) };
     const gate = this.arrival(s, ctx);
     writeThings(ctx, result.back, [id], this.gathering(ctx, gate));
     // What of his is used up is gone; what another has, or what lies there, is still on its way or lost, and not his to show.
@@ -417,13 +461,17 @@ export class Road {
       else ctx.world.services.items?.attachToCarrier(thing, other);
     }
     stepOn(ctx, id, gate, rowOf(result, id));
-    ctx.emit({ type: 'SortieRunner', sortieId: s.id, dwarfId: id, place: s.order.place, outcome: result.outcome, hurt, dead: s.runner.dead, taken });
+    ctx.emit({ type: 'SortieRunner', sortieId: s.id, dwarfId: id, place: s.order.place, outcome, hurt, dead: s.runner.dead, taken });
   }
 
-  private hurt(result: PocketResult, id: EntityId, ctx: TickContext): boolean {
+  private bodyNow(result: PocketResult, id: EntityId, ctx: Pick<Hall, 'registry'>): { readonly parts: readonly { readonly wounds: readonly unknown[] }[]; readonly conscious: boolean } | undefined {
     const saved = rowOf(result, id)?.components[C.Body.name];
-    if (saved === undefined) return false;
-    const body = revived<{ parts: { wounds: unknown[] }[]; conscious: boolean }>(C.Body.name, saved, ctx.registry);
+    return saved === undefined ? undefined : revived(C.Body.name, saved, ctx.registry);
+  }
+
+  private hurt(result: PocketResult, id: EntityId, ctx: Pick<Hall, 'registry'>): boolean {
+    const body = this.bodyNow(result, id, ctx);
+    if (body === undefined) return false;
     return !body.conscious || body.parts.some((p) => p.wounds.length > 0);
   }
 
@@ -443,8 +491,71 @@ export class Road {
     return open[0] ?? gate;
   }
 
-  /** § The count at the gate. */
-  private comeHome(s: Sortie, outcome: SortieOutcome, ctx: TickContext): void {
+  /** § The road, *Calling them in*: where they would step on, who, and how far the foe is; undefined where they cannot. */
+  wouldComeIn(s: Sortie, ctx: Hall): CallIn | undefined {
+    if (s.state !== 'waiting' || !ctx.readers.has('18')) return undefined;
+    const { map, entities } = ctx.world;
+    const threats = ctx.readers.of<ThreatsReader>('18');
+    const seen = this.foesSeen(ctx);
+    const foes = seen.map((id) => this.tileOf(ctx, id));
+    const coming = threats.coming().filter((c) => c.arrivalTick - ctx.tick < COME_IN_TICKS);
+    const far = (t: TileIndex): number => this.nearest(t, foes, ctx);
+    const edgeOf = (t: TileIndex): Edge => (map.yOf(t) === 0 ? 'n' : map.yOf(t) === map.h - 1 ? 's' : map.xOf(t) === 0 ? 'w' : 'e');
+    const clear = (t: TileIndex): boolean => far(t) >= CALL_IN_CLEAR && !coming.some((c) => c.edge === edgeOf(t));
+    const { pathing } = ctx.readers;
+    const theirs = s.gate ?? -1;
+    let tile = theirs >= 0 && pathing.passable(theirs, 'walker') ? theirs : -1;
+    if (tile < 0 || !clear(tile)) {
+      const open = EDGES.filter((e) => !this.host.seaEdges.includes(e) && !coming.some((c) => c.edge === e)).flatMap((e) => findEdgeTiles(map, e, Math.max(map.w, map.h), ARRIVAL_SPREAD, (t) => pathing.passable(t, 'walker')));
+      // From where they can walk up to a foe, if there is such a place.
+      const near = open.filter((t) => foes.some((f) => pathing.reachable(t, f, 'walker')));
+      const round = near.length > 0 ? near : open;
+      if (round.length > 0) tile = this.farthest(round, foes, ctx);
+    }
+    if (tile < 0) return undefined;
+    const { result } = s;
+    const dwarves = awayAgain(s).filter((id) => entities.alive(id) && entities.has(id, C.Away));
+    const next = coming[0];
+    return {
+      sortieId: s.id, tile, edge: edgeOf(tile), dwarves, beasts: s.beasts.filter((id) => result === undefined || rowOf(result, id) !== undefined).length,
+      hurt: result === undefined ? 0 : dwarves.filter((id) => this.hurt(result, id, ctx)).length,
+      senseless: result === undefined ? 0 : dwarves.filter((id) => this.bodyNow(result, id, ctx)?.conscious === false).length,
+      ...(foes.length === 0 ? {} : { foes: { seen, tiles: far(tile) } }),
+      ...(hostileParties(ctx.readers).length > 0 || next === undefined ? {} : { coming: { tick: next.arrivalTick, edge: next.edge } }),
+    };
+  }
+
+  /** The enemies on the map whom somebody can see. */
+  private foesSeen(ctx: Hall): EntityId[] {
+    if (!ctx.readers.has('18')) return [];
+    const threats = ctx.readers.of<ThreatsReader>('18');
+    const known = (tile: TileIndex): boolean => tile >= 0 && (ctx.world.map.flagsAt(tile) & TileFlag.Discovered) !== 0;
+    return hostileParties(ctx.readers).flatMap((p) => p.members).filter((id) => ctx.world.entities.alive(id) && known(this.tileOf(ctx, id)) && (!threats.isStealthed(id) || threats.isSpotted(id)));
+  }
+
+  /** Tiles from `t` to the nearest of `foes`; endless where there is none. */
+  private nearest(t: TileIndex, foes: readonly TileIndex[], ctx: Hall): number {
+    const { map } = ctx.world;
+    return Math.min(...foes.map((f) => Math.max(Math.abs(map.xOf(t) - map.xOf(f)), Math.abs(map.yOf(t) - map.yOf(f)))));
+  }
+
+  /** The one of `tiles` that is farthest from the nearest of `foes`; -1 for none. */
+  private farthest(tiles: readonly TileIndex[], foes: readonly TileIndex[], ctx: Hall): TileIndex {
+    return tiles.reduce((best, t) => (best < 0 || this.nearest(t, foes, ctx) > this.nearest(best, foes, ctx) ? t : best), -1);
+  }
+
+  /** The player calls them in: they step on there with all they have, and are his to command. */
+  callIn(s: Sortie, ctx: TickContext): RejectReason | null {
+    if (s.state !== 'waiting') return 'precondition_failed';
+    const at = this.wouldComeIn(s, ctx);
+    if (at === undefined) return 'precondition_failed';
+    s.called = true;
+    this.comeHome(s, outcomeOf(s), ctx, at.tile);
+    return null;
+  }
+
+  /** § The count at the gate. `called`: the tile they were called in to; there they lay down what they carry, and nobody walks them to the depot. */
+  private comeHome(s: Sortie, outcome: SortieOutcome, ctx: TickContext, called?: TileIndex): void {
     const { result } = s;
     const place = this.host.place(s.order.place);
     const home = [...awayAgain(s)].filter((id) => ctx.world.entities.alive(id));
@@ -453,8 +564,8 @@ export class Road {
     const bodies = fallen.filter((id) => result?.bodies.includes(id) === true);
     // With no fight every animal comes home; from one, those the record brings.
     const beasts = s.beasts.filter((id) => result === undefined || rowOf(result, id) !== undefined);
-    const gate = this.arrival(s, ctx);
-    const depot = this.gathering(ctx, gate);
+    const gate = called ?? this.arrival(s, ctx);
+    const depot = called ?? this.gathering(ctx, gate);
 
     this.settleThings(s, [...walking, ...beasts, ...bodies], depot, ctx);
     for (const cage of this.cagesOf(s, ctx)) ctx.world.services.items?.dropAt(cage, depot);
@@ -489,15 +600,15 @@ export class Road {
     s.told = {
       outcome, tick: ctx.tick, home, dead: fallen, beasts, ...(taken.length === 0 ? {} : { taken }), ...(freed.length === 0 ? {} : { freed }), ...(takings.length === 0 ? {} : { takings }),
     };
-    // Those who held it fell, and not on an earlier day.
-    const won = outcome === 'won' && (result?.holders.came ?? 1) > 0;
+    // Those who held it fell, and not on an earlier day; of the dead no more can be asked than to lie down.
+    const won = (outcome === 'won' || outcome === 'dead_lie') && (result?.holders.came ?? 1) > 0;
     const ours = this.broughtOfOurs(s, outcome);
     const went = s.input;
     this.host.tell(s, ctx);
     s.state = 'returning';
     s.since = ctx.tick;
-    this.callTo(s, depot, [...walking, ...beasts], ctx);
-    ctx.emit({ type: 'SortieReturned', sortieId: s.id, place: s.order.place, outcome, home, dead: fallen, taken, beasts, sent: peopleOf(s).length, takings, sought: soughtOf(s, takings), left, ours: ours.length });
+    if (called === undefined) this.callTo(s, depot, [...walking, ...beasts], ctx);
+    ctx.emit({ type: 'SortieReturned', sortieId: s.id, place: s.order.place, outcome, home, dead: fallen, taken, beasts, sent: peopleOf(s).length, takings, sought: soughtOf(s, takings), left, ours: ours.length, ...(outcome === 'dead_lie' ? { lie: stillThere(result as PocketResult) } : {}) });
     this.host.captivity.take(s, result?.taken ?? [], went, ctx);
     this.host.captivity.freed(result?.freed ?? [], ctx);
     this.host.captivity.strangers(s.order.place, result?.freed ?? [], gate, ctx);
@@ -509,7 +620,7 @@ export class Road {
   /** § The grudge book, *Striking a line*: what of the hall's own they carried out. A raid that left before the fight knew of such things brings all that lay there then, unless it turned back. */
   private broughtOfOurs(s: Sortie, outcome: SortieOutcome): readonly { readonly key: string; readonly count?: number }[] {
     if (s.input?.ours !== undefined) return s.result?.ours ?? [];
-    if (outcome !== 'won' && outcome !== 'empty' && outcome !== 'slipped_out') return [];
+    if (outcome !== 'won' && outcome !== 'dead_lie' && outcome !== 'empty' && outcome !== 'slipped_out') return [];
     return this.host.book.lostAt(s.order.place).filter((t) => t.since < (s.left as Tick)).map(({ key }) => ({ key }));
   }
 
@@ -559,11 +670,16 @@ export class Road {
     if (result === undefined) return;
     const place = this.host.place(s.order.place);
     const row = placeKind(ctx.registry, place.kind);
+    // § The settlement: its folk come out when we have gone, and carry off what is left.
+    if (this.host.people(place) !== undefined && result.holders.came > 0 && result.holders.standing === 0) place.goods = [];
     // § The settlement: its people mind what is gone, whether anybody was at home; and mind nothing of a visit they never learn of.
     const robbed = this.host.people(place);
     const minds = robbed !== undefined && (result.seen || takings.length > 0 || result.slain.length > 0);
+    const beast = lairBeast(place);
+    // § The lair: the beast that was out comes home to what is left of its heap, and counts it.
+    const missed = beast !== undefined && result.holders.came === 0 && takings.length > 0 && (place.emptyUntil ?? 0) <= ctx.tick;
     if (result.holders.came === 0) {
-      if (!minds) return;
+      if (!minds && !missed) return;
     } else if (result.holders.standing === 0) {
       delete place.wary;
       delete place.fallen;
@@ -576,13 +692,12 @@ export class Road {
     } else {
       if (result.seen && row.strength.wary === true) place.wary = true;
       // The dead of the mounds are laid to rest for good: the place's marks have them.
-      if (result.slain.length > 0 && row.ground !== 'mounds') place.fallen = [...(place.fallen ?? []).filter((f) => f.until > ctx.tick), { from: ctx.tick, until: ctx.tick + FALLEN_DAYS * TICKS_PER_DAY, slain: result.slain.map((r) => ({ ...r })) }];
+      if (result.slain.length > 0 && row.ground !== 'mounds') place.fallen = [...(place.fallen ?? []).filter((f) => f.until > ctx.tick), ...fallenThere(result.slain, ctx.tick)];
     }
-    const beast = place.kind === LAIR ? place.beast : undefined;
     if ((row.offends.length === 0 && beast === undefined) || (robbed !== undefined && !minds)) return;
     const opened = row.ground === 'mounds' ? (result.marks?.dug?.length ?? 0) - (went?.ground.marks?.dug?.length ?? 0) : 0;
     ctx.emit({
-      type: 'PlaceSacked', place: s.order.place, kind: place.kind, ...(beast === undefined ? { civ: robbed ?? row.offends[0] } : { beast }), outcome: result.outcome, seen: result.seen, standing: result.holders.standing,
+      type: 'PlaceSacked', place: s.order.place, kind: place.kind, ...(beast === undefined ? { civ: robbed ?? row.offends[0] } : { beast }), outcome: result.outcome, seen: result.seen, standing: missed ? 1 : result.holders.standing, ...(missed ? { out: true } : {}),
       ...(result.holders.standing === 0 && place.taken === 1 ? { first: true } : {}),
       slain: result.slain.map((r) => ({ ...r })), ...(opened === 0 ? {} : { mounds: opened }), loot: Math.round(takings.reduce((sum, t) => sum + goodWorth(t, ctx.registry) * t.count, 0)),
     });
