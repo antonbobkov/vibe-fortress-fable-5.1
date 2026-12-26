@@ -59,6 +59,7 @@ import { BEAST_PURPOSE, beastGoneText, beastName, beastTookText } from './beast-
 import { aimWarned } from './aim-lines';
 import { bringing, calmTail, civAdjective, civWords, faceWords, beastTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { wreckSaid } from './wreck-lines';
+import { baySaid } from './bay-lines';
 import { openHallSaid, type HallSays } from './open-hall';
 import { canBuildText } from './workshop-cost';
 import { newcomersHungry, wealthFell } from './wealth-mark';
@@ -133,6 +134,8 @@ export interface LogLine {
   feast?: true;
   /** The line is the knock of a traveller, by their id: while they are here it opens their page (21 § The traveller snowed in). Saved with the line. */
   traveller?: EntityId;
+  /** The line is the offer of raiders shut in, by their party: while it stands it opens the Threats panel (18 § Party AI, Shut in). Saved with the line. */
+  raiders?: EntityId;
 }
 
 /** A line's words and the string key they were filled from (T-725). */
@@ -1153,6 +1156,7 @@ export class AnnouncementLog {
     if (typeof idea === 'number' && event.type !== 'ArtifactMade') line.idea = idea;
     if (event.type === 'MidwinterOffered') line.feast = true;
     if (event.type === 'TravellerOffered') line.traveller = event['id'] as EntityId;
+    if (event.type === 'RaidersOffer') line.raiders = event['partyId'] as EntityId;
     return line.focus === done.focus ? done : { ...done, focus: line.focus };
   }
 
@@ -1265,6 +1269,11 @@ export class AnnouncementLog {
       const tile = typeof fields['tile'] === 'number' ? fields['tile'] : undefined;
       return this.done(this.append(spec.severity, said.text, tick, tile, spec.category, said.key));
     }
+    // 18 § Party AI, Shut in (T-1751).
+    if (event.type === 'RaidersShutIn' || event.type === 'RaidersOffer') {
+      const said = baySaid(this.strings, this.registry, readers, event);
+      return this.done(this.append(spec.severity, said.text, tick, Number(fields['tile']) >= 0 ? Number(fields['tile']) : undefined, spec.category, said.key));
+    }
     // 03 § Blasting, a stair broken: a stair with another way round it is no news.
     if (event.type === 'StairsBlown' && !stairsCut(readers, fields)) return null;
     if (event.type === 'CropDied') return this.announceFrost(fields, readers, tick, spec);
@@ -1311,6 +1320,8 @@ export class AnnouncementLog {
     if (event.type === 'CreatureDied' && isRisenDwarf(this.registry, { name: String(fields['name'] ?? ''), species: Number(fields['species'] ?? -1) })) return null;
     // 18 § Party AI, Left behind: `LeftToFrost` tells of those the frost took.
     if (event.type === 'CreatureDied' && fields['cause'] === 'cold') return null;
+    // 18 § Party AI, Shut in: raiders dead of hunger are told in one line (`RaidersShutIn`).
+    if (event.type === 'CreatureDied' && fields['cause'] === 'starvation' && String(fields['faction']).startsWith('hostile:')) return null;
     // 18 § Great beasts: the statue is told by the end of its visit, and dust is none of it.
     if (event.type === 'CreatureDied' && fields['cause'] === 'dawn' && String(fields['faction']) === `hostile:${BEAST_PURPOSE}`) return null;
     if (event.type === 'BeastFed' && ((fields['took'] as readonly BeastTook[] | undefined) ?? []).every((t) => t.what === 'animal')) return null;
@@ -1351,7 +1362,9 @@ export class AnnouncementLog {
     // 19 § Player-facing behavior: a catch that still wears an artifact says so; a cage trap says when no empty cage is left.
     const kept = event.type === 'CreatureCaged' ? cageArtifacts(this.strings, this.registry, readers, Number(fields['cageItemId'])) : [];
     if (kept.length > 0) key = 'announce.creature_caged.artifact';
+    else if (event.type === 'CreatureCaged' && fields['yielded'] === true) key = 'announce.creature_caged.yielded';
     if (event.type === 'TrapSpent' && noCageFor(this.registry, readers, Number(fields['trapId']))) key = 'announce.trap_spent.no_cage';
+    if (event.type === 'BeastCalledOff' && fields['why'] === 'no_way') key = 'announce.beast.no_way';
     if (event.type === 'BeastArrived') key = `announce.beast.${String(fields['species'])}.arrived`;
     if (event.type === 'BeastEngaged') {
       const own = `announce.beast.${String(fields['species'])}.engaged`;

@@ -215,7 +215,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BeastFed` | `partyId, id, species, took[]` | 18 § Great beasts (at the day's end, what it took that day: `[{ what, id, material?, count }]`) | ui |
 | `BeastLeft` | `partyId, species, outcome, took[], engaged, owners[], killed` | 18 § Great beasts (`outcome`: `left`, `sated`, `driven_off` or `slain`; `owners` the dwarves whose own things or pets it took; `killed` the dwarves it killed) | 15, 24 (milestone, legend), ui |
 | `BeastBuilt` | `id, buildingType, tile, inputs[], under` | 18 § Great beasts (the dawn troll has pulled its heap over itself, or the sun has caught it; `under` the troll, else 0) | 14 (the building) |
-| `BeastCalledOff` | `species, name` | 18 § Great beasts (the dwarf the black hound wanted is dead before it comes) | ui |
+| `BeastCalledOff` | `species, name, why` | 18 § Great beasts (the dwarf the black hound wanted is dead before it comes, or, `why` `no_way`, a warned beast has no way to the hall from any edge) | ui |
 | `BeastMark` | `species, id, name, out` | 18 § Great beasts (the dwarf it wants: told three hours before dusk, or, with `out`, that no door is between them) | ui |
 | `BeastSpotted` | `partyId, id, species, tile` | 18 § Great beasts (somebody has seen it in the dark) | ui |
 | `BeastRose` | `partyId, id, species, tile` | 18 § Great beasts (dusk: one that was gone for the day is back) | ui |
@@ -259,6 +259,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `OutdoorWrecked` | `partyId, id, tile, tiles[], how, what, buildingId, buildingType, number, zoneId` | 18 (raiders set a thing outside alight, broke it, trod it down, or it has burnt down; a great beast set it alight) | 07 (trampled crops), 14 (a building broken or burned), ui |
 | `YardLost` | `partyId, buildings[], crops, goods, animals, fences` | 18 (what a party wrecked outside, once it has gone and its fires are out) | ui |
 | `SiegeTalk` | `partyId, id, tile, how, line, count` | 18 (a word said on either side of the door while a siege is shut out: `how` `shout` or `hearth`, `line` 1 to 5, `count` the raiders left) | ui |
+| `RaidersShutIn` | `partyId, what, purpose, count, tile, kind, buildingId, material, by, loot, arms` | 18 (§ Party AI, Shut in: `what` `work` (`by` a `breaker`, `picklock` or `ram`), `cornered` (`loot` in hand), `fed` (`loot` meals eaten), `paid` (`loot` and `arms` laid down), `waited`, `broken`, `rush`, `starved` or `kept`; `kind` `door`, `hatch`, `bridge`, `gate` or `wall`) | 18 (`kept`: renown), ui |
+| `RaidersOffer` | `partyId, id, tile, purpose, count, loot, kind, buildingId, material` | 18 (§ Party AI, Shut in: `id` speaks for those shut in; answered by `AnswerRaiders`) | ui |
 | `RestlessRose` | `count[, tile, rising]` | 18 | ui (`tile`, where the first stood up; `rising`, the risings row's id; absent for `restless_dead`) |
 | `RestlessNear` | `id, targetId, tile` | 18 (a restless dead takes a dwarf within its reach for its quarry) | ui (once a night) |
 | `RevenantKnown` | `name, tile, itemId` | 18 (the first tick of a fortress on an old battlefield; `itemId` his skull, `tile` where it lies) | ui |
@@ -274,7 +276,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `PerilRose` | `peril` | 18 | ui |
 | `WebSpun` | `tiles[]` | 18 | 03 (flag), 23 |
 | `TrapTriggered` / `TrapSpent` / `TrapJammed` / `TrapRearmed` | `trapId[, creatureId, kind, outcome]` | 19 | 08 (cage), 18 (spotting, morale), ui |
-| `CreatureCaged` | `creatureId, cageItemId` | 19 | 08, 13, 18, ui |
+| `CreatureCaged` | `creatureId, cageItemId, yielded` | 19 | 08, 13, 18, ui |
 | `MechanismTriggered` | `sourceId, on` | 19 | 14 |
 | `LeverIdle` | `leverId, linked, tile` | 19 (a lever pulled that moved nothing; `linked` whether it is linked to anything) | ui |
 | `CaravanArrived` | `civ[, …]` | 20 | 15, ui |

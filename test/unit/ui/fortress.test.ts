@@ -518,6 +518,7 @@ describe('T-M1-14 announcements', () => {
       RaidShutOut: 'alert', // T-1563: no way in, each thing wrecked outside, and what was lost
       OutdoorWrecked: 'note',
       YardLost: 'alert', SiegeTalk: 'note',
+      RaidersShutIn: 'note', RaidersOffer: 'alert', // T-1751 (an alert or danger by its `what`): raiders shut in on their way home, and what they offer
       // T-M7-10: the rows the system documents name that no earlier task registered.
       // 04 § Player-facing behavior, 05 § Player-facing behavior.
       MistProduced: 'note',
