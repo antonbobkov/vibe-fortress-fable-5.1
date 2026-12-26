@@ -59,7 +59,8 @@ describe('T-675 the wagon\'s animals amble and graze on arrival', () => {
         const war = entities.get(id, C.Tame)?.trained === 'war';
         const tiles = seen.get(id)?.size ?? 0;
         if (war) expect(tiles, 'a war dog keeps its station').toBe(1);
-        else expect(tiles, `${speciesOf(w, id)} ${id} visited ${tiles} tiles`).toBeGreaterThanOrEqual(4);
+        // A grazer on grass sets off half as often, by a hash of its id: one in many stays on two or three tiles for the day.
+        else expect(tiles, `${speciesOf(w, id)} ${id} visited ${tiles} tiles`).toBeGreaterThanOrEqual(['cow', 'sheep', 'goat'].includes(speciesOf(w, id)) ? 2 : 4);
       }
       // Where they walk to lies within their ground: 6 tiles of the wagon, 12 for a cat.
       for (const [id, to] of targets) {

@@ -23,6 +23,7 @@ import { BLAST_CAP_KEGS, CAVERN_HALL_TILES, OIL_KEGS, VAULT_WATER_LEVEL } from '
 import { barrowIndexAt, inBarrowChamber } from './generate/barrows';
 import type { VaultContent } from './generate/vaults';
 import { computeLitLevel, GLASS, nextLight, SKY } from './generate/light';
+import { cavernGround, cavernWay, hallLabel, type HallView } from './cavern-way';
 import type { TerrainFacts } from './facts';
 import { hiddenVault, showPlace } from './hearsay';
 import { constructionItem, floorUnderConstruction, iceDesignationHolds, isStructuralKind, isSupportKind, precondition } from './rules/transitions';
@@ -139,14 +140,20 @@ export class TerrainCore implements TerrainApi {
   readonly forbidden: number[] = [];
   readonly cavernBreached: [boolean, boolean, boolean] = [false, false, false];
   /**
-   * `03` § Discovery: each breached cavern no walker can enter yet, `[cavern, fortress tile, cavern
-   * floor tile]`, watched until the two share a walker label (`CavernOpened`).
+   * `03` § Discovery: each breached cavern never open yet, `[cavern, fortress tile, cavern floor tile]`: where it was
+   * seen from and the floor under that place. The first way in is told (`CavernOpened`) and takes it off.
    */
   readonly cavernWatch: [number, TileIndex, TileIndex][] = [];
+  /** `03` § Discovery: where each cavern that has been open lies open, its tile, or -1 while it is shut again. */
+  readonly cavernWays = new Map<number, TileIndex>();
+  /** The last answer of {@link cavernWayNow} for each cavern, `[tick, tile]`: derived, never saved. */
+  private readonly wayAsked = new Map<number, readonly [number, TileIndex]>();
+  /** The same for the readers: what a screen asks between two ticks is no answer for the tick that follows. */
+  readonly wayShown = new Map<number, readonly [number, TileIndex]>();
+  /** What the hall and the walks look like now (`cavern-way.ts`); installed by the system, null without 22. */
+  hallView: (() => HallView | null) = () => null;
   /** Whether a walker steps from one tile to the other now (22's `edges`); installed by the system. */
   walkerStep: ((from: TileIndex, to: TileIndex) => boolean) | null = null;
-  /** Whether two tiles shared a walker label at the start of the tick (22); installed by the system. */
-  walkerJoined: ((a: TileIndex, b: TileIndex) => boolean) | null = null;
   /** Whether a walker can stand on a tile now (22); installed by the system, else by the tile's kind. */
   walkable: (i: TileIndex) => boolean = (i) => isSolidBottomed(this.map.kindAt(i));
   readonly veinsFound: number[] = [];
@@ -580,10 +587,11 @@ export class TerrainCore implements TerrainApi {
         continue;
       }
       this.cavernBreached[cavern - 1] = true;
-      // Whether a walker can cross between the dug tile and the cavern now: a stair that meets the
-      // cavern only at a corner past rock lets nothing in. One that cannot is watched until it can.
-      const open = this.walksInto(i, cavern, cleared);
-      if (!open) this.cavernWatch.push([cavern, i, this.landingTile(n)]);
+      // Whether a walker can cross between the dug tile and the cavern's ground now: a stair that meets it only at a
+      // corner past rock, or on a shelf up its wall, lets nothing in. One that cannot is watched until it can.
+      const open = this.meetsGround(i, cavern);
+      if (open) this.openAt(cavern, i);
+      else this.cavernWatch.push([cavern, i, this.landingTile(n)]);
       this.host.emit({ type: 'CavernBreached', cavern, tile: n, open });
       this.discoverCavern(n, cavern);
       if (cavern === GROVE_CAVERN) this.lightGrove(n);
@@ -626,78 +634,71 @@ export class TerrainCore implements TerrainApi {
     this.host.emit({ type: 'GroveDark', tile, how, seen: Array.from(this.groveSeen.keys()).sort((a, b) => a - b) });
   }
 
-  /**
-   * Whether a walker steps between the dug tile and one of its 26 neighbours that is the cavern's
-   * (in its band or on the ground under it, not rock, not yet discovered), either way. With no pathing, yes.
-   */
-  private walksInto(i: TileIndex, cavern: number, cleared: ReadonlySet<TileIndex> | null): boolean {
+  /** Whether a walker steps between a tile and one of its 26 neighbours that `is` holds for, either way. With no pathing, yes. */
+  private stepsTo(i: TileIndex, is: (n: TileIndex) => boolean): boolean {
     const step = this.walkerStep;
-    if (step === null) return true;
-    const map = this.map;
-    const ns = map.neighbors26(i);
-    for (let k = 0; k < ns.length; k += 1) {
-      const n = ns[k] as TileIndex;
-      if (cavernOver(map, n) !== cavern || map.hasFlag(n, TileFlag.Discovered) || isRock(map.kindAt(n)) || cleared?.has(n) === true) continue;
-      if (step(i, n) || step(n, i)) return true;
-    }
-    return false;
+    return step === null || this.map.neighbors26(i).some((n) => is(n) && (step(i, n) || step(n, i)));
+  }
+
+  /** Whether a dug tile meets a cavern's own ground (`cavern-way.ts`): what it steps to is of a walk that holds enough of it. */
+  private meetsGround(i: TileIndex, cavern: number): boolean {
+    const view = this.hallView();
+    if (view === null) return true;
+    const ground = cavernGround(this.map, view.pathing, cavern);
+    return ground.size > 0 && this.stepsTo(i, (n) => ground.has(view.pathing.labelOf(n, 'walker')));
+  }
+
+  /** The cavern lies open at a tile: it is watched no more. */
+  openAt(cavern: number, tile: TileIndex): void {
+    const at = this.cavernWatch.findIndex(([c]) => c === cavern);
+    if (at >= 0) this.cavernWatch.splice(at, 1);
+    this.cavernWays.set(cavern, tile);
+    this.wayAsked.set(cavern, [this.host.tick(), tile]);
   }
 
   /**
-   * `03` § Discovery: a tile dug from `from` lets a walker into a cavern seen and not open, wherever
-   * it was seen: one of its 26 neighbours is the cavern's ({@link cavernOver}), a walker steps between the two, and it was
-   * not seen, or not walked to from `from`, before the dig. The cavern is open there (`CavernOpened`,
-   * the dug tile) and watched no more. Call before {@link checkBreach} and {@link discoverAround}.
+   * `03` § Discovery: a dug tile joins the hall to the ground of a breached cavern that was shut: it is open
+   * there (`CavernOpened`, the dug tile), told the first time and each time it had been shut since. The labels are those
+   * of the start of the tick. Call before {@link checkBreach} and {@link discoverAround}.
    */
-  checkOpened(i: TileIndex, from: TileIndex, cleared: ReadonlySet<TileIndex> | null = null): void {
-    const { map, walkerStep: step, walkerJoined: joined } = this;
-    if (this.cavernWatch.length === 0 || step === null || joined === null) return;
-    const ns = map.neighbors26(i);
-    for (let k = 0; k < ns.length; k += 1) {
-      const n = ns[k] as TileIndex;
-      const at = this.cavernWatch.findIndex(([c]) => c === cavernOver(map, n));
-      if (at < 0 || isRock(map.kindAt(n)) || cleared?.has(n) === true || (this.vaults.length > 0 && this.vaultAt(n) >= 0)) continue;
-      // One seen counts when it was ground of its own at the start of the tick; one another miner dug since has no label.
-      if (map.hasFlag(n, TileFlag.Discovered) && (from < 0 || !joined(n, n) || joined(from, n))) continue;
-      if (!step(i, n) && !step(n, i)) continue;
-      const cavern = (this.cavernWatch[at] as [number, TileIndex, TileIndex])[0];
-      this.cavernWatch.splice(at, 1);
+  checkOpened(i: TileIndex): void {
+    if (this.cavernBreached.every((b) => !b)) return;
+    const near = new Set(this.map.neighbors26(i).map((n) => cavernOver(this.map, n)));
+    for (const cavern of near) {
+      if (cavern === 0 || this.cavernBreached[cavern - 1] !== true || this.cavernOpen(cavern)) continue;
+      const view = this.hallView();
+      if (view === null || !this.meetsGround(i, cavern)) continue;
+      const hall = hallLabel(view);
+      // One dug across a corner past rock joins nothing: the hall steps onto the tile too.
+      if (hall === 0 || !this.stepsTo(i, (n) => view.pathing.labelOf(n, 'walker') === hall)) continue;
+      this.openAt(cavern, i);
       this.host.emit({ type: 'CavernOpened', cavern, tile: i });
-      return;
     }
   }
 
   /**
-   * Whether a tile is ground of the cavern that `watched` was seen in, by its shape: a floor with two levels of air over
-   * it, which a dug room has not. {@link cavernAir} says whether that air is the cavern's.
+   * Where a breached cavern lies open to the hall now, or -1 while it is shut (§ Discovery): the tile it was opened at as
+   * long as the hall still walks to it, else the first of its ground that the hall walks to. Asked of the map once a tick.
    */
-  highFloor(tile: TileIndex): boolean {
-    const { map } = this;
-    const level = map.w * map.h;
-    return map.kindAt(tile) === TileKind.Floor && tile + 2 * level < map.tileCount && map.kindAt((tile + level) as TileIndex) === TileKind.Open
-      && map.kindAt((tile + 2 * level) as TileIndex) === TileKind.Open;
+  cavernWayNow(cavern: number, kept: Map<number, readonly [number, TileIndex]> = this.wayAsked): TileIndex {
+    const view = this.hallView();
+    if (this.cavernBreached[cavern - 1] !== true || view === null) return -1;
+    const tick = this.host.tick();
+    const asked = kept.get(cavern);
+    if (asked !== undefined && asked[0] === tick) return asked[1];
+    const known = this.cavernWays.get(cavern) ?? -1;
+    // A tile dug this tick has no label until the next: it is where the cavern was opened.
+    const label = known < 0 ? 0 : view.pathing.labelOf(known, 'walker');
+    const stands = known >= 0 && (label === 0 ? view.pathing.passable(known, 'walker') : label === hallLabel(view));
+    const way = stands ? known : cavernWay(view, cavern);
+    kept.set(cavern, [tick, way]);
+    return way;
   }
 
-  /** The air of a cavern's pocket, within its band, from the ground under the place it was seen at (`cavernWatch`). */
-  cavernAir(cavern: number, ground: TileIndex): ReadonlySet<TileIndex> {
-    const { map } = this;
-    const [low, high] = CAVERN_BANDS[cavern] as readonly [number, number];
-    const level = map.w * map.h;
-    let start = ground;
-    while (map.zOf(start) < low && start + level < map.tileCount) start += level;
-    const seen = new Set<TileIndex>();
-    if (isRock(map.kindAt(start))) return seen;
-    seen.add(start);
-    for (const t of seen) for (const n of map.neighbors6(t)) {
-      const z = map.zOf(n);
-      if (z >= low && z <= high && !isRock(map.kindAt(n))) seen.add(n);
-    }
-    return seen;
-  }
-
-  /** Whether a breached cavern can be walked into (no longer watched, § Discovery). */
-  cavernOpen(cavern: number): boolean {
-    return this.cavernBreached[cavern - 1] === true && !this.cavernWatch.some(([c]) => c === cavern);
+  /** Whether a breached cavern can be walked into from the hall now (§ Discovery); with no pathing to ask, once it was told open. */
+  cavernOpen(cavern: number, kept: Map<number, readonly [number, TileIndex]> = this.wayAsked): boolean {
+    if (this.cavernBreached[cavern - 1] !== true) return false;
+    return this.hallView() === null ? !this.cavernWatch.some(([c]) => c === cavern) : this.cavernWayNow(cavern, kept) >= 0;
   }
 
   /**

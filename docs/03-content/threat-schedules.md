@@ -208,11 +208,15 @@ From [creatures.md](creatures.md): initial spawns and caps per cavern; daily res
 
 | Cavern | Species | Initial | Cap | Daily respawn ‰ |
 |---|---|---|---|---|
-| 1 | `cave_crawler` | 2 packs of 3–5 | 10 | 80 |
+| 1 | `cave_crawler` | 2 | 3 | 30 |
 | 1 | `giant_cave_spider` | 2 | 3 | 30 |
-| 2 | `blind_stalker` | 3 | 6 | 60 |
-| 2 | `troll` | 2 | 4 | 40 |
+| 2 | `blind_stalker` | 2 | 3 | 30 |
+| 2 | `troll` | 1 | 2 | 20 |
 | 3 | `magma_wyrm` | 1 with `wyrm_roost`, else 0 | 1 | 0 |
+| 3 | `blind_stalker` | 1 | 2 | 20 |
+| 3 | `troll` | 1 | 2 | 20 |
+
+The counts are measured (T-1762): since what lives in a cavern can come up, a season with cavern one open costs a hall that has soldiers and no door one or two of them, and a hall that never answers a fifth.
 
 ## The Deep
 

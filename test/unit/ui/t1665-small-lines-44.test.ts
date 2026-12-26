@@ -111,6 +111,6 @@ describe('T-1665 the small lines', () => {
   it('Help has a tab for later, with five subjects', () => {
     const rows = helpLaterRows(strings);
     expect(rows.filter((r) => r.heading === true).map((r) => r.text)).toEqual(['Shutting the hall', 'When a siege comes', 'Metal', 'Caverns', 'Water']);
-    expect(rows).toHaveLength(22);
+    expect(rows).toHaveLength(23);
   });
 });

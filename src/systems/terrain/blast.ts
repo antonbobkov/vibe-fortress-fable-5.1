@@ -523,8 +523,7 @@ export function detonate(core: TerrainCore, request: BlastSpec, ctx: TickContext
   }
 
   // Discovery: a breach first (it needs the undiscovered neighbours), then the changed tiles.
-  const from = core.cavernWatch.length > 0 && spec.byId !== 0 ? movement?.tileOf(spec.byId) ?? -1 : -1;
-  for (const c of changes) core.checkOpened(c.tile, from, cleared);
+  for (const c of changes) core.checkOpened(c.tile);
   for (const c of changes) core.checkBreach(c.tile, cleared);
   for (const c of changes) core.discoverAround(c.tile, spec.byId);
 

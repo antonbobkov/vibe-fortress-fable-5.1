@@ -78,6 +78,8 @@ export interface HintFacts {
   runecraftWithoutSeeds?: boolean;
   /** The first glowcap patch was discovered (`hint_glowcap_patch`). */
   glowcapPatch?: boolean;
+  /** The first spider's web was discovered (`hint_web`, T-1765). */
+  webSeen?: boolean;
   runeforgePlaced?: boolean;
   runeforgeBuilt?: boolean;
   /** 19 § Hearth alert retreat: the first shot from range by a hostile that hit a civilian of the fortress (shown on its event). */
@@ -193,6 +195,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_deep_cavern': return f.cavernThreeBreached === true;
     case 'hint_glowcap': return f.glowcapSeeds === true || f.runecraftWithoutSeeds === true;
     case 'hint_glowcap_patch': return f.glowcapPatch === true;
+    case 'hint_web': return f.webSeen === true;
     case 'hint_runeforge': return f.runeforgePlaced === true;
     case 'hint_staff': return f.runeforgeBuilt === true;
     case 'hint_wand': return f.channelInStock === true;
@@ -476,6 +479,8 @@ export class HintEngine {
     // 25 § Player-facing behavior: the first glowcap patch seen says what it gives.
     if (event.type === 'TilesDiscovered' && Array.isArray(fields['tiles']) && readers.has('07') &&
       (fields['tiles'] as unknown[]).some((tile) => typeof tile === 'number' && readers.of<PlantsReader>('07').speciesAt(tile) === 'glowcap_patch')) this.markId('hint_glowcap_patch');
+    if (event.type === 'TilesDiscovered' && Array.isArray(fields['tiles']) &&
+      (fields['tiles'] as unknown[]).some((tile) => typeof tile === 'number' && (readers.map.flagsAt(tile) & TileFlag.Web) !== 0)) this.markId('hint_web');
     // 13 § Rot: stage 1 is stale; a corpse is not food.
     if (event.type === 'ItemRotStage' && fields['stage'] === 1 && this.isFood(readers, Number(fields['id']))) this.markId('hint_rot');
     if (event.type === 'VeinFound' && typeof fields['material'] === 'string' &&
@@ -753,7 +758,7 @@ export class HintEngine {
       cavernThreeBreached: this.pending('hint_deep_cavern'),
       glowcapSeeds,
       runecraftWithoutSeeds: !glowcapSeeds && (zones('sanctum').length > 0 || (buildings?.byTag('rune_circle').length ?? 0) > 0),
-      glowcapPatch: this.pending('hint_glowcap_patch'),
+      glowcapPatch: this.pending('hint_glowcap_patch'), webSeen: this.pending('hint_web'),
       runeforgePlaced: runeforges.length > 0,
       fortificationPlaced: byType('fortification').length > 0 || this.pending('hint_fortify'),
       shotIntoHall: this.pending('hint_line_of_fire'),

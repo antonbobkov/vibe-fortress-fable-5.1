@@ -190,6 +190,11 @@
     "text": "A glowcap patch: gather it [d g] for glowcap and, sometimes, its seed."
   },
   {
+    "id": "hint_web",
+    "trigger": "first spider's web discovered (TilesDiscovered of a tile with the web flag)",
+    "text": "Webs are silk: draw a Gather zone [z] over them. She who spun them may be near."
+  },
+  {
     "id": "hint_runeforge",
     "trigger": "a runeforge is placed",
     "text": "The runeforge burns vials, not coal."

@@ -466,7 +466,6 @@ export class TerrainProducer implements JobProducer {
     // A channel removes the floor under the worker: it steps off first (`03` § Digging as a job).
     if (kind === Designation.Channel) this.stepOff(worker, tile, ctx);
 
-    const from = ctx.world.services.movement?.tileOf(worker) ?? -1;
     core.writeMany(result.changes);
     // With nowhere to step off to, the worker falls (22 movement helper), and so does every other
     // creature standing on the tile as it opens: nothing is left in the air over the ramp below.
@@ -489,8 +488,7 @@ export class TerrainProducer implements JobProducer {
     // Discovery: a breach first (it needs the undiscovered neighbours), then the changed tiles.
     // Smoothing and engraving open nothing: a wall still stands, and what is behind it stays unseen.
     if (kind !== Designation.Smooth && kind !== Designation.Engrave) {
-      const dug = core.cavernWatch.length > 0 ? new Set(result.changes.map((c) => c.tile)) : null;
-      for (const c of result.changes) core.checkOpened(c.tile, from, dug);
+      for (const c of result.changes) core.checkOpened(c.tile);
       for (const c of result.changes) core.checkBreach(c.tile);
       for (const c of result.changes) core.discoverAround(c.tile, worker);
       const wet = mines ? result.changes.find((c) => core.letsDeepWaterIn(c.tile)) : undefined;

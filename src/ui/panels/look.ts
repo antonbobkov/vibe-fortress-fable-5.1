@@ -831,6 +831,24 @@ function shutMound(readers: ReaderSet, terrain: TerrainReaderLike, i: TileIndex)
   return map.unpack(i).z === map.unpack(barrow.stone).z - 1 && map.kindAt(i) === TileKind.Wall;
 }
 
+/**
+ * T-1765: one use for what grows or hangs in the dark, by what the content rows say it gives: a tree, a shrub or a web of the
+ * caverns. A shrub in regrowth says the same; the hover line, which is short, does not.
+ */
+export function useLine(readers: ReaderSet, registry: Registry, strings: Strings, i: TileIndex): string | null {
+  const { map } = readers;
+  if ((map.flagsAt(i) & TileFlag.Web) !== 0) return strings.get('ui.look.use.web');
+  const kind = map.kindAt(i);
+  if ((kind !== TileKind.Tree && kind !== TileKind.Shrub) || !has(readers, '07')) return null;
+  const row = registry.table<{ id: string; light?: string; yieldItem?: string; yieldMaterial?: string }>('plants').byId(readers.of<PlantsReader>('07').speciesAt(i));
+  if (row?.light !== 'dark') return null;
+  if (kind === TileKind.Tree) {
+    const wood = registry.table<{ id: string; tags?: readonly string[] }>('materials').byId(row.yieldMaterial ?? '');
+    return strings.get(wood?.tags?.includes('glows') === true ? 'ui.look.use.tree_glows' : 'ui.look.use.tree');
+  }
+  return row.yieldItem === 'plant_food' || row.yieldItem === 'fiber' || row.yieldItem === 'glowcap' ? strings.get(`ui.look.use.${row.yieldItem}`) : null;
+}
+
 /** The tile's own lines under its list: the fluid, the charge, the designation and the traffic. */
 function tileLines(readers: ReaderSet, registry: Registry, strings: Strings, i: TileIndex): string[] {
   const out: string[] = [];
@@ -846,6 +864,8 @@ function tileLines(readers: ReaderSet, registry: Registry, strings: Strings, i: 
   const fluid = fluidText(readers, strings, i);
   if (fluid !== '') out.push(capitalize(fluid));
   if (waterStopped(readers, i)) out.push(strings.get('ui.look.water_stopped'));
+  const use = discovered(readers, i) ? useLine(readers, registry, strings, i) : null;
+  if (use !== null) out.push(use);
   if (has(readers, '03')) {
     const terrain = readers.of<TerrainReaderLike>('03');
     const info = terrain.inspect(i);

@@ -1,5 +1,6 @@
 /** 16 § Squads: a kill order that cannot start says why, when it is given and for as long as it stands. */
 import { describe, expect, it } from 'vitest';
+import { TileKind } from '@core/map3d';
 import type { EntityId } from '@core/types';
 import type { CombatReader, SquadWithId } from '@systems/combat/reader';
 import { heldBack } from '@ui/held-back';
@@ -58,6 +59,17 @@ describe('a kill order that cannot start', () => {
     s.w.step(2);
     expect(now(s)).not.toContain('shut in');
     expect(s.drawn()).not.toContain('cannot reach');
+  });
+
+  it.each([[3, 'no way leads up there, and nobody shoots upward. A ramp or a stair would do.'], [-3, 'no way leads down there. A ramp or a stair would do.']])('says what would do for one %i levels off (T-1762)', (levels, what) => {
+    const s = setUp('hill_giant');
+    for (let z = Z - 4; z <= Z + 4; z += 1) for (let y = -1; y <= 1; y += 1) for (let x = -1; x <= 1; x += 1) s.w.carve(s.w.index(DOOR.x + 12 + x, DOOR.y - 8 + y, z), TileKind.Wall);
+    const at = s.w.index(DOOR.x + 12, DOOR.y - 8, Z + levels);
+    s.w.carve(at, TileKind.Floor);
+    s.w.discover(at);
+    s.w.movement.teleport(s.beast.id, at);
+    s.w.step(1);
+    expect(s.order()).toBe(`The Hearthguard cannot reach the hill giant: ${what}`);
   });
 
   it('a squad on hold says so, until it is let go', () => {

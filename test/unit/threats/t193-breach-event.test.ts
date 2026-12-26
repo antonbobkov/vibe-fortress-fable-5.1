@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { regionSpec } from '@app/headless';
 import { C } from '@core/components';
-import { CAVERN_BANDS } from '@systems/terrain/api';
+import { cavernOver } from '@systems/terrain/api';
 import { TestWorld } from '../../scenarios/test-world';
 
 describe('T-193 cavern breach announces the newly awakened monsters', () => {
@@ -11,10 +11,9 @@ describe('T-193 cavern breach announces the newly awakened monsters', () => {
     const entities = w.game.world.entities;
     const sleepers = (tier: number) => entities.with(C.Hostile, C.Position).filter((id) => {
       const hostile = entities.get(id, C.Hostile)!;
-      const z = entities.get(id, C.Position)!.z;
-      const band = CAVERN_BANDS[tier]!;
+      const { x, y, z } = entities.get(id, C.Position)!;
       return hostile.role === 'cavern_monster' && hostile.behaviorState === 'asleep'
-        && z >= band[0] && z <= band[1];
+        && cavernOver(w.map, w.index(x, y, z)) === tier;
     });
     const first = sleepers(1);
     const second = sleepers(2);
