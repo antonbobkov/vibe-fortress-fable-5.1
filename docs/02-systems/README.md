@@ -114,7 +114,7 @@ Creature behavior is split by owner: dwarves are driven by 10 (which defers to 1
 - Sources: river edge tiles and the Sea of Fire refill to full each step.
 - Freezing when the tile's temperature is below zero: level ≥ 4 becomes an ice wall, lower levels an ice floor; thaw restores the level.
 
-**Reads.** 03 tile kinds; 05 temperature. **Emits.** `FluidsChanged`, `ObsidianFormed`, `CreatureSubmerged`, `MagmaContact`, `TileFrozen`, `TileThawed`, `MistProduced`.
+**Reads.** 03 tile kinds; 05 temperature. **Emits.** `FluidsChanged`, `ObsidianFormed`, `MagmaLoose`, `CreatureSubmerged`, `MagmaContact`, `TileFrozen`, `TileThawed`, `MistProduced`.
 
 **Player touchpoints.** Fluid overlay with level digits; channel and floodgate placement; "water source" zone for wells.
 

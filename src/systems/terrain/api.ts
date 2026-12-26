@@ -10,7 +10,7 @@
 
 import { C, ItemFlag } from '@core/components';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, FLUID_DEEP_LEVEL } from '@core/constants';
-import { Designation, FluidType, Map3D, TileFlag, TileKind, isSolidBottomed } from '@core/map3d';
+import { Designation, FluidType, Map3D, TileFlag, TileKind, isFluidKind, isSolidBottomed, letsFluidMove } from '@core/map3d';
 import type { EntityStore } from '@core/entities';
 import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
@@ -194,6 +194,8 @@ export class TerrainCore implements TerrainApi {
   private readonly zones = new Map<TileIndex, number>();
 
   private changed: TileIndex[] = [];
+  /** The tick's changed tiles that let a fluid move (`letsFluidMove`), for 04. */
+  private opened: TileIndex[] = [];
   private discovered: TileIndex[] = [];
   private collapsed: TileIndex[] = [];
   private readonly litDirty: Uint8Array;
@@ -342,6 +344,7 @@ export class TerrainCore implements TerrainApi {
   private write(i: TileIndex, kind: TileKind, material: number, set: number, clear: number): void {
     const map = this.map;
     const kindChanged = map.kindAt(i) !== kind;
+    if (kindChanged && letsFluidMove(map.kindAt(i), kind, map.fluidLevelAt(i) > 0)) this.opened.push(i);
     const oldMaterial = map.materialAt(i);
     // A tile that turns to or from glass changes the light below it (`03` § Outdoor and lit).
     const glassChanged = oldMaterial !== material && (map.glassMaterials[oldMaterial] === 1 || map.glassMaterials[material] === 1);
@@ -979,7 +982,7 @@ export class TerrainCore implements TerrainApi {
           const i = map.index(x, y, z);
           if (map.kindAt(i) === TileKind.Wall) continue;
           map.fluid[i] = water;
-          this.markChanged(i);
+          this.openedWay([i]);
         }
       }
     }
@@ -1085,18 +1088,26 @@ export class TerrainCore implements TerrainApi {
     this.changed.push(i);
   }
 
+  openedWay(tiles: readonly TileIndex[]): void {
+    this.changed.push(...tiles);
+    this.opened.push(...tiles);
+  }
+
   /** Snapshot work owed to the normal terrain flush without running it. */
   savePending(): PendingTerrain | undefined {
     const changed = Array.from(new Set(this.changed)).sort((a, b) => a - b);
     const discovered = Array.from(new Set(this.discovered)).sort((a, b) => a - b);
     const litDirty: number[] = [];
     for (let z = 0; z < this.litDirty.length; z += 1) if (this.litDirty[z]) litDirty.push(z);
-    return changed.length || discovered.length || litDirty.length ? { changed, discovered, litDirty } : undefined;
+    const opened = Array.from(new Set(this.opened)).sort((a, b) => a - b);
+    return changed.length || discovered.length || litDirty.length ? { changed, ...(changed.length > 0 ? { opened } : {}), discovered, litDirty } : undefined;
   }
 
   /** Older saves have no pending batch; loading does not emit or relight. */
   loadPending(state: PendingTerrain | undefined): void {
     this.changed = state?.changed.slice() ?? [];
+    // An older save does not say which of them opened: any but the solid ones and those only marked.
+    this.opened = state?.opened?.slice() ?? this.changed.filter((i) => isFluidKind(this.map.kindAt(i)) && this.map.designationAt(i) === Designation.None);
     this.discovered = state?.discovered.slice() ?? [];
     this.litDirty.fill(0);
     for (const z of state?.litDirty ?? []) this.litDirty[z] = 1;
@@ -1126,8 +1137,10 @@ export class TerrainCore implements TerrainApi {
     this.relight();
     if (this.changed.length > 0) {
       const tiles = Array.from(new Set(this.changed)).sort((a, b) => a - b);
+      const opened = Array.from(new Set(this.opened)).sort((a, b) => a - b);
       this.changed = [];
-      emit({ type: 'TilesChanged', tiles });
+      this.opened = [];
+      emit({ type: 'TilesChanged', tiles, ...(opened.length > 0 ? { opened } : {}) });
     }
     if (this.discovered.length > 0) {
       const tiles = Array.from(new Set(this.discovered)).sort((a, b) => a - b);

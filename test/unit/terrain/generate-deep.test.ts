@@ -98,7 +98,8 @@ describe('T-M1-06 local map: stage 6 caverns', () => {
       const { map } = gen(spec({ seed, deepness: 255 }), 'caverns');
       for (let tier = 1; tier <= 3; tier += 1) {
         const [lo, hi] = cavernBand(tier);
-        for (let z = lo - 1; z <= hi; z += 1) {
+        // T-1761: the pools lie in beds one level under their floors; the third cavern's lowest open on the Sea of Fire.
+        for (let z = Math.max(lo - 2, 4); z <= hi; z += 1) {
           for (let c = 0; c < map.w * map.h; c += 1) {
             const i = z * map.w * map.h + c;
             if (map.fluidLevelAt(i) === 0) continue;
@@ -106,6 +107,7 @@ describe('T-M1-06 local map: stage 6 caverns', () => {
               magma += 1;
               expect(tier).toBeGreaterThanOrEqual(2);
               expect(map.fluidSourceAt(i)).toBe(false);
+              expect(map.kindAt(map.above(i))).toBe(TileKind.Open);
             } else {
               water += 1;
             }

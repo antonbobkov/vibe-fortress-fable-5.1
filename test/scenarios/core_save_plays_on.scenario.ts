@@ -18,6 +18,7 @@
 
 import { expect } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
+import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { EntityId } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
@@ -67,6 +68,10 @@ function minerAtWork(w: TestWorld): void {
   for (let x = 28; x < 64; x += 1) for (let y = 28; y < 36; y += 1) w.discover(w.index(x, y, ROOM_Z));
   const miner = w.spawnDwarf({ at: w.index(31, 31, ROOM_Z), skills: { mining: 5 }, name: 'Tunneller' });
   w.setLabor(miner, 'mining');
+  // His own pick, or nothing is dug: a mark alone is no change for 04 (T-1761), a tile dug is.
+  const pick = w.spawnItem('pick', 'iron', w.index(31, 31, ROOM_Z));
+  w.game.world.services.items!.attachToCarrier(pick, miner);
+  w.game.world.entities.add(miner, C.Worker, { ...w.game.world.entities.get(miner, C.Worker)!, toolId: pick });
   digTunnel(w, 36, 12);
   // A pocket in the rock no one can reach: its job waits as `unreachable` until a FluidsChanged or a
   // change of tiles triggers it, so a lost FluidsChanged shows in 11's retry ticks (T-1449).

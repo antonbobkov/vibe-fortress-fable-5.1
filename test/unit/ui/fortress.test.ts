@@ -281,6 +281,7 @@ describe('T-M1-14 announcements', () => {
       ConstructionCollapsed: 'alert',
       FossilFound: 'note',
       WaterStruck: 'alert',
+      MagmaLoose: 'alert',
       // T-829: 03 § Registrations, blasting.
       ChargePacked: 'note',
       FuseLit: 'alert',

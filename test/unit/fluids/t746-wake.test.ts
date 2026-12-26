@@ -154,7 +154,7 @@ describe('T-746 fluids: opening a way wakes the body it joins', () => {
     expect(sim.activeCount(), 'the feed and the cistern settled').toBe(0);
     expect(sim.level(w.index(WELL, Y0, L + 1))).toBe(0);
     w.carve(wall, TileKind.Floor);
-    w.game.world.emit({ type: 'TilesChanged', tiles: [wall] });
+    w.game.world.emit({ type: 'TilesChanged', tiles: [wall], opened: [wall] });
     w.step(600);
     for (let z = L + 1; z <= H; z += 1) expect(sim.level(w.index(WELL, Y0, z)), `the column at z ${z}`).toBe(FLUID_MAX_LEVEL);
     expect(w.fluidSum(hallTiles), 'water in the hall').toBeGreaterThan(0);

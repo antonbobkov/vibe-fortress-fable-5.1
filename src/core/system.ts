@@ -31,6 +31,8 @@ export interface TerrainApi {
   setDesignation(i: TileIndex, kind: Designation, priority: number): void;
   /** `03` § Interfaces › Terrain API. Optional so the M0 core implementation stays minimal. */
   clearDesignation?(i: TileIndex): void;
+  /** A building that kept a fluid back is gone from the tiles (a floodgate taken down): `TilesChanged` names them as opened, for 04. */
+  openedWay?(tiles: readonly TileIndex[]): void;
   /**
    * 14 tells 03 which item a construction on a tile was built from, so `remove` and a collapse
    * return that item (`03` § Tile transitions, § Support and collapse; D-050, T-M2-05). Optional:

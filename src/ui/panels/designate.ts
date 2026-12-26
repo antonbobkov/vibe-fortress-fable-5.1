@@ -126,6 +126,31 @@ export function letsWaterIn(map: MapReader, commands: readonly Command[]): numbe
     : n + (c['tiles'] as readonly TileIndex[]).filter((t) => besideDeepWater(map, t, c['kind'] === 'channel')).length), 0);
 }
 
+/** The designations that take away what held magma back: rock opened, and a tree felled. */
+const LOOSING: ReadonlySet<string> = new Set([...OPENING, 'chop']);
+
+/**
+ * 24 § Input model, Beside magma: whether magma the hall has seen, deep enough to flow, lies at one of the four
+ * sides of the tile, or for a dig over it or for a channel at a side of the tile below too.
+ */
+export function besideMagma(map: MapReader, i: TileIndex, kind: string | null): boolean {
+  if (kind === null || !LOOSING.has(kind)) return false;
+  const { x, y, z } = map.unpack(i);
+  const magma = (dx: number, dy: number, dz: number): boolean => {
+    if (!map.inBounds(x + dx, y + dy, z + dz)) return false;
+    const t = map.index(x + dx, y + dy, z + dz);
+    return map.fluidLevelAt(t) > 1 && (map.fluidAt(t) & FLUID_TYPE_BIT) !== 0 && (map.flagsAt(t) & TileFlag.Discovered) !== 0;
+  };
+  const sides = (dz: number): boolean => magma(1, 0, dz) || magma(-1, 0, dz) || magma(0, 1, dz) || magma(0, -1, dz);
+  return sides(0) || (kind !== 'chop' && magma(0, 0, 1)) || (kind === 'channel' && sides(-1));
+}
+
+/** How many of a batch's tiles let magma out when they are dug or felled. */
+export function letsMagmaOut(map: MapReader, commands: readonly Command[]): number {
+  return commands.reduce((n, c) => (c.type !== 'Designate' ? n
+    : n + (c['tiles'] as readonly TileIndex[]).filter((t) => besideMagma(map, t, String(c['kind']))).length), 0);
+}
+
 const UP = 1;
 const DOWN = 2;
 

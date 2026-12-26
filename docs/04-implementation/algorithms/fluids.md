@@ -27,7 +27,7 @@ step(type):
   for K in sinks: if level(K) > 0: setLevel(K, 0)
   wake(filled, type); filled = []          // tiles a move filled to 7 this step
 
-on TilesChanged{tiles} or BuildingStateChanged (footprint as tiles): for T in tiles: touch(T); wake(tiles, WATER); wake(tiles, MAGMA)
+on TilesChanged{opened} (its opened tiles and the ice just dug) or BuildingStateChanged of a floodgate, bridge or hatch (footprint as tiles): for T in tiles: activate T, its 4 cardinal neighbours and above(T) where they hold unfrozen fluid; wake(tiles, WATER); wake(tiles, MAGMA)
 
 wake(starts, type): searches = []          // union-find over the searches of one call
            for T in starts: if seen(T) in this call or not passable(T, type): continue

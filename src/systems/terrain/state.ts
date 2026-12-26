@@ -38,6 +38,8 @@ export interface Engraving {
 /** Deferred terrain notifications and relighting, flushed at the normal tick boundary. */
 export interface PendingTerrain {
   changed: TileIndex[];
+  /** Those of `changed` that let a fluid move (04). Absent in older saves with a batch: all but the solid tiles and the marked ones. */
+  opened?: TileIndex[];
   discovered: TileIndex[];
   litDirty: number[];
 }

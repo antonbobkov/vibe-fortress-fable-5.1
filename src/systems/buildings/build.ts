@@ -1133,6 +1133,8 @@ export class BuildingStore {
       this.covered.delete(t);
       this.map.setBuildingAt(t, under !== undefined && under !== id && this.get(under)?.state === 'built' ? under : 0);
     }
+    // 04: a floodgate, a raised bridge or a locked hatch taken down lets what it kept back go on.
+    if (b.state === 'built' && row.tags.some((t) => t === 'blocks_fluid' || t === 'hatch')) this.host.services.terrain.openedWay?.(b.footprint);
     this.unmarkFelling(b);
     const value = b.state === 'built' ? this.valueOf(b) : 0;
     // A linked furniture item returns to the ground (14 § Placement); a building's own container
