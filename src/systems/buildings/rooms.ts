@@ -609,12 +609,14 @@ export class RoomStore {
   /**
    * Daily auto-assignment: "every unowned bedroom is given to a dwarf without one, titled dwarves
    * first (Thane, then Warden, Broker, Chief Medic), then by lowest mood"; ties by id. Bedrooms go
-   * in zone id order; only a bedroom with a bed counts.
+   * by their beds, the fewest first (one dwarf has all of them), then in zone id order; only a bedroom with a bed counts.
    */
   autoAssign(): void {
     const e = this.host.entities;
     const free = this.roomZones().filter((z) => this.host.zones.typeIdOf(z) === 'bedroom' && this.room(z)?.ownerId === 0 && this.room(z)?.requirementsMet === true);
     if (free.length === 0) return;
+    const beds = new Map(free.map((z) => [z, this.bedsIn(z)] as const));
+    free.sort((a, b) => (beds.get(a) as number) - (beds.get(b) as number) || a - b);
     const owners = new Set<EntityId>(this.roomZones().map((z) => this.room(z)?.ownerId ?? 0));
     const rank = (id: EntityId): number => {
       const t = TITLE_ORDER.indexOf(e.get(id, C.Title)?.title ?? 'none');

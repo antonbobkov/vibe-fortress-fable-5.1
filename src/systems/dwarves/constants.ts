@@ -3,6 +3,8 @@
  * verbatim.
  */
 
+import { TICKS_PER_YEAR } from '@core/constants';
+
 export const ADULT_AGE_YEARS = 12;
 /** Per level-up. */
 export const ATTRIBUTE_DRIFT = 1;
@@ -226,6 +228,8 @@ export const WISH_DAY = 2;
 /** `10` § Inspiration: the first and the last day of a season its idea may come on; the day is drawn as the season turns. */
 export const INSPIRE_FIRST_DAY = 3;
 export const INSPIRE_LAST_DAY = 9;
+/** `10` § The Thane's whim: how long a row wished for is not wished for again while there is anything else, two years. */
+export const WISH_AGAIN_TICKS = 2 * TICKS_PER_YEAR;
 /** `10` § The Thane's whim: food for each dwarf in stock below which the Thane does not wish for fine meals (*unmeasured*). */
 export const WISH_MEAL_FOOD_EACH = 3;
 /** `10` § The Thane's whim: days before winter's end that a wish not yet met is told again. */

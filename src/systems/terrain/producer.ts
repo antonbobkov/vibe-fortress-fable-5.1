@@ -449,6 +449,8 @@ export class TerrainProducer implements JobProducer {
       for (const c of result.changes) core.checkOpened(c.tile, from, dug);
       for (const c of result.changes) core.checkBreach(c.tile);
       for (const c of result.changes) core.discoverAround(c.tile, worker);
+      const wet = mines ? result.changes.find((c) => core.letsDeepWaterIn(c.tile)) : undefined;
+      if (wet !== undefined) ctx.emit({ type: 'WaterStruck', dwarfId: worker, tile: wet.tile });
     }
     extra?.reveal?.();
 

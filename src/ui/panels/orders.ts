@@ -127,6 +127,16 @@ function meansRecipe(ctx: PanelContext, recipe: RecipeRow, needle: string): bool
   return ids.some((id) => { const c = table.byId(id)?.category ?? ''; return c === means.under || c.startsWith(`${means.under}/`); });
 }
 
+/** Whether the filter is the name of the one material this recipe makes its thing of: "deepfire" for "Distil spirits" (T-1740). */
+function makesNamed(ctx: PanelContext, recipe: RecipeRow, needle: string): boolean {
+  if (needle.trim().length < ORE_HINT_LETTERS) return false;
+  const table = ctx.registry.table<{ id: string; name: string }>('materials');
+  return recipe.outputs.some((o) => {
+    const fixed = (o.material as { readonly fixed?: string } | undefined)?.fixed;
+    return fixed !== undefined && recipeFound(table.byId(fixed)?.name ?? '', needle);
+  });
+}
+
 /** The "Add order" picker's state (`ui-screens/panels.md` § Add order). */
 export class OrderPicker {
   open = false;
@@ -433,7 +443,7 @@ export class OrdersPanel {
 
   private pickerRowsNow(ctx: PanelContext): PickerRow[] {
     const needle = this.picker.filter;
-    const match = (r: RecipeRow): boolean => recipeFound(r.name, needle) || meansRecipe(ctx, r, needle);
+    const match = (r: RecipeRow): boolean => recipeFound(r.name, needle) || meansRecipe(ctx, r, needle) || makesNamed(ctx, r, needle);
     // Within a filter's matches: what a built workshop can make now, then what lacks an input, then what has no workshop.
     const ranked = (rows: RecipeRow[]): RecipeRow[] => (needle === '' ? rows
       : rows.map((r, k) => ({ r, k, rank: this.rank(ctx, r) })).sort((a, b) => a.rank - b.rank || a.k - b.k).map((x) => x.r));

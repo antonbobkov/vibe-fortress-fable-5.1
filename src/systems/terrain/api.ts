@@ -9,7 +9,7 @@
  */
 
 import { C, ItemFlag } from '@core/components';
-import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN } from '@core/constants';
+import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, FLUID_DEEP_LEVEL } from '@core/constants';
 import { Designation, FluidType, Map3D, TileFlag, TileKind, isSolidBottomed } from '@core/map3d';
 import type { EntityStore } from '@core/entities';
 import type { GameEvent } from '@core/events';
@@ -513,6 +513,19 @@ export class TerrainCore implements TerrainApi {
       const t = map.offset(i, dx, dy, 0);
       if (t >= 0 && isRock(map.kindAt(t)) && classes.includes(this.host.facts.classOf(map.materialAt(t)))) this.discoverOne(t, byId);
     }
+  }
+
+  /**
+   * `03` § Digging as a job, Water let in: a tile under a roof, dug and still dry, that has deep running water over it or
+   * at one of its four sides. Ice holds.
+   */
+  letsDeepWaterIn(i: TileIndex): boolean {
+    const map = this.map;
+    if (isRock(map.kindAt(i)) || map.fluidLevelAt(i) > 0 || map.hasFlag(i, TileFlag.Outdoor)) return false;
+    return ([[0, 0, 1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]] as const).some(([dx, dy, dz]) => {
+      const t = map.offset(i, dx, dy, dz);
+      return t >= 0 && map.fluidLevelAt(t) >= FLUID_DEEP_LEVEL && map.fluidTypeAt(t) === FluidType.Water && !map.fluidFrozenAt(t);
+    });
   }
 
   /** True when a tile and all its neighbours are already discovered. */

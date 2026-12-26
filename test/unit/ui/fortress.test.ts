@@ -280,6 +280,7 @@ describe('T-M1-14 announcements', () => {
       DeepsilverMined: 'danger',
       ConstructionCollapsed: 'alert',
       FossilFound: 'note',
+      WaterStruck: 'alert',
       // T-829: 03 § Registrations, blasting.
       ChargePacked: 'note',
       FuseLit: 'alert',

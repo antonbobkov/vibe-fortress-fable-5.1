@@ -143,6 +143,17 @@ describe('T-471 setting a stone', () => {
     expect(items(w).wealth() - wealth).toBe(126 - 36 - 90);
   });
 
+  it('the stone goes into the best free weapon, not into the nearest (T-1740)', () => {
+    const { w, forge: ws } = forge('t1740-best', 'ember');
+    w.spawnItem('axe', 'iron', w.index(13, 15, Z), 1, 0);
+    const steel = w.spawnItem('axe', 'steel', w.index(24, 20, Z), 1, 2);
+    w.spawnItem('axe', 'steel', w.index(14, 15, Z), 1, 0);
+    w.step(1);
+    expect(order(w, ws, 'set_weapon_ember').ok).toBe(true);
+    w.until((world) => world.events('StoneSet').length > 0, 4000);
+    expect(w.events('StoneSet')[0]).toMatchObject({ itemId: steel });
+  });
+
   it('a second setting is refused: an enchanted axe is never the input of another', () => {
     const { w, forge: ws } = forge('t471-twice', 'keen');
     const axe = w.spawnItem('axe', 'iron', w.index(18, 15, Z));

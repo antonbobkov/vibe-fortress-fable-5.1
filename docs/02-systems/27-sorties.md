@@ -276,7 +276,7 @@ A fight with a people is told of once, when the hall is (`PlaceSacked`), whateve
 - **The goblins of a hold** do as those of a camp do. The first hold a hall takes is talked of like a treasure vault: renown rises by `RENOWN_HOLD_TAKEN`, for good, once ([18](18-threats-monsters-and-raids.md) § Renown).
 - **The Hillfolk** mind it a little: their bandits are Hillfolk gone bad, and each one killed abroad costs as much standing as one killed at home ([20](20-trade-and-caravans.md) § Reputation).
 
-- **The Hillfolk, for their graves.** Each mound opened costs `BARROW_REP`, as one on the hall's own land does ([20](20-trade-and-caravans.md) § Reputation).
+- **The Hillfolk, for their graves.** Each mound opened costs `BARROW_REP`, as one on the hall's own land does ([20](20-trade-and-caravans.md) § Reputation). The send screen says so with the figures: what each costs, how the hall stands with them now, and that at `CARAVAN_BAN_REP` their caravans stop.
 - **The dead of the mounds** want back what lay with them ([18](18-threats-monsters-and-raids.md) § What a grave wants back). `GraveRobbed` names the things brought home from each mound whose own dead was not laid to rest there.
 - **A great beast** slain in its lair comes to the hall no more, as if it had been slain at the gate. One that woke to a theft and stands comes for what is gone ([18](18-threats-monsters-and-raids.md) § Great beasts, A lair robbed). A theft it slept through has no answer. While our raid is on its way to a lair or home from it, 18 does not send that beast.
 - **A people who trade with us**, robbed: § The settlement, *The price*.

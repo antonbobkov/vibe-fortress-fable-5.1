@@ -210,6 +210,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     ctx.register.announcement('DeepsilverMined', { severity: 'danger', stringKey: 'announce.deepsilver_mined', once: true });
     ctx.register.announcement('ConstructionCollapsed', { severity: 'alert', stringKey: 'announce.construction_collapsed' });
     // "`FossilFound`: note, string key `announce.first_fossil`".
+    // § Digging as a job, Water let in (T-1740).
+    ctx.register.announcement('WaterStruck', { severity: 'alert', stringKey: 'announce.water_struck' });
     ctx.register.announcement('FossilFound', { severity: 'note', stringKey: 'announce.first_fossil' });
     // `03` § Registrations, blasting: the charge packed, its fuse lit, a misfire, and the blast of a charge.
     ctx.register.announcement('ChargePacked', { severity: 'note', stringKey: 'announce.charge_packed' });
