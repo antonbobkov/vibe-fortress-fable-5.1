@@ -103,8 +103,8 @@ describe('who is up, and when', () => {
 
   it('the restless dead whom the sunrise laid down are there the next time, those struck down are not, and the log says how many', () => {
     const h = campHall({ kinds: ['old_hall'] });
-    const place = h.system().reader().place(h.camp('old_hall')) as { beast?: string };
-    place.beast = 'restless_dead';
+    const place = h.system().reader().place(h.camp('old_hall')) as { grain: number };
+    place.grain = 700;
     const count = (): number => h.reader().holders(h.camp('old_hall')).reduce((n, r) => n + r.n, 0);
     const before = count();
     expect(before).toBeGreaterThan(2);
