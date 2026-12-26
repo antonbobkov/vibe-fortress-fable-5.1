@@ -27,6 +27,5 @@ export function spawnGuard(world: World, registry: Registry, partyId: EntityId, 
   }
   entities.add(id, C.Equipment, kit);
   entities.get(partyId, C.Party)?.members.push(id);
-  world.emit({ type: 'HostileSpawned', id, partyId });
   return id;
 }

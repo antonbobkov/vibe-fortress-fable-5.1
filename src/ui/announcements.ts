@@ -893,7 +893,12 @@ export class AnnouncementLog {
     if (typeof e['dueTick'] === 'number') out['date'] = dayWords(e['dueTick']);
     if (typeof e['dwarfId'] === 'number') out['name'] = names([e['dwarfId']]);
     if (typeof e['days'] === 'number') out['days'] = e['days'];
-    if (typeof e['ransom'] === 'boolean') out['hope'] = this.strings.get(`announce.sortie.held.${e['ransom'] ? 'ransom' : 'none'}`, { name: String(out['name'] ?? '') });
+    if (place?.people !== undefined) out['folk'] = capitalize(this.registry.table<NamedRow>('civilizations').byId(place.people)?.name ?? '');
+    if (typeof e['kept'] === 'string') {
+      const his = this.strings.get(readers.entities.get(Number(e['dwarfId']), C.Creature)?.sex === 1 ? 'ui.tale.her' : 'ui.tale.his');
+      out['kept'] = this.strings.get('announce.sortie.kept', { his, arm: this.registry.table<NamedRow>('items').byId(e['kept'])?.name ?? e['kept'] });
+    } else out['kept'] = '';
+    if (typeof e['ransom'] === 'boolean') out['hope'] = this.strings.get(`announce.sortie.held.${typeof e['until'] === 'number' ? 'until' : e['ransom'] ? 'ransom' : 'none'}`, { ...(typeof e['until'] === 'number' ? { date: dayWords(e['until']) } : {}), name: String(out['name'] ?? '') });
     if (typeof e['good'] === 'string') out['goods'] = placeGoodText(this.strings, this.registry, { what: 'item', good: e['good'], material: String(e['material']), count: Number(e['count']) }, true);
     if (typeof e['skill'] === 'string') out['learned'] = this.strings.get(`announce.sortie.learned.${e['skill']}`, { name: String(out['name'] ?? '').split(' ')[0] ?? '' });
     else out['learned'] = '';
@@ -1265,6 +1270,7 @@ export class AnnouncementLog {
     if (event.type === 'PlaceLearned' && fields['known'] === 'scouted' && params['holders'] === '') key = 'announce.place_learned.scouted_empty';
     if (event.type === 'PlaceLearned' && fields['known'] === 'known' && typeof fields['said'] === 'string') key = 'announce.place_learned.known_for';
     if (event.type === 'PlaceLearned' && (fields['from'] === 'tracks' || fields['from'] === 'ruin')) key = `announce.place_learned.${fields['from']}`;
+    if (event.type === 'CaptiveReturned' && params['folk'] !== undefined && (fields['how'] === 'freed' || fields['how'] === 'walked')) key = 'announce.sortie.captive_back.fetched';
     if (event.type === 'ImmigrantsArrived') key = this.immigrantsLine(fields, readers, params) ?? key;
     // A breach that names no cavern or place keeps the plain line.
     if ((event.type === 'CavernBreached' || event.type === 'CavernOpened') && (typeof fields['cavern'] !== 'number' || params['x'] === undefined)) key = 'announce.cavern_breached_unplaced';

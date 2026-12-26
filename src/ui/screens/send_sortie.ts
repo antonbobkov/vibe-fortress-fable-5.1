@@ -19,17 +19,18 @@ import { normalizeKey, type KeyPress } from '@platform/input';
 import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
 import type { ItemsReader } from '@systems/items';
+import { CARAVAN_BAN_REP } from '@systems/trade/constants';
 import { cagesFor, SORTIE_MAX_FIRST, type SortieCheck, type SortieChoice, type SortieOrder, type SortiesReader, type StaysWhy, type TurnBack } from '@systems/sorties';
 import { markPortrait } from '../graphical/portraits';
 import type { KeyContext } from '../keymap';
-import { capitalize, listText, speciesPlural } from '../messages';
+import { capitalize, listText, reputationFigure, speciesPlural } from '../messages';
 import { professionOf } from '../panels/units';
 import { gearName, heldWeapon } from '../panels/gear';
 import { graphics, rowMark } from '../panels/gfx';
 import { placeGoods, placeGoodText, placeHeldBy, placeSprite, placeStanding } from '../place-lines';
 import { clickHit, type CellPointer, type Screen } from '../screen';
 import { goodId, HAND_ROLES, SortieDraft, wearsMetal } from '../sorties/draft';
-import { answerLines, bestGo, raidsMeanwhile, refusalText, unseenText, spreadText, takingsText, tradeText, trialsText, turnBackAt, turnsEarly, worstText } from '../sorties/send-words';
+import { answerLines, bestGo, peopleWords, raidsMeanwhile, refusalText, unseenText, spreadText, takingsText, tradeText, trialsText, turnBackAt, turnsEarly, worstText } from '../sorties/send-words';
 import { hallWants, type Want } from '../sorties/wants';
 import { sortieDate, sortieTitle } from '../sorties/words';
 import type { Strings } from '../strings';
@@ -131,6 +132,12 @@ export class SendSortieScreen implements Screen {
         this.send();
       });
     };
+    // Whom we rob is asked before how it may go.
+    const robs = check.confirmations.find((c) => c.kind === 'robs' && !c.given);
+    if (robs?.kind === 'robs') {
+      ask(robs.id, robs.standing.after <= CARAVAN_BAN_REP ? 'c_sortie_robs_deep' : 'c_sortie_robs', { people: capitalize(peopleWords(this.host.registry, robs.civ)), now: reputationFigure(robs.standing.now), after: reputationFigure(robs.standing.after) });
+      return;
+    }
     const odds = this.reckoning(order, check);
     // Asked once for this very order: another party has other odds.
     const same = `odds:${JSON.stringify({ ...order, confirmed: [] })}`;
@@ -138,7 +145,7 @@ export class SendSortieScreen implements Screen {
       ask(same, 'c_sortie_odds', { n: odds.lost, of: odds.run });
       return;
     }
-    if (owed !== undefined) {
+    if (owed?.kind === 'artifact') {
       const item = readers.entities.get(owed.itemId, C.Item);
       const dwarf = readers.entities.get(owed.dwarfId, C.Creature)?.name ?? strings.get('announce.unknown_dwarf');
       ask(owed.id, 'c_sortie_artifact', { dwarf, artifact: item?.name ?? gearName(readers, this.host.registry, strings, owed.itemId), value: Math.round(readers.of<ItemsReader>('13').value(owed.itemId)).toLocaleString('en-US') });

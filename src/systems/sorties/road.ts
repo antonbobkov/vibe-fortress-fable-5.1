@@ -6,10 +6,10 @@
 
 import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
-import { POCKET_TICKS_PER_HALL_TICK, type CrossingRow, type PocketResult, type PocketTaking } from '@core/pocket';
+import { POCKET_TICKS_PER_HALL_TICK, type CrossingRow, type PocketInput, type PocketResult, type PocketTaking } from '@core/pocket';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
-import type { Edge, EntityId, Tick, TileIndex } from '@core/types';
+import type { Civ, Edge, EntityId, Tick, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import { talkedTogether } from '@systems/dwarves/ties';
@@ -43,6 +43,8 @@ import { placeKind } from './tables';
 export interface RoadHost {
   place(key: string): HeardPlace;
   holders(place: HeardPlace, tick: Tick): readonly Holders[];
+  /** The trading people whose settlement it is; undefined for any other place. */
+  people(place: HeardPlace): Civ | undefined;
   /** The way the place lies, on the world's map. */
   way(place: HeardPlace): Way;
   readonly seaEdges: readonly Edge[];
@@ -392,15 +394,16 @@ export class Road {
     s.told = {
       outcome, tick: ctx.tick, home, dead: fallen, beasts, ...(taken.length === 0 ? {} : { taken }), ...(freed.length === 0 ? {} : { freed }), ...(takings.length === 0 ? {} : { takings }),
     };
+    const went = s.input;
     this.host.tell(s, ctx);
     s.state = 'returning';
     s.since = ctx.tick;
     this.callTo(s, depot, [...walking, ...beasts], ctx);
     ctx.emit({ type: 'SortieReturned', sortieId: s.id, place: s.order.place, outcome, home, dead: fallen, taken, beasts, sent: peopleOf(s).length, takings, sought: soughtOf(s, takings), left });
-    this.host.captivity.take(s, result?.taken ?? [], ctx);
+    this.host.captivity.take(s, result?.taken ?? [], went, ctx);
     this.host.captivity.freed(result?.freed ?? [], ctx);
     this.host.captivity.strangers(s.order.place, result?.freed ?? [], gate, ctx);
-    this.sacked(s, result, takings, ctx);
+    this.sacked(s, result, went, takings, ctx);
     // All of ours that lay there comes home from a place that is taken; from one that they only stole out of, what they had room for.
     if (outcome === 'won' || outcome === 'empty') this.host.book.settle(s.order.place, { things: 'all', won: outcome === 'won', at: depot }, ctx);
     else if (walking.length > 0 && (outcome === 'slipped_out' || takings.length > 0)) {
@@ -439,30 +442,35 @@ export class Road {
     this.settleThings(s, [], gate, ctx);
     this.leaveThere([...fallen, ...s.beasts.filter((id) => id !== s.stray)], gate, ctx);
     const taken = takenOf(s.result);
-    const { result } = s;
+    const { result, input: went } = s;
     s.told = { outcome: 'lost', tick: ctx.tick, home: [], dead: fallen, beasts: s.stray === undefined ? [] : [s.stray], ...(taken.length === 0 ? {} : { taken }) };
     this.host.tell(s, ctx);
     s.state = 'lost';
     ctx.emit({ type: 'SortieLost', sortieId: s.id, place: s.order.place, dead: fallen, taken });
-    this.host.captivity.take(s, result?.taken ?? [], ctx);
+    this.host.captivity.take(s, result?.taken ?? [], went, ctx);
     this.writeLeft(s, ctx);
-    this.sacked(s, result, [], ctx);
+    this.sacked(s, result, went, [], ctx);
   }
 
   /** § What each people does back: told of once, when the hall is; and the place is as the fight left it. */
-  private sacked(s: Sortie, result: PocketResult | undefined, takings: readonly PocketTaking[], ctx: TickContext): void {
-    if (result === undefined || result.holders.came === 0) return;
+  private sacked(s: Sortie, result: PocketResult | undefined, went: PocketInput | undefined, takings: readonly PocketTaking[], ctx: TickContext): void {
+    if (result === undefined) return;
     const place = this.host.place(s.order.place);
     const row = placeKind(ctx.registry, place.kind);
-    if (result.holders.standing === 0) {
+    // § The settlement: its people mind what is gone, whether anybody was at home; and mind nothing of a visit they never learn of.
+    const robbed = this.host.people(place);
+    const minds = robbed !== undefined && (result.seen || takings.length > 0 || result.slain.length > 0);
+    if (result.holders.came === 0) {
+      if (!minds) return;
+    } else if (result.holders.standing === 0) {
       delete place.wary;
       this.host.captivity.opened(s.order.place, ctx);
     } else if (result.seen && row.strength.wary === true) place.wary = true;
     const beast = place.kind === LAIR ? place.beast : undefined;
-    if (row.offends.length === 0 && beast === undefined) return;
-    const opened = row.ground === 'mounds' ? (result.marks?.dug?.length ?? 0) - (s.input?.ground.marks?.dug?.length ?? 0) : 0;
+    if ((row.offends.length === 0 && beast === undefined) || (robbed !== undefined && !minds)) return;
+    const opened = row.ground === 'mounds' ? (result.marks?.dug?.length ?? 0) - (went?.ground.marks?.dug?.length ?? 0) : 0;
     ctx.emit({
-      type: 'PlaceSacked', place: s.order.place, kind: place.kind, ...(beast === undefined ? { civ: row.offends[0] } : { beast }), outcome: result.outcome, seen: result.seen, standing: result.holders.standing,
+      type: 'PlaceSacked', place: s.order.place, kind: place.kind, ...(beast === undefined ? { civ: robbed ?? row.offends[0] } : { beast }), outcome: result.outcome, seen: result.seen, standing: result.holders.standing,
       slain: result.slain.map((r) => ({ ...r })), ...(opened === 0 ? {} : { mounds: opened }), loot: Math.round(takings.reduce((sum, t) => sum + goodWorth(t, ctx.registry) * t.count, 0)),
     });
   }

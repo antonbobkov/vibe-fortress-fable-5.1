@@ -5,7 +5,7 @@
 
 import type { RejectReason } from '@core/command-types';
 import type { PocketInput, PocketOutcome, PocketTaking } from '@core/pocket';
-import type { EntityId, Tick } from '@core/types';
+import type { Civ, EntityId, Tick } from '@core/types';
 import type { TaleLine } from './tale';
 
 /** How a party goes in; `scout`: one or two go to look and nobody goes in. */
@@ -55,14 +55,15 @@ export interface SortieRefusal {
   readonly kind?: string;
 }
 
-/** A second yes the order owes. `artifact:<item id>`: the artifact goes with who bears it, and stays where he falls. */
-export interface SortieConfirmation {
-  readonly id: string;
-  readonly kind: 'artifact';
-  readonly itemId: EntityId;
-  readonly dwarfId: EntityId;
-  readonly given: boolean;
-}
+/**
+ * A second yes the order owes. `artifact:<item id>`: the artifact goes with who bears it, and stays where he falls.
+ * `robs:<people>`: the place is a settlement of a people that trades with the hall; `standing`, what they think of it now, and
+ * what they will.
+ */
+export type SortieConfirmation = { readonly id: string; readonly given: boolean } & (
+  | { readonly kind: 'artifact'; readonly itemId: EntityId; readonly dwarfId: EntityId }
+  | { readonly kind: 'robs'; readonly civ: Civ; readonly standing: { readonly now: number; readonly after: number } }
+);
 
 /** Meals or drinks for the road: what the order takes, what lies in the hall, and what of it the hall can spare. */
 export interface SupplyCount {

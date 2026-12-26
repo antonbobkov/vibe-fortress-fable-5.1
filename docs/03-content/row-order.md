@@ -1016,3 +1016,10 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | friend_in_a_cage |
 | thoughts | friend_out_of_the_cage |
 | thoughts | home_from_the_cage |
+| confirmations | c_sortie_robs |
+| confirmations | c_sortie_robs_deep |
+| thoughts | robbed_neighbours |
+| thoughts | robbed_them_well |
+| thoughts | friend_with_the_neighbours |
+| thoughts | friend_sent_home |
+| thoughts | home_from_the_neighbours |

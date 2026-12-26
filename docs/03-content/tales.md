@@ -100,6 +100,15 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `rose.mound` | The first of the mounds' dead rises, when its mound is opened. |
 | `laid` | The sun lays the dead down again. |
 | `ran` | Found out at a mound or a lair, they run with what they hold. |
+| `in.yard.many`, `in.yard.one` | They come to a settlement by day, by how many guard it. |
+| `in.yard_steal.many`, `in.yard_steal.one` | They come to one by night, to steal. |
+| `folk.hillfolk` | The alarm at a Hillfolk steading: what those do who do not fight. |
+| `folk.wildwood` | The same at a Wildwood grove. |
+| `folk.quiet` | A sneak that no settlement heard. |
+| `led` | Animals of a settlement come along. |
+| `shame` | They have goods of a settlement, and go home. |
+| `kept.one` | A trading people keeps one of the party, and has no cage. |
+| `kept.many` | the same, of more |
 
 ## Wordings
 
@@ -362,6 +371,31 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `ran` | They ran for it, with what they had in their arms. |
 | `ran` | Then they ran. Nobody dropped anything. |
 | `ran` | They did not stay to argue. They ran. |
+| `in.yard.many` | They came to the gate {hour}. {N} {foes} stood in the yard. |
+| `in.yard.many` | They came in by the gate {hour}. {N} {foes} had been expecting a wagon. |
+| `in.yard.many` | {Hour} they were at the gate. {N} {foes} asked what we were selling. |
+| `in.yard.one` | They came to the gate {hour}. {A_foe} stood in the yard, and no others. |
+| `in.yard_steal.many` | They went in by the wicket {hour}. {N} {foes} lay asleep. Nobody there locks it. |
+| `in.yard_steal.many` | {Hour} they came over the grass on their toes. {N} {foes} slept. |
+| `in.yard_steal.many` | {N} {foes} slept. {Hour} the wicket was opened from outside. |
+| `in.yard_steal.one` | They went in by the wicket {hour}. {A_foe} lay asleep. |
+| `folk.hillfolk` | The rest of the Hillfolk had barred the longhouse, and watched through the shutters. |
+| `folk.hillfolk` | Behind the longhouse door somebody was counting the children. They were all there. |
+| `folk.hillfolk` | The longhouse was barred. Through the door a voice said that we ought to be ashamed. |
+| `folk.wildwood` | The rest of the Wildwood shut their doors and sang until it was over. The song was about us. |
+| `folk.wildwood` | The folk of the trees shut themselves in, and looked down through the leaves. Nobody threw anything. |
+| `folk.quiet` | Those in the longhouse slept on, and thought well of everybody. |
+| `folk.quiet` | They wiped their boots at the door. Nobody woke. |
+| `led` | {Beasts} came along without any fuss. Nobody had told them. |
+| `led` | {Beasts} walked out at the gate behind them, as if it were market day. |
+| `led` | {Beasts} followed, and looked back only once. |
+| `shame` | They shut the gate behind them. It seemed the least they could do. |
+| `shame` | Nobody sang on the road home. |
+| `shame` | On the road home nobody could say who had first thought of it. |
+| `kept.one` | The {foes} have {list}. They have given {him} soup, and they are very disappointed. |
+| `kept.one` | {list} is in their barn, with a blanket and a good deal to think about. |
+| `kept.many` | The {foes} have {list}. They have given them soup, and they are very disappointed. |
+| `kept.many` | {list} are in their barn, with blankets and a good deal to think about. |
 
 ## Words
 
@@ -399,4 +433,6 @@ What fills the braces.
 | `called` | {noun} called {name} |
 | `foe.restless_dead` | dead one |
 | `foes.restless_dead` | dead |
+| `guard` | guard |
+| `guards` | guards |
 | `trap` | trap |

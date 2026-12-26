@@ -40,6 +40,7 @@ import { checkOrder, choices, orderOf, tripDays, type SortieHall } from './rules
 import { KNOWINGS, type HeardPlace, type Knowing, type PlaceSource, type Sortie, type SortiesStateV1 } from './state';
 import { placeKind } from './tables';
 import { oldStory, type OldStory } from './old-story';
+import { peopleOf, SETTLEMENT } from './steading';
 import { writeEmptyTale, writeTale, type TaleFacts } from './tale';
 
 export * from './constants';
@@ -49,6 +50,7 @@ export type { LostThing } from './grudge-things';
 export { lostKey, type GrudgeEnd, type GrudgeLine, type GrudgeNews, type GrudgeView, type LostDwarf } from './grudge';
 export { goodAnswers } from './lacks';
 export { cagesFor } from './loot';
+export { SETTLEMENT } from './steading';
 export { drawHolds, goodWorth, type HeldGood, type SortOfGood } from './holds';
 export { builtKinds, drawnPlaces, placeKey, placesInReach, settledBy, type Place, type PlaceInReach } from './places';
 export * from './order';
@@ -128,6 +130,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       captivity: this.captivity,
       place: (key) => this.heard.get(key) as HeardPlace,
       holders: (place, tick) => this.holdersOf(place, tick),
+      people: (place) => peopleOf(place, this.map),
       way: (place) => wayTo(this.map?.size ?? 1, this.hall, place.region),
       seaEdges: this.seaEdges,
       get port() { return own().port; },
@@ -251,6 +254,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       peril: this.peril,
       place: (key) => this.heard.get(key),
       mountainous: (region) => ['mountain', 'alpine'].includes(regions?.[region]?.biome ?? ''),
+      people: (place) => peopleOf(place, this.map),
+      standing: (civ) => ctx.world.fortress.reputation[civ] ?? 0,
       out: () => this.live()?.order.place,
     };
   }
@@ -354,7 +359,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     if ((ctx.world.fortress.reputation[civ] ?? 0) < PLACE_TALK_MIN_STANDING) return;
     const other = (place: Pick<HeardPlace, 'kind' | 'region'>): boolean => {
       const region = this.map?.regions[place.region];
-      return place.kind !== 'settlement' || region === undefined || settledBy(region) !== civ;
+      return place.kind !== SETTLEMENT || region === undefined || settledBy(region) !== civ;
     };
     const fresh = this.inReach().filter((p) => !this.heard.has(placeKey(p)) && other(p));
     const rumours = this.nearest().filter((p) => p.known === 'rumoured' && other(p));
@@ -484,6 +489,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const holders = told ? this.holdersOf(place, fresh ? (place.scouted as Tick) : tick) : [];
     const holder = holderWords(holders);
     const story = this.storyOf(place);
+    const people = told ? peopleOf(place, this.map) : undefined;
     const ours = this.book.lostAt(placeKey(place)).map(({ thing: { item: _item, corpse: _corpse, ...thing } }) => thing);
     const worth = (g: HeldGood): number => (place.said !== undefined && goodAnswers(place.said, g, registry) ? Infinity : goodWorth(g, registry) * g.count);
     // With nobody there, there are no beasts to cut up.
@@ -493,7 +499,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       kind: place.kind,
       known: place.known,
       glyph: kind.glyph,
-      fg: kind.fg,
+      fg: people === undefined ? kind.fg : `trader_${people}`,
       region: place.region,
       days: place.travel * SORTIE_DAYS_PER_COST,
       way: wayTo(this.map?.size ?? 1, this.hall, place.region),
@@ -502,6 +508,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       ...(place.civ === undefined ? {} : { civ: place.civ }),
       ...(place.said === undefined ? {} : { said: place.said }),
       ...(told ? { name: place.name, goods: place.known === 'scouted' ? goods : goods.slice(0, PLACE_KNOWN_GOODS) } : {}),
+      ...(people === undefined ? {} : { people }),
       ...(holder === undefined ? {} : { holder }),
       ...(told && story !== undefined ? { story: [story.lived, ...(story.fell === undefined ? [] : [story.fell])] } : {}),
       ...(fresh ? { holders } : {}),
