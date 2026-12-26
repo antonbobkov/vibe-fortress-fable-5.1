@@ -35,6 +35,7 @@ export const ID_FIELDS: readonly IdField[] = Object.freeze([
   { component: 'Item', path: 'material', table: 'materials', orString: false },
   { component: 'Item', path: 'stone', table: 'materials', orString: false },
   { component: 'Item', path: 'enchant.id', table: 'enchants', orString: false },
+  { component: 'Item', path: 'dish', table: 'items', orString: false },
   { component: 'Item', path: 'seasoned[]', table: 'materials', orString: false },
   { component: 'Item', path: 'stuffing', table: 'materials', orString: false },
   { component: 'Item', path: 'art.traits[]', table: 'itemTraits', orString: false },
