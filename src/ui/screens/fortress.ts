@@ -68,7 +68,7 @@ import { CHARGE_POWDER, powderWayText, TRAP_POWDER } from '../powder-warning';
 import { blockedTiles, mayPart, roomShutBy, sealedBy } from '../seal-check';
 import { ShutOutWatch } from '../shut-out';
 import { openHallNews } from '../open-hall';
-import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
+import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, looseItemsAt, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
 import { identityLine, isDwarf } from '../panels/look-dwarf';
 import { lingererTile } from '../panels/look-lingerer';
 import { creatureGone, deathKiller, drawGoneView, itemGone, type GoneState, type LookEnd, type LookFoot } from '../panels/look-gone';
@@ -2882,7 +2882,9 @@ export class FortressScreen implements Screen {
       this.selecting = at;
       return;
     }
-    if (rung.kind === 'building') {
+    // A second click on a door, a lever: the tile list, with what lies on it.
+    const again = rung.kind === 'building' && this.ui.panel === 'building' && this.ui.sidebar && this.building.id === rung.id;
+    if (rung.kind === 'building' && !(again && looseItemsAt(this.host.readers, tile).length > 0)) {
       // 14 § Player-facing behavior: "Clicking a building opens its panel"; a drag from it still selects.
       this.openBuilding(rung.id);
       if (this.ui.panel === 'building') {
@@ -4493,6 +4495,7 @@ export class FortressScreen implements Screen {
         if (!press.shift && (up || down)) { this.depot.move(up ? -1 : 1, ctx); return true; }
         if (letter === 'm') { this.moveGoods(); return true; }
         if (letter === 'r') { this.depot.remove(ctx); return true; }
+        if (/^[1-9]$/.test(k)) { this.depot.send(ctx, Number(k) - 1); return true; }
         if (letter === 't') { this.openTrade(); return true; }
         return false;
       case 'units': {

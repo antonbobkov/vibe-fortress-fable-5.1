@@ -196,15 +196,29 @@ export type { LookTarget } from './look-links';
 /** Where a click on a tile stops (24 § Inspection, the click ladder): one thing, the tile list, or the bare tile. */
 export type LookRung = LookTarget | { readonly kind: 'list' } | { readonly kind: 'tile' };
 
+/** The buildings one comes to work, not to look at: a click finds them under the goods that lie on them. */
+const WORKED: readonly string[] = ['door', 'hatch', 'lever', 'pressure_plate'];
+
+/** The built door, hatch, lever or plate of a tile the fortress has seen, else 0. */
+function workedAt(readers: ReaderSet, i: TileIndex): EntityId {
+  if (!has(readers, '14') || !discovered(readers, i)) return 0;
+  const b = readers.of<BuildingsReader>('14');
+  const id = b.at(i);
+  const view = id === 0 ? undefined : b.get(id);
+  return view?.state === 'built' && WORKED.includes(view.typeId) ? id : 0;
+}
+
 /**
  * The click ladder of 24 § Inspection: the creature the map shows there (several: the tile list),
- * else the loose item (several: the tile list), else the building, else the zone, else the bare
- * tile. An undiscovered tile is bare: it gives nothing away.
+ * else a door, hatch, lever or plate, else the loose item (several: the tile list), else any other
+ * building, else the zone, else the bare tile. An undiscovered tile is bare: it gives nothing away.
  */
 export function clickRung(readers: ReaderSet, i: TileIndex): LookRung {
   const creatures = creaturesAt(readers, i);
   if (creatures.length > 1) return { kind: 'list' };
   if (creatures.length === 1) return { kind: 'creature', id: creatures[0] as EntityId };
+  const worked = workedAt(readers, i);
+  if (worked !== 0) return { kind: 'building', id: worked };
   const items = looseItemsAt(readers, i);
   if (items.length > 1) return { kind: 'list' };
   if (items.length === 1) return { kind: 'item', id: items[0] as EntityId };
@@ -720,7 +734,7 @@ function itemRow(readers: ReaderSet, registry: Registry, strings: Strings, id: E
  * The rows of a tile's list (24 § Inspection), in the click ladder's order: the creatures the map
  * shows (dwarves, animals, the rest) with their activity, the loose items with what each holds
  * indented under it, the building with the goods it holds on this tile under it (each stack opens),
- * the zone; the building and the zone before the items where these would leave them no number. An undiscovered tile has none.
+ * the zone; the building and the zone before the items where these would leave them no number, or the building is a door, hatch, lever or plate. An undiscovered tile has none.
  */
 export function tileListRows(readers: ReaderSet, registry: Registry, strings: Strings, i: TileIndex): TileListRow[] {
   if (!discovered(readers, i)) return [];
@@ -746,8 +760,8 @@ export function tileListRows(readers: ReaderSet, registry: Registry, strings: St
     for (const held of it?.inContainer(id) ?? []) if (it?.get(held) !== undefined) rows.push(itemRow(readers, registry, strings, held, true));
   };
   const loose = looseItemsAt(readers, i);
-  // Under a heap of things the building, a door they lie in say, would stand last and without a number: it comes first.
-  const heaped = rows.length + loose.length >= LOOK_NUMBERED_ROWS;
+  // Under a heap of things the building would stand last and without a number: it comes first, as a door or a lever always does.
+  const heaped = rows.length + loose.length >= LOOK_NUMBERED_ROWS || (loose.length > 0 && workedAt(readers, i) !== 0);
   if (!heaped) for (const id of loose) withContents(id, false);
   if (has(readers, '14')) {
     const b = readers.of<BuildingsReaderLike>('14');

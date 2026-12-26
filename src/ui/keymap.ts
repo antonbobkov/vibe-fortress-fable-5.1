@@ -366,6 +366,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'goods / artifacts tab': 'tab',
   'on the Artifacts tab: center the map on the artifact': 'artifact_center',
   'return the selected goods to stock': 'depot_remove',
+  'send the goods of that row to the depot': 'depot_send',
   'open the trade session': 'trade',
   'tame / wild / bestiary tab': 'tab',
   "choose the row's pasture from a list": 'pasture',
@@ -559,6 +560,7 @@ export function argOf(id: string, key: string): string | number | undefined {
     case 'priority':
     case 'build_priority':
     case 'template':
+    case 'depot_send':
       return Number(key);
     case 'tab':
       return Number(key) - 1;

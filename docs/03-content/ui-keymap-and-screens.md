@@ -346,6 +346,7 @@ The building panel's keys (`ui-screens/panels.md` § Building). The panel opens 
 |---|---|
 | `[m]` | move goods to the depot |
 | `[r]` | return the selected goods to stock |
+| `1`–`9` | send the goods of that row to the depot |
 | `[t]` | open the trade session |
 
 ### Military panel

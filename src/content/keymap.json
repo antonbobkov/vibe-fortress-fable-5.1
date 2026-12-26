@@ -881,6 +881,16 @@
   },
   {
     "context": "depot_panel",
+    "key": "1",
+    "action": "send the goods of that row to the depot"
+  },
+  {
+    "context": "depot_panel",
+    "key": "9",
+    "action": "send the goods of that row to the depot"
+  },
+  {
+    "context": "depot_panel",
     "key": "[t]",
     "action": "open the trade session"
   },

@@ -3062,6 +3062,12 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.depot.none': 'No built trade depot.',
   'ui.depot.title': '{depot} · goods at depot',
   'ui.depot.remove': '[r] remove',
+  'ui.depot.offers': 'To send, a key a kind',
+  'ui.depot.offers.for': 'To send, at {civ} prices',
+  'ui.depot.offer': '[{key}] {n} {goods}',
+  'ui.depot.offer.help': 'Sends {n} {goods} to {depot}. Food and drink: only what the hall does not need for {days} days.',
+  'ui.depot.on_way': '{n|stack|stacks} on the way here.',
+  'ui.depot.sent': '{n} {goods} marked for {depot}.',
   'ui.depot.trade': '[t] trade',
   // Help's extra rows (`panels.md` § Help; D-253, D-U5): what the keymap table cannot say.
   'ui.help.start.1': '1. Dig in: [d], drag over a rock face. Dwarves dig from the side.',
