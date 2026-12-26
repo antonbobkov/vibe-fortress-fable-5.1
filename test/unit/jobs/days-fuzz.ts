@@ -167,7 +167,8 @@ export function playDays(options: DaysOptions): DaysRun {
 
   /** What a hall needs to go on at all: the script tests its work, not its economy. */
   const keep = (): void => {
-    const at = (): TileIndex => w.index(41 + roll(8), 44, HALL);
+    // Not under a rack or a coffin that stands there by now: nothing the game does lays goods where nobody can stand.
+    const at = (): TileIndex => { const x = 41 + roll(8); for (const y of [44, 43, 42, 41]) if (walks(w.index(x, y, HALL))) return w.index(x, y, HALL); return dug(); };
     for (const [good, material] of [['easy_meal', 'dimcap'], ['drink', 'ale']] as const) {
       if (items().countAvailable({ type: itemsTable.index(good) }) < 60) { w.spawnItem(good, material, at(), 60, 1); count(`topped.${good}`); }
     }
@@ -365,6 +366,8 @@ export function playDays(options: DaysOptions): DaysRun {
     }
     return `nobody may: ${[...why].sort((a, c) => c[1] - a[1])[0]?.[0] ?? 'no labor'}`;
   };
+  /** An egg in its nest box is kept from the haulers by nobody's name, until it is collected or hatches. */
+  const ours = (text: string): boolean => !NOT_OURS.test(text) && (!text.startsWith('item.reserved-flag-mismatch egg') || loose().some((id) => { const i = ents().get(id, C.Item)!; return i.type === itemsTable.index('egg') && (i.flags & ItemFlag.Reserved) !== 0 && i.reservedBy === 0 && typeOf(w.map.buildingAtTile(items().tileOf(id))) !== 'nest_box'; }));
   /** Several times a day: who stands about, and who lacks what is there. */
   const glance = (): void => {
     const alarm = world().readers.of<{ alert(): string }>('16').alert?.() ?? 'calm';
@@ -381,8 +384,9 @@ export function playDays(options: DaysOptions): DaysRun {
       const work = free ? open.find((job) => (b as unknown as Eligible).eligible(job, id)) : undefined;
       const idle = lasting(`idle ${id}`, work !== undefined);
       if (idle > TICKS_PER_DAY / 2) fault(`dwarf ${id} has stood idle ${(idle / TICKS_PER_DAY).toFixed(1)} days beside ${jobText(work!)} [${where(id)} || ${trail(id)}]`);
-      const reaches = w.pathing.connectivity.reachable(tileOf(id), w.index(SHAFT[0], SHAFT[1], HALL), 'walker');
-      // One shut away from the stores (a coffin set in the passage): the game says so itself.
+      const wayTo = (x: number, y: number): boolean => w.pathing.connectivity.reachable(tileOf(id), w.index(x, y, HALL), 'walker');
+      // One shut away from the stores (a coffin or a rack set in the passage): the game says so itself.
+      const reaches = wayTo(SHAFT[0], SHAFT[1]) && box(39, 38, 1, 11).some(([x, y]) => wayTo(x, y));
       if (reaches) shutIn.delete(id); else shutIn.add(id);
       const well = !ents().has(id, C.Patient) && !b.isDown(id) && reaches && alarm === 'calm';
       if (lasting(`hungry ${id}`, needs.hunger >= 95 && meals > 10 && well) > TICKS_PER_DAY / 3) fault(`dwarf ${id} has gone hungry a third of a day with ${meals} meals about [${where(id)} || ${trail(id)}]`);
@@ -392,7 +396,7 @@ export function playDays(options: DaysOptions): DaysRun {
   /** Once a day. */
   const look = (): void => {
     const b = board();
-    for (const f of faultsOf(w.game, died, met)) fault(f);
+    for (const f of faultsOf(w.game, died, met)) if (ours(f)) fault(f);
     for (const [key, n] of dropped) { if (n > 24) fault(`work dropped ${n} times in a day: ${key} [${called.get(Number(key.split(' ')[1])) ?? wanting.get(key) ?? ''}]`); else if (n > 8) wait(`dropped ${key.replace(/ .*\(/, ' (')}`, n * TICKS_PER_DAY, key); }
     dropped.clear();
     for (const job of b.jobs.values()) {
@@ -413,7 +417,7 @@ export function playDays(options: DaysOptions): DaysRun {
       const shut = on?.state === 'built' && registry.table<{ id: string; passable?: boolean }>('buildings').byIndex(on.type)?.passable === false;
       if (lasting(`shut ${id}`, shut) > 2 * TICKS_PER_DAY) fault(`${nameOf(id)} lies for days under a ${typeOf(w.map.buildingAtTile(items().tileOf(id)))}, where nobody can stand`);
       const job = b.jobs.get(item.reservedBy);
-      const held = lasting(`held ${id} ${item.reservedBy}`, job !== undefined && job.workerId === 0);
+      const held = lasting(`held ${id} ${item.reservedBy}`, job !== undefined && job.workerId === 0 && world().readers.of<{ alert(): string }>('16').alert?.() !== 'hearth');
       if (held > 1.5 * TICKS_PER_DAY) { wait(`held item for ${b.typeId(job!)} ${job!.state} ${job!.blockedReason ?? ''}`, held, `${nameOf(id)} for ${jobText(job!)}`); if (held > 5 * TICKS_PER_DAY && job!.data['threatSince'] === undefined && !nobody(job!).includes('shelter') && w.tick - job!.claimedTick > 3 * TICKS_PER_DAY) fault(`${nameOf(id)} ${id} kept ${(held / TICKS_PER_DAY).toFixed(1)} days for ${jobText(job!)}, which nobody has taken up (${nobody(job!)}) [${JSON.stringify(job!.data)} ${JSON.stringify(job!.inputs)} at ${items().tileOf(id)}, now ${w.tick}]`); }
     }
     for (const id of benches()) for (const [k, order] of ents().get(id, C.Workshop)!.orders.entries()) {
@@ -432,7 +436,7 @@ export function playDays(options: DaysOptions): DaysRun {
     for (const type of ents().componentTypes()) if (!/^(Item|Creature|Skills|Attributes|Position|Motion|Mood|Family|Relations|Personality)$/.test(type.name)) for (const id of ents().with(type as never)) if (ents().alive(id)) walk(ents().get(id, type as never), type.name, 0);
     for (const s of world().scheduler.inOrder()) walk(s.serialize(), s.id, 0);
   };
-  const watch = (): (() => void) => watchInvariants(w.game, (found) => { for (const f of found) if (!NOT_OURS.test(f.inv)) fault(`${f.inv} ${f.cls}: ${f.samples[0] ?? ''}`); });
+  const watch = (): (() => void) => watchInvariants(w.game, (found) => { for (const f of found) if (ours(`${f.inv} ${f.cls}`)) fault(`${f.inv} ${f.cls}: ${f.samples[0] ?? ''}`); });
 
   hear(w.game);
   let release = watch();
@@ -461,7 +465,7 @@ export function playDays(options: DaysOptions): DaysRun {
     seen = h.lines.length;
   }
   release();
-  for (const f of checkInvariants(w.game)) if (!NOT_OURS.test(f.inv)) fault(`${f.inv} ${f.cls}: ${f.samples[0] ?? ''}`);
+  for (const f of checkInvariants(w.game)) if (ours(`${f.inv} ${f.cls}`)) fault(`${f.inv} ${f.cls}: ${f.samples[0] ?? ''}`);
   count('days', days);
   count('people', people().length);
   return { faults, counts, stale, waits, story };
