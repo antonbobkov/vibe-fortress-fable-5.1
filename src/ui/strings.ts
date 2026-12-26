@@ -5409,6 +5409,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.raid_ended.fled_with': '{who} fled with {goods}',
   'announce.raid_ended.fled': '{who} fled',
   'announce.raid_ended.left': '{who} left empty-handed',
+  'announce.raid_ended.by_word': '{n} laid all down and went by our word',
+  'announce.raid_ended.by_word_first': '{who} laid all down and went by our word',
   'announce.raid_ended.all_fell': 'all {n} fell',
   'announce.raid_ended.fell': '{n} fell',
   'announce.raid_ended.fell_first': '{who} fell',

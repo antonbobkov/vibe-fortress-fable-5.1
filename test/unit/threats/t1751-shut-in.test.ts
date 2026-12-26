@@ -9,11 +9,13 @@ import { TICKS_PER_DAY } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ThreatsReader } from '@systems/threats';
-import { LOCK_PICK_TICKS } from '@systems/buildings/constants';
+import { LINK_DELAY_TICKS, LOCK_PICK_TICKS } from '@systems/buildings/constants';
 import { RENOWN_WORD_KEPT, SHUT_IN_END_DAYS, SHUT_IN_OFFER_DAYS, SHUT_IN_RUSH_DAYS, SHUT_IN_TRUCE_TICKS, SHUT_IN_WEAK_DAYS } from '@systems/threats/constants';
 import { spawnHostileMember } from '@systems/threats/parties';
+import type { BuildingsSystem } from '@systems/buildings';
 import { baySaid, bayView } from '@ui/bay-lines';
 import { effectsLine } from '@ui/panels/look';
+import { raidEndedText } from '@ui/raid-lines';
 import { TestWorld } from '../../scenarios/test-world';
 import { strings } from '../ui/ui-fixture';
 
@@ -71,6 +73,7 @@ describe('T-1751 shut in on the way home', () => {
     lock(h.w, h.door, false);
     h.w.until((w) => party(w, h.partyId).state === 'gone', TICKS_PER_DAY * 2);
     expect(said(h)).toEqual(['cornered', 'paid', 'kept']);
+    expect(party(h.w, h.partyId).shutIn?.home).toBe(3);
     const paid = h.w.events('RaidersShutIn').find((e) => e['what'] === 'paid');
     expect(paid?.['loot']).toBe(1);
     expect(Number(paid?.['arms'])).toBeGreaterThanOrEqual(3);
@@ -228,5 +231,111 @@ describe('T-1751 shut in on the way home', () => {
       }
     }
     expect(baySaid(strings, h.w.game.registry, h.w.readers, h.w.events('RaidersOffer')[0] as Record<string, unknown>).text).toMatch(/goblin captain at the north door \(oak\)/);
+  });
+
+  /** The hall of rock with one way out through a work of ours that is shut, and what opens it. */
+  const behind = (seed: string, kind: 'bridge' | 'gate' | 'hatch', species = RAID): Hall & { open: () => void } => {
+    const h = hall(seed, species, null);
+    const { w } = h;
+    const { entities } = w.game.world;
+    const gap = kind === 'bridge' ? w.index(20, 24, Z) : w.index(24, 20, Z);
+    if (kind === 'hatch') {
+      for (const [x, y, z] of [[24, 23, Z], [24, 23, Z - 1], [24, 16, Z - 1], [24, 16, Z]] as const) w.carve(w.index(x, y, z), TileKind.StairsUpDown);
+      for (let y = 17; y <= 22; y++) w.carve(w.index(24, y, Z - 1), TileKind.Floor);
+      const hatch = w.build('hatch', w.index(24, 23, Z), 'oak');
+      const mode = (m: string): void => { expect(w.game.world.applyCommand({ type: 'SetHatchMode', buildingId: hatch, mode: m } as never)).toMatchObject({ ok: true }); };
+      mode('locked');
+      return { ...h, door: hatch, open: () => mode('open') };
+    }
+    w.setBuildingBlock(gap, false);
+    const granite = w.game.registry.table('materials').index('granite');
+    let work: EntityId;
+    if (kind === 'gate') {
+      w.carve(gap, TileKind.Floor);
+      work = w.build('floodgate_building', gap, 'granite');
+    } else {
+      w.carve(gap, TileKind.Open);
+      expect(w.game.world.applyCommand({ type: 'PlaceBuilding', buildingType: 'drawbridge', origin: gap, width: 2, height: 1, orientation: 2, materialChoice: 'granite' } as never)).toMatchObject({ ok: true });
+      const system = w.game.world.scheduler.byId('14') as BuildingsSystem;
+      work = system.lastPlacedBuilding;
+      system.completeNow(work, granite);
+    }
+    const lever = w.build('lever', w.index(26, 27, Z), 'granite');
+    entities.add(lever, C.Building, { ...entities.get(lever, C.Building)!, linkedIds: [work] });
+    const pull = (on: boolean): void => { w.game.world.emit({ type: 'MechanismTriggered', sourceId: lever, on } as never); };
+    if (kind === 'bridge') {
+      pull(true);
+      // The bridge takes its time to rise: they stand still for it.
+      const buildings = w.readers.of<{ mechanismState(id: EntityId): string }>('14');
+      for (let t = 0; t < 2 * LINK_DELAY_TICKS && buildings.mechanismState(work) !== 'raised'; t += 1) {
+        w.step(1);
+        for (const [k, m] of h.members.entries()) {
+          w.game.world.services.movement?.stopWalking(m);
+          w.game.world.services.movement?.teleport(m, w.index(23 + k, 25, Z));
+        }
+      }
+      expect(buildings.mechanismState(work)).toBe('raised');
+    }
+    return { ...h, door: work, open: () => pull(kind === 'gate') };
+  };
+
+  it.each([['bridge', 'drawbridge'], ['gate', 'floodgate'], ['hatch', 'hatch']] as const)('T-1769: behind a %s they make the same offer, and by a yes lay it down and go', (kind, word) => {
+    const h = behind(`t1769-${kind}`, kind);
+    days(h, SHUT_IN_OFFER_DAYS + 0.3);
+    expect(said(h)).toEqual(['cornered']);
+    expect(party(h.w, h.partyId).shutIn?.face).toMatchObject({ id: h.door, kind });
+    expect(h.w.events('RaidersOffer')).toHaveLength(1);
+    expect(baySaid(strings, h.w.game.registry, h.w.readers, h.w.events('RaidersOffer')[0] as Record<string, unknown>).text).toContain(word);
+    expect(answer(h, 'yes')).toMatchObject({ ok: true });
+    h.w.step(60);
+    h.open();
+    h.w.until((w) => party(w, h.partyId).state === 'gone', TICKS_PER_DAY * 2);
+    expect(said(h)).toEqual(['cornered', 'paid', 'kept']);
+    expect(lies(h.w, h.loot)).toBe(true);
+  });
+
+  it('T-1769: behind a raised bridge, a floodgate and a hatch nobody rushes: they starve', () => {
+    for (const kind of ['bridge', 'gate', 'hatch'] as const) {
+      const h = behind(`t1769-starve-${kind}`, kind);
+      days(h, SHUT_IN_END_DAYS + 0.3);
+      expect(said(h), kind).toEqual(['cornered', 'starved']);
+      expect(lies(h.w, h.loot), kind).toBe(true);
+    }
+  });
+
+  it('T-1769: a ram\'s pair breaks the door, and a wall where there is no door', () => {
+    const door = hall('t1769-ram', [...RAID, ['trollkin', 'ram'], ['trollkin', 'ram']]);
+    door.w.until((w) => w.events('DoorBroken').length > 0, TICKS_PER_DAY * 2);
+    expect(door.w.events('RaidersShutIn')).toMatchObject([{ what: 'work', by: 'ram' }]);
+    const walled = hall('t1769-ram-wall', [...RAID, ['trollkin', 'ram'], ['trollkin', 'ram']], null);
+    const gap = walled.w.index(24, 20, Z);
+    walled.w.carve(gap, TileKind.Floor);
+    walled.w.setBuildingBlock(gap, false);
+    walled.w.build('wall', gap, 'granite');
+    walled.w.until((w) => w.events('WallBroken').length > 0, TICKS_PER_DAY * 3);
+    expect(walled.w.events('RaidersShutIn')).toMatchObject([{ what: 'work', by: 'ram', kind: 'wall' }]);
+    walled.w.until((w) => party(w, walled.partyId).state === 'gone', TICKS_PER_DAY * 2);
+    expect(walled.w.events('ThiefEscaped')).toHaveLength(1);
+  });
+
+  it('T-1769: one who lay on a road goes for whoever comes in once he is shut in, however far the road is', () => {
+    const h = hall('t1769-road', RAID);
+    Object.assign(party(h.w, h.partyId), { aim: { kind: 'road', tile: h.w.index(60, 60, Z), people: 'hillfolk' } });
+    days(h, 0.2);
+    expect(said(h)).toEqual(['cornered']);
+    const dwarf = h.w.spawnDwarf({ at: h.w.index(27, 25, Z) });
+    h.w.until((w) => w.events('AttackResolved').some((e) => h.members.includes(Number(e['attackerId'])) && e['defenderId'] === dwarf), 400);
+  });
+
+  it('T-1769: the line of the raid\'s end tells those who fled from those who went by our word', () => {
+    const h = hall('t1769-end', RAID);
+    const P = party(h.w, h.partyId);
+    const end = (more: Partial<Party>): string => {
+      Object.assign(P, { despawnedCount: 3, escapedLootCount: 0, ...more });
+      return raidEndedText(strings, h.w.game.registry, h.w.readers, h.partyId, String(P.outcome))?.text ?? '';
+    };
+    const home = (n: number): NonNullable<Party['shutIn']> => ({ since: 0, who: [], lookedTick: 0, home: n });
+    expect(end({ outcome: 'looted', escapedLootCount: 30, shutIn: home(2) })).toBe('The goblin raid is over: 1 raider fled with 30 goods, 2 laid all down and went by our word.');
+    expect(end({ outcome: 'withdrew', shutIn: home(3) })).toBe('The goblin raid has withdrawn: 3 raiders laid all down and went by our word.');
   });
 });

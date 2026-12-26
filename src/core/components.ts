@@ -705,6 +705,8 @@ export interface ShutInState {
   truce?: Tick;
   /** They have laid down what they took and their arms. */
   paid?: true;
+  /** How many went off the map by the hall's word; absent: none. */
+  home?: number;
   /** The tick of their last rush at the door; absent: none yet. */
   rush?: Tick;
 }
