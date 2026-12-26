@@ -1,6 +1,8 @@
 # T-1725 — The tale leaves out the two dragged off, and the film ends before the cage is opened
 
-**Source:** [play-test 49](../../reports/audits/2026-12-26-playtest-49.md), finding 5 · **Kind:** idea · **Severity:** medium: it is the best part of the new things · **Size:** S to M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 49](../../../reports/audits/2026-12-26-playtest-49.md), finding 5 · **Kind:** idea · **Severity:** medium: it is the best part of the new things · **Size:** S to M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

@@ -1,6 +1,8 @@
 # T-1717 — A troll that turned to stone in our yard is at home in its lair
 
-**Source:** [play-test 49](../../reports/audits/2026-12-26-playtest-49.md), finding 1 · **Kind:** fault · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 49](../../../reports/audits/2026-12-26-playtest-49.md), finding 1 · **Kind:** fault · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

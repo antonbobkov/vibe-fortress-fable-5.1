@@ -1,6 +1,8 @@
 # T-1723 — "Needs 42 drinks. The hall can spare 41": a raid refused for food it does not cost
 
-**Source:** [play-test 49](../../reports/audits/2026-12-26-playtest-49.md), finding 2 · **Kind:** a rule to change (to decide) · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 49](../../../reports/audits/2026-12-26-playtest-49.md), finding 2 · **Kind:** a rule to change (to decide) · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
