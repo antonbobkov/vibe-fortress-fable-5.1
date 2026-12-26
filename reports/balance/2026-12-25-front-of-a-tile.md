@@ -131,7 +131,16 @@ Dwarves dead, 60 paired seeds a row (hold and pursue as ordered; the seeds of th
 | | | pursue | 12.08 | 3.85 | **6.98** | +3.1 ± 1.3 |
 
 - **Hold is now the better order in the mouth of a gate as well** (peril 4: 3.25 against 4.83 in steel, 6.40 against 9.73 in iron). A squad on pursue goes out and is surrounded. Inside an open doorway pursue is still better.
-- **No two columns are quite one build.** The columns "no cap" and "four" were played with the squad's old closing up, the last with the new one below. The siege rows of the tables above come from other builds, so read each table by itself.
+- **The columns are not quite one build.** The columns "no cap" and "four" were played with the squad's old closing up, the last with the new one below. The siege rows of the tables above come from other builds, so read each table by itself.
+
+Play-test 43's hall, dwarves alive of 57 (12 plays; the intervals are 3 to 9 wide, so no difference between the last two columns shows):
+
+| Siege | Order | No cap | Four | Four, and round |
+|---|---|---|---|---|
+| The gate open | hold | 43.0 | 46.0 | **44.8** |
+| | pursue | 26.9 | 45.1 | **44.9** |
+| By the tunnel | hold | 9.6 | 10.2 | **6.9** |
+| | pursue | 11.8 | 20.4 | **22.3** |
 
 **What it took to keep the gate.** Going round by itself opened every gate: raiders walked past the soldiers through the doorway and struck from behind. Three things closed it again.
 
