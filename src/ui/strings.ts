@@ -1833,6 +1833,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.build.material_free': 'Material: [x] {material} (free)',
   'ui.build.magma_safe': 'magma-safe',
   'ui.build.magma_pick': 'not magma-safe: [x] for {materials}',
+  'ui.reject.not_magma_safe.pick': 'that material is not magma-safe: [x] for {materials}',
+  'ui.reject.not_magma_safe.none': 'that material is not magma-safe, and none that is lies in stock',
   'ui.build.magma_none': 'no magma-safe material in stock',
   'ui.build.note.drawbridge': 'Lay it over a channel, its hinge edge on floor. Link a lever to it, for one mechanism more: pulled up, nobody walks in and no ram breaks it.',
   'ui.build.size.width': 'Size: {n} [width]',
@@ -2560,6 +2562,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.jobs.reason_long.unreachable_footing': 'No path: nothing to stand on beside it. Build a floor next to it first, or plan it on the ground.',
   'ui.jobs.reason.behind': 'behind {building}',
   'ui.jobs.reason_long.behind': '{building} stands before it at ({x},{y}). Take it down, and build it again when the wall is done.',
+  'ui.jobs.reason_long.unreachable_flooded': 'No path: the stair over it, at ({x},{y},z{z}), is under water. Dig to it from another side.',
+  'ui.jobs.reason_long.unreachable_flooded_magma': 'No path: the stair over it, at ({x},{y},z{z}), is under magma. Dig to it from another side.',
   'ui.jobs.reason_long.unreachable_ice': 'No path: ice is cut from the bank, and this lies too far out. A Floor over it from the bank is a place to stand: [b] Constructions.',
   'ui.jobs.reason_long.unreachable_rock': 'No path: undug rock all round it. Dig to it from an open side, or cut a stair to its level.',
   'ui.jobs.reason_long.unreachable_tree': 'No path: the bridge at ({x},{y}) lands on a {tree}: fell it [d] [t].',
@@ -2591,6 +2595,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.no_way.fix.wall': 'Take it down, or go round.',
   'ui.no_way.fix.building': 'Take it down, or go round.',
   'ui.no_way.fix.rock': 'Dig through it: [d].',
+  'ui.no_way.fix.level_air': 'There is air between them: build a stair up from below, [b] Constructions.',
   'ui.no_way.fix.level': 'Cut a stair or a ramp between them: [d].',
   'ui.jobs.reason_long.no_tool': 'Waiting for {tool}: none is free.',
   'ui.jobs.reason_long.ward_pick': 'The pick rings off the wardstone. Only a deepsilver pick cuts it, and none is free.',
@@ -5262,6 +5267,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.attack_astray.blocked': '{defender} blocks {attacker}\'s {missile}, shot by mistake.',
   // 16 § Combat log: the fortress's engagement line, refreshed while its blows come.
   'announce.engagement.one': '{ours} is fighting {foes}.',
+  'announce.engagement.foe_at': '{text} The foe stands at ({x},{y},z{z}).',
   'announce.engagement.many': '{ours} are fighting {foes}.',
   // 16 § Combat log: a cavern or Deep foe fighting in the halls, a danger line.
   'announce.engagement.halls.one_one': '{foes} is in the halls! {ours} is fighting it.',

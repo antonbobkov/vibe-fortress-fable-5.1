@@ -89,6 +89,13 @@ describe('T-NEW what holds a job with no path', () => {
     expect(says(y, 'channel', w.index(52, 50, Z - 2))).toMatch(new RegExp(`^No path: no stair or ramp leads from z${Z} to z${Z - 2} by \\(\\d+,\\d+\\)\\. Cut a stair`));
   });
 
+  it('with air between the two levels it asks for a stair built, not cut (T-1768)', () => {
+    const y = yard('no-way-air');
+    const { w } = y;
+    for (let x = 50; x <= 53; x += 1) for (let z = Z - 2; z <= Z; z += 1) { const t = w.index(x, 50, z); w.carve(t, z === Z - 2 ? TileKind.Floor : TileKind.Open); w.discover(t); }
+    expect(says(y, 'channel', w.index(52, 50, Z - 2))).toContain('There is air between them: build a stair up from below, [b] Constructions.');
+  });
+
   it('names a forbidden tile, and keeps the general help when more than two things hold it', () => {
     const y = yard('no-way-forbidden');
     const { w } = y;

@@ -17,7 +17,7 @@
  */
 
 import { C, ItemFlag, type Item, type StockpileFilter, type WorkOrder } from '@core/components';
-import { Designation, TileKind } from '@core/map3d';
+import { Designation, FLUID_TYPE_BIT, TileKind } from '@core/map3d';
 import { liesAsleep } from '@core/movement';
 import type { Command } from '@core/commands';
 import type { ReaderSet } from '@core/readers';
@@ -50,6 +50,7 @@ import { actionText, contextTitle } from './panels/help';
 import { foodFor } from './larder-days';
 import { bridgeBlocking } from './bridge-landing';
 import { type Barrier, barriersTo } from './no-way';
+import { BUILD_MAGMA_NAMED } from './constants';
 
 /** Parts in a line: "a, b and c" (`ui.list.and`) or "a, b or c" (`ui.list.or`); one part alone, '' for none. */
 export function listText(strings: Strings, parts: readonly string[], conjunction: 'and' | 'or'): string {
@@ -1174,6 +1175,20 @@ export function rejectionText(env: MessageEnv, command: Command | undefined, rea
     const name = capitalize(env.registry.table<NamedRow>('buildings').byId(typeId)?.name ?? typeId.replace(/_/g, ' '));
     if (host !== '') return s.get('ui.reject.not_known.building', { name, host });
   }
+  // T-1768: what in stock would do, as a magma workshop's own note names it (14 § Player-facing behavior).
+  if (reason === 'not_magma_safe' && env.readers.has('13')) {
+    const items = env.readers.of<ItemsReader>('13');
+    const table = env.registry.table<NamedRow & { magmaSafe?: boolean }>('materials');
+    const kinds = ['raw_stone', 'stone_block'].map((id) => env.registry.table<NamedRow>('items').index(id));
+    const safe: { name: string; n: number }[] = [];
+    for (let m = 1; m < table.size; m += 1) {
+      const row = table.byIndex(m);
+      const n = row?.magmaSafe === true ? kinds.reduce((sum, itemType) => sum + items.countAvailable({ type: itemType, materialId: m }), 0) : 0;
+      if (n > 0) safe.push({ name: row?.name ?? '', n });
+    }
+    if (safe.length === 0) return s.get('ui.reject.not_magma_safe.none');
+    return s.get('ui.reject.not_magma_safe.pick', { materials: listText(s, safe.sort((a, b) => b.n - a.n).slice(0, BUILD_MAGMA_NAMED).map((c) => c.name), 'or') });
+  }
   if (reason === 'not_found') {
     const subject = NOT_FOUND_SUBJECT[type];
     if (subject !== undefined && s.has(`ui.reject.not_found.${subject}`)) return s.get(`ui.reject.not_found.${subject}`);
@@ -1379,6 +1394,19 @@ function rockAllRound(env: MessageEnv, job: BlockedJob): boolean {
   return true;
 }
 
+/** Of a dig under a stair that lies under deep water or magma: the line that says so; null for any other job. */
+function drownedStair(env: MessageEnv, job: BlockedJob): string | null {
+  const { map } = env.readers;
+  const place = jobPlace(env, job);
+  if (place < 0 || map.designationAt(place) === Designation.None) return null;
+  const { x, y, z } = map.unpack(place);
+  if (!map.inBounds(x, y, z + 1)) return null;
+  const over = map.index(x, y, z + 1);
+  const kind = map.kindAt(over);
+  if ((kind !== TileKind.StairsDown && kind !== TileKind.StairsUpDown) || map.fluidLevelAt(over) === 0 || env.readers.pathing.passable(over, 'walker')) return null;
+  return env.strings.get((map.fluidAt(over) & FLUID_TYPE_BIT) !== 0 ? 'ui.jobs.reason_long.unreachable_flooded_magma' : 'ui.jobs.reason_long.unreachable_flooded', { x, y, z: z + 1 });
+}
+
 /**
  * `panels.md` § Jobs, *No path*: what stands between the job and those with its labor, or every dwarf
  * for a job that asks for none, with what opens the way when it is one thing ("No path: the door at
@@ -1405,7 +1433,16 @@ export function noWayText(env: MessageEnv, job: BlockedJob, from?: readonly Enti
   const parts = found.map((b) => barrierText(env, b));
   const [first, second] = parts as [string, string | undefined];
   if (second !== undefined) return s.get('ui.no_way.two', { first, second });
-  return s.get('ui.no_way.one', { first, fix: s.get(`ui.no_way.fix.${(found[0] as Barrier).kind}`) });
+  const only = found[0] as Barrier;
+  return s.get('ui.no_way.one', { first, fix: s.get(`ui.no_way.fix.${only.kind === 'level' && airBetween(readers, only) ? 'level_air' : only.kind}`) });
+}
+
+/** Whether the two levels of a `level` barrier have open air between them, where no stair can be cut (T-1768): one is built. */
+function airBetween(readers: ReaderSet, b: Barrier): boolean {
+  if (b.to === undefined) return false;
+  const [low, high] = b.to < b.tile ? [b.to, b.tile] : [b.tile, b.to];
+  const { x, y, z } = readers.map.unpack(low);
+  return readers.map.unpack(high).z > z && readers.map.kindAt(readers.map.index(x, y, z + 1)) === TileKind.Open;
 }
 
 export const SURROUND = [[0, 0], [0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
@@ -1541,6 +1578,9 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): JobBlockText {
       get long(): string {
         // 03 § Ice harvesting: ice far from the bank has no place above or beside it to be cut from.
         if (nothingToStandOn(env, job) && env.readers.map.designationAt(jobPlace(env, job)) === Designation.HarvestIce) return s.get('ui.jobs.reason_long.unreachable_ice');
+        // T-1768: the stair it would be dug from is there, under water or magma.
+        const drowned = drownedStair(env, job);
+        if (drowned !== null) return drowned;
         if (nothingToStandOn(env, job)) return s.get(rockAllRound(env, job) ? 'ui.jobs.reason_long.unreachable_rock' : 'ui.jobs.reason_long.unreachable_footing');
         const landing = bridgeBlocking(env.registry, env.readers, jobPlace(env, job));
         if (landing === null) return noWayText(env, job) ?? s.get('ui.jobs.reason_long.unreachable');
