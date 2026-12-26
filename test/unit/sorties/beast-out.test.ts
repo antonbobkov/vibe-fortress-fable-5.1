@@ -34,7 +34,8 @@ describe('T-1707 a lair whose beast is at our gate', () => {
     expect(says).toContain('We would come to the heap before it.');
     for (let k = 0; k < 16 * 24 && !(h.reader().sent()[0]?.told !== undefined); k += 1) { input(); h.pass(1 / 24); }
     expect(input().holders).toEqual([]);
-    expect(h.reader().sent()[0]!.told).toMatchObject({ outcome: 'won', dead: [] });
+    expect(h.reader().sent()[0]!.told).toMatchObject({ outcome: 'empty', dead: [] });
+    expect(h.reader().sent()[0]!.tale!.lines.map((l) => l.beat)).toContain('in.nobody');
     expect(h.reader().sent()[0]!.told!.takings!.length).toBeGreaterThan(0);
     expect(h.events.filter((e) => (e.type as string) === 'BeastRobbed')).toMatchObject([{ out: true }]);
   }, LONG);

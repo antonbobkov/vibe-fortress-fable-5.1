@@ -5340,7 +5340,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.beast.gone.left_nothing': 'The {species} has gone. It took nothing.',
   'announce.beast.gone.sated': 'The {species} has eaten its fill and gone.',
   'announce.beast.gone.driven_off': 'The {species} was driven off.',
-  'announce.beast.robbed_out': 'The {species} came home to {place} and found its heap smaller. It has counted what is gone. It will come here for it.',
+  'announce.beast.robbed_out': 'The {species} came home and found its heap smaller. It has counted what is gone. It will come here for it.',
   'announce.beast.robbed': 'The {species} woke to our raid on {place}, and it has counted what is gone. It will come here for it.',
   'announce.beast.gone.abroad': 'Our raid killed the {species} in its lair.',
   'announce.beast.gone.slain': 'The {species} is dead. It is in the way.',

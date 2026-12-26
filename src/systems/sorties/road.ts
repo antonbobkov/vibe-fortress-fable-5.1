@@ -78,7 +78,10 @@ const allOf = (s: Sortie): EntityId[] => [...s.members, ...s.hands, ...s.beasts]
 const peopleOf = (s: Sortie): EntityId[] => [...s.members, ...s.hands].sort((a, b) => a - b);
 
 /** How a raid ended, whether or not the hall has been told; nobody there: it was empty. */
-export const outcomeOf = (s: Sortie): SortieOutcome => (s.order.way === 'scout' ? 'looked' : s.result?.outcome ?? 'empty');
+export const outcomeOf = (s: Sortie): SortieOutcome => (s.order.way === 'scout' ? 'looked' : s.result === undefined || (s.result.outcome === 'won' && nobodyThere(s.result)) ? 'empty' : s.result.outcome);
+
+/** Nobody held the place that day, nor lay there to rise. */
+const nobodyThere = (result: PocketResult): boolean => result.holders.came === 0 && (result.holders.waiting ?? 0) === 0;
 
 /** The fewest who set out: one scout, or two fighters. */
 export const leastOf = (s: { readonly order: Pick<Sortie['order'], 'way'> }): number => (s.order.way === 'scout' ? 1 : SORTIE_MIN_FIGHTERS);

@@ -26,6 +26,7 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `in.awake.one` | the same, of one |
 | `in.steal.many` | A sneak goes in to where they sleep. On those who are up at that hour (the restless dead) it is `in.awake`, and nothing is said of being found out. |
 | `in.steal.one` | the same, of one |
+| `in.nobody` | They go in, and nobody holds the place: it was emptied before, or its beast is out. |
 | `in.wary.many` | A sneak goes into a camp that knows us, where nobody sleeps. |
 | `in.wary.one` | the same, of one |
 | `among.one` | One of another kind is with them. |
@@ -359,6 +360,9 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `home.called` | There was a foe about at home. They did not wait in the hills for it to go. |
 | `home.called` | They were in the hills, with a foe between them and the door. We called, and they came. |
 | `home.called` | They were not done yet: there was a foe at home, and we called them in. |
+| `in.nobody` | Nobody was there to stop them. |
+| `in.nobody` | They went in with their weapons ready, and nobody was at home. |
+| `in.nobody` | The place stood open, and nobody was in it. |
 | `empty` | The place stood empty. |
 | `empty` | They found it cold and empty. |
 | `empty` | There was nobody there, and nothing to take. |

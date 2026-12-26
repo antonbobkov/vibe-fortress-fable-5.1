@@ -327,7 +327,7 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
     else tell(0, `in.${people === undefined ? how : how === 'steal' ? 'yard_steal' : 'yard'}.${n === 1 ? 'one' : 'many'}`, MUST, () => ({ hour, n: w.number(n), foes: w.beast(main, n), a_foe: w.a(w.beast(main, 1)) }));
     const others = input.holders.filter((h) => h.species !== main).map((h) => h.species);
     if (others.length > 0) tell(0, `among.${others.length === 1 ? 'one' : 'many'}`, 40, () => ({ others: w.beasts(others) }));
-  }
+  } else tell(0, 'in.nobody', MUST);
   const woke = first('woke');
   const blood = first('first_blood');
   if (woke !== undefined && party.has(woke.by)) {
