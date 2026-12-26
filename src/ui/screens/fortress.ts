@@ -89,7 +89,7 @@ import { CellsSaved, fitPanel, panelFit, recordsAt, type PanelRecords } from '..
 import { drawStockBar, stockBarRect, stockEntries, underStockBar } from '../stock-bar';
 import { drawCalendarPanel, weatherColor, weatherField, weatherGlyph, weatherOf } from '../panels/calendar';
 import { drawOverlaysPanel, OVERLAY_ROWS, OverlayMenu } from '../panels/overlays';
-import { drawHelpPanel, HelpPanel, type HelpTab } from '../panels/help';
+import { drawHelpPanel, HelpPanel, type HelpTab, type LegendCells } from '../panels/help';
 import { DebugPanel, drawDebugPanel, type DebugHost } from '../panels/debug';
 import type { Strings } from '../strings';
 import { rowText, type ScrollRegion, type Surface } from '../surface';
@@ -225,6 +225,8 @@ export interface FortressHost {
   readonly readers: ReaderSet;
   readonly registry: Registry;
   readonly ui: UiState;
+  /** Help's Legend in glyphs: samples of the map's marks as the compositor draws them. */
+  readonly legendCells?: LegendCells;
   submit(command: Command): void;
   speed(): Speed;
   setSpeed(speed: Speed): void;
@@ -496,7 +498,7 @@ export class FortressScreen implements Screen {
   ) {
     this.log = new AnnouncementLog(strings, host.registry, this.ui);
     this.hints = new HintEngine(host.registry, host.ui, this.log);
-    this.help = new HelpPanel(host.registry, keymap, strings);
+    this.help = new HelpPanel(host.registry, keymap, strings, host.legendCells);
   }
 
   get ui(): UiState {
