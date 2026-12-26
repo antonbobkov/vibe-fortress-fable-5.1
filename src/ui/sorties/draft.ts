@@ -80,6 +80,9 @@ export class SortieDraft {
     // A party in metal wakes what a sneak must not wake: it storms.
     const loud = (strongest?.goes ?? []).filter((id) => wearsMetal(ctx.readers, ctx.registry, id)).length;
     if (strongest !== undefined && loud * 2 >= strongest.goes.length) this.raidWay = 'storm';
+    // What the player last did at such a place he sees first.
+    const last = ctx.readers.of<SortiesReader>('27').sent().filter((s) => s.order.way !== 'scout' && s.order.place.split(':')[0] === place.kind).at(-1)?.order.way;
+    if (last === 'sneak' || last === 'storm') this.raidWay = last;
     this.way = scouting || place.known === 'rumoured' ? 'scout' : this.raidWay;
     if (place.kind === 'old_hall' || place.kind === 'barrow_field') this.hands.miner = this.handsFor(choice, 'miner')[0] ?? null;
     this.hands.medic = this.handsFor(choice, 'medic')[0] ?? null;

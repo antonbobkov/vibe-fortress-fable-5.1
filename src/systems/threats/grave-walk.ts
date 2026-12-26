@@ -111,11 +111,13 @@ export function graveWalks(ctx: TickContext, d: GraveDebt): boolean {
 }
 
 /** It is gone, or gone with the night: what it has goes with it. True when it will come again. */
-function gone(ctx: TickContext, d: GraveDebt, how: 'has' | 'dawn'): boolean {
+function gone(ctx: TickContext, d: GraveDebt, by: 'has' | 'dawn'): boolean {
   const w = d.walks as NonNullable<GraveDebt['walks']>;
   const took = w.has.filter((id) => alive(ctx, id)).map((id) => ({ id, ...plain(ctx, id) }));
   delete d.walks;
   d.things = d.things.filter((id) => !w.has.includes(id) && alive(ctx, id));
+  // It had the last of them in hand as the sun rose.
+  const how = d.things.length === 0 && took.length > 0 ? 'has' : by;
   const again = how === 'dawn' && d.things.length > 0 && (d.nights ?? 0) < GRAVE_NIGHTS;
   const tile = ctx.world.services.movement?.tileOf(w.id) ?? -1;
   for (const { id } of took) ctx.world.services.items?.destroy(id, 'grave');

@@ -8,7 +8,7 @@ import type { Registry } from '@core/registry';
 import type { PlaceView } from '@systems/sorties';
 import { capitalize } from '../messages';
 import { cellIcon, graphics, rowMark } from '../panels/gfx';
-import { daysOut, placeCalled, placeGlyph, placeGoods, placeHeldBy, placeRoadShort, placeSprite, placeStanding, placeTooFar } from '../place-lines';
+import { daysOut, placeCalled, placeEmpty, placeGlyph, placeGoods, placeHeldBy, placeRoadShort, placeSprite, placeStanding, placeTooFar } from '../place-lines';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { label, wrapLabel } from '../widgets';
@@ -73,7 +73,7 @@ export function placeHead(s: Surface, col: number, row: number, cols: number, pl
 export function placeFacts(s: Surface, col: number, row: number, cols: number, place: PlaceView, words: PlaceWords): number {
   const t = s.theme;
   const { strings, registry } = words;
-  const holders = placeHeldBy(strings, registry, place);
+  const holders = placeHeldBy(strings, registry, place) || placeEmpty(strings, place);
   const goods = placeGoods(strings, registry, place);
   const facts = [
     { name: strings.get('ui.sorties.there'), text: holders, fg: t.text },

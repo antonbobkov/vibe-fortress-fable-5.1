@@ -56,10 +56,13 @@ export function raidHall(options: { readonly squad?: ArenaSquad; readonly home?:
   const sys = (): SortiesSystem => w.game.world.scheduler.byId('27') as SortiesSystem;
   for (const id of land) {
     if (options.near !== undefined && !options.near.every((kind) => placesInReach(world, id, registry, 9).some((p) => p.kind === kind))) continue;
-    if (!placesInReach(world, id, registry).some(fits)) continue;
+    if (!placesInReach(world, id, registry, 1).some(fits)) continue;
     w = make(id);
     break;
   }
+  // It hears of caves alone: a test with camps in it switches them on.
+  const cavesAlone = (): void => { sys().wave = 1; };
+  cavesAlone();
   const near = sys().inReach().find(fits)!;
   const { guard, marks } = fieldSquad(w, options.squad ?? 'iron5-skilled', 46, 40, Z);
   const fighters = w.game.world.entities.get(guard, C.Squad)!.members.slice().sort((a, b) => a - b);
@@ -108,6 +111,7 @@ export function raidHall(options: { readonly squad?: ArenaSquad; readonly home?:
     },
     reload: () => {
       w.replaceGame(roundTrip(w.game, { worldMap: world }).game);
+      cavesAlone();
       listen();
       arrange();
     },

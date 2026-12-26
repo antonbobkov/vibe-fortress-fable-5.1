@@ -256,6 +256,12 @@ export interface VerminTaken {
   n: number;
 }
 
+/** Whether the last raid of the hall's own on a place brought anything away: else its people come for their dead alone. */
+function wasRobbed(readers: ReaderSet, place: string): boolean {
+  const told = readers.has('27') ? readers.of<SortiesReader>('27').sent().filter((s) => s.order.place === place && s.told !== undefined && s.order.way !== 'scout').at(-1)?.told : undefined;
+  return told === undefined || (told.takings ?? []).length > 0;
+}
+
 export class AnnouncementLog {
   /** The fortress's engagement line while its blows keep coming (presentation state, not saved). */
   private engagement: Engagement | null = null;
@@ -485,7 +491,7 @@ export class AnnouncementLog {
       if (typeof e['sizeBand'] === 'string') out['band'] = sizeWords(this.strings, e['sizeBand']);
       out['when'] = warningWhen(this.strings, readers, e);
       // 18 § The answer: whom it comes for.
-      out['cause'] = typeof e['cause'] === 'string' ? this.strings.get('announce.reprisal.cause', { place: placeWords({ readers, registry: this.registry, strings: this.strings }, e['cause']) }) : '';
+      out['cause'] = typeof e['cause'] === 'string' ? this.strings.get(wasRobbed(readers, e['cause']) ? 'announce.reprisal.cause' : 'announce.reprisal.cause_dead', { place: placeWords({ readers, registry: this.registry, strings: this.strings }, e['cause']) }) : '';
       // 18 § Party AI, Heard of the gateway (T-1562): somebody else goes ahead of their captain.
       out['heard'] = e['wary'] === true ? this.strings.get('announce.threat_warning.heard') : '';
       // 18 § Siege breakers: ", with trollkin and a ram".
@@ -918,6 +924,11 @@ export class AnnouncementLog {
     out['names'] = names(ids('dwarves'));
     out['hurt'] = told('hurt');
     out['dead'] = told('dead');
+    // A lost raid's dead are gone from the hall when the word is read: it brings their names.
+    if (e['type'] === 'SortieLost' && ids('dead').length > 0) {
+      const fallen = Array.isArray(e['names']) ? (e['names'] as readonly string[]) : [];
+      out['dead'] = fallen.length === 0 ? this.strings.get('announce.sortie.dead_unknown') : this.strings.get('announce.sortie.dead', { names: listText(this.strings, fallen, 'and') });
+    }
     out['taken'] = told('taken');
     out['home'] = ids('home').length;
     if (Array.isArray(e['graves'])) out['n'] = e['graves'].length;
@@ -927,7 +938,7 @@ export class AnnouncementLog {
     if (Array.isArray(e['takings'])) {
       const takings = e['takings'] as readonly PocketTaking[];
       out['takings'] = takings.length > 0 ? this.strings.get('announce.sortie.takings', { goods: takingsText(this.strings, this.registry, takings), worth: takingsWorth(this.registry, takings).toLocaleString('en-US') })
-        : e['outcome'] === 'looked' || e['outcome'] === 'turned_back' ? '' : this.strings.get('announce.sortie.no_takings');
+        : Number(e['ours'] ?? 0) > 0 ? this.strings.get('announce.sortie.what_was_ours') : e['outcome'] === 'looked' || e['outcome'] === 'turned_back' ? '' : this.strings.get('announce.sortie.no_takings');
     }
     out['beasts'] = ids('beasts').length === 0 ? '' : this.strings.get('announce.sortie.beasts', { n: ids('beasts').length });
     if (typeof e['dueTick'] === 'number') out['date'] = dayWords(e['dueTick']);

@@ -1,6 +1,8 @@
 # T-1682 — What was stolen from us comes home without anybody fetching it
 
-**Source:** [play-test 46](../../reports/audits/2026-12-25-playtest-46.md), finding 3 · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 46](../../../reports/audits/2026-12-25-playtest-46.md), finding 3 · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
