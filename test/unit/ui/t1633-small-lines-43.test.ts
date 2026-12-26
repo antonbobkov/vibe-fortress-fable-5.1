@@ -94,7 +94,7 @@ describe('T-1633 a coffin in the doorway of a tomb', () => {
     f.w.until(() => f.w.events('CorpseCreated').length > 0, 30);
     f.w.step(2);
     const said = f.screen.log.unburiedAlert(f.w.readers, f.w.tick + UNBURIED_DAYS * TICKS_PER_DAY + 10);
-    expect(said?.line.text).toBe('1 dead dwarf waits for burial and 1 coffin stands empty where no one can reach, at (54,42,z25): the coffin at (51,42,z25) stands in the way in.');
+    expect(said?.line.text).toBe('1 dead dwarf waits for burial and 1 coffin stands empty where no one can reach, at (54,42,z25): the coffin at (51,42,z25) stands in the way.');
     expect(said?.line.subject).toBe(inside);
     // Two dead and the one shut coffin: the missing one is asked for, and the shut one told beside it.
     const other = f.w.spawnDwarf({ at: f.w.index(42, 41, Z), name: 'Una Coalmark' });
