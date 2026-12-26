@@ -127,6 +127,7 @@ export async function launch(): Promise<void> {
     if (display !== 'graphics') return;
     try {
       const steps = (await loadGraphics()).drawAhead();
+      if (straight) return;
       for (;;) {
         for (const until = performance.now() + (front.chosen === null ? ART_SLICE_MS : ART_HURRY_MS); performance.now() < until;) if (steps.next().done === true) return;
         await pause(0);
@@ -137,8 +138,8 @@ export async function launch(): Promise<void> {
   const { boot } = await theGame();
   await drawn;
   // The rest of the setting up takes the page's thread for part of a second: not while the intro plays, and after
-  // what was just drawn has been seen.
-  do { await front.quiet(); await seen(); } while (front.moving);
+  // what was just drawn has been seen. What opens at once has no menu to keep moving.
+  if (!straight) do { await front.quiet(); await seen(); } while (front.moving);
   const game = await boot({ storage, ...(straight ? {} : { front }) });
   over = true;
   input.dispose();
