@@ -28,7 +28,7 @@ function pathClock() {
   const calendar = new Proxy(w.readers.calendar, { get: (target, key) => key === 'tick' ? clock.tick : key === 'hour' ? 0 : Reflect.get(target, key) });
   const readers: ReaderSet = new Proxy(w.readers, { get: (target, key) => {
     if (key === 'calendar') return calendar;
-    if (key === 'of') return (id: string) => id === '11' ? { list: () => [job], workersWithLabor: () => [], wantsHaulingCount: () => 0 } : target.of(id);
+    if (key === 'of') return (id: string) => id === '11' ? { list: () => [job], typeOf: () => 'dig', workersWithLabor: () => [], wantsHaulingCount: () => 0 } : target.of(id);
     const value = Reflect.get(target, key); return typeof value === 'function' ? value.bind(target) : value;
   } });
   const hints = new HintEngine(w.game.registry, ui, log);

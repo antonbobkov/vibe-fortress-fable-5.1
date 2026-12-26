@@ -98,7 +98,8 @@ describe('T-1079 the labor manager\'s head and cells in graphics mode', () => {
     const s = frame(gfx, () => gfx.openLaborManager({}));
     const screen = gfx.topScreen as LaborManagerScreen;
     const g = screen.grid(s.cols, s.rows, true);
-    const lamps = marksOf(s, 'toggle');
+    // The last row's lamps are the legend's (T-1704).
+    const lamps = marksOf(s, 'toggle').filter((m) => m.rect.row < s.rows - 1);
     expect(lamps.length).toBe(Math.min(g.height, screen.dwarves().length) * g.fit);
     for (const m of lamps) {
       expect(m.look).toBe('lamp');

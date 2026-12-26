@@ -25,6 +25,8 @@ export interface PanelContext {
   look(tile: TileIndex): void;
   /** Open another panel. */
   openPanel(id: string): void;
+  /** Build with the piece in stock that the Thane's wish waits for (Units' `[p]`). */
+  placeWish?(): void;
   /** Inspect a creature: centre on it once and open its view in Look (24 § Inspection). Absent outside the fortress screen. */
   inspect?(id: EntityId): void;
   /** Open an item's view in Look, centred on its place. Absent outside the fortress screen. */

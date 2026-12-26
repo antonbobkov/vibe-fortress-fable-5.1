@@ -226,6 +226,8 @@ export const WISH_DAY = 2;
 /** `10` § Inspiration: the first and the last day of a season its idea may come on; the day is drawn as the season turns. */
 export const INSPIRE_FIRST_DAY = 3;
 export const INSPIRE_LAST_DAY = 9;
+/** `10` § The Thane's whim: food for each dwarf in stock below which the Thane does not wish for fine meals (*unmeasured*). */
+export const WISH_MEAL_FOOD_EACH = 3;
 /** `10` § The Thane's whim: days before winter's end that a wish not yet met is told again. */
 export const WISH_REMIND_DAYS = 7;
 /** `10` § The midwinter feast: the day of winter it is offered, and the last on which a hall that was not calm still hears of it. */

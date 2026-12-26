@@ -1,5 +1,6 @@
 import type { SortieOrder } from '@systems/sorties';
 import { onRuleOf, type BuildingsReader } from '@systems/buildings';
+import type { DwarvesReader } from '@systems/dwarves';
 import type { TerrainReader } from '@systems/terrain';
 import type { MoraleReader } from '@systems/morale';
 import { TICKS_PER_HOUR, LEVELS_VISIBLE_BELOW, MIN_VIEW_COLS } from '@core/constants';
@@ -95,7 +96,7 @@ import { rowText, type ScrollRegion, type Surface } from '../surface';
 import { resetFortressState, type UiState } from '../ui-state';
 import { treeLanding } from '../bridge-landing';
 import { captionButtons, captionHits, drawTooltip, editText, keyCells, label, labelRow, scrollKey, typedChar, wrapHang } from '../widgets';
-import { blockedText, buildingName, commandFocus, dwarvesReach, pluralName, rejectionText, speciesPlural, unreachableFrom, zoneName, zoneEditorMessage } from '../messages';
+import { blockedText, buildingName, commandFocus, dwarvesReach, pluralName, rejectionText, speciesPlural, unreachableFrom, whimPlaceItem, zoneName, zoneEditorMessage } from '../messages';
 
 /** The panels the UI draws itself (24 § Panels: `designate` (03), `log`, `look`), by id and hotkey. */
 const UI_PANEL_KEYS: readonly (readonly [id: string, hotkey: string])[] = [
@@ -318,6 +319,9 @@ export function groundBelow(map: MapReader, tile: TileIndex): number | null {
   return null;
 }
 
+/** What stands on soil and keeps a farm plot off it until it is felled. */
+const TREE_KINDS: ReadonlySet<TileKind> = new Set([TileKind.Tree, TileKind.Sapling]);
+
 /** The powder an order takes from stock, and how many units of it. */
 interface PowderOrder { readonly filter: ItemFilter; readonly count: number }
 
@@ -499,6 +503,9 @@ export class FortressScreen implements Screen {
     return this.host.ui;
   }
 
+  /** The columns of the map view's left that the tutorial's box covers: the banner and the cards stand beside it. */
+  leftTaken = 0;
+
   /** What the T-M2-09 panels reach. */
   get ctx(): PanelContext {
     const host = this.host;
@@ -514,6 +521,7 @@ export class FortressScreen implements Screen {
         this.look({ x: t % map.w, y: Math.floor(t / map.w) % map.h, z: Math.floor(t / (map.w * map.h)) });
       },
       openPanel: (id) => this.openPanel(id),
+      placeWish: () => { this.placeWish(); },
       inspect: (id) => this.inspectCreature(id),
       inspectItem: (id) => {
         const tile = host.readers.has('13') ? host.readers.of<ItemsReader>('13').tileOf(id) : -1;
@@ -863,7 +871,7 @@ export class FortressScreen implements Screen {
   }
 
   /** 02 § Arrival: the first hint appears when the paused fortress screen opens. */
-  showFirstHint(): void { this.hints.show('hint_dig', this.host.readers.calendar.tick, this.hintsOn); }
+  showFirstHint(): void { if (!this.hints.tutorial()) this.hints.show('hint_dig', this.host.readers.calendar.tick, this.hintsOn); }
 
   /** 24 § Interfaces: future systems and content can add a hint through the UI registry. */
   registerHint(hint: HintRow): void { this.hints.hint(hint); }
@@ -877,6 +885,7 @@ export class FortressScreen implements Screen {
    * while the tutorial runs, whose own step teaches time.
    */
   noteCommand(command: Command, tutorial: boolean): void {
+    if (command.type === 'Designate' && command.kind === 'dig') this.hints.known('hint_dig');
     if (tutorial || this.ranSinceEntered || this.host.speed() !== 0 || !PAUSED_HINT_COMMANDS.has(command.type)) return;
     this.hints.show('hint_paused', this.host.readers.calendar.tick, this.hintsOn);
   }
@@ -1450,7 +1459,7 @@ export class FortressScreen implements Screen {
     else if (panel.id === 'mood') drawMoodPanel(surface, body, this.mood, ctx);
     else if (panel.id === 'population') drawPopulationPanel(surface, body, ctx);
     else if (panel.id === 'look') this.drawLook(surface, body);
-    else if (panel.id === 'calendar') drawCalendarPanel(surface, body, readers, this.strings);
+    else if (panel.id === 'calendar') drawCalendarPanel(surface, body, ctx);
     else if (panel.id === 'overlays') drawOverlaysPanel(surface, body, this.overlayMenu, this.ui.overlays, this.strings);
     else if (panel.id === 'help') drawHelpPanel(surface, body, this.help, (spec) => void this.pressKey(spec));
     else if (panel.id === 'panels') this.drawPanelList(surface, body);
@@ -1696,8 +1705,16 @@ export class FortressScreen implements Screen {
     markStatusRow1(surface, rect, readers, this.strings, this.ui.z, speed, { ...this.viewColumns(), z: this.ui.z }, loadShedding, viewOnly);
     // A message too long for row 2 wraps onto row 3, the hover line giving way while it shows.
     let wrapped = false;
-    if (rect.rows > 1) {
-      const text2 = this.statusRow2(rect.cols - 1);
+    const text2 = rect.rows > 1 ? this.statusRow2(rect.cols - 1) : '';
+    // What the pointer is on may take both rows while row 2 has nothing but the panels' keys to show (a carving's line).
+    const under = this.hover !== null && rect.rows > 2 && this.playground === null && text2 === this.keymap.relabel(statusPanelStrip(this.strings, rect.cols - 1), this.labelContexts()) ? this.hoverLine() : '';
+    const spread = under.length + 1 > rect.cols && rect.cols > 2 ? wrapHang(under, rect.cols - 1, 0) : [];
+    if (spread.length === 2) {
+      wrapped = true;
+      surface.tooltip({ col: rect.col, row: rect.row + 1, cols: rect.cols, rows: 2 }, under);
+      spread.forEach((line, k) => labelRow(surface, rect.col, rect.row + 1 + k, rect.cols, ` ${line}`, { fg: t.text, relabel: false }));
+      markHoverPicture(surface, rect.col, rect.row + 1, readers, this.host.registry, this.hoverTile());
+    } else if (rect.rows > 1) {
       const full = ` ${text2}`;
       const chars = Array.from(full);
       // A notice that warns (a pasture that cannot feed its grazers) is drawn in the alert colour.
@@ -2261,13 +2278,14 @@ export class FortressScreen implements Screen {
    * Where the boxes over the map lay out (24 § Fortress screen layout): in the map view under the
    * stock bar (`under`). The minimap, the gauge and the camera bar keep its bottom right corner, a
    * panel laid over the map ending above them ({@link panelCap}); the raid banner, its tags and the
-   * feed's cards keep to the part left of a laid-over panel (`left`).
+   * feed's cards keep to the part left of a laid-over panel and right of the tutorial's box (`left`).
    */
   private boxesArea(layout: Layout): BoxesArea {
     const under = underStockBar(layout.map);
     const side = layout.sidebar;
-    if (layout.over !== true || side === null) return { under, left: under };
-    return { under, left: { ...under, cols: Math.max(0, side.col - under.col) } };
+    const col = under.col + Math.min(this.leftTaken, under.cols);
+    const end = layout.over !== true || side === null ? under.col + under.cols : side.col;
+    return { under, left: { ...under, col, cols: Math.max(0, end - col) } };
   }
 
   /**
@@ -2627,6 +2645,21 @@ export class FortressScreen implements Screen {
       this.openPanel('building');
       this.building.open(buildingId);
     }
+  }
+
+  /** The trade session's `[m]`: the goods to send to its depot. */
+  moveGoodsTo(depotId: EntityId): void {
+    this.depot.select(this.ctx, depotId);
+    this.moveGoods();
+  }
+
+  /** Units' `[p]`: Build on the piece in stock that the Thane's wish waits for. False with none. */
+  private placeWish(): boolean {
+    const wish = this.host.readers.has('10') ? this.host.readers.of<DwarvesReader>('10').whim() : null;
+    const waits = wish === null || wish.met ? null : whimPlaceItem(this.host.registry, wish.id, this.host.readers);
+    if (waits === null) return false;
+    this.openPanel('build');
+    return this.build.pickFor(this.ctx, waits.item, waits.material);
   }
 
   private moveGoods(): void {
@@ -3238,7 +3271,7 @@ export class FortressScreen implements Screen {
   /** What a finished zone drag left out of the rectangle, by reason (a trimmed zone says so). */
   private zoneOutcome(type: string, a: TilePoint, b: TilePoint, made: number, except: EntityId = 0): { type: string; made: number; left: number; another: number; reasons: string } {
     const buildings = this.host.readers.has('14') ? this.host.readers.of<import('@systems/buildings').BuildingsReader>('14') : null;
-    const counts = { another: 0, other: 0, light: 0 };
+    const counts = { another: 0, other: 0, light: 0, trees: 0, shrubs: 0 };
     // 14 § Zones: a farm plot keeps one light, so a tile that qualifies in the other light is left out too.
     const light = this.zones.plotLight(this.ctx, type, a, b, except);
     for (const i of rectTiles(this.host.readers.map, a, b)) {
@@ -3248,13 +3281,17 @@ export class FortressScreen implements Screen {
       }
       const holder = buildings?.zoneAt(i) ?? 0;
       if (holder !== 0 && holder !== except) counts.another += 1;
+      else if (type === 'farm_plot' && TREE_KINDS.has(this.host.readers.map.kindAt(i))) counts.trees += 1;
+      else if (type === 'farm_plot' && this.host.readers.map.kindAt(i) === TileKind.Shrub) counts.shrubs += 1;
       else counts.other += 1;
     }
     const s = this.strings;
     const other = type === 'farm_plot' ? 'soil' : type === 'fishing' ? 'water' : 'walkable';
     const parts = [counts.another > 0 ? s.get('ui.zone.left.another', { n: counts.another }) : '', counts.other > 0 ? s.get(`ui.zone.left.${other}`, { n: counts.other }) : '',
+      counts.trees > 0 ? s.get('ui.zone.left.trees', { n: counts.trees }) : '',
+      counts.shrubs > 0 ? s.get('ui.zone.left.shrubs', { n: counts.shrubs }) : '',
       counts.light > 0 ? s.get(`ui.zone.left.${light === true ? 'dark' : 'lit'}`, { n: counts.light }) : ''].filter((t) => t !== '');
-    return { type, made, left: counts.another + counts.other + counts.light, another: counts.another, reasons: parts.join(', ') };
+    return { type, made, left: counts.another + counts.other + counts.light + counts.trees + counts.shrubs, another: counts.another, reasons: parts.join(', ') };
   }
 
   /** The zone a drag just asked for, and the zones of its type before it: its message and selection wait for the zone to exist. */
@@ -4448,6 +4485,7 @@ export class FortressScreen implements Screen {
         if (k === 'Backspace' && this.units.choice === null && this.returnToLook()) return true;
         // U-06: marks, titles, rename, squads, sleep hour, and the open chooser's keys.
         if (this.units.key(ctx, press)) return true;
+        if (letter === 'p' && this.units.tab === 0 && this.placeWish()) return true;
         if (k === '/') {
           this.units.editing = true;
           return true;

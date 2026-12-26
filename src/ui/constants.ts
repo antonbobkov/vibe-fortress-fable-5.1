@@ -334,6 +334,8 @@ export const DEFAULT_USER_SETTINGS: Readonly<UserSettings> = Object.freeze({
 export const TUTORIAL_WORLD_SEED = 'tutorial-vale';
 /** Width of the tutorial's box, cells. */
 export const TUTORIAL_BOX_COLS = 44;
+/** Logs in stock that end the tutorial's step on felling trees. */
+export const TUTORIAL_LOGS = 12;
 /** Longest time between two checks of the tutorial's step while no key or click comes, ms. */
 export const TUTORIAL_CHECK_MS = 250;
 

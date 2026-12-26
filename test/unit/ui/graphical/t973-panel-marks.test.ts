@@ -182,7 +182,9 @@ describe('T-1023 the labor grids\' one-cell boxes', () => {
     const b = frame(gfx, () => gfx.openLaborManager({}));
     const all = { col: 0, row: 0, cols: b.cols, rows: b.rows };
     expect(marksOf(a, 'toggle')).toEqual([]);
-    const boxes = marksOf(b, 'toggle');
+    // The last row's lamps, one cell each, are the legend's (T-1704).
+    const boxes = marksOf(b, 'toggle').filter((m) => m.rect.row < b.rows - 1);
+    expect(marksOf(b, 'toggle').length - boxes.length).toBe(5);
     expect(boxes.length).toBeGreaterThan(7);
     const ga = (glyph.topScreen as LaborManagerScreen).grid(a.cols, a.rows);
     const gb = (gfx.topScreen as LaborManagerScreen).grid(b.cols, b.rows, true);

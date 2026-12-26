@@ -253,6 +253,7 @@ An action applies to every marked dwarf when the cursor's row is marked, otherwi
 | `[c]` | center the map on the creature |
 | `1` `2` | dwarves / all creatures tab |
 | `[v]` | the cursor to the ideas of the inspired, and back |
+| `[p]` | build with the piece in stock that the Thane's wish waits for |
 | `[f]` | the midwinter feast, while it is offered |
 | `[h]` | the traveller at the door or by the hearth |
 | `[g]` | all creatures: show one kind / all |
@@ -583,6 +584,7 @@ Over the fortress; `ui-screens/menus-and-world.md` § A tale. The arrows move th
 | `End` | all of the selected goods |
 | `=` | quantity |
 | `a` | all of the selected goods, or none when all are chosen |
+| `m` | send goods to the depot (the trade waits hidden) |
 
 ### Game menu
 
@@ -963,11 +965,11 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 
 ## Hints
 
-Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly, except the hauling shortage on DayPassed, `hint_starving` on its `Starving` event, `hint_quality` on the `ItemCrafted` of the first item of fine quality or better whose maker is not Legendary in its recipe's skill (a beginner's hint; a fortress's hints shown are saved, so it never shows again after a load), `hint_mood` on the `MoodTierChanged` event that made the first miserable line, `hint_alert` on a raid's event when no warning came before it, `hint_walk_beds` and `hint_walk_food` on 10's sleep, meal and drink events, `hint_study_done` on the first `StudyCompleted` and `hint_brought` on the first `WorkshopBrought`, `hint_named_captain` on the first `CaptainArtifactWarned`, `hint_artifact` on the first `ArtifactGained`, `hint_stone` and `hint_ore` on the `WorkshopBlocked` that calls them, `hint_thane` on `SeasonChanged`, and `hint_panel_letters`, `hint_paused` and `hint_study` at the player's action that triggers them). In a fortress that studies, a hint that names a workshop the hall has not worked out adds, for each, "The hall works out the clothier's shop at the carpenter's workshop before it can build one." (`ui.hint.study_where`): `hint_containers` the clothier's shop, `hint_fuel` the wood furnace, `hint_cage` the kennel, `hint_magma` the forge, `hint_glowcap` the jeweler's workshop, `hint_cap` the runeforge. Ids and triggers:
+Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly, except the hauling shortage on DayPassed, `hint_starving` on its `Starving` event, `hint_quality` on the `ItemCrafted` of the first item of fine quality or better whose maker is not Legendary in its recipe's skill (a beginner's hint; a fortress's hints shown are saved, so it never shows again after a load), `hint_mood` on the `MoodTierChanged` event that made the first miserable line, `hint_alert` on a raid's event when no warning came before it, `hint_walk_beds` and `hint_walk_food` on 10's sleep, meal and drink events, `hint_study_done` on the first `StudyCompleted` and `hint_brought` on the first `WorkshopBrought`, `hint_named_captain` on the first `CaptainArtifactWarned`, `hint_artifact` on the first `ArtifactGained`, `hint_born` on the first `AnimalBorn`, `hint_carving` on the first engraving done, `hint_stone` and `hint_ore` on the `WorkshopBlocked` that calls them, `hint_thane` on `SeasonChanged`, and `hint_panel_letters`, `hint_paused` and `hint_study` at the player's action that triggers them). In a fortress that studies, a hint that names a workshop the hall has not worked out adds, for each, "The hall works out the clothier's shop at the carpenter's workshop before it can build one." (`ui.hint.study_where`): `hint_containers` the clothier's shop, `hint_fuel` the wood furnace, `hint_cage` the kennel, `hint_magma` the forge, `hint_glowcap` the jeweler's workshop, `hint_cap` the runeforge. Ids and triggers:
 
 | id | Trigger | Text |
 |---|---|---|
-| `hint_dig` | tick 1 | "Designate a place to dig with [d]. Dwarves dig into rock faces from the side." |
+| `hint_dig` | tick 1, unless a dig has been ordered; not while the tutorial runs | "Designate a place to dig with [d]. Dwarves dig into rock faces from the side." |
 | `hint_still` | no still exists and drink < 40 units | "Dwarves need drink. Build a still [b > Workshops] and brew from plants." |
 | `hint_stockpile` | no stockpile exists and items on the ground > 20 | "Set up a stockpile [z] so hauled goods have somewhere to go." |
 | `hint_winter` | day 20 of spring, year 1 | "Winter comes in 60 days. Farms need soil or mud. Cave crops grow in the dark, but in a cold region a cave within two levels of the surface freezes in winter; three levels down stays warm." |
@@ -980,7 +982,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_seeds` | first harvest | "Harvest returns a seed, half the time two. Brewing and cooking do not." |
 | `hint_room` | a bedroom zone with tier bare exists for 3 days | "A room needs walls or doors around it, a bed, and smooth stone to be worth sleeping in." |
 | `hint_alert` | first `ThreatWarning`, or the first fortress dwarf wounded by an animal, or a raid's arrival (`RaidArrived` of a raid, a siege or bandits) or an ambush sprung while the alert is Calm | "Click a door and choose Lock on alert. Then [m] and [3] raise the Hearth alert: civilians go to the hearth and those doors lock, but a dwarf in dire need still goes out to eat, drink or sleep, and the medics still tend the wounded." |
-| `hint_depot` | day 14 of summer, year 1, no depot | "Build a trade depot [b > Special] before the caravan arrives." |
+| `hint_depot` | day 26 of spring, year 1 | "The Hillfolk's caravan comes in a week or two. Build a trade depot [b > Special] and move goods to it: stone crafts sell." |
 | `hint_hospital` | first serious wound to a dwarf of the fortress with no hospital | "A hospital zone needs a bed, a chest, cloth and thread. Brightleaf treats infection." |
 | `hint_immigration` | first `ImmigrationSkipped` for spirit | "Immigrants come at the turn of the season when hall spirit is 55 or more. Good rooms, meals and drink raise it." |
 | `hint_gate` | first raid ended | "A drawbridge over a channel is the surest gate. Build a lever inside [b], click it, press [i] and click the bridge; [y] pulls it." |
@@ -1001,7 +1003,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_predator_open` | first `AnimalSpawned` of a species that hunts dwarves while the fortress has no shelter | "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert once your hall has a door: before that there is nowhere to shelter, and the dwarves work on in the open. [n] then [2] says where it is; a click on its row shows it." |
 | `hint_food` | edible items in stock fall below `HINT_FOOD_DAYS` days for the population, hourly | "Food is running low. Check the farm plots' crops [z], order meals at a kitchen, and gather plants [d]." |
 | `hint_starving` | the first `Starving` of the fortress for hunger, after that day's starving line | "Dwarves are starving, and there is food at hand: {food}." |
-| `hint_no_path` | a job remains blocked unreachable for a whole day from first hourly observation, but for a designation other designations lead to (11) | "Jobs are blocked: no path. Check for doors, water and undug rock." |
+| `hint_no_path` | a job remains blocked unreachable for a whole day from first hourly observation, but for a designation other designations lead to (11) and a hunt, whose animal moves by itself | "Jobs are blocked: no path. Check for doors, water and undug rock." |
 | `hint_glowcap` | glowcap seeds in stock; or a sanctum zone, or a building tagged `rune_circle`, exists with no glowcap seeds in stock | "Glowcap grows in the dark under a glowstone lamp, from seeds the Mountainhome sells in spring or from a glowcap patch in the caverns: order a lamp at a jeweler's ([o], 'Glowstone lamp'), then place it [b > Furniture > Statue] in the middle of a dark plot." |
 | `hint_glowcap_patch` | first glowcap patch discovered (`TilesDiscovered` of a tile whose plant is `glowcap_patch`) | "A glowcap patch: gather it [d g] for glowcap and, sometimes, its seed." |
 | `hint_runeforge` | a runeforge is placed | "The runeforge burns vials, not coal." |
@@ -1036,6 +1038,8 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_inspiration_yes` | the first `InspirationAnswered` with a yes | "The list of an idea is kept from every order that does not name its material. The maker begins once all of it is in stock and a bench stands: what is short is in Units [u], then [v]." |
 | `hint_artifact` | the fortress's first `ArtifactGained` (13 § Artifacts), after its line | "A thief takes the dearest thing it can reach. Give an artifact a bearer, or lock it up. Stocks [s] lists the artifacts, and what each one does." |
 | `hint_named_captain` | the first `CaptainArtifactWarned` (18 § Artifacts in captains' hands), after its line | "Their captain carries a named piece. What it does is in the log and under Threats. A cage trap does not care how hard it hits." |
+| `hint_born` | the fortress's first `AnimalBorn` (08 § Breeding), counting the young of its kind born that tick | "The hall's first young: {young}. Animals with a mate breed by themselves. [n] lists them." |
+| `hint_carving` | the first engraving finished (`JobCompleted` of an `engrave` job) | "A carving shows something that happened here: [k] on it reads it." |
 | `hint_stone` | the first workshop idle for want of a stone (`WorkshopBlocked`) while the fortress has none, after its line | "Not every tile of rock gives a stone: about three in ten do. Dig on." |
 | `hint_ore` | the first workshop idle for want of ore (`WorkshopBlocked`; a smelter, or the mason's workshop that works the smelter out), after its line, or the first search in Orders that says ore is needed; `{seen}` names, of the rocks seen so far, those that may hold iron and copper (the hosts of [minerals-and-metals.md](minerals-and-metals.md) § Ores), or says that none does | "Ore runs in veins through the rock, and in a wall it shows in a colour of its own; [k] names it. {seen} A dug tile shows the rock all round it, so a long narrow tunnel finds more than a wide room. Go down, and try each new kind of rock." |
 | `hint_anvil` | from day 20 of winter until the Mountainhome's caravan is due (spring, before `CARAVAN_DAY_MIN`, from year 2), in a hall with no forge, no anvil and none asked for | "A forge wants an anvil, and an anvil is made only at a forge. The hall has none. The Mountainhome's caravan comes early in spring, and no other brings one: [c] asks for it before they set out." |
@@ -1051,22 +1055,25 @@ With none of them the hint is `ui.starving_hint.none`. Reach comes first: while 
 
 ## Tutorial
 
-The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world.md` § Tutorial). `Check` names one of the fixed checks of that section; `Highlight` is a fortress panel id, or `z`, `speed` or `menu`, a field of status row 1. The text is the string `tutorial.<id>`; each `[k]` key in it, and each key word, is shown as its binding has it now.
+The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world.md` § Tutorial). `Check` names one of the fixed checks of that section; `Highlight` is a fortress panel id, or `z`, `speed` or `menu`, a field of status row 1. The text is the string `tutorial.<id>`; each `[k]` key in it, and each key word, is shown as its binding has it now. `{undug}` is what undug rock looks like: grey in graphics mode, black in glyph mode.
 
 | id | Check | Highlight | Text |
 |---|---|---|---|
-| `view` | `view_moved` | `z` | "Welcome to your hall. Move the view with ←→ ↑↓ (or drag with the middle button), and change the level with [<] and [>] (or the wheel). Do both: the z field below shows the level." |
+| `view` | `view_moved` | `z` | "Welcome to your hall. Move the view with ←→ ↑↓ (or drag with the middle button). Then go one level down with [<] and up again with [>] (or the wheel); the z field below shows the level. The plain {undug} is the inside of the hill, not dug yet." |
 | `look` | `looked` | `look` | "Look at things with [k], or a click on the map. The look panel lists all that is on the tile, and a click on a dwarf opens its view; the status row names what is under the pointer. Look at a tile, then at one of your dwarves." |
 | `speed` | `paused_and_sped` | `speed` | "Time stands still while the game is paused. [Space] pauses and resumes, and [+] and [-] change the speed. Run the fortress at 2× or 4×, then pause it again." |
-| `dig` | `dig_designated` | `designate` | "Open Designate with [d]: Dig is chosen. Click one corner of a box on a hillside or rock face, then the opposite corner (or Enter twice). Dwarves dig into rock from the side; the marked tiles blink while the work waits for a miner. They start once time runs: [Space]." |
-| `stairs` | `stairs_designated` | `designate` | "Stairs lead down. In Designate, [w] chooses stairs: click a floor tile twice for a down stair and the stair beneath it. Change the level between the two clicks and the box makes a whole shaft." |
-| `stockpile` | `stockpile_made` | `zones` | "Hauled goods need a place. Open Zones with [z], choose a stockpile with [s], and drag a rectangle over open floor. A new stockpile takes nothing: choose its Preset with [p] (Everything will do)." |
-| `workshop` | `workshop_placed` | `build` | "Close Zones with Esc (twice from a zone's settings), then open Build with [b] and [w] for the workshops. A new hall knows four of them: choose the mason's workshop with ↑↓ and Enter, then click a free spot, or Enter at the cursor. Dwarves build it once time runs." |
-| `study` | `study_ordered` | `orders` | "The hall works out its other workshops at the ones it knows. Open Orders with [o]; [n] adds an order. Type craftsdwarf, and Enter orders the craftsdwarf's workshop listed under To work out. Crafters then make trials of stone at the mason's workshop until the hall knows it." |
-| `order` | `order_queued` | `orders` | "Workshops make what is ordered. In Orders, [n] adds another order: type part of a recipe's name, such as blocks, and press Enter. An order waits for a workshop that can make it." |
+| `dig` | `dig_designated` | `designate` | "Open Designate with [d]: Dig is chosen. Click one corner of a box in the {undug}, right beside open ground, then the opposite corner (or Enter twice): five by five is a good first room. Dwarves dig in from the side. They start once time runs: [Space]." |
+| `stairs` | `stairs_designated` | `designate` | "Under the soil is rock, and workshops want its stone. In Designate, [w] chooses stairs: press Enter in a corner of your first room, go four levels down with [<], and press Enter again. That is a whole shaft." |
+| `stockpile` | `stockpile_made` | `zones` | "Hauled goods need a place. Go back up with [>], open Zones with [z], choose a stockpile with [s], and drag a rectangle over open floor. A new stockpile takes nothing: choose its Preset with [p] (Everything will do)." |
+| `workshop` | `workshop_placed` | `build` | "Close Zones with Esc (twice from a zone's settings), then open Build with [b] and [w] for the workshops. Choose the mason's workshop with ↑↓ and Enter, then click a free spot, or Enter at the cursor. It wants 2 stone: dig a room at the foot of the shaft too. Three tiles of rock in ten give one." |
+| `study` | `study_ordered` | `orders` | "A hall works out its other workshops at the ones it knows, by trials. Open Orders with [o]; [n] adds an order. Type craftsdwarf, and Enter orders the craftsdwarf's workshop, listed under To work out. What it makes sells to caravans." |
+| `order` | `order_queued` | `orders` | "Workshops make what is ordered. In Orders, [n] adds another order: type blocks, or part of any name. The hearth will want 3 and a stone gives 2, so make the quantity 2 with [+]; then press Enter. An order waits for a workshop that can make it." |
 | `farm` | `farm_plot_made` | `zones` | "Food grows on soil. In Zones ([z]), [f] chooses a farm plot: drag it over soil or grass. Its settings then show the seasons: Enter lists this season's crops, and ↑↓ and Enter choose one." |
 | `labors` | `labors_changed` | `labors` | "A dwarf works only at the labors that are on. Open Labors with [l]: ↑↓ choose a dwarf, a click on a cell turns that labor on or off, and [a] turns the whole row." |
 | `save` | `saved` | `menu` | "Save your fortress: [F5] makes a quick save, and Esc opens the game menu, which has Save. Saves are kept in this browser." |
+| `trees` | `trees_felled` | `designate` | "Wood is next. In Designate ([d]), [t] chooses Chop trees: drag a box over the nearest wood. Fell until the bar at the top reads Wood 12, with time running." |
+| `beds` | `beds_stand` | `build` | "Nobody likes to sleep on the ground. The wagon brought 3 beds: in Build ([b]), [f] lists the furniture; set them in your first room. Then draw a bedroom over one with [z] and [b]: the Thane takes it. Beds with no bedroom are for anyone." |
+| `hearth` | `hearth_lit` | `build` | "Now the heart of the hall. In Build ([b]), [s] lists the hearth: set it in the middle of a room, with space to sit around it. It takes 3 blocks and a log." |
 
 ## Milestones (legend record)
 

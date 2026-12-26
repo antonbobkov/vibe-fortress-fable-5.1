@@ -1,6 +1,8 @@
 # T-1697 — The tutorial ends before anything stands
 
-**Source:** [play-test 48](../../reports/audits/2026-12-25-playtest-48.md), finding 3 · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 48](../../../reports/audits/2026-12-25-playtest-48.md), finding 3 · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -24,3 +26,12 @@ Smaller stops on the way:
 ## Done when
 
 A tutorial followed to the letter ends with a lit hearth.
+
+## Decision
+
+- Three steps at the end: trees, beds, the hearth. The box shrinks to one line while the thing is under way, and that line names what it waits for ("Waits for 3 blocks: [o] orders them.").
+- A bedroom over one bed, not over all three: a bedroom over them gives the Thane all the beds in it. The Start page says the same now.
+- The first step asks for a level down and up again: a player left on the level below dug the first room there.
+- "Designate a place to dig" is not said while the tutorial runs, nor once something is to be dug.
+- The raid banner and the alert cards stand beside the box: they were drawn half under it.
+- Not saved: a tutorial left in the middle is gone, as before. It takes a few minutes, and a saved one would come back to a hall that has moved on.
