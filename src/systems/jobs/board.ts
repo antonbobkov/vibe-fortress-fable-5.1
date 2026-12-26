@@ -2425,7 +2425,11 @@ export class JobBoard implements JobsApi, JobSink {
       delete job.data['lifted'];
       delete job.data['awaySince'];
       delete job.data['awayBack'];
+      delete job.data['interruptOnDelivery'];
       delete job.data['standTile'];
+      // What it was still to fetch is kept as after any interruption, and no longer: nobody else may ever take the job up.
+      job.data['reserveUntil'] = this.now + RESERVE_KEEP_TICKS;
+      if (job.data['releaseOnInterrupt'] === true) this.releaseReservations(job, true);
     }
     const at = this.assignQueue.indexOf(workerId);
     if (at >= 0) this.assignQueue.splice(at, 1);

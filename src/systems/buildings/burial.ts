@@ -222,6 +222,7 @@ export class BurialStore {
     if (this.assignments.has(dead.corpseId)) this.release(dead.corpseId, ctx);
     const corpse = ctx.world.entities.get(dead.corpseId, C.Corpse);
     if (corpse !== undefined) ctx.world.entities.add(dead.corpseId, C.Corpse, { ...corpse, memorialized: true });
+    this.keepNoLonger(named);
     ctx.emit({ type: 'Buried', dwarfId: named, name: dead.name, coffinId: 0, tombTier: 'none' });
   }
 
@@ -242,6 +243,11 @@ export class BurialStore {
       this.produceCuts(ctx);
     }
     return OK;
+  }
+
+  /** One laid to rest needs no other coffin: one still kept for him is anyone's again. */
+  private keepNoLonger(dwarfId: EntityId): void {
+    for (const id of this.buildings.coffins) if (this.buildings.get(id)?.ownerId === dwarfId && ((this.buildings.get(id)?.settings['occupantId'] as number | undefined) ?? 0) === 0) this.buildings.write(id, { ownerId: 0 });
   }
 
   private dropCut(itemId: EntityId, ctx: TickContext): void {
@@ -520,6 +526,7 @@ export class BurialStore {
     const dead = this.dead.get(dwarfId);
     if (coffin?.state !== 'built' || dead === undefined || dead.buried || !ctx.world.entities.alive(corpseId)) return;
     ctx.world.entities.add(coffinId, C.Building, { ...coffin, settings: { ...coffin.settings, occupantId: dwarfId } });
+    this.keepNoLonger(dwarfId);
     dead.buried = true;
     dead.corpseId = 0;
     ctx.world.services.items?.dropAt(corpseId, coffin.origin);

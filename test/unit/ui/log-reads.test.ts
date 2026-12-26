@@ -36,6 +36,11 @@ describe("a day's wounded are one line", () => {
     expect(at(3)?.folded).toBeUndefined();
     for (let k = 4; k < 8; k += 1) at(k);
     expect(log.lines.map((l) => l.text)).toEqual([`8 dwarves have lost consciousness: ${NAMES.slice(0, LOG_STARVING_NAMES).join(', ')} and 2 more.`]);
+    // With another line between, the news that they are eight now comes to the newest place.
+    log.append('note', 'Between.', w.tick);
+    expect(at(0)).toBeNull();
+    expect(log.lines.at(-1)?.text).toBe('Between.');
+    log.lines.pop();
     // [v] goes to the latest of them.
     expect(log.lines[0]?.subject).toBe(ids[7]);
     expect(at(0, w.tick + TICKS_PER_DAY)?.line.text).toBe('Asa Stone has lost consciousness.');
@@ -57,6 +62,34 @@ describe("a day's wounded are one line", () => {
       '2 dwarves are bleeding and every bandage and cloth (2) is on its way to others: weave more cloth at a loom, or buy some from a caravan. Asa, Njal.',
     ]);
     for (const key of LOG_CROWDS) expect(strings.has(`${key}.many`), key).toBe(true);
+  });
+});
+
+describe('a hall that goes to pieces', () => {
+  it('a quarrel names both, and their thought of it is no second line; the weeping are counted', () => {
+    const { ids, log, say } = setup('log-reads-sulk');
+    say({ type: 'SulkHappened', id: ids[0], kind: 'argue', partnerId: ids[1] });
+    for (const id of ids.slice(0, 2)) say({ type: 'ThoughtGained', id, thoughtId: 'argued', value: -5 });
+    for (const id of ids.slice(2, 5)) say({ type: 'SulkHappened', id, kind: 'weep' });
+    expect(log.lines.map((l) => l.text)).toEqual([
+      'Asa Stone has picked a quarrel with Njal Stone.', '3 dwarves are weeping at the hearth: Liv, Dain, Orm.',
+    ]);
+  });
+
+  it('a thought of a dwarf who is gone makes no line with a hole in it', () => {
+    const { log, say } = setup('log-reads-gone');
+    expect(say({ type: 'ThoughtGained', id: 99_999, thoughtId: 'raid_repelled', value: 10 })).toBeNull();
+    expect(log.lines).toHaveLength(0);
+  });
+
+  it('the thirsty under a Hearth alert are told with what keeps them from the still', () => {
+    const { w, ids, log, say } = setup('log-reads-hearth');
+    say({ type: 'Starving', id: ids[0], need: 'thirst' });
+    expect(log.lines[0]?.text).toBe('Asa Stone is dying of thirst.');
+    w.submit({ type: 'SetAlert', level: 'hearth' });
+    w.step(1);
+    say({ type: 'Starving', id: ids[1], need: 'thirst' });
+    expect(log.lines[0]?.text).toBe('2 dwarves are dying of thirst: Asa, Njal. Under the Hearth alert nobody works: [m] [1] lowers it.');
   });
 });
 

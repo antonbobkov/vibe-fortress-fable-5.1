@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TestWorld } from '../../scenarios/test-world';
 import { C, ItemFlag } from '@core/components';
+import type { EntityId } from '@core/types';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
@@ -36,6 +37,19 @@ describe('T-M4-12 animal product jobs', () => {
     w.until(() => items.count('wool_raw') === 1, 1100);
     expect(w.animals.ready.has(`wool:${sheep}`)).toBe(false);
     expect(w.game.world.entities.get(sheep, C.Tame)?.lastProductTick['wool']).toBe(28 * TICKS_PER_DAY + 1);
+  });
+
+  it('leaves the egg of a nest box that is gone to the haulers', () => {
+    const w = make('egg-no-box', 3 * TICKS_PER_DAY - 2);
+    const box = w.build('nest_box', at(w, 12));
+    w.spawnTame('chicken', at(w, 11), { sex: 0 });
+    expect(w.game.world.applyCommand({ type: 'SetStandingOrder', name: 'autoCollectProducts', on: false }).ok).toBe(true);
+    w.until((v) => v.animals.eggs.size === 1, 4);
+    const egg = [...w.animals.eggs.keys()][0]!;
+    (w.game.world.scheduler.byId('14') as unknown as { buildings: { remove(id: EntityId): void } }).buildings.remove(box);
+    w.step(2);
+    expect(w.animals.eggs.size).toBe(0);
+    expect((w.readers.of<ItemsReader>('13').get(egg)?.flags ?? 0) & ItemFlag.Reserved).toBe(0);
   });
 
   it('holds an egg in its nest until auto collection, then hauls it', () => {

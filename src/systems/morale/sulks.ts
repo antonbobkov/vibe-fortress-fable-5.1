@@ -10,6 +10,9 @@ import type { ItemsReader } from '@systems/items';
 import { SULK_DAY_HOURS, SULK_DAYS } from './mood';
 import type { TraitDef } from './thoughts';
 
+/** Crafts a hoarder looks past an artifact for. */
+const HOARD_LOOKS_AT = 8;
+
 export type SulkKind = 'day_off' | 'argue' | 'weep' | 'hoard' | 'break';
 
 /**
@@ -53,10 +56,12 @@ export function doSulk(kind: SulkKind, id: EntityId, ctx: TickContext, dayOffUnt
   if (kind === 'weep') return { targetTile: buildings.hearthHallTiles()[0] ?? -1 };
   if (kind === 'hoard') {
     const items = ctx.readers.of<ItemsReader>('13');
-    const options = ctx.world.entities.with(C.Item).filter((item) => items.itemCategory(item).startsWith('craft/') && items.get(item)?.ownerId === 0)
-      .sort((a, b) => distanceItem(ctx, id, items.tileOf(a)) - distanceItem(ctx, id, items.tileOf(b)) || a - b);
-    const item = options[0];
-    if (item === undefined) return {};
+    const p = ctx.world.entities.get(id, C.Position);
+    // What lies free in the hall: no merchant's ware, no mug off a table, nothing in another's arms, and no artifact.
+    const craft = p === undefined ? undefined : items.findItems({ category: 'craft' }, HOARD_LOOKS_AT, ctx.world.map.index(p.x, p.y, p.z), 'walker', { reservable: true })
+      .find((it) => items.get(it)?.art === undefined);
+    if (craft === undefined) return {};
+    const item = (items.get(craft)?.count ?? 1) > 1 ? ctx.world.services.items?.split(craft, 1) ?? craft : craft;
     const room = buildings.zone(buildings.bedroomOf(id));
     const at = room?.tiles[0] ?? items.tileOf(item);
     ctx.world.services.items?.setOwner(item, id);
@@ -76,5 +81,3 @@ function distanceTile(ctx: TickContext, id: EntityId, tile: number): number {
   if (p === undefined || tile < 0) return Infinity;
   return Math.max(Math.abs(p.x - ctx.world.map.xOf(tile)), Math.abs(p.y - ctx.world.map.yOf(tile)), Math.abs(p.z - ctx.world.map.zOf(tile)));
 }
-
-function distanceItem(ctx: TickContext, id: EntityId, tile: number): number { return distanceTile(ctx, id, tile); }

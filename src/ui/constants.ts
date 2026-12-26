@@ -79,12 +79,13 @@ export const LOG_BLEEDING_NAMES = 3;
 export const LOG_STARVING_NAMES = 6;
 
 /**
- * News that a fight brings to one dwarf after another: the day's of a key are one line that names each dwarf once
+ * News that a fight, or a bad week, brings to one dwarf after another: the day's of a key are one line that names each dwarf once
  * (24 § Announcements and the log, A day's wounded). Each has a `.many` string of its own.
  */
 export const LOG_CROWDS: readonly string[] = Object.freeze([
   'announce.patient_admitted', 'announce.dwarf_unconscious', 'announce.limb_lost', 'announce.no_dressing',
   'announce.dressing_promised', 'announce.dressing_held', 'announce.dressing_shut_out', 'announce.dressing_out_of_reach',
+  'announce.sulk.day_off', 'announce.sulk.argue', 'announce.sulk.weep',
 ]);
 
 /** The line of a fight names at most this many kinds on a side and counts the others. */

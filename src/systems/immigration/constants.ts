@@ -30,6 +30,8 @@ export const ARRIVAL_INTERVAL_TICKS = 20;
 export const WAVE_WAITS_FOR: readonly string[] = ['raid', 'siege', 'bandits'];
 /** 21 § Arrival: the longest a wave waits on the road before it comes in whatever is about (*unmeasured*). */
 export const WAVE_WAIT_DAYS = 14;
+/** How long a wave finds no way in before the player is told: a gate shut for an alarm opens again sooner. */
+export const WAVE_SHUT_OUT_TICKS = 600;
 export const FINE_INDEX = 2;
 export const POPULATION_CAP_MIN = 20;
 export const POPULATION_CAP_MAX = 200;

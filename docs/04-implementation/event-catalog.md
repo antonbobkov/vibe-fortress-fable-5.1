@@ -307,7 +307,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `TravellerWord` | `name, civ, fate, refused` | 21 (on `DayPassed`, in the spring after a `TravellerLeft`: `fate` is `home` or `snow`) | ui |
 | `TravellerDied` | `id, name, civ, guest` | 21 (on their `CreatureDied`; `guest` when they had sat at the hearth) | 15, ui |
 | `ImmigrationSkipped` | `reason[, wealth, need, spirit, asked]` | 21 | ui (`wealth` and `need`, the fortress's wealth and the bar, with reason `wealth`; `spirit`, the hall spirit rounded down, with reason `spirit`) |
-| `ImmigrantsWaiting` | `count, kind` | 21 | ui (an alert, once a wave: newcomers wait on the road for a raid, siege, bandits or sprung ambush) |
+| `ImmigrantsWaiting` | `count, kind` | 21 | ui (an alert, once a wave: newcomers wait on the road for a raid, siege, bandits or sprung ambush; `kind` `no_way`: they have found no way in for half a day) |
 | `EntitiesMoved` | `moves: [id, from, to][]` | core movement helper | 03, 04, 18, 19 |
 | `Fell` | `id, levels, landedOn` | core movement helper; 18 (a raider on a ladder pushed down, 18 § Siege breakers, ladders; no `landedOn`) | 17 |
 | `AttuneSession` | `id, xp, mishap` | 25 | 15 |
@@ -357,7 +357,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `SortieLost` | `sortieId, place, dead, names, taken` | 27 (nobody is coming; `names`: the dead by name, who are gone from the hall by then) | ui |
 | `StrayCameHome` | `sortieId, place, animalId` | 27 (an animal of a raid that is lost) | 17, ui |
 | `CaptiveHeld` | `dwarfId, place, ransom[, until]` | 27 (the hall hears that a people has one of its own; `ransom`: they will ask a price; `until`: a trading people sends him home then; § The taken) | 15 (his friends), ui |
-| `CaptiveReturned` | `dwarfId, place, how, days, skill?, kept?` | 27 (`how`: `bought`, `freed`, `walked` or `sent`; `skill`: what he learned there; `kept`: the type of the weapon they kept) | 15, ui |
+| `CaptiveReturned` | `dwarfId, place, how, days, skill?, kept?` | 27 (`how`: `bought`, `freed`, `walked` or `sent`; `skill`: what he learned there; `kept`: the type of the weapon they kept) | 15, 17, ui |
 | `CaptiveLost` | `dwarfId, place` | 27 (given up after a year; his `CreatureDied` follows) | ui |
 | `RansomAsked` | `dwarfId, place, good, material, count` | 27 | ui |
 | `RansomPaid` | `dwarfId, place, good, material, count, dueTick` | 27 (`PayRansom`) | ui |
