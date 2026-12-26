@@ -7,9 +7,12 @@ import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { C } from '@core/components';
 import { TICKS_PER_HOUR } from '@core/constants';
+import type { GameEvent } from '@core/events';
 import { TileKind } from '@core/map3d';
+import type { TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import { computeLayout } from '@render/cellbuffer';
+import type { BuildingsReader } from '@systems/buildings';
 import { unitsActivity } from '@ui/panels/units';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
 import { isCutOff } from '@ui/shut-in';
@@ -129,6 +132,39 @@ describe('T-1770 what shuts dwarves from the stores is named', () => {
     w.game.world.emit({ type: 'JobCompleted', jobId: 1, jobType: 'dig', workerId: f.ids[0]!, target: top });
     f.hold(TICKS_PER_HOUR + 2);
     expect(f.lines().map((l) => l.text)).toEqual([`The way at (40,42,z${Z}) is gone: Dain Pinehammer has no other to the drink and food. [u] lists them first.`]);
+  });
+
+  it('a floodgate built shut, a hatch locked and a bridge raised are told in their own words', () => {
+    const gate = hall('t1770-gate');
+    // Past the first hour, which reads what stands: the events tell of these.
+    gate.hold(TICKS_PER_HOUR + 2);
+    gate.w.build('floodgate_building', gate.w.index(51, 42, Z), 'oak');
+    gate.hold(TICKS_PER_HOUR + 2);
+    expect(gate.lines().map((l) => l.text)).toEqual([`Floodgate #1 at (51,42,z${Z}) is closed, and shuts Dain Pinehammer off from the drink and food. [u] lists them first.`]);
+    const f = hall('t1770-hatch');
+    const { w } = f;
+    w.map.setKind(w.index(51, 42, Z), TileKind.Wall, w.map.materialAt(w.index(51, 42, Z)));
+    w.digRoom(40, 42, Z - 1, 16, 1);
+    for (const [x, z, kind] of [[40, Z - 1, TileKind.StairsUp], [40, Z, TileKind.StairsDown], [55, Z - 1, TileKind.StairsUp], [55, Z, TileKind.StairsDown]] as const) {
+      w.game.world.services.terrain.setKind(w.index(x, 42, z), kind, w.map.materialAt(w.index(x, 42, z)));
+    }
+    f.hold(TICKS_PER_HOUR + 2);
+    expect(f.w.game.world.applyCommand({ type: 'SetHatchMode', buildingId: w.build('hatch', w.index(40, 42, Z), 'oak'), mode: 'locked' })).toMatchObject({ ok: true });
+    f.hold(TICKS_PER_HOUR + 2);
+    expect(f.lines().map((l) => l.text)).toEqual([`Hatch #1 at (40,42,z${Z}) is locked, and shuts Dain Pinehammer off from the drink and food. [u] lists them first.`]);
+    const b = hall('t1770-bridge');
+    const bridge = b.w.build('drawbridge', b.w.index(45, 42, Z), 'granite');
+    const foot = b.w.readers.of<BuildingsReader>('14').get(bridge)!.footprint;
+    const at = foot.map((t) => b.w.map.unpack(t));
+    // Walls beside the bridge, so that it is the only way over.
+    for (let y = 40; y <= 44; y += 1) for (const x of new Set(at.map((p) => p.x))) if (!foot.includes(b.w.index(x, y, Z))) b.w.game.world.services.terrain.setKind(b.w.index(x, y, Z), TileKind.Wall, b.w.map.materialAt(b.w.index(x, y, Z)));
+    b.hold(TICKS_PER_HOUR + 2);
+    expect(b.lines()).toEqual([]);
+    const store = (b.w.game.world.scheduler.byId('14') as unknown as { buildings: { applyMechanism(id: EntityId, on: boolean, ctx: TickContext, rng: null): void } }).buildings;
+    store.applyMechanism(bridge, true, { world: b.w.game.world, readers: b.w.readers, emit: (e: GameEvent) => b.w.game.world.emit(e) } as unknown as TickContext, null);
+    b.hold(TICKS_PER_HOUR + 2);
+    expect(b.w.readers.of<BuildingsReader>('14').mechanismState(bridge)).toBe('raised');
+    expect(b.lines().map((l) => l.text)[0]).toMatch(/^Drawbridge #1 at \(\d+,\d+,z25\) is raised, and shuts Dain Pinehammer off from the drink and food\./);
   });
 
   it('a hall loaded with the rack already there is told of it, unless its log has the line', () => {

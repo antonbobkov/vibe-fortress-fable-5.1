@@ -183,7 +183,8 @@ export function closingOf(event: Record<string, unknown>, type: string, readers:
   if (b === undefined) return null;
   if (type === 'BuildingCompleted') {
     const row = buildings.types().find((r) => r.id === event['buildingType']);
-    const tiles = row === undefined ? [] : blockedTiles(row, b.footprint);
+    // A floodgate is built shut.
+    const tiles = row === undefined ? [] : buildings.mechanismState(id) === 'closed' ? b.footprint : blockedTiles(row, b.footprint);
     return tiles.length === 0 ? null : { id, by: 'built', tiles };
   }
   const by = CLOSED_STATES[String(event['state'])];
