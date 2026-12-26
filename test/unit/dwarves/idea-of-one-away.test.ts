@@ -4,6 +4,7 @@ import type { GameSystem, TickContext } from '@core/system';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { DwarvesReader, DwarvesSystem } from '@systems/dwarves';
+import type { JobBoard } from '@systems/jobs/board';
 import { raidHall } from '../sorties/raid-hall';
 
 describe('the idea of a master who is away', () => {
@@ -24,6 +25,14 @@ describe('the idea of a master who is away', () => {
     w.step(TICKS_PER_DAY + 1);
     expect(w.events('InspirationLapsed')).toEqual([]);
     expect(w.game.world.applyCommand({ type: 'AnswerInspiration', inspirationId: idea.id, answer: 'yes' }).ok).toBe(true);
+    // A bench made ready for him the day he left waits for him no longer than that day.
+    const bench = w.build('forge', w.index(38, 58, 32), 'granite');
+    const board = w.game.world.services.jobs as JobBoard;
+    board.create(`inspire:${idea.id}`, { type: 'inspired_work', target: { kind: 'building', ref: bench }, workTile: w.index(38, 58, 32), priority: 3, inputs: [], data: { assignedWorker: master, inspirationId: idea.id } });
+    Object.assign(idea, { state: 'working', jobBench: bench });
+    w.step(TICKS_PER_DAY + 1);
+    expect(sys.inspirations.all).toMatchObject([{ id: idea.id, state: 'held' }]);
+    expect(sys.inspirations.jobAt(bench)).toBe(0);
     h.reload();
     const ideas = () => w.readers.of<DwarvesReader>('10').inspirations();
     w.until(() => !w.game.world.entities.has(master, C.Away), 12 * TICKS_PER_DAY);
