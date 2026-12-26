@@ -90,6 +90,8 @@ export const FREED_REP: Readonly<Record<string, number>> = { hillfolk: 10, mount
 export const REP_DISLIKED_GOOD = -2;
 /** 20 § Reputation effects: a Hillfolk barrow opened (03 § Barrows), and what they give back, once a barrow, when its goods are (unmeasured). */
 export const BARROW_REP = -10;
+/** § Reputation effects: a settlement of theirs robbed by a raid of the hall's (27 § The settlement). */
+export const SETTLEMENT_REP = -40;
 /** `20` § Reputation effects: the Wildwood's standing for old root felled (18 § Great beasts). */
 export const OLD_ROOT_REP = -5;
 export const BARROW_AMENDS = 5;

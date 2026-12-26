@@ -922,6 +922,22 @@
     "kind": "settlement",
     "what": "animal",
     "goods": [
+      "horse"
+    ],
+    "count": [
+      2,
+      4
+    ],
+    "permille": 1000,
+    "on": "pens",
+    "where": {
+      "people": "hillfolk"
+    }
+  },
+  {
+    "kind": "settlement",
+    "what": "animal",
+    "goods": [
       "cow",
       "sheep",
       "goat",
@@ -932,6 +948,42 @@
       6
     ],
     "permille": 1000,
-    "on": "pens"
+    "on": "pens",
+    "where": {
+      "people": "hillfolk"
+    }
+  },
+  {
+    "kind": "settlement",
+    "what": "animal",
+    "goods": [
+      "horse",
+      "reindeer"
+    ],
+    "count": [
+      2,
+      5
+    ],
+    "permille": 1000,
+    "on": "pens",
+    "where": {
+      "people": "wildwood"
+    }
+  },
+  {
+    "kind": "settlement",
+    "what": "animal",
+    "goods": [
+      "dog"
+    ],
+    "count": [
+      1,
+      3
+    ],
+    "permille": 1000,
+    "on": "pens",
+    "where": {
+      "people": "wildwood"
+    }
   }
 ]

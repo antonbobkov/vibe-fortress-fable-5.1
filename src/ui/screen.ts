@@ -29,6 +29,7 @@ export type ScreenId =
   | 'far_map'
   | 'send_sortie'
   | 'tale'
+  | 'muster'
   | 'confirm'
   | 'text_input'
   | 'playground';

@@ -56,6 +56,8 @@ export interface PanelContext {
   laborManager?(open: { readonly marked?: readonly EntityId[]; readonly focus?: EntityId | undefined }): void;
   /** Open the send screen for a far place, with scouts chosen when `scouts`. Absent while no party can go: outside the app, a final save. */
   sendSortie?(place: string, scouts: boolean): void;
+  /** The question to a party that waits for somebody (27 § The muster). */
+  openMuster?(): void;
   /** Open the tale of a raid that is over (`ui-screens/menus-and-world.md` § A tale). Absent outside the app. */
   openTale?(sortieId: number): void;
   /** What the hall's site lacks (02 § What a site has and lacks): material ids, classes and words. */

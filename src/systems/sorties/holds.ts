@@ -7,7 +7,8 @@ import { RngStream } from '@core/rng';
 import type { RegionRecord, WorldMap } from '@systems/worldgen';
 import { foundStrength, placeTier } from './holders';
 import { artWorth, graveGoods, oldArtifact, ownThings, thingWorth, wornArms } from './old-things';
-import { OLD_HALL, ruinOf, type Place } from './places';
+import { OLD_HALL, ruinOf, settledBy, type Place } from './places';
+import { storeGoods } from './steading';
 import { placeHolds, placeKind, type HoldRow, type HoldWhat } from './tables';
 
 /** One good of a place. */
@@ -56,6 +57,7 @@ function lies(row: HoldRow, region: RegionRecord, beast: string | undefined): bo
   if (where === undefined) return true;
   if (where.volcano === true && !region.volcano) return false;
   if (where.tier !== undefined && placeTier(region) < where.tier) return false;
+  if (where.people !== undefined && where.people !== settledBy(region)) return false;
   if (where.beast !== undefined && where.beast !== beast) return false;
   return where.biome === undefined || where.biome === region.biome;
 }
@@ -90,6 +92,7 @@ export function drawHolds(world: WorldMap, place: Pick<Place, 'kind' | 'region' 
     if (row.what === 'arms' && place.kind === OLD_HALL) out.push(...wornArms(world, place, count, row.on));
     else if (row.what === 'artifact' && place.kind === OLD_HALL) out.push(...oldArtifact(world, place, row.on, registry));
     else if (row.what === 'grave') out.push(...graveGoods(world, place, found, row.on, registry));
+    else if (row.what === 'caravan') out.push(...storeGoods(world, place, count, row.on, registry));
     else out.push({ what: row.what, ...(good === undefined ? {} : { good }), ...(material === undefined ? {} : { material }), count, on: row.on });
   }
   const ruin = place.ended === undefined ? undefined : ruinOf(world, place.region);

@@ -99,7 +99,7 @@ describe('what each people does', () => {
     expect(owed!.place).toBe(h.camp('goblin_camp'));
     expect(owed!.notBefore - h.w.tick).toBeGreaterThan(19 * TICKS_PER_DAY);
     expect(h.lines.some((l) => l.includes('know who did this'))).toBe(true);
-    expect(answerLines(h.words(), h.camp('goblin_camp')).join(' ')).toContain('They know us there');
+    expect(answerLines(h.words(), h.order({ place: h.camp('goblin_camp') })).join(' ')).toContain('They know us there');
     h.reload();
     expect(threats(h).answer().owed).toEqual([owed]);
 

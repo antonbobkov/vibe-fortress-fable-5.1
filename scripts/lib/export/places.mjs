@@ -99,13 +99,15 @@ export function exportPlaceGrounds() {
   return asObjects(findTable(readTables(PATH), 'Grounds', 'spots')).map((row) => ({ id: id(row.id), spots: words(row.spots) }));
 }
 
-/** "volcano", "tier 2" or a biome. */
+/** "volcano", "tier 2", "beast roc", "people hillfolk" or a biome. */
 function whereCell(row) {
   if (isBlank(row.where)) return undefined;
   const s = plain(row.where);
   const tier = /^tier (\d)$/.exec(s);
   const beast = /^beast (\w+)$/.exec(s);
   if (beast !== null) return { beast: beast[1] };
+  const people = /^people (\w+)$/.exec(s);
+  if (people !== null) return { people: people[1] };
   return s === 'volcano' ? { volcano: true } : tier !== null ? { tier: Number(tier[1]) } : { biome: s };
 }
 

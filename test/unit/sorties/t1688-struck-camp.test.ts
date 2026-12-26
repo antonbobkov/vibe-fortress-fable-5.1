@@ -36,7 +36,7 @@ describe('T-1688 a camp struck and left standing', () => {
     const view = h.reader().seenPlace(camp)!;
     expect(view.holders).toEqual(after);
     expect(view.fewer).toBe(2);
-    expect(answerLines(h.words(), camp).join(' ')).toContain('2 fewer than last time.');
+    expect(answerLines(h.words(), { place: camp, way: 'storm', first: [] }).join(' ')).toContain('2 fewer than last time.');
     const trials = new SortieTrials(h.w.game);
     const order = h.order({ place: camp });
     for (let k = 0; k < 3; k += 1) {

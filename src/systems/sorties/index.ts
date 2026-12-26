@@ -40,6 +40,7 @@ import { checkOrder, choices, orderOf, tripDays, type SortieHall } from './rules
 import { KNOWINGS, type HeardPlace, type Knowing, type PlaceSource, type Sortie, type SortiesStateV1 } from './state';
 import { placeKind } from './tables';
 import { oldStory, type OldStory } from './old-story';
+import { peopleOf, SETTLEMENT } from './steading';
 import { writeEmptyTale, writeTale, type TaleFacts } from './tale';
 
 export * from './constants';
@@ -49,6 +50,7 @@ export type { LostThing } from './grudge-things';
 export { lostKey, type GrudgeEnd, type GrudgeLine, type GrudgeNews, type GrudgeView, type LostDwarf } from './grudge';
 export { goodAnswers } from './lacks';
 export { cagesFor } from './loot';
+export { SETTLEMENT } from './steading';
 export { drawHolds, goodWorth, type HeldGood, type SortOfGood } from './holds';
 export { builtKinds, drawnPlaces, placeKey, placesInReach, settledBy, type Place, type PlaceInReach } from './places';
 export * from './order';
@@ -76,7 +78,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   readonly id = '27';
   readonly order = 27;
   override readonly subscribes: readonly EventType[] = ['CaravanAtDepot', 'CreatureDied', 'RaidEnded', 'ArtifactGained', 'DayPassed', 'BeastLeft'];
-  override readonly ownsCommands: readonly CommandType[] = ['SendSortie', 'CancelSortie', 'PayRansom', 'KeepTale'];
+  override readonly ownsCommands: readonly CommandType[] = ['SendSortie', 'CancelSortie', 'PayRansom', 'KeepTale', 'AnswerMuster'];
 
   private readonly map: WorldMap | null;
   private readonly hall: number;
@@ -128,6 +130,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       captivity: this.captivity,
       place: (key) => this.heard.get(key) as HeardPlace,
       holders: (place, tick) => this.holdersOf(place, tick),
+      people: (place) => peopleOf(place, this.map),
       way: (place) => wayTo(this.map?.size ?? 1, this.hall, place.region),
       seaEdges: this.seaEdges,
       get port() { return own().port; },
@@ -168,6 +171,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       ctx.register.announcement(type, { severity, category: 'abroad', stringKey: `announce.sortie.${stringKey}`, ...more });
     line('SortieMustering', 'note', 'mustering', { oneOf: { field: 'way', values: ['storm', 'sneak'] } });
     line('SortieCancelled', 'note', 'cancelled', { keyField: 'why' });
+    line('SortieShort', 'alert', 'short');
     line('SortieLeft', 'note', 'left', { keyField: 'way' });
     line('SortieRunner', 'alert', 'runner', { keyField: 'outcome' });
     line('SortieWaiting', 'note', 'waiting');
@@ -251,6 +255,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       peril: this.peril,
       place: (key) => this.heard.get(key),
       mountainous: (region) => ['mountain', 'alpine'].includes(regions?.[region]?.biome ?? ''),
+      people: (place) => peopleOf(place, this.map),
+      standing: (civ) => ctx.world.fortress.reputation[civ] ?? 0,
       out: () => this.live()?.order.place,
     };
   }
@@ -260,6 +266,12 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     if (cmd.type === 'CancelSortie') return this.cancel(cmd['sortieId'], ctx);
     if (cmd.type === 'PayRansom') {
       const why = this.captivity.pay(Number(cmd['dwarfId']), ctx);
+      return why === null ? OK : reject(why);
+    }
+    if (cmd.type === 'AnswerMuster') {
+      const sortie = this.sorties.find((s) => s.id === cmd['sortieId']);
+      const without = Array.isArray(cmd['without']) ? cmd['without'].map(Number) : [];
+      const why = sortie === undefined ? 'not_found' : this.road.answer(sortie, cmd['answer'], without, ctx);
       return why === null ? OK : reject(why);
     }
     if (cmd.type === 'KeepTale') return this.keepTale(cmd['sortieId'], cmd['on'], ctx);
@@ -336,9 +348,11 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   }
 
   private sortieView(sortie: Sortie): SortieView {
-    const { id, order, state, members, hands, beasts, supplies, ordered, left, due, overdue, runner, told, tale } = sortie;
+    const { id, order, state, members, hands, beasts, supplies, ordered, left, due, overdue, runner, told, tale, stayed } = sortie;
+    const muster = this.ctxRef === null ? undefined : this.road.atMuster(sortie, { world: this.ctxRef.world, readers: this.ctxRef.readers, registry: this.registry, tick: this.now() });
     return {
       id, order, state, members: [...members], hands: [...hands], beasts: [...beasts], supplies: { ...supplies }, ordered,
+      ...(muster === undefined ? {} : { muster }), ...(stayed === undefined ? {} : { stayed: [...stayed] }),
       ...(left === undefined ? {} : { left }), ...(due === undefined ? {} : { due }), ...(overdue === undefined ? {} : { overdue }),
       ...(runner === undefined ? {} : { runner: structuredClone(runner) }), ...(told === undefined ? {} : { told: structuredClone(told) }),
       ...(tale === undefined ? {} : { tale: { lines: tale.map((l) => ({ ...l })), ...(sortie.fought === undefined ? {} : { fought: sortie.fought }), watch: sortie.fight !== undefined, pinned: sortie.pinned === true } }),
@@ -354,7 +368,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     if ((ctx.world.fortress.reputation[civ] ?? 0) < PLACE_TALK_MIN_STANDING) return;
     const other = (place: Pick<HeardPlace, 'kind' | 'region'>): boolean => {
       const region = this.map?.regions[place.region];
-      return place.kind !== 'settlement' || region === undefined || settledBy(region) !== civ;
+      return place.kind !== SETTLEMENT || region === undefined || settledBy(region) !== civ;
     };
     const fresh = this.inReach().filter((p) => !this.heard.has(placeKey(p)) && other(p));
     const rumours = this.nearest().filter((p) => p.known === 'rumoured' && other(p));
@@ -501,6 +515,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const holder = holderWords(holders);
     const fewer = this.fewer(place, tick);
     const story = this.storyOf(place);
+    const people = told ? peopleOf(place, this.map) : undefined;
     const ours = this.book.lostAt(placeKey(place)).map(({ thing: { item: _item, corpse: _corpse, ...thing } }) => thing);
     const worth = (g: HeldGood): number => (place.said !== undefined && goodAnswers(place.said, g, registry) ? Infinity : goodWorth(g, registry) * g.count);
     // With nobody there, there are no beasts to cut up.
@@ -510,7 +525,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       kind: place.kind,
       known: place.known,
       glyph: kind.glyph,
-      fg: kind.fg,
+      fg: people === undefined ? kind.fg : `trader_${people}`,
       region: place.region,
       days: place.travel * SORTIE_DAYS_PER_COST,
       way: wayTo(this.map?.size ?? 1, this.hall, place.region),
@@ -519,6 +534,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       ...(place.civ === undefined ? {} : { civ: place.civ }),
       ...(place.said === undefined ? {} : { said: place.said }),
       ...(told ? { name: place.name, goods: place.known === 'scouted' ? goods : goods.slice(0, PLACE_KNOWN_GOODS) } : {}),
+      ...(people === undefined ? {} : { people }),
       ...(holder === undefined ? {} : { holder }),
       ...(told && story !== undefined ? { story: [story.lived, ...(story.fell === undefined ? [] : [story.fell])] } : {}),
       ...(fresh ? { holders } : {}),
@@ -568,6 +584,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       held: () => this.captivity.list().map((h) => ({ ...h })),
       lacks: () => this.lacks(),
       marchTile: (id) => this.road.marchTile(this.live(), id),
+      marchNeeds: (id) => this.road.marks(this.live(), id),
+      waits: (id) => this.ctxRef !== null && this.road.atPlace(this.live(), id, this.ctxRef),
       grudges: () => this.book.read((artifact) => this.isAway(artifact)),
       lostAt: (key) => this.book.lostAt(key),
       smallLosses: () => this.book.uncounted(),

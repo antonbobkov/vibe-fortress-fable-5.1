@@ -9,6 +9,7 @@ import type { EntityId } from '@core/types';
 import type { TickContext } from '@core/system';
 import type { GameEvent } from '@core/events';
 import { contentRegistry } from '@content/loader';
+import { killCreature } from '@systems/health/tick';
 import { placeKey, placesInReach, type PlaceInReach, type SortieOrder, type SortiesReader, type SortiesSystem } from '@systems/sorties';
 import { generate, type WorldMap } from '@systems/worldgen';
 import { AnnouncementLog } from '@ui/announcements';
@@ -112,6 +113,15 @@ export function raidHall(options: { readonly squad?: ArenaSquad; readonly home?:
     },
     fated: (end) => { fate = end; arrange(); },
   };
+}
+
+/** A raid whose time is up while one of the fighters has died: the player is asked. */
+export function shortRaid(more: Partial<SortieOrder> = {}): RaidHall {
+  const h = raidHall({ minDays: 1 });
+  if (h.send(more) !== 'ok') throw new Error('the raid was refused');
+  killCreature((h.w.game.world as unknown as { tickContext(s: unknown): TickContext }).tickContext(h.w.game.world.scheduler.byId('17')), h.fighters[0]!, 'killed', 0);
+  h.w.until(() => h.reader().current()?.muster?.asks !== undefined, 2400);
+  return h;
 }
 
 /** Everybody alive of the hall, home or away, and every item with its type: what a raid may only change by what is told of it. */
