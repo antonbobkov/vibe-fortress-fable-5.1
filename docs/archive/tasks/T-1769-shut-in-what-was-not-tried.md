@@ -1,6 +1,8 @@
 # T-1769 — Raiders shut in: what was not tried
 
-**Source:** the hand-back of [T-1751](../archive/tasks/T-1751-raiders-locked-in-vanish-with-the-loot.md) · **Kind:** faults and tests, small · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** the hand-back of [T-1751](T-1751-raiders-locked-in-vanish-with-the-loot.md) · **Kind:** faults and tests, small · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 1. **The closing line after a yes** says "34 raiders fled with 30 goods", though 22 of them laid all down. It counts the twelve who got away before the door fell. It should name the two apart, or only those with loot.
 2. **Shut in by a drawbridge, a floodgate, a hatch or a wall**: only locked doors were played. Try each once, to the offer and to one of its ends.
@@ -14,7 +16,7 @@
 2. **Tried and tested**: raised bridge, floodgate and hatch, each to the offer, to a yes and to the hunger's end. A wall was tested in T-1751. No fault found.
 3. **Tested**: a ram's pair at a door and at a wall. Trollkin and a picklock in the browser is struck: the work and its line are the same code and the same alert that were seen for the others.
 4. **Tested**: one who lay on a road strikes whoever comes in once he is shut in.
-5. **Moved** to a row of its own: it needs an arena, and is a measurement, no fault ([T-NEW](T-NEW-shut-in-days-measured.md)).
+5. **Moved** to a row of its own: it needs an arena, and is a measurement, no fault ([T-NEW](../../work/T-NEW-shut-in-days-measured.md)).
 
 ## Done when
 

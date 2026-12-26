@@ -1,6 +1,6 @@
 # T-NEW — Raiders shut in: the days and the weakness, measured
 
-**Source:** point 5 of [T-1769](T-1769-shut-in-what-was-not-tried.md) · **Kind:** measurement · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Source:** point 5 of [T-1769](../archive/tasks/T-1769-shut-in-what-was-not-tried.md) · **Kind:** measurement · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 `SHUT_IN_*` (days to the offer, the weakness, the rush, the end) were set by judgment. In the two games where the hall went in after them it cost 28 and 12 of the hall. Whether going in is ever the right answer is not known.
 

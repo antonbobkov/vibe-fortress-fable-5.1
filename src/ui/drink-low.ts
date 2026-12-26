@@ -15,6 +15,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
+import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
@@ -177,7 +178,7 @@ const STILL = 'still';
 
 /**
  * Why no more drink is on its way, or that it is, in a sentence: the brew under way, the brew nobody has
- * taken, then the first standing brew order's own reason, no order, or no still. `focus` is the still it is about.
+ * taken (under a Hearth alert nobody will, which it says), then the first standing brew order's own reason, no order, or no still. `focus` is the still it is about.
  */
 export function brewWords(env: MessageEnv): { text: string; focus: TileIndex | undefined } {
   const { readers, strings } = env;
@@ -196,7 +197,7 @@ export function brewWords(env: MessageEnv): { text: string; focus: TileIndex | u
     .filter((job) => job.state !== 'blocked' && job.target.kind === 'building' && stills.includes(job.target.ref) && brews.has(String(job.data['recipe'])));
   const working = jobs.find((job) => job.state !== 'open');
   if (working !== undefined) return say('brewing', working.target.ref);
-  if (jobs[0] !== undefined) return say('no_brewer', jobs[0].target.ref);
+  if (jobs[0] !== undefined) return say(readers.has('16') && readers.of<CombatReader>('16').alert() === 'hearth' ? 'no_brewer_hearth' : 'no_brewer', jobs[0].target.ref);
   let small: { order: WorkOrder; still: EntityId } | null = null;
   let held: { still: EntityId; recipe: RecipeRow; order: WorkOrder; reason: string } | null = null;
   for (const { workshopId, order } of workshops.allOrders()) {

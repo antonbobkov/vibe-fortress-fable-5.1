@@ -21,6 +21,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { AnimalsReader } from '@systems/animals';
 import { HIVE_FLOWERS_MIN, HIVE_FLOWER_RADIUS } from '@systems/animals/constants';
 import type { BuildingsReader } from '@systems/buildings';
+import type { CombatReader } from '@systems/combat';
 import type { ItemsReader } from '@systems/items';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
 import { HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
@@ -1565,6 +1566,11 @@ export class AnnouncementLog {
       }
       severity = 'note';
     }
+    // 15 § Registrations: a quarrel says with whom; both dwarves' "Had an argument." is then no line of its own.
+    if (key === 'announce.sulk.argue' && Number(fields['partnerId'] ?? 0) !== 0 && readers.entities.has(Number(fields['partnerId']), C.Creature)) {
+      const one = this.strings.get('announce.sulk.argue.with', { ...params, other: this.creatureLabel(readers, Number(fields['partnerId']) as EntityId, false) });
+      if (typeof creatureId === 'number' && readers.entities.has(creatureId, C.Brain)) return this.announceCrowd(creatureId, key, params, one, severity, tick, focus);
+    }
     if (LOG_CROWDS.includes(key) && typeof creatureId === 'number' && readers.entities.has(creatureId, C.Brain)) return this.announceCrowd(creatureId, key, params, text, severity, tick, focus);
     // 14 § Registrations: a room the log has already told as fine as this, or finer, is no news (a chair moved and put back).
     if (key === 'announce.room_quality' && this.roomTold(String(params['room'] ?? ''), Number(fields['tier']))) severity = 'note';
@@ -2149,7 +2155,7 @@ export class AnnouncementLog {
     if (open !== undefined && this.lines.includes(open.line) && dayIndexOf(open.line.tick) === dayIndexOf(tick)) {
       if (!open.ids.includes(id)) { open.ids.push(id); open.names.push(name); }
       const said = this.starvingText(open.names, need, spec);
-      open.line.text = said.text;
+      open.line.text = this.underHearth(readers, said.text);
       open.line.key = said.key;
       open.line.tick = tick;
       const news = this.starvingNews(open.told, open.names.length, tick);
@@ -2158,10 +2164,15 @@ export class AnnouncementLog {
     }
     const focus = focusOf(event, readers);
     const said = this.starvingText([name], need, spec);
-    const line = this.append(spec.severity, said.text, tick, focus, spec.category, said.key);
+    const line = this.append(spec.severity, this.underHearth(readers, said.text), tick, focus, spec.category, said.key);
     const news = open === undefined || this.starvingNews(open.told, 1, tick);
     this.starving.set(need, { line, ids: [id], names: [name], told: news ? { n: 1, tick } : open.told });
     return { line, severity: spec.severity, focus, ...(news ? {} : { folded: true }) };
+  }
+
+  /** What keeps a hall from its still and its kitchen for weeks after the raiders are gone: "… Under the Hearth alert nobody works: [m] [1] lowers it." */
+  private underHearth(readers: ReaderSet, text: string): string {
+    return readers.has('16') && readers.of<CombatReader>('16').alert() === 'hearth' ? `${text} ${this.strings.get('announce.starving.hearth')}` : text;
   }
 
   /** Whether the starving line of `n` dwarves is news after it was last told. */
@@ -2321,7 +2332,7 @@ export class AnnouncementLog {
 
   /**
    * 24 § Announcements and the log: the news of `LOG_CROWDS`, which a fight brings to one dwarf after another, is one line a day,
-   * as the starving line is: "Ivar Coaleye is wounded and needs care.", then "3 dwarves are wounded and need care: Ivar, Asa, Liv."
+   * as the starving line is, and it moves to the newest place when it is news: "Ivar Coaleye is wounded and needs care.", then "3 dwarves are wounded and need care: Ivar, Asa, Liv."
    * It goes to the latest dwarf, and it is news (a flash, a pause) by the starving line's rule. A dwarf it names already makes none.
    */
   private announceCrowd(id: number, key: string, params: Readonly<Record<string, string | number>>, one: string, severity: Severity, tick: number, focus: TileIndex | undefined): Announced | null {
@@ -2343,7 +2354,11 @@ export class AnnouncementLog {
     open.line.subject = id;
     if (focus !== undefined) open.line.focus = focus;
     const news = this.starvingNews(open.told, open.names.length, tick);
-    if (news) open.told = { n: open.names.length, tick };
+    if (news) {
+      open.told = { n: open.names.length, tick };
+      this.lines.splice(this.lines.indexOf(open.line), 1);
+      this.lines.push(open.line);
+    }
     return { line: open.line, severity, focus: open.line.focus, ...(news ? {} : { folded: true }) };
   }
 
@@ -2520,6 +2535,9 @@ export class AnnouncementLog {
     if (row?.trigger?.event === 'MasterworkCreated' && (this.masterworks.get(id)?.n ?? 0) > 1) return null;
     const params = this.params(event, readers);
     const name = String(params['dwarf'] ?? '');
+    // One that is gone by the time its line is made (dead in the same ticks) says nothing.
+    if (name === '') return null;
+    if (thoughtId === 'argued' && this.lines.slice(-40).some((l) => l.key?.startsWith('announce.sulk.argue') === true && tick - l.tick <= 1)) return null;
     const did = thoughtId === 'raid_repelled' && this.drove !== null && tick - this.drove.tick <= 1 ? droveWords(this.strings, this.registry, this.drove.by, tick) : null;
     const thought = did?.thought ?? String(params['thought'] ?? '');
     const open = this.thoughtLines.get(thoughtId);

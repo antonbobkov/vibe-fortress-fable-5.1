@@ -6,19 +6,20 @@
  *
  * The player is a simple one: the doors shut while raiders are on the map (nine days at the most), every question is answered with
  * yes, drink and meals and coffins are kept, and the hall named in `LOG_RAIDS` sends its best squad out every twelve days. The
- * lines go to `LOG_OUT/<hall>.jsonl`. It uses only what builds since 2026-12-20 have, so an older build can be set beside this one.
+ * lines go to `LOG_OUT/<hall>.jsonl`; `LOG_SHOT=1.5` saves the hall with its log a day and a half in and stops there, for a still. It uses only what builds since 2026-12-20 have, so an older build can be set beside this one.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { loadGame } from '@app/game-save';
+import { loadGame, saveGame } from '@app/game-save';
 import { C } from '@core/components';
+import { jsonSection } from '@app/save-manager';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { Command } from '@core/commands';
 import type { GameEvent } from '@core/events';
 import { computeLayout } from '@render/cellbuffer';
 import { lineText, type LogLine } from '@ui/announcements';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
-import { defaultUiState, fromSaved, type SavedUiState } from '@ui/ui-state';
+import { defaultUiState, fromSaved, toSaved, type SavedUiState } from '@ui/ui-state';
 import { keymap, registry, strings } from '../unit/ui/ui-fixture';
 
 const DIR = process.env['LOG_SAVES'] ?? 'out/lr-saves';
@@ -26,6 +27,7 @@ const HALLS = (process.env['LOG_HALLS'] ?? '').split(',').filter((h) => h !== ''
 const RAIDS = (process.env['LOG_RAIDS'] ?? 'raider').split(',');
 const DAYS = Number(process.env['LOG_DAYS'] ?? 56);
 const OUT = process.env['LOG_OUT'] ?? 'out/log-reads';
+const SHOT = Number(process.env['LOG_SHOT'] ?? 0);
 const ALERT_DAYS = 9;
 const RAID_EVERY = 12;
 
@@ -145,6 +147,11 @@ async function play(hall: string): Promise<Record<string, unknown>> {
   for (let k = 0; k < DAYS * TICKS_PER_DAY && dwarves() > 0; k += 1) {
     try { game.step(); } catch (e) { died = String((e as Error).stack).slice(0, 600); break; }
     for (const act of todo.splice(0)) act();
+    if (SHOT > 0 && k >= SHOT * TICKS_PER_DAY) {
+      mkdirSync(OUT, { recursive: true });
+      writeFileSync(`${OUT}/${hall}-shot.deepholm`, await saveGame(game, { kind: 'manual', ui: jsonSection('ui', toSaved(ui, screen.log.lines)) }));
+      break;
+    }
     if (k % 100 !== 0) continue;
     const { alert } = world.fortress;
     if (parties.size > 0 && shutSince < 0 && alert === 'calm') { shutSince = k; for (const squadId of entities.with(C.Squad)) command({ type: 'SetSquadMode', squadId, mode: 'active' }); command({ type: 'SetAlert', level: 'hearth' }); }
