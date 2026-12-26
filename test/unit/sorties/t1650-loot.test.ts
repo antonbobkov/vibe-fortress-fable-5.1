@@ -114,12 +114,12 @@ describe('T-1650 what the hall lacks', () => {
     expect(wanted).toBeDefined();
     talk();
     const first = system.inReach().find((p) => p.first === true)!;
-    expect(h.reader().seen().map((p) => p.key).sort()).toEqual([h.place, placeKey(first)].sort());
+    expect(h.reader().seen().filter((p) => p.known !== 'rumoured').map((p) => p.key).sort()).toEqual([h.place, placeKey(first)].sort());
     if (h.reader().seenPlace(placeKey(first))?.said !== wanted) talk();
     const told = h.reader().seen().find((p) => p.said === wanted)!;
     expect(told).toMatchObject({ said: wanted, known: 'known' });
     expect(goodAnswers(wanted, told.goods![0]!, h.w.game.registry)).toBe(true);
-    expect(h.lines[h.lines.length - 1]).toMatch(/^day [\d.]+: The Hillfolk traders tell of .+ in .+, a beast cave, \d+ days? to the /);
+    expect(h.lines.filter((l) => l.includes('tell of')).join('\n')).toMatch(/^day [\d.]+: The Hillfolk traders tell of .+ in .+, a beast cave, \d+ days? to the /m);
     // With some of it in the hall, it is no lack.
     h.w.spawnItem('ore', 'brimstone', h.w.index(44, 58, Z), 1, 1);
     expect(h.reader().lacks()).not.toContain('brimstone');

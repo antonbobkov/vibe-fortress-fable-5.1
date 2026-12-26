@@ -1,7 +1,7 @@
 /** `02-systems/27-sorties.md` § Tuning constants. */
 
 /** The kinds of place of this wave and the waves before it are built; the others are drawn and not shown. */
-export const PLACE_WAVE_BUILT = 3;
+export const PLACE_WAVE_BUILT = 5;
 /** How far, in land travel cost, a hall hears of places and may send a party. */
 export const SORTIE_REACH = 12;
 /** Days on the road for each point of travel cost, one way. */
@@ -9,12 +9,20 @@ export const SORTIE_DAYS_PER_COST = 1;
 /** § The first cave: it lies so far off, in land travel cost, and its grain is one of the first so many: a little less holds it and lies in it. */
 export const FIRST_CAVE_TRAVEL: readonly [number, number] = [3, 5];
 export const FIRST_CAVE_GRAINS = 500;
+/** § The hold and the neighbours: a hall with no goblin hold, or no steading or grove, this near is given one in a region so many days off, */
+export const GIVEN_TRAVEL: readonly [number, number] = [5, 8];
+/** a hold only where its own region's peril is this or more. No hold is told of that lies nearer than the first of the two. */
+export const GIVEN_HOLD_PERIL = 2;
 /** § The lair, *While the beast is out*: days from a great beast's leaving the hall until it is at home. */
 export const LAIR_HOME_DAYS = 1;
 /** The same: ticks from an order until the party has left, as the send screen reckons who is at the lair first. */
 export const LAIR_MUSTER_TICKS = 600;
 /** § The lair: the great beasts that do not live alone, and how many are at home. Only one of them ever comes to a hall. */
 export const LAIR_HOLDERS: Readonly<Record<string, number>> = { black_hound: 2 };
+/** § What the hall knows: of the places with what the hall lacks those this near come before any farther off. */
+export const NEWS_NEAR_TRAVEL = 4;
+/** From this year on the traders talk of a great beast's lair as of any other place; before it once such a beast has been at the hall. */
+export const NEWS_LAIR_YEAR = 3;
 /** § Strength: a place no farther off than this has its kind's `near` fewer in it. */
 export const NEAR_TRAVEL = 3;
 /** A scouts' report tells the count for this many days. */

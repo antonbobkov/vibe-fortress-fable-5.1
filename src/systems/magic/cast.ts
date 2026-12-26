@@ -717,6 +717,11 @@ export function addEffect(entities: EntityStore, id: EntityId, effect: ActiveEff
   return true;
 }
 
+/** One who is roared at runs from it for so long (27 § The fight, *At home*). */
+export function putToFlight({ world: { entities }, registry, tick, emit }: { readonly world: { readonly entities: EntityStore }; readonly registry: Registry; readonly tick: number; readonly emit: TickContext['emit'] }, id: EntityId, sourceId: EntityId, ticks: number): void {
+  if (addEffect(entities, id, { kind: 'flee', value: 1, until: tick + ticks, sourceId }, registry)) emit({ type: 'PutToFlight', id, sourceId });
+}
+
 /**
  * `HourPassed`: drop expired entries, and the draught rests that have run out (§ Draughts); the
  * component goes when nothing is left.

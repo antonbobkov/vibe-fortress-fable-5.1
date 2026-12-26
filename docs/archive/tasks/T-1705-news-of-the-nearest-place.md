@@ -1,10 +1,12 @@
 # T-1705 — A hall hears of caves eight days off and never of the old hall a day away
 
+**Closed:** 2026-12-25, in 6af80adb6.
+
 **Source:** play-test 47 · **Severity:** high (waves 3 to 5 are hardly met without it) · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
-A caravan tells one piece of news, and a place that holds something the hall lacks goes first, however far ([27](../02-systems/27-sorties.md) § What the hall knows, Traders' talk). A hall has three caravans a year at most, and lacks four or five things all its life.
+A caravan tells one piece of news, and a place that holds something the hall lacks goes first, however far ([27](../../02-systems/27-sorties.md) § What the hall knows, Traders' talk). A hall has three caravans a year at most, and lacks four or five things all its life.
 
 - The young hall of play-test 42 (save `sp1-year2`): an old hall lies one day away. The first news is "brimstone in Moth Pit", a cave eight days off.
 - Runehearth: old halls at one and at three days. In Autumn of year 5 the Wildwood tell of gold in Boardelve, an old hall eight days off. Of the two near ones nobody has said a word in five years.

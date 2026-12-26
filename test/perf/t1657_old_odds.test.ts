@@ -26,7 +26,7 @@ describe.runIf(process.env['T1657'] === '1')('T-1657 the odds of a raid on an ol
   it('measures', () => {
     mkdirSync(dirname(OUT), { recursive: true });
     writeFileSync(OUT, '');
-    for (const size of list('SIZES', '4,7,12').map(Number)) for (const skill of list('SKILLS', 'green,trained') as ('green' | 'trained')[]) for (const armour of list('ARMOUR', 'leather,iron,steel') as SortieArmour[]) {
+    for (const size of list('SIZES', '4,7,12').map(Number)) for (const skill of list('SKILLS', 'green,trained') as ('green' | 'trained' | 'veteran')[]) for (const armour of list('ARMOUR', 'leather,iron,steel') as SortieArmour[]) {
       const sending = sortieParty({ size, skill, armour, hands: list('HANDS', '').filter((h) => h !== '') as PocketWork[], mules: Number(process.env['T1657_MULES'] ?? 0) });
       const { registry } = sending.hall.game;
       for (const way of list('WAYS', 'storm,sneak') as PocketWay[]) for (const kind of list('KINDS', 'old_hall,barrow_field,hoard_drake')) for (const grain of list('GRAINS', '0,300,500,999').map(Number)) for (const turn of list('TURN', '333').map(Number)) {

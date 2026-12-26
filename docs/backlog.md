@@ -15,8 +15,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1644 | [The hall's own raids: a party sent to a far place, a fight on a small map, loot, a tale](work/T-1644-dwarf-raids.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
 | T-1647 | [Mock-ups of the far map, the panel, the send screen and the tale viewer](work/T-1647-raids-mockups.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
 | T-1694 | ["About 230 ☼", and the mounds bring 340](work/T-1694-worth-of-the-middle-raid.md) | [raids measured](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
-| T-1705 | [A hall hears of caves eight days off and never of the old hall a day away](work/T-1705-news-of-the-nearest-place.md) | [play-test 47](../reports/audits/2026-12-25-playtest-47.md) | — | open |
-| T-1706 | [Nineteen halls of twenty never have a goblin hold in reach, nine of ten no steading](work/T-1706-holds-and-steadings-in-reach.md) | [play-test 47](../reports/audits/2026-12-25-playtest-47.md) | — | open |
-| T-1710 | [A great beast at home is no danger to a good squad, and stealth is never the better way](work/T-1710-great-beasts-at-home-no-danger.md) | [play-test 47](../reports/audits/2026-12-25-playtest-47.md) | — | open |
+| T-1713 | [Six masters of arms lose nobody to a drake, and one dwarf in two raids on a goblin hold](work/T-1713-masters-feel-no-hold.md) | [raids measured](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

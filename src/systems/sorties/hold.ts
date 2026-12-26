@@ -11,9 +11,10 @@ import { calculateGearTier } from '@systems/threats/gear';
 import { campCaptives, type CampFightOf } from './camp';
 import { HOLD_ARMS_BELOW, HOLD_DOOR_WATCH, HOLD_GATE_WATCH, HOLD_ROPES, HOLD_WALK_WATCH } from './fight';
 import type { Holders } from './holders';
+import { HOLD } from './places';
 import { placeKind } from './tables';
 
-export const HOLD = 'goblin_hold';
+export { HOLD };
 
 const ROLES: Readonly<Record<string, string>> = { gloam_captain: 'captain', gloam_archer: 'archers', gloam_hexer: 'hexer' };
 
