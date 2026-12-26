@@ -87,9 +87,10 @@ describe('T-1652 the trial fights', () => {
     expect(runner.look('third')).toMatchObject({ run: 0, of: 3, ends: [null, null, null], enough: false, worst: WORST });
     runner.look('third');
     expect(waits).toHaveLength(1);
-    expect(waits[0]).toMatchObject({ ms: TRIAL_PAUSE_MS, off: false });
+    expect(waits[0]).toMatchObject({ ms: 0, off: false });
     runner.look('never');
     expect(waits[0]?.off).toBe(true);
+    expect(waits[1]?.ms).toBe(TRIAL_PAUSE_MS);
     expect(records.n).toBe(0);
     waits[1]?.run();
     await until(() => runner.look('never').run === 1);
