@@ -39,3 +39,4 @@ A siege of 40 in the save above is still there at noon, and the hall has to do s
 - **Point 3, waiting for the ram, is not built.** The siege now lives through the traps, so its ram, its picklock and its ladders have their time where the hall gives them a way: a ram takes no stair either.
 - In the save the siege comes down at 08:30, is at its lowest at 09:30 (morale 42), works at the lock, wrecks what is outside and goes home at midnight.
 - Loot (+2 an item) and a dwarf felled (+5) are still flat, so a siege of 40 gets its heart back quickly. Left alone: T-842 found the same, and that making raiders lose heart sooner is not wanted.
+- **Two limits.** Twelve traps in one passage still send a siege of 40 home by themselves, as five did. And soldiers alone behind the gate do not hold it: that takes marksdwarves at slits (T-842), and with four of them and five traps the siege broke in every trial.
