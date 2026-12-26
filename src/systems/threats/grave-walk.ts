@@ -36,6 +36,9 @@ export interface GraveDebt {
 const alive = (ctx: TickContext, id: EntityId): boolean => ctx.world.entities.alive(id) && ctx.world.entities.has(id, C.Item);
 const tileOfItem = (ctx: TickContext, id: EntityId): TileIndex => (ctx.readers.has('13') ? ctx.readers.of<{ tileOf(id: EntityId): TileIndex }>('13').tileOf(id) : -1);
 
+/** Somebody who is away with a raid (27) has it on him: it is the hall's still, and nowhere to go to. */
+const farOff = (ctx: TickContext, id: EntityId): boolean => { const by = ctx.world.entities.get(id, C.Item)?.carriedBy ?? 0; return by !== 0 && ctx.world.entities.has(by, C.Away); };
+
 /** `GraveRobbed`: each on a night of its own. */
 export function graveRobbed(ctx: TickContext, event: GameEvent): GraveDebt[] {
   const rng = ctx.world.rngFor(GRAVE_STREAM);
@@ -54,9 +57,10 @@ export function gravesHour(ctx: TickContext, debts: readonly GraveDebt[], wasDay
   for (const d of [...out]) {
     if (ctx.tick < d.due) continue;
     // What has been sold or melted down it does not smell, and stays where it lies.
-    d.things = d.things.filter((id) => alive(ctx, id) && tileOfItem(ctx, id) >= 0);
+    d.things = d.things.filter((id) => alive(ctx, id) && (tileOfItem(ctx, id) >= 0 || farOff(ctx, id)));
     if (d.things.length === 0) out = out.filter((x) => x !== d);
-    else if (rises(ctx, d)) break;
+    // It waits until they are home with it.
+    else if (d.things.some((id) => tileOfItem(ctx, id) >= 0) && rises(ctx, d)) break;
   }
   return out;
 }
@@ -64,7 +68,7 @@ export function gravesHour(ctx: TickContext, debts: readonly GraveDebt[], wasDay
 function rises(ctx: TickContext, d: GraveDebt): boolean {
   const { map } = ctx.world;
   if (ctx.world.entities.with(C.Creature).length >= MAX_CREATURES) return false;
-  const goal = tileOfItem(ctx, d.things[0] as EntityId);
+  const goal = tileOfItem(ctx, d.things.find((id) => tileOfItem(ctx, id) >= 0) as EntityId);
   const doors = EDGES.flatMap((edge) => findEdgeTiles(map, edge, 3, 1, (t) => ctx.readers.map.isWalkable(t, 'walker') && map.fluidLevelAt(t) === 0));
   const open = doors.filter((t) => ctx.readers.pathing.reachable(t, goal, 'walker'));
   const from = open.length > 0 ? open : doors;
@@ -94,7 +98,7 @@ export function graveWalks(ctx: TickContext, d: GraveDebt): boolean {
     const left = d.things.filter((id) => !w.has.includes(id) && alive(ctx, id) && tileOfItem(ctx, id) >= 0).sort((a, b) => far(tileOfItem(ctx, a)) - far(tileOfItem(ctx, b)) || a - b);
     const next = left[0];
     // The night is too short to walk home in: it goes down into the ground where it stands.
-    if (next === undefined) return gone(ctx, d, 'has');
+    if (next === undefined) return gone(ctx, d, d.things.some((id) => !w.has.includes(id) && farOff(ctx, id)) ? 'dawn' : 'has');
     w.goal = tileOfItem(ctx, next);
     if (far(w.goal) <= 1 && map.zOf(w.goal) === map.zOf(at)) {
       // Out of a chest, off a pile or from the head of whoever wears it.
