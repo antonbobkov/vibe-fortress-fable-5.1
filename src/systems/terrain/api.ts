@@ -10,7 +10,7 @@
 
 import { C, ItemFlag } from '@core/components';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, FLUID_DEEP_LEVEL } from '@core/constants';
-import { Designation, FluidType, Map3D, TileFlag, TileKind, isSolidBottomed } from '@core/map3d';
+import { Designation, FluidType, Map3D, TileFlag, TileKind, isFluidKind, isSolidBottomed, letsFluidMove } from '@core/map3d';
 import type { EntityStore } from '@core/entities';
 import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
@@ -19,7 +19,7 @@ import type { EntityId, Priority, Tick, TileIndex } from '@core/types';
 import { GROVE_CAVERN, groveTiles } from './grove';
 import { goodsBack } from './barrows';
 import { detonate, fuseZone, type BlastOutcome, type BlastSpec } from './blast';
-import { BLAST_CAP_KEGS, OIL_KEGS, VAULT_WATER_LEVEL } from './constants';
+import { BLAST_CAP_KEGS, CAVERN_HALL_TILES, OIL_KEGS, VAULT_WATER_LEVEL } from './constants';
 import { barrowIndexAt, inBarrowChamber } from './generate/barrows';
 import type { VaultContent } from './generate/vaults';
 import { computeLitLevel, GLASS, nextLight, SKY } from './generate/light';
@@ -194,6 +194,8 @@ export class TerrainCore implements TerrainApi {
   private readonly zones = new Map<TileIndex, number>();
 
   private changed: TileIndex[] = [];
+  /** The tick's changed tiles that let a fluid move (`letsFluidMove`), for 04. */
+  private opened: TileIndex[] = [];
   private discovered: TileIndex[] = [];
   private collapsed: TileIndex[] = [];
   private readonly litDirty: Uint8Array;
@@ -342,6 +344,7 @@ export class TerrainCore implements TerrainApi {
   private write(i: TileIndex, kind: TileKind, material: number, set: number, clear: number): void {
     const map = this.map;
     const kindChanged = map.kindAt(i) !== kind;
+    if (kindChanged && letsFluidMove(map.kindAt(i), kind, map.fluidLevelAt(i) > 0)) this.opened.push(i);
     const oldMaterial = map.materialAt(i);
     // A tile that turns to or from glass changes the light below it (`03` § Outdoor and lit).
     const glassChanged = oldMaterial !== material && (map.glassMaterials[oldMaterial] === 1 || map.glassMaterials[material] === 1);
@@ -556,20 +559,26 @@ export class TerrainCore implements TerrainApi {
    * A tile changed by a designation opened onto a cavern: when any of its 26 neighbours is an
    * undiscovered, non-rock tile inside a cavern band whose cavern has not been breached, emit
    * `CavernBreached { cavern, tile }` and discover the band's connected open region plus one tile
-   * of rock around it (`03` § Discovery, § Digging as a job). Returns the cavern, or 0. Call
+   * of rock around it (`03` § Discovery, § Digging as a job). A hall not yet seen of a cavern breached
+   * before is seen too ({@link seeHall}). Returns the cavern breached, or 0. Call
    * before {@link discoverAround}, which would otherwise hide the undiscovered neighbour. `cleared`
    * is the rock the same blast opened, which is no cavern's.
    */
   checkBreach(i: TileIndex, cleared: ReadonlySet<TileIndex> | null = null): number {
     const map = this.map;
     const ns = map.neighbors26(i);
+    let breached = 0;
     for (let k = 0; k < ns.length; k += 1) {
       const n = ns[k] as TileIndex;
       const cavern = cavernAt(map.zOf(n));
-      if (cavern === 0 || this.cavernBreached[cavern - 1] === true) continue;
+      if (cavern === 0) continue;
       if (map.hasFlag(n, TileFlag.Discovered) || isRock(map.kindAt(n)) || cleared?.has(n) === true) continue;
       // `03` § Sealed vaults: opening a vault's chamber breaches no cavern.
       if (this.vaults.length > 0 && this.vaultAt(n) >= 0) continue;
+      if (this.cavernBreached[cavern - 1] === true) {
+        this.seeHall(n, cavern, breached !== cavern);
+        continue;
+      }
       this.cavernBreached[cavern - 1] = true;
       // Whether a walker can cross between the dug tile and the cavern now: a stair that meets the
       // cavern only at a corner past rock lets nothing in. One that cannot is watched until it can.
@@ -578,9 +587,14 @@ export class TerrainCore implements TerrainApi {
       this.host.emit({ type: 'CavernBreached', cavern, tile: n, open });
       this.discoverCavern(n, cavern);
       if (cavern === GROVE_CAVERN) this.lightGrove(n);
-      return cavern;
+      if (breached === 0) breached = cavern;
     }
-    return 0;
+    return breached;
+  }
+
+  /** `03` § Discovery: another hall of a cavern breached before is met at `n`: seen whole, and told if it is large and `told`; no breach, so nothing wakes. */
+  private seeHall(n: TileIndex, cavern: number, told: boolean): void {
+    if (this.discoverCavern(n, cavern) >= CAVERN_HALL_TILES && told) this.host.emit({ type: 'CavernHallSeen', cavern, tile: n });
   }
 
   /** `03` § The lanternwood grove: trees of the second cavern, far from the breach `from` (-1: none), turned to lanternwood, once. */
@@ -686,11 +700,14 @@ export class TerrainCore implements TerrainApi {
     return this.cavernBreached[cavern - 1] === true && !this.cavernWatch.some(([c]) => c === cavern);
   }
 
-  /** "the entire connected open region of the cavern reachable from the breach tile within the cavern band (flood fill bounded to the band), plus one tile of rock around it". */
-  discoverCavern(start: TileIndex, cavern: number): number {
+  /**
+   * "the entire connected open region of the cavern reachable from the breach tile within the cavern band (flood fill bounded to the band), plus one tile of rock around it";
+   * and under it the air of the lakes and pools sunk in its floor, down to their beds (T-1763). Returns the band's tiles of it, which `seen` takes too.
+   */
+  discoverCavern(start: TileIndex, cavern: number, seen: Set<number> = new Set()): number {
     const map = this.map;
     const band = CAVERN_BANDS[cavern] as readonly [number, number];
-    const seen = new Set<number>([start]);
+    seen.add(start);
     const queue: number[] = [start];
     const region: number[] = [];
     while (queue.length > 0) {
@@ -707,9 +724,29 @@ export class TerrainCore implements TerrainApi {
         queue.push(n);
       }
     }
+    const found = region.length;
+    for (let k = 0; k < found; k += 1) {
+      const t = region[k] as TileIndex;
+      if (map.zOf(t) !== band[0] || map.kindAt(t) !== TileKind.Open) continue;
+      for (let d = map.below(t); d >= 0 && band[0] - map.zOf(d) < CAVERN_GROUND_BELOW && map.kindAt(d) === TileKind.Open && map.fluidLevelAt(d) === 0; d = map.below(d)) region.push(d);
+    }
     region.sort((a, b) => a - b);
     for (const t of region) this.discoverAround(t);
-    return region.length;
+    return found;
+  }
+
+  /** § Discovery, on the load of an older save: every hall seen in part of a cavern breached before is seen whole, with its lakes. */
+  finishCaverns(): void {
+    const { map } = this;
+    const level = map.w * map.h;
+    for (let cavern = 1; cavern <= 3; cavern += 1) {
+      if (this.cavernBreached[cavern - 1] !== true) continue;
+      const [low, high] = CAVERN_BANDS[cavern] as readonly [number, number];
+      const halls = new Set<number>();
+      const starts: TileIndex[] = [];
+      for (let i = low * level; i < (high + 1) * level; i += 1) if (map.hasFlag(i, TileFlag.Discovered) && !isRock(map.kindAt(i))) starts.push(i);
+      for (const i of starts) if (!halls.has(i)) this.discoverCavern(i, cavern, halls);
+    }
   }
 
   // ---------- veins ----------
@@ -979,7 +1016,7 @@ export class TerrainCore implements TerrainApi {
           const i = map.index(x, y, z);
           if (map.kindAt(i) === TileKind.Wall) continue;
           map.fluid[i] = water;
-          this.markChanged(i);
+          this.openedWay([i]);
         }
       }
     }
@@ -1085,18 +1122,26 @@ export class TerrainCore implements TerrainApi {
     this.changed.push(i);
   }
 
+  openedWay(tiles: readonly TileIndex[]): void {
+    this.changed.push(...tiles);
+    this.opened.push(...tiles);
+  }
+
   /** Snapshot work owed to the normal terrain flush without running it. */
   savePending(): PendingTerrain | undefined {
     const changed = Array.from(new Set(this.changed)).sort((a, b) => a - b);
     const discovered = Array.from(new Set(this.discovered)).sort((a, b) => a - b);
     const litDirty: number[] = [];
     for (let z = 0; z < this.litDirty.length; z += 1) if (this.litDirty[z]) litDirty.push(z);
-    return changed.length || discovered.length || litDirty.length ? { changed, discovered, litDirty } : undefined;
+    const opened = Array.from(new Set(this.opened)).sort((a, b) => a - b);
+    return changed.length || discovered.length || litDirty.length ? { changed, ...(changed.length > 0 ? { opened } : {}), discovered, litDirty } : undefined;
   }
 
   /** Older saves have no pending batch; loading does not emit or relight. */
   loadPending(state: PendingTerrain | undefined): void {
     this.changed = state?.changed.slice() ?? [];
+    // An older save does not say which of them opened: any but the solid ones and those only marked.
+    this.opened = state?.opened?.slice() ?? this.changed.filter((i) => isFluidKind(this.map.kindAt(i)) && this.map.designationAt(i) === Designation.None);
     this.discovered = state?.discovered.slice() ?? [];
     this.litDirty.fill(0);
     for (const z of state?.litDirty ?? []) this.litDirty[z] = 1;
@@ -1126,8 +1171,10 @@ export class TerrainCore implements TerrainApi {
     this.relight();
     if (this.changed.length > 0) {
       const tiles = Array.from(new Set(this.changed)).sort((a, b) => a - b);
+      const opened = Array.from(new Set(this.opened)).sort((a, b) => a - b);
       this.changed = [];
-      emit({ type: 'TilesChanged', tiles });
+      this.opened = [];
+      emit({ type: 'TilesChanged', tiles, ...(opened.length > 0 ? { opened } : {}) });
     }
     if (this.discovered.length > 0) {
       const tiles = Array.from(new Set(this.discovered)).sort((a, b) => a - b);

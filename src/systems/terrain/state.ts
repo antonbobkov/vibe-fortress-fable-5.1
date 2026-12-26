@@ -38,6 +38,8 @@ export interface Engraving {
 /** Deferred terrain notifications and relighting, flushed at the normal tick boundary. */
 export interface PendingTerrain {
   changed: TileIndex[];
+  /** Those of `changed` that let a fluid move (04). Absent in older saves with a batch: all but the solid tiles and the marked ones. */
+  opened?: TileIndex[];
   discovered: TileIndex[];
   litDirty: number[];
 }
@@ -112,6 +114,8 @@ export interface TerrainStateV1 {
   cavernBreached: [boolean, boolean, boolean];
   /** Each breached cavern no walker can enter yet, `[cavern, fortress tile, cavern floor tile]` (`03` § Discovery). Absent in older saves and while empty. */
   cavernWatch?: [number, TileIndex, TileIndex][];
+  /** § Discovery: the halls of the breached caverns were seen whole, their lakes too (T-1763). Omitted while none is breached; absent beside one: a load sees to it. */
+  cavernsWhole?: true;
   layerStack: { material: number; thickness: number }[];
   rng: RngState;
   bigDigCounter: number;

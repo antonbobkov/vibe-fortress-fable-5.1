@@ -347,3 +347,6 @@ export const HEARSAY_VEIN_TILES = 6;
 export const HEARSAY_VEIN_ENOUGH = 24;
 /** Tiles from the hearth at which a vein is worth half of one beside it. */
 export const HEARSAY_FAR = 24;
+
+/** `03` § Discovery: tiles of its band from which a further hall of a cavern has a line of its own. */
+export const CAVERN_HALL_TILES = 160;

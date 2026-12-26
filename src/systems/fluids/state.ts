@@ -12,6 +12,7 @@
 import type { TileKind } from '@core/map3d';
 import type { RngState } from '@core/rng';
 import type { Tick, TileIndex } from '@core/types';
+import type { Outbreak } from './outbreak';
 
 export interface FluidsStateV1 {
   stateVersion: 1;
@@ -45,6 +46,8 @@ export interface FluidsStateV1 {
    * older saves.
    */
   touched?: number[];
+  /** § Magma where dwarves walk: the outbreaks of the last day, oldest first; absent when none, and in older saves. */
+  outbreaks?: Outbreak[];
 }
 
 /** Keeps a sorted array of numbers sorted; true when the value was added. */

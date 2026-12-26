@@ -680,7 +680,7 @@ export class AnnouncementLog {
     }
     // 18 § Player-facing behavior: a breach names its place ("Cavern 2 is open at (2,14,z13)."), as
     // does a vein seen and not dug (03 § Discovery: "Deepsilver has been seen at (20,21,z4)."), and the revenant's skull, his rising and his axe.
-    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened' || event.type === 'GroveLit' || event.type === 'VeinFound' || event.type === 'WaterStruck' || REVENANT_PLACED.has(event.type)) && typeof e['tile'] === 'number' && e['tile'] >= 0) {
+    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened' || event.type === 'CavernHallSeen' || event.type === 'GroveLit' || event.type === 'VeinFound' || event.type === 'WaterStruck' || event.type === 'MagmaLoose' || REVENANT_PLACED.has(event.type)) && typeof e['tile'] === 'number' && e['tile'] >= 0) {
       const at = readers.map.unpack(e['tile']);
       out['x'] = at.x;
       out['y'] = at.y;

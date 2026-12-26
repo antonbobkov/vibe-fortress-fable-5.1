@@ -21,10 +21,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1755 | ["Load of soil out of reach", with fifty loads of clay in the yard](work/T-1755-a-load-of-soil-that-must-be-sand.md) | [play-test 54](../reports/audits/2026-12-26-playtest-54.md) | — | open |
 | T-1759 | [The hall may raise beasts and never sell one](work/T-1759-the-herd-that-cannot-be-sold.md) | [play-test 54](../reports/audits/2026-12-26-playtest-54.md) | — | open |
 | T-1760 | [Small lines from play-test 54](work/T-1760-small-lines-54.md) | [play-test 54](../reports/audits/2026-12-26-playtest-54.md) | — | open |
-| T-1761 | [A mark on a mushroom lets the magma out](work/T-1761-magma-pools-stand-on-the-floor.md) | [play-test 53](../reports/audits/2026-12-26-playtest-53.md) | — | open |
 | T-1762 | [What lives in the caverns lives on shelves, and can never come](work/T-1762-cavern-monsters-live-on-shelves.md) | [play-test 53](../reports/audits/2026-12-26-playtest-53.md) | — | open |
-| T-1763 | [In the pictures the cavern's lakes are black holes](work/T-1763-cavern-lakes-are-black-holes.md) | [play-test 53](../reports/audits/2026-12-26-playtest-53.md) | — | open |
-| T-1764 | [The second half of a cavern is never lit](work/T-1764-the-far-hall-stays-black.md) | [play-test 53](../reports/audits/2026-12-26-playtest-53.md) | — | open |
 | T-1765 | [Nothing says what the deep is good for](work/T-1765-what-is-the-deep-good-for.md) | [play-test 53](../reports/audits/2026-12-26-playtest-53.md) | — | open |
 | T-1766 | ["Cavern 1 is open" is said of a hole in the roof, and stays after it is shut](work/T-1766-the-cavern-is-open-at-the-wrong-place.md) | [play-test 53](../reports/audits/2026-12-26-playtest-53.md) | — | open |
 | T-1768 | [Small lines from play-test 53](work/T-1768-small-lines-53.md) | [play-test 53](../reports/audits/2026-12-26-playtest-53.md) | — | open |

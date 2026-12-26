@@ -1635,6 +1635,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.status.unreachable.some': '{text} · {n} out of reach: open a side (not a corner) or a stair.',
   'ui.status.stairs_over_air': 'The stairs end over open air at z {z}: there is no way down from them. Carve the shaft on below the air, or build stairs up to it.',
   'ui.status.beside_water': '{text} · {n} beside deep water: it will run in, and whoever digs there may drown.',
+  'ui.status.beside_magma': '{text} · {n} beside magma: it will run out.',
   'ui.status.unreachable.ramp_top': '{tool}: {n} designated · the top is a ramp: start the column on a floor beside it.',
   'ui.status.skip_reason': '{n} {reason}',
   'ui.status.skip.open': 'already open',
@@ -3962,6 +3963,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 24 § Inspection: the fluid on a tile, of 04's FLUID_MAX_LEVEL; frozen water keeps its level.
   'ui.look.fluid_water': 'water {level}/{max}',
   'ui.look.fluid_magma': 'magma {level}/{max}',
+  'ui.look.lake_below': 'a cavern lake, {deep} deep, {down|level|levels} down',
+  'ui.look.magma_below': 'magma, {deep} deep, {down|level|levels} down',
   'ui.look.fluid_ice': 'ice {level}/{max}',
   'ui.look.smoothed': 'smoothed',
   'ui.look.engraved': 'engraved',
@@ -4711,6 +4714,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.blast_trap_dud': 'A blast trap was set off, but it holds no dry powder. Nothing happened.',
   'announce.cavern_breached': 'Cavern {cavern} is open at ({x},{y},z{z}). What lives there can walk in.',
   'announce.cavern_breached_unplaced': 'A cavern has been breached.',
+  // 03 § Discovery, T-1764: a further hall of a cavern breached before.
+  'announce.cavern_hall.1': 'The first cavern goes on here: a hall we had not seen, by ({x},{y},z{z}).',
+  'announce.cavern_hall.2': 'The second cavern goes on here: a hall we had not seen, by ({x},{y},z{z}).',
+  'announce.cavern_hall.3': 'The third cavern goes on here: a hall we had not seen, by ({x},{y},z{z}).',
   // 03 § Registrations, T-1637: the first sight of a cavern: what is there to see (`ui/great-moments.ts`), then the place.
   'announce.cavern_first.open': 'The pick breaks through. {wonder} Cavern {cavern} is open at ({x},{y},z{z}): what lives there can walk in.',
   'announce.cavern_first.shut': 'The pick strikes hollow. {wonder} Cavern {cavern} lies beside the dig at ({x},{y},z{z}): dig into it to enter.',
@@ -4780,6 +4787,13 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.deepsilver_mined': 'Deepsilver has been mined.',
   'announce.construction_collapsed': 'A construction has collapsed.',
   'announce.obsidian_formed': 'Obsidian has formed: {n|tile|tiles} near ({x},{y},z{z}).',
+  // 04 § Magma where dwarves walk: magma running out over a floor, and lying in a corridor or on a stair.
+  'announce.magma_loose.cavern_1': 'Magma is running out over the first cavern, by ({x},{y},z{z}).',
+  'announce.magma_loose.cavern_2': 'Magma is running out over the second cavern, by ({x},{y},z{z}).',
+  'announce.magma_loose.cavern_3': 'Magma is running out over the third cavern, by ({x},{y},z{z}).',
+  'announce.magma_loose.floor': 'Magma is running out over the floor, by ({x},{y},z{z}).',
+  'announce.magma_loose.corridor': 'Magma lies in the corridor at ({x},{y},z{z}): nobody can pass.',
+  'announce.magma_loose.stair': 'Magma lies on the stair at ({x},{y},z{z}): nobody can pass.',
   'announce.job_turned_back.water': 'Three have gone to the work at ({x},{y},z{z}), and three have come back wet. Nobody can stop in water that deep. They leave it alone for some hours: [j].',
   'announce.job_turned_back.fire': 'Three have gone to the work at ({x},{y},z{z}), and three have run from the fire there. They leave it alone for some hours: [j].',
   'announce.job_turned_back.foe': 'Three have gone to the work at ({x},{y},z{z}), and three have run from {creature}. They leave it alone for some hours: [j].',

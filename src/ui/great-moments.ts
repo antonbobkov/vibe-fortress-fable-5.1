@@ -24,8 +24,8 @@ const BANDS: Readonly<Record<number, readonly [number, number]>> = {
 export type CavernSight = 'grove' | 'fire' | 'shrooms' | 'lake' | 'dark';
 
 /**
- * What the player sees of a cavern: the discovered tiles of its band and the level under it (the Sea of Fire's
- * surface under the third): any magma; `CAVERN_WONDER_SHROOMS` giant mushrooms or more; any water; none of them.
+ * What the player sees of a cavern: the discovered tiles of its band and the two levels under it, its ground and the beds
+ * of its lakes and pools (the Sea of Fire's surface under the third): any magma; `CAVERN_WONDER_SHROOMS` giant mushrooms or more; any water; none of them.
  */
 export function cavernSight(readers: ReaderSet, cavern: number): CavernSight {
   const band = BANDS[cavern];
@@ -35,7 +35,7 @@ export function cavernSight(readers: ReaderSet, cavern: number): CavernSight {
   const level = map.w * map.h;
   let shrooms = 0;
   let water = false;
-  for (let i = Math.max(0, band[0] - 1) * level; i < Math.min(map.d, band[1] + 1) * level; i += 1) {
+  for (let i = Math.max(0, band[0] - 2) * level; i < Math.min(map.d, band[1] + 1) * level; i += 1) {
     if ((map.flagsAt(i) & TileFlag.Discovered) === 0) continue;
     const fluid = map.fluidAt(i);
     if ((fluid & FLUID_LEVEL_MASK) !== 0) {
