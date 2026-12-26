@@ -303,7 +303,7 @@ It sees nothing while it sleeps, and one that is struck wakes. The draws are the
 
 **The watch.** Before the alarm one on watch, and at a wary camp everybody, sees by night only `WATCH_TILES` far. Every `LOOK_TICKS` he looks at each dwarf in sight, and makes one out with the chance `shows × (R + 1 − d) / R` in a thousand: `SEEN_SOFT` for one in cloth or leather, `SEEN_METAL` for one in metal, which gleams. Now and then one on watch has fallen asleep at his post (`WATCH_DOZES`), but not where they are wary. Sleepers in their tents listen as beasts do. After the alarm each sleeper is on his feet in `RISE_TICKS`; a beast is up at once.
 
-**The captive.** A camp may hold one, a man of the Hillfolk or a dwarf, drawn on the place's seed (`CAPTIVE_DWARF_PERMILLE`); the hall's own who were taken there earlier sit with him. A party that wins lets everybody out (`FREE_TICKS`). A sneak does it if its order names `captive`. The freed walk with the party and come home if anybody of it does.
+**The captive.** A camp may hold one, a man of the Hillfolk or a dwarf, drawn on the place's seed (`CAPTIVE_DWARF_PERMILLE`); the hall's own who were taken there earlier sit with him. A party that wins lets everybody out (`FREE_TICKS`). A sneak does it if its order names `captive`, before it takes anything. The send screen names it by itself when one of the hall's own sits there. The freed walk with the party and come home if anybody of it does.
 
 **Turning back.** The order says at how many down or dead the party turns: at the first, a third, half, or never. It turns in any case at `POCKET_TURN_TICKS`. Then:
 
@@ -320,7 +320,7 @@ Who cannot be taken up is left. Beasts kill him in the end (`left`); a people ke
 2. Those who cannot walk are carried to the camp, and captives are let out. Dwarves whom a people had bound are free the moment no holder stands.
 3. The hall's own things that lie there are picked up, artifacts first, and its dead.
 4. The arms of fallen goblins are laid out (`STRIP_TICKS` each).
-5. Goods and arms, as the order names them and then by worth for their weight. Last the beasts are cut up (`PRODUCT_TAKE_TICKS`): what [09](09-hunting-gathering-fishing.md) § Butchery gives, less the meat and the fat.
+5. Goods and arms, as the order names them and then by worth for their weight. An order names a good by its id or its material, or by its sort: `captive`, `arms` (what the fallen had on them), `stolen` (any of the wares), `wand`. Last the beasts are cut up (`PRODUCT_TAKE_TICKS`): what [09](09-hunting-gathering-fishing.md) § Butchery gives, less the meat and the fat.
 
 Then everybody living goes home together, on somebody's back if he must. No need of theirs grows past `POCKET_NEED_MOST` at a place, however long the day: nobody lies down to sleep on the way out.
 

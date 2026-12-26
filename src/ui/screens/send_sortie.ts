@@ -28,8 +28,8 @@ import { gearName, heldWeapon } from '../panels/gear';
 import { graphics, rowMark } from '../panels/gfx';
 import { placeGoods, placeGoodText, placeHeldBy, placeSprite, placeStanding } from '../place-lines';
 import { clickHit, type CellPointer, type Screen } from '../screen';
-import { goodId, HAND_ROLES, SortieDraft, wearsMetal } from '../sorties/draft';
-import { answerLines, bestGo, raidsMeanwhile, refusalText, tradeText, turnBackAt, worstText } from '../sorties/send-words';
+import { HAND_ROLES, SortieDraft, wearsMetal } from '../sorties/draft';
+import { answerLines, bestGo, offerNote, offerText, raidsMeanwhile, refusalText, tradeText, turnBackAt, worstText } from '../sorties/send-words';
 import { drawTrials } from '../sorties/trials-view';
 import { hallWants, type Want } from '../sorties/wants';
 import { sortieDate, sortieTitle } from '../sorties/words';
@@ -221,7 +221,7 @@ export class SendSortieScreen implements Screen {
     const order = this.draft.order(choice);
     const check = this.sorties().check(order);
     const side = graphics(s) ? SIDE_CELLS : 1;
-    const box = { col: side, row: 0, cols: s.cols - 2 * side, rows: Math.min(s.rows - 2, order.way === 'scout' ? SCOUTS_ROWS : answerLines(this.host, order.place).length > 0 ? ANSWER_ROWS : WINDOW_ROWS) };
+    const box = { col: side, row: 0, cols: s.cols - 2 * side, rows: Math.min(s.rows - 2, order.way === 'scout' ? SCOUTS_ROWS : answerLines(this.host, order).length > 0 ? ANSWER_ROWS : WINDOW_ROWS) };
     box.row = Math.floor((s.rows - box.rows) / 2);
     const title = sortieTitle(this.host, order);
     if (graphics(s)) {
@@ -411,7 +411,7 @@ export class SendSortieScreen implements Screen {
   // Column 2: what they do.
 
   private drawWhat(s: Surface, area: Rect, check: SortieCheck, order: SortieOrder): void {
-    const { strings, registry } = this.host;
+    const { strings } = this.host;
     const { draft } = this;
     const t = s.theme;
     const { col, cols } = area;
@@ -430,24 +430,23 @@ export class SendSortieScreen implements Screen {
       row += wrapLabel(s, col + 2, row, strings.get(`ui.send_sortie.way_text.${way}`), { fg: t.dim, width: cols - 2, keys: false });
     }
     row += 1;
-    const goods = (draft.place.goods ?? []).flatMap((good) => {
-      const id = goodId(registry, good);
-      return id === null ? [] : [{ id, good }];
-    }).filter((g, k, all) => all.findIndex((o) => o.id === g.id) === k).slice(0, GOODS_SHOWN);
+    const offers = draft.offers().slice(0, GOODS_SHOWN);
     heading('ui.send_sortie.take_first');
-    if (goods.length === 0) row += wrapLabel(s, col + 2, row, strings.get('ui.send_sortie.take_nothing_known'), { fg: t.dim, width: cols - 2, keys: false });
-    for (const { id, good } of goods) {
+    for (const offer of offers) {
+      const { id, good } = offer;
       const at = draft.first.indexOf(id);
       const full = at < 0 && draft.first.length === SORTIE_MAX_FIRST;
       this.stop(s, { id: `first:${id}`, column: 1, rect: { col: col - 1, row, cols: cols + 1, rows: 1 }, act: () => draft.toggleFirst(id) });
       label(s, col, row, at < 0 ? '∙' : `${at + 1}`, { fg: at < 0 ? t.dim : t.key, keys: false });
-      const want = this.wants.find((w) => w.covers(good));
+      const want = good === undefined ? undefined : this.wants.find((w) => w.covers(good));
       const why = want === undefined ? '' : want.why === '' ? strings.get('ui.send_sortie.we_lack_it') : want.why;
-      label(s, col + 2, row, placeGoodText(strings, registry, good, draft.place.known === 'scouted'), { fg: at >= 0 ? t.key : full ? t.dim : t.text, width: cols - why.length - 3, keys: false });
+      label(s, col + 2, row, offerText(this.host, offer, draft.place.known === 'scouted'), { fg: at >= 0 ? t.key : full ? t.dim : t.text, width: cols - why.length - 3, keys: false });
       label(s, col + cols - why.length, row, why, { fg: t.good, keys: false });
       row += 1;
     }
-    if (goods.length > 0) row += wrapLabel(s, col + 2, row, strings.get('ui.send_sortie.then_the_rest'), { fg: t.dim, width: cols - 2, keys: false });
+    const note = offerNote(this.host, draft.place, order.way, offers.length);
+    if (note !== '') row += wrapLabel(s, col + 2, row, note, { fg: t.dim, width: cols - 2, keys: false });
+    if (offers.length > 0) row += wrapLabel(s, col + 2, row, strings.get('ui.send_sortie.then_the_rest'), { fg: t.dim, width: cols - 2, keys: false });
     row += 1;
     heading('ui.send_sortie.turn_back');
     const party = check.goes.length + order.hands.length;
@@ -539,7 +538,7 @@ export class SendSortieScreen implements Screen {
     const loud = order.way === 'sneak' ? check.goes.filter((id) => wearsMetal(readers, registry, id)).length : 0;
     if (loud > 0) say(strings.get('ui.send_sortie.loud_line', { n: loud }), t.alert);
     const { due } = check;
-    if (!scouting) for (const line of answerLines(this.host, order.place)) say(line, t.alert);
+    if (!scouting) for (const line of answerLines(this.host, order)) say(line, t.alert);
     say(raidsMeanwhile(this.host, { year: yearOf(due), season: seasonOf(due) }), t.alert);
     if (!scouting) {
       const guards = choice.squads.reduce((n, q) => (order.squads.includes(q.id) ? n : n + q.goes.length), 0);

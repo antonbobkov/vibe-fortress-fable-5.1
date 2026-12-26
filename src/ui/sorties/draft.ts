@@ -11,7 +11,7 @@ import type { EntityId } from '@core/types';
 import type { DwarvesReader } from '@systems/dwarves';
 import {
   SCOUTS_MAX, SORTIE_MAX_BEASTS, SORTIE_MAX_FIRST, SORTIE_MAX_HANDS, SORTIE_MAX_SQUADS,
-  type HandRole, type HeldGood, type PlaceView, type SortieChoice, type SortieOrder, type SortieWay, type TurnBack,
+  type HandRole, type HeldGood, type PlaceView, type SortieChoice, type SortieOrder, type SortiesReader, type SortieWay, type TurnBack,
 } from '@systems/sorties';
 import type { Want } from './wants';
 
@@ -19,11 +19,29 @@ export const HAND_ROLES: readonly HandRole[] = ['medic', 'miner', 'handler'];
 /** The skill each hand is chosen for: the most skilled comes first. */
 const ROLE_SKILLS: Readonly<Record<HandRole, string>> = { medic: 'medicine', miner: 'mining', handler: 'animal_care' };
 
-/** A good as `SortieOrder.first` names it: a beast or a thing by its id, stone, ore and gems by what they are of; null for a sort of good with no name of its own. */
+/**
+ * A good as `SortieOrder.first` names it: a beast or a thing by its id, stone, ore and gems by what they are of, a sort
+ * of good without an id by the sort (`captive`, `arms`, `stolen`, `wand`); null for what the beasts give, which is
+ * always taken last.
+ */
 export function goodId(registry: Registry, good: HeldGood): string | null {
-  if (good.good === undefined) return null;
+  if (good.good === undefined) return good.what === 'products' ? null : good.what;
   const category = registry.table<{ id: string; category?: string }>('items').byId(good.good)?.category;
   return good.material !== undefined && category !== undefined && ['stone', 'ore', 'gem'].includes(category) ? good.material : good.good;
+}
+
+/** Those of the hall in a place's cage; not one who is on his way home already. */
+export const kinAt = (readers: ReaderSet, place: string): readonly EntityId[] =>
+  readers.of<SortiesReader>('27').held().filter((h) => h.place === place && h.due === undefined).map((h) => h.id);
+
+/** What the holders have on them: nobody takes it from one who sleeps. */
+export const wornByThem = (good: Pick<HeldGood, 'on'>): boolean => good.on === 'holder' || good.on === 'captain';
+
+/** One thing an order may name to be taken first: a good, or those of the hall in the cage and whoever else sits there. */
+export interface Offer {
+  readonly id: string;
+  readonly good?: HeldGood;
+  readonly kin: readonly EntityId[];
 }
 
 /** Whether a dwarf's shield or armour is of metal: it is heard three times as far in a sneak, and a scout in it is seen. */
@@ -68,10 +86,22 @@ export class SortieDraft {
     const best = [...kinds].sort((a, b) => b.carries - a.carries)[0];
     if (best !== undefined) this.beasts.set(best.species, Math.min(2, best.ids.length));
     this.scouts[0] = this.scoutsFrom(choice)[0] ?? null;
-    for (const good of place.goods ?? []) {
-      const id = goodId(ctx.registry, good);
-      if (id !== null && wants.some((want) => want.covers(good))) this.toggleFirst(id);
+    // One of ours in the cage comes before any goods.
+    for (const { id, good, kin } of this.offers()) if (kin.length > 0 || (good !== undefined && wants.some((want) => want.covers(good)))) this.toggleFirst(id);
+  }
+
+  /** What may be named to be taken first, those of ours in the cage before all; a sneak is not offered what the holders have on them. */
+  offers(): readonly Offer[] {
+    const kin = kinAt(this.ctx.readers, this.place.key);
+    const out: Offer[] = kin.length > 0 ? [{ id: 'captive', kin }] : [];
+    for (const good of this.place.goods ?? []) {
+      const id = goodId(this.ctx.registry, good);
+      if (id === null || (this.way === 'sneak' && wornByThem(good))) continue;
+      const same = out.findIndex((o) => o.id === id);
+      if (same < 0) out.push({ id, good, kin: [] });
+      else if (out[same]?.good === undefined) out[same] = { id, good, kin };
     }
+    return out;
   }
 
   /** Those of a skill who are in no squad, the most skilled first. */
@@ -106,6 +136,8 @@ export class SortieDraft {
   goIn(way: 'sneak' | 'storm'): void {
     this.raidWay = way;
     this.way = way;
+    const offered = this.offers().map((o) => o.id);
+    this.first.splice(0, this.first.length, ...this.first.filter((id) => offered.includes(id)));
   }
 
   /** A third squad takes the place of the one chosen first. */

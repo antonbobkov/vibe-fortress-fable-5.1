@@ -6,12 +6,13 @@
 import { C } from '@core/components';
 import type { Reckoning, Spread } from '@core/reckoning';
 import type { EntityId } from '@core/types';
-import { HOME_DAY_WORTH, placeKind, SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type SortieCheck, type SortieChoice, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
+import { HOME_DAY_WORTH, placeKind, SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type PlaceView, type SortieCheck, type SortieChoice, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { listText, speciesPlural } from '../messages';
-import { goodName, takingsWorth } from '../place-lines';
+import { goodName, placeGoodText, takingsWorth } from '../place-lines';
 import type { Strings } from '../strings';
 import { beastsText, namesOf, sortieTitle, speciesOf, type SortieWords } from './words';
+import { kinAt, wornByThem, type Offer } from './draft';
 import type { Want } from './wants';
 
 const nameOf = (ctx: SortieWords, id: EntityId): string => ctx.readers.entities.get(id, C.Creature)?.name || ctx.strings.get('announce.unknown_dwarf');
@@ -123,15 +124,36 @@ export function worstText(ctx: SortieWords, order: SortieOrder, check: SortieChe
   return strings.get(check.kitWorth > 0 ? 'ui.send_sortie.worst' : 'ui.send_sortie.worst_no_kit', { who, worth: Math.round(check.kitWorth).toLocaleString('en-US'), n: check.home });
 }
 
+/** A line of what may be taken first: "Einar and Ketil, in the cage", "their weapons", "5 rough emeralds". */
+export function offerText(ctx: SortieWords, offer: Offer, counted: boolean): string {
+  const { strings } = ctx;
+  if (offer.id !== 'captive') return offer.good === undefined ? '' : placeGoodText(strings, ctx.registry, offer.good, counted);
+  if (offer.kin.length === 0) return strings.get('ui.send_sortie.whoever_caged');
+  const names = listText(strings, offer.kin.map((id) => shortName(ctx, id)), 'and');
+  return strings.get(offer.good === undefined ? 'ui.send_sortie.kin_caged' : 'ui.send_sortie.kin_and_others_caged', { names });
+}
+
+/** Said under the goods to choose from: why there are none, or what a sneak cannot have; '' for nothing. */
+export function offerNote(ctx: SortieWords, place: PlaceView, way: SortieOrder['way'], offers: number): string {
+  const { strings, registry } = ctx;
+  const worn = way === 'sneak' ? (place.goods ?? []).filter(wornByThem).map((g) => placeGoodText(strings, registry, g, false)).filter((w) => w !== '') : [];
+  if (worn.length > 0) return strings.get('ui.send_sortie.only_by_storm', { goods: listText(strings, worn, 'and') });
+  if (offers > 0) return '';
+  if ((place.goods ?? []).length > 0) return strings.get('ui.send_sortie.take_beasts_last');
+  return strings.get(place.known === 'scouted' ? 'ui.send_sortie.take_nothing_left' : 'ui.send_sortie.take_nothing_known');
+}
+
 /** What the people of the place do about it, said before the order is given: a line for each thing. */
-export function answerLines(ctx: SortieWords, key: string): readonly string[] {
+export function answerLines(ctx: SortieWords, order: Pick<SortieOrder, 'place' | 'way' | 'first'>): readonly string[] {
+  const { place: key } = order;
   const { strings, readers, registry } = ctx;
   const sorties = readers.of<SortiesReader>('27');
   const place = sorties.seenPlace(key);
   if (place === undefined || place.known === 'rumoured') return [];
   const out: string[] = [];
-  const held = sorties.held().filter((h) => h.place === key && h.due === undefined);
-  if (held.length > 0) out.push(strings.get('ui.send_sortie.held_there', { names: namesOf(ctx, held.map((h) => h.id)) }));
+  const kin = kinAt(readers, key);
+  const cage = order.way === 'storm' ? 'storm' : order.first.includes('captive') ? 'sneak' : 'passed_by';
+  if (kin.length > 0) out.push(strings.get('ui.send_sortie.held_there', { names: namesOf(ctx, kin), n: kin.length, then: strings.get(`ui.send_sortie.cage.${cage}`, { n: kin.length }) }));
   if (place.wary === true) out.push(strings.get('ui.send_sortie.wary'));
   const threats = readers.has('18') ? readers.of<ThreatsReader>('18') : null;
   for (const civ of placeKind(registry, place.kind).offends) {
