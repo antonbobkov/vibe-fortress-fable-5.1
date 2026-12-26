@@ -50,4 +50,24 @@ The page is cut in two: the front (the main menu and the intro) and behind it th
 ## Left
 
 - **The raids' pages, the tale, its film and the far map stay in the game's part.** Together they are 58 KB zipped at most, a twentieth of what comes behind the menu and nothing of the first load, and four windows would have had to wait for a file.
-- The art modules measure their figures as they are read in, which holds the page for 0.9 s soon after the menu is up: a key pressed then is answered late. Before, the page was blank then.
+- The art modules measured their figures as they were read in, which held the page for 0.9 s soon after the menu was up: a key pressed then was answered late. Mended the day after, below.
+
+## The day after: the menu answers at once
+
+The figures' sizes are kept in a table now, the game is set up in slices behind the menu, and the art is drawn once and kept ([architecture](../../01-architecture/architecture-overview.md) § The parts of the page, [graphical mode](../../01-architecture/graphical-mode.md) § Loading). Actions run 51955346889, both sides on one machine, medians; a stop is the longest task that held the page, and the browser counts none under 50 ms:
+
+| | before | now |
+|---|---|---|
+| the menu up until the game is ready, graphics: longest stop | 866 ms (948 at most) | under 50 ms, nine of nine |
+| the same, glyphs | 70 ms | under 50 ms |
+| the game ready behind the menu, graphics | 2.7 s | 2.0 s |
+| `F6` to graphics, the first time: longest stop | 2,146 ms | under 50 ms |
+| `F6` to glyphs and back | 1,307 ms | 173 ms |
+| `[n]`, the world map, the embark screen, `[l]` | under 50 ms | under 50 ms |
+| `[g]`, a world made | 94 ms | 95 ms |
+| embark, to the hall | 586 ms | 560 ms |
+| a great hall opened from a save | 591 ms | 578 ms |
+
+The last three are left. A word stands on the screen through the last two ("Preparing the site...", and new "Opening the hall..."), and nothing is there to answer. Of an embark's time two fifths go to the map, a quarter to its paths and its light, a third to the first picture; of a load's, half to the save and half to the first picture. Cutting them up would make neither shorter.
+
+A release swapped under an open page was played through in Chromium and Firefox with two real builds, and so was a line that goes and comes back. Three things were mended: in Chromium the game never came once the line had been gone, since the browser keeps a script that failed; in a hall the advice to save first was cut off by the log strip; and under "a newer release" the other choices on the menu did nothing.

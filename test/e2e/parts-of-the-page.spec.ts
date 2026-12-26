@@ -9,7 +9,7 @@ import { screenOf } from './helpers';
 
 test.use({ baseURL: 'http://127.0.0.1:5175' });
 
-const GAME = /assets\/game-[^/]*\.js$/;
+const GAME = /assets\/game-[^/]*\.js(\?.*)?$/;
 const ready = (page: Page): Promise<unknown> => page.waitForFunction(() => (window as unknown as { __deepholm?: unknown }).__deepholm !== undefined);
 /** The front's menu is drawn: its canvas lies over the game's. */
 const menuUp = async (page: Page): Promise<void> => {
@@ -36,6 +36,19 @@ for (const display of ['graphics', 'glyphs'] as const) {
     expect(errors).toEqual([]);
   });
 }
+
+test('T-1714 a line that was gone when the menu came up and is back brings the game', async ({ page }) => {
+  await page.route('http://127.0.0.1:5175/**', (route) => (/index-|\.css|\.ttf|\/$/.test(route.request().url()) ? route.continue() : route.abort()));
+  await page.goto('/');
+  await menuUp(page);
+  await page.route('http://127.0.0.1:5175/', (route) => route.abort());
+  // Past the first tries: the browser has given the script up.
+  await page.waitForTimeout(3000);
+  expect(await page.evaluate(() => (window as unknown as { __deepholm?: unknown }).__deepholm === undefined)).toBe(true);
+  await page.unrouteAll();
+  await ready(page);
+  await expect.poll(() => screenOf(page)).toBe('main_menu');
+});
 
 test('T-1714 a page older than the release on the site says so, and loads again', async ({ page }) => {
   const errors: string[] = [];

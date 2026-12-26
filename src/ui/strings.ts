@@ -545,6 +545,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.edge_short.s': 'S',
   'ui.edge_short.w': 'W',
   'ui.busy.site': 'Preparing the site...',
+  'ui.busy.load': 'Opening the hall...',
   // The tutorial (`ui-screens/menus-and-world.md` § Tutorial).
   'ui.busy.tutorial': 'Making the tutorial world...',
   'ui.busy.playground': 'Laying out the playground...',

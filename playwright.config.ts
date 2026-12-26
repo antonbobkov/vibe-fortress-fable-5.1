@@ -14,7 +14,11 @@ export default defineConfig({
     screenshot: 'off',
     viewport: { width: 1280, height: 800 },
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', testIgnore: 'firefox.spec.ts', use: { ...devices['Desktop Chrome'] } },
+    // One short pass that the game comes up elsewhere too; the rest is Chromium's.
+    { name: 'firefox', testMatch: 'firefox.spec.ts', use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } } },
+  ],
   webServer: [{
     // `--host 127.0.0.1`: Vite's default host is `localhost`, which resolves to ::1 only on some
     // machines, and `baseURL` below is the IPv4 literal.

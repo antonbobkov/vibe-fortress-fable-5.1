@@ -14,20 +14,12 @@ import { loadGraphics } from './graphics-slot';
 import { loadPart, PartError, troubleNow, type Trouble } from './parts';
 import { newestPlayable, SaveManager } from './save-manager';
 import { launchDisplay, SettingsStore } from './settings-store';
+import { inSlices, type Pace, pause, seen, sliceMs } from './slices';
 
 /** After so long the menu says that the game is taking long to come, ms. */
 const SLOW_MS = 15_000;
 /** A game that did not come is asked for again after so long, ms. */
 const AGAIN_MS = 5000;
-
-/** The art is drawn for so long at a time, ms: a key on the menu waits no longer than that. */
-const ART_SLICE_MS = 16;
-/** The same once the player has chosen and waits for it. */
-const ART_HURRY_MS = 50;
-
-const pause = (ms: number): Promise<void> => new Promise((done) => { setTimeout(done, ms); });
-/** What was drawn is on the screen; a hidden page draws none. */
-const seen = (): Promise<void> => Promise.race([pause(100), new Promise<void>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done())); })]);
 
 /** The newest save's line; a store that cannot be read has none, and the game says why when one is opened. */
 async function newestLine(saves: SaveManager): Promise<{ fortress: string; year: number } | null> {
@@ -104,6 +96,7 @@ export async function launch(): Promise<void> {
 
   const say = (why: Trouble | 'slow' | null): void => { front.trouble(why); stale = true; };
   const theGame = async (): Promise<typeof import('./game')> => {
+    let gone = false;
     for (;;) {
       const slow = setTimeout(() => say('slow'), SLOW_MS);
       try {
@@ -115,32 +108,33 @@ export async function launch(): Promise<void> {
         say(why);
         // The file is gone for good: only the page can be loaded again.
         if (why === 'newer') await new Promise(() => {});
+        // The line is back and still it does not come: the browser holds on to a script that failed without it. There is nothing here to lose.
+        if (gone && why === 'broken') { window.location.reload(); await new Promise(() => {}); }
+        gone = why === 'offline';
       } finally {
         clearTimeout(slow);
       }
       await Promise.race([pause(AGAIN_MS), new Promise((done) => { window.addEventListener('online', done, { once: true }); })]);
     }
   };
+  const slice = (): number => sliceMs(front.chosen !== null);
   // The art comes beside the game, not after it, and is drawn between the menu's frames: a second or two of work.
   // Whether it came, the game asks.
   const art = async (): Promise<void> => {
     if (display !== 'graphics') return;
     try {
-      const steps = (await loadGraphics()).drawAhead();
-      if (straight) return;
-      for (;;) {
-        for (const until = performance.now() + (front.chosen === null ? ART_SLICE_MS : ART_HURRY_MS); performance.now() < until;) if (steps.next().done === true) return;
-        await pause(0);
-      }
+      const { drawAhead } = await loadGraphics();
+      if (!straight) await inSlices(drawAhead(), { sliceMs: slice, rest: () => pause(0) });
     } catch { /* The game draws it, or says that it cannot. */ }
   };
   const drawn = art();
   const { boot } = await theGame();
   await drawn;
-  // The rest of the setting up takes the page's thread for part of a second: not while the intro plays, and after
-  // what was just drawn has been seen. What opens at once has no menu to keep moving.
-  if (!straight) do { await front.quiet(); await seen(); } while (front.moving);
-  const game = await boot({ storage, ...(straight ? {} : { front }) });
+  // The rest is set up in slices too, though some are longer: not while the intro plays, and after what was just
+  // drawn has been seen. What opens at once has no menu to keep moving.
+  const pace: Pace = { sliceMs: slice, rest: async () => { do { await front.quiet(); await pause(0); } while (front.moving); } };
+  if (!straight) { await seen(); await pace.rest(); }
+  const game = await boot({ storage, ...(straight ? {} : { front, pace }) });
   over = true;
   input.dispose();
   window.removeEventListener('resize', fit);

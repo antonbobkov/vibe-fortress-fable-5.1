@@ -161,24 +161,32 @@ export class LayeredRaster extends Raster {
   }
 }
 
-/** The rasters of one frame's layers: tinted, accent and glow (null when it has none). */
-interface FrameLayers {
-  readonly tinted: Raster;
-  readonly accent: Raster | null;
-  readonly glow: Raster | null;
+/** A layer as drawn, and the bounds of its drawn pixels. */
+interface CutLayer {
+  readonly r: Raster;
+  readonly cut: FrameCut;
 }
 
-/** A layer's raster, or null when nothing of it shows. */
-function shown(r: Raster | null): Raster | null {
-  return r === null || r.empty() ? null : r;
+/** One frame's layers: tinted, accent and glow (null when it has none). */
+interface FrameLayers {
+  readonly tinted: CutLayer;
+  readonly accent: CutLayer | null;
+  readonly glow: CutLayer | null;
 }
+
+const cutLayer = (r: Raster): CutLayer => ({ r, cut: drawnBounds(r) });
 
 /** Draw one frame of a def in its layers; with `mirrored`, its side lights swapped and the result flipped. Answers whether it read a side's light. */
 function drawLayers(def: SpriteDef, facing: number, anim: string, frame: number, origin: Point, mirrored: boolean): { layers: FrameLayers; sided: boolean } {
   const r = new LayeredRaster(def.size.w, def.size.h);
   const sided = drawMirrorLit(mirrored, () => def.draw(r, { facing, anim, frame, basis: STEEP_TILE_BASIS, object: STEEP_OBJECT_BASIS, origin, paint: r.paint }));
-  const flip = (x: Raster | null): Raster | null => (x === null ? null : mirrored ? x.flipped() : x);
-  return { layers: { tinted: flip(r) as Raster, accent: flip(shown(r.layer('accent'))), glow: flip(shown(r.layer('glow'))) }, sided };
+  const flip = (x: Raster): Raster => (mirrored ? x.flipped() : x);
+  // A layer of which nothing shows is none.
+  const over = (paint: SpritePaint): CutLayer | null => {
+    const x = r.layer(paint);
+    return x === null || x.empty() ? null : cutLayer(flip(x));
+  };
+  return { layers: { tinted: cutLayer(flip(r)), accent: over('accent'), glow: over('glow') }, sided };
 }
 
 type DrawnLayers = ReturnType<typeof drawLayers>;
@@ -243,12 +251,21 @@ export interface AtlasStats {
   readonly pages: number;
 }
 
-/** A drawn frame before packing: the whole raster, and the bounds of its drawn pixels. */
-interface Drawn {
+/** A drawn frame before packing. */
+interface Drawn extends CutLayer {
   readonly key: string;
-  readonly r: Raster;
   readonly anchor: Point;
-  readonly cut: FrameCut;
+}
+
+/** What a build makes. */
+interface AtlasParts {
+  readonly pages: readonly Raster[];
+  readonly stats: AtlasStats;
+  readonly keys: SpriteKeyTable;
+  readonly frames: ReadonlyMap<string, { plain: FrameRef; mirrored: FrameRef }>;
+  readonly glyphFrames: ReadonlyMap<number, FrameRef>;
+  readonly chars: readonly string[];
+  readonly question: number;
 }
 
 /** The bounds of a raster's drawn pixels (any coverage); 0 × 0 at the top left when none is drawn. */
@@ -267,6 +284,11 @@ export function drawnBounds(r: Raster): FrameCut {
     }
   }
   return x1 < 0 ? { x: 0, y: 0, w: 0, h: 0 } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+
+function glyphIndex(chars: readonly string[], question: number, ch: string): number {
+  const i = chars.indexOf(ch);
+  return i < 0 ? question : i;
 }
 
 const now = (): number => (typeof performance === 'undefined' ? 0 : performance.now());
@@ -310,25 +332,44 @@ export class SpriteAtlas {
   readonly stats: AtlasStats;
   /** The content rows' keys and chains. */
   readonly keys: SpriteKeyTable;
-  private readonly frames = new Map<string, { plain: FrameRef; mirrored: FrameRef }>();
-  private readonly glyphFrames = new Map<number, FrameRef>();
+  private readonly frames: AtlasParts['frames'];
+  private readonly glyphFrames: AtlasParts['glyphFrames'];
   private readonly resolved = new Map<SpriteKey, ResolvedSprite>();
   private readonly chars: readonly string[];
   private readonly question: number;
-  private canvasPages: CanvasLike[] | null = null;
+  private readonly canvasPages: CanvasLike[] = [];
 
   private constructor(
     readonly sprites: SpriteRegistry,
     private readonly palette: Palette,
     private readonly factory: CanvasFactory | null,
-    registry: Registry,
-    masks: readonly GlyphMask[],
-    pagePx: number,
+    parts: AtlasParts,
   ) {
-    const start = now();
-    this.keys = new SpriteKeyTable(registry);
-    this.chars = glyphChars(registry);
-    this.question = Math.max(0, this.chars.indexOf('?'));
+    this.pages = parts.pages;
+    this.stats = parts.stats;
+    this.keys = parts.keys;
+    this.frames = parts.frames;
+    this.glyphFrames = parts.glyphFrames;
+    this.chars = parts.chars;
+    this.question = parts.question;
+  }
+
+  /** {@link build} a frame at a time: a launch rests between the steps, so that the page goes on answering. */
+  static *steps(registry: Registry, palette: Palette, factory: CanvasFactory | null, options: AtlasBuildOptions): Generator<void, SpriteAtlas> {
+    const sprites = options.sprites ?? SPRITES;
+    const pagePx = options.pagePx ?? SPRITE_PAGE_PX;
+    const { masks } = options;
+    let start = now();
+    let ms = 0;
+    // What it cost is the work's time, without the rests.
+    function* rest(): Generator<void> {
+      ms += now() - start;
+      yield;
+      start = now();
+    }
+    const keys = new SpriteKeyTable(registry);
+    const chars = glyphChars(registry);
+    const question = Math.max(0, chars.indexOf('?'));
 
     const drawn: Drawn[] = [];
     // Each frame: where its layers are among `drawn`, and those of its relit mirror when it has one.
@@ -340,9 +381,9 @@ export class SpriteAtlas {
     }
     const frames: Placed[] = [];
     const glyphAt = new Map<number, number>();
-    const add = (key: string, r: Raster | null, anchor: Point): number => {
-      if (r === null) return -1;
-      drawn.push({ key, r, anchor, cut: drawnBounds(r) });
+    const add = (key: string, layer: CutLayer | null, anchor: Point): number => {
+      if (layer === null) return -1;
+      drawn.push({ key, anchor, ...layer });
       return drawn.length - 1;
     };
     const addLayers = (key: string, l: FrameLayers, anchor: Point): readonly [number, number, number] => [add(key, l.tinted, anchor), add(key, l.accent, anchor), add(key, l.glow, anchor)];
@@ -352,19 +393,24 @@ export class SpriteAtlas {
       const mirrorAnchor = { x: def.size.w - def.anchor.x, y: def.anchor.y };
       const mirror = !plain.sided ? 'flip' : def.facings === 1 ? 'same' : addLayers(def.key, layersOf(def, facing, anim, frame, origin, true).layers, mirrorAnchor);
       frames.push({ lookup: lookupKey(def.key, facing, anim, frame), plain: at, mirror });
+      yield* rest();
     }
-    const glyphs = new Set<number>([this.question]);
-    for (const key of this.keys.all()) glyphs.add(this.glyphIndex(this.keys.row(key)?.glyph ?? '?'));
-    for (const g of Array.from(glyphs).sort((a, b) => a - b)) glyphAt.set(g, add(`glyph:${g}`, glyphSprite(masks[g] ?? new Uint8Array(0)), GLYPH_SPRITE_ANCHOR));
+    const glyphs = new Set<number>([question]);
+    for (const key of keys.all()) glyphs.add(glyphIndex(chars, question, keys.row(key)?.glyph ?? '?'));
+    yield* rest();
+    for (const g of Array.from(glyphs).sort((a, b) => a - b)) glyphAt.set(g, add(`glyph:${g}`, cutLayer(glyphSprite(masks[g] ?? new Uint8Array(0))), GLYPH_SPRITE_ANCHOR));
+    yield* rest();
 
     const placed = shelfPack(drawn.map((d) => ({ w: d.cut.w, h: d.cut.h })), pagePx);
     const pageCount = placed.reduce((n, p) => Math.max(n, p.page + 1), drawn.length === 0 ? 0 : 1);
     const pages: Raster[] = [];
     for (let p = 0; p < pageCount; p += 1) pages.push(new Raster(pagePx, pagePx));
-    drawn.forEach((d, i) => {
+    yield* rest();
+    for (const [i, d] of drawn.entries()) {
       const at = placed[i] as { page: number; x: number; y: number };
       (pages[at.page] as Raster).blit(d.r, d.cut.x, d.cut.y, d.cut.w, d.cut.h, at.x, at.y);
-    });
+      yield* rest();
+    }
     // A drawn frame's ref: id 2i as drawn, 2i + 1 flipped at draw time.
     const ref = (i: number, flip: boolean): FrameRef => {
       const d = drawn[i] as Drawn;
@@ -379,24 +425,28 @@ export class SpriteAtlas {
       const glow = l[2] < 0 ? undefined : ref(l[2], flip);
       return { ...base, ...(accent === undefined ? {} : { accent }), ...(glow === undefined ? {} : { glow }) };
     };
+    const refs = new Map<string, { plain: FrameRef; mirrored: FrameRef }>();
     for (const f of frames) {
       const plain = withLayers(f.plain, false);
       const mirrored = f.mirror === 'flip' ? withLayers(f.plain, true) : f.mirror === 'same' ? plain : withLayers(f.mirror, false);
-      this.frames.set(f.lookup, { plain, mirrored });
+      refs.set(f.lookup, { plain, mirrored });
     }
-    for (const [g, i] of glyphAt) this.glyphFrames.set(g, ref(i, false));
-    this.pages = pages;
-    this.stats = { ms: now() - start, bytes: pageCount * pagePx * pagePx * 4, frames: drawn.length, pages: pageCount };
+    const glyphFrames = new Map([...glyphAt].map(([g, i]) => [g, ref(i, false)] as const));
+    ms += now() - start;
+    return new SpriteAtlas(sprites, palette, factory, { pages, stats: { ms, bytes: pageCount * pagePx * pagePx * 4, frames: drawn.length, pages: pageCount }, keys, frames: refs, glyphFrames, chars, question });
   }
 
   /** Draw every registered frame and the glyph fallbacks, once. */
   static build(registry: Registry, palette: Palette, factory: CanvasFactory | null, options: AtlasBuildOptions): SpriteAtlas {
-    return new SpriteAtlas(options.sprites ?? SPRITES, palette, factory, registry, options.masks, options.pagePx ?? SPRITE_PAGE_PX);
+    const steps = SpriteAtlas.steps(registry, palette, factory, options);
+    for (;;) {
+      const step = steps.next();
+      if (step.done === true) return step.value;
+    }
   }
 
   private glyphIndex(ch: string): number {
-    const i = this.chars.indexOf(ch);
-    return i < 0 ? this.question : i;
+    return glyphIndex(this.chars, this.question, ch);
   }
 
   /** The most specific sprite of a key's chain that has art, or its row's glyph; cached. */
@@ -466,19 +516,29 @@ export class SpriteAtlas {
 
   /** The pages as canvases, made on first use through the factory: what the canvas backend blits from. */
   canvases(): readonly CanvasLike[] {
-    if (this.canvasPages !== null) return this.canvasPages;
+    for (const _page of this.canvasSteps()) { /* At once. */ }
+    return this.canvasPages;
+  }
+
+  /** The canvases made ahead of their first use, one at each step. */
+  *canvasSteps(): Generator<void> {
     if (this.factory === null) throw new Error('sprite atlas: no canvas factory');
     const factory = this.factory;
-    this.canvasPages = this.pages.map((page) => {
+    for (const page of this.pages.slice(this.canvasPages.length)) {
       const canvas = factory(page.width, page.height);
       const ctx = canvas.getContext('2d');
       if (ctx === null) throw new Error('sprite atlas: no 2d context');
       const image = ctx.createImageData(page.width, page.height);
       image.data.set(page.data);
       ctx.putImageData(image, 0, 0);
-      return canvas;
-    });
-    return this.canvasPages;
+      this.canvasPages.push(canvas);
+      yield;
+    }
+  }
+
+  /** The palette's colours have changed: the rows' own are read again. */
+  recolour(): void {
+    this.resolved.clear();
   }
 
   /** How the rows of the four main tables are drawn: art of their own, shared, generic, or their glyph. */

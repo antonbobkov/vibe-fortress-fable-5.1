@@ -27,6 +27,7 @@
  * other game's art. The giant cave spider and the bird take their look from T-921's mock.
  */
 
+import { measured } from '../measured';
 import { defineSprite, setPaint, type SpriteDef, type SpriteDrawContext } from '../registry';
 import { QUADRUPED_CLASSES, type QuadrupedClass, quadrupedClass } from './creatures-quadruped';
 import { grey, outline, type Point, type Raster, type Rgb, shade, type SpriteBasis, STEEP_OBJECT_BASIS } from '../raster';
@@ -1343,13 +1344,15 @@ function extents(c: OtherCreature): { readonly x0: number; readonly y0: number; 
 
 /** The sprite of a species, its ground origin where the union of its frames is in the frame's middle. */
 export function otherSprite(c: OtherCreature): SpriteDef {
-  const e = extents(c);
-  // A great beast's frame is its own: the union, with two clear pixels round the edge.
-  const cls = c.great === true ? { w: 2 * Math.ceil((e.x1 - e.x0) / 2) + 4, h: 2 * Math.ceil((e.y1 - e.y0) / 2) + 4 } : sizeClass(c.size);
-  const anchor = { x: Math.round(cls.w / 2 - (e.x0 + e.x1) / 2), y: Math.round(cls.h / 2 - (e.y0 + e.y1) / 2) };
+  const { size, anchor } = measured(`creature:${c.id}`, () => {
+    const e = extents(c);
+    // A great beast's frame is its own: the union, with two clear pixels round the edge.
+    const cls = c.great === true ? { w: 2 * Math.ceil((e.x1 - e.x0) / 2) + 4, h: 2 * Math.ceil((e.y1 - e.y0) / 2) + 4 } : sizeClass(c.size);
+    return { size: { w: cls.w, h: cls.h }, anchor: { x: Math.round(cls.w / 2 - (e.x0 + e.x1) / 2), y: Math.round(cls.h / 2 - (e.y0 + e.y1) / 2) } };
+  });
   return {
     key: `creature:${c.id}`,
-    size: { w: cls.w, h: cls.h },
+    size,
     anchor,
     facings: 2,
     frames: OTHER_FRAMES,

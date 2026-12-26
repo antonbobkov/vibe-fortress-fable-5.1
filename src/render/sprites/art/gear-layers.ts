@@ -23,6 +23,7 @@
  * blade). What lies on the body takes the body's outline.
  */
 
+import { type Measured, measured } from '../measured';
 import { grey, OUTLINE_COLOR, type Point, Raster, type Rgb, shade, STEEP_OBJECT_BASIS, STEEP_TILE_BASIS, tileOrigin } from '../raster';
 import { defineSprite, SPRITES, type SpriteDef, type SpriteDrawContext } from '../registry';
 import { CHISEL_ANGLE, CHISEL_REACH, DWARF_FRAME, DWARF_FRAMES, dwarfKey, dwarfStanding, HANDS_BUSY, type HumanoidGeom, humanoidPose, lieDown, type Rect } from './creatures-humanoid';
@@ -949,7 +950,7 @@ const PAD = 40;
  * The smallest frame holding every frame of `drawFrame`, with a clear pixel round the edge, and its
  * anchor: measured by drawing every frame once on a canvas with `PAD` px round the dwarf's frame.
  */
-function measure(frames: Readonly<Record<string, number>>, drawFrame: (w: number, h: number, anchor: Point, anim: string, frame: number, facing: 0 | 3) => Raster): { size: { w: number; h: number }; anchor: Point } {
+function measure(frames: Readonly<Record<string, number>>, drawFrame: (w: number, h: number, anchor: Point, anim: string, frame: number, facing: 0 | 3) => Raster): Measured {
   const w = ADULT.size.w + 2 * PAD;
   const h = ADULT.size.h + 2 * PAD;
   const anchor = { x: ADULT.anchor.x + PAD, y: ADULT.anchor.y + PAD };
@@ -979,7 +980,7 @@ function measure(frames: Readonly<Record<string, number>>, drawFrame: (w: number
 }
 
 function gearDef(item: string, art: GearArt): SpriteDef {
-  const m = measure(DWARF_FRAMES, (w, h, a, anim, fr, facing) => gearFrame(art, w, h, a, anim, fr, facing));
+  const m = measured(gearKey(item), () => measure(DWARF_FRAMES, (w, h, a, anim, fr, facing) => gearFrame(art, w, h, a, anim, fr, facing)));
   return {
     key: gearKey(item),
     size: m.size,
@@ -1000,7 +1001,7 @@ function toolDef(tool: string): SpriteDef {
   const t = TOOLS[tool] as { readonly anims: readonly string[]; readonly draw: Draw };
   const art: GearArt = { group: 'held', rank: 2, draw: t.draw };
   const frames = Object.fromEntries(t.anims.map((a) => [a, DWARF_FRAMES[a] as number]));
-  const m = measure(frames, (w, h, a, anim, fr, facing) => gearFrame(art, w, h, a, anim, fr, facing));
+  const m = measured(toolKey(tool), () => measure(frames, (w, h, a, anim, fr, facing) => gearFrame(art, w, h, a, anim, fr, facing)));
   return {
     key: toolKey(tool),
     size: m.size,
@@ -1074,7 +1075,7 @@ function ammoFrame(item: string, w: number, h: number, anchor: Point, facing: 0 
 }
 
 function ammoDef(item: string): SpriteDef {
-  const m = measure(AMMO_FRAMES, (w, h, a, _anim, _fr, facing) => ammoFrame(item, w, h, a, facing));
+  const m = measured(gearKey(item), () => measure(AMMO_FRAMES, (w, h, a, _anim, _fr, facing) => ammoFrame(item, w, h, a, facing)));
   return {
     key: gearKey(item),
     size: m.size,

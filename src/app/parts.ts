@@ -50,12 +50,29 @@ export async function troubleNow(page: PageNow = browserPage()): Promise<Trouble
   }
 }
 
-/** Fetch a part: `load` is its `import()`. Asked for again after a moment, twice; then it rejects with a {@link PartError}. */
-export async function loadPart<T>(load: () => Promise<T>, page?: PageNow): Promise<T> {
+let names = 0;
+
+/**
+ * Another name for the script an import could not fetch, from the browser's message, or null when it names none.
+ * Chromium keeps a script that did not come as failed for as long as the page is open: asked for by the same name it
+ * fails at once, though the line is back. The site gives the same file whatever follows the `?`.
+ */
+export function anotherName(message: string): string | null {
+  const url = /https?:\/\/[^\s?"“”]+\.js/.exec(message)?.[0];
+  return url === undefined ? null : `${url}?${(names += 1)}`;
+}
+
+/**
+ * Fetch a part: `load` is its `import()`, and `from` imports a script by its address. Asked for again after a moment,
+ * twice; then it rejects with a {@link PartError}.
+ */
+export async function loadPart<T>(load: () => Promise<T>, page?: PageNow, from = (url: string): Promise<unknown> => import(/* @vite-ignore */ url)): Promise<T> {
+  let renamed: string | null = null;
   for (let tries = 0; ; tries += 1) {
     try {
-      return await load();
+      return await (renamed === null ? load() : (from(renamed) as Promise<T>));
     } catch (error) {
+      renamed = anotherName(error instanceof Error ? error.message : String(error));
       const at = page ?? browserPage();
       const trouble = await troubleNow(at);
       const wait = PART_RETRY_MS[tries];
