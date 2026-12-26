@@ -75,7 +75,7 @@ describe('T-836 renown is a season\'s mean of goods, trade and people (18 § Ren
       entities,
       fortress,
       emit: () => {},
-      map: { w: 48, h: 48, columnSurfaceZ: () => 32, index: (x: number, y: number, z: number) => (z * 48 + y) * 48 + x, kindAt: () => 1, fluidLevelAt: () => 0 },
+      map: { w: 48, h: 48, columnSurfaceZ: () => 32, index: (x: number, y: number, z: number) => (z * 48 + y) * 48 + x, kindAt: () => 1, fluidLevelAt: () => 0, buildingAtTile: () => 0, hasFlag: () => false },
       services: { spawn: { creature: () => entities.create('creature'), item: () => entities.create('item') } },
     } as unknown as World;
     const init = { rng: new RngStream(836), registry, world, register: { panel: () => {}, announcement: () => {} } } as unknown as InitContext;
