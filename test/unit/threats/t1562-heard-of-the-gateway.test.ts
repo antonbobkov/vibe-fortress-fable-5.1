@@ -6,14 +6,14 @@
 import { describe, expect, it } from 'vitest';
 import { roundTrip } from '@app/game-save';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
-import { C } from '@core/components';
+import { C, type Party } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { GameSystem, TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import { killCreature } from '@systems/health/tick';
-import { ARRIVAL_TICKS, MORALE_TRAP, MORALE_TRAP_HEARD } from '@systems/threats/constants';
-import { moraleOf, shakeByTrap } from '@systems/threats/morale';
+import { ARRIVAL_TICKS, MORALE_BREAK, MORALE_TRAP, MORALE_TRAP_HEARD } from '@systems/threats/constants';
+import { moraleBroken, moraleOf, shakeByTrap } from '@systems/threats/morale';
 import { arriveParty } from '@systems/threats/parties';
 import type { ThreatScheduleEntry } from '@systems/threats/schedule';
 import type { PendingArrivalState, PendingSpawnState, ThreatsStateV1 } from '@systems/threats/state';
@@ -92,6 +92,23 @@ describe('T-1562 heard of the gateway', () => {
     // A trap that is not the hall's, an old one of a ruin: nobody told of it.
     shakeByTrap(wary);
     expect(start - moraleOf(wary)).toBe(MORALE_TRAP_HEARD + 2 * MORALE_TRAP);
+  });
+
+  it('T-1727: five traps break a raid of 12 or 17 that has heard; a siege of 40 is shaken, and by the smallest trap at least by 1', () => {
+    /** Five traps of the hall, each taking three of them. */
+    const after = (purpose: string, size: number): Party => {
+      const P = { purpose, state: 'approach', wary: true, members: Array.from({ length: size }, (_, i) => i + 1) } as unknown as Party;
+      for (let k = 0; k < 15; k += 1) shakeByTrap(P, 101 + (k % 5));
+      return P;
+    };
+    expect([12, 17].map((n) => moraleBroken(after('raid', n), false))).toEqual([true, true]);
+    expect(moraleOf(after('raid', 12))).toBe(moraleOf(after('raid', 25)));
+    const siege = after('siege', 40);
+    expect(moraleBroken(siege, false)).toBe(false);
+    expect(moraleOf(siege)).toBeGreaterThan(MORALE_BREAK + 20);
+    const host = { purpose: 'siege', state: 'approach', members: Array.from({ length: 200 }, (_, i) => i + 1) } as unknown as Party;
+    shakeByTrap(host, 7);
+    expect(moraleOf(host)).toBe(99);
   });
 
   it('the trap itself tells the party so', () => {

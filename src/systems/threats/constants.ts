@@ -104,6 +104,8 @@ export const MORALE_CAPTAIN_LOST = 30;
 export const MORALE_TRAP = 3;
 /** 18 § Morale: what a trap of the hall costs a party that has heard of its gateway, the first time it takes one of it. */
 export const MORALE_TRAP_HEARD = 11;
+/** 18 § Morale: up to so many members a trap costs a party its whole shock; a larger party's shrinks by its size, never below 1. */
+export const MORALE_TRAP_PARTY = 25;
 /** Morale a hit from one of its own costs (a careless archer's arrow). */
 export const MORALE_OWN_FIRE = 2;
 /** Morale a fortress creature killed or downed by a member gives. */
