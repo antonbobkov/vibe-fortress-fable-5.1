@@ -274,6 +274,7 @@ The alert is the fortress's **engagement line**, one at a time. A blow between a
 ### Reader
 
 - `combat.isHostile(a, b)`, `combat.factionOf(id)`, `combat.targetOf(id)`
+- `combat.aidOf(id)` — whom a squad member goes to, `{ who, few }`, `few` when they are too few to go; null for nobody (§ Squads, To a comrade)
 - `combat.lastEngagementTick(id)` — the last recorded melee or ranged attack opportunity, or undefined; reads the saved engagement map
 - `combat.squads()`, `combat.squad(id)`, `combat.squadOf(dwarfId)`, `combat.onDuty(dwarfId)`, `combat.onlyTrains(dwarfId)` (on duty for its training alone: its squad in `train` under a `calm` alert, with no order and no patrol, and the soldier on no station shift now; 10 § The lingering)
 - `combat.brokenDoorAt(tile)` — whether a door was broken in on the tile and none hangs there since (§ Squads).

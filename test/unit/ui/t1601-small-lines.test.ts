@@ -58,6 +58,7 @@ describe('T-1601 the surplus note before a winter', () => {
     for (let k = 0; k < 2; k += 1) w.spawnDwarf({ at: w.index(20 + k, 20, Z) });
     const keep = (id: EntityId): void => w.submit({ type: 'ForbidItem', itemId: id, on: true });
     const warm = (x: number): number => { const t = w.index(x, 10, Z); w.forceTemperature(t, 20); return t; };
+    w.plantCrop(w.index(30, 30, Z), 'turnip');
     keep(w.spawnItem('raw_meat', 'boar_meat', warm(10), 4));
     keep(w.spawnItem('cured_meat', 'boar_meat', warm(11), cured));
     w.step(4 * TICKS_PER_DAY - TICKS_PER_HOUR);

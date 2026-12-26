@@ -42,15 +42,16 @@ function fightsNow(ctx: TickContext, targets: Pick<TargetManager, 'targets' | 't
   }
   if (victims.size === 0) return [];
   const about = [...new Set([...entities.with(C.Hostile), ...victims.values()])].filter((id) => up(entities, id) && entities.get(id, C.Hostile)?.stealthed !== true);
-  return [...victims.keys()].sort((a, b) => a - b).map((victim) => {
-    const p = entities.get(victim, C.Position)!;
+  return [...victims.keys()].sort((a, b) => a - b).flatMap((victim) => {
+    const p = entities.get(victim, C.Position);
+    if (p === undefined) return [];
     let foes = 0;
     for (const id of about) {
       if (nearPrey(entities, id, victim) && isCreatureHostile(entities, victim, id, (e) => targets.targetOf(e))) {
         foes += Math.max(100, Math.floor(((species.byIndex(entities.get(id, C.Creature)?.species ?? 0)?.size ?? 0) * 100) / COMRADE_FOE_SIZE));
       }
     }
-    return { victim, tile: ctx.world.map.index(p.x, p.y, p.z), foes };
+    return [{ victim, tile: ctx.world.map.index(p.x, p.y, p.z), foes }];
   });
 }
 
@@ -68,7 +69,8 @@ export function stepToComrades(ctx: TickContext, ready: readonly EntityId[], tar
   const { map } = ctx.world;
   const goers = new Map<Fight, { id: EntityId; at: TileIndex; far: number }[]>();
   for (const id of ready) {
-    const p = entities.get(id, C.Position)!;
+    const p = entities.get(id, C.Position);
+    if (p === undefined) continue;
     const at = map.index(p.x, p.y, p.z);
     let best: Fight | null = null;
     let least = COMRADE_TILES + 1;
