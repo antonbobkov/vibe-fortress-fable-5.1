@@ -39,7 +39,7 @@ function reloaded(lines: readonly LogLine[]): LogLine[] {
 }
 
 describe('T-741 a standing alert is one line while it comes day after day', () => {
-  it('a workshop waiting for a barrel five days running is one line reading five days; after a day without it, a new line', () => {
+  it('a workshop waiting for a barrel five days running is one line reading five days; after more than a week without it, a new line', () => {
     const w = world('t741-barrel');
     const log = announcer(w);
     const first = log.announce(barrel(), w.readers, at(10));
@@ -62,8 +62,8 @@ describe('T-741 a standing alert is one line while it comes day after day', () =
     log.announce(barrel(), w.readers, at(14, 10));
     expect(log.lines.filter((l) => l.key === 'announce.workshop_no_container')).toHaveLength(1);
     expect(lineText(standing[0]!, strings)).toBe(`${BARREL} (5 days)`);
-    // Day 15 without it ends the run: day 16's starts a line of its own.
-    const later = log.announce(barrel(), w.readers, at(16));
+    // An empty barrel comes and goes with every brew: only more than `LOG_ROT_GAP_DAYS` days without the alert end its run.
+    const later = log.announce(barrel(), w.readers, at(22));
     expect(later?.folded).toBeUndefined();
     const lines = log.lines.filter((l) => l.key === 'announce.workshop_no_container');
     expect(lines.map((l) => lineText(l, strings))).toEqual([`${BARREL} (5 days)`, BARREL]);
