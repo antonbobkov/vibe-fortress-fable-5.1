@@ -146,7 +146,8 @@ describe('T-M7-09 game menu, main menu Continue, confirmations', () => {
       // and "Embark now?" before every embark (c_embark). T-1345: and moving every grazer onto a pasture
       // that would feed fewer of them (c_move_all_grazers). T-1490: and opening a barrow (c_barrow). T-1527: and
       // telling an inspired dwarf no (c_inspiration_no). T-1618: and letting a good out of its grave (c_grave_good). T-1653: and two before a raid leaves (c_sortie_odds, c_sortie_artifact).
-      expect(table.ids()).toHaveLength(42);
+      // T-1659: and robbing a people who trade with us (c_sortie_robs, c_sortie_robs_deep).
+      expect(table.ids()).toHaveLength(44);
       for (const id of table.ids()) {
         expect(sources.includes(`'${id}'`), `${id} is never asked for in src/`).toBe(true);
         const row = table.byId(id) as ConfirmRow;
