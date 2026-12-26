@@ -49,6 +49,7 @@ import { DeadWatch, type DeadFigures } from './dead_watch';
 import { SiegeFlierWatch, type SiegeFlierFigures } from './siege_flier_watch';
 import { MonsterWatch, withoutMonsters, type MonsterFigures } from './monster_watch';
 import { RulesWatch, type RulesFigures } from './rules_watch';
+import { RaidHabit, type RaidFigures, type Raider } from './raid_habit';
 
 export interface SeedConfig {
   readonly seed: string;
@@ -145,6 +146,8 @@ export interface ThreeYearsSeedResult {
   readonly monsters?: MonsterFigures & { readonly ms: number };
   /** The newest-rules sweep of 2026-12-25: newcomers, the dead, idle time, standing jobs, stores and ghosts (`rules_watch.ts`). */
   readonly rules?: RulesFigures;
+  /** The hall's own raids (`raid_habit.ts`), with `THREE_YEARS_RAIDS`; then the last figures are of `THREE_YEARS_YEARS`. */
+  readonly raidsOut?: RaidFigures;
 }
 
 /** `observe`: a read-only look at the world as it is made (a trace of a seed, T-1399); it must not change it. */
@@ -163,11 +166,14 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   // T-513: a finding is kept, with its tick, and asserted once the seed's figures are written, so a
   // fortress that breaks one still counts in the sweep's verdict as what it was.
   const invariantFindings: Finding[] = [];
+  let raidHabit: RaidHabit | null = null as RaidHabit | null;
   // T-855: a job found stuck is traced where it stands (journal only).
   const stuck = new StuckJobTrace(w, seed);
   const keepFindings = (findings: Finding[]): void => {
     stuck.findings(findings);
-    for (const f of findings) if (!invariantFindings.some((g) => g.inv === f.inv && g.cls === f.cls)) invariantFindings.push(f);
+    const fresh = findings.filter((f) => !invariantFindings.some((g) => g.inv === f.inv && g.cls === f.cls));
+    if (raidHabit !== null && fresh.some((f) => f.inv === 'item.carrier-dead')) console.log(`[three_years_dead_hand] ${seed} t${w.tick}\n${raidHabit.trace()}`);
+    invariantFindings.push(...fresh);
   };
   const watched = peril === 2 || peril === 4 || process.env['THREE_YEARS_INVARIANTS'] === 'all';
   const stopInvariants = watched ? watchInvariants(w.game, keepFindings) : () => {};
@@ -258,7 +264,9 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   const depotWatch = new DepotWatch(w);
   const deadWatch = new DeadWatch(w);
   const watchState = new WatchState(w, watch);
-  const totalTicks = 3 * DAYS_PER_YEAR * TICKS_PER_DAY;
+  const totalTicks = Number(process.env['THREE_YEARS_YEARS'] ?? 3) * DAYS_PER_YEAR * TICKS_PER_DAY;
+  const raider = (process.env['THREE_YEARS_RAIDS'] ?? '') as Raider | '';
+  raidHabit = raider === '' ? null : new RaidHabit(w, state, raider);
   const year1Tick = DAYS_PER_YEAR * TICKS_PER_DAY;
   const year2Tick = 2 * DAYS_PER_YEAR * TICKS_PER_DAY;
 
@@ -295,6 +303,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
     checkFortressRooms(w, state);
     checkFortressCaveFarm(w, state);
     checkFortressDefense(w, state);
+    raidHabit?.step();
     // The newest-rules sweep: the scripted player leaves its squads on `pursue`; `THREE_YEARS_STANCE=hold` keeps every one on `hold`.
     if (process.env['THREE_YEARS_STANCE'] === 'hold') {
       for (const squadId of w.game.world.entities.with(C.Squad)) {
@@ -324,6 +333,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   siegeFlierWatch.stop();
   monsterWatch.stop();
   rulesWatch.stop();
+  raidHabit?.stop();
   stopInvariants();
   stuck.stop();
   if (watched) keepFindings(checkInvariants(w.game));
@@ -434,6 +444,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
     dead: deadWatch.figures,
     monsters: { ...monsterWatch.figures, ms: Date.now() - startedAt },
     rules: rulesWatch.figures,
+    ...(raidHabit === null ? {} : { raidsOut: raidHabit.figures }),
   };
   // Preserve the measurement even when a deterministic guarantee fails.
   console.log(`[three_years_seeds_detail] ${JSON.stringify(result)}`);

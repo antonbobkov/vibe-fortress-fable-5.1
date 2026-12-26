@@ -6,7 +6,7 @@ import type { EntityId } from '@core/types';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import type { SortiesStateV1 } from '@systems/sorties';
 import { SendSortieScreen } from '@ui/screens/send_sortie';
-import { noHealerText } from '@ui/sorties/send-words';
+import { noDresserText, noHealerText } from '@ui/sorties/send-words';
 import { surface } from '../ui/ui-fixture';
 import { campHall, type CampHall, type CampKind } from './camp-hall';
 
@@ -56,5 +56,12 @@ describe('T-1685 the send screen', () => {
     expect(noHealerText(h.words(), [lies])).toBe('');
     entities.add(lies, C.Patient, { needs: ['diagnose'] } as never);
     expect(noHealerText(h.words(), [healer])).toBe('Nobody stays who has learned to heal. 1 wounded lies here.');
+    // T-1724: and that none of the hands can bind a wound on the way.
+    const place = h.system().reader().seenPlace(h.camp('bandit_camp'));
+    const order = { place: h.camp('bandit_camp'), way: 'storm' as const };
+    expect(noDresserText(h.words(), { ...order, hands: [lies] }, place)).toContain('No medic goes along.');
+    expect(noDresserText(h.words(), { ...order, hands: [healer] }, place)).toBe('');
+    expect(noDresserText(h.words(), { ...order, way: 'scout', hands: [] }, place)).toBe('');
+    expect(screen(h, 'bandit_camp').text()).toContain('No medic goes along.');
   }, LONG);
 });

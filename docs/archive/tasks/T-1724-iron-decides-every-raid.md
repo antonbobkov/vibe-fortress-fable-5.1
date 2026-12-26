@@ -1,6 +1,8 @@
 # T-1724 — In iron nobody is hurt, in leather nobody comes home
 
-**Source:** [play-test 49](../../reports/audits/2026-12-26-playtest-49.md), finding 4 · **Kind:** balance, to measure first · **Severity:** medium · **Size:** M · **Needs:** read with [T-1713](T-1713-masters-feel-no-hold.md) · **Status:** open
+**Closed:** 2026-12-26, in ce52ed64f.
+
+**Source:** [play-test 49](../../../reports/audits/2026-12-26-playtest-49.md), finding 4 · **Kind:** balance, to measure first · **Severity:** medium · **Size:** M · **Needs:** read with [T-1713](T-1713-masters-feel-no-hold.md) · **Status:** open
 
 ## What was seen
 

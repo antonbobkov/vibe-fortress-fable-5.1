@@ -10,7 +10,7 @@ import type { RngStream } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsSystem } from '@systems/buildings';
 import {
-  DIGGERS_MOST, DIG_MINER, DIG_SOFT_PERCENT, TRAP_LOOK_TICKS, TRAP_LOOK_TILES, TRAP_SEEN, TRAP_SEEN_LEVEL,
+  DIGGERS_MOST, DIG_MINER, DIG_SOFT_PERCENT, GROUND_PERILS, TRAP_LOOK_TICKS, TRAP_LOOK_TILES, TRAP_SEEN, TRAP_SEEN_LEVEL,
 } from '@systems/sorties/fight';
 import type { Fall } from '@systems/sorties/ground-cave';
 import type { PartyHost } from './pocket-party';
@@ -68,7 +68,9 @@ export class OldGround {
 
   /** Whoever comes near one may see it in time, and then it is taken apart where it stands: what is left of it, by tile. */
   look(sneaking: boolean): { readonly by: EntityId; readonly tile: TileIndex; readonly type: string; readonly known: boolean } | undefined {
-    if (this.traps.size === 0 || this.host.ticks % TRAP_LOOK_TICKS !== 0) return undefined;
+    // A miner who came along has told them what to look for.
+    const every = (this.host.input.party.works ?? []).some((w) => w.work === 'miner') ? TRAP_LOOK_TICKS / GROUND_PERILS.traps.miner : TRAP_LOOK_TICKS;
+    if (this.traps.size === 0 || this.host.ticks % every !== 0) return undefined;
     const { map, movement, registry, world } = this.host.game;
     const skills = registry.table('skills');
     for (const [id, k] of this.traps) {

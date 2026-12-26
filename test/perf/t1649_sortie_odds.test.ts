@@ -12,6 +12,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { Pocket } from '@app/pocket';
 import type { PocketWay, PocketWork } from '@core/pocket';
+import { tunePerils } from './ground-perils';
 import { sortieOn, sortieParty, type SortieArmour } from '../scenarios/sortie-caves';
 
 vi.mock('@systems/combat/front', async (original) => (await import('./front-rule')).front(original as never));
@@ -23,6 +24,7 @@ const N = Number(process.env['T1649_N'] ?? 12);
 
 describe.runIf(process.env['T1649'] === '1')('T-1649 the odds of a raid on a cave', () => {
   it('measures', () => {
+    tunePerils();
     mkdirSync(dirname(OUT), { recursive: true });
     writeFileSync(OUT, '');
     for (const size of list('SIZES', '4,7,12').map(Number)) for (const skill of list('SKILLS', 'green,trained') as ('green' | 'trained')[]) for (const armour of list('ARMOUR', 'leather,iron,steel') as SortieArmour[]) {

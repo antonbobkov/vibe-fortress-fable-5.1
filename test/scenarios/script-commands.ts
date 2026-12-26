@@ -112,7 +112,9 @@ export function command(w: TestWorld, given: Command, expected: readonly string[
   // T-1574: an order to a workshop that was wrecked, or is being built again, goes nowhere: `rebuildLost` gives it the old one's orders.
   const shop = cmd['workshopId'];
   const lost = result.reason === 'not_found' && typeof shop === 'number' && shop > 0 && !w.game.world.entities.has(shop, C.Workshop);
-  if (!lost && !expected.includes(result.reason)) {
+  // 27 § Being away: who is in a squad waits until all of it is home, and nobody who is away is given a labor. Only a script that sends raids meets it.
+  const away = result.reason === 'on_sortie' || Object.values(cmd).flat().some((id) => typeof id === 'number' && w.game.world.entities.has(id, C.Away));
+  if (!lost && !away && !expected.includes(result.reason)) {
     throw new UnexpectedRejection(`tick ${w.tick}: ${cmd.type} rejected (${result.reason}): ${JSON.stringify(cmd).slice(0, 300)}`);
   }
   const key = `${cmd.type}:${result.reason}`;

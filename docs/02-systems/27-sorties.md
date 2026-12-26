@@ -221,6 +221,7 @@ One who steps off keeps its entity and with it what it is to others. What a syst
 | Age, ties, grudges | go on. Two who are away together gain a talk for each day |
 | Thoughts, wakes, the midwinter feast, wishes, the wish of a lingerer | it has no part in them and hears nothing of the hall |
 | What it carries | in its hands and in the hall's wealth; nobody may fetch it |
+| The squads' looks at their kit (16) | pass it by: it takes nothing of the stock at home, and what is laid down as the others come back is not for one who fell |
 | Animals | graze, breed, give and eat nothing, and take no place in a pasture's cap |
 | Caravans, raids on the hall, beasts, alerts | as for a hall with those at home |
 
@@ -228,7 +229,7 @@ One who steps off keeps its entity and with it what it is to others. What a syst
 
 They step on at the edge they left by and walk to the depot. The **count at the gate** is made as they step on:
 
-- The living have the wounds, the skills, the kit and the spent bolts the fight left them. A wound does not bleed on the road. With a medic coming home too, each open one is bandaged; else it is rolled for infection as at home, once for each day of the way back and at most `ROAD_INFECTION_ROLLS` times.
+- The living have the wounds, the skills, the kit and the spent bolts the fight left them. A wound does not bleed on the road. With a medic coming home too, each open one is bandaged; else it is rolled for infection as at home, once for each day of the way back and at most `ROAD_INFECTION_ROLLS` times. The send screen says so when none of the hands can bind one ("No medic goes along. Their wounds stay open on the way home, and may fester."). Whoever dies of it at home has nobody's name to it: who last struck him here is forgotten as he comes back.
 - **The dead** whom the living or the animals carried are laid down at the depot in what they wore, and the hall buries them. The others, and the living who were left to beasts, are dead to the hall and there is no body. Whom a people keeps is held (§ The taken).
 - **Things.** What one brings that another set out with, and what an animal carries, is laid at the depot and is nobody's. What was left there is gone from the hall, and what of it is worth a line lies there for another raid (§ The grudge book). An artifact is told as lost (`left_abroad`).
 - **The place.** With none of its holders standing, nobody holds it for its kind's years, and what was dug open there or set off is so from then on: after a lost raid too, from the day the hall knows of it. What came there while the party was on its way home (a ransom paid, a new store) is there still.
@@ -386,7 +387,7 @@ A hold is given more time than other places: the party turns at `HOLD_TURN_TICKS
 
 **The old hall.** A gate in a hillside, a passage, and behind it a hall with its hearth cold, four rooms, two of them shut by fallen stone, and a stair down to the vault, before which the roof has come in. Six places in it have old traps, falling stones or blades. The dead lie in the hall and the rooms. The party looks to its feet, digs, and looks again.
 
-- **Traps.** One in four is still armed (`OLD_TRAP_ARMED`), as the place's seed has it. Every `TRAP_LOOK_TICKS` each dwarf looks at those within `TRAP_LOOK_TILES`, and sees one with the chance `TRAP_SEEN + TRAP_SEEN_LEVEL × level` in a thousand, the level his better of mining and mechanics, twice that in a sneak. One seen is taken apart by the next to pass. One not seen goes off as the hall's own do ([19](19-defense-and-traps.md)), once. What went off or was taken apart is so on the next visit.
+- **Traps.** One in two is still armed (`GROUND_PERILS.traps`), as the place's seed has it. Every `TRAP_LOOK_TICKS`, with a miner along `miner` times as often, each dwarf looks at those within `TRAP_LOOK_TILES`, and sees one with the chance `TRAP_SEEN + TRAP_SEEN_LEVEL × level` in a thousand, the level his better of mining and mechanics, twice that in a sneak. One seen is taken apart by the next to pass. One not seen goes off as the hall's own do ([19](19-defense-and-traps.md)), once. What went off or was taken apart is so on the next visit.
 - **What is shut.** A fall is a number of ticks of digging, `DIG_VAULT` before the vault and `DIG_ROOM` at a room. As many as `DIGGERS_MOST` dig at one, and a miner digs as `DIG_MINER` of them; a place at the vault is kept for him. A sneak digs softly, at `DIG_SOFT_PERCENT` of that. What was dug stays open.
 - **Who is there.** Half of them have blind stalkers, which came up out of the deep and sleep by day. The others have their own dead. These lie as bones until dusk, so that a storm, which goes in at sunrise, has the day; at dusk they are all up. A sneak goes in after dark, and they are up already. At sunrise whichever stand lie down again: the place is not taken then, nor where they never rose (`dead_lie`: "7 of its dead lie there still."), and the log, the panel and the tale's count name the same number of them, who are there the next time. When all have been struck down nobody is there for good.
 - **The story.** Each has one: who dug it, how long it stood, how it fell, and what the last page of its book says. It is drawn on `hash(S, 'places.story', region id, name)` from [tales.md](../03-content/tales.md), and how it fell goes by who is there. The hall reads it with the place once that is known, and the last page when the vault is open. One of the player's own has its true name and year, and a page.
@@ -411,6 +412,16 @@ The send screen says when it leaves, that it is home a day after, how far the la
 | rime wyrm, its frost | line | 7 | 60 | 40 frost | a shield halves it, slowed 40 |
 | dawn troll, its roar and the stones of the roof | round | 8 | 120 | 10 blunt | all of it through any armour, the green run 60 |
 | black hounds, their howl | round | 8 | 120 | — | the green run 60 |
+
+**What the place has for them.** Three kinds of place have something of their own that iron does not stop, and something the player can do about it on the send screen (`GROUND_PERILS`). It takes a blow's way past the armour as a great beast's does, and dodging does not help.
+
+| Place | What it does | What helps |
+|---|---|---|
+| beast cave, stormed | metal rings: when the ticks of the fight, one for each dwarf in metal below ground, come to `noise`, stones fall on one of the party and on whoever is within a tile of him, foe or friend; whoever is hit reels | a miner along (it takes `miner` times the noise); leather; going by stealth |
+| barrow field, stormed | the dead one is so cold that every so many ticks all who stand next to him are hurt by it, and slowed | a healer along (once in `medic` times as many ticks); going by stealth |
+| old hall | half its old traps are armed | a miner along, or going by stealth: they look oftener, or better |
+
+What helps has its price: the miner and the healer are away from home and may die, leather is worse against everything else, and a sneak brings less. The send screen says each before they go, and the tale tells of the first time.
 
 **The steading.** A yard of 30 × 24 on open ground, with a fence round it, a gate for wagons in the south and a wicket in one side. The Hillfolk have a longhouse with no way in, a store house, a barn to sleep in, pens in a corner and a well. The Wildwood's fence is a ring of living trees. Their houses stand on boards on the level above, with a rail along the rim, and two ramps of logs lead up to them. The place's seed says which hand it lies to and where gate and wicket are (`src/systems/sorties/ground-steading.ts`). By day the guards are about the yard, two of them at the gate; a storm comes by the gate. By night all but the watch sleep in the barn, or up in the house of beds, and a sneak comes by the wicket. At the alarm the Wildwood's come down: from the boards nobody can shoot at what is under them. They are a people at home, as below, with the morale of 80; they keep whom they fell.
 
@@ -514,34 +525,64 @@ The fight reads none of it and comes to the same digest. Nothing that stands is 
 
 **Its sounds.** The fight is heard as a fight in view at home is ([26](26-audio.md) § Moments).
 
-**The odds, measured.** Fights won of twelve, and dwarves dead or left behind in a raid. A raid that slips out with a load has won, as on the send screen. 48 fights a cell over caves of wolves, crawlers, bears and wargs, turning back at a third, one in four of the party with a crossbow, no hands along. Green is Novice, trained Skilled.
+**The odds, measured.** Fights won of twelve, and dwarves dead or left behind in a raid. A raid that slips out with a load has won, as on the send screen. 48 fights a cell over caves of wolves, crawlers, bears and wargs, turning back at a third, one in four of the party with a crossbow, no hands along. Green is Novice, good is level 5, trained Skilled.
 
 | a storm, by the cave's strength | 1 | 3 | 5 | 7 | 9 |
 |---|---|---|---|---|---|
 | 4 green, leather | 12 · 0.0 | 11 · 0.2 | 6 · 1.0 | 2 · 1.5 | 0 · 1.9 |
-| 4 green, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.2 | 11 · 0.4 | 8 · 0.8 |
+| 4 green, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.2 | 11 · 0.5 | 8 · 0.8 |
+| 4 good, leather | 12 · 0.0 | 12 · 0.1 | 11 · 0.6 | 5 · 1.0 | 2 · 1.8 |
+| 4 good, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 | 12 · 0.1 | 11 · 0.4 |
 | 4 trained, leather | 12 · 0.0 | 12 · 0.0 | 12 · 0.3 | 10 · 0.7 | 5 · 1.2 |
 | 4 trained, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 |
 | 7 green, leather | 12 · 0.0 | 12 · 0.2 | 12 · 0.9 | 8 · 1.7 | 5 · 2.2 |
-| 7 green, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 | 12 · 0.2 | 12 · 0.5 |
+| 7 green, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 | 12 · 0.2 | 11 · 0.6 |
+| 7 good, leather | 12 · 0.0 | 12 · 0.0 | 12 · 0.3 | 12 · 1.0 | 9 · 1.7 |
+| 7 good, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 | 12 · 0.2 |
 | 7 trained, leather | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 | 12 · 0.5 | 12 · 0.8 |
 | 7 trained, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 |
 | 12 green, leather | 12 · 0.0 | 12 · 0.0 | 12 · 0.3 | 12 · 1.0 | 12 · 1.5 |
-| 12 green, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 |
+| 12 green, iron | 12 · 0.0 | 12 · 0.1 | 12 · 0.1 | 12 · 0.1 | 11 · 0.8 |
+| 12 good, leather | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 | 12 · 0.4 | 12 · 0.7 |
+| 12 good, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 | 12 · 0.1 | 12 · 0.2 |
 | 12 trained, leather | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 | 12 · 0.3 |
 
-Four or more in steel, and twelve trained in iron, lose 0.1 or less at any strength.
+In steel four or more win nearly every time. The roof takes one of them now and then: 0.4 at most, for twelve who are new to it in a cave of 9.
 
 | a sneak: unseen in a hundred, won, and lost | 1 | 3 | 5 | 7 | 9 |
 |---|---|---|---|---|---|
 | 4 green, leather | 94 · 12 · 0.0 | 90 · 12 · 0.1 | 77 · 11 · 0.3 | 62 · 8 · 0.9 | 69 · 8 · 0.9 |
-| 4 green, iron | 65 · 12 · 0.0 | 60 · 12 · 0.0 | 46 · 12 · 0.1 | 33 · 12 · 0.2 | 38 · 10 · 0.5 |
+| 4 green, iron | 65 · 12 · 0.0 | 60 · 12 · 0.0 | 46 · 12 · 0.0 | 33 · 12 · 0.2 | 38 · 10 · 0.4 |
+| 4 good, leather | 90 · 12 · 0.0 | 88 · 12 · 0.0 | 77 · 11 · 0.2 | 60 · 9 · 0.6 | 71 · 8 · 0.8 |
+| 4 good, iron | 71 · 12 · 0.0 | 54 · 12 · 0.0 | 40 · 12 · 0.0 | 31 · 12 · 0.1 | 25 · 11 · 0.2 |
 | 4 trained, leather | 90 · 12 · 0.0 | 88 · 12 · 0.0 | 77 · 12 · 0.1 | 60 · 11 · 0.3 | 71 · 10 · 0.5 |
-| 4 trained, iron | 75 · 12 · 0.0 | 58 · 12 · 0.0 | 46 · 12 · 0.0 | 27 · 12 · 0.0 | 33 · 12 · 0.0 |
+| 4 trained, iron | 75 · 12 · 0.0 | 58 · 12 · 0.0 | 46 · 12 · 0.0 | 27 · 12 · 0.0 | 33 · 12 · 0.1 |
 | 7 green, leather | 90 · 12 · 0.0 | 85 · 12 · 0.0 | 69 · 12 · 0.3 | 38 · 9 · 1.0 | 50 · 7 · 1.5 |
-| 7 green, iron | 65 · 12 · 0.0 | 42 · 12 · 0.0 | 25 · 12 · 0.0 | 15 · 12 · 0.1 | 23 · 12 · 0.2 |
+| 7 green, iron | 65 · 12 · 0.0 | 42 · 12 · 0.0 | 25 · 12 · 0.0 | 15 · 12 · 0.0 | 23 · 12 · 0.3 |
+| 7 good, leather | 92 · 12 · 0.0 | 83 · 12 · 0.0 | 77 · 12 · 0.1 | 46 · 11 · 0.5 | 62 · 12 · 0.6 |
+| 7 good, iron | 60 · 12 · 0.0 | 48 · 12 · 0.0 | 31 · 12 · 0.0 | 17 · 12 · 0.0 | 12 · 12 · 0.1 |
 | 7 trained, leather | 92 · 12 · 0.0 | 83 · 12 · 0.0 | 77 · 12 · 0.1 | 46 · 12 · 0.1 | 62 · 12 · 0.3 |
 | 7 trained, iron | 58 · 12 · 0.0 | 48 · 12 · 0.0 | 31 · 12 · 0.0 | 21 · 12 · 0.0 | 23 · 12 · 0.0 |
+| 12 good, leather | 90 · 12 · 0.0 | 81 · 12 · 0.0 | 69 · 12 · 0.1 | 40 · 12 · 0.2 | 54 · 12 · 0.4 |
+| 12 good, iron | 60 · 12 · 0.0 | 46 · 12 · 0.0 | 31 · 12 · 0.0 | 19 · 12 · 0.0 | 21 · 12 · 0.0 |
+
+**A squad that is merely good, measured.** Seven at level 5 in iron, nobody along if not said, 72 to 144 fights a cell. In a hundred raids: somebody down or dead, and of these somebody dead or left there. "With help" is a miner in a cave and an old hall, a healer among the mounds.
+
+| | by storm | by storm, with help | by stealth | in leather, by storm |
+|---|---|---|---|---|
+| beast cave of 1 to 3 | 0 · 0 | | 0 · 0 | 1 · 0 |
+| beast cave of 5 to 9 | 24 · 10 | 13 · 9 | 7 · 3 | 72 · 66 |
+| barrow field | 36 · 9 | 10 · 5 | 2 · 2, and 5 of 12 come home with nothing | 85 · 62 |
+| old hall | 22 · 21 | 9 · 8 | 17 · 16 | 67 · 56 |
+| bandit camp | 15 · 9 | | 58 · 37 | 77 · 63 |
+| goblin camp | 82 · 63 | | 83 · 66 | 95 · 89 |
+| lair of a great beast | 94 · 82, and 5 of 12 lost | | 40 · 27, and 9 of 12 come home with nothing | |
+| steading, grove | 100 · 98, and 2 to 6 of 12 won | | 87 · 84 | |
+| goblin hold | one squad does not win | | | |
+
+What does the harm in the first three is what the place has for them (§ The fight), not who holds it. Before there was such a thing nobody in iron was hurt in a cave of wolves, and one raid in seven or eight had somebody down in the other caves, among the mounds and in the old halls.
+
+**What raids do to a hall over the years, measured.** Five years at peril 2, 24 halls, the same with and without raids. A player who sends one squad where nine trials of ten are won, twice a season at most and never the last guard, makes four or five raids in Years 2 to 5. At the end the hall is as rich as without them (-1,100 ☼ ± 3,300 of 130,000) and as many are alive, and three or four more have died: half a dwarf at the places, one of a fever after, and the others struck down at home. One who goes with every squad and at any odds sends twice as many, brings home a sixth more, and loses five or six more. Places are left in every hall after five years.
 
 The order to turn back, for green dwarves in leather against crawlers (24 fights a cell; won of twelve, and dead or left):
 
@@ -692,49 +733,65 @@ Two squads at level 10 in steel with a keg still pay for the hardest place there
 
 A keg is worth the most to those who are strong enough to use the way it opens, and the axes do it for them half as often. Ropes do nearly as well and bring less, for all of it goes over a wall by night. One squad has no business there except to steal. Four in leather come away with rings and gems about every second time; a time that goes wrong costs them one or two, most of them bound and taken. When to turn back matters more here than anywhere: two squads can lose a third in the gate before the goblins break. A fight takes 1 to 1.5 s of a common machine, the longest 3 s (design: under 4).
 
+*Masters at arms* go beyond these tables. Six with dodge and armour use up to 20, agility up to 100 and plate of steel win nearly every time against 36 to 59 in a hold, and lose one of them at most. That is the raid, not 16: they pick the day, meet the holders in parts and turn back when they like. The same six at the hall's own gate (36 fights each) lose 0.8 to a raid of 22 and 1.3 to one of 27. A siege of 42 kills 5.1 of them and loots the hall 14 times of 36; one of 54 kills all six every time. Six at 20 in everything lose 0.1, 0.2, 1.6 and all six. What keeps them alive is dodge: with dodge at 8 and the rest at 20, the siege of 42 kills 5.9, and with shield or armour use at 8 it kills 2.0 or 1.7 (T-1713).
+
 The send screen tells the truth about a hold. Of 96 fights on the seeds of real raids and 96 on those of trials, on the ground of one hold each at strength 28, won or slipped out: two squads in steel with a keg 56 and 59, with ropes 82 and 83, two in iron with a keg 90 and 88, four in leather 57 and 54. Seven either way would be chance. The rows are not to be held against each other: the iron squads turned back at half and the steel ones at five down, and one hold's ground is not another's.
 
-**The odds at an old hall, a barrow field and a lair, measured.** 12 fights a cell (24 for blind stalkers and for 4 or 5 mounds; at a stormed lair 48, and won of 48), otherwise as above, nobody along. In each cell of a storm: won of twelve, dead, ☼ brought home. A sneak has the unseen in a hundred before that; at a lair it has them in place of the won.
+**The odds at an old hall, a barrow field and a lair, measured.** 24 fights a cell (48 for three blind stalkers and for 4 or 5 mounds, 12 for six stalkers; at a lair 12, stormed 48, and won of 48), otherwise as above, nobody along. In each cell of a storm: won of twelve, dead, ☼ brought home. A sneak has the unseen in a hundred before that; at a lair it has them in place of the won.
 
 | old hall, stormed; barrow field, stormed | 3 blind stalkers | 6 blind stalkers | 8 dead | 12 dead | 3 mounds | 4 or 5 mounds | 6 mounds |
 |---|---|---|---|---|---|---|---|
-| 4 green, leather | 10 · 0.9 · 170 | 0 · 1.5 · 0 | 1 · 1.6 · 10 | 0 · 2.2 · 0 | 6 · 1.3 · 140 | 7 · 1.1 · 250 | 7 · 1.2 · 190 |
-| 4 green, iron | 12 · 0.0 · 310 | 10 · 0.7 · 320 | 12 · 0.1 · 380 | 12 · 0.0 · 500 | 12 · 0.0 · 420 | 12 · 0.2 · 410 | 12 · 0.2 · 430 |
-| 4 green, steel | 12 · 0.1 · 310 | 12 · 0.1 · 510 | 12 · 0.1 · 380 | 12 · 0.0 · 500 | 12 · 0.1 · 420 | 12 · 0.0 · 530 | 12 · 0.1 · 520 |
-| 4 trained, leather | 12 · 0.3 · 280 | 4 · 1.1 · 70 | 10 · 0.8 · 200 | 2 · 1.2 · 40 | 12 · 0.0 · 420 | 11 · 0.2 · 460 | 11 · 0.4 · 430 |
-| 4 trained, iron | 12 · 0.1 · 310 | 12 · 0.1 · 500 | 12 · 0.1 · 380 | 12 · 0.0 · 500 | 12 · 0.0 · 420 | 12 · 0.0 · 530 | 12 · 0.0 · 570 |
-| 4 trained, steel | 12 · 0.1 · 310 | 12 · 0.1 · 510 | 12 · 0.1 · 380 | 12 · 0.0 · 500 | 12 · 0.0 · 420 | 12 · 0.0 · 590 | 12 · 0.0 · 650 |
-| 7 green, leather | 12 · 0.6 · 320 | 4 · 2.2 · 110 | 10 · 1.4 · 230 | 2 · 2.2 · 20 | 9 · 1.8 · 300 | 8 · 1.7 · 280 | 7 · 1.6 · 260 |
-| 7 green, iron | 12 · 0.2 · 340 | 12 · 0.5 · 530 | 12 · 0.2 · 410 | 12 · 0.1 · 590 | 12 · 0.3 · 400 | 12 · 0.5 · 390 | 12 · 0.4 · 410 |
-| 7 green, steel | 12 · 0.1 · 340 | 12 · 0.2 · 560 | 12 · 0.2 · 410 | 12 · 0.1 · 590 | 12 · 0.2 · 420 | 12 · 0.1 · 510 | 12 · 0.2 · 510 |
-| 7 trained, leather | 12 · 0.1 · 340 | 12 · 0.9 · 480 | 12 · 0.3 · 410 | 12 · 1.0 · 410 | 11 · 0.3 · 380 | 12 · 0.6 · 470 | 12 · 0.6 · 430 |
-| 7 trained, iron | 12 · 0.1 · 340 | 12 · 0.2 · 560 | 12 · 0.0 · 430 | 12 · 0.1 · 590 | 12 · 0.2 · 400 | 12 · 0.0 · 530 | 12 · 0.1 · 510 |
-| 7 trained, steel | 12 · 0.2 · 340 | 12 · 0.1 · 560 | 12 · 0.0 · 430 | 12 · 0.1 · 590 | 12 · 0.0 · 420 | 12 · 0.0 · 590 | 12 · 0.0 · 630 |
-| 12 green, leather | 12 · 0.2 · 340 | 12 · 1.6 · 530 | 12 · 1.1 · 430 | 12 · 2.2 · 470 | 9 · 1.4 · 320 | 12 · 1.4 · 430 | 12 · 1.4 · 380 |
-| 12 green, iron | 12 · 0.1 · 340 | 12 · 0.1 · 570 | 12 · 0.0 · 430 | 12 · 0.0 · 610 | 12 · 0.1 · 420 | 12 · 0.3 · 390 | 12 · 0.2 · 430 |
-| 12 green, steel | 12 · 0.1 · 340 | 12 · 0.1 · 570 | 12 · 0.0 · 430 | 12 · 0.1 · 610 | 12 · 0.0 · 420 | 12 · 0.0 · 510 | 12 · 0.0 · 510 |
-| 12 trained, leather | 12 · 0.1 · 340 | 12 · 0.4 · 570 | 12 · 0.1 · 430 | 12 · 0.4 · 600 | 12 · 0.2 · 420 | 12 · 0.3 · 560 | 12 · 0.0 · 520 |
-| 12 trained, iron | 12 · 0.1 · 340 | 12 · 0.1 · 570 | 12 · 0.0 · 430 | 12 · 0.0 · 610 | 12 · 0.0 · 420 | 12 · 0.0 · 550 | 12 · 0.0 · 540 |
-| 12 trained, steel | 12 · 0.1 · 340 | 12 · 0.1 · 570 | 12 · 0.0 · 430 | 12 · 0.0 · 610 | 12 · 0.0 · 420 | 12 · 0.0 · 610 | 12 · 0.0 · 670 |
+| 4 green, leather | 9 · 0.9 · 150 | 0 · 1.4 · 0 | 0 · 1.2 · 0 | 0 · 2.2 · 0 | 1 · 1.7 · 10 | 2 · 1.5 · 30 | 3 · 1.6 · 70 |
+| 4 green, iron | 12 · 0.1 · 450 | 8 · 0.8 · 110 | 12 · 0.2 · 500 | 12 · 0.2 · 600 | 3 · 1.2 · 110 | 2 · 1.2 · 80 | 2 · 1.2 · 80 |
+| 4 green, steel | 12 · 0.2 · 440 | 11 · 0.2 · 310 | 12 · 0.2 · 500 | 12 · 0.2 · 600 | 8 · 0.4 · 290 | 5 · 0.6 · 200 | 5 · 0.7 · 200 |
+| 4 good, leather | 11 · 0.6 · 290 | 0 · 1.2 · 0 | 5 · 1.0 · 50 | 0 · 1.6 · 0 | 6 · 1.3 · 150 | 3 · 1.5 · 80 | 5 · 1.5 · 120 |
+| 4 good, iron | 12 · 0.2 · 410 | 11 · 0.4 · 240 | 12 · 0.2 · 470 | 12 · 0.2 · 600 | 10 · 0.4 · 330 | 5 · 0.8 · 190 | 4 · 0.8 · 160 |
+| 4 trained, leather | 12 · 0.4 · 310 | 3 · 1.2 · 10 | 10 · 0.7 · 280 | 2 · 1.2 · 20 | 10 · 0.5 · 350 | 7 · 1.0 · 250 | 6 · 1.2 · 210 |
+| 4 trained, iron | 12 · 0.1 · 460 | 12 · 0.2 · 290 | 12 · 0.1 · 510 | 12 · 0.2 · 570 | 10 · 0.2 · 360 | 8 · 0.4 · 360 | 8 · 0.4 · 360 |
+| 4 trained, steel | 12 · 0.1 · 440 | 12 · 0.2 · 320 | 12 · 0.1 · 500 | 12 · 0.2 · 570 | 12 · 0.0 · 410 | 10 · 0.1 · 490 | 12 · 0.1 · 600 |
+| 7 green, leather | 12 · 0.8 · 440 | 1 · 2.5 · 10 | 9 · 1.3 · 320 | 1 · 2.2 · 0 | 6 · 1.7 · 170 | 6 · 1.8 · 200 | 2 · 1.8 · 110 |
+| 7 green, iron | 12 · 0.2 · 480 | 12 · 0.5 · 370 | 12 · 0.3 · 550 | 12 · 0.2 · 720 | 10 · 0.5 · 350 | 10 · 0.4 · 370 | 10 · 0.5 · 370 |
+| 7 green, steel | 12 · 0.2 · 490 | 12 · 0.2 · 410 | 12 · 0.3 · 540 | 12 · 0.2 · 730 | 12 · 0.1 · 410 | 12 · 0.0 · 530 | 12 · 0.1 · 500 |
+| 7 good, leather | 12 · 0.3 · 480 | 11 · 1.7 · 120 | 11 · 0.8 · 470 | 4 · 1.8 · 90 | 11 · 0.6 · 380 | 10 · 0.8 · 360 | 8 · 0.9 · 370 |
+| 7 good, iron | 12 · 0.2 · 480 | 12 · 0.2 · 410 | 12 · 0.2 · 560 | 12 · 0.3 · 700 | 12 · 0.1 · 400 | 12 · 0.1 · 480 | 12 · 0.0 · 490 |
+| 7 trained, leather | 12 · 0.2 · 480 | 12 · 1.2 · 240 | 12 · 0.5 · 530 | 9 · 1.2 · 310 | 12 · 0.2 · 390 | 12 · 0.4 · 500 | 12 · 0.4 · 490 |
+| 7 trained, iron | 12 · 0.2 · 490 | 12 · 0.2 · 410 | 12 · 0.2 · 560 | 12 · 0.4 · 690 | 12 · 0.0 · 410 | 12 · 0.0 · 540 | 12 · 0.0 · 530 |
+| 7 trained, steel | 12 · 0.2 · 490 | 12 · 0.2 · 400 | 12 · 0.2 · 560 | 12 · 0.3 · 690 | 12 · 0.0 · 410 | 12 · 0.0 · 580 | 12 · 0.0 · 600 |
+| 12 green, leather | 12 · 0.2 · 490 | 9 · 1.8 · 280 | 12 · 0.8 · 560 | 10 · 2.1 · 480 | 10 · 1.6 · 340 | 10 · 1.7 · 370 | 10 · 1.5 · 400 |
+| 12 green, iron | 12 · 0.1 · 490 | 12 · 0.3 · 430 | 12 · 0.1 · 590 | 12 · 0.2 · 770 | 11 · 0.1 · 380 | 11 · 0.3 · 400 | 11 · 0.1 · 410 |
+| 12 green, steel | 12 · 0.2 · 490 | 12 · 0.3 · 430 | 12 · 0.1 · 580 | 12 · 0.2 · 770 | 12 · 0.0 · 410 | 12 · 0.0 · 520 | 12 · 0.0 · 530 |
+| 12 good, leather | 12 · 0.1 · 490 | 12 · 1.1 · 410 | 12 · 0.5 · 580 | 12 · 1.3 · 710 | 11 · 0.5 · 380 | 12 · 0.7 · 460 | 11 · 0.6 · 490 |
+| 12 good, iron | 12 · 0.1 · 490 | 12 · 0.3 · 430 | 12 · 0.1 · 580 | 12 · 0.2 · 770 | 12 · 0.1 · 400 | 12 · 0.1 · 480 | 12 · 0.0 · 470 |
+| 12 trained, leather | 12 · 0.2 · 490 | 12 · 0.8 · 430 | 12 · 0.2 · 590 | 12 · 0.7 · 760 | 12 · 0.1 · 410 | 12 · 0.2 · 530 | 12 · 0.2 · 520 |
+| 12 trained, iron | 12 · 0.1 · 490 | 12 · 0.2 · 430 | 12 · 0.1 · 590 | 12 · 0.3 · 770 | 12 · 0.0 · 410 | 12 · 0.0 · 540 | 12 · 0.0 · 530 |
+| 12 trained, steel | 12 · 0.2 · 490 | 12 · 0.3 · 430 | 12 · 0.1 · 590 | 12 · 0.2 · 770 | 12 · 0.0 · 410 | 12 · 0.0 · 600 | 12 · 0.0 · 650 |
 
 | the same, by stealth | 3 blind stalkers | 6 blind stalkers | 8 dead | 12 dead | 3 mounds | 4 or 5 mounds | 6 mounds |
 |---|---|---|---|---|---|---|---|
-| 4 green, leather | 25 · 10 · 0.8 · 180 | 0 · 0 · 2.2 · 0 | 0 · 10 · 0.9 · 160 | 0 · 9 · 1.0 · 160 | 100 · 12 · 0.0 · 280 | 96 · 12 · 0.0 · 270 | 92 · 11 · 0.0 · 280 |
-| 4 green, iron | 0 · 12 · 0.1 · 310 | 0 · 11 · 0.5 · 410 | 0 · 12 · 0.1 · 380 | 0 · 12 · 0.0 · 490 | 83 · 10 · 0.0 · 250 | 71 · 8 · 0.0 · 250 | 50 · 6 · 0.0 · 210 |
-| 4 trained, leather | 21 · 12 · 0.1 · 280 | 4 · 2 · 1.3 · 100 | 0 · 12 · 0.1 · 360 | 0 · 12 · 0.1 · 460 | 100 · 12 · 0.0 · 280 | 92 · 11 · 0.0 · 260 | 100 · 12 · 0.0 · 280 |
-| 4 trained, iron | 0 · 12 · 0.0 · 320 | 0 · 12 · 0.2 · 500 | 0 · 12 · 0.1 · 380 | 0 · 12 · 0.0 · 500 | 92 · 11 · 0.0 · 260 | 71 · 8 · 0.0 · 250 | 58 · 7 · 0.0 · 210 |
-| 7 green, leather | 33 · 12 · 0.3 · 310 | 4 · 4 · 2.3 · 100 | 0 · 12 · 1.1 · 340 | 0 · 11 · 1.1 · 430 | 100 · 12 · 0.0 · 420 | 83 · 10 · 0.0 · 470 | 83 · 10 · 0.0 · 500 |
-| 7 green, iron | 4 · 12 · 0.1 · 330 | 0 · 12 · 0.2 · 560 | 0 · 12 · 0.2 · 420 | 0 · 12 · 0.0 · 580 | 75 · 9 · 0.0 · 330 | 58 · 7 · 0.0 · 370 | 25 · 3 · 0.0 · 330 |
-| 7 trained, leather | 33 · 12 · 0.1 · 320 | 8 · 12 · 0.7 · 470 | 0 · 12 · 0.1 · 420 | 0 · 12 · 0.4 · 520 | 100 · 12 · 0.0 · 420 | 92 · 11 · 0.0 · 480 | 100 · 12 · 0.0 · 500 |
-| 7 trained, iron | 0 · 12 · 0.1 · 340 | 0 · 12 · 0.1 · 560 | 0 · 12 · 0.0 · 420 | 0 · 12 · 0.0 · 590 | 75 · 9 · 0.0 · 360 | 62 · 8 · 0.0 · 380 | 58 · 7 · 0.0 · 370 |
-| 12 green, leather | 25 · 12 · 0.2 · 330 | 4 · 12 · 1.3 · 500 | 0 · 12 · 0.7 · 430 | 0 · 12 · 1.0 · 590 | 100 · 12 · 0.0 · 420 | 92 · 11 · 0.0 · 630 | 75 · 9 · 0.0 · 780 |
-| 12 green, iron | 0 · 12 · 0.0 · 340 | 0 · 12 · 0.1 · 570 | 0 · 12 · 0.1 · 420 | 0 · 12 · 0.1 · 600 | 67 · 8 · 0.0 · 330 | 58 · 7 · 0.0 · 480 | 25 · 3 · 0.0 · 540 |
-| 12 trained, leather | 21 · 12 · 0.2 · 330 | 4 · 12 · 0.2 · 570 | 0 · 12 · 0.1 · 420 | 0 · 12 · 0.4 · 600 | 100 · 12 · 0.0 · 420 | 92 · 11 · 0.0 · 630 | 83 · 10 · 0.0 · 820 |
-| 12 trained, iron | 4 · 12 · 0.0 · 340 | 0 · 12 · 0.1 · 570 | 0 · 12 · 0.1 · 420 | 0 · 12 · 0.1 · 600 | 67 · 8 · 0.0 · 330 | 71 · 8 · 0.0 · 520 | 25 · 3 · 0.1 · 530 |
+| 4 green, leather | 23 · 8 · 0.9 · 130 | 0 · 0 · 2.2 · 0 | 0 · 11 · 1.0 · 210 | 0 · 8 · 1.0 · 110 | 88 · 10 · 0.0 · 260 | 94 · 11 · 0.0 · 260 | 88 · 10 · 0.0 · 270 |
+| 4 green, iron | 0 · 12 · 0.2 · 430 | 0 · 6 · 0.4 · 150 | 0 · 12 · 0.1 · 510 | 0 · 12 · 0.1 · 630 | 67 · 8 · 0.0 · 210 | 67 · 8 · 0.0 · 230 | 58 · 7 · 0.0 · 220 |
+| 4 good, leather | 19 · 10 · 0.6 · 230 | 17 · 2 · 1.7 · 30 | 0 · 12 · 0.4 · 370 | 0 · 11 · 1.0 · 180 | 96 · 12 · 0.0 · 270 | 92 · 11 · 0.0 · 260 | 92 · 11 · 0.0 · 270 |
+| 4 good, iron | 0 · 12 · 0.2 · 420 | 0 · 11 · 0.2 · 310 | 0 · 12 · 0.1 · 510 | 0 · 12 · 0.2 · 610 | 71 · 8 · 0.0 · 230 | 71 · 8 · 0.0 · 240 | 54 · 6 · 0.0 · 230 |
+| 4 trained, leather | 19 · 12 · 0.4 · 300 | 17 · 4 · 1.2 · 60 | 0 · 12 · 0.1 · 490 | 0 · 12 · 0.3 · 460 | 96 · 12 · 0.0 · 270 | 92 · 11 · 0.0 · 260 | 92 · 11 · 0.0 · 270 |
+| 4 trained, iron | 0 · 12 · 0.1 · 430 | 0 · 10 · 0.3 · 270 | 0 · 12 · 0.1 · 510 | 0 · 12 · 0.1 · 620 | 71 · 8 · 0.0 · 220 | 69 · 8 · 0.0 · 230 | 62 · 8 · 0.0 · 220 |
+| 7 green, leather | 23 · 12 · 0.5 · 450 | 8 · 1 · 2.8 · 30 | 0 · 12 · 0.9 · 500 | 0 · 12 · 1.2 · 440 | 96 · 12 · 0.0 · 400 | 88 · 10 · 0.0 · 460 | 83 · 10 · 0.0 · 460 |
+| 7 green, iron | 2 · 12 · 0.2 · 490 | 0 · 12 · 0.4 · 380 | 0 · 12 · 0.2 · 560 | 0 · 12 · 0.2 · 730 | 62 · 8 · 0.0 · 290 | 52 · 6 · 0.0 · 340 | 42 · 5 · 0.0 · 350 |
+| 7 good, leather | 29 · 12 · 0.3 · 470 | 0 · 5 · 2.3 · 60 | 0 · 12 · 0.6 · 540 | 0 · 12 · 1.1 · 510 | 96 · 12 · 0.0 · 400 | 90 · 11 · 0.0 · 460 | 96 · 12 · 0.0 · 480 |
+| 7 good, iron | 0 · 12 · 0.1 · 490 | 0 · 12 · 0.3 · 380 | 0 · 12 · 0.1 · 570 | 0 · 12 · 0.2 · 730 | 71 · 8 · 0.0 · 310 | 56 · 7 · 0.0 · 370 | 42 · 5 · 0.0 · 350 |
+| 7 trained, leather | 29 · 12 · 0.3 · 470 | 0 · 10 · 1.3 · 230 | 0 · 12 · 0.1 · 570 | 0 · 12 · 0.5 · 680 | 96 · 12 · 0.0 · 400 | 90 · 11 · 0.0 · 460 | 96 · 12 · 0.0 · 480 |
+| 7 trained, iron | 0 · 12 · 0.1 · 490 | 0 · 12 · 0.4 · 380 | 0 · 12 · 0.0 · 580 | 0 · 12 · 0.2 · 720 | 62 · 8 · 0.0 · 300 | 60 · 7 · 0.0 · 370 | 62 · 8 · 0.0 · 390 |
+| 12 green, leather | 21 · 12 · 0.2 · 490 | 0 · 12 · 1.2 · 350 | 0 · 12 · 0.7 · 580 | 0 · 12 · 1.1 · 750 | 96 · 12 · 0.0 · 410 | 90 · 11 · 0.0 · 610 | 75 · 9 · 0.0 · 740 |
+| 12 green, iron | 0 · 12 · 0.1 · 490 | 0 · 12 · 0.1 · 430 | 0 · 12 · 0.2 · 580 | 0 · 12 · 0.2 · 770 | 62 · 8 · 0.0 · 300 | 50 · 6 · 0.0 · 440 | 25 · 3 · 0.0 · 520 |
+| 12 good, leather | 19 · 12 · 0.2 · 490 | 8 · 12 · 0.6 · 420 | 0 · 12 · 0.6 · 580 | 0 · 12 · 1.0 · 750 | 96 · 12 · 0.0 · 410 | 88 · 10 · 0.0 · 610 | 83 · 10 · 0.0 · 780 |
+| 12 good, iron | 2 · 12 · 0.1 · 490 | 0 · 12 · 0.2 · 430 | 0 · 12 · 0.1 · 580 | 0 · 12 · 0.3 · 770 | 58 · 7 · 0.0 · 300 | 54 · 6 · 0.0 · 450 | 12 · 2 · 0.0 · 500 |
+| 12 trained, leather | 19 · 12 · 0.2 · 490 | 8 · 12 · 0.6 · 420 | 0 · 12 · 0.1 · 580 | 0 · 12 · 0.6 · 760 | 96 · 12 · 0.0 · 410 | 88 · 10 · 0.0 · 610 | 83 · 10 · 0.0 · 780 |
+| 12 trained, iron | 2 · 12 · 0.1 · 490 | 0 · 12 · 0.2 · 430 | 0 · 12 · 0.0 · 580 | 0 · 12 · 0.3 · 770 | 62 · 8 · 0.0 · 310 | 65 · 8 · 0.0 · 480 | 12 · 2 · 0.0 · 480 |
 
-The dead of a hall are up after dark, so a sneak on them is always seen; four green in leather still win nine or ten of twelve so, and seven all but one. By storm the dead rise while they are at work: against eight the four win one and the seven ten, against twelve none and two. In steel a sneak goes as in iron. A sneak among the mounds costs next to nobody his life there; what it costs comes to the hall afterwards: each mound is `BARROW_REP` with the Hillfolk, so that five of them stop their caravans, and the dead come for what is gone.
+The dead of a hall are up after dark, so a sneak on them is always seen; four green in leather still win eight to eleven of twelve so, and seven all. By storm the dead rise while they are at work: against eight the four win none and the seven nine, against twelve none and one. In steel a sneak goes as in iron. A sneak among the mounds costs next to nobody his life there; what it costs comes to the hall afterwards: each mound is `BARROW_REP` with the Hillfolk, so that five of them stop their caravans, and the dead come for what is gone.
 
-**What an old place pays for.** An old hall asks for iron, not for skill. In iron hardly anybody is lost, for 310 to 610 ☼. In leather, green dwarves win where three stalkers live, and lose one to three of their own where six do or where the dead walk. The mounds pay 420 to 670 ☼ and are paid for at home.
+**What raids are worth to a hall.** They do not make it rich, and are not meant to. Four or five sensible raids in Years 2 to 5 bring some 3,900 ☼ to a hall of 130,000, and cost it three or four dwarves more, most of whom die at home (T-1736; [the years with raids](../../reports/audits/2026-12-26-raids-over-years.md)). A raid is for the captive, the grudge, the truce or the thing a hall cannot make. A place's goods do not grow with the years.
+
+**What an old place pays for.** An old hall asks for iron, not for skill, and for a miner. In iron or steel one raid in five loses somebody to its falling stones, for 400 to 770 ☼, and with a miner one in twelve. In leather, green dwarves win where three stalkers live, and lose one to three of their own where six do or where the dead walk. The mounds ask for enough hands, or a healer. Four in iron win three to eight of twelve by storm, and eleven or twelve with a healer along, who has something hot for them. They pay 410 to 650 ☼ and are paid for at home.
 
 | lair, stormed | hill giant | hoard drake | iron boar | roc | old root | rime wyrm | dawn troll | two black hounds |
 |---|---|---|---|---|---|---|---|---|
@@ -776,8 +833,8 @@ With a medic, a miner and a mule along, seven trained in iron, 24 fights a cell;
 
 | | 3 blind stalkers | 8 dead | 12 dead | 3 mounds | 4 or 5 mounds | 6 mounds | iron boar | hill giant | dawn troll | hoard drake | two black hounds |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| storm | 0.1 · 480 | 0.1 · 570 | 0.2 · 750 | 0.0 · 410 | 0.0 · 570 | 0.0 · 610 | 0.6 · 650 | 1.1 · 440 | 1.4 · 710 | 1.7 · 1470 | 1.0 · 1230 |
-| stealth | 0.1 · 480 | 0.0 · 570 | 0.1 · 750 | 0.0 · 300 | 0.0 · 380 | 0.0 · 300 | 0.5 · 200 | 0.0 · 240 | 0.0 · 260 | 0.6 · 1310 | 0.7 · 130 |
+| storm | 0.1 · 490 | 0.0 · 590 | 0.1 · 770 | 0.0 · 410 | 0.0 · 580 | 0.0 · 610 | 0.6 · 650 | 1.1 · 440 | 1.4 · 710 | 1.7 · 1470 | 1.0 · 1230 |
+| stealth | 0.0 · 490 | 0.0 · 580 | 0.0 · 770 | 0.0 · 300 | 0.0 · 380 | 0.0 · 300 | 0.5 · 200 | 0.0 · 240 | 0.0 · 260 | 0.6 · 1310 | 0.7 · 130 |
 
 At home a great beast is a match for seven in iron: they win about two times of three against the drake, the troll, the giant, the roc and old root, and lose one or two. In steel they win nearly always, and one stays there every second time. Whoever is new to arms has no business in a lair by day but in steel. By stealth nothing of that matters, and so there is a choice.
 
@@ -1074,7 +1131,9 @@ Those of the fight are in `src/systems/sorties/fight.ts`.
 | `TALE_LINES_HOLD` | 12 | lines | |
 | `DIG_VAULT`, `DIG_ROOM`, `DIG_MOUND` | 900, 200, 240 | ticks of one digger | |
 | `DIG_MINER`, `DIGGERS_MOST`, `DIG_SOFT_PERCENT` | 4, 3, 50 | diggers, diggers, % | |
-| `OLD_TRAP_ARMED` | 250 | ‰ | at 500 falling stones killed one in 15 of a hundred raids |
+| `GROUND_PERILS.roof` | noise 600, damage 16, reels 10, miner 2 | | T-1724; at 20 damage a quarter more of them died |
+| `GROUND_PERILS.cold` | every 40, damage 4, slows 10, medic 3 | | at 10 damage two raids of three by seven of level 5 failed; at every 60 it was not felt |
+| `GROUND_PERILS.traps` | armed 500 ‰, miner 5 | | at 250 iron made an old hall safe; at 700 a quarter of the raids lost somebody |
 | `TRAP_LOOK_TICKS`, `TRAP_LOOK_TILES`, `TRAP_SEEN`, `TRAP_SEEN_LEVEL` | 10, 2, 120, 20 | ticks, tiles, ‰, ‰ a level | |
 | `MOUND_FIT_PERCENT`, `MOUND_UNTIL` | 50, 1300 | %, tick of the fight | |
 | `LAIR_EARS` | 3 | times | |
