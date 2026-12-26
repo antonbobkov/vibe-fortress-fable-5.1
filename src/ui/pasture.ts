@@ -11,12 +11,13 @@ import type { AnimalsReader } from '@systems/animals';
 import { CONDITION_PER_GRASS, CONDITION_PER_HOUR, GRASS_PER_GRAZER } from '@systems/animals/constants';
 import { pastureFull, pastureGrass, type PastureRoom } from '@systems/animals/pastures';
 import { GRASS_REGROW_PERMILLE } from '@systems/plants/constants';
-import { HOURS_PER_DAY } from '@core/constants';
+import { HOURS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag } from '@core/map3d';
 import type { TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import type { PlantsReader } from '@systems/plants';
+import { capitalize, withArticle } from './messages';
 import type { Strings } from './strings';
 
 /** A pasture's feed: its grass and grazing shrubs, the grazers they feed, and the grazers and animals on it. */
@@ -157,6 +158,38 @@ export function pasturesFeed(readers: ReaderSet): (PastureRoom & { readonly full
   if (!readers.has('08')) return null;
   const room = readers.of<AnimalsReader>('08').pastureRoom();
   return { ...room, full: pastureFull(room) };
+}
+
+/** The grazers that the grass and grazing shrubs of the surface and of every pasture would feed, all told and now, without what lies under snow; looked at once an hour. */
+let landMemo: { readonly map: ReaderSet['map']; readonly hour: number; readonly all: number; readonly now: number } | null = null;
+function landFeeds(readers: ReaderSet): { readonly all: number; readonly now: number } {
+  const { map } = readers;
+  const hour = Math.floor(readers.calendar.tick / TICKS_PER_HOUR);
+  if (landMemo?.map === map && landMemo.hour === hour) return landMemo;
+  const tiles = new Set<TileIndex>();
+  for (let y = 0; y < map.h; y += 1) for (let x = 0; x < map.w; x += 1) tiles.add(map.index(x, y, map.columnSurfaceZ(x, y)));
+  if (readers.has('14')) {
+    const buildings = readers.of<BuildingsReader>('14');
+    for (const zone of buildings.zonesOfType('pasture')) for (const t of buildings.zone(zone)?.tiles ?? []) tiles.add(t);
+  }
+  const plants = readers.of<PlantsReader>('07');
+  const feeds = (of: readonly TileIndex[]): number => pastureGrass(of, plants).supported;
+  const all = [...tiles];
+  landMemo = { map, hour, all: feeds(all), now: feeds(all.filter((t) => (map.flagsAt(t) & TileFlag.Snow) === 0)) };
+  return landMemo;
+}
+
+/**
+ * What is said of a grazer where it is bought or asked for: that it would starve, when the land and the pastures have no
+ * grass for one more now, under snow or none at all; null for an animal that eats no grass, and where there is grass.
+ */
+export function noGrassText(readers: ReaderSet, strings: Strings, species: number | string): string | null {
+  const herd = pasturesFeed(readers);
+  const kind = readers.has('08') ? readers.of<AnimalsReader>('08').def(species) : undefined;
+  if (herd === null || kind?.diet !== 'grazer' || !readers.has('07')) return null;
+  const land = landFeeds(readers);
+  if (herd.grazers < land.now) return null;
+  return strings.get(herd.grazers < land.all ? 'ui.pasture.snowed' : 'ui.pasture.no_grass', { animal: capitalize(withArticle(strings, kind.name.toLowerCase())) });
 }
 
 /**

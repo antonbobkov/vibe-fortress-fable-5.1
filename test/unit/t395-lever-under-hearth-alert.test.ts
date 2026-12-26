@@ -1,7 +1,7 @@
 /**
  * T-395-lever-under-hearth-alert: under a `hearth` alert a sheltering civilian pulls a lever that
  * stands inside its shelter (10 § Behavior selection step 2, 11 § Hearth alert), and returns to the
- * shelter; a lever outside the shelter waits for the alert to end.
+ * shelter. T-1719: so it does for a lever outside it, when no foe stands on the way.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -60,7 +60,7 @@ describe('T-395-lever-under-hearth-alert', () => {
     expect(w.game.world.entities.get(mechanic, C.Brain)?.behavior).toBe('retreat');
   });
 
-  it('a lever beyond the shelter, past the chamber\'s far end, waits for the alert to end', () => {
+  it('a lever beyond the shelter, past the chamber\'s far end, is pulled under the alert', () => {
     const { w, mechanic, lever } = fortress('lever-alert-out', (tw) => tw.index(46, 26, Z));
     // A door between the hall and the far end: the lever is reached only by passing it.
     for (let y = 14; y < 28; y += 1) if (y !== 20) w.game.world.services.terrain.setKind(w.index(40, y, Z), 1, w.game.registry.table('materials').index('granite'));
@@ -69,13 +69,12 @@ describe('T-395-lever-under-hearth-alert', () => {
     run(w, mechanic, 50);
     expect(w.game.world.applyCommand({ type: 'PullLever', leverId: lever }).ok).toBe(true);
     run(w, mechanic, 600);
-    expect(pulled(w, lever)).toBe(false);
-    expect(w.game.world.applyCommand({ type: 'SetAlert', level: 'calm' }).ok).toBe(true);
-    run(w, mechanic, 900);
     expect(pulled(w, lever)).toBe(true);
+    const pos = w.game.world.entities.get(mechanic, C.Position);
+    expect(pos !== undefined && pos.x >= 17 && pos.x <= 23).toBe(true);
   });
 
-  it('a civilian standing in the gatehouse when the alert is raised shelters in the hall: the gatehouse lever waits', () => {
+  it('a civilian standing in the gatehouse when the alert is raised pulls its lever and shelters in the hall', () => {
     // The gatehouse lies past the hall's door; the mechanic stands beside its lever.
     const { w, mechanic, lever } = fortress('lever-alert-gatehouse', (tw) => tw.index(44, 21, Z), [44, 20]);
     for (let y = 14; y < 28; y += 1) if (y !== 20) w.game.world.services.terrain.setKind(w.index(40, y, Z), 1, w.game.registry.table('materials').index('granite'));
@@ -83,12 +82,9 @@ describe('T-395-lever-under-hearth-alert', () => {
     expect(w.game.world.applyCommand({ type: 'SetAlert', level: 'hearth' }).ok).toBe(true);
     expect(w.game.world.applyCommand({ type: 'PullLever', leverId: lever }).ok).toBe(true);
     run(w, mechanic, 600);
-    expect(pulled(w, lever)).toBe(false);
+    expect(pulled(w, lever)).toBe(true);
     const pos = w.game.world.entities.get(mechanic, C.Position);
     expect(pos !== undefined && pos.x >= 17 && pos.x <= 23).toBe(true);
-    expect(w.game.world.applyCommand({ type: 'SetAlert', level: 'calm' }).ok).toBe(true);
-    run(w, mechanic, 900);
-    expect(pulled(w, lever)).toBe(true);
   });
 });
 
@@ -121,7 +117,7 @@ function offered(w: TestWorld, mechanic: EntityId): boolean {
 }
 
 describe('T-395-lever-under-hearth-alert: the shelter without a hall', () => {
-  it('a lever on the level below, reached only by the stairs past a door, is not in the shelter', () => {
+  it('a lever on the level below, reached only by the stairs past a door, is pulled too', () => {
     const { w, mechanic } = noHall('lever-alert-below');
     // L lies under X; the way down is the door D2 at (17, 21), the stairs at (17, 23) and back north.
     dig(w, 14, 14, Z - 1, 6, 7);
@@ -137,17 +133,12 @@ describe('T-395-lever-under-hearth-alert: the shelter without a hall', () => {
     expect(w.game.world.applyCommand({ type: 'PullLever', leverId: lever }).ok).toBe(true);
     w.step(1);
     expect(w.reachable(w.index(18, 17, Z), w.index(16, 18, Z - 1))).toBe(true);
-    expect(offered(w, mechanic)).toBe(false);
-    // A day of the alert: the mechanic stands in neither doorway, its shelter stays `S`, and the lever waits.
-    run(w, mechanic, 1200);
-    expect(pulled(w, lever)).toBe(false);
-    expect(offered(w, mechanic)).toBe(false);
-    expect(w.game.world.applyCommand({ type: 'SetAlert', level: 'calm' }).ok).toBe(true);
-    run(w, mechanic, 900);
+    run(w, mechanic, 600);
     expect(pulled(w, lever)).toBe(true);
+    expect(w.game.world.fortress.alert).toBe('hearth');
   });
 
-  it('a lever in an indoor tunnel past a lowered drawbridge is not in the shelter', () => {
+  it('a lever in an indoor tunnel past a lowered drawbridge is pulled too', () => {
     const { w, mechanic } = noHall('lever-alert-bridge');
     // A tunnel south from X, a lowered drawbridge across it at (16, 24), the lever beyond.
     dig(w, 16, 21, Z, 1, 9);
@@ -157,9 +148,7 @@ describe('T-395-lever-under-hearth-alert: the shelter without a hall', () => {
     expect(w.game.world.applyCommand({ type: 'PullLever', leverId: lever }).ok).toBe(true);
     w.step(1);
     expect(w.readers.of<{ mechanismState(id: EntityId): string }>('14').mechanismState(bridge)).toBe('lowered');
-    expect(offered(w, mechanic)).toBe(false);
-    expect(w.game.world.applyCommand({ type: 'SetAlert', level: 'calm' }).ok).toBe(true);
-    run(w, mechanic, 900);
+    run(w, mechanic, 600);
     expect(pulled(w, lever)).toBe(true);
   });
 

@@ -13,6 +13,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import { CONSTRUCTION_KIND, type BuildingRow, type BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
+import type { Strings } from './strings';
 
 /** The dwarves a placement seals from home, and which home: the hall (its hearth) or the wagon. */
 export interface Sealed {
@@ -237,6 +238,46 @@ export function coffinReached(readers: ReaderSet, id: EntityId, reached: (tile: 
   return readers.of<BuildingsReader>('14').get(id)?.footprint.some((t) => besides(readers, t, none).some(reached)) === true;
 }
 
+/**
+ * 14 § Burial: another coffin that stands between a coffin nobody reaches and the ground they walk on: with it gone the
+ * way is open; 0 when it is something else that shuts the way.
+ */
+export function coffinBefore(readers: ReaderSet, id: EntityId, reached: (tile: TileIndex) => boolean): EntityId {
+  const buildings = readers.of<BuildingsReader>('14');
+  const none = new Set<TileIndex>();
+  const coffins = new Map<TileIndex, EntityId>();
+  for (const other of buildings.byTag('coffin')) if (other !== id) for (const t of buildings.get(other)?.footprint ?? []) coffins.set(t, other);
+  const queue = [...(buildings.get(id)?.footprint ?? [])];
+  const seen = new Set<TileIndex>(queue);
+  for (let k = 0; k < queue.length && seen.size < COFFIN_POCKET_TILES; k += 1) {
+    const at = queue[k] as TileIndex;
+    const next = [...besides(readers, at, none), ...around(readers, at).filter((t) => coffins.has(t))];
+    for (const to of next) {
+      if (seen.has(to)) continue;
+      seen.add(to);
+      const coffin = coffins.get(to);
+      if (coffin !== undefined && besides(readers, to, none).some(reached)) return coffin;
+      queue.push(to);
+    }
+  }
+  return 0;
+}
+
+/** 14 § Burial, Remains: " No coffin stands free: build one [b]." while the hall has none that is kept for nobody; else ''. */
+export function coffinLack(readers: ReaderSet, strings: Strings): string {
+  return freeForStranger(readers) ? '' : strings.get('announce.bog_body.no_coffin');
+}
+
+/** Whether a coffin stands empty and is kept for nobody, as a stranger's remains need. */
+export function freeForStranger(readers: ReaderSet): boolean {
+  if (!readers.has('14')) return true;
+  const buildings = readers.of<BuildingsReader>('14');
+  return buildings.freeCoffins().some((id) => (buildings.get(id)?.ownerId ?? 0) === 0);
+}
+
+/** The most tiles {@link coffinBefore} looks at behind the coffins. */
+const COFFIN_POCKET_TILES = 256;
+
 /** 03 § Blasting, a stair broken (`StairsBlown`): whether nothing else joins its two ends, on tiles the player knows. */
 export function stairsCut(readers: ReaderSet, event: Readonly<Record<string, unknown>>): boolean {
   const { map, pathing } = readers;
@@ -248,19 +289,18 @@ export function stairsCut(readers: ReaderSet, event: Readonly<Record<string, unk
   return below !== 0 && above.size > 0 && !above.has(below);
 }
 
-/** The walkable tiles beside `at` on its level that no blocked tile covers. */
-function besides(readers: ReaderSet, at: TileIndex, blocked: ReadonlySet<TileIndex>): TileIndex[] {
+/** The eight tiles beside `at` on its level. */
+function around(readers: ReaderSet, at: TileIndex): TileIndex[] {
   const map = readers.map;
   const { x, y, z } = map.unpack(at);
   const out: TileIndex[] = [];
-  for (let dy = -1; dy <= 1; dy += 1) {
-    for (let dx = -1; dx <= 1; dx += 1) {
-      if ((dx === 0 && dy === 0) || !map.inBounds(x + dx, y + dy, z)) continue;
-      const n = map.index(x + dx, y + dy, z);
-      if (!blocked.has(n) && readers.pathing.passable(n, 'walker')) out.push(n);
-    }
-  }
+  for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) if ((dx !== 0 || dy !== 0) && map.inBounds(x + dx, y + dy, z)) out.push(map.index(x + dx, y + dy, z));
   return out;
+}
+
+/** The walkable tiles beside `at` on its level that no blocked tile covers. */
+function besides(readers: ReaderSet, at: TileIndex, blocked: ReadonlySet<TileIndex>): TileIndex[] {
+  return around(readers, at).filter((n) => !blocked.has(n) && readers.pathing.passable(n, 'walker'));
 }
 
 /** A diagonal step on one level past a corner the placement blocks (22 § Movement: no corner is cut). */

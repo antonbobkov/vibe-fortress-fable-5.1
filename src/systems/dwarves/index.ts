@@ -414,6 +414,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       if (brain?.behavior === 'duty' && (brain.watchSince === undefined || ctx.tick - brain.watchSince >= WATCH_TICKS) && onWatch(ctx, id)) {
         this.interruptFlags.add(id);
       }
+      // 16 § Squads, up for a raid: one of a squad that rests by turns looks each hour whether it is its turn.
+      if (brain?.behavior === 'duty' && brain.raid === 'turns') this.interruptFlags.add(id);
       // T-1178: a civilian's stretch in shelter is as long as a watch. One whose stretch has run out selects
       // again, to serve its wants or take a turn, or to begin a new stretch where it is.
       if (brain?.behavior === 'retreat' && brain.shelterSince !== undefined && ctx.tick - brain.shelterSince >= WATCH_TICKS) {
@@ -633,7 +635,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     ctx.register.announcement('TitleAssigned', { severity: 'note', stringKey: 'announce.title_assigned', atLeast: { field: 'dwarfId', value: 1 } });
     ctx.register.announcement('TitleAssigned', { severity: 'note', stringKey: 'announce.title_vacated', atLeast: { field: 'previousId', value: 1 } });
     ctx.register.announcement('DwarfBecameAdult', { severity: 'note', stringKey: 'announce.came_of_age' });
-    ctx.register.announcement('LegendaryReached', { severity: 'note', stringKey: 'announce.legendary' });
+    ctx.register.announcement('LegendaryReached', { severity: 'note', stringKey: 'announce.legendary', oneOf: { field: 'first', values: [true] } });
     // `10` § Movement: the first dwarf in a `starfall` crater makes a note, once a fortress.
     ctx.register.announcement('CraterEntered', { severity: 'note', stringKey: 'announce.crater_entered', oneOf: { field: 'first', values: [true] } });
     // `10` § Movement: the first dwarf in each boneyard's ribs makes a note.

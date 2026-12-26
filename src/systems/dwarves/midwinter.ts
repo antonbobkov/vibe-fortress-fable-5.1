@@ -196,7 +196,7 @@ export class Midwinter {
     const names = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14').remembered().filter((dead) => dead.tick >= since).map((dead) => dead.name) : [];
     // What the hall was shortest of, for its line.
     const short = parts.filter((p) => p.have < p.need).sort((a, b) => a.have * b.need - b.have * a.need)[0]?.part ?? '';
-    ctx.emit({ type: 'MidwinterFeast', grade, again, came: guests.length, ale: drunk, meals: eaten, short, names });
+    ctx.emit({ type: 'MidwinterFeast', grade, again, came: guests.length, hall: dwarves.list().length, ale: drunk, meals: eaten, short, names });
     return true;
   }
 

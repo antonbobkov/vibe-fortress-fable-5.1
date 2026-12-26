@@ -24,7 +24,7 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import { findEdgeTiles } from '@systems/threats/parties';
 import { ARRIVAL_SPREAD } from '@systems/threats/constants';
 import { AMMO_FETCH } from '@systems/foraging/constants';
-import { ARRIVAL_INTERVAL_TICKS, FEAST_WORD_PERMILLE, FEAST_WORD_SIZE, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, ROOM_WORD, ROOM_WORD_HALLS, TOOL_STOCK_MIN, WAVE_MAX, WAVE_WAIT_DAYS, WAVE_WAITS_FOR, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
+import { ARRIVAL_INTERVAL_TICKS, FEAST_WORD_PERMILLE, FEAST_WORD_SIZE, FEAST_WORD_SPIRIT, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, ROOM_WORD, ROOM_WORD_HALLS, TOOL_STOCK_MIN, WAVE_MAX, WAVE_WAIT_DAYS, WAVE_WAITS_FOR, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
 import type { HeardRoom, ImmigrationReader, WealthBar } from './reader';
 import type { ImmigrationStateV1, PendingWave, PlannedImmigrant } from './state';
 import { Traveller } from './traveller';
@@ -87,6 +87,10 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       feastWord: () => {
         const next = this.upcoming(ctx);
         return ctx.readers.of<DwarvesReader>('10').feastWord(next.season, next.year);
+      },
+      spiritAsked: () => {
+        const next = this.upcoming(ctx);
+        return this.spiritAsked(ctx, next.season, next.year);
       },
       waveToCome: () => {
         const next = this.upcoming(ctx);
@@ -161,11 +165,16 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     const reasons: string[] = [];
     // A hall that has lost its own (below a founding party) calls its kin whatever its spirit: grief
     // after a lost fight must not shut the gate on the help that would end it (no death spirals).
-    if (population >= KIN_POPULATION && ctx.readers.of<MoraleReader>('15').hallSpirit() < IMMIGRATION_SPIRIT_MIN) reasons.push('spirit');
+    if (population >= KIN_POPULATION && ctx.readers.of<MoraleReader>('15').hallSpirit() < this.spiritAsked(ctx, season, year)) reasons.push('spirit');
     const bar = this.wealthBar(ctx, season, year);
     if (bar.wealth < bar.need) reasons.push('wealth');
     if (season === 3 && (this.spec?.temper ?? 0) >= 2) reasons.push('winter');
     return { eligible: reasons.length === 0, reasons, guaranteed: false };
+  }
+
+  /** § Evaluation: the hall spirit that the evaluation of `season` in `year` asks. */
+  private spiritAsked(ctx: InitContext, season: number, year: number): number {
+    return IMMIGRATION_SPIRIT_MIN - (ctx.readers.of<DwarvesReader>('10').feastWord(season, year) ? FEAST_WORD_SPIRIT : 0);
   }
 
   private evaluate(ctx: TickContext, season: number, year: number): void {
@@ -259,7 +268,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     this.lastSkipWealthState = null;
     if (reason === 'spirit') {
       // Rounded down: a spirit short of the bar never reads as the bar.
-      ctx.emit({ type: 'ImmigrationSkipped', reason, spirit: Math.floor(ctx.readers.of<MoraleReader>('15').hallSpirit()) });
+      ctx.emit({ type: 'ImmigrationSkipped', reason, spirit: Math.floor(ctx.readers.of<MoraleReader>('15').hallSpirit()), asked: this.spiritAsked(ctx, season, year) });
       return;
     }
     ctx.emit({ type: 'ImmigrationSkipped', reason });

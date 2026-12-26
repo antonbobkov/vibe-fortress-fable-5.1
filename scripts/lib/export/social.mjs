@@ -64,7 +64,7 @@ const THOUGHT_SECTIONS = [
 ];
 
 /** personality-and-thoughts.md § Announcement flags. */
-const ANNOUNCED = new Set(['made_masterwork', 'legendary', 'hearth_lit', 'raid_repelled', 'argued', 'glad_of_relic']);
+const ANNOUNCED = new Set(['made_masterwork', 'hearth_lit', 'raid_repelled', 'argued', 'glad_of_relic']);
 
 /**
  * A trigger cell is either an event name with a qualifier ("`MealEaten` easy") or a condition in

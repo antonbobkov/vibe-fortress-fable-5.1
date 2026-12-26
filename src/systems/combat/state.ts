@@ -4,6 +4,7 @@
 
 import type { Alert, EntityId, Tick, TileIndex } from '@core/types';
 import type { ChargeRun } from './charge';
+import type { RaidWatch } from './raid-watch';
 
 export interface CombatStateV1 {
   version: 1;
@@ -36,4 +37,6 @@ export interface CombatStateV1 {
   brokenDoors?: TileIndex[];
   /** § Melee resolution, The charge: each creature with a charging attack and a target, and its run, by id; absent when none, and in older saves. */
   charges?: [EntityId, ChargeRun][];
+  /** § Squads, up for a raid: the raid in view on the map; absent when none, and in older saves (its first tick is the alarm). */
+  raid?: RaidWatch;
 }

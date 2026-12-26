@@ -80,6 +80,7 @@ interface Brain { behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | '
                   fledFrom?: EntityId; fledTick?: Tick /* the hostile the civilian last ran or hid from, and when (10 § Behavior selection, step 1); absent before the first flight and in older saves */;
                   watchSince?: Tick /* 10 § Behavior selection step 5: the tick the soldier's watch at its post began; absent off a watch and in older saves */;
                   watchLeft?: boolean /* left its post for a need since watchSince: its return begins a new watch; absent: no */;
+                  raid?: 'up' | 'turns' /* 16 § Squads, Up for a raid: what a raid in view asks of this soldier, as it last heard; absent: none, and in older saves */;
                   shelterSince?: Tick /* 10 § Behavior selection step 2: the tick the civilian's stretch in shelter began (T-1178); absent out of shelter and in older saves */;
                   shelterLeft?: boolean /* left its shelter for a need or a job since shelterSince: its return begins a new stretch; absent: no */;
                   coldHours?: number /* 10 § Behavior selection step 7: hours in a row found outdoors below COLD_INJURY_C; absent under a roof, in milder air and in older saves */ }

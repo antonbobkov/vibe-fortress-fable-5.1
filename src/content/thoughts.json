@@ -1591,7 +1591,7 @@
       "event": "LegendaryReached",
       "target": "self"
     },
-    "announce": true
+    "announce": false
   },
   {
     "id": "lit_the_fuse",

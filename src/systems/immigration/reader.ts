@@ -20,8 +20,10 @@ export interface ImmigrationReader {
   wealthBar(): WealthBar;
   /** § Evaluation, Word of a fine room: the rooms newcomers have heard of, the finest first, and how much less wealth each makes them ask. */
   heardOf(): HeardRoom[];
-  /** Whether the evaluation to come is the spring after a great midwinter feast, which asks no wealth. */
+  /** Whether the evaluation to come is the spring after a great midwinter feast, which asks no wealth and less spirit. */
   feastWord(): boolean;
+  /** The hall spirit that the evaluation to come asks: `IMMIGRATION_SPIRIT_MIN`, less `FEAST_WORD_SPIRIT` in the spring after a great midwinter feast. */
+  spiritAsked(): number;
   /** How many the evaluation to come would bring if it brings a wave; null while it cannot, or for one of Year 1's guaranteed waves (whose size nobody knows). */
   waveToCome(): number | null;
   /** The wealth and the bar at the last skip when it was for wealth; null otherwise, and for an older save. */
