@@ -291,7 +291,7 @@ A raid is fought on a small map by the rules of [16](16-combat.md), [17](17-heal
 
 **The barrow field.** Grass, and three to six mounds in two rows, each a chamber of stone with one of the dead in it and what lies with him. The party opens one after another from its south side (`DIG_MOUND`). By day, whoever lies in it gets up as it is opened, and the fight is with one at a time. None is opened after the tick `MOUND_UNTIL`, nor while fewer than `MOUND_FIT_PERCENT` of the fighters are unhurt. A sneak digs softly by night, and he sleeps on unless he hears it; found out, the party runs with what it holds. A mound opened is open for good, and one whose own dead was not slain has him up on the next visit.
 
-**The lair.** One great beast, and behind it its heap. That of most is a chamber deep under a hill; the hill giant, the iron boar, the roc and old root (`liesUnderTheSky`) have a ring of crags. A storm finds it as its hours have it. It does not run while it is at home (`Hostile.cornered`), it takes no more prisoners than any beast, and when it lies dead the trophy is cut first. A sneak finds it asleep and passes it to get at the heap, and it hears `LAIR_EARS` times as well as any other beast, and gold clinks: whoever carries of the heap is as loud as one in metal; if it wakes, the party runs. Nobody can bar its way, and a dwarf who runs may be caught. While the beast is at the hall its lair is empty, and a party that sets out then finds only the heap.
+**The lair.** One great beast, and behind it its heap. The black hound does not live alone: two are at home (`LAIR_HOLDERS`). That of most is a chamber deep under a hill; the hill giant, the iron boar, the roc and old root (`liesUnderTheSky`) have a ring of crags. A storm finds it as its hours have it. It does not run while it is at home (`Hostile.cornered`), it takes no more prisoners than any beast, and when it lies dead the trophy is cut first. A sneak finds it asleep and passes it to get at the heap, and it hears `LAIR_EARS` times as well as any other beast, and gold clinks: whoever carries of the heap is as loud as one in metal; if it wakes, the party runs. Nobody can bar its way, and a dwarf who runs may be caught. While the beast is at the hall its lair is empty, and a party that sets out then finds only the heap.
 
 **Going in.** The party gathers before the mouth, in the fore chamber and at the holders' door, and goes on when all who can are within `GATHER_TILES` or the first have waited `GATHER_TICKS`. Hands and animals wait at the camp before the mouth. When a fighter has a foe the party goes in, whether all are gathered or not. With nobody in reach for `SEARCH_TICKS` it goes to the nearest holder left.
 
@@ -724,6 +724,7 @@ They are in `src/systems/sorties/constants.ts`.
 | `FIRST_CAVE_TRAVEL` | 3–5 | travel cost | |
 | `FIRST_CAVE_GRAINS` | 500 | grains | three or four hold it in the first years, where another cave has three to six |
 | `NEAR_TRAVEL` | 3 | travel cost | |
+| `LAIR_HOLDERS` | 2 | black hounds | one alone lost to four green dwarves eleven times of twelve |
 | `SCOUT_FRESH_DAYS` | 28 | days | a season |
 | `PLACE_TALK_MIN_STANDING` | 0 | standing | |
 | `PLACE_KNOWN_GOODS` | 3 | goods | |

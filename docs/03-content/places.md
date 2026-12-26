@@ -76,13 +76,13 @@ The holders of a place of strength `s`, its rows in order. `number`: a plain num
 | `goblin_hold` | `trollkin` | each 8 | yes | — | — | — | — | — | — |
 | `goblin_hold` | `gloam_hexer` | 1 | yes | — | — | — | — | — | — |
 | `goblin_hold` | `gloam_hexer` | 1 | yes | 30 | — | — | — | — | — |
-| `old_hall` | `blind_stalker` | 2 a point | — | — | — | 0–499 | — | — | — |
+| `old_hall` | `blind_stalker` | 3 a point | — | — | — | 0–499 | — | — | — |
 | `old_hall` | `restless_dead` | 4 a point | — | — | — | 500–999 | — | — | — |
 | `barrow_field` | `barrow_wight` | rest | — | — | — | — | — | — | — |
 | `settlement` | `human` | rest | — | — | — | — | `hillfolk` | — | — |
 | `settlement` | `elf` | rest | — | — | — | — | `wildwood` | — | — |
 
-A cave has no rows here: one kind of beast holds it, drawn from its region's own ([27](../02-systems/27-sorties.md) § Beasts of a cave). A lair is held by its great beast.
+A cave has no rows here: one kind of beast holds it, drawn from its region's own ([27](../02-systems/27-sorties.md) § Beasts of a cave). A lair is held by its great beast, the black hound's by two of them (`LAIR_HOLDERS`): they hunt together, and a hall sees no more than one.
 
 ## Grounds
 
@@ -159,7 +159,7 @@ One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `ma
 | `old_hall` | item | `cut_gem` | `quartz`, `amethyst`, `garnet`, `emerald` | 1–3 | 600 | vault | — |
 | `old_hall` | item | `mechanism` | `granite` | 1–3 | 600 | vault | — |
 | `old_hall` | item | `anvil` | `iron` | 1 | 300 | room | — |
-| `old_hall` | arms | — | — | 2–4 | 1000 | bones | — |
+| `old_hall` | arms | — | — | 1–3 | 1000 | bones | — |
 | `old_hall` | item | `bar` | `deepsilver` | 1 | 250 | vault | — |
 | `old_hall` | item | `bar` | `deepsilver` | 1 | = 250 | vault | — |
 | `old_hall` | artifact | — | — | 1 | 80 | vault | — |
