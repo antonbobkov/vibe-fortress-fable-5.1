@@ -50,7 +50,7 @@ export function layTakings(ctx: TickContext, takings: readonly PocketTaking[], c
       }
     } else if (taking.art !== undefined) {
       // A thing with a name is itself, wherever it lay; there is one of it, and it may have come to the hall, or to its gate, before them.
-      if (ctx.readers.of<ItemsReader>('13').artifacts().some((r) => r.name === taking.art?.design.name && r.away === undefined)) continue;
+      if (ctx.readers.of<ItemsReader>('13').artifacts().some((r) => r.name === taking.art?.design.name && r.away === undefined && isOf(ctx, r.itemId, taking.good, taking.material))) continue;
       const { design, quality, road, from, fromTick, stone } = taking.art;
       if ((ctx.world.services.items?.layArtifact?.(design, quality as Item['quality'], at, { road, fromTick, how: 'found', ...(from === undefined ? {} : { from }), ...(stone === undefined ? {} : { stone }) }) ?? 0) !== 0) count = 1;
     } else {
@@ -68,6 +68,12 @@ export function layTakings(ctx: TickContext, takings: readonly PocketTaking[], c
     if (count > 0) laid.push({ ...taking, count });
   }
   return laid;
+}
+
+/** Another thing may bear the same name (13 § Artifacts): the same one is of its type and its stuff too. */
+function isOf(ctx: TickContext, id: EntityId, type: string, material: string | undefined): boolean {
+  const it = ctx.world.entities.get(id, C.Item);
+  return it !== undefined && ctx.registry.table<{ id: string }>('items').byIndex(it.type)?.id === type && (material === undefined || ctx.registry.table<{ id: string }>('materials').byIndex(it.material)?.id === material);
 }
 
 function cage(ctx: TickContext, species: string, cageId: EntityId, at: TileIndex): void {

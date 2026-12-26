@@ -137,7 +137,7 @@ export function playThings(options: { readonly seed: number; readonly days: numb
     if (people().length < 16) w.spawnDwarf({ at: at(44 + roll(8), 56), ageYears: 30, skills: { medicine: roll(5), mining: 2, masonry: 3, carpentry: 3 } });
     if (raids().current() === undefined && raids().choices().squads.every((q) => q.goes.length < 3) && people().length < 26) { fieldSquad(w, roll(2) === 0 ? 'copper' : 'iron5-skilled', 44, 38, Z); count('new_squad'); }
     if (masters.filter((id) => ents().alive(id)).length < 2) master();
-    if (ents().with(C.Tame).length < 4) w.spawnTame(pick(['goat', 'mule', 'dog', 'sheep'])!, at(42 + roll(6), 44));
+    if (ents().with(C.Tame).length < 4) { const [x, kind] = [42 + roll(6), pick(['goat', 'mule', 'dog', 'sheep'])!]; if (w.map.buildingAtTile(at(x, 44)) === 0) w.spawnTame(kind, at(x, 44)); }
     if (!ents().alive(gate) && roll(3) === 0 && w.map.kindAt(at(GATE.x, GATE.y)) === TileKind.Floor && w.readers.entities.at(at(GATE.x, GATE.y)).length === 0) try { gate = w.build('door', at(GATE.x, GATE.y), 'oak'); } catch { count('no_gate'); }
     if (roll(6) === 0) for (const b of benches) bench(b);
   };
@@ -245,7 +245,7 @@ export function playThings(options: { readonly seed: number; readonly days: numb
       if (bearer !== 0 && it.carriedBy !== bearer) fault(`${it.name} is borne by ${bearer} and in the hands of ${it.carriedBy}`);
       if (bearer !== 0 && !ents().alive(bearer)) fault(`${it.name} is borne by the dead`);
       if (items().artifacts().some((r) => r.itemId === id && r.held === true) && it.carriedBy !== 0 && ents().has(it.carriedBy, C.Hostile) && ents().get(it.carriedBy, C.Hostile) !== undefined) count('artifact_in_foes_hands');
-      if (items().tileOf(id) < 0 && it.carriedBy !== 0 && !ents().has(it.carriedBy, C.Away)) fault(`${it.name} is nowhere, with ${it.carriedBy}`);
+      if (items().tileOf(id) < 0 && it.carriedBy !== 0 && !ents().has(it.carriedBy, C.Away) && (ents().get(it.carriedBy, C.Creature)?.cagedIn ?? 0) === 0) fault(`${it.name} is nowhere, with ${it.carriedBy}`);
     }
     for (const i of ideas().all) {
       had.add(i.id);
@@ -289,7 +289,7 @@ export function playThings(options: { readonly seed: number; readonly days: numb
       count('beside');
       if (save.hash() !== w.game.hash()) fault(`the save plays on another way: ${stateDiff(w.game, save, 4).map((d) => JSON.stringify(d)).join().slice(0, 500)}`);
       if (roll(2) === 0) { release(); continueInvariantObservations(w.game, save); w.replaceGame(save); hear(save); release = watch(); }
-    } else for (let left = TICKS_PER_DAY / 2 + roll(TICKS_PER_DAY); left > 0; left -= 200) { w.step(Math.min(200, left)); if (roll(12) === 0) deed(); }
+    } else for (let left = TICKS_PER_DAY / 2 + roll(TICKS_PER_DAY); left > 0; left -= 200) { w.step(Math.min(200, left)); if (roll(12) === 0) { deed(); w.step(1); } }
     look();
     for (const line of h.lines.slice(seen)) if (/[{}]|undefined|NaN/.test(line)) fault(`line "${line}"`);
     seen = h.lines.length;

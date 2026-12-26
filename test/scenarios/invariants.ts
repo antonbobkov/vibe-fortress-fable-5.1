@@ -95,7 +95,7 @@ class Probe {
       const worker = entities.get(id, C.Worker);
       const sig = `${p.x},${p.y},${p.z}|${brain.behavior}|${brain.activity}|${worker?.jobId ?? 0}`;
       if (this.still.get(id)?.sig !== sig) this.still.set(id, { sig, since: tick });
-      if (brain.behavior === 'flee') {
+      if (brain.behavior === 'flee' && entities.get(id, C.Body)?.conscious !== false) {
         if (!this.fleeSince.has(id)) this.fleeSince.set(id, tick);
       } else this.fleeSince.delete(id);
     }
@@ -633,7 +633,8 @@ class Probe {
             `d${id}@${prev.since}`,
           );
         }
-        if (brain.behavior === 'flee') {
+        // One who falls senseless as he runs does not run on.
+        if (brain.behavior === 'flee' && ent.get(id, C.Body)?.conscious !== false) {
           if (!this.fleeSince.has(id)) this.fleeSince.set(id, tick);
         } else this.fleeSince.delete(id);
         // T-528: the alert a script lowered since the last step is one the dwarf has not stepped under yet.
