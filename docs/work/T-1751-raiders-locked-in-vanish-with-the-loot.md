@@ -31,4 +31,8 @@ Chosen otherwise than the task had it:
 - The last rush is for doors only. Behind a wall or a raised bridge they starve.
 - They eat the hall's food if they are shut in with it, for three days at most.
 
+- With the raids of T-1738: a party that came to call somebody out is like any other once it is on its way home and shut in; a captain who still waits for his answer does not bargain.
+
+Played in a siege of 40 (play-test 52's `T4-day`, shut in under the Hearth alert, the outer door locked as they turned home): 26 caught between two stone doors with 87 goods, 22 left when they offered. A yes: 51 goods and 37 weapons and shields laid down, all home by the evening. A no: one a day into a cage, the rush on day 5, a stone door broken a day later. Behind an iron door all 22 starved on day 7. Going in on day 2, before hunger had weakened them, cost 28 of the hall, dwarves and beasts, for 5 goblins; on day 4, 12 for 4 (one try each).
+
 Left out: what a sapper, a rockgnaw and a powder crew could do to get out.
