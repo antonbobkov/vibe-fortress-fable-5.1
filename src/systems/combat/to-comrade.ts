@@ -38,6 +38,8 @@ function fightsNow(ctx: TickContext, targets: Pick<TargetManager, 'targets' | 't
   for (const [foe, victim] of targets.targets) {
     if (victim === 0 || victims.has(victim) || !up(entities, foe) || !entities.has(victim, C.Brain) || !entities.has(victim, C.Position)) continue;
     if (entities.get(victim, C.Creature)?.faction !== 'fortress' || entities.get(foe, C.Creature)?.faction === 'fortress' || isGuest(entities, foe)) continue;
+    // § Squads, a duel: it is his alone.
+    if (entities.get(victim, C.Soldier)?.duel === foe) continue;
     if (nearPrey(entities, foe, victim) && isCreatureHostile(entities, victim, foe, (e) => targets.targetOf(e))) victims.set(victim, foe);
   }
   if (victims.size === 0) return [];

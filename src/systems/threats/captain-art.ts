@@ -19,6 +19,7 @@ import { itemEffect } from '@systems/items/item-effects';
 import {
   ARTIFACT_CAPTAIN_PERIL, ARTIFACT_CAPTAIN_PERMILLE, ARTIFACT_CAPTAIN_YEAR, ARTIFACT_CAPTAIN_YEAR_WORST, ARTIFACT_RETURN_PERMILLE,
   ARTIFACT_SIEGE_PERMILLE, PERIL_MAX,
+  CALL_WEAPON,
 } from './constants';
 import { CAPTAIN_QUALITY, kitMaterial, type GearTierRow } from './gear';
 
@@ -117,6 +118,8 @@ export interface CaptainArtRoll {
   readonly records: readonly ArtifactRecord[];
   /** What parties warned of and still to come carry already. */
   readonly pending: readonly CaptainArt[];
+  /** 18 § What an old hall is worth, the call: he has one for sure, and a new one is `CALL_WEAPON`. */
+  readonly sure?: true;
 }
 
 /** The draw at the warning: null for none. `stream` is asked for only when there is a chance of one. */
@@ -124,19 +127,19 @@ export function rollCaptainArt(registry: Registry, roll: CaptainArtRoll, stream:
   const permille = captainArtPermille(roll.kind, roll.schedulePeril, roll.year);
   if (permille === 0) return null;
   const rng = stream();
-  if (!rng.chance(permille)) return null;
+  if (roll.sure !== true && !rng.chance(permille)) return null;
   const back = longestAway(roll);
   if (back !== null && rng.chance(ARTIFACT_RETURN_PERMILLE)) return { returning: back };
   const taken = (name: string): boolean => roll.records.some((r) => r.name === name) || roll.pending.some((p) => 'design' in p && p.design.name === name);
-  const design = captainDesign(registry, roll.tier, roll.schedulePeril, rng, taken);
+  const design = captainDesign(registry, roll.tier, roll.schedulePeril, rng, taken, roll.sure === true ? [CALL_WEAPON] : undefined);
   return design === null ? null : { design, quality: CAPTAIN_QUALITY };
 }
 
 /** A new artifact for a captain of a gear tier, drawn on `rng`: null when nothing fits. */
-export function captainDesign(registry: Registry, tier: number, peril: number, rng: RngStream, taken?: (name: string) => boolean): ArtifactDesign | null {
+export function captainDesign(registry: Registry, tier: number, peril: number, rng: RngStream, taken?: (name: string) => boolean, only?: readonly string[]): ArtifactDesign | null {
   const facts = artifactFacts(registry);
   const source = facts.source('captain');
-  const types = captainTypes(registry, tier, rng.pick(SLOT_DRAW));
+  const types = only ?? captainTypes(registry, tier, rng.pick(SLOT_DRAW));
   const material = registry.derived<readonly GearTierRow[]>('gearTiers').find((r) => r.tier === tier)?.metal ?? 'iron';
   const firstNames = registry.derived<{ gloamPrefix: readonly string[] }>('names').gloamPrefix;
   return facts.design({ road: 'captain', budget: source.budget + peril, types, material, firstNames }, rng, taken);

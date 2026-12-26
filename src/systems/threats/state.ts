@@ -2,6 +2,8 @@
  * Threats system state schema: `04-implementation/schemas/system-state.md` § ThreatsState.
  */
 
+import type { PartyAim } from '@core/components';
+import type { AimState } from './aims';
 import type { CaptainArt } from './captain-art';
 import type { BeastState } from './beast-schedule';
 import type { MistState } from './mist';
@@ -35,6 +37,8 @@ export interface PendingArrivalState {
   captainArt?: CaptainArt;
   /** 18 § The answer: the far place it comes for (27's `placeKey`); absent: it comes by the schedule. */
   cause?: string;
+  /** 18 § What an old hall is worth: what it comes for; absent: the hearth. */
+  aim?: PartyAim;
 }
 
 /** 18 § The answer: one goblin raid that comes for what the hall did at a far place. */
@@ -102,5 +106,7 @@ export interface ThreatsStateV1 {
   mist?: MistState;
   /** 18 § Great beasts: their schedule. Omitted before the first day one could be due, and at peril 0; absent in an older save past that day: its next day starts it. */
   beasts?: BeastState;
+  /** 18 § What an old hall is worth: what the next raid means to come for, and who felled captains. Absent: nothing yet. */
+  aims?: AimState;
   rng: RngState;
 }

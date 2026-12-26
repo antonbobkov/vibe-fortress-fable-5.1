@@ -172,6 +172,42 @@ describe('T-1751 shut in on the way home', () => {
     expect(said(h)).toEqual(['cornered']);
   });
 
+  /** The party came to call out a dwarf, who is out on the grass (T-1738); `end` when that is settled. */
+  const calls = (h: Hall, end?: 'won'): void => {
+    const dwarfId = h.w.spawnDwarf({ at: h.w.index(40, 40, Z) });
+    const P = party(h.w, h.partyId);
+    P.aim = { kind: 'call', tile: h.w.index(22, 25, Z), dwarfId, name: 'Urist', captain: 'Gnash Miregrub', until: h.w.tick + 20 * TICKS_PER_DAY, ...(end === undefined ? {} : { end }) };
+    P.captainIds = [h.members[0] as EntityId];
+    P.loot = [];
+    for (const m of h.members) (h.w.game.world.entities.get(m, C.Hostile) as Hostile).quiet = true;
+  };
+
+  it('a party that called somebody out, on its way home behind a shut gate, bargains or breaks out like any other', () => {
+    const h = hall('t1751-called', RAID);
+    calls(h, 'won');
+    days(h, 0.2);
+    expect(said(h)).toEqual(['cornered']);
+    // The peace it went home in ends with the gate.
+    expect(h.members.some((m) => (h.w.game.world.entities.get(m, C.Hostile) as Hostile).quiet === true)).toBe(false);
+    days(h, SHUT_IN_OFFER_DAYS);
+    expect(h.w.events('RaidersOffer')).toMatchObject([{ id: h.members[0] }]);
+    const strong = hall('t1751-called-troll', [...RAID, ['trollkin', 'trollkin']]);
+    calls(strong, 'won');
+    days(strong, 0.2);
+    expect(strong.w.events('RaidersShutIn')).toMatchObject([{ what: 'work', by: 'breaker' }]);
+  });
+
+  it('a captain who still waits for his answer does not bargain, shut in or not', () => {
+    const h = hall('t1751-waits', RAID);
+    calls(h);
+    Object.assign(party(h.w, h.partyId), { state: 'loiter', outcome: undefined });
+    days(h, SHUT_IN_OFFER_DAYS + 1);
+    expect(party(h.w, h.partyId).state).toBe('loiter');
+    expect(h.w.events('RaidersShutIn')).toHaveLength(0);
+    expect(h.w.events('RaidersOffer')).toHaveLength(0);
+    expect(h.members.every((m) => (h.w.game.world.entities.get(m, C.Hostile) as Hostile).quiet === true)).toBe(true);
+  });
+
   it('every word of it is said in whole sentences, and the panel offers the answers that stand', () => {
     const h = hall('t1751-words', RAID);
     days(h, SHUT_IN_OFFER_DAYS + 0.1);

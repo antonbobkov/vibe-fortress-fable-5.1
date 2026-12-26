@@ -1285,6 +1285,11 @@
     "action": "order what that price is short of"
   },
   {
+    "context": "threats_panel",
+    "key": "[s]",
+    "action": "send the dwarf out alone, or call him back"
+  },
+  {
     "context": "labor_manager",
     "key": "arrows",
     "action": "move the labor cursor (Shift+↑↓: mark the rows passed)"

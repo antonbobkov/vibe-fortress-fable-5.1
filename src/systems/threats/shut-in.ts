@@ -276,7 +276,9 @@ export function shutInThink(partyId: EntityId, P: Party, ctx: TickContext): bool
     delete H.retreat;
     // At a shut door nobody stays hidden.
     if (H.stealthed) { H.stealthed = false; H.spotted = true; }
+    // A captain who came to call somebody out goes home in peace (§ What an old hall is worth): the shut gate ends that.
     if (S.truce !== undefined) H.quiet = true;
+    else delete H.quiet;
   }
   if (S.work !== undefined) {
     if (ctx.tick - S.work.since >= SHUT_IN_WORK_DAYS * TICKS_PER_DAY) {

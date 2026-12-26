@@ -25,7 +25,7 @@ export const KEY_CONTEXTS = [
   'global', 'map', 'fortress_panel', 'panel', 'selection',
   'designate_panel', 'build_panel', 'zones_panel', 'zone_inspector', 'units_panel', 'labors_panel', 'jobs_panel',
   'orders_panel', 'workshop_panel', 'building_panel', 'stocks_panel', 'depot_panel', 'military_panel', 'animals_panel',
-  'civilizations_panel', 'population_panel', 'mood_panel', 'log_panel', 'look_panel', 'help_panel', 'debug_panel', 'sorties_panel',
+  'civilizations_panel', 'population_panel', 'mood_panel', 'log_panel', 'look_panel', 'help_panel', 'debug_panel', 'sorties_panel', 'threats_panel',
   'labor_manager', 'labor_templates', 'far_map', 'send_sortie', 'muster', 'tale', 'trade_session', 'game_menu', 'confirm', 'inspiration', 'midwinter', 'traveller', 'raiders_offer',
   'main_menu', 'world_gen', 'world_map', 'embark', 'load',
 ] as const;
@@ -39,6 +39,7 @@ export const PANEL_CONTEXTS: Readonly<Record<string, KeyContext>> = Object.freez
   building: 'building_panel', stocks: 'stocks_panel', depot: 'depot_panel', military: 'military_panel',
   animals: 'animals_panel', civilizations: 'civilizations_panel', population: 'population_panel',
   mood: 'mood_panel', log: 'log_panel', look: 'look_panel', help: 'help_panel', debug: 'debug_panel', sorties: 'sorties_panel',
+  threats: 'threats_panel',
 });
 
 /** The contexts that act on the fortress screen beside the global, map and panel-letter keys. */
@@ -193,6 +194,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'the tale of the last of our raids': 'tale',
   'pay the price asked for the chosen one of ours, or for the first the hall can pay for': 'ransom',
   'order what that price is short of': 'order_rest',
+  'send the dwarf out alone, or call him back': 'send_duel',
   'a word to a party that waits for somebody': 'answer',
   // Somebody has not come to the muster.
   'go without them': 'go',

@@ -372,3 +372,23 @@ export const GRAVE_DAYS: readonly [number, number] = [3, 7];
 export const GRAVE_NIGHTS = 3;
 /** § Great beasts, A lair robbed: days until it comes for its own. */
 export const ROBBED_BEAST_DAYS: readonly [number, number] = [6, 14];
+
+/** § What an old hall is worth. The renown from which a goblin raid may come for something of its own, and the chance that it does. */
+export const OLD_HALL_RENOWN = 150;
+export const AIM_PERMILLE = 650;
+/** The road: the caravan it waits for is due within so many days; it is warned of so many ahead; it camps so many tiles down the road, for so many days, and goes so far after anybody. */
+export const ROAD_LOOK_DAYS = 21;
+export const ROAD_WARNING_DAYS = 3;
+export const ROAD_TILES = 14;
+export const ROAD_DAYS = 6;
+export const ROAD_REACH = 24;
+/** The call: days of warning, tiles before the way in, the captain's patience, the time a duel begun is given, and how far he goes from his place. */
+export const CALL_WARNING_DAYS = 2;
+export const CALL_TILES = 12;
+export const CALL_DAYS = 1;
+export const CALL_DUEL_DAYS = 0.5;
+export const CALL_REACH = 14;
+/** The kit and the skill of a captain who calls somebody out: the best his people have. */
+export const CALL_GEAR_TIER = 4;
+/** What he brings for a dwarf in plate: it bruises through (16 § Melee resolution). */
+export const CALL_WEAPON = 'warhammer';

@@ -141,3 +141,7 @@ export const ARTIFACT_TRADE_DEEP_METAL = 'deepsilver';
 /** `20` § Meals: the meals a caravan pays in full on one visit, and what it pays for the rest, in percent. */
 export const MEALS_FULL_PRICE = 30;
 export const MEALS_REST_PERCENT = 50;
+
+/** § Movement, the road held: the days a caravan waits short of the valley before it turns back; § Reputation effects: what clearing its road is worth. */
+export const ROAD_WAIT_DAYS = 4;
+export const REP_ROAD_CLEARED = 10;

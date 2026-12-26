@@ -61,6 +61,7 @@ import { changePopulationCap, drawPopulationPanel, POPULATION_CAP_STEP } from '.
 import { drawMilitaryPanel, MilitaryPanel } from '../panels/military';
 import { drawSortiesPanel, SortiesPanel } from '../panels/sorties';
 import { drawThreatsPanel, offersOf, ThreatsPanel } from '../panels/threats';
+import { callToAnswer } from '../aim-lines';
 import { CivilizationsPanel, drawCivilizationsPanel } from '../panels/civilizations';
 import { DepotPanel, depotGaps, drawDepotPanel } from '../panels/depot';
 import { C, ItemFlag } from '@core/components';
@@ -593,8 +594,13 @@ export class FortressScreen implements Screen {
       : panel === 'units' && this.units.openedIdea(this.host) !== undefined ? 'inspiration'
       : panel === 'units' && this.units.openedFeast(this.host) !== null ? 'midwinter'
       : panel === 'units' && this.units.openedTraveller(this.host) !== null ? 'traveller'
-      : panel === 'threats' && offersOf({ readers: this.host.readers, registry: this.host.registry, strings: this.strings }).length > 0 ? 'raiders_offer' : panel === null ? undefined : PANEL_CONTEXTS[panel];
+      : panel === null || panel === 'threats' ? undefined : PANEL_CONTEXTS[panel];
     if (own !== undefined) out.push(own);
+    if (panel === 'threats') {
+      // Threats has keys only while raiders shut in wait for an answer (18 § Party AI, Shut in), or a captain for a dwarf who can be sent (§ What an old hall is worth); else `s` is Stocks.
+      if (offersOf({ readers: this.host.readers, registry: this.host.registry, strings: this.strings }).length > 0) out.push('raiders_offer');
+      if (callToAnswer(this.strings, this.host.registry, this.host.readers) !== null) out.push('threats_panel');
+    }
     if (this.selection !== null) out.push('selection');
     if (panel !== null) out.push('panel');
     return out;

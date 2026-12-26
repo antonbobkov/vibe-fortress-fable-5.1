@@ -56,6 +56,7 @@ import { habitParams } from './habits';
 import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
 import { BEAST_PURPOSE, beastGoneText, beastName, beastTookText } from './beast-lines';
+import { aimWarned } from './aim-lines';
 import { bringing, calmTail, civAdjective, civWords, faceWords, beastTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { wreckSaid } from './wreck-lines';
 import { baySaid } from './bay-lines';
@@ -500,7 +501,7 @@ export class AnnouncementLog {
       out['why'] = e['reason'] === 'merchants_down' ? this.strings.get('ui.trade.wait.late_merchants') : tradeWaitFor({ readers, registry: this.registry, strings: this.strings }, 0, Number(e['traderId'] ?? 0), -1, true, Number(e['depotId'] ?? 0));
     }
     const edge = e['edge'];
-    if ((event.type === 'CaravanWaiting' || event.type === 'RaidArrived' || event.type === 'BeastArrived') && typeof edge === 'string' && this.strings.has(`ui.edge.${edge}`)) out['edge'] = this.strings.get(`ui.edge.${edge}`);
+    if ((event.type === 'CaravanWaiting' || event.type === 'CaravanHeld' || event.type === 'CaravanTurnedBack' || event.type === 'RaidArrived' || event.type === 'BeastArrived') && typeof edge === 'string' && this.strings.has(`ui.edge.${edge}`)) out['edge'] = this.strings.get(`ui.edge.${edge}`);
     // 18 § Arrival and warning: a warning names the edge as a place ("the eastern edge").
     if (event.type === 'ThreatWarning' && typeof edge === 'string' && this.strings.has(`ui.edge.side.${edge}`)) out['edge'] = this.strings.get(`ui.edge.side.${edge}`);
     // 16 § Squads, giving ground: the squad's name, and the foe's kind ("the hill giant").
@@ -524,7 +525,8 @@ export class AnnouncementLog {
       if (typeof e['sizeBand'] === 'string') out['band'] = sizeWords(this.strings, e['sizeBand']);
       out['when'] = warningWhen(this.strings, readers, e);
       // 18 § The answer: whom it comes for.
-      out['cause'] = typeof e['cause'] === 'string' ? this.strings.get(`announce.reprisal.${causeOf(readers, e['cause'])}`, { place: placeWords({ readers, registry: this.registry, strings: this.strings }, e['cause']) }) : '';
+      // § What an old hall is worth: what else it comes for.
+      out['cause'] = e['aim'] !== undefined ? aimWarned(this.strings, this.registry, e) : typeof e['cause'] === 'string' ? this.strings.get(`announce.reprisal.${causeOf(readers, e['cause'])}`, { place: placeWords({ readers, registry: this.registry, strings: this.strings }, e['cause']) }) : '';
       // 18 § Party AI, Heard of the gateway (T-1562): somebody else goes ahead of their captain.
       out['heard'] = e['wary'] === true ? this.strings.get('announce.threat_warning.heard') : '';
       // 18 § Siege breakers: ", with trollkin and a ram".
@@ -1355,6 +1357,8 @@ export class AnnouncementLog {
       // 18 § Great beasts: each kind's warning is its own.
       if (fields['kind'] === 'beast') key = `announce.beast.${String(fields['species'])}.warned`;
     }
+    // § What an old hall is worth: it makes for the road, or comes to speak first.
+    if (event.type === 'RaidArrived' && typeof fields['aim'] === 'string') key = `announce.raid_arrived.${fields['aim']}`;
     // 19 § Player-facing behavior: a catch that still wears an artifact says so; a cage trap says when no empty cage is left.
     const kept = event.type === 'CreatureCaged' ? cageArtifacts(this.strings, this.registry, readers, Number(fields['cageItemId'])) : [];
     if (kept.length > 0) key = 'announce.creature_caged.artifact';
