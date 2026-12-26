@@ -19,9 +19,13 @@ import type { StockpileFilter } from '@core/components';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
-import type { BuildingsReader, RoomDiagnostics, RoomScore, ZoneView } from '@systems/buildings';
+import type { BuildingsReader, RoomDiagnostics, RoomGrowth, RoomScore, ZoneView } from '@systems/buildings';
+import type { DwarvesReader } from '@systems/dwarves';
+import type { JobsReader } from '@systems/jobs';
+import { meanQuality } from '@systems/workshops';
+import { QUALITY_TIER_COUNT } from '@core/constants';
 import { COFFINS_READY_SETTING } from '@systems/buildings/tombs';
-import { ANCESTORS_MIN_DEAD, ANCESTORS_MIN_TIER, ENCLOSED_PERCENT, ROOM_SIZE_CAP } from '@systems/buildings/constants';
+import { ANCESTORS_MIN_DEAD, ANCESTORS_MIN_TIER, ENCLOSED_PERCENT } from '@systems/buildings/constants';
 import { tierValue, type ThoughtDef } from '@systems/morale/thoughts';
 import type { PlantsReader } from '@systems/plants';
 import { SEASON_NAMES, yearOf } from '@core/calendar';
@@ -1095,7 +1099,8 @@ function drawRoomSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
   const b = buildings(ctx);
   const score = b?.roomScore(zone.id);
   const diagnostics = b?.roomDiagnostics(zone.id);
-  if (score === undefined || diagnostics === undefined) return rect.row;
+  const growth = b?.roomGrowth(zone.id);
+  if (score === undefined || diagnostics === undefined || growth === undefined) return rect.row;
   const strings = ctx.strings;
   const col = rect.col + 1;
   const width = rect.cols - 2;
@@ -1114,7 +1119,7 @@ function drawRoomSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
   else for (const missing of diagnostics.missing) row += wrapLabel(s, col, row, strings.get(`ui.zone.needs.${missing}`), { width, indent: 2, fg: s.theme.bad });
   // The way up shows once the room counts as its type: until then its needs come first.
   if (diagnostics.missing.length === 0) {
-    for (const line of roomRaiseLines(ctx, score, diagnostics, zone.tiles.length)) {
+    for (const line of roomRaiseLines(ctx, score, diagnostics, growth)) {
       row += wrapLabel(s, col, row, line.text, { width, indent: 2, fg: line.tone === 'alert' ? s.theme.alert : s.theme.text });
     }
   }
@@ -1129,15 +1134,25 @@ function drawRoomSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
   return row;
 }
 
+/** What an engraving by the hall's hands is worth on the mean: over everybody the crafts labor may send, as a master and a novice are sent alike. */
+function engravingMean(ctx: PanelContext): number {
+  if (!ctx.readers.has('10') || !ctx.readers.has('11')) return meanQuality(0);
+  const dwarves = ctx.readers.of<DwarvesReader>('10');
+  const levels = ctx.readers.of<JobsReader>('11').workersWithLabor('crafts').map((id) => dwarves.skill(id, 'engraving'));
+  return levels.length === 0 ? meanQuality(0) : levels.reduce((sum, level) => sum + meanQuality(level), 0) / levels.length;
+}
+
 /**
  * 14 § Rooms and quality, the inspector's way up: the next tier and what it still needs ("Grand at
- * 400: 104 to go", in the alert colour with "enclose it for ×1.5" while the border is open), and
- * one "Raises it" step, the first that applies of engraving the plain smoothed tiles, smoothing the
- * rough stone, more tiles up to `ROOM_SIZE_CAP`, and statues and fine furniture. Gains count the
- * enclosure multiplier when the room has it; engraving's is its most, a masterwork on every tile.
+ * 400: 104 to go", in the alert colour with "enclose it for ×1.5" while the border is open), then
+ * the steps that raise the score, the best first ("Raises it: …") and the next after it ("Or: …").
+ * A larger zone over floor that is there already comes before all, unless it brings less than half of
+ * another step, since it costs a drag of the mouse; then what closes the gap to the next tier (digging it wider after the work on what stands), and what brings most. Gains are what the hall
+ * may expect and count the enclosure multiplier; statues and furniture, which name no number, come
+ * last. `short` (the Thane's line) gives the first step only and names no key of this panel.
  * A royal room has no next tier and no lines.
  */
-export function roomRaiseLines(ctx: PanelContext, score: RoomScore, diagnostics: RoomDiagnostics, tileCount: number): { text: string; tone: 'text' | 'alert' }[] {
+export function roomRaiseLines(ctx: PanelContext, score: RoomScore, diagnostics: RoomDiagnostics, growth: RoomGrowth, short = false): { text: string; tone: 'text' | 'alert' }[] {
   const strings = ctx.strings;
   const tiers = ctx.registry.table<{ id: string; tier: number; score: number }>('roomTiers');
   const next = tiers.ids().map((id) => tiers.byId(id)).find((row) => row !== undefined && row.tier === score.tier + 1);
@@ -1148,14 +1163,26 @@ export function roomRaiseLines(ctx: PanelContext, score: RoomScore, diagnostics:
   const out: { text: string; tone: 'text' | 'alert' }[] = [];
   out.push(score.enclosed ? { text: strings.get('ui.zone.next_tier', params), tone: 'text' } : { text: strings.get('ui.zone.next_tier_open', params), tone: 'alert' });
   const d = diagnostics;
-  const raise = d.plainSmoothed > 0
-    ? strings.get('ui.zone.raise.engrave', { n: d.plainSmoothed, score: Math.floor(d.engraveMax * scale) })
-    : d.rough > 0
-      ? strings.get('ui.zone.raise.smooth', { n: d.rough, score: Math.floor(d.smoothGain * scale) })
-      : tileCount < ROOM_SIZE_CAP
-        ? strings.get('ui.zone.raise.size', { n: ROOM_SIZE_CAP - tileCount })
-        : strings.get('ui.zone.raise.furniture');
-  out.push({ text: raise, tone: 'text' });
+  const about = (gain: number): number => Math.max(1, Math.round(gain));
+  const gap = next.score - score.score;
+  const steps: { text: string; rank: number; gain: number }[] = [];
+  // `first`: the step's place among those that close the gap to the next tier.
+  const step = (key: string, n: number, gain: number, first: number): void => {
+    if (n <= 0) return;
+    const text = strings.get(key, { n, score: about(gain), key: acceleratorLabel('e', ctx.shiftLetters) });
+    steps.push({ text, rank: gain >= gap ? first : 3, gain });
+  };
+  step('ui.zone.raise.engrave', d.plainSmoothed, (d.engraveMax / (QUALITY_TIER_COUNT - 1)) * engravingMean(ctx) * scale, 1);
+  step('ui.zone.raise.smooth', d.rough, d.smoothGain * scale, 1);
+  if (growth.gain > 0) {
+    // One tile of a doorway is no answer to a wall that could be smoothed.
+    const worth = steps.every((other) => growth.gain * 2 >= other.gain);
+    step(short ? 'ui.zone.raise.larger_short' : 'ui.zone.raise.larger', growth.tiles, growth.gain, 0);
+    if (worth) (steps[steps.length - 1] as { rank: number }).rank = 0;
+  } else step('ui.zone.raise.dig', growth.tiles, growth.tiles * 2 * scale, 2); // a tile dug out counts 1 for its stone and 1 for the size
+  steps.sort((a, b) => a.rank - b.rank || b.gain - a.gain);
+  steps.push({ text: strings.get('ui.zone.raise.furniture'), rank: 4, gain: 0 });
+  for (const [k, { text }] of steps.slice(0, short ? 1 : 2).entries()) out.push({ text: strings.get(k === 0 ? 'ui.zone.raise.first' : 'ui.zone.raise.or', { step: text }), tone: 'text' });
   return out;
 }
 

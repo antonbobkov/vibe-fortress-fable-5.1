@@ -10,7 +10,7 @@ import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import type { Bedding, BuildingRow, BuildingStore, WantView } from './build';
 import type { DryingRow, HolderWantView, RackItemView, RackStore } from './racks';
 import { CANDLE_STAND, TALLOW, type CandleStore, type StandView } from './candles';
-import type { RoomStore, RoomScore, RoomDiagnostics } from './rooms';
+import type { RoomStore, RoomScore, RoomDiagnostics, RoomGrowth } from './rooms';
 import type { ZoneStore } from './zones';
 import type { BurialStore, MemorialDead, MemorialSoon, RemainsOrder, SlabCut, StrangerHeld } from './burial';
 import type { TombKeeper, TombShortfall } from './tombs';
@@ -147,6 +147,8 @@ export interface BuildingsReader {
   roomScore(zoneId: EntityId): RoomScore | undefined;
   /** Current missing furniture and open border tiles, without recomputing stored room state. */
   roomDiagnostics(zoneId: EntityId): RoomDiagnostics | undefined;
+  /** What a larger zone would bring the room (§ Rooms and quality, the way up). */
+  roomGrowth(zoneId: EntityId): RoomGrowth | undefined;
   /** The bedroom zone a dwarf owns, or 0. */
   bedroomOf(dwarfId: EntityId): EntityId;
   /** A room's owner, or 0. */
@@ -338,6 +340,11 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
       const z = zones.zone(zoneId);
       if (z === undefined || !rooms.isRoomType(zones.typeIdOf(zoneId))) return undefined;
       return rooms.diagnostics(z.tiles, zones.typeIdOf(zoneId));
+    },
+    roomGrowth: (zoneId) => {
+      const z = zones.zone(zoneId);
+      if (z === undefined || !rooms.isRoomType(zones.typeIdOf(zoneId))) return undefined;
+      return rooms.growth(z.tiles, zones.typeIdOf(zoneId));
     },
     bedroomOf: (dwarfId) => rooms.bedroomOf(dwarfId),
     ownerOf: (zoneId) => rooms.room(zoneId)?.ownerId ?? 0,

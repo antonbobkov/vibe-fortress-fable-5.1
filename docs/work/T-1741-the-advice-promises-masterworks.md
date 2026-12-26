@@ -32,3 +32,10 @@ Saves `c14-sp2y8`, `c18-au7y8`.
 ## Done when
 
 In save `c14-sp2y8` the first line is the one about the zone, and the number beside an engraving is within a factor of two of what a hall of plain engravers gets.
+
+## Decision
+
+- The panel shows two steps, "Raises it: …" and "Or: …", the best first. The Thane's line keeps to one.
+- Engraving is reckoned over every dwarf who may be sent to it, not by the best one: whoever is free goes. In save `c14` the three tiles are now worth "about +1", which is what four gave.
+- A larger zone gives its number too. It is what the nearest floor brings up to the size that counts, so for the hearth hall it says 87 where the play-test, with 61 tiles, got 129: rather too little than too much.
+- Where the zone fills its room the line is "dig it wider", not "make the zone larger".

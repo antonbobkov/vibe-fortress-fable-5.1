@@ -157,9 +157,10 @@ function whimHallText(ctx: PanelContext, text: string): string {
   if (hall === 0 || b.zone(hall)?.type !== 'hearth_hall') return ctx.strings.get('ui.units.whim_hall_none', { text });
   const score = b.roomScore(hall);
   const diagnostics = b.roomDiagnostics(hall);
-  if (score === undefined || diagnostics === undefined) return text;
+  const growth = b.roomGrowth(hall);
+  if (score === undefined || diagnostics === undefined || growth === undefined) return text;
   const lines = diagnostics.missing.length === 0
-    ? roomRaiseLines(ctx, score, diagnostics, b.zone(hall)?.tiles.length ?? 0).map((line) => line.text)
+    ? roomRaiseLines(ctx, score, diagnostics, growth, true).map((line) => line.text)
     : diagnostics.missing.map((missing) => ctx.strings.get(`ui.zone.needs.${missing}`));
   if (lines.length === 0) return text;
   return ctx.strings.get('ui.units.whim_hall', { text, hall: zoneName({ readers: ctx.readers, strings: ctx.strings }, hall), raise: lines.join('; ') });
