@@ -8,7 +8,7 @@
  *   T1562_ARENA=1 T1562_OUT=out/t1562.jsonl npx vitest run -c vitest.perf.config.ts test/perf/t1562_gateway_arena.test.ts
  *
  * `T1562_N` trials a case (default 60, from seed `T1562_FROM`, 0), `T1562_CASES` the cases by name, `T1562_ARMIES` `<soldiers>x<metal>@<skill>`,
- * `T1562_TRAPS` the numbers of traps. One JSON row a trial. A measurement, not a gate.
+ * `T1562_TRAPS` the numbers of traps, `T1562_RULES` the rules of a trap's shock (`t1727_rule.ts`, T-1727). One JSON row a trial. A measurement, not a gate.
  */
 import { describe, it, vi } from 'vitest';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -34,6 +34,8 @@ vi.mock('@systems/threats/constants', async (original) => {
   const shake = process.env['T1562_SHAKE'];
   return shake === undefined ? real : { ...real, MORALE_TRAP_HEARD: Number(shake) };
 });
+
+vi.mock('@systems/threats/morale', async (original) => (await import('./t1727_rule')).ruled(await original<typeof import('@systems/threats/morale')>()));
 
 /** Region peril, year, size and renown as threat-schedules.md draws them. */
 const CASES: Record<string, { kind: 'raid' | 'siege'; peril: number; year: number; size: number; renown: number }> = {
@@ -103,7 +105,7 @@ function trial(name: string, army: string, traps: number, wary: boolean, seed: n
     if (gone !== null && w.tick - gone >= TICKS_PER_DAY) break;
   }
   const dead = (ids: EntityId[]): number => ids.filter((id) => !ent.alive(id)).length;
-  return { case: name, army, traps, wary, seed, outcome, soldiers: soldiers.length, soldiersDead: dead(soldiers), civiliansDead: dead(civilians), hostiles: members.size, foes, captainBy, firstOnTrap, brokeAt, ticks: w.tick - start };
+  return { case: name, rule: process.env['T1727_RULE'] ?? 'game', army, traps, wary, seed, outcome, soldiers: soldiers.length, soldiersDead: dead(soldiers), civiliansDead: dead(civilians), hostiles: members.size, foes, captainBy, firstOnTrap, brokeAt, ticks: w.tick - start };
 }
 
 describe.skipIf(process.env['T1562_ARENA'] !== '1')('T-1562 what a wary raid costs at a trapped gateway', () => {
@@ -113,7 +115,10 @@ describe.skipIf(process.env['T1562_ARENA'] !== '1')('T-1562 what a wary raid cos
     for (const name of (process.env['T1562_CASES'] ?? Object.keys(CASES).join(',')).split(',')) {
       for (const army of (process.env['T1562_ARMIES'] ?? '8xiron@4,8xiron@10').split(',')) {
         for (const traps of (process.env['T1562_TRAPS'] ?? '1,4').split(',').map(Number)) {
-          for (let seed = FROM; seed < FROM + N; seed += 1) for (const wary of [false, true]) appendFileSync(OUT, JSON.stringify(trial(name, army, traps, wary, seed)) + '\n');
+          for (let seed = FROM; seed < FROM + N; seed += 1) for (const wary of [false, true]) for (const rule of (process.env['T1562_RULES'] ?? 'game').split(',')) {
+            process.env['T1727_RULE'] = rule;
+            appendFileSync(OUT, JSON.stringify(trial(name, army, traps, wary, seed)) + '\n');
+          }
         }
       }
     }

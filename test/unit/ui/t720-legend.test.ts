@@ -11,7 +11,7 @@ function line(day: number, severity: LogLine['severity'], text: string, count = 
   return { tick: day * TICKS_PER_DAY + 100, severity, text, count };
 }
 
-/** A fortress's log as the second playtest's: a starving line and a rising every day, three deaths among them. */
+/** A fortress's log as the second playtest's: a starving line every day and a restless dead near every night, three deaths among them. */
 function reedholmLog(): LogLine[] {
   const log: LogLine[] = [];
   log.push(line(2, 'alert', strings.get('announce.cavern_breached_unplaced')));
@@ -19,7 +19,7 @@ function reedholmLog(): LogLine[] {
     const names = NAMES.slice(0, 2 + (day % 3));
     log.push(line(day, 'note', `Note ${day}`));
     log.push(line(day, 'alert', strings.get('announce.starving_many', { n: names.length, names: names.join(', ') })));
-    if (day >= 26) log.push(line(day, 'alert', strings.get('announce.restless_rose')));
+    if (day >= 26) log.push(line(day, 'alert', strings.get('announce.restless_near', { who: 'Dagny', x: 5, y: 6, z: 32 })));
     if (day === 12) log.push(line(day, 'danger', strings.get('announce.died.killed_by', { name: 'Borin Wolfcloak', killer: 'a goblin warrior' })));
     if (day === 30) log.push(line(day, 'danger', strings.get('announce.died.starvation', { name: 'Ulfhild Beareye' })));
     if (day === 38) log.push(line(day, 'danger', strings.get('announce.died.starvation', { name: 'Dagny' })));
@@ -41,7 +41,7 @@ describe('T-720 the legend scrolls to its end, and its last words fold repeats',
     const words = lastWords(reedholmLog(), strings);
     const starving = words.filter((text) => text.includes('are starving'));
     expect(starving).toEqual([`! ${strings.get('announce.starving_many', { n: 2, names: 'Modi, Dagny' })} (30 days)`]);
-    expect(words.filter((text) => text.includes('restless dead rise'))).toEqual(['! The restless dead rise. (14 days)']);
+    expect(words.filter((text) => text.includes('restless dead'))).toEqual(['! A restless dead has Dagny in reach, at (5,6,z32). (14 days)']);
     expect(words.filter((text) => text.startsWith('!! '))).toEqual([
       '!! Dagny has starved to death.',
       '!! Ulfhild Beareye has starved to death.',
@@ -50,8 +50,8 @@ describe('T-720 the legend scrolls to its end, and its last words fold repeats',
     expect(words).toContain('! A cavern has been breached.');
     expect(words).toHaveLength(6);
     expect(new Set(words).size).toBe(words.length);
-    // Newest first: day 39's rising leads, then its starving line; the breach (day 2) ends.
-    expect(words[0]).toContain('restless dead rise');
+    // Newest first: day 39's restless dead leads, then its starving line; the breach (day 2) ends.
+    expect(words[0]).toContain('restless dead');
     expect(words[1]).toContain('are starving');
     expect(words[words.length - 1]).toBe('! A cavern has been breached.');
   });
