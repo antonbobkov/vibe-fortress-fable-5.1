@@ -1,6 +1,8 @@
 # T-1679 — A squad on hold walks half way to a kill and stands there
 
-**Source:** [whole halls under the newest rules](../../reports/audits/2026-12-25-newest-rules-sweep.md) · **Severity:** minor · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [whole halls under the newest rules](../../../reports/audits/2026-12-25-newest-rules-sweep.md) · **Severity:** minor · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

@@ -7,6 +7,7 @@ import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { C } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
 import type { CombatReader } from '@systems/combat';
+import { STRIKERS_PER_TILE } from '@systems/combat/constants';
 import { TestWorld } from '../../scenarios/test-world';
 import { equip, makeSquad } from '../../scenarios/wild-squad-arena';
 
@@ -48,7 +49,10 @@ describe('a squad on hold closes up', () => {
     const tile = s.w.index(45, 35, Z);
     const foe = s.foe(45, 35);
     s.stepWith(25, [[foe, tile]]);
-    expect(s.dwarves.filter((id) => s.beside(id, tile)).length).toBe(6);
+    // One post is beside him: four strike from it, and the others keep theirs.
+    const post = s.w.index(46, 36, Z);
+    expect(s.dwarves.filter((id) => s.w.movement.tileOf(id) === post).length).toBe(STRIKERS_PER_TILE);
+    expect(s.dwarves.filter((id) => !s.beside(id, tile)).every((id) => s.w.movement.tileOf(id) === s.combat.postOf(id))).toBe(true);
     expect(s.dwarves.every((id) => s.combat.targetOf(id) === foe)).toBe(true);
     s.w.game.world.entities.destroy(foe);
     s.w.until(() => s.atPosts(), 60);

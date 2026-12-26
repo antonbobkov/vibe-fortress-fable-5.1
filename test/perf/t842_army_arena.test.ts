@@ -41,7 +41,7 @@
  *
  *   T842_ARENA=1 npx vitest run -c vitest.perf.config.ts test/perf/t842_army_arena.test.ts
  *
- * `T842_N` trials a variant (default 24, seeds `T842_FROM` (0) to N-1), `T842_THREATS` the threats
+ * `T842_N` trials a variant (default 24, `T842_FROM` (0) the first seed), `T842_THREATS` the threats
  * (default `p2-raid,p2-siege,p4-raid,p4-siege`), `T842_ARMIES` the armies.
  */
 import { describe, it } from 'vitest';
@@ -84,9 +84,10 @@ interface Threat { kind: 'raid' | 'siege'; regionPeril: number; schedulePeril: n
  * 20; sieges 14 + 0.45 r, at most 32), in Year 5 (T-802's fortress stepped on day 557); a peril-4
  * region its own (raids 10 + 0.4 r, at most 24; sieges 18 + 0.5 r, at most 40), in Year 3. Both bring
  * hexers; the sieges bring the ram (peril 3 from Year 3, peril 4 from Year 2 autumn); no raid does,
- * since sieges come at both.
+ * since sieges come at both. A peril-1 region reads peril 2's rows (raids 6 + 0.3 r, at most 16).
  */
 export const THREAT: Record<string, Threat> = {
+  'p1-raid': { kind: 'raid', regionPeril: 1, schedulePeril: 2, year: 5, size: Math.min(16, Math.round(6 + 0.3 * RENOWN)), breakers: [] },
   'p2-raid': { kind: 'raid', regionPeril: 2, schedulePeril: 3, year: 5, size: Math.min(20, Math.round(8 + 0.35 * RENOWN)), breakers: [] },
   'p2-siege': { kind: 'siege', regionPeril: 2, schedulePeril: 3, year: 5, size: Math.min(32, Math.round(14 + 0.45 * RENOWN)), breakers: ['ram'] },
   'p4-raid': { kind: 'raid', regionPeril: 4, schedulePeril: 4, year: 3, size: Math.min(24, Math.round(10 + 0.4 * RENOWN)), breakers: [] },
