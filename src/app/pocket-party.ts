@@ -6,7 +6,7 @@
 
 import { C, ItemFlag, type Hostile, type Item } from '@core/components';
 import { TileKind } from '@core/map3d';
-import { POCKET_H, type LeftWhy, type PocketCaptive, type PocketGood, type PocketHolder, type PocketInput, type PocketMarks, type PocketMoment, type PocketTaking, type PocketWork } from '@core/pocket';
+import { POCKET_H, type LeftWhy, type PocketCaptive, type PocketGood, type PocketHolder, type PocketInput, type PocketMarks, type PocketMoment, type PocketOurs, type PocketTaking, type PocketWork } from '@core/pocket';
 import { RngStream, seedFor } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
 import { butcherParts, butcherYields, type ButcherPart } from '@systems/foraging/butcher';
@@ -64,8 +64,8 @@ type ErrandKind = 'bind' | 'fetch' | 'free' | 'thing' | 'body' | 'good' | 'beast
 /** The `target` of a `dig` is no entity: the way that is shut, by its place in the ground's list, as `-(k + 1)`. */
 interface Errand { readonly kind: ErrandKind; readonly target: EntityId; readonly ticks: number; readonly since: number; until: number }
 interface Lot { readonly good: number; readonly weight: number }
-/** A good of the place, or one that came of another: the arms of the fallen, the stolen goods of row `from`, each worth `each`. */
-interface Good extends PocketGood { readonly stone?: string; readonly from?: number; readonly each?: number }
+/** A good of the place, or one that came of another: the arms of the fallen, the stolen goods of row `from`, each worth `each`; or the hall's own, row `ours` of the record's. */
+interface Good extends PocketGood { readonly stone?: string; readonly from?: number; readonly each?: number; readonly ours?: number }
 
 /** An errand nobody could end in this long is given up. */
 const ERRAND_TICKS = 700;
@@ -156,6 +156,7 @@ export class PartyConduct {
     for (const id of [...host.people, ...host.animals]) this.kit.set(id, new Set(this.items().carriedItems(id)));
     this.goods = [...(host.input.goods ?? [])];
     this.layGoods();
+    this.layOurs();
     const cage = host.ground.spots['cage'] ?? [host.ground.goal];
     for (const captive of host.input.captives ?? []) this.captives.set(this.standing(captive.species, cage[0] as TileIndex), captive);
     host.note('in', { n: host.people.length - host.hands.length });
@@ -218,6 +219,18 @@ export class PartyConduct {
     });
   }
 
+  /** What was the hall's lies with what the holders have, and an animal of ours stands by theirs. */
+  private layOurs(): void {
+    const { ground, input } = this.host;
+    const hoard = ground.spots['hoard'] ?? ground.spots['heap'] ?? [ground.goal];
+    (input.ours ?? []).forEach(({ key: _key, what, name: _name, ...ours }, n) => {
+      const on = what === 'animal' ? 'pen' : 'hoard';
+      const k = this.goods.push({ ...ours, what: what === 'animal' ? 'animal' : 'item', on, ours: n }) - 1;
+      if (what === 'animal') this.herd.set(this.standing(ours.good, (ground.spots['pen'] ?? hoard)[0] as TileIndex), k);
+      else this.lay(k, ours.count, hoard, what === 'body' ? BODY_WEIGHT : undefined);
+    });
+  }
+
   /** A creature that stays where it is and is nobody's foe: a newt too warm to run, a beast in its pen, a captive. */
   private standing(species: string, tile: TileIndex): EntityId {
     const { registry, world } = this.host.game;
@@ -231,17 +244,19 @@ export class PartyConduct {
     return table.has(g.material ?? '') ? table.index(g.material as string) : 0;
   }
 
-  /** Lay some of a good down about some tiles, in stacks. It is nobody's kit: no squad looks to it for its own. */
-  private lay(k: number, count: number, at: readonly TileIndex[]): void {
+  /** Lay some of a good down about some tiles, in piles that one can carry, so that several can take of it at once. It is nobody's kit: no squad looks to it for its own. */
+  private lay(k: number, count: number, at: readonly TileIndex[], weight?: number): void {
     const { game } = this.host;
     const g = this.goods[k] as Good;
     const types = game.registry.table<{ id: string; stack: number; weight: string }>('items');
     const row = types.byId(g.good ?? '');
     if (row === undefined) return;
+    const each = weight ?? weightUnits(row.weight);
+    const pile = Math.max(1, Math.min(row.stack, Math.floor(CARRY_DWARF / each)));
     for (let left = count, n = k; left > 0; n += 1) {
-      const some = Math.min(left, row.stack);
+      const some = Math.min(left, pile);
       const id = game.world.services.spawn.item(types.index(row.id), this.material(g), at[n % at.length] as TileIndex, some, (g.quality ?? 1) as Item['quality'], ItemFlag.Forbidden);
-      this.lots.set(id, { good: k, weight: weightUnits(row.weight) });
+      this.lots.set(id, { good: k, weight: each });
       left -= some;
     }
   }
@@ -606,32 +621,45 @@ export class PartyConduct {
 
   private take(): void {
     const { ground, ticks } = this.host;
-    const late = ticks >= this.takeUntil;
-    this.mine(late);
+    this.mine(ticks >= this.takeUntil);
+    // What one who has fallen was at is anybody's again.
+    for (const id of [...this.errands.keys()]) if (!this.awake(id)) this.errands.delete(id);
     this.tendFirst();
     let busy = this.mining !== null;
     const bearers = new Set(this.inArms.values());
     // The sound choose first: they can carry the whole of it.
     const up = this.host.onFeet();
     for (const id of [...up.filter((p) => !this.hurt(p)), ...up.filter((p) => this.hurt(p))]) {
-      if (bearers.has(id) || this.work(id)) { busy = true; continue; }
+      if (bearers.has(id)) { busy = true; continue; }
+      // Whoever is about to be bound stands still for it, unless he is on his way to bind another.
+      if (this.errands.get(id)?.kind !== 'bind' && [...this.errands.values()].some((e) => e.kind === 'bind' && e.target === id)) {
+        this.send(id, this.at(id));
+        busy = true;
+        continue;
+      }
+      if (this.work(id)) { busy = true; continue; }
       if (this.mining !== null && id === this.worker('miner')) continue;
-      const next = late ? undefined : this.nextErrand(id);
+      const next = this.nextErrand(id);
       if (next !== undefined) {
         this.errands.set(id, next);
         busy = true;
       } else if (!this.atCamp(id)) {
         this.send(id, ground.camp);
         busy = true;
-      } else if (!late && this.unload(id)) busy = true;
+      } else if (this.unload(id)) busy = true;
     }
     if (!busy) this.off();
   }
 
+  /** Who bleeds and has nobody on the way to him: one who lies there before one on his feet. */
+  private bleeding(but: EntityId = 0): EntityId | undefined {
+    const open = this.host.people.filter((p) => p !== but && this.host.game.world.entities.has(p, C.Position) && this.bleeds(p) && !this.taken(p));
+    return open.find((p) => !this.awake(p)) ?? open[0];
+  }
+
   /** While a comrade bleeds and nobody is on the way to him, the nearest leaves what he is at. */
   private tendFirst(): void {
-    const { entities } = this.host.game.world;
-    const open = this.host.people.find((p) => entities.has(p, C.Position) && this.bleeds(p) && !this.taken(p));
+    const open = this.bleeding();
     if (open === undefined) return;
     const medic = this.worker('medic');
     if (medic !== undefined && this.awake(medic)) {
@@ -729,12 +757,12 @@ export class PartyConduct {
     return fits > 0;
   }
 
-  /** Comrades first, their bleeding stopped and then out; then the hall's own things, its dead, the goods, and last what the beasts give. */
+  /** Comrades first, their bleeding stopped and then out; then our dead, the hall's own things, the goods, and last what the beasts give. */
   private nextErrand(id: EntityId): Errand | undefined {
     const { entities } = this.host.game.world;
     const items = this.items();
     const medic = this.worker('medic');
-    const open = this.host.people.find((p) => p !== id && entities.has(p, C.Position) && this.bleeds(p) && !this.taken(p));
+    const open = this.bleeding(id);
     if (open !== undefined && id === medic) return this.errand('bind', open, BIND_TICKS);
     const empty = this.held(id).length === 0;
     if (empty) {
@@ -743,34 +771,46 @@ export class PartyConduct {
     }
     const captive = this.freeing();
     if (captive !== undefined) return captive;
-    if (id === this.worker('handler')) {
-      const beast = [...this.herd.keys()].find((b) => !this.led.has(b) && !this.taken(b));
-      if (beast !== undefined) return this.errand('lead', beast, LEAD_TICKS);
-    }
-    const fall = this.nextFall(id);
+    const lying = (whose: readonly EntityId[]): EntityId | undefined =>
+      [...this.host.corpses].find(([who, corpse]) => whose.includes(who) && this.onGround(corpse) && !this.taken(corpse))?.[1];
+    const body = empty ? lying(this.host.people) : undefined;
+    if (body !== undefined) return this.errand('body', body, TAKE_TICKS);
+    const older = empty ? [...this.lots].find(([it, lot]) => this.oursOf(lot.good)?.what === 'body' && this.onGround(it) && !this.taken(it) && this.open(it))?.[0] : undefined;
+    if (older !== undefined) return this.errand('good', older, TAKE_TICKS);
+    const beast = this.halter(id);
+    if (beast !== undefined) return beast;
+    const fall = this.host.ticks >= TAKE_UNTIL ? undefined : this.nextFall(id);
     if (fall !== undefined && (this.host.input.ground.kind !== 'mounds' || this.nextGood(id, false) === undefined)) return fall;
     const room = this.arms(id) - this.load(id);
     const artifact = (it: EntityId): number => (entities.get(it, C.Item)?.art === undefined ? 1 : 0);
     const lost = [...this.halls].filter((it) => this.onGround(it) && items.tileOf(it) >= 0 && !this.taken(it) && ((empty && !this.hurt(id)) || this.weightOf(it) <= room))
       .sort((a, b) => artifact(a) - artifact(b) || a - b)[0];
     if (lost !== undefined) return this.errand('thing', lost, TAKE_TICKS);
-    const lying = (whose: readonly EntityId[]): EntityId | undefined =>
-      [...this.host.corpses].find(([who, corpse]) => whose.includes(who) && this.onGround(corpse) && !this.taken(corpse))?.[1];
-    const body = empty ? lying(this.host.people) : undefined;
-    if (body !== undefined) return this.errand('body', body, TAKE_TICKS);
     // What the fallen wore is laid out first, to be chosen from with the rest.
     const fallen = this.goods.some((g) => g.what === 'arms') ? lying(this.host.holders) : undefined;
     if (fallen !== undefined) return this.errand('strip', fallen, STRIP_TICKS);
     const good = this.nextGood(id, false);
     if (good !== undefined || room <= 0 || !this.goods.some((g) => g.what === 'products')) return good;
-    const beast = lying(this.host.holders);
-    return beast === undefined ? undefined : this.errand('butcher', beast, PRODUCT_TAKE_TICKS);
+    const dead = lying(this.host.holders);
+    return dead === undefined ? undefined : this.errand('butcher', dead, PRODUCT_TAKE_TICKS);
   }
 
-  /** The place of a good in the order's list; past its end for one it does not name. */
+  /** A beast to lead away: any, for a handler; one of the hall's own goes with whoever takes its rope. */
+  private halter(id: EntityId, any = id === this.worker('handler')): Errand | undefined {
+    const beast = [...this.herd].find(([b, k]) => !this.led.has(b) && !this.taken(b) && (any || this.goods[k]?.ours !== undefined))?.[0];
+    return beast === undefined ? undefined : this.errand('lead', beast, LEAD_TICKS);
+  }
+
+  /** What of the hall's a good is, if it was ours. */
+  private oursOf(k: number): PocketOurs | undefined {
+    return this.host.input.ours?.[this.goods[k]?.ours ?? -1];
+  }
+
+  /** The place of a good in the order's list; past its end for one it does not name, before all for the hall's own. */
   private rank(k: number): number {
     const first = this.host.input.first ?? [];
     const g = this.goods[k];
+    if (g?.ours !== undefined) return -1;
     const cls = this.host.game.registry.table<{ id: string; class?: string }>('materials').byId(g?.material ?? '')?.class;
     // A sort of good by its name: the wares that stolen goods are, and what the fallen had on them.
     const sort = g?.from === undefined ? g?.what : this.goods[g.from]?.what;
@@ -778,9 +818,11 @@ export class PartyConduct {
     return at < 0 ? first.length : at;
   }
 
-  /** Marks for a unit of weight. */
+  /** Marks for a unit of weight. Of the hall's own the bodies and the artifacts come first. */
   private worth(k: number): number {
     const g = this.goods[k];
+    const ours = this.oursOf(k)?.what;
+    if (ours === 'body' || ours === 'artifact') return Infinity;
     const { registry } = this.host.game;
     if (g?.what === 'animal') return (registry.table<{ id: string; value: number }>('creatures').byId(g.good ?? '')?.value ?? 0) / CAGED_WEIGHT;
     const row = registry.table<{ id: string; mult: number; weight: string; quality?: boolean }>('items').byId(g?.good ?? '');
@@ -833,6 +875,8 @@ export class PartyConduct {
       const captive = this.freeing();
       if (captive !== undefined) return captive;
     }
+    const beast = sneaking ? this.halter(id, false) : undefined;
+    if (beast !== undefined) return beast;
     const empty = this.held(id).length === 0;
     const from = this.at(id);
     const lies: { readonly kind: 'good' | 'beast'; readonly target: EntityId; readonly good: number; readonly far: number }[] = [];
@@ -1032,12 +1076,14 @@ export class PartyConduct {
     return any;
   }
 
-  /** What one has taken here: goods, the hall's things picked up again, bodies, caged beasts. What he came with is no load. */
+  /** What one has taken here: goods, the hall's things picked up again, bodies, caged beasts. What he came with is no load, nor what he has put on or taken in hand since (16 § Equipment: a squad shares out the kit of its dead). */
   private held(id: EntityId): EntityId[] {
     const own = this.kit.get(id);
+    const kit = this.host.game.world.entities.get(id, C.Equipment);
+    const worn = kit === undefined ? [] : [kit.weapon, kit.shield, kit.quiver, ...Object.values(kit.armor), ...Object.values(kit.clothing)];
     const bodies = new Set(this.host.corpses.values());
     return [
-      ...this.items().carriedItems(id).filter((it) => own?.has(it) !== true && (this.lots.has(it) || this.halls.has(it) || bodies.has(it))),
+      ...this.items().carriedItems(id).filter((it) => own?.has(it) !== true && !worn.includes(it) && (this.lots.has(it) || this.halls.has(it) || bodies.has(it))),
       ...[...this.caged].filter(([, c]) => c.holder === id).map(([newt]) => newt),
     ];
   }
@@ -1054,7 +1100,7 @@ export class PartyConduct {
     if (this.caged.has(it)) return CAGED_WEIGHT;
     if (world.entities.has(it, C.Corpse)) return BODY_WEIGHT;
     const item = world.entities.get(it, C.Item);
-    return item === undefined ? 0 : weightUnits(registry.table<{ id: string; weight: string }>('items').byIndex(item.type)?.weight ?? 'light') * item.count;
+    return item === undefined ? 0 : (this.lots.get(it)?.weight ?? weightUnits(registry.table<{ id: string; weight: string }>('items').byIndex(item.type)?.weight ?? 'light')) * item.count;
   }
 
   /** What one can carry: half as much when he is hurt. */
@@ -1177,6 +1223,10 @@ export class PartyConduct {
   // ---------- going home ----------
 
   private off(): void {
+    for (const [k, n] of this.counts()) {
+      const ours = this.goods[k]?.ours;
+      if (ours !== undefined) this.host.note('took', { ours, n });
+    }
     for (const t of this.takings().slice(0, 3)) this.host.note('took', { what: t.good, ...(t.material === undefined ? {} : { material: t.material }), n: t.count });
     this.go('off');
   }
@@ -1289,13 +1339,22 @@ export class PartyConduct {
   takings(who?: readonly EntityId[]): PocketTaking[] {
     const out: PocketTaking[] = [];
     for (const [k, count] of this.counts(who)) {
-      const { what, good = '', material, quality = 1, stone, art, grave } = this.goods[k] as Good;
+      const { what, good = '', material, quality = 1, stone, art, grave, ours } = this.goods[k] as Good;
+      if (ours !== undefined) continue;
       const at = out.findIndex((t) => t.what === what && t.good === good && t.material === material && (t.quality ?? 1) === quality && t.stone === stone && t.art === art && t.grave === grave);
       // The bones of the heap and of the beasts are one good.
       if (at >= 0) out[at] = { ...(out[at] as PocketTaking), count: (out[at] as PocketTaking).count + count };
       else out.push({ what, good, ...(material === undefined ? {} : { material }), count, ...(quality === 1 ? {} : { quality }), ...(stone === undefined ? {} : { stone }), ...(art === undefined ? {} : { art }), ...(grave === undefined ? {} : { grave }) });
     }
     return out;
+  }
+
+  /** What of the hall's own is with `who`, by its key. */
+  ours(who: readonly EntityId[]): { readonly key: string; readonly count: number }[] {
+    return this.counts(who).flatMap(([k, count]) => {
+      const row = this.oursOf(k);
+      return row === undefined ? [] : [{ key: row.key, count }];
+    });
   }
 
   /** Whether a thing is one of the place's goods, or of the beasts'. */

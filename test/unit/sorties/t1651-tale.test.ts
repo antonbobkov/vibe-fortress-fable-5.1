@@ -51,6 +51,13 @@ describe('T-1651: what a save keeps', () => {
     }
   });
 
+  it('packs the same record whatever order a load left the fields in', () => {
+    const { input } = fights.won;
+    const turned = (o: object) => Object.fromEntries(Object.entries(o).reverse());
+    const loaded = { ...input, party: { ...input.party, rows: input.party.rows.map((r) => ({ ...r, components: Object.fromEntries(Object.entries(r.components).reverse().map(([name, c]) => [name, turned(c as object)])) })) } };
+    expect(JSON.stringify(packed(loaded as typeof input).rows)).toBe(JSON.stringify(packed(input).rows));
+  });
+
   it('forgets the fight of the thirteenth tale back, never one that is kept, and no tale', () => {
     const { h, tell } = taleHall();
     const { input, result } = fights.won;

@@ -1,10 +1,12 @@
 # T-1687 — A quiet region where a goblin raid is owed
 
-**Source:** [play-test 46](../../reports/audits/2026-12-25-playtest-46.md), finding 10 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 46](../../../reports/audits/2026-12-25-playtest-46.md), finding 10 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
-Known from the builders, and confirmed in the code; not played. In a region of peril 0 the Threats panel begins "A quiet region: no armed party comes here, whatever the hall is worth." Some lines below it says that one goblin raid is owed for a camp we struck. The second is true: [18](../02-systems/18-threats-monsters-and-raids.md) § The answer sends it there too.
+Known from the builders, and confirmed in the code; not played. In a region of peril 0 the Threats panel begins "A quiet region: no armed party comes here, whatever the hall is worth." Some lines below it says that one goblin raid is owed for a camp we struck. The second is true: [18](../../02-systems/18-threats-monsters-and-raids.md) § The answer sends it there too.
 
 ## Why
 

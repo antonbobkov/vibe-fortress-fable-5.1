@@ -128,7 +128,7 @@ describe('T-1658: the fight for a hold', () => {
   it('has more in it than the send screen can name', () => {
     const goods = ['bar', 'rope', 'bag', 'cloth', 'log', 'mace', 'spear', 'pick', 'ring', 'amulet', 'figurine'];
     const takings = goods.map((good) => ({ what: 'item', good, material: 'iron', count: 2 }));
-    const said = (n: number): string => takingsText({ registry, strings: new Strings(registry) } as never, { takings: takings.slice(0, n), about: false } as never);
+    const said = (n: number): string => takingsText({ registry, strings: new Strings(registry) } as never, { takings: takings.slice(0, n), ours: [], about: false } as never, '');
     expect(said(10)).not.toContain('other things');
     expect(said(11)).toMatch(/ and other things$/);
     expect(said(11).split(', ')).toHaveLength(9);

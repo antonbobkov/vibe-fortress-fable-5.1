@@ -7,10 +7,11 @@
 
 import type { Rect } from '@render/cellbuffer';
 import { normalizeKey, type KeyPress } from '@platform/input';
-import type { ItemsReader } from '@systems/items/reader';
+import type { EntityId } from '@core/types';
 import { lostAt, RANSOM_PLACES, type HeldDwarf, type PlaceView, type SortiesReader, type SortieView } from '@systems/sorties';
 import { acceleratorOf } from '../keymap';
-import { placeGoods, placeGoodText, placeHeldBy, placeRoadShort, placeSprite, placeStanding, placeTooFar, takingsText, takingsWorth } from '../place-lines';
+import { placeEmpty, placeGoods, placeHeldBy, placeRoadShort, placeSprite, placeStanding, placeTooFar, takingsText, takingsWorth } from '../place-lines';
+import { priceOf, type Price } from '../sorties/price';
 import { drawGrudges, grudgeRows } from '../sorties/grudge-rows';
 import { thingsText } from '../sorties/grudge-words';
 import { placeMark, placeRow } from '../sorties/place-rows';
@@ -38,29 +39,45 @@ export class SortiesPanel {
   chosen = '';
   /** The number of the chosen line of the grudge book, whose place is then the one meant; 0: none. */
   grudge = 0;
+  /** The chosen one of the held, whose place is then the one meant; 0: none. */
+  captive: EntityId = 0;
   /** The grudge book is open at its own page. */
   book = false;
   /** Bring the chosen place or line into view at the next draw. */
   follow = false;
 
-  /** The place that is meant: the chosen line's, else the chosen one. */
+  /** The place that is meant: that of the chosen one of the held or the chosen line, else the chosen one. */
   place(ctx: Pick<PanelContext, 'readers'>): PlaceView | undefined {
     const places = reader(ctx)?.seen() ?? [];
     const line = this.grudge === 0 ? undefined : reader(ctx)?.grudges().find((l) => l.id === this.grudge);
-    return places.find((p) => p.key === (line?.place ?? this.chosen)) ?? places[0];
+    const cage = this.captive === 0 ? undefined : reader(ctx)?.held().find((h) => h.id === this.captive)?.place;
+    return places.find((p) => p.key === (cage ?? line?.place ?? this.chosen)) ?? places[0];
   }
 
-  /** Through the places, then the open lines of the grudge book under them; on the book's page through its lines. */
+  choose(to: { readonly place?: string; readonly grudge?: number; readonly captive?: EntityId }): void {
+    this.chosen = to.place ?? this.chosen;
+    this.grudge = to.grudge ?? 0;
+    this.captive = to.captive ?? 0;
+  }
+
+  /** Whose price `[p]` pays: the chosen one of the held; with none chosen the first asked for that the hall can pay, else the first asked for. */
+  meant(ctx: PanelContext): Price | undefined {
+    const prices = (reader(ctx)?.held() ?? []).flatMap((h) => priceOf(ctx, h) ?? []);
+    return this.captive !== 0 ? prices.find((p) => p.id === this.captive) : prices.find((p) => p.short === 0) ?? prices[0];
+  }
+
+  /** Through the held, the places, then the open lines of the grudge book under them; on the book's page through its lines. */
   private move(ctx: PanelContext, by: number): boolean {
-    const places = this.book ? [] : (reader(ctx)?.seen() ?? []).map((p) => ({ place: p.key, grudge: 0 }));
+    const places = this.book ? [] : (reader(ctx)?.seen() ?? []).map((p) => ({ place: p.key, grudge: 0, captive: 0 }));
+    const held = this.book ? [] : (reader(ctx)?.held() ?? []).map((h) => ({ place: this.chosen, grudge: 0, captive: h.id }));
+    const cage = held.some((h) => h.captive === this.captive) ? this.captive : 0;
     const lines = grudgeRows(reader(ctx)?.grudges() ?? [], this.book).lines.filter((l) => l.closed === undefined);
-    const stops = [...places, ...lines.map((l) => ({ place: this.chosen, grudge: l.id }))];
+    const stops = [...held, ...places, ...lines.map((l) => ({ place: this.chosen, grudge: l.id, captive: 0 }))];
     const now = this.place(ctx)?.key;
-    const at = stops.findIndex((stop) => stop.grudge === this.grudge && (stop.grudge !== 0 || stop.place === now));
+    const at = stops.findIndex((stop) => stop.captive === cage && stop.grudge === this.grudge && (stop.captive !== 0 || stop.grudge !== 0 || stop.place === now));
     const next = stops[Math.max(0, Math.min(stops.length - 1, at + by))];
     if (next === undefined) return false;
-    this.chosen = next.place;
-    this.grudge = next.grudge;
+    this.choose(next);
     this.follow = true;
     return true;
   }
@@ -69,7 +86,7 @@ export class SortiesPanel {
   private turn(ctx: PanelContext): boolean {
     if ((reader(ctx)?.grudges() ?? []).length === 0) return false;
     this.book = !this.book;
-    this.grudge = 0;
+    this.choose({});
     this.view.scroll = 0;
     return true;
   }
@@ -82,11 +99,20 @@ export class SortiesPanel {
     return true;
   }
 
-  /** Pay for the one whose price has stood longest; false when no price is asked. */
+  /** Pay for the one who is meant, or say what is short; false when no price is asked for him. */
   payFor(ctx: PanelContext): boolean {
-    const held = askedFor(ctx);
-    if (held === undefined) return false;
-    ctx.submit({ type: 'PayRansom', dwarfId: held.id });
+    const price = this.meant(ctx);
+    if (price === undefined) return false;
+    if (price.short === 0) ctx.submit({ type: 'PayRansom', dwarfId: price.id });
+    else ctx.notice?.(ctx.strings.get('ui.sorties.held_short_for', { goods: price.missing, name: nameOf(ctx, price.id) }), true);
+    return true;
+  }
+
+  /** Add order, for what the price of the one who is meant is short of. */
+  private orderRest(ctx: PanelContext): boolean {
+    const price = this.meant(ctx);
+    if (price?.order === undefined || ctx.orderMore === undefined) return false;
+    ctx.orderMore(price.order.recipeId, price.order.quantity, price.order.material);
     return true;
   }
 
@@ -106,6 +132,7 @@ export class SortiesPanel {
     if (letter === 'g' && this.turn(ctx)) return true;
     if (letter === 'c' && this.callOff(ctx)) return true;
     if (letter === 'p' && this.payFor(ctx)) return true;
+    if (letter === 'o' && this.orderRest(ctx)) return true;
     if (letter === 'a' && reader(ctx)?.current()?.muster?.asks !== undefined && ctx.openMuster !== undefined) {
       ctx.openMuster();
       return true;
@@ -119,9 +146,6 @@ export class SortiesPanel {
   }
 }
 
-/** The one of the held that a price is asked for, the first asked first. */
-const askedFor = (ctx: PanelContext): HeldDwarf | undefined => reader(ctx)?.held().find((h) => h.ransom !== undefined && h.due === undefined);
-
 const canCallOff = (sortie: SortieView): boolean => sortie.state === 'mustering' || sortie.state === 'leaving';
 
 export function drawSortiesPanel(s: Surface, rect: Rect, panel: SortiesPanel, ctx: PanelContext): void {
@@ -133,7 +157,7 @@ export function drawSortiesPanel(s: Surface, rect: Rect, panel: SortiesPanel, ct
     if (panel.book) return drawBook(on, col, row, cols, panel, ctx, rect.rows);
     if (away !== undefined) row = drawAway(on, col, row + 1, cols, away, ctx) + 1;
     const held = reader(ctx)?.held() ?? [];
-    if (held.length > 0) row = drawHeld(on, col, away === undefined ? row + 1 : row, cols, held, ctx) + 1;
+    if (held.length > 0) row = drawHeld(on, col, away === undefined ? row + 1 : row, cols, held, panel, ctx, rect.rows) + 1;
     // The panel's own title heads the places while nobody is out.
     if (away !== undefined || held.length > 0) {
       separator(on, col, row, cols, ctx.strings.get('ui.sorties.places'));
@@ -145,28 +169,37 @@ export function drawSortiesPanel(s: Surface, rect: Rect, panel: SortiesPanel, ct
 }
 
 /** Those whom a people holds: where, since when, and what can be done about it. */
-function drawHeld(s: Surface, col: number, row: number, cols: number, held: readonly HeldDwarf[], ctx: PanelContext): number {
+function drawHeld(s: Surface, col: number, row: number, cols: number, held: readonly HeldDwarf[], panel: SortiesPanel, ctx: PanelContext, rows: number): number {
   const t = s.theme;
-  const { strings, registry, readers } = ctx;
+  const { strings, readers } = ctx;
   const now = readers.calendar.tick;
   separator(s, col, row, cols, strings.get('ui.sorties.held'));
   row += 1;
-  const paysFor = askedFor(ctx)?.id;
+  const meant = panel.meant(ctx)?.id;
   for (const h of held) {
     const at = graphics(s) ? PORTRAIT_STEP : 0;
     const top = row;
     if (at > 0) markPortrait(s, ctx, { col, row, cols: PORTRAIT_CELLS, rows: PORTRAIT_CELLS }, h.id);
     const say = (text: string, fg: number): void => { row += wrapLabel(s, col + at, row, text, { fg, width: cols - at, keys: false }); };
-    say(strings.get('ui.sorties.held_row', { name: nameOf(ctx, h.id), place: placeWords(ctx, h.place), date: sortieDate(strings, h.since) }), t.text);
+    const on = h.id === panel.captive;
+    say(strings.get('ui.sorties.held_row', { name: nameOf(ctx, h.id), place: placeWords(ctx, h.place), date: sortieDate(strings, h.since) }), on ? t.key : t.text);
+    s.hit({ col: col - 1, row: top, cols: cols + 1, rows: row - top }, () => { panel.choose({ captive: h.id }); });
+    // The key stands with the one it acts for; every other line of its own is a click.
+    const act = (key: string, letter: string, params: Readonly<Record<string, string | number>>): void => {
+      const text = strings.get(h.id === meant ? `ui.sorties.key.${key}` : `ui.sorties.click.${key}`, params);
+      const width = label(s, col + at, row, text, { width: cols - at, keys: h.id === meant, ...(h.id === meant ? {} : { fg: t.key }) });
+      s.hit({ col: col + at, row, cols: width, rows: 1 }, () => { panel.choose({ captive: h.id }); ctx.ownKey?.(letter); });
+      row += 1;
+    };
     if (h.due !== undefined) say(strings.get(h.how === 'bought' ? 'ui.sorties.held_paid' : 'ui.sorties.held_coming', { date: sortieDate(strings, Math.max(now, h.due)) }), t.good);
     else {
-      if (h.ransom !== undefined) {
-        const { good, material, count } = h.ransom;
-        const has = readers.of<ItemsReader>('13').countAvailable({ type: registry.table('items').index(good), materialId: registry.table('materials').index(material) });
-        say(strings.get('ui.sorties.held_price', { goods: placeGoodText(strings, registry, { what: 'item', good, material, count }, true), has }), has >= count ? t.value : t.alert);
-        if (h.id === paysFor && has >= count) {
-          captionButtons(s, col + at, row, strings.get('ui.sorties.key.pay', { name: nameOf(ctx, h.id) }), [() => ctx.ownKey?.('p')], { width: cols - at });
-          row += 1;
+      const price = priceOf(ctx, h);
+      if (price !== undefined) {
+        say(strings.get('ui.sorties.held_price', { goods: price.goods, has: price.has }), price.short === 0 ? t.value : t.alert);
+        if (price.short === 0) act('pay', 'p', { name: nameOf(ctx, h.id) });
+        else {
+          say(strings.get('ui.sorties.held_short', { goods: price.missing }), t.alert);
+          if (price.order !== undefined && ctx.orderMore !== undefined) act('order', 'o', { goods: price.missing });
         }
       } else {
         const sells = RANSOM_PLACES.includes(placeOf(ctx, h.place)?.kind ?? '');
@@ -177,6 +210,7 @@ function drawHeld(s: Surface, col: number, row: number, cols: number, held: read
       say(strings.get('ui.sorties.held_until', { days: daysTo(now, lostAt(h)) }), t.dim);
     }
     if (at > 0) row = Math.max(row, top + PORTRAIT_CELLS);
+    if (on) bringIn(panel, top, row, rows);
   }
   return row;
 }
@@ -186,7 +220,7 @@ function drawBook(s: Surface, col: number, row: number, cols: number, panel: Sor
   return drawGrudges(s, col, row, cols, ctx, reader(ctx)?.grudges() ?? [], reader(ctx)?.smallLosses() ?? 0, {
     page: panel.book,
     chosen: panel.grudge,
-    choose: (id) => { panel.grudge = id; },
+    choose: (id) => { panel.choose({ grudge: id }); },
     at: (first, after) => { bringIn(panel, first, after, rows); },
   });
 }
@@ -256,12 +290,13 @@ function drawAway(s: Surface, col: number, row: number, cols: number, sortie: So
   }
   if (sortie.state === 'waiting' || sortie.state === 'returning') say(strings.get(`ui.sorties.state.${sortie.state}`), t.value);
   else if (sortie.overdue === true) say(strings.get('ui.sorties.overdue'), t.alert);
+  else if (due !== undefined && now > due) say(strings.get('ui.sorties.late', { date: sortieDate(strings, due), days: daysTo(due, now) }), t.alert);
   else if (due !== undefined) say(strings.get('ui.sorties.home_by', { date: sortieDate(strings, due), days: daysTo(now, due) }), t.value);
   if (sortie.runner !== undefined) {
     const { hurt, dead, taken } = sortie.runner;
-    say(strings.get('ui.sorties.runner', { hurt: hurt.length, dead: dead.length }), dead.length > 0 ? t.alert : t.good);
+    say(strings.get(`ui.sorties.runner.${sortie.runner.outcome ?? (sortie.order.way === 'sneak' ? 'slipped_out' : 'won')}`, { hurt: hurt.length, dead: dead.length }), dead.length > 0 ? t.alert : t.good);
     if (taken !== undefined) say(strings.get('ui.sorties.runner_taken', { names: namesOf(ctx, taken) }), t.bad);
-  } else if (sortie.state === 'away' && sortie.overdue !== true) say(strings.get(sortie.order.way === 'scout' ? 'ui.sorties.no_calling_scouts' : 'ui.sorties.no_calling'), t.dim);
+  } else if (sortie.state === 'away' && sortie.overdue !== true && (due === undefined || now <= due)) say(strings.get(sortie.order.way === 'scout' ? 'ui.sorties.no_calling_scouts' : 'ui.sorties.no_calling'), t.dim);
   return row;
 }
 
@@ -269,8 +304,8 @@ function drawPlaces(s: Surface, col: number, row: number, cols: number, panel: S
   const t = s.theme;
   const { strings, registry } = ctx;
   const places = reader(ctx)?.seen() ?? [];
-  // A chosen line of the grudge book opens there, not here.
-  const chosen = panel.grudge === 0 ? panel.place(ctx) : undefined;
+  // A chosen line of the grudge book, or one of the held, opens there, not here.
+  const chosen = panel.grudge === 0 && panel.captive === 0 ? panel.place(ctx) : undefined;
   const say = (text: string, fg: number, at = 0): void => {
     if (text !== '') row += wrapLabel(s, col + at, row, text, { fg, width: cols - at, keys: false });
   };
@@ -289,6 +324,7 @@ function drawPlaces(s: Surface, col: number, row: number, cols: number, panel: S
       const held = placeHeldBy(strings, registry, place);
       const what = placeStanding(strings, registry, place);
       say(held === '' ? what : strings.get('ui.sorties.what_and_who', { what, who: held }), t.dim, 2);
+      say(placeEmpty(strings, place), t.value, 2);
       if (place.known === 'rumoured') say(strings.get('ui.sorties.scouts_would_tell'), t.dim, 2);
       const goods = placeGoods(strings, registry, place);
       if (goods !== '') say(strings.get(place.known === 'scouted' ? 'ui.sorties.holds' : 'ui.sorties.said', { goods }), want === undefined ? t.text : t.good, 2);
@@ -301,7 +337,7 @@ function drawPlaces(s: Surface, col: number, row: number, cols: number, panel: S
         row += 1;
       }
     }
-    s.hit({ col: col - 1, row: first, cols: cols + 1, rows: 1 }, () => { panel.chosen = place.key; panel.grudge = 0; });
+    s.hit({ col: col - 1, row: first, cols: cols + 1, rows: 1 }, () => { panel.choose({ place: place.key }); });
     if (on) bringIn(panel, first, row, rows);
   }
   row += 1;

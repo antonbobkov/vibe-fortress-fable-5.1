@@ -124,7 +124,7 @@ export class MusterScreen implements Screen {
     }
     row += 1;
     row += wrapLabel(s, col, row, wait, { fg: t.value, width: inner, keys: false }) + 1;
-    if (r !== null) row = Math.max(row + trials, drawTrials(s, { col, row, cols: inner }, r, this.host) + 1);
+    if (r !== null) row = Math.max(row + trials, drawTrials(s, { col, row, cols: inner }, r, this.host, order) + 1);
     row = Math.max(row, box.row + box.rows - 4 - wrapHang(off, inner, 0).length);
     row += wrapLabel(s, col, row, off, { fg: t.dim, width: inner, keys: false }) + 1;
     let x = col;

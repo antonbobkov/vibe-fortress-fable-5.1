@@ -29,6 +29,8 @@ export interface TrialEnd {
   readonly taken: number;
   /** What came home that is new to the hall. */
   readonly takings: readonly PocketTaking[];
+  /** What of the hall's own came home, where some lay there. */
+  readonly ours?: PocketResult['ours'];
 }
 
 /** A count over the trials: the middle one (the higher of two), and the highest there was. */
@@ -75,6 +77,8 @@ export interface Reckoning {
   readonly taken?: Spread;
   /** What came home in at least half of the trials run, first taken first, with the usual count where it came home. */
   readonly takings: readonly PocketTaking[];
+  /** What of the hall's own came home in at least half of them, with the usual count. */
+  readonly ours: NonNullable<PocketResult['ours']>;
   /** The hall does not know the place well, and each trial guessed at who holds it: say "about". */
   readonly about: boolean;
   readonly worst: WorstCase;
@@ -109,6 +113,7 @@ export const trialEnd = (result: PocketResult): TrialEnd => ({
   gone: result.fates.filter((f) => f.end === 'dead' || f.end === 'left').length,
   taken: result.taken.length,
   takings: result.takings,
+  ...(result.ours === undefined ? {} : { ours: result.ours }),
 });
 
 function spread(counts: readonly number[]): Spread {
@@ -150,6 +155,8 @@ export function reckon(trials: readonly (TrialEnd | null)[], about: boolean, wor
       else at.n.push(of.count);
     }
   }
+  const back = new Map<string, number[]>();
+  for (const { key, count: n } of done.flatMap((t) => t.ours ?? [])) back.set(key, [...(back.get(key) ?? []), n]);
   const takings = [...counts.values()].filter(({ n }) => n.length * 2 >= done.length).map(({ of, n }) => ({ ...of, count: spread(n).usual }));
   return {
     run: done.length,
@@ -164,6 +171,7 @@ export function reckon(trials: readonly (TrialEnd | null)[], about: boolean, wor
     ...(done.length === 0 ? {} : { down: spread(done.map((t) => t.down)), gone: spread(done.map((t) => t.gone)) }),
     ...(done.some((t) => t.taken > 0) ? { taken: spread(done.map((t) => t.taken)) } : {}),
     takings,
+    ours: [...back].filter(([, n]) => n.length * 2 >= done.length).map(([key, n]) => ({ key, count: spread(n).usual })),
     about,
     worst,
   };

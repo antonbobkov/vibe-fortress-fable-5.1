@@ -24,7 +24,7 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `in.asleep.one` | the same, of one |
 | `in.awake.many` | They go in, and not all sleep. |
 | `in.awake.one` | the same, of one |
-| `in.steal.many` | A sneak goes in. |
+| `in.steal.many` | A sneak goes in to where they sleep. On those who are up at that hour (the restless dead) it is `in.awake`, and nothing is said of being found out. |
 | `in.steal.one` | the same, of one |
 | `in.wary.many` | A sneak goes into a camp that knows us, where nobody sleeps. |
 | `in.wary.one` | the same, of one |
@@ -83,7 +83,9 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `unburied` | The dead who did not. |
 | `unhurt` | Nobody of the party has a wound. |
 | `took.some` | What they took. |
+| `took.ours` | What they brought away of the hall's own things that lay there. |
 | `took.none` | They took nothing. |
+| `rest` | What a party that won had to leave, its arms full: the hall's own things, and goods worth 60 ☼ or more. |
 | `home.all` | Everybody came home. |
 | `home.some` | Some did. |
 | `home.one` | One did. |
@@ -208,7 +210,7 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `woke.near` | {A_foe} woke. {who} stood nearest. |
 | `woke.struck` | {who} struck {a_foe} before it was awake. |
 | `woke.struck` | {A_foe} woke to {who}'s first blow. |
-| `found.many` | It woke the others, and that was the end of the quiet. |
+| `found.many` | That woke the others, and there was an end of the quiet. |
 | `found.many` | Then they were all awake, and the quiet was over. |
 | `found.many` | It told the rest. Quiet was no use after that. |
 | `found.one` | That was the end of the quiet. |
@@ -333,9 +335,15 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `took.some` | They came away with {goods}. |
 | `took.some` | {Goods} came home with them. |
 | `took.some` | For their trouble they had {goods}. |
+| `took.ours` | They came away with {goods}. |
+| `took.ours` | {Goods} came home. |
+| `took.ours` | They have {goods} back. |
 | `took.none` | They brought nothing back. |
 | `took.none` | They came away with nothing. |
 | `took.none` | There was nothing to show for it. |
+| `rest` | Their arms were full. {Goods} stayed there. |
+| `rest` | They left {goods}: nobody had a hand free. |
+| `rest` | They could not carry all of it. {Goods} stayed behind. |
 | `home.all` | All {n} came home. |
 | `home.all` | {N} went, and {n} came home. |
 | `home.all` | Nobody was missing at the gate. |
@@ -504,6 +512,10 @@ What fills the braces.
 | `the` | the {noun} |
 | `numbers` | one, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen, seventeen, eighteen, nineteen, twenty |
 | `called` | {noun} called {name} |
+| `our` | our {noun} |
+| `stolen` | stolen goods |
+| `body_of` | the body of {whose} |
+| `more_ours` | more that is ours |
 | `foe.restless_dead` | dead one |
 | `foes.restless_dead` | dead |
 | `guard` | guard |
