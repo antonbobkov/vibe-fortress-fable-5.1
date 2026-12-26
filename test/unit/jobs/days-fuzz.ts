@@ -28,6 +28,7 @@ import { checkInvariants, continueInvariantObservations, watchInvariants } from 
 import { stateDiff } from '../../scenarios/save-shadow';
 import { dice, faultsOf } from '../sorties/raids-fuzz';
 import { goblinsAt, raidHall } from '../sorties/raid-hall';
+import type { TestWorld } from '../../scenarios/test-world';
 
 export interface DaysRun {
   readonly faults: string[];
@@ -46,10 +47,12 @@ export interface DaysOptions {
   readonly beside?: number;
   /** No deed at all: a hall left to itself. */
   readonly quiet?: boolean;
+  /** Called at the start of each day, for a look at the hall. */
+  readonly each?: (w: TestWorld, day: number) => void;
 }
 
 /** What the bug hunt's checker says of a hall made by hand, and not of these rules; a patient's bed taken apart is looked for anew on the next tick (17), and is seen between. */
-const NOT_OURS = /^(party\.active-over-10d|wealth\.|stock\.|holder\.patient-bed-gone|patient\.zone-missing)/;
+const NOT_OURS = /^(party\.active-over-10d|wealth\.|stock\.(?!available)|holder\.patient-bed-gone|patient\.zone-missing|tame\.assignee-dead)/;
 
 /** Where the saved state keeps a name of the past on purpose. */
 const HISTORY = /(^23\.|^24\.|kill|bearers?$|lastBearer|crafterId|makerId|\.dead\b|told|tale|chronicle|memor|grief|visits|thoughts|relations|parents|mother|father|child|spouse|friend|grudge|history|log\b|digest|struck|story|sent\.)/i;
@@ -427,6 +430,7 @@ export function playDays(options: DaysOptions): DaysRun {
   let seen = 0;
   for (let day = 0; day < days && faults.length < 40; day += 1) {
     keep();
+    options.each?.(w, day);
     if (options.quiet !== true) for (let k = 4 + roll(7); k > 0; k -= 1) deed();
     answer();
     w.step(1);

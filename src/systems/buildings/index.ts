@@ -494,6 +494,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       ...(this.burial.cuts.size > 0 ? { slabNames: Array.from(this.burial.cuts.entries()).sort((a, b) => a[0] - b[0]) } : {}),
       ...(this.racks.day === null ? {} : { rackDay: { ...this.racks.day } }),
       ...this.remembered.serialize(),
+      ...(this.buildings.alertUnheard() === null ? {} : { alertHandled: this.buildings.alertUnheard() as string }),
     };
   }
 
@@ -526,6 +527,6 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     }
     this.racks.day = state.rackDay === undefined ? null : { ...state.rackDay };
     this.rng?.setState(state.rng);
-    this.buildings.alertAsHandled();
+    this.buildings.alertAsHandled(state.alertHandled);
   }
 }

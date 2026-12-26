@@ -2199,14 +2199,20 @@ export class BuildingStore {
   }
 
   /**
-   * The alert level whose `AlertChanged` 14 has handled (`onAlertChanged`). Derived, never saved: a new or loaded
-   * store takes the alert as it stands (`alertAsHandled`), since a game is saved between ticks, after their events.
+   * The alert level whose `AlertChanged` 14 has handled (`onAlertChanged`). A new or loaded store takes the alert as it
+   * stands (`alertAsHandled`); saved only while an alert waits to be heard (`alertUnheard`), as one raised in a pause
+   * and saved there does: loaded, the doors once locked at once on every dwarf outside.
    */
   private alertHandled: string | null = null;
 
   /** A new or loaded store (the fortress's state is loaded before the systems'): the alert as it stands is handled. */
-  alertAsHandled(): void {
-    this.alertHandled = this.host.alert();
+  alertAsHandled(handled: string = this.host.alert()): void {
+    this.alertHandled = handled;
+  }
+
+  /** The level last handled, while an `AlertChanged` is still to come; or null. */
+  alertUnheard(): string | null {
+    return this.alertHandled === this.host.alert() ? null : this.alertHandled;
   }
 
   /**

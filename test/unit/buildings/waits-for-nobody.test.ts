@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { contentRegistry } from '@content/loader';
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { TickContext } from '@core/system';
@@ -47,6 +47,35 @@ describe('what is on its way and never comes', () => {
     wallIn(w, 40, 40);
     const near = w.spawnItem('pillow', 'flax_cloth', w.index(50, 30, Z));
     expect(awake(w, hauler, () => b14(w).held(bed).includes(near), 2)).toBe(true);
+  });
+
+  it('two pyres do not take one body from each other: it goes to one of them', () => {
+    const w = world('waits-two-pyres');
+    w.build('pyre', w.index(30, 30, Z), 'granite');
+    w.build('pyre', w.index(40, 30, Z), 'granite');
+    const id = w.game.world.services.spawn.item(registry.table('items').index('corpse'), registry.table('materials').index('skull_bone'), w.index(60, 30, Z), 1);
+    w.game.world.entities.add(id, C.Corpse, { species: registry.table('creatures').index('gloam_warrior'), diedTick: w.tick, wornItems: [], dwarfName: null });
+    // Nobody is there to take the haul up, as at night.
+    w.step(200);
+    expect(w.events('JobCancelled')).toEqual([]);
+  });
+
+  it('a stockpile that wants a barrel asks for one it can get, not for the nearest at the depot or behind a wall', () => {
+    const w = world('waits-barrel');
+    const depot = w.build('trade_depot', w.index(30, 30, Z), 'granite');
+    const hauler = w.spawnDwarf({ at: w.index(28, 26, Z) });
+    const atDepot = w.spawnItem('barrel', 'oak', w.index(30, 30, Z));
+    w.game.world.entities.add(depot, C.Container, { contents: [], capacity: Number.MAX_SAFE_INTEGER, classId: 'wagon' });
+    w.game.world.services.items!.putIn(atDepot, depot);
+    w.game.world.services.items!.setFlag(atDepot, ItemFlag.AtDepot, true);
+    w.spawnItem('barrel', 'oak', w.index(40, 40, Z));
+    wallIn(w, 40, 40);
+    const free = w.spawnItem('barrel', 'oak', w.index(60, 60, Z));
+    const tiles = [w.index(36, 30, Z), w.index(37, 30, Z)];
+    const zoneId = w.zone('stockpile', tiles);
+    w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId, filter: 'drink' });
+    w.game.world.applyCommand({ type: 'SetStockpileContainers', zoneId, wants: { barrel: 1 } });
+    expect(awake(w, hauler, () => tiles.includes(w.readers.of<ItemsReader>('13').tileOf(free)), 2)).toBe(true);
   });
 });
 
