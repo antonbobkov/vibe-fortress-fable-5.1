@@ -60,6 +60,8 @@ function creatureSpan(ctx: HostileContext, id: EntityId): Span[] {
 /** What one that is let be does to people: nothing, or it goes for whoever comes near, or for the one dwarf it wants. */
 function quietWords(ctx: HostileContext, party: Party | undefined): string {
   const { strings, readers } = ctx;
+  // 18 § Party AI, Shut in.
+  if (party?.shutIn?.truce !== undefined) return strings.get('ui.look.hostile.truce');
   const beast = party?.beast;
   if (beast?.marked !== undefined && readers.entities.alive(beast.marked)) return strings.get('ui.look.hostile.marked', { name: readers.entities.get(beast.marked, C.Creature)?.name ?? '' });
   return strings.get(beast !== undefined && beastMinds(ctx.registry, beast.species) ? 'ui.look.hostile.minds' : 'ui.look.hostile.quiet');

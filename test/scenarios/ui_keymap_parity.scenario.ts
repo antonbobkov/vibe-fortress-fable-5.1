@@ -77,6 +77,7 @@ const CONTEXT_OF: Readonly<Record<string, string>> = {
   Inspiration: 'inspiration',
   Midwinter: 'midwinter',
   Traveller: 'traveller',
+  'Raiders shut in': 'raiders_offer',
   'Main menu': 'main_menu',
   'World generation': 'world_gen',
   'World map': 'world_map',

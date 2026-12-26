@@ -159,7 +159,7 @@ Command ownership by system (the full list is `04-implementation/command-catalog
 | 15 morale | none |
 | 16 combat | `CreateSquad`, `DisbandSquad`, `RenameSquad`, `SetSquadMembers`, `SetSquadLeader`, `SetSquadMode`, `SetSquadEquipment`, `SetSquadStation`, `SetSquadPatrol`, `SquadOrder` (kill, station, patrol, follow, cancel), `SetSquadStance`, `SetAlert`, `SetBearer` |
 | 17 health | `SetHospitalSupplies` (stored as a zone setting) |
-| 18 threats | none |
+| 18 threats | `AnswerRaiders` |
 | 19 defense | `PullLever`, `SetTrapMode` |
 | 20 trade | `MoveToDepot`, `RemoveFromDepot`, `TradeOpen`, `TradeOffer`, `TradeCancel`, `SetRequests` |
 | 21 immigration | `SetPopulationCap`, `AnswerTraveller` |

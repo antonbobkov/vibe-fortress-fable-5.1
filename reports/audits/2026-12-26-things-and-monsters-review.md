@@ -76,8 +76,8 @@ The hall of the five years of raids where the siege stuck (`safe:p2-6@0`) was pl
 
 ## Filed, not mended
 
-- [Raiders who are locked in vanish with the loot](../../docs/work/T-1751-raiders-locked-in-vanish-with-the-loot.md): the general case of fault 2, with no ladder in it. It wants a rule.
-- [A beast warned of never comes](../../docs/work/T-1750-a-beast-warned-of-never-comes.md), when no edge of the map has a way in. Nobody is told.
+- [Raiders who are locked in vanish with the loot](../../docs/archive/tasks/T-1751-raiders-locked-in-vanish-with-the-loot.md): the general case of fault 2, with no ladder in it. It wants a rule.
+- [A beast warned of never comes](../../docs/archive/tasks/T-1750-a-beast-warned-of-never-comes.md), when no edge of the map has a way in. Nobody is told.
 - [A save goes on naming those who left](../../docs/work/T-1752-saves-name-those-who-left.md): some thousands of dead entries after years. No player meets it.
 
 ## What was not checked
