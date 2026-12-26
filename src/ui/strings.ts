@@ -2596,6 +2596,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.job_wait.hurt.many': 'Nobody takes it: {who} are hurt. It waits until one is well, or give {labor} to other dwarves [l].',
   'ui.job_wait.sheltering.one': 'Nobody takes it: {who} is in shelter under the Hearth alert. It waits until the alert is lowered [m].',
   'ui.job_wait.sheltering.many': 'Nobody takes it: {who} are in shelter under the Hearth alert. It waits until the alert is lowered [m].',
+  'ui.job_wait.lever.clear': 'The first in the shelter who is free goes out and pulls it.',
+  'ui.job_wait.lever.foe': 'Nobody goes out to it under the Hearth alert: every way there leads past a foe. It is pulled when the way is clear.',
   'ui.job_wait.away': 'Nobody takes it: {whom} are on duty, hurt or in shelter. Give {labor} to other dwarves [l].',
   'ui.job_wait.tool_held.one': 'Nobody takes it yet: the only {tool} is with {name}, {where}. Make another, or wait for it to come back.',
   'ui.job_wait.tool_held.many': 'Nobody takes it yet: all {n} {tools} are with dwarves who cannot use them now ({name}, {where}, and others). Make another, or wait for one to come back.',

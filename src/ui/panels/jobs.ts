@@ -97,11 +97,12 @@ export class JobsPanel {
   private memo: { readonly readers: PanelContext['readers']; readonly stamp: string; readonly view: JobsView } | null = null;
   /**
    * The line under the list for a job open more than a day: why nobody has taken it
-   * ({@link jobWait}); '' for any other job. Read each frame, so a labor turned on while paused
+   * ({@link jobWait}), and for a lever to be pulled under the Hearth alert at once; '' for any other job. Read each frame, so a labor turned on while paused
    * shows at once.
    */
   waitLine(ctx: PanelContext, j: JobLike): string {
-    if (j.state !== 'open' || ctx.readers.calendar.tick - j.createdTick <= TICKS_PER_DAY) return '';
+    if (j.state !== 'open') return '';
+    if (ctx.readers.calendar.tick - j.createdTick <= TICKS_PER_DAY && ctx.readers.of<JobsReader>('11').leverWay(j.id) === null) return '';
     return jobWait(ctx, j)?.text ?? '';
   }
 

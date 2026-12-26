@@ -16,7 +16,7 @@ import type { EntityId, Priority, TileIndex } from '@core/types';
 import { hostileReaches, walksTo } from '@systems/combat/threats';
 import { ADULT_AGE_YEARS, THREAT_RADIUS } from '@systems/dwarves/constants';
 import { burnsNear } from '@systems/dwarves/fire';
-import { placesNotPast, supplyPlaces } from '@systems/dwarves/foe-ground';
+import { keptGround, placesNotPast, supplyPlaces } from '@systems/dwarves/foe-ground';
 import { shelterArea, type ShelterArea } from '@systems/dwarves/shelter';
 import { AMMO_FETCH } from '@systems/foraging/constants';
 import { CARE_PARTY_MIN } from '@systems/health/constants';
@@ -29,11 +29,13 @@ import {
   FAILED_WALK_RETRY_TICKS,
   JOB_HOLD_BACK_TICKS,
   JOB_HOLD_TICKS,
+  LEVER_LOOK_TICKS,
   PATIENT_SUMMON_PRIORITY,
   RESERVE_KEEP_TICKS,
   STANDING_ORDERS,
   STAND_POCKET_TILES,
 } from './constants';
+import { nearestTo } from './lever-way';
 import { NO_ITEMS, type ItemSource, type JobSink, type JobSpec } from './producers';
 import type { ItemFilter, Job, JobInput, JobsStateV1, Tool } from './state';
 import { stepWorker } from './steps';
@@ -1412,23 +1414,23 @@ export class JobBoard implements JobsApi, JobSink {
   }
 
   /**
-   * False only when `isShelterWork` is false for a job that is not patient care, by its anchor alone: the
-   * lever of a `pull_lever` job, or the anchor of other work, is neither inside the shelter nor beside it.
+   * False only when `isShelterWork` is false for a job that is not patient care, by its anchor alone: it is neither
+   * inside the shelter nor beside it. A lever may be anywhere.
    */
   private mayBeWorkedInside(job: Job, inside: (tile: TileIndex) => boolean): boolean {
     const map = this.world.map;
     const anchor = this.anchorTile(job);
     if (!map.validIndex(anchor)) return false;
     if (inside(anchor)) return true;
-    // The neighbours on the anchor's level: the four face ones for a lever, all eight for adjacent work.
-    const lever = this.typeId(job) === 'pull_lever';
-    if (!lever && job.workTile !== 'adjacent') return false;
+    if (this.typeId(job) === 'pull_lever') return true;
+    // The eight neighbours on the anchor's level, for adjacent work.
+    if (job.workTile !== 'adjacent') return false;
     const x = map.xOf(anchor);
     const y = map.yOf(anchor);
     const z = map.zOf(anchor);
     for (let dy = -1; dy <= 1; dy += 1) {
       for (let dx = -1; dx <= 1; dx += 1) {
-        if ((dx === 0 && dy === 0) || (lever && dx !== 0 && dy !== 0)) continue;
+        if (dx === 0 && dy === 0) continue;
         if (map.inBounds(x + dx, y + dy, z) && inside(map.index(x + dx, y + dy, z))) return true;
       }
     }
@@ -1630,8 +1632,8 @@ export class JobBoard implements JobsApi, JobSink {
   /**
    * The jobs a sheltering civilian works under a `hearth` alert (10 § Behavior selection, 11 § The
    * alert): patient care; the `pull_lever` job of a lever inside the civilian's shelter (the area 10
-   * shelters it in around its retreat tile, 19 `retreatTile`, read by the same helper); and a job
-   * done wholly inside that shelter: every tile it can be worked from, every input it still needs
+   * shelters it in around its retreat tile, 19 `retreatTile`, read by the same helper), or of one outside
+   * it to which this one goes ({@link leverGoer}); and a job done wholly inside that shelter: every tile it can be worked from, every input it still needs
    * and every item it holds, and the tool it works with, inside it or in the worker's hands.
    */
   isShelterWork(job: Job, workerId: EntityId): boolean {
@@ -1642,9 +1644,52 @@ export class JobBoard implements JobsApi, JobSink {
     if (this.typeId(job) === 'pull_lever') {
       const lever = this.anchorTile(job);
       if (!map.validIndex(lever)) return false;
-      return inside(lever) || map.neighbors(lever).some((t) => map.zOf(t) === map.zOf(lever) && inside(t));
+      return inside(lever) || map.neighbors(lever).some((t) => map.zOf(t) === map.zOf(lever) && inside(t)) ||
+        (job.workerId === workerId && this.nearestToLever(job, [workerId], true) !== 0) || (job.state === 'open' && this.leverGoer(job) === workerId);
     }
     return this.workedInside(job, workerId, inside);
+  }
+
+  private leverMemo = { tick: -1, byJob: new Map<number, EntityId>() };
+
+  /**
+   * § Assignment, a lever under the Hearth alert: the free one of the sheltering the fewest steps from the lever by a way that
+   * leads over no foe's ground, looked for every `LEVER_LOOK_TICKS`; 0 between, and when there is none.
+   */
+  private leverGoer(job: Job): EntityId {
+    if (this.now % LEVER_LOOK_TICKS !== 0) return 0;
+    if (this.leverMemo.tick !== this.now) this.leverMemo = { tick: this.now, byJob: new Map() };
+    const known = this.leverMemo.byJob.get(job.id);
+    if (known !== undefined) return known;
+    const labor = this.jobLabor(job);
+    const free = this.workers().filter((id) => {
+      if (this.workerOf(id).jobId !== 0 || this.isDown(id) || !this.sheltersWorker(id) || !this.laborEnabled(id, labor) || this.world.entities.has(id, C.Patient)) return false;
+      const behavior = this.world.entities.get(id, C.Brain)?.behavior;
+      if (behavior === 'need' || behavior === 'social' || behavior === 'flee' || behavior === 'march') return false;
+      const threat = this.avoidedThreatTile(id);
+      return !(threat >= 0 && this.avoidsThreat(job, threat, this.avoidedThreat(id))) && !this.beginsByFoe(job, id);
+    });
+    const goer = this.nearestToLever(job, free, true);
+    this.leverMemo.byJob.set(job.id, goer);
+    return goer;
+  }
+
+  private nearestToLever(job: Job, from: readonly EntityId[], round: boolean): EntityId {
+    const view = { world: this.world, readers: this.readers };
+    return nearestTo(view, this.standTiles(job), new Map(from.map((id) => [id, this.workerTile(id)])), (round ? keptGround(view) : null) ?? new Set());
+  }
+
+  /**
+   * `jobs.leverWay(jobId)`: how the sheltering stand to a lever that is to be pulled: a way round every foe (`clear`), none but
+   * over a foe's ground (`foe`), or none at all (`shut`); null for any other job, and when nobody shelters.
+   */
+  leverWay(jobId: number): 'clear' | 'foe' | 'shut' | null {
+    const job = this.jobs.get(jobId);
+    if (job === undefined || this.typeId(job) !== 'pull_lever') return null;
+    const labor = this.jobLabor(job);
+    const inside = this.workers().filter((id) => !this.isDown(id) && this.sheltersWorker(id) && this.laborEnabled(id, labor));
+    if (inside.length === 0) return null;
+    return this.nearestToLever(job, inside, true) !== 0 ? 'clear' : this.nearestToLever(job, inside, false) !== 0 ? 'foe' : 'shut';
   }
 
   private workedInside(job: Job, workerId: EntityId, inside: (tile: TileIndex) => boolean): boolean {

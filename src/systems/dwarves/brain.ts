@@ -375,7 +375,11 @@ function patientCareUnderAlert(host: BrainHost, ctx: TickContext, id: EntityId, 
   if (!host.hasJobs) return false;
   const jobs = ctx.readers.of<JobsReader>('11');
   if (jobIdOf(ctx, id) !== 0) {
-    if (!jobs.holdsShelterWork(id)) return false;
+    if (!jobs.holdsShelterWork(id)) {
+      // A lever it cannot go to is let go at once: another may have a way to it (11 § Assignment, a lever under the Hearth alert).
+      if (jobs.typeOf(jobIdOf(ctx, id)) === 'pull_lever') ctx.jobs.interrupt(id, true);
+      return false;
+    }
     host.clearIdle(id);
     b.behavior = 'work';
     b.activity = host.jobName(id);

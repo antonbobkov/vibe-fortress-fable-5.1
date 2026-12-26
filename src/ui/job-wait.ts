@@ -33,7 +33,7 @@ import { capitalize, freesSoldier, jobBlockText, jobThreatText, nothingToStandOn
 import { activityLabel } from './panels/units';
 
 /** Why an open job waits, most decisive first. */
-export type JobWaitReason = 'no_labor' | 'party' | 'on_duty' | 'hurt' | 'sheltering' | 'away' | 'fled' | 'tool_held' | 'tool_short' | 'ahead' | 'nearer' | 'busy' | 'unreachable' | 'needs' | 'kept_by_threat' | 'not_taken';
+export type JobWaitReason = 'no_labor' | 'party' | 'on_duty' | 'hurt' | 'sheltering' | 'lever' | 'away' | 'fled' | 'tool_held' | 'tool_short' | 'ahead' | 'nearer' | 'busy' | 'unreachable' | 'needs' | 'kept_by_threat' | 'not_taken';
 
 export interface JobWait {
   readonly reason: JobWaitReason;
@@ -155,6 +155,13 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
   // 17 § Patients and hospitals, *A party by the patient*: nobody sets out for it, sheltering or not.
   const foes = job.producer === 'health' && job.target.kind === 'entity' ? jobs.partyByPatient(job.target.ref) : 0;
   if (foes > 0) return { reason: 'party', text: s.get('ui.job_wait.party', { n: foes }) };
+  // 11 § Assignment, a lever under the Hearth alert: somebody of the shelter goes out to it, or it says why nobody does.
+  const lever = jobs.leverWay(job.id);
+  if (lever === 'shut') {
+    const why = noWayText(env, job, workers);
+    return { reason: 'unreachable', text: why === null ? s.get('ui.job_wait.unreachable', { labor }) : s.get('ui.job_wait.unreachable_why', { labor, why }) };
+  }
+  if (lever !== null) return { reason: 'lever', text: s.get(`ui.job_wait.lever.${lever}`) };
   let duty = 0; let hurt = 0; let sheltering = 0;
   const available: EntityId[] = [];
   for (const id of workers) {

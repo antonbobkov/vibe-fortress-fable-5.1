@@ -23,3 +23,7 @@ A lever that the player has ordered pulled is always done, by the nearest who ca
 ## Done when
 
 In that save the bridge goes up under the Hearth alert, or the panel tells why not.
+
+## Built
+
+11 § Assignment, *A lever under the alert*. Of those in shelter the free one nearest to the lever goes, by a way that crosses no foe's ground, and is back when it is pulled. It turns back when a foe comes to stand on every way. When no way is clear, the Jobs panel says why at once: "Nobody goes out to it under the Hearth alert: every way there leads past a foe. It is pulled when the way is clear." The line does not name a soldier, as a soldier on duty takes no job.
