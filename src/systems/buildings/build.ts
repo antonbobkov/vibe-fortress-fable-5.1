@@ -392,9 +392,9 @@ export class BuildingStore {
 
   // ---------- building wants and beds (14 § Building wants, § Beds) ----------
 
-  /** The living items a building holds, in its order. */
+  /** The living items a building holds, in its order. One that was taken off it, in a save from before the list was kept (`moves_a_mug`), is not `installed`. */
   heldOf(b: Building): EntityId[] {
-    return (b.held ?? []).filter((it) => this.host.entities.has(it, C.Item));
+    return (b.held ?? []).filter((it) => ((this.host.entities.get(it, C.Item)?.flags ?? 0) & ItemFlag.Installed) !== 0);
   }
 
   /** Whether an item answers a want's match. */

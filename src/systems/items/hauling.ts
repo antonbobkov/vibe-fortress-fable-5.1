@@ -1088,7 +1088,7 @@ export class Hauling {
       if (made >= budget) break;
       const spec = this.wantsOf(id, wished);
       if (spec === null) continue;
-      const held = (entities.get(id, C.Building)?.held ?? []).filter((it) => core.isItem(it));
+      const held = (entities.get(id, C.Building)?.held ?? []).filter((it) => ((core.get(it)?.flags ?? 0) & ItemFlag.Installed) !== 0);
       for (const want of spec.wants) {
         if (made >= budget) break;
         const group = want.pool === undefined ? [want] : spec.wants.filter((w) => w.pool === want.pool);
@@ -1607,7 +1607,7 @@ export class Hauling {
     const entities = core.host.entities;
     const b = entities.get(holder, C.Building);
     const spec = this.wantsOf(holder, this.host.wishedHolder?.() ?? null);
-    const held = (b?.held ?? []).filter((it) => core.isItem(it));
+    const held = (b?.held ?? []).filter((it) => ((core.get(it)?.flags ?? 0) & ItemFlag.Installed) !== 0);
     const want = spec?.wants.find((w) => this.answersWant(w, id));
     const group = want === undefined ? [] : want.pool === undefined ? [want] : (spec?.wants ?? []).filter((w) => w.pool === want.pool);
     const have = held.filter((it) => group.some((w) => this.answersWant(w, it)))
