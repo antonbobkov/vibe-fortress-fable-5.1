@@ -1,7 +1,7 @@
 /** `02-systems/27-sorties.md` § Tuning constants. */
 
 /** The kinds of place of this wave and the waves before it are built; the others are drawn and not shown. */
-export const PLACE_WAVE_BUILT = 3;
+export const PLACE_WAVE_BUILT = 5;
 /** How far, in land travel cost, a hall hears of places and may send a party. */
 export const SORTIE_REACH = 12;
 /** Days on the road for each point of travel cost, one way. */
