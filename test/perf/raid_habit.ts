@@ -45,6 +45,8 @@ export interface RaidFigures {
   raider: Raider; years: RaidYear[]; rows: RaidRow[]; looks: { day: number; places: number; tried: number; safe: number; six: number; best: string }[]; ms: number; held: number;
   left: { heard: Record<string, number>; empty: Record<string, number>; reach: Record<string, number> };
   refused: Record<string, number>;
+  /** Days on which nobody could be sent, by the first reason, from the second year. */
+  why: Record<string, number>;
 }
 
 export class RaidHabit {
@@ -63,7 +65,7 @@ export class RaidHabit {
   private readonly home = new Map<EntityId, number>();
 
   constructor(private readonly w: TestWorld, private readonly state: FortressState, raider: Raider) {
-    this.figures = { raider, years: [], rows: [], looks: [], ms: 0, held: 0, left: { heard: {}, empty: {}, reach: {} }, refused: {} };
+    this.figures = { raider, years: [], rows: [], looks: [], ms: 0, held: 0, left: { heard: {}, empty: {}, reach: {} }, refused: {}, why: {} };
     this.y = this.fresh(1);
     this.unsub = w.game.world.onEvents((batch) => { for (const e of batch) this.see(e); });
   }
@@ -106,10 +108,13 @@ export class RaidHabit {
     const choices = this.reader.choices();
     const whole = (id: EntityId): boolean => { const b = entities.get(id, C.Body); return b !== undefined && b.blood >= b.maxBlood * 0.9 && b.parts.every((p) => p.destroyed || p.hp >= p.maxHp * 0.9); };
     const at = choices.squads.find((s) => s.id === this.state.squadId);
-    if (at === undefined || at.stays.length > 0 || at.goes.length < 4 || !at.goes.every(whole)) return 0;
+    const no = (why: string): EntityId => { this.figures.why[why] = (this.figures.why[why] ?? 0) + 1; return 0; };
+    if (at === undefined || at.goes.length + at.stays.length < 4) return no('no squad of four');
+    if (at.stays.length > 0) return no(`one stays: ${at.stays[0]?.why ?? ''}`);
+    if (!at.goes.every(whole)) return no('one is hurt');
     const watch = new Set((this.state.watch ?? []).map((x) => x.squadId));
     const others = choices.squads.filter((s) => s.id !== at.id && !watch.has(s.id)).reduce((n, s) => n + s.goes.length, 0);
-    return others >= 2 && choices.adults >= 3 * at.goes.length ? at.id : 0;
+    return others < 2 ? no('no other squad stays') : choices.adults < 3 * at.goes.length ? no('too few at home') : at.id;
   }
 
   private look(squad: EntityId): Tried | undefined {
@@ -303,7 +308,7 @@ export class RaidHabit {
 
   stop(): void {
     this.unsub();
-    if (this.y.year > this.figures.years.length && this.day % DAYS_PER_YEAR === 0) this.close();
+    if (this.day % DAYS_PER_YEAR === 0 && this.figures.years.length < this.day / DAYS_PER_YEAR) this.close();
     const add = (r: Record<string, number>, k: string): void => { r[k] = (r[k] ?? 0) + 1; };
     const { heard, empty, reach } = this.figures.left;
     for (const p of this.reader.seen()) { add(heard, p.known === 'rumoured' ? 'rumour' : p.kind); if (p.empty !== undefined) add(empty, p.kind); }
