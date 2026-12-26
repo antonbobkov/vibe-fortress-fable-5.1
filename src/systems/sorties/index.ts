@@ -23,7 +23,7 @@ import type { LocalMapSpec } from '@systems/embark/spec';
 import type { ItemsReader } from '@systems/items/reader';
 import { sizeBandOf } from '@systems/threats/reader';
 import { wayTo, type WorldMap } from '@systems/worldgen';
-import { EMPTY_FOR_GOOD, PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, PLACE_WAVE_BUILT, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, TALES_KEPT, TALES_PINNED_MOST } from './constants';
+import { EMPTY_FOR_GOOD, NEAR_TRAVEL, PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, PLACE_WAVE_BUILT, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, TALES_KEPT, TALES_PINNED_MOST } from './constants';
 import { GrudgeBook, type GrudgeNews } from './grudge';
 import { caveBeast, placeHolders, placeStrength, withoutFallen, type Holders } from './holders';
 import { Captivity, lostAt } from './held';
@@ -449,7 +449,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
 
   /** § Strength: it grows by the calendar's years. */
   private strengthOf(place: HeardPlace, tick: Tick): number {
-    return placeStrength(placeKind(this.registry, place.kind).strength, place.grain, yearOf(tick));
+    const { strength } = placeKind(this.registry, place.kind);
+    return placeStrength(strength, place.grain, yearOf(tick)) - (place.travel <= NEAR_TRAVEL ? (strength.near ?? 0) : 0);
   }
 
   /** § The lair: the beast of it is at the hall, and so nobody is at home. */
@@ -463,7 +464,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
 
   private holdersOf(place: HeardPlace, tick: Tick): readonly Holders[] {
     if ((place.emptyUntil ?? 0) > tick || this.isHere(place)) return [];
-    return withoutFallen(placeHolders(place, this.strengthOf(place, tick), this.map?.regions[place.region], this.registry), place.fallen, tick);
+    return withoutFallen(placeHolders(place, this.strengthOf(place, tick), this.map?.regions[place.region], this.registry, yearOf(tick)), place.fallen, tick);
   }
 
   /** How many fewer hold a place now than when our last raid came there, as far as the hall knows. */

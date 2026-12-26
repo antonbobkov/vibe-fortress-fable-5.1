@@ -72,6 +72,7 @@ export function exportPlaceKinds() {
         spread: int(s[0].spread),
         perYear: fixed(s[0]['a year']),
         max: int(s[0].max),
+        near: optional(s[0].near, int),
         morale: optional(s[0].morale, int),
         emptyYears: optional(s[0].empty, int),
         backPercent: optional(s[0].back, int),
@@ -86,6 +87,9 @@ export function exportPlaceKinds() {
         tier: optional(h.tier, int),
         grain: optional(h.grain, range),
         people: optional(h.people, id),
+        role: optional(h.role, (cell) => plain(cell).split(' ')[0]),
+        gear: optional(h.role, (cell) => int(plain(cell).split(' ')[1])),
+        year: optional(h.year, int),
       })),
     };
   });

@@ -23,6 +23,8 @@ export interface StrengthRow {
   /** Fixed: thousandths a year. */
   readonly perYear: number;
   readonly max: number;
+  /** So many fewer where it lies within `NEAR_TRAVEL`. */
+  readonly near?: number;
   readonly morale?: number;
   readonly emptyYears?: number;
   readonly backPercent?: number;
@@ -38,6 +40,11 @@ export interface HolderRow {
   readonly tier?: number;
   readonly grain?: readonly [number, number];
   readonly people?: Civ;
+  /** One of 18's roles, and the gear tier it is armed by; absent: a hand-to-hand fighter, or what its species says. */
+  readonly role?: string;
+  readonly gear?: number;
+  /** From this year on. */
+  readonly year?: number;
 }
 
 export interface PlaceKindRow {

@@ -55,9 +55,9 @@ Measured over 24 worlds and 6,268 halls (every fifth region of ten small, ten st
 
 ### Strength
 
-`strength = min(max, base + ⌊grain × spread / 1000⌋ + ⌊years × a year⌋)`, by the kind's row ([places.md](../03-content/places.md) § How strong). `years` is the calendar's year, 1 in Year 1. The strength without the years is what the place was *found* with, and its goods go by that.
+`strength = min(max, base + ⌊grain × spread / 1000⌋ + ⌊years × a year⌋)`, by the kind's row ([places.md](../03-content/places.md) § How strong), less the kind's `near` where the place lies no more than `NEAR_TRAVEL` off, for whoever lives so near a hall does not sit there in strength. `years` is the calendar's year, 1 in Year 1. The strength without the years is what the place was *found* with, and its goods go by that.
 
-Who the points are is § Who holds them of the content. The plain numbers come first, then the shares of what they left, then the rest; an `on top` row is besides. Gear is of the tier of the place's region, its peril up to 3 ([18](18-threats-monsters-and-raids.md) § Hostile gear).
+Who the points are is § Who holds them of the content. The plain numbers come first, then the shares of what they left, then the rest; an `on top` row is besides. A row with a `year` holds from that year on. One with a `role` leads or shoots, as 18's captains and archers do; the panel says so ("6 hillfolk bandits, 2 with bows and a leader in iron"). Gear is of the tier of the place's region, its peril up to 3 ([18](18-threats-monsters-and-raids.md) § Hostile gear).
 
 ### Beasts of a cave
 
@@ -90,7 +90,7 @@ What a raid brings away is gone from the place, and what it leaves is what the n
 | the best of the nearest three, brought | 246 | 441 | 630 | 924 | 1,248 |
 | a dwarf-day, there and back | 1.8 | 3.5 | 6.8 | 12 | 18 |
 
-A dwarf at home makes some `HOME_DAY_WORTH` ☼ a day, and a caravan brings about 2,500 ☼ of goods that must all be paid for. So the middle cave does not pay by its marks alone, a good one does well, and the reason to go is what the hall cannot dig at home. Of the halls whose own rock lacks it, a cave in reach has flux for 77 in 100, salt for 61, brimstone for 51, diamonds for 33, zinc for 29, sapphires for 28, rubies for 19 and platinum for 12.
+A dwarf at home makes some `HOME_DAY_WORTH` ☼ a day, and a caravan brings about 2,500 ☼ of goods that must all be paid for. So the middle first cave pays for its days and little more, a good one does well, and the reason to go farther is what the hall cannot dig at home. Of the halls whose own rock lacks it, a cave in reach has flux for 77 in 100, salt for 61, brimstone for 51, diamonds for 33, zinc for 29, sapphires for 28, rubies for 19 and platinum for 12.
 
 ### What the hall lacks
 
@@ -723,6 +723,7 @@ They are in `src/systems/sorties/constants.ts`.
 | `SORTIE_DAYS_PER_COST` | 1 | days | one way |
 | `FIRST_CAVE_TRAVEL` | 3–5 | travel cost | |
 | `FIRST_CAVE_GRAINS` | 500 | grains | three or four hold it in the first years, where another cave has three to six |
+| `NEAR_TRAVEL` | 3 | travel cost | |
 | `SCOUT_FRESH_DAYS` | 28 | days | a season |
 | `PLACE_TALK_MIN_STANDING` | 0 | standing | |
 | `PLACE_KNOWN_GOODS` | 3 | goods | |

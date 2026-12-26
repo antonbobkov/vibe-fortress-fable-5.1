@@ -64,15 +64,34 @@
       }
     ],
     "strength": {
-      "base": 4,
+      "base": 6,
       "spread": 4,
       "perYear": 500,
-      "max": 10,
+      "max": 12,
+      "near": 2,
       "morale": 80,
       "emptyYears": 2,
       "wary": true
     },
     "holders": [
+      {
+        "species": "hillfolk_bandit",
+        "number": {
+          "n": 1
+        },
+        "role": "captain",
+        "gear": 3,
+        "year": 3
+      },
+      {
+        "species": "hillfolk_bandit",
+        "number": {
+          "oneIn": 3
+        },
+        "role": "archers",
+        "gear": 1,
+        "year": 3
+      },
       {
         "species": "hillfolk_bandit",
         "number": {

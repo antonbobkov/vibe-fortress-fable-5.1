@@ -17,6 +17,9 @@ export interface Holders {
   /** A creature id. */
   readonly species: string;
   readonly n: number;
+  /** One of 18's roles, with the gear tier it is armed by; absent: what the species says, by the region's peril. */
+  readonly role?: string;
+  readonly gear?: number;
 }
 
 const CRAWLER = 'cave_crawler';
@@ -82,21 +85,21 @@ export interface HeldPlace {
 /** The gear tier at a place: its region's peril, up to 3 (18 § Hostile gear). */
 export const placeTier = (region: Pick<RegionRecord, 'peril'> | undefined): number => Math.min(3, region?.peril ?? 0);
 
-/** The holders of a place at a strength, in the order of `places.md` § Who holds them. */
-export function placeHolders(place: HeldPlace, strength: number, region: Pick<RegionRecord, 'peril' | 'civDistance'> | undefined, registry: Registry): readonly Holders[] {
+/** The holders of a place at a strength and in a year, in the order of `places.md` § Who holds them. */
+export function placeHolders(place: HeldPlace, strength: number, region: Pick<RegionRecord, 'peril' | 'civDistance'> | undefined, registry: Registry, year = 1): readonly Holders[] {
   if (place.kind === HOME_CAVE) return caveHolders(place, strength, registry);
   if (place.kind === LAIR) return place.beast === undefined ? [] : [{ species: place.beast, n: 1 }];
   // One of the dead for each mound but those whose own lies slain.
   if (place.kind === BARROWS) strength -= place.marks?.quiet?.length ?? 0;
-  const rows = placeKind(registry, place.kind).holders.filter((h) => holds(h, place, strength, region));
+  const rows = placeKind(registry, place.kind).holders.filter((h) => year >= (h.year ?? 1) && holds(h, place, strength, region));
   const leaders = rows.reduce((sum, h) => sum + (h.onTop === true ? 0 : (h.number.n ?? 0)), 0);
   const some = Math.max(0, strength - leaders);
   let left = some;
   const out: Holders[] = [];
-  for (const { species, number, onTop } of rows) {
+  for (const { species, number, onTop, role, gear } of rows) {
     const n = number.n ?? (number.each !== undefined ? Math.floor(strength / number.each) : number.perPoint !== undefined ? strength * number.perPoint : number.oneIn !== undefined ? Math.floor(some / number.oneIn) : left);
     if (onTop !== true && number.n === undefined) left = Math.max(0, left - n);
-    if (n > 0) out.push({ species, n });
+    if (n > 0) out.push({ species, n, ...(role === undefined ? {} : { role }), ...(gear === undefined ? {} : { gear }) });
   }
   return out;
 }
@@ -105,7 +108,14 @@ export function placeHolders(place: HeldPlace, strength: number, region: Pick<Re
 export function withoutFallen(holders: readonly Holders[], fallen: readonly Fallen[] | undefined, tick: Tick): readonly Holders[] {
   const dead = (fallen ?? []).filter((f) => f.from <= tick && tick < f.until).flatMap((f) => f.slain);
   if (dead.length === 0) return holders;
-  const left = holders.map((h) => ({ ...h, n: Math.max(0, h.n - dead.reduce((sum, d) => sum + (d.species === h.species ? d.n : 0), 0)) })).filter((h) => h.n > 0);
+  // The fight's end has them by species alone: of one species the last row's go first, and its leader last.
+  const missing = new Map<string, number>();
+  for (const { species, n } of dead) missing.set(species, (missing.get(species) ?? 0) + n);
+  const left = [...holders].reverse().map((h) => {
+    const gone = Math.min(h.n, missing.get(h.species) ?? 0);
+    missing.set(h.species, (missing.get(h.species) ?? 0) - gone);
+    return { ...h, n: h.n - gone };
+  }).reverse().filter((h) => h.n > 0);
   const last = holders[holders.length - 1];
   return left.length > 0 || last === undefined ? left : [{ ...last, n: 1 }];
 }
