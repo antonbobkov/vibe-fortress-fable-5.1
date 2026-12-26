@@ -37,9 +37,9 @@ describe('T-1673 a channel by the sea', () => {
     f.tool.choose('c');
     f.tool.anchor = a;
     f.tool.end = b;
-    expect(f.statusRow2()).toMatch(/^Channel 10×1 .* · 6 beside deep water: it will run in\.$/);
+    expect(f.statusRow2()).toMatch(/^Channel 10×1 .* · 6 beside deep water: it will run in, and whoever digs there may drown\.$/);
     f.commit(a, b);
-    expect(f.statusRow2()).toBe('Channel: 10 designated · 6 beside deep water: it will run in.');
+    expect(f.statusRow2()).toBe('Channel: 10 designated · 6 beside deep water: it will run in, and whoever digs there may drown.');
     expect(sent.flatMap((c) => (c['tiles'] as number[] | undefined) ?? [])).toHaveLength(10);
   });
 

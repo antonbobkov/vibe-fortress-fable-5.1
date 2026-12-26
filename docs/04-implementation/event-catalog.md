@@ -53,7 +53,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CreatureSubmerged` | `id, tile` | 04 | 17 |
 | `MagmaContact` | `tile, entities[]` | 04 | 05, 13, 14, 17 |
 | `TileFrozen` / `TileThawed` | `tile` | 04 | 09, 23 |
-| `MistProduced` | `tiles[]` | 04 | ui |
+| `MistProduced` | `tiles[]` | 04 | 14 (the border it closes), ui |
 | `TemperatureTick` | — | 05 | 04, 13 |
 | `FireStarted` / `FireSpread` / `FireOut` | `tile` / `tiles[], set?` / `tiles[], set?` | 05 | 13, 14, 23, ui |
 | `BurnDamage` | `id, amount` | 05 | 17 |
@@ -94,6 +94,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `NamesRead` | `readerId, count, names[, unread]` | 10 (on the last evening of autumn: the remembered dead's count, the names of the latest three, and those of the lingering dead who stood by unnamed) | 15, ui |
 | `HearthVisited` | `id` | 10 | 15 |
 | `DwarfFeltMist` / `DwarfNearSpring` | `id` | 10 | 15 |
+| `FallWatched` | `id, water, doing` | 10 | 15 |
+| `ViewWatched` | `id, doing, grove` | 10 | 15 |
 | `CraterEntered` | `id, first` | 10 (a dwarf steps into a `starfall` crater tile from outside it; `first` for the fortress's first) | 15, ui |
 | `RibsEntered` | `id, boneyard` | 10 (the first fortress dwarf to stand in a boneyard's ribs, once a boneyard; `boneyard` its index in 03's `boneyards`) | 03 (marks `boneyardsEntered`), 15, ui |
 | `Lingered` | `id, dwarfId, name, tile, body, wish, diedTick` | 10 (a dead dwarf lingers, at a sunset; `body` is `present` or `lost`, `tile` where a present body lies, else -1) | ui |
@@ -119,6 +121,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `FightGivenUp` | `id, hostileId` | 10 | ui (a note of the Combat tab, 16 § Combat log); a civilian gave up a fight it could not win (10 § Behavior selection) |
 | `TitleAssigned` | `dwarfId, title, previousId` | 10 | 16, 20, ui |
 | `DwarfBecameAdult` | `id` | 10 | 11, 15, ui |
+| `JobTurnedBack` | `jobId, jobType, danger, times, tile, target[, hostileId]` | 11 | ui |
 | `JobCreated` / `JobClaimed` / `JobStarted` / `JobCompleted` / `JobCancelled` / `JobBlocked` / `JobUnblocked` | `jobId, jobType[, workerId, target, reason]` | 11 | producers (03, 07, 08, 09, 12, 13, 14, 17, 19, 20), 10 (xp on completed), 15 (a big dig finished; an item stored, 15 § Likes), ui |
 | `ItemReserved` | `itemId, jobId` | 11 | 13 |
 | `ItemReleased` | `itemId, jobId` | 10, 11 | 13 |

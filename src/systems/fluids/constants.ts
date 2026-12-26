@@ -24,6 +24,8 @@ export const ICE_WALL_LEVEL = 4;
 /** Hysteresis so tiles do not flicker. */
 export const FREEZE_C = -1;
 export const THAW_C = 2;
+/** § Mist: the tiles of water a fall's water is followed through to its source (*unmeasured*). */
+export const FALL_TRACE_TILES = 4096;
 export const MIST_DURATION_TICKS = 100;
 /** Temperature used for melting items. */
 export const MAGMA_C = 1200;

@@ -335,6 +335,9 @@ export const GROVE_FAR = 18;
 /** `03` § The lanternwood grove: a dwarf this near a standing tree of it, on its level or one beside, has seen it; and how often it moves the same dwarf, in days. */
 export const GROVE_SEEN = 8;
 export const GROVE_AGAIN_DAYS = 28;
+/** `03` § The view over a cavern: open tiles of the five by five about a tile that make it a cavern's air; and how far a tree is seen from there. */
+export const VIEW_OPEN = 8;
+export const VIEW_SIGHT = 24;
 /** `03` § Discovery, the word at the brink: a cavern's own floor has this many open neighbours of eight, and something growing or wet within so many tiles. */
 export const BRINK_OPEN = 5;
 export const BRINK_WILD = 3;

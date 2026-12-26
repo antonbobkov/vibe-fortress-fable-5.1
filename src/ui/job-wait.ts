@@ -29,7 +29,7 @@ import type { Job, JobsReader } from '@systems/jobs';
 import { estDistance } from '@systems/jobs/assign';
 import { jobKey } from '@systems/terrain';
 import { JOB_THREAT_FLIGHTS } from './constants';
-import { capitalize, freesSoldier, jobBlockText, jobThreatText, nothingToStandOn, noWayText, SURROUND, threatAtText, type MessageEnv } from './messages';
+import { capitalize, freesSoldier, jobBlockText, jobThreatText, nothingToStandOn, noWayText, SURROUND, threatAtText, underWaterText, type MessageEnv } from './messages';
 import { activityLabel } from './panels/units';
 
 /** Why an open job waits, most decisive first. */
@@ -68,6 +68,8 @@ export function designationWait(env: MessageEnv, tile: TileIndex): string {
   const job = readers.of<JobsReader>('11').byKey(jobKey(readers.map.designationAt(tile), tile));
   if (job === undefined) return '';
   if (job.state === 'open') {
+    const wet = underWaterText(env, job);
+    if (wet !== null) return wet.long;
     const own = readers.of<JobsReader>('11').workersWithLabor(jobLabor(env, job));
     if (own.length === 0 || own.some((id) => canReach(env, id, tile))) return '';
     const wait = jobWait(env, job);
@@ -209,6 +211,9 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
   }
   const near = nearer(env, job, mine, effective, available);
   if (near > 0) return { reason: 'nearer', text: s.get(near === 1 ? 'ui.job_wait.nearer.one' : 'ui.job_wait.nearer.many', { n: near, whom }) };
+  // 11 § Blocking and retry: every place to stand for it is under water.
+  const wet = underWaterText(env, job);
+  if (wet !== null) return { reason: 'unreachable', text: wet.long };
   const free = available.filter((id) => jobs.forWorker(id) === undefined);
   if (free.length === 0) return say('busy');
   const tile = jobTile(env, job);

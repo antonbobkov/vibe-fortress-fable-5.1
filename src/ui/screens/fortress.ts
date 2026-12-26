@@ -3744,17 +3744,23 @@ export class FortressScreen implements Screen {
 
   /** 24 § Input model: a box that skipped tiles says how many, with the reasons counted per tile kind. */
   private skippedText(plan: DesignatePlan): string {
+    const tool = this.boxName(plan);
     const reasons = plan.skipped.map((r) => this.strings.get('ui.status.skip_reason', { n: r.n, reason: this.strings.get(r.reason) })).join(', ');
     const skipped = plan.skipped.reduce((sum, r) => sum + r.n, 0);
     const again = plan.reprioritized ?? 0;
     return again > 0
-      ? this.strings.get('ui.status.designated_skipped_again', { tool: this.tool.name(this.strings), n: plan.designated, again, skipped, reasons })
-      : this.strings.get('ui.status.designated_skipped', { tool: this.tool.name(this.strings), n: plan.designated, skipped, reasons });
+      ? this.strings.get('ui.status.designated_skipped_again', { tool, n: plan.designated, again, skipped, reasons })
+      : this.strings.get('ui.status.designated_skipped', { tool, n: plan.designated, skipped, reasons });
+  }
+
+  /** The tool's name over a finished box: a dig box of ramps levels them. */
+  private boxName(plan: DesignatePlan): string {
+    return plan.levels === undefined ? this.tool.name(this.strings) : this.strings.get('ui.tool.designate.dig.level');
   }
 
   /** 24 § Input model: a box's count, and how many designated tiles it gave the tool's priority ("4 re-prioritized"). */
   private designatedText(plan: DesignatePlan): string {
-    const tool = this.tool.name(this.strings);
+    const tool = this.boxName(plan);
     const again = plan.reprioritized ?? 0;
     return again > 0 ? this.strings.get('ui.status.designated_again', { tool, n: plan.designated, again }) : this.strings.get('ui.status.designated', { tool, n: plan.designated });
   }

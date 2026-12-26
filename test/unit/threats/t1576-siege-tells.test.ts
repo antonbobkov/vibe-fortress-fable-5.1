@@ -153,7 +153,7 @@ describe('T-1576 the Hearth alert says where the hall still lies open', () => {
     const f = dugHall('t1576-refused', true);
     const ghost = f.w.readers.of<BuildingsReader>('14').ghost('wall', f.ramp, 0);
     const env = { readers: f.w.readers, registry: f.w.game.registry, strings: new Strings(f.w.game.registry) } as never;
-    expect(blockedText(env, 'wall', ghost)).toBe('cannot stand on a ramp: channel the ramp away first, or build on the tile inside it');
+    expect(blockedText(env, 'wall', ghost)).toBe('cannot stand on a ramp: level it with Dig [d] first, or build on the tile inside it');
   });
 });
 

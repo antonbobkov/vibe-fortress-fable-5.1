@@ -1,6 +1,8 @@
 # T-1757 — A ramp stands where the gate should, and no tool takes it away
 
-**Source:** [play-test 54](../../reports/audits/2026-12-26-playtest-54.md), finding 5 · **Kind:** fault, wish · **Severity:** medium: it stops canals, moats and cisterns alike · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 54](../../../reports/audits/2026-12-26-playtest-54.md), finding 5 · **Kind:** fault, wish · **Severity:** medium: it stops canals, moats and cisterns alike · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -26,3 +28,9 @@ I got my first floodgate in only because that gallery was dug from the side.
 ## Done when
 
 A canal cut from above can have its gate without a hole beside it, and no ramp needs to be left in a cistern.
+
+## Decision
+
+- As the file says, with one departure: a dig box that holds rock as well as ramps leaves the ramps and says so, "3 ramps kept: a box of ramps alone levels them". A ramp may be the only way out of a pit, and a box drawn over a slope to dig the rock behind it never took them before. A box with nothing but ramps levels them, and the tool then calls itself "Level ramps: 3 designated."
+- Whoever levels a ramp stands on the edge above it where he can, so he does not take away his own way out.
+- A built ramp is not dug: "stands on no ramp: take the built ramp down with Remove first."
