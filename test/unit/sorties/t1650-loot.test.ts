@@ -34,7 +34,8 @@ describe('T-1650 the takings', () => {
     ]);
     const before = h.reader().place(h.place)!.goods;
     const had = { emerald: units(h, 'rough_gem', 'emerald'), silver: units(h, 'bar', 'silver'), brimstone: units(h, 'ore', 'brimstone') };
-    expect(h.send({ beasts: [...h.mules], first: ['silver'] })).toBe('ok');
+    // With a miner, so that the roof leaves enough of them whole for a second time.
+    expect(h.send({ hands: [h.home[1]!], beasts: [...h.mules], first: ['silver'] })).toBe('ok');
     until(h, 'returning', 8);
     const takings = last(h).told!.takings!;
     expect(takings[0]).toEqual({ what: 'item', good: 'bar', material: 'silver', count: 5 });
