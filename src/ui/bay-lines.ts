@@ -74,7 +74,7 @@ export function bayView(strings: Strings, registry: Registry, readers: ReaderSet
       : readers.has('14') ? readers.of<BuildingsReader>('14').breakProgress(S.face.id) : null;
     lines.push(strings.get(`ui.shut_in.work.${S.work.role}`, { face, percent: done === null ? 0 : Math.min(99, Math.floor((done.done * 100) / done.need)) }));
   } else if (S.rush !== undefined) lines.push(strings.get('ui.shut_in.rush', { face }));
-  else lines.push(strings.get(days > 0 ? 'ui.shut_in.days' : 'ui.shut_in.now', { face, n: days }));
+  else lines.push(strings.get(days > 0 ? 'ui.shut_in.days' : 'ui.shut_in.now', { face, n: days, who: capitalize(whoWords(strings, party.purpose, S.who.length)) }));
   if (days >= SHUT_IN_WEAK_DAYS) lines.push(strings.get('ui.shut_in.weak'));
   if (word !== undefined) {
     lines.push(strings.get('ui.shut_in.said_yes', { face, n: Math.max(1, Math.ceil((word + SHUT_IN_TRUCE_TICKS - tick) / TICKS_PER_HOUR)) }));

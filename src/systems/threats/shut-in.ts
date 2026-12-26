@@ -212,10 +212,10 @@ function look(S: ShutInState, from: TileIndex, cls: MovementClass, ctx: TickCont
   else if (S.work?.id !== way.id || S.work.role !== role) S.work = { id: way.id, role, done: 0, since: ctx.tick };
 }
 
-/** The leader if he is among them and has words, else the first who has: a trollkin has none. 0: nobody. */
+/** A captain if one is among them, else the leader, else the first who has words: a trollkin has none. 0: nobody. */
 function speaker(P: Party, S: ShutInState, ctx: TickContext): EntityId {
   const speaks = (m: EntityId): boolean => flagsOf(m, ctx).opensDoors === true;
-  return S.who.includes(P.leaderId) && speaks(P.leaderId) ? P.leaderId : S.who.find(speaks) ?? 0;
+  return [...(P.captainIds ?? []), P.leaderId, ...S.who].find((m) => S.who.includes(m) && speaks(m)) ?? 0;
 }
 
 type Said = 'work' | 'fed' | 'cornered' | 'paid' | 'waited' | 'broken' | 'rush' | 'starved' | 'kept';
@@ -293,9 +293,12 @@ export function shutInThink(partyId: EntityId, P: Party, ctx: TickContext): bool
   return goHungry(partyId, P, S, ctx);
 }
 
-/** What they have in hand of the hall's, in units. */
+/** What those shut in have in hand of the hall's, in units. */
 function lootCount(P: Party, ctx: TickContext): number {
-  return P.loot.reduce((n, id) => n + (ctx.world.entities.get(id, C.Item)?.count ?? 1), 0);
+  return P.loot.reduce((n, id) => {
+    const item = ctx.world.entities.get(id, C.Item);
+    return item !== undefined && P.shutIn?.who.includes(item.carriedBy) === true ? n + item.count : n;
+  }, 0);
 }
 
 /** The days they have been shut in without food. False when none is shut in any more. */
@@ -517,7 +520,10 @@ export function shutInStep(m: EntityId, H: Hostile, P: Party, pos: TileIndex, ct
     if (S.work?.role === 'ram' && !strikes) {
       // A ram is swung by two.
       if (m === crew?.[0] && crew.every((id) => beside(positionOf(id, ctx)))) ctx.emit({ type: 'DoorBreakAttempt', id: m, doorId: face.id, ram: true });
-    } else ctx.emit({ type: 'DoorBreakAttempt', id: m, doorId: face.id });
+    } else if (!strikes || S.who.filter((id) => beside(positionOf(id, ctx))).indexOf(m) < 2) {
+      // The rush: there is room for two at a door.
+      ctx.emit({ type: 'DoorBreakAttempt', id: m, doorId: face.id });
+    }
     return;
   }
   const spot = m === P.leaderId ? P.goalTile : loiterSpot(m, P, pos, ctx);
