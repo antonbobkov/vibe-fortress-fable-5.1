@@ -26,3 +26,9 @@ Save `c05-au19y6`.
 
 - A test goes once round the materials of a chair by the right arrow and meets every option once.
 - Lanternwood can be chosen with the mouse.
+
+## Decision
+
+- The class lines are gone where the recipe takes one class only ("any wood" was "any material" again), and where the class has a material's own name: the workshop reads the filter `bone` as the material. So every id in the list is there once, and the round closes.
+- The list is what the constrained input can be made of, not what the thing made could be: a forge offers metals, a carpenter woods. What is in the store comes first, with its units.
+- The black pelt keeps its class. All trophies are of class bone, no recipe takes one, and none is offered any more.

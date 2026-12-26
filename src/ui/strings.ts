@@ -2754,6 +2754,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.any_target': 'any',
   'ui.orders.once_only': 'Setting a stone is a once order: there is nothing to keep in stock.',
   'ui.orders.material_class': 'any {class}',
+  'ui.orders.material_have': '{name} ({n})',
   'ui.orders.material_title': 'Material filter',
   'ui.orders.material_help': '[Enter] choose  [Esc] back',
   'ui.orders.actions.remove': '[x] remove',

@@ -20,7 +20,7 @@ import type { Rgb } from '@render/palette';
 import type { KeyPress } from '@platform/input';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
-import { brewByMaterial, CLOTH_KEPT, FOOD_KEPT, type RecipeRow, type StudyRow, type StudyView, type WorkshopsReader } from '@systems/workshops';
+import { CLOTH_KEPT, FOOD_KEPT, type RecipeRow, type StudyRow, type StudyView, type WorkshopsReader } from '@systems/workshops';
 import type { JobsReader } from '@systems/jobs';
 import { STANDING_ORDERS } from '@systems/jobs/constants';
 import { STUDY_POINTS_BASE, STUDY_POINTS_PER_LEVEL } from '@systems/workshops/constants';
@@ -28,6 +28,7 @@ import {
   ORDER_COUNT_BIG_STEP, ORDER_COUNT_MAX, ORDER_COUNT_MIN, ORDER_FINISHED_MAX, ORDER_KEEP_DEFAULT, ORDER_RECENT_MAX,
 } from '../constants';
 import { inputStep } from '../input-step';
+import { materialOptionText, orderMaterials, type MaterialOption } from '../order-materials';
 import { jobLabor, jobWait } from '../job-wait';
 import { buildCostText, onlyTraded, tradedText } from '../workshop-cost';
 import { alternativesName, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, inputUnits, itemName, lackItemName, jobBlockText, keepCounts, listText, lackHeld, lackText, matchName, materialKept, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
@@ -1396,51 +1397,29 @@ export class OrdersPanel {
 
   // ---------- the material filter ----------
 
-  /** The materials an order of a recipe can be limited to: any, the input classes, their materials. */
-  materialOptions(ctx: PanelContext, recipe?: RecipeRow): { id: string; name: string }[] {
-    const any = { id: '', name: ctx.strings.get('ui.orders.any_material') };
+  /** The materials an order of a recipe can be limited to (`panels.md` § Orders, {@link orderMaterials}); while the material list is open, the list as it was opened, so no row moves under the mouse. */
+  materialOptions(ctx: PanelContext, recipe?: RecipeRow): MaterialOption[] {
     if (recipe === undefined) {
+      if (this.materialOpen && this.materialListed !== null) return this.materialListed;
       const entry = this.selected(ctx);
       recipe = entry === undefined ? undefined : this.reader(ctx)?.recipe(entry.order.recipe);
     }
     if (recipe === undefined) return [];
-    const brew = recipe.outputs.some((output) => 'plantDrink' in output.material);
-    // `plants.md` § Brewing summary: the still takes a plant by the material it yields (a shrub's fruit too).
-    if (brew) {
-      const materials = ctx.registry.table<{ id: string; name: string }>('materials');
-      return [any, ...sortByWords([...brewByMaterial(ctx.registry).keys()].filter((id) => materials.has(id))
-        .map((id) => ({ id, name: materials.byId(id)?.name ?? id })), (m) => m.name)];
-    }
-    const itemTypes = ctx.registry.table<{ id: string; materials: string[] | 'any' }>('items');
-    const classes = new Set<string>();
-    // A transform recipe's filter picks the material of the item it is set in: input 0's alternatives.
-    if (recipe.transform === true) for (const id of recipe.inputs[0]?.match.split('|') ?? []) {
-      const item = itemTypes.byId(id);
-      if (item !== undefined && item.materials !== 'any') for (const materialClass of item.materials) classes.add(materialClass);
-    }
-    for (const input of recipe.transform === true ? [] : recipe.inputs) {
-      if (input.material === 'fuel' || input.material === 'flux') continue;
-      const item = itemTypes.byId(input.match);
-      if (item !== undefined && item.materials !== 'any') for (const materialClass of item.materials) classes.add(materialClass);
-      else if (ctx.registry.table<{ id: string; class: string }>('materials').rows.some((m) => m.class === input.match)) classes.add(input.match);
-    }
-    if (classes.size === 0) for (const output of recipe.outputs) {
-      const item = itemTypes.byId(output.item);
-      if (item !== undefined && item.materials !== 'any') for (const materialClass of item.materials) classes.add(materialClass);
-    }
-    const materials = ctx.registry.table<{ id: string; name: string; class: string }>('materials').rows;
-    // The classes, then each class's materials A to Z by name (`panels.md` § Orders).
-    const sorted = Array.from(classes).sort();
-    const asked = this.picker.asked?.recipeId === recipe.id ? materials.filter((m) => m.id === this.picker.asked?.material && !classes.has(m.class)) : [];
-    const each = sorted.flatMap((c) => sortByWords(materials.filter((m) => m.class === c), (m) => m.name));
-    return [any, ...asked.map((m) => ({ id: m.id, name: m.name })), ...sorted.map((id) => ({ id, name: ctx.strings.get('ui.orders.material_class', { class: id }) })), ...each.map((m) => ({ id: m.id, name: m.name }))];
+    return orderMaterials(ctx, recipe, this.picker.asked?.recipeId === recipe.id ? this.picker.asked.material : undefined);
   }
+  private materialListed: MaterialOption[] | null = null;
   /** A material filter as the panel names it. */
-  materialName(ctx: PanelContext, filter: WorkOrder['materialFilter'] | string, recipe?: RecipeRow): string {
+  materialName(ctx: PanelContext, filter: WorkOrder['materialFilter'] | string): string {
     if (filter === null || filter === '') return ctx.strings.get('ui.orders.any_material');
     const materials = ctx.registry.table<{ id: string; name: string }>('materials');
     if (typeof filter === 'number') return materials.byIndex(filter)?.name ?? ctx.strings.get('ui.orders.any_material');
-    return this.materialOptions(ctx, recipe).find((option) => option.id === filter)?.name ?? materials.byId(filter)?.name ?? filter.replace(/_/g, ' ');
+    return materials.byId(filter)?.name ?? ctx.strings.get('ui.orders.material_class', { class: filter });
+  }
+  /** The picker's material in words, with what the store holds of it: "lanternwood (12)". */
+  pickerMaterialText(ctx: PanelContext, recipe: RecipeRow | undefined): string {
+    const id = this.picker.material;
+    const option = id === '' || recipe === undefined ? undefined : this.materialOptions(ctx, recipe).find((o) => o.id === id);
+    return option === undefined ? this.materialName(ctx, id) : materialOptionText(ctx.strings, option);
   }
   openMaterials(ctx: PanelContext): void {
     if (this.selected(ctx) === undefined) { ctx.notice?.(ctx.strings.get('ui.orders.no_selection')); return; }
@@ -1450,6 +1429,7 @@ export class OrdersPanel {
     const current = this.selected(ctx)?.order.materialFilter;
     const selected = typeof current === 'number' ? ctx.registry.table('materials').byIndex(current)?.id : current;
     this.materials.selected = Math.max(0, options.findIndex((option) => option.id === (selected ?? '')));
+    this.materialListed = options;
     this.materialOpen = true;
   }
   materialKey(ctx: PanelContext, key: KeyPress): void {
@@ -1756,7 +1736,7 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
   const recipe = panel.pickerRecipe(ctx);
   const valueCols = Math.max(1, width - 11);
   const values = new Map(fields.filter((field) => field !== 'quantity').map((field) => [field, wrapHang(field === 'mode' ? strings.get(`ui.orders.picker.mode.${p.mode}`, { n: p.quantity })
-    : field === 'material' ? panel.materialName(ctx, p.material, recipe) : field === 'memorial' ? panel.pickerMemorialText(ctx)
+    : field === 'material' ? panel.pickerMaterialText(ctx, recipe) : field === 'memorial' ? panel.pickerMemorialText(ctx)
       : panel.whereName(ctx, p.workshopId, recipe), valueCols, 0)] as const));
   const bottom = fields.length + 2 + [...values.values()].reduce((n, lines) => n + lines.length - 1, 0);
   const rows = panel.pickerRows(ctx);
@@ -1886,7 +1866,7 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
     label(s, col + titleAt, rect.row, strings.get('ui.orders.material_title'), { fg: t.key, width: width - titleAt });
     const options = panel.materialOptions(ctx);
     const listRect = { col, row: rect.row + 1, cols: width, rows: Math.max(1, rect.rows - 3) };
-    list(s, listRect, options.map((option) => option.name), panel.materials, (i) => panel.chooseMaterial(ctx, i));
+    list(s, listRect, options.map((option) => materialOptionText(strings, option)), panel.materials, (i) => panel.chooseMaterial(ctx, i));
     if (recipe !== undefined) listIcons(s, rect.col, listRect.row, listRect.rows, panel.materials.scroll, options.length, (i) => materialOptionIcon(ctx, recipe, options[i]?.id ?? ''));
     // The footer's pieces are buttons: each does what its key does.
     const press = (key: string) => (): void => panel.materialKey(ctx, { key, repeat: false, shift: false, ctrl: false, alt: false, meta: false });
@@ -1997,7 +1977,7 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
       ]);
       const transform = reader.recipe(order.recipe)?.transform === true;
       actionRow(s, col, row + 4, width, [
-        { text: strings.get('ui.orders.material', { material: panel.materialName(ctx, order.materialFilter, reader.recipe(order.recipe)) }), run: () => panel.openMaterials(ctx) },
+        { text: strings.get('ui.orders.material', { material: panel.materialName(ctx, order.materialFilter) }), run: () => panel.openMaterials(ctx) },
         // A transform recipe offers its target type too (12 § Work orders).
         ...(transform ? [{ text: strings.get('ui.orders.target', { target: panel.targetName(ctx, order.targetType) }), run: () => panel.nextTarget(ctx) }] : []),
       ]);
