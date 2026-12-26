@@ -1,0 +1,96 @@
+[
+ {
+  "name": "dead",
+  "save": "h1-su9-loss.deepholm",
+  "x": 70,
+  "y": 33,
+  "z": 29,
+  "cols": 46,
+  "rows": 22,
+  "options": [
+   "now",
+   "1A",
+   "1B",
+   "1C"
+  ]
+ },
+ {
+  "name": "skulls",
+  "save": "h1-au15y2.deepholm",
+  "x": 46,
+  "y": 54,
+  "z": 30,
+  "cols": 46,
+  "rows": 22,
+  "options": [
+   "now",
+   "2A",
+   "2B",
+   "2C",
+   "2D"
+  ]
+ },
+ {
+  "name": "hall",
+  "save": "big0.deepholm",
+  "x": 73,
+  "y": 45,
+  "z": 32,
+  "cols": 46,
+  "rows": 22,
+  "options": [
+   "now",
+   "3A",
+   "3B",
+   "3C",
+   "3D"
+  ]
+ },
+ {
+  "name": "undead",
+  "save": "h1-au3y3-home.deepholm",
+  "x": 73,
+  "y": 36,
+  "z": 29,
+  "cols": 46,
+  "rows": 22,
+  "options": [
+   "now",
+   "4A",
+   "4B",
+   "4C",
+   "4D"
+  ],
+  "until": "restless_dead"
+ },
+ {
+  "name": "grove",
+  "save": "h1-cav3.deepholm",
+  "x": 28,
+  "y": 78,
+  "z": 10,
+  "cols": 46,
+  "rows": 22,
+  "options": [
+   "now",
+   "5A",
+   "5B",
+   "5C"
+  ]
+ },
+ {
+  "name": "load",
+  "save": "h1-sp1.deepholm",
+  "x": 33,
+  "y": 56,
+  "z": 27,
+  "cols": 30,
+  "rows": 16,
+  "options": [
+   "now",
+   "6A",
+   "6B",
+   "6C"
+  ]
+ }
+]
