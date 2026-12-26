@@ -2,9 +2,9 @@
   {
     "tier": 1,
     "species": "cave_crawler",
-    "initial": "2 packs of 3–5",
-    "cap": 10,
-    "respawnPermille": 80
+    "initial": "2",
+    "cap": 3,
+    "respawnPermille": 30
   },
   {
     "tier": 1,
@@ -16,16 +16,16 @@
   {
     "tier": 2,
     "species": "blind_stalker",
-    "initial": "3",
-    "cap": 6,
-    "respawnPermille": 60
+    "initial": "2",
+    "cap": 3,
+    "respawnPermille": 30
   },
   {
     "tier": 2,
     "species": "troll",
-    "initial": "2",
-    "cap": 4,
-    "respawnPermille": 40
+    "initial": "1",
+    "cap": 2,
+    "respawnPermille": 20
   },
   {
     "tier": 3,
@@ -33,5 +33,19 @@
     "initial": "1 with wyrm_roost, else 0",
     "cap": 1,
     "respawnPermille": 0
+  },
+  {
+    "tier": 3,
+    "species": "blind_stalker",
+    "initial": "1",
+    "cap": 2,
+    "respawnPermille": 20
+  },
+  {
+    "tier": 3,
+    "species": "troll",
+    "initial": "1",
+    "cap": 2,
+    "respawnPermille": 20
   }
 ]

@@ -1,6 +1,8 @@
 # T-1766 — "Cavern 1 is open" is said of a hole in the roof, and stays after it is shut
 
-**Source:** [play-test 53](../../reports/audits/2026-12-26-playtest-53.md), finding 6 · **Kind:** fault · **Severity:** medium · **Size:** S · **Needs:** nothing; near T-1760, item 7 · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 53](../../../reports/audits/2026-12-26-playtest-53.md), finding 6 · **Kind:** fault · **Severity:** medium · **Size:** S · **Needs:** nothing; near T-1760, item 7 · **Status:** done
 
 ## What was seen
 
@@ -26,3 +28,14 @@
 ## Done when
 
 The line comes at the real door on `A02`, and Threats says shut on `A21`.
+
+## Decision
+
+Done, as picked, with these edges:
+
+- **Ground** is a floor under the cavern's band with its air over it, of a walk that holds 20 such tiles or more. A shelf and a nook between two walls are sights. **The hall** is the walk most of the dwarves stand on, so a dwarf locked out below does not keep a shut cavern open.
+- **Threats** asks each time it draws: "1: open at (21,42,z17)" (a click goes there), "1: shut", "1: seen at …, not open". Under a shut one, in the alert colour, "6 dwarves are cut off on the far side.": `A21` has six of them, which nobody had told the player.
+- **The log** tells the first way in, and again when a pick opens a cavern that had been shut. A wall, a wall taken down and a bridge lowered are the panel's alone.
+- A door does not shut a cavern in the panel (the labels do not know doors), though it holds back all that lives there but a troll. T-1762 says so in Help.
+- **On the saves:** `A02`, the last tile dug: "Cavern 1 is open at (21,42,z17)". `A21`: "1: shut", "2: shut". `W02` "1: open at (83,50,z17)". `A14`: cavern three is shut since the magma ran over the ground by its stair. It is.
+- Tests: `test/unit/terrain/t1600-second-way-in.test.ts` (a shelf, the way in, a wall, a second way in), t1459, playtest35 and t786 with caverns of the shape worldgen makes.

@@ -108,6 +108,8 @@ describe('T-786 the cavern lines say where', () => {
     expect(cavernWayText(ctx, threats, 2)).toBe('2: open');
     const den = w.index(30, 20, CAVERN_Z);
     w.carve(den, TileKind.Floor);
+    // Two there, so that the den is where most of the hall stands.
+    w.spawnDwarf({ at: den });
     w.spawnDwarf({ at: den });
     monsters.set(2, [w.spawnCreature('cave_crawler', den, 'hostile:cavern')]);
     w.step(1);

@@ -167,15 +167,17 @@ describe('T-625 a breach is marked and placed', () => {
     ui.cursor = null;
 
     w.game.terrain!.core.cavernBreached[0] = true;
+    w.game.terrain!.core.cavernWatch.push([1, tile, tile]);
     const s = surface(36, 32);
     drawThreatsPanel(s, { col: 0, row: 0, cols: 36, rows: 32 }, f.threats, f.ctx, false, ui.breaches);
     const text = s.lines().join('\n');
-    expect(text).toContain(`1: open at (30,25,z${Z - 2})`);
+    // No way leads from a hall to it: it is seen, not open (T-1766).
+    expect(text).toContain(`1: seen at (30,25,z${Z - 2}), not open`);
     expect(text).toMatch(/ {3}(no monsters|\d+ monsters?, (none|\d+) can reach the halls)/);
     // Without the record (an older save) the row names no place.
     const old = surface(36, 32);
     drawThreatsPanel(old, { col: 0, row: 0, cols: 36, rows: 32 }, f.threats, f.ctx);
-    expect(old.lines().join('\n')).toMatch(/1: open\s*\n\s+(no monsters|\d+ monsters?, (none|\d+) can reach the halls)/);
+    expect(old.lines().join('\n')).toMatch(/1: shut\s*\n\s+(no monsters|\d+ monsters?, (none|\d+) can reach the halls)/);
 
     const restored = defaultUiState(Z);
     fromSaved(restored, toSaved(ui, []));

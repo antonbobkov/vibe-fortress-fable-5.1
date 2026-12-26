@@ -94,6 +94,9 @@ describe('T-M6-10 Cavern monsters and webs', () => {
       // Make floor tile inside band
       const tileInside = w.index(20, 20, band[0]);
       w.carve(tileInside, TileKind.Floor);
+      // A stair down to it.
+      for (let z = band[0]; z <= zOutside; z++) w.carve(w.index(21, 20, z), z === band[0] ? TileKind.StairsUp : z === zOutside ? TileKind.StairsDown : TileKind.StairsUpDown);
+      w.step(1);
 
       const crawler = w.spawnCreature('cave_crawler', tileOutside, 'hostile:cavern');
       w.game.world.entities.add(crawler, C.Hostile, {

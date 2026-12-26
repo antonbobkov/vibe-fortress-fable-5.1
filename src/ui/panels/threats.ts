@@ -11,14 +11,14 @@ import type { SchedulePreview, ThreatsReader } from '@systems/threats';
 import { BANDIT_REPUTATION_LIMIT } from '@systems/threats/constants';
 import type { TradeReader } from '@systems/trade';
 import type { TerrainReader, VaultSeen } from '@systems/terrain';
-import { cavernAt } from '@systems/terrain/api';
+import { CAVERN_BANDS, cavernAt } from '@systems/terrain/api';
 import type { Surface } from '../surface';
 import { bar, button, label, scrolledBody, scrollKey, scrollView, separator, wrapHang, wrapLabel, type ScrollView } from '../widgets';
 import type { Strings } from '../strings';
 import { seasonName } from './calendar';
 import { accel, type PanelContext } from './context';
 import type { KeyPress } from '@platform/input';
-import type { EntityId } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 import { dayIndexOf } from '@core/calendar';
 import { hostilesSeen } from '../status';
 import type { Rgb } from '@render/palette';
@@ -141,18 +141,39 @@ export function wildlifeRows(ctx: PanelContext): WildlifeRow[] {
 export function cavernMonstersText(ctx: PanelContext, threats: ThreatsReader | null, cavern: number): string {
   const ids = threats?.cavernMonsters(cavern) ?? [];
   if (ids.length === 0) return ctx.strings.get('ui.threats.cavern_no_monsters');
-  const labels = fortressLabels(ctx.readers);
+  const labels = hallLabels(ctx);
   const reach = ids.filter((id) => reachesFortress(ctx.readers, id, labels)).length;
   return ctx.strings.get('ui.threats.cavern_monsters', { n: ids.length, reach: reach === 0 ? ctx.strings.get('ui.threats.reach_none') : reach });
 }
 
+/** The hall as a walk (03): what a cavern's monsters must reach to reach the halls. A dwarf locked out below is not the hall. */
+function hallLabels(ctx: PanelContext): ReadonlySet<number> | null {
+  const hall = ctx.readers.has('03') ? ctx.readers.of<TerrainReader>('03').hallWalk() : 0;
+  return hall === 0 ? fortressLabels(ctx.readers) : new Set([hall]);
+}
+
 /**
- * The row of a cavern 03 knows only as seen while one of its monsters can walk to the halls (a way no
- * dig told of: a wall taken down, an older save): "1: open near (19,43,z21)", the first such monster in
- * the cavern's band, "1: open" when they have all left it. Null while none can.
+ * The first row of a breached cavern, as it is now (03 § Discovery): "1: open at (21,42,z17)"; "1: shut" once it was
+ * open and no way leads to its ground any more; "1: seen at (22,45,z20), not open" while there never was one. A shelf in
+ * its wall can be dug into too, and what lives on it can come: "1: open near …" ({@link cavernWayText}).
+ */
+export function cavernStateText(ctx: PanelContext, threats: ThreatsReader | null, terrain: TerrainReader, cavern: number, seen: TileIndex | undefined): string {
+  const way = terrain.cavernWay(cavern);
+  if (way >= 0) return ctx.strings.get('ui.threats.cavern_breached_at', { n: cavern, ...ctx.readers.map.unpack(way) });
+  if (terrain.cavernOpen(cavern)) return ctx.strings.get('ui.threats.cavern_breached', { n: cavern });
+  const near = cavernWayText(ctx, threats, cavern);
+  if (near !== null) return near;
+  if (terrain.cavernEntered(cavern) || seen === undefined) return ctx.strings.get('ui.threats.cavern_shut', { n: cavern });
+  return ctx.strings.get('ui.threats.cavern_seen_at', { n: cavern, ...ctx.readers.map.unpack(seen) });
+}
+
+/**
+ * The row of a cavern whose ground no way leads to while one of its monsters can walk to the halls all the same (its shelf
+ * was dug into, or it is out already): "1: open near (19,43,z21)", the first such monster in the cavern's band, "1: open"
+ * when they have all left it. Null while none can.
  */
 export function cavernWayText(ctx: PanelContext, threats: ThreatsReader | null, cavern: number): string | null {
-  const labels = fortressLabels(ctx.readers);
+  const labels = hallLabels(ctx);
   const reach = (threats?.cavernMonsters(cavern) ?? []).filter((id) => reachesFortress(ctx.readers, id, labels));
   if (reach.length === 0) return null;
   const at = reach.map((id) => ctx.readers.entities.get(id, C.Position)).find((p) => p !== undefined && cavernAt(p.z) === cavern);
@@ -576,21 +597,31 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
     if (row >= rect.row + rect.rows) break;
     const breached = terrain ? terrain.cavernBreached(c) : false;
     if (breached) {
-      // Where the cavern lies open, "1: open at (84,73,z22)", and its monsters on the row under it,
-      // with how many can walk to the halls: "5 monsters, 1 can reach the halls".
-      const tile = breaches.find(([cavern]) => cavern === c)?.[1];
-      const at = tile === undefined ? null : ctx.readers.map.unpack(tile);
-      // 03 § Discovery: one seen beside a dig past rock is not open until a walker can cross.
-      const open = terrain?.cavernOpen(c) ?? true;
-      label(s, col, row, (open ? null : cavernWayText(ctx, threats, c))
-        ?? (at === null ? ctx.strings.get('ui.threats.cavern_breached', { n: c })
-          : ctx.strings.get(open ? 'ui.threats.cavern_breached_at' : 'ui.threats.cavern_seen_at', { n: c, x: at.x, y: at.y, z: at.z })), { width });
+      // Open and where, shut, or only seen, and its monsters on the row under it, with how many can walk to the halls:
+      // "5 monsters, 1 can reach the halls".
+      const way = terrain?.cavernWay(c) ?? -1;
+      const at = way >= 0 ? way : terrain?.cavernEntered(c) === true ? undefined : breaches.find(([cavern]) => cavern === c)?.[1];
+      label(s, col, row, terrain === null ? '' : cavernStateText(ctx, threats, terrain, c, at), { width });
+      if (at !== undefined) s.hit({ col, row, cols: width, rows: 1 }, () => ctx.focusOn(at));
       row += 1;
+      // Shut with some of ours on the far side: whoever built the wall wants to know it at once.
+      const out = terrain?.cavernStranded(c) ?? [];
+      if (out.length > 0 && row < rect.row + rect.rows) {
+        const first = tileOf(ctx, out[0] as EntityId);
+        const lines = wrapLabel(s, col + 3, row, ctx.strings.get('ui.threats.cavern_stranded', { n: out.length }), { fg: t.alert, width: width - 3, maxRows: rect.row + rect.rows - row });
+        if (first !== null) s.hit({ col, row, cols: width, rows: lines }, () => ctx.focusOn(first));
+        row += lines;
+      }
       if (row >= rect.row + rect.rows) break;
       // A fact: it wraps under itself rather than being cut (24 § Input model).
       row += wrapLabel(s, col + 3, row, cavernMonstersText(ctx, threats, c), { width: width - 3, maxRows: rect.row + rect.rows - row }) - 1;
     } else {
-      label(s, col, row, ctx.strings.get('ui.threats.cavern_sealed', { n: c }), { fg: t.dim, width });
+      // A miner knows by the sound: the next one down says how deep (T-1765), its ground under the ground of the one above.
+      const [over, own] = [CAVERN_BANDS[c - 1], CAVERN_BANDS[c]];
+      const text = c > 1 && over !== undefined && own !== undefined && terrain?.cavernBreached(c - 1) === true
+        ? ctx.strings.get('ui.threats.cavern_sealed_depth', { n: c, levels: over[0] - own[0] })
+        : ctx.strings.get('ui.threats.cavern_sealed', { n: c });
+      row += wrapLabel(s, col, row, text, { fg: t.dim, width, maxRows: rect.row + rect.rows - row }) - 1;
     }
     row += 1;
   }

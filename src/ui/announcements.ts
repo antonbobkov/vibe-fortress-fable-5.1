@@ -1805,7 +1805,10 @@ export class AnnouncementLog {
     if (toHalls) fight.halls = true;
     const said = fight.halls ? this.hallsText(fight) : this.engagementText(fight);
     const tail = fight.halls ? calmTail(this.strings, readers) : null;
-    const text = tail === null ? capitalize(said.text) : `${capitalize(said.text)} ${tail}`;
+    // T-1768: a foe up a shaft is looked for in vain on the level of the one it fights.
+    const [mine, its] = [readers.entities.get(ours, C.Position), readers.entities.get(foe, C.Position)];
+    const told = mine === undefined || its === undefined || mine.z === its.z ? capitalize(said.text) : this.strings.get('announce.engagement.foe_at', { text: capitalize(said.text), x: its.x, y: its.y, z: its.z });
+    const text = tail === null ? told : `${told} ${tail}`;
     if (open !== null) {
       open.line.text = text;
       open.line.key = said.key;

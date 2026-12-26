@@ -4282,5 +4282,9 @@
   {
     "table": "jobTypes",
     "id": "cage_animal"
+  },
+  {
+    "table": "hints",
+    "id": "hint_web"
   }
 ]
