@@ -298,7 +298,7 @@ A loss with a place on it is a line in the grudge book, and striking the line br
 
 ### The port
 
-A fight is a second world, and only `src/app` puts systems together. The system hands who stepped off to its `SortiePort` (`src/systems/sorties/port.ts`), gets the fight's record, and keeps it. `src/app/sortie-port.ts` is the port, and `sortieRecord` in `src/app/sortie-record.ts` makes the record of the real fight and of the trials alike. A save keeps the record. After a load the fight is worked out again from its start, to the same end. Once the raid has been told of, the tale keeps the record (§ The tale).
+A fight is a second world, and only `src/app` puts systems together. The system hands who stepped off to its `SortiePort` (`src/systems/sorties/port.ts`), gets the fight's record, and keeps it. `src/app/sortie-port.ts` is the port, and `sortieRecord` in `src/app/sortie-record.ts` makes the record of the real fight and of the trials alike. A save keeps the record. After a load the fight is worked out again from its start, to the same end. Once the raid has been told of, the tale keeps the record and the film the port made of the fight (§ The tale).
 
 ### The reckoning
 
@@ -424,9 +424,15 @@ When the party is home, or when word comes that it is not, the hall tells of it:
 - **A name** is said in full once, and after that by the first name.
 - **From a raid nobody came home from** the tale is pieced together, and says so first.
 
-**The fight again.** Beside the last `TALES_KEPT` tales, and those the player keeps (`KeepTale`, `TALES_PINNED_MOST` at most), the record is saved, packed (`record.ts`), with the digest the fight came to. The sealed end is not: the record comes to it again. When a thirteenth is told, the oldest record nobody keeps is forgotten; its tale stays.
+**The film.** While the hall works out a fight, what there is to see of it is taken down beside it, tick by tick (`src/app/pocket-film.ts`): the ground, everything that stands, lies or walks there with all that is known of it, and what happens. Only changes are written, as text, content by its string id (`src/core/film.ts`). Left out is what no screen shows: how far one is on his step and which way he found. Who one is, what he can and what he needs is looked at every tenth tick. The film is finished when the fight is sealed. Trial fights are not filmed.
 
-The tale's screen ([`menus-and-world.md`](../04-implementation/ui-screens/menus-and-world.md) § A tale) fights it again from the record on a small map of its own. The hall stands still behind it, and nothing of it reaches the hall, its log or its save. The whole fight is worked out first beside the screen: when it does not come to the digest, because the rules of fighting have changed since, the tale is there to read and the screen says that the fight cannot be shown.
+A film is 7 to 34 KB in a save, over the raids of play-test 46 and fights at every kind of place (125 to 2,008 ticks); a steading's and a grove's are the longest. It may be 60 KB at most.
+
+**The fight again.** Beside the last `TALES_KEPT` tales, and those the player keeps (`KeepTale`, `TALES_PINNED_MOST` at most), the film is saved with what the screen has to know of the end, and the record, packed (`record.ts`), with the digest the fight came to. When a thirteenth is told, the oldest nobody keeps is forgotten, film and record; its tale stays.
+
+The tale's screen ([`menus-and-world.md`](../04-implementation/ui-screens/menus-and-world.md) § A tale) shows it again from the film on a small map of its own, where nothing is fought. So a tale is shown as it was, whatever the rules of fighting have become. The hall stands still behind it, and nothing of it reaches the hall, its log or its save.
+
+A tale from before there were films has only its record, and is fought again from that; so is one whose film cannot be read. The whole fight is worked out first beside the screen: when it does not come to the digest, because the rules of fighting have changed since, the tale is there to read and the screen says that the fight cannot be shown.
 
 **The place** of a tale is dressed for the eye (`src/app/tale-place.ts`, `tale-old-places.ts`): the small map is shown inside a wider land, and what stands and lies there follows from the place's seed (`seedFor(ground's seed, 'places.dress')`), the kind of land it lies in and the season. So a place looks the same each time.
 
@@ -781,13 +787,14 @@ interface Sortie {
   left?: Tick; due?: Tick;
   input?: PocketInput;           // the fight's record, until it is told of; absent for scouts and where nobody held the place
   result?: PocketResult;         // its end, SEAL_TICKS after they left, until it is told of
+  film?: Film;                   // the film of the fight, from the seal until it is told of
   cages?: EntityId[];            // empty cages of the hall's that went along
   runner?: { tick: Tick; id: EntityId; hurt: EntityId[]; dead: EntityId[] };
   overdue?: true; stray?: EntityId;
   told?: { outcome: SortieOutcome; tick: Tick; home: EntityId[]; dead: EntityId[]; beasts: EntityId[]; takings?: PocketTaking[] };   // the count at the gate
   tale?: { at: number; beat: string; text: string }[];   // from `told` on, for good; at: the tick of the fight, -1 before it
   fought?: Tick;                 // when they went in, with the tale
-  fight?: { record: PackedInput; digest: string };       // in place of input and result: the last TALES_KEPT and the pinned
+  fight?: { record: PackedInput; digest: string; film?: { film: Film; end: FilmedEnd } };       // in place of input and result: the last TALES_KEPT and the pinned; no film: from before there were any
   pinned?: true;                 // KeepTale
 }
 interface HeldDwarf {
@@ -831,7 +838,7 @@ The `interface:check` script compares this section with the code.
 - `sorties.marchTile(id)` — where one of a raid that is on the map is called to, or -1; 10 and 08 walk it there; `sorties.marchNeeds(id)` — from which marks on one who is called drinks, eats and sleeps before setting out, or null; `sorties.waits(id)` — whether one who is called is there
 - `sorties.lacks()` — the rare goods the hall has none of, `RARE_GOODS` ids (§ What the hall lacks)
 - `sorties.strength(key)` — its strength now; `sorties.holders(key)` — who holds it now, by species
-- `sorties.taleFight(sortieId)` — what the fight of a tale is watched from: its record and the digest it came to
+- `sorties.taleFight(sortieId)` — what the fight of a tale is watched from: its film and its end, its record and the digest it came to
 - `sorties.guesses(key)` — who may hold a place by all the hall has been told, each as likely as the next, for the trial fights
 - `sorties.grudges()` — the grudge book, the newest line first, the struck lines among them
 - `sorties.lostAt(key)` — the hall's own things that lie in a place now, each with the key `settleGrudges` knows it by
@@ -1001,7 +1008,7 @@ Those of the fight are in `src/systems/sorties/fight.ts`.
 
 `test/unit/sorties/t1646-places.test.ts`: every hall has a cave in reach, two halls on one world find the same places, a later wave moves none, a trader's talk makes a rumour and then more of it, a view holds nothing the hall was not told, a save keeps it all.
 
-`test/unit/sorties/t1651-tale.test.ts`: a tale has six to ten lines, the same each time and no two alike in a row, and says only what the fight holds; a record is packed and unpacked to the same; the thirteenth forgets the first, not one that is kept. `t1651-viewer.test.ts`: the hall is the same to a hash after its tale was watched, in both modes; a fight that no longer comes out as it did is not shown. `t1651-place.test.ts`: a place looks the same each time, in every kind of land nothing stands where the party or the holders walk, a camp's too; a fight looked at through it comes to its own digest and nobody of it falls asleep; the tale ends on the party laden and on its way, and is heard without the hall's moments.
+`test/unit/sorties/t1651-tale.test.ts`: a tale has six to ten lines, the same each time and no two alike in a row, and says only what the fight holds; a record is packed and unpacked to the same; the thirteenth forgets the first, not one that is kept. `t1651-viewer.test.ts`: the hall is the same to a hash after its tale was watched, in both modes; a fight without a film that no longer comes out as it did is not shown. `t1692-film.test.ts`: a tale out of a save is shown the same, forward and back, after the rules of fighting were changed; a film is under 60 KB; one that cannot be read leaves the fight to be fought again. `t1651-place.test.ts`: a place looks the same each time, in every kind of land nothing stands where the party or the holders walk, a camp's too; a fight looked at through it comes to its own digest and nobody of it falls asleep; the tale ends on the party laden and on its way, and is heard without the hall's moments.
 
 `test/unit/sorties/t1649-cave-fight.test.ts`: a cave is the same ground every time and all of it can be reached, a sneak nobody hears strikes no blow, one that is heard meets them all, turning back saves lives, the takings and what is left add up. `test/unit/sorties/t1655-camp-fight.test.ts`: the same of a camp, who stands where at which hour, a sneak nobody makes out frees the captive, the alarm wakes the rest, a people keeps whom it fells and does not leave its ground, a won camp gives up its captives, arms, stolen goods and beasts. `test/unit/t1645-pocket.test.ts`: a fight is the same however it is worked out, and leaves no trace in the hall.
 

@@ -1195,7 +1195,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.send_sortie.answer.settlement': 'These are {people}, who trade with us. If they see us, or miss anything, none of their caravans comes for two years. Only their guards fight.',
   'ui.send_sortie.answer.gloam': 'If they see us and still stand, one goblin raid comes here for it.',
   'ui.send_sortie.answer.gloam_quiet': 'No goblin raid comes to this valley. If they see us and still stand, one will.',
-  'ui.send_sortie.answer.hold': 'If we take the hold, no goblin raid comes here for two seasons. In three years they are back in it, stronger. If they see us and still stand, one comes here for it.',
+  'ui.send_sortie.answer.hold': 'If we take the hold, in three years they are back in it, stronger. If they see us and still stand, one goblin raid comes here for it.',
   'ui.send_sortie.answer.owed': 'One goblin raid is owed for our last visit. If we take the camp first, it will not come.',
   'ui.send_sortie.answer.barrow': 'The Hillfolk mind each mound that is opened. One of its dead who is not laid to rest there comes here some night for what was taken.',
   'ui.send_sortie.answer.old_hall': 'Old traps may still be set in it. The vault lies behind a fall of stone, and a miner is soon through that.',
