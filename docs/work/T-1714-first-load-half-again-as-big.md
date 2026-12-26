@@ -31,21 +31,21 @@ The main menu is up after no more than 900 KB zipped in graphics, nothing waits 
 
 ## What was done
 
-The page is cut in two: the front (the main menu and the intro) and behind it the game and the art, asked for at once. What is chosen before they have come is done when they have ([architecture](../01-architecture/architecture-overview.md)). A part that does not come is said on the menu, with a way on. Actions run 51933572566, medians of eight:
+The page is cut in two: the front (the main menu and the intro) and behind it the game and the art, asked for at once. What is chosen before they have come is done when they have ([architecture](../01-architecture/architecture-overview.md)). A part that does not come is said on the menu, with a way on. Actions run 51936520341, medians of eight, both sides on one machine:
 
 | | before | now |
 |---|---|---|
 | fetched before the main menu, zipped, in graphics | 1,637 KB | 277 KB |
 | fetched in all | 1,637 KB | 1,655 KB |
-| the menu up, graphics, from a disk | 2.3 s | 0.11 s |
-| the menu up, graphics, 1 MB a second | 4.0 s | 0.45 s |
-| the menu up, glyphs, from a disk | 0.39 s | 0.12 s |
-| the game ready behind it, graphics, from a disk | 2.3 s | 2.3 s |
-| the game ready behind it, graphics, 1 MB a second | 4.0 s | 3.3 s |
+| the menu up, graphics, from a disk | 2.7 s | 0.15 s |
+| the menu up, graphics, 1 MB a second | 4.4 s | 0.47 s |
+| the menu up, glyphs, from a disk | 0.47 s | 0.12 s |
+| the game ready behind it, graphics, from a disk | 2.7 s | 3.0 s |
+| the game ready behind it, graphics, 1 MB a second | 4.4 s | 3.8 s |
 
 `FIRST_LOAD_KB` in `scripts/build-check.mjs` holds the size.
 
 ## Left
 
 - **The raids' pages, the tale, its film and the far map stay in the game's part.** Together they are 58 KB zipped at most, a twentieth of what comes behind the menu and nothing of the first load, and four windows would have had to wait for a file.
-- The art modules measure their figures as they are read in, which holds the page for part of a second soon after the menu is up. Before, the page was blank then.
+- The art modules measure their figures as they are read in, which holds the page for 0.9 s soon after the menu is up: a key pressed then is answered late. Before, the page was blank then.
