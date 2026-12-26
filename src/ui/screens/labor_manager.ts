@@ -628,8 +628,8 @@ export class LaborManagerScreen implements Screen {
     const entries: readonly (readonly [string, Rgb, string])[] = [
       ['■', t.dim, this.strings.get('ui.labor_manager.legend.none')],
       ['■', t.text, this.strings.get('ui.labor_manager.legend.skill', { from: 1 })],
-      ['■', t.value, this.strings.get('ui.labor_manager.legend.skill', { from: LABOR_SKILL_VALUE_LEVEL })],
-      ['■', t.good, this.strings.get('ui.labor_manager.legend.skill', { from: LABOR_SKILL_GOOD_LEVEL })],
+      ['■', t.value, this.strings.get('ui.labor_manager.legend.more', { from: LABOR_SKILL_VALUE_LEVEL })],
+      ['■', t.good, this.strings.get('ui.labor_manager.legend.more', { from: LABOR_SKILL_GOOD_LEVEL })],
       ['∙', t.dim, this.strings.get('ui.labor_manager.off')],
     ];
     let col = 1;

@@ -61,9 +61,9 @@ describe('T-1704 small lines', () => {
     const w = flat('t1704-labors');
     w.spawnDwarf({ at: w.index(20, 20, Z) });
     const screen = new LaborManagerScreen({ readers: w.readers, registry, strings, submit: () => {}, back: () => {} } as unknown as ConstructorParameters<typeof LaborManagerScreen>[0], {});
-    const s = surface(137, 40);
+    const s = surface(80, 40);
     screen.draw(s);
-    expect(s.lines().join('\n')).toContain('■ on, without skill   ■ on, skill 1 or more   ■ on, skill 5 or more   ■ on, skill 10 or more   ∙ off');
+    expect(s.lines().join('\n')).toContain('■ on, no skill   ■ skill 1 or more   ■ 5 or more   ■ 10 or more   ∙ off');
   });
 
   it('5 and 9: the first young and the first carving are told, once', () => {
