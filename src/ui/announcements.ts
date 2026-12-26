@@ -1360,6 +1360,7 @@ export class AnnouncementLog {
     if (event.type === 'RestlessRose' && fields['rising'] === undefined && dayOfSeasonOf(tick) !== 1) return null;
     // 03 § Digging as a job, Water let in: once a day, however many tiles of a dig meet it.
     if (event.type === 'WaterStruck') {
+    if (event.type === 'BeastCalledOff' && fields['why'] === 'no_way') key = 'announce.beast.no_way';
       const day = Math.floor(tick / TICKS_PER_DAY);
       if (this.waterDay === day) return null;
       this.waterDay = day;

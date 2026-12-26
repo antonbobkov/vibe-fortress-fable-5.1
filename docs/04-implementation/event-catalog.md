@@ -215,7 +215,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BeastFed` | `partyId, id, species, took[]` | 18 § Great beasts (at the day's end, what it took that day: `[{ what, id, material?, count }]`) | ui |
 | `BeastLeft` | `partyId, species, outcome, took[], engaged, owners[], killed` | 18 § Great beasts (`outcome`: `left`, `sated`, `driven_off` or `slain`; `owners` the dwarves whose own things or pets it took; `killed` the dwarves it killed) | 15, 24 (milestone, legend), ui |
 | `BeastBuilt` | `id, buildingType, tile, inputs[], under` | 18 § Great beasts (the dawn troll has pulled its heap over itself, or the sun has caught it; `under` the troll, else 0) | 14 (the building) |
-| `BeastCalledOff` | `species, name` | 18 § Great beasts (the dwarf the black hound wanted is dead before it comes) | ui |
+| `BeastCalledOff` | `species, name, why` | 18 § Great beasts (the dwarf the black hound wanted is dead before it comes, or, `why` `no_way`, a warned beast has no way to the hall from any edge) | ui |
 | `BeastMark` | `species, id, name, out` | 18 § Great beasts (the dwarf it wants: told three hours before dusk, or, with `out`, that no door is between them) | ui |
 | `BeastSpotted` | `partyId, id, species, tile` | 18 § Great beasts (somebody has seen it in the dark) | ui |
 | `BeastRose` | `partyId, id, species, tile` | 18 § Great beasts (dusk: one that was gone for the day is back) | ui |

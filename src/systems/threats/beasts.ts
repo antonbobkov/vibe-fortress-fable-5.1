@@ -32,7 +32,7 @@ import { breakWork, findWork } from './beast-works';
 import { BEAST_KIND, greatBeastRow, type BeastState, type GreatBeastRow } from './beast-schedule';
 import { BEAST_BITE_TICKS, BEAST_CHASE_TICKS, BEAST_DEFENCE_TICKS, BEAST_GOES_HOUR, BEAST_GROUND_LIMIT, BEAST_HOP_TICKS, BEAST_LOOK_TICKS, SHUT_DOOR_SEARCH } from './constants';
 import { findEdgeTiles } from './parties';
-import { withWayToWagon } from './way';
+import { gapToWagon, withWayToWagon } from './way';
 import { burns } from './wreck';
 
 // ---------- the ground and the ways ----------
@@ -171,7 +171,9 @@ function night(ctx: TickContext): boolean {
   return hour < 6 || hour >= 18;
 }
 
-/** The warned beast comes: one creature at its edge, let be, and its party. */
+const EDGES: readonly Edge[] = ['n', 'e', 's', 'w'];
+
+/** The warned beast comes: one creature at its edge, let be, and its party. With no way to the hall from any edge it goes another way, and that is told. */
 export function beastArrives(state: BeastState, ctx: TickContext): void {
   const coming = state.coming;
   if (coming === undefined || ctx.tick < coming.arrivalTick) return;
@@ -185,9 +187,20 @@ export function beastArrives(state: BeastState, ctx: TickContext): void {
     return;
   }
   const { world } = ctx;
-  const tile = arrivalTile(ctx, coming.edge, row);
   const species = ctx.registry.table<{ id: string }>('creatures').index(row.species);
-  if (tile < 0 || species < 0) return;
+  // Its own edge, unless it comes nearer to the hall from another (T-1750).
+  let way: { edge: Edge; tile: TileIndex; gap: number } | undefined;
+  for (const from of [coming.edge, ...EDGES.filter((e) => e !== coming.edge)]) {
+    if (way?.gap === 0) break;
+    const at = arrivalTile(ctx, from, row);
+    const gap = at < 0 ? 0 : gapToWagon(ctx, at, classOf(ctx, row));
+    if (at >= 0 && (way === undefined || gap < way.gap)) way = { edge: from, tile: at, gap };
+  }
+  if (way === undefined || species < 0) {
+    ctx.emit({ type: 'BeastCalledOff', species: row.id, name: '', why: 'no_way' });
+    return;
+  }
+  const { edge, tile } = way;
   const id = world.services.spawn.creature(species, tile, 'hostile:beast');
   if (id === 0) return;
   const partyId = world.entities.create('party');
@@ -200,17 +213,20 @@ export function beastArrives(state: BeastState, ctx: TickContext): void {
   world.entities.add(id, C.Hostile, H);
   world.entities.add(partyId, C.Party, {
     civ: BEAST_KIND, purpose: BEAST_KIND, members: [id], leaderId: id, state: 'approach', goalTile: 0, goalEntity: 0, arrivedTick: ctx.tick,
-    stateSince: ctx.tick, loot: [], edge: coming.edge, size: 1,
+    stateSince: ctx.tick, loot: [], edge, size: 1,
     beast: { species: row.id, stayUntil: byNight(row) ? turningTick(ctx, ctx.tick, row.stayDays) : (dayIndexOf(ctx.tick) + row.stayDays - 1) * TICKS_PER_DAY + BEAST_GOES_HOUR * TICKS_PER_HOUR, took: [], ...(marked === undefined ? {} : { marked }) },
   });
   ctx.emit({ type: 'HostileSpawned', id, partyId });
-  ctx.emit({ type: 'BeastArrived', partyId, id, species: row.id, edge: coming.edge, tile, ...(marked === undefined ? {} : { name: world.entities.get(marked, C.Creature)?.name ?? '' }) });
+  ctx.emit({ type: 'BeastArrived', partyId, id, species: row.id, edge, tile, ...(marked === undefined ? {} : { name: world.entities.get(marked, C.Creature)?.name ?? '' }) });
 }
+
+const classOf = (ctx: TickContext, row: GreatBeastRow): MovementClass =>
+  ctx.registry.table<{ id: string; movementClass?: MovementClass }>('creatures').byId(row.species)?.movementClass ?? 'large';
 
 /** A tile of the edge with a way to the hall for a creature of its class, the one nearest the edge's middle; -1 for none. */
 function arrivalTile(ctx: TickContext, edge: Edge, row: GreatBeastRow): TileIndex {
   const { map } = ctx.world;
-  const cls = ctx.registry.table<{ id: string; movementClass?: MovementClass }>('creatures').byId(row.species)?.movementClass ?? 'large';
+  const cls = classOf(ctx, row);
   const length = edge === 'n' || edge === 's' ? map.w : map.h;
   const along = Array.from(new Set(findEdgeTiles(map, edge, length)))
     .filter((t) => isAtEdge(t, edge, map) && inOpen(ctx, t) && ctx.readers.pathing.passable(t, cls));

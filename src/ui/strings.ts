@@ -5759,6 +5759,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.threats.doing.beast.dig': 'digging itself in',
   'ui.threats.doing.beast.under': 'asleep under its stones',
   'reject.under_it': 'the troll is under it until dusk',
+  'announce.beast.no_way': 'The {species} has gone another way. It found no way to us from any side.',
   'ui.threats.doing.beast.gather': 'gathering logs',
   'ui.threats.doing.beast.wreck': 'breaking something',
   'ui.threats.active_beast': 'Active: {party}, {doing}',

@@ -14,3 +14,7 @@ Read in the code, not met in play. The day a great beast is due, `beastArrives` 
 ## Done when
 
 After a warning, either the beast comes or a line says that it will not.
+
+## What was done (2026-12-26)
+
+`beastArrives` takes the edge from which the beast gets nearest to the wagon, its own first (`gapToWagon`, `threats/way.ts`); the arrival names the edge it came by. With no tile to stand on along any edge: `BeastCalledOff { why: no_way }` and "The hill giant has gone another way. It found no way to us from any side." A ring of wall well inside the map changes nothing: the beast comes to it and stands before it, as before. Test: `test/unit/threats/t1750-another-way.test.ts`.

@@ -632,7 +632,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   BeastFed: "partyId, id, species, took[]",
   BeastLeft: "partyId, species, outcome, took[], engaged, owners[], killed",
   BeastBuilt: "id, buildingType, tile, inputs[], under",
-  BeastCalledOff: "species, name",
+  BeastCalledOff: "species, name, why",
   BeastMark: "species, id, name, out",
   BeastSpotted: "partyId, id, species, tile",
   BeastRose: "partyId, id, species, tile",

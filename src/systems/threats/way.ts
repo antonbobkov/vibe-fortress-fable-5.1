@@ -21,6 +21,16 @@ export function beforeShutDoor(ctx: TickContext, id: EntityId, from: TileIndex, 
   return search(pathing.searchEdges('walker'), goal, (t) => mine.has(t)).found;
 }
 
+/** How near `cls` can come to the wagon's tile from `from`, in tiles, doors passed through: 0 with a way to it or no wagon, `Infinity` with nothing near. */
+export function gapToWagon(ctx: TickContext, from: TileIndex, cls: MovementClass): number {
+  const wagon = wagonTileOf(ctx.readers);
+  const { map } = ctx.world;
+  const { pathing } = ctx.readers;
+  if (!map.validIndex(wagon) || pathing.reachable(from, wagon, cls)) return 0;
+  const near = pathing.nearestReachable(from, wagon, cls, SHUT_DOOR_SEARCH);
+  return near < 0 ? Infinity : Math.max(Math.abs(map.xOf(near) - map.xOf(wagon)), Math.abs(map.yOf(near) - map.yOf(wagon)), Math.abs(map.zOf(near) - map.zOf(wagon)));
+}
+
 /**
  * 18 § Mist nights, The shore they come out on: those of `tiles` from which `cls` can walk to the wagon's tile, by
  * 22's labels as they stand now. Where none can (the wagon's tile is behind locked doors, or built on), those with a
