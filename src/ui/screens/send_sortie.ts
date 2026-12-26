@@ -30,7 +30,7 @@ import { placeBare, placeEmpty, placeGoods, placeGoodText, placeHeldBy, placeSpr
 import { clickHit, type CellPointer, type Screen } from '../screen';
 import { HAND_ROLES, SortieDraft, wearsMetal } from '../sorties/draft';
 import { answerLines, bestGo, noHealerText, offerNote, offerText, peopleWords, raidsMeanwhile, refusalText, tradeText, truceLine, turnBackAt, worstText } from '../sorties/send-words';
-import { drawTrials } from '../sorties/trials-view';
+import { drawTrials, trialsRows } from '../sorties/trials-view';
 import { thingsText } from '../sorties/grudge-words';
 import { hallWants, type Want } from '../sorties/wants';
 import { sortieDate, sortieTitle } from '../sorties/words';
@@ -86,6 +86,8 @@ export class SendSortieScreen implements Screen {
   private cursor = '';
   private pointer: { col: number; row: number } | null = null;
   private last: Surface | null = null;
+  /** At the last drawing trials were still to come. */
+  private trying = false;
 
   constructor(private readonly host: SendSortieHost, placeKey: string, scouting = false) {
     const reader = this.sorties();
@@ -156,6 +158,11 @@ export class SendSortieScreen implements Screen {
   }
 
   // ---------- input ----------
+
+  /** The trials are being fought: drawing sixty times a second takes from them the core they need. */
+  calm(): boolean {
+    return this.trying;
+  }
 
   key(press: KeyPress): boolean {
     if (press.ctrl || press.alt || press.meta) return false;
@@ -545,8 +552,34 @@ export class SendSortieScreen implements Screen {
     const truce = scouting ? null : truceLine(this.host, order.place, check.due);
     if (truce !== null) { say(truce.text, truce.bought ? t.good : t.dim); row += 1; }
     const r = this.reckoning(order, check);
-    if (r !== null) row = drawTrials(s, { col, row, cols }, r, this.host, order, tradeText(this.host, r, check, order, this.wants)) + 1;
-    else if (scouting) {
+    this.trying = r !== null && r.run < r.of;
+    // What stands under the trials is gathered first: they keep the rows it leaves them, whatever they have to say yet.
+    const under: { text: string; fg: Rgb }[] = [];
+    const add = (text: string, fg: Rgb): void => { if (text !== '') under.push({ text, fg }); };
+    if (r?.about === true) add(strings.get('ui.send_sortie.about'), t.alert);
+    const loud = order.way === 'sneak' ? check.goes.filter((id) => wearsMetal(readers, registry, id)).length : 0;
+    if (loud > 0) add(strings.get('ui.send_sortie.loud_line', { n: loud }), t.alert);
+    const { due } = check;
+    if (!scouting) for (const line of answerLines(this.host, order)) add(line, t.alert);
+    add(raidsMeanwhile(this.host, due), t.alert);
+    add(noHealerText(this.host, [...check.goes, ...order.members, ...order.hands]), t.bad);
+    if (!scouting) {
+      const guards = choice.squads.reduce((n, q) => (order.squads.includes(q.id) ? n : n + q.goes.length), 0);
+      add(guards === 0 ? strings.get('ui.send_sortie.no_guards') : strings.get('ui.send_sortie.guards_left', { n: guards }), guards === 0 ? t.bad : guards < check.goes.length ? t.alert : t.text);
+      if (guards > 0 && bestGo(this.host, choice, check.goes)) add(strings.get('ui.send_sortie.best_go'), t.bad);
+    }
+    // The last word at the column's foot, where the eye ends: why not, or when they are home.
+    const refusals = check.refusals.filter((refusal) => refusal.reason !== 'unconfirmed');
+    const lines = refusals.length > 0
+      ? refusals.slice(0, 2).map((refusal) => ({ text: refusalText(this.host, order, refusal), fg: t.alert }))
+      : [{ text: strings.get('ui.send_sortie.home_by', { date: sortieDate(strings, due) }), fg: t.value }];
+    const tallOf = (said: readonly { text: string }[]): number => said.reduce((n, line) => n + wrapHang(line.text, cols, 0).length, 0);
+    const foot = area.row + area.rows - tallOf(lines) - 3;
+    const risks = !scouting && check.goes.length > 0 && this.sorties().seenPlace(order.place)?.empty === undefined;
+    if (r !== null) {
+      const free = foot - 2 - (risks ? this.worstRows(s, cols, order, check) : 0) - tallOf(under) - 1;
+      row = Math.max(Math.min(row + trialsRows(r), free), drawTrials(s, { col, row, cols }, r, this.host, order, tradeText(this.host, r, check, order, this.wants))) + 1;
+    } else if (scouting) {
       say(strings.get('ui.send_sortie.scouts_safe'), t.good);
       row += 1;
     } else {
@@ -556,27 +589,10 @@ export class SendSortieScreen implements Screen {
       else say(strings.get('ui.send_sortie.nobody_to_fight'), t.good);
       row += 1;
     }
-    if (r?.about === true) say(strings.get('ui.send_sortie.about'), t.alert);
-    const loud = order.way === 'sneak' ? check.goes.filter((id) => wearsMetal(readers, registry, id)).length : 0;
-    if (loud > 0) say(strings.get('ui.send_sortie.loud_line', { n: loud }), t.alert);
-    const { due } = check;
-    if (!scouting) for (const line of answerLines(this.host, order)) say(line, t.alert);
-    say(raidsMeanwhile(this.host, due), t.alert);
-    say(noHealerText(this.host, [...check.goes, ...order.members, ...order.hands]), t.bad);
-    if (!scouting) {
-      const guards = choice.squads.reduce((n, q) => (order.squads.includes(q.id) ? n : n + q.goes.length), 0);
-      say(guards === 0 ? strings.get('ui.send_sortie.no_guards') : strings.get('ui.send_sortie.guards_left', { n: guards }), guards === 0 ? t.bad : guards < check.goes.length ? t.alert : t.text);
-      if (guards > 0 && bestGo(this.host, choice, check.goes)) say(strings.get('ui.send_sortie.best_go'), t.bad);
-    }
+    for (const line of under) say(line.text, line.fg);
     row += 1;
-    if (!scouting && check.goes.length > 0 && this.sorties().seenPlace(order.place)?.empty === undefined) row = this.drawWorst(s, col, row, cols, order, check);
-    // The last word at the column's foot, where the eye ends: why not, or when they are home.
-    const refusals = check.refusals.filter((refusal) => refusal.reason !== 'unconfirmed');
-    const lines = refusals.length > 0
-      ? refusals.slice(0, 2).map((refusal) => ({ text: refusalText(this.host, order, refusal), fg: t.alert }))
-      : [{ text: strings.get('ui.send_sortie.home_by', { date: sortieDate(strings, due) }), fg: t.value }];
-    const tall = lines.reduce((n, line) => n + wrapHang(line.text, cols, 0).length, 0);
-    row = Math.max(row + 1, area.row + area.rows - tall - 3);
+    if (risks) row = this.drawWorst(s, col, row, cols, order, check);
+    row = Math.max(row + 1, foot);
     for (const line of lines) say(line.text, line.fg);
     const send = strings.get(scouting ? 'ui.send_sortie.key.send_scouts' : 'ui.send_sortie.key.send');
     const n = button(s, col, row, 'Enter', send, () => this.send(), { enabled: refusals.length === 0 });
@@ -587,12 +603,20 @@ export class SendSortieScreen implements Screen {
     label(s, col, row + 1, strings.get('ui.send_sortie.key.move'), { fg: t.dim, width: cols });
   }
 
+  private worstLines(s: Surface, cols: number, order: SortieOrder, check: SortieCheck): readonly string[] {
+    return wrapHang(worstText(this.host, order, check), cols - (graphics(s) ? 2 : 4), 0);
+  }
+
+  private worstRows(s: Surface, cols: number, order: SortieOrder, check: SortieCheck): number {
+    return this.worstLines(s, cols, order, check).length + 3;
+  }
+
   /** The red box: what is gone if nobody comes home. */
   private drawWorst(s: Surface, col: number, row: number, cols: number, order: SortieOrder, check: SortieCheck): number {
     const { strings } = this.host;
     const t = s.theme;
     const pad = graphics(s) ? 1 : 2;
-    const lines = wrapHang(worstText(this.host, order, check), cols - 2 * pad, 0);
+    const lines = this.worstLines(s, cols, order, check);
     const box = { col: col - 1, row, cols: cols + 2, rows: lines.length + 3 };
     if (graphics(s)) s.mark({ kind: 'card', rect: box, tone: 'danger' });
     else frame(s, { col, row, cols, rows: lines.length + 3 }, t.bad);

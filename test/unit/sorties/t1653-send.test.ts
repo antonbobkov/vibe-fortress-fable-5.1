@@ -150,6 +150,25 @@ describe('T-1653 the send screen', () => {
     }
   });
 
+  it('T-1715: says after six tries what so few allow, and firms up where it stands', () => {
+    const goods = [{ what: 'item', good: 'bone', count: 37 }] as unknown as TrialEnd['takings'];
+    const at = (run: number): string[] => open(hall(), false, { reckoner: reckoner(Array.from({ length: 24 }, (_, k) => (k < run ? { ...trial('won'), down: k === 0 ? 3 : 1, takings: goods } : null))) }).draw().split('\n');
+    const [none, few, rough, firm] = [at(0), at(5), at(6), at(12)];
+    expect(few.join('\n')).not.toMatch(/No try lost them all|about 1|37 /);
+    expect(rough.join('\n')).toMatch(/Only 6 tries of the (sneak|storm): a rough idea/);
+    expect(rough.join('\n')).toMatch(/about 1, at worst 3\s/);
+    expect(rough.join('\n')).toContain('A chance under one');
+    expect(rough.join('\n')).not.toMatch(/37 |We tried/);
+    expect(firm.join('\n')).toContain('37 ');
+    expect(firm.join('\n')).not.toMatch(/rough idea|or more/);
+    // Each line has its place from the first, and what stands beneath the tries stays there.
+    for (const line of ['Struck down', 'Likely home', 'If none come home']) {
+      const row = none.findIndex((r) => r.includes(line));
+      expect(row, line).toBeGreaterThan(0);
+      for (const other of [few, rough, firm]) expect(other.findIndex((r) => r.includes(line)), line).toBe(row);
+    }
+  });
+
   it('never shows a clean count without what it cannot tell', () => {
     const clean = reckoner(Array.from({ length: 48 }, (_, k) => (k < 24 ? trial('won') : null)));
     expect(open(hall(), false, { reckoner: clean }).draw()).toMatch(/No try lost them all\. A chance under one/);

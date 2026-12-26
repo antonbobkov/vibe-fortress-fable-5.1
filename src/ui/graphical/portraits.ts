@@ -26,7 +26,7 @@ import { TICKS_PER_YEAR } from '@core/constants';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
-import type { Ctx2D, ImageDataLike } from '@platform/canvas';
+import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
 import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
 import { appearanceOf, type Appearance, DWARF_BEARD_STYLES, DWARF_HAIR_STYLES, dwarfColors as lookColors, type DwarfColors } from '@render/sprites/appearance';
@@ -508,22 +508,28 @@ function lookKey(look: PortraitLook): string {
   return `d:${a.hair},${a.beard},${a.skin},${a.clothing}:${look.child ? 1 : 0}:${look.helm ?? '-'}`;
 }
 
-const drawn = new Lru<string, ImageDataLike>(PORTRAIT_CACHE);
+/** The portraits drawn, each a canvas of its own: writing pixels to the screen's own canvas in the middle of a frame makes the browser finish all it had put off. */
+const drawn = new WeakMap<CanvasFactory, Lru<string, CanvasLike>>();
 
 /**
  * Draw a portrait into a px rectangle of the canvas: drawn once per look, size, style and theme, then
  * copied. A portrait over more than one cell (`cells`, how many tall) has a rim; a list row's has none.
  */
-export function drawPortrait(ctx: Ctx2D, theme: GuiTheme, x: number, y: number, w: number, h: number, look: PortraitLook, cells: number, unit: number): void {
+export function drawPortrait(ctx: Ctx2D, createCanvas: CanvasFactory, theme: GuiTheme, x: number, y: number, w: number, h: number, look: PortraitLook, cells: number, unit: number): void {
   if (w <= 0 || h <= 0) return;
   const style: PortraitStyle = { rim: cells > 1 && Math.min(w, h) >= RIM_FROM_PX, unit };
   const key = `${lookKey(look)}|${w}x${h}|${style.rim ? 1 : 0}:${unit}|${theme.stoneDark},${theme.iron},${theme.lantern},${theme.danger}`;
-  let image = drawn.get(key);
-  if (image === undefined) {
-    const made = ctx.createImageData(w, h);
-    made.data.set(portraitRaster(look, w, h, theme, style).data);
-    image = made;
-    drawn.set(key, image);
+  let kept = drawn.get(createCanvas);
+  if (kept === undefined) drawn.set(createCanvas, (kept = new Lru(PORTRAIT_CACHE)));
+  let picture = kept.get(key);
+  if (picture === undefined) {
+    picture = createCanvas(w, h);
+    const on = picture.getContext('2d');
+    if (on === null) return;
+    const image = on.createImageData(w, h);
+    image.data.set(portraitRaster(look, w, h, theme, style).data);
+    on.putImageData(image, 0, 0);
+    kept.set(key, picture);
   }
-  ctx.putImageData(image, x, y);
+  ctx.drawImage(picture, 0, 0, w, h, x, y, w, h);
 }

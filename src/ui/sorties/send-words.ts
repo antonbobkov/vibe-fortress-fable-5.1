@@ -66,15 +66,22 @@ export const turnsEarly = (r: Reckoning): boolean => r.enough && r.turnedBack * 
 /** How far the trials have come: what the lamps' heading says. */
 export function trialsText(strings: Strings, r: Reckoning, way: SortieOrder['way']): string {
   if (r.run === 0) return strings.get('ui.send_sortie.trying');
-  if (!r.enough) return strings.get('ui.send_sortie.trying_n', { n: r.run });
-  return strings.get(`ui.send_sortie.${r.run < r.of ? 'tried_more' : 'tried'}.${way === 'sneak' ? 'sneak' : 'storm'}`, { n: r.run });
+  if (!r.enough && !r.rough) return strings.get('ui.send_sortie.trying_n', { n: r.run });
+  return strings.get(`ui.send_sortie.${r.rough ? 'tried_rough' : r.run < r.of ? 'tried_more' : 'tried'}.${way === 'sneak' ? 'sneak' : 'storm'}`, { n: r.run });
 }
 
-/** "none, 3 at worst", "2 each time". */
-export function spreadText(strings: Strings, s: Spread): string {
+/** "none, at worst 3", "2"; of a rough count "few or none, at worst 3 or more", "about 2": the worst of a few tries is not the worst there is. */
+export function spreadText(strings: Strings, s: Spread, rough = false): string {
+  if (rough) return s.most === 0 ? strings.get('ui.send_sortie.rough_none') : s.usual === s.most ? strings.get('ui.send_sortie.rough', { n: s.usual }) : strings.get(s.usual === 0 ? 'ui.send_sortie.rough_few' : 'ui.send_sortie.rough_worst', { usual: s.usual, most: s.most });
   const usual = s.usual === 0 ? strings.get('ui.send_sortie.none') : `${s.usual}`;
   return s.usual === s.most ? strings.get('ui.send_sortie.each_time', { n: usual }) : strings.get('ui.send_sortie.at_worst', { usual, most: s.most });
 }
+
+/** Whether those who hold a place take a dwarf alive, as every people does. */
+export const takesAlive = (ctx: SortieWords, key: string): boolean => {
+  const place = ctx.readers.of<SortiesReader>('27').seenPlace(key);
+  return place !== undefined && ['camp', 'hold', 'steading'].includes(placeKind(ctx.registry, place.kind).ground);
+};
 
 /** What a clean count cannot show: said with every one, as a limit of the trials and not as the odds; '' once one was lost. */
 export function unseenText(strings: Strings, r: Reckoning): string {
@@ -91,21 +98,22 @@ const oursHome = (ctx: SortieWords, ours: Reckoning['ours'], place: string): Los
 /** The goods it names before it says "and other things": the holds of a people have two dozen kinds in them. */
 const LIKELY_NAMED = 10;
 
-/** What came home in most trials: "our 5 iron bars, 12 brimstone and 3 ember newts", without the counts where the trials only guess at the place; '' for nothing yet. */
+/** What came home in most trials: "our 5 iron bars, 12 brimstone and 3 ember newts", without the counts where the trials only guess at the place or are few; '' for nothing yet. */
 export function takingsText(ctx: SortieWords, r: Reckoning, place: string): string {
   const items = ctx.registry.table<{ id: string; name: string; plural?: string; category?: string }>('items');
   const beasts = ctx.registry.table<{ id: string; name: string; plural?: string }>('creatures');
   const materials = ctx.registry.table<{ id: string; name: string }>('materials');
   const long = r.takings.length > LIKELY_NAMED;
+  const vague = r.about || r.rough;
   const worth = (t: Reckoning['takings'][number]): number => takingsWorth(ctx.registry, [t]);
   const named = long ? [...r.takings].sort((a, b) => worth(b) - worth(a)).slice(0, LIKELY_NAMED - 1) : r.takings;
   const words = named.map(({ good, material, count, art }) => {
     if (art !== undefined) return art.design.name;
     const beast = beasts.byId(good);
     const item = items.byId(good);
-    const n = r.about ? 2 : count;
+    const n = vague ? 2 : count;
     const said = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good : goodName(ctx.strings, ctx.registry, good, materials.byId(material ?? '')?.name ?? '', material ?? '', item, n);
-    return r.about ? said : `${count} ${said}`;
+    return vague ? said : `${count} ${said}`;
   });
   const ours = oursHome(ctx, r.ours, place);
   if (ours.length > 0) words.unshift(thingsText(ctx.strings, ctx.registry, ours, 0, true).text);
@@ -132,19 +140,19 @@ export function bestGo(ctx: SortieWords, choice: SortieChoice, goes: readonly En
 
 /**
  * What the middle one of the trials that brought anything brought, in how many, held against what the same dwarves would make at home (27 § Is it worth the walk);
- * '' before the odds can be read. `poor`: the days are worth more than the goods, or most tries brought none.
+ * '' before anything can be said. `poor`: the days are worth more than the goods, or most tries brought none; a few tries are no ground to say so.
  */
 export function tradeText(ctx: SortieWords, r: Reckoning, check: SortieCheck, order: SortieOrder, wants: readonly Want[]): { readonly text: string; readonly poor: boolean } {
-  if (!r.enough) return { text: '', poor: false };
+  if (!r.enough && !r.rough) return { text: '', poor: false };
   const { strings, registry } = ctx;
   const round = (n: number): string => (Math.round(n / 10) * 10).toLocaleString('en-US');
   const worth = middleHaul(r, (haul) => takingsWorth(registry, haul.takings) + oursHome(ctx, haul.ours ?? [], order.place).reduce((sum, t) => sum + t.worth, 0));
   const home = (check.goes.length + order.hands.length) * check.days.total * HOME_DAY_WORTH;
   const brought = r.hauls.length;
-  const poor = worth < home || brought * 2 < r.run;
+  const poor = r.enough && (worth < home || brought * 2 < r.run);
   const want = wants.find((w) => r.takings.some((t) => w.covers(t)));
   const verdict = !poor ? '' : ` ${want === undefined ? strings.get('ui.send_sortie.poor_trade') : strings.get('ui.send_sortie.poor_but_wanted', { want: want.word })}`;
-  const said = brought === 0 ? strings.get('ui.send_sortie.worth_none', { home: round(home) }) : strings.get('ui.send_sortie.worth', { worth: round(worth), n: brought, of: r.run, home: round(home) });
+  const said = brought === 0 ? strings.get('ui.send_sortie.worth_none', { home: round(home) }) : strings.get(r.rough ? 'ui.send_sortie.worth_rough' : 'ui.send_sortie.worth', { worth: r.rough && worth >= 100 ? (Math.round(worth / 100) * 100).toLocaleString('en-US') : round(r.rough ? Math.max(10, worth) : worth), n: brought, of: r.run, home: round(home) });
   return { text: said + verdict, poor };
 }
 

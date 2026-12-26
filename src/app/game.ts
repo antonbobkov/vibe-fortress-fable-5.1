@@ -97,7 +97,7 @@ import { LoadoutStore } from '@app/loadout-store';
 import { Music, NO_PLACE, type MusicPlace, type MusicScene } from '@ui/music';
 import { Sounds, type SoundView } from '@ui/sounds';
 import { Ambience, placeOfView, type AmbiencePlace } from '@ui/ambience';
-import { MUSIC_DEEP_LEVELS, MUSIC_REVERB_S, MUSIC_SUSPEND_DELAY_S, TUTORIAL_CHECK_MS, TUTORIAL_WORLD_SEED } from '@ui/constants';
+import { CALM_FRAME_MS, MUSIC_DEEP_LEVELS, MUSIC_REVERB_S, MUSIC_SUSPEND_DELAY_S, TUTORIAL_CHECK_MS, TUTORIAL_WORLD_SEED } from '@ui/constants';
 import { readTutorialFacts, Tutorial, tutorialRegion, type TutorialStep } from '@ui/tutorial';
 import { AudioGate, browserAudioContext, type MixOut, type WebAudioSynth } from '@platform/audio';
 import type { CombatReader } from '@systems/combat';
@@ -280,6 +280,7 @@ export class Game {
   /** Whether the browser's frame loop draws every frame ({@link drawOnFrames}), and whether an input owes it a frame. */
   private framesDraw = false;
   private drawOwed = false;
+  private drawnAt = 0;
   /**
    * What draws the cells in graphics mode: the same cells and marks as stone, iron and brass (24 §
    * Graphical interface); null in glyph mode, where the renderer draws them.
@@ -374,7 +375,7 @@ export class Game {
     this.compositor = new Compositor({ registry: this.registry, palette: this.palette });
     this.worldMapCompositor = new WorldMapCompositor(this.registry, this.palette);
     this.renderer = new Renderer({ surface: this.surface, atlas: this.atlas, palette: this.palette });
-    this.driver = new FrameDriver({ host: this.host, render: () => this.render() });
+    this.driver = new FrameDriver({ host: this.host, render: () => this.drawFrame() });
     this.keymap = Keymap.fromRows(this.registry.derived<readonly KeymapRow[]>('keymap'));
     this.strings = new Strings(this.registry);
     this.glyphs = GlyphMap.of(this.registry);
@@ -2304,8 +2305,16 @@ export class Game {
     if (this.drawOwed) this.render();
   }
 
+  /** A frame of the loop: drawn, unless the screen on top is {@link Screen.calm} and was drawn a moment ago. */
+  private drawFrame(): void {
+    const top = this.top();
+    if (!this.drawOwed && this.busy === null && top !== FORTRESS && top.calm?.() === true && Date.now() - this.drawnAt < CALM_FRAME_MS) return;
+    this.render();
+  }
+
   render(): void {
     this.drawOwed = false;
+    this.drawnAt = Date.now();
     const sessionOpen = this.host.started && this.host.readers.has('20') && this.host.readers.of<TradeReader>('20').sessionOpen();
     // 20 § The session: a hidden session's screen comes back with its marks; a session that ended takes them with it.
     if (!sessionOpen) this.tradeScreen = null;
