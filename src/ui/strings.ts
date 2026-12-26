@@ -2093,7 +2093,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.whim.place.hearth_hall': 'the hearth\'s room',
   'ui.item.quality_named': '{quality} {name}',
   'ui.build.best': 'Best of these: {thing}.',
-  'ui.units.whim_place': '{text} In stock to place: {items}. Build [b].',
+  'ui.units.whim_place': '{text} In stock to place: {items}. [p] places it.',
   // 12's quality tiers, as an item's quality is worded where a panel names it.
   'ui.item.quality.0': 'poor',
   'ui.item.quality.1': 'common',

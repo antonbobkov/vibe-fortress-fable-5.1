@@ -53,7 +53,7 @@ describe('T-1584 the first winter wish', () => {
     expect(draw(w, thane, { winter: true, first: true }, { id: 'whim_smooth_hall', missed: true })).toEqual(['whim_statue_hall']);
     // What lies in stock only waits to be placed, and the Thane's line says so.
     w.dwarves.whim = { id: 'whim_statue_hall', setTick: 0 };
-    expect(line(w)).toMatch(/0 of\s1 in place, not yet\. In stock to place: 1 statue\. Build \[b\]\.$/);
+    expect(line(w)).toMatch(/0 of\s1 in place, not yet\. In stock to place: 1 statue\. \[p\] places it\.$/);
     expect(say(w, { type: 'WhimSet', thaneId: thane, whimId: 'whim_statue_hall' })).toMatch(/in place\. In stock to place: 1 statue\. Build \[b\]\.$/);
   });
 

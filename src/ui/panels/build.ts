@@ -253,7 +253,10 @@ export class BuildTool {
   }
   /** Units placed on this tick that the stock covers: the count does not know of them yet. */
   private tally: { tick: number; covered: number } | null = null;
-  private cache: { key: string; materials: MaterialChoice[] } | null = null;
+  /** The choices of a type on a tick, and its free pieces of fine quality or better, the finest first. */
+  private cache: { key: string; materials: MaterialChoice[]; fine: readonly { readonly id: EntityId; readonly material: number }[] } | null = null;
+  /** The fine pieces that placements of this tick were given: no planned building names them yet. */
+  private given: { tick: number; ids: Set<EntityId> } = { tick: -1, ids: new Set() };
   /** The studies the list offers, taken again on a new tick or when a study is ordered or done (a paused game's orders). */
   private studyCache: { key: string; list: { listed: BuildStudy[]; more: number; unbuilt: number } } | null = null;
   private readonly counts = { tick: -1, byRow: new Map<string, number>() };
@@ -604,6 +607,16 @@ export class BuildTool {
     let total = 0;
     const best = new Map<number, Item>();
     const pieces: MaterialChoice[] = [];
+    // The very pieces that planned furniture is to be built of are no longer to be had.
+    const named = new Set<number>();
+    if (linksItem(row)) {
+      for (const id of ctx.readers.entities.with(C.Building)) {
+        const b = ctx.readers.entities.get(id, C.Building);
+        const piece = b?.state === 'planned' || b?.state === 'constructing' ? b.settings['pieceId'] : undefined;
+        if (typeof piece === 'number') named.add(piece);
+      }
+    }
+    const fine: { id: EntityId; material: number; quality: number }[] = [];
     for (const id of ctx.readers.entities.with(C.Item)) {
       const rec = it.get(id as EntityId);
       if (rec === undefined || !types.has(rec.type)) continue;
@@ -614,7 +627,9 @@ export class BuildTool {
       if (rec.art !== undefined) { pieces.push({ material: rec.material, count: 1, piece: { ...rec, id: id as EntityId } }); continue; }
       per.set(rec.material, (per.get(rec.material) ?? 0) + rec.count);
       total += rec.count;
-      if (rec.quality >= BUILD_BEST_QUALITY && it.def(rec.type)?.quality === true) for (const m of [0, rec.material]) if (rec.quality > (best.get(m)?.quality ?? -1)) best.set(m, rec);
+      if (rec.quality < BUILD_BEST_QUALITY || it.def(rec.type)?.quality !== true || named.has(id)) continue;
+      fine.push({ id: id as EntityId, material: rec.material, quality: rec.quality });
+      for (const m of [0, rec.material]) if (rec.quality > (best.get(m)?.quality ?? -1)) best.set(m, rec);
     }
     const finest = (m: number): { best?: Item } => { const found = best.get(m); return found === undefined ? {} : { best: found }; };
     const out: MaterialChoice[] = [{ material: 0, count: total, ...finest(0) }];
@@ -628,7 +643,7 @@ export class BuildTool {
     }
     // The named ones first after "any": there are few, and they were made to be set up.
     if (linksItem(row)) out.splice(1, 0, ...pieces);
-    this.cache = { key, materials: out };
+    this.cache = { key, materials: out, fine: fine.sort((a, b) => b.quality - a.quality || a.id - b.id) };
     return out;
   }
 
@@ -669,6 +684,37 @@ export class BuildTool {
   private chosenPiece(ctx: PanelContext): { pieceId?: EntityId } {
     const piece = this.materials(ctx)[this.materialIndex]?.piece;
     return piece === undefined ? {} : { pieceId: piece.id };
+  }
+
+  /**
+   * The very piece a placement is built of (`fortress-screen.md` § Build tool): the one chosen by its
+   * name, else, of furniture, the finest free piece of the chosen material while there is one of fine
+   * quality or better. Each placement takes the next.
+   */
+  private takePiece(ctx: PanelContext): { pieceId?: EntityId } {
+    const chosen = this.chosenPiece(ctx);
+    const row = this.current(ctx);
+    if (chosen.pieceId !== undefined || row === undefined || !linksItem(row) || ctx.playground !== undefined) return chosen;
+    const tick = ctx.readers.calendar.tick;
+    if (this.given.tick !== tick) this.given = { tick, ids: new Set() };
+    const material = this.material(ctx);
+    const next = this.cache?.fine.find((f) => (material === 0 || f.material === material) && !this.given.ids.has(f.id));
+    if (next === undefined) return {};
+    this.given.ids.add(next.id);
+    return { pieceId: next.id };
+  }
+
+  /** The tool on the building type that sets up an item, any material chosen: what a wish asks to be placed. False when none does. */
+  pickFor(ctx: PanelContext, item: string, material = 0): boolean {
+    const row = buildings(ctx)?.types().find((r) => linksItem(r) && r.inputs[0]?.match === item);
+    if (row === undefined) return false;
+    const letter = BUILD_CATEGORIES.find((c) => c.id === row.category)?.key;
+    if (letter === undefined) return false;
+    this.choose(letter);
+    this.list.selected = this.rows(ctx).findIndex((r) => r.id === row.id);
+    this.arm(ctx);
+    this.materialIndex = Math.max(0, this.materials(ctx).findIndex((m) => m.material === material && m.piece === undefined));
+    return true;
   }
 
   /** The command's `cageId`, for a Cage chosen by who sits in it; nothing else has one. */
@@ -720,7 +766,7 @@ export class BuildTool {
     const origin = this.origin(ctx, p);
     if (row === undefined || origin === null) return null;
     return { type: 'PlaceBuilding', buildingType: row.id, origin, orientation: this.orientation, materialChoice: this.choice(ctx), priority: this.priority,
-      ...this.chosenCage(ctx), ...this.chosenPiece(ctx), ...(row.footprint.variable === undefined ? {} : { width: this.width, height: this.height }) };
+      ...this.chosenCage(ctx), ...this.takePiece(ctx), ...(row.footprint.variable === undefined ? {} : { width: this.width, height: this.height }) };
   }
 
   /**
@@ -774,7 +820,7 @@ export class BuildTool {
   commandAt(ctx: PanelContext, origin: TileIndex): Command | null {
     const row = this.current(ctx);
     if (row === undefined) return null;
-    return { type: 'PlaceBuilding', buildingType: row.id, origin, orientation: this.orientation, materialChoice: this.choice(ctx), priority: this.priority };
+    return { type: 'PlaceBuilding', buildingType: row.id, origin, orientation: this.orientation, materialChoice: this.choice(ctx), priority: this.priority, ...this.takePiece(ctx) };
   }
 
   /**

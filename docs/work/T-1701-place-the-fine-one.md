@@ -20,3 +20,8 @@ I cheered both times. But I had won against the menu, not the season.
 ## Done when
 
 With one fine table among four of slate, the first one placed is the fine one.
+
+## Decision
+
+- The placement names the piece (`pieceId`), as for an artifact, so the builder fetches that one and no other. One forbidden or sent to the depot after gives way to any other.
+- `[p]` in Units, not `[Enter]`: `Enter` opens the dwarf under the cursor there.

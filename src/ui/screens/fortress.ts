@@ -1,5 +1,6 @@
 import type { SortieOrder } from '@systems/sorties';
 import { onRuleOf, type BuildingsReader } from '@systems/buildings';
+import type { DwarvesReader } from '@systems/dwarves';
 import type { TerrainReader } from '@systems/terrain';
 import type { MoraleReader } from '@systems/morale';
 import { LEVELS_VISIBLE_BELOW, MIN_VIEW_COLS } from '@core/constants';
@@ -95,7 +96,7 @@ import { rowText, type ScrollRegion, type Surface } from '../surface';
 import { resetFortressState, type UiState } from '../ui-state';
 import { treeLanding } from '../bridge-landing';
 import { captionButtons, captionHits, drawTooltip, editText, keyCells, label, labelRow, scrollKey, typedChar, wrapHang } from '../widgets';
-import { blockedText, buildingName, commandFocus, dwarvesReach, pluralName, rejectionText, speciesPlural, unreachableFrom, zoneName, zoneEditorMessage } from '../messages';
+import { blockedText, buildingName, commandFocus, dwarvesReach, pluralName, rejectionText, speciesPlural, unreachableFrom, whimPlaceItem, zoneName, zoneEditorMessage } from '../messages';
 
 /** The panels the UI draws itself (24 § Panels: `designate` (03), `log`, `look`), by id and hotkey. */
 const UI_PANEL_KEYS: readonly (readonly [id: string, hotkey: string])[] = [
@@ -512,6 +513,7 @@ export class FortressScreen implements Screen {
         this.look({ x: t % map.w, y: Math.floor(t / map.w) % map.h, z: Math.floor(t / (map.w * map.h)) });
       },
       openPanel: (id) => this.openPanel(id),
+      placeWish: () => { this.placeWish(); },
       inspect: (id) => this.inspectCreature(id),
       inspectItem: (id) => {
         const tile = host.readers.has('13') ? host.readers.of<ItemsReader>('13').tileOf(id) : -1;
@@ -2623,6 +2625,15 @@ export class FortressScreen implements Screen {
     this.moveGoods();
   }
 
+  /** Units' `[p]`: Build on the piece in stock that the Thane's wish waits for. False with none. */
+  private placeWish(): boolean {
+    const wish = this.host.readers.has('10') ? this.host.readers.of<DwarvesReader>('10').whim() : null;
+    const waits = wish === null || wish.met ? null : whimPlaceItem(this.host.registry, wish.id, this.host.readers);
+    if (waits === null) return false;
+    this.openPanel('build');
+    return this.build.pickFor(this.ctx, waits.item, waits.material);
+  }
+
   private moveGoods(): void {
     const id = this.depot.selectedDepot(this.ctx);
     if (!id) return;
@@ -4438,6 +4449,7 @@ export class FortressScreen implements Screen {
         if (k === 'Backspace' && this.units.choice === null && this.returnToLook()) return true;
         // U-06: marks, titles, rename, squads, sleep hour, and the open chooser's keys.
         if (this.units.key(ctx, press)) return true;
+        if (letter === 'p' && this.units.tab === 0 && this.placeWish()) return true;
         if (k === '/') {
           this.units.editing = true;
           return true;

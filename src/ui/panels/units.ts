@@ -1143,7 +1143,9 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     else panel.openIdea(at.id);
   }, open: (id) => panel.openIdea(id) }, rect.cols - 2, rect.rows);
   whimRows.forEach((text, k) => {
-    label(s, rect.col + 1, rect.row + 1 + k, text, { fg: whim?.met === true ? t.value : t.dim, width: rect.cols - 2, keys: false });
+    label(s, rect.col + 1, rect.row + 1 + k, text, { fg: whim?.met === true ? t.value : t.dim, width: rect.cols - 2, keys: text.includes('[p]') });
+    // A click on "[p] places it." does what the key does.
+    if (text.includes('[p]')) s.hit({ col: rect.col + 1, row: rect.row + 1 + k, cols: rect.cols - 2, rows: 1 }, () => ctx.placeWish?.());
   });
   feastRows.forEach((text, k) => {
     const row = rect.row + 1 + whimRows.length + k;

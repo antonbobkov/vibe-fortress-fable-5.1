@@ -253,6 +253,7 @@ An action applies to every marked dwarf when the cursor's row is marked, otherwi
 | `[c]` | center the map on the creature |
 | `1` `2` | dwarves / all creatures tab |
 | `[v]` | the cursor to the ideas of the inspired, and back |
+| `[p]` | build with the piece in stock that the Thane's wish waits for |
 | `[f]` | the midwinter feast, while it is offered |
 | `[h]` | the traveller at the door or by the hearth |
 | `[g]` | all creatures: show one kind / all |

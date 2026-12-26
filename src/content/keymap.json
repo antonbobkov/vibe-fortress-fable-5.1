@@ -631,6 +631,11 @@
   },
   {
     "context": "units_panel",
+    "key": "[p]",
+    "action": "build with the piece in stock that the Thane's wish waits for"
+  },
+  {
+    "context": "units_panel",
     "key": "[f]",
     "action": "the midwinter feast, while it is offered"
   },

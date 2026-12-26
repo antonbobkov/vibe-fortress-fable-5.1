@@ -705,6 +705,17 @@ export function whimToPlace(registry: Registry, whimId: string, strings: Strings
   return listText(strings, parts, 'and');
 }
 
+/** The first item {@link whimToPlace} names, with the material the wish asks for (0: any), for the Units list's `[p]`; null for none. */
+export function whimPlaceItem(registry: Registry, whimId: string, readers: ReaderSet): { readonly item: string; readonly material: number } | null {
+  const row = whimRow(registry, whimId);
+  if (row === undefined || row.kind !== 'room' || row.bedding !== undefined || !readers.has('13')) return null;
+  const items = registry.table('items');
+  const material = row.material === undefined ? 0 : registry.table('materials').index(row.material);
+  const item = [row.item, row.also].find((id) => id !== undefined && items.has(id) && !whimInPlace(whimId, id, readers) &&
+    readers.of<ItemsReader>('13').countAvailable({ type: items.index(id), ...(row.quality === undefined ? {} : { minQuality: row.quality }), ...(material === 0 ? {} : { materialId: material }) }) > 0);
+  return item === undefined ? null : { item, material };
+}
+
 /** Not in stock (available), as the judgement counts it. */
 const WHIM_HELD = ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.Merchant | ItemFlag.Foreign | ItemFlag.Installed;
 
