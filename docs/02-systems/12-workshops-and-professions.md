@@ -222,7 +222,7 @@ A recipe that stands in for a regular one when its input is missing (shells for 
 - `workshops.recipe(id)`, `workshops.recipesFor(workshopType)`, `workshops.isRunnable(recipeId, workshopId, order?)` with the missing input named (with a `maintain` order, the food it keeps, § Food kept for eating)
 - `workshops.professionOf(dwarfId)`, `workshops.militaryTitle(dwarfId)`
 - `workshops.orderStock(order)` — the stock a `maintain` order compares with its threshold, counted as the operator counts it (§ Work orders; delegates to 13)
-- `workshops.keptFood()` — the edible units the fortress keeps from its `maintain` orders, a season's eating, or 0 while it has fewer drinks than dwarves; `workshops.foodInputs(recipeId)` — the indices of a recipe's inputs that take food, when it turns food into what is not food (§ Food kept for eating)
+- `workshops.keptFood()` — the edible units the fortress keeps from its `maintain` orders, a season's eating (with a guest's till spring, 21), or 0 while it has fewer drinks than dwarves; `workshops.foodInputs(recipeId)` — the indices of a recipe's inputs that take food, when it turns food into what is not food (§ Food kept for eating)
 - `workshops.waitsBehind(workshopId, index, global?)` — the order one waits behind at a workshop and the tick since which it has waited, or null (§ Work orders, *What an order waits behind*)
 - `workshops.oneMaterialWait(order)` — the units of one material another order waits for, of a same-material input that a `maintain` order's output fills and that takes no fewer units than its threshold, while its stock holds fewer of every material, so that it runs past its threshold (§ Work orders); 0 when none waits so, and for a `once` order
 - `workshops.isMagmaPowered(workshopId)`

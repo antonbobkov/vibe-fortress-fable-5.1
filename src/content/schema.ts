@@ -944,6 +944,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
       fauna: opt(bool),
       vermin: opt(bool),
       ratter: opt(bool),
+      only: opt(bool),
     }),
     breeding: opt(
       obj({ gestationDays: int, litter: tupleOf(2, int), growDays: int, hatch: opt(bool) }),

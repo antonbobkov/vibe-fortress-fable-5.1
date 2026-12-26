@@ -13,6 +13,7 @@ import { HALF_FUELS_PER_JOB, MAGMA_POWER_LEVEL } from './constants';
 import { MELT_RETURN_PERCENT, ORDER_AHEAD_TICKS, OUT_OF_REACH_RETRY_TICKS } from './constants';
 import { MAGMA_C } from '@systems/fluids/constants';
 import { rollQuality } from './quality';
+import { guestTakes } from '@systems/immigration/reader';
 import { grantXp } from '@systems/dwarves/skills';
 import { jobXp } from '@systems/dwarves/rules/skills';
 import { ALCHEMY_MISHAP_PERMILLE, RUNE_SPOIL_PERMILLE } from '@systems/magic/constants';
@@ -942,7 +943,7 @@ export class WorkshopOperator {
   /**
    * `12` § Food kept for eating: the edible units the fortress keeps from its `maintain` orders, a
    * season's eating for its dwarves (`DAYS_PER_SEASON` days, one unit a dwarf each
-   * `FOOD_KEPT_DAYS_PER_UNIT` days); 0 while it has fewer drinks than dwarves, or its drink would run out before its food (`FOOD_KEPT_DRINK_DAYS_PER_UNIT` days a drink), when a hall brews its food.
+   * `FOOD_KEPT_DAYS_PER_UNIT` days) and what a guest takes till spring (21); 0 while it has fewer drinks than dwarves, or its drink would run out before its food (`FOOD_KEPT_DRINK_DAYS_PER_UNIT` days a drink), when a hall brews its food.
    */
   keptFood(): number {
     if (!this.ctx.readers.has('10')) return 0;
@@ -951,7 +952,7 @@ export class WorkshopOperator {
     // Thirst kills sooner than hunger: a dry hall, or one whose drink would run out before its food, brews it.
     const drinks = this.items.countAvailable({ drinkable: true });
     if (drinks < population || drinks * FOOD_KEPT_DRINK_DAYS_PER_UNIT < this.items.countAvailable({ edible: true }) * FOOD_KEPT_DAYS_PER_UNIT) return 0;
-    return Math.ceil((population * DAYS_PER_SEASON) / FOOD_KEPT_DAYS_PER_UNIT);
+    return Math.ceil((population * DAYS_PER_SEASON) / FOOD_KEPT_DAYS_PER_UNIT + guestTakes(this.ctx.readers, 'meals', DAYS_PER_SEASON));
   }
 
   /**

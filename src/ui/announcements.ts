@@ -75,6 +75,7 @@ import { HeatWatch } from './farm-heat';
 import { fireNear, fireSays, firesFound, newFire, type FireTold } from './fire-watch';
 import type { MaterialsReader } from '@systems/materials';
 import { drinkWords, type DrinkStock, type FoodTold } from './drink-low';
+import { foodFor, foodGone } from './larder-days';
 import type { ShutOut } from './shut-out';
 import { huntAmmo } from './hunt-ammo';
 import { isRisenDwarf } from './creature-name';
@@ -2523,7 +2524,7 @@ export class AnnouncementLog {
     const tile = items.tileOf(largest.id);
     const env = { readers, registry: this.registry, strings: this.strings };
     // A surplus: what is left after the rot still feeds the fortress a season. A calm note, once in `ROT_SURPLUS_NOTE_DAYS`, that says so.
-    if ((food - n) * HINT_FOOD_DAYS_PER_ITEM >= population * DAYS_PER_SEASON) {
+    if (food - n >= foodFor(readers, population, DAYS_PER_SEASON)) {
       const since = this.lastOf('announce.rot_surplus');
       if (this.collecting !== null) return null;
       if (since !== null && tick - since < ROT_SURPLUS_NOTE_DAYS * TICKS_PER_DAY) return null;
@@ -2663,7 +2664,7 @@ export class AnnouncementLog {
     const population = readers.of<{ population(): number }>('10').population();
     if (population <= 0) return null;
     const food = readers.of<ItemsReader>('13').countMatching({ edible: true });
-    const need = Math.ceil((population * DAYS_PER_SEASON) / HINT_FOOD_DAYS_PER_ITEM);
+    const need = foodFor(readers, population, DAYS_PER_SEASON);
     const orders = foodOrders(readers, this.registry);
     const planned = orders.reduce((sum, order) => sum + order.planned, 0);
     if (food - planned >= 2 * need) ui.foodTold = null;
@@ -2806,7 +2807,7 @@ export class AnnouncementLog {
     const season = seasonName(this.strings, readers.of<ImmigrationReader>('21').nextEvaluation());
     // A cap cannot be set below its least: a small hall can only lay in food.
     const key = wave.mouths > POPULATION_CAP_MIN ? 'announce.newcomers_food_cap' : 'announce.newcomers_food';
-    const text = this.strings.get(key, { season, n: wave.n, food: wave.food, days: wave.days, mouths: wave.mouths });
+    const text = this.strings.get(key, { season, n: wave.n, food: wave.food, days: wave.days, mouths: wave.mouths, guest: wave.guest });
     return { line: this.append('alert', text, tick, undefined, undefined, key), severity: 'alert', focus: undefined };
   }
 
@@ -3320,7 +3321,7 @@ function escapeRegExp(text: string): string {
 }
 
 /**
- * 13 § Rot: the days the fortress's food feeds its dwarves (`HINT_FOOD_DAYS_PER_ITEM` dwarves a unit a day),
+ * 13 § Rot: the days the fortress's food feeds its dwarves (`HINT_FOOD_DAYS_PER_ITEM` dwarves a unit a day) and a guest,
  * eaten in the order it rots: what is not eaten by the day it rots feeds nobody.
  */
 export function foodLasts(readers: ReaderSet): number {
@@ -3333,7 +3334,8 @@ export function foodLasts(readers: ReaderSet): number {
     const it = items.get(id);
     if (it !== undefined && it.rotStage < 2 && (it.flags & ItemFlag.Merchant) === 0 && items.def(it.type)?.edible === true) stacks.push({ count: it.count, until: (items.rotOutlook(id)?.toRot ?? Infinity) / TICKS_PER_DAY });
   }
-  return stacks.sort((a, b) => a.until - b.until).reduce((day, s) => Math.max(day, Math.min(s.until, day + (s.count * HINT_FOOD_DAYS_PER_ITEM) / population)), 0);
+  const gone = foodGone(readers, population);
+  return stacks.sort((a, b) => a.until - b.until).reduce((day, s) => Math.max(day, Math.min(s.until, gone(s.count, day))), 0);
 }
 
 /** 13 § Rot: the fortress's food feeds its dwarves a season or more before it rots. */

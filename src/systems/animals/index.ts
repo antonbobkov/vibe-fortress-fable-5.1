@@ -83,6 +83,7 @@ import { Foraging } from './forage';
 import { Herds } from './herd';
 import { Infest, type InfestHost } from './infest';
 import { Passages } from './passage';
+import { PaleHart } from './hart';
 import { Signals } from './signal';
 import { initialCavernSpawn, dailySpawn, dailyHerds, dailyFauna, leavers, regionSurfaceSpecies, surfaceCap, cavernCap, type FaunaRule, type SpawnHost } from './spawn';
 import { Works } from './works';
@@ -163,6 +164,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   private foragingRef: Foraging | null = null;
   /** `08` § Habits, signal, and § Vermin. */
   private readonly signals = new Signals();
+  private readonly hart = new PaleHart();
   readonly infest = new Infest();
   /** `08` § Habits: the herds at a response, the dams, and the herds due to cross. */
   readonly herds = new Herds({
@@ -365,6 +367,9 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     // `08` § Habits and § Vermin.
     ctx.register.announcement('SentryCalled', { severity: 'alert', stringKey: 'announce.sentry', keyField: 'cause', oneOf: { field: 'cause', values: ['hidden', 'dangerous'] } });
     ctx.register.announcement('SentryCalled', { severity: 'note', stringKey: 'announce.sentry.stranger' });
+    // `08` § The pale hart: the hall's first sight of it, and its end.
+    ctx.register.announcement('HartSeen', { severity: 'note', stringKey: 'announce.hart_seen', oneOf: { field: 'first', values: [true] } });
+    ctx.register.announcement('HartDied', { severity: 'note', stringKey: 'announce.hart_died' });
     ctx.register.announcement('HeraldGathered', { severity: 'alert', stringKey: 'announce.herald_gathered' });
     ctx.register.announcement('HabitActed', { severity: 'alert', stringKey: 'announce.animal_habit.body_taken', oneOf: { field: 'told', values: ['alert'] } });
     ctx.register.announcement('HabitActed', { severity: 'alert', stringKey: 'announce.animal_habit.body_eaten', oneOf: { field: 'told', values: ['eaten'] } });
@@ -873,6 +878,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     }
     this.tickTame(ctx);
     this.signals.look(this.brain, ctx);
+    this.hart.look(this.brain, ctx);
     for (const id of this.despawnQueue.splice(0)) this.despawn(ctx, id);
     if (this.hourlyDue) {
       this.hourlyDue = false;
@@ -967,6 +973,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   private hourly(ctx: TickContext): void {
     if (this.readers.has('18')) this.signals.herald(this.brain, ctx, (days) => this.readers.of<{ dueWithin?(days: number): DueParty[] }>('18').dueWithin?.(days) ?? []);
     this.noticeRoost(ctx);
+    this.hart.settle(this.brain, ctx, (species, at) => this.spawnCreature(species, at));
     this.bestiary.look(this.spawner, ctx.world.entities, this.map, ctx.tick, { verminNoticed: this.infest.noticed, actedOnDay: this.actedOnDay }, (e) => ctx.emit(e));
     this.colonize(ctx);
     const entities = ctx.world.entities;
@@ -1868,6 +1875,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     if (event.type === 'CreatureDied') {
       const id = event['id'] as EntityId;
       this.verminDied(event, id, ctx);
+      this.hart.died(id, (event['tile'] as TileIndex | undefined) ?? -1, ctx);
       if (event['faction'] === 'wild' && !ctx.world.entities.has(id, C.Summoned) && this.byTheHall(Number(event['killerId'] ?? 0) as EntityId)) {
         this.bestiary.learn(this.spawner, Number(event['species'] ?? 0), 'killed', ctx.tick, (e) => ctx.emit(e));
       }
@@ -2183,6 +2191,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       ...(this.actedOnDay.size === 0 ? {} : { actedOnDay: Array.from(this.actedOnDay.entries()).sort((a, b) => (a[0] < b[0] ? -1 : 1)) }),
       ...(this.infest.noticed.size === 0 ? {} : { verminNoticed: Array.from(this.infest.noticed.entries()).sort((a, b) => (a[0] < b[0] ? -1 : 1)) }),
       ...this.signals.serialize(),
+      ...this.hart.serialize(),
       ...this.herds.serialize(),
       ...this.works.serialize(),
       ...this.passages.serialize(),
@@ -2244,6 +2253,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     this.infest.noticed.clear();
     for (const [s, season] of state.verminNoticed ?? []) this.infest.noticed.set(s, season);
     this.signals.deserialize(state);
+    this.hart.deserialize(state);
     this.herds.deserialize(state);
     this.works.deserialize(state);
     this.passages.deserialize(state);

@@ -3,7 +3,7 @@ import type { Registry } from './registry';
 import type { EntityId } from './types';
 
 /** The flag words of a `creatures` row that a rule of more than one system reads (`creatures.md` § Column key). */
-export type SpeciesFlag = 'construct' | 'dawnbound' | 'mindless' | 'bloodless' | 'bodiless' | 'noCorpse' | 'summoned' | 'ownColor' | 'fauna' | 'vermin' | 'ratter';
+export type SpeciesFlag = 'construct' | 'dawnbound' | 'mindless' | 'bloodless' | 'bodiless' | 'noCorpse' | 'summoned' | 'ownColor' | 'fauna' | 'vermin' | 'ratter' | 'only';
 
 interface FlagRow {
   readonly id: string;

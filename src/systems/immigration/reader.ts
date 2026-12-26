@@ -1,3 +1,4 @@
+import type { ReaderSetLike } from '@core/system';
 import type { EntityId } from '@core/types';
 
 import type { TravellerView } from './traveller';
@@ -40,4 +41,26 @@ export interface HeardRoom {
 export interface WealthBar {
   wealth: number;
   need: number;
+}
+
+/** What a guest of the hall takes from the stores: the units a day, and the days till they go. */
+export interface GuestFare {
+  readonly aDay: number;
+  readonly days: number;
+}
+
+const NO_GUEST: GuestFare = { aDay: 0, days: 0 };
+
+/** § The traveller snowed in: what the guest by the hearth takes of the hall's meals or drinks, till spring. */
+export function guestFare(readers: ReaderSetLike, part: 'meals' | 'drinks'): GuestFare {
+  const guest = readers.has('21') ? readers.of<ImmigrationReader>('21').traveller() : null;
+  if (guest === null || guest.phase !== 'guest' || guest.days <= 0) return NO_GUEST;
+  const need = guest.parts.find((p) => p.part === part)?.need ?? 0;
+  return need === 0 ? NO_GUEST : { aDay: need / guest.days, days: guest.days };
+}
+
+/** The units that guest takes over the next `days` days. */
+export function guestTakes(readers: ReaderSetLike, part: 'meals' | 'drinks', days: number): number {
+  const { aDay, days: stay } = guestFare(readers, part);
+  return aDay * Math.min(stay, days);
 }

@@ -11,6 +11,7 @@ import type { RngState } from '@core/rng';
 import type { Wild } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BestiaryKept } from './bestiary';
+import type { HartState } from './hart';
 import type { HerdAct } from './herd';
 import type { PassageDue } from './passage';
 
@@ -47,6 +48,8 @@ export interface AnimalsStateV1 {
   calledOut?: EntityId[];
   /** `08` § Habits, `signal`: the due ticks of the war parties told of; omitted when none. */
   heralded?: number[];
+  /** `08` § The pale hart: omitted before it is set down (older saves too). */
+  hart?: HartState;
   /** `08` § Habits, `herd_response`: the herds running or in a ring; omitted when none. */
   herds?: HerdAct[];
   /** `08` § Habits, `works_terrain`: the dam tiles that stand; omitted when none. */

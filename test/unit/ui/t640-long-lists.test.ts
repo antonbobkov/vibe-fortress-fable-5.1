@@ -256,6 +256,15 @@ describe('T-640 why nobody has taken an open job', () => {
     const id = job('k', w.index(30, 30, z));
     expect(wait(id)?.reason).toBe('on_duty');
     expect(wait(id)?.text).toContain('All 2 dwarves with the masonry labor are on duty with squads.');
+    expect(wait(id)?.text).toContain('Set a squad to Off [m], or give masonry to other dwarves [l].');
+    // Under a raised alert no mode frees anybody (16 § Squads).
+    expect(command({ type: 'SetAlert', level: 'watchful' })).toEqual({ ok: true });
+    expect(wait(id)?.text).toContain('Lower the alert to Calm [m] [1] and set a squad to Off, or give');
+    expect(command({ type: 'SetSquadMode', squadId: squad.id, mode: 'off' })).toEqual({ ok: true });
+    expect(wait(id)?.text).toContain('Lower the alert to Calm [m] [1], or give');
+    expect(command({ type: 'SetAlert', level: 'calm' })).toEqual({ ok: true });
+    w.step(1);
+    expect(wait(id)?.reason).not.toBe('on_duty');
   });
 
   it('a free mason who cannot reach it, and one who can but has not taken it', () => {

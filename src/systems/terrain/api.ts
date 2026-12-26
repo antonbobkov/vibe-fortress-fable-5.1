@@ -583,7 +583,18 @@ export class TerrainCore implements TerrainApi {
 
   /** `03` § The lanternwood grove: its trees still standing, ascending. */
   standingGrove(): TileIndex[] {
-    return this.grove === null ? [] : this.grove.filter((t) => this.map.kindAt(t) === TileKind.Tree && this.map.materialAt(t) === this.lanternwood);
+    return this.grove === null ? [] : this.grove.filter((t) => this.shines(t));
+  }
+
+  /** `03` § The lanternwood grove: whether a lanternwood tree stands on the tile. */
+  private shines(i: TileIndex): boolean {
+    return this.grove !== null && this.map.kindAt(i) === TileKind.Tree && this.map.materialAt(i) === this.lanternwood;
+  }
+
+  /** `03` § The lanternwood grove: a tree of it is gone from `tile`; with none left standing the cavern is dark, and `how` says by what. */
+  groveLost(tile: TileIndex, how: 'felled' | 'blast'): void {
+    if (this.standingGrove().length > 0) return;
+    this.host.emit({ type: 'GroveDark', tile, how, seen: Array.from(this.groveSeen.keys()).sort((a, b) => a - b) });
   }
 
   /**
@@ -965,7 +976,12 @@ export class TerrainCore implements TerrainApi {
   blast(spec: BlastSpec, ctx: TickContext): BlastOutcome {
     const rng = this.host.blastRng?.();
     if (rng === undefined) throw new Error('03 terrain: no blast stream');
-    return detonate(this, spec, ctx, rng);
+    const grove = this.standingGrove();
+    const outcome = detonate(this, spec, ctx, rng);
+    // `03` § The lanternwood grove: the powder took the last of it.
+    const lost = grove.find((t) => !this.shines(t));
+    if (lost !== undefined) this.groveLost(lost, 'blast');
+    return outcome;
   }
 
   /** The key of the charge whose fuse zone holds the tile, or 0 (22's `closedZoneAt`). */
