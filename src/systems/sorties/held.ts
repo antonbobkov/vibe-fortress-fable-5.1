@@ -38,6 +38,8 @@ export interface CaptivityHost {
   /** Each of the held has his line in it. */
   readonly book: GrudgeBook;
   readonly rng: RngStream;
+  /** A raid of ours that is not home yet went to where he is held then: what becomes of him is known when it is. */
+  sought(id: EntityId): boolean;
   /** Where one from that place comes onto the map. */
   gateFrom(place: string, gate: TileIndex | undefined, ctx: TickContext): TileIndex;
   /** So many units of a good leave the stock, those nearest to a tile first. */
@@ -108,6 +110,7 @@ export class Captivity {
   /** Once a day. */
   day(ctx: TickContext): void {
     for (const h of [...this.held]) {
+      if (this.host.sought(h.id)) continue;
       const days = Math.floor((ctx.tick - h.since) / TICKS_PER_DAY);
       if (h.due !== undefined) {
         if (ctx.tick >= h.due && foesAtTheEdge(ctx.readers, ctx.tick) === undefined) this.home(h.id, h.how ?? 'walked', ctx);
@@ -166,15 +169,15 @@ export class Captivity {
     }
   }
 
-  /** Those of the hall whom a raid let out come in with it. */
-  freed(who: readonly PocketCaptive[], ctx: TickContext): EntityId[] {
+  /** Those of the hall whom a raid let out come in with it, by its own gate. */
+  freed(who: readonly PocketCaptive[], gate: TileIndex, ctx: TickContext): EntityId[] {
     const home = who.flatMap((c) => (c.who === undefined || this.at(c.who) === undefined ? [] : [c.who]));
-    for (const id of home) this.home(id, 'freed', ctx);
+    for (const id of home) this.home(id, 'freed', ctx, gate);
     return home;
   }
 
   /** § The taken, *Home*: through the gate in the clothes he had, thin, healed, and knowing the place from the inside. */
-  private home(id: EntityId, how: NonNullable<HeldDwarf['how']>, ctx: TickContext): void {
+  private home(id: EntityId, how: NonNullable<HeldDwarf['how']>, ctx: TickContext, gate?: TileIndex): void {
     const h = this.at(id);
     this.held = this.held.filter((x) => x.id !== id);
     const { entities } = ctx.world;
@@ -182,7 +185,7 @@ export class Captivity {
     if (h === undefined || !entities.alive(id)) return;
     const squad = h.squad === undefined ? undefined : entities.get(h.squad, C.Squad);
     if (h.squad !== undefined && squad !== undefined && squad.members.length < SQUAD_MAX_SIZE) entities.add(h.squad, C.Squad, { ...squad, members: [...squad.members, id].sort((a, b) => a - b) });
-    stepOn(ctx, id, this.host.gateFrom(h.place, h.gate, ctx));
+    stepOn(ctx, id, gate ?? this.host.gateFrom(h.place, h.gate, ctx));
     const body = entities.get(id, C.Body);
     if (body !== undefined) entities.add(id, C.Body, mended(body, days));
     const needs = entities.get(id, C.Needs);
