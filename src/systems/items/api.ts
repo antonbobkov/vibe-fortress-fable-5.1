@@ -42,6 +42,8 @@ export interface ItemHost {
   holderTile?(id: EntityId): TileIndex;
   /** An item was destroyed: 11 lets it go from every job at once (`jobs.itemDestroyed`), in whatever phase of the tick. */
   destroyed?(id: EntityId): void;
+  /** A thing not made yet has the name: a master's idea (10 § Inspiration). */
+  thoughtOf?(name: string): boolean;
 }
 
 /** What happened to an item, for the listeners that keep derived sets (the wants-hauling set). */
@@ -859,9 +861,9 @@ export class ItemCore implements ItemsApi {
 
   // ---------- artifacts (§ Artifacts) ----------
 
-  /** `items.designArtifact(spec, rng)`: an artifact drawn on `rng`, its name on no record of the list; null when nothing fits. */
+  /** `items.designArtifact(spec, rng)`: an artifact drawn on `rng`, its name on no record of the list and of no idea; null when nothing fits. */
   designArtifact(spec: ArtifactSpec, rng: RngStream): ArtifactDesign | null {
-    return this.host.facts.artifacts.design(spec, rng, (name) => this.artifacts.hasName(name));
+    return this.host.facts.artifacts.design(spec, rng, (name) => this.artifacts.hasName(name) || this.host.thoughtOf?.(name) === true);
   }
 
   /**

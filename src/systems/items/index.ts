@@ -167,6 +167,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       // The wagon holds the embark supplies in its own container (D-074).
       holderTile: (id) => (ctx.readers.has('14') ? ctx.readers.of<{ holderTile(id: number): TileIndex }>('14').holderTile(id) : -1),
       destroyed: (id) => world.services.jobs.itemDestroyed?.(id),
+      thoughtOf: (name) => ctx.readers.has('10') && ctx.readers.of<{ hasIdeaNamed?(name: string): boolean }>('10').hasIdeaNamed?.(name) === true,
     });
     this.coreRef = core;
     this.rng = ctx.rng;

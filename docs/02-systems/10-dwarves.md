@@ -346,7 +346,7 @@ A *lingerer* is a dead dwarf that has not left: a creature of the species `linge
 - `dwarves.midwinter()` — this winter's feast while its evening is to come: whether it is offered, called or declined, the days to it, the guests, what it takes and how much of each there is, how it would go now, and `again`; else null (§ The midwinter feast)
 - `dwarves.embers()` — who carries the fire from the old hearth to the new one now, and who walks behind, in their order; null while no fire is on its way (14 § Carry the hearth)
 - `dwarves.feastWord(season, year)` — whether word of a great midwinter feast goes round in this season: the spring after it (21)
-- `dwarves.inspirations()` — the ideas offered, held and worked, whole (§ Inspiration)
+- `dwarves.inspirations()` — the ideas offered, held and worked, whole (§ Inspiration); `dwarves.hasIdeaNamed(name)` — whether one of them has the name, which 13 gives to no other artifact
 - `dwarves.inspired()` — who has an idea and in which state, without the rest: for what is drawn every frame
 - `dwarves.restingMakers()` — the dwarves who get no new idea yet, each with its days left, soonest first
 - `dwarves.keptByInspirations()` — what each held idea keeps from orders that name no material (12 § Materials kept for orders)
