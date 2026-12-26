@@ -536,7 +536,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.tutorial.skip': '[F1] skip step',
   'ui.tutorial.end': '[Shift+F1] end tutorial',
   'ui.tutorial.close': '[F1] close',
-  'ui.tutorial.done': 'That is the tutorial. The fortress is yours: keep digging, feed and house your dwarves, and [?] lists every key.',
+  'ui.tutorial.done': 'That is the tutorial. The fortress is yours: keep digging, and feed and house your dwarves. Lost? [?] has a page, Start, on what comes first, and lists every key.',
   // Embark (`ui-screens/embark.md`; `02` § Player-facing behavior).
   'ui.embark.title': 'Embark at {region}',
   'ui.embark.tab.dwarves': 'Dwarves',

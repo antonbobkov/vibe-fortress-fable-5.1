@@ -42,3 +42,16 @@ it('a cow in its crate: the alert, the Pasture column and the line under the lis
   expect(s.lines().find((l) => l.includes('cow'))).toMatch(/cow +crate /);
   expect(tameDetail(f.ctx, w.readers.of<AnimalsReader>('08'), [cow])).toContain('1 cow · in a crate · pasture #1');
 });
+
+it('play-test 48: the hall\'s own animal that starves in its crate stands on no tile, and has its line; a stranger\'s has none', () => {
+  const w = new TestWorld({ seed: 't48-crate', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+  const sheep = w.game.registry.table('creatures').index('sheep');
+  const log = new AnnouncementLog(strings, w.game.registry);
+  log.register(w.game.world.registrations.announcements);
+  const died = (faction: string): ReturnType<AnnouncementLog['announce']> =>
+    log.announce({ type: 'CreatureDied', id: 900, name: '', species: sheep, faction, cause: 'starvation', killerId: 0, tile: -1 } as never, w.readers, w.tick);
+  expect(died('wild')).toBeNull();
+  const told = died('fortress');
+  expect(told?.line.text).toBe('A sheep has starved to death.');
+  expect(told?.line.focus).toBeUndefined();
+});

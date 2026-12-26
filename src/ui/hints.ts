@@ -5,7 +5,6 @@ import type { Command } from '@core/commands';
 import type { GameEvent } from '@core/events';
 import { Designation, TileFlag, TileKind } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
-import type { EntityId } from '@core/types';
 import type { Registry } from '@core/registry';
 import type { AnimalsReader } from '@systems/animals';
 import { keptDressings } from '@systems/health/supplies';
@@ -137,7 +136,7 @@ export interface HintFacts {
   captainNamed?: boolean;
   /** 12: a workshop first stood idle for want of a stone, with none in the fortress (`onEvents`), never by the hourly facts. */
   stoneMissing?: boolean;
-  /** 12: a smelter first had no ore, or the Orders search said it is wanted (`showOre`), never by the hourly facts. */
+  /** 12: a workshop first had no ore, or the Orders search said it is wanted (`showOre`), never by the hourly facts. */
   oreMissing?: boolean;
   /** 12 § Studies: the hall has no forge, no anvil and none asked for, and the one people that brings one is soon due. */
   anvilWanted?: boolean;
@@ -272,17 +271,11 @@ export class HintEngine {
     return true;
   }
 
-  /** `hint_ore` (T-1642): how to look for ore, with what the rock seen so far may hold. Shown when a smelter first has none, or the Orders search first says it is wanted. */
+  /** `hint_ore` (T-1642): how to look for ore, with what the rock seen so far may hold. Shown when a workshop first has none (a smelter, or the bench that works the smelter out), or the Orders search first says it is wanted. */
   showOre(readers: ReaderSet, enabled = true): void {
     if (!enabled || this.ui.hintsShown.includes('hint_ore')) return;
     const text = this.registered.find((hint) => hint.id === 'hint_ore')?.text ?? '';
     this.show('hint_ore', readers.calendar.tick, true, text.replace(/\{seen\}/, () => oreSeenText({ readers, registry: this.registry, strings: this.log.strings })));
-  }
-
-  /** Whether a workshop is one that smelts ore. */
-  private smelts(readers: ReaderSet, workshopId: EntityId): boolean {
-    const type = readers.has('14') ? readers.of<BuildingsReader>('14').get(workshopId)?.type : undefined;
-    return type !== undefined && (this.registry.table<{ id: string }>('buildings').byIndex(type)?.id ?? '').includes('smelter');
   }
 
   onEvents(events: readonly GameEvent[], readers: ReaderSet, enabled = true): void {
@@ -323,7 +316,7 @@ export class HintEngine {
       // 12 § Registrations: the first workshop idle for want of a stone, and for want of ore, after its line (T-1642, T-1643).
       if (event.type === 'WorkshopBlocked' && event['reason'] === 'missing_input') {
         if (event['input'] === 'raw_stone' && readers.has('13') && readers.of<ItemsReader>('13').count('raw_stone') === 0) this.show('hint_stone', readers.calendar.tick);
-        if (event['input'] === 'ore' && this.smelts(readers, Number(event['workshopId'] ?? 0))) this.showOre(readers);
+        if (event['input'] === 'ore') this.showOre(readers);
       }
       if (event.type === 'CaptainArtifactWarned') this.show('hint_named_captain', readers.calendar.tick);
       if (event.type === 'SeasonChanged') this.thaneVacant(readers);

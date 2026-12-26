@@ -1226,8 +1226,10 @@ export class AnnouncementLog {
     // 18 § The revenant: `RevenantFell` tells his end, at dawn or struck down.
     if (event.type === 'CreatureDied' && typeof fields['species'] === 'number' &&
       this.registry.table<{ id: string }>('creatures').byIndex(fields['species'])?.id === REVENANT_SPECIES) return null;
-    // A creature that dies on a tile the player has not discovered (a cavern nobody has found) has no line.
-    if (event.type === 'CreatureDied' && !dwarfDeath && !petDeath && typeof fields['tile'] === 'number' && !discovered(readers, fields['tile'])) return null;
+    // A creature that dies on a tile the player has not discovered (a cavern nobody has found) has no line. The
+    // hall's own animal in a crate or a cage stands on no tile (-1), and its death is told.
+    if (event.type === 'CreatureDied' && !dwarfDeath && !petDeath && typeof fields['tile'] === 'number' &&
+      !(fields['tile'] < 0 && fields['faction'] === 'fortress') && !discovered(readers, fields['tile'])) return null;
     // 25 § Summons, The risen: the end of a raised dwarf is `RisenFell`'s line, however it fell.
     if (event.type === 'CreatureDied' && isRisenDwarf(this.registry, { name: String(fields['name'] ?? ''), species: Number(fields['species'] ?? -1) })) return null;
     // 18 § Great beasts: the statue is told by the end of its visit, and dust is none of it.
@@ -3067,7 +3069,7 @@ export function focusOf(event: GameEvent, readers?: ReaderSet): TileIndex | unde
   const e = event as unknown as Record<string, unknown>;
   // 08 § Habits: a thing taken to a nest is found at the nest, not where it lay.
   if (typeof e['nest'] === 'number') return e['nest'];
-  if (typeof e['tile'] === 'number') return e['tile'];
+  if (typeof e['tile'] === 'number') return e['tile'] < 0 ? undefined : e['tile'];
   const tiles = e['tiles'];
   if (Array.isArray(tiles) && typeof tiles[0] === 'number') return tiles[0];
   if (readers !== undefined) {

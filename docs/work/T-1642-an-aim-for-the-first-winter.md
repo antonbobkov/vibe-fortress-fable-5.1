@@ -27,3 +27,11 @@ The owner has chosen, and a first winter has a week's work in it.
 ## Progress
 
 2026-12-25: Item 2 is built (`hint_ore`: the first smelter idle for want of ore, or the first search in Orders that says ore is needed; it names which rocks seen so far may hold iron and copper). Item 1 waits for the owner.
+
+2026-12-25, [play-test 48](../../reports/audits/2026-12-25-playtest-48.md): two more first years, one in the quiet region of the tutorial and one on the goblin road.
+
+- **Item 2 did not reach me, and now it should.** I searched for "smelter", ordered the study of it and read "Mason's workshop #1 is idle: no ore for its smelter order." The hint waited for a *smelter* without ore, and a hall without ore never gets one. It now comes with any workshop that waits for ore. Whether it helps is not tested: I dug some 60 tiles of tunnel in one hall and 40 in the other and found none.
+- **The aims there are work.** Each was wanted, understood and met: the Thane's three wishes, the midwinter feast (ten days of work and a date: the best of all), the anvil from the Mountainhome (found by chance, in `[?]` › Later).
+- **The empty weeks:** Spring 14 to 28, Summer 8 to 28, Autumn 8 to 28 and Winter 15 to 28. 7 or 8 of 10 dwarves stood idle in summer, 13 of 17 in late winter. The wishes were met too soon to fill them: the hearth hall in five days, the statue in one, since two were in stock.
+- **Danger is an aim by itself.** On the goblin road the Threats panel said on Day 4 "Goblin raids from Autumn, Y1", and I had no empty week from then on: doors, bows, mechanisms, traps, all for a date. A quiet region wants a date of some other kind.
+- **What I would have liked to be asked for:** something that takes the whole season and needs three trades. A wish that is met by what lies in the store should ask for a finer one.

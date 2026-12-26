@@ -132,6 +132,13 @@ describe('T-1643 and T-1642 how to look for stone and ore', () => {
     expect(tell({ ...idle, input: 'ore' })).toHaveLength(0);
   });
 
+  it('play-test 48: so does the mason\'s workshop that waits for ore to work the smelter out', () => {
+    const { w, tell } = setup('t48-ore');
+    const mason = w.build('mason', w.index(20, 20, Z));
+    w.step(1);
+    expect(tell({ type: 'WorkshopBlocked', workshopId: mason, reason: 'missing_input', input: 'ore' })[1]).toMatch(/^☼ Ore runs in veins/);
+  });
+
   it('the Orders search that first says ore is needed shows the same hint', () => {
     const { w, screen } = setup('t1642-search');
     w.build('smelter', w.index(26, 20, Z), 'granite');
