@@ -213,12 +213,13 @@ export interface PocketMoment {
    * of stone, `n` of them at it (`what`: `vault`, `room` or `mound`); `rose`: `n` of the dead (`what`) are up; `laid`: the sunrise lays them down again; `ran`: found out, they run with what they hold.
    * Of a hold: `keg_up`: `who` takes up the keg that `by` fell with; `gate`: the gate is down, by whose work, `n` of the holders under it (`what`: the {@link PocketMeans}); `over`: they are over the
    * wall by their ropes, `who` the first; `walk`: no archer is left on the walk, `who` the last to strike one down; `pen`: the trollkin are let out; `postern`: the first of the holders runs by the little door.
+   * `at_home`: a great beast (`what`) does what it does only on its own ground, for the first time, and `n` of the party feel it.
    */
   readonly kind:
     | 'in' | 'woke' | 'all_up' | 'seen' | 'first_blood' | 'down' | 'died' | 'holder_died' | 'broke' | 'held'
     | 'took' | 'bound' | 'lifted' | 'turned' | 'away' | 'dozes' | 'alarm' | 'taken' | 'freed'
     | 'trap' | 'trap_seen' | 'dug' | 'rose' | 'laid' | 'ran'
-    | 'keg_up' | 'gate' | 'over' | 'walk' | 'pen' | 'postern';
+    | 'keg_up' | 'gate' | 'over' | 'walk' | 'pen' | 'postern' | 'at_home';
   readonly who?: EntityId;
   readonly by?: EntityId;
   /** The tile, of a moment that is the place's more than anybody's: the gate as it goes up. */

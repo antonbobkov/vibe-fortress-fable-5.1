@@ -1,5 +1,7 @@
 # T-1706 — Nineteen halls of twenty never have a goblin hold in reach, nine of ten no steading
 
+**Closed:** 2026-12-25, in 6af80adb6.
+
 **Source:** play-test 47 · **Severity:** high for waves 4 and 5: they would be switched on for almost nobody · **Size:** M (places, then the tables of 27) · **Needs:** nothing · **Status:** open
 
 ## What was seen

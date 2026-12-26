@@ -122,14 +122,13 @@ describe('T-1646 what the hall knows', () => {
   const map = world('t1646-talk');
   const home = halls(map, 1).find((id) => placesInReach(map, id, registry).length >= 2) as number;
 
-  it('hears enough of its first place to go there, then rumours, then more of them, and shows only what it has been told', () => {
+  it('hears enough of its first place to go there, and a rumour with it, then more of them, and shows only what it has been told', () => {
     const { game, system, talk, reader } = hall(map, home);
     // With the caves and the camps: which of many places is told of first is not the matter here.
     system.wave = 2;
     const near = placesInReach(map, home, registry, 2);
     talk('hillfolk');
-    expect(reader().seen()).toMatchObject([{ known: 'known', days: near[0]?.travel, civ: 'hillfolk' }]);
-    talk('hillfolk');
+    expect(reader().seen()).toMatchObject([{ known: 'known', days: near[0]?.travel, civ: 'hillfolk' }, { known: 'rumoured' }]);
     const rumour = reader().seen().find((p) => p.known === 'rumoured');
     expect(near.map((p) => p.kind)).toContain('bandit_camp');
     expect(rumour).toMatchObject({ kind: near[1]?.kind, days: near[1]?.travel, civ: 'hillfolk' });

@@ -47,9 +47,24 @@ Measured over 24 worlds and 6,268 halls (every fifth region of ten small, ten st
 | halls with no cave, nearly all alone on an island | 4% | 0.5% | 0.1% |
 | all kinds in reach, median (one in ten below, above) | 3 (1, 7) | 7 (2, 13) | 6 (2, 14) |
 | bandit camps, goblin camps in reach, mean | 0.2, 0.7 | 0.7, 1.7 | 0.6, 1.5 |
-| barrow fields, settlements, holds in reach, mean | 0.6, 0.1, 0 | 1.2, 0.4, 0.1 | 1.6, 0.1, 0 |
+| barrow fields, settlements, holds in reach, mean, by the world's draw alone | 0.6, 0.1, 0 | 1.2, 0.4, 0.1 | 1.6, 0.1, 0 |
 
 **Lairs.** The great beasts that may come to a hall ([18](18-threats-monsters-and-raids.md) § Great beasts) live somewhere. For each kind the hall's own region can send, in the order of their rows, the nearest region of a biome it is at home in, `LAIR_TRAVEL_LEAST` or more off, is its lair, one that holds nothing else if there is such a one. A beast with no home in reach has none, and a hall no beast ever comes to has no lairs. It is drawn on nothing, and is the hall's own as the nearest cave is.
+
+**A hold and a neighbour.** Where a hall's own region has peril `GIVEN_HOLD_PERIL` or more and no goblin hold lies within `GIVEN_TRAVEL`'s second number, one lies between its two numbers. A hall with no steading or grove so near is given one in the same way, at any peril. The region is drawn on `hash(S, 'worldgen.places.given', hall's region, kind)` from those that hold nothing else of this hall's or of the world's: from those where the kind may lie, or where there is none, for a hold from those of peril `GIVEN_HOLD_PERIL` or more, and at last from any. Its grain and name are drawn next. No hold nearer than the first number is told of. All that is this hall's, as the first cave is; it moves no other place and changes no name, so an older game finds them beside what it has heard of already.
+
+Of 8,883 halls of twelve standard worlds, every kind built, so many in a hundred have one within so many days:
+
+| | 3 | 5 | 8 | 12 |
+|---|---|---|---|---|
+| beast cave | 68 | 100 | 100 | 100 |
+| old hall | 32 | 58 | 82 | 93 |
+| barrow field | 35 | 58 | 81 | 92 |
+| lair | 73 | 73 | 73 | 73 |
+| goblin camp | 12 | 24 | 43 | 65 |
+| bandit camp | 6 | 10 | 20 | 35 |
+| steading or grove | 1 | 21 | 98 | 98 |
+| goblin hold, of the 2,350 halls at peril 2 or more | 0 | 23 | 99 | 99 |
 
 **The player's own.** A hall of an earlier game in the same world that ended ([02](02-embark-and-loadout.md) § Ruins) is an old hall there, under its own name, in place of whatever its region held. The Legends know it: a hall in whose reach it lies learns of it by itself, `known`, one a day (`from: 'ruin'`).
 
@@ -108,7 +123,24 @@ A hall knows nothing of a place until it is told, and what it knows only grows.
 | `known` | more talk | its name and kind, who holds it and about how many (18's few, band, horde; one alone is one), and the `PLACE_KNOWN_GOODS` dearest of its goods |
 | `scouted` | the hall's scouts | the count of its holders on the day they looked, and all its goods with their counts |
 
-**Traders' talk.** When a caravan reaches a depot, its people, if their standing is `PLACE_TALK_MIN_STANDING` or more, tell of one place. The first is the first cave, `known` at once, so that the hall can go there. Then the nearest that holds something the hall lacks, the most wanted lack first, if no place it knows of has that already: such a place is `known` at once, told by that good (`said`). Then the nearest place in reach that the hall has not heard of, a rumour, but known at once where the hall has heard of no place yet. When there is none left they tell more of the nearest rumour, which is then known. A people says nothing of its own settlements, and speaks of lairs last. One piece of news a caravan, and no draw.
+**Traders' talk.** When a caravan reaches a depot, its people, if their standing is `PLACE_TALK_MIN_STANDING` or more, tell of two places, each on a line of its own in the log, with no draw:
+
+1. *Of what the hall lacks.* The first of all is the first cave, `known` at once, so that the hall can go there. After it, a place that holds something the hall lacks, if no place it knows of has that already: the most wanted lack first, the nearest place that has it, but any lack that a place within `NEWS_NEAR_TRAVEL` answers before one that lies farther. Such a place is `known` at once, told by that good (`said`). Where nothing answers, they tell only the second.
+2. *Of what lies about.* The nearest other place in reach that the hall has not heard of: a rumour, but known at once where the hall has heard of no place yet. When there is none left they tell more of the nearest rumour, which is then known.
+
+A people says nothing of its own settlements. It speaks of lairs last, until the hall's year `NEWS_LAIR_YEAR` or until a great beast has been at the hall and left its tracks; from then on a lair is a place like another.
+
+Measured over 2,121 halls of ten standard worlds with every kind built, by the rule alone: three caravans a year, no losses and no tracks. Of a hundred halls that have the kind within three days, and within all their reach, so many have heard of one:
+
+| | within three days, after 1, 2, 3 years | in reach, after 1, 2, 3, 5 years |
+|---|---|---|
+| old hall | 98, 100, 100 | 70, 89, 93, 99 |
+| barrow field | 99, 100, 100 | 66, 86, 91, 99 |
+| lair | 2, 8, 100 | 2, 8, 100, 100 |
+| goblin camp | 97, 100, 100 | 38, 61, 68, 91 |
+| bandit camp | 96, 100, 100 | 29, 45, 54, 79 |
+| steading or grove | 97, 100, 100 | 30, 65, 76, 98 |
+| goblin hold | — | 25, 60, 68, 96 |
 
 **Tracks.** A great beast that has been at the hall and is gone, alive or dead, leaves a way to follow: its lair is `known` that day (`from: 'tracks'`). One slain at the gate leaves its lair open, with nobody in it and everything on the heap.
 
@@ -362,6 +394,19 @@ A hold is given more time than other places: the party turns at `HOLD_TURN_TICKS
 **While the beast is out.** An order to the lair of the very beast that is at the hall is not refused for it (`threat_near`), nor is its muster called off, where no other hostile party is about or warned of. They leave by the edge farthest from it. The beast is at home `LAIR_HOME_DAYS` after it has left the hall (`backAt`), whether its days were up or it was driven off or sated. Who is at home is looked at when the party comes to the lair, not when it leaves: is the beast still out then, they find the heap and nobody by it; is it at home, they have it to do with, and one that has been home for less than a day is awake, for a sneak too. The fight is worked out in the day after that. A party that took of the heap while the beast was out is told of as any other (`PlaceSacked`, with `out`), and the beast comes for what is gone ([18](18-threats-monsters-and-raids.md) § Great beasts, A lair robbed).
 
 The send screen says when it leaves, that it is home a day after, how far the lair is, and who would be there first, `LAIR_MUSTER_TICKS` reckoned for the muster; its trial fights are those of an empty lair or of the beast at home accordingly.
+
+**At home.** On its own ground a great beast does one thing more than at a gate (`HOME_TRAITS`), for whoever comes to fight it there. Once in so many ticks, with one of the party in reach and in sight, it does it: down a *line*, to everybody between it and the nearest of them, or behind him, a tile to either side; or all *round* it. Each takes a blow on some part of him, less his armour and his toughness, with no dodging it; a quarter of a blunt one comes through whatever he has on, or as much as the table says. A shield stops half of a breath. Whoever *reels* strikes no blow for so many ticks; whoever is *slowed* goes at half his pace; and whoever is no better than level 4 with any weapon *runs* from a roar or a howl for so many. A sneak that wakes the beast meets it as before: the party is on its way out. The send screen says which it is, and the tale tells of the first time.
+
+| beast | shape | reach | every, ticks | blow | besides |
+|---|---|---|---|---|---|
+| hill giant, its club | round | 1 | 40 | 12 blunt | reels 5 |
+| hoard drake, its fire | line | 8 | 85 | 32 burn | 50 in a hundred of it through any armour, a shield halves it |
+| iron boar, its rush | line | 3 | 50 | 19 blunt | reels 8 |
+| roc, its wings | round | 3 | 50 | 20 blunt | reels 15 |
+| old root, its roots | round | 4 | 60 | 16 blunt | slowed 30 |
+| rime wyrm, its frost | line | 7 | 60 | 40 frost | a shield halves it, slowed 40 |
+| dawn troll, its roar and the stones of the roof | round | 8 | 120 | 10 blunt | all of it through any armour, the green run 60 |
+| black hounds, their howl | round | 8 | 120 | — | the green run 60 |
 
 **The steading.** A yard of 30 × 24 on open ground, with a fence round it, a gate for wagons in the south and a wicket in one side. The Hillfolk have a longhouse with no way in, a store house, a barn to sleep in, pens in a corner and a well. The Wildwood's fence is a ring of living trees. Their houses stand on boards on the level above, with a rail along the rim, and two ramps of logs lead up to them. The place's seed says which hand it lies to and where gate and wicket are (`src/systems/sorties/ground-steading.ts`). By day the guards are about the yard, two of them at the gate; a storm comes by the gate. By night all but the watch sleep in the barn, or up in the house of beds, and a sneak comes by the wicket. At the alarm the Wildwood's come down: from the boards nobody can shoot at what is under them. They are a people at home, as below, with the morale of 80; they keep whom they fell.
 
@@ -628,15 +673,18 @@ A goblin captain who falls instead of running, in one fight of five, adds some 1
 | Two in iron, ropes | 13 · 2.2 · 1.1 · 3,400 | 17 · 2.7 · 1.2 · 3,000 | 7 · 2.4 · 2.6 · 3,400 | 11 · 2.9 · 2.4 · 2,700 | 0 · 2.0 · 3.9 | 2 · 2.8 · 4.2 · 1,900 |
 | Two in steel, axes | 13 · 1.9 · 0.8 · 4,700 | 18 · 2.5 · 0.3 · 4,600 | 1 · 1.6 · 2.2 · 4,800 | 9 · 2.8 · 2.0 · 4,300 | 0 · 1.8 · 2.6 | 4 · 2.6 · 3.0 · 4,300 |
 | Two in steel, a keg | 17 · 1.4 · 0.5 · 4,900 | 20 · 1.6 · 0.0 · 4,800 | 16 · 1.6 · 0.7 · 4,700 | 18 · 1.8 · 0.5 · 4,600 | 10 · 1.6 · 1.1 · 4,600 | 17 · 2.5 · 0.8 · 4,000 |
+| Two in steel at level 10, a keg (48 fights) | 20 · 1.0 · 0.0 · 4,700 | 20 · 1.0 · 0.0 · 4,700 | 18 · 1.7 · 0.3 · 4,600 | 20 · 1.8 · 0.1 · 4,600 | 16 · 1.9 · 0.5 · 4,500 | 19 · 2.1 · 0.3 · 4,200 |
 | Two in steel, ropes | 19 · 1.9 · 0.2 · 3,900 | 19 · 2.0 · 0.3 · 3,800 | 15 · 1.8 · 1.0 · 3,300 | 15 · 2.5 · 1.2 · 3,600 | 5 · 1.1 · 2.8 · 3,500 | 10 · 1.9 · 3.4 · 2,800 |
 | 4 in leather, ropes, nobody along | 11 · 0.4 · 0.7 · 2,600 | — | 10 · 0.4 · 1.2 · 2,600 | — | 12 · 0.3 · 1.1 · 2,600 | — |
 | 6 in leather, ropes, nobody along | 12 · 0.4 · 0.7 · 2,900 | — | 8 · 1.1 · 1.9 · 2,800 | — | 11 · 0.5 · 1.4 · 2,900 | — |
+
+Two squads at level 10 in steel with a keg still pay for the hardest place there is with one or two dead: won 94 times of 100 over the three. A hold is stronger by 2 for each year, so whoever comes late meets the right half of the table.
 
 A keg is worth the most to those who are strong enough to use the way it opens, and the axes do it for them half as often. Ropes do nearly as well and bring less, for all of it goes over a wall by night. One squad has no business there except to steal. Four in leather come away with rings and gems about every second time; a time that goes wrong costs them one or two, most of them bound and taken. When to turn back matters more here than anywhere: two squads can lose a third in the gate before the goblins break. A fight takes 1 to 1.5 s of a common machine, the longest 3 s (design: under 4).
 
 The send screen tells the truth about a hold. Of 96 fights on the seeds of real raids and 96 on those of trials, on the ground of one hold each at strength 28, won or slipped out: two squads in steel with a keg 56 and 59, with ropes 82 and 83, two in iron with a keg 90 and 88, four in leather 57 and 54. Seven either way would be chance. The rows are not to be held against each other: the iron squads turned back at half and the steel ones at five down, and one hold's ground is not another's.
 
-**The odds at an old hall, a barrow field and a lair, measured.** 12 fights a cell (24 for blind stalkers and for 4 or 5 mounds), otherwise as above, nobody along. In each cell of a storm: won of twelve, dead, ☼ brought home. A sneak has the unseen in a hundred before that; at a lair it has them in place of the won.
+**The odds at an old hall, a barrow field and a lair, measured.** 12 fights a cell (24 for blind stalkers and for 4 or 5 mounds; at a stormed lair 48, and won of 48), otherwise as above, nobody along. In each cell of a storm: won of twelve, dead, ☼ brought home. A sneak has the unseen in a hundred before that; at a lair it has them in place of the won.
 
 | old hall, stormed; barrow field, stormed | 3 blind stalkers | 6 blind stalkers | 8 dead | 12 dead | 3 mounds | 4 or 5 mounds | 6 mounds |
 |---|---|---|---|---|---|---|---|
@@ -680,24 +728,24 @@ The dead of a hall are up after dark, so a sneak on them is always seen; four gr
 
 | lair, stormed | hill giant | hoard drake | iron boar | roc | old root | rime wyrm | dawn troll | two black hounds |
 |---|---|---|---|---|---|---|---|---|
-| 4 green, leather | 1 · 1.4 · 20 | 3 · 1.9 · 260 | 4 · 1.7 · 160 | 9 · 1.1 · 290 | 8 · 1.0 · 320 | 8 · 1.0 · 370 | 0 · 1.5 · 0 | 0 · 2.2 · 0 |
-| 4 green, iron | 2 · 1.1 · 60 | 4 · 1.5 · 630 | 7 · 1.1 · 310 | 12 · 0.9 · 400 | 6 · 1.0 · 160 | 8 · 0.8 · 480 | 0 · 1.4 · 0 | 0 · 2.3 · 0 |
-| 4 green, steel | 4 · 1.1 · 130 | 5 · 1.6 · 760 | 11 · 0.7 · 520 | 12 · 0.3 · 600 | 8 · 1.0 · 230 | 12 · 0.5 · 740 | 0 · 1.2 · 0 | 5 · 1.2 · 270 |
-| 4 trained, leather | 7 · 1.0 · 190 | 9 · 0.8 · 1350 | 12 · 0.4 · 590 | 12 · 0.4 · 560 | 11 · 0.4 · 470 | 12 · 0.2 · 800 | 5 · 1.0 · 250 | 8 · 0.9 · 740 |
-| 4 trained, iron | 10 · 0.8 · 280 | 8 · 0.7 · 1270 | 12 · 0.3 · 580 | 12 · 0.4 · 570 | 11 · 0.3 · 490 | 12 · 0.2 · 800 | 5 · 1.1 · 250 | 8 · 0.8 · 690 |
-| 4 trained, steel | 12 · 0.3 · 510 | 11 · 0.2 · 2300 | 12 · 0.2 · 630 | 12 · 0.1 · 680 | 12 · 0.2 · 750 | 12 · 0.1 · 970 | 10 · 0.5 · 620 | 11 · 0.5 · 1080 |
-| 7 green, leather | 7 · 1.8 · 230 | 9 · 2.2 · 1300 | 8 · 1.5 · 410 | 12 · 1.6 · 460 | 6 · 1.9 · 320 | 12 · 0.7 · 720 | 3 · 2.1 · 70 | 7 · 2.3 · 390 |
-| 7 green, iron | 5 · 2.1 · 130 | 11 · 1.4 · 1490 | 11 · 0.8 · 650 | 12 · 0.9 · 610 | 9 · 1.7 · 400 | 12 · 0.7 · 640 | 1 · 2.3 · 0 | 7 · 2.1 · 410 |
-| 7 green, steel | 11 · 1.3 · 430 | 11 · 1.3 · 1750 | 12 · 0.3 · 720 | 12 · 0.2 · 730 | 10 · 1.2 · 660 | 12 · 0.2 · 1000 | 8 · 1.6 · 340 | 11 · 1.2 · 940 |
-| 7 trained, leather | 12 · 0.9 · 470 | 12 · 0.5 · 2100 | 12 · 0.2 · 740 | 12 · 0.2 · 620 | 12 · 0.8 · 760 | 12 · 0.4 · 870 | 12 · 0.9 · 600 | 12 · 0.8 · 1140 |
-| 7 trained, iron | 12 · 0.6 · 560 | 12 · 0.3 · 2130 | 12 · 0.2 · 740 | 12 · 0.1 · 640 | 12 · 0.2 · 800 | 12 · 0.4 · 870 | 12 · 0.9 · 590 | 12 · 0.8 · 1120 |
-| 7 trained, steel | 12 · 0.2 · 600 | 12 · 0.1 · 2910 | 12 · 0.1 · 770 | 12 · 0.0 · 760 | 12 · 0.2 · 1020 | 12 · 0.1 · 1060 | 12 · 0.5 · 780 | 12 · 0.3 · 1230 |
-| 12 green, leather | 9 · 2.1 · 450 | 12 · 1.5 · 2010 | 12 · 0.6 · 760 | 12 · 0.9 · 650 | 12 · 1.5 · 730 | 12 · 0.4 · 1000 | 6 · 3.1 · 330 | 12 · 1.7 · 1330 |
-| 12 green, iron | 12 · 1.4 · 620 | 12 · 1.1 · 2190 | 12 · 0.3 · 780 | 12 · 0.5 · 720 | 12 · 1.0 · 820 | 12 · 0.6 · 870 | 6 · 2.5 · 320 | 12 · 1.5 · 1250 |
-| 12 green, steel | 12 · 0.4 · 620 | 12 · 0.7 · 3010 | 12 · 0.0 · 780 | 12 · 0.2 · 830 | 11 · 0.7 · 970 | 12 · 0.2 · 1120 | 11 · 1.3 · 810 | 12 · 0.8 · 1390 |
-| 12 trained, leather | 12 · 0.5 · 620 | 12 · 0.5 · 2190 | 12 · 0.1 · 780 | 12 · 0.2 · 740 | 12 · 0.2 · 900 | 12 · 0.1 · 1080 | 12 · 0.4 · 1020 | 12 · 0.5 · 1390 |
-| 12 trained, iron | 12 · 0.2 · 630 | 12 · 0.4 · 2190 | 12 · 0.0 · 760 | 12 · 0.0 · 750 | 12 · 0.1 · 940 | 12 · 0.1 · 1080 | 12 · 0.4 · 1020 | 12 · 0.4 · 1390 |
-| 12 trained, steel | 12 · 0.2 · 630 | 12 · 0.2 · 2950 | 12 · 0.0 · 780 | 12 · 0.0 · 930 | 12 · 0.0 · 1100 | 12 · 0.1 · 1120 | 12 · 0.1 · 1030 | 12 · 0.1 · 1430 |
+| 4 green, leather | 0 · 1.4 · 0 | 0 · 3.1 · 0 | 0 · 2.9 · 0 | 0 · 2.9 · 0 | 0 · 1.6 · 0 | 2 · 2.2 · 0 | 0 · 2.5 · 0 | 0 · 3.1 · 0 |
+| 4 green, iron | 2 · 1.3 · 10 | 0 · 3.0 · 0 | 3 · 2.4 · 10 | 10 · 2.1 · 10 | 0 · 1.6 · 0 | 2 · 2.3 · 10 | 0 · 2.4 · 0 | 2 · 2.9 · 0 |
+| 4 green, steel | 6 · 1.2 · 30 | 2 · 2.8 · 30 | 24 · 1.1 · 140 | 28 · 1.0 · 160 | 4 · 1.5 · 10 | 25 · 1.2 · 280 | 0 · 1.9 · 0 | 4 · 2.2 · 10 |
+| 4 trained, leather | 14 · 1.2 · 80 | 12 · 2.5 · 380 | 2 · 2.2 · 20 | 7 · 1.7 · 30 | 3 · 1.5 · 10 | 13 · 1.6 · 140 | 8 · 1.4 · 40 | 38 · 0.9 · 480 |
+| 4 trained, iron | 24 · 1.0 · 170 | 10 · 2.4 · 360 | 15 · 1.1 · 150 | 25 · 0.9 · 170 | 15 · 1.1 · 90 | 14 · 1.7 · 120 | 7 · 1.3 · 40 | 40 · 0.8 · 470 |
+| 4 trained, steel | 32 · 0.7 · 250 | 25 · 1.7 · 900 | 40 · 0.2 · 440 | 45 · 0.2 · 470 | 39 · 0.5 · 440 | 46 · 0.3 · 760 | 38 · 0.7 · 390 | 47 · 0.4 · 950 |
+| 7 green, leather | 13 · 2.3 · 120 | 7 · 4.1 · 260 | 6 · 3.2 · 60 | 5 · 3.5 · 30 | 12 · 2.6 · 50 | 20 · 2.6 · 210 | 0 · 2.9 · 0 | 4 · 3.5 · 0 |
+| 7 green, iron | 19 · 1.9 · 200 | 13 · 4.1 · 430 | 24 · 1.6 · 270 | 14 · 2.1 · 100 | 14 · 2.2 · 100 | 25 · 2.5 · 200 | 0 · 2.5 · 0 | 12 · 2.9 · 40 |
+| 7 green, steel | 31 · 1.5 · 280 | 18 · 3.0 · 590 | 42 · 0.7 · 520 | 46 · 0.6 · 530 | 30 · 1.6 · 330 | 44 · 0.7 · 730 | 19 · 1.7 · 210 | 39 · 1.7 · 470 |
+| 7 trained, leather | 20 · 1.6 · 240 | 27 · 1.7 · 990 | 12 · 1.9 · 140 | 11 · 1.8 · 100 | 21 · 1.5 · 200 | 38 · 1.1 · 520 | 33 · 1.5 · 350 | 48 · 1.2 · 850 |
+| 7 trained, iron | 35 · 1.2 · 370 | 31 · 1.6 · 1150 | 40 · 0.5 · 500 | 36 · 0.6 · 400 | 30 · 0.8 · 340 | 41 · 1.2 · 550 | 36 · 1.3 · 380 | 48 · 1.0 · 1000 |
+| 7 trained, steel | 48 · 0.4 · 570 | 46 · 0.7 · 2100 | 47 · 0.1 · 680 | 48 · 0.0 · 740 | 48 · 0.4 · 890 | 48 · 0.1 · 1080 | 48 · 0.4 · 780 | 48 · 0.4 · 1230 |
+| 12 green, leather | 9 · 3.4 · 80 | 34 · 2.3 · 1250 | 27 · 1.5 · 400 | 5 · 2.8 · 30 | 17 · 1.8 · 200 | 42 · 1.3 · 740 | 3 · 3.4 · 40 | 18 · 3.6 · 380 |
+| 12 green, iron | 27 · 2.7 · 300 | 40 · 1.6 · 1570 | 46 · 0.8 · 660 | 41 · 1.0 · 480 | 34 · 1.7 · 430 | 38 · 2.1 · 580 | 4 · 3.9 · 50 | 27 · 2.9 · 560 |
+| 12 green, steel | 47 · 0.8 · 600 | 47 · 1.1 · 2270 | 48 · 0.2 · 750 | 48 · 0.3 · 820 | 46 · 0.8 · 960 | 48 · 0.1 · 1120 | 34 · 1.8 · 600 | 46 · 1.9 · 1000 |
+| 12 trained, leather | 38 · 1.5 · 450 | 48 · 0.8 · 2030 | 42 · 0.4 · 630 | 29 · 1.1 · 350 | 42 · 0.7 · 650 | 48 · 0.5 · 1020 | 47 · 1.1 · 850 | 48 · 0.6 · 1380 |
+| 12 trained, iron | 48 · 0.6 · 610 | 48 · 0.6 · 2100 | 48 · 0.1 · 740 | 48 · 0.3 · 730 | 48 · 0.3 · 750 | 48 · 0.6 · 980 | 47 · 1.0 · 880 | 48 · 0.5 · 1370 |
+| 12 trained, steel | 48 · 0.1 · 620 | 48 · 0.2 · 2780 | 48 · 0.1 · 770 | 48 · 0.0 · 920 | 48 · 0.1 · 1070 | 48 · 0.0 · 1120 | 48 · 0.2 · 1000 | 48 · 0.1 · 1420 |
 
 | lair, by stealth | hill giant | hoard drake | iron boar | roc | old root | rime wyrm | dawn troll | two black hounds |
 |---|---|---|---|---|---|---|---|---|
@@ -718,8 +766,10 @@ With a medic, a miner and a mule along, seven trained in iron, 24 fights a cell;
 
 | | 3 blind stalkers | 8 dead | 12 dead | 3 mounds | 4 or 5 mounds | 6 mounds | iron boar | hill giant | dawn troll | hoard drake | two black hounds |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| storm | 0.1 · 480 | 0.1 · 570 | 0.2 · 750 | 0.0 · 410 | 0.0 · 570 | 0.0 · 610 | 0.2 · 770 | 0.5 · 620 | 1.0 · 930 | 0.5 · 2200 | 1.1 · 1220 |
+| storm | 0.1 · 480 | 0.1 · 570 | 0.2 · 750 | 0.0 · 410 | 0.0 · 570 | 0.0 · 610 | 0.6 · 650 | 1.1 · 440 | 1.4 · 710 | 1.7 · 1470 | 1.0 · 1230 |
 | stealth | 0.1 · 480 | 0.0 · 570 | 0.1 · 750 | 0.0 · 300 | 0.0 · 380 | 0.0 · 300 | 0.5 · 200 | 0.0 · 240 | 0.0 · 260 | 0.6 · 1310 | 0.7 · 130 |
+
+At home a great beast is a match for seven in iron: they win about two times of three against the drake, the troll, the giant, the roc and old root, and lose one or two. In steel they win nearly always, and one stays there every second time. Whoever is new to arms has no business in a lair by day but in steel. By stealth nothing of that matters, and so there is a choice.
 
 The two black hounds are no place for thieves: they hear them five times of six. It takes seven who are trained, or four of them in steel, to storm them.
 
@@ -897,11 +947,15 @@ They are in `src/systems/sorties/constants.ts`.
 | `SORTIE_REACH` | 12 | travel cost | some 160 regions on a standard world |
 | `SORTIE_DAYS_PER_COST` | 1 | days | one way |
 | `FIRST_CAVE_TRAVEL` | 3–5 | travel cost | |
+| `GIVEN_TRAVEL` | 5–8 | travel cost | a hold, a steading or a grove a journey off, not next door |
+| `GIVEN_HOLD_PERIL` | 2 | peril | |
 | `FIRST_CAVE_GRAINS` | 500 | grains | three or four hold it in the first years, where another cave has three to six |
 | `NEAR_TRAVEL` | 3 | travel cost | |
 | `LAIR_HOLDERS` | 2 | black hounds | one alone lost to four green dwarves eleven times of twelve |
 | `SCOUT_FRESH_DAYS` | 28 | days | a season |
 | `PLACE_TALK_MIN_STANDING` | 0 | standing | |
+| `NEWS_NEAR_TRAVEL` | 4 | travel cost | |
+| `NEWS_LAIR_YEAR` | 3 | year | a great beast may come to the gate from then on |
 | `PLACE_KNOWN_GOODS` | 3 | goods | |
 | `LAIR_TRAVEL_LEAST` | 2 | travel cost | |
 | `WORN_QUALITY`, `GRAVE_QUALITY` | 0, 0 | quality | |

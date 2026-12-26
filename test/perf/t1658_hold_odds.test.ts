@@ -30,7 +30,7 @@ describe.runIf(process.env['T1658'] === '1')('T-1658 the odds of a raid on a gob
   it.runIf(process.env['T1658_HONEST'] !== '1')('measures', () => {
     mkdirSync(dirname(OUT), { recursive: true });
     writeFileSync(OUT, '');
-    for (const size of list('SIZES', '12').map(Number)) for (const shots of list('SHOTS', '0').map(Number)) for (const skill of list('SKILLS', 'trained') as ('green' | 'trained')[]) for (const armour of list('ARMOUR', 'iron,steel') as SortieArmour[]) {
+    for (const size of list('SIZES', '12').map(Number)) for (const shots of list('SHOTS', '0').map(Number)) for (const skill of list('SKILLS', 'trained') as ('green' | 'trained' | 'veteran')[]) for (const armour of list('ARMOUR', 'iron,steel') as SortieArmour[]) {
       const sending = sortieParty({ size, shots, skill, armour, hands: list('HANDS', 'medic,miner').filter((h) => h !== '') as PocketWork[], mules: Number(process.env['T1658_MULES'] ?? 2) });
       const { registry } = sending.hall.game;
       const worth = (t: PocketTaking): number => goodWorth(t, registry) * (t.quality === undefined ? 1 : qualityPermille(t.quality, true) / 1000);
