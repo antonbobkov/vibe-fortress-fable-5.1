@@ -9,7 +9,7 @@ import type { ItemsReader } from '@systems/items/reader';
 import type { ItemFilter } from '@systems/items/search';
 import { calculateGearTier } from '@systems/threats/gear';
 import { campCaptives, type CampFightOf } from './camp';
-import { HOLD_ARMS_BELOW, HOLD_GATE_WATCH, HOLD_ROPES, HOLD_WALK_WATCH } from './fight';
+import { HOLD_ARMS_BELOW, HOLD_DOOR_WATCH, HOLD_GATE_WATCH, HOLD_ROPES, HOLD_WALK_WATCH } from './fight';
 import type { Holders } from './holders';
 import { placeKind } from './tables';
 
@@ -19,11 +19,11 @@ const ROLES: Readonly<Record<string, string>> = { gloam_captain: 'captain', gloa
 
 /**
  * The people of a hold as the party finds them. By day every archer is on the walk, two watch the gate, and the rest are in the
- * yard and the hall. By night two archers go round on the walk, two watch the gate and the rest sleep; where they are wary nobody does. The trollkin are in their pen at all hours.
+ * yard and the hall. By night two archers go round on the walk, two watch the gate, two stand before the hall and the rest sleep; where they are wary nobody does. The trollkin are in their pen at all hours.
  */
 export function holdHolders(holders: readonly Holders[], way: PocketWay, { peril, wary = false }: Pick<CampFightOf, 'peril' | 'wary'>): readonly PocketHolder[] {
   const night = way === 'sneak' && !wary;
-  let [gate, walk] = [HOLD_GATE_WATCH, night ? HOLD_WALK_WATCH : Infinity];
+  let [gate, walk, door] = [HOLD_GATE_WATCH, night ? HOLD_WALK_WATCH : Infinity, night ? HOLD_DOOR_WATCH : 0];
   return holders.flatMap(({ species, n }) => Array.from({ length: n }, (): PocketHolder => {
     const role = ROLES[species] ?? 'warriors';
     const captain = role === 'captain';
@@ -31,6 +31,7 @@ export function holdHolders(holders: readonly Holders[], way: PocketWay, { peril
     if (species === 'trollkin') at = 'pen';
     else if (role === 'archers' && walk > 0) { at = 'walk'; walk -= 1; }
     else if (role === 'warriors' && gate > 0) { at = 'gap'; gate -= 1; }
+    else if (role === 'warriors' && door > 0) { at = 'fire'; door -= 1; }
     return { kind: 'raider', species, role, captain, gearTier: calculateGearTier(Math.max(1, peril), 'raid', captain) - (captain ? 0 : HOLD_ARMS_BELOW), at };
   }));
 }

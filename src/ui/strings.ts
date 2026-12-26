@@ -1122,7 +1122,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.send_sortie.no_cages': 'none: {beasts} will stay there',
   'ui.send_sortie.means.powder_keg': 'A powder keg for the gate. One of them must carry it there.',
   'ui.send_sortie.means.burst_rune': 'A burst rune for the gate. One of them must carry it there.',
-  'ui.send_sortie.means.axes': 'Nothing for the gate but their axes. That is slow, and there are archers over it. A powder keg would do it at once.',
+  'ui.send_sortie.means.axes': 'Nothing for the gate but their axes, with archers over them while they hew. A powder keg would do it better.',
   'ui.send_sortie.means.ropes': 'Two ropes to go over the wall. They stay there.',
   'ui.send_sortie.room': 'Room for goods',
   'ui.send_sortie.room_means': 'About {middling} bars or {heavy} boulders.',

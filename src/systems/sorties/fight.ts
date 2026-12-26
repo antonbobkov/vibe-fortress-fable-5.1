@@ -101,6 +101,8 @@ export const MOUND_UNTIL = 1300;
 
 /** How many warriors of a hold watch its gate, and how many archers go round on its wall by night. */
 export const HOLD_GATE_WATCH = 2;
+/** By night so many stand before the door of its hall. */
+export const HOLD_DOOR_WATCH = 2;
 /** Whoever stays at home in a hold has what the raids left: arms so many grades below a raider's. Not its captains. */
 export const HOLD_ARMS_BELOW = 1;
 /** Of a hold's blades one in this many stays in the hall. */

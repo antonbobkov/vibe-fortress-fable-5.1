@@ -51,6 +51,8 @@ export interface TaleFacts {
 
 /** The most lines of a tale, and how many it is filled up to with the lesser ones. */
 export const TALE_LINES_MOST = 10;
+/** That of a hold: two squads, and a wall. */
+export const TALE_LINES_HOLD = 12;
 export const TALE_LINES_FILL = 8;
 /** A beat of this weight is told whenever there is room; a lighter one only to fill. */
 const WORTH_TELLING = 45;
@@ -448,15 +450,15 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   else tell(last, 'home.some', MUST, () => ({ n: w.number(home.length), of: w.number(facts.went) }));
 
   // The names are given as the lines are told, so that each is whole where it first stands.
-  return choose(beats).map(({ at, beat, say, text }) => ({ at, beat, text: text ?? w.line(beat, say()) }));
+  return choose(beats, input.ground.kind === 'hold' ? TALE_LINES_HOLD : TALE_LINES_MOST).map(({ at, beat, say, text }) => ({ at, beat, text: text ?? w.line(beat, say()) }));
 }
 
 const hurt = (row: CrossingRow): boolean => ((row.components['Body'] as { parts?: readonly { wounds: readonly unknown[] }[] } | undefined)?.parts ?? []).some((p) => p.wounds.length > 0);
 
 /** The weightiest, as many as there is room for, in the order they happened. */
-function choose(beats: readonly Beat[]): readonly Beat[] {
+function choose(beats: readonly Beat[], most: number): readonly Beat[] {
   const order = beats.map((b, k) => ({ b, k }));
   const taken = [...order].sort((x, y) => y.b.weight - x.b.weight || x.k - y.k)
-    .filter(({ b }, k) => k < TALE_LINES_MOST && (b.weight >= WORTH_TELLING || k < TALE_LINES_FILL));
+    .filter(({ b }, k) => k < most && (b.weight >= WORTH_TELLING || k < TALE_LINES_FILL));
   return taken.sort((x, y) => x.b.at - y.b.at || x.k - y.k).map(({ b }) => b);
 }
