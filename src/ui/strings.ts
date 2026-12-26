@@ -4897,6 +4897,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.yard_lost': 'What the goblins wrecked outside: {list}.',
   // T-1749: a siege shut out, and what is said on either side of the door.
   'announce.shut_in': 'The raiders are shut in.',
+  'announce.shut_in.work': 'Raiders are shut in with us, and are breaking a way out.',
   'announce.shut_in.work.breaker': '{who} {are} shut in with us, and breaking down the {face} to get out.',
   'announce.shut_in.work.ram': '{who} {are} shut in with us, and have turned the ram on the {face}.',
   'announce.shut_in.work.picklock': '{who} {are} shut in with us, with a picklock at the {face}.',
