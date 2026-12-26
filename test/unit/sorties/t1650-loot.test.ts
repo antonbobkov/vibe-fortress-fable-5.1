@@ -8,7 +8,6 @@ import type { PocketTaking } from '@core/pocket';
 import type { EntityId } from '@core/types';
 import { drawHolds, goodAnswers, placeKey, type HeldGood } from '@systems/sorties';
 import { raidHall, type RaidHall } from './raid-hall';
-import { robbedHall } from './robbed-hall';
 
 const LONG = 240_000;
 const last = (h: RaidHall) => h.reader().sent()[h.reader().sent().length - 1]!;

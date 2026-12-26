@@ -81,6 +81,7 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `took.some` | What they took. |
 | `took.ours` | What they brought away of the hall's own things that lay there. |
 | `took.none` | They took nothing. |
+| `rest` | What a party that won had to leave, its arms full: the hall's own things, and goods worth 60 ☼ or more. |
 | `home.all` | Everybody came home. |
 | `home.some` | Some did. |
 | `home.one` | One did. |
@@ -299,6 +300,9 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `took.none` | They brought nothing back. |
 | `took.none` | They came away with nothing. |
 | `took.none` | There was nothing to show for it. |
+| `rest` | Their arms were full. {Goods} stayed there. |
+| `rest` | They left {goods}: nobody had a hand free. |
+| `rest` | They could not carry all of it. {Goods} stayed behind. |
 | `home.all` | All {n} came home. |
 | `home.all` | {N} went, and {n} came home. |
 | `home.all` | Nobody was missing at the gate. |
@@ -402,6 +406,7 @@ What fills the braces.
 | `numbers` | one, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen, seventeen, eighteen, nineteen, twenty |
 | `called` | {noun} called {name} |
 | `our` | our {noun} |
+| `stolen` | stolen goods |
 | `body_of` | the body of {whose} |
 | `more_ours` | more that is ours |
 | `foe.restless_dead` | dead one |

@@ -9,11 +9,12 @@
 
 import { seasonOf, SEASON_NAMES } from '@core/calendar';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
-import { POCKET_TURN_TICKS, type CrossingRow, type PocketInput, type PocketMoment, type PocketOurs, type PocketResult, type PocketTaking } from '@core/pocket';
+import { POCKET_TURN_TICKS, type CrossingRow, type PocketGood, type PocketInput, type PocketMoment, type PocketOurs, type PocketResult, type PocketTaking } from '@core/pocket';
 import { pluralName } from '@core/plural';
 import type { Registry } from '@core/registry';
 import { seedFor } from '@core/rng';
 import type { EntityId, Tick } from '@core/types';
+import { goodWorth } from './holds';
 import type { OldStory } from './old-story';
 
 /** One line, as it was told. It is text, so that it stays as it was told whatever becomes of the wordings. */
@@ -54,6 +55,8 @@ export const TALE_LINES_FILL = 8;
 /** A beat of this weight is told whenever there is room; a lighter one only to fill. */
 const WORTH_TELLING = 45;
 const MUST = 100;
+/** Goods left behind are named from so many marks on. */
+const REST_WORTH_TELLING = 60;
 
 interface Row { readonly id: string; readonly name: string; readonly plural?: string; readonly category?: string; readonly class?: string }
 interface Saved { readonly name?: string; readonly sex?: 0 | 1 }
@@ -445,6 +448,8 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
     if (own.length > 0) tell(first('took')?.at ?? last, 'took.ours', MUST, () => ({ goods: w.list(own.length > 5 ? [...own.slice(0, 4), w.word('more_ours')] : own) }));
     if (taken.length > 0) tell(first('took')?.at ?? last, 'took.some', MUST, () => ({ goods: w.list(taken.map((t) => w.good(t))) }));
     else if (own.length === 0) tell(last, 'took.none', 60);
+    const rest = result.outcome === 'won' ? leftBehind(input, result, registry) : [];
+    if (rest.length > 0) tell(last, 'rest', 58, () => ({ goods: w.list(rest.map((g) => ('key' in g ? w.ours(g, g.count) : g.good === undefined ? w.word(g.what) : w.good({ ...g, good: g.good })))) }));
   }
   const { home } = result;
   if (home.length === 0) tell(last, 'home.none', MUST, () => ({ of: w.number(facts.went) }));
@@ -454,6 +459,17 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
 
   // The names are given as the lines are told, so that each is whole where it first stands.
   return choose(beats).map(({ at, beat, say, text }) => ({ at, beat, text: text ?? w.line(beat, say()) }));
+}
+
+/** What a party that won could not carry, where it is worth the telling: the hall's own things, then the dearest two sorts of goods. What is in the rock or on a halter was no question of hands. */
+function leftBehind(input: PocketInput, result: PocketResult, registry: Registry): readonly (PocketOurs | PocketGood)[] {
+  const ours = (input.ours ?? []).flatMap((o) => {
+    const count = o.count - (result.ours?.find((b) => b.key === o.key)?.count ?? 0);
+    return count > 0 ? [{ ...o, count }] : [];
+  });
+  const worth = (g: PocketGood): number => (g.what === 'stolen' ? 1 : goodWorth(g, registry)) * g.count;
+  const goods = result.remains.filter((g) => ['item', 'stolen'].includes(g.what) && !['rock', 'holder', 'captain', 'beast'].includes(g.on) && worth(g) >= REST_WORTH_TELLING).sort((a, b) => worth(b) - worth(a));
+  return [...ours.slice(0, 3), ...goods.slice(0, 2)];
 }
 
 const hurt = (row: CrossingRow): boolean => ((row.components['Body'] as { parts?: readonly { wounds: readonly unknown[] }[] } | undefined)?.parts ?? []).some((p) => p.wounds.length > 0);

@@ -339,19 +339,19 @@ It sees nothing while it sleeps, and one that is struck wakes. The draws are the
 
 Who cannot be taken up is left. Beasts kill him in the end (`left`); a people keeps him (`taken`), and the result has him as he is then, his cage and what he had on. It says why he was not brought away: `beset` (a holder stands over him), `no_arms`, or `time` (the fight's last tick, `POCKET_MAX_TICKS`). A foe that was at a fallen dwarf goes for the one who carries him.
 
-**When no holder stands.** The party stays until all is done or until `TAKE_UNTIL`, in this order:
+**When no holder stands.** The party has the day and stays until all is done, in this order. Only the rock and what is shut are left alone from `TAKE_UNTIL` on.
 
-1. The bleeding of comrades is stopped: by the medic, who also binds and cleans the wounds (`BIND_TICKS`), or without one by whoever is nearest (`STANCH_TICKS`).
+1. The bleeding of comrades is stopped, that of one who lies there before that of one on his feet, who stands still for it: by the medic, who also binds and cleans the wounds (`BIND_TICKS`), or without one by whoever is nearest (`STANCH_TICKS`).
 2. Those who cannot walk are carried to the camp, and captives are let out. Dwarves whom a people had bound are free the moment no holder stands.
-3. The hall's own things that lie there are picked up, artifacts first, and its dead. What was stolen from the hall, or left there by an earlier raid, comes before any other goods.
+3. The hall's dead are taken up, one to each who has his hands free, those of an earlier raid too. Then its own things that lie there, artifacts first. What was stolen from the hall, or left there by an earlier raid, comes before any other goods.
 4. The arms of fallen goblins are laid out (`STRIP_TICKS` each).
 5. Goods and arms, as the order names them and then by worth for their weight. An order names a good by its id or its material, or by its sort: `captive`, `arms` (what the fallen had on them), `stolen` (any of the wares), `wand`. Last the beasts are cut up (`PRODUCT_TAKE_TICKS`): what [09](09-hunting-gathering-fishing.md) § Butchery gives, less the meat and the fat.
 
 Then everybody living goes home together, on somebody's back if he must. No need of theirs grows past `POCKET_NEED_MOST` at a place, however long the day: nobody lies down to sleep on the way out.
 
-**Loads.** A dwarf carries `CARRY_DWARF` in weight besides his kit, or one thing alone whatever it weighs. One who is hurt enough to be a patient carries half as much. An animal has room as its order says and is loaded at the camp. Goods lie in piles of one dwarf's load at most. What was the hall's lies among the holders' goods, a body as a load of its own; an animal of ours stands in their pen, and goes with whoever takes its rope. Of what the rock holds a third (`ROCK_LOOSE_PERCENT`, at least one) lies loose. A miner breaks out the rest while anybody has room, one in `ROCK_TAKE_TICKS`. For what the order names, and he has still to break out, hands are kept free: so many of the others take nothing the order names later or not at all. A beast that does not fight, an ember newt, comes alive in a cage: one to a cage, `CAGE_TICKS` to catch, half with a handler, and the weight of its cage. Without a cage it stays. What stands in a pen walks home behind a handler (`LEAD_TICKS` a halter), weighs nothing, and stays where there is none.
+**Loads.** A dwarf carries `CARRY_DWARF` in weight besides what he wears and has in his hands, or one thing alone whatever it weighs. One who is hurt enough to be a patient carries half as much. An animal has room as its order says and is loaded at the camp. Goods lie in piles of one dwarf's load at most. What was the hall's lies among the holders' goods, a body as a load of its own; an animal of ours stands in their pen, and goes with whoever takes its rope. Of what the rock holds a third (`ROCK_LOOSE_PERCENT`, at least one) lies loose. A miner breaks out the rest while anybody has room, one in `ROCK_TAKE_TICKS`. For what the order names, and he has still to break out, hands are kept free: so many of the others take nothing the order names later or not at all. A beast that does not fight, an ember newt, comes alive in a cage: one to a cage, `CAGE_TICKS` to catch, half with a handler, and the weight of its cage. Without a cage it stays. What stands in a pen walks home behind a handler (`LEAD_TICKS` a halter), weighs nothing, and stays where there is none.
 
-**Goods a rule makes.** `arms` is what the fallen of a people leave worth carrying: their weapons and what a captain wore are hacked and bent, and go home as bars of their metal, one to a piece; a captain's own weapon is fine and comes as it is, and so does a hexer's wand with its stone. What is of wood or leather stays. `stolen` is goods of the Hillfolk's and the Mountainhome's wagons, drawn on the place's seed up to that worth: nothing alive, raw, rare or heavy. Of `remains` the count of such a row is the ☼ still there.
+**Goods a rule makes.** `arms` is what the fallen of a people leave worth carrying: their weapons and what a captain wore are hacked and bent, and go home as bars of their metal, one to a piece; a captain's own weapon is fine and comes as it is, and so does a hexer's wand with its stone. What is of wood or leather stays. `stolen` is goods of the Hillfolk's and the Mountainhome's wagons, drawn on the place's seed up to that worth: nothing alive, raw, rare or heavy. What a party that won cannot carry stays there, and its tale says so. Of `remains` the count of such a row is the ☼ still there.
 
 **The medic** waits at the camp, and goes in to one who lies bleeding when no holder that is up is within five tiles of him.
 
@@ -849,6 +849,8 @@ Those of the fight are in `src/systems/sorties/fight.ts`.
 `test/unit/sorties/t1657-old-places.test.ts`: where the three lie and who holds them; what a visit leaves dug, spent and laid to rest; the dead rise by their hour and by their mound; a great beast's loot is a line of the grudge book; a robbed grave's own comes for its things, by night and one at a time, and what a robbed or a slain beast does; the story of an old hall and the tale of each kind.
 
 `test/unit/sorties/own-things.test.ts`: the hall's own things in a camp's hoard come home with a sneak that reached it, are named in its tale, and stay with one that was driven off; a thing that comes home in part; a sneak with nothing to go for.
+
+`test/unit/sorties/winners.test.ts`: a party that won leaves none of its dead while somebody can carry him; its tale says what goods had to stay; the medic goes to the one who lies there first.
 
 ## Extension points
 
