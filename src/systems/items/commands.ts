@@ -76,7 +76,8 @@ function flagCommand(host: ItemCommandHost, cmd: Command, flag: ItemFlag, on: bo
   // 16 § Bearing an artifact: what a dwarf bears is taken back before it is given up.
   if (on && ids.some((id) => (core.item(id).art?.bearerId ?? 0) !== 0)) return reject('borne');
   if (flag === ItemFlag.Melt && on) {
-    for (const id of ids) if (core.host.facts.materialClass(core.item(id).material) !== 'metal') return reject('not_metal');
+    // Coal and charcoal are kept in bars as metals are, and are what a smelter burns.
+    for (const id of ids) if (core.host.facts.materialClass(core.item(id).material) !== 'metal' || core.host.facts.materialHasTag(core.item(id).material, 'fuel')) return reject('not_metal');
   }
   for (const id of ids) {
     if (flag === ItemFlag.Forbidden && on) {

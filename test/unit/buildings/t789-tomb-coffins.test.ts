@@ -55,6 +55,24 @@ describe('T-789 a tomb keeps its own coffins ready', () => {
     expect(buildings.byType('coffin')).toHaveLength(TOMB_COFFINS_READY + 1);
   });
 
+  it('moves the order to the mason when the carpenter it stands at has no wood left (review of daily life)', () => {
+    const w = new TestWorld({ seed: 't789-moves', world: 'flat-test', embark: 'none' });
+    const carpenter = w.build('carpenter', w.index(46, 40, Z), 'granite');
+    const mason = w.build('mason', w.index(56, 40, Z), 'granite');
+    const logs = [0, 1, 2, 3, 4, 5].map((k) => w.spawnItem('log', 'oak', w.index(46 + k, 44, Z)));
+    const tomb = w.zone('tomb', [w.index(40, 40, Z), w.index(41, 40, Z), w.index(40, 41, Z), w.index(41, 41, Z)]);
+    const orders = (id: number): number => (w.game.world.entities.get(id, C.Workshop)?.orders ?? []).filter((o) => o.forZoneId === tomb).length;
+    w.until(() => orders(carpenter) > 0, TICKS_PER_DAY + 20);
+    expect(orders(carpenter)).toBe(1);
+    // The wood goes elsewhere; stone comes in.
+    for (const id of logs) w.game.world.services.items!.destroy(id, 'consumed');
+    w.step(TICKS_PER_DAY);
+    expect([orders(carpenter), orders(mason)], 'nothing to make one of anywhere: it stands').toEqual([1, 0]);
+    for (let k = 0; k < 6; k += 1) w.spawnItem('raw_stone', 'granite', w.index(56 + k, 44, Z));
+    w.step(TICKS_PER_DAY);
+    expect([orders(carpenter), orders(mason)]).toEqual([0, 1]);
+  });
+
   it('never seals a tomb: a full setting stops at the last coffin that leaves every tile joined to the door', () => {
     const w = new TestWorld({ seed: 't789-seal', world: 'flat-test', embark: 'none' });
     const buildings = w.readers.of<BuildingsReader>('14');

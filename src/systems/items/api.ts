@@ -590,13 +590,22 @@ export class ItemCore implements ItemsApi {
     return (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) === 0;
   }
 
+  /**
+   * 13 § Stock counts: whether the item is available: {@link isAvailable}, and in no forbidden container, out of which no
+   * search takes anything (meals in barrels the player forbade once stood in the counts while the hall starved beside them).
+   */
+  free(it: Item): boolean {
+    return isAvailable(it.flags, it.occupantId ?? 0, it.carriedBy) &&
+      (it.containerId === 0 || ((this.get(it.containerId)?.flags ?? 0) & ItemFlag.Forbidden) === 0);
+  }
+
   private contribution(it: Item): Contribution {
     return {
       type: it.type,
       units: it.count,
       materialClass: this.host.facts.materialClass(it.material),
       quality: it.quality,
-      available: isAvailable(it.flags, it.occupantId ?? 0, it.carriedBy),
+      available: this.free(it),
     };
   }
 
@@ -644,7 +653,7 @@ export class ItemCore implements ItemsApi {
     if ((it.flags & UNRESERVABLE) === 0 && it.carriedBy === 0) this.availableUnits.addReservable(it.type, it.material, it.count, (it.occupantId ?? 0) === 0, sign);
     if (!this.counted(it)) return;
     this.counts.add(this.contribution(it), sign);
-    if (isAvailable(it.flags, it.occupantId ?? 0, it.carriedBy)) this.availableUnits.add(it.type, it.material, it.count, this.emptyOwn(id, it), sign);
+    if (this.free(it)) this.availableUnits.add(it.type, it.material, it.count, this.emptyOwn(id, it), sign);
     this.wealth += sign * this.valueOf(it);
   }
 
@@ -659,7 +668,7 @@ export class ItemCore implements ItemsApi {
   /** Writes a holder's `Container` (its contents changed), keeping the available empty containers exact (T-1433). */
   private writeContainer(holder: EntityId, next: Container): void {
     const it = this.get(holder);
-    const kept = it !== undefined && this.counted(it) && isAvailable(it.flags, it.occupantId ?? 0, it.carriedBy);
+    const kept = it !== undefined && this.counted(it) && this.free(it);
     if (kept && this.emptyOwn(holder, it)) this.availableUnits.addEmpty(it.type, it.material, it.count, -1);
     this.entities.add(holder, C.Container, next);
     if (kept && this.emptyOwn(holder, it)) this.availableUnits.addEmpty(it.type, it.material, it.count, 1);
@@ -1262,7 +1271,11 @@ export class ItemCore implements ItemsApi {
     if (it === undefined) return;
     const flags = on ? it.flags | flag : it.flags & ~flag;
     if (flags === it.flags) return;
+    // What lies in a container is no more to be had than the container (`free`): its counts follow the mark.
+    const inside = (flag & ItemFlag.Forbidden) === 0 ? [] : (this.container(itemId)?.contents ?? []).filter((id) => this.get(id) !== undefined);
+    for (const id of inside) this.account(id, this.item(id), -1);
     this.mutate(itemId, { flags });
+    for (const id of inside) this.account(id, this.item(id), 1);
     // One that was sold and that the merchants left behind (20 § Movement) is on the list again: here, and nobody's.
     if (it.art !== undefined && flag === ItemFlag.Merchant && !on) this.artifacts.laid(itemId, it.name ?? '', this.host.facts.row(it.type).id, this.host.facts.materialIdOf(it.material));
     this.notify(itemId, 'flags');
@@ -1434,7 +1447,7 @@ export class ItemCore implements ItemsApi {
       if ((item.flags & UNRESERVABLE) === 0 && item.carriedBy === 0) this.availableUnits.addReservable(item.type, item.material, item.count, (item.occupantId ?? 0) === 0, 1);
       if (this.counted(item)) {
         this.counts.add(this.contribution(item), 1);
-        if (isAvailable(item.flags, item.occupantId ?? 0, item.carriedBy)) this.availableUnits.add(item.type, item.material, item.count, this.emptyOwn(id, item), 1);
+        if (this.free(item)) this.availableUnits.add(item.type, item.material, item.count, this.emptyOwn(id, item), 1);
         wealth += this.valueOf(item);
       }
       this.setPortable(id, item);
@@ -1453,7 +1466,7 @@ export class ItemCore implements ItemsApi {
       if (!this.counted(it)) continue;
       const row = per.get(it.type) ?? [0, 0];
       row[0] += it.count;
-      if (isAvailable(it.flags, it.occupantId ?? 0, it.carriedBy)) row[1] += it.count;
+      if (this.free(it)) row[1] += it.count;
       per.set(it.type, row);
       wealth += this.valueOf(it);
     }

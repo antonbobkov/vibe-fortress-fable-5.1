@@ -165,6 +165,8 @@ export interface BuildHost {
   dwarvesAlive(): boolean;
   /** 11's job id for a key, or 0. */
   jobIdByKey(key: string): number;
+  /** The jobs that link a building with another (§ Special buildings, `LinkMechanism`), at either end; `material`, a mechanism already used up at the target. */
+  linkJobs?(id: EntityId): readonly { readonly id: number; readonly material?: number }[];
   /** The fortress alert (`FortressState.alert`); a `lock_on_alert` door locks under `hearth` and opens at `calm`. */
   alert(): string;
   tick(): number;
@@ -519,16 +521,25 @@ export class BuildingStore {
     return feather ? 'feather' : 'soft';
   }
 
-  /** Where a building that nobody can walk over lays down what it held (a pyre, 14 § The pyre); undefined: on its middle tile. */
+  /** Where a pyre lays down what it held (14 § The pyre); undefined for any other building. */
   landingBeside: ((b: Building) => TileIndex | undefined) | undefined;
 
-  /** `ReleaseHeld { buildingId }`: every held item drops on the building's tile, unflagged. */
+  /** Where a building that stands lays down what it held: on its tile, or beside it when nobody can stand there to fetch it. */
+  landing(b: Building): TileIndex {
+    const own = this.landingBeside?.(b);
+    if (own !== undefined) return own;
+    const anchor = this.anchorOf(b);
+    const beside = this.blocksMovementAt(anchor, 'walker', undefined) ? this.stepOffTile(b, anchor) : -1;
+    return beside >= 0 ? beside : anchor;
+  }
+
+  /** `ReleaseHeld { buildingId }`: every held item drops where the building lays things down, unflagged. */
   releaseHeld(cmd: Command): CommandResult {
     const id = cmd['buildingId'];
     const b = typeof id === 'number' ? this.get(id) : undefined;
     if (b === undefined) return reject('not_found');
     if (b.state !== 'built' || this.heldOf(b).length === 0) return reject('precondition_failed');
-    const anchor = this.landingBeside?.(b) ?? this.anchorOf(b);
+    const anchor = this.landing(b);
     for (const it of this.heldOf(b)) this.host.services.items?.uninstall?.(it, anchor);
     const next = { ...this.write(id as EntityId, { held: [] }) };
     // A drying rack's days go with its items (14 § The drying rack), and a stand's burning candle's.
@@ -1124,6 +1135,12 @@ export class BuildingStore {
     for (const key of [buildKey(id), deconstructKey(id)]) {
       const job = this.jobIdOf(key);
       if (job !== 0) jobs.cancel(job, 'target_invalid');
+    }
+    // A link half made goes with either end of it, and the mechanism already fitted lies there again.
+    for (const { id: job, material } of this.host.linkJobs?.(id) ?? []) {
+      jobs.cancel(job, 'target_invalid');
+      const mechanism = this.itemIndex.get('mechanism');
+      if (material !== undefined && mechanism !== undefined) this.host.services.spawn.item(mechanism, material, this.anchorOf(b), 1);
     }
     for (const t of b.footprint) {
       // 14 § Placement: a floor construction under the building holds its tile again.
@@ -2202,14 +2219,20 @@ export class BuildingStore {
   }
 
   /**
-   * The alert level whose `AlertChanged` 14 has handled (`onAlertChanged`). Derived, never saved: a new or loaded
-   * store takes the alert as it stands (`alertAsHandled`), since a game is saved between ticks, after their events.
+   * The alert level whose `AlertChanged` 14 has handled (`onAlertChanged`). A new or loaded store takes the alert as it
+   * stands (`alertAsHandled`); saved only while an alert waits to be heard (`alertUnheard`), as one raised in a pause
+   * and saved there does: loaded, the doors once locked at once on every dwarf outside.
    */
   private alertHandled: string | null = null;
 
   /** A new or loaded store (the fortress's state is loaded before the systems'): the alert as it stands is handled. */
-  alertAsHandled(): void {
-    this.alertHandled = this.host.alert();
+  alertAsHandled(handled: string = this.host.alert()): void {
+    this.alertHandled = handled;
+  }
+
+  /** The level last handled, while an `AlertChanged` is still to come; or null. */
+  alertUnheard(): string | null {
+    return this.alertHandled === this.host.alert() ? null : this.alertHandled;
   }
 
   /**

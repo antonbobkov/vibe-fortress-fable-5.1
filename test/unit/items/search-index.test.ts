@@ -95,6 +95,8 @@ describe('T-M8-01 indexed search retains the original choices', () => {
       for (const id of w.game.world.entities.with(C.Item)) {
         const it = core.item(id);
         if ((it.flags & (ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.Merchant | ItemFlag.Foreign | ItemFlag.Installed)) !== 0) continue;
+        // What lies in a forbidden container is no more to be had than the container (review of daily life).
+        if (it.containerId !== 0 && ((core.get(it.containerId)?.flags ?? 0) & ItemFlag.Forbidden) !== 0) continue;
         if ((it.occupantId ?? 0) !== 0 || it.carriedBy !== 0) continue;
         if (matches(core, id, it, filter)) n += it.count;
       }

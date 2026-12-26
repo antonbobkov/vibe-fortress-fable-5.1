@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { roundTrip } from '@app/game-save';
 import { C } from '@core/components';
 import { TileKind } from '@core/map3d';
 import { contentRegistry } from '@content/loader';
@@ -69,5 +70,17 @@ describe('T-NEW a hearth alert raised on the doors\' tick waits its grace', () =
     expect(lockedAt, 'the gate locks once the dwarf is in').toBeGreaterThan(0);
     expect(pos?.z, 'the dwarf is below, behind the gate').toBeLessThan(Z);
     expect(w.game.world.entities.get(outside, C.Brain)?.behavior).toBe('retreat');
+  });
+
+  it('waits it in a save made in the pause the alert was raised in, too (review of daily life)', () => {
+    const { w } = gate('alert-door-grace-save');
+    const doorTile = w.index(sx, sy + 1, Z);
+    while (w.tick % 10 !== 9) w.step(1);
+    expect(w.game.world.applyCommand({ type: 'SetAlert', level: 'hearth' }).ok).toBe(true);
+    const loaded = roundTrip(w.game).game;
+    loaded.step(2);
+    w.step(2);
+    expect(loaded.world.readers.pathing.passable(doorTile, 'walker', { faction: 'fortress' })).toBe(true);
+    expect(loaded.hash()).toBe(w.game.hash());
   });
 });

@@ -36,6 +36,12 @@ export function workCentiTicks(board: JobBoard, job: Job): number {
   return typeof base === 'number' ? base * 100 : 100;
 }
 
+/** Another worker has the thing in its arms: it is where he is, and nobody takes it from him as he goes by. */
+function inOthersArms(board: JobBoard, itemId: EntityId, workerId: EntityId): boolean {
+  const holder = board.world.entities.get(itemId, C.Item)?.carriedBy ?? 0;
+  return holder !== 0 && holder !== workerId && board.workerOf(holder).carrying === itemId;
+}
+
 /** The next input item still to fetch, or 0. */
 function nextUndelivered(job: Job): EntityId {
   for (const input of job.inputs) {
@@ -145,6 +151,10 @@ export function stepWorker(board: JobBoard, workerId: EntityId, ctx: TickContext
         return;
       }
       const carrying = board.workerOf(workerId).carrying;
+      if (carrying === 0 && inOthersArms(board, target, workerId)) {
+        board.unclaim(job, 'missing_input');
+        return;
+      }
       if (carrying === 0) {
         const lies = board.items.tileOf(target);
         // The water has risen over it since it was reserved: he turns round here, and does not wade to it first.
@@ -400,7 +410,7 @@ function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
 
     // Not carrying yet
     const corpseTile = board.items.tileOf(corpseId);
-    if (corpseTile < 0) {
+    if (corpseTile < 0 || inOthersArms(board, corpseId, workerId)) {
       complete(board, job, workerId, ctx);
       return;
     }

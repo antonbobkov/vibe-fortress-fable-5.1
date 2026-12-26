@@ -7,13 +7,14 @@ import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
+import { TileKind } from '@core/map3d';
 import { DIAGNOSE_XP } from '@systems/health';
 import type { JobBoard } from '@systems/jobs';
 import { TestWorld } from '../../scenarios/test-world';
 
 const NEEDS = ['hunger', 'thirst', 'rest', 'social', 'comfort', 'purpose', 'joy'] as const;
 
-/** A broken leg, a medic beside cloth and a splint; optionally a Chief Medic who does not treat. */
+/** A broken leg, a medic beside cloth and a splint; optionally a Chief Medic, walled in, who cannot come. */
 function brokenLeg(seed: string, chief: boolean) {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
   const world = w.game.world;
@@ -25,7 +26,8 @@ function brokenLeg(seed: string, chief: boolean) {
   let chiefId = 0;
   if (chief) {
     chiefId = w.spawnDwarf({ at: w.index(40, 40, Z), skills: { medicine: 20 } });
-    for (const l of labors) w.setLabor(chiefId, l, false);
+    for (const l of labors) w.setLabor(chiefId, l, l === 'medicine');
+    for (let dx = -1; dx <= 1; dx += 1) for (let dy = -1; dy <= 1; dy += 1) if (dx !== 0 || dy !== 0) w.carve(w.index(40 + dx, 40 + dy, Z), TileKind.Wall);
     expect(world.applyCommand({ type: 'AssignTitle', dwarfId: chiefId, title: 'chief_medic' }).ok).toBe(true);
   }
   w.spawnItem('cloth', 'flax_cloth', w.index(12, 11, Z), 3);

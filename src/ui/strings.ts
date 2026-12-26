@@ -752,6 +752,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.population.reason.wealth': 'wealth too low',
   'ui.population.reason.winter': 'winter pass closed',
   'ui.population.waiting': '{n|newcomer waits|newcomers wait} on the road until the {foes} have gone.',
+  'ui.population.shut_out': '{n|newcomer waits|newcomers wait} outside: nothing leads from the edge of the map to your hall.',
   'ui.population.waiting_goblins': 'goblins',
   'ui.population.waiting_bandits': 'bandits',
   'ui.population.reason.no_population': 'hall is empty',
