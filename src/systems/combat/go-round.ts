@@ -1,6 +1,6 @@
 /**
  * 16 § Attack cooldown, the front of a tile: whoever stands behind it goes round to a tile beside the same foe where his side
- * has room to strike, if there is a way of a few steps: through no foe, and not between a foe and a wall, so that whoever stands
+ * has room to strike, if there is a way of a few steps: through no foe, and not between a foe and a wall or another foe, so that whoever stands
  * in a gate or right behind it holds it. Nothing here is kept from tick to tick.
  */
 import { C } from '@core/components';
@@ -87,19 +87,24 @@ function groundAbout(ctx: TickContext, id: EntityId, faction: string, to: TileIn
   return { ring, foes, full: [...ring.values()].some((n) => n >= STRIKERS_PER_TILE) };
 }
 
-/** The tiles of the ring within `steps` steps of `from` on its level, the nearest first: through no foe, and not between one and a wall. */
+/** One of each two opposite sides of a tile. */
+const SIDES = [[1, 0], [0, 1], [1, 1], [1, -1]] as const;
+
+/** The tiles of the ring within `steps` steps of `from` on its level, the nearest first: through no foe, and not between one and a wall or another. */
 function waysFrom(ctx: TickContext, id: EntityId, from: TileIndex, ground: Ground, mover: MoverOptions | undefined, steps: number): Way[] {
   const { map } = ctx.world;
   const { pathing } = ctx.readers;
   const cls = ctx.world.entities.get(id, C.Motion)?.movementClass ?? 'walker';
   const edges = pathing.searchEdges(cls, mover);
   const z = map.zOf(from);
-  /** Whether a foe on his feet beside the tile keeps it: it has a wall, or other ground nobody walks on, at one of its four sides. */
-  const kept = (tile: TileIndex): boolean => map.neighbors8(tile).some((t) => ground.foes.has(t)) &&
-    [[0, -1], [-1, 0], [1, 0], [0, 1]].some(([dx = 0, dy = 0]) => {
-      const [x, y] = [map.xOf(tile) + dx, map.yOf(tile) + dy];
-      return !map.inBounds(x, y, z) || !pathing.passable(map.index(x, y, z), cls, mover);
-    });
+  /** Whether foes on their feet keep a tile: one is beside it and a wall, or other ground nobody walks on, at one of its four sides; or it lies between two of them. */
+  const kept = (tile: TileIndex): boolean => {
+    const [x, y] = [map.xOf(tile), map.yOf(tile)];
+    const on = (dx: number, dy: number): boolean => map.inBounds(x + dx, y + dy, z) && ground.foes.has(map.index(x + dx, y + dy, z));
+    const shut = (dx: number, dy: number): boolean => !map.inBounds(x + dx, y + dy, z) || !pathing.passable(map.index(x + dx, y + dy, z), cls, mover);
+    if (!SIDES.some(([dx, dy]) => on(dx, dy) || on(-dx, -dy))) return false;
+    return SIDES.some(([dx, dy]) => (on(dx, dy) && on(-dx, -dy)) || (dx * dy === 0 && (shut(dx, dy) || shut(-dx, -dy))));
+  };
   const seen = new Set<TileIndex>([from]);
   const out: Way[] = [];
   let edge: Way[] = [{ tile: from, first: from }];
