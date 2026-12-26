@@ -70,7 +70,7 @@ They lie on the cavern's ground and come up. The spider keeps her shelf. In an o
 - After the wall nobody came in, in any game. At peril 0 (six games each) nobody came in and nobody died.
 - The first walked in between 7 hours and 26 days after the breach, half of them within 27 hours.
 - With the old numbers (ten crawlers, two packs of 3 to 5, seeking at any distance) five came together within eight hours and took halls of 12, 15 and 25 almost whole. So: **crawlers 2, cap 3, 30‰ a day** (was 2 packs of 3–5, 10, 80‰); **stalkers 2, cap 3, 30‰** (3, 6, 60‰); **trolls 1, cap 2, 20‰** (2, 4, 40‰). A hall of 68 with cavern two open lost up to 42 with the old numbers of cavern two, up to 15 with these.
-- **Cavern three** has one stalker and one troll, cap 2 each. In the games measured nobody came up from there: it is far down.
+- **Cavern three** has one stalker and one troll, cap 2 each. In 27 games over three halls one of them came up, after 26 days, and killed six of a hall of 68 that never answered.
 
 **What changed besides the numbers**
 
