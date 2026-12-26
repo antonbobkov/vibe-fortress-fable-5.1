@@ -16,6 +16,7 @@ import { Designation, TileKind, isSolidBottomed } from '@core/map3d';
 import type { RngStream } from '@core/rng';
 import type { JobProducer, ReaderSetLike, TickContext } from '@core/system';
 import type { EntityId, Priority, TileIndex } from '@core/types';
+import { underWater } from '@core/wading';
 import type { ItemArtEffect } from '@systems/items/artifacts';
 import { artifactEffects } from '@systems/items/item-effects';
 import type { Job, JobSink, JobsReader } from '@systems/jobs';
@@ -38,7 +39,7 @@ import {
   SOIL_DROP_PERMILLE,
   STEP_OFF_LOOK,
 } from './constants';
-import { clearPlantTransition, cutsWardstone, iceDesignationHolds, precondition, transition, type DropSpec, type TransitionRolls } from './rules/transitions';
+import { clearPlantTransition, cutsWardstone, iceDesignationHolds, levelsRamp, precondition, transition, type DropSpec, type TransitionRolls } from './rules/transitions';
 import { chooseScene, type Carved, type Scene } from './rules/carving';
 import { rollQuality } from './rules/engrave';
 import type { Engraving } from './state';
@@ -306,7 +307,9 @@ export class TerrainProducer implements JobProducer {
       const kegs = typeof job.data['kegs'] === 'number' ? job.data['kegs'] : 1;
       return (kegs >= BLAST_GREAT_KEGS ? BLAST_GREAT_PACK_TICKS : BLAST_PACK_TICKS) * 100;
     }
-    return workCentiTicksFor(designationOfJob(job), this.core.host.facts.hardnessOf(this.map.materialAt(tile)));
+    const centi = workCentiTicksFor(designationOfJob(job), this.core.host.facts.hardnessOf(this.map.materialAt(tile)));
+    // `03` § Tile transitions: a ramp is levelled in half the time of its wall.
+    return designationOfJob(job) === Designation.Dig && levelsRamp(this.map, tile) ? centi / 2 : centi;
   }
 
   /**
@@ -327,6 +330,11 @@ export class TerrainProducer implements JobProducer {
       if (up >= 0) out.push(up, ...this.map.neighbors8(up));
       return out;
     }
+    // `03` § Digging as a job: a ramp is levelled from above too, the miner reaching down from the edge it leads up to.
+    if (kind === Designation.Dig && levelsRamp(this.map, job.target.ref) && !underWater(this.map, job.target.ref)) {
+      const up = this.map.above(job.target.ref);
+      return up >= 0 && this.map.kindAt(up) === TileKind.Open ? this.map.neighbors8(up) : [];
+    }
     if (kind !== Designation.StairsUp && kind !== Designation.StairsDown && kind !== Designation.StairsUpDown) return [];
     const tile = job.target.ref;
     const out: TileIndex[] = [];
@@ -343,6 +351,20 @@ export class TerrainProducer implements JobProducer {
       if (k === TileKind.StairsUp || k === TileKind.StairsUpDown) out.push(down);
     }
     return out;
+  }
+
+  /**
+   * `03` § Digging as a job, a ramp levelled: of the stand tiles, those above the ramp, which keep the way out.
+   */
+  finishingStands(jobIn: unknown, stands: readonly TileIndex[]): readonly TileIndex[] | undefined {
+    const job = jobIn as Job;
+    const kind = designationOfJob(job);
+    const tile = job.target.ref;
+    if (kind === Designation.Dig && levelsRamp(this.map, tile)) {
+      const over = stands.filter((t) => this.map.zOf(t) > this.map.zOf(tile));
+      return over.length > 0 ? over : undefined;
+    }
+    return undefined;
   }
 
   /** The rolls a transition needs, drawn from 03's stream. Public so the unit tests can sample them. */
@@ -407,7 +429,7 @@ export class TerrainProducer implements JobProducer {
     const cls = facts.classOf(material);
     // Stairs mine only when carved from rock: cut into a floor or re-carved from stairs, they mine nothing (`03` § Digging as a job).
     const mines =
-      kind === Designation.Dig || kind === Designation.Ramp ||
+      (kind === Designation.Dig && map.kindAt(tile) !== TileKind.Ramp) || kind === Designation.Ramp ||
       ((kind === Designation.StairsUp || kind === Designation.StairsUpDown) && map.kindAt(tile) === TileKind.Wall);
     const raw = transition(map, tile, kind, facts, this.rolls(), (m) => facts.isMetal(m));
     // `remove` returns the item 14 recorded the construction was built from (D-050, T-M2-05).

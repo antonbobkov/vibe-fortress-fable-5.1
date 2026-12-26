@@ -8,7 +8,7 @@ Every job type the game creates. Columns: `labor` required; `skill` used (— no
 
 | id | name | labor | skill | target | workTile | baseTicks | tool | xp | interruptible |
 |---|---|---|---|---|---|---|---|---|---|
-| `dig` | Dig | mining | mining | tile | adjacent | `DIG_BASE_TICKS × hardness/100` | pick | 8 | yes |
+| `dig` | Dig | mining | mining | tile | adjacent; a ramp also from above | `DIG_BASE_TICKS × hardness/100`; half for a ramp levelled | pick | 8 | yes |
 | `channel` | Channel | mining | mining | tile | at, then adjacent | `CHANNEL_BASE_TICKS × hardness/100` | pick | 10 | yes |
 | `carve_stairs` | Carve stairs | mining | mining | tile | adjacent (up) / at (down) | `DIG_BASE_TICKS × 1.2 × hardness/100` | pick | 10 | yes |
 | `carve_ramp` | Carve ramp | mining | mining | tile | adjacent | `DIG_BASE_TICKS × hardness/100` | pick | 8 | yes |

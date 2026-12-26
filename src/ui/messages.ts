@@ -17,7 +17,7 @@
  */
 
 import { C, ItemFlag, type Item, type StockpileFilter, type WorkOrder } from '@core/components';
-import { Designation, TileKind } from '@core/map3d';
+import { Designation, TileFlag, TileKind } from '@core/map3d';
 import { liesAsleep } from '@core/movement';
 import type { Command } from '@core/commands';
 import type { ReaderSet } from '@core/readers';
@@ -1214,7 +1214,10 @@ export function blockedText(env: MessageEnv, typeId: string, ghost: { reason: st
       if (tags.includes('magma')) return s.get('ui.build.rule.magma', { level: MAGMA_POWER_LEVEL });
       if (tags.includes('bridge')) return s.get('ui.build.rule.hinge', { side: s.get(`ui.edge.${ghost.hinge?.side ?? 'w'}`) });
     }
-    if (ghost.rule === 'floor_or_open_supported' && ghost.bad.some((t) => env.readers.map.kindAt(t) === TileKind.Ramp)) return s.get('ui.build.rule.on_ramp');
+    // 03 § Tile transitions: what needs a floor stands on no ramp; a dig levels a natural one.
+    const ramps = ghost.rule.startsWith('floor') ? ghost.bad.filter((t) => env.readers.map.kindAt(t) === TileKind.Ramp) : [];
+    if (ramps.some((t) => (env.readers.map.flagsAt(t) & TileFlag.Constructed) !== 0)) return s.get('ui.build.rule.on_built_ramp');
+    if (ramps.length > 0) return s.get(ghost.rule === 'floor_or_open_supported' ? 'ui.build.rule.on_ramp' : 'ui.build.rule.on_ramp_floor');
     if (ghost.rule === 'floor_or_open_supported') {
       const kinds = ghost.bad.map((t) => env.readers.map.kindAt(t));
       if (kinds.some((k) => k === TileKind.StairsDown || k === TileKind.StairsUpDown)) return s.get('ui.build.rule.on_stair');
