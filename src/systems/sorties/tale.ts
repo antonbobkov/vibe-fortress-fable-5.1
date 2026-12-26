@@ -9,7 +9,7 @@
 
 import { seasonOf, SEASON_NAMES } from '@core/calendar';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
-import { POCKET_TURN_TICKS, type CrossingRow, type PocketInput, type PocketMoment, type PocketResult, type PocketTaking } from '@core/pocket';
+import { pocketClock, type CrossingRow, type PocketInput, type PocketMoment, type PocketResult, type PocketTaking } from '@core/pocket';
 import { pluralName } from '@core/plural';
 import type { Registry } from '@core/registry';
 import { seedFor } from '@core/rng';
@@ -407,7 +407,7 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   const turned = first('turned');
   if (turned !== undefined) {
     const n = new Set(moments.filter((m) => m.at <= turned.at && (m.kind === 'down' || m.kind === 'died') && party.has(m.who)).map((m) => m.who)).size;
-    if (n === 0 || turned.at >= POCKET_TURN_TICKS) tell(turned.at, 'turned.time', MUST);
+    if (n === 0 || turned.at >= pocketClock(input.ground.kind).turn) tell(turned.at, 'turned.time', MUST);
     else tell(turned.at, n === 1 ? 'turned.one' : 'turned.many', MUST, () => ({ n: w.number(n) }));
   }
   // A people keeps alive whom it can: those are named whether anybody came home or not.

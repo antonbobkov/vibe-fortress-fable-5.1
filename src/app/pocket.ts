@@ -21,9 +21,8 @@ import { Map3D, TileFlag, TileKind } from '@core/map3d';
 import {
   POCKET_H,
   POCKET_LEVELS,
-  POCKET_MAX_TICKS,
-  POCKET_TURN_TICKS,
   POCKET_W,
+  pocketClock,
   type CrossingRow,
   type PocketFate,
   type PocketHolder,
@@ -252,10 +251,12 @@ export class Pocket {
   private readonly moments: PocketMoment[] = [];
   private holderParty = 0;
   private broke = false;
+  private readonly clock: ReturnType<typeof pocketClock>;
   private over = false;
 
   constructor(input: PocketInput, registry: Registry = contentRegistry(), systems: readonly GameSystem[] = pocketSystems()) {
     this.input = input;
+    this.clock = pocketClock(input.ground.kind);
     this.ground = buildGround(input.ground, registry);
     this.game = new HeadlessGame({
       seed: input.seed, registry, map: this.ground.map, spec: FLAT_TEST_SPEC, systems, startTick: input.startTick, embark: 'none',
@@ -338,7 +339,7 @@ export class Pocket {
 
   /** The whole of it, whatever is left. */
   seal(): PocketResult {
-    this.runTo(POCKET_MAX_TICKS);
+    this.runTo(this.clock.max);
     return this.result();
   }
 
@@ -484,13 +485,13 @@ export class Pocket {
     }
     const lost = this.people.filter((id) => this.dead.has(id) || this.conduct.seized.has(id) || (!this.homeward.has(id) && entities.get(id, C.Body)?.conscious === false)).length;
     // Nobody turns his back on a people that runs.
-    if (this.conduct.mayTurn && !this.broke && ((this.input.turnBack > 0 && lost >= this.input.turnBack) || this.ticks >= POCKET_TURN_TICKS)) this.conduct.turn();
+    if (this.conduct.mayTurn && !this.broke && ((this.input.turnBack > 0 && lost >= this.input.turnBack) || this.ticks >= this.clock.turn)) this.conduct.turn();
     // Whoever is on his way out by dusk has got away with it.
     if (this.waiting.length > 0 && this.conduct.phase !== 'off' && this.game.world.calendar.hour >= DUSK_HOUR) this.rise((h) => h.rises === 'dusk');
     this.conduct.step();
     this.watchOut();
     const awake = this.onFeet();
-    if (awake.length > 0 && this.ticks < POCKET_MAX_TICKS) return;
+    if (awake.length > 0 && this.ticks < this.clock.max) return;
     // Who holds the ground brings everybody living home; else those who can walk, and the rest are left.
     const held = awake.length > 0 && this.standing().length === 0;
     for (const id of held ? this.people.filter((p) => entities.alive(p)) : awake) this.homeward.add(id);
@@ -679,7 +680,7 @@ export class Pocket {
     return {
       id, end, down: this.downed.has(id), felled: this.moments.filter((m) => m.kind === 'holder_died' && m.by === id).length,
       ...(end === 'home' && by !== undefined ? { carriedBy: by } : {}), ...(conduct.bound.has(id) ? { bound: true } : {}),
-      ...(end === 'left' || end === 'taken' ? { why: conduct.whyLeft.get(id) ?? (this.ticks >= POCKET_MAX_TICKS ? 'time' : 'no_arms') } : {}),
+      ...(end === 'left' || end === 'taken' ? { why: conduct.whyLeft.get(id) ?? (this.ticks >= this.clock.max ? 'time' : 'no_arms') } : {}),
     };
   }
 

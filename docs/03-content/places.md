@@ -68,7 +68,7 @@ The holders of a place of strength `s`, its rows in order. `number`: a plain num
 | `goblin_camp` | `gloam_warrior` | rest | — | — | — | — | — |
 | `goblin_camp` | `gloam_hexer` | 1 | yes | 12 | 2 | — | — |
 | `goblin_hold` | `gloam_captain` | 2 | — | — | — | — | — |
-| `goblin_hold` | `gloam_archer` | 1 in 3 | — | — | — | — | — |
+| `goblin_hold` | `gloam_archer` | 1 in 4 | — | — | — | — | — |
 | `goblin_hold` | `gloam_warrior` | rest | — | — | — | — | — |
 | `goblin_hold` | `trollkin` | each 8 | yes | — | — | — | — |
 | `goblin_hold` | `gloam_hexer` | 1 | yes | — | — | — | — |

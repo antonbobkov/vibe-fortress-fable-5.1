@@ -6,7 +6,7 @@
 
 import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
-import { POCKET_TICKS_PER_HALL_TICK, type CrossingRow, type PocketResult, type PocketTaking } from '@core/pocket';
+import { pocketClock, type CrossingRow, type PocketResult, type PocketTaking } from '@core/pocket';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import type { Edge, EntityId, Tick, TileIndex } from '@core/types';
@@ -289,7 +289,7 @@ export class Road {
     if (s.input === undefined || s.result !== undefined || this.host.port === null) return;
     if (this.fight?.of !== s.id) this.fight = { of: s.id, run: this.host.port.open(s.input) };
     const since = ctx.tick - (s.left as Tick);
-    this.fight.run.runTo(since * POCKET_TICKS_PER_HALL_TICK);
+    this.fight.run.runTo(since * pocketClock(s.input.ground.kind).perHallTick);
     if (since < SEAL_TICKS) return;
     s.result = this.fight.run.seal();
     this.fight = null;

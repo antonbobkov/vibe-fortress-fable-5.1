@@ -40,7 +40,7 @@ export class GarrisonConduct {
   private readonly seizing = new Map<EntityId, { readonly who: EntityId; until: number }>();
   private readonly members: readonly EntityId[];
 
-  constructor(private readonly host: PartyHost, private readonly rng: RngStream, private readonly asleep: Set<EntityId>, private readonly party: GarrisonHost) {
+  constructor(private readonly host: PartyHost, private readonly rng: RngStream, readonly asleep: Set<EntityId>, private readonly party: GarrisonHost) {
     this.members = host.holders.filter((id) => this.hostile(id)?.post !== undefined);
     const resting = this.members.some((id) => asleep.has(id));
     for (const id of this.members) {

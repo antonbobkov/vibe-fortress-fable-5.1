@@ -134,7 +134,7 @@ export function holdGround(ground: { readonly seed: string; readonly rock?: stri
   // Down through the floor at its far end, where the captain can see it from his bench.
   const down = { x: middle - 1 + rng.int(0, 1), y: hy + 2 };
   const cellar: Spot[] = [];
-  for (let y = hy + 1; y <= hy + 7; y += 1) for (let x = middle - 6; x <= middle + 5; x += 1) { set(x, y, LOW, TileKind.Floor, DARK, stone); if (y > hy + 3) cellar.push({ x, y }); }
+  for (let y = down.y + 1; y <= hy + 7; y += 1) for (let x = middle - 6; x <= middle + 5; x += 1) { set(x, y, LOW, TileKind.Floor, DARK, stone); if (y > down.y + 1) cellar.push({ x, y }); }
   set(down.x, down.y, LOW, TileKind.Ramp, DARK, stone);
   set(down.x, down.y, YARD, TileKind.Open, DARK, stone);
 

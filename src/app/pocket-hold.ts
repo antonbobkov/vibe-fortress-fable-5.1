@@ -220,6 +220,9 @@ export class HoldConduct {
       this.alarmedAt = host.ticks;
       // To a storm they stand behind the gate, wherever it comes from; the beasts wait for their keepers.
       if (this.shut) garrison.standTo(this.ways.gate.inside);
+      // Their captain is among them; his second keeps the hall.
+      const captain = host.holders.find((id) => { const h = host.holderOf(id); return h?.kind === 'raider' && h.captain; });
+      if (captain !== undefined && !garrison.asleep.has(captain)) this.post(captain, this.ways.gate.inside);
       for (const id of this.beasts) this.post(id, this.at(id));
     }
     if (this.penned && host.ticks >= this.alarmedAt + PEN_TICKS) {

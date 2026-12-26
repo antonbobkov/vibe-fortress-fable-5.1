@@ -21,6 +21,14 @@ export const POCKET_TURN_TICKS = 2000;
 export const POCKET_MAX_TICKS = 2400;
 /** Ticks of a fight worked out in each tick of the hall, so that a day of the hall holds the longest fight. */
 export const POCKET_TICKS_PER_HALL_TICK = 2;
+/** A hold takes longer to be through than any other place: the same three for it, and until when its goods are taken. */
+export const HOLD_TURN_TICKS = 2800;
+export const HOLD_MAX_TICKS = 3600;
+export const HOLD_TICKS_PER_HALL_TICK = 3;
+
+/** The clock of a fight by its ground. */
+export const pocketClock = (kind: PocketInput['ground']['kind']): { readonly turn: number; readonly max: number; readonly perHallTick: number } => (kind === 'hold'
+  ? { turn: HOLD_TURN_TICKS, max: HOLD_MAX_TICKS, perHallTick: HOLD_TICKS_PER_HALL_TICK } : { turn: POCKET_TURN_TICKS, max: POCKET_MAX_TICKS, perHallTick: POCKET_TICKS_PER_HALL_TICK });
 
 /** One entity of the hall that goes along, under its own id, with the save's form of the components that cross. */
 export interface CrossingRow {

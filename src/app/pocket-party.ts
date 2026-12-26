@@ -16,7 +16,7 @@ import { itemValue, weightUnits } from '@systems/items/value';
 import { stolenGoods } from '@systems/sorties/camp';
 import {
   BIND_TICKS, CAGE_TICKS, CARRY_DWARF, DEN_LEASH, FREE_TICKS, GATHER_TICKS, GATHER_TILES, HEAR_TILES, LAIR_EARS, LEAD_TICKS, LIFT_TICKS, LISTEN_TICKS, LOUD_FIGHT, LOUD_METAL,
-  LOUD_SOFT, MOUND_FIT_PERCENT, MOUND_UNTIL, PRODUCT_TAKE_TICKS, ROCK_LOOSE_PERCENT, ROCK_TAKE_TICKS, SEARCH_TICKS, STANCH_TICKS, STAND_OVER_TICKS, STRIP_TICKS, TAKE_TICKS, TAKE_UNTIL, UPROAR_TILES,
+  LOUD_SOFT, HOLD_TAKE_UNTIL, MOUND_FIT_PERCENT, MOUND_UNTIL, PRODUCT_TAKE_TICKS, ROCK_LOOSE_PERCENT, ROCK_TAKE_TICKS, SEARCH_TICKS, STANCH_TICKS, STAND_OVER_TICKS, STRIP_TICKS, TAKE_TICKS, TAKE_UNTIL, UPROAR_TILES,
 } from '@systems/sorties/fight';
 import type { Ground } from '@systems/sorties/ground-cave';
 import { artWorth } from '@systems/sorties/old-things';
@@ -600,9 +600,13 @@ export class PartyConduct {
 
   // ---------- when the ground is theirs ----------
 
+  private get takeUntil(): number {
+    return this.hold === null ? TAKE_UNTIL : HOLD_TAKE_UNTIL;
+  }
+
   private take(): void {
     const { ground, ticks } = this.host;
-    const late = ticks >= TAKE_UNTIL;
+    const late = ticks >= this.takeUntil;
     this.mine(late);
     this.tendFirst();
     let busy = this.mining !== null;
@@ -800,7 +804,7 @@ export class PartyConduct {
   private handsKept(rank: number): number {
     const { entities } = this.host.game.world;
     const miner = this.worker('miner');
-    if (miner === undefined || !this.awake(miner) || this.hurt(miner) || this.host.ticks >= TAKE_UNTIL) return 0;
+    if (miner === undefined || !this.awake(miner) || this.hurt(miner) || this.host.ticks >= this.takeUntil) return 0;
     let room = 0;
     for (const b of this.host.input.party.beasts ?? []) if (entities.alive(b.id)) room += Math.max(0, b.carries - this.load(b.id));
     let hands = 0;
@@ -851,7 +855,7 @@ export class PartyConduct {
 
   /** Whether one can walk to a thing: on a ground with nothing shut, always. */
   private open(item: EntityId): boolean {
-    return this.host.ground.falls === undefined || this.toEdge(this.items().tileOf(item)) >= 0;
+    return (this.host.ground.falls === undefined && this.hold === null) || this.toEdge(this.items().tileOf(item)) >= 0;
   }
 
   // ---------- errands ----------

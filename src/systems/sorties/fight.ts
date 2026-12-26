@@ -33,6 +33,8 @@ export const GATHER_TILES = 4;
 export const SEARCH_TICKS = 100;
 /** The party stops taking things at this tick of the fight. */
 export const TAKE_UNTIL = 1700;
+/** At a hold: at this one. */
+export const HOLD_TAKE_UNTIL = 3200;
 /** In a retreat, the longest the party stands over comrades it cannot take up. */
 export const STAND_OVER_TICKS = 150;
 
