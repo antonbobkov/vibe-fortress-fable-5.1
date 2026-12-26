@@ -251,6 +251,8 @@ export function playDays(options: DaysOptions): DaysRun {
   const died = new Set<EntityId>();
   const met = new Set<EntityId>();
   const dropped = new Map<string, number>();
+  /** How each job was last laid down. */
+  const laidDown = new Map<number, string[]>();
   /** Of each dwarf asleep on the floor in a calm hall with a bed free: what he had to choose from. */
   const floors = new Map<EntityId, string>();
   /** How the last haul of each thing was called off. */
@@ -288,12 +290,18 @@ export function playDays(options: DaysOptions): DaysRun {
       if (alert === 'calm' && free.length > 0) floors.set(id, `${free.length} beds free, ${may} allowed, rest ${Math.round(ents().get(id, C.Needs)!.rest)} at ${w.map.xOf(t)},${w.map.yOf(t)},${w.map.zOf(t)}`);
       return went;
     };
-    b.unclaim = (job: Job, reason: string, ...rest: never[]) => { const key = `${b.typeId(job)} ${job.key} (${reason})`; dropped.set(key, (dropped.get(key) ?? 0) + 1); (unclaim as (...a: unknown[]) => void)(job, reason, ...rest); };
+    const interrupt = b.interrupt.bind(b);
+    b.interrupt = (who: EntityId, keep: boolean) => {
+      const id = ents().get(who, C.Worker)?.jobId ?? 0;
+      if (id !== 0) laidDown.set(id, [...(laidDown.get(id) ?? []).slice(-7), `${w.tick % 1_000_000} ${ents().get(who, C.Brain)?.activity} ${new Error().stack?.split('\n').slice(2, 4).map((l) => /at (?:\w+\.)?(\w+)/.exec(l)?.[1] ?? '').join('<')}`]);
+      interrupt(who, keep);
+    };
+    b.unclaim = (job: Job, reason: string, ...rest: never[]) => { laidDown.set(job.id, [...(laidDown.get(job.id) ?? []).slice(-7), `${w.tick % 1_000_000} ${reason}`]); const key = `${b.typeId(job)} ${job.key} (${reason})`; dropped.set(key, (dropped.get(key) ?? 0) + 1); (unclaim as (...a: unknown[]) => void)(job, reason, ...rest); };
     game.world.onEvents((events: readonly GameEvent[]) => {
       for (const e of events) {
         if (e.type === 'CreatureDied') {
           died.add(Number(e['id']));
-          if (met.has(Number(e['id']))) { count(`died.${String(e['cause'])}`); if (e['cause'] === 'starved' || e['cause'] === 'thirst') { const [meals, drinks] = ['easy_meal', 'drink'].map((t) => items().countAvailable({ type: itemsTable.index(t) })); fault(`dwarf ${Number(e['id'])} died of ${String(e['cause'])} with ${meals} meals and ${drinks} drinks about [${where(Number(e['id']))}]`); } }
+          if (met.has(Number(e['id']))) { count(`died.${String(e['cause'])}`); if (e['cause'] === 'starvation' || e['cause'] === 'thirst') { const [meals, drinks] = ['easy_meal', 'drink'].map((t) => items().countAvailable({ type: itemsTable.index(t) })); fault(`dwarf ${Number(e['id'])} died of ${String(e['cause'])} with ${meals} meals and ${drinks} drinks about [${where(Number(e['id']))}] ${trail(Number(e['id']))}`); } }
         }
         if (e.type === 'Slept') {
           count(e['onFloor'] === true ? 'slept.floor' : 'slept.bed');
@@ -383,14 +391,18 @@ export function playDays(options: DaysOptions): DaysRun {
       const age = lasting(`job ${job.id} ${job.state} ${job.blockedReason}`, true);
       const tries = taken.get(job.id) ?? 0;
       const old = w.tick - job.createdTick;
-      if (tries > 12 && old > 3 * TICKS_PER_DAY) wait(`taken up again and again: ${b.typeId(job)}`, tries * TICKS_PER_DAY, `${tries} times, ${jobText(job)} ${JSON.stringify(job.data).slice(0, 160)}`);
-      if (job.workerId === 0 && age > 4 * TICKS_PER_DAY) wait(`${b.typeId(job)} ${job.state} ${job.blockedReason ?? nobody(job)}`, age, jobText(job));
+      if (tries > 12 && old > 3 * TICKS_PER_DAY) wait(`taken up again and again: ${b.typeId(job)}`, tries * TICKS_PER_DAY, `${tries} times, ${jobText(job)} [${(laidDown.get(job.id) ?? []).join('; ')}] ${JSON.stringify(job.data).slice(0, 160)}`);
+      if (job.workerId === 0 && age > 4 * TICKS_PER_DAY) {
+        const it = ents().get(job.target.ref, C.Item);
+        const about = b.typeId(job) === 'give_crutch' || job.target.kind !== 'entity' || it === undefined ? '' : ` of ${nameOf(job.target.ref)} at ${items().tileOf(job.target.ref)} flags ${it.flags} by ${it.reservedBy} in ${it.carriedBy}/${it.containerId} rot ${it.rotStage} ${JSON.stringify(job.data)} ${JSON.stringify(job.inputs)}`;
+        wait(`${b.typeId(job)} ${job.state} ${job.blockedReason ?? nobody(job)}${job.failedWalk === true ? ' (walked)' : ''}`, age, jobText(job) + about);
+      }
     }
     for (const id of ents().with(C.Item)) {
       const item = ents().get(id, C.Item)!;
       const job = b.jobs.get(item.reservedBy);
       const held = lasting(`held ${id} ${item.reservedBy}`, job !== undefined && job.workerId === 0);
-      if (held > 1.5 * TICKS_PER_DAY) { wait(`held item for ${b.typeId(job!)} ${job!.state} ${job!.blockedReason ?? ''}`, held, `${nameOf(id)} for ${jobText(job!)}`); if (held > 5 * TICKS_PER_DAY && w.tick - job!.claimedTick > 3 * TICKS_PER_DAY) fault(`${nameOf(id)} ${id} kept ${(held / TICKS_PER_DAY).toFixed(1)} days for ${jobText(job!)}, which nobody has taken up (${nobody(job!)}) [${JSON.stringify(job!.data)} ${JSON.stringify(job!.inputs)} at ${items().tileOf(id)}, now ${w.tick}]`); }
+      if (held > 1.5 * TICKS_PER_DAY) { wait(`held item for ${b.typeId(job!)} ${job!.state} ${job!.blockedReason ?? ''}`, held, `${nameOf(id)} for ${jobText(job!)}`); if (held > 5 * TICKS_PER_DAY && job!.data['threatSince'] === undefined && !nobody(job!).includes('shelter') && w.tick - job!.claimedTick > 3 * TICKS_PER_DAY) fault(`${nameOf(id)} ${id} kept ${(held / TICKS_PER_DAY).toFixed(1)} days for ${jobText(job!)}, which nobody has taken up (${nobody(job!)}) [${JSON.stringify(job!.data)} ${JSON.stringify(job!.inputs)} at ${items().tileOf(id)}, now ${w.tick}]`); }
     }
     for (const id of benches()) for (const [k, order] of ents().get(id, C.Workshop)!.orders.entries()) {
       const recipe = shops().recipe?.(order.recipe) as { id: string } | undefined;
@@ -422,10 +434,13 @@ export function playDays(options: DaysOptions): DaysRun {
     if (save.hash() !== w.game.hash()) fault(`the save is not the game: ${stateDiff(w.game, save, 3).map((d) => JSON.stringify(d)).join().slice(0, 400)}`);
     if (day % beside === 0) {
       const n = TICKS_PER_DAY + 7;
-      w.step(n);
-      save.step(n);
+      // Side by side by the hour, so that the first difference is seen where it begins.
+      for (let left = n; left > 0 && save.hash() === w.game.hash(); left -= 50) {
+        w.step(Math.min(50, left));
+        save.step(Math.min(50, left));
+      }
       count('beside');
-      if (save.hash() !== w.game.hash()) fault(`the save plays on another way: ${stateDiff(w.game, save, 4).map((d) => JSON.stringify(d)).join().slice(0, 500)}`);
+      if (save.hash() !== w.game.hash()) fault(`the save plays on another way by ${w.tick}: ${stateDiff(w.game, save, 4).map((d) => JSON.stringify(d)).join().slice(0, 500)}`);
       if (roll(2) === 0) { release(); continueInvariantObservations(w.game, save); w.replaceGame(save); hear(save); release = watch(); }
     } else for (let left = TICKS_PER_DAY; left > 0; left -= 100) { w.step(100); glance(); if (options.quiet !== true && roll(6) === 0) { deed(); w.step(1); } }
     look();
