@@ -3,12 +3,12 @@
 #   GEN="seeds the first arm plays and saves"; without it only the committed saves, which the base cannot load, by OWN_ARMS.
 set -uo pipefail
 ROOT=$PWD; OUT=$ROOT/out; mkdir -p "$OUT/saves"
-ARMS=${ARMS:-"base=481e28975 head=e47b2873e"}
+ARMS=${ARMS:-"base=481e2897528393f5e2191e07a510fd19290eba14 head=e47b2873e2779612f9a4374077cd66503a476449"}
 ARMS=${ARMS//,/ }; GEN=${GEN:-}; GEN=${GEN//,/ }; OWN_ARMS=${OWN_ARMS:-}; OWN_ARMS=${OWN_ARMS//,/ }
 names=(); FAIL=0
 for a in $ARMS; do
   n=${a%%=*}; c=${a#*=}; names+=("$n")
-  git fetch -q --depth 1 origin "$c"; git worktree add -q --detach "$ROOT/../arm-$n" FETCH_HEAD; ln -s "$ROOT/node_modules" "$ROOT/../arm-$n/node_modules"
+  git fetch -q --depth 1 origin "$c"; git worktree add -q --detach "$ROOT/../arm-$n" FETCH_HEAD || exit 1; ln -s "$ROOT/node_modules" "$ROOT/../arm-$n/node_modules"
   cp "$ROOT/test/perf/speed_probe.test.ts" "$ROOT/../arm-$n/test/perf/"
   echo "$n $(git -C "$ROOT/../arm-$n" rev-parse HEAD)" | tee -a "$OUT/arms.txt"
 done
