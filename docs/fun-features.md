@@ -422,6 +422,14 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | "You did say fourteen?" | One caravan in twenty misreads what it was asked for and brings a herd for the one cow, or a cellar of honey; the trader says so at the depot, one time that he thought it was for a feast (T-1675) | 20 § Requests, Misread | `REQUEST_MISREAD_PERMILLE` to 0 |
 | A statue of somebody | A master mason is inspired too: a chair, a table or a statue with a name, and the statue is of one of the hall's dead, whom all who pass it stop for. Now and then its eyes follow you, and a goblin captain who stole the chair has it carried along (T-1676) | 10 § Inspiration; 13 § Artifacts, Furniture | `masonry` out of `MAKING_SKILLS` |
 | A light on the hill | The dead of a siege go on a pyre that is lit at dusk. Idle dwarves come out to stand round it in the warm, and the goblins who come next have seen the smoke and march quieter for it. Build it against a tree and it takes the tree too; the build tool said so (T-1742) | 14 § The pyre; 10 § Social, comfort, joy; 18 § Morale | `PYRE_FEAR` to 0; `PYRE_WATCHERS` to 0 |
+| Eight years of sieges buy a mace | Play-test 51: the Mountainhome asked 11,024 ☼ for Frosteye, and the goblins' own daggers, maces, shields and leather caps from eight years of sieges paid for it, with 66 more walking in from the west as hands were shaken | Trade; old work (20 § Party) | Keep |
+| The axe that everybody steals | Play-test 51: one steel axe was stolen four times and fetched home three times. The hall has walked some 40 days for it, and the grudge book has a line for each | 27 § The grudge book | Keep |
+| A good day's robbery | Play-test 51: "Bandits have escaped with 2 goods: a bone arrow and a goblin archer corpse!" | Raids (18 § Looting) | Keep |
+| One of his own trade | Play-test 51: a bone-caller raised a dead bone-caller, and it stood in the ranks | 25 § Summons | Keep |
+| The Wildwood fetch their own | Play-test 51: a Wildwood caravan froze in the yard in autumn, and their kin came and carried it home. Once it is moving, by the third autumn one shakes one's head | Caravans, frost (T-1744) | Keep; how often with [T-1744](work/T-1744-the-wildwood-freeze-every-autumn.md) |
+| A day alone at the lock | Play-test 52: with both doors locked the siege's picklock works by himself for a day while the Threats panel counts: "72% picked." | 18 § Siege breakers, the picklock | Keep |
+| One went out | Play-test 52: "Revna went out, and they went home." Forty goblins had walked over six traps, and one dwarf has the credit | 18 § Who drove them off | Keep; who has the credit with [T-1745](work/T-1745-six-traps-and-an-open-door.md) |
+| Gone when a goblin falls | Play-test 52: an archer who fell in a siege walked as a ghost in the middle of it, and left when a goblin was struck down. Nobody had to know his wish | 10 § The lingering, Its wish | The `my_killer` row |
 
 ## Declined
 
