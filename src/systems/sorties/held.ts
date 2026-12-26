@@ -106,12 +106,13 @@ export class Captivity {
     }
   }
 
-  /** § The taken, *Bought back*: a price in one good, and one that the hall can pay, if it can pay any. */
+  /** § The taken, *Bought back*: a price in one good, and one that the hall can pay, if it can pay any. What is asked for another of the held is as good as gone. */
   private ask(h: HeldDwarf, ctx: TickContext): void {
     const marks = Math.min(CAPTIVE_RANSOM_MAX, CAPTIVE_RANSOM_MIN + CAPTIVE_RANSOM_LEVEL * bestLevel(ctx, h.id));
     const offers = RANSOM_GOODS.map(([good, material]) => {
       const count = Math.ceil(marks / worthOf(ctx.registry, good, material) / 5) * 5;
-      return { good, material, count, share: stockOf(ctx, good, material) / count };
+      const spoken = this.held.reduce((n, o) => (o !== h && o.due === undefined && o.ransom?.good === good && o.ransom.material === material ? n + o.ransom.count : n), 0);
+      return { good, material, count, share: Math.max(0, stockOf(ctx, good, material) - spoken) / count };
     });
     const can = offers.filter((o) => o.share >= 1);
     const { good, material, count } = can.length > 0 ? can[this.host.rng.int(0, can.length - 1)] as (typeof can)[number] : offers.reduce((a, b) => (b.share > a.share ? b : a));

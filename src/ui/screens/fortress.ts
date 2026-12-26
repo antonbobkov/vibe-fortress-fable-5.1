@@ -53,7 +53,7 @@ import { drawStocksPanel, StocksPanel } from '../panels/stocks';
 import { artifactCount } from '../panels/stocks-artifacts';
 import { drawUnitsPanel, dwarvesOf, idleCount, UnitsPanel } from '../panels/units';
 import { drawZonesPanel, removalConfirm, ZoneTool, zoneList } from '../panels/zones';
-import { countStep, drawOrdersPanel, drawWorkshopPanel, OrdersPanel } from '../panels/orders';
+import { countStep, drawOrdersPanel, drawWorkshopPanel, OrdersPanel, type PickerPreset } from '../panels/orders';
 import { drawAnimalsPanel, AnimalsPanel } from '../panels/animals';
 import { drawMoodPanel, moodTierName, MoodPanel } from '../panels/mood';
 import { changePopulationCap, drawPopulationPanel, POPULATION_CAP_STEP } from '../panels/population';
@@ -517,6 +517,7 @@ export class FortressScreen implements Screen {
       shiftClick: () => this.clickShift,
       notice: (text, alert) => this.notice(text, alert),
       clearNotice: () => this.clearNotice(),
+      orderMore: (recipeId, quantity, material) => this.openOrder({ recipeId, quantity, material }),
       paused: () => host.speed() === 0,
       noPathClock: () => this.hints.noPathClock(),
       ...(host.worldStamp === undefined ? {} : { worldStamp: () => host.worldStamp?.() ?? '' }),
@@ -3448,12 +3449,16 @@ export class FortressScreen implements Screen {
   orderMissing(): boolean {
     const offer = this.build.offer(this.ctx);
     if (offer === null || offer.recipeId === null) return false;
-    const preset = { recipeId: offer.recipeId, quantity: offer.waiting };
+    this.openOrder({ recipeId: offer.recipeId, quantity: offer.waiting });
+    return true;
+  }
+
+  /** Orders, with Add order open on a recipe. */
+  private openOrder(preset: PickerPreset): void {
     this.openPanel('orders');
     this.orders.workshopId = 0;
     this.orders.list.selected = 0;
     this.orders.openPicker(this.ctx, preset);
-    return true;
   }
 
   /** Submit a finished rectangle. */

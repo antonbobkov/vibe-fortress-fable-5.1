@@ -1262,12 +1262,17 @@
   {
     "context": "sorties_panel",
     "key": "p",
-    "action": "pay the price asked for one of ours, the one asked for longest"
+    "action": "pay the price asked for the chosen one of ours, or for the first the hall can pay for"
   },
   {
     "context": "sorties_panel",
     "key": "a",
     "action": "a word to a party that waits for somebody"
+  },
+  {
+    "context": "sorties_panel",
+    "key": "o",
+    "action": "order what that price is short of"
   },
   {
     "context": "labor_manager",
