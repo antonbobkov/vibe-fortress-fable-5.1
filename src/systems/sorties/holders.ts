@@ -7,7 +7,7 @@ import type { Registry } from '@core/registry';
 import { RngStream } from '@core/rng';
 import type { Tick } from '@core/types';
 import { regionFauna, type RegionRecord, type WorldMap } from '@systems/worldgen';
-import { CAVE_BEAST_LEAST, CAVE_BEAST_SIZE, CAVE_CRAWLER_DEEPNESS, CAVE_CRAWLER_WEIGHT, CAVE_SPIDER_GRAIN } from './constants';
+import { CAVE_BEAST_LEAST, CAVE_BEAST_SIZE, CAVE_CRAWLER_DEEPNESS, CAVE_CRAWLER_WEIGHT, CAVE_SPIDER_GRAIN, LAIR_HOLDERS } from './constants';
 import type { Fallen } from './state';
 import { BARROWS, HOME_CAVE, LAIR, settledBy, type Place } from './places';
 import { placeKind, type HolderRow, type StrengthRow } from './tables';
@@ -88,7 +88,7 @@ export const placeTier = (region: Pick<RegionRecord, 'peril'> | undefined): numb
 /** The holders of a place at a strength and in a year, in the order of `places.md` § Who holds them. */
 export function placeHolders(place: HeldPlace, strength: number, region: Pick<RegionRecord, 'peril' | 'civDistance'> | undefined, registry: Registry, year = 1): readonly Holders[] {
   if (place.kind === HOME_CAVE) return caveHolders(place, strength, registry);
-  if (place.kind === LAIR) return place.beast === undefined ? [] : [{ species: place.beast, n: 1 }];
+  if (place.kind === LAIR) return place.beast === undefined ? [] : [{ species: place.beast, n: LAIR_HOLDERS[place.beast] ?? 1 }];
   // One of the dead for each mound but those whose own lies slain.
   if (place.kind === BARROWS) strength -= place.marks?.quiet?.length ?? 0;
   const rows = placeKind(registry, place.kind).holders.filter((h) => year >= (h.year ?? 1) && holds(h, place, strength, region));

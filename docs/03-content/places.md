@@ -64,6 +64,7 @@ The holders of a place of strength `s`, its rows in order. `number`: a plain num
 |---|---|---|---|---|---|---|---|---|---|
 | `bandit_camp` | `hillfolk_bandit` | 1 | — | — | — | — | — | captain 3 | 3 |
 | `bandit_camp` | `hillfolk_bandit` | 1 in 3 | — | — | — | — | — | archers 1 | 3 |
+| `bandit_camp` | `hillfolk_bandit` | rest | — | — | — | — | — | warriors 1 | 3 |
 | `bandit_camp` | `hillfolk_bandit` | rest | — | — | — | — | — | — | — |
 | `goblin_camp` | `gloam_captain` | 1 | — | — | — | — | — | — | — |
 | `goblin_camp` | `gloam_archer` | 1 in 3 | — | — | — | — | — | — | — |
@@ -75,8 +76,8 @@ The holders of a place of strength `s`, its rows in order. `number`: a plain num
 | `goblin_hold` | `trollkin` | each 8 | yes | — | — | — | — | — | — |
 | `goblin_hold` | `gloam_hexer` | 1 | yes | — | — | — | — | — | — |
 | `goblin_hold` | `gloam_hexer` | 1 | yes | 30 | — | — | — | — | — |
-| `old_hall` | `blind_stalker` | rest | — | — | — | 0–499 | — | — | — |
-| `old_hall` | `restless_dead` | 3 a point | — | — | — | 500–999 | — | — | — |
+| `old_hall` | `blind_stalker` | 2 a point | — | — | — | 0–499 | — | — | — |
+| `old_hall` | `restless_dead` | 4 a point | — | — | — | 500–999 | — | — | — |
 | `barrow_field` | `barrow_wight` | rest | — | — | — | — | — | — | — |
 | `settlement` | `human` | rest | — | — | — | — | `hillfolk` | — | — |
 | `settlement` | `elf` | rest | — | — | — | — | `wildwood` | — | — |

@@ -66,6 +66,9 @@ export function placeTitle(strings: Strings, registry: Registry, place: PlaceVie
   return strings.get('ui.item.named', { name: called, item: withArticle(strings, placeKind(registry, place.kind).name) });
 }
 
+/** The roles that the count of a camp tells apart. */
+const SET_APART: ReadonlySet<string> = new Set(['captain', 'archers']);
+
 /** Who holds it: the count of a fresh scouts' report, "4 wolves", or about how many, "a few wolves"; '' for a rumour. */
 export function placeHeldBy(strings: Strings, registry: Registry, place: PlaceView): string {
   const creatures = registry.table<NamedRow>('creatures');
@@ -75,8 +78,8 @@ export function placeHeldBy(strings: Strings, registry: Registry, place: PlaceVi
   };
   // Those who lead or shoot among fighters of the same kind come after them: "5 hillfolk bandits, 2 with bows and a leader in iron".
   if (place.holders !== undefined) {
-    const plain = place.holders.filter((h) => h.role === undefined).map((h) => counted(h.species, h.n));
-    const others = place.holders.filter((h) => h.role !== undefined).map((h) => strings.get(h.role === 'captain' ? 'ui.sorties.role.captain' : h.n === 1 ? 'ui.sorties.role.archer' : 'ui.sorties.role.archers', { n: h.n })).reverse();
+    const plain = place.holders.filter((h) => !SET_APART.has(h.role ?? '')).map((h) => counted(h.species, h.n));
+    const others = place.holders.filter((h) => SET_APART.has(h.role ?? '')).map((h) => strings.get(h.role === 'captain' ? 'ui.sorties.role.captain' : h.n === 1 ? 'ui.sorties.role.archer' : 'ui.sorties.role.archers', { n: h.n })).reverse();
     return listText(strings, [...plain, ...others], 'and');
   }
   if (place.here === true) return strings.get('ui.sorties.beast_out');

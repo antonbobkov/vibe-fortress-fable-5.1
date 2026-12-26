@@ -9,6 +9,8 @@ export const SORTIE_DAYS_PER_COST = 1;
 /** § The first cave: it lies so far off, in land travel cost, and its grain is one of the first so many: a little less holds it and lies in it. */
 export const FIRST_CAVE_TRAVEL: readonly [number, number] = [3, 5];
 export const FIRST_CAVE_GRAINS = 500;
+/** § The lair: the great beasts that do not live alone, and how many are at home. Only one of them ever comes to a hall. */
+export const LAIR_HOLDERS: Readonly<Record<string, number>> = { black_hound: 2 };
 /** § Strength: a place no farther off than this has its kind's `near` fewer in it. */
 export const NEAR_TRAVEL = 3;
 /** A scouts' report tells the count for this many days. */

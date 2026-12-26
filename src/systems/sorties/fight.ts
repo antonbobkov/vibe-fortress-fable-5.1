@@ -158,7 +158,7 @@ export function groundFight(
     }
     case 'lair': return {
       ground: { kind: ground, seed, ...rock, ...(liesUnderTheSky(place.beast) ? { sky: true } : {}) },
-      holders: holders.map(({ species }): PocketHolder => ({ kind: 'beast', species, asleep: way === 'sneak' || sleepsByDay(species, registry), great: true })),
+      holders: holders.flatMap(({ species, n }) => Array.from({ length: n }, (): PocketHolder => ({ kind: 'beast', species, asleep: way === 'sneak' || sleepsByDay(species, registry), great: true }))),
     };
     default: return { ground: { kind: 'cave', seed, volcano: region?.volcano === true, ...rock }, holders: caveHolders(holders, way, registry) };
   }

@@ -21,11 +21,11 @@ describe('T-1689 the bandits', () => {
   it('are all alike for two years, and from the third on have a leader in iron and bows', () => {
     expect(camp(8, 2)).toEqual([{ species: 'hillfolk_bandit', n: 8 }]);
     const holders = camp(8, 3);
-    expect(holders.map((h) => [h.role, h.n])).toEqual([['captain', 1], ['archers', 2], [undefined, 5]]);
+    expect(holders.map((h) => [h.role, h.n])).toEqual([['captain', 1], ['archers', 2], ['warriors', 5]]);
     const men = campHolders(holders, 'storm', registry, { peril: 2 });
     expect(men.map((m) => m.kind === 'raider' && [m.role, m.gearTier, m.captain, m.at])).toEqual([
       ['captain', 3, true, 'fire'], ['archers', 1, false, 'fire'], ['archers', 1, false, 'fire'],
-      ['warriors', 0, false, 'gap'], ['warriors', 0, false, 'gap'], ['warriors', 0, false, 'fire'], ['warriors', 0, false, 'fire'], ['warriors', 0, false, 'fire'],
+      ['warriors', 1, false, 'gap'], ['warriors', 1, false, 'gap'], ['warriors', 1, false, 'fire'], ['warriors', 1, false, 'fire'], ['warriors', 1, false, 'fire'],
     ]);
     // Armed so in the fight.
     const pocket = new Pocket(sortieOnCamp(sortieParty({ size: 4, skill: 'green', armour: 'leather' }), { kind: 'bandit_camp', strength: 8 }, 1));
