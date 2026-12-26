@@ -10,10 +10,12 @@
  */
 
 import { C, ItemFlag } from '@core/components';
+import type { Map3D } from '@core/map3d';
 import type { EntityReader } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { ItemsApi } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
+import { underWater } from '@core/wading';
 import type { ItemsReader } from '@systems/items';
 import type { TickContext } from '@core/system';
 import type { JobBoard } from './board';
@@ -43,7 +45,7 @@ export function toolFilter(tool: Tool): ItemFilter {
  * walking (T-659).
  */
 export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: EntityReader, registry?: Registry,
-  distance?: (a: TileIndex, b: TileIndex) => number): ItemSource {
+  distance?: (a: TileIndex, b: TileIndex) => number, map?: Map3D): ItemSource {
   const matchesTool = (id: EntityId, tool: Tool): boolean => {
     const it = reader.get(id);
     if (it === undefined) return false;
@@ -105,7 +107,22 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
   /** 13 § Artifacts: a job is handed an artifact only as that very item, marked by the player (melting), or as the input a stone is set in; never as its tool, which only a bearer brings (16 § Bearing an artifact). */
   const noArt = (filter: ItemFilter): ItemFilter =>
     (filter.itemId !== undefined || filter.requiredFlags !== undefined || filter.noEnchant === true ? filter : { ...filter, noArt: true });
+  /** The item types a job fetches as its tool, with the ammunition of a launcher; read once. */
+  let toolTypes: number[] | null = null;
   return {
+    sunkItem: (filter, from) => reader.findItem(noArt(filter), from, 'walker', { reservable: true, sunk: true }),
+    sunkTool: (tool, from, material) => reader.findItem(noArt(material === undefined ? toolFilter(tool) : { ...toolFilter(tool), materialId: material }), from, 'walker', { reservable: true, sunk: true }),
+    sunkTools: () => {
+      if (map === undefined || registry === undefined) return '';
+      if (toolTypes === null) {
+        toolTypes = [];
+        for (let t = 1; t <= registry.table('items').size; t += 1) {
+          const category = reader.categoryOf(t);
+          if (['tool/pick', 'tool/axe', 'weapon/ranged', 'container/bucket', 'ammo'].includes(category)) toolTypes.push(t);
+        }
+      }
+      return reader.ofTypes(toolTypes).filter((id) => { const at = reader.tileOf(id); return at >= 0 && underWater(map, at); }).join(',');
+    },
     findItems: (filter, n, from, allowed) => reader.findItems(noArt(filter), n, from, 'walker', { reservable: true, ...(allowed === undefined ? {} : { allowedTile: allowed }) }),
     findUnits: (filter, n, from, split = true, allowed) => {
       const opts = { reservable: true, ...(allowed === undefined ? {} : { allowedTile: allowed }) };

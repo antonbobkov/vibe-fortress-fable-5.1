@@ -24,7 +24,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import { pluralName } from '@core/plural';
 import type { EntityId, TileIndex } from '@core/types';
-import { DAYS_PER_SEASON, DAYS_PER_YEAR, SKILL_MAX_LEVEL, TICKS_PER_DAY } from '@core/constants';
+import { DAYS_PER_SEASON, DAYS_PER_YEAR, SKILL_MAX_LEVEL, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { BuildGhost, BuildingsReader } from '@systems/buildings';
 import type { StudyRow, WorkshopsReader } from '@systems/workshops';
 import { MAGMA_POWER_LEVEL } from '@systems/workshops/constants';
@@ -1303,6 +1303,8 @@ export interface BlockedJob {
   readonly type: number;
   readonly blockedReason: string | null;
   readonly tool: string | null;
+  /** The tick a job left alone is tried again (11 `retryTick`). */
+  readonly retryTick?: number;
   readonly inputs: readonly { readonly filter: object; readonly count: number; readonly reserved?: readonly number[]; readonly delivered: readonly number[] }[];
   /** The job's data: a `threatened` job's hostile and its tile (`threatHostile`, `threatTile`). */
   readonly data?: Readonly<Record<string, unknown>>;
@@ -1438,6 +1440,30 @@ export function threatAtText(env: MessageEnv, hostile: EntityId, tile: TileIndex
   return env.strings.get('ui.jobs.threat_at', { creature: withArticle(env.strings, name), x: at.x, y: at.y, z: at.z });
 }
 
+/** 11 § Blocking and retry: the water that keeps everybody from a job, with its depth and place; null when no water does. */
+export function underWaterText(env: MessageEnv, job: BlockedJob): JobBlockText | null {
+  if (job.id === undefined || !env.readers.has('11')) return null;
+  const { strings: s, readers } = env;
+  const wet = readers.of<JobsReader>('11').underWater(job.id);
+  if (wet === null) return null;
+  const at = { ...readers.map.unpack(wet.tile), level: readers.map.fluidLevelAt(wet.tile) };
+  const tool = s.has(`ui.jobs.tool.${job.tool ?? ''}`) ? s.get(`ui.jobs.tool.${job.tool ?? ''}`) : s.get('ui.jobs.tool.any');
+  const input = wet.what === 'input' ? job.inputs[readers.of<JobsReader>('11').unfoundInput(job.id)] : undefined;
+  const what = input === undefined ? '' : capitalize(filterText(env.registry, input.filter as Readonly<Record<string, unknown>>, Math.max(1, input.count - input.delivered.length - (input.reserved?.length ?? 0)), s));
+  return { short: s.get('ui.jobs.reason.under_water', at), needs: s.get('ui.jobs.reason.under_water_cell'), long: s.get(`ui.jobs.reason_long.under_water.${wet.what}`, { ...at, tool, what }) };
+}
+
+/** 11 § Job steps, *Turned back*: what drove everybody off a job, and when somebody goes again. */
+function turnedBackText(env: MessageEnv, job: BlockedJob): JobBlockText {
+  const { strings: s, readers } = env;
+  const danger = String(job.data?.['turnFrom'] ?? 'water');
+  const foe = danger === 'foe' && readers.entities.alive(Number(job.data?.['threatHostile'] ?? 0)) ? jobThreatText(env, job.data) : '';
+  const hours = Math.floor(Math.max(0, (job.retryTick ?? 0) - readers.calendar.tick) / TICKS_PER_HOUR);
+  const params = { ...readers.map.unpack(Math.max(0, Number(job.data?.['turnTile'] ?? 0))), n: Number(job.data?.['turns'] ?? 0), what: foe,
+    when: hours < 2 ? s.get('ui.jobs.turned_back.soon') : s.get('ui.jobs.turned_back.hours', { h: hours }) };
+  return { short: s.get('ui.jobs.reason.turned_back'), long: s.get(`ui.jobs.reason_long.turned_back.${danger === 'foe' && foe === '' ? 'foe_gone' : danger}`, params) };
+}
+
 /** A blocked job's reason in words ({@link jobBlockText}). */
 export interface JobBlockText {
   readonly short: string;
@@ -1460,6 +1486,10 @@ export interface JobBlockText {
 export function jobBlockText(env: MessageEnv, job: BlockedJob): JobBlockText {
   const s = env.strings;
   const reason = job.blockedReason ?? '';
+  if (reason === 'turned_back') return turnedBackText(env, job);
+  // 11 § Blocking and retry: what it waits for lies under water, or every place to stand for it does.
+  const wet = reason === 'missing_input' || reason === 'no_tool' || reason === 'unreachable' ? underWaterText(env, job) : null;
+  if (wet !== null) return wet;
   if (reason === 'missing_input') {
     const it = env.readers.has('13') ? env.readers.of<ItemsReader>('13') : null;
     const owed = (i: BlockedJob['inputs'][number]): number => i.count - i.delivered.length - (i.reserved?.length ?? 0);

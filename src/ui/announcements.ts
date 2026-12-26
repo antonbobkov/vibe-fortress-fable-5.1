@@ -542,6 +542,12 @@ export class AnnouncementLog {
       out['face'] = typeof e['tile'] === 'number' && e['tile'] >= 0 ? faceWords(this.strings, this.registry, readers, e['tile'], kind, String(e['material'] ?? ''))
         : this.strings.get(`ui.breaker.face_${kind}_unplaced`);
     }
+    // 11 § Job steps, *Turned back*: the place, and the hostile where one drove them off.
+    if (event.type === 'JobTurnedBack' && typeof e['tile'] === 'number' && e['tile'] >= 0) {
+      const by = readers.entities.get(Number(e['hostileId'] ?? 0), C.Creature);
+      const kind = by === undefined ? undefined : this.registry.table<NamedRow>('creatures').byIndex(by.species)?.name;
+      Object.assign(out, readers.map.unpack(e['tile']), { creature: withArticle(this.strings, kind ?? this.strings.get('ui.creature.unknown')) });
+    }
     // 18 § Siege breakers, the powder crew (T-826): its face by its side of the hearth and its material.
     if (POWDER_EVENTS.includes(event.type)) {
       const kind = e['kind'] === 'wall' || e['kind'] === 'rock' || e['kind'] === 'bridge' ? e['kind'] : 'door';

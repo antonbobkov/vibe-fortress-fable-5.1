@@ -31,3 +31,10 @@ Saves in `out/t-playtest-54-saves/`: `p25-link` (the mechanism; run a day and fo
 ## Done when
 
 On the three saves nobody goes in, the dig and the link take another pick and another mechanism or say "under water", and when the cistern is drained the work is done. A test for each: a stand, an input, a tool.
+
+## Decision
+
+- **Out of reach under water** as proposed, for stands, inputs, tools and ammunition. Only the carry of a fallen dwarf goes in. Whatever is reserved when the water rises over it is let go.
+- **The same loop elsewhere.** Fire and rising water give a job back from its place, and so does a hostile that cannot reach every stand (16, 11 § Job steps). Magma's heat and a cloud drive nobody off a job, and breaking ice is water. All three count on the job: from the third flight it is left alone for 6 hours, then 12, then a day (*Turned back*), and the player is told once a day for each danger.
+- **Not counted:** care of a patient, levers and jobs that call their worker. Nobody should wait for those. Needs, alerts, duty, a blast and dread end by themselves.
+- **Not announced:** flights from a party on the map. The log is full of it already.

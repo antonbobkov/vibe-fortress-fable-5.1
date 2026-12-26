@@ -399,6 +399,7 @@ export const EVENT_TYPES = [
   'CaptainAnswered',
   'CaravanHeld',
   'CaravanTurnedBack',
+  'JobTurnedBack',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -534,6 +535,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   JobCancelled: "jobId, jobType[, workerId, target, reason]",
   JobBlocked: "jobId, jobType[, workerId, target, reason]",
   JobUnblocked: "jobId, jobType[, workerId, target, reason]",
+  JobTurnedBack: "jobId, jobType, danger, times, tile, target[, hostileId]",
   ItemReserved: "itemId, jobId",
   ItemReleased: "itemId, jobId",
   ToolEquipped: "dwarfId, itemId / itemId",
