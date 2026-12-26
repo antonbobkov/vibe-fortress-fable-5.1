@@ -7,7 +7,6 @@ import type { InitContext, JobProducer, TickContext } from '@core/system';
 import type { EntityStore } from '@core/entities';
 import type { EntityId, TileIndex } from '@core/types';
 import type { Job, JobBoard, JobSink, ItemFilter } from '@systems/jobs';
-import type { JobInput } from '@systems/jobs/state';
 import type { JobsReader } from '@systems/jobs';
 import type { ItemsReader } from '@systems/items';
 import { HALF_FUELS_PER_JOB, MAGMA_POWER_LEVEL } from './constants';
@@ -180,6 +179,8 @@ function takesType(items: RegistryTable<ItemRow>, filter: ItemFilter, type: numb
   if (filter.tag !== undefined && items.byIndex(type)?.tags?.includes(filter.tag) !== true) return false;
   return true;
 }
+
+type JobInput = Job['inputs'][number];
 
 const icesByRegistry = new WeakMap<Registry, readonly number[]>();
 /** The materials that melt at 0 °C or below. An order's filter is asked for at every look at a workshop, so the table is read through once. */
