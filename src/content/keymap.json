@@ -1252,7 +1252,7 @@
   {
     "context": "sorties_panel",
     "key": "c",
-    "action": "call off the party that has not left yet"
+    "action": "call off the party that has not left yet, or call in the one that waits in the hills"
   },
   {
     "context": "sorties_panel",

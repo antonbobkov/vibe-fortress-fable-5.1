@@ -614,7 +614,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   private sacked(event: GameEvent, ctx: TickContext): void {
     if (typeof event['beast'] === 'string') {
       this.beasts ??= firstBeastState(ctx, this.hall(ctx.readers));
-      beastAbroad(this.beasts, { species: event['beast'], tick: ctx.tick, slain: event['standing'] === 0, robbed: event['seen'] === true && Number(event['loot']) > 0, place: String(event['place']) }, this.hall(ctx.readers), ctx);
+      beastAbroad(this.beasts, { species: event['beast'], tick: ctx.tick, slain: event['standing'] === 0, robbed: (event['seen'] === true || event['out'] === true) && Number(event['loot']) > 0, out: event['out'] === true, place: String(event['place']) }, this.hall(ctx.readers), ctx);
       return;
     }
     if (event['civ'] !== 'gloam') return;

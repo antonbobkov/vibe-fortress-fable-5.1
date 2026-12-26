@@ -16,7 +16,7 @@ import type { GameEvent } from '@core/events';
 import type { Registry } from '@core/registry';
 import { serializeValue } from '@core/serialize';
 import { BaseSystem, type InitContext, type TickContext } from '@core/system';
-import { C } from '@core/components';
+import { C, type Party } from '@core/components';
 import type { RngStream } from '@core/rng';
 import type { Civ, Edge, EntityId, Tick } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark/spec';
@@ -24,7 +24,7 @@ import type { ArtifactRecord } from '@systems/items/artifact-list';
 import type { ItemsReader } from '@systems/items/reader';
 import { sizeBandOf } from '@systems/threats/reader';
 import { wayTo, type WorldMap } from '@systems/worldgen';
-import { EMPTY_FOR_GOOD, NEAR_TRAVEL, PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, PLACE_WAVE_BUILT, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, TALES_KEPT, TALES_PINNED_MOST } from './constants';
+import { EMPTY_FOR_GOOD, LAIR_HOME_DAYS, LAIR_MUSTER_TICKS, NEAR_TRAVEL, PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, PLACE_WAVE_BUILT, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, TALES_KEPT, TALES_PINNED_MOST } from './constants';
 import { GrudgeBook, type GrudgeNews } from './grudge';
 import { caveBeast, placeHolders, placeStrength, withoutFallen, type Holders } from './holders';
 import { Captivity, lostAt } from './held';
@@ -92,7 +92,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   readonly id = '27';
   readonly order = 27;
   override readonly subscribes: readonly EventType[] = ['CaravanAtDepot', 'CreatureDied', 'RaidEnded', 'ArtifactGained', 'DayPassed', 'BeastLeft'];
-  override readonly ownsCommands: readonly CommandType[] = ['SendSortie', 'CancelSortie', 'PayRansom', 'KeepTale', 'AnswerMuster'];
+  override readonly ownsCommands: readonly CommandType[] = ['SendSortie', 'CancelSortie', 'PayRansom', 'KeepTale', 'AnswerMuster', 'CallInSortie'];
 
   private readonly map: WorldMap | null;
   private readonly hall: number;
@@ -147,6 +147,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       people: (place) => peopleOf(place, this.map),
       way: (place) => wayTo(this.map?.size ?? 1, this.hall, place.region),
       seaEdges: this.seaEdges,
+      isOut: (place, tick) => this.isOut(place, tick),
       get port() { return own().port; },
       scouted: (place, ctx) => this.learn(place, 'scouted', 'scouts', ctx),
       get rng() { return own().rngRef as RngStream; },
@@ -190,7 +191,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     line('SortieRunner', 'alert', 'runner', { keyField: 'outcome' });
     line('SortieWaiting', 'note', 'waiting');
     // What the scouts saw is `PlaceLearned`'s to tell.
-    line('SortieReturned', 'alert', 'home', { keyField: 'outcome', oneOf: { field: 'outcome', values: ['won', 'slipped_out', 'turned_back', 'empty'] } });
+    line('SortieReturned', 'alert', 'home', { keyField: 'outcome', oneOf: { field: 'outcome', values: ['won', 'dead_lie', 'slipped_out', 'turned_back', 'empty'] } });
     line('SortieOverdue', 'alert', 'overdue');
     line('SortieLost', 'alert', 'lost');
     line('StrayCameHome', 'note', 'stray');
@@ -227,8 +228,13 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       const slain = event['outcome'] === 'slain';
       this.learn(this.heard.get(key) ?? lair, 'known', 'tracks', ctx);
       const heard = this.heard.get(key) as HeardPlace;
-      if (slain) heard.emptyUntil = ctx.tick + EMPTY_FOR_GOOD * TICKS_PER_YEAR;
-      else delete heard.emptyUntil;
+      if (slain) {
+        heard.emptyUntil = ctx.tick + EMPTY_FOR_GOOD * TICKS_PER_YEAR;
+        delete heard.backAt;
+      } else {
+        delete heard.emptyUntil;
+        heard.backAt = ctx.tick + LAIR_HOME_DAYS * TICKS_PER_DAY;
+      }
     }
     // It is gone when its party is: 18 ends no raid of a beast.
     this.book.gone(event['partyId'] as EntityId, ctx);
@@ -239,7 +245,11 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     if (this.map === null) return;
     // In the order they were heard of, which is the map's own.
     for (const place of Array.from(this.heard.values())) {
-      if (place.taken === undefined || place.emptyUntil === undefined || place.emptyUntil > ctx.tick) continue;
+      // § The settlement: its folk have carried off what was left, and come back with a new store, on their guard.
+      const folk = peopleOf(place, this.map) !== undefined;
+      if (folk && place.emptyUntil !== undefined && place.emptyUntil > ctx.tick) place.goods = [];
+      if ((place.taken === undefined && !folk) || place.emptyUntil === undefined || place.emptyUntil > ctx.tick) continue;
+      if (folk) place.wary = true;
       delete place.emptyUntil;
       place.goods = [...place.goods, ...drawHolds(this.map, place, this.registry, place.taken)];
     }
@@ -300,6 +310,11 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       const why = sortie === undefined ? 'not_found' : this.road.answer(sortie, cmd['answer'], without, ctx);
       return why === null ? OK : reject(why);
     }
+    if (cmd.type === 'CallInSortie') {
+      const sortie = this.sorties.find((s) => s.id === cmd['sortieId']);
+      const why = sortie === undefined ? 'not_found' : this.road.callIn(sortie, ctx);
+      return why === null ? OK : reject(why);
+    }
     if (cmd.type === 'KeepTale') return this.keepTale(cmd['sortieId'], cmd['on'], ctx);
     return reject('not_found');
   }
@@ -340,7 +355,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const story = this.storyOf(place);
     const facts: TaleFacts = {
       ...(story === undefined ? {} : { story }), place: place.name, days: tripDays(place.travel).out, way: wayTo(this.map?.size ?? 1, this.hall, place.region), left: s.left ?? ctx.tick, went: s.members.length + s.hands.length,
-      beasts: s.beasts.map(species), lost: s.told?.outcome === 'lost', nth: this.sorties.filter((other) => other.tale !== undefined).length, seed: ctx.world.seed,
+      beasts: s.beasts.map(species), lost: s.told?.outcome === 'lost', ...(s.called === true ? { called: true } : {}), nth: this.sorties.filter((other) => other.tale !== undefined).length, seed: ctx.world.seed,
       name: (id) => ctx.world.entities.get(id, C.Creature)?.name ?? '',
     };
     s.tale = input === undefined || result === undefined ? writeEmptyTale(facts, ctx.registry) : writeTale(input, result, facts, ctx.registry);
@@ -496,15 +511,37 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
 
   /** § The lair: the beast of it is at the hall, and so nobody is at home. */
   private isHere(place: Pick<HeardPlace, 'kind' | 'beast'>): boolean {
+    return this.visitOf(place) !== undefined;
+  }
+
+  private visitOf(place: Pick<HeardPlace, 'kind' | 'beast'>): Party | undefined {
     const entities = this.ctxRef?.world.entities;
-    return place.kind === LAIR && entities !== undefined && entities.with(C.Party).some((id) => {
+    if (place.kind !== LAIR || entities === undefined) return undefined;
+    for (const id of entities.with(C.Party)) {
       const party = entities.get(id, C.Party);
-      return party?.state !== 'gone' && party?.beast?.species === place.beast;
-    });
+      if (party !== undefined && party.state !== 'gone' && party.beast?.species === place.beast) return party;
+    }
+    return undefined;
+  }
+
+  /** The same, and while it is on its way home. */
+  private isOut(place: Pick<HeardPlace, 'kind' | 'beast' | 'backAt'>, tick: Tick): boolean {
+    return place.kind === LAIR && ((place.backAt ?? 0) > tick || this.isHere(place));
+  }
+
+  /** When the beast of a lair is at home again, as its days have it, and for a day after that; undefined for one that has not been out. */
+  private homeAt(place: HeardPlace, tick: Tick): Tick | undefined {
+    const visit = this.visitOf(place);
+    if (visit !== undefined) return (visit.state === 'retreat' ? tick : Math.max(visit.beast?.stayUntil ?? tick, tick)) + LAIR_HOME_DAYS * TICKS_PER_DAY;
+    return place.kind === LAIR && (place.backAt ?? 0) > tick - TICKS_PER_DAY ? place.backAt : undefined;
   }
 
   private holdersOf(place: HeardPlace, tick: Tick): readonly Holders[] {
-    if ((place.emptyUntil ?? 0) > tick || this.isHere(place)) return [];
+    if ((place.emptyUntil ?? 0) > tick || this.isOut(place, tick)) return [];
+    return this.atHome(place, tick);
+  }
+
+  private atHome(place: HeardPlace, tick: Tick): readonly Holders[] {
     return withoutFallen(placeHolders(place, this.strengthOf(place, tick), this.map?.regions[place.region], this.registry, yearOf(tick)), place.fallen, tick);
   }
 
@@ -518,7 +555,9 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
 
   /** § The reckoning, what it knows. The true grain is among the grains that fit, so there is always a guess. */
   private guessesOf(place: HeardPlace): readonly (readonly Holders[])[] {
-    const { holder, holders } = this.view(place);
+    const { holder, holders, home, days } = this.view(place);
+    // § The lair: who is there when they come, if the beast that is out keeps to its days.
+    if (home !== undefined && home > this.now()) return [home <= this.now() + LAIR_MUSTER_TICKS + days * TICKS_PER_DAY ? this.atHome(place, this.now()) : []];
     if (holders !== undefined) return [holders];
     const tick = this.now();
     const out: (readonly Holders[])[] = [];
@@ -547,6 +586,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     // With nobody there, nobody has anything on him, and there are no beasts to cut up. A wand is told of where a hexer has been seen.
     const until = place.emptyUntil ?? 0;
     const empty = until > tick;
+    const home = empty ? undefined : this.homeAt(place, tick);
     const hexer = place.known === 'scouted' && this.holdersOf(place, place.scouted ?? tick).some((h) => h.species === HEXER);
     const goods = place.goods.filter((g) => !(empty && (WORN.includes(g.on) || g.what === 'products' || g.what === 'trophy')) && (g.what !== 'wand' || hexer)).sort((a, b) => (worth(a) === worth(b) ? 0 : worth(b) - worth(a)));
     const carried = place.known === 'scouted' && holders.length > 0 && goods.some(onCaptain) ? artifactAway(this.artifacts()) : undefined;
@@ -571,7 +611,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       ...(told && story !== undefined ? { story: [story.lived, ...(story.fell === undefined ? [] : [story.fell])] } : {}),
       ...(fresh ? { holders } : {}),
       ...(place.ended === undefined ? {} : { ended: place.ended }),
-      ...(this.isHere(place) ? { here: true as const } : {}),
+      ...(this.isOut(place, tick) ? { here: true as const } : {}),
+      ...(home === undefined ? {} : { home }),
       ...(!told || !empty ? {} : { empty: backIn(until, tick) }),
       ...(place.wary === true && holders.length > 0 ? { wary: true as const } : {}),
       ...(fewer === 0 || holders.length === 0 ? {} : { fewer }),
@@ -608,6 +649,10 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       current: () => {
         const sortie = this.live();
         return sortie === undefined ? undefined : this.sortieView(sortie);
+      },
+      callIn: () => {
+        const sortie = this.live();
+        return sortie === undefined || this.ctxRef === null ? undefined : this.road.wouldComeIn(sortie, { world: this.ctxRef.world, readers: this.ctxRef.readers, registry: this.registry, tick: this.now() });
       },
       sent: () => this.sorties.map((s) => this.sortieView(s)),
       taleFight: (id) => {

@@ -119,6 +119,8 @@ export function hostileStateWords(readers: ReaderSet, strings: Strings, id: Enti
     if (powder?.working === true && powder.packerId === id) return strings.get('ui.units.work.powder');
     if (h.breakingDoorId !== 0) return strings.get('ui.units.work.door');
   }
+  // 18 § What a grave wants back: while nobody strikes it, it is after its own and nobody.
+  if (h.quiet === true && h.behaviorState === 'attack') return stateWords(strings, 'seek_own');
   // 18 § Party composition: a restless dead with no quarry goes nowhere; it stands and waits.
   if (h.rose !== undefined && h.behaviorState === 'approach') return stateWords(strings, 'loiter');
   const state = party !== undefined && PARTY_STATES.includes(h.behaviorState) ? party.state : h.behaviorState;

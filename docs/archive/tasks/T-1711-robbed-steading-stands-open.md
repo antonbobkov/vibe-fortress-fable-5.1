@@ -1,5 +1,7 @@
 # T-1711 — A robbed steading stands open for a year, with its whole larder in it
 
+**Closed:** 2026-12-25.
+
 **Source:** play-test 47 · **Severity:** medium · **Size:** S to M · **Needs:** nothing · **Status:** open
 
 ## What was seen

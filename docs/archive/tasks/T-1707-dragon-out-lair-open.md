@@ -1,5 +1,7 @@
 # T-1707 — While the dragon is at our gate its lair lies open, and nobody is let out to rob it
 
+**Closed:** 2026-12-25.
+
 **Source:** play-test 47 · **Severity:** medium (the best trick of the kind cannot be played) · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen

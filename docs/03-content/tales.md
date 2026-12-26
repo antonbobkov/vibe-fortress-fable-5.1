@@ -26,6 +26,7 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `in.awake.one` | the same, of one |
 | `in.steal.many` | A sneak goes in to where they sleep. On those who are up at that hour (the restless dead) it is `in.awake`, and nothing is said of being found out. |
 | `in.steal.one` | the same, of one |
+| `in.nobody` | They go in, and nobody holds the place: it was emptied before, or its beast is out. |
 | `in.wary.many` | A sneak goes into a camp that knows us, where nobody sleeps. |
 | `in.wary.one` | the same, of one |
 | `among.one` | One of another kind is with them. |
@@ -90,6 +91,7 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `home.some` | Some did. |
 | `home.one` | One did. |
 | `home.none` | Nobody did. |
+| `home.called` | After who came home: they were called in from the hills, with a foe about. |
 | `empty` | Nobody held the place. |
 | `hall.lived` | Of an old hall, after the road: who dug it. |
 | `hall.ours` | The same of a hall that was the player's own, in an earlier game. |
@@ -108,6 +110,7 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `ran` | Found out at a mound or a lair, they run with what they hold. |
 | `in.yard.many`, `in.yard.one` | They come to a settlement by day, by how many guard it. |
 | `in.yard_steal.many`, `in.yard_steal.one` | They come to one by night, to steal. |
+| `in.yard_wary.many`, `in.yard_wary.one` | The same, where they have been before and nobody sleeps. |
 | `folk.hillfolk` | The alarm at a Hillfolk steading: what those do who do not fight. |
 | `folk.wildwood` | The same at a Wildwood grove. |
 | `folk.quiet` | A sneak that no settlement heard. |
@@ -117,6 +120,7 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `kept.many` | the same, of more |
 | `in.wall.day` | They come to the wall of a hold. {n} is all of its people. |
 | `in.wall.night` | The same, of a sneak. |
+| `in.wall.wary` | The same, of a sneak on a hold that knows us, where nobody sleeps. |
 | `keg_up` | Of a hold: {by} fell with the keg, and {who} took it on. |
 | `gate.powder_keg` | {who} set the keg that opened the gate. |
 | `gate.burst_rune` | The same, of a burst rune. |
@@ -355,6 +359,12 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `home.one` | {who} came home alone. |
 | `home.none` | Nobody came home. |
 | `home.none` | Not one of the {of} came home. |
+| `home.called` | There was a foe about at home. They did not wait in the hills for it to go. |
+| `home.called` | They were in the hills, with a foe between them and the door. We called, and they came. |
+| `home.called` | They were not done yet: there was a foe at home, and we called them in. |
+| `in.nobody` | Nobody was there to stop them. |
+| `in.nobody` | They went in with their weapons ready, and nobody was at home. |
+| `in.nobody` | The place stood open, and nobody was in it. |
 | `empty` | The place stood empty. |
 | `empty` | They found it cold and empty. |
 | `empty` | There was nobody there, and nothing to take. |
@@ -419,6 +429,9 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `in.yard_steal.many` | {Hour} they came over the grass on their toes. {N} {foes} slept. |
 | `in.yard_steal.many` | {N} {foes} slept. {Hour} the wicket was opened from outside. |
 | `in.yard_steal.one` | They went in by the wicket {hour}. {A_foe} lay asleep. |
+| `in.yard_wary.many` | They went in by the wicket {hour}. {N} {foes} were up, and knew whom to look for. |
+| `in.yard_wary.many` | {Hour} they came over the grass on their toes. They are known there, and none of the {n} {foes} slept. |
+| `in.yard_wary.one` | They went in by the wicket {hour}. {A_foe} sat up in there, and knew of them. |
 | `folk.hillfolk` | The rest of the Hillfolk had barred the longhouse, and watched through the shutters. |
 | `folk.hillfolk` | Behind the longhouse door somebody was counting the children. They were all there. |
 | `folk.hillfolk` | The longhouse was barred. Through the door a voice said that we ought to be ashamed. |
@@ -441,6 +454,7 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `in.wall.day` | {Hour} they came out of the trees before the wall. It had {n} {foes} behind it, and all of them were shouting. |
 | `in.wall.night` | {Hour} they lay in the grass below the wall. {N} {foes} were behind it, and most of them slept. |
 | `in.wall.night` | The hold has a wall. They came to the back of it {hour}, where nobody was looking. |
+| `in.wall.wary` | {Hour} they lay in the grass below the wall. {N} {foes} were behind it, and none of them slept. |
 | `keg_up` | {by} fell with the keg. {who} picked it up and went on. |
 | `keg_up` | {by} did not get as far as the gate. {who} took the keg the rest of the way. |
 | `gate.powder_keg` | {who} ran to the gate with the keg, and ran back a good deal faster. The gate went up. |
@@ -450,7 +464,7 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `gate.burst_rune` | {who} set the burst rune. The gate was there, and then it was not. |
 | `gate.axes` | They cut through the gate, with arrows coming down on them all the while. {who} was the first through. |
 | `gate.axes` | It is ironwood, that gate. {who} and the others hewed at it until it fell. |
-| `gate.axes` | They had no powder, so they used axes. {who} says that the gate had it coming. |
+| `gate.axes` | They had no powder, so they used axes. {who} said that the gate had it coming. |
 | `gate.under.one` | One of them had been leaning on it. |
 | `gate.under.one` | One of them had stood too near to it. |
 | `gate.under.many` | {N} of them had been standing too near to it. |
@@ -515,6 +529,8 @@ What fills the braces.
 | `our` | our {noun} |
 | `stolen` | stolen goods |
 | `body_of` | the body of {whose} |
+| `bolt.one` | bolt of {cloth} |
+| `bolt.many` | bolts of {cloth} |
 | `more_ours` | more that is ours |
 | `foe.restless_dead` | dead one |
 | `foes.restless_dead` | dead |

@@ -10,6 +10,7 @@ import type { TickContext } from '@core/system';
 import type { GameEvent } from '@core/events';
 import { contentRegistry } from '@content/loader';
 import { killCreature } from '@systems/health/tick';
+import { spawnHostileMember } from '@systems/threats/parties';
 import { placeKey, placesInReach, type PlaceInReach, type SortieOrder, type SortiesReader, type SortiesSystem } from '@systems/sorties';
 import { generate, type WorldMap } from '@systems/worldgen';
 import { AnnouncementLog } from '@ui/announcements';
@@ -95,7 +96,7 @@ export function raidHall(options: { readonly squad?: ArenaSquad; readonly home?:
   const arrange = (): void => {
     const real = sys().port!;
     const end = fate;
-    if (end !== null) sys().port = { record: (go) => real.record(go), open: (input) => { const fight = real.open(input); return { runTo: (t) => fight.runTo(t), seal: () => end(fight.seal(), input) }; } };
+    if (end !== null) sys().port = { record: (go) => real.record(go), ...(real.meets === undefined ? {} : { meets: real.meets }), open: (input) => { const fight = real.open(input); return { runTo: (t) => fight.runTo(t), seal: () => end(fight.seal(), input) }; } };
   };
   const order = (more: Partial<SortieOrder> = {}): SortieOrder => ({
     place: placeKey(near), way: 'storm', squads: [guard], members: [], hands: [], beasts: [], first: [], turnBack: 'never', confirmed: [], ...more,
@@ -126,6 +127,31 @@ export function shortRaid(more: Partial<SortieOrder> = {}): RaidHall {
   killCreature((h.w.game.world as unknown as { tickContext(s: unknown): TickContext }).tickContext(h.w.game.world.scheduler.byId('17')), h.fighters[0]!, 'killed', 0);
   h.w.until(() => h.reader().current()?.muster?.asks !== undefined, 2400);
   return h;
+}
+
+/** Goblins on the map: `n` of them, standing about a tile. */
+export function goblinsAt(w: TestWorld, x: number, y: number, n = 3): EntityId[] {
+  const { world, registry } = w.game;
+  const at = (k: number): number => w.index(x + k, y, Z);
+  const id = world.entities.create('party');
+  world.entities.add(id, C.Party, { civ: 'gloam', purpose: 'raid', members: [], leaderId: 0, state: 'approach', goalTile: at(0), goalEntity: 0, arrivedTick: w.tick, stateSince: w.tick, loot: [], edge: 'n', size: n });
+  for (let k = 0; k < n; k += 1) spawnHostileMember(world, registry, world.rngFor('18'), id, 'gloam_warrior', 'warrior', at(k), 1, k === 0);
+  return [...world.entities.get(id, C.Party)!.members];
+}
+
+/** A raid that waits in the hills, with goblins on the map so many tiles from where it left. */
+export function waitingRaid(tiles = 40, more: Partial<SortieOrder> = {}): RaidHall & { readonly gate: number; readonly goblins: readonly EntityId[] } {
+  const h = raidHall({ minDays: 1 });
+  if (h.send(more) !== 'ok') throw new Error('the raid was refused');
+  h.w.until(() => h.reader().current()?.state === 'away', 4800);
+  const { map } = h.w.game.world;
+  const gate = (h.system() as unknown as { sorties: { gate: number }[] }).sorties[0]!.gate;
+  const [x, y] = [map.xOf(gate), map.yOf(gate)];
+  h.w.until(() => h.w.game.tick >= (h.reader().current()?.due ?? 0) - 1, 24_000);
+  const inland = (v: number, size: number): number => (v < size / 2 ? tiles : size - 1 - tiles);
+  const goblins = x === 0 || x === map.w - 1 ? goblinsAt(h.w, inland(x, map.w), y) : goblinsAt(h.w, x, inland(y, map.h));
+  h.w.until(() => h.reader().current()?.state === 'waiting', 5);
+  return { ...h, gate, goblins };
 }
 
 /** Everybody alive of the hall, home or away, and every item with its type: what a raid may only change by what is told of it. */

@@ -24,6 +24,8 @@ export interface TrialSource<Order> {
   /** The hall only guesses at who holds the place. */
   about(order: Order): boolean;
   worst(order: Order): WorstCase;
+  /** How many trials at most, where it is not `TRIAL_FIGHTS_MOST`. */
+  most?(order: Order): number;
 }
 
 export interface TrialRunnerOptions {
@@ -61,7 +63,7 @@ export class TrialRunner<Order> implements Reckoner<Order> {
     if (kept === undefined) {
       const about = this.source.about(order);
       const worst = this.source.worst(order);
-      const trials = new Array<TrialEnd | null>(this.options.trials ?? TRIAL_FIGHTS_MOST).fill(null);
+      const trials = new Array<TrialEnd | null>(this.options.trials ?? this.source.most?.(order) ?? TRIAL_FIGHTS_MOST).fill(null);
       kept = { order, about, worst, trials, view: reckon(trials, about, worst) };
       this.kept.set(key, kept);
     }
