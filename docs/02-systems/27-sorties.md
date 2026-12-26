@@ -176,7 +176,7 @@ A squad goes whole but for its children, its hurt, the caged, and those on a day
 
 ### The muster
 
-The party is called to the depot, or to the wagon where there is none. Work, drill, watch and talk are left for the call; a meal or a sleep begun is finished; one with a foe in sight fights. An animal walks there by itself.
+The party is called to the depot, or to the wagon where there is none, and what is said of it names the one it is. Work, drill, watch and talk are left for the call; a meal or a sleep begun is finished; one with a foe in sight fights. An animal walks there by itself.
 
 **Before they set out** each drinks, eats and sleeps, from the marks of `MUSTER_NEEDS` on. Then he goes, and once on his way he stays called: only a critical need, a foe or a wound turns him back, and he comes again when that is over. Who has come waits for the rest; one whose tiredness grows critical meanwhile lies down where he is and has come all the same. One whom such a thing turned back from the walk to the edge sees to his other wants first, too, from their own marks ([10](10-dwarves.md) § Needs).
 
@@ -307,7 +307,7 @@ It is told before it is made: by the send screen in its warnings, and in a quest
 
 A loss with a place on it is a line in the grudge book, and striking the line brings the thing home. It is the hall's reason to go to a camp rather than a cave. The kinds of line are [places.md](../03-content/places.md) § The grudge book.
 
-**Who has it.** What a party carries off lies in the nearest place in reach of its people that somebody holds: a thief's and the goblins' in a goblin camp or hold, the bandits' in their camp. Where there is none, nothing is written and nothing is kept, so a kind of place that is not built yet writes no line. The hall knows the place from then on (`known`, from `loss`), and the log has the line of the book and not a second one for the place.
+**Who has it.** What a party carries off lies in the nearest place in reach of its people that somebody holds: a thief's and the goblins' in a goblin camp or hold, the bandits' in their camp. A place that a raid of ours has left with nobody standing takes nothing more from that hour on, though the hall has not heard of it yet. Where there is none, nothing is written and nothing is kept, so a kind of place that is not built yet writes no line. The hall knows the place from then on (`known`, from `loss`), and the log has the line of the book and not a second one for the place.
 
 **When.** The losses to a party are noted while it is here, and written when it is gone (`RaidEnded`): only then is it known who got away. One party writes at most one line for goods, one for the dead and one for each artifact.
 
@@ -321,7 +321,7 @@ A loss with a place on it is a line in the grudge book, and striking the line br
 
 `kin_held` is written for each of the taken, and struck when he is home, however he came (§ The taken). `beast_took` is written when a great beast is gone with a thing or an animal of the hall's, against its own lair; where it has no lair in reach, nothing is.
 
-**What is worth a line.** Small things (food, drink, seeds, stone, logs, cloth and the like: whatever is not in `GRUDGE_KEPT`) are never named and only counted. A thing with a name, an owner or a masterwork's quality is worth a line by itself, and so are an animal and a body. A line keeps the `GRUDGE_THINGS_KEPT` dearest things, the bodies all; the rest are counted and are gone.
+**What is worth a line.** Small things (food, drink, seeds, stone, logs, cloth and the like: whatever is not in `GRUDGE_KEPT`) are never named and only counted. A thing with a name, an owner or a masterwork's quality is worth a line by itself, and so are an animal and a body. A line keeps the `GRUDGE_THINGS_KEPT` dearest things, the bodies all; the rest are counted and are gone, and the book says so apart ("142 more things went with them, gone for good."), so that what it names is what lies there. What is small and was in a barrel or a bag is counted with the barrel, as in the count of a party's loot (18).
 
 **The things.** What lies there is the very thing: an item as a save would write it, with its quality, wear, name, maker and owner; the animal itself, off the map as the hall's own are on a raid (§ Being away); a body with whose it is. An artifact stays with 13, which knows it as away.
 
@@ -852,7 +852,7 @@ interface Sortie {
   result?: PocketResult;         // its end, SEAL_TICKS after they left, until it is told of
   film?: Film;                   // the film of the fight, from the seal until it is told of
   cages?: EntityId[];            // empty cages of the hall's that went along
-  runner?: { tick: Tick; id: EntityId; outcome?: 'won' | 'slipped_out' | 'dead_lie'; hurt: EntityId[]; dead: EntityId[] };
+  runner?: { tick: Tick; id: EntityId; outcome?: 'won' | 'slipped_out' | 'dead_lie' | 'empty'; hurt: EntityId[]; dead: EntityId[] };
   overdue?: true; stray?: EntityId;
   called?: true;                 // the player called them in from the hills
   out?: true; came?: Tick;       // a lair whose beast was out as they left, until they come there; and when they came
@@ -934,7 +934,7 @@ Panel `sorties` ("Our raids", `[r]`); announcement `PlaceLearned` (note, categor
 
 - **Log.** "The Hillfolk traders speak of a cave, 3 days to the north-west: [r]."; "The Wildwood traders tell of Cinder Hole, a beast cave, 3 days to the north-west, held by a band of wolves: [r]."; "The Mountainhome traders tell of brimstone in Moth Pit, a beast cave, 8 days to the west, held by a few wargs: [r].".
 - **A raid, in the log.** "Our raid on Ash Pit is mustering at the depot."; "Our raid on Ash Pit has left: 6 dwarves and 2 animals. Home by Day 10 of Spring."; "Bergthor Coalvein is at the gate, running ahead of our raid. Ash Pit is taken."; "Our raiding party is home from Ash Pit, and the place is taken: 6 of 6 dwarves and 2 animals. It brings 12 horns, 3 rough amethysts and 3 brimstone, worth 90 ☼.". Each of the dead has a line: "Ketil Ironvein fell on our raid.". Of a lost raid: "A trader's boy has brought word of Ash Pit. Our raid is lost. Dead: Ketil Ironvein."
-- **Somebody missing**, in the log: "Halla Wolfstone and Jarl Saltfoot have not come to the muster for our raid on Wind's Rib. The others wait one more day; then it is called off, unless we tell them to go: [r]."; then "Our raid on Wind's Rib has left: 7 of 9 dwarves. Home by Day 17 of Spring. At home: Halla Wolfstone and Jarl Saltfoot.", or "Our raid on Wind's Rib is called off: Halla Wolfstone and Jarl Saltfoot did not come to the muster.". While one of the two auto-pause settings is on, the game stops and asks (§ Somebody is missing of [`ui-screens/menus-and-world.md`](../04-implementation/ui-screens/menus-and-world.md)).
+- **Somebody missing**, in the log: "Halla Wolfstone and Jarl Saltfoot have not come to the muster for our raid on Wind's Rib. The others wait one more day; then it is called off, unless we tell them to go: [r]."; then "Our raid on Wind's Rib has left: 7 of 9 dwarves. Home by Day 17 of Spring. At home: Halla Wolfstone and Jarl Saltfoot.", or "Our raid on Wind's Rib is called off: Halla Wolfstone and Jarl Saltfoot did not come to the muster.". While one of the two auto-pause settings is on, the game stops and asks (§ Somebody is missing of [`ui-screens/menus-and-world.md`](../04-implementation/ui-screens/menus-and-world.md)). Of scouts it says "our look at Wind's Rib", and where nobody has come, that "we" wait. One who only stands his watch is "not free yet"; "has a foe in sight" is said of one who runs or fights.
 - **Our raids** (`[r]`; [`ui-screens/panels.md`](../04-implementation/ui-screens/panels.md) § Our raids): who is out and when they are due, the places heard of with what the hall lacks, how the last raids went.
 - **The grudge book**, in the same panel and on a page of its own (`[g]`): "Ash's Knuckle has Mette Hearthfist's steel axe. We have the list." In the log, a party that wrote several lines has its gravest line told, and how many more there are: "The grudge book, [r]: Ash's Knuckle owes us for Njal Boarhand and Gerd Embermantle. We do not take silver for that. And 1 more line."
 - **One of ours held**, in the log: "Ulf Hollowroot is held at Flintholt. They keep prisoners for the price. A message will come."; "A boy has come from Flintholt with a message. They have Ulf Hollowroot, and want 45 ale. It can be paid in Our raids (r)."; "Ulf Hollowroot is home from Flintholt. The bandits have kept their word. The bandits had Ulf cook for them. It has helped.". At a goblin camp: "Goblins sell nobody. Our raid can bring Ulf Hollowroot home, if one goes in time.".

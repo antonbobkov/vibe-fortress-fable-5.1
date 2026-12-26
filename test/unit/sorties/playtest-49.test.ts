@@ -4,12 +4,17 @@ import { describe, expect, it } from 'vitest';
 import '@app/graphics-kit';
 import { reckon, type Reckoning, type TrialEnd } from '@core/reckoning';
 import type { ReaderSet } from '@core/readers';
-import type { PocketMoment, PocketResult } from '@core/pocket';
-import type { HeldDwarf, LostThing, SortieOrder, SortiesReader } from '@systems/sorties';
+import { TICKS_PER_DAY } from '@core/constants';
+import type { PocketInput, PocketMoment, PocketResult } from '@core/pocket';
+import { oursWords, type HeldDwarf, type LostThing, type SortieOrder, type SortiesReader } from '@systems/sorties';
 import { SendSortieScreen } from '@ui/screens/send_sortie';
 import { endOf } from '@ui/sorties/tale-show';
 import { TaleScreen, type TaleHost } from '@ui/screens/tale';
 import { writeTale, type TaleFacts } from '@systems/sorties/tale';
+import { materialItemName } from '@ui/messages';
+import { placeTitle } from '@ui/place-lines';
+import { musterPlace } from '@ui/sorties/muster-words';
+import { tripDays } from '@systems/sorties/rules';
 import { lastPickText } from '@ui/sorties/owed-words';
 import { larderLines, turnedText } from '@ui/sorties/send-words';
 import { Strings } from '@ui/strings';
@@ -208,5 +213,50 @@ describe('T-1720 the last pick', () => {
     expect(said()).toBe('takes our only free pick');
     w.spawnItem('pick', 'iron', w.index(41, 58, FLAT_TEST_SURFACE_Z), 1, 1);
     expect(said()).toBe('');
+  }, LONG);
+});
+
+describe('T-1722 small lines of raids', () => {
+  const strings = new Strings(registry);
+  const item = (id: string): { name: string } => registry.table<{ id: string; name: string }>('items').byId(id)!;
+
+  it('says no word of a thing twice, and counts the like things of ours together', () => {
+    expect(materialItemName('troll heartstone', item('troll_heartstone'))).toBe("troll's heartstone");
+    expect(oursWords(registry, { key: '1:0', what: 'item', good: 'leather_jerkin', material: 'leather', count: 1 } as never, 1)).toBe('our leather jerkin');
+    const { input, result } = fightOf(WON);
+    const bags = [0, 1, 2].map((k) => ({ key: `1:${k}`, what: 'item', good: 'bag', material: 'flax_cloth', count: 1, on: 'heap' })) as unknown as NonNullable<PocketInput['ours']>;
+    const facts: TaleFacts = { place: 'Cinder Pit', days: 3, way: 'ne', left: 0, went: 6, beasts: [], lost: false, nth: 0, seed: 'hall' };
+    const told = writeTale({ ...input, ours: bags }, { ...result, ours: bags.map(({ key }) => ({ key, count: 1 })) }, facts, registry).find((l) => l.beat === 'took.ours');
+    expect(told?.text).toMatch(/[Oo]ur three linen bags/);
+    expect(told?.text).not.toMatch(/bag,/);
+    // A band of goblins is all who are in it.
+    const band = ['gloam_warrior', 'gloam_warrior', 'gloam_archer', 'gloam_captain'].map((species) => ({ ...input.holders[0]!, species, kind: 'raider' }) as never);
+    expect(writeTale({ ...input, holders: band }, result, facts, registry).find((l) => l.beat.startsWith('in.'))?.text).toMatch(/[Ff]our goblins/);
+  });
+
+  it('names a lair once, and tells where they gather', () => {
+    const h = campHall({ kinds: ['beast_lair'], peril: 2 });
+    const place = { ...h.reader().seenPlace(h.camp('beast_lair'))!, name: "The rime wyrm's lair" };
+    expect(placeTitle(strings, registry, place)).toBe("The rime wyrm's lair");
+    expect(musterPlace(h.words())).toBe('at the depot');
+    expect(h.send({ place: h.camp('beast_lair'), confirmed: h.reader().check(h.order({ place: h.camp('beast_lair') })).confirmations.map((c) => c.id) })).toBe('ok');
+    // Whoever stands his watch has no foe in sight.
+    expect(h.reader().current()!.muster!.missing.map((m) => m.why)).not.toContain('foe');
+  }, LONG);
+
+  it('brings nothing more to a camp our raid has emptied, before the hall has heard of it', () => {
+    const h = campHall({ peril: 2 });
+    const key = h.camp('goblin_camp');
+    const { book } = h.system() as unknown as { book: { host: { nearest(kinds: readonly string[], tick: number): string | undefined } } };
+    const goesTo = (): string | undefined => book.host.nearest(['goblin_camp'], h.w.game.tick);
+    expect(goesTo()).toBe(key);
+    h.ends({ outcome: 'won' });
+    expect(h.send({ place: key })).toBe('ok');
+    const days = tripDays(h.reader().place(key)!.travel).out;
+    for (let k = 0; k < 24 * 40 && h.reader().current()?.left === undefined; k += 1) h.w.step(50);
+    const { left } = h.reader().current()!;
+    while (h.w.game.tick < left! + days * TICKS_PER_DAY + 50) h.w.step(50);
+    expect(h.reader().current()?.told).toBeUndefined();
+    expect(goesTo()).not.toBe(key);
   }, LONG);
 });

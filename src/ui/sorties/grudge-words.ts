@@ -84,7 +84,7 @@ function kitOf(line: GrudgeView): readonly LostThing[] {
 /** What a line is about, in a few words for the log: the dead before their boots. */
 export function grudgeSubject(ctx: Pick<SortieWords, 'strings' | 'registry'>, line: GrudgeView): { readonly text: string; readonly n: number } {
   if (line.dead !== undefined) return { text: deadText(ctx.strings, line.dead), n: line.dead.length };
-  return thingsText(ctx.strings, ctx.registry, line.things ?? [], line.more);
+  return thingsText(ctx.strings, ctx.registry, line.things ?? []);
 }
 
 /** The line as it stands in the book. */
@@ -104,7 +104,9 @@ export function grudgeText(ctx: SortieWords, line: GrudgeView, now: Tick): strin
     ...(line.until === undefined ? {} : { until: grudgeDate(strings, line.until, now) }),
   })];
   const kit = line.dead === undefined ? [] : kitOf(line);
-  if (kit.length > 0) said.push(strings.get('ui.grudge.and_kit', { what: thingsText(strings, registry, kit, line.more).text }));
+  if (kit.length > 0) said.push(strings.get('ui.grudge.and_kit', { what: thingsText(strings, registry, kit).text }));
+  // What lies there can be fetched, and is counted with it; the rest is told apart, so that no two counts of one theft are at odds.
+  if ((line.more ?? 0) > 0) said.push(strings.get('ui.grudge.gone', { n: line.more ?? 0 }));
   if (line.closed === undefined) {
     if (line.onItsWay === true) said.push(strings.get('ui.grudge.on_its_way'));
     const still = (line.things ?? []).filter((t) => t.home === undefined);

@@ -113,7 +113,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   private waveBuilt = PLACE_WAVE_BUILT;
   private readonly book = new GrudgeBook({
     nearest: (kinds, tick) => {
-      const place = this.inReach().find((p) => kinds.includes(p.kind) && this.holdersOf(this.heard.get(placeKey(p)) ?? { ...p, goods: [], known: 'rumoured', learned: 0, from: 'loss' }, tick).length > 0);
+      const place = this.inReach().find((p) => kinds.includes(p.kind) && !this.road.emptied(this.live(), placeKey(p), tick) && this.holdersOf(this.heard.get(placeKey(p)) ?? { ...p, goods: [], known: 'rumoured', learned: 0, from: 'loss' }, tick).length > 0);
       return place === undefined ? undefined : placeKey(place);
     },
     lair: (species) => {

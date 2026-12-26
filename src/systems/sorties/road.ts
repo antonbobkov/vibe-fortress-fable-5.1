@@ -13,6 +13,7 @@ import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import type { Civ, Edge, EntityId, Tick, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
+import type { CombatReader } from '@systems/combat/reader';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import { talkedTogether } from '@systems/dwarves/ties';
 import { INFECTION_PERMILLE } from '@systems/health/constants';
@@ -184,7 +185,9 @@ export class Road {
       case 'need': return brain.activity === 'sleep' ? 'sleeps' : brain.activity === 'hunger' ? 'eats' : brain.activity === 'thirst' ? 'drinks' : 'busy';
       case 'patient': return 'hurt';
       case 'retreat': return 'shelter';
-      case 'flee': case 'duty': return 'foe';
+      case 'flee': return 'foe';
+      // One who stands his watch comes at the next look; one who has a foe before him fights it first.
+      case 'duty': return ctx.readers.of<CombatReader>('16').targetOf(id) !== 0 ? 'foe' : 'busy';
       case 'idle': return brain.activity === 'Fighting' ? 'foe' : 'busy';
       case 'work': case 'social': case undefined: return 'busy';
     }
@@ -222,6 +225,13 @@ export class Road {
   }
 
   // ---------- on the map ----------
+
+  /** Whether a raid that is on its way home has left nobody standing in a place, though the hall has not heard of it yet: nothing is brought there any more. */
+  emptied(s: Sortie | undefined, key: string, tick: Tick): boolean {
+    const { result } = s ?? {};
+    if (s === undefined || result === undefined || s.order.place !== key || s.told !== undefined) return false;
+    return tick >= (s.left as Tick) + tripDays(this.host.place(key).travel).out * TICKS_PER_DAY && result.holders.came > 0 && result.holders.standing === 0 && (result.holders.waiting ?? 0) === 0;
+  }
 
   /** The muster, the march to the edge, and the walk home from it: each is over when all are there, or its days are. */
   private gather(s: Sortie, ctx: TickContext): void {
@@ -454,7 +464,7 @@ export class Road {
     const quick = (id: EntityId): number => entities.get(id, C.Attributes)?.agi ?? 0;
     const id = fit.reduce((best, next) => (quick(next) > quick(best) ? next : best));
     const taken = takenOf(result);
-    const outcome = result.outcome === 'won' && stillThere(result) > 0 ? 'dead_lie' : result.outcome;
+    const outcome = result.outcome !== 'won' ? result.outcome : nobodyThere(result) ? 'empty' : stillThere(result) > 0 ? 'dead_lie' : 'won';
     s.runner = { tick: ctx.tick, id, outcome, hurt, dead: fallenOf(result), ...(taken.length === 0 ? {} : { taken }) };
     const gate = this.arrival(s, ctx);
     writeThings(ctx, result.back, [id], this.gathering(ctx, gate));
