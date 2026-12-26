@@ -1,0 +1,58 @@
+/**
+ * 18 § What an old hall is worth, in words: what a goblin raid comes for in place of the hearth, in its warning, on the
+ * Threats panel's Coming line and under its Active line, and who can be sent out to the captain who calls a dwarf.
+ */
+
+import { C, type Party, type PartyAim } from '@core/components';
+import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import type { ReaderSet } from '@core/readers';
+import type { Registry } from '@core/registry';
+import type { EntityId, TileIndex } from '@core/types';
+import { ROAD_DAYS } from '@systems/threats/constants';
+import { civWords } from './raid-lines';
+import type { Strings } from './strings';
+
+/** What a warning says first of a raid with an aim of its own; '' for one that comes for the hearth. */
+export function aimWarned(strings: Strings, registry: Registry, event: Readonly<Record<string, unknown>>): string {
+  if (event['aim'] === 'road') return strings.get(event['easy'] === true ? 'announce.aim.road_easy' : 'announce.aim.road', { civ: civWords(registry, String(event['people'])) });
+  if (event['aim'] !== 'call') return '';
+  return strings.get(event['brother'] === true ? 'announce.aim.brother' : 'announce.aim.kin', { name: String(event['name']), captain: String(event['captain']) });
+}
+
+/** The Coming line of such a raid. */
+export function aimComing(strings: Strings, registry: Registry, aim: PartyAim | undefined, coming: string): string {
+  if (aim === undefined) return coming;
+  return aim.kind === 'road' ? strings.get('ui.threats.coming_road', { coming, civ: civWords(registry, aim.people) }) : strings.get('ui.threats.coming_call', { coming, name: aim.name });
+}
+
+export interface AimHere {
+  readonly text: string;
+  /** Where a click goes. */
+  readonly tile: TileIndex;
+  /** The key's caption, and the order it gives; absent: nothing to press. */
+  readonly press?: { readonly caption: string; readonly squadId: EntityId; readonly dwarfId: EntityId; readonly targetId: EntityId };
+}
+
+/** The line under the Active line while its aim still matters, and the dwarf who can be sent or called back; null for any other party. */
+export function aimHere(strings: Strings, registry: Registry, readers: ReaderSet, party: Party): AimHere | null {
+  const { aim } = party;
+  if (aim === undefined || party.state === 'retreat') return null;
+  const now = readers.calendar.tick;
+  if (aim.kind === 'road') {
+    const since = party.state === 'loiter' ? party.stateSince : now;
+    const days = Math.max(1, Math.ceil((since + ROAD_DAYS * TICKS_PER_DAY - now) / TICKS_PER_DAY));
+    return { tile: aim.tile, text: strings.get('ui.threats.road_here', { civ: civWords(registry, aim.people), days }) };
+  }
+  if (aim.end !== undefined) return null;
+  const params = { name: aim.name, captain: aim.captain };
+  if (aim.until === undefined) return { tile: aim.tile, text: strings.get('ui.threats.call_comes', params) };
+  const text = strings.get(aim.met === true ? 'ui.threats.call_met' : 'ui.threats.call_here', { ...params, hours: Math.max(1, Math.ceil((aim.until - now) / TICKS_PER_HOUR)) });
+  const soldier = readers.entities.get(aim.dwarfId, C.Soldier);
+  if (soldier === undefined) return { tile: aim.tile, text: `${text} ${strings.get('ui.threats.call_no_squad', params)}` };
+  if (aim.met === true) return { tile: aim.tile, text };
+  const sent = soldier.duel !== undefined;
+  return {
+    tile: aim.tile, text,
+    press: { caption: strings.get(sent ? 'ui.threats.call_back' : 'ui.threats.call_send', params), squadId: soldier.squadId, dwarfId: aim.dwarfId, targetId: sent ? 0 : party.captainIds?.[0] ?? 0 },
+  };
+}

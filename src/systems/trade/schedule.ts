@@ -9,6 +9,8 @@ export const CARAVAN_SEASON: Readonly<Record<string, number>> = { hillfolk: 1, w
 export interface CaravanSchedule {
   nextArrivalTick: number;
   banUntilYear: number;
+  /** 20 § Movement, the road held: the day it stopped short of the valley; absent: nobody holds its road. */
+  heldSince?: number;
 }
 
 export function arrivalTick(civ: Civ, year: number, rng: RngStream): number {

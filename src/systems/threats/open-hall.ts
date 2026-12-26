@@ -54,7 +54,7 @@ export function findHallWay(readers: ReaderSetLike, world: { readonly map: Map3D
 }
 
 /** The nearest way from the raiders' edge to any of `goals`, the alert's doors shut; null for none. */
-function wayTo(readers: ReaderSetLike, map: Map3D, edge: Edge, tick: number, goals: readonly TileIndex[], rest: boolean, calm: boolean): HallWay | null {
+export function wayTo(readers: ReaderSetLike, map: Map3D, edge: Edge, tick: number, goals: readonly TileIndex[], rest: boolean, calm: boolean): HallWay | null {
   const { pathing } = readers;
   const buildings = readers.of<BuildingsReader>('14');
   const labels = new Set(goals.map((t) => pathing.labelOf(t, 'walker')));

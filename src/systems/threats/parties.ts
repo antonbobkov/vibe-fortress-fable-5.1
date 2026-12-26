@@ -6,7 +6,7 @@
 
 import type { KeptArtifact } from '@core/artifacts';
 import { yearOf } from '@core/calendar';
-import { C, ItemFlag, type Rune } from '@core/components';
+import { C, ItemFlag, type PartyAim, type Rune } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import type { GameEvent } from '@core/events';
 import { TileKind, type Map3D } from '@core/map3d';
@@ -20,6 +20,7 @@ import { POWDER_KEG_ITEM } from '@systems/terrain/api';
 import { seaAlongEdge } from '@systems/terrain/shore';
 import { ARRIVAL_SPREAD, ARRIVAL_TICKS, BONECALLER_DEAD_BODIES, BONECALLER_DEAD_PERIL, BONECALLER_FIRST_YEAR, BONECALLER_PERIL, BONECALLERS_PER_RAID, BONECALLERS_PER_SIEGE, HEXER_FIRST_YEAR, HEXERS_PER_RAID, HEXERS_PER_SIEGE, LADDERS_RAID, LADDERS_SIEGE, MORALE_START, POWDER_KEGS_RAID, POWDER_KEGS_SIEGE } from './constants';
 import { assignHostileSkills, calculateGearTier, equipHostileCreature } from './gear';
+import { holdsTruce } from './aims';
 import { layCaptainArt } from './captain-art';
 import type { PendingSpawnState } from './state';
 
@@ -368,7 +369,13 @@ export function spawnHostileMember(
     spotted: revealed,
     breakingDoorId: 0,
     breakingSince: 0,
+    ...(holdsTruce(partyComp) ? { quiet: true as const } : {}),
   });
+  // 18 § What an old hall is worth: a captain who calls somebody out has a name himself.
+  if (isCaptain && holdsTruce(partyComp) && partyComp.captainIds === undefined) {
+    const creature = world.entities.get(creatureId, C.Creature);
+    if (creature !== undefined) world.entities.add(creatureId, C.Creature, { ...creature, name: partyComp.aim.captain });
+  }
 
   // Assign skills and equipment
   assignHostileSkills(world.entities, registry, creatureId, gearTier, isCaptain);
@@ -420,6 +427,7 @@ export function arriveParty(
   breakers: readonly string[] = [],
   artifact?: KeptArtifact,
   warnedCaller = false,
+  aim?: PartyAim,
 ): { partyId: EntityId; pendingSpawns: PendingSpawnState[] } {
   const partyId = world.entities.create('party');
   world.entities.add(partyId, C.Party, {
@@ -438,6 +446,7 @@ export function arriveParty(
     ...(MORALE_START[kind] !== undefined ? { morale: MORALE_START[kind] } : {}),
     ...(kind === 'ambush' ? { ambushSprung: false } : {}),
     ...(breakers.length > 0 ? { breakers: breakers.slice() } : {}),
+    ...(aim === undefined ? {} : { aim: { ...aim } }),
   });
 
   const year = yearOf(currentTick);
@@ -453,6 +462,7 @@ export function arriveParty(
       size,
       tile: tiles[0],
       edge,
+      ...(aim === undefined ? {} : { aim: aim.kind }),
     });
   }
 

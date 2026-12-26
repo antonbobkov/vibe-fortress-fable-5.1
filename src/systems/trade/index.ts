@@ -24,11 +24,11 @@ import type { ItemsReader } from '@systems/items/reader';
 import type { Job, JobsReader } from '@systems/jobs';
 import { grantXp } from '@systems/dwarves/skills';
 import { STEP_COST } from '@core/path-constants';
-import { OLD_ROOT_REP, SETTLEMENT_REP, REQUEST_AFFORD_MIN, REQUEST_MISREAD_LINES, REQUEST_STREAM, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GIVE_UP_DAYS, CARAVAN_GUARD_FIGHT_DAYS, DEPOT_DEFEND_RADIUS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, REP_STRAY_HIT, REP_STRAY_KILL, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, FREED_REP, REP_DISLIKED_GOOD, REP_DISLIKED_OFFER_STACKS, STANDING_DAY, BARROW_REP, BARROW_AMENDS, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
+import { OLD_ROOT_REP, SETTLEMENT_REP, REQUEST_AFFORD_MIN, REQUEST_MISREAD_LINES, REQUEST_STREAM, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GIVE_UP_DAYS, CARAVAN_GUARD_FIGHT_DAYS, DEPOT_DEFEND_RADIUS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_ROAD_CLEARED, ROAD_WAIT_DAYS, REP_FORTRESS_KILL, REP_CARAVAN_LOST, REP_STRAY_HIT, REP_STRAY_KILL, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, FREED_REP, REP_DISLIKED_GOOD, REP_DISLIKED_OFFER_STACKS, STANDING_DAY, BARROW_REP, BARROW_AMENDS, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
 import { edgeReaches, edgeSurface, spawnCaravan, wayGap, type WayGap } from './caravan';
 import { blastingOilGood, generateGoods, misreadOrder, neverSold, rollBlastingOil } from './goods';
 import { rollOldWork } from './old-work';
-import { arrivalTick, initialSchedule, skipCaravan, TRADE_CIVS } from './schedule';
+import { arrivalTick, initialSchedule, skipCaravan, TRADE_CIVS, type CaravanSchedule } from './schedule';
 import type { TradeReader } from './reader';
 import type { ActiveCaravan, OfferLine, ReputationEntry, TradeRequest, TradeSession, TradeStateV1 } from './state';
 import { giftReputation, marginPercent, mealsTired, merchantPrice, preferencePercent, requiredValue, tradeClass, tradeReputation } from './valuation';
@@ -49,7 +49,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   readonly id = '20';
   readonly order = 20;
   override readonly ownsCommands = ['MoveToDepot', 'RemoveFromDepot', 'TradeOpen', 'TradeOffer', 'TradeCancel', 'SetRequests'] as const;
-  override readonly subscribes: readonly EventType[] = ['DayPassed', 'YearPassed', 'BuildingCompleted', 'AttackResolved', 'CreatureDied', 'TitleAssigned', 'BarrowOpened', 'BarrowQuieted', 'BarrowDisturbed', 'BuildingRemoved', 'BeastLeft', 'PlaceSacked', 'StrangerFreed', 'GraveWalkerGone'];
+  override readonly subscribes: readonly EventType[] = ['DayPassed', 'YearPassed', 'BuildingCompleted', 'AttackResolved', 'CreatureDied', 'TitleAssigned', 'BarrowOpened', 'BarrowQuieted', 'BarrowDisturbed', 'BuildingRemoved', 'BeastLeft', 'PlaceSacked', 'StrangerFreed', 'GraveWalkerGone', 'RaidEnded'];
   private rng!: RngStream;
   private scheduleState: TradeStateV1['schedule'] = {};
   private active: ActiveCaravan | null = null;
@@ -93,6 +93,13 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
         ...(this.active.state === 'waiting' ? { edge: ctx.world.entities.get(this.active.partyId, C.Party)?.edge ?? this.spec?.civEdges[this.active.civ] ?? 'n' } : {}),
       }),
       schedule: () => ({ hillfolk: 'summer', wildwood: 'autumn', mountainhome: 'spring' }),
+      nextDue: () => {
+        const due = TRADE_CIVS.flatMap((civ) => {
+          const tick = this.scheduleState[civ]?.nextArrivalTick ?? 0;
+          return tick <= ctx.world.calendar.tick || this.banned(civ, fortress.reputation[civ] ?? 0, yearOf(tick)) ? [] : [{ civ, tick, edge: this.spec?.civEdges[civ] ?? 'n' as const }];
+        });
+        return due.sort((a, b) => a.tick - b.tick)[0] ?? null;
+      },
       dueYear: (civ) => yearOf(this.scheduleState[civ]?.nextArrivalTick ?? ctx.world.calendar.tick),
       isBanned: (civ) => this.banned(civ, fortress.reputation[civ] ?? 0, yearOf(ctx.world.calendar.tick)),
       awayUntil: (civ) => !this.banned(civ, fortress.reputation[civ] ?? 0, yearOf(ctx.world.calendar.tick)) ? 0
@@ -175,6 +182,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       onComplete: (job, tick) => this.completeJob(job as Job, tick),
       workCentiTicks: (job) => (job as Job).key.startsWith('trade:') ? 100 : undefined,
     });
+    ctx.register.announcement('CaravanHeld', { severity: 'alert', stringKey: 'announce.caravan_held' });
+    ctx.register.announcement('CaravanTurnedBack', { severity: 'alert', stringKey: 'announce.caravan_turned_back' });
     ctx.register.announcement('CaravanArrived', { severity: 'alert', stringKey: 'announce.caravan_arrived' });
     ctx.register.announcement('CaravanWaiting', { severity: 'alert', stringKey: 'announce.caravan_unreachable', oneOf: { field: 'reason', values: ['unreachable'] } });
     ctx.register.announcement('CaravanWaiting', { severity: 'alert', stringKey: 'announce.caravan_depot_lost', oneOf: { field: 'reason', values: ['depot_lost'] } });
@@ -206,6 +215,38 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   }
 
   override reader(): TradeReader { return this.readerRef; }
+
+  /**
+   * § Movement, the road held (18 § What an old hall is worth): goblins lie on this people's road, and its caravan stops a day
+   * short of the valley. It looks again each day, and after `ROAD_WAIT_DAYS` it turns back and comes next year. True while it does not come.
+   */
+  private roadHeld(ctx: TickContext, civ: Civ, entry: CaravanSchedule): boolean {
+    const threats = ctx.readers.has('18') ? ctx.readers.of<ThreatsReader>('18') : null;
+    const held = threats?.activeParties().some((id) => {
+      const aim = threats.party(id)?.aim;
+      return aim?.kind === 'road' && aim.people === civ;
+    }) === true;
+    if (!held) { delete entry.heldSince; return false; }
+    const edge = this.spec?.civEdges[civ] ?? 'n';
+    if (entry.heldSince === undefined) {
+      entry.heldSince = ctx.tick;
+      ctx.emit({ type: 'CaravanHeld', civ, edge, days: ROAD_WAIT_DAYS });
+    }
+    if (ctx.tick - entry.heldSince >= ROAD_WAIT_DAYS * TICKS_PER_DAY) {
+      delete entry.heldSince;
+      entry.nextArrivalTick = arrivalTick(civ, yearOf(ctx.tick) + 1, this.rng);
+      ctx.emit({ type: 'CaravanTurnedBack', civ, edge });
+    } else entry.nextArrivalTick += TICKS_PER_DAY;
+    return true;
+  }
+
+  /** § Reputation effects, a road cleared: the hall has driven off those who lay in wait for a people's caravan that can still come. */
+  private roadCleared(event: GameEvent, ctx: TickContext): void {
+    const aim = ctx.world.entities.get(event['partyId'] as EntityId, C.Party)?.aim;
+    if (aim?.kind !== 'road' || (event['outcome'] !== 'repelled' && event['outcome'] !== 'wiped')) return;
+    const due = this.scheduleState[aim.people]?.nextArrivalTick ?? 0;
+    if (due <= ctx.tick + ROAD_WAIT_DAYS * TICKS_PER_DAY) this.reputation(ctx, aim.people, REP_ROAD_CLEARED, 'road_cleared');
+  }
 
   /** § Reputation effects: on `STANDING_DAY` of spring, the peoples whose standing the turn of the year lowered, in one event. */
   private tellFaded(ctx: TickContext, day: GameEvent): void {
@@ -1268,6 +1309,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
         if (!entry || entry.nextArrivalTick > ctx.tick) continue;
         const year = yearOf(ctx.tick);
         if (this.active) { entry.nextArrivalTick += TICKS_PER_DAY; continue; }
+        if (this.roadHeld(ctx, civ, entry)) continue;
         entry.nextArrivalTick = arrivalTick(civ, year + 1, this.rng);
         if (skipCaravan(ctx.world.fortress.reputation[civ] ?? 0, year, entry.banUntilYear, this.spec?.temper ?? 0, this.rng)) continue;
         this.arrive(ctx, civ);
@@ -1278,6 +1320,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
         // Favours fade slowly and grudges faster (20 § Reputation effects).
         if (rep !== 0) this.reputation(ctx, civ, -Math.sign(rep) * Math.min(Math.abs(rep), rep > 0 ? REP_DRIFT_FAVOUR_PER_YEAR : REP_DRIFT_GRUDGE_PER_YEAR), 'yearly_drift');
       }
+    } else if (event.type === 'RaidEnded') {
+      this.roadCleared(event, ctx);
     } else if (event.type === 'StrangerFreed') {
       if (event['how'] !== 'stays') this.reputation(ctx, event['civ'] as Civ, FREED_REP[String(event['civ'])] ?? 0, 'freed_theirs');
     } else if (event.type === 'PlaceSacked') {

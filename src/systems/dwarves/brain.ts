@@ -1015,6 +1015,8 @@ export function onWatch(ctx: TickContext, id: EntityId, alert?: string): boolean
   const squad = combat.squadOf(id);
   // T-1603: standing by the squad's wounded holds a soldier as an order does.
   if (standsBySince(ctx, id) >= 0) return true;
+  // 16 § Squads, a duel: so does a captain who has called him out.
+  if (ctx.world.entities.get(id, C.Soldier)?.duel !== undefined) return true;
   if ((alert ?? combat.alert()) === 'calm') {
     const order = squad?.orders[0];
     return order?.kind === 'kill' && squad?.stance !== 'hold' && canGoTo(ctx, id, order.targetId);

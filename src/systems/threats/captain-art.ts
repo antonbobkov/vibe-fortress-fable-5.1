@@ -117,6 +117,8 @@ export interface CaptainArtRoll {
   readonly records: readonly ArtifactRecord[];
   /** What parties warned of and still to come carry already. */
   readonly pending: readonly CaptainArt[];
+  /** 18 § What an old hall is worth: he has one for sure. */
+  readonly sure?: true;
 }
 
 /** The draw at the warning: null for none. `stream` is asked for only when there is a chance of one. */
@@ -124,7 +126,7 @@ export function rollCaptainArt(registry: Registry, roll: CaptainArtRoll, stream:
   const permille = captainArtPermille(roll.kind, roll.schedulePeril, roll.year);
   if (permille === 0) return null;
   const rng = stream();
-  if (!rng.chance(permille)) return null;
+  if (roll.sure !== true && !rng.chance(permille)) return null;
   const back = longestAway(roll);
   if (back !== null && rng.chance(ARTIFACT_RETURN_PERMILLE)) return { returning: back };
   const taken = (name: string): boolean => roll.records.some((r) => r.name === name) || roll.pending.some((p) => 'design' in p && p.design.name === name);
