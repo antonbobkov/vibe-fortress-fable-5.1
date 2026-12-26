@@ -78,6 +78,18 @@ export const LOG_BLEEDING_NAMES = 3;
 /** The day's line of the starving, or of those dying of thirst, names at most this many; more are counted. */
 export const LOG_STARVING_NAMES = 6;
 
+/**
+ * News that a fight brings to one dwarf after another: the day's of a key are one line that names each dwarf once
+ * (24 § Announcements and the log, A day's wounded). Each has a `.many` string of its own.
+ */
+export const LOG_CROWDS: readonly string[] = Object.freeze([
+  'announce.patient_admitted', 'announce.dwarf_unconscious', 'announce.limb_lost', 'announce.no_dressing',
+  'announce.dressing_promised', 'announce.dressing_held', 'announce.dressing_shut_out', 'announce.dressing_out_of_reach',
+]);
+
+/** The line of a fight names at most this many kinds on a side and counts the others. */
+export const LOG_FIGHT_KINDS = 3;
+
 /** The line of the dwarves shut outside names at most this many; more are counted. */
 export const LOG_SHUT_OUT_NAMES = 3;
 /** That line says "at … and near" when all it tells of stand within this many tiles of the first. */
@@ -160,9 +172,11 @@ export const LOG_DAILY_ALERTS: readonly string[] = Object.freeze([
   'announce.animal_starving.shut_waits', 'announce.animal_starving.pasture_spare', 'announce.starving_shut_in', 'announce.thirsting_shut_in',
 ]);
 
-/** The standing alerts of rot come and go with every heap: days without one end its run only when they are more than this. */
+/** Some standing alerts come and go (rot with every heap, an empty barrel with every brew) or come once a week (a body out of reach): days without one end its run only when they are more than this. */
 export const LOG_ROT_GAP_DAYS = 7;
-export const LOG_ROT_ALERTS: readonly string[] = Object.freeze(['announce.rot_soon', 'announce.miasma_from']);
+export const LOG_ROT_ALERTS: readonly string[] = Object.freeze([
+  'announce.rot_soon', 'announce.miasma_from', 'announce.workshop_no_container', 'announce.unburied.unreachable', 'announce.unburied.unreachable_slab',
+]);
 
 /** The Jobs panel's "Waits for you" list shows this many of them; the rest are counted. */
 export const WANTS_SHOWN = 4;
@@ -175,6 +189,7 @@ export const WANTS_SHOWN = 4;
  */
 export const LOG_SEASON_NOTES: readonly string[] = Object.freeze([
   'announce.stockpile_full', 'announce.workshop_missing_input', 'announce.workshop_missing_input.order', 'announce.workshop_cloth_kept', 'announce.workshop_food_kept',
+  'announce.weather.snow', 'announce.weather.storm',
 ]);
 
 /** An entry of the stock bar (24 § Fortress screen layout): the stocked types it counts and the stock category whose picture it shows. */
@@ -599,7 +614,7 @@ export const GUI_FEED_CARDS = 4;
 export const GUI_FEED_MIN_COLS = 32;
 
 /** The most rows a feed card's words take (*unmeasured*). */
-export const GUI_FEED_ROWS = 3;
+export const GUI_FEED_ROWS = 4;
 
 /** The minimap's width inside its frame, cells of 16 CSS px (fewer, larger cells above Interface size 1: `minimapCols`); its rows follow the world's shape (24 § Graphical interface; *unmeasured*). */
 export const GUI_MINIMAP_COLS = 12;
