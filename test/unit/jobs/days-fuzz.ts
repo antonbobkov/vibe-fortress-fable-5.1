@@ -305,7 +305,7 @@ export function playDays(options: DaysOptions): DaysRun {
       for (const e of events) {
         if (e.type === 'CreatureDied') {
           died.add(Number(e['id']));
-          if (met.has(Number(e['id']))) { count(`died.${String(e['cause'])}`); if (e['cause'] === 'starvation' || e['cause'] === 'thirst') && !shutIn.has(Number(e['id'])) { const [meals, drinks] = ['easy_meal', 'drink'].map((t) => items().countAvailable({ type: itemsTable.index(t) })); fault(`dwarf ${Number(e['id'])} died of ${String(e['cause'])} with ${meals} meals and ${drinks} drinks about [${where(Number(e['id']))}] ${trail(Number(e['id']))}`); } }
+          if (met.has(Number(e['id']))) { count(`died.${String(e['cause'])}`); if ((e['cause'] === 'starvation' || e['cause'] === 'thirst') && !shutIn.has(Number(e['id']))) { const [meals, drinks] = ['easy_meal', 'drink'].map((t) => items().countAvailable({ type: itemsTable.index(t) })); fault(`dwarf ${Number(e['id'])} died of ${String(e['cause'])} with ${meals} meals and ${drinks} drinks about [${where(Number(e['id']))}] ${trail(Number(e['id']))}`); } }
         }
         if (e.type === 'Slept') {
           count(e['onFloor'] === true ? 'slept.floor' : 'slept.bed');
