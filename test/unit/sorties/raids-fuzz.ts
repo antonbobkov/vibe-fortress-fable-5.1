@@ -30,7 +30,7 @@ export interface RaidsRun {
   readonly counts: Record<string, number>;
 }
 
-/** Findings of the bug hunt's checker that this bare hall in the open gives without any raid. */
+/** Findings of the bug hunt's checker that this bare hall in the open gives without any raid; `flee-1d` is one who fell senseless as he ran, whose brain says so until he wakes. */
 const NOT_OURS = /^(dwarf\.frozen|dwarf\.flee-1d|container\.no-work-tile|job\.|building\.|party\.|caravan\.|item\.on-)/;
 
 /** A stream of the probe's own: nothing of the game's is drawn on. */
