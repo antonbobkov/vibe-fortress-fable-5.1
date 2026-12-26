@@ -4823,6 +4823,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.wrecked.torn_down': 'The goblins have pulled down a piece of fence.',
   'announce.yard_lost': 'What the goblins wrecked outside: {list}.',
   // T-1749: a siege shut out, and what is said on either side of the door.
+  'announce.siege_talk': 'The raiders and the hall have words through the door.',
   'announce.siege_talk.through': 'through the door',
   'announce.siege_talk.outside': 'from outside',
   'announce.siege_talk.shout.1': '"Is anybody in?" a goblin shouts {from}. Nobody says a word.',
