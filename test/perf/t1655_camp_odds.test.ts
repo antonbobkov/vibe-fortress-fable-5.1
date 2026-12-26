@@ -5,9 +5,9 @@
  *   T1655=1 T1655_SIZES=7 T1655_ARMOUR=iron npx vitest run -c vitest.perf.config.ts test/perf/t1655_camp_odds.test.ts
  *
  * `T1655_N` fights each (12); lists by commas: `T1655_SIZES` (4,7,12), `T1655_SKILLS`, `T1655_ARMOUR`, `T1655_WAYS`, `T1655_KINDS`,
- * `T1655_STRENGTHS`, `T1655_PERILS` (2), `T1655_WARY` (0), `T1655_MORALE` (0: the kind's own), `T1655_HANDS` (none; medic,miner,handler), `T1655_MULES` (0), and `T1655_TURN`, the order to turn back in thousandths of the party (333; 0 never, 1 at the first).
+ * `T1655_STRENGTHS`, `T1655_PERILS` (2), `T1655_WARY` (0), `T1655_MORALE` (0: the kind's own), `T1655_HANDS` (none; medic,miner,handler), `T1655_MULES` (0), and `T1655_TURN`, the order to turn back in thousandths of the party (333; 0 never, 1 at the first). `FRONT_RULE` (`front-rule.ts`): the rules of the front of a tile off.
  */
-import { describe, it } from 'vitest';
+import { describe, it, vi } from 'vitest';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { Pocket } from '@app/pocket';
@@ -16,6 +16,9 @@ import { qualityPermille } from '@systems/items/value';
 import { goodWorth } from '@systems/sorties';
 import { sortieOnCamp, type SortieCamp } from '../scenarios/sortie-camps';
 import { sortieParty, type SortieArmour } from '../scenarios/sortie-caves';
+
+vi.mock('@systems/combat/front', async (original) => (await import('./front-rule')).front(original as never));
+vi.mock('@systems/combat/go-round', async (original) => (await import('./front-rule')).goRound(original as never));
 
 const list = (name: string, all: string): string[] => (process.env[`T1655_${name}`] ?? all).split(',');
 const OUT = process.env['T1655_OUT'] ?? '.vite/t1655.jsonl';

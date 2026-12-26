@@ -92,6 +92,9 @@ export const ATTACKER_TILES = 3;
 /** § Melee, the front of a tile: how many of one side strike at arm's length from one tile. */
 export const STRIKERS_PER_TILE = 4;
 
+/** § Melee, the front of a tile: the most steps whoever stands behind it goes round to a tile beside his foe with room to strike. */
+export const GO_ROUND_STEPS = 8;
+
 /** § Squads, going together: the longest the first within sight of a kill order's creature wait for the others; twice that while one is walking there (*unmeasured*). */
 export const MUSTER_WAIT_TICKS = 200;
 

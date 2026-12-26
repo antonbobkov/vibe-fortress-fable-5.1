@@ -1,6 +1,8 @@
 # T-1678 — Whoever stands behind the front of a tile does not look for a way round
 
-**Source:** [how many may strike from one tile](../../reports/balance/2026-12-25-front-of-a-tile.md) · **Severity:** to decide · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [how many may strike from one tile](../../../reports/balance/2026-12-25-front-of-a-tile.md) · **Severity:** to decide · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
