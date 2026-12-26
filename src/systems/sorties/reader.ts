@@ -33,6 +33,8 @@ export interface PlaceView {
   readonly holders?: readonly Holders[];
   /** Whole days since the scouts looked it over. */
   readonly scoutedDays?: number;
+  /** Nobody holds it now, and the hall knows it: it won there. `season`: from when somebody may (an index of `SEASON_NAMES`), of `year` where that is not this one; absent: nobody ever will. */
+  readonly empty?: { readonly season?: number; readonly year?: number; readonly now?: true };
   /** Its people know the hall and do not sleep. */
   readonly wary?: true;
   /** A lair whose beast is at the hall now: nobody is at home. */

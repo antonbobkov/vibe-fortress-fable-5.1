@@ -6,6 +6,8 @@
 import { C } from '@core/components';
 import type { Reckoning, Spread } from '@core/reckoning';
 import type { EntityId } from '@core/types';
+import type { DwarvesReader } from '@systems/dwarves/reader';
+import type { HealthReader } from '@systems/health/reader';
 import { HOME_DAY_WORTH, placeKind, SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type LostThing, type PlaceView, type SortieCheck, type SortieChoice, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { listText, speciesPlural } from '../messages';
@@ -51,10 +53,10 @@ export function turnBackAt(turn: TurnBack, n: number): number | null {
 export const turnsEarly = (r: Reckoning): boolean => r.enough && r.turnedBack * 2 >= r.run;
 
 /** How far the trials have come: what the lamps' heading says. */
-export function trialsText(strings: Strings, r: Reckoning): string {
+export function trialsText(strings: Strings, r: Reckoning, way: SortieOrder['way']): string {
   if (r.run === 0) return strings.get('ui.send_sortie.trying');
   if (!r.enough) return strings.get('ui.send_sortie.trying_n', { n: r.run });
-  return strings.get(r.run < r.of ? 'ui.send_sortie.tried_more' : 'ui.send_sortie.tried', { n: r.run });
+  return strings.get(`ui.send_sortie.${r.run < r.of ? 'tried_more' : 'tried'}.${way === 'sneak' ? 'sneak' : 'storm'}`, { n: r.run });
 }
 
 /** "none, 3 at worst", "2 each time". */
@@ -168,7 +170,8 @@ export function answerLines(ctx: SortieWords, order: Pick<SortieOrder, 'place' |
   }
   if (place.wary === true) out.push(strings.get('ui.send_sortie.wary'));
   const threats = readers.has('18') ? readers.of<ThreatsReader>('18') : null;
-  for (const civ of placeKind(registry, place.kind).offends) {
+  // Those who are gone do nothing about it.
+  for (const civ of place.empty === undefined ? placeKind(registry, place.kind).offends : []) {
     if (civ === 'gloam' && threats?.answer().owed.some((o) => o.place === key) === true) out.push(strings.get('ui.send_sortie.answer.owed'));
     else if (civ === 'gloam') out.push(strings.get(threats !== null && (threats.schedulePreview()['raid'] ?? null) === null ? 'ui.send_sortie.answer.gloam_quiet' : 'ui.send_sortie.answer.gloam'));
     else if (civ === 'hillfolk' && place.kind === 'bandit_camp') out.push(strings.get('ui.send_sortie.answer.hillfolk'));
@@ -180,6 +183,18 @@ export function answerLines(ctx: SortieWords, order: Pick<SortieOrder, 'place' |
   if (place.here === true) out.push(strings.get('ui.send_sortie.answer.lair_out'));
   if (place.kind === 'beast_lair' && place.holder !== undefined) out.push(strings.get('ui.send_sortie.answer.lair'));
   return out;
+}
+
+/** That the last who have learned to heal go along (any hand may try, and an unskilled one often fails), and how many wounded they leave; '' while one stays, or where the hall has none. */
+export function noHealerText(ctx: SortieWords, going: readonly EntityId[]): string {
+  const { readers, strings } = ctx;
+  if (!readers.has('17') || !readers.has('10')) return '';
+  const dwarves = readers.of<DwarvesReader>('10');
+  const healers = dwarves.list().filter((id) => dwarves.skill(id, 'medicine') > 0);
+  if (healers.length === 0 || healers.some((id) => !going.includes(id))) return '';
+  const health = readers.of<HealthReader>('17');
+  const n = dwarves.list().filter((id) => !going.includes(id) && health.isPatient(id)).length;
+  return n === 0 ? strings.get('ui.send_sortie.no_healer') : strings.get('ui.send_sortie.no_healer_wounded', { n });
 }
 
 /** That goblin raids may come while they are away, by the first date the Threats panel gives; '' while none can. */

@@ -3,6 +3,7 @@
  * it holds and nothing more. A player reads "our raid"; the code says sortie.
  */
 
+import { SEASON_NAMES } from '@core/calendar';
 import type { Registry } from '@core/registry';
 import type { PocketTaking } from '@core/pocket';
 import { goodWorth, heaped, placeKind, SORTIE_DAYS_PER_COST, SORTIE_REACH, type HeldGood, type PlaceView, type SortOfGood } from '@systems/sorties';
@@ -78,6 +79,17 @@ export function placeHeldBy(strings: Strings, registry: Registry, place: PlaceVi
   if (place.holder === undefined) return '';
   const { species, size } = place.holder;
   return size === 'one' ? counted(species, 1) : strings.get(`ui.threats.band_${size}`, { civ: speciesPlural(creatures.byId(species)) });
+}
+
+/** "Nobody is there now. Goblins may come back from autumn." of a place the hall has emptied; '' for any other. */
+export function placeEmpty(strings: Strings, place: PlaceView): string {
+  const { empty } = place;
+  if (empty === undefined) return '';
+  if (empty.season === undefined) return strings.get('ui.sorties.nobody_now');
+  const season = strings.get(`tale.word.season.${SEASON_NAMES[empty.season] ?? 'spring'}`);
+  const when = strings.get(empty.now === true ? 'ui.sorties.back_this' : empty.year === undefined ? 'ui.sorties.back_from' : 'ui.sorties.back_from_year', { season, year: empty.year ?? 0 });
+  const who = `ui.sorties.back.${place.kind}`;
+  return strings.get('ui.sorties.nobody_now_until', { back: strings.get(strings.has(who) ? who : 'ui.sorties.back', { when }) });
 }
 
 /** As one says it of a hoard: "3 rough emeralds", "12 brimstone"; an ore that no smelter takes is its stone's name alone. */

@@ -10,7 +10,7 @@ import { normalizeKey, type KeyPress } from '@platform/input';
 import type { EntityId } from '@core/types';
 import { lostAt, RANSOM_PLACES, type HeldDwarf, type PlaceView, type SortiesReader, type SortieView } from '@systems/sorties';
 import { acceleratorOf } from '../keymap';
-import { placeGoods, placeHeldBy, placeRoadShort, placeSprite, placeStanding, placeTooFar, takingsText, takingsWorth } from '../place-lines';
+import { placeEmpty, placeGoods, placeHeldBy, placeRoadShort, placeSprite, placeStanding, placeTooFar, takingsText, takingsWorth } from '../place-lines';
 import { priceOf, type Price } from '../sorties/price';
 import { drawGrudges, grudgeRows } from '../sorties/grudge-rows';
 import { thingsText } from '../sorties/grudge-words';
@@ -321,6 +321,7 @@ function drawPlaces(s: Surface, col: number, row: number, cols: number, panel: S
       const held = placeHeldBy(strings, registry, place);
       const what = placeStanding(strings, registry, place);
       say(held === '' ? what : strings.get('ui.sorties.what_and_who', { what, who: held }), t.dim, 2);
+      say(placeEmpty(strings, place), t.value, 2);
       if (place.known === 'rumoured') say(strings.get('ui.sorties.scouts_would_tell'), t.dim, 2);
       const goods = placeGoods(strings, registry, place);
       if (goods !== '') say(strings.get(place.known === 'scouted' ? 'ui.sorties.holds' : 'ui.sorties.said', { goods }), want === undefined ? t.text : t.good, 2);

@@ -114,7 +114,7 @@ A hall knows nothing of a place until it is told, and what it knows only grows.
 
 A place heard of is written down as it was that day: its region, grain, name, beast and goods. No later change of the tables, and no kind switched on, changes a place a hall has been told of.
 
-A party that comes home from a place has seen it as scouts do. Once none of its holders is left standing, nobody holds it for its kind's years (`empty` in [places.md](../03-content/places.md) § How strong), or ever again where the row has none.
+A party that comes home from a place has seen it as scouts do. Once none of its holders is left standing, nobody holds it for its kind's years (`empty` in [places.md](../03-content/places.md) § How strong), or ever again where the row has none. The hall knows that nobody is there and from which season somebody may be (`PlaceView.empty`), and is told only of what still lies there, not of what its holders had on them. A wand is told of where scouts or a party have seen a hexer, not of every goblin camp.
 
 ### The order
 
