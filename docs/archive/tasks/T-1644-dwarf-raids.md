@@ -1,6 +1,8 @@
 # T-1644 — The hall's own raids: a party sent to a far place, a fight on a small map, loot, a tale
 
-**Source:** [the dwarf raids, detailed](../../reports/designs/2026-12-24-dwarf-raids-detailed.html) · **Severity:** feature · **Size:** L · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [the dwarf raids, detailed](../../../reports/designs/2026-12-24-dwarf-raids-detailed.html) · **Severity:** feature · **Size:** L · **Needs:** nothing · **Status:** closed 2026-12-26
 
 ## What to do
 
@@ -11,3 +13,7 @@ The page's seven open questions (§ 13) are taken at their defaults. The word a 
 ## Done when
 
 T-1645 to T-1659 are closed.
+
+## Closed
+
+T-1645 to T-1659 are closed but T-1647, whose page waits for the owner's picks; its suggestions are built. All seven kinds of place are in the game (`PLACE_WAVE_BUILT` 5). What the hall's raids do over years, and a reading of the whole code, follow as work of their own.
