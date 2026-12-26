@@ -2989,7 +2989,7 @@ export class AnnouncementLog {
     }
     // T-1672: nobody can bring such a body, so its line comes again only by the week.
     if (this.collecting === null && key === 'announce.unburied.unreachable_slab' && this.lines.some((l) => l.key === key && l.subject === subject && l.text === text &&
-      tick - l.tick < 7 * TICKS_PER_DAY)) return null;
+      tick - (l.last ?? l.tick) < 7 * TICKS_PER_DAY)) return null;
     const focus = tile >= 0 ? tile : undefined;
     const done = this.appendStanding('alert', text, tick, focus, undefined, key);
     done.line.subject = subject;

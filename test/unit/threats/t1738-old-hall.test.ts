@@ -83,7 +83,7 @@ describe('T-1738 the road', () => {
     const { w, t, due, party, said } = hall('t1738-road', 200, 'road');
     due(8);
     w.until(() => w.events('ThreatWarning').length > 0, 8 * TICKS_PER_DAY);
-    expect(said('ThreatWarning')).toMatch(/^It is not the hall they want: they mean to lie on the Hillfolk road until the caravan comes\. A band of goblin raiders .* in 3 days\.$/);
+    expect(said('ThreatWarning')).toMatch(/^A band of goblin raiders .* in 3 days\. It is not the hall they want: they mean to lie on the Hillfolk road until the caravan comes\.$/);
     w.until(() => w.events('CaravanTurnedBack').length > 0, 12 * TICKS_PER_DAY);
     const p = party();
     expect(p.aim).toMatchObject({ kind: 'road', people: 'hillfolk' });
@@ -112,7 +112,7 @@ describe('T-1738 the call', () => {
   function called(seed: string) {
     const h = hall(seed, 200, 'call');
     h.w.until(() => h.w.events('ThreatWarning').length > 0, 2 * TICKS_PER_DAY);
-    expect(h.said('ThreatWarning')).toMatch(/^\w+ \w+ is coming to call out Dwarf 0, who killed his brother here\. He has practised\. A band/);
+    expect(h.said('ThreatWarning')).toMatch(/^A band .* in \d days\. \w+ \w+ is coming to call out Dwarf 0, who killed his brother here\. He has practised\.$/);
     h.w.until(() => h.w.events('CaptainCalls').length > 0, 4 * TICKS_PER_DAY);
     const captain = h.party().captainIds![0]!;
     return { ...h, captain, how: () => h.w.events('CaptainAnswered').map((e) => e['how']) };
