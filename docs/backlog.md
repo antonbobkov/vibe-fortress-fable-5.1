@@ -32,5 +32,13 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1702 | ["We drove them off." The dog did](work/T-1702-who-drove-them-off.md) | [play-test 48](../reports/audits/2026-12-25-playtest-48.md) | — | open |
 | T-1703 | ["corpse of Runa Marblecloak · Refuse · 2 ☼"](work/T-1703-the-dead-are-not-refuse.md) | [play-test 48](../reports/audits/2026-12-25-playtest-48.md) | — | open |
 | T-1704 | [Small lines of a first year](work/T-1704-small-lines-48.md) | [play-test 48](../reports/audits/2026-12-25-playtest-48.md) | — | open |
+| T-1705 | [A hall hears of caves eight days off and never of the old hall a day away](work/T-1705-news-of-the-nearest-place.md) | [play-test 47](../reports/audits/2026-12-25-playtest-47.md) | — | open |
+| T-1706 | [Nineteen halls of twenty never have a goblin hold in reach, nine of ten no steading](work/T-1706-holds-and-steadings-in-reach.md) | [play-test 47](../reports/audits/2026-12-25-playtest-47.md) | — | open |
+| T-1707 | [While the dragon is at our gate its lair lies open, and nobody is let out to rob it](work/T-1707-dragon-out-lair-open.md) | [play-test 47](../reports/audits/2026-12-25-playtest-47.md) | — | open |
+| T-1708 | [Our raid sits in the hills for two and a half days while the hall is cut down](work/T-1708-call-them-in-from-the-hills.md) | [play-test 47](../reports/audits/2026-12-25-playtest-47.md) | — | open |
+| T-1709 | ["The place is taken", and the same hour nine restless dead are in it](work/T-1709-restless-dead-taken-and-there.md) | [play-test 47](../reports/audits/2026-12-25-playtest-47.md) | — | open |
+| T-1710 | [A great beast at home is no danger to a good squad, and stealth is never the better way](work/T-1710-great-beasts-at-home-no-danger.md) | [play-test 47](../reports/audits/2026-12-25-playtest-47.md) | — | open |
+| T-1711 | [A robbed steading stands open for a year, with its whole larder in it](work/T-1711-robbed-steading-stands-open.md) | [play-test 47](../reports/audits/2026-12-25-playtest-47.md) | — | open |
+| T-1712 | [Small things about the new places, gathered](work/T-1712-small-words-of-the-new-places.md) | [play-test 47](../reports/audits/2026-12-25-playtest-47.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
