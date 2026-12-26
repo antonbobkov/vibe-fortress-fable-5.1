@@ -146,7 +146,7 @@ describe('T-796 a job every stand tile of which a hostile threatens is blocked t
     expect(job.state).toBe('open');
   });
 
-  it('a threat that cannot reach the stand tiles leaves the job open; three in a day say so in the Jobs panel', () => {
+  it('a threat that cannot reach the stand tiles leaves the job open; the third in a day leaves it alone for some hours, and the Jobs panel says why', () => {
     const { w, b, job, miner } = setup('t796-fled');
     // Within THREAT_RADIUS of the dig's east stand tile (23,18), not of its west one (21,18).
     const crawler = w.spawnCreature('cave_crawler', w.index(30, 20, Y), 'hostile:cavern');
@@ -156,9 +156,15 @@ describe('T-796 a job every stand tile of which a hostile threatens is blocked t
       job.state = 'working';
       job.workerId = miner;
       b.threatInterrupt(miner, crawler);
-      expect(job.state).toBe('open');
+      expect(job.state).toBe(k < 2 ? 'open' : 'blocked');
     }
     expect(job.data['threatHits']).toBe(3);
+    // 11 § Job steps, *Turned back* (T-1753).
+    expect(job.blockedReason).toBe('turned_back');
+    expect(jobBlockText(env(w), job).long).toBe('Interrupted: dwarves flee a cave crawler at (30,20,z28). Somebody tries again in 6 hours.');
+    job.retryTick = 0;
+    b.retryBlocked();
+    expect(job.state).toBe('open');
     w.setLabor(miner, 'mining');
     const wait = jobWait(env(w), job);
     expect(wait?.reason).toBe('fled');

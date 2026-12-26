@@ -1,6 +1,8 @@
 # T-1758 — "It will run in", and the digger stands in it
 
-**Source:** [play-test 54](../../reports/audits/2026-12-26-playtest-54.md), finding 6 · **Kind:** words · **Severity:** low to medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 54](../../../reports/audits/2026-12-26-playtest-54.md), finding 6 · **Kind:** words · **Severity:** low to medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -27,3 +29,8 @@ I would not lose the death. It gave the game its best story in seven seasons. Bu
 ## Done when
 
 The line says who is in danger.
+
+## Decision
+
+- The words as proposed. No question and no ban.
+- Of the tiles he reaches, the digger takes one a level above the water, or else the one farthest from it. A channel is dug from its own tile, so there he steps off to the dry side first. It is a head start; the water may still take him.

@@ -10,7 +10,7 @@ import { METAL, carve, harness } from './harness';
 describe('T-M3-01 fluids: tuning constants', () => {
   it('every row of 04 § Tuning constants is in src/systems/fluids/constants.ts', () => {
     const rows = tuningConstants('02-systems/04-fluids.md');
-    expect(rows.length).toBe(15); // T-1761: MAGMA_LOOSE_TICKS, MAGMA_LOOSE_NEAR
+    expect(rows.length).toBe(16); // T-1761: MAGMA_LOOSE_TICKS, MAGMA_LOOSE_NEAR
     const values = K as unknown as Record<string, number>;
     for (const row of rows) expect([row.name, values[row.name]]).toEqual([row.name, row.value]);
   });

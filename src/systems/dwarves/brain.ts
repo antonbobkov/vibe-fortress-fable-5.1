@@ -1185,7 +1185,11 @@ function fleeFire(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): bo
   if (!fleeing) {
     host.activities.cancel(ctx, id);
     host.setCombatTarget(id, 0);
-    if (host.hasJobs && jobIdOf(ctx, id) !== 0) ctx.jobs.interrupt(id, true);
+    if (host.hasJobs && jobIdOf(ctx, id) !== 0) {
+      // 11 § Job steps, *Turned back*: it is counted, so that nobody is sent to the same place without end.
+      if (ctx.jobs.turnBack === undefined) ctx.jobs.interrupt(id, true);
+      else ctx.jobs.turnBack(id, fromWater ? 'water' : 'fire');
+    }
   }
   movement.stopWalking(id);
   b.behavior = 'flee';

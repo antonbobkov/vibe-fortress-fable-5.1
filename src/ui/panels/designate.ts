@@ -122,8 +122,10 @@ export function besideDeepWater(map: MapReader, i: TileIndex, channel: boolean):
 
 /** How many of a batch's tiles let deep water in when they are dug. */
 export function letsWaterIn(map: MapReader, commands: readonly Command[]): number {
+  // A ramp levelled opens nothing that is not open.
+  const opens = (t: TileIndex, kind: unknown): boolean => kind !== 'dig' || map.kindAt(t) !== TileKind.Ramp || (map.flagsAt(t) & TileFlag.Discovered) === 0;
   return commands.reduce((n, c) => (c.type !== 'Designate' || !OPENING.has(String(c['kind'])) ? n
-    : n + (c['tiles'] as readonly TileIndex[]).filter((t) => besideDeepWater(map, t, c['kind'] === 'channel')).length), 0);
+    : n + (c['tiles'] as readonly TileIndex[]).filter((t) => opens(t, c['kind']) && besideDeepWater(map, t, c['kind'] === 'channel')).length), 0);
 }
 
 /** The designations that take away what held magma back: rock opened, and a tree felled. */
@@ -135,6 +137,8 @@ const LOOSING: ReadonlySet<string> = new Set([...OPENING, 'chop']);
  */
 export function besideMagma(map: MapReader, i: TileIndex, kind: string | null): boolean {
   if (kind === null || !LOOSING.has(kind)) return false;
+  // A ramp levelled opens nothing that is not open.
+  if (kind === 'dig' && map.kindAt(i) === TileKind.Ramp && (map.flagsAt(i) & TileFlag.Discovered) !== 0) return false;
   const { x, y, z } = map.unpack(i);
   const magma = (dx: number, dy: number, dz: number): boolean => {
     if (!map.inBounds(x + dx, y + dy, z + dz)) return false;
@@ -193,6 +197,8 @@ export interface DesignatePlan {
   readonly skipped: readonly SkipCount[];
   /** Stair tiles that already lead every way they need. */
   readonly already: number;
+  /** Ramps a dig box of ramps levels: all it designates (24 § Input model). */
+  readonly levels?: number;
   /** Tiles of the box already designated at another priority, which take the tool's (24 § Input model). */
   readonly reprioritized?: number;
 }
@@ -437,8 +443,8 @@ export function batchReach(map: MapReader, probe: ReachProbe, commands: readonly
     const above = at(x, y, z + 1);
     if ((designation === 'stairs_up' || designation === 'stairs_updown') && above >= 0 && leadsDown(kindOf(above))) out.push(above);
     if (fromBelow) out.push(below);
-    // 03 § Ice harvesting: the bank above, a miner reaching down.
-    if (designation === 'harvest_ice' && above >= 0) out.push(above, ...around(above, [0]));
+    // 03 § Ice harvesting, and a ramp levelled: the bank above, a miner reaching down.
+    if ((designation === 'harvest_ice' || (designation === 'dig' && kind === TileKind.Ramp && kindOf(above) === TileKind.Open)) && above >= 0) out.push(above, ...around(above, [0]));
     return out;
   };
 
@@ -723,8 +729,16 @@ export class DesignateTool {
       else if (!discovered(i) || ctx.precondition(i, designation)) tiles.push(i);
       else skips.add(skipReason(map, i, designation));
     }
+    // A dig box with rock in it leaves the ramps, which may be the way out of what it digs; a box of ramps levels them.
+    const ramps = designation !== Designation.Dig ? [] : tiles.filter((i) => discovered(i) && map.kindAt(i) === TileKind.Ramp);
+    if (ramps.length > 0 && ramps.length < tiles.length) {
+      const kept = new Set(ramps);
+      tiles.splice(0, tiles.length, ...tiles.filter((i) => !kept.has(i)));
+      for (let k = 0; k < ramps.length; k += 1) skips.add('ui.status.skip.ramp_kept');
+      ramps.length = 0;
+    }
     const commands: Command[] = tiles.length === 0 ? [] : [{ type: 'Designate', tiles, kind: kind.id, priority: this.priority }];
-    return { commands, designated: tiles.length, skipped: skips.list(), already: 0, reprioritized: this.reprioritizedIn(map, tiles) };
+    return { commands, designated: tiles.length, skipped: skips.list(), already: 0, reprioritized: this.reprioritizedIn(map, tiles), ...(ramps.length > 0 ? { levels: ramps.length } : {}) };
   }
 
   /** The tiles already designated at a priority other than the tool's: the box gives them the tool's. */

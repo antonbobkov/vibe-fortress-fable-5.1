@@ -97,6 +97,8 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
     this.registrations = ctx.register instanceof Registrations ? ctx.register : null;
     ctx.world.services.jobs = board;
     ctx.register.panel({ id: 'jobs', title: 'Jobs', hotkey: 'j' });
+    // § Job steps, *Turned back*: the work that drives everybody off is told, once a day for each danger.
+    ctx.register.announcement('JobTurnedBack', { severity: 'alert', stringKey: 'announce.job_turned_back', keyField: 'danger' });
     ctx.register.panel({ id: 'labors', title: 'Labors', hotkey: 'l' });
     ctx.register.inspector('creature', { id: 'current_job', order: 20 });
   }
@@ -117,7 +119,7 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
     if (api === null || !ctx.readers.has(ITEMS_READER)) return;
     const map = board.world.map;
     board.items = itemSourceOf(api, ctx.readers.of<ItemsReader>(ITEMS_READER), ctx.readers.entities, board.registry,
-      (a, b) => (a < 0 || b < 0 ? 0 : estDistance(map.unpack(a), map.unpack(b))));
+      (a, b) => (a < 0 || b < 0 ? 0 : estDistance(map.unpack(a), map.unpack(b))), map);
   }
 
   override tick(ctx: TickContext): void {

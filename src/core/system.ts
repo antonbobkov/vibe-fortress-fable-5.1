@@ -137,6 +137,8 @@ export interface JobsApi {
   stepWorker(workerId: EntityId, ctx: TickContext): void;
   /** Interruption: the job returns to `open`, keeping its progress when `keepProgress`. */
   interrupt(workerId: EntityId, keepProgress: boolean): void;
+  /** A danger of the place drove the worker off its job: an interruption that is counted, and after some the job waits (11 § Job steps, *Turned back*). Absent: `interrupt`. */
+  turnBack?(workerId: EntityId, danger: 'water' | 'fire'): void;
   /** Before removing a dead worker, return its job and drop held, unworn items. */
   workerDied?(workerId: EntityId, deathTile?: TileIndex): void;
   /** A creature not of the fortress carried the item off (18's loot): every job lets it go as an input and its reservation is released. */
