@@ -600,8 +600,8 @@ export class Road {
     s.told = {
       outcome, tick: ctx.tick, home, dead: fallen, beasts, ...(taken.length === 0 ? {} : { taken }), ...(freed.length === 0 ? {} : { freed }), ...(takings.length === 0 ? {} : { takings }),
     };
-    // Those who held it fell, and not on an earlier day.
-    const won = outcome === 'won' && (result?.holders.came ?? 1) > 0;
+    // Those who held it fell, and not on an earlier day; of the dead no more can be asked than to lie down.
+    const won = (outcome === 'won' || outcome === 'dead_lie') && (result?.holders.came ?? 1) > 0;
     const ours = this.broughtOfOurs(s, outcome);
     const went = s.input;
     this.host.tell(s, ctx);
