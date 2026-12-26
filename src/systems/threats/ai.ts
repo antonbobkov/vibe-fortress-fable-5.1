@@ -1096,6 +1096,11 @@ function stillArriving(P: Party, ctx: TickContext): boolean {
   return ctx.tick - P.arrivedTick <= ARRIVAL_TICKS;
 }
 
+/** § Party AI, Heard of the gateway: a trollkin that cannot take a stair leads nobody down one (T-1727: a siege was led from the edge of the map). */
+function goesWhereItsPartyGoes(m: EntityId, ctx: TickContext): boolean {
+  return ctx.world.entities.get(m, C.Hostile)?.role !== ENGINE_ROLE && (ctx.world.entities.get(m, C.Motion)?.movementClass ?? 'walker') === 'walker';
+}
+
 export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, targets?: readonly FortressTarget[]): void {
   const entities = ctx.world.entities;
   if (P.state === 'gone' || !threatParty(P)) return;
@@ -1128,7 +1133,7 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
 
   if (P.leaderId === 0 || !alive.includes(P.leaderId)) {
     // The catapult leads no one (18 § Siege breakers, the catapult): it is taken once its crew is gone.
-    const firstAlive = alive.find((m) => entities.get(m, C.Hostile)?.role !== ENGINE_ROLE) ?? alive[0];
+    const firstAlive = alive.find((m) => goesWhereItsPartyGoes(m, ctx)) ?? alive.find((m) => entities.get(m, C.Hostile)?.role !== ENGINE_ROLE) ?? alive[0];
     if (firstAlive !== undefined) {
       P.leaderId = firstAlive;
     }
@@ -1137,7 +1142,8 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
   // § Heard of the gateway (T-1562): a warrior goes ahead of the captains, else whoever else there is.
   if (P.wary === true && P.captainIds?.includes(P.leaderId) === true) {
     const others = alive.filter((m) => P.captainIds?.includes(m) !== true && entities.get(m, C.Hostile)?.role !== ENGINE_ROLE);
-    const ahead = others.find((m) => entities.get(m, C.Hostile)?.role === 'warriors') ?? (stillArriving(P, ctx) ? undefined : others[0]);
+    const ahead = others.find((m) => entities.get(m, C.Hostile)?.role === 'warriors' && goesWhereItsPartyGoes(m, ctx)) ??
+      (stillArriving(P, ctx) ? undefined : others.find((m) => goesWhereItsPartyGoes(m, ctx)) ?? others[0]);
     if (ahead !== undefined) P.leaderId = ahead;
   }
 

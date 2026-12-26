@@ -109,6 +109,23 @@ describe('T-1562 heard of the gateway', () => {
     expect(roleOf(w, party.leaderId)).toBe('warriors');
   });
 
+  it('a trollkin does not go ahead: it takes no stair, and the siege would wait behind it at the edge (T-1727)', () => {
+    const { w } = hall('t1727-ahead');
+    const ent = w.game.world.entities;
+    const party = ent.get(raid(w, true, 'siege'), C.Party)!;
+    w.step(ARRIVAL_TICKS + 10);
+    const first = party.leaderId;
+    ent.get(first, C.Motion)!.movementClass = 'large';
+    // The one who goes ahead falls: the next is again one who walks as a dwarf does, though a large one stands before him in the list.
+    const large = party.members.find((m) => m !== first && roleOf(w, m) === 'warriors')!;
+    ent.get(large, C.Motion)!.movementClass = 'large';
+    killCreature(ctxOf(w), first, 'crushed');
+    w.step(60);
+    expect(party.leaderId).not.toBe(large);
+    expect(ent.get(party.leaderId, C.Motion)!.movementClass).toBe('walker');
+    expect(party.captainIds).not.toContain(party.leaderId);
+  });
+
   it('a captain a trap of the hall killed is heard of: the next warning says so, and it is saved', () => {
     const { w, trap } = hall('t1562-heard');
     const party = w.game.world.entities.get(raid(w, false), C.Party)!;
