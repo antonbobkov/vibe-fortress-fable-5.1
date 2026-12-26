@@ -43,3 +43,14 @@ Scripted three-year halls (48x48), their winters of Year 2 with a yes, log read:
 - `three-years-p2-6`, 18 dwarves: a potter of the Hillfolk on day 4, 25 and 25; a mark on a walled-up vault 13 levels under the hall.
 - `three-years-p0-3`, 53 dwarves: a weaver of the Wildwood on day 4, with one tale all winter, 24 and 24; a tale of a treasure 12 levels under the hearth.
 - `three-years-p2-6` with a no: they walk off, and on day 3 of spring "Word from the road: Tam Shepherd got home. They tell everyone there how our door looks from outside."
+
+## Fitted to the hall as it is now (2026-12-25, evening)
+
+- **Nobody knocks, pays or walks out while newcomers would wait:** a battle on the map, or a raid the hall was warned of (T-1609).
+- **An empty larder counts, a shut one does not.** In a played siege the food lay behind the alert's doors, and the guest thanked the hall for three empty evenings and went out among the goblins. They now go on the first quiet evening that still has no meal for them.
+- **Who is away with a raid** is not taught, and no traveller comes by the same name; a guest is no dwarf of the hall, so no raid calls them and no count of who stays holds them.
+- **A tale may be of an artifact that a raid of the hall's left behind,** beside those stolen, looted or carried off.
+- **The way in** is 18's `findHallWay`; a way only to the rooms outside a locked hearth (T-1661) is no way to a seat by the fire. The seat follows a hearth that is moved (T-1667).
+- **Left as it is:** the food forecasts count the hall's own mouths. The guest's one meal an evening stands on their own page, and they are gone when the newcomers of spring sit down.
+
+Played in graphics from a copy of play-test 44's second autumn (`deep-8082-1`, 12 dwarves): Brida Runegate, a woodcutter of the Mountainhome, knocks on day 3 of winter. With a yes she sits out the feast, an ambush and a bandit raid on the first morning of spring, and pays that evening with a tale of the iron boar, for 23 meals and 22 drinks. With a no there is word on day 3 of spring that she got home. A mark (an emerald vein) and a stay were seen by changing how she pays in the running copy.

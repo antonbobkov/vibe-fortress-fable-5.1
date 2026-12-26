@@ -296,7 +296,8 @@ export class Traveller {
     const evenings = (who.evenings ?? 0) + 1;
     const now: TravellerState = { ...who, evenings, hungry, ate: (who.ate ?? 0) + ate, drank: (who.drank ?? 0) + drank };
     this.who = now;
-    if (hungry >= TRAVELLER_HUNGRY_DAYS) { this.sendOn(ctx, now, 'hungry'); return; }
+    // Nobody goes out into a battle, and a larder behind the alert's doors is no empty one.
+    if (hungry >= TRAVELLER_HUNGRY_DAYS && this.quiet(ctx)) { this.sendOn(ctx, now, 'hungry'); return; }
     if (evenings === TRAVELLER_FLAW_DAYS && who.flaw !== undefined) ctx.emit({ type: 'TravellerFlaw', id: who.id, name: who.name, flaw: who.flaw });
     const pupil = this.pupil(ctx, now);
     if (pupil !== 0) grantXp(ctx.world.entities, ctx.registry, pupil, now.skill, TRAVELLER_TEACH_XP, ctx.emit);

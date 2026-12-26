@@ -2,15 +2,18 @@
 import { describe, expect, it } from 'vitest';
 import { dayOfSeasonOf, seasonOf } from '@core/calendar';
 import { C } from '@core/components';
+import { TICKS_PER_DAY } from '@core/constants';
 import { TileFlag } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import type { DwarvesReader } from '@systems/dwarves';
 import { killCreature } from '@systems/health/tick';
 import { drawTraveller, type TravellerState } from '@systems/immigration/traveller';
-import type { ItemsReader } from '@systems/items';
+import type { ItemsReader, ItemsSystem } from '@systems/items';
 import type { MoraleReader } from '@systems/morale';
+import { stepOff, stepOn } from '@systems/sorties/away';
 import type { TerrainSystem } from '@systems/terrain';
+import type { ThreatsSystem } from '@systems/threats';
 import { HALL_Z, answer, guest, hall, immigration, roundTrip, say, seedOf, travellerOf, wait, type Hall } from './snowed-in-hall';
 
 const { registry } = hall('snowed-in-registry').w.game;
@@ -19,6 +22,7 @@ const stock = (h: Hall, type: string): number => h.w.readers.of<ItemsReader>('13
 const thoughts = (h: Hall, id: EntityId): string[] => h.w.readers.of<MoraleReader>('15').thoughts(id).map((t) => t.id);
 const last = (h: Hall, type: 'TravellerPaid' | 'TravellerLeft' | 'TravellerWord' | 'TravellerDied' | 'TravellerFlaw' | 'TravellerOffered'): Record<string, unknown> => h.w.events(type).at(-1) as unknown as Record<string, unknown>;
 const state = (h: Hall): TravellerState => immigration(h.w).traveller.serialize().traveller as TravellerState;
+const ctxOf = (h: Hall, system: string): TickContext => (h.w.game.world as unknown as { tickContext(of: unknown): TickContext }).tickContext(h.w.game.world.scheduler.byId(system));
 const paid = (h: Hall): boolean => wait(h, () => h.w.events('TravellerPaid').length > 0, 40);
 
 describe('21 § The traveller snowed in: the knock', () => {
@@ -174,6 +178,53 @@ describe('21 § The traveller snowed in: spring', () => {
     expect(say(h.w, h.w.events('ImmigrantsArrived').at(-1)!)).toMatch(new RegExp(`^! ${name} \\(.+ ${level}\\) has come to join the hall\\. They came in out of the snow, and mean to stay\\.$`));
     expect(say(h.w, h.w.events('TravellerPaid')[0]!)).toBe('');
     expect(travellerOf(h.w)).toBeNull();
+  });
+});
+
+describe('21 § The traveller snowed in: in a hall at war, and one that goes raiding', () => {
+  it('nobody knocks while a raid is warned of; once it is off they do', () => {
+    const h = hall(SEED, {}, 2, 9);
+    const threats = h.w.game.world.scheduler.byId('18') as ThreatsSystem;
+    const warn = (arrivals: readonly unknown[]): void => threats.deserialize({ ...threats.serialize(), pendingArrivals: arrivals } as never, ctxOf(h, '18'));
+    // One the hall has brought on itself, which comes to a peaceful map too.
+    warn([{ kind: 'raid', civ: 'gloam', size: 3, arrivalTick: h.w.tick + 20 * TICKS_PER_DAY, edge: 'w', warningEmitted: true, cause: 'camp' }]);
+    expect(wait(h, () => h.w.events('TravellerOffered').length > 0, 2)).toBe(false);
+    warn([]);
+    expect(wait(h, () => h.w.events('TravellerOffered').length > 0, 3)).toBe(true);
+  });
+
+  it('who is away with a raid is taught nothing', () => {
+    const h = hall(SEED);
+    guest(h, { skill: 'brewing', level: 8 });
+    const [, second, best] = h.ids as [EntityId, EntityId, EntityId];
+    expect(travellerOf(h.w)!.pupil).toBe(best);
+    stepOff(ctxOf(h, '27'), best, 1);
+    expect(travellerOf(h.w)!.pupil).toBe(second);
+    stepOn(ctxOf(h, '27'), best, h.under(26, 24));
+    expect(travellerOf(h.w)!.pupil).toBe(best);
+  });
+
+  it('a larder out of reach under an alarm sends nobody out; the first quiet evening without a meal does', () => {
+    const h = hall(SEED, { meals: 0, drinks: 9 });
+    guest(h);
+    h.w.game.world.applyCommand({ type: 'SetAlert', level: 'hearth' });
+    expect(wait(h, () => h.w.events('TravellerLeft').length > 0, 5)).toBe(false);
+    expect(state(h).hungry).toBeGreaterThanOrEqual(3);
+    h.w.game.world.applyCommand({ type: 'SetAlert', level: 'calm' });
+    expect(wait(h, () => h.w.events('TravellerLeft').length > 0, 1)).toBe(true);
+    expect(last(h, 'TravellerLeft')['reason']).toBe('hungry');
+  });
+
+  it('a tale may be of an artifact that a raid of the hall left behind', () => {
+    const h = hall(SEED, {}, 2, 14);
+    const { core } = h.w.game.world.scheduler.byId('13') as ItemsSystem;
+    const mace = core.layArtifact({ type: 'mace', material: 'iron', traits: ['old_edge'], name: 'Mirebrow' }, 2, h.under(33, 23), { road: 'inspired', how: 'made', crafterId: h.ids[0]! });
+    core.loseArtifact(mace, 'left_abroad');
+    core.destroy(mace, 'left_abroad');
+    guest(h, { pay: 'tale', why: 'songs' });
+    expect(paid(h)).toBe(true);
+    expect(last(h, 'TravellerPaid')).toMatchObject({ pay: 'tale', what: 'artifact', of: 'Mirebrow' });
+    expect(say(h.w, h.w.events('TravellerPaid')[0]!)).toContain('It is about Mirebrow, and how we lost it.');
   });
 });
 

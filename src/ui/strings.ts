@@ -5181,7 +5181,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.traveller.tale.vault.tomb': 'A king was sealed under this very hill, {n|level|levels} below our hearth, with his weapons by him.',
   'ui.traveller.tale.vault.drowned': 'There is a sealed vault under this very hill, {n|level|levels} below our hearth, and it is full of water.',
   'ui.traveller.tale.vault.hollow': 'Something was sealed under this very hill, {n|level|levels} below our hearth, and it was not treasure.',
-  'ui.traveller.tale.beast': 'It is about the {beast} that comes over these hills in {season}. They have seen it once, and are in no hurry to again.',
+  'ui.traveller.tale.beast': 'It is about the {beast} that comes over these hills in {season}. They saw it once, which was enough.',
   'ui.traveller.tale.road': 'It is about the road here. There was a great deal of road.',
   'ui.traveller.mark.vault': 'Something is walled up under ({x},{y},z{z}).',
   'ui.traveller.mark.vein': '{material} at ({x},{y},z{z}), which nobody here knew of.',

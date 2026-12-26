@@ -326,7 +326,7 @@ with a tale or a mark on your map.
 - What they may pay with is what one of their people may: `their own two hands, and stay` only of the Mountainhome. Which it will be is not said.
 - Of the second and later ones a dim line tells what is said of this hall on the road, if the last one had anything to say.
 - For a guest the title is `The guest by the hearth`, the counts go on, a flaw has a line once it is noticed, and `[x] Send them on` is the one answer.
-- Look's activity line says of them `Waiting at the door for an answer`, `Snowed in, a guest of the hall` or `Going on their way`.
+- Look's activity line says of them `Waiting at the door for an answer`, `Snowed in, a guest of the hall` or `Going on their way`; the row of a tile's list says `Guest`, as the All tab does, so their name has room.
 - The All tab gives a traveller the fact `Guest`.
 
 ## Jobs (j)
