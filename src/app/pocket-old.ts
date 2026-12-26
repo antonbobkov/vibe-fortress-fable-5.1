@@ -10,7 +10,7 @@ import type { RngStream } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsSystem } from '@systems/buildings';
 import {
-  DIGGERS_MOST, DIG_MINER, DIG_SOFT_PERCENT, TRAP_LOOK_TICKS, TRAP_LOOK_TILES, TRAP_SEEN, TRAP_SEEN_LEVEL,
+  DIGGERS_MOST, DIG_MINER, DIG_SOFT_PERCENT, GROUND_PERILS, TRAP_LOOK_TICKS, TRAP_LOOK_TILES, TRAP_SEEN, TRAP_SEEN_LEVEL,
 } from '@systems/sorties/fight';
 import type { Fall } from '@systems/sorties/ground-cave';
 import type { PartyHost } from './pocket-party';
@@ -71,6 +71,8 @@ export class OldGround {
     if (this.traps.size === 0 || this.host.ticks % TRAP_LOOK_TICKS !== 0) return undefined;
     const { map, movement, registry, world } = this.host.game;
     const skills = registry.table('skills');
+    // A miner who came along has told them what to look for.
+    const told = (this.host.input.party.works ?? []).some((w) => w.work === 'miner') ? GROUND_PERILS.traps.miner : 1;
     for (const [id, k] of this.traps) {
       const trap = this.host.ground.traps?.find((t) => t.k === k);
       if (trap === undefined || this.spent.has(k)) continue;
@@ -79,7 +81,7 @@ export class OldGround {
         if (map.zOf(at) !== map.zOf(trap.tile) || Math.max(Math.abs(map.xOf(at) - map.xOf(trap.tile)), Math.abs(map.yOf(at) - map.yOf(trap.tile))) > TRAP_LOOK_TILES) continue;
         const levels = world.entities.get(by, C.Skills)?.level;
         const eyes = Math.max(...TRAP_EYES.map((s) => levels?.[skills.index(s)] ?? 0));
-        if (!this.known.has(k) && !this.rng.chance((TRAP_SEEN + TRAP_SEEN_LEVEL * eyes) * (sneaking ? 2 : 1))) continue;
+        if (!this.known.has(k) && !this.rng.chance((TRAP_SEEN + TRAP_SEEN_LEVEL * eyes) * told * (sneaking ? 2 : 1))) continue;
         this.spent.add(k);
         this.traps.delete(id);
         this.buildings?.remove(id);

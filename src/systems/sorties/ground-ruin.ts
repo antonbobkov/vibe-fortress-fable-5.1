@@ -11,7 +11,7 @@ import { POCKET_H, POCKET_LEVELS, POCKET_W, type PocketMarks } from '@core/pocke
 import type { Registry } from '@core/registry';
 import { RngStream, seedFor } from '@core/rng';
 import type { TileIndex } from '@core/types';
-import { DIG_ROOM, DIG_VAULT, OLD_TRAP_ARMED } from './fight';
+import { DIG_ROOM, DIG_VAULT, GROUND_PERILS } from './fight';
 import { DARK, LOW, MIDDLE, OUTSIDE, TOP, clamp, type Fall, type Ground, type OldTrap, type Spot } from './ground-cave';
 
 /** The gate's row, and the hill's foot. */
@@ -120,7 +120,7 @@ export function ruinGround(ground: { readonly seed: string; readonly rock?: stri
     { x: gate + rng.int(-1, 1), y: GATE_Y - 2 }, { x: gate + rng.int(-1, 1), y: GATE_Y - 5 }, { x: gate, y: HALL_Y + 1 },
     { x: back + rng.int(-1, 1), y: hallTop - 1 }, { x: back + rng.int(-1, 1), y: downY + 1 }, { x: back + rng.int(-1, 1), y: downY + 2 },
   ];
-  const armed = spots.map((s) => ({ s, on: rng.chance(OLD_TRAP_ARMED), type: rng.pick(TRAP_KINDS) }));
+  const armed = spots.map((s) => ({ s, on: rng.chance(GROUND_PERILS.traps.armed), type: rng.pick(TRAP_KINDS) }));
   const traps = armed.map((t, k): OldTrap & { on: boolean } => ({ tile: at(t.s.x, t.s.y, MIDDLE), type: t.type, k, on: t.on })).filter((t) => t.on && ground.marks?.spent?.includes(t.k) !== true)
     .map(({ tile, type, k }) => ({ tile, type, k }));
 

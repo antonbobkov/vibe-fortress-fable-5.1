@@ -15,6 +15,7 @@ import { dirname } from 'node:path';
 import { Pocket } from '@app/pocket';
 import type { PocketInput, PocketWay, PocketWork } from '@core/pocket';
 import { drawHolds, goodWorth } from '@systems/sorties';
+import { tunePerils } from './ground-perils';
 import { sortieOn, sortieParty, type SortieArmour } from '../scenarios/sortie-caves';
 import { oldWorld, sortieOnOld } from '../scenarios/sortie-old';
 
@@ -24,6 +25,7 @@ const N = Number(process.env['T1657_N'] ?? 12);
 
 describe.runIf(process.env['T1657'] === '1')('T-1657 the odds of a raid on an old place', () => {
   it('measures', () => {
+    tunePerils();
     mkdirSync(dirname(OUT), { recursive: true });
     writeFileSync(OUT, '');
     for (const size of list('SIZES', '4,7,12').map(Number)) for (const skill of list('SKILLS', 'green,trained') as ('green' | 'trained' | 'veteran')[]) for (const armour of list('ARMOUR', 'leather,iron,steel') as SortieArmour[]) {

@@ -76,6 +76,17 @@ export const HOME_TRAITS: Readonly<Record<string, HomeTrait>> = {
   dawn_troll: { shape: 'round', reach: 8, every: 120, damage: 10, type: 'blunt', through: 100, scares: { level: 4, ticks: 60 } },
   black_hound: { shape: 'round', reach: 8, every: 120, scares: { level: 4, ticks: 60 } },
 };
+/**
+ * What a place has for whoever comes there in whatever armour, and what a choice at the send screen does about it (27 § The fight, *What the place has for them*).
+ * `roof`: while there is a fight in a cave, stones come down once in `every` ticks on somebody of the party and on whoever is within a tile of him; with a miner along once in `miner` times as many.
+ * `cold`: the dead of a mound chill whoever stands next to them, as a great beast does at home; with a medic along by so many hundredths.
+ * `traps`: so many in a thousand of an old hall's traps are armed; with a miner along each looks so many times as well.
+ */
+export const GROUND_PERILS = {
+  roof: { every: 90, damage: 20, reels: 10, miner: 4 },
+  cold: { trait: { shape: 'round', reach: 1, every: 40, damage: 16, type: 'frost', through: 100, slows: 30 } as HomeTrait, medic: 50 },
+  traps: { armed: 500, miner: 3 },
+};
 /** How far a storm and a fight are heard. */
 export const UPROAR_TILES = 12;
 /** A beast goes no farther than this from its lair after a party that is leaving. */
@@ -115,8 +126,6 @@ export const DIG_MOUND = 240;
 export const DIG_MINER = 4;
 export const DIGGERS_MOST = 3;
 export const DIG_SOFT_PERCENT = 50;
-/** The chance in a thousand that a trap of an old hall is still armed. */
-export const OLD_TRAP_ARMED = 250;
 /** One looks for traps once in this many ticks, as far as this, and sees one with this chance in a thousand, more for each level of mining or mechanics, and twice as well in a sneak. */
 export const TRAP_LOOK_TICKS = 10;
 export const TRAP_LOOK_TILES = 2;

@@ -1,13 +1,16 @@
-/** What a great beast does on its own ground and nowhere else: `02-systems/27-sorties.md` § The fight, *At home*. */
+/** What a great beast does on its own ground and nowhere else, and what a place has for whoever comes there: `02-systems/27-sorties.md` § The fight, *At home* and *What the place has for them*. */
 
 import { C } from '@core/components';
 import type { GameEvent } from '@core/events';
+import type { PocketWork } from '@core/pocket';
 import { RngStream, seedFor } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
 import { blowPast } from '@systems/combat/melee';
 import { addEffect, putToFlight } from '@systems/magic/cast';
 import { skillLevel } from '@systems/magic/rune';
-import { HOME_TRAITS, type HomeTrait } from '@systems/sorties/fight';
+import { GROUND_PERILS, HOME_TRAITS, type HomeTrait } from '@systems/sorties/fight';
+import { TOP } from '@systems/sorties/ground-cave';
+import { BARROW_KEEPER } from '@systems/threats/barrow-keeper';
 import type { PartyHost } from './pocket-party';
 
 /** The skills of whoever has stood in a fight before. */
@@ -20,6 +23,8 @@ export class BeastsAtHome {
   /** The next tick each may do it, once it has seen one of them. */
   private readonly next = new Map<EntityId, number>();
 
+  /** Ticks of fighting in a cave. */
+  private noise = 0;
   /** The kinds that have done it once. */
   private readonly told = new Set<string>();
 
@@ -32,7 +37,7 @@ export class BeastsAtHome {
     if (this.host.input.way === 'sneak') return;
     for (const id of this.host.standing()) {
       const holder = this.host.holderOf(id);
-      const trait = holder?.kind === 'beast' && holder.great === true ? HOME_TRAITS[holder.species] : undefined;
+      const trait = holder?.kind !== 'beast' ? undefined : holder.great === true ? HOME_TRAITS[holder.species] : holder.species === BARROW_KEEPER ? this.cold : undefined;
       if (trait === undefined || this.host.game.world.entities.get(id, C.Hostile)?.behaviorState === 'asleep') continue;
       if ((this.next.get(id) ?? 0) > this.host.ticks) continue;
       const hit = this.reached(id, trait);
@@ -43,6 +48,33 @@ export class BeastsAtHome {
       this.told.add(what);
       for (const who of hit) this.feel(who, id, trait);
     }
+  }
+
+  /** The noise of a fight brings stones down from a cave's roof, on friend and foe. */
+  roof(fighting: boolean): void {
+    if (!fighting || this.host.input.ground.kind !== 'cave') return;
+    const { map } = this.host.game;
+    const under = (id: EntityId): boolean => map.zOf(this.at(id)) !== TOP;
+    this.noise += 1;
+    if (this.noise % (GROUND_PERILS.roof.every * (this.along('miner') ? GROUND_PERILS.roof.miner : 1)) !== 0) return;
+    const some = this.host.onFeet().filter(under);
+    if (some.length === 0) return;
+    const mark = this.at(this.rng.pick(some));
+    const near = (id: EntityId): boolean => map.zOf(this.at(id)) === map.zOf(mark) && Math.max(Math.abs(map.xOf(this.at(id)) - map.xOf(mark)), Math.abs(map.yOf(this.at(id)) - map.yOf(mark))) <= 1;
+    const hit = [...some, ...this.host.standing()].filter(near);
+    if (!this.told.has('roof')) this.host.note('at_home', { what: 'roof', n: hit.length });
+    this.told.add('roof');
+    for (const who of hit) this.feel(who, 0, { shape: 'round', reach: 1, type: 'blunt', through: 100, ...GROUND_PERILS.roof });
+  }
+
+  private along(work: PocketWork): boolean {
+    return (this.host.input.party.works ?? []).some((w) => w.work === work);
+  }
+
+  /** What the dead of a mound do: a medic along has something hot for whoever they have chilled. */
+  private get cold(): HomeTrait {
+    const { trait, medic } = GROUND_PERILS.cold;
+    return this.along('medic') ? { ...trait, damage: ((trait.damage ?? 0) * medic) / 100 } : trait;
   }
 
   private at(id: EntityId): TileIndex {
