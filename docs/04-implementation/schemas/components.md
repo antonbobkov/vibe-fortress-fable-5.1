@@ -78,6 +78,7 @@ interface Brain { behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | '
                   behaviorUntil: Tick /* idle wait or cornered civilian combat deadline */; targetTile: TileIndex; activity: string; lastMistTick: Tick;
                   lastOutdoorThoughtHour: number; daysUnderground: number;
                   fireFlight?: Tick /* last tick in danger from fire or fleeing it; absent before the first flight and in older saves */;
+                  viewSeen?: Tick /* last tick a view over a cavern moved it (10 § Needs); absent before the first and in older saves */;
                   fledFrom?: EntityId; fledTick?: Tick /* the hostile the civilian last ran or hid from, and when (10 § Behavior selection, step 1); absent before the first flight and in older saves */;
                   watchSince?: Tick /* 10 § Behavior selection step 5: the tick the soldier's watch at its post began; absent off a watch and in older saves */;
                   watchLeft?: boolean /* left its post for a need since watchSince: its return begins a new watch; absent: no */;
@@ -178,7 +179,12 @@ interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush
                   beast?: BeastVisit /* 18 § Great beasts: the visit; absent: every other purpose */;
                   breached?: true /* 18 § Siege breakers, Wrecking: a door, a lock or a wall of the hall gave while it was here; absent: no */;
                   wreck?: WreckState /* 18 § Siege breakers, Wrecking; absent: it has not looked in vain for a way in */;
-                  frost?: { ticks: number; now?: true; told?: true } /* 18 § Party AI, Freezing: ticks stood in a cold that wounds, whether it stands in it now, whether it is told; absent: none */ }
+                  frost?: { ticks: number; now?: true; told?: true } /* 18 § Party AI, Freezing: ticks stood in a cold that wounds, whether it stands in it now, whether it is told; absent: none */;
+                  shutIn?: ShutInState /* 18 § Party AI, Shut in; absent: it never was */ }
+interface ShutInFace { id: EntityId; kind: 'door'|'hatch'|'bridge'|'gate'|'wall'; tile: TileIndex; stands: TileIndex[] /* square to it first */ }
+interface ShutInState { since: Tick /* put on by each day it was fed */; who: EntityId[] /* shut in now; empty: none */; lookedTick: Tick; face?: ShutInFace; at?: TileIndex /* where the chief of them stands */;
+                        work?: { id: EntityId; role: 'breaker'|'picklock'|'ram'; done: number /* a picklock's ticks */; since: Tick }; given?: EntityId[] /* works given up */; told?: EntityId /* the work told of */; cornered?: true;
+                        day?: number; fed?: number; offer?: 'open'|'yes'|'no' /* absent: not made */; word?: Tick /* of the first yes */; truce?: Tick /* the same, while the word holds */; paid?: true; rush?: Tick }
 interface BeastTook { what: string /* food, drink, hoard, crops or animal */; id: string; material?: string; count: number; worth?: number /* the lot, in marks; absent: counted in units */ }
 interface BeastBurn { what: 'building'|'crops'; id: EntityId; typeId: string; number: number; tiles: TileIndex[]; stand: TileIndex; since?: Tick }
 interface BeastVisit { species: string; stayUntil: Tick; engaged?: Tick /* absent: let be */; quarrel?: { ground: TileIndex; last: Tick } /* let be, whom it went for on its ground: where it stood as it began, the last tick it held to it */; calmUntil?: Tick /* let be, a blow of its own went home: it minds nobody until then */; took: BeastTook[]; day?: BeastTook[] /* since its last note */;
@@ -204,7 +210,7 @@ interface Hostile { partyId: EntityId; role: string; behaviorState: string; stea
                     frostHours?: number /* hours one left behind has lain senseless in a cold that wounds (18 § Party AI, Left behind); absent: none */;
                     hummed?: true /* an artifact has hummed of it (18 § Stealth, the hum); absent: no */;
                     leftFaceId?: EntityId /* the face a dropped ram's crew leave and never strike again (18 § Siege breakers, T-852); absent: none */;
-                    quiet?: true /* a great beast let be: it minds nobody and nobody minds it unasked (18 § Great beasts); absent: no */;
+                    quiet?: true /* a great beast let be, or a raider who has the hall's word (18 § Party AI, Shut in): it minds nobody and nobody minds it unasked (18 § Great beasts); absent: no */;
                     outdoors?: true /* a great beast nobody has struck walks only under the open sky (18 § Great beasts); absent: anywhere */;
                     rose?: TileIndex /* a restless dead's: the tile it stood up on (18 § Party composition, The dead who rise); absent: every other hostile, and in older saves */ }
 interface Tame { pastureId: EntityId; condition: number; trained: 'none'|'war'|'hunting'; assignedTo: EntityId;

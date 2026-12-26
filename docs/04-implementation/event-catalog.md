@@ -17,7 +17,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `DayPassed` | `dayOfSeason, season, year` | core | 07, 08, 09, 14, 15, 16, 17, 18, 20, 21 |
 | `SeasonChanged` | `season, year` | core | 06, 08, 10, 13 (rot sampling), 20, 21, app (autosave), ui |
 | `YearPassed` | `year` | core | 10, 20 |
-| `TilesChanged` | `tiles[]` | 03 (also on behalf of 04, 05, 14 through the terrain API) | 04, 07, 08, 11, 13, 14, 18, 22, 23 |
+| `TilesChanged` | `tiles[], opened[]` | 03 (also on behalf of 04, 05, 14 through the terrain API) | 04, 07, 08, 11, 13, 14, 18, 22, 23 |
 | `TilesDiscovered` | `tiles[]` | 03 | 23 |
 | `VeinFound` | `material, tile, finderId` | 03 (first mined tile of a new face-connected mineral vein key; for deepsilver, its first discovered tile, `finderId` 0) | ui (the line, `hint_deep`, and the Deep gauge's unlock, 18 § Player-facing behavior) |
 | `MineralMined` | `tile, material, minerId` | 03 (an ore, gem or bone tile dug) | 13 (item spawn is done by 03 via spawn API; 13 counts) |
@@ -26,6 +26,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `DeepsilverMined` | `tile, minerId` | 03 | 18, ui |
 | `CavernBreached` | `cavern, tile, open` | 03 | 08, 18, 24 (milestone), ui |
 | `CavernOpened` | `cavern, tile` | 03 | ui |
+| `CavernHallSeen` | `cavern, tile` | 03 (§ Discovery: a further hall of a cavern breached before is met by a dig or a blast) | ui |
 | `CavernWord` | `cavern, dwarfId, tile, vein` | 03 (§ Discovery: the first dwarf on a breached cavern's own floor, once a cavern; `vein`, of the third alone and where there is one: a tile of the nearest deepsilver nobody has seen) | ui |
 | `DeepsilverWord` | `dwarfId, vein` | 03 (§ Discovery, the pale metal: a hall whose third cavern had its word before; once) | ui |
 | `GroveLit` | `tile, trees, late` | 03 (§ The lanternwood grove: made; `late` in a save older than groves) | ui |
@@ -50,10 +51,11 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `VaultOpened` | `vault, kind, tile, centre, species, relic, relicType, relicMaterial[, artifact]` | 03 (the first chamber tile of a found vault discovered: what it holds is laid, a drowned vault's water let in; `centre` the chamber's middle floor tile; a king's tomb's alone carry `species`, its guardian, and `relic`, `relicType`, `relicMaterial`; `artifact`, its artifact's name) | 18 (a treasure vault's renown, a tomb's guardian, a Hollow vault's pressure and emergence), ui |
 | `FluidsChanged` | `chunks[]` | 04 | 05, 09, 11, 19, 22, 23 |
 | `ObsidianFormed` | `tile` | 04 | ui |
+| `MagmaLoose` | `tile, way` | 04 (magma has come onto a floor dwarves can walk to: `way` is `cavern_1`, `cavern_2`, `cavern_3`, `floor`, `corridor` or `stair`) | ui |
 | `CreatureSubmerged` | `id, tile` | 04 | 17 |
 | `MagmaContact` | `tile, entities[]` | 04 | 05, 13, 14, 17 |
 | `TileFrozen` / `TileThawed` | `tile` | 04 | 09, 23 |
-| `MistProduced` | `tiles[]` | 04 | ui |
+| `MistProduced` | `tiles[]` | 04 | 14 (the border it closes), ui |
 | `TemperatureTick` | — | 05 | 04, 13 |
 | `FireStarted` / `FireSpread` / `FireOut` | `tile` / `tiles[], set?` / `tiles[], set?` | 05 | 13, 14, 23, ui |
 | `BurnDamage` | `id, amount` | 05 | 17 |
@@ -94,6 +96,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `NamesRead` | `readerId, count, names[, unread]` | 10 (on the last evening of autumn: the remembered dead's count, the names of the latest three, and those of the lingering dead who stood by unnamed) | 15, ui |
 | `HearthVisited` | `id` | 10 | 15 |
 | `DwarfFeltMist` / `DwarfNearSpring` | `id` | 10 | 15 |
+| `FallWatched` | `id, water, doing` | 10 | 15 |
+| `ViewWatched` | `id, doing, grove` | 10 | 15 |
 | `CraterEntered` | `id, first` | 10 (a dwarf steps into a `starfall` crater tile from outside it; `first` for the fortress's first) | 15, ui |
 | `RibsEntered` | `id, boneyard` | 10 (the first fortress dwarf to stand in a boneyard's ribs, once a boneyard; `boneyard` its index in 03's `boneyards`) | 03 (marks `boneyardsEntered`), 15, ui |
 | `Lingered` | `id, dwarfId, name, tile, body, wish, diedTick` | 10 (a dead dwarf lingers, at a sunset; `body` is `present` or `lost`, `tile` where a present body lies, else -1) | ui |
@@ -119,6 +123,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `FightGivenUp` | `id, hostileId` | 10 | ui (a note of the Combat tab, 16 § Combat log); a civilian gave up a fight it could not win (10 § Behavior selection) |
 | `TitleAssigned` | `dwarfId, title, previousId` | 10 | 16, 20, ui |
 | `DwarfBecameAdult` | `id` | 10 | 11, 15, ui |
+| `JobTurnedBack` | `jobId, jobType, danger, times, tile, target[, hostileId]` | 11 | ui |
 | `JobCreated` / `JobClaimed` / `JobStarted` / `JobCompleted` / `JobCancelled` / `JobBlocked` / `JobUnblocked` | `jobId, jobType[, workerId, target, reason]` | 11 | producers (03, 07, 08, 09, 12, 13, 14, 17, 19, 20), 10 (xp on completed), 15 (a big dig finished; an item stored, 15 § Likes), ui |
 | `ItemReserved` | `itemId, jobId` | 11 | 13 |
 | `ItemReleased` | `itemId, jobId` | 10, 11 | 13 |
@@ -215,7 +220,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BeastFed` | `partyId, id, species, took[]` | 18 § Great beasts (at the day's end, what it took that day: `[{ what, id, material?, count }]`) | ui |
 | `BeastLeft` | `partyId, species, outcome, took[], engaged, owners[], killed` | 18 § Great beasts (`outcome`: `left`, `sated`, `driven_off` or `slain`; `owners` the dwarves whose own things or pets it took; `killed` the dwarves it killed) | 15, 24 (milestone, legend), ui |
 | `BeastBuilt` | `id, buildingType, tile, inputs[], under` | 18 § Great beasts (the dawn troll has pulled its heap over itself, or the sun has caught it; `under` the troll, else 0) | 14 (the building) |
-| `BeastCalledOff` | `species, name` | 18 § Great beasts (the dwarf the black hound wanted is dead before it comes) | ui |
+| `BeastCalledOff` | `species, name, why` | 18 § Great beasts (the dwarf the black hound wanted is dead before it comes, or, `why` `no_way`, a warned beast has no way to the hall from any edge) | ui |
 | `BeastMark` | `species, id, name, out` | 18 § Great beasts (the dwarf it wants: told three hours before dusk, or, with `out`, that no door is between them) | ui |
 | `BeastSpotted` | `partyId, id, species, tile` | 18 § Great beasts (somebody has seen it in the dark) | ui |
 | `BeastRose` | `partyId, id, species, tile` | 18 § Great beasts (dusk: one that was gone for the day is back) | ui |
@@ -259,6 +264,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `OutdoorWrecked` | `partyId, id, tile, tiles[], how, what, buildingId, buildingType, number, zoneId` | 18 (raiders set a thing outside alight, broke it, trod it down, or it has burnt down; a great beast set it alight) | 07 (trampled crops), 14 (a building broken or burned), ui |
 | `YardLost` | `partyId, buildings[], crops, goods, animals, fences` | 18 (what a party wrecked outside, once it has gone and its fires are out) | ui |
 | `SiegeTalk` | `partyId, id, tile, how, line, count` | 18 (a word said on either side of the door while a siege is shut out: `how` `shout` or `hearth`, `line` 1 to 5, `count` the raiders left) | ui |
+| `RaidersShutIn` | `partyId, what, purpose, count, tile, kind, buildingId, material, by, loot, arms` | 18 (§ Party AI, Shut in: `what` `work` (`by` a `breaker`, `picklock` or `ram`), `cornered` (`loot` in hand), `fed` (`loot` meals eaten), `paid` (`loot` and `arms` laid down), `waited`, `broken`, `rush`, `starved` or `kept`; `kind` `door`, `hatch`, `bridge`, `gate` or `wall`) | 18 (`kept`: renown), ui |
+| `RaidersOffer` | `partyId, id, tile, purpose, count, loot, kind, buildingId, material` | 18 (§ Party AI, Shut in: `id` speaks for those shut in; answered by `AnswerRaiders`) | ui |
 | `RestlessRose` | `count[, tile, rising]` | 18 | ui (`tile`, where the first stood up; `rising`, the risings row's id; absent for `restless_dead`) |
 | `RestlessNear` | `id, targetId, tile` | 18 (a restless dead takes a dwarf within its reach for its quarry) | ui (once a night) |
 | `RevenantKnown` | `name, tile, itemId` | 18 (the first tick of a fortress on an old battlefield; `itemId` his skull, `tile` where it lies) | ui |
@@ -274,7 +281,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `PerilRose` | `peril` | 18 | ui |
 | `WebSpun` | `tiles[]` | 18 | 03 (flag), 23 |
 | `TrapTriggered` / `TrapSpent` / `TrapJammed` / `TrapRearmed` | `trapId[, creatureId, kind, outcome]` | 19 | 08 (cage), 18 (spotting, morale), ui |
-| `CreatureCaged` | `creatureId, cageItemId` | 19 | 08, 13, 18, ui |
+| `CreatureCaged` | `creatureId, cageItemId, yielded` | 19 | 08, 13, 18, ui |
 | `MechanismTriggered` | `sourceId, on` | 19 | 14 |
 | `LeverIdle` | `leverId, linked, tile` | 19 (a lever pulled that moved nothing; `linked` whether it is linked to anything) | ui |
 | `CaravanArrived` | `civ[, …]` | 20 | 15, ui |

@@ -12,10 +12,11 @@
 import { C } from '@core/components';
 import type { GameEvent } from '@core/events';
 import { FLUID_DEEP_LEVEL } from '@core/constants';
-import { Designation, TileKind, isSolidBottomed } from '@core/map3d';
+import { Designation, FluidType, TileFlag, TileKind, isSolidBottomed } from '@core/map3d';
 import type { RngStream } from '@core/rng';
 import type { JobProducer, ReaderSetLike, TickContext } from '@core/system';
 import type { EntityId, Priority, TileIndex } from '@core/types';
+import { underWater } from '@core/wading';
 import type { ItemArtEffect } from '@systems/items/artifacts';
 import { artifactEffects } from '@systems/items/item-effects';
 import type { Job, JobSink, JobsReader } from '@systems/jobs';
@@ -38,7 +39,7 @@ import {
   SOIL_DROP_PERMILLE,
   STEP_OFF_LOOK,
 } from './constants';
-import { clearPlantTransition, cutsWardstone, iceDesignationHolds, precondition, transition, type DropSpec, type TransitionRolls } from './rules/transitions';
+import { clearPlantTransition, cutsWardstone, iceDesignationHolds, levelsRamp, precondition, transition, type DropSpec, type TransitionRolls } from './rules/transitions';
 import { chooseScene, type Carved, type Scene } from './rules/carving';
 import { rollQuality } from './rules/engrave';
 import type { Engraving } from './state';
@@ -306,7 +307,9 @@ export class TerrainProducer implements JobProducer {
       const kegs = typeof job.data['kegs'] === 'number' ? job.data['kegs'] : 1;
       return (kegs >= BLAST_GREAT_KEGS ? BLAST_GREAT_PACK_TICKS : BLAST_PACK_TICKS) * 100;
     }
-    return workCentiTicksFor(designationOfJob(job), this.core.host.facts.hardnessOf(this.map.materialAt(tile)));
+    const centi = workCentiTicksFor(designationOfJob(job), this.core.host.facts.hardnessOf(this.map.materialAt(tile)));
+    // `03` § Tile transitions: a ramp is levelled in half the time of its wall.
+    return designationOfJob(job) === Designation.Dig && levelsRamp(this.map, tile) ? centi / 2 : centi;
   }
 
   /**
@@ -327,6 +330,11 @@ export class TerrainProducer implements JobProducer {
       if (up >= 0) out.push(up, ...this.map.neighbors8(up));
       return out;
     }
+    // `03` § Digging as a job: a ramp is levelled from above too, the miner reaching down from the edge it leads up to.
+    if (kind === Designation.Dig && levelsRamp(this.map, job.target.ref) && !underWater(this.map, job.target.ref)) {
+      const up = this.map.above(job.target.ref);
+      return up >= 0 && this.map.kindAt(up) === TileKind.Open ? this.map.neighbors8(up) : [];
+    }
     if (kind !== Designation.StairsUp && kind !== Designation.StairsDown && kind !== Designation.StairsUpDown) return [];
     const tile = job.target.ref;
     const out: TileIndex[] = [];
@@ -343,6 +351,42 @@ export class TerrainProducer implements JobProducer {
       if (k === TileKind.StairsUp || k === TileKind.StairsUpDown) out.push(down);
     }
     return out;
+  }
+
+  /**
+   * `03` § Digging as a job, *Away from the water*, and a ramp levelled: of the stand tiles, those above the ramp, which
+   * keep the way out; and those farthest from the deep water the tile would let in. Undefined where neither matters.
+   */
+  finishingStands(jobIn: unknown, stands: readonly TileIndex[]): readonly TileIndex[] | undefined {
+    const job = jobIn as Job;
+    const kind = designationOfJob(job);
+    const tile = job.target.ref;
+    if (kind === Designation.Dig && levelsRamp(this.map, tile)) {
+      const over = stands.filter((t) => this.map.zOf(t) > this.map.zOf(tile));
+      return over.length > 0 ? over : undefined;
+    }
+    if (kind !== Designation.Dig && kind !== Designation.Ramp && kind !== Designation.StairsUp && kind !== Designation.StairsUpDown) return undefined;
+    const water = this.deepWaterBy(tile, false);
+    if (water.length === 0) return undefined;
+    const best = Math.max(...stands.map((t) => this.clearOf(t, water)));
+    return stands.filter((t) => this.clearOf(t, water) === best);
+  }
+
+  /** The deep running water the fortress has seen over a tile or at its four sides; for a channel, at those of the tile below too. */
+  private deepWaterBy(tile: TileIndex, channel: boolean): TileIndex[] {
+    const map = this.map;
+    const sides = (dz: number): TileIndex[] => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => map.offset(tile, dx as number, dy as number, dz));
+    return [map.above(tile), ...sides(0), ...(channel ? sides(-1) : [])].filter((t) => t >= 0 && map.fluidLevelAt(t) >= FLUID_DEEP_LEVEL &&
+      map.fluidTypeAt(t) === FluidType.Water && !map.fluidFrozenAt(t) && map.hasFlag(t, TileFlag.Discovered));
+  }
+
+  /** How far a tile is from the nearest of some water, in tiles across; a level above it counts as far as can be. */
+  private clearOf(t: TileIndex, water: readonly TileIndex[]): number {
+    const p = this.map.unpack(t);
+    return Math.min(...water.map((w) => {
+      const q = this.map.unpack(w);
+      return p.z > q.z ? 99 : Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) * 2 + (p.x !== q.x && p.y !== q.y ? 1 : 0);
+    }));
   }
 
   /** The rolls a transition needs, drawn from 03's stream. Public so the unit tests can sample them. */
@@ -407,7 +451,7 @@ export class TerrainProducer implements JobProducer {
     const cls = facts.classOf(material);
     // Stairs mine only when carved from rock: cut into a floor or re-carved from stairs, they mine nothing (`03` § Digging as a job).
     const mines =
-      kind === Designation.Dig || kind === Designation.Ramp ||
+      (kind === Designation.Dig && map.kindAt(tile) !== TileKind.Ramp) || kind === Designation.Ramp ||
       ((kind === Designation.StairsUp || kind === Designation.StairsUpDown) && map.kindAt(tile) === TileKind.Wall);
     const raw = transition(map, tile, kind, facts, this.rolls(), (m) => facts.isMetal(m));
     // `remove` returns the item 14 recorded the construction was built from (D-050, T-M2-05).
@@ -671,7 +715,11 @@ export class TerrainProducer implements JobProducer {
     const walked = new Set<TileIndex>();
     let best: TileIndex = -1;
     let bestCount = 0;
-    for (const n of this.stepOffTiles(tile)) {
+    // Away from the water it lets in first (*Away from the water*); with none, in the order they come.
+    const water = this.deepWaterBy(tile, true);
+    const ways = this.stepOffTiles(tile);
+    if (water.length > 0) ways.sort((a, b) => this.clearOf(b, water) - this.clearOf(a, water));
+    for (const n of ways) {
       // A neighbour an earlier neighbour's walk reached shares its count and comes later in tile order.
       if (walked.has(n)) continue;
       const seen = new Set<TileIndex>([n]);

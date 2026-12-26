@@ -98,7 +98,7 @@ function worldsFor(): (type: string) => HeadlessGame {
   const asked = askedWorld();
   if (mustering.send() !== 'ok') throw new Error('command fuzz: the raid was refused');
   const short = shortRaid().w.game;
-  const own: Readonly<Record<string, HeadlessGame>> = { AnswerMidwinter: winter, AnswerTraveller: winter, SendSortie: raiding.w.game, CancelSortie: mustering.w.game, PayRansom: asked, KeepTale: taleHall([WON]).h.w.game, AnswerMuster: short, CallInSortie: waitingRaid().w.game };
+  const own: Readonly<Record<string, HeadlessGame>> = { AnswerMidwinter: winter, AnswerTraveller: winter, SendSortie: raiding.w.game, CancelSortie: mustering.w.game, PayRansom: asked, KeepTale: taleHall([WON]).h.w.game, AnswerMuster: short, CallInSortie: waitingRaid().w.game, AnswerRaiders: shutInWorld() };
   return (type) => own[type] ?? hall;
 }
 
@@ -111,6 +111,18 @@ function askedWorld(): HeadlessGame {
   const state = system.serialize() as SortiesStateV1;
   system.deserialize({ ...state, held: [{ id: h.fighters[0]!, place: h.place, sortieId: 1, since: h.w.game.tick, ransom: { good: 'drink', material: 'ale', count: 20, asked: h.w.game.tick } }] }, { world: h.w.game.world, tick: h.w.game.tick } as unknown as TickContext);
   return h.w.game;
+}
+
+/** A hall with a goblin shut in, whose offer stands (T-1751). */
+function shutInWorld(): HeadlessGame {
+  const w = new TestWorld({ seed: 'command-shut-in', world: 'flat-test', embark: 'none' });
+  w.spawnDwarf({ at: w.index(20, 20, 32) });
+  const id = w.spawnCreature('gloam_warrior', w.index(40, 20, 32), 'hostile');
+  const entities = w.game.world.entities;
+  const partyId = entities.create('party');
+  entities.add(partyId, C.Party, { civ: 'gloam', purpose: 'raid', members: [id], leaderId: id, state: 'retreat', goalTile: 0, goalEntity: 0, arrivedTick: 0, stateSince: w.tick, loot: [], edge: 'n', size: 1,
+    shutIn: { since: w.tick, who: [id], lookedTick: w.tick, offer: 'open' } });
+  return w.game;
 }
 
 /** A small hall in the first winter with its midwinter feast on offer (T-1584) and a traveller at the door (21 § The traveller snowed in). */
@@ -238,6 +250,8 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
     case 'AnswerMidwinter':
     case 'AnswerTraveller':
       return { type, answer: 'yes' };
+    case 'AnswerRaiders':
+      return { type, partyId: e.with(C.Party)[0], answer: 'yes' };
     case 'AnswerInspiration':
       return { type, inspirationId: 1, answer: 'yes' };
     case 'SetTrapMode':
@@ -371,6 +385,7 @@ const OWN: Record<string, string[]> = {
   SetSchedule: ['dwarfId', 'sleepStartHour'],
   AnswerInspiration: ['inspirationId', 'answer'],
   AnswerTraveller: ['answer'],
+  AnswerRaiders: ['partyId', 'answer'],
   AddWorkOrder: ['workshopId', 'order'],
   EditWorkOrder: ['workshopId', 'index', 'patch'],
   RemoveWorkOrder: ['workshopId', 'index'],

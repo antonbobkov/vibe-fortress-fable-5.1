@@ -274,13 +274,17 @@ describe('T-M1-14 announcements', () => {
       FireStarted: 'alert',
       // T-1459: a breach no walker can cross is a note (the earlier row); its opening an alert.
       CavernBreached: 'alert',
+      // T-1753: three have fled one job in a day.
+      JobTurnedBack: 'alert',
       // T-1643: 14's dormitory given to one dwarf.
       RoomAssigned: 'note',
       CavernOpened: 'alert',
+      CavernHallSeen: 'alert',
       DeepsilverMined: 'danger',
       ConstructionCollapsed: 'alert',
       FossilFound: 'note',
       WaterStruck: 'alert',
+      MagmaLoose: 'alert',
       // T-829: 03 § Registrations, blasting.
       ChargePacked: 'note',
       FuseLit: 'alert',
@@ -518,6 +522,7 @@ describe('T-M1-14 announcements', () => {
       RaidShutOut: 'alert', // T-1563: no way in, each thing wrecked outside, and what was lost
       OutdoorWrecked: 'note',
       YardLost: 'alert', SiegeTalk: 'note',
+      RaidersShutIn: 'note', RaidersOffer: 'alert', // T-1751 (an alert or danger by its `what`): raiders shut in on their way home, and what they offer
       // T-M7-10: the rows the system documents name that no earlier task registered.
       // 04 § Player-facing behavior, 05 § Player-facing behavior.
       MistProduced: 'note',

@@ -1,12 +1,14 @@
 # T-1763 — In the pictures the cavern's lakes are black holes
 
-**Source:** [play-test 53](../../reports/audits/2026-12-26-playtest-53.md), finding 3 · **Kind:** fault · **Severity:** medium: a third of the first wonder of the game is missing · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 53](../../../reports/audits/2026-12-26-playtest-53.md), finding 3 · **Kind:** fault · **Severity:** medium: a third of the first wonder of the game is missing · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
 Cavern one opens, and the whole wood lies there at one stroke. In graphics it has large black holes with sharp edges. The ASCII view and the small map draw them blue: they are lakes. Look says "Open space". I found out from Kolfinna Amberborn, who said that there was a lake.
 
-![The same cavern in graphics and in ASCII](../../reports/audits/2026-12-26-playtest-53/6-black-lakes-and-blue.webp)
+![The same cavern in graphics and in ASCII](../../../reports/audits/2026-12-26-playtest-53/6-black-lakes-and-blue.webp)
 
 ## Cause
 
@@ -25,3 +27,7 @@ Reveal every bed under air that the breach reveals. Do the same once on load for
 ## Done when
 
 On that save, loaded, the lakes are blue in graphics. A test: after a breach no water lies undiscovered under discovered air of that cavern.
+
+## Decision
+
+As proposed, and pools of magma as well. On the load of an older save each hall of a breached cavern of which a tile was seen is seen whole, with its lakes, once. On `W01-hollow` 677 tiles of water are seen under seen air and none is hidden. Look: "Open space · a cavern lake, 7 deep, 1 level down".

@@ -217,6 +217,7 @@ A hungry wild killer saves the victim id while waiting for `CorpseCreated`; its 
 
 ```
 partyThink(P):
+  if P.state == 'retreat': shutInThink(P): shutIn.who = members awake with no way to any edge but through the hall's works; whoever was in it and has a way now: lay down by the hall's word, P.stateSince = tick; those in it are left out of the next line   // 18 § Party AI, Shut in
   if P.state == 'retreat' and tick - P.stateSince >= RETREAT_GIVE_UP_DAYS * TICKS_PER_DAY: despawn every member awake through the departure path and leave the unconscious behind (18 § Party AI); return
   alive = P.members.filter(alive and conscious); if alive.length == 0: living unconscious survivors retreat; only no living survivors ends the party; return
   if P.state != 'retreat': count a caged or down member no event counted (18 § Morale); leaderless = P.captainIds non-empty and no captain in alive; once leaderless: P.morale -= MORALE_CAPTAIN_LOST
@@ -235,7 +236,8 @@ partyThink(P):
               else (if the party is not mindless): P.blowSince = max(P.blowSince ?? tick, each member's 16 lastEngagementTick, tick if a member breaks a door)
                 if tick - P.blowSince >= ENGAGE_STALL_TICKS: P.state = 'loiter'; P.stalled = true   // it sees what it cannot strike
               (out of engage, P.blowSince is cleared)
-    loiter:   if not P.stalled and a member perceives a reachable fortress creature: P.state = 'engage'
+    loiter:   if the goal is unreachable, nobody opens things and no way home but through the hall's works for SHUT_IN_LOOK_TICKS: P.state = 'retreat'   // caught between two gates
+              if not P.stalled and a member perceives a reachable fortress creature: P.state = 'engage'
               if P is a raid or siege and its goal is unreachable: after WRECK_LOOK_TICKS with no breaker at work and no member in the hall, survey what stands outside once, emit RaidShutOut, and keep up to WRECK_BANDS bands out at it;
                 its share wrecked, or WRECK_NOTHING_TICKS after finding nothing: P.state = 'retreat', as below   // 18 § Siege breakers, Wrecking
                 P.frost.ticks >= FROST_PATIENCE_TICKS and nothing outside, or all that is left in its bands' hands: P.state = 'retreat'; the last bands finish and follow   // 18 § Party AI, Freezing
@@ -247,7 +249,8 @@ chooseGoal(P): thief → most valuable reachable unattended item / small tame an
 memberThink(m): P = party(m); H = Hostile[m]
   if m is a rockgnaw: loose, turn on the nearest creature within ROCKGNAW_LOOSE_RADIUS, and at ROCKGNAW_LOOSE_TICKS emit RockgnawGone and leave; chained with no standing driver (its party not retreating), slip its chain (RockgnawLoose); return either way (18 § Siege breakers, the rockgnaw)
   if H.stealthed and spotted(m): for an ambush, spring the whole party once; otherwise H.stealthed = false; H.spotted = true; emit ThiefSpotted for a thief
-  if P.state == 'retreat': at RETREAT_GIVE_UP_DAYS despawn one awake, leave an unconscious one behind; never a caged one
+  if P.state == 'retreat' and m is in P.shutIn.who: fight whoever is in reach (none under the hall's word), else shutInStep: work at the way out or stand before it; return
+  if P.state == 'retreat': at RETREAT_GIVE_UP_DAYS despawn one awake (with no way to any edge its loot falls on its tile first), leave an unconscious one behind; never a caged one
                            otherwise clear combat target on beginning retreat; save one selected exit and progress clock, retaining the exit through geometric tie changes
                            if distance improves: save bestDistance and progressSince
                            after RETREAT_STUCK_TICKS without improvement: choose nearest reachable passable tile on any edge by own movement class, distance, then tile index

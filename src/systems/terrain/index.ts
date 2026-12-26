@@ -213,6 +213,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     ctx.register.announcement('CavernBreached', { severity: 'alert', stringKey: 'announce.cavern_first.shut', oneOf: { field: 'open', values: [false] } });
     ctx.register.announcement('CavernBreached', { severity: 'alert', stringKey: 'announce.cavern_first.open' });
     ctx.register.announcement('CavernOpened', { severity: 'alert', stringKey: 'announce.cavern_breached' });
+    // § Discovery: a further hall of a cavern breached before (T-1764).
+    ctx.register.announcement('CavernHallSeen', { severity: 'alert', stringKey: 'announce.cavern_hall', keyField: 'cavern' });
     ctx.register.announcement('DeepsilverMined', { severity: 'danger', stringKey: 'announce.deepsilver_mined', once: true });
     ctx.register.announcement('ConstructionCollapsed', { severity: 'alert', stringKey: 'announce.construction_collapsed' });
     // "`FossilFound`: note, string key `announce.first_fossil`".
@@ -558,6 +560,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       cavernBreached: [core.cavernBreached[0], core.cavernBreached[1], core.cavernBreached[2]],
       ...(core.cavernWays.size > 0 ? { cavernWays: Array.from(core.cavernWays).sort((a, b) => a[0] - b[0]) } : {}),
       ...(core.cavernWatch.length > 0 ? { cavernWatch: core.cavernWatch.map((w): [number, TileIndex, TileIndex] => [w[0], w[1], w[2]]) } : {}),
+      ...(core.cavernBreached.some((b) => b) ? { cavernsWhole: true as const } : {}),
       layerStack: this.layerStack.map((l) => ({ ...l })),
       rng: (this.rng as RngStream).state(),
       bigDigCounter: this.bigDigCounter,
@@ -648,6 +651,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     for (const tile of core.designated.slice()) {
       if (SEEN_DESIGNATIONS.includes(core.host.map.designationAt(tile)) && !core.host.map.hasFlag(tile, TileFlag.Discovered)) core.clearDesignation(tile);
     }
+    // § Discovery: an older build saw a cavern without its lakes, and none of its halls but the first.
+    if (state.cavernsWhole !== true) core.finishCaverns();
     this.rng?.setState(state.rng);
   }
 

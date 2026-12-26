@@ -32,6 +32,8 @@ export interface JobsReader {
    * found or there is no such job. An input counted available but not found is out of reach.
    */
   unfoundInput(id: number): number;
+  /** Where the water lies that keeps everybody from a job, on its tool, its input or its stand tiles, when that is what does (§ Blocking and retry); else null. */
+  underWater(id: number): { readonly tile: TileIndex; readonly what: 'stand' | 'input' | 'tool'; readonly item: EntityId } | null;
   /**
    * The tiles a worker may stand on for a job (§ The job record: its target, its walkable neighbours on
    * the target's level, its work tile, and its producer's own), a fresh array; empty when there are
@@ -110,6 +112,10 @@ export function makeReader(board: JobBoard): JobsReader {
     unfoundInput: (id) => {
       const job = board.jobs.get(id);
       return job === undefined ? -1 : board.unfoundInput(job);
+    },
+    underWater: (id) => {
+      const job = board.jobs.get(id);
+      return job === undefined ? null : board.underWater(job);
     },
     standTiles: (id) => {
       const job = board.jobs.get(id);

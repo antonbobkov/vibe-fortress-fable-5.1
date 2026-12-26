@@ -14,6 +14,7 @@ import { hasDeepsilver } from './hearsay';
 import { vaultCarving, type VaultArtClass } from './generate/vault-artifacts';
 import type { MaterialClass } from './rules/transitions';
 import type { BarrowState, DesignationEntry, Engraving, MereState } from './state';
+import { isBalcony, outlook, seesDown } from './view';
 
 /** `03` § Discovery: "the material is shown as 'unknown rock'". */
 export const UNKNOWN_ROCK = 'unknown rock';
@@ -68,6 +69,12 @@ export interface TerrainReader {
   hasDeepsilver(): boolean;
   /** The standing trees of the second cavern's lanternwood grove, ascending (`03` § The lanternwood grove). */
   lanternGrove(): TileIndex[];
+  /** The tile is a cavern's air at the edge of a floor, over a drop: open, and no way in (`03` § The view over a cavern). */
+  isBalcony(i: TileIndex): boolean;
+  /** The cavern's air seen past a tile on a room's border (its own, or behind a slit or a wall of glass), or -1 (`03` § The view over a cavern). */
+  outlook(i: TileIndex): TileIndex;
+  /** A standing tree of the grove is seen from a cavern's air (`03` § The view over a cavern). */
+  groveInSight(from: TileIndex): boolean;
   /** The tile is one of a `starfall` map's crater tiles (`03` § State `craterTiles`). */
   isCrater(i: TileIndex): boolean;
   /** The boneyard whose ribs hold the tile, or -1 (`03` § State `boneyards`). */
@@ -198,6 +205,9 @@ export function makeReader(
     isForbidden: (i) => core.isForbidden(i),
     hasDeepsilver: () => hasDeepsilver(core),
     lanternGrove: () => core.standingGrove(),
+    isBalcony: (i) => isBalcony(map, i),
+    outlook: (i) => outlook(map, i, (t) => map.isGlassAt(t)),
+    groveInSight: (from) => core.standingGrove().some((t) => seesDown(map, from, t)),
     isCrater: (i) => core.isCrater(i),
     boneyardAt: (i) => core.boneyardAt(i),
     boneyardEntered: (b) => core.boneyardsEntered[b] === true,

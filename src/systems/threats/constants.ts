@@ -72,6 +72,24 @@ export const LOITER_DAYS_RAID = 2;
 export const LOITER_DAYS_SIEGE = 5;
 /** § Wrecking (T-1563): a raid or siege that has had no way in for this long gives up looking for one, four hours. */
 export const WRECK_LOOK_TICKS = 200;
+/** 18 § Party AI, Shut in (T-1751, unmeasured): how often a party shut in looks for its way out again, and how long one stands between two gates before it knows. */
+export const SHUT_IN_LOOK_TICKS = 200;
+/** The same: days shut in without food until they offer to pay their way out, grow weak, rush the door, and die of it. */
+export const SHUT_IN_OFFER_DAYS = 2;
+export const SHUT_IN_WEAK_DAYS = 3;
+export const SHUT_IN_RUSH_DAYS = 5;
+export const SHUT_IN_END_DAYS = 7;
+/** The same: days they live on the hall's food, if they are shut in with it. */
+export const SHUT_IN_FED_DAYS = 3;
+/** The same: slower blows and slower steps, percent, for each day of weakness. */
+export const SHUT_IN_NUMB = 40;
+export const SHUT_IN_SLOW = 15;
+/** The same: days of work at one door, wall or lock before they give it up. */
+export const SHUT_IN_WORK_DAYS = 5;
+/** The same: ticks the raiders wait on a yes for the way to open. */
+export const SHUT_IN_TRUCE_TICKS = 1200;
+/** 18 § Renown: raiders let go by the hall's word speak well of it at home, for good. */
+export const RENOWN_WORD_KEPT = 3;
 /** 18 § Siege breakers, Wrecking, Said through the door (T-1749): the ticks between two words, the words in all, and how near the hearth a dwarf has to be. */
 export const SIEGE_TALK_TICKS = 100;
 export const SIEGE_TALK_LINES = 6;

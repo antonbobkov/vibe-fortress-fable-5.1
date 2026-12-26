@@ -21,6 +21,13 @@ export const BLOCKED_RETRY_TICKS = 100;
 export const BLOCKED_RETRIES_PER_TICK = 20;
 /** A walk that failed despite connected labels waits this long for a reachability trigger, then retries (unmeasured). */
 export const FAILED_WALK_RETRY_TICKS = 600;
+/** § Job steps, *Turned back*: from this many flights off one job, it waits before anybody goes again (unmeasured). */
+export const TURN_BACK_TIMES = 3;
+/** The first such wait; each one after it is twice as long, up to `TURN_BACK_WAIT_MAX_TICKS` (unmeasured). */
+export const TURN_BACK_WAIT_TICKS = 300;
+export const TURN_BACK_WAIT_MAX_TICKS = 1200;
+/** A job nobody was driven off for this long is counted from none again (longer than the longest wait; unmeasured). */
+export const TURN_BACK_FORGET_TICKS = 2400;
 /** T-530: a walk region that forbidden tiles close within this many tiles is a pocket the labels do not see (unmeasured). */
 export const STAND_POCKET_TILES = 256;
 /** A job for a patient at this priority calls a worker off interruptible work. */

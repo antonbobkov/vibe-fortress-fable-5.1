@@ -6,6 +6,7 @@ import { seasonOf, yearOf } from '@core/calendar';
 import { C, type BeastTook } from '@core/components';
 import type { CommandType } from '@core/command-types';
 import type { EventType } from '@core/event-types';
+import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
 import {
@@ -38,6 +39,7 @@ import {
   RENOWN_PORTABLE_CAP,
   RENOWN_TRADE_DAYS,
   RENOWN_HOLD_TAKEN,
+  RENOWN_WORD_KEPT,
   RENOWN_TREASURE_VAULT,
   POWDER_WITH_ROCKGNAW_YEAR,
   ENGINE_MIN_SIZE,
@@ -54,6 +56,7 @@ import { OpenHallView } from './open-hall';
 import { animalFelled, lineBroken, watchWrecks } from './wreck';
 import { humOfTheHidden } from './hum';
 import { leftInFrost } from './frost';
+import { answerOffer, offerStands, truceStruck } from './shut-in';
 import { countCasualty, killPercent, sawThePyre, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
 import { hiddenEyes } from './hidden-eyes';
 import { makeThreatsReader, sizeBandOf, type DueParty, type ThreatsReader } from './reader';
@@ -189,7 +192,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   override readonly cadence: number = 1;
   override readonly phase: number = 0;
 
-  override readonly ownsCommands: readonly CommandType[] = [];
+  override readonly ownsCommands: readonly CommandType[] = ['AnswerRaiders'];
   override readonly subscribes: readonly EventType[] = [
     'DayPassed',
     'HourPassed',
@@ -237,6 +240,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // 18 § The answer: a raid of the hall's on a far place.
     'PlaceSacked',
     'GraveRobbed',
+    // 18 § Party AI, Shut in: raiders let go by the hall's word came home.
+    'RaidersShutIn',
     // 18 § What an old hall is worth: how the road went.
     'RaidEnded',
   ];
@@ -445,6 +450,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     ctx.register.announcement('PartyFreezing', { severity: 'alert', stringKey: 'announce.party_freezing' });
     ctx.register.announcement('OutdoorWrecked', { severity: 'note', stringKey: 'announce.wrecked', keyField: 'how', oneOf: { field: 'how', values: ['alight', 'broken', 'trampled', 'torn_down'] } });
     ctx.register.announcement('YardLost', { severity: 'alert', stringKey: 'announce.yard_lost' });
+    // 18 § Party AI, Shut in: raiders on their way home behind a shut gate.
+    ctx.register.announcement('RaidersShutIn', { severity: 'alert', stringKey: 'announce.shut_in', keyField: 'what', oneOf: { field: 'what', values: ['work', 'cornered', 'waited', 'broken'] } });
+    ctx.register.announcement('RaidersShutIn', { severity: 'danger', stringKey: 'announce.shut_in', keyField: 'what', oneOf: { field: 'what', values: ['rush'] } });
+    ctx.register.announcement('RaidersShutIn', { severity: 'note', stringKey: 'announce.shut_in', keyField: 'what', oneOf: { field: 'what', values: ['fed', 'paid', 'starved', 'kept'] } });
+    ctx.register.announcement('RaidersOffer', { severity: 'alert', stringKey: 'announce.raiders_offer' });
     ctx.register.announcement('SiegeTalk', { severity: 'note', stringKey: 'announce.siege_talk' });
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs." (a flight on blood is not announced).
     ctx.register.announcement('HostileFled', {
@@ -910,6 +920,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       this.processArrivalsAndSpawns(ctx);
       dailyCavernRespawn(ctx, this.rng, this.traits, this.monsterInfo, this.webs);
       spinSpiderWebs(ctx, this.monsterInfo, this.webs);
+    } else if (event.type === 'RaidersShutIn') {
+      if (event['what'] !== 'kept') return;
+      this.renownEarned += RENOWN_WORD_KEPT;
+      this.renownVal = renownTotal(this.renownParts, this.renownEarned);
     } else if (event.type === 'RaidEnded') {
       this.raidOver(event, ctx);
     } else if (event.type === 'GraveRobbed') {
@@ -1093,6 +1107,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       rouseKeeper(ctx, event['attackerId'] as EntityId, event['defenderId'] as EntityId);
       engageBeast(ctx, event['defenderId'] as EntityId, event['attackerId'] as EntityId);
       strikeBackAtTrader(ctx, event['defenderId'] as EntityId, event['attackerId'] as EntityId);
+      truceStruck(ctx, event['defenderId'] as EntityId, event['attackerId'] as EntityId);
       // 18 § What an old hall is worth: a blow at one of a party that holds its hand, hit or miss; one gone astray is none.
       const party = ctx.world.entities.get(event['defenderId'] as EntityId, C.Hostile)?.partyId ?? 0;
       if (party !== 0 && event['aimedAt'] === undefined) breakTruce(party, ctx.world.entities.get(party, C.Party), event['attackerId'] as EntityId, event['defenderId'] as EntityId, ctx);
@@ -1143,6 +1158,18 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         }
       }
     }
+  }
+
+  /** 18 § Party AI, Shut in: the hall's answer to raiders who offer to pay their way out. */
+  override applyCommand(cmd: Command, ctx: TickContext): CommandResult {
+    if (cmd.type !== 'AnswerRaiders') return reject('not_found');
+    const answer = cmd['answer'];
+    if (answer !== 'yes' && answer !== 'no') return reject('bad_setting');
+    const partyId = cmd['partyId'];
+    const P = typeof partyId === 'number' && ctx.world.entities.alive(partyId) ? ctx.world.entities.get(partyId, C.Party) : undefined;
+    if (P === undefined || !offerStands(P, ctx.tick)) return reject('not_found');
+    answerOffer(P, answer === 'yes', ctx);
+    return OK;
   }
 
   override tick(ctx: TickContext): void {
