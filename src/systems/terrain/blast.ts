@@ -260,7 +260,7 @@ function creaturesOn(core: TerrainCore, tiles: Iterable<TileIndex>): EntityId[] 
  * A heavy blunt wound to every part: `percent` of the part's hit points (`BLAST_WOUND_PERCENT`; a
  * misfire's slab, `MISFIRE_WOUND_PERCENT`).
  */
-function woundHeavily(ctx: TickContext, id: EntityId, percent: number): void {
+export function woundHeavily(ctx: Pick<TickContext, 'emit'> & { readonly world: Pick<TickContext['world'], 'entities'> }, id: EntityId, percent: number): void {
   const body = ctx.world.entities.get(id, C.Body);
   if (body === undefined) return;
   body.parts.forEach((part, k) => {
@@ -272,7 +272,7 @@ function woundHeavily(ctx: TickContext, id: EntityId, percent: number): void {
 }
 
 /** Knocked down: a light blunt wound to one part and `BLAST_KNOCK_TICKS` on the ground. */
-function knockDown(ctx: TickContext, rng: RngStream, id: EntityId): void {
+export function knockDown(ctx: Pick<TickContext, 'emit' | 'tick'> & { readonly world: Pick<TickContext['world'], 'entities'> }, rng: RngStream, id: EntityId): void {
   const body = ctx.world.entities.get(id, C.Body);
   if (body !== undefined && body.parts.length > 0) {
     const k = rng.int(0, Math.min(body.parts.length, BODY_SLOTS.length) - 1);

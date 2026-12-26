@@ -66,8 +66,9 @@ function weight(m: PocketMoment, all: readonly PocketMoment[]): number {
   switch (m.kind) {
     case 'down': case 'died': return all.find((x) => x.kind === 'down' || x.kind === 'died') === m ? 3 : 2;
     case 'holder_died': return all.filter((x) => x.kind === 'holder_died').pop() === m ? 3 : 1;
-    case 'woke': case 'seen': case 'turned': case 'lifted': case 'alarm': case 'taken': case 'freed': case 'rose': case 'ran': case 'trap': return 2;
-    case 'first_blood': case 'bound': case 'broke': case 'in': case 'dozes': case 'laid': return 1;
+    case 'woke': case 'seen': case 'turned': case 'lifted': case 'alarm': case 'taken': case 'freed': case 'rose': case 'ran': case 'trap':
+    case 'keg_up': case 'gate': case 'over': case 'pen': return 2;
+    case 'first_blood': case 'bound': case 'broke': case 'in': case 'dozes': case 'laid': case 'walk': case 'postern': return 1;
     case 'dug': return m.what === 'vault' ? 2 : 1;
     case 'all_up': case 'held': case 'took': case 'away': case 'trap_seen': return 0;
   }

@@ -75,7 +75,7 @@ export const LEAD_TICKS = 30;
 /** and to take a fallen foe's arms. */
 export const STRIP_TICKS = 30;
 /** The chance in a thousand that a captive is a dwarf; else he is of the Hillfolk. */
-export const CAPTIVE_DWARF_PERMILLE: Readonly<Record<string, number>> = { bandit_camp: 250, goblin_camp: 500 };
+export const CAPTIVE_DWARF_PERMILLE: Readonly<Record<string, number>> = { bandit_camp: 250, goblin_camp: 500, goblin_hold: 500 };
 
 /** What it takes to be through the fall before an old hall's vault, one of a room's door, and the side of a mound: a tick of one digger each, */
 export const DIG_VAULT = 900;
@@ -96,6 +96,34 @@ export const TRAP_SEEN_LEVEL = 20;
 export const MOUND_FIT_PERCENT = 50;
 /** And none after this tick, for what lies in it would have to be fetched in the dark. */
 export const MOUND_UNTIL = 1300;
+
+/** How many warriors of a hold watch its gate, and how many archers go round on its wall by night. */
+export const HOLD_GATE_WATCH = 2;
+export const HOLD_WALK_WATCH = 2;
+/** The people of a hold keep within their wall: so far from his post one goes for a foe. */
+export const HOLD_LEASH = 8;
+/** Ropes a party needs to go over the wall. */
+export const HOLD_ROPES = 2;
+/** Ticks to set a keg at the gate, and until it goes up. */
+export const KEG_SET_TICKS = 30;
+export const KEG_FUSE_TICKS = 40;
+/** What it takes to hew through the gate: a tick of one with an axe each. */
+export const HEW_GATE = 700;
+/** Ticks to throw a rope over the wall and be up it, */
+export const ROPE_TICKS = 60;
+/** once nobody on the walk is nearer than this; the longest they lie in the grass for it. */
+export const ROPE_CLEAR_TILES = 11;
+export const ROPE_WAIT_TICKS = 900;
+/** An archer on the walk looks for a mark once in this many ticks, */
+export const WALK_LOOK_TICKS = 10;
+/** shoots as far as his bow does, */
+export const WALK_SHOT_TILES = 14;
+/** goes along the wall for a better place when he has had none this long, */
+export const WALK_IDLE_TICKS = 40;
+/** and takes his knife to a dwarf who is up there and this near. */
+export const WALK_NEAR_TILES = 4;
+/** Ticks from the alarm until the trollkin are let out of their pen. */
+export const PEN_TICKS = 60;
 
 interface CreatureRow { readonly id: string; readonly factionDefault?: string; readonly nocturnal?: boolean; readonly biomes?: readonly unknown[] | null }
 

@@ -52,9 +52,10 @@ import { JobsSystem } from '@systems/jobs';
 import { MagicSystem } from '@systems/magic';
 import { MaterialsSystem } from '@systems/materials';
 import { ThreatsSystem } from '@systems/threats';
-import { GARRISON_LEASH } from '@systems/sorties/fight';
+import { GARRISON_LEASH, HOLD_LEASH } from '@systems/sorties/fight';
 import { campGround } from '@systems/sorties/ground-camp';
 import { OUTSIDE, caveGround, type Ground } from '@systems/sorties/ground-cave';
+import { holdGround } from '@systems/sorties/ground-hold';
 import { lairGround } from '@systems/sorties/ground-lair';
 import { moundsGround } from '@systems/sorties/ground-mounds';
 import { ruinGround } from '@systems/sorties/ground-ruin';
@@ -73,6 +74,9 @@ const CROSSING: readonly ComponentType<unknown>[] = [
 const RETURNING: readonly ComponentType<unknown>[] = [
   C.Body, C.Skills, C.Equipment, C.Rune, C.Spellbound, C.Item, C.Container,
 ] as ComponentType<unknown>[];
+
+/** The spot of what a captain has in his hands or on. */
+const CAPTAIN = 'captain';
 
 /** 01 § The day: the first hour of the evening, when what sleeps by day is up. */
 const DUSK_HOUR = 18;
@@ -182,13 +186,14 @@ function restoreRows(game: HeadlessGame, party: PocketParty): void {
 
 // ---------- the ground ----------
 
-/** The ground of an input. The stockade is hand-made, varied by its seed: T-1658 puts the holds' shape here. */
+/** The ground of an input. The stockade is the spike's, hand-made and varied by its seed. */
 export function buildGround(ground: PocketInput['ground'], registry: Registry): Ground {
   if (ground.kind === 'cave') return caveGround(ground, registry);
   if (ground.kind === 'camp') return campGround(ground, registry);
   if (ground.kind === 'ruin') return ruinGround(ground, registry);
   if (ground.kind === 'mounds') return moundsGround(ground, registry);
   if (ground.kind === 'lair') return lairGround(ground, registry);
+  if (ground.kind === 'hold') return holdGround(ground, registry);
   const map = new Map3D(POCKET_W, POCKET_H, POCKET_LEVELS);
   const rng = new RngStream(seedFor(ground.seed, 'places.ground'));
   map.material.fill(registry.table('materials').index('granite'));
@@ -362,7 +367,7 @@ export class Pocket {
     const own = (id: SystemId): Record<string, unknown> => world.scheduler.byId(id)?.serialize() as Record<string, unknown>;
     this.placeHolders();
     const items = entities.with(C.Item).filter((id) => entities.get(id, C.Item)?.art !== undefined);
-    const artifacts = items.map((itemId) => ({ name: entities.get(itemId, C.Item)?.name ?? '', itemId, held: true, had: true }));
+    const artifacts = items.map((itemId) => ({ name: entities.get(itemId, C.Item)?.name ?? '', itemId, ...(this.input.party.rows.some((r) => r.id === itemId) ? { held: true, had: true } : {}) }));
     const wounded = this.people.filter((id) => entities.get(id, C.Body)?.parts.some((p) => p.wounds.length > 0) === true);
     const schedule = [...new Set(registry.derived<readonly { kind: string }[]>('threatSchedules').map((r) => r.kind))];
     const patched: Record<SystemId, Record<string, unknown>> = {
@@ -380,8 +385,10 @@ export class Pocket {
     const { posts, goal } = this.ground;
     const creatures = registry.table<{ id: string; factionDefault?: string; flags?: { stealth?: boolean } }>('creatures');
     let partyId = 0;
-    const placed = { gap: 0, fire: 0, bed: 0 };
-    const spots = { gap: this.ground.gaps ?? posts, fire: posts, bed: this.ground.beds ?? posts };
+    const placed = { gap: 0, fire: 0, bed: 0, walk: 0, pen: 0 };
+    // At a hold the second of the gaps is the foot of a stair: the watch is at the gate.
+    const spots = { gap: this.ground.hold === undefined ? this.ground.gaps ?? posts : [this.ground.hold.gate.inside], fire: posts, bed: this.ground.beds ?? posts, walk: this.ground.walk ?? posts, pen: this.ground.pen ?? posts };
+    let art = this.input.goods?.find((g) => g.what === 'artifact' && g.on === CAPTAIN && g.count > 0)?.art;
     // Those of a camp keep to their posts; those of the spike's stockade come for the middle of it, as a party of 18's.
     const garrison = this.ground.gaps !== undefined;
     const sneaked = this.input.way === 'sneak';
@@ -404,12 +411,13 @@ export class Pocket {
       const on = spots[at];
       const tile = garrison ? on[placed[at] % on.length] as TileIndex : posts[(k * 7) % posts.length] as TileIndex;
       placed[at] += 1;
-      const id = spawnHostileMember(world, registry, world.rngFor('18'), partyId, holder.species, holder.role, tile, holder.gearTier, holder.captain);
+      const id = spawnHostileMember(world, registry, world.rngFor('18'), partyId, holder.species, holder.role, tile, holder.gearTier, holder.captain, holder.captain ? art : undefined);
+      if (holder.captain) art = undefined;
       this.holders.push(id);
       this.kinds.set(id, holder);
       const h = entities.get(id, C.Hostile);
       if (!garrison || h === undefined) return;
-      h.post = { tile, reach: GARRISON_LEASH };
+      h.post = { tile, reach: this.ground.hold === undefined ? GARRISON_LEASH : HOLD_LEASH };
       h.behaviorState = at === 'bed' ? 'asleep' : sneaked ? 'watch' : 'garrison';
       // Until they know of the party they hear and see it by 27's rules alone.
       if (at === 'bed' || sneaked) h.wakesNear = false;

@@ -16,6 +16,8 @@ export interface GarrisonHost {
   metal(id: EntityId): boolean;
   /** One of them has seen a dwarf. */
   alarm(id: EntityId, by: EntityId): void;
+  /** Whether one on the walk of a hold sees down to a tile. */
+  overlooks(from: TileIndex, to: TileIndex): boolean;
   /** The party's fallen who are in nobody's arms. */
   lying(): EntityId[];
   seize(id: EntityId, by: EntityId): void;
@@ -32,6 +34,8 @@ export class GarrisonConduct {
   readonly unaware = new Set<EntityId>();
   /** One of them has called the others. */
   alarmed = false;
+  /** Archers on the walk of a hold (`pocket-hold.ts`): they keep up there, whoever falls below. */
+  readonly aloft = new Set<EntityId>();
   private readonly rising = new Map<EntityId, { readonly at: number; readonly by: EntityId }>();
   private readonly seizing = new Map<EntityId, { readonly who: EntityId; until: number }>();
   private readonly members: readonly EntityId[];
@@ -75,7 +79,7 @@ export class GarrisonConduct {
       const at = this.at(id);
       for (const dwarf of this.host.onFeet()) {
         const far = this.apart(at, this.at(dwarf));
-        if (far > WATCH_TILES || !game.world.readers.pathing.lineOfSight(at, this.at(dwarf))) continue;
+        if (far > WATCH_TILES || !(game.world.readers.pathing.lineOfSight(at, this.at(dwarf)) || this.party.overlooks(at, this.at(dwarf)))) continue;
         const shows = this.party.metal(dwarf) ? SEEN_METAL : SEEN_SOFT;
         if (!this.rng.chance(Math.floor((shows * (WATCH_TILES + 1 - Math.max(1, far))) / WATCH_TILES))) continue;
         this.party.alarm(id, dwarf);
@@ -104,7 +108,8 @@ export class GarrisonConduct {
     this.standTo(this.at(by));
   }
 
-  private standTo(foe: TileIndex): void {
+  /** Those who fight hand to hand gather within the gap that is nearest to a tile. */
+  standTo(foe: TileIndex): void {
     const { map, pathing } = this.host.game;
     const { gaps = [], goal } = this.host.ground;
     const gap = gaps.slice().sort((a, b) => this.apart(a, foe) - this.apart(b, foe) || a - b)[0];
@@ -135,7 +140,7 @@ export class GarrisonConduct {
     const taken = new Set([...this.seizing.values()].map((s) => s.who));
     for (const id of this.host.standing()) {
       const h = this.hostile(id);
-      if (h?.post === undefined || this.asleep.has(id) || h.behaviorState === 'flee' || h.nerveLost === true) {
+      if (h?.post === undefined || this.aloft.has(id) || this.asleep.has(id) || h.behaviorState === 'flee' || h.nerveLost === true) {
         this.seizing.delete(id);
         continue;
       }

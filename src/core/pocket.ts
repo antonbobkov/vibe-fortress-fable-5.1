@@ -54,6 +54,9 @@ export type PocketWork = 'medic' | 'miner' | 'handler';
 /** How the party goes in. */
 export type PocketWay = 'storm' | 'sneak';
 
+/** What a party has along to be through the wall of a hold: a powder keg, a burst rune, its axes alone, or ropes to go over it. */
+export type PocketMeans = 'powder_keg' | 'burst_rune' | 'axes' | 'ropes';
+
 /** A good lying at the place, as 27 keeps it: a `HeldGood`. */
 export interface PocketGood {
   readonly what: string;
@@ -90,8 +93,8 @@ export type PocketHolder =
   }
   | {
     readonly kind: 'raider'; readonly species: string; readonly role: string; readonly gearTier: number; readonly captain: boolean;
-    /** Where it is as the party comes: on watch at a gap, by the fire, or asleep in a tent. Absent: by the fire. */
-    readonly at?: 'gap' | 'fire' | 'bed';
+    /** Where it is as the party comes: on watch at a gap, by the fire, or asleep in a tent; at a hold, on the walk of the wall or in the pen. Absent: by the fire. */
+    readonly at?: 'gap' | 'fire' | 'bed' | 'walk' | 'pen';
   };
 
 /** Somebody in a cage at the place. */
@@ -108,7 +111,7 @@ export interface PocketInput {
   readonly seed: string;
   /** `rock` is the place's stone, a material id; `volcano`: a pool of magma lies in it; `mounds`: how many there are; `sky`: a lair in the open; `marks`: what earlier raids did there. */
   readonly ground: {
-    readonly kind: 'cave' | 'camp' | 'stockade' | 'ruin' | 'mounds' | 'lair'; readonly seed: string; readonly rock?: string; readonly volcano?: boolean;
+    readonly kind: 'cave' | 'camp' | 'stockade' | 'ruin' | 'mounds' | 'lair' | 'hold'; readonly seed: string; readonly rock?: string; readonly volcano?: boolean;
     readonly mounds?: number; readonly sky?: boolean; readonly marks?: PocketMarks;
   };
   /** The hall's clock at the first tick on the place: ticks held by wounds and things stay true. */
@@ -123,6 +126,8 @@ export interface PocketInput {
   readonly turnBack: number;
   /** Absent: a storm. */
   readonly way?: PocketWay;
+  /** At a hold: how they are through its wall. Absent: with their axes. */
+  readonly means?: PocketMeans;
   /** What to take first, in order: an item, creature, material or material class id, or `captive`. */
   readonly first?: readonly string[];
   /** What lies there. Absent: nothing. */
@@ -180,11 +185,14 @@ export interface PocketMoment {
    * party is bound and dragged off; `freed`: he is let out again, or a captive of theirs is (`what`, and `who` if he is the hall's own).
    * Of old halls, mounds and lairs: `trap`: `who` springs one (`what`: the building type); `trap_seen`: `who` sees one in time and breaks it; `dug`: they are through a fall
    * of stone, `n` of them at it (`what`: `vault`, `room` or `mound`); `rose`: `n` of the dead (`what`) are up; `laid`: the sunrise lays them down again; `ran`: found out, they run with what they hold.
+   * Of a hold: `keg_up`: `who` takes up the keg that `by` fell with; `gate`: the gate is down, by whose work, `n` of the holders under it (`what`: the {@link PocketMeans}); `over`: they are over the
+   * wall by their ropes, `who` the first; `walk`: no archer is left on the walk, `who` the last to strike one down; `pen`: the trollkin are let out; `postern`: the first of the holders runs by the little door.
    */
   readonly kind:
     | 'in' | 'woke' | 'all_up' | 'seen' | 'first_blood' | 'down' | 'died' | 'holder_died' | 'broke' | 'held'
     | 'took' | 'bound' | 'lifted' | 'turned' | 'away' | 'dozes' | 'alarm' | 'taken' | 'freed'
-    | 'trap' | 'trap_seen' | 'dug' | 'rose' | 'laid' | 'ran';
+    | 'trap' | 'trap_seen' | 'dug' | 'rose' | 'laid' | 'ran'
+    | 'keg_up' | 'gate' | 'over' | 'walk' | 'pen' | 'postern';
   readonly who?: EntityId;
   readonly by?: EntityId;
   /** A good's item or creature id, or the species of the holder in it. */

@@ -12,6 +12,7 @@ import { POCKET_H, POCKET_LEVELS, POCKET_W } from '@core/pocket';
 import type { Registry } from '@core/registry';
 import { RngStream, seedFor } from '@core/rng';
 import type { TileIndex } from '@core/types';
+import type { HoldWays } from './ground-hold';
 
 /** A way that is shut until it is dug: a fall of stone in an old hall, the side of a mound. Its tiles become floor. */
 export interface Fall {
@@ -50,6 +51,10 @@ export interface Ground {
   readonly byNight?: readonly TileIndex[];
   readonly gaps?: readonly TileIndex[];
   readonly beds?: readonly TileIndex[];
+  /** At a hold: the gaps of the battlements, the nearest to the gate first; the trollkin's pen; and what of it can be opened. */
+  readonly walk?: readonly TileIndex[];
+  readonly pen?: readonly TileIndex[];
+  readonly hold?: HoldWays;
   /** Walls that bear what is in the rock, each beside the `rock` spot of the same place in the list. */
   readonly veins: readonly TileIndex[];
   /** Ways shut until they are dug, in the order they are wanted; those an earlier raid dug are floor already. */
