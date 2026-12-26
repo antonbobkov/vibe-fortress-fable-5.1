@@ -1,6 +1,6 @@
 # T-1742 — An ice bear has smelled a body: sixteen times, and three dead
 
-**Source:** [play-test 51](../../reports/audits/2026-12-26-playtest-51.md), finding 5 · **Kind:** a warning worn out, and a chore with no way to do it · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** done
+**Source:** [play-test 51](../../reports/audits/2026-12-26-playtest-51.md), finding 5 · **Kind:** a warning worn out, and a chore with no way to do it · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
