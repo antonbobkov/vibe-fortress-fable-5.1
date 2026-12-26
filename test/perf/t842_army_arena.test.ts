@@ -25,6 +25,8 @@
  * `T842_BOLTS=<n>` makes the marksdwarves one squad with one stack of n bolts in the yard for all of them (T-1597), in
  * place of 40 each at the slits. Its station is the gatehouse; with the gate locked they stand in the yard behind it,
  * where few of them have a line of fire.
+ * `h2` (T-1713): the Hearthguard of play-test 47's save H2, each as he is, in plate of steel; `m<n>:<weapon>/<shield>/<dodge>/<armour>/<agility>[/plate]`:
+ * so many soldiers in steel with these levels and this Agility (`m6:20/20/20/20/100/plate`), and Strength and Toughness 70.
  * A suffix `@<skill>` sets the trained skill (`steel12@14`). Every melee squad is stationed at the
  * gatehouse mouth (`T842_POST=gate` stations it in the yard, three steps behind the gate, `behind` one step behind it).
  * `inside` and `doorway` leave the gate out, so that the way in is an open doorway one tile wide: the station is the tile
@@ -94,11 +96,31 @@ export const THREAT: Record<string, Threat> = {
   'p4-siege': { kind: 'siege', regionPeril: 4, schedulePeril: 4, year: 3, size: Math.min(40, Math.round(18 + 0.5 * RENOWN)), breakers: ['ram'] },
 };
 
-interface Army { melee: number; level: number; metal: string; weapon: string; skill: string; full: boolean; shield: boolean; marks: number }
+interface Army { melee: number; level: number; metal: string; weapon: string; skill: string; full: boolean; shield: boolean; marks: number; each?: readonly Soldier[]; plate?: boolean }
+
+/** One of an army whose soldiers are given one by one. */
+interface Soldier { readonly weapon: string; readonly skill: string; readonly levels: readonly [weapon: number, shield: number, dodge: number, armour: number]; readonly agi: number; readonly str: number; readonly tou: number }
+
+const HEARTHGUARD: readonly Soldier[] = [
+  { weapon: 'warhammer', skill: 'hammer', levels: [8, 20, 20, 20], agi: 100, str: 79, tou: 63 },
+  { weapon: 'warhammer', skill: 'hammer', levels: [3, 20, 20, 20], agi: 100, str: 65, tou: 56 },
+  { weapon: 'warhammer', skill: 'hammer', levels: [9, 20, 20, 20], agi: 100, str: 82, tou: 71 },
+  { weapon: 'spear', skill: 'spear', levels: [15, 14, 20, 20], agi: 100, str: 81, tou: 80 },
+  { weapon: 'spear', skill: 'spear', levels: [7, 8, 8, 8], agi: 66, str: 55, tou: 58 },
+  { weapon: 'short_sword', skill: 'sword', levels: [6, 6, 6, 6], agi: 76, str: 52, tou: 64 },
+];
 
 function army(name: string): Army {
   const [base, at] = name.split('@') as [string, string | undefined];
   const lvl = at === undefined ? undefined : Number(at);
+  const own = { level: 0, metal: 'steel', weapon: 'axe', skill: 'axe', full: true, shield: true, marks: 0 };
+  if (base === 'h2') return { ...own, melee: 6, plate: true, each: HEARTHGUARD };
+  const given = /^m(\d+):(.*)$/.exec(base);
+  if (given !== null) {
+    const [weapon = 0, shield = 0, dodge = 0, armour = 0, agi = 50] = (given[2] as string).split('/').map(Number);
+    const one: Soldier = { weapon: 'axe', skill: 'axe', levels: [weapon, shield, dodge, armour], agi, str: 70, tou: 70 };
+    return { ...own, melee: Number(given[1]), plate: base.endsWith('/plate'), each: Array.from({ length: Number(given[1]) }, () => one) };
+  }
   switch (base) {
     case 'none': return { melee: 0, level: 0, metal: 'iron', weapon: 'axe', skill: 'axe', full: false, shield: false, marks: 0 };
     case 'spears3': return { melee: 3, level: lvl ?? 2, metal: 'iron', weapon: 'spear', skill: 'spear', full: false, shield: false, marks: 0 };
@@ -206,7 +228,11 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
   for (let k = 0; k < spec.melee; k++) {
     // At the mouth the soldiers start in the gatehouse, outside the locked gate; at any other post, in the yard.
     const at = post !== 'mouth' ? w.index(40 + (k % 14), 43 + Math.floor(k / 14), Z) : w.index(46 + (k % 3), 36 + (Math.floor(k / 3) % 4), Z);
-    soldiers.push(w.spawnDwarf({ at, skills: { [spec.skill]: L, shield: L, dodge: L, armor_use: L } }));
+    const one = spec.each?.[k];
+    const [weapon, shield, dodge, armour] = one?.levels ?? [L, L, L, L];
+    const id = w.spawnDwarf({ at, skills: { [one?.skill ?? spec.skill]: weapon, shield, dodge, armor_use: armour } });
+    if (one !== undefined) ent.add(id, C.Attributes, { ...ent.get(id, C.Attributes)!, agi: one.agi, str: one.str, tou: one.tou });
+    soldiers.push(id);
   }
   for (let k = 0; k < spec.marks; k++) {
     const [x, y] = MARK_POSTS[k]!;
@@ -224,15 +250,15 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
   else marks.forEach((id, k) => { const [x, y] = MARK_POSTS[k]!; makeSquad(w, `Bolts ${k + 1}`, [id], true, w.index(x, y, Z)); });
   if (stance === 'hold') for (const squadId of [...ent.with(C.Squad)]) w.game.world.applyCommand({ type: 'SetSquadStance', squadId, stance: 'hold' });
   w.step(1);
-  const kitOf = (): Kit => {
+  const kitOf = (one?: Soldier): Kit => {
     const m = spec.metal;
-    const armour: Kit = spec.full ? { head: ['helm', m], body: ['mail_shirt', m], legs: ['greaves', m] } : { body: ['mail_shirt', m] };
-    return { weapon: [spec.weapon, m], ...(spec.shield ? { shield: ['shield', m] } : {}), ...armour };
+    const armour: Kit = spec.full ? { head: ['helm', m], body: [spec.plate === true ? 'breastplate' : 'mail_shirt', m], legs: ['greaves', m] } : { body: ['mail_shirt', m] };
+    return { weapon: [one?.weapon ?? spec.weapon, m], ...(spec.shield ? { shield: ['shield', m] } : {}), ...armour };
   };
-  for (const id of soldiers) {
+  soldiers.forEach((id, k) => {
     const p = ent.get(id, C.Position)!;
-    equip(w, id, w.index(p.x, p.y, p.z), kitOf());
-  }
+    equip(w, id, w.index(p.x, p.y, p.z), kitOf(spec.each?.[k]));
+  });
   for (const id of marks) {
     const p = ent.get(id, C.Position)!;
     const tile = w.index(p.x, p.y, p.z);
