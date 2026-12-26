@@ -22,6 +22,7 @@ import type { HeadlessGame } from '@app/headless';
 import { LegendStore } from '@app/legend';
 import { LoadoutStore } from '@app/loadout-store';
 import { SaveManager } from '@app/save-manager';
+import { nullCanvasFactory } from '@app/screenshot';
 import { SettingsStore } from '@app/settings-store';
 import type { Command } from '@core/commands';
 import type { GameEvent } from '@core/events';
@@ -32,7 +33,7 @@ import type { Rect } from '@render/cellbuffer';
 import { tokenSpec } from '@ui/keymap';
 import { keySpans } from '@ui/widgets/label';
 import { Surface } from '@ui/surface';
-import { MockCanvas, mockCanvasFactory } from '../render/canvas-mock';
+
 
 export interface ScreensOptions {
   readonly seed: string;
@@ -45,6 +46,8 @@ export interface ScreensOptions {
   readonly height?: number;
   /** The menus, the world and the embark: more of the doors that lead out of the hall. */
   readonly outside?: boolean;
+  /** Only look: panels, their tabs, rows and arrows, clicks on the map, and a few ticks after each, so that a reader with a memory shows. */
+  readonly looks?: boolean;
   /** Stop after so many milliseconds of real time. */
   readonly forMs?: number;
 }
@@ -163,7 +166,7 @@ async function play(options: ScreensOptions): Promise<ScreensRun> {
   const storage = new MemoryStorage();
   const saves = new SaveManager(storage);
   const game = new Game({
-    canvas: new MockCanvas(), seed: 'screens', registry, createCanvas: mockCanvasFactory(), devicePixelRatio: 1, width: options.width ?? 1920, height: options.height ?? 1080,
+    canvas: nullCanvasFactory(1, 1), seed: 'screens', registry, createCanvas: nullCanvasFactory, devicePixelRatio: 1, width: options.width ?? 1920, height: options.height ?? 1080,
     reducedMotion: true, systemReducedMotion: () => true, settingsStore: new SettingsStore(storage), saves, legends: new LegendStore(storage), loadouts: new LoadoutStore(storage), musicRandom: () => 0.5,
     randomSeed: () => `world-${roll(6)}`, offerTutorial: options.outside === true,
     files: { download: () => count('download'), pick: async () => (options.blob === undefined ? null : options.blob) },
@@ -453,6 +456,22 @@ async function play(options: ScreensOptions): Promise<ScreensRun> {
       const lines = surface().lines();
       const field = surface().marks.some((m) => m.kind === 'field' && m.focused);
       const tokens = tokensIn(lines, area());
+      if (options.looks === true && inHall) {
+        const q = roll(10);
+        if (q < 4) await key(press(PANELS[roll(PANELS.length)]!));
+        else if (q < 6) await key(press(pick(['↑', '↓', '↓', '↓', 'PageDown', 'Tab', 'Esc', ...(game.ui.panel === 'units' || game.ui.panel === 'animals' || game.ui.panel === 'log' ? ['1', '2', '3', 'Enter'] : [])])));
+        else {
+          const c = mapCell();
+          const rows = surface().marks.filter((m) => m.kind === 'row' && m.rect.col >= area().col);
+          if (q === 9 && rows.length > 0) { const m = pick(rows).rect; await click(m.col + 3, m.row); } else if (!game.fortress.toolActive) await click(c.col, c.row);
+          else await key(press('Esc'));
+        }
+        if (game.screen !== 'fortress') { await key(press('Esc')); continue; }
+        await wait(1 + roll(6));
+        look();
+        if (game.host.headless === shadowOf && game.host.headless.tick - hashedAt >= 100) compare();
+        continue;
+      }
       const outward = /^(?:retire|abandon|main menu|yes)/i;
       const r = roll(100);
       if (field && r < 60) {

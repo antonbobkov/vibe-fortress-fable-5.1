@@ -5,6 +5,7 @@
  *
  * What must hold is in `test/unit/ui/screens-fuzz.ts`. `SCREENS_FROM` is a fixture's name, `menu` (the main menu), `file:<path>` (a save),
  * or `days`, `things` or `raids`: a hall that the script of that review plays first, taken as it is after `SCREENS_DAY` days.
+ * `SCREENS_LOOKS=1` only looks, with a few ticks after each look.
  * `SCREENS_DISPLAY` is `glyphs`, `graphics` or both in turn; `SCREENS_MIN` ends each seed after so many minutes.
  * `out/screens.jsonl` gets a line for each seed: the faults, each key shown and how often it did something, the keys that work
  * and are not shown, the orders refused and the lines cut; those tables are to be read, not faults by themselves.
@@ -43,7 +44,7 @@ describe('the screens by chance', () => {
       : from.startsWith('file:') ? new Uint8Array(readFileSync(from.slice(5)))
       : new Uint8Array(readFileSync(resolve(`test/fixtures/${from}.deepholm`)));
     const display = env['SCREENS_DISPLAY'] === 'glyphs' || env['SCREENS_DISPLAY'] === 'graphics' ? env['SCREENS_DISPLAY'] : seed % 2 === 0 ? 'graphics' : 'glyphs';
-    const run = await playScreens({ seed: `${from}/${seed}`, registry, steps, display, forMs: minutes * 60_000, ...(blob === undefined ? { outside: true } : { blob }), ...(env['SCREENS_OUTSIDE'] === '1' ? { outside: true } : {}) });
+    const run = await playScreens({ seed: `${from}/${seed}`, registry, steps, display, forMs: minutes * 60_000, ...(blob === undefined ? { outside: true } : { blob }), ...(env['SCREENS_OUTSIDE'] === '1' ? { outside: true } : {}), ...(env['SCREENS_LOOKS'] === '1' ? { looks: true } : {}) });
     mkdirSync('out', { recursive: true });
     appendFileSync(env['SCREENS_OUT'] ?? 'out/screens.jsonl', `${JSON.stringify({ seed, from, display, ...run })}\n`);
     console.log(`seed ${seed} ${from} ${display}: ${JSON.stringify(run.counts)}`);

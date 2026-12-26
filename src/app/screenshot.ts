@@ -346,7 +346,8 @@ class NullCanvas implements CanvasLike {
   }
 }
 
-const nullCanvasFactory: CanvasFactory = (width, height) => new NullCanvas(width, height);
+/** Canvases that keep nothing: for a game whose cells are read and whose pixels are not. */
+export const nullCanvasFactory: CanvasFactory = (width, height) => new NullCanvas(width, height);
 
 export interface ScreenOptions {
   readonly registry?: Registry;
