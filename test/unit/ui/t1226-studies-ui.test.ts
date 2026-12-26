@@ -192,5 +192,6 @@ describe('T-1226 Orders and Add order', () => {
     f.screen.key(press('Enter'));
     f.w.step(1);
     expect(f.reader().ordersOf(f.mason)).toEqual([]);
+    expect(f.screen.statusRow2()).toContain('Floodgate · opens with Fittings');
   });
 });

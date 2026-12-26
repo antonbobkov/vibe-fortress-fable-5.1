@@ -4274,5 +4274,13 @@
   {
     "table": "thoughts",
     "id": "idled_over_the_grove"
+  },
+  {
+    "table": "hints",
+    "id": "hint_water"
+  },
+  {
+    "table": "jobTypes",
+    "id": "cage_animal"
   }
 ]

@@ -1,4 +1,5 @@
 /** 20 Trade and caravans: schedule, cargo, parties, depot arrival and departure. */
+import { layInDepot, unmarkSale } from './depot-goods';
 import { C, ItemFlag } from '@core/components';
 import type { Command, CommandResult } from '@core/commands';
 import { OK, reject } from '@core/commands';
@@ -31,7 +32,7 @@ import { rollOldWork } from './old-work';
 import { arrivalTick, initialSchedule, skipCaravan, TRADE_CIVS, type CaravanSchedule } from './schedule';
 import type { TradeReader } from './reader';
 import type { ActiveCaravan, OfferLine, ReputationEntry, TradeRequest, TradeSession, TradeStateV1 } from './state';
-import { giftReputation, marginPercent, mealsTired, merchantPrice, preferencePercent, requiredValue, tradeClass, tradeReputation } from './valuation';
+import { beastValue, giftReputation, marginPercent, mealsTired, merchantPrice, preferencePercent, requiredValue, tradeClass, tradeReputation } from './valuation';
 
 export * from './constants';
 export * from './schedule';
@@ -314,7 +315,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     const species = occupant ? ctx.registry.table<{ id: string; value: number }>('creatures').byIndex(occupant.species) : undefined;
     const percent = civ === 'mountainhome' && species?.id.startsWith('cave_') ? EXOTIC_CAGED_PREFERENCE
       : preferencePercent(ctx.registry, civ, category, material?.id ?? '', tradeClass(ctx.registry, civ, item.type, material?.class ?? ''), occupant !== undefined);
-    const speciesValue = species?.value ?? 0;
+    const speciesValue = beastValue(species?.value ?? 0, ctx.world.entities.get(item.occupantId ?? 0, C.Tame), ctx.readers.calendar.tick);
     return (items.value(id) + speciesValue) * percent / 100;
   }
 
@@ -484,11 +485,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       const depotId = job.data['depotId'] as EntityId;
       if (!ctx.readers.of<BuildingsReader>('14').depots().includes(depotId)) return;
       const id = job.target.ref;
-      if (ctx.world.entities.alive(id)) {
-        if (!ctx.world.entities.has(depotId, C.Container)) ctx.world.entities.add(depotId, C.Container, { contents: [], capacity: Number.MAX_SAFE_INTEGER, classId: 'wagon' });
-        ctx.world.services.items?.putIn(id, depotId);
-        ctx.world.services.items?.setFlag(id, ItemFlag.AtDepot, true);
-      }
+      if (ctx.world.entities.alive(id)) layInDepot(ctx, id, depotId);
       return;
     }
     if (!a || a.state !== 'atDepot' || a.depotId !== job.data['depotId']) return;
@@ -608,8 +605,12 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
         else ctx.world.services.items?.gainArtifact?.(part, 'bought');
       }
       if (!toMerchant && a.oldWork?.itemId === id) delete a.oldWork;
-      const occupant = ctx.world.entities.get(items.get(id)?.occupantId ?? 0, C.Creature);
-      if (occupant) ctx.world.entities.add(items.get(id)?.occupantId ?? 0, C.Creature, { ...occupant, faction: toMerchant ? `trader:${a.civ}` : 'fortress' });
+      const beast = items.get(id)?.occupantId ?? 0;
+      const occupant = ctx.world.entities.get(beast, C.Creature);
+      if (occupant) ctx.world.entities.add(beast, C.Creature, { ...occupant, faction: toMerchant ? `trader:${a.civ}` : 'fortress' });
+      // 08 § Cages, Sold: its mark is the old owner's.
+      const tame = ctx.world.entities.get(beast, C.Tame);
+      if (tame?.forSale !== undefined) ctx.world.entities.add(beast, C.Tame, unmarkSale(tame));
     };
     // § Reputation effects: reckoned before the goods change hands, against what the caravan brought.
     const regard = this.tradeRegard(ctx, receivedValue);

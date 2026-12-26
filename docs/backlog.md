@@ -17,10 +17,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1734 | [The restless dead arm the hall in steel](work/T-1734-swords-of-the-restless-dead.md) | [play-test 50](../reports/audits/2026-12-26-playtest-50.md) | — | open |
 | T-1749 | [A day behind the door](work/T-1749-a-day-behind-the-door.md) | [play-test 52](../reports/audits/2026-12-26-playtest-52.md) | — | open |
 | T-1752 | [A save goes on naming raiders and animals that left the map](work/T-1752-saves-name-those-who-left.md) | [things and monsters reviewed](../reports/audits/2026-12-26-things-and-monsters-review.md) | — | open |
-| T-1754 | [One level decides how far water runs, and nothing says so](work/T-1754-one-level-decides-how-far-water-runs.md) | [play-test 54](../reports/audits/2026-12-26-playtest-54.md) | — | open |
-| T-1755 | ["Load of soil out of reach", with fifty loads of clay in the yard](work/T-1755-a-load-of-soil-that-must-be-sand.md) | [play-test 54](../reports/audits/2026-12-26-playtest-54.md) | — | open |
-| T-1759 | [The hall may raise beasts and never sell one](work/T-1759-the-herd-that-cannot-be-sold.md) | [play-test 54](../reports/audits/2026-12-26-playtest-54.md) | — | open |
-| T-1760 | [Small lines from play-test 54](work/T-1760-small-lines-54.md) | [play-test 54](../reports/audits/2026-12-26-playtest-54.md) | — | open |
 | T-1762 | [What lives in the caverns lives on shelves, and can never come](work/T-1762-cavern-monsters-live-on-shelves.md) | [play-test 53](../reports/audits/2026-12-26-playtest-53.md) | — | open |
 | T-1765 | [Nothing says what the deep is good for](work/T-1765-what-is-the-deep-good-for.md) | [play-test 53](../reports/audits/2026-12-26-playtest-53.md) | — | open |
 | T-1766 | ["Cavern 1 is open" is said of a hole in the roof, and stays after it is shut](work/T-1766-the-cavern-is-open-at-the-wrong-place.md) | [play-test 53](../reports/audits/2026-12-26-playtest-53.md) | — | open |

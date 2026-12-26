@@ -16,6 +16,7 @@ import type { Rect } from '@render/cellbuffer';
 import { CATEGORY_TREE, categoryUnder } from '@systems/items';
 import type { Surface } from '../surface';
 import { buildTree, drawnCols, label, tree, type TreeNode, type TreeState } from '../widgets';
+import { NOT_FOR_DEPOT } from '../depot-offers';
 import { graveGoodDialog } from '../barrows';
 import { buildings, confirmThen, items, marks, type PanelContext } from './context';
 import { buildingName, zoneName } from '../messages';
@@ -67,9 +68,6 @@ function foeHolds(ctx: PanelContext, carrier: EntityId): boolean {
   if (carrier === 0 || !ctx.readers.entities.has(carrier, C.Hostile)) return false;
   return (ctx.readers.entities.get(carrier, C.Creature)?.cagedIn ?? 0) === 0;
 }
-
-/** What never goes to the depot: a merchant's, a dwarf's own, installed, forbidden, or there already. */
-const NOT_FOR_DEPOT = ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden | ItemFlag.AtDepot;
 
 /** The id prefix of a row of like stacks under a type: `stacks:<type>:<what they share>`. */
 const STACKS_ROW = 'stacks:';

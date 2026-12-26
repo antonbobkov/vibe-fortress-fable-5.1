@@ -8,7 +8,7 @@ import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { computeLayout } from '@render/cellbuffer';
 import { buildStudyLines } from '@ui/panels/build';
 import { studyExplain } from '@ui/panels/orders';
-import { itemName, matchName, materialItemName } from '@ui/messages';
+import { inputWords, itemName, matchName, materialItemName, outOfReach } from '@ui/messages';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
 import { defaultUiState } from '@ui/ui-state';
 import { TestWorld } from '../../scenarios/test-world';
@@ -44,6 +44,20 @@ describe('T-1243 a load with no material is a load of soil', () => {
     const type = registry.table<{ id: string; name: string; plural?: string }>('items').byId('soil_load');
     expect(materialItemName('clay', type as never, 1)).toBe('clay load');
     expect(materialItemName('clay', type as never, 3)).toBe('clay loads');
+  });
+
+  it('an input that names its material is named with it: glass wants sand, pottery any soil', () => {
+    const f = setup();
+    const env = f.screen.ctx;
+    const recipe = (id: string) => registry.table<{ id: string; inputs: readonly { match: string; count: number }[] }>('recipes').byId(id) as never;
+    expect(outOfReach(env, 'out of reach soil_load', recipe('make_glass_block'))?.item).toBe('sand load');
+    expect(outOfReach(env, 'out of reach soil_load')?.item).toBe('load of soil');
+    const words = (id: string): string => (registry.table<{ id: string; inputs: readonly never[] }>('recipes').byId(id)?.inputs ?? []).map((i) => inputWords(env, i, 2)).join(' + ');
+    expect(words('make_glass_block')).toBe('sand loads');
+    expect(words('forge_anvil')).toBe('iron or steel bars');
+    expect(words('spin_thread')).toBe('flax fiber, sporecloth fiber or wool');
+    const glass = registry.table<{ id: string; trial: readonly never[] }>('studies').byId('kiln_glass');
+    expect(glass?.trial.map((i) => inputWords(env, i, 1))).toEqual(['sand load']);
   });
 
   it('the mason\'s Kiln row and foot, and the Build list row, say "load of soil"', () => {

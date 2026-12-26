@@ -149,6 +149,8 @@ describe('T-1601 zones', () => {
   });
 
   it('the Everything preset keeps no refuse and no rot; Refuse and Corpses are presets by themselves', () => {
+    // A name every object answers to is no preset.
+    expect(presetFilter('constructor')).toBeNull();
     const everything = presetFilter('everything')!;
     expect(everything.allowRot).toBe(false);
     expect(everything.categories.some((c) => c.startsWith('refuse'))).toBe(false);

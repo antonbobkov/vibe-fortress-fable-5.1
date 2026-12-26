@@ -1,11 +1,13 @@
 /** `ui-screens/panels.md` § Animals; `08` § Player-facing behavior. */
-import { C } from '@core/components';
+import { C, type Tame } from '@core/components';
 import type { Command } from '@core/commands';
 import type { EntityId } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { KeyPress } from '@platform/input';
 import { BREEDING_CAP_MIN, BREEDING_CAP_MAX, BREEDING_CAP_BIG_STEP } from '../constants';
-import { trainKey, type AnimalsReader } from '@systems/animals';
+import { cageAnimalKey, SALE_STATES, trainKey, type AnimalsReader } from '@systems/animals';
+import type { ItemsReader } from '@systems/items';
+import type { TradeReader } from '@systems/trade';
 import type { ForagingReader } from '@systems/foraging';
 import type { JobsReader } from '@systems/jobs';
 import type { Surface } from '../surface';
@@ -156,7 +158,7 @@ export class AnimalsPanel {
       const fed = fedLevel(r, id, species) ?? 4;
       const own = named(creature?.name ?? '', def);
       const status = trainStatus(ctx, id, tame?.trained ?? 'none');
-      const key = own ? `id:${id}` : [species, pasture, fed, status, tame?.assignedTo ?? 0, tame?.slaughter === true ? 1 : 0, hurtLevel(ctx.readers, id), shutInOf(ctx.readers, id)?.kind ?? ''].join(':');
+      const key = own ? `id:${id}` : [species, pasture, fed, status, tame?.assignedTo ?? 0, tame?.slaughter === true ? 1 : 0, tame?.forSale === true ? 1 : 0, hurtLevel(ctx.readers, id), shutInOf(ctx.readers, id)?.kind ?? ''].join(':');
       const row = byKey.get(key);
       if (row !== undefined) row.ids.push(id);
       else byKey.set(key, { ids: [id], sort: [speciesName, own ? 1 : 0, own ? creature?.name ?? '' : '', pasture === 0 ? Infinity : pasture, -fed, id] });
@@ -246,6 +248,33 @@ export class AnimalsPanel {
       ? ctx.strings.get('ui.animals.the_species', { species })
       : ctx.strings.get('ui.animals.detail.named', { name: creature.name, species });
     confirmThen(ctx, 'c_slaughter_animal', { animal }, () => ctx.submit(cmd));
+  }
+  /**
+   * `[d]`: the row's animals are for sale, or, when all of them are already, not any more (08 § Cages,
+   * *Sold*). Those that are somebody's own stay. The status row says what comes of it, and how many cages are missing.
+   */
+  sell(ctx: PanelContext): void {
+    const r = this.reader(ctx);
+    const row = this.selectedGroup(ctx);
+    const tame = (id: EntityId): Tame | undefined => ctx.readers.entities.get(id, C.Tame);
+    if (r === null || row.length === 0) return;
+    const on = !row.every((id) => tame(id)?.forSale === true);
+    const ids = on ? row.filter((id) => tame(id)?.petOf === 0 && tame(id)?.assignedTo === 0) : row;
+    const refused = on && ids.length > 0 && shutInOf(ctx.readers, ids[0] ?? 0) !== null ? 'precondition_failed' : 'assigned';
+    if (ids.length === 0 || refused === 'precondition_failed') {
+      ctx.notice?.(rejectionText(ctx, { type: 'SellAnimal', animalId: row[0] ?? 0, on }, refused));
+      return;
+    }
+    this.follow = ids[0] ?? 0;
+    this.followAt = this.list.selected;
+    for (const animalId of ids) ctx.submit({ type: 'SellAnimal', animalId, on });
+    const s = ctx.strings;
+    const animals = groupWords(ctx, r, ids);
+    if (!on) { ctx.notice?.(s.get('ui.animals.sale.off', { animals })); return; }
+    const kept = row.length - ids.length;
+    const short = Math.max(0, ids.length - freeCages(ctx));
+    ctx.notice?.([s.get(merchantsHere(ctx) ? 'ui.animals.sale.go' : 'ui.animals.sale.wait', { animals }),
+      ...(kept > 0 ? [s.get('ui.animals.sale.kept', { n: kept })] : []), ...(short > 0 ? [s.get('ui.animals.sale.short', { n: short })] : [])].join(' '), short > 0);
   }
   startCap(ctx: PanelContext): void {
     const r = this.reader(ctx);
@@ -366,6 +395,25 @@ export function groupWords(ctx: PanelContext, r: AnimalsReader, ids: readonly En
   return ids.length === 1 ? `1 ${def?.name ?? '?'}` : `${ids.length} ${speciesPlural(row)}`;
 }
 
+/** Cages with nothing in them, to be had now. */
+function freeCages(ctx: PanelContext): number {
+  return ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').countAvailable({ type: ctx.registry.table('items').index('cage'), unoccupied: true }) : 0;
+}
+
+/** Whether merchants are at a depot, or on their way to one, so that what is for sale is led there (08 § Cages, *Sold*). */
+function merchantsHere(ctx: PanelContext): boolean {
+  const caravan = ctx.readers.has('20') ? ctx.readers.of<TradeReader>('20').activeCaravan() : null;
+  return caravan !== null && SALE_STATES.includes(caravan.state);
+}
+
+/** What an animal for sale waits for: "for sale: goes when merchants come", or a cage. */
+function saleWords(ctx: PanelContext, id: EntityId): string {
+  if (shutInOf(ctx.readers, id) !== null) return ctx.strings.get('ui.animals.detail.sale.there');
+  const job = ctx.readers.has('11') ? ctx.readers.of<JobsReader>('11').byKey(cageAnimalKey(id)) : undefined;
+  if ((job?.inputs[0]?.reserved.length ?? 0) === 0 && freeCages(ctx) === 0) return ctx.strings.get('ui.animals.detail.sale.cage');
+  return ctx.strings.get(merchantsHere(ctx) ? 'ui.animals.detail.sale.go' : 'ui.animals.detail.sale.wait');
+}
+
 /** The Trained column's words: "training" while a training job exists (also for retraining), else war, hunting or ''. */
 export function trainStatus(ctx: Pick<PanelContext, 'readers' | 'strings'>, id: EntityId, trained: string): string {
   if (ctx.readers.has('11')) {
@@ -410,6 +458,7 @@ export function tameDetail(ctx: PanelContext, r: AnimalsReader, ids: readonly En
   if (status !== '') parts.push(s.get(status === s.get('ui.animals.training') ? 'ui.animals.detail.training' : tame.trained === 'war' ? 'ui.animals.detail.trained_war' : 'ui.animals.detail.trained_hunting'));
   if (tame.assignedTo !== 0) parts.push(s.get('ui.animals.detail.with', { name: ctx.readers.entities.get(tame.assignedTo, C.Creature)?.name ?? '' }));
   if (tame.slaughter) parts.push(s.get('ui.animals.detail.slaughter'));
+  if (tame.forSale === true) parts.push(saleWords(ctx, id));
   return parts.join(' · ');
 }
 
@@ -521,7 +570,7 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
     if (panel.tab === 0) {
       idle(str.get('ui.animals.actions1'));
       idle(str.get('ui.animals.actions2'));
-      idle(`${acceleratorLabel('t', ctx.shiftLetters)} ${str.get('ui.animals.train')}`);
+      idle(`${acceleratorLabel('t', ctx.shiftLetters)} ${str.get('ui.animals.train')}  ${acceleratorLabel('d', ctx.shiftLetters)} ${str.get('ui.animals.sell')}`);
     } else idle(str.get('ui.animals.hunt_keys'));
     return;
   }
@@ -567,7 +616,8 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
       const one = panel.selected(ctx) !== 0;
       captionButtons(s, col, row, ctx.strings.get('ui.animals.actions1'), [one ? ownKeyRun(ctx, 'p') : null, one ? ownKeyRun(ctx, 's', true) : null], { width }); row += 1;
       captionButtons(s, col, row, ctx.strings.get('ui.animals.actions2'), [() => panel.startCap(ctx), one ? ownKeyRun(ctx, 'a') : null, one ? ownKeyRun(ctx, 'n') : null], { width }); row += 1;
-      button(s, col, row, acceleratorLabel('t', ctx.shiftLetters).slice(1, -1), ctx.strings.get('ui.animals.train'), () => panel.startTrain(ctx)); row += 1;
+      const trained = button(s, col, row, acceleratorLabel('t', ctx.shiftLetters).slice(1, -1), ctx.strings.get('ui.animals.train'), () => panel.startTrain(ctx));
+      button(s, col + trained + 2, row, acceleratorLabel('d', ctx.shiftLetters).slice(1, -1), ctx.strings.get('ui.animals.sell'), () => panel.sell(ctx)); row += 1;
       const species = ctx.readers.entities.get(panel.selected(ctx), C.Creature)?.species;
       if (species !== undefined) {
         const text = panel.name.focused ? ctx.strings.get('ui.animals.name_prompt') : ctx.strings.get('ui.animals.cap_line', { n: r.breedingCap(species) });

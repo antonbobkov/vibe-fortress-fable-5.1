@@ -10,7 +10,7 @@ import { findEdgeTiles } from '@systems/threats/parties';
 import { CARAVAN_GAP_SEARCH_TILES, GUARDS_BASE, GUARDS_PER_PERIL, MERCHANTS_MAX, MERCHANTS_MIN, PACK_VALUE, RARE_GOODS_REP } from './constants';
 import { CARAVAN_BUNDLE_UNITS } from './constants';
 import type { ActiveCaravan } from './state';
-import type { PlannedGood } from './goods';
+import { soldTrained, type PlannedGood } from './goods';
 
 export function emptyEquipment(): Equipment {
   return {
@@ -267,8 +267,7 @@ export function spawnCaravan(ctx: TickContext, civ: Civ, edge: Edge, peril: numb
         ctx.world.entities.remove(occupant, C.Position);
         ctx.world.entities.add(occupant, C.Tame, {
           pastureId: 0, condition: 0,
-          trained: civ === 'wildwood' && species.idOf(good.species) === 'bear' ? 'war'
-            : civ === 'wildwood' && species.idOf(good.species) === 'dog' ? 'hunting' : 'none',
+          trained: soldTrained(civ, species.idOf(good.species)),
           assignedTo: 0, pregnantUntil: 0,
           lastProductTick: {}, juvenileUntil: 0, slaughter: false, petOf: 0, noBreed: false,
         });

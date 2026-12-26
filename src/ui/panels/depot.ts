@@ -5,7 +5,8 @@ import type { Rect } from '@render/cellbuffer';
 import type { TradeReader } from '@systems/trade';
 import type { ItemsReader } from '@systems/items';
 import { brokerOnWay, buildingName, caravanUnreachable, civName, materialItemName, ownName, qualityWord, tradeAskedLine, tradeBlocked, tradeWait, unreachableFrom, wrapHang } from '../messages';
-import { DEPOT_WARNING_ROWS } from '../constants';
+import { DEPOT_OFFER_DAYS, DEPOT_WARNING_ROWS } from '../constants';
+import { depotOffers, type DepotOffer } from '../depot-offers';
 import type { Surface } from '../surface';
 import { clampList, cutText, label, type ListState } from '../widgets';
 import { drawIcon, itemIcon } from './building';
@@ -20,6 +21,9 @@ export interface DepotRow {
   readonly count: number;
   readonly value: number;
 }
+
+/** The rows the goods at the depot keep over the goods to send. */
+const DEPOT_GOODS_ROWS = 6;
 
 export class DepotPanel {
   depotId: EntityId = 0;
@@ -74,6 +78,16 @@ export class DepotPanel {
     if (row !== undefined) ctx.submit({ type: 'RemoveFromDepot', depotId: this.selectedDepot(ctx), itemIds: [...row.ids] });
   }
 
+  /** A digit: the goods of that row of {@link depotOffers} go to the depot. False with no such row. */
+  send(ctx: PanelContext, index: number): boolean {
+    const depotId = this.selectedDepot(ctx);
+    const offer = depotId === 0 ? undefined : depotOffers(ctx)[index];
+    if (offer === undefined) return false;
+    ctx.submit({ type: 'MoveToDepot', depotId, itemIds: [...offer.ids] });
+    ctx.notice?.(ctx.strings.get('ui.depot.sent', { n: offer.count, goods: offer.name, depot: buildingName(ctx, depotId) }));
+    return true;
+  }
+
   /** `[t] Trade`: open the session, or say why it cannot open (§4.2). */
   trade(ctx: PanelContext, paused = false): void {
     const depotId = this.selectedDepot(ctx);
@@ -126,6 +140,36 @@ export function depotGaps(ctx: PanelContext, depotId: EntityId): { readonly tile
   return out;
 }
 
+/**
+ * The goods to send, over the footer (`panels.md` § Depot): what is on the way, a heading, and a row
+ * for each kind with its digit, its count and its worth. Returns the rows it took; none without room
+ * for the goods at the depot above it.
+ */
+function drawOffers(s: Surface, col: number, width: number, top: number, bottom: number, panel: DepotPanel, ctx: PanelContext, depotId: EntityId): number {
+  const trade = ctx.readers.of<TradeReader>('20');
+  const hauls = trade.depotHauls(depotId);
+  const room = Math.max(0, bottom - top - DEPOT_GOODS_ROWS);
+  const offers: readonly DepotOffer[] = depotOffers(ctx).slice(0, Math.max(0, room - 2 - (hauls > 0 ? 1 : 0)));
+  const rows = (hauls > 0 && room > 0 ? 1 : 0) + (offers.length > 0 ? offers.length + 1 : 0);
+  if (rows === 0) return 0;
+  let row = bottom - rows;
+  if (hauls > 0) label(s, col, row++, ctx.strings.get('ui.depot.on_way', { n: hauls }), { fg: s.theme.dim, width });
+  if (offers.length === 0) return rows + 1;
+  const civ = trade.activeCaravan()?.civ;
+  label(s, col, row++, civ === undefined ? ctx.strings.get('ui.depot.offers') : ctx.strings.get('ui.depot.offers.for', { civ: civName(civ, ctx.strings) }), { fg: s.theme.key, width });
+  offers.forEach((offer, k) => {
+    const value = marks(offer.value);
+    const words = { n: offer.count, goods: offer.name };
+    const text = ctx.strings.get('ui.depot.offer', { key: k + 1, ...words });
+    label(s, col, row, cutText(text, width - Array.from(value).length - 2), { width });
+    label(s, col + width - Array.from(value).length, row, value, { fg: s.theme.value });
+    s.tooltip({ col, row, cols: width, rows: 1 }, ctx.strings.get('ui.depot.offer.help', { ...words, depot: buildingName(ctx, depotId), days: DEPOT_OFFER_DAYS }));
+    s.hit({ col, row, cols: width, rows: 1 }, () => void panel.send(ctx, k));
+    row += 1;
+  });
+  return rows + 1;
+}
+
 export function drawDepotPanel(s: Surface, rect: Rect, panel: DepotPanel, ctx: PanelContext, moveGoods: () => void, paused = false): void {
   const depotId = panel.selectedDepot(ctx);
   const col = rect.col + 1;
@@ -156,7 +200,8 @@ export function drawDepotPanel(s: Surface, rect: Rect, panel: DepotPanel, ctx: P
   }
   const rows = panel.rows(ctx);
   const active = ctx.readers.of<TradeReader>('20').activeCaravan();
-  const height = Math.max(1, rect.row + rect.rows - 3 - top);
+  const bottom = rect.row + rect.rows - 3;
+  const height = Math.max(1, bottom - top - drawOffers(s, col, width, top, bottom, panel, ctx, depotId));
   const graphics = s.mode === 'graphics';
   clampList(panel.list, rows.length, height);
   for (let index = panel.list.scroll; index < Math.min(rows.length, panel.list.scroll + height); index += 1) {

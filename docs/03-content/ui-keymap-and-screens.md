@@ -346,6 +346,7 @@ The building panel's keys (`ui-screens/panels.md` § Building). The panel opens 
 |---|---|
 | `[m]` | move goods to the depot |
 | `[r]` | return the selected goods to stock |
+| `1`–`9` | send the goods of that row to the depot |
 | `[t]` | open the trade session |
 
 ### Military panel
@@ -394,6 +395,7 @@ The building panel's keys (`ui-screens/panels.md` § Building). The panel opens 
 | `[a]` | assign the animal |
 | `[n]` | name the animal |
 | `[t]` | train the animal |
+| `[d]` | sell the row's animals: to the depot in cages |
 | `[h]` | wild tab: hunt toggle |
 
 ### Civilizations panel
@@ -988,7 +990,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 
 ## Hints
 
-Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly, except the hauling shortage on DayPassed, `hint_starving` on its `Starving` event, `hint_quality` on the `ItemCrafted` of the first item of fine quality or better whose maker is not Legendary in its recipe's skill (a beginner's hint; a fortress's hints shown are saved, so it never shows again after a load), `hint_mood` on the `MoodTierChanged` event that made the first miserable line, `hint_alert` on a raid's event when no warning came before it, `hint_walk_beds` and `hint_walk_food` on 10's sleep, meal and drink events, `hint_study_done` on the first `StudyCompleted` and `hint_brought` on the first `WorkshopBrought`, `hint_named_captain` on the first `CaptainArtifactWarned`, `hint_artifact` on the first `ArtifactGained`, `hint_born` on the first `AnimalBorn`, `hint_carving` on the first engraving done, `hint_stone` and `hint_ore` on the `WorkshopBlocked` that calls them, `hint_thane` on `SeasonChanged`, and `hint_panel_letters`, `hint_paused` and `hint_study` at the player's action that triggers them). In a fortress that studies, a hint that names a workshop the hall has not worked out adds, for each, "The hall works out the clothier's shop at the carpenter's workshop before it can build one." (`ui.hint.study_where`): `hint_containers` the clothier's shop, `hint_fuel` the wood furnace, `hint_cage` the kennel, `hint_magma` the forge, `hint_glowcap` the jeweler's workshop, `hint_cap` the runeforge. Ids and triggers:
+Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly, except the hauling shortage on DayPassed, `hint_starving` on its `Starving` event, `hint_quality` on the `ItemCrafted` of the first item of fine quality or better whose maker is not Legendary in its recipe's skill (a beginner's hint; a fortress's hints shown are saved, so it never shows again after a load), `hint_mood` on the `MoodTierChanged` event that made the first miserable line, `hint_alert` on a raid's event when no warning came before it, `hint_walk_beds` and `hint_walk_food` on 10's sleep, meal and drink events, `hint_study_done` on the first `StudyCompleted` and `hint_brought` on the first `WorkshopBrought`, `hint_named_captain` on the first `CaptainArtifactWarned`, `hint_artifact` on the first `ArtifactGained`, `hint_born` on the first `AnimalBorn`, `hint_carving` on the first engraving done, `hint_stone` and `hint_ore` on the `WorkshopBlocked` that calls them, `hint_thane` on `SeasonChanged`, and `hint_panel_letters`, `hint_paused`, `hint_water` and `hint_study` at the player's action that triggers them). In a fortress that studies, a hint that names a workshop the hall has not worked out adds, for each, "The hall works out the clothier's shop at the carpenter's workshop before it can build one." (`ui.hint.study_where`): `hint_containers` the clothier's shop, `hint_fuel` the wood furnace, `hint_cage` the kennel, `hint_magma` the forge, `hint_glowcap` the jeweler's workshop, `hint_cap` the runeforge. Ids and triggers:
 
 | id | Trigger | Text |
 |---|---|---|
@@ -1048,6 +1050,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_breach` | first cavern a walker can enter (`CavernBreached` with `open`, or `CavernOpened`; 03 § Discovery) | "A cavern lies open to the fortress, and what lives there can walk in. Wall the opening off [b > Constructions] or hang a door in it set to Lock on alert." |
 | `hint_panel_letters` | a panel's own letter acts where that letter also opens a panel (§ Panels) | "Inside a panel its own letters come first. Esc, then a letter, opens another panel." |
 | `hint_paused` | the first designation, zone, building or work order made while the fortress is paused and has not run since it was entered (embarked or loaded); not while the tutorial runs | "Time is paused, so nothing happens yet. [Space] runs the fortress, [+] and [-] change the speed." |
+| `hint_water` | the first dig, channel, ramp or stair marked beside deep water (24 § Input model, Beside deep water) | "Water runs along its own level for some twenty to thirty tiles and stops. With full water above it, it runs to the end of the tunnel. [?] Later says how deep to dig, and how to shut it." |
 | `hint_mood` | the first miserable line of the fortress, after it (`MoodTierChanged`) | "A miserable dwarf works slower and may sulk. The Mood panel [e] says what helps." |
 | `hint_quality` | the first item of fine quality or better made in the fortress by a maker not Legendary in its recipe's skill (`ItemCrafted`), naming its maker and the item | "{dwarf} made {what}. Quality comes from skill: a dwarf who works one craft gets better at it, and from Talented (13) can make a masterwork. Give a workshop one worker [w]." |
 | `hint_cap` | the living dwarves of the fortress reach its population cap (21), hourly | "The fortress has reached its population cap: [p] raises it. The idle wait in the hearth hall. For more to do, put a squad on Train [m], dig down to the caverns and what the deep holds, or build a runeforge [b > Workshops] for runecraft." |

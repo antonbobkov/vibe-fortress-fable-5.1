@@ -155,6 +155,12 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
           .find((job) => ['open', 'claimed'].includes(job.state))!.id,
         priority: 5,
       };
+    case 'LinkStockpile': {
+      // The hall has one stockpile; its hospital is stocked from it.
+      const zone = (id: string): number | undefined =>
+        e.with(C.Zone).find((z) => e.get(z, C.Zone)?.type === game.registry.table('zoneTypes').index(id));
+      return { type, zoneId: zone('hospital'), sourceZoneId: zone('stockpile'), on: true };
+    }
     case 'SetStandingOrder':
       return { type, name: STANDING_ORDERS[0], on: true };
     case 'CancelBuilding':
@@ -369,6 +375,7 @@ const OWN: Record<string, string[]> = {
   AssignPasture: ['animalId', 'zoneId'],
   MarkSlaughter: ['animalId'],
   UnmarkSlaughter: ['animalId'],
+  SellAnimal: ['animalId', 'on'],
   TrainAnimal: ['animalId', 'kind'],
   TameCaged: ['cageId'],
   AssignAnimal: ['animalId', 'dwarfId', 'chainId', 'squadId'],

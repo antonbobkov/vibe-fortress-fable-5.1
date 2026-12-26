@@ -87,11 +87,15 @@ describe('T-1665 the small lines', () => {
   it('marks the goods we asked their people for, and no others', () => {
     const w = world('t1665-asked');
     w.step(1);
-    const goods: EntityId[] = [w.spawnItem('bar', 'iron', w.index(10, 10, Z), 5, 1), w.spawnItem('bar', 'copper', w.index(12, 10, Z), 1, 1)];
+    const cage = w.spawnItem('cage', 'pine', w.index(14, 10, Z), 1, 1);
+    const cow = w.spawnCreature('cow', w.index(14, 10, Z), 'fortress');
+    w.game.world.entities.get(cow, C.Creature)!.cagedIn = cage;
+    w.game.world.services.items?.setOccupant?.(cage, cow);
+    const goods: EntityId[] = [w.spawnItem('bar', 'iron', w.index(10, 10, Z), 5, 1), w.spawnItem('bar', 'copper', w.index(12, 10, Z), 1, 1), cage];
     const mocked: TradeReader = {
       ...w.readers.of<TradeReader>('20'), activeCaravan: () => ({ civ: 'mountainhome', state: 'atDepot', daysRemaining: 3 }), merchantItems: () => goods, depotItems: () => [],
       reputation: () => 0, marginPercent: () => 10, price: () => 100, valuation: () => 60, depotHauls: () => 0, isScarce: () => true,
-      requests: (civ) => (civ === 'mountainhome' ? [{ itemType: 'bar', material: 'iron', priority: 2 }] : []),
+      requests: (civ) => (civ === 'mountainhome' ? [{ itemType: 'bar', material: 'iron', priority: 2 }, { itemType: 'cow', priority: 2 }] : []),
     };
     const readers = Object.assign(Object.create(w.readers) as ReaderSet, { of: (id: string) => (id === '20' ? mocked : w.readers.of(id as '14')) });
     const screen = new TradeSessionScreen({ readers, registry: w.game.registry, submit: () => {}, commandTick: () => {}, back: () => {} });
@@ -101,11 +105,12 @@ describe('T-1665 the small lines', () => {
     const under = (name: string): string => text[text.findIndex((l) => l.includes(name)) + 1] ?? '';
     expect(under('5 iron bars')).toContain('you asked for these');
     expect(under('copper bar')).toContain('scarce here');
+    expect(under('of a cow')).toContain('you asked for this');
   });
 
-  it('Help has a tab for later, with four subjects', () => {
+  it('Help has a tab for later, with five subjects', () => {
     const rows = helpLaterRows(strings);
-    expect(rows.filter((r) => r.heading === true).map((r) => r.text)).toEqual(['Shutting the hall', 'When a siege comes', 'Metal', 'Caverns']);
-    expect(rows).toHaveLength(17);
+    expect(rows.filter((r) => r.heading === true).map((r) => r.text)).toEqual(['Shutting the hall', 'When a siege comes', 'Metal', 'Caverns', 'Water']);
+    expect(rows).toHaveLength(22);
   });
 });

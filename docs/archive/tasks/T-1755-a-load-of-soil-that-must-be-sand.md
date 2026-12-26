@@ -1,6 +1,8 @@
 # T-1755 — "Load of soil out of reach", with fifty loads of clay in the yard
 
-**Source:** [play-test 54](../../reports/audits/2026-12-26-playtest-54.md), finding 3 · **Kind:** fault, words · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 54](../../../reports/audits/2026-12-26-playtest-54.md), finding 3 · **Kind:** fault, words · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

@@ -18,6 +18,7 @@ Every command, its fields, its owning system, its validation and the events its 
 | `SetPlotCrop` | `zoneId, season, speciesId \| 0` | 07 | zone is a farm plot; species is 0 or a known farmed plant id/integer index (`not_found` otherwise); light matches the plot kind (`light_mismatch`); a crop sown only on ash (wyrmtongue) needs every plot tile an ash tile (`not_on_ash`) | — |
 | `AssignPasture` | `animalId, zoneId \| 0` | 08 | tame grazer, not a summon (`not_found`); zone is a pasture | — |
 | `MarkSlaughter` / `UnmarkSlaughter` | `animalId` | 08 | tame, not a summon (`not_found`); not assigned as war or hunting animal (`assigned`) | `JobCreated` |
+| `SellAnimal` | `animalId, on` | 08 | tame and the fortress's own (`not_tame`), not a summon (`not_found`); `on` is a boolean (`bad_setting`); to mark it, nobody's pet and assigned to nobody (`assigned`), and in no cage but the one it is to be sold in (`precondition_failed`) | `JobCreated` while merchants are at a depot or come to one |
 | `TrainAnimal` | `animalId, kind` | 08 | not a summon (`not_found`); species trainable for kind; a kennel exists (`no_kennel`) | `JobCreated` |
 | `TameCaged` | `cageId` | 08 | cage holds a tameable creature, not a summon (`not_found`), and is no trader's (`precondition_failed`); kennel exists | `JobCreated` |
 | `AssignAnimal` | `animalId, dwarfId \| chainId \| squadId \| 0` | 08 | not a summon (`not_found`); trained or pet-able; target exists | — |

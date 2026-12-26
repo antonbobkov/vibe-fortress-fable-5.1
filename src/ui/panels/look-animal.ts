@@ -83,6 +83,7 @@ export function animalFields(ctx: AnimalContext, id: EntityId): AnimalField[] {
   if (tame.juvenileUntil > now) state.push(strings.get('ui.look.animal.young'));
   if (tame.pregnantUntil > now) state.push(strings.get('ui.animals.detail.pregnant'));
   if (tame.slaughter) state.push(strings.get('ui.animals.detail.slaughter'));
+  if (tame.forSale === true) state.push(strings.get('ui.animals.detail.for_sale'));
   row('state', text(state.join(', ')));
   row('owner', creatureSpan(readers, tame.petOf) ?? text(strings.get('ui.look.animal.fortress')));
   const assigned = creatureSpan(readers, tame.assignedTo);

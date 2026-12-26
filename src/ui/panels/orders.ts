@@ -31,7 +31,7 @@ import { inputStep } from '../input-step';
 import { materialOptionText, orderMaterials, type MaterialOption } from '../order-materials';
 import { jobLabor, jobWait } from '../job-wait';
 import { buildCostText, onlyTraded, tradedText } from '../workshop-cost';
-import { alternativesName, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, inputUnits, itemName, lackItemName, jobBlockText, keepCounts, listText, lackHeld, lackText, matchName, materialKept, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
+import { alternativesName, inputWords, unitsFor, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, lackItemName, jobBlockText, keepCounts, listText, lackHeld, lackText, materialKept, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
@@ -196,7 +196,7 @@ function missingNote(ctx: PanelContext, reason: string | null, recipe?: RecipeRo
   if (reason === FOOD_KEPT) return ctx.strings.get('ui.orders.pick.food_kept');
   const kept = materialKept(ctx, reason);
   if (kept !== null) return ctx.strings.get('ui.orders.pick.material_kept', { material: kept.material, recipe: kept.recipe });
-  const far = outOfReach(ctx, reason);
+  const far = outOfReach(ctx, reason, recipe);
   if (far !== null) return ctx.strings.get('ui.orders.pick.out_of_reach', { item: far.item });
   const lack = lackWords(ctx, reason, recipe);
   return lack === null ? '' : ctx.strings.get('ui.orders.pick.no_input', { lack: lack.text });
@@ -256,6 +256,12 @@ export function countStep(press: KeyPress): number {
   if (!up && !down) return 0;
   const size = press.shift || press.key === '_' ? ORDER_COUNT_BIG_STEP : 1;
   return up ? size : -size;
+}
+
+/** A recipe that is not worked out yet, with the study that opens it and where: "Cage · opens with Animal keeping at the carpenter's workshop". */
+function unknownText(ctx: PanelContext, row: { readonly unknown: RecipeRow; readonly study: StudyRow }): string {
+  const workshop = (ctx.registry.table<{ id: string; name: string }>('buildings').byId(row.unknown.workshop)?.name ?? row.unknown.workshop.replace(/_/g, ' ')).toLowerCase();
+  return ctx.strings.get('ui.orders.pick.unknown', { recipe: row.unknown.name, study: row.study.name, workshop });
 }
 
 export class OrdersPanel {
@@ -570,7 +576,7 @@ export class OrdersPanel {
     const [stock, need] = this.food(ctx);
     // A hall with no dwarves eats nothing: no note.
     if (need === 0) return '';
-    return ctx.strings.get('ui.orders.pick.eats_food', { input: matchName(ctx.registry, input.match, 2, ctx.strings), food: stock, need });
+    return ctx.strings.get('ui.orders.pick.eats_food', { input: inputWords(ctx, input, 2), food: stock, need });
   }
 
   /** The food in stock and a season's eating (24 § Alerts' counts), read once however many recipes ask. */
@@ -837,7 +843,10 @@ export class OrdersPanel {
     const p = this.picker;
     const recipe = this.pickerRecipe(ctx);
     if (recipe === undefined) {
-      ctx.notice?.(p.filter === '' ? ctx.strings.get('ui.orders.no_recipes') : ctx.strings.get('ui.orders.no_recipe', { filter: p.filter }));
+      // One not worked out yet says what opens it, as its row does.
+      const unknown = this.pickerRows(ctx).flatMap((row) => ('unknown' in row ? [row] : []));
+      const locked = unknown.find((row) => row.unknown.name.toLowerCase().startsWith(p.filter.toLowerCase())) ?? unknown[0];
+      ctx.notice?.(locked !== undefined ? unknownText(ctx, locked) : ctx.strings.get(p.filter === '' ? 'ui.orders.no_recipes' : 'ui.orders.no_recipe', { filter: p.filter }));
       return null;
     }
     if (!p.chosen) {
@@ -933,7 +942,7 @@ export class OrdersPanel {
     const s = ctx.strings;
     const line = s.get('ui.orders.added', { qty, recipe: recipe?.name ?? '', where: this.whereName(ctx, workshopId, recipe) });
     if (recipe === undefined || recipe.inputs.length < 2) return line;
-    const stuff = listText(s, recipe.inputs.map((input) => `${input.count} ${matchName(ctx.registry, input.match, input.count, s)}`), 'and');
+    const stuff = listText(s, recipe.inputs.map((input) => `${input.count} ${inputWords(ctx, input, input.count)}`), 'and');
     return s.get('ui.orders.added_takes', { line, stuff });
   }
 
@@ -1531,7 +1540,7 @@ export class OrdersPanel {
       reason ??= why;
     }
     const long = workshopBlockText(ctx, reason, recipe, order);
-    const far = outOfReach(ctx, reason);
+    const far = outOfReach(ctx, reason, recipe);
     if (far !== null) return { kind: 'out_of_reach', short: s.get('ui.orders.status.out_of_reach', { item: far.item }), long };
     if (reason === CLOTH_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.cloth_kept', { n: figure(clothInStock(ctx)) }), long };
     if (reason === FOOD_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.food_kept', { n: figure(foodInStock(ctx)) }), long };
@@ -1784,8 +1793,7 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
       if ('heading' in row) return { heading: row.heading };
       // A recipe not worked out yet is read, never chosen: it names the study that opens it and where.
       if ('unknown' in row) {
-        const where = workshopOf(row.unknown).toLowerCase();
-        return { text: () => strings.get('ui.orders.pick.unknown', { recipe: row.unknown.name, study: row.study.name, workshop: where }), fg: t.dim, inert: true };
+        return { text: () => unknownText(ctx, row), fg: t.dim, inert: true };
       }
       const recipe = row.recipe;
       // A twin whose note is its missing workshop ("· no forge") is named by that note alone.
@@ -2300,7 +2308,7 @@ function besideRight(left: string, right: string, width: number): string {
 
 /** A trial's inputs as the Build list and the panels say them: "1 stone", "1 bar+1 rough gem". */
 export function trialText(registry: Registry, strings: Strings, trial: StudyRow['trial']): string {
-  return trial.map((input) => `${input.count} ${alternativesName(registry, input.match, input.count, strings)}`).join('+');
+  return trial.map((input) => `${input.count} ${inputWords({ registry, strings }, input, input.count, alternativesName(registry, input.match, input.count, strings))}`).join('+');
 }
 
 /**
@@ -2345,9 +2353,9 @@ function studyTakes(ctx: PanelContext, row: StudyRow): string {
   if (first === undefined || ctx.playground !== undefined) return '';
   const worker = studyWorker(ctx, row);
   const need = first.count * ctx.readers.of<WorkshopsReader>('12').trialsLeft(row.id, worker?.id ?? 0);
-  const have = inputUnits(ctx.readers, first.match);
+  const have = unitsFor(ctx.readers, ctx.registry, first);
   if (need === 0) return '';
-  return ` ${ctx.strings.get('ui.study.takes', { need: `${need} ${alternativesName(ctx.registry, first.match, need, ctx.strings)}`, have })}`;
+  return ` ${ctx.strings.get('ui.study.takes', { need: `${need} ${inputWords(ctx, first, need, alternativesName(ctx.registry, first.match, need, ctx.strings))}`, have })}`;
 }
 
 /** The status row as a study is ordered; for a workshop that wants what only a caravan brings, that too (T-1662). */
@@ -2476,7 +2484,7 @@ export function recipeCard(ctx: PanelContext, recipe: RecipeRow, makeable: boole
     }
   }
   while (lines.length < CARD_PICTURE) lines.push('');
-  const inputs = recipe.inputs.map((input) => `${input.count} ${matchName(ctx.registry, input.match, input.count, ctx.strings)}`).join(', ');
+  const inputs = recipe.inputs.map((input) => `${input.count} ${inputWords(ctx, input, input.count)}`).join(', ');
   return { lines, icons, makeable, tooltip: inputs === '' ? full : `${full} · ${inputs}` };
 }
 
