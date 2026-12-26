@@ -354,6 +354,7 @@ describe('T-M1-14 announcements', () => {
       EmbersLifted: 'note',
       HearthMoved: 'alert',
       CavernWord: 'note',
+      DeepsilverWord: 'note',
       GroveLit: 'note',
       GroveSeen: 'note',
       GroveDark: 'note',
@@ -386,6 +387,7 @@ describe('T-M1-14 announcements', () => {
       GraveWalkerGone: 'note',
       BeastRobbed: 'alert',
       PartyFreezing: 'alert',
+      LeftToFrost: 'note',
       StairsBlown: 'alert',
       // T-1566: 08 § Habits and § Vermin (a stranger's call and a habit's act are notes, a dwarf's body taken an alert).
       SentryCalled: 'note',

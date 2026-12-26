@@ -62,7 +62,7 @@ import { canBuildText } from './workshop-cost';
 import { newcomersHungry, wealthFell } from './wealth-mark';
 import type { ImmigrationReader } from '@systems/immigration/reader';
 import { carverText, firstMetal } from './first-metal';
-import { brinkWords, feastTile, groveFrom, wonderKey } from './great-moments';
+import { brinkWords, feastTile, groveFrom, paleFrom, wonderKey } from './great-moments';
 import { placedWait } from './placed-wait';
 import { infectionCare, orderWaitingFor, pileFull, rotPiles } from './small-lines';
 import type { SortiesReader } from '@systems/sorties';
@@ -559,6 +559,14 @@ export class AnnouncementLog {
       out['side'] = sideWords(this.strings, readers, e['tile']);
       out['reach'] = RESTLESS_LEASH;
     }
+    // 18 § Party AI, Left behind: "Two thieves lie dead under the snow, to the west. Nobody came back for them."
+    if (event.type === 'LeftToFrost' && typeof e['tile'] === 'number') {
+      const n = Number(e['count']);
+      out['who'] = this.strings.get(`announce.left_to_frost.${e['thieves'] === true ? (n === 1 ? 'thief' : 'thieves') : n === 1 ? 'raider' : 'raiders'}`, { n: capitalize(numberWord(this.strings, n)) });
+      out['lies'] = this.strings.get(n === 1 ? 'announce.left_to_frost.lies' : 'announce.left_to_frost.lie');
+      out['under'] = this.strings.get(e['snow'] === true ? 'announce.left_to_frost.snow' : 'announce.left_to_frost.frost');
+      out['side'] = sideWords(this.strings, readers, e['tile']);
+    }
     // 18 § Siege breakers, the sapper (T-824): a tunnel by its side of the hearth, and the room it broke into.
     // T-825: the engraving a rockgnaw's driver defaced, by the room it faced, else its side.
     if ((event.type === 'TunnelHeard' || event.type === 'TunnelClose' || event.type === 'TunnelBroke' || event.type === 'EngravingDefaced') && typeof e['tile'] === 'number' && e['tile'] >= 0) {
@@ -594,10 +602,9 @@ export class AnnouncementLog {
     }
     // 03 § Registrations (T-1637): what there is to see in a cavern as it is seen for the first time.
     if (event.type === 'CavernBreached') out['wonder'] = this.strings.get(wonderKey(readers, e['cavern']) ?? 'announce.cavern_breached_unplaced', { where: groveFrom(readers, this.strings, Number(e['tile'])) });
-    // 03 § Discovery, the word at the brink.
-    if (event.type === 'CavernWord') out['things'] = brinkWords(readers, this.registry, this.strings, Number(e['cavern']), Number(e['tile']));
-    // 03 § Discovery, the word at the brink.
-    if (event.type === 'CavernWord') out['things'] = brinkWords(readers, this.registry, this.strings, Number(e['cavern']), Number(e['tile']));
+    // 03 § Discovery, the word at the brink, and the pale metal in a hall that had its word before.
+    if (event.type === 'CavernWord') out['things'] = brinkWords(readers, this.registry, this.strings, Number(e['cavern']), Number(e['tile']), Number(e['vein'] ?? -1));
+    if (event.type === 'DeepsilverWord') out['way'] = paleFrom(readers, this.strings, Number(e['vein']));
     if (event.type === 'MidwinterFeast') out['short'] = e['short'] === '' ? '' : this.strings.get(`announce.midwinter.short.${String(e['short'])}`);
     if (event.type === 'MidwinterFeast') out['who'] = this.feastCame(Number(e['came'] ?? 0), Number(e['hall'] ?? 0), e['grade'] === 'great');
     // 21 § The traveller snowed in: who they are, and what they paid with.
@@ -1294,6 +1301,8 @@ export class AnnouncementLog {
       !(fields['tile'] < 0 && fields['faction'] === 'fortress') && !discovered(readers, fields['tile'])) return null;
     // 25 § Summons, The risen: the end of a raised dwarf is `RisenFell`'s line, however it fell.
     if (event.type === 'CreatureDied' && isRisenDwarf(this.registry, { name: String(fields['name'] ?? ''), species: Number(fields['species'] ?? -1) })) return null;
+    // 18 § Party AI, Left behind: `LeftToFrost` tells of those the frost took.
+    if (event.type === 'CreatureDied' && fields['cause'] === 'cold') return null;
     // 18 § Great beasts: the statue is told by the end of its visit, and dust is none of it.
     if (event.type === 'CreatureDied' && fields['cause'] === 'dawn' && String(fields['faction']) === `hostile:${BEAST_PURPOSE}`) return null;
     if (event.type === 'BeastFed' && ((fields['took'] as readonly BeastTook[] | undefined) ?? []).every((t) => t.what === 'animal')) return null;

@@ -118,6 +118,8 @@ export const NERVE_BELOW_FLEE_BLOOD = 20;
 export const NERVE_SPREAD = 20;
 export const RETREAT_STUCK_TICKS = 600;
 export const RETREAT_GIVE_UP_DAYS = 2;
+/** 18 § Party AI, Left behind: hours one left behind lies senseless in a cold that wounds before it dies of it. */
+export const LEFT_FROST_HOURS = 240;
 export const SPOT_RADIUS = 6;
 export const SPOT_RADIUS_DOG = 10;
 export const WEB_TICKS = 100;

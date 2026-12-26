@@ -8,12 +8,14 @@
  * Nothing here draws on a stream, and a party that never freezes keeps no state.
  */
 
-import { C, type Party } from '@core/components';
+import { C, type Hostile, type Party } from '@core/components';
+import { HOURS_PER_DAY } from '@core/constants';
 import { TileFlag } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import { COLD_INJURY_C } from '@systems/materials/constants';
-import { FROST_PATIENCE_TICKS, THREATS_CADENCE } from './constants';
+import { killCreature } from '@systems/health/tick';
+import { FROST_PATIENCE_TICKS, LEFT_FROST_HOURS, THREATS_CADENCE } from './constants';
 
 /** Whether the cold wounds the creature where it stands: outdoors, below its species' own limit (17 § Wound creation). */
 function freezes(m: EntityId, ctx: TickContext): boolean {
@@ -54,4 +56,28 @@ export function tellFrost(partyId: EntityId, P: Party, ctx: TickContext): void {
 export function hadEnoughFrost(P: Party): boolean {
   const patience = patienceOf(P);
   return patience !== undefined && (P.frost?.ticks ?? 0) >= patience;
+}
+
+/**
+ * On the hour, § Party AI, Left behind: each one left behind that lies senseless in a cold that wounds has lain an hour
+ * longer in it. At `LEFT_FROST_HOURS` it dies of it, and with it all who lay down within a day of it, told in one line.
+ */
+export function leftInFrost(ctx: TickContext): void {
+  if (!ctx.readers.has('05')) return;
+  const { entities, map } = ctx.world;
+  const lie: { m: EntityId; H: Hostile; hours: number }[] = [];
+  for (const m of entities.with(C.Hostile)) {
+    const H = entities.get(m, C.Hostile);
+    if (H?.leftBehind === undefined || !entities.alive(m) || entities.get(m, C.Body)?.conscious !== false ||
+      (entities.get(m, C.Creature)?.cagedIn ?? 0) !== 0 || !freezes(m, ctx)) continue;
+    H.frostHours = (H.frostHours ?? 0) + 1;
+    lie.push({ m, H, hours: H.frostHours });
+  }
+  if (!lie.some((l) => l.hours >= LEFT_FROST_HOURS)) return;
+  const dead = lie.filter((l) => l.hours > LEFT_FROST_HOURS - HOURS_PER_DAY);
+  const at = entities.get((dead[0] as { m: EntityId }).m, C.Position);
+  const tile = at === undefined ? -1 : map.index(at.x, at.y, at.z);
+  const thieves = dead.every((l) => l.H.role === 'thief');
+  const count = dead.filter((l) => killCreature(ctx, l.m, 'cold')).length;
+  if (count > 0) ctx.emit({ type: 'LeftToFrost', count, tile, thieves, snow: map.hasFlag(tile, TileFlag.Snow) });
 }

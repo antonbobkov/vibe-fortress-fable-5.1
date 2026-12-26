@@ -107,7 +107,11 @@ describe('T-801 the site summary says how deep deepsilver lies', () => {
 
   it('the first breach of cavern three gives the deepsilver hint of where it lies', () => {
     const w = setup('t801-hint');
-    expect(hinted(w, { type: 'CavernBreached', cavern: 3, tile: w.index(20, 21, Z) } as unknown as GameEvent, 'hint_deep_cavern')).toBe(true);
+    const breach = { type: 'CavernBreached', cavern: 3, tile: w.index(20, 21, Z) } as unknown as GameEvent;
+    expect(hinted(w, breach, 'hint_deep_cavern')).toBe(true);
+    // T-1739: a map without deepsilver has no such hint.
+    for (let y = 20; y <= 22; y += 1) w.carve(w.index(25, y, Z), TileKind.Wall, w.game.registry.table('materials').index('granite'));
+    expect(hinted(w, breach, 'hint_deep_cavern')).toBe(false);
     expect(strings.get('hint.hint_deep_cavern')).toContain('Deepsilver lies within two tiles of magma, at the bottom of the world');
   });
 });

@@ -12,9 +12,9 @@ import type { TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { Registry } from '@core/registry';
 import { GROVE_CAVERN } from '@systems/terrain/grove';
-import { BRINK_HERE, BRINK_STIRS, BRINK_THINGS, CAVERN_WONDER_SHROOMS } from './constants';
+import { BRINK_HERE, BRINK_LONG, BRINK_STIRS, BRINK_THINGS, CAVERN_WONDER_SHROOMS } from './constants';
 import type { Strings } from './strings';
-import { listText } from './messages';
+import { capitalize, listText } from './messages';
 
 const BANDS: Readonly<Record<number, readonly [number, number]>> = {
   1: [CAVERN_1_Z_MIN, CAVERN_1_Z_MAX], 2: [CAVERN_2_Z_MIN, CAVERN_2_Z_MAX], 3: [CAVERN_3_Z_MIN, CAVERN_3_Z_MAX],
@@ -81,12 +81,34 @@ export function groveFrom(readers: ReaderSet, strings: Strings, breach: TileInde
   return strings.get(n > 0 ? 'ui.brink.far_below' : 'ui.brink.far', { way, n });
 }
 
+/** The way to a tile and how far it is, on the level: "a long way to the south", "some way to the north-east", "close by". */
+function farWay(readers: ReaderSet, strings: Strings, from: TileIndex, to: TileIndex): string {
+  const a = readers.map.unpack(from);
+  const b = readers.map.unpack(to);
+  const key = wayTo(readers, from, to);
+  const way = strings.get(`ui.brink.way.${key}`);
+  if (key === 'here') return way;
+  return strings.get(Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) >= BRINK_LONG ? 'ui.brink.long_way' : 'ui.brink.some_way', { way });
+}
+
+/** Where an unseen vein lies from the hearth: "a long way to the south". Without a hearth, from the middle of the map. */
+export function paleFrom(readers: ReaderSet, strings: Strings, vein: TileIndex): string {
+  const map = readers.map;
+  const buildings = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
+  const hearth = buildings?.get(buildings.hearth())?.footprint[0];
+  const from = hearth ?? map.index(map.w >> 1, map.h >> 1, 0);
+  if (hearth !== undefined && wayTo(readers, from, vein) === 'here') return strings.get('ui.brink.pale_under');
+  const way = capitalize(farWay(readers, strings, from, vein));
+  return hearth === undefined ? way : strings.get('ui.brink.pale_from_hearth', { way });
+}
+
 /**
  * 03 § Discovery, the word at the brink: what the first dwarf on a cavern's floor says of it, from what the
  * player can see of it already, up to `BRINK_THINGS`: the grove that shines and the way to it, a lake (or fire),
  * the dearest ore or gem in its walls by its colour and the way to it, tall mushrooms, and something that moves.
+ * `pale` is a tile of a deepsilver vein nobody has seen (the third cavern's word alone): it comes first, with how far.
  */
-export function brinkWords(readers: ReaderSet, registry: Registry, strings: Strings, cavern: number, at: TileIndex): string {
+export function brinkWords(readers: ReaderSet, registry: Registry, strings: Strings, cavern: number, at: TileIndex, pale: TileIndex = -1): string {
   const band = BANDS[cavern];
   if (band === undefined) return strings.get('ui.brink.dark');
   const map = readers.map;
@@ -118,6 +140,7 @@ export function brinkWords(readers: ReaderSet, registry: Registry, strings: Stri
   const grove = cavern === GROVE_CAVERN ? groveOf(readers) : [];
   const things: string[] = [];
   const here = map.unpack(at);
+  if (pale >= 0) things.push(strings.get('ui.brink.pale', { way: farWay(readers, strings, at, pale) }));
   if (grove.length > 0) things.push(strings.get('ui.brink.grove', { way: way(grove[grove.length >> 1] as TileIndex) }));
   if (fire) things.push(strings.get('ui.brink.fire'));
   else if (water) things.push(strings.get('ui.brink.lake'));

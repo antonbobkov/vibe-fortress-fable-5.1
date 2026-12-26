@@ -186,6 +186,8 @@ export class TerrainCore implements TerrainApi {
   readonly groveSeen = new Map<EntityId, Tick>();
   /** `03` § State `brinks`: the caverns a dwarf has given its word on, ascending. */
   readonly brinks: number[] = [];
+  /** `03` § State `paleWord`: a dwarf has said where the deepsilver lies, or there was none to tell of. */
+  paleWord = false;
   /** The material index of the grove's wood; -1 with content that has none. Installed by the system. */
   lanternwood = -1;
   /** The fuse zones: tile → the key of the charge whose zone holds it (its tile + 1). */

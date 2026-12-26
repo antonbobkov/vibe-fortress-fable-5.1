@@ -657,9 +657,10 @@ export const FRONT_SIDE_COLS = 52;
 
 /** Giant mushrooms in sight at a cavern's first sight that make them what its line tells of (24 § Announcements and the log, The great moments). */
 export const CAVERN_WONDER_SHROOMS = 5;
-/** 03 § Discovery, the word at the brink: how many things a dwarf names, how near a thing is simply here, and how far off something is seen to move, in tiles. */
+/** 03 § Discovery, the word at the brink: how many things a dwarf names, how near a thing is simply here, from how far on a way is a long one, and how far off something is seen to move, in tiles. */
 export const BRINK_THINGS = 3;
 export const BRINK_HERE = 6;
+export const BRINK_LONG = 30;
 export const BRINK_STIRS = 30;
 
 /** Wild animals that come together, of a kind the log has told of before, are told as a herd from this many, of a kind at least this large (`size`, 08) (24 § Announcements and the log). */

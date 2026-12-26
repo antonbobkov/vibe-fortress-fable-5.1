@@ -52,6 +52,7 @@ import { ENGINE_ROLE, engineSmashed, watchLadders } from './siege';
 import { OpenHallView } from './open-hall';
 import { animalFelled, lineBroken, watchWrecks } from './wreck';
 import { humOfTheHidden } from './hum';
+import { leftInFrost } from './frost';
 import { countCasualty, killPercent, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
 import { hiddenEyes } from './hidden-eyes';
 import { makeThreatsReader, sizeBandOf, type DueParty, type ThreatsReader } from './reader';
@@ -427,6 +428,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // 18 § Siege breakers, Wrecking (T-1563): no way in, each thing wrecked, and what was lost.
     ctx.register.announcement('RaidShutOut', { severity: 'alert', stringKey: 'announce.raid_shut_out' });
     // 18 § Party AI, Freezing (T-1632): once a party.
+    ctx.register.announcement('LeftToFrost', { severity: 'note', stringKey: 'announce.left_to_frost' });
     ctx.register.announcement('PartyFreezing', { severity: 'alert', stringKey: 'announce.party_freezing' });
     ctx.register.announcement('OutdoorWrecked', { severity: 'note', stringKey: 'announce.wrecked', keyField: 'how', oneOf: { field: 'how', values: ['alight', 'broken', 'trampled', 'torn_down'] } });
     ctx.register.announcement('YardLost', { severity: 'alert', stringKey: 'announce.yard_lost' });
@@ -884,6 +886,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       markedHour(this.beasts, ctx);
       this.wasDaylight = isDaylight;
       humOfTheHidden(ctx);
+      leftInFrost(ctx);
     } else if (event.type === 'Embarked') {
       this.revenant = meetRevenant(ctx, this.traits);
     } else if (event.type === 'RemainsBuried') {
