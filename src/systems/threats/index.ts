@@ -27,6 +27,7 @@ import type { TradeReader } from '@systems/trade/reader';
 import type { WeatherReader } from '@systems/weather/reader';
 import type { LocalMapSpec } from '@systems/embark/spec';
 import { isDue } from '@core/scheduler';
+import { noteBlow, noteTrap } from './deeds';
 import {
   BANDIT_REPUTATION_LIMIT,
   THREATS_CADENCE,
@@ -963,6 +964,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           if (P.purpose === BEAST_KIND && event.type === 'CreatureDied') dropSack(P, event['tile'] as TileIndex, ctx, () => ctx.world.rngFor(BEAST_STREAM));
           if (event.type === 'CreatureDied' && P.captainIds?.includes(cId) === true && this.ownTrap(Number(event['killerId'] ?? 0), ctx)) this.heardOfTraps.add(P.civ);
           if (event.type === 'CreatureDied') releaseStolenAnimals(cId, event['tile'] as TileIndex, P, ctx);
+          if (event.type === 'CreatureDied' && event['mistake'] === undefined) {
+            const killer = Number(event['killerId'] ?? 0) as EntityId;
+            if (this.ownTrap(killer, ctx)) noteTrap(P, killer, ctx);
+            else noteBlow(P, killer, ctx);
+          }
           // 18 § Morale: a member killed or downed costs its party morale (its worst counts once).
           if (H !== undefined && event.type === 'CreatureDied') countCasualty(P, H, 'dead', ctx.tick, killPercent(ctx, Number(event['killerId'] ?? 0)));
           else if (H !== undefined) countCasualty(P, H, 'down', ctx.tick);
@@ -1012,6 +1018,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             const own = this.ownTrap(Number(event['trapId'] ?? 0), ctx) ? Number(event['trapId']) : 0;
             if (outcome !== 'miss' && outcome !== 'parried' && outcome !== 'blocked') shakeByTrap(P, own);
             if (outcome === 'caged' && P.captainIds?.includes(cId) === true && own !== 0) this.heardOfTraps.add(P.civ);
+            if (own !== 0 && (outcome === 'hit' || outcome === 'caged')) noteTrap(P, own, ctx);
             if (outcome === 'caged') countCasualty(P, H, 'caged', ctx.tick);
             checkPartyCasualties(H.partyId, P, ctx);
           }
@@ -1033,6 +1040,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       powderHit(event['defenderId'] as EntityId, ctx);
       const a = ctx.world.entities.get(event['attackerId'] as EntityId, C.Hostile);
       const d = ctx.world.entities.get(event['defenderId'] as EntityId, C.Hostile);
+      const struck = d === undefined || d.partyId === 0 || event['aimedAt'] !== undefined || !(Number(event['amount']) > 0) ? undefined : ctx.world.entities.get(d.partyId, C.Party);
+      if (struck !== undefined) noteBlow(struck, event['attackerId'] as EntityId, ctx);
       if (a === undefined || d === undefined || a.partyId === 0 || a.partyId !== d.partyId) return;
       const P = ctx.world.entities.get(a.partyId, C.Party);
       if (P !== undefined) {

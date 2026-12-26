@@ -206,7 +206,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CaptainArtifactWarned` | `kind, edge, name, itemType, material, lines[], returned` | 18 (with a `ThreatWarning` whose captain carries an artifact; `lines`: every sentence of its traits and its quirk; `returned`: it was the hall's) | 24 (hint), ui |
 | `CaptainArtifactLeft` | `name` | 18 (a captain leaves the map with the artifact it carries, not with one it looted) | ui |
 | `RaidArrived` | `partyId, kind, size, edge` | 18 | 15, 16, 20, 21, 25, ui |
-| `RaidEnded` | `partyId, outcome` | 18 | 15, 21, 24 (milestone), ui |
+| `RaidEnded` | `partyId, outcome[, by, byWhat, byId, byName, bySex, byCount, byFell]` | 18 (`by`…: who of the hall did it alone, § Party AI, Who drove them off) | 15, 21, 24 (milestone), ui |
 | `BeastArrived` | `partyId, id, species, edge, tile[, name]` | 18 § Great beasts (`name`: the dwarf a black hound comes for) | ui |
 | `BeastSeen` | `partyId, id, species` | 18 § Great beasts (`id` a dwarf who sees the beast for the first time this visit) | 15 |
 | `BeastEngaged` | `partyId, id, species, by` | 18 § Great beasts (the fortress's first blow landed; `by` who struck, 0 for a trap) | ui |

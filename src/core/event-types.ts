@@ -612,7 +612,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   CaptainArtifactWarned: "kind, edge, name, itemType, material, lines[], returned",
   CaptainArtifactLeft: "name",
   RaidArrived: "partyId, kind, size, edge",
-  RaidEnded: "partyId, outcome",
+  RaidEnded: "partyId, outcome[, by, byWhat, byId, byName, bySex, byCount, byFell]",
   BeastArrived: "partyId, id, species, edge, tile[, name]",
   BeastSeen: "partyId, id, species",
   BeastEngaged: "partyId, id, species, by",

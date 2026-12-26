@@ -38,6 +38,7 @@ import { noDressingToBeHad } from './hospital';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { REVENANT_SPECIES } from '@systems/threats/revenant';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
+import { droveWords } from './drove-off';
 import { artifactWords, capitalize, enchantedName, finePiece, qualityWord, inputLackOf, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimHowText, whimProgressText, withArticle, zonesByNumber } from './messages';
 import { markFigure } from './panels/context';
 import { NAMES_LONG, NAMES_READ } from '@systems/dwarves/constants';
@@ -301,6 +302,8 @@ export class AnnouncementLog {
   private readonly monsterLines = new Map<number, { line: LogLine; counts: Map<number, number> }>();
   /** The fortress dwarves whose death lines came within the day, by id (`rememberDeath`; not saved). */
   private readonly deaths = new Map<number, DeathRecord>();
+  /** The last raid's end and who the event says did it, for the hall's line about it (`droveWords`; not saved). */
+  private drove: { tick: number; by: Readonly<Record<string, unknown>> } | null = null;
   /** The tiles lightning struck lately and the tick of each, until their fire starts (`announceFire`; not saved). */
   private readonly strikes = new Map<TileIndex, number>();
   /** 08 § Player-facing behavior: the dangerous animals told as driven off, each once while the game is open. */
@@ -1219,6 +1222,8 @@ export class AnnouncementLog {
         (fields['species'] === this.registry.table('creatures').index('dwarf') && fields['faction'] === 'fortress'));
     // 08 § Death: a pet's death is an alert. The pet is gone when the line is drawn, so the event says whose it was.
     const petDeath = event.type === 'CreatureDied' && typeof fields['petOf'] === 'number' && fields['petOf'] !== 0;
+    // 16 § Announcements: a blow at one who is gone already is no news; its death has its own line.
+    if (event.type === 'AttackResolved' && typeof fields['defenderId'] === 'number' && !readers.entities.has(fields['defenderId'], C.Creature)) return null;
     if (event.type === 'CreatureUnconscious' && (typeof creatureId !== 'number' || !readers.entities.has(creatureId, C.Brain))) return null;
     // 18 § Siege breakers, the catapult: a machine has no death line; `EngineSmashed` tells it.
     if (event.type === 'CreatureDied' && typeof fields['species'] === 'number' &&
@@ -1897,6 +1902,7 @@ export class AnnouncementLog {
     const line = said === null && purpose === 'thief' ? null : this.append(severity, told.text, tick, undefined, spec.category, told.key);
     const goneLine = raidGone(readers, partyId) ? raidGoneLine(this.strings, this.registry, readers, partyId) : null;
     const gone = goneLine === null ? null : this.append('alert', goneLine.text, tick, undefined, undefined, goneLine.key);
+    this.drove = { tick, by: fields };
     const shown = gone ?? line;
     return shown === null ? null : { line: shown, severity: shown.severity, focus: undefined };
   }
@@ -2325,13 +2331,14 @@ export class AnnouncementLog {
     if (row?.trigger?.event === 'MasterworkCreated' && (this.masterworks.get(id)?.n ?? 0) > 1) return null;
     const params = this.params(event, readers);
     const name = String(params['dwarf'] ?? '');
-    const thought = String(params['thought'] ?? '');
+    const did = thoughtId === 'raid_repelled' && this.drove !== null && tick - this.drove.tick <= 1 ? droveWords(this.strings, this.registry, this.drove.by, tick) : null;
+    const thought = did?.thought ?? String(params['thought'] ?? '');
     const open = this.thoughtLines.get(thoughtId);
     if (open !== undefined && open.tick === tick && this.lines.includes(open.line)) {
       if (open.ids.includes(id)) return null;
       open.ids.push(id);
       open.names.push(name);
-      const said = this.thoughtText(open.names, thought, spec);
+      const said = this.thoughtText(open.names, thought, spec, did?.fallen);
       if (open.line.count > 1) {
         // The first dwarf's words had merged into an earlier identical line: that line keeps its own, less one.
         open.line.count -= 1;
@@ -2344,7 +2351,7 @@ export class AnnouncementLog {
       return null;
     }
     const focus = focusOf(event, readers);
-    const said = this.thoughtText([name], thought, spec);
+    const said = this.thoughtText([name], thought, spec, did?.fallen);
     const line = this.append(spec.severity, said.text, tick, focus, spec.category, said.key);
     this.thoughtLines.set(thoughtId, { line, tick, ids: [id], names: [name] });
     return { line, severity: spec.severity, focus };
@@ -2383,7 +2390,11 @@ export class AnnouncementLog {
   }
 
   /** The thought line's words and key: `announce.thought` for one dwarf, `announce.thought_pair` for two, `announce.thought_many` for more. */
-  private thoughtText(names: readonly string[], thought: string, spec: AnnouncementSpec): Said {
+  private thoughtText(names: readonly string[], thought: string, spec: AnnouncementSpec, fallen?: string): Said {
+    if (fallen !== undefined) {
+      const said = this.thoughtText(names, thought, spec);
+      return { key: said.key, text: this.strings.get('announce.drove.unheard', { line: said.text, name: fallen }) };
+    }
     if (names.length === 1) return this.say(spec.stringKey, { dwarf: names[0] ?? '', thought });
     if (names.length === 2) return this.say('announce.thought_pair', { dwarf: names[0] ?? '', other: names[1] ?? '', thought });
     return this.say('announce.thought_many', { n: names.length, thought });
