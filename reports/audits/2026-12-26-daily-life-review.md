@@ -83,7 +83,7 @@ What was reported at first was as often the script's mistake as the game's. Thos
 
 ## Filed, not mended
 
-- [A rack set in the only doorway shuts half the hall from its drink, and nobody says so](../../docs/work/T-1770-the-only-way-in-is-blocked.md). The first word of it is the line of a dwarf dying of thirst, and it names him and not the rack. It wants a rule, and the task has one.
+- [A rack set in the only doorway shuts half the hall from its drink, and nobody says so](../../docs/archive/tasks/T-1770-the-only-way-in-is-blocked.md). The first word of it is the line of a dwarf dying of thirst, and it names him and not the rack. It wants a rule, and the task has one.
 
 Small things seen and left: a dried group of mixed meats takes the material of its first piece; a coffin kept for one lost on a raid stays kept until the player frees it; a dwarf whose bedroom has lost its bed keeps the room, and is given no other.
 
