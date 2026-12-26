@@ -19,6 +19,9 @@ import { findEdgeTiles } from './parties';
 /** The zones whose roofed tiles are the hall, beside its workshops: what is kept in it and every room of 14. */
 const HALL_ZONES: readonly string[] = ['stockpile', 'barracks', 'bedroom', 'dining_hall', 'hearth_hall', 'hospital', 'sanctum', 'tomb'];
 
+/** The building types that shut a way once they stand. */
+const SHUTTING: readonly string[] = ['wall', 'fortification', 'door'];
+
 export interface OpenHall {
   /** The last tile under the open sky on a way from the raiders' edge in; the door's, with a door. */
   readonly tile: TileIndex;
@@ -28,6 +31,8 @@ export interface OpenHall {
   readonly held: boolean;
   /** T-1661: the hearth is shut in behind its own doors, and this is the way into the rest of the hall. */
   readonly rest?: boolean;
+  /** T-1747: a wall, a fortification or a door on the way that is not finished; done, it would shut the hall. `tile` is its own; `doorId` a door on the way before or behind it. */
+  readonly siteId?: EntityId;
 }
 
 /** A way in with the tiles a raider would walk on it, from the edge to the hearth, or to the room of the rest of the hall it leads to. */
@@ -48,13 +53,28 @@ export function findHallWay(readers: ReaderSetLike, world: { readonly map: Map3D
   if (map.hasFlag(goal, TileFlag.Outdoor)) return null;
   const from = goalStands(goal, map).filter((t) => readers.pathing.labelOf(t, 'walker') !== 0);
   const toHearth = wayTo(readers, map, edge, tick, from, false, calm);
-  if (toHearth !== null) return toHearth;
+  if (toHearth !== null) return throughSite(readers, map, edge, tick, from, toHearth, calm);
   const rest = restOfHall(readers, map, from);
-  return (rest.length === 0 ? null : wayTo(readers, map, edge, tick, rest, true, calm)) ?? 'shut';
+  const toRest = rest.length === 0 ? null : wayTo(readers, map, edge, tick, rest, true, calm);
+  return toRest === null ? 'shut' : throughSite(readers, map, edge, tick, rest, toRest, calm);
+}
+
+/** The unfinished building on a tile that would shut it, 0 for none. */
+function siteOn(buildings: BuildingsReader, t: TileIndex): EntityId {
+  const b = buildings.get(buildings.at(t));
+  return b !== undefined && (b.state === 'planned' || b.state === 'constructing') && SHUTTING.includes(b.typeId) ? b.id : 0;
+}
+
+/** T-1747: the way, told by the unfinished wall, fortification or door on it when that is all that keeps the hall open (every such site taken as done, no way is left). */
+function throughSite(readers: ReaderSetLike, map: Map3D, edge: Edge, tick: number, goals: readonly TileIndex[], found: HallWay, calm: boolean): HallWay {
+  const buildings = readers.of<BuildingsReader>('14');
+  const tile = found.way.find((t) => siteOn(buildings, t) !== 0);
+  if (tile === undefined || wayTo(readers, map, edge, tick, goals, false, calm, (t) => siteOn(buildings, t) !== 0) !== null) return found;
+  return { ...found, open: { ...found.open, tile, siteId: siteOn(buildings, tile) } };
 }
 
 /** The nearest way from the raiders' edge to any of `goals`, the alert's doors shut; null for none. */
-export function wayTo(readers: ReaderSetLike, map: Map3D, edge: Edge, tick: number, goals: readonly TileIndex[], rest: boolean, calm: boolean): HallWay | null {
+export function wayTo(readers: ReaderSetLike, map: Map3D, edge: Edge, tick: number, goals: readonly TileIndex[], rest: boolean, calm: boolean, done: (t: TileIndex) => boolean = () => false): HallWay | null {
   const { pathing } = readers;
   const buildings = readers.of<BuildingsReader>('14');
   const labels = new Set(goals.map((t) => pathing.labelOf(t, 'walker')));
@@ -76,7 +96,7 @@ export function wayTo(readers: ReaderSetLike, map: Map3D, edge: Edge, tick: numb
     const cur = queue[k] as TileIndex;
     if (ends.has(cur)) end = cur;
     else steps(cur, (to) => {
-      if (back.has(to) || shuts(to)) return;
+      if (back.has(to) || shuts(to) || done(to)) return;
       back.set(to, cur);
       queue.push(to);
     });

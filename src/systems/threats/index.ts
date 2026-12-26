@@ -444,6 +444,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     ctx.register.announcement('PartyFreezing', { severity: 'alert', stringKey: 'announce.party_freezing' });
     ctx.register.announcement('OutdoorWrecked', { severity: 'note', stringKey: 'announce.wrecked', keyField: 'how', oneOf: { field: 'how', values: ['alight', 'broken', 'trampled', 'torn_down'] } });
     ctx.register.announcement('YardLost', { severity: 'alert', stringKey: 'announce.yard_lost' });
+    ctx.register.announcement('SiegeTalk', { severity: 'note', stringKey: 'announce.siege_talk' });
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs." (a flight on blood is not announced).
     ctx.register.announcement('HostileFled', {
       severity: 'note',

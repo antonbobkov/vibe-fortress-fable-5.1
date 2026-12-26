@@ -124,7 +124,7 @@ describe('T-1563 raiders that cannot get in wreck what is outside', () => {
     const strings = new Strings(w.game.registry);
     expect(wreckLines(strings, w.game.registry, w.readers, P)).toEqual(['They find no way in, and nothing outside to wreck. They will not wait long.']);
     expect(wreckSaid(strings, w.game.registry, w.readers, w.events('RaidShutOut')[0] as never)?.text)
-      .toBe('The goblins find no way in. There is nothing outside to wreck, so they will not wait long.');
+      .toBe('The goblins find no way in, and nothing outside to wreck: they will not wait long.');
     w.until(() => P.state === 'retreat', LOITER_DAYS_RAID * TICKS_PER_DAY);
     expect(P.outcome).toBe('withdrew');
     expect(w.tick - since).toBeLessThan(TICKS_PER_DAY);
@@ -154,7 +154,7 @@ describe('T-1563 raiders that cannot get in wreck what is outside', () => {
     w.step(200);
     const back = roundTrip(w.game).game;
     expect(back.hash()).toBe(w.game.hash());
-    expect(text).toMatch(/Their ram cannot come at the .*: it stands down a stair\. They turn on what stands outside\.$/);
+    expect(text).toMatch(/turn on what stands outside\. Their ram cannot come down the stair to the .*\.$/);
   });
 
   it('an open gate is a way in: the party goes to the hearth and wrecks nothing', () => {

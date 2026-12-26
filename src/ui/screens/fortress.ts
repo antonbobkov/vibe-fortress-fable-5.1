@@ -1401,9 +1401,9 @@ export class FortressScreen implements Screen {
     if (ghost === null || row === undefined) return [];
     const origin = this.build.origin(this.ctx, p);
     const tiles = ghost.tiles.map((i) => {
-      const bad = ghost.reason !== null && (ghost.bad.includes(i) || ghost.bad.length === 0);
+      const bad = ghost.reason !== null && (ghost.bad.includes(i) || (ghost.bad.length === 0 && ghost.hinge?.tiles.includes(i) !== false));
       // 14 § Placement: a tree the placement fells first shows as a tree on the ghost.
-      return { tile: i, ok: !bad, fells: ghost.fells.includes(i) };
+      return { tile: i, ok: !bad, fells: ghost.fells.includes(i), ...(ghost.hinge?.tiles.includes(i) === true ? { hinge: ghost.hinge.side } : {}) };
     });
     return [{ kind: 'ghost', at: origin === null ? p : m.unpack(origin), building: row.id, orientation: this.build.orientation, tiles }];
   }

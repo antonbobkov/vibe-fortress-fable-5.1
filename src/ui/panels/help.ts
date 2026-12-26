@@ -627,7 +627,7 @@ export function helpStartRows(strings: Strings, keymap?: Keymap): HelpRow[] {
 }
 
 /** The Later tab (T-1665): what the first year does not need, by subject, with the lines of each. */
-const LATER: readonly (readonly [subject: string, lines: number])[] = [['metal', 3], ['caverns', 2], ['shut', 2]];
+const LATER: readonly (readonly [subject: string, lines: number])[] = [['shut', 2], ['siege', 6], ['metal', 3], ['caverns', 2]];
 
 export function helpLaterRows(strings: Strings, keymap?: Keymap): HelpRow[] {
   return LATER.flatMap(([subject, lines]): HelpRow[] => [

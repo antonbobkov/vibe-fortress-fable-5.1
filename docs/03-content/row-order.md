@@ -1060,3 +1060,4 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | watched_pyre |
 | hints | hint_pyre |
 | patterns | pyre |
+| hints | hint_siege |

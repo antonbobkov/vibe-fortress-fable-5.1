@@ -12,7 +12,7 @@
  *   the building (`SceneLayers.working`); a piece without one stands still.
  * - **One-tile pictures** face by the same quarter turn (front toward +u at 0); a door, a floodgate
  *   and a raised bridge lie across their facing, so a door takes the facing whose line runs between
- *   the walls beside it. The state names the animation (`open`, `locked`, `raised`, `on`,
+ *   the walls beside it, and a raised bridge the one between the walls beside its span. The state names the animation (`open`, `locked`, `raised`, `on`,
  *   `sprung`, `occupied`: a coffin shut over its dead, a memorial slab bearing a name; the atlas
  *   shows `idle` for a state the sprite lacks).
  * - **Stage.** Planned: the picture at half opacity in `text_dim`. Under construction: the shared
@@ -244,6 +244,39 @@ function doorFacing(ctx: LayerContext, tile: LayerTile, b: SceneBuilding): numbe
   return quarterTurn(b.orientation, ctx.turn) % 2;
 }
 
+/** A bridge spans at most so many tiles each way (14 § Drawbridges). */
+const BRIDGE_SPAN = 5;
+
+/** Whether a bridge lies between two walls along a world axis: the first tile past it on each side, from this one, is a wall. */
+function bridgeWalled(ctx: LayerContext, tile: LayerTile, entity: number, dx: number, dy: number): boolean {
+  const map = ctx.readers.map;
+  const wall = (sign: number): boolean => {
+    for (let k = 1; k <= BRIDGE_SPAN; k += 1) {
+      const x = tile.x + dx * sign * k;
+      const y = tile.y + dy * sign * k;
+      if (!map.inBounds(x, y, tile.z)) return false;
+      const i = map.index(x, y, tile.z);
+      if (ctx.scene.building(i)?.entity === entity) continue;
+      const kind = map.kindAt(i);
+      return kind === TileKind.Wall || kind === TileKind.Fortification;
+    }
+    return false;
+  };
+  return wall(1) && wall(-1);
+}
+
+/**
+ * A raised bridge's facing: it stands across the way in, from wall to wall, whichever edge it hinges on (T-1748: one hinged
+ * on the side of a passage stood along it like a fence); with walls on both pairs of sides or on neither, across its hinge's way.
+ */
+function bridgeFacing(ctx: LayerContext, tile: LayerTile, b: SceneBuilding): number {
+  const alongX = bridgeWalled(ctx, tile, b.entity, 1, 0);
+  const alongY = bridgeWalled(ctx, tile, b.entity, 0, 1);
+  const own = quarterTurn(b.orientation, ctx.turn);
+  if (alongX === alongY || (b.orientation % 2 === 0) === alongY) return own;
+  return viewFacing(alongY ? 1 : 0, alongY ? 0 : 1, ctx.turn);
+}
+
 // ---------- the picture of a building tile ----------
 
 /** What one building tile draws. */
@@ -278,7 +311,7 @@ export function lookOf(ctx: LayerContext, tile: LayerTile, b: SceneBuilding): Bu
     return { key, anim, facing: p.facing, moving, animated };
   }
   const anim = b.locked ? 'locked' : (b.state ?? 'idle');
-  const facing = b.role === 'door' || b.role === 'floodgate' ? doorFacing(ctx, tile, b) : quarterTurn(b.orientation, ctx.turn);
+  const facing = b.role === 'door' || b.role === 'floodgate' ? doorFacing(ctx, tile, b) : b.state === 'raised' ? bridgeFacing(ctx, tile, b) : quarterTurn(b.orientation, ctx.turn);
   const frames = s.def?.frames[anim] ?? s.def?.frames['idle'] ?? 1;
   const live = b.role === 'door' || b.role === 'cage' || b.role === 'hearth' || frames > 1;
   return { key, anim, facing, moving: built && live, animated: built && frames > 1 };

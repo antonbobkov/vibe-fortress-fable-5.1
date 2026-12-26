@@ -9,6 +9,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
+import type { CombatReader } from '@systems/combat/reader';
 import type { OpenHall, ThreatsReader } from '@systems/threats';
 import { faceWords } from './raid-lines';
 import type { Strings } from './strings';
@@ -21,8 +22,17 @@ export function openHallSaid(strings: Strings, registry: Registry, readers: Read
   const key = door !== undefined ? (open.held ? 'announce.hall_open.held' : 'announce.hall_open.door')
     : kind === TileKind.Ramp ? 'announce.hall_open.ramp'
       : kind === TileKind.StairsDown || kind === TileKind.StairsUpDown || kind === TileKind.StairsUp ? 'announce.hall_open.stairs' : 'announce.hall_open';
-  const face = door === undefined ? '' : faceWords(strings, registry, readers, open.tile, 'door', registry.table<{ id: string }>('materials').byIndex(door.material)?.id ?? '');
-  return { key, text: strings.get(key, { x, y, z, face, hall: strings.get(`announce.hall_open.says.${open.rest === true ? 'rest.' : ''}${says}`) }) };
+  const face = door === undefined ? '' : faceWords(strings, registry, readers, door.footprint[0] ?? open.tile, 'door', registry.table<{ id: string }>('materials').byIndex(door.material)?.id ?? '');
+  const hall = strings.get(`announce.hall_open.says.${open.rest === true ? 'rest.' : ''}${says}`);
+  // T-1747: the hole is a wall, a door or a fortification that is not finished; a door on the way shuts it at once.
+  const site = open.siteId === undefined ? undefined : readers.of<BuildingsReader>('14').get(open.siteId);
+  if (site !== undefined) {
+    const what = registry.table<{ id: string; name: string }>('buildings').byId(site.typeId)?.name ?? site.typeId;
+    const waits = readers.has('16') && readers.of<CombatReader>('16').alert() === 'hearth' ? ` ${strings.get('announce.hall_open.site_waits')}` : '';
+    const lock = door === undefined || open.held ? '' : ` ${strings.get('announce.hall_open.site_door', { face })}`;
+    return { key: 'announce.hall_open.site', text: `${strings.get('announce.hall_open.site', { x, y, z, hall, what })}${waits}${lock}` };
+  }
+  return { key, text: strings.get(key, { x, y, z, face, hall }) };
 }
 
 /** Why the log speaks of an open hall: the alert is up (`still`), its first Lock on alert door was set (`door`), a dig has opened it (`dug`), or the hole told last is shut and there is another (`next`). */

@@ -14,7 +14,7 @@ import type { Strings } from './strings';
 
 interface Said { readonly key: string; readonly text: string }
 
-/** "Their ram cannot come at the south door (oak): it stands down a stair." One sentence a breaker. */
+/** "Their ram cannot come down the stair to the south door (oak)." One sentence a breaker. */
 export function uselessLines(strings: Strings, registry: Registry, readers: ReaderSet, why: readonly UselessBreaker[]): string[] {
   return why.map((w) => {
     const face = w.tile === undefined ? '' : faceWords(strings, registry, readers, w.tile, 'door', w.material ?? '');
@@ -39,16 +39,21 @@ export function lostText(strings: Strings, registry: Registry, lost: WreckState[
 /** 18 § Party AI, Freezing: how far round the party a door or a bridge is "the gate". */
 const GATE_TILES = 12;
 
-/** "The goblins are freezing in the snow before the gate." */
-function freezingText(strings: Strings, readers: ReaderSet, event: Readonly<Record<string, unknown>>): string {
+/** Whether a built thing of one of these tags stands within {@link GATE_TILES} of a tile, on its level or one off it. */
+function near(readers: ReaderSet, tile: number, tags: readonly string[]): boolean {
   const map = readers.map;
-  const at = map.unpack(event['tile'] as number);
+  const at = map.unpack(tile);
   const buildings = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
-  const gate = ['door', 'hatch', 'bridge'].some((tag) => buildings?.byTag(tag).some((id) => {
+  return tags.some((tag) => buildings?.byTag(tag).some((id) => {
     const door = buildings.get(id);
     const p = door?.state === 'built' ? map.unpack(door.origin) : undefined;
     return p !== undefined && Math.abs(p.z - at.z) <= 1 && Math.max(Math.abs(p.x - at.x), Math.abs(p.y - at.y)) <= GATE_TILES;
   }) === true);
+}
+
+/** "The goblins are freezing in the snow before the gate." */
+function freezingText(strings: Strings, readers: ReaderSet, event: Readonly<Record<string, unknown>>): string {
+  const gate = near(readers, event['tile'] as number, ['door', 'hatch', 'bridge']);
   const bandits = readers.entities.get(Number(event['partyId']), C.Party)?.purpose === 'bandits';
   return strings.get('announce.party_freezing', {
     who: strings.get(bandits ? 'announce.party_freezing.bandits' : 'announce.party_freezing.goblins'),
@@ -81,7 +86,14 @@ export function wreckSaid(strings: Strings, registry: Registry, readers: ReaderS
   if (event['type'] === 'RaidShutOut') {
     const key = event['nothing'] === true ? 'announce.raid_shut_out_nothing' : 'announce.raid_shut_out';
     const why = uselessLines(strings, registry, readers, (event['why'] as readonly UselessBreaker[] | undefined) ?? []);
-    return say(key, { why: why.map((line) => `${line} `).join('') });
+    return say(key, { why: why.map((line) => ` ${line}`).join('') });
+  }
+  // 18 § Wrecking, Said through the door (T-1749).
+  if (event['type'] === 'SiegeTalk') {
+    const name = readers.entities.get(Number(event['id']), C.Creature)?.name ?? '';
+    if (event['how'] === 'hearth' && name === '') return null;
+    const from = strings.get(near(readers, event['tile'] as number, ['door', 'hatch']) ? 'announce.siege_talk.through' : 'announce.siege_talk.outside');
+    return say(`announce.siege_talk.${String(event['how'])}.${String(event['line'])}`, { name, from, n: Number(event['count']) });
   }
   if (event['type'] === 'PartyFreezing') return { key: 'announce.party_freezing', text: freezingText(strings, readers, event) };
   if (event['type'] === 'YardLost') {

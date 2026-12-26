@@ -36,6 +36,7 @@ import {
   WRECK_TICKS,
 } from './constants';
 import { hadEnoughFrost } from './frost';
+import { siegeTalk } from './siege-talk';
 
 const KINDS: readonly WreckKind[] = ['building', 'goods', 'crops', 'animal', 'fence'];
 
@@ -367,6 +368,7 @@ export function wreckParty(partyId: EntityId, P: Party, alive: readonly EntityId
     if (things.length === 0) W.nothing = true;
     ctx.emit({ type: 'RaidShutOut', partyId, tile: P.goalTile, nothing: things.length === 0, why: W.why });
   }
+  siegeTalk(partyId, P, alive, ctx);
   if (W.nothing === true) return ctx.tick - W.shutOut >= WRECK_NOTHING_TICKS[P.purpose] || hadEnoughFrost(P);
 
   reviewBands(P, W, ctx);
