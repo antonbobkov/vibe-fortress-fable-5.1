@@ -1523,6 +1523,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
             }
           }
         }
+        // One over a wall by a ladder runs back over it.
+        if (P !== undefined && ladderClimb(m, H, P, pos, ctx)) return;
         const edge = P?.edge ?? 'n';
         const edgeTile = getNearestEdgeTile(pos, edge, ctx);
         if (isAtEdge(pos, edge, ctx.world.map) || pos === edgeTile) {

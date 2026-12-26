@@ -813,7 +813,8 @@ class Probe {
           this.hit(tick, 'party.retreat-over-2d', cls, info, `p${id}`);
         if (pt.state === 'gone' && tick - rec.stateSince > 2 * TICKS_PER_DAY)
           this.hit(tick, 'party.gone-not-removed-2d', cls, info, `p${id}`);
-        if (pt.state !== 'gone' && tick - rec.first > 10 * TICKS_PER_DAY)
+        // 18 § Siege breakers, The loiter clock: breaker work holds a loiter's clock, and going home keeps what it held.
+        if (pt.state !== 'gone' && tick - rec.first > 10 * TICKS_PER_DAY + (pt.loiterHold?.ticks ?? 0))
           this.hit(tick, 'party.active-over-10d', cls, info, `p${id}`);
         if (pt.state === 'approach' && tick - pt.stateSince > 3 * TICKS_PER_DAY)
           this.hit(tick, 'party.approach-over-3d', cls, info, `p${id}`);
