@@ -25,3 +25,8 @@ The log said "The hall still lies open at (46,51,z27), by the east door (rhyolit
 ## Done when
 
 In `E-done` the alert names the unfinished slit.
+
+## Decision
+
+- **Named, not finished and not barred.** The way in is told by the first unfinished wall, fortification or door on it, when finishing such sites would shut the hall. Letting a builder stay out for it was not taken: in `E-done` the siege is already on the map at the alarm, and it would mean a new exception in how work is given out under the Hearth alert. Barring a scaffold would be untrue, since dwarves walk through one all day.
+- **The line gives the way out:** a door that stands open on the same way is named with it. In `E-done` that is the east door.
