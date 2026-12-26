@@ -1,6 +1,6 @@
 import type { Registry } from '@core/registry';
 import type { Civ } from '@core/types';
-import { GIFT_REPUTATION_CAP, GIFT_REPUTATION_VALUE, MARGIN_BASE, MARGIN_MIN, MARGIN_PER_SKILL, MARGIN_REP_DIVISOR, MEALS_FULL_PRICE, MEALS_REST_PERCENT, MERCHANT_MARKUP, TRADE_REPUTATION_BIG, TRADE_REPUTATION_BIG_DELTA, TRADE_REPUTATION_CAP, TRADE_REPUTATION_SHARE } from './constants';
+import { GIFT_REPUTATION_CAP, GIFT_REPUTATION_VALUE, MARGIN_BASE, MARGIN_MIN, MARGIN_PER_SKILL, MARGIN_REP_DIVISOR, MEALS_FULL_PRICE, MEALS_REST_PERCENT, MERCHANT_MARKUP, TRADE_REPUTATION_BIG, TRADE_REPUTATION_BIG_DELTA, TRADE_REPUTATION_CAP, TRADE_REPUTATION_SHARE, TRAINED_VALUE_PERCENT, YOUNG_VALUE_PERCENT } from './constants';
 
 interface Preference { civ: Civ; key: string; percent: number }
 
@@ -94,4 +94,11 @@ export function tradeReputation(taken: number, brought: number): number {
 
 export function giftReputation(value: number, alreadyGifted: number): number {
   return Math.max(0, Math.min(GIFT_REPUTATION_CAP - alreadyGifted, Math.ceil(value / GIFT_REPUTATION_VALUE)));
+}
+
+/** § Valuation: what an animal's species is worth in this one: one trained for war or the hunt more, one not yet grown less. */
+export function beastValue(value: number, tame: { readonly trained: string; readonly juvenileUntil: number } | undefined, tick: number): number {
+  if (tame === undefined) return value;
+  const grown = tame.juvenileUntil > tick ? YOUNG_VALUE_PERCENT : 100;
+  return value * (tame.trained === 'none' ? 100 : TRAINED_VALUE_PERCENT) * grown / 10000;
 }

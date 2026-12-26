@@ -23,3 +23,9 @@ A herd that breeds is then worth its milk, its wool and its meat, and the kennel
 ## Done when
 
 A hall can sell a dog it has bred, and the Wildwood pay what they say they pay.
+
+## Decision
+
+- As proposed, with two changes. The dwarf brings the cage to the depot, and the beast walks there with him. And nobody is caged before merchants come: a cow in a cage eats nothing, so an unsold one comes out again when they leave, and waits for the next.
+- Trained for war or the hunt, a beast is worth half as much again, and one not yet grown half. That goes for the merchants' beasts too, or a bear could be bought from the Wildwood and sold back at a gain. Their hunting dogs and war bears cost more for it.
+- [d] takes the whole row. How many are sold is settled at the trade.

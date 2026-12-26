@@ -1127,7 +1127,7 @@ export function commandFocus(readers: ReaderSet, command: Command | undefined): 
 
 /** What a `not_found` rejection lost, by the command's subject (`ui.reject.not_found.<subject>`). */
 const NOT_FOUND_SUBJECT: Readonly<Record<string, string>> = Object.freeze({
-  SetPlotCrop: 'zone', AssignPasture: 'animal', MarkSlaughter: 'animal', UnmarkSlaughter: 'animal',
+  SetPlotCrop: 'zone', AssignPasture: 'animal', MarkSlaughter: 'animal', UnmarkSlaughter: 'animal', SellAnimal: 'animal',
   TrainAnimal: 'animal', TameCaged: 'cage', AssignAnimal: 'animal', SetBreedingCap: 'species', ReleaseCaged: 'cage',
   SetHuntable: 'species', SetLabor: 'dwarf', SetLaborPriority: 'labor', CancelJob: 'job', SetJobPriority: 'job',
   AssignTitle: 'dwarf', RenameDwarf: 'dwarf', SetSchedule: 'squad', AddWorkOrder: 'workshop',

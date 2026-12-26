@@ -395,6 +395,7 @@ The building panel's keys (`ui-screens/panels.md` § Building). The panel opens 
 | `[a]` | assign the animal |
 | `[n]` | name the animal |
 | `[t]` | train the animal |
+| `[d]` | sell the row's animals: to the depot in cages |
 | `[h]` | wild tab: hunt toggle |
 
 ### Civilizations panel

@@ -4597,6 +4597,7 @@ export class FortressScreen implements Screen {
           if (letter === 'a') return submit(this.animals.assign(ctx));
           if (letter === 'n') { this.animals.startName(ctx); return true; }
           if (letter === 't') { this.animals.startTrain(ctx); return true; }
+          if (letter === 'd') { this.animals.sell(ctx); return true; }
         } else {
           if (letter === 'h' && this.animals.tab === 1) return submit(this.animals.hunt(ctx));
           // `panels.md` § Animals: `Enter` on a Wild row goes to its animal, on a Bestiary row to the nearest one in sight.

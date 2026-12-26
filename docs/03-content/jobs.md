@@ -42,6 +42,7 @@ For up or up/down stairs, the terrain producer's `extraStandTiles` also permits 
 | `tame_animal` | Tame animal | animal_training | animal_training | entity (caged) | adjacent (to its cage) | `TRAIN_TICKS` | — | 25 | yes |
 | `collect_honey` | Collect honey | animal_care | animal_care | building (hive) | adjacent | `COLLECT_HONEY_TICKS` | — | 4 | no |
 | `let_out_animal` | Let out animal | animal_care | animal_care | entity (caged) | adjacent (to its cage) | `LET_OUT_TICKS` | — | 2 | no |
+| `cage_animal` | Cage animal | animal_care | animal_care | entity | at (the depot) | 40 | — | 3 | yes |
 
 ## Foraging (producer `foraging`)
 

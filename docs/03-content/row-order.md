@@ -1062,3 +1062,4 @@ Every new row of every table goes at the end of this table, including generated 
 | patterns | pyre |
 | hints | hint_siege |
 | hints | hint_water |
+| jobTypes | cage_animal |

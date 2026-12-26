@@ -5,7 +5,7 @@ import type { Civ } from '@core/types';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import { itemValue } from '@systems/items/value';
-import { merchantPrice } from './valuation';
+import { beastValue, merchantPrice } from './valuation';
 
 /** The Hillfolk's honey sundries entry, offered only when the Wildwood is the farther home. */
 const HILLFOLK_HONEY = 'honey';
@@ -172,6 +172,11 @@ export function drawGood(registry: Registry, entry: GoodsEntry, reputation: numb
   return { type, material, count, value, ...(container ? { container } : {}), ...(companion ? { companion } : {}), ...(entry.units !== undefined ? { units: entry.units } : {}) };
 }
 
+/** `caravan-goods.md`: what a beast a people sells was trained for. */
+export function soldTrained(civ: Civ, species: string): 'none' | 'war' | 'hunting' {
+  return civ !== 'wildwood' ? 'none' : species === 'bear' ? 'war' : species === 'dog' ? 'hunting' : 'none';
+}
+
 /**
  * § Requests: roughly what a request's good costs, for the requests panel ("anvil: about 270 ☼"):
  * the merchants' price (`MERCHANT_MARKUP`) of the smallest lot one draw brings (`count`, a bundle's
@@ -191,7 +196,7 @@ export function requestEstimate(registry: Registry, civ: Civ, reputation: number
     const cage = types.byId('cage');
     const pine = materials.byId('pine');
     if (!cage || !pine) return null;
-    return { count, price: Math.round(merchantPrice((species.value + itemValue(pine.value, cage.mult, 1, cage.quality, 1)) * count)) };
+    return { count, price: Math.round(merchantPrice((beastValue(species.value, { trained: soldTrained(civ, request.itemType), juvenileUntil: 0 }, 0) + itemValue(pine.value, cage.mult, 1, cage.quality, 1)) * count)) };
   }
   const row = types.byId(request.itemType) ?? types.byId(types.ids().find((id) => types.byId(id)?.tags?.includes(request.itemType)) ?? '');
   if (row === undefined) return null;

@@ -375,6 +375,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'assign the animal': 'assign',
   'name the animal': 'name',
   'train the animal': 'train',
+  'sell the row\'s animals: to the depot in cages': 'sell',
   'wild tab: hunt toggle': 'hunt',
   'depot panel': 'depot',
   'add a request': 'add_request',

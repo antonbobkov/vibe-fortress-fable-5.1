@@ -41,6 +41,7 @@ No caravan in winter. A civilization with reputation ≤ `CARAVAN_BAN_REP` or un
   - **Bought, sold, given.** Bought, it is the fortress's (`ArtifactGained`, `bought`). An artifact of the fortress's own is sold or given like any good, at its full valuation, with the gift rule's reputation and its cap; it is told (`ArtifactLost`, `sold` or `gifted`) at once and does not come back; so is one that goes in a bin. One the merchants leave behind on the map (§ Movement, steps 4 and 5) is nobody's until a dwarf takes it up, and then the fortress's again (`regained`). One with the effect `no_trade` (the quirk Ill-omened) no merchant takes, as goods or as a gift: the offer is refused (`ill_omened`), and the trade screen shows its row dim with the reason and marks none of it.
 - Goods are items carried by pack animals (in their `Container`) until unloaded, the merchants' (flag `merchant`) from their creation, so no hauling ever looks at them. Each pack animal and the built depot hold a `Container` of class `wagon` with unlimited capacity, so goods nest and are counted through the ordinary item API.
 - **Packed goods.** A good that comes in a container (`caravan-goods.md`: drink ×20 in a barrel, seed and flour ×10 in a bag, a sundry's bags and barrels) stays in it: the unload, the trade and the pack move the container with what it holds, and the two are one good. Only the container is on offer (`trade.merchantItems()`), at the valuation and price of the container and its contents together (§ Valuation), and a trade that moves it moves its contents' owner with it: bought, the barrel and its ale are the fortress's; sold, a fortress barrel of ale is the merchants' with its ale. The trade screen names it by both ("pine barrel of 20 ale"), one row for the containers that hold the same goods.
+- An animal of the fortress goes to the merchants in a cage too: 08 § Cages, *Sold*.
 - A live animal in a goods list is an item: it travels in a pine cage, tame and caged, and its cargo value is its species value plus the cage's item value. It stays the merchant's until the fortress buys it.
 
 ### Movement
@@ -77,6 +78,8 @@ A caravan's departure (`CaravanDeparted`, whatever its reason) ends the depots' 
 ### Valuation
 
 `valuation(civ, item) = value(item) × preference(civ, item.category or item.material class) / 100`, for an artifact `value(item)` alone (§ Party, Old work), plus the valuation of each item it holds, each by its own preference (a barrel of ale is the barrel's and the ale's; its price likewise counts each part's scarcity price), where `preference` rows are content (a `<group>/* of <material>` row, the Mountainhome's carved fossils at 150 (`craft/*` of `giant_bone`), applies to that group's items of that material before every other row; a `material <id>` row, such as the Mountainhome's pewter at 110, applies to every item of that material before the category and class rows): defaults 100; Hillfolk metal 150, food 80, stone crafts 90; Mountainhome crafts 130, gems 140, deepsilver items 300, food 70, drink 120, spirits 150 (a drink is judged by its material's group, `drink/spirits` before `drink/*`); Wildwood wood 20, cloth 120, herbs 130, animals 150, stone 80. A `material class <class>` row (the Wildwood's bone at 60) comes after the material rows and before the category rows. Hillfolk pay 150 for salt and 130 for glass; the Wildwood 60 for bone, and 100 for reed and its baskets and wicker (reed is not wood: the elves have thought about it and decided reeds are fine). Every civilization pays 200 for star steel (`material star_steel`): there are three bars of it in the world, and none for sale. The Wildwood pay 100 for honey and beeswax (`food/honey`, `food/wax`), below their 110 for food.
+
+A creature in a cage counts its species' value on top of the cage's: `TRAINED_VALUE_PERCENT` (150) of it when it is trained for war or the hunt, half (`YOUNG_VALUE_PERCENT`) when it is not yet grown, whoever sells it. So the Wildwood's hunting dogs and war bears cost more than untrained ones would.
 
 ### Meals
 
@@ -213,6 +216,8 @@ Job producer `trade` (`haul_to_depot`, `trade`); panel `civilizations` (reputati
 | `TRADE_JOB_PRIORITY` | 2 | The `trade` job's priority, above the depot's hauls (*unmeasured*) |
 | `TRADER_AWAY_TICKS` | 200 | Ticks of walking from the depot beyond which a Broker at a need leaves the trade to another trading dwarf (*unmeasured*) |
 | `MERCHANT_MARKUP` | 120 | Percent (*unmeasured*) |
+| `TRAINED_VALUE_PERCENT` | 150 | What an animal trained for war or the hunt is worth, in percent of its species' value (*unmeasured*) |
+| `YOUNG_VALUE_PERCENT` | 50 | What one not yet grown is worth (*unmeasured*) |
 | `SCARCITY_MARKUP` | 250 | Percent of the price of a merchant good the site lacks (*unmeasured*) |
 | `DEEPSILVER_SALE_REP` | 75 | Reputation at which deepsilver is sold and may be requested |
 | `OIL_FROM_YEAR` | 3 | The first year a caravan may bring a cask of blasting oil |
