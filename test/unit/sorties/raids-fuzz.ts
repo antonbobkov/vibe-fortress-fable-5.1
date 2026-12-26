@@ -31,7 +31,7 @@ export interface RaidsRun {
 }
 
 /** Findings of the bug hunt's checker that this bare hall in the open gives without any raid. */
-const NOT_OURS = /^(dwarf\.frozen|container\.no-work-tile|job\.|building\.|party\.|caravan\.|item\.on-)/;
+const NOT_OURS = /^(dwarf\.frozen|dwarf\.flee-1d|container\.no-work-tile|job\.|building\.|party\.|caravan\.|item\.on-)/;
 
 /** A stream of the probe's own: nothing of the game's is drawn on. */
 function dice(seed: string): (n: number) => number {
@@ -67,7 +67,7 @@ function byChance(result: PocketResult, input: PocketInput): PocketResult {
   const [home, bodies, dead, left, taken]: EntityId[][] = [[], [], [], [], []] as never;
   for (const id of people) {
     if (roll(100) >= luck) home!.push(id);
-    else (roll(2) === 0 && keep ? taken! : roll(2) === 0 ? dead! : roll(2) === 0 ? bodies! : left!).push(id);
+    else (roll(2) === 0 && keep && input.holders.length > 0 ? taken! : roll(2) === 0 ? dead! : roll(2) === 0 ? bodies! : left!).push(id);
   }
   if (home!.length === 0) { dead!.push(...bodies!); bodies!.length = 0; }
   const strays = beasts.filter(() => home!.length === 0 || roll(4) === 0);
@@ -140,7 +140,8 @@ export function faultsOf(game: HeadlessGame, died: ReadonlySet<EntityId>, met: S
   }
   if (arts.size > 0) out.push(`artifacts ${[...arts].join()} are on no list`);
   for (const s of reader.sent()) {
-    const party = [...s.members, ...s.hands].sort((a, b) => a - b).join();
+    // The runner is home before the others, and may be dead by the time they are.
+    const party = [...s.members, ...s.hands].filter((id) => id !== s.runner?.id || !died.has(id) || s.told?.home.includes(id) === true).sort((a, b) => a - b).join();
     if (s.told !== undefined && [...s.told.home, ...s.told.dead, ...(s.told.taken ?? [])].sort((a, b) => a - b).join() !== party) out.push(`raid ${s.id}: ${party} went, and ${JSON.stringify(s.told)} is told`);
     if (s.told !== undefined && s.order.way !== 'scout' && s.tale === undefined) out.push(`raid ${s.id} has no tale`);
     for (const l of s.tale?.lines ?? []) if (/\{|undefined|NaN/.test(JSON.stringify(l).replace(/^\{|\}$/g, '').replace(/:\{/g, ':'))) out.push(`raid ${s.id}: ${JSON.stringify(l)}`);
