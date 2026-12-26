@@ -2112,7 +2112,7 @@ export class FortressScreen implements Screen {
     const below = this.hoverBelow();
     if (below !== null) return this.strings.get('ui.status.levels_below', { summary, n: this.ui.z - below.z });
     const ground = groundBelow(this.host.readers.map, tile);
-    if (ground === null || this.host.readers.entities.at(tile).length > 0) return summary;
+    if (ground === null || this.host.readers.map.buildingAt(tile) !== 0 || this.host.readers.entities.at(tile).length > 0) return summary;
     const map = this.host.readers.map;
     const z = map.unpack(tile).z;
     return this.keymap.relabel(this.strings.get('ui.status.ground_below', { summary, n: z - ground, z: ground }), this.labelContexts());
