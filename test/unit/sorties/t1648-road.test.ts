@@ -254,6 +254,28 @@ describe('T-1648 a raid of the hall\'s own', () => {
     expect(h.reader().check(h.order()).refusals).toMatchObject([{ reason: 'threat_near', kind: 'omen' }]);
   }, LONG);
 
+  it('gives nobody who is away anything of the stock at home, dead or alive', () => {
+    const h = raidHall({ squad: 'copper', minDays: 1 });
+    const { entities } = h.w.game.world;
+    // One falls and is left there.
+    h.fated((r, input) => {
+      const people = input.party.rows.filter((row) => row.components[C.Body.name] !== undefined && row.components[C.Attributes.name] !== undefined).map((row) => row.id);
+      return { ...r, outcome: 'won', home: people.slice(1), left: people.slice(0, 1).map((id) => ({ id, tile: 1 })), dead: [], bodies: [], taken: [], back: input.party.rows.filter((row) => row.id !== people[0]), holders: { ...r.holders, came: 1, standing: 0 } };
+    });
+    expect(h.send({ hands: [h.home[0]!] })).toBe('ok');
+    until(h, () => state(h) === 'away', 2);
+    const away = entities.with(C.Away);
+    const had = away.map((id) => entitiesAt(h, [id]));
+    const kit = ['short_sword', 'mail_shirt', 'helm', 'greaves', 'shield'].flatMap((type) => away.map((_, k) => h.w.spawnItem(type, 'steel', h.w.index(30 + (k % 8), 30, 0 + h.w.map.zOf(h.w.game.world.services.movement!.tileOf(h.home[1]!))), 1, 3)));
+    h.w.step(2);
+    expect(away.map((id) => entitiesAt(h, [id]))).toEqual(had);
+    for (const id of kit) expect(away).not.toContain(entities.get(id, C.Item)?.carriedBy);
+    until(h, () => state(h) === 'home', 6);
+    expect(last(h).told!.dead).toHaveLength(1);
+    h.w.step(2);
+    sound(h);
+  }, LONG);
+
   it('makes a place scouted when one goes to look', () => {
     const h = raidHall({ minDays: 1 });
     const scout = h.home[1]!;

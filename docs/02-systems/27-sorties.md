@@ -221,6 +221,7 @@ One who steps off keeps its entity and with it what it is to others. What a syst
 | Age, ties, grudges | go on. Two who are away together gain a talk for each day |
 | Thoughts, wakes, the midwinter feast, wishes, the wish of a lingerer | it has no part in them and hears nothing of the hall |
 | What it carries | in its hands and in the hall's wealth; nobody may fetch it |
+| The squads' looks at their kit (16) | pass it by: it takes nothing of the stock at home, and what is laid down as the others come back is not for one who fell |
 | Animals | graze, breed, give and eat nothing, and take no place in a pasture's cap |
 | Caravans, raids on the hall, beasts, alerts | as for a hall with those at home |
 
