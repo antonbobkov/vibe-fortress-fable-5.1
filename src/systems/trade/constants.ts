@@ -16,6 +16,14 @@ export const REQUEST_SHARE = 30;
 /** Marks a unit that a good worth nothing counts for in a caravan's draw and requests (20 § Party). */
 export const CARAVAN_GOOD_VALUE_MIN = 1;
 export const REQUEST_MAX = 8;
+/** § Requests: what a request brings, at most: this many of a thing that comes singly, or lots of one that comes in lots. */
+export const REQUEST_LOTS_MAX = 3;
+/** § Requests: a trader misreads an order this often (permille, once a caravan) and brings it until the request share is spent (*unmeasured*). */
+export const REQUEST_MISREAD_PERMILLE = 50;
+/** § Requests: how many ways the traders have of saying so. */
+export const REQUEST_MISREAD_LINES = 5;
+/** § Requests: the stream of how many come and of the misreading, asked for only by a caravan with a request. */
+export const REQUEST_STREAM = '20.requests';
 export const DEPOT_WAIT_DAYS = 3;
 /** Tiles the search for where a caravan's way to the depot breaks visits at most (20 § Movement step 6). */
 export const CARAVAN_GAP_SEARCH_TILES = 40000;
@@ -27,6 +35,8 @@ export const RAIDING: readonly string[] = ['raid', 'siege', 'bandits', 'beast'];
 /** T-517: a leave's limit, and how long within it a guard keeps fighting. */
 export const CARAVAN_LEAVE_DAYS = 2;
 export const CARAVAN_GUARD_FIGHT_DAYS = 1;
+/** T-1605: days a caravan lies with nobody of it awake before its people come for it (20 § Movement step 4); *unmeasured*. */
+export const CARAVAN_GIVE_UP_DAYS = 4;
 /** Tiles from the depot at which its guards go for a band sent to wreck it, or a caravan with none packs up (20 § Movement step 5); *unmeasured*. */
 export const DEPOT_DEFEND_RADIUS = 6;
 export const DEPOT_HAUL_PRIORITY = 3;
@@ -45,6 +55,8 @@ export const TRADE_XP = 15;
 /** A favour (reputation above 0) fades toward 0 by this much a year; a grudge (below 0) by `REP_DRIFT_GRUDGE_PER_YEAR` (20 § Reputation effects). */
 export const REP_DRIFT_FAVOUR_PER_YEAR = 1;
 export const REP_DRIFT_GRUDGE_PER_YEAR = 3;
+/** `20` § Reputation effects: the day of spring on which one line tells the standings the turn of the year lowered. */
+export const STANDING_DAY = 4;
 export const GIFT_REPUTATION_CAP = 10;
 export const GIFT_REPUTATION_VALUE = 100;
 /** The most reputation the trades of one visit give, and the share (percent) of what the caravan brought that earns it (20 § Reputation effects). */
@@ -67,8 +79,13 @@ export const CARAVAN_THINK_TICKS = 50;
 export const REP_NO_DEPOT = -2;
 export const REP_FORTRESS_KILL = -50;
 export const REP_CARAVAN_LOST = -10;
+/** 20 § Movement step 5: a missile of the fortress's gone astray into a caravan, once a visit, and a member who dies of one, with no ban (*unmeasured*). */
+export const REP_STRAY_HIT = -2;
+export const REP_STRAY_KILL = -10;
 export const REP_BANDIT_KILLED = -1;
 export const REP_BANDIT_CAGED = 3;
+/** One of a people whom a raid of the hall's let out of a cage and who went home (27 § The freed). */
+export const FREED_REP: Readonly<Record<string, number>> = { hillfolk: 10, mountainhome: 2 };
 /** 20 § The session: each disliked good offered (wood to the Wildwood), once per item per session. */
 export const REP_DISLIKED_GOOD = -2;
 /** 20 § Reputation effects: a Hillfolk barrow opened (03 § Barrows), and what they give back, once a barrow, when its goods are (unmeasured). */
@@ -119,3 +136,6 @@ export const ARTIFACT_TRADE_YEAR = 3;
 /** `20`: The reputation from which the Mountainhome's old work may also be of `ARTIFACT_TRADE_DEEP_METAL`. */
 export const ARTIFACT_TRADE_DEEP_REP = 20;
 export const ARTIFACT_TRADE_DEEP_METAL = 'deepsilver';
+/** `20` § Meals: the meals a caravan pays in full on one visit, and what it pays for the rest, in percent. */
+export const MEALS_FULL_PRICE = 30;
+export const MEALS_REST_PERCENT = 50;

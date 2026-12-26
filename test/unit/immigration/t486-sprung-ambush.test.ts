@@ -69,12 +69,11 @@ describe('T-486 immigrants do not walk into a sprung ambush', () => {
     expect(w.events('ImmigrantsArrived')).toHaveLength(1);
   });
 
-  it('a season evaluated while a sprung ambush is on the map waits a day at a time, as for a raid', () => {
+  it('a season evaluated while a sprung ambush is on the map sends its wave, which waits on the road, as for a raid', () => {
     const w = fortress('t486-season');
     const partyId = sprungAmbush(w);
-    w.step(1);
-    expect(w.readers.of<ImmigrationReader>('21').eligibility().reasons).toContain('raid');
     w.step(TICKS_PER_DAY);
+    expect(w.readers.of<ImmigrationReader>('21').waiting()?.kind).toBe('ambush');
     expect(arrived(w)).toBe(0);
     expect(w.events('ImmigrantsArrived')).toHaveLength(0);
     ends(w, partyId);
@@ -90,7 +89,7 @@ describe('T-486 immigrants do not walk into a sprung ambush', () => {
     entry[1].earliestTick = 0; entry[1].nextTick = 0;
     threats.deserialize(state, context(w));
     threats.handle({ type: 'DayPassed' }, context(w));
-    w.step(1);
-    expect(w.readers.of<ImmigrationReader>('21').eligibility().reasons).not.toContain('raid');
+    w.until(() => arrived(w) >= 1, 20);
+    expect(w.readers.of<ImmigrationReader>('21').waiting()).toBeNull();
   });
 });

@@ -11,6 +11,7 @@ import type { RngStream } from '@core/rng';
 import {
   BaseSystem,
   type InitContext,
+  type ReaderSetLike,
   type SystemId,
   type TickContext,
 } from '@core/system';
@@ -21,6 +22,7 @@ import type { ArtifactRecord } from '@systems/items/artifact-list';
 import { ARTIFACT_STREAMS } from '@systems/items/artifacts';
 import type { DefenseReader } from '@systems/defense/reader';
 import type { ItemsReader } from '@systems/items/reader';
+import type { SortiesReader } from '@systems/sorties/reader';
 import type { TradeReader } from '@systems/trade/reader';
 import type { WeatherReader } from '@systems/weather/reader';
 import type { LocalMapSpec } from '@systems/embark/spec';
@@ -36,6 +38,7 @@ import {
   RENOWN_TREASURE_VAULT,
   POWDER_WITH_ROCKGNAW_YEAR,
   ENGINE_MIN_SIZE,
+  REPRISAL_WARNING_DAYS,
 } from './constants';
 import { captainArtifact, captainArtSeen, rollCaptainArt, type CaptainArt } from './captain-art';
 import { calculateGearTier } from './gear';
@@ -53,6 +56,7 @@ import {
   applyScheduleStep,
   calculatePartySize,
   initScheduleAtEmbark,
+  mostOfRaid,
   isQuietRegion,
   nextRenownStep,
   renownForNextStep,
@@ -73,7 +77,9 @@ import {
   stepThreatParties,
   strikeBackAtTrader,
 } from './ai';
+import { answerTo, winterShuts } from './answer';
 import type {
+  OwedRaid,
   PendingArrivalState,
   PendingSpawnState,
   ThreatsStateV1,
@@ -89,7 +95,7 @@ export * from './ai';
 export * from './caverns';
 export * from './deep';
 export * from './beast-schedule';
-export type { OpenHall } from './open-hall';
+export type { HallWay, OpenHall } from './open-hall';
 
 import { TileFlag, type Map3D } from '@core/map3d';
 import type { EntityStore } from '@core/entities';
@@ -113,12 +119,14 @@ import {
 } from './caverns';
 import { raiseKeeper, rouseKeeper, settleKeeper } from './barrow-keeper';
 import { handleRisingsHour } from './risings';
-import { BEAST_KIND, BEAST_STREAM, beastAfterHerd, beastDay, beastOutlook, beastVisitOver, seasonCount, takesSeason, type BeastHall, type BeastState } from './beast-schedule';
+import { BEAST_KIND, BEAST_STREAM, beastAbroad, beastAfterHerd, beastDay, beastOutlook, firstBeastState, beastVisitOver, seasonCount, takesSeason, type BeastHall, type BeastState } from './beast-schedule';
 import { beastDived, watchBeastFires } from './beast-air';
 import { beastCatches } from './beast-root';
 import { markedAway, markedHour, markedOut } from './beast-marked';
 import { beastsAtDusk, beastsAtSunrise } from './beast-nights';
+import { pointMade } from './beast-ground';
 import { beastArrives, beastDayOver, beastKilled, dropSack, engageBeast } from './beasts';
+import { graveRobbed, gravesHour, graveStruck, graveWalkerDied, graveWalks, type GraveDebt } from './grave-walk';
 import { handleRevenantHour, meetRevenant, prowl, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
 import { buryBody, copyMist, loseBody, mistDawn, mistDusk, mistRises, mistSeen, startMist, type MistState } from './mist';
 import {
@@ -218,6 +226,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     'BurnDamage',
     // 08 § Habits: a sentry animal called at someone hidden.
     'SentryCalled',
+    // 18 § The answer: a raid of the hall's on a far place.
+    'PlaceSacked',
+    'GraveRobbed',
   ];
 
   private releaseDestroyObserver: (() => void) | null = null;
@@ -241,6 +252,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   private trades: [number, number][] = [];
   private deepsilverTiles: number[] = [];
   private pendingArrivals: PendingArrivalState[] = [];
+  /** 18 § The answer: the raids that will come for what the hall did abroad, and the quiet a camp taken brought. */
+  private owed: OwedRaid[] = [];
+  private lull: ThreatsStateV1['lull'];
   private pendingSpawns: PendingSpawnState[] = [];
   private readerRef: ThreatsReader | null = null;
 
@@ -253,6 +267,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   private wasDaylight = true;
   /** 18 § The revenant; null: none. */
   private revenant: RevenantState | null = null;
+  /** § What a grave wants back. */
+  private graves: GraveDebt[] = [];
   /** His skull left with the caravan whose `CaravanDeparted` comes next in this dispatch. */
   private skullSold = false;
   /** 18 § Mist nights; null on a map without a black mere, and before its first hour. */
@@ -293,6 +309,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.heardOfTraps.clear();
     this.renownParts = null;
     this.trades = [];
+    this.owed = [];
+    this.lull = undefined;
     this.mist = null;
     this.beasts = null;
 
@@ -323,23 +341,35 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       // 18 § Siege breakers: the schedule preview's breakers, at the schedule peril.
       () => breakerPreview(this.registry, this.peril + this.renownStep, this.traits, this.schedule),
       () => (this.revenant === null ? null : { ...this.revenant, due: revenantDue(this.revenant, ctx.world.calendar.tick, !this.wasDaylight) }),
+      () => this.graves.map(({ place, due, walks, things }) => ({ place, due, walks: walks?.id ?? 0, things: things.length })),
       () => mistSeen(this.mist, ctx.world.entities),
       (art) => captainArtSeen(ctx.registry, art, artifactRecords(ctx)),
-      () => beastOutlook(this.beasts, this.hall(), ctx.world.calendar.tick, ctx.registry),
+      () => beastOutlook(this.beasts, this.hall(ctx.readers), ctx.world.calendar.tick, ctx.registry),
       (days) => this.dueWithin(days, ctx.world.calendar.tick),
       () => hiddenEyes(ctx.world.entities, ctx.world.map, ctx.readers, ctx.registry),
       (partyId) => this.pendingSpawns.filter((s) => s.partyId === partyId).length,
       (now) => openHall.get(ctx.world.calendar.tick, now),
       () => markedOut(this.beasts, ctx.readers, ctx.world),
       () => beastAfterHerd(this.beasts, ctx.world.entities, ctx.world.calendar.tick, ctx.registry),
+      () => openHall.way(ctx.world.calendar.tick),
+      () => ({ owed: this.owed.map(({ place, notBefore }) => ({ place, notBefore })), ...(this.lull === undefined || this.lull.until <= ctx.world.calendar.tick ? {} : { lull: { ...this.lull } }) }),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     ctx.register.announcement('ThreatWarning', {
       severity: 'alert',
       stringKey: 'announce.threat_warning',
     });
+    // 18 § The answer.
+    ctx.register.announcement('ReprisalOwed', { severity: 'alert', stringKey: 'announce.reprisal.owed' });
+    ctx.register.announcement('GoblinsQuiet', { severity: 'note', stringKey: 'announce.reprisal.quiet', keyField: 'how' });
+    // 18 § What a grave wants back; § Great beasts, A lair robbed.
+    ctx.register.announcement('GraveRobbed', { severity: 'alert', stringKey: 'announce.grave.robbed' });
+    ctx.register.announcement('GraveWalkerCame', { severity: 'alert', stringKey: 'announce.grave.came' });
+    ctx.register.announcement('GraveWalkerGone', { severity: 'note', stringKey: 'announce.grave.gone', keyField: 'how' });
+    ctx.register.announcement('BeastRobbed', { severity: 'alert', stringKey: 'announce.beast.robbed' });
     // 25 § Hexers, The bone-caller: said under the warning, with the bodies it could raise.
     ctx.register.announcement('ArtifactHums', { severity: 'note', stringKey: 'announce.artifact.hums' });
+    ctx.register.announcement('BonecallerWarned', { severity: 'alert', stringKey: 'announce.threat.bonecaller_drawn', oneOf: { field: 'drawn', values: [true] } });
     ctx.register.announcement('BonecallerWarned', { severity: 'alert', stringKey: 'announce.threat.bonecaller' });
     // 18 § Artifacts in captains' hands: said under the warning, with what it does, or that it was ours.
     ctx.register.announcement('CaptainArtifactWarned', { severity: 'alert', stringKey: 'announce.captain_artifact', oneOf: { field: 'returned', values: [false] } });
@@ -389,6 +419,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     ctx.register.announcement('EngineTaken', { severity: 'alert', stringKey: 'announce.engine_taken' });
     // 18 § Siege breakers, Wrecking (T-1563): no way in, each thing wrecked, and what was lost.
     ctx.register.announcement('RaidShutOut', { severity: 'alert', stringKey: 'announce.raid_shut_out' });
+    // 18 § Party AI, Freezing (T-1632): once a party.
+    ctx.register.announcement('PartyFreezing', { severity: 'alert', stringKey: 'announce.party_freezing' });
     ctx.register.announcement('OutdoorWrecked', { severity: 'note', stringKey: 'announce.wrecked', keyField: 'how', oneOf: { field: 'how', values: ['alight', 'broken', 'trampled', 'torn_down'] } });
     ctx.register.announcement('YardLost', { severity: 'alert', stringKey: 'announce.yard_lost' });
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs." (a flight on blood is not announced).
@@ -476,8 +508,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   }
 
   /** What the great beasts' schedule reads: the region's own peril and biome, and today's renown. */
-  private hall(): BeastHall {
-    return { peril: this.peril, biome: this.spec?.biome ?? '', traits: this.traits, renown: this.renownVal,
+  private hall(readers: ReaderSetLike): BeastHall {
+    const raids = readers.has('27') ? readers.of<Pick<SortiesReader, 'current' | 'place'>>('27') : undefined;
+    const away = raids?.current();
+    const abroad = away === undefined ? undefined : raids?.place(away.order.place)?.beast;
+    return { peril: this.peril, biome: this.spec?.biome ?? '', traits: this.traits, renown: this.renownVal, ...(abroad === undefined ? {} : { abroad }),
       siegeComing: this.pendingArrivals.some((a) => a.kind === 'siege') };
   }
 
@@ -569,6 +604,50 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     ctx.emit({ type: 'PerilRose', peril: this.peril + step });
   }
 
+  /** 18 § The answer: a camp of the goblins' struck and left standing sends a raid; a camp taken buys two seasons, and what it owed is off. */
+  private sacked(event: GameEvent, ctx: TickContext): void {
+    if (typeof event['beast'] === 'string') {
+      this.beasts ??= firstBeastState(ctx, this.hall(ctx.readers));
+      beastAbroad(this.beasts, { species: event['beast'], tick: ctx.tick, slain: event['standing'] === 0, robbed: event['seen'] === true && Number(event['loot']) > 0, place: String(event['place']) }, this.hall(ctx.readers), ctx);
+      return;
+    }
+    if (event['civ'] !== 'gloam') return;
+    const answer = answerTo(event, ctx.tick, { peril: this.peril, most: mostOfRaid(ctx.registry, this.peril + this.renownStep) }, this.rng);
+    const place = String(event['place']);
+    if (answer === null) return;
+    if ('owed' in answer) {
+      this.owed.push(answer.owed);
+      ctx.emit({ type: 'ReprisalOwed', place, notBefore: answer.owed.notBefore });
+      return;
+    }
+    const owed = this.owed.length;
+    this.owed = this.owed.filter((o) => o.place !== place);
+    const raids = this.schedule.get('raid');
+    if (raids === undefined || raids.earliestTick < 0) {
+      // No raid comes to this valley but one that is owed.
+      if (this.owed.length < owed) ctx.emit({ type: 'GoblinsQuiet', place, until: ctx.tick, how: 'settled' });
+      return;
+    }
+    raids.nextTick = Math.max(raids.nextTick, answer.until);
+    this.lull = { place, until: answer.until };
+    ctx.emit({ type: 'GoblinsQuiet', place, until: answer.until, how: 'lull' });
+  }
+
+  /** 18 § The answer: the first raid owed is warned of when its day has come and nobody else is about. */
+  private owedDay(ctx: TickContext): void {
+    if (this.lull !== undefined && ctx.tick >= this.lull.until) this.lull = undefined;
+    const next = this.owed[0];
+    const arrivalTick = ctx.tick + REPRISAL_WARNING_DAYS * TICKS_PER_DAY + 1;
+    if (next === undefined || ctx.tick < next.notBefore || winterShuts(this.peril, arrivalTick) || this.pendingArrivals.length > 0 || (this.readerRef?.activeParties() ?? []).length > 0) return;
+    this.owed.shift();
+    const edge = (this.spec?.civEdges?.gloam ?? 'n') as Edge;
+    const schedulePeril = this.peril + this.renownStep;
+    const caller = bonecallerCount('raid', schedulePeril, yearOf(arrivalTick)) > 0 ? { bonecaller: true as const } : {};
+    const members = calculatePartyComposition('raid', next.size, this.renownVal, schedulePeril, this.traits.includes('twilight_pass'), yearOf(arrivalTick)).length;
+    ctx.emit({ type: 'ThreatWarning', kind: 'raid', civ: 'gloam', sizeBand: sizeBandOf(members), edge, breakers: [], ...caller, cause: next.place });
+    this.pendingArrivals.push({ kind: 'raid', civ: 'gloam', size: next.size, arrivalTick, edge, warningEmitted: true, members, breakers: [], ...caller, cause: next.place });
+  }
+
   private processArrivalsAndSpawns(ctx: TickContext): void {
     // 1. Process pending party arrivals
     const readyArrivals: PendingArrivalState[] = [];
@@ -598,9 +677,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         this.peril + this.renownStep,
         a.breakers ?? this.breakersFor(a.kind, ctx.tick, a.size),
         a.captainArt === undefined ? undefined : captainArtifact(a.captainArt, artifactRecords(ctx), ctx.tick),
+        a.bonecaller === true,
       );
       this.pendingSpawns.push(...pendingSpawns);
-      const entry = this.schedule.get(a.kind);
+      const entry = a.cause === undefined ? this.schedule.get(a.kind) : undefined;
       if (entry) {
         entry.pendingSpawnTick = 0;
       }
@@ -645,7 +725,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     if (this.beasts !== null && takesSeason(event)) this.beasts.held = seasonCount(ctx.tick);
     if (event.type === 'BeastLeft') {
       if (this.beasts !== null) {
-        beastVisitOver(this.beasts, { species: String(event['species']), tick: ctx.tick, outcome: String(event['outcome']), took: event['took'] as BeastTook[] }, this.hall(), ctx.registry);
+        beastVisitOver(this.beasts, { species: String(event['species']), tick: ctx.tick, outcome: String(event['outcome']), took: event['took'] as BeastTook[] }, this.hall(ctx.readers), ctx.registry);
       }
     } else if (event.type === 'SpellCast') {
       if (Number(event['targetId'] ?? 0) !== 0) engageBeast(ctx, event['targetId'] as EntityId, event['casterId'] as EntityId);
@@ -689,9 +769,13 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           // 18 § Arrival and warning: the band counts every member that comes, those on top of
           // `size` (captains, trollkin, hexers, breakers) too.
           const year = yearOf(ctx.tick + leadTicks + 1);
-          const caller = bonecallerCount(kind, this.peril + this.renownStep, year) > 0 ? { bonecaller: true as const } : {};
-          const members = calculatePartyComposition(kind, size, this.renownVal, this.peril + this.renownStep,
-            this.traits.includes('twilight_pass'), year, breakers).length;
+          // 25 § Hexers, Who comes: the peril brings a bone-caller, or the bodies that lie in the open today do.
+          const schedulePeril = this.peril + this.renownStep;
+          const bodies = ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').bodiesInTheOpen() : 0;
+          const callers = bonecallerCount(kind, schedulePeril, year, bodies);
+          const caller = callers > 0 ? { bonecaller: true as const } : {};
+          const members = calculatePartyComposition(kind, size, this.renownVal, schedulePeril,
+            this.traits.includes('twilight_pass'), year, breakers, callers).length;
           const sizeBand = sizeBandOf(members);
           const wary = this.heardOfTraps.has(civ) && (kind === 'raid' || kind === 'siege') ? { wary: true as const } : {};
           // The edge as its id (`n`); the announcement words it (`ui.edge.side.<edge>`).
@@ -705,7 +789,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             ...caller,
             ...wary,
           });
-          if (caller.bonecaller === true) ctx.emit({ type: 'BonecallerWarned', kind, edge, bodies: ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').bodiesInTheOpen() : 0 });
+          if (caller.bonecaller === true) {
+            const drawn = bonecallerCount(kind, schedulePeril, year) === 0 ? { drawn: true as const } : {};
+            ctx.emit({ type: 'BonecallerWarned', kind, edge, bodies, ...drawn });
+          }
           const art = this.captainArtFor(kind, year, ctx);
           if (art !== null) ctx.emit({ type: 'CaptainArtifactWarned', kind, edge, ...captainArtSeen(ctx.registry, art, artifactRecords(ctx)) });
 
@@ -744,11 +831,16 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         }
       }
 
+      this.owedDay(ctx);
       beastDayOver(ctx);
-      this.beasts = beastDay(this.beasts, this.hall(), ctx);
+      this.beasts = beastDay(this.beasts, this.hall(ctx.readers), ctx);
       this.processArrivalsAndSpawns(ctx);
       dailyCavernRespawn(ctx, this.rng, this.traits, this.monsterInfo, this.webs);
       spinSpiderWebs(ctx, this.monsterInfo, this.webs);
+    } else if (event.type === 'GraveRobbed') {
+      this.graves.push(...graveRobbed(ctx, event));
+    } else if (event.type === 'PlaceSacked') {
+      this.sacked(event, ctx);
     } else if (event.type === 'HourPassed') {
       this.processArrivalsAndSpawns(ctx);
       const weather = ctx.readers.has('06') ? ctx.readers.of<WeatherReader>('06') : undefined;
@@ -766,6 +858,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (mist !== null && this.wasDaylight && !isDaylight) mistDusk(mist, night);
       if (mist !== null && !this.wasDaylight && isDaylight) mistDawn(mist, night);
       if (this.revenant !== null) handleRevenantHour(ctx, this.revenant, this.wasDaylight, isDaylight);
+      if (this.graves.length > 0) this.graves = gravesHour(ctx, this.graves, this.wasDaylight, isDaylight);
       markedAway(ctx);
       if (this.wasDaylight && !isDaylight) beastsAtDusk(ctx);
       if (!this.wasDaylight && isDaylight) beastsAtSunrise(ctx);
@@ -820,6 +913,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         this.monsterInfo.delete(cId);
         this.hollowBorn.delete(cId);
         if (this.revenant !== null) revenantDied(ctx, this.revenant, event);
+        if (this.graves.length > 0) this.graves = graveWalkerDied(ctx, this.graves, cId, event);
       }
       let partyId = 0;
       const H = ctx.world.entities.get(cId, C.Hostile);
@@ -911,12 +1005,14 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       const struck = event.type === 'DamageDealt';
       if (!struck || event['damageType'] === 'ember' || event['damageType'] === 'burn') beastCatches(ctx, Number(event[struck ? 'defenderId' : 'id']) as EntityId, struck);
     } else if (event.type === 'AttackResolved') {
+      if (this.graves.length > 0) graveStruck(ctx, this.graves, event['defenderId'] as EntityId);
       rouseKeeper(ctx, event['attackerId'] as EntityId, event['defenderId'] as EntityId);
       engageBeast(ctx, event['defenderId'] as EntityId, event['attackerId'] as EntityId);
       strikeBackAtTrader(ctx, event['defenderId'] as EntityId, event['attackerId'] as EntityId);
       // 18 § Morale: a hit from one of its own (a careless archer's arrow) shakes the party.
       if (event['outcome'] !== 'hit') return;
       beastDived(ctx, event['attackerId'] as EntityId);
+      pointMade(ctx, event['attackerId'] as EntityId);
       // T-826: a blow on a powder crew's packer at work may set its charge off.
       powderHit(event['defenderId'] as EntityId, ctx);
       const a = ctx.world.entities.get(event['attackerId'] as EntityId, C.Hostile);
@@ -966,7 +1062,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (party?.state === 'gone' && ctx.tick - party.stateSince >= PARTY_HISTORY_DAYS * TICKS_PER_DAY) forgetParty(id, ctx);
     }
     this.processArrivalsAndSpawns(ctx);
-    if (this.beasts !== null) beastArrives(this.beasts, ctx);
+    // One whose lair our raid is on its way to waits at home for it.
+    if (this.beasts?.coming !== undefined && this.hall(ctx.readers).abroad !== this.beasts.coming.species) beastArrives(this.beasts, ctx);
     // T-826: a Gloam charge whose fuse burns is watched for water.
     for (const id of ctx.world.entities.with(C.Party)) {
       const party = ctx.world.entities.get(id, C.Party);
@@ -976,6 +1073,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     watchLadders(ctx);
     stepThreatMembers(ctx);
     if (this.revenant !== null) prowl(ctx, this.revenant);
+    if (this.graves.length > 0) this.graves = this.graves.filter((d) => graveWalks(ctx, d));
     stepCavernMonsters(ctx, this.rng, this.monsterInfo);
     stepHollowBorn(ctx, this.hollowBorn);
     checkHollowWave(ctx, this.deepsilverTiles, this.deepState, this.hollowBorn);
@@ -1031,12 +1129,15 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       // A web gathered (09) is gone from the map; only the webs still spun are kept.
       webs: Array.from(this.webs.entries()).filter(([tile]) => this.webMap?.hasFlag(tile, TileFlag.Web) !== false),
       namedCaptains: [],
+      ...(this.owed.length > 0 ? { owed: this.owed.map((o) => ({ ...o })) } : {}),
+      ...(this.lull === undefined ? {} : { lull: { ...this.lull } }),
       pendingArrivals: [...this.pendingArrivals],
       pendingSpawns: [...this.pendingSpawns],
       ...(this.deepState.nextHollowWaveTick > 0 ? { nextHollowWaveTick: this.deepState.nextHollowWaveTick } : {}),
       ...(this.wasDaylight ? {} : { night: true as const }),
       ...(this.deepState.hollowWaveIndex > 0 ? { hollowWaveIndex: this.deepState.hollowWaveIndex } : {}),
       ...(this.revenant === null ? {} : { revenant: { ...this.revenant } }),
+      ...(this.graves.length === 0 ? {} : { graves: structuredClone(this.graves) }),
       ...(this.mist !== null ? { mist: copyMist(this.mist) } : {}),
       ...(this.beasts !== null ? { beasts: structuredClone(this.beasts) } : {}),
       rng: this.rng.state(),
@@ -1055,6 +1156,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // T-1451: a load on an autumn night does not take the next night hour for a new dusk.
     this.wasDaylight = state.night !== true;
     this.revenant = state.revenant === undefined ? null : { ...state.revenant };
+    this.graves = structuredClone(state.graves ?? []);
     this.skullSold = false;
     this.mist = state.mist === undefined ? null : copyMist(state.mist);
     this.beasts = state.beasts === undefined ? null : structuredClone(state.beasts);
@@ -1065,7 +1167,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // A quiet hall's save from before T-1565 may hold a step, a raid or bandits: they are let go.
     const quiet = isQuietRegion(this.peril, this.traits);
     this.renownStep = quiet ? 0 : state.renownStep ?? 0;
-    if (quiet) this.pendingArrivals = this.pendingArrivals.filter((a) => a.kind === 'thief');
+    if (quiet) this.pendingArrivals = this.pendingArrivals.filter((a) => a.kind === 'thief' || a.cause !== undefined);
+    this.owed = (state.owed ?? []).map((o) => ({ ...o }));
+    this.lull = state.lull === undefined ? undefined : { ...state.lull };
     this.renownEarned = state.renownEarned ?? 0;
     this.rockgnawYear = state.rockgnawYear ?? 0;
     this.heardOfTraps = new Set(state.heardOfTraps ?? []);

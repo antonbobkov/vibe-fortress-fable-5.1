@@ -13,7 +13,9 @@ const Z = 32;
 
 function lingering(seed: string): { w: TestWorld; id: EntityId } {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none' });
+  // Two of the living: the last dwarf of a hall has the lingerer beside it (T-1619).
   w.spawnDwarf({ at: w.index(4, 4, Z) });
+  w.spawnDwarf({ at: w.index(5, 4, Z) });
   const dead = w.spawnDwarf({ at: w.index(30, 30, Z), name: 'Orm Ashbrow' });
   w.step(2);
   const hp = w.game.world.entities.get(dead, C.Body)!.parts[1]!.maxHp;

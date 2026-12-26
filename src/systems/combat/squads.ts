@@ -14,10 +14,15 @@ import type { Alert, EntityId, TileIndex } from '@core/types';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { PathingReader } from '@core/readers';
 import { PERCEPTION_RADIUS, STAND_BY_TILES } from './constants';
+import { breachAt } from './breach';
+import { stepCloseUp, strikesFromHere, strikeWhoIsBeside } from './close-up';
 import { shotAtSquads, stepCover, type Posted } from './cover';
-import { isCreatureHostile } from './factions';
+import { isCreatureHostile, isGuest } from './factions';
+import { attackersOfTheHall, stepRescue } from './rescue';
 import { gathersFor, nearPrey, stepMuster } from './muster';
 import { carriesHome, standsBy, stepStandBy } from './stand-by';
+import { medicsCalled } from './ward-call';
+import { liesUnderFire } from '@systems/health/wounds';
 import { hasShotToHand, soldierReaches } from './threats';
 import { weaponOf } from './melee';
 import type { TargetManager } from './targets';
@@ -29,21 +34,26 @@ type PostContext = Pick<TickContext, 'world' | 'readers' | 'tick'>;
 
 /**
  * Whether the squad controls a member now: not while its brain serves a need (travel to a bed and
- * sleep included), flees, retreats or is a patient (16 § Squads).
+ * sleep included), flees, retreats, is a patient (16 § Squads) or marches with a raid (27 § The muster).
  */
 function followsSquad(entities: EntityStore, id: EntityId): boolean {
   const behavior = entities.get(id, C.Brain)?.behavior;
-  return behavior !== 'need' && behavior !== 'flee' && behavior !== 'retreat' && behavior !== 'patient';
+  return behavior !== 'need' && behavior !== 'flee' && behavior !== 'retreat' && behavior !== 'patient' && behavior !== 'march';
 }
 
 /**
  * Whether a squad's members are on duty (16 § Squads): in `train` or `active` mode, under a `watchful`
  * or `hearth` alert, or while a kill order stands in its queue (an `off` squad goes out for the kill
- * and back to work once its kills are done).
+ * and back to work once its kills are done; on `hold` it goes for none, and stays at work).
  */
 export function isSquadEffectiveActive(squad: Squad, alert: Alert): boolean {
   if (alert === 'watchful' || alert === 'hearth') return true;
-  return squad.mode === 'active' || squad.mode === 'train' || squad.orders.some((order) => order.kind === 'kill');
+  return squad.mode === 'active' || squad.mode === 'train' || (squad.stance !== 'hold' && squad.orders.some((order) => order.kind === 'kill'));
+}
+
+/** The order a squad carries out: the first; on `hold` the first that is no kill, which sends nobody from his post (16 § Squads, T-1679). */
+function orderNow(squad: Squad): SquadOrder | undefined {
+  return squad.stance === 'hold' ? squad.orders.find((order) => order.kind !== 'kill') : squad.orders[0];
 }
 
 /**
@@ -68,17 +78,19 @@ function memberOnDuty(entities: EntityStore, registry: Registry | undefined, squ
 
 /**
  * `memberOnDuty`, and § Squads, standing by the wounded: whoever is out and stands by stays on duty, though the
- * squad's kills are done, and the one who carries the wounded home is off it, whatever the alert.
+ * squad's kills are done, and the one who carries the wounded home is off it, whatever the alert; and a medic is off a drill for a patient.
  */
 export function updateSquadDuty(entities: EntityStore, alert: Alert, registry?: Registry, readers?: ReaderSetLike): void {
-  for (const squadId of entities.with(C.Squad)) {
+  const squadIds = entities.with(C.Squad);
+  const called = readers === undefined ? undefined : medicsCalled(readers, squadIds.flatMap((id) => entities.get(id, C.Squad) ?? []), alert);
+  for (const squadId of squadIds) {
     const squad = entities.get(squadId, C.Squad);
     if (squad === undefined) continue;
     const hurt = readers !== undefined && squad.members.some((m) => entities.has(m, C.Patient));
     for (const memberId of squad.members) {
       const soldier = entities.get(memberId, C.Soldier);
       if (soldier !== undefined) {
-        const stays = hurt && carriesHome(readers, squad, memberId) ? false
+        const stays = (hurt && carriesHome(readers, squad, memberId)) || called?.has(memberId) === true ? false
           : soldier.onDuty && squad.standBy !== undefined && (readers === undefined || standsBy(readers, squad, memberId)) ? true : null;
         const onDuty = stays ?? memberOnDuty(entities, registry, squad, alert, memberId, readers, soldier.onDuty);
         if (soldier.onDuty !== onDuty) {
@@ -349,16 +361,16 @@ export function squadOrder(
     squad.orders.splice(standing < 0 ? squad.orders.length : standing, 0, order);
     // A kill order puts an `off` squad on duty (§ Squads): its armed members take the target now; the
     // unarmed stay at work. A squad already on duty takes it whole.
-    for (const m of squad.members) {
+    if (squad.stance !== 'hold') for (const m of squad.members) {
       const soldier = entities.get(m, C.Soldier);
       if (soldier !== undefined && !soldier.onDuty && goesToKill(entities, registry, m, readers)) entities.add(m, C.Soldier, { ...soldier, onDuty: true });
     }
     const first = squad.orders[0];
-    const sent = first?.kind !== 'kill' ? [] : squad.members.filter((m) => entities.get(m, C.Soldier)?.onDuty === true && followsSquad(entities, m));
+    const sent = first?.kind !== 'kill' || squad.stance === 'hold' ? [] : squad.members.filter((m) => entities.get(m, C.Soldier)?.onDuty === true && followsSquad(entities, m));
     if (first?.kind === 'kill' && sent.length > 0) {
       // § Squads, going together: with some there and some not, nobody goes in yet; the squad's next step says who waits.
       const near = sent.filter((m) => nearPrey(entities, m, first.targetId)).length;
-      const waits = near > 0 && near < sent.length && squad.stance !== 'hold' && gathersFor(entities, first.targetId) &&
+      const waits = near > 0 && near < sent.length && gathersFor(entities, first.targetId) &&
         !(squad.muster?.targetId === first.targetId && squad.muster.closed === true);
       for (const m of sent) targets.setTarget(m, waits ? 0 : first.targetId);
     }
@@ -427,9 +439,10 @@ export function renameSquad(entities: EntityStore, cmd: Command): CommandResult 
 
 /**
  * 16 § Squads: the posts around a station: the point, then outward on its level through tiles a walker can
- * stand on, nearest first and ties by index, without passing through a door. As many as `count`, if there are.
+ * stand on, nearest first and ties by index, without passing through a door, nor, for a squad on
+ * `hold`, through a door that was broken in. As many as `count`, if there are.
  */
-function stationPosts(ctx: PostContext, point: TileIndex, count: number): TileIndex[] {
+function stationPosts(ctx: PostContext, point: TileIndex, count: number, holds: boolean): TileIndex[] {
   const map = ctx.world.map;
   const pathing = ctx.readers.pathing;
   const doorAt = (t: TileIndex): boolean => ctx.readers.has('14') && ctx.readers.of<{ doorAt(i: TileIndex): boolean }>('14').doorAt(t);
@@ -442,7 +455,7 @@ function stationPosts(ctx: PostContext, point: TileIndex, count: number): TileIn
       for (const n of map.neighbors8(t)) {
         if (seen.has(n)) continue;
         seen.add(n);
-        if (isSolidBottomed(map.kindAt(n)) && pathing.passable(n, 'walker', { faction: 'fortress' }) && !doorAt(n)) next.push(n);
+        if (isSolidBottomed(map.kindAt(n)) && pathing.passable(n, 'walker', { faction: 'fortress' }) && !doorAt(n) && !(holds && breachAt(ctx, n))) next.push(n);
       }
     }
     next.sort((a, b) => a - b);
@@ -509,7 +522,7 @@ function fixedPost(
 ): TileIndex | null {
   const memberIndex = Math.max(0, squad.members.slice().sort((a, b) => a - b).indexOf(m));
   const postOf = (point: TileIndex): TileIndex => {
-    const posts = stationPosts(ctx, point, squad.members.length);
+    const posts = stationPosts(ctx, point, squad.members.length, squad.stance === 'hold');
     return posts[memberIndex % posts.length] as TileIndex;
   };
   if (currentOrder) {
@@ -548,7 +561,7 @@ export function memberPost(ctx: PostContext, alert: Alert, m: EntityId): TileInd
   const squad = squadId === 0 ? undefined : entities.get(squadId, C.Squad);
   const pos = entities.get(m, C.Position);
   if (squad === undefined || pos === undefined || !squad.members.includes(m)) return null;
-  return fixedPost(ctx, squadId, squad, m, ctx.world.map.index(pos.x, pos.y, pos.z), alert, squad.orders[0]);
+  return fixedPost(ctx, squadId, squad, m, ctx.world.map.index(pos.x, pos.y, pos.z), alert, orderNow(squad));
 }
 
 export function stepSquads(
@@ -570,6 +583,7 @@ export function stepSquads(
   updateSquadDuty(entities, alert, ctx.registry, ctx.readers);
   holdPosts.clear();
   const shotAt = shotAtSquads(ctx, targets);
+  const attackers = attackersOfTheHall(ctx, targets);
 
   for (const squadId of entities.with(C.Squad)) {
     const squad = entities.get(squadId, C.Squad);
@@ -600,7 +614,7 @@ export function stepSquads(
       break;
     }
 
-    const currentOrder = squad.orders.length > 0 ? squad.orders[0] : undefined;
+    const currentOrder = orderNow(squad);
 
     // § Squads, going together: who is within sight of a kill order's creature and holds back for the others.
     // § Squads, standing by the wounded: a kill order waits while its creature is out of his sight.
@@ -611,15 +625,21 @@ export function stepSquads(
 
     // § Squads, giving ground: where a squad on hold stands while a foe it cannot answer shoots at it.
     let cover: ReadonlyMap<EntityId, TileIndex> | null = null;
-    if (squad.cover !== undefined || shotAt.has(squadId)) {
+    // § Squads, closing up: the tile beside a foe at one of its posts that a member steps up to.
+    let closeUp: ReadonlyMap<EntityId, TileIndex> | null = null;
+    const holds = squad.stance === 'hold';
+    if (squad.cover !== undefined || shotAt.has(squadId) || (holds && (attackers.length > 0 || squad.members.some((m) => targets.targetOf(m) !== 0)))) {
       const posted: Posted[] = [];
-      for (const m of squad.stance === 'hold' && currentOrder?.kind !== 'kill' ? squad.members : []) {
+      for (const m of holds ? squad.members : []) {
         const pos = entities.get(m, C.Position);
         if (pos === undefined || entities.get(m, C.Soldier)?.onDuty !== true || entities.get(m, C.Body)?.conscious === false) continue;
         const post = fixedPost(ctx, squadId, squad, m, map.index(pos.x, pos.y, pos.z), alert, currentOrder);
         if (post !== null) posted.push({ id: m, post, up: followsSquad(entities, m) });
       }
       cover = stepCover(ctx, squadId, squad, posted, shotAt.get(squadId) ?? [], targets);
+      if (cover === null) closeUp = stepCloseUp(ctx, posted, targets);
+      // § Squads, to the rescue: with nobody at its posts, the way to a foe who attacks one of the hall.
+      if (closeUp?.size === 0) closeUp = stepRescue(ctx, posted, attackers, targets);
     }
 
     for (const m of squad.members) {
@@ -649,17 +669,30 @@ export function stepSquads(
         }
       }
 
-      // If already has an active target, keep engaging. A `hold` soldier with no kill order notes its
+      // If already has an active target, keep engaging. A `hold` soldier notes its
       // post: 16's attack step walks it back there while it cannot strike the target (§ Squads, T-502).
       // One that stands by the wounded lets go a foe that is out of his sight and goes for nobody.
       if (stands && targets.targetOf(m) !== 0 && !nearPrey(entities, wounded, targets.targetOf(m)) &&
         entities.get(targets.targetOf(targets.targetOf(m)), C.Creature)?.faction !== 'fortress') targets.clearTarget(m);
+      // § Squads, a caravan's people: nobody goes on at one the squad was not sent to kill, unless that one goes for the squad.
+      const held = targets.targetOf(m);
+      if (held !== 0 && isGuest(entities, held) && !squad.orders.some((o) => o.kind === 'kill' && o.targetId === held) &&
+        !squad.members.includes(targets.targetOf(held))) targets.clearTarget(m);
+      // § Squads, closing up: on `hold` a foe out of reach is let go for one at arm's length.
+      if (soldier.stance === 'hold' && targets.targetOf(m) !== 0) strikeWhoIsBeside(ctx, m, tileM, targets);
       const activeTarget = targets.targetOf(m);
       if (activeTarget !== 0) {
-        if (!stands && soldier.stance === 'hold' && currentOrder?.kind !== 'kill') {
-          const post = cover?.get(m) ?? fixedPost(ctx, squadId, squad, m, tileM, alert, currentOrder);
+        if (!stands && soldier.stance === 'hold') {
+          const post = cover?.get(m) ?? closeUp?.get(m) ?? fixedPost(ctx, squadId, squad, m, tileM, alert, currentOrder);
           if (post !== null) holdPosts.set(m, post);
         }
+        continue;
+      }
+
+      // § Squads: on `hold` a kill order's creature is struck from where he stands, and nobody goes to it.
+      const inReach = soldier.stance !== 'hold' ? undefined : squad.orders.find((o) => o.kind === 'kill' && strikesFromHere(ctx, m, tileM, o.targetId));
+      if (inReach?.kind === 'kill') {
+        targets.setTarget(m, inReach.targetId);
         continue;
       }
 
@@ -722,7 +755,7 @@ export function stepSquads(
       // No hostile in perception that it can come at: execute squad positioning
       const by = stands ? entities.get(wounded, C.Position) : undefined;
       if (by !== undefined) {
-        if (by.z !== posM.z || Math.max(Math.abs(by.x - posM.x), Math.abs(by.y - posM.y)) > STAND_BY_TILES) {
+        if (by.z !== posM.z || Math.max(Math.abs(by.x - posM.x), Math.abs(by.y - posM.y)) > STAND_BY_TILES || liesUnderFire(ctx.readers, m)) {
           ctx.world.services.movement?.walkTo(m, map.index(by.x, by.y, by.z), 'combat', ctx);
         } else ctx.world.services.movement?.stopWalking(m);
         continue;
@@ -745,6 +778,9 @@ export function stepSquads(
 
       if (destTile !== null && destTile !== tileM) {
         ctx.world.services.movement?.walkTo(m, destTile, 'combat', ctx);
+      } else if (destTile === null && soldier.stance === 'hold' && squad.orders[0]?.kind === 'kill') {
+        // Put on hold on the way to a kill, with no post to go back to: he stays where he is.
+        ctx.world.services.movement?.stopWalking(m);
       }
     }
   }

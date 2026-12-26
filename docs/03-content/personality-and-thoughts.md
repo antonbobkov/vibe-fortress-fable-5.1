@@ -66,7 +66,7 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `thirsty` | "I am thirsty." | −(thirst − 50) / 5, min −10 | thirst ≥ 50 |
 | `tired` | "I am tired." | −(rest − 60) / 5, min −8 | rest ≥ 60 |
 | `lonely` | "I have not talked to anyone in a while." | −(social − 50) / 10, min −5 | social ≥ 50 |
-| `uncomfortable` | "There is nowhere to sit." | −(comfort − 55) / 10, min −4 | comfort ≥ 55 |
+| `uncomfortable` | "I have not sat down in comfort for days." | −(comfort − 55) / 10, min −4 | comfort ≥ 55 |
 | `restless` | "I have nothing to do." | −(purpose − 60) / 10, min −4 | purpose ≥ 60, not on duty with a squad |
 | `bored` | "Nothing lifts my spirits." | −(joy − 60) / 10, min −4 | joy ≥ 60 |
 
@@ -211,6 +211,8 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `pet_died` | "My pet died." | −10 | 168 | halflife | 1 | loss | `CreatureDied` pet owner |
 | `child_died` | "A child died." | −10 | 336 | halflife | 1 | loss | `CreatureDied` child (everyone) |
 | `saw_death` | "Watched someone die." | −4 | 72 | halflife | 2 | fear | `CreatureDied` within 8 tiles and line of sight, fortress creature |
+| `shot_one_of_ours` | "I shot one of ours." | −4 | 72 | halflife | 2 | loss | `AttackResolved` a missile gone astray that hurt a dwarf of the hall, the shooter |
+| `killed_one_of_ours` | "It was my shot that killed {name}." | −12 | 504 | halflife | 2 | loss | `KillRecorded` with `mistake`, a dwarf, the shooter |
 | `masterwork_lost` | "My masterwork is gone." | −8 | 168 | halflife | 1 | craft | `ItemDestroyed` masterwork, crafter |
 | `artifact_lost` | "{artifact} is gone." | −6 | 168 | halflife | 1 | none | `ArtifactLost` its maker and its last bearer; `{artifact}` is its name |
 | `was_wounded` | "I was hurt." | −4 | 72 | halflife | 1 | fear | `WoundInflicted` serious or worse |
@@ -236,11 +238,13 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | id | text | value | hours | decay | cap | group | trigger |
 |---|---|---|---|---|---|---|---|
 | `raid_repelled` | "We drove them off." | +8 | 96 | linear | 1 | pride | `RaidEnded` repelled or wiped (everyone) |
-| `killed_hostile` | "I struck down an enemy." | +4 | 72 | linear | 3 | pride | `KillRecorded` killer, hostile victim |
+| `killed_hostile` | "I struck down an enemy." | +4 | 72 | linear | 3 | pride | `KillRecorded` killer, hostile victim but no raised dwarf |
 | `caravan_arrived` | "Traders have come." | +2 | 48 | linear | 1 | none | `CaravanArrived` (everyone) |
 | `immigrants_arrived` | "New faces in the hall." | +3 | 48 | linear | 1 | social | `ImmigrantsArrived` (everyone) |
 | `buried_friend` | "Laid a friend to rest." | +8 / +8 / +8 / +9 / +10 / +11 / +12 by `tombTier` none, bare, modest, decent, fine, grand, royal | 96 | linear | 1 | loss | `Buried` friend of the dead |
 | `memorial_placed` | "A memorial was placed." | +4 | 96 | linear | 1 | loss | `Buried` with `tombTier: none`, friends |
+| `put_to_rest` | "I put {name} to rest. Somebody had to." | +2 | 48 | linear | 1 | loss | `KillRecorded` of a raised dwarf, killer (in place of `killed_hostile`) |
+| `saw_the_dead_carved` | "Stopped at {name}, in the stone." | +1 | 48 | linear | 1 | loss | `CarvingSeen` of one of the hall's dead, the dwarf passing ([03](../02-systems/03-terrain-and-mining.md) § Engravings) |
 | `friend_is_still` | "{name} is still again." | +2 | 48 | linear | 1 | loss | `RisenFell` a dead dwarf, friends of the dead |
 | `kept_the_wake` | "Kept the wake for {name}." | +4 | 96 | linear | 1 | loss | `Sat` with `wake`, the name of the dead the wake is kept for |
 | `sat_with_the_dead` | "Sat with {name} a while. Did most of the talking." | +2 | 48 | linear | 1 | loss | `SatWithTheDead` the dwarf |
@@ -257,6 +261,12 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `mended_by_rune` | "The rune closed my wound." | +3 | 48 | linear | 1 | none | `Mended` |
 | `eased` | "The draught quieted me." | +8 | 72 | linear | 1 | none | `DraughtDrunk` of a calming draught; half, +4, for one within 7 days of the last |
 | `dosed_again` | "Another draught. I am tired of draughts." | −4 | 72 | halflife | 1 | none | `DraughtDrunk` of a calming draught within 7 days of the last |
+| `walked_with_the_fire` | "Walked behind the fire to the new hearth. Nobody dropped it." | +8 | 120 | linear | 1 | pride | `Sat` with `embers`, by the new hearth ([14](../02-systems/14-buildings-and-rooms.md) § Carry the hearth) |
+| `the_fire_came_too` | "The fire has moved, and home went with it." | +5 | 120 | linear | 1 | none | `HearthMoved` (everyone) |
+| `saw_the_grove` | "Stood where the trees shine. Did not want to be the first to leave." | +6 | 96 | linear | 1 | pride | `GroveSeen` the dwarf |
+| `grove_went_dark` | "There were trees down there that shone. We made chairs of them." | −3 | 96 | halflife | 1 | none | `GroveDark`, every dwarf who has seen the grove |
+| `saw_it_carved` | "Passed a carving of it. I was there. It was louder." | +2 | 36 | linear | 1 | pride | `CarvingSeen` of a moment the dwarf lived through ([03](../02-systems/03-terrain-and-mining.md) § Engravings) |
+| `saw_myself_carved` | "They have carved me. The nose is wrong." | +3 | 72 | linear | 1 | pride | `CarvingSeen` of the dwarf itself |
 | `saw_the_star` | "Stood where the star fell." | +3 | 168 | linear | 1 | pride | `CraterEntered` the dwarf |
 | `lit_the_fuse` | "Lit the fuse and walked away. Did not look back." | +3 | 48 | linear | 1 | pride | `Blasted` of a packed charge or a burst rune, its miner |
 | `stood_in_the_ribs` | "Stood inside the ribs of something enormous." | +2 | 72 | linear | 1 | pride | `RibsEntered` the dwarf |
@@ -269,14 +279,32 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `made_artifact` | "I made {artifact}. I will not make better." | +20 | 336 | linear | 1 | craft | `ArtifactMade` the maker; `{artifact}` is its name |
 | `inspiration_faded` | "I had an idea. It has gone." | −3 | 168 | halflife | 1 | craft | `InspirationLapsed` unanswered or unmade, the dwarf |
 | `told_no` | "They said no to my idea." | −2 | 72 | halflife | 1 | craft | `InspirationAnswered` no, the dwarf |
+| `saw_likeness` | "Stopped before the statue of {name}." | +4 | 24 | linear | 2 | comfort | passing an artifact statue made in the likeness of one of the hall's dead, in place of `admired_statue` and as often; `{name}` is the dead's |
+| `dined_like_a_king` | "Ate at {artifact}. A king could not sit better." | +3 | 24 | linear | 1 | room | ate on a chair or at a table that is an artifact with a `user_thought` of this row; `{artifact}` is its name |
+| `stared_at` | "{artifact} watched me all the way past." | −2 | 24 | linear | 1 | fear | passing a statue with a `user_thought` of this row, as often as it is admired; `{artifact}` is its name |
 | `saw_great_beast` | "Saw the {beast}. It was not interested in me." | −3 | 48 | halflife | 1 | fear | `BeastSeen` the dwarf; `{beast}` is its name, here and below |
 | `beast_went_away` | "The {beast} has gone. We are all still here." | +3 | 96 | linear | 1 | pride | `BeastLeft` left or sated, no dwarf killed by it (everyone) |
 | `beast_driven_off` | "We sent the {beast} away." | +6 | 96 | linear | 1 | pride | `BeastLeft` driven_off (everyone) |
 | `beast_slain` | "We killed the {beast}. There will be a feast." | +10 | 168 | linear | 1 | pride | `BeastLeft` slain (everyone) |
 | `beast_took_mine` | "The {beast} took what was mine." | −4 | 72 | halflife | 1 | none | `BeastLeft` the owners of what it took |
+| `grudge_struck` | "The grudge book is a line shorter." | +4 | 168 | linear | 2 | pride | `GrudgeStruck` a line struck, not sold (everyone) |
+| `got_mine_back` | "They went and got what was mine." | +6 | 336 | linear | 1 | pride | `GrudgeStruck` the owners of what came home |
+| `went_for_my_work` | "They went all that way for something I made." | +5 | 336 | linear | 1 | craft | `GrudgeStruck` the makers of what came home, where another owned it or nobody did |
+| `grudge_avenged` | "{name} is answered for." | +8 | 336 | linear | 1 | pride | `GrudgeStruck` the friends of its dead; `{name}` is their names |
 | `cat_left_a_rat` | "Found a rat in the bed. The cat meant well." | +1 | 24 | linear | 1 | comfort | `VerminKilled` with a `gift`: the owner of the cat, whose bed it is |
 | `rats_in_the_larder` | "There are rats in the larder." | −2 | 24 | halflife | 1 | comfort | `MealEaten` while `LARDER_RATS` vermin or more live in the hall (08 § Vermin) |
 | `woken_by_geese` | "The geese woke me. It was the caravan." | −1 | 12 | halflife | 1 | comfort | `SentryCalled` for a stranger: each dwarf asleep within `GEESE_WAKE_RADIUS` of the animal |
+| `saw_another_valley` | "Saw another valley. Ours is better." | +4 | 336 | linear | 1 | comfort | `SortieReturned`: each of the party or the scouts who came home |
+| `went_for_it` | "We went for {item}. We have it." | +5 | 336 | linear | 1 | pride | `SortieReturned` with a good that the order named first: each who came home; `{item}` is the good |
+| `left_one_there` | "We left {name} there." | −6 | 336 | halflife | 1 | loss | `SortieReturned` with one whose body was not brought, or whom a people kept: each who came home; `{name}` is their names |
+| `counted_them_home` | "They are back. I counted them twice." | +3 | 72 | linear | 1 | none | `SortieReturned` of a party with nobody missing: everyone who stayed |
+| `one_short_at_the_gate` | "They came in at the gate, and I went on counting. My friend was not with them." | −5 | 336 | halflife | 1 | loss | `SortieReturned`: the friends of each of the dead |
+| `cold_side_of_the_bed` | "The other side of the bed is cold." | −2 | 168 | halflife | 1 | none | `SortieLeft`: the spouse of one who went |
+| `empty_chair` | "There is an empty chair at supper. I know whose." | −2 | 120 | halflife | 1 | none | `SortieLeft`: the friends of those who went, who stayed |
+| `they_are_late` | "They should have been back by now." | −3 | 120 | halflife | 1 | none | `SortieOverdue`: the friends and the spouses of those who went |
+| `friend_in_a_cage` | "{name} is in a cage, and I am at supper." | −4 | 672 | halflife | 1 | none | `CaptiveHeld`: the friends and the spouse of the one held; `{name}` is his |
+| `friend_out_of_the_cage` | "{name} is back. There is less of him, but he is back." | +7 | 336 | linear | 1 | pride | `CaptiveReturned`: his friends and his spouse; `{name}` is his |
+| `home_from_the_cage` | "I am home. Do not ask me about the soup." | +8 | 336 | linear | 1 | comfort | `CaptiveReturned`: himself |
 | `kept_awake_by_crickets` | "The crickets sang all night." | −1 | 12 | halflife | 1 | comfort | `Slept` within `CRICKET_RADIUS` of a built cage with a creature that sings in one (08 § Habits, signal) |
 | `warm_in_qiviut` | "Warm, in this cold." | +2 | 12 | halflife | 1 | comfort | `DwarfOutdoorsIn` a cold snap, the dwarf in `qiviut_cloth`, in place of `bitter_cold` |
 
@@ -290,7 +318,7 @@ A dwarf with every need met, no bedroom (−2), unclothed (−3) and three death
 
 ## Whims
 
-What the Thane may wish for in a season ([10](../02-systems/10-dwarves.md) § The Thane's whim). `kind` `stock`: at least `count` units of the item type, of the material when one is named, of the quality or better when one is named, in stock at some hour of the season; `room`: `count` built buildings of the type (and of the second type, when the row names two), of the material when one is named, whose item is of the quality or better when one is named, inside a zone of the zone type (a `dining_hall` row's in the hearth hall too; the Thane's own when it says so; a featherbed is a bed made up with feather bedding and a feather pillow, 14 § Beds); `tier`: the zone (the hearth hall) one room tier above its tier at the draw; `engraved`: every smoothed tile of the Thane's own zone (its floors and the walls on its border) engraved; `smoothed`: every tile of natural stone of the hearth hall's zone, or of the Thane's own, (its floors and the walls on its border) smoothed or engraved. `winter`: `first`, a row the winter of Year 1 is drawn from; `only`, that, and drawn in winters alone; `last`, drawn in the winter of Year 1 alone, when no `first` or `only` row is possible. `text` fills `{whim}` in the whim's announcements. A row is possible when its item type is in the content and the fortress has one such item in stock, or a built workshop with a recipe the fortress knows ([12](../02-systems/12-workshops-and-professions.md) § Studies) that makes that type (of the named material, when the recipe fixes its output's material) from inputs at hand: in stock, or made one step away from what is in stock; `any` item is possible with any built workshop that makes quality goods from inputs at hand. A row of a quality also takes a dwarf skilled enough to roll it, and the featherbed a bedding and a pillow of feathers at hand. A `tier` row is possible while the hearth is built and its hall is below royal; an `engraved` row while the Thane owns a bedroom with a smoothed tile not yet engraved; a `smoothed` row while the hall has from `SMOOTH_HALL_MIN` to `SMOOTH_HALL_MAX` rough tiles of stone, or the Thane's bedroom from `SMOOTH_ROOM_MIN` ([10](../02-systems/10-dwarves.md) § The Thane's whim). A row the Thane did not get last season is not drawn the next: another possible row is, or none.
+What the Thane may wish for in a season ([10](../02-systems/10-dwarves.md) § The Thane's whim). `kind` `stock`: at least `count` units of the item type, of the material when one is named, of the quality or better when one is named, in stock at some hour of the season or made in it (`any` item: worn, borne or built too); `room`: `count` built buildings of the type (and of the second type, when the row names two), of the material when one is named, whose item is of the quality or better when one is named, inside a zone of the zone type (a `hearth_hall` or `dining_hall` row's also anywhere in the room the hearth stands in; the Thane's own when it says so; a featherbed is a bed made up with feather bedding and a feather pillow, 14 § Beds); `tier`: the zone (the hearth hall) one room tier above its tier at the draw; `engraved`: every smoothed tile of the Thane's own zone (its floors and the walls on its border) engraved; `smoothed`: every tile of natural stone of the hearth hall's zone, or of the Thane's own, (its floors and the walls on its border) smoothed or engraved. `winter`: `first`, a row the winter of Year 1 is drawn from; `only`, that, and drawn in winters alone; `last`, drawn in the winter of Year 1 alone, when no `first` or `only` row is possible. `text` fills `{whim}` in the whim's announcements. A row is possible when its item type is in the content and the fortress has one such item in stock (a `stock` row of one unit, a `room` row), or a built workshop with a recipe the fortress knows ([12](../02-systems/12-workshops-and-professions.md) § Studies) that makes that type (of the named material, when the recipe fixes its output's material) from inputs at hand: in stock, or made one step away from what is in stock; `any` item is possible with any built workshop that makes quality goods from inputs at hand. A row of a quality also takes a dwarf skilled enough to roll it, and the featherbed a bedding and a pillow of feathers at hand. A `tier` row is possible while the hearth is built and its hall is below royal; an `engraved` row while the Thane owns a bedroom with a smoothed tile not yet engraved; a `smoothed` row while the hall has from `SMOOTH_HALL_MIN` to `SMOOTH_HALL_MAX` rough tiles of stone, or the Thane's bedroom from `SMOOTH_ROOM_MIN` ([10](../02-systems/10-dwarves.md) § The Thane's whim). A row the Thane did not get last season is not drawn the next: another possible row is, or none.
 
 | id | kind | what | count | winter | text |
 |---|---|---|---|---|---|

@@ -24,11 +24,12 @@ import { avoidsFire, BLAST_FLEE_ACTIVITY, burnsNear, DREAD_FLEE_ACTIVITY, FIRE_F
 import { PRIORITY_MAX, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { HealthReader } from '@systems/health/reader';
-import { awaitsBandage } from '@systems/health/wounds';
+import { awaitsBandage, roofTile } from '@systems/health/wounds';
 import type { JobsReader } from '@systems/jobs';
 import { PATIENT_SUMMON_PRIORITY } from '@systems/jobs/constants';
 import type { CombatReader } from '@systems/combat/reader';
 import { HARMLESS_FIGHT_TICKS, PERCEPTION_RADIUS } from '@systems/combat/constants';
+import { foeAtBay } from '@systems/combat/at-bay';
 import { fleeSource, stepFled } from '@systems/combat/fled';
 import { standsBy } from '@systems/combat/stand-by';
 import { hasShotToHand, hostileReaches, soldierReaches, walksTo } from '@systems/combat/threats';
@@ -45,6 +46,8 @@ export const FIGHTING_ACTIVITY = 'Fighting';
 export const FLEEING_ACTIVITY = 'Fleeing';
 /** The activity text of a civilian waiting where a threat cannot come at it (10 § Behavior selection), which Look names the threat of. */
 export const HIDING_ACTIVITY = 'Hiding';
+/** Called by 27: to the muster, to the map's edge, or home from it. */
+export const MARCHING_ACTIVITY = 'Marching';
 /** The activity text of a civilian gone under a roof from the cold (10 § Behavior selection, step 7). */
 export const WARMING_ACTIVITY = 'Warming up';
 /**
@@ -57,6 +60,7 @@ export const PATIENT_ACTIVITY = Object.freeze({
   bed: 'Resting in bed',
   toHospital: 'Going to the hospital',
   toBed: 'Going to a bed',
+  toHall: 'Going to the hearth hall',
   lies: 'Resting where it lies',
 });
 
@@ -72,6 +76,8 @@ export interface BrainHost {
   activities: Activities;
   /** § Mourning: sets out to sit with a dead friend it has not sat with yet; whether it did. */
   visitGrave?(ctx: TickContext, id: EntityId, b: Brain, safeTarget: ((tile: TileIndex) => boolean) | undefined): boolean;
+  /** § The lingering: sets out for the lingerer whose wish waits for this dwarf; whether it did. */
+  sitWithLingerer?(ctx: TickContext, id: EntityId, b: Brain, safeTarget: ((tile: TileIndex) => boolean) | undefined): boolean;
   dayOff(id: EntityId): boolean;
   takeInterrupt(id: EntityId): boolean;
   dwarfIds(): EntityId[];
@@ -250,6 +256,11 @@ function patientBedTile(ctx: TickContext, id: EntityId): TileIndex {
     const buildings = ctx.readers.of<BuildingsReader>('14');
     const bed = buildings.get(bedId);
     if (bed?.state === 'built' && buildings.bedHolder(bedId) === id) return bed.origin;
+  } else if (bedId === 0 && !awaitsBandage(ctx.readers, id, ctx.tick)) {
+    // T-1606: a soldier with no bed for him goes under the hall's roof, and rests there.
+    const at = ctx.world.services.movement?.tileOf(id) ?? -1;
+    const roof = at >= 0 && (ctx.readers.map.isOutdoor(at) || ctx.world.entities.get(id, C.Brain)?.activity === PATIENT_ACTIVITY.toHall) ? roofTile(ctx.readers, id) : -1;
+    if (roof >= 0) return roof;
   }
   return offDoor(ctx, id, ctx.world.services.movement?.tileOf(id) ?? -1);
 }
@@ -257,6 +268,7 @@ function patientBedTile(ctx: TickContext, id: EntityId): TileIndex {
 /** The words of a conscious patient resting at, or walking to, `target` ({@link PATIENT_ACTIVITY}). */
 function patientActivity(ctx: TickContext, id: EntityId, target: TileIndex): string {
   const bedId = ctx.world.entities.get(id, C.Patient)?.bedId ?? 0;
+  if (bedId === 0 && target >= 0 && target !== ctx.world.services.movement?.tileOf(id) && !ctx.readers.map.isOutdoor(target)) return PATIENT_ACTIVITY.toHall;
   if (bedId === 0 || target < 0 || !ctx.readers.has('14')) return PATIENT_ACTIVITY.lies;
   const buildings = ctx.readers.of<BuildingsReader>('14');
   if (buildings.get(bedId)?.origin !== target) return PATIENT_ACTIVITY.lies;
@@ -579,7 +591,7 @@ function shouldRestPatient(ctx: TickContext, id: EntityId): boolean {
   return !onDuty || !hasHostileInSight(ctx, id);
 }
 
-function hasHostileInSight(ctx: TickContext, id: EntityId): boolean {
+export function hasHostileInSight(ctx: TickContext, id: EntityId): boolean {
   return hostilesInSight(ctx, id, true).length > 0;
 }
 
@@ -651,6 +663,25 @@ function inReachOf(ctx: TickContext, hostiles: readonly EntityId[], tile: TileIn
  * `select(id)`, steps 7 and 9: a dwarf that already holds a job works it; otherwise it asks 11
  * (`jobs.assign(id)`, answered in 11's tick of this same tick) and waits in `work` for the answer.
  */
+/**
+ * 27 § The muster: the tile a dwarf of the hall's raid is called to, or -1. A soldier with a foe in sight stays
+ * with its squad's fight, and one who is hurt goes to its bed.
+ */
+function marchCall(ctx: TickContext, id: EntityId): TileIndex {
+  if (!ctx.readers.has('27')) return -1;
+  const tile = ctx.readers.of<{ marchTile(id: EntityId): TileIndex }>('27').marchTile(id);
+  return tile < 0 || ctx.world.entities.has(id, C.Patient) || hasHostileInSight(ctx, id) ? -1 : tile;
+}
+
+function startMarch(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain, tile: TileIndex): void {
+  if (host.hasJobs && jobIdOf(ctx, id) !== 0) ctx.jobs.interrupt(id, true);
+  host.clearIdle(id);
+  host.setCombatTarget(id, 0);
+  b.behavior = 'march';
+  b.activity = MARCHING_ACTIVITY;
+  b.targetTile = tile;
+}
+
 export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): void {
   if (b.targetTile < 0) b.targetTile = ctx.world.services.movement?.tileOf(id) ?? -1;
   const civ = !ctx.readers.has('16') || !ctx.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(id);
@@ -792,6 +823,13 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     }
   }
 
+  // 27 § The muster: one called to the depot, to the map's edge or home from it goes there before any work or watch.
+  const call = marchCall(ctx, id);
+  if (call >= 0) {
+    startMarch(host, ctx, id, b, call);
+    return;
+  }
+
   if (!civ) {
     // A soldier on duty steps no job: what it held goes back to the board for somebody else.
     if (host.hasJobs && jobIdOf(ctx, id) !== 0) ctx.jobs.interrupt(id, true);
@@ -856,6 +894,11 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
       return hostiles.length === 0 ? safeTarget
         : (tile: TileIndex): boolean => tile >= 0 && (safeTarget === undefined || safeTarget(tile)) && !inReachOf(ctx, hostiles, tile);
     };
+    // § The lingering (T-1616): a soldier that only trains leaves the yard for the hour a lingerer waits for it.
+    if (!sleepWindow && combat?.onlyTrains(id) === true && host.sitWithLingerer?.(ctx, id, b, safeTarget) === true) {
+      host.setCombatTarget(id, 0);
+      return;
+    }
     if (n !== undefined && (wants.length > 0 || sleepWindow)) {
       // T-1555: with a raid near, one that leaves for a need past its mark serves that one, and sits down to no talk on the way.
       const only = ordered && raid();
@@ -1184,6 +1227,12 @@ function fleeDread(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): b
     b.activity = DREAD_FLEE_ACTIVITY;
   }
   stepFled(ctx, id, 0);
+  // 16 § Fleeing and morale in combat, at bay: a soldier with nowhere to run strikes who stands beside it.
+  const soldier = ctx.world.entities.get(id, C.Soldier);
+  if (soldier?.onDuty === true && ctx.readers.has('16')) {
+    const foe = foeAtBay(ctx, id, ctx.readers.of<CombatReader>('16'));
+    if (foe !== soldier.targetId) host.setCombatTarget(id, foe);
+  }
   const goal = movement.walkTarget(id);
   b.targetTile = goal >= 0 ? goal : movement.tileOf(id);
   return true;
@@ -1225,8 +1274,26 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
     write(ctx, id, b);
     return;
   }
+  // 27 § The muster: work, a watch, a talk and idling are left for the call; a meal or a sleep begun is finished first.
+  if ((b.behavior === 'work' || b.behavior === 'duty' || b.behavior === 'idle' || b.behavior === 'social') && !(host.hasJobs && bringsPatient(ctx, id))) {
+    const call = marchCall(ctx, id);
+    if (call >= 0) {
+      host.activities.cancel(ctx, id);
+      movement?.stopWalking(id);
+      startMarch(host, ctx, id, b, call);
+      write(ctx, id, b);
+      return;
+    }
+  }
   let reselect = false;
-  if (b.behavior === 'need' || b.behavior === 'social') {
+  if (b.behavior === 'march') {
+    const call = interrupted ? -1 : marchCall(ctx, id);
+    if (call < 0) reselect = true;
+    else {
+      b.targetTile = call;
+      if (movement !== null && movement.tileOf(id) !== call) movement.walkTo(id, call, 'job', ctx);
+    }
+  } else if (b.behavior === 'need' || b.behavior === 'social') {
     const currentNeed = NEED_NAMES.find((name) => name === host.activities.plans.get(id)?.need);
     const needs = ctx.world.entities.get(id, C.Needs);
     const critical = needs === undefined ? undefined : ranked(needs, true)[0];

@@ -115,7 +115,7 @@ export class Freezer {
   /**
    * `freeze(i)`: level ≥ `ICE_WALL_LEVEL` → an ice `wall`; else an ice `floor` if the tile below
    * is solid-bottomed, else a `wall`. The level stays in the fluid byte with `frozen` set. Creatures
-   * on the tile move to the nearest walkable tile within 2, else die "frozen in the ice".
+   * on the tile climb out (`wayOut`), else die "frozen in the ice".
    */
   freeze(t: TileIndex, ctx: FreezeContext): void {
     const map = this.map;
@@ -145,27 +145,33 @@ export class Freezer {
     ctx.emit({ type: 'TileThawed', tile: t });
   }
 
-  /** The creatures on a freezing tile: to the nearest walkable tile within 2, else dead. */
+  /**
+   * Where a creature on a freezing tile climbs out: the nearest walkable tile within 2 with no water on
+   * it, on the tile's own level or above; else such a tile below; else one with water, in the same order.
+   * -1 for none. A brook that froze over a flooded shaft once put two waders down into it, shut in, and
+   * they drowned at the thaw.
+   */
+  private wayOut(t: TileIndex, cls: MovementClass): TileIndex | -1 {
+    const map = this.map;
+    const { x, y, z } = map.unpack(t);
+    for (const dry of [true, false]) for (const below of [false, true]) for (let r = 1; r <= 2; r += 1) {
+      for (let dz = below ? -1 : 0; below ? dz >= -r : dz <= r; dz += below ? -1 : 1) {
+        for (let dy = -r; dy <= r; dy += 1) for (let dx = -r; dx <= r; dx += 1) {
+          if (Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) !== r || !map.inBounds(x + dx, y + dy, z + dz)) continue;
+          const j = map.index(x + dx, y + dy, z + dz);
+          if ((this.sim.level(j) === 0 || this.sim.isFrozen(j)) === dry && this.host.walkable(j, cls)) return j;
+        }
+      }
+    }
+    return -1;
+  }
+
+  /** The creatures on a freezing tile: to their way out, else dead. */
   private displace(t: TileIndex, ctx: FreezeContext): void {
     const here = this.host.creaturesAt(t);
     if (here.length === 0) return;
-    const map = this.map;
-    const { x, y, z } = map.unpack(t);
     for (const id of here.slice()) {
-      const cls = this.host.movementClassOf(id);
-      let target = -1;
-      for (let r = 1; r <= 2 && target < 0; r += 1) {
-        for (let dz = -r; dz <= r && target < 0; dz += 1) {
-          for (let dy = -r; dy <= r && target < 0; dy += 1) {
-            for (let dx = -r; dx <= r && target < 0; dx += 1) {
-              if (Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) !== r) continue;
-              if (!map.inBounds(x + dx, y + dy, z + dz)) continue;
-              const j = map.index(x + dx, y + dy, z + dz);
-              if (this.host.walkable(j, cls)) target = j;
-            }
-          }
-        }
-      }
+      const target = this.wayOut(t, this.host.movementClassOf(id));
       const movement = this.host.movement();
       if (target >= 0 && movement !== null) movement.teleport(id, target);
       else ctx.kill(id, 'frozen');

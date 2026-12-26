@@ -259,6 +259,10 @@ export function asWritten(s: Surface, draw: () => void): void {
   }
 }
 
+/** Texts already wrapped, by width, indent and text: an open panel wraps the same lines every frame. Emptied when full. */
+const wrapped = new Map<string, readonly string[]>();
+const WRAPPED_KEPT = 4096;
+
 /**
  * `text` in lines of at most `width` cells, never cutting a word that fits: each line after the
  * first starts `indent` cells in (a hanging indent under the description). A word longer than a line
@@ -266,6 +270,16 @@ export function asWritten(s: Surface, draw: () => void): void {
  */
 export function wrapHang(text: string, width: number, indent: number): string[] {
   if (width < 2) return [text];
+  const key = `${width}|${indent}|${text}`;
+  let lines = wrapped.get(key);
+  if (lines === undefined) {
+    if (wrapped.size >= WRAPPED_KEPT) wrapped.clear();
+    wrapped.set(key, lines = wrapNow(text, width, indent));
+  }
+  return lines.slice();
+}
+
+function wrapNow(text: string, width: number, indent: number): string[] {
   const hang = ' '.repeat(Math.max(0, Math.min(indent, Math.floor(width / 2))));
   const length = (t: string): number => Array.from(t).length;
   const lines: string[] = [];

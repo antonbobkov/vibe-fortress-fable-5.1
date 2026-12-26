@@ -48,7 +48,7 @@ Species defaults follow their section: dwarves and domestic animals are `fortres
 | `dwarf` | dwarf | humanoid | 60 | 0.15 | walker | — | punch blunt 6 size 3 | O | `☺` | state color |
 | `human` | human | humanoid | 70 | 0.165 | walker | — | punch blunt 7 size 3 | O | `☺` | `trader_hillfolk` |
 | `elf` | elf | humanoid | 55 | 0.18 | walker | — | punch blunt 5 size 3 | O | `☺` | `trader_wildwood` |
-| `wildwood_bearer` | wildwood bearer | humanoid | 55 | 0.165 | walker | — | punch blunt 5 size 3 | O | `☺` | `trader_wildwood` |
+| `wildwood_bearer` | Wildwood bearer | humanoid | 55 | 0.165 | walker | — | punch blunt 5 size 3 | O | `☺` | `trader_wildwood` |
 
 Traders and guards wear civ gear (see [caravan-goods.md](caravan-goods.md)).
 
@@ -206,7 +206,7 @@ The fliers that live in a bat roost ([08](../02-systems/08-animals-and-domestica
 | `gloam_blaster` | goblin blaster | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | — | dagger, cap, leather jerkin | `G` | — | `hostile` |
 | `gloam_catapult` | goblin catapult | engine | 200 | 0.045 | large | — | 6 | — | construct | — | — | `¥` | — | `hostile` |
 | `trollkin` | trollkin | humanoid | 150 | 0.135 | large | slam blunt 28 size 8 | 3 | 25 | D | — | club | `T` | — | `hostile` |
-| `hillfolk_bandit` | hillfolk bandit | humanoid | 70 | 0.165 | walker | punch blunt 7 size 3 | 0 | 60 | O | — | club or dagger, cap, jerkin | `B` | — | `hostile` |
+| `hillfolk_bandit` | Hillfolk bandit | humanoid | 70 | 0.165 | walker | punch blunt 7 size 3 | 0 | 60 | O | — | club or dagger, cap, jerkin | `B` | — | `hostile` |
 | `restless_dead` | restless dead | humanoid | 60 | 0.09 | walker | claw edge 8 size 4 | 1 | — | N dawnbound mindless own colour | 1 `bone_pile` | rusted weapon 30% | `Z` | — | `undead_gray` |
 | `revenant` | revenant | humanoid | 70 | 0.12 | walker | axe edge 17 size 6 | 3 | — | N dawnbound mindless bloodless no corpse own colour | — | — | `Z` | `☻` `undead_named` | `undead_gray` |
 | `barrow_wight` | barrow wight | humanoid | 90 | 0.105 | walker | blade edge 15 size 6 | 6 | — | N bloodless, no corpse, own colour | 1 `bone_pile` | — | `Z` | — | `wight_pale` |
@@ -386,6 +386,8 @@ The animals of the cold biomes, furred or fat against it, take frostbite only be
 | `rime_wyrm` | −90 |
 
 ## Plurals
+
+A name is written in lower case, as it stands in a line after an article ("a goblin warrior"); a people in it keeps its capital ("a Hillfolk bandit", "a Wildwood bearer") and it is a kind all the same ("Hillfolk bandit corpse"). A proper name takes no article ("the Hollow Maw", "corpse of the Hollow Maw").
 
 More than one of a species is named by the plural of its name's last word: a word ending in `lf` or `fe`, and `dwarf`, take `ves` ("wolves", "dwarves", "elves"); a word ending in `s`, `x`, `z`, `ch` or `sh` takes `es` ("lynxes", "foxes"); a consonant and `y` take `ies`; any other word takes `s` ("cows", "snow leopards"). The rows below name their own plural, as a row's `plural` field.
 

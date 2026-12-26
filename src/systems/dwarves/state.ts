@@ -3,6 +3,7 @@
  * Private to the system.
  */
 
+import type { EmbersState } from './embers';
 import type { MidwinterState } from './midwinter';
 import type { RngState } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
@@ -40,6 +41,10 @@ export interface ActivityPlan {
   plant?: true;
   /** 10 § Mourning: a hall errand at a wake: the name of the dead it is kept for. Absent on every other plan. */
   wake?: string;
+  /** 10 § Mourning, The Night of Names: a stand by the hearth while the names are read. Absent on every other plan. */
+  names?: true;
+  /** 14 § Carry the hearth: at the old hearth for the embers, or on the way with them. Absent on every other plan. */
+  embers?: true;
   /** 10 § The midwinter feast: a hall errand at it. Absent on every other plan. */
   feast?: true;
   /** 10 § Mourning: a visit to this dead dwarf's coffin or slab. Absent on every other plan. */
@@ -74,12 +79,16 @@ export interface DwarvesStateV1 extends InspirationState {
   sawMasterworks?: [EntityId, EntityId][];
   /** A fortress dwarf has stood in the `starfall` crater (`10` § Movement). Absent while false. */
   craterEntered?: true;
-  /** `10` § The Thane's whim: the whim of the season (its row id, the tick it was set, a `tier` whim's tier, and whether it was met already). Absent: none. */
-  whim?: { id: string; setTick: number; target?: number; met?: true };
+  /** `10` § The Thane's whim: the whim of the season (its row id, the tick it was set, a `tier` whim's tier, whether it was met already, and the units made for a `stock` whim). Absent: none. */
+  whim?: { id: string; setTick: number; target?: number; met?: true; made?: number };
+  /** `10` § The Thane's whim: the season turned and its wish is still to be drawn (`WISH_DAY`): the last season's row, and whether it was missed. Absent: none is. */
+  whimDue?: { id?: string; missed?: true };
   /** `10` § The midwinter feast: this winter's, or the last. Absent: none was ever offered. */
   midwinter?: MidwinterState;
   /** `10` § The lingering: the dead not laid to rest and not lingering yet, oldest first. Absent: none; a save from before the lingering keeps none of its old dead. */
   unlaid?: UnlaidDead[];
+  /** § The lingering, The line of the week: when the log last spoke of the dead; absent: none linger. */
+  lingerQuiet?: number;
   needRetryUntil?: [EntityId, NeedName, number][];
   shutOut?: EntityId[];
   shelterCheckPending?: boolean;
@@ -94,6 +103,10 @@ export interface DwarvesStateV1 extends InspirationState {
   hallRetryUntil?: [EntityId, number][];
   /** `10` § Tipsy: per tipsy dwarf, the tick its tipsiness ends. Absent means none. */
   tipsyUntil?: [EntityId, number][];
+  /** 10 § Mourning, The Night of Names: who is to read and since when the hall gathers. Absent: no reading waits. */
+  reading?: { readerId: EntityId; since: number };
+  /** 14 § Carry the hearth: the walk of the embers under way. Absent: none. */
+  embers?: EmbersState;
   /** 10 § Mourning: the dead buried in a coffin since the last wake. Absent: none. */
   wake?: EntityId[];
   /** 10 § Mourning: the dead each dwarf has sat with. Absent: none. */

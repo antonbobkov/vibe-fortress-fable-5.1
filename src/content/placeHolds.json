@@ -1,0 +1,937 @@
+[
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "bone_pile"
+    ],
+    "materials": [
+      "bone"
+    ],
+    "count": [
+      3,
+      8
+    ],
+    "permille": 1000,
+    "on": "heap"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "skull"
+    ],
+    "materials": [
+      "skull_bone"
+    ],
+    "count": [
+      1,
+      3
+    ],
+    "permille": 1000,
+    "on": "heap"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "horn"
+    ],
+    "materials": [
+      "horn"
+    ],
+    "count": [
+      2,
+      6
+    ],
+    "permille": 600,
+    "on": "heap"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "tusk"
+    ],
+    "materials": [
+      "ivory"
+    ],
+    "count": [
+      1,
+      3
+    ],
+    "permille": 400,
+    "on": "heap",
+    "where": {
+      "biome": "tundra"
+    }
+  },
+  {
+    "kind": "beast_cave",
+    "what": "products",
+    "count": [
+      1,
+      1
+    ],
+    "permille": 1000,
+    "on": "beast"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "rough_gem"
+    ],
+    "ofTheRock": "gem",
+    "count": [
+      3,
+      8
+    ],
+    "permille": 700,
+    "on": "rock"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "raw_stone"
+    ],
+    "ofTheRock": "flux",
+    "count": [
+      6,
+      12
+    ],
+    "permille": 800,
+    "on": "rock"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "ore"
+    ],
+    "materials": [
+      "brimstone"
+    ],
+    "count": [
+      8,
+      16
+    ],
+    "permille": 1000,
+    "on": "rock",
+    "where": {
+      "volcano": true
+    }
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "raw_stone"
+    ],
+    "materials": [
+      "obsidian"
+    ],
+    "count": [
+      4,
+      8
+    ],
+    "permille": 800,
+    "on": "rock",
+    "where": {
+      "volcano": true
+    }
+  },
+  {
+    "kind": "beast_cave",
+    "what": "animal",
+    "goods": [
+      "ember_newt"
+    ],
+    "count": [
+      1,
+      3
+    ],
+    "permille": 700,
+    "on": "pool",
+    "where": {
+      "volcano": true
+    }
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "pick"
+    ],
+    "materials": [
+      "iron"
+    ],
+    "count": [
+      1,
+      1
+    ],
+    "permille": 300,
+    "on": "heap"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "bar"
+    ],
+    "materials": [
+      "iron",
+      "copper"
+    ],
+    "count": [
+      1,
+      3
+    ],
+    "permille": 1000,
+    "withAbove": true,
+    "on": "heap"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "mug"
+    ],
+    "materials": [
+      "pewter"
+    ],
+    "count": [
+      1,
+      1
+    ],
+    "permille": 1000,
+    "withAbove": true,
+    "on": "heap"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "ore"
+    ],
+    "ofTheRock": "ore",
+    "count": [
+      6,
+      12
+    ],
+    "permille": 500,
+    "on": "rock"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "ore"
+    ],
+    "materials": [
+      "brimstone"
+    ],
+    "count": [
+      5,
+      10
+    ],
+    "permille": 250,
+    "on": "rock"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "ore"
+    ],
+    "materials": [
+      "halite"
+    ],
+    "count": [
+      5,
+      10
+    ],
+    "permille": 250,
+    "on": "rock"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "bar"
+    ],
+    "materials": [
+      "tin",
+      "silver",
+      "gold",
+      "bismuth",
+      "zinc"
+    ],
+    "count": [
+      3,
+      8
+    ],
+    "permille": 500,
+    "on": "heap"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "cut_gem"
+    ],
+    "materials": [
+      "garnet",
+      "emerald",
+      "sapphire",
+      "ruby",
+      "diamond"
+    ],
+    "count": [
+      1,
+      3
+    ],
+    "permille": 300,
+    "on": "heap"
+  },
+  {
+    "kind": "beast_cave",
+    "what": "item",
+    "goods": [
+      "cloth"
+    ],
+    "materials": [
+      "silk_cloth"
+    ],
+    "count": [
+      3,
+      6
+    ],
+    "permille": 500,
+    "withAbove": true,
+    "on": "heap"
+  },
+  {
+    "kind": "bandit_camp",
+    "what": "item",
+    "goods": [
+      "cloth"
+    ],
+    "materials": [
+      "flax_cloth",
+      "wool_cloth"
+    ],
+    "count": [
+      4,
+      10
+    ],
+    "permille": 900,
+    "on": "hoard"
+  },
+  {
+    "kind": "bandit_camp",
+    "what": "item",
+    "goods": [
+      "leather_piece"
+    ],
+    "materials": [
+      "leather"
+    ],
+    "count": [
+      3,
+      8
+    ],
+    "permille": 700,
+    "on": "hoard"
+  },
+  {
+    "kind": "bandit_camp",
+    "what": "item",
+    "goods": [
+      "cheese"
+    ],
+    "materials": [
+      "cheese"
+    ],
+    "count": [
+      5,
+      15
+    ],
+    "permille": 600,
+    "on": "hoard"
+  },
+  {
+    "kind": "bandit_camp",
+    "what": "item",
+    "goods": [
+      "salt"
+    ],
+    "materials": [
+      "salt"
+    ],
+    "count": [
+      5,
+      10
+    ],
+    "permille": 500,
+    "on": "hoard"
+  },
+  {
+    "kind": "bandit_camp",
+    "what": "item",
+    "goods": [
+      "flour"
+    ],
+    "materials": [
+      "flour"
+    ],
+    "count": [
+      10,
+      20
+    ],
+    "permille": 500,
+    "on": "hoard"
+  },
+  {
+    "kind": "bandit_camp",
+    "what": "item",
+    "goods": [
+      "drink"
+    ],
+    "materials": [
+      "ale",
+      "strawberry_wine"
+    ],
+    "count": [
+      20,
+      40
+    ],
+    "permille": 700,
+    "on": "hoard"
+  },
+  {
+    "kind": "bandit_camp",
+    "what": "item",
+    "goods": [
+      "log"
+    ],
+    "materials": [
+      "oak",
+      "pine",
+      "birch"
+    ],
+    "count": [
+      4,
+      8
+    ],
+    "permille": 400,
+    "on": "fire"
+  },
+  {
+    "kind": "bandit_camp",
+    "what": "animal",
+    "goods": [
+      "cow"
+    ],
+    "count": [
+      1,
+      2
+    ],
+    "permille": 300,
+    "on": "pen"
+  },
+  {
+    "kind": "bandit_camp",
+    "what": "animal",
+    "goods": [
+      "horse"
+    ],
+    "count": [
+      1,
+      1
+    ],
+    "permille": 100,
+    "on": "pen"
+  },
+  {
+    "kind": "bandit_camp",
+    "what": "captive",
+    "count": [
+      1,
+      1
+    ],
+    "permille": 200,
+    "on": "cage"
+  },
+  {
+    "kind": "goblin_camp",
+    "what": "arms",
+    "count": [
+      1,
+      1
+    ],
+    "permille": 1000,
+    "on": "holder"
+  },
+  {
+    "kind": "goblin_camp",
+    "what": "item",
+    "goods": [
+      "bar"
+    ],
+    "materials": [
+      "iron",
+      "copper"
+    ],
+    "count": [
+      3,
+      8
+    ],
+    "permille": 600,
+    "on": "hoard"
+  },
+  {
+    "kind": "goblin_camp",
+    "what": "item",
+    "goods": [
+      "powder_keg"
+    ],
+    "materials": [
+      "oak"
+    ],
+    "count": [
+      1,
+      1
+    ],
+    "permille": 300,
+    "on": "hoard",
+    "where": {
+      "tier": 2
+    }
+  },
+  {
+    "kind": "goblin_camp",
+    "what": "stolen",
+    "count": [
+      200,
+      500
+    ],
+    "permille": 800,
+    "on": "hoard"
+  },
+  {
+    "kind": "goblin_camp",
+    "what": "captive",
+    "count": [
+      1,
+      1
+    ],
+    "permille": 200,
+    "on": "cage"
+  },
+  {
+    "kind": "goblin_camp",
+    "what": "wand",
+    "count": [
+      1,
+      1
+    ],
+    "permille": 1000,
+    "on": "holder"
+  },
+  {
+    "kind": "goblin_hold",
+    "what": "arms",
+    "count": [
+      1,
+      1
+    ],
+    "permille": 1000,
+    "on": "holder"
+  },
+  {
+    "kind": "goblin_hold",
+    "what": "item",
+    "goods": [
+      "bar"
+    ],
+    "materials": [
+      "steel"
+    ],
+    "count": [
+      4,
+      10
+    ],
+    "permille": 700,
+    "on": "cellar"
+  },
+  {
+    "kind": "goblin_hold",
+    "what": "item",
+    "goods": [
+      "log"
+    ],
+    "materials": [
+      "ironwood"
+    ],
+    "count": [
+      4,
+      8
+    ],
+    "permille": 600,
+    "on": "yard"
+  },
+  {
+    "kind": "goblin_hold",
+    "what": "item",
+    "goods": [
+      "log"
+    ],
+    "materials": [
+      "yew"
+    ],
+    "count": [
+      3,
+      6
+    ],
+    "permille": 500,
+    "on": "yard"
+  },
+  {
+    "kind": "goblin_hold",
+    "what": "item",
+    "goods": [
+      "rune_vial"
+    ],
+    "materials": [
+      "rune"
+    ],
+    "count": [
+      5,
+      15
+    ],
+    "permille": 600,
+    "on": "cellar"
+  },
+  {
+    "kind": "goblin_hold",
+    "what": "item",
+    "goods": [
+      "powder_keg"
+    ],
+    "materials": [
+      "oak"
+    ],
+    "count": [
+      2,
+      4
+    ],
+    "permille": 800,
+    "on": "cellar"
+  },
+  {
+    "kind": "goblin_hold",
+    "what": "item",
+    "goods": [
+      "cut_gem"
+    ],
+    "materials": [
+      "quartz",
+      "amethyst",
+      "garnet",
+      "emerald"
+    ],
+    "count": [
+      3,
+      8
+    ],
+    "permille": 500,
+    "on": "cellar"
+  },
+  {
+    "kind": "goblin_hold",
+    "what": "artifact",
+    "count": [
+      1,
+      1
+    ],
+    "permille": 250,
+    "on": "captain"
+  },
+  {
+    "kind": "goblin_hold",
+    "what": "captive",
+    "count": [
+      1,
+      3
+    ],
+    "permille": 400,
+    "on": "cages"
+  },
+  {
+    "kind": "old_hall",
+    "what": "item",
+    "goods": [
+      "bar"
+    ],
+    "materials": [
+      "iron",
+      "bronze"
+    ],
+    "count": [
+      2,
+      6
+    ],
+    "permille": 900,
+    "on": "vault"
+  },
+  {
+    "kind": "old_hall",
+    "what": "item",
+    "goods": [
+      "bar"
+    ],
+    "materials": [
+      "gold"
+    ],
+    "count": [
+      1,
+      2
+    ],
+    "permille": 300,
+    "on": "vault"
+  },
+  {
+    "kind": "old_hall",
+    "what": "item",
+    "goods": [
+      "cut_gem"
+    ],
+    "materials": [
+      "quartz",
+      "amethyst",
+      "garnet",
+      "emerald"
+    ],
+    "count": [
+      1,
+      3
+    ],
+    "permille": 600,
+    "on": "vault"
+  },
+  {
+    "kind": "old_hall",
+    "what": "item",
+    "goods": [
+      "mechanism"
+    ],
+    "materials": [
+      "granite"
+    ],
+    "count": [
+      1,
+      3
+    ],
+    "permille": 600,
+    "on": "vault"
+  },
+  {
+    "kind": "old_hall",
+    "what": "item",
+    "goods": [
+      "anvil"
+    ],
+    "materials": [
+      "iron"
+    ],
+    "count": [
+      1,
+      1
+    ],
+    "permille": 300,
+    "on": "room"
+  },
+  {
+    "kind": "old_hall",
+    "what": "arms",
+    "count": [
+      2,
+      4
+    ],
+    "permille": 1000,
+    "on": "bones"
+  },
+  {
+    "kind": "old_hall",
+    "what": "item",
+    "goods": [
+      "bar"
+    ],
+    "materials": [
+      "deepsilver"
+    ],
+    "count": [
+      1,
+      1
+    ],
+    "permille": 250,
+    "on": "vault"
+  },
+  {
+    "kind": "old_hall",
+    "what": "item",
+    "goods": [
+      "bar"
+    ],
+    "materials": [
+      "deepsilver"
+    ],
+    "count": [
+      1,
+      1
+    ],
+    "permille": 250,
+    "withAbove": true,
+    "on": "vault"
+  },
+  {
+    "kind": "old_hall",
+    "what": "artifact",
+    "count": [
+      1,
+      1
+    ],
+    "permille": 80,
+    "on": "vault"
+  },
+  {
+    "kind": "barrow_field",
+    "what": "grave",
+    "count": [
+      1,
+      1
+    ],
+    "permille": 1000,
+    "on": "chamber"
+  },
+  {
+    "kind": "beast_lair",
+    "what": "trophy",
+    "count": [
+      1,
+      1
+    ],
+    "permille": 1000,
+    "on": "beast"
+  },
+  {
+    "kind": "beast_lair",
+    "what": "took",
+    "count": [
+      1,
+      1
+    ],
+    "permille": 1000,
+    "on": "heap"
+  },
+  {
+    "kind": "beast_lair",
+    "what": "stolen",
+    "count": [
+      400,
+      800
+    ],
+    "permille": 1000,
+    "on": "heap"
+  },
+  {
+    "kind": "beast_lair",
+    "what": "item",
+    "goods": [
+      "ring",
+      "figurine",
+      "amulet"
+    ],
+    "materials": [
+      "gold"
+    ],
+    "count": [
+      2,
+      5
+    ],
+    "permille": 1000,
+    "on": "heap",
+    "where": {
+      "beast": "hoard_drake"
+    }
+  },
+  {
+    "kind": "beast_lair",
+    "what": "item",
+    "goods": [
+      "cut_gem"
+    ],
+    "materials": [
+      "amethyst",
+      "garnet",
+      "emerald",
+      "ruby"
+    ],
+    "count": [
+      2,
+      4
+    ],
+    "permille": 1000,
+    "on": "heap",
+    "where": {
+      "beast": "hoard_drake"
+    }
+  },
+  {
+    "kind": "beast_lair",
+    "what": "item",
+    "goods": [
+      "bar"
+    ],
+    "materials": [
+      "gold"
+    ],
+    "count": [
+      3,
+      6
+    ],
+    "permille": 600,
+    "on": "heap",
+    "where": {
+      "beast": "hoard_drake"
+    }
+  },
+  {
+    "kind": "settlement",
+    "what": "caravan",
+    "count": [
+      6,
+      10
+    ],
+    "permille": 1000,
+    "on": "store"
+  },
+  {
+    "kind": "settlement",
+    "what": "animal",
+    "goods": [
+      "cow",
+      "sheep",
+      "goat",
+      "pig"
+    ],
+    "count": [
+      2,
+      6
+    ],
+    "permille": 1000,
+    "on": "pens"
+  }
+]

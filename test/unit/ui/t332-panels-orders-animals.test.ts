@@ -89,7 +89,7 @@ describe('T-332 panels: orders, add order, workshop, animals, mood, population a
     expect(fgOfText(orders, 2, 'x5')).not.toBe(hexOf(theme.alert));
     expect(rows.slice(19, 21).join(' ')).toBe('In progress: a dwarf is at work on it.');
     expect(rows[21]).toBe('Count [-] 5 [+] [+/-] Shift ±10');
-    expect(rows[22]).toBe('[m] once  [p] priority 5');
+    expect(rows[22]).toBe('[m] once  [p] priority 5 (1 first)');
     expect(rows[23]).toBe('[f] any material ▼');
     expect(rows[24]).toBe('[x] remove [r] repeat [S-↑↓] move');
     expect(rows[25]).toMatch(/^─+ Standing orders ─+$/);

@@ -46,6 +46,11 @@ export const CARELESS_SHOT_PERCENT = 50;
 /** A shot is held for an ally this many tiles or fewer behind its target on the ray, where a miss would fly on into it (§ Held shot). */
 export const HELD_SHOT_TILES_PAST = 2;
 /**
+ * § Held shot, guests (T-1607): how long a shooter waits for a caravan's people alone on its line before one
+ * shot at a foe among them goes, in ticks; then it waits again (*unmeasured*).
+ */
+export const GUEST_HOLD_TICKS = 50;
+/**
  * 16 § Ranged resolution, Cover (T-842): a missile shot in through a fortification at a creature
  * standing beside it, from beyond it, hits at this percent of its chance.
  */
@@ -75,6 +80,20 @@ export const CHARGE_STOP_TICKS = 30;
 export const COVER_STEPS = 10;
 /** Giving ground: a squad goes back once its foe has had no line of fire to its posts for this long (*unmeasured*). */
 export const COVER_RETURN_TICKS = 300;
+/** § Squads, closing up: the most steps from its post at which a soldier on hold steps up beside a foe who is at one of the squad's posts (*unmeasured*). */
+export const CLOSE_UP_STEPS = 4;
+
+/** § Squads, to the rescue: how far from its post, a level counting two, a soldier on hold goes to a foe who attacks one of the hall. */
+export const RESCUE_TILES = 12;
+
+/** § Squads, to the rescue: how near its victim a foe is attacking it: a few steps, so that one who runs is still helped. */
+export const ATTACKER_TILES = 3;
+
+/** § Melee, the front of a tile: how many of one side strike at arm's length from one tile. */
+export const STRIKERS_PER_TILE = 4;
+
+/** § Melee, the front of a tile: the most steps whoever stands behind it goes round to a tile beside his foe with room to strike. */
+export const GO_ROUND_STEPS = 8;
 
 /** § Squads, going together: the longest the first within sight of a kill order's creature wait for the others; twice that while one is walking there (*unmeasured*). */
 export const MUSTER_WAIT_TICKS = 200;

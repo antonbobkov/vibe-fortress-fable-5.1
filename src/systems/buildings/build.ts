@@ -23,9 +23,9 @@
  */
 
 import { isBodiless } from '@core/species-flags';
-import { C, type Building } from '@core/components';
+import { C, ItemFlag, type Building } from '@core/components';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
-import { FLUID_MAX_LEVEL, PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN } from '@core/constants';
+import { FLUID_MAX_LEVEL, PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, TICKS_PER_YEAR } from '@core/constants';
 import { Designation, FluidType, TileFlag, TileKind, isSolidBottomed, type Map3D } from '@core/map3d';
 import { MAGMA_C } from '@systems/fluids/constants';
 import { MAGMA_POWER_LEVEL } from '@systems/workshops/constants';
@@ -44,7 +44,7 @@ import { CLEAR_PLANT_TICKS } from '@systems/plants/constants';
 import { nextNumber, numberUnnumbered } from './numbers';
 import { tilesWithWayHome } from './way-home';
 import { CONSTRUCTION_KIND, constructionFlags, fellsTrees, isClearablePlant, onRuleHolds, onRuleOf, standsAt, supported, treeRefuses, type OnRule } from './constructions';
-import { BRIDGE_MAX, BUILD_BASE_TICKS, BRIDGE_CRUSH_DAMAGE, DOOR_MODES, GATE_SEARCH_LIMIT, HATCH_MODES, LINK_WORK_TICKS, MADE_UP_REST_PERCENT, STONE_WORKSHOP_TICKS_PERCENT, WAGON_CAPACITY, WELL_DEPTH } from './constants';
+import { BRIDGE_MAX, BUILD_BASE_TICKS, BRIDGE_CRUSH_DAMAGE, DOOR_MODES, GATE_SEARCH_LIMIT, HATCH_MODES, HEARTH_MOVE_MIN, LINK_WORK_TICKS, MADE_UP_REST_PERCENT, STONE_WORKSHOP_TICKS_PERCENT, WAGON_CAPACITY, WELL_DEPTH } from './constants';
 import { ALERT_LOCK_GRACE_TICKS, ALERT_OUTSIDE_CLEAR_TICKS } from '@systems/defense/constants';
 
 export interface BuildingRow {
@@ -235,6 +235,9 @@ export class BuildingStore {
   /** Buildings waiting for a build or deconstruct job, ascending. */
   readonly pending: EntityId[] = [];
   hearthId: EntityId = 0;
+  /** 14 § Carry the hearth: the new hearth planned while the old one burns, until the embers are laid in it (0: none), and when the fire last moved. */
+  nextHearthId: EntityId = 0;
+  hearthMovedAt: number | null = null;
   /** `BuildingsState.depots`: built trade depots, ascending. */
   readonly depots: EntityId[] = [];
   /** `BuildingsState.coffins`: built coffins, ascending. */
@@ -591,12 +594,48 @@ export class BuildingStore {
     return Array.from(out).sort((a, b) => a - b);
   }
 
-  private inputsFor(row: BuildingRow, tiles: number, material: number, ofBlocks = false): { filter: Record<string, unknown>; count: number }[] {
+  /** 14 § Cages: whether a Cage may be planned with this cage item: a full one of the fortress, free to be taken or on its way to a stockpile. */
+  private mayPlaceCage(id: EntityId): boolean {
+    const item = this.host.entities.get(id, C.Item);
+    if (item === undefined || (item.occupantId ?? 0) === 0) return false;
+    const kept = ItemFlag.Forbidden | ItemFlag.Owned | ItemFlag.AtDepot | ItemFlag.Merchant | ItemFlag.Installed | ItemFlag.Foreign;
+    return (item.flags & kept) === 0 && !this.pledgedCages().includes(id);
+  }
+
+  /** 14 § Placement 2: whether furniture may be planned with this very item: a free one of the fortress, of the type its input asks for, that no other planned piece names. */
+  private mayPlacePiece(id: EntityId, row: BuildingRow): boolean {
+    const item = this.host.entities.get(id, C.Item);
+    if (item === undefined || !linksItem(row) || !this.typesOf(inputsOf(row, false)[0]?.match ?? '').includes(item.type)) return false;
+    const kept = ItemFlag.Forbidden | ItemFlag.Owned | ItemFlag.AtDepot | ItemFlag.Merchant | ItemFlag.Installed | ItemFlag.Foreign;
+    return (item.flags & kept) === 0 && !this.host.entities.with(C.Building).some((b) => {
+      const other = this.host.entities.get(b as EntityId, C.Building);
+      return other !== undefined && other.settings['pieceId'] === id && (other.state === 'planned' || other.state === 'constructing');
+    });
+  }
+
+  /** The very item a planned building is to be built of: a Cage's, or a piece of furniture's while it is there; 0 for any. */
+  private chosenItem(b: Building): EntityId {
+    const piece = (b.settings['pieceId'] as EntityId | undefined) ?? 0;
+    return piece !== 0 && this.host.entities.alive(piece) ? piece : (b.settings['cageId'] as EntityId | undefined) ?? 0;
+  }
+
+  /** The cage items that planned Cages were ordered with (`PlaceBuilding { cageId }`). */
+  pledgedCages(): EntityId[] {
+    const out: EntityId[] = [];
+    for (const id of this.host.entities.with(C.Building)) {
+      const b = this.host.entities.get(id, C.Building);
+      const cage = b === undefined || (b.state !== 'planned' && b.state !== 'constructing') ? undefined : b.settings['cageId'];
+      if (typeof cage === 'number') out.push(cage);
+    }
+    return out;
+  }
+
+  private inputsFor(row: BuildingRow, tiles: number, material: number, ofBlocks = false, chosen = 0): { filter: Record<string, unknown>; count: number }[] {
     return inputsOf(row, ofBlocks).map((input) => ({
       filter: { types: this.typesOf(input.match),
         ...(input.match === 'barrel' ? { emptyContainer: 'barrel' } : {}),
         // A cage is placed with the creature that is in it: an empty one could never be filled. Every other part is an empty cage.
-        ...(row.tags.includes('cage') ? { occupied: true } : { unoccupied: true }),
+        ...(row.tags.includes('cage') ? { occupied: true, ...(chosen !== 0 ? { itemId: chosen } : {}) } : { unoccupied: true, ...(chosen !== 0 ? { itemId: chosen } : {}) }),
         ...(material !== 0 && input.match !== 'anvil' ? { materialId: material } : {}),
         ...(row.id === 'magma_forge' && input.match === 'anvil'
           ? { materialIds: ['iron', 'steel'].map((id) => this.host.registry.table('materials').index(id)) } : {}) },
@@ -816,7 +855,7 @@ export class BuildingStore {
       }
     }
     if (reason === null && row.tags.includes('bridge') && !this.bridgeHinge(tiles, orientation)) reason = 'bad_placement';
-    if (reason === null && row.tags.includes('hearth') && this.hearthId !== 0 && this.host.entities.alive(this.hearthId)) reason = 'hearth_exists';
+    if (reason === null && row.tags.includes('hearth')) reason = this.hearthRefusal(origin);
     if (reason === null && row.tags.includes('magma') && !this.magmaPoweredAt(tiles)) reason = 'bad_placement';
     if (reason === null && material !== undefined && !this.magmaSafe(tiles, material)) reason = 'not_magma_safe';
     const clears = tiles.filter((t) => isClearablePlant(map.kindAt(t)));
@@ -858,6 +897,15 @@ export class BuildingStore {
       if (this.materials[choice] === undefined) return reject('not_found');
       material = choice;
     }
+    // 14 § Cages: the very cage it is built of, by who sits in it; not one another Cage is planned with.
+    const cageId = cmd['cageId'] ?? 0;
+    if (cageId !== 0 && (typeof cageId !== 'number' || !row.tags.includes('cage') || !this.mayPlaceCage(cageId))) return reject('not_found');
+    // § Placement 2: the very piece, an artifact by its name.
+    const pieceId = cmd['pieceId'] ?? 0;
+    if (pieceId !== 0) {
+      if (typeof pieceId !== 'number' || !this.mayPlacePiece(pieceId, row)) return reject('not_found');
+      material = this.host.entities.get(pieceId, C.Item)?.material ?? material;
+    }
     if (row.footprint.variable === undefined && (cmd['width'] !== undefined || cmd['height'] !== undefined)) return reject('fixed_footprint');
     const width = cmd['width'] ?? row.footprint.w;
     const height = cmd['height'] ?? row.footprint.h;
@@ -874,7 +922,8 @@ export class BuildingStore {
     if (row.tags.includes('bridge') && !this.bridgeHinge(tiles, orientation)) return reject('bad_placement');
     if (row.tags.includes('magma') && !this.magmaPoweredAt(tiles)) return reject('bad_placement');
     if (!this.magmaSafe(tiles, material)) return reject('not_magma_safe');
-    if (row.tags.includes('hearth') && this.hearthId !== 0 && this.host.entities.alive(this.hearthId)) return reject('hearth_exists');
+    const second = row.tags.includes('hearth') ? this.hearthRefusal(origin) : null;
+    if (second !== null) return reject(second);
 
     const number = this.nextNumber(type);
     const id = this.host.entities.create('building');
@@ -890,7 +939,7 @@ export class BuildingStore {
       mode: row.tags.includes('door') || row.tags.includes('hatch') ? 'open' : '',
       linkedIds: [],
       ownerId: 0,
-      settings: { priority, materialChoice: material, inputs: [], ...(ofBlocks ? { ofBlocks: true } : {}), ...(row.tags.includes('bridge') ? { openTiles: tiles.filter((t) => map.kindAt(t) === TileKind.Open) } : {}) },
+      settings: { priority, materialChoice: material, inputs: [], ...(ofBlocks ? { ofBlocks: true } : {}), ...(cageId !== 0 ? { cageId } : {}), ...(pieceId !== 0 ? { pieceId } : {}), ...(row.tags.includes('bridge') ? { openTiles: tiles.filter((t) => map.kindAt(t) === TileKind.Open) } : {}) },
       toggled: false,
     });
     for (const t of tiles) {
@@ -899,11 +948,64 @@ export class BuildingStore {
       map.setBuildingAt(t, id);
     }
     if (trees) this.markFelling(id, tiles, priority);
-    if (row.tags.includes('hearth')) this.hearthId = id;
+    if (row.tags.includes('hearth')) {
+      if (this.hearthId === 0) this.hearthId = id;
+      else this.nextHearthId = id;
+    }
     this.addPending(id);
     placed?.(id);
     this.host.emit({ type: 'BuildingPlaced', id, buildingType: row.id, tiles: tiles.slice() });
     return OK;
+  }
+
+  /**
+   * 14 § Carry the hearth: why no hearth may be placed now (`origin` -1: anywhere), or null. The first is placed
+   * freely; with one burning, a second is where the fire goes next: one at a time, once a year, under a roof, and
+   * not in the room the fire is in.
+   */
+  hearthRefusal(origin: TileIndex = -1): 'hearth_exists' | 'hearth_moved_lately' | 'hearth_same_room' | 'hearth_needs_roof' | null {
+    const hearth = this.hearthId === 0 ? undefined : this.get(this.hearthId);
+    if (hearth === undefined) return null;
+    if (hearth.state !== 'built' || this.nextHearthId !== 0) return 'hearth_exists';
+    if (this.hearthMovedAt !== null && this.host.tick() - this.hearthMovedAt < TICKS_PER_YEAR) return 'hearth_moved_lately';
+    if (origin < 0) return null;
+    const map = this.map;
+    if (map.zOf(origin) === map.zOf(hearth.origin) &&
+      Math.max(Math.abs(map.xOf(origin) - map.xOf(hearth.origin)), Math.abs(map.yOf(origin) - map.yOf(hearth.origin))) < HEARTH_MOVE_MIN) return 'hearth_same_room';
+    return map.hasFlag(origin, TileFlag.Outdoor) ? 'hearth_needs_roof' : null;
+  }
+
+  /** 14 § Carry the hearth: the new hearth, built and cold, that waits for the embers; 0 for none. */
+  coldHearth(): EntityId {
+    return this.nextHearthId !== 0 && this.get(this.nextHearthId)?.state === 'ruined' ? this.nextHearthId : 0;
+  }
+
+  /** 14 § Carry the hearth (`HearthMoved`): the fire burns in the new hearth, and the old one is cold stone. */
+  hearthMoved(id: EntityId): void {
+    const old = this.get(this.hearthId);
+    if (id === 0 || id !== this.coldHearth()) return;
+    if (old !== undefined) {
+      this.write(this.hearthId, { state: 'ruined', settings: { ...old.settings, cold: 'left' } });
+      this.onFootprintChanged(old.footprint);
+      for (const t of old.footprint) this.map.markChunkDirty(t, true, false);
+      this.host.emit({ type: 'BuildingStateChanged', id: this.hearthId, state: 'cold' });
+    }
+    this.hearthMovedAt = this.host.tick();
+    this.lightNext();
+  }
+
+  /** The new hearth is the fortress's hearth from now on; one that stands cold is lit. */
+  private lightNext(): void {
+    const id = this.nextHearthId;
+    this.nextHearthId = 0;
+    this.hearthId = id;
+    const b = id === 0 ? undefined : this.get(id);
+    if (b === undefined || b.state !== 'ruined') return;
+    const { cold: _cold, ...settings } = b.settings;
+    this.write(id, { state: 'built', settings });
+    this.onFootprintChanged(b.footprint);
+    for (const t of b.footprint) this.map.markChunkDirty(t, true, false);
+    this.host.emit({ type: 'BuildingStateChanged', id, state: 'lit' });
   }
 
   /**
@@ -1047,8 +1149,16 @@ export class BuildingStore {
     if (b.state === 'built') this.onFootprintChanged(b.footprint);
     const at = this.pending.indexOf(id);
     if (at >= 0) this.pending.splice(at, 1);
-    if (this.hearthId === id) this.hearthId = 0;
+    if (this.nextHearthId === id) this.nextHearthId = 0;
+    // The old hearth gone before its embers were fetched: the new one is lit as a first one is.
+    const orphan = this.hearthId === id;
+    if (orphan) this.hearthId = 0;
     this.host.entities.destroy(id);
+    if (orphan) {
+      const next = this.coldHearth();
+      this.lightNext();
+      if (next !== 0) this.host.emit({ type: 'HearthLit', id: next });
+    }
     this.host.emit({ type: 'BuildingRemoved', id, buildingType: row.id, value });
   }
 
@@ -1169,7 +1279,12 @@ export class BuildingStore {
           continue;
         }
         if (this.awaitsSupport(b, row) || this.treesStanding(b) > 0) { waiting.push(id); continue; }
-        const inputs = this.inputsFor(row, b.footprint.length, material, isOfBlocks(b));
+        const inputs = this.inputsFor(row, b.footprint.length, material, isOfBlocks(b), this.chosenItem(b));
+        // 14 § Cages: a Cage of any creature leaves those that others are planned with.
+        if (row.tags.includes('cage') && b.settings['cageId'] === undefined) {
+          const pledged = this.pledgedCages();
+          if (pledged.length > 0) for (const input of inputs) input.filter['excludeIds'] = pledged;
+        }
         const clothKept = this.keepCloth(ctx, inputs);
         const leaves = row.tags.includes('memorial') ? this.slabsToLeave(material) : [];
         for (const input of leaves.length > 0 ? inputs : []) input.filter['excludeIds'] = leaves;
@@ -1415,7 +1530,9 @@ export class BuildingStore {
     if (linkedRec === undefined) itemId = 0;
     if (itemId !== 0) items?.install?.(itemId);
     const mat = linkedRec?.material ?? used[0]?.material ?? (material !== 0 ? material : b.material);
-    this.write(id, { state: 'built', itemId, material: mat as Idx<'MaterialDef'>, settings: { ...b.settings, inputs: used, ...(trap ? { trapLoaded } : {}), ...(row.tags.includes('cage') ? { occupantId: linkedRec?.occupantId ?? 0 } : {}) } });
+    // 14 § Carry the hearth: a new hearth stands cold till the embers of the old one are laid in it.
+    const cold = id === this.nextHearthId;
+    this.write(id, { state: cold ? 'ruined' : 'built', itemId, material: mat as Idx<'MaterialDef'>, settings: { ...b.settings, inputs: used, ...(cold ? { cold: 'waits' } : {}), ...(trap ? { trapLoaded } : {}), ...(row.tags.includes('cage') ? { occupantId: linkedRec?.occupantId ?? 0 } : {}) } });
     const kind = CONSTRUCTION_KIND[row.id];
     if (kind !== undefined) {
       const terrain = this.host.services.terrain;
@@ -1441,7 +1558,7 @@ export class BuildingStore {
     this.onFootprintChanged(built.footprint);
     this.stepOffBlockedTiles(built);
     this.host.emit({ type: 'BuildingCompleted', id, buildingType: row.id, value: this.valueOf(built) });
-    if (row.tags.includes('hearth')) this.host.emit({ type: 'HearthLit', id });
+    if (row.tags.includes('hearth') && !cold) this.host.emit({ type: 'HearthLit', id });
   }
 
   /**
@@ -1875,6 +1992,26 @@ export class BuildingStore {
     } else return reject('bad_setting');
     this.write(id as EntityId, { settings: { ...b.settings, triggerOn: { ...value } } });
     return OK;
+  }
+
+  /**
+   * 14 § Mechanisms, A pull: the state a pull of a lever sends to what it is linked to. What has a state goes to `on` (raised, locked, open floodgate, extended) unless all
+   * of it is there already, then to `off`; a signal still on its way (`coming`) counts as arrived. With
+   * nothing but cages, a pull opens those that hold a creature. Null when no state is to be turned.
+   */
+  leverTurn(source: Building, coming: (id: EntityId) => boolean | undefined): boolean | null {
+    const states: boolean[] = [];
+    let caged = false;
+    for (const id of source.linkedIds) {
+      const b = this.get(id);
+      if (b === undefined || b.state !== 'built') continue;
+      const tags = this.row(b.type).tags;
+      if (tags.includes('door') || tags.includes('hatch')) states.push(coming(id) ?? (b.mode === 'locked' || this.doorLocked(b)));
+      else if (tags.includes('floodgate') || tags.includes('bridge') || tags.includes('trap:spike')) states.push(coming(id) ?? b.toggled);
+      else if (tags.includes('cage')) caged ||= Number(b.settings['occupantId'] ?? 0) !== 0;
+    }
+    if (states.length > 0) return !states.every((on) => on);
+    return caged ? true : null;
   }
 
   /** Apply a pending trigger after 14's LINK_DELAY_TICKS queue matures. */

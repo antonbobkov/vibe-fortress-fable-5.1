@@ -27,10 +27,11 @@ import {
   TREAT_TICKS,
   BANDAGE_TICKS,
   PAIN_UNCONSCIOUS,
+  DRESSING_TREATMENTS,
 } from './constants';
 import { hospitalDressings } from './supplies';
-import { DRESSING_TREATMENTS, updatePatient } from './tick';
-import { awaitsBandage, clearOfFire, needsCleaning, onlyLightBurnsUndressed, woundTreatmentNeeds } from './wounds';
+import { updatePatient } from './tick';
+import { awaitsBandage, clearOfFire, needsCleaning, roofTile, onlyLightBurnsUndressed, woundTreatmentNeeds } from './wounds';
 
 /** The cloth `stop_bleeding`, `dress_burn` and `bandage_animal` take when no bandage is to be had. */
 /**
@@ -172,7 +173,7 @@ export class HealthProducer implements JobProducer {
     // Chief Medic resolution
     let chiefMedicId: EntityId = 0;
     for (const id of entities.with(C.Title)) {
-      if (entities.get(id, C.Title)?.title === 'chief_medic' && entities.alive(id)) {
+      if (entities.get(id, C.Title)?.title === 'chief_medic' && entities.alive(id) && !entities.has(id, C.Away)) {
         chiefMedicId = id;
         break;
       }
@@ -271,11 +272,14 @@ export class HealthProducer implements JobProducer {
       const at = tileOf(forId);
       if (items === null || at < 0) return null;
       const map = ctx.world.map;
-      const places = [...(placesOf(forId) ?? []), null];
-      for (let k = 0; k < places.length; k += 1) {
-        const allowed = places[k] ?? null;
-        const found = items.findItems(bandage ? BANDAGE_FILTER : CLOTH_FILTER, 1, at, 'walker', { reservable: true, ...(allowed === null ? {} : { allowedTile: allowed }) })[0];
-        if (found !== undefined) return { place: k, far: estDistance(map.unpack(at), map.unpack(items.tileOf(found))) };
+      const places = placesOf(forId) ?? [];
+      // One search, nearest first, one of a tile (a place takes tiles): the first in the best place that has any (T-1595).
+      const tiles = items.findItems(bandage ? BANDAGE_FILTER : CLOTH_FILTER, places.length === 0 ? 1 : Number.POSITIVE_INFINITY, at, 'walker', { reservable: true, onePerTile: true })
+        .map((id) => items.tileOf(id));
+      for (let k = 0; k <= places.length; k += 1) {
+        const allowed = places[k];
+        const found = allowed === undefined ? tiles[0] : tiles.find((t) => allowed(t));
+        if (found !== undefined) return { place: k, far: estDistance(map.unpack(at), map.unpack(found)) };
       }
       return null;
     };
@@ -339,6 +343,12 @@ export class HealthProducer implements JobProducer {
         const pos = entities.get(patientId, C.Position);
         const currentTile = pos ? ctx.world.map.index(pos.x, pos.y, pos.z) : -1;
         const carryKey = `carry_patient:${patientId}`;
+        // T-1606: a fallen soldier with no bed is carried under the hall's roof; the tile stands while he is carried there.
+        if (patient.bedId === 0 && currentTile >= 0 && !b.conscious) {
+          const roofed = sink.byKey(carryKey)?.data['bedTile'];
+          if (typeof roofed === 'number' && sink.byKey(carryKey)?.data['lifted'] === true) bedTile = roofed;
+          else if (ctx.readers.map.isOutdoor(currentTile)) bedTile = roofTile(ctx.readers, patientId);
+        }
         // A carry of an older save, worked at the bed, is made again.
         if (typeof sink.byKey(carryKey)?.workTile === 'number') sink.cancelKey(carryKey, 'remade');
         const carry = sink.byKey(carryKey);
@@ -894,7 +904,7 @@ export class HealthProducer implements JobProducer {
     const entities = ctx.world.entities;
     const body = entities.get(patientId, C.Body);
     if (body === undefined || body.diagnosed || !entities.has(patientId, C.Attributes)) return;
-    const chief = entities.with(C.Title).find(id => entities.alive(id) && entities.get(id, C.Title)?.title === 'chief_medic') ?? 0;
+    const chief = entities.with(C.Title).find(id => entities.alive(id) && !entities.has(id, C.Away) && entities.get(id, C.Title)?.title === 'chief_medic') ?? 0;
     if (chief !== 0 && chief !== medicId) return;
     body.diagnosed = true;
     grantXp(entities, ctx.registry, medicId, 'medicine', DIAGNOSE_XP, (e) => ctx.emit(e));

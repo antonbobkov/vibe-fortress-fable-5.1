@@ -18,7 +18,7 @@ import type { PanelContext } from './context';
 
 /** The panels the interface's icons picture (`icon:panel/<id>`); the others (a workshop, a building, the depot, Debug) have none. */
 const PANEL_ICONS: ReadonlySet<string> = new Set(['animals', 'build', 'calendar', 'civilizations', 'designate', 'help', 'jobs', 'labors', 'log', 'look',
-  'military', 'mood', 'orders', 'overlays', 'population', 'stocks', 'threats', 'units', 'zones']);
+  'military', 'mood', 'orders', 'overlays', 'population', 'sorties', 'stocks', 'threats', 'units', 'zones']);
 
 /** A panel's picture, before its title in graphics mode, or null. */
 export function panelIcon(id: string): SpriteKey | null {

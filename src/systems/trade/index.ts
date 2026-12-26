@@ -16,20 +16,22 @@ import type { BuildingsReader } from '@systems/buildings/reader';
 import type { ThreatsReader } from '@systems/threats/reader';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import type { CombatReader } from '@systems/combat/reader';
+import { wentAstray } from '@systems/combat/factions';
+import { weaponOf } from '@systems/combat/melee';
 import { ARTIFACT_STREAMS } from '@systems/items/artifacts';
 import { removeLeavingEquipment } from '@systems/items/leaving';
 import type { ItemsReader } from '@systems/items/reader';
 import type { Job, JobsReader } from '@systems/jobs';
 import { grantXp } from '@systems/dwarves/skills';
 import { STEP_COST } from '@core/path-constants';
-import { OLD_ROOT_REP, REQUEST_AFFORD_MIN, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GUARD_FIGHT_DAYS, DEPOT_DEFEND_RADIUS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, REP_DISLIKED_GOOD, REP_DISLIKED_OFFER_STACKS, BARROW_REP, BARROW_AMENDS, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
+import { OLD_ROOT_REP, REQUEST_AFFORD_MIN, REQUEST_MISREAD_LINES, REQUEST_STREAM, CARAVAN_STAY_DAYS, CARAVAN_LEAVING_WARN_DAYS, CARAVAN_LEAVE_DAYS, CARAVAN_GIVE_UP_DAYS, CARAVAN_GUARD_FIGHT_DAYS, DEPOT_DEFEND_RADIUS, CARAVAN_THINK_TICKS, CARAVAN_BAN_YEARS, CARAVAN_BAN_REP, DEPOT_WAIT_DAYS, REP_DRIFT_FAVOUR_PER_YEAR, REP_DRIFT_GRUDGE_PER_YEAR, REP_NO_DEPOT, REP_FORTRESS_KILL, REP_CARAVAN_LOST, REP_STRAY_HIT, REP_STRAY_KILL, DEPOT_HAUL_PRIORITY, TRADE_JOB_PRIORITY, TRADER_AWAY_TICKS, RAIDING, REQUEST_MAX, TRADE_XP, TRADE_XP_VALUE, EXOTIC_CAGED_PREFERENCE, REPUTATION_MIN, REPUTATION_MAX, REP_BANDIT_CAGED, REP_BANDIT_KILLED, FREED_REP, REP_DISLIKED_GOOD, REP_DISLIKED_OFFER_STACKS, STANDING_DAY, BARROW_REP, BARROW_AMENDS, SCARCITY_MARKUP, STAR_STEEL, OIL_STREAM } from './constants';
 import { edgeReaches, edgeSurface, spawnCaravan, wayGap, type WayGap } from './caravan';
-import { blastingOilGood, generateGoods, neverSold, rollBlastingOil } from './goods';
+import { blastingOilGood, generateGoods, misreadOrder, neverSold, rollBlastingOil } from './goods';
 import { rollOldWork } from './old-work';
 import { arrivalTick, initialSchedule, skipCaravan, TRADE_CIVS } from './schedule';
 import type { TradeReader } from './reader';
 import type { ActiveCaravan, OfferLine, ReputationEntry, TradeRequest, TradeSession, TradeStateV1 } from './state';
-import { giftReputation, marginPercent, merchantPrice, preferencePercent, requiredValue, tradeClass, tradeReputation } from './valuation';
+import { giftReputation, marginPercent, mealsTired, merchantPrice, preferencePercent, requiredValue, tradeClass, tradeReputation } from './valuation';
 
 export * from './constants';
 export * from './schedule';
@@ -40,11 +42,14 @@ export * from './valuation';
 export type { TradeReader } from './reader';
 export type { TradeRequest, TradeStateV1 } from './state';
 
+/** § Meals: the category of every cooked meal (13 § Category tree). */
+const MEAL_CATEGORY = 'food/meal';
+
 export class TradeSystem extends BaseSystem<TradeStateV1> {
   readonly id = '20';
   readonly order = 20;
   override readonly ownsCommands = ['MoveToDepot', 'RemoveFromDepot', 'TradeOpen', 'TradeOffer', 'TradeCancel', 'SetRequests'] as const;
-  override readonly subscribes: readonly EventType[] = ['DayPassed', 'YearPassed', 'BuildingCompleted', 'AttackResolved', 'CreatureDied', 'TitleAssigned', 'BarrowOpened', 'BarrowQuieted', 'BarrowDisturbed', 'BuildingRemoved', 'BeastLeft'];
+  override readonly subscribes: readonly EventType[] = ['DayPassed', 'YearPassed', 'BuildingCompleted', 'AttackResolved', 'CreatureDied', 'TitleAssigned', 'BarrowOpened', 'BarrowQuieted', 'BarrowDisturbed', 'BuildingRemoved', 'BeastLeft', 'PlaceSacked', 'StrangerFreed', 'GraveWalkerGone'];
   private rng!: RngStream;
   private scheduleState: TradeStateV1['schedule'] = {};
   private active: ActiveCaravan | null = null;
@@ -82,12 +87,15 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     this.readerRef = {
       activeCaravan: () => this.active && ({
         civ: this.active.civ, state: this.active.state, depotId: this.active.depotId, tradeAsked: this.active.tradeAsked === true,
+        ...(this.active.state === 'atDepot' && this.merchantsDown(ctx, this.active) ? { merchantsDown: true as const } : {}),
         // A caravan waiting at the edge counts down its wait (§ Movement step 2), one at the depot its stay.
         daysRemaining: this.daysLeft(this.active, ctx.world.calendar.tick),
         ...(this.active.state === 'waiting' ? { edge: ctx.world.entities.get(this.active.partyId, C.Party)?.edge ?? this.spec?.civEdges[this.active.civ] ?? 'n' } : {}),
       }),
       schedule: () => ({ hillfolk: 'summer', wildwood: 'autumn', mountainhome: 'spring' }),
       isBanned: (civ) => this.banned(civ, fortress.reputation[civ] ?? 0, yearOf(ctx.world.calendar.tick)),
+      awayUntil: (civ) => !this.banned(civ, fortress.reputation[civ] ?? 0, yearOf(ctx.world.calendar.tick)) ? 0
+        : (fortress.reputation[civ] ?? 0) <= CARAVAN_BAN_REP ? Infinity : (this.scheduleState[civ]?.banUntilYear ?? 0) + 1,
       reputation: (civ) => fortress.reputation[civ] ?? 0,
       reputationLog: (civ) => this.reputationEntries.filter((entry) => entry.civ === civ).map((entry) => ({ ...entry })),
       marginPercent: (civ) => this.margin(ctx, civ),
@@ -95,6 +103,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       price: (civ, id) => this.price(ctx, civ, id),
       tradeRegard: (price) => this.tradeRegard(ctx, price),
       giftRegard: (value) => giftReputation(value, this.active?.giftedThisCaravan ?? 0),
+      isMeal: (id) => this.isMeal(ctx, id),
+      mealsTaken: () => this.active?.mealsTaken ?? 0,
       dislikes: (civ, id) => this.dislikes(ctx, civ, id),
       refuses: (id) => this.refuses(ctx, id),
       affordable: () => this.affordable(ctx.world.calendar.tick, false),
@@ -158,6 +168,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
         this.retryTradeRequest = false;
         this.retryAway = false;
         if (this.active && this.active.state !== 'atDepot') this.cancelTradeJob(tick, this.active.depotId);
+        this.keepMerchant(tick);
         this.repairTradeJob(tick, retry, away);
       },
       onComplete: (job, tick) => this.completeJob(job as Job, tick),
@@ -168,34 +179,50 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     ctx.register.announcement('CaravanWaiting', { severity: 'alert', stringKey: 'announce.caravan_depot_lost', oneOf: { field: 'reason', values: ['depot_lost'] } });
     ctx.register.announcement('CaravanWaiting', { severity: 'alert', stringKey: 'announce.caravan_waiting' });
     ctx.register.announcement('CaravanAtDepot', { severity: 'note', stringKey: 'announce.caravan_at_depot' });
+    ctx.register.announcement('RequestMisread', { severity: 'note', stringKey: 'announce.request_misread', keyField: 'say' });
     // § Blasting oil: the caravan that arrives a wagon short.
     ctx.register.announcement('CaravanOilLost', { severity: 'note', stringKey: 'announce.oil_wagon_lost' });
     // § Old work: the artifact it has to sell; its people bring one that nobody bought once more.
     ctx.register.announcement('TraderArtifactShown', { severity: 'note', stringKey: 'announce.trader_artifact.last', oneOf: { field: 'last', values: [true] } });
     ctx.register.announcement('TraderArtifactShown', { severity: 'note', stringKey: 'announce.trader_artifact' });
+    ctx.register.announcement('CaravanDeparted', { severity: 'note', stringKey: 'announce.caravan_given_up', oneOf: { field: 'reason', values: ['given_up'] } });
     ctx.register.announcement('CaravanDeparted', { severity: 'note', stringKey: 'announce.caravan_departed' });
     ctx.register.announcement('CaravanLost', { severity: 'alert', stringKey: 'announce.caravan_lost' });
+    ctx.register.announcement('TradeCompleted', { severity: 'note', stringKey: 'announce.trade_completed.meals', atLeast: { field: 'meals', value: 1 } });
     ctx.register.announcement('TradeCompleted', { severity: 'note', stringKey: 'announce.trade_completed' });
     ctx.register.announcement('TradeMissed', { severity: 'alert', stringKey: 'announce.trade_missed' });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_waiting', oneOf: { field: 'reason', values: ['waiting'] } });
+    ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_asleep', oneOf: { field: 'reason', values: ['merchants_down'] } });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_raiders', oneOf: { field: 'reason', values: ['raiders'] } });
+    ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_downed', oneOf: { field: 'reason', values: ['downed'] } });
+    ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving_stray', oneOf: { field: 'reason', values: ['stray'] } });
     ctx.register.announcement('CaravanLeaving', { severity: 'alert', stringKey: 'announce.caravan_leaving' });
+    ctx.register.announcement('CaravanHitAstray', { severity: 'alert', stringKey: 'announce.caravan_hit_astray' });
     ctx.register.announcement('DepotGoodsReturned', { severity: 'note', stringKey: 'announce.depot_goods_returned' });
+    ctx.register.announcement('StandingFaded', { severity: 'note', stringKey: 'announce.standing_faded' });
     ctx.register.announcement('ReputationChanged', { severity: 'note', stringKey: 'announce.reputation_changed', atMost: { field: 'delta', value: 0 } });
   }
 
   override reader(): TradeReader { return this.readerRef; }
 
+  /** § Reputation effects: on `STANDING_DAY` of spring, the peoples whose standing the turn of the year lowered, in one event. */
+  private tellFaded(ctx: TickContext, day: GameEvent): void {
+    if (day['season'] !== 0 || day['dayOfSeason'] !== STANDING_DAY) return;
+    const since = ctx.tick - STANDING_DAY * TICKS_PER_DAY;
+    const civs = TRADE_CIVS.filter((civ) => this.reputationEntries.some((e) => e.civ === civ && e.tick > since && e.reason === 'yearly_drift' && e.delta < 0));
+    if (civs.length > 0) ctx.emit({ type: 'StandingFaded', civs });
+  }
+
   private banned(civ: Civ, reputation: number, year: number): boolean {
     return reputation <= CARAVAN_BAN_REP || year <= (this.scheduleState[civ]?.banUntilYear ?? 0);
   }
 
-  private reputation(ctx: TickContext, civ: Civ, delta: number, reason: string): void {
+  private reputation(ctx: TickContext, civ: Civ, delta: number, reason: string, barrow?: number): void {
     const old = ctx.world.fortress.reputation[civ] ?? 0;
     const next = Math.max(REPUTATION_MIN, Math.min(REPUTATION_MAX, old + delta));
     ctx.world.fortress.reputation[civ] = next;
     if (next !== old) {
-      this.reputationEntries.push({ tick: ctx.tick, civ, delta: next - old, reason });
+      this.reputationEntries.push({ tick: ctx.tick, civ, delta: next - old, reason, ...(barrow === undefined ? {} : { barrow }) });
       ctx.emit({ type: 'ReputationChanged', civ, delta: next - old, reason });
     }
   }
@@ -219,6 +246,13 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   /** § Valuation: an item's valuation, with what it holds (a barrel of ale is the barrel's and the ale's, each by its own preference). */
   private valuation(ctx: InitContext, civ: Civ, id: EntityId): number {
     return this.parts(ctx, id).reduce((sum, part) => sum + this.ownValuation(ctx, civ, part), 0);
+  }
+
+  /** § Meals: a cooked meal of any kind. */
+  private isMeal(ctx: InitContext, id: EntityId): boolean {
+    const items = ctx.readers.of<ItemsReader>('13');
+    const item = items.get(id);
+    return item !== undefined && items.categoryOf(item.type).startsWith(MEAL_CATEGORY);
   }
 
   private ownValuation(ctx: InitContext, civ: Civ, id: EntityId): number {
@@ -308,7 +342,14 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     if (!a || a.state !== 'atDepot' || this.sessionState) return;
     const jobs = ctx.readers.of<JobsReader>('11');
     const old = jobs.byKey(`trade:${a.depotId}`);
-    if (!old && !create) return;
+    if (!old && !create && a.tradeAsked !== true) return;
+    // § The session: with no merchant awake the request is remembered, and its job made when one wakes.
+    if (this.merchantsDown(ctx, a)) {
+      a.tradeAsked = true;
+      if (old) ctx.jobs.cancel(old.id, 'target_invalid');
+      return;
+    }
+    delete a.tradeAsked;
     const building = ctx.readers.of<BuildingsReader>('14').get(a.depotId);
     const workTile = building ? building.footprint[0] ?? building.origin : -1;
     const broker = this.broker(ctx);
@@ -331,6 +372,36 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       target: { kind: 'building', ref: a.depotId }, workTile,
       data: { depotId: a.depotId, assignedWorker, summon: true, ...(brokerAway ? { brokerAway: true } : {}), ...(retried ? { retried: true } : {}) },
     });
+  }
+
+  /** § The session: the caravan has living merchants, and every one of them lies unconscious. */
+  private merchantsDown(ctx: InitContext, a: ActiveCaravan): boolean {
+    const living = a.merchants.filter((id) => ctx.world.entities.alive(id));
+    return living.length > 0 && living.every((id) => this.down(ctx, id));
+  }
+
+  /** § The session: the merchant who trades, awake and inside the depot, the one at its middle first; 0 for none. */
+  private merchantAt(ctx: InitContext, a: ActiveCaravan): EntityId {
+    const buildings = ctx.readers.of<BuildingsReader>('14');
+    const footprint = buildings.get(a.depotId)?.footprint ?? [];
+    const awake = a.merchants.filter((id) => {
+      const at = ctx.world.entities.get(id, C.Position);
+      return ctx.world.entities.alive(id) && !this.down(ctx, id) && at !== undefined && footprint.includes(ctx.world.map.index(at.x, at.y, at.z));
+    });
+    return awake.find((id) => a.destinations[id] === buildings.holderTile(a.depotId)) ?? awake[0] ?? 0;
+  }
+
+  /** § The session: a merchant knocked out with the session open leaves it to another, or, with none awake, it closes and is asked for again. */
+  private keepMerchant(ctx: TickContext): void {
+    const a = this.active;
+    const session = this.sessionState;
+    if (!a || !session || a.state !== 'atDepot' || !this.down(ctx, session.merchantId)) return;
+    const other = this.merchantAt(ctx, a);
+    if (other !== 0) session.merchantId = other;
+    else if (this.merchantsDown(ctx, a)) {
+      this.sessionState = null;
+      a.tradeAsked = true;
+    }
   }
 
   /**
@@ -382,14 +453,17 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       return;
     }
     const buildings = ctx.readers.of<BuildingsReader>('14');
-    const merchantId = a.merchants.find((id) => ctx.world.entities.alive(id) && a.destinations[id] === buildings.holderTile(a.depotId))
-      ?? a.merchants.find((id) => ctx.world.entities.alive(id)) ?? 0;
+    // § The session: nobody trades with a sleeper; the trader is sent again when one wakes.
+    if (this.merchantsDown(ctx, a)) {
+      a.tradeAsked = true;
+      return;
+    }
+    const merchantId = this.merchantAt(ctx, a);
     const building = buildings.get(a.depotId);
-    const merchant = ctx.world.entities.get(merchantId, C.Position);
     const trader = ctx.world.entities.get(job.workerId, C.Position);
     const inside = (pos: { x: number; y: number; z: number } | undefined): boolean =>
       pos !== undefined && building !== undefined && building.footprint.includes(ctx.world.map.index(pos.x, pos.y, pos.z));
-    if (!merchantId || !inside(merchant) || !inside(trader)) {
+    if (!merchantId || !inside(trader)) {
       // § The session: a trader or merchant off the depot has the job re-queued once.
       if (job.data['retried'] !== true) {
         this.retryTradeRequest = true;
@@ -436,7 +510,14 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     const t = take.map((line) => value(line, true));
     if ([...g, ...t].some((n) => n < 0)) return reject('not_at_depot');
     if (give.some((line) => this.refuses(ctx, line.itemId))) return reject('ill_omened');
-    const givenValue = g.reduce((sum, n) => sum + n, 0);
+    // § Meals: the caravan tires of them past the first `MEALS_FULL_PRICE`.
+    const meals = give.flatMap((line, k) => {
+      const count = line.count || (items.get(line.itemId)?.count ?? 0);
+      return count > 0 && this.isMeal(ctx, line.itemId) ? [{ unit: (g[k] ?? 0) / count, count }] : [];
+    });
+    const mealCount = meals.reduce((sum, m) => sum + m.count, 0);
+    const tired = mealsTired(meals, a.mealsTaken ?? 0);
+    const givenValue = g.reduce((sum, n) => sum + n, 0) - tired;
     const receivedValue = t.reduce((sum, n) => sum + merchantPrice(n), 0);
     const required = requiredValue(receivedValue, this.margin(ctx, a.civ));
     session.give = give;
@@ -488,6 +569,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     const regard = this.tradeRegard(ctx, receivedValue);
     for (const line of give) transfer(line, true);
     for (const line of take) transfer(line, false);
+    if (mealCount > 0) a.mealsTaken = (a.mealsTaken ?? 0) + mealCount;
     if (take.length === 0) {
       const delta = giftReputation(givenValue, a.giftedThisCaravan ?? 0);
       a.giftedThisCaravan = (a.giftedThisCaravan ?? 0) + delta;
@@ -501,7 +583,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       a.tradeRegard = (a.tradeRegard ?? 0) + regard;
       this.reputation(ctx, a.civ, regard, 'trade');
       grantXp(ctx.world.entities, ctx.registry, session.traderId, 'trading', TRADE_XP * (1 + averageValue / TRADE_XP_VALUE), (event) => ctx.emit(event));
-      ctx.emit({ type: 'TradeCompleted', civ: a.civ, givenValue, receivedValue });
+      ctx.emit({ type: 'TradeCompleted', civ: a.civ, givenValue, receivedValue, ...(tired > 0 ? { meals: mealCount } : {}) });
     }
     session.give = [];
     session.take = [];
@@ -790,15 +872,17 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     const renown = ctx.readers.of<ThreatsReader>('18').renown();
     const rep = ctx.world.fortress.reputation[civ] ?? 0;
     const distance = this.spec?.civDistance;
-    const goods = generateGoods(ctx.registry, civ, renown, rep, this.requestsState[civ] ?? [], this.rng, ctx.world.rngFor('25'),
-      { wildwoodFarther: distance !== undefined && distance.wildwood > distance.hillfolk, ...(this.spec ? { biome: this.spec.biome } : {}) },
-      this.affordable(ctx.tick));
+    const site = { wildwoodFarther: distance !== undefined && distance.wildwood > distance.hillfolk, ...(this.spec ? { biome: this.spec.biome } : {}) };
+    const goods = generateGoods(ctx.registry, civ, renown, rep, this.requestsState[civ] ?? [], this.rng, ctx.world.rngFor('25'), site,
+      this.affordable(ctx.tick), () => ctx.world.rngFor(REQUEST_STREAM));
+    const misread = misreadOrder(ctx.registry, civ, rep, goods, site);
     // § Blasting oil: a cask on top of the goods, last, on its own stream; or the wagon lost on the road.
     const oil = rollBlastingOil(yearOf(ctx.tick), () => ctx.world.rngFor(OIL_STREAM));
     const cask = oil === 'carried' ? blastingOilGood(ctx.registry) : null;
     if (cask !== null) goods.push(cask);
     const edge = this.spec?.civEdges[civ] ?? 'n';
     this.active = spawnCaravan(ctx, civ, edge, this.spec?.peril ?? 0, this.spec?.traits.includes('twilight_pass') ?? false, rep, goods, this.rng);
+    if (misread !== null && this.active) this.active.misread = misread;
     if (oil === 'lost' && this.active) ctx.emit({ type: 'CaravanOilLost', civ, partyId: this.active.partyId });
     this.bringOldWork(ctx, civ, rep);
     this.sessionState = null;
@@ -864,6 +948,11 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     const party = ctx.world.entities.get(a.partyId, C.Party);
     if (party) { party.state = 'wait'; party.stateSince = ctx.tick; }
     ctx.emit({ type: 'CaravanAtDepot', civ: a.civ, partyId: a.partyId, depotId: a.depotId });
+    // § Requests: a trader who misread the order says so over his crates.
+    if (a.misread !== undefined) {
+      ctx.emit({ type: 'RequestMisread', civ: a.civ, partyId: a.partyId, ...a.misread, say: ctx.world.rngFor(REQUEST_STREAM).int(1, REQUEST_MISREAD_LINES) });
+      delete a.misread;
+    }
     // § The session: a trade asked for on the way is sent now.
     if (a.tradeAsked === true) {
       delete a.tradeAsked;
@@ -875,6 +964,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
    * § The session: a day before a stay ends, a caravan nothing was traded with (no trade, no gift, no
    * trader on the way, none of the fortress's goods at the depot) says it leaves tomorrow, once a
    * stay. An open session with an empty depot is no trade going on, and does not keep it quiet.
+   * With every merchant unconscious it says that, for nobody can trade (`reason: merchants_down`).
    */
   private warnLeaving(ctx: TickContext, a: ActiveCaravan): void {
     if (a.leavingWarned === true || ctx.tick - a.stateSince < (CARAVAN_STAY_DAYS - CARAVAN_LEAVING_WARN_DAYS) * TICKS_PER_DAY) return;
@@ -884,7 +974,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     if (a.boughtValue > 0 || a.soldValue > 0 || (a.giftedThisCaravan ?? 0) > 0) return;
     if (ctx.readers.of<JobsReader>('11').byKey(`trade:${a.depotId}`)) return;
     if (this.depotHoldsGoods(ctx, a.depotId)) return;
-    ctx.emit({ type: 'CaravanLeaving', civ: a.civ, partyId: a.partyId, depotId: a.depotId });
+    ctx.emit({ type: 'CaravanLeaving', civ: a.civ, partyId: a.partyId, depotId: a.depotId, ...(this.merchantsDown(ctx, a) ? { reason: 'merchants_down' } : {}) });
   }
 
   /**
@@ -914,10 +1004,16 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   /**
    * § The session: a stay that ends with a trade request still waiting (its job not done, no session
    * open) says so, naming the dwarf the job waited for (its worker, else the Broker it was for, else 0).
+   * So does one whose merchants all lie unconscious with a trade asked for (`reason: merchants_down`).
    */
   private missed(ctx: TickContext, a: ActiveCaravan): void {
     const job = ctx.readers.of<JobsReader>('11').byKey(`trade:${a.depotId}`);
-    if (!job || this.sessionState) return;
+    if (this.sessionState) return;
+    if ((job !== undefined || a.tradeAsked === true) && this.merchantsDown(ctx, a)) {
+      ctx.emit({ type: 'TradeMissed', civ: a.civ, depotId: a.depotId, traderId: 0, reason: 'merchants_down' });
+      return;
+    }
+    if (!job) return;
     const assigned = job.data['assignedWorker'];
     const traderId = job.workerId !== 0 ? job.workerId : typeof assigned === 'number' ? assigned : 0;
     ctx.emit({ type: 'TradeMissed', civ: a.civ, depotId: a.depotId, traderId });
@@ -926,6 +1022,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   private pack(ctx: TickContext, a: ActiveCaravan): void {
     this.cancelTradeJob(ctx, a.depotId);
     this.sessionState = null;
+    delete a.tradeAsked;
     let carrier = 0;
     for (const id of a.animals) if (ctx.world.entities.alive(id)) { carrier = id; break; }
     for (const id of a.goods) {
@@ -942,14 +1039,57 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     if (party) { party.state = 'leave'; party.stateSince = a.stateSince; }
   }
 
-  private down(ctx: TickContext, id: EntityId): boolean {
+  /** § Movement step 5, a missile gone astray (T-1607): told, and a small loss of standing once a visit. */
+  private hitAstray(ctx: TickContext, a: ActiveCaravan, id: EntityId, shooterId: EntityId): void {
+    const first = a.astray === undefined;
+    a.astray = { ...a.astray, [id]: shooterId };
+    const launcher = weaponOf(ctx.world.entities, ctx.registry, shooterId)?.weaponDef.launcher;
+    ctx.emit({ type: 'CaravanHitAstray', civ: a.civ, partyId: a.partyId, id, shooterId, missile: launcher?.ammo ?? 'spell' });
+    if (first) this.reputation(ctx, a.civ, REP_STRAY_HIT, 'stray_hit');
+  }
+
+  private down(ctx: InitContext, id: EntityId): boolean {
     return ctx.world.entities.get(id, C.Body)?.conscious === false;
+  }
+
+  /** The caravan's living members on the map. */
+  private present(ctx: TickContext, a: ActiveCaravan): EntityId[] {
+    return [...a.merchants, ...a.guards, ...a.animals].filter((id) => ctx.world.entities.alive(id) && !a.dead.includes(id) && ctx.world.entities.has(id, C.Position));
   }
 
   /** § Movement step 4: some of the caravan live, on the map, and every one of them lies senseless. */
   private allDown(ctx: TickContext, a: ActiveCaravan): boolean {
-    const here = [...a.merchants, ...a.guards, ...a.animals].filter((id) => ctx.world.entities.alive(id) && !a.dead.includes(id) && ctx.world.entities.has(id, C.Position));
+    const here = this.present(ctx, a);
     return here.length > 0 && here.every((id) => this.down(ctx, id));
+  }
+
+  /**
+   * § Movement step 4, held up by its unconscious (T-1605). On its way in it waits `CARAVAN_LEAVE_DAYS` for one
+   * who does not get up, then turns back with everyone. With nobody awake for `CARAVAN_GIVE_UP_DAYS`, wherever it
+   * is, it is over: its people come for it, and all that is still the merchants' goes home. True when it is over.
+   */
+  private givenUp(ctx: TickContext, a: ActiveCaravan): boolean {
+    const here = this.present(ctx, a);
+    const down = here.filter((id) => this.down(ctx, id)).length;
+    const all = down > 0 && down === here.length;
+    if (!all && (down === 0 || a.state !== 'toDepot')) {
+      delete a.downSince;
+      return false;
+    }
+    a.downSince ??= ctx.tick;
+    const days = (ctx.tick - a.downSince) / TICKS_PER_DAY;
+    if (all) {
+      if (days < CARAVAN_GIVE_UP_DAYS) return false;
+      if (a.state === 'atDepot') this.missed(ctx, a);
+      this.depart(ctx, 'given_up');
+      return true;
+    }
+    if (days >= CARAVAN_LEAVE_DAYS) {
+      ctx.emit({ type: 'CaravanLeaving', civ: a.civ, partyId: a.partyId, depotId: a.depotId, reason: 'downed' });
+      delete a.downSince;
+      this.pack(ctx, a);
+    }
+    return false;
   }
 
   private depart(ctx: TickContext, reason?: string): void {
@@ -1023,6 +1163,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   override tick(ctx: TickContext): void {
     const a = this.active;
     if (!a) return;
+    if (ctx.tick % CARAVAN_THINK_TICKS === 0 && this.givenUp(ctx, a)) return;
     if (a.state === 'waiting') {
       if (ctx.tick - a.stateSince >= DEPOT_WAIT_DAYS * TICKS_PER_DAY && !this.allDown(ctx, a)) this.depart(ctx, 'no_depot');
       return;
@@ -1083,11 +1224,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       // One still at the raiders who broke the last depot comes after.
       if (!leaving && a.stayed !== undefined && a.guards.includes(id) && (ctx.world.services.combat?.targetOf(id) ?? 0) !== 0) { remaining += 1; continue; }
       const target = leaving ? a.edgeTile : a.destinations[id] ?? goal;
-      // One knocked senseless does not walk off: the others take it along from the edge, or at the leave's end.
-      if (leaving && this.down(ctx, id)) {
-        if (movement.tileOf(id) !== target) remaining += 1;
-        continue;
-      }
+      // One knocked senseless walks nowhere (22 § Movement helper): on a leave the others take it along from the
+      // edge, or at the leave's end; on the way in they wait for it (`givenUp`).
       const status = movement.walkTo(id, target, leaving ? 'flee' : 'caravan', ctx);
       if (status === 'unreachable' && !leaving) this.redestine(ctx, a, id);
       if (status !== 'arrived') remaining += 1;
@@ -1103,6 +1241,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
 
   override handle(event: GameEvent, ctx: TickContext): void {
     if (event.type === 'DayPassed') {
+      this.tellFaded(ctx, event);
       if (this.active?.state === 'waiting') {
         this.seekDepot(ctx);
         this.warnWaiting(ctx);
@@ -1122,16 +1261,29 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
         // Favours fade slowly and grudges faster (20 § Reputation effects).
         if (rep !== 0) this.reputation(ctx, civ, -Math.sign(rep) * Math.min(Math.abs(rep), rep > 0 ? REP_DRIFT_FAVOUR_PER_YEAR : REP_DRIFT_GRUDGE_PER_YEAR), 'yearly_drift');
       }
+    } else if (event.type === 'StrangerFreed') {
+      if (event['how'] !== 'stays') this.reputation(ctx, event['civ'] as Civ, FREED_REP[String(event['civ'])] ?? 0, 'freed_theirs');
+    } else if (event.type === 'PlaceSacked') {
+      // § Reputation events: a bandit killed abroad is a bandit killed.
+      const bandits = (event['slain'] as readonly { readonly species: string; readonly n: number }[]).reduce((n, s) => (s.species === 'hillfolk_bandit' ? n + s.n : n), 0);
+      if (bandits > 0) this.reputation(ctx, 'hillfolk', REP_BANDIT_KILLED * bandits, 'bandits_abroad');
+      // Their graves abroad are their graves.
+      if (Number(event['mounds'] ?? 0) > 0) this.reputation(ctx, 'hillfolk', BARROW_REP * Number(event['mounds']), 'barrow_opened');
+      // Old root is the Wildwood's kin wherever it stands.
+      if (event['beast'] === 'old_root' && event['standing'] === 0) this.reputation(ctx, 'wildwood', OLD_ROOT_REP, 'old_root_felled');
+    } else if (event.type === 'GraveWalkerGone') {
+      // § Reputation effects: it has all that was its own again.
+      if (event['how'] === 'has') this.reputation(ctx, 'hillfolk', BARROW_AMENDS, 'barrow_amends');
     } else if (event.type === 'BeastLeft') {
       // § Reputation effects: old root is the Wildwood's kin.
       if (event['species'] === 'old_root' && event['outcome'] === 'slain') this.reputation(ctx, 'wildwood', OLD_ROOT_REP, 'old_root_felled');
     } else if (event.type === 'BarrowOpened') {
-      this.reputation(ctx, 'hillfolk', BARROW_REP, 'barrow_opened');
+      this.reputation(ctx, 'hillfolk', BARROW_REP, 'barrow_opened', Number(event['barrow']));
     } else if (event.type === 'BarrowQuieted' || event.type === 'BarrowDisturbed') {
       // § Reputation effects: the amends are given once a barrow, and taken back once if it is robbed again.
       if (event['amends'] !== true) return;
-      if (event.type === 'BarrowQuieted') this.reputation(ctx, 'hillfolk', BARROW_AMENDS, 'barrow_amends');
-      else this.reputation(ctx, 'hillfolk', -BARROW_AMENDS, 'barrow_disturbed');
+      if (event.type === 'BarrowQuieted') this.reputation(ctx, 'hillfolk', BARROW_AMENDS, 'barrow_amends', Number(event['barrow']));
+      else this.reputation(ctx, 'hillfolk', -BARROW_AMENDS, 'barrow_disturbed', Number(event['barrow']));
     } else if (event.type === 'BuildingRemoved') {
       if (event['buildingType'] === 'trade_depot') this.freeLooseGoods(ctx);
     } else if (event.type === 'BuildingCompleted' && this.active?.state === 'waiting') {
@@ -1144,6 +1296,13 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       if (!a || !members?.includes(defender)) return;
       // § Movement step 5: a comrade's stray shot is not an attack; the caravan never turns on its own (T-517).
       if (members.includes(attacker)) return;
+      // Nor is a missile of the fortress's that was meant for another than one of the caravan (T-1607).
+      const byHall = ctx.world.entities.get(attacker, C.Creature)?.faction === 'fortress';
+      if (byHall && wentAstray(ctx.world.entities, event) && !members.includes(event['aimedAt'] as EntityId)) {
+        if (event['outcome'] === 'hit') this.hitAstray(ctx, a, defender, attacker);
+        return;
+      }
+      if (byHall && a.astray !== undefined) delete a.astray[defender];
       if (!a.attacked) ctx.emit({ type: 'CaravanAttacked', civ: a.civ, partyId: a.partyId });
       a.attacked = true;
       this.cancelTradeJob(ctx, a.depotId);
@@ -1176,7 +1335,19 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       a.dead.push(id);
       // § Movement step 5, blame: only a death the fortress caused counts against it; a comrade's
       // stray arrow, a raider's blow or a wild animal's bite costs the fortress nothing.
-      const blamed = fortressKilled(ctx, event['killerId'] as EntityId);
+      // One who dies of a missile gone astray is mourned, at a lower price and with no ban, and nothing of the
+      // caravan's falls to the fortress: it takes its goods home.
+      const killer = event['killerId'] as EntityId;
+      const mishap = killer !== 0 && a.astray?.[id] === killer;
+      const blamed = !mishap && fortressKilled(ctx, killer);
+      if (mishap) {
+        this.reputation(ctx, a.civ, REP_STRAY_KILL, 'stray_kill');
+        if (a.merchants.includes(id) && !a.lost && a.state !== 'leave') {
+          ctx.emit({ type: 'CaravanLeaving', civ: a.civ, partyId: a.partyId, depotId: a.depotId, reason: 'stray' });
+          this.pack(ctx, a);
+        }
+        return;
+      }
       if (blamed) {
         this.reputation(ctx, a.civ, REP_FORTRESS_KILL, 'caravan_member_killed');
         const schedule = this.scheduleState[a.civ];

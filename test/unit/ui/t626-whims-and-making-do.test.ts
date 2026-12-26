@@ -78,7 +78,7 @@ describe('T-626 the Thane\'s whim says how many, by when and how far', () => {
     room(w, 10, 10, 8, 5);
     thane(w, w.index(12, 12, Z));
     w.dwarves.whim = { id: 'whim_mead', setTick: 0 };
-    expect(whimLine(ctxOf(w), w.readers.of<DwarvesReader>('10').whim()!)).toBe('The Thane wishes for a barrel of mead by the end of spring: 0 of 20 mead in stock, not yet. Made at a still.');
+    expect(whimLine(ctxOf(w), w.readers.of<DwarvesReader>('10').whim()!)).toBe('The Thane wishes for a barrel of mead by the end of spring: 0 of 20 mead in stock, not yet. Made at a still from 4 honey (none in stock).');
     w.dwarves.whim = { id: 'whim_lantern', setTick: 0 };
     expect(w.readers.of<DwarvesReader>('10').whim()).toMatchObject({ kind: 'room', count: 1, have: 0 });
     expect(whimLine(ctxOf(w), w.readers.of<DwarvesReader>('10').whim()!)).toBe('The Thane wishes for a lantern in the dining hall by the end of spring: 0 of 1 in place, not yet. Made at a kiln.');

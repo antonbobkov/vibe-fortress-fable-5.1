@@ -43,6 +43,9 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
   /** Those of them under heavy fire (more than `RESCUE_MAX_SHOOTERS` shooters), at the last look. */
   private heavyTiles: TileIndex[] = [];
   private readonly heavySet = new Set<TileIndex>();
+  /** Those of them on the ground a great beast let be keeps, at the last look. */
+  private beastTiles: TileIndex[] = [];
+  private readonly beastSet = new Set<TileIndex>();
   private world: WorldLike | null = null;
   private initCtx: InitContext | null = null;
   private rng: RngStream | null = null;
@@ -61,6 +64,8 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
     ctx.register.announcement('TrapTriggered', { severity: 'note', stringKey: 'announce.trap_triggered' });
     ctx.register.announcement('TrapJammed', { severity: 'alert', stringKey: 'announce.trap_jammed' });
     ctx.register.announcement('TrapSpent', { severity: 'note', stringKey: 'announce.trap_spent' });
+    ctx.register.announcement('LeverIdle', { severity: 'note', stringKey: 'announce.lever_idle.unlinked', oneOf: { field: 'linked', values: [false] } });
+    ctx.register.announcement('LeverIdle', { severity: 'note', stringKey: 'announce.lever_idle' });
     ctx.register.announcement('CreatureCaged', { severity: 'alert', stringKey: 'announce.creature_caged' });
     ctx.register.inspector('building', { id: 'trap', order: 30 });
     ctx.register.inspector('building', { id: 'plate', order: 31 });
@@ -75,6 +80,7 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
       retreatTile: (id) => this.retreatOf(id),
       underFire: (tile) => this.fireSet.size > 0 && this.fireSet.has(tile),
       heavyFire: (tile) => this.heavySet.size > 0 && this.heavySet.has(tile),
+      beastGround: (tile) => this.beastSet.size > 0 && this.beastSet.has(tile),
       fireLine: () => this.fireTiles,
       plateActive: (id) => this.plates.get(id)?.lastState ?? false,
       stationOf: (animalId) => this.world?.entities.get(animalId, C.Tame)?.assignedTo ?? 0,
@@ -166,9 +172,15 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
       const id = event['target'];
       const b = typeof id === 'number' ? ctx.world.entities.get(id, C.Building) : undefined;
       if (b === undefined) return;
-      const on = !b.toggled;
+      // § Levers: a pull turns over what the lever is linked to, wherever the lever stood; with nothing
+      // to turn, only the lever moves, and a pull that sets off no blast trap either says so.
+      const turn = ctx.readers.of<BuildingsReader>('14').leverTurn(id as EntityId);
+      const on = turn ?? !b.toggled;
       ctx.world.entities.add(id as EntityId, C.Building, { ...b, toggled: on });
       ctx.emit({ type: 'MechanismTriggered', sourceId: id, on });
+      if (turn === null && !b.linkedIds.some((target) => this.traps.get(target)?.kind === 'blast' && this.traps.get(target)?.state === 'armed')) {
+        ctx.emit({ type: 'LeverIdle', leverId: id, linked: b.linkedIds.length > 0, tile: b.origin });
+      }
     }
     if (event.type === 'FluidsChanged') {
       for (const id of Array.from(this.plates.keys()).sort((a, b) => a - b)) updatePlate(ctx, id, this.plates.get(id) as PlateRecord);
@@ -185,7 +197,10 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
     return this.fireSet.size > 0;
   }
 
-  private setFireLine(tiles: readonly TileIndex[], heavy: readonly TileIndex[]): void {
+  private setFireLine(tiles: readonly TileIndex[], heavy: readonly TileIndex[], beast: readonly TileIndex[]): void {
+    this.beastTiles = beast.slice();
+    this.beastSet.clear();
+    for (const tile of beast) this.beastSet.add(tile);
     this.fireTiles = tiles.slice();
     this.fireSet.clear();
     for (const tile of tiles) this.fireSet.add(tile);
@@ -197,7 +212,7 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
   override tick(ctx: TickContext): void {
     if (ctx.tick % FIRE_LINE_REFRESH_TICKS === 0) {
       const fire = fireLineTiles(ctx);
-      if (fire.tiles.length > 0 || this.fireSet.size > 0) this.setFireLine(fire.tiles, fire.heavy);
+      if (fire.tiles.length > 0 || this.fireSet.size > 0) this.setFireLine(fire.tiles, fire.heavy, fire.shunned);
     }
     for (const id of Array.from(this.plates.keys()).sort((a, b) => a - b)) updatePlate(ctx, id, this.plates.get(id) as PlateRecord);
     blastTrapHazards(ctx, this.traps);
@@ -290,6 +305,7 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
       ...(this.retreats.size === 0 ? {} : { retreats: Array.from(this.retreats.entries()).sort((a, b) => a[0] - b[0]) }),
       ...(this.fireTiles.length === 0 ? {} : { fireLine: this.fireTiles.slice() }),
       ...(this.heavyTiles.length === 0 ? {} : { heavyFire: this.heavyTiles.slice() }),
+      ...(this.beastTiles.length === 0 ? {} : { beastGround: this.beastTiles.slice() }),
       rng: (this.rng as RngStream).state() };
   }
   deserialize(state: DefenseStateV1, ctx: InitContext): void {
@@ -299,7 +315,7 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
     this.plates.clear(); for (const [id, record] of state.plates) this.plates.set(id, { ...record });
     this.chains.clear(); for (const [id, animal] of state.chains) this.chains.set(id, animal);
     this.retreats.clear(); for (const [id, tile] of state.retreats ?? []) this.retreats.set(id, tile);
-    this.setFireLine(state.fireLine ?? [], state.heavyFire ?? []);
+    this.setFireLine(state.fireLine ?? [], state.heavyFire ?? [], state.beastGround ?? []);
     this.rng?.setState(state.rng);
   }
 }

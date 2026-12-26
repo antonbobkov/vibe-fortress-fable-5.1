@@ -37,6 +37,7 @@ import type { TerrainReader } from '@systems/terrain';
 import { BARROW_MOUND_REACH } from '@systems/terrain/constants';
 import type { ThreatsReader } from '@systems/threats';
 import { greatSpecies } from '@systems/threats/hidden-eyes';
+import { type DressReader, type DressThing, dressOf } from './dress';
 import { MonsterMarks } from './monsters';
 import { MERE_PEAT_RING } from '@systems/terrain/constants';
 import { ISO_HEARTH_REACH, ISO_TALK_REACH } from '../constants';
@@ -258,6 +259,8 @@ export class SceneLayers {
   private readonly registry: Registry;
 
   private frameReaders: ReaderSet | null = null;
+  /** What a tale's place is dressed with; null for the hall's map. */
+  private dress: DressReader | null = null;
   private overlayIds: readonly string[] = DEFAULT_OVERLAYS;
   private on = { designations: true, zones: true, stations: false, usage: false, light: false, fluidLevels: false, temperature: false, jobs: false, connectivity: false, paths: false, chunks: false };
   private selected = 0;
@@ -281,6 +284,10 @@ export class SceneLayers {
   /** A glowing wearer's 3×3 this frame: 2 on the wearer's own tile and 1 around it. */
   private readonly glowTiles = new Map<TileIndex, number>();
   private readonly glowing = new Set<EntityId>();
+  /** 14 § Carry the hearth: who carries the pan of embers this frame, or 0. */
+  private embersCarrier: EntityId = 0;
+  /** The tile the pan of embers is on this frame, or -1. */
+  embersAt: TileIndex = -1;
   /** Who has an artifact on it, and which. */
   private readonly artBearers = new Map<EntityId, EntityId>();
   /** Who has an idea that waits for an answer, and who is at the bench on one. */
@@ -357,6 +364,7 @@ export class SceneLayers {
   /** Read the frame's readers and view once and build the per-frame indexes. */
   beginFrame(readers: ReaderSet, view: SceneView): void {
     this.frameReaders = readers;
+    this.dress = dressOf(readers);
     const ids = view.overlays ?? DEFAULT_OVERLAYS;
     this.overlayIds = ids;
     this.on = {
@@ -428,6 +436,16 @@ export class SceneLayers {
 
   get reducedMotion(): boolean {
     return this.reduced;
+  }
+
+  /** Whether the map is a tale's place, dressed for it (`dress.ts`). */
+  get dressed(): boolean {
+    return this.dress !== null;
+  }
+
+  /** What a tale's place has on a tile beyond its map, the lights first. */
+  dressAt(i: TileIndex): readonly DressThing[] {
+    return this.dress === null ? [] : [...(this.dress.moving().get(i) ?? []), ...this.dress.at(i)];
   }
 
   /** 06's weather state this frame, or null without 06. */
@@ -526,6 +544,7 @@ export class SceneLayers {
    * a barrow is known from the first tick, and only its chamber is not.
    */
   mound(i: TileIndex): boolean {
+    if (this.dress?.hill(i) === true) return true;
     if (this.mounds.size === 0 || !this.mounds.has(i)) return false;
     const map = this.frameReaders?.map;
     return map !== undefined && map.kindAt(i) === TK_MOUND && (map.flagsAt(i) & (TF_CONSTRUCTED | TF_SMOOTHED)) === 0;
@@ -661,6 +680,7 @@ export class SceneLayers {
       material: b.material,
       magma: row.magmaVariantOf !== undefined || row.tags.includes('magma'),
       occupant: occupant === 0 ? null : occupant,
+      ...(b.state === 'built' && b.itemId !== 0 && readers.entities.get(b.itemId, C.Item)?.art !== undefined ? { art: true as const } : {}),
     };
   }
 
@@ -954,6 +974,7 @@ export class SceneLayers {
       ...(art === undefined ? {} : { art }),
       ...(idea === undefined ? {} : { idea }),
       carrying: carried === 0 ? null : carried,
+      ...(this.embersCarrier === id ? { embers: true as const } : {}),
       ...(rank === CreatureRank.Dwarf && this.isHeld(readers, id) ? { held: true as const } : {}),
     };
   }
@@ -1097,7 +1118,7 @@ export class SceneLayers {
     switch (brain.activity) {
       case 'thirst': return { pose: 'drink', face: this.waterBeside(readers, at) };
       case 'hunger': return { pose: 'eat', face: null };
-      case 'comfort': case 'wake': case 'feast': {
+      case 'comfort': case 'wake': case 'feast': case 'names': case 'embers': case 'embers_walk': {
         const fire = this.hearthNear(readers, at);
         return fire === null ? null : { pose: 'warm', face: fire };
       }
@@ -1403,6 +1424,10 @@ export class SceneLayers {
     this.glowing.clear();
     const entities = readers.entities;
     const map = readers.map;
+    // 14 § Carry the hearth: the pan of embers lights its carrier's way (the graphical map by its fire light).
+    this.embersCarrier = readers.has('10') ? readers.of<Partial<DwarvesReader>>('10').embers?.()?.carrierId ?? 0 : 0;
+    const bearer = this.embersCarrier === 0 ? undefined : entities.get(this.embersCarrier, C.Position);
+    this.embersAt = bearer === undefined ? -1 : map.index(bearer.x, bearer.y, bearer.z);
     for (const id of entities.with(C.Equipment)) {
       if (!entities.has(id, C.Creature) || !wearsLight(entities, this.registry, id)) continue;
       const hostile = entities.get(id, C.Hostile);

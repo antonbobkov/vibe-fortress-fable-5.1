@@ -40,6 +40,7 @@ The tick order is also the dependency order for readers that are needed *within 
 | 24 | UI & Input | presentation | per frame | Screens; panels; widgets; keymap; mouse; announcements and log |
 | 25 | Runecraft | `magic` | 1 | Rune; sanctums and attunement; spells; enchantment rows; draughts; summons; timed effects |
 | 26 | Audio | presentation | per frame | The mix and mute; moment, interface and workshop sounds; the ambience bed (with 24's music and sound effects) |
+| 27 | Sorties | `sorties` | 1 | The hall's own raids: the far places of a world, who holds them, what lies there, what the hall knows of them |
 
 Creature behavior is split by owner: dwarves are driven by 10 (which defers to 11 for work and to 16 for military duty), animals by 08, hostiles by 18. Movement along a path is a core helper used by all three.
 
@@ -364,7 +365,7 @@ Creature behavior is split by owner: dwarves are driven by 10 (which defers to 1
 - A raised bridge is a wall tile; a lowered one a floor; anything on a bridge when it raises is crushed or thrown. A closed floodgate blocks fluid; an open one is a floor.
 - Hearth alert: civilians path to the hearth hall or the nearest indoor tile behind a door; doors set to "lock on alert" lock.
 
-**Reads.** 14 buildings; 16 hostility; 04 fluids; 22 paths. **Emits.** `TrapTriggered`, `TrapSpent`, `MechanismTriggered`, `CreatureCaged`.
+**Reads.** 14 buildings; 16 hostility; 04 fluids; 22 paths. **Emits.** `TrapTriggered`, `TrapSpent`, `MechanismTriggered`, `LeverIdle`, `CreatureCaged`.
 
 **Player touchpoints.** Trap and mechanism building; link editor; lever pull command; alert selector.
 
@@ -477,3 +478,19 @@ Creature behavior is split by owner: dwarves are driven by 10 (which defers to 1
 **Reads.** map, calendar, 06, 10, 11, 14. **Emits.** Nothing.
 
 **Player touchpoints.** Settings (Master volume, Mute all, Ambience volume, Ambience); the mute key.
+
+## 27 Sorties — [`27-sorties.md`](27-sorties.md)
+
+**Purpose.** The places beyond the map that the hall may raid, and what it has been told of them.
+
+**Owns.** The places a hall has heard of; the `placeKinds`, `placeGrounds`, `placeHolds`, `placeNames` and `grudgeKinds` tables.
+
+**Key rules.**
+- A place is a function of the world's seed, its region and the content: nothing is added to the world's record, and two halls on one world find the same.
+- Every hall has a beast cave in reach, but for one alone on its island.
+- The hall knows nothing until it is told; a panel shows only what it has been told.
+- A player reads "raid" for both sides, and every text says whose.
+
+**Reads.** 01, 10, 11, 13, 14, 15, 16, 18, 20, 22. **Emits.** `PlaceLearned`, `SortieMustering`, `SortieCancelled`, `SortieLeft`, `SortieRunner`, `SortieWaiting`, `SortieReturned`, `SortieOverdue`, `SortieLost`, `StrayCameHome`, `PlaceSacked`, `GraveRobbed`.
+
+**Player touchpoints.** The panel Our raids; the log's lines of traders' talk.

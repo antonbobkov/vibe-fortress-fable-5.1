@@ -9,7 +9,7 @@ import type { ReaderSetLike, TickContext } from '@core/system';
 import type { Alert, EntityId, Tick } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { WATCH_HOURS } from '@systems/dwarves/constants';
-import { awaitsBandage } from '@systems/health/wounds';
+import { awaitsBandage, goesHome, liesUnderFire, roofTile } from '@systems/health/wounds';
 import type { JobsReader } from '@systems/jobs';
 import { STAND_BY_TILES } from './constants';
 import type { TargetManager } from './targets';
@@ -86,14 +86,19 @@ export function stepStandBy(ctx: TickContext, squad: Squad, alert: Alert, target
   if (was === undefined && !squad.members.some((m) => entities.has(m, C.Patient))) return;
   const jobs = view.has('11') ? view.of<JobsReader>('11') : null;
   const lies = (m: EntityId): boolean => liesOut(view, m) && (jobs?.carrierOf(m) ?? 0) === 0;
-  const who = was !== undefined && lies(was.memberId) ? was.memberId
-    : squad.members.find((m) => (was !== undefined || entities.get(m, C.Soldier)?.onDuty === true) && lies(m));
-  if (who === undefined || calledHome(entities, alert)) {
+  const mine = squad.members.filter((m) => (was !== undefined || entities.get(m, C.Soldier)?.onDuty === true) && lies(m));
+  // T-1606: with two down, the one who lies still comes before the one on his way home.
+  const still = (m: EntityId): boolean => entities.get(m, C.Body)?.conscious === false || !goesHome(view, m, ctx.tick);
+  const kept = was !== undefined && lies(was.memberId) ? was.memberId : undefined;
+  const who = kept !== undefined && (was?.over === true || still(kept)) ? kept : mine.find(still) ?? kept ?? mine[0];
+  // Nobody stands still in a line of fire: he is fetched out of it by 17's rules, and the squad fights or goes to its post.
+  if (who === undefined || calledHome(entities, alert) || liesUnderFire(view, who)) {
     delete squad.standBy;
     return;
   }
   const same = was?.memberId === who;
-  const since = same ? was.since : ctx.tick;
+  // One watch for both of them: from the one who walks to the one who lies, it goes on.
+  const since = was !== undefined && kept !== undefined ? was.since : ctx.tick;
   if (was === undefined && !squad.members.some((m) => m !== who && fit(view, m, since))) return;
   const over = same && (was.over === true || ctx.tick - since >= WATCH_HOURS * TICKS_PER_HOUR);
   const next: StandBy = { memberId: who, since, ...(over ? { over } : {}) };
@@ -106,7 +111,7 @@ export function stepStandBy(ctx: TickContext, squad: Squad, alert: Alert, target
 function bearerFor(ctx: TickContext, view: ReaderSetLike, squad: Squad, s: StandBy, now: EntityId | undefined, jobs: JobsReader, targets: TargetManager): EntityId | undefined {
   const { entities } = view;
   const who = s.memberId;
-  if (entities.get(who, C.Body)?.conscious !== false || (entities.get(who, C.Patient)?.bedId ?? 0) === 0 || awaitsBandage(ctx.readers, who, ctx.tick)) return undefined;
+  if (entities.get(who, C.Body)?.conscious !== false || ((entities.get(who, C.Patient)?.bedId ?? 0) === 0 && roofTile(ctx.readers, who) < 0) || awaitsBandage(ctx.readers, who, ctx.tick)) return undefined;
   const job = jobs.byKey(`carry_patient:${who}`);
   if (job?.state === 'blocked') return undefined;
   if (now !== undefined) {

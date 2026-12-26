@@ -58,8 +58,9 @@ describe('T-1584 the first winter wish', () => {
   });
 
   it('a smooth hall: the note says how, a reminder comes a week before the end, and the last tile meets it', () => {
-    const { w } = hall('t1584-smooth', WINTER - 5);
-    w.step(10);
+    const { w } = hall('t1584-smooth', WINTER + TICKS_PER_DAY - 5);
+    w.newSeason(3);
+    w.step(1);
     const set = w.events('WhimSet')[0]!;
     expect(set).toMatchObject({ whimId: 'whim_smooth_hall' });
     expect(say(w, set)).toMatch(/^Ketil Ironvein, Thane, wishes for a smooth hearth hall by the end of the season: 0 of\u00a01\d\d tiles smoothed\. Smooth it with Designate \[d\]\.$/);

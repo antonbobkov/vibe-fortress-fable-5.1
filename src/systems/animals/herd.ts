@@ -18,7 +18,7 @@ import type { Map3D } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { Edge, EntityId, Tick, TileIndex } from '@core/types';
 import { armorReduction } from '@systems/combat/melee';
-import { isEdgeTile, movementClassOf, packOf, tileOf, woundedToFlee, type BrainHost } from './brain';
+import { isEdgeTile, movementClassOf, packOf, senseless, tileOf, woundedToFlee, type BrainHost } from './brain';
 import { HERD_LOOK_TICKS, HERD_RING_RADIUS, HERD_RING_TICKS, HERD_RUN_TICKS, HERD_SENSE_RADIUS } from './constants';
 import type { HabitParams } from './habits';
 
@@ -71,17 +71,17 @@ export class Herds {
       host.map.zOf(tileOf(host, o)) === host.map.zOf(at)).sort((a, b) => a - b);
   }
 
-  /** One of a herd was attacked. */
-  struck(host: BrainHost, ctx: TickContext, id: EntityId, by: EntityId): void {
+  /** One of a herd was struck by `by`; `foe`: whom a ring turns on for it, 0 for nobody (a mishap). */
+  struck(host: BrainHost, ctx: TickContext, id: EntityId, by: EntityId, foe: EntityId): void {
     const species = host.entities.get(id, C.Creature)?.species ?? 0;
     const p = this.paramsOf(host, species);
     if (p?.startles?.includes('struck') !== true || host.entities.get(id, C.Creature)?.cagedIn) return;
     const act = this.acts.find((a) => a.members.some(([m]) => m === id));
     if (act !== undefined) {
-      if (act.how === 'ring') { act.foe = by; act.until = ctx.tick + HERD_RING_TICKS; }
+      if (act.how === 'ring') { if (foe !== 0) act.foe = foe; act.until = ctx.tick + HERD_RING_TICKS; }
       return;
     }
-    this.start(host, ctx, id, tileOf(host, by), p, by);
+    this.start(host, ctx, id, tileOf(host, by), p, foe);
   }
 
   /** A blast within a herd's `radius`. */
@@ -122,7 +122,9 @@ export class Herds {
 
   private start(host: BrainHost, ctx: TickContext, id: EntityId, source: TileIndex, p: HabitParams, by: EntityId): void {
     if (host.movement === null) return;
-    const herd = this.herdOf(host, id).filter((m) => !this.has(m) && !woundedToFlee(host, m));
+    const near = this.herdOf(host, id).filter((m) => !this.has(m));
+    // One that lies unconscious is left lying (T-1605), and its own herd does not tread on it.
+    const herd = near.filter((m) => !woundedToFlee(host, m) && !senseless(host, m));
     if (herd.length < (p.response === 'ring' ? p.holds ?? 1 : 2)) return;
     const map = host.map;
     const z = map.zOf(tileOf(host, id));
@@ -141,7 +143,7 @@ export class Herds {
     const members = p.response === 'ring' ? this.ringSpots(host, herd, middle) : herd.map((m): [EntityId, TileIndex] => [m, lineEnd(host, m, dx, dy, p.run ?? 0)]);
     if (members === null) return;
     this.acts.push({
-      how: p.response ?? 'run', species, members, foe: p.response === 'ring' ? by : 0, trodden: [],
+      how: p.response ?? 'run', species, members, foe: p.response === 'ring' ? by : 0, trodden: near.filter((m) => senseless(host, m)),
       centre: middle, until: ctx.tick + (p.response === 'ring' ? HERD_RING_TICKS : HERD_RUN_TICKS),
     });
     for (const [m] of members) {
@@ -191,12 +193,21 @@ export class Herds {
       }
     }
     for (const act of this.acts.slice()) {
-      act.members = act.members.filter(([id]) => host.entities.alive(id) && !host.entities.get(id, C.Creature)?.cagedIn && tileOf(host, id) >= 0 && !extra(id));
+      act.members = act.members.filter(([id]) => host.entities.alive(id) && !host.entities.get(id, C.Creature)?.cagedIn && tileOf(host, id) >= 0 && !extra(id) && !this.fallen(host, act, id));
       const p = this.paramsOf(host, act.species);
       if (p === undefined || act.members.length === 0) this.end(act);
       else if (act.how === 'run') this.run(host, ctx, act, p);
       else this.ring(host, ctx, act, p);
     }
+  }
+
+  /** Whether one of a herd has fallen unconscious: the herd goes on without it, and past it. */
+  private fallen(host: BrainHost, act: HerdAct, id: EntityId): boolean {
+    if (!senseless(host, id)) return false;
+    host.setTarget(id, 0);
+    host.movement?.stopWalking(id);
+    act.trodden.push(id);
+    return true;
   }
 
   private end(act: HerdAct): void {
@@ -238,7 +249,7 @@ export class Herds {
 
   private ring(host: BrainHost, ctx: TickContext, act: HerdAct, p: HabitParams): void {
     // One bled below its flee percent stands no more, and does as it would alone.
-    act.members = act.members.filter(([id]) => !woundedToFlee(host, id) && host.entities.get(id, C.Body)?.conscious !== false);
+    act.members = act.members.filter(([id]) => !woundedToFlee(host, id));
     const herd = act.members.map(([id]) => id);
     const at = act.foe === 0 ? -1 : tileOf(host, act.foe);
     const strikes = at >= 0 && host.entities.alive(act.foe) && host.map.zOf(at) === host.map.zOf(act.centre) && distance(host.map, at, act.centre) <= (p.radius ?? 0);

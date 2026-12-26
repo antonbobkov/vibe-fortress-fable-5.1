@@ -25,6 +25,8 @@ import {
   COMBAT_CADENCE,
   COMBAT_PHASE,
   FLEE_BLOOD_PERCENT,
+  GO_ROUND_STEPS,
+  GUEST_HOLD_TICKS,
   HELD_SHOT_TILES_PAST,
   REEQUIP_CHECK_DAYS,
 } from './constants';
@@ -52,7 +54,7 @@ import {
 import type { CombatStateV1 } from './state';
 import type { JobsReader } from '@systems/jobs/reader';
 import { TargetManager } from './targets';
-import { strikeTile, threatScan } from './threats';
+import { rangeOf, strikeTile, threatScan } from './threats';
 import { clearLineTile, kitingTile } from './kiting';
 import { artifactFetched, bearerRefusal, borneBy, fetchedFor, putsDown, setBearer } from './bearer';
 import { bearerWorth } from './bearer-worth';
@@ -60,9 +62,13 @@ import { lacksShots, shareAmmunition } from './ammunition';
 import { clearDestroyedEquipment, clearGearNotHeld, dropWhatArmsCannotHold, handInKit, holdsTrainingWeapon, realWeaponFree, reequipAllSquads, reequipSoldier, reequipSquad } from './equipment';
 import { getBarracksForSquad, stepTraining, wardenOf } from './training';
 import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, runeCovers, type CastHost } from '@systems/magic/cast';
-import { allyOn, allyOnLine, carelessThisTime, nearestClearTarget, type RayTo } from './clear-shot';
+import { allyOn, allyOnLine, carelessThisTime, meleeOnLine, mindsMelee, nearestClearTarget, type RayTo } from './clear-shot';
 import { CASTER_HOLD_DISTANCE } from '@systems/magic/constants';
-import { FLEE_TICKS, WAR_ANIMAL_RADIUS } from '@systems/animals/constants';
+import { FLEE_TICKS, QUIET_REGION_HARM_PERCENT, WAR_ANIMAL_RADIUS } from '@systems/animals/constants';
+import type { AnimalsReader } from '@systems/animals/reader';
+import { foeAtBay } from './at-bay';
+import { inFront } from './front';
+import { GoRound } from './go-round';
 import { stepFled } from './fled';
 import { chargeOf, Charges } from './charge';
 
@@ -121,6 +127,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     'ZoneChanged',
     'AttackResolved',
     'ArtifactGained',
+    'DoorBroken',
   ];
 
   private releaseDestroyObserver: (() => void) | null = null;
@@ -152,8 +159,11 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
    * out of danger hand it in. Saved, omitted when none.
    */
   private readonly kitOwed = new Set<EntityId>();
+  /** § Squads, a breach: the tiles of the doors broken in. Saved, omitted when none. */
+  private readonly brokenDoors = new Set<TileIndex>();
   /** § Melee resolution, The charge: the runs of the creatures that charge. */
   private readonly charges = new Charges();
+  private readonly round = new GoRound();
   /** Event dispatch sees all items created by the previous tick before any ItemCreated handler. */
   private lastItemReequipTick = -1;
 
@@ -198,6 +208,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
         fetchedFor: (itemId) => fetchedFor(ctx, itemId),
       },
       (id) => this.shotHeldFor(id),
+      (hunterId, quarryId) => this.onHuntLine(hunterId, quarryId),
+      (tile) => this.brokenDoors.has(tile),
     );
 
     // Registrations
@@ -336,6 +348,48 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     return fireRanged(ctx, shooterId, targetId, this.targets.cooldownUntil, options);
   }
 
+  /** § Ranged resolution, Held shot, a hunt: the line of a hunter's shot at its quarry from `from` (its own tile when absent), as {@link shotHeld} takes it. */
+  private huntLine(ctx: TickContext, id: EntityId, quarry: EntityId, from?: TileIndex): { tile: TileIndex; ray: readonly TileIndex[] } | null {
+    const entities = ctx.world.entities;
+    const launcher = weaponOf(entities, ctx.registry, id)?.weaponDef.launcher;
+    const pos = entities.get(id, C.Position);
+    if (launcher?.ammo === undefined || pos === undefined) return null;
+    const map = ctx.world.map;
+    const at = from ?? map.index(pos.x, pos.y, pos.z);
+    const line = this.rayFrom(ctx, at, launcher.range)(quarry);
+    if (line === null) return null;
+    const far = Math.max(Math.abs(map.xOf(at) - map.xOf(line.tile)), Math.abs(map.yOf(at) - map.yOf(line.tile))) + Math.abs(map.zOf(at) - map.zOf(line.tile)) * 2;
+    return far > launcher.range ? null : line;
+  }
+
+  /** `combat.onHuntLine`: who stands on the line of a hunter's shot at its quarry; 0 for nobody, or for no line at all. */
+  onHuntLine(hunterId: EntityId, quarryId: EntityId): EntityId {
+    const ctx = this.shotCtx();
+    const line = ctx === null ? null : this.huntLine(ctx, hunterId, quarryId);
+    return ctx === null || line === null ? 0 : allyOn(ctx, hunterId, line.tile, line.ray);
+  }
+
+  /** `combat.clearHuntTile`: breadth first over a fortress walker's steps on the hunter's level, so the nearest, the first found on a tie. */
+  clearHuntTile(hunterId: EntityId, quarryId: EntityId, steps: number): TileIndex {
+    const ctx = this.shotCtx();
+    const pos = ctx?.world.entities.get(hunterId, C.Position);
+    if (ctx === null || pos === undefined) return -1;
+    const map = ctx.world.map;
+    const from = map.index(pos.x, pos.y, pos.z);
+    const walked = new Map<TileIndex, number>([[from, 0]]);
+    for (const [at, n] of walked) {
+      if (at !== from) {
+        const line = this.huntLine(ctx, hunterId, quarryId, at);
+        if (line !== null && allyOn(ctx, hunterId, line.tile, line.ray) === 0) return at;
+      }
+      if (n >= steps) continue;
+      for (const [to] of ctx.readers.pathing.edges(at, 'walker', { faction: 'fortress' })) {
+        if (map.zOf(to) === pos.z && !walked.has(to)) walked.set(to, n + 1);
+      }
+    }
+    return -1;
+  }
+
   /** Shoot at a target this system has chosen, its line already checked. */
   private shoot(shooterId: EntityId, targetId: EntityId): boolean {
     const ctx = this.shotCtx();
@@ -402,16 +456,49 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     if (channel && heldSpellKind(ctx, w) !== 'bolt') return target;
     const rayTo = this.rayFrom(ctx, from, launcher.range);
     const held = rayTo(target);
-    if (held !== null && !allyOnLine(ctx, id, held.tile, held.ray)) return target;
+    if (held !== null && !allyOnLine(ctx, id, held.tile, held.ray)) {
+      this.targets.guestHeld.delete(id);
+      return target;
+    }
     // An ally on the line: one draw on the shooter's own stream decides whether it is careless.
-    const weigh = held === null ? { drew: false, careless: false } : this.weighShot(ctx, id, w, channel);
+    const weigh = held === null ? { drew: false, careless: false } : this.weighShot(ctx, id, w, channel, target, held);
     if (weigh.careless) return target;
     const isHostile = (a: EntityId, b: EntityId): boolean => isCreatureHostile(ctx.world.entities, a, b, (e) => this.targets.targetOf(e));
     const other = channel
       ? otherBoltTarget(ctx, id, w, target, isHostile, rayTo)
       : nearestClearTarget(ctx, id, target, launcher.range, isHostile, () => true, rayTo, true);
-    if (other === 0 && weigh.drew) this.holdAim(ctx, id, w);
-    return other;
+    if (other !== 0) {
+      this.targets.guestHeld.delete(id);
+      return other;
+    }
+    if (held !== null && this.guestsLongEnough(ctx, id, target, held)) return target;
+    if (weigh.drew) this.holdAim(ctx, id, w);
+    return 0;
+  }
+
+  /**
+   * § Held shot, guests (T-1607): no foe is safe for long behind a caravan's people. A shooter that has waited
+   * `GUEST_HOLD_TICKS` for guests alone, with nothing else to shoot, sends one shot through at a foe of the hall
+   * or at a beast beside the one it is after, and then waits again. A beast out of reach of anybody it leaves be.
+   */
+  private guestsLongEnough(ctx: TickContext, id: EntityId, target: EntityId, line: { tile: TileIndex; ray: readonly TileIndex[] }): boolean {
+    const held = this.targets.guestHeld;
+    const entities = ctx.world.entities;
+    const a = entities.get(target, C.Position);
+    const b = entities.get(this.targets.targetOf(target), C.Position);
+    const foe = isFactionHostile('fortress', entities.get(target, C.Creature)?.faction ?? '') ||
+      (a !== undefined && b !== undefined && a.z === b.z && Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= 1);
+    if (!foe || allyOn(ctx, id, line.tile, line.ray, false) !== 0) {
+      held.delete(id);
+      return false;
+    }
+    const since = held.get(id);
+    if (since === undefined || since.target !== target) held.set(id, { target, since: ctx.tick });
+    else if (ctx.tick - since.since >= GUEST_HOLD_TICKS) {
+      held.delete(id);
+      return true;
+    }
+    return false;
   }
 
   /**
@@ -481,9 +568,12 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
 
   /**
    * § Ranged resolution, Held shot: the one draw of a shooter with an ally on its line, on 16's
-   * stream for a launcher with ammunition and on 25's for a caster, by its shooting skill.
+   * stream for a launcher with ammunition and on 25's for a caster, by its shooting skill. Nobody of the hall is careless, and
+   * nothing is drawn, past one of its own in a melee (T-1626).
    */
-  private weighShot(ctx: TickContext, id: EntityId, w: ReturnType<typeof weaponOf>, channel: boolean): { drew: boolean; careless: boolean } {
+  private weighShot(ctx: TickContext, id: EntityId, w: ReturnType<typeof weaponOf>, channel: boolean,
+    target: EntityId, line: { tile: TileIndex; ray: readonly TileIndex[] }): { drew: boolean; careless: boolean } {
+    if (mindsMelee(ctx.world.entities, id) && meleeOnLine(ctx, id, target, line.tile, line.ray, (a, b) => isCreatureHostile(ctx.world.entities, a, b, (e) => this.targets.targetOf(e)))) return { drew: false, careless: false };
     const skill = w === null ? 0 : getSkill(ctx.world.entities, ctx.registry, id, w.weaponDef.skill);
     return carelessThisTime(channel ? ctx.world.rngFor('25') : this.rng, skill);
   }
@@ -508,7 +598,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     const line = this.rayFrom(ctx, ctx.world.map.index(pos.x, pos.y, pos.z), launcher.range)(target);
     if (line === null || !allyOnLine(ctx, shooterId, line.tile, line.ray)) return false;
     if ((this.targets.cooldownUntil.get(shooterId) ?? 0) > ctx.tick) return true;
-    const weigh = this.weighShot(ctx, shooterId, w, false);
+    const weigh = this.weighShot(ctx, shooterId, w, false, target, line);
     if (weigh.careless) return false;
     if (weigh.drew) this.holdAim(ctx, shooterId, w);
     return true;
@@ -539,6 +629,28 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     }
     if (dist > CASTER_HOLD_DISTANCE || !runeCovers(ctx, id, w)) return false;
     ctx.world.services.movement?.stopWalking(id);
+    return true;
+  }
+
+  /**
+   * § Attack cooldown, the front of a tile: a step on `id`'s way round to a tile beside its target with room to strike. A soldier
+   * on hold goes to the tile that closing up has for it, or back to its post. False for one who has no way, and for one who does
+   * not go: a civilian, a chained animal, one with a launcher.
+   */
+  private stepRound(ctx: TickContext, id: EntityId, from: TileIndex, target: EntityId, to: TileIndex): boolean {
+    const entities = ctx.world.entities;
+    const soldier = entities.get(id, C.Soldier);
+    if (soldier?.onDuty === true && soldier.stance === 'hold') {
+      const post = this.holdPosts.get(id);
+      if (post === undefined || post === from) return false;
+      ctx.world.services.movement?.walkTo(id, post, 'combat', ctx);
+      return true;
+    }
+    if (soldier?.onDuty !== true && entities.has(id, C.Brain)) return false;
+    if ((entities.get(id, C.Tame)?.assignedTo ?? 0) !== 0 || rangeOf(entities, ctx.registry, id) !== undefined) return false;
+    const next = this.round.step(ctx, id, from, target, to, (e) => this.targets.targetOf(e), () => moverOf(ctx, id).mover);
+    if (next < 0) return false;
+    ctx.world.services.movement?.walkTo(id, next, 'combat', ctx);
     return true;
   }
 
@@ -592,7 +704,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       if (bodyA !== undefined && !bodyA.conscious) continue;
 
       // 25 § Effects: under a `flee` effect the creature keeps its target, does not attack, and runs.
-      if (stepFled(ctx, id, target)) continue;
+      // A soldier with nowhere to run strikes who stands beside it.
+      if (stepFled(ctx, id, target) && foeAtBay(ctx, id, this.targets) !== target) continue;
 
       if (bodyA !== undefined && bodyA.maxBlood > 0) {
         const soldier = entities.get(id, C.Soldier);
@@ -600,7 +713,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
         // 16 § Fleeing and morale in combat: the blood rule is for animals and hostiles. A dwarf
         // (a brain) that holds a target was cornered or caught, and fights on until 10 ends it (T-1400);
         // a mindless creature (the dead) fights on whatever it has lost.
-        if (creature && (!soldier || !soldier.onDuty) && creature.faction !== 'deep' && !entities.has(id, C.Brain)) {
+        if (creature && (!soldier || !soldier.onDuty) && creature.faction !== 'deep' && !entities.has(id, C.Brain) && entities.get(id, C.Hostile)?.cornered !== true) {
           const spTable = ctx.registry.table<{
             id: string;
             temper: string;
@@ -698,9 +811,15 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
 
       if (isAdjacent) {
         this.targets.unreachableSince.delete(id);
-        if (ready) {
-          this.targets.engagements.set(id, tick);
-          resolveMelee(ctx, id, target, this.targets.cooldownUntil, charging === 'strikes' && charge !== undefined ? { charge: charge.attack } : undefined);
+        // § Attack cooldown, the front of a tile: whoever stands behind it goes round, or waits. A charge has come at a run and strikes.
+        const behind = charging !== 'strikes' && !inFront(ctx.readers, id, tileA, (e) => this.targets.targetOf(e));
+        if (ready) this.targets.engagements.set(id, tick);
+        if (behind) this.stepRound(ctx, id, tileA, target, tileT);
+        else if (ready) {
+          resolveMelee(ctx, id, target, this.targets.cooldownUntil, {
+            ...(charging === 'strikes' && charge !== undefined ? { charge: charge.attack } : {}),
+            ...(entities.has(id, C.Wild) && this.initCtx?.readers.has('08') === true && this.initCtx.readers.of<AnimalsReader>('08').holdsBack(id, target) ? { harmPercent: QUIET_REGION_HARM_PERCENT } : {}),
+          });
         }
       } else if (
         isRanged &&
@@ -766,6 +885,12 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
             } else {
               ctx.world.services.movement?.stopWalking(id);
             }
+            continue;
+          }
+
+          // § Attack cooldown, the front of a tile: where a tile beside the foe is full, straight to one with room.
+          if (dz === 0 && dist <= GO_ROUND_STEPS && this.stepRound(ctx, id, tileA, target, tileT)) {
+            this.targets.unreachableSince.delete(id);
             continue;
           }
 
@@ -861,6 +986,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
           type: 'KillRecorded', killerId: killer, victimId: id, hostile, hunted,
           killerName, killerSpecies: killerCreature?.species ?? 0,
           victimName: typeof event['name'] === 'string' ? event['name'] : '', victimSpecies,
+          ...(typeof event['mistake'] === 'string' ? { mistake: event['mistake'] } : {}),
         });
       }
       return;
@@ -873,7 +999,15 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       return;
     }
 
+    if (event.type === 'DoorBroken') {
+      this.brokenDoors.add(event['tile'] as TileIndex);
+      return;
+    }
     if (event.type === 'HourPassed') {
+      if (this.brokenDoors.size > 0 && ctx.readers.has('14')) {
+        const buildings = ctx.readers.of<BuildingsReader>('14');
+        for (const tile of [...this.brokenDoors]) if (buildings.doorAt(tile)) this.brokenDoors.delete(tile);
+      }
       // § Equipment: those who owe a kit look again each hour; what they put down goes to the soldiers who lack it.
       if (this.kitOwed.size > 0 && this.leaveKit(ctx, [...this.kitOwed].sort((a, b) => a - b))) reequipAllSquads(ctx);
       // And a squad with a shooter that has nothing left to shoot looks for ammunition, and shares what it has (T-1597).
@@ -923,6 +1057,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     if (cmd.type === 'CreateSquad') {
       return createSquad(ctx.world.entities, cmd, this.alertState, ctx.tick, wardenOf(ctx));
     }
+    // 27 § Being away: who is in a squad waits until all of it is home.
+    if ((cmd.type === 'DisbandSquad' || cmd.type === 'SetSquadMembers') && this.membersOf(ctx, cmd).some((id) => ctx.world.entities.has(id, C.Away))) return reject('on_sortie');
     if (cmd.type === 'DisbandSquad') {
       const left = this.membersOf(ctx, cmd);
       const res = disbandSquad(ctx.world.entities, cmd);
@@ -1012,12 +1148,14 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       ...(sessionEnds.length > 0 ? { sessionEnds } : {}),
       ...(this.reequipPhase !== 0 ? { reequipPhase: this.reequipPhase } : {}),
       ...(this.kitOwed.size > 0 ? { kitOwed: Array.from(this.kitOwed).sort((a, b) => a - b) } : {}),
+      ...(this.brokenDoors.size > 0 ? { brokenDoors: Array.from(this.brokenDoors).sort((a, b) => a - b) } : {}),
       ...(this.threatThrottles.size > 0 ? { threatThrottles: Array.from(this.threatThrottles).sort((a, b) => a[0] - b[0]) } : {}),
       ...(this.charges.runs.size > 0 ? { charges: this.charges.save() } : {}),
       alert: this.alertState,
       targets: this.targetManager ? Array.from(this.targetManager.targets.entries()) : [],
       cooldownUntil: this.targetManager ? Array.from(this.targetManager.cooldownUntil.entries()) : [],
       engagements: this.targetManager ? Array.from(this.targetManager.engagements.entries()) : [],
+      ...(this.targetManager?.guestHeld.size ? { guestHeld: Array.from(this.targetManager.guestHeld).sort((a, b) => a[0] - b[0]).map(([id, h]): [EntityId, EntityId, number] => [id, h.target, h.since]) } : {}),
       ...(this.targetManager?.unreachableSince.size ? { unreachableSince: Array.from(this.targetManager.unreachableSince) } : {}),
       ...(this.targetManager?.harmless.size ? { harmless: Array.from(this.targetManager.harmless).sort((a, b) => a[0] - b[0])
         .map(([id, e]): [EntityId, EntityId, number] | [EntityId, EntityId, number, number] => e.struck === e.since ? [id, e.target, e.since] : [id, e.target, e.since, e.struck]) } : {}),
@@ -1036,12 +1174,16 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     this.reequipPhase = state.reequipPhase ?? 0;
     this.kitOwed.clear();
     for (const id of state.kitOwed ?? []) this.kitOwed.add(id);
+    this.brokenDoors.clear();
+    for (const tile of state.brokenDoors ?? []) this.brokenDoors.add(tile);
     this.charges.load(state.charges);
     if (this.targetManager !== null) {
       this.targetManager.targets.clear();
       for (const [k, v] of state.targets ?? []) this.targetManager.targets.set(k, v);
       this.targetManager.cooldownUntil.clear();
       for (const [k, v] of state.cooldownUntil ?? []) this.targetManager.cooldownUntil.set(k, v);
+      this.targetManager.guestHeld.clear();
+      for (const [k, target, since] of state.guestHeld ?? []) this.targetManager.guestHeld.set(k, { target, since });
       this.targetManager.engagements.clear();
       for (const [k, v] of state.engagements ?? []) this.targetManager.engagements.set(k, v);
       this.targetManager.unreachableSince.clear();

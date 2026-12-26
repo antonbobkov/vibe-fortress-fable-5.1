@@ -19,5 +19,7 @@ export interface DefenseStateV1 {
   fireLine?: TileIndex[];
   /** Those of them under heavy fire (more than `RESCUE_MAX_SHOOTERS` shooters) at the last look; absent when none, and in older saves. */
   heavyFire?: TileIndex[];
+  /** Those of `fireLine` on the ground a great beast let be keeps; absent: none. */
+  beastGround?: TileIndex[];
   rng: RngState;
 }

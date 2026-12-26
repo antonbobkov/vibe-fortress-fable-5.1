@@ -1,11 +1,23 @@
 import type { Registry } from '@core/registry';
 import type { Civ } from '@core/types';
-import { GIFT_REPUTATION_CAP, GIFT_REPUTATION_VALUE, MARGIN_BASE, MARGIN_MIN, MARGIN_PER_SKILL, MARGIN_REP_DIVISOR, MERCHANT_MARKUP, TRADE_REPUTATION_BIG, TRADE_REPUTATION_BIG_DELTA, TRADE_REPUTATION_CAP, TRADE_REPUTATION_SHARE } from './constants';
+import { GIFT_REPUTATION_CAP, GIFT_REPUTATION_VALUE, MARGIN_BASE, MARGIN_MIN, MARGIN_PER_SKILL, MARGIN_REP_DIVISOR, MEALS_FULL_PRICE, MEALS_REST_PERCENT, MERCHANT_MARKUP, TRADE_REPUTATION_BIG, TRADE_REPUTATION_BIG_DELTA, TRADE_REPUTATION_CAP, TRADE_REPUTATION_SHARE } from './constants';
 
 interface Preference { civ: Civ; key: string; percent: number }
 
-/** Authored preference rows, with the W4 specificity order. */
+/** The percents already read off a registry's preference rows, by what they were asked for: a caravan's stacks and a full depot ask the same few hundreds of times a frame. */
+const percents = new WeakMap<Registry, Map<string, number>>();
+
+/** What a civilization pays for a kind of good, in percent of its value: the authored preference rows, with the W4 specificity order. */
 export function preferencePercent(registry: Registry, civ: Civ, category: string, material: string, materialClass: string, caged = false): number {
+  let known = percents.get(registry);
+  if (known === undefined) percents.set(registry, known = new Map());
+  const key = `${civ}|${category}|${material}|${materialClass}|${caged ? 1 : 0}`;
+  let percent = known.get(key);
+  if (percent === undefined) known.set(key, percent = readPercent(registry, civ, category, material, materialClass, caged));
+  return percent;
+}
+
+function readPercent(registry: Registry, civ: Civ, category: string, material: string, materialClass: string, caged: boolean): number {
   const rows = registry.derived<readonly Preference[]>('preferences').filter((row) => row.civ === civ);
   const exact = (key: string): number | undefined => rows.find((row) => row.key === key)?.percent;
   if (material === 'deepsilver') return exact('bar deepsilver, deepsilver items') ?? 100;
@@ -42,6 +54,22 @@ export function tradeClass(registry: Registry, civ: Civ, itemType: number, mater
   const typeId = registry.table<{ id: string }>('items').byIndex(itemType)?.id;
   const row = typeId === undefined ? undefined : registry.table<{ id: string; launcher?: { ammo?: string } }>('weapons').byId(typeId);
   return row?.launcher !== undefined && row.launcher.ammo === undefined ? 'wood' : materialClass;
+}
+
+/**
+ * 20 § Meals: what a caravan takes off the valuation of an offer's meals, `taken` of which it has from us
+ * already this visit: the first `MEALS_FULL_PRICE` are paid in full, the dearest of the offer first, the rest at
+ * `MEALS_REST_PERCENT`.
+ */
+export function mealsTired(meals: readonly { readonly unit: number; readonly count: number }[], taken: number): number {
+  let full = Math.max(0, MEALS_FULL_PRICE - taken);
+  let off = 0;
+  for (const { unit, count } of [...meals].sort((a, b) => b.unit - a.unit)) {
+    const paid = Math.min(full, count);
+    full -= paid;
+    off += unit * (count - paid) * (100 - MEALS_REST_PERCENT) / 100;
+  }
+  return off;
 }
 
 export function marginPercent(skill: number, reputation: number): number {

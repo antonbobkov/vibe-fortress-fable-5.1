@@ -27,7 +27,7 @@ import { removeLeavingEquipment } from '@systems/items/leaving';
 import type { ItemsReader } from '@systems/items/reader';
 import { greatBeastRow } from '@systems/threats/beast-schedule';
 import { ARRIVAL_SPREAD } from '@systems/threats/constants';
-import { findOpenHall } from '@systems/threats/open-hall';
+import { findHallWay } from '@systems/threats/open-hall';
 import { findEdgeTiles } from '@systems/threats/parties';
 import type { ThreatsReader } from '@systems/threats/reader';
 import type { WeatherReader } from '@systems/weather/reader';
@@ -141,7 +141,7 @@ export function drawTraveller(seed: string, year: number, registry: Registry, ta
 export class Traveller {
   private who: TravellerState | null = null;
 
-  constructor(private readonly spec: LocalMapSpec | null, private readonly battle: (ctx: InitContext) => boolean) {}
+  constructor(private readonly spec: LocalMapSpec | null, private readonly danger: (ctx: InitContext) => boolean) {}
 
   // ---------- what the player sees ----------
 
@@ -206,23 +206,28 @@ export class Traveller {
     if (!ctx.readers.has('06') || ctx.readers.of<WeatherReader>('06').state() !== 'snow') return;
     const dwarves = ctx.readers.of<DwarvesReader>('10');
     if (dwarves.adults().length === 0 || !this.quiet(ctx)) return;
-    const person = drawTraveller(ctx.world.seed, year, ctx.registry, new Set(dwarves.list().map((id) => ctx.world.entities.get(id, C.Creature)?.name ?? '')));
+    const person = drawTraveller(ctx.world.seed, year, ctx.registry, new Set([...dwarves.list(), ...dwarves.away()].map((id) => ctx.world.entities.get(id, C.Creature)?.name ?? '')));
     if (person === null || day < person.day) return;
-    const door = findOpenHall(ctx.readers, ctx.world, this.edge(person.civ), ctx.tick, true);
-    if (door?.inside === undefined) return;
+    const found = findHallWay(ctx.readers, ctx.world, this.edge(person.civ), ctx.tick, true);
+    // A way to the rest of the hall alone (T-1661) leads to no seat by the hearth.
+    if (found === null || found === 'shut' || found.open.rest === true) return;
+    // The first tile past the way in that a roof covers, clear of the door.
+    const { open, way } = found;
+    const inside = way[way.indexOf(open.tile) + 1] ?? open.tile;
     const { day: _day, ...self } = person;
-    const id = ctx.spawn.creature(ctx.registry.table('creatures').index(this.species(ctx, person.civ)), door.inside, `trader:${person.civ}`, { name: person.name, sex: person.sex });
-    equipStartingClothes(ctx.world as World, id, door.inside);
+    const id = ctx.spawn.creature(ctx.registry.table('creatures').index(this.species(ctx, person.civ)), inside, `trader:${person.civ}`, { name: person.name, sex: person.sex });
+    equipStartingClothes(ctx.world as World, id, inside);
     const before = this.who;
     this.who = {
       year, phase: 'door', id, ...self, until: ctx.tick + TRAVELLER_WAIT_HOURS * TICKS_PER_HOUR,
       ...(before?.told === undefined ? {} : { known: before.told }),
     };
-    ctx.emit({ type: 'TravellerOffered', id, name: person.name, civ: person.civ, skill: person.skill, tile: door.inside, hours: TRAVELLER_WAIT_HOURS });
+    ctx.emit({ type: 'TravellerOffered', id, name: person.name, civ: person.civ, skill: person.skill, tile: inside, hours: TRAVELLER_WAIT_HOURS });
   }
 
+  /** No alarm, and nothing that newcomers would wait for (§ Arrival): a battle, or a raid the hall is warned of. */
   private quiet(ctx: TickContext): boolean {
-    return calm(ctx) && !this.battle(ctx);
+    return calm(ctx) && !this.danger(ctx);
   }
 
   private species(ctx: InitContext, civ: TravellerCiv): string {
@@ -261,8 +266,8 @@ export class Traveller {
     const { map } = ctx.world;
     const { pathing } = ctx.readers;
     const here = movement.tileOf(who.id);
-    const [x, y] = [map.xOf(hearth.origin), map.yOf(hearth.origin)];
-    const far = (t: TileIndex): number => Math.max(Math.abs(map.xOf(t) - x), Math.abs(map.yOf(t) - y));
+    const { x, y, z } = map.unpack(hearth.origin);
+    const far = (t: TileIndex): number => Math.max(Math.abs(map.xOf(t) - x), Math.abs(map.yOf(t) - y)) + map.w * Math.abs(map.zOf(t) - z);
     const seats = buildings.hearthHallTiles()
       .filter((t) => !map.hasFlag(t, TileFlag.Outdoor) && buildings.at(t) === 0 && pathing.passable(t, 'walker') && pathing.reachable(here, t, 'walker'))
       .sort((a, b) => far(a) - far(b) || a - b).slice(0, TRAVELLER_SEATS);
@@ -304,7 +309,8 @@ export class Traveller {
     const base = { id: who.id, name: who.name, civ: who.civ, ate: who.ate ?? 0, drank: who.drank ?? 0 } as const;
     if (who.pay === 'stay' && this.stay(ctx, who, base)) return;
     const buildings = ctx.readers.of<BuildingsReader>('14');
-    const hearth = buildings.get(buildings.hearth())?.origin ?? 0;
+    // With the hearth gone, how deep a thing lies is told from where they stand.
+    const hearth = buildings.get(buildings.hearth())?.origin ?? Math.max(0, ctx.world.services.movement?.tileOf(who.id) ?? 0);
     if (who.pay === 'mark') {
       const { terrain } = ctx.world.services;
       const place = terrain.showPlace?.(who.why === 'map' ? 'vault' : 'vein', hearth) ?? null;
@@ -345,7 +351,7 @@ export class Traveller {
   private tale(ctx: TickContext, who: TravellerState, hearth: TileIndex): Record<string, string | number> {
     const rng = RngStream.forStream(ctx.world.seed, `${travellerStream(who.year)}.tale`);
     const tales: Record<string, string | number>[] = [];
-    const lost = ctx.readers.of<ItemsReader>('13').artifactList().filter((a) => a.away !== undefined && ['stolen', 'looted', 'carried_off'].includes(a.away.how));
+    const lost = ctx.readers.of<ItemsReader>('13').artifactList().filter((a) => a.away !== undefined && ['stolen', 'looted', 'carried_off', 'left_abroad'].includes(a.away.how));
     if (lost.length > 0) tales.push({ what: 'artifact', of: rng.pick(lost).name });
     const vault = ctx.world.services.terrain.hiddenVault?.() ?? null;
     if (vault !== null) tales.push({ what: 'vault', of: vault.what, n: Math.max(1, ctx.world.map.zOf(hearth) - ctx.world.map.zOf(vault.tile)) });

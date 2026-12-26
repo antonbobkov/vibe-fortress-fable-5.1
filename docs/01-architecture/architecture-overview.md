@@ -57,7 +57,7 @@ src/
                (each: index.ts  state.ts  reader.ts  events.ts  commands.ts  rules/  tick.ts)
   render/      atlas.ts  palette.ts  compositor.ts  renderer.ts  overlays/
   ui/          screens/  panels/  widgets/  keymap.ts  mouse.ts  music.ts  sounds.ts  viewmodel/  strings/
-  app/         main.ts  game.ts  save-manager.ts  worldgen-flow.ts  headless.ts  sim-host.ts  playground.ts
+  app/         main.ts  game.ts  save-manager.ts  worldgen-flow.ts  headless.ts  pocket.ts  pocket-party.ts  pocket-garrison.ts  sim-host.ts  playground.ts
 ```
 
 ## The system contract
@@ -184,6 +184,8 @@ The numeric budget per system is in [performance-budget.md](performance-budget.m
 - **New command or event**: add to the catalog; only the systems that care implement handlers.
 - **New UI panel**: register with the panel registry and a hotkey.
 - **Worker migration**: `SimulationHost` (start, stop, step, submitCommand, snapshot) is implemented in-process first. A worker implementation is a drop-in.
+- **Small map** in `app/pocket.ts`, with the party's conduct on it in `app/pocket-party.ts` and that of a people who hold the place in `app/pocket-garrison.ts`: a second, small headless game built from a plain record (`core/pocket.ts`) and run beside the hall's, for a fight away from home. It holds, reads and writes nothing of the hall's world, and is a pure function of its record.
+- **Fights on other threads** in `app/fight-runner.ts`: a pocket's record goes to a web worker (`app/fight-worker.ts`, a file of its own in the build, fetched when the first fight is asked for) and its result comes back. Where a page can have no worker or its file does not load, the same work is done in slices on the game's own thread (`app/fight-bench.ts`), with the same result. The send screen's trials use it ([27](../02-systems/27-sorties.md) § The reckoning). It cannot fight the hall's real fight, whose end a tick must have when it is due.
 
 ## Testing strategy
 

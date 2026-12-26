@@ -2524,7 +2524,7 @@
   },
   {
     "id": "hillfolk_bandit",
-    "name": "hillfolk bandit",
+    "name": "Hillfolk bandit",
     "plan": "humanoid",
     "size": 70,
     "speed": 165,
@@ -5004,7 +5004,7 @@
   },
   {
     "id": "wildwood_bearer",
-    "name": "wildwood bearer",
+    "name": "Wildwood bearer",
     "plan": "humanoid",
     "size": 55,
     "speed": 165,

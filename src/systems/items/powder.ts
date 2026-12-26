@@ -48,7 +48,7 @@ export class PowderHazards {
     const map = core.host.map;
     const facts = core.host.facts;
     const fires = fireTiles(ctx.readers);
-    const ignite: { id: EntityId; tile: TileIndex; keg: boolean; count: number }[] = [];
+    const ignite: { id: EntityId; tile: TileIndex; keg: boolean; count: number; type: number; carrier: EntityId }[] = [];
     const wet: { id: EntityId; tile: TileIndex; keg: boolean }[] = [];
     for (const id of core.idsOfTypes(this.powderTypes).sort((a, b) => a - b)) {
       const item = core.get(id);
@@ -58,7 +58,7 @@ export class PowderHazards {
       const keg = facts.hasTag(item.type, KEG_TAG);
       const oil = facts.hasTag(item.type, OIL_TAG);
       if (oil && (item.flags & ItemFlag.Merchant) !== 0) continue;
-      if (powderIgnitesAt(ctx.readers, map, tile, fires)) ignite.push({ id, tile, keg, count: item.count * (oil ? OIL_KEGS : 1) });
+      if (powderIgnitesAt(ctx.readers, map, tile, fires)) ignite.push({ id, tile, keg, count: item.count * (oil ? OIL_KEGS : 1), type: item.type, carrier: this.carrierOf(ctx, id) });
       else if (!oil && powderWetAt(ctx.readers, map, tile, keg, item.carriedBy !== 0)) wet.push({ id, tile, keg });
     }
     const items = ctx.world.services.items;
@@ -68,11 +68,25 @@ export class PowderHazards {
       if (core.get(g.id) === undefined) continue;
       if (items !== null) items.destroy(g.id, 'ignited');
       else ctx.world.entities.destroy(g.id);
+      const carried = g.carrier === 0 ? {} : { carried: { id: g.carrier, type: g.type } };
       terrain.blast?.(g.keg
-        ? { centre: g.tile, shape: { kind: 'cube' }, strength: Math.max(1, g.count), cause: 'fire', byId: 0 }
-        : { centre: g.tile, shape: { kind: 'face', face: g.tile }, strength: 0, cause: 'fire', byId: 0 }, ctx);
+        ? { centre: g.tile, shape: { kind: 'cube' }, strength: Math.max(1, g.count), cause: 'fire', byId: 0, ...carried }
+        : { centre: g.tile, shape: { kind: 'face', face: g.tile }, strength: 0, cause: 'fire', byId: 0, ...carried }, ctx);
     }
     for (const w of wet) this.spoil(ctx, w.id, w.tile, w.keg);
+  }
+
+  /** The creature that carries this powder, in its hands, as its load or in a container of either; 0 for none. */
+  private carrierOf(ctx: TickContext, id: EntityId): EntityId {
+    const entities = ctx.world.entities;
+    for (let at = id, k = 0; k < 4; k += 1) {
+      const item = this.core.get(at);
+      if (item === undefined) return entities.has(at, C.Creature) ? at : 0;
+      const holder = item.carriedBy !== 0 ? item.carriedBy : item.containerId;
+      if (holder === 0) return 0;
+      at = holder;
+    }
+    return 0;
   }
 
   /**
@@ -96,13 +110,14 @@ export class PowderHazards {
     const at = tile >= 0 ? tile : core.tileOf(casks[0] as EntityId);
     if (at < 0) return;
     let kegs = 0;
+    const type = core.get(casks[0] as EntityId)?.type ?? 0;
     const items = ctx.world.services.items;
     for (const id of casks) {
       kegs += Math.max(1, core.get(id)?.count ?? 1) * OIL_KEGS;
       if (items !== null) items.destroy(id, 'jolted');
       else ctx.world.entities.destroy(id);
     }
-    ctx.world.services.terrain.blast?.({ centre: at, shape: { kind: 'cube' }, strength: kegs, cause: 'jolt', byId: carrier }, ctx);
+    ctx.world.services.terrain.blast?.({ centre: at, shape: { kind: 'cube' }, strength: kegs, cause: 'jolt', byId: carrier, carried: { id: carrier, type } }, ctx);
   }
 
   /**
@@ -128,6 +143,7 @@ export class PowderHazards {
     const at = tile >= 0 ? tile : core.tileOf(carried[0] as EntityId);
     if (at < 0) return;
     let kegs = 0;
+    const by = { carried: { id: carrier, type: core.get(carried[0] as EntityId)?.type ?? 0 } };
     const items = ctx.world.services.items;
     for (const id of carried) {
       const item = core.get(id);
@@ -138,8 +154,8 @@ export class PowderHazards {
       else ctx.world.entities.destroy(id);
     }
     ctx.world.services.terrain.blast?.(kegs > 0
-      ? { centre: at, shape: { kind: 'cube' }, strength: kegs, cause: 'fire', byId: 0 }
-      : { centre: at, shape: { kind: 'face', face: at }, strength: 0, cause: 'fire', byId: 0 }, ctx);
+      ? { centre: at, shape: { kind: 'cube' }, strength: kegs, cause: 'fire', byId: 0, ...by }
+      : { centre: at, shape: { kind: 'face', face: at }, strength: 0, cause: 'fire', byId: 0, ...by }, ctx);
   }
 
   /** Wet powder in place of the powder: as many units (a keg, `KEG_WET_POWDER`), in its container or on its tile. */

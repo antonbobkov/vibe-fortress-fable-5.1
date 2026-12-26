@@ -66,3 +66,6 @@ export const HOSPITAL_DEFAULT_SUPPLIES: Readonly<Record<string, number>> = Objec
   soap: 0,
   salve: 0,
 });
+
+/** The treatments that take a dressing: a bandage, else a cloth (17 § Patients and hospitals, Bandages first). */
+export const DRESSING_TREATMENTS: readonly string[] = ['stop_bleeding', 'dress_burn', 'bandage_animal'];

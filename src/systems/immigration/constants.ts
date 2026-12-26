@@ -24,6 +24,10 @@ export const TOOL_STOCK_MIN = 2;
 /** 21 § Composition, step 6: the metal of the pick or axe an immigrant brings when the fortress is short. */
 export const IMMIGRANT_TOOL_METAL = 'iron';
 export const ARRIVAL_INTERVAL_TICKS = 20;
+/** 21 § Arrival: the party kinds newcomers wait for, on the map or warned of; an ambush counts once it has sprung. */
+export const WAVE_WAITS_FOR: readonly string[] = ['raid', 'siege', 'bandits'];
+/** 21 § Arrival: the longest a wave waits on the road before it comes in whatever is about (*unmeasured*). */
+export const WAVE_WAIT_DAYS = 14;
 export const FINE_INDEX = 2;
 export const POPULATION_CAP_MIN = 20;
 export const POPULATION_CAP_MAX = 200;
@@ -58,6 +62,10 @@ export const KEY_PROFESSIONS = [
 /** `21` § Evaluation: what word of a great midwinter feast adds to the spring's chance of a wave, permille, and to its size (*unmeasured*). */
 export const FEAST_WORD_PERMILLE = 200;
 export const FEAST_WORD_SIZE = 2;
+/** `21` § Evaluation, Word of a fine room: the marks less that the next wave asks for a room of this tier (*unmeasured*). */
+export const ROOM_WORD: Readonly<Record<string, number>> = Object.freeze({ grand: 500, royal: 1500 });
+/** `21` § Evaluation: the rooms word goes round of, the best of each; the best room of any other kind is the third. */
+export const ROOM_WORD_HALLS: readonly string[] = ['dining_hall', 'hearth_hall'];
 
 /** `21` § The traveller snowed in: the first winter one may come (year 1 is the first), and the years from one to the next at the least: one winter in three. */
 export const TRAVELLER_FIRST_YEAR = 2;

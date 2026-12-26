@@ -5,8 +5,10 @@ import type { Command } from '@core/commands';
 import type { GameEvent } from '@core/events';
 import { Designation, TileFlag, TileKind } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
+import type { EntityId } from '@core/types';
 import type { Registry } from '@core/registry';
 import type { AnimalsReader } from '@systems/animals';
+import { keptDressings } from '@systems/health/supplies';
 import { HIVE_FLOWERS_MIN } from '@systems/animals/constants';
 import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
@@ -20,11 +22,14 @@ import { BUTCHER_ROT_LIMIT } from '@systems/foraging/constants';
 import type { WorkshopsReader } from '@systems/workshops';
 import type { UiState } from './ui-state';
 import type { AnnouncementLog } from './announcements';
-import { HINT_ALERT_REPEAT_DAYS, HINT_CHECK_HOURS, HINT_FOOD_DAYS, HINT_FOOD_DAYS_PER_ITEM, QUALITY_HINT_TIER, THANE_HINT_DWARVES, WALK_HINT_ERRANDS, WALK_HINT_TILES } from './constants';
+import { HINT_CHECK_HOURS, HINT_FOOD_DAYS, HINT_FOOD_DAYS_PER_ITEM, QUALITY_HINT_TIER, THANE_HINT_DWARVES, WALK_HINT_ERRANDS, WALK_HINT_TILES } from './constants';
 import { itemName, studyHostOf, withArticle } from './messages';
 import { raidArrival, withRam } from './raid-lines';
 import { DESIGNATION_IDS, fortressReach } from './panels/designate';
 import { foodAtHand } from './food-at-hand';
+import { onlyTraded } from './workshop-cost';
+import { CARAVAN_DAY_MIN } from '@systems/trade/constants';
+import { magmaAt, oreSeenText } from './ore-hint';
 import { starvingShutIn } from './shut-in';
 import { anyPowderPileNearFire } from './powder-warning';
 
@@ -52,7 +57,7 @@ export interface HintFacts {
   fuelBlocked: boolean; barrelBlocked: boolean; hunterReady: boolean; farmRejected: boolean; harvested: boolean;
   bareRoomDays: number; threatWarned: boolean; depotMissing: boolean; seriousWound: boolean;
   immigrationSkipped: boolean; raidEnded: boolean; cageTrapBuilt: boolean; ramWarned: boolean; lockPicked: boolean; tunnelBroke?: boolean; rockgnawHeard?: boolean;
-  deepsilverFound: boolean; cavernTwoBreached: boolean;
+  deepsilverFound: boolean; magmaSeen: boolean;
   haulingPressure?: boolean;
   /** The third cavern was breached (the way to deepsilver). */
   cavernThreeBreached?: boolean;
@@ -130,6 +135,12 @@ export interface HintFacts {
   artifactGained?: boolean;
   /** 18 § Artifacts in captains' hands: the first warning of a captain with an artifact (shown on its event). */
   captainNamed?: boolean;
+  /** 12: a workshop first stood idle for want of a stone, with none in the fortress (`onEvents`), never by the hourly facts. */
+  stoneMissing?: boolean;
+  /** 12: a smelter first had no ore, or the Orders search said it is wanted (`showOre`), never by the hourly facts. */
+  oreMissing?: boolean;
+  /** 12 § Studies: the hall has no forge, no anvil and none asked for, and the one people that brings one is soon due. */
+  anvilWanted?: boolean;
 }
 
 /** Each row is the predicate stated by its `03-content/ui-keymap-and-screens.md` content trigger. */
@@ -169,7 +180,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_sapper': return f.tunnelBroke === true;
     case 'hint_rockgnaw': return f.rockgnawHeard === true;
     case 'hint_deep': return f.deepsilverFound;
-    case 'hint_magma': return f.cavernTwoBreached;
+    case 'hint_magma': return f.magmaSeen;
     case 'hint_deep_cavern': return f.cavernThreeBreached === true;
     case 'hint_glowcap': return f.glowcapSeeds === true || f.runecraftWithoutSeeds === true;
     case 'hint_glowcap_patch': return f.glowcapPatch === true;
@@ -204,6 +215,9 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_butcher_unknown': return f.butcherUnknown === true;
     case 'hint_artifact': return f.artifactGained === true;
     case 'hint_named_captain': return f.captainNamed === true;
+    case 'hint_stone': return f.stoneMissing === true;
+    case 'hint_ore': return f.oreMissing === true;
+    case 'hint_anvil': return f.anvilWanted === true;
     default: return false;
   }
 }
@@ -229,7 +243,11 @@ export const HINT_WORKSHOPS: Readonly<Record<string, readonly string[]>> = {
   hint_magma: ['forge'],
   hint_glowcap: ['jeweler'],
   hint_cap: ['runeforge'],
+  hint_anvil: ['forge'],
 };
+
+/** The day of winter from which `hint_anvil` may show. */
+const ANVIL_HINT_DAY = 20;
 
 export class HintEngine {
   readonly registered: HintRow[] = [];
@@ -250,9 +268,21 @@ export class HintEngine {
     this.log.append('note', `☼ ${text ?? row.text}`, tick, undefined, 'hint');
     this.ui.hintsShown.push(id);
     this.ui.hintsShown.sort();
-    if (id === 'hint_alert') this.ui.hintAlertTick = tick;
     this.ui.hintPending = this.ui.hintPending.filter((pending) => pending !== id);
     return true;
+  }
+
+  /** `hint_ore` (T-1642): how to look for ore, with what the rock seen so far may hold. Shown when a smelter first has none, or the Orders search first says it is wanted. */
+  showOre(readers: ReaderSet, enabled = true): void {
+    if (!enabled || this.ui.hintsShown.includes('hint_ore')) return;
+    const text = this.registered.find((hint) => hint.id === 'hint_ore')?.text ?? '';
+    this.show('hint_ore', readers.calendar.tick, true, text.replace(/\{seen\}/, () => oreSeenText({ readers, registry: this.registry, strings: this.log.strings })));
+  }
+
+  /** Whether a workshop is one that smelts ore. */
+  private smelts(readers: ReaderSet, workshopId: EntityId): boolean {
+    const type = readers.has('14') ? readers.of<BuildingsReader>('14').get(workshopId)?.type : undefined;
+    return type !== undefined && (this.registry.table<{ id: string }>('buildings').byIndex(type)?.id ?? '').includes('smelter');
   }
 
   onEvents(events: readonly GameEvent[], readers: ReaderSet, enabled = true): void {
@@ -261,11 +291,15 @@ export class HintEngine {
         this.ui.hintUnreachableSince = this.ui.hintUnreachableSince.filter(([id]) => id !== event['jobId']);
       }
     }
-    if (!enabled) return;
+    if (!enabled) {
+      // The Jobs panel reads the clock of the jobs with no way to them, hints or no hints.
+      if (events.some((event) => event.type === 'HourPassed') && readers.calendar.hour % HINT_CHECK_HOURS === 0) this.noPath(readers);
+      return;
+    }
     for (const event of events) {
       this.mark(event, readers);
       // 24 § Hints: a raid or an ambush at a Calm fortress shows the alert hint again, a season after it last showed.
-      if (raidArrival(event as Readonly<Record<string, unknown>>) && readers.has('16') && readers.of<CombatReader>('16').alert() === 'calm') this.showAgain('hint_alert', readers.calendar.tick);
+      if (raidArrival(event as Readonly<Record<string, unknown>>) && readers.has('16') && readers.of<CombatReader>('16').alert() === 'calm') this.show('hint_alert', readers.calendar.tick);
       // The first `Starving` for hunger names the food at hand, after the day's starving line.
       if (event.type === 'Starving' && event['need'] === 'hunger' && !this.ui.hintsShown.includes('hint_starving')) {
         this.show('hint_starving', readers.calendar.tick, true, this.starvingText(readers));
@@ -286,6 +320,11 @@ export class HintEngine {
       if (event.type === 'StudyCompleted') this.show('hint_study_done', readers.calendar.tick);
       // 18 § Siege breakers: what stops a ram, under the first warning that names a ram or trollkin.
       if (event.type === 'ThreatWarning' && withRam(event as Readonly<Record<string, unknown>>)) this.show('hint_troll', readers.calendar.tick);
+      // 12 § Registrations: the first workshop idle for want of a stone, and for want of ore, after its line (T-1642, T-1643).
+      if (event.type === 'WorkshopBlocked' && event['reason'] === 'missing_input') {
+        if (event['input'] === 'raw_stone' && readers.has('13') && readers.of<ItemsReader>('13').count('raw_stone') === 0) this.show('hint_stone', readers.calendar.tick);
+        if (event['input'] === 'ore' && this.smelts(readers, Number(event['workshopId'] ?? 0))) this.showOre(readers);
+      }
       if (event.type === 'CaptainArtifactWarned') this.show('hint_named_captain', readers.calendar.tick);
       if (event.type === 'SeasonChanged') this.thaneVacant(readers);
       if (event.type === 'WorkshopBrought') this.show('hint_brought', readers.calendar.tick);
@@ -315,17 +354,6 @@ export class HintEngine {
     if (list.length > WALK_HINT_ERRANDS) list.splice(0, list.length - WALK_HINT_ERRANDS);
     const mean = walkMean(list);
     if (mean >= WALK_HINT_TILES && this.show(id, tick, true, this.log.strings.get(`hint.${id}`, { tiles: Math.round(mean) }))) list.length = 0;
-  }
-
-  /**
-   * `hint_alert` again: shown now unless it showed within `HINT_ALERT_REPEAT_DAYS` (the first time
-   * too, when no warning came before the raid).
-   */
-  private showAgain(id: string, tick: number): void {
-    const last = this.ui.hintAlertTick;
-    if (this.ui.hintsShown.includes(id) && last >= 0 && tick - last < HINT_ALERT_REPEAT_DAYS * TICKS_PER_DAY) return;
-    this.ui.hintsShown = this.ui.hintsShown.filter((shown) => shown !== id);
-    this.show(id, tick);
   }
 
   /**
@@ -391,7 +419,7 @@ export class HintEngine {
       }
     }
     if (event.type === 'AttackResolved' && fields['outcome'] === 'hit' && this.animalWoundedDwarf(readers, Number(fields['attackerId']), Number(fields['defenderId']))) this.markId('hint_alert');
-    if (event.type === 'ImmigrationSkipped') this.markId('hint_immigration');
+    if (event.type === 'ImmigrationSkipped' && fields['reason'] === 'spirit') this.markId('hint_immigration');
     // 25 § Draughts: a raw plant eaten while a draught brewed from plants is ordered (a fun feature: the herbs are food too).
     if (event.type === 'MealEaten' && fields['kind'] === 'raw' && fields['mealType'] === 'plant_food' && this.draughtWantsPlants(readers)) this.markId('hint_herbs_eaten');
     if (event.type === 'RaidEnded') this.markId('hint_gate');
@@ -403,7 +431,8 @@ export class HintEngine {
     if (event.type === 'TunnelBroke' && fields['digger'] === undefined) this.markId('hint_sapper');
     // 18 § Siege breakers, the rockgnaw (T-825): the first time the rock rings.
     if ((event.type === 'TunnelHeard' || event.type === 'TunnelClose') && fields['digger'] === 'rockgnaw') this.markId('hint_rockgnaw');
-    if (event.type === 'CavernBreached' && fields['cavern'] === 2) this.markId('hint_magma');
+    // 03 § Fluids: a forge over magma is news once magma has been seen (T-1643).
+    if (event.type === 'TilesDiscovered' && Array.isArray(fields['tiles']) && (fields['tiles'] as unknown[]).some((tile) => typeof tile === 'number' && magmaAt(readers, tile))) this.markId('hint_magma');
     // 03 stage 7: deepsilver lies within two tiles of magma, at z6 and below; the third cavern is the way there.
     if (event.type === 'CavernBreached' && fields['cavern'] === 3) this.markId('hint_deep_cavern');
     // 03 § Discovery: the walling advice waits until something can walk in.
@@ -469,7 +498,11 @@ export class HintEngine {
     const types = b14.types().filter((row) => row.labor === 'hauling' && row.tags.includes('sleep'))
       .flatMap((row) => row.inputs.flatMap((input) => b14.inputTypes(input.match)));
     const items = readers.of<ItemsReader>('13');
-    return types.some((type) => items.available(type) > 0);
+    // 12 § Cloth kept for dressings: the last cloth is kept for wounds, and no pallet takes it (T-1643).
+    const table = this.registry.table<{ id: string; category?: string }>('items');
+    const cloth = (type: string | number): boolean => (typeof type === 'number' ? table.byIndex(type) : table.byId(type))?.category === 'textile/cloth';
+    const spare = items.countAvailable({ category: 'textile/cloth' }) + items.countAvailable({ category: 'medical/bandage' }) - keptDressings(b14);
+    return types.some((type) => items.available(type) > 0 && (!cloth(type) || spare > 0));
   }
 
   /** A work order stands for a draught recipe (a spoilable one) with a plant among its inputs. */
@@ -540,6 +573,14 @@ export class HintEngine {
     });
   }
 
+  /** `hint_anvil` (T-1662): in the last week of winter and the first days of spring, before the one caravan that brings an anvil. */
+  private anvilWanted(readers: ReaderSet): boolean {
+    if (this.ui.hintsShown.includes('hint_anvil')) return false;
+    const { season, dayOfSeason: day, year } = readers.calendar;
+    if (!(season === 3 && day >= ANVIL_HINT_DAY) && !(season === 0 && year >= 2 && day < CARAVAN_DAY_MIN)) return false;
+    return onlyTraded({ readers, registry: this.registry, strings: this.log.strings }, 'forge')?.asked === false;
+  }
+
   private evaluate(readers: ReaderSet): void {
     const f = this.facts(readers);
     for (const row of this.registered) if (hintPredicate(row.id, f)) this.show(row.id, readers.calendar.tick, true, this.studyWhere(row, readers));
@@ -596,7 +637,19 @@ export class HintEngine {
     return new Set(digs.filter((d) => !never.has(d.tile)).map((d) => d.id));
   }
 
+  /**
+   * Since when each job has had no way to it, by job id: the clock of `hint_no_path`, which the Jobs
+   * panel reads too (`panels.md` § Jobs). Null until the first hourly check, or a save that holds one.
+   */
+  noPathClock(): ReadonlyMap<number, number> | null {
+    return this.clocked || this.ui.hintUnreachableSince.length > 0 ? new Map(this.ui.hintUnreachableSince) : null;
+  }
+
+  /** The hourly check has run in this session. */
+  private clocked = false;
+
   private noPath(readers: ReaderSet): boolean {
+    this.clocked = true;
     const since = new Map(this.ui.hintUnreachableSince);
     const jobs = readers.has('11') ? readers.of<JobsReader>('11').list().filter(j => j.state === 'blocked' && j.blockedReason === 'unreachable') : [];
     const waits = this.waitsForDigs(readers, jobs);
@@ -653,7 +706,7 @@ export class HintEngine {
       seriousWound: this.pending('hint_hospital') && zones('hospital').length === 0,
       immigrationSkipped: this.pending('hint_immigration'), raidEnded: this.pending('hint_gate'),
       cageTrapBuilt: this.pending('hint_cage'), ramWarned: this.pending('hint_troll'), lockPicked: this.pending('hint_picklock'), tunnelBroke: this.pending('hint_sapper'), rockgnawHeard: this.pending('hint_rockgnaw'),
-      deepsilverFound: this.pending('hint_deep'), cavernTwoBreached: this.pending('hint_magma'),
+      deepsilverFound: this.pending('hint_deep'), magmaSeen: this.pending('hint_magma'),
       cavernThreeBreached: this.pending('hint_deep_cavern'),
       glowcapSeeds,
       runecraftWithoutSeeds: !glowcapSeeds && (zones('sanctum').length > 0 || (buildings?.byTag('rune_circle').length ?? 0) > 0),
@@ -675,6 +728,7 @@ export class HintEngine {
       rackBuilt: this.pending('hint_rack'),
       powderNearFire: !this.ui.hintsShown.includes('hint_powder_fire') && anyPowderPileNearFire(readers),
       spiderRanch: this.pending('hint_spider_ranch'),
+      anvilWanted: this.anvilWanted(readers),
       hiveShort: readers.has('08') && readers.of<AnimalsReader>('08').hives()
         .some((id) => readers.of<AnimalsReader>('08').hiveFlowers(id) < HIVE_FLOWERS_MIN),
       skylightBuilt: this.pending('hint_skylight'),

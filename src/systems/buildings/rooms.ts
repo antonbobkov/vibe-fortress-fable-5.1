@@ -89,13 +89,13 @@ export interface RoomScore {
 export interface RoomDiagnostics {
   readonly openBorder: readonly TileIndex[];
   readonly missing: readonly ('bed' | 'table_chair' | 'hearth' | 'chest' | 'coffin' | 'rune_circle')[];
-  /** Smoothed, unengraved floor tiles inside and wall tiles on the border: engraving's room. */
+  /** Smoothed, unengraved floor tiles inside and wall tiles on the border that a dwarf can get at: engraving's room. */
   readonly plainSmoothed: number;
   /** Engraved floor tiles inside and wall tiles on the border. */
   readonly engraved: number;
   /** The most engraving them all could add, before the enclosure multiplier (a masterwork on each). */
   readonly engraveMax: number;
-  /** Natural stone floor tiles inside and wall tiles on the border, not yet smoothed. */
+  /** Natural stone floor tiles inside and wall tiles on the border that a dwarf can get at, not yet smoothed. */
   readonly rough: number;
   /** What smoothing them all adds, before the enclosure multiplier. */
   readonly smoothGain: number;
@@ -254,13 +254,16 @@ export class RoomStore {
       return b?.state !== 'built' || !(tags.includes('door') || tags.includes('hatch'));
     });
     const surface = { plainSmoothed: 0, engraved: 0, engraveMax: 0, rough: 0, smoothGain: 0 };
-    for (const t of tiles) this.countSurface(t, true, surface);
-    for (const b of border) if (this.map.kindAt(b) === TileKind.Wall) this.countSurface(b, false, surface);
+    // A floor is worked from its own tile, a wall from one beside it (03): the stone under a hearth or a statue, and
+    // a corner behind a chest, cannot be smoothed, and count only when they are engraved already.
+    const walkable = (t: TileIndex): boolean => this.host.buildings.host.walkable(t);
+    for (const t of tiles) this.countSurface(t, true, surface, walkable(t));
+    for (const b of border) if (this.map.kindAt(b) === TileKind.Wall) this.countSurface(b, false, surface, this.map.neighbors8(b).some(walkable));
     const within = this.buildingsWithin(tiles);
     const missing: RoomDiagnostics['missing'][number][] = [];
     if ((typeId === 'bedroom' || typeId === 'hospital') && this.tagged(within, 'sleep').length === 0) missing.push('bed');
     if (typeId === 'dining_hall' && this.seatsAmong(within).length === 0) missing.push('table_chair');
-    if (typeId === 'hearth_hall' && this.tagged(within, 'hearth').length === 0) missing.push('hearth');
+    if (typeId === 'hearth_hall' && !within.includes(this.host.buildings.hearthId)) missing.push('hearth');
     if (typeId === 'hospital' && !within.some((id) => this.host.buildings.typeIdOf(id) === 'chest')) missing.push('chest');
     if (typeId === 'tomb' && this.tagged(within, 'coffin').length === 0) missing.push('coffin');
     if (typeId === 'sanctum' && this.tagged(within, 'rune_circle').length === 0) missing.push('rune_circle');
@@ -272,10 +275,11 @@ export class RoomStore {
    * an engraved one 3 + quality; a smoothed wall 2 and an engraved one 2 + quality / 2; rough stone
    * scores 1 as a floor and 0 as a wall.
    */
-  private countSurface(t: TileIndex, floor: boolean, into: { plainSmoothed: number; engraved: number; engraveMax: number; rough: number; smoothGain: number }): void {
+  private countSurface(t: TileIndex, floor: boolean, into: { plainSmoothed: number; engraved: number; engraveMax: number; rough: number; smoothGain: number }, workable: boolean): void {
     const map = this.map;
     if (map.hasFlag(t, TileFlag.Constructed)) return;
     if (map.hasFlag(t, TileFlag.Engraved)) { into.engraved += 1; return; }
+    if (!workable) return;
     const top = QUALITY_TIER_COUNT - 1;
     if (map.hasFlag(t, TileFlag.Smoothed)) {
       into.plainSmoothed += 1;
@@ -391,7 +395,8 @@ export class RoomStore {
       case 'dining_hall':
         return this.seatsAmong(within).length > 0;
       case 'hearth_hall':
-        return this.tagged(within, 'hearth').length > 0;
+        // 14 § Carry the hearth, § Wrecks: a cold hearth makes no hearth hall.
+        return within.includes(this.host.buildings.hearthId);
       case 'hospital':
         return this.tagged(within, 'sleep').length > 0 && within.some((id) => this.host.buildings.typeIdOf(id) === 'chest');
       case 'barracks':
@@ -520,12 +525,22 @@ export class RoomStore {
     }
   }
 
-  private setOwner(zoneId: EntityId, dwarfId: EntityId): void {
+  /** `auto`: the daily assignment gives it, and says how many beds go with it (a dormitory given to one dwarf is news). */
+  private setOwner(zoneId: EntityId, dwarfId: EntityId, auto = false): void {
     const roomId = this.roomOf(zoneId);
     const room = this.host.entities.get(roomId, C.Room) as Room;
     if (room.ownerId === dwarfId) return;
     this.host.entities.add(roomId, C.Room, { ...room, ownerId: dwarfId });
-    this.host.emit({ type: 'RoomAssigned', zoneId, dwarfId });
+    this.host.emit({ type: 'RoomAssigned', zoneId, dwarfId, ...(auto ? { beds: this.bedsIn(zoneId) } : {}) });
+  }
+
+  /** The built beds of a room zone. */
+  private bedsIn(zoneId: EntityId): number {
+    const b = this.host.buildings;
+    return b.byTag('sleep').filter((id) => {
+      const bed = b.get(id) as Building;
+      return bed.state === 'built' && bed.footprint.some((t) => this.host.zones.zonesAt(t).includes(zoneId));
+    }).length;
   }
 
   private isDwarf(id: EntityId): boolean {
@@ -566,9 +581,10 @@ export class RoomStore {
     };
     const waiting = e
       .with(C.Title, C.Creature)
-      .filter((id) => this.isDwarf(id) && !owners.has(id))
+      // One away with a raid keeps the room it has, and is given one when it is home (27 § Being away).
+      .filter((id) => this.isDwarf(id) && !owners.has(id) && !e.has(id, C.Away))
       .sort((a, b) => rank(a) - rank(b) || this.host.mood(a) - this.host.mood(b) || a - b);
-    for (let k = 0; k < free.length && k < waiting.length; k += 1) this.setOwner(free[k] as EntityId, waiting[k] as EntityId);
+    for (let k = 0; k < free.length && k < waiting.length; k += 1) this.setOwner(free[k] as EntityId, waiting[k] as EntityId, true);
   }
 
   /** Patient components and sleep plans are the saved holds; this query never caches occupancy. */

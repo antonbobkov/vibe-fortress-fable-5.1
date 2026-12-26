@@ -83,15 +83,18 @@ function ownStep(env: MessageEnv, of: StepOf): InputStep | null {
   const { parts } = of;
   const reader = readers.has('12') ? readers.of<WorkshopsReader>('12') : null;
   const table = registry.table<RecipeRow>('recipes');
-  const makers = table.ids().filter((id) => id !== of.forRecipe).map((id) => table.byId(id)).filter((r): r is RecipeRow => r !== undefined && makes(r, of))
+  const able = table.ids().filter((id) => id !== of.forRecipe).map((id) => table.byId(id)).filter((r): r is RecipeRow => r !== undefined && makes(r, of))
     .map((r) => reader?.recipe(r.id))
     .filter((r): r is RecipeRow => r !== undefined && (reader?.recipesFor(r.workshop).some((allowed) => allowed.id === r.id) ?? false));
+  // T-1677: glass is melted at the kiln, whatever else may pass its input's material on to a block.
+  const own = of.material === undefined ? [] : able.filter((r) => r.outputs.some((o) => of.parts.includes(o.item) && !('from' in o.material)));
+  const makers = own.length > 0 ? own : able;
   if (makers.length === 0) {
     const from = sourceText(env, parts, of.material);
     return from === null ? null : { made: false, text: from };
   }
   if (makers.length > 1) {
-    const where = whereMade(registry, parts, s, readers);
+    const where = whereMade(registry, parts, s, readers, own.length > 0 ? own.map((r) => r.workshop) : undefined);
     return where === '' ? null : { made: true, text: s.get('ui.orders.pick.made_at', { where }) };
   }
   const maker = makers[0] as RecipeRow;

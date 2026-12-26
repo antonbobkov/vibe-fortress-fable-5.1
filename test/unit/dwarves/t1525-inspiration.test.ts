@@ -44,7 +44,7 @@ class Hall {
   get raw(): Inspiration[] { return (this.w.game.world.scheduler.byId('10') as DwarvesSystem).inspirations.all; }
   /** Seasons pass until an idea comes. */
   offered(most = 60): InspirationView {
-    for (let k = 0; k < most && this.raw.length === 0; k += 1) { this.w.game.world.emit({ type: 'SeasonChanged', season: 1 }); this.w.step(1); }
+    for (let k = 0; k < most && this.raw.length === 0; k += 1) { this.w.newSeason(); }
     expect(this.raw.length).toBe(1);
     return this.dwarves.inspirations()[0] as InspirationView;
   }
@@ -74,7 +74,7 @@ class Hall {
 describe('T-1525 the idea', () => {
   it('comes to a master of 12 alone, and a hall without one draws nothing and saves nothing', () => {
     const h = new Hall('t1525-journeyman', { level: 11 });
-    for (let k = 0; k < 40; k += 1) { h.w.game.world.emit({ type: 'SeasonChanged', season: 1 }); h.w.step(1); }
+    for (let k = 0; k < 40; k += 1) { h.w.newSeason(); }
     expect(h.raw).toEqual([]);
     expect(Object.keys((h.w.game.world.scheduler.byId('10') as DwarvesSystem).serialize()).filter((k) => k.startsWith('insp'))).toEqual([]);
     h.w.setSkill(h.smith, 'weaponsmithing', 12);
@@ -135,7 +135,7 @@ describe('T-1525 the idea', () => {
     const h = new Hall('t1525-bare', { stock: false, likes: ['gold'] });
     const { rest } = (h.w.game.world.scheduler.byId('10') as DwarvesSystem).inspirations;
     // Ideas of more than one line come to nothing, with no rest; one of a single line may still come.
-    for (let k = 0; k < 20; k += 1) { h.w.game.world.emit({ type: 'SeasonChanged', season: 1 }); h.w.step(1); }
+    for (let k = 0; k < 20; k += 1) { h.w.newSeason(); }
     for (const raw of h.raw) expect(raw.needs.length).toBe(1);
     expect([...rest]).toEqual([]);
     h.raw.length = 0;
@@ -419,7 +419,7 @@ describe('T-1525 the work', () => {
     const h = new Hall('t1525-two', { forge: false });
     const first = h.offered();
     h.say('yes');
-    for (let k = 0; k < 60 && h.raw.length < 2; k += 1) { h.w.game.world.emit({ type: 'SeasonChanged', season: 1 }); h.w.step(1); }
+    for (let k = 0; k < 60 && h.raw.length < 2; k += 1) { h.w.newSeason(); }
     const second = h.raw[1] as Inspiration;
     expect(second.design.name).not.toBe(first.design.name);
     h.say('yes', second.id);

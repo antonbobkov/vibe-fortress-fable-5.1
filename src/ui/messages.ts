@@ -22,6 +22,7 @@ import { liesAsleep } from '@core/movement';
 import type { Command } from '@core/commands';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
+import { pluralName } from '@core/plural';
 import type { EntityId, TileIndex } from '@core/types';
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, SKILL_MAX_LEVEL, TICKS_PER_DAY } from '@core/constants';
 import type { BuildingsReader } from '@systems/buildings';
@@ -48,6 +49,7 @@ import { figure } from './panels/context';
 import { actionText, contextTitle } from './panels/help';
 import { HINT_FOOD_DAYS_PER_ITEM } from './constants';
 import { bridgeBlocking } from './bridge-landing';
+import { type Barrier, barriersTo } from './no-way';
 
 /** Parts in a line: "a, b and c" (`ui.list.and`) or "a, b or c" (`ui.list.or`); one part alone, '' for none. */
 export function listText(strings: Strings, parts: readonly string[], conjunction: 'and' | 'or'): string {
@@ -186,6 +188,9 @@ export function buildingName(env: Omit<MessageEnv, 'strings'>, id: EntityId): st
   const view = b?.get(id);
   if (b === null || view === undefined) return '';
   const row = env.registry.table<NamedRow>('buildings').byId(view.typeId);
+  // 13 § Artifacts: a piece with a name of its own goes by it: "Stormseat, chair".
+  const piece = view.itemId === 0 ? undefined : env.readers.entities.get(view.itemId, C.Item);
+  if (piece?.art !== undefined && piece.name !== undefined) return `${piece.name}, ${row?.name ?? view.typeId.replace(/_/g, ' ')}`;
   const name = capitalize(row?.name ?? view.typeId.replace(/_/g, ' '));
   const n = buildingNumber(b, id);
   return n > 0 ? `${name} #${n}` : name;
@@ -269,8 +274,11 @@ export function tradeBlocked(env: MessageEnv, depotId: EntityId): string | null 
   // 20 § Movement step 4: its depot is gone, and it has found no other yet.
   if (active?.state === 'stranded') return s.get('ui.status.caravan_depotless', { civ: civName(active.civ, s) });
   if (active !== null) return caravanUnreachable(env, depotId) ?? s.get('ui.status.caravan_coming', { civ: civName(active.civ, s) });
-  const when = Object.entries(trade.schedule()).map(([civ, season]) => s.get('ui.status.caravan_when', { civ: civName(civ, s), season }));
-  return when.length === 0 ? s.get('ui.status.no_caravan_soon') : s.get('ui.status.no_caravan', { when: when.join(', ') });
+  // 20 § Reputation effects: a people that stays away is told apart from those that come.
+  const peoples = Object.entries(trade.schedule()).map(([civ, season]) => ({ civ: civName(civ, s), season, until: trade.awayUntil(civ as Parameters<TradeReader['awayUntil']>[0]) }));
+  const when = peoples.filter((p) => p.until === 0).map(({ civ, season }) => s.get('ui.status.caravan_when', { civ, season }));
+  const away = peoples.filter((p) => p.until !== 0).map(({ civ, until }) => ` ${s.get(until === Infinity ? 'ui.status.caravan_away_standing' : 'ui.status.caravan_away', { civ, year: until })}`);
+  return `${when.length === 0 ? s.get('ui.status.no_caravan_soon') : s.get('ui.status.no_caravan', { when: when.join(', ') })}${away.join('')}`;
 }
 
 /**
@@ -347,10 +355,11 @@ export function unreachableFrom(env: MessageEnv, tiles: readonly TileIndex[]): s
  */
 /**
  * `items.md` § Plurals: more than one of an item is its name with an `s`, or `es` after a hissing end
- * (ch, sh, x, z: "hatches", "nest boxes"); a name that already ends in `s` ("boots") is its own.
+ * (ch, sh, x, z: "hatches", "nest boxes") and `ies` for a `y` after a consonant ("rubies"); a name that already ends in `s` ("boots") is its own.
  */
 export function itemPlural(name: string): string {
   if (name.endsWith('s')) return name;
+  if (/[^aeiou]y$/.test(name)) return `${name.slice(0, -1)}ies`;
   return /(?:ch|sh|x|z)$/.test(name) ? `${name}es` : `${name}s`;
 }
 
@@ -390,6 +399,7 @@ function namedByMaterial(category: string | undefined): boolean {
 export function materialItemName(material: string, type: { readonly name: string; readonly plural?: string | undefined; readonly category?: string | undefined }, n = 1): string {
   // A name that already ends in s ("boots") is its own plural when the table gives none.
   const typeName = n === 1 ? type.name : type.plural ?? itemPlural(type.name);
+  if (type.category === 'refuse/rotten' && material !== '') return `${type.name.split(' ')[0]} ${material}`;
   if (material === '' || (type.category !== undefined && NAMED_BY_TYPE.includes(type.category))) return typeName;
   if (namedByMaterial(type.category)) return material;
   const m = material.split(' ');
@@ -470,14 +480,24 @@ export function corpseWhose(env: MessageEnv, id: EntityId): string | null {
 }
 
 /**
+ * Whether the words for a creature are a proper name, which has a capital in it and takes no article: a
+ * dwarf's, or a species' own ("the Hollow Maw"). A kind named after its people ("Hillfolk bandit") is a kind.
+ */
+export function isProperName(registry: Registry, words: string): boolean {
+  if (words === words.toLowerCase()) return false;
+  const creatures = registry.table<NamedRow>('creatures');
+  return /^the /.test(words) || !creatures.ids().some((id) => creatures.byId(id)?.name === words);
+}
+
+/**
  * 13 § Corpses: a corpse's name, after whose it is: "goblin warrior corpse", "wolf corpse"; "corpse
- * of Ketil Ironvein" for a dwarf's, and so for a creature whose species' name is a proper name, one
- * with a capital in it ("corpse of the Hollow Maw"). Null for an item that is no corpse.
+ * of Ketil Ironvein" for a dwarf's, and so for a creature whose species' name is a proper name
+ * ("corpse of the Hollow Maw"). Null for an item that is no corpse.
  */
 export function corpseName(env: MessageEnv, id: EntityId): string | null {
   const whose = corpseWhose(env, id);
   if (whose === null) return null;
-  const proper = whose !== whose.toLowerCase();
+  const proper = isProperName(env.registry, whose);
   return env.strings.get(proper ? 'ui.item.corpse_of' : 'ui.item.corpse', { whose });
 }
 
@@ -556,9 +576,10 @@ export function whimKind(registry: Registry, whimId: string): WhimRowLike['kind'
  * for any item), a `room` whim by the buildings in place ("0 of 1 in place"), a `tier` whim by the
  * hall's tier against the tier wished for ("Fine now, Grand wished for"), an `engraved` whim by the
  * Thane's bedroom's tiles ("4 of 12 tiles engraved"), a `smoothed` one by the hearth hall's. `count` is what the whim asks for now (a
- * `tier` whim's tier, an `engraved` whim's tiles), the row's count by default.
+ * `tier` whim's tier, an `engraved` whim's tiles), the row's count by default. With `made`, `have` is
+ * what was made this season, more than is in stock ("20 of 20 fine meals made this season").
  */
-export function whimProgressText(strings: Strings, registry: Registry, whimId: string, have: number, count?: number): string {
+export function whimProgressText(strings: Strings, registry: Registry, whimId: string, have: number, count?: number, made = false): string {
   const row = whimRow(registry, whimId);
   if (row === undefined) return strings.get('ui.whim.in_stock', { n: have, goal: '?' });
   if (row.kind === 'room') return strings.get('ui.whim.in_place', { n: have, count: row.count });
@@ -571,14 +592,15 @@ export function whimProgressText(strings: Strings, registry: Registry, whimId: s
   const type = registry.table<NamedRow & { category?: string }>('items').byId(row.item ?? '');
   const material = row.material === undefined ? '' : registry.table<NamedRow>('materials').byId(row.material)?.name ?? row.material;
   const goal = type === undefined ? `${row.count}` : `${row.count} ${materialItemName(material, type, row.count)}`;
-  return strings.get('ui.whim.in_stock', { n: have, goal });
+  return strings.get(made ? 'ui.whim.made' : 'ui.whim.in_stock', { n: have, goal });
 }
 
 /**
  * Where a whim's item is made (`10` § The Thane's whim): the workshops of the recipes that make its
  * item type, of its material when it names one; '' for any item, or none or more than three. With
  * `maker`, the skill the line names ({@link whimMaker}), only the workshops of its quality recipes,
- * when it has any: the skill sentence and the workshop named are one answer.
+ * when it has any: the skill sentence and the workshop named are one answer. With `readers`, a `stock`
+ * whim one recipe makes says what that takes and how much of it lies in stock ({@link whimTakes}).
  */
 export function whimWhereMade(registry: Registry, whimId: string, strings: Strings, readers?: ReaderSet, maker?: string): string {
   const row = whimRow(registry, whimId);
@@ -594,13 +616,70 @@ export function whimWhereMade(registry: Registry, whimId: string, strings: Strin
   }
   const buildings = registry.table<NamedRow>('buildings');
   const chosen = byMaker.size > 0 ? byMaker : workshops;
-  return workshopList(registry, buildings.ids().filter((id) => chosen.has(id)), strings, readers);
+  const where = workshopList(registry, buildings.ids().filter((id) => chosen.has(id)), strings, readers);
+  const takes = where === '' || readers === undefined ? '' : whimTakes(registry, row, strings, readers);
+  return takes === '' ? where : strings.get('ui.whim.where_from', { where, takes });
+}
+
+/**
+ * What a `stock` whim's one recipe takes, and how much of it lies in stock: "4 honey (121 in stock)", "20 ale or wine of
+ * one kind (383 in stock)". '' for a whim of another kind, more than one recipe or input, or an input that is no one item.
+ */
+function whimTakes(registry: Registry, row: WhimRowLike, strings: Strings, readers: ReaderSet): string {
+  if (row.kind !== 'stock' || !readers.has('13')) return '';
+  const recipes = registry.table<WorkshopRecipe>('recipes');
+  const makers = recipes.ids().map((id) => recipes.byId(id) as WorkshopRecipe).filter((r) => r.outputs.some((o) => o.item === row.item &&
+    (row.material === undefined || (o.material as { fixed?: string }).fixed === row.material)));
+  const input = makers.length === 1 && makers[0]?.inputs.length === 1 ? makers[0].inputs[0] : undefined;
+  if (input === undefined || !registry.table('items').has(input.match)) return '';
+  const filter = recipeInputFilter(registry, input, { recipe: 0 as WorkOrder['recipe'], remaining: 1, mode: 'once', threshold: 0, priority: 5, materialFilter: null });
+  const item = input.materialProperty === undefined ? matchName(registry, input.match, input.count, strings) : propertyWord(strings, input.materialProperty);
+  const have = readers.of<ItemsReader>('13').countAvailable(filter);
+  return strings.get(have === 0 ? 'ui.whim.takes_none' : input.sameMaterial === true ? 'ui.whim.takes_same' : 'ui.whim.takes', { count: input.count, item, n: have });
+}
+
+/** Who comes nearest to a whim of a quality in any item: the dwarf of the highest skill at a built workshop's quality recipe, "Nearest to it: Dain Pinehammer, armorsmith, skill 14."; '' for another whim, or nobody. */
+export function whimNearestText(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet): string {
+  const row = whimRow(registry, whimId);
+  if (row?.item !== 'any' || row.quality === undefined || !readers.has('10') || !readers.has('14')) return '';
+  const recipes = registry.table<{ id: string; workshop: string; skill: string; quality: boolean }>('recipes');
+  const b14 = readers.of<BuildingsReader>('14');
+  const built = (type: string): boolean => b14.byType(type).some((id) => b14.get(id)?.state === 'built');
+  const benches = new Map<string, boolean>();
+  const skills = new Set<string>();
+  for (const id of recipes.ids()) {
+    const recipe = recipes.byId(id);
+    if (recipe?.quality !== true || skills.has(recipe.skill)) continue;
+    if (!benches.has(recipe.workshop)) benches.set(recipe.workshop, built(recipe.workshop));
+    if (benches.get(recipe.workshop) === true) skills.add(recipe.skill);
+  }
+  const dwarves = readers.of<Pick<DwarvesReader, 'list' | 'skill'>>('10');
+  let best = { id: 0 as EntityId, skill: '', level: 0 };
+  for (const id of dwarves.list()) for (const skill of skills) {
+    const level = dwarves.skill(id, skill);
+    if (level > best.level) best = { id, skill, level };
+  }
+  const name = best.id === 0 ? undefined : readers.entities.get(best.id, C.Creature)?.name;
+  if (name === undefined) return '';
+  const skillRow = registry.table<{ id: string; name: string; profession?: string }>('skills').byId(best.skill);
+  return strings.get('ui.whim.nearest', { dwarf: name, maker: (skillRow?.profession ?? skillRow?.name ?? best.skill).toLowerCase(), level: best.level });
+}
+
+/** How a bed made up with a stuffing comes about: what the Thane's own bed wants and where that is made; '' for any other whim. */
+export function whimBeddingText(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet): string {
+  if (whimRow(registry, whimId)?.bedding === undefined) return '';
+  const recipes = registry.table<{ id: string; workshop: string; outputs: readonly { item: string }[] }>('recipes');
+  const shops = new Set(recipes.ids().filter((id) => recipes.byId(id)?.outputs.some((o) => o.item === 'bedding') === true).map((id) => recipes.byId(id)?.workshop ?? ''));
+  const where = workshopList(registry, registry.table<NamedRow>('buildings').ids().filter((id) => shops.has(id)), strings, readers);
+  return strings.get('ui.whim.featherbed', { where });
 }
 
 /** How to meet a wish, in few words after its line in the log: " Made at a mason's workshop."; '' when nothing says. */
 export function whimHowText(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet): string {
   const kind = whimKind(registry, whimId);
   if (kind === 'tier' || kind === 'engraved' || kind === 'smoothed') return strings.get(`announce.thane_whim_how.${kind}`);
+  const words = whimBeddingText(registry, whimId, strings, readers) || whimNearestText(registry, whimId, strings, readers);
+  if (words !== '') return ` ${words}`;
   const elsewhere = whimElsewhere(registry, whimId, strings, readers);
   if (elsewhere !== null) return strings.get('announce.thane_whim_how.elsewhere', elsewhere);
   const items = whimToPlace(registry, whimId, strings, readers, true);
@@ -657,18 +736,20 @@ function whimInPlace(whimId: string, item: string, readers: ReaderSet): boolean 
 
 /**
  * What is in the way of a `room` wish though it stands: a piece that would answer it outside the zone it counts in,
- * as the line says it: `thing` "a fine yew table", `place` "the dining hall and the hearth hall". Null for none.
+ * as the line says it: `thing` "a fine yew table", where it stands, `place` "the dining hall and the hearth's room". Null for none.
  */
-export function whimElsewhere(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet): { thing: string; place: string } | null {
+export function whimElsewhere(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet): { thing: string; place: string; x: number; y: number; z: number } | null {
   const row = whimRow(registry, whimId);
   const view = readers.has('10') ? readers.of<DwarvesReader>('10').whim() : null;
   if (row?.zone === undefined || row.bedding !== undefined || view === null || view.id !== whimId || view.met || !readers.has('13') || !readers.has('14')) return null;
   const piece = view.pieces?.find((p) => p.inPlace < view.count && p.elsewhere.length > 0);
-  const itemId = piece === undefined ? 0 : readers.of<BuildingsReader>('14').get(piece.elsewhere[0] as EntityId)?.itemId ?? 0;
-  const item = itemId === 0 ? undefined : readers.of<ItemsReader>('13').get(itemId);
-  if (piece === undefined) return null;
-  const plain = withArticle(strings, itemName(registry, strings, piece.item, 1));
-  return { thing: row.quality === undefined || item === undefined ? plain : finePiece(registry, item, strings), place: strings.get(`ui.whim.place.${row.zone}`) };
+  const building = piece === undefined ? undefined : readers.of<BuildingsReader>('14').get(piece.elsewhere[0] as EntityId);
+  if (piece === undefined || building === undefined) return null;
+  const item = building.itemId === 0 ? undefined : readers.of<ItemsReader>('13').get(building.itemId);
+  const type = registry.table<NamedRow & { category?: string }>('items').byId(piece.item);
+  const material = registry.table<NamedRow>('materials').byIndex(building.material)?.name;
+  const plain = withArticle(strings, type === undefined || material === undefined ? itemName(registry, strings, piece.item, 1) : materialItemName(material, type).toLowerCase());
+  return { thing: row.quality === undefined || item === undefined ? plain : finePiece(registry, item, strings), place: strings.get(`ui.whim.place.${row.zone}`), ...readers.map.unpack(building.origin) };
 }
 
 /** Of a wish for two things, the one in place and the one that is not: "The fine chair is in place, the fine table is not."; '' while neither is, or both. */
@@ -822,10 +903,12 @@ export function producersOf(registry: Registry, itemId: string): string[] {
 
 /**
  * "a carpenter's workshop", "a carpenter's workshop or a forge"; empty for none or more than three.
- * With `readers`, one the fortress has not worked out says where it is worked out ({@link studyHostOf}).
+ * With `readers`, one the fortress has not worked out says where it is worked out ({@link studyHostOf});
+ * with `only`, no workshop but these is named.
  */
-export function whereMade(registry: Registry, itemIds: readonly string[], strings: Strings, readers?: ReaderSet): string {
-  return workshopList(registry, Array.from(new Set(itemIds.flatMap((id) => producerTypesOf(registry, id)))), strings, readers, itemIds);
+export function whereMade(registry: Registry, itemIds: readonly string[], strings: Strings, readers?: ReaderSet, only?: readonly string[]): string {
+  const types = Array.from(new Set(itemIds.flatMap((id) => producerTypesOf(registry, id))));
+  return workshopList(registry, only === undefined ? types : types.filter((type) => only.includes(type)), strings, readers, itemIds);
 }
 
 /** A building row's inputs as the buildings table gives them. */
@@ -1106,6 +1189,11 @@ export function blockedText(env: MessageEnv, typeId: string, ghost: { reason: st
       if (tags.includes('bridge')) return s.get('ui.build.rule.hinge');
     }
     if (ghost.rule === 'floor_or_open_supported' && ghost.bad.some((t) => env.readers.map.kindAt(t) === TileKind.Ramp)) return s.get('ui.build.rule.on_ramp');
+    if (ghost.rule === 'floor_or_open_supported') {
+      const kinds = ghost.bad.map((t) => env.readers.map.kindAt(t));
+      if (kinds.some((k) => k === TileKind.StairsDown || k === TileKind.StairsUpDown)) return s.get('ui.build.rule.on_stair');
+      if (kinds.includes(TileKind.StairsUp)) return s.get('ui.build.rule.on_stair_foot');
+    }
     if (s.has(`ui.build.rule.${ghost.rule}`)) return s.get(`ui.build.rule.${ghost.rule}`);
   }
   if (reason === 'not_known') {
@@ -1173,6 +1261,9 @@ export function filterText(registry: Registry, filter: Readonly<Record<string, u
 function filterItemIds(registry: Registry, filter: Readonly<Record<string, unknown>>): string[] {
   const items = registry.table<NamedRow>('items');
   const ids: number[] = typeof filter['type'] === 'number' ? [filter['type']] : Array.isArray(filter['types']) ? (filter['types'] as number[]) : [];
+  // An input named by a category alone (17's thread for a suture) is any item of it.
+  const category = filter['category'];
+  if (ids.length === 0 && typeof category === 'string') return registry.table<{ id: string; category?: string }>('items').ids().filter((id) => registry.table<{ id: string; category?: string }>('items').byId(id)?.category === category);
   return ids.map((i) => items.byIndex(i)?.id ?? '').filter((id) => id !== '');
 }
 
@@ -1211,7 +1302,7 @@ function jobPlace(env: MessageEnv, job: BlockedJob): TileIndex {
  * level hold nothing a walker could stand on, forbidden traffic aside: a wall planned over the drop
  * of a slope, open air all round it. Its no-path help names that, not water, a door or rock.
  */
-function nothingToStandOn(env: MessageEnv, job: BlockedJob): boolean {
+export function nothingToStandOn(env: MessageEnv, job: BlockedJob): boolean {
   if (job.id === undefined || !env.readers.has('11') || env.readers.of<JobsReader>('11').standTiles(job.id).length > 0) return false;
   const place = jobPlace(env, job);
   if (place < 0) return false;
@@ -1263,6 +1354,45 @@ function rockAllRound(env: MessageEnv, job: BlockedJob): boolean {
 }
 
 /**
+ * `panels.md` § Jobs, *No path*: what stands between the job and those with its labor, or every dwarf
+ * for a job that asks for none, with what opens the way when it is one thing ("No path: the door at
+ * (12,8,z31) is locked. Unlock it to open the way."), both when it is two; null when the map cannot
+ * tell, or more stands between. `from` names the dwarves who are to reach it, when not all of them are.
+ */
+export function noWayText(env: MessageEnv, job: BlockedJob, from?: readonly EntityId[]): string | null {
+  const { readers, strings: s } = env;
+  if (job.id === undefined || !readers.has('11') || !readers.has('10')) return null;
+  const jobs = readers.of<JobsReader>('11');
+  const map = readers.map;
+  const labor = typeof job.data?.['labor'] === 'string' ? job.data['labor'] : env.registry.table<{ id: string; labor?: string }>('jobTypes').byIndex(job.type)?.labor ?? '';
+  const workers = from ?? (labor === '' || labor === 'none' ? readers.of<DwarvesReader>('10').list() : jobs.workersWithLabor(labor));
+  let starts = jobs.standTiles(job.id);
+  if (starts.length === 0) {
+    // Every place to stand is forbidden traffic, which its own barrier names.
+    const place = jobPlace(env, job);
+    if (place < 0) return null;
+    const { x, y, z } = map.unpack(place);
+    starts = SURROUND.flatMap(([dx, dy]) => (map.inBounds(x + dx, y + dy, z) && readers.pathing.passable(map.index(x + dx, y + dy, z), 'walker') ? [map.index(x + dx, y + dy, z)] : []));
+  }
+  const found = barriersTo(readers, `${job.id}`, starts, workers);
+  if (found === null || found.length > 2) return null;
+  const parts = found.map((b) => barrierText(env, b));
+  const [first, second] = parts as [string, string | undefined];
+  if (second !== undefined) return s.get('ui.no_way.two', { first, second });
+  return s.get('ui.no_way.one', { first, fix: s.get(`ui.no_way.fix.${(found[0] as Barrier).kind}`) });
+}
+
+export const SURROUND = [[0, 0], [0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
+
+/** One thing in the way, in words: "the door at (12,8,z31) is locked". */
+function barrierText(env: MessageEnv, b: Barrier): string {
+  const { x, y, z } = env.readers.map.unpack(b.tile);
+  const type = b.building === 0 ? undefined : buildingsOf(env.readers)?.get(b.building)?.type;
+  const what = type === undefined ? '' : (env.registry.table<NamedRow>('buildings').byIndex(type)?.name ?? '').toLowerCase();
+  return env.strings.get(`ui.no_way.${b.kind}`, { x, y, z, what, to: b.to === undefined ? z : env.readers.map.unpack(b.to).z });
+}
+
+/**
  * The hostile a job remembers and where it stood, in words: "a cave crawler at (18,29,z21)"; '' when
  * the job remembers none (11 § Job steps: a threat's interruption).
  */
@@ -1277,9 +1407,19 @@ export function jobThreatText(env: MessageEnv, data: Readonly<Record<string, unk
 export function threatAtText(env: MessageEnv, hostile: EntityId, tile: TileIndex): string {
   const c = env.readers.entities.get(hostile, C.Creature);
   const species = c === undefined ? undefined : env.registry.table<NamedRow>('creatures').byIndex(c.species);
-  const name = (species?.name ?? env.strings.get('ui.creature.unknown')).toLowerCase();
+  const name = species?.name ?? env.strings.get('ui.creature.unknown');
   const at = env.readers.map.unpack(tile);
   return env.strings.get('ui.jobs.threat_at', { creature: withArticle(env.strings, name), x: at.x, y: at.y, z: at.z });
+}
+
+/** A blocked job's reason in words ({@link jobBlockText}). */
+export interface JobBlockText {
+  readonly short: string;
+  readonly long: string;
+  /** The missing input in a cell too narrow for `short`: "needs thread", "needs 3 logs". */
+  readonly needs?: string;
+  /** Nothing is short: the input waits to be brought, and the job opens by itself. */
+  readonly coming?: true;
 }
 
 /**
@@ -1291,7 +1431,7 @@ export function threatAtText(env: MessageEnv, hostile: EntityId, tile: TileIndex
  * `unfoundInput`: "waiting: 1 barrel, out of reach"), else the first not yet delivered, which waits
  * to be brought.
  */
-export function jobBlockText(env: MessageEnv, job: BlockedJob): { short: string; long: string } {
+export function jobBlockText(env: MessageEnv, job: BlockedJob): JobBlockText {
   const s = env.strings;
   const reason = job.blockedReason ?? '';
   if (reason === 'missing_input') {
@@ -1315,13 +1455,14 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): { short: string;
           return { short: text, long: s.get('ui.jobs.reason_long.input_out_of_reach', { text }) };
         }
         const text = s.get('ui.jobs.reason.to_be_brought', { what: filterText(env.registry, filter, Math.max(1, input.count - input.delivered.length), s) });
-        return { short: text, long: text };
+        return { short: text, long: text, coming: true };
       }
       const what = filterText(env.registry, filter, Math.max(1, owed(input)), s);
       const text = s.get('ui.jobs.reason.missing_input', { what });
       // Where it comes from is read only for the long line: the jobs table asks for the short one on every row.
       return {
         short: text,
+        needs: s.get('ui.jobs.reason.needs', { what: what.replace(/^1 /, '') }),
         get long(): string {
           if (filter['occupied'] === true) return s.get('ui.block.advice', { text, advice: s.get('ui.advice.caged_creature') });
           const source = sourceOf(env, filterItemIds(env.registry, filter));
@@ -1372,9 +1513,11 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): { short: string;
     return {
       short,
       get long(): string {
+        // 03 § Ice harvesting: ice far from the bank has no place above or beside it to be cut from.
+        if (nothingToStandOn(env, job) && env.readers.map.designationAt(jobPlace(env, job)) === Designation.HarvestIce) return s.get('ui.jobs.reason_long.unreachable_ice');
         if (nothingToStandOn(env, job)) return s.get(rockAllRound(env, job) ? 'ui.jobs.reason_long.unreachable_rock' : 'ui.jobs.reason_long.unreachable_footing');
         const landing = bridgeBlocking(env.registry, env.readers, jobPlace(env, job));
-        if (landing === null) return s.get('ui.jobs.reason_long.unreachable');
+        if (landing === null) return noWayText(env, job) ?? s.get('ui.jobs.reason_long.unreachable');
         const { x, y } = env.readers.map.unpack(landing.floor);
         return s.get('ui.jobs.reason_long.unreachable_tree', { x, y, tree: landing.name === '' ? s.get('ui.kind.8') : landing.name });
       },
@@ -1722,7 +1865,7 @@ export function tradeWait(env: MessageEnv, depotId: EntityId, prospective = fals
   if (session !== null) return env.strings.get('ui.trade.wait.open', { who: traderName(env, session.traderId) });
   // A trade asked for before the caravan reached the depot (20 § The session).
   const active = env.readers.of<TradeReader>('20').activeCaravan();
-  if (active?.tradeAsked === true && (active.depotId ?? depotId) === depotId) return tradeAskedLine(env, active.civ);
+  if (active?.tradeAsked === true && (active.depotId ?? depotId) === depotId) return tradeAskedLine(env, active);
   const job = env.readers.of<JobsReader>('11').byKey(`trade:${depotId}`);
   if (job === undefined && !prospective) return null;
   const assigned = job === undefined ? brokerFor(env) : typeof job.data['assignedWorker'] === 'number' ? job.data['assignedWorker'] : 0;
@@ -1732,12 +1875,13 @@ export function tradeWait(env: MessageEnv, depotId: EntityId, prospective = fals
 
 /**
  * A trade asked for while the caravan walks to the depot (20 § The session): "Trade asked for: Thurid
- * Ironhand, the Broker, goes when the Wildwood reach the depot. [t] again forgets it."
+ * Ironhand, the Broker, goes when the Wildwood reach the depot. [t] again forgets it." At the depot, with
+ * every merchant unconscious, it says that, and that the trader goes when one wakes.
  */
-export function tradeAskedLine(env: MessageEnv, civ: string): string {
+export function tradeAskedLine(env: MessageEnv, caravan: { readonly civ: string; readonly merchantsDown?: true }): string {
   const broker = brokerFor(env);
   const who = broker === 0 ? env.strings.get('ui.trade.wait.a_trader') : traderName(env, broker);
-  return env.strings.get('ui.trade.wait.asked', { who, civ: civName(civ, env.strings) });
+  return env.strings.get(caravan.merchantsDown === true ? 'ui.trade.wait.merchants_down' : 'ui.trade.wait.asked', { who, civ: civName(caravan.civ, env.strings) });
 }
 
 /** A trader by name, the Broker as "{name}, the Broker,". */
@@ -1829,21 +1973,11 @@ function brokerFor(env: MessageEnv): EntityId {
   return env.readers.has('16') && env.readers.of<CombatReader>('16').onDuty(broker) ? 0 : broker;
 }
 
-/** The plural of a lower-case creature name: wolf to wolves, dwarf to dwarves, lynx to lynxes, bear to bears. */
-export function pluralName(name: string): string {
-  const words = name.split(' ');
-  const last = words[words.length - 1] ?? '';
-  let plural: string;
-  if (/(?:lf|fe)$/.test(last) || last === 'dwarf') plural = last.replace(/f(e?)$/, 'ves');
-  else if (/(?:s|x|z|ch|sh)$/.test(last)) plural = `${last}es`;
-  else if (/[^aeiou]y$/.test(last)) plural = `${last.slice(0, -1)}ies`;
-  else plural = `${last}s`;
-  return [...words.slice(0, -1), plural].join(' ');
-}
+export { pluralName };
 
 /** A species' plural: its creature row's own (`creatures.md` § Plurals: "sheep", "deer"), else {@link pluralName} of its name. */
 export function speciesPlural(row: { readonly name: string; readonly plural?: string } | undefined): string {
-  return row?.plural ?? pluralName((row?.name ?? 'creature').toLowerCase());
+  return row?.plural ?? pluralName(row?.name ?? 'creature');
 }
 
 /**
@@ -1870,13 +2004,18 @@ export function itemRotText(env: Omit<MessageEnv, 'registry'>, id: EntityId): st
   return rotText(env.strings, items.rotOutlook(id), items.def(it.type)?.edible === true);
 }
 
+/** A dish as the hall names it (12 § Smoke, salt and the smokehouse): "honey feast", "rotten honey feast"; null for what is no dish. */
+export function dishName(readers: ReaderSet, id: EntityId): string | null {
+  return readers.has('12') ? readers.of<WorkshopsReader>('12').mealName(id) : null;
+}
+
 /** A stack as the log names it: its count and its name ("20 turnip", "10 turnip stew", "3 oak logs"). */
 export function stackName(env: MessageEnv, id: EntityId): string {
   if (!env.readers.has('13')) return '';
   const items = env.readers.of<ItemsReader>('13');
   const it = items.get(id);
   if (it === undefined) return '';
-  const meal = env.readers.has('12') ? env.readers.of<{ mealName(itemId: EntityId): string | null }>('12').mealName(id) : null;
+  const meal = dishName(env.readers, id);
   const material = env.registry.table<NamedRow>('materials').byIndex(it.material)?.name ?? '';
   return `${it.count} ${corpseName(env, id) ?? meal ?? materialItemName(material, items.def(it.type) ?? { name: '' }, it.count)}`;
 }
@@ -1900,7 +2039,7 @@ export function miasmaSource(env: MessageEnv, tiles: readonly TileIndex[]): { wh
       if (it === undefined || it.rotStage !== 2 || it.containerId !== 0) continue;
       const corpse = readers.entities.get(id, C.Corpse);
       const species = corpse === undefined ? null : registry.table<NamedRow>('creatures').byIndex(corpse.species)?.name ?? '';
-      const material = registry.table<NamedRow>('materials').byIndex(it.material)?.name ?? '';
+      const material = dishName(readers, id)?.replace(/^rotten /, '') ?? registry.table<NamedRow>('materials').byIndex(it.material)?.name ?? '';
       const place = itemPlace(env, tile);
       const key = `${place}|${species === null ? `m:${material}` : `c:${species}`}`;
       const g = groups.get(key) ?? { place, tile, n: 0, material, species };

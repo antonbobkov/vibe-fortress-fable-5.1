@@ -8,9 +8,11 @@ import type { KeyPress } from '@platform/input';
 import type { ItemsReader } from '@systems/items';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { ThreatsReader } from '@systems/threats';
-import { requiredValue, type TradeReader } from '@systems/trade';
+import { MEALS_FULL_PRICE, mealsTired, requiredValue, type TradeReader } from '@systems/trade';
 import { regardNext } from '../regard';
 import { clickHit, type CellPointer, type Screen } from '../screen';
+import { creatureInCage } from '../full-cages';
+import { carriedArtifacts, type CarriedArtifact } from '../raid-lines';
 import { Strings } from '../strings';
 import type { KeyContext } from '../keymap';
 import type { Surface } from '../surface';
@@ -64,6 +66,9 @@ export function tradeTotals(
 interface GoodsMember { id: EntityId; count: number; value: number }
 interface GoodsRow extends GoodsMember { name: string; type: number; material: number; quality: number; key: string; members: readonly GoodsMember[] }
 
+/** One column's goods, valued once: each stack in the reader's order, the display rows, and the row each stack is in. */
+interface GoodsColumn { readonly stacks: readonly GoodsRow[]; readonly rows: readonly GoodsRow[]; readonly rowOf: ReadonlyMap<EntityId, GoodsRow> }
+
 /**
  * What stacks that make one row share (`trade-session.md`): item type, material, quality and state
  * (rot stage, wear, an enchantment, a cellar's age), as Stocks merges like stacks, and a name of its own.
@@ -89,6 +94,11 @@ export class TradeSessionScreen implements Screen {
   readonly right: ListState = { selected: 0, scroll: 0 };
   side: 'merchant' | 'fortress' = 'merchant';
   private last: Surface | null = null;
+  /**
+   * Both columns as the last draw worked them out, which the keys, the pointer and the totals read until
+   * the next draw: valuing a caravan's goods is the dear part of a frame, so a frame does it once.
+   */
+  private columns: { merchant?: GoodsColumn; fortress?: GoodsColumn } = {};
   private scrub: { id: EntityId; side: 'merchant' | 'fortress'; col: number; quantity: number } | null = null;
   /** §4.2: why the last `Enter` or `[g]` sent nothing, shown on the verdict line until the next change. */
   notice: string | null = null;
@@ -115,6 +125,12 @@ export class TradeSessionScreen implements Screen {
   private items(): ItemsReader { return this.host.readers.of<ItemsReader>('13'); }
   private civ(): Civ { return this.trade().activeCaravan()?.civ ?? 'hillfolk'; }
 
+  /** A side's goods as the last draw worked them out, or worked out now. */
+  private column(side: 'merchant' | 'fortress'): GoodsColumn {
+    return this.columns[side] ??= this.workOut(side);
+  }
+
+  /** Each stack of a side with its price or valuation, in the reader's order. */
   private rawGoods(side: 'merchant' | 'fortress'): GoodsRow[] {
     const trade = this.trade();
     const items = this.items();
@@ -127,9 +143,16 @@ export class TradeSessionScreen implements Screen {
       // 20 § Party: a packed good is one row with what it holds, grouped only with containers holding the same.
       const inner = items.inContainer(id).flatMap((i) => items.get(i) ?? []);
       // A cage is one row per animal kind it holds (T-1315): "2 pine cages of sheep".
-      const key = [goodsKey(rec, this.occupantSpecies(id)), ...inner.map((r) => `${goodsKey(r)}x${r.count}`)].join('/');
+      // One whose creature still has an artifact is a row of its own (T-1631).
+      const key = [goodsKey(rec, this.occupantSpecies(id)), ...(this.cagedArtifacts(id).length > 0 ? [`cage:${id}`] : []), ...inner.map((r) => `${goodsKey(r)}x${r.count}`)].join('/');
       return [{ id, count: rec.count, value, name: '', type: rec.type, material: rec.material, quality: rec.quality, key, members: [{ id, count: rec.count, value }] }];
     });
+  }
+
+  /** The artifacts that the creature in a cage still has on it. */
+  private cagedArtifacts(id: EntityId): CarriedArtifact[] {
+    const occupant = creatureInCage(this.host.readers, id);
+    return occupant === 0 ? [] : carriedArtifacts(this.strings, this.host.registry, this.host.readers, occupant);
   }
 
   /** The species index of the animal a cage holds, or -1. */
@@ -159,7 +182,8 @@ export class TradeSessionScreen implements Screen {
     if (species >= 0) {
       const kind = this.host.registry.table<{ id: string; name: string; plural?: string }>('creatures').byIndex(species);
       const animal = count === 1 ? withArticle(this.strings, (kind?.name ?? '').toLowerCase()) : speciesPlural(kind);
-      return `${count} ${this.strings.get('ui.trade.caged', { cage: name(rec.type, rec.material, count, PLAIN_QUALITY), animal })}`;
+      const kept = this.cagedArtifacts(id).map((a) => a.artifact);
+      return `${count} ${this.strings.get(kept.length === 0 ? 'ui.trade.caged' : 'ui.trade.caged_with', { cage: name(rec.type, rec.material, count, PLAIN_QUALITY), animal, artifact: listText(this.strings, kept, 'and') })}`;
     }
     const env = { readers: this.host.readers, registry: this.host.registry, strings: this.strings };
     const counted = (i: EntityId, r: Item, n: number): string => {
@@ -175,25 +199,47 @@ export class TradeSessionScreen implements Screen {
    * Display rows: like stacks merged into one row in the place of its first stack, on both sides; each
    * retains the actual ids and per-item prices used by an offer.
    */
-  private goods(side: 'merchant' | 'fortress'): GoodsRow[] {
-    const raw = this.rawGoods(side);
-    const groups = new Map<string, GoodsRow>();
-    for (const row of raw) {
-      const key = row.key;
-      const group = groups.get(key);
-      if (group === undefined) groups.set(key, { ...row });
-      else { group.count += row.count; group.value += row.value; group.members = [...group.members, ...row.members]; }
+  private workOut(side: 'merchant' | 'fortress'): GoodsColumn {
+    const stacks = this.rawGoods(side);
+    const groups = new Map<string, GoodsRow & { members: GoodsMember[] }>();
+    for (const row of stacks) {
+      const group = groups.get(row.key);
+      if (group === undefined) groups.set(row.key, { ...row, members: [...row.members] });
+      else { group.count += row.count; group.value += row.value; group.members.push(...row.members); }
     }
     // 13 § Artifacts: first in either column.
     const rows = [...groups.values()].map(row => ({ ...row, name: this.rowName(row.id, row.count) }));
     const isArt = (row: GoodsRow): boolean => this.artifactLines(row.id) !== null;
-    return rows.some(isArt) ? [...rows.filter(isArt), ...rows.filter((row) => !isArt(row))] : rows;
+    const rowOf = new Map<EntityId, GoodsRow>();
+    for (const row of rows) for (const member of row.members) rowOf.set(member.id, row);
+    return { stacks, rows: rows.some(isArt) ? [...rows.filter(isArt), ...rows.filter((row) => !isArt(row))] : rows, rowOf };
   }
 
+  private goods(side: 'merchant' | 'fortress'): readonly GoodsRow[] { return this.column(side).rows; }
+
   totals(): TradeTotals {
-    const merchant = this.rawGoods('merchant');
-    const fortress = this.rawGoods('fortress');
-    return tradeTotals(merchant.map((r) => ({ ...r, price: r.value })), fortress, this.take, this.give, this.trade().marginPercent(this.civ()));
+    const merchant = this.column('merchant').stacks;
+    const fortress = this.column('fortress').stacks;
+    const trade = this.trade();
+    // 20 § Meals: each at its full valuation, and then off it what they do not pay for the meals past the first.
+    const plain = tradeTotals(merchant.map((r) => ({ ...r, price: r.value })), fortress, this.take, this.give, trade.marginPercent(this.civ()));
+    const off = this.mealsOff();
+    return off === 0 ? plain : { ...plain, give: plain.give - off, shortfall: Math.max(0, Math.ceil(plain.required - plain.give + off)) };
+  }
+
+  /** 20 § Meals: a cooked meal. */
+  private isMeal(id: EntityId): boolean {
+    return (this.trade() as Partial<TradeReader>).isMeal?.(id) === true;
+  }
+
+  /** 20 § Meals: what they take off the marked meals past the first `MEALS_FULL_PRICE` of the visit. */
+  private mealsOff(): number {
+    const trade = this.trade();
+    const meals = [...this.give].flatMap(([id, count]) => {
+      const have = count > 0 && this.isMeal(id) ? this.items().get(id)?.count ?? 0 : 0;
+      return have > 0 ? [{ unit: trade.valuation(this.civ(), id) / have, count }] : [];
+    });
+    return meals.length === 0 ? 0 : mealsTired(meals, trade.mealsTaken());
   }
 
   private selected(): GoodsRow | undefined {
@@ -203,13 +249,13 @@ export class TradeSessionScreen implements Screen {
   }
 
   quantity(side: 'merchant' | 'fortress', id: EntityId): number {
-    const row = this.goods(side).find(r => r.members.some(member => member.id === id));
+    const row = this.column(side).rowOf.get(id);
     const chosen = side === 'merchant' ? this.take : this.give;
     return row?.members.reduce((sum, member) => sum + (chosen.get(member.id) ?? 0), 0) ?? 0;
   }
 
   setQuantity(side: 'merchant' | 'fortress', id: EntityId, value: number): void {
-    const row = this.goods(side).find((r) => r.members.some(member => member.id === id));
+    const row = this.column(side).rowOf.get(id);
     if (!row) return;
     // 20 § Old work: an ill-omened artifact is never part of an offer.
     if (value > 0 && side === 'fortress' && this.refused(row)) { this.notice = this.strings.get('ui.trade.ill_omened'); return; }
@@ -231,6 +277,9 @@ export class TradeSessionScreen implements Screen {
 
   /** Every sentence of an artifact, its quirk's last; null for any other good. */
   private artifactLines(id: EntityId): string | null {
+    // 19 § Caged creatures: sold with the creature that has it.
+    const caged = this.cagedArtifacts(id);
+    if (caged.length > 0) return caged.map((a) => `${a.artifact}. ${a.lines.join(' ')}`).join(' ');
     const parts = this.host.readers.entities.get(id, C.Item)?.art === undefined ? null : this.items().artifactParts(id);
     return parts === null ? null : [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((part) => part.line).join(' ');
   }
@@ -244,12 +293,12 @@ export class TradeSessionScreen implements Screen {
   private offer(gift: boolean): void {
     this.notice = null;
     if (gift && this.take.size > 0) { this.notice = this.strings.get('ui.trade.gift_takes_nothing'); return; }
-    const give = this.rawGoods('fortress').flatMap((row) => {
+    const give = this.column('fortress').stacks.flatMap((row) => {
       const count = this.give.get(row.id) ?? 0;
       return count > 0 ? [{ itemId: row.id, count }] : [];
     });
     if (give.length === 0) { this.notice = this.strings.get('ui.trade.choose_goods'); return; }
-    const take = gift ? [] : this.rawGoods('merchant').flatMap((row) => {
+    const take = gift ? [] : this.column('merchant').stacks.flatMap((row) => {
       const count = this.take.get(row.id) ?? 0;
       return count > 0 ? [{ itemId: row.id, count }] : [];
     });
@@ -264,6 +313,7 @@ export class TradeSessionScreen implements Screen {
     const asked = this.trade().session()?.starSteelAsked === true;
     this.host.submit({ type: 'TradeOffer', give, take });
     this.host.commandTick();
+    this.columns = {};
     const session = this.trade().session();
     // 20 § Trading: the merchant's line, once a session, at the first offer that holds star steel.
     if (!asked && session?.starSteelAsked === true) this.notice = this.strings.get('ui.trade.star_steel');
@@ -317,6 +367,7 @@ export class TradeSessionScreen implements Screen {
 
   draw(surface: Surface): void {
     this.last = surface;
+    this.columns = {};
     const t = surface.theme;
     const trade = this.trade();
     const civ = this.civ();
@@ -373,6 +424,7 @@ export class TradeSessionScreen implements Screen {
     // Goods still being carried to the depot: a line under our column, which keeps a row for it.
     const hauls = trade.depotHauls(trade.session()?.depotId ?? 0);
     const sowings = nextSowings(this.host);
+    const requests = trade.requests(civ);
     const revenant = this.host.readers.has('18') ? this.host.readers.of<ThreatsReader>('18').revenant?.() ?? null : null;
     const revenantSkull = revenant?.state === 'unburied' ? revenant.skullId : 0;
     const sides = ['merchant', 'fortress'] as const;
@@ -395,6 +447,8 @@ export class TradeSessionScreen implements Screen {
         // 13 § Artifacts: its name in gold, chosen or not; dim when no merchant takes it.
         const art = this.artifactLines(row.id);
         const refused = side === 'fortress' && this.refused(row);
+        // 20 § Meals: what the whole row would bring, the meals past the first of them halved.
+        const worth = side === 'fortress' && this.isMeal(row.id) ? row.value - mealsTired([{ unit: row.value / row.count, count: row.count }], trade.mealsTaken()) : row.value;
         const nameFg = refused ? t.dim : art !== null ? surface.color('artifact_gold') : selected ? t.key : t.text;
         label(surface, col, y, `${selected ? '▶' : ' '}${' '.repeat(words - 1)}${row.name}`, { fg: nameFg, width: width - 10 });
         // Graphics mode: a good is a row over its two lines, on brass when chosen, ticked while part of
@@ -404,7 +458,7 @@ export class TradeSessionScreen implements Screen {
           const icon = itemIcon(this.host.registry, this.host.registry.table('items').idOf(row.type), row.material);
           if (icon !== null) drawIcon(surface, col + 1, y, icon, GOOD_PICTURE);
         }
-        label(surface, col + width - 9, y, refused ? '-' : String(Math.round(row.value)), { fg: refused ? t.dim : t.value, width: 9, keys: false });
+        label(surface, col + width - 9, y, refused ? '-' : String(Math.round(worth)), { fg: refused ? t.dim : t.value, width: 9, keys: false });
         surface.hit({ col, row: y, cols: width, rows: 1 }, () => { this.side = side; state.selected = i; });
         if (refused) {
           const why = this.strings.get('ui.trade.ill_omened');
@@ -421,7 +475,8 @@ export class TradeSessionScreen implements Screen {
         // 20 § The scarcity price: a merchant good the site lacks says so beside its quantity.
         const scarce = side === 'merchant' && row.members.some((member) => this.trade().isScarce(member.id));
         // 17 § Player-facing behavior: cloth or bandages while the hospitals hold fewer dressings than they want.
-        const wanted = side === 'merchant' && row.members.some((member) => hospitalWantsItem(this.host, member.id));
+        // The mark goes by the item type, so one stack answers for the row.
+        const wanted = side === 'merchant' && hospitalWantsItem(this.host, row.id);
         // 03 § Blasting, blasting oil: the merchants say what a cask does, ahead of any other mark.
         const oil = side === 'merchant' && this.host.registry.table<{ id: string; tags?: readonly string[] }>('items').byIndex(row.type)?.tags?.includes('oil') === true;
         // 20 § The session: a good of ours they take offence at (wood to the Wildwood) says so before it is marked (T-1311).
@@ -430,7 +485,12 @@ export class TradeSessionScreen implements Screen {
         const sown = side === 'fortress' && !disliked && row.members.some((member) => [...seedsIn(this.host, member.id).keys()].some((m) => sowings.has(m)));
         // 18 § The revenant: selling his skull ends his risings, a choice the player is told of before it is marked.
         const ends = side === 'fortress' && revenantSkull !== 0 && row.members.some((member) => member.id === revenantSkull || this.items().inContainer(member.id).includes(revenantSkull));
-        const mark = ends ? 'ui.trade.ends_risings' : oil ? 'ui.trade.blasting_oil' : disliked ? 'ui.trade.dislikes_wood' : sown ? 'ui.trade.farm_sows' : scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
+        // 20 § Meals: how many of them they pay in full, before any is marked.
+        const fed = side === 'fortress' && this.isMeal(row.id) ? Math.max(0, MEALS_FULL_PRICE - trade.mealsTaken()) : null;
+        // 20 § The session: a good of theirs that we asked their people for (T-1665).
+        const asked = side === 'merchant' && requests.some((r) => r.itemType === this.host.registry.table('items').idOf(row.type) &&
+          (r.material === undefined || r.material === this.host.registry.table('materials').idOf(row.material)));
+        const mark = ends ? 'ui.trade.ends_risings' : oil ? 'ui.trade.blasting_oil' : asked ? (row.count === 1 ? 'ui.trade.asked.one' : 'ui.trade.asked.many') : disliked ? 'ui.trade.dislikes_wood' : fed !== null ? (fed > 0 ? 'ui.trade.meals_full' : 'ui.trade.meals_half') : sown ? 'ui.trade.farm_sows' : scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
         const scarceCol = col + words + drawn + 2;
         // 13 § Artifacts: what it does stands where a good's note would, but for a warning of ours.
         if (art !== null && !ends && !disliked) {
@@ -439,8 +499,8 @@ export class TradeSessionScreen implements Screen {
           label(surface, scarceCol, y + 1, line, { fg: surface.color('artifact_gold'), width: room, keys: false });
           surface.tooltip({ col: scarceCol, row: y + 1, cols: room, rows: 1 }, scarce ? `${line} (${this.strings.get('ui.trade.scarce')})` : line);
         } else if (mark !== null && scarceCol < col + width - 1) {
-          label(surface, scarceCol, y + 1, this.strings.get(mark), { fg: t.alert, width: col + width - 1 - scarceCol });
-          if (oil || ends) surface.tooltip({ col: scarceCol, row: y + 1, cols: col + width - 1 - scarceCol, rows: 1 }, this.strings.get(mark));
+          label(surface, scarceCol, y + 1, this.strings.get(mark, { n: fed ?? 0 }), { fg: t.alert, width: col + width - 1 - scarceCol });
+          if (oil || ends || fed !== null) surface.tooltip({ col: scarceCol, row: y + 1, cols: col + width - 1 - scarceCol, rows: 1 }, this.strings.get(mark, { n: fed ?? 0 }));
         }
         const cells = keyCells(surface, caption, captionOptions);
         const minus = cells.find((c) => c.key === '-');
@@ -467,7 +527,9 @@ export class TradeSessionScreen implements Screen {
       // 20 § The session: a wooden good marked for the Wildwood is disliked before the offer is made (T-1311).
       const wooden = [...this.give].some(([id, count]) => count > 0 && trade.dislikes(civ, id));
       const text = wooden ? `${this.strings.get('ui.trade.verdict.wooden')} ${verdict.text}` : verdict.text;
-      surface.text(2, footer + 1, text, wooden || verdict.tone === 'bad' ? t.bad : verdict.tone === 'dim' ? t.dim : t.good);
+      // 20 § Meals: they say so as soon as more are marked than they pay in full.
+      const said = this.mealsOff() > 0 ? `${this.strings.get('ui.trade.verdict.meals')} ${text}` : text;
+      surface.text(2, footer + 1, said, wooden || verdict.tone === 'bad' ? t.bad : verdict.tone === 'dim' ? t.dim : t.good);
     }
     // 20 § Reputation effects: what the offer adds to their regard, what raises it and what the next band opens (T-1549).
     const regard = this.regardLine(totals);

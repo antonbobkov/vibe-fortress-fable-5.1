@@ -50,7 +50,7 @@ describe('T-754 the Population panel tells the truth about the next wave and the
     expect(skipped('luck')).toContain('Last skip: no one set out');
     expect(skipped('luck')).not.toContain('Last skip: luck');
     expect(skipped('cap')).toContain('Last skip: population cap reached');
-    expect(skipped('raid')).toContain('Last skip: a raid was under way');
+    expect(skipped('raid')).toContain('Last skip: raiders were on the map');
     expect(skipped('winter')).toContain('Last skip: winter pass closed');
     expect(skipped('spirit')).toContain('Last skip: hall spirit below 55');
     expect(skipped('something_new')).toContain('Last skip: something_new');

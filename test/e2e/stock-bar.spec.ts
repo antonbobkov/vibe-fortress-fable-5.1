@@ -30,7 +30,7 @@ for (const display of ['glyphs', 'graphics'] as const) {
     await openFortress(page, `/?start=flat-test&embark=default${display === 'graphics' ? '&display=graphics' : ''}`);
     expect(await call<string>(page, 'return h.display();')).toBe(display);
     const bar = await barText(page);
-    for (const word of ['Food', 'Drink', 'Wood', 'Stone', 'Metal', 'Cloth', 'Ammo']) expect(bar).toMatch(new RegExp(`${word} [\\d,]+`));
+    for (const word of ['Food', 'Drink', 'Wood', 'Rock', 'Metal', 'Cloth', 'Ammo']) expect(bar).toMatch(new RegExp(`${word} [\\d,]+`));
     // A new fortress's wagon brings food and drink.
     expect(Number((/Food ([\d,]+)/.exec(bar)?.[1] ?? '0').replace(/,/g, ''))).toBeGreaterThan(0);
     expect(await call<string | null>(page, 'return h.readers.ui.panel;')).toBeNull();

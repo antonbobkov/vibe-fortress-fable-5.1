@@ -18,10 +18,11 @@ interface NamedItem extends Named { readonly plural?: string; readonly category?
 type Env = Pick<MessageEnv, 'registry' | 'strings'>;
 export interface NeedLike { readonly match: string; readonly material?: string; readonly count: number }
 
-/** "a bronze great axe", "a pair of steel gauntlets": a design's thing, with its article. */
-export function ideaThing(env: Env, itemType: string, material: string): string {
+/** "a bronze great axe", "a pair of steel gauntlets": a design's thing, with its article; with `quality`, "a masterwork bronze helm". */
+export function ideaThing(env: Env, itemType: string, material: string, quality?: number): string {
   const item = env.registry.table<NamedItem>('items').byId(itemType) ?? { name: itemType.replace(/_/g, ' ') };
-  const noun = materialItemName(materialWord(env, material), item).toLowerCase();
+  const plain = materialItemName(materialWord(env, material), item).toLowerCase();
+  const noun = quality === undefined ? plain : env.strings.get('ui.inspiration.made_thing', { quality: env.strings.get(`ui.item.quality.${quality}`), noun: plain });
   // Gauntlets, greaves and boots are named in the plural and made by the pair.
   return /[^s]s$/.test(noun) ? env.strings.get('ui.inspiration.pair', { noun }) : withArticle(env.strings, noun);
 }
@@ -105,6 +106,9 @@ export function inspirationParams(env: Env & { readonly readers: ReaderSet }, ev
   const out: Record<string, string | number> = {};
   const { strings, readers } = env;
   if (typeof event['itemType'] === 'string') out['thing'] = ideaThing(env, event['itemType'], String(event['material'] ?? ''));
+  // A statue in somebody's likeness: "a granite statue of Gorm Copperfoot".
+  const likeness = (thing: string, of: string | undefined): string => (of === undefined ? thing : strings.get('ui.inspiration.likeness', { thing, of }));
+  if (out['thing'] !== undefined) out['thing'] = likeness(String(out['thing']), ideaOf(readers, Number(event['inspirationId']))?.design.of);
   if (typeof event['daysLeft'] === 'number') {
     out['n'] = event['daysLeft'];
     out['missing'] = listText(strings, ((event['missing'] ?? []) as readonly NeedLike[]).map((need) => needText(env, need)), 'and');
@@ -118,9 +122,12 @@ export function inspirationParams(env: Env & { readonly readers: ReaderSet }, ev
   const item = items.get(itemId);
   const type = item === undefined ? undefined : env.registry.table<NamedItem>('items').byIndex(item.type);
   const material = item === undefined ? undefined : env.registry.table<Named>('materials').byIndex(item.material);
-  if (type !== undefined && material !== undefined) out['thing'] = ideaThing(env, type.id, material.id);
+  if (type !== undefined && material !== undefined) {
+    const of = readers.entities.get(itemId, C.Item)?.art?.of;
+    out['thing'] = likeness(ideaThing(env, type.id, material.id), of);
+    out['made'] = likeness(ideaThing(env, type.id, material.id, Number(event['quality'] ?? 1)), of);
+  }
   out['dwarf'] = makerName(readers, strings, Number(event['makerId']));
-  out['quality'] = strings.get(`ui.item.quality.${Number(event['quality'] ?? 1)}`);
   const parts = items.artifactParts(itemId);
   out['lines'] = parts === null ? '' : [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((p) => p.line).join(' ');
   return out;

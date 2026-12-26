@@ -1,7 +1,7 @@
 /**
  * T-734: a raid's danger line says what the alert does while it is Calm, with the player's keys,
- * and names the squads while none with members is Active; the alert hint shows again for a raid at
- * a Calm fortress, a season after it last showed (playtest 2026-11-25, finding 1).
+ * and names the squads while none with members is Active; the alert hint shows once,
+ * at the first warning or raid (playtest 2026-11-25, finding 1; T-1613).
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
@@ -12,7 +12,6 @@ import type { EntityId } from '@core/types';
 import { computeLayout } from '@render/cellbuffer';
 import type { CombatReader } from '@systems/combat';
 import { AnnouncementLog } from '@ui/announcements';
-import { HINT_ALERT_REPEAT_DAYS } from '@ui/constants';
 import { HintEngine } from '@ui/hints';
 import type { Speed } from '@ui/status';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
@@ -115,64 +114,35 @@ describe('T-734 a raid on a Calm fortress names the alert and its keys', () => {
   });
 });
 
-describe('T-734 the alert hint shows again for a raid at a Calm fortress', () => {
-  /** How many times the hint was said (two on one day merge into one line with a count). */
+describe('T-1613 the alert hint shows once in a hall\'s life', () => {
   const hintLines = (log: AnnouncementLog): number => log.lines.filter((l) => l.text.startsWith(HINT)).reduce((n, l) => n + l.count, 0);
 
-  it('after the warning, the raid next day does not repeat it; a raid a season later on Calm does', () => {
+  it('at the first warning, and at no raid after it', () => {
     const { w, log } = setup('t734-hint');
-    const ui = defaultUiState(z);
-    const hints = new HintEngine(w.game.registry, ui, log);
+    const hints = new HintEngine(w.game.registry, defaultUiState(z), log);
     const t0 = w.readers.calendar.tick;
     hints.onEvents([{ type: 'ThreatWarning', kind: 'raid', civ: 'gloam', sizeBand: 'band', edge: 'n' } as unknown as GameEvent, { type: 'HourPassed', hour: 0 } as unknown as GameEvent], w.readers);
     expect(hintLines(log)).toBe(1);
-    expect(ui.hintAlertTick).toBe(t0);
     hints.onEvents([raid(1)], at(w.readers, t0 + TICKS_PER_DAY));
+    hints.onEvents([raid(2)], at(w.readers, t0 + 40 * TICKS_PER_DAY));
     expect(hintLines(log)).toBe(1);
-    const later = t0 + HINT_ALERT_REPEAT_DAYS * TICKS_PER_DAY;
-    hints.onEvents([raid(2)], at(w.readers, later));
-    expect(hintLines(log)).toBe(2);
-    expect(ui.hintAlertTick).toBe(later);
-    expect(ui.hintsShown.filter((id) => id === 'hint_alert')).toHaveLength(1);
-    // An ambush the same season does not repeat it again.
-    hints.onEvents([ambush(3)], at(w.readers, later + 5 * TICKS_PER_DAY));
-    expect(hintLines(log)).toBe(2);
   });
 
-  it('does not repeat under Hearth, nor for a thief', () => {
-    const { w, log } = setup('t734-hint-hearth');
-    const ui = defaultUiState(z);
-    const hints = new HintEngine(w.game.registry, ui, log);
-    ui.hintsShown = ['hint_alert'];
-    ui.hintAlertTick = 0;
-    const later = (HINT_ALERT_REPEAT_DAYS + 1) * TICKS_PER_DAY;
-    hints.onEvents([{ type: 'RaidArrived', partyId: 1, kind: 'thief', size: 1, tile: 0, edge: 'n' } as unknown as GameEvent], at(w.readers, later));
-    expect(hintLines(log)).toBe(0);
-    alert(w, 'hearth');
-    hints.onEvents([raid(2)], at(w.readers, later));
-    expect(hintLines(log)).toBe(0);
-  });
-
-  it('a first raid with no warning before it shows it; a save of before the tick was kept shows it at the next raid', () => {
+  it('at a first raid with no warning before it, under Calm and not for a thief; a load does not bring it back', () => {
     const { w, log } = setup('t734-hint-first');
     const ui = defaultUiState(z);
     const hints = new HintEngine(w.game.registry, ui, log);
-    hints.onEvents([ambush(1)], w.readers);
+    hints.onEvents([{ type: 'RaidArrived', partyId: 1, kind: 'thief', size: 1, tile: 0, edge: 'n' } as unknown as GameEvent], w.readers);
+    alert(w, 'hearth');
+    hints.onEvents([raid(2)], w.readers);
+    expect(hintLines(log)).toBe(0);
+    alert(w, 'calm');
+    hints.onEvents([ambush(3)], w.readers);
     expect(hintLines(log)).toBe(1);
-    // An older save: the hint shown, its tick not known.
-    const old = defaultUiState(z);
-    old.hintsShown = ['hint_alert'];
     const loaded = defaultUiState(z);
-    fromSaved(loaded, toSaved(old, []));
-    expect(loaded.hintAlertTick).toBe(-1);
-    const again = new HintEngine(w.game.registry, loaded, log);
-    again.onEvents([raid(2)], w.readers);
-    expect(hintLines(log)).toBe(2);
-    // The tick is saved.
-    const restored = defaultUiState(z);
-    fromSaved(restored, toSaved(loaded, []));
-    expect(restored.hintAlertTick).toBe(loaded.hintAlertTick);
-    expect(restored.hintAlertTick).toBeGreaterThanOrEqual(0);
+    fromSaved(loaded, toSaved(ui, []));
+    new HintEngine(w.game.registry, loaded, log).onEvents([raid(4)], w.readers);
+    expect(hintLines(log)).toBe(1);
   });
 
   it('on the fortress screen the danger line is pinned with its tail and the hint follows it', () => {

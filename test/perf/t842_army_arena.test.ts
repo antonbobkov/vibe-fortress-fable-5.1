@@ -26,7 +26,9 @@
  * place of 40 each at the slits. Its station is the gatehouse; with the gate locked they stand in the yard behind it,
  * where few of them have a line of fire.
  * A suffix `@<skill>` sets the trained skill (`steel12@14`). Every melee squad is stationed at the
- * gatehouse mouth (`T842_POST=gate` stations it in the yard behind the gate instead).
+ * gatehouse mouth (`T842_POST=gate` stations it in the yard, three steps behind the gate, `behind` one step behind it).
+ * `inside` and `doorway` leave the gate out, so that the way in is an open doorway one tile wide: the station is the tile
+ * inside it, or the doorway itself.
  *
  * A row counts the party's end (`outcome`) and whether it broke on its morale or its losses before its
  * loiter time was out (`broken`, with or without loot), the units of loot carried off, the dwarves dead
@@ -39,7 +41,7 @@
  *
  *   T842_ARENA=1 npx vitest run -c vitest.perf.config.ts test/perf/t842_army_arena.test.ts
  *
- * `T842_N` trials a variant (default 24, seeds `T842_FROM` (0) to N-1), `T842_THREATS` the threats
+ * `T842_N` trials a variant (default 24, `T842_FROM` (0) the first seed), `T842_THREATS` the threats
  * (default `p2-raid,p2-siege,p4-raid,p4-siege`), `T842_ARMIES` the armies.
  */
 import { describe, it } from 'vitest';
@@ -82,9 +84,10 @@ interface Threat { kind: 'raid' | 'siege'; regionPeril: number; schedulePeril: n
  * 20; sieges 14 + 0.45 r, at most 32), in Year 5 (T-802's fortress stepped on day 557); a peril-4
  * region its own (raids 10 + 0.4 r, at most 24; sieges 18 + 0.5 r, at most 40), in Year 3. Both bring
  * hexers; the sieges bring the ram (peril 3 from Year 3, peril 4 from Year 2 autumn); no raid does,
- * since sieges come at both.
+ * since sieges come at both. A peril-1 region reads peril 2's rows (raids 6 + 0.3 r, at most 16).
  */
 export const THREAT: Record<string, Threat> = {
+  'p1-raid': { kind: 'raid', regionPeril: 1, schedulePeril: 2, year: 5, size: Math.min(16, Math.round(6 + 0.3 * RENOWN)), breakers: [] },
   'p2-raid': { kind: 'raid', regionPeril: 2, schedulePeril: 3, year: 5, size: Math.min(20, Math.round(8 + 0.35 * RENOWN)), breakers: [] },
   'p2-siege': { kind: 'siege', regionPeril: 2, schedulePeril: 3, year: 5, size: Math.min(32, Math.round(14 + 0.45 * RENOWN)), breakers: ['ram'] },
   'p4-raid': { kind: 'raid', regionPeril: 4, schedulePeril: 4, year: 3, size: Math.min(24, Math.round(10 + 0.4 * RENOWN)), breakers: [] },
@@ -137,9 +140,30 @@ export interface Trial {
   broken: boolean;
   /** Soldiers and marksdwarves who died after the party broke (of their wounds, with no medic). */
   diedAfterBreak: number;
+  stance: string;
+  /** Things of the fortress that stood outside and the raid wrecked. */
+  wrecked: number;
+  /**
+   * Blows at arm's length at a melee soldier on its feet (hits, misses and blocks): all, those that came while the foe it
+   * held stood out of its reach, so that it had no answer to give, and those of the last at one that held no foe at all.
+   */
+  struck: number; struckNoAnswer: number; struckNoFoe: number;
+  /** Blows of the melee soldiers, those struck from a tile that holds more than `CROWD_FREE`, and the sum of the crowd's percent over them. */
+  blows: number; crowded: number; crowdPercent: number;
+  /** Soldiers put to flight by a Dread, the blows at them while it lasted, those they struck then, and the dead of those struck so. */
+  dreaded: number; struckInDread: number; blowsInDread: number; deadInDread: number;
+  /** The raiders' missiles: loosed, those that hit one of the fortress, and those that hit one of their own. */
+  foeShots: number; foeShotHits: number; foeOwnHits: number;
+  /** Missiles of the fortress that hit one of its own. */
+  ownHits: number;
+  /** The most raiders, and the most soldiers, on their feet on one tile once they have met (a look every 20 ticks). */
+  mostOnTile: number; mostOfOurs: number;
 }
 
-export function armyTrial(threatName: string, armyName: string, seed: number, post = POST): Trial {
+/** `one` puts all the melee soldiers in one squad, larger than the game allows (`SQUAD_MAX_SIZE`): for comparison only. */
+export interface TrialOptions { readonly one?: boolean }
+
+export function armyTrial(threatName: string, armyName: string, seed: number, post = POST, stance = STANCE, options: TrialOptions = {}): Trial {
   const threat = THREAT[threatName];
   if (threat === undefined) throw new Error(`t842: unknown threat ${threatName}`);
   const spec = army(armyName);
@@ -163,19 +187,25 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
   if (GALLERY) {
     for (let y = 37; y <= 39; y++) for (const x of [45, 49]) w.carve(w.index(x, y, Z), TileKind.Open);
   }
-  const door = w.build('door', w.index(GATE.x, GATE.y, Z), 'iron');
-  w.game.world.applyCommand({ type: 'SetDoorMode', buildingId: door, mode: 'locked' });
+  const open = post === 'inside' || post === 'doorway';
+  if (!open) {
+    const door = w.build('door', w.index(GATE.x, GATE.y, Z), 'iron');
+    w.game.world.applyCommand({ type: 'SetDoorMode', buildingId: door, mode: 'locked' });
+  }
   for (let k = 0; k < 10; k++) w.spawnItem('bar', 'iron', w.index(42 + k, 34, Z), 1, 1);
 
   // The army.
   const soldiers: EntityId[] = [];
   const marks: EntityId[] = [];
   const civilians: EntityId[] = [];
-  const station = post === 'gate' ? w.index(47, 43, Z) : w.index(47, 37, Z);
+  const STATION_Y: Record<string, number> = { gate: 43, behind: 41, inside: 41, doorway: 40, mouth: 37 };
+  const stationY = STATION_Y[post];
+  if (stationY === undefined) throw new Error(`t842: unknown post ${post}`);
+  const station = w.index(47, stationY, Z);
   const L = spec.level;
   for (let k = 0; k < spec.melee; k++) {
-    // At the mouth the soldiers start in the gatehouse, outside the locked gate; at the gate, in the yard.
-    const at = post === 'gate' ? w.index(40 + (k % 14), 43 + Math.floor(k / 14), Z) : w.index(46 + (k % 3), 36 + (Math.floor(k / 3) % 4), Z);
+    // At the mouth the soldiers start in the gatehouse, outside the locked gate; at any other post, in the yard.
+    const at = post !== 'mouth' ? w.index(40 + (k % 14), 43 + Math.floor(k / 14), Z) : w.index(46 + (k % 3), 36 + (Math.floor(k / 3) % 4), Z);
     soldiers.push(w.spawnDwarf({ at, skills: { [spec.skill]: L, shield: L, dodge: L, armor_use: L } }));
   }
   for (let k = 0; k < spec.marks; k++) {
@@ -184,9 +214,15 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
   }
   for (let k = 0; k < CIVILIANS; k++) civilians.push(w.spawnDwarf({ at: w.index(41 + k, 51, Z) }));
   for (let s = 0; s * 6 < soldiers.length; s++) makeSquad(w, `Guard ${s + 1}`, soldiers.slice(s * 6, s * 6 + 6), false, station);
+  if (options.one === true) {
+    const [first, ...others] = [...ent.with(C.Squad)];
+    ent.get(first!, C.Squad)!.members = soldiers.slice();
+    for (const id of others) ent.destroy(id);
+    for (const id of soldiers) ent.add(id, C.Soldier, { ...ent.get(id, C.Soldier)!, squadId: first! });
+  }
   if (BOLTS > 0 && marks.length > 0) makeSquad(w, 'Bolts', marks, true, w.index(47, 39, Z));
   else marks.forEach((id, k) => { const [x, y] = MARK_POSTS[k]!; makeSquad(w, `Bolts ${k + 1}`, [id], true, w.index(x, y, Z)); });
-  if (STANCE === 'hold') for (const squadId of [...ent.with(C.Squad)]) w.game.world.applyCommand({ type: 'SetSquadStance', squadId, stance: 'hold' });
+  if (stance === 'hold') for (const squadId of [...ent.with(C.Squad)]) w.game.world.applyCommand({ type: 'SetSquadStance', squadId, stance: 'hold' });
   w.step(1);
   const kitOf = (): Kit => {
     const m = spec.metal;
@@ -232,7 +268,14 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
 
   const soldierSet = new Set(soldiers), markSet = new Set(marks), civSet = new Set(civilians), raiderSet = new Set(raiders);
   const fortRole = (id: EntityId): string => (soldierSet.has(id) ? 'soldier' : markSet.has(id) ? 'marks' : civSet.has(id) ? 'civilian' : 'other');
-  const t = { hitsGiven: 0, hitsTaken: 0, damageTaken: 0, shots: 0, shotHits: 0 };
+  const t = { hitsGiven: 0, hitsTaken: 0, damageTaken: 0, shots: 0, shotHits: 0, struck: 0, struckNoAnswer: 0, struckNoFoe: 0, blows: 0, crowded: 0, crowdPercent: 0, dreaded: 0, struckInDread: 0, blowsInDread: 0, deadInDread: 0, foeShots: 0, foeShotHits: 0, foeOwnHits: 0, ownHits: 0, mostOnTile: 0, mostOfOurs: 0, wrecked: 0 };
+  /** The tick at which each soldier's Dread ends. */
+  const dreadUntil = new Map<EntityId, number>();
+  const inDread = (id: EntityId): boolean => w.tick <= (dreadUntil.get(id) ?? -1);
+  const beside = (a: EntityId, b: EntityId): boolean => {
+    const p = ent.get(a, C.Position), q = ent.get(b, C.Position);
+    return p !== undefined && q !== undefined && p.z === q.z && Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) <= 1;
+  };
   const killers: Record<string, number> = {};
   const kills: Record<string, number> = {};
   const lastBlow = new Map<EntityId, EntityId>();
@@ -254,12 +297,34 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
         const a = Number(e['attackerId']), d = Number(e['defenderId']);
         const fa = soldierSet.has(a) || markSet.has(a), fd = soldierSet.has(d) || markSet.has(d) || civSet.has(d);
         if ((fa && raiderSet.has(d)) || (raiderSet.has(a) && fd)) firstContact ??= w.tick - start;
+        if (raiderSet.has(d) && soldierSet.has(a)) {
+          t.blows += 1;
+          if (inDread(a)) t.blowsInDread += 1;
+          const crowd = w.movement.crowdPercentAt(w.movement.tileOf(a));
+          t.crowdPercent += crowd;
+          if (crowd > 100) t.crowded += 1;
+        }
+        if (raiderSet.has(a) && soldierSet.has(d) && beside(a, d) && ent.get(d, C.Body)?.conscious === true) {
+          const held = ent.get(d, C.Soldier)?.targetId ?? 0;
+          t.struck += 1;
+          if (inDread(d)) t.struckInDread += 1;
+          if (held === 0) t.struckNoFoe += 1;
+          if (held === 0 || !beside(d, held)) t.struckNoAnswer += 1;
+        }
         if (e['outcome'] === 'hit') {
+          if (raiderSet.has(a) && raiderSet.has(d)) t.foeOwnHits += 1;
+          if (raiderSet.has(a) && fd && !beside(a, d)) t.foeShotHits += 1;
+          if (fa && fd) t.ownHits += 1;
           if (fa && raiderSet.has(d)) { t.hitsGiven += 1; if (markSet.has(a)) t.shotHits += 1; }
           if (raiderSet.has(a) && fd) { t.hitsTaken += 1; t.damageTaken += Number(e['amount'] ?? 0); }
         }
         if (Number(e['amount'] ?? 0) > 0) lastBlow.set(d, a);
+      } else if (ty === 'PutToFlight' && soldierSet.has(Number(e['id']))) {
+        const id = Number(e['id']);
+        t.dreaded += 1;
+        for (const f of ent.get(id, C.Spellbound)?.effects ?? []) if (f.kind === 'flee') dreadUntil.set(id, Math.max(dreadUntil.get(id) ?? 0, f.until));
       } else if (ty === 'ProjectileFired' && markSet.has(Number(e['shooterId']))) t.shots += 1;
+      else if (ty === 'ProjectileFired' && raiderSet.has(Number(e['shooterId']))) t.foeShots += 1;
       else if (ty === 'CreatureDied') {
         const id = Number(e['id']);
         if (TRACE && (raiderSet.has(id) || soldierSet.has(id) || markSet.has(id) || civSet.has(id))) {
@@ -269,6 +334,7 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
         }
         const k = Number(e['killerId'] ?? 0) || (lastBlow.get(id) ?? 0);
         if (soldierSet.has(id) || markSet.has(id) || civSet.has(id)) {
+          if (soldierSet.has(id) && inDread(id)) t.deadInDread += 1;
           if (soldierSet.has(id) || markSet.has(id)) deathTicks.push(w.tick - start);
           const key = `${fortRole(id)}<${roleOf.get(k) ?? String(e['cause'] ?? 'other')}`;
           killers[key] = (killers[key] ?? 0) + 1;
@@ -279,6 +345,7 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
         }
       } else if (ty === 'RaidEnded' && Number(e['partyId']) === partyId) outcome = String(e['outcome']);
       else if (ty === 'DoorBroken') { gateTick ??= w.tick - start; if (TRACE) console.log(`t842 ${w.tick - start} gate broken`); }
+      else if (ty === 'OutdoorWrecked') t.wrecked += 1;
       else if (ty === 'RamDropped') { ramDropped = true; if (TRACE) console.log(`t842 ${w.tick - start} ram dropped`); }
       else if (ty === 'ThiefEscaped' && raiderSet.has(Number(e['id']))) loot += Number(e['count'] ?? 1);
     }
@@ -302,6 +369,15 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
         if (!ent.alive(id)) continue;
         w.setNeed(id, 'hunger', 0); w.setNeed(id, 'thirst', 0); w.setNeed(id, 'rest', 0);
       }
+    }
+    if (firstContact !== null) {
+      const most = (ids: EntityId[]): number => {
+        const on = new Map<string, number>();
+        for (const id of ids) { const p = standing(w, id) ? ent.get(id, C.Position) : undefined; if (p !== undefined) on.set(`${p.x},${p.y},${p.z}`, (on.get(`${p.x},${p.y},${p.z}`) ?? 0) + 1); }
+        return Math.max(0, ...on.values());
+      };
+      t.mostOnTile = Math.max(t.mostOnTile, most(raiders));
+      t.mostOfOurs = Math.max(t.mostOfOurs, most(soldiers));
     }
     const P = ent.get(partyId, C.Party);
     if (TRACE && (w.tick - start) % 400 === 0) {
@@ -327,7 +403,7 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
     hostiles: raiders.length, killed, fled: raiders.length - killed - onMap,
     gateBroken: gateTick !== null, gateTick, ramDropped, loot,
     soldiersDead: dead(soldiers), marksDead: dead(marks), civiliansDead: dead(civilians), soldiers: soldiers.length, marks: marks.length,
-    ...t, killers, kills, firstContact, brokeAt,
+    ...t, stance, killers, kills, firstContact, brokeAt,
     broken,
     diedAfterBreak: deathTicks.filter((d) => brokeAt !== null && d > brokeAt).length,
   };

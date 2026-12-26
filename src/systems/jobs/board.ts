@@ -844,6 +844,14 @@ export class JobBoard implements JobsApi, JobSink {
     return seats.get(this.readers.pathing.labelOf(t, 'walker'))?.has(this.pocketOf(t)) === true;
   }
 
+  /** `jobs.reachedBeside`: the tiles with a neighbour on their level that a worker with the job type's labor shares a label and pocket with. */
+  reachedBeside(jobType: string, tiles: readonly TileIndex[]): TileIndex[] {
+    const type = this.registry.table<JobTypeRow>('jobTypes').byId(jobType);
+    const seats = type === undefined || tiles.length === 0 ? null : this.laborSeats(this.laborOf(type.labor));
+    if (seats === null) return [];
+    return tiles.filter((tile) => this.world.map.neighbors8(tile).some((n) => this.enterable(n) && this.seated(seats, n)));
+  }
+
   private noteBlocked(id: number, reason: string): void {
     this.blockWrites += 1;
     let ids = this.blockedBy.get(reason);
@@ -1904,6 +1912,16 @@ export class JobBoard implements JobsApi, JobSink {
     return stands.length > 0 ? stands.every((t) => defense.underFire?.(t) === true) : defense.underFire(this.anchorTile(job));
   }
 
+  /** Whether the job's work lies on the ground of a great beast let be, for a civilian (18 § Great beasts, The ground a beast keeps); a rescue goes on. */
+  private onBeastGround(job: Job): boolean {
+    if (!this.readers.has('19') || this.carryBed(job) >= 0) return false;
+    const defense = this.readers.of<{ beastGround?(tile: TileIndex): boolean; fireLine?(): readonly TileIndex[] }>('19');
+    if (defense.beastGround === undefined || (defense.fireLine?.().length ?? 0) === 0) return false;
+    if (this.readers.has('16') && this.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(job.workerId)) return false;
+    const stands = this.standTiles(job);
+    return stands.length > 0 ? stands.every((t) => defense.beastGround?.(t) === true) : defense.beastGround(this.anchorTile(job));
+  }
+
   /**
    * `17` § Patients and hospitals, *A party by the patient* (T-1547): whether nobody sets out for this patient's job, as
    * `CARE_PARTY_MIN` foes or more stand by the patient. A soldier on duty goes where it is sent, one who stands
@@ -2293,6 +2311,11 @@ export class JobBoard implements JobsApi, JobSink {
       if (this.workerOf(job.workerId).jobId === job.id && this.heldByParty(job, job.workerId)) {
         delete job.data['awaySince'];
         delete job.data['awayBack'];
+        this.interrupt(job.workerId, true);
+        continue;
+      }
+      // 18 § Great beasts, The ground a beast keeps: a beast has come where the work is, and the worker leaves it for now.
+      if (this.workerOf(job.workerId).jobId === job.id && this.onBeastGround(job)) {
         this.interrupt(job.workerId, true);
         continue;
       }

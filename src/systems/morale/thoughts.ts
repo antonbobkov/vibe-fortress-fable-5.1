@@ -16,6 +16,7 @@ import { SMOKE_RADIUS } from '@systems/materials/constants';
 import { BLAST_NEAR_RADIUS } from '@systems/terrain/constants';
 import type { ItemsReader } from '@systems/items';
 import type { AnimalsReader } from '@systems/animals';
+import { wentAstray } from '@systems/combat/factions';
 import { CRICKET_RADIUS } from '@systems/animals/constants';
 import { GEESE_WAKE_RADIUS, LARDER_RATS } from './constants';
 
@@ -51,6 +52,8 @@ const ALIAS_EVENT: Readonly<Record<string, EventType>> = {
   glad_of_relic: 'JobCompleted', glad_of_masterwork: 'MasterworkCreated',
   // 15 § Likes: a liked piece of furniture in the dwarf's own bedroom, or the table it ate at (the system's own pass).
   slept_near_liked: 'Slept', ate_at_liked_table: 'MealEaten',
+  // 25 § Enchantments in combat, `user_thought`, and a statue's likeness (the system's own pass).
+  saw_likeness: 'EntitiesMoved', dined_like_a_king: 'MealEaten', stared_at: 'EntitiesMoved',
 };
 
 export function triggerEvent(def: ThoughtDef): EventType | null {
@@ -116,6 +119,7 @@ const PALLETS: readonly string[] = ['pallet', 'straw_pallet'];
 
 const n = (event: GameEvent, key: string): number => typeof event[key] === 'number' ? event[key] as number : 0;
 const s = (event: GameEvent, key: string): string => typeof event[key] === 'string' ? event[key] as string : '';
+const lengthOf = (event: GameEvent, key: string): number => (Array.isArray(event[key]) ? (event[key] as readonly unknown[]).length : 0);
 const tier = (event: GameEvent): number => n(event, 'roomTier');
 
 /** Every authored event row has one predicate. No event row matches just because its type matches. */
@@ -159,6 +163,7 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'talked_with_someone': return event['friends'] !== true;
     case 'sat_in_fine_room': return tier(event) >= 3;
     // 10 § Mourning: a hall errand at a wake.
+    case 'walked_with_the_fire': return event['embers'] === true;
     case 'kept_the_wake': return s(event, 'wake') !== '';
     case 'new_hearth_hall_tier': return n(event, 'tier') > n(event, 'oldTier') && event['roomType'] === 'hearth_hall';
     case 'made_fine_item': return n(event, 'quality') >= 3;
@@ -181,14 +186,30 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'beast_went_away': return ['left', 'sated'].includes(s(event, 'outcome')) && n(event, 'killed') === 0;
     case 'beast_driven_off': return s(event, 'outcome') === 'driven_off';
     case 'beast_slain': return ['slain', 'dawn'].includes(s(event, 'outcome'));
+    // 27 § Coming home: a party home whole, one that has what it was sent for, and one that left somebody.
+    case 'counted_them_home': return s(event, 'outcome') !== 'looked' && n(event, 'sent') === lengthOf(event, 'home');
+    case 'went_for_it': return s(event, 'sought') !== '';
+    case 'left_one_there': return lengthOf(event, 'left') > 0;
     case 'beast_took_mine': return ((event['owners'] as readonly EntityId[] | undefined) ?? []).length > 0;
+    // 27 § The grudge book: a line that bandits sold away is no line struck.
+    case 'grudge_struck': return s(event, 'how') === 'struck';
+    case 'got_mine_back': case 'went_for_my_work': case 'grudge_avenged': return grudgeHearers(def.id, event).length > 0;
     case 'raid_repelled': return ['repelled', 'wiped'].includes(s(event, 'outcome'));
     // 25 § Hexers: only a dwarf raised, and only a dwarf's bones, are a friend's.
     case 'they_raised_my_friend': case 'friend_is_still': return n(event, 'dwarfId') !== 0;
     // 18 § Mist nights: a mere whose dead were all sold or lost has none in better beds.
     case 'the_mere_is_quiet': return n(event, 'buried') > 0;
     case 'memorial_placed': return n(event, 'coffinId') === 0;
-    case 'killed_hostile': return event['hostile'] === true;
+    // 25 § Summons, The risen: a dead dwarf of ours put to rest is no enemy struck down.
+    case 'killed_hostile': return event['hostile'] === true && !risenDwarf(event, registry);
+    case 'put_to_rest': return risenDwarf(event, registry);
+    // 03 § Engravings: a carving of itself, of one of the dead, or of what it lived through.
+    case 'saw_myself_carved': return event['own'] === true;
+    case 'saw_the_dead_carved': return event['own'] !== true && ['death', 'death_by'].includes(s(event, 'scene'));
+    case 'saw_it_carved': return event['own'] !== true && !['death', 'death_by'].includes(s(event, 'scene'));
+    // 16 § Ranged resolution, A missile gone astray: one of ours hit, and one killed.
+    case 'shot_one_of_ours': return event['aimedAt'] !== undefined && s(event, 'outcome') === 'hit' && n(event, 'amount') > 0;
+    case 'killed_one_of_ours': return s(event, 'mistake') !== '' && n(event, 'victimSpecies') === registry.table('creatures').index('dwarf');
     case 'argued': return s(event, 'kind') === 'argue' && n(event, 'partnerId') !== 0;
     case 'wept': return s(event, 'kind') === 'weep' && n(event, 'targetTile') > 0;
     case 'hoarded': return s(event, 'kind') === 'hoard' && n(event, 'itemId') !== 0;
@@ -243,6 +264,19 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
   }
 }
 
+/** 27 § The grudge book: whom a line struck touches more than the rest. */
+function grudgeHearers(thought: string, event: GameEvent): readonly EntityId[] {
+  const field = { got_mine_back: 'owners', went_for_my_work: 'makers', grudge_avenged: 'friends' }[thought];
+  return field === undefined ? [] : (event[field] as readonly EntityId[] | undefined) ?? [];
+}
+
+/** Whether a `KillRecorded` is of a raised dwarf, who bears the dead one's name (25 § Summons, The risen). */
+function risenDwarf(event: GameEvent, registry: Registry): boolean {
+  const row = registry.table<{ id: string; name: string }>('creatures').byIndex(n(event, 'victimSpecies'));
+  const name = s(event, 'victimName');
+  return row?.id === 'risen' && name !== '' && name !== row.id && name !== row.name;
+}
+
 /** 12 § Feasts: the kitchen's feast, whose `ItemCrafted` gives everyone `held_a_feast`. */
 export const FEAST_RECIPE = 'cook_feast';
 
@@ -285,9 +319,18 @@ const NAMES_THE_DEAD: readonly string[] = ['saw_a_lingerer', 'saw_my_friend_agai
  * and a visit (10 § Mourning); `the_captain_rests`'s `{name}`, the revenant's; undefined for any other.
  */
 export function thoughtDetail(def: ThoughtDef, event: GameEvent, ctx: TickContext): string | undefined {
+  if (def.id === 'left_one_there') return (event['left'] as readonly string[]).join(', ').replace(/, ([^,]*)$/u, ' and $1');
+  if (def.id === 'went_for_it') {
+    const named = (table: string): string | undefined => ctx.registry.table<{ id: string; name: string }>(table).byId(s(event, 'sought'))?.name;
+    return named('materials') ?? named('creatures') ?? named('items') ?? s(event, 'sought');
+  }
+  if (def.id === 'friend_in_a_cage' || def.id === 'friend_out_of_the_cage') return ctx.world.entities.get(n(event, 'dwarfId'), C.Creature)?.name ?? '';
   if (def.id === 'kept_the_wake') return s(event, 'wake');
+  if (def.id === 'grudge_avenged') return ((event['dead'] as readonly string[] | undefined) ?? []).join(', ').replace(/, ([^,]*)$/u, ' and $1');
   if (def.id === 'made_artifact') return s(event, 'name');
+  if (def.id === 'killed_one_of_ours' || def.id === 'put_to_rest') return s(event, 'victimName');
   if (def.id === 'sat_with_the_dead' || def.id === 'the_captain_rests' || def.id === 'they_raised_my_friend' || def.id === 'friend_is_still') return s(event, 'name');
+  if (def.id === 'saw_the_dead_carved') return s(event, 'who');
   if (NAMES_THE_DEAD.includes(def.id) || def.id === 'artifact_lost') return s(event, 'name');
   // 18 § Great beasts: every thought of one names it.
   if (event.type === 'BeastSeen' || event.type === 'BeastLeft') return ctx.registry.table<{ id: string; name: string }>('creatures').byId(s(event, 'species'))?.name ?? '';
@@ -320,9 +363,17 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
   if (def.id === 'lit_the_fuse' || def.id === 'opened_a_grave') return all.includes(n(event, 'byId')) ? [n(event, 'byId')] : [];
   const dead = n(event, 'id') || n(event, 'dwarfId');
   if (def.id === 'dwarf_died' || def.id === 'child_died') return all.filter((id) => id !== dead);
-  if (['hearth_lit', 'new_hearth_hall_tier', 'raid_arrived', 'raid_repelled', 'caravan_arrived',
+  if (['hearth_lit', 'the_fire_came_too', 'new_hearth_hall_tier', 'raid_arrived', 'raid_repelled', 'caravan_arrived',
     'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'the_captain_rests', 'saw_wisp', 'held_a_feast', 'thane_pleased', 'midwinter_great', 'midwinter_kept', 'midwinter_poor', 'traveller_tale', 'traveller_same_tale', 'traveller_died', 'night_of_names', 'the_mere_is_quiet', 'laid_to_rest',
     'beast_went_away', 'beast_driven_off', 'beast_slain'].includes(def.id)) return all;
+  if (def.id === 'grudge_struck') return all;
+  if (grudgeHearers(def.id, event).length > 0) return grudgeHearers(def.id, event).filter((id) => all.includes(id));
+  // 27 § The taken: he himself, or those who sat with an empty chair.
+  if (def.id === 'home_from_the_cage') return all.filter((id) => id === n(event, 'dwarfId'));
+  if (event.type === 'CaptiveHeld' || event.type === 'CaptiveReturned') return tiedTo([n(event, 'dwarfId')], 'both', ctx, all);
+  if (event.type === 'SortieReturned' || event.type === 'SortieLeft' || event.type === 'SortieOverdue') return partyHearers(def, event, ctx, all);
+  // 03 § The lanternwood grove: those who have stood by it.
+  if (def.id === 'grove_went_dark') return ((event['seen'] as readonly EntityId[] | undefined) ?? []).filter((id) => all.includes(id));
   if (def.id === 'beast_took_mine') return ((event['owners'] as readonly EntityId[] | undefined) ?? []).filter((id) => all.includes(id));
   // 10 § The Thane's whim: a whim missed grumbles the Thane alone.
   if (def.id === 'thane_grumbled') return all.includes(n(event, 'thaneId')) ? [n(event, 'thaneId')] : [];
@@ -347,9 +398,35 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
       : def.id === 'first_fossil' || def.id === 'bitten_by_blade' ? n(event, 'dwarfId')
       : def.id === 'set_a_fire' ? n(event, 'dwarfId')
       : def.id === 'harvest_in' ? n(event, 'farmerId')
-        : def.id === 'killed_hostile' ? n(event, 'killerId')
+        : def.id === 'killed_hostile' || def.id === 'killed_one_of_ours' || def.id === 'put_to_rest' ? n(event, 'killerId')
+        : def.id === 'shot_one_of_ours' ? n(event, 'attackerId')
           : def.id === 'thief_escaped_with_my_things' ? (ctx.world.entities.get(n(event, 'itemId'), C.Item)?.ownerId ?? n(event, 'ownerId')) : n(event, 'id');
   return all.includes(target) ? [target] : [];
+}
+
+type Tie = 'friends' | 'spouse' | 'both';
+
+/** Those with a friend or a spouse among `to`. */
+function tiedTo(to: readonly EntityId[], how: Tie, ctx: TickContext, all: readonly EntityId[]): EntityId[] {
+  return all.filter((id) => {
+    const ties = ctx.world.entities.get(id, C.Relationships);
+    return (how !== 'spouse' && ties?.friends.some((f) => to.includes(f)) === true) || (how !== 'friends' && (ties?.spouse ?? 0) !== 0 && to.includes(ties?.spouse ?? 0));
+  });
+}
+
+/** 27: whom a raid of the hall's own touches, of those who are at home now. */
+function partyHearers(def: ThoughtDef, event: GameEvent, ctx: TickContext, all: readonly EntityId[]): EntityId[] {
+  const ids = (key: string): readonly EntityId[] => (event[key] as readonly EntityId[] | undefined) ?? [];
+  const home = ids('home');
+  const tied = (to: readonly EntityId[], how: Tie): EntityId[] => tiedTo(to, how, ctx, all);
+  switch (def.id) {
+    case 'counted_them_home': return all.filter((id) => !home.includes(id));
+    case 'one_short_at_the_gate': return tied(ids('dead'), 'friends');
+    case 'cold_side_of_the_bed': return tied(ids('dwarves'), 'spouse');
+    case 'empty_chair': return tied(ids('dwarves'), 'friends');
+    case 'they_are_late': return tied(ids('dwarves'), 'both');
+    default: return all.filter((id) => home.includes(id));
+  }
 }
 
 /** How far a dwarf sees a death or a wisp, in tiles on its level, with line of sight. */
@@ -368,6 +445,7 @@ export function sees(ctx: TickContext, dwarf: EntityId, to: number, tiles: numbe
 /** A row's fixed condition has an existing event but may need world facts not present in the event. */
 export function worldPredicate(def: ThoughtDef, event: GameEvent, ctx: TickContext, dwarf: EntityId): boolean {
   if (def.id === 'harvest_in') return true;
+  if (def.id === 'shot_one_of_ours') return wentAstray(ctx.world.entities, event) && ctx.world.entities.has(n(event, 'defenderId'), C.Brain);
   // 03-content/materials.md § Cloth and fiber: who wears qiviut has the one thought in place of the other.
   if (def.id === 'bitter_cold' || def.id === 'warm_in_qiviut') return wearsQiviut(ctx, dwarf) === (def.id === 'warm_in_qiviut');
   if (def.id === 'kept_awake_by_crickets') return singingCageNear(ctx, dwarf);

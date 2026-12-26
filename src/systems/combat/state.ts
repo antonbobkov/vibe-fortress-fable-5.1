@@ -2,7 +2,7 @@
  * Combat system saved state: `02-systems/16-combat.md` § State.
  */
 
-import type { Alert, EntityId, Tick } from '@core/types';
+import type { Alert, EntityId, Tick, TileIndex } from '@core/types';
 import type { ChargeRun } from './charge';
 
 export interface CombatStateV1 {
@@ -10,6 +10,8 @@ export interface CombatStateV1 {
   alert: Alert;
   targets: [EntityId, EntityId][];
   cooldownUntil: [EntityId, Tick][];
+  /** § Held shot, guests: each shooter that waits for guests alone on its line, its target and since when. Absent: none. */
+  guestHeld?: [EntityId, EntityId, Tick][];
   engagements: [EntityId, Tick][];
   /**
    * § Targeting: each creature with a target, that target, the tick its fight last did harm and, when
@@ -30,6 +32,8 @@ export interface CombatStateV1 {
   reequipPhase?: number;
   /** § Equipment: the dwarves in no squad who still hold a squad's kit to hand in, by id (T-1515); absent when none, and in older saves. */
   kitOwed?: EntityId[];
+  /** § Squads, a breach: the tiles of the doors broken in, by index; absent when none, and in older saves. */
+  brokenDoors?: TileIndex[];
   /** § Melee resolution, The charge: each creature with a charging attack and a target, and its run, by id; absent when none, and in older saves. */
   charges?: [EntityId, ChargeRun][];
 }

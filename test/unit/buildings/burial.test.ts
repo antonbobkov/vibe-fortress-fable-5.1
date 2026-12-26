@@ -3,6 +3,8 @@ import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
+import { AnnouncementLog } from '@ui/announcements';
+import { Strings } from '@ui/strings';
 import { TestWorld } from '../../scenarios/test-world';
 
 describe('T-M6-14 named memorial', () => {
@@ -32,6 +34,12 @@ describe('T-M6-14 named memorial', () => {
     w.until(() => w.events('ItemCrafted').some((e) => e['recipeId'] === 'make_memorial_slab'), 2000);
     const slab = w.events('ItemCrafted').find((e) => e['recipeId'] === 'make_memorial_slab')!['itemId'] as number;
     expect(items.get(slab)?.memorialDwarfId).toBe(dead);
+    // T-1617: a named slab lies in stock and gives no rest until it stands: the log says so, once.
+    w.step(2);
+    const log = new AnnouncementLog(new Strings(w.game.registry), w.game.registry);
+    log.register(w.game.world.registrations.announcements);
+    expect(w.events('SlabNamed').map((e) => log.announce(e, w.readers, w.tick)?.line.text)).toEqual([
+      `The name of ${w.events('SlabNamed')[0]!['name'] as string} is cut in a memorial slab. Place it [b > Furniture] to give rest.`]);
     w.build('memorial_slab', w.index(50, 40, 32), 'granite', 0, slab);
     w.until(() => w.events('Buried').some((e) => e['dwarfId'] === dead), 20);
     expect(w.events('Buried').find((e) => e['dwarfId'] === dead)).toMatchObject({ coffinId: 0, tombTier: 'none' });

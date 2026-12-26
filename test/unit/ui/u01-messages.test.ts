@@ -13,7 +13,7 @@ import { TileKind } from '@core/map3d';
 import { computeLayout } from '@render/cellbuffer';
 import { STATUS_HINT_SECONDS } from '@ui/constants';
 import { buildingName, commandFocus, filterText, jobBlockText, rejectionText, whereMade, workshopBlockText } from '@ui/messages';
-import { blockedSummary } from '@ui/panels/jobs';
+import { stuckSummary } from '@ui/panels/jobs';
 import type { PanelContext } from '@ui/panels/context';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
 import { defaultUiState } from '@ui/ui-state';
@@ -139,12 +139,14 @@ describe('U-01 blocked jobs and workshops name the item, count and maker (Q4, §
     }
   });
 
-  it('the jobs header breaks the blocked jobs down by reason', () => {
+  it('the jobs header breaks the stuck jobs down by reason, and counts those set aside', () => {
     const w = new TestWorld({ seed: 'u01-summary', world: 'flat-test', embark: 'none' });
-    const blocked = (reason: string) => ({ state: 'blocked', blockedReason: reason }) as never;
-    expect(blockedSummary(ctxOf(w), [blocked('unreachable'), blocked('missing_input'), blocked('unreachable')]))
-      .toBe('Blocked: 2 no path, 1 missing items');
-    expect(blockedSummary(ctxOf(w), [])).toBe('');
+    const blocked = (reason: string) => ({ blockedReason: reason });
+    const three = [blocked('unreachable'), blocked('missing_input'), blocked('unreachable')];
+    expect(stuckSummary(ctxOf(w), three, 0)).toBe('Stuck: 2 no path, 1 missing items');
+    expect(stuckSummary(ctxOf(w), three, 31)).toBe('Stuck: 2 no path, 1 missing items · 31 set aside');
+    expect(stuckSummary(ctxOf(w), [], 31)).toBe('Nothing is stuck · 31 set aside');
+    expect(stuckSummary(ctxOf(w), [], 0)).toBe('');
   });
 
   it('a workshop waiting line names its input, and fuel says where fuel is made', () => {

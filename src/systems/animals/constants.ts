@@ -161,6 +161,8 @@ export const NOISE_DWARF_PERMILLE = 30;
 export const NOISE_LISTEN_TICKS = 10;
 /** The share of wild animals, in permille, that are heavy sleepers. */
 export const HEAVY_SLEEPER_PERMILLE = 200;
+/** T-1623: the share of its harm that a surface animal's blow does to a dwarf in a region of peril 0. */
+export const QUIET_REGION_HARM_PERCENT = 50;
 /** A heavy sleeper's wake chance from a noise is the ordinary chance divided by this. */
 export const HEAVY_SLEEPER_NOISE_DIVISOR = 10;
 /** `creature-brains.md` `flee`: "sampled 8 directions × 6 steps". */
@@ -266,6 +268,8 @@ export const HIVE_FLOWER_RADIUS = 6;
 export const HIVE_CAPACITY = 2;
 /** `08` § Hives: the work of `collect_honey`. */
 export const COLLECT_HONEY_TICKS = 60;
+/** `08` § Cages: the work of `let_out_animal`: a crate opened and its animal led out. */
+export const LET_OUT_TICKS = 40;
 /** `08` § Hives: the collector is stung this often (permille). */
 export const STING_PERMILLE = 100;
 /** `08` § Hives: a dwarf this near a hive (Chebyshev, its level) may be stung in summer. */

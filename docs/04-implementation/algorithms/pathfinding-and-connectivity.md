@@ -100,6 +100,7 @@ moveAlongPath(id, ctx):
   if m.waitUntil > tick: return 'moving'
   next = p[m.stepIndex]
   m.progress += (m.speed * 1000 / cost(next, m.cls, faction(id))) * 100 / crowdPercentAt(next, 1)
+  if m.progress >= 1000 and not Body[id].conscious: return 'moving'   // unwritten: it takes no step, and keeps its path (22 § Movement helper)
   while m.progress >= 1000:
     prev = position(id)
     if not passable(next, cls, faction) or (diagonal(prev, next) and (cornerBlocks(a) or cornerBlocks(b))) : return repath(id, 'blocked')

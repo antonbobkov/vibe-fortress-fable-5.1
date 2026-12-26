@@ -49,7 +49,7 @@ select(id):
   shelterSince = shelterLeft = absent                          // not in shelter: no stretch
   if health.isPatient(id) and (civ or not hostileInSight(id)):
      if criticalHungerOrThirst(id) and not awaitsBandage(id) and startActivity(that need): return   // the patient nobody feeds eats for itself
-     b.behavior = 'patient'; goal = bedTile(id) or stay; return   // a soldier on duty fights on while a hostile is in sight; stay while awaitsBandage(id) (combat-and-health.md: a bleeding patient is bandaged where it lies)
+     b.behavior = 'patient'; goal = bedTile(id), or for a soldier outdoors with no bed roofTile(id) (T-1606), or stay; return   // a soldier on duty fights on while a hostile is in sight; stay while awaitsBandage(id) (combat-and-health.md: a bleeding patient is bandaged where it lies)
   crit = highest need over its critical threshold
   if crit:                                                      startNeed(id, crit); if watchSince: watchLeft = true; return   // interrupts jobs
   if combat.onDuty(id):
@@ -236,6 +236,9 @@ partyThink(P):
     loiter:   if not P.stalled and a member perceives a reachable fortress creature: P.state = 'engage'
               if P is a raid or siege and its goal is unreachable: after WRECK_LOOK_TICKS with no breaker at work and no member in the hall, survey what stands outside once, emit RaidShutOut, and keep up to WRECK_BANDS bands out at it;
                 its share wrecked, or WRECK_NOTHING_TICKS after finding nothing: P.state = 'retreat', as below   // 18 § Siege breakers, Wrecking
+                P.frost.ticks >= FROST_PATIENCE_TICKS and nothing outside, or all that is left in its bands' hands: P.state = 'retreat'; the last bands finish and follow   // 18 § Party AI, Freezing
+              if P is an ambush or bandits, P.frost.ticks >= FROST_PATIENCE_TICKS and no member is at a door: P.state = 'retreat'
+              if P.frost.now and it is not told (an ambush only once sprung): emit PartyFreezing
               if tick - P.stateSince > LOITER_DAYS(P.purpose) * TICKS_PER_DAY: P.state = 'retreat'; outcome = P.loot.length ? 'looted' : 'withdrew'
     retreat:  if all members despawned or dead: P.state='gone'; emit RaidEnded{outcome}
 chooseGoal(P): thief → most valuable reachable unattended item / small tame animal (outdoors preferred); bandits → nearest stockpile tile; ambush → nearest outdoor dwarf; raid/siege → hearth tile (or wagon, or nearest fortress building); a mindless party (every living member's species `mindless`: mindlessParty) → nearest fortress creature, chosen again after ENGAGE_IDLE_TICKS at an empty goal or one it cannot come at, never loiter
@@ -285,6 +288,6 @@ Animal loot saves its carrier in Party.animalCarriers and has neither Position n
 
 ## Caravan AI (party every 50 ticks; members every tick)
 
-`arrive (each member on an edge tile that walks to a depot, 20 § Movement step 1) → toDepot (leader path to depot's south entrance tile; members follow) → unload (goods from pack animals into the depot container) → wait (CARAVAN_STAY_DAYS) → pack → leave (walk to edge, despawn)`. On `AttackResolved` against any member: the party goes to `leave`; guards set targets on the attacker's faction for the first `CARAVAN_GUARD_FIGHT_DAYS` of the leave, then walk out; merchants and animals `flee` to the edge; after `CARAVAN_LEAVE_DAYS` of `leave` the caravan departs with whoever is left (20 § Movement); if a merchant dies: `pack` immediately with whatever goods are in pack animals still alive; goods in the depot stay (`CaravanLost`).
+`arrive (each member on an edge tile that walks to a depot, 20 § Movement step 1) → toDepot (leader path to depot's south entrance tile; members follow) → unload (goods from pack animals into the depot container) → wait (CARAVAN_STAY_DAYS) → pack → leave (walk to edge, despawn)`. On `AttackResolved` against any member (but a missile of the fortress's gone astray, 20 § Movement step 5): the party goes to `leave`; guards set targets on the attacker's faction for the first `CARAVAN_GUARD_FIGHT_DAYS` of the leave, then walk out; merchants and animals `flee` to the edge; after `CARAVAN_LEAVE_DAYS` of `leave` the caravan departs with whoever is left (20 § Movement); if a merchant dies: `pack` immediately with whatever goods are in pack animals still alive; goods in the depot stay (`CaravanLost`).
 
 A requested trade job belongs to the current depot stay: cancel it on packing, attack-driven departure or final departure. While it waits, compare its assigned and claimed worker with the living Broker whose trading labor is enabled; reissue for that Broker, or any trading worker if none is eligible, retaining priority. Title changes and deaths repair it at event dispatch; the job producer also checks labor changes before assignment. Repeated `TradeOpen` repairs the same request. A completion with an ineligible worker opens no session and requests a replacement in the job producer phase, after the old job has been removed.

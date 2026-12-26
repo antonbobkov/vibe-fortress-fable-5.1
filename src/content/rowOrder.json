@@ -3936,6 +3936,174 @@
     "id": "whim_smooth_room"
   },
   {
+    "table": "confirmations",
+    "id": "c_grave_good"
+  },
+  {
+    "table": "thoughts",
+    "id": "shot_one_of_ours"
+  },
+  {
+    "table": "thoughts",
+    "id": "killed_one_of_ours"
+  },
+  {
+    "table": "thoughts",
+    "id": "put_to_rest"
+  },
+  {
+    "table": "hints",
+    "id": "hint_stone"
+  },
+  {
+    "table": "hints",
+    "id": "hint_ore"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_sortie_odds"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_sortie_artifact"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_another_valley"
+  },
+  {
+    "table": "thoughts",
+    "id": "went_for_it"
+  },
+  {
+    "table": "thoughts",
+    "id": "left_one_there"
+  },
+  {
+    "table": "thoughts",
+    "id": "counted_them_home"
+  },
+  {
+    "table": "thoughts",
+    "id": "one_short_at_the_gate"
+  },
+  {
+    "table": "thoughts",
+    "id": "cold_side_of_the_bed"
+  },
+  {
+    "table": "thoughts",
+    "id": "empty_chair"
+  },
+  {
+    "table": "thoughts",
+    "id": "they_are_late"
+  },
+  {
+    "table": "thoughts",
+    "id": "grudge_struck"
+  },
+  {
+    "table": "thoughts",
+    "id": "got_mine_back"
+  },
+  {
+    "table": "thoughts",
+    "id": "went_for_my_work"
+  },
+  {
+    "table": "thoughts",
+    "id": "grudge_avenged"
+  },
+  {
+    "table": "hints",
+    "id": "hint_anvil"
+  },
+  {
+    "table": "thoughts",
+    "id": "friend_in_a_cage"
+  },
+  {
+    "table": "thoughts",
+    "id": "friend_out_of_the_cage"
+  },
+  {
+    "table": "thoughts",
+    "id": "home_from_the_cage"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_the_dead_carved"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_it_carved"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_myself_carved"
+  },
+  {
+    "table": "thoughts",
+    "id": "walked_with_the_fire"
+  },
+  {
+    "table": "thoughts",
+    "id": "the_fire_came_too"
+  },
+  {
+    "table": "materials",
+    "id": "lanternwood"
+  },
+  {
+    "table": "plants",
+    "id": "lanternwood"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_the_grove"
+  },
+  {
+    "table": "thoughts",
+    "id": "grove_went_dark"
+  },
+  {
+    "table": "jobTypes",
+    "id": "let_out_animal"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_likeness"
+  },
+  {
+    "table": "thoughts",
+    "id": "dined_like_a_king"
+  },
+  {
+    "table": "thoughts",
+    "id": "stared_at"
+  },
+  {
+    "table": "itemTraits",
+    "id": "hall_proud"
+  },
+  {
+    "table": "itemTraits",
+    "id": "room_warming"
+  },
+  {
+    "table": "itemTraits",
+    "id": "never_old"
+  },
+  {
+    "table": "itemTraits",
+    "id": "kingly"
+  },
+  {
+    "table": "itemQuirks",
+    "id": "staring"
+  },
+  {
     "table": "thoughts",
     "id": "traveller_tale"
   },

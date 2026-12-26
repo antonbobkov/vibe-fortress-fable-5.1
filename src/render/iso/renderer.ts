@@ -39,6 +39,7 @@ import { outdoorSteps } from './light';
 import { drawBuildings } from './layers/buildings';
 import { beastMarkTiles, damTiles, drawBeastMarks, drawDam, drawNest, nestTiles } from './layers/beast-marks';
 import { creatureTiles, drawCreatures } from './layers/creatures';
+import { drawDress, dressTiles } from './layers/dress';
 import { drawEffects, drawStains, effectTiles } from './layers/effects';
 import { drawBlockFire, drawFluids, fluidTiles } from './layers/fluids';
 import { drawItems, drawItemsOver, movingItemTiles } from './layers/items';
@@ -131,6 +132,8 @@ export interface SpriteOptions {
   readonly steps?: number;
   /** Its fire light's warmth, parts (`LayerTile.light`): the tile's by default, none when `steps` is given. */
   readonly light?: number;
+  /** A rim round it: an artifact's gold. */
+  readonly rim?: Rgb;
 }
 
 /** What a layer draws with. */
@@ -210,11 +213,15 @@ const ITEMS_OVER = TileLayer.Plant + 0.75;
 const NEST_IN = TileLayer.Plant + 0.5;
 const MARKS_OVER = TileLayer.Creature + 0.5;
 
+/** What a place of a tale is dressed with (`layers/dress.ts`), under the items. */
+const DRESS_ON = TileLayer.Overlay + 0.5;
+
 /** The static layers in 23's within-tile order, with their place in it. */
 const STATIC_LAYERS: readonly (readonly [number, TileLayerFn])[] = [
   [TileLayer.Terrain, drawTerrain],
   [TileLayer.Fluid, drawFluids],
   [TileLayer.Overlay, drawOverlays],
+  [DRESS_ON, drawDress],
   [TileLayer.Item, drawItems],
   [TileLayer.Building, drawBuildings],
   [TileLayer.Plant, drawPlants],
@@ -229,6 +236,7 @@ const MOVING_LAYERS: readonly (readonly [number, TileLayerFn, MovingTilesFn | 'm
   [TileLayer.Fluid, drawFluids, fluidTiles],
   [TileLayer.Overlay, drawOverlays, overlayTiles],
   [TileLayer.Overlay, drawStains, effectTiles],
+  [DRESS_ON, drawDress, dressTiles],
   [TileLayer.Item, drawItems, movingItemTiles],
   [TileLayer.Building, drawBuildings, 'marked'],
   [TileLayer.Plant, drawPlants, plantTiles],
@@ -676,8 +684,9 @@ class Context implements LayerContext {
     if (steps > 0 || warm > 0) tint = this.palette.lit(tint ?? this.white, steps, warm);
     if (tint === this.white) tint = null;
     // A frame with layers of its own colour carries the light step alone for them (the op made with the field, not spread into it).
-    if (frame.accent !== undefined || frame.glow !== undefined) this.push({ kind: 'sprite', frame, x, y, tint, light: steps > 0 || warm > 0 ? this.palette.lit(this.white, steps, warm) : null, alpha: o.alpha ?? 1 });
-    else this.push({ kind: 'sprite', frame, x, y, tint, alpha: o.alpha ?? 1 });
+    const rim = o.rim === undefined ? {} : { rim: o.rim };
+    if (frame.accent !== undefined || frame.glow !== undefined) this.push({ kind: 'sprite', frame, x, y, tint, light: steps > 0 || warm > 0 ? this.palette.lit(this.white, steps, warm) : null, alpha: o.alpha ?? 1, ...rim });
+    else this.push({ kind: 'sprite', frame, x, y, tint, alpha: o.alpha ?? 1, ...rim });
   }
 
   /** `atlas.frame`, kept per sprite and animation by its frame and facing (the atlas's answer never changes). */

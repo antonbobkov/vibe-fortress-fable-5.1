@@ -242,7 +242,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
         raisableBodies: () => raisableBodies(core, ctx.registry, world.entities),
         bodiesInTheOpen: () => bodiesInTheOpen(core, ctx.registry, world.entities, (tile) => outdoorTile(world.map, tile)),
       },
-      { returnable: (id) => returns.returnable(id), returnOrdered: (id) => returns.ordered(id) });
+      { inGrave: (id) => returns.inGrave(id), returnable: (id) => returns.returnable(id), returnOrdered: (id) => returns.ordered(id) });
     type BuildingsView = {
       zoneAt(i: TileIndex): number;
       zone(id: number): { readonly type: string; readonly tiles: readonly TileIndex[] } | undefined;
@@ -312,6 +312,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
         }
         return { wants, tile };
       },
+      wishedHolder: () => (readers.has('10') ? readers.of<{ whimBed?(): { id: EntityId; stuffing: number } | null }>('10').whimBed?.() ?? null : null),
       nearestOf: (types, from, count, materials) =>
         this.search?.findItems(materials === undefined ? { types: types.slice() } : { types: types.slice(), materialIds: materials.slice() }, count, from) ?? [],
     });
@@ -333,7 +334,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       ctx.register.announcement(event, { severity, stringKey: event === 'ArtifactGained' ? 'announce.artifact.gained' : 'announce.artifact.lost', keyField: 'how', oneOf: { field: 'how', values } });
     artifactLine('ArtifactGained', 'alert', ['vault', 'taken', 'regained']);
     artifactLine('ArtifactGained', 'note', ['bought', 'found']);
-    artifactLine('ArtifactLost', 'alert', ['stolen', 'looted', 'carried_off', 'destroyed']);
+    artifactLine('ArtifactLost', 'alert', ['stolen', 'looted', 'carried_off', 'destroyed', 'left_abroad']);
     artifactLine('ArtifactLost', 'note', ['sold', 'gifted']);
     // 16 § Bearing an artifact: one its bearer no longer holds, by no order; an order is told by the view it was given in.
     ctx.register.announcement('BearerSet', { severity: 'alert', stringKey: 'announce.artifact.fell', keyField: 'fell', oneOf: { field: 'fell', values: ['death', 'dropped'] } });
@@ -546,7 +547,9 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     } else if (event.type === 'ThiefEscaped') {
       const itemId = event['itemId'] as number | undefined;
       if (typeof itemId === 'number' && core.host.entities.alive(itemId)) {
-        const party = ctx.world.entities.get(Number(event['partyId'] ?? 0), C.Party);
+        const partyId = Number(event['partyId'] ?? 0);
+        const party = ctx.world.entities.get(partyId, C.Party);
+        ctx.world.services.losses?.carriedOff(itemId, partyId, ctx);
         if (party !== undefined && party.purpose !== 'thief') core.loseArtifact(itemId, 'looted');
         core.destroy(itemId, 'stolen');
       }
@@ -605,7 +608,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     if (cmd.type === 'ReturnGraveGood') return this.returnsRef?.order(cmd, ctx) ?? reject('not_found');
     const handler = COMMAND_HANDLERS[cmd.type];
     if (handler === undefined) return reject('not_found');
-    return handler({ core: this.core, entities: ctx.readers.entities, jobs: ctx.jobs }, cmd);
+    return handler({ core: this.core, entities: ctx.readers.entities, jobs: ctx.jobs, inGrave: (id) => this.returnsRef?.inGrave(id) === true }, cmd);
   }
 
   override reader(): ItemsReader {

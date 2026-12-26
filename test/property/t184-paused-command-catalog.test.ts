@@ -3,9 +3,7 @@ import { COMMAND_TYPES, COMMAND_OWNERS } from '@core/command-types';
 import type { Command } from '@core/commands';
 import { roundTrip } from '@app/game-save';
 import {
-  buildWorld,
-  winterWorld,
-  WINTER_COMMANDS,
+  worldsFor,
   validTarget,
   pools,
   OWN,
@@ -18,10 +16,10 @@ import {
 
 describe('T-184 paused command catalog continuation', () => {
   it('accepts every catalog command and preserves every one of its next 50 hashes', () => {
-    const [hall, winter] = [buildWorld().game, winterWorld().game];
+    const worldFor = worldsFor();
     const accepted = new Set<string>();
     for (const type of COMMAND_TYPES) {
-      const base = WINTER_COMMANDS.includes(type) ? winter : hall;
+      const base = worldFor(type);
       let game = roundTrip(base).game;
       const target = validTarget(game, type);
       const p = pools(game);

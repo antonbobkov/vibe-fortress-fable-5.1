@@ -108,7 +108,7 @@ describe('T-1370 a building whose trees no dwarf can reach', () => {
     // The Jobs panel's help for the chop names the bridge.
     const chop = jobs.byKey(`chop:${trees[0]}`);
     expect(chop).toBeDefined();
-    if (chop !== undefined) expect(jobBlockText(screen.ctx, chop).long).toBe('No path: blocked by water, a locked door or undug rock. A Floor over water is a bridge: [b] Constructions.');
+    if (chop !== undefined) expect(jobBlockText(screen.ctx, chop).long).toBe('No path: there is no floor at (40,13,z32). A Floor there is a bridge: [b] Constructions.');
     // One tree left, still out of reach.
     w.game.world.services.terrain.setKind(trees[1] as TileIndex, TileKind.Floor, w.game.registry.table('materials').index('oak'));
     expect(screen.building.waiting(screen.ctx)).toBe('Waiting for a tree on its site to be felled: no dwarf can reach it');

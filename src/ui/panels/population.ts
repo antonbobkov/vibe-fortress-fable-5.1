@@ -6,9 +6,14 @@ import type { Rect } from '@render/cellbuffer';
 import type { ImmigrationReader } from '@systems/immigration/reader';
 import type { MoraleReader } from '@systems/morale';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
+import { deadNames } from './look-lingerer';
 import { IMMIGRATION_SPIRIT_MIN, KIN_POPULATION } from '@systems/immigration/constants';
+import type { BuildingsReader } from '@systems/buildings';
+import { NEWCOMERS_FOOD_DAYS } from '../constants';
 import type { Strings } from '../strings';
+import { newcomers } from '../wealth-mark';
 import type { Surface } from '../surface';
+import { awayRoll } from '../sorties/words';
 import { keyCells, label, wrapLabel } from '../widgets';
 import { seasonName } from './calendar';
 import { markFigure, type PanelContext } from './context';
@@ -76,7 +81,11 @@ export function drawPopulationPanel(s: Surface, rect: Rect, ctx: PanelContext): 
   const strings = ctx.strings;
   label(s, col, rect.row, strings.get('ui.population.dwarves', { n: ids.length, children }), { width });
   // Graphics mode: the dwarves' portraits under the count; every row below moves down by their rows.
-  const top = rect.row + drawPortraitRows(s, ctx, col, rect.row + 1, width, ids);
+  let top = rect.row + drawPortraitRows(s, ctx, col, rect.row + 1, width, ids);
+  // Those who are out on our raid or held somewhere are no part of the count above.
+  const away = awayRoll(ctx).n;
+  if (away > 0) label(s, col, top + 1, strings.get('ui.population.away', { n: away }), { fg: s.theme.dim, width, keys: false });
+  if (away > 0) top += 1;
   const cap = immigration.cap();
   const capRow = top + 1;
   const capText = strings.get('ui.population.cap', { cap });
@@ -93,13 +102,31 @@ export function drawPopulationPanel(s: Surface, rect: Rect, ctx: PanelContext): 
   label(s, col, top + 3, strings.get('ui.population.next', { season: seasonName(strings, next) }), { width });
   // Why no wave comes is the line's fact: it wraps under itself rather than being cut.
   let row = top + 4;
+  const waiting = immigration.waiting();
+  if (waiting !== null) {
+    const foes = strings.get(waiting.kind === 'bandits' ? 'ui.population.waiting_bandits' : 'ui.population.waiting_goblins');
+    row += wrapLabel(s, col, row, strings.get('ui.population.waiting', { n: waiting.count, foes }), { width, indent: 2 });
+  }
   const eligibility = immigration.eligibility();
   row += wrapLabel(s, col, row, eligibilityText(eligibility.reasons, strings, eligibility.guaranteed, ids.length), { width, indent: 2 });
+  // The dead that linger are part of a low spirit (10 § The lingering, T-1619).
+  const dead = eligibility.reasons.includes('spirit') ? deadNames(ctx.readers, strings) : '';
+  if (dead !== '') row += wrapLabel(s, col, row, strings.get('ui.population.dead_walk', { names: dead }), { width, indent: 2 });
   // While wealth holds the next wave back, its bar and the wealth (Stocks' figure), whatever the first reason.
   const bar = immigration.wealthBar();
   if (bar.wealth < bar.need) {
     row += wrapLabel(s, col, row, strings.get('ui.population.wealth_bar', { need: markFigure(bar.need), wealth: markFigure(bar.wealth) }), { width, indent: 2 });
   }
+  // Why they ask less: a great feast, or the rooms that are spoken of.
+  if (bar.need === 0 && !eligibility.guaranteed && immigration.feastWord()) row += wrapLabel(s, col, row, strings.get('ui.population.word_feast'), { width, indent: 2 });
+  else if (!eligibility.guaranteed && immigration.wavesSoFar() > 0) for (const room of immigration.heardOf()) {
+    const owner = ctx.readers.of<BuildingsReader>('14').ownerOf(room.zoneId);
+    const words = { tier: strings.get(`ui.room_tier.${room.tier}`), room: strings.get(`ui.zone.type.${room.type}`).toLowerCase(), less: markFigure(room.less) };
+    row += wrapLabel(s, col, row, owner === 0 ? strings.get('ui.population.word', words) : strings.get('ui.population.word_whose', { ...words, name: nameOf(ctx, owner) }), { width, indent: 2 });
+  }
+  // How many mouths that is, and how long the stores feed them: the player sees it coming.
+  const wave = newcomers(ctx);
+  if (wave !== null) row += wrapLabel(s, col, row, strings.get('ui.population.would_come', { n: wave.n, days: wave.days, mouths: wave.mouths }), { width, indent: 2, ...(wave.days < NEWCOMERS_FOOD_DAYS ? { fg: s.theme.alert } : {}) });
   const last = immigration.lastWave();
   const lastText = last
     ? strings.get('ui.population.last_wave', { count: last.count, season: seasonName(strings, SEASON_NAMES[seasonOf(last.tick)] ?? ''), year: yearOf(last.tick) })

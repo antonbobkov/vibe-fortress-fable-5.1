@@ -73,7 +73,7 @@ interface Schedule { sleepStartHour: number; sleepHours: number }
 interface Relationships { friends: EntityId[]; grudges: { id: EntityId; untilTick: Tick }[];
                           talkCount: [EntityId, number][]; spouse: EntityId; pets: EntityId[] }
 interface Title { title: 'none' | 'thane' | 'warden' | 'broker' | 'chief_medic' } // caches first held role; 10's saved per-role holders are authoritative
-interface Brain { behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | 'work' | 'social' | 'idle';
+interface Brain { behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | 'work' | 'social' | 'idle' | 'march' /* called by 27 to the depot, the map's edge or home */;
                   behaviorUntil: Tick /* idle wait or cornered civilian combat deadline */; targetTile: TileIndex; activity: string; lastMistTick: Tick;
                   lastOutdoorThoughtHour: number; daysUnderground: number;
                   fireFlight?: Tick /* last tick in danger from fire or fleeing it; absent before the first flight and in older saves */;
@@ -102,6 +102,7 @@ interface Item { type: Idx<ItemTypeDef>; material: Idx<MaterialDef>; quality: Qu
                  stone?: Idx<MaterialDef> /* the gem set in a channel (25); absent: none */;
                  stoneSplit?: true /* a channel whose stone split at its holder's death (13 § Corpses); absent: no */;
                  enchant?: ItemEnchant /* the stone set in a weapon, armor piece or ammunition (25); absent: none */;
+                 dish?: Idx<ItemTypeDef> /* rotten food that was a meal: its type before it rotted (13 § Rot); absent: no dish */;
                  seasoned?: Idx<MaterialDef>[] /* a meal's seasonings, ascending (12 § Operation); absent: none */;
                  stuffing?: Idx<MaterialDef> /* a `stuffed` item's stuffing, the material of its last input (12 § Operation); absent: none */;
                  cellarDays?: number /* days aged in a working cellar toward the next stage (13 § Aging in a cellar); absent: 0 */;
@@ -114,7 +115,7 @@ interface Item { type: Idx<ItemTypeDef>; material: Idx<MaterialDef>; quality: Qu
 interface ItemEnchant { id: Idx<EnchantDef>; tier: Quality /* the setting's quality roll; scales the row's numbers */ }
 interface ItemArt { traits: Idx<ItemTraitDef>[]; kind?: Idx<KillerKindDef> /* the killer trait's kind */; quirk?: Idx<ItemQuirkDef>;
                     road: 'vault'|'trader'|'captain'|'inspired'; fromTick: Tick; from?: string /* the maker's name, or "a goblin captain" */;
-                    floor?: number /* an inspired work's least worth */; bearerId?: EntityId /* the dwarf it was given to, who holds it */; lastBearerId?: EntityId /* who bore it last, once nobody does */; bearers?: string[] /* the last 8 who bore it, by name */;
+                    floor?: number /* an inspired work's least worth */; of?: string /* whose likeness a statue is, by name */; bearerId?: EntityId /* the dwarf it was given to, who holds it */; lastBearerId?: EntityId /* who bore it last, once nobody does */; bearers?: string[] /* the last 8 who bore it, by name */;
                     kills?: number; bitten?: EntityId[] /* Bites: the dwarves it has cut */; stoodDay?: number /* Last stand: the day it last held its wearer up */; humDay?: number /* Singing: the day it last hummed */ }
 interface Container { contents: EntityId[]; capacity: number; classId: 'barrel'|'bag'|'bin'|'chest'|'bucket'|'cage'|'wagon' }
 interface Corpse { species: Idx<SpeciesDef>; diedTick: Tick; wornItems: EntityId[]; dwarfName: string | null; juvenile?: boolean }
@@ -129,7 +130,8 @@ interface Building { type: Idx<BuildingDef>; material: Idx<MaterialDef>; state: 
 interface WorkOrder { serial?: number /* stable global identity */; recipe: Idx<RecipeDef> /* a study order: minus its Idx<StudyDef> (12 § Studies) */; remaining: number; mode: 'once'|'maintain'; threshold: number;
                       priority: Priority; materialFilter: Idx<MaterialDef> | string | null;
                       targetType?: Idx<ItemTypeDef> /* a transform recipe's input 0 narrowed to one type; absent: any */;
-                      forZoneId?: EntityId /* the tomb a standing coffin order makes coffins for (12 § Work orders); absent: none */ }
+                      forZoneId?: EntityId /* the tomb a standing coffin order makes coffins for (12 § Work orders); absent: none */;
+                      waitingSince?: Tick /* a workshop has started other orders before it since then (12 § Work orders, Turns); absent: it waits for nobody */ }
 interface OutOfReach { recipe: string /* recipe id */; material?: Idx<MaterialDef> | string /* the order's materialFilter; absent: null */;
                        target?: Idx<ItemTypeDef> /* the order's targetType; absent: none */; input: string /* item ids, '|'-joined */;
                        until: Tick /* skipped until; kept after it until such an order starts or none is left */ }
@@ -170,15 +172,16 @@ interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush
                   lineLoiter?: { since: Tick; hold: number; goal: TileIndex } /* 18 § Party AI, Loiter: its last loiter at a goal out of reach, and its loiter tile; absent: none yet */;
                   beast?: BeastVisit /* 18 § Great beasts: the visit; absent: every other purpose */;
                   breached?: true /* 18 § Siege breakers, Wrecking: a door, a lock or a wall of the hall gave while it was here; absent: no */;
-                  wreck?: WreckState /* 18 § Siege breakers, Wrecking; absent: it has not looked in vain for a way in */ }
+                  wreck?: WreckState /* 18 § Siege breakers, Wrecking; absent: it has not looked in vain for a way in */;
+                  frost?: { ticks: number; now?: true; told?: true } /* 18 § Party AI, Freezing: ticks stood in a cold that wounds, whether it stands in it now, whether it is told; absent: none */ }
 interface BeastTook { what: string /* food, drink, hoard, crops or animal */; id: string; material?: string; count: number; worth?: number /* the lot, in marks; absent: counted in units */ }
 interface BeastBurn { what: 'building'|'crops'; id: EntityId; typeId: string; number: number; tiles: TileIndex[]; stand: TileIndex; since?: Tick }
-interface BeastVisit { species: string; stayUntil: Tick; engaged?: Tick /* absent: let be */; took: BeastTook[]; day?: BeastTook[] /* since its last note */;
+interface BeastVisit { species: string; stayUntil: Tick; engaged?: Tick /* absent: let be */; quarrel?: { ground: TileIndex; last: Tick } /* let be, whom it went for on its ground: where it stood as it began, the last tick it held to it */; calmUntil?: Tick /* let be, a blow of its own went home: it minds nobody until then */; took: BeastTook[]; day?: BeastTook[] /* since its last note */;
                   eaten?: Record<string, number>; livestock?: number /* today's; absent: none */; prey?: { id: EntityId; since: Tick }; leg?: { goal: TileIndex; tile: TileIndex } /* of a long flight */; landing?: TileIndex; closeSince?: Tick /* a foe stands beside it */; up?: { tile: TileIndex; until: Tick } /* one that dives hangs there after a blow */; work?: { id: EntityId; stand: TileIndex; since?: Tick } /* what it is about to break */; broke?: number /* today */; trod?: { tile: TileIndex; steps: number } /* one that sows */; alight?: Tick /* one that catches fire: when it last did */; cold?: TileIndex /* one that chills: where 05 has its cold */; lair?: TileIndex /* one that lies by the water: where, -1 for the gate; absent: not chosen yet */; marked?: EntityId /* the dwarf it wants */; markOut?: true /* and the player knows they are in reach */; bed?: TileIndex /* the ground it goes to dig in */; under?: TileIndex /* one that comes by night: where it was, while it is gone for the day */;
                   burn?: BeastBurn; burnt?: number /* today's */; fires?: WreckFire[] /* buildings alight */; killed?: number; nextAt?: Tick;
                   owners?: EntityId[]; seenBy?: EntityId[] /* ascending; absent: none */; leaving?: string /* left, sated or driven_off; absent: it stays */ }   // 18 § Great beasts
 type WreckKind = 'building'|'goods'|'crops'|'animal'|'fence';
-interface WreckState { idleSince?: Tick /* no way in the making since then */; shutOut?: Tick /* it gave up looking */; nothing?: true;
+interface WreckState { idleSince?: Tick /* no way in the making since then */; shutOut?: Tick /* it gave up looking */; nothing?: true; last?: true /* 18 § Party AI, Freezing: the party has turned home and its last bands finish */;
                        why: { role: string; reason: string; tile?: TileIndex; material?: string }[]; left: Record<WreckKind, number>; total: number; sent: number;
                        bands: { crew: EntityId[]; kind: WreckKind; id: EntityId; tiles: TileIndex[]; stands: TileIndex[]; torch: boolean; done: number; since: Tick }[];
                        fires: { since: Tick; tiles: TileIndex[]; id: EntityId; typeId: string; number: number; goods: [EntityId, number][] }[];
@@ -201,7 +204,7 @@ interface Tame { pastureId: EntityId; condition: number; trained: 'none'|'war'|'
                  pregnantUntil: Tick; lastProductTick: Record<string, Tick>; juvenileUntil: Tick; slaughter: boolean;
                  petOf: EntityId; noBreed: boolean;
                  noDressingAlerted?: Tick /* the tick of its `NoDressing` alert (17, T-723); absent: none raised */ }
-interface Wild { state: string; homeChunk: ChunkIndex; stateUntil: Tick; hungry: boolean; lastThinkTick: Tick; arrivedTick: Tick; defendFrom?: TileIndex; unseenSince?: Tick; pendingMeal?: EntityId; mealId?: EntityId; heavySleeper?: true; roost?: TileIndex; swoopUntil?: Tick; restUntil?: Tick; swoops?: number; swooped?: true /* 08 § Fliers */;
+interface Wild { state: string; homeChunk: ChunkIndex; stateUntil: Tick; hungry: boolean; lastThinkTick: Tick; arrivedTick: Tick; defendFrom?: TileIndex; unseenSince?: Tick; pendingMeal?: EntityId; mealId?: EntityId; heavySleeper?: true; nerveLost?: Tick /* 08 § Wild behavior, Loses its nerve */; roost?: TileIndex; swoopUntil?: Tick; restUntil?: Tick; swoops?: number; swooped?: true /* 08 § Fliers */;
                  forage?: { target: string; id: EntityId; to: TileIndex; doneAt?: Tick; carrying?: true }; forageAt?: Tick; nest?: TileIndex; eaten?: number; work?: { tree: TileIndex; dam: TileIndex; to: TileIndex; wood?: number; doneAt?: Tick }; cross?: { from: TileIndex; to: TileIndex; days: number } /* 08 § Habits; omitted: none */ } // unseenSince: first observed perception loss; pendingMeal: dead creature awaiting CorpseCreated; mealId: corpse being approached/eaten, stateUntil 0 while approaching, then the eating deadline; heavySleeper: wakes from noise far less often (08 § Wild behavior, `sleep`, T-540); omitted fields in older saves mean no grace or meal, and a light sleeper
 interface Projectile { itemId: EntityId; from: TileIndex; to: TileIndex; progress: Fixed; ignites?: true /* a breath that lights the ground */; shooterId: EntityId;
                        targetId: EntityId; hitRoll: number; damage: number; damageType: DamageType; line: TileIndex[];
@@ -226,13 +229,18 @@ interface Risen { fromSpecies: Idx<SpeciesDef>; diedTick: Tick /* when the body 
                   dwarfId?: EntityId; name?: string /* the dwarf of the fortress it was (25 § Summons, The risen); absent: a stranger */ }
 interface LingerPlace { kind: 'work' | 'bed' | 'death'; tile: TileIndex; buildingId?: EntityId /* the workshop of a `work` place */ }
 interface Lingering { dwarfId: EntityId /* the dead dwarf (10 § The lingering); a Position only from sunset to sunrise */; corpseId: EntityId /* 0: it never had one */;
+                      bodyLost?: 'blast' | 'fire' | 'eaten' | 'taken' | 'magma' /* what took the corpse; absent: nothing has, or it is not known */;
                       traits: Idx<TraitDef>[]; profession: string; diedTick: Tick; cause: string /* the death, as CreatureDied gave it */;
                       killerName?: string; killerSpecies?: Idx<SpeciesDef>;
                       places: LingerPlace[]; haunt: number /* index of places */; wish: string /* a row of the wishes table */; since: Tick;
                       wishDwarf?: EntityId; wishName?: string /* whom my_friend and my_grudge wait for */; wishSkill?: Idx<SkillDef> /* the craft of my_work */;
                       seen?: true /* a dwarf has seen it */; tonight?: EntityId[] /* who has seen it tonight */;
                       atRest?: 'grave' | 'wish' /* laid to rest: it goes at the next sunrise */; granted?: string /* what granted the wish: a species or item type id, or a dwarf's name */;
-                      company?: true /* its habit had its company tonight */; toldTick?: Tick /* when the log last told of its habit */ }
+                      company?: true /* its habit had its company tonight */; toldTick?: Tick /* when the log last told of its habit */;
+                      seek?: { kind: 'bed' | 'dwarf' | 'work' | 'weapons' | 'barracks' | 'body' | 'tomb' | 'names'; tile: TileIndex; who?: EntityId; buildingId?: EntityId } /* what it stands by, its habit's nights over; absent: its haunt */;
+                      lately?: { habit: string; nights: number; tick: Tick; byId?: EntityId; doorId?: EntityId } /* its habit since the last line of the week */;
+                      weekTick?: Tick /* when the line of the week was last about it */; satWithLast?: EntityId /* the last dwarf the log said it sat with */ }
+interface Away { sortieId: number; kept: Record<string, string> /* off the map with a raid of the hall's (27 § Being away): by component name, the JSON text of what is put away until it is home */ }
 ```
 
 ## Component ownership table
@@ -258,6 +266,7 @@ interface Lingering { dwarfId: EntityId /* the dead dwarf (10 § The lingering);
 | `Merchant` | 20 | — |
 | `Rune`, `Spellbound`, `Summoned`, `Risen` | 25 | — |
 | `Lingering` | 10 | — |
+| `Away` | 27 | — |
 
 ## Fortress state
 

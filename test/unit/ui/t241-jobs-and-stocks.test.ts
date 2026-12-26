@@ -61,7 +61,7 @@ describe('T-241 job names, empty line and panel filters', () => {
     const s = draw(f, 'jobs'); const text = s.lines().join('\n');
     expect(text).toContain('Build bed'); expect(text).toContain('Haul log');
     expect(text).toContain('Dig (25,20,z32)');
-    f.openPanel('jobs'); f.jobs.list.selected = f.jobs.jobs(f.ctx).findIndex(j => j.id === build);
+    f.openPanel('jobs'); f.jobs.list.selected = f.jobs.rows(f.ctx).findIndex(r => r.jobs[0]?.id === build);
     f.key(press('Enter')); expect(focused).toEqual([w.index(20, 20, z)]);
     const row = s.lines().findIndex(line => line.includes('Build bed')); s.hitAt(8, row)?.action();
     expect(focused).toEqual([w.index(20, 20, z), w.index(20, 20, z)]);

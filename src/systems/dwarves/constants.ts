@@ -127,6 +127,19 @@ export const CACTUS_THIRST_RELIEF = 40;
 /** `10` § Concepts, likes (`15` § Likes): the chance a dwarf likes two things, not one, in thousandths. */
 export const LIKES_TWO_PERMILLE = 500;
 
+/** `14` § Carry the hearth: the hours of the day in which the embers are fetched, from and before. */
+export const EMBERS_FROM_HOUR = 10;
+export const EMBERS_TO_HOUR = 16;
+/** `14` § Carry the hearth: who walks behind the fire at most, and how many a busy hall spares from their work. */
+export const EMBERS_WALKERS = 16;
+export const EMBERS_FEW = 8;
+/** `14` § Carry the hearth: ticks the carrier waits at the old hearth for the hall to gather; ticks between one walker and the next; ticks the fire waits at the new hearth for them all. */
+export const EMBERS_GATHER_TICKS = 100;
+export const EMBERS_GAP = 14;
+export const EMBERS_LAY_TICKS = 200;
+/** `14` § Carry the hearth: the pace of the walk, in percent of a dwarf of middling Agility's. */
+export const EMBERS_PACE_PERCENT = 70;
+
 /** `10` § Mourning: the mourners a wake calls at most. */
 export const WAKE_MAX = 12;
 /** `10` § Mourning: ticks a dwarf stands by a coffin or slab. */
@@ -135,6 +148,10 @@ export const GRAVE_VISIT_TICKS = 50;
 export const GRAVE_DAYLIGHT_HOURS = 2;
 /** `10` § Mourning: the names the Night of Names' line tells, the latest first. */
 export const NAMES_READ = 3;
+/** `10` § Mourning, The Night of Names: how far round the hearth, in its sight, the hall gathers where its own tiles are full (*unmeasured*). */
+export const NAMES_RADIUS = 4;
+/** `10` § Mourning, The Night of Names: ticks the reading waits for a reader on the way, from the sunset (*unmeasured*). */
+export const NAMES_WAIT_TICKS = 150;
 /** `10` § Mourning: names from which the reading "took a while". */
 export const NAMES_LONG = 10;
 /** `10` § The lingering: the most dead that linger at once; the others wait (the price never passes `unburied_dead`'s). */
@@ -145,6 +162,8 @@ export const LINGER_SEE_RADIUS = 8;
 export const HAUNT_SHIFT = 3;
 /** `10` § The lingering, habits: the nights a lingerer keeps its habit, a season. */
 export const LINGER_HABIT_DAYS = 28;
+/** `10` § The lingering, The line of the week: days the log is silent of the dead before it speaks of one again (*unmeasured*). */
+export const LINGER_LINE_DAYS = 7;
 /** `10` § The lingering, habits: how far a lingerer reaches for a loose thing, a mug or a door (*unmeasured*). */
 export const HABIT_RADIUS = 6;
 /** `10` § The lingering, habits: how near a dwarf sits for company, or sleeps in its room. */
@@ -200,6 +219,13 @@ export const SMOOTH_HALL_MAX = 160;
 export const SMOOTH_ROOM_MIN = 4;
 /** `10` § The Thane's whim: the room score a hearth hall may lack of its next tier for the first winter to wish for it (*unmeasured*). */
 export const FIRST_WINTER_TIER_GAP = 40;
+/** `10` § The Thane's whim: the most tiles counted as the room the hearth stands in, the nearest first. */
+export const HEARTH_ROOM_MAX = 400;
+/** `10` § The Thane's whim: the day of a season on which the wish of the last is told missed and the next is drawn. */
+export const WISH_DAY = 2;
+/** `10` § Inspiration: the first and the last day of a season its idea may come on; the day is drawn as the season turns. */
+export const INSPIRE_FIRST_DAY = 3;
+export const INSPIRE_LAST_DAY = 9;
 /** `10` § The Thane's whim: days before winter's end that a wish not yet met is told again. */
 export const WISH_REMIND_DAYS = 7;
 /** `10` § The midwinter feast: the day of winter it is offered, and the last on which a hall that was not calm still hears of it. */

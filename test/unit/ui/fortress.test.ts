@@ -267,12 +267,15 @@ describe('T-M1-14 announcements', () => {
     // since T-M3-06 06's (`WeatherChanged` to storm, snow, heatwave, cold snap; `SeasonChanged`).
     expect(severity).toEqual({
       WeatherChanged: 'note',
+      StandingFaded: 'note',
       SeasonChanged: 'note',
       VeinFound: 'note',
       ObsidianFormed: 'note',
       FireStarted: 'alert',
       // T-1459: a breach no walker can cross is a note (the earlier row); its opening an alert.
       CavernBreached: 'alert',
+      // T-1643: 14's dormitory given to one dwarf.
+      RoomAssigned: 'note',
       CavernOpened: 'alert',
       DeepsilverMined: 'danger',
       ConstructionCollapsed: 'alert',
@@ -327,7 +330,7 @@ describe('T-M1-14 announcements', () => {
       AlertLocksHeld: 'note',
       AlertLocksCleared: 'note',
       Buried: 'note', RemainsBuried: 'note', SlabNamed: 'note',
-      RoomQualityChanged: 'note',
+      RoomQualityChanged: 'alert',
       // T-M4-01: 07 § Registrations ("announcement `PlotNeedsSeeds` as a note").
       PlotNeedsSeeds: 'note',
       // T-516: 07 § Registrations (`CropDied` with `reason: frost` as a note).
@@ -343,6 +346,43 @@ describe('T-M1-14 announcements', () => {
       RoostFound: 'note',
       // Flying creatures: 08 § Fliers (a flier's first dive at the fortress).
       FlierSwooped: 'alert',
+      // T-1623: 08 § Wild behavior (an animal that has lost its nerve).
+      AnimalLostNerve: 'note',
+      // T-1646: 27 § What the hall knows (a far place the hall is told of).
+      PlaceLearned: 'note',
+      // 14 § Carry the hearth (T-1667); 03 § Discovery, the word at the brink, and § The lanternwood grove (T-1666).
+      EmbersLifted: 'note',
+      HearthMoved: 'alert',
+      CavernWord: 'note',
+      GroveLit: 'note',
+      GroveSeen: 'note',
+      GroveDark: 'note',
+      // 27 § The road (T-1648) and § The grudge book (T-1656).
+      SortieMustering: 'note',
+      SortieCancelled: 'note',
+      SortieLeft: 'note',
+      SortieRunner: 'alert',
+      SortieWaiting: 'note',
+      SortieReturned: 'alert',
+      SortieOverdue: 'alert',
+      SortieLost: 'alert',
+      StrayCameHome: 'note',
+      GrudgeWritten: 'note',
+      GrudgeStruck: 'alert',
+      // 27 § The taken and 18 § The answer (T-1655).
+      CaptiveHeld: 'alert',
+      CaptiveReturned: 'alert',
+      RansomAsked: 'alert',
+      RansomPaid: 'note',
+      StrangerFreed: 'note',
+      ReprisalOwed: 'alert',
+      GoblinsQuiet: 'note',
+      GraveRobbed: 'alert',
+      GraveWalkerCame: 'alert',
+      GraveWalkerGone: 'note',
+      BeastRobbed: 'alert',
+      PartyFreezing: 'alert',
+      StairsBlown: 'alert',
       // T-1566: 08 § Habits and § Vermin (a stranger's call and a habit's act are notes, a dwarf's body taken an alert).
       SentryCalled: 'note',
       HeraldGathered: 'alert',
@@ -367,6 +407,7 @@ describe('T-M1-14 announcements', () => {
       LingererSeen: 'note',
       LaidToRest: 'note',
       HabitDone: 'note',
+      LingererWeek: 'note',
       WishChanged: 'note',
       NamesRead: 'note',
       SulkHappened: 'alert',
@@ -389,8 +430,11 @@ describe('T-M1-14 announcements', () => {
       CaravanWaiting: 'alert',
       // T-833: 20 § Registrations (a caravan a wagon short).
       CaravanOilLost: 'note',
+      CaravanHitAstray: 'alert',
+      ImmigrantsWaiting: 'alert',
       // T-1524: 20 § Registrations (old work to sell).
       TraderArtifactShown: 'note',
+      RequestMisread: 'note',
       CaravanAtDepot: 'note',
       CaravanDeparted: 'note',
         CaravanLost: 'alert',
@@ -403,6 +447,8 @@ describe('T-M1-14 announcements', () => {
         ImmigrationSkipped: 'note',
       TrapJammed: 'alert',
       TrapSpent: 'note',
+      // T-1608: 19 § Levers (a pull that moved nothing).
+      LeverIdle: 'note',
       CreatureCaged: 'alert',
       // T-M6-16: 18 § Registrations and 24 § Announcements.
       ThreatWarning: 'alert',
@@ -483,7 +529,7 @@ describe('T-M1-14 announcements', () => {
       WhimWaiting: 'note',
       MidwinterOffered: 'alert',
       MidwinterPutOff: 'note',
-      MidwinterFeast: 'note',
+      MidwinterFeast: 'alert',
       TravellerOffered: 'alert',
       TravellerLetIn: 'note',
       TravellerFlaw: 'note',
@@ -527,7 +573,7 @@ describe('T-M1-14 announcements', () => {
     expect(log.lines).toHaveLength(1);
     expect(lineText(log.lines[0]!, strings)).toMatch(/ ×2$/);
     game.fortress.onEvents([{ type: 'CavernBreached', cavern: 1, tile: 9 } as never]);
-    expect(lineText(log.lines[1]!, strings)).toMatch(/^! Cavern 1 is open at \(\d+,\d+,z\d+\)\. What lives there can walk in\.$/);
+    expect(lineText(log.lines[1]!, strings)).toMatch(/^! The pick breaks through\. Here is a cave .+\. Cavern 1 is open at \(\d+,\d+,z\d+\): what lives there can walk in\.$/);
     expect(log.lines[1]?.focus).toBe(9);
     game.fortress.onEvents([{ type: 'DeepsilverMined', tile: game.host.readers.map.index(40, 40, 20), minerId: 0 } as never]);
     expect(game.host.speed()).toBe(0);

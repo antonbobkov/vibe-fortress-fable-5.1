@@ -82,6 +82,7 @@ import { exportInstruments, exportTunes } from './lib/export/music.mjs';
 import { exportSounds } from './lib/export/sounds.mjs';
 import { exportIntro } from './lib/export/intro.mjs';
 import { exportDeepIntro } from './lib/export/deep-intro.mjs';
+import { exportGrudgeKinds, exportPlaceGrounds, exportPlaceHolds, exportPlaceKinds, exportPlaceNames } from './lib/export/places.mjs';
 import { exportRowOrder } from './lib/export/row-order.mjs';
 
 const OUT_DIR = join(ROOT, 'src/content');
@@ -172,6 +173,11 @@ function build() {
     caravanGoods: exportCaravanGoods(),
     preferences: exportPreferences(),
     reputationEvents: exportReputationEvents(),
+    placeKinds: exportPlaceKinds(),
+    placeGrounds: exportPlaceGrounds(),
+    placeHolds: exportPlaceHolds(),
+    placeNames: exportPlaceNames(),
+    grudgeKinds: exportGrudgeKinds(),
     hints: exportHints(),
     tutorial: exportTutorial(),
     milestones: exportMilestones(),

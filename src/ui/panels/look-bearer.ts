@@ -230,7 +230,7 @@ export function drawBearerChoice(s: Surface, rect: Rect, ctx: PanelContext, choi
   button(s, col + n + 2, row, 'Esc', ctx.strings.get('ui.text_input.cancel'), () => choice.close());
 }
 
-/** The artifacts of the hall among these items and what they hold, in order: what a trade or a gift would take with it. */
+/** The artifacts of the hall among these items and what they hold, a caged creature's too, in order: what a trade or a gift would take with it. */
 export function artifactsAmong(readers: ReaderSet, ids: readonly EntityId[]): EntityId[] {
   if (!readers.has('13')) return [];
   const items = readers.of<ItemsReader>('13');
@@ -238,6 +238,8 @@ export function artifactsAmong(readers: ReaderSet, ids: readonly EntityId[]): En
   const add = (id: EntityId): void => {
     if (isArtifact(readers.entities, id) && !out.includes(id)) out.push(id);
     for (const inner of items.inContainer(id)) add(inner);
+    const caged = readers.entities.get(id, C.Item)?.occupantId ?? 0;
+    if (caged !== 0) for (const { itemId } of items.artifactList?.() ?? []) if (itemId !== 0 && items.get(itemId)?.carriedBy === caged) add(itemId);
   };
   for (const id of ids) add(id);
   return out;

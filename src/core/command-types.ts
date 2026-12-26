@@ -96,6 +96,10 @@ export const COMMAND_TYPES = [
   'SetBearer',
   'AnswerInspiration',
   'AnswerMidwinter',
+  'SendSortie',
+  'CancelSortie',
+  'PayRansom',
+  'KeepTale',
   'AnswerTraveller',
 ] as const;
 
@@ -219,6 +223,10 @@ export const COMMAND_OWNERS: Readonly<Record<CommandType, string>> = Object.free
   SetBearer: '16',
   AnswerInspiration: '10',
   AnswerMidwinter: '10',
+  SendSortie: '27',
+  CancelSortie: '27',
+  PayRansom: '27',
+  KeepTale: '27',
   AnswerTraveller: '21',
 });
 
@@ -268,7 +276,7 @@ export const COMMAND_FIELDS: Readonly<Record<CommandType, string>> = Object.free
   SetStockpileCellar: "zoneId, on",
   SetStockpileArtifacts: "zoneId, artifacts",
   ReturnGraveGood: "itemId, cancel?",
-  PlaceBuilding: "buildingType, origin, orientation, materialChoice, priority, width?, height?",
+  PlaceBuilding: "buildingType, origin, orientation, materialChoice, priority, width?, height?, cageId?, pieceId?",
   CancelBuilding: "buildingId",
   DeconstructBuilding: "buildingId",
   SetBuildingPriority: "buildingId, priority",
@@ -316,6 +324,10 @@ export const COMMAND_FIELDS: Readonly<Record<CommandType, string>> = Object.free
   SetBearer: "itemId, dwarfId (0: nobody)",
   AnswerInspiration: "inspirationId, answer",
   AnswerMidwinter: "answer",
+  SendSortie: "place, way, squads[], members[], hands[], beasts[], first[], turnBack, confirmed[]",
+  CancelSortie: "sortieId",
+  PayRansom: "dwarfId",
+  KeepTale: "sortieId, on",
   AnswerTraveller: "answer",
 });
 
@@ -345,6 +357,9 @@ export const REJECT_REASONS = [
   'fixed_footprint',
   'not_magma_safe',
   'hearth_exists',
+  'hearth_moved_lately',
+  'hearth_same_room',
+  'hearth_needs_roof',
   'hearth_is_home',
   'under_it',
   'overlap',
@@ -382,6 +397,16 @@ export const REJECT_REASONS = [
   'no_traveller',
   'already_held',
   'already_deferred',
+  'out_of_reach',
+  'home_floor',
+  'one_out',
+  'threat_near',
+  'winter_closed',
+  'too_few',
+  'short_supplies',
+  'unconfirmed',
+  'on_sortie',
+  'tale_limit',
 ] as const;
 
 export type RejectReason = (typeof REJECT_REASONS)[number];

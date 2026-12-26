@@ -52,11 +52,11 @@ import {
   GLYPH_TREE,
 } from './glyphs';
 import type { Palette, Rgb } from './palette';
-import { ThingLayers } from './things';
+import { ThingLayers, EMBER_GLOW_HEX } from './things';
 import { SurfaceKind, SurfaceMemo, SurfaceVariety } from './surface';
 import { EnvironmentLayers } from './environment';
 import { DebugOverlayLayers } from './debug-overlays';
-import { blend, brighten } from './palette';
+import { blend, brighten, parseHex } from './palette';
 import { DESIGNATION_PULSE_FACTOR, EYES_BLINK_PERIOD_MS, FIRE_LINE_TINT_ALPHA, FLUID_ANIM_MS, ZONE_TINT_ALPHA } from './constants';
 import { WORLD_CURSOR_COLOR } from './world-map';
 import { SceneLayers, type Mutable } from './scene/scene';
@@ -237,6 +237,7 @@ export class Compositor {
   private readonly inspiredViolet: Rgb;
   private readonly glowHalo: Rgb;
   private readonly glowCore: Rgb;
+  private readonly emberGlow: Rgb = parseHex(EMBER_GLOW_HEX);
   /** A hidden beast's eyes; a nest in its tree, and its colour with something in it and with nothing. */
   private readonly eyesGlyph: number;
   private readonly nestGlyph: number;
@@ -511,13 +512,15 @@ export class Compositor {
     cell = this.fluidOver(cell, i);
     cell = this.buildingOver(cell, i);
     const item = scene.items(i);
-    cell = this.itemOver(cell, item);
+    cell = item === null && scene.dressed ? this.dressOver(cell, i) : this.itemOver(cell, item);
     const creatures = this.inTurn(scene.creatures(i));
     const creature = creatures.length > 0;
     const glow = scene.glow(i);
     if (glow > 0) cell = { ...cell, bg: glow > 1 ? this.glowCore : this.glowHalo };
     const seen = creature ? (creatures[scene.cycle(creatures.length)] as SceneCreature) : null;
     if (seen !== null) cell = this.creatureCell(cell, seen, creatures.length === 1);
+    // 14 § Carry the hearth: the pan of embers glows under its carrier.
+    if (i === scene.embersAt) cell = { ...cell, bg: this.emberGlow };
     cell = this.projectileOver(cell, i);
     if (!creature) cell = this.env.particleOver(cell, i, x, y);
 
@@ -571,6 +574,12 @@ export class Compositor {
     const seen = creatures.length > 0 ? (creatures[this.scene.cycle(creatures.length)] as SceneCreature) : null;
     if (seen !== null) cell = this.creatureCell(cell, seen, creatures.length === 1);
     return this.artifactOver(cell, item, seen, creatures);
+  }
+
+  /** What a tale's place is dressed with (`scene/dress.ts`), where nothing else lies. */
+  private dressOver(cell: Cell, i: TileIndex): Cell {
+    const sign = this.scene.dressAt(i).find((thing) => thing.glyph !== undefined)?.glyph;
+    return sign === undefined ? cell : { ...cell, glyph: this.glyphOf(sign[0]), fg: this.palette.color(sign[1]) };
   }
 
   /** `terrainCell(i)`: the scene's terrain (kind, finish, flags, material) as a glyph and colours. */
@@ -735,7 +744,10 @@ export class Compositor {
   /** Step 4, buildings (14; T-M2-10). */
   private buildingOver(cell: Cell, i: TileIndex): Cell {
     const b = this.scene.building(i);
-    return b === null ? cell : this.things.buildingCell(cell, b);
+    if (b === null) return cell;
+    const drawn = this.things.buildingCell(cell, b);
+    // 13 § Artifacts: a named piece keeps the ground it had as an item.
+    return b.art === true ? { ...drawn, bg: this.artifactGround } : drawn;
   }
 
   /** Step 5, items (13; T-M2-10), and over them a packed charge's face (T-837). */

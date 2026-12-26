@@ -7,9 +7,11 @@ export interface TradeReader {
    * (20 § The session). `daysRemaining` counts down its stay at the depot, or, while it waits at the
    * edge (`state` `waiting`, with that `edge`), its wait (§ Movement step 2).
    */
-  activeCaravan(): { civ: Civ; state: string; daysRemaining: number; depotId?: EntityId; tradeAsked?: boolean; edge?: Edge } | null;
+  activeCaravan(): { civ: Civ; state: string; daysRemaining: number; depotId?: EntityId; tradeAsked?: boolean; merchantsDown?: true; edge?: Edge } | null;
   schedule(): Readonly<Record<string, string>>;
   isBanned(civ: Civ): boolean;
+  /** The year a people that stays away comes again: 0 while they come, Infinity while the standing is too low for them to come at all. */
+  awayUntil(civ: Civ): number;
   reputation(civ: Civ): number;
   reputationLog(civ: Civ): readonly ReputationEntry[];
   marginPercent(civ: Civ): number;
@@ -19,6 +21,10 @@ export interface TradeReader {
   tradeRegard(price: number): number;
   /** The reputation a gift of that valuation would add now, under the caravan's cap (20 § Reputation effects). */
   giftRegard(value: number): number;
+  /** A cooked meal, of which a caravan pays only so many in full (20 § Meals). */
+  isMeal(itemId: EntityId): boolean;
+  /** The meals of ours the caravan here has taken this visit (20 § Meals). */
+  mealsTaken(): number;
   /** A merchant good priced at the scarcity price: its material the site lacks (20 § The scarcity price). */
   isScarce(itemId: EntityId): boolean;
   /** A good that people take offence at when it is offered: wood to the Wildwood (20 § The session). */

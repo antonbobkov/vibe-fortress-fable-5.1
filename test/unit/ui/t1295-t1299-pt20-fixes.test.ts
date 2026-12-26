@@ -120,12 +120,12 @@ describe('T-1296 the raid-gone line while a known raid is due', () => {
     const first = party(w, [gone(w)]);
     const coming: ComingParty[] = [{ kind: 'raid', civ: 'gloam', sizeBand: 'band', edge: 's', arrivalTick: w.readers.calendar.tick + 2400 }];
     const done = log.announce({ type: 'RaidEnded', partyId: first, outcome: 'withdrew' } as unknown as GameEvent, withComing(w.readers, coming), 2);
-    expect(done?.line.text).toMatch(/^The raid is gone, but .*goblins comes from the south.*: keep the alert\.$/);
+    expect(done?.line.text).toMatch(/^The goblin raid is gone, but .*goblins comes from the south.*: keep the alert\.$/);
     expect(done?.line.text).not.toContain('lowers the alert');
     // With nothing coming, the old line.
     const second = party(w, [gone(w)]);
     const after = log.announce({ type: 'RaidEnded', partyId: second, outcome: 'repelled' } as unknown as GameEvent, withComing(w.readers, []), 3);
-    expect(after?.line.text).toBe('The raid is gone: [m] [1] lowers the alert.');
+    expect(after?.line.text).toBe('The goblin raid is gone: [m] [1] lowers the alert.');
   });
 });
 

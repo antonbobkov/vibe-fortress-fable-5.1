@@ -1,3 +1,4 @@
+import type { ItemsReader } from '@systems/items';
 import { C, type WorkOrder } from '@core/components';
 import type { EntityId } from '@core/types';
 import { outputFilter, type WorkshopOperator, type RecipeRow } from './operate';
@@ -18,6 +19,8 @@ export interface WorkshopsReader {
   ordersOf(id: EntityId): readonly WorkOrder[];
   allOrders(): readonly { workshopId: EntityId; order: WorkOrder }[];
   globalOrders(): readonly WorkOrder[];
+  /** The units of any of these item types that the orders still to run take (12 § Work orders): all of a `once` order, one batch of a standing one below its count. */
+  ordersNeed(types: readonly number[]): number;
   recipe(id: string | number): RecipeRow | undefined;
   recipesFor(workshopType: string): readonly RecipeRow[];
   /**
@@ -32,6 +35,12 @@ export interface WorkshopsReader {
    * orders): its recipe's first output type, of the material the recipe sets, else of the order's material filter.
    */
   orderStock(order: WorkOrder): number;
+  /**
+   * The order that has held this one back at a workshop, and the tick since which it has waited (12 § Work
+   * orders, Turns): `index` is its place in the workshop's list, or, with `global`, among the global orders.
+   * Null when nothing before it could run.
+   */
+  waitsBehind(workshopId: EntityId, index: number, global?: boolean): { readonly order: WorkOrder; readonly global: boolean; readonly since: number } | null;
   /**
    * The units of one material another order waits for, of a same-material input this `maintain`
    * order's output fills, taking no fewer units than its threshold, while its stock holds fewer of
@@ -67,6 +76,7 @@ export interface WorkshopsReader {
 export function makeReader(op: WorkshopOperator): WorkshopsReader {
   const entities = op.ctx.world.entities;
   const registry = op.ctx.registry;
+  const readers = op.ctx.readers;
   return {
     ordersOf: (id) => op.workshop(id)?.orders.map((o) => ({ ...o })) ?? [],
     allOrders: () => [
@@ -74,6 +84,18 @@ export function makeReader(op: WorkshopOperator): WorkshopsReader {
       ...op.globalOrders.map((order) => ({ workshopId: 0, order: { ...order } })),
     ],
     globalOrders: () => op.globalOrders.map((o) => ({ ...o })),
+    ordersNeed: (types) => {
+      const ids = new Set(types.map((t) => registry.table<{ id: string }>('items').byIndex(t)?.id ?? ''));
+      const need = (order: WorkOrder): number => {
+        const recipe = op.recipe(order.recipe);
+        const per = (recipe?.inputs ?? []).filter((i) => i.match.split('|').some((part) => ids.has(part))).reduce((n, i) => n + i.count, 0);
+        if (per === 0) return 0;
+        if (order.mode === 'once') return per * order.remaining;
+        const made = registry.table<{ id: string }>('items').ids().indexOf(recipe?.outputs[0]?.item ?? '');
+        return made >= 0 && readers.has('13') && readers.of<ItemsReader>('13').count(made) >= order.threshold ? 0 : per;
+      };
+      return [...entities.with(C.Workshop).flatMap((id) => op.workshop(id)?.orders ?? []), ...op.globalOrders].reduce((n, order) => n + need(order), 0);
+    },
     recipe: (id) => op.recipe(id),
     recipesFor: (type) => op.recipesForType(type),
     isRunnable: (recipeId, workshopId, of) => {
@@ -95,6 +117,7 @@ export function makeReader(op: WorkshopOperator): WorkshopsReader {
       const recipe = op.recipe(order.recipe);
       return recipe === undefined ? 0 : op.items.countAvailable(outputFilter(registry, recipe, order));
     },
+    waitsBehind: (id, index, global = false) => op.waitsBehind(id, index, global),
     oneMaterialWait: (order) => {
       const recipe = op.recipe(order.recipe);
       return recipe === undefined || order.mode !== 'maintain' ? 0 : op.oneMaterialWait(recipe, order.threshold, outputFilter(registry, recipe, order));

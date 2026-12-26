@@ -15,7 +15,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CommandRejected` | `command, reason` | core | ui |
 | `HourPassed` | `hour` | core calendar | 06, 07, 10, 13 (compost heaps), 15, 16, 17, 18, 24 (hints) |
 | `DayPassed` | `dayOfSeason, season, year` | core | 07, 08, 09, 14, 15, 16, 17, 18, 20, 21 |
-| `SeasonChanged` | `season, year` | core | 06, 08, 13 (rot sampling), 20, 21, app (autosave), ui |
+| `SeasonChanged` | `season, year` | core | 06, 08, 10, 13 (rot sampling), 20, 21, app (autosave), ui |
 | `YearPassed` | `year` | core | 10, 20 |
 | `TilesChanged` | `tiles[]` | 03 (also on behalf of 04, 05, 14 through the terrain API) | 04, 07, 08, 11, 13, 14, 18, 22, 23 |
 | `TilesDiscovered` | `tiles[]` | 03 | 23 |
@@ -25,13 +25,18 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `DeepsilverMined` | `tile, minerId` | 03 | 18, ui |
 | `CavernBreached` | `cavern, tile, open` | 03 | 08, 18, 24 (milestone), ui |
 | `CavernOpened` | `cavern, tile` | 03 | ui |
+| `CavernWord` | `cavern, dwarfId, tile` | 03 (§ Discovery: the first dwarf on a breached cavern's own floor, once a cavern) | ui |
+| `GroveLit` | `tile, trees, late` | 03 (§ The lanternwood grove: made; `late` in a save older than groves) | ui |
+| `GroveSeen` | `dwarfId, tile, first` | 03 (a dwarf by the grove) | 15, 24, ui |
+| `GroveDark` | `tile, seen` | 03 (its last tree is felled; `seen` the dwarves who had stood by it) | 15, 24, ui |
 | `ConstructionCollapsed` | `tiles[]` | 03 | 14, 13, ui |
 | `TreeFelled` | `tile, species` | 03 | 07, ui (none) |
 | `ChargePacked` | `tile, dwarfId, kegs` | 03 (a `pack_charge` job done: the charge laid, its fuse zone closed) | ui |
 | `FuseLit` | `tile, dwarfId` | 03 (no dwarf left in a packed charge's zone) | ui |
 | `ChargeMisfired` | `tile, dwarfId, slab` | 03 (a charge went off while it was packed) | ui |
 | `ChargeDrowned` | `tile, dwarfId, kegs` | 03 (water reached a packed charge's face; it will not go off) | ui |
-| `Blasted` | `tile, tiles[], kegs, cause, byId` | 03 (a blast: a charge's fuse burned down, a misfire, a hostile's charge, powder set off by fire or heat, a burst rune's line, blasting oil whose carrier was jolted, a blast trap set off; 19 asks for a blast trap's) | 14 (removes the buildings on its tiles), 15, 18 (wakes cavern creatures), ui |
+| `Blasted` | `tile, tiles[], kegs, cause, byId[, carrierId, carrierName, carrierSpecies, powder]` | 03 (a blast: a charge's fuse burned down, a misfire, a hostile's charge, powder set off by fire or heat, a burst rune's line, blasting oil whose carrier was jolted, a blast trap set off; 19 asks for a blast trap's) | 14 (removes the buildings on its tiles), 15, 18 (wakes cavern creatures), ui |
+| `StairsBlown` | `tile, foot, heads[]` | 03 (a blast that broke a stair: its highest stair lost, the floor its lower end comes to, where its upper end came out) | ui (told when nothing else joins its ends) |
 | `VaultFound` | `vault, tile` | 03 (the first wardstone tile of a sealed vault discovered, once per vault) | ui |
 | `VaultCarvingRead` | `vault, kind, dwarfId, tile[, artClass, artCut]` | 03 (a dwarf of engraving skill `VAULT_CARVING_SKILL` or more beside a found vault's wardstone, once per vault; `artClass` and `artCut`, the kind of thing its artifact is and how deeply it is cut) | ui |
 | `BarrowOpened` | `barrow, tile, centre, byId` | 03 (the first chamber tile of a barrow discovered: its goods are laid; `tile` the one seen, `centre` the chamber's middle floor tile, `byId` who saw it, 0 when nobody did) | 15 (`opened_a_grave`), 18 (its keeper), 20 (the Hillfolk), ui, render |
@@ -70,7 +75,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `PetAdopted` | `animalId, dwarfId` | 08 | 10, 15, ui |
 | `RoostFound` | `tile, dwarfId` | 08 (the first fortress dwarf within `ROOST_NOTICE_RADIUS` of a discovered bat roost's drop tile, once a fortress) | ui |
 | `HuntStarted` / `HuntKill` | `hunterId, targetId[, reason]` | 09 | ui |
-| `HuntAbandoned` | `hunterId, targetId[, reason, species]` | 09 | ui |
+| `HuntAbandoned` | `hunterId, targetId[, reason, species, inTheWay]` | 09 | ui |
 | `FishCaught` | `fisherId, bodyId, species` | 09 | ui (first only) |
 | `ButcheryDone` | `workshopId, species, yields` | 09 | ui (none) |
 | `FishPoolDepleted` | `bodyId` | 09 | ui |
@@ -81,10 +86,10 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `SpatOn` | `id, animalId, first` | 08 (a camel spits on the dwarf `id` who milked or shore it; `first` for the day's first spit) | 15, ui |
 | `Slept` | `id, bedQuality, roomTier, onFloor, outdoors, ownBed, restored, rest, bedding, bedType` | 10 | 15, 24 |
 | `Talked` | `a, b, friends` | 10 | 15 |
-| `Sat` | `id, roomTier` | 10 (with `wake`, the dead's name, when the sit was at a wake) | 15 |
+| `Sat` | `id, roomTier` | 10 (with `wake`, the dead's name, when the sit was at a wake; with `embers` when it was by the new hearth after the walk, 14 § Carry the hearth) | 15 |
 | `WakeHeld` | `dwarfIds, names, came` | 10 (at sunset, the first calm one after a burial in a coffin: the dead the wake is for, in the order of their burials, and how many mourners set out) | ui |
 | `SatWithTheDead` | `id, dwarfId, name, tile` | 10 (a dwarf has sat with a dead friend for an hour: the dwarf, the dead dwarf and its name, the tile the dwarf stands on beside the coffin or slab) | 15 |
-| `NamesRead` | `readerId, count, names` | 10 (at the last sunset of autumn: the remembered dead's count, and the names of the latest three) | 15, ui |
+| `NamesRead` | `readerId, count, names[, unread]` | 10 (on the last evening of autumn: the remembered dead's count, the names of the latest three, and those of the lingering dead who stood by unnamed) | 15, ui |
 | `HearthVisited` | `id` | 10 | 15 |
 | `DwarfFeltMist` / `DwarfNearSpring` | `id` | 10 | 15 |
 | `CraterEntered` | `id, first` | 10 (a dwarf steps into a `starfall` crater tile from outside it; `first` for the fortress's first) | 15, ui |
@@ -93,9 +98,10 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `LingererSeen` | `id, dwarfId, byId, name, tile, first` | 10 (a dwarf sees a lingerer, once a night each; `first` is true for the lingerer's first) | 15, ui (when `first`) |
 | `LaidToRest` | `id, dwarfId, name, by, wish, days, tile[, what]` | 10 (a lingerer goes at a sunrise; `by` is `grave` or `wish`, `days` how long it lingered; `what` granted the wish: the killer's species, the made item's type, or the visitor's name) | 15, 24 (the legend), ui |
 | `HabitDone` | `id, dwarfId, name, habit, tile[, tell, byId, itemId, doorId, material]` | 10 (a lingerer's habit of the night; `tell` is the habit when the log is to say so; `byId` the dwarf it touched) | 15, ui (when `tell`) |
+| `LingererWeek` | `id, dwarfId, name, deed, n, tile[, byId, doorId]` | 10 (the line of the week about one of the dead that linger: its habit's nights, or what it stands by) | ui |
 | `WishChanged` | `id, dwarfId, name, wish` | 10 (a lingerer's wish can no longer be granted) | ui |
-| `WhimSet` | `thaneId, whimId` | 10 (on `SeasonChanged`, the Thane's whim of the season: a `whims` row id) | ui |
-| `WhimJudged` | `thaneId, whimId, met` | 10 (once a whim: at the first hour it is met, else on the next `SeasonChanged`, before the next draw; `thaneId` the Thane then, 0 for none) | 15, ui |
+| `WhimSet` | `thaneId, whimId` | 10 (on day `WISH_DAY` of a season, the Thane's whim of the season: a `whims` row id) | ui |
+| `WhimJudged` | `thaneId, whimId, met[, itemId, byId]` | 10 (once a whim: at the hour it is met or the work that meets it is done, else, missed, on day `WISH_DAY` of the next season, before the next draw; `thaneId` the Thane then, 0 for none; `itemId` and `byId` the thing just made that met a wish for any item, and its maker) | 15, ui |
 | `WhimWaiting` | `thaneId, whimId, daysLeft` | 10 (on `DayPassed`, `WISH_REMIND_DAYS` before the end of a winter, for a whim not met) | ui |
 | `MidwinterOffered` | `days` | 10 (on `DayPassed`, once a winter: the days to its evening) | ui |
 | `MidwinterPutOff` | `over` | 10 (at sunset, for a feast that was called: the first evening it waits, and the last, `over`) | ui |
@@ -115,8 +121,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ItemReserved` | `itemId, jobId` | 11 | 13 |
 | `ItemReleased` | `itemId, jobId` | 10, 11 | 13 |
 | `ToolEquipped` / `ToolDropped` | `dwarfId, itemId` / `itemId` | 11 | 11 (retry), 16 |
-| `ItemCrafted` | `itemId, quality, crafterId, workshopId, recipeId` | 12 | 10 (the smokehouse's hunger), 13, 15, 16 (better gear), 24 (milestones) |
-| `MasterworkCreated` | `itemId, crafterId[, tile]` | 12, 03 | 15, ui |
+| `ItemCrafted` | `itemId, quality, crafterId, workshopId, recipeId` | 12 | 10 (the smokehouse's hunger), 13, 14 (a slab made to order), 15, 16 (better gear), 24 (milestones) |
+| `MasterworkCreated` | `itemId, crafterId[, tile]` | 12, 03 | 10 (a wish), 15, ui |
 | `WorkOrderCompleted` | `workshopId, recipeId[, memorialDwarfId]` | 12 | ui (none) |
 | `StoneSet` | `itemId, enchantId, tier, smithId` | 12 | 24 (legend), ui (a masterwork setting: 25's announcement) |
 | `SmokyFuelBurned` | `workshopId, tile` | 12, 10 | 05 (smoke), 15 (`smoky_hall`) |
@@ -128,20 +134,20 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `StudyCompleted` | `studyId, workshopId, dwarfId, opens, workshopType` | 12 (a study reached its size; `opens` `workshop` or `recipes`, `workshopType` the workshop it opens, else the one it was done at) | 15, 24 (legend), ui |
 | `WorkshopBrought` | `workshopType, dwarfId, skill` | 12 (a dwarf of the fortress has a bringing craft at `CRAFT_KNOWN_LEVEL`) | 24 (legend), ui |
 | `ItemCreated` | `id, itemType, material, count` | 13 | 11, 12, 16, 17 |
-| `ItemDestroyed` | `id, itemType, reason, crafterId` | 13 | 11, 12, 15, 18 (the revenant's skull, a bog body) |
+| `ItemDestroyed` | `id, itemType, reason, crafterId` | 13 | 10 (what took a dead dwarf's body), 11, 12, 15, 18 (the revenant's skull, a bog body) |
 | `ItemMerged` | `id, into, count` | 13 (`items.merge`: stack `id` joined stack `into` and is gone, with no `ItemDestroyed`) | 11, ui |
 | `ArtifactGained` | `itemId, name, how[, byId]` | 13 (`how`: vault, bought, taken, made, regained, found; `byId` the dwarf who took it up) | 15, 24 (legend), ui |
-| `ArtifactLost` | `name, how, itemType, material[, civ, makerId, bearerId]` | 13 (one that was the hall's; `how`: stolen, looted, carried_off, sold, gifted, destroyed) | 15, 24 (legend), ui |
+| `ArtifactLost` | `name, how, itemType, material[, civ, makerId, bearerId]` | 13 (one that was the hall's; `how`: stolen, looted, carried_off, sold, gifted, destroyed, left_abroad) | 15, 24 (legend), ui |
 | `ArtifactBit` | `itemId, dwarfId, name` | 17 (a fortress dwarf took up a blade that bites, once a dwarf) | 13 (`art.bitten`), 15, ui |
 | `BearerSet` | `itemId, dwarfId, prevId[, fell, name, bearer, tile]` | 13 (`dwarfId` 0: nobody now; `fell`, when no order took it: `death` or `dropped`, with its `name`, the last bearer's (`bearer`) and the `tile` it lies on) | ui |
 | `ArtifactTakenUp` | `itemId, dwarfId, name` | 16 (a squad's look at kit takes up a plain artifact, by no order) | ui |
 | `SquadGaveGround` | `squadId, targetId` | 16 (a squad on hold leaves its posts for a foe that strikes from where none of it can strike back; once a party, or a lone foe) | ui |
-| `InspirationOffered` | `inspirationId, dwarfId, name, itemType, material` | 10 (after `SeasonChanged`, at most one a season) | 24 (hint), ui |
+| `InspirationOffered` | `inspirationId, dwarfId, name, itemType, material` | 10 (on a day of its own, at most one a season) | 24 (hint), ui |
 | `InspirationAnswered` | `inspirationId, dwarfId, name, itemType, material, answer` | 10 (`answer`: yes, later, no) | 15, 24 (hint), ui |
 | `InspirationWaiting` | `inspirationId, dwarfId, name, itemType, material, daysLeft, state, missing[]` | 10 (`INSPIRE_WAIT_ANSWER_DAYS` before an offer lapses, `INSPIRE_WAIT_HOLD_DAYS` before a hold does; `state`: offered, held; `missing`: `{ match, material?, count }` of each line short) | ui |
 | `InspirationReady` | `inspirationId, dwarfId, name, itemType, material, benchId, bench` | 10 (the job of the work is made; `bench` its workshop type) | ui |
 | `InspirationLapsed` | `inspirationId, dwarfId, name, itemType, material, why` | 10 (`why`: unanswered, unmade, maker_gone) | 15, ui |
-| `ArtifactMade` | `itemId, name, makerId, quality, inspirationId` | 10 (the last tick of an inspired work, after `ArtifactGained`) | 15, 24 (milestone, legend), ui |
+| `ArtifactMade` | `itemId, name, makerId, quality, inspirationId, recipeId` | 10 (the last tick of an inspired work, after `ArtifactGained`) | 10 (a wish), 15, 24 (milestone, legend), ui |
 | `ArtifactHums` | `itemId, dwarfId, name` | 18 (an artifact that hums while a foe hides, once a day) | 13 (`art.humDay`), ui |
 | `ArtifactStood` | `itemId, dwarfId, name` | 17 (a last stand: it keeps its wearer up, once a day) | 13 (`art.stoodDay`), ui |
 | `ItemRotStage` / `ItemRotted` | `id, stage` / `id` | 13 | ui (none) |
@@ -158,7 +164,10 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BuildingStateChanged` | `id, state` | 14 | 04, 11, 12, 22, 23 |
 | `ZoneChanged` | `zoneId, zoneType, change, tiles[]` | 14 | 07, 08, 09, 13, 16, 17 |
 | `RoomQualityChanged` | `zoneId, tier` | 14 | 15, 10 (thane), ui |
-| `RoomAssigned` | `zoneId, dwarfId` | 14 | 10 |
+| `RoomAssigned` | `zoneId, dwarfId[, beds]` | 14 (`beds`: the room's built beds, when the daily assignment gave it) | 10, ui |
+| `CarvingSeen` | `id, tile, scene, who, own` | 24's journal (03 § Engravings: a dwarf passed a carving that means something to it; `scene`: its kind; `who`: whom it shows, or empty; `own`: itself) | 15 |
+| `EmbersLifted` | `dwarfId, tile, came, walk` | 10 (14 § Carry the hearth: the carrier sets off from the old hearth at `tile`; `came` walk behind; `walk` is `along` or `alone`) | ui |
+| `HearthMoved` | `id, fromId, dwarfId, tile, came, way` | 10 (14 § Carry the hearth: the embers are laid in the cold hearth `id` at `tile`; `way` is `down`, `up` or `over`) | 14, 15, 24 (the hall's moments), ui |
 | `HearthLit` | `id` | 14 | 10, 15, 24 (milestone), ui |
 | `DoorBroken` | `id, tile, material, by` (`ram`, `engine` or `breaker`) | 14 | 18, 24 (hint), ui |
 | `WallBroken` | `id, tile, material[, by]` (`engine` for a catapult's stone; absent for a ram) | 14 | 18, ui |
@@ -166,34 +175,34 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `AlertLocksHeld` | `id, doors[], tile` | 14 | ui |
 | `AlertLocksCleared` | `id, doors[], tile` | 14 | ui |
 | `Buried` | `dwarfId, name, coffinId, tombTier` | 14 | 10 (the wake, the lingering), 12 (the orders for a slab in its name go), 14 (the remembered), 15, ui |
-| `SlabNamed` | `itemId, dwarfId, name, where, byId` | 14 (a dead dwarf's name is cut into a blank slab; `where`: `standing` or `stock`) | ui |
+| `SlabNamed` | `itemId, dwarfId, name, where, byId` | 14 (a dead dwarf's name is cut into a blank slab, or a slab made to order with one is finished; `where`: `standing` or `stock`) | ui |
 | `RemainsBuried` | `itemId, kind[, name], coffinId, tombTier, byId` | 14 | 15, 18 (the revenant's skull, a bog body), ui |
 | `MechanismToggled` | `id, newState` | 14 (`newState` `fired`: a blast trap's link sent it a signal) | 19 (fires the blast trap), ui (none) |
 | `MoodTierChanged` | `id, from, to` | 15 | 10, ui |
 | `ThoughtGained` | `id, thoughtId, value[, detail]` | 15 (`detail`, the word its text names, when it has one: a relic's name, 15 § Likes) | ui |
 | `SulkHappened` | `id, kind` | 15 | 10, 13 (hoard), 14 (broken furniture), ui |
 | `HallSpiritChanged` | `value, tier` | 15 | 21, ui |
-| `AttackResolved` | `attackerId, defenderId, part, damageType, amount, outcome` | 16 | 08, 13, 18, 20, 25, ui (combat log) |
+| `AttackResolved` | `attackerId, defenderId, part, damageType, amount, outcome[, aimedAt]` | 16 (`aimedAt`: whom a missile or a bloom was meant for, when that is not the defender) | 08, 13, 18, 20, 25, ui (combat log) |
 | `DamageDealt` | `defenderId, part, damageType, amount, attackerId, weaponId` | 16, 19, 25, 03 (a blast's wounds) | 17 |
 | `ProjectileFired` | `shooterId, targetId, itemId` | 16 | 09 |
 | `CreatureFled` | `id, from` | 16 | 18 |
 | `ThreatNearby` | `id, hostileId` | 16 | 10, 11, 15, 25 (the `fire` draughts) |
 | `SquadOrderIssued` | `squadId, order` | 16 | 10 (a kill order at Calm: those it sends choose afresh) |
 | `AlertChanged` | `from, to` | 16 | 08, 10, 11, 14, 19, ui |
-| `KillRecorded` | `killerId, victimId, hostile, hunted, killerName, killerSpecies, victimName, victimSpecies` | 16 | 13 (`art.kills`), 15, 24 (milestones, legend) |
+| `KillRecorded` | `killerId, victimId, hostile, hunted, killerName, killerSpecies, victimName, victimSpecies[, mistake]` | 16 | 13 (`art.kills`), 15, 24 (milestones, legend) |
 | `TrainingSession` | `squadId, members[]` | 16 | 15 (barracks thought) |
 | `WoundInflicted` | `id, part, type, severity` | 17 | 15 |
 | `LimbLost` | `id, part, name, species` | 17 | 15, 16, ui |
 | `CreatureUnconscious` / `CreatureConscious` | `id` | 17 | 10, 11 (`CreatureUnconscious`), 16, 18, ui |
-| `CreatureDied` | `id, cause, killerId, tile, species, name, faction, ageTicks, wornItems` | 17 | 08, 09, 10, 11, 13, 14, 15, 16, 18, 20, ui |
+| `CreatureDied` | `id, cause, killerId, tile, species, name, faction, ageTicks, wornItems[, mistake]` | 17 | 08, 09, 10, 11, 13, 14, 15, 16, 18, 20, ui |
 | `PatientAdmitted` / `PatientDischarged` / `PatientHealed` | `id[, hospitalTier]` | 17 | 10, 15, ui |
 | `InfectionStarted` / `InfectionCured` | `id` | 17 | ui |
 | `NoDressing` | `id` | 17 | ui |
 | `NoMedic` | `id` | 17 | ui |
 | `Frostbitten` | `id` | 17 | ui |
 | `TreatmentDone` | `patientId, medicId, kind` | 17 | 10 (xp) |
-| `ThreatWarning` | `kind, civ, sizeBand, edge, breakers[], bonecaller?, wary?[, species]` | 18 (`species` a great beast's, `kind` `beast`) | 24 (hint), ui |
-| `BonecallerWarned` | `kind, edge, bodies` | 18 (with a `ThreatWarning` whose party brings a bone-caller; `bodies`: 13's `bodiesInTheOpen`) | ui |
+| `ThreatWarning` | `kind, civ, sizeBand, edge, breakers[], bonecaller?, wary?, cause?[, species]` | 18 (`cause`: the far place a raid comes for, § The answer; `species` a great beast's, `kind` `beast`) | 24 (hint), ui |
+| `BonecallerWarned` | `kind, edge, bodies[, drawn]` | 18 (with a `ThreatWarning` whose party brings a bone-caller; `bodies`: 13's `bodiesInTheOpen`; `drawn` when they brought it, not the peril) | ui |
 | `CaptainArtifactWarned` | `kind, edge, name, itemType, material, lines[], returned` | 18 (with a `ThreatWarning` whose captain carries an artifact; `lines`: every sentence of its traits and its quirk; `returned`: it was the hall's) | 24 (hint), ui |
 | `CaptainArtifactLeft` | `name` | 18 (a captain leaves the map with the artifact it carries, not with one it looted) | ui |
 | `RaidArrived` | `partyId, kind, size, edge` | 18 | 15, 16, 20, 21, 25, ui |
@@ -212,7 +221,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ColdMoved` | `id, tile, radius` | 18 § Great beasts (the rime wyrm has gone two tiles, or is gone: `tile` -1) | 05 (the cold round it) |
 | `SaplingSown` | `tile, id` | 18 § Great beasts (old root has walked ten tiles more) | 07 (a sapling, where one can stand) |
 | `CropEaten` | `tile, id[, how]` | 18 § Great beasts (a beast has eaten the ripe crop), 08 § Habits, herd_response (`how`: `trampled`, a tile a running herd has trodden) | 07 (pulls it) |
-| `ThiefSpotted` / `ThiefEscaped` | `id[, byId]` / `id, partyId, itemId, ownerId, itemType, material, count[, whose]` or `id, partyId, animalId, species` | 18 (`byId`, a lingerer that spotted the thief, § Stealth) | 13 (wealth), 15, ui |
+| `ThiefSpotted` / `ThiefEscaped` | `id[, byId]` / `id, partyId, itemId, ownerId, itemType, material, count[, whose, dish]` or `id, partyId, animalId, species` | 18 (`byId`, a lingerer that spotted the thief, § Stealth) | 13 (wealth), 15, ui |
 | `AmbushSprung` | `partyId` | 18 | 21, 25, ui |
 | `HostileSpawned` | `id, partyId` | 18 | 16 |
 | `MonsterSpawned` / `MonsterEmerged` | `id, cavern` / `ids[], tile` | 18 | ui; 25 (`MonsterEmerged`: the `deep` draughts) |
@@ -243,6 +252,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `EngineSmashed` | `partyId, id, tile` | 18 (a catapult smashed by the fortress: its frame or its arm destroyed) | ui |
 | `EngineTaken` | `partyId, id, tile, logs` | 18 (a catapult whose crew is gone, or whose party leaves, taken by the fortress) | ui |
 | `RaidShutOut` | `partyId, tile, nothing, why[]` | 18 (a raid or siege that finds no way in, once its look is over) | ui |
+| `PartyFreezing` | `partyId, tile, snow` | 18 (a waiting party most of which stands in a cold that wounds, once) | ui |
 | `OutdoorWrecked` | `partyId, id, tile, tiles[], how, what, buildingId, buildingType, number, zoneId` | 18 (raiders set a thing outside alight, broke it, trod it down, or it has burnt down; a great beast set it alight) | 07 (trampled crops), 14 (a building broken or burned), ui |
 | `YardLost` | `partyId, buildings[], crops, goods, animals, fences` | 18 (what a party wrecked outside, once it has gone and its fires are out) | ui |
 | `RestlessRose` | `count[, rising]` | 18 | ui (`rising`, the risings row's id; absent for `restless_dead`) |
@@ -261,18 +271,22 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `TrapTriggered` / `TrapSpent` / `TrapJammed` / `TrapRearmed` | `trapId[, creatureId, kind, outcome]` | 19 | 08 (cage), 18 (spotting, morale), ui |
 | `CreatureCaged` | `creatureId, cageItemId` | 19 | 08, 13, 18, ui |
 | `MechanismTriggered` | `sourceId, on` | 19 | 14 |
+| `LeverIdle` | `leverId, linked, tile` | 19 (a lever pulled that moved nothing; `linked` whether it is linked to anything) | ui |
 | `CaravanArrived` | `civ[, …]` | 20 | 15, ui |
 | `CaravanWaiting` | `civ, partyId, edge, reason, days[, depotId, tile, depotSide]` | 20 | ui |
 | `CaravanOilLost` | `civ, partyId` | 20 (the caravan arrived a wagon short: its cask of blasting oil went off on the road) | ui |
 | `TraderArtifactShown` | `itemId, civ, name, itemType, material, price, last` | 20 (a caravan arrives with an artifact to sell; `last`: its second and last showing) | ui |
+| `RequestMisread` | `civ, partyId, itemType, material, count, say` | 20 (at the depot: a trader misread a request and brought far more; `material` empty for an animal, `say` which of the lines tells it) | ui |
 | `CaravanAtDepot` | `civ, partyId, depotId` | 20 | ui |
-| `CaravanDeparted` / `CaravanLost` / `CaravanAttacked` | `civ[, …]` | 20 | 18 (departed: the revenant's skull sold; attacked → nothing; reputation in 20), ui |
-| `TradeCompleted` / `TradeRefused` / `GiftGiven` | `civ, givenValue, receivedValue` / `shortfall` / `civ, value` | 20 | 10 (xp), 18 (renown), ui |
-| `TradeMissed` | `civ, depotId, traderId` | 20 | ui (an alert: the stay ended with a trade request waiting) |
-| `CaravanLeaving` | `civ, partyId, depotId[, reason]` | 20 | ui (an alert: a caravan nothing was traded with leaves tomorrow; with `reason: waiting`, a caravan still waiting at the edge for a depot gives up tomorrow; with `reason: raiders`, one with no guards packs up before raiders at its depot) |
+| `CaravanDeparted` / `CaravanLost` / `CaravanAttacked` | `civ[, …]` | 20 | 18 (departed, `reason: given_up` when its people came for one with nobody awake: the revenant's skull sold; attacked → nothing; reputation in 20), ui |
+| `CaravanHitAstray` | `civ, partyId, id, shooterId, missile` | 20 | ui (an alert: a missile or spell of the fortress's hit one of the caravan by mistake) |
+| `TradeCompleted` / `TradeRefused` / `GiftGiven` | `civ, givenValue, receivedValue, meals?` (the trade's meals, when some were paid at half: 20 § Meals) / `shortfall` / `civ, value` | 20 | 10 (xp), 18 (renown), ui |
+| `TradeMissed` | `civ, depotId, traderId[, reason]` | 20 | ui (an alert: the stay ended with a trade request waiting; with `reason: merchants_down`, its merchants lay unconscious) |
+| `CaravanLeaving` | `civ, partyId, depotId[, reason]` | 20 | ui (an alert: a caravan nothing was traded with leaves tomorrow; with `reason: waiting`, a caravan still waiting at the edge for a depot gives up tomorrow; with `reason: raiders`, one with no guards packs up before raiders at its depot; with `reason: downed`, one on its way in turns back with its unconscious; with `reason: stray`, one goes home after a merchant died of a shot gone astray; with `reason: merchants_down`, its merchants lie unconscious the day before it leaves) |
 | `DepotGoodsReturned` | `depotId, count` | 20 | ui (a note: a caravan's departure took the goods left at a depot back to stock) |
 | `ReputationChanged` | `civ, delta, reason` | 20 | 21 (Mountainhome), ui |
-| `ImmigrantsArrived` | `ids[], count, children, guaranteed[, feast, traveller]` | 21 | 11, 12 (the bringing check), 15, ui |
+| `StandingFaded` | `civs[]` | 20 (on day `STANDING_DAY` of spring: the peoples whose standing the turn of the year lowered) | ui (one note for them all) |
+| `ImmigrantsArrived` | `ids[], count, children, guaranteed[, feast, traveller][, heard, heardTier, zoneId]` | 21 | 11, 12 (the bringing check), 15, ui |
 | `TravellerOffered` | `id, name, civ, skill, tile, hours` | 21 (on `HourPassed`, in the snow of one winter in three at most: who stands at the door, and how long) | ui |
 | `TravellerLetIn` | `id, name, civ` | 21 (on `AnswerTraveller`, a yes) | ui |
 | `TravellerFlaw` | `id, name, flaw` | 21 (at supper on `TRAVELLER_FLAW_DAYS`: `flaw` is `thirsty` or `same_tale`) | 15, ui |
@@ -281,6 +295,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `TravellerWord` | `name, civ, fate, refused` | 21 (on `DayPassed`, in the spring after a `TravellerLeft`: `fate` is `home` or `snow`) | ui |
 | `TravellerDied` | `id, name, civ, guest` | 21 (on their `CreatureDied`; `guest` when they had sat at the hearth) | 15, ui |
 | `ImmigrationSkipped` | `reason[, wealth, need, spirit]` | 21 | ui (`wealth` and `need`, the fortress's wealth and the bar, with reason `wealth`; `spirit`, the hall spirit rounded down, with reason `spirit`) |
+| `ImmigrantsWaiting` | `count, kind` | 21 | ui (an alert, once a wave: newcomers wait on the road for a raid, siege, bandits or sprung ambush) |
 | `EntitiesMoved` | `moves: [id, from, to][]` | core movement helper | 03, 04, 18, 19 |
 | `Fell` | `id, levels, landedOn` | core movement helper; 18 (a raider on a ladder pushed down, 18 § Siege breakers, ladders; no `landedOn`) | 17 |
 | `AttuneSession` | `id, xp, mishap` | 25 | 15 |
@@ -301,6 +316,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `WispAppeared` | `id, tile` | 25 (a called wisp; a loose wisp) | 15 |
 | `PutToFlight` | `id, sourceId` | 25 (a Dread or a fearsome blow adds a `flee` effect) | 15 |
 | `FlierSwooped` | `id, dwarfId, species` | 08 (a flier's first dive at a fortress creature, once a flier, `dwarfId` the creature; § Fliers) | ui |
+| `AnimalLostNerve` | `id, dwarfId, species, count, how` | 08 (an animal that wounded a dwarf in a region of peril 0 lets go and runs, `count` of its pack with it; `how` `one` or `pack`; § Wild behavior) | ui |
 | `Raised` | `id, casterId, corpseItemId, fromSpecies, dwarfId, name, tile, first` | 25 (a bone-caller's Raise answered; `dwarfId` 0 and no name for a stranger; `first`: its caller's first) | 15, 18, ui |
 | `RisenFell` | `id, dwarfId, name, tile, cause, itemId` | 13 (a risen's death; `itemId` its skeleton or bones) | 15, ui |
 | `RisenReleased` | `casterId, count, reason` | 25 (`reason`: `caller_died`, `caller_caged` or `caller_left`) | ui |
@@ -312,6 +328,32 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `VerminSeen` | `species, count, loose` | 08 (§ Vermin: the first of a season) | ui |
 | `VerminKilled` | `species, by[, gift]` | 08 (§ Vermin; `gift`: the pet's dwarf, on whose bed it lies) | 15 |
 | `BestiaryEntry` | `species, what[, whole]` | 08 (§ Bestiary; `what`: `seen`, `killed`, `caged`, `tamed` or `given`; `whole`: every surface species of the region is now known) | 24 (Legend) |
+| `PlaceLearned` | `place, kind, known, from[, civ][, said]` | 27 (`said`: the good the hall lacks that it was told for, an id of `RARE_GOODS`; `place`: its key, `<kind>:<region>`; `known`: `rumoured`, `known` or `scouted`; `from`: `traders`, with their `civ`, or `scouts`; § What the hall knows) | ui |
+| `SortieMustering` | `sortieId, place, way, members, hands, beasts` | 27 (a raid of the hall's is ordered; `way`: `storm`, `sneak` or `scout`; § The muster) | ui |
+| `SortieCancelled` | `sortieId, place, why` | 27 (`why`: `player`, `too_few`, `threat`, `short_supplies` or `no_way`) | ui |
+| `SortieLeft` | `sortieId, place, way, dwarves, beasts, dueTick` | 27 (they step off the map; § The road) | ui |
+| `SortieRunner` | `sortieId, dwarfId, place, outcome, hurt, dead, taken` | 27 (one comes ahead with the news; § The road) | 17 (its wounds), ui |
+| `SortieWaiting` | `sortieId, place, kind` | 27 (due, but a hostile party of `kind` is near; once a raid) | ui |
+| `SortieReturned` | `sortieId, place, outcome, home, dead, taken, beasts, sent, takings, sought, left` | 27 (the count at the gate; `takings`: the goods laid down, § The takings; `sought`: the first good the order names that came home, by the id it names it by, else ''; `left`: the names of those who lie there still; `outcome`: `won`, `slipped_out`, `turned_back`, `empty` or `looked`; § Coming home) | 17 (their wounds), 15, ui |
+| `SortieOverdue` | `sortieId, place, dueTick, dwarves` | 27 | 15 (their friends), ui |
+| `SortieLost` | `sortieId, place, dead, taken` | 27 (nobody is coming) | ui |
+| `StrayCameHome` | `sortieId, place, animalId` | 27 (an animal of a raid that is lost) | 17, ui |
+| `CaptiveHeld` | `dwarfId, place, ransom` | 27 (the hall hears that a people has one of its own; `ransom`: they will ask a price; § The taken) | 15 (his friends), ui |
+| `CaptiveReturned` | `dwarfId, place, how, days, skill?` | 27 (`how`: `bought`, `freed` or `walked`; `skill`: what he learned there) | 15, ui |
+| `CaptiveLost` | `dwarfId, place` | 27 (given up after a year; his `CreatureDied` follows) | ui |
+| `RansomAsked` | `dwarfId, place, good, material, count` | 27 | ui |
+| `RansomPaid` | `dwarfId, place, good, material, count, dueTick` | 27 (`PayRansom`) | ui |
+| `StrangerFreed` | `place, civ, how, dwarfId?` | 27 (somebody not of the hall is out of a cage; `how`: `stays`, with his id, or `goes`; § The freed) | 20, ui |
+| `PlaceSacked` | `place, kind[, civ][, beast], outcome, seen, standing, slain, loot[, mounds]` | 27 (a fight with a people, or with a great beast in its lair (`beast`), is told of; `mounds`: opened there; `slain`: `{ species, n }` each; `loot`: ☼; § What each people does back) | 18, 20 |
+| `ReprisalOwed` | `place, notBefore` | 18 (§ The answer) | ui |
+| `GraveRobbed` | `place, graves` | 27 (`graves`: `{ grave, things[] }` for each mound whose own dead was left; 18 § What a grave wants back) | 18, ui |
+| `GraveWalkerCame` | `id, place, tile, goods, nights` | 18 (§ What a grave wants back; `goods`: `{ type, material, quality }` each; `nights`: how often it has come) | ui |
+| `GraveWalkerGone` | `id, place, grave, how, took, left, again[, killerId]` | 18 (`how`: `has`, `dawn` or `slain`; `again`: it comes another night) | 20, ui |
+| `BeastRobbed` | `species, place` | 18 (§ Great beasts, A lair robbed) | ui |
+| `GoblinsQuiet` | `place, until, how` | 18 (§ The answer; `how`: `lull` or `settled`) | ui |
+| `GrudgeWritten` | `place, lines` | 27 (a party is gone, or a raid of the hall's left something: the numbers of the lines written) | ui |
+| `GrudgeStruck` | `place, lines, how, owners, makers, friends, dead` | 27 (things came home or a place was taken; `how`: `struck`, `some`, `sold`; whom it touches; the names of the dead answered for) | 15, ui |
+| `TaleKept` | `sortieId, on` | 27 (the player keeps a raid's tale, or lets it go; § The tale) | ui (none) |
 
 For a need errand's `ItemReleased`, `jobId` carries the eating or drinking dwarf's id; for a job reservation it carries the job id.
 

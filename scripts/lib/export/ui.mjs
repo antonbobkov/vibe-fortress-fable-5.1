@@ -155,8 +155,12 @@ const KEY_CONTEXTS = [
   ['Look panel', 'look_panel'],
   ['Help panel', 'help_panel'],
   ['Debug panel', 'debug_panel'],
+  ['Our raids panel', 'sorties_panel'],
   ['Labor manager', 'labor_manager'],
   ['Profession templates', 'labor_templates'],
+  ['Far places', 'far_map'],
+  ['Sending a party', 'send_sortie'],
+  ['A tale', 'tale'],
   ['Trade session', 'trade_session'],
   ['Game menu', 'game_menu'],
   ['Confirmation', 'confirm'],
@@ -188,10 +192,22 @@ export function exportKeymap() {
   return out;
 }
 
+/** `tales.md`: the wordings of a beat numbered from 1 in their order, `<beat>.<n>`; the words by their own names, `word.<name>`. */
+function exportTales() {
+  const tables = readTables(join(CONTENT_DIR, 'tales.md'));
+  const seen = new Map();
+  const wordings = asObjects(findTable(tables, 'Wordings', 'wording')).map((row) => {
+    const n = (seen.get(id(row.beat)) ?? 0) + 1;
+    seen.set(id(row.beat), n);
+    return { id: `${id(row.beat)}.${n}`, text: plain(row.wording) };
+  });
+  return [...wordings, ...asObjects(findTable(tables, 'Words', 'text')).map((row) => ({ id: `word.${id(row.word)}`, text: plain(row.text) }))];
+}
+
 /**
  * `content-pipeline.md` § Strings: every player-facing string is a key in `strings.json`. The
- * canonical values are the announcement, hint, milestone, confirmation and thought texts, and the
- * intros' captions (`intro.md` and `deep-intro.md` § Captions).
+ * canonical values are the announcement, hint, milestone, confirmation and thought texts, the
+ * intros' captions (`intro.md` and `deep-intro.md` § Captions) and the tales' wordings (`tales.md`).
  */
 export function exportStrings(thoughts) {
   const strings = {};
@@ -202,6 +218,7 @@ export function exportStrings(thoughts) {
   for (const t of thoughts) strings[`thought.${t.id}`] = t.text;
   for (const c of exportIntroCaptions()) strings[`intro.${c.id}`] = c.text;
   for (const c of exportDeepIntroCaptions()) strings[`deep_intro.${c.id}`] = c.text;
+  for (const t of exportTales()) strings[`tale.${t.id}`] = t.text;
   const announcements = findTable(readTables(join(CONTENT_DIR, 'ui-keymap-and-screens.md')), 'Announcement strings', 'Key');
   // Announcement rows retain their source order ahead of the sorted legacy groups.
   const sorted = {};

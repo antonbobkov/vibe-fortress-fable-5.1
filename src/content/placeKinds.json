@@ -1,0 +1,396 @@
+[
+  {
+    "id": "beast_cave",
+    "name": "beast cave",
+    "rumoured": "cave",
+    "glyph": "○",
+    "fg": "prof_brown",
+    "permille": 40,
+    "fixed": {},
+    "ground": "cave",
+    "offends": [],
+    "wave": 1,
+    "lies": [
+      {
+        "volcano": true
+      },
+      {
+        "deepness": 100,
+        "biomes": [
+          "temperate_hills",
+          "mountain",
+          "alpine",
+          "taiga",
+          "temperate_forest",
+          "dark_forest",
+          "tropical_forest",
+          "tundra",
+          "badlands"
+        ]
+      }
+    ],
+    "strength": {
+      "base": 3,
+      "spread": 4,
+      "perYear": 250,
+      "max": 9,
+      "emptyYears": 1
+    },
+    "holders": []
+  },
+  {
+    "id": "bandit_camp",
+    "name": "bandit camp",
+    "rumoured": "camp",
+    "glyph": "^",
+    "fg": "hostile",
+    "permille": 100,
+    "fixed": {},
+    "ground": "camp",
+    "offends": [
+      "hillfolk"
+    ],
+    "wave": 2,
+    "lies": [
+      {
+        "people": "hillfolk",
+        "travel": [
+          1,
+          8
+        ]
+      },
+      {
+        "river": true
+      }
+    ],
+    "strength": {
+      "base": 4,
+      "spread": 4,
+      "perYear": 500,
+      "max": 10,
+      "morale": 80,
+      "emptyYears": 2,
+      "wary": true
+    },
+    "holders": [
+      {
+        "species": "hillfolk_bandit",
+        "number": {
+          "rest": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "goblin_camp",
+    "name": "goblin camp",
+    "rumoured": "camp",
+    "glyph": "¥",
+    "fg": "hostile",
+    "permille": 40,
+    "fixed": {},
+    "ground": "camp",
+    "offends": [
+      "gloam"
+    ],
+    "wave": 2,
+    "lies": [
+      {
+        "people": "gloam",
+        "travel": [
+          1,
+          18
+        ]
+      },
+      {
+        "peril": 2
+      }
+    ],
+    "strength": {
+      "base": 6,
+      "spread": 6,
+      "perYear": 1000,
+      "max": 16,
+      "morale": 80,
+      "emptyYears": 1,
+      "wary": true
+    },
+    "holders": [
+      {
+        "species": "gloam_captain",
+        "number": {
+          "n": 1
+        }
+      },
+      {
+        "species": "gloam_archer",
+        "number": {
+          "oneIn": 3
+        }
+      },
+      {
+        "species": "gloam_warrior",
+        "number": {
+          "rest": true
+        }
+      },
+      {
+        "species": "gloam_hexer",
+        "number": {
+          "n": 1
+        },
+        "onTop": true,
+        "strength": 12,
+        "tier": 2
+      }
+    ]
+  },
+  {
+    "id": "goblin_hold",
+    "name": "goblin hold",
+    "rumoured": "stronghold",
+    "glyph": "Π",
+    "fg": "hostile_bright",
+    "permille": 40,
+    "fixed": {},
+    "ground": "hold",
+    "offends": [
+      "gloam"
+    ],
+    "wave": 4,
+    "lies": [
+      {
+        "people": "gloam",
+        "travel": [
+          1,
+          6
+        ]
+      },
+      {
+        "biomes": [
+          "dark_forest"
+        ],
+        "people": "gloam",
+        "travel": [
+          1,
+          12
+        ]
+      }
+    ],
+    "strength": {
+      "base": 20,
+      "spread": 10,
+      "perYear": 2000,
+      "max": 40,
+      "morale": 100,
+      "emptyYears": 3,
+      "backPercent": 25,
+      "backMax": 50,
+      "wary": true
+    },
+    "holders": [
+      {
+        "species": "gloam_captain",
+        "number": {
+          "n": 2
+        }
+      },
+      {
+        "species": "gloam_archer",
+        "number": {
+          "oneIn": 3
+        }
+      },
+      {
+        "species": "gloam_warrior",
+        "number": {
+          "rest": true
+        }
+      },
+      {
+        "species": "trollkin",
+        "number": {
+          "each": 8
+        },
+        "onTop": true
+      },
+      {
+        "species": "gloam_hexer",
+        "number": {
+          "n": 1
+        },
+        "onTop": true
+      },
+      {
+        "species": "gloam_hexer",
+        "number": {
+          "n": 1
+        },
+        "onTop": true,
+        "strength": 30
+      }
+    ]
+  },
+  {
+    "id": "old_hall",
+    "name": "old hall",
+    "rumoured": "old hall",
+    "glyph": "Ω",
+    "fg": "magenta",
+    "permille": 0,
+    "fixed": {
+      "trait": "sunken_halls",
+      "ruins": true
+    },
+    "ground": "ruin",
+    "offends": [],
+    "wave": 3,
+    "lies": [],
+    "strength": {
+      "base": 1,
+      "spread": 3,
+      "perYear": 0,
+      "max": 3
+    },
+    "holders": [
+      {
+        "species": "blind_stalker",
+        "number": {
+          "rest": true
+        },
+        "grain": [
+          0,
+          499
+        ]
+      },
+      {
+        "species": "restless_dead",
+        "number": {
+          "perPoint": 3
+        },
+        "grain": [
+          500,
+          999
+        ]
+      }
+    ]
+  },
+  {
+    "id": "barrow_field",
+    "name": "barrow field",
+    "rumoured": "field of mounds",
+    "glyph": "Θ",
+    "fg": "mound_green",
+    "permille": 20,
+    "fixed": {
+      "trait": "barrow_downs"
+    },
+    "ground": "mounds",
+    "offends": [
+      "hillfolk"
+    ],
+    "wave": 3,
+    "lies": [
+      {
+        "biomes": [
+          "temperate_grassland",
+          "temperate_hills",
+          "cold_steppe",
+          "tundra"
+        ]
+      }
+    ],
+    "strength": {
+      "base": 3,
+      "spread": 4,
+      "perYear": 0,
+      "max": 6
+    },
+    "holders": [
+      {
+        "species": "barrow_wight",
+        "number": {
+          "rest": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "beast_lair",
+    "name": "lair",
+    "rumoured": "lair",
+    "glyph": "*",
+    "fg": "hostile",
+    "permille": 0,
+    "fixed": {
+      "beasts": true
+    },
+    "ground": "lair",
+    "offends": [],
+    "wave": 3,
+    "lies": [],
+    "strength": {
+      "base": 1,
+      "spread": 0,
+      "perYear": 0,
+      "max": 1
+    },
+    "holders": []
+  },
+  {
+    "id": "settlement",
+    "name": "settlement",
+    "rumoured": "village",
+    "glyph": "⌂",
+    "fg": "trader_hillfolk",
+    "permille": 80,
+    "fixed": {},
+    "ground": "steading",
+    "offends": [
+      "hillfolk",
+      "wildwood"
+    ],
+    "wave": 5,
+    "lies": [
+      {
+        "people": "hillfolk",
+        "travel": [
+          1,
+          4
+        ]
+      },
+      {
+        "people": "wildwood",
+        "travel": [
+          1,
+          4
+        ]
+      }
+    ],
+    "strength": {
+      "base": 8,
+      "spread": 8,
+      "perYear": 1000,
+      "max": 20,
+      "morale": 80,
+      "emptyYears": 1,
+      "wary": true
+    },
+    "holders": [
+      {
+        "species": "human",
+        "number": {
+          "rest": true
+        },
+        "people": "hillfolk"
+      },
+      {
+        "species": "elf",
+        "number": {
+          "rest": true
+        },
+        "people": "wildwood"
+      }
+    ]
+  }
+]

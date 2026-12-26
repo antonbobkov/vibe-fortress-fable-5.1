@@ -19,6 +19,12 @@ export const BREEDING_CAP_BIG_STEP = 10;
 /** Threat interruptions of one job within a day after which the Jobs panel says dwarves flee from it. */
 export const JOB_THREAT_FLIGHTS = 3;
 
+/** Days with no way to a job that nothing else waits for, after which the Jobs panel sets it aside. */
+export const JOB_ASIDE_DAYS = 10;
+
+/** The tiles looked through for what keeps the dwarves from a job (24 § Tuning constants, `no-way.ts`; *unmeasured*). */
+export const NO_WAY_SEARCH = 40_000;
+
 /** Tiles from the emergence base within which the Threats panel counts the Hollow-born "at the vein". */
 export const HOLLOW_AT_VEIN_RADIUS = 8;
 
@@ -71,6 +77,12 @@ export const SHUT_OUT_WAIT_TICKS = 50;
 
 /** The day's burial line (14) names at most this many of the dead; more are counted. */
 export const LOG_BURIED_NAMES = 3;
+/** The last days of winter in which the log tells that the hall's wealth fell below the mark spring's newcomers ask (21; *unmeasured*). */
+export const WEALTH_FELL_DAYS = 7;
+/** This many days before a season turns, the log tells that newcomers may come to a hall short of food for them (21; *unmeasured*). */
+export const NEWCOMERS_FOOD_LEAD_DAYS = 5;
+/** 21: short of food for newcomers: the stores hold less than this many days' eating for the hall with them in it (*unmeasured*). */
+export const NEWCOMERS_FOOD_DAYS = 14;
 
 /**
  * The standing alerts (24 § Announcements and the log): alerts that tell of a condition rather than an
@@ -89,26 +101,33 @@ export const HERD_WINTER_NOTE_DAYS = 20;
 
 /** 13 § Rot, the alert before food rots: with a surplus (a season's eating left after the rot) it is a note, at most once in this many days. */
 export const ROT_SURPLUS_NOTE_DAYS = 7;
+/** 08 § Hives: days a hive stands empty for want of flowers before the log says why. */
+export const HIVE_EMPTY_DAYS = 10;
 
 export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = Object.freeze({
   'announce.rot_soon': [],
   'announce.workshop_no_container': ['container'],
   'announce.workshop_blocked': [],
-  'announce.miasma': ['place'],
+  'announce.miasma': [],
   'announce.miasma_from': ['place'],
   'announce.animal_starving': ['animal'],
   'announce.animal_starving.pasture': ['animal', 'pasture'],
   'announce.animal_starving.spare': ['animal'],
+  'announce.animal_starving.shut': ['animal'],
+  'announce.animal_starving.shut_waits': ['animal'],
   'announce.animal_starving.pasture_spare': ['animal', 'pasture'],
   'announce.pasture_bare': ['pasture'],
   'announce.fishing_no_path': ['zone'],
   'announce.pasture_bare.spare': ['pasture'],
+  'announce.pasture_bare.now': ['pasture'],
+  'announce.pasture_bare.now.spare': ['pasture'],
   'announce.unburied': [],
   'announce.unburied.few': [],
   'announce.unburied.free': [],
   'announce.starving_shut_in': ['dwarf'],
   'announce.thirsting_shut_in': ['dwarf'],
   'announce.unburied.order': [],
+  'announce.unburied.shut': [],
   'announce.unburied.order_no_tomb': [],
   'announce.unburied.few_order': [],
   'announce.unburied.tomb_full': [],
@@ -117,17 +136,18 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.unburied.unreachable_slab': [],
   'announce.hospital_no_dressing': [],
   'announce.no_hospital': [],
-  'announce.food_order': [],
-  'announce.food_order_many': [],
+  'announce.wounded_wait': [],
 });
 
 /**
  * The seasonal notes (24 § Announcements and the log): notes of a condition that, once told, stands
- * for a while (a stockpile full, emptied a little and filled again each day) or is the same news again
- * (another fox), told once a season: a
- * line of the key and the same words already in the log from this season takes the repeat silently.
+ * for a while (a stockpile full, emptied a little and filled again each day; a workshop with nothing
+ * for one of its orders), told once a season: a line of the key and the same words, but for a count
+ * in brackets, already in the log from this season takes the repeat silently.
  */
-export const LOG_SEASON_NOTES: readonly string[] = Object.freeze(['announce.stockpile_full', 'announce.animal_spawned']);
+export const LOG_SEASON_NOTES: readonly string[] = Object.freeze([
+  'announce.stockpile_full', 'announce.workshop_missing_input', 'announce.workshop_missing_input.order', 'announce.workshop_cloth_kept', 'announce.workshop_food_kept',
+]);
 
 /** An entry of the stock bar (24 § Fortress screen layout): the stocked types it counts and the stock category whose picture it shows. */
 export interface HudStock {
@@ -154,7 +174,7 @@ export const HUD_STOCKS: readonly HudStock[] = [
   { key: 'food', edible: true, icon: 'food' },
   { key: 'drink', drinkable: true, icon: 'drink' },
   { key: 'wood', category: 'wood/log', icon: 'wood' },
-  { key: 'stone', category: 'stone', except: 'stone/soil', icon: 'stone' },
+  { key: 'stone', category: 'stone/raw', icon: 'stone' },
   { key: 'bars', category: 'bar/metal', icon: 'bar' },
   { key: 'cloth', category: 'textile/cloth', icon: 'textile' },
   { key: 'ammo', category: 'ammo', icon: 'ammo' },
@@ -191,8 +211,6 @@ export const QUALITY_HINT_TIER = 2;
 /** `hint_thane`: the living dwarves at two season changes in a row with no Thane, at which the hint shows. */
 export const THANE_HINT_DWARVES = 20;
 
-/** `hint_alert` shows again for a raid at a Calm fortress, but not within this many days of its last showing. */
-export const HINT_ALERT_REPEAT_DAYS = 28;
 
 /**
  * `hint_walk_beds`, `hint_walk_food`: shown when the fortress's last `WALK_HINT_ERRANDS` sleeps (or meals
@@ -604,3 +622,20 @@ export const FRONT_WIDE_ROWS = 40;
 
 /** New world's setup column on a large screen, cells (*unmeasured*). */
 export const FRONT_SIDE_COLS = 52;
+
+/** Giant mushrooms in sight at a cavern's first sight that make them what its line tells of (24 § Announcements and the log, The great moments). */
+export const CAVERN_WONDER_SHROOMS = 5;
+/** 03 § Discovery, the word at the brink: how many things a dwarf names, how near a thing is simply here, and how far off something is seen to move, in tiles. */
+export const BRINK_THINGS = 3;
+export const BRINK_HERE = 6;
+export const BRINK_STIRS = 30;
+
+/** Wild animals that come together, of a kind the log has told of before, are told as a herd from this many, of a kind at least this large (`size`, 08) (24 § Announcements and the log). */
+export const HERD_NEWS_MIN = 4;
+/** 24 § Announcements and the log, Placed and waiting: a placed thing's build job this many days old that waits behind other work is told of, once in a hall (*unmeasured*). */
+export const PLACED_WAIT_DAYS = 5;
+/** The same: the kinds of thing the line names at most, the most of a kind first (*unmeasured*). */
+export const PLACED_WAIT_KINDS = 3;
+export const HERD_NEWS_SIZE = 20;
+/** The places a day's miasma line names before it counts the rest. */
+export const LOG_MIASMA_PLACES = 4;

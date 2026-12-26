@@ -16,6 +16,7 @@ import type { Rect } from '@render/cellbuffer';
 import { CATEGORY_TREE, categoryUnder } from '@systems/items';
 import type { Surface } from '../surface';
 import { buildTree, drawnCols, label, tree, type TreeNode, type TreeState } from '../widgets';
+import { graveGoodDialog } from '../barrows';
 import { buildings, confirmThen, items, marks, type PanelContext } from './context';
 import { buildingName, zoneName } from '../messages';
 import { artifactWords, isArtifact } from './look-bearer';
@@ -24,7 +25,9 @@ import { categoryIcon, itemIcon, type IconCell } from './building';
 import { stocksCategory, treeCategory } from '../stock-category';
 import { graphics, listIcons } from './gfx';
 import { ArtifactTab, drawArtifactTab, drawStocksTabs } from './stocks-artifacts';
-import { ageNote, agedMaterial, capitalize, corpseWhose, enchantedName, remainsWhose, rotText, wrapHang } from '../messages';
+import { ageNote, agedMaterial, capitalize, corpseWhose, dishName, enchantedName, listText, remainsWhose, rotText, wrapHang } from '../messages';
+import { cageArtifacts, creatureInCage } from '../full-cages';
+import { creatureNameOf } from '../creature-name';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { AnimalsReader } from '@systems/animals';
 import { LOOSE_FOOD_NOTE_MIN, ROT_ALERT_DAYS, STOCKS_PLAIN_QUALITY, STOCKS_USE_ROWS } from '../constants';
@@ -59,6 +62,9 @@ export function unusableReason(rec: { flags: number; carriedBy: EntityId; occupa
   return null;
 }
 
+/** What never goes to the depot: a merchant's, a dwarf's own, installed, forbidden, or there already. */
+const NOT_FOR_DEPOT = ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden | ItemFlag.AtDepot;
+
 /** The id prefix of a row of like stacks under a type: `stacks:<type>:<what they share>`. */
 const STACKS_ROW = 'stacks:';
 
@@ -73,6 +79,12 @@ function isStackRow(id: string): boolean {
 /** 13 § Artifacts: an order for a row passes over an artifact unless the row is its own. */
 function passedOver(rec: { art?: unknown } | undefined, node: string): boolean {
   return rec?.art !== undefined && !node.startsWith('item:');
+}
+
+/** 13 § Putting a grave good back: whether an item lies, forbidden, in the open barrow it is from. */
+function keptInGrave(ctx: PanelContext, id: EntityId): boolean {
+  const rec = items(ctx)?.get(id);
+  return rec?.graveOf !== undefined && (rec.flags & ItemFlag.Forbidden) !== 0 && items(ctx)?.inGrave(id) === true;
 }
 
 /** The marks that keep a stack on a row apart from unmarked ones (`panels.md` § Stocks). */
@@ -253,7 +265,7 @@ export class StocksPanel {
     for (const id of stacks) {
       const rec = it.get(id);
       // 13 § Corpses: a corpse's row says whose it is ("goblin warrior ×1"), not its stand-in material.
-      const plain = rec === undefined ? '?' : corpseWhose(ctx, id) ?? remainsWhose(ctx, id) ?? ctx.registry.table<{ id: string; name: string }>('materials').byIndex(rec.material)?.name ?? '?';
+      const plain = rec === undefined ? '?' : corpseWhose(ctx, id) ?? remainsWhose(ctx, id) ?? (rec.rotStage === 2 ? dishName(ctx.readers, id) : null) ?? ctx.registry.table<{ id: string; name: string }>('materials').byIndex(rec.material)?.name ?? '?';
       // 13 § Aging in a cellar: an aged stack names its stage and its years ("aged bellwine ×20 (aged, 1 year in the cellar)").
       const material = agedMaterial(ctx.strings, plain, rec?.age);
       const note = rec === undefined ? '' : ageNote(ctx.strings, ctx.registry, rec, rec.containerId === 0 ? undefined : it.get(rec.containerId));
@@ -261,7 +273,12 @@ export class StocksPanel {
       // with quality names its tier first, unless it is the plain one ("fine steel ×1", "steel ×1").
       const enchanted = enchantedName(ctx.readers, id, material);
       const tier = rec === undefined || !quality ? '' : qualityWord(ctx, rec.quality);
-      const tiered = tier === '' ? enchanted : ctx.strings.get('ui.stocks.quality_name', { quality: tier, name: enchanted });
+      const graded = tier === '' ? enchanted : ctx.strings.get('ui.stocks.quality_name', { quality: tier, name: enchanted });
+      // 19 § Caged creatures: a full cage says who sits in it, and with what: it goes to the depot with them (T-1631).
+      const caged = rec === undefined ? 0 : creatureInCage(ctx.readers, id);
+      const wears = caged === 0 ? [] : cageArtifacts(ctx.strings, ctx.registry, ctx.readers, id);
+      const tiered = caged === 0 ? graded : ctx.strings.get(wears.length === 0 ? 'ui.stocks.caged' : 'ui.stocks.caged_with', {
+        cage: graded, creature: creatureNameOf(ctx.readers, ctx.registry, caged), artifact: listText(ctx.strings, wears, 'and') });
       // 03 § Sealed vaults: a thing with a name of its own is named first by it ("Grimsong, deepsilver ×1"); remains are by whose they are.
       const name = rec?.name === undefined || remainsWhose(ctx, id) !== null ? tiered : ctx.strings.get('ui.item.named', { name: rec.name, item: tiered });
       // 13 § Rot: a stale stack, or one that rots within `ROT_ALERT_DAYS`, is drawn in the alert colour.
@@ -271,7 +288,7 @@ export class StocksPanel {
       // 13 § Artifacts: in gold, and by its own name alone where the whole does not fit.
       const own = ctx.readers.entities.get(id, C.Item)?.art === undefined ? undefined : rec?.name;
       // The units are in the count column too: a row too narrow for them drops them from its name.
-      const row = { id: `item:${id}`, name: `${name} ×${rec?.count ?? 1}${note === '' ? '' : ` (${note})`}`, short: own ?? label, children: [], ...(alert ? { alert } : {}), ...(own === undefined ? {} : { gold: true }) };
+      const row = { id: `item:${id}`, name: `${name} ×${rec?.count ?? 1}${note === '' ? '' : ` (${note})`}`, short: own ?? (caged === 0 ? label : creatureNameOf(ctx.readers, ctx.registry, caged)), children: [], ...(alert ? { alert } : {}), ...(own === undefined ? {} : { gold: true }) };
       const key = rec === undefined ? `${id}` : stackKey(rec, label, alert);
       const group = groups.get(key);
       if (group === undefined) groups.set(key, { name: label, alert, rows: [row], ids: [id] });
@@ -349,8 +366,19 @@ export class StocksPanel {
     if (!node || !reader) return [];
     return this.rowItems(ctx, node).filter((id) => {
       const item = reader.get(id);
-      return item !== undefined && (item.flags & (ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden | ItemFlag.AtDepot)) === 0 && !passedOver(item, node);
+      return item !== undefined && item.carriedBy === 0 && (item.flags & NOT_FOR_DEPOT) === 0 && !passedOver(item, node);
     });
+  }
+
+  /** The units under the current tree row that would go to the depot but for the hands and backs they are on. */
+  private depotCarried(ctx: PanelContext): number {
+    const node = this.selectedNode(ctx);
+    const reader = items(ctx);
+    if (!node || !reader) return 0;
+    return this.rowItems(ctx, node).reduce((n, id) => {
+      const item = reader.get(id);
+      return item !== undefined && item.carriedBy !== 0 && (item.flags & NOT_FOR_DEPOT) === 0 && !passedOver(item, node) ? n + item.count : n;
+    }, 0);
   }
 
   /**
@@ -384,7 +412,7 @@ export class StocksPanel {
     for (const id of this.rowItems(ctx, node)) {
       if (this.depotChosen.has(id)) chosen += 1;
       else if (passedOver(reader?.get(id), node)) continue;
-      else if (((reader?.get(id)?.flags ?? ItemFlag.Merchant) & (ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden | ItemFlag.AtDepot)) === 0) open += 1;
+      else if (((reader?.get(id)?.flags ?? ItemFlag.Merchant) & NOT_FOR_DEPOT) === 0 && reader?.get(id)?.carriedBy === 0) open += 1;
     }
     return chosen === 0 ? 'none' : open === 0 ? 'all' : 'partial';
   }
@@ -404,6 +432,8 @@ export class StocksPanel {
       if (add) this.depotLeft.add(id);
       else this.depotLeft.delete(id);
     }
+    const carried = add || choices.length + left.length === 0 ? this.depotCarried(ctx) : 0;
+    if (carried > 0) ctx.notice?.(ctx.strings.get(choices.length + left.length === 0 ? 'ui.stocks.depot_carried_all' : 'ui.stocks.depot_carried', { n: carried }));
   }
 
   /**
@@ -595,6 +625,12 @@ export class StocksPanel {
     const commands = this.flagCommands(ctx, kind);
     const node = this.selectedNode(ctx) ?? '';
     const lone = node.startsWith('item:') ? Number(node.slice(5)) : 0;
+    // 13 § Forbid, dump, melt, claim (T-1618): what lies in a barrow is not allowed with its type.
+    const graves = kind === 'ForbidItem' && lone === 0 ? this.selectedItems(ctx).filter((id) => keptInGrave(ctx, id)) : [];
+    if (commands.length === 0 && graves.length > 0) {
+      ctx.notice?.(ctx.strings.get('ui.barrow.left', { n: graves.length }));
+      return;
+    }
     if (commands.length === 0) {
       const art = this.selectedItems(ctx).some((id) => passedOver(items(ctx)?.get(id), node));
       ctx.notice?.(ctx.strings.get(art ? 'ui.stocks.artifact_alone' : kind === 'MeltItem' ? 'ui.stocks.no_metal' : 'ui.stocks.nothing_selected'));
@@ -608,20 +644,47 @@ export class StocksPanel {
     const send = (): void => { for (const c of commands) ctx.submit(c); };
     if (kind === 'ForbidItem') {
       // A forbid says what it did, so `f` on a whole category is never silent (`panels.md` § Stocks).
-      const units = this.selectedItems(ctx).reduce((n, id) => n + (items(ctx)?.get(id)?.count ?? 0), 0);
+      const units = this.selectedItems(ctx).filter((id) => !graves.includes(id)).reduce((n, id) => n + (items(ctx)?.get(id)?.count ?? 0), 0);
       const on = commands.some((c) => c['on'] === true);
+      if (lone !== 0 && keptInGrave(ctx, lone)) {
+        confirmThen(ctx, 'c_grave_good', graveGoodDialog(ctx.readers, ctx.strings, ctx.registry, lone), send);
+        return;
+      }
       const what = capitalize(this.selectedName(ctx));
       send();
-      ctx.notice?.(ctx.strings.get(on ? 'ui.stocks.forbidden_note' : 'ui.stocks.allowed_note', { what, n: units }));
+      const said = ctx.strings.get(on ? 'ui.stocks.forbidden_note' : 'ui.stocks.allowed_note', { what, n: units });
+      ctx.notice?.(on || graves.length === 0 ? said : `${said} ${ctx.strings.get('ui.barrow.left', { n: graves.length })}`);
     } else if (!commands.some((c) => c['on'] === true)) send();
     else if (isArtifact(ctx.readers.entities, lone)) {
       // 13 § Artifacts: an artifact is asked for by its name and its worth.
       confirmThen(ctx, kind === 'MeltItem' ? 'c_melt_artifact' : 'c_dump_artifact', { artifact: artifactWords(ctx, lone), value: marks(items(ctx)?.value(lone) ?? 0) }, send);
     } else {
       // The confirmation names the units the marks cover and the row's words: "Mark 119 units of plant for dumping?".
-      const n = commands.reduce((sum, c) => sum + (items(ctx)?.get(Number(c['itemId']))?.count ?? 0), 0);
-      confirmThen(ctx, kind === 'MeltItem' ? 'c_melt_items' : 'c_dump_items', { what: this.selectedName(ctx), n }, send);
+      const covered = this.covered(ctx, commands);
+      const units = (ids: readonly EntityId[]): number => ids.reduce((sum, id) => sum + (items(ctx)?.get(id)?.count ?? 0), 0);
+      if (kind === 'DumpItem') { confirmThen(ctx, 'c_dump_items', { what: this.selectedName(ctx), n: units(covered) }, send); return; }
+      // To melt, only what is free: a smelter takes nothing that is owned, carried or built in, so none of it is marked or counted.
+      const by = { owned: [] as EntityId[], carried: [] as EntityId[], placed: [] as EntityId[] };
+      const free: EntityId[] = [];
+      for (const id of covered) {
+        const rec = items(ctx)?.get(id);
+        if (rec === undefined) continue;
+        (rec.carriedBy !== 0 ? by.carried : (rec.flags & ItemFlag.Owned) !== 0 ? by.owned : (rec.flags & ItemFlag.Installed) !== 0 ? by.placed : free).push(id);
+      }
+      if (free.length === 0) {
+        const list = (['owned', 'carried', 'placed'] as const).filter((why) => by[why].length > 0).map((why) => ctx.strings.get(`ui.stocks.no_melt.${why}`, { n: units(by[why]) }));
+        ctx.notice?.(ctx.strings.get('ui.stocks.no_melt', { list: list.join(', ') }));
+        return;
+      }
+      const orders = free.length === covered.length ? commands : free.map((itemId) => ({ type: kind, itemId, on: true }));
+      confirmThen(ctx, 'c_melt_items', { what: this.selectedName(ctx), n: units(free) }, () => { for (const c of orders) ctx.submit(c); });
     }
+  }
+
+  /** The items the commands of {@link flagCommands} mark: the one each names, or all of its type but the artifacts. */
+  private covered(ctx: PanelContext, commands: readonly Command[]): EntityId[] {
+    return commands.flatMap((c) => typeof c['itemId'] === 'number' ? [c['itemId'] as EntityId]
+      : (this.totals(ctx).itemIds.get(Number(c['typeId'])) ?? []).filter((id) => items(ctx)?.get(id)?.art === undefined));
   }
 
   /** `f` / `d` / `m` on the selected node. */
@@ -640,7 +703,7 @@ export class StocksPanel {
       // A row of like stacks acts on each of its stacks, turning the mark on unless all carry it.
       const chosen = (this.stackGroups.get(node) ?? []).filter((id) => {
         const rec = it.get(id);
-        return rec !== undefined && (kind !== 'MeltItem' || this.isMetal(ctx, rec.material));
+        return rec !== undefined && (kind !== 'MeltItem' || this.isMetal(ctx, rec.material)) && (kind !== 'ForbidItem' || !keptInGrave(ctx, id));
       });
       const on = chosen.some((id) => ((it.get(id)?.flags ?? 0) & flag) === 0);
       return chosen.map((itemId) => ({ type: kind, itemId, on }));
@@ -662,10 +725,12 @@ export class StocksPanel {
     if (it === null) return [];
     const all = this.totals(ctx).itemIds.get(type) ?? [];
     const ids = all.filter((id) => it.get(id)?.art === undefined);
-    const chosen = kind === 'MeltItem' ? ids.filter((id) => this.isMetal(ctx, it.get(id)?.material ?? -1)) : ids;
+    // T-1618: a good in its grave does not count for a type's allowance, and 13 leaves it out of the order.
+    const chosen = kind === 'MeltItem' ? ids.filter((id) => this.isMetal(ctx, it.get(id)?.material ?? -1))
+      : kind === 'ForbidItem' ? ids.filter((id) => !keptInGrave(ctx, id)) : ids;
     if (chosen.length === 0) return [];
     const on = chosen.some((id) => ((it.get(id)?.flags ?? 0) & flag) === 0);
-    if (chosen.length === ids.length) return [{ type: kind, typeId: type, on }];
+    if (chosen.length === ids.length || kind === 'ForbidItem') return [{ type: kind, typeId: type, on }];
     return chosen.map((itemId) => ({ type: kind, itemId, on }));
   }
 }

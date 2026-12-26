@@ -17,8 +17,10 @@ import type { ReaderSet } from '@core/readers';
 import { SQUAD_MAX_COUNT, SQUAD_MAX_SIZE, TICKS_PER_YEAR } from '@core/constants';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { Rect } from '@render/cellbuffer';
+import { CARELESS_SAFE_SKILL } from '@systems/combat/constants';
 import { nearPrey } from '@systems/combat/muster';
 import { carriesHome, standsBy } from '@systems/combat/stand-by';
+import { drillsOnly } from '@systems/combat/ward-call';
 import { type CombatReader, type KitKept, kitKept, type SquadWithId } from '@systems/combat';
 import { Strings } from '../strings';
 import type { Surface } from '../surface';
@@ -34,6 +36,7 @@ import { creaturesAt } from './look';
 import { creatureWords } from '../announcements';
 import { gaveGroundText, heldBack, killHeldText } from '../held-back';
 import { listText, militaryNoSquad, wrapHang, wrapText, zoneName, zonesByNumber } from '../messages';
+import { chiefMedicJoins } from '../wounded-wait';
 import { SQUAD_NAME_MAX_CHARS } from '../constants';
 import { cutOff, SHUT_NEEDS, type ShutNeed } from '../shut-in';
 import type { BuildingsReader } from '@systems/buildings';
@@ -136,6 +139,22 @@ export function armedLines(ctx: PanelContext, squad: SquadWithId): { readonly te
   return { text: parts.join(' · '), alert: lacking || dry.length > 0, stock: stockText, ammo };
 }
 
+/**
+ * The warning under the arms of a squad with green archers (16 § Ranged resolution, Held shot): the members with a
+ * launcher that shoots ammunition who are careless at times (`CARELESS_SAFE_SKILL`); '' with none.
+ */
+export function greenArchersText(ctx: PanelContext, squad: Pick<SquadWithId, 'members'>): string {
+  const { readers, registry, strings } = ctx;
+  const green = squad.members.filter((id) => {
+    const weapon = heldWeapon(readers, registry, id);
+    const row = weapon === 0 ? undefined : weaponRowOf(readers, registry, weapon);
+    if (row?.launcher?.ammo === undefined || row.skill === undefined) return false;
+    return (readers.entities.get(id, C.Skills)?.level[registry.table('skills').index(row.skill)] ?? 0) < CARELESS_SAFE_SKILL;
+  });
+  if (green.length === 0) return '';
+  return strings.get('ui.military.green_archers', { names: green.map((id) => shortDwarfName(readers.entities.get(id, C.Creature)?.name ?? '')).join(', '), skill: CARELESS_SAFE_SKILL });
+}
+
 /** Those of some dwarves whose launcher has nothing to shoot, by the ammunition they lack. */
 function outOfAmmo(ctx: PanelContext, ids: readonly EntityId[]): { readonly ammo: string; readonly ids: EntityId[] }[] {
   const by = new Map<string, EntityId[]>();
@@ -152,7 +171,7 @@ function readyToKill(ctx: PanelContext, id: EntityId): boolean {
 }
 
 /** What a member of a squad on duty is doing, in the order the status line counts them. */
-const SQUAD_STATES = ['at_post', 'standing', 'in_cover', 'fighting', 'shut_in', 'holding', 'waiting', 'gathering', 'standing_by', 'carrying', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'down', 'fled'] as const;
+const SQUAD_STATES = ['at_post', 'standing', 'in_cover', 'fighting', 'shut_in', 'holding', 'waiting', 'gathering', 'standing_by', 'carrying', 'with_wounded', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'in_shelter', 'down', 'fled'] as const;
 type SquadState = typeof SQUAD_STATES[number];
 
 /** What a member that its kill order cannot send is doing, by what holds it back ({@link heldBack}). */
@@ -178,7 +197,9 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
     const bed = readers.entities.get(id, C.Patient)?.bedId ?? 0;
     return tile >= 0 && readers.map.isOutdoor(tile) && (bed === 0 || readers.of<BuildingsReader>('14').get(bed)?.origin !== tile) ? 'hurt_out' : 'in_hospital';
   }
-  if (brain?.behavior === 'flee' || brain?.behavior === 'retreat') return 'fled';
+  if (brain?.behavior === 'flee') return 'fled';
+  // One gone to the shelter under the Hearth alert has not fled. When the alert is over it is on its way to its post (T-1665).
+  if (brain?.behavior === 'retreat' && readers.has('16') && readers.of<CombatReader>('16').alert() === 'hearth') return 'in_shelter';
   // 16 § Squads, standing by the wounded: the one who carries him, and below the rest.
   if (carriesHome(readers, squad, id)) return 'carrying';
   // 16 § Squads: an unarmed member of a squad called from work for a kill stays at its work.
@@ -187,6 +208,8 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   if (brain?.behavior === 'need' && brain.activity === 'sleep' && !liesAsleep(readers.entities, readers.map, id)) return 'to_bed';
   if (brain?.behavior === 'need') return NEED_STATES[brain.activity] ?? 'on_break';
   const combat = readers.of<CombatReader>('16');
+  // 16 § Squads: a medic who left the drill for the wounded.
+  if (drillsOnly(squad, id, combat.alert(), readers.calendar.tick) && !combat.onDuty(id)) return 'with_wounded';
   if (combat.targetOf(id) === 0 && standsBy(readers, squad, id)) return 'standing_by';
   const first = squad.orders[0];
   const held = first?.kind === 'kill' ? heldBack(readers, ctx.registry, id, first.targetId) : null;
@@ -855,6 +878,9 @@ export class MilitaryPanel {
     if (picked.length === 0) return [];
     const members = choice.kind === 'add' ? [...squad.members, ...picked].slice(0, SQUAD_MAX_SIZE) : squad.members.filter((m) => !picked.includes(m));
     if (choice.kind === 'remove') this.sayKit(ctx, squad.name, picked);
+    // 17 § Player-facing behavior: the Chief medic in a squad has a price.
+    const cost = choice.kind === 'add' ? chiefMedicJoins(ctx, picked.filter((id) => members.includes(id)), squad.name) : null;
+    if (cost !== null) ctx.notice?.(cost);
     return [{ type: 'SetSquadMembers', squadId: squad.id, members }];
   }
 
@@ -1289,6 +1315,11 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
       }
     }
   }
+  const green = greenArchersText(ctx, squad);
+  for (const part of green === '' ? [] : wrapHang(green, width, 2)) {
+    label(s, col, row, part, { fg: t.alert, width, keys: false });
+    row += 1;
+  }
 
   // Separate rows keep the dropdown marks and ranged control visible in a narrow sidebar.
   const rangedGlyph = squad.equipment.ranged ? '■' : '□';
@@ -1407,6 +1438,11 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
     if (cmd) ctx.submit(cmd);
   }], { width });
   row += 1;
+  // What the stance is good for.
+  for (const line of wrapHang(`  ${ctx.strings.get(squad.stance === 'hold' ? 'ui.military.stance_hold_for' : 'ui.military.stance_pursue_for')}`, width, 2)) {
+    label(s, col, row, line, { fg: t.dim, width, keys: false });
+    row += 1;
+  }
   return row;
 }
 

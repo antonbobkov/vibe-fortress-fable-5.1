@@ -24,8 +24,8 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import { findEdgeTiles } from '@systems/threats/parties';
 import { ARRIVAL_SPREAD } from '@systems/threats/constants';
 import { AMMO_FETCH } from '@systems/foraging/constants';
-import { ARRIVAL_INTERVAL_TICKS, FEAST_WORD_PERMILLE, FEAST_WORD_SIZE, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, TOOL_STOCK_MIN, WAVE_MAX, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
-import type { ImmigrationReader, WealthBar } from './reader';
+import { ARRIVAL_INTERVAL_TICKS, FEAST_WORD_PERMILLE, FEAST_WORD_SIZE, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, ROOM_WORD, ROOM_WORD_HALLS, TOOL_STOCK_MIN, WAVE_MAX, WAVE_WAIT_DAYS, WAVE_WAITS_FOR, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
+import type { HeardRoom, ImmigrationReader, WealthBar } from './reader';
 import type { ImmigrationStateV1, PendingWave, PlannedImmigrant } from './state';
 import { Traveller } from './traveller';
 import { coverage, guaranteedSize, planWave, seasonRoll, waveSize } from './waves';
@@ -59,7 +59,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
 
   constructor(private readonly spec: LocalMapSpec | null = null) {
     super();
-    this.traveller = new Traveller(spec, (ctx) => this.raidActive(ctx));
+    this.traveller = new Traveller(spec, (ctx) => this.danger(ctx) !== null);
   }
 
   override init(ctx: InitContext): void {
@@ -72,19 +72,35 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
         const next = at ?? this.upcoming(ctx);
         return this.eligibility(ctx, next.season, next.year);
       },
+      waiting: () => {
+        const wave = this.pending;
+        const kind = wave?.waitSince === undefined ? null : this.danger(ctx);
+        return wave === null || kind === null ? null : { count: wave.planned.length - wave.nextIndex, kind };
+      },
       nextEvaluation: () => SEASON_NAMES[(seasonOf(ctx.world.calendar.tick) + 1) % SEASON_NAMES.length] ?? 'spring',
       lastSkipReason: () => this.lastSkip,
       wealthBar: () => {
-        // Year 1's guaranteed waves ask no wealth.
         const next = this.upcoming(ctx);
-        const bar = this.wealthBar(ctx);
-        return this.guaranteedWave(next.season, next.year) ? { ...bar, need: 0 } : bar;
+        return this.wealthBar(ctx, next.season, next.year);
+      },
+      heardOf: () => this.heardOf(ctx),
+      feastWord: () => {
+        const next = this.upcoming(ctx);
+        return ctx.readers.of<DwarvesReader>('10').feastWord(next.season, next.year);
+      },
+      waveToCome: () => {
+        const next = this.upcoming(ctx);
+        const { eligible, guaranteed } = this.eligibility(ctx, next.season, next.year);
+        if (!eligible || guaranteed) return null;
+        return this.sizeOf(ctx, next.season, ctx.readers.of<DwarvesReader>('10').feastWord(next.season, next.year));
       },
       lastSkipWealth: () => this.lastSkipWealthState && { ...this.lastSkipWealthState },
       traveller: () => this.traveller.view(ctx),
     };
     ctx.register.announcement('ImmigrantsArrived', { severity: 'alert', stringKey: 'announce.immigrants_arrived' });
     ctx.register.announcement('ImmigrationSkipped', { severity: 'note', stringKey: 'announce.immigration_skipped' });
+    ctx.register.announcement('ImmigrantsWaiting', { severity: 'alert', stringKey: 'announce.immigrants_waiting_bandits', oneOf: { field: 'kind', values: ['bandits'] } });
+    ctx.register.announcement('ImmigrantsWaiting', { severity: 'alert', stringKey: 'announce.immigrants_waiting' });
     // § The traveller snowed in: the knock is an alert, the rest are notes; one who stays is told as the arrival they are.
     ctx.register.announcement('TravellerOffered', { severity: 'alert', stringKey: 'announce.traveller.offered' });
     ctx.register.announcement('TravellerLetIn', { severity: 'note', stringKey: 'announce.traveller.let_in' });
@@ -97,13 +113,30 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
 
   override reader(): ImmigrationReader { return this.readerRef; }
 
-  /** A battle on the map: a raid, a siege, or an ambush that has sprung (a hidden one nobody knows of). */
-  private raidActive(ctx: InitContext): boolean {
+  /** The kind of a battle on the map: a raid, a siege, bandits, or an ambush that has sprung (a hidden one nobody knows of); null for none. */
+  private battle(ctx: InitContext): string | null {
     const threats = ctx.readers.of<ThreatsReader>('18');
-    return threats.activeParties().some((id) => {
+    for (const id of threats.activeParties()) {
       const p = threats.party(id);
-      return p?.purpose === 'raid' || p?.purpose === 'siege' || (p?.purpose === 'ambush' && p.ambushSprung === true);
-    });
+      if (p !== undefined && (WAVE_WAITS_FOR.includes(p.purpose) || (p.purpose === 'ambush' && p.ambushSprung === true))) return p.purpose;
+    }
+    return null;
+  }
+
+  /** What newcomers wait for (§ Arrival): a battle on the map, or a party the hall was warned of and that is still to come. */
+  private danger(ctx: InitContext): string | null {
+    return this.battle(ctx) ?? ctx.readers.of<ThreatsReader>('18').coming().find((c) => WAVE_WAITS_FOR.includes(c.kind))?.kind ?? null;
+  }
+
+  /** § Arrival: whether the next of the wave waits now. A wave of which nobody has come yet says so, once; none waits more than `WAVE_WAIT_DAYS`. */
+  private waits(ctx: TickContext, wave: PendingWave): boolean {
+    const kind = this.danger(ctx);
+    if (kind === null && !(this.raidOngoing && wave.nextIndex > 0)) return false;
+    if (wave.waitSince === undefined) {
+      wave.waitSince = ctx.tick;
+      if (wave.nextIndex === 0 && kind !== null) ctx.emit({ type: 'ImmigrantsWaiting', count: wave.planned.length, kind });
+    }
+    return ctx.tick - wave.waitSince < WAVE_WAIT_DAYS * TICKS_PER_DAY;
   }
 
   /** The evaluation to come: a deferred one, or the next season's (21 § Reader). */
@@ -122,7 +155,6 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
   private eligibility(ctx: InitContext, season: number, year: number): { eligible: boolean; reasons: string[]; guaranteed: boolean } {
     const population = ctx.readers.of<DwarvesReader>('10').population();
     if (population === 0) return { eligible: false, reasons: ['no_population'], guaranteed: false };
-    if (this.raidActive(ctx)) return { eligible: false, reasons: ['raid'], guaranteed: false };
     const cap = ctx.world.fortress.populationCap;
     if (cap <= population) return { eligible: false, reasons: ['cap'], guaranteed: false };
     if (this.guaranteedWave(season, year)) return { eligible: true, reasons: [], guaranteed: true };
@@ -130,7 +162,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     // A hall that has lost its own (below a founding party) calls its kin whatever its spirit: grief
     // after a lost fight must not shut the gate on the help that would end it (no death spirals).
     if (population >= KIN_POPULATION && ctx.readers.of<MoraleReader>('15').hallSpirit() < IMMIGRATION_SPIRIT_MIN) reasons.push('spirit');
-    const bar = this.wealthBar(ctx);
+    const bar = this.wealthBar(ctx, season, year);
     if (bar.wealth < bar.need) reasons.push('wealth');
     if (season === 3 && (this.spec?.temper ?? 0) >= 2) reasons.push('winter');
     return { eligible: reasons.length === 0, reasons, guaranteed: false };
@@ -145,18 +177,11 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       return;
     }
     if (ctx.readers.of<DwarvesReader>('10').population() === 0) return;
-    if (this.raidActive(ctx)) {
-      this.raidOngoing = true;
-      this.deferredUntilTick = ctx.tick + TICKS_PER_DAY;
-      this.deferredSeason = season;
-      this.deferredYear = year;
-      return;
-    }
     this.deferredUntilTick = 0;
-    this.raidOngoing = false;
+    this.raidOngoing = this.battle(ctx) !== null;
     const eligible = this.eligibility(ctx, season, year);
     if (!eligible.eligible) {
-      this.skip(ctx, eligible.reasons[0] ?? 'cap');
+      this.skip(ctx, eligible.reasons[0] ?? 'cap', season, year);
       return;
     }
     const population = ctx.readers.of<DwarvesReader>('10').population();
@@ -173,27 +198,60 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       const rep = ctx.world.fortress.reputation.mountainhome ?? 0;
       // Word of a great midwinter feast (10): a likelier wave in spring, and a larger one.
       feast = ctx.readers.of<DwarvesReader>('10').feastWord(season, year);
-      if (seasonRoll(ctx.world.seed, year, season) >= IMMIGRATION_PERMILLE + rep * REP_PERMILLE_PER_POINT + (feast ? FEAST_WORD_PERMILLE : 0)) { this.skip(ctx, 'luck'); return; }
-      const morale = ctx.readers.of<MoraleReader>('15');
-      size = waveSize(ctx.readers.of<ItemsReader>('13').wealth(), morale.hallSpiritTier(), rep, remaining, season === 3);
-      if (feast) size = Math.min(remaining, WAVE_MAX, size + FEAST_WORD_SIZE);
-      // The kin make a hall below a founding party up to one.
-      if (population < KIN_POPULATION) size = Math.max(size, Math.min(KIN_POPULATION - population, remaining));
+      if (seasonRoll(ctx.world.seed, year, season) >= IMMIGRATION_PERMILLE + rep * REP_PERMILLE_PER_POINT + (feast ? FEAST_WORD_PERMILLE : 0)) { this.skip(ctx, 'luck', season, year); return; }
+      size = this.sizeOf(ctx, season, feast);
     }
-    if (size <= 0) { this.skip(ctx, 'cap'); return; }
+    if (size <= 0) { this.skip(ctx, 'cap', season, year); return; }
     this.startWave(ctx, size, guaranteedIndex >= 0, feast);
   }
 
-  /** The fortress's wealth (13's, as Stocks shows it) and what the next wave asks: `WEALTH_PER_WAVE × wavesSoFar`. */
-  private wealthBar(ctx: InitContext): WealthBar {
-    return { wealth: ctx.readers.of<ItemsReader>('13').wealth(), need: WEALTH_PER_WAVE * this.wavesSoFarState };
+  /** § Wave size: how many a wave that is no guaranteed one brings, in `season` and with or without word of a great feast. */
+  private sizeOf(ctx: InitContext, season: number, feast: boolean): number {
+    const population = ctx.readers.of<DwarvesReader>('10').population();
+    const remaining = ctx.world.fortress.populationCap - population;
+    let size = waveSize(ctx.readers.of<ItemsReader>('13').wealth(), ctx.readers.of<MoraleReader>('15').hallSpiritTier(), ctx.world.fortress.reputation.mountainhome ?? 0, remaining, season === 3);
+    if (feast) size = Math.min(remaining, WAVE_MAX, size + FEAST_WORD_SIZE);
+    // The kin make a hall below a founding party up to one.
+    if (population < KIN_POPULATION) size = Math.max(size, Math.min(KIN_POPULATION - population, remaining));
+    return size;
   }
 
-  private skip(ctx: TickContext, reason: string): void {
+  /** § Evaluation, Word of a fine room: the best dining hall, the best hearth hall and the best room of any other kind, each when it is Grand or Royal; the finest first. */
+  private heardOf(ctx: InitContext): HeardRoom[] {
+    if (!ctx.readers.has('14')) return [];
+    const buildings = ctx.readers.of<BuildingsReader>('14');
+    const tiers = ctx.registry.table<{ id: string; tier: number }>('roomTiers');
+    const tierIds = tiers.ids().slice().sort((a, b) => (tiers.byId(a)?.tier ?? 0) - (tiers.byId(b)?.tier ?? 0));
+    const best = new Map<string, { room: HeardRoom; score: number }>();
+    const types = ctx.registry.table<{ id: string; room: boolean }>('zoneTypes');
+    for (const type of types.ids()) {
+      if (types.byId(type)?.room !== true) continue;
+      const kind = ROOM_WORD_HALLS.includes(type) ? type : '';
+      for (const zoneId of buildings.zonesOfType(type)) {
+        const room = buildings.room(zoneId);
+        const tier = tierIds[room?.tier ?? 0] ?? '';
+        const less = ROOM_WORD[tier] ?? 0;
+        if (room === undefined || !room.requirementsMet || less === 0 || room.score <= (best.get(kind)?.score ?? 0)) continue;
+        best.set(kind, { room: { zoneId, type, tier, less }, score: room.score });
+      }
+    }
+    return Array.from(best.values()).sort((a, b) => b.score - a.score || a.room.zoneId - b.room.zoneId).map((b) => b.room);
+  }
+
+  /**
+   * The fortress's wealth (13's, as Stocks shows it) and what the evaluation of `season` in `year` asks: `WEALTH_PER_WAVE ×
+   * wavesSoFar` less what word of its fine rooms takes off, or nothing for one of Year 1's guaranteed waves and in the spring after a great midwinter feast.
+   */
+  private wealthBar(ctx: InitContext, season: number, year: number): WealthBar {
+    const asksNone = this.guaranteedWave(season, year) || ctx.readers.of<DwarvesReader>('10').feastWord(season, year);
+    return { wealth: ctx.readers.of<ItemsReader>('13').wealth(), need: asksNone ? 0 : Math.max(0, WEALTH_PER_WAVE * this.wavesSoFarState - this.heardOf(ctx).reduce((sum, r) => sum + r.less, 0)) };
+  }
+
+  private skip(ctx: TickContext, reason: string, season: number, year: number): void {
     this.lastSkip = reason;
     if (reason === 'wealth') {
       // The figures as they were at the skip, for its line and the panel's last skip.
-      const bar = this.wealthBar(ctx);
+      const bar = this.wealthBar(ctx, season, year);
       this.lastSkipWealthState = { wealth: Math.round(bar.wealth), need: bar.need };
       ctx.emit({ type: 'ImmigrationSkipped', reason, wealth: this.lastSkipWealthState.wealth, need: bar.need });
       return;
@@ -218,11 +276,21 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     const edge = this.spec?.civEdges.mountainhome ?? 'n';
     const tiles = findEdgeTiles(ctx.world.map, edge, planned.length);
     for (let i = 0; i < planned.length; i += 1) (planned[i] as PlannedImmigrant).tile = tiles[i] as number;
-    this.pending = { planned, ids: [], nextIndex: 0, nextSpawnTick: ctx.tick, guaranteed, ...(feast ? { feast: true as const } : {}) };
+    // The cousins of the first year come to their kin, whatever stands there.
+    const heard = guaranteed ? undefined : this.heardOf(ctx)[0];
+    this.pending = { planned, ids: [], nextIndex: 0, nextSpawnTick: ctx.tick, guaranteed, ...(feast ? { feast: true as const } : {}),
+      ...(heard === undefined ? {} : { heard: { zoneId: heard.zoneId, type: heard.type, tier: heard.tier } }) };
     this.wavesSoFarState += 1;
     this.lastSkip = null;
     this.lastSkipWealthState = null;
-    this.spawnNext(ctx);
+    this.comeOn(ctx, this.pending);
+  }
+
+  /** The next of the wave comes, unless it waits; a wave that waited for a hall where nobody lives any more turns back. */
+  private comeOn(ctx: TickContext, wave: PendingWave): void {
+    if (this.waits(ctx, wave)) wave.nextSpawnTick = ctx.tick + ARRIVAL_INTERVAL_TICKS;
+    else if (wave.nextIndex === 0 && ctx.readers.of<DwarvesReader>('10').population() === 0) this.pending = null;
+    else this.spawnNext(ctx);
   }
 
   private materialFor(ctx: TickContext, itemType: string): number {
@@ -315,14 +383,15 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     }
     this.lastWaveState = { tick: ctx.tick, count: wave.ids.length };
     ctx.emit({ type: 'ImmigrantsArrived', ids: wave.ids.slice(), count: wave.ids.length,
-      children: wave.planned.filter((entry) => entry.record.ageYears < ADULT_AGE_YEARS).length, guaranteed: wave.guaranteed, ...(wave.feast === true ? { feast: true } : {}) });
+      children: wave.planned.filter((entry) => entry.record.ageYears < ADULT_AGE_YEARS).length, guaranteed: wave.guaranteed, ...(wave.feast === true ? { feast: true } : {}),
+      ...(wave.heard === undefined ? {} : { heard: wave.heard.type, heardTier: wave.heard.tier, zoneId: wave.heard.zoneId }) });
     this.pending = null;
   }
 
   override tick(ctx: TickContext): void {
     this.traveller.tick(ctx);
-    if (this.pending === null || this.raidOngoing || ctx.tick < this.pending.nextSpawnTick) return;
-    this.spawnNext(ctx);
+    if (this.pending === null || ctx.tick < this.pending.nextSpawnTick) return;
+    this.comeOn(ctx, this.pending);
   }
 
   override handle(event: GameEvent, ctx: TickContext): void {
@@ -330,7 +399,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     if (event.type === 'CreatureDied') { this.traveller.died(ctx, event['id'] as EntityId); return; }
     if (event.type === 'DayPassed') this.traveller.day(ctx);
     if (event.type === 'RaidArrived' || event.type === 'AmbushSprung') this.raidOngoing = true;
-    else if (event.type === 'RaidEnded') this.raidOngoing = this.raidActive(ctx);
+    else if (event.type === 'RaidEnded') this.raidOngoing = this.battle(ctx) !== null;
     else if (event.type === 'SeasonChanged') this.evaluate(ctx, event['season'] as number, event['year'] as number);
     else if (event.type === 'DayPassed' && this.deferredUntilTick > 0 && ctx.tick >= this.deferredUntilTick) this.evaluate(ctx, this.deferredSeason, this.deferredYear);
   }

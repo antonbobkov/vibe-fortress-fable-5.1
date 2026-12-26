@@ -10,6 +10,7 @@
  */
 
 import { C } from '@core/components';
+import type { ItemsReader } from '@systems/items';
 import { TileKind } from '@core/map3d';
 import type { Command } from '@core/commands';
 import type { Registry } from '@core/registry';
@@ -119,8 +120,23 @@ export function itemIcon(registry: Registry, id: string, material?: number): Ico
   return { sprite: `item:${id}`, glyph: row.glyph, fg: row.fg ?? materialColour(registry, material) ?? ICON_FG };
 }
 
+/** The pictures of a registry's categories and matches already looked up: a list asks for each again every frame, and each look reads the items table through. */
+const foundIcons = new WeakMap<Registry, Map<string, IconCell>>();
+
+function iconOnce(registry: Registry, key: string, find: () => IconCell): IconCell {
+  let found = foundIcons.get(registry);
+  if (found === undefined) foundIcons.set(registry, found = new Map());
+  let icon = found.get(key);
+  if (icon === undefined) found.set(key, icon = find());
+  return icon;
+}
+
 /** A stock category's picture (`item-cat:<path>`), falling back to the glyph of the first item filed under it. */
 export function categoryIcon(registry: Registry, path: string): IconCell {
+  return iconOnce(registry, `category:${path}`, () => findCategoryIcon(registry, path));
+}
+
+function findCategoryIcon(registry: Registry, path: string): IconCell {
   const items = registry.table<{ id: string; category: string; glyph: string }>('items');
   const first = items.ids().map((id) => items.byId(id)).find((row) => row !== undefined && (row.category === path || row.category.startsWith(`${path}/`)));
   const own = first === undefined ? null : itemIcon(registry, first.id);
@@ -132,6 +148,10 @@ export function categoryIcon(registry: Registry, path: string): IconCell {
  * alternative's item, else the category it names, else the category it ends ("fuel": `bar/…`).
  */
 export function matchIcon(registry: Registry, match: string): IconCell {
+  return iconOnce(registry, `match:${match}`, () => findMatchIcon(registry, match));
+}
+
+function findMatchIcon(registry: Registry, match: string): IconCell {
   const part = match.split('|')[0] ?? '';
   const own = itemIcon(registry, part);
   if (own !== null) return own;
@@ -412,7 +432,7 @@ export class BuildingPanel {
     // An animal is named after its species until the player names it: "a wolf".
     const species = ctx.registry.table<{ id: string; name: string }>('creatures').byIndex(creature.species);
     if (hasOwnName(ctx.registry, creature)) return creature.name;
-    return species === undefined ? '' : withArticle(ctx.strings, species.name.toLowerCase());
+    return species === undefined ? '' : withArticle(ctx.strings, species.name);
   }
 
   /** The string key of what a caged creature does in a built cage, or '' (14 § Cages). */
@@ -433,10 +453,20 @@ export class BuildingPanel {
     confirmThen(ctx, 'c_release_cage', { creature: this.creatureName(ctx, occupant), cage: this.name(ctx) }, () => ctx.submit({ type: 'ReleaseCage', cageBuildingId: id }));
   }
 
+  /** Whether a trainer could tame what the cage holds (08 § Taming): an animal of a species that can be, and no summon. */
+  tameable(ctx: PanelContext): boolean {
+    const occupant = this.occupant(ctx);
+    const creature = occupant === 0 ? undefined : ctx.readers.entities.get(occupant, C.Creature);
+    if (creature === undefined || ctx.readers.entities.has(occupant, C.Summoned)) return false;
+    const row = ctx.registry.table<{ id: string; tameable?: boolean; flags?: { tameable?: boolean } }>('creatures').byIndex(creature.species);
+    return row?.tameable === true || row?.flags?.tameable === true;
+  }
+
   /** `TameCaged`. */
   tame(ctx: PanelContext): Command | null {
     const occupant = this.occupant(ctx);
     if (occupant === 0) { this.say(ctx, 'ui.building.cage_empty', { building: this.name(ctx) }); return null; }
+    if (!this.tameable(ctx)) { this.say(ctx, 'ui.building.tame_never', { creature: capitalize(this.creatureName(ctx, occupant)) }); return null; }
     const cmd: Command = { type: 'TameCaged', cageId: this.id };
     ctx.submit(cmd);
     this.say(ctx, 'ui.building.tame_sent', { creature: this.creatureName(ctx, occupant) });
@@ -687,12 +717,15 @@ export class BuildingPanel {
     const tags = this.tags(ctx);
     const material = ctx.registry.table<{ id: string; name: string }>('materials').byIndex(view.material)?.name ?? '';
     const doomed = view.settings['deconstruct'] === true;
-    const state = s.get(doomed ? 'ui.building.state.doomed' : `ui.building.state.${view.state}`);
+    const state = s.get(doomed ? 'ui.building.state.doomed' : view.settings['cold'] !== undefined ? 'ui.building.state.cold' : `ui.building.state.${view.state}`);
     out.push({ id: 'title', text: name, tone: 'value', icon: buildingIcon(ctx.registry, view.typeId) });
     out.push({ id: 'state', text: material === '' ? state : `${capitalize(material)} · ${state}`, tone: view.state === 'built' && !doomed ? 'text' : 'alert' });
     if (view.state === 'ruined') {
+      // 14 § Carry the hearth: the old hearth after the fire has gone, or the new one before it has come.
+      const cold = view.settings['cold'];
+      if (cold === 'waits' || cold === 'left') out.push({ id: 'cold', text: s.get(`ui.building.hearth.${cold}`), tone: 'dim' });
       // 14 § Wrecks: a ruin's wreck does nothing; taken apart, it gives back what it still holds.
-      out.push({ id: 'wreck', text: s.get('ui.building.wreck', { returns: this.wreckReturns(ctx, view) }), tone: 'dim', help: s.get('ui.building.wreck_help') });
+      else out.push({ id: 'wreck', text: s.get('ui.building.wreck', { returns: this.wreckReturns(ctx, view) }), tone: 'dim', help: s.get('ui.building.wreck_help') });
       out.push({ id: 'look', text: s.get('ui.building.look'), run: () => ctx.look(view.origin), help: s.get('ui.building.look_help') });
       if (takeApart !== undefined && !doomed) out.push({ id: 'take_apart', text: key('x', s.get('ui.building.take_apart')), key: 'x', run: () => takeApart(this.id), help: s.get('ui.building.take_apart_help') });
       return out;
@@ -786,7 +819,7 @@ export class BuildingPanel {
       const doing = view.state === 'built' ? this.cageWork(ctx, occupant) : '';
       if (doing !== '') out.push({ id: 'cage_work', text: s.get(doing), tone: 'dim' });
       out.push({ id: 'release', text: key('r', s.get('ui.building.release_caption')), key: 'r', run: () => this.release(ctx), help: s.get('ui.building.release_help') });
-      out.push({ id: 'tame', text: key('g', s.get('ui.building.tame_caption')), key: 'g', run: () => void this.tame(ctx), help: s.get('ui.building.tame_help') });
+      if (this.tameable(ctx)) out.push({ id: 'tame', text: key('g', s.get('ui.building.tame_caption')), key: 'g', run: () => void this.tame(ctx), help: s.get('ui.building.tame_help') });
     }
     if (tags.includes('sleep') || tags.includes('coffin')) {
       const coffin = tags.includes('coffin');
@@ -807,13 +840,23 @@ export class BuildingPanel {
       if (said !== '') out.push({ id: 'epitaph', text: said });
       else if (tags.includes('memorial')) out.push(...this.slabLines(ctx, view.itemId, key));
     }
+    // 13 § Artifacts, Furniture: whose likeness a named piece is, and what it does.
+    const art = ctx.readers.entities.get(view.itemId, C.Item)?.art;
+    const parts = art === undefined ? null : ctx.readers.of<ItemsReader>('13').artifactParts(view.itemId);
+    if (art?.of !== undefined) out.push({ id: 'likeness', text: s.get('ui.look.artifact.likeness', { of: art.of }) });
+    for (const part of parts === null ? [] : [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])]) out.push({ id: `trait:${part.name}`, text: `${part.name}: ${part.line}` });
     // 14 § Special buildings: a built statue of glowstone is a lamp, and says what it lights.
     if (isLamp(view.typeId, ctx.registry.table<{ id: string }>('materials').byIndex(view.material)?.id)) out.push({ id: 'lamp', text: s.get('ui.building.lamp'), tone: 'good' });
     if (tags.includes('hive')) out.push(...this.hiveLines(ctx, view));
     out.push(...this.heldLines(ctx, key));
     if (tags.includes('container')) out.push(...this.containerLines(ctx, view, key));
     out.push({ id: 'look', text: s.get('ui.building.look'), run: () => ctx.look(view.origin), help: s.get('ui.building.look_help') });
-    if (takeApart !== undefined && !doomed) out.push({ id: 'take_apart', text: key('x', s.get('ui.building.take_apart')), key: 'x', run: () => takeApart(this.id), help: s.get('ui.building.take_apart_help') });
+    // 14 § Carry the hearth: the fire is not taken apart while dwarves live; what moves it is said instead.
+    if (tags.includes('hearth') && ctx.readers.has('10') && ctx.readers.of<{ population(): number }>('10').population() > 0) {
+      const why = buildings(ctx)?.hearthRefusal() ?? null;
+      out.push({ id: 'home', text: s.get('ui.building.hearth.home'), tone: 'dim' });
+      out.push({ id: 'carry', text: s.get(`ui.building.hearth.${why === null ? 'may_move' : why}`), tone: 'dim' });
+    } else if (takeApart !== undefined && !doomed) out.push({ id: 'take_apart', text: key('x', s.get('ui.building.take_apart')), key: 'x', run: () => takeApart(this.id), help: s.get('ui.building.take_apart_help') });
     return out;
   }
 
@@ -1023,6 +1066,8 @@ export class BuildingPanel {
     if (letter === '') return false;
     // A coffin that holds a body does not offer the key, and says why to a player who presses it.
     if (letter === 'w' && view?.state === 'built' && this.tags(ctx).includes('coffin') && this.coffinTaken(ctx)) return this.startOwner(ctx) || true;
+    // Nor does a cage offer to tame what cannot be tamed.
+    if (letter === 'g' && this.tags(ctx).includes('cage') && this.occupant(ctx) !== 0 && !this.tameable(ctx)) return this.tame(ctx) === null;
     const line = lines.find((l) => l.key === letter && l.run !== undefined);
     if (line === undefined) return false;
     line.run?.();

@@ -27,6 +27,11 @@ export function hasOwnName(registry: Registry, c: NamedCreature | undefined): bo
   return row === undefined || (c.name !== row.id && c.name !== row.name);
 }
 
+/** Whether a creature is a dwarf that a bone-caller raised, who bears the dead one's name (25 § Summons, The risen). */
+export function isRisenDwarf(registry: Registry, c: NamedCreature | undefined): boolean {
+  return c !== undefined && registry.table<SpeciesRow>('creatures').byIndex(c.species)?.id === 'risen' && hasOwnName(registry, c);
+}
+
 /** A creature's name as shown: its own, else its species' name ("goblin captain"); '' for none. */
 export function creatureName(registry: Registry, c: NamedCreature | undefined): string {
   if (c === undefined) return '';

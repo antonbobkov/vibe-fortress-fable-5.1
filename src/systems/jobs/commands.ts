@@ -64,7 +64,8 @@ export function applyCancelJob(board: JobBoard, cmd: Command): CommandResult {
 }
 
 /**
- * `SetJobPriority { jobId, priority }`: "job open or claimed". The job's producer hears of it
+ * `SetJobPriority { jobId, priority }`: "job open, blocked or claimed": a blocked job, a dig that waits its
+ * turn above all, keeps the priority for when it opens. The job's producer hears of it
  * (`onPriorityChanged`): a designation job's tile takes the priority too (03 § Digging as a job).
  */
 export function applySetJobPriority(board: JobBoard, cmd: Command): CommandResult {
@@ -72,7 +73,7 @@ export function applySetJobPriority(board: JobBoard, cmd: Command): CommandResul
   if (job === undefined) return reject('not_found');
   const priority = priorityOf(cmd['priority']);
   if (priority === null) return reject('out_of_range');
-  if (job.state !== 'open' && job.state !== 'claimed') return reject('precondition_failed');
+  if (job.state !== 'open' && job.state !== 'blocked' && job.state !== 'claimed') return reject('precondition_failed');
   job.priority = priority;
   board.producers.find((p) => p.id === job.producer)?.onPriorityChanged?.(job, priority);
   return OK;

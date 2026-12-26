@@ -27,8 +27,11 @@ The `on` column of the tables below names classes. Each is a test on the item ty
 | `pick` `axe` `crutch` `wand` `staff` `circlet` | the item type | the battle axe is the felling axe, so it is `melee` and `axe` |
 | `robe` | the runed robe | |
 | `any` | an item type in any class above | |
+| `furniture` | a piece that stands in a room and is borne by nobody | statue, table, chair |
+| `statue` | the statue | |
+| `seating` | what one eats at | table, chair |
 
-An item type in none of these classes cannot be an artifact: crafts, mugs, the crown, the club, the fishing rod, furniture, ammunition.
+An item type in none of these classes cannot be an artifact: crafts, mugs, the crown, the club, the fishing rod, other furniture, ammunition. `furniture` is no part of `any`: the rows of `any` speak of a bearer.
 
 ## Item traits
 
@@ -71,6 +74,10 @@ An item type in none of these classes cannot be an artifact: crafts, mugs, the c
 | `hearth_warm` | Hearth-warm | 1 | worn | `thought_block` 1 thoughts bitter_cold | Its wearer does not mind the cold. | vault, trader, inspired | — | — | — | `cold` | 1 |
 | `wide_brimmed` | Rain-shedding | 1 | worn | `thought_block` 1 thoughts caught_in_rain+caught_in_storm | Rain does not soak its wearer. | vault, trader, inspired | — | — | — | — | 1 |
 | `lantern_bright` | Lantern-bright | 1 | armor, shield, staff | `light` 1 | It lights the tiles around its bearer. | vault, trader, inspired | — | — | — | — | 2 |
+| `hall_proud` | Hall-proud | 3 | furniture | `room_value_percent` 200 | It counts three times over for the room it stands in. | inspired | room | — | 1 `bar` gold | — | 1 |
+| `room_warming` | Room-warming | 1 | furniture | `room_value_percent` 50 | It counts half as much again for the room it stands in. | inspired | room | — | — | — | 1 |
+| `never_old` | Never old | 2 | statue | `admired_days` 7 | Who has admired it admires it again after a week. | inspired | — | — | 2 `cut_gem` | — | 1 |
+| `kingly` | Kingly | 2 | seating | `user_thought` 1 thoughts dined_like_a_king | Whoever eats at it feels like a king. | inspired | — | — | 3 `leather_piece` | — | 1 |
 
 Beyond its group, an item never carries two effects of one kind, its quirk's included: Light in the hand and Heart-heavy never meet, and neither meets the quirk Heavy.
 
@@ -110,9 +117,10 @@ A quirk is a small, visible drawback. Its points are negative and go back to the
 | `bites` | Bites | −1 | edged | — | `first_touch_wound` 1 | Each new bearer is cut the first time: a scratch on the hand. | vault, trader, captain, inspired | 1 |
 | `gloam_forged` | Goblin-forged | −1 | any | — | `bearer_thought` 1 thoughts carrying_gloam_thing | Its bearer does not like carrying it: -2. | captain | 1 |
 | `cold` | Cold | −1 | metal_armor | — | `thought_percent` 100 thoughts bitter_cold | Its wearer minds the cold twice as much. | vault, trader, inspired | 1 |
-| `ill_omened` | Ill-omened | −1 | any | — | `no_trade` 1 | No trader will take it, as goods or as a gift. | vault, captain, inspired | 1 |
+| `ill_omened` | Ill-omened | −1 | any, furniture | — | `no_trade` 1 | No trader will take it, as goods or as a gift. | vault, captain, inspired | 1 |
 | `proud` | Proud | −1 | melee, launcher | — | `min_skill` 6 | It is borne only by a dwarf Competent or better with its kind. | vault, trader, inspired | 1 |
 | `storm_called` | Storm-called | −2 | melee, metal_armor, staff | yes | `lightning_weight` 10 | Outdoors in a storm, lightning looks for its bearer first. | vault, trader, inspired | 2 |
+| `staring` | Staring | −1 | statue | — | `user_thought` 1 thoughts stared_at | Its eyes follow whoever passes: -2. | inspired | 1 |
 
 ## Sources
 
@@ -134,6 +142,7 @@ What each source of artifacts hands the generator. `budget` is the least budget,
 | `inspired_clothesmaking` | inspired | 1 | 2 | — | — | `gambeson`, `cloak`, `tunic` | `wool_cloth` |
 | `inspired_crafting` | inspired | 1 | 2 | — | — | `dagger`, `short_sword`, `spear`, `buckler` | `obsidian`, `bone`, `reed` |
 | `inspired_runesmithing` | inspired | 1 | 2 | — | — | `wand`, `staff`, `circlet`, `rune_robe` | `iron` ×4, `steel` ×4, `bronze` ×3, `copper` ×2, `silver`, `deepsilver`, `oak`, `pine`, `birch`, `ash`, `maple`, `willow`, `yew`, `sporecloth_cloth`, `lesser` |
+| `inspired_masonry` | inspired | 1 | 2 | — | — | `statue` ×2, `table`, `chair` | `granite` ×2, `marble` ×2, `diorite`, `gabbro`, `basalt`, `rhyolite`, `andesite`, `slate`, `gneiss`, `schist`, `quartzite`, `phyllite`, `limestone`, `dolomite`, `sandstone` |
 
 ### Lesser metals
 

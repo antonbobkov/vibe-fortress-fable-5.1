@@ -7,6 +7,7 @@ import type { BeastState } from './beast-schedule';
 import type { MistState } from './mist';
 import type { RngState } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
+import type { GraveDebt } from './grave-walk';
 import type { RevenantState } from './revenant';
 
 export interface ScheduleEntryState {
@@ -32,6 +33,17 @@ export interface PendingArrivalState {
   wary?: true;
   /** 18 § Artifacts in captains' hands: what its first captain will carry; absent: nothing. */
   captainArt?: CaptainArt;
+  /** 18 § The answer: the far place it comes for (27's `placeKey`); absent: it comes by the schedule. */
+  cause?: string;
+}
+
+/** 18 § The answer: one goblin raid that comes for what the hall did at a far place. */
+export interface OwedRaid {
+  /** 27's `placeKey`. */
+  place: string;
+  size: number;
+  /** It is warned of on no day before this. */
+  notBefore: number;
 }
 
 export interface PendingSpawnState {
@@ -70,6 +82,10 @@ export interface ThreatsStateV1 {
   cavernMonsters?: [EntityId, number, TileIndex, number][];
   webs: [TileIndex, EntityId][];
   namedCaptains: [string, EntityId][];
+  /** 18 § The answer: what the goblins owe the hall, the first owed first; absent: nothing. */
+  owed?: OwedRaid[];
+  /** 18 § The answer: a camp of theirs is taken, and none of their raids comes by the schedule before `until`; absent: no. */
+  lull?: { place: string; until: number };
   pendingArrivals?: PendingArrivalState[];
   pendingSpawns?: PendingSpawnState[];
   nextHollowWaveTick?: number;
@@ -78,6 +94,8 @@ export interface ThreatsStateV1 {
   hollowWaveIndex?: number;
   /** 18 § The revenant: the named dead of an old battlefield. Absent: none. */
   revenant?: RevenantState;
+  /** § What a grave wants back. Absent: nothing. */
+  graves?: GraveDebt[];
   /** 18 § Mist nights: the black mere's schedule and its dead. Omitted on a map without a mere; absent in an older save of one: its first hour starts it. */
   mist?: MistState;
   /** 18 § Great beasts: their schedule. Omitted before the first day one could be due, and at peril 0; absent in an older save past that day: its next day starts it. */

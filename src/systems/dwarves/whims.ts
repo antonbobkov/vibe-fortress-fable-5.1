@@ -10,7 +10,8 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { ItemFilter, ItemsReader } from '@systems/items';
 import { C, ItemFlag, type Item, type WorkOrder } from '@core/components';
 import type { EntityStore } from '@core/entities';
-import { FIRST_WINTER_TIER_GAP, SMOOTH_HALL_MAX, SMOOTH_HALL_MIN, SMOOTH_ROOM_MIN } from './constants';
+import { TileKind } from '@core/map3d';
+import { FIRST_WINTER_TIER_GAP, HEARTH_ROOM_MAX, SMOOTH_HALL_MAX, SMOOTH_HALL_MIN, SMOOTH_ROOM_MIN } from './constants';
 import type { DwarvesReader } from './reader';
 import { recipeInputFilter, type RecipeRow as OperateRecipe } from '@systems/workshops/operate';
 import type { WorkshopsReader } from '@systems/workshops/reader';
@@ -55,6 +56,8 @@ export interface Whim {
   readonly target?: number;
   /** Judged met already this season; absent: not yet, and in older saves. */
   readonly met?: true;
+  /** A `stock` whim: the units that answer it and were made in the hall since it was set, whatever became of them; absent: none. */
+  readonly made?: number;
 }
 
 interface ItemRow { readonly id: string; readonly tags?: readonly string[]; readonly quality?: boolean }
@@ -118,14 +121,50 @@ export function whimPieces(readers: ReaderSetLike, registry: Registry, row: Whim
   return [row.item ?? '', ...(row.also === undefined ? [] : [row.also])].map((type) => roomPiece(readers, registry, row, type, thaneId));
 }
 
-/** A building stands where a room whim wants it. A dining hall's furniture counts in the hearth hall too, where a young hall eats, zoned or only the hearth's square. */
-function inWhimZone(b14: BuildingsReader, row: WhimRow, footprint: readonly TileIndex[], thaneId: EntityId): boolean {
+/**
+ * The room the hearth stands in: the floor joined to the hearth's tile side to side on its level, as far as a
+ * wall, a door or a gap one tile wide between two walls, at most the `HEARTH_ROOM_MAX` tiles nearest by steps
+ * (a hearth in a cave or in the open has no walls to end at). Empty without a built hearth.
+ */
+export function hearthRoom(readers: ReaderSetLike): ReadonlySet<TileIndex> {
+  const room = new Set<TileIndex>();
+  if (!readers.has('14')) return room;
+  const b14 = readers.of<BuildingsReader>('14');
+  const hearth = b14.hearth() === 0 ? undefined : b14.get(b14.hearth());
+  if (hearth === undefined || hearth.state !== 'built') return room;
+  const map = readers.map;
+  const shut = (t: TileIndex): boolean => t < 0 || map.kindAt(t) === TileKind.Wall || map.kindAt(t) === TileKind.Fortification;
+  const doors = new Set(b14.byTag('door').flatMap((id) => b14.get(id)?.footprint ?? []));
+  const side = (t: TileIndex, dx: number, dy: number): TileIndex => {
+    const { x, y, z } = map.unpack(t);
+    return map.inBounds(x + dx, y + dy, z) ? map.index(x + dx, y + dy, z) : -1;
+  };
+  // A niche, shut on three sides, belongs to its room; a gap shut on two facing sides is the way out of it.
+  const passage = (t: TileIndex): boolean => {
+    const [n, w, e, s] = [side(t, 0, -1), side(t, -1, 0), side(t, 1, 0), side(t, 0, 1)].map(shut) as [boolean, boolean, boolean, boolean];
+    return (n && s && !w && !e) || (w && e && !n && !s);
+  };
+  const queue: TileIndex[] = [hearth.origin];
+  room.add(hearth.origin);
+  for (let at = 0; at < queue.length && room.size < HEARTH_ROOM_MAX; at += 1) {
+    for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]] as const) {
+      const next = side(queue[at] as TileIndex, dx, dy);
+      if (shut(next) || room.has(next) || map.kindAt(next) === TileKind.Open || doors.has(next) || passage(next)) continue;
+      room.add(next);
+      queue.push(next);
+      if (room.size >= HEARTH_ROOM_MAX) break;
+    }
+  }
+  return room;
+}
+
+/** A building stands where a room whim wants it. The whole room the hearth stands in is the hearth hall, whatever the zone drawn in it covers, and a dining hall's furniture counts there too, where a young hall eats. */
+function inWhimZone(b14: BuildingsReader, row: WhimRow, footprint: readonly TileIndex[], thaneId: EntityId, hall: ReadonlySet<TileIndex>): boolean {
   const zones = new Set(footprint.flatMap((t) => b14.zonesAt(t)));
   if (Array.from(zones).some((z) => (row.zone === undefined || b14.zone(z)?.type === row.zone) && (row.thane !== true || (thaneId !== 0 && b14.ownerOf(z) === thaneId)))) return true;
-  if (row.zone !== 'dining_hall') return false;
+  if (row.zone !== 'dining_hall' && row.zone !== 'hearth_hall') return false;
   if (Array.from(zones).some((z) => b14.zone(z)?.type === 'hearth_hall')) return true;
-  const hall = b14.hearthHallTiles();
-  return footprint.some((t) => hall.includes(t));
+  return footprint.some((t) => hall.has(t));
 }
 
 function roomPiece(readers: ReaderSetLike, registry: Registry, row: WhimRow, type: string, thaneId: EntityId): WhimPiece {
@@ -138,13 +177,14 @@ function roomPiece(readers: ReaderSetLike, registry: Registry, row: WhimRow, typ
   if (material === -2) return none;
   let inPlace = 0;
   const elsewhere: EntityId[] = [];
+  const hall = row.zone === 'dining_hall' || row.zone === 'hearth_hall' ? new Set([...hearthRoom(readers), ...b14.hearthHallTiles()]) : new Set<TileIndex>();
   for (const id of b14.byType(type)) {
     const b = b14.get(id);
     if (b === undefined || b.state !== 'built') continue;
     if (material >= 0 && b.material !== material) continue;
     if (row.quality !== undefined && (b.itemId === 0 || (items13?.get(b.itemId)?.quality ?? 0) < row.quality)) continue;
     if (row.bedding !== undefined && b14.bedding(id) !== row.bedding) continue;
-    if (inWhimZone(b14, row, b.footprint, thaneId)) inPlace += 1;
+    if (inWhimZone(b14, row, b.footprint, thaneId, hall)) inPlace += 1;
     else elsewhere.push(id);
   }
   return { item: type, inPlace, elsewhere };
@@ -152,13 +192,35 @@ function roomPiece(readers: ReaderSetLike, registry: Registry, row: WhimRow, typ
 
 /**
  * `10` § The Thane's whim, judged: a `stock` whim has at least `count` units of its item in stock
- * (available: not forbidden, reserved, owned or installed); a `room` whim has `count` built buildings
+ * (available: not forbidden, reserved, owned or installed), or of any item in the hall whatever its use,
+ * or as many were made since it was set; a `room` whim has `count` built buildings
  * of its type in a zone of its type (the Thane's own when it says so); a `tier` whim's hall is of the
  * tier wished for or above; an `engraved` whim's bedroom has every smoothed tile engraved.
  */
 export function whimMet(readers: ReaderSetLike, registry: Registry, row: WhimRow, thaneId: EntityId, whim?: Whim): boolean {
   const p = whimProgress(readers, registry, row, thaneId, whim);
   return p.count > 0 && p.have >= p.count;
+}
+
+/** `dwarves.whimBed()`: the building a whim made up with a stuffing is met at, and the stuffing's material. */
+export interface WhimBed {
+  readonly id: EntityId;
+  readonly stuffing: number;
+}
+
+/**
+ * `10` § The Thane's whim, *A bed made up first*: the lowest-numbered built building of a made-up room row's
+ * type in its zone (the Thane's own bed), or null for any other row and while there is none.
+ */
+export function whimBed(readers: ReaderSetLike, registry: Registry, row: WhimRow, thaneId: EntityId): WhimBed | null {
+  const materials = registry.table('materials');
+  if (row.bedding === undefined || row.item === undefined || !materials.has(row.bedding) || !readers.has('14')) return null;
+  const b14 = readers.of<BuildingsReader>('14');
+  const id = b14.byType(row.item).find((b) => {
+    const view = b14.get(b);
+    return view?.state === 'built' && inWhimZone(b14, row, view.footprint, thaneId, new Set());
+  });
+  return id === undefined ? null : { id, stuffing: materials.index(row.bedding) };
 }
 
 /** The Thane's bedroom, or 0. */
@@ -183,12 +245,13 @@ function smoothDiagnostics(readers: ReaderSetLike, row: WhimRow, thaneId: Entity
 
 /**
  * How much of a whim the fortress has now, against what it asks, as the judgement counts them: units
- * of its item in stock (available) for a `stock` whim, built buildings that answer it for a `room`
+ * of its item in stock (available) for a `stock` whim, or those made since it was set if they are more
+ * (`any` item: those worn, borne and built too), built buildings that answer it for a `room`
  * whim, the hall's tier against the tier wished for for a `tier` whim, and the engraved tiles against
  * the engraved and smoothed ones of the Thane's bedroom for an `engraved` whim (0 of 0 without one),
  * and the worked tiles of the room's natural stone against all of it for a `smoothed` one.
  */
-export function whimProgress(readers: ReaderSetLike, registry: Registry, row: WhimRow, thaneId: EntityId, whim?: Whim): { have: number; count: number } {
+export function whimProgress(readers: ReaderSetLike, registry: Registry, row: WhimRow, thaneId: EntityId, whim?: Whim): { have: number; count: number; made?: true } {
   if (row.kind === 'room') return { have: roomMatches(readers, registry, row, thaneId), count: row.count };
   if (row.kind === 'tier') {
     const have = readers.has('14') ? readers.of<BuildingsReader>('14').hearthHallTier() : 0;
@@ -205,7 +268,23 @@ export function whimProgress(readers: ReaderSetLike, registry: Registry, row: Wh
   }
   const filter = stockFilter(registry, row);
   if (filter === null || !readers.has('13')) return { have: 0, count: row.count };
-  return { have: readers.of<ItemsReader>('13').countAvailable(filter), count: row.count };
+  const items13 = readers.of<ItemsReader>('13');
+  const have = row.item === 'any' ? items13.countMatching(filter) : items13.countAvailable(filter);
+  const made = whim?.made ?? 0;
+  return made > have ? { have: made, count: row.count, made: true } : { have, count: row.count };
+}
+
+/** `10` § The Thane's whim: the units a crafted item adds to what was made for a `stock` whim: its count when it answers the whim, else 0. */
+export function whimMade(registry: Registry, row: WhimRow, it: Pick<Item, 'type' | 'material' | 'quality' | 'count'>): number {
+  const filter = row.kind === 'stock' ? stockFilter(registry, row) : null;
+  return filter !== null && answers(registry, filter, it) ? it.count : 0;
+}
+
+/** An item is of a stock filter's type, material and quality. */
+function answers(registry: Registry, filter: ItemFilter, it: Pick<Item, 'type' | 'material' | 'quality'>): boolean {
+  return (filter.type === undefined || it.type === filter.type)
+    && (filter.materialId === undefined || it.material === filter.materialId)
+    && (filter.minQuality === undefined || (registry.table<ItemRow>('items').byIndex(it.type)?.quality === true && it.quality >= filter.minQuality));
 }
 
 /** The item types whose id or tags answer a recipe input's `match` (alternatives split on `|`). */
@@ -271,11 +350,7 @@ export function whimHad(readers: ReaderSetLike, registry: Registry, row: WhimRow
   if (row.kind !== 'stock') return false;
   const filter = stockFilter(registry, row);
   if (filter === null) return false;
-  const items = registry.table<ItemRow>('items');
-  const have = facts.lyingInStock((it) => (filter.type === undefined || it.type === filter.type)
-    && (filter.materialId === undefined || it.material === filter.materialId)
-    && (filter.minQuality === undefined || (items.byIndex(it.type)?.quality === true && it.quality >= filter.minQuality)));
-  return have >= row.count;
+  return facts.lyingInStock((it) => answers(registry, filter, it)) >= row.count;
 }
 
 /** An order for nothing in particular: a recipe input's filter with no material chosen. */
@@ -409,7 +484,8 @@ function stuffingAtHand(hand: Hand, readers: ReaderSetLike, row: WhimRow): boole
  * made at a built workshop from what is in stock. `any` item takes any quality recipe; a row of a
  * quality takes a quality recipe and a dwarf whose skill could roll that quality. A room whim made up
  * with a stuffing also needs the bedding and pillow of that stuffing at hand, and a bed already built
- * counts as its bed.
+ * counts as its bed. A row in the Thane's own room needs the Thane to have one; a `stock` row of more
+ * than one unit needs the recipe, for a few units in stock are no way to the rest.
  */
 export function whimPossible(readers: ReaderSetLike, registry: Registry, row: WhimRow, facts: WhimFacts, thaneId: EntityId = 0): boolean {
   if (!readers.has('14')) return false;
@@ -425,6 +501,7 @@ export function whimPossible(readers: ReaderSetLike, registry: Registry, row: Wh
     const room = thaneBedroom(readers, thaneId);
     return room !== 0 && (readers.of<BuildingsReader>('14').roomDiagnostics(room)?.plainSmoothed ?? 0) > 0;
   }
+  if (row.thane === true && thaneBedroom(readers, thaneId) === 0) return false;
   if (row.also !== undefined && !itemPossible(readers, registry, { ...row, item: row.also }, facts)) return false;
   return itemPossible(readers, registry, row, facts);
 }
@@ -468,7 +545,7 @@ function itemPossible(readers: ReaderSetLike, registry: Registry, row: WhimRow, 
   const b14 = readers.of<BuildingsReader>('14');
   const hand: Hand = { registry, items: items13, recipes: builtRecipes(readers, registry), facts };
   if (!stuffingAtHand(hand, readers, row)) return false;
-  if (items13.countAvailable(filter) > 0) return true;
+  if ((row.kind !== 'stock' || row.count === 1) && items13.countAvailable(filter) > 0) return true;
   if (row.bedding !== undefined && b14.byType(row.item ?? '').some((id) => b14.get(id)?.state === 'built')) return true;
   const materials = registry.table('materials');
   for (const recipe of hand.recipes) {

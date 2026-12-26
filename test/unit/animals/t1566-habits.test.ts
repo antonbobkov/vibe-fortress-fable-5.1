@@ -1,6 +1,6 @@
 /**
  * T-1566: `08` § Habits, § Fauna and § Vermin: each of the first twelve animals does its habit once,
- * and an old seed's old arrivals stay on their days.
+ * and old and new share one quiet spell (T-1623).
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SPEC, FLAT_TEST_SURFACE_Z } from '@app/headless';
@@ -15,7 +15,7 @@ import { TileFlag, TileKind } from '@core/map3d';
 import type { RngStream } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemsReader } from '@systems/items';
-import { type AnimalsReader, type BrainHost, perceivedThreats, dailyFauna, dailyHerds, dailySpawn, infestCap, type SpawnHost } from '@systems/animals';
+import { type AnimalsReader, type BrainHost, perceivedThreats, dailyFauna, dailySpawn, infestCap, type SpawnHost } from '@systems/animals';
 import { throughEnchantedArmor } from '@systems/combat';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { eventPredicate, eventTargets, worldPredicate, type ThoughtDef } from '@systems/morale/thoughts';
@@ -271,8 +271,10 @@ describe('08 § Habits, signal', () => {
 });
 
 describe('08 § Vermin', () => {
-  it('the cap: one for forty units of loose food, twelve at most', () => {
-    expect([0, 39, 40, 199, 480, 4000].map((n) => infestCap(n, 40, 12))).toEqual([0, 0, 1, 4, 12, 12]);
+  it('the cap: one for a hundred and twenty units of loose food, eight at most', () => {
+    const { perHead, max } = registry.table<{ id: string; params?: Record<string, number> }>('creatureHabits').byId('raids_stores')!.params as { perHead: number; max: number };
+    expect([perHead, max]).toEqual([120, 8]);
+    expect([0, 119, 120, 599, 960, 4000].map((n) => infestCap(n, perHead, max))).toEqual([0, 0, 1, 4, 8, 8]);
   });
 
   /** A roofed larder with loose meals on its floor. */
@@ -285,16 +287,19 @@ describe('08 § Vermin', () => {
   }
 
   it('rats come one a day to a larder of loose food, eat it, and go when it is put away', () => {
-    const w = larder('t1566-rats', 8);
+    const w = larder('t1566-rats', 14);
     const log = logOf(w);
-    expect(reader(w).looseFood()).toBe(160);
+    expect(reader(w).looseFood()).toBe(280);
     // The stocks panel's food row, its first, counts it.
     const stocks = new StocksPanel();
     const ctx = { readers: w.readers, registry, strings } as unknown as PanelContext;
-    expect(stocks.rotLine(ctx).text).toContain('160 lie loose, in no barrel');
+    expect(stocks.rotLine(ctx).text).toContain('280 lie loose, in no barrel');
     w.until(() => w.events('VerminSeen').length > 0, 2 * TICKS_PER_DAY);
     expect(reader(w).verminCount()).toBe(1);
-    expect(said(log)).toContain('note: There are rats in the larder: 8 barrels would hold what lies loose.');
+    expect(said(log)).toContain('note: There are rats in the larder: 14 barrels would hold what lies loose.');
+    // It looks round for four days before its first meal, so that a cat may have it first.
+    w.step(4 * TICKS_PER_DAY - 200);
+    expect(w.events('HabitActed')).toHaveLength(0);
     w.until(() => w.events('HabitActed').length > 0, 2 * TICKS_PER_DAY);
     expect(w.events('HabitActed')[0]).toMatchObject({ species: 'rat', act: 'eat', count: 1, told: 'none' });
     w.until(() => reader(w).verminCount() >= 2, 2 * TICKS_PER_DAY);
@@ -368,43 +373,45 @@ describe('T-1566 the four that need no hook', () => {
   });
 });
 
-describe('08 § Fauna: old arrivals stay on their days', () => {
-  it('five years of one seed: the old roll is the same with the later animals and without them', () => {
-    const run = (biome: string, fauna: boolean): { old: string[]; later: string[] } => {
+describe('08 § Fauna: one quiet spell', () => {
+  it('five years of one seed: the later animals come too, and no two dangerous groups, old or new, within the month', () => {
+    const run = (biome: string): { day: number; dangerous: boolean; later: boolean }[] => {
       const w = new TestWorld({ seed: 't1566-old-days', world: 'flat-test', embark: 'none', spec: { ...FLAT_TEST_SPEC, biome, traits: [] } });
       w.step(1);
       const base = w.animals.spawner;
       let next = 1_000_000;
       const live: { species: number; day: number }[] = [];
       let today = 0;
-      const own: { lastDangerousTick: number; lastFaunaDangerousTick: number } = { lastDangerousTick: -1, lastFaunaDangerousTick: -1 };
+      let last = -1;
       const host = Object.create(base, {
         countWild: { value: (s: number) => live.filter((a) => a.species === s).length },
         creatureCount: { value: () => live.length },
         dwarfTiles: { value: () => [] },
         spawn: { value: (s: number) => { live.push({ species: s, day: today }); return next++ as EntityId; } },
-        lastDangerousTick: { get: () => own.lastDangerousTick, set: (t: number) => { own.lastDangerousTick = t; } },
-        lastFaunaDangerousTick: { get: () => own.lastFaunaDangerousTick, set: (t: number) => { own.lastFaunaDangerousTick = t; } },
+        lastDangerousTick: { get: () => last, set: (t: number) => { last = t; } },
       }) as SpawnHost;
       const stream = (): RngStream => w.game.world.rngFor('08.fauna');
-      const old: string[] = [];
-      const later: string[] = [];
+      const out: { day: number; dangerous: boolean; later: boolean }[] = [];
       for (let day = 0; day < 5 * 112; day += 1) {
         today = day;
         const season = Math.floor(day / 28) % 4;
         const tick = day * TICKS_PER_DAY;
-        for (const g of [...dailySpawn(host, season, tick), ...dailyHerds(host, () => w.game.world.rngFor('08.herds'), season)]) old.push(`${day} ${host.facts.idOf(g.species)} ${g.ids.length}`);
-        if (fauna) for (const g of dailyFauna(host, stream, season, tick)) later.push(`${day} ${host.facts.idOf(g.species)} ${g.ids.length}`);
+        const note = (later: boolean) => (g: { species: number }): void => { out.push({ day, dangerous: host.facts.isDangerous(g.species as never), later }); };
+        dailySpawn(host, season, tick).forEach(note(false));
+        dailyFauna(host, stream, season, tick).forEach(note(true));
         for (let k = live.length - 1; k >= 0; k -= 1) if (day - live[k]!.day >= 20) live.splice(k, 1);
       }
-      return { old, later };
+      return out;
     };
+    const olds: number[] = [];
+    const laters: number[] = [];
     for (const biome of ['temperate_hills', 'savanna']) {
-      const without = run(biome, false);
-      const withThem = run(biome, true);
-      expect(without.old.length).toBeGreaterThan(10);
-      expect(withThem.old).toEqual(without.old);
-      expect(withThem.later.length).toBeGreaterThan(3);
+      const all = run(biome);
+      const dangerous = all.filter((a) => a.dangerous);
+      expect(all.filter((a) => a.later).length).toBeGreaterThan(3);
+      for (const a of dangerous) (a.later ? laters : olds).push(a.day);
+      for (const [k, a] of dangerous.slice(1).entries()) expect(a.day - dangerous[k]!.day).toBeGreaterThanOrEqual(28);
     }
+    expect(Math.min(olds.length, laters.length)).toBeGreaterThan(0);
   });
 });

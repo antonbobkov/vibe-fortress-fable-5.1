@@ -1,0 +1,329 @@
+/**
+ * Our raids (`ui-screens/panels.md` § Our raids; 27): one page. The party that is away, then the far
+ * places the hall has heard of with the chosen one opened, then the grudge book's newest lines, then how the
+ * last raids went; `[g]` turns to the whole book. The nearest
+ * place comes first; one that is said to hold what the hall lacks says so in its line.
+ */
+
+import type { Rect } from '@render/cellbuffer';
+import { normalizeKey, type KeyPress } from '@platform/input';
+import type { ItemsReader } from '@systems/items/reader';
+import { lostAt, RANSOM_PLACES, type HeldDwarf, type PlaceView, type SortiesReader, type SortieView } from '@systems/sorties';
+import { acceleratorOf } from '../keymap';
+import { placeGoods, placeGoodText, placeHeldBy, placeRoadShort, placeSprite, placeStanding, placeTooFar, takingsText, takingsWorth } from '../place-lines';
+import { drawGrudges, grudgeRows } from '../sorties/grudge-rows';
+import { thingsText } from '../sorties/grudge-words';
+import { placeMark, placeRow } from '../sorties/place-rows';
+import { hallWants, wantMet, wantsLine } from '../sorties/wants';
+import { daysTo, nameOf, namesOf, orderText, partyText, placeOf, placeWords, sortieDate, sortieTitle, toldText } from '../sorties/words';
+import type { Surface } from '../surface';
+import { bar, captionButtons, label, scrolledBody, scrollKey, scrollView, separator, wrapLabel, type CaptionRun, type ScrollView } from '../widgets';
+import { markPortrait } from '../graphical/portraits';
+import type { PanelContext } from './context';
+import { graphics } from './gfx';
+
+/** The last raids told of at the panel's foot. */
+const TALES_SHOWN = 3;
+/** A portrait's side in cells, and the cells from one to the next. */
+const PORTRAIT_CELLS = 2;
+const PORTRAIT_STEP = 3;
+
+const reader = (ctx: Pick<PanelContext, 'readers'>): SortiesReader | null => (ctx.readers.has('27') ? ctx.readers.of<SortiesReader>('27') : null);
+
+export class SortiesPanel {
+  /** The panel scrolls as a whole, as Threats does. */
+  readonly view: ScrollView = scrollView();
+  /** The key of the chosen place; the nearest while it names none. */
+  chosen = '';
+  /** The number of the chosen line of the grudge book, whose place is then the one meant; 0: none. */
+  grudge = 0;
+  /** The grudge book is open at its own page. */
+  book = false;
+  /** Bring the chosen place or line into view at the next draw. */
+  follow = false;
+
+  /** The place that is meant: the chosen line's, else the chosen one. */
+  place(ctx: Pick<PanelContext, 'readers'>): PlaceView | undefined {
+    const places = reader(ctx)?.seen() ?? [];
+    const line = this.grudge === 0 ? undefined : reader(ctx)?.grudges().find((l) => l.id === this.grudge);
+    return places.find((p) => p.key === (line?.place ?? this.chosen)) ?? places[0];
+  }
+
+  /** Through the places, then the open lines of the grudge book under them; on the book's page through its lines. */
+  private move(ctx: PanelContext, by: number): boolean {
+    const places = this.book ? [] : (reader(ctx)?.seen() ?? []).map((p) => ({ place: p.key, grudge: 0 }));
+    const lines = grudgeRows(reader(ctx)?.grudges() ?? [], this.book).lines.filter((l) => l.closed === undefined);
+    const stops = [...places, ...lines.map((l) => ({ place: this.chosen, grudge: l.id }))];
+    const now = this.place(ctx)?.key;
+    const at = stops.findIndex((stop) => stop.grudge === this.grudge && (stop.grudge !== 0 || stop.place === now));
+    const next = stops[Math.max(0, Math.min(stops.length - 1, at + by))];
+    if (next === undefined) return false;
+    this.chosen = next.place;
+    this.grudge = next.grudge;
+    this.follow = true;
+    return true;
+  }
+
+  /** `[g]`: the book's page, and back; false while nothing is written. */
+  private turn(ctx: PanelContext): boolean {
+    if ((reader(ctx)?.grudges() ?? []).length === 0) return false;
+    this.book = !this.book;
+    this.grudge = 0;
+    this.view.scroll = 0;
+    return true;
+  }
+
+  /** Call off the party that has not left the map; false when there is none. */
+  callOff(ctx: PanelContext): boolean {
+    const away = reader(ctx)?.current();
+    if (away === undefined || !canCallOff(away)) return false;
+    ctx.submit({ type: 'CancelSortie', sortieId: away.id });
+    return true;
+  }
+
+  /** Pay for the one whose price has stood longest; false when no price is asked. */
+  payFor(ctx: PanelContext): boolean {
+    const held = askedFor(ctx);
+    if (held === undefined) return false;
+    ctx.submit({ type: 'PayRansom', dwarfId: held.id });
+    return true;
+  }
+
+  key(ctx: PanelContext, press: KeyPress): boolean {
+    const key = normalizeKey(press.key);
+    if (!press.shift && !press.ctrl && (key === '↓' || key === '↑') && this.move(ctx, key === '↓' ? 1 : -1)) return true;
+    const letter = acceleratorOf(press);
+    const place = this.place(ctx);
+    if ((key === 'Enter' || letter === 's') && place !== undefined && ctx.sendSortie !== undefined) {
+      ctx.sendSortie(place.key, letter === 's');
+      return true;
+    }
+    if (letter === 'w' && ctx.farMap !== undefined) {
+      ctx.farMap(place?.key ?? '');
+      return true;
+    }
+    if (letter === 'g' && this.turn(ctx)) return true;
+    if (letter === 'c' && this.callOff(ctx)) return true;
+    if (letter === 'p' && this.payFor(ctx)) return true;
+    const tale = tales(ctx)[0];
+    if (letter === 't' && tale !== undefined && ctx.openTale !== undefined) {
+      ctx.openTale(tale.id);
+      return true;
+    }
+    return scrollKey(this.view, press);
+  }
+}
+
+/** The one of the held that a price is asked for, the first asked first. */
+const askedFor = (ctx: PanelContext): HeldDwarf | undefined => reader(ctx)?.held().find((h) => h.ransom !== undefined && h.due === undefined);
+
+const canCallOff = (sortie: SortieView): boolean => sortie.state === 'mustering' || sortie.state === 'leaving';
+
+export function drawSortiesPanel(s: Surface, rect: Rect, panel: SortiesPanel, ctx: PanelContext): void {
+  scrolledBody(s, rect, panel.view, (on, all) => {
+    const col = all.col + 1;
+    const cols = all.cols - 2;
+    const away = reader(ctx)?.current();
+    let row = all.row;
+    if (panel.book) return drawBook(on, col, row, cols, panel, ctx, rect.rows);
+    if (away !== undefined) row = drawAway(on, col, row + 1, cols, away, ctx) + 1;
+    const held = reader(ctx)?.held() ?? [];
+    if (held.length > 0) row = drawHeld(on, col, away === undefined ? row + 1 : row, cols, held, ctx) + 1;
+    // The panel's own title heads the places while nobody is out.
+    if (away !== undefined || held.length > 0) {
+      separator(on, col, row, cols, ctx.strings.get('ui.sorties.places'));
+    }
+    row = drawPlaces(on, col, row + 1, cols, panel, ctx, rect.rows);
+    row = drawBook(on, col, row, cols, panel, ctx, rect.rows);
+    return drawTales(on, col, row, cols, ctx);
+  });
+}
+
+/** Those whom a people holds: where, since when, and what can be done about it. */
+function drawHeld(s: Surface, col: number, row: number, cols: number, held: readonly HeldDwarf[], ctx: PanelContext): number {
+  const t = s.theme;
+  const { strings, registry, readers } = ctx;
+  const now = readers.calendar.tick;
+  separator(s, col, row, cols, strings.get('ui.sorties.held'));
+  row += 1;
+  const paysFor = askedFor(ctx)?.id;
+  for (const h of held) {
+    const at = graphics(s) ? PORTRAIT_STEP : 0;
+    const top = row;
+    if (at > 0) markPortrait(s, ctx, { col, row, cols: PORTRAIT_CELLS, rows: PORTRAIT_CELLS }, h.id);
+    const say = (text: string, fg: number): void => { row += wrapLabel(s, col + at, row, text, { fg, width: cols - at, keys: false }); };
+    say(strings.get('ui.sorties.held_row', { name: nameOf(ctx, h.id), place: placeWords(ctx, h.place), date: sortieDate(strings, h.since) }), t.text);
+    if (h.due !== undefined) say(strings.get(h.how === 'bought' ? 'ui.sorties.held_paid' : 'ui.sorties.held_coming', { date: sortieDate(strings, Math.max(now, h.due)) }), t.good);
+    else {
+      if (h.ransom !== undefined) {
+        const { good, material, count } = h.ransom;
+        const has = readers.of<ItemsReader>('13').countAvailable({ type: registry.table('items').index(good), materialId: registry.table('materials').index(material) });
+        say(strings.get('ui.sorties.held_price', { goods: placeGoodText(strings, registry, { what: 'item', good, material, count }, true), has }), has >= count ? t.value : t.alert);
+        if (h.id === paysFor && has >= count) {
+          captionButtons(s, col + at, row, strings.get('ui.sorties.key.pay', { name: nameOf(ctx, h.id) }), [() => ctx.ownKey?.('p')], { width: cols - at });
+          row += 1;
+        }
+      } else {
+        const sells = RANSOM_PLACES.includes(placeOf(ctx, h.place)?.kind ?? '');
+        say(strings.get(sells ? 'ui.sorties.held_no_word' : 'ui.sorties.held_never', { name: nameOf(ctx, h.id) }), t.dim);
+      }
+      say(strings.get('ui.sorties.held_until', { days: daysTo(now, lostAt(h)) }), t.dim);
+    }
+    if (at > 0) row = Math.max(row, top + PORTRAIT_CELLS);
+  }
+  return row;
+}
+
+/** The grudge book: its newest lines, or its page. */
+function drawBook(s: Surface, col: number, row: number, cols: number, panel: SortiesPanel, ctx: PanelContext, rows: number): number {
+  return drawGrudges(s, col, row, cols, ctx, reader(ctx)?.grudges() ?? [], reader(ctx)?.smallLosses() ?? 0, {
+    page: panel.book,
+    chosen: panel.grudge,
+    choose: (id) => { panel.grudge = id; },
+    at: (first, after) => { bringIn(panel, first, after, rows); },
+  });
+}
+
+/** Scrolls the panel so that what a key has chosen stands in it. */
+function bringIn(panel: SortiesPanel, first: number, after: number, rows: number): void {
+  if (!panel.follow) return;
+  panel.follow = false;
+  const { view } = panel;
+  view.scroll = Math.min(first, Math.max(view.scroll, after - rows));
+}
+
+/** The party that is out: who, how far along it is and when it is due. */
+function drawAway(s: Surface, col: number, row: number, cols: number, sortie: SortieView, ctx: PanelContext): number {
+  const t = s.theme;
+  const { strings } = ctx;
+  const now = ctx.readers.calendar.tick;
+  const place = placeOf(ctx, sortie.order.place);
+  const big = graphics(s);
+  const at = big ? 4 : 2;
+  if (place !== undefined) {
+    if (big) s.mark({ kind: 'icon', rect: { col, row, cols: 3, rows: 3 }, sprite: placeSprite(place) });
+    else placeMark(s, col, row, place);
+  }
+  const top = row;
+  const say = (text: string, fg: number, indent = 0): void => {
+    if (text !== '') row += wrapLabel(s, col + indent, row, text, { fg, width: cols - indent, keys: false });
+  };
+  say(sortieTitle(ctx, sortie.order), t.key, at);
+  say(partyText(ctx, sortie), t.text, at);
+  say(orderText(strings, sortie.order), t.dim, at);
+  if (big) {
+    row = Math.max(row, top + PORTRAIT_CELLS + 1);
+    const people = [...sortie.members, ...sortie.hands];
+    const across = Math.max(1, Math.floor((cols + 1) / PORTRAIT_STEP));
+    people.forEach((id, k) => markPortrait(s, ctx, { col: col + (k % across) * PORTRAIT_STEP, row: row + Math.floor(k / across) * PORTRAIT_CELLS, cols: PORTRAIT_CELLS, rows: PORTRAIT_CELLS }, id));
+    row += Math.ceil(people.length / across) * PORTRAIT_CELLS;
+  }
+  if (canCallOff(sortie)) {
+    say(strings.get(`ui.sorties.state.${sortie.state}`), t.value);
+    captionButtons(s, col, row, strings.get('ui.sorties.key.call_off'), [() => ctx.ownKey?.('c')], { width: cols });
+    return row + 1;
+  }
+  const { left, due } = sortie;
+  if (left !== undefined && due !== undefined) {
+    bar(s, col, row, Math.min(now, due) - left, due - left, cols, sortie.overdue === true ? t.bad : t.good);
+    row += 1;
+    label(s, col, row, sortieDate(strings, left), { fg: t.dim, keys: false });
+    const there = strings.get('ui.sorties.at_it');
+    label(s, col + Math.floor((cols - there.length) / 2), row, there, { fg: t.dim, keys: false });
+    const home = sortieDate(strings, due);
+    label(s, col + cols - home.length, row, home, { fg: t.value, keys: false });
+    row += 1;
+  }
+  if (sortie.state === 'waiting' || sortie.state === 'returning') say(strings.get(`ui.sorties.state.${sortie.state}`), t.value);
+  else if (sortie.overdue === true) say(strings.get('ui.sorties.overdue'), t.alert);
+  else if (due !== undefined) say(strings.get('ui.sorties.home_by', { date: sortieDate(strings, due), days: daysTo(now, due) }), t.value);
+  if (sortie.runner !== undefined) {
+    const { hurt, dead, taken } = sortie.runner;
+    say(strings.get('ui.sorties.runner', { hurt: hurt.length, dead: dead.length }), dead.length > 0 ? t.alert : t.good);
+    if (taken !== undefined) say(strings.get('ui.sorties.runner_taken', { names: namesOf(ctx, taken) }), t.bad);
+  } else if (sortie.state === 'away' && sortie.overdue !== true) say(strings.get(sortie.order.way === 'scout' ? 'ui.sorties.no_calling_scouts' : 'ui.sorties.no_calling'), t.dim);
+  return row;
+}
+
+function drawPlaces(s: Surface, col: number, row: number, cols: number, panel: SortiesPanel, ctx: PanelContext, rows: number): number {
+  const t = s.theme;
+  const { strings, registry } = ctx;
+  const places = reader(ctx)?.seen() ?? [];
+  // A chosen line of the grudge book opens there, not here.
+  const chosen = panel.grudge === 0 ? panel.place(ctx) : undefined;
+  const say = (text: string, fg: number, at = 0): void => {
+    if (text !== '') row += wrapLabel(s, col + at, row, text, { fg, width: cols - at, keys: false });
+  };
+  const wants = hallWants(ctx);
+  say(wantsLine(strings, wants), t.value);
+  if (wants.length > 0) row += 1;
+  if (places.length === 0) say(strings.get('ui.sorties.none'), t.dim);
+  for (const place of places) {
+    const on = place.key === chosen?.key;
+    const want = wantMet(wants, place);
+    const first = row;
+    const note = place.owes === true ? { text: strings.get('ui.sorties.owes'), fg: t.alert } : want === undefined ? undefined : { text: want.word, fg: t.good };
+    placeRow(s, col, row, cols, place, ctx, on, note);
+    row += 1;
+    if (on) {
+      const held = placeHeldBy(strings, registry, place);
+      const what = placeStanding(strings, registry, place);
+      say(held === '' ? what : strings.get('ui.sorties.what_and_who', { what, who: held }), t.dim, 2);
+      if (place.known === 'rumoured') say(strings.get('ui.sorties.scouts_would_tell'), t.dim, 2);
+      const goods = placeGoods(strings, registry, place);
+      if (goods !== '') say(strings.get(place.known === 'scouted' ? 'ui.sorties.holds' : 'ui.sorties.said', { goods }), want === undefined ? t.text : t.good, 2);
+      if (goods === '' && place.known === 'scouted') say(strings.get('ui.sorties.nothing_left'), t.dim, 2);
+      if (place.ours !== undefined) say(strings.get('ui.sorties.ours_there', { goods: thingsText(strings, registry, place.ours).text }), t.alert, 2);
+      if (placeTooFar(place)) say(strings.get('ui.sorties.round_trip_far', { road: placeRoadShort(strings, place) }), t.alert, 2);
+      else if (ctx.sendSortie !== undefined) {
+        captionButtons(s, col + 2, row, strings.get(place.known === 'rumoured' ? 'ui.sorties.key.rumour' : 'ui.sorties.key.place'), [() => ctx.ownKey?.('Enter'), () => ctx.ownKey?.('s')], { width: cols - 2 });
+        row += 1;
+      }
+    }
+    s.hit({ col: col - 1, row: first, cols: cols + 1, rows: 1 }, () => { panel.chosen = place.key; panel.grudge = 0; });
+    if (on) bringIn(panel, first, row, rows);
+  }
+  row += 1;
+  const keys: [string, CaptionRun][] = [
+    ...(places.length > 1 ? [['ui.sorties.key.choose', null] as [string, CaptionRun]] : []),
+    ...(ctx.farMap === undefined ? [] : [['ui.sorties.key.far_map', () => ctx.ownKey?.('w')] as [string, CaptionRun]]),
+  ];
+  if (keys.length > 0) {
+    captionButtons(s, col, row, keys.map(([key]) => strings.get(key)).join('  '), keys.map(([, run]) => run), { width: cols });
+    row += 2;
+  }
+  return row;
+}
+
+/** The raids there is a tale of, the newest first; what scouts saw is told by the place. */
+const tales = (ctx: Pick<PanelContext, 'readers'>): readonly SortieView[] => (reader(ctx)?.sent() ?? []).filter((sortie) => sortie.tale !== undefined).reverse();
+
+/** How the last raids went, the newest first; nothing before the first. A click on one opens its tale. */
+function drawTales(s: Surface, col: number, row: number, cols: number, ctx: PanelContext): number {
+  const t = s.theme;
+  const { strings } = ctx;
+  const over = (reader(ctx)?.sent() ?? []).filter((sortie) => sortie.told !== undefined).slice(-TALES_SHOWN).reverse();
+  if (over.length === 0) return row;
+  separator(s, col, row, cols, strings.get('ui.sorties.tales'));
+  row += 1;
+  for (const sortie of over) {
+    const told = toldText(strings, sortie);
+    const place = placeOf(ctx, sortie.order.place);
+    if (told === null || sortie.told === undefined) continue;
+    if (place !== undefined) placeMark(s, col, row, place);
+    const date = sortieDate(strings, sortie.told.tick);
+    const first = row;
+    row += wrapLabel(s, col + 2, row, sortieTitle(ctx, sortie.order), { width: cols - 2, keys: false });
+    label(s, col + cols - date.length, row, date, { fg: t.dim, keys: false });
+    row += wrapLabel(s, col + 2, row, told.text, { fg: told.tone === 'bad' ? t.bad : told.tone === 'alert' ? t.alert : t.good, width: cols - date.length - 3, keys: false });
+    const { takings, freed } = sortie.told;
+    if (freed !== undefined) row += wrapLabel(s, col + 2, row, strings.get('ui.sorties.told_freed', { names: namesOf(ctx, freed) }), { fg: t.good, width: cols - 2, keys: false });
+    if (takings !== undefined) row += wrapLabel(s, col + 2, row, strings.get('ui.sorties.brought', { goods: takingsText(strings, ctx.registry, takings), worth: takingsWorth(ctx.registry, takings).toLocaleString('en-US') }), { fg: t.dim, width: cols - 2, keys: false });
+    if (sortie.tale !== undefined && ctx.openTale !== undefined) s.hit({ col: col - 1, row: first, cols: cols + 1, rows: row - first }, () => ctx.openTale?.(sortie.id));
+  }
+  if (tales(ctx).length > 0 && ctx.openTale !== undefined) {
+    captionButtons(s, col, row, strings.get('ui.sorties.key.tale'), [() => ctx.ownKey?.('t')], { width: cols });
+    row += 1;
+  }
+  return row;
+}

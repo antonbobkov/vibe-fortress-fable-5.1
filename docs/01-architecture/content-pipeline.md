@@ -41,6 +41,11 @@ Content is data. The Markdown tables in `03-content/` are the source of truth; t
 | `caravanGoods` | `CaravanGoodsDef` | trade |
 | `weatherTables` | `WeatherTransitionDef` | weather |
 | `strings` | `Record<StringKey, string>` | ui, announcements |
+| `placeKinds` | `PlaceKindDef` ([places.md](../03-content/places.md)) | sorties |
+| `placeGrounds` | `PlaceGroundDef` | sorties |
+| `placeHolds` | `PlaceHoldDef` | sorties |
+| `placeNames` | word lists | sorties |
+| `grudgeKinds` | what a line of the grudge book is of, who did it, where it goes | sorties |
 | `hints` | `HintDef` | ui |
 | `tutorial` | `TutorialStepDef` | ui (the tutorial) |
 | `milestones` | `MilestoneDef` | legend |

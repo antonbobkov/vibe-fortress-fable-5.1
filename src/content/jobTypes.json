@@ -456,6 +456,19 @@
     "interruptible": true
   },
   {
+    "id": "let_out_animal",
+    "name": "Let out animal",
+    "labor": "animal_care",
+    "skill": "animal_care",
+    "target": "entity",
+    "workTile": "adjacent",
+    "baseTicks": "LET_OUT_TICKS",
+    "tool": null,
+    "xp": 2,
+    "producer": "animals",
+    "interruptible": false
+  },
+  {
     "id": "link_mechanism",
     "name": "Link mechanism",
     "labor": "mechanics",

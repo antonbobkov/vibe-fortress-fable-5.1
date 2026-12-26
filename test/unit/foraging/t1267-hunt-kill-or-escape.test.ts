@@ -97,6 +97,7 @@ describe('T-1271 wild yaks can be marked for hunting', () => {
     const wild = w.spawnCreature('yak', w.index(25, 20, Z), 'wild');
     const tame = w.spawnTame('yak', w.index(30, 20, Z));
     expect(w.game.world.entities.has(wild, C.Wild)).toBe(true);
+    w.spawnItem('crossbow', 'oak', w.index(1, 1, Z));
     expect(w.game.world.applyCommand({ type: 'SetHuntable', species: 'yak', on: true })).toMatchObject({ ok: true });
     w.step(10);
     const jobs = w.readers.of<JobsReader>('11');

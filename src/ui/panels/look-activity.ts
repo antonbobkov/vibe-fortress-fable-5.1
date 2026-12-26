@@ -20,6 +20,7 @@ import type { EntityId } from '@core/types';
 import { CONDITION_MAX } from '@systems/animals';
 import { weaponOf } from '@systems/combat';
 import { FIGHTING_ACTIVITY, FLEEING_ACTIVITY, HIDING_ACTIVITY, type DwarvesReader } from '@systems/dwarves';
+import type { JobsReader } from '@systems/jobs';
 import type { MagicReader } from '@systems/magic';
 import { sulkOf } from '@render/scene/sulk';
 import { creatureWords } from '../announcements';
@@ -75,6 +76,8 @@ interface CombatLike {
   targetOf(id: EntityId): EntityId;
   /** The ally for whom a shooter holds its shot now; 0 when none. */
   shotHeldFor(id: EntityId): EntityId;
+  /** The same for a hunter and its quarry (09 § Hunting). */
+  onHuntLine(hunterId: EntityId, quarryId: EntityId): EntityId;
 }
 
 /** A creature the map shows (a stealthed hostile not yet spotted is not), alive and somewhere. */
@@ -134,6 +137,19 @@ function foeWords(ctx: ActivityContext, id: EntityId): Span[] | null {
   return stringSpans(strings, strikeKey(ctx, id, foe, dwarf), { foe: foeSpan(ctx, foe) });
 }
 
+/** A hunter who holds its shot at its quarry (09 § Hunting, somebody on the line): at what, and who is in the way; null for any other. */
+function huntHeldWords(ctx: ActivityContext, id: EntityId): Span[] | null {
+  const { readers, strings } = ctx;
+  if (!readers.has('11') || !readers.has('16')) return null;
+  const jobs = readers.of<JobsReader>('11');
+  const job = jobs.forWorker(id);
+  if (job === undefined || job.data['huntStarted'] !== true || jobs.typeOf(job.id) !== 'hunt') return null;
+  const quarry = job.target.ref;
+  if (job.target.kind !== 'entity' || !seen(readers, quarry)) return null;
+  const friend = readers.of<CombatLike>('16').onHuntLine(id, quarry);
+  return friend === 0 ? null : stringSpans(strings, 'ui.look.foe.held', { foe: foeSpan(ctx, quarry), friend: foeSpan(ctx, friend) });
+}
+
 /**
  * Look's activity line, as spans (24 § Inspection): a creature caged or down as {@link creatureActivity}
  * says; a fighter with its foe, a fleeing dwarf with what it flees, each a link; a dwarf in a sulk the
@@ -145,6 +161,8 @@ export function creatureActivitySpans(ctx: ActivityContext, id: EntityId): Span[
   const foe = foeWords(ctx, id);
   if (foe !== null) return foe;
   if (ctx.readers.entities.has(id, C.Brain)) {
+    const hunt = huntHeldWords(ctx, id);
+    if (hunt !== null) return hunt;
     const sulk = sulkOf(ctx.readers, ctx.registry, id);
     if (sulk !== null) return [{ text: ctx.strings.get(`ui.look.sulk.${sulk}`) }];
   }

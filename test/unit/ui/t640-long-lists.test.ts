@@ -167,7 +167,8 @@ describe('T-640 Jobs batches open jobs, wraps its summary and says why an old jo
     const job = board.jobs.get(id)!;
     job.state = 'blocked';
     job.blockedReason = 'unreachable';
-    expect(f.jobs.rows(f.ctx).map((r) => r.jobs.length)).toEqual([16, 1]);
+    // The stuck one first.
+    expect(f.jobs.rows(f.ctx).map((r) => r.jobs.length)).toEqual([1, 16]);
   });
 
   it('a summary too long for the panel wraps instead of ending in »', () => {
@@ -183,8 +184,9 @@ describe('T-640 Jobs batches open jobs, wraps its summary and says why an old jo
     expect(rows[0]).toBe('16 open · 10 claimed · 1000');
     expect(rows[1]).toBe('blocked');
     expect(rows.slice(0, 8).join('\n')).not.toContain('»');
-    expect(rows[2]).toMatch(/^\/filter/);
-    expect(rows.some((row) => row.startsWith('Blocked: 1000 no path'))).toBe(true);
+    expect(rows[2]).toBe('Dwarves: 1 idle');
+    expect(rows[3]).toMatch(/^\/filter/);
+    expect(rows.some((row) => row.startsWith('Stuck: 1000 no path'))).toBe(true);
   });
 
   it('a job open more than a day shows its age, and the line under the list says why nobody takes it', () => {

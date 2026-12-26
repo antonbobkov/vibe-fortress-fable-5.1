@@ -11,7 +11,7 @@ import { POWDER_KEG_ITEM, type IntendedDrop, type TerrainCore } from './api';
 import type { BlastDirection } from '@core/system';
 import { vaultCarving, type VaultArtClass } from './generate/vault-artifacts';
 import type { MaterialClass } from './rules/transitions';
-import type { BarrowState, DesignationEntry, MereState } from './state';
+import type { BarrowState, DesignationEntry, Engraving, MereState } from './state';
 
 /** `03` § Discovery: "the material is shown as 'unknown rock'". */
 export const UNKNOWN_ROCK = 'unknown rock';
@@ -28,10 +28,12 @@ export interface TileInspection {
   /** The material's name, or "unknown rock" for an undiscovered tile. */
   readonly material: string;
   readonly materialClass: MaterialClass | 'unknown';
+  /** The names of the metals a discovered wall of ore gives; absent for any other tile. */
+  readonly ore?: readonly string[];
   readonly smoothed: boolean;
   readonly engraved: boolean;
   readonly designation: { kind: Designation; priority: Priority } | null;
-  readonly engraving: { quality: number; engraverId: EntityId; motif: number } | null;
+  readonly engraving: Engraving | null;
   readonly forbidden: boolean;
   readonly restricted: boolean;
 }
@@ -40,7 +42,7 @@ export interface TerrainReader {
   designationAt(i: TileIndex): { kind: Designation; priority: Priority } | null;
   /** A fresh array in tile order. */
   designations(): DesignationEntry[];
-  engravingAt(i: TileIndex): { quality: number; engraverId: EntityId; motif: number } | null;
+  engravingAt(i: TileIndex): Engraving | null;
   surfaceZ(x: number, y: number): number;
   isSupported(i: TileIndex): boolean;
   /** `n` is 1, 2 or 3. */
@@ -52,6 +54,8 @@ export interface TerrainReader {
   materialClassAt(i: TileIndex): MaterialClass;
   spec(): LocalMapSpec | null;
   isForbidden(i: TileIndex): boolean;
+  /** The standing trees of the second cavern's lanternwood grove, ascending (`03` § The lanternwood grove). */
+  lanternGrove(): TileIndex[];
   /** The tile is one of a `starfall` map's crater tiles (`03` § State `craterTiles`). */
   isCrater(i: TileIndex): boolean;
   /** The boneyard whose ribs hold the tile, or -1 (`03` § State `boneyards`). */
@@ -98,7 +102,7 @@ export interface TerrainReader {
 }
 
 /** A barrow as the other systems and the map see it (`03` § Barrows). */
-export type BarrowSeen = Readonly<Pick<BarrowState, 'centre' | 'stone' | 'opened' | 'keeperId' | 'laid'>>;
+export type BarrowSeen = Readonly<Pick<BarrowState, 'centre' | 'stone' | 'opened' | 'keeperId' | 'laid' | 'quiet' | 'amends'>>;
 
 /** A packed charge as the map and the look panel show it (`03` § Blasting). */
 export interface ChargeSeen {
@@ -148,7 +152,7 @@ export function makeReader(
     if (map.hasFlag(i, TileFlag.Constructed)) return 'constructed';
     return facts.classOf(map.materialAt(i));
   };
-  const engravingAt = (i: TileIndex): { quality: number; engraverId: EntityId; motif: number } | null => {
+  const engravingAt = (i: TileIndex): Engraving | null => {
     const e = core.engravings.get(i);
     return e === undefined ? null : { ...e };
   };
@@ -170,6 +174,7 @@ export function makeReader(
     materialClassAt,
     spec,
     isForbidden: (i) => core.isForbidden(i),
+    lanternGrove: () => core.standingGrove(),
     isCrater: (i) => core.isCrater(i),
     boneyardAt: (i) => core.boneyardAt(i),
     boneyardEntered: (b) => core.boneyardsEntered[b] === true,
@@ -184,8 +189,9 @@ export function makeReader(
     fuseZoneAt: (i) => core.closedZoneAt(i),
     vaultsFound: () => core.vaults.flatMap((v, index) => v.seenAt < 0 ? [] : [{ index, tile: v.seenAt, kind: v.read || v.opened ? v.kind : null, opened: v.opened, ...(v.read ? vaultCarving(v, facts.registry) : {}) }]),
     isWardstone: (i) => map.validIndex(i) && facts.isWardstone(map.materialAt(i)),
-    barrows: () => core.barrows.map(({ centre, stone, opened, keeperId, laid }) => ({
+    barrows: () => core.barrows.map(({ centre, stone, opened, keeperId, laid, quiet, amends }) => ({
       centre, stone, opened, ...(keeperId === undefined ? {} : { keeperId }), ...(laid === undefined ? {} : { laid: [...laid] }),
+      ...(quiet === undefined ? {} : { quiet }), ...(amends === undefined ? {} : { amends }),
     })),
     barrowAt: (i) => core.barrowAt(i),
     barrowStoneAt: (i) => (core.barrows.length === 0 || map.kindAt(i) !== TileKind.Boulder ? -1 : core.barrows.findIndex((b) => b.stone === i)),
@@ -202,6 +208,7 @@ export function makeReader(
         kind,
         material: !discovered ? UNKNOWN_ROCK : plant ? plantName(facts.plant(map.materialAt(i))) : facts.materialName(map.materialAt(i)),
         materialClass: discovered ? materialClassAt(i) : 'unknown',
+        ...(discovered && kind === TileKind.Wall && facts.oreOf(map.materialAt(i)).length > 0 ? { ore: facts.oreOf(map.materialAt(i)) } : {}),
         smoothed: map.hasFlag(i, TileFlag.Smoothed),
         engraved: map.hasFlag(i, TileFlag.Engraved),
         designation: designationAt(i),

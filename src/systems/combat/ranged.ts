@@ -10,7 +10,9 @@ import { hastedTicks, immuneToBurn } from '@core/effects';
 import type { EntityStore } from '@core/entities';
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import { skyFoot } from '@core/pathfinding';
+import { isQuiet } from '@core/keeper';
 import type { Registry } from '@core/registry';
+import { BEAST_HOLDS_BACK_PERCENT } from '@systems/threats/constants';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import type { BodySlot, DamageType, EntityId, TileIndex } from '@core/types';
@@ -481,9 +483,12 @@ export function resolveProjectileHit(
     missile?: boolean | undefined;
     /** The launcher it left, when that has a killer's trait. */
     launcherId?: EntityId | undefined;
+    /** Whom it was meant for, when that is not the defender: the event says so (`aimedAt`, 0 for nobody). */
+    aimedAt?: EntityId | undefined;
   },
 ): number {
   if (options?.out !== undefined) options.out.part = null;
+  const astray = options?.aimedAt === undefined ? {} : { aimedAt: options.aimedAt };
   // Shield block check
   const shieldId = shieldOf(entities, registry, defenderId);
   const defConscious = isConscious(entities, defenderId);
@@ -502,6 +507,7 @@ export function resolveProjectileHit(
         damageType,
         amount: 0,
         outcome: 'blocked',
+        ...astray,
       });
       if (!options?.skipXp) {
         grantXp(entities, registry, defenderId, 'shield', 2, (e) => ctx.emit(e));
@@ -561,6 +567,7 @@ export function resolveProjectileHit(
     damageType,
     amount: damage,
     outcome: 'hit',
+    ...astray,
   });
 
   if (!options?.skipXp) {
@@ -685,6 +692,9 @@ export function fireRanged(
     weaponSkill = w.weaponDef.skill;
     weaponSize = w.weaponDef.size;
   }
+
+  // 18 § Great beasts, The ground a beast keeps: one let be drives off, and holds back.
+  if (isQuiet(entities.get(shooterId, C.Hostile))) rawDamage *= BEAST_HOLDS_BACK_PERCENT / 100;
 
   // Compute hit chance and roll; enchanted ammunition adds its `to_hit` (25 § Enchantments in combat).
   const toHit = effectSum(itemEnchantEffects(entities, registry, projectileItemId), 'to_hit');
@@ -928,7 +938,7 @@ function advanceSingleProjectile(
           proj.damage,
           proj.damageType,
           wDef,
-          { out, skipXp: proj.skipXp, missile: proj.itemId !== 0, launcherId: proj.launcherId },
+          { out, skipXp: proj.skipXp, missile: proj.itemId !== 0, launcherId: proj.launcherId, aimedAt: proj.targetId },
         );
         if (proj.spell !== undefined && dealt > 0) applySpellOnHit(ctx, proj.spell, proj.spellPower ?? 1000, proj.shooterId, bystander, dealt);
         ammoOnHit(ctx, proj.itemId, proj.shooterId, bystander, out.part, dealt);

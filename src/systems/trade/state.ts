@@ -16,7 +16,8 @@ export interface TradeSession {
   /** 20 § Trading: an offer of this session has held star steel, and the merchant asked (absent: no). */
   starSteelAsked?: boolean;
 }
-export interface ReputationEntry { tick: number; civ: Civ; delta: number; reason: string }
+/** `barrow`: the barrow that changed it (03 § Barrows), by its place in the list; absent for every other reason. */
+export interface ReputationEntry { tick: number; civ: Civ; delta: number; reason: string; barrow?: number }
 
 export interface ActiveCaravan {
   partyId: EntityId;
@@ -38,16 +39,24 @@ export interface ActiveCaravan {
   attacked: boolean;
   lost: boolean;
   giftedThisCaravan?: number;
+  /** § Requests: the order its trader misread, told as it stands at the depot (omitted when none, and once told). */
+  misread?: { itemType: string; material: string; count: number };
   /** § Reputation effects: the price of what it brought, old work apart, taken as it unloads (absent in older saves: reckoned from what is left). */
   broughtPrice?: number;
   /** § Reputation effects: the reputation this visit's trades have given so far (omitted while none). */
   tradeRegard?: number;
-  /** A `TradeOpen` sent while the caravan walked to the depot: the trade job is made when it reaches it (omitted while false). */
+  /** § Meals: the meals of ours it has taken this visit, sold or given (omitted while none). */
+  mealsTaken?: number;
+  /** A `TradeOpen` sent while the caravan walked to the depot, or while none of its merchants was awake: the trade job is made when it reaches it, or one wakes (omitted while false). */
   tradeAsked?: boolean;
   /** The day-before-leaving alert has been raised for this stay (omitted while false). */
   leavingWarned?: boolean;
   /** On its way from a depot that is gone to another: the ticks of its stay already over (omitted otherwise). */
   stayed?: number;
+  /** § Movement step 4: since when its unconscious hold it up: one of them on the way in, all of them at any time (omitted while none do). */
+  downSince?: number;
+  /** § Movement step 5: the members struck by a missile of the fortress's meant for another, and whose it was (omitted while none). */
+  astray?: Record<number, EntityId>;
   /** § Old work: the artifact it brought to sell, until the fortress buys it; `last` the second time (omitted when none). */
   oldWork?: { itemId: EntityId; last?: true };
 }

@@ -152,6 +152,11 @@ function rowFields(
   };
 }
 
+/** The most that come with a raid at a schedule peril; a hall no raid comes to reads peril 1's row. */
+export function mostOfRaid(registry: Registry, schedulePeril: number): number {
+  return registry.derived<readonly ThreatScheduleRow[]>('threatSchedules').find((r) => r.kind === 'raid' && r.peril === Math.max(1, schedulePeril))?.max ?? 0;
+}
+
 function disabledEntry(kind: string, peril: number): ThreatScheduleEntry {
   return {
     kind,

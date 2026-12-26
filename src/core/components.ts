@@ -162,7 +162,7 @@ export interface Title {
 }
 
 export interface Brain {
-  behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | 'work' | 'social' | 'idle';
+  behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | 'work' | 'social' | 'idle' | 'march';
   behaviorUntil: Tick;
   targetTile: TileIndex;
   activity: string;
@@ -310,6 +310,8 @@ export interface Item {
   age?: 1 | 2;
   /** A meal's seasonings: the materials of its ingredients tagged `seasoning`, ascending (`12` § Operation); absent: none. */
   seasoned?: Idx<'MaterialDef'>[];
+  /** Rotten food that was a dish: the meal's type before it rotted (`13` § Rot); absent: no dish. */
+  dish?: Idx<'ItemTypeDef'>;
   /** A `stuffed` item's stuffing: the material of its last input (`12` § Operation); absent: none. */
   stuffing?: Idx<'MaterialDef'>;
   /** The tick it turns to compost on a compost heap (`13` § The compost heap); absent: no count. */
@@ -342,6 +344,8 @@ export interface ItemArt {
   from?: string;
   /** An inspired work's least worth. */
   floor?: number;
+  /** Whose likeness a statue is, by name. */
+  of?: string;
   /** The dwarf it was given to (`16` § Equipment). */
   bearerId?: EntityId;
   /** The dwarf who bore it last, once it is nobody's again (15: `artifact_lost`); absent: none yet, or one bears it now. */
@@ -424,6 +428,8 @@ export interface WorkOrder {
   targetType?: Idx<'ItemTypeDef'>;
   /** The tomb a standing coffin order makes coffins for (`12` § Work orders, Coffins for a tomb); absent: none. */
   forZoneId?: EntityId;
+  /** The tick from which a workshop has started other orders before this one (`12` § Work orders, Turns); absent: it waits for nobody. */
+  waitingSince?: number;
 }
 
 export interface Workshop {
@@ -610,6 +616,8 @@ export interface Party {
   breached?: true;
   /** 18 § Siege breakers, Wrecking (T-1563): what a raid or siege with no way in does to what stands outside. Absent: it has not looked in vain. */
   wreck?: WreckState;
+  /** 18 § Party AI, Freezing (T-1632): the ticks the party has stood in a cold that wounds. Absent: none. */
+  frost?: { ticks: number; /** It stood in it at its last think. */ now?: true; /** It has been told of. */ told?: true };
 }
 
 /** 18 § Great beasts: one kind of thing a beast has taken, and how many. */
@@ -646,6 +654,10 @@ export interface BeastVisit {
   stayUntil: Tick;
   /** The fortress struck it: the tick; absent while it is let be. */
   engaged?: Tick;
+  /** Let be, it went for someone on its ground: the tile it stood on as it began, and the last tick it held to it; absent: it never has. */
+  quarrel?: { ground: TileIndex; last: Tick };
+  /** Let be, a blow of its own went home: the tick until which it minds nobody; absent: none has. */
+  calmUntil?: Tick;
   /** All it has taken, one entry a thing. */
   took: BeastTook[];
   /** What it took since its last note, one entry a thing; absent: nothing. */
@@ -742,6 +754,8 @@ export interface WreckState {
   shutOut?: Tick;
   /** There was nothing outside to wreck. */
   nothing?: true;
+  /** 18 § Party AI, Freezing: the party has turned home, and the bands still out follow when what they are at is wrecked. */
+  last?: true;
   why: UselessBreaker[];
   /** How many more things of each kind it will wreck, and in all. */
   left: Record<WreckKind, number>;
@@ -875,6 +889,8 @@ export interface Hostile {
    * an older save's, where a sleeping guardian counts as yes).
    */
   wakesNear?: boolean;
+  /** A great beast in its own lair: it has nowhere to flee to, whatever it has lost (27 § The fight, *The lair*). Absent: no. */
+  cornered?: true;
   /**
    * 18 § Cavern monsters: a cavern monster not yet heard: it woke before its cavern was breached, or its
    * line was dropped because it could not walk to the fortress. It is announced when it first can, at
@@ -898,6 +914,8 @@ export interface Hostile {
   outdoors?: true;
   /** 18 § Party composition, The dead who rise: the tile a restless dead stood up on; absent for every other hostile, and in older saves. */
   rose?: TileIndex;
+  /** 27 § The fight: the post of one of a people who hold a place, and how far from it he goes after a foe; absent for every other hostile. */
+  post?: { tile: TileIndex; reach: number };
 }
 
 /** 18 § Cavern monsters: a barrow's keeper, whose `home` is the barrow's middle. */
@@ -949,6 +967,8 @@ export interface Wild {
   mealId?: EntityId;
   /** A heavy sleeper, decided once at its arrival (08 § Wild behavior, `sleep`, T-540); absent: not. */
   heavySleeper?: true;
+  /** 08 § Wild behavior, *Loses its nerve* (T-1623): the tick it did, in a region of peril 0; it goes for no dwarf since, unless one strikes it. Absent: it has not. */
+  nerveLost?: Tick;
   /** 08 § Fliers: a roost flier's roost (the drop tile it hangs over); absent: none. */
   roost?: TileIndex;
   /** 08 § Fliers: a predator flier's dive at its target lasts until this tick; absent: not diving. */
@@ -1072,11 +1092,23 @@ export interface LingerPlace {
   buildingId?: EntityId;
 }
 
+/** `10` § The lingering, After its habit: what a lingerer stands by, the tile beside it, and whom or which workshop. */
+export interface LingerSeek {
+  kind: 'bed' | 'dwarf' | 'work' | 'weapons' | 'barracks' | 'body' | 'tomb' | 'names';
+  tile: TileIndex;
+  who?: EntityId;
+  buildingId?: EntityId;
+}
+
+/** 10 § The lingering: what a dead dwarf's body was lost to. */
+export type BodyLost = 'blast' | 'fire' | 'eaten' | 'taken' | 'magma';
 /** `10` § The lingering: a dead dwarf that has not left. It has a `Position` only from sunset to sunrise. */
 export interface Lingering {
   dwarfId: EntityId;
   /** Its corpse; 0 when it never had one. */
   corpseId: EntityId;
+  /** What took the corpse, where that is known. Absent: nothing has, or nobody knows. */
+  bodyLost?: BodyLost;
   traits: Idx<'TraitDef'>[];
   profession: string;
   diedTick: Tick;
@@ -1107,6 +1139,25 @@ export interface Lingering {
   company?: true;
   /** When its habit was last told in the log. Absent: never. */
   toldTick?: Tick;
+  /** What it stands by since the last sunset instead of its haunt, its habit's nights being over. Absent: its haunt. */
+  seek?: LingerSeek;
+  /** Its habit since the last line of the week: the nights it was done, the last of them, and the dwarf or door it touched. Absent: not done. */
+  lately?: { habit: string; nights: number; tick: Tick; byId?: EntityId; doorId?: EntityId };
+  /** When the line of the week was last about it. Absent: never. */
+  weekTick?: Tick;
+  /** The last dwarf of the hall the log said it sat with. Absent: none. */
+  satWithLast?: EntityId;
+}
+
+/**
+ * A dwarf or an animal of the hall that is off the map with one of its raids (27 § Being away). It has no
+ * `Position`, and all by which a system finds one to work on is put away in `kept`, so that no loop over the
+ * hall's people meets it; what it is to others (its name, its ties, its skills, its title) stays with it.
+ */
+export interface Away {
+  sortieId: number;
+  /** By component name: the save's form of the components put away, as JSON text, which a load leaves as it is. */
+  kept: Record<string, string>;
 }
 
 /**
@@ -1336,6 +1387,7 @@ const SPECS: Spec[] = [
   { name: 'Summoned', owner: '25' },
   { name: 'Risen', owner: '25' },
   { name: 'Lingering', owner: '10' },
+  { name: 'Away', owner: '27' },
 ];
 
 function define<T>(spec: Spec, id: number): ComponentType<T> {
@@ -1403,6 +1455,7 @@ export const C = {
   Summoned: typed<Summoned>('Summoned'),
   Risen: typed<Risen>('Risen'),
   Lingering: typed<Lingering>('Lingering'),
+  Away: typed<Away>('Away'),
 } as const;
 
 /** An entity store that knows every component type. `entities.ts` stays free of this module. */
