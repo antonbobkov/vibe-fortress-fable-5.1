@@ -56,7 +56,8 @@ export function awayRoll(ctx: SortieWords): { readonly n: number; readonly rows:
   if (!ctx.readers.has('27')) return { n: 0, rows: [] };
   const sorties = ctx.readers.of<SortiesReader>('27');
   const out = sorties.current();
-  const party = out === undefined ? [] : [...out.members, ...out.hands].filter((id) => sorties.awayAt(id) !== undefined);
+  // One whom the place kept has a row of his own from the day the others are home.
+  const party = out === undefined ? [] : [...out.members, ...out.hands].filter((id) => { const away = sorties.awayAt(id); return away !== undefined && away.held !== true; });
   const held = sorties.held?.() ?? [];
   const lead = party[0];
   return {
@@ -98,7 +99,7 @@ export function partyText(ctx: SortieWords, sortie: Pick<SortieView, 'order' | '
     if (squad === undefined) continue;
     const n = sortie.members.filter((m) => squad.members.includes(m)).length;
     left -= n;
-    parts.push(ctx.strings.get('ui.sorties.squad_n', { squad: squad.name, n }));
+    if (n > 0) parts.push(ctx.strings.get('ui.sorties.squad_n', { squad: squad.name, n }));
   }
   // Scouts, and fighters whose squad is no more.
   if (sortie.order.way === 'scout') parts.push(...sortie.members.map((id) => nameOf(ctx, id)));
@@ -107,6 +108,13 @@ export function partyText(ctx: SortieWords, sortie: Pick<SortieView, 'order' | '
   const beasts = beastsText(ctx, sortie.beasts.map((id) => speciesOf(ctx, id)));
   if (beasts !== '') parts.push(beasts);
   return listText(ctx.strings, parts, 'and');
+}
+
+/** Those of it who are with it still: once it is told of, those who came home. */
+export function stillWith(sortie: Pick<SortieView, 'members' | 'hands' | 'beasts' | 'told'>): Pick<SortieView, 'members' | 'hands' | 'beasts'> {
+  const { members, hands, beasts, told } = sortie;
+  if (told === undefined) return { members, hands, beasts };
+  return { members: members.filter((id) => told.home.includes(id)), hands: hands.filter((id) => told.home.includes(id)), beasts: beasts.filter((id) => told.beasts.includes(id)) };
 }
 
 /** Its orders: "storm; turn back when a third are down"; '' for scouts, who have none. */
