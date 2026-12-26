@@ -32,7 +32,8 @@ describe('T-1690 the first cave', () => {
         system.wave = wave;
         const game = new HeadlessGame({ seed: map.seed, world: 'empty', worldMap: map, systems: [system] });
         system.handle({ type: 'CaravanAtDepot', civ: 'hillfolk', partyId: 1, depotId: 1 } as never, { world: game.world, tick: game.tick, emit: () => undefined } as unknown as TickContext);
-        expect(system.reader().seen()).toMatchObject([{ kind: 'beast_cave', known: 'known', region: first[0]?.region }]);
+        expect(system.reader().seen()).toContainEqual(expect.objectContaining({ kind: 'beast_cave', known: 'known', region: first[0]?.region }));
+        expect(system.reader().seen().filter((p) => p.known === 'known')).toHaveLength(1);
         told += 1;
       }
     }

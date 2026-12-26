@@ -117,7 +117,7 @@ interface SpeciesRow {
   readonly attacks: readonly AttackDef[];
 }
 
-interface BodyPlanRow {
+export interface BodyPlanRow {
   readonly id: string;
   readonly parts: Record<BodySlot, { hit: number; hpFactor: number }>;
 }

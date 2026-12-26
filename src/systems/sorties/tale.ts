@@ -332,6 +332,8 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   else if (people !== undefined && came > 0) tell(first('alarm')?.at ?? 0, `folk.${people}`, 86);
 
   // ---------- what the dead left ----------
+  const own = first('at_home');
+  if (own?.what !== undefined) tell(own.at, `at_home.${own.what}`, 71);
   const sprung = first('trap');
   if (sprung !== undefined && party.has(sprung.who)) tell(sprung.at, 'trap', 72, () => ({ who: party.name(sprung.who as EntityId), what: w.trap(sprung.what) }));
   const spied = first('trap_seen');

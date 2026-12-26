@@ -51,6 +51,8 @@ Measured over 24 worlds and 6,268 halls (every fifth region of ten small, ten st
 
 **Lairs.** The great beasts that may come to a hall ([18](18-threats-monsters-and-raids.md) § Great beasts) live somewhere. For each kind the hall's own region can send, in the order of their rows, the nearest region of a biome it is at home in, `LAIR_TRAVEL_LEAST` or more off, is its lair, one that holds nothing else if there is such a one. A beast with no home in reach has none, and a hall no beast ever comes to has no lairs. It is drawn on nothing, and is the hall's own as the nearest cave is.
 
+**A hold and a neighbour.** Where a hall's own region has peril `GIVEN_HOLD_PERIL` or more and no goblin hold lies within `GIVEN_TRAVEL`'s second number, one lies between its two numbers. A hall with no steading or grove so near is given one in the same way, at any peril. The region is drawn on `hash(S, 'worldgen.places.given', hall's region, kind)` from those that hold nothing else of this hall's or of the world's: from those where the kind may lie, or where there is none, for a hold from those of peril `GIVEN_HOLD_PERIL` or more, and at last from any. Its grain and name are drawn next. No hold nearer than the first number is told of. All that is this hall's, as the first cave is; it moves no other place and changes no name, so an older game finds them beside what it has heard of already.
+
 **The player's own.** A hall of an earlier game in the same world that ended ([02](02-embark-and-loadout.md) § Ruins) is an old hall there, under its own name, in place of whatever its region held. The Legends know it: a hall in whose reach it lies learns of it by itself, `known`, one a day (`from: 'ruin'`).
 
 ### Strength
@@ -108,7 +110,14 @@ A hall knows nothing of a place until it is told, and what it knows only grows.
 | `known` | more talk | its name and kind, who holds it and about how many (18's few, band, horde; one alone is one), and the `PLACE_KNOWN_GOODS` dearest of its goods |
 | `scouted` | the hall's scouts | the count of its holders on the day they looked, and all its goods with their counts |
 
-**Traders' talk.** When a caravan reaches a depot, its people, if their standing is `PLACE_TALK_MIN_STANDING` or more, tell of one place. The first is the first cave, `known` at once, so that the hall can go there. Then the nearest that holds something the hall lacks, the most wanted lack first, if no place it knows of has that already: such a place is `known` at once, told by that good (`said`). Then the nearest place in reach that the hall has not heard of, a rumour, but known at once where the hall has heard of no place yet. When there is none left they tell more of the nearest rumour, which is then known. A people says nothing of its own settlements, and speaks of lairs last. One piece of news a caravan, and no draw.
+**Traders' talk.** When a caravan reaches a depot, its people, if their standing is `PLACE_TALK_MIN_STANDING` or more, tell of two places, each on a line of its own in the log, with no draw:
+
+1. *Of what the hall lacks.* The first of all is the first cave, `known` at once, so that the hall can go there. After it, a place that holds something the hall lacks, if no place it knows of has that already: the most wanted lack first, the nearest place that has it, but any lack that a place within `NEWS_NEAR_TRAVEL` answers before one that lies farther. Such a place is `known` at once, told by that good (`said`). Where nothing answers, they tell only the second.
+2. *Of what lies about.* The nearest other place in reach that the hall has not heard of: a rumour, but known at once where the hall has heard of no place yet. When there is none left they tell more of the nearest rumour, which is then known.
+
+A people says nothing of its own settlements. It speaks of lairs last, until the hall's year `NEWS_LAIR_YEAR` or until a great beast has been at the hall and left its tracks; from then on a lair is a place like another.
+
+NEWSTABLE
 
 **Tracks.** A great beast that has been at the hall and is gone, alive or dead, leaves a way to follow: its lair is `known` that day (`from: 'tracks'`). One slain at the gate leaves its lair open, with nobody in it and everything on the heap.
 
@@ -886,11 +895,15 @@ They are in `src/systems/sorties/constants.ts`.
 | `SORTIE_REACH` | 12 | travel cost | some 160 regions on a standard world |
 | `SORTIE_DAYS_PER_COST` | 1 | days | one way |
 | `FIRST_CAVE_TRAVEL` | 3–5 | travel cost | |
+| `GIVEN_TRAVEL` | 5–8 | travel cost | a hold, a steading or a grove a journey off, not next door |
+| `GIVEN_HOLD_PERIL` | 2 | peril | |
 | `FIRST_CAVE_GRAINS` | 500 | grains | three or four hold it in the first years, where another cave has three to six |
 | `NEAR_TRAVEL` | 3 | travel cost | |
 | `LAIR_HOLDERS` | 2 | black hounds | one alone lost to four green dwarves eleven times of twelve |
 | `SCOUT_FRESH_DAYS` | 28 | days | a season |
 | `PLACE_TALK_MIN_STANDING` | 0 | standing | |
+| `NEWS_NEAR_TRAVEL` | 4 | travel cost | |
+| `NEWS_LAIR_YEAR` | 3 | year | a great beast may come to the gate from then on |
 | `PLACE_KNOWN_GOODS` | 3 | goods | |
 | `LAIR_TRAVEL_LEAST` | 2 | travel cost | |
 | `WORN_QUALITY`, `GRAVE_QUALITY` | 0, 0 | quality | |

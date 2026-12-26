@@ -24,7 +24,7 @@ import type { ArtifactRecord } from '@systems/items/artifact-list';
 import type { ItemsReader } from '@systems/items/reader';
 import { sizeBandOf } from '@systems/threats/reader';
 import { wayTo, type WorldMap } from '@systems/worldgen';
-import { EMPTY_FOR_GOOD, NEAR_TRAVEL, PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, PLACE_WAVE_BUILT, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, TALES_KEPT, TALES_PINNED_MOST } from './constants';
+import { EMPTY_FOR_GOOD, NEAR_TRAVEL, NEWS_LAIR_YEAR, NEWS_NEAR_TRAVEL, PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, PLACE_WAVE_BUILT, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, SORTIE_REACH, TALES_KEPT, TALES_PINNED_MOST } from './constants';
 import { GrudgeBook, type GrudgeNews } from './grudge';
 import { caveBeast, placeHolders, placeStrength, withoutFallen, type Holders } from './holders';
 import { Captivity, lostAt } from './held';
@@ -32,7 +32,7 @@ import { drawHolds, goodWorth, type HeldGood } from './holds';
 import { artifactAway, onCaptain, withOurs } from './hold';
 import { goodAnswers, hallLacks } from './lacks';
 import { RESTLESS } from './fight';
-import { HOME_CAVE, LAIR, OLD_HALL, placeKey, placesInReach, settledBy, type PlaceInReach } from './places';
+import { HOME_CAVE, LAIR, OLD_HALL, placeKey, placesInReach, SETTLEMENT, settledBy, type PlaceInReach } from './places';
 import type { AwayView, SortieOrder, SortieView } from './order';
 import type { SortiePort } from './port';
 import type { PlaceView, SortiesReader } from './reader';
@@ -42,7 +42,7 @@ import { checkOrder, choices, orderOf, tripDays, type SortieHall } from './rules
 import { KNOWINGS, type HeardPlace, type Knowing, type PlaceSource, type Sortie, type SortiesStateV1 } from './state';
 import { placeKind } from './tables';
 import { oldStory, type OldStory } from './old-story';
-import { peopleOf, SETTLEMENT } from './steading';
+import { peopleOf } from './steading';
 import { writeEmptyTale, writeTale, type TaleFacts } from './tale';
 
 export * from './constants';
@@ -375,9 +375,9 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   }
 
   /**
-   * § What the hall knows, traders' talk: a people that does not think ill of the hall tells one piece of news.
-   * They know what the hall never has to sell: a place that holds some of it comes first. Else it is the
-   * nearest place the hall has not heard of, and when there is none left, more of the nearest rumour.
+   * § What the hall knows, traders' talk: a people that does not think ill of the hall tells of two places:
+   * one that holds what the hall never has to sell, a near one before any other, and the nearest the hall has not heard of,
+   * or when there is none left, more of the nearest rumour.
    */
   private tradersTalk(civ: Civ, ctx: TickContext): void {
     if ((ctx.world.fortress.reputation[civ] ?? 0) < PLACE_TALK_MIN_STANDING) return;
@@ -388,26 +388,31 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const fresh = this.inReach().filter((p) => !this.heard.has(placeKey(p)) && other(p));
     const rumours = this.nearest().filter((p) => p.known === 'rumoured' && other(p));
     const lying = (p: PlaceInReach | HeardPlace): readonly HeldGood[] => ('goods' in p ? p.goods : drawHolds(this.map as WorldMap, p, this.registry));
-    // Of a great beast's lair they talk last, when they have nothing else to say.
-    fresh.sort((a, b) => Number(a.kind === LAIR) - Number(b.kind === LAIR));
     const news = [...fresh, ...rumours].sort((a, b) => a.travel - b.travel).map((place) => ({ place, goods: lying(place) }));
+    const holds = (lack: string, goods: readonly HeldGood[]): boolean => goods.some((g) => goodAnswers(lack, g, this.registry));
     // § The first cave: the first raid a hall can make, before anything farther off, whatever lies there.
     const first = fresh.find((p) => p.first === true);
-    if (first !== undefined) {
-      const said = this.lacks().find((lack) => lying(first).some((g) => goodAnswers(lack, g, this.registry)));
-      this.learn(first, 'known', 'traders', ctx, civ, said);
-      return;
+    const wanted = this.lacks().filter((lack) => !this.answered(lack));
+    const lackAt = (most: number): readonly [PlaceInReach | HeardPlace, string] | undefined => {
+      for (const lack of wanted) {
+        const has = news.find(({ place, goods }) => place.travel <= most && holds(lack, goods));
+        if (has !== undefined) return [has.place, lack];
+      }
+      return undefined;
+    };
+    const lacked = first === undefined ? lackAt(NEWS_NEAR_TRAVEL) ?? lackAt(SORTIE_REACH) : undefined;
+    const sought = first ?? lacked?.[0];
+    if (first !== undefined) this.learn(first, 'known', 'traders', ctx, civ, this.lacks().find((lack) => holds(lack, lying(first))));
+    else if (lacked !== undefined) this.learn(lacked[0], 'known', 'traders', ctx, civ, lacked[1]);
+    // And of the nearest place the hall has not heard of. Of a great beast's lair they talk last at first, when they have nothing else to say.
+    const lairsLast = yearOf(ctx.tick) < NEWS_LAIR_YEAR && !Array.from(this.heard.values()).some((p) => p.from === 'tracks');
+    const next = fresh.filter((p) => p !== sought).sort((a, b) => (lairsLast ? Number(a.kind === LAIR) - Number(b.kind === LAIR) : 0) || a.travel - b.travel || a.region - b.region)[0];
+    // The first there ever is is known by its name: enough is told to go there.
+    if (next !== undefined) this.learn(next, this.heard.size === 0 ? 'known' : 'rumoured', 'traders', ctx, civ);
+    else {
+      const rumour = rumours.find((p) => p !== sought);
+      if (rumour !== undefined) this.learn(rumour, 'known', 'traders', ctx, civ);
     }
-    for (const lack of this.lacks()) {
-      if (this.answered(lack)) continue;
-      const has = news.find(({ goods }) => goods.some((g) => goodAnswers(lack, g, this.registry)));
-      if (has === undefined) continue;
-      this.learn(has.place, 'known', 'traders', ctx, civ, lack);
-      return;
-    }
-    // Of the first place there ever is, enough is told to go there.
-    if (fresh[0] !== undefined) this.learn(fresh[0], this.heard.size === 0 ? 'known' : 'rumoured', 'traders', ctx, civ);
-    else if (rumours[0] !== undefined) this.learn(rumours[0], 'known', 'traders', ctx, civ);
   }
 
   /** § What the hall lacks. */

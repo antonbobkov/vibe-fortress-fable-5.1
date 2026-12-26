@@ -104,6 +104,7 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `rose.mound` | The first of the mounds' dead rises, when its mound is opened. |
 | `laid` | The sun lays the dead down again. |
 | `ran` | Found out at a mound or a lair, they run with what they hold. |
+| `at_home.<beast>` | A great beast does what it does only on its own ground, the first time it does (27 § The fight, *At home*). |
 | `in.yard.many`, `in.yard.one` | They come to a settlement by day, by how many guard it. |
 | `in.yard_steal.many`, `in.yard_steal.one` | They come to one by night, to steal. |
 | `folk.hillfolk` | The alarm at a Hillfolk steading: what those do who do not fight. |
@@ -403,6 +404,22 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `ran` | They ran for it, with what they had in their arms. |
 | `ran` | Then they ran. Nobody dropped anything. |
 | `ran` | They did not stay to argue. They ran. |
+| `at_home.hill_giant` | It swung its club all the way round. It did not need to aim. |
+| `at_home.hill_giant` | The giant swept its club about it like a scythe. |
+| `at_home.hoard_drake` | It breathed down the passage. There is not much room in a passage. |
+| `at_home.hoard_drake` | It filled the passage with fire. Those with shields were glad of them. |
+| `at_home.iron_boar` | It put its head down and went through the first rank. |
+| `at_home.iron_boar` | It came at them at a run, and the first rank went over like skittles. |
+| `at_home.roc` | It beat its wings, and they could hardly keep their feet. |
+| `at_home.roc` | It opened its wings, and the wind of them knocked the party about. |
+| `at_home.old_root` | Its roots came up out of the ground all round them and held them by the boots. |
+| `at_home.old_root` | The ground there is all roots, and all of them are its own. |
+| `at_home.rime_wyrm` | It breathed frost along the passage. Beards cracked. |
+| `at_home.rime_wyrm` | It breathed on them, and their boots froze to the floor. |
+| `at_home.dawn_troll` | It roared, and stones came down from the roof. |
+| `at_home.dawn_troll` | It roared until the roof began to fall in. |
+| `at_home.black_hound` | They howled. It is worse from close by. |
+| `at_home.black_hound` | The hounds howled, and every hair stood up. |
 | `in.yard.many` | They came to the gate {hour}. {N} {foes} stood in the yard. |
 | `in.yard.many` | They came in by the gate {hour}. {N} {foes} had been expecting a wagon. |
 | `in.yard.many` | {Hour} they were at the gate. {N} {foes} asked what we were selling. |

@@ -11,14 +11,16 @@ import type { Civ } from '@core/types';
 import { defaultFortressName } from '@systems/embark/party';
 import { beastSchedule, beastsOf } from '@systems/threats/beast-schedule';
 import { travelCosts, type RegionRecord, type RuinRecord, type WorldMap } from '@systems/worldgen';
-import { FIRST_CAVE_GRAINS, FIRST_CAVE_TRAVEL, LAIR_TRAVEL_LEAST, PLACE_WAVE_BUILT, SORTIE_REACH } from './constants';
-import { placeKinds, placeNames, type LiesRow, type PlaceKindRow } from './tables';
+import { FIRST_CAVE_GRAINS, FIRST_CAVE_TRAVEL, GIVEN_HOLD_PERIL, GIVEN_TRAVEL, LAIR_TRAVEL_LEAST, PLACE_WAVE_BUILT, SORTIE_REACH } from './constants';
+import { placeKind, placeKinds, placeNames, type LiesRow, type PlaceKindRow } from './tables';
 
 /** The kind the guarantee gives a hall that has none in reach. */
 export const HOME_CAVE = 'beast_cave';
 export const OLD_HALL = 'old_hall';
 export const BARROWS = 'barrow_field';
 export const LAIR = 'beast_lair';
+export const HOLD = 'goblin_hold';
+export const SETTLEMENT = 'settlement';
 /** Great beasts that lie on a hilltop or in a thicket, not under rock (§ The fight, *The lair*). */
 const UNDER_THE_SKY: ReadonlySet<string> = new Set(['hill_giant', 'iron_boar', 'roc', 'old_root']);
 export const liesUnderTheSky = (beast = ''): boolean => UNDER_THE_SKY.has(beast);
@@ -218,8 +220,9 @@ function lairs(world: WorldMap, hall: number, near: readonly Near[], held: Reado
 }
 
 /**
- * The places in reach of a hall, the nearest first and then by region id: the world's own, the
- * lairs of the beasts it may see at its gate, and the first cave: the nearest within `FIRST_CAVE_TRAVEL`, or where there is
+ * The places in reach of a hall, the nearest first and then by region id: the world's own (no hold nearer than a journey), the
+ * lairs of the beasts it may see at its gate, a hold and a steading or grove where the world has none near enough
+ * (`GIVEN_TRAVEL`), and the first cave: the nearest within `FIRST_CAVE_TRAVEL`, or where there is
  * none one more, in the nearest region of that way off that can hold one and holds nothing the hall may find. Where the
  * land has no room for it so near, it is the nearest cave there is. Its own region holds none.
  */
@@ -233,11 +236,12 @@ export function placesInReach(world: WorldMap, hall: number, registry: Registry,
   const fixed = [...byTrait(world, registry).filter((p) => p.kind !== OLD_HALL || !own.some((o) => o.region === p.region)), ...own].filter((p) => kinds.has(p.kind));
   for (const [id, travel] of near) {
     const place = all.places.get(id);
-    if (place !== undefined && kinds.has(place.kind)) out.push({ ...place, travel });
+    if (place !== undefined && kinds.has(place.kind) && !(place.kind === HOLD && travel < GIVEN_TRAVEL[0])) out.push({ ...place, travel });
     for (const p of fixed) if (p.region === id) out.push({ ...p, travel });
   }
   const regions = near.map(([id, travel]): Near => ({ region: world.regions[id] as RegionRecord, travel }));
   if (kinds.has(LAIR)) out.push(...lairs(world, hall, regions, new Set([...all.places.keys(), ...fixed.map((p) => p.region)]), registry));
+  const names = all.names.copy();
   const [least, most] = FIRST_CAVE_TRAVEL;
   const caves = out.filter((p) => p.kind === HOME_CAVE);
   if (!caves.some((p) => p.travel <= most)) {
@@ -248,9 +252,24 @@ export function placesInReach(world: WorldMap, hall: number, registry: Registry,
     if (spot !== undefined) {
       const rng = new RngStream(hash(hash64(world.seed), 'worldgen.places.near', spot.region.id));
       const grain = rng.int(0, 999);
-      const name = all.names.copy().give(HOME_CAVE, spot.region, rng);
+      const name = names.give(HOME_CAVE, spot.region, rng);
       out.push({ kind: HOME_CAVE, region: spot.region.id, grain, name, travel: spot.travel });
     }
+  }
+  // After all others, so that these two move none of them.
+  const [soonest, farthest] = GIVEN_TRAVEL;
+  for (const kind of [HOLD, SETTLEMENT]) {
+    if (!kinds.has(kind) || (kind === HOLD && (world.regions[hall] as RegionRecord).peril < GIVEN_HOLD_PERIL) || out.some((p) => p.kind === kind && p.travel <= farthest)) continue;
+    const held = new Set(out.map((p) => p.region));
+    const free = regions.filter(({ region, travel }) => travel >= soonest && travel <= farthest && bearsPlaces(world, region) && !all.places.has(region.id) && !held.has(region.id));
+    const fits = free.filter(({ region }) => kindLies(placeKind(registry, kind), region));
+    const wild = kind === HOLD ? free.filter(({ region }) => region.peril >= GIVEN_HOLD_PERIL) : [];
+    const from = [fits, wild, free].find((some) => some.length > 0) ?? [];
+    if (from.length === 0) continue;
+    const rng = new RngStream(hash(hash64(world.seed), 'worldgen.places.given', hall, kind));
+    const { region, travel } = rng.pick(from);
+    const grain = rng.int(0, 999);
+    out.push({ kind, region: region.id, grain, name: names.give(kind, region, rng), travel });
   }
   out.sort((a, b) => a.travel - b.travel || a.region - b.region);
   const first = out.findIndex((p) => p.kind === HOME_CAVE);
