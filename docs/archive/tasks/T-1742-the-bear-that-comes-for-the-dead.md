@@ -45,4 +45,4 @@ A build whose footprint has a middle tile with something lying on it never finis
 
 Played from `c21-wi28y8-horde157`: two pyres, 157 bodies on Winter 28, 10 on Spring 16, four great fires.
 
-The lines that count the bodies in the open name the pyre and the covered stockpile for Corpses ([T-1740](../../work/T-1740-small-lines-51.md), item 8). All numbers are *unmeasured*.
+The lines that count the bodies in the open name the pyre and the covered stockpile for Corpses ([T-1740](T-1740-small-lines-51.md), item 8). All numbers are *unmeasured*.

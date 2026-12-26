@@ -422,6 +422,9 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | "You did say fourteen?" | One caravan in twenty misreads what it was asked for and brings a herd for the one cow, or a cellar of honey; the trader says so at the depot, one time that he thought it was for a feast (T-1675) | 20 § Requests, Misread | `REQUEST_MISREAD_PERMILLE` to 0 |
 | A statue of somebody | A master mason is inspired too: a chair, a table or a statue with a name, and the statue is of one of the hall's dead, whom all who pass it stop for. Now and then its eyes follow you, and a goblin captain who stole the chair has it carried along (T-1676) | 10 § Inspiration; 13 § Artifacts, Furniture | `masonry` out of `MAKING_SKILLS` |
 | A light on the hill | The dead of a siege go on a pyre that is lit at dusk. Idle dwarves come out to stand round it in the warm, and the goblins who come next have seen the smoke and march quieter for it. Build it against a tree and it takes the tree too; the build tool said so (T-1742) | 14 § The pyre; 10 § Social, comfort, joy; 18 § Morale | `PYRE_FEAR` to 0; `PYRE_WATCHERS` to 0 |
+| "Nobody asked" | Whoever comes back from the third cavern has seen something pale and blue low in the rock, and says on which side and how far. The miner of a hall that went down years ago has known it all along (T-1739) | 03 § Discovery, The pale metal | `paleWord` |
+| Under the snow | Thieves left lying senseless die of the frost after ten days: "Two thieves lie dead under the snow, to the west. Nobody came back for them." (T-1737) | 18 § Party AI, Left behind | `LEFT_FROST_HOURS` |
+| In furs this time | A people whose caravan froze in the yard remembers it, and comes in furs from then on (T-1744) | 20 § Movement, step 4 | `furs` |
 
 ## Declined
 

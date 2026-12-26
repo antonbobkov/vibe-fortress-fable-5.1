@@ -103,7 +103,7 @@ describe('T-1633 a coffin in the doorway of a tomb', () => {
     f.w.until(() => f.w.events('CorpseCreated').length > 1, 30);
     f.w.step(2);
     expect(f.screen.log.unburiedAlert(f.w.readers, f.w.tick + UNBURIED_DAYS * TICKS_PER_DAY + 10)?.line.text)
-      .toMatch(/^2 dead wait for burial: Tomb #1 is full\. .* 1 coffin stands empty where no one can reach, at \(54,42,z25\)\.$/);
+      .toMatch(/^2 dead wait for burial: Tomb #1 is full\. .* 1 coffin stands empty where no one can reach, at \(54,42,z25\): the coffin at \(51,42,z25\) stands in the way\.$/);
   });
 });
 

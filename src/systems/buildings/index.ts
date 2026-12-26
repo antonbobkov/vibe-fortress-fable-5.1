@@ -39,7 +39,7 @@ import { fortressLabels } from '@systems/threats/reach';
 export { ZoneStore, settingKey, type ZoneTypeRow } from './zones';
 export { BuildingStore, buildKey, buildTicksOf, deconstructKey, inputsOf, isLamp, LAMP_BUILDING, LAMP_MATERIAL, linksItem, mayBeOfBlocks, type Bedding, type BuildingRow, type WantView } from './build';
 export { CONSTRUCTION_KIND, onRuleOf, onRuleHolds, type OnRule } from './constructions';
-export { RoomStore, ROOM_TYPES, type RoomScore, type RoomDiagnostics } from './rooms';
+export { RoomStore, ROOM_TYPES, type RoomScore, type RoomDiagnostics, type RoomGrowth } from './rooms';
 export type { MemorialDead, MemorialSoon, RemainsOrder, SlabCut, SlabTaken, StrangerHeld } from './burial';
 export type { BuildingsReader, ZoneView, BuildingView } from './reader';
 export { RackStore, RACK_TAG, type DryingRow, type HolderWantView, type RackItemView } from './racks';

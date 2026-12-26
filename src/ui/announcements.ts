@@ -39,6 +39,7 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import { RESTLESS_LEASH } from '@systems/threats/constants';
 import { REVENANT_SPECIES } from '@systems/threats/revenant';
 import { numberWord } from './carvings';
+import { standsInRooms } from './panels/look-artifact';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
 import { droveWords } from './drove-off';
 import { artifactWords, capitalize, enchantedName, finePiece, qualityWord, inputLackOf, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimHowText, whimProgressText, withArticle, zonesByNumber } from './messages';
@@ -62,7 +63,7 @@ import { canBuildText } from './workshop-cost';
 import { newcomersHungry, wealthFell } from './wealth-mark';
 import type { ImmigrationReader } from '@systems/immigration/reader';
 import { carverText, firstMetal } from './first-metal';
-import { brinkWords, feastTile, groveFrom, wonderKey } from './great-moments';
+import { brinkWords, feastTile, groveFrom, paleFrom, wonderKey } from './great-moments';
 import { placedWait } from './placed-wait';
 import { infectionCare, orderWaitingFor, pileFull, rotPiles } from './small-lines';
 import type { SortiesReader } from '@systems/sorties';
@@ -298,6 +299,10 @@ export class AnnouncementLog {
   /** When each restless dead last traded a blow with one of ours, and the last night on which one had a dwarf in reach was told of (not saved). */
   private readonly restlessBlows = new Map<number, number>();
   private restlessNight = -1;
+  /** The season and the walled-in coffins the unburied's alert last spoke of (not saved). */
+  private shutCoffins = '';
+  /** The last day on which water let in by a dig was told of (not saved). */
+  private waterDay = -1;
   /** The last sunrise's line of a kind of dead and its count (`announceDawn`; not saved). */
   private dawnLine: { kind: string; line: LogLine; n: number } | null = null;
   /** The open line of what each party escaped with (`announceTheft`). */
@@ -367,6 +372,7 @@ export class AnnouncementLog {
     return {
       artifact: artifactWords(this.strings, String(e['name'] ?? ''), row, material?.name ?? ''),
       lines: parts === null ? (Array.isArray(e['lines']) ? e['lines'].join(' ') : '') : [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])].map((p) => p.line).join(' '),
+      told: parts?.byOrder === true && standsInRooms(readers, itemId) === null ? ` ${this.strings.get('announce.artifact.told')}` : '',
       from: item?.art?.from === undefined ? this.strings.get('announce.artifact.a_foe') : artifactFrom(this.strings, item.art),
       ...(by === undefined || by === null ? {} : { dwarf: by }),
     };
@@ -559,6 +565,14 @@ export class AnnouncementLog {
       out['side'] = sideWords(this.strings, readers, e['tile']);
       out['reach'] = RESTLESS_LEASH;
     }
+    // 18 § Party AI, Left behind: "Two thieves lie dead under the snow, to the west. Nobody came back for them."
+    if (event.type === 'LeftToFrost' && typeof e['tile'] === 'number') {
+      const n = Number(e['count']);
+      out['who'] = this.strings.get(`announce.left_to_frost.${e['thieves'] === true ? (n === 1 ? 'thief' : 'thieves') : n === 1 ? 'raider' : 'raiders'}`, { n: capitalize(numberWord(this.strings, n)) });
+      out['lies'] = this.strings.get(n === 1 ? 'announce.left_to_frost.lies' : 'announce.left_to_frost.lie');
+      out['under'] = this.strings.get(e['snow'] === true ? 'announce.left_to_frost.snow' : 'announce.left_to_frost.frost');
+      out['side'] = sideWords(this.strings, readers, e['tile']);
+    }
     // 18 § Siege breakers, the sapper (T-824): a tunnel by its side of the hearth, and the room it broke into.
     // T-825: the engraving a rockgnaw's driver defaced, by the room it faced, else its side.
     if ((event.type === 'TunnelHeard' || event.type === 'TunnelClose' || event.type === 'TunnelBroke' || event.type === 'EngravingDefaced') && typeof e['tile'] === 'number' && e['tile'] >= 0) {
@@ -594,10 +608,9 @@ export class AnnouncementLog {
     }
     // 03 § Registrations (T-1637): what there is to see in a cavern as it is seen for the first time.
     if (event.type === 'CavernBreached') out['wonder'] = this.strings.get(wonderKey(readers, e['cavern']) ?? 'announce.cavern_breached_unplaced', { where: groveFrom(readers, this.strings, Number(e['tile'])) });
-    // 03 § Discovery, the word at the brink.
-    if (event.type === 'CavernWord') out['things'] = brinkWords(readers, this.registry, this.strings, Number(e['cavern']), Number(e['tile']));
-    // 03 § Discovery, the word at the brink.
-    if (event.type === 'CavernWord') out['things'] = brinkWords(readers, this.registry, this.strings, Number(e['cavern']), Number(e['tile']));
+    // 03 § Discovery, the word at the brink, and the pale metal in a hall that had its word before.
+    if (event.type === 'CavernWord') out['things'] = brinkWords(readers, this.registry, this.strings, Number(e['cavern']), Number(e['tile']), Number(e['vein'] ?? -1));
+    if (event.type === 'DeepsilverWord') out['way'] = paleFrom(readers, this.strings, Number(e['vein']));
     if (event.type === 'MidwinterFeast') out['short'] = e['short'] === '' ? '' : this.strings.get(`announce.midwinter.short.${String(e['short'])}`);
     if (event.type === 'MidwinterFeast') out['who'] = this.feastCame(Number(e['came'] ?? 0), Number(e['hall'] ?? 0), e['grade'] === 'great');
     // 21 § The traveller snowed in: who they are, and what they paid with.
@@ -656,7 +669,7 @@ export class AnnouncementLog {
     }
     // 18 § Player-facing behavior: a breach names its place ("Cavern 2 is open at (2,14,z13)."), as
     // does a vein seen and not dug (03 § Discovery: "Deepsilver has been seen at (20,21,z4)."), and the revenant's skull, his rising and his axe.
-    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened' || event.type === 'GroveLit' || event.type === 'VeinFound' || REVENANT_PLACED.has(event.type)) && typeof e['tile'] === 'number' && e['tile'] >= 0) {
+    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened' || event.type === 'GroveLit' || event.type === 'VeinFound' || event.type === 'WaterStruck' || REVENANT_PLACED.has(event.type)) && typeof e['tile'] === 'number' && e['tile'] >= 0) {
       const at = readers.map.unpack(e['tile']);
       out['x'] = at.x;
       out['y'] = at.y;
@@ -1294,6 +1307,8 @@ export class AnnouncementLog {
       !(fields['tile'] < 0 && fields['faction'] === 'fortress') && !discovered(readers, fields['tile'])) return null;
     // 25 § Summons, The risen: the end of a raised dwarf is `RisenFell`'s line, however it fell.
     if (event.type === 'CreatureDied' && isRisenDwarf(this.registry, { name: String(fields['name'] ?? ''), species: Number(fields['species'] ?? -1) })) return null;
+    // 18 § Party AI, Left behind: `LeftToFrost` tells of those the frost took.
+    if (event.type === 'CreatureDied' && fields['cause'] === 'cold') return null;
     // 18 § Great beasts: the statue is told by the end of its visit, and dust is none of it.
     if (event.type === 'CreatureDied' && fields['cause'] === 'dawn' && String(fields['faction']) === `hostile:${BEAST_PURPOSE}`) return null;
     if (event.type === 'BeastFed' && ((fields['took'] as readonly BeastTook[] | undefined) ?? []).every((t) => t.what === 'animal')) return null;
@@ -1343,6 +1358,12 @@ export class AnnouncementLog {
     if (event.type === 'AmbushSprung') key = ambushKey(readers, fields, typeof fields['onId'] === 'number' && this.zoneWords(readers, fields['tile']) !== '');
     // 18 § Party composition: the restless dead of an old battlefield are told of on the first night of the autumn, and after it only as one has a dwarf in reach, once a night.
     if (event.type === 'RestlessRose' && fields['rising'] === undefined && dayOfSeasonOf(tick) !== 1) return null;
+    // 03 § Digging as a job, Water let in: once a day, however many tiles of a dig meet it.
+    if (event.type === 'WaterStruck') {
+      const day = Math.floor(tick / TICKS_PER_DAY);
+      if (this.waterDay === day) return null;
+      this.waterDay = day;
+    }
     if (event.type === 'RestlessNear') {
       const night = Math.floor((tick - TICKS_PER_DAY / 2) / TICKS_PER_DAY);
       if (this.restlessNight === night) return null;
@@ -2852,9 +2873,18 @@ export class AnnouncementLog {
         : tomb === undefined ? 'announce.unburied.order_no_tomb' : 'announce.unburied.order';
       params = { n, free, more: need - free - shut.length, tomb: tomb === undefined ? '' : zoneName(env, tomb) };
     }
-    // Those still missing are told first, then the coffins that stand but cannot be reached.
-    const text = this.strings.get(key, params) + (key.startsWith('announce.unburied.shut') || free >= need || shut.length === 0 ? ''
-      : ` ${this.strings.get('announce.unburied.shut_too', { shut: shut.length, ...readers.map.unpack(buildings.get(shut[0] as EntityId)?.origin ?? 0) })}`);
+    // Those still missing are told first, then the coffins that stand but cannot be reached, with the coffin that shuts
+    // them in; that is told once in a season, for they may stand so for years (T-1740).
+    let text = this.strings.get(key, params);
+    const season = Math.floor(tick / (TICKS_PER_DAY * DAYS_PER_SEASON));
+    if (!key.startsWith('announce.unburied.shut') && free < need && shut.length > 0 && this.shutCoffins !== `${season}:${shut.join()}`) {
+      this.shutCoffins = `${season}:${shut.join()}`;
+      const first = shut[0] as EntityId;
+      const before = coffinBefore(readers, first, reached);
+      const at = readers.map.unpack(buildings.get(before)?.origin ?? 0);
+      text += ` ${this.strings.get(before === 0 ? 'announce.unburied.shut_too' : 'announce.unburied.shut_too_coffin',
+        { shut: shut.length, ...readers.map.unpack(buildings.get(first)?.origin ?? 0), bx: at.x, by: at.y, bz: at.z })}`;
+    }
     // T-1672: nobody can bring such a body, so its line comes again only by the week.
     if (this.collecting === null && key === 'announce.unburied.unreachable_slab' && this.lines.some((l) => l.key === key && l.subject === subject && l.text === text &&
       tick - l.tick < 7 * TICKS_PER_DAY)) return null;

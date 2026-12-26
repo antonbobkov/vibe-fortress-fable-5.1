@@ -42,6 +42,7 @@ import type { StackLayer } from './generate/common';
 import { BLAST_STREAM, misfirePermille, misfireShape, rollMisfire } from './blast';
 import { chargeDrowned, fireTiles, powderIgnitesAt } from './powder';
 import { BURST_RUNE_LENGTH, FUSE_TICKS, GROVE_AGAIN_DAYS, GROVE_SEEN, VAULT_CARVING_SKILL } from './constants';
+import { hiddenDeepsilver } from './hearsay';
 import { cavernFloor, GROVE_CAVERN, LANTERNWOOD } from './grove';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { jobKey } from './producer';
@@ -209,6 +210,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     ctx.register.announcement('DeepsilverMined', { severity: 'danger', stringKey: 'announce.deepsilver_mined', once: true });
     ctx.register.announcement('ConstructionCollapsed', { severity: 'alert', stringKey: 'announce.construction_collapsed' });
     // "`FossilFound`: note, string key `announce.first_fossil`".
+    // § Digging as a job, Water let in (T-1740).
+    ctx.register.announcement('WaterStruck', { severity: 'alert', stringKey: 'announce.water_struck' });
     ctx.register.announcement('FossilFound', { severity: 'note', stringKey: 'announce.first_fossil' });
     // `03` § Registrations, blasting: the charge packed, its fuse lit, a misfire, and the blast of a charge.
     ctx.register.announcement('ChargePacked', { severity: 'note', stringKey: 'announce.charge_packed' });
@@ -217,6 +220,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     ctx.register.announcement('Blasted', { severity: 'note', stringKey: 'announce.blasted', oneOf: { field: 'cause', values: ['charge'] } });
     // `03` § Discovery, the word at the brink; § The lanternwood grove: one an older save's cavern had all along, and its end.
     ctx.register.announcement('CavernWord', { severity: 'note', stringKey: 'announce.cavern_word', keyField: 'cavern', oneOf: { field: 'cavern', values: [1, 2, 3] } });
+    ctx.register.announcement('DeepsilverWord', { severity: 'note', stringKey: 'announce.deepsilver_word' });
     ctx.register.announcement('GroveLit', { severity: 'note', stringKey: 'announce.grove_lit', oneOf: { field: 'late', values: [true] } });
     ctx.register.announcement('GroveSeen', { severity: 'note', stringKey: 'announce.grove_seen', oneOf: { field: 'first', values: [true] } });
     ctx.register.announcement('GroveDark', { severity: 'note', stringKey: 'announce.grove_dark', keyField: 'how', oneOf: { field: 'how', values: ['felled', 'blast'] } });
@@ -277,7 +281,10 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       if (cavern > 0 && core.cavernBreached[cavern - 1] === true && !core.brinks.includes(cavern) && cavernFloor(map, to)) {
         core.brinks.push(cavern);
         core.brinks.sort((a, b) => a - b);
-        ctx.emit({ type: 'CavernWord', cavern, dwarfId: id, tile: to });
+        // § Discovery, the pale metal: who stands in the third cavern first says where it lies too.
+        const vein = cavern === 3 && !core.paleWord ? hiddenDeepsilver(core, to) : -1;
+        if (cavern === 3) core.paleWord = true;
+        ctx.emit({ type: 'CavernWord', cavern, dwarfId: id, tile: to, ...(vein < 0 ? {} : { vein }) });
       }
       if (cavern !== GROVE_CAVERN || ctx.tick - (core.groveSeen.get(id) ?? -Infinity) < GROVE_AGAIN_DAYS * TICKS_PER_DAY) continue;
       if (!grove.some((t) => Math.abs(map.xOf(t) - map.xOf(to)) <= GROVE_SEEN && Math.abs(map.yOf(t) - map.yOf(to)) <= GROVE_SEEN && Math.abs(map.zOf(t) - map.zOf(to)) <= 1)) continue;
@@ -285,6 +292,19 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       core.groveSeen.set(id, ctx.tick);
       ctx.emit({ type: 'GroveSeen', dwarfId: id, tile: to, first });
     }
+  }
+
+  /** `03` § Discovery, the pale metal, in a hall that opened the third cavern before there was a word on it: its best miner says where, once. */
+  private sayPale(ctx: TickContext): void {
+    const core = this.core;
+    const mining = ctx.registry.table('skills').index('mining');
+    const skill = (id: EntityId): number => ctx.world.entities.get(id, C.Skills)?.level[mining] ?? 0;
+    const miner = ctx.world.entities.with(C.Skills, C.Position).filter((id) => core.isFortressCreature(id)).sort((a, b) => skill(b) - skill(a) || a - b)[0];
+    const at = miner === undefined ? undefined : ctx.world.entities.get(miner, C.Position);
+    if (miner === undefined || at === undefined) return;
+    core.paleWord = true;
+    const vein = hiddenDeepsilver(core, core.host.map.index(at.x, at.y, at.z));
+    if (vein >= 0) ctx.emit({ type: 'DeepsilverWord', dwarfId: miner, vein });
   }
 
   /**
@@ -484,6 +504,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     } else if (event.type === 'HourPassed') {
       // `03` § The lanternwood grove: an older save's second cavern was seen before it had one.
       if (this.core.grove === null && this.core.cavernBreached[GROVE_CAVERN - 1] === true) this.core.lightGrove(-1);
+      // `03` § Discovery, the pale metal: an older save's third cavern was walked into before anyone spoke of it.
+      if (!this.core.paleWord && this.core.brinks.includes(3)) this.sayPale(ctx);
       // `03` § Barrows: sunrise finds the goods put back, sunset finds them taken again.
       if (!this.core.barrows.some((b) => b.opened)) return;
       const [sunrise, sunset] = ctx.readers.has('06') ? ctx.readers.of<{ daylightHours(): readonly [number, number] }>('06').daylightHours() : [6, 18];
@@ -576,6 +598,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       ...(core.grove !== null ? { grove: core.grove.slice() } : {}),
       ...(core.groveSeen.size > 0 ? { groveSeen: Array.from(core.groveSeen).sort((a, b) => a[0] - b[0]) } : {}),
       ...(core.brinks.length > 0 ? { brinks: core.brinks.slice() } : {}),
+      ...(core.paleWord ? { paleWord: true } : {}),
       spec: this.specValue,
       pendingMoves: this.pendingMoves.map((m) => [m[0], m[1], m[2]] as [EntityId, TileIndex, TileIndex]),
       producerCurrent: this.producer?.current ?? false,
@@ -606,6 +629,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     for (const [id, tick] of state.groveSeen ?? []) core.groveSeen.set(id, tick);
     core.brinks.length = 0;
     core.brinks.push(...(state.brinks ?? []));
+    core.paleWord = state.paleWord === true;
     core.fossilFound = state.fossilFound === true;
     core.rockDug = state.rockDug === true;
     core.craterTiles.length = 0;

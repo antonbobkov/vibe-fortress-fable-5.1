@@ -56,7 +56,8 @@ interface Motion { pathId: number; stepIndex: number; progress: Fixed; speed: Fi
                    movementClass: MovementClass /* SoA Uint8 code, decoded on get */; repathCount: number; waitUntil: Tick }
 interface Creature { species: Idx<SpeciesDef>; name: string; sex: 0|1; ageTicks: number;
                      faction: Faction; sizeClass: number /* species.size */; bodyPlan: Idx<BodyPlanDef>;
-                     bodiless?: true /* its species' word (creatures.md § Column key): it has no Body; absent: it has one */ }
+                     bodiless?: true /* its species' word (creatures.md § Column key): it has no Body; absent: it has one */;
+                     furs?: true /* a trader in furs, whom the cold does not wound (20 § Movement step 4); absent: no */ }
 interface Wound { type: WoundType; severity: Severity; bleed: Fixed; pain: number; healRemaining: number;
                   bandaged: boolean; sutured: boolean; splinted: boolean; cleaned: boolean; dressed: boolean;
                   infected: boolean; infectedSince: Tick; createdTick: Tick;
@@ -198,6 +199,8 @@ interface Hostile { partyId: EntityId; role: string; behaviorState: string; stea
                     keeper?: { barrow: number; reach: number; quiet?: boolean; spares?: EntityId[] } /* a barrow's keeper (18 § Cavern monsters): its barrow by its place in 03's `barrows`, its reach by the clock, whether its barrow is quiet, whom it lets be, ascending; absent: every other hostile */;
                     wakesNear?: boolean /* a creature of the spawn list: a dwarf within MONSTER_WAKE_RADIUS wakes it (18 § Cavern monsters); absent: no, but yes for a sleeping guardian of an older save */;
                     unheralded?: boolean /* a cavern monster not yet heard: it woke before its cavern's breach, or its line was dropped because it could not walk to the fortress; it is announced when it first can (18 § Cavern monsters); absent: no */;
+                    frostHours?: number /* hours one left behind has lain senseless in a cold that wounds (18 § Party AI, Left behind); absent: none */;
+                    hummed?: true /* an artifact has hummed of it (18 § Stealth, the hum); absent: no */;
                     leftFaceId?: EntityId /* the face a dropped ram's crew leave and never strike again (18 § Siege breakers, T-852); absent: none */;
                     quiet?: true /* a great beast let be: it minds nobody and nobody minds it unasked (18 § Great beasts); absent: no */;
                     outdoors?: true /* a great beast nobody has struck walks only under the open sky (18 § Great beasts); absent: anywhere */;

@@ -201,7 +201,7 @@ function arrivalTiles(ctx: TickContext, edge: Edge, count: number): TileIndex[] 
   return findEdgeTiles(map, edge, count, ARRIVAL_SPREAD, (t) => t === first || pathing.reachable(t, first, 'walker'));
 }
 
-export function spawnCaravan(ctx: TickContext, civ: Civ, edge: Edge, peril: number, twilightPass: boolean, reputation: number, planned: readonly PlannedGood[], rng: RngStream): ActiveCaravan {
+export function spawnCaravan(ctx: TickContext, civ: Civ, edge: Edge, peril: number, twilightPass: boolean, reputation: number, planned: readonly PlannedGood[], rng: RngStream, furs?: 'first' | 'again'): ActiveCaravan {
   const merchants = rng.int(MERCHANTS_MIN, MERCHANTS_MAX);
   const guards = caravanGuardCount(peril, twilightPass);
   const animals = packAnimalsFor(planned);
@@ -224,6 +224,8 @@ export function spawnCaravan(ctx: TickContext, civ: Civ, edge: Edge, peril: numb
     const speciesName = i < merchants + guards ? speciesId : civ === 'wildwood' ? 'wildwood_bearer' : 'mule';
     const id = ctx.spawn.creature(species.index(speciesName), tiles[i] ?? edgeTile, memberFaction);
     party.members.push(id);
+    const member = furs === undefined ? undefined : ctx.world.entities.get(id, C.Creature);
+    if (member !== undefined) ctx.world.entities.add(id, C.Creature, { ...member, furs: true });
     if (i === 0) party.leaderId = id;
     if (i < merchants) {
       merchantIds.push(id);
@@ -292,7 +294,7 @@ export function spawnCaravan(ctx: TickContext, civ: Civ, edge: Edge, peril: numb
     }
     if (good.companion) putStacks(good.companion.type, good.companion.material, good.companion.count, carrier);
   }
-  ctx.emit({ type: 'CaravanArrived', civ, merchants: merchantIds, guards: guardIds, animals: animalIds, partyId });
+  ctx.emit({ type: 'CaravanArrived', civ, merchants: merchantIds, guards: guardIds, animals: animalIds, partyId, ...(furs === 'first' ? { furs: true } : {}) });
   return {
     partyId, civ, state: 'toDepot', depotId: 0, edgeTile, arrivedTick: ctx.tick,
     stateSince: ctx.tick, merchants: merchantIds, guards: guardIds, animals: animalIds,

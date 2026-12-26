@@ -463,8 +463,8 @@ export class HintEngine {
     if ((event.type === 'TunnelHeard' || event.type === 'TunnelClose') && fields['digger'] === 'rockgnaw') this.markId('hint_rockgnaw');
     // 03 § Fluids: a forge over magma is news once magma has been seen (T-1643).
     if (event.type === 'TilesDiscovered' && Array.isArray(fields['tiles']) && (fields['tiles'] as unknown[]).some((tile) => typeof tile === 'number' && magmaAt(readers, tile))) this.markId('hint_magma');
-    // 03 stage 7: deepsilver lies within two tiles of magma, at z6 and below; the third cavern is the way there.
-    if (event.type === 'CavernBreached' && fields['cavern'] === 3) this.markId('hint_deep_cavern');
+    // 03 stage 7: deepsilver lies within two tiles of magma, at z6 and below; the third cavern is the way there. A map of a poor region has none.
+    if (event.type === 'CavernBreached' && fields['cavern'] === 3 && (!readers.has('03') || readers.of<{ hasDeepsilver(): boolean }>('03').hasDeepsilver())) this.markId('hint_deep_cavern');
     // 03 § Discovery: the walling advice waits until something can walk in.
     if ((event.type === 'CavernBreached' && fields['open'] !== false) || event.type === 'CavernOpened') this.markId('hint_breach');
     // 25 § Player-facing behavior: the first glowcap patch seen says what it gives.

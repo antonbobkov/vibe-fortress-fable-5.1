@@ -527,9 +527,10 @@ function tierGap(readers: ReaderSetLike, registry: Registry): number {
  * there is none of them, the row that takes nothing but work, or none. In every other season they are all that are
  * possible, without that row. A row
  * the hall has already is no wish. Last season's row is left out while another is possible, and one not
- * met then is left out in any case, but for the first winter's.
+ * met then is left out in any case, but for the first winter's. A row wished for within `WISH_AGAIN_TICKS`
+ * (`recent`) is left out while there is anything else.
  */
-export function whimsToDraw(readers: ReaderSetLike, registry: Registry, facts: WhimFacts, thaneId: EntityId, when: { readonly winter: boolean; readonly first: boolean }, last: { readonly id: string | null; readonly missed: boolean }): WhimRow[] {
+export function whimsToDraw(readers: ReaderSetLike, registry: Registry, facts: WhimFacts, thaneId: EntityId, when: { readonly winter: boolean; readonly first: boolean }, last: { readonly id: string | null; readonly missed: boolean }, recent: ReadonlySet<string> = new Set()): WhimRow[] {
   const rows = whimRows(registry);
   const wanted = rows.filter((row) => whimPossible(readers, registry, row, facts, thaneId) && !whimHad(readers, registry, row, thaneId, facts));
   const others = (all: readonly WhimRow[]): WhimRow[] => all.filter((row) => row.id !== last.id);
@@ -539,7 +540,9 @@ export function whimsToDraw(readers: ReaderSetLike, registry: Registry, facts: W
     return wanted.filter((row) => row.winter === 'last');
   }
   const all = wanted.filter((row) => row.winter !== 'last');
-  return last.missed || all.length > 1 ? others(all) : all;
+  const free = last.missed || all.length > 1 ? others(all) : all;
+  const fresh = free.filter((row) => !recent.has(row.id));
+  return fresh.length > 0 ? fresh : free;
 }
 
 /** A `stock` or `room` row's item could be had: in stock, or made from what is at hand. */

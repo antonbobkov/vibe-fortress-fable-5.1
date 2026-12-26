@@ -758,6 +758,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | Key | Text |
 |---|---|
 | `announce.caravan_arrived` | "A caravan has arrived from the {civ}." |
+| `announce.caravan_arrived_furs` | "The {civ} are back, in furs this time." |
 | `announce.caravan_departed` | "The {civ} caravan has departed." |
 | `announce.caravan_lost` | "The {civ} caravan has been lost." |
 | `announce.caravan_waiting` | "The {civ} caravan waits at the edge for a trade depot: it leaves in {days\|day\|days}." |
@@ -886,6 +887,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.unburied.shut` | "{n\|dead dwarf waits\|dead wait} for burial and {shut\|coffin stands\|coffins stand} empty where no one can reach, {shut\|!at\|!the first at} ({x},{y},z{z}): something shuts the way in." |
 | `announce.unburied.shut_coffin` | "{n\|dead dwarf waits\|dead wait} for burial and {shut\|coffin stands\|coffins stand} empty where no one can reach, {shut\|!at\|!the first at} ({x},{y},z{z}): the coffin at ({bx},{by},z{bz}) stands in the way." |
 | `announce.unburied.shut_too` | "{shut\|coffin stands\|coffins stand} empty where no one can reach, {shut\|!at\|!the first at} ({x},{y},z{z})." |
+| `announce.unburied.shut_too_coffin` | "{shut\|coffin stands\|coffins stand} empty where no one can reach, {shut\|!at\|!the first at} ({x},{y},z{z}): the coffin at ({bx},{by},z{bz}) stands in the way." |
 | `announce.unburied.order` | "{n\|dead dwarf waits\|dead wait} for burial and no coffin is free or in stock: [o] order coffins, or set {tomb}'s coffins ready [z]." |
 | `announce.unburied.order_no_tomb` | "{n\|dead dwarf waits\|dead wait} for burial and no coffin is free or in stock: [o] order coffins, and zone a tomb [z] to keep them ready." |
 | `announce.unburied.few_order` | "{n\|dead dwarf waits\|dead wait} for burial, only {free\|coffin is\|coffins are} free and none in stock: [o] order {more} more." |
@@ -999,7 +1001,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_rockgnaw` | first `TunnelHeard` by a rockgnaw | "A rockgnaw gnaws through rock, but never through anything built. Its driver walks behind it: kill the driver and the beast turns on the goblins. Post a squad and an archer at the tunnel's mouth on the map, and keep a second line locked inside." |
 | `hint_deep` | first `VeinFound` deepsilver | "Deepsilver lies beside the Sea of Fire. Taking it wakes the Hollow. The threats panel shows the Deep gauge." |
 | `hint_magma` | first magma seen (`TilesDiscovered`) | "A forge over channeled magma needs no fuel. Build it of magma-safe stone." |
-| `hint_deep_cavern` | first cavern 3 breach | "The third cavern lies open. Deepsilver lies within two tiles of magma, at the bottom of the world: the Sea of Fire's rim and the magma pools of the deep caverns." |
+| `hint_deep_cavern` | first cavern 3 breach on a map with deepsilver | "The third cavern lies open. Deepsilver lies within two tiles of magma, at the bottom of the world: the Sea of Fire's rim and the magma pools of the deep caverns." |
 | `hint_haulers` | DayPassed: more than IDLE_HAULER_WARNING items want hauling and fewer than HAULER_WARNING_MIN_WORKERS dwarves have hauling enabled | "Items are waiting to be hauled. Enable hauling for more dwarves in the labors panel." |
 | `hint_no_miners` | a dig designation exists, the fortress has a living dwarf and none has mining enabled; hourly | "No one has mining enabled. Turn it on in Labors [l]." |
 | `hint_shelter` | from day 3 of the first spring, no squad exists | "Wild beasts will come. Dig a hall into rock, put a door on it, click the door and choose Lock on alert. Make a squad in [m] and arm it with iron spears: clubs lose to boars. Order a kill when a beast comes." |

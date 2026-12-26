@@ -131,7 +131,7 @@
   },
   {
     "id": "hint_deep_cavern",
-    "trigger": "first cavern 3 breach",
+    "trigger": "first cavern 3 breach on a map with deepsilver",
     "text": "The third cavern lies open. Deepsilver lies within two tiles of magma, at the bottom of the world: the Sea of Fire's rim and the magma pools of the deep caverns."
   },
   {
