@@ -193,13 +193,13 @@ export function callPartyThink(partyId: EntityId, P: Party, ctx: TickContext): b
   const { aim } = P;
   const captain = P.captainIds?.[0] ?? 0;
   if (!entities.alive(aim.dwarfId)) { settle(partyId, P, 'lost', ctx); return true; }
-  // Beaten and still breathing: it is his to leave him his life, and he does.
-  if (aim.met === true && entities.get(aim.dwarfId, C.Body)?.conscious === false) { settle(partyId, P, 'spared', ctx); return true; }
   const at = entities.get(captain, C.Position);
   if (!entities.alive(captain) || at === undefined || entities.get(captain, C.Body)?.conscious === false || (entities.get(captain, C.Creature)?.cagedIn ?? 0) !== 0) {
     settle(partyId, P, aim.until === undefined ? 'broken' : 'won', ctx);
     return true;
   }
+  // Beaten and still breathing, senseless or off to the hospital: it is his to leave him his life, and he does.
+  if (aim.met === true && (entities.get(aim.dwarfId, C.Body)?.conscious === false || entities.get(aim.dwarfId, C.Brain)?.behavior === 'patient')) { settle(partyId, P, 'spared', ctx); return true; }
   P.leaderId = captain;
   if (aim.until === undefined) {
     const there = map.zOf(aim.tile) === at.z && Math.max(Math.abs(map.xOf(aim.tile) - at.x), Math.abs(map.yOf(aim.tile) - at.y)) <= 1;

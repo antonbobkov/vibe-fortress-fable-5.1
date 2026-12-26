@@ -5356,7 +5356,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.captain_calls': '{captain} stands before the hall and calls out {name}, alone. If {name} comes, his goblins keep out of it and go home after. He waits a day. If one of ours strikes, or nobody comes, they come in. [t] [s] sends {name} out.',
   'announce.captain_answered.won': '{captain} is beaten. His goblins keep his word and go home.',
   'announce.captain_answered.lost': '{name} is dead. {captain} has what he came for, and his goblins go home.',
-  'announce.captain_answered.spared': '{name} lies senseless. {captain} says that will do, and his goblins go home.',
+  'announce.captain_answered.spared': '{name} is beaten, and still breathing. {captain} says that will do, and his goblins go home.',
   'announce.captain_answered.refused': 'Nobody came out to {captain}. He has told his goblins what he thinks of this hall, and they are coming in.',
   'announce.captain_answered.broken': 'One of ours struck, and it was not {name} at {captain}. The talking is over, and they are coming in.',
   'announce.caravan_held': 'The {civ} caravan has stopped short of the valley: goblins lie on its road from the {edge}. It waits {days|day|days}, then turns back.',

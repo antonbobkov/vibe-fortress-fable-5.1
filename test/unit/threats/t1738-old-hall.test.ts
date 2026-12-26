@@ -11,7 +11,7 @@ import { TileKind } from '@core/map3d';
 import type { GameSystem, TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import { killCreature } from '@systems/health/tick';
-import { AIM_STREAM, type AimState } from '@systems/threats/aims';
+import { AIM_STREAM, callPartyThink, type AimState } from '@systems/threats/aims';
 import { ROAD_REACH } from '@systems/threats/constants';
 import type { ThreatScheduleEntry } from '@systems/threats/schedule';
 import { AnnouncementLog } from '@ui/announcements';
@@ -154,6 +154,15 @@ describe('T-1738 the call', () => {
     h.w.until(() => h.w.events('RaidEnded').length > 0, 3 * TICKS_PER_DAY);
     expect(h.w.events('RaidEnded')[0]!['outcome']).toBe('withdrew');
     expect(h.w.events('CreatureDied').filter((e) => e['faction'] === 'fortress')).toHaveLength(0);
+  });
+
+  it('one who came, and is carried off too hurt to go on, is beaten and spared, and has not refused', () => {
+    const h = called('t1738-hurt');
+    duel(h);
+    h.w.until(() => (h.party().aim as { met?: true }).met === true, TICKS_PER_DAY);
+    h.w.game.world.entities.get(h.dwarves[0]!, C.Brain)!.behavior = 'patient';
+    callPartyThink(h.w.events('RaidArrived')[0]!['partyId'] as EntityId, h.party(), ctxOf(h.w));
+    expect(h.party().aim).toMatchObject({ end: 'spared' });
   });
 
   it('`s` on the Threats panel sends him out while the captain waits, and is Stocks at any other time', () => {
