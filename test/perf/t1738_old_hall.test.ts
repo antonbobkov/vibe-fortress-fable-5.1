@@ -60,11 +60,20 @@ async function play(save: string, kind: string, answer: string, n: number): Prom
       if (e.type === 'RaidEnded' && e['partyId'] === party) { ended = world.calendar.tick; row['outcome'] = e['outcome']; }
       if (e.type === 'ThiefEscaped' && e['itemId'] !== undefined) { goods += Number(e['count'] ?? 1); lost.push(String(e['itemType'])); }
       if (e.type === 'ThreatWarning' && e['aim'] !== undefined) row['warned'] = { ...e, tick: undefined };
+      // The dwarf's squad is given the weapon he is best with, two days ahead.
+      if (answer === 'arm' && e.type === 'ThreatWarning' && e['aim'] === 'call') {
+        const id = Number(e['dwarfId']);
+        const squadId = entities.get(id, C.Soldier)?.squadId ?? 0;
+        const level = entities.get(id, C.Skills)?.level ?? [];
+        const best = ['axe', 'hammer', 'mace', 'spear', 'sword'].sort((x, y) => (level[registry.table('skills').index(y)] ?? 0) - (level[registry.table('skills').index(x)] ?? 0))[0] as string;
+        const equipment = entities.get(squadId, C.Squad)?.equipment;
+        todo.push(() => { row['armed'] = world.applyCommand({ type: 'SetSquadEquipment', squadId, equipment: { ...equipment, weaponClass: best } } as never).ok; });
+      }
       if (e.type === 'CaptainCalls') {
         row['called'] = e['name'];
         if (answer === 'strike') todo.push(() => orders({ kind: 'kill', targetId: e['id'] }));
         const squad = entities.get(Number(e['dwarfId']), C.Soldier)?.squadId;
-        if (answer === 'duel') todo.push(() => { row['sent'] = world.applyCommand({ type: 'SquadOrder', squadId: squad ?? 0, order: { kind: 'duel', dwarfId: e['dwarfId'], targetId: e['id'] } } as Order).ok; });
+        if (answer === 'duel' || answer === 'arm') todo.push(() => { row['sent'] = world.applyCommand({ type: 'SquadOrder', squadId: squad ?? 0, order: { kind: 'duel', dwarfId: e['dwarfId'], targetId: e['id'] } } as Order).ok; });
       }
       if (e.type === 'CaptainAnswered') row['answered'] = e['how'];
       if (e.type === 'CaravanTurnedBack' || e.type === 'CaravanHeld' || e.type === 'CaravanArrived') row['caravan'] = `${String(row['caravan'] ?? '')}${e.type.slice(7)} `;

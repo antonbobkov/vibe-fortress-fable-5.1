@@ -169,6 +169,13 @@ describe('T-1738 the call', () => {
       new FortressScreen(host, keymap, strings).key(key('s'));
       return ui.panel;
     };
+    // The line under it says when he holds what he is not good with.
+    const { entities } = h.w.game.world;
+    const line = (): string => aimHere(strings, h.w.game.registry, h.w.readers, h.party())!.text;
+    const spear = h.w.spawnItem('spear', 'iron', h.w.index(31, 23, Z - 1));
+    entities.get(h.dwarves[0]!, C.Equipment)!.weapon = spear as EntityId;
+    entities.get(h.dwarves[0]!, C.Skills)!.level[h.w.game.registry.table('skills').index('sword')] = 9;
+    expect(line()).toMatch(/Dwarf holds a spear \(spear \d\) and is better with the sword \(9\): \[m\] \[w\]/);
     expect(press()).toBe('threats');
     expect(sent).toEqual([{ type: 'SquadOrder', squadId: h.squadId, order: { kind: 'duel', dwarfId: h.dwarves[0], targetId: h.captain } }]);
     h.w.until(() => h.how().length > 0, 2 * TICKS_PER_DAY);

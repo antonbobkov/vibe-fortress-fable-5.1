@@ -420,7 +420,7 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   // The parties a warning announced, until they come.
   for (const coming of threats?.coming() ?? []) {
     const { aim } = coming;
-    for (const part of wrapHang(aimComing(ctx.strings, ctx.registry, aim, comingText(ctx.strings, ctx.registry, coming, ctx.readers.calendar.tick, coming.cause === undefined ? '' : placeWords(ctx, coming.cause))), width, 2)) {
+    for (const part of wrapHang(aimComing(ctx.strings, ctx.registry, ctx.readers, aim, comingText(ctx.strings, ctx.registry, coming, ctx.readers.calendar.tick, coming.cause === undefined ? '' : placeWords(ctx, coming.cause))), width, 2)) {
       if (row >= rect.row + rect.rows) break;
       label(s, col, row, part, { fg: t.alert, width, keys: false });
       // A click shows the piece of road, or the ground before the gate.

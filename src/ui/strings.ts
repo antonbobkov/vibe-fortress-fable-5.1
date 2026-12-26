@@ -5367,6 +5367,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.threats.call_comes': 'Their captain, {captain}, comes to call out {name}.',
   'ui.threats.call_here': '{captain} calls out {name}, alone. They hold their hands for {hours|hour|hours} more, unless one of ours strikes.',
   'ui.threats.call_met': '{name} and {captain} are at it. Nobody else is to strike.',
+  'ui.threats.call_hand': '{first} holds a {item} ({skill} {n}) and is better with the {best} ({m}): [m] [w] sets the squad\'s.',
   'ui.threats.call_no_squad': '{name} is in no squad and cannot be sent: [m] sees to that.',
   'ui.keymap.context.threats_panel': 'Threats panel',
   'ui.threats.call_send': 'Send {first} out alone',

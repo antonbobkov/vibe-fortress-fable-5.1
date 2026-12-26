@@ -21,9 +21,26 @@ export function aimWarned(strings: Strings, registry: Registry, event: Readonly<
 }
 
 /** The Coming line of such a raid. */
-export function aimComing(strings: Strings, registry: Registry, aim: PartyAim | undefined, coming: string): string {
+export function aimComing(strings: Strings, registry: Registry, readers: ReaderSet, aim: PartyAim | undefined, coming: string): string {
   if (aim === undefined) return coming;
-  return aim.kind === 'road' ? strings.get('ui.threats.coming_road', { coming, civ: civWords(registry, aim.people) }) : strings.get('ui.threats.coming_call', { coming, name: aim.name });
+  return aim.kind === 'road' ? strings.get('ui.threats.coming_road', { coming, civ: civWords(registry, aim.people) }) : `${strings.get('ui.threats.coming_call', { coming, name: aim.name })}${inHand(strings, registry, readers, aim)}`;
+}
+
+/** What decides a duel and can still be changed (16 § Squads, *A duel*): that he holds a weapon he is much worse with than with another. */
+const MELEE_SKILLS = ['axe', 'dagger', 'hammer', 'mace', 'spear', 'sword'];
+const WORSE_BY = 5;
+function inHand(strings: Strings, registry: Registry, readers: ReaderSet, aim: Extract<PartyAim, { kind: 'call' }>): string {
+  const item = readers.entities.get(readers.entities.get(aim.dwarfId, C.Equipment)?.weapon ?? 0, C.Item);
+  const level = readers.entities.get(aim.dwarfId, C.Skills)?.level;
+  if (item === undefined || level === undefined) return '';
+  const skills = registry.table<{ id: string; name: string }>('skills');
+  const held = registry.table<{ id: string; name: string }>('items').byIndex(item.type);
+  const skill = registry.table<{ id: string; skill: string }>('weapons').byId(held?.id ?? '')?.skill ?? '';
+  const at = (id: string): number => level[skills.index(id)] ?? 0;
+  const best = MELEE_SKILLS.reduce((a, b) => (at(b) > at(a) ? b : a));
+  if (at(best) < at(skill) + WORSE_BY) return '';
+  const word = (id: string): string => (skills.byId(id)?.name ?? id).toLowerCase();
+  return ` ${strings.get('ui.threats.call_hand', { first: aim.name.split(' ')[0] ?? aim.name, item: held?.name ?? '', skill: word(skill), n: at(skill), best: word(best), m: at(best) })}`;
 }
 
 export interface AimHere {
@@ -46,8 +63,8 @@ export function aimHere(strings: Strings, registry: Registry, readers: ReaderSet
   }
   if (aim.end !== undefined) return null;
   const params = { name: aim.name, first: aim.name.split(' ')[0] ?? aim.name, captain: aim.captain };
-  if (aim.until === undefined) return { tile: aim.tile, text: strings.get('ui.threats.call_comes', params) };
-  const text = strings.get(aim.met === true ? 'ui.threats.call_met' : 'ui.threats.call_here', { ...params, hours: Math.max(1, Math.ceil((aim.until - now) / TICKS_PER_HOUR)) });
+  if (aim.until === undefined) return { tile: aim.tile, text: `${strings.get('ui.threats.call_comes', params)}${inHand(strings, registry, readers, aim)}` };
+  const text = strings.get(aim.met === true ? 'ui.threats.call_met' : 'ui.threats.call_here', { ...params, hours: Math.max(1, Math.ceil((aim.until - now) / TICKS_PER_HOUR)) }) + (aim.met === true ? '' : inHand(strings, registry, readers, aim));
   const soldier = readers.entities.get(aim.dwarfId, C.Soldier);
   if (soldier === undefined) return { tile: aim.tile, text: `${text} ${strings.get('ui.threats.call_no_squad', params)}` };
   if (aim.met === true) return { tile: aim.tile, text };
