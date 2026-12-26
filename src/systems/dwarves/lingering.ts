@@ -22,6 +22,7 @@ import { keepHabit, keepsHabit, spendDrink } from './habits';
 import { calm } from './mourning';
 import { bedTile, tradeShop } from './places';
 import { companionOf, lastOf, lineOfTheWeek, seekOf, sitWithTheLast } from './second-act';
+import type { TitleName } from './state';
 import { closeness } from './ties';
 
 export const LINGERER_SPECIES = 'lingerer';
@@ -56,12 +57,21 @@ export interface UnlaidDead {
   killerName?: string;
   killerSpecies?: string;
   profession: string;
+  /** The title it held when it died. Absent: none. */
+  title?: TitleName;
   traits: string[];
   places: LingerPlace[];
   /** Its wishes: its best craft from `WISH_SKILL_LEVEL` (a skill's id), its friends, the closest first, and its latest grudge. */
   skill?: string;
   friends?: EntityId[];
   grudge?: EntityId;
+}
+
+/** What the hall knows of the dead dwarf whose body an item is, for the body's own view (24 § Inspection). */
+export interface Fallen extends Pick<Lingering, 'profession' | 'title' | 'diedTick' | 'cause' | 'killerName' | 'killerSpecies'> {
+  readonly sex: 0 | 1;
+  /** Itself, when it has not left; 0: it has not begun to linger. */
+  readonly lingererId: EntityId;
 }
 
 /** What a body was lost to, by the `ItemDestroyed` reason of its corpse. One raised or laid in its grave is not lost. */
@@ -172,7 +182,7 @@ export class Lingerers {
   }
 
   /** `CreatureDied` of a dwarf, while 10 still holds it: keep who it was and where its places are. */
-  died(event: GameEvent, ctx: TickContext): void {
+  died(event: GameEvent, ctx: TickContext, title?: TitleName): void {
     const id = event['id'] as EntityId;
     const entities = ctx.world.entities;
     const creature = entities.get(id, C.Creature);
@@ -190,6 +200,7 @@ export class Lingerers {
       ...(typeof event['killerName'] === 'string' && event['killerName'] !== '' ? { killerName: event['killerName'] } : {}),
       ...(killer === undefined ? {} : { killerSpecies: killer }),
       profession: ctx.readers.has('12') ? ctx.readers.of<{ professionOf(id: EntityId): string }>('12').professionOf(id) : '',
+      ...(title === undefined ? {} : { title }),
       traits: (entities.get(id, C.Personality)?.traits ?? []).flatMap((t) => traits.byIndex(t)?.id ?? []),
       places: [
         ...(work === undefined ? [] : [{ kind: 'work' as const, tile: work, buildingId: shop }]),
@@ -314,6 +325,21 @@ export class Lingerers {
   watch(ctx: Pick<TickContext, 'world' | 'registry'>): EntityId[] {
     return this.list(ctx).filter((id) => ctx.world.entities.has(id, C.Position) &&
       keepsHabit(ctx.registry, ctx.world.entities.get(id, C.Lingering) as Lingering, ctx.world.calendar.tick, 'keeps_watch'));
+  }
+
+  /** The dead dwarf whose body this is, while it lingers or may; null for any other. */
+  fallen(ctx: Pick<TickContext, 'world' | 'registry'>, corpseId: EntityId): Fallen | null {
+    const { entities } = ctx.world;
+    if (corpseId === 0) return null;
+    for (const lingererId of this.list(ctx)) {
+      const l = entities.get(lingererId, C.Lingering) as Lingering;
+      if (l.corpseId === corpseId) return { ...l, sex: entities.get(lingererId, C.Creature)?.sex ?? 0, lingererId };
+    }
+    const dead = this.unlaid.find((d) => d.corpseId === corpseId);
+    if (dead === undefined) return null;
+    const { killerSpecies, ...rest } = dead;
+    const creatures = ctx.registry.table<{ id: string }>('creatures');
+    return { ...rest, ...(killerSpecies === undefined || !creatures.has(killerSpecies) ? {} : { killerSpecies: creatures.index(killerSpecies) }), lingererId: 0 };
   }
 
   /** The body of a dead dwarf that lingers or may; `lost` when nothing is known of it. */
@@ -492,7 +518,7 @@ export class Lingerers {
     const lingering: Lingering = {
       dwarfId: dead.dwarfId, corpseId: dead.corpseId ?? 0, ...(dead.bodyLost === undefined ? {} : { bodyLost: dead.bodyLost }),
       traits: dead.traits.filter((t) => traits.has(t)).map((t) => traits.index(t)),
-      profession: dead.profession, diedTick: dead.diedTick, cause: dead.cause,
+      profession: dead.profession, ...(dead.title === undefined ? {} : { title: dead.title }), diedTick: dead.diedTick, cause: dead.cause,
       ...(dead.killerName === undefined ? {} : { killerName: dead.killerName }),
       ...(dead.killerSpecies === undefined || !creatures.has(dead.killerSpecies) ? {} : { killerSpecies: creatures.index(dead.killerSpecies) }),
       places: dead.places.map((p) => ({ ...p })), haunt: 0, ...wishOf(ctx, dead), since: ctx.tick,

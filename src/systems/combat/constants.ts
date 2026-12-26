@@ -105,3 +105,15 @@ export const STAND_BY_TILES = 2;
 export const FLEE_EFFECT_TILES = 12;
 /** `16`: Added to a kit score for each trait point of an artifact the kit look may take. */
 export const ARTIFACT_CLAIM_BONUS = 0.5;
+
+/** § Squads, to a comrade: how far off, a level counting two, an active squad sets out for one of the hall who is fought (*unmeasured*). */
+export const COMRADE_TILES = 30;
+
+/** § Squads, to a comrade: the foes, in percent of those who would fight them, from above which nobody sets out. */
+export const COMRADE_ODDS_PERCENT = 150;
+
+/** § Squads, to a comrade: a foe of this size counts one against the odds, a larger one more. */
+export const COMRADE_FOE_SIZE = 60;
+
+/** § Squads, to a comrade: who is at most so much farther off than one of those who go counts as being with him (*unmeasured*). */
+export const COMRADE_LEASH_TILES = 4;

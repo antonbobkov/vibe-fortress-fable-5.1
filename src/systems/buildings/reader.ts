@@ -101,6 +101,8 @@ export interface BuildingsReader {
   walks(dwarfId: EntityId): boolean;
   /** How far the order to bury remains has come: no free coffin yet, a coffin found, a dwarf at it; null with no order. */
   remainsOrdered(itemId: EntityId): RemainsOrder | null;
+  /** How far the burial of a dwarf's body has come: as `remainsOrdered`, or `no_way` when no dwarf can walk to it. */
+  bodyBurial(corpseId: EntityId): RemainsOrder | 'no_way';
   /** The stranger a coffin holds, or null (an empty coffin, a dwarf's). */
   strangerIn(coffinId: EntityId): StrangerHeld | null;
   /**
@@ -226,7 +228,7 @@ export interface BuildingsReader {
 const CARDINALS: readonly (readonly [number, number])[] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
 export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: RoomStore,
-  burial: Pick<BurialStore, 'eligible' | 'memorialDead' | 'memorialSoon' | 'memorialWanted' | 'memorialFree' | 'slabCut' | 'isRemains' | 'remainsOrdered' | 'deadOf' | 'dead'> | null = null,
+  burial: Pick<BurialStore, 'eligible' | 'memorialDead' | 'memorialSoon' | 'memorialWanted' | 'memorialFree' | 'slabCut' | 'isRemains' | 'remainsOrdered' | 'bodyBurial' | 'deadOf' | 'dead'> | null = null,
   /** The items on their way to a building that holds items (13's hauls to it). */
   coming: (id: EntityId) => readonly EntityId[] = () => [],
   racks: RackStore | null = null,
@@ -307,6 +309,7 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     deadOf: (id) => burial?.deadOf(id) ?? 0,
     walks: (id) => burial?.dead.get(id)?.walking === true,
     remainsOrdered: (id) => burial?.remainsOrdered(id) ?? null,
+    bodyBurial: (id) => burial?.bodyBurial(id) ?? 'waiting',
     strangerIn: (id) => (buildings.get(id)?.settings['holds'] as StrangerHeld | undefined) ?? null,
     tombCoffins: (zoneId) => ({ ready: tombs?.ready(zoneId) ?? 0, wanted: tombs?.wanted(zoneId) ?? 0 }),
     tombShortfalls: () => tombs?.shortfalls() ?? [],

@@ -15,11 +15,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1644 | [The hall's own raids: a party sent to a far place, a fight on a small map, loot, a tale](work/T-1644-dwarf-raids.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
 | T-1647 | [Mock-ups of the far map, the panel, the send screen and the tale viewer](work/T-1647-raids-mockups.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
 | T-1694 | ["About 230 ☼", and the mounds bring 340](work/T-1694-worth-of-the-middle-raid.md) | [raids measured](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
-| T-1695 | [A forest fire is told as "The fire has burned out"](work/T-1695-a-fire-that-spreads-is-told.md) | [play-test 48](../reports/audits/2026-12-25-playtest-48.md) | — | open |
-| T-1696 | ["Active sends the squads", and they stay in the barracks](work/T-1696-squads-that-do-not-see-the-fight.md) | [play-test 48](../reports/audits/2026-12-25-playtest-48.md) | — | open |
-| T-1699 | [Rot, and the three alerts of every midnight](work/T-1699-say-it-once-a-season.md) | [play-test 48](../reports/audits/2026-12-25-playtest-48.md) | — | open |
-| T-1702 | ["We drove them off." The dog did](work/T-1702-who-drove-them-off.md) | [play-test 48](../reports/audits/2026-12-25-playtest-48.md) | — | open |
-| T-1703 | ["corpse of Runa Marblecloak · Refuse · 2 ☼"](work/T-1703-the-dead-are-not-refuse.md) | [play-test 48](../reports/audits/2026-12-25-playtest-48.md) | — | open |
 | T-1705 | [A hall hears of caves eight days off and never of the old hall a day away](work/T-1705-news-of-the-nearest-place.md) | [play-test 47](../reports/audits/2026-12-25-playtest-47.md) | — | open |
 | T-1706 | [Nineteen halls of twenty never have a goblin hold in reach, nine of ten no steading](work/T-1706-holds-and-steadings-in-reach.md) | [play-test 47](../reports/audits/2026-12-25-playtest-47.md) | — | open |
 | T-1710 | [A great beast at home is no danger to a good squad, and stealth is never the better way](work/T-1710-great-beasts-at-home-no-danger.md) | [play-test 47](../reports/audits/2026-12-25-playtest-47.md) | — | open |

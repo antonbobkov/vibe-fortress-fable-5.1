@@ -1,13 +1,14 @@
 /**
  * T-1641 (play-test 42): five kinds of small line pushed the great ones off the three on the screen.
- * An idle workshop names the order it has nothing for, once a season; miasma with no source in sight is
- * one line a day; the advice against rot looks at the refuse stockpiles there are; a stockpile is full
+ * An idle workshop names the order it has nothing for, once a season; miasma with no source in sight has
+ * no line (T-1699); the advice against rot looks at the refuse stockpiles there are; a stockpile is full
  * when things lie on its tiles; and wild animals are told by the first of a kind, then as a herd.
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { C } from '@core/components';
 import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
+import { TileFlag } from '@core/map3d';
 import type { GameEvent } from '@core/events';
 import type { EntityId, TileIndex } from '@core/types';
 import { AnnouncementLog, lineText } from '@ui/announcements';
@@ -19,7 +20,10 @@ const SEASON = DAYS_PER_SEASON * TICKS_PER_DAY;
 
 function setup(seed: string, history: ConstructorParameters<typeof AnnouncementLog>[2] = {}) {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
-  for (let y = 9; y <= 32; y += 1) for (let x = 9; x <= 32; x += 1) w.discover(w.index(x, y, Z));
+  for (let y = 9; y <= 32; y += 1) for (let x = 9; x <= 32; x += 1) {
+    w.discover(w.index(x, y, Z));
+    w.map.setFlag(w.index(x, y, Z), TileFlag.Outdoor, false);
+  }
   const log = new AnnouncementLog(strings, w.game.registry, history);
   log.register(w.game.world.registrations.announcements);
   const tell = (event: Record<string, unknown>, tick: number) => log.announce(event as unknown as GameEvent, w.readers, tick);
@@ -54,20 +58,11 @@ describe('T-1641 an idle workshop', () => {
 });
 
 describe('T-1641 miasma', () => {
-  it('with no source in sight is one line a day that grows with the places it has come to', () => {
-    const { w, log, tell, texts, pile } = setup('t1641-places');
+  it('with no source in sight has no line: a hauler has it on his back already', () => {
+    const { w, tell, texts, pile } = setup('t1641-places');
     pile([w.index(10, 10, Z)], 'food');
-    pile([w.index(30, 10, Z)], 'wood');
-    const spread = (x: number, y: number, tick: number) => tell({ type: 'MiasmaSpread', tiles: [w.index(x, y, Z)] }, tick);
-    expect(spread(10, 10, 100)?.folded).toBeUndefined();
-    // No second flash.
-    expect(spread(30, 10, 200)?.folded).toBe(true);
-    expect(spread(20, 20, 300)?.folded).toBe(true);
-    expect(spread(10, 10, 400)).toBeNull();
-    expect(texts()).toEqual(['! Miasma has come to Stockpile #1 (Food), Stockpile #2 (Wood) and the open.']);
-    expect(spread(20, 20, 100 + TICKS_PER_DAY)).not.toBeNull();
-    expect(texts()).toEqual(['! Miasma has come to the open. (2 days)']);
-    expect(log.lines[0]?.severity).toBe('alert');
+    expect(tell({ type: 'MiasmaSpread', tiles: [w.index(10, 10, Z)] }, 100)).toBeNull();
+    expect(texts()).toEqual([]);
   });
 
   it('advises a refuse stockpile only where there is none with room, and a larger one where it is full', () => {

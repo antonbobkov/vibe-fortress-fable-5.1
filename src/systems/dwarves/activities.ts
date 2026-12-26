@@ -9,6 +9,7 @@ import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemFilter, ItemsReader, SearchOptions } from '@systems/items';
+import { isAvailable } from '@systems/items/counts';
 import { Z_DISTANCE_WEIGHT } from '@systems/jobs/constants';
 import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, ECSTATIC_SOCIAL_BONUS, FINE_MEAL_JOY, THANE_SOCIAL_BONUS, DRINK_SEARCH_LEVELS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NAMES_RADIUS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, GRAVE_VISIT_TICKS, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
 import { foeGroundOf, WayRoundFoe } from './foe-ground';
@@ -100,6 +101,25 @@ function buildings(ctx: TickContext): BuildingsReader | null {
 
 function items(ctx: TickContext): ItemsReader | null {
   return ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13') : null;
+}
+
+/**
+ * § Eating and drinking, *Leftovers first*: of the food lying loose in one workshop, a dwarf that would take some takes a
+ * stale one of its category (the lowest id), so that a kitchen's leftovers are eaten before they rot; else what it chose.
+ */
+function leftover(ctx: TickContext, its: ItemsReader, item: EntityId, target: TileIndex): EntityId {
+  const chosen = its.get(item);
+  const br = buildings(ctx);
+  if (chosen === undefined || chosen.rotStage !== 0 || chosen.containerId !== 0 || br === null) return item;
+  const at = br.at(target);
+  if (at === 0 || !ctx.world.entities.has(at, C.Workshop)) return item;
+  const category = its.categoryOf(chosen.type);
+  const stale = (br.get(at)?.footprint ?? []).filter((t) => t !== target).concat(target).flatMap((t) => its.at(t)).filter((id) => {
+    const it = its.get(id);
+    return it !== undefined && it.rotStage === 1 && it.containerId === 0 && isAvailable(it.flags, it.occupantId, it.carriedBy)
+      && its.def(it.type)?.edible === true && its.categoryOf(it.type) === category;
+  });
+  return stale.length === 0 ? item : Math.min(...stale);
 }
 
 function roomTier(ctx: TickContext, at: TileIndex): number {
@@ -1028,10 +1048,11 @@ export class Activities {
       const its = items(ctx);
       if (found !== null && found.item === 0) p = plan(need, found.target);
       else if (found !== null && its !== null && ctx.world.services.items !== null) {
-        const record = its.get(found.item);
-        const one = record !== undefined && record.count > 1 ? ctx.world.services.items.split(found.item, 1) : found.item;
+        const eaten = need === 'hunger' ? leftover(ctx, its, found.item, found.target) : found.item;
+        const record = its.get(eaten);
+        const one = record !== undefined && record.count > 1 ? ctx.world.services.items.split(eaten, 1) : eaten;
         ctx.world.services.items.reserve(one, id);
-        p = plan(need, found.target, { itemId: one, ...(found.plant === true ? { plant: true } : {}) });
+        p = plan(need, eaten === found.item ? found.target : its.tileOf(eaten), { itemId: one, ...(found.plant === true ? { plant: true } : {}) });
       }
     } else if (need === 'rest') p = bed(ctx, id, from, wagon, allowed);
     else if (need === 'social') {

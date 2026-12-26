@@ -1,0 +1,72 @@
+/** 16 § Squads, to a comrade (T-1696): an active squad on pursue goes to one of the hall who is fought out of its sight, together, and not when it is plainly outnumbered. */
+import { describe, expect, it } from 'vitest';
+import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
+import { C } from '@core/components';
+import type { Command } from '@core/commands';
+import type { EntityId } from '@core/types';
+import type { CombatReader } from '@systems/combat';
+import { COMRADE_TILES } from '@systems/combat/constants';
+import { TestWorld } from '../../scenarios/test-world';
+import { equip, makeSquad } from '../../scenarios/wild-squad-arena';
+
+/** `n` guards of an active squad on pursue about (30, 40), and `steps` east a dwarf with `foes` goblins at him; he and they whole again at every tick. */
+function scene(seed: string, o: { n?: number; steps: number; foes?: number; first?: readonly Command[] }) {
+  const w = new TestWorld({ seed: `comrade-${seed}`, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+  const ent = w.game.world.entities;
+  const combat = w.game.world.services.combat!;
+  const guards = Array.from({ length: o.n ?? 3 }, (_, k) => w.spawnDwarf({ at: w.index(29 + k, 41, Z), skills: { axe: 10, dodge: 10 } }));
+  for (const id of guards) equip(w, id, w.movement.tileOf(id), { weapon: ['axe', 'iron'], body: ['mail_shirt', 'iron'], head: ['helm', 'iron'] });
+  const squadId = makeSquad(w, 'Guard', guards, false, w.index(30, 40, Z));
+  w.game.world.applyCommand({ type: 'SetSquadStance', squadId, stance: 'pursue' });
+  w.game.world.applyCommand({ type: 'SetSquadMode', squadId, mode: 'active' });
+  for (const cmd of o.first ?? []) expect(w.game.world.applyCommand(cmd.type === 'SetSquadStance' ? { ...cmd, squadId } : cmd).ok).toBe(true);
+  w.step(60);
+  const at = w.index(30 + o.steps, 40, Z);
+  const victim = w.spawnDwarf({ at });
+  const foes = Array.from({ length: o.foes ?? 1 }, (_, k) => {
+    const tile = w.index(31 + o.steps + (k >> 2), 39 + (k % 4), Z);
+    const id = w.spawnCreature('gloam_warrior', tile, 'hostile:gloam');
+    ent.add(id, C.Hostile, { partyId: 0 } as never);
+    return { id, tile };
+  });
+  const whole = new Map<EntityId, unknown>([victim, ...foes.map((f) => f.id)].map((id) => [id, structuredClone(ent.get(id, C.Body)!)]));
+  const step = (ticks: number): void => {
+    for (let k = 0; k < ticks; k += 1) {
+      for (const [id, body] of whole) ent.add(id, C.Body, structuredClone(body) as never);
+      w.movement.teleport(victim, at);
+      for (const f of foes) { w.movement.teleport(f.id, f.tile); combat.setTarget(f.id, victim); }
+      w.step(1);
+    }
+  };
+  const far = (id: EntityId): number => Math.abs(w.map.xOf(w.movement.tileOf(id)) - (30 + o.steps));
+  return { w, guards, victim, step, far, combat: w.readers.of<CombatReader>('16') };
+}
+
+describe('an active squad on pursue', () => {
+  it('goes to one of the hall who is fought out of its sight, and says whom it helps', () => {
+    const s = scene('near', { steps: COMRADE_TILES - 4 });
+    s.step(5);
+    expect(s.guards.map((id) => s.combat.aidOf(id))).toEqual(s.guards.map(() => ({ who: s.victim, few: false })));
+    s.step(250);
+    expect(s.guards.filter((id) => s.far(id) <= 3).length).toBe(3);
+  }, 60_000);
+
+  it('does not go farther than that, nor on hold, nor under Hearth', () => {
+    for (const o of [
+      { steps: COMRADE_TILES + 8 },
+      { steps: COMRADE_TILES - 4, first: [{ type: 'SetSquadStance', stance: 'hold' } as Command] },
+      { steps: COMRADE_TILES - 4, first: [{ type: 'SetAlert', level: 'hearth' } as Command] },
+    ]) {
+      const s = scene('stays', o);
+      s.step(60);
+      expect(s.guards.map((id) => [s.combat.aidOf(id), o.steps - s.far(id) <= 4])).toEqual(s.guards.map(() => [null, true]));
+    }
+  }, 60_000);
+
+  it('does not run into ten goblins by twos, and says that they are too few', () => {
+    const s = scene('ten', { n: 2, steps: 24, foes: 10 });
+    s.step(120);
+    expect(s.guards.map((id) => s.combat.aidOf(id))).toEqual(s.guards.map(() => ({ who: s.victim, few: true })));
+    expect(s.guards.every((id) => s.far(id) >= 20)).toBe(true);
+  }, 60_000);
+});

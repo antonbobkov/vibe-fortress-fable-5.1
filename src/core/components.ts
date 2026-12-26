@@ -547,6 +547,9 @@ export interface Squad {
   standBy?: { memberId: EntityId; since: Tick; bearerId?: EntityId; over?: true };
 }
 
+/** One of the hall that hurt a party: a dwarf, a beast by its species or a trap by its kind. */
+export interface HallDeed { readonly id: EntityId; readonly kind: 'dwarf' | 'beast' | 'trap'; readonly what: string; readonly name: string; readonly sex?: 0 | 1 }
+
 export interface Party {
   civ: string;
   purpose: 'thief' | 'bandits' | 'ambush' | 'raid' | 'siege' | 'restless' | 'caravan' | 'beast';
@@ -572,6 +575,8 @@ export interface Party {
   wary?: true;
   /** 18 § Morale: the hall's traps that have shaken a wary party, once each; absent: none. */
   trapsMet?: EntityId[];
+  /** 18 § Party AI, Who drove them off: who of the hall has hurt it, once each, in the order of their first blow; absent: nobody. */
+  deeds?: HallDeed[];
   /** The loss of the last captain has been taken from morale (once); absent: not yet. */
   captainLost?: boolean;
   /** Animal loot has no Position while held; this records its individual carrier. */
@@ -1111,6 +1116,8 @@ export interface Lingering {
   bodyLost?: BodyLost;
   traits: Idx<'TraitDef'>[];
   profession: string;
+  /** The title it held when it died. Absent: none. */
+  title?: 'thane' | 'warden' | 'broker' | 'chief_medic';
   diedTick: Tick;
   /** Its death as `CreatureDied` gave it. */
   cause: string;

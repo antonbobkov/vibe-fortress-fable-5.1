@@ -1,12 +1,14 @@
 # T-1699 — Rot, and the three alerts of every midnight
 
-**Source:** [play-test 48](../../reports/audits/2026-12-25-playtest-48.md), finding 5 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 48](../../../reports/audits/2026-12-25-playtest-48.md), finding 5 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
 - **Midnight.** "No hospital: [z] [o] makes one." came every midnight for two weeks in one hall. In the other it came with "1 dead dwarf waits for burial …" and "Torgeir Stormspark needs thread for a wound …": 27 lines, all alerts, all true, all mine to do. From the second night I no longer read them. The coffin was what stood between Runa and her rest.
 - **Rot.** 29 lines in one first year and 24 in the other, which was shorter. "The hall grows more than it eats" stood in midwinter with nothing growing, one day apart from "32 days' eating: cook it, or keep it in barrels". Which of the two?
-- **Miasma** takes the top of the screen: three of the four banners on the evening before the ambush ([picture](../../reports/audits/2026-12-25-playtest-48/3-the-ambush.webp) shows the next one). Its alert lists the rooms one by one, and "the open", where it does no harm.
+- **Miasma** takes the top of the screen: three of the four banners on the evening before the ambush ([picture](../../../reports/audits/2026-12-25-playtest-48/3-the-ambush.webp) shows the next one). Its alert lists the rooms one by one, and "the open", where it does no harm.
 - The kitchen is fouled by its own leftovers, again and again: "Miasma spreads from 4 rotten turnip broth in Kitchen #1."
 
 T-1641 thinned the small lines; these are the alerts that are left.

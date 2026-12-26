@@ -172,7 +172,7 @@ function readyToKill(ctx: PanelContext, id: EntityId): boolean {
 }
 
 /** What a member of a squad on duty is doing, in the order the status line counts them. */
-const SQUAD_STATES = ['on_raid', 'at_post', 'standing', 'in_cover', 'fighting', 'shut_in', 'holding', 'waiting', 'gathering', 'standing_by', 'carrying', 'with_wounded', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'in_shelter', 'down', 'fled'] as const;
+const SQUAD_STATES = ['on_raid', 'at_post', 'standing', 'in_cover', 'fighting', 'shut_in', 'holding', 'waiting', 'gathering', 'standing_by', 'carrying', 'with_wounded', 'to_comrade', 'too_few', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'in_shelter', 'down', 'fled'] as const;
 type SquadState = typeof SQUAD_STATES[number];
 
 /** What a member that its kill order cannot send is doing, by what holds it back ({@link heldBack}). */
@@ -220,6 +220,9 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   // 16 § Squads, giving ground: one whose post is under a fire the squad cannot answer.
   if (squad.cover?.tiles.some(([m, at, tile]) => m === id && at !== tile) === true) return 'in_cover';
   if (combat.targetOf(id) !== 0) return 'fighting';
+  // 16 § Squads, to a comrade: on the way to one of the hall who is fought, or too few to go.
+  const aid = combat.aidOf(id);
+  if (aid !== null) return aid.few ? 'too_few' : 'to_comrade';
   // 16 § Squads, going together: there, and waiting for the others.
   if (first?.kind === 'kill' && squad.muster?.targetId === first.targetId && squad.muster.closed !== true && nearPrey(readers.entities, id, first.targetId)) return 'gathering';
   const post = combat.postOf(id);
@@ -256,7 +259,8 @@ export function squadStatus(ctx: PanelContext, squad: SquadWithId): { readonly t
   const name = (id: EntityId): string => shortDwarfName(ctx.readers.entities.get(id, C.Creature)?.name ?? '');
   const parts = SQUAD_STATES.filter((state) => counts.has(state)).map((state) => {
     const ids = counts.get(state) ?? [];
-    return strings.get(`ui.military.now.${state}`, { n: ids.length, names: ids.map(name).join(', '), who: state === 'carrying' ? name(carriedHome(ctx, squad, ids[0] as EntityId)) : name(squad.standBy?.memberId ?? 0) });
+    return strings.get(`ui.military.now.${state}`, { n: ids.length, names: ids.map(name).join(', '), who: state === 'carrying' ? name(carriedHome(ctx, squad, ids[0] as EntityId))
+      : state === 'to_comrade' || state === 'too_few' ? name(ctx.readers.of<CombatReader>('16').aidOf(ids[0] as EntityId)?.who ?? 0) : name(squad.standBy?.memberId ?? 0) });
   });
   const list = parts.join(' · ');
   const text = strings.get(counts.has('standing') ? 'ui.military.now_no_post' : 'ui.military.now', { list });
