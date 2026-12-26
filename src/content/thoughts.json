@@ -1134,6 +1134,23 @@
     "announce": false
   },
   {
+    "id": "grove_was_lost",
+    "name": "grove was lost",
+    "text": "There were trees down there that shone. Nobody even got a chair out of the last of them.",
+    "value": {
+      "formula": "−3"
+    },
+    "hours": 96,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "GroveDark",
+      "target": ", every dwarf who has seen the grove, when a blast took its last tree"
+    },
+    "announce": false
+  },
+  {
     "id": "grove_went_dark",
     "name": "grove went dark",
     "text": "There were trees down there that shone. We made chairs of them.",
@@ -1146,7 +1163,7 @@
     "group": "none",
     "trigger": {
       "event": "GroveDark",
-      "target": ", every dwarf who has seen the grove"
+      "target": ", every dwarf who has seen the grove, when its last tree was felled"
     },
     "announce": false
   },
@@ -1177,6 +1194,23 @@
     "trigger": {
       "event": "GrudgeStruck",
       "target": "a line struck, not sold (everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "hart_is_dead",
+    "name": "hart is dead",
+    "text": "There was a white hart down there. There was only the one.",
+    "value": {
+      "formula": "−4"
+    },
+    "hours": 96,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "HartDied",
+      "target": ", every dwarf who has seen it"
     },
     "announce": false
   },
@@ -2250,6 +2284,21 @@
     "group": "pride",
     "trigger": {
       "event": "GroveSeen",
+      "target": "the dwarf"
+    },
+    "announce": false
+  },
+  {
+    "id": "saw_the_hart",
+    "name": "saw the hart",
+    "text": "A white hart looked at me, in the dark. I stood as still as I could.",
+    "value": 6,
+    "hours": 96,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "HartSeen",
       "target": "the dwarf"
     },
     "announce": false

@@ -151,6 +151,11 @@ export class AnimalFacts {
   }
 
   /** `08` § Vermin: it lives on what the hall leaves about. */
+  /** `creatures.md`, the word `only`: one of its kind, which never leaves the map. */
+  isOnly(species: number): boolean {
+    return this.rows[species]?.flags?.['only'] === true;
+  }
+
   isVermin(species: number): boolean {
     return this.rows[species]?.flags?.['vermin'] === true;
   }

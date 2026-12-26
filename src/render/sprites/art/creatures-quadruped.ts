@@ -126,6 +126,7 @@ export const QUADRUPED_BUILDS: readonly QuadrupedBuild[] = [
   { id: 'mole_hound', size: 30, len: 12, body: 4.5, leg: 3, legW: 1.5, neck: [1.5, 1], head: [4, 3], muzzle: [4, 1.5], ears: 'small', horns: 'none', tail: 'rat', coat: 'plain', attack: 'bite', claws: true },
   { id: 'mountain_goat', size: 40, len: 9, body: 5, leg: 4, legW: 1.5, neck: [1.5, 3], head: [3, 3.5], muzzle: [2, 1.5], ears: 'small', horns: 'spike', tail: 'puff', coat: 'shaggy', attack: 'butt', beard: true, hooves: true },
   { id: 'mule', size: 90, len: 10, body: 5, leg: 5.5, legW: 1.5, neck: [2.5, 4], head: [3, 3], muzzle: [3, 2], ears: 'long', horns: 'none', tail: 'tuft', coat: 'plain', attack: 'kick', mane: true, hooves: true },
+  { id: 'pale_hart', size: 60, len: 9, body: 4, leg: 6.5, legW: 1, neck: [2, 5], head: [3, 3], muzzle: [2.5, 1.5], ears: 'point', horns: 'antlers', tail: 'puff', coat: 'plain', attack: 'kick', mane: true, hooves: true },
   { id: 'pig', size: 55, len: 10, body: 6, leg: 2, legW: 1.5, neck: [0.5, 0], head: [4, 4], muzzle: [2, 2], ears: 'droop', horns: 'none', tail: 'curl', coat: 'plain', attack: 'bite', hooves: true },
   { id: 'rabbit', size: 8, len: 8, body: 5, leg: 2, legW: 1.5, neck: [0.5, 2.5], head: [4, 3.5], muzzle: [1, 1.5], ears: 'long', horns: 'none', tail: 'puff', coat: 'plain', attack: 'bite', hops: true },
   { id: 'reindeer', size: 70, len: 9.5, body: 5, leg: 5, legW: 1.5, neck: [2, 3.5], head: [3, 3], muzzle: [2.5, 1.5], ears: 'small', horns: 'reindeer', tail: 'puff', coat: 'plain', attack: 'butt', hooves: true },

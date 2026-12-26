@@ -9,7 +9,7 @@ import { dirname } from 'node:path';
 import { describe, it } from 'vitest';
 import { Pocket } from '@app/pocket';
 import type { PocketInput, PocketTaking, PocketWay } from '@core/pocket';
-import { fightSeed, reckon, trialEnd, trialSeed, TRIAL_FIGHTS_MOST } from '@core/reckoning';
+import { fightSeed, middleHaul, reckon, trialEnd, trialSeed, TRIAL_FIGHTS_MOST } from '@core/reckoning';
 import { drawHolds, goodWorth } from '@systems/sorties';
 import { sortieOnCamp } from '../scenarios/sortie-camps';
 import { sortieOn, sortieParty, type SortieParty, type SortieSending } from '../scenarios/sortie-caves';
@@ -64,7 +64,7 @@ describe.runIf(SHARD.length === 2)('T-1654 is the worth honest?', () => {
       const place = `${order.place}:${o}`;
       const screens = Array.from({ length: SCREENS }, (_, w) => {
         const r = reckon(Array.from({ length: TRIAL_FIGHTS_MOST }, (__, k) => end(trialSeed(`w${w}`, place, 1, k + 1))), false, { dwarves: 0, beasts: 0, marks: 0, stay: 0 });
-        return { won: r.won, turned: r.turnedBack, lost: r.lost, down: r.down, gone: r.gone, taken: r.taken, worth: worth(r.takings) };
+        return { won: r.won, turned: r.turnedBack, lost: r.lost, down: r.down, gone: r.gone, taken: r.taken, worth: middleHaul(r, (haul) => worth(haul.takings)), brought: r.hauls.length };
       });
       const real = Array.from({ length: REAL }, (_, n) => {
         const e = end(fightSeed(`w${n}`, place, 1));

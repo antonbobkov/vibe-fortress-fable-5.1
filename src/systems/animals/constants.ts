@@ -45,6 +45,9 @@ export const FORAGE_TRIES = 6;
 export const NEST_RADIUS = 24;
 /** `08` § Habits, `signal`: ticks between a sentry's looks about it. */
 export const SENTRY_LOOK_TICKS = 10;
+/** `08` § The pale hart: how often it is looked for, and how far off a dwarf has a sight of it (farther than it lets one come; *unmeasured*). */
+export const HART_LOOK_TICKS = 10;
+export const HART_SEEN_TILES = 16;
 /** `08` § Habits, `signal`: a sentry does not call twice within this (*unmeasured*). */
 export const SENTRY_QUIET_TICKS = 600;
 /** `08` § Vermin: tiles within which a ratter goes for vermin (*unmeasured*). */

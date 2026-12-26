@@ -35,6 +35,9 @@ export interface TrialEnd {
   readonly ours?: PocketResult['ours'];
 }
 
+/** What one trial brought home: what is new to the hall, and what was the hall's own. */
+export type Haul = Pick<TrialEnd, 'takings' | 'ours'>;
+
 /** A count over the trials: the middle one (the higher of two), and the highest there was. */
 export interface Spread {
   readonly usual: number;
@@ -81,6 +84,8 @@ export interface Reckoning {
   readonly takings: readonly PocketTaking[];
   /** What of the hall's own came home in at least half of them, with the usual count. */
   readonly ours: NonNullable<PocketResult['ours']>;
+  /** What each trial brought home that brought anything. {@link middleHaul} weighs them. */
+  readonly hauls: readonly Haul[];
   /** The hall does not know the place well, and each trial guessed at who holds it: say "about". */
   readonly about: boolean;
   readonly worst: WorstCase;
@@ -174,7 +179,11 @@ export function reckon(trials: readonly (TrialEnd | null)[], about: boolean, wor
     ...(done.some((t) => t.taken > 0) ? { taken: spread(done.map((t) => t.taken)) } : {}),
     takings,
     ours: [...back].filter(([, n]) => n.length * 2 >= done.length).map(([key, n]) => ({ key, count: spread(n).usual })),
+    hauls: done.filter((t) => t.takings.length + (t.ours?.length ?? 0) > 0).map(({ takings: brought, ours }) => ({ takings: brought, ...(ours === undefined ? {} : { ours }) })),
     about,
     worst,
   };
 }
+
+/** The worth of the middle one of the hauls (the higher of two), by a worth the caller gives; 0 where no trial brought anything. */
+export const middleHaul = (r: Pick<Reckoning, 'hauls'>, worth: (haul: Haul) => number): number => spread(r.hauls.map(worth)).usual;

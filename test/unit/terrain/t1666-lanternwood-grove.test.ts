@@ -1,7 +1,7 @@
 /**
  * T-1666, `03-terrain-and-mining.md` § The lanternwood grove and § Discovery, the word at the brink: the
  * second cavern, once seen, has a stand of trees that shine, far from the breach; the first dwarf on its
- * floor says what is there; a chair of the wood lights the room; the last one felled is told.
+ * floor says what is there; a chair of the wood lights the room; the last one felled or blown up is told.
  */
 import { describe, expect, it } from 'vitest';
 import { contentRegistry } from '@content/loader';
@@ -10,6 +10,7 @@ import { FLAT_TEST_SURFACE_Z as z, HeadlessGame } from '@app/headless';
 import { C } from '@core/components';
 import { Map3D, TileFlag, TileKind } from '@core/map3d';
 import type { GameEvent } from '@core/events';
+import type { TickContext } from '@core/system';
 import type { TileIndex } from '@core/types';
 import { TICKS_PER_HOUR } from '@core/constants';
 import type { TerrainSystem } from '@systems/terrain';
@@ -113,6 +114,24 @@ describe('T-1666 the lanternwood grove', () => {
       g.step(2);
     }
     expect(seen.filter((e) => e.type === 'GroveDark')).toHaveLength(1);
+  });
+
+  it('the last one lost to a blast is told as that', () => {
+    const { g, map, dug, seen, core } = open();
+    core.checkBreach(dug);
+    g.step(2);
+    const [last, ...rest] = core.standingGrove() as [TileIndex, ...TileIndex[]];
+    for (const t of rest) map.kind[t] = TileKind.Floor;
+    const w = g.world;
+    core.blast({ centre: last, shape: { kind: 'face', face: last }, strength: 0, cause: 'misfire', byId: 0 }, {
+      tick: w.calendar.tick, world: w, registry: w.registry, readers: w.readers, emit: (e: GameEvent) => w.emit(e), rng: w.rngFor('03'), jobs: w.services.jobs, spawn: w.services.spawn, terrain: w.services.terrain,
+    } as unknown as TickContext);
+    g.step(2);
+    const dark = seen.filter((e) => e.type === 'GroveDark');
+    expect(dark.map((e) => e['how'])).toEqual(['blast']);
+    const log = new AnnouncementLog(new Strings(g.registry), g.registry);
+    log.register(w.registrations.announcements);
+    expect(log.announce(dark[0] as GameEvent, w.readers, w.calendar.tick)?.line.text).toContain('went up with the blast');
   });
 
   it('a chair of the wood lights its 3×3, and one of pine does not', () => {

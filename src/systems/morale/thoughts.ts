@@ -387,7 +387,12 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
   if (event.type === 'CaptiveHeld' || event.type === 'CaptiveReturned') return tiedTo([n(event, 'dwarfId')], 'both', ctx, all);
   if (event.type === 'SortieReturned' || event.type === 'SortieLeft' || event.type === 'SortieOverdue') return partyHearers(def, event, ctx, all);
   // 03 § The lanternwood grove: those who have stood by it.
-  if (def.id === 'grove_went_dark') return ((event['seen'] as readonly EntityId[] | undefined) ?? []).filter((id) => all.includes(id));
+  if (def.id === 'grove_went_dark' || def.id === 'grove_was_lost') {
+    // Felled, or lost to a blast.
+    if ((event['how'] === 'felled') !== (def.id === 'grove_went_dark')) return [];
+    return ((event['seen'] as readonly EntityId[] | undefined) ?? []).filter((id) => all.includes(id));
+  }
+  if (def.id === 'hart_is_dead') return ((event['seen'] as readonly EntityId[] | undefined) ?? []).filter((id) => all.includes(id));
   if (def.id === 'beast_took_mine') return ((event['owners'] as readonly EntityId[] | undefined) ?? []).filter((id) => all.includes(id));
   // 10 § The Thane's whim: a whim missed grumbles the Thane alone.
   if (def.id === 'thane_grumbled') return all.includes(n(event, 'thaneId')) ? [n(event, 'thaneId')] : [];

@@ -4162,5 +4162,29 @@
   {
     "table": "hints",
     "id": "hint_carving"
+  },
+  {
+    "table": "thoughts",
+    "id": "grove_was_lost"
+  },
+  {
+    "table": "creatures",
+    "id": "pale_hart"
+  },
+  {
+    "table": "materials",
+    "id": "pale_hart_meat"
+  },
+  {
+    "table": "materials",
+    "id": "pale_hart_hide"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_the_hart"
+  },
+  {
+    "table": "thoughts",
+    "id": "hart_is_dead"
   }
 ]

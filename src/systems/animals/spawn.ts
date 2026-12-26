@@ -424,7 +424,7 @@ export function leavers(host: SpawnHost, season: number, tick: number, wild: rea
     const info = entities.get(id);
     if (info === undefined) continue;
     // A colony is its roost's, and vermin the larder's (08 § Fliers, § Vermin).
-    if (host.facts.row(info.species)?.roost !== undefined || host.facts.isVermin(info.species)) continue;
+    if (host.facts.row(info.species)?.roost !== undefined || host.facts.isVermin(info.species) || host.facts.isOnly(info.species)) continue;
     // One in passage goes when it has crossed (08 § Habits, passage).
     if (host.facts.habitOf(info.species)?.hooks.includes('passage') === true) continue;
     if (tick - info.arrivedTick > lifetime) {

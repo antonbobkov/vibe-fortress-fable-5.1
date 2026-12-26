@@ -6,7 +6,7 @@
 import { dayIndexOf, seasonOf, yearOf } from '@core/calendar';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
-import type { Reckoning, Spread } from '@core/reckoning';
+import { middleHaul, type Reckoning, type Spread } from '@core/reckoning';
 import type { Registry } from '@core/registry';
 import type { EntityId, Tick } from '@core/types';
 import type { DwarvesReader } from '@systems/dwarves/reader';
@@ -82,10 +82,10 @@ export function unseenText(strings: Strings, r: Reckoning): string {
 }
 
 /** What of the hall's own came home in most trials. */
-const oursHome = (ctx: SortieWords, r: Reckoning, place: string): LostThing[] => {
-  if (r.ours.length === 0) return [];
+const oursHome = (ctx: SortieWords, ours: Reckoning['ours'], place: string): LostThing[] => {
+  if (ours.length === 0) return [];
   const there = ctx.readers.of<SortiesReader>('27').lostAt(place);
-  return r.ours.flatMap(({ key, count }) => there.filter((t) => t.key === key).map(({ thing }) => ({ ...thing, count, worth: (thing.worth * count) / thing.count })));
+  return ours.flatMap(({ key, count }) => there.filter((t) => t.key === key).map(({ thing }) => ({ ...thing, count, worth: (thing.worth * count) / thing.count })));
 };
 
 /** The goods it names before it says "and other things": the holds of a people have two dozen kinds in them. */
@@ -107,7 +107,7 @@ export function takingsText(ctx: SortieWords, r: Reckoning, place: string): stri
     const said = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good : goodName(ctx.strings, ctx.registry, good, materials.byId(material ?? '')?.name ?? '', material ?? '', item, n);
     return r.about ? said : `${count} ${said}`;
   });
-  const ours = oursHome(ctx, r, place);
+  const ours = oursHome(ctx, r.ours, place);
   if (ours.length > 0) words.unshift(thingsText(ctx.strings, ctx.registry, ours, 0, true).text);
   return listText(ctx.strings, long ? [...words, ctx.strings.get('ui.sorties.other_things')] : words, 'and');
 }
@@ -131,19 +131,21 @@ export function bestGo(ctx: SortieWords, choice: SortieChoice, goes: readonly En
 }
 
 /**
- * What the likely goods are worth, held against what the same dwarves would make at home (27 § Is it worth the walk);
- * '' before the odds can be read. `poor`: the days are worth more than the goods.
+ * What the middle one of the trials that brought anything brought, in how many, held against what the same dwarves would make at home (27 § Is it worth the walk);
+ * '' before the odds can be read. `poor`: the days are worth more than the goods, or most tries brought none.
  */
 export function tradeText(ctx: SortieWords, r: Reckoning, check: SortieCheck, order: SortieOrder, wants: readonly Want[]): { readonly text: string; readonly poor: boolean } {
   if (!r.enough) return { text: '', poor: false };
   const { strings, registry } = ctx;
   const round = (n: number): string => (Math.round(n / 10) * 10).toLocaleString('en-US');
-  const worth = takingsWorth(registry, r.takings) + oursHome(ctx, r, order.place).reduce((sum, t) => sum + t.worth, 0);
+  const worth = middleHaul(r, (haul) => takingsWorth(registry, haul.takings) + oursHome(ctx, haul.ours ?? [], order.place).reduce((sum, t) => sum + t.worth, 0));
   const home = (check.goes.length + order.hands.length) * check.days.total * HOME_DAY_WORTH;
-  const poor = worth < home;
+  const brought = r.hauls.length;
+  const poor = worth < home || brought * 2 < r.run;
   const want = wants.find((w) => r.takings.some((t) => w.covers(t)));
   const verdict = !poor ? '' : ` ${want === undefined ? strings.get('ui.send_sortie.poor_trade') : strings.get('ui.send_sortie.poor_but_wanted', { want: want.word })}`;
-  return { text: strings.get('ui.send_sortie.worth', { worth: round(worth), home: round(home) }) + verdict, poor };
+  const said = brought === 0 ? strings.get('ui.send_sortie.worth_none', { home: round(home) }) : strings.get('ui.send_sortie.worth', { worth: round(worth), n: brought, of: r.run, home: round(home) });
+  return { text: said + verdict, poor };
 }
 
 /** "We lose 7 dwarves and 2 mules, and kit worth 2,340 ☼. The hall goes on with 53 grown dwarves." */

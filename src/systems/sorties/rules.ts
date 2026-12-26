@@ -14,6 +14,7 @@ import type { AnimalsReader } from '@systems/animals/reader';
 import type { CombatReader } from '@systems/combat/reader';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { DwarvesReader } from '@systems/dwarves/reader';
+import { guestTakes } from '@systems/immigration/reader';
 import type { ItemsReader } from '@systems/items/reader';
 import type { MoraleReader } from '@systems/morale/reader';
 import type { ThreatsReader } from '@systems/threats/reader';
@@ -218,8 +219,8 @@ export function checkOrder(hall: SortieHall, order: SortieOrder): SortieCheck {
   const atHome = readers.of<DwarvesReader>('10').list().length - people.length;
   const count = (needs: number, has: number, keep: number): SupplyCount => ({ needs, has, spare: Math.max(0, has - keep) });
   const supplies = {
-    meals: count(mealsFor(people.length, days.total), items.countAvailable(FOOD), mealsFor(atHome, SORTIE_LARDER_KEEP_DAYS)),
-    drinks: count(drinksFor(people.length, days.total), items.countAvailable(DRINK), drinksFor(atHome, SORTIE_LARDER_KEEP_DAYS)),
+    meals: count(mealsFor(people.length, days.total), items.countAvailable(FOOD), mealsFor(atHome, SORTIE_LARDER_KEEP_DAYS) + guestTakes(readers, 'meals', SORTIE_LARDER_KEEP_DAYS)),
+    drinks: count(drinksFor(people.length, days.total), items.countAvailable(DRINK), drinksFor(atHome, SORTIE_LARDER_KEEP_DAYS) + guestTakes(readers, 'drinks', SORTIE_LARDER_KEEP_DAYS)),
   };
   for (const what of ['meals', 'drinks'] as const) {
     if (supplies[what].needs > supplies[what].spare) refusals.push({ reason: 'short_supplies', what, needs: supplies[what].needs, n: supplies[what].spare });
