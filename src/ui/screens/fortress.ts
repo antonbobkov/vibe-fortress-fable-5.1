@@ -1,4 +1,3 @@
-import type { SortieOrder } from '@systems/sorties';
 import { onRuleOf, type BuildingsReader } from '@systems/buildings';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { TerrainReader } from '@systems/terrain';
@@ -19,7 +18,6 @@ import type { Command } from '@core/commands';
 import type { GameEvent } from '@core/events';
 import { Designation, TileFlag, TileKind } from '@core/map3d';
 import type { MapReader, ReaderSet } from '@core/readers';
-import type { Reckoner } from '@core/reckoning';
 import type { Registry } from '@core/registry';
 import type { EventType } from '@core/event-types';
 import type { AnnouncementSpec, PanelSpec } from '@core/system';
@@ -89,7 +87,7 @@ import { CellsSaved, fitPanel, panelFit, recordsAt, type PanelRecords } from '..
 import { drawStockBar, stockBarRect, stockEntries, underStockBar } from '../stock-bar';
 import { drawCalendarPanel, weatherColor, weatherField, weatherGlyph, weatherOf } from '../panels/calendar';
 import { drawOverlaysPanel, OVERLAY_ROWS, OverlayMenu } from '../panels/overlays';
-import { drawHelpPanel, HelpPanel, type HelpTab } from '../panels/help';
+import { drawHelpPanel, HelpPanel, type HelpTab, type LegendCells } from '../panels/help';
 import { DebugPanel, drawDebugPanel, type DebugHost } from '../panels/debug';
 import type { Strings } from '../strings';
 import { rowText, type ScrollRegion, type Surface } from '../surface';
@@ -225,6 +223,8 @@ export interface FortressHost {
   readonly readers: ReaderSet;
   readonly registry: Registry;
   readonly ui: UiState;
+  /** Help's Legend in glyphs: samples of the map's marks as the compositor draws them. */
+  readonly legendCells?: LegendCells;
   submit(command: Command): void;
   speed(): Speed;
   setSpeed(speed: Speed): void;
@@ -232,8 +232,8 @@ export interface FortressHost {
   changeZ(dz: number): void;
   /** Graphics mode frames the map (23 § Graphical mode › Camera) unless `exact`. */
   centerOn(x: number, y: number, z: number, exact?: boolean): void;
-  /** The trial fights behind a send screen (27 § The reckoning): one for each screen that opens, closed with it. */
-  reckoner?(): Reckoner<SortieOrder>;
+  /** The raids panel is open: make the threads of the trial fights ready (27 § The reckoning). */
+  readyTrials?(): void;
   /** `Home`: centre on the hearth, or the wagon. */
   home(): void;
   /** `Ctrl` + wheel / `Ctrl+↑↓`: one zoom level in (+1) or out (−1), keeping the ground under the pointer's canvas px `at` in graphics mode. */
@@ -496,7 +496,7 @@ export class FortressScreen implements Screen {
   ) {
     this.log = new AnnouncementLog(strings, host.registry, this.ui);
     this.hints = new HintEngine(host.registry, host.ui, this.log);
-    this.help = new HelpPanel(host.registry, keymap, strings);
+    this.help = new HelpPanel(host.registry, keymap, strings, host.legendCells);
   }
 
   get ui(): UiState {
@@ -2119,7 +2119,7 @@ export class FortressScreen implements Screen {
     const below = this.hoverBelow();
     if (below !== null) return this.strings.get('ui.status.levels_below', { summary, n: this.ui.z - below.z });
     const ground = groundBelow(this.host.readers.map, tile);
-    if (ground === null || this.host.readers.entities.at(tile).length > 0) return summary;
+    if (ground === null || this.host.readers.map.buildingAt(tile) !== 0 || this.host.readers.entities.at(tile).length > 0) return summary;
     const map = this.host.readers.map;
     const z = map.unpack(tile).z;
     return this.keymap.relabel(this.strings.get('ui.status.ground_below', { summary, n: z - ground, z: ground }), this.labelContexts());
@@ -2600,6 +2600,7 @@ export class FortressScreen implements Screen {
     if (id === 'units' && (id !== this.ui.panel || !this.ui.sidebar)) this.units.resetIdeas();
     // Help opens on the Start tab the first time in a fortress.
     if (id === 'help' && !this.ui.hintsShown.includes(HELP_START)) { this.help.setTab(2); this.ui.hintsShown.push(HELP_START); this.ui.hintsShown.sort(); }
+    if (id === 'sorties') this.host.readyTrials?.();
     this.ui.panel = id;
     this.ui.sidebar = true;
   }
@@ -2835,10 +2836,11 @@ export class FortressScreen implements Screen {
   }
 
   /** A zone's inspector in Zones, opened by a click: the map's clicks stay the ladder's (24 § Inspection). */
-  private openZone(zoneId: EntityId): void {
+  private openZone(zoneId: EntityId, clicked: TileIndex | null = null): void {
     this.openPanel('zones');
     this.zones.selectZone(zoneId);
     this.zones.byClick = true;
+    this.zones.clicked = clicked;
   }
 
   /** A zone of the Zones menu's list: its settings, and the map goes to it (T-680). */
@@ -2887,7 +2889,7 @@ export class FortressScreen implements Screen {
     }
     this.selecting = at;
     this.clearNotice();
-    if (rung.kind === 'zone') this.openZone(rung.id);
+    if (rung.kind === 'zone') this.openZone(rung.id, tile);
     else this.look(at);
   }
 

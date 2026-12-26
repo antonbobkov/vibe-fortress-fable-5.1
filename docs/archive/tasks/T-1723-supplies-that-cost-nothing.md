@@ -1,6 +1,8 @@
 # T-1723 — "Needs 42 drinks. The hall can spare 41": a raid refused for food it does not cost
 
-**Source:** [play-test 49](../../reports/audits/2026-12-26-playtest-49.md), finding 2 · **Kind:** a rule to change (to decide) · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 49](../../../reports/audits/2026-12-26-playtest-49.md), finding 2 · **Kind:** a rule to change (to decide) · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -24,3 +26,7 @@ The summer and autumn are the only time for raids at this peril, so the refusal 
 ## Done when
 
 A hall with 300 drinks and 63 dwarves can send seven, and the screen tells it what is left.
+
+## Decision
+
+The first pick. The warning stands over "Home by", where the refusal stood, a line each for food and for drink, and under a day: "The hall has not a day of drink left." The days are for those at home and a guest, with the party's food already packed. The screen no longer says what "can be spared", but what is there: "42 of 300".

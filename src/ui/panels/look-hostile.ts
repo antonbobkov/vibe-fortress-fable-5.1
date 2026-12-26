@@ -19,6 +19,9 @@ import { beastMinds, carriedArtifacts, partyCountWords, partyDoingWords, partyWo
 import type { Strings } from '../strings';
 import type { Span } from './look-links';
 
+/** The species that comes for what was taken from its grave (18). */
+const GRAVE_WIGHT = 'barrow_wight';
+
 /** One row of the hostile's sections: its label's key and its value. */
 export interface HostileField {
   readonly name: HostileFieldName;
@@ -83,7 +86,9 @@ export function hostileFields(ctx: HostileContext, id: EntityId): HostileField[]
     const morale = party.state === 'retreat' ? '' : threats.moraleWord(hostile.partyId);
     if (morale !== '') row('morale', text(morale));
   }
-  const role = roleWords(strings, hostile.keeper === undefined ? hostile.role : 'keeper');
+  // 18 § What a grave wants back: a wight that walked in is no dead of the battlefield.
+  const wight = hostile.role === 'restless' && ctx.registry.table<{ id: string }>('creatures').byIndex(readers.entities.get(id, C.Creature)?.species ?? -1)?.id === GRAVE_WIGHT;
+  const role = roleWords(strings, hostile.keeper !== undefined ? 'keeper' : wight ? 'wight' : hostile.role);
   const leads = party !== undefined && party.purpose !== 'beast' && party.leaderId === id;
   row('role', text(leads ? strings.get('ui.look.hostile.leads', { role }) : role));
   if (party !== undefined && !leads && party.leaderId !== 0 && party.leaderId !== id && readers.entities.alive(party.leaderId) && ctx.shown(party.leaderId)) {

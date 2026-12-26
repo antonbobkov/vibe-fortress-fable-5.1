@@ -7,7 +7,7 @@
  * is the same picture at every zoom and on the raster backend of the tests.
  */
 
-import type { Ctx2D } from '@platform/canvas';
+import type { CanvasFactory, Ctx2D } from '@platform/canvas';
 import type { CellBuffer, Rect } from '@render/cellbuffer';
 import { blend, type Rgb } from '@render/palette';
 import { hash01, Raster } from '@render/sprites/raster';
@@ -63,6 +63,8 @@ export class Pen {
 /** What a mark is drawn with: the pen, the theme, the cell grid and its text. */
 export interface MarkScene {
   readonly pen: Pen;
+  /** Makes a canvas to keep a drawn picture on. */
+  readonly createCanvas: CanvasFactory;
   readonly theme: GuiTheme;
   /** Pixels a cell. */
   readonly cell: number;
@@ -152,7 +154,7 @@ export function drawMark(scene: MarkScene, m: UiMark): void {
     case 'icon': if (!scene.icon(m.rect, m.sprite, m.anim, m.over, m.faded)) drawPlinth(scene, m.rect); break;
     case 'portrait': {
       const p = pxRect(scene, m.rect);
-      drawPortrait(scene.pen.ctx, scene.theme, p.x, p.y, p.w, p.h, m.look, m.rect.rows, scene.cell / GUI_UNIT_CELL_PX);
+      drawPortrait(scene.pen.ctx, scene.createCanvas, scene.theme, p.x, p.y, p.w, p.h, m.look, m.rect.rows, scene.cell / GUI_UNIT_CELL_PX);
       break;
     }
     case 'body': {

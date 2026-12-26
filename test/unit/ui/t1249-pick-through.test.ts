@@ -103,7 +103,7 @@ describe('T-1249 a kill order picks a creature drawn on the level below', () => 
     g.fortress.military.settingKill = true;
     g.pointerMove(at(px.x, px.y));
     g.render();
-    expect(g.fortress.hoverLine()).toMatch(/^goblin warrior.* · 1 level below$/);
+    expect(g.fortress.hoverLine()).toMatch(/^Wagon #1 · goblin warrior.* · 1 level below$/);
     g.pointerDown(at(px.x, px.y));
     g.pointerUp(at(px.x, px.y));
     expect(g.fortress.military.settingKill, 'the pick is done').toBe(false);
@@ -128,7 +128,7 @@ describe('T-1249 a kill order picks a creature drawn on the level below', () => 
     g.fortress.military.settingKill = true;
     g.pointerMove(at(px.x, px.y));
     g.render();
-    expect(g.fortress.hoverLine()).toMatch(/^goblin warrior.* · 1 level below$/);
+    expect(g.fortress.hoverLine()).toMatch(/^Wagon #1 · goblin warrior.* · 1 level below$/);
     g.pointerDown(at(px.x, px.y));
     g.pointerUp(at(px.x, px.y));
     expect(g.fortress.military.settingKill, 'the pick is done').toBe(false);

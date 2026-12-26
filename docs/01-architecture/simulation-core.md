@@ -34,7 +34,7 @@ The app owns one `requestAnimationFrame` loop:
 ```
 onFrame(nowMs):
   if document.hidden: accumulatorMs = 0; lastFrameMs = nowMs; render(); return
-  if speed == 0: accumulatorMs = 0; lastFrameMs = nowMs; render(); return
+  if speed == 0: accumulatorMs = 0; lastFrameMs = nowMs; render(); return      // a calm screen: at most every CALM_FRAME_MS
   tickIntervalMs = 1000 / (SIM_TICKS_PER_SECOND × speed)
   accumulatorMs += min(nowMs − lastFrameMs, 250)     // cap: a long stall does not cause a burst
   ticksThisFrame = 0
@@ -235,6 +235,8 @@ The headless runner is the basis of the tests in `04-implementation/acceptance-t
 `app/playground.ts` builds the playground of `02-systems/24-ui-and-input.md` § Playground as a mode on top of the simulation, not a change of its rules. It is a `HeadlessGame` of a generated local map with no embark, constructed with `loading` (so 18 places no first cavern monsters or trait creatures), on which the creature-bringing systems (`PLAYGROUND_QUIET_SYSTEMS`) have their `tick` and `handle` replaced by nothing on that one instance; every tile is revealed. The host keeps it as `InProcessHost.playground` and routes `submit` to it: the command goes through the queue and `commandPhase` as a paused host applies it (logged, a refusal delivered at once), then the playground finishes it with the systems' own code (03's `transition` with rolls that drop nothing, 14's `completeNow`, 14's `remove`) and, while paused, runs one tick so the events reach the systems and the presentation. Its clock keys move the calendar with `setTick` to the tick before the wanted one and let one tick cross into it, so the calendar raises its boundary events itself; nothing in the app emits a simulation event. A new game or a load replaces the playground; the app never saves one.
 
 ## Startup sequence
+
+The page shows the main menu before any of this ([architecture-overview.md](architecture-overview.md) § The parts of the page): the steps below run in `boot()` (`app/game.ts`), behind it.
 
 World-map generation runs in the app before a fortress `World` exists. After Generate completes, the app delivers `WorldGenerated { seed, size }` once through its app listener seam; embark then creates the fortress.
 
