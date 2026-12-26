@@ -505,8 +505,15 @@ export function dropOrBreakAmmo(
   if (breaks) items.destroy(itemId, 'projectile_break');
   else {
     items.setOwner(itemId, 0);
-    items.dropAt(itemId, tile);
+    items.dropAt(itemId, fetchable(ctx, tile));
   }
+}
+
+/** Under a chest or a statue it flew over nobody could take it up: it lies on the first tile beside that can be walked. */
+function fetchable(ctx: TickContext, tile: TileIndex): TileIndex {
+  const { pathing } = ctx.readers;
+  if (ctx.world.map.buildingAtTile(tile) === 0 || pathing.passable(tile, 'walker')) return tile;
+  return ctx.world.map.neighbors8(tile).filter((t) => t >= 0 && pathing.passable(t, 'walker')).sort((x, y) => x - y)[0] ?? tile;
 }
 
 /**

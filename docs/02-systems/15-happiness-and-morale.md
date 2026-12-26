@@ -105,7 +105,7 @@ The sulk kind depends on personality, first match wins:
 | `restless` | takes the day off | behavior `idle` for one day; refuses jobs; announcement note |
 | `gregarious` | argument | picks the nearest dwarf; both get `argued` (−5, 2 days); a grudge is added (10); announcement note |
 | `sensitive` | weeps at the hearth | drops its job, goes to the hearth hall and stays there idle for up to a day, until a job or a need takes it away; gets `wept` (+5 after: relief); announcement note |
-| `greedy` | hoards | takes one craft item to their bedroom (13 `owned`); no announcement |
+| `greedy` | hoards | takes one craft item to their bedroom (13 `owned`): the nearest that lies free in the hall, one out of a stack, never a merchant's, one that a table holds, one that somebody carries or an artifact; no announcement |
 | otherwise | breaks a chair | destroys the nearest chair, table or cabinet of common quality or below (never masterworks, never beds); announcement alert, which names the piece and the room it stands in and shows the piece ("Knud Ironhand smashed a chair in Hearth hall #1 in a temper."; with no room, "… smashed a chair in a temper."; with nothing to smash, "… stormed about in a temper, but found nothing to smash."). This system only chooses the furniture: `SulkHappened` carries its building id, and 14 removes it in its own tick |
 
 Sulks never involve violence, never target other dwarves' bodies, never destroy stockpiled goods, and never happen more than once per `SULK_DAYS` per dwarf.

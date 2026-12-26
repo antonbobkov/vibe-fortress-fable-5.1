@@ -28,6 +28,7 @@ import { biteNewBearers } from './bites';
 import { HealthProducer } from './producer';
 import { validHospitalSupplies } from './supplies';
 import { type HealthReader, makeHealthReader } from './reader';
+import type { ItemsReader } from '@systems/items/reader';
 import type { HealthStateV1 } from './state';
 import {
   applyDamage,
@@ -101,7 +102,8 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
 
   override init(ctx: InitContext): void {
     this.rngRef = ctx.rng;
-    this.readerRef = makeHealthReader(ctx.world.entities, ctx.registry, this.wounded);
+    this.readerRef = makeHealthReader(ctx.world.entities, ctx.registry, this.wounded,
+      (id) => (ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').carriedItems(id) : []));
 
     // Registrations
     ctx.register.inspector('creature', { id: 'health', order: 12 });

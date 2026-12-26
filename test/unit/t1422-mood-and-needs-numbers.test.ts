@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { contentRegistry } from '@content/loader';
-import { C, type Needs } from '@core/components';
+import { C, ItemFlag, type Needs } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import type { TickContext } from '@core/system';
@@ -239,6 +239,23 @@ describe('T-1422 the sulks\' targets (15 § Sulks)', () => {
     expect(doSulk('break', id, ctxOf(w), off)).toEqual({ buildingId: common });
     const poor = chair(24, 0);
     expect(doSulk('break', id, ctxOf(w), off)).toEqual({ buildingId: poor });
+  });
+
+  it('a hoard takes nothing of the merchants, off a table or out of a robber\'s arms, and one ring out of a stack', () => {
+    const w = new TestWorld({ seed: 't1422-hoard', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const Z = FLAT_TEST_SURFACE_Z;
+    const id = w.spawnDwarf({ at: w.index(20, 20, Z) });
+    const { entities } = w.game.world;
+    const off = new Map<EntityId, number>();
+    const mark = (item: EntityId, flag: number): void => { const it = entities.get(item, C.Item)!; entities.add(item, C.Item, { ...it, flags: it.flags | flag }); };
+    mark(w.spawnItem('ring', 'silver', w.index(21, 20, Z)), ItemFlag.Merchant);
+    mark(w.spawnItem('mug', 'granite', w.index(20, 21, Z)), ItemFlag.Installed);
+    w.items.attachToCarrier(w.spawnItem('crown', 'gold', w.index(22, 20, Z)), w.spawnCreature('gloam_warrior', w.index(22, 20, Z), 'hostile:gloam'));
+    expect(doSulk('hoard', id, ctxOf(w), off)).toEqual({});
+    const rings = w.spawnItem('ring', 'copper', w.index(26, 20, Z), 4);
+    const { itemId } = doSulk('hoard', id, ctxOf(w), off) as { itemId: EntityId };
+    expect(entities.get(itemId, C.Item)).toMatchObject({ count: 1, ownerId: id });
+    expect(entities.get(rings, C.Item)).toMatchObject({ count: 3, ownerId: 0 });
   });
 });
 

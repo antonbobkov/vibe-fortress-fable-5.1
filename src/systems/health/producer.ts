@@ -879,7 +879,8 @@ export class HealthProducer implements JobProducer {
           }
           const worker = ctx.world.entities.get(patientId, C.Worker);
           if (worker) {
-            worker.toolId = crutchId;
+            // Who holds a pick or a crossbow keeps it: the crutch goes in the other hand.
+            if (worker.toolId === 0) worker.toolId = crutchId;
           } else {
             const equip = ctx.world.entities.get(patientId, C.Equipment);
             if (equip) equip.weapon = crutchId;

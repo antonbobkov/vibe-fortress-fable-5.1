@@ -52,7 +52,7 @@ export interface DaysOptions {
 }
 
 /** What the bug hunt's checker says of a hall made by hand, and not of these rules; a patient's bed taken apart is looked for anew on the next tick (17), and is seen between. */
-const NOT_OURS = /^(party\.active-over-10d|wealth\.|stock\.(?!available)|holder\.patient-bed-gone|patient\.zone-missing|tame\.assignee-dead)/;
+const NOT_OURS = /^(party\.active-over-10d|caravan\.present-over-20d|wealth\.|stock\.(?!available)|holder\.patient-bed-gone|patient\.zone-missing|tame\.assignee-dead)/;
 
 /** Where the saved state keeps a name of the past on purpose. */
 const HISTORY = /(^23\.|^24\.|kill|bearers?$|lastBearer|crafterId|makerId|\.dead\b|told|tale|chronicle|memor|grief|visits|thoughts|relations|parents|mother|father|child|spouse|friend|grudge|history|log\b|digest|struck|story|sent\.)/i;
