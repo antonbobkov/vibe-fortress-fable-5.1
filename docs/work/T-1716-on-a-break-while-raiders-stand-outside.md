@@ -27,3 +27,14 @@ While raiders who have shown themselves are on the map, a soldier on Active take
 ## Done when
 
 In the save above at least eight of the fifteen reach Unn or the raiders within two hours.
+
+## Built
+
+The rule is 16 § Squads, *Up for a raid* (`src/systems/combat/raid-watch.ts`, read by `src/systems/dwarves/brain.ts`).
+
+- The cause: a squad on Active with no station, patrol or order let every want through, and the bed too, unless a foe stood in the soldier's own sight.
+- While raiders who have shown themselves are on the map, a soldier on Active takes no break, and sleeps only at the critical mark (90). Hunger, thirst and wounds go on. So it is for every squad under Watch, as with *going to help*.
+- The alarm fetches them from bed, bench and talk; not from a meal.
+- It ends when the raiders are gone or senseless. After six hours without a blow, or a day after the alarm, they rest by turns, half of the fit on duty. A new party, or a blow after a quiet time, is a new alarm.
+- Thieves never count, seen or not. Nor do wild animals, or a beast that nobody fights.
+- In save `b12-wi7` the ambush of Winter 9: 11 to 15 of the 15 soldiers on duty from the first hour, before 6 to 10.

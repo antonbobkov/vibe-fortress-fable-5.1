@@ -55,11 +55,13 @@ select(id):
   if combat.onDuty(id):
     if Worker[id].jobId: jobs.interrupt(id, keepProgress = true)       // a soldier on duty steps no job; it returns to the board
     want = highest need with an errand (not purpose) over its want threshold, or scheduled sleep
+    asks = combat.raidCall() for a squad on 'active' or under Watch, else 'none'   // 16 § Squads, Up for a raid
+    if asks == 'up' or (asks == 'turns' and not squadSpares(id)): want = the highest of hunger, thirst and, at 'turns', a rest past its hold mark; no scheduled sleep
     active = squad.mode == 'active' or alert != 'calm'                 // an alert treats every squad as active
     pressing = a want of hunger, thirst or rest past its hold mark (HOLD_MARK_SHARE of the way from want to critical)
     ordered = alert != 'calm' and hasExplicitOrder(squad)           // a watch (T-1176); off it: watchSince = watchLeft = absent
     if ordered and watchSince absent: watchSince = tick
-    relieved = ordered and tick - watchSince >= WATCH_HOURS hours and squadSpares(id) and not raid
+    relieved = ordered and tick - watchSince >= WATCH_HOURS hours and asks != 'up' and squadSpares(id) and not raid
                                                                 // squadSpares: the other fit members of the squad with behavior 'duty' >= floor(fit members / 2), T-1555
                                                                 // raid (lazy): a hostile of a party, up, not stealthed or caged, that walks to id, within WATCH_FOE_TILES steps of way
     if ordered and watchLeft and not relieved: watchSince = tick; watchLeft = absent   // back from a need: a new watch

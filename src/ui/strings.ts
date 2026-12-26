@@ -5232,7 +5232,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.thief_escaped.raiders': 'Raiders have escaped with {goods}!',
   'announce.ambush_sprung': 'An ambush has been sprung!',
   'announce.raid_calm_tail': 'The alert is Calm: [m] [3] sends the civilians to shelter.',
-  'announce.raid_calm_tail.squads': 'The alert is Calm: [m] [3] sends the civilians to shelter; Active [v] sends the squads at those they see, and to ours who are fought near by.',
+  'announce.raid_calm_tail.squads': 'The alert is Calm: [m] [3] sends the civilians to shelter; Active [v] fetches the squads from their beds and sends them at those they see, and to ours who are fought near by.',
   'announce.raid_calm_tail.no_squad': 'The alert is Calm: [m] [3] sends the civilians to shelter; [m] [+] makes a squad.',
   'announce.monster_spawned': '{monsters} has appeared in cavern {cavern}.',
   'announce.monster_spawned_many': '{monsters} have appeared in cavern {cavern}.',
