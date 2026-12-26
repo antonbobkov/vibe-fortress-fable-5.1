@@ -92,6 +92,8 @@ export type PocketHolder =
     readonly kind: 'raider'; readonly species: string; readonly role: string; readonly gearTier: number; readonly captain: boolean;
     /** Where it is as the party comes: on watch at a gap, by the fire, or asleep in a tent. Absent: by the fire. */
     readonly at?: 'gap' | 'fire' | 'bed';
+    /** A guard of a trading people at home, in the kit of their caravans' (20). Absent: in 18's. */
+    readonly guards?: 'hillfolk' | 'wildwood';
   };
 
 /** Somebody in a cage at the place. */
@@ -106,10 +108,10 @@ export interface PocketInput {
   readonly version: 1;
   /** The fight's own seed; every stream of the pocket comes from it. */
   readonly seed: string;
-  /** `rock` is the place's stone, a material id; `volcano`: a pool of magma lies in it; `mounds`: how many there are; `sky`: a lair in the open; `marks`: what earlier raids did there. */
+  /** `rock` is the place's stone, a material id; `volcano`: a pool of magma lies in it; `mounds`: how many there are; `sky`: a lair in the open; `marks`: what earlier raids did there; `people`: whose settlement it is. */
   readonly ground: {
-    readonly kind: 'cave' | 'camp' | 'stockade' | 'ruin' | 'mounds' | 'lair'; readonly seed: string; readonly rock?: string; readonly volcano?: boolean;
-    readonly mounds?: number; readonly sky?: boolean; readonly marks?: PocketMarks;
+    readonly kind: 'cave' | 'camp' | 'stockade' | 'ruin' | 'mounds' | 'lair' | 'steading'; readonly seed: string; readonly rock?: string; readonly volcano?: boolean;
+    readonly mounds?: number; readonly sky?: boolean; readonly marks?: PocketMarks; readonly people?: 'hillfolk' | 'wildwood';
   };
   /** The hall's clock at the first tick on the place: ticks held by wounds and things stay true. */
   readonly startTick: Tick;

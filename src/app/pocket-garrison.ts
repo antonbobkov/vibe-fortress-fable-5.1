@@ -118,10 +118,16 @@ export class GarrisonConduct {
     }
     inside.sort((a, b) => this.apart(a, gap) - this.apart(b, gap) || a - b);
     if (inside.length === 0) return;
-    let k = 0;
+    let [k, below] = [0, 0];
     for (const id of this.members) {
       const h = this.hostile(id);
-      if (h?.post === undefined || h.role !== 'warriors') continue;
+      if (h?.post === undefined) continue;
+      if (h.role !== 'warriors') {
+        // One who shoots stays where he is, but nobody can shoot from another level: who sleeps above comes down.
+        const { posts } = this.host.ground;
+        if (map.zOf(h.post.tile) !== map.zOf(gap)) h.post = { ...h.post, tile: posts[below++ % posts.length] as TileIndex };
+        continue;
+      }
       h.post = { ...h.post, tile: inside[k % inside.length] as TileIndex };
       k += 1;
     }

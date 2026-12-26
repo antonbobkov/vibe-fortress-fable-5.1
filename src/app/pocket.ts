@@ -58,10 +58,12 @@ import { OUTSIDE, caveGround, type Ground } from '@systems/sorties/ground-cave';
 import { lairGround } from '@systems/sorties/ground-lair';
 import { moundsGround } from '@systems/sorties/ground-mounds';
 import { ruinGround } from '@systems/sorties/ground-ruin';
+import { steadingGround } from '@systems/sorties/ground-steading';
 import { MORALE_START } from '@systems/threats/constants';
 import { spawnHostileMember } from '@systems/threats/parties';
 import { HeadlessGame, FLAT_TEST_SPEC } from './headless';
 import { PartyConduct } from './pocket-party';
+import { spawnGuard } from './pocket-steading';
 
 /** The components that cross to the small map. The rest of a dwarf is of the hall: its job, its bed, its path, its post. */
 const CROSSING: readonly ComponentType<unknown>[] = [
@@ -189,6 +191,7 @@ export function buildGround(ground: PocketInput['ground'], registry: Registry): 
   if (ground.kind === 'ruin') return ruinGround(ground, registry);
   if (ground.kind === 'mounds') return moundsGround(ground, registry);
   if (ground.kind === 'lair') return lairGround(ground, registry);
+  if (ground.kind === 'steading') return steadingGround(ground, registry);
   const map = new Map3D(POCKET_W, POCKET_H, POCKET_LEVELS);
   const rng = new RngStream(seedFor(ground.seed, 'places.ground'));
   map.material.fill(registry.table('materials').index('granite'));
@@ -395,7 +398,7 @@ export class Pocket {
         partyId = entities.create('party');
         this.holderParty = partyId;
         entities.add(partyId, C.Party, {
-          civ: creatures.byId(holder.species)?.factionDefault === 'hostile:hillfolk' ? 'hillfolk' : 'gloam', purpose: 'raid', members: [], leaderId: 0,
+          civ: holder.guards ?? (creatures.byId(holder.species)?.factionDefault === 'hostile:hillfolk' ? 'hillfolk' : 'gloam'), purpose: 'raid', members: [], leaderId: 0,
           state: garrison ? 'garrison' : 'approach', goalTile: garrison ? 0 : goal, goalEntity: 0, arrivedTick: this.game.tick, stateSince: this.game.tick,
           loot: [], edge: 'n', size: this.input.holders.length, morale: this.input.morale ?? MORALE_START['raid'] ?? 100,
         });
@@ -404,7 +407,8 @@ export class Pocket {
       const on = spots[at];
       const tile = garrison ? on[placed[at] % on.length] as TileIndex : posts[(k * 7) % posts.length] as TileIndex;
       placed[at] += 1;
-      const id = spawnHostileMember(world, registry, world.rngFor('18'), partyId, holder.species, holder.role, tile, holder.gearTier, holder.captain);
+      const id = holder.guards !== undefined ? spawnGuard(world, registry, partyId, holder.species, holder.role, tile, holder.gearTier, holder.guards)
+        : spawnHostileMember(world, registry, world.rngFor('18'), partyId, holder.species, holder.role, tile, holder.gearTier, holder.captain);
       this.holders.push(id);
       this.kinds.set(id, holder);
       const h = entities.get(id, C.Hostile);

@@ -170,7 +170,7 @@ export class TaleFightShow implements TaleShow {
     return row?.name ?? this.readers.entities.get(id, C.Creature)?.name ?? '';
   }
 
-  foes(): readonly { readonly species: string; readonly of: number; readonly left: number }[] {
+  foes(): readonly { readonly species: string; readonly of: number; readonly left: number; readonly guards?: true }[] {
     const { entities } = this.pocket.game.world;
     const rows = new Map<string, { species: string; of: number; left: number }>();
     this.pocket.foes.forEach((id) => {
@@ -180,7 +180,7 @@ export class TaleFightShow implements TaleShow {
       if (entities.alive(id) && entities.has(id, C.Position)) row.left += 1;
       rows.set(species, row);
     });
-    return [...rows.values()];
+    return [...rows.values()].map((row) => (this.fight.input.ground.kind === 'steading' ? { ...row, guards: true as const } : row));
   }
 
   play(ticks: number): void {

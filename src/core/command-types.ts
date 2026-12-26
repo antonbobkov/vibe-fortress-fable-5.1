@@ -100,6 +100,7 @@ export const COMMAND_TYPES = [
   'CancelSortie',
   'PayRansom',
   'KeepTale',
+  'AnswerMuster',
 ] as const;
 
 export type CommandType = (typeof COMMAND_TYPES)[number];
@@ -226,6 +227,7 @@ export const COMMAND_OWNERS: Readonly<Record<CommandType, string>> = Object.free
   CancelSortie: '27',
   PayRansom: '27',
   KeepTale: '27',
+  AnswerMuster: '27',
 });
 
 /** The documented field list of each command. */
@@ -326,6 +328,7 @@ export const COMMAND_FIELDS: Readonly<Record<CommandType, string>> = Object.free
   CancelSortie: "sortieId",
   PayRansom: "dwarfId",
   KeepTale: "sortieId, on",
+  AnswerMuster: "sortieId, answer, without[]",
 });
 
 /** The fixed rejection reasons of command-catalog.md § Rejection reasons. */

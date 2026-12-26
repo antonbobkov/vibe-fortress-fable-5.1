@@ -36,8 +36,8 @@ export interface TaleShow {
   readonly people: readonly EntityId[];
   /** One's name, dead or alive; '' for one the fight does not know. */
   nameOf(id: EntityId): string;
-  /** Who held the place, by kind: how many there were and how many are left. */
-  foes(): readonly { readonly species: string; readonly of: number; readonly left: number }[];
+  /** Who held the place, by kind: how many there were and how many are left. `guards`: they stood guard for others. */
+  foes(): readonly { readonly species: string; readonly of: number; readonly left: number; readonly guards?: true }[];
   /** The fight's own log so far, the oldest first. */
   readonly log: readonly LogLine[];
   /** Where one was last seen on the small map; null for one never there. */
