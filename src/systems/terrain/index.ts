@@ -207,6 +207,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     ctx.register.announcement('CavernBreached', { severity: 'alert', stringKey: 'announce.cavern_first.shut', oneOf: { field: 'open', values: [false] } });
     ctx.register.announcement('CavernBreached', { severity: 'alert', stringKey: 'announce.cavern_first.open' });
     ctx.register.announcement('CavernOpened', { severity: 'alert', stringKey: 'announce.cavern_breached' });
+    // § Discovery: a further hall of a cavern breached before (T-1764).
+    ctx.register.announcement('CavernHallSeen', { severity: 'alert', stringKey: 'announce.cavern_hall', keyField: 'cavern' });
     ctx.register.announcement('DeepsilverMined', { severity: 'danger', stringKey: 'announce.deepsilver_mined', once: true });
     ctx.register.announcement('ConstructionCollapsed', { severity: 'alert', stringKey: 'announce.construction_collapsed' });
     // "`FossilFound`: note, string key `announce.first_fossil`".

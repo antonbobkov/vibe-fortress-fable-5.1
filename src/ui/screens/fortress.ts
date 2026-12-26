@@ -729,6 +729,7 @@ export class FortressScreen implements Screen {
           this.ui.breaches = breaches.sort((a, b) => a[0] - b[0]);
           this.markTile(event['tile']);
         }
+        if (event.type === 'CavernHallSeen' && typeof event['tile'] === 'number') this.markTile(event['tile']);
         this.greatMoment(event, done);
         if (event.type === 'AnimalSpawned' && done.severity === 'alert') {
           const row = this.host.registry.table<{ id: string; name: string; plural?: string }>('creatures').byId(species);

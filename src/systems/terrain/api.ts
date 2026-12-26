@@ -19,7 +19,7 @@ import type { EntityId, Priority, Tick, TileIndex } from '@core/types';
 import { GROVE_CAVERN, groveTiles } from './grove';
 import { goodsBack } from './barrows';
 import { detonate, fuseZone, type BlastOutcome, type BlastSpec } from './blast';
-import { BLAST_CAP_KEGS, OIL_KEGS, VAULT_WATER_LEVEL } from './constants';
+import { BLAST_CAP_KEGS, CAVERN_HALL_TILES, OIL_KEGS, VAULT_WATER_LEVEL } from './constants';
 import { barrowIndexAt, inBarrowChamber } from './generate/barrows';
 import type { VaultContent } from './generate/vaults';
 import { computeLitLevel, GLASS, nextLight, SKY } from './generate/light';
@@ -559,20 +559,26 @@ export class TerrainCore implements TerrainApi {
    * A tile changed by a designation opened onto a cavern: when any of its 26 neighbours is an
    * undiscovered, non-rock tile inside a cavern band whose cavern has not been breached, emit
    * `CavernBreached { cavern, tile }` and discover the band's connected open region plus one tile
-   * of rock around it (`03` § Discovery, § Digging as a job). Returns the cavern, or 0. Call
+   * of rock around it (`03` § Discovery, § Digging as a job). A hall not yet seen of a cavern breached
+   * before is seen too ({@link seeHall}). Returns the cavern breached, or 0. Call
    * before {@link discoverAround}, which would otherwise hide the undiscovered neighbour. `cleared`
    * is the rock the same blast opened, which is no cavern's.
    */
   checkBreach(i: TileIndex, cleared: ReadonlySet<TileIndex> | null = null): number {
     const map = this.map;
     const ns = map.neighbors26(i);
+    let breached = 0;
     for (let k = 0; k < ns.length; k += 1) {
       const n = ns[k] as TileIndex;
       const cavern = cavernAt(map.zOf(n));
-      if (cavern === 0 || this.cavernBreached[cavern - 1] === true) continue;
+      if (cavern === 0) continue;
       if (map.hasFlag(n, TileFlag.Discovered) || isRock(map.kindAt(n)) || cleared?.has(n) === true) continue;
       // `03` § Sealed vaults: opening a vault's chamber breaches no cavern.
       if (this.vaults.length > 0 && this.vaultAt(n) >= 0) continue;
+      if (this.cavernBreached[cavern - 1] === true) {
+        this.seeHall(n, cavern, breached !== cavern);
+        continue;
+      }
       this.cavernBreached[cavern - 1] = true;
       // Whether a walker can cross between the dug tile and the cavern now: a stair that meets the
       // cavern only at a corner past rock lets nothing in. One that cannot is watched until it can.
@@ -581,9 +587,14 @@ export class TerrainCore implements TerrainApi {
       this.host.emit({ type: 'CavernBreached', cavern, tile: n, open });
       this.discoverCavern(n, cavern);
       if (cavern === GROVE_CAVERN) this.lightGrove(n);
-      return cavern;
+      if (breached === 0) breached = cavern;
     }
-    return 0;
+    return breached;
+  }
+
+  /** `03` § Discovery: another hall of a cavern breached before is met at `n`: seen whole, and told if it is large and `told`; no breach, so nothing wakes. */
+  private seeHall(n: TileIndex, cavern: number, told: boolean): void {
+    if (this.discoverCavern(n, cavern) >= CAVERN_HALL_TILES && told) this.host.emit({ type: 'CavernHallSeen', cavern, tile: n });
   }
 
   /** `03` § The lanternwood grove: trees of the second cavern, far from the breach `from` (-1: none), turned to lanternwood, once. */

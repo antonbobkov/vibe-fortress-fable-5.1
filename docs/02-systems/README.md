@@ -96,7 +96,7 @@ Creature behavior is split by owner: dwarves are driven by 10 (which defers to 1
 - Discovery: a tile becomes discovered when it is adjacent to a discovered walkable tile, when it is dug, or when it is on the surface.
 - Caverns are generated with noise-carved chambers and passages within the bands in `constants.md`, each with a floor type, lakes, fungal growth and a species list.
 
-**Reads.** 01 region data; content: materials, minerals, plants (for surface vegetation), regions traits. **Emits.** `TilesChanged`, `TilesDiscovered`, `VeinFound`, `CavernBreached`, `ConstructionCollapsed`, `MineralMined`, `ChargePacked`, `FuseLit`, `ChargeMisfired`, `Blasted`.
+**Reads.** 01 region data; content: materials, minerals, plants (for surface vegetation), regions traits. **Emits.** `TilesChanged`, `TilesDiscovered`, `VeinFound`, `CavernBreached`, `CavernHallSeen`, `ConstructionCollapsed`, `MineralMined`, `ChargePacked`, `FuseLit`, `ChargeMisfired`, `Blasted`.
 
 **Player touchpoints.** Designation menu (dig, channel, stairs, ramp, smooth, engrave, remove, chop, gather, blast), priority setting, undo, the look cursor showing tile material and state.
 

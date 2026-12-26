@@ -277,6 +277,7 @@ describe('T-M1-14 announcements', () => {
       // T-1643: 14's dormitory given to one dwarf.
       RoomAssigned: 'note',
       CavernOpened: 'alert',
+      CavernHallSeen: 'alert',
       DeepsilverMined: 'danger',
       ConstructionCollapsed: 'alert',
       FossilFound: 'note',

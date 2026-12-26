@@ -4662,6 +4662,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.blast_trap_dud': 'A blast trap was set off, but it holds no dry powder. Nothing happened.',
   'announce.cavern_breached': 'Cavern {cavern} is open at ({x},{y},z{z}). What lives there can walk in.',
   'announce.cavern_breached_unplaced': 'A cavern has been breached.',
+  // 03 § Discovery, T-1764: a further hall of a cavern breached before.
+  'announce.cavern_hall.1': 'The first cavern goes on here: a hall we had not seen, by ({x},{y},z{z}).',
+  'announce.cavern_hall.2': 'The second cavern goes on here: a hall we had not seen, by ({x},{y},z{z}).',
+  'announce.cavern_hall.3': 'The third cavern goes on here: a hall we had not seen, by ({x},{y},z{z}).',
   // 03 § Registrations, T-1637: the first sight of a cavern: what is there to see (`ui/great-moments.ts`), then the place.
   'announce.cavern_first.open': 'The pick breaks through. {wonder} Cavern {cavern} is open at ({x},{y},z{z}): what lives there can walk in.',
   'announce.cavern_first.shut': 'The pick strikes hollow. {wonder} Cavern {cavern} lies beside the dig at ({x},{y},z{z}): dig into it to enter.',
