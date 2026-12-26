@@ -14,5 +14,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1642 | [An aim for the weeks when a new hall has none](work/T-1642-an-aim-for-the-first-winter.md) | [play-test 42](../reports/audits/2026-12-25-playtest-42.md) | — | open |
 | T-1647 | [Mock-ups of the far map, the panel, the send screen and the tale viewer](work/T-1647-raids-mockups.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
 | T-1713 | [Six masters of arms lose nobody to a drake, and one dwarf in two raids on a goblin hold](work/T-1713-masters-feel-no-hold.md) | [raids measured](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
+| T-1714 | [The first load of the page has grown by half in four days](work/T-1714-first-load-half-again-as-big.md) | [speed](../reports/audits/2026-12-26-speed.md) | — | open |
+| T-1715 | [The trials for a goblin hold take fifteen seconds to stand](work/T-1715-trials-of-a-hold-take-fifteen-seconds.md) | [speed](../reports/audits/2026-12-26-speed.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

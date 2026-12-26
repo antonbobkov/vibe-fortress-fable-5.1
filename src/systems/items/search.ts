@@ -247,6 +247,11 @@ export class ItemSearch {
     return t;
   }
 
+  private anyAcceptable(ids: ReadonlySet<EntityId>, filter: ItemFilter, opts: SearchOptions, fromLabel: number, cls: MovementClass): boolean {
+    for (const id of ids) if (this.acceptable(id, filter, opts, fromLabel, cls) >= 0) return true;
+    return false;
+  }
+
   /**
    * Whether a mover of the label reaches the item: it stands on the item's tile, or, for an item in
    * a container on a tile nobody stands on (a built chest), on a tile beside it.
@@ -300,11 +305,15 @@ export class ItemSearch {
   findItem(filter: ItemFilter, from: TileIndex, cls: MovementClass = 'walker', opts: SearchOptions = { reservable: true }): EntityId {
     const core = this.host.core;
     if (!core.host.map.validIndex(from)) return 0;
-    if (filter.requiredFlags !== undefined && core.lacksFlagged(filter.requiredFlags)) return 0;
+    const flagged = filter.requiredFlags === undefined ? undefined : core.flagged(filter.requiredFlags);
+    if (flagged?.size === 0) return 0;
     const pathing = this.host.pathing();
     const fromLabel = pathing === null ? 1 : pathing.labelOf(from, cls);
     // Every candidate would fail the same connectivity precheck, including the stock fallback.
     if (pathing !== null && fromLabel === 0) return 0;
+    // An idle smelter asks at every look for a thing marked for melting: while those marked are all forbidden or out of
+    // reach, the answer is found by asking them, not the hall's whole stock.
+    if (flagged !== undefined && !this.anyAcceptable(flagged, filter, opts, fromLabel, cls)) return 0;
     if (filter.itemId !== undefined) return this.acceptable(filter.itemId, filter, opts, fromLabel, cls) >= 0 ? filter.itemId : 0;
     const types = this.candidateTypes(filter);
     if (!core.hasTypes(types)) return 0;
@@ -401,10 +410,12 @@ export class ItemSearch {
     if (opts.stockpiledContainerClass !== undefined || filter.itemId !== undefined || spatial === null || !core.host.map.validIndex(from)) {
       return this.findItemsOneByOne(filter, count, from, cls, opts);
     }
-    if (filter.requiredFlags !== undefined && core.lacksFlagged(filter.requiredFlags)) return [];
+    const flagged = filter.requiredFlags === undefined ? undefined : core.flagged(filter.requiredFlags);
+    if (flagged?.size === 0) return [];
     const pathing = this.host.pathing();
     const fromLabel = pathing === null ? 1 : pathing.labelOf(from, cls);
     if (pathing !== null && fromLabel === 0) return [];
+    if (flagged !== undefined && !this.anyAcceptable(flagged, filter, opts, fromLabel, cls)) return [];
     const types = this.candidateTypes(filter);
     if (!core.hasTypes(types)) return [];
     const found: EntityId[] = [];
@@ -473,7 +484,7 @@ export class ItemSearch {
     const core = this.host.core;
     const keys = keysOf(filter);
     if (keys.length === 1 && filter.type !== undefined) return core.counts.available(filter.type);
-    if (filter.requiredFlags !== undefined && core.lacksFlagged(filter.requiredFlags)) return 0;
+    if (filter.requiredFlags !== undefined && core.flagged(filter.requiredFlags)?.size === 0) return 0;
     // T-1433: a filter of types, materials and an empty container reads the available units kept by type and material.
     if (isKept(filter, keys)) {
       return core.availableUnits.sum(this.candidateTypes(filter), filter.materialId, this.ofMaterial(filter), filter.emptyContainer !== undefined);
@@ -489,7 +500,7 @@ export class ItemSearch {
    */
   availableByMaterial(filter: ItemFilter): ReadonlyMap<number, number> {
     const core = this.host.core;
-    if (filter.requiredFlags !== undefined && core.lacksFlagged(filter.requiredFlags)) return new Map();
+    if (filter.requiredFlags !== undefined && core.flagged(filter.requiredFlags)?.size === 0) return new Map();
     if (isKept(filter, keysOf(filter))) {
       return core.availableUnits.byMaterial(this.candidateTypes(filter), this.ofMaterial(filter), filter.emptyContainer !== undefined);
     }
@@ -550,7 +561,7 @@ export class ItemSearch {
   /** Units of matching items of any state (the `no_tool` shim of D-070 asks whether any exist). */
   countAll(filter: ItemFilter): number {
     const core = this.host.core;
-    if (filter.requiredFlags !== undefined && core.lacksFlagged(filter.requiredFlags)) return 0;
+    if (filter.requiredFlags !== undefined && core.flagged(filter.requiredFlags)?.size === 0) return 0;
     let n = 0;
     const count = (id: EntityId): void => {
       const it = core.get(id);

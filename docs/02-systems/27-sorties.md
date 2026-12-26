@@ -197,7 +197,7 @@ Until they have left the order can be called off (`CancelSortie`). It is called 
 
 ### The road
 
-A trip is the days out, `SORTIE_DAYS_AT_PLACE` there and the same days home, and the party is due on the day the order named. The fight is worked out on a small map of its own in the day after they leave, two of its ticks to one of the hall's, and sealed. Nothing shows it: the hall hears of it from a runner, at the gate, or not at all.
+A trip is the days out, `SORTIE_DAYS_AT_PLACE` there and the same days home, and the party is due on the day the order named. The fight is worked out on a small map of its own in the day after they leave, two of its ticks to one of the hall's, and sealed. No save holds a fight half worked out: after a load it is begun again, and what it is behind is spread over the rest of that day, never made up in one tick. Nothing shows it: the hall hears of it from a runner, at the gate, or not at all.
 
 - **The runner.** From a place taken or slipped out of, with `RUNNER_MIN_ROAD` days or more to walk home and somebody unhurt besides another, the quickest of the unhurt comes in `RUNNER_DAYS_AHEAD` days before the rest and tells who is hurt and who is dead.
 - **In the hills.** A party due while a hostile party is on the map, or will be within `COME_IN_TICKS`, waits off the map until it has gone. One that is warned of and farther off does not keep them out: the hall wants its fighters at home for it.
