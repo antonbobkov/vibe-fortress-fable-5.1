@@ -785,6 +785,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.caravan_given_up` | "Nobody of the {civ} caravan has woken for days: its own people came and took it home, with its beasts and what goods it had left." |
 | `announce.depot_goods_returned` | "{count\|good\|goods} taken back from {depot}." |
 | `announce.immigrants_arrived` | "{count} dwarves have come to join the hall, {children\|of them a child\|of them children}." |
+| `announce.immigrants_shut_out` | "Newcomers are on the road, and find no way in: nothing leads from the edge of the map to your hall." |
 | `announce.immigrants_waiting` | "Newcomers are on the road. They wait until the goblins have gone." |
 | `announce.immigrants_waiting_bandits` | "Newcomers are on the road. They wait until the bandits have gone." |
 | `announce.immigration_skipped` | "No immigrants this season: {reason}." |

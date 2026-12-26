@@ -105,7 +105,7 @@ export function drawPopulationPanel(s: Surface, rect: Rect, ctx: PanelContext): 
   const waiting = immigration.waiting();
   if (waiting !== null) {
     const foes = strings.get(waiting.kind === 'bandits' ? 'ui.population.waiting_bandits' : 'ui.population.waiting_goblins');
-    row += wrapLabel(s, col, row, strings.get('ui.population.waiting', { n: waiting.count, foes }), { width, indent: 2 });
+    row += wrapLabel(s, col, row, waiting.kind === 'no_way' ? strings.get('ui.population.shut_out', { n: waiting.count }) : strings.get('ui.population.waiting', { n: waiting.count, foes }), { width, indent: 2 });
   }
   const eligibility = immigration.eligibility();
   row += wrapLabel(s, col, row, eligibilityText(eligibility.reasons, strings, eligibility.guaranteed, ids.length, immigration.spiritAsked()), { width, indent: 2 });
