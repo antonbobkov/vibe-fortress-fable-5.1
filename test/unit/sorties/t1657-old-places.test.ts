@@ -93,6 +93,14 @@ describe('who is up, and when', () => {
     expect(tale.every((l) => !/[{}]/.test(l.text))).toBe(true);
   }, LONG);
 
+  it('a sneak on the restless dead finds them up, and its tale does not say that they slept', () => {
+    const sending = sortieParty({ size: 5, skill: 'trained', armour: 'iron' });
+    const input = [100, 300, 500, 700, 900].map((grain) => sortieOnOld(sending, { kind: 'old_hall', grain }, 1, { way: 'sneak' })).find((i) => i.holders.some((h) => h.species === 'restless_dead'))!;
+    const tale = writeTale(input, new Pocket(input).seal(), { place: 'Emberhall', days: 1, way: 'n', left: 0, went: 5, beasts: [], lost: false, nth: 0, seed: 't' }, registry).map((l) => l.text);
+    expect(tale.filter((l) => / slept| lay asleep|all awake| woke /.test(l))).toEqual([]);
+    expect(tale.some((l) => /restless dead (held|were)/.test(l))).toBe(true);
+  }, LONG);
+
   it('a great beast in its lair does not run, and a sneak that wakes it does', () => {
     const sending = sortieParty({ size: 7, skill: 'trained', armour: 'iron' });
     const storms = [0, 1, 2].map((n) => new Pocket(sortieOnOld(sending, { kind: 'beast_lair', grain: 0, beast: 'iron_boar' }, n)).seal());

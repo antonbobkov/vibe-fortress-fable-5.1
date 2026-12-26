@@ -24,7 +24,7 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `in.asleep.one` | the same, of one |
 | `in.awake.many` | They go in, and not all sleep. |
 | `in.awake.one` | the same, of one |
-| `in.steal.many` | A sneak goes in. |
+| `in.steal.many` | A sneak goes in to where they sleep. On those who are up at that hour (the restless dead) it is `in.awake`, and nothing is said of being found out. |
 | `in.steal.one` | the same, of one |
 | `among.one` | One of another kind is with them. |
 | `among.many` | the same, of more |
@@ -199,7 +199,7 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `woke.near` | {A_foe} woke. {who} stood nearest. |
 | `woke.struck` | {who} struck {a_foe} before it was awake. |
 | `woke.struck` | {A_foe} woke to {who}'s first blow. |
-| `found.many` | It woke the others, and that was the end of the quiet. |
+| `found.many` | That woke the others, and there was an end of the quiet. |
 | `found.many` | Then they were all awake, and the quiet was over. |
 | `found.many` | It told the rest. Quiet was no use after that. |
 | `found.one` | That was the end of the quiet. |

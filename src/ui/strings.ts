@@ -1119,7 +1119,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.send_sortie.go_in': 'How they go in',
   'ui.send_sortie.way.sneak': 'Sneak',
   'ui.send_sortie.way.storm': 'Storm',
-  'ui.send_sortie.way_text.sneak': 'By night. Take what each can carry and be gone before they wake.',
+  'ui.send_sortie.way_text.sneak': 'While they sleep. Take what each can carry and be gone before they wake.',
   'ui.send_sortie.way_text.storm_people': 'At dawn. Beat their guards, then load up everything.',
   'ui.send_sortie.way_text.storm': 'At dawn. Kill what is there, then load up everything.',
   'ui.send_sortie.take_first': 'What they take first (up to three)',
