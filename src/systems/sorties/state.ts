@@ -3,6 +3,7 @@
 import type { PocketInput, PocketMarks, PocketResult } from '@core/pocket';
 import type { EntityId, Tick, TileIndex } from '@core/types';
 import type { GrudgesState } from './grudge';
+import type { Holders } from './holders';
 import type { HeldGood } from './holds';
 import type { SortieOrder, SortieState, SortieTold, SortieView } from './order';
 import type { PackedInput } from './record';
@@ -53,6 +54,15 @@ export interface HeardPlace {
   wary?: true;
   /** Nobody holds it before this tick: the hall has won there. */
   emptyUntil?: Tick;
+  /** Those the hall's raids killed there, for whom nobody has come yet; absent: none. */
+  fallen?: readonly Fallen[];
+}
+
+/** The dead of one raid at a place, missing there from the day the hall's party was home until others come. */
+export interface Fallen {
+  readonly from: Tick;
+  readonly until: Tick;
+  readonly slain: readonly Holders[];
 }
 
 /** Why an order was called off: the player's word, too few who came, a hostile party, no supplies left, no way off the map. */

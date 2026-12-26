@@ -343,7 +343,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `GraveWalkerCame` | `id, place, tile, goods, nights` | 18 (§ What a grave wants back; `goods`: `{ type, material, quality }` each; `nights`: how often it has come) | ui |
 | `GraveWalkerGone` | `id, place, grave, how, took, left, again[, killerId]` | 18 (`how`: `has`, `dawn` or `slain`; `again`: it comes another night) | 20, ui |
 | `BeastRobbed` | `species, place` | 18 (§ Great beasts, A lair robbed) | ui |
-| `GoblinsQuiet` | `place, until, how` | 18 (§ The answer; `how`: `lull` or `settled`) | ui |
+| `GoblinsQuiet` | `place, until, how` | 18 (§ The answer; `how`: `lull`, `settled` or `used`) | ui |
 | `GrudgeWritten` | `place, lines` | 27 (a party is gone, or a raid of the hall's left something: the numbers of the lines written) | ui |
 | `GrudgeStruck` | `place, lines, how, owners, makers, friends, dead` | 27 (things came home or a place was taken; `how`: `struck`, `some`, `sold`; whom it touches; the names of the dead answered for) | 15, ui |
 | `TaleKept` | `sortieId, on` | 27 (the player keeps a raid's tale, or lets it go; § The tale) | ui (none) |

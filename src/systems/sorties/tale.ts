@@ -290,9 +290,11 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   const night = Math.floor((input.startTick % TICKS_PER_DAY) / TICKS_PER_HOUR) >= 18;
   const hour = w.word(night ? 'hour.night' : 'hour.day');
   const quiet = result.way === 'sneak' && !result.seen;
+  // A camp that knows us: nobody was in his bed.
+  const wary = result.way === 'sneak' && input.ground.kind === 'camp' && input.holders.every((h) => h.kind === 'raider' && h.at !== 'bed');
   if (still) tell(0, 'in.still', MUST, () => ({ hour }));
   else if (came > 0) {
-    const how = result.way === 'sneak' ? 'steal' : input.holders.every((h) => h.kind === 'beast' && h.asleep) ? 'asleep' : 'awake';
+    const how = wary ? 'wary' : result.way === 'sneak' ? 'steal' : input.holders.every((h) => h.kind === 'beast' && h.asleep) ? 'asleep' : 'awake';
     const n = many(main);
     tell(0, `in.${how}.${n === 1 ? 'one' : 'many'}`, MUST, () => ({ hour, n: w.number(n), foes: w.beast(main, n), a_foe: w.a(w.beast(main, 1)) }));
     const others = input.holders.filter((h) => h.species !== main).map((h) => h.species);
@@ -312,10 +314,10 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
     else tell(woke.at, 'woke.near', 45, () => ({ who: party.name(by), a_foe: foe }));
   }
   const seen = first('seen');
-  if (seen !== undefined) tell(seen.at, came > 1 ? 'found.many' : 'found.one', 70);
+  if (seen !== undefined) tell(seen.at, came > 1 && !wary ? 'found.many' : 'found.one', 70);
   const up = first('all_up');
   if (up !== undefined && seen === undefined && (up.n ?? 0) > 1) tell(up.at, 'all_up', 15, () => ({ n: w.number(up.n as number), foes }));
-  if (quiet && came > 0 && !still) tell(last, came > 1 ? 'quiet.many' : 'quiet.one', MUST, () => ({ n: w.number(many(main)), foe: w.beast(main, 1, true), foes }));
+  if (quiet && came > 0 && !still) tell(last, `${wary ? 'unseen' : 'quiet'}.${came > 1 ? 'many' : 'one'}`, MUST, () => ({ n: w.number(many(main)), foe: w.beast(main, 1, true), foes }));
 
   // ---------- what the dead left ----------
   const sprung = first('trap');

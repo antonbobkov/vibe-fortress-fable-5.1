@@ -38,6 +38,8 @@ export interface ComingParty {
 export interface GoblinsAnswer {
   readonly owed: readonly { readonly place: string; readonly notBefore: Tick }[];
   readonly lull?: { readonly place: string; readonly until: Tick };
+  /** Until when a camp taken at `tick` would keep their raids away; null: they are used to it. */
+  ifTaken(tick: Tick): Tick | null;
 }
 
 /** When a threat kind is first possible: a season and a year (1 is the first), never the exact tick. */
@@ -198,7 +200,7 @@ export function makeThreatsReader(
     markedOut: () => getMarkedOut?.() ?? null,
     openHall: (now = false) => getOpenHall?.(now) ?? null,
     hallWay: () => getHallWay?.() ?? null,
-    answer: () => getAnswer?.() ?? { owed: [] },
+    answer: () => getAnswer?.() ?? { owed: [], ifTaken: () => null },
     activeParties: () => {
       const parties: EntityId[] = [];
       for (const id of entities.with(C.Party)) {

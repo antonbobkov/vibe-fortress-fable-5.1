@@ -41,10 +41,10 @@ Measured over 24 worlds and 6,268 halls (every fifth region of ten small, ten st
 
 | | small | standard | large |
 |---|---|---|---|
-| beast caves in reach, mean (median) | 1.9 (2) | 3.3 (3) | 3.4 (3) |
-| travel to the nearest cave, median, one in ten farther than | 4, 10 | 5, 10 | 5, 10 |
-| halls whose only cave is the rule's | 27% | 14% | 11% |
-| halls with no cave, nearly all alone on an island | 5% | 0.2% | 0 |
+| beast caves in reach, mean (median) | 2.0 (2) | 3.3 (3) | 3.6 (3) |
+| travel to the first cave, median, one in ten farther than | 3, 5 | 3, 5 | 3, 5 |
+| halls with a first cave within five days | 96% | 99.5% | 99.9% |
+| halls with no cave, nearly all alone on an island | 4% | 0.5% | 0.1% |
 | all kinds in reach, median (one in ten below, above) | 3 (1, 7) | 7 (2, 13) | 6 (2, 14) |
 | bandit camps, goblin camps in reach, mean | 0.2, 0.7 | 0.7, 1.7 | 0.6, 1.5 |
 | barrow fields, settlements, holds in reach, mean | 0.6, 0.1, 0 | 1.2, 0.4, 0.1 | 1.6, 0.1, 0 |
@@ -80,15 +80,15 @@ Distance adds nothing to the goods. It is paid in days.
 
 What a raid brings away is gone from the place, and what it leaves is what the next one finds: the list of the fight's end takes the place of the drawn one.
 
-**What a cave is worth.** The goods of the nearest cave, and what seven dwarves and two mules could carry of them by worth for weight, over 799 halls of six worlds, in ☼:
+**What a cave is worth.** The goods of the first cave, and what seven dwarves and two mules could carry of them by worth for weight, over 2,943 halls of ten standard worlds, in ☼ (`test/perf/t1690_first_cave.test.ts`, which has the caves of the table above too):
 
 | of ten halls | the 1st | 2.5th | middle | 7.5th | 9th |
 |---|---|---|---|---|---|
-| days to the nearest cave | 2 | 3 | 5 | 8 | 10 |
-| it holds | 135 | 242 | 505 | 838 | 1,480 |
-| brought | 110 | 196 | 410 | 789 | 1,398 |
-| the best of the nearest three, brought | 223 | 353 | 626 | 965 | 1,906 |
-| a dwarf-day, there and back | 0.8 | 1.6 | 3.4 | 6.5 | 13 |
+| days to the first cave | 2 | 3 | 3 | 4 | 5 |
+| it holds | 107 | 199 | 378 | 625 | 910 |
+| brought | 94 | 186 | 358 | 591 | 864 |
+| the best of the nearest three, brought | 246 | 441 | 630 | 924 | 1,248 |
+| a dwarf-day, there and back | 1.8 | 3.5 | 6.8 | 12 | 18 |
 
 A dwarf at home makes some `HOME_DAY_WORTH` ☼ a day, and a caravan brings about 2,500 ☼ of goods that must all be paid for. So the middle cave does not pay by its marks alone, a good one does well, and the reason to go is what the hall cannot dig at home. Of the halls whose own rock lacks it, a cave in reach has flux for 77 in 100, salt for 61, brimstone for 51, diamonds for 33, zinc for 29, sapphires for 28, rubies for 19 and platinum for 12.
 
@@ -215,7 +215,8 @@ A captive who is not the hall's (`captive` among the goods) comes home with the 
 A fight with a people is told of once, when the hall is (`PlaceSacked`), whatever came of it. So is one with a great beast in its lair, with the `beast` in place of the people. Other beasts do nothing.
 
 - **The camp.** One that has seen the party and still stands is **wary** from then on, until it is emptied: nobody sleeps, the watch is doubled, and the send screen says so. The trial fights know it.
-- **The goblins** send a raid of their own for a camp struck and left standing, and none for two seasons after one that is taken ([18](18-threats-monsters-and-raids.md) § The answer). A sneak nobody saw has no answer.
+- **The dead.** Those a raid killed where others still stand are missing there for `FALLEN_DAYS`, by their kinds, and at least one is always left: a captain who fell leads nobody the next time. The panel, the trial fights and the next fight have the same holders, and the send screen says how many fewer they are. The dead of a barrow field do not come back at all (§ The barrow field). Winning wipes it out with the place.
+- **The goblins** send a raid of their own for a camp struck and left standing, and none for a time after one that is taken, two seasons the first time in a year and less after it ([18](18-threats-monsters-and-raids.md) § The answer). A sneak nobody saw has no answer.
 - **The Hillfolk** mind it a little: their bandits are Hillfolk gone bad, and each one killed abroad costs as much standing as one killed at home ([20](20-trade-and-caravans.md) § Reputation).
 
 - **The Hillfolk, for their graves.** Each mound opened costs `BARROW_REP`, as one on the hall's own land does ([20](20-trade-and-caravans.md) § Reputation).
@@ -795,6 +796,7 @@ Those of the fight are in `src/systems/sorties/fight.ts`.
 | `TAKE_UNTIL` | 1700 | tick of the fight | |
 | `TAKE_TICKS`, `ROCK_TAKE_TICKS`, `PRODUCT_TAKE_TICKS`, `CAGE_TICKS` | 10, 50, 100, 60 | ticks | |
 | `ROCK_LOOSE_PERCENT` | 33 | % | |
+| `FALLEN_DAYS` | 56 | days | two seasons |
 | `CAMP_WATCH` | 2 | holders | twice that where they are wary |
 | `WATCH_TILES`, `LOOK_TICKS` | 7, 10 | tiles, ticks | |
 | `SEEN_SOFT`, `SEEN_METAL` | 20, 50 | ‰ a look | |

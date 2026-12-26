@@ -9,7 +9,7 @@ import type { EntityId } from '@core/types';
 import type { TickContext } from '@core/system';
 import type { GameEvent } from '@core/events';
 import { contentRegistry } from '@content/loader';
-import { placeKey, placesInReach, type SortieOrder, type SortiesReader, type SortiesSystem } from '@systems/sorties';
+import { placeKey, placesInReach, type PlaceInReach, type SortieOrder, type SortiesReader, type SortiesSystem } from '@systems/sorties';
 import { generate, type WorldMap } from '@systems/worldgen';
 import { AnnouncementLog } from '@ui/announcements';
 import { Strings } from '@ui/strings';
@@ -27,7 +27,7 @@ export interface RaidHall {
   readonly fighters: readonly EntityId[];
   readonly home: readonly EntityId[];
   readonly mules: readonly EntityId[];
-  /** The nearest beast cave the hall knows of. */
+  /** The beast cave the hall knows of. */
   readonly place: string;
   readonly days: number;
   /** The log's lines as they came, with their days. */
@@ -44,8 +44,9 @@ export interface RaidHall {
 
 export function raidHall(options: { readonly squad?: ArenaSquad; readonly home?: number; readonly startTick?: number; readonly minDays?: number; readonly larder?: number; /** Only a region that has these kinds of place in reach, waves to come among them. */ readonly near?: readonly string[]; /** The peril of the hall's own region; without it, a quiet vale's. */ readonly peril?: number } = {}): RaidHall {
   const world = worldMap();
-  // A hall whose nearest cave is `minDays` off or more.
+  // A hall with a cave `minDays` off or a day more, another than its first, which has less in it.
   const minDays = options.minDays ?? 3;
+  const fits = (p: PlaceInReach): boolean => p.first !== true && p.travel >= minDays && p.travel <= minDays + 1;
   const make = (regionId: number): TestWorld => new TestWorld({
     seed: 't1648', world: 'flat-test', embark: 'none', spec: { ...FLAT_TEST_SPEC, regionId, ...(options.peril === undefined ? {} : { peril: options.peril, traits: [] }) }, worldMap: world, ...(options.startTick === undefined ? {} : { startTick: options.startTick }),
   });
@@ -54,11 +55,11 @@ export function raidHall(options: { readonly squad?: ArenaSquad; readonly home?:
   const sys = (): SortiesSystem => w.game.world.scheduler.byId('27') as SortiesSystem;
   for (const id of land) {
     if (options.near !== undefined && !options.near.every((kind) => placesInReach(world, id, registry, 9).some((p) => p.kind === kind))) continue;
+    if (!placesInReach(world, id, registry).some(fits)) continue;
     w = make(id);
-    const near = sys().inReach()[0];
-    if (near !== undefined && near.travel >= minDays && near.travel <= minDays + 1) break;
+    break;
   }
-  const near = sys().inReach()[0]!;
+  const near = sys().inReach().find(fits)!;
   const { guard, marks } = fieldSquad(w, options.squad ?? 'iron5-skilled', 46, 40, Z);
   const fighters = w.game.world.entities.get(guard, C.Squad)!.members.slice().sort((a, b) => a - b);
   // Eight stay, any marksdwarves of a second squad among them.

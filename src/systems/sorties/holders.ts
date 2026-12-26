@@ -5,8 +5,10 @@ import { hash, hash64 } from '@core/noise';
 import type { PocketMarks } from '@core/pocket';
 import type { Registry } from '@core/registry';
 import { RngStream } from '@core/rng';
+import type { Tick } from '@core/types';
 import { regionFauna, type RegionRecord, type WorldMap } from '@systems/worldgen';
 import { CAVE_BEAST_LEAST, CAVE_BEAST_SIZE, CAVE_CRAWLER_DEEPNESS, CAVE_CRAWLER_WEIGHT, CAVE_SPIDER_GRAIN } from './constants';
+import type { Fallen } from './state';
 import { BARROWS, HOME_CAVE, LAIR, settledBy, type Place } from './places';
 import { placeKind, type HolderRow, type StrengthRow } from './tables';
 
@@ -97,6 +99,15 @@ export function placeHolders(place: HeldPlace, strength: number, region: Pick<Re
     if (n > 0) out.push({ species, n });
   }
   return out;
+}
+
+/** § Strength: the holders without those our raids killed there of late, at least one of them. */
+export function withoutFallen(holders: readonly Holders[], fallen: readonly Fallen[] | undefined, tick: Tick): readonly Holders[] {
+  const dead = (fallen ?? []).filter((f) => f.from <= tick && tick < f.until).flatMap((f) => f.slain);
+  if (dead.length === 0) return holders;
+  const left = holders.map((h) => ({ ...h, n: Math.max(0, h.n - dead.reduce((sum, d) => sum + (d.species === h.species ? d.n : 0), 0)) })).filter((h) => h.n > 0);
+  const last = holders[holders.length - 1];
+  return left.length > 0 || last === undefined ? left : [{ ...last, n: 1 }];
 }
 
 function holds(row: HolderRow, place: HeldPlace, strength: number, region: Pick<RegionRecord, 'peril' | 'civDistance'> | undefined): boolean {

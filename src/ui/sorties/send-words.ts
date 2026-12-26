@@ -3,15 +3,16 @@
  * how the trial fights stand and what is lost if nobody comes home, all in plain words.
  */
 
+import { seasonOf, yearOf } from '@core/calendar';
 import { C } from '@core/components';
 import type { Reckoning, Spread } from '@core/reckoning';
-import type { EntityId } from '@core/types';
+import type { EntityId, Tick } from '@core/types';
 import { HOME_DAY_WORTH, placeKind, SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type SortieCheck, type SortieChoice, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { listText, speciesPlural } from '../messages';
 import { goodName, takingsWorth } from '../place-lines';
 import type { Strings } from '../strings';
-import { beastsText, namesOf, sortieTitle, speciesOf, type SortieWords } from './words';
+import { beastsText, namesOf, sortieDate, sortieTitle, speciesOf, type SortieWords } from './words';
 import type { Want } from './wants';
 
 const nameOf = (ctx: SortieWords, id: EntityId): string => ctx.readers.entities.get(id, C.Creature)?.name || ctx.strings.get('announce.unknown_dwarf');
@@ -133,6 +134,7 @@ export function answerLines(ctx: SortieWords, key: string): readonly string[] {
   const held = sorties.held().filter((h) => h.place === key && h.due === undefined);
   if (held.length > 0) out.push(strings.get('ui.send_sortie.held_there', { names: namesOf(ctx, held.map((h) => h.id)) }));
   if (place.wary === true) out.push(strings.get('ui.send_sortie.wary'));
+  if (place.fewer !== undefined) out.push(strings.get('ui.send_sortie.fewer', { n: place.fewer }));
   const threats = readers.has('18') ? readers.of<ThreatsReader>('18') : null;
   for (const civ of placeKind(registry, place.kind).offends) {
     if (civ === 'gloam' && threats?.answer().owed.some((o) => o.place === key) === true) out.push(strings.get('ui.send_sortie.answer.owed'));
@@ -148,11 +150,28 @@ export function answerLines(ctx: SortieWords, key: string): readonly string[] {
   return out;
 }
 
-/** That goblin raids may come while they are away, by the first date the Threats panel gives; '' while none can. */
-export function raidsMeanwhile(ctx: SortieWords, due: { readonly year: number; readonly season: number }): string {
+/** What taking a goblin camp buys, for a party home at `due`: `bought` false where the goblins are used to it. Null for any other place, and where no goblin raid comes by the schedule. */
+export function truceLine(ctx: SortieWords, key: string, due: Tick): { readonly text: string; readonly bought: boolean } | null {
+  const place = ctx.readers.of<SortiesReader>('27').seenPlace(key);
+  if (place === undefined || place.known === 'rumoured' || place.holder === undefined || !ctx.readers.has('18')) return null;
+  const threats = ctx.readers.of<ThreatsReader>('18');
+  if (!placeKind(ctx.registry, place.kind).offends.includes('gloam') || (threats.schedulePreview()['raid'] ?? null) === null) return null;
+  const until = threats.answer().ifTaken(due);
+  return until === null ? { text: ctx.strings.get('ui.send_sortie.truce_none'), bought: false } : { text: ctx.strings.get('ui.send_sortie.truce', { date: sortieDate(ctx.strings, until) }), bought: true };
+}
+
+/**
+ * That goblin raids may come while they are away, home at `tick`: by the first date the Threats panel gives, and not
+ * while a camp taken keeps them off, but for one that is owed. '' while none can.
+ */
+export function raidsMeanwhile(ctx: SortieWords, tick: Tick): string {
   if (!ctx.readers.has('18')) return '';
-  const first = ctx.readers.of<ThreatsReader>('18').schedulePreview()['raid'];
-  if (first === null || first === undefined) return '';
+  const threats = ctx.readers.of<ThreatsReader>('18');
+  const { owed, lull } = threats.answer();
+  if (owed.some((o) => o.notBefore <= tick)) return ctx.strings.get('ui.send_sortie.raids_meanwhile');
+  const first = threats.schedulePreview()['raid'];
+  if (first === null || first === undefined || (lull !== undefined && lull.until >= tick)) return '';
+  const due = { year: yearOf(tick), season: seasonOf(tick) };
   const from = first.year * 4 + ['spring', 'summer', 'autumn', 'winter'].indexOf(first.season);
   return from <= due.year * 4 + due.season ? ctx.strings.get('ui.send_sortie.raids_meanwhile') : '';
 }
