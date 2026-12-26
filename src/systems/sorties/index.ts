@@ -20,6 +20,7 @@ import { C } from '@core/components';
 import type { RngStream } from '@core/rng';
 import type { Civ, Edge, EntityId, Tick } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark/spec';
+import type { ArtifactRecord } from '@systems/items/artifact-list';
 import type { ItemsReader } from '@systems/items/reader';
 import { sizeBandOf } from '@systems/threats/reader';
 import { wayTo, type WorldMap } from '@systems/worldgen';
@@ -28,6 +29,7 @@ import { GrudgeBook, type GrudgeNews } from './grudge';
 import { caveBeast, placeHolders, placeStrength, type Holders } from './holders';
 import { Captivity, lostAt } from './held';
 import { drawHolds, goodWorth, type HeldGood } from './holds';
+import { artifactAway, onCaptain } from './hold';
 import { goodAnswers, hallLacks } from './lacks';
 import { RESTLESS } from './fight';
 import { HOME_CAVE, LAIR, OLD_HALL, placeKey, placesInReach, settledBy, type PlaceInReach } from './places';
@@ -216,8 +218,19 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     this.book.gone(event['partyId'] as EntityId, ctx);
   }
 
+  /** § Strength: the people of a hold are back when its years are over, and have brought things of their own. */
+  private comeBack(ctx: TickContext): void {
+    if (this.map === null) return;
+    for (const place of this.heard.values()) {
+      if (place.taken === undefined || place.emptyUntil === undefined || place.emptyUntil > ctx.tick) continue;
+      delete place.emptyUntil;
+      place.goods = [...place.goods, ...drawHolds(this.map, place, this.registry, place.taken)];
+    }
+  }
+
   /** § What the hall knows, the player's own: the Legends say where a hall of an earlier game lies, one a day. */
   private remember(ctx: TickContext): void {
+    this.comeBack(ctx);
     const own = this.inReach().find((p) => p.ended !== undefined && !this.heard.has(placeKey(p)));
     if (own !== undefined) this.learn(own, 'known', 'ruin', ctx);
   }
@@ -442,7 +455,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
 
   /** § Strength: it grows by the calendar's years. */
   private strengthOf(place: HeardPlace, tick: Tick): number {
-    return placeStrength(placeKind(this.registry, place.kind).strength, place.grain, yearOf(tick));
+    return placeStrength(placeKind(this.registry, place.kind).strength, place.grain, yearOf(tick), place.taken);
   }
 
   /** § The lair: the beast of it is at the hall, and so nobody is at home. */
@@ -488,6 +501,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const worth = (g: HeldGood): number => (place.said !== undefined && goodAnswers(place.said, g, registry) ? Infinity : goodWorth(g, registry) * g.count);
     // With nobody there, there are no beasts to cut up.
     const goods = place.goods.filter((g) => (g.what !== 'products' && g.what !== 'trophy') || (place.emptyUntil ?? 0) <= tick).sort((a, b) => (worth(a) === worth(b) ? 0 : worth(b) - worth(a)));
+    const carried = place.known === 'scouted' && holders.length > 0 && goods.some(onCaptain) ? artifactAway(this.artifacts()) : undefined;
     return {
       key: placeKey(place),
       kind: place.kind,
@@ -510,6 +524,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       ...(place.wary === true && holders.length > 0 ? { wary: true as const } : {}),
       ...(days === undefined ? {} : { scoutedDays: days }),
       ...(ours.length === 0 ? {} : { ours }),
+      ...(carried === undefined ? {} : { carries: carried.design.name }),
       ...(this.book.owes(placeKey(place)) ? { owes: true as const } : {}),
     };
   }
@@ -556,10 +571,14 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     };
   }
 
+  private artifacts(): readonly ArtifactRecord[] {
+    const readers = this.ctxRef?.readers;
+    return readers?.has('13') === true ? readers.of<ItemsReader>('13').artifacts() : [];
+  }
+
   /** 13 has the artifact written down as away: no captain carries it on the map. */
   private isAway(artifact: string): boolean {
-    const readers = this.ctxRef?.readers;
-    return readers?.has('13') === true && readers.of<ItemsReader>('13').artifacts().some((r) => r.name === artifact && r.away !== undefined);
+    return this.artifacts().some((r) => r.name === artifact && r.away !== undefined);
   }
 
   private awayAt(id: EntityId): AwayView | undefined {

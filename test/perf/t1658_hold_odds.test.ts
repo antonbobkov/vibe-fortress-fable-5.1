@@ -39,7 +39,7 @@ describe.runIf(process.env['T1658'] === '1')('T-1658 the odds of a raid on a gob
           appendFileSync(OUT, `${JSON.stringify({
             size, shots, skill, armour, means, strength, peril, turn, n, outcome: r.outcome, ticks: r.ticks, ms: Math.round(performance.now() - from), seen: r.seen, dead: r.dead.length, taken: r.taken.length, freed: r.freed?.length ?? 0,
             holders: r.holders.came, killed: r.holders.dead, fled: r.holders.fled, captain: r.slain.some((x) => x.species === 'gloam_captain'), took: r.takings.map((t) => `${t.count} ${t.good}`),
-            worth: Math.round(r.takings.reduce((sum, t) => sum + t.count * worth(t), 0)), moments: r.moments.filter((m) => ['keg_up', 'gate', 'over', 'walk', 'pen', 'broke', 'turned', 'held'].includes(m.kind)).map((m) => `${m.kind}@${m.at}`), digest: r.digest,
+            worth: Math.round(r.takings.reduce((sum, t) => sum + t.count * worth(t), 0)), downs: r.moments.filter((m) => m.kind === 'down').map((m) => m.what ?? '?'), first: r.moments.filter((m) => m.kind === 'down').map((m) => m.at), moments: r.moments.filter((m) => ['keg_up', 'gate', 'over', 'walk', 'pen', 'broke', 'turned', 'held'].includes(m.kind)).map((m) => `${m.kind}@${m.at}`), digest: r.digest,
           })}\n`);
         }
       }

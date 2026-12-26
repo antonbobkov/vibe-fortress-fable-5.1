@@ -15,6 +15,7 @@ import type { Registry } from '@core/registry';
 import { seedFor } from '@core/rng';
 import type { EntityId, Tick } from '@core/types';
 import type { OldStory } from './old-story';
+import { holdBeats } from './tale-hold';
 
 /** One line, as it was told. It is text, so that it stays as it was told whatever becomes of the wordings. */
 export interface TaleLine {
@@ -294,7 +295,8 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   else if (came > 0) {
     const how = result.way === 'sneak' ? 'steal' : input.holders.every((h) => h.kind === 'beast' && h.asleep) ? 'asleep' : 'awake';
     const n = many(main);
-    tell(0, `in.${how}.${n === 1 ? 'one' : 'many'}`, MUST, () => ({ hour, n: w.number(n), foes: w.beast(main, n), a_foe: w.a(w.beast(main, 1)) }));
+    if (input.ground.kind === 'hold') tell(0, result.way === 'sneak' ? 'in.wall.night' : 'in.wall.day', MUST, () => ({ hour, n: w.number(came), foes: w.word('foes.hold') }));
+    else tell(0, `in.${how}.${n === 1 ? 'one' : 'many'}`, MUST, () => ({ hour, n: w.number(n), foes: w.beast(main, n), a_foe: w.a(w.beast(main, 1)) }));
     const others = input.holders.filter((h) => h.species !== main).map((h) => h.species);
     if (others.length > 0) tell(0, `among.${others.length === 1 ? 'one' : 'many'}`, 40, () => ({ others: w.beasts(others) }));
   }
@@ -335,6 +337,12 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   if (sun !== undefined) tell(sun.at, 'laid', 74);
   const fled = first('ran');
   if (fled !== undefined) tell(fled.at, 'ran', 72);
+
+  if (input.ground.kind === 'hold') {
+    holdBeats(input, result, {
+      tell, name: (id) => party.name(id), has: (id): id is EntityId => party.has(id), number: (n) => w.number(n), beast: (species, n) => w.beast(species, n, true), good: (g) => w.good(g),
+    });
+  }
 
   // ---------- the fight ----------
   if (blood !== undefined && blood.who !== undefined && blood.at !== woke?.at) {

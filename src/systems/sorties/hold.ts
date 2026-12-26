@@ -72,9 +72,16 @@ export function artifactAway(records: readonly ArtifactRecord[]): KeptArtifact |
     .sort((a, b) => (a.away?.tick ?? 0) - (b.away?.tick ?? 0) || (a.name < b.name ? -1 : 1))[0]?.away?.item;
 }
 
+/** Whether a good is the thing with a name that a captain has on him. */
+export const onCaptain = (g: Pick<PocketGood, 'what' | 'on'>): boolean => g.what === 'artifact' && g.on === 'captain';
+
+/** What a fight left there, with the captain's own thing for the hall's that he carried in it: that one is still written down as away. */
+export const theirs = <G extends PocketGood>(before: readonly G[], after: readonly G[]): readonly G[] =>
+  after.map((g, k) => { const was = before[k]; return onCaptain(g) && was?.what === 'artifact' ? { ...was, count: g.count } : g; });
+
 /** The goods of a hold with one of the hall's own artifacts in the captain's hands, if the hall has one away: a captain who carries anything with a name carries that. */
 export function withOurs<G extends PocketGood>(goods: readonly G[], records: readonly ArtifactRecord[]): readonly G[] {
-  const ours = goods.some((g) => g.what === 'artifact' && g.on === 'captain') ? artifactAway(records) : undefined;
+  const ours = goods.some(onCaptain) ? artifactAway(records) : undefined;
   if (ours === undefined) return goods;
-  return goods.map((g) => (g.what === 'artifact' && g.on === 'captain' ? { ...g, good: ours.design.type, material: ours.design.material, quality: ours.quality, art: ours } : g));
+  return goods.map((g) => (onCaptain(g) ? { ...g, good: ours.design.type, material: ours.design.material, quality: ours.quality, art: ours } : g));
 }

@@ -1061,6 +1061,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `m_inspired_work` | first `ArtifactMade` | "A work of inspiration was made." |
 | `m_great_beast` | first `BeastLeft` | "A great beast came to the hall and went." |
 | `m_bestiary` | `BestiaryEntry` with `whole` | "Every beast of the region was known to the hall." |
+| `m_hold` | `PlaceSacked` of a `goblin_hold`, nobody left standing | "A goblin hold was taken." |
 
 ## Confirmations
 

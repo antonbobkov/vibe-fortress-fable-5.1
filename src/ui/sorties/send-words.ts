@@ -37,7 +37,7 @@ export function refusalText(ctx: SortieWords, order: SortieOrder, refusal: Sorti
     const key = `ui.send_sortie.no.threat_near.${refusal.kind ?? ''}`;
     return strings.has(key) ? strings.get(key) : say('threat_near');
   }
-  return say(reason === 'not_known' || reason === 'winter_closed' ? reason : 'not_found');
+  return say(reason === 'not_known' || reason === 'winter_closed' || reason === 'no_way_in' ? reason : 'not_found');
 }
 
 /** The dwarves down at which a party of `n` turns for home; null for never. */
@@ -136,10 +136,12 @@ export function answerLines(ctx: SortieWords, key: string): readonly string[] {
   const threats = readers.has('18') ? readers.of<ThreatsReader>('18') : null;
   for (const civ of placeKind(registry, place.kind).offends) {
     if (civ === 'gloam' && threats?.answer().owed.some((o) => o.place === key) === true) out.push(strings.get('ui.send_sortie.answer.owed'));
+    else if (civ === 'gloam' && place.kind === 'goblin_hold') out.push(strings.get('ui.send_sortie.answer.hold'));
     else if (civ === 'gloam') out.push(strings.get(threats !== null && (threats.schedulePreview()['raid'] ?? null) === null ? 'ui.send_sortie.answer.gloam_quiet' : 'ui.send_sortie.answer.gloam'));
     else if (civ === 'hillfolk' && place.kind === 'bandit_camp') out.push(strings.get('ui.send_sortie.answer.hillfolk'));
     else if (civ === 'hillfolk' && place.kind === 'barrow_field') out.push(strings.get('ui.send_sortie.answer.barrow'));
   }
+  if (place.carries !== undefined) out.push(strings.get('ui.sorties.captain_has_ours', { name: place.carries }));
   // What the place itself has for them (27 § The old hall, § The lair).
   if (place.kind === 'old_hall') out.push(strings.get('ui.send_sortie.answer.old_hall'));
   if (place.kind === 'old_hall' && place.holder?.species === 'restless_dead') out.push(strings.get('ui.send_sortie.answer.old_dead'));

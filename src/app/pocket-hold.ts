@@ -12,9 +12,10 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { lineOfSightRanged } from '@systems/combat/ranged';
 import {
-  HEW_GATE, DIG_MINER, KEG_FUSE_TICKS, KEG_SET_TICKS, PEN_TICKS, ROPE_CLEAR_TILES, ROPE_TICKS, ROPE_WAIT_TICKS, WALK_IDLE_TICKS, WALK_LOOK_TICKS, WALK_NEAR_TILES, WALK_SHOT_TILES,
+  HEW_GATE, HOLD_BREAK_PERCENT, HOLD_HALL_GUARD, DIG_MINER, KEG_FUSE_TICKS, KEG_SET_TICKS, PEN_TICKS, ROPE_CLEAR_TILES, ROPE_TICKS, ROPE_WAIT_TICKS, WALK_IDLE_TICKS, WALK_LOOK_TICKS, WALK_NEAR_TILES, WALK_SHOT_TILES,
 } from '@systems/sorties/fight';
 import type { HoldWays } from '@systems/sorties/ground-hold';
+import { shake } from '@systems/threats/morale';
 import { BLAST_KNOCK_RADIUS, BLAST_WOUND_PERCENT } from '@systems/terrain/constants';
 import { knockDown, woundHeavily } from '@systems/terrain/blast';
 import type { GarrisonConduct } from './pocket-garrison';
@@ -62,6 +63,7 @@ export class HoldConduct {
   private penned = true;
   private posternShut = true;
   private walkTold = false;
+  private breaks = false;
   /** The squads that are after those on the walk. */
   private climbers: ReadonlySet<EntityId> = new Set();
   /** Of an archer: since when he has had no mark. */
@@ -78,6 +80,11 @@ export class HoldConduct {
     const strikers = (id: EntityId): number => (host.game.world.entities.get(id, C.Squad)?.members ?? []).filter((m) => !this.shoots(m)).length;
     const first = [...host.squads].sort((a, b) => strikers(b) - strikers(a) || a - b)[0];
     this.walkers = host.squads.filter((id) => id !== first);
+    // Nobody is at home: the gate stands open.
+    if (host.holders.length === 0) {
+      this.shut = false;
+      this.open(ways.gate.tiles);
+    }
     const { round } = ways;
     this.archers.forEach((id, k) => { this.rounds.set(id, { at: Math.floor((k * round.length) / this.archers.length), until: 0 }); });
   }
@@ -224,7 +231,9 @@ export class HoldConduct {
       const captain = host.holders.find((id) => { const h = host.holderOf(id); return h?.kind === 'raider' && h.captain; });
       if (captain !== undefined && !garrison.asleep.has(captain)) this.post(captain, this.ways.gate.inside);
       for (const id of this.beasts) this.post(id, this.at(id));
+      this.keepHall();
     }
+    this.loseHeart();
     if (this.penned && host.ticks >= this.alarmedAt + PEN_TICKS) {
       this.penned = false;
       const out = this.beasts.filter((id) => this.up(id));
@@ -244,6 +253,30 @@ export class HoldConduct {
     }
     for (const id of this.archers) this.shootDown(id);
     if (fighting && !this.shut) this.clearWalk();
+  }
+
+  /** One in `HOLD_HALL_GUARD` of those with blades stays in the hall with the second captain; the party meets them there. */
+  private keepHall(): void {
+    const { host } = this;
+    const blades = host.holders.filter((id) => { const h = host.holderOf(id); return h?.kind === 'raider' && h.role === 'warriors' && h.at !== 'gap' && !this.beasts.includes(id) && this.up(id); });
+    const { map, pathing } = host.game;
+    const seats: TileIndex[] = [];
+    for (let dy = -2; dy <= 2; dy += 1) for (let dx = -4; dx <= 4; dx += 1) {
+      const t = map.offset(host.ground.goal, dx, dy, 0);
+      if (t >= 0 && pathing.graph.passable(t, 'walker') && host.game.world.readers.pathing.lineOfSight(t, host.ground.goal)) seats.push(t);
+    }
+    blades.filter((_, k) => k % HOLD_HALL_GUARD === HOLD_HALL_GUARD - 1).forEach((id, k) => { if (seats.length > 0) this.post(id, seats[(k * 3) % seats.length] as TileIndex); });
+  }
+
+  /** They have a door at the back, and think of it sooner than raiders far from home do: they break when `HOLD_BREAK_PERCENT` of them are down. */
+  private loseHeart(): void {
+    const { host } = this;
+    if (host.broke || this.breaks) return;
+    if (host.standing().length * 100 > host.holders.length * (100 - HOLD_BREAK_PERCENT)) return;
+    this.breaks = true;
+    const partyId = host.holders.map((id) => this.hostile(id)?.partyId ?? 0).find((id) => id !== 0) ?? 0;
+    const people = host.game.world.entities.get(partyId, C.Party);
+    if (people !== undefined) shake(people, -100);
   }
 
   /** By night one after the other goes round on the wall and looks out. */

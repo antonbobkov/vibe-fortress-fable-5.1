@@ -26,7 +26,7 @@ import { CAPTAIN_QUALITY, kitMaterial, type GearTierRow } from './gear';
 export type CaptainArt = { design: ArtifactDesign; quality: number } | { returning: string };
 
 /** Whose it was, for the item view and the log of the day it is ours. */
-const CAPTAIN_FROM = 'a goblin captain';
+export const CAPTAIN_FROM = 'a goblin captain';
 
 /** The slots an artifact takes the kit's place in. */
 export type CaptainSlot = 'weapon' | 'shield' | 'head' | 'body' | 'arms' | 'legs' | 'feet';
@@ -127,14 +127,19 @@ export function rollCaptainArt(registry: Registry, roll: CaptainArtRoll, stream:
   if (!rng.chance(permille)) return null;
   const back = longestAway(roll);
   if (back !== null && rng.chance(ARTIFACT_RETURN_PERMILLE)) return { returning: back };
+  const taken = (name: string): boolean => roll.records.some((r) => r.name === name) || roll.pending.some((p) => 'design' in p && p.design.name === name);
+  const design = captainDesign(registry, roll.tier, roll.schedulePeril, rng, taken);
+  return design === null ? null : { design, quality: CAPTAIN_QUALITY };
+}
+
+/** A new artifact for a captain of a gear tier, drawn on `rng`: null when nothing fits. */
+export function captainDesign(registry: Registry, tier: number, peril: number, rng: RngStream, taken?: (name: string) => boolean): ArtifactDesign | null {
   const facts = artifactFacts(registry);
   const source = facts.source('captain');
-  const types = captainTypes(registry, roll.tier, rng.pick(SLOT_DRAW));
-  const material = registry.derived<readonly GearTierRow[]>('gearTiers').find((r) => r.tier === roll.tier)?.metal ?? 'iron';
-  const taken = (name: string): boolean => roll.records.some((r) => r.name === name) || roll.pending.some((p) => 'design' in p && p.design.name === name);
+  const types = captainTypes(registry, tier, rng.pick(SLOT_DRAW));
+  const material = registry.derived<readonly GearTierRow[]>('gearTiers').find((r) => r.tier === tier)?.metal ?? 'iron';
   const firstNames = registry.derived<{ gloamPrefix: readonly string[] }>('names').gloamPrefix;
-  const design = facts.design({ road: 'captain', budget: source.budget + roll.schedulePeril, types, material, firstNames }, rng, taken);
-  return design === null ? null : { design, quality: CAPTAIN_QUALITY };
+  return facts.design({ road: 'captain', budget: source.budget + peril, types, material, firstNames }, rng, taken);
 }
 
 /** The artifact raiders or thieves have had the longest, by name, that no party still to come carries; null with none. */

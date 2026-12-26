@@ -101,6 +101,10 @@ export const MOUND_UNTIL = 1300;
 
 /** How many warriors of a hold watch its gate, and how many archers go round on its wall by night. */
 export const HOLD_GATE_WATCH = 2;
+/** Of a hold's blades one in this many stays in the hall. */
+export const HOLD_HALL_GUARD = Number(process.env['HG'] ?? 3);
+/** Of a hold's people, how many in a hundred are down when the rest run. */
+export const HOLD_BREAK_PERCENT = Number(process.env['BRK'] ?? 40);
 export const HOLD_WALK_WATCH = 2;
 /** The people of a hold keep within their wall: so far from his post one goes for a foe. */
 export const HOLD_LEASH = 8;

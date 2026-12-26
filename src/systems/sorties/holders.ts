@@ -37,9 +37,11 @@ interface TraitRow {
 /** What a place is without the years: its base and its grain's part. Its goods go by this alone. */
 export const foundStrength = (row: StrengthRow, grain: number): number => Math.min(row.max, row.base + Math.floor((grain * row.spread) / 1000));
 
-/** The strength of a place `years` after the first or after its holders came back. */
-export const placeStrength = (row: StrengthRow, grain: number, years: number): number =>
-  Math.min(row.max, row.base + Math.floor((grain * row.spread) / 1000) + toInt(Math.max(0, years) * row.perYear));
+/** The strength of a place `years` after the first; `taken`: how often the hall has driven its people out, who come back stronger each time where the row says so. */
+export function placeStrength(row: StrengthRow, grain: number, years: number, taken = 0): number {
+  const strength = Math.min(row.max, row.base + Math.floor((grain * row.spread) / 1000) + toInt(Math.max(0, years) * row.perYear));
+  return taken === 0 || row.backPercent === undefined ? strength : Math.min(row.backMax ?? row.max, strength + Math.floor((strength * row.backPercent * taken) / 100));
+}
 
 /** The kinds of beast that may hold a cave of a region, `[species, weight]` in row order. */
 export function caveBeasts(world: WorldMap, region: RegionRecord, registry: Registry): readonly (readonly [string, number])[] {

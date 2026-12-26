@@ -26,6 +26,8 @@ export const RENOWN_SMOOTH_DAYS = 28;
 export const RENOWN_PERIL_STEP = 60;
 /** 18 § Renown: what opening a treasure vault adds to renown, for good (03 § Sealed vaults). */
 export const RENOWN_TREASURE_VAULT = 10;
+/** Renown the first taking of a goblin hold adds, for good. */
+export const RENOWN_HOLD_TAKEN = 10;
 /** 18 § The Deep: a Hollow vault opened raises the pressure as this many deepsilver tiles mined would (03 § Sealed vaults). */
 export const VAULT_HOLLOW_TILES = 6;
 /** 18 § Cavern monsters, a king's tomb's guardian: it hunts fortress creatures this near its tomb (Chebyshev, every level), and walks home without one. */

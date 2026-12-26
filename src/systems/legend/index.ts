@@ -89,7 +89,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
     'RaidEnded', 'BuildingCompleted', 'RoomQualityChanged', 'YearPassed',
     'LegendaryReached', 'ImmigrantsArrived', 'EntitiesMoved', 'StoneSet', 'FirstRunecaster', 'SummonCalled',
     'StudyCompleted', 'WorkshopBrought', 'RevenantRested', 'MereQuiet', 'LaidToRest', 'ArtifactGained', 'ArtifactLost', 'ArtifactMade',
-    'BeastLeft', 'BestiaryEntry',
+    'BeastLeft', 'BestiaryEntry', 'PlaceSacked',
   ];
   private peak = 0;
   private seeded = false;
@@ -182,6 +182,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
       case 'StoneSet': this.award('m_stone_set', ctx); break;
       case 'FirstRunecaster': this.award('m_runecaster', ctx); break;
       case 'SummonCalled': this.award('m_summon', ctx); break;
+      case 'PlaceSacked': if (event['kind'] === 'goblin_hold' && event['standing'] === 0) this.award('m_hold', ctx); break;
       case 'MereQuiet': this.award('m_mere_quiet', ctx); break;
       case 'ArtifactMade': this.award('m_inspired_work', ctx); break;
       case 'BeastLeft': this.award('m_great_beast', ctx); break;

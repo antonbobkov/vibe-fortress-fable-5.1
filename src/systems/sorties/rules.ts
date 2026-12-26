@@ -48,6 +48,7 @@ import {
   type StaysWhy,
   type SupplyCount,
 } from './order';
+import { HOLD, meansFor } from './hold';
 import type { HeardPlace } from './state';
 
 /** What the rules read. */
@@ -211,6 +212,9 @@ export function checkOrder(hall: SortieHall, order: SortieOrder): SortieCheck {
     if (supplies[what].needs > supplies[what].spare) refusals.push({ reason: 'short_supplies', what, needs: supplies[what].needs, n: supplies[what].spare });
   }
 
+  const means = place?.kind === HOLD && !scouting && (place.emptyUntil ?? 0) <= hall.tick ? meansFor(order.way === 'sneak' ? 'sneak' : 'storm', readers, hall.registry) : undefined;
+  if (means === undefined && place?.kind === HOLD && order.way === 'sneak' && (place.emptyUntil ?? 0) <= hall.tick) refusals.push({ reason: 'no_way_in' });
+
   const confirmations: SortieConfirmation[] = people.flatMap((dwarfId) =>
     items.carriedItems(dwarfId).filter((itemId) => entities.get(itemId, C.Item)?.art !== undefined)
       .map((itemId) => ({ id: `artifact:${itemId}`, kind: 'artifact' as const, itemId, dwarfId, given: order.confirmed.includes(`artifact:${itemId}`) })));
@@ -220,6 +224,7 @@ export function checkOrder(hall: SortieHall, order: SortieOrder): SortieCheck {
     refusals, confirmations, goes, stays, home, days,
     due: hall.tick + days.total * TICKS_PER_DAY,
     supplies,
+    ...(means === undefined ? {} : { means }),
     room: people.length * CARRY_DWARF + beasts.reduce((sum, id) => sum + carries(hall, id), 0),
     kitWorth: people.reduce((sum, id) => sum + items.carriedItems(id).reduce((all, item) => all + items.value(item), 0), 0),
   };
