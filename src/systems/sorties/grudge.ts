@@ -128,13 +128,13 @@ export class GrudgeBook {
     if (note !== undefined) this.noteItem(itemId, note, ctx);
   }
 
-  /** `inside`: it was in another thing, which counts for all that is small in it, as in 18's count of a party's loot. */
+  /** `inside`: it was in another thing, which counts for all that is small in it, as in 18's count of a party's loot; an artifact in a bin has its line all the same. */
   private noteItem(id: EntityId, note: GrudgeNote, ctx: TickContext, inside = false): void {
     const { entities } = ctx.world;
     const thing = thingOf(ctx, id);
     if (thing === 'small') note.more += inside ? 0 : entities.get(id, C.Item)?.count ?? 0;
     else if (thing !== null) note.things.push(thing);
-    for (const one of entities.get(id, C.Container)?.contents ?? []) if (entities.get(one, C.Item)?.art === undefined) this.noteItem(one, note, ctx, true);
+    for (const one of entities.get(id, C.Container)?.contents ?? []) this.noteItem(one, note, ctx, true);
   }
 
   /** 18, as a thief leads an animal off the map. True: the book has it, and it is not to be destroyed. */

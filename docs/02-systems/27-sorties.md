@@ -317,7 +317,7 @@ A loss with a place on it is a line in the grudge book, and striking the line br
 |---|---|
 | `theft` | a thief got off the map with a thing or an animal. Always, unless it was a small thing |
 | `goblin_loot`, `bandit_loot` | the party got off with a thing worth a line, or with things worth `GRUDGE_LEAST_WORTH` ☼ together |
-| `artifact` | an artifact was carried off, by any of them |
+| `artifact` | an artifact was carried off, by any of them, in the hand or in the bin it lay in |
 | `kin_killed` | a dwarf was killed by one of the party who got away. One who died here, or sits in a cage here, has answered for it, and so has a death by a trap, a fall or a fire |
 | `kit_left`, `body_left` | a raid of our own left things there, by the measure of `goblin_loot`; or its dead, with their kit |
 

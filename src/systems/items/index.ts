@@ -550,7 +550,8 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
         const partyId = Number(event['partyId'] ?? 0);
         const party = ctx.world.entities.get(partyId, C.Party);
         ctx.world.services.losses?.carriedOff(itemId, partyId, ctx);
-        if (party !== undefined && party.purpose !== 'thief') core.loseArtifact(itemId, 'looted');
+        // What lies in a bin goes with it, and how it went is told of it as of the bin.
+        if (party !== undefined && party.purpose !== 'thief') for (const id of [itemId, ...core.container(itemId)?.contents ?? []]) core.loseArtifact(id, 'looted');
         core.destroy(itemId, 'stolen');
       }
     } else if (event.type === 'DayPassed') {

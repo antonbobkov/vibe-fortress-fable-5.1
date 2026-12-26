@@ -109,6 +109,21 @@ describe('T-1656 a line and what strikes it', () => {
     expect(thoughts(h, h.home[0]!)).not.toContain('grudge_struck');
   }, LONG);
 
+  it('writes an artifact that raiders carried off in its bin, a line of its own, and brings it home', () => {
+    const h = robbedHall();
+    const core = (h.w.game.world.scheduler.byId('13') as ItemsSystem).core;
+    const bin = h.thing('bin', 'oak');
+    const axe = core.layArtifact({ type: 'axe', material: 'iron', traits: ['old_edge'], name: 'Stormfell' }, 3, h.w.index(30, 30, 32), { road: 'inspired', how: 'made' });
+    expect(core.putIn(axe, bin)).toBe(true);
+    // The squad looks at its kit while he has it, and nobody takes it out of his arms.
+    h.rob('raid', [bin]);
+    expect(h.w.events('ArtifactLost')).toMatchObject([{ name: 'Stormfell', how: 'looted' }]);
+    const line = lines(h).find((l) => l.kind === 'artifact');
+    expect(line?.things).toMatchObject([{ name: 'Stormfell' }]);
+    win(h, line!.place);
+    expect(items(h).artifacts()).toMatchObject([{ name: 'Stormfell', held: true }]);
+  }, LONG);
+
   it('lets an artifact lie in the camp, or ride home in a captain\'s fist', () => {
     const h = robbedHall();
     const core = (h.w.game.world.scheduler.byId('13') as ItemsSystem).core;
