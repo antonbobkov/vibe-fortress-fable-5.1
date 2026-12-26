@@ -51,7 +51,7 @@ export const LAIR_EARS = 3;
 /**
  * What a great beast does on its own ground besides what it does at a gate, one thing a species (27 § The fight, *At home*). Once in `every` ticks, with one of
  * the party within `reach` and in sight: `line`: at everybody who stands between it and that one or behind him, as far as `reach`; `round`: at everybody
- * within `reach`. Each takes a blow of `damage` on some part of him, as armour and toughness let it through, half of it behind a shield if it is a `breath`;
+ * within `reach`. Each takes a blow of `damage` on some part of him, as armour and toughness let it through, `through` in a hundred of it whatever he has on (25 of a blunt one if not said, else none), and half of it behind a shield if it is a `breath`;
  * `reels`: so many ticks he does not strike; `slows`: so many ticks at half his pace; `scares`: whoever is no better than this with his weapon runs so many ticks.
  */
 export interface HomeTrait {
@@ -60,6 +60,7 @@ export interface HomeTrait {
   readonly every: number;
   readonly damage?: number;
   readonly type?: 'burn' | 'frost' | 'blunt';
+  readonly through?: number;
   readonly breath?: true;
   readonly reels?: number;
   readonly slows?: number;
@@ -67,12 +68,12 @@ export interface HomeTrait {
 }
 export const HOME_TRAITS: Readonly<Record<string, HomeTrait>> = {
   hill_giant: { shape: 'round', reach: 1, every: 40, damage: 12, type: 'blunt', reels: 5 },
-  hoard_drake: { shape: 'line', reach: 8, every: 60, damage: 33, type: 'burn', breath: true },
+  hoard_drake: { shape: 'line', reach: 8, every: 85, damage: 32, type: 'burn', through: 50, breath: true },
   iron_boar: { shape: 'line', reach: 3, every: 50, damage: 19, type: 'blunt', reels: 8 },
   roc: { shape: 'round', reach: 3, every: 50, damage: 20, type: 'blunt', reels: 15 },
   old_root: { shape: 'round', reach: 4, every: 60, damage: 16, type: 'blunt', slows: 30 },
   rime_wyrm: { shape: 'line', reach: 7, every: 60, damage: 40, type: 'frost', breath: true, slows: 40 },
-  dawn_troll: { shape: 'round', reach: 8, every: 120, damage: 16, type: 'blunt', scares: { level: 4, ticks: 60 } },
+  dawn_troll: { shape: 'round', reach: 8, every: 120, damage: 10, type: 'blunt', through: 100, scares: { level: 4, ticks: 60 } },
   black_hound: { shape: 'round', reach: 8, every: 120, scares: { level: 4, ticks: 60 } },
 };
 /** How far a storm and a fight are heard. */

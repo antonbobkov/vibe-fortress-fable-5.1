@@ -11,6 +11,7 @@ import type { EntityId, Tick } from '@core/types';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import type { HealthReader } from '@systems/health/reader';
 import { HOME_DAY_WORTH, placeKind, SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type LostThing, type PlaceView, type SortieCheck, type SortieChoice, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
+import { HOME_TRAITS } from '@systems/sorties/fight';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { listText, speciesPlural } from '../messages';
 import { goodName, placeGoodText, takingsWorth } from '../place-lines';
@@ -213,7 +214,10 @@ export function answerLines(ctx: SortieWords, order: Pick<SortieOrder, 'place' |
   if (place.kind === 'old_hall') out.push(strings.get('ui.send_sortie.answer.old_hall'));
   if (place.kind === 'old_hall' && place.holder?.species === 'restless_dead') out.push(strings.get('ui.send_sortie.answer.old_dead'));
   if (place.here === true) out.push(strings.get('ui.send_sortie.answer.lair_out'));
-  if (place.kind === 'beast_lair' && place.holder !== undefined) out.push(strings.get('ui.send_sortie.answer.lair'));
+  if (place.kind === 'beast_lair' && place.holder !== undefined) {
+    if (order.way === 'storm' && place.here !== true && place.holder.species in HOME_TRAITS) out.push(strings.get(`ui.send_sortie.at_home.${place.holder.species}`));
+    out.push(strings.get('ui.send_sortie.answer.lair'));
+  }
   return out;
 }
 

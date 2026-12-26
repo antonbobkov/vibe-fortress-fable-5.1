@@ -67,13 +67,13 @@ export class BeastsAtHome {
   private feel(who: EntityId, by: EntityId, trait: HomeTrait): void {
     const { world, registry, tick } = this.host.game;
     const { entities } = world;
-    const { damage, type = 'blunt', breath, reels, slows, scares } = trait;
+    const { damage, type = 'blunt', through = type === 'blunt' ? 25 : 0, breath, reels, slows, scares } = trait;
     if (damage !== undefined) {
       const species = registry.table<{ id: string; plan: string }>('creatures').byIndex(entities.get(who, C.Creature)?.species ?? 0);
       const plan = registry.table<BodyPlanRow>('bodyPlans').byId(species?.plan ?? '');
       const part = plan === undefined ? 'torso' : weightedPickPart(this.rng, plan, entities.get(who, C.Body), false);
       const raw = breath === true && (entities.get(who, C.Equipment)?.shield ?? 0) !== 0 ? damage / 2 : damage;
-      const past = Math.max(type === 'blunt' ? raw / 4 : 0, raw - armorReduction(entities, registry, who, part, type, tick));
+      const past = Math.max((raw * through) / 100, raw - armorReduction(entities, registry, who, part, type, tick));
       const amount = afterToughness(throughEnchantedArmor(entities, registry, who, part, type, past), getAttribute(entities, who, 'tou'));
       if (amount > 0) world.emit({ type: 'DamageDealt', defenderId: who, part, damageType: type, amount, attackerId: by, weaponId: 0 });
     }

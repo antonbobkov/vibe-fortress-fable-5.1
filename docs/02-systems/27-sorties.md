@@ -365,6 +365,19 @@ A hold is given more time than other places: the party turns at `HOLD_TURN_TICKS
 
 **The lair.** One great beast, and behind it its heap. The black hound does not live alone: two are at home (`LAIR_HOLDERS`). That of most is a chamber deep under a hill; the hill giant, the iron boar, the roc and old root (`liesUnderTheSky`) have a ring of crags. A storm finds it as its hours have it. It does not run while it is at home (`Hostile.cornered`), it takes no more prisoners than any beast, and when it lies dead the trophy is cut first. A sneak finds it asleep and passes it to get at the heap, and it hears `LAIR_EARS` times as well as any other beast, and gold clinks: whoever carries of the heap is as loud as one in metal; if it wakes, the party runs. Nobody can bar its way, and a dwarf who runs may be caught. While the beast is at the hall its lair is empty, and a party that sets out then finds only the heap.
 
+**At home.** On its own ground a great beast does one thing more than at a gate (`HOME_TRAITS`), for whoever comes to fight it there. Once in so many ticks, with one of the party in reach and in sight, it does it: down a *line*, to everybody between it and the nearest of them, or behind him, a tile to either side; or all *round* it. Each takes a blow on some part of him, less his armour and his toughness, with no dodging it; a quarter of a blunt one comes through whatever he has on, or as much as the table says. A shield stops half of a breath. Whoever *reels* strikes no blow for so many ticks; whoever is *slowed* goes at half his pace; and whoever is no better than level 4 with any weapon *runs* from a roar or a howl for so many. A sneak that wakes the beast meets it as before: the party is on its way out. The send screen says which it is, and the tale tells of the first time.
+
+| beast | shape | reach | every, ticks | blow | besides |
+|---|---|---|---|---|---|
+| hill giant, its club | round | 1 | 40 | 12 blunt | reels 5 |
+| hoard drake, its fire | line | 8 | 85 | 32 burn | 50 in a hundred of it through any armour, a shield halves it |
+| iron boar, its rush | line | 3 | 50 | 19 blunt | reels 8 |
+| roc, its wings | round | 3 | 50 | 20 blunt | reels 15 |
+| old root, its roots | round | 4 | 60 | 16 blunt | slowed 30 |
+| rime wyrm, its frost | line | 7 | 60 | 40 frost | a shield halves it, slowed 40 |
+| dawn troll, its roar and the stones of the roof | round | 8 | 120 | 10 blunt | all of it through any armour, the green run 60 |
+| black hounds, their howl | round | 8 | 120 | — | the green run 60 |
+
 **The steading.** A yard of 30 × 24 on open ground, with a fence round it, a gate for wagons in the south and a wicket in one side. The Hillfolk have a longhouse with no way in, a store house, a barn to sleep in, pens in a corner and a well. The Wildwood's fence is a ring of living trees. Their houses stand on boards on the level above, with a rail along the rim, and two ramps of logs lead up to them. The place's seed says which hand it lies to and where gate and wicket are (`src/systems/sorties/ground-steading.ts`). By day the guards are about the yard, two of them at the gate; a storm comes by the gate. By night all but the watch sleep in the barn, or up in the house of beds, and a sneak comes by the wicket. At the alarm the Wildwood's come down: from the boards nobody can shoot at what is under them. They are a people at home, as below, with the morale of 80; they keep whom they fell.
 
 **Going in.** The party gathers before the mouth, in the fore chamber and at the holders' door, and goes on when all who can are within `GATHER_TILES` or the first have waited `GATHER_TICKS`. Hands and animals wait at the camp before the mouth. When a fighter has a foe the party goes in, whether all are gathered or not. With nobody in reach for `SEARCH_TICKS` it goes to the nearest holder left.
