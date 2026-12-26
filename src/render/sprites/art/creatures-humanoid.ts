@@ -21,6 +21,7 @@
  */
 
 import { APPEARANCE_CHOICES, type Appearance, DWARF_BEARD_STYLES, DWARF_CLOTHES, DWARF_HAIR, DWARF_HAIR_STYLES, DWARF_SKINS, dwarfColors } from '../appearance';
+import { type Measured, measured } from '../measured';
 import { grey, hash01, OUTLINE_COLOR, type Point, Raster, type Rgb, shade, type SpriteBasis } from '../raster';
 import { defineSprite, setPaint, type SpriteDef, type SpriteDrawContext } from '../registry';
 
@@ -595,7 +596,7 @@ interface FrameExtent {
  * every frame's figure pixels with their outline, laid down when lying, and its shadow. Measured on
  * the figures alone (nothing painted), on a scratch canvas sized for the standing height `standH`.
  */
-function measure(standH: number, frames: Readonly<Record<string, number>>, extentOf: (w: number, h: number, anchor: Point, anim: string, frame: number, facing: number) => FrameExtent): { size: { w: number; h: number }; anchor: Point } {
+function measure(standH: number, frames: Readonly<Record<string, number>>, extentOf: (w: number, h: number, anchor: Point, anim: string, frame: number, facing: number) => FrameExtent): Measured {
   const w = 2 * standH + 48;
   const h = 2 * standH + 40;
   const anchor: Point = { x: standH + 24, y: standH + 30 };
@@ -672,10 +673,10 @@ function drawSpecies(r: Raster, sp: Species, anchor: Point, anim: string, frame:
 /** The animations of a species: a humanoid's, and a feaster's `feast` 2. */
 const framesOf = (sp: Species): Readonly<Record<string, number>> => (sp.feasts === true ? { ...HUMANOID_FRAMES, feast: 2 } : HUMANOID_FRAMES);
 
-function defineSpecies(id: string, sp: Species): SpriteDef {
-  const m = measure(standHeight(sp.build), framesOf(sp), (w, h, a, anim, fr, facing) => speciesFrame(sp, w, h, a, anim, fr, facing));
+function defineSpecies(id: string, sp: Species, key = `creature:${id}`): SpriteDef {
+  const m = measured(key, () => measure(standHeight(sp.build), framesOf(sp), (w, h, a, anim, fr, facing) => speciesFrame(sp, w, h, a, anim, fr, facing)));
   return {
-    key: `creature:${id}`,
+    key,
     size: m.size,
     anchor: m.anchor,
     facings: 2,
@@ -1740,15 +1741,15 @@ function drawDwarf(r: Raster, b: DwarfBuild, part: DwarfPart, anchor: Point, ani
 const DWARF_BUILD_FRAMES: Readonly<Record<DwarfBuild, Readonly<Record<string, number>>>> = { adult: DWARF_FRAMES, child: HUMANOID_FRAMES };
 
 /** One frame size and anchor for every layer of a build, so the layers stack at one anchor. */
-function dwarfFrame(b: DwarfBuild): { size: { w: number; h: number }; anchor: Point } {
+function dwarfFrame(b: DwarfBuild): Measured {
   const sb = DWARF_BUILDS[b];
-  return measure(standHeight(sb), DWARF_BUILD_FRAMES[b], (w, h, a, anim, fr, facing) => {
+  return measured(`dwarf:${b}`, () => measure(standHeight(sb), DWARF_BUILD_FRAMES[b], (w, h, a, anim, fr, facing) => {
     const { g, body, pose } = dwarfFigures(b, anim, fr, facing, a, w, h);
     const styles = new Figure(w, h);
     for (let st = 0; st < DWARF_HAIR_STYLES.length; st += 1) dwarfHair(styles, g, st);
     if (b === 'adult') for (let st = 0; st < DWARF_BEARD_STYLES.length; st += 1) dwarfBeard(styles, g, st);
     return { figures: [body, styles], anchor: a, lying: pose.lying, standH: g.standH, shadow: pose.lying ? Math.ceil(g.standH / 2) + 1 : Math.ceil((2 * sb.legW + sb.legGap) / 2) + 2, facing };
-  });
+  }));
 }
 
 /** The frame every layer of a dwarf build is drawn in: the gear batch's layers stack at this anchor. */
@@ -1894,7 +1895,7 @@ function risenDef(id: string, sp: Species): SpriteDef {
   const colors = Object.fromEntries(ROLES.map((r) => [r, GLOWS.includes(r) || (r === 'eye' && sp.eyeRole === undefined) ? RISEN_EYES : deaden(sp.colors[r])])) as Palette;
   const { kit: _kit, ...rest } = sp;
   void _kit;
-  return { ...defineSpecies(id, { ...rest, colors, reach: true }), key: `risen:${id}` };
+  return defineSpecies(id, { ...rest, colors, reach: true }, `risen:${id}`);
 }
 
 /** The humanoids a bone-caller finds dead before a gate. */
