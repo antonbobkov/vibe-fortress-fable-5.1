@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deepholm Daily Dec 25</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#f6f3ee;--fg:#211d18;--mute:#6b6257;--card:#fffdf9;--line:#e2dbd0;--accent:#9a4b16;--ok:#2f6b3a;--warn:#8a5a00;--ask:#2c4f86;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#15130f;--fg:#ece6dc;--mute:#a59b8d;--card:#1e1b16;--line:#352f27;--accent:#e08a4a;--ok:#7cc48a;--warn:#e0b45a;--ask:#8fb3ef;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 Inter,system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+h1{font:600 26px/1.2 "IBM Plex Mono",monospace;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 24px;max-width:68ch}
+h2{font:600 13px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:34px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+ul{padding-left:20px;margin:0;max-width:72ch}li{margin:6px 0}
+a{color:var(--accent)}
+.tag{font:600 11px "IBM Plex Mono",monospace;padding:1px 6px;border-radius:3px;border:1px solid currentColor;margin-right:6px;white-space:nowrap}
+.fix{color:var(--warn)}.keep{color:var(--ok)}.ask{color:var(--ask)}
+figure{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}
+figure img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:3px;background:#000}
+figcaption{color:var(--mute);font-size:13.5px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:0 16px}
+code{font:13px "IBM Plex Mono",monospace;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:0 4px;overflow-wrap:anywhere}
+figure img{cursor:zoom-in}
+#lb{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+#lb[hidden]{display:none}
+#lb img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+</style>
+<script>
+/* Lightbox: click any picture or clip to see it full screen; click, Esc or Back closes. Kept in <head> so it is copied with the head. */
+document.addEventListener('click',function(e){
+  var lb=document.getElementById('lb');
+  if(lb&&!lb.hidden&&lb.contains(e.target)){lb.hidden=true;if(document.fullscreenElement)document.exitFullscreen().catch(function(){});return}
+  var i=e.target.closest&&e.target.closest('figure img');if(!i)return;
+  if(!lb){lb=document.createElement('div');lb.id='lb';lb.hidden=true;lb.appendChild(document.createElement('img'));document.body.appendChild(lb)}
+  lb.firstChild.src=i.src;lb.firstChild.alt=i.alt;lb.hidden=false;
+  if(lb.requestFullscreen)lb.requestFullscreen().catch(function(){});
+});
+document.addEventListener('keydown',function(e){var lb=document.getElementById('lb');if(e.key==='Escape'&&lb)lb.hidden=true});
+document.addEventListener('fullscreenchange',function(){var lb=document.getElementById('lb');if(lb&&!document.fullscreenElement)lb.hidden=true});
+</script>
+</head>
+<body>
+<main>
+<h1>Deepholm daily · 25 Dec</h1>
+<p class="sub">Your dwarves can now go raiding. The first kind of raid, on beast caves, is in the game. Click any picture to see it full screen.</p>
+
+<h2>1 · The hall goes raiding</h2>
+<p>Built from your design. You hear of a far place, choose who goes and what they fetch, and see your odds before you send them. The party walks there, fights by the game's own rules, and walks home with what it can carry. Then you can watch the fight as a tale.</p>
+<figure><img src="clip-raid-cave.png" alt="Clip: dwarves with torches fight beasts in a cave"><figcaption>A raid on a cave of wargs, watched as a tale (clip, staged).</figcaption></figure>
+<ul>
+<li><b>To try it:</b> wait until a caravan talks of a far place, then press <code>r</code> for the list of raids. <code>Enter</code> opens the sending screen, <code>s</code> sends scouts first, and <code>t</code> plays the tale afterwards.</li>
+<li><b>The odds are real.</b> The game plays the fight 48 times and shows how often you won, turned back or lost.</li>
+<li><b>The grudge book.</b> It writes down what the hall has lost and where it is now. Fetch it back, and the line is struck.</li>
+</ul>
+<figure><img src="send.webp" alt="The sending screen: who goes, what they do, and forty-eight tries of the fight"><figcaption>The sending screen: who goes, what they do, how it may go.</figcaption></figure>
+<div class="grid">
+<figure><img src="clip-raid-home.png" alt="Clip: tired dwarves walk home on a path, one carried"><figcaption>A raid that turned back walks home, one of them carried (clip, staged).</figcaption></figure>
+<figure><img src="grudge-book.webp" alt="The grudge book with lines written and struck"><figcaption>The grudge book.</figcaption></figure>
+</div>
+
+<h2>2 · Raids still to come</h2>
+<p>These are built or being built, but switched off until each has been played.</p>
+<ul>
+<li><b>Bandit and goblin camps.</b> Goblins put your dwarves in a cage, and bandits ask a price for them. We played two years with the camps on. They give the best stories in the game, but two faults must go first: a party could leave with half its members missing, and a sneaking party could not be sent for a captive. The first also touches the cave raids you have now, so look at how many left.</li>
+<li><b>Old halls, barrow fields and beasts' lairs</b> are built. Rob a barrow, and its owner may come to your hall at night for his ring. "Let it by and it harms nobody."</li>
+<li><b>Goblin holds</b>, and robbing the villages you trade with, are being built.</li>
+</ul>
+<div class="grid">
+<figure><img src="clip-camp-night.png" alt="Clip: a night fight at a goblin camp by torchlight"><figcaption>Six dwarves sneak into a goblin camp at night, and the camp wakes (clip, from a played game).</figcaption></figure>
+<figure><img src="wight.webp" alt="Three opened burial mounds by torchlight, a wight fighting dwarves in one"><figcaption>"A wight rose, with its hand out for what was its own."</figcaption></figure>
+<figure><img src="vault.webp" alt="A cobwebbed vault with an anvil and boxes"><figcaption>The vault of an old hall. Its book ends: "To whoever reads this: the third stair is loose."</figcaption></figure>
+<figure><img src="drake.webp" alt="A golden drake in a wide cave before its hoard, a party with a torch comes in"><figcaption>A hoard drake at home, and awake.</figcaption></figure>
+</div>
+
+<h2>3 · New in the hall</h2>
+<div class="grid">
+<figure><img src="clip-embers.png" alt="Clip: a crowned dwarf carries embers down a passage, others behind"><figcaption>The Thane carries the fire to a new hearth. The cat comes too (clip).</figcaption></figure>
+<figure><img src="grove.webp" alt="A grove of golden glowing trees in a cavern"><figcaption>Lanternwood in the second cavern.</figcaption></figure>
+<figure><img src="carving.webp" alt="A carved bedroom wall and the text of its carving"><figcaption>"Ymir Hearthfoot carved rain, for those who miss it."</figcaption></figure>
+<figure><img src="statue.webp" alt="A white marble statue in a dining hall and its page"><figcaption>A mason's own masterpiece: a statue of a dwarf the hall remembers.</figcaption></figure>
+</div>
+<ul>
+<li><b>Carvings tell the hall's story.</b> Look at any engraving to read what it shows. Dwarves who were there have thoughts about it.</li>
+<li><b>The hearth can move.</b> Build a second one, and the Thane carries the embers over.</li>
+<li><b>The second cavern is worth the stairs.</b> It has a grove of trees that shine. Their wood makes furniture that gives light, and they never grow back.</li>
+<li><b>Fine rooms bring people.</b> Newcomers hear of a grand dining hall and ask for less wealth.</li>
+<li><b>Traders tire of meals.</b> After thirty they pay half, so turnip suppers no longer buy all the iron.</li>
+<li><b>A gate is worth holding.</b> At most four fighters of one side strike from one tile. In our tests, soldiers holding a gate now lose less than half as many. A squad on hold also goes to help when others are attacked near by.</li>
+</ul>
+
+<h2>4 · Better today</h2>
+<ul>
+<li><b>Your own archers.</b> In a test siege they killed about five of their own side. Now it is one dwarf in four sieges.</li>
+<li><b>A fault we made and mended.</b> For some hours this morning, archers forgot that again, and hard raids cost more lives than they should.</li>
+<li><b>Speed.</b> The trade screen opens at once; it used to take two seconds in a big hall.</li>
+<li><b>Jobs.</b> The Jobs panel is easier to read, and says why a job waits.</li>
+<li><b>Peaceful regions</b> are peaceful. Wild animals used to kill almost one dwarf a year there. Now they frighten people, and hardly ever kill.</li>
+<li><b>The two days' new rules</b> were tested on about 890 forts of three years each. None of them made life harder in a way we could show.</li>
+</ul>
+
+<h2>5 · Fun bits</h2>
+<ul>
+<li><span class="tag keep">keep</span>Bandits asked fifty linen cloths for Gunnar. The hall wove for 37 days. "The bandits had Gunnar cook for them. It has helped." The next day a goblin killed him.</li>
+<li><span class="tag keep">keep</span>"Marr Thunderaxe has come to sit with Einar Coppercrown. There is nobody else left to." Einar was the last one alive. Marr was a ghost.</li>
+<li><span class="tag keep">keep</span>A hall asked the traders for one cow and got fourteen. It was a mistake, so now they sometimes do it on purpose: "Fourteen cows, as ordered."</li>
+<li><span class="tag keep">keep</span>Goblins blew up their own powder keg on our roof.</li>
+<li><span class="tag keep">keep</span>A thief got away with rotten food. Then he came back and did it again.</li>
+<li><span class="tag keep">keep</span>"Jarl Saltfoot carved a furnace, a bar of metal, and a pair of eyebrows on the floor."</li>
+<li><span class="tag fix">fix</span>A raid was sent for five stolen iron bars, never went inside, and the bars came home by themselves. Being fixed.</li>
+</ul>
+<figure><img src="night-of-names.webp" alt="Dwarves crowd around the hearth on the Night of Names"><figcaption>The Night of Names: when it is calm, the whole hall comes together to remember its dead.</figcaption></figure>
+
+<h2>6 · Questions for you</h2>
+<ol>
+<li><span class="tag ask">decide</span><b>The looks of the raids.</b> We built the picks marked on this page. Change any you like, for example "1: B, 2: A". <a href="designs/2026-12-25-raids-mockups.html">Mock-ups</a></li>
+<li><span class="tag ask">decide</span><b>A great work.</b> One big thing for a grown hall to build over years. Seven choices, and nothing is built until you pick. <a href="designs/2026-12-25-great-work.html">Design</a></li>
+<li><span class="tag ask">decide</span><b>The Thane's advice.</b> Should the Thane say once a season what they would do next? It would help when a young hall has no aim. We suggest yes.</li>
+<li><span class="tag ask">decide</span><b>The snowed-in traveller.</b> It is built, and we heard no "no", so it goes in tonight. Say so if you do not want it.</li>
+<li><span class="tag ask">decide</span><b>The looks of the monsters,</b> asked yesterday: are they right? <a href="../2026-12-24/designs/2026-12-24-more-monsters-mockups.html">Mock-ups</a></li>
+</ol>
+<figure><img src="traveller.webp" alt="A stranger at the door in the snow, and what they ask for"><figcaption>A stranger at the door. They stay until spring, and pay with a tale, a mark on your map, or their own two hands.</figcaption></figure>
+</main>
+</body>
+</html>
