@@ -16,7 +16,7 @@ import type { ItemsReader } from '@systems/items/reader';
 import { water } from '@systems/dwarves/activities';
 import { supplyPlaces } from '@systems/dwarves/foe-ground';
 import { grantXp } from '@systems/dwarves/skills';
-import type { Job, JobSink } from '@systems/jobs';
+import type { Job, JobsReader, JobSink } from '@systems/jobs';
 import { estDistance } from '@systems/jobs/assign';
 import {
   DIAGNOSE_XP,
@@ -171,13 +171,7 @@ export class HealthProducer implements JobProducer {
     const entities = ctx.world.entities;
 
     // Chief Medic resolution
-    let chiefMedicId: EntityId = 0;
-    for (const id of entities.with(C.Title)) {
-      if (entities.get(id, C.Title)?.title === 'chief_medic' && entities.alive(id) && !entities.has(id, C.Away)) {
-        chiefMedicId = id;
-        break;
-      }
-    }
+    const chiefMedicId = this.chiefMedic(ctx);
 
     // A failed treatment remains a request even if its target has been discharged. A dwarf that is not
     // admitted, with an undressed light burn or a wound that asks for cleaning (light cuts that clotted
@@ -454,6 +448,11 @@ export class HealthProducer implements JobProducer {
       for (const need of treatmentNeeds) {
         const key = `${need}:${patientId}`;
         const existing = sink.byKey(key);
+        // The Chief Medic it was kept for has died, gone raiding or fallen ill, or there is one now.
+        if (existing && need === 'diagnose' && existing.workerId === 0 && Number(existing.data['assignedWorker'] ?? 0) !== chiefMedicId) {
+          if (chiefMedicId === 0) delete existing.data['assignedWorker'];
+          else existing.data['assignedWorker'] = chiefMedicId;
+        }
         if (existing && need === 'clean_wound' && !this.canComplete(existing)) {
           sink.cancelKey(key, 'infection_requires_brightleaf');
         } else if (existing && need === 'dress_burn' && existing.workerId === 0 && (existing.data['light'] === true) !== lightDressing) {
@@ -896,6 +895,14 @@ export class HealthProducer implements JobProducer {
     this.refreshRetries(patientId);
   }
 
+  /** The Chief Medic who can diagnose now: at home, no patient himself and with the medicine labor on; else 0, and any medic does it. */
+  private chiefMedic(ctx: TickContext): EntityId {
+    const { entities } = ctx.world;
+    const jobs = ctx.readers.has('11') ? ctx.readers.of<JobsReader>('11') : null;
+    return entities.with(C.Title).find((id) => entities.get(id, C.Title)?.title === 'chief_medic' && entities.alive(id) && !entities.has(id, C.Away) &&
+      !entities.has(id, C.Patient) && jobs?.laborEnabled(id, 'medicine') !== false) ?? 0;
+  }
+
   /**
    * The medic who diagnoses (the Chief Medic, or any medic when there is none) diagnoses an
    * undiagnosed dwarf while treating it: the treatment does what `diagnose` does.
@@ -904,7 +911,7 @@ export class HealthProducer implements JobProducer {
     const entities = ctx.world.entities;
     const body = entities.get(patientId, C.Body);
     if (body === undefined || body.diagnosed || !entities.has(patientId, C.Attributes)) return;
-    const chief = entities.with(C.Title).find(id => entities.alive(id) && !entities.has(id, C.Away) && entities.get(id, C.Title)?.title === 'chief_medic') ?? 0;
+    const chief = this.chiefMedic(ctx);
     if (chief !== 0 && chief !== medicId) return;
     body.diagnosed = true;
     grantXp(entities, ctx.registry, medicId, 'medicine', DIAGNOSE_XP, (e) => ctx.emit(e));

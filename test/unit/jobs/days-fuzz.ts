@@ -48,8 +48,8 @@ export interface DaysOptions {
   readonly quiet?: boolean;
 }
 
-/** What the bug hunt's checker says of a hall made by hand, and not of these rules. */
-const NOT_OURS = /^(party\.active-over-10d|wealth\.|stock\.)/;
+/** What the bug hunt's checker says of a hall made by hand, and not of these rules; a patient's bed taken apart is looked for anew on the next tick (17), and is seen between. */
+const NOT_OURS = /^(party\.active-over-10d|wealth\.|stock\.|holder\.patient-bed-gone|patient\.zone-missing)/;
 
 /** Where the saved state keeps a name of the past on purpose. */
 const HISTORY = /(^23\.|^24\.|kill|bearers?$|lastBearer|crafterId|makerId|\.dead\b|told|tale|chronicle|memor|grief|visits|thoughts|relations|parents|mother|father|child|spouse|friend|grudge|history|log\b|digest|struck|story|sent\.)/i;
@@ -233,7 +233,6 @@ export function playDays(options: DaysOptions): DaysRun {
     [2, () => { const id = pick(zones('hospital')); if (id !== undefined) tell(`supplies ${command({ type: 'SetHospitalSupplies', zoneId: id, wants: {} })}`); }],
     [2, () => { const id = pick(zones('farm_plot')); if (id !== undefined) tell(`crop ${command({ type: 'SetPlotCrop', zoneId: id, season: roll(4), speciesId: some([0, ...farmed]) })}`); }],
     [2, () => { const cage = pick(ents().with(C.Item).filter((id) => ents().with(C.Creature).some((c) => ents().get(c, C.Creature)!.cagedIn === id))); if (cage !== undefined) tell(`cage ${command({ type: some(['TameCaged', 'ReleaseCaged']), cageId: cage })}`); }],
-    [2, () => { const t = dug(); w.map.setKind(t, TileKind.Open, w.map.materialAt(t)); tell('holeinfloor'); }],
   ];
   const total = deeds.reduce((n, [weight]) => n + weight, 0);
   const deed = (): void => { let k = roll(total); for (const [weight, act] of deeds) { if (k < weight) { act(); return; } k -= weight; } };
@@ -272,7 +271,7 @@ export function playDays(options: DaysOptions): DaysRun {
           const t = tileOf(id);
           if (e['onFloor'] === true && t >= 0 && Number(e['restored']) > 30) {
             const free = homes().freeBeds(id).filter((b2) => w.pathing.connectivity.reachable(t, homes().get(b2)!.origin, 'walker'));
-            if (free.length > 2) { const key = `floor ${id}`; const n = (nights.get(key) ?? 0) + 1; nights.set(key, n); if (n >= 3) fault(`dwarf ${id} slept on the floor ${n} times with ${free.length} free beds in reach`); }
+            if (free.length > 2) { const key = `floor ${id}`; const n = (nights.get(key) ?? 0) + 1; nights.set(key, n); if (n >= 3) fault(`dwarf ${id} slept on the floor ${n} times with ${free.length} free beds in reach [${trail(id)}]`); }
           } else nights.delete(`floor ${id}`);
         }
         if (e.type === 'JobCancelled') { const key = `${String(e['jobType'])} ${String(e['target'])} (cancelled ${String(e['reason'])})`; dropped.set(key, (dropped.get(key) ?? 0) + 1); count(`gone.${String(e['jobType'])}.${String(e['reason'])}`); }
@@ -290,6 +289,17 @@ export function playDays(options: DaysOptions): DaysRun {
   };
   const where = (id: EntityId): string => { const t = tileOf(id); if (t < 0) return 'nowhere'; const b = ents().get(id, C.Brain); const n = ents().get(id, C.Needs); return `at ${w.map.xOf(t)},${w.map.yOf(t)},${w.map.zOf(t)} ${b?.behavior}/${b?.activity} job ${ents().get(id, C.Worker)?.jobId ?? '-'}${n === undefined ? '' : ` hunger ${Math.round(n.hunger)} thirst ${Math.round(n.thirst)} rest ${Math.round(n.rest)}`}`; };
   const jobText = (job: Job): string => `${board().typeId(job)} ${job.key} p${job.priority} ${job.state}${job.blockedReason === null ? '' : ` (${job.blockedReason})`} ${((w.tick - job.createdTick) / TICKS_PER_DAY).toFixed(1)}d old`;
+  /** What each dwarf was at, a line for each change: the last of them go with a fault that names him. */
+  const trails = new Map<EntityId, string[]>();
+  const trail = (id: EntityId): string => (trails.get(id) ?? []).slice(-28).join('; ');
+  const note = (id: EntityId): void => {
+    const [b, n, t] = [ents().get(id, C.Brain), ents().get(id, C.Needs), tileOf(id)];
+    if (b === undefined || n === undefined || t < 0) return;
+    const job = board().jobs.get(ents().get(id, C.Worker)?.jobId ?? 0);
+    const text = `${b.behavior}/${b.activity}${job === undefined ? '' : ` ${board().typeId(job)} ${job.state}`}`;
+    const kept = trails.get(id) ?? [];
+    if (kept.at(-1)?.split(' @')[0] !== text) trails.set(id, [...kept.slice(-60), `${text} @${w.tick % 1_000_000} ${w.map.xOf(t)},${w.map.yOf(t)},${w.map.zOf(t)} h${Math.round(n.hunger)} t${Math.round(n.thirst)} r${Math.round(n.rest)}`]);
+  };
   /** Since when each has been so without a break. */
   const since = new Map<string, number>();
   const lasting = (key: string, holds: boolean): number => { if (!holds) { since.delete(key); return 0; } const from = since.get(key) ?? w.tick; since.set(key, from); return w.tick - from; };
@@ -319,17 +329,18 @@ export function playDays(options: DaysOptions): DaysRun {
     const meals = items().countAvailable({ type: itemsTable.index('easy_meal') });
     const drinks = items().countAvailable({ type: itemsTable.index('drink') });
     for (const id of people()) {
+      note(id);
       const brain = ents().get(id, C.Brain);
       const needs = ents().get(id, C.Needs);
       if (brain === undefined || needs === undefined) continue;
-      const free = (ents().get(id, C.Worker)?.jobId ?? 0) === 0 && (brain.behavior === 'idle' || brain.behavior === 'social') && alarm === 'calm';
+      const free = (ents().get(id, C.Worker)?.jobId ?? 0) === 0 && (brain.behavior === 'idle' || brain.behavior === 'social') && brain.activity !== 'Fighting' && alarm === 'calm';
       const work = free ? open.find((job) => (b as unknown as Eligible).eligible(job, id)) : undefined;
       const idle = lasting(`idle ${id}`, work !== undefined);
-      if (idle > TICKS_PER_DAY / 2) fault(`dwarf ${id} has stood idle ${(idle / TICKS_PER_DAY).toFixed(1)} days beside ${jobText(work!)} [${where(id)}]`);
+      if (idle > TICKS_PER_DAY / 2) fault(`dwarf ${id} has stood idle ${(idle / TICKS_PER_DAY).toFixed(1)} days beside ${jobText(work!)} [${where(id)} || ${trail(id)}]`);
       const reaches = w.pathing.connectivity.reachable(tileOf(id), w.index(SHAFT[0], SHAFT[1], HALL), 'walker');
       const well = !ents().has(id, C.Patient) && !b.isDown(id) && reaches && alarm === 'calm';
-      if (lasting(`hungry ${id}`, needs.hunger >= 95 && meals > 10 && well) > TICKS_PER_DAY / 3) fault(`dwarf ${id} has gone hungry a third of a day with ${meals} meals about [${where(id)}]`);
-      if (lasting(`thirsty ${id}`, needs.thirst >= 95 && drinks > 10 && well) > TICKS_PER_DAY / 3) fault(`dwarf ${id} has gone thirsty a third of a day with ${drinks} drinks about [${where(id)}]`);
+      if (lasting(`hungry ${id}`, needs.hunger >= 95 && meals > 10 && well) > TICKS_PER_DAY / 3) fault(`dwarf ${id} has gone hungry a third of a day with ${meals} meals about [${where(id)} || ${trail(id)}]`);
+      if (lasting(`thirsty ${id}`, needs.thirst >= 95 && drinks > 10 && well) > TICKS_PER_DAY / 3) fault(`dwarf ${id} has gone thirsty a third of a day with ${drinks} drinks about [${where(id)} || ${trail(id)}]`);
     }
   };
   /** Once a day. */

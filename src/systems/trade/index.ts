@@ -400,7 +400,14 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   private keepMerchant(ctx: TickContext): void {
     const a = this.active;
     const session = this.sessionState;
-    if (!a || !session || a.state !== 'atDepot' || !this.down(ctx, session.merchantId)) return;
+    if (!a || !session || a.state !== 'atDepot') return;
+    // The dwarf who trades has died, or gone raiding: another is sent.
+    if (!ctx.world.entities.alive(session.traderId) || ctx.world.entities.has(session.traderId, C.Away)) {
+      this.sessionState = null;
+      a.tradeAsked = true;
+      return;
+    }
+    if (!this.down(ctx, session.merchantId)) return;
     const other = this.merchantAt(ctx, a);
     if (other !== 0) session.merchantId = other;
     else if (this.merchantsDown(ctx, a)) {
