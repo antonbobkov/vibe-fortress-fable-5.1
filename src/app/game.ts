@@ -3097,13 +3097,14 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     await inSlices(contentAhead(), pace);
     await pace.rest();
   }
+  const { innerWidth: width, innerHeight: height } = window;
   const game = new Game({
     canvas,
     seed: options.seed ?? 'deepholm',
     createCanvas: domCanvasFactory(document),
     devicePixelRatio: dpr,
-    width: window.innerWidth,
-    height: window.innerHeight,
+    width,
+    height,
     saves: new SaveManager(storage),
     legends: new LegendStore(storage),
     settingsStore: new SettingsStore(storage),
@@ -3124,6 +3125,8 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
   await game.displayReady();
   await game.loadouts.load();
   await pace?.rest();
+  // The window may have changed between the slices.
+  if (window.innerWidth !== width || window.innerHeight !== height || (window.devicePixelRatio || 1) !== dpr) game.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
   // 24 § Music, § Sound effects: audio waits for the first key press or click, and a test build makes none.
   if (!testBuild) {
     const wanted = (): boolean => {
