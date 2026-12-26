@@ -374,7 +374,7 @@ export function updatePatient(
     const needs = woundTreatmentNeeds(allWounds);
     if (!b.diagnosed) needs.push('diagnose');
     const lostLeg = b.permanent.includes('lost_left_leg') || b.permanent.includes('lost_right_leg');
-    if (lostLeg && !hasCrutchItem(entities, ctx.registry, id)) needs.push('give_crutch');
+    if (lostLeg && !hasCrutchItem(entities, ctx.registry, id, (it) => (ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').carriedItems(it) : []))) needs.push('give_crutch');
 
     if (!shouldBePatient && existingPatient !== undefined) {
       // A treated patient can remain admitted for pain, but needs no repeated treatment.

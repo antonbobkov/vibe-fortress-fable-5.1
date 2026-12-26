@@ -1789,6 +1789,14 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
 
   // ---------- events and commands ----------
 
+  /** An animal that was to go with a dwarf, a squad or a chain post that is no more goes with nobody, and may be given another (or to the butcher). A summon has one master only. */
+  private letGo(ctx: TickContext, master: EntityId): void {
+    for (const id of ctx.world.entities.with(C.Tame)) {
+      const tame = ctx.world.entities.get(id, C.Tame);
+      if (tame?.assignedTo === master && !ctx.world.entities.has(id, C.Summoned)) ctx.world.entities.add(id, C.Tame, { ...tame, assignedTo: 0 });
+    }
+  }
+
   override handle(event: GameEvent, ctx: TickContext): void {
     // T-446: the fortress's extent changes with its buildings and zones.
     if (event.type === 'BuildingCompleted' || event.type === 'BuildingRemoved' || event.type === 'ZoneChanged') this.fortressNear = null;
@@ -1871,6 +1879,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     }
     if (event.type === 'DayPassed') {
       this.dailyDue = true;
+      // A squad that was disbanded has no event of its own.
+      for (const id of new Set(ctx.world.entities.with(C.Tame).map((a) => ctx.world.entities.get(a, C.Tame)?.assignedTo ?? 0))) if (id !== 0 && !ctx.world.entities.alive(id)) this.letGo(ctx, id);
       return;
     }
     if (event.type === 'SeasonChanged') {
@@ -1878,9 +1888,14 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       return;
     }
     if (event.type === 'BuildingRemoved') {
-      // A nest box that goes takes its egg's hatching with it.
+      // A nest box that goes takes its egg's hatching with it, and leaves the egg to ordinary hauling.
       const removed = event['id'] as EntityId;
-      for (const egg of Array.from(this.eggs.keys())) if (this.eggs.get(egg)?.box === removed) this.eggs.delete(egg);
+      this.letGo(ctx, removed);
+      for (const egg of Array.from(this.eggs.keys())) {
+        if (this.eggs.get(egg)?.box !== removed) continue;
+        this.eggs.delete(egg);
+        if (ctx.world.entities.alive(egg)) ctx.world.services.items?.release(egg);
+      }
       const at = this.nestBoxes.indexOf(removed);
       if (at >= 0) this.nestBoxes.splice(at, 1);
       this.hives.removed(removed, ctx);
@@ -1918,6 +1933,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
         const tame = ctx.world.entities.get(animalId, C.Tame);
         if (tame !== undefined && tame.petOf === id) ctx.world.entities.add(animalId, C.Tame, { ...tame, petOf: 0 });
       }
+      this.letGo(ctx, id);
       // "Predators … stop hunting after a kill" (08 § Wild behavior): the pack shares the kill.
       const killer = (event['killerId'] ?? 0) as EntityId;
       const killerWild = killer === 0 ? undefined : ctx.world.entities.get(killer, C.Wild);

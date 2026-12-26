@@ -28,6 +28,7 @@ import { Designation, TileKind } from '@core/map3d';
 import type { JobsApi, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemCore, ItemChange } from './api';
+import { UNRESERVABLE } from './counts';
 import { CHUNK_SIZE } from '@core/constants';
 import { ASIDE_RADIUS, HAUL_JOBS_PER_TICK, HAUL_TURN_TICKS, JOB_KEYS_KEPT, NO_HOME_RETURNS_PER_TICK } from './constants';
 import { HAUL_PRIORITY } from '@systems/jobs/constants';
@@ -44,7 +45,7 @@ export interface JobsView {
   } | undefined;
   /** `get` without the copy, read within the call (11's `jobs.peek`). */
   peek?(id: number): ReturnType<JobsView['get']>;
-  byKey(key: string): { readonly id: number; readonly state?: string } | undefined;
+  byKey(key: string): { readonly id: number; readonly state?: string; readonly blockedReason?: string | null } | undefined;
   list(): readonly { readonly id: number; readonly producer: string; readonly workTile: unknown; readonly target?: { readonly ref: number }; readonly data: Readonly<Record<string, unknown>> }[];
 }
 
@@ -1101,7 +1102,7 @@ export class Hauling {
         if (have >= want.count) continue;
         if (!want.types.some((t) => core.counts.available(t) > 0)) continue;
         if (coming === null) coming = this.holderHauls();
-        const onWay = sum(coming.get(id) ?? []);
+        const onWay = sum((coming.get(id) ?? []).filter((it) => !this.stuck(it)));
         let short = want.count - have - onWay;
         if (short <= 0) continue;
         // A want of one stuffing, or a pyre's of some bodies, looks past the pieces it does not take.
@@ -1111,7 +1112,9 @@ export class Hauling {
         const look = !picky ? short + 4 : want.types.reduce((n, t) => n + core.counts.available(t), 0);
         for (const it of this.host.nearestOf?.(want.types, spec.tile, look, want.materials) ?? []) {
           if (short <= 0 || made >= budget) break;
-          if (picky && (!this.answersWant(want, it) || !this.freeFromHolder(it, id, coming))) continue;
+          if (picky && !this.answersWant(want, it)) continue;
+          // Only the bed of a wish takes a piece from another: two pyres once took the same body from each other every tick.
+          if (want.stuffing !== undefined && !this.freeFromHolder(it, id, coming)) continue;
           if (this.hasJob(it) || (core.get(it)?.count ?? 1) > spare) continue;
           spare -= core.get(it)?.count ?? 1;
           this.host.jobs().create(haulKey(it), {
@@ -1131,6 +1134,12 @@ export class Hauling {
       }
     }
     return made;
+  }
+
+  /** The item's haul is blocked by more than a foe who passes: nobody comes to it, and another item is looked for. */
+  private stuck(it: EntityId): boolean {
+    const job = this.host.jobsView()?.byKey(haulKey(it));
+    return job?.state === 'blocked' && job.blockedReason !== 'threatened';
   }
 
   /** The available units of the types that are not on their way to a building. */
@@ -1465,24 +1474,26 @@ export class Hauling {
     return n;
   }
 
-  /** The nearest empty container of a class that is not already stored where it is wanted or on its way. */
+  /** The nearest empty container of a class that a hauler may take and bring here, not already stored where it is wanted or on its way. */
   private freeContainer(cls: string, sp: EntityId): EntityId {
     const store = this.host.store;
     const tiles = store.tilesOf(sp);
+    const ground = tiles.find((t) => store.host.standable(t)) ?? -1;
+    if (ground < 0) return 0;
     let best: EntityId = 0;
     let bestD = Number.POSITIVE_INFINITY;
     for (const id of this.core.host.entities.with(C.Container)) {
       const c = this.core.container(id);
       if (c === undefined || c.classId !== cls || c.contents.length > 0) continue;
       const it = this.core.get(id);
-      if (it === undefined || it.carriedBy !== 0 || (it.flags & (ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.Merchant)) !== 0) continue;
+      if (it === undefined || it.carriedBy !== 0 || (it.flags & UNRESERVABLE) !== 0) continue;
       if (store.incomingContainers.has(id) || this.hasJob(id)) continue;
       const t = this.core.tileOf(id);
       if (t < 0) continue;
       const here = store.stockpileAt(t);
       if (here !== 0 && ((store.stockpile(here)?.containersWanted[cls as 'barrel'] ?? 0) > 0 || store.accepts(here, id))) continue;
       const d = this.distanceTo(t, tiles);
-      if (d < bestD) {
+      if (d < bestD && this.reaches(t, ground)) {
         bestD = d;
         best = id;
       }
@@ -1658,7 +1669,13 @@ export class Hauling {
       else if (this.turnUp(job, key, now)) due.push({ jobId: job.id, item: job.target?.ref ?? 0, sp: job.data['stockpile'] as EntityId });
     }
     for (const c of Array.from(store.incomingContainers.keys())) {
-      if (view.byKey(haulKey(c)) === undefined) store.incomingContainers.delete(c);
+      const job = view.byKey(haulKey(c));
+      if (job === undefined) store.incomingContainers.delete(c);
+      // One that nobody can fetch (shut off, or in no hauler's reach) is waited for no longer: another is asked for.
+      else if (job.state === 'blocked' && job.blockedReason !== 'threatened') {
+        const full = view.get(job.id);
+        if (now - Math.max(full?.createdTick ?? now, full?.claimedTick ?? 0) >= HAUL_TURN_TICKS) this.host.jobs().cancel(job.id, 'target_invalid');
+      }
     }
     return due.sort((a, b) => a.jobId - b.jobId);
   }

@@ -24,7 +24,7 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import { findEdgeTiles } from '@systems/threats/parties';
 import { ARRIVAL_SPREAD } from '@systems/threats/constants';
 import { AMMO_FETCH } from '@systems/foraging/constants';
-import { ARRIVAL_INTERVAL_TICKS, FEAST_WORD_PERMILLE, FEAST_WORD_SIZE, FEAST_WORD_SPIRIT, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, ROOM_WORD, ROOM_WORD_HALLS, TOOL_STOCK_MIN, WAVE_MAX, WAVE_WAIT_DAYS, WAVE_WAITS_FOR, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
+import { ARRIVAL_INTERVAL_TICKS, FEAST_WORD_PERMILLE, FEAST_WORD_SIZE, FEAST_WORD_SPIRIT, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, ROOM_WORD, ROOM_WORD_HALLS, TOOL_STOCK_MIN, WAVE_MAX, WAVE_SHUT_OUT_TICKS, WAVE_WAIT_DAYS, WAVE_WAITS_FOR, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
 import type { HeardRoom, ImmigrationReader, WealthBar } from './reader';
 import type { ImmigrationStateV1, PendingWave, PlannedImmigrant } from './state';
 import { Traveller } from './traveller';
@@ -35,6 +35,9 @@ export * from './waves';
 export type { ImmigrationReader } from './reader';
 export type { ImmigrationStateV1 } from './state';
 export type { TravellerView } from './traveller';
+
+/** `ImmigrantsWaiting.kind` of a wave that finds no way in (§ Arrival). */
+const NO_WAY = 'no_way';
 
 export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
   readonly id = '21';
@@ -74,7 +77,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       },
       waiting: () => {
         const wave = this.pending;
-        const kind = wave?.waitSince === undefined ? null : this.danger(ctx);
+        const kind = (wave?.waitSince === undefined ? null : this.danger(ctx)) ?? (wave?.shutOutTold === true && wave.shutOutSince !== undefined ? NO_WAY : null);
         return wave === null || kind === null ? null : { count: wave.planned.length - wave.nextIndex, kind };
       },
       nextEvaluation: () => SEASON_NAMES[(seasonOf(ctx.world.calendar.tick) + 1) % SEASON_NAMES.length] ?? 'spring',
@@ -104,6 +107,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     ctx.register.announcement('ImmigrantsArrived', { severity: 'alert', stringKey: 'announce.immigrants_arrived' });
     ctx.register.announcement('ImmigrationSkipped', { severity: 'note', stringKey: 'announce.immigration_skipped' });
     ctx.register.announcement('ImmigrantsWaiting', { severity: 'alert', stringKey: 'announce.immigrants_waiting_bandits', oneOf: { field: 'kind', values: ['bandits'] } });
+    ctx.register.announcement('ImmigrantsWaiting', { severity: 'alert', stringKey: 'announce.immigrants_shut_out', oneOf: { field: 'kind', values: [NO_WAY] } });
     ctx.register.announcement('ImmigrantsWaiting', { severity: 'alert', stringKey: 'announce.immigrants_waiting' });
     // § The traveller snowed in: the knock is an alert, the rest are notes; one who stays is told as the arrival they are.
     ctx.register.announcement('TravellerOffered', { severity: 'alert', stringKey: 'announce.traveller.offered' });
@@ -358,11 +362,17 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       const edge = this.spec?.civEdges.mountainhome ?? 'n';
       const tiles = findEdgeTiles(ctx.world.map, edge, wave.planned.length, ARRIVAL_SPREAD, accepts);
       if (tiles.length === 0) {
+        wave.shutOutSince ??= ctx.tick;
+        if (wave.shutOutTold !== true && ctx.tick - wave.shutOutSince >= WAVE_SHUT_OUT_TICKS) {
+          wave.shutOutTold = true;
+          ctx.emit({ type: 'ImmigrantsWaiting', count: wave.planned.length - wave.nextIndex, kind: NO_WAY });
+        }
         wave.nextSpawnTick = ctx.tick + ARRIVAL_INTERVAL_TICKS;
         return;
       }
       member.tile = tiles[wave.nextIndex % tiles.length] as number;
     }
+    delete wave.shutOutSince;
     const record = member.record;
     const id = ctx.spawn.creature(ctx.registry.table('creatures').index('dwarf'), member.tile, 'fortress', {
       name: record.name, sex: record.sex, ageTicks: record.ageYears * TICKS_PER_YEAR,

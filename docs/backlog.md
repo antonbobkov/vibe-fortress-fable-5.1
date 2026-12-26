@@ -22,5 +22,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1766 | ["Cavern 1 is open" is said of a hole in the roof, and stays after it is shut](work/T-1766-the-cavern-is-open-at-the-wrong-place.md) | [play-test 53](../reports/audits/2026-12-26-playtest-53.md) | — | open |
 | T-1768 | [Small lines from play-test 53](work/T-1768-small-lines-53.md) | [play-test 53](../reports/audits/2026-12-26-playtest-53.md) | — | open |
 | T-1769 | [Raiders shut in: what was not tried](work/T-1769-shut-in-what-was-not-tried.md) | [T-1751](archive/tasks/T-1751-raiders-locked-in-vanish-with-the-loot.md) | — | open |
+| T-1770 | [A rack set in the only doorway shuts half the hall from its drink, and nobody says so](work/T-1770-the-only-way-in-is-blocked.md) | [daily life reviewed](../reports/audits/2026-12-26-daily-life-review.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

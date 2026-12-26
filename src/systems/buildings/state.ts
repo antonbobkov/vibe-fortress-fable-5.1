@@ -38,6 +38,8 @@ export interface BuildingsStateV1 {
   slabNames?: [EntityId, EntityId][];
   /** 14 § The drying rack: the day's weather so far (not clear at some hour; wet), kept while a rack is built. */
   rackDay?: { notClear: boolean; wet: boolean };
+  /** 14 § Doors and hatches: the alert level the doors last heard, while a change of it is still to be told; omitted else. */
+  alertHandled?: string;
   /** 14 § Burial, The remembered: the hall's dead whose coffin or slab stands, in the order they were buried. */
   remembered?: Remembered[];
   /** The epitaph facts of the dead who are not remembered (no coffin or slab yet, or none any more), ascending id. */

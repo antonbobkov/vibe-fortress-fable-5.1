@@ -188,6 +188,9 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       tick: () => world.calendar.tick,
       waterBelow: (i, depth) =>
         readers.has('04') ? readers.of<{ waterBelow(i: number, d: number): number }>('04').waterBelow(i, depth) : null,
+      linkJobs: (id) => (!readers.has('11') ? [] : readers.of<JobsReader>('11').list()
+        .filter((job) => job.key.startsWith('link_mechanism:') && (job.data['sourceId'] === id || job.data['targetId'] === id))
+        .map((job) => ({ id: job.id, ...(typeof job.data['material'] === 'number' ? { material: job.data['material'] } : {}) }))),
       jobIdByKey: (key) => (readers.has('11') ? (readers.of<{ byKey(k: string): { id: number } | undefined }>('11').byKey(key)?.id ?? 0) : 0),
       knowsWorkshop: (type) => !readers.has('12') || readers.of<{ knowsWorkshop(workshopType: string): boolean }>('12').knowsWorkshop(type),
     });
@@ -497,6 +500,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       ...(this.burial.cuts.size > 0 ? { slabNames: Array.from(this.burial.cuts.entries()).sort((a, b) => a[0] - b[0]) } : {}),
       ...(this.racks.day === null ? {} : { rackDay: { ...this.racks.day } }),
       ...this.remembered.serialize(),
+      ...(this.buildings.alertUnheard() === null ? {} : { alertHandled: this.buildings.alertUnheard() as string }),
     };
   }
 
@@ -529,6 +533,6 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     }
     this.racks.day = state.rackDay === undefined ? null : { ...state.rackDay };
     this.rng?.setState(state.rng);
-    this.buildings.alertAsHandled();
+    this.buildings.alertAsHandled(state.alertHandled);
   }
 }

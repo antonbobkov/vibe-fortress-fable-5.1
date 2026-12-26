@@ -24,6 +24,9 @@ export interface PendingWave {
   heard?: { zoneId: EntityId; type: string; tier: string };
   /** Since when it waits, or first waited, for a battle or a warned raid (omitted while it never did). */
   waitSince?: number;
+  /** Since when no way leads in from the edge (omitted while one does), and that the player has been told of it. */
+  shutOutSince?: number;
+  shutOutTold?: true;
 }
 
 export interface ImmigrationStateV1 {

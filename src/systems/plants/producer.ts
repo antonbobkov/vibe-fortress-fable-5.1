@@ -136,7 +136,7 @@ export class PlantsProducer implements JobProducer {
     return this.fertilizerLeft;
   }
 
-  /** Jobs whose tile grew a crop, left its plot, or whose crop is gone. */
+  /** Jobs whose tile grew a crop, left its plot, or grows another crop now, or whose crop is gone. */
   private cancelStale(sink: JobSink): void {
     if (!this.host.readers.has('11')) return;
     const jobs = this.host.readers.of<JobsReader>('11').list().filter((j) => j.producer === this.id);
@@ -146,6 +146,8 @@ export class PlantsProducer implements JobProducer {
         const zone = typeof job.data['zone'] === 'number' ? (job.data['zone'] as EntityId) : 0;
         const stillInPlot = this.buildings()?.zoneAt(tile) === zone;
         if (this.host.cropAtTile.has(tile) || !stillInPlot || this.unplantable(tile)) sink.cancel(job.id, 'target_invalid');
+        // `07` § Farm plots: the season has turned, or the player has chosen another crop: the job is made again for that.
+        else if (job.workerId === 0 && job.data['species'] !== this.cropNow(zone)) sink.cancel(job.id, 'crop_changed');
         // `07` § Fertilizer: the job does not wait for fertilizer; it is made again without it.
         else if (takesFertilizer(job) && job.workerId === 0 && job.blockedReason === 'missing_input' && this.fertilizer() <= 0) sink.cancel(job.id, 'no_fertilizer');
       } else if (job.key.startsWith('harvest:')) {
@@ -153,6 +155,12 @@ export class PlantsProducer implements JobProducer {
         if (this.host.cropAtTile.get(tile) !== job.target.ref) sink.cancel(job.id, 'target_invalid');
       }
     }
+  }
+
+  /** The crop a plot grows this season; 0: none. */
+  private cropNow(zoneId: EntityId): number {
+    const zone = this.buildings()?.zone(zoneId);
+    return zone === undefined ? 0 : cropsOf(zone.settings)[this.host.readers.calendar.season] ?? 0;
   }
 
   /**
