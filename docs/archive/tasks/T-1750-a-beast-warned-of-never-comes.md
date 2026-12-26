@@ -1,6 +1,8 @@
 # T-1750 — A beast the hall was warned of does not come, and nobody says so
 
-**Source:** [the things and monsters review](../../reports/audits/2026-12-26-things-and-monsters-review.md) · **Kind:** idea · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [the things and monsters review](../../../reports/audits/2026-12-26-things-and-monsters-review.md) · **Kind:** idea · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -14,3 +16,7 @@ Read in the code, not met in play. The day a great beast is due, `beastArrives` 
 ## Done when
 
 After a warning, either the beast comes or a line says that it will not.
+
+## What was done (2026-12-26)
+
+`beastArrives` takes the edge from which the beast gets nearest to the wagon, its own first (`gapToWagon`, `threats/way.ts`); the arrival names the edge it came by. With no tile to stand on along any edge: `BeastCalledOff { why: no_way }` and "The hill giant has gone another way. It found no way to us from any side." A ring of wall well inside the map changes nothing: the beast comes to it and stands before it, as before. Test: `test/unit/threats/t1750-another-way.test.ts`.

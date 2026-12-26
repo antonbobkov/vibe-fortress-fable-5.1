@@ -26,7 +26,7 @@ export const KEY_CONTEXTS = [
   'designate_panel', 'build_panel', 'zones_panel', 'zone_inspector', 'units_panel', 'labors_panel', 'jobs_panel',
   'orders_panel', 'workshop_panel', 'building_panel', 'stocks_panel', 'depot_panel', 'military_panel', 'animals_panel',
   'civilizations_panel', 'population_panel', 'mood_panel', 'log_panel', 'look_panel', 'help_panel', 'debug_panel', 'sorties_panel', 'threats_panel',
-  'labor_manager', 'labor_templates', 'far_map', 'send_sortie', 'muster', 'tale', 'trade_session', 'game_menu', 'confirm', 'inspiration', 'midwinter', 'traveller',
+  'labor_manager', 'labor_templates', 'far_map', 'send_sortie', 'muster', 'tale', 'trade_session', 'game_menu', 'confirm', 'inspiration', 'midwinter', 'traveller', 'raiders_offer',
   'main_menu', 'world_gen', 'world_map', 'embark', 'load',
 ] as const;
 
@@ -43,7 +43,7 @@ export const PANEL_CONTEXTS: Readonly<Record<string, KeyContext>> = Object.freez
 });
 
 /** The contexts that act on the fortress screen beside the global, map and panel-letter keys. */
-const FORTRESS_CONTEXTS: ReadonlySet<KeyContext> = new Set<KeyContext>(['selection', ...Object.values(PANEL_CONTEXTS), 'zone_inspector', 'inspiration', 'midwinter', 'traveller']);
+const FORTRESS_CONTEXTS: ReadonlySet<KeyContext> = new Set<KeyContext>(['selection', ...Object.values(PANEL_CONTEXTS), 'zone_inspector', 'inspiration', 'midwinter', 'traveller', 'raiders_offer']);
 
 /** The panel hotkeys named by ui-keymap-and-screens.md § Fortress panels. */
 export const FORTRESS_PANEL_KEYS: readonly { id: string; key: string }[] = [
@@ -417,6 +417,8 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'the midwinter feast, while it is offered': 'feast',
   'let them in': 'yes',
   'turn them away, or send them on': 'no',
+  'let the raiders shut in go home': 'yes',
+  'let them starve, or take our word back': 'no',
   'the traveller at the door or by the hearth': 'traveller',
   'the cursor to the ideas of the inspired, and back': 'ideas',
   'New world': 'new_world',
