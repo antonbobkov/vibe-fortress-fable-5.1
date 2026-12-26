@@ -251,6 +251,8 @@ export function playDays(options: DaysOptions): DaysRun {
   const died = new Set<EntityId>();
   const met = new Set<EntityId>();
   const dropped = new Map<string, number>();
+  /** Of each dwarf asleep on the floor in a calm hall with a bed free: what he had to choose from. */
+  const floors = new Map<EntityId, string>();
   /** How the last haul of each thing was called off. */
   const called = new Map<EntityId, string>();
   /** How often each job has been taken up: many times over days, and still not done, is work that never gets done. */
@@ -270,6 +272,22 @@ export function playDays(options: DaysOptions): DaysRun {
       }
       return (cancel as (...a: unknown[]) => boolean)(id, reason, ...rest);
     };
+    // Where a sleeper lies down is chosen as he goes: the beds free then, and what kept him from them.
+    const acts = (game.world.scheduler.byId('10') as unknown as { activities: { plans: Map<EntityId, { need: string; itemId: number }>; start(...a: unknown[]): boolean } }).activities;
+    const start = acts.start.bind(acts);
+    acts.start = (...a: unknown[]): boolean => {
+      const went = start(...a);
+      const id = a[1] as EntityId;
+      if (!went || a[2] !== 'rest') return went;
+      floors.delete(id);
+      if (acts.plans.get(id)?.itemId !== 0) return went;
+      const [allowed, t, alert] = [a[6] as ((tile: number) => boolean) | undefined, tileOf(id), game.world.fortress.alert];
+      const free = homes().freeBeds(id).map((b2) => homes().get(b2)!.origin).filter((o) => w.pathing.connectivity.reachable(t, o, 'walker'));
+      const may = free.filter((o) => allowed === undefined || allowed(o)).length;
+      count(`floor.${alert}.${free.length === 0 ? 'no free bed' : may === 0 ? 'beds not allowed' : 'beds allowed'}`);
+      if (alert === 'calm' && free.length > 0) floors.set(id, `${free.length} beds free, ${may} allowed, rest ${Math.round(ents().get(id, C.Needs)!.rest)} at ${w.map.xOf(t)},${w.map.yOf(t)},${w.map.zOf(t)}`);
+      return went;
+    };
     b.unclaim = (job: Job, reason: string, ...rest: never[]) => { const key = `${b.typeId(job)} ${job.key} (${reason})`; dropped.set(key, (dropped.get(key) ?? 0) + 1); (unclaim as (...a: unknown[]) => void)(job, reason, ...rest); };
     game.world.onEvents((events: readonly GameEvent[]) => {
       for (const e of events) {
@@ -280,10 +298,10 @@ export function playDays(options: DaysOptions): DaysRun {
         if (e.type === 'Slept') {
           count(e['onFloor'] === true ? 'slept.floor' : 'slept.bed');
           const id = Number(e['id']);
-          const t = tileOf(id);
-          if (e['onFloor'] === true && t >= 0 && Number(e['restored']) > 30) {
-            const free = homes().freeBeds(id).filter((b2) => w.pathing.connectivity.reachable(t, homes().get(b2)!.origin, 'walker'));
-            if (free.length > 2) { const key = `floor ${id}`; const n = (nights.get(key) ?? 0) + 1; nights.set(key, n); if (n >= 3) fault(`dwarf ${id} slept on the floor ${n} times with ${free.length} free beds in reach [${trail(id)}]`); }
+          const why = floors.get(id);
+          if (e['onFloor'] === true && why !== undefined && Number(e['restored']) > 30) {
+            const key = `floor ${id}`; const n = (nights.get(key) ?? 0) + 1; nights.set(key, n);
+            if (n >= 3) fault(`dwarf ${id} slept on the floor ${n} times: ${why} [${trail(id)}]`);
           } else nights.delete(`floor ${id}`);
         }
         if (e.type === 'JobCancelled') { const key = `${String(e['jobType'])} ${String(e['target'])} (cancelled ${String(e['reason'])})`; dropped.set(key, (dropped.get(key) ?? 0) + 1); count(`gone.${String(e['jobType'])}.${String(e['reason'])}`); }

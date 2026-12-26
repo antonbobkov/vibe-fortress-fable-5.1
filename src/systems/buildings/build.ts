@@ -163,6 +163,8 @@ export interface BuildHost {
   dwarvesAlive(): boolean;
   /** 11's job id for a key, or 0. */
   jobIdByKey(key: string): number;
+  /** The jobs that link a building with another (§ Special buildings, `LinkMechanism`), at either end; `material`, a mechanism already used up at the target. */
+  linkJobs?(id: EntityId): readonly { readonly id: number; readonly material?: number }[];
   /** The fortress alert (`FortressState.alert`); a `lock_on_alert` door locks under `hearth` and opens at `calm`. */
   alert(): string;
   tick(): number;
@@ -1115,6 +1117,12 @@ export class BuildingStore {
     for (const key of [buildKey(id), deconstructKey(id)]) {
       const job = this.jobIdOf(key);
       if (job !== 0) jobs.cancel(job, 'target_invalid');
+    }
+    // A link half made goes with either end of it, and the mechanism already fitted lies there again.
+    for (const { id: job, material } of this.host.linkJobs?.(id) ?? []) {
+      jobs.cancel(job, 'target_invalid');
+      const mechanism = this.itemIndex.get('mechanism');
+      if (material !== undefined && mechanism !== undefined) this.host.services.spawn.item(mechanism, material, this.anchorOf(b), 1);
     }
     for (const t of b.footprint) {
       // 14 § Placement: a floor construction under the building holds its tile again.

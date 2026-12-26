@@ -8,6 +8,8 @@ import { TileKind } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
+import type { ItemsReader } from '@systems/items';
+import type { Job, JobBoard } from '@systems/jobs';
 import { killCreature } from '@systems/health/tick';
 import { TestWorld } from '../../scenarios/test-world';
 
@@ -59,4 +61,21 @@ it('a coffin kept for one who lies in another is anyone\'s again', () => {
   expect(awake(w, digger, () => w.events('Buried').length > 0, 2)).toBe(true);
   const other = w.events('Buried')[0]!['coffinId'] === first ? second : first;
   expect(b14(w).get(other)!.ownerId).toBe(0);
+});
+
+it('a link half made ends with the cage it was for, and gives its mechanism back', () => {
+  const w = world('waits-link');
+  const lever = w.build('lever', w.index(30, 30, Z), 'granite');
+  const cage = w.build('cage_building', w.index(34, 30, Z), 'granite');
+  const mechanic = w.spawnDwarf({ at: w.index(33, 28, Z) });
+  w.spawnItem('mechanism', 'granite', w.index(33, 29, Z));
+  const links = (): Job[] => Array.from((w.game.world.services.jobs as unknown as JobBoard).jobs.values()).filter((job) => job.key.startsWith('link_mechanism:'));
+  const mechanisms = (): number => w.readers.of<ItemsReader>('13').countAvailable({ type: registry.table('items').index('mechanism') });
+  expect(w.game.world.applyCommand({ type: 'LinkMechanism', sourceId: lever, targetId: cage }).ok).toBe(true);
+  expect(awake(w, mechanic, () => links()[0]?.data['stage'] === 'source', 2)).toBe(true);
+  expect(mechanisms()).toBe(0);
+  (w.game.world.scheduler.byId('14') as unknown as { buildings: { remove(id: EntityId): void } }).buildings.remove(cage);
+  w.step(2);
+  expect(links()).toEqual([]);
+  expect(mechanisms()).toBe(1);
 });
