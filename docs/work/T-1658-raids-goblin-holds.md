@@ -20,7 +20,6 @@ All of it is built. `PLACE_WAVE_BUILT` is still 1: no hall hears of a hold until
 - **The captain's artifact**, the hall's own where goblins have one, and what the goblins do afterwards: the rule of camps, and a hold taken is back in three years, stronger, awake and with new goods. Renown once, and the milestone "A goblin hold was taken."
 - Rules in [27](../02-systems/27-sorties.md) § The fight, *The hold*; § The order; § Strength; § What each people does back. Tests in `test/unit/sorties/t1658-holds.test.ts`. Measured with `test/perf/t1658_hold_odds.test.ts` on GitHub (`suite=cases`).
 - **The send screen** names of more than ten kinds of goods that may come home the nine dearest: a hold's two dozen ran over the window's edge.
-- **Found on the way:** the far map hung the game when the chosen place was too far for a raid (`travelCosts` without a limit never ended). It ends now.
 
 ## Changed from the design
 
