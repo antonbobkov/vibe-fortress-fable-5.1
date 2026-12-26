@@ -26,3 +26,13 @@
 ## Done when
 
 The film of a rescue ends at the open cage.
+
+## Decision
+
+- The film of a rescue is over a breath after the last captive is out: the picture stands on the open cage, at half the pace, with the line of who came out. The walk home of that party is not shown any more. That was the choice between the two: the cage as a cut back after the walk home would have shown an empty yard first.
+- A sneak that opens the cage and must leave after it goes on to its own end; the cage is a moment on the way.
+- All who come out are told in one line, ours by name and the others by what they are ("and two humans and a dwarf with them").
+- `loose.one` and `loose.many` for those who were bound, dragged off and let go.
+- Five seconds are counted while one watches; a pause stops them. A line whose moment is long past is not put up again after a jump. The last line stays.
+- Point 5: the ground is darkened piece by piece over some frames, and in a film the last hour before night was over in under two seconds, so neighbouring pieces stood two or three shades apart. Dusk and dawn take three hours in a tale; the hall's own are as they were.
+- Tales told before this keep their lines as they were written. Their films end at the cage too, where they have one.

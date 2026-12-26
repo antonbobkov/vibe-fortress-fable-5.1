@@ -69,7 +69,9 @@ export function placeCalled(strings: Strings, registry: Registry, place: PlaceVi
 export function placeTitle(strings: Strings, registry: Registry, place: PlaceView, inLine = false): string {
   const called = placeCalled(strings, registry, place);
   if (place.name === undefined) return inLine ? called : capitalize(called);
-  return strings.get('ui.item.named', { name: called, item: withArticle(strings, placeKindName(strings, registry, place)) });
+  const kind = placeKindName(strings, registry, place);
+  // "The rime wyrm's lair" says it already.
+  return called.toLowerCase().endsWith(` ${kind.toLowerCase()}`) ? called : strings.get('ui.item.named', { name: called, item: withArticle(strings, kind) });
 }
 
 /** The roles that the count of a camp tells apart. */

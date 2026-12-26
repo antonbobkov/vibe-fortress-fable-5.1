@@ -39,6 +39,12 @@ export function lineAt(lines: readonly TaleLine[], tick: number): number {
   return at;
 }
 
+/** The line that says who came out of the cage, the hall's own before others; -1 for none. */
+export function cageLine(lines: readonly TaleLine[]): number {
+  const own = lines.findIndex((l) => ['out.ours', 'out.both'].includes(l.beat));
+  return own >= 0 ? own : lines.findIndex((l) => l.beat.startsWith('out.'));
+}
+
 /** One's first name: beside a full one there is no room for another. */
 const short = (name: string): string => name.split(' ')[0] ?? name;
 

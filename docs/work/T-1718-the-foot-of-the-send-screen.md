@@ -21,3 +21,9 @@ The box grows to the lines it needs, up to the screen, and past that the column 
 ## Done when
 
 Rust's Spite and Cinder's Elbow show all keys inside the frame, from `b30-au4y5-lost` in `out/t-playtest-49-saves/`.
+
+## Decision
+
+- **1.** The window grows to the longest of its columns, up to the screen, and does not shrink again while it is open. Past that each column scrolls by itself (wheel, `PageUp` `PageDown`), and the last word and the keys stay at the foot.
+- **2.** Thieves run at once only on a barrow field and in a lair: "In 27 of 48 they were seen, and ran for home." "With nothing" would not always be so: they keep what they have in their hands. Elsewhere a sneak that is seen fights on, and the order counts. With "Never" only the clock turns them: "In 27 of 48 the day was over before the fight was, and they came home."
+- **3.** The second sentence stands only for a place three days off or more.

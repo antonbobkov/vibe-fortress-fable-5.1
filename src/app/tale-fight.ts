@@ -55,6 +55,7 @@ export class TaleFightShow implements TaleShow {
   private dressed!: ReaderSet;
   private lights: TaleLights = { torches: [], bearers: [] };
   private lines!: AnnouncementLog;
+  cage: TilePoint | null = null;
   private seen = new Map<EntityId, TilePoint>();
   /** A run to a place further on: its events are not shown as they pass. */
   private skipping = false;
@@ -107,6 +108,7 @@ export class TaleFightShow implements TaleShow {
     this.lights = { torches: [], bearers: [] };
     this.dressed = taleReaders(world.readers, this.place, () => this.lights, pocket);
     this.seen = new Map();
+    this.cage = null;
     this.lines = new AnnouncementLog(this.options.strings, this.options.registry);
     this.lines.register(world.registrations.announcements);
     world.onEvents((events) => {
@@ -128,6 +130,7 @@ export class TaleFightShow implements TaleShow {
       const p = entities.get(id, C.Position);
       if (p !== undefined && entities.has(id, C.Creature)) this.seen.set(id, { x: p.x, y: p.y, z: p.z });
     }
+    for (const m of this.result?.moments ?? []) if (m.kind === 'freed' && m.by !== undefined && m.at === this.pocket.ticks) this.cage = this.seen.get(m.by) ?? this.cage;
     this.light();
   }
 

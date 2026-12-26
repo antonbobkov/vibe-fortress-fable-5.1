@@ -28,6 +28,10 @@ export function calledNames(ctx: SortieWords, ids: readonly EntityId[], most = N
   return listText(ctx.strings, ids.length > shown.length ? [...names, ctx.strings.get('ui.muster.more', { n: ids.length - shown.length })] : names, 'and');
 }
 
+/** Where they gather: "at the depot", or "at the wagon" where no depot stands (any more). */
+export const musterPlace = ({ readers, strings }: Pick<SortieWords, 'readers' | 'strings'>): string =>
+  strings.get(`ui.muster.where.${readers.has('14') && readers.of<BuildingsReader>('14').depots().length > 0 ? 'depot' : 'wagon'}`);
+
 /** "asleep", "hurt", "on the way". */
 export const missingWhy = (ctx: SortieWords, missing: Muster['missing'][number]): string => ctx.strings.get(`ui.muster.why.${missing.why}`);
 

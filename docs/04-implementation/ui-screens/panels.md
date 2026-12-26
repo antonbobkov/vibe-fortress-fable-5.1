@@ -967,7 +967,7 @@ A hostile in view that is no raiding party's and cannot walk to the fortress (18
 │   won: 6 of 6 came home     9 Spring│
 ```
 
-Once they are past their day the line reads "They should have been home by 19 Spring. They are 3 days late.", in the alert colour. What the runner said is by how it went: "the place is taken", or "they were in there and out again".
+Once they are past their day the line reads "They should have been home by 19 Spring. They are 3 days late.", in the alert colour. What the runner said is by how it went: "the place is taken", "they were in there and out again", or "nobody was there"; then how many are hurt and how many dead, or that nobody is hurt.
 
 One page in four parts, each left out while it has nothing to say; with nobody out the places have no heading. It scrolls as a whole, as Threats does, and follows the chosen place.
 

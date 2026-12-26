@@ -113,7 +113,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   private waveBuilt = PLACE_WAVE_BUILT;
   private readonly book = new GrudgeBook({
     nearest: (kinds, tick) => {
-      const place = this.inReach().find((p) => kinds.includes(p.kind) && this.holdersOf(this.heard.get(placeKey(p)) ?? { ...p, goods: [], known: 'rumoured', learned: 0, from: 'loss' }, tick).length > 0);
+      const place = this.inReach().find((p) => kinds.includes(p.kind) && !this.road.emptied(this.live(), placeKey(p), tick) && this.holdersOf(this.heard.get(placeKey(p)) ?? { ...p, goods: [], known: 'rumoured', learned: 0, from: 'loss' }, tick).length > 0);
       return place === undefined ? undefined : placeKey(place);
     },
     lair: (species) => {
@@ -222,12 +222,12 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     }
   }
 
-  /** § What the hall knows, tracks: a great beast that was here has left a way that can be followed, alive or dead. A lair whose beast lies dead stands open. */
+  /** § What the hall knows, tracks: a great beast that was here has left a way that can be followed, alive or dead. A lair whose beast lies dead stands open, and so does that of one the sun caught. */
   private tracks(species: string, event: GameEvent, ctx: TickContext): void {
     const lair = this.lairOf(species);
     if (lair !== undefined) {
       const key = placeKey(lair);
-      const slain = event['outcome'] === 'slain';
+      const slain = event['outcome'] === 'slain' || event['outcome'] === 'dawn';
       this.learn(this.heard.get(key) ?? lair, 'known', 'tracks', ctx);
       const heard = this.heard.get(key) as HeardPlace;
       if (slain) {
@@ -355,9 +355,10 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       return own?.species ?? ctx.registry.table<{ id: string }>('creatures').byIndex(ctx.world.entities.get(id, C.Creature)?.species ?? -1)?.id ?? '';
     };
     const story = this.storyOf(place);
+    const owed = this.book.unavenged(s.order.place).map((d) => d.name).filter((n) => n !== '');
     const facts: TaleFacts = {
       ...(story === undefined ? {} : { story }), place: place.name, days: tripDays(place.travel).out, way: wayTo(this.map?.size ?? 1, this.hall, place.region), left: s.left ?? ctx.tick, went: s.members.length + s.hands.length,
-      beasts: s.beasts.map(species), lost: s.told?.outcome === 'lost', ...(s.called === true ? { called: true } : {}), nth: this.sorties.filter((other) => other.tale !== undefined).length, seed: ctx.world.seed,
+      beasts: s.beasts.map(species), lost: s.told?.outcome === 'lost', ...(s.called === true ? { called: true } : {}), ...(owed.length === 0 ? {} : { owed }), nth: this.sorties.filter((other) => other.tale !== undefined).length, seed: ctx.world.seed,
       name: (id) => ctx.world.entities.get(id, C.Creature)?.name ?? '',
     };
     s.tale = input === undefined || result === undefined ? writeEmptyTale(facts, ctx.registry) : writeTale(input, result, facts, ctx.registry);

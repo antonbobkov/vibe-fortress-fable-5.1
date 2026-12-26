@@ -25,3 +25,16 @@
 ## Done when
 
 Each is mended or struck from this list with a reason.
+
+## Decision, items 1 to 10
+
+1. Mended for every list: an item that is its material's name with an 's in it ("troll's heartstone" of troll heartstone) is said once.
+2. "A runner has come: nobody was there." With nobody hurt or dead it says "Nobody is hurt." and no noughts.
+3. For scouts: "Our look at a lair is called off: there is a foe about." When nobody has come to the muster: "We wait one more day; then it is called off."
+4. A band of goblins is counted whole: "Fourteen goblins held the place." At other places with more than one kind the line of who was with them is told, not left out.
+5. Things of one sort are one in the tale: "our three linen bags"; and "our leather jerkin".
+6. "Mustering at the wagon" where no depot stands.
+7. "The rime wyrm's lair, held by a rime wyrm."
+8. Played again from the save of Spring 7: the four had no foe. They were soldiers on their watch, looked at before their first tick after the call, and "on duty" was put down as a foe in sight. An hour later they were at supper or on their way. They are "not free yet" now, and nobody was held back.
+9. From the hour the fight is won nothing is brought to the place any more: a sack goes to the next one that somebody holds.
+10. One measure: a barrel counts once, with what is in it, as in the count of the raid's loot. The book names what lies there and tells the rest apart ("142 more things went with them, gone for good."), so that the book and the panel say the same number.
