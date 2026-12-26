@@ -7,6 +7,7 @@ import type { InitContext, JobProducer, TickContext } from '@core/system';
 import type { EntityStore } from '@core/entities';
 import type { EntityId, TileIndex } from '@core/types';
 import type { Job, JobBoard, JobSink, ItemFilter } from '@systems/jobs';
+import type { JobInput } from '@systems/jobs/state';
 import type { JobsReader } from '@systems/jobs';
 import type { ItemsReader } from '@systems/items';
 import { HALF_FUELS_PER_JOB, MAGMA_POWER_LEVEL } from './constants';
@@ -180,6 +181,17 @@ function takesType(items: RegistryTable<ItemRow>, filter: ItemFilter, type: numb
   return true;
 }
 
+const icesByRegistry = new WeakMap<Registry, readonly number[]>();
+/** The materials that melt at 0 °C or below. An order's filter is asked for at every look at a workshop, so the table is read through once. */
+function icesOf(registry: Registry): readonly number[] {
+  let ices = icesByRegistry.get(registry);
+  if (ices === undefined) {
+    const materials = registry.table<MaterialRow>('materials');
+    icesByRegistry.set(registry, ices = materials.ids().filter((id) => (materials.byId(id)?.meltsAtC ?? 1) <= 0).map((id) => materials.index(id)));
+  }
+  return ices;
+}
+
 export function outputFilter(registry: Registry, recipe: RecipeRow, order: WorkOrder): ItemFilter {
   const first = recipe.outputs[0];
   if (first === undefined) return {};
@@ -205,7 +217,7 @@ export function outputFilter(registry: Registry, recipe: RecipeRow, order: WorkO
   else if (typeof material === 'string' && materials.has(material)) filter.materialId = materials.index(material);
   else if (typeof material === 'string') filter.materialClass = material;
   // 12 § Work orders: ice cut from a frozen mere is a block to build with, but no block a workshop makes, and fills no order for one.
-  else if (items.byId(first.item)?.category === BLOCK_CATEGORY) filter.excludeMaterialIds = materials.ids().filter((id) => (materials.byId(id)?.meltsAtC ?? 1) <= 0).map((id) => materials.index(id));
+  else if (items.byId(first.item)?.category === BLOCK_CATEGORY) filter.excludeMaterialIds = icesOf(registry);
   return filter;
 }
 
@@ -962,6 +974,7 @@ export class WorkshopOperator {
       .filter(({ order }) => this.recipe(order.recipe)?.workshop === type);
     const out: Turn[] = [];
     const keeps = new Map<Turn, (once: RecipeRow) => boolean>();
+    let wants: readonly JobInput[] | undefined;
     for (const turn of list) {
       let at = out.length;
       if (turn.order.mode === 'once') {
@@ -970,7 +983,7 @@ export class WorkshopOperator {
           const above = out[at - 1] as Turn;
           if (above.order.mode !== 'maintain' || above.order.priority < turn.order.priority) break;
           let keep = keeps.get(above);
-          if (keep === undefined) keeps.set(above, keep = this.keepsPlace(this.recipe(above.order.recipe) as RecipeRow));
+          if (keep === undefined) keeps.set(above, keep = this.keepsPlace(this.recipe(above.order.recipe) as RecipeRow, () => (wants ??= this.sitesWant())));
           if (keep(once)) break;
         }
       }
@@ -983,24 +996,28 @@ export class WorkshopOperator {
    * `12` § Work orders, Turns: whether a standing order of this recipe keeps its place before a `once`
    * order of another: it is against a want of food or drink, or makes what a planned workshop waits for.
    */
-  private keepsPlace(recipe: RecipeRow): (once: RecipeRow) => boolean {
+  private keepsPlace(recipe: RecipeRow, wants: () => readonly JobInput[]): (once: RecipeRow) => boolean {
     const need = this.shortOf(recipe);
     if (need !== null) return (once) => !this.feeds(once, need);
-    if (!this.siteWaitsFor(recipe)) return () => false;
+    if (!this.siteWaitsFor(recipe, wants())) return () => false;
     return (once) => !once.outputs.some((made) => recipe.outputs.some((output) => output.item === made.item));
   }
 
-  /** Whether a planned workshop waits for something this recipe makes, and the fortress has too few to spare for it. */
-  private siteWaitsFor(recipe: RecipeRow): boolean {
+  /** Whether a planned workshop waits for something this recipe makes ({@link sitesWant}), and the fortress has too few to spare for it. */
+  private siteWaitsFor(recipe: RecipeRow, wants: readonly JobInput[]): boolean {
     const items = this.ctx.registry.table<ItemRow>('items');
     // An output may be a kind ("a craft") and no item: nothing is built of one.
     const made = recipe.outputs.filter((output) => items.has(output.item)).map((output) => items.index(output.item));
+    return wants.some((input) => input.filter.types?.some((type) => made.includes(type)) === true && this.items.countAvailable(input.filter) < input.count);
+  }
+
+  /** What the planned workshops have not been brought yet. All buildings are gone through for it: once in a look at a workshop's orders. */
+  private sitesWant(): JobInput[] {
     const board = this.ctx.world.services.jobs as JobBoard;
-    return this.ctx.world.entities.with(C.Building).some((site) => {
+    return this.ctx.world.entities.with(C.Building).flatMap((site) => {
       const b = this.ctx.world.entities.get(site, C.Building) as Building;
-      if ((b.state !== 'planned' && b.state !== 'constructing') || this.row(b).category !== 'workshop') return false;
-      return board.byKey(`build:${site}`)?.inputs.some((input) => input.reserved.length === 0 && input.delivered.length === 0 &&
-        input.filter.types?.some((type) => made.includes(type)) === true && this.items.countAvailable(input.filter) < input.count) === true;
+      if ((b.state !== 'planned' && b.state !== 'constructing') || this.row(b).category !== 'workshop') return [];
+      return board.byKey(`build:${site}`)?.inputs.filter((input) => input.reserved.length === 0 && input.delivered.length === 0) ?? [];
     });
   }
 
