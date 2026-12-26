@@ -62,6 +62,8 @@ Measured before it was written (`t842_army_arena`, four crossbows, 12 tries each
 | behind a ditch | 0.8 / 0.6 | 2.8 / 1.6 |
 | one level above | 0 / 0 | 0 / 0 |
 
+The archers wear iron, but for two cells of the siege of 40: beside the path and one level above, where they were measured in their own clothes only. In their own clothes behind a ditch 3.7 / 2.2 of 4 fall to it. From a level above a siege of 40 still got in and killed everyone in 11 and 8 tries of 12.
+
 - "Two tiles of floor between" was in the draft and does not hold: the raiders walk up to the slit. It is out of the note, the hint and the page.
 - **Slits a level above never fired at all.** The wall a slit stands on stopped every shot at what walked below it, though the missile itself flew over. The line of sight now goes the missile's way (16 § Ranged resolution). With that the best advice of the hint is true.
 - Slits alone do not hold a siege of 40 behind any of them; the page says where archers stand, not that they win.
