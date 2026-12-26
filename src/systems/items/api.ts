@@ -887,7 +887,7 @@ export class ItemCore implements ItemsApi {
       ...(stone === undefined ? {} : { stone: facts.materialIndex(stone) as Idx<'MaterialDef'> }),
       ...(enchant === undefined ? {} : { enchant: { id: facts.registry.table('enchants').index(enchant.id), tier: enchant.tier as Quality } }),
     });
-    this.artifacts.laid(id, design.name);
+    this.artifacts.laid(id, design.name, design.type, design.material);
     this.notify(id, 'flags');
     if (carrier !== 0) this.attachToCarrier(id, carrier);
     if (options.how !== undefined) this.gainArtifact(id, options.how);
@@ -920,7 +920,7 @@ export class ItemCore implements ItemsApi {
   /** `items.gainArtifact(itemId, how, byId)`: it is the hall's now; `ArtifactGained` once, `regained` for one that was. */
   gainArtifact(itemId: EntityId, how: ArtifactGain, byId: EntityId = 0): void {
     const it = this.get(itemId);
-    if (it?.art !== undefined) this.artifacts.gain(itemId, it.name ?? '', how, byId);
+    if (it?.art !== undefined) this.artifacts.gain(itemId, it.name ?? '', this.host.facts.row(it.type).id, this.host.facts.materialIdOf(it.material), how, byId);
   }
 
   /** `items.loseArtifact(itemId, how, civ)`: it leaves the hall, recorded away; the caller then destroys it or hands it over. */

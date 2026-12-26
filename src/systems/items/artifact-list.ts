@@ -49,9 +49,9 @@ export class ArtifactList {
     return itemId === 0 ? undefined : this.records.find((r) => r.itemId === itemId);
   }
 
-  /** An artifact lies on the map: a new record, or one that was away and is back. */
-  laid(itemId: EntityId, name: string): ArtifactRecord {
-    let record = this.of(itemId) ?? this.records.find((r) => r.name === name && r.away !== undefined);
+  /** An artifact lies on the map: a new record, or one that was away and is back. Another of the same name, of another type or stuff, is another. */
+  laid(itemId: EntityId, name: string, type: string, material: string): ArtifactRecord {
+    let record = this.of(itemId) ?? this.records.find((r) => r.name === name && r.away?.item.design.type === type && r.away.item.design.material === material);
     if (record === undefined) this.records.push(record = { name, itemId });
     record.itemId = itemId;
     delete record.away;
@@ -59,8 +59,8 @@ export class ArtifactList {
   }
 
   /** It is the hall's from now on: `ArtifactGained`, once. */
-  gain(itemId: EntityId, name: string, how: ArtifactGain, byId: EntityId = 0): void {
-    const record = this.of(itemId) ?? this.laid(itemId, name);
+  gain(itemId: EntityId, name: string, type: string, material: string, how: ArtifactGain, byId: EntityId = 0): void {
+    const record = this.of(itemId) ?? this.laid(itemId, name, type, material);
     if (record.held === true) return;
     const again = record.had === true;
     record.held = true;

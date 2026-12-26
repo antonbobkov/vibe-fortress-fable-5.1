@@ -213,7 +213,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     if (event.type === 'CaravanAtDepot') this.tradersTalk(event['civ'] as Civ, ctx);
     else if (event.type === 'CreatureDied') this.book.death(event, ctx);
     else if (event.type === 'RaidEnded') this.book.gone(event['partyId'] as EntityId, ctx);
-    else if (event.type === 'ArtifactGained') this.book.regained(String(event['name']), ctx);
+    else if (event.type === 'ArtifactGained' && event['how'] === 'regained') this.book.regained(String(event['name']), ctx);
     else if (event.type === 'BeastLeft') this.tracks(String(event['species']), event, ctx);
     else if (event.type === 'DayPassed') {
       this.captivity.day(ctx);
