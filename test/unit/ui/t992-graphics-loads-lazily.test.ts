@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '@content/loader';
-import { Game } from '@app/game';
+import { Game, testHook } from '@app/game';
 import { graphicsKit } from '@app/graphics-slot';
 import { SPRITES } from '@render/sprites/registry';
 import { MockCanvas, mockCanvasFactory } from '../render/canvas-mock';
@@ -38,10 +38,16 @@ describe('T-992 graphics mode loads lazily', () => {
     expect(g.display).toBe('graphics');
     expect(g.textRows().length).toBeGreaterThan(0);
     expect(back.display).toBe('glyphs');
-    // The kit is loaded now: a switch is made at once.
+    // The kit is loaded now: a switch is made as soon as the art is drawn.
     back.changeSettings({ display: 'graphics' });
+    await back.displayReady();
     expect(back.display).toBe('graphics');
+    // The art is drawn once: over the switch and back, and in another palette, it is the same.
+    const art = testHook(g).spriteAtlas();
+    expect(art).not.toBeNull();
     g.changeSettings({ display: 'glyphs' });
     expect(g.display).toBe('glyphs');
+    g.changeSettings({ display: 'graphics', colorblind: true });
+    expect(testHook(g).spriteAtlas()).toBe(art);
   });
 });

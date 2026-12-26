@@ -78,6 +78,8 @@ export class Front {
   private pointer: UiPointer | null = null;
   private word: { text: string; bad: boolean } | null = null;
   private stuck = false;
+  /** Only loading the page again helps: whatever is chosen points there. */
+  private over = false;
 
   constructor(private readonly options: FrontOptions) {
     const { registry, settings } = options;
@@ -129,12 +131,15 @@ export class Front {
     if (entry === 'reload') { this.options.reload(); return; }
     if (entry === 'intro') { this.playIntro(); return; }
     this.chosen = entry;
+    if (this.over) this.menu.selected = 'reload';
     if (!this.stuck) this.word = { text: this.strings.get('ui.part.coming', { entry: this.strings.get(`ui.menu.${entry}`) }), bad: false };
   }
 
   /** The rest of the game has not come: say why under the menu, with a way on. Null: it is tried again. */
   trouble(why: Trouble | 'slow' | null): void {
     this.stuck = why !== null;
+    this.over = why === 'newer';
+    if (this.over) this.menu.selected = 'reload';
     this.word = why === null ? null : { text: this.strings.get(`ui.part.game.${why}`), bad: why !== 'slow' };
     if (why === null && this.menu.selected === 'reload') this.menu.selected = this.chosen ?? 'new_world';
     if (why === null && this.chosen !== null) this.choose(this.chosen);

@@ -180,7 +180,11 @@ describe('T-M2-11 save store', () => {
     });
     const id = await game.importBlob(exported);
     expect(id).toMatch(/^manual-\d+$/);
-    await game.loadSave(id);
+    // A word stands on the screen while the save is worked through, and no key is taken.
+    const opened = game.loadSave(id);
+    await expect.poll(() => game.textRows().join('\n'), { interval: 0 }).toContain('Opening the hall...');
+    await opened;
+    expect(game.textRows().join('\n')).not.toContain('Opening the hall...');
     expect(game.host.headless.hash()).toBe(a.hash());
     expect(game.screen).toBe('fortress');
 
