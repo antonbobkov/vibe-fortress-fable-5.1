@@ -5,7 +5,7 @@
  */
 import { C, type WorkOrder } from '@core/components';
 import { PRIORITY_DEFAULT } from '@core/constants';
-import type { EntityId } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { applyOrderCommand } from './orders';
 import type { RecipeRow, WorkshopOperator } from './operate';
@@ -36,26 +36,74 @@ function inputsLacking(op: WorkshopOperator, recipe: RecipeRow, order: WorkOrder
   return lack;
 }
 
+/** A place for a coffin order: a workshop, the order as it would stand there, and whether it could start now. */
+interface Place { readonly id: EntityId; readonly order: WorkOrder; readonly runnable: boolean; readonly lack: number; readonly distance: number }
+
+/**
+ * The nearest workshop whose coffin order could start now; else the order whose inputs the stock comes nearest to
+ * giving (the fewest times short), the nearest first.
+ */
+function bestPlace(op: WorkshopOperator, recipes: readonly RecipeRow[], zoneId: EntityId, at: TileIndex, need: number): Place | null {
+  const map = op.ctx.world.map;
+  const entities = op.ctx.world.entities;
+  let best: Place | null = null;
+  for (const id of entities.with(C.Workshop)) {
+    const ws = op.workshop(id);
+    const b = entities.get(id, C.Building);
+    if (ws === undefined || b === undefined || b.state !== 'built' || ws.suspended) continue;
+    const type = op.typeOf(id);
+    const distance = Math.abs(map.xOf(b.origin) - map.xOf(at)) + Math.abs(map.yOf(b.origin) - map.yOf(at)) + Math.abs(map.zOf(b.origin) - map.zOf(at));
+    for (const recipe of recipes) {
+      if (recipe.workshop !== type) continue;
+      const order: WorkOrder = { recipe: op.recipeIndex(recipe.id) as WorkOrder['recipe'], remaining: need, mode: 'once', threshold: 0,
+        priority: PRIORITY_DEFAULT as WorkOrder['priority'], materialFilter: null, forZoneId: zoneId };
+      const runnable = op.problem(order, id) === null;
+      const lack = runnable ? 0 : inputsLacking(op, recipe, order);
+      if (best === null || (runnable && !best.runnable) || (runnable === best.runnable && (lack < best.lack ||
+        (lack === best.lack && (distance < best.distance || (distance === best.distance && id < best.id)))))) {
+        best = { id, order, runnable, lack, distance };
+      }
+      if (runnable) break;
+    }
+  }
+  return best;
+}
+
+/**
+ * A tomb's order that cannot start where it stands (the logs it was given for are gone, its workshop is suspended), as
+ * it was made and with no craft begun: it moves when another place could start it now. One the player has edited is his.
+ */
+function moves(op: WorkshopOperator, id: EntityId, index: number, order: WorkOrder, place: () => Place | null): boolean {
+  if (order.mode !== 'once' || order.priority !== PRIORITY_DEFAULT || order.materialFilter !== null || order.targetType !== undefined) return false;
+  if (op.ctx.world.services.jobs.exists(`craft:${id}:${index}`) || op.problem(order, id) === null) return false;
+  return place()?.runnable === true;
+}
+
 export function keepTombOrders(op: WorkshopOperator): void {
   const readers = op.ctx.readers;
   if (!readers.has('14') || !readers.has('13')) return;
   const buildings = readers.of<BuildingsReader>('14');
   const short = new Map(buildings.tombShortfalls().map((s) => [s.zoneId, s.short] as const));
-  const entities = op.ctx.world.entities;
-  const workshops = entities.with(C.Workshop);
+  const workshops = op.ctx.world.entities.with(C.Workshop);
   const kept = new Set<EntityId>();
-  // The orders standing for a tomb: kept at its shortfall, or taken back when it is short of none.
+  const recipes = coffinRecipes(op, buildings);
+  const placeFor = (zoneId: EntityId, need: number): Place | null => {
+    const at = buildings.zone(zoneId)?.tiles[0];
+    return at === undefined ? null : bestPlace(op, recipes, zoneId, at, need);
+  };
+  // The orders standing for a tomb: kept at its shortfall, or taken back when it is short of none or another place can start one.
   for (const id of workshops) {
     for (let i = (op.workshop(id)?.orders.length ?? 0) - 1; i >= 0; i -= 1) {
       const ws = op.workshop(id);
       const order = ws?.orders[i];
       if (ws === undefined || order?.forZoneId === undefined) continue;
-      const need = short.get(order.forZoneId) ?? 0;
-      if (need <= 0 || kept.has(order.forZoneId)) {
+      const zoneId = order.forZoneId;
+      const need = short.get(zoneId) ?? 0;
+      if (need <= 0 || kept.has(zoneId) || moves(op, id, i, order, () => placeFor(zoneId, need))) {
         applyOrderCommand(op, { type: 'RemoveWorkOrder', workshopId: id, index: i });
         continue;
       }
-      kept.add(order.forZoneId);
+      kept.add(zoneId);
       if (order.mode === 'once' && order.remaining !== need) {
         const orders = ws.orders.slice();
         orders[i] = { ...order, remaining: need };
@@ -63,39 +111,11 @@ export function keepTombOrders(op: WorkshopOperator): void {
       }
     }
   }
-  if ([...short.keys()].every((zoneId) => kept.has(zoneId))) return;
-  const recipes = coffinRecipes(op, buildings);
-  if (recipes.length === 0) return;
-  const map = op.ctx.world.map;
   for (const [zoneId, need] of short) {
     if (kept.has(zoneId)) continue;
-    const at = buildings.zone(zoneId)?.tiles[0];
-    if (at === undefined) continue;
-    // The nearest workshop whose coffin order could start now; else the order whose inputs the stock
-    // comes nearest to giving (the fewest times short), the nearest first.
-    let best: { id: EntityId; order: WorkOrder; runnable: boolean; lack: number; distance: number } | null = null;
-    for (const id of workshops) {
-      const ws = op.workshop(id);
-      const b = entities.get(id, C.Building);
-      if (ws === undefined || b === undefined || b.state !== 'built' || ws.suspended) continue;
-      const type = op.typeOf(id);
-      const distance = Math.abs(map.xOf(b.origin) - map.xOf(at)) + Math.abs(map.yOf(b.origin) - map.yOf(at)) + Math.abs(map.zOf(b.origin) - map.zOf(at));
-      for (const recipe of recipes) {
-        if (recipe.workshop !== type) continue;
-        const order: WorkOrder = { recipe: op.recipeIndex(recipe.id) as WorkOrder['recipe'], remaining: need, mode: 'once', threshold: 0,
-          priority: PRIORITY_DEFAULT as WorkOrder['priority'], materialFilter: null, forZoneId: zoneId };
-        const runnable = op.problem(order, id) === null;
-        const lack = runnable ? 0 : inputsLacking(op, recipe, order);
-        if (best === null || (runnable && !best.runnable) || (runnable === best.runnable && (lack < best.lack ||
-          (lack === best.lack && (distance < best.distance || (distance === best.distance && id < best.id)))))) {
-          best = { id, order, runnable, lack, distance };
-        }
-        if (runnable) break;
-      }
-    }
-    if (best === null) continue;
-    const ws = op.workshop(best.id);
-    if (ws === undefined) continue;
+    const best = placeFor(zoneId, need);
+    const ws = best === null ? undefined : op.workshop(best.id);
+    if (best === null || ws === undefined) continue;
     op.save(best.id, { ...ws, orders: [...ws.orders, best.order] });
   }
 }
