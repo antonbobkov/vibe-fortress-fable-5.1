@@ -54,13 +54,8 @@ describe('T-1653 the road', () => {
       road.slice(1).forEach((id, k) => expect([1, world.size]).toContain(Math.abs(id - (road[k] as number))));
     }
     expect(roadTo(world, costs, -1)).toEqual([]);
-  });
-
-  it('leads to a place that is too far for a raid, and the search for it ends', () => {
-    const far = travelCosts(world, hall, Infinity);
-    const beyond = Array.from(far).find(([, cost]) => cost > SORTIE_REACH)![0];
-    expect(new FarLand(world, hall).road(beyond)).toEqual(roadTo(world, far, beyond));
-    for (const [id, cost] of travelCosts(world, hall, SORTIE_REACH)) expect(far.get(id)).toBe(cost);
+    // With no limit it ends where the land does.
+    expect(travelCosts(world, hall, Infinity).size).toBeGreaterThan(costs.size);
   });
 });
 

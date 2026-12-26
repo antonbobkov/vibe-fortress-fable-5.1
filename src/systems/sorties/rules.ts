@@ -9,7 +9,7 @@ import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
 import type { ReaderSetLike } from '@core/system';
-import type { EntityId, Tick } from '@core/types';
+import type { Civ, EntityId, Tick } from '@core/types';
 import type { AnimalsReader } from '@systems/animals/reader';
 import type { CombatReader } from '@systems/combat/reader';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
@@ -17,6 +17,7 @@ import type { DwarvesReader } from '@systems/dwarves/reader';
 import type { ItemsReader } from '@systems/items/reader';
 import type { MoraleReader } from '@systems/morale/reader';
 import type { ThreatsReader } from '@systems/threats/reader';
+import { REPUTATION_MIN, SETTLEMENT_REP } from '@systems/trade/constants';
 import {
   BEAST_CARRIES,
   CARRY_DWARF,
@@ -62,6 +63,10 @@ export interface SortieHall {
   place(key: string): HeardPlace | undefined;
   /** Whether a region is mountain or alpine land. */
   mountainous(region: number): boolean;
+  /** The trading people whose settlement a place is; undefined for any other place. */
+  people(place: HeardPlace): Civ | undefined;
+  /** What a people thinks of the hall. */
+  standing(civ: Civ): number;
   /** The place a party is mustering for or away to; undefined with none out. */
   out(): string | undefined;
 }
@@ -215,9 +220,15 @@ export function checkOrder(hall: SortieHall, order: SortieOrder): SortieCheck {
   const means = place?.kind === HOLD && !scouting && (place.emptyUntil ?? 0) <= hall.tick ? meansFor(order.way === 'sneak' ? 'sneak' : 'storm', readers, hall.registry) : undefined;
   if (means === undefined && place?.kind === HOLD && order.way === 'sneak' && (place.emptyUntil ?? 0) <= hall.tick) refusals.push({ reason: 'no_way_in' });
 
-  const confirmations: SortieConfirmation[] = people.flatMap((dwarfId) =>
-    items.carriedItems(dwarfId).filter((itemId) => entities.get(itemId, C.Item)?.art !== undefined)
-      .map((itemId) => ({ id: `artifact:${itemId}`, kind: 'artifact' as const, itemId, dwarfId, given: order.confirmed.includes(`artifact:${itemId}`) })));
+  const given = (id: string): { readonly id: string; readonly given: boolean } => ({ id, given: order.confirmed.includes(id) });
+  // § The order, whom they trade with: scouts only look, and harm nobody.
+  const robbed = scouting || place === undefined ? undefined : hall.people(place);
+  const now = robbed === undefined ? 0 : hall.standing(robbed);
+  const confirmations: SortieConfirmation[] = [
+    ...(robbed === undefined ? [] : [{ ...given(`robs:${robbed}`), kind: 'robs' as const, civ: robbed, standing: { now, after: Math.max(REPUTATION_MIN, now + SETTLEMENT_REP) } }]),
+    ...people.flatMap((dwarfId) => items.carriedItems(dwarfId).filter((itemId) => entities.get(itemId, C.Item)?.art !== undefined)
+      .map((itemId) => ({ ...given(`artifact:${itemId}`), kind: 'artifact' as const, itemId, dwarfId }))),
+  ];
   if (confirmations.some((c) => !c.given)) refusals.push({ reason: 'unconfirmed' });
 
   return {

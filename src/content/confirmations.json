@@ -208,5 +208,15 @@
     "id": "c_sortie_artifact",
     "text": "{dwarf} bears {artifact} ({value} ☼). If {dwarf} falls there, it stays there. Let it go along?",
     "default": "no"
+  },
+  {
+    "id": "c_sortie_robs",
+    "text": "{people} will not trade with us for two years, and will not forget. Their regard for us falls from {now} to {after}. Send them?",
+    "default": "no"
+  },
+  {
+    "id": "c_sortie_robs_deep",
+    "text": "{people} will not trade with us for two years, and will not forget. Their regard for us falls from {now} to {after}, and while it is so low no caravan of theirs comes at all. Send them?",
+    "default": "no"
   }
 ]

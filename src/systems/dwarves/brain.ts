@@ -673,6 +673,25 @@ function marchCall(ctx: TickContext, id: EntityId): TileIndex {
   return tile < 0 || ctx.world.entities.has(id, C.Patient) || hasHostileInSight(ctx, id) ? -1 : tile;
 }
 
+/**
+ * 27 § The muster: who is called drinks, eats and sleeps before setting out, so that nobody turns round for a bed
+ * four tiles from the others. Once on the way only a critical need turns one back. Returns whether it is at that now.
+ */
+function readies(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): boolean {
+  const n = ctx.world.entities.get(id, C.Needs);
+  if (b.behavior === 'march' || n === undefined) return false;
+  const marks = ctx.readers.of<{ marchNeeds?(id: EntityId): Readonly<Record<'thirst' | 'hunger' | 'rest', number>> | null }>('27').marchNeeds?.(id);
+  if (marks === null || marks === undefined) return false;
+  for (const need of ['thirst', 'hunger', 'rest'] as const) {
+    if (n[need] < marks[need] || !host.activities.start(ctx, id, need, b, host.idleGoal(id), host.dwarfIds())) continue;
+    if (host.hasJobs && jobIdOf(ctx, id) !== 0) ctx.jobs.interrupt(id, true);
+    host.clearIdle(id);
+    host.setCombatTarget(id, 0);
+    return true;
+  }
+  return false;
+}
+
 function startMarch(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain, tile: TileIndex): void {
   if (host.hasJobs && jobIdOf(ctx, id) !== 0) ctx.jobs.interrupt(id, true);
   host.clearIdle(id);
@@ -815,7 +834,10 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
   const urgent = host.hasJobs && ctx.readers.of<JobsReader>('11').hasUrgent(id, NEED_DEFER_PRIORITY);
   if (n !== undefined) {
     for (const critical of ranked(n, true)) {
-      if (host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds())) {
+      // 27 § The muster: one who grows tired while he waits for the rest of a party lies down where he is.
+      const waits = critical === 'rest' && ctx.readers.has('27') && ctx.readers.of<{ waits?(id: EntityId): boolean }>('27').waits?.(id) === true;
+      const from = waits ? ctx.world.services.movement?.tileOf(id) ?? -1 : -1;
+      if (host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds(), ...(waits ? [(tile: TileIndex) => tile === from] : []))) {
         host.setCombatTarget(id, 0);
         if (!civ && b.watchSince !== undefined) b.watchLeft = true;
         return;
@@ -826,7 +848,7 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
   // 27 § The muster: one called to the depot, to the map's edge or home from it goes there before any work or watch.
   const call = marchCall(ctx, id);
   if (call >= 0) {
-    startMarch(host, ctx, id, b, call);
+    if (!readies(host, ctx, id, b)) startMarch(host, ctx, id, b, call);
     return;
   }
 
@@ -1280,7 +1302,7 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
     if (call >= 0) {
       host.activities.cancel(ctx, id);
       movement?.stopWalking(id);
-      startMarch(host, ctx, id, b, call);
+      if (!readies(host, ctx, id, b)) startMarch(host, ctx, id, b, call);
       write(ctx, id, b);
       return;
     }

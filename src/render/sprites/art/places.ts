@@ -175,6 +175,19 @@ function settlement(r: Raster): void {
   r.rect(10, 13, 5, 1, WOOD);
 }
 
+/** A house among the boughs of two great trees. */
+function grove(r: Raster): void {
+  r.rect(3, 7, 2, 9, BOLE);
+  r.rect(11, 7, 2, 9, BOLE);
+  dome(r, 4, 7, 4, 6, 8, 0x3a7a30);
+  dome(r, 12, 7, 4, 6, 8, 0x4f9a3c);
+  r.rect(2, 11, 12, 1, WOOD);
+  r.rect(6, 7, 5, 4, 0xe4d4ac);
+  poly(r, [[5, 7], [8, 3], [12, 7]], 0x2f8f9a);
+  r.rect(8, 8, 1, 3, BOLE);
+  r.set(6, 8, GOLD_L);
+}
+
 /** A question mark. */
 function unknown(r: Raster): void {
   rows(r, 3, 1, ['  xxxxx  ', ' xxxxxxx ', ' xx   xx ', '      xx ', '     xxx ', '    xxx  ', '   xxx   ', '   xx    ', '   xx    ', '         ', '   xx    ', '   xx    '], { x: 0xd8d4cc });
@@ -200,6 +213,7 @@ const MARKS: Readonly<Record<string, { draw(r: Raster): void; flat?: true }>> = 
   barrow_field: { draw: barrow },
   beast_lair: { draw: lair, flat: true },
   settlement: { draw: settlement },
+  grove: { draw: grove },
   unknown: { draw: unknown, flat: true },
   hall: { draw: hall },
 };

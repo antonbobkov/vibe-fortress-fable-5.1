@@ -17,7 +17,8 @@ import type { DressThing } from '@render/scene/dress';
 import { OUTSIDE, type Ground } from '@systems/sorties/ground-cave';
 import { buildGround } from './pocket';
 import { dressHold } from './tale-hold-place';
-import { dressOldPlace } from './tale-old-places';
+import { type PlaceKit, dressOldPlace } from './tale-old-places';
+import { dressSteading } from './tale-steading';
 
 /** How much land lies round the small map on each side: whole chunks, and more than a view of it shows at the closest. */
 export const LAND = 32;
@@ -440,14 +441,14 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
         }
       }
     }
-    const kit = {
+    const kit: PlaceKit = {
       input, ground, map, rng, top, box: { x: LAND, y: LAND, w: POCKET_W, h: POCKET_H }, things, toPlace, chance, drift, bones, loam: mat('cave_loam'),
-      put: (i: TileIndex, thing: DressThing, moving?: boolean): void => { put(i, thing, moving === true ? alive : things); },
+      put: (i, thing, moving) => { put(i, thing, moving === true ? alive : things); },
     };
-    if (kind === 'hold') {
-      const dressed = dressHold(kit);
-      torches.push(...dressed.torches);
-      fires.push(...dressed.fires);
+    if (kind === 'steading' || kind === 'hold') {
+      const theirs = kind === 'hold' ? dressHold(kit) : dressSteading(kit);
+      torches.push(...theirs.torches);
+      fires.push(...theirs.fires);
     } else torches.push(...dressOldPlace(kit));
   } else {
     const fire = spotOf(ground.goal);

@@ -71,6 +71,8 @@ class Words {
   private readonly strings: Readonly<Record<string, string>>;
   private readonly numbers: readonly string[];
   private readonly used = new Map<string, number>();
+  /** Those who hold a settlement are its guards, whatever they are besides. */
+  guards: readonly string[] = [];
 
   constructor(private readonly registry: Registry, private readonly facts: Pick<TaleFacts, 'nth' | 'seed'>) {
     this.strings = registry.hasDerived('strings') ? registry.derived<Readonly<Record<string, string>>>('strings') : {};
@@ -122,6 +124,7 @@ class Words {
   beast(species: string, n: number, short = false): string {
     const row = this.row('creatures', species);
     const name = row?.name ?? species;
+    if (this.guards.includes(species)) return this.word(n === 1 ? 'guard' : 'guards');
     const words = n === 1 ? name : row?.plural ?? pluralName(name);
     const own = short ? this.word(`${n === 1 ? 'foe' : 'foes'}.${species}`) : '';
     if (own !== '') return own;
@@ -148,7 +151,7 @@ class Words {
     if (item.name.endsWith('s')) return item.name;
     if (item.category === 'stone/gem_rough' && of !== '') return tally(of, pluralName(of));
     const [last, name] = [item.name.split(' ').pop() as string, item.name];
-    const one = of === '' || of === name ? name : of.endsWith(` ${last}`) ? of : `${of} ${name}`;
+    const one = of === '' || of === name || name.endsWith(` ${of}`) ? name : of.endsWith(` ${last}`) ? of : `${of} ${name}`;
     return tally(one, one === name ? item.plural ?? pluralName(name) : pluralName(one));
   }
 
@@ -253,6 +256,8 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   const w = new Words(registry, facts);
   const party = new Party(input, registry);
   const { moments, fates } = result;
+  const people = input.ground.kind === 'steading' ? input.ground.people ?? 'hillfolk' : undefined;
+  if (people !== undefined) w.guards = input.holders.map((h) => h.species);
   const first = (kind: PocketMoment['kind']): PocketMoment | undefined => moments.find((m) => m.kind === kind);
   const all = (kind: PocketMoment['kind']): readonly PocketMoment[] => moments.filter((m) => m.kind === kind);
   const beats: Beat[] = [];
@@ -298,7 +303,7 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
     const how = result.way === 'sneak' ? 'steal' : input.holders.every((h) => h.kind === 'beast' && h.asleep) ? 'asleep' : 'awake';
     const n = many(main);
     if (input.ground.kind === 'hold') tell(0, result.way === 'sneak' ? 'in.wall.night' : 'in.wall.day', MUST, () => ({ hour, n: w.number(came), foes: w.word('foes.hold') }));
-    else tell(0, `in.${how}.${n === 1 ? 'one' : 'many'}`, MUST, () => ({ hour, n: w.number(n), foes: w.beast(main, n), a_foe: w.a(w.beast(main, 1)) }));
+    else tell(0, `in.${people === undefined ? how : how === 'steal' ? 'yard_steal' : 'yard'}.${n === 1 ? 'one' : 'many'}`, MUST, () => ({ hour, n: w.number(n), foes: w.beast(main, n), a_foe: w.a(w.beast(main, 1)) }));
     const others = input.holders.filter((h) => h.species !== main).map((h) => h.species);
     if (others.length > 0) tell(0, `among.${others.length === 1 ? 'one' : 'many'}`, 40, () => ({ others: w.beasts(others) }));
   }
@@ -320,6 +325,9 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   const up = first('all_up');
   if (up !== undefined && seen === undefined && (up.n ?? 0) > 1) tell(up.at, 'all_up', 15, () => ({ n: w.number(up.n as number), foes }));
   if (quiet && came > 0 && !still) tell(last, came > 1 ? 'quiet.many' : 'quiet.one', MUST, () => ({ n: w.number(many(main)), foe: w.beast(main, 1, true), foes }));
+
+  if (people !== undefined && quiet) tell(last, 'folk.quiet', 58);
+  else if (people !== undefined && came > 0) tell(first('alarm')?.at ?? 0, `folk.${people}`, 86);
 
   // ---------- what the dead left ----------
   const sprung = first('trap');
@@ -422,7 +430,7 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   }
   // A people keeps alive whom it can: those are named whether anybody came home or not.
   const caught = fates.filter((f) => f.end === 'taken').map((f) => f.id);
-  if (caught.length > 0) tell(last, caught.length === 1 ? 'taken.one' : 'taken.many', MUST, () => ({ list: names(caught), foes, him: w.word(`him.${party.sex(caught[0] as EntityId)}`) }));
+  if (caught.length > 0) tell(last, `${people === undefined ? 'taken' : 'kept'}.${caught.length === 1 ? 'one' : 'many'}`, MUST, () => ({ list: names(caught), foes, him: w.word(`him.${party.sex(caught[0] as EntityId)}`) }));
   const out = result.freed ?? [];
   const ours = out.flatMap((c) => (c.who === undefined ? [] : [c.who]));
   if (ours.length > 0) tell(last, 'out.ours', MUST, () => ({ list: w.list(ours.map((id) => facts.name?.(id) ?? '').filter((n) => n !== '')) }));
@@ -442,6 +450,11 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
     const taken = heaped(result.takings).slice(0, 4);
     if (taken.length > 0) tell(first('took')?.at ?? last, 'took.some', MUST, () => ({ goods: w.list(taken.map((t) => w.good(t))) }));
     else tell(last, 'took.none', 60);
+    if (people !== undefined && taken.length > 0) {
+      const led = result.takings.filter((t) => t.what === 'animal').flatMap((t) => Array<string>(t.count).fill(t.good));
+      if (led.length > 0) tell(last, 'led', 64, () => ({ beasts: w.beasts(led) }));
+      tell(last, 'shame', 85);
+    }
   }
   const { home } = result;
   if (home.length === 0) tell(last, 'home.none', MUST, () => ({ of: w.number(facts.went) }));

@@ -16,8 +16,7 @@ export function travelCosts(world: WorldMap, from: number, limit: number): Reado
   const best = new Map<number, number>([[from, 0]]);
   // One bucket a cost: no step costs more than two, so a bucket is complete when it is reached.
   const buckets: number[][] = [[from]];
-  // Without a limit it ends where the land does.
-  for (let cost = 0; cost < buckets.length; cost += 1) {
+  for (let cost = 0; cost <= limit && cost < buckets.length; cost += 1) {
     for (const id of buckets[cost] ?? []) {
       if (best.get(id) !== cost) continue;
       const x = id % size;

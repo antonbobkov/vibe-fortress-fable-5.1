@@ -204,7 +204,7 @@ export class PartyConduct {
     this.goods.slice().forEach((g, k) => {
       const at = (g.grave === undefined ? undefined : ground.chambers?.[g.grave]) ?? ground.spots[g.on] ?? [ground.goal];
       if (g.what === 'animal' && creatures.has(g.good ?? '')) {
-        for (let n = 0; n < g.count; n += 1) (g.on === 'pen' ? this.herd : this.newts).set(this.standing(g.good as string, at[(n * 3) % at.length] as TileIndex), k);
+        for (let n = 0; n < g.count; n += 1) (g.on === 'pen' || g.on === 'pens' ? this.herd : this.newts).set(this.standing(g.good as string, at[(n * 3) % at.length] as TileIndex), k);
       } else if (g.what === 'stolen') {
         for (const ware of stolenGoods(g.count, `${this.host.input.ground.seed}|${k}`, game.registry)) {
           this.lay(this.goods.push({ what: 'item', good: ware.good, material: ware.material, count: 0, on: g.on, from: k, each: ware.each }) - 1, ware.count, at);
@@ -772,7 +772,9 @@ export class PartyConduct {
     const first = this.host.input.first ?? [];
     const g = this.goods[k];
     const cls = this.host.game.registry.table<{ id: string; class?: string }>('materials').byId(g?.material ?? '')?.class;
-    const at = first.findIndex((f) => f === g?.good || f === g?.material || f === cls);
+    // A sort of good by its name: the wares that stolen goods are, and what the fallen had on them.
+    const sort = g?.from === undefined ? g?.what : this.goods[g.from]?.what;
+    const at = first.findIndex((f) => f === g?.good || f === g?.material || f === cls || f === sort || (f === 'arms' && g?.on === 'holder' && g.stone === undefined));
     return at < 0 ? first.length : at;
   }
 

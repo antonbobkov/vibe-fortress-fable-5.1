@@ -1034,4 +1034,11 @@ Every new row of every table goes at the end of this table, including generated 
 | itemTraits | never_old |
 | itemTraits | kingly |
 | itemQuirks | staring |
+| confirmations | c_sortie_robs |
+| confirmations | c_sortie_robs_deep |
+| thoughts | robbed_neighbours |
+| thoughts | robbed_them_well |
+| thoughts | friend_with_the_neighbours |
+| thoughts | friend_sent_home |
+| thoughts | home_from_the_neighbours |
 | milestones | m_hold |

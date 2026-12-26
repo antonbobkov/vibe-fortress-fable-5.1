@@ -14,6 +14,7 @@ import { placeGoods, placeGoodText, placeHeldBy, placeRoadShort, placeSprite, pl
 import { drawGrudges, grudgeRows } from '../sorties/grudge-rows';
 import { thingsText } from '../sorties/grudge-words';
 import { placeMark, placeRow } from '../sorties/place-rows';
+import { calledName, dwarvesOf, missingWhy } from '../sorties/muster-words';
 import { hallWants, wantMet, wantsLine } from '../sorties/wants';
 import { daysTo, nameOf, namesOf, orderText, partyText, placeOf, placeWords, sortieDate, sortieTitle, toldText } from '../sorties/words';
 import type { Surface } from '../surface';
@@ -105,6 +106,10 @@ export class SortiesPanel {
     if (letter === 'g' && this.turn(ctx)) return true;
     if (letter === 'c' && this.callOff(ctx)) return true;
     if (letter === 'p' && this.payFor(ctx)) return true;
+    if (letter === 'a' && reader(ctx)?.current()?.muster?.asks !== undefined && ctx.openMuster !== undefined) {
+      ctx.openMuster();
+      return true;
+    }
     const tale = tales(ctx)[0];
     if (letter === 't' && tale !== undefined && ctx.openTale !== undefined) {
       ctx.openTale(tale.id);
@@ -165,7 +170,9 @@ function drawHeld(s: Surface, col: number, row: number, cols: number, held: read
         }
       } else {
         const sells = RANSOM_PLACES.includes(placeOf(ctx, h.place)?.kind ?? '');
-        say(strings.get(sells ? 'ui.sorties.held_no_word' : 'ui.sorties.held_never', { name: nameOf(ctx, h.id) }), t.dim);
+        const guest = placeOf(ctx, h.place)?.people !== undefined;
+        say(strings.get(sells ? 'ui.sorties.held_no_word' : guest ? 'ui.sorties.held_guest' : 'ui.sorties.held_never', { name: nameOf(ctx, h.id), days: daysTo(now, lostAt(h)) }), t.dim);
+        if (guest) continue;
       }
       say(strings.get('ui.sorties.held_until', { days: daysTo(now, lostAt(h)) }), t.dim);
     }
@@ -220,6 +227,19 @@ function drawAway(s: Surface, col: number, row: number, cols: number, sortie: So
   }
   if (canCallOff(sortie)) {
     say(strings.get(`ui.sorties.state.${sortie.state}`), t.value);
+    const { muster } = sortie;
+    if (muster !== undefined && muster.missing.length > 0) {
+      const asks = muster.asks !== undefined;
+      say(strings.get('ui.sorties.gathered', { n: dwarvesOf(sortie, muster.here).length, of: sortie.members.length + sortie.hands.length }), t.text);
+      for (const m of muster.missing) say(strings.get('ui.sorties.not_there', { name: calledName(ctx, m.id), why: missingWhy(ctx, m) }), asks ? t.alert : t.dim, 2);
+      if (muster.asks !== undefined) {
+        say(strings.get('ui.muster.no_word', { date: sortieDate(strings, muster.asks) }), t.alert);
+        if (ctx.openMuster !== undefined) {
+          captionButtons(s, col, row, strings.get('ui.sorties.key.answer'), [() => ctx.ownKey?.('a')], { width: cols });
+          row += 1;
+        }
+      }
+    }
     captionButtons(s, col, row, strings.get('ui.sorties.key.call_off'), [() => ctx.ownKey?.('c')], { width: cols });
     return row + 1;
   }

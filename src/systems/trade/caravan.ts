@@ -12,7 +12,7 @@ import { CARAVAN_BUNDLE_UNITS } from './constants';
 import type { ActiveCaravan } from './state';
 import type { PlannedGood } from './goods';
 
-function emptyEquipment(): Equipment {
+export function emptyEquipment(): Equipment {
   return {
     weapon: 0, shield: 0,
     armor: { head: 0, body: 0, arms: 0, legs: 0, feet: 0 },
@@ -20,7 +20,8 @@ function emptyEquipment(): Equipment {
   };
 }
 
-function guardGear(civ: Civ, reputation: number): readonly { item: string; material: string; count?: number; slot: 'weapon' | 'shield' | 'head' | 'body' | 'quiver' | 'ammo' }[] {
+/** What a caravan's guard has on and in hand, by his people; the guards of their settlements the same (27 § The fight, *The steading*). */
+export function guardGear(civ: Civ, reputation: number): readonly { item: string; material: string; count?: number; slot: 'weapon' | 'shield' | 'head' | 'body' | 'quiver' | 'ammo' }[] {
   if (civ === 'mountainhome') {
     const metal = reputation >= RARE_GOODS_REP ? 'steel' : 'iron';
     return [
