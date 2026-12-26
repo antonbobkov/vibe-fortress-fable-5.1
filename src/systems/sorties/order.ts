@@ -6,7 +6,7 @@
 import type { RejectReason } from '@core/command-types';
 import type { Film } from '@core/film';
 import type { PocketInput, PocketMeans, PocketOutcome, PocketResult, PocketTaking } from '@core/pocket';
-import type { Civ, EntityId, Tick } from '@core/types';
+import type { Civ, Edge, EntityId, Tick, TileIndex } from '@core/types';
 import type { TaleLine } from './tale';
 
 /** How a party goes in; `scout`: one or two go to look and nobody goes in. */
@@ -161,6 +161,24 @@ export interface SortieView {
   readonly told?: SortieTold;
   /** The tale of it, from the same day on; none of scouts. */
   readonly tale?: SortieTale;
+}
+
+/** § The road, *Calling them in*: what the player is told before he does it. */
+export interface CallIn {
+  readonly sortieId: number;
+  /** The tile of the edge they would step on at. */
+  readonly tile: TileIndex;
+  readonly edge: Edge;
+  /** Who would step on: the dwarves, and the animals. */
+  readonly dwarves: readonly EntityId[];
+  readonly beasts: number;
+  /** Of the dwarves, those with a wound, and of these the senseless. */
+  readonly hurt: number;
+  readonly senseless: number;
+  /** The enemies on the map that can be seen, and how many tiles the nearest is from there; absent: none is seen. */
+  readonly foes?: { readonly seen: readonly EntityId[]; readonly tiles: number };
+  /** With none on the map: when the one that is on its way is here, and by which edge. */
+  readonly coming?: { readonly tick: Tick; readonly edge: Edge };
 }
 
 /** A raid as it was told in the hall. */

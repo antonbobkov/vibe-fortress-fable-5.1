@@ -19,7 +19,7 @@ import type { TerrainSystem } from '@systems/terrain';
 import type { TradeReader } from '@systems/trade';
 import type { SortiesReader, SortiesStateV1 } from '@systems/sorties';
 import { TestWorld } from '../scenarios/test-world';
-import { raidHall, shortRaid } from '../unit/sorties/raid-hall';
+import { raidHall, shortRaid, waitingRaid } from '../unit/sorties/raid-hall';
 import { fightOf, taleHall, TURNED, WON } from '../unit/sorties/tale-hall';
 import { prepareBusyFortress } from '../scenarios/core_save_roundtrip.scenario';
 
@@ -98,7 +98,7 @@ function worldsFor(): (type: string) => HeadlessGame {
   const asked = askedWorld();
   if (mustering.send() !== 'ok') throw new Error('command fuzz: the raid was refused');
   const short = shortRaid().w.game;
-  const own: Readonly<Record<string, HeadlessGame>> = { AnswerMidwinter: winter, AnswerTraveller: winter, SendSortie: raiding.w.game, CancelSortie: mustering.w.game, PayRansom: asked, KeepTale: taleHall([WON]).h.w.game, AnswerMuster: short };
+  const own: Readonly<Record<string, HeadlessGame>> = { AnswerMidwinter: winter, AnswerTraveller: winter, SendSortie: raiding.w.game, CancelSortie: mustering.w.game, PayRansom: asked, KeepTale: taleHall([WON]).h.w.game, AnswerMuster: short, CallInSortie: waitingRaid().w.game };
   return (type) => own[type] ?? hall;
 }
 
@@ -254,6 +254,8 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
       return { type, dwarfId: r27.held()[0]?.id };
     case 'KeepTale':
       return { type, sortieId: r27.sent()[0]?.id, on: true };
+    case 'CallInSortie':
+      return { type, sortieId: r27.current()?.id };
     case 'AnswerMuster':
       return { type, sortieId: r27.current()?.id, answer: 'go', without: r27.current()?.muster?.missing.map((m) => m.id) };
     case 'SetBearer':
@@ -445,6 +447,7 @@ const OWN: Record<string, string[]> = {
   PayRansom: ['dwarfId'],
   KeepTale: ['sortieId', 'on'],
   AnswerMuster: ['sortieId', 'answer', 'without'],
+  CallInSortie: ['sortieId'],
 };
 
 let seed = 987654321;

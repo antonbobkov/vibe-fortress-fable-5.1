@@ -218,5 +218,10 @@
     "id": "c_sortie_robs_deep",
     "text": "{people} will not trade with us for two years, and will not forget. Their regard for us falls from {now} to {after}, and while it is so low no caravan of theirs comes at all. Send them?",
     "default": "no"
+  },
+  {
+    "id": "c_call_in",
+    "text": "{who} would step on at the {edge} edge{hurt}. {foe} What they carry they lay down there, and from there they are under your orders. Call them in?",
+    "default": "no"
   }
 ]

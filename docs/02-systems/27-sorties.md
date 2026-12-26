@@ -169,6 +169,7 @@ A trip is the days out, `SORTIE_DAYS_AT_PLACE` there and the same days home, and
 
 - **The runner.** From a place taken or slipped out of, with `RUNNER_MIN_ROAD` days or more to walk home and somebody unhurt besides another, the quickest of the unhurt comes in `RUNNER_DAYS_AHEAD` days before the rest and tells who is hurt and who is dead.
 - **In the hills.** A party due while a hostile party is on the map, or will be within `COME_IN_TICKS`, waits off the map until it has gone. One that is warned of and farther off does not keep them out: the hall wants its fighters at home for it.
+- **Calling them in** (`CallInSortie`). While they wait, the player may call them in at once. They step on together at the tile they left by; is a foe that can be seen within `CALL_IN_CLEAR` tiles of it, or one on its way by that edge, they go round to the tile, on any edge a foe can be walked to from, that is farthest from the nearest foe. All they carry, the dead among it, is laid down where they step on, and nobody walks them to the depot: the squads are under the player's orders, hands and animals do as they do at home. The count at the gate is made as always, and the tale ends with a line of it (`home.called`). Before it is done the player is told how many they are, how many of them hurt and senseless, the edge, which enemies are seen and how many tiles the nearest is from there; or that nobody can see them; or when they come and where (`callIn()` of the reader, `c_call_in`).
 - **Overdue and lost.** A party of which nobody is coming home is due like any other. `OVERDUE_DAYS` later the log says so. `STRAY_DAYS` after the day due one of its animals comes back alone. `LOST_DAYS` after it a trader's boy brings the word, and only then are they dead to the hall.
 
 ### Being away
@@ -791,6 +792,7 @@ interface Sortie {
   cages?: EntityId[];            // empty cages of the hall's that went along
   runner?: { tick: Tick; id: EntityId; outcome?: 'won' | 'slipped_out'; hurt: EntityId[]; dead: EntityId[] };
   overdue?: true; stray?: EntityId;
+  called?: true;                 // the player called them in from the hills
   told?: { outcome: SortieOutcome; tick: Tick; home: EntityId[]; dead: EntityId[]; beasts: EntityId[]; takings?: PocketTaking[] };   // the count at the gate
   tale?: { at: number; beat: string; text: string }[];   // from `told` on, for good; at: the tick of the fight, -1 before it
   fought?: Tick;                 // when they went in, with the tale
@@ -843,13 +845,14 @@ The `interface:check` script compares this section with the code.
 - `sorties.grudges()` — the grudge book, the newest line first, the struck lines among them
 - `sorties.lostAt(key)` — the hall's own things that lie in a place now, each with the key `settleGrudges` knows it by and when it was lost; not an artifact that a captain has out with him
 - `sorties.held()` — those a people holds, the longest held first: where, since when, the price if one is asked, and the day he is due
+- `sorties.callIn()` — what would come of calling in the party that waits in the hills: where, who, how many hurt, the foes seen and how far the nearest is; undefined while none waits
 - `sorties.smallLosses()` — how many units were lost that no line names
 
 Besides the reader, `@systems/sorties` exports the plain functions these are made of: `placesInReach`, `drawnPlaces`, `placeStrength`, `foundStrength`, `placeHolders`, `placeTier`, `caveBeast` and `drawHolds`. The system's method `learn`, of a place, a state and who told of it, is the one way a hall learns of a place.
 
 ### Commands
 
-`SendSortie { place, way, squads[], members[], hands[], beasts[], first[], turnBack, confirmed[] }`, `CancelSortie { sortieId }`, `PayRansom { dwarfId }`, `KeepTale { sortieId, on }`, `AnswerMuster { sortieId, answer, without[] }`.
+`SendSortie { place, way, squads[], members[], hands[], beasts[], first[], turnBack, confirmed[] }`, `CancelSortie { sortieId }`, `PayRansom { dwarfId }`, `KeepTale { sortieId, on }`, `CallInSortie { sortieId }`, `AnswerMuster { sortieId, answer, without[] }`.
 
 ### Events consumed
 
@@ -912,6 +915,7 @@ They are in `src/systems/sorties/constants.ts`.
 | `RARE_GOODS` | flux, brimstone, iron, halite, tin, silver, gold, diamond, ruby, sapphire, emerald, platinum, bismuth, zinc | | the most wanted first |
 | `HOME_DAY_WORTH` | 5 | ☼ a dwarf a day | halls of 11 to 25 dwarves gained 3 to 7 |
 | `COME_IN_TICKS` | 600 | ticks | time to be at the depot before the foe |
+| `CALL_IN_CLEAR` | 20 | tiles | they are not called in into the arms of the foe |
 | `CARRY_DWARF`, `BEAST_CARRIES` | 10; mule 30, camel 40, yak 25, horse 20, reindeer 15 | weight | |
 | `MUSTER_DAYS`, `MARCH_DAYS` | 2, 1 | days | |
 | `MUSTER_NEEDS` | thirst 40, hunger 40, rest 30 | need | the marks of one who is called, above 10's own, since the road is long |

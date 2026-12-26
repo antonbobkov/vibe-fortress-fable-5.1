@@ -1046,3 +1046,4 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | traveller_same_tale |
 | thoughts | traveller_died |
 | thoughts | one_short_on_the_road |
+| confirmations | c_call_in |

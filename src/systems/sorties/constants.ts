@@ -76,6 +76,8 @@ export const RUNNER_DAYS_AHEAD = 2;
 export const RUNNER_MIN_ROAD = 3;
 /** They come in when the next foe is still so far off: time to be at the depot before it. */
 export const COME_IN_TICKS = 600;
+/** § The road, *Calling them in*: with a foe nearer than this to where they left, they go round to the edge farthest from it. */
+export const CALL_IN_CLEAR = 20;
 /** Days after the day due: the hall worries, one animal comes back alone, and the raid is counted lost. */
 export const OVERDUE_DAYS = 3;
 export const STRAY_DAYS = 5;

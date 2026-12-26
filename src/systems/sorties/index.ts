@@ -92,7 +92,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   readonly id = '27';
   readonly order = 27;
   override readonly subscribes: readonly EventType[] = ['CaravanAtDepot', 'CreatureDied', 'RaidEnded', 'ArtifactGained', 'DayPassed', 'BeastLeft'];
-  override readonly ownsCommands: readonly CommandType[] = ['SendSortie', 'CancelSortie', 'PayRansom', 'KeepTale', 'AnswerMuster'];
+  override readonly ownsCommands: readonly CommandType[] = ['SendSortie', 'CancelSortie', 'PayRansom', 'KeepTale', 'AnswerMuster', 'CallInSortie'];
 
   private readonly map: WorldMap | null;
   private readonly hall: number;
@@ -300,6 +300,11 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       const why = sortie === undefined ? 'not_found' : this.road.answer(sortie, cmd['answer'], without, ctx);
       return why === null ? OK : reject(why);
     }
+    if (cmd.type === 'CallInSortie') {
+      const sortie = this.sorties.find((s) => s.id === cmd['sortieId']);
+      const why = sortie === undefined ? 'not_found' : this.road.callIn(sortie, ctx);
+      return why === null ? OK : reject(why);
+    }
     if (cmd.type === 'KeepTale') return this.keepTale(cmd['sortieId'], cmd['on'], ctx);
     return reject('not_found');
   }
@@ -340,7 +345,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const story = this.storyOf(place);
     const facts: TaleFacts = {
       ...(story === undefined ? {} : { story }), place: place.name, days: tripDays(place.travel).out, way: wayTo(this.map?.size ?? 1, this.hall, place.region), left: s.left ?? ctx.tick, went: s.members.length + s.hands.length,
-      beasts: s.beasts.map(species), lost: s.told?.outcome === 'lost', nth: this.sorties.filter((other) => other.tale !== undefined).length, seed: ctx.world.seed,
+      beasts: s.beasts.map(species), lost: s.told?.outcome === 'lost', ...(s.called === true ? { called: true } : {}), nth: this.sorties.filter((other) => other.tale !== undefined).length, seed: ctx.world.seed,
       name: (id) => ctx.world.entities.get(id, C.Creature)?.name ?? '',
     };
     s.tale = input === undefined || result === undefined ? writeEmptyTale(facts, ctx.registry) : writeTale(input, result, facts, ctx.registry);
@@ -608,6 +613,10 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       current: () => {
         const sortie = this.live();
         return sortie === undefined ? undefined : this.sortieView(sortie);
+      },
+      callIn: () => {
+        const sortie = this.live();
+        return sortie === undefined || this.ctxRef === null ? undefined : this.road.wouldComeIn(sortie, { world: this.ctxRef.world, readers: this.ctxRef.readers, registry: this.registry, tick: this.now() });
       },
       sent: () => this.sorties.map((s) => this.sortieView(s)),
       taleFight: (id) => {

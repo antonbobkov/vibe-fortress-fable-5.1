@@ -4,7 +4,7 @@
  */
 
 import { seasonOf } from '@core/calendar';
-import { C } from '@core/components';
+import { C, type Party } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
@@ -152,15 +152,16 @@ export function foesAtTheEdge(readers: ReaderSetLike, tick: Tick): string | unde
   return foesHere(readers) ?? readers.of<ThreatsReader>('18').coming().find((c) => c.arrivalTick - tick < COME_IN_TICKS)?.kind;
 }
 
-function foesHere(readers: ReaderSetLike): string | undefined {
+const foesHere = (readers: ReaderSetLike): string | undefined => hostileParties(readers)[0]?.purpose;
+
+/** The parties of 18's on the map that keep a raiding party off it; a thief does not, nor an ambush nobody has met. */
+export function hostileParties(readers: ReaderSetLike): Party[] {
   const threats = readers.of<ThreatsReader>('18');
-  for (const id of threats.activeParties()) {
+  return threats.activeParties().flatMap((id) => {
     const party = threats.party(id);
-    if (party === undefined || party.purpose === 'caravan' || party.purpose === 'thief') continue;
-    if (party.purpose === 'ambush' && party.ambushSprung !== true) continue;
-    return party.purpose;
-  }
-  return undefined;
+    if (party === undefined || party.purpose === 'caravan' || party.purpose === 'thief') return [];
+    return party.purpose === 'ambush' && party.ambushSprung !== true ? [] : [party];
+  });
 }
 
 /** Every day of a trip that would fall in winter closes the passes (§ The order, winter). */

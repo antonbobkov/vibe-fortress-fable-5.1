@@ -90,6 +90,7 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `home.some` | Some did. |
 | `home.one` | One did. |
 | `home.none` | Nobody did. |
+| `home.called` | After who came home: they were called in from the hills, with a foe about. |
 | `empty` | Nobody held the place. |
 | `hall.lived` | Of an old hall, after the road: who dug it. |
 | `hall.ours` | The same of a hall that was the player's own, in an earlier game. |
@@ -355,6 +356,9 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `home.one` | {who} came home alone. |
 | `home.none` | Nobody came home. |
 | `home.none` | Not one of the {of} came home. |
+| `home.called` | There was a foe about at home. They did not wait in the hills for it to go. |
+| `home.called` | They were in the hills, with a foe between them and the door. We called, and they came. |
+| `home.called` | They were not done yet: there was a foe at home, and we called them in. |
 | `empty` | The place stood empty. |
 | `empty` | They found it cold and empty. |
 | `empty` | There was nobody there, and nothing to take. |

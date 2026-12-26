@@ -480,7 +480,7 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 | `Enter` | send a party there |
 | `s` | send scouts there |
 | `w` | the far map |
-| `c` | call off the party that has not left yet |
+| `c` | call off the party that has not left yet, or call in the one that waits in the hills |
 | `g` | the grudge book, and back |
 | `t` | the tale of the last of our raids |
 | `p` | pay the price asked for the chosen one of ours, or for the first the hall can pay for |
@@ -1150,6 +1150,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_sortie_artifact` | "{dwarf} bears {artifact} ({value} ☼). If {dwarf} falls there, it stays there. Let it go along?" | No |
 | `c_sortie_robs` | "{people} will not trade with us for two years, and will not forget. Their regard for us falls from {now} to {after}. Send them?" | No |
 | `c_sortie_robs_deep` | "{people} will not trade with us for two years, and will not forget. Their regard for us falls from {now} to {after}, and while it is so low no caravan of theirs comes at all. Send them?" | No |
+| `c_call_in` | "{who} would step on at the {edge} edge{hurt}. {foe} What they carry they lay down there, and from there they are under your orders. Call them in?" | No |
 
 ## Settings
 

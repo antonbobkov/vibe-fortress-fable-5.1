@@ -107,6 +107,8 @@ export interface Sortie {
   film?: Film;
   runner?: NonNullable<SortieView['runner']>;
   overdue?: true;
+  /** The player called them in from the hills while there was a foe about; absent: no. */
+  called?: true;
   /** The animal that came back alone. */
   stray?: EntityId;
   told?: SortieTold;

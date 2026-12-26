@@ -6,7 +6,7 @@ import type { GrudgeView } from './grudge';
 import type { LostThing } from './grudge-things';
 import type { Holders } from './holders';
 import type { HeldGood } from './holds';
-import type { AwayView, SortieCheck, SortieChoice, SortieOrder, SortieView, TaleFight } from './order';
+import type { AwayView, CallIn, SortieCheck, SortieChoice, SortieOrder, SortieView, TaleFight } from './order';
 import type { HeardPlace, HeldDwarf, Knowing } from './state';
 import type { Civ, EntityId, TileIndex } from '@core/types';
 
@@ -82,6 +82,8 @@ export interface SortiesReader {
   check(order: SortieOrder): SortieCheck;
   /** The raid that is mustering, away or on its way in; undefined for none. One is out at a time. */
   current(): SortieView | undefined;
+  /** What would come of calling in the party that waits in the hills; undefined while none does, or where nobody can step on. */
+  callIn(): CallIn | undefined;
   /** Every raid the hall has sent, the oldest first, as the hall knows of them. */
   sent(): readonly SortieView[];
   /** What the fight of a tale is watched from; undefined for one that cannot be watched any more, or never was a fight. */

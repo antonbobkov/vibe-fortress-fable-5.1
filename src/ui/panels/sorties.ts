@@ -7,8 +7,9 @@
 
 import type { Rect } from '@render/cellbuffer';
 import { normalizeKey, type KeyPress } from '@platform/input';
+import { TICKS_PER_HOUR } from '@core/constants';
 import type { EntityId } from '@core/types';
-import { lostAt, RANSOM_PLACES, type HeldDwarf, type PlaceView, type SortiesReader, type SortieView } from '@systems/sorties';
+import { lostAt, RANSOM_PLACES, type CallIn, type HeldDwarf, type PlaceView, type SortiesReader, type SortieView } from '@systems/sorties';
 import { acceleratorOf } from '../keymap';
 import { placeEmpty, placeGoods, placeHeldBy, placeRoadShort, placeSprite, placeStanding, placeTooFar, takingsText, takingsWorth } from '../place-lines';
 import { priceOf, type Price } from '../sorties/price';
@@ -21,8 +22,9 @@ import { daysTo, nameOf, namesOf, orderText, partyText, placeOf, placeWords, sor
 import type { Surface } from '../surface';
 import { bar, captionButtons, label, scrolledBody, scrollKey, scrollView, separator, wrapLabel, type CaptionRun, type ScrollView } from '../widgets';
 import { markPortrait } from '../graphical/portraits';
-import type { PanelContext } from './context';
+import { confirmThen, type PanelContext } from './context';
 import { graphics } from './gfx';
+import { hostilesText } from './threats';
 
 /** The last raids told of at the panel's foot. */
 const TALES_SHOWN = 3;
@@ -99,6 +101,20 @@ export class SortiesPanel {
     return true;
   }
 
+  /** Call in the party that waits in the hills, once the player has been told what he does; false when none waits. */
+  callIn(ctx: PanelContext): boolean {
+    if (reader(ctx)?.current()?.state !== 'waiting') return false;
+    const now = reader(ctx)?.callIn();
+    if (now === undefined) ctx.notice?.(ctx.strings.get('ui.sorties.call_in.nowhere'), true);
+    else {
+      confirmThen(ctx, 'c_call_in', callInWords(ctx, now), () => {
+        ctx.submit({ type: 'CallInSortie', sortieId: now.sortieId });
+        ctx.focusOn(now.tile);
+      });
+    }
+    return true;
+  }
+
   /** Pay for the one who is meant, or say what is short; false when no price is asked for him. */
   payFor(ctx: PanelContext): boolean {
     const price = this.meant(ctx);
@@ -130,7 +146,7 @@ export class SortiesPanel {
       return true;
     }
     if (letter === 'g' && this.turn(ctx)) return true;
-    if (letter === 'c' && this.callOff(ctx)) return true;
+    if (letter === 'c' && (this.callOff(ctx) || this.callIn(ctx))) return true;
     if (letter === 'p' && this.payFor(ctx)) return true;
     if (letter === 'o' && this.orderRest(ctx)) return true;
     if (letter === 'a' && reader(ctx)?.current()?.muster?.asks !== undefined && ctx.openMuster !== undefined) {
@@ -225,6 +241,16 @@ function drawBook(s: Surface, col: number, row: number, cols: number, panel: Sor
   });
 }
 
+/** What the question says: who would step on, where, how they are, and how far the enemy is from there. */
+function callInWords(ctx: PanelContext, now: CallIn): Readonly<Record<string, string | number>> {
+  const { strings } = ctx;
+  const hurt = now.hurt === 0 ? '' : now.senseless === 0 ? strings.get('ui.sorties.call_in.hurt', { n: now.hurt }) : strings.get('ui.sorties.call_in.senseless', { n: now.hurt, senseless: now.senseless });
+  const foe = now.foes !== undefined ? strings.get('ui.sorties.call_in.foes', { foes: hostilesText(ctx, now.foes.seen), n: now.foes.tiles })
+    : now.coming !== undefined ? strings.get('ui.sorties.call_in.coming', { n: Math.max(1, Math.round((now.coming.tick - ctx.readers.calendar.tick) / TICKS_PER_HOUR)), edge: strings.get(`ui.edge.${now.coming.edge}`) })
+    : strings.get('ui.sorties.call_in.unseen');
+  return { who: strings.get('ui.sorties.call_in.who', { n: now.dwarves.length }), edge: strings.get(`ui.edge.${now.edge}`), hurt, foe };
+}
+
 /** Scrolls the panel so that what a key has chosen stands in it. */
 function bringIn(panel: SortiesPanel, first: number, after: number, rows: number): void {
   if (!panel.follow) return;
@@ -292,6 +318,10 @@ function drawAway(s: Surface, col: number, row: number, cols: number, sortie: So
   else if (sortie.overdue === true) say(strings.get('ui.sorties.overdue'), t.alert);
   else if (due !== undefined && now > due) say(strings.get('ui.sorties.late', { date: sortieDate(strings, due), days: daysTo(due, now) }), t.alert);
   else if (due !== undefined) say(strings.get('ui.sorties.home_by', { date: sortieDate(strings, due), days: daysTo(now, due) }), t.value);
+  if (sortie.state === 'waiting') {
+    captionButtons(s, col, row, strings.get('ui.sorties.key.call_in'), [() => ctx.ownKey?.('c')], { width: cols });
+    row += 1;
+  }
   if (sortie.runner !== undefined) {
     const { hurt, dead, taken } = sortie.runner;
     say(strings.get(`ui.sorties.runner.${sortie.runner.outcome ?? (sortie.order.way === 'sneak' ? 'slipped_out' : 'won')}`, { hurt: hurt.length, dead: dead.length }), dead.length > 0 ? t.alert : t.good);

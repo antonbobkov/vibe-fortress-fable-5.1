@@ -42,6 +42,8 @@ export interface TaleFacts {
   readonly beasts: readonly string[];
   /** Whether anybody came home to tell it. */
   readonly lost: boolean;
+  /** They were called in from the hills, with a foe about. */
+  readonly called?: true;
   /** The name of one of the hall's who did not go along: he sat in their cage. */
   readonly name?: (id: EntityId) => string;
   /** Tales told in the hall before this one. */
@@ -257,6 +259,7 @@ export function writeEmptyTale(facts: TaleFacts, registry: Registry): TaleLine[]
     ...(facts.beasts.length > 0 ? [along(w, facts)] : []),
     { at: 0, beat: 'empty', say: () => ({}) },
     { at: 0, beat: 'home.all', say: () => ({ n: w.number(facts.went) }) },
+    ...(facts.called === true ? [{ at: 0, beat: 'home.called', say: () => ({}) }] : []),
   ].map(({ at, beat, say }) => ({ at, beat, text: w.line(beat, say()) }));
 }
 
@@ -483,6 +486,7 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   else if (home.length === facts.went) tell(last, 'home.all', MUST, () => ({ n: w.number(facts.went) }));
   else if (home.length === 1) tell(last, 'home.one', MUST, () => ({ who: party.name(home[0] as EntityId), of: w.number(facts.went) }));
   else tell(last, 'home.some', MUST, () => ({ n: w.number(home.length), of: w.number(facts.went) }));
+  if (facts.called === true) tell(last, 'home.called', MUST);
 
   // The names are given as the lines are told, so that each is whole where it first stands.
   return choose(beats, input.ground.kind === 'hold' ? TALE_LINES_HOLD : TALE_LINES_MOST).map(({ at, beat, say, text }) => ({ at, beat, text: text ?? w.line(beat, say()) }));
