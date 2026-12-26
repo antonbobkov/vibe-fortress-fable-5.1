@@ -108,7 +108,7 @@ All the rules were on together, so the sweep cannot divide a figure among them. 
 ## What to change, and what to leave
 
 - **Change nothing of T-1603 to T-1625.** Nothing here speaks against any of them.
-- **Mend:** [a squad on hold walks half way to a kill](../../docs/work/T-1679-hold-walks-half-way-to-a-kill.md). It is older than these rules.
+- **Mend:** [a squad on hold walks half way to a kill](../../docs/archive/tasks/T-1679-hold-walks-half-way-to-a-kill.md). It is older than these rules.
 - **Leave alone:** the 14 days a wave may wait (no wave came near a second one); the senseless raider left behind with his loot dropped; fire held for guests; a ghost's stay.
 - **Look again** at the dead by raiders at peril 2 when the next sweep is read.
 
