@@ -51,7 +51,7 @@
     "id": "order",
     "check": "order_queued",
     "highlight": "orders",
-    "text": "Workshops make what is ordered. In Orders, [n] adds another order: type part of a recipe's name, such as bed, and press Enter. An order waits for a workshop that can make it."
+    "text": "Workshops make what is ordered. In Orders, [n] adds another order: type part of a recipe's name, such as blocks, and press Enter. An order waits for a workshop that can make it."
   },
   {
     "id": "farm",

@@ -351,7 +351,7 @@
   },
   {
     "id": "hint_ore",
-    "trigger": "the first smelter idle for want of ore (WorkshopBlocked), after its line, or the first search in Orders that says ore is needed; {seen} names, of the rocks seen so far, those that may hold iron and copper (the hosts of [minerals-and-metals.md](minerals-and-metals.md) § Ores), or says that none does",
+    "trigger": "the first workshop idle for want of ore (WorkshopBlocked; a smelter, or the mason's workshop that works the smelter out), after its line, or the first search in Orders that says ore is needed; {seen} names, of the rocks seen so far, those that may hold iron and copper (the hosts of [minerals-and-metals.md](minerals-and-metals.md) § Ores), or says that none does",
     "text": "Ore runs in veins through the rock, and in a wall it shows in a colour of its own; [k] names it. {seen} A dug tile shows the rock all round it, so a long narrow tunnel finds more than a wide room. Go down, and try each new kind of rock."
   },
   {
