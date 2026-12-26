@@ -38,7 +38,7 @@ import type { SortiePort } from './port';
 import type { PlaceView, SortiesReader } from './reader';
 import { endOfFilm, packed, unpacked } from './record';
 import { Road } from './road';
-import { checkOrder, choices, orderOf, tripDays, type SortieHall } from './rules';
+import { checkOrder, choices, distinct, orderOf, tripDays, type SortieHall } from './rules';
 import { KNOWINGS, type HeardPlace, type Knowing, type PlaceSource, type Sortie, type SortiesStateV1 } from './state';
 import { placeKind } from './tables';
 import { oldStory, type OldStory } from './old-story';
@@ -113,13 +113,14 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   private waveBuilt = PLACE_WAVE_BUILT;
   private readonly book = new GrudgeBook({
     nearest: (kinds, tick) => {
-      const place = this.inReach().find((p) => kinds.includes(p.kind) && this.holdersOf(this.heard.get(placeKey(p)) ?? { ...p, goods: [], known: 'rumoured', learned: 0, from: 'loss' }, tick).length > 0);
+      const place = this.inReach().find((p) => kinds.includes(p.kind) && !this.road.emptied(this.live(), placeKey(p), tick) && this.holdersOf(this.heard.get(placeKey(p)) ?? { ...p, goods: [], known: 'rumoured', learned: 0, from: 'loss' }, tick).length > 0);
       return place === undefined ? undefined : placeKey(place);
     },
     lair: (species) => {
       const lair = this.lairOf(species);
       return lair === undefined ? undefined : placeKey(lair);
     },
+    sought: (key) => this.live()?.input?.ours?.some((o) => o.key === key) === true,
     learn: (key, ctx) => {
       const place = this.heard.get(key) ?? this.inReach().find((p) => placeKey(p) === key);
       if (place !== undefined) this.learn(place, 'known', 'loss', ctx);
@@ -137,6 +138,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       book: this.book,
       place: (key) => this.heard.get(key) as HeardPlace,
       get rng() { return own().rngRef as RngStream; },
+      sought: (id) => this.live()?.input?.captives?.some((c) => c.who === id) === true,
       gateFrom: (place, gate, ctx) => this.road.arrival({ order: { place }, ...(gate === undefined ? {} : { gate }) }, ctx),
       spend: (good, material, count, from, ctx) => this.road.load({ type: ctx.registry.table('items').index(good), materialId: ctx.registry.table('materials').index(material) }, count, from, ctx),
     });
@@ -220,12 +222,12 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     }
   }
 
-  /** § What the hall knows, tracks: a great beast that was here has left a way that can be followed, alive or dead. A lair whose beast lies dead stands open. */
+  /** § What the hall knows, tracks: a great beast that was here has left a way that can be followed, alive or dead. A lair whose beast lies dead stands open, and so does that of one the sun caught. */
   private tracks(species: string, event: GameEvent, ctx: TickContext): void {
     const lair = this.lairOf(species);
     if (lair !== undefined) {
       const key = placeKey(lair);
-      const slain = event['outcome'] === 'slain';
+      const slain = event['outcome'] === 'slain' || event['outcome'] === 'dawn';
       this.learn(this.heard.get(key) ?? lair, 'known', 'tracks', ctx);
       const heard = this.heard.get(key) as HeardPlace;
       if (slain) {
@@ -325,8 +327,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const refusal = check.refusals[0];
     if (refusal !== undefined) return reject(refusal.reason);
     const sortie: Sortie = {
-      id: this.sorties.length + 1, order, state: 'mustering', ordered: ctx.tick, since: ctx.tick, members: [...check.goes], hands: [...order.hands].sort((a, b) => a - b),
-      beasts: [...order.beasts].sort((a, b) => a - b), supplies: { meals: check.supplies.meals.needs, drinks: check.supplies.drinks.needs },
+      id: this.sorties.length + 1, order, state: 'mustering', ordered: ctx.tick, since: ctx.tick, members: [...check.goes], hands: distinct(order.hands),
+      beasts: distinct(order.beasts), supplies: { meals: check.supplies.meals.needs, drinks: check.supplies.drinks.needs },
     };
     this.sorties.push(sortie);
     this.road.muster(sortie, ctx);
@@ -353,9 +355,10 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       return own?.species ?? ctx.registry.table<{ id: string }>('creatures').byIndex(ctx.world.entities.get(id, C.Creature)?.species ?? -1)?.id ?? '';
     };
     const story = this.storyOf(place);
+    const owed = this.book.unavenged(s.order.place).map((d) => d.name).filter((n) => n !== '');
     const facts: TaleFacts = {
       ...(story === undefined ? {} : { story }), place: place.name, days: tripDays(place.travel).out, way: wayTo(this.map?.size ?? 1, this.hall, place.region), left: s.left ?? ctx.tick, went: s.members.length + s.hands.length,
-      beasts: s.beasts.map(species), lost: s.told?.outcome === 'lost', ...(s.called === true ? { called: true } : {}), nth: this.sorties.filter((other) => other.tale !== undefined).length, seed: ctx.world.seed,
+      beasts: s.beasts.map(species), lost: s.told?.outcome === 'lost', ...(s.called === true ? { called: true } : {}), ...(owed.length === 0 ? {} : { owed }), nth: this.sorties.filter((other) => other.tale !== undefined).length, seed: ctx.world.seed,
       name: (id) => ctx.world.entities.get(id, C.Creature)?.name ?? '',
     };
     s.tale = input === undefined || result === undefined ? writeEmptyTale(facts, ctx.registry) : writeTale(input, result, facts, ctx.registry);

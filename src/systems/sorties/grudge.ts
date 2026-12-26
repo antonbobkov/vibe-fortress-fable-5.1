@@ -83,6 +83,8 @@ export interface GrudgeHost {
   nearest(kinds: readonly string[], tick: Tick): string | undefined;
   /** Where a great beast of a species has its lair, in reach: its key. */
   lair(species: string): string | undefined;
+  /** A raid of ours that is not home yet went there while the thing, by its {@link lostKey}, lay there: whether it brings it is known when it is. */
+  sought(key: string): boolean;
   /** The hall knows the place from now on. */
   learn(place: string, ctx: TickContext): void;
 }
@@ -126,12 +128,13 @@ export class GrudgeBook {
     if (note !== undefined) this.noteItem(itemId, note, ctx);
   }
 
-  private noteItem(id: EntityId, note: GrudgeNote, ctx: TickContext): void {
+  /** `inside`: it was in another thing, which counts for all that is small in it, as in 18's count of a party's loot. */
+  private noteItem(id: EntityId, note: GrudgeNote, ctx: TickContext, inside = false): void {
     const { entities } = ctx.world;
     const thing = thingOf(ctx, id);
-    if (thing === 'small') note.more += entities.get(id, C.Item)?.count ?? 0;
+    if (thing === 'small') note.more += inside ? 0 : entities.get(id, C.Item)?.count ?? 0;
     else if (thing !== null) note.things.push(thing);
-    for (const inside of entities.get(id, C.Container)?.contents ?? []) if (entities.get(inside, C.Item)?.art === undefined) this.noteItem(inside, note, ctx);
+    for (const one of entities.get(id, C.Container)?.contents ?? []) if (entities.get(one, C.Item)?.art === undefined) this.noteItem(one, note, ctx, true);
   }
 
   /** 18, as a thief leads an animal off the map. True: the book has it, and it is not to be destroyed. */
@@ -255,6 +258,11 @@ export class GrudgeBook {
     return this.open().filter((l) => l.place === place).flatMap((l) => (l.things ?? []).map((thing, k) => ({ key: lostKey(l, k), thing, since: l.tick })).filter(({ thing }) => thing.home === undefined));
   }
 
+  /** The dead of the lines that are open against the place: not those it holds. */
+  unavenged(place: string): readonly LostDwarf[] {
+    return this.open().filter((l) => l.place === place && l.kind !== 'kin_held').flatMap((l) => l.dead ?? []);
+  }
+
   /** A line of the book is open against the place. */
   owes(place: string): boolean {
     return this.open().some((l) => l.place === place);
@@ -333,7 +341,8 @@ export class GrudgeBook {
       const thing = line.things?.find((t) => t.kind === 'artifact' && t.name === name && t.home === undefined);
       if (thing === undefined) continue;
       this.cameHome(thing, ctx.tick);
-      if (line.kind !== 'artifact') continue;
+      // Of a line about more than it the rest may lie there still, or be home already.
+      if (!(line.things ?? []).every((t) => t.home !== undefined)) continue;
       line.closed = { how: 'home', tick: ctx.tick };
       this.strike([line], [thing], line.place, ctx);
     }
@@ -342,7 +351,7 @@ export class GrudgeBook {
   /** A day is over: what bandits had long enough is sold. */
   day(ctx: TickContext): void {
     for (const line of this.open()) {
-      if (line.until === undefined || line.until > ctx.tick) continue;
+      if (line.until === undefined || line.until > ctx.tick || line.things?.some((_thing, k) => this.host.sought(lostKey(line, k))) === true) continue;
       for (const thing of line.things ?? []) {
         if (thing.home !== undefined) continue;
         delete thing.item;

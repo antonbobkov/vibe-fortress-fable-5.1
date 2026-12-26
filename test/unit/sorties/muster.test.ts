@@ -170,6 +170,8 @@ describe('27 the muster', () => {
         expect(top()).toBeInstanceOf(MusterScreen);
         game.handleKey({ key: 'w', repeat: false, shift: false, ctrl: false, alt: false, meta: false });
         expect(top()).toBe('fortress');
+        // It goes on as fast as it went when the question came.
+        expect(game.host.speed()).toBe(2);
         expect(asks()).toBe(false);
       }
     }

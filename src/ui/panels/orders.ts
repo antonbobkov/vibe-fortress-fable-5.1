@@ -30,7 +30,7 @@ import {
 import { inputStep } from '../input-step';
 import { jobLabor, jobWait } from '../job-wait';
 import { buildCostText, onlyTraded, tradedText } from '../workshop-cost';
-import { alternativesName, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, inputUnits, itemName, lackItemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
+import { alternativesName, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, inputUnits, itemName, lackItemName, jobBlockText, keepCounts, listText, lackHeld, lackText, matchName, materialKept, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
@@ -914,7 +914,16 @@ export class OrdersPanel {
       const waiting = waitingFor(ctx, reason, recipe);
       if (waiting !== null) return s.get('ui.orders.added_waiting', { qty, recipe: recipe.name, item: lack?.item ?? waiting.item, n: lack?.have ?? waiting.n });
     }
-    return s.get('ui.orders.added', { qty, recipe: recipe.name, where: this.whereName(ctx, workshopId, recipe) });
+    return this.orderedText(ctx, qty, recipe, workshopId);
+  }
+
+  /** "Ordered: ×5 Shield · any carpenter's workshop · 1 log and 1 bar each": what one takes, when it takes more than one kind of thing. */
+  private orderedText(ctx: PanelContext, qty: string, recipe: RecipeRow | undefined, workshopId: EntityId): string {
+    const s = ctx.strings;
+    const line = s.get('ui.orders.added', { qty, recipe: recipe?.name ?? '', where: this.whereName(ctx, workshopId, recipe) });
+    if (recipe === undefined || recipe.inputs.length < 2) return line;
+    const stuff = listText(s, recipe.inputs.map((input) => `${input.count} ${matchName(ctx.registry, input.match, input.count, s)}`), 'and');
+    return s.get('ui.orders.added_takes', { line, stuff });
   }
 
   // ---------- the list ----------
@@ -982,7 +991,10 @@ export class OrdersPanel {
     const next = clampCount(now + delta);
     if (next === now) { ctx.notice?.(s.get('ui.orders.count_limit', { min: ORDER_COUNT_MIN, max: ORDER_COUNT_MAX })); return; }
     ctx.submit({ type: 'EditWorkOrder', workshopId: row.entry.workshopId, index: row.entry.index, patch: maintain ? { threshold: next } : { remaining: next } });
-    const recipeId = this.reader(ctx)?.recipe(order.recipe)?.id;
+    const recipe = this.reader(ctx)?.recipe(order.recipe);
+    // The line of the order as it was a moment ago would still say ×1.
+    ctx.notice?.(this.orderedText(ctx, s.get(maintain ? 'ui.orders.qty.keep' : 'ui.orders.qty.once', { n: next }), recipe, row.entry.workshopId));
+    const recipeId = recipe?.id;
     const asks = recipeId === undefined ? undefined : this.placed.get(`${row.entry.workshopId}:${recipeId}`);
     if (!maintain && asks !== undefined && asks.length > 0) asks[asks.length - 1] = { count: next, materialFilter: order.materialFilter };
   }
@@ -1021,7 +1033,7 @@ export class OrdersPanel {
       qty = maintain ? s.get('ui.orders.qty.keep', { n: order.threshold }) : s.get('ui.orders.qty.once', { n: count });
     }
     ctx.submit(cmd);
-    ctx.notice?.(s.get('ui.orders.added', { qty, recipe: recipe?.name ?? '', where: this.whereName(ctx, workshopId, recipe) }));
+    ctx.notice?.(this.orderedText(ctx, qty, recipe, workshopId));
     return cmd;
   }
 

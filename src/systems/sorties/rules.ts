@@ -179,7 +179,7 @@ function winterCloses(hall: SortieHall, place: HeardPlace, days: number): boolea
   return false;
 }
 
-const distinct = (ids: readonly EntityId[]): EntityId[] => [...new Set(ids)].sort((a, b) => a - b);
+export const distinct = (ids: readonly EntityId[]): EntityId[] => [...new Set(ids)].sort((a, b) => a - b);
 
 /** All that is said of an order before it is given: its refusals in the order `SendSortie` checks them, and its counts. */
 export function checkOrder(hall: SortieHall, order: SortieOrder): SortieCheck {
@@ -198,7 +198,7 @@ export function checkOrder(hall: SortieHall, order: SortieOrder): SortieCheck {
   const people = distinct([...goes, ...hands]);
   const beasts = distinct(order.beasts);
 
-  const known = (order.squads.every((id) => entities.has(id, C.Squad)) && hands.every((id) => staysHome(hall, id) === null && !goes.includes(id))
+  const known = (order.squads.every((id) => entities.has(id, C.Squad)) && hands.every((id) => staysHome(hall, id) === null && (entities.get(id, C.Soldier)?.squadId ?? 0) === 0)
     && beasts.every((id) => carries(hall, id) > 0) && (!scouting || stays.length === 0));
   if (place === undefined || !known) refusals.push({ reason: 'not_found' });
   if (!wellFormed(order)) refusals.push({ reason: 'bad_setting' });
@@ -217,13 +217,14 @@ export function checkOrder(hall: SortieHall, order: SortieOrder): SortieCheck {
   if (place !== undefined && winterCloses(hall, place, days.total)) refusals.push({ reason: 'winter_closed' });
 
   const atHome = readers.of<DwarvesReader>('10').list().length - people.length;
-  const count = (needs: number, has: number, keep: number): SupplyCount => ({ needs, has, spare: Math.max(0, has - keep) });
+  // `keep`: what those at home eat or drink in `SORTIE_LARDER_KEEP_DAYS`.
+  const count = (needs: number, has: number, keep: number): SupplyCount => ({ needs, has, left: Math.floor((Math.max(0, has - needs) * SORTIE_LARDER_KEEP_DAYS) / Math.max(1, keep)) });
   const supplies = {
     meals: count(mealsFor(people.length, days.total), items.countAvailable(FOOD), mealsFor(atHome, SORTIE_LARDER_KEEP_DAYS) + guestTakes(readers, 'meals', SORTIE_LARDER_KEEP_DAYS)),
     drinks: count(drinksFor(people.length, days.total), items.countAvailable(DRINK), drinksFor(atHome, SORTIE_LARDER_KEEP_DAYS) + guestTakes(readers, 'drinks', SORTIE_LARDER_KEEP_DAYS)),
   };
   for (const what of ['meals', 'drinks'] as const) {
-    if (supplies[what].needs > supplies[what].spare) refusals.push({ reason: 'short_supplies', what, needs: supplies[what].needs, n: supplies[what].spare });
+    if (supplies[what].needs > supplies[what].has) refusals.push({ reason: 'short_supplies', what, needs: supplies[what].needs, n: supplies[what].has });
   }
 
   const means = place?.kind === HOLD && !scouting && (place.emptyUntil ?? 0) <= hall.tick ? meansFor(order.way === 'sneak' ? 'sneak' : 'storm', readers, hall.registry) : undefined;

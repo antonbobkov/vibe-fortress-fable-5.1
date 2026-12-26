@@ -6,7 +6,7 @@ import type { SortieOrder } from '@systems/sorties';
 import { graphics } from '../panels/gfx';
 import type { Surface } from '../surface';
 import { label, wrapLabel } from '../widgets';
-import { spreadText, takingsText, trialsText, turnsEarly, unseenText } from './send-words';
+import { spreadText, takingsText, trialsText, turnedText, unseenText } from './send-words';
 import type { SortieWords } from './words';
 
 /** Lamps in a row: 48 are three rows of 16. */
@@ -17,7 +17,7 @@ const LAMPS_ACROSS = 16;
  * the odds are read at a glance; the ones still to come are dark. Then what the trials cost and brought; `trade`: what
  * that is worth. The row after it.
  */
-export function drawTrials(s: Surface, top: { readonly col: number; readonly row: number; readonly cols: number }, r: Reckoning, ctx: SortieWords, order: Pick<SortieOrder, 'place' | 'way'>, trade: { readonly text: string; readonly poor: boolean } = { text: '', poor: false }): number {
+export function drawTrials(s: Surface, top: { readonly col: number; readonly row: number; readonly cols: number }, r: Reckoning, ctx: SortieWords, order: Pick<SortieOrder, 'place' | 'way' | 'turnBack'>, trade: { readonly text: string; readonly poor: boolean } = { text: '', poor: false }): number {
   const { col, cols } = top;
   let { row } = top;
   const { strings } = ctx;
@@ -45,7 +45,8 @@ export function drawTrials(s: Surface, top: { readonly col: number; readonly row
   if (r.gone !== undefined) fact('ui.send_sortie.not_home', spreadText(strings, r.gone), r.gone.usual > 0 ? t.bad : r.gone.most > 0 ? t.alert : t.good);
   if (r.taken !== undefined) fact('ui.send_sortie.taken', spreadText(strings, r.taken), r.taken.usual > 0 ? t.bad : t.alert);
   if (r.run > 0) fact('ui.send_sortie.likely_home', takingsText(ctx, r, order.place) || strings.get('ui.send_sortie.nothing'), r.takings.length + r.ours.length > 0 ? t.good : t.dim);
-  if (turnsEarly(r)) row += wrapLabel(s, col, row, strings.get('ui.send_sortie.turns_early', { n: r.turnedBack, of: r.run }), { fg: t.alert, width: cols, keys: false });
+  const turned = turnedText(ctx, r, order);
+  if (turned !== '') row += wrapLabel(s, col, row, turned, { fg: t.alert, width: cols, keys: false });
   if (trade.text !== '') row += wrapLabel(s, col, row, trade.text, { fg: trade.poor ? t.alert : t.good, width: cols, keys: false });
   const unseen = unseenText(strings, r);
   if (unseen !== '') row += wrapLabel(s, col, row, unseen, { fg: t.alert, width: cols, keys: false });

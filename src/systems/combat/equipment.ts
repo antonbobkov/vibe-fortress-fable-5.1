@@ -578,7 +578,7 @@ function lookAtKit(
 ): void {
   const entities = ctx.world.entities;
   const registry = ctx.registry;
-  // One who is on the road with a raid (27) has what it went with; the stock at home is not in its reach.
+  // One who is away with a raid (27) has his kit with him, and nothing of the hall's gets to him there.
   if (!entities.alive(soldierId) || entities.has(soldierId, C.Away)) return;
   // The pool is remade when a claim or a drop of this soldier's kit has created or destroyed an item.
   let current = pooled;

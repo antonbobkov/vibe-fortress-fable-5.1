@@ -59,6 +59,7 @@ import { FISH_BASE_PERMILLE, FISH_PER_SKILL, FISH_PER_TILE, MIN_FISHING_TILES } 
 import type { Rgb } from '@render/palette';
 import { drawBuildingLines, ownerPickLines, type BuildingLine } from './building';
 import { cellIcon, rowMark } from './gfx';
+import { carvingAt } from '../carvings';
 import { dwarvesOf, nameOf, professionOf } from './units';
 import { drawStockpileEditor, StockpileEditor, PRESET_ORDER } from './stockpile-editor';
 import { moveAllFeed, moveAllGrazers } from './look-pasture';
@@ -129,6 +130,8 @@ export class ZoneTool {
    * ladder's, and `Esc` closes the panel instead of going back to the menu.
    */
   byClick = false;
+  /** The tile that click was on: the inspector says what is carved there (03 § Engravings); null when the zone was opened otherwise. */
+  clicked: TileIndex | null = null;
   /** The menu's zone list: the row `Tab` has focused (-1: none), and the first row in view. */
   listFocus = -1;
   listScroll = 0;
@@ -234,6 +237,7 @@ export class ZoneTool {
     this.cancel();
     this.selected = 0;
     this.byClick = false;
+    this.clicked = null;
     this.listFocus = -1;
   }
 
@@ -691,6 +695,9 @@ function drawZoneMenu(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext,
   if (row < bottom) label(s, col, bottom - 1, strings.get('ui.zone.list_keys'), { fg: t.dim, width });
 }
 
+/** The most rows a carving's sentence takes over a zone's settings. */
+const CARVING_LINES = 4;
+
 /**
  * The panel body (the title row is the sidebar's): the menu, or a selected zone's inspector in its
  * place (T-680). `onOpen` opens a zone of the menu's list; by default it selects the zone.
@@ -712,6 +719,12 @@ export function drawZonesPanel(s: Surface, rect: Rect, tool: ZoneTool, ctx: Pane
   separator(s, rect.col + 1, row, rect.cols - 2, strings.get('ui.zone.selected', { name: cutText(zoneName(ctx, zone), rect.cols - 7 - Array.from(size).length), n: zone.tiles.length }));
   cellIcon(s, rect.col, row, `icon:zone/${zone.type}`);
   row += 1;
+  // 24 § Inspection, What a carving shows: the click that opened the zone was on it.
+  const carved = tool.byClick && tool.clicked !== null && zone.tiles.includes(tool.clicked) ? carvingAt(ctx.readers, ctx.registry, strings, tool.clicked) : '';
+  if (carved !== '') for (const line of wrapText(carved, rect.cols - 2, CARVING_LINES)) {
+    label(s, rect.col + 1, row, line, { fg: s.theme.value, width: rect.cols - 2, keys: false });
+    row += 1;
+  }
   const bottom = rect.row + rect.rows - 1;
   if (zone.type === 'stockpile') {
     tool.settingsOf(0, null);

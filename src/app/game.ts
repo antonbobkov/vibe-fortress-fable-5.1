@@ -430,6 +430,7 @@ export class Game {
       interfaceScale: () => (this.atlas.cellPx * this.cssScale) / (CELL_PX_ZOOM_1 * this.surface.pixelRatio),
       covered: () => this.top() !== FORTRESS,
       layout: () => this.compositor.layout,
+      legendCells: (samples) => this.compositor.legendCells(samples),
       precondition: (i, kind) => {
         facts ??= new TerrainFacts(this.registry);
         return precondition(this.host.headless.map, i, kind, facts);
@@ -1439,20 +1440,24 @@ export class Game {
 
   /** A muster's question waits until the page over the fortress is closed. */
   private musterLater = false;
+  /** The hall's speed as that question came. */
+  private musterSpeed: Speed = 0;
 
   /**
    * Somebody has not come to the muster (`ui-screens/menus-and-world.md` § Somebody is missing): the question over the
    * fortress. The hall stands still behind it and goes on at its old speed once it is answered; put off, it stays still.
    */
   openMuster(): void {
+    const late = this.musterLater;
     this.musterLater = false;
     if (!this.host.started || this.host.viewOnly) return;
     const sortie = musterAsked(this.host.readers);
     if (sortie?.muster === undefined) return;
-    const speed = this.host.speed();
+    const speed = late ? this.musterSpeed : this.host.speed();
     this.host.setSpeed(0);
     if (this.top() !== FORTRESS) {
       this.musterLater = true;
+      this.musterSpeed = speed;
       return;
     }
     const { here } = sortie.muster;

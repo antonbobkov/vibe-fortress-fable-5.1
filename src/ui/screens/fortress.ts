@@ -89,7 +89,7 @@ import { CellsSaved, fitPanel, panelFit, recordsAt, type PanelRecords } from '..
 import { drawStockBar, stockBarRect, stockEntries, underStockBar } from '../stock-bar';
 import { drawCalendarPanel, weatherColor, weatherField, weatherGlyph, weatherOf } from '../panels/calendar';
 import { drawOverlaysPanel, OVERLAY_ROWS, OverlayMenu } from '../panels/overlays';
-import { drawHelpPanel, HelpPanel, type HelpTab } from '../panels/help';
+import { drawHelpPanel, HelpPanel, type HelpTab, type LegendCells } from '../panels/help';
 import { DebugPanel, drawDebugPanel, type DebugHost } from '../panels/debug';
 import type { Strings } from '../strings';
 import { rowText, type ScrollRegion, type Surface } from '../surface';
@@ -225,6 +225,8 @@ export interface FortressHost {
   readonly readers: ReaderSet;
   readonly registry: Registry;
   readonly ui: UiState;
+  /** Help's Legend in glyphs: samples of the map's marks as the compositor draws them. */
+  readonly legendCells?: LegendCells;
   submit(command: Command): void;
   speed(): Speed;
   setSpeed(speed: Speed): void;
@@ -496,7 +498,7 @@ export class FortressScreen implements Screen {
   ) {
     this.log = new AnnouncementLog(strings, host.registry, this.ui);
     this.hints = new HintEngine(host.registry, host.ui, this.log);
-    this.help = new HelpPanel(host.registry, keymap, strings);
+    this.help = new HelpPanel(host.registry, keymap, strings, host.legendCells);
   }
 
   get ui(): UiState {
@@ -2112,7 +2114,7 @@ export class FortressScreen implements Screen {
     const below = this.hoverBelow();
     if (below !== null) return this.strings.get('ui.status.levels_below', { summary, n: this.ui.z - below.z });
     const ground = groundBelow(this.host.readers.map, tile);
-    if (ground === null || this.host.readers.entities.at(tile).length > 0) return summary;
+    if (ground === null || this.host.readers.map.buildingAt(tile) !== 0 || this.host.readers.entities.at(tile).length > 0) return summary;
     const map = this.host.readers.map;
     const z = map.unpack(tile).z;
     return this.keymap.relabel(this.strings.get('ui.status.ground_below', { summary, n: z - ground, z: ground }), this.labelContexts());
@@ -2828,10 +2830,11 @@ export class FortressScreen implements Screen {
   }
 
   /** A zone's inspector in Zones, opened by a click: the map's clicks stay the ladder's (24 § Inspection). */
-  private openZone(zoneId: EntityId): void {
+  private openZone(zoneId: EntityId, clicked: TileIndex | null = null): void {
     this.openPanel('zones');
     this.zones.selectZone(zoneId);
     this.zones.byClick = true;
+    this.zones.clicked = clicked;
   }
 
   /** A zone of the Zones menu's list: its settings, and the map goes to it (T-680). */
@@ -2880,7 +2883,7 @@ export class FortressScreen implements Screen {
     }
     this.selecting = at;
     this.clearNotice();
-    if (rung.kind === 'zone') this.openZone(rung.id);
+    if (rung.kind === 'zone') this.openZone(rung.id, tile);
     else this.look(at);
   }
 

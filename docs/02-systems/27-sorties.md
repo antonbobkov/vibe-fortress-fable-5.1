@@ -142,7 +142,7 @@ Measured over 2,121 halls of ten standard worlds with every kind built, by the r
 | steading or grove | 97, 100, 100 | 30, 65, 76, 98 |
 | goblin hold | — | 25, 60, 68, 96 |
 
-**Tracks.** A great beast that has been at the hall and is gone, alive or dead, leaves a way to follow: its lair is `known` that day (`from: 'tracks'`). One slain at the gate leaves its lair open, with nobody in it and everything on the heap.
+**Tracks.** A great beast that has been at the hall and is gone, alive or dead, leaves a way to follow: its lair is `known` that day (`from: 'tracks'`). One slain at the hall, or turned to stone there by the sun, leaves its lair open, with nobody in it and everything on the heap.
 
 **A scouts' report** gives the count for `SCOUT_FRESH_DAYS`. After that the place still counts as scouted, its goods as they saw them, but of its holders only about how many. A second look makes it fresh again.
 
@@ -165,7 +165,7 @@ A party that comes home from a place has seen it as scouts do. Once none of its 
 | `home_floor` | fewer than `SORTIE_HOME_FLOOR` grown dwarves would stay |
 | `threat_near` | a hostile party is on the map or warned of (but for the beast of the lair they go to, § The lair), or ravens gather for one that is coming ([08](08-animals-and-domestication.md)). A thief, and an ambush not yet sprung, are not told |
 | `winter_closed` | a day of the trip falls in winter, unless the hall lies at peril `SORTIE_WINTER_PERIL` or more and the place not in mountain or alpine land |
-| `short_supplies` | the food or drink for the trip is more than the hall has beyond `SORTIE_LARDER_KEEP_DAYS` days for those who stay, a guest among them (21) |
+| `short_supplies` | the food or drink for the trip is more than the hall has. What a party eats on the road it would have eaten at home, so what is left for those who stay refuses nothing: with less than `SORTIE_LARDER_KEEP_DAYS` days of it, a guest among them (21), the send screen says how many |
 | `no_way_in` | a sneak on a hold whose people are at home, and fewer than two ropes (`HOLD_ROPES`) in the stock |
 | `unconfirmed` | an artifact goes with its bearer and the second yes, `artifact:<item id>`, is not given |
 | `unconfirmed` | the place is a settlement, and the yes to its price, `robs:<people>`, is not given. It is asked before all others, and not of scouts |
@@ -176,7 +176,7 @@ A squad goes whole but for its children, its hurt, the caged, and those on a day
 
 ### The muster
 
-The party is called to the depot, or to the wagon where there is none. Work, drill, watch and talk are left for the call; a meal or a sleep begun is finished; one with a foe in sight fights. An animal walks there by itself.
+The party is called to the depot, or to the wagon where there is none, and what is said of it names the one it is. Work, drill, watch and talk are left for the call; a meal or a sleep begun is finished; one with a foe in sight fights. An animal walks there by itself.
 
 **Before they set out** each drinks, eats and sleeps, from the marks of `MUSTER_NEEDS` on. Then he goes, and once on his way he stays called: only a critical need, a foe or a wound turns him back, and he comes again when that is over. Who has come waits for the rest; one whose tiredness grows critical meanwhile lies down where he is and has come all the same. One whom such a thing turned back from the walk to the edge sees to his other wants first, too, from their own marks ([10](10-dwarves.md) § Needs).
 
@@ -214,7 +214,7 @@ One who steps off keeps its entity and with it what it is to others. What a syst
 | `dwarves.list()`, `adults()`, the labors and units panels, idle hands | not there |
 | Title | kept, and no vacancy is told. Its duties lapse: another trades as broker would, any medic heads the hospital, a Warden drills nobody, the Thane reads no names |
 | Bed, bedroom, tomb, what it owns at home | kept. No new room is given it |
-| Squad | keeps its members, name, orders and station; who is home stands them. `DisbandSquad` and `SetSquadMembers` are refused (`on_sortie`) |
+| Squad | keeps its members, name, orders and station; who is home stands them. No arms or armour of the hall's stock are given to one who is away. `DisbandSquad` and `SetSquadMembers` are refused (`on_sortie`) |
 | An artifact it bears | goes along. `SetBearer` of it is refused (`on_sortie`) |
 | Work, workshops, trade | takes no job; a job upon it (an animal to shear) is called off as it leaves |
 | Needs, mood, healing, drill, runes | stand still, as they were when it left |
@@ -232,7 +232,7 @@ They step on at the edge they left by and walk to the depot. The **count at the 
 - The living have the wounds, the skills, the kit and the spent bolts the fight left them. A wound does not bleed on the road. With a medic coming home too, each open one is bandaged; else it is rolled for infection as at home, once for each day of the way back and at most `ROAD_INFECTION_ROLLS` times.
 - **The dead** whom the living or the animals carried are laid down at the depot in what they wore, and the hall buries them. The others, and the living who were left to beasts, are dead to the hall and there is no body. Whom a people keeps is held (§ The taken).
 - **Things.** What one brings that another set out with, and what an animal carries, is laid at the depot and is nobody's. What was left there is gone from the hall, and what of it is worth a line lies there for another raid (§ The grudge book). An artifact is told as lost (`left_abroad`).
-- **The place.** With none of its holders standing, nobody holds it for its kind's years.
+- **The place.** With none of its holders standing, nobody holds it for its kind's years, and what was dug open there or set off is so from then on: after a lost raid too, from the day the hall knows of it. What came there while the party was on its way home (a ransom paid, a new store) is there still.
 - Mourning begins at the count, not at the runner's word.
 
 A thing of the hall's is therefore always one of four: with its bearer, at the depot, used up, or left with one who fell or is held.
@@ -249,12 +249,14 @@ While he is held he is away as one on the road is (§ Being away): his bed, his 
 
 | How it ends | When |
 |---|---|
-| **Our raid** lets him out | whenever a party wins the place, or a sneak whose order names `captive` first, or finds him there, opens the cage. He comes in with it |
+| **Our raid** lets him out | whenever a party wins the place, or a sneak whose order names `captive` first, or finds him there, opens the cage. He comes in with it, where it does |
 | **Bought back** | bandits only (`RANSOM_PLACES`). `RANSOM_ASK_DAYS` days after the hall heard of him a boy brings the price; it stands until he is given up. Goblins sell nobody |
 | **Walks in** | on the first day of each season one in ten (`CAPTIVE_WALKS_PERMILLE`), when he has been there `CAPTIVE_WALKS_AFTER` days. He will not say how |
 | **The cage stands open** | the place has fallen, and he was not brought: he is home after the days of the way |
 | **Lost** | after `CAPTIVE_DAYS`, a year. He dies to the hall (`held_abroad`), without a body, and it can carve him a slab |
 | **Sent home** | a settlement sends him on foot after `SETTLEMENT_HOLD_DAYS`, whoever robbed it: unharmed, fed, and without his arms, which they keep. No other end awaits him there but the first and the fourth |
+
+While a raid that set out when he was there is not home, no other end comes to him: whether it brings him is known when it is told of.
 
 **The price.** `CAPTIVE_RANSOM_MIN` ☼ and `CAPTIVE_RANSOM_LEVEL` for each level of his best skill, `CAPTIVE_RANSOM_MAX` at most, in one of `RANSOM_GOODS`: drawn from those the stock can pay whole, and where it can pay none, the one it is nearest to. What is asked for another of the held counts as gone from the stock, so that a second price is in another good where the hall has any. `PayRansom` takes the goods from the stock, the nearest to the edge first. They lie in the bandits' hoard from then on, for the next who come there. He is home after the days there and back.
 
@@ -308,7 +310,7 @@ It is told before it is made: by the send screen in its warnings, and in a quest
 
 A loss with a place on it is a line in the grudge book, and striking the line brings the thing home. It is the hall's reason to go to a camp rather than a cave. The kinds of line are [places.md](../03-content/places.md) § The grudge book.
 
-**Who has it.** What a party carries off lies in the nearest place in reach of its people that somebody holds: a thief's and the goblins' in a goblin camp or hold, the bandits' in their camp. Where there is none, nothing is written and nothing is kept, so a kind of place that is not built yet writes no line. The hall knows the place from then on (`known`, from `loss`), and the log has the line of the book and not a second one for the place.
+**Who has it.** What a party carries off lies in the nearest place in reach of its people that somebody holds: a thief's and the goblins' in a goblin camp or hold, the bandits' in their camp. A place that a raid of ours has left with nobody standing takes nothing more from that hour on, though the hall has not heard of it yet. Where there is none, nothing is written and nothing is kept, so a kind of place that is not built yet writes no line. The hall knows the place from then on (`known`, from `loss`), and the log has the line of the book and not a second one for the place.
 
 **When.** The losses to a party are noted while it is here, and written when it is gone (`RaidEnded`): only then is it known who got away. One party writes at most one line for goods, one for the dead and one for each artifact.
 
@@ -322,11 +324,11 @@ A loss with a place on it is a line in the grudge book, and striking the line br
 
 `kin_held` is written for each of the taken, and struck when he is home, however he came (§ The taken). `beast_took` is written when a great beast is gone with a thing or an animal of the hall's, against its own lair; where it has no lair in reach, nothing is.
 
-**What is worth a line.** Small things (food, drink, seeds, stone, logs, cloth and the like: whatever is not in `GRUDGE_KEPT`) are never named and only counted. A thing with a name, an owner or a masterwork's quality is worth a line by itself, and so are an animal and a body. A line keeps the `GRUDGE_THINGS_KEPT` dearest things, the bodies all; the rest are counted and are gone.
+**What is worth a line.** Small things (food, drink, seeds, stone, logs, cloth and the like: whatever is not in `GRUDGE_KEPT`) are never named and only counted. A thing with a name, an owner or a masterwork's quality is worth a line by itself, and so are an animal and a body. A line keeps the `GRUDGE_THINGS_KEPT` dearest things, the bodies all; the rest are counted and are gone, and the book says so apart ("142 more things went with them, gone for good."), so that what it names is what lies there. What is small and was in a barrel or a bag is counted with the barrel, as in the count of a party's loot (18).
 
 **The things.** What lies there is the very thing: an item as a save would write it, with its quality, wear, name, maker and owner; the animal itself, off the map as the hall's own are on a raid (§ Being away); a body with whose it is. An artifact stays with 13, which knows it as away.
 
-**When it leaves again.** Goblins keep what they have until somebody comes for it. Bandits sell on after the line's `years`, and the line is closed as `sold`: nobody has a thought of it. An artifact is never sold. A captain may bring one back in his hand ([13](13-items-and-storage.md)); while he is about, the line says so, and when the hall has it again the line is struck wherever that was.
+**When it leaves again.** Goblins keep what they have until somebody comes for it. Bandits sell on after the line's `years`, and the line is closed as `sold`: nobody has a thought of it. They sell nothing while a raid that set out when it lay there is not home. An artifact is never sold. A captain may bring one back in his hand ([13](13-items-and-storage.md)); while he is about, the line says so, and when the hall has it again the line is struck wherever that was; a line that is about more than it, when the rest is home too.
 
 **Striking a line.** `SortiesSystem.settleGrudges(place, { things, won, at })` is the one way. It lays the things named down on `at`, or `all` of them, and strikes each line whose things are all home; a `kin_killed` is struck when `won`, that is, when those who hold the place have fallen. A line some of whose things are home stays open for the rest, and of a thing that came home in part the rest lies there still. A raid brings home what it carried out (§ The fight, *Loads*), whether it won or stole it, and nothing else: the record of the fight has what lies there (`PocketInput.ours`), and its end what was brought away (`PocketResult.ours`). What was lost after the party left is not in it. Those killed are answered for by a raid that found holders there and left none standing.
 
@@ -344,7 +346,7 @@ While the player makes up an order, the fight it would come to is fought beforeh
 - **What it knows.** Of a place that scouts have just looked over, who holds it and all its goods. Of any other, only what the hall was told: each trial draws who holds it from all that a place of that kind may be and that fits the words ("a band of wolves"), each grain as likely as another, and only the goods the hall has heard of lie there. The screen then says "about", and names what may come home without a count.
 - **What it says.** How many were won (a sneak that slipped out with a load, and a place found empty, count as won), turned back and lost. How many were struck down, the usual count and the most in any trial. What came home in at least half of them. And whatever the trials say, the worst case: how many dwarves and animals go, what they wear and carry is worth, and how many grown dwarves stay.
 - **What it cannot tell, it says too.** With no trial lost: "No try lost them all. A chance under one in 16 may not show." A greater chance than that would have shown a loss 19 times in 20 (`lossAtMost`; one in 4 after twelve trials). A clean count is never shown without it, and never as a certainty; nor does it say that one in 16 *is* lost, which of a safe raid is as untrue.
-- **Whether it pays.** What the middle one of the trials that brought anything is worth, and how many brought anything (`hauls`, `middleHaul`): "About 340 ☼, in 41 of 48 tries." It is the trial's whole load, so among the mounds, where many different things may come home and each in fewer than half of the trials, it is more than the goods named add up to. Beside it what as many dwarves make at home in the days (`HOME_DAY_WORTH`). Where it is less, or most trials brought nothing, the screen says that it is a poor trade, and where the hall lacks the good, that it is one worth making.
+- **Whether it pays.** What the middle one of the trials that brought anything is worth, and how many brought anything (`hauls`, `middleHaul`): "About 340 ☼, in 41 of 48 tries." It is the trial's whole load, so among the mounds, where many different things may come home and each in fewer than half of the trials, it is more than the goods named add up to. Beside it what as many dwarves make at home in the days (`HOME_DAY_WORTH`). Where it is less, or most trials brought nothing, the screen says that it is a poor trade, and where the hall lacks the good, that it is one worth making. A place that has not answered for dead of ours, or has one of ours in its cage, gets the figures and no verdict: nobody weighs that against a wage.
 - **Who is left.** How many soldiers stay to guard the hall, and in the bad colour when those who go have more than half of its fighting skill.
 - **Asked twice.** When one trial in `ODDS_ASKED_ONE_IN` or more was lost, the odds are asked once more before the party goes.
 - **What it never says.** Who falls, where a thing lies, or anything of a place the hall has not been told.
@@ -507,11 +509,17 @@ A tale from before there were films has only its record, and is fought again fro
 - *On a barrow field:* each mound has a stone by it and a coffin inside; mist between them, and old arms rusting in the grass. Nothing taller than a shrub grows there.
 - *In a settlement:* the well, straw in the pens, beds, a store full of goods, torches or lanterns by both ways in; the folk who do not fight round their fire behind the barred door, with a dog or a cat; hens in the yard, who take no side.
 - *In a lair:* a bed as wide as the beast, the heap behind it, a floor of bones and one who came for it before. A hoard drake lies on bars of gold and has scorched the floor. A lair under the sky has crags two levels high round it.
-- *The light* is the hour's in a mild land. The party sets torches in the ground along its way as it goes, and in the dark two of it carry one; a party that sneaks shows no light until it is heard.
+- *The light* is the hour's in a mild land. The party sets torches in the ground along its way as it goes, and in the dark two of it carry one; a party that sneaks shows no light until it is heard. Dusk and dawn take three hours in a tale (`TWILIGHT_HOURS`), since an hour of a film is over in two seconds.
 
 The fight reads none of it and comes to the same digest. Nothing that stands is put where anybody of a fight walks.
 
 **The end.** A tale ends on the party as it goes home, not on the empty ground it leaves: the fight's result says at which tick most of them are out in the open and on their way (`going`), and the picture holds there, with the loads and whoever is carried. A fight nobody came away from ends with its last tick.
+
+**The end of a rescue.** When the ground is won and captives are let out after that, the tale ends there: the picture goes to the open cage, at half the pace, and holds a breath after the last of them is out, with the line that says who they are under it. What was taken and who came home stands in the panel. A sneak that opens the cage and has to leave after it shows the cage as it opens, and goes on.
+
+**Whom it was for.** A tale of a place with an open line for the dead in the grudge book names them (`owed`), four at most and then a count: that it was for them where the place fell, and otherwise that it is still not paid for.
+
+**Bound, and let go.** One of the party who was bound and dragged off, and is home all the same because no holder was left, has a line at the tick he is free (`loose`). All who come out of a cage are told in one line: ours by name, others by what they are.
 
 **Its sounds.** The fight is heard as a fight in view at home is ([26](26-audio.md) § Moments).
 
@@ -859,7 +867,7 @@ interface Sortie {
   result?: PocketResult;         // its end, SEAL_TICKS after they left, until it is told of
   film?: Film;                   // the film of the fight, from the seal until it is told of
   cages?: EntityId[];            // empty cages of the hall's that went along
-  runner?: { tick: Tick; id: EntityId; outcome?: 'won' | 'slipped_out' | 'dead_lie'; hurt: EntityId[]; dead: EntityId[] };
+  runner?: { tick: Tick; id: EntityId; outcome?: 'won' | 'slipped_out' | 'dead_lie' | 'empty'; hurt: EntityId[]; dead: EntityId[] };
   overdue?: true; stray?: EntityId;
   called?: true;                 // the player called them in from the hills
   out?: true; came?: Tick;       // a lair whose beast was out as they left, until they come there; and when they came
@@ -941,7 +949,7 @@ Panel `sorties` ("Our raids", `[r]`); announcement `PlaceLearned` (note, categor
 
 - **Log.** "The Hillfolk traders speak of a cave, 3 days to the north-west: [r]."; "The Wildwood traders tell of Cinder Hole, a beast cave, 3 days to the north-west, held by a band of wolves: [r]."; "The Mountainhome traders tell of brimstone in Moth Pit, a beast cave, 8 days to the west, held by a few wargs: [r].".
 - **A raid, in the log.** "Our raid on Ash Pit is mustering at the depot."; "Our raid on Ash Pit has left: 6 dwarves and 2 animals. Home by Day 10 of Spring."; "Bergthor Coalvein is at the gate, running ahead of our raid. Ash Pit is taken."; "Our raiding party is home from Ash Pit, and the place is taken: 6 of 6 dwarves and 2 animals. It brings 12 horns, 3 rough amethysts and 3 brimstone, worth 90 ☼.". Each of the dead has a line: "Ketil Ironvein fell on our raid.". Of a lost raid: "A trader's boy has brought word of Ash Pit. Our raid is lost. Dead: Ketil Ironvein."
-- **Somebody missing**, in the log: "Halla Wolfstone and Jarl Saltfoot have not come to the muster for our raid on Wind's Rib. The others wait one more day; then it is called off, unless we tell them to go: [r]."; then "Our raid on Wind's Rib has left: 7 of 9 dwarves. Home by Day 17 of Spring. At home: Halla Wolfstone and Jarl Saltfoot.", or "Our raid on Wind's Rib is called off: Halla Wolfstone and Jarl Saltfoot did not come to the muster.". While one of the two auto-pause settings is on, the game stops and asks (§ Somebody is missing of [`ui-screens/menus-and-world.md`](../04-implementation/ui-screens/menus-and-world.md)).
+- **Somebody missing**, in the log: "Halla Wolfstone and Jarl Saltfoot have not come to the muster for our raid on Wind's Rib. The others wait one more day; then it is called off, unless we tell them to go: [r]."; then "Our raid on Wind's Rib has left: 7 of 9 dwarves. Home by Day 17 of Spring. At home: Halla Wolfstone and Jarl Saltfoot.", or "Our raid on Wind's Rib is called off: Halla Wolfstone and Jarl Saltfoot did not come to the muster.". While one of the two auto-pause settings is on, the game stops and asks (§ Somebody is missing of [`ui-screens/menus-and-world.md`](../04-implementation/ui-screens/menus-and-world.md)). Of scouts it says "our look at Wind's Rib", and where nobody has come, that "we" wait. One who only stands his watch is "not free yet"; "has a foe in sight" is said of one who runs or fights.
 - **Our raids** (`[r]`; [`ui-screens/panels.md`](../04-implementation/ui-screens/panels.md) § Our raids): who is out and when they are due, the places heard of with what the hall lacks, how the last raids went.
 - **The grudge book**, in the same panel and on a page of its own (`[g]`): "Ash's Knuckle has Mette Hearthfist's steel axe. We have the list." In the log, a party that wrote several lines has its gravest line told, and how many more there are: "The grudge book, [r]: Ash's Knuckle owes us for Njal Boarhand and Gerd Embermantle. We do not take silver for that. And 1 more line."
 - **One of ours held**, in the log: "Ulf Hollowroot is held at Flintholt. They keep prisoners for the price. A message will come."; "A boy has come from Flintholt with a message. They have Ulf Hollowroot, and want 45 ale. It can be paid in Our raids (r)."; "Ulf Hollowroot is home from Flintholt. The bandits have kept their word. The bandits had Ulf cook for them. It has helped.". At a goblin camp: "Goblins sell nobody. Our raid can bring Ulf Hollowroot home, if one goes in time.".
@@ -983,7 +991,7 @@ They are in `src/systems/sorties/constants.ts`.
 | `SORTIE_HOME_FLOOR` | 7 | dwarves | grown, who stay |
 | `SORTIE_MAX_SQUADS`, `SORTIE_MAX_HANDS`, `SORTIE_MAX_BEASTS`, `SORTIE_MAX_FIRST` | 2, 2, 4, 3 | | |
 | `SCOUTS_MAX`, `SORTIE_MIN_FIGHTERS` | 2, 2 | dwarves | |
-| `SORTIE_LARDER_KEEP_DAYS` | 14 | days | left for those at home |
+| `SORTIE_LARDER_KEEP_DAYS` | 14 | days | with less left for those at home the send screen says so |
 | `SORTIE_MEAL_DAYS`, `SORTIE_DRINKS_PER_5_DAYS` | 4, 2 | days, drinks | 10's own rates |
 | `SORTIE_DAYS_AT_PLACE` | 1 | days | |
 | `SORTIE_WINTER_PERIL` | 3 | peril | |

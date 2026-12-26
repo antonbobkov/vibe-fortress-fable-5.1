@@ -72,6 +72,10 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `carried.wed` | The same, and they are married. |
 | `turned.many` | They turn back, as the order said. |
 | `turned.one` | the same, of one |
+| `owed.paid` | The place had dead of ours to answer for, and all who held it fell. |
+| `owed.one` | the same, where there was only one to fall |
+| `owed.still` | It had, and they did not all fall. |
+| `owed.empty` | It had, and nobody was there. |
 | `turned.time` | They turn back because it is late. |
 | `left.no_arms` | Somebody living was left: nobody could carry him. |
 | `left.beset` | Somebody living was left with the foe over him. |
@@ -79,7 +83,12 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `taken.one` | A people keeps one of the party in its cage. |
 | `taken.many` | the same, of more |
 | `out.ours` | One or more of the hall's, held there since an earlier raid, are let out and come home. |
+| `out.both` | the same, and others who are not of the hall with them |
+| `out.house` | One or more of the hall's are fetched out of a settlement's sleeping house. |
 | `out.stranger` | Somebody who is not of the hall is let out. |
+| `out.strangers` | the same, of more |
+| `loose.one` | A people bound one of the party and dragged him off, and lost him again with the fight. |
+| `loose.many` | the same, of more |
 | `bodies` | The dead who came home. |
 | `unburied` | The dead who did not. |
 | `unhurt` | Nobody of the party has a wound. |
@@ -312,6 +321,14 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `turned.many` | With {n} down, they turned for home. |
 | `turned.many` | {N} were down. They turned back. |
 | `turned.many` | That was {n} down, and they gave it up. |
+| `owed.paid` | Whoever killed {list} was one of the {n}. They did not ask which. |
+| `owed.paid` | This was for {list}. Nobody made a speech. |
+| `owed.one` | That one had killed {list}. There will be no others. |
+| `owed.one` | This was for {list}. |
+| `owed.still` | They had gone for {list}. That is still not paid for. |
+| `owed.still` | Whoever killed {list} may be there yet. |
+| `owed.empty` | Whoever killed {list} was not at home. |
+| `owed.empty` | They had gone for {list}. There was nobody to say it to. |
 | `turned.one` | With one down, they turned for home. |
 | `turned.one` | One was down, and they turned back, as they had been told. |
 | `turned.time` | It had gone on too long. They turned for home. |
@@ -330,6 +347,16 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `out.ours` | They found {list} in the cage, thin and alive. |
 | `out.stranger` | There was {stranger} in the cage. They opened it. |
 | `out.stranger` | Out of the cage came {stranger}. |
+| `out.both` | The cage was opened, and {list} came out, and {strangers} with them. |
+| `out.both` | They found {list} in the cage, thin and alive, and {strangers} besides. |
+| `out.house` | They fetched {list} out of the sleeping house. |
+| `out.house` | {list} came out of the sleeping house, and home with them. |
+| `out.strangers` | They opened the cage. Out of it came {strangers}. |
+| `out.strangers` | Shut in the cage were {strangers}. They opened it. |
+| `loose.one` | The {foes} bound {list} and dragged {him} off. They did not get to keep {him}. |
+| `loose.one` | {list} was bound and dragged off. Then nobody was left to hold the rope. |
+| `loose.many` | The {foes} bound {list} and dragged them off. They did not get to keep them. |
+| `loose.many` | {list} were bound and dragged off. Then nobody was left to hold the ropes. |
 | `bodies` | They carried {list} home to be buried. |
 | `bodies` | They brought {list} home, to lie among us. |
 | `unburied` | Nobody could bring {list} home. |
@@ -554,6 +581,7 @@ What fills the braces.
 | `bolt.one` | bolt of {cloth} |
 | `bolt.many` | bolts of {cloth} |
 | `more_ours` | more that is ours |
+| `more_dead` | {n} more |
 | `foe.restless_dead` | dead one |
 | `foes.restless_dead` | dead |
 | `guard` | guard |

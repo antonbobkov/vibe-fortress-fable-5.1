@@ -9,16 +9,16 @@ import type { Rect } from '@render/cellbuffer';
 import { normalizeKey, type KeyPress } from '@platform/input';
 import { TICKS_PER_HOUR } from '@core/constants';
 import type { EntityId } from '@core/types';
-import { lostAt, RANSOM_PLACES, type CallIn, type HeldDwarf, type PlaceView, type SortiesReader, type SortieView } from '@systems/sorties';
+import { lostAt, RANSOM_PLACES, RUNNER_MIN_ROAD, type CallIn, type HeldDwarf, type PlaceView, type SortiesReader, type SortieView } from '@systems/sorties';
 import { acceleratorOf } from '../keymap';
 import { placeBare, placeEmpty, placeGoods, placeHeldBy, placeRoadShort, placeSprite, placeStanding, placeTooFar, takingsText, takingsWorth } from '../place-lines';
 import { priceOf, type Price } from '../sorties/price';
 import { drawGrudges, grudgeRows } from '../sorties/grudge-rows';
 import { thingsText } from '../sorties/grudge-words';
 import { placeMark, placeRow } from '../sorties/place-rows';
-import { calledName, dwarvesOf, missingWhy } from '../sorties/muster-words';
+import { calledName, dwarvesOf, missingWhy, musterPlace } from '../sorties/muster-words';
 import { hallWants, wantMet, wantsLine } from '../sorties/wants';
-import { daysTo, nameOf, namesOf, orderText, partyText, placeOf, placeWords, sortieDate, sortieTitle, toldText } from '../sorties/words';
+import { daysTo, nameOf, namesOf, orderText, partyText, placeOf, placeWords, sortieDate, sortieTitle, stillWith, toldText } from '../sorties/words';
 import type { Surface } from '../surface';
 import { bar, captionButtons, label, scrolledBody, scrollKey, scrollView, separator, wrapLabel, type CaptionRun, type ScrollView } from '../widgets';
 import { markPortrait } from '../graphical/portraits';
@@ -276,17 +276,18 @@ function drawAway(s: Surface, col: number, row: number, cols: number, sortie: So
     if (text !== '') row += wrapLabel(s, col + indent, row, text, { fg, width: cols - indent, keys: false });
   };
   say(sortieTitle(ctx, sortie.order), t.key, at);
-  say(partyText(ctx, sortie), t.text, at);
+  const party = stillWith(sortie);
+  say(partyText(ctx, { ...sortie, ...party }), t.text, at);
   say(orderText(strings, sortie.order), t.dim, at);
   if (big) {
     row = Math.max(row, top + PORTRAIT_CELLS + 1);
-    const people = [...sortie.members, ...sortie.hands];
+    const people = [...party.members, ...party.hands];
     const across = Math.max(1, Math.floor((cols + 1) / PORTRAIT_STEP));
     people.forEach((id, k) => markPortrait(s, ctx, { col: col + (k % across) * PORTRAIT_STEP, row: row + Math.floor(k / across) * PORTRAIT_CELLS, cols: PORTRAIT_CELLS, rows: PORTRAIT_CELLS }, id));
     row += Math.ceil(people.length / across) * PORTRAIT_CELLS;
   }
   if (canCallOff(sortie)) {
-    say(strings.get(`ui.sorties.state.${sortie.state}`), t.value);
+    say(strings.get(`ui.sorties.state.${sortie.state}`, { where: musterPlace(ctx) }), t.value);
     const { muster } = sortie;
     if (muster !== undefined && muster.missing.length > 0) {
       const asks = muster.asks !== undefined;
@@ -324,9 +325,12 @@ function drawAway(s: Surface, col: number, row: number, cols: number, sortie: So
   }
   if (sortie.runner !== undefined) {
     const { hurt, dead, taken } = sortie.runner;
-    say(strings.get(`ui.sorties.runner.${sortie.runner.outcome ?? (sortie.order.way === 'sneak' ? 'slipped_out' : 'won')}`, { hurt: hurt.length, dead: dead.length }), dead.length > 0 ? t.alert : t.good);
+    const said = sortie.runner.outcome ?? (sortie.order.way === 'sneak' ? 'slipped_out' : 'won');
+    const count = [[hurt, 'hurt'], [dead, 'dead']] as const;
+    const lost = count.filter(([ids]) => ids.length > 0).map(([ids, what]) => strings.get(`ui.sorties.runner_${what}`, { n: ids.length }));
+    say([strings.get(`ui.sorties.runner.${said}`), ...(lost.length > 0 ? lost : said === 'empty' ? [] : [strings.get('ui.sorties.runner_unhurt')])].join(' '), dead.length > 0 ? t.alert : t.good);
     if (taken !== undefined) say(strings.get('ui.sorties.runner_taken', { names: namesOf(ctx, taken) }), t.bad);
-  } else if (sortie.state === 'away' && sortie.overdue !== true && (due === undefined || now <= due)) say(strings.get(sortie.order.way === 'scout' ? 'ui.sorties.no_calling_scouts' : 'ui.sorties.no_calling'), t.dim);
+  } else if (sortie.state === 'away' && sortie.overdue !== true && (due === undefined || now <= due)) say(strings.get(`ui.sorties.no_calling${sortie.order.way === 'scout' ? '_scouts' : (placeOf(ctx, sortie.order.place)?.days ?? 0) < RUNNER_MIN_ROAD ? '' : '_runner'}`), t.dim);
   return row;
 }
 

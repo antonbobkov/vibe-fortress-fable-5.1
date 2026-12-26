@@ -51,6 +51,7 @@ import {
   GLYPH_STAIRS_UPDOWN,
   GLYPH_TREE,
 } from './glyphs';
+import type { LegendSample } from './legend-marks';
 import type { Palette, Rgb } from './palette';
 import { ThingLayers, EMBER_GLOW_HEX } from './things';
 import { SurfaceKind, SurfaceMemo, SurfaceVariety } from './surface';
@@ -782,8 +783,7 @@ export class Compositor {
   }
 
   /** Step 6, creatures (10, 08, 18): "species glyph, color by state". */
-  private creatureCell(cell: Cell, cr: SceneCreature, alone: boolean): Cell {
-    const blink = ((this.scene.animFrame >> 1) & 1) === 1;
+  private creatureCell(cell: Cell, cr: SceneCreature, alone: boolean, blink = ((this.scene.animFrame >> 1) & 1) === 1): Cell {
     // 23 § Animation: a lingerer alternates with the cell under it (among others on its tile, it has its turn of theirs).
     if (cr.rank === CreatureRank.Lingerer && alone && blink && !this.scene.reducedMotion) return cell;
     // Vermin take turns with the goods under them, half of them on each beat.
@@ -819,9 +819,40 @@ export class Compositor {
   private beastOver(cell: Cell, i: TileIndex): Cell {
     const marks = this.scene.monsters;
     if (marks === null) return cell;
-    if (marks.above(i) !== null) return { glyph: GLYPH_RAMP, fg: this.combatColors.hostile, bg: cell.bg };
+    if (marks.above(i) !== null) return this.beastMark(cell, 'above');
     const blink = !this.scene.reducedMotion && this.scene.animFrame % EYES_BLINK_FRAMES === EYES_BLINK_FRAMES - 1;
-    return marks.eyes(i) && !blink ? { glyph: this.eyesGlyph, fg: this.combatColors.flash, bg: cell.bg } : cell;
+    return marks.eyes(i) && !blink ? this.beastMark(cell, 'eyes') : cell;
+  }
+
+  /** `▲` under a great beast on a level above, `:` where one hides. */
+  private beastMark(cell: Cell, mark: 'above' | 'eyes'): Cell {
+    return mark === 'above' ? { glyph: GLYPH_RAMP, fg: this.combatColors.hostile, bg: cell.bg } : { glyph: this.eyesGlyph, fg: this.combatColors.flash, bg: cell.bg };
+  }
+
+  /**
+   * The cells of a Legend row (24 § Help, Colours and marks): each sample of `legend-marks.ts` on a bare
+   * floor of granite, drawn by the steps that draw the map.
+   */
+  legendCells(samples: readonly LegendSample[]): Cell[] {
+    const materials = this.registry.table('materials');
+    const floor: Cell = { glyph: GLYPH_ROUGH_FLOOR, fg: this.materialColor(materials.index('granite')), bg: this.black };
+    return samples.map((sample) => {
+      switch (sample.kind) {
+        case 'creature': {
+          const creature: SceneCreature = { entity: 1, species: this.registry.table('creatures').index(sample.species), speciesId: sample.species, rank: sample.state === undefined ? CreatureRank.Hostile : CreatureRank.Dwarf,
+            state: sample.state ?? null, hostile: false, unconscious: false, asleep: false, ward: false, flash: false, glow: false, carrying: null, ...sample.as };
+          return this.artifactOver(this.creatureCell(floor, creature, true, sample.turn === true), null, creature, [creature]);
+        }
+        case 'artifact': {
+          const item: SceneItem = { entity: 1, type: this.registry.table('items').index(sample.item), typeId: sample.item, material: 0, units: 1, count: 1, more: false, refuse: null, inContainer: false, art: true, charge: null };
+          return this.artifactOver(this.things.itemCell(floor, item), item, null, []);
+        }
+        case 'building': return this.things.buildingCell(floor, { entity: 1, typeId: sample.type, dx: 0, dy: 0, orientation: 0, stage: 'built', role: 'plain', state: null, locked: false, danger: false, material: materials.index(sample.material), magma: false, occupant: null, ...sample.as });
+        case 'beast': return this.beastMark(floor, sample.mark);
+        case 'overlay': return sample.overlay.kind === 'designation' ? this.designationOver(floor, sample.overlay, false, false, sample.turn === true, sample.digits === true)
+          : this.overlays(floor, [sample.overlay], false, false);
+      }
+    });
   }
 
   /** Step 7: a projectile's current tile and direction from the last ray segment. */
@@ -927,18 +958,18 @@ export class Compositor {
    * outline": `░` in the tint over the undiscovered background (D-067). Digits "replace glyph only
    * if no creature".
    */
-  private designationOver(cell: Cell, d: SceneOverlay & { kind: 'designation' }, undiscovered: boolean, creature: boolean): Cell {
+  private designationOver(cell: Cell, d: SceneOverlay & { kind: 'designation' }, undiscovered: boolean, creature: boolean,
+    second = !this.scene.reducedMotion && (this.scene.animFrame & 1) === 1, digits = this.scene.overlayOn(OVERLAY_PRIORITY_DIGITS) && !creature): Cell {
     const tint = this.tints.get(d.designation);
     if (tint === undefined) return cell;
     if (undiscovered) return { glyph: GLYPH_DESIGNATION_OUTLINE, fg: tint, bg: cell.bg };
     // 23 § Animation: on the fast clock's second phase a queued designation shows the bare tile and
     // an assigned one its tint brightened; a blocked one, and every one with reduced motion, is steady.
     let bg = tint;
-    if (!this.scene.reducedMotion && (this.scene.animFrame & 1) === 1) {
+    if (second) {
       if (d.work === 'queued') return cell;
       if (d.work === 'assigned') bg = brighten(tint, DESIGNATION_PULSE_FACTOR);
     }
-    const digits = this.scene.overlayOn(OVERLAY_PRIORITY_DIGITS) && !creature;
     return { glyph: digits ? GLYPH_DIGIT_0 + d.priority : cell.glyph, fg: cell.fg, bg };
   }
 

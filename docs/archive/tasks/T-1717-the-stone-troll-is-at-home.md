@@ -1,6 +1,8 @@
 # T-1717 — A troll that turned to stone in our yard is at home in its lair
 
-**Source:** [play-test 49](../../reports/audits/2026-12-26-playtest-49.md), finding 1 · **Kind:** fault · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 49](../../../reports/audits/2026-12-26-playtest-49.md), finding 1 · **Kind:** fault · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -25,3 +27,7 @@ Count `'dawn'` as slain in `tracks()`. The lair then stands open, as after any o
 ## Done when
 
 After a dawn troll turns to stone, its lair reads as empty, and a test holds it.
+
+## Decision
+
+As proposed. A save made after a troll turned to stone keeps its lair as it was written then.
