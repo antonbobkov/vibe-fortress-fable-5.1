@@ -336,8 +336,12 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `RansomAsked` | `dwarfId, place, good, material, count` | 27 | ui |
 | `RansomPaid` | `dwarfId, place, good, material, count, dueTick` | 27 (`PayRansom`) | ui |
 | `StrangerFreed` | `place, civ, how, dwarfId?` | 27 (somebody not of the hall is out of a cage; `how`: `stays`, with his id, or `goes`; § The freed) | 20, ui |
-| `PlaceSacked` | `place, kind, civ, outcome, seen, standing, slain, loot` | 27 (a fight with a people is told of; `slain`: `{ species, n }` each; `loot`: ☼; § What each people does back) | 18, 20 |
+| `PlaceSacked` | `place, kind[, civ][, beast], outcome, seen, standing, slain, loot[, mounds]` | 27 (a fight with a people, or with a great beast in its lair (`beast`), is told of; `mounds`: opened there; `slain`: `{ species, n }` each; `loot`: ☼; § What each people does back) | 18, 20 |
 | `ReprisalOwed` | `place, notBefore` | 18 (§ The answer) | ui |
+| `GraveRobbed` | `place, graves` | 27 (`graves`: `{ grave, things[] }` for each mound whose own dead was left; 18 § What a grave wants back) | 18, ui |
+| `GraveWalkerCame` | `id, place, tile, goods, nights` | 18 (§ What a grave wants back; `goods`: `{ type, material, quality }` each; `nights`: how often it has come) | ui |
+| `GraveWalkerGone` | `id, place, grave, how, took, left, again[, killerId]` | 18 (`how`: `has`, `dawn` or `slain`; `again`: it comes another night) | 20, ui |
+| `BeastRobbed` | `species, place` | 18 (§ Great beasts, A lair robbed) | ui |
 | `GoblinsQuiet` | `place, until, how` | 18 (§ The answer; `how`: `lull` or `settled`) | ui |
 | `GrudgeWritten` | `place, lines` | 27 (a party is gone, or a raid of the hall's left something: the numbers of the lines written) | ui |
 | `GrudgeStruck` | `place, lines, how, owners, makers, friends, dead` | 27 (things came home or a place was taken; `how`: `struck`, `some`, `sold`; whom it touches; the names of the dead answered for) | 15, ui |

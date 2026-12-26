@@ -2,11 +2,12 @@
 
 import { toInt } from '@core/fixed';
 import { hash, hash64 } from '@core/noise';
+import type { PocketMarks } from '@core/pocket';
 import type { Registry } from '@core/registry';
 import { RngStream } from '@core/rng';
 import { regionFauna, type RegionRecord, type WorldMap } from '@systems/worldgen';
 import { CAVE_BEAST_LEAST, CAVE_BEAST_SIZE, CAVE_CRAWLER_DEEPNESS, CAVE_CRAWLER_WEIGHT, CAVE_SPIDER_GRAIN } from './constants';
-import { HOME_CAVE, settledBy, type Place } from './places';
+import { BARROWS, HOME_CAVE, LAIR, settledBy, type Place } from './places';
 import { placeKind, type HolderRow, type StrengthRow } from './tables';
 
 /** Some of one species. */
@@ -71,8 +72,9 @@ export function caveBeast(world: WorldMap, place: Pick<Place, 'region'>, registr
 export interface HeldPlace {
   readonly kind: string;
   readonly grain: number;
-  /** A cave's kind of beast. */
+  /** A cave's kind of beast, or a lair's great one. */
   readonly beast?: string;
+  readonly marks?: PocketMarks;
 }
 
 /** The gear tier at a place: its region's peril, up to 3 (18 § Hostile gear). */
@@ -81,6 +83,9 @@ export const placeTier = (region: Pick<RegionRecord, 'peril'> | undefined): numb
 /** The holders of a place at a strength, in the order of `places.md` § Who holds them. */
 export function placeHolders(place: HeldPlace, strength: number, region: Pick<RegionRecord, 'peril' | 'civDistance'> | undefined, registry: Registry): readonly Holders[] {
   if (place.kind === HOME_CAVE) return caveHolders(place, strength, registry);
+  if (place.kind === LAIR) return place.beast === undefined ? [] : [{ species: place.beast, n: 1 }];
+  // One of the dead for each mound but those whose own lies slain.
+  if (place.kind === BARROWS) strength -= place.marks?.quiet?.length ?? 0;
   const rows = placeKind(registry, place.kind).holders.filter((h) => holds(h, place, strength, region));
   const leaders = rows.reduce((sum, h) => sum + (h.onTop === true ? 0 : (h.number.n ?? 0)), 0);
   const some = Math.max(0, strength - leaders);

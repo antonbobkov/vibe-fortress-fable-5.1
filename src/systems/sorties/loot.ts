@@ -34,8 +34,8 @@ export function emptyCages(ctx: TickContext, n: number, from: TileIndex): readon
   return ctx.readers.of<ItemsReader>('13').findItems(EMPTY_CAGE(ctx.registry), n, from).slice(0, n);
 }
 
-/** Lay the goods down on `at`, the live ones each in one of `cages`. What there was a cage and a use for, as it is laid down. */
-export function layTakings(ctx: TickContext, takings: readonly PocketTaking[], cages: readonly EntityId[], at: TileIndex): PocketTaking[] {
+/** Lay the goods down on `at`, the live ones each in one of `cages`, each thing told to `laidAs`. What there was a cage and a use for, as it is laid down. */
+export function layTakings(ctx: TickContext, takings: readonly PocketTaking[], cages: readonly EntityId[], at: TileIndex, laidAs?: (taking: PocketTaking, id: EntityId) => void): PocketTaking[] {
   const items = ctx.registry.table<{ id: string; stack?: number }>('items');
   const free = [...cages];
   const laid: PocketTaking[] = [];
@@ -49,12 +49,17 @@ export function layTakings(ctx: TickContext, takings: readonly PocketTaking[], c
         cage(ctx, taking.good, free.shift() as EntityId, at);
         count += 1;
       }
+    } else if (taking.art !== undefined) {
+      // A thing with a name is itself, wherever it lay.
+      const { design, quality, road, from, fromTick, stone } = taking.art;
+      if ((ctx.world.services.items?.layArtifact?.(design, quality as Item['quality'], at, { road, fromTick, how: 'found', ...(from === undefined ? {} : { from }), ...(stone === undefined ? {} : { stone }) }) ?? 0) !== 0) count = 1;
     } else {
       const type = items.index(taking.good);
       const material = taking.material === undefined ? 0 : ctx.registry.table('materials').index(taking.material);
       const stack = Math.max(1, items.byIndex(type)?.stack ?? 1);
       for (; count < taking.count; count += Math.min(stack, taking.count - count)) {
         const id = ctx.spawn.item(type, material, at, Math.min(stack, taking.count - count), (taking.quality ?? 1) as Item['quality']);
+        laidAs?.(taking, id);
         // A wand comes with its stone in it.
         const item = ctx.world.entities.get(id, C.Item);
         if (taking.stone !== undefined && item !== undefined) ctx.world.entities.add(id, C.Item, { ...item, stone: ctx.registry.table('materials').index(taking.stone) as NonNullable<Item['stone']> });

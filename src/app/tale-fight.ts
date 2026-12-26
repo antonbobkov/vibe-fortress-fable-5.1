@@ -148,8 +148,8 @@ export class TaleFightShow implements TaleShow {
   foes(): readonly { readonly species: string; readonly of: number; readonly left: number }[] {
     const { entities } = this.pocket.game.world;
     const rows = new Map<string, { species: string; of: number; left: number }>();
-    this.pocket.foes.forEach((id, k) => {
-      const species = this.fight.input.holders[k]?.species ?? '';
+    this.pocket.foes.forEach((id) => {
+      const species = this.pocket.holderOf(id)?.species ?? '';
       const row = rows.get(species) ?? { species, of: 0, left: 0 };
       row.of += 1;
       if (entities.alive(id) && entities.has(id, C.Position)) row.left += 1;

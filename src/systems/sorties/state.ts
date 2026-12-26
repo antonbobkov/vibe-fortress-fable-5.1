@@ -1,6 +1,6 @@
 /** System 27's saved state: `04-implementation/schemas/system-state.md` § SortiesState. */
 
-import type { PocketInput, PocketResult } from '@core/pocket';
+import type { PocketInput, PocketMarks, PocketResult } from '@core/pocket';
 import type { EntityId, Tick, TileIndex } from '@core/types';
 import type { GrudgesState } from './grudge';
 import type { HeldGood } from './holds';
@@ -12,8 +12,11 @@ import type { TaleLine } from './tale';
 export const KNOWINGS = ['rumoured', 'known', 'scouted'] as const;
 export type Knowing = (typeof KNOWINGS)[number];
 
-/** Who told of it: a people's traders, the hall's own scouts, or what was carried off there (§ The grudge book). */
-export type PlaceSource = 'traders' | 'scouts' | 'loss';
+/**
+ * Who told of it: a people's traders, the hall's own scouts, or what was carried off there (§ The grudge book); a great
+ * beast's `tracks`; the Legends, of a hall of the player's own (`ruin`).
+ */
+export type PlaceSource = 'traders' | 'scouts' | 'loss' | 'tracks' | 'ruin';
 
 /**
  * A place the hall has heard of. It keeps all that makes it itself, so that no later change of the
@@ -26,8 +29,12 @@ export interface HeardPlace {
   readonly name: string;
   /** Land travel cost from the hall. */
   readonly travel: number;
-  /** A cave's kind of beast: a creature id. */
+  /** A cave's kind of beast, or a lair's great one: a creature id. */
   readonly beast?: string;
+  /** A hall of the player's own, of an earlier game in this world: when it ended. */
+  readonly ended?: number;
+  /** What raids of the hall have changed of its ground; absent: nothing. */
+  marks?: PocketMarks;
   /** What lies there. A raid that comes home writes down what it left. */
   goods: readonly HeldGood[];
   known: Knowing;

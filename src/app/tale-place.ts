@@ -16,6 +16,7 @@ import type { TileIndex } from '@core/types';
 import type { DressThing } from '@render/scene/dress';
 import { OUTSIDE, type Ground } from '@systems/sorties/ground-cave';
 import { buildGround } from './pocket';
+import { dressOldPlace } from './tale-old-places';
 
 /** How much land lies round the small map on each side: whole chunks, and more than a view of it shows at the closest. */
 export const LAND = 32;
@@ -137,11 +138,14 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
   const edge = spotOf(ground.edge);
   const camp = spotOf(ground.camp);
   const top = edge.z;
-  const cave = input.ground.kind === 'cave';
+  const { kind } = input.ground;
+  const cave = kind === 'cave';
+  /** Under a hill, or on open ground. */
+  const hilly = cave || kind === 'ruin' || (kind === 'lair' && input.ground.sky !== true);
   const open = (x: number, y: number): boolean => map.kindAt(map.index(x, y, top)) !== TileKind.Wall;
   /** The hill's foot by column: the small map's own, and on from there on either side. */
   const foot = new Int16Array(W);
-  if (cave) {
+  if (hilly) {
     for (let x = LAND; x < LAND + POCKET_W; x += 1) {
       let y = LAND;
       while (y < H - 1 && !open(x, y)) y += 1;
@@ -170,7 +174,7 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
           // The rock is known all through: a cut hill, not a hole in the night.
           if (map.kindAt(i) === TileKind.Wall) {
             map.flags[i] = map.flagsAt(i) | TileFlag.Discovered;
-            if (z < top && !under) map.material[i] = z === top - 1 && !cave ? soil : (map.materialAt(i));
+            if (z < top && !under) map.material[i] = z === top - 1 && !hilly ? soil : (map.materialAt(i));
           } else if (z === top && map.hasFlag(i, TileFlag.Grass)) map.material[i] = soil;
         } else {
           const wall = z < top || (z === top && under);
@@ -191,9 +195,10 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
   // ---------- the way there ----------
 
   // It comes up from the south, through the party's edge, to the mouth or the fire.
-  const goal = cave ? spotOf(ground.way[0] ?? ground.camp) : spotOf(ground.gaps?.[0] ?? ground.goal);
+  const goal = hilly || kind === 'lair' ? spotOf(ground.way[0] ?? ground.camp) : spotOf(ground.gaps?.[0] ?? ground.goal);
   const way: Spot[] = [{ x: edge.x + rng.int(-9, 9), y: H + 2 }, { x: edge.x + rng.int(-3, 3), y: edge.y + 13 }, edge, camp, goal];
-  if (!cave) way.push(spotOf(ground.goal));
+  if (kind === 'lair' && !hilly) way.push(...ground.way.slice(1).map(spotOf));
+  if (!hilly) way.push(spotOf(ground.goal));
   /** The way round to a camp's small gap, where no path is. */
   const round = ground.byNight === undefined ? [] : [camp, ...ground.byNight.map(spotOf), spotOf(ground.gaps?.[1] ?? ground.goal)];
   const off = (x: number, y: number, along: readonly Spot[] = way): number => {
@@ -234,7 +239,7 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
   const pond = new Set<TileIndex>();
   if (biome === 'wetland' || (!DRY.has(biome) && rng.chance(550))) {
     const side = rng.int(0, 1) === 0 ? -1 : 1;
-    const mid = { x: edge.x + side * rng.int(14, 19), y: LAND + rng.int(35, 44) + (cave ? 0 : POCKET_H - 26) };
+    const mid = { x: edge.x + side * rng.int(14, 19), y: LAND + rng.int(35, 44) + (hilly ? 0 : POCKET_H - 26) };
     const [rx, ry] = [rng.int(3, 5), rng.int(2, 4)];
     for (let y = mid.y - 7; y <= mid.y + 7; y += 1) {
       for (let x = mid.x - 7; x <= mid.x + 7; x += 1) {
@@ -277,7 +282,7 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
       const rim = high ? (foot[x] as number) - y : 9;
       const room = high ? (rim <= 1 ? 0 : 1) : Math.max(0, Math.min(1, (far - 5) / 7)) * (inside(x, y) ? 0.7 : 1);
       // A camp stands in a clearing: whoever runs from it, or after him, may come by anywhere.
-      const cleared = !cave && inside(x, y);
+      const cleared = !hilly && inside(x, y);
       const treed = cleared ? 0 : row.treeDensity * 1.9 * room * Math.max(0, wood - 260) / 500;
       const roll = chance(9, x, y);
       if (trees.length > 0 && roll < treed) grow(i, TileKind.Tree, pick(trees, hashInts(salt, 10, x, y)));
@@ -418,6 +423,26 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
     beside(den, z, 5);
     // The low chamber's magma lights the walls round it.
     for (let i = 0; i < POCKET_W * POCKET_H; i += 7) if (((ground.map.fluid[i] as number) & 7) > 0) fires.push({ tile: toPlace(i), strength: 0.5, reach: 4 });
+  } else if (kind !== 'camp') {
+    // A mound is drawn as the hill it is, green on top.
+    if (kind === 'mounds') for (let i = 0; i < was.length; i += 1) if (was[i] === TileKind.Wall && map.zOf(toPlace(i)) === top) hill.add(toPlace(i));
+    if (kind === 'lair' && !hilly) {
+      // The crags stand two levels high, bare on top.
+      for (let y = LAND; y < LAND + POCKET_H; y += 1) {
+        for (let x = LAND; x < LAND + POCKET_W; x += 1) {
+          if (open(x, y)) continue;
+          hill.add(map.index(x, y, top));
+          const over = map.index(x, y, top + 1);
+          map.kind[over] = TileKind.Floor;
+          map.material[over] = rock;
+          map.flags[over] = OUTSIDE;
+        }
+      }
+    }
+    torches.push(...dressOldPlace({
+      input, ground, map, rng, top, box: { x: LAND, y: LAND, w: POCKET_W, h: POCKET_H }, things, toPlace, chance, drift, bones, loam: mat('cave_loam'),
+      put: (i, thing, moving) => { put(i, thing, moving === true ? alive : things); },
+    }));
   } else {
     const fire = spotOf(ground.goal);
     put(at(fire, top), { key: 'building:hearth', color: 'gray', moves: true, glyph: ['☼', 'ember_orange'] }, alive);

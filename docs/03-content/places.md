@@ -51,7 +51,7 @@ The strength of a place is `min(max, base + ⌊grain × spread / 1000⌋ + ⌊ye
 | `bandit_camp` | 4 | 4 | 0.5 | 10 | 80 | 2 | — | — | yes |
 | `goblin_camp` | 6 | 6 | 1 | 16 | 80 | 1 | — | — | yes |
 | `goblin_hold` | 20 | 10 | 2 | 40 | 100 | 3 | 25 | 50 | yes |
-| `old_hall` | 1 | 2 | 0 | 3 | — | — | — | — | — |
+| `old_hall` | 1 | 3 | 0 | 3 | — | — | — | — | — |
 | `barrow_field` | 3 | 4 | 0 | 6 | — | — | — | — | — |
 | `beast_lair` | 1 | 0 | 0 | 1 | — | — | — | — | — |
 | `settlement` | 8 | 8 | 1 | 20 | 80 | 1 | — | — | yes |
@@ -103,7 +103,7 @@ The camp is drawn the same way (27 § The fight, *The camp*; `src/systems/sortie
 
 One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `material` are ids, or a kind of good a later wave makes by a rule of its own: `products` (what butchering the beasts gives, less the meat), `arms` (the weapons of the fallen as bars, and what their captain bore), `captive`, `stolen` (caravan goods worth that many ☼), `wand` (a hexer's), `artifact`, `grave` (03's grave goods, [03](../02-systems/03-terrain-and-mining.md) § Barrows), `trophy` (a great beast's), `took` (what the beast took from this hall), `caravan` (rows of that people's caravan list). Two materials or more: one of them, each as likely. `gem of the rock`, `flux of the rock` and `ore of the rock` are the gems, the flux stones and the ores of a metal that the layers of the region's geology bear; where they bear none the row holds nothing.
 
-`count` is for a place at its base strength, and a range grows with the place: `count × strength / base`, rounded down, by the strength the place was found with, before any years. A plain number does not grow. `‰` is the chance the place holds it; `=`: it comes with the row above or not at all, and `= n` with the row above at `n` in a thousand. `where` states what the region must have: a `volcano`, a biome, a gear `tier` or more.
+`count` is for a place at its base strength, and a range grows with the place: `count × strength / base`, rounded down, by the strength the place was found with, before any years. A plain number does not grow. `‰` is the chance the place holds it; `=`: it comes with the row above or not at all, and `= n` with the row above at `n` in a thousand. `where` states what the region must have: a `volcano`, a biome, a gear `tier` or more; or whose lair it is (`beast`).
 
 | kind | what | good | material | count | ‰ | on | where |
 |---|---|---|---|---|---|---|---|
@@ -151,18 +151,22 @@ One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `ma
 | `goblin_hold` | item | `cut_gem` | `quartz`, `amethyst`, `garnet`, `emerald` | 3–8 | 500 | cellar | — |
 | `goblin_hold` | artifact | — | — | 1 | 250 | captain | — |
 | `goblin_hold` | captive | — | — | 1–3 | 400 | cages | — |
-| `old_hall` | item | `bar` | `iron`, `bronze` | 5–15 | 900 | vault | — |
-| `old_hall` | item | `bar` | `gold` | 2–5 | 300 | vault | — |
-| `old_hall` | item | `cut_gem` | `quartz`, `amethyst`, `garnet`, `emerald` | 2–8 | 600 | vault | — |
-| `old_hall` | item | `mechanism` | `granite` | 2–5 | 600 | vault | — |
+| `old_hall` | item | `bar` | `iron`, `bronze` | 2–6 | 900 | vault | — |
+| `old_hall` | item | `bar` | `gold` | 1–2 | 300 | vault | — |
+| `old_hall` | item | `cut_gem` | `quartz`, `amethyst`, `garnet`, `emerald` | 1–3 | 600 | vault | — |
+| `old_hall` | item | `mechanism` | `granite` | 1–3 | 600 | vault | — |
 | `old_hall` | item | `anvil` | `iron` | 1 | 300 | room | — |
-| `old_hall` | arms | — | — | 3–8 | 1000 | bones | — |
-| `old_hall` | item | `bar` | `deepsilver` | 1 | 400 | vault | — |
+| `old_hall` | arms | — | — | 2–4 | 1000 | bones | — |
+| `old_hall` | item | `bar` | `deepsilver` | 1 | 250 | vault | — |
 | `old_hall` | item | `bar` | `deepsilver` | 1 | = 250 | vault | — |
 | `old_hall` | artifact | — | — | 1 | 80 | vault | — |
 | `barrow_field` | grave | — | — | 1 | 1000 | chamber | — |
 | `beast_lair` | trophy | — | — | 1 | 1000 | beast | — |
 | `beast_lair` | took | — | — | 1 | 1000 | heap | — |
+| `beast_lair` | stolen | — | — | 400–800 | 1000 | heap | — |
+| `beast_lair` | item | `ring`, `figurine`, `amulet` | `gold` | 2–5 | 1000 | heap | beast hoard_drake |
+| `beast_lair` | item | `cut_gem` | `amethyst`, `garnet`, `emerald`, `ruby` | 2–4 | 1000 | heap | beast hoard_drake |
+| `beast_lair` | item | `bar` | `gold` | 3–6 | 600 | heap | beast hoard_drake |
 | `settlement` | caravan | — | — | 6–10 | 1000 | store | — |
 | `settlement` | animal | `cow`, `sheep`, `goat`, `pig` | — | 2–6 | 1000 | pens | — |
 

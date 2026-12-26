@@ -8,12 +8,20 @@ import { hash, hash64 } from '@core/noise';
 import type { Registry } from '@core/registry';
 import { RngStream } from '@core/rng';
 import type { Civ } from '@core/types';
-import { travelCosts, type RegionRecord, type WorldMap } from '@systems/worldgen';
-import { PLACE_WAVE_BUILT, SORTIE_REACH } from './constants';
+import { defaultFortressName } from '@systems/embark/party';
+import { beastSchedule, beastsOf } from '@systems/threats/beast-schedule';
+import { travelCosts, type RegionRecord, type RuinRecord, type WorldMap } from '@systems/worldgen';
+import { LAIR_TRAVEL_LEAST, PLACE_WAVE_BUILT, SORTIE_REACH } from './constants';
 import { placeKinds, placeNames, type LiesRow, type PlaceKindRow } from './tables';
 
 /** The kind the guarantee gives a hall that has none in reach. */
 export const HOME_CAVE = 'beast_cave';
+export const OLD_HALL = 'old_hall';
+export const BARROWS = 'barrow_field';
+export const LAIR = 'beast_lair';
+/** Great beasts that lie on a hilltop or in a thicket, not under rock (§ The fight, *The lair*). */
+const UNDER_THE_SKY: ReadonlySet<string> = new Set(['hill_giant', 'iron_boar', 'roc', 'old_root']);
+export const liesUnderTheSky = (beast = ''): boolean => UNDER_THE_SKY.has(beast);
 
 /** A place as the world has it. */
 export interface Place {
@@ -22,6 +30,10 @@ export interface Place {
   /** 0 to 999, drawn once: how large the place is among its kind, and which of its ways it has. */
   readonly grain: number;
   readonly name: string;
+  /** A lair's great beast: a creature id. */
+  readonly beast?: string;
+  /** An old hall that was the player's own, of an earlier game in this world: when it ended. */
+  readonly ended?: number;
 }
 
 /** A place in reach of a hall. */
@@ -143,31 +155,96 @@ export const drawnPlaces = (world: WorldMap, registry: Registry): readonly Place
 export const builtKinds = (registry: Registry, wave: number = PLACE_WAVE_BUILT): ReadonlySet<string> =>
   new Set(placeKinds(registry).filter((k) => k.wave <= wave).map((k) => k.id));
 
+/** The last hall of the player's that fell in a region; undefined for none. */
+export const ruinOf = (world: Pick<WorldMap, 'ruins'>, region: number): RuinRecord | undefined => (world.ruins ?? []).filter((r) => r.regionId === region).pop();
+
+/** § Places of a region, the fixed ones: what a kind's `trait` puts in a region, whatever is drawn there; the same for every hall. */
+const fixedFound = new WeakMap<Registry, WeakMap<readonly RegionRecord[], readonly Place[]>>();
+
+function byTrait(world: WorldMap, registry: Registry): readonly Place[] {
+  let byWorld = fixedFound.get(registry);
+  if (byWorld === undefined) fixedFound.set(registry, (byWorld = new WeakMap()));
+  const known = byWorld.get(world.regions);
+  if (known !== undefined) return known;
+  const all = drawn(world, registry);
+  // The drawn places keep the names they have: these take theirs after them.
+  const names = all.names.copy();
+  const halls: string[] = [];
+  const out: Place[] = [];
+  for (const kind of placeKinds(registry)) {
+    const { trait } = kind.fixed;
+    if (trait === undefined) continue;
+    for (const region of world.regions) {
+      if (!region.traits.includes(trait) || !bearsPlaces(world, region) || all.places.get(region.id)?.kind === kind.id) continue;
+      const rng = new RngStream(hash(hash64(world.seed), 'worldgen.places.fixed', region.id, kind.id));
+      const grain = rng.int(0, 999);
+      const name = kind.id === OLD_HALL ? defaultFortressName(rng, registry, halls) : names.give(kind.id, region, rng);
+      if (kind.id === OLD_HALL) halls.push(name);
+      out.push({ kind: kind.id, region: region.id, grain, name });
+    }
+  }
+  byWorld.set(world.regions, out);
+  return out;
+}
+
+/** The halls the player lost in this world, under their own names, but for one on the hall's own ground. */
+const ownHalls = (world: WorldMap): readonly Place[] => [...new Set((world.ruins ?? []).map((r) => r.regionId))].map((region) => {
+  const ruin = ruinOf(world, region) as RuinRecord;
+  return { kind: OLD_HALL, region, grain: new RngStream(hash(hash64(world.seed), 'worldgen.places.ruin', region, ruin.fortress)).int(0, 999), name: ruin.fortress, ended: ruin.endedTick };
+});
+
+interface Near { readonly region: RegionRecord; readonly travel: number }
+
 /**
- * The places in reach of a hall, the nearest first and then by region id: the world's own, and where
- * none of them is a beast cave, one more, in the nearest region that can hold one and holds nothing the
- * hall may find. Its own region holds none.
+ * A lair for each great beast that the hall's region can send (18 § Great beasts), in the order of their rows: in the
+ * nearest region it is at home in, with nothing else in it if there is such a one. A beast with no home in reach has none.
+ */
+function lairs(world: WorldMap, hall: number, near: readonly Near[], held: ReadonlySet<number>, registry: Registry): readonly PlaceInReach[] {
+  const home = world.regions[hall] as RegionRecord;
+  if (beastSchedule(registry, home.peril, home.traits) === null) return [];
+  const taken = new Set(held);
+  const lying = new Set<number>();
+  return beastsOf(registry, home.biome, home.peril).flatMap((row) => {
+    const fits = near.filter(({ region, travel }) => travel >= LAIR_TRAVEL_LEAST && row.biomes.includes(region.biome) && bearsPlaces(world, region));
+    const spot = fits.find(({ region }) => !taken.has(region.id)) ?? fits.find(({ region }) => !lying.has(region.id));
+    if (spot === undefined) return [];
+    taken.add(spot.region.id);
+    lying.add(spot.region.id);
+    const name = `the ${registry.table<{ id: string; name: string }>('creatures').byId(row.species)?.name ?? row.species}'s lair`;
+    return [{ kind: LAIR, region: spot.region.id, grain: 0, name, beast: row.species, travel: spot.travel }];
+  });
+}
+
+/**
+ * The places in reach of a hall, the nearest first and then by region id: the world's own, the
+ * lairs of the beasts it may see at its gate, and where none of them is a beast cave, one more, in the nearest region that can
+ * hold one and holds nothing the hall may find. Its own region holds none.
  */
 export function placesInReach(world: WorldMap, hall: number, registry: Registry, wave: number = PLACE_WAVE_BUILT): readonly PlaceInReach[] {
   const kinds = builtKinds(registry, wave);
   const all = drawn(world, registry);
   const near = Array.from(travelCosts(world, hall, SORTIE_REACH)).filter(([id]) => id !== hall).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
   const out: PlaceInReach[] = [];
+  const own = ownHalls(world);
+  // The hall that fell last in a region is the one that is found there.
+  const fixed = [...byTrait(world, registry).filter((p) => p.kind !== OLD_HALL || !own.some((o) => o.region === p.region)), ...own].filter((p) => kinds.has(p.kind));
   for (const [id, travel] of near) {
     const place = all.places.get(id);
     if (place !== undefined && kinds.has(place.kind)) out.push({ ...place, travel });
+    for (const p of fixed) if (p.region === id) out.push({ ...p, travel });
   }
+  const regions = near.map(([id, travel]): Near => ({ region: world.regions[id] as RegionRecord, travel }));
+  if (kinds.has(LAIR)) out.push(...lairs(world, hall, regions, new Set([...all.places.keys(), ...fixed.map((p) => p.region)]), registry));
   if (!out.some((p) => p.kind === HOME_CAVE)) {
     const cave = placeKinds(registry).find((k) => k.id === HOME_CAVE) as PlaceKindRow;
-    const free = near.map(([id, travel]) => ({ region: world.regions[id] as RegionRecord, travel })).filter(({ region }) => bearsPlaces(world, region) && !all.places.has(region.id));
+    const free = regions.filter(({ region }) => bearsPlaces(world, region) && !all.places.has(region.id));
     const spot = free.find(({ region }) => kindLies(cave, region)) ?? free[0];
     if (spot !== undefined) {
       const rng = new RngStream(hash(hash64(world.seed), 'worldgen.places.near', spot.region.id));
       const grain = rng.int(0, 999);
       const name = all.names.copy().give(HOME_CAVE, spot.region, rng);
       out.push({ kind: HOME_CAVE, region: spot.region.id, grain, name, travel: spot.travel });
-      out.sort((a, b) => a.travel - b.travel || a.region - b.region);
     }
   }
-  return out;
+  return out.sort((a, b) => a.travel - b.travel || a.region - b.region);
 }

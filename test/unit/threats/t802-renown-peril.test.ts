@@ -137,6 +137,8 @@ describe('T-802 the Threats panel says what renown does to the schedule', () => 
     expect(attentionText(strings, 4, reader(4, null))).toBe('Wealth and population draw attention.');
     expect(attentionText(strings, 4, null)).toBe('Wealth and population draw attention.');
     expect(attentionText(strings, 0, reader(0, null))).toBe('A quiet region: no armed party comes here, whatever the hall is worth.');
+    expect(attentionText(strings, 0, reader(0, null), "one goblin raid for Ash's Knuckle, not before Day 23 of Summer"))
+      .toBe("A quiet region: no armed party comes here but the goblins, for what we did: one goblin raid for Ash's Knuckle, not before Day 23 of Summer.");
   });
 
   it('the rise is an alert naming the peril', () => {
