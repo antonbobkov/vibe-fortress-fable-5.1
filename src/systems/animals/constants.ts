@@ -316,6 +316,14 @@ export const PASSAGE_STRAY_TILES = 4;
 export const CRICKET_RADIUS = 3;
 /** `08` § Habits, `smell`: how near where the smell is it finds its meal. */
 export const SMELL_EAT_RADIUS = 3;
+/** `08` § Habits, What is said of a beast: how near a dangerous forager comes to a dwarf outdoors before the hall is told (*unmeasured*). */
+export const BEAST_NEAR_RADIUS = 12;
+/** `08` § Habits, What is said of a beast: the most alerts one beast has in a season, its coming among them. */
+export const BEAST_ALERTS_SEASON = 3;
+/** `08` § Habits, What is said of a beast: ticks between two alerts that a dwarf is in danger of it: half a day (*unmeasured*). */
+export const BEAST_ALERT_TICKS = 600;
+/** `08` § Habits, What is said of a beast: days between two notes of what it smells and eats, once it has had its alert (*unmeasured*). */
+export const BEAST_NOTE_DAYS = 7;
 /** `08` § Habits, `pilfer`: the tiles tried for a place to drop a thing. */
 export const SCATTER_TRIES = 12;
 /** `08` § Habits, herd_response: a run or a ring this near a dwarf is always told of; another only as the day's first. */

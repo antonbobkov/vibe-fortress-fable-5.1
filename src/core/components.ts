@@ -1001,6 +1001,8 @@ export interface Wild {
   cross?: { from: TileIndex; to: TileIndex; days: number };
   /** 08 § Habits, `keeps`: units eaten; absent: none. */
   eaten?: number;
+  /** 08 § Habits, *What is said of a beast*: the last tick the log spoke of it, that season, the alerts it has had in it, and the tick of the last that named a dwarf in danger; absent: none yet. */
+  warned?: { at: Tick; season: number; alerts: number; danger?: Tick };
 }
 
 export interface Projectile {

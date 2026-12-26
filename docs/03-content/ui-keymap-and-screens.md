@@ -866,7 +866,9 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.animal_habit.body_eaten` | "{a_species_cap} has eaten the body of {name}." |
 | `announce.animal_habit.pilfer` | "{animals_cap} have been in {place}." |
 | `announce.animal_habit.dam` | "{animals_cap} have dammed the brook by {near}. Anyone can walk across on the dam until a tile of it is removed." |
-| `announce.animal_habit.smell` | "{a_species_cap} has smelled {smell}, and is coming." |
+| `announce.animal_habit.smell` | "{a_species_cap} has smelled {smell}, and is coming. It takes a dwarf on the way as gladly: [m] [S-k] sets a squad on it." |
+| `announce.animal_habit.smell_again` | "{a_species_cap} has smelled {smell} again." |
+| `announce.animal_habit.danger` | "{a_species_cap} is close to {dwarf}, who is outdoors. [m] [S-k] sets a squad on it, [m] [3] calls everyone in." |
 | `announce.herd_moved.run` | "The {animals} are running, {from} to {to}." |
 | `announce.herd_moved.ring` | "The {animals} have made their ring." |
 | `announce.herd_passage.due` | "Dust in the {from}: the {animals} are coming, tomorrow." |

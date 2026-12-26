@@ -523,6 +523,7 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
     }
   }
 
+  host.foraging?.watch(host, ctx, id, next);
   switch (next.state as WildState) {
     case 'idle': {
       if (threats.length > 0) {
