@@ -432,9 +432,9 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The axe that everybody steals | Play-test 51: one steel axe was stolen four times and fetched home three times. The hall has walked some 40 days for it, and the grudge book has a line for each | 27 § The grudge book | Keep |
 | A good day's robbery | Play-test 51: "Bandits have escaped with 2 goods: a bone arrow and a goblin archer corpse!" | Raids (18 § Looting) | Keep |
 | One of his own trade | Play-test 51: a bone-caller raised a dead bone-caller, and it stood in the ranks | 25 § Summons | Keep |
-| The Wildwood fetch their own | Play-test 51: a Wildwood caravan froze in the yard in autumn, and their kin came and carried it home. Once it is moving, by the third autumn one shakes one's head | Caravans, frost (T-1744) | Keep; how often with [T-1744](work/T-1744-the-wildwood-freeze-every-autumn.md) |
+| The Wildwood fetch their own | Play-test 51: a Wildwood caravan froze in the yard in autumn, and their kin came and carried it home. Once it is moving, by the third autumn one shakes one's head | Caravans, frost (T-1744) | Keep; how often with [T-1744](archive/tasks/T-1744-the-wildwood-freeze-every-autumn.md) |
 | A day alone at the lock | Play-test 52: with both doors locked the siege's picklock works by himself for a day while the Threats panel counts: "72% picked." | 18 § Siege breakers, the picklock | Keep |
-| One went out | Play-test 52: "Revna went out, and they went home." Forty goblins had walked over six traps, and one dwarf has the credit | 18 § Who drove them off | Keep; who has the credit with [T-1745](work/T-1745-six-traps-and-an-open-door.md) |
+| One went out | Play-test 52: "Revna went out, and they went home." Forty goblins had walked over six traps, and one dwarf has the credit | 18 § Who drove them off | Keep; who has the credit with [T-1745](archive/tasks/T-1745-six-traps-and-an-open-door.md) |
 | Gone when a goblin falls | Play-test 52: an archer who fell in a siege walked as a ghost in the middle of it, and left when a goblin was struck down. Nobody had to know his wish | 10 § The lingering, Its wish | The `my_killer` row |
 
 ## Declined
