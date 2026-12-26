@@ -79,6 +79,10 @@ export const SHUT_OUT_WAIT_TICKS = 50;
 export const LOG_BURIED_NAMES = 3;
 /** The last days of winter in which the log tells that the hall's wealth fell below the mark spring's newcomers ask (21; *unmeasured*). */
 export const WEALTH_FELL_DAYS = 7;
+/** This many days before a season turns, the log tells that newcomers may come to a hall short of food for them (21; *unmeasured*). */
+export const NEWCOMERS_FOOD_LEAD_DAYS = 5;
+/** 21: short of food for newcomers: the stores hold less than this many days' eating for the hall with them in it (*unmeasured*). */
+export const NEWCOMERS_FOOD_DAYS = 14;
 
 /**
  * The standing alerts (24 § Announcements and the log): alerts that tell of a condition rather than an
@@ -97,6 +101,8 @@ export const HERD_WINTER_NOTE_DAYS = 20;
 
 /** 13 § Rot, the alert before food rots: with a surplus (a season's eating left after the rot) it is a note, at most once in this many days. */
 export const ROT_SURPLUS_NOTE_DAYS = 7;
+/** 08 § Hives: days a hive stands empty for want of flowers before the log says why. */
+export const HIVE_EMPTY_DAYS = 10;
 
 export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = Object.freeze({
   'announce.rot_soon': [],
@@ -107,10 +113,14 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.animal_starving': ['animal'],
   'announce.animal_starving.pasture': ['animal', 'pasture'],
   'announce.animal_starving.spare': ['animal'],
+  'announce.animal_starving.shut': ['animal'],
+  'announce.animal_starving.shut_waits': ['animal'],
   'announce.animal_starving.pasture_spare': ['animal', 'pasture'],
   'announce.pasture_bare': ['pasture'],
   'announce.fishing_no_path': ['zone'],
   'announce.pasture_bare.spare': ['pasture'],
+  'announce.pasture_bare.now': ['pasture'],
+  'announce.pasture_bare.now.spare': ['pasture'],
   'announce.unburied': [],
   'announce.unburied.few': [],
   'announce.unburied.free': [],
@@ -615,6 +625,10 @@ export const FRONT_SIDE_COLS = 52;
 
 /** Giant mushrooms in sight at a cavern's first sight that make them what its line tells of (24 § Announcements and the log, The great moments). */
 export const CAVERN_WONDER_SHROOMS = 5;
+/** 03 § Discovery, the word at the brink: how many things a dwarf names, how near a thing is simply here, and how far off something is seen to move, in tiles. */
+export const BRINK_THINGS = 3;
+export const BRINK_HERE = 6;
+export const BRINK_STIRS = 30;
 
 /** Wild animals that come together, of a kind the log has told of before, are told as a herd from this many, of a kind at least this large (`size`, 08) (24 § Announcements and the log). */
 export const HERD_NEWS_MIN = 4;

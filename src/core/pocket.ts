@@ -8,6 +8,7 @@
  * the app may put systems together); these are the shapes a system or a screen may hold.
  */
 
+import type { KeptArtifact } from './artifacts';
 import type { EntityKind } from './entities';
 import type { EntityId, Tick, TileIndex } from './types';
 
@@ -62,11 +63,31 @@ export interface PocketGood {
   readonly count: number;
   /** The spot of the ground it lies on. */
   readonly on: string;
+  /** An item's quality. Absent: common. */
+  readonly quality?: number;
+  /** An `artifact`'s own. */
+  readonly art?: KeptArtifact;
+  /** The mound of a barrow field that it lies in. */
+  readonly grave?: number;
+}
+
+/** What raids have changed of a ground for good: the falls dug through (a mound is one), the mounds whose dead lies slain, the traps gone; each by its place in the ground's lists. */
+export interface PocketMarks {
+  readonly dug?: readonly number[];
+  readonly quiet?: readonly number[];
+  readonly spent?: readonly number[];
 }
 
 /** A holder that is a beast in its den, or one of a people under its captain. */
 export type PocketHolder =
-  | { readonly kind: 'beast'; readonly species: string; readonly asleep: boolean }
+  | {
+    readonly kind: 'beast'; readonly species: string; readonly asleep: boolean;
+    /** It is not there as the party comes: it rises at dusk, or when its mound (`grave`) is opened. */
+    readonly rises?: 'dusk' | 'mound';
+    readonly grave?: number;
+    /** A great beast in its own lair: it does not run from there. */
+    readonly great?: true;
+  }
   | {
     readonly kind: 'raider'; readonly species: string; readonly role: string; readonly gearTier: number; readonly captain: boolean;
     /** Where it is as the party comes: on watch at a gap, by the fire, or asleep in a tent. Absent: by the fire. */
@@ -85,8 +106,11 @@ export interface PocketInput {
   readonly version: 1;
   /** The fight's own seed; every stream of the pocket comes from it. */
   readonly seed: string;
-  /** `rock` is the place's stone, a material id; `volcano`: a pool of magma lies in it. */
-  readonly ground: { readonly kind: 'cave' | 'camp' | 'stockade'; readonly seed: string; readonly rock?: string; readonly volcano?: boolean };
+  /** `rock` is the place's stone, a material id; `volcano`: a pool of magma lies in it; `mounds`: how many there are; `sky`: a lair in the open; `marks`: what earlier raids did there. */
+  readonly ground: {
+    readonly kind: 'cave' | 'camp' | 'stockade' | 'ruin' | 'mounds' | 'lair'; readonly seed: string; readonly rock?: string; readonly volcano?: boolean;
+    readonly mounds?: number; readonly sky?: boolean; readonly marks?: PocketMarks;
+  };
   /** The hall's clock at the first tick on the place: ticks held by wounds and things stay true. */
   readonly startTick: Tick;
   readonly party: PocketParty;
@@ -140,6 +164,10 @@ export interface PocketTaking {
   readonly quality?: number;
   /** The stone set in a wand, a material id. */
   readonly stone?: string;
+  /** An `artifact`'s own. */
+  readonly art?: KeptArtifact;
+  /** The mound it was taken out of. */
+  readonly grave?: number;
 }
 
 export interface PocketMoment {
@@ -150,10 +178,13 @@ export interface PocketMoment {
    * of them are up; `seen`: a sneak is found out; `down`: one falls, `by` who hit it last; `lifted`: a comrade is taken up; `bound`: a medic bound one; `took`: `n` of a good are taken; `held`: no holder stands.
    * Of a people: `dozes`: one on watch sleeps at his post; `alarm`: one of them sees the party (`by`) and calls the others; `taken`: `who` of the
    * party is bound and dragged off; `freed`: he is let out again, or a captive of theirs is (`what`, and `who` if he is the hall's own).
+   * Of old halls, mounds and lairs: `trap`: `who` springs one (`what`: the building type); `trap_seen`: `who` sees one in time and breaks it; `dug`: they are through a fall
+   * of stone, `n` of them at it (`what`: `vault`, `room` or `mound`); `rose`: `n` of the dead (`what`) are up; `laid`: the sunrise lays them down again; `ran`: found out, they run with what they hold.
    */
   readonly kind:
     | 'in' | 'woke' | 'all_up' | 'seen' | 'first_blood' | 'down' | 'died' | 'holder_died' | 'broke' | 'held'
-    | 'took' | 'bound' | 'lifted' | 'turned' | 'away' | 'dozes' | 'alarm' | 'taken' | 'freed';
+    | 'took' | 'bound' | 'lifted' | 'turned' | 'away' | 'dozes' | 'alarm' | 'taken' | 'freed'
+    | 'trap' | 'trap_seen' | 'dug' | 'rose' | 'laid' | 'ran';
   readonly who?: EntityId;
   readonly by?: EntityId;
   /** A good's item or creature id, or the species of the holder in it. */
@@ -176,7 +207,9 @@ export interface PocketResult {
   /** Captives of the place who came away with the party. */
   readonly freed: readonly PocketCaptive[];
   readonly dead: readonly { readonly id: EntityId; readonly cause: string; readonly tile: TileIndex }[];
-  readonly holders: { readonly came: number; readonly dead: number; readonly fled: number; readonly down: number; readonly standing: number };
+  readonly holders: { readonly came: number; readonly dead: number; readonly fled: number; readonly down: number; readonly standing: number;
+    /** Those who never rose: the dead of a mound nobody opened, or of a hall the party had left by dusk. Absent: none. */
+    readonly waiting?: number };
   /** The way in, and whether any holder knew of them: a storm is always seen. */
   readonly way: PocketWay;
   readonly seen: boolean;
@@ -186,6 +219,8 @@ export interface PocketResult {
   readonly takings: readonly PocketTaking[];
   /** `goods` as they are left, each at its own place in the list; a count of 0 is all taken. */
   readonly remains: readonly PocketGood[];
+  /** What the ground is like from now on. Absent: as it was made. */
+  readonly marks?: PocketMarks;
   /** Holders dead, by species. */
   readonly slain: readonly { readonly species: string; readonly n: number }[];
   /** The dead whose bodies come home. */

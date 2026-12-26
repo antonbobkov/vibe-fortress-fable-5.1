@@ -241,15 +241,16 @@ export class ArtifactFacts {
       traits: design.traits.map((id) => this.registry.table('itemTraits').index(id)),
       ...(design.kind === undefined ? {} : { kind: this.registry.table('killerKinds').index(design.kind) }),
       ...(design.quirk === undefined ? {} : { quirk: this.registry.table('itemQuirks').index(design.quirk) }),
+      ...(design.of === undefined ? {} : { of: design.of }),
       road,
       fromTick,
     } as ItemArt;
   }
 
   /** The ids of an item's art, as a design holds them. */
-  idsOf(art: ItemArt): Pick<ArtifactDesign, 'traits' | 'kind' | 'quirk'> {
+  idsOf(art: ItemArt): Pick<ArtifactDesign, 'traits' | 'kind' | 'quirk' | 'of'> {
     const { traits, kind, quirk } = this.rowsOf(art);
-    return { traits: traits.map((t) => t.id), ...(kind === undefined ? {} : { kind: kind.id }), ...(quirk === undefined ? {} : { quirk: quirk.id }) };
+    return { traits: traits.map((t) => t.id), ...(kind === undefined ? {} : { kind: kind.id }), ...(quirk === undefined ? {} : { quirk: quirk.id }), ...(art.of === undefined ? {} : { of: art.of }) };
   }
 
   private rowsOf(art: ItemArt): { traits: ItemTraitDef[]; kind?: KillerKindDef; quirk?: ItemQuirkDef } {

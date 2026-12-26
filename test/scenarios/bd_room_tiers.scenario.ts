@@ -11,7 +11,7 @@
 
 import { expect } from 'vitest';
 import { TileFlag } from '@core/map3d';
-import type { EntityId, TileIndex } from '@core/types';
+import type { EntityId, Quality, TileIndex } from '@core/types';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import type { Scenario } from './runner';
@@ -36,7 +36,7 @@ function smooth(w: TestWorld, tiles: readonly TileIndex[]): void {
   for (const t of tiles) w.game.world.services.terrain.setFlag(t, TileFlag.Smoothed, true);
 }
 
-function engrave(w: TestWorld, tiles: readonly TileIndex[], quality: number): void {
+function engrave(w: TestWorld, tiles: readonly TileIndex[], quality: Quality): void {
   const terrain = w.game.terrain;
   if (terrain === null) throw new Error('no terrain');
   for (const t of tiles) {

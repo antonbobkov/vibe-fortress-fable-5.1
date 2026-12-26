@@ -750,6 +750,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.caravan_unreachable` | "The {civ} caravan cannot reach {depot} from the {edge} edge: its pack animals need a way on foot, with no deep water or drop. Bridge the gap, or build a depot on their side." |
 | `announce.caravan_at_depot` | "The {civ} caravan is at {depot}: [c] or the depot to trade." |
 | `announce.trade_completed` | "A trade with the {civ} is complete." |
+| `announce.trade_completed.meals` | "The {civ} carry off {meals} meals. 'We cannot eat them all before they spoil,' they say, and pay half for the last of them." |
 | `announce.title_assigned` | "{dwarf} is now the {title}." |
 | `announce.title_vacated` | "{dwarf} is no longer the {title}." |
 | `announce.title_vacated_died` | "{dwarf} was the {titles}. The title is vacant: [u] [t] names another." |

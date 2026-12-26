@@ -21,6 +21,10 @@ export interface TradeReader {
   tradeRegard(price: number): number;
   /** The reputation a gift of that valuation would add now, under the caravan's cap (20 § Reputation effects). */
   giftRegard(value: number): number;
+  /** A cooked meal, of which a caravan pays only so many in full (20 § Meals). */
+  isMeal(itemId: EntityId): boolean;
+  /** The meals of ours the caravan here has taken this visit (20 § Meals). */
+  mealsTaken(): number;
   /** A merchant good priced at the scarcity price: its material the site lacks (20 § The scarcity price). */
   isScarce(itemId: EntityId): boolean;
   /** A good that people take offence at when it is offered: wood to the Wildwood (20 § The session). */

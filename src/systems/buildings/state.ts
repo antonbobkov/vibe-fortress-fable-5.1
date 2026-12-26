@@ -13,6 +13,9 @@ export interface BuildingsStateV1 {
   /** `[tile, zoneId]`, ascending tile. One zone per tile; a meeting area over a hall is kept in its own tiles (D-071). */
   zoneAt: [TileIndex, EntityId][];
   hearthId: EntityId;
+  /** 14 § Carry the hearth: the new hearth, from its placing till the embers are laid in it, and when the fire last moved. Absent: none, never. */
+  nextHearthId?: EntityId;
+  hearthMovedAt?: Tick;
   depots: EntityId[];
   coffins: EntityId[];
   dirtyRooms: EntityId[];

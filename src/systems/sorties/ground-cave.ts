@@ -13,6 +13,24 @@ import type { Registry } from '@core/registry';
 import { RngStream, seedFor } from '@core/rng';
 import type { TileIndex } from '@core/types';
 
+/** A way that is shut until it is dug: a fall of stone in an old hall, the side of a mound. Its tiles become floor. */
+export interface Fall {
+  readonly tiles: readonly TileIndex[];
+  /** Where the diggers stand. */
+  readonly stand: readonly TileIndex[];
+  readonly work: number;
+  readonly opens: 'vault' | 'room' | 'mound';
+}
+
+/** A trap of an old hall, still armed. */
+export interface OldTrap {
+  readonly tile: TileIndex;
+  /** A building id of 14's. */
+  readonly type: string;
+  /** Its number among all that the ground was made with, by which a raid's marks name it. */
+  readonly k: number;
+}
+
 /** A ground to fight on, and what the fight has to know of it. */
 export interface Ground {
   readonly map: Map3D;
@@ -34,30 +52,35 @@ export interface Ground {
   readonly beds?: readonly TileIndex[];
   /** Walls that bear what is in the rock, each beside the `rock` spot of the same place in the list. */
   readonly veins: readonly TileIndex[];
+  /** Ways shut until they are dug, in the order they are wanted; those an earlier raid dug are floor already. */
+  readonly falls?: readonly Fall[];
+  readonly traps?: readonly OldTrap[];
+  /** The chamber under each mound: its middle first, where its dead lies. */
+  readonly chambers?: readonly (readonly TileIndex[])[];
 }
 
 /** The hill's foot: the mouth's row, and the surface south of it. */
 const MOUTH_Y = 25;
-const TOP = 2;
-const MIDDLE = 1;
-const LOW = 0;
+export const TOP = 2;
+export const MIDDLE = 1;
+export const LOW = 0;
 /** Open ground, seen and lit. */
 export const OUTSIDE = TileFlag.Outdoor | TileFlag.Discovered | TileFlag.Lit;
-const DARK = TileFlag.Discovered;
+export const DARK = TileFlag.Discovered;
 /** Veins in the walls of the rock's chamber. */
 const VEINS = 6;
 /** How far from the nearest lair the party gathers before it goes in. */
 const DOOR_TILES = 7;
 
-interface Spot { readonly x: number; readonly y: number }
-interface Chamber extends Spot { readonly tiles: readonly Spot[] }
+export interface Spot { readonly x: number; readonly y: number }
+export interface Chamber extends Spot { readonly tiles: readonly Spot[] }
 
 const key = (x: number, y: number): number => y * POCKET_W + x;
-const clamp = (n: number, least: number, most: number): number => Math.max(least, Math.min(most, n));
-const apart = (a: Spot, b: Spot): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+export const clamp = (n: number, least: number, most: number): number => Math.max(least, Math.min(most, n));
+export const apart = (a: Spot, b: Spot): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
 /** A hollow of about `rx` by `ry` about a middle, its walls worn: noise smoothed twice, and what hangs together with the middle. */
-function hollow(rng: RngStream, at: Spot, rx: number, ry: number, last = MOUTH_Y - 3): Chamber {
+export function hollow(rng: RngStream, at: Spot, rx: number, ry: number, last = MOUTH_Y - 3): Chamber {
   const reach = Math.max(rx, ry) + 2;
   const within = (x: number, y: number): boolean => x >= 2 && x < POCKET_W - 2 && y >= 2 && y <= last;
   /** Thousandths of the way to the rim, squared. */
@@ -98,7 +121,7 @@ function hollow(rng: RngStream, at: Spot, rx: number, ry: number, last = MOUTH_Y
 }
 
 /** A passage three wide from one place to another by way of its bends. */
-function passage(rng: RngStream, from: Spot, to: Spot): Spot[] {
+export function passage(rng: RngStream, from: Spot, to: Spot): Spot[] {
   const bend = { x: clamp((from.x + to.x) >> 1, 4, POCKET_W - 5) + rng.int(-2, 2), y: clamp(((from.y + to.y) >> 1) + rng.int(-3, 3), 3, MOUTH_Y - 1) };
   const out: Spot[] = [];
   let at = { ...from };

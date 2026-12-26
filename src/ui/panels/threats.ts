@@ -26,6 +26,7 @@ import { capitalize, listText, speciesPlural, withArticle } from '../messages';
 import { beastComingLines, beastHereLines, beastHidden, beastHiddenText, beastOutlookText, beastSendsText, outlookOf, type BeastLine } from '../beast-lines';
 import { spentTraps } from '../spent-traps';
 import { placeWords } from '../sorties/words';
+import { standsInRooms } from './look-artifact';
 import { dayWords } from './look-lingerer';
 import { bonecallerLines, breakerLines, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
 import { frostLines, wreckLines } from '../wreck-lines';
@@ -87,11 +88,11 @@ export function renownText(strings: Strings, threats: ThreatsReader | null): str
 
 /**
  * The line under the renown (18 § Schedule peril): what renown has made of the schedule, and the
- * renown at which it next reads a higher peril; the plain line where renown cannot move it; and that
- * no armed party comes at all, in a region of peril 0.
+ * renown at which it next reads a higher peril; the plain line where renown cannot move it; and in a
+ * region of peril 0 that no armed party comes at all, or none but `owed`, those the goblins owe (§ The answer).
  */
-export function attentionText(strings: Strings, peril: number, threats: ThreatsReader | null): string {
-  if (peril === 0) return strings.get('ui.threats.attention_quiet');
+export function attentionText(strings: Strings, peril: number, threats: ThreatsReader | null, owed = ''): string {
+  if (peril === 0) return owed === '' ? strings.get('ui.threats.attention_quiet') : strings.get('ui.threats.attention_quiet_owed', { owed });
   const now = threats?.schedulePeril() ?? peril;
   const at = threats?.nextPerilRenown() ?? null;
   if (now > peril) {
@@ -252,7 +253,11 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   row += markRenownBar(s, col, row, width, ctx, threats, peril);
   // What renown does to the schedule, dim; in a quiet region, that nothing of it comes, which is news and not a note.
   const quiet = peril === 0;
-  row += wrapLabel(s, col, row, attentionText(ctx.strings, peril, threats), { fg: quiet ? t.text : t.dim, width });
+  // 18 § The answer: what the goblins owe for a camp of theirs, and the quiet that one taken has bought.
+  const answer = threats?.answer?.() ?? { owed: [] };
+  const owed = answer.owed.map((o) => ({ place: placeWords(ctx, o.place), date: dayWords(o.notBefore) }));
+  const quietBut = quiet ? owed.map((o) => ctx.strings.get('ui.threats.owed_for', o)).join(ctx.strings.get('ui.threats.owed_and')) : '';
+  row += wrapLabel(s, col, row, attentionText(ctx.strings, peril, threats, quietBut), { fg: quietBut !== '' ? t.alert : quiet ? t.text : t.dim, width });
   const outlook = outlookOf(ctx.readers);
   const tones = { alert: t.alert, bad: t.bad, text: t.text, good: t.good, dim: t.dim } as const;
   const beastLine = (line: BeastLine): void => {
@@ -317,7 +322,7 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
         row += markRaiderPortraits(s, ctx, col + 2, row, width - 2, p, rect.row + rect.rows);
         // 18 § Artifacts in captains' hands: what the captain carries and what it does.
         for (const a of captainArtifacts(ctx.strings, ctx.registry, ctx.readers, p)) {
-          row = drawCaptainArtifact(s, { ...rect, row }, ctx.strings.get('ui.threats.captain_artifact', { artifact: a.artifact }), a.lines);
+          row = drawCaptainArtifact(s, { ...rect, row }, ctx.strings.get(standsInRooms(ctx.readers, a.itemId) === null ? 'ui.threats.captain_artifact' : 'ui.threats.captain_seat', { artifact: a.artifact }), a.lines);
         }
         // 18 § Siege breakers: what each breaker is working, under the makeup.
         for (const line of breakerLines(ctx.strings, ctx.registry, ctx.readers, p)) {
@@ -387,10 +392,9 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
     if (art !== null) row = drawCaptainArtifact(s, { ...rect, row }, art.text, art.lines);
   }
 
-  // 18 § The answer: what the goblins owe for a camp of theirs, and the quiet that one taken has bought.
-  const answer = threats?.answer?.() ?? { owed: [] };
+  // In a quiet region the line under the renown has said what is owed.
   const answered: [string, typeof t.alert][] = [
-    ...answer.owed.map((o): [string, typeof t.alert] => [ctx.strings.get('ui.threats.owed', { place: placeWords(ctx, o.place), date: dayWords(o.notBefore) }), t.alert]),
+    ...(quiet ? [] : owed).map((o): [string, typeof t.alert] => [ctx.strings.get('ui.threats.owed', o), t.alert]),
     ...(answer.lull === undefined ? [] : [[ctx.strings.get('ui.threats.lull', { place: placeWords(ctx, answer.lull.place), date: dayWords(answer.lull.until) }), t.good] as [string, typeof t.alert]]),
   ];
   for (const [text, fg] of answered) {
@@ -418,6 +422,16 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   const revenant = threats?.revenant?.() ?? null;
   if (revenant !== null && revenant.due !== null) {
     for (const part of wrapHang(ctx.strings.get(`ui.threats.revenant.${revenant.due}`, { name: revenant.name }), width, 2)) {
+      if (row >= rect.row + rect.rows) break;
+      label(s, col, row, part, { fg: t.alert, width, keys: false });
+      row += 1;
+    }
+  }
+  // 18 § What a grave wants back: the one that walks, or the next to come.
+  const graves = threats?.graves?.() ?? [];
+  const wants = graves.find((g) => g.walks !== 0) ?? [...graves].sort((a, b) => a.due - b.due)[0];
+  if (wants !== undefined) {
+    for (const part of wrapHang(ctx.strings.get(`ui.threats.grave.${wants.walks === 0 ? 'owed' : 'walks'}`, { place: placeWords(ctx, wants.place), date: dayWords(Math.max(wants.due, ctx.readers.calendar.tick)) }), width, 2)) {
       if (row >= rect.row + rect.rows) break;
       label(s, col, row, part, { fg: t.alert, width, keys: false });
       row += 1;
@@ -465,7 +479,7 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   row += 1;
   // 18 § Great beasts: from when, or how often, and which; or why none comes.
   if (outlook !== null) {
-    beastLine({ text: beastOutlookText(ctx.strings, outlook), indent: 0, tone: 'text' });
+    beastLine({ text: beastOutlookText(ctx.strings, ctx.registry, outlook), indent: 0, tone: 'text' });
     const sends = beastSendsText(ctx.registry, outlook);
     if (sends !== '') beastLine({ text: sends, indent: 2, tone: 'dim' });
   }

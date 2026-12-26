@@ -601,20 +601,21 @@ export class Activities {
   /**
    * The free tile nearest to the hearth (its footprint, on its level; then the lowest index) that no one else stands on
    * or comes to for the names, of the hall and of the ground indoors within `NAMES_RADIUS` in sight of the fire, and
-   * of those the dwarf `walker` can reach (0: anyone); -1 for none.
+   * of those the dwarf `walker` can reach (0: anyone); -1 for none. With `cold`, round that hearth, which has no fire yet (14 § Carry the hearth).
    */
-  hearthside(ctx: TickContext, walker: EntityId): TileIndex {
+  hearthside(ctx: TickContext, walker: EntityId, cold: EntityId = 0): TileIndex {
     const b = buildings(ctx);
-    const fire = b?.get(b.hearth());
-    if (b === null || fire?.state !== 'built' || b.hearthHallTiles().length === 0) return -1;
+    const fire = b?.get(cold !== 0 ? cold : b.hearth());
+    const hall = cold !== 0 ? [] : b?.hearthHallTiles() ?? [];
+    if (b === null || fire === undefined || (cold === 0 && (fire.state !== 'built' || hall.length === 0))) return -1;
     const from = walker === 0 ? -1 : tile(ctx, walker);
     if (walker !== 0 && from < 0) return -1;
-    const taken = new Set(Array.from(this.plans.values(), (p) => p.names === true ? p.target : -1));
+    const taken = new Set(Array.from(this.plans.values(), (p) => p.names === true || p.embers === true ? p.target : -1));
     const map = ctx.world.map;
     const far = (t: TileIndex): number => Math.min(...fire.footprint.map((f) => Math.max(Math.abs(map.xOf(t) - map.xOf(f)), Math.abs(map.yOf(t) - map.yOf(f)))));
     let best: TileIndex = -1;
     let bestFar = Infinity;
-    const ground = new Set(b.hearthHallTiles());
+    const ground = new Set(hall);
     for (let dy = -NAMES_RADIUS; dy <= NAMES_RADIUS; dy += 1) for (let dx = -NAMES_RADIUS; dx <= NAMES_RADIUS; dx += 1) {
       const t = map.offset(fire.origin, dx, dy, 0);
       if (t >= 0 && !ground.has(t) && map.hasFlag(t, TileFlag.Discovered) && !map.hasFlag(t, TileFlag.Outdoor) && ctx.readers.pathing.lineOfSight(t, fire.origin)) ground.add(t);
@@ -638,6 +639,32 @@ export class Activities {
     b.behavior = 'need'; b.activity = 'names';
     b.targetTile = target;
     return true;
+  }
+
+  /** 14 § Carry the hearth: whether the embers are still on their way; those who came for them wait with them. */
+  embersWait: () => boolean = () => false;
+
+  /** 14 § Carry the hearth: sets out to the old hearth for the embers. */
+  startEmbers(ctx: TickContext, id: EntityId, b: Brain, target: TileIndex, activity: string): boolean {
+    this.plans.set(id, plan('comfort', target, { roomTier: roomTier(ctx, target), hall: true, embers: true }));
+    b.behavior = 'need'; b.activity = activity;
+    b.targetTile = target;
+    return true;
+  }
+
+  /** 14 § Carry the hearth: from the old hearth to a place by the new one. */
+  goWithEmbers(ctx: TickContext, id: EntityId, target: TileIndex): boolean {
+    const p = this.plans.get(id);
+    const brain = ctx.world.entities.get(id, C.Brain);
+    if (p?.embers !== true || brain === undefined) return false;
+    this.plans.set(id, { ...p, phase: 'travel', target, until: 0, partner: 0, roomTier: roomTier(ctx, target) });
+    ctx.world.entities.add(id, C.Brain, { ...brain, targetTile: target });
+    return true;
+  }
+
+  /** The walk is over: those who came stand an hour more. */
+  embersOver(tick: number): void {
+    for (const [, p] of Array.from(this.plans).sort((a, b) => a[0] - b[0])) if (p.embers === true && p.phase === 'use') p.until = tick + TICKS_PER_HOUR;
   }
 
   /** The names are read: those who heard them stand an hour more. */
@@ -1141,7 +1168,7 @@ export class Activities {
     }
     if (p.need === 'rest' && (ctx.world.entities.get(id, C.Needs)?.rest ?? 0) <= 0) p.until = ctx.tick;
     if (p.hall === true && p.partner === 0 && ctx.tick % TALK_CHECK_TICKS === 0 && !this.talks.has(id)) p.partner = this.hallPartner(ctx, id, at);
-    if (ctx.tick < p.until || (p.names === true && this.namesWait())) return false;
+    if (ctx.tick < p.until || (p.names === true && this.namesWait()) || (p.embers === true && this.embersWait())) return false;
     if (p.visit !== undefined) {
       this.plans.delete(id);
       this.satWith?.(ctx, id, p.visit, at);
@@ -1230,7 +1257,7 @@ export class Activities {
       if (partner !== 0 && ctx.world.entities.alive(partner)) this.talked(ctx, id, partner);
     } else if (p.need === 'comfort') {
       change('comfort', p.roomTier >= 2 ? 40 : 20);
-      ctx.emit({ type: 'Sat', id, roomTier: p.roomTier, ...(p.wake === undefined ? {} : { wake: p.wake }) });
+      ctx.emit({ type: 'Sat', id, roomTier: p.roomTier, ...(p.wake === undefined ? {} : { wake: p.wake }), ...(p.embers === true ? { embers: true } : {}) });
       hearthTime(SIT_TICKS);
       // The sit was also the talk, with the partner found from the seat, as on a social errand.
       if (p.hall === true && p.partner !== 0 && !this.talks.has(id) && ctx.world.entities.alive(p.partner)) this.talked(ctx, id, p.partner);

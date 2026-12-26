@@ -45,6 +45,8 @@ export const ENCLOSED_PERCENT = 150;
 export const BUILD_BASE_TICKS = 100;
 /** The implicit hall and comfort light cover a 5×5 square around the built hearth. */
 export const HEARTH_HALL_SIDE = 5;
+/** 14 § Carry the hearth: on the old hearth's level, the fewest tiles (Chebyshev) from it to where it may go. */
+export const HEARTH_MOVE_MIN = 6;
 /** Temperature added inside the hearth's 5×5 comfort area. */
 export const HEARTH_WARMTH_C = 2;
 /** 14 § Beds: the percent a made-up bed (one holding its bedding) rests at. */

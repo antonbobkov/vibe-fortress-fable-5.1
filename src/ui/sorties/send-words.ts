@@ -160,7 +160,13 @@ export function answerLines(ctx: SortieWords, order: Pick<SortieOrder, 'place' |
     if (civ === 'gloam' && threats?.answer().owed.some((o) => o.place === key) === true) out.push(strings.get('ui.send_sortie.answer.owed'));
     else if (civ === 'gloam') out.push(strings.get(threats !== null && (threats.schedulePreview()['raid'] ?? null) === null ? 'ui.send_sortie.answer.gloam_quiet' : 'ui.send_sortie.answer.gloam'));
     else if (civ === 'hillfolk' && place.kind === 'bandit_camp') out.push(strings.get('ui.send_sortie.answer.hillfolk'));
+    else if (civ === 'hillfolk' && place.kind === 'barrow_field') out.push(strings.get('ui.send_sortie.answer.barrow'));
   }
+  // What the place itself has for them (27 § The old hall, § The lair).
+  if (place.kind === 'old_hall') out.push(strings.get('ui.send_sortie.answer.old_hall'));
+  if (place.kind === 'old_hall' && place.holder?.species === 'restless_dead') out.push(strings.get('ui.send_sortie.answer.old_dead'));
+  if (place.here === true) out.push(strings.get('ui.send_sortie.answer.lair_out'));
+  if (place.kind === 'beast_lair' && place.holder !== undefined) out.push(strings.get('ui.send_sortie.answer.lair'));
   return out;
 }
 

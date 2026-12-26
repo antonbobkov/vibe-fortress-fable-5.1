@@ -10,9 +10,9 @@ import { beastComes, beastHall, beastState } from '../../scenarios/beast-arena';
 import { registry, strings } from './ui-fixture';
 
 const outlook = (over: Partial<BeastOutlook> = {}): BeastOutlook => ({
-  from: { season: 0, year: 3 }, early: false, chance: 620, years: 4, resting: false, sends: ['hill_giant'], coming: null, visits: [], ...over,
+  from: { season: 0, year: 3 }, early: false, chance: 620, years: 4, resting: false, sends: ['hill_giant'], coming: null, robbed: null, visits: [], ...over,
 });
-const text = (over: Partial<BeastOutlook>): string => beastOutlookText(strings, outlook(over));
+const text = (over: Partial<BeastOutlook>): string => beastOutlookText(strings, registry, outlook(over));
 const TOOK = [{ what: 'drink', id: 'drink', material: 'ale', count: 20 }, { what: 'food', id: 'dimcap', count: 3 }, { what: 'animal', id: 'goat', count: 1 }];
 
 describe('great beasts in words', () => {

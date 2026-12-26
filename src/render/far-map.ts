@@ -92,7 +92,7 @@ export function farCorner(plan: Pick<FarPlan, 'units' | 'x0' | 'y0'>, size: numb
 /**
  * Lay the map out with the hall in the middle, or as near it as the world's edges let it stand with no
  * blank beside them. The words of a mark stand to its right, or to its left, under it or over it where
- * they would cover another mark, other words, the road or the edge (the road before the rest, when no
+ * they would cover another mark, other words, the road or the edge, and at last off a corner of it (the road before the rest, when no
  * side is free of all); the chosen place's are set first, then the hall's, then the nearest first.
  */
 export function farMapPlan(frame: FarMapFrame, units: FarUnits): FarPlan {
@@ -120,6 +120,8 @@ export function farMapPlan(frame: FarMapFrame, units: FarUnits): FarPlan {
     const midX = mark.x + Math.floor((u - w) / 2);
     const ways: readonly (readonly [number, number, 'left' | 'right' | 'middle'])[] = [
       [mark.x + u + off, midY, 'left'], [mark.x - off - w, midY, 'right'], [midX, mark.y + u + off, 'middle'], [midX, mark.y - off - h, 'middle'],
+      // Two places side by side: off a corner of the mark.
+      [mark.x + u + off, mark.y + u, 'left'], [mark.x + u + off, mark.y - h, 'left'], [mark.x - off - w, mark.y + u, 'right'], [mark.x - off - w, mark.y - h, 'right'],
     ];
     const free = ([x, y]: readonly [number, number, unknown]): boolean => {
       const box = { x, y, w, h };

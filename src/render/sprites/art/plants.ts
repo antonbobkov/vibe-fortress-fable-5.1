@@ -302,6 +302,7 @@ const TREES: readonly TreeArt[] = [
   { id: 'yew', form: 'yew', bark: 0xa0522d, leaves: [0x3a6a36, 0x2e5a2e, 0x2a522a], evergreen: true, trunk: [0.16, 0.4], crown: [9, 8], accent: 0xd02828 },
   { id: 'stalk_fern', form: 'fern', bark: 0x5a6a50, leaves: [0x4e8c7a, 0x4e8c7a, 0x4e8c7a], evergreen: true, trunk: [0.12, 1.3], crown: [12, 6], accent: 0x8ad0b8 },
   { id: 'tower_shroom', form: 'shroom', bark: 0xd8d0c0, leaves: [0xb8b0c0, 0xb8b0c0, 0xb8b0c0], evergreen: true, trunk: [0.24, 1.6], crown: [13, 6], accent: 0x6a6070 },
+  { id: 'lanternwood', form: 'shroom', bark: 0xf0d8a0, leaves: [0xffc850, 0xffc850, 0xffc850], evergreen: true, trunk: [0.2, 1.9], crown: [12, 8], accent: 0xfff0b0 },
 ];
 
 /** Thing units to pixels. */

@@ -54,7 +54,7 @@ describe('what they take first', () => {
     draft.goIn('sneak');
     expect(draft.offers().map((o) => o.id)).toEqual(['stolen', 'captive']);
     expect(draft.first).toEqual(['stolen']);
-    expect(offerNote(words, place, 'sneak', 2)).toBe('Only a storm brings their weapons and a wand: they have them on.');
+    expect(offerNote(words, place, 'sneak', 2)).toBe('Only a storm brings their weapons and a wand.');
     const none = (over: Partial<PlaceView>): string => offerNote(words, { ...place, ...over }, 'storm', 0);
     expect(none({ goods: [] })).toBe('Nothing is left there to take.');
     expect(none({ goods: [{ what: 'products', count: 1, on: 'beast' }] })).toContain('taken last');

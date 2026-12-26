@@ -14,12 +14,12 @@ import type { SortieWords } from '@ui/sorties/words';
 import { Strings } from '@ui/strings';
 import { raidHall, type RaidHall } from './raid-hall';
 
-export type CampKind = 'bandit_camp' | 'goblin_camp';
+export type CampKind = 'bandit_camp' | 'goblin_camp' | 'old_hall' | 'barrow_field' | 'beast_lair';
 
 export interface CampHall extends RaidHall {
   camp(kind: CampKind): string;
-  /** The next raids end so, whatever the fight was. */
-  ends(end: CampEnd): void;
+  /** The next raids end so, whatever the fight was; null: as they are fought. */
+  ends(end: CampEnd | null): void;
   /** Raid a camp and wait until the party is told of. */
   raid(kind: CampKind, more?: Parameters<RaidHall['send']>[0]): void;
   pass(days: number): void;
@@ -39,6 +39,9 @@ export interface CampEnd {
   readonly standing?: number;
   readonly slain?: PocketResult['slain'];
   readonly takings?: PocketResult['takings'];
+  /** What of the place is opened, laid to rest or spent; and those of it who never rose. */
+  readonly marks?: PocketResult['marks'];
+  readonly waiting?: number;
   /** Wounds of the taken, as the fight left him. */
   readonly hurt?: (body: Record<string, unknown>) => Record<string, unknown>;
 }
@@ -59,27 +62,29 @@ function sealedAs(end: CampEnd, result: PocketResult, input: PocketInput): Pocke
       const row = rowOf(id);
       return { id, tile: 1, row: end.hurt === undefined ? row : { ...row, components: { ...row.components, [C.Body.name]: end.hurt(row.components[C.Body.name] as Record<string, unknown>) } } };
     }),
-    freed: end.freed ?? [], holders: { came: 8, dead: 8 - (end.standing ?? 0), fled: 0, down: 0, standing: end.standing ?? 0 }, slain: end.slain ?? [], takings: end.takings ?? [], remains: input.goods ?? [],
+    freed: end.freed ?? [], holders: { came: 8, dead: 8 - (end.standing ?? 0), fled: 0, down: 0, standing: end.standing ?? 0, ...(end.waiting === undefined ? {} : { waiting: end.waiting }) }, ...(end.marks === undefined ? {} : { marks: end.marks }), slain: end.slain ?? [], takings: end.takings ?? [], remains: input.goods ?? [],
     back: input.party.rows.filter((row) => !lost.has(row.id)), things: [...lost].filter((id) => !taken.includes(id)).map((id) => ({ id, tile: 1 })),
   };
 }
 
-export function campHall(options: Parameters<typeof raidHall>[0] = {}): CampHall {
-  const h = raidHall({ near: ['goblin_camp', 'bandit_camp'], ...options });
+export function campHall(options: Parameters<typeof raidHall>[0] & { readonly kinds?: readonly CampKind[] } = {}): CampHall {
+  const kinds = options.kinds ?? ['bandit_camp', 'goblin_camp'];
+  const wave = options.kinds === undefined ? 2 : 3;
+  const h = raidHall({ near: [...kinds].reverse(), ...options });
   const { w } = h;
   const events: GameEvent[] = [];
-  const on = (): void => { h.system().wave = 2; w.game.world.onEvents((some) => { events.push(...some); }); };
+  const on = (): void => { h.system().wave = wave; w.game.world.onEvents((some) => { events.push(...some); }); };
   on();
   const ctx = (): TickContext => ({ world: w.game.world, tick: w.game.tick, registry: w.game.registry, readers: w.readers, emit: (e: GameEvent) => w.game.world.events.emit(e as never) }) as unknown as TickContext;
   const key: Partial<Record<CampKind, string>> = {};
-  for (const kind of ['bandit_camp', 'goblin_camp'] as const) {
+  for (const kind of kinds) {
     const place = h.system().inReach().find((p) => p.kind === kind)!;
     h.system().learn(place, 'known', 'traders', ctx(), 'hillfolk');
     key[kind] = placeKey(place);
   }
   w.step(1);
-  let end: CampEnd = {};
-  h.fated((result, input) => sealedAs(end, result, input));
+  let end: CampEnd | null = {};
+  h.fated((result, input) => (end === null ? result : sealedAs(end, result, input)));
   const { reload } = h;
   /** An hour, with meals and ale enough on the first of each day: this hall has no kitchen, and what lies in the open spoils. */
   const hour = (): void => {

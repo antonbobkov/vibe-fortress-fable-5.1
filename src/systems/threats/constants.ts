@@ -329,3 +329,9 @@ export const REPRISAL_SPRING_DAYS = 9;
 export const REPRISAL_WARNING_DAYS = 3;
 /** The days no goblin raid comes by the schedule once the hall has taken a camp: two seasons. */
 export const LULL_DAYS = 56;
+
+/** § What a grave wants back: days from one of the robbed dead to the next, the first counted from the party's return; and the nights one comes at the most. */
+export const GRAVE_DAYS: readonly [number, number] = [3, 7];
+export const GRAVE_NIGHTS = 3;
+/** § Great beasts, A lair robbed: days until it comes for its own. */
+export const ROBBED_BEAST_DAYS: readonly [number, number] = [6, 14];

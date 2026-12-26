@@ -1,9 +1,13 @@
 /** The numbers of a raid's fight, and who stands there when it begins: `02-systems/27-sorties.md` § The fight. */
 
-import type { PocketHolder, PocketWay } from '@core/pocket';
+import type { PocketHolder, PocketInput, PocketMarks, PocketWay } from '@core/pocket';
 import type { Registry } from '@core/registry';
 import type { RegionRecord } from '@systems/worldgen';
-import type { Holders } from './holders';
+import { BARROW_KEEPER } from '@systems/threats/barrow-keeper';
+import { foundStrength, type Holders } from './holders';
+import { liesUnderTheSky } from './places';
+import type { HeardPlace } from './state';
+import { placeKind } from './tables';
 
 export { CARRY_DWARF } from './constants';
 /** Ticks to pick up what lies loose. */
@@ -40,6 +44,8 @@ export const HEAR_TILES = 4;
 export const LOUD_SOFT = 6;
 export const LOUD_METAL = 20;
 export const LOUD_FIGHT = 400;
+/** A great beast on its heap sleeps lightly: so many times what one makes of noise. */
+export const LAIR_EARS = 3;
 /** How far a storm and a fight are heard. */
 export const UPROAR_TILES = 12;
 /** A beast goes no farther than this from its lair after a party that is leaving. */
@@ -71,12 +77,33 @@ export const STRIP_TICKS = 30;
 /** The chance in a thousand that a captive is a dwarf; else he is of the Hillfolk. */
 export const CAPTIVE_DWARF_PERMILLE: Readonly<Record<string, number>> = { bandit_camp: 250, goblin_camp: 500 };
 
+/** What it takes to be through the fall before an old hall's vault, one of a room's door, and the side of a mound: a tick of one digger each, */
+export const DIG_VAULT = 900;
+export const DIG_ROOM = 200;
+export const DIG_MOUND = 240;
+/** of a miner this many; no more than so many have room at one face; and in a sneak they do it softly, at this share. */
+export const DIG_MINER = 4;
+export const DIGGERS_MOST = 3;
+export const DIG_SOFT_PERCENT = 50;
+/** The chance in a thousand that a trap of an old hall is still armed. */
+export const OLD_TRAP_ARMED = 250;
+/** One looks for traps once in this many ticks, as far as this, and sees one with this chance in a thousand, more for each level of mining or mechanics, and twice as well in a sneak. */
+export const TRAP_LOOK_TICKS = 10;
+export const TRAP_LOOK_TILES = 2;
+export const TRAP_SEEN = 120;
+export const TRAP_SEEN_LEVEL = 20;
+/** The party opens no other mound when fewer than this share of its fighters are unhurt. */
+export const MOUND_FIT_PERCENT = 50;
+/** And none after this tick, for what lies in it would have to be fetched in the dark. */
+export const MOUND_UNTIL = 1300;
+
 interface CreatureRow { readonly id: string; readonly factionDefault?: string; readonly nocturnal?: boolean; readonly biomes?: readonly unknown[] | null }
 
 /** Whether a holder sleeps by day: one that hunts by night, and a beast of the caverns, which knows no day; no people does. */
 export function sleepsByDay(species: string, registry: Registry): boolean {
   const row = registry.table<CreatureRow>('creatures').byId(species);
-  return row?.nocturnal === true || (row?.factionDefault === 'wild' && (row.biomes ?? []).length === 0);
+  // The dead of a mound lie still till it is opened, whatever the hour.
+  return species === BARROW_KEEPER || row?.nocturnal === true || (row?.factionDefault === 'wild' && (row.biomes ?? []).length === 0);
 }
 
 /**
@@ -88,12 +115,51 @@ export function caveHolders(holders: readonly Holders[], way: PocketWay, registr
     Array.from({ length: n }, (): PocketHolder => ({ kind: 'beast', species, asleep: way === 'sneak' || sleepsByDay(species, registry) })));
 }
 
-/** The hour of day the party goes in: at first light, or to sneak on what sleeps by night, after dark. */
+/** The dead that rise from their bones at dusk, and lie as bones by day. */
+export const RESTLESS = 'restless_dead';
+
+/**
+ * The holders of an old hall. What lurks there sleeps, and a sneak may pass it. The dead lie as bones until dusk: a storm
+ * goes in at sunrise and has the day; a sneak goes in after dark, and they are up.
+ */
+export function hallHolders(holders: readonly Holders[], way: PocketWay, registry: Registry): readonly PocketHolder[] {
+  return holders.flatMap(({ species, n }) => Array.from({ length: n }, (): PocketHolder =>
+    ({ kind: 'beast', species, asleep: species !== RESTLESS && (way === 'sneak' || sleepsByDay(species, registry)), ...(species === RESTLESS && way !== 'sneak' ? { rises: 'dusk' as const } : {}) })));
+}
+
+/** The dead of a barrow field, each in its own mound. One whose mound an earlier raid opened is up; one whose own is opened softly lies on. */
+export function moundHolders(mounds: number, way: PocketWay, marks: PocketMarks = {}): readonly PocketHolder[] {
+  return Array.from({ length: mounds }, (_, grave) => grave).filter((grave) => marks.quiet?.includes(grave) !== true)
+    .map((grave): PocketHolder => ({ kind: 'beast', species: BARROW_KEEPER, asleep: way === 'sneak', grave, ...(marks.dug?.includes(grave) === true ? {} : { rises: 'mound' as const }) }));
+}
+
+/** The hour of day the party goes in: at first light, or to sneak on what sleeps by night, after dark; and to the restless dead, whom no thief likes to rob in daylight, after dark too. */
 export function hourOfFight(holders: readonly Holders[], way: PocketWay, registry: Registry): number {
-  return way === 'sneak' && !holders.every((h) => sleepsByDay(h.species, registry)) ? 22 : 6;
+  return way === 'sneak' && !holders.every((h) => h.species !== RESTLESS && sleepsByDay(h.species, registry)) ? 22 : 6;
 }
 
 /** The top layer of rock of a region, for a ground's walls. */
 export function rockOf(region: Pick<RegionRecord, 'geology'>, registry: Registry): string {
   return registry.table<{ id: string; layers: readonly { material: string }[] }>('geologyTemplates').byId(region.geology)?.layers[0]?.material ?? 'granite';
+}
+
+/** What of a fight's record a place that no people holds gives: its ground, and who is up there or asleep. */
+export function groundFight(
+  place: Pick<HeardPlace, 'kind' | 'grain' | 'beast' | 'marks'>, holders: readonly Holders[], way: PocketWay, region: RegionRecord | undefined, seed: string, registry: Registry,
+): Pick<PocketInput, 'ground' | 'holders'> {
+  const { ground, strength } = placeKind(registry, place.kind);
+  const rock = region === undefined ? {} : { rock: rockOf(region, registry) };
+  const marks = place.marks === undefined ? {} : { marks: place.marks };
+  switch (ground) {
+    case 'ruin': return { ground: { kind: ground, seed, ...rock, ...marks }, holders: hallHolders(holders, way, registry) };
+    case 'mounds': {
+      const mounds = foundStrength(strength, place.grain);
+      return { ground: { kind: ground, seed, mounds, ...marks }, holders: holders.length === 0 ? [] : moundHolders(mounds, way, place.marks) };
+    }
+    case 'lair': return {
+      ground: { kind: ground, seed, ...rock, ...(liesUnderTheSky(place.beast) ? { sky: true } : {}) },
+      holders: holders.map(({ species }): PocketHolder => ({ kind: 'beast', species, asleep: way === 'sneak' || sleepsByDay(species, registry), great: true })),
+    };
+    default: return { ground: { kind: 'cave', seed, volcano: region?.volcano === true, ...rock }, holders: caveHolders(holders, way, registry) };
+  }
 }

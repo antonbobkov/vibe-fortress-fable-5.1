@@ -68,7 +68,7 @@ describe('T-954 plant art', () => {
   });
 
   it('gives every row of the plants table art of its own, with its kind\'s stages and seasons', () => {
-    expect(rows).toHaveLength(47);
+    expect(rows).toHaveLength(48);
     for (const row of rows) {
       const def = SPRITES.get(`plant:${row.id}`);
       expect(def, row.id).toBeDefined();
@@ -76,7 +76,7 @@ describe('T-954 plant art', () => {
       expect((def as SpriteDef).tint).toBe('none');
     }
     const atlas = SpriteAtlas.build(registry, palette, null, { masks });
-    expect(atlas.coverage().plant).toEqual({ own: 47, shared: 0, generic: 0, glyph: 0 });
+    expect(atlas.coverage().plant).toEqual({ own: 48, shared: 0, generic: 0, glyph: 0 });
     for (const row of rows) {
       const s = atlas.resolve(`plant:${row.id}`);
       expect(s.coverage).toBe('own');

@@ -81,11 +81,13 @@ export interface GrudgeNews {
 export interface GrudgeHost {
   /** The nearest place of these kinds in reach that somebody holds: its key. */
   nearest(kinds: readonly string[], tick: Tick): string | undefined;
+  /** Where a great beast of a species has its lair, in reach: its key. */
+  lair(species: string): string | undefined;
   /** The hall knows the place from now on. */
   learn(place: string, ctx: TickContext): void;
 }
 
-const TAKERS: Readonly<Partial<Record<Party['purpose'], GrudgeTaker>>> = { thief: 'thief', ambush: 'goblins', raid: 'goblins', siege: 'goblins', bandits: 'bandits' };
+const TAKERS: Readonly<Partial<Record<Party['purpose'], GrudgeTaker>>> = { thief: 'thief', ambush: 'goblins', raid: 'goblins', siege: 'goblins', bandits: 'bandits', beast: 'beast' };
 
 /** What a raid may name a thing by that lies in a place: `<line>:<which of its things>`. */
 export const lostKey = (line: Pick<GrudgeLine, 'id'>, index: number): string => `${line.id}:${index}`;
@@ -108,9 +110,10 @@ export class GrudgeBook {
   private note(party: EntityId, ctx: TickContext): GrudgeNote | undefined {
     const known = this.notes.find((n) => n.party === party);
     if (known !== undefined) return known;
-    const taker = TAKERS[ctx.world.entities.get(party, C.Party)?.purpose ?? 'restless'];
+    const P = ctx.world.entities.get(party, C.Party);
+    const taker = TAKERS[P?.purpose ?? 'restless'];
     const row = taker === undefined ? undefined : grudgeKinds(this.registry()).find((k) => k.taker === taker);
-    const place = row === undefined ? undefined : this.host.nearest(row.places, ctx.tick);
+    const place = row === undefined ? undefined : P?.beast === undefined ? this.host.nearest(row.places, ctx.tick) : this.host.lair(P.beast.species);
     if (row === undefined || place === undefined) return undefined;
     const note: GrudgeNote = { party, kind: row.id, place, things: [], more: 0, dead: [] };
     this.notes.push(note);

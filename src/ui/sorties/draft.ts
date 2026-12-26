@@ -34,8 +34,8 @@ export function goodId(registry: Registry, good: HeldGood): string | null {
 export const kinAt = (readers: ReaderSet, place: string): readonly EntityId[] =>
   readers.of<SortiesReader>('27').held().filter((h) => h.place === place && h.due === undefined).map((h) => h.id);
 
-/** What the holders have on them: nobody takes it from one who sleeps. */
-export const wornByThem = (good: Pick<HeldGood, 'on'>): boolean => good.on === 'holder' || good.on === 'captain';
+/** What the holders have on them or give: nobody takes it from one who sleeps. */
+export const wornByThem = (good: Pick<HeldGood, 'on'>): boolean => ['holder', 'captain', 'beast'].includes(good.on);
 
 /** One thing an order may name to be taken first: a good, or those of the hall in the cage and whoever else sits there. */
 export interface Offer {
@@ -74,13 +74,14 @@ export class SortieDraft {
   readonly confirmed: string[] = [];
 
   constructor(private readonly ctx: { readonly readers: ReaderSet; readonly registry: Registry }, readonly place: PlaceView, choice: SortieChoice, wants: readonly Want[], scouting: boolean) {
-    // What an old hand would send: the squad with the most who can go, a medic, and two animals to carry.
+    // What an old hand would send: the squad with the most who can go, a medic, and two animals to carry; a miner before them where there is a way to dig open.
     const strongest = [...choice.squads].sort((a, b) => b.goes.length - a.goes.length || a.id - b.id)[0];
     if (strongest !== undefined && strongest.goes.length > 0) this.squads.push(strongest.id);
     // A party in metal wakes what a sneak must not wake: it storms.
     const loud = (strongest?.goes ?? []).filter((id) => wearsMetal(ctx.readers, ctx.registry, id)).length;
     if (strongest !== undefined && loud * 2 >= strongest.goes.length) this.raidWay = 'storm';
     this.way = scouting || place.known === 'rumoured' ? 'scout' : this.raidWay;
+    if (place.kind === 'old_hall' || place.kind === 'barrow_field') this.hands.miner = this.handsFor(choice, 'miner')[0] ?? null;
     this.hands.medic = this.handsFor(choice, 'medic')[0] ?? null;
     const kinds = this.beastKinds(choice);
     const best = [...kinds].sort((a, b) => b.carries - a.carries)[0];

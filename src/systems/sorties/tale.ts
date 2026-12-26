@@ -14,6 +14,7 @@ import { pluralName } from '@core/plural';
 import type { Registry } from '@core/registry';
 import { seedFor } from '@core/rng';
 import type { EntityId, Tick } from '@core/types';
+import type { OldStory } from './old-story';
 
 /** One line, as it was told. It is text, so that it stays as it was told whatever becomes of the wordings. */
 export interface TaleLine {
@@ -29,6 +30,8 @@ export interface TaleFacts {
   readonly place: string;
   /** One way. */
   readonly days: number;
+  /** Of an old hall: who lived there. */
+  readonly story?: OldStory;
   /** The way the place lies: `ne`. */
   readonly way: string;
   readonly left: Tick;
@@ -56,7 +59,7 @@ interface Row { readonly id: string; readonly name: string; readonly plural?: st
 interface Saved { readonly name?: string; readonly sex?: 0 | 1 }
 interface Ties { readonly friends?: readonly EntityId[]; readonly spouse?: EntityId }
 interface Worn { readonly armor?: Readonly<Record<string, EntityId>>; readonly shield?: EntityId }
-interface Beat { readonly at: number; readonly beat: string; readonly weight: number; readonly say: () => Readonly<Record<string, string>> }
+interface Beat { readonly at: number; readonly beat: string; readonly weight: number; readonly say: () => Readonly<Record<string, string>>; readonly text?: string }
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -117,6 +120,8 @@ class Words {
     const row = this.row('creatures', species);
     const name = row?.name ?? species;
     const words = n === 1 ? name : row?.plural ?? pluralName(name);
+    const own = short ? this.word(`${n === 1 ? 'foe' : 'foes'}.${species}`) : '';
+    if (own !== '') return own;
     return short ? words.split(' ').pop() ?? words : words;
   }
 
@@ -129,7 +134,8 @@ class Words {
   }
 
   /** A good as one speaks of it: what is counted is counted, and stone and ore go by the rock they are of. */
-  good({ good, material, count }: Pick<PocketTaking, 'good' | 'material' | 'count'>, counted = true): string {
+  good({ good, material, count, art }: Pick<PocketTaking, 'good' | 'material' | 'count' | 'art'>, counted = true): string {
+    if (art !== undefined) return this.word('called', { noun: this.good({ good, count, ...(material === undefined ? {} : { material }) }), name: art.design.name });
     const item = this.row('items', good);
     const of = material === undefined ? '' : this.row('materials', material)?.name ?? '';
     if (item === undefined) return counted ? this.beasts(Array<string>(count).fill(good)) : this.beast(good, 2);
@@ -141,6 +147,11 @@ class Words {
     const [last, name] = [item.name.split(' ').pop() as string, item.name];
     const one = of === '' || of === name ? name : of.endsWith(` ${last}`) ? of : `${of} ${name}`;
     return tally(one, one === name ? item.plural ?? pluralName(name) : pluralName(one));
+  }
+
+  /** What stood in the way, by its building: "stone-fall trap". */
+  trap(type: string | undefined): string {
+    return (this.row('buildings', type ?? '')?.name ?? this.word('trap')).toLowerCase();
   }
 
   /** What an order names to take first: an item, a creature, a material or a class of materials. */
@@ -204,10 +215,21 @@ class Party {
   }
 }
 
-/** The road, and the place found empty: there was no fight, so there is little to tell. */
+/** Takings as they are said: what lay in several mounds is one heap of its kind. */
+export function heaped(takings: readonly PocketTaking[]): readonly PocketTaking[] {
+  const out: PocketTaking[] = [];
+  for (const t of takings) {
+    const k = t.grave === undefined ? -1 : out.findIndex((o) => o.grave !== undefined && o.what === t.what && o.good === t.good && o.material === t.material);
+    if (k < 0) out.push(t);
+    else out[k] = { ...(out[k] as PocketTaking), count: (out[k] as PocketTaking).count + t.count };
+  }
+  return out;
+}
+
 /** What was taken, in the tale's words: "twelve hides", "brimstone". */
 export const takingWords = (registry: Registry, taking: PocketTaking): string => new Words(registry, { nth: 0, seed: '' }).good(taking);
 
+/** The road, and the place found empty: there was no fight, so there is little to tell. */
 export function writeEmptyTale(facts: TaleFacts, registry: Registry): TaleLine[] {
   const w = new Words(registry, facts);
   return [
@@ -232,14 +254,17 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   const all = (kind: PocketMoment['kind']): readonly PocketMoment[] => moments.filter((m) => m.kind === kind);
   const beats: Beat[] = [];
   const tell = (at: number, beat: string, weight: number, say: Beat['say'] = () => ({})): void => { beats.push({ at, beat, weight, say }); };
+  const told = (at: number, beat: string, weight: number, text: string): void => { if (text !== '') beats.push({ at, beat, weight, say: () => ({}), text }); };
   const names = (ids: readonly EntityId[]): string => w.list(ids.map((id) => party.name(id)));
   const last = result.ticks;
 
   // Who holds it: the most numerous kind, and the rest.
+  // Those who lay dead and never rose were not there.
   const kinds = [...new Set(input.holders.map((h) => h.species))];
+  const still = input.holders.length > 0 && input.holders.every((h) => h.kind === 'beast' && h.rises !== undefined);
   const many = (species: string): number => input.holders.filter((h) => h.species === species).length;
   const main = kinds.reduce((a, b) => (many(b) > many(a) ? b : a), kinds[0] ?? '');
-  const came = input.holders.length;
+  const came = input.holders.length - (result.holders.waiting ?? 0);
   /** "a crawler" of several, "the bear" where there is one of it. */
   const aFoe = (species: string | undefined): string => {
     const kind = species === undefined || species === '' ? main : species;
@@ -251,6 +276,11 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   // ---------- the road ----------
   if (facts.lost) tell(-1, 'brought', MUST);
   tell(-1, 'road', MUST, road(w, facts).say);
+  const { story } = facts;
+  if (story !== undefined) {
+    told(-1, 'hall.lived', 64, story.lived);
+    if (story.fell !== undefined) told(-1, 'hall.fell', 56, story.fell);
+  }
   if (facts.beasts.length > 0) beats.push(along(w, facts));
   for (const { id, work } of input.party.works ?? []) tell(-1, `hand.${work}`, 22, () => ({ who: party.name(id) }));
   const wanted = input.first ?? [];
@@ -260,7 +290,8 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   const night = Math.floor((input.startTick % TICKS_PER_DAY) / TICKS_PER_HOUR) >= 18;
   const hour = w.word(night ? 'hour.night' : 'hour.day');
   const quiet = result.way === 'sneak' && !result.seen;
-  if (came > 0) {
+  if (still) tell(0, 'in.still', MUST, () => ({ hour }));
+  else if (came > 0) {
     const how = result.way === 'sneak' ? 'steal' : input.holders.every((h) => h.kind === 'beast' && h.asleep) ? 'asleep' : 'awake';
     const n = many(main);
     tell(0, `in.${how}.${n === 1 ? 'one' : 'many'}`, MUST, () => ({ hour, n: w.number(n), foes: w.beast(main, n), a_foe: w.a(w.beast(main, 1)) }));
@@ -284,7 +315,26 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   if (seen !== undefined) tell(seen.at, came > 1 ? 'found.many' : 'found.one', 70);
   const up = first('all_up');
   if (up !== undefined && seen === undefined && (up.n ?? 0) > 1) tell(up.at, 'all_up', 15, () => ({ n: w.number(up.n as number), foes }));
-  if (quiet && came > 0) tell(last, came > 1 ? 'quiet.many' : 'quiet.one', MUST, () => ({ n: w.number(many(main)), foe: w.beast(main, 1, true), foes }));
+  if (quiet && came > 0 && !still) tell(last, came > 1 ? 'quiet.many' : 'quiet.one', MUST, () => ({ n: w.number(many(main)), foe: w.beast(main, 1, true), foes }));
+
+  // ---------- what the dead left ----------
+  const sprung = first('trap');
+  if (sprung !== undefined && party.has(sprung.who)) tell(sprung.at, 'trap', 72, () => ({ who: party.name(sprung.who as EntityId), what: w.trap(sprung.what) }));
+  const spied = first('trap_seen');
+  if (spied !== undefined && party.has(spied.who)) tell(spied.at, 'trap_seen', sprung === undefined ? 58 : 26, () => ({ who: party.name(spied.who as EntityId), what: w.trap(spied.what) }));
+  const vault = moments.find((m) => m.kind === 'dug' && m.what === 'vault');
+  if (vault !== undefined) {
+    tell(vault.at, 'dug.vault', 54);
+    if (story !== undefined) told(vault.at, 'hall.page', 66, story.page);
+  }
+  const mounds = moments.filter((m) => m.kind === 'dug' && m.what === 'mound');
+  if (mounds.length > 0) tell(mounds[0]?.at as number, mounds.length === 1 ? 'dug.mound.one' : 'dug.mound.many', 90, () => ({ n: w.number(mounds.length) }));
+  const rose = first('rose');
+  if (rose !== undefined) tell(rose.at, mounds.length > 0 ? 'rose.mound' : 'rose.dusk', 88, () => ({ n: w.number(rose.n ?? 1), a_foe: w.a(w.beast(rose.what ?? main, 1, true)) }));
+  const sun = first('laid');
+  if (sun !== undefined) tell(sun.at, 'laid', 74);
+  const fled = first('ran');
+  if (fled !== undefined) tell(fled.at, 'ran', 72);
 
   // ---------- the fight ----------
   if (blood !== undefined && blood.who !== undefined && blood.at !== woke?.at) {
@@ -379,7 +429,7 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
     if (brought.length > 0) tell(last, 'bodies', 65, () => ({ list: names(brought) }));
     if (there.length > 0) tell(last, 'unburied', 68, () => ({ list: names(there) }));
     if (blood !== undefined && fates.every((f) => f.end === 'home') && !result.back.some((r) => party.has(r.id) && hurt(r))) tell(last, 'unhurt', 48);
-    const taken = result.takings.slice(0, 4);
+    const taken = heaped(result.takings).slice(0, 4);
     if (taken.length > 0) tell(first('took')?.at ?? last, 'took.some', MUST, () => ({ goods: w.list(taken.map((t) => w.good(t))) }));
     else tell(last, 'took.none', 60);
   }
@@ -390,7 +440,7 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   else tell(last, 'home.some', MUST, () => ({ n: w.number(home.length), of: w.number(facts.went) }));
 
   // The names are given as the lines are told, so that each is whole where it first stands.
-  return choose(beats).map(({ at, beat, say }) => ({ at, beat, text: w.line(beat, say()) }));
+  return choose(beats).map(({ at, beat, say, text }) => ({ at, beat, text: text ?? w.line(beat, say()) }));
 }
 
 const hurt = (row: CrossingRow): boolean => ((row.components['Body'] as { parts?: readonly { wounds: readonly unknown[] }[] } | undefined)?.parts ?? []).some((p) => p.wounds.length > 0);

@@ -87,6 +87,8 @@ export function placeFacts(s: Surface, col: number, row: number, cols: number, p
     const known = f.text !== '';
     row += wrapLabel(s, col + at, row, known ? f.text : strings.get('ui.sorties.not_known'), { fg: known ? f.fg : t.dim, width: cols - at, keys: false });
   }
+  // 27 § The old hall: who lived there.
+  if (place.story !== undefined) row += wrapLabel(s, col, row, place.story.join(' '), { fg: t.text, width: cols, keys: false });
   if (place.known === 'rumoured') row += wrapLabel(s, col, row, strings.get('ui.sorties.scouts_would_tell'), { fg: t.dim, width: cols, keys: false });
   return row;
 }

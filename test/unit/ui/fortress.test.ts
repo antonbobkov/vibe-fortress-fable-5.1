@@ -350,6 +350,13 @@ describe('T-M1-14 announcements', () => {
       AnimalLostNerve: 'note',
       // T-1646: 27 § What the hall knows (a far place the hall is told of).
       PlaceLearned: 'note',
+      // 14 § Carry the hearth (T-1667); 03 § Discovery, the word at the brink, and § The lanternwood grove (T-1666).
+      EmbersLifted: 'note',
+      HearthMoved: 'alert',
+      CavernWord: 'note',
+      GroveLit: 'note',
+      GroveSeen: 'note',
+      GroveDark: 'note',
       // 27 § The road (T-1648) and § The grudge book (T-1656).
       SortieMustering: 'note',
       SortieShort: 'alert',
@@ -371,6 +378,10 @@ describe('T-M1-14 announcements', () => {
       StrangerFreed: 'note',
       ReprisalOwed: 'alert',
       GoblinsQuiet: 'note',
+      GraveRobbed: 'alert',
+      GraveWalkerCame: 'alert',
+      GraveWalkerGone: 'note',
+      BeastRobbed: 'alert',
       PartyFreezing: 'alert',
       StairsBlown: 'alert',
       // T-1566: 08 § Habits and § Vermin (a stranger's call and a habit's act are notes, a dwarf's body taken an alert).
@@ -424,6 +435,7 @@ describe('T-M1-14 announcements', () => {
       ImmigrantsWaiting: 'alert',
       // T-1524: 20 § Registrations (old work to sell).
       TraderArtifactShown: 'note',
+      RequestMisread: 'note',
       CaravanAtDepot: 'note',
       CaravanDeparted: 'note',
         CaravanLost: 'alert',

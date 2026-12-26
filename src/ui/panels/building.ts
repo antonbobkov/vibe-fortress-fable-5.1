@@ -10,6 +10,7 @@
  */
 
 import { C } from '@core/components';
+import type { ItemsReader } from '@systems/items';
 import { TileKind } from '@core/map3d';
 import type { Command } from '@core/commands';
 import type { Registry } from '@core/registry';
@@ -716,12 +717,15 @@ export class BuildingPanel {
     const tags = this.tags(ctx);
     const material = ctx.registry.table<{ id: string; name: string }>('materials').byIndex(view.material)?.name ?? '';
     const doomed = view.settings['deconstruct'] === true;
-    const state = s.get(doomed ? 'ui.building.state.doomed' : `ui.building.state.${view.state}`);
+    const state = s.get(doomed ? 'ui.building.state.doomed' : view.settings['cold'] !== undefined ? 'ui.building.state.cold' : `ui.building.state.${view.state}`);
     out.push({ id: 'title', text: name, tone: 'value', icon: buildingIcon(ctx.registry, view.typeId) });
     out.push({ id: 'state', text: material === '' ? state : `${capitalize(material)} · ${state}`, tone: view.state === 'built' && !doomed ? 'text' : 'alert' });
     if (view.state === 'ruined') {
+      // 14 § Carry the hearth: the old hearth after the fire has gone, or the new one before it has come.
+      const cold = view.settings['cold'];
+      if (cold === 'waits' || cold === 'left') out.push({ id: 'cold', text: s.get(`ui.building.hearth.${cold}`), tone: 'dim' });
       // 14 § Wrecks: a ruin's wreck does nothing; taken apart, it gives back what it still holds.
-      out.push({ id: 'wreck', text: s.get('ui.building.wreck', { returns: this.wreckReturns(ctx, view) }), tone: 'dim', help: s.get('ui.building.wreck_help') });
+      else out.push({ id: 'wreck', text: s.get('ui.building.wreck', { returns: this.wreckReturns(ctx, view) }), tone: 'dim', help: s.get('ui.building.wreck_help') });
       out.push({ id: 'look', text: s.get('ui.building.look'), run: () => ctx.look(view.origin), help: s.get('ui.building.look_help') });
       if (takeApart !== undefined && !doomed) out.push({ id: 'take_apart', text: key('x', s.get('ui.building.take_apart')), key: 'x', run: () => takeApart(this.id), help: s.get('ui.building.take_apart_help') });
       return out;
@@ -836,13 +840,23 @@ export class BuildingPanel {
       if (said !== '') out.push({ id: 'epitaph', text: said });
       else if (tags.includes('memorial')) out.push(...this.slabLines(ctx, view.itemId, key));
     }
+    // 13 § Artifacts, Furniture: whose likeness a named piece is, and what it does.
+    const art = ctx.readers.entities.get(view.itemId, C.Item)?.art;
+    const parts = art === undefined ? null : ctx.readers.of<ItemsReader>('13').artifactParts(view.itemId);
+    if (art?.of !== undefined) out.push({ id: 'likeness', text: s.get('ui.look.artifact.likeness', { of: art.of }) });
+    for (const part of parts === null ? [] : [...parts.traits, ...(parts.quirk === undefined ? [] : [parts.quirk])]) out.push({ id: `trait:${part.name}`, text: `${part.name}: ${part.line}` });
     // 14 § Special buildings: a built statue of glowstone is a lamp, and says what it lights.
     if (isLamp(view.typeId, ctx.registry.table<{ id: string }>('materials').byIndex(view.material)?.id)) out.push({ id: 'lamp', text: s.get('ui.building.lamp'), tone: 'good' });
     if (tags.includes('hive')) out.push(...this.hiveLines(ctx, view));
     out.push(...this.heldLines(ctx, key));
     if (tags.includes('container')) out.push(...this.containerLines(ctx, view, key));
     out.push({ id: 'look', text: s.get('ui.building.look'), run: () => ctx.look(view.origin), help: s.get('ui.building.look_help') });
-    if (takeApart !== undefined && !doomed) out.push({ id: 'take_apart', text: key('x', s.get('ui.building.take_apart')), key: 'x', run: () => takeApart(this.id), help: s.get('ui.building.take_apart_help') });
+    // 14 § Carry the hearth: the fire is not taken apart while dwarves live; what moves it is said instead.
+    if (tags.includes('hearth') && ctx.readers.has('10') && ctx.readers.of<{ population(): number }>('10').population() > 0) {
+      const why = buildings(ctx)?.hearthRefusal() ?? null;
+      out.push({ id: 'home', text: s.get('ui.building.hearth.home'), tone: 'dim' });
+      out.push({ id: 'carry', text: s.get(`ui.building.hearth.${why === null ? 'may_move' : why}`), tone: 'dim' });
+    } else if (takeApart !== undefined && !doomed) out.push({ id: 'take_apart', text: key('x', s.get('ui.building.take_apart')), key: 'x', run: () => takeApart(this.id), help: s.get('ui.building.take_apart_help') });
     return out;
   }
 

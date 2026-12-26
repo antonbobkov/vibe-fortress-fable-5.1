@@ -33,6 +33,7 @@ import type { LostThing } from './grudge-things';
 import type { GrudgeBook, LostDwarf } from './grudge';
 import type { Holders } from './holders';
 import { goodWorth, type HeldGood } from './holds';
+import { LAIR } from './places';
 import { comesOnARope, emptyCages, layNew, layTakings, oursToTake, takingsWeight } from './loot';
 import type { MissingWhy, Muster, SortieOutcome } from './order';
 import type { Fight, SortiePort } from './port';
@@ -465,7 +466,8 @@ export class Road {
     home.forEach((a, k) => { for (const b of home.slice(k + 1)) for (let day = 0; day < days; day += 1) talkedTogether(ctx.world.entities, a, b); });
 
     // Nobody holds it for its kind's years, or ever again.
-    if (result !== undefined && result.holders.came > 0 && result.holders.standing === 0) place.emptyUntil = ctx.tick + (placeKind(ctx.registry, place.kind).strength.emptyYears ?? EMPTY_FOR_GOOD) * TICKS_PER_YEAR;
+    if (result?.marks !== undefined) place.marks = result.marks;
+    if (result !== undefined && result.holders.came > 0 && result.holders.standing === 0 && (result.holders.waiting ?? 0) === 0) place.emptyUntil = ctx.tick + (placeKind(ctx.registry, place.kind).strength.emptyYears ?? EMPTY_FOR_GOOD) * TICKS_PER_YEAR;
     if (outcome === 'looked') this.host.scouted(place, ctx);
     else {
       place.known = 'scouted';
@@ -508,7 +510,13 @@ export class Road {
     this.host.place(s.order.place).goods = (result.remains as readonly HeldGood[]).filter((g) => g.count > 0);
     // A raid that left before cages went along takes what cage it finds here.
     const caged = result.takings.reduce((sum, t) => (t.what === 'animal' && !comesOnARope(ctx.registry, t.good) ? sum + t.count : sum), 0);
-    return layTakings(ctx, result.takings, s.cages === undefined ? emptyCages(ctx, caged, depot) : this.cagesOf(s, ctx), depot);
+    // 18 § What a grave wants back: what lay with one of the dead who was not laid to rest there.
+    const graves = new Map<number, EntityId[]>();
+    const laid = layTakings(ctx, result.takings, s.cages === undefined ? emptyCages(ctx, caged, depot) : this.cagesOf(s, ctx), depot, ({ grave }, id) => {
+      if (grave !== undefined && result.marks?.quiet?.includes(grave) !== true) graves.set(grave, [...(graves.get(grave) ?? []), id]);
+    });
+    if (graves.size > 0) ctx.emit({ type: 'GraveRobbed', place: s.order.place, graves: [...graves].map(([grave, things]) => ({ grave, things })) });
+    return laid;
   }
 
   /** § Lost: a trader's boy brings the word, ten days after they were due. */
@@ -537,10 +545,12 @@ export class Road {
       delete place.wary;
       this.host.captivity.opened(s.order.place, ctx);
     } else if (result.seen && row.strength.wary === true) place.wary = true;
-    if (row.offends.length === 0) return;
+    const beast = place.kind === LAIR ? place.beast : undefined;
+    if (row.offends.length === 0 && beast === undefined) return;
+    const opened = row.ground === 'mounds' ? (result.marks?.dug?.length ?? 0) - (s.input?.ground.marks?.dug?.length ?? 0) : 0;
     ctx.emit({
-      type: 'PlaceSacked', place: s.order.place, kind: place.kind, civ: row.offends[0], outcome: result.outcome, seen: result.seen, standing: result.holders.standing,
-      slain: result.slain.map((r) => ({ ...r })), loot: Math.round(takings.reduce((sum, t) => sum + goodWorth(t, ctx.registry) * t.count, 0)),
+      type: 'PlaceSacked', place: s.order.place, kind: place.kind, ...(beast === undefined ? { civ: row.offends[0] } : { beast }), outcome: result.outcome, seen: result.seen, standing: result.holders.standing,
+      slain: result.slain.map((r) => ({ ...r })), ...(opened === 0 ? {} : { mounds: opened }), loot: Math.round(takings.reduce((sum, t) => sum + goodWorth(t, ctx.registry) * t.count, 0)),
     });
   }
 

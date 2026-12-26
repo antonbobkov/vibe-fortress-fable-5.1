@@ -11,9 +11,9 @@
  * The stairs tool chooses each tile's stairs itself and sends one `Designate` per stair kind.
  */
 
-import { PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN } from '@core/constants';
+import { FLUID_DEEP_LEVEL, PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN } from '@core/constants';
 import type { Command } from '@core/commands';
-import { Designation, TileFlag, TileKind } from '@core/map3d';
+import { Designation, FLUID_FROZEN_BIT, FLUID_TYPE_BIT, TileFlag, TileKind } from '@core/map3d';
 import { C } from '@core/components';
 import type { MapReader, ReaderSet } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
@@ -100,6 +100,30 @@ export function boxTiles(map: MapReader, a: TilePoint, b: TilePoint): TileIndex[
 /** The levels a box spans. */
 export function boxLevels(a: TilePoint, b: TilePoint): number {
   return Math.abs(a.z - b.z) + 1;
+}
+
+/** The designations that open rock, so that water beside it can run in. */
+const OPENING: ReadonlySet<string> = new Set(['dig', 'channel', 'ramp', 'stairs_up', 'stairs_down', 'stairs_updown']);
+
+/**
+ * 24 § Input model, Beside deep water: whether deep water the hall has seen lies at one of the four sides of
+ * the tile or over it, or, for a channel, at a side of the tile below, which a channel opens too. Ice holds.
+ */
+export function besideDeepWater(map: MapReader, i: TileIndex, channel: boolean): boolean {
+  const { x, y, z } = map.unpack(i);
+  const deep = (dx: number, dy: number, dz: number): boolean => {
+    if (!map.inBounds(x + dx, y + dy, z + dz)) return false;
+    const t = map.index(x + dx, y + dy, z + dz);
+    return map.fluidLevelAt(t) >= FLUID_DEEP_LEVEL && (map.fluidAt(t) & (FLUID_TYPE_BIT | FLUID_FROZEN_BIT)) === 0 && (map.flagsAt(t) & TileFlag.Discovered) !== 0;
+  };
+  const sides = (dz: number): boolean => deep(1, 0, dz) || deep(-1, 0, dz) || deep(0, 1, dz) || deep(0, -1, dz);
+  return deep(0, 0, 1) || sides(0) || (channel && sides(-1));
+}
+
+/** How many of a batch's tiles let deep water in when they are dug. */
+export function letsWaterIn(map: MapReader, commands: readonly Command[]): number {
+  return commands.reduce((n, c) => (c.type !== 'Designate' || !OPENING.has(String(c['kind'])) ? n
+    : n + (c['tiles'] as readonly TileIndex[]).filter((t) => besideDeepWater(map, t, c['kind'] === 'channel')).length), 0);
 }
 
 const UP = 1;
