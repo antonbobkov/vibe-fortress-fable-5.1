@@ -93,6 +93,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
         ...(this.active.state === 'waiting' ? { edge: ctx.world.entities.get(this.active.partyId, C.Party)?.edge ?? this.spec?.civEdges[this.active.civ] ?? 'n' } : {}),
       }),
       schedule: () => ({ hillfolk: 'summer', wildwood: 'autumn', mountainhome: 'spring' }),
+      dueYear: (civ) => yearOf(this.scheduleState[civ]?.nextArrivalTick ?? ctx.world.calendar.tick),
       isBanned: (civ) => this.banned(civ, fortress.reputation[civ] ?? 0, yearOf(ctx.world.calendar.tick)),
       awayUntil: (civ) => !this.banned(civ, fortress.reputation[civ] ?? 0, yearOf(ctx.world.calendar.tick)) ? 0
         : (fortress.reputation[civ] ?? 0) <= CARAVAN_BAN_REP ? Infinity : (this.scheduleState[civ]?.banUntilYear ?? 0) + 1,

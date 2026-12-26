@@ -11,7 +11,7 @@ import type { ItemFilter, ItemsReader } from '@systems/items';
 import { C, ItemFlag, type Item, type WorkOrder } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import { TileKind } from '@core/map3d';
-import { FIRST_WINTER_TIER_GAP, HEARTH_ROOM_MAX, SMOOTH_HALL_MAX, SMOOTH_HALL_MIN, SMOOTH_ROOM_MIN } from './constants';
+import { FIRST_WINTER_TIER_GAP, HEARTH_ROOM_MAX, SMOOTH_HALL_MAX, SMOOTH_HALL_MIN, SMOOTH_ROOM_MIN, WISH_MEAL_FOOD_EACH } from './constants';
 import type { DwarvesReader } from './reader';
 import { recipeInputFilter, type RecipeRow as OperateRecipe } from '@systems/workshops/operate';
 import type { WorkshopsReader } from '@systems/workshops/reader';
@@ -35,8 +35,8 @@ export interface WhimRow {
   /** The zone is the Thane's own. */
   readonly thane?: boolean;
   readonly count: number;
-  /** `first`: a row the first winter is drawn from; `only`: that, and drawn in winters alone; `last`: drawn in the first winter alone, when none of the others is possible. */
-  readonly winter?: 'first' | 'only' | 'last';
+  /** `first`: a row the first winter is drawn from; `last`: drawn in the first winter alone, when none of the others is possible. */
+  readonly winter?: 'first' | 'last';
   readonly text: string;
 }
 
@@ -297,6 +297,8 @@ function answering(registry: Registry, match: string): number[] {
 
 /** What the draw reads beyond the readers: the dwarves' skills and the stuffing of the fortress's items. */
 export interface WhimFacts {
+  /** The fortress's dwarves. */
+  readonly dwarves: number;
   /** The highest level of a skill among the fortress's dwarves (0 with none). */
   bestSkill(skillId: string): number;
   /** Units of an item type stuffed with a material (`Item.stuffing`) in stock (available). */
@@ -317,6 +319,7 @@ const NOT_LYING = ItemFlag.Owned | ItemFlag.Merchant | ItemFlag.Foreign | ItemFl
 /** The draw's facts from the dwarves' reader and the entities. */
 export function whimFacts(dwarves: Pick<DwarvesReader, 'list' | 'skill'>, entities: Pick<EntityStore, 'with' | 'get'>): WhimFacts {
   return {
+    dwarves: dwarves.list().length,
     bestSkill: (skillId) => dwarves.list().reduce((best, id) => Math.max(best, dwarves.skill(id, skillId)), 0),
     stuffedInStock: (type, material) => {
       let n = 0;
@@ -502,6 +505,8 @@ export function whimPossible(readers: ReaderSetLike, registry: Registry, row: Wh
     return room !== 0 && (readers.of<BuildingsReader>('14').roomDiagnostics(room)?.plainSmoothed ?? 0) > 0;
   }
   if (row.thane === true && thaneBedroom(readers, thaneId) === 0) return false;
+  // Fine meals for everyone take the food of many plain ones: no wish of a hall that is short of it.
+  if (row.item === 'fine_meal' && readers.has('13') && readers.of<ItemsReader>('13').countAvailable({ edible: true }) < facts.dwarves * WISH_MEAL_FOOD_EACH) return false;
   if (row.also !== undefined && !itemPossible(readers, registry, { ...row, item: row.also }, facts)) return false;
   return itemPossible(readers, registry, row, facts);
 }
@@ -520,7 +525,7 @@ function tierGap(readers: ReaderSetLike, registry: Registry): number {
  * `10` § The Thane's whim, the rows a season is drawn from. In the winter of Year 1 they are the rows
  * marked for it, which stone, wood and work indoors meet, a hall's next tier only when it is near; while
  * there is none of them, the row that takes nothing but work, or none. In every other season they are all that are
- * possible, without that row, and without a winter's own outside winter. A row
+ * possible, without that row. A row
  * the hall has already is no wish. Last season's row is left out while another is possible, and one not
  * met then is left out in any case, but for the first winter's.
  */
@@ -533,7 +538,7 @@ export function whimsToDraw(readers: ReaderSetLike, registry: Registry, facts: W
     if (near.length > 0) return others(near).length > 0 ? others(near) : near;
     return wanted.filter((row) => row.winter === 'last');
   }
-  const all = wanted.filter((row) => row.winter !== 'last' && (when.winter || row.winter !== 'only'));
+  const all = wanted.filter((row) => row.winter !== 'last');
   return last.missed || all.length > 1 ? others(all) : all;
 }
 

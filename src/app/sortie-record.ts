@@ -6,10 +6,10 @@
 import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { PocketHolder, PocketInput, PocketWork } from '@core/pocket';
-import { fightSeed, trialSeed, type WorstCase } from '@core/reckoning';
+import { fightSeed, TRIAL_FIGHTS_HOLD, TRIAL_FIGHTS_MOST, trialSeed, type WorstCase } from '@core/reckoning';
 import { RngStream, seedFor } from '@core/rng';
 import type { EntityId, Tick } from '@core/types';
-import { cagesFor, carries, placeKind, type HeldGood, type Holders, type SortieOrder, type SortiesReader, type TurnBack } from '@systems/sorties';
+import { cagesFor, carries, LAIR_MUSTER_TICKS, placeKind, type HeldGood, type Holders, type SortieOrder, type SortiesReader, type TurnBack } from '@systems/sorties';
 import { campFight } from '@systems/sorties/camp';
 import { holdFight, withOurs } from '@systems/sorties/hold';
 import type { ItemsReader } from '@systems/items/reader';
@@ -44,7 +44,7 @@ function worksOf(hall: HeadlessGame, hands: readonly EntityId[]): { id: EntityId
 const WORK_SKILL: Readonly<Record<PocketWork, string>> = { medic: 'medicine', miner: 'mining', handler: 'animal_care' };
 
 /** What of a fight's record the place gives: its ground, who stands there and whom they hold, by its kind. */
-function groundOf(hall: HeadlessGame, order: SortieOrder, holders: readonly Holders[], goods: readonly HeldGood[]): Pick<PocketInput, 'ground' | 'holders' | 'morale' | 'captives'> {
+function groundOf(hall: HeadlessGame, order: SortieOrder, holders: readonly Holders[], goods: readonly HeldGood[], arrive: Tick): Pick<PocketInput, 'ground' | 'holders' | 'morale' | 'captives'> {
   const reader = sorties(hall);
   const { registry } = hall;
   const place = reader.place(order.place) as NonNullable<ReturnType<SortiesReader['place']>>;
@@ -61,7 +61,11 @@ function groundOf(hall: HeadlessGame, order: SortieOrder, holders: readonly Hold
   }
   const people = peopleOf(place, hall.worldMap);
   if (people !== undefined) return steadingFight({ people, holders, way, seed, wary: place.wary === true, kin }, registry);
-  return groundFight(place, holders, way, region, seed, registry);
+  const at = groundFight(place, holders, way, region, seed, registry);
+  // § The lair: a beast that has been home for less than a day has not lain down yet.
+  const home = reader.seenPlace(order.place)?.home;
+  if (home === undefined || home + TICKS_PER_DAY <= arrive) return at;
+  return { ...at, holders: at.holders.map((h) => (h.kind === 'beast' ? { ...h, asleep: false } : h)) };
 }
 
 /** What of the hall's lies there, as the grudge book has it, but for a thing that a captain there has on him: that is one of the goods. */
@@ -95,8 +99,8 @@ export function sortieRecord(hall: HeadlessGame, order: SortieOrder, arrive: Tic
   return {
     version: 1,
     seed: fightSeed(seed, order.place, visit),
-    ...groundOf(hall, order, holders, goods),
-    startTick: arrive - (arrive % TICKS_PER_DAY) + hourOfFight(holders, order.way, hall.registry) * TICKS_PER_HOUR,
+    ...groundOf(hall, order, holders, goods, arrive),
+    startTick: startOf(hall, order, holders, arrive),
     party: partyOf(hall, order.squads, order.hands, (id) => goes.includes(id), {
       works: worksOf(hall, order.hands),
       beasts: order.beasts.map((id) => ({ id, carries: carries({ entities: hall.world.entities, registry: hall.registry, tick: hall.tick }, id) })),
@@ -110,6 +114,14 @@ export function sortieRecord(hall: HeadlessGame, order: SortieOrder, arrive: Tic
     cages: cagesFor(hall.world.readers, hall.registry, reader.seenPlace(order.place)?.goods).cages,
     ...oursAt(hall, order.place, goods),
   };
+}
+
+const startOf = (hall: HeadlessGame, order: SortieOrder, holders: readonly Holders[], arrive: Tick): Tick => arrive - (arrive % TICKS_PER_DAY) + hourOfFight(holders, order.way === 'sneak' ? 'sneak' : 'storm', hall.registry) * TICKS_PER_HOUR;
+
+/** § The lair, *While the beast is out*: the record of a party that has come to a lair and finds its beast at home after all. */
+export function recordMet(hall: HeadlessGame, input: PocketInput, order: SortieOrder, arrive: Tick): PocketInput {
+  const holders = sorties(hall).holders(order.place);
+  return { ...input, ...groundOf(hall, order, holders, [], arrive), startTick: startOf(hall, order, holders, arrive), ...oursAt(hall, order.place, input.goods) };
 }
 
 /** What the hall knows of the fight it is sending a party to, for the send screen's trials (§ The reckoning). */
@@ -132,14 +144,15 @@ export class SortieTrials implements TrialSource<SortieOrder> {
     if (record === null || record.party.squads.every((s) => s.members.length === 0)) return null;
     // Only the goods and the captives the hall has heard of; who holds the place is each trial's own.
     const goods = withOurs(view.goods ?? [], artifactsOf(this.hall));
-    return { ...record, ...groundOf(this.hall, order, [], goods), goods };
+    return { ...record, ...groundOf(this.hall, order, [], goods, this.hall.tick), goods };
   }
 
   patch(order: SortieOrder, k: number): { seed: string; holders: readonly PocketHolder[] } {
     const seed = trialSeed(this.hall.world.seed, order.place, visitOf(this.hall, order.place), k);
     const guesses = this.guesses(order.place);
     const pick = guesses.length < 2 ? 0 : new RngStream(seedFor(seed, 'holders')).int(0, guesses.length - 1);
-    return { seed, holders: groundOf(this.hall, order, guesses[pick] ?? [], []).holders };
+    const days = sorties(this.hall).seenPlace(order.place)?.days ?? 0;
+    return { seed, holders: groundOf(this.hall, order, guesses[pick] ?? [], [], this.hall.tick + LAIR_MUSTER_TICKS + days * TICKS_PER_DAY).holders };
   }
 
   /** Kept for the trials of one order: they all ask the same. */
@@ -151,6 +164,11 @@ export class SortieTrials implements TrialSource<SortieOrder> {
 
   about(order: SortieOrder): boolean {
     return sorties(this.hall).seenPlace(order.place)?.holders === undefined;
+  }
+
+  most(order: SortieOrder): number {
+    const kind = sorties(this.hall).seenPlace(order.place)?.kind;
+    return kind !== undefined && placeKind(this.hall.registry, kind).ground === 'hold' ? TRIAL_FIGHTS_HOLD : TRIAL_FIGHTS_MOST;
   }
 
   worst(order: SortieOrder): WorstCase {

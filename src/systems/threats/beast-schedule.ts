@@ -217,7 +217,7 @@ function onItsWay(state: BeastState, beast: GreatBeastRow, ctx: TickContext, rng
  * comes no more, as if it had been slain here; one that woke while they carried off its heap comes for it.
  */
 export function beastAbroad(
-  state: BeastState, raid: { readonly species: string; readonly tick: Tick; readonly slain: boolean; readonly robbed: boolean; readonly place: string }, hall: BeastHall, ctx: TickContext,
+  state: BeastState, raid: { readonly species: string; readonly tick: Tick; readonly slain: boolean; readonly robbed: boolean; /** It was not at home. */ readonly out?: boolean; readonly place: string }, hall: BeastHall, ctx: TickContext,
 ): void {
   const { species, tick, slain, robbed, place } = raid;
   if (slain) {
@@ -226,7 +226,7 @@ export function beastAbroad(
     beastVisitOver(state, { species, tick, outcome: 'slain', took: [], abroad: true }, hall, ctx.registry);
   } else if (robbed && beastSchedule(ctx.registry, hall.peril, hall.traits) !== null) {
     state.robbed = { species, place, due: tick + ctx.world.rngFor(BEAST_STREAM).int(...ROBBED_BEAST_DAYS) * TICKS_PER_DAY };
-    ctx.emit({ type: 'BeastRobbed', species, place });
+    ctx.emit({ type: 'BeastRobbed', species, place, ...(raid.out === true ? { out: true } : {}) });
   }
 }
 

@@ -1533,6 +1533,17 @@ export function cropUses(strings: Strings, row: PlantRow): string {
  * with nothing growing.
  */
 function ripenLine(ctx: PanelContext, plants: PlantsReader, zone: ZoneView, cropIds: readonly EntityId[]): string | null {
+  const main = plotRipening(ctx, plants, zone, cropIds);
+  if (main === null) return null;
+  if (main.days === null) return ctx.strings.get('ui.zone.farm_ripe_never', { n: main.n, name: main.name });
+  return ctx.strings.get('ui.zone.farm_ripe_about', { n: main.n, name: main.name, season: seasonName(ctx.strings, SEASON_NAMES[main.season] ?? ''), day: main.day });
+}
+
+/** A plot's most-grown unripe species, how many of them, and the days until the middle one ripens with the date it falls on (`days` null: not within its seasons). */
+export interface PlotRipening { readonly n: number; readonly name: string; readonly days: number | null; readonly season: number; readonly day: number }
+
+/** {@link ripenLine}'s reckoning, which the calendar reads too; null with nothing growing. */
+export function plotRipening(ctx: PanelContext, plants: PlantsReader, zone: ZoneView, cropIds: readonly EntityId[]): PlotRipening | null {
   const bySpecies = new Map<string, { row: PlantRow; left: number[] }>();
   for (const id of cropIds) {
     const info = plants.cropInfo(id);
@@ -1552,10 +1563,9 @@ function ripenLine(ctx: PanelContext, plants: PlantsReader, zone: ZoneView, crop
   let season = calendar.season;
   let day = calendar.dayOfSeason;
   let grown = 0;
+  const said = { n: main.left.length, name: main.row.name };
   for (let k = 0; k <= DAYS_PER_SEASON * 4; k += 1) {
-    if (grown >= left) {
-      return ctx.strings.get('ui.zone.farm_ripe_about', { n: main.left.length, name: main.row.name, season: seasonName(ctx.strings, SEASON_NAMES[season] ?? ''), day });
-    }
+    if (grown >= left) return { ...said, days: k, season, day };
     const grows = cave || main.row.seasons === undefined || main.row.seasons.includes(season);
     // A surface crop out of its seasons in winter dies of frost (07 § Growth).
     if (!cave && season === 3 && !grows) break;
@@ -1563,5 +1573,5 @@ function ripenLine(ctx: PanelContext, plants: PlantsReader, zone: ZoneView, crop
     day += 1;
     if (day > DAYS_PER_SEASON) { day = 1; season = (season + 1) % 4; }
   }
-  return ctx.strings.get('ui.zone.farm_ripe_never', { n: main.left.length, name: main.row.name });
+  return { ...said, days: null, season, day };
 }

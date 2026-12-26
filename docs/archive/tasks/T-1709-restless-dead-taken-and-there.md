@@ -1,5 +1,7 @@
 # T-1709 — "The place is taken", and the same hour nine restless dead are in it
 
+**Closed:** 2026-12-25.
+
 **Source:** play-test 47 · **Severity:** medium · **Size:** S · **Needs:** nothing (near t-raids-tuned, which changes who is in an old hall) · **Status:** open
 
 ## What was seen

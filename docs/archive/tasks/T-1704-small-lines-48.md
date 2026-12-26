@@ -1,6 +1,8 @@
 # T-1704 — Small lines of a first year
 
-**Source:** [play-test 48](../../reports/audits/2026-12-25-playtest-48.md), finding 10 · **Severity:** low · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 48](../../../reports/audits/2026-12-25-playtest-48.md), finding 10 · **Severity:** low · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen, and what to do
 
@@ -25,3 +27,19 @@
 ## Done when
 
 Each reads true in the case named, or is dropped with a line why.
+
+## Decision
+
+1. Iron, copper and cloth first, each while there is none; still five in all.
+2. Hunts are left out of the hint, in the Jobs panel's clock too.
+3. The labor manager's last row is the legend while it has nothing to tell. The quick grid's heads had their full name under the pointer already (status row 2).
+4. The line that confirms a study always says what it takes and what is in stock.
+5. A hint, once in a hall: "The hall's first young: 3 dogs. …". No line for the later ones.
+6. The body lies where the crate does, the crate is empty again, and the alert comes a second time three days before the death.
+7. The still names the plants in stock that do not brew, then three that do.
+8. A long line for the tile under the pointer takes both rows, while the upper one has only the panels' keys. The log's strip is left as it is: a hint has the rows that are free there, the pointer on it reads all of it, and so does the log.
+9. A hint at the first carving.
+10. "6 under trees", and shrubs by their name.
+11. No wish for fine meals under three food for each dwarf in stock.
+12. Each breaker is named from the year before it can come. Sieges and the rest keep their one line.
+13. A smooth hearth hall, which takes only a mason, may be wished for in any season; it was a winter's wish alone. The first wish is now one of three. The table and chair stay: it is a good wish.

@@ -42,6 +42,8 @@ export interface TaleFacts {
   readonly beasts: readonly string[];
   /** Whether anybody came home to tell it. */
   readonly lost: boolean;
+  /** They were called in from the hills, with a foe about. */
+  readonly called?: true;
   /** The name of one of the hall's who did not go along: he sat in their cage. */
   readonly name?: (id: EntityId) => string;
   /** Tales told in the hall before this one. */
@@ -153,6 +155,7 @@ class Words {
     // "bones" have no count of their own.
     if (item.name.endsWith('s')) return item.name;
     if (item.category === 'stone/gem_rough' && of !== '') return tally(of, pluralName(of));
+    if (item.category === 'textile/cloth' && of !== '') return tally(this.word('bolt.one', { cloth: of }), this.word('bolt.many', { cloth: of }));
     const [last, name] = [item.name.split(' ').pop() as string, item.name];
     const one = of === '' || of === name || name.endsWith(` ${of}`) ? name : of.endsWith(` ${last}`) ? of : `${of} ${name}`;
     return tally(one, one === name ? item.plural ?? pluralName(name) : pluralName(one));
@@ -257,6 +260,7 @@ export function writeEmptyTale(facts: TaleFacts, registry: Registry): TaleLine[]
     ...(facts.beasts.length > 0 ? [along(w, facts)] : []),
     { at: 0, beat: 'empty', say: () => ({}) },
     { at: 0, beat: 'home.all', say: () => ({ n: w.number(facts.went) }) },
+    ...(facts.called === true ? [{ at: 0, beat: 'home.called', say: () => ({}) }] : []),
   ].map(({ at, beat, say }) => ({ at, beat, text: w.line(beat, say()) }));
 }
 
@@ -312,19 +316,19 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   const night = Math.floor((input.startTick % TICKS_PER_DAY) / TICKS_PER_HOUR) >= 18;
   const hour = w.word(night ? 'hour.night' : 'hour.day');
   const quiet = result.way === 'sneak' && !result.seen;
-  // A camp that knows us: nobody was in his bed.
-  const wary = result.way === 'sneak' && input.ground.kind === 'camp' && input.holders.every((h) => h.kind === 'raider' && h.at !== 'bed');
+  // A people that knows us: nobody was in his bed.
+  const wary = result.way === 'sneak' && input.holders.length > 0 && input.holders.every((h) => h.kind === 'raider' && h.at !== 'bed');
   if (still) tell(0, 'in.still', MUST, () => ({ hour }));
   else if (came > 0) {
     // The restless dead are up at night, when a sneak comes: nobody crept in to where they slept.
     const up = result.way === 'sneak' && input.holders.every((h) => h.kind === 'beast' && !h.asleep);
     const how = wary ? 'wary' : result.way === 'sneak' && !up ? 'steal' : input.holders.every((h) => h.kind === 'beast' && h.asleep) ? 'asleep' : 'awake';
     const n = many(main);
-    if (input.ground.kind === 'hold') tell(0, result.way === 'sneak' ? 'in.wall.night' : 'in.wall.day', MUST, () => ({ hour, n: w.number(came), foes: w.word('foes.hold') }));
-    else tell(0, `in.${people === undefined ? how : how === 'steal' ? 'yard_steal' : 'yard'}.${n === 1 ? 'one' : 'many'}`, MUST, () => ({ hour, n: w.number(n), foes: w.beast(main, n), a_foe: w.a(w.beast(main, 1)) }));
+    if (input.ground.kind === 'hold') tell(0, wary ? 'in.wall.wary' : result.way === 'sneak' ? 'in.wall.night' : 'in.wall.day', MUST, () => ({ hour, n: w.number(came), foes: w.word('foes.hold') }));
+    else tell(0, `in.${people === undefined ? how : how === 'steal' ? 'yard_steal' : how === 'wary' ? 'yard_wary' : 'yard'}.${n === 1 ? 'one' : 'many'}`, MUST, () => ({ hour, n: w.number(n), foes: w.beast(main, n), a_foe: w.a(w.beast(main, 1)) }));
     const others = input.holders.filter((h) => h.species !== main).map((h) => h.species);
     if (others.length > 0) tell(0, `among.${others.length === 1 ? 'one' : 'many'}`, 40, () => ({ others: w.beasts(others) }));
-  }
+  } else tell(0, 'in.nobody', MUST);
   const woke = first('woke');
   const blood = first('first_blood');
   if (woke !== undefined && party.has(woke.by)) {
@@ -420,7 +424,8 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   if (best.felled > 1 && fell >= 0) tell(died[Math.min(fell, 2)]?.at as number, 'deeds.fell', 52, () => ({ who: party.name(best.id), n: w.number(best.felled), foes, him: w.word(`him.${party.sex(best.id)}`) }));
   else if (best.felled > 1 && best.felled === came) tell(end, best.felled === 2 ? 'deeds.both' : 'deeds.all', 74, () => ({ who: party.name(best.id), n: w.number(best.felled) }));
   else if (best.felled > 1 && fates.filter((f) => f.felled === best.felled).length === 1) tell(end, 'deeds.many', 50, () => ({ who: party.name(best.id), n: w.number(best.felled), foes }));
-  if (held !== undefined && !(best.felled > 1 && best.felled === came && fell < 0)) {
+  // Where the sunrise laid some of them down, nobody struck down the last.
+  if (held !== undefined && first('laid') === undefined && !(best.felled > 1 && best.felled === came && fell < 0)) {
     const kind = blow?.what ?? main;
     // The last to fall is the last blow only where nobody bled to death after it.
     if (blow !== undefined && party.has(blow.by) && held.at - blow.at <= 1) tell(blow.at, came === 1 ? 'last.one' : 'last.many', MUST, () => ({ who: party.name(blow.by as EntityId), foe: w.beast(kind, 1, true) }));
@@ -485,6 +490,7 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   else if (home.length === facts.went) tell(last, 'home.all', MUST, () => ({ n: w.number(facts.went) }));
   else if (home.length === 1) tell(last, 'home.one', MUST, () => ({ who: party.name(home[0] as EntityId), of: w.number(facts.went) }));
   else tell(last, 'home.some', MUST, () => ({ n: w.number(home.length), of: w.number(facts.went) }));
+  if (facts.called === true) tell(last, 'home.called', MUST);
 
   // The names are given as the lines are told, so that each is whole where it first stands.
   return choose(beats, input.ground.kind === 'hold' ? TALE_LINES_HOLD : TALE_LINES_MOST).map(({ at, beat, say, text }) => ({ at, beat, text: text ?? w.line(beat, say()) }));

@@ -616,7 +616,10 @@ export class BuildingStore {
   /** The very item a planned building is to be built of: a Cage's, or a piece of furniture's while it is there; 0 for any. */
   private chosenItem(b: Building): EntityId {
     const piece = (b.settings['pieceId'] as EntityId | undefined) ?? 0;
-    return piece !== 0 && this.host.entities.alive(piece) ? piece : (b.settings['cageId'] as EntityId | undefined) ?? 0;
+    const item = piece !== 0 && this.host.entities.alive(piece) ? this.host.entities.get(piece, C.Item) : undefined;
+    // A plain piece is a preference: one forbidden or sent to the depot since gives way to any other. An artifact was asked for by name.
+    const gone = item === undefined || (item.art === undefined && (item.flags & (ItemFlag.Forbidden | ItemFlag.Owned | ItemFlag.AtDepot | ItemFlag.Merchant)) !== 0);
+    return gone ? (b.settings['cageId'] as EntityId | undefined) ?? 0 : piece;
   }
 
   /** The cage items that planned Cages were ordered with (`PlaceBuilding { cageId }`). */
@@ -1275,6 +1278,11 @@ export class BuildingStore {
             const idle = made.workerId === 0 && made.inputs.every((input) => input.reserved.length === 0 && input.delivered.length === 0);
             if (idle && !this.keepCloth(ctx, this.inputsFor(row, b.footprint.length, material, isOfBlocks(b)))) sink?.cancelKey(buildKey(id), 'cloth_spare');
             else waiting.push(id);
+          } else if (made?.data['piece'] === true) {
+            // § Placement 2: the piece it was to be built of is no longer to be had: any other does.
+            const idle = made.workerId === 0 && made.inputs.every((input) => input.reserved.length === 0 && input.delivered.length === 0);
+            if (idle && this.chosenItem(b) === 0) sink?.cancelKey(buildKey(id), 'piece_gone');
+            else waiting.push(id);
           }
           continue;
         }
@@ -1288,7 +1296,8 @@ export class BuildingStore {
         const clothKept = this.keepCloth(ctx, inputs);
         const leaves = row.tags.includes('memorial') ? this.slabsToLeave(material) : [];
         for (const input of leaves.length > 0 ? inputs : []) input.filter['excludeIds'] = leaves;
-        if (clothKept || row.tags.includes('memorial')) waiting.push(id);
+        const piece = typeof b.settings['pieceId'] === 'number' && this.chosenItem(b) !== 0;
+        if (clothKept || piece || row.tags.includes('memorial')) waiting.push(id);
         const plants = b.footprint.filter((t) => isClearablePlant(this.map.kindAt(t))).length;
         jobs.create(buildKey(id), {
           type: 'build',
@@ -1306,6 +1315,7 @@ export class BuildingStore {
             inputUnits: inputs.some((i) => i.count > 1),
             ...(plants > 0 ? { clearTicks: plants * CLEAR_PLANT_TICKS } : {}),
             ...(clothKept ? { clothKept: true } : {}),
+            ...(piece ? { piece: true } : {}),
             ...(leaves.length > 0 ? { leaves } : {}),
           },
         });

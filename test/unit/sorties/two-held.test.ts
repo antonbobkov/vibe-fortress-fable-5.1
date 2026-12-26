@@ -42,8 +42,8 @@ describe('T-1684 two held at one place', () => {
     const s = surface(46, 70);
     drawSortiesPanel(s, { col: 0, row: 0, cols: 46, rows: 70 }, panel, ctx);
     const text = s.lines().join('\n');
-    expect(text).toContain('4 linen cloth short.');
-    expect(text).toContain(' order 4 linen cloth');
+    expect(text).toContain('4 bolts of linen short.');
+    expect(text).toContain(' order 4 bolts of linen');
     expect(text).toContain('[p] pay for ');
 
     // With none chosen the key pays the one it can.
@@ -57,7 +57,7 @@ describe('T-1684 two held at one place', () => {
     expect(panel.place(ctx)!.key).toBe(h.camp('bandit_camp'));
     panel.key(ctx, press('p'));
     expect(sent).toHaveLength(1);
-    expect(notices.join()).toMatch(/^4 linen cloth short to pay for /);
+    expect(notices.join()).toMatch(/^4 bolts of linen short to pay for /);
     panel.key(ctx, press('o'));
     expect(orders).toEqual([['weave_cloth', 4, 'flax_thread']]);
 

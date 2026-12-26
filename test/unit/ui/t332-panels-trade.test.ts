@@ -92,10 +92,12 @@ describe('T-332 panels: civilizations, trade depot and trade session', () => {
     expect(rows[4]).toMatch(/── Hillfolk ──/);
     // T-1549: what the next band of their regard opens.
     expect(rows.slice(5, 8).map((row) => row.trim()).join(' ')).toMatch(/Trade and gifts raise reputation; at 5: now and then old work to sell\.$/);
-    expect(rows[8]).toMatch(/Last brought: none$/);
-    expect(rows[9]).toMatch(/Requests \[\+\]$/);
-    expect(rows[10]).toMatch(/\[←→\] pick \[p\] prio \[x\] remove$/);
-    expect(rows[11]).toMatch(/Reputation log$/);
+    // T-1700: what they pay well for.
+    expect(rows.slice(8, 10).map((row) => row.trim()).join(' ')).toBe('They pay well for metal, salt, glass and cured meat.');
+    expect(rows[10]).toMatch(/Last brought: none$/);
+    expect(rows[11]).toMatch(/Requests \[\+\]$/);
+    expect(rows[12]).toMatch(/\[←→\] pick \[p\] prio \[x\] remove$/);
+    expect(rows[13]).toMatch(/Reputation log$/);
     expect(rows[23]).toMatch(/\[d\] depot {2}\[t\] trade now$/);
   });
 

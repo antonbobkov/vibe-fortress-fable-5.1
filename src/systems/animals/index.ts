@@ -12,7 +12,7 @@ import { isBodiless } from '@core/species-flags';
 import { C, ItemFlag, type Tame, type Wild } from '@core/components';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import type { CommandType } from '@core/command-types';
-import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, TICKS_PER_DAY } from '@core/constants';
+import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { EntityStore } from '@core/entities';
 import type { EventType } from '@core/event-types';
 import type { GameEvent } from '@core/events';
@@ -59,6 +59,7 @@ import {
   ROOST_NOTICE_RADIUS,
   HERDS_STREAM,
   SPIT_PERMILLE,
+  SHUT_IN_WARN_DAYS,
   SPITTING_SPECIES,
   FAUNA_STREAM,
   NEST_TRINKET,
@@ -992,9 +993,18 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
         this.starvingAnnounced.set(id, season);
         ctx.emit({ type: 'AnimalStarving', id });
       }
-      if (ctx.tick - (this.starvingSince.get(id) as number) >= STARVE_TICKS) {
+      const starved = ctx.tick - (this.starvingSince.get(id) as number);
+      const shut = (creature?.cagedIn ?? 0) !== 0;
+      // One shut in cannot help itself: it is told again, `SHUT_IN_WARN_DAYS` before it dies.
+      const again = STARVE_TICKS - SHUT_IN_WARN_DAYS * TICKS_PER_DAY;
+      if (shut && starved >= again && starved < again + TICKS_PER_HOUR) ctx.emit({ type: 'AnimalStarving', id });
+      if (starved >= STARVE_TICKS) {
         this.starvingSince.delete(id);
-        ctx.emit({ type: 'Starvation', id });
+        // One in a crate or a cage stands on no tile: its body lies where the crate does.
+        const at = shut ? this.shutInTile(id) : -1;
+        ctx.emit({ type: 'Starvation', id, ...(at < 0 ? {} : { at }) });
+        // The crate stays, empty.
+        if (shut) ctx.world.services.items?.setOccupant?.(creature?.cagedIn ?? 0, 0);
       }
     }
     // `08` § Hives: passers-by in summer.
@@ -1662,6 +1672,12 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     }
     if (cage.carriedBy !== 0 || (cage.flags & ItemFlag.Forbidden) !== 0) return -1;
     return this.tileOf(cageId);
+  }
+
+  /** Where a caged creature's cage is, forbidden, at the depot or not; -1 when it is nowhere. */
+  private shutInTile(id: EntityId): TileIndex {
+    const at = this.cageTile(id) ?? -1;
+    return at >= 0 || !this.readers.has('13') ? at : this.readers.of<ItemsReader>('13').tileOf((this.entities.get(id, C.Creature)?.cagedIn ?? 0) as EntityId);
   }
 
   /** § Cages: where a tame animal's cage is opened to let it out; null when it stays in. */

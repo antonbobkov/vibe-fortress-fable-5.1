@@ -14,6 +14,8 @@ import type { PocketInput, PocketOutcome, PocketResult, PocketTaking } from './p
 export const TRIAL_FIGHTS = 12;
 /** So many are run if the screen stays on the order. */
 export const TRIAL_FIGHTS_MOST = 48;
+/** At a hold no more than so many: such a fight takes many times as long, and the spread hardly moves after them. */
+export const TRIAL_FIGHTS_HOLD = 24;
 /** The odds are asked once more when this share of the trials, one in so many, was lost. */
 export const ODDS_ASKED_ONE_IN = 3;
 

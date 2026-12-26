@@ -1,6 +1,8 @@
 # T-1701 — "In stock to place: a fine slate table", and Build takes a plain one
 
-**Source:** [play-test 48](../../reports/audits/2026-12-25-playtest-48.md), finding 7 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 48](../../../reports/audits/2026-12-25-playtest-48.md), finding 7 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -20,3 +22,8 @@ I cheered both times. But I had won against the menu, not the season.
 ## Done when
 
 With one fine table among four of slate, the first one placed is the fine one.
+
+## Decision
+
+- The placement names the piece (`pieceId`), as for an artifact, so the builder fetches that one and no other. One forbidden or sent to the depot after gives way to any other.
+- `[p]` in Units, not `[Enter]`: `Enter` opens the dwarf under the cursor there.

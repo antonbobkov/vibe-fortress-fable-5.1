@@ -72,6 +72,8 @@ describe('T-1226 the Build list', () => {
     f.w.step(1);
     expect(f.reader().study('ws_craftdwarf')?.orderedAt).toBe(f.mason);
     expect(f.screen.statusRow2()).toContain("Ordered: work out the craftsdwarf's workshop at");
+    // T-1704: what it will take is said in the line that confirms, whatever is in stock.
+    expect(f.screen.statusRow2()).toMatch(/Takes about \d+ .+; \d+ in stock\./);
     expect(f.screen.build.active).toBe(false);
     expect(flat(f.draw())).toContain('being worked out · 0/30 points');
   });

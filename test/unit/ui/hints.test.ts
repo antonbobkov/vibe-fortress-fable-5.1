@@ -12,7 +12,7 @@ const base: HintFacts = {
   stillMissing: false, drinkLow: false, stockpileMissing: false, groundItems: 0,
   hearthMissing: false, hasDiningHall: false, bedrooms: 0, containersMissing: false,
   fuelBlocked: false, barrelBlocked: false, hunterReady: false, farmRejected: false, harvested: false,
-  bareRoomDays: 0, threatWarned: false, depotMissing: false, seriousWound: false,
+  bareRoomDays: 0, threatWarned: false, seriousWound: false,
   immigrationSkipped: false, raidEnded: false, cageTrapBuilt: false, ramWarned: false, lockPicked: false,
   deepsilverFound: false, magmaSeen: false,
 };
@@ -40,7 +40,7 @@ const positive: Record<string, Partial<HintFacts>> = {
   hint_seeds: { harvested: true },
   hint_room: { bareRoomDays: 3 },
   hint_alert: { threatWarned: true },
-  hint_depot: { year: 1, season: 1, day: 14, depotMissing: true },
+  hint_depot: { year: 1, season: 0, day: 26 },
   hint_hospital: { seriousWound: true },
   hint_immigration: { immigrationSkipped: true },
   hint_gate: { raidEnded: true },
@@ -90,12 +90,14 @@ const positive: Record<string, Partial<HintFacts>> = {
   hint_butcher_unknown: { butcherUnknown: true },
   hint_thane: { thaneVacant: true },
   hint_artifact: { artifactGained: true },
+  hint_born: { youngBorn: true },
+  hint_carving: { carvingMade: true },
 };
 
 describe('T-M4-16 year-one hints', () => {
   it('has an exact positive and negative predicate fixture for every authored hint', () => {
     const rows = contentRegistry().table('hints').ids();
-    expect(rows).toHaveLength(72);
+    expect(rows).toHaveLength(74);
     expect(rows.slice().sort()).toEqual(Object.keys(positive).sort());
     for (const id of rows) {
       expect(hintPredicate(id, base), `${id} baseline`).toBe(false);
@@ -103,7 +105,7 @@ describe('T-M4-16 year-one hints', () => {
     }
     expect(hintPredicate('hint_still', { ...base, stillMissing: true })).toBe(false);
     expect(hintPredicate('hint_stockpile', { ...base, stockpileMissing: true, groundItems: 20 })).toBe(false);
-    expect(hintPredicate('hint_depot', { ...base, year: 1, season: 1, day: 14 })).toBe(false);
+    expect(hintPredicate('hint_depot', { ...base, year: 2, season: 0, day: 26 })).toBe(false);
   });
 
   it('shows once as a lamp-prefixed note, honours the setting, and survives the ui save', () => {
@@ -111,7 +113,7 @@ describe('T-M4-16 year-one hints', () => {
     const ui = defaultUiState(32);
     const log = new AnnouncementLog(new Strings(registry), registry);
     const hints = new HintEngine(registry, ui, log);
-    expect(hints.registered).toHaveLength(72);
+    expect(hints.registered).toHaveLength(74);
     expect(hints.show('hint_dig', 1, false)).toBe(false);
     expect(ui.hintsShown).toEqual([]);
     expect(hints.show('hint_dig', 1)).toBe(true);

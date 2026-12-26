@@ -18,12 +18,12 @@ import type { TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { BuildingsReader } from '@systems/buildings';
 import { localMapSpec, siteSummary } from '@systems/embark';
-import type { ItemsReader } from '@systems/items';
+import { categoryUnder, type ItemsReader } from '@systems/items';
 import type { PlantRow, PlantsReader } from '@systems/plants';
 import { seasonAllows } from '@systems/plants/growth';
 import type { WorkshopsReader } from '@systems/workshops';
 import type { WorldMap } from '@systems/worldgen';
-import { TUTORIAL_BOX_COLS } from './constants';
+import { TUTORIAL_BOX_COLS, TUTORIAL_LOGS } from './constants';
 import { PANEL_CONTEXTS, type KeyContext, type Keymap } from './keymap';
 import { wrapText } from './messages';
 import type { Speed } from './status';
@@ -45,6 +45,7 @@ export interface TutorialStep {
 export const TUTORIAL_CHECKS = [
   'view_moved', 'looked', 'paused_and_sped', 'dig_designated', 'stairs_designated', 'stockpile_made',
   'workshop_placed', 'study_ordered', 'order_queued', 'farm_plot_made', 'labors_changed', 'saved',
+  'trees_felled', 'beds_stand', 'hearth_lit',
 ] as const;
 
 /** The fields of status row 1 a step may highlight; any other highlight is a panel id. */
@@ -85,6 +86,14 @@ export interface TutorialFacts {
   studyOrders(): number;
   /** Every dwarf's labors, as one string that changes when any labor does. */
   labors(): string;
+  /** Logs in stock, as the stock bar counts wood. */
+  logs(): number;
+  /** Tiles designated for felling a tree. */
+  chopDesignations(): number;
+  /** Beds that stand in a bedroom, and those placed in one that do not stand yet. */
+  beds(): { readonly stand: number; readonly placed: number };
+  /** The hearth: lit, placed and what it still waits for (`stone` while the mason has none to cut, `order` while none is ordered), or null for none. */
+  hearth(): 'lit' | 'stone' | 'order' | 'blocks' | 'log' | 'building' | null;
 }
 
 /** What a check keeps between two looks within one step: its start and the parts that have held. */
@@ -101,7 +110,8 @@ export function tutorialCheck(check: string, f: TutorialFacts, memo: TutorialMem
     case 'view_moved':
       if (first) { memo['camX'] = f.camX; memo['camY'] = f.camY; memo['z'] = f.z; }
       if (!f.canPan || f.camX !== memo['camX'] || f.camY !== memo['camY']) memo['moved'] = true;
-      if (f.z !== memo['z']) memo['level'] = true;
+      if (f.z !== memo['z']) memo['away'] = true;
+      else if (memo['away'] === true) memo['level'] = true;
       return memo['moved'] === true && memo['level'] === true;
     case 'looked':
       if (f.lookTile !== null) memo[f.lookDwarf ? 'dwarf' : 'tile'] = true;
@@ -132,9 +142,29 @@ export function tutorialCheck(check: string, f: TutorialFacts, memo: TutorialMem
     case 'saved':
       if (first) memo['saves'] = f.saves;
       return f.saves > (memo['saves'] as number);
+    case 'trees_felled':
+      // A workshop placed over a tree marks it too: only trees marked during the step count as its orders.
+      if (first) memo['chop'] = f.chopDesignations();
+      return f.logs() >= TUTORIAL_LOGS;
+    case 'beds_stand':
+      return f.beds().stand > 0;
+    case 'hearth_lit':
+      return f.hearth() === 'lit';
     default:
       return false;
   }
+}
+
+/**
+ * What a step waits for once its orders are given (§ Tutorial, The box): the string key of the one
+ * line the box then shows, or null while the player still has something to do.
+ */
+export function tutorialWait(check: string, f: TutorialFacts, memo: TutorialMemo): string | null {
+  const wait = check === 'trees_felled' ? (f.chopDesignations() > Number(memo['chop'] ?? 0) ? 'trees' : null)
+    : check === 'beds_stand' ? (f.beds().placed > 0 ? 'beds' : null)
+      : check === 'hearth_lit' ? f.hearth() : null;
+  if (wait === null || wait === 'lit') return null;
+  return `ui.tutorial.wait.${f.speed === 0 ? 'paused' : wait}`;
 }
 
 /** What the app gives {@link readTutorialFacts}: the readers and the view. */
@@ -156,21 +186,23 @@ export interface TutorialView {
 export function readTutorialFacts(v: TutorialView): TutorialFacts {
   const { readers, registry } = v;
   const map = readers.map;
-  let scan: { dig: number; stairs: number; down: number } | null = null;
-  const counts = (): { dig: number; stairs: number; down: number } => {
+  let scan: { dig: number; stairs: number; down: number; chop: number } | null = null;
+  const counts = (): { dig: number; stairs: number; down: number; chop: number } => {
     if (scan !== null) return scan;
     let dig = 0;
     let stairs = 0;
     let down = 0;
+    let chop = 0;
     const n = map.w * map.h * map.d;
     for (let i = 0; i < n; i += 1) {
       const d = map.designationAt(i);
       if (d === Designation.Dig) dig += 1;
       else if (d === Designation.StairsDown || d === Designation.StairsUpDown) stairs += 1;
+      else if (d === Designation.Chop) chop += 1;
       const k = map.kindAt(i);
       if (k === TileKind.StairsDown || k === TileKind.StairsUpDown) down += 1;
     }
-    scan = { dig, stairs, down };
+    scan = { dig, stairs, down, chop };
     return scan;
   };
   const dwarf = registry.table('creatures').has('dwarf') ? registry.table('creatures').index('dwarf') : -1;
@@ -184,6 +216,12 @@ export function readTutorialFacts(v: TutorialView): TutorialFacts {
     if (!readers.has('12')) return 0;
     const workshops = readers.of<WorkshopsReader>('12');
     return workshops.allOrders().filter(({ order }) => (workshops.recipe(order.recipe)?.study !== undefined) === study).length;
+  };
+  /** Units in stock of a category, as the stock bar counts them. */
+  const stocked = (category: string): number => {
+    if (!readers.has('13')) return 0;
+    const items = readers.of<ItemsReader>('13');
+    return items.stockedTypes().filter((type) => categoryUnder(items.categoryOf(type), category)).reduce((sum, type) => sum + items.count(type), 0);
   };
   return {
     camX: v.camX,
@@ -223,6 +261,29 @@ export function readTutorialFacts(v: TutorialView): TutorialFacts {
     studyOrders: () => orderCount(true),
     labors: () => readers.entities.with(C.Labors).filter(isDwarf).sort((a, b) => a - b)
       .map((id) => `${id}:${Array.from(readers.entities.get(id, C.Labors)?.enabled ?? []).join(',')}`).join(';'),
+    logs: () => stocked('wood/log'),
+    chopDesignations: () => counts().chop,
+    beds: () => {
+      const housed = (buildings?.byTag('sleep') ?? []).map((id) => buildings?.get(id))
+        .filter((b) => b !== undefined && b.state !== 'ruined' && buildings?.zonesAt(b.origin).some((zone) => buildings.zone(zone)?.type === 'bedroom') === true);
+      const stand = housed.filter((b) => b?.state === 'built').length;
+      return { stand, placed: housed.length - stand };
+    },
+    hearth: () => {
+      const hearth = buildings?.get(buildings.hearth());
+      if (hearth === undefined || hearth.state === 'ruined') return null;
+      if (hearth.state === 'built') return 'lit';
+      if (hearth.state === 'constructing') return 'building';
+      // What the placed hearth's row asks for, in the row's order: blocks, then a log.
+      const inputs = buildings?.types().find((row) => row.id === hearth.typeId)?.inputs ?? [];
+      const items = readers.has('13') ? readers.of<ItemsReader>('13') : null;
+      const short = inputs.find((input) => (buildings?.inputTypes(input.match) ?? []).reduce((sum, type) => sum + (items?.count(type) ?? 0), 0) < Number(input.count));
+      if (short === undefined) return 'building';
+      if (short.match === 'log') return 'log';
+      const makes = readers.has('12') && readers.of<WorkshopsReader>('12').allOrders()
+        .some(({ order }) => readers.of<WorkshopsReader>('12').recipe(order.recipe)?.outputs.some((out) => out.item === short.match) === true);
+      return !makes ? 'order' : stocked('stone/raw') === 0 ? 'stone' : 'blocks';
+    },
   };
 }
 
@@ -284,6 +345,12 @@ export class Tutorial {
   /** Set when the player ends or closes the tutorial; the app then drops it. */
   ended = false;
   private memo: TutorialMemo = {};
+  /** The line the box shrinks to while the step's orders are carried out, or null (`tutorialWait`). */
+  private waiting: string | null = null;
+  /** The last step was done, not skipped: the hearth is lit. */
+  private finished = false;
+  /** The mode the last frame was drawn in: undug rock is grey in graphics mode, black in glyph mode. */
+  private mode: Surface['mode'] = 'graphics';
   private box: Rect | null = null;
   private buttons: Button[] = [];
 
@@ -308,8 +375,11 @@ export class Tutorial {
     for (let step = this.step; step !== null && !this.ended; step = this.step) {
       if (!tutorialCheck(step.check, facts, this.memo)) break;
       this.next();
+      this.finished = true;
       completed += 1;
     }
+    const wait = this.step === null ? null : tutorialWait(this.step.check, facts, this.memo);
+    this.waiting = wait === null ? null : this.strings.get(wait, wait.endsWith('.trees') ? { n: facts.logs(), of: TUTORIAL_LOGS } : {});
     return completed;
   }
 
@@ -326,14 +396,17 @@ export class Tutorial {
   private next(): void {
     this.index += 1;
     this.memo = {};
+    this.waiting = null;
+    this.finished = false;
   }
 
-  /** The step's text with its keys as they are bound now. */
+  /** The step's text with its keys as they are bound now; one line while its orders are carried out. */
   text(): string {
     const step = this.step;
-    if (step === null) return this.keymap.relabel(this.strings.get('ui.tutorial.done'), [...STEP_CONTEXTS, ...STEP_AFTER], true);
+    if (this.waiting !== null) return this.keymap.relabel(this.waiting, [...STEP_CONTEXTS, ...STEP_AFTER], true);
+    if (step === null) return this.keymap.relabel(this.strings.get(this.finished ? 'ui.tutorial.done' : 'ui.tutorial.done_skipped'), [...STEP_CONTEXTS, ...STEP_AFTER], true);
     const own = PANEL_CONTEXTS[step.highlight];
-    return this.keymap.relabel(this.strings.get(`tutorial.${step.id}`), own === undefined ? [...STEP_CONTEXTS, ...STEP_AFTER] : [...STEP_CONTEXTS, own, ...STEP_AFTER], true);
+    return this.keymap.relabel(this.strings.get(`tutorial.${step.id}`, { undug: this.strings.get(`ui.tutorial.undug.${this.mode}`) }), own === undefined ? [...STEP_CONTEXTS, ...STEP_AFTER] : [...STEP_CONTEXTS, own, ...STEP_AFTER], true);
   }
 
   /** The box's title. */
@@ -354,6 +427,7 @@ export class Tutorial {
     this.box = null;
     this.buttons = [];
     if (this.ended) return;
+    this.mode = surface.mode;
     const t = surface.theme;
     const lit = this.highlight(landmark);
     if (lit !== null) {

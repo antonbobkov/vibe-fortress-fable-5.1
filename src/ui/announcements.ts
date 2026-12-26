@@ -257,9 +257,11 @@ export interface VerminTaken {
 }
 
 /** Whether the last raid of the hall's own on a place brought anything away: else its people come for their dead alone. */
-function wasRobbed(readers: ReaderSet, place: string): boolean {
-  const told = readers.has('27') ? readers.of<SortiesReader>('27').sent().filter((s) => s.order.place === place && s.told !== undefined && s.order.way !== 'scout').at(-1)?.told : undefined;
-  return told === undefined || (told.takings ?? []).length > 0;
+function causeOf(readers: ReaderSet, place: string): 'cause' | 'cause_dead' | 'cause_seen' {
+  const sorties = readers.has('27') ? readers.of<SortiesReader>('27') : undefined;
+  const told = sorties?.sent().filter((s) => s.order.place === place && s.told !== undefined && s.order.way !== 'scout').at(-1)?.told;
+  if (told === undefined || (told.takings ?? []).length > 0) return 'cause';
+  return told.outcome === 'won' || (sorties?.seenPlace(place)?.fewer ?? 0) > 0 ? 'cause_dead' : 'cause_seen';
 }
 
 export class AnnouncementLog {
@@ -491,7 +493,7 @@ export class AnnouncementLog {
       if (typeof e['sizeBand'] === 'string') out['band'] = sizeWords(this.strings, e['sizeBand']);
       out['when'] = warningWhen(this.strings, readers, e);
       // 18 § The answer: whom it comes for.
-      out['cause'] = typeof e['cause'] === 'string' ? this.strings.get(wasRobbed(readers, e['cause']) ? 'announce.reprisal.cause' : 'announce.reprisal.cause_dead', { place: placeWords({ readers, registry: this.registry, strings: this.strings }, e['cause']) }) : '';
+      out['cause'] = typeof e['cause'] === 'string' ? this.strings.get(`announce.reprisal.${causeOf(readers, e['cause'])}`, { place: placeWords({ readers, registry: this.registry, strings: this.strings }, e['cause']) }) : '';
       // 18 § Party AI, Heard of the gateway (T-1562): somebody else goes ahead of their captain.
       out['heard'] = e['wary'] === true ? this.strings.get('announce.threat_warning.heard') : '';
       // 18 § Siege breakers: ", with trollkin and a ram".
@@ -930,6 +932,7 @@ export class AnnouncementLog {
       out['dead'] = fallen.length === 0 ? this.strings.get('announce.sortie.dead_unknown') : this.strings.get('announce.sortie.dead', { names: listText(this.strings, fallen, 'and') });
     }
     out['taken'] = told('taken');
+    if (typeof e['lie'] === 'number') out['lie'] = e['lie'];
     out['home'] = ids('home').length;
     if (Array.isArray(e['graves'])) out['n'] = e['graves'].length;
     // 18 § What a grave wants back: what it comes for, and what it has.
@@ -1387,6 +1390,7 @@ export class AnnouncementLog {
     if (event.type === 'RevenantFell' && params['killer'] === undefined) key = 'announce.revenant.fell.dawn';
     // 18 § What a grave wants back.
     if (event.type === 'GraveRobbed' && params['n'] === 1) key = 'announce.grave.robbed_one';
+    if (event.type === 'BeastRobbed' && event['out'] === true) key = 'announce.beast.robbed_out';
     if (event.type === 'GraveWalkerGone' && fields['how'] === 'dawn' && fields['again'] !== true) key = 'announce.grave.gone.dawn_last';
     if (event.type === 'GraveWalkerGone' && fields['how'] === 'slain' && params['killer'] === undefined) key = 'announce.grave.gone.slain_plain';
     // A tunnel line with no tile keeps a line with no side.

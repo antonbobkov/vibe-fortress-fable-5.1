@@ -86,6 +86,19 @@ describe('T-591 the hover line', () => {
     expect(rows[rows.length - 1]?.trim()).toBe(expected);
   });
 
+  it('a line too long for its row takes row 2 from the hotkeys while the pointer is there, and from no tool (T-1704)', async () => {
+    const game = await fortressGame();
+    hoverCell(game, 5, 6);
+    const long = `Sandstone floor, smoothed, engraved · Runa Ashmark carved Ingolf Ashpick on the floor beside a barrel.`;
+    game.fortress.hoverLine = () => long;
+    game.render();
+    const rows = game.textRows().slice(-2).map((row) => row.trim());
+    expect(rows.join(' ')).toBe(long);
+    key(game, 'd');
+    game.render();
+    expect(game.textRows().slice(-2)[0]).toMatch(/Dig · priority/);
+  });
+
   it('names the keyboard cursor\'s tile when the mouse is off the map', async () => {
     const game = await fortressGame();
     key(game, 'd');

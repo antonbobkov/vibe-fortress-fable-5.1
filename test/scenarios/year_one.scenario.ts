@@ -389,7 +389,7 @@ export function playYearOne(registry: Registry, shift = 0): YearOneResult {
 
   // ---------- the rest of the year (T-M7-11) ----------
   // The depot goes up once the bootstrap is done, which is what `hint_depot` tells the player
-  // ("day 14 of summer, year 1, no depot: build a trade depot before the caravan arrives"), and
+  // (day 26 of spring: build a trade depot and move goods to it), and
   // the anvil the year-one table's Mountainhome row asks for (`20` section Requests).
   let depotId = 0;
   for (const at of [w.index(cx - 9, cy + 4, Z), w.index(cx - 9, cy + 8, Z), w.index(cx + 8, cy + 14, Z), w.index(cx - 9, cy + 20, Z)]) {

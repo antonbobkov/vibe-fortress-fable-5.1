@@ -131,7 +131,7 @@ Announcements: `WeatherChanged` to `storm`, `snow`, `heatwave`, `cold_snap` as n
 
 - Status bar: a weather glyph and word (`☼ clear`, `≡ fog`, `* snow`, `↯ storm`) and the temperature in °C.
 - Surface rendering: rain draws `'` glyphs on a few random outdoor open cells per frame (presentation-only animation); snow cover draws white backgrounds on floors; fog dims the surface by one shade; night dims outdoor tiles by two shades.
-- The calendar panel (from the status bar date) shows the season, the day, daylight hours, and the current weather with its remaining hours.
+- The calendar panel (from the status bar date) shows the season, the day, daylight hours, and the current weather with its remaining hours, and under them what is known to come ([`panels.md`](../04-implementation/ui-screens/panels.md) § Calendar).
 
 ## Tuning constants
 

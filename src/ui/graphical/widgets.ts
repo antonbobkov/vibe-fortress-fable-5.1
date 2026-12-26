@@ -540,8 +540,10 @@ function drawPanel(scene: MarkScene, r: Rect): void {
   const y0 = p.y - unit;
   const h = cell + 2 * unit;
   pen.fill(x0, y0, w, h, t.brassDark);
-  pen.fill(x0 + unit, y0 + unit, w - 2 * unit, h - 2 * unit, t.stoneDark);
-  pen.fill(x0 + unit, y0 + unit, w - 2 * unit, unit, blend(t.stoneDark, t.brass, 0.4));
+  // A title the tutorial points at is written dark on the key colour: the plate keeps that colour.
+  const face = scene.cells.get(r.col + last, r.row).bg === t.key ? t.key : t.stoneDark;
+  pen.fill(x0 + unit, y0 + unit, w - 2 * unit, h - 2 * unit, face);
+  pen.fill(x0 + unit, y0 + unit, w - 2 * unit, unit, blend(face, t.brass, 0.4));
 }
 
 /**
