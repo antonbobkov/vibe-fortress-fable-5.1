@@ -71,10 +71,10 @@ export class BeastsAtHome {
     return (this.host.input.party.works ?? []).some((w) => w.work === work);
   }
 
-  /** What the dead of a mound do: a medic along has something hot for whoever they have chilled. */
+  /** What the dead of a mound do: a medic along has something hot for them against the cold. */
   private get cold(): HomeTrait {
     const { trait, medic } = GROUND_PERILS.cold;
-    return this.along('medic') ? { ...trait, damage: ((trait.damage ?? 0) * medic) / 100 } : trait;
+    return this.along('medic') ? { ...trait, every: trait.every * medic } : trait;
   }
 
   private at(id: EntityId): TileIndex {
