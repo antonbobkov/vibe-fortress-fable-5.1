@@ -35,6 +35,7 @@ import { GraveReturns, returnKey } from './grave-returns';
 import { Hauling, type HolderWant, type JobsView } from './hauling';
 import { wieldedItem } from './item-effects';
 import { WEALTH_EVENT_STEP } from './constants';
+import { removeLeavingEquipment } from './leaving';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { dayIndexOf } from '@core/calendar';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
@@ -175,6 +176,12 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
         const tame = world.entities.get(creature, C.Tame);
         if (tame?.forSale === false) world.entities.add(creature, C.Tame, unmarkSale(tame));
         world.services.movement?.teleport(creature, tile);
+      },
+      gone: (creature) => {
+        // One the merchants bought is off the map already (20 § Departure).
+        if (!world.entities.alive(creature)) return;
+        removeLeavingEquipment(world, creature);
+        world.entities.destroy(creature);
       },
       thoughtOf: (name) => ctx.readers.has('10') && ctx.readers.of<{ hasIdeaNamed?(name: string): boolean }>('10').hasIdeaNamed?.(name) === true,
     });

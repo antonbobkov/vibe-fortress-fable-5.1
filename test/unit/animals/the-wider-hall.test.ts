@@ -10,6 +10,9 @@ import type { Command } from '@core/commands';
 import type { TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import { killCreature } from '@systems/health/tick';
+import type { ItemsReader } from '@systems/items';
+import { despawnMember } from '@systems/threats/ai';
+import { spawnHostileMember } from '@systems/threats/parties';
 import { TestWorld } from '../../scenarios/test-world';
 
 const world = (seed: string): TestWorld => new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
@@ -133,6 +136,72 @@ describe('a cage and whom it holds', () => {
     killCreature(health, wolf, 'killed', 0);
     w.step(4);
     expect(ent(w).get(cage, C.Item)?.occupantId ?? 0).toBe(0);
+  });
+});
+
+describe('who is caught by a cage trap drops what he was carrying off', () => {
+  /** Walks onto a cage trap with the thing in its arms. */
+  const sprung = (w: TestWorld, creature: EntityId): number => {
+    const at = w.index(40, 20, Z);
+    w.build('cage_trap', at, 'iron');
+    w.game.world.services.movement?.teleport(creature, at);
+    w.until(() => w.events('CreatureCaged').length > 0, 10);
+    w.step(3);
+    return at;
+  };
+
+  it('a hyena the dwarf it dragged off, who can be buried', () => {
+    const w = world('wider-hyena');
+    const hyena = w.spawnCreature('hyena', w.index(30, 20, Z), 'wild');
+    const dwarf = w.spawnDwarf({ at: w.index(30, 21, Z) });
+    killCreature((w.game.world as unknown as { tickContext(s: unknown): TickContext }).tickContext(w.game.world.scheduler.byId('17')), dwarf, 'killed', 0);
+    w.until(() => ent(w).with(C.Corpse).length > 0, 5);
+    const body = ent(w).with(C.Corpse)[0]!;
+    w.items.attachToCarrier(body, hyena);
+    ent(w).add(hyena, C.Wild, { ...ent(w).get(hyena, C.Wild)!, state: 'forage', stateUntil: w.tick + 2000, forage: { target: 'body', id: body, to: w.index(0, 20, Z), carrying: true } });
+    const at = sprung(w, hyena);
+    expect(ent(w).get(body, C.Item)?.carriedBy).toBe(0);
+    expect(w.readers.of<ItemsReader>('13').tileOf(body)).toBe(at);
+    expect(ent(w).get(hyena, C.Wild)?.forage).toBeUndefined();
+  });
+
+  it('a thief his loot', () => {
+    const w = world('wider-thief');
+    const partyId = ent(w).create('party');
+    ent(w).add(partyId, C.Party, { civ: 'gloam', purpose: 'thief', members: [], leaderId: 0, state: 'retreat', outcome: 'looted',
+      goalTile: 0, goalEntity: 0, arrivedTick: 0, stateSince: w.tick, loot: [], edge: 'n', size: 1 });
+    const thief = spawnHostileMember(w.game.world, w.game.registry, w.game.world.rngFor('18'), partyId, 'gloam_snatcher', 'thief', w.index(30, 20, Z), 1, false);
+    const ring = w.spawnItem('ring', 'gold', w.index(30, 20, Z));
+    w.items.attachToCarrier(ring, thief);
+    ent(w).get(partyId, C.Party)!.loot = [ring];
+    const at = sprung(w, thief);
+    expect(ent(w).get(ring, C.Item)?.carriedBy).toBe(0);
+    expect(w.readers.of<ItemsReader>('13').tileOf(ring)).toBe(at);
+    expect(ent(w).get(partyId, C.Party)?.loot ?? []).toEqual([]);
+  });
+});
+
+describe('a thief who makes off with a cage', () => {
+  it('has the creature in it too: it is nowhere afterwards, and in no count of the wild', () => {
+    const w = world('wider-caged-loot');
+    const at = w.index(30, 20, Z);
+    const cage = w.spawnItem('cage', 'oak', at);
+    const beetle = w.spawnCreature('glow_beetle', at, 'wild');
+    (w.game.world.services.spatial as unknown as { remove(id: EntityId, at: number): void }).remove(beetle, at);
+    ent(w).remove(beetle, C.Position);
+    ent(w).add(beetle, C.Creature, { ...ent(w).get(beetle, C.Creature)!, cagedIn: cage });
+    w.items.setOccupant(cage, beetle);
+    const partyId = ent(w).create('party');
+    ent(w).add(partyId, C.Party, { civ: 'gloam', purpose: 'thief', members: [], leaderId: 0, state: 'retreat', outcome: 'looted',
+      goalTile: 0, goalEntity: 0, arrivedTick: 0, stateSince: w.tick, loot: [cage], edge: 'n', size: 1 });
+    const thief = spawnHostileMember(w.game.world, w.game.registry, w.game.world.rngFor('18'), partyId, 'gloam_snatcher', 'thief', at, 1, false);
+    w.items.attachToCarrier(cage, thief);
+    const ctx = (w.game.world as unknown as { tickContext(s: unknown): TickContext }).tickContext(w.game.world.scheduler.byId('18'));
+    despawnMember(thief, partyId, ent(w).get(partyId, C.Party)!, ctx);
+    w.step(3);
+    expect(w.events('ThiefEscaped')).toHaveLength(1);
+    expect(ent(w).alive(cage)).toBe(false);
+    expect(ent(w).alive(beetle)).toBe(false);
   });
 });
 

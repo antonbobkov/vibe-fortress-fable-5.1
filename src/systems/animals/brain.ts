@@ -634,7 +634,7 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
       break;
     }
     case 'flee': {
-      if (!host.facts.isVermin(species) && !host.facts.isOnly(species) && edgeWithinPerception(host, id)) {
+      if (fleesOffMap(host, id)) {
         next.state = 'leave';
         walk(host, ctx, id, edgeTile(host, id));
         break;
@@ -778,6 +778,8 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
       break;
     }
     case 'leave': {
+      // One saved on its way out before it was kept from leaving stays after all.
+      if (host.facts.isOnly(species)) { toIdle(host, ctx, id, next); break; }
       // The edge tile chosen for this leave is kept while the walk to it lasts (T-427): picked again
       // from each tile, the nearest edge changed with the animal's row, and where the way winds the
       // animal walked to and fro between two edge tiles.
@@ -978,13 +980,18 @@ function toIdle(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): void 
   host.movement?.stopWalking(id);
 }
 
+/** One that runs with an edge in sight is off the map: but not vermin, which lives here (08 § Vermin), nor the one of its kind (the pale hart). */
+function fleesOffMap(host: BrainHost, id: EntityId): boolean {
+  const species = speciesOf(host, id);
+  return !host.facts.isVermin(species) && !host.facts.isOnly(species) && edgeWithinPerception(host, id);
+}
+
 export function startFlee(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild, threats: readonly EntityId[]): void {
   const from = threats.length > 0 ? (threats[0] as EntityId) : 0;
   delete w.defendFrom;
   delete w.unseenSince;
   ctx.emit({ type: 'CreatureFled', id, from });
-  // Vermin has nowhere to go: it lives here (08 § Vermin).
-  if (!host.facts.isVermin(speciesOf(host, id)) && edgeWithinPerception(host, id)) {
+  if (fleesOffMap(host, id)) {
     w.state = 'leave';
     walk(host, ctx, id, edgeTile(host, id));
     return;

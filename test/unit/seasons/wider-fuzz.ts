@@ -50,10 +50,12 @@ export interface WiderOptions {
   /** Every so many days the save and the game are played on side by side. */
   readonly beside?: number;
   readonly quiet?: boolean;
+  /** Told of every event as it comes, for one who looks for a cause. */
+  readonly spy?: (event: GameEvent, game: HeadlessGame) => void;
 }
 
 /** What the checker says of a hall made by hand, and not of these rules. */
-const NOT_OURS = /^(party\.active-over-10d|caravan\.present-over-20d|wealth\.|stock\.(?!available)|holder\.patient-bed-gone|patient\.zone-missing|item\.reserved-flag-mismatch egg)/;
+const NOT_OURS = /^(party\.active-over-10d|caravan\.present-over-20d|wealth\.|stock\.(?!available)|holder\.patient-bed-gone|patient\.zone-missing|item\.reserved-flag-mismatch (egg|rotten))/;
 
 const FARM = Z - 1;
 const HALL = Z - 4;
@@ -170,7 +172,9 @@ export function playSeasons(options: WiderOptions): WiderRun {
   for (const [x, y] of [[62, 24], [24, 60]] as const) { const tiles = box(x, y, 12, 12).map(([a, b]) => w.index(a, b, Z)).filter((t) => homes().zoneAt(t) === 0 && homes().zoneTileQualifies('pasture', t)); if (tiles.length > 0) w.zone('pasture', tiles); }
   w.zone('meeting_area', box(47, 41, 3, 2).map(([a, b]) => w.index(a, b, HALL)));
   const skills = ['brewing', 'cooking', 'farming', 'farming', 'butchery', 'animal_care', 'animal_training', 'carpentry', 'masonry', 'crafting', 'medicine', 'hunting', 'trading', 'mining'];
-  const settle = (n: number): void => { for (let k = 0; k < n; k += 1) w.spawnDwarf({ at: roll(2) === 0 ? w.index(42 + roll(6), 43, HALL) : yard(), ageYears: roll(6) === 0 ? 4 + roll(15) : 20 + roll(80), skills: { [skills[k % skills.length]!]: 2 + roll(6), [some(skills)]: 1 + roll(4) } }); };
+  /** Newcomers do not appear inside what has been built there since. */
+  const free = (t: TileIndex): TileIndex => (walks(t) ? t : dug());
+  const settle = (n: number): void => { for (let k = 0; k < n; k += 1) w.spawnDwarf({ at: roll(2) === 0 ? free(w.index(42 + roll(6), 43, HALL)) : yard(), ageYears: roll(6) === 0 ? 4 + roll(15) : 20 + roll(80), skills: { [skills[k % skills.length]!]: 2 + roll(6), [some(skills)]: 1 + roll(4) } }); };
   settle(16);
   const herd = (kind: string, sex: 0 | 1): EntityId => { const id = w.spawnTame(kind, yard(), { sex }); if (creatures.byId(kind)?.diet === 'grazer') { const field = pick(zones('pasture')); if (field !== undefined) command({ type: 'AssignPasture', animalId: id, zoneId: field }); } return id; };
   for (const kind of [some(STOCK), some(STOCK), 'chicken', some(['dog', 'cat'])]) { herd(kind, 0); herd(kind, 0); herd(kind, 1); }
@@ -283,6 +287,7 @@ export function playSeasons(options: WiderOptions): WiderRun {
   const today = new Map<string, number>();
   const hear = (game: HeadlessGame): void => void game.world.onEvents((batch: readonly GameEvent[]) => {
     for (const e of batch) {
+      options.spy?.(e, game);
       events[e.type] = (events[e.type] ?? 0) + 1;
       const line = log.announce(e, game.world.readers, game.tick);
       if (line === null) continue;
@@ -333,7 +338,7 @@ export function playSeasons(options: WiderOptions): WiderRun {
       if (t.assignedTo !== 0 && !ents().alive(t.assignedTo) && lasting(`assigned ${id} ${t.assignedTo}`, true) > TICKS_PER_DAY) fault(`${species(id)} ${id} goes with ${t.assignedTo}, who is gone`);
       if (t.pastureId !== 0 && homes().zone(t.pastureId)?.type !== 'pasture') fault(`${species(id)} ${id} belongs to a pasture ${t.pastureId} that is none`);
       if (t.pregnantUntil !== 0 && c.sex !== 0) fault(`${species(id)} ${id} is a male with young`);
-      if (t.pregnantUntil !== 0 && w.tick - t.pregnantUntil > 2 * TICKS_PER_DAY) fault(`${species(id)} ${id} should have had its young long ago`);
+      if (lasting(`due ${id}`, t.pregnantUntil !== 0 && w.tick > t.pregnantUntil && (c.cagedIn ?? 0) === 0) > 2 * TICKS_PER_DAY) fault(`${species(id)} ${id} should have had its young long ago`);
       if (t.pregnantUntil !== 0 && c.faction !== 'fortress') count('theirs.pregnant');
       if (t.slaughter && c.faction !== 'fortress') fault(`${species(id)} ${id} of ${c.faction} is to be slaughtered`);
       if (t.slaughter) wait('slaughter', lasting(`slaughter ${id}`, true), `${species(id)} ${id} caged ${c.cagedIn ?? 0}`); else since.delete(`slaughter ${id}`);

@@ -569,13 +569,12 @@ export class Foraging {
     return -1;
   }
 
-  /** The errand is off: what it carries falls where it is. */
-  giveUp(ctx: TickContext, host: BrainHost, id: EntityId, w: Wild): false {
+  /** The errand is off: what it carries falls where it is (`at`: its cage's tile, for one just caught). */
+  giveUp(ctx: TickContext, host: BrainHost, id: EntityId, w: Wild, at = tileOf(host, id)): false {
     const errand = w.forage;
     delete w.forage;
     w.forageAt = ctx.tick + FORAGE_LOOK_TICKS;
     if (errand?.carrying === true && host.entities.get(errand.id, C.Item)?.carriedBy === id) {
-      const at = tileOf(host, id);
       if (at >= 0) ctx.world.services.items?.dropAt(errand.id, at);
     }
     return false;

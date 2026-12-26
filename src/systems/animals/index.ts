@@ -1847,6 +1847,13 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
         if (!this.caged.some(([c, cr]) => c === cageId && cr === creatureId)) {
           this.caged.push([cageId, creatureId]);
         }
+        const wild = ctx.world.entities.get(creatureId, C.Wild);
+        if (wild?.forage !== undefined) {
+          // § Habits: caught, it drops what it was carrying off, on the cage's tile.
+          const next = { ...wild };
+          this.foraging.giveUp(ctx, this.brain, creatureId, next, ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').tileOf(cageId) : -1);
+          ctx.world.entities.add(creatureId, C.Wild, next);
+        }
         const creature = ctx.world.entities.get(creatureId, C.Creature);
         if (creature?.faction === 'wild' && !ctx.world.entities.has(creatureId, C.Summoned)) this.bestiary.learn(this.spawner, creature.species, 'caged', ctx.tick, (e) => ctx.emit(e));
       }
