@@ -708,6 +708,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       if (
         target === 0 ||
         !entities.alive(target) ||
+        // Off the map, raiding (27 § Being away): nobody is after one who is not here.
+        !entities.has(target, C.Position) ||
         !isCreatureHostile(entities, id, target, (e) => this.targets.targetOf(e))
       ) {
         this.targets.clearTarget(id);
