@@ -6,7 +6,7 @@
  *
  *   T1727_ARENA=1 T1727_OUT=out/t1727.jsonl T1727_CASES=siege-40 T1727_RULES=old,11:11:3:1 npx vitest run -c vitest.perf.config.ts test/perf/t1727_gateway_arena.test.ts
  *
- * `T1727_N` trials (30, from `T1727_FROM`), `T1727_TRAPS` (0,2,5,12), `T1727_GATES` (shut,open), `T1727_SQUADS` (none,squad), `T1727_WARY` (1). A measurement, not a gate.
+ * `T1727_N` trials (30, from `T1727_FROM`), `T1727_TRAPS` (0,2,5,12), `T1727_GATES` (shut,open), `T1727_SQUADS` (none,squad; `<n>`: so many soldiers), `T1727_POST` (33: the row they stand in; 29 is just inside the doors), `T1727_WARY` (1). A measurement, not a gate.
  */
 import { describe, it, vi } from 'vitest';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -36,6 +36,7 @@ const CASES: Record<string, { kind: 'raid' | 'siege'; year: number; size: number
   'raid-17': { kind: 'raid', year: 2, size: 17, renown: 26, soldiers: 8, level: 8, breakers: ['picklock'] },
   'siege-40': { kind: 'siege', year: 3, size: 40, renown: 58, soldiers: 16, level: 10, breakers: ['ram', 'picklock', 'ladder'] },
 };
+const POST = Number(process.env['T1727_POST'] ?? 33);
 const TOP = 11;
 const INNER = 28;
 
@@ -54,10 +55,10 @@ function trial(name: string, gate: string, squad: string, traps: number, wary: b
     if (gate === 'shut') w.game.world.applyCommand({ type: 'SetDoorMode', buildingId: door, mode: 'locked' });
   }
   const soldiers: EntityId[] = [];
-  for (let k = 0; squad === 'squad' && k < c.soldiers; k += 1) soldiers.push(w.spawnDwarf({ at: w.index(37 + (k % 6), 33 + Math.floor(k / 6), Z), skills: { axe: c.level, shield: c.level, dodge: c.level, armor_use: c.level } }));
+  for (let k = 0; k < (squad === 'none' ? 0 : squad === 'squad' ? c.soldiers : Number(squad)); k += 1) soldiers.push(w.spawnDwarf({ at: w.index(37 + (k % 6), 33 + Math.floor(k / 6), Z), skills: { axe: c.level, shield: c.level, dodge: c.level, armor_use: c.level } }));
   const civilians: EntityId[] = [];
   for (let k = 0; k < 10; k += 1) civilians.push(w.spawnDwarf({ at: w.index(36 + k, 48, Z) }));
-  for (let s = 0; s * 4 < soldiers.length; s += 1) makeSquad(w, `Guard ${s + 1}`, soldiers.slice(s * 4, s * 4 + 4), false, w.index(38 + (s % 4), 33, Z));
+  for (let s = 0; s * 4 < soldiers.length; s += 1) makeSquad(w, `Guard ${s + 1}`, soldiers.slice(s * 4, s * 4 + 4), false, w.index(38 + (s % 4), POST, Z));
   w.step(1);
   for (const id of soldiers) {
     const p = ent.get(id, C.Position)!;
@@ -93,6 +94,8 @@ function trial(name: string, gate: string, squad: string, traps: number, wary: b
     if (P !== undefined) least = Math.min(least, moraleOf(P));
     if (turned === null && (P === undefined || P.state === 'retreat' || P.state === 'gone')) { turned = w.tick - start; how = P?.outcome ?? ''; }
     if (P === undefined || P.state === 'gone') break;
+    // Nobody is left to hold it: the rest is looting.
+    if ([...mine].every((id) => !ent.alive(id))) { outcome = 'wiped'; break; }
   }
   const dead = (ids: EntityId[]): number => ids.filter((id) => !ent.alive(id)).length;
   return { case: name, gate, squad, traps, wary, seed, rule: process.env['T1727_RULE'] ?? 'game', outcome, how, hours: turned === null ? null : turned / TICKS_PER_HOUR, least, used: [...used].sort(), ...n, soldiers: soldiers.length, soldiersDead: dead(soldiers), civiliansDead: dead(civilians) };

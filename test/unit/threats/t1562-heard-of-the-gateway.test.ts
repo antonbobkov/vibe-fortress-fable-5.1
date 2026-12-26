@@ -12,8 +12,9 @@ import { TileKind } from '@core/map3d';
 import type { GameSystem, TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import { killCreature } from '@systems/health/tick';
-import { ARRIVAL_TICKS, MORALE_BREAK, MORALE_TRAP, MORALE_TRAP_HEARD } from '@systems/threats/constants';
-import { moraleBroken, moraleOf, shakeByTrap } from '@systems/threats/morale';
+import { ARRIVAL_TICKS, MORALE_BREAK, MORALE_TRAP, MORALE_TRAP_FLOOR, MORALE_TRAP_FOE, MORALE_TRAP_HEARD } from '@systems/threats/constants';
+import { noteBlow } from '@systems/threats/deeds';
+import { moraleBroken, moraleOf, shakeByFoeBehindTraps, shakeByTrap } from '@systems/threats/morale';
 import { arriveParty } from '@systems/threats/parties';
 import type { ThreatScheduleEntry } from '@systems/threats/schedule';
 import type { PendingArrivalState, PendingSpawnState, ThreatsStateV1 } from '@systems/threats/state';
@@ -109,6 +110,37 @@ describe('T-1562 heard of the gateway', () => {
     const host = { purpose: 'siege', state: 'approach', members: Array.from({ length: 200 }, (_, i) => i + 1) } as unknown as Party;
     shakeByTrap(host, 7);
     expect(moraleOf(host)).toBe(99);
+  });
+
+  it('T-1745: no number of traps takes a siege of 40 below the floor; the first blood of each of the hall behind them does, and only behind them', () => {
+    const party = (purpose: string, size: number, traps: number): Party => {
+      const P = { purpose, state: 'approach', wary: true, members: Array.from({ length: size }, (_, i) => i + 1), deeds: [] } as unknown as Party;
+      for (let k = 0; k < traps * 3; k += 1) shakeByTrap(P, 101 + (k % traps));
+      for (let k = 0; k < traps; k += 1) P.deeds!.push({ id: 101 + k, kind: 'trap', what: 'stone_fall_trap', name: '' });
+      return P;
+    };
+    const siege = party('siege', 40, 12);
+    expect(moraleOf(siege)).toBe(MORALE_TRAP_FLOOR);
+    // One already below it, by its dead, is not lifted to it.
+    siege.morale = 50;
+    shakeByTrap(siege, 200);
+    expect(moraleOf(siege)).toBe(50);
+    const after = (P: Party, foes: number): number => { const was = moraleOf(P); for (let k = 0; k < foes; k += 1) shakeByFoeBehindTraps(P); return was - moraleOf(P); };
+    expect(after(party('siege', 40, 12), 3)).toBe(3 * MORALE_TRAP_FOE);
+    expect(after(party('siege', 40, 2), 3)).toBe(6);
+    expect(after(party('siege', 40, 0), 3)).toBe(0);
+    expect(after(party('raid', 25, 6), 3)).toBe(0);
+  });
+
+  it('T-1745: a blow that draws blood counts once for each of the hall', () => {
+    const { w } = hall('t1745-blood');
+    const party = w.game.world.entities.get(raid(w, true, 'siege'), C.Party)!;
+    party.members = Array.from({ length: 40 }, (_, i) => party.members[i % party.members.length]!);
+    party.deeds = [{ id: 7, kind: 'trap', what: 'weapon_trap', name: '' }];
+    const [a, b] = [w.spawnDwarf({ at: w.index(20, 20, Z) }), w.spawnDwarf({ at: w.index(21, 20, Z) })];
+    const was = moraleOf(party);
+    for (const by of [a, a, b]) noteBlow(party, by, ctxOf(w));
+    expect(was - moraleOf(party)).toBe(2);
   });
 
   it('the trap itself tells the party so', () => {
