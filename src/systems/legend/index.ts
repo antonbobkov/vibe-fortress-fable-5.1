@@ -5,8 +5,14 @@ import type { EventType } from '@core/event-types';
 import { BaseSystem, type InitContext, type TickContext } from '@core/system';
 import type { ArtifactGain, ArtifactLoss } from '@core/artifacts';
 import { dayIndexOf } from '@core/calendar';
+import { TICKS_PER_DAY } from '@core/constants';
+import { TileFlag, TileKind } from '@core/map3d';
+import type { EntityId, Tick, TileIndex } from '@core/types';
 import { wieldedItem } from '@systems/items/item-effects';
-import { LEGEND_ARTIFACTS, LEGEND_DECADE_YEAR, LEGEND_FIFTY_POPULATION, LEGEND_LINGERED } from './constants';
+import { CARVING_THOUGHT_DAYS, LEGEND_ARTIFACTS, LEGEND_DECADE_YEAR, LEGEND_FIFTY_POPULATION, LEGEND_LINGERED } from './constants';
+import { allMoments, keepMoment, MOMENT_EVENTS, momentOf, type HallMoment, type OlderRecords } from './moments';
+
+export { MOMENT_WHAT, type HallMoment, type MomentKind } from './moments';
 
 /**
  * A doer's kill tally: its name, its count, and the doer as of its latest kill: its species' content
@@ -62,6 +68,12 @@ export interface LegendStateV1 {
   readonly lingered?: readonly LegendLingered[];
   /** The artifacts gained and lost, the latest `LEGEND_ARTIFACTS` of them; absent while there is none. */
   readonly artifacts?: readonly LegendArtifact[];
+  /** § The hall's moments, oldest first; absent while there is none, and in a save from before they were kept. */
+  readonly moments?: readonly HallMoment[];
+  /** The newcomers and the tick each came, while they live; absent: everyone was here from the start. */
+  readonly came?: readonly (readonly [EntityId, Tick])[];
+  /** The tick from which a dwarf may think of a carving again; absent: none has. */
+  readonly gazed?: readonly (readonly [EntityId, Tick])[];
 }
 
 export interface LegendReader {
@@ -76,6 +88,8 @@ export interface LegendReader {
   lingered?(): readonly LegendLingered[];
   /** The artifacts gained and lost, oldest first. */
   artifacts?(): readonly LegendArtifact[];
+  /** § The hall's moments: what an engraver may carve, the journal's oldest first, then what older records tell. */
+  moments?(): readonly HallMoment[];
 }
 
 interface MilestoneRow { readonly id: string; readonly trigger: string; readonly text: string }
@@ -90,7 +104,8 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
     'LegendaryReached', 'ImmigrantsArrived', 'EntitiesMoved', 'StoneSet', 'FirstRunecaster', 'SummonCalled',
     'StudyCompleted', 'WorkshopBrought', 'RevenantRested', 'MereQuiet', 'LaidToRest', 'ArtifactGained', 'ArtifactLost', 'ArtifactMade',
     'BeastLeft', 'BestiaryEntry', 'PlaceSacked',
-  ];
+    ...MOMENT_EVENTS,
+  ].filter((e, k, all) => all.indexOf(e) === k) as EventType[];
   private peak = 0;
   private seeded = false;
   private deepest = 0;
@@ -100,6 +115,9 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
   private worst: LegendBlackDay | null = null;
   private lingered: LegendLingered[] = [];
   private artifacts: LegendArtifact[] = [];
+  private journal: readonly HallMoment[] = [];
+  private readonly came = new Map<EntityId, Tick>();
+  private readonly gazed = new Map<EntityId, Tick>();
   private registry!: InitContext['registry'];
   private rows: readonly MilestoneRow[] = [];
   /** Every workshop type of the content, for `m_benches`. */
@@ -123,10 +141,21 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
       blackDay: () => this.worst,
       lingered: () => this.lingered,
       artifacts: () => this.artifacts,
+      moments: () => allMoments(this.journal, this.older(ctx)),
     };
   }
 
   override reader(): LegendReader { return this.readerRef; }
+
+  /** What a hall older than its journal can still tell (`allMoments`). */
+  private older(ctx: InitContext): OlderRecords {
+    return {
+      milestones: ctx.world.fortress.milestones,
+      kills: this.readerRef.kills(),
+      remembered: ctx.readers.has('14') ? ctx.readers.of<{ remembered(): OlderRecords['remembered'] }>('14').remembered() : [],
+      lingered: this.lingered,
+    };
+  }
 
   override tick(ctx: TickContext): void {
     // The embark party is created after system init. Revisit only until it is first present.
@@ -156,6 +185,10 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
 
   override handle(event: GameEvent, ctx: TickContext): void {
     // Dispatch invokes this only for `subscribes`; the full EventType union is wider.
+    if (event.type !== 'EntitiesMoved') {
+      const moment = momentOf(event, ctx, this.registry);
+      if (moment !== null) this.journal = keepMoment(this.journal, moment);
+    }
     const type: string = event.type;
     switch (type) {
       case 'HearthLit': this.award('m_hearth', ctx); break;
@@ -204,12 +237,15 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
         break;
       }
       case 'ImmigrantsArrived': {
+        for (const id of (event['ids'] as readonly EntityId[] | undefined) ?? []) this.came.set(id, ctx.tick);
         const population = ctx.readers.of<{ population(): number }>('10').population();
         this.peak = Math.max(this.peak, population);
         if (population >= LEGEND_FIFTY_POPULATION) this.award('m_fifty', ctx);
         break;
       }
       case 'CreatureDied': {
+        this.came.delete(Number(event['id'] ?? 0));
+        this.gazed.delete(Number(event['id'] ?? 0));
         if (event['faction'] === 'fortress' && event['species'] === this.registry.table('creatures').index('dwarf')) this.dwarfDied(ctx.tick);
         const killerId = Number(event['killerId'] ?? 0);
         const killer = ctx.world.entities.get(killerId, C.Creature);
@@ -229,6 +265,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
           const creature = ctx.world.entities.get(id, C.Creature);
           if (creature?.faction !== 'fortress') continue;
           this.deepest = Math.min(this.deepest, ctx.world.map.zOf(to));
+          this.passCarving(id, to, ctx);
         }
         break;
       }
@@ -247,6 +284,32 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
     if (!workshops.studying()) return;
     if (completed) this.award('m_study', ctx);
     if (this.workshopTypes.every((type) => workshops.knowsWorkshop(type))) this.award('m_benches', ctx);
+  }
+
+  /**
+   * 03 § Engravings: a dwarf on an engraved floor, or beside an engraved wall, that shows what it lived
+   * through, whom the hall has lost, or itself: `CarvingSeen`, once in `CARVING_THOUGHT_DAYS` a dwarf.
+   */
+  private passCarving(id: EntityId, to: TileIndex, ctx: TickContext): void {
+    const { map, entities } = ctx.world;
+    if (!ctx.readers.has('03') || ctx.tick < (this.gazed.get(id) ?? 0) || !entities.has(id, C.Personality) || !map.validIndex(to)) return;
+    const { w } = map;
+    const beside = map.hasFlag(to, TileFlag.Engraved) ? [to]
+      : [to - w, to - 1, to + 1, to + w].filter((i) => map.validIndex(i) && map.hasFlag(i, TileFlag.Engraved) && map.kindAt(i) === TileKind.Wall);
+    if (beside.length === 0) return;
+    const terrain = ctx.readers.of<{ engravingAt?(i: TileIndex): { engraverId: EntityId; scene?: { k: string; t: Tick; who?: string } } | null }>('03');
+    for (const tile of beside) {
+      const carving = terrain.engravingAt?.(tile) ?? null;
+      const scene = carving?.scene;
+      // A small thing is nobody's memory, and a carver has seen enough of its own work.
+      if (scene === undefined || scene.k === 'small' || carving?.engraverId === id) continue;
+      const own = scene.who !== undefined && scene.who === entities.get(id, C.Creature)?.name;
+      const dead = scene.k === 'death' || scene.k === 'death_by';
+      if (!own && !dead && (this.came.get(id) ?? 0) > scene.t) continue;
+      this.gazed.set(id, ctx.tick + CARVING_THOUGHT_DAYS * TICKS_PER_DAY);
+      ctx.emit({ type: 'CarvingSeen', id, tile, scene: scene.k, who: scene.who ?? '', own });
+      return;
+    }
   }
 
   private keepArtifact(event: GameEvent, tick: number): void {
@@ -292,6 +355,9 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
       ...(this.worst === null ? {} : { blackDay: { tick: this.worst.tick, deaths: this.worst.deaths } }),
       ...(this.lingered.length === 0 ? {} : { lingered: this.lingered.map((entry) => ({ ...entry })) }),
       ...(this.artifacts.length === 0 ? {} : { artifacts: this.artifacts.map((entry) => ({ ...entry })) }),
+      ...(this.journal.length === 0 ? {} : { moments: this.journal.map((m) => ({ ...m })) }),
+      ...(this.came.size === 0 ? {} : { came: Array.from(this.came).sort((a, b) => a[0] - b[0]) }),
+      ...(this.gazed.size === 0 ? {} : { gazed: Array.from(this.gazed).sort((a, b) => a[0] - b[0]) }),
     };
   }
 
@@ -305,6 +371,11 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
     this.worst = state.blackDay === undefined ? null : { tick: state.blackDay.tick, deaths: state.blackDay.deaths };
     this.lingered = (state.lingered ?? []).map((entry) => ({ ...entry }));
     this.artifacts = (state.artifacts ?? []).map((entry) => ({ ...entry }));
+    this.journal = (state.moments ?? []).map((m) => ({ ...m }));
+    this.came.clear();
+    for (const [id, tick] of state.came ?? []) this.came.set(id, tick);
+    this.gazed.clear();
+    for (const [id, tick] of state.gazed ?? []) this.gazed.set(id, tick);
     this.killCounts.clear();
     for (const entry of state.kills) {
       this.killCounts.set(entry.name, {

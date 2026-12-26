@@ -268,6 +268,8 @@ export const HIVE_FLOWER_RADIUS = 6;
 export const HIVE_CAPACITY = 2;
 /** `08` § Hives: the work of `collect_honey`. */
 export const COLLECT_HONEY_TICKS = 60;
+/** `08` § Cages: the work of `let_out_animal`: a crate opened and its animal led out. */
+export const LET_OUT_TICKS = 40;
 /** `08` § Hives: the collector is stung this often (permille). */
 export const STING_PERMILLE = 100;
 /** `08` § Hives: a dwarf this near a hive (Chebyshev, its level) may be stung in summer. */

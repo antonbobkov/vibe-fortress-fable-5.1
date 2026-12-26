@@ -2,7 +2,8 @@
  * `14` § Candle stands and lanterns: a built `candle_stand` holds up to `STAND_CANDLES` candles (13
  * fills it by § Building wants) and burns the first, `CANDLE_DAYS_TALLOW` or `CANDLE_DAYS_WAX` days
  * counted on `DayPassed` (`Building.burnDays`); while it holds a candle it lights its 3×3 for comfort.
- * A built `lantern` lights its 3×3 forever. Neither sets the map's `lit` flag: this is comfort light,
+ * A built `lantern` lights its 3×3 forever, and so does anything built of a wood that shines (tag `glows`,
+ * lanternwood: 03 § The lanternwood grove). Neither sets the map's `lit` flag: this is comfort light,
  * not crop light. The lit tiles are a cache of the buildings, rebuilt when a building record changes.
  */
 
@@ -31,8 +32,15 @@ export interface StandView {
   readonly daysLeft: number;
 }
 
+/** The material tag of a wood that shines (`materials.md` § Wood, lanternwood). */
+export const GLOWS = 'glows';
+
 export class CandleStore {
+  private glowing: ReadonlySet<number> | null = null;
   private cache: { revision: number; tiles: Map<TileIndex, number> } | null = null;
+
+  /** The candles that work orders still need (12), which a stand leaves in stock. */
+  ordersNeed: (types: readonly number[]) => number = () => 0;
 
   constructor(private readonly store: BuildingStore) {}
 
@@ -68,6 +76,15 @@ export class CandleStore {
       daysLeft: burning === '' ? 0 : Math.max(0, CandleStore.daysOf(burning) - (b.burnDays ?? 0)) };
   }
 
+  /** A built building of a wood that shines (tag `glows`): it lights as a lantern does. */
+  glows(b: Building): boolean {
+    if (this.glowing === null) {
+      const table = this.store.host.registry.table<{ id: string; tags?: readonly string[] }>('materials');
+      this.glowing = new Set(table.ids().filter((id) => table.byId(id)?.tags?.includes(GLOWS) === true).map((id) => table.index(id)));
+    }
+    return b.state === 'built' && this.glowing.has(b.material);
+  }
+
   /** The stand and lantern light on a tile: `CLEAN | TALLOW` bits, 0 for none. */
   at(i: TileIndex): number {
     return this.tiles().get(i) ?? 0;
@@ -83,7 +100,7 @@ export class CandleStore {
       if (b.state !== 'built') continue;
       const type = this.typeId(b);
       let bit = 0;
-      if (type === LANTERN) bit = CLEAN;
+      if (type === LANTERN || this.glows(b)) bit = CLEAN;
       else if (type === CANDLE_STAND) {
         const burning = this.burningMaterial(b);
         bit = burning === '' ? 0 : burning === BEESWAX ? CLEAN : TALLOW;

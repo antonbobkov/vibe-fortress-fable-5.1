@@ -130,6 +130,7 @@ const DOCUMENTED: readonly { event: string; severity: 'note' | 'alert' | 'danger
   { event: 'TradeCompleted', severity: 'note', doc: '20' },
   { event: 'ReputationChanged', severity: 'note', doc: '20' },
   // `21` § Registrations.
+  { event: 'RequestMisread', severity: 'note', doc: '20' },
   { event: 'ImmigrantsArrived', severity: 'alert', doc: '21' },
   { event: 'ImmigrationSkipped', severity: 'note', doc: '21' },
 ];
@@ -228,7 +229,7 @@ describe('T-M7-10 announcement registry and the strings audit', () => {
       if (keys === null) {
         // A `keyField` spec has one line per value; at least one must exist.
         const prefix = `${spec.stringKey}.`;
-        const any = ['0', '1', '2', '3', 'storm', 'snow', 'heatwave', 'skull', 'cold_snap', 'hit', 'miss', 'parried', 'blocked', 'day_off', 'argue', 'weep', 'raid', 'treasure', 'dawn', 'sold', 'caller_died', 'frozen', 'vault', 'bought', 'stolen', 'death', 'slain', 'broken', 'hidden', 'eat', 'run', 'due', 'pack', 'known', 'player', 'won', 'struck', 'lull', 'stays']
+        const any = ['0', '1', '2', '3', 'storm', 'snow', 'heatwave', 'skull', 'cold_snap', 'hit', 'miss', 'parried', 'blocked', 'day_off', 'argue', 'weep', 'raid', 'treasure', 'dawn', 'sold', 'caller_died', 'frozen', 'vault', 'bought', 'stolen', 'death', 'slain', 'broken', 'hidden', 'eat', 'run', 'due', 'pack', 'known', 'player', 'won', 'struck', 'lull', 'stays', 'along', 'down']
           .some((value) => strings.has(`${prefix}${value}`));
         expect(any, `${type}: no line under ${spec.stringKey}`).toBe(true);
         continue;

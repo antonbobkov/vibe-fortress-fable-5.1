@@ -1,6 +1,6 @@
 import type { Registry } from '@core/registry';
 import type { Civ } from '@core/types';
-import { GIFT_REPUTATION_CAP, GIFT_REPUTATION_VALUE, MARGIN_BASE, MARGIN_MIN, MARGIN_PER_SKILL, MARGIN_REP_DIVISOR, MERCHANT_MARKUP, TRADE_REPUTATION_BIG, TRADE_REPUTATION_BIG_DELTA, TRADE_REPUTATION_CAP, TRADE_REPUTATION_SHARE } from './constants';
+import { GIFT_REPUTATION_CAP, GIFT_REPUTATION_VALUE, MARGIN_BASE, MARGIN_MIN, MARGIN_PER_SKILL, MARGIN_REP_DIVISOR, MEALS_FULL_PRICE, MEALS_REST_PERCENT, MERCHANT_MARKUP, TRADE_REPUTATION_BIG, TRADE_REPUTATION_BIG_DELTA, TRADE_REPUTATION_CAP, TRADE_REPUTATION_SHARE } from './constants';
 
 interface Preference { civ: Civ; key: string; percent: number }
 
@@ -54,6 +54,22 @@ export function tradeClass(registry: Registry, civ: Civ, itemType: number, mater
   const typeId = registry.table<{ id: string }>('items').byIndex(itemType)?.id;
   const row = typeId === undefined ? undefined : registry.table<{ id: string; launcher?: { ammo?: string } }>('weapons').byId(typeId);
   return row?.launcher !== undefined && row.launcher.ammo === undefined ? 'wood' : materialClass;
+}
+
+/**
+ * 20 § Meals: what a caravan takes off the valuation of an offer's meals, `taken` of which it has from us
+ * already this visit: the first `MEALS_FULL_PRICE` are paid in full, the dearest of the offer first, the rest at
+ * `MEALS_REST_PERCENT`.
+ */
+export function mealsTired(meals: readonly { readonly unit: number; readonly count: number }[], taken: number): number {
+  let full = Math.max(0, MEALS_FULL_PRICE - taken);
+  let off = 0;
+  for (const { unit, count } of [...meals].sort((a, b) => b.unit - a.unit)) {
+    const paid = Math.min(full, count);
+    full -= paid;
+    off += unit * (count - paid) * (100 - MEALS_REST_PERCENT) / 100;
+  }
+  return off;
 }
 
 export function marginPercent(skill: number, reputation: number): number {

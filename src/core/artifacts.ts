@@ -47,6 +47,8 @@ export interface ArtifactDesign {
   /** The `itemQuirks` id. */
   readonly quirk?: string;
   readonly name: string;
+  /** Whose likeness a statue is: the name of one of the hall's dead (`10` § Inspiration). */
+  readonly of?: string;
 }
 
 /** An artifact apart from its entity: enough to lay it again. */

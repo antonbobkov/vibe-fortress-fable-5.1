@@ -1,5 +1,5 @@
 /** 09 Hunting, Gathering & Fishing, §§ Gathering, Fishing, Butchery; 08 § Slaughter. */
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import type { CommandType } from '@core/command-types';
 import { PRIORITY_DEFAULT } from '@core/constants';
@@ -11,7 +11,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { RngStream } from '@core/rng';
 import type { AnimalsReader, SpeciesRow } from '@systems/animals';
 import type { BuildingsReader } from '@systems/buildings';
-import type { Job, JobSink } from '@systems/jobs';
+import type { Job, JobSink, JobsReader } from '@systems/jobs';
 import type { ItemsReader } from '@systems/items';
 import type { PlantsReader } from '@systems/plants';
 import { butcherParts, butcherYields, fieldYields } from './butcher';
@@ -49,6 +49,7 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
   version = 0;
   nextBodyId = 1;
   dailyDue = false;
+  private launcherTypes: readonly number[] | null = null;
   private readonly producer: JobProducer = {
     id: 'foraging',
     produce: (ctx, sink) => this.produce(ctx, sink),
@@ -76,6 +77,7 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     this.rebuildBodies();
     this.readerRef = {
       isHuntable: (s) => this.huntable.has(this.speciesIndex(s)),
+      armed: () => this.armed(),
       huntTargets: () => this.animals.wildList().filter((id) => this.huntable.has(this.world?.entities.get(id, C.Creature)?.species ?? 0) && !this.hunterAssignments.has(id)),
       waterBodyAt: (tile) => { this.ensureBodies(); const id = this.bodyOfTile.get(tile); return id === undefined ? undefined : this.body(id); },
       fishPool: (id) => { this.ensureBodies(); return this.body(id)?.fishPool ?? 0; },
@@ -234,10 +236,31 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     return this.animals.wildList().some((id) => entities?.get(id, C.Creature)?.species === idx);
   }
 
+  /** `foraging.armed()`: the hall has a bow or a crossbow, in stock, in hand or given to a soldier. */
+  private armed(): boolean {
+    if (!this.ctx.readers.has('13')) return true;
+    this.launcherTypes ??= this.ctx.registry.table<{ id: string; category?: string }>('items').ids()
+      .map((id) => this.ctx.registry.table('items').index(id)).filter((i) => this.ctx.registry.table<{ id: string; category?: string }>('items').byIndex(i)?.category === 'weapon/ranged');
+    return this.items.ofTypes(this.launcherTypes).some((id) => ((this.items.get(id)?.flags ?? 0) & (ItemFlag.Merchant | ItemFlag.Foreign)) === 0);
+  }
+
+  /** The hunts made while the hall had a weapon for them, and that nobody has begun. */
+  private dropHunts(ctx: TickContext): void {
+    if (!ctx.readers.has('11')) return;
+    const jobs = ctx.readers.of<JobsReader>('11');
+    for (const id of this.animals.wildList()) {
+      const state = jobs.stateByKey(`hunt:${id}`);
+      if (state === 'open' || state === 'blocked') ctx.jobs.cancel(jobs.byKey(`hunt:${id}`)?.id ?? 0, 'target_invalid');
+    }
+  }
+
   /** Job producer: one fishing job per zone; butcher every eligible corpse at a built workshop. */
   produce(ctx: TickContext, sinkIn: unknown): void {
     const sink = sinkIn as JobSink;
-    for (const animalId of this.readerRef?.huntTargets() ?? []) {
+    // T-1677: without a bow or a crossbow in the hall nobody hunts, and no hunt waits for one.
+    const armed = this.armed();
+    if (!armed) this.dropHunts(ctx);
+    for (const animalId of armed ? this.readerRef?.huntTargets() ?? [] : []) {
       if (!ctx.world.entities.alive(animalId)) continue;
       const key = `hunt:${animalId}`;
       if (sink.exists(key)) continue;

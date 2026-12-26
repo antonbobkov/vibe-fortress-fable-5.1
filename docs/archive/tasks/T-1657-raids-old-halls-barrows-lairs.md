@@ -1,6 +1,8 @@
 # T-1657 — Wave 3: old halls, barrow fields, lairs
 
-**Source:** [the dwarf raids, detailed](../../reports/designs/2026-12-24-dwarf-raids-detailed.html) · **Severity:** feature · **Size:** L · **Needs:** T-1655 · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [the dwarf raids, detailed](../../../reports/designs/2026-12-24-dwarf-raids-detailed.html) · **Severity:** feature · **Size:** L · **Needs:** T-1655 · **Status:** open
 
 ## What to do
 
@@ -14,13 +16,13 @@ As the page says.
 
 All of it is built. `PLACE_WAVE_BUILT` is still 1: no hall hears of these places until it is 3.
 
-- **An old hall** is looked through and dug: a gate, six places for an old trap, two rooms and a vault behind falls, blind stalkers or the dead of the hall, who rise at dusk. Who lived there and how it ended is `src/systems/sorties/old-story.ts`, words in [tales.md](../03-content/tales.md).
+- **An old hall** is looked through and dug: a gate, six places for an old trap, two rooms and a vault behind falls, blind stalkers or the dead of the hall, who rise at dusk. Who lived there and how it ended is `src/systems/sorties/old-story.ts`, words in [tales.md](../../03-content/tales.md).
 - **A hall of the player's own** that fell in the same world is one of them, under its name, with what lay in it (`ownHalls` in `places.ts`, `drawHolds`). The world file had all that is needed.
 - **A barrow field** has three to six mounds, each with its wight. One laid to rest has nothing to ask. The things of one who was left are walked for (`src/systems/threats/grave-walk.ts`), up to three nights.
 - **A lair** has one great beast of those the hall's own region may send, asleep by night. It does not run. Slain there it rests as one slain at the hall; robbed and awake it comes for its own.
 - **The grudge book:** what a great beast carries off is written, with the lair as its place, and is in the heap when the party comes.
 - **Grounds** `ground-ruin.ts`, `ground-mounds.ts`, `ground-lair.ts`; who and what is there `old-things.ts`; the conduct `src/app/pocket-old.ts`; the dress of a tale `src/app/tale-old-places.ts`.
-- Rules in [27](../02-systems/27-sorties.md) § Places of a region, § The fight; [18](../02-systems/18-threats-monsters-and-raids.md) § What a grave wants back, § Great beasts. Tests in `test/unit/sorties/t1657-old-places.test.ts`. Measured with `test/perf/t1657_old_odds.test.ts` on GitHub (`suite=cases`).
+- Rules in [27](../../02-systems/27-sorties.md) § Places of a region, § The fight; [18](../../02-systems/18-threats-monsters-and-raids.md) § What a grave wants back, § Great beasts. Tests in `test/unit/sorties/t1657-old-places.test.ts`. Measured with `test/perf/t1657_old_odds.test.ts` on GitHub (`suite=cases`).
 
 ## Changed from the design
 

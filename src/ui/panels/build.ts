@@ -15,7 +15,7 @@ import type { Command } from '@core/commands';
 import { PRIORITY_DEFAULT } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
-import { buildTicksOf, inputsOf, LAMP_BUILDING, LAMP_MATERIAL, mayBeOfBlocks, onRuleOf, type BuildingRow } from '@systems/buildings';
+import { buildTicksOf, inputsOf, LAMP_BUILDING, LAMP_MATERIAL, linksItem, mayBeOfBlocks, onRuleOf, type BuildingRow } from '@systems/buildings';
 import type { StudyRow, StudyView, WorkshopsReader } from '@systems/workshops';
 import { keptDressings } from '@systems/health/supplies';
 import type { Registry } from '@core/registry';
@@ -171,6 +171,8 @@ export interface MaterialChoice {
   readonly count: number;
   /** The finest item of them, of fine quality or better: the list tells them apart by material alone. */
   readonly best?: Item;
+  /** 14 § Placement 2: one artifact, chosen by its name. */
+  readonly piece?: Item & { readonly id: EntityId };
   /** 14 § Cages: a Cage is chosen by who sits in it, not by its material. */
   readonly caged?: FullCage;
 }
@@ -497,6 +499,11 @@ export class BuildTool {
     return best;
   }
 
+  /** 14 § Carry the hearth: why no building of this row can be placed anywhere now (a second hearth while the fire may not move), or null. */
+  refusal(ctx: PanelContext, row: BuildingRow): string | null {
+    return row.tags.includes('hearth') ? buildings(ctx)?.hearthRefusal() ?? null : null;
+  }
+
   /**
    * The build list's figure (`fortress-screen.md` § Build tool): "no stone" for the first input
    * with none in stock, else how many of the building the stock allows, every input counted
@@ -504,6 +511,8 @@ export class BuildTool {
    * (24 § Playground: no stock line shows).
    */
   countText(ctx: PanelContext, row: BuildingRow): string {
+    const refused = this.refusal(ctx, row);
+    if (refused !== null) return this.reasonText(ctx.strings, refused, '');
     if (ctx.playground !== undefined) return '';
     const inputs = this.inputsFor(ctx, row);
     if (inputs.length === 0) return '';
@@ -594,12 +603,15 @@ export class BuildTool {
     const per = new Map<number, number>();
     let total = 0;
     const best = new Map<number, Item>();
+    const pieces: MaterialChoice[] = [];
     for (const id of ctx.readers.entities.with(C.Item)) {
       const rec = it.get(id as EntityId);
       if (rec === undefined || !types.has(rec.type)) continue;
       // A cage with a creature in it is a part of nothing but a Cage.
       if ((rec.occupantId ?? 0) !== 0) continue;
       if ((rec.flags & (ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.AtDepot | ItemFlag.Merchant | ItemFlag.Installed)) !== 0) continue;
+      // An artifact is used only when it is picked by name (13 § Artifacts, What it is never).
+      if (rec.art !== undefined) { pieces.push({ material: rec.material, count: 1, piece: { ...rec, id: id as EntityId } }); continue; }
       per.set(rec.material, (per.get(rec.material) ?? 0) + rec.count);
       total += rec.count;
       if (rec.quality >= BUILD_BEST_QUALITY && it.def(rec.type)?.quality === true) for (const m of [0, rec.material]) if (rec.quality > (best.get(m)?.quality ?? -1)) best.set(m, rec);
@@ -614,6 +626,8 @@ export class BuildTool {
       const blocks = b === null ? [] : b.inputTypes('stone_block');
       out.push({ material: OF_BLOCKS, count: blocks.length === 0 ? 0 : it.countAvailable({ types: blocks }) });
     }
+    // The named ones first after "any": there are few, and they were made to be set up.
+    if (linksItem(row)) out.splice(1, 0, ...pieces);
     this.cache = { key, materials: out };
     return out;
   }
@@ -649,6 +663,12 @@ export class BuildTool {
   private choice(ctx: PanelContext): number | 'blocks' {
     const m = this.material(ctx);
     return m === OF_BLOCKS ? 'blocks' : m;
+  }
+
+  /** The command's `pieceId`, for furniture chosen by its name. */
+  private chosenPiece(ctx: PanelContext): { pieceId?: EntityId } {
+    const piece = this.materials(ctx)[this.materialIndex]?.piece;
+    return piece === undefined ? {} : { pieceId: piece.id };
   }
 
   /** The command's `cageId`, for a Cage chosen by who sits in it; nothing else has one. */
@@ -700,7 +720,7 @@ export class BuildTool {
     const origin = this.origin(ctx, p);
     if (row === undefined || origin === null) return null;
     return { type: 'PlaceBuilding', buildingType: row.id, origin, orientation: this.orientation, materialChoice: this.choice(ctx), priority: this.priority,
-      ...this.chosenCage(ctx), ...(row.footprint.variable === undefined ? {} : { width: this.width, height: this.height }) };
+      ...this.chosenCage(ctx), ...this.chosenPiece(ctx), ...(row.footprint.variable === undefined ? {} : { width: this.width, height: this.height }) };
   }
 
   /**
@@ -710,6 +730,7 @@ export class BuildTool {
   multi(ctx: PanelContext): boolean {
     const row = this.current(ctx);
     if (row?.tags.includes('cage') === true && this.chosenCage(ctx).cageId !== undefined) return false;
+    if (this.chosenPiece(ctx).pieceId !== undefined) return false;
     return row !== undefined && row.footprint.w === 1 && row.footprint.h === 1 && row.footprint.variable === undefined && row.category !== 'special';
   }
 
@@ -922,10 +943,11 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
   const kinds: ({ readonly building: BuildingRow } | { readonly study: BuildStudy } | null)[] = [];
   const grouped: GroupRow[] = rows.map((r): GroupRow => {
     kinds.push({ building: r });
-    return gfx ? { lines: (width) => {
+    const fg = tool.refusal(ctx, r) === null ? {} : { fg: t.dim };
+    return gfx ? { ...fg, lines: (width) => {
       const { name, inputs, count } = rowParts(r);
       return buildRowCard(name, inputs, count, width);
-    } } : { text: () => {
+    } } : { ...fg, text: () => {
       const { name, inputs, count } = rowParts(r);
       return buildRowLines(name, inputs, count, rect.cols - 3);
     } };
@@ -993,7 +1015,8 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
   }
   const mats = tool.materials(ctx);
   const choice = mats[tool.materialIndex] ?? mats[0];
-  const matName = choice === undefined || choice.material === 0 ? strings.get('ui.build.any')
+  const matName = choice?.piece !== undefined ? choice.piece.name ?? ''
+    : choice === undefined || choice.material === 0 ? strings.get('ui.build.any')
     : choice.material === OF_BLOCKS ? strings.get('ui.build.blocks') : ctx.registry.table<{ id: string; name: string }>('materials').byIndex(choice.material)?.name ?? '';
   const byCreature = ctx.playground === undefined && tool.current(ctx)?.tags.includes('cage') === true;
   const materialLine = byCreature ? strings.get('ui.build.caged', { creature: choice?.caged?.name ?? matName, n: choice?.count ?? 0 })
@@ -1027,7 +1050,9 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
   }
   const current = tool.current(ctx);
   // A building whose use has a rule the player must know says it, dim, under its material (`panels.md` § Build).
-  const noteKey = current === undefined ? '' : `ui.build.note.${current.id}`;
+  // 14 § Carry the hearth: a second hearth is where the fire of the first will be carried.
+  const second = current?.tags.includes('hearth') === true && tool.refusal(ctx, current) === null && (buildings(ctx)?.hearth() ?? 0) !== 0;
+  const noteKey = current === undefined ? '' : second ? 'ui.build.note_second_hearth' : `ui.build.note.${current.id}`;
   if (noteKey !== '' && strings.has(noteKey)) {
     for (const line of wrapText(strings.get(noteKey), rect.cols - 2, BUILD_NOTE_ROWS)) {
       label(s, rect.col + 1, row, line, { fg: t.dim, width: rect.cols - 2 });

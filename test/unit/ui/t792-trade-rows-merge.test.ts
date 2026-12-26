@@ -56,7 +56,8 @@ describe('T-792 the trade session merges like stacks', () => {
     const f = session();
     const lines = f.rows();
     // Our column has the focus: its first row carries the cursor.
-    expect(lines[4]).toMatch(/ 5 wool cloth +100 +► 40 easy meals +80$/);
+    // T-1668: thirty meals at 2 and ten at half of it.
+    expect(lines[4]).toMatch(/ 5 wool cloth +100 +► 40 easy meals +70$/);
     // T-1312: the finer row names its quality.
     expect(lines[6]).toMatch(/ 8 easy meals \(superior\) +40$/);
     expect(lines.filter((l) => /easy meals? /.test(l))).toHaveLength(2);

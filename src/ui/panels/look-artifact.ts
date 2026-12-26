@@ -11,8 +11,10 @@ import { C, ItemFlag } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { EntityId } from '@core/types';
 import type { CombatReader } from '@systems/combat';
+import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { inUseBy } from '@systems/items/item-effects';
+import { zoneName } from '../messages';
 import type { Strings } from '../strings';
 import { markFigure } from './context';
 import { stringSpans, type Span } from './look-links';
@@ -65,6 +67,20 @@ export function nobodys(readers: ReaderSet, itemId: EntityId): boolean {
   return record !== undefined && record.held !== true;
 }
 
+/** The kind of furniture an artifact is ("chair"), which stands in a room and is borne by nobody; null for any other artifact. */
+export function standsInRooms(readers: ReaderSet, itemId: EntityId): string | null {
+  const it = readers.entities.get(itemId, C.Item);
+  const def = it === undefined || !readers.has('13') ? undefined : readers.of<ItemsReader>('13').def(it.type);
+  return def?.category.startsWith('furniture/') === true ? def.name : null;
+}
+
+/** Where a piece of furniture is set up: its tile, and the room it is in (0: none); `at` null while it lies about. */
+export function standsAt(readers: ReaderSet, itemId: EntityId): { readonly zone: EntityId; readonly tile: number; readonly at: { x: number; y: number; z: number } | null } {
+  const b = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
+  const tile = b?.holderTile(itemId) ?? -1;
+  return tile < 0 || b === null ? { zone: 0, tile, at: null } : { zone: b.zoneAt(tile), tile, at: readers.map.unpack(tile) };
+}
+
 /** Who uses it with no order, 0 for nobody: a plain one is kit like any other to a squad (16 § Bearing an artifact, Unasked). */
 export function userOf(readers: ReaderSet, itemId: EntityId): EntityId {
   const id = readers.entities.get(itemId, C.Item)?.carriedBy ?? 0;
@@ -100,6 +116,7 @@ export function artifactRows(readers: ReaderSet, strings: Strings, itemId: Entit
   for (const part of parts.traits) does.push(row(part.name, 'value', { right: String(part.points) }), row(part.line, 'text', under));
   if (parts.quirk !== undefined) does.push(row(parts.quirk.name, 'bad', { right: String(parts.quirk.points) }), row(parts.quirk.line, 'text', under));
   if (words.enchant !== null) does.push(row(words.enchant));
+  if (art.of !== undefined) does.push(row(say('likeness', { of: art.of })));
 
   const bearer = bearerOf(readers, itemId);
   const user = bearer === 0 ? userOf(readers, itemId) : 0;
@@ -110,7 +127,15 @@ export function artifactRows(readers: ReaderSet, strings: Strings, itemId: Entit
     borne.push(row(say('nobodys'), 'dim', under));
   }
   if (user !== 0) borne.push(row(say('in_use_why'), 'dim', under));
-  if (parts.byOrder) borne.push(row(say(parts.quirk === undefined ? 'by_order_price' : 'by_order_quirk'), 'dim', under));
+  // Furniture is borne by nobody: where it stands, or how it is set up.
+  const type = standsInRooms(readers, itemId);
+  if (type !== null) {
+    const { zone, at } = standsAt(readers, itemId);
+    borne.length = 0;
+    if (at === null) borne.push(row(say('not_set_up')), row(say('set_up_how', { type }), 'dim', under));
+    else borne.push(row(zone === 0 ? say('stands', { at: strings.get('ui.stocks.art.at', at) }) : say('stands_in', { place: zoneName({ readers, strings }, zone) })));
+  }
+  if (parts.byOrder && type === null) borne.push(row(say(parts.quirk === undefined ? 'by_order_price' : 'by_order_quirk'), 'dim', under));
 
   // The one who bears it now is the last of the names it keeps: named above, not among those before.
   const names = (art.bearers ?? []).slice();

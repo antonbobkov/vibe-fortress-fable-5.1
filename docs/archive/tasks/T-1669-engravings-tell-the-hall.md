@@ -1,6 +1,8 @@
 # T-1669 — An engraving shows nothing
 
-**Source:** [play-test 44](../../reports/audits/2026-12-25-playtest-44.md), finding 8 · **Severity:** to decide · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 44](../../../reports/audits/2026-12-25-playtest-44.md), finding 8 · **Severity:** to decide · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

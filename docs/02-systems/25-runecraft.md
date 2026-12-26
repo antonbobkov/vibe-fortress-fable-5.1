@@ -356,6 +356,9 @@ An artifact ([13](13-items-and-storage.md) § Artifacts) is read at the same sea
 | `dig_reveal`, `dig_bonus_drop`, `fell_bonus_logs` | 03 § Tile transitions, from the tool in the worker's hand |
 | `hidden_alert` | 18 § Stealth |
 | `lightning_weight` | 06 § Effects of each state |
+| `room_value_percent` | 14 § Rooms: a standing piece counts for so much more in its room |
+| `admired_days` | 15: a standing statue is admired again after so many days, not once a season |
+| `user_thought` | 15: the named thought, given to who passes a standing statue (as often as it is admired), eats on a standing chair or at a standing table |
 | `sole_artifact`, `min_skill`, `no_trade` | the order that gives an artifact to a dwarf (16 § Equipment), and the trade session (20) |
 
 Enchanted ammunition stays enchanted through `split`, and `canMerge` keeps it apart. The unit split off for a shot carries the stone in flight; its effects are read from `proj.itemId` at the hit, before the unit drops or breaks. A bolt that drops keeps its stone; one that breaks is gone with it.

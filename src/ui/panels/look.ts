@@ -20,6 +20,7 @@ import { monsterMarks, type MonsterMarks } from '@render/scene/monsters';
 import { patternCell } from '@render/things';
 import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, listText, materialItemName, ownName, qualitySkills, qualityWord, skillMakesText, speciesPlural, withArticle, wrapHang, zoneName } from '../messages';
 import type { Strings } from '../strings';
+import { carvingAt } from '../carvings';
 import { graveGoodLine, keeperLine, restlessLine } from '../barrows';
 import { creatureName, creatureNameOf } from '../creature-name';
 import { epitaphAt } from '../epitaph';
@@ -251,6 +252,8 @@ export function tileContents(readers: ReaderSet, registry: Registry, strings: St
     const rest = items.length > 1 ? strings.get('ui.status.here_more', { summary: goods, n: items.length - 1 }) : goods;
     return `${rest} · ${verminText(readers, registry, strings, vermin)}${beastText(readers, registry, strings, i, marks)}`;
   }
+  const carving = creatures.length > 0 || nest !== null || !discovered(readers, i) ? '' : carvingAt(readers, registry, strings, i);
+  if (carving !== '' && items.length === 0) return strings.get('ui.look.with_carving', { summary: tileSummary(readers, strings, i), carving });
   const first = creatures.length > 0 ? creatureSummary(readers, registry, strings, creatures[0] as EntityId)
     : nest !== null ? strings.get('ui.look.with_nest', { tile: tileSummary(readers, strings, i), nest: nestText(strings, nest) })
       : (marks?.dam(i) ?? null) !== null ? strings.get('ui.look.with_dam', { tile: tileSummary(readers, strings, i) }) : tileSummary(readers, strings, i);
@@ -695,6 +698,8 @@ export function tileListRows(readers: ReaderSet, registry: Registry, strings: St
       const said = epitaphAt(readers, registry, strings, id);
       rows.push({ target: { kind: 'building', id }, glyph: buildingGlyph(readers, registry, id, i), name: buildingName({ readers, registry }, id), fact: `${bld.state}${mode}${inside}`, inner: false,
         notes: said !== '' ? [{ text: said, tone: 'text' }] : isSlab({ readers, registry }, itemId) && bld.state === 'built' ? [{ text: slabState({ readers, registry, strings }, itemId, true).text, tone: 'text' }] : [] });
+      // 13 § Artifacts: a named piece of furniture has a view of its own, as it has while it lies about.
+      if (bld.state === 'built' && isArtifact(readers, itemId)) withContents(itemId, true);
       for (const g of goods) withContents(g, true);
     }
     const zoneId = b.zoneAt(i);
@@ -745,6 +750,8 @@ function tileLines(readers: ReaderSet, registry: Registry, strings: Strings, i: 
   if (has(readers, '03')) {
     const terrain = readers.of<TerrainReaderLike>('03');
     const info = terrain.inspect(i);
+    // 03 § Engravings: what the carving shows.
+    if (info.discovered && info.engraved) out.push(carvingAt(readers, registry, strings, i));
     // 03 § Sealed vaults: what wardstone is, on any discovered tile of it.
     if (info.discovered && terrain.isWardstone?.(i) === true) out.push(strings.get('ui.look.wardstone', { skill: VAULT_CARVING_SKILL }));
     // 03 § Barrows: what a barrow stone marks, and whether the grave under it is still shut.
@@ -1449,7 +1456,11 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
     pen.spans([{ text: head, fg: t.dim }, ...r.value], r.fg ?? t.text, pad);
   }
   if (waits !== null) pen.wrapped('', waits, t.dim);
-  if (caged !== 0 && (rec.flags & (ItemFlag.Foreign | ItemFlag.Merchant)) === 0) pen.wrapped('', strings.get('ui.look.item.caged'), t.dim);
+  if (caged !== 0 && (rec.flags & (ItemFlag.Foreign | ItemFlag.Merchant)) === 0) {
+    const tame = readers.entities.get(caged, C.Tame);
+    const grazer = has(readers, '08') && readers.of<AnimalsReader>('08').def(readers.entities.get(caged, C.Creature)?.species ?? 0)?.diet === 'grazer';
+    pen.wrapped('', strings.get(tame === undefined ? 'ui.look.item.caged' : grazer && tame.pastureId === 0 ? 'ui.look.item.caged_tame' : 'ui.look.item.caged_tame_loose'), t.dim);
+  }
   const spell = spellLine(readers, strings, id, true);
   if (spell !== null) pen.wrapped('', spell, t.dim);
   const enchant = art === undefined ? enchantLine(readers, strings, id) : null;

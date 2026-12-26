@@ -1,6 +1,8 @@
 # T-1673 — A channel beside the sea drowns the digger, and nothing warns
 
-**Source:** [play-test 45](../../reports/audits/2026-12-25-playtest-45.md), finding 4 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 45](../../../reports/audits/2026-12-25-playtest-45.md), finding 4 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -23,3 +25,9 @@ A dig or a channel marked where deep water lies beside or above the tile says so
 ## Done when
 
 The line stands for the two trenches above and not for a dig beside a shallow stream, with a test for each.
+
+## As built
+
+- Digs, channels, ramps and stairs; water at one of the tile's four sides or over it, and for a channel at a side of the tile below. Only water the hall has seen counts, and ice does not.
+- The line stands while the box is drawn, too: "Channel 10×1 (10 tiles), priority 5 · 6 beside deep water: it will run in."
+- On `au17` the first trench says "4 designated · 2 beside deep water: it will run in." The second says nothing: a row of rock stands between it and the sea, and the water came to it through the first trench and the pit that both open on.

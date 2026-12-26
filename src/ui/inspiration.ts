@@ -106,6 +106,9 @@ export function inspirationParams(env: Env & { readonly readers: ReaderSet }, ev
   const out: Record<string, string | number> = {};
   const { strings, readers } = env;
   if (typeof event['itemType'] === 'string') out['thing'] = ideaThing(env, event['itemType'], String(event['material'] ?? ''));
+  // A statue in somebody's likeness: "a granite statue of Gorm Copperfoot".
+  const likeness = (thing: string, of: string | undefined): string => (of === undefined ? thing : strings.get('ui.inspiration.likeness', { thing, of }));
+  if (out['thing'] !== undefined) out['thing'] = likeness(String(out['thing']), ideaOf(readers, Number(event['inspirationId']))?.design.of);
   if (typeof event['daysLeft'] === 'number') {
     out['n'] = event['daysLeft'];
     out['missing'] = listText(strings, ((event['missing'] ?? []) as readonly NeedLike[]).map((need) => needText(env, need)), 'and');
@@ -120,8 +123,9 @@ export function inspirationParams(env: Env & { readonly readers: ReaderSet }, ev
   const type = item === undefined ? undefined : env.registry.table<NamedItem>('items').byIndex(item.type);
   const material = item === undefined ? undefined : env.registry.table<Named>('materials').byIndex(item.material);
   if (type !== undefined && material !== undefined) {
-    out['thing'] = ideaThing(env, type.id, material.id);
-    out['made'] = ideaThing(env, type.id, material.id, Number(event['quality'] ?? 1));
+    const of = readers.entities.get(itemId, C.Item)?.art?.of;
+    out['thing'] = likeness(ideaThing(env, type.id, material.id), of);
+    out['made'] = likeness(ideaThing(env, type.id, material.id, Number(event['quality'] ?? 1)), of);
   }
   out['dwarf'] = makerName(readers, strings, Number(event['makerId']));
   const parts = items.artifactParts(itemId);

@@ -896,5 +896,99 @@
       "inspired"
     ],
     "wave": 2
+  },
+  {
+    "id": "hall_proud",
+    "name": "Hall-proud",
+    "points": 3,
+    "on": [
+      "furniture"
+    ],
+    "effects": [
+      {
+        "kind": "room_value_percent",
+        "value": 200
+      }
+    ],
+    "line": "It counts three times over for the room it stands in.",
+    "group": "room",
+    "roads": [
+      "inspired"
+    ],
+    "heart": {
+      "item": "bar",
+      "material": "gold",
+      "count": 1
+    },
+    "wave": 1
+  },
+  {
+    "id": "room_warming",
+    "name": "Room-warming",
+    "points": 1,
+    "on": [
+      "furniture"
+    ],
+    "effects": [
+      {
+        "kind": "room_value_percent",
+        "value": 50
+      }
+    ],
+    "line": "It counts half as much again for the room it stands in.",
+    "group": "room",
+    "roads": [
+      "inspired"
+    ],
+    "wave": 1
+  },
+  {
+    "id": "never_old",
+    "name": "Never old",
+    "points": 2,
+    "on": [
+      "statue"
+    ],
+    "effects": [
+      {
+        "kind": "admired_days",
+        "value": 7
+      }
+    ],
+    "line": "Who has admired it admires it again after a week.",
+    "roads": [
+      "inspired"
+    ],
+    "heart": {
+      "item": "cut_gem",
+      "count": 2
+    },
+    "wave": 1
+  },
+  {
+    "id": "kingly",
+    "name": "Kingly",
+    "points": 2,
+    "on": [
+      "seating"
+    ],
+    "effects": [
+      {
+        "kind": "user_thought",
+        "value": 1,
+        "thoughts": [
+          "dined_like_a_king"
+        ]
+      }
+    ],
+    "line": "Whoever eats at it feels like a king.",
+    "roads": [
+      "inspired"
+    ],
+    "heart": {
+      "item": "leather_piece",
+      "count": 3
+    },
+    "wave": 1
   }
 ]

@@ -7,13 +7,14 @@
 
 import type { Designation } from '@core/map3d';
 import type { RngState } from '@core/rng';
-import type { EntityId, Priority, Quality, TileIndex } from '@core/types';
+import type { EntityId, Priority, Quality, Tick, TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
 import type { BarrowGood } from './generate/barrows';
 import type { MereBody } from './generate/mere';
 import type { VaultContent, VaultKind } from './generate/vaults';
 import type { BlastDirection } from '@core/system';
 import type { BlastCharge } from './api';
+import type { Scene } from './rules/carving';
 
 export interface DesignationEntry {
   tile: TileIndex;
@@ -26,7 +27,12 @@ export interface DesignationEntry {
 export interface Engraving {
   quality: Quality;
   engraverId: EntityId;
+  /** Which wording of its scene's kind tells it, from 1; 0 with no scene. */
   motif: number;
+  /** What it shows (§ Engravings); absent: carved before engravings showed anything. */
+  scene?: Scene;
+  /** Its carver's name, kept for when the carver is gone; absent with no scene. */
+  by?: string;
 }
 
 /** Deferred terrain notifications and relighting, flushed at the normal tick boundary. */
@@ -139,6 +145,12 @@ export interface TerrainStateV1 {
   barrows?: BarrowState[];
   /** `03` § The black mere. Absent on a map without one (and in older saves). */
   mere?: MereState;
+  /** `03` § The lanternwood grove: the tiles its trees were made on, ascending. Absent before the second cavern is seen (and in older saves). */
+  grove?: TileIndex[];
+  /** `03` § The lanternwood grove: when each dwarf was last moved by it, ascending by id. Absent while none has been. */
+  groveSeen?: [EntityId, Tick][];
+  /** `03` § Discovery: the caverns a dwarf has given its word on, ascending. Absent while none. */
+  brinks?: number[];
   /** The `LocalMapSpec` of the map, for the legend and regeneration in tests (`03` § State). */
   spec: LocalMapSpec | null;
   /** `EntitiesMoved` batches handled but not yet ticked (discovery runs next tick; D-082). */

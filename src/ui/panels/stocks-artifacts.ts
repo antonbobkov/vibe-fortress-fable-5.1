@@ -17,7 +17,7 @@ import { itemIcon, type IconCell } from './building';
 import { buildings, items, type PanelContext } from './context';
 import { graphics, rowMark, cellIcon } from './gfx';
 import { itemShown, itemTitle } from './look';
-import { bearerOf, yearOfTick } from './look-artifact';
+import { bearerOf, standsAt, yearOfTick } from './look-artifact';
 
 export interface ArtifactEntry {
   /** The item, 0 for one that is on no map. */
@@ -53,6 +53,8 @@ function placeText(ctx: PanelContext, id: EntityId): string {
   const rec = it?.get(id);
   if (it === null || rec === undefined) return '';
   if (rec.carriedBy !== 0 && readers.entities.has(rec.carriedBy, C.Creature)) return strings.get('ui.stocks.art.carried', { name: creatureNameOf(readers, ctx.registry, rec.carriedBy) });
+  const stands = standsAt(readers, id);
+  if (stands.at !== null) return stands.zone === 0 ? strings.get('ui.stocks.art.stands', { at: strings.get('ui.stocks.art.at', stands.at) }) : strings.get('ui.stocks.art.stands_in', { place: zoneName(ctx, stands.zone) });
   const tile = it.tileOf(id);
   if (tile < 0) return '';
   const at = readers.map.unpack(tile);
@@ -142,7 +144,8 @@ export class ArtifactTab {
   /** `[c]`: the map's middle to where it is. */
   center(ctx: PanelContext): void {
     const id = this.selected(ctx);
-    const tile: TileIndex = id === undefined ? -1 : items(ctx)?.tileOf(id) ?? -1;
+    const stood = id === undefined ? -1 : standsAt(ctx.readers, id).tile;
+    const tile: TileIndex = id === undefined || stood >= 0 ? stood : items(ctx)?.tileOf(id) ?? -1;
     if (tile >= 0) ctx.focusOn(tile);
   }
 }

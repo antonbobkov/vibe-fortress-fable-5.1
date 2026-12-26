@@ -1,6 +1,8 @@
 # T-1675 — One cow asked for, fourteen brought
 
-**Source:** [play-test 45](../../reports/audits/2026-12-25-playtest-45.md), finding 5 · **Severity:** to decide · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 45](../../../reports/audits/2026-12-25-playtest-45.md), finding 5 · **Severity:** to decide · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -31,3 +33,10 @@ For A: over many caravans a request for a cow brings one to three, but for the r
 ## Decision
 
 2026-12-25, orchestrator: A. The joke stays, rare and told.
+
+## As built
+
+- "One" is a thing that does not stack (an animal, a pick, a chair); the rest comes in the list's own lots, so iron bars come as one to three lots of 5 to 10. The estimate under the chosen request says the price of one.
+- The misreading is rolled once a caravan, not once a request: with eight requests it would be no rare joke. It is served last, so it costs the other requests nothing.
+- Five wordings, drawn on the requests' own stream. A caravan with no request draws nothing new.
+- A trader who misreads and still brings no more than three says nothing.

@@ -40,7 +40,7 @@ import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, 
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
-import { boxLevels, drawDesignatePanel, DesignateTool, fortressReach, priorityWithWord, rampTopped, rectTiles, stairOverAir, type BatchReach, type DesignatePlan, type TilePoint } from '../panels/designate';
+import { type BatchReach, besideDeepWater, boxLevels, boxTiles, type DesignatePlan, DesignateTool, drawDesignatePanel, fortressReach, letsWaterIn, priorityWithWord, rampTopped, rectTiles, stairOverAir, type TilePoint } from '../panels/designate';
 import { ideaOf } from '../inspiration';
 import { midwinterOf } from '../panels/units-midwinter';
 import { BuildTool, drawBuildPanel } from '../panels/build';
@@ -71,6 +71,7 @@ import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, 
 import { identityLine, isDwarf } from '../panels/look-dwarf';
 import { lingererTile } from '../panels/look-lingerer';
 import { creatureGone, deathKiller, drawGoneView, itemGone, type GoneState, type LookEnd, type LookFoot } from '../panels/look-gone';
+import { standsInRooms } from '../panels/look-artifact';
 import { BearerChoice, bearerFootText, drawBearerChoice, isArtifact } from '../panels/look-bearer';
 import { isSlab, SlabNameChoice, slabNameRows, slabState } from '../panels/slab';
 import { drawPastureChoice, moveAllGrazers, PastureChoice, pastureFootText, pastureGrazer } from '../panels/look-pasture';
@@ -693,7 +694,7 @@ export class FortressScreen implements Screen {
       const blows = event.type !== 'AttackResolved' || this.settings.combatLog === 'all' || (this.settings.combatLog === 'hits only' && event['outcome'] === 'hit');
       const lines = !blows ? []
         : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick, this.ui.cropHarvested), this.log.foodOrderAlert(readers, readers.calendar.tick, this.ui), this.log.unburiedAlert(readers, readers.calendar.tick),
-          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick)]
+          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.newcomersAlert(readers, readers.calendar.tick), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.hiveAlerts(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick)]
         : event.type === 'HourPassed' ? [this.log.announce(event, readers, readers.calendar.tick), this.drinkLine()]
         : [this.log.announce(event, readers, readers.calendar.tick)];
       for (const done of fight === null ? lines : [fight]) {
@@ -2012,8 +2013,8 @@ export class FortressScreen implements Screen {
         const d = boxLevels(a, b);
         // 11 § Concepts: the priority says which end of the scale it is at, "2 (urgent)".
         const priority = priorityWithWord(s, this.tool.priority);
-        if (d > 1) return s.get('ui.status.drag_box', { tool: name, w, h, d, n: w * h * d, priority });
-        return s.get('ui.status.drag', { tool: name, w, h, n: w * h, priority });
+        return this.boxBesideWater(d > 1 ? s.get('ui.status.drag_box', { tool: name, w, h, d, n: w * h * d, priority })
+          : s.get('ui.status.drag', { tool: name, w, h, n: w * h, priority }), a, b);
       }
       if (this.tool.kind === 'traffic') return s.get('ui.status.tool_mode', { tool: name, mode: s.get(`ui.tool.traffic.${this.tool.traffic}`) });
       const text = s.get('ui.status.tool', { tool: name, priority: priorityWithWord(s, this.tool.priority) });
@@ -3066,10 +3067,10 @@ export class FortressScreen implements Screen {
     return true;
   }
 
-  /** The artifact whose view is open, or 0. */
+  /** The artifact whose view is open, or 0; none of furniture, which nobody bears. */
   private lookArtifact(): EntityId {
     const at = this.lookAt;
-    return at.kind === 'item' && this.lookGone() === null && isArtifact(this.host.readers.entities, at.id) ? at.id : 0;
+    return at.kind === 'item' && this.lookGone() === null && isArtifact(this.host.readers.entities, at.id) && standsInRooms(this.host.readers, at.id) === null ? at.id : 0;
   }
 
   /** The memorial slab whose view is open, when a name can be cut in it or an order for one withdrawn; or 0. */
@@ -3519,6 +3520,8 @@ export class FortressScreen implements Screen {
     if (commands.length > 0 && !this.reachNotice(plan, commands, a, b)) {
       if (plan.skipped.length > 0) said = this.skippedText(plan);
       else if ((plan.reprioritized ?? 0) > 0) said = this.designatedText(plan);
+      const wet = this.withWater(said ?? this.designatedText(plan), commands);
+      if (wet !== null) said = wet;
       if (said !== null) this.notice(said);
     }
     // 24 § Input model: a stair that ends over open air has no way on down, and says so after the count.
@@ -3610,14 +3613,28 @@ export class FortressScreen implements Screen {
     if (first === undefined) return false;
     const tool = this.tool.name(this.strings);
     const base = plan.skipped.length > 0 ? this.skippedText(plan) : this.designatedText(plan);
-    const text = this.tool.kind === 'stairs' && rampTopped(readers.map, a, b, reach.unreachable)
+    const reached = this.tool.kind === 'stairs' && rampTopped(readers.map, a, b, reach.unreachable)
       ? this.strings.get('ui.status.unreachable.ramp_top', { tool, n: plan.designated })
       : reach.unreachable.length === reach.total
         ? this.strings.get('ui.status.unreachable.all', { text: base.replace(/\.$/, '') })
         : this.strings.get('ui.status.unreachable.some', { text: base.replace(/\.$/, ''), n: reach.unreachable.length });
+    const text = this.withWater(reached, commands) ?? reached;
     this.notice(text);
     this.log.append('note', text, readers.calendar.tick, first);
     return true;
+  }
+
+  /** 24 § Input model, Beside deep water: the line with how many of the batch let deep water in; null when none does. */
+  private withWater(text: string, commands: readonly Command[]): string | null {
+    const n = letsWaterIn(this.host.readers.map, commands);
+    return n === 0 ? null : this.strings.get('ui.status.beside_water', { text: text.replace(/\.$/, ''), n });
+  }
+
+  /** The line of a box still being drawn, with what it would let in: planned only where deep water lies beside a tile of it. */
+  private boxBesideWater(text: string, a: TilePoint, b: TilePoint): string {
+    const map = this.host.readers.map;
+    if (this.tool.clearing || !boxTiles(map, a, b).some((t) => besideDeepWater(map, t, this.tool.kind === 'channel'))) return text;
+    return this.withWater(text, this.tool.plan({ map, precondition: (i, k) => this.host.precondition(i, k) }, a, b).commands) ?? text;
   }
 
   /** 24 § Input model: a box that skipped tiles says how many, with the reasons counted per tile kind. */

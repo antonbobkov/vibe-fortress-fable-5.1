@@ -8,7 +8,10 @@ import type { MoraleReader } from '@systems/morale';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import { deadNames } from './look-lingerer';
 import { IMMIGRATION_SPIRIT_MIN, KIN_POPULATION } from '@systems/immigration/constants';
+import type { BuildingsReader } from '@systems/buildings';
+import { NEWCOMERS_FOOD_DAYS } from '../constants';
 import type { Strings } from '../strings';
+import { newcomers } from '../wealth-mark';
 import type { Surface } from '../surface';
 import { awayRoll } from '../sorties/words';
 import { keyCells, label, wrapLabel } from '../widgets';
@@ -114,6 +117,16 @@ export function drawPopulationPanel(s: Surface, rect: Rect, ctx: PanelContext): 
   if (bar.wealth < bar.need) {
     row += wrapLabel(s, col, row, strings.get('ui.population.wealth_bar', { need: markFigure(bar.need), wealth: markFigure(bar.wealth) }), { width, indent: 2 });
   }
+  // Why they ask less: a great feast, or the rooms that are spoken of.
+  if (bar.need === 0 && !eligibility.guaranteed && immigration.feastWord()) row += wrapLabel(s, col, row, strings.get('ui.population.word_feast'), { width, indent: 2 });
+  else if (!eligibility.guaranteed && immigration.wavesSoFar() > 0) for (const room of immigration.heardOf()) {
+    const owner = ctx.readers.of<BuildingsReader>('14').ownerOf(room.zoneId);
+    const words = { tier: strings.get(`ui.room_tier.${room.tier}`), room: strings.get(`ui.zone.type.${room.type}`).toLowerCase(), less: markFigure(room.less) };
+    row += wrapLabel(s, col, row, owner === 0 ? strings.get('ui.population.word', words) : strings.get('ui.population.word_whose', { ...words, name: nameOf(ctx, owner) }), { width, indent: 2 });
+  }
+  // How many mouths that is, and how long the stores feed them: the player sees it coming.
+  const wave = newcomers(ctx);
+  if (wave !== null) row += wrapLabel(s, col, row, strings.get('ui.population.would_come', { n: wave.n, days: wave.days, mouths: wave.mouths }), { width, indent: 2, ...(wave.days < NEWCOMERS_FOOD_DAYS ? { fg: s.theme.alert } : {}) });
   const last = immigration.lastWave();
   const lastText = last
     ? strings.get('ui.population.last_wave', { count: last.count, season: seasonName(strings, SEASON_NAMES[seasonOf(last.tick)] ?? ''), year: yearOf(last.tick) })
