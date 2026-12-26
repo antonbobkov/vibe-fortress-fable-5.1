@@ -139,6 +139,7 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.thirsting_shut_in': ['dwarf'],
   'announce.unburied.order': [],
   'announce.unburied.shut': [],
+  'announce.unburied.shut_coffin': [],
   'announce.unburied.order_no_tomb': [],
   'announce.unburied.few_order': [],
   'announce.unburied.tomb_full': [],

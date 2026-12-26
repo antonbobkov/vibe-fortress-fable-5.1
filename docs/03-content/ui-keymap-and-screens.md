@@ -814,10 +814,10 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.midwinter.offered` | "Midwinter is {n\|day\|days} off. Shall the hall keep a feast? [u] [f] answers. {lacks}" |
 | `announce.midwinter.waits` | "No feast with the enemy so near: it waits for a calm evening." |
 | `announce.midwinter.over` | "Midwinter has gone by with no feast. The hall had other things to see to." |
-| `announce.midwinter.great` | "The midwinter feast: {ale} drinks, {meals} good meals, and a seat for everyone. They will talk of it till spring." |
-| `announce.midwinter.great_again` | "The midwinter feast: {ale} drinks, {meals} good meals, and a seat for everyone. As good as last winter's, they say, and no better." |
-| `announce.midwinter.fair` | "The midwinter feast: {ale} drinks and {meals} good meals. A good evening. {short}" |
-| `announce.midwinter.poor` | "The midwinter feast: {ale} drinks and {meals} good meals. {short} It was a short evening." |
+| `announce.midwinter.great` | "The midwinter feast: {ale} drinks, {meals} good meals, and a seat for everyone. {who}They will talk of it till spring." |
+| `announce.midwinter.great_again` | "The midwinter feast: {ale} drinks, {meals} good meals, and a seat for everyone. {who}As good as last winter's, they say, and no better." |
+| `announce.midwinter.fair` | "The midwinter feast: {ale} drinks and {meals} good meals. {who}A good evening. {short}" |
+| `announce.midwinter.poor` | "The midwinter feast: {ale} drinks and {meals} good meals. {who}{short} It was a short evening." |
 | `announce.traveller.offered` | "A stranger stands at the door in the snow: {name}, {who}. Shall they come in?" |
 | `announce.traveller.let_in` | "{name} is let in, and shakes off the snow." |
 | `announce.traveller.left.refused` | "{name} is turned away, and goes on into the snow." |
@@ -881,6 +881,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.unburied.few` | "{n\|dead dwarf waits\|dead wait} for burial and only {free\|coffin is\|coffins are} free: build {more} more [b > Furniture]." |
 | `announce.unburied.free` | "{n\|dead dwarf waits\|dead wait} for burial: {free\|coffin is\|coffins are} free." |
 | `announce.unburied.shut` | "{n\|dead dwarf waits\|dead wait} for burial and {shut\|coffin stands\|coffins stand} empty where no one can reach, {shut\|!at\|!the first at} ({x},{y},z{z}): something shuts the way in." |
+| `announce.unburied.shut_coffin` | "{n\|dead dwarf waits\|dead wait} for burial and {shut\|coffin stands\|coffins stand} empty where no one can reach, {shut\|!at\|!the first at} ({x},{y},z{z}): the coffin at ({bx},{by},z{bz}) stands in the way in." |
 | `announce.unburied.shut_too` | "{shut\|coffin stands\|coffins stand} empty where no one can reach, {shut\|!at\|!the first at} ({x},{y},z{z})." |
 | `announce.unburied.order` | "{n\|dead dwarf waits\|dead wait} for burial and no coffin is free or in stock: [o] order coffins, or set {tomb}'s coffins ready [z]." |
 | `announce.unburied.order_no_tomb` | "{n\|dead dwarf waits\|dead wait} for burial and no coffin is free or in stock: [o] order coffins, and zone a tomb [z] to keep them ready." |

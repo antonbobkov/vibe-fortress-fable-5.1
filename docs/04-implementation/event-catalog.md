@@ -105,7 +105,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `WhimWaiting` | `thaneId, whimId, daysLeft` | 10 (on `DayPassed`, `WISH_REMIND_DAYS` before the end of a winter, for a whim not met) | ui |
 | `MidwinterOffered` | `days` | 10 (on `DayPassed`, once a winter: the days to its evening) | ui |
 | `MidwinterPutOff` | `over` | 10 (at sunset, for a feast that was called: the first evening it waits, and the last, `over`) | ui |
-| `MidwinterFeast` | `grade, again, came, ale, meals, short, names` | 10 (at sunset, once a winter at most: `grade` is `great`, `fair` or `poor`; `short` is `ale`, `meals`, `seats` or empty) | 15, ui |
+| `MidwinterFeast` | `grade, again, came, hall, ale, meals, short, names` | 10 (at sunset, once a winter at most: `grade` is `great`, `fair` or `poor`; `short` is `ale`, `meals`, `seats` or empty) | 15, ui |
 | `DwarfOutdoorsIn` | `id, weather` | 10 | 15 |
 | `SawMasterwork` | `id, itemId` | 10 | 15 |
 | `NeedCritical` | `id, need` | 10 | 11 |
@@ -294,7 +294,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `TravellerLeft` | `id, name, civ, reason` | 21 (`reason` is `refused`, `unanswered`, `sent` or `hungry`) | ui |
 | `TravellerWord` | `name, civ, fate, refused` | 21 (on `DayPassed`, in the spring after a `TravellerLeft`: `fate` is `home` or `snow`) | ui |
 | `TravellerDied` | `id, name, civ, guest` | 21 (on their `CreatureDied`; `guest` when they had sat at the hearth) | 15, ui |
-| `ImmigrationSkipped` | `reason[, wealth, need, spirit]` | 21 | ui (`wealth` and `need`, the fortress's wealth and the bar, with reason `wealth`; `spirit`, the hall spirit rounded down, with reason `spirit`) |
+| `ImmigrationSkipped` | `reason[, wealth, need, spirit, asked]` | 21 | ui (`wealth` and `need`, the fortress's wealth and the bar, with reason `wealth`; `spirit`, the hall spirit rounded down, with reason `spirit`) |
 | `ImmigrantsWaiting` | `count, kind` | 21 | ui (an alert, once a wave: newcomers wait on the road for a raid, siege, bandits or sprung ambush) |
 | `EntitiesMoved` | `moves: [id, from, to][]` | core movement helper | 03, 04, 18, 19 |
 | `Fell` | `id, levels, landedOn` | core movement helper; 18 (a raider on a ladder pushed down, 18 § Siege breakers, ladders; no `landedOn`) | 17 |

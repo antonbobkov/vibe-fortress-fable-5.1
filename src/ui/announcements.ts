@@ -85,7 +85,7 @@ import { fortressLabels, reachesFortress } from './cavern-reach';
 import { cageArtifacts } from './full-cages';
 import { noCageFor, spentTraps } from './spent-traps';
 import { woundedWait } from './wounded-wait';
-import { coffinReached, stairsCut } from './seal-check';
+import { coffinBefore, coffinLack, coffinReached, stairsCut } from './seal-check';
 import type { Strings } from './strings';
 
 export type Severity = 'note' | 'alert' | 'danger';
@@ -583,6 +583,7 @@ export class AnnouncementLog {
     // 03 § Discovery, the word at the brink.
     if (event.type === 'CavernWord') out['things'] = brinkWords(readers, this.registry, this.strings, Number(e['cavern']), Number(e['tile']));
     if (event.type === 'MidwinterFeast') out['short'] = e['short'] === '' ? '' : this.strings.get(`announce.midwinter.short.${String(e['short'])}`);
+    if (event.type === 'MidwinterFeast') out['who'] = this.feastCame(Number(e['came'] ?? 0), Number(e['hall'] ?? 0), e['grade'] === 'great');
     // 21 § The traveller snowed in: who they are, and what they paid with.
     if (/^Traveller/.test(event.type)) Object.assign(out, travellerParams({ readers, registry: this.registry, strings: this.strings }, e));
     // 10 § Titles: a title reads by its name ("is now the Thane"); the line of a title taken away names who held it.
@@ -671,8 +672,9 @@ export class AnnouncementLog {
       const places = ((e['bodies'] as readonly { tile: TileIndex }[] | undefined) ?? []).filter((b) => b.tile >= 0)
         .map((b) => this.strings.get('announce.mist.gathering.place', { ...readers.map.unpack(b.tile) }));
       out['bodies'] = places.length === 0 ? ''
-        : this.strings.get(places.length === 1 ? 'announce.mist.gathering.body' : 'announce.mist.gathering.bodies', { places: listText(this.strings, places, 'and') });
+        : this.strings.get(places.length === 1 ? 'announce.mist.gathering.body' : 'announce.mist.gathering.bodies', { places: listText(this.strings, places, 'and') }) + coffinLack(readers, this.strings);
     }
+    if (event.type === 'BogBodySurfaced') out['coffin'] = coffinLack(readers, this.strings);
     const found = event.type === 'BogBodySurfaced' && typeof e['findType'] === 'string' ? this.registry.table<NamedRow>('items').byId(e['findType']) : undefined;
     if (found !== undefined) {
       const material = this.registry.table<NamedRow>('materials').byId(String(e['findMaterial'] ?? ''))?.name ?? '';
@@ -791,7 +793,7 @@ export class AnnouncementLog {
       const reason = String(e['reason'] ?? '');
       // The spirit as it was at the skip (21): the hour's mood may have moved it since.
       const spirit = typeof e['spirit'] === 'number' ? e['spirit'] : readers.has('15') ? Math.floor(readers.of<MoraleReader>('15').hallSpirit()) : 0;
-      const spiritWords = { min: IMMIGRATION_SPIRIT_MIN, spirit, tier: moodTierName(this.strings, tierOf(spirit)) };
+      const spiritWords = { min: Number(e['asked'] ?? IMMIGRATION_SPIRIT_MIN), spirit, tier: moodTierName(this.strings, tierOf(spirit)) };
       const keyOf = (code: string): string => event.type === 'ImmigrationSkipped' ? `announce.immigration_skipped.reason.${code}` : `announce.reputation_changed.reason.${code}`;
       // A wealth skip names the fortress's wealth and the bar the wave asked (21 § Player-facing behavior).
       const figures = { wealth: markFigure(Number(e['wealth'] ?? 0)), need: markFigure(Number(e['need'] ?? 0)) };
@@ -2710,6 +2712,12 @@ export class AnnouncementLog {
     return { line: this.append(severity, text, tick, focus, undefined, key), severity, focus };
   }
 
+  /** 10 § The midwinter feast: how many of the hall came, "14 came, and drank for 65."; '' when all did, and for an event that does not say. */
+  private feastCame(came: number, hall: number, enough: boolean): string {
+    if (came >= hall) return '';
+    return this.strings.get(`announce.midwinter.came.${enough && came * 2 < hall ? 'few' : 'some'}`, { came, hall });
+  }
+
   /**
    * 15 § Registrations, the unburied dead: the caller asks once a day, on `DayPassed`. While some
    * dwarf's body has lain unburied past `UNBURIED_DAYS` (the `unburied_dead` thought's condition),
@@ -2773,6 +2781,13 @@ export class AnnouncementLog {
       tile = buildings.get(subject)?.origin ?? tile;
       key = 'announce.unburied.shut';
       params = { n, shut: shut.length, ...readers.map.unpack(tile) };
+      // One coffin set before another: which to take up, not that "something" stands there (T-1722).
+      const before = coffinBefore(readers, subject, reached);
+      if (before !== 0) {
+        const at = readers.map.unpack(buildings.get(before)?.origin ?? tile);
+        key = 'announce.unburied.shut_coffin';
+        params = { ...params, bx: at.x, by: at.y, bz: at.z };
+      }
     } else if (free < need && tombs.length > 0 && tombs.every((z) => buildings.tombFull(z))) {
       // 14 § Burial, Coffins ready: no tomb can take another coffin, the first thing to fix.
       key = tombs.length === 1 ? 'announce.unburied.tomb_full' : 'announce.unburied.tombs_full';
@@ -2791,7 +2806,7 @@ export class AnnouncementLog {
       params = { n, free, more: need - free - shut.length, tomb: tomb === undefined ? '' : zoneName(env, tomb) };
     }
     // Those still missing are told first, then the coffins that stand but cannot be reached.
-    const text = this.strings.get(key, params) + (key === 'announce.unburied.shut' || free >= need || shut.length === 0 ? ''
+    const text = this.strings.get(key, params) + (key.startsWith('announce.unburied.shut') || free >= need || shut.length === 0 ? ''
       : ` ${this.strings.get('announce.unburied.shut_too', { shut: shut.length, ...readers.map.unpack(buildings.get(shut[0] as EntityId)?.origin ?? 0) })}`);
     // T-1672: nobody can bring such a body, so its line comes again only by the week.
     if (this.collecting === null && key === 'announce.unburied.unreachable_slab' && this.lines.some((l) => l.key === key && l.subject === subject && l.text === text &&

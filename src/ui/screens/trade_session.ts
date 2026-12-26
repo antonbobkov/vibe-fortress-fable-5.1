@@ -9,6 +9,7 @@ import type { ItemsReader } from '@systems/items';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { ThreatsReader } from '@systems/threats';
 import { MEALS_FULL_PRICE, mealsTired, requiredValue, type TradeReader } from '@systems/trade';
+import { noGrassText } from '../pasture';
 import { regardNext } from '../regard';
 import { clickHit, type CellPointer, type Screen } from '../screen';
 import { creatureInCage } from '../full-cages';
@@ -262,6 +263,8 @@ export class TradeSessionScreen implements Screen {
     // 20 § Old work: an ill-omened artifact is never part of an offer.
     if (value > 0 && side === 'fortress' && this.refused(row)) { this.notice = this.strings.get('ui.trade.ill_omened'); return; }
     const quantity = Math.max(0, Math.min(row.count, Math.round(value)));
+    // 08 § Pastures and feeding: a grazer that no pasture of ours feeds starves, said when it is taken.
+    if (quantity > 0 && side === 'merchant') this.notice = noGrassText(this.host.readers, this.strings, this.occupantSpecies(id)) ?? this.notice;
     const chosen = side === 'merchant' ? this.take : this.give;
     let remaining = quantity;
     for (const member of row.members) {
