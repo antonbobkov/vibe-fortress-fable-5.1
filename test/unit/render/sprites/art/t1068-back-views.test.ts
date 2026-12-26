@@ -166,7 +166,7 @@ describe('T-1068 a caravan waiting at its depot', () => {
     readers.register('20', { activeCaravan: () => ({ civ: 'elves', state }) });
     // No buildings system here: a reader of 14 with the depot alone, no zones and no other building.
     const depot: Record<string, unknown> = { byTag: (tag: string) => (tag === 'depot' ? [99] : []), get: (id: EntityId) => (id === 99 ? { footprint, state: 'built' } : undefined), ids: () => [], zonesOfType: () => [], glowing: () => [] };
-    readers.register('14', new Proxy(depot, { get: (t, k: string) => t[k] ?? (() => 0) }));
+    readers.register('14', new Proxy(depot, { get: (t, k: string) => t[k] ?? (k === 'pyresBurning' ? () => [] : () => 0) }));
     const renderer = new IsoRenderer({ registry, palette, atlas });
     const camera = new IsoCamera(readers.map);
     camera.resize(480, 320);
