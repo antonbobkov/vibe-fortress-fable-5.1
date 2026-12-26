@@ -38,3 +38,26 @@ The rule is 16 § Squads, *Up for a raid* (`src/systems/combat/raid-watch.ts`, r
 - It ends when the raiders are gone or senseless. After six hours without a blow, or a day after the alarm, they rest by turns, half of the fit on duty. A new party, or a blow after a quiet time, is a new alarm.
 - Thieves never count, seen or not. Nor do wild animals, or a beast that nobody fights.
 - In save `b12-wi7` the ambush of Winter 9: 11 to 15 of the 15 soldiers on duty from the first hour, before 6 to 10.
+
+### Measured
+
+Run 51948684579 (`test/perf/t1716_up_probe.test.ts`): 12 seeds of the three-year script at five shifts each, 60 halls, their first year with the rule off and on, squads on Active in danger. The error is by seed, since the five shifts of a seed are kin.
+
+| 60 halls | off | on | a hall |
+| --- | --- | --- | --- |
+| dwarves dead | 454 | 445 | -0.15 ± 0.23 |
+| of them by a foe | 393 | 391 | -0.03 ± 0.24 |
+| soldiers dead | 271 | 288 | +0.28 ± 0.24 |
+| of them by a foe | 231 | 252 | +0.35 ± 0.23 |
+| others dead | 183 | 157 | -0.43 ± 0.22 |
+| raiders killed | 110 | 145 | +0.58 ± 0.15 |
+| soldiers' mood in danger | 57.4 | 54.0 | |
+| tired in danger | 2.0% | 6.0% | |
+
+At peril 2 (30 halls): dwarves dead 114 and 107, soldiers 72 and 90, others 42 and 17. At peril 3: 340 and 338, 199 and 198, 141 and 140. The split into soldiers and others was looked at after the totals.
+
+**It saves no lives.** What is sure is that a third more raiders fall. At peril 2 it looks as if soldiers die in the place of others, which is not proven.
+
+Save `b12-wi7` at ten shifts of up to 270 ticks, five days each, off and on: raiders showed themselves in five of the ten. The first of ours, one in each, dies at the same tick with the rule and without. Dwarves dead 5 and 5, soldiers dead 0 and 0, raiders killed 2 and 8, soldiers wounded at the end 4 and 23. So the soldiers now fight, and the one caught outside is dead before they come. The guess above, "the difference between ten dead and none", does not hold for this rule.
+
+Kept: it does no harm that shows in the deaths, and the hall in the save fights back. If the wounds are thought too dear, take out the commit e0da534ae.
