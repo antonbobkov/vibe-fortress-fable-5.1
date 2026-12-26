@@ -211,10 +211,11 @@ export function callPartyThink(partyId: EntityId, P: Party, ctx: TickContext): b
     } else if (ctx.tick - P.arrivedTick >= TICKS_PER_DAY) settle(partyId, P, 'refused', ctx);
     return true;
   }
-  const fights = ctx.world.services.combat?.targetOf(captain) === aim.dwarfId;
-  if (fights && aim.met !== true) {
+  // Two masters can be at it for more than a day: while they are, nobody looks at the time.
+  if (ctx.world.services.combat?.targetOf(captain) === aim.dwarfId) {
     aim.met = true;
     aim.until = Math.max(aim.until, ctx.tick + CALL_DUEL_DAYS * TICKS_PER_DAY);
+    return true;
   }
   // One who has set out to him is waited for.
   const comes = entities.get(aim.dwarfId, C.Soldier)?.duel === captain;

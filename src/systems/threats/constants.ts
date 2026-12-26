@@ -359,7 +359,5 @@ export const CALL_DUEL_DAYS = 0.5;
 export const CALL_REACH = 14;
 /** The kit and the skill of a captain who calls somebody out: the best his people have. */
 export const CALL_GEAR_TIER = 4;
-/** How far above the best combat skill of the dwarf he comes for his own are: a goblin is no quicker than most, and a legend of the hall is. */
-export const CALL_SKILL_LEAD = 2;
 /** What he brings for a dwarf in plate: it bruises through (16 § Melee resolution). */
 export const CALL_WEAPON = 'warhammer';

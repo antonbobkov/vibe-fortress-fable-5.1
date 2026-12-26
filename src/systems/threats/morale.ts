@@ -98,9 +98,9 @@ export function fightMoved(P: Party, tick: Tick): void {
   if (P.foughtSince !== undefined) P.foughtSince = tick;
 }
 
-/** The captains are gone: one large drop, once (`captainLost` is saved). */
+/** The captains are gone: one large drop, once (`captainLost` is saved). Who lies on a road for a caravan knows what for without him (18 § What an old hall is worth). */
 export function countCaptainLoss(P: Party, lost: boolean): void {
-  if (!lost || P.captainLost === true) return;
+  if (!lost || P.captainLost === true || P.aim?.kind === 'road') return;
   P.captainLost = true;
   shake(P, -MORALE_CAPTAIN_LOST);
 }
@@ -109,7 +109,7 @@ export function countCaptainLoss(P: Party, lost: boolean): void {
 export function moraleBroken(P: Party, leaderless: boolean): boolean {
   if (!hasMorale(P)) return false;
   const m = moraleOf(P);
-  return m <= MORALE_BREAK || (leaderless && P.state !== 'engage' && m < MORALE_BREAK_LEADERLESS);
+  return m <= MORALE_BREAK || (leaderless && P.state !== 'engage' && P.aim?.kind !== 'road' && m < MORALE_BREAK_LEADERLESS);
 }
 
 /**

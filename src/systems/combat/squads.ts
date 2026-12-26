@@ -676,6 +676,8 @@ export function stepSquads(
 
     for (const m of squad.members) {
       const soldier = entities.get(m, C.Soldier);
+      // § Squads, a duel: one that is over is over for him in his bed too.
+      if (soldier?.duel !== undefined && !called(entities, m, soldier.duel)) { endDuel(entities, m, squad); continue; }
       if (!soldier || !soldier.onDuty) continue;
 
       const posM = entities.get(m, C.Position);
@@ -689,7 +691,7 @@ export function stepSquads(
       // § Squads, a duel: he goes to the one who called him, and to nobody else.
       if (soldier.duel !== undefined) {
         const posD = entities.get(soldier.duel, C.Position);
-        if (!called(entities, m, soldier.duel) || posD === undefined) endDuel(entities, m, squad);
+        if (posD === undefined) endDuel(entities, m, squad);
         else if (nearPrey(entities, m, soldier.duel)) {
           if (targets.targetOf(m) !== soldier.duel) targets.setTarget(m, soldier.duel);
         } else ctx.world.services.movement?.walkTo(m, map.index(posD.x, posD.y, posD.z), 'combat', ctx);

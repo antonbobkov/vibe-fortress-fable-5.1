@@ -142,9 +142,14 @@ describe('T-1738 the call', () => {
     expect(duel(h)).toEqual({ ok: true });
     h.w.until(() => (h.party().aim as { met?: true }).met === true, TICKS_PER_DAY);
     expect(h.w.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(h.dwarves[1]!)).toBe(false);
+    // No time runs out on two who are at blows.
+    (h.party().aim as { until: number }).until = h.w.tick;
+    h.w.step(60);
+    expect(h.how()).toEqual([]);
     killCreature(ctxOf(h.w), h.captain, 'slain', h.dwarves[0]!);
     h.w.until(() => h.how().length > 0, 200);
     expect(h.how()).toEqual(['won']);
+    h.w.step(20);
     expect(h.w.game.world.entities.get(h.dwarves[0]!, C.Soldier)!.duel).toBeUndefined();
     h.w.until(() => h.w.events('RaidEnded').length > 0, 3 * TICKS_PER_DAY);
     expect(h.w.events('RaidEnded')[0]!['outcome']).toBe('withdrew');

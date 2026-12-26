@@ -18,7 +18,7 @@ import { BONECALLER_RUNE, HEXER_RUNE } from '@systems/magic/constants';
 import { MILLI } from '@systems/magic/rune';
 import { POWDER_KEG_ITEM } from '@systems/terrain/api';
 import { seaAlongEdge } from '@systems/terrain/shore';
-import { ARRIVAL_SPREAD, ARRIVAL_TICKS, BONECALLER_DEAD_BODIES, BONECALLER_DEAD_PERIL, BONECALLER_FIRST_YEAR, BONECALLER_PERIL, BONECALLERS_PER_RAID, BONECALLERS_PER_SIEGE, CALL_GEAR_TIER, CALL_SKILL_LEAD, HEXER_FIRST_YEAR, HEXERS_PER_RAID, HEXERS_PER_SIEGE, LADDERS_RAID, LADDERS_SIEGE, MORALE_START, POWDER_KEGS_RAID, POWDER_KEGS_SIEGE } from './constants';
+import { ARRIVAL_SPREAD, ARRIVAL_TICKS, BONECALLER_DEAD_BODIES, BONECALLER_DEAD_PERIL, BONECALLER_FIRST_YEAR, BONECALLER_PERIL, BONECALLERS_PER_RAID, BONECALLERS_PER_SIEGE, CALL_GEAR_TIER, HEXER_FIRST_YEAR, HEXERS_PER_RAID, HEXERS_PER_SIEGE, LADDERS_RAID, LADDERS_SIEGE, MORALE_START, POWDER_KEGS_RAID, POWDER_KEGS_SIEGE } from './constants';
 import { assignHostileSkills, bestCombatSkill, calculateGearTier, equipHostileCreature } from './gear';
 import { holdsTruce } from './aims';
 import { layCaptainArt } from './captain-art';
@@ -401,7 +401,7 @@ export function spawnHostileMember(
 
   // Assign skills and equipment: his is the best they have, and he has practised for the one he comes for.
   const gearTier = caller === undefined ? tier : CALL_GEAR_TIER;
-  assignHostileSkills(world.entities, registry, creatureId, gearTier, isCaptain, caller === undefined ? 0 : bestCombatSkill(world.entities, registry, caller.dwarfId) + CALL_SKILL_LEAD);
+  assignHostileSkills(world.entities, registry, creatureId, gearTier, isCaptain, caller === undefined ? 0 : bestCombatSkill(world.entities, registry, caller.dwarfId));
   equipHostileCreature(world, registry, rng, creatureId, tile, role, gearTier, isCaptain,
     artifact === undefined ? null : layCaptainArt(world, registry, creatureId, artifact, gearTier));
   // 25 § Hexers: a hexer carries `HEXER_RUNE` and no vials, and its rune never comes back.
