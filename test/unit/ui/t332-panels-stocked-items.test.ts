@@ -77,15 +77,15 @@ describe('T-332 panels: stocked items and global material filter', () => {
     expect(rows[22]).toBe('[m] once  [p] priority 5 (1 first)');
   });
 
-  it('the material filter offers any material and any metal first, then every metal and fuel by name in order', () => {
+  it('the material filter offers any material first, then every metal a bar can be of, by name in order', () => {
     const rows = render('materials');
     expect(rows[0]).toBe('Material filter');
     expect(rows[1]).toBe('any material');
-    expect(rows[2]).toBe('any metal');
-    // Every metal A to Z, the later ones (pewter, zinc) among the others (T-1429).
-    const named = rows.slice(3, 22);
-    expect(named).toHaveLength(19);
-    expect(named).toEqual([...named].sort((a, b) => a.localeCompare(b)));
+    // The forge takes metal only, so "any metal" would say "any material" again; no bar is in the store, so all stand A to Z (T-1743, T-1429).
+    const named = rows.slice(2, rows.indexOf('', 2));
+    const metals = game.host.headless.registry.table<{ id: string; name: string; class: string; tags?: string[] }>('materials').rows
+      .filter((m) => m?.class === 'metal' && m.tags?.includes('fuel') !== true).map((m) => m!.name);
+    expect(named).toEqual(metals.sort((x, y) => x.localeCompare(y)));
     for (const material of ['bronze', 'copper', 'gold', 'iron', 'steel', 'tin']) expect(named).toContain(material);
     expect(rows[31]).toBe('[Enter] choose  [Esc] back');
   });
