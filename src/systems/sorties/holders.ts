@@ -96,7 +96,10 @@ export function placeHolders(place: HeldPlace, strength: number, region: Pick<Re
   for (const { species, number, onTop } of rows) {
     const n = number.n ?? (number.each !== undefined ? Math.floor(strength / number.each) : number.perPoint !== undefined ? strength * number.perPoint : number.oneIn !== undefined ? Math.floor(some / number.oneIn) : left);
     if (onTop !== true && number.n === undefined) left = Math.max(0, left - n);
-    if (n > 0) out.push({ species, n });
+    // Two rows of one kind, as the hexers of a strong hold, are one word: "2 goblin hexers".
+    const last = out.at(-1);
+    if (n > 0 && last?.species === species) out[out.length - 1] = { species, n: last.n + n };
+    else if (n > 0) out.push({ species, n });
   }
   return out;
 }

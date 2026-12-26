@@ -15,7 +15,7 @@ Every table here is a list in its own order: the draws go over the rows as they 
 | `beast_cave` | beast cave | cave | `○` | `prof_brown` | 40 | — | `cave` | — | 1 |
 | `bandit_camp` | bandit camp | camp | `^` | `hostile` | 100 | — | `camp` | `hillfolk` | 2 |
 | `goblin_camp` | goblin camp | camp | `¥` | `hostile` | 40 | — | `camp` | `gloam` | 2 |
-| `goblin_hold` | goblin hold | stronghold | `Π` | `hostile_bright` | 40 | — | `hold` | `gloam` | 4 |
+| `goblin_hold` | goblin hold | stronghold | `π` | `hostile_bright` | 40 | — | `hold` | `gloam` | 4 |
 | `old_hall` | old hall | old hall | `Ω` | `magenta` | 0 | trait `sunken_halls`, ruins | `ruin` | — | 3 |
 | `barrow_field` | barrow field | field of mounds | `Θ` | `mound_green` | 20 | trait `barrow_downs` | `mounds` | `hillfolk` | 3 |
 | `beast_lair` | lair | lair | `*` | `hostile` | 0 | beasts | `lair` | — | 3 |
