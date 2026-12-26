@@ -881,6 +881,16 @@
   },
   {
     "context": "depot_panel",
+    "key": "1",
+    "action": "send the goods of that row to the depot"
+  },
+  {
+    "context": "depot_panel",
+    "key": "9",
+    "action": "send the goods of that row to the depot"
+  },
+  {
+    "context": "depot_panel",
     "key": "[t]",
     "action": "open the trade session"
   },
@@ -1073,6 +1083,11 @@
     "context": "animals_panel",
     "key": "[t]",
     "action": "train the animal"
+  },
+  {
+    "context": "animals_panel",
+    "key": "[d]",
+    "action": "sell the row's animals: to the depot in cages"
   },
   {
     "context": "animals_panel",

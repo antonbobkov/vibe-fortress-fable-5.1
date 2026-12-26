@@ -223,6 +223,14 @@ export const STATUS_HINT_SECONDS = 4;
 
 /** Rows the depot panel gives its warning that caravans cannot reach the depot (`panels.md` § Depot). */
 export const DEPOT_WARNING_ROWS = 6;
+/** The kinds of goods the depot panel offers to send, a digit key each (`panels.md` § Depot). */
+export const DEPOT_OFFERS = 9;
+/** The goods it offers: what a hall makes to sell, by category. */
+export const DEPOT_OFFER_CATEGORIES: readonly string[] = ['craft', 'stone/gem_cut', 'textile/cloth', 'drink', 'food/meal', 'food/fish/cured', 'food/meat/cured', 'food/cheese', 'food/honey'];
+/** The days of the hall's own eating and drinking that stay out of what it offers. */
+export const DEPOT_OFFER_DAYS = 28;
+/** The marks a kind is worth, all of it, to be offered. */
+export const DEPOT_OFFER_MIN_VALUE = 10;
 
 /** How long the game menu shows what saving did (24 § Game menu). */
 export const GAME_MENU_MESSAGE_MS = 3000;

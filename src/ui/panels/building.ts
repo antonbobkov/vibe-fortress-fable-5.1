@@ -32,7 +32,7 @@ import { epitaphAt } from '../epitaph';
 import { goodsWaiting, goodsWaitText, type GoodsWaitReason } from '../goods-wait';
 import { stocksCategory, stocksTopCategory, treeCategory } from '../stock-category';
 import { acceleratorLabel } from '../keymap';
-import { buildingName, capitalize, jobBlockText, matchName, materialItemName, ownName, whereMade, withArticle, wrapText, zoneName } from '../messages';
+import { buildingName, capitalize, jobBlockText, listText, matchName, materialItemName, ownName, whereMade, withArticle, wrapText, zoneName } from '../messages';
 import { carriedArtifacts } from '../raid-lines';
 import type { Surface } from '../surface';
 import { label, type ListState } from '../widgets';
@@ -815,6 +815,8 @@ export class BuildingPanel {
           help: s.get('ui.building.target_help'),
         });
       }
+      const does = tags.includes('plate') ? this.plateDoes(ctx, view.linkedIds) : '';
+      if (does !== '') out.push({ id: 'does', text: does });
       for (const pending of this.pendingLinks(ctx)) out.push({ id: `pending:${pending.target}`, text: `… ${this.name(ctx, pending.target)}: ${pending.text}`, tone: 'dim' });
       out.push({ id: 'link', text: key('i', s.get('ui.building.link_caption')), key: 'i', run: () => void this.startLink(ctx), help: s.get('ui.building.link_caption_help', { kinds: this.linkableWords(ctx) }) });
       if (view.linkedIds.length > 0) out.push({ id: 'unlink', text: key('r', s.get('ui.building.unlink_caption')), key: 'r', run: () => void this.unlink(ctx, this.cursorTarget(ctx)), help: s.get('ui.building.unlink_help') });
@@ -1015,9 +1017,22 @@ export class BuildingPanel {
       const target = Number(job.key.slice(prefix.length).split(':')[0]);
       if (!Number.isFinite(target) || seen.has(target)) continue;
       seen.add(target);
-      out.push({ target, text: job.state === 'blocked' && job.blockedReason !== null ? jobBlockText(ctx, job).short : ctx.strings.get('ui.building.link_pending') });
+      // Nobody has taken it up yet, and there is no mechanism to take.
+      const none = job.inputs.length > 0 && (job.state === 'open' || job.blockedReason === 'missing_input') && ctx.readers.has('13') && ctx.readers.of<ItemsReader>('13').available('mechanism') === 0;
+      out.push({ target, text: none ? ctx.strings.get('ui.building.link_needs') : job.state === 'blocked' && job.blockedReason !== null ? jobBlockText(ctx, job).short : ctx.strings.get('ui.building.link_pending') });
     }
     return out;
+  }
+
+  /** What a plate does to what is linked to it, pressed and let go (14 § Mechanisms and links): "Pressed: opens. Let go: shuts."; '' with no link. */
+  private plateDoes(ctx: PanelContext, linked: readonly EntityId[]): string {
+    const s = ctx.strings;
+    const kinds = [['door', ['door', 'hatch']], ['floodgate', ['floodgate']], ['bridge', ['bridge']], ['spike', ['trap:spike']], ['cage', ['cage']], ['blast', ['trap:blast']]] as const;
+    const has = kinds.filter(([, tags]) => linked.some((id) => this.tags(ctx, id).some((tag) => (tags as readonly string[]).includes(tag)))).map(([kind]) => kind);
+    if (has.length === 0) return '';
+    const on = listText(s, has.map((kind) => s.get(`ui.building.plate_on.${kind}`)), 'and');
+    const off = has.filter((kind) => s.has(`ui.building.plate_off.${kind}`)).map((kind) => s.get(`ui.building.plate_off.${kind}`));
+    return off.length === 0 ? s.get('ui.building.plate_does_once', { on }) : s.get('ui.building.plate_does', { on, off: listText(s, off, 'and') });
   }
 
   /** The linked target `[r] unlink` means: the cursor's, or the only one. */

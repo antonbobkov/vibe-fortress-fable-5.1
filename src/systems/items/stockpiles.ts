@@ -150,6 +150,7 @@ export function compostFilter(): StockpileFilter {
 }
 
 export function presetFilter(name: string): StockpileFilter | null {
+  // The table's own names alone: "constructor" is a name every object answers to.
   const p = Object.hasOwn(STOCKPILE_PRESETS, name) ? STOCKPILE_PRESETS[name] : undefined;
   if (p === undefined) return null;
   return { categories: [...p.categories], materialClasses: 'any', minQuality: 0, maxQuality: 5, allowRot: p.allowRot };

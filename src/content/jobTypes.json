@@ -66,6 +66,19 @@
     "interruptible": true
   },
   {
+    "id": "cage_animal",
+    "name": "Cage animal",
+    "labor": "animal_care",
+    "skill": "animal_care",
+    "target": "entity",
+    "workTile": "at",
+    "baseTicks": 40,
+    "tool": null,
+    "xp": 3,
+    "producer": "animals",
+    "interruptible": true
+  },
+  {
     "id": "carry_patient",
     "name": "Carry patient",
     "labor": "hauling",

@@ -16,6 +16,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import { arrivalTame } from '@systems/embark';
 import type { Job, JobSink, JobsReader } from '@systems/jobs';
 import type { BuildingsReader } from '@systems/buildings';
+import { layInDepot } from '@systems/trade/depot-goods';
 import { killCreature } from '@systems/health/tick';
 import {
   ANIMAL_WAIT_TICKS,
@@ -54,9 +55,14 @@ export function trainKey(animalId: EntityId): string {
   return `train_animal:${animalId}`;
 }
 
+/** `08` § Cages, *Sold*: the `cage_animal` job of an animal that goes to the depot in a cage. */
+export function cageAnimalKey(animalId: EntityId): string {
+  return `cage_animal:${animalId}`;
+}
+
 /** The jobs whose animal comes to the worker at the workshop, and which complete only with it beside it. */
 function leadsAnimal(key: string): boolean {
-  return key.startsWith('slaughter:') || key.startsWith('milk:') || key.startsWith('wool:') || key.startsWith('train_animal:');
+  return key.startsWith('slaughter:') || key.startsWith('milk:') || key.startsWith('wool:') || key.startsWith('train_animal:') || key.startsWith('cage_animal:');
 }
 
 export function tameKey(cageId: EntityId): string {
@@ -104,6 +110,13 @@ export interface AnimalsProducerHost {
   /** `08` § Bestiary: an animal milked or shorn, or an egg collected: what its species gives is known. */
   gave(id: EntityId, tick: number, emit: TickContext['emit']): void;
   animalNear(id: EntityId, tile: TileIndex): boolean;
+  /** `08` § Cages, *Sold*: the animals to be sold, out of a cage; and the depot the merchants are at or come to, null with none. */
+  forSale(): EntityId[];
+  saleDepot(): { readonly depotId: EntityId; readonly tile: TileIndex } | null;
+  /** The item type of a cage. */
+  cageType(): number;
+  /** Shuts an animal in a cage item. */
+  shutIn(ctx: TickContext, id: EntityId, cageId: EntityId): void;
   /** Whether the animal is the fortress's own, on the map and out of a cage. */
   animalOurs(id: EntityId): boolean;
   /** The animal's faction (`fortress`, `trader:<civ>` for a caravan's), '' when it has none. */
@@ -184,6 +197,7 @@ export class AnimalsProducer implements JobProducer {
       if (tile === null || tile < 0) continue;
       sink.create(key, { type: 'let_out_animal', target: { kind: 'entity', ref: id }, workTile: 'adjacent', data: { creature: id, anchorTile: tile } });
     }
+    this.produceSales(sink);
     const marked = this.host.marked();
     const butcher = marked.length === 0 ? -1 : this.workshopTile(BUTCHER_WORKSHOP);
     if (butcher >= 0) for (const animalId of marked) {
@@ -352,6 +366,15 @@ export class AnimalsProducer implements JobProducer {
       if (typeof creatureId === 'number' && this.host.crated().some((c) => c.id === creatureId && c.tile === job.data['anchorTile'])) this.host.letOut(creatureId);
       return;
     }
+    if (job.key.startsWith('cage_animal:')) {
+      // The cage was brought to the depot, and the animal came along: it goes in, and lies among the goods.
+      const cage = job.inputs[0]?.delivered[0] ?? 0;
+      const depotId = job.data['depotId'] as EntityId;
+      if (typeof animal !== 'number' || !this.host.forSale().includes(animal) || this.host.saleDepot()?.depotId !== depotId || !ctx.world.entities.has(cage, C.Item)) return;
+      this.host.shutIn(ctx, animal, cage);
+      layInDepot(ctx, cage, depotId);
+      return;
+    }
     if (typeof animal === 'number' && typeof product === 'string') {
       const tile = job.data['anchorTile'];
       if (typeof tile === 'number' && this.host.animalNear(animal, tile)) {
@@ -392,6 +415,23 @@ export class AnimalsProducer implements JobProducer {
         items.dropAt(egg, ctx.world.map.index(worker.x, worker.y, worker.z));
         items.release(egg);
       }
+    }
+  }
+
+  /** `08` § Cages, *Sold*: while merchants are at a depot, or on their way to it, each animal to be sold is shut in a cage there. */
+  private produceSales(sink: JobSink): void {
+    const animals = this.host.forSale();
+    const jobs = this.host.jobs();
+    if (animals.length === 0) return;
+    const depot = this.host.saleDepot();
+    for (const id of animals) {
+      const key = cageAnimalKey(id);
+      const job = jobs?.byKey(key);
+      if (depot !== null && job?.data['depotId'] === depot.depotId) continue;
+      if (sink.exists(key)) sink.cancelKey(key, 'target_gone');
+      if (depot === null) continue;
+      sink.create(key, { type: 'cage_animal', target: { kind: 'entity', ref: id }, workTile: depot.tile,
+        inputs: [{ filter: { type: this.host.cageType(), unoccupied: true }, count: 1 }], data: { animal: id, depotId: depot.depotId, anchorTile: depot.tile } });
     }
   }
 

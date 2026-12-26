@@ -1127,7 +1127,7 @@ export function commandFocus(readers: ReaderSet, command: Command | undefined): 
 
 /** What a `not_found` rejection lost, by the command's subject (`ui.reject.not_found.<subject>`). */
 const NOT_FOUND_SUBJECT: Readonly<Record<string, string>> = Object.freeze({
-  SetPlotCrop: 'zone', AssignPasture: 'animal', MarkSlaughter: 'animal', UnmarkSlaughter: 'animal',
+  SetPlotCrop: 'zone', AssignPasture: 'animal', MarkSlaughter: 'animal', UnmarkSlaughter: 'animal', SellAnimal: 'animal',
   TrainAnimal: 'animal', TameCaged: 'cage', AssignAnimal: 'animal', SetBreedingCap: 'species', ReleaseCaged: 'cage',
   SetHuntable: 'species', SetLabor: 'dwarf', SetLaborPriority: 'labor', CancelJob: 'job', SetJobPriority: 'job',
   AssignTitle: 'dwarf', RenameDwarf: 'dwarf', SetSchedule: 'squad', AddWorkOrder: 'workshop',
@@ -1218,6 +1218,8 @@ export function blockedText(env: MessageEnv, typeId: string, ghost: { reason: st
     const ramps = ghost.rule.startsWith('floor') ? ghost.bad.filter((t) => env.readers.map.kindAt(t) === TileKind.Ramp) : [];
     if (ramps.some((t) => (env.readers.map.flagsAt(t) & TileFlag.Constructed) !== 0)) return s.get('ui.build.rule.on_built_ramp');
     if (ramps.length > 0) return s.get(ghost.rule === 'floor_or_open_supported' ? 'ui.build.rule.on_ramp' : 'ui.build.rule.on_ramp_floor');
+    // A stair is not hung from the one above it: it is built on the stair below.
+    if (ghost.rule === 'floor_over_open' && ghost.bad.some((t) => env.readers.map.kindAt(t) === TileKind.Open)) return s.get('ui.build.rule.stair_in_air');
     if (ghost.rule === 'floor_or_open_supported') {
       const kinds = ghost.bad.map((t) => env.readers.map.kindAt(t));
       if (kinds.some((k) => k === TileKind.StairsDown || k === TileKind.StairsUpDown)) return s.get('ui.build.rule.on_stair');
@@ -1255,6 +1257,9 @@ export function materialClassWord(strings: Strings, materialClass: string): stri
   return strings.has(key) ? strings.get(key) : materialClass.replace(/_/g, ' ');
 }
 
+/** A job's part names its materials up to this many: a list a recipe writes out, not one a property picks (what brews). */
+const MATERIALS_NAMED = 5;
+
 export function filterText(registry: Registry, filter: Readonly<Record<string, unknown>>, n: number, strings: Strings): string {
   // A built cage's part is a cage with its creature, never an empty one.
   if (filter['occupied'] === true) return strings.get('ui.item.caged_creature', { n });
@@ -1282,6 +1287,8 @@ export function filterText(registry: Registry, filter: Readonly<Record<string, u
     const m = registry.table<NamedRow>('materials').byIndex(material)?.name;
     const type = typeof filter['type'] === 'number' ? items.byIndex(filter['type']) : undefined;
     if (m !== undefined) name = type === undefined ? `${m} ${name}` : materialItemName(m, type, n);
+  } else if (Array.isArray(filter['materialIds']) && filter['materialIds'].length > 0 && filter['materialIds'].length <= MATERIALS_NAMED && typeof filter['type'] === 'number') {
+    name = `${listText(strings, (filter['materialIds'] as number[]).map((id) => registry.table<NamedRow>('materials').byIndex(id)?.name ?? ''), 'or')} ${name}`;
   } else if (typeof filter['materialClass'] === 'string') name = `${materialClassWord(strings, filter['materialClass'])} ${name}`;
   return `${n} ${name}`;
 }
@@ -1600,7 +1607,7 @@ export function waitingFor(env: MessageEnv, reason: string | null, recipe?: Work
   // An input with alternatives ("fiber|straw|reed") is named "fiber or straw or reed", and counts them all.
   let n = 0;
   for (const part of match.split('|')) if (items !== null && table.has(part)) n += items.countAvailable({ type: table.index(part) });
-  const item = matchName(env.registry, match, 1, env.strings);
+  const item = inputNamed(env, match, [recipe]);
   if (recipe?.container === undefined || recipe.container !== match) return { match, item, n };
   const empty = items?.countAvailable({ emptyContainer: match }) ?? 0;
   return { match, item: env.strings.get('ui.item.empty_container', { item }), n: empty, inUse: Math.max(0, n - empty) };
@@ -1674,7 +1681,7 @@ export function propertyWord(s: Strings, property: string): string {
 }
 
 /** A recipe input's name with the materials its filter takes: "iron or steel bar", "glowstone rough gem", "metal bars". */
-function inputName(env: MessageEnv, match: string, filter: ItemFilter, n: number, flagged?: string): string {
+function inputName(env: MessageEnv, match: string, filter: ItemFilter, n: number, flagged?: string, listed = false): string {
   const s = env.strings;
   // Any item of a class, as the melt recipe takes it: "metal item marked to melt", never "metal any".
   if (match === 'any') {
@@ -1686,8 +1693,9 @@ function inputName(env: MessageEnv, match: string, filter: ItemFilter, n: number
   const items = env.registry.table<NamedRow & { readonly category?: string }>('items');
   const ids = filter.materialIds ?? (filter.materialId === undefined ? undefined : [filter.materialId]);
   const plain = matchName(env.registry, match, n, s);
-  // Several alternatives ("salt|honey|plant") keep their own names: a material list before them would read as one of them.
-  if (match.includes('|')) return plain;
+  // Several alternatives ("salt|honey|plant") keep their own names, or go by the materials alone the recipe lists ("nitre or brimstone"):
+  // a material list before them would read as one of them.
+  if (match.includes('|')) return listed && ids !== undefined && ids.length > 0 ? listText(s, ids.map((id) => materials.byIndex(id)?.name ?? ''), 'or') : plain;
   if (ids !== undefined && ids.length > 0) {
     const names = ids.map((id) => materials.byIndex(id)?.name ?? '').filter((name) => name !== '');
     const row = items.has(match) ? items.byId(match) : undefined;
@@ -1696,6 +1704,39 @@ function inputName(env: MessageEnv, match: string, filter: ItemFilter, n: number
   }
   if (filter.materialClass !== undefined) return `${materialClassWord(s, filter.materialClass)} ${plain}`;
   return plain;
+}
+
+/** What names a recipe's input: a row of `inputs`, or of a study's `trial`. */
+export type NamedInput = WorkshopRecipe['inputs'][number];
+
+/**
+ * A recipe's or a study's input for `n` units, with the materials it names (`panels.md` § Add order):
+ * "sand load", "iron or steel bars", "nitre or brimstone" for alternatives that each stand for a
+ * material; `plain` where the recipe takes any material ("load of soil").
+ */
+export function inputWords(env: MessageEnv | { readonly registry: Registry; readonly strings: Strings }, input: NamedInput, n: number, plain = matchName(env.registry, input.match, n, env.strings)): string {
+  if (input.material === 'flux') return env.strings.get(n === 1 ? 'ui.orders.input.flux' : 'ui.orders.input.flux_many');
+  const table = env.registry.table<NamedRow>('materials');
+  const materials = input.materials ?? (input.material === undefined ? [] : [input.material]);
+  if (materials.length === 0 || !materials.every((id) => table.has(id)) || input.match === 'any') return plain;
+  if (input.match.includes('|')) return listText(env.strings, materials.map((id) => table.byId(id)?.name ?? id), 'or');
+  const row = env.registry.table<NamedRow & { readonly category?: string }>('items').byId(input.match);
+  if (row === undefined) return plain;
+  if (materials.length === 1) return materialItemName(table.byId(materials[0] as string)?.name ?? '', row, n);
+  return `${listText(env.strings, materials.map((id) => table.byId(id)?.name ?? id), 'or')} ${plain}`;
+}
+
+/** The input a reason or an event names by its match, in the words of the recipes that take it; the plain name when they differ, or none does. */
+export function inputNamed(env: MessageEnv, match: string, recipes: readonly (WorkshopRecipe | undefined)[]): string {
+  const plain = matchName(env.registry, match, 1, env.strings);
+  const names = new Set(recipes.flatMap((recipe) => (recipe?.inputs ?? []).filter((input) => input.match === match).map((input) => inputWords(env, input, 1, plain))));
+  return names.size === 1 ? [...names][0] as string : plain;
+}
+
+/** The units in stock an input takes, of the materials it names. */
+export function unitsFor(readers: ReaderSet, registry: Registry, input: NamedInput): number {
+  if (!readers.has('13')) return 0;
+  return readers.of<ItemsReader>('13').countAvailable(recipeInputFilter(registry, input, { recipe: 0 as WorkOrder['recipe'], remaining: 1, mode: 'once', threshold: 0, priority: 5, materialFilter: null }));
 }
 
 export function inputLack(env: MessageEnv, recipe: WorkshopRecipe, reason: string | null, order?: WorkOrder): InputLack | null {
@@ -1720,7 +1761,7 @@ export function inputLackOf(env: MessageEnv, recipe: WorkshopRecipe, input: Work
   const have = items.countAvailable(filter);
   // Steel's stone is flux stone: any other in stock is no help, so the lack does not call it "stone".
   const flux = input.material === 'flux';
-  const word = (n: number): string => flux ? env.strings.get(n === 1 ? 'ui.orders.input.flux' : 'ui.orders.input.flux_many') : inputName(env, input.match, named, n, input.flagged);
+  const word = (n: number): string => flux ? env.strings.get(n === 1 ? 'ui.orders.input.flux' : 'ui.orders.input.flux_many') : inputName(env, input.match, named, n, input.flagged, input.materials !== undefined);
   const units = (n: number): string => `${n} ${word(n)}`;
   // Enough in stock of a same-material input but too few of each material: the materials there are.
   if (have >= input.count && input.sameMaterial === true) {
@@ -1798,13 +1839,13 @@ export function lackHeld(lack: InputLack): boolean {
 /**
  * The inputs an `out of reach <ids>` reason names (`12` § Operation 2: an order whose inputs exist
  * but none within reach of the workshop's worker is skipped for a while): "charcoal", "charcoal or
- * coal"; null for any other reason.
+ * coal", with the material the recipe names, "sand load"; null for any other reason.
  */
-export function outOfReach(env: MessageEnv, reason: string | null): { match: string; item: string } | null {
+export function outOfReach(env: MessageEnv, reason: string | null, recipe?: WorkshopRecipe): { match: string; item: string } | null {
   const far = reason === null ? null : /^out of reach (.+)$/.exec(reason);
   if (far === null) return null;
   const match = far[1] as string;
-  return { match, item: matchName(env.registry, match, 1, env.strings) };
+  return { match, item: inputNamed(env, match, [recipe]) };
 }
 
 /**
@@ -1862,7 +1903,7 @@ export function foodNeed(env: MessageEnv): number {
 export function workshopBlockText(env: MessageEnv, reason: string | null, recipe?: WorkshopRecipe, order?: WorkOrder): string {
   const s = env.strings;
   if (reason === null) return '';
-  const far = outOfReach(env, reason);
+  const far = outOfReach(env, reason, recipe);
   if (far !== null) return s.get('ui.block.out_of_reach', { item: far.item });
   const kept = materialKept(env, reason);
   if (kept !== null) return s.get(kept.idea === true ? 'ui.block.material_kept_idea' : 'ui.block.material_kept', { item: kept.item, material: kept.material, recipe: kept.recipe });

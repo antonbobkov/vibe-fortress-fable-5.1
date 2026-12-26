@@ -1,6 +1,8 @@
 # T-1754 — One level decides how far water runs, and nothing says so
 
-**Source:** [play-test 54](../../reports/audits/2026-12-26-playtest-54.md), finding 2 · **Kind:** words · **Severity:** high for a player who builds, nothing for the rest · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 54](../../../reports/audits/2026-12-26-playtest-54.md), finding 2 · **Kind:** words · **Severity:** high for a player who builds, nothing for the rest · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

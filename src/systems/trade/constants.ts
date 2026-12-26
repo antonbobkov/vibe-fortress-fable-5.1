@@ -45,6 +45,9 @@ export const TRADE_JOB_PRIORITY = 2;
 /** Ticks of walking from the depot beyond which a Broker at a need leaves the trade to another trading dwarf (20 § The session); *unmeasured*. */
 export const TRADER_AWAY_TICKS = 200;
 export const MERCHANT_MARKUP = 120;
+/** § Valuation: percent of its species' value an animal trained for war or the hunt is worth, and one not yet grown (*unmeasured*). */
+export const TRAINED_VALUE_PERCENT = 150;
+export const YOUNG_VALUE_PERCENT = 50;
 /** Percent: a merchant good whose material the site lacks costs this much more (20 § The scarcity price). */
 export const SCARCITY_MARKUP = 250;
 export const MARGIN_BASE = 15;

@@ -106,6 +106,19 @@ describe('T-669 the click ladder', () => {
     expect(clickRung(readers, two)).toEqual({ kind: 'list' });
   });
 
+  it('a door, hatch, lever or plate comes before what lies on it; a second click lists the tile', () => {
+    const f = setup('t669-plate');
+    const at = f.w.index(20, 18, z);
+    const plate = f.w.build('pressure_plate', at, 'granite');
+    f.w.spawnItem('log', 'oak', at);
+    expect(clickRung(f.w.readers, at)).toEqual({ kind: 'building', id: plate });
+    expect(tileListRows(f.w.readers, registry, strings, at)[0]?.target).toEqual({ kind: 'building', id: plate });
+    click(f, 20, 18);
+    expect(f.screen.ui.panel).toBe('building');
+    click(f, 20, 18);
+    expect(f.screen.ui.panel).toBe('look');
+  });
+
   it('then the building, then the zone, then the bare tile; a dwarf on a building is the dwarf', () => {
     const table = w.index(20, 14, z);
     const id = w.build('table', table, 'oak');

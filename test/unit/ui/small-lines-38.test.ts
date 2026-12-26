@@ -53,12 +53,12 @@ describe('play-test 38, small lines', () => {
     expect(say({ type: 'CreatureDied', id: 501, cause: 'killed', killerId: 0, tile: at, species: registry.table('creatures').index('human'), name: 'human', faction: 'trader:hillfolk', wornItems: [] })).toContain('A Hillfolk merchant');
   });
 
-  it('a door under a heap of things comes before them in Look, with a number', () => {
+  it('a door under one log or a heap comes before the things in Look, with a number', () => {
     const { w, door } = beastHall({ seed: 'heap' });
     const at = w.index(DOOR.x, DOOR.y, Z);
     const kinds = (): string[] => tileListRows(w.readers, registry, strings, at).map((r) => r.target?.kind ?? '');
     w.spawnItem('log', 'oak', at, 1);
-    expect(kinds()).toEqual(['item', 'building']);
+    expect(kinds()).toEqual(['building', 'item']);
     for (const wood of ['pine', 'oak', 'pine', 'oak', 'pine', 'oak', 'pine', 'oak', 'pine']) w.spawnItem('log', wood, at, 1);
     expect(tileListRows(w.readers, registry, strings, at)[0]?.target).toEqual({ kind: 'building', id: door });
     expect(kinds().filter((k) => k === 'item').length).toBeGreaterThan(8);

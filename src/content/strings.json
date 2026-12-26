@@ -335,6 +335,7 @@
   "hint.hint_walk_beds": "Dwarves walk {tiles} tiles to bed on average. Beds near the workshops save long walks.",
   "hint.hint_walk_food": "Dwarves walk {tiles} tiles to their food and drink on average. Food and drink near the workshops save long walks.",
   "hint.hint_wand": "A wand is quick and soft; a shod staff is slow and hard.",
+  "hint.hint_water": "Water runs along its own level for some twenty to thirty tiles and stops. With full water above it, it runs to the end of the tunnel. [?] Later says how deep to dig, and how to shut it.",
   "hint.hint_winter": "Winter comes in 60 days. Farms need soil or mud. Cave crops grow in the dark, but in a cold region a cave within two levels of the surface freezes in winter; three levels down stays warm.",
   "intro.deer": "The deer had seen dwarves before. It was not impressed.",
   "intro.found": "At last: a mountain with nobody in it.",
