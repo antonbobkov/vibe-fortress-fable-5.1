@@ -277,6 +277,16 @@ describe('T-1648 a raid of the hall\'s own', () => {
     sound(h);
   }, LONG);
 
+  it('lets nobody at home have killed whoever dies of what he brought back', () => {
+    const h = raidHall({ minDays: 1 });
+    // A sparring partner struck him last.
+    const { lastAttacker } = h.w.game.world.scheduler.byId('17') as unknown as { lastAttacker: Map<EntityId, EntityId> };
+    lastAttacker.set(h.fighters[0]!, h.fighters[1]!);
+    expect(h.send()).toBe('ok');
+    until(h, () => state(h) === 'home', 10);
+    expect(lastAttacker.get(h.fighters[0]!)).toBeUndefined();
+  }, LONG);
+
   it('makes a place scouted when one goes to look', () => {
     const h = raidHall({ minDays: 1 });
     const scout = h.home[1]!;

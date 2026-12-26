@@ -198,7 +198,12 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
     // 27 § Being away: who comes home hurt is among the wounded again.
     if (event.type === 'SortieRunner' || event.type === 'SortieReturned' || event.type === 'StrayCameHome') {
       const back = [event['dwarfId'], event['animalId'], ...(event['home'] as EntityId[] ?? []), ...(event['beasts'] as EntityId[] ?? [])] as (EntityId | undefined)[];
-      for (const id of back) if (id !== undefined && ctx.world.entities.get(id, C.Body)?.parts.some((p) => p.wounds.length > 0) === true) this.wounded.add(id);
+      for (const id of back) {
+        if (id === undefined) continue;
+        // Who dies of what he brought home did not die of whoever last struck him here.
+        this.lastAttacker.delete(id);
+        if (ctx.world.entities.get(id, C.Body)?.parts.some((p) => p.wounds.length > 0) === true) this.wounded.add(id);
+      }
       return;
     }
 

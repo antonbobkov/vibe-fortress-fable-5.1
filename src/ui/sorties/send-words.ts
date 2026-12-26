@@ -271,6 +271,13 @@ export function noHealerText(ctx: SortieWords, going: readonly EntityId[]): stri
   return n === 0 ? strings.get('ui.send_sortie.no_healer') : strings.get('ui.send_sortie.no_healer_wounded', { n });
 }
 
+/** That none of the hands can bind a wound (27 § Coming home: an open one may fester on the way); '' while one can, for scouts, and where nobody is to fight. */
+export function noDresserText({ readers, strings }: SortieWords, order: Pick<SortieOrder, 'place' | 'way' | 'hands'>, place: PlaceView | undefined): string {
+  if (order.way === 'scout' || place === undefined || place.empty !== undefined || !readers.has('10')) return '';
+  const dwarves = readers.of<DwarvesReader>('10');
+  return order.hands.some((id) => dwarves.skill(id, 'medicine') > 0) ? '' : strings.get('ui.send_sortie.no_dresser');
+}
+
 /** What taking a goblin camp buys, for a party home at `due`: `bought` false where the goblins are used to it. Null for any other place, and where no goblin raid comes by the schedule. */
 export function truceLine(ctx: SortieWords, key: string, due: Tick): { readonly text: string; readonly bought: boolean } | null {
   const place = ctx.readers.of<SortiesReader>('27').seenPlace(key);

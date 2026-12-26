@@ -1309,6 +1309,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.send_sortie.answer.lair_late_up': 'It would be home just before us, and awake.',
   'ui.send_sortie.answer.lair': 'If it dies there, it never comes here. If it wakes to a theft and lives, it comes here for what is gone.',
   'ui.send_sortie.answer.hillfolk': 'These are Hillfolk gone bad. The Hillfolk mind each one killed, a little.',
+  'ui.send_sortie.no_dresser': 'No medic goes along. Their wounds stay open on the way home, and may fester.',
   'ui.send_sortie.no_healer': 'Nobody stays who has learned to heal.',
   'ui.send_sortie.no_healer_wounded': 'Nobody stays who has learned to heal. {n} wounded {n|!lies|!lie} here.',
   'ui.send_sortie.guards_left': '{n|soldier stays|soldiers stay} to guard the hall.',
