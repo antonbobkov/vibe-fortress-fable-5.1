@@ -4162,5 +4162,9 @@
   {
     "table": "hints",
     "id": "hint_carving"
+  },
+  {
+    "table": "thoughts",
+    "id": "grove_was_lost"
   }
 ]

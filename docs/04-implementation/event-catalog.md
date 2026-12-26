@@ -28,7 +28,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CavernWord` | `cavern, dwarfId, tile` | 03 (§ Discovery: the first dwarf on a breached cavern's own floor, once a cavern) | ui |
 | `GroveLit` | `tile, trees, late` | 03 (§ The lanternwood grove: made; `late` in a save older than groves) | ui |
 | `GroveSeen` | `dwarfId, tile, first` | 03 (a dwarf by the grove) | 15, 24, ui |
-| `GroveDark` | `tile, seen` | 03 (its last tree is felled; `seen` the dwarves who had stood by it) | 15, 24, ui |
+| `GroveDark` | `tile, how, seen` | 03 (its last tree is gone, `how`: `felled` or `blast`; `seen` the dwarves who had stood by it) | 15, 24, ui |
 | `ConstructionCollapsed` | `tiles[]` | 03 | 14, 13, ui |
 | `TreeFelled` | `tile, species` | 03 | 07, ui (none) |
 | `ChargePacked` | `tile, dwarfId, kegs` | 03 (a `pack_charge` job done: the charge laid, its fuse zone closed) | ui |

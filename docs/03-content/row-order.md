@@ -1049,3 +1049,4 @@ Every new row of every table goes at the end of this table, including generated 
 | confirmations | c_call_in |
 | hints | hint_born |
 | hints | hint_carving |
+| thoughts | grove_was_lost |

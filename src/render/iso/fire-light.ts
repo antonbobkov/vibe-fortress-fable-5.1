@@ -71,8 +71,8 @@ const CANDLE_EVENTS: ReadonlySet<string> = new Set(['JobCompleted', 'DayPassed']
 /** The events after which the burning tiles may have changed. */
 const FIRE_EVENTS: ReadonlySet<string> = new Set(['FireStarted', 'FireSpread', 'FireOut']);
 
-/** The events after which the lanternwood grove may have changed: made, or a tree of it felled. */
-const GROVE_EVENTS: ReadonlySet<string> = new Set(['GroveLit', 'TreeFelled']);
+/** The events after which the lanternwood grove may have changed: made, or a tree of it felled or blown up. */
+const GROVE_EVENTS: ReadonlySet<string> = new Set(['GroveLit', 'TreeFelled', 'Blasted']);
 
 /** A light building found: its id, its seeds and its light, and whether it lights only while it burns a candle. */
 interface Lamp {

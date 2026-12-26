@@ -1134,6 +1134,23 @@
     "announce": false
   },
   {
+    "id": "grove_was_lost",
+    "name": "grove was lost",
+    "text": "There were trees down there that shone. Nobody even got a chair out of the last of them.",
+    "value": {
+      "formula": "−3"
+    },
+    "hours": 96,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "GroveDark",
+      "target": ", every dwarf who has seen the grove, when a blast took its last tree"
+    },
+    "announce": false
+  },
+  {
     "id": "grove_went_dark",
     "name": "grove went dark",
     "text": "There were trees down there that shone. We made chairs of them.",
@@ -1146,7 +1163,7 @@
     "group": "none",
     "trigger": {
       "event": "GroveDark",
-      "target": ", every dwarf who has seen the grove"
+      "target": ", every dwarf who has seen the grove, when its last tree was felled"
     },
     "announce": false
   },
