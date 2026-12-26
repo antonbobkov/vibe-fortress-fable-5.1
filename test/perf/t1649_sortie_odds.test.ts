@@ -5,14 +5,17 @@
  *   T1649=1 T1649_SIZES=7 T1649_ARMOUR=iron npx vitest run -c vitest.perf.config.ts test/perf/t1649_sortie_odds.test.ts
  *
  * `T1649_N` fights each (12); lists by commas: `T1649_SIZES` (4,7,12), `T1649_SKILLS`, `T1649_ARMOUR`, `T1649_WAYS`, `T1649_BEASTS`,
- * `T1649_STRENGTHS`, `T1649_HANDS` (none; medic,miner,handler), `T1649_MULES` (0), and `T1649_TURN`, the order to turn back in thousandths of the party (333; 0 never, 1 at the first).
+ * `T1649_STRENGTHS`, `T1649_HANDS` (none; medic,miner,handler), `T1649_MULES` (0), and `T1649_TURN`, the order to turn back in thousandths of the party (333; 0 never, 1 at the first). `FRONT_RULE` (`front-rule.ts`): the rules of the front of a tile off.
  */
-import { describe, it } from 'vitest';
+import { describe, it, vi } from 'vitest';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { Pocket } from '@app/pocket';
 import type { PocketWay, PocketWork } from '@core/pocket';
 import { sortieOn, sortieParty, type SortieArmour } from '../scenarios/sortie-caves';
+
+vi.mock('@systems/combat/front', async (original) => (await import('./front-rule')).front(original as never));
+vi.mock('@systems/combat/go-round', async (original) => (await import('./front-rule')).goRound(original as never));
 
 const list = (name: string, all: string): string[] => (process.env[`T1649_${name}`] ?? all).split(',');
 const OUT = process.env['T1649_OUT'] ?? '.vite/t1649.jsonl';

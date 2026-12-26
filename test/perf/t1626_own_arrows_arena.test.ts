@@ -11,7 +11,8 @@
  * with a siege on its way, every squad Active and on pursue, for `OWN_DAYS` days; each play burns another number of
  * draws first. `OWN_CASES`: `now` the game as it is; `off` the hall's archers shoot carelessly past a comrade in a melee as well;
  * `past` they do so past one who stands behind the target; `spare` a raid's archers never do; `cap0` any
- * number strike from one tile (16 § Melee). One JSON row a trial in `out/own-arrows.jsonl`.
+ * number strike from one tile (16 § Attack cooldown) and nobody goes round, `round0` nobody goes round, `round12` they do within 12 steps, `room2` to a tile with fewer than two of their side.
+ * `OWN_THREATS`: the raid, `peril-size` as the game's own gear and roles make it (default `2-20`). One JSON row a trial in `out/own-arrows.jsonl`.
  */
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { describe, it, vi } from 'vitest';
@@ -44,11 +45,24 @@ vi.mock('@systems/combat/front', async (original) => {
   const inFront: typeof real.inFront = (...args) => rule.name === 'cap0' || real.inFront(...args);
   return { ...real, inFront };
 });
+vi.mock('@systems/combat/go-round', async (original) => {
+  const real = await original<typeof import('@systems/combat/go-round')>();
+  class GoRound extends real.GoRound {
+    override step(...args: Parameters<InstanceType<typeof real.GoRound>['step']>): number {
+      if (rule.name === 'cap0' || rule.name === 'round0') return -1;
+      if (/^round\d+$/.test(rule.name)) args[7] = Number(rule.name.slice(5));
+      if (/^room\d+$/.test(rule.name)) args[8] = Number(rule.name.slice(4));
+      return super.step(...args);
+    }
+  }
+  return { ...real, GoRound };
+});
 
 const N = Number(process.env['OWN_N'] ?? 0);
 const FROM = Number(process.env['OWN_FROM'] ?? 0);
 const list = (name: string, otherwise: string): string[] => (process.env[name] ?? otherwise).split(',').filter((x) => x !== '');
 const SAVE = process.env['OWN_SAVE'] ?? '';
+const THREATS = list('OWN_THREATS', '2-20');
 const DAYS = Number(process.env['OWN_DAYS'] ?? 5);
 
 interface Row {
@@ -59,6 +73,8 @@ interface Row {
   foeOwnHits: number; foesDeadByOwn: number;
   /** Ticks archers on duty held a foe that they could have shot at, and of them those in a wait of more than 100 ticks without a shot; the longest wait. */
   held: number; idle: number; longestWait: number;
+  /** The most raiders, and the most of the hall, on their feet on one tile with a foe at arm's length, over the fight. */
+  mostFoes: number; mostOurs: number;
 }
 
 /** Watches a game: call `step` after each tick, `done` for the row. */
@@ -66,7 +82,7 @@ function watch(game: HeadlessGame): { step(): void; row: Row } {
   const { world } = game;
   const ent = world.entities;
   const map = world.map;
-  const row: Row = { ownShotHits: 0, ownDeadByOwn: 0, ownDead: 0, foesDead: 0, foesDeadByShot: 0, shots: 0, front: 0, past: 0, beyond: 0, walkedIn: 0, foeOwnHits: 0, foesDeadByOwn: 0, held: 0, idle: 0, longestWait: 0 };
+  const row: Row = { ownShotHits: 0, ownDeadByOwn: 0, ownDead: 0, foesDead: 0, foesDeadByShot: 0, shots: 0, front: 0, past: 0, beyond: 0, walkedIn: 0, foeOwnHits: 0, foesDeadByOwn: 0, held: 0, idle: 0, longestWait: 0, mostFoes: 0, mostOurs: 0 };
   const faction = new Map<EntityId, string>();
   const at = new Map<EntityId, TileIndex>();
   const shotLine = new Map<EntityId, { ray: TileIndex[]; to: number; where: Map<EntityId, number> }>();
@@ -135,6 +151,17 @@ function watch(game: HeadlessGame): { step(): void; row: Row } {
   const step = (): void => {
     note();
     const tick = world.calendar.tick;
+    const crowd = new Map<string, number>();
+    for (const id of ent.with(C.Creature, C.Position)) {
+      const who = side(id);
+      const p = ent.get(id, C.Position)!;
+      const q = ent.get(world.services.combat?.targetOf(id) ?? 0, C.Position);
+      if (who === 'other' || ent.get(id, C.Body)?.conscious === false || q === undefined || q.z !== p.z || Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) > 1) continue;
+      const n = (crowd.get(`${who}:${p.x}:${p.y}`) ?? 0) + 1;
+      crowd.set(`${who}:${p.x}:${p.y}`, n);
+      if (who === 'foe') row.mostFoes = Math.max(row.mostFoes, n);
+      else row.mostOurs = Math.max(row.mostOurs, n);
+    }
     for (const id of ent.with(C.Soldier, C.Position)) {
       const s = ent.get(id, C.Soldier)!;
       const launcher = launcherOf(id);
@@ -152,7 +179,8 @@ function watch(game: HeadlessGame): { step(): void; row: Row } {
   return { step, row };
 }
 
-function fight(room: boolean, marksSkill: number, seed: number): Row & { ticks: number } {
+function fight(room: boolean, marksSkill: number, seed: number, threat: string): Row & { ticks: number } {
+  const [peril, size] = threat.split('-').map(Number) as [number, number];
   const w = new TestWorld({ world: 'flat-test', seed: `t1626-${room ? 'room' : 'open'}-${marksSkill}-${seed}`, embark: 'none', surfaceWildlife: 'none' });
   const ent = w.game.world.entities;
   const [cx, cy] = [47, 48];
@@ -186,10 +214,10 @@ function fight(room: boolean, marksSkill: number, seed: number): Row & { ticks: 
   }
   const partyId = ent.create('party');
   ent.add(partyId, C.Party, { civ: 'gloam', purpose: 'raid', members: [], leaderId: 0, state: 'approach', goalTile: 0, goalEntity: 0,
-    arrivedTick: w.tick, stateSince: w.tick, loot: [], edge: 'n', size: 20, morale: MORALE_START['raid'] ?? 100 });
+    arrivedTick: w.tick, stateSince: w.tick, loot: [], edge: 'n', size, morale: MORALE_START['raid'] ?? 100 });
   const rng = w.game.world.rngFor('18');
-  calculatePartyComposition('raid', 20, 30, 2, false, 3, []).forEach((p, i) => spawnHostileMember(w.game.world, w.game.registry, rng, partyId, p.species, p.role,
-    w.index(cx - 5 + (i % 10), cy - 24 - Math.floor(i / 10), Z), calculateGearTier(2, 'raid', p.isCaptain), p.isCaptain));
+  calculatePartyComposition('raid', size, 30, peril, false, 3, []).forEach((p, i) => spawnHostileMember(w.game.world, w.game.registry, rng, partyId, p.species, p.role,
+    w.index(cx - 5 + (i % 10), cy - 24 - Math.floor(i / 10), Z), calculateGearTier(peril, 'raid', p.isCaptain), p.isCaptain));
   const seen = watch(w.game);
   const start = w.tick;
   let gone = 0;
@@ -221,17 +249,17 @@ const mean = (xs: readonly number[]): number => xs.reduce((a, x) => a + x, 0) / 
 const half = (xs: readonly number[]): number => { const m = mean(xs); return 1.96 * Math.sqrt(xs.reduce((a, x) => a + (x - m) ** 2, 0) / Math.max(1, xs.length - 1) / Math.max(1, xs.length)); };
 
 describe.skipIf(N === 0)('T-1626 own dead by own shots', () => {
-  for (const scene of list('OWN_SCENES', 'open,room')) for (const skill of scene === 'siege' ? ['-'] : list('OWN_MARKS', '3')) for (const name of list('OWN_CASES', 'now')) {
-    it(`${scene}, crossbow ${skill}, ${name}`, async () => {
+  for (const scene of list('OWN_SCENES', 'open,room')) for (const skill of scene === 'siege' ? ['-'] : list('OWN_MARKS', '3')) for (const threat of scene === 'siege' ? ['-'] : THREATS) for (const name of list('OWN_CASES', 'now')) {
+    it(`${scene}, ${threat}, crossbow ${skill}, ${name}`, async () => {
       mkdirSync('out', { recursive: true });
       rule.name = name;
       const rows: (Row & { ticks: number })[] = [];
       for (let k = FROM; k < FROM + N; k += 1) {
-        const row = scene === 'siege' ? await siege(k) : fight(scene === 'room', Number(skill), k);
+        const row = scene === 'siege' ? await siege(k) : fight(scene === 'room', Number(skill), k, threat);
         rows.push(row);
-        appendFileSync('out/own-arrows.jsonl', `${JSON.stringify({ case: name, scene, skill, k, ...row })}\n`);
+        appendFileSync('out/own-arrows.jsonl', `${JSON.stringify({ case: name, scene, threat, skill, k, ...row })}\n`);
       }
-      console.log([`${scene}, crossbow ${skill}, ${name}, n ${N} from ${FROM}: mean ± 95%`,
+      console.log([`${scene}, ${threat}, crossbow ${skill}, ${name}, n ${N} from ${FROM}: mean ± 95%`,
         ...(Object.keys(rows[0]!) as (keyof Row)[]).map((f) => { const xs = rows.map((r) => r[f]); return `  ${f}: ${mean(xs).toFixed(2)} ± ${half(xs).toFixed(2)}`; })].join('\n'));
     }, 10_000_000);
   }

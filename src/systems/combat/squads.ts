@@ -15,7 +15,7 @@ import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { PathingReader } from '@core/readers';
 import { PERCEPTION_RADIUS, STAND_BY_TILES } from './constants';
 import { breachAt } from './breach';
-import { stepCloseUp, strikeWhoIsBeside } from './close-up';
+import { stepCloseUp, strikesFromHere, strikeWhoIsBeside } from './close-up';
 import { shotAtSquads, stepCover, type Posted } from './cover';
 import { isCreatureHostile, isGuest } from './factions';
 import { attackersOfTheHall, stepRescue } from './rescue';
@@ -44,11 +44,16 @@ function followsSquad(entities: EntityStore, id: EntityId): boolean {
 /**
  * Whether a squad's members are on duty (16 § Squads): in `train` or `active` mode, under a `watchful`
  * or `hearth` alert, or while a kill order stands in its queue (an `off` squad goes out for the kill
- * and back to work once its kills are done).
+ * and back to work once its kills are done; on `hold` it goes for none, and stays at work).
  */
 export function isSquadEffectiveActive(squad: Squad, alert: Alert): boolean {
   if (alert === 'watchful' || alert === 'hearth') return true;
-  return squad.mode === 'active' || squad.mode === 'train' || squad.orders.some((order) => order.kind === 'kill');
+  return squad.mode === 'active' || squad.mode === 'train' || (squad.stance !== 'hold' && squad.orders.some((order) => order.kind === 'kill'));
+}
+
+/** The order a squad carries out: the first; on `hold` the first that is no kill, which sends nobody from his post (16 § Squads, T-1679). */
+function orderNow(squad: Squad): SquadOrder | undefined {
+  return squad.stance === 'hold' ? squad.orders.find((order) => order.kind !== 'kill') : squad.orders[0];
 }
 
 /**
@@ -356,16 +361,16 @@ export function squadOrder(
     squad.orders.splice(standing < 0 ? squad.orders.length : standing, 0, order);
     // A kill order puts an `off` squad on duty (§ Squads): its armed members take the target now; the
     // unarmed stay at work. A squad already on duty takes it whole.
-    for (const m of squad.members) {
+    if (squad.stance !== 'hold') for (const m of squad.members) {
       const soldier = entities.get(m, C.Soldier);
       if (soldier !== undefined && !soldier.onDuty && goesToKill(entities, registry, m, readers)) entities.add(m, C.Soldier, { ...soldier, onDuty: true });
     }
     const first = squad.orders[0];
-    const sent = first?.kind !== 'kill' ? [] : squad.members.filter((m) => entities.get(m, C.Soldier)?.onDuty === true && followsSquad(entities, m));
+    const sent = first?.kind !== 'kill' || squad.stance === 'hold' ? [] : squad.members.filter((m) => entities.get(m, C.Soldier)?.onDuty === true && followsSquad(entities, m));
     if (first?.kind === 'kill' && sent.length > 0) {
       // § Squads, going together: with some there and some not, nobody goes in yet; the squad's next step says who waits.
       const near = sent.filter((m) => nearPrey(entities, m, first.targetId)).length;
-      const waits = near > 0 && near < sent.length && squad.stance !== 'hold' && gathersFor(entities, first.targetId) &&
+      const waits = near > 0 && near < sent.length && gathersFor(entities, first.targetId) &&
         !(squad.muster?.targetId === first.targetId && squad.muster.closed === true);
       for (const m of sent) targets.setTarget(m, waits ? 0 : first.targetId);
     }
@@ -556,7 +561,7 @@ export function memberPost(ctx: PostContext, alert: Alert, m: EntityId): TileInd
   const squad = squadId === 0 ? undefined : entities.get(squadId, C.Squad);
   const pos = entities.get(m, C.Position);
   if (squad === undefined || pos === undefined || !squad.members.includes(m)) return null;
-  return fixedPost(ctx, squadId, squad, m, ctx.world.map.index(pos.x, pos.y, pos.z), alert, squad.orders[0]);
+  return fixedPost(ctx, squadId, squad, m, ctx.world.map.index(pos.x, pos.y, pos.z), alert, orderNow(squad));
 }
 
 export function stepSquads(
@@ -609,7 +614,7 @@ export function stepSquads(
       break;
     }
 
-    const currentOrder = squad.orders.length > 0 ? squad.orders[0] : undefined;
+    const currentOrder = orderNow(squad);
 
     // § Squads, going together: who is within sight of a kill order's creature and holds back for the others.
     // § Squads, standing by the wounded: a kill order waits while its creature is out of his sight.
@@ -622,7 +627,7 @@ export function stepSquads(
     let cover: ReadonlyMap<EntityId, TileIndex> | null = null;
     // § Squads, closing up: the tile beside a foe at one of its posts that a member steps up to.
     let closeUp: ReadonlyMap<EntityId, TileIndex> | null = null;
-    const holds = squad.stance === 'hold' && currentOrder?.kind !== 'kill';
+    const holds = squad.stance === 'hold';
     if (squad.cover !== undefined || shotAt.has(squadId) || (holds && (attackers.length > 0 || squad.members.some((m) => targets.targetOf(m) !== 0)))) {
       const posted: Posted[] = [];
       for (const m of holds ? squad.members : []) {
@@ -664,7 +669,7 @@ export function stepSquads(
         }
       }
 
-      // If already has an active target, keep engaging. A `hold` soldier with no kill order notes its
+      // If already has an active target, keep engaging. A `hold` soldier notes its
       // post: 16's attack step walks it back there while it cannot strike the target (§ Squads, T-502).
       // One that stands by the wounded lets go a foe that is out of his sight and goes for nobody.
       if (stands && targets.targetOf(m) !== 0 && !nearPrey(entities, wounded, targets.targetOf(m)) &&
@@ -677,10 +682,17 @@ export function stepSquads(
       if (soldier.stance === 'hold' && targets.targetOf(m) !== 0) strikeWhoIsBeside(ctx, m, tileM, targets);
       const activeTarget = targets.targetOf(m);
       if (activeTarget !== 0) {
-        if (!stands && soldier.stance === 'hold' && currentOrder?.kind !== 'kill') {
+        if (!stands && soldier.stance === 'hold') {
           const post = cover?.get(m) ?? closeUp?.get(m) ?? fixedPost(ctx, squadId, squad, m, tileM, alert, currentOrder);
           if (post !== null) holdPosts.set(m, post);
         }
+        continue;
+      }
+
+      // § Squads: on `hold` a kill order's creature is struck from where he stands, and nobody goes to it.
+      const inReach = soldier.stance !== 'hold' ? undefined : squad.orders.find((o) => o.kind === 'kill' && strikesFromHere(ctx, m, tileM, o.targetId));
+      if (inReach?.kind === 'kill') {
+        targets.setTarget(m, inReach.targetId);
         continue;
       }
 
@@ -766,6 +778,9 @@ export function stepSquads(
 
       if (destTile !== null && destTile !== tileM) {
         ctx.world.services.movement?.walkTo(m, destTile, 'combat', ctx);
+      } else if (destTile === null && soldier.stance === 'hold' && squad.orders[0]?.kind === 'kill') {
+        // Put on hold on the way to a kill, with no post to go back to: he stays where he is.
+        ctx.world.services.movement?.stopWalking(m);
       }
     }
   }
