@@ -57,7 +57,7 @@ export interface Muster {
 /** One reason the order would be refused, with the numbers its line names. */
 export interface SortieRefusal {
   readonly reason: RejectReason;
-  /** `home_floor`: the grown dwarves who would stay; `out_of_reach`: the days each way; `short_supplies`: what the hall can spare. */
+  /** `home_floor`: the grown dwarves who would stay; `out_of_reach`: the days each way; `short_supplies`: what lies in the hall. */
   readonly n?: number;
   /** `short_supplies`: what is needed, and of what. */
   readonly needs?: number;
@@ -80,11 +80,11 @@ export type SortieConfirmation = { readonly id: string; readonly given: boolean 
   | { readonly kind: 'robs'; readonly civ: Civ; readonly standing: { readonly now: number; readonly after: number } }
 );
 
-/** Meals or drinks for the road: what the order takes, what lies in the hall, and what of it the hall can spare. */
+/** Meals or drinks for the road: what the order takes, what lies in the hall, and for how many whole days the rest is enough for those at home, a guest among them. */
 export interface SupplyCount {
   readonly needs: number;
   readonly has: number;
-  readonly spare: number;
+  readonly left: number;
 }
 
 /** All that is said of an order before it is given. `SendSortie` refuses with the first of `refusals`. */

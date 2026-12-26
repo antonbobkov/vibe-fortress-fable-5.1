@@ -19,7 +19,7 @@ import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
 import type { ItemsReader } from '@systems/items';
 import { CARAVAN_BAN_REP } from '@systems/trade/constants';
-import { cagesFor, comesOnARope, SORTIE_MAX_FIRST, type SortieCheck, type SortieChoice, type SortieOrder, type SortiesReader, type StaysWhy, type TurnBack } from '@systems/sorties';
+import { cagesFor, comesOnARope, SORTIE_LARDER_KEEP_DAYS, SORTIE_MAX_FIRST, type SortieCheck, type SortieChoice, type SortieOrder, type SortiesReader, type StaysWhy, type TurnBack } from '@systems/sorties';
 import { markPortrait } from '../graphical/portraits';
 import type { KeyContext } from '../keymap';
 import { capitalize, listText, reputationFigure, speciesPlural } from '../messages';
@@ -29,7 +29,7 @@ import { graphics, rowMark } from '../panels/gfx';
 import { placeBare, placeEmpty, placeGoods, placeGoodText, placeHeldBy, placeSprite, placeStanding } from '../place-lines';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
 import { HAND_ROLES, SortieDraft, wearsMetal } from '../sorties/draft';
-import { answerLines, bestGo, noHealerText, offerNote, offerText, peopleWords, raidsMeanwhile, refusalText, tradeText, truceLine, turnBackAt, worstText } from '../sorties/send-words';
+import { answerLines, bestGo, larderLines, noHealerText, offerNote, offerText, peopleWords, raidsMeanwhile, refusalText, tradeText, truceLine, turnBackAt, worstText } from '../sorties/send-words';
 import { drawTrials } from '../sorties/trials-view';
 import { thingsText } from '../sorties/grudge-words';
 import { hallWants, type Want } from '../sorties/wants';
@@ -526,17 +526,17 @@ export class SendSortieScreen implements Screen {
     return row + 1 + wrapLabel(s, col, row + 1, strings.get('ui.send_sortie.no_calling_back'), { fg: t.dim, width: cols, keys: false });
   }
 
-  /** Food and drink for the road, each with what the hall can spare. */
+  /** Food and drink for the road, each with what the hall has. */
   private drawSupplies(s: Surface, col: number, row: number, cols: number, check: SortieCheck): number {
     const { strings } = this.host;
     const t = s.theme;
     label(s, col, row, strings.get('ui.send_sortie.carry'), { fg: t.value, width: cols, keys: false });
     row += 1;
     for (const what of ['meals', 'drinks'] as const) {
-      const { needs, spare } = check.supplies[what];
+      const { needs, has, left } = check.supplies[what];
       label(s, col + 2, row, strings.get(`ui.send_sortie.${what}`), { keys: false });
-      const text = strings.get('ui.send_sortie.needs_spare', { n: needs, spare });
-      label(s, col + cols - text.length, row, text, { fg: needs > spare ? t.alert : t.good, keys: false });
+      const text = strings.get('ui.send_sortie.of', { n: needs, of: has });
+      label(s, col + cols - text.length, row, text, { fg: needs > has || left < SORTIE_LARDER_KEEP_DAYS ? t.alert : t.good, keys: false });
       row += 1;
     }
     if (check.means !== undefined) row += wrapLabel(s, col + 2, row, strings.get(`ui.send_sortie.means.${check.means}`), { fg: check.means === 'axes' ? t.alert : t.good, width: cols - 2, keys: false });
@@ -607,13 +607,13 @@ export class SendSortieScreen implements Screen {
     return row;
   }
 
-  /** The last word at the column's foot, where the eye ends: why not, or when they are home. */
+  /** The last word at the column's foot, where the eye ends: why not, or how little is left to eat here and when they are home. */
   private footLines(s: Surface, check: SortieCheck, order: SortieOrder): readonly { readonly text: string; readonly fg: Rgb }[] {
     const { strings } = this.host;
     const refusals = this.refusals(check);
     return refusals.length > 0
       ? refusals.slice(0, 2).map((refusal) => ({ text: refusalText(this.host, order, refusal), fg: s.theme.alert }))
-      : [{ text: strings.get('ui.send_sortie.home_by', { date: sortieDate(strings, check.due) }), fg: s.theme.value }];
+      : [...larderLines(strings, check).map((text) => ({ text, fg: s.theme.alert })), { text: strings.get('ui.send_sortie.home_by', { date: sortieDate(strings, check.due) }), fg: s.theme.value }];
   }
 
   private refusals(check: SortieCheck): SortieCheck['refusals'] {

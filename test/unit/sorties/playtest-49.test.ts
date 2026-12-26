@@ -6,9 +6,11 @@ import { reckon, type Reckoning, type TrialEnd } from '@core/reckoning';
 import type { ReaderSet } from '@core/readers';
 import type { HeldDwarf, LostThing, SortieOrder, SortiesReader } from '@systems/sorties';
 import { SendSortieScreen } from '@ui/screens/send_sortie';
-import { turnedText } from '@ui/sorties/send-words';
+import { larderLines, turnedText } from '@ui/sorties/send-words';
+import { Strings } from '@ui/strings';
 import { press, surface } from '../ui/ui-fixture';
 import { campHall, type CampHall, type CampKind } from './camp-hall';
+import { raidHall } from './raid-hall';
 
 const LONG = 300_000;
 
@@ -98,5 +100,21 @@ describe('T-1718 the foot of the send screen', () => {
     expect(said({ place: h.camp('goblin_hold'), way: 'storm', turnBack: 'never' })).toBe('In 27 of 48 the day was over before the fight was, and they came home.');
     expect(said({ place: h.camp('goblin_hold'), way: 'storm', turnBack: 'third' })).toContain('when told to');
     expect(turnedText(h.words(), trials(3, h), { place: h.camp('goblin_hold'), way: 'storm', turnBack: 'third' })).toBe('');
+  }, LONG);
+});
+
+describe('T-1723 supplies', () => {
+  it('refuse only a party whose packs the larder cannot fill, and say what is left to those at home', () => {
+    const h = raidHall({ larder: 60 });
+    const check = h.reader().check(h.order());
+    expect(check.supplies.drinks.has).toBe(60);
+    expect(check.refusals).toEqual([]);
+    const { left } = check.supplies.drinks;
+    expect(left).toBeGreaterThan(0);
+    const strings = new Strings(h.w.game.registry);
+    expect(larderLines(strings, check)).toContain(`The hall has ${left} days of drink left.`);
+    expect(larderLines(strings, raidHall().reader().check(h.order()))).toEqual([]);
+    const poor = raidHall({ larder: 4 });
+    expect(poor.reader().check(poor.order()).refusals.map((r) => r.reason)).toEqual(['short_supplies', 'short_supplies']);
   }, LONG);
 });

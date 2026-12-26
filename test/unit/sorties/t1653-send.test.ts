@@ -119,8 +119,8 @@ describe('T-1653 the send screen', () => {
   });
 
   it('gives the reason in place of the date, and does not send', () => {
-    const { screen, submit, draw } = open(hall('known', 0, 20));
-    expect(draw()).toMatch(/Needs \d+ meals\. The hall can\s+spare 0/);
+    const { screen, submit, draw } = open(hall('known', 0, 4));
+    expect(draw()).toMatch(/Needs \d+ meals\. The hall has 4\./);
     expect(draw()).not.toContain('Home by');
     screen.key(press('Enter'));
     expect(submit).not.toHaveBeenCalled();

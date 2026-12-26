@@ -66,7 +66,7 @@ describe('T-1648 the order for a raid', () => {
   }, LONG);
 
   it('is refused when the larder is short, and in winter', () => {
-    const poor = raidHall({ minDays: 1, larder: 20 });
+    const poor = raidHall({ minDays: 1, larder: 4 });
     expect(reasons(poor)).toEqual(['short_supplies', 'short_supplies']);
     const winter = raidHall({ minDays: 1, startTick: 84 * TICKS_PER_DAY });
     expect(winter.send()).toBe('winter_closed');

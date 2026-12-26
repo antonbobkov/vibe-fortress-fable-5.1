@@ -217,13 +217,14 @@ export function checkOrder(hall: SortieHall, order: SortieOrder): SortieCheck {
   if (place !== undefined && winterCloses(hall, place, days.total)) refusals.push({ reason: 'winter_closed' });
 
   const atHome = readers.of<DwarvesReader>('10').list().length - people.length;
-  const count = (needs: number, has: number, keep: number): SupplyCount => ({ needs, has, spare: Math.max(0, has - keep) });
+  // `keep`: what those at home eat or drink in `SORTIE_LARDER_KEEP_DAYS`.
+  const count = (needs: number, has: number, keep: number): SupplyCount => ({ needs, has, left: Math.floor((Math.max(0, has - needs) * SORTIE_LARDER_KEEP_DAYS) / Math.max(1, keep)) });
   const supplies = {
     meals: count(mealsFor(people.length, days.total), items.countAvailable(FOOD), mealsFor(atHome, SORTIE_LARDER_KEEP_DAYS) + guestTakes(readers, 'meals', SORTIE_LARDER_KEEP_DAYS)),
     drinks: count(drinksFor(people.length, days.total), items.countAvailable(DRINK), drinksFor(atHome, SORTIE_LARDER_KEEP_DAYS) + guestTakes(readers, 'drinks', SORTIE_LARDER_KEEP_DAYS)),
   };
   for (const what of ['meals', 'drinks'] as const) {
-    if (supplies[what].needs > supplies[what].spare) refusals.push({ reason: 'short_supplies', what, needs: supplies[what].needs, n: supplies[what].spare });
+    if (supplies[what].needs > supplies[what].has) refusals.push({ reason: 'short_supplies', what, needs: supplies[what].needs, n: supplies[what].has });
   }
 
   const means = place?.kind === HOLD && !scouting && (place.emptyUntil ?? 0) <= hall.tick ? meansFor(order.way === 'sneak' ? 'sneak' : 'storm', readers, hall.registry) : undefined;

@@ -41,7 +41,7 @@ export function refusalText(ctx: SortieWords, order: SortieOrder, refusal: Sorti
   }
   if (reason === 'out_of_reach') return say('out_of_reach', { days: n });
   if (reason === 'home_floor') return say('home_floor', { floor: SORTIE_HOME_FLOOR, n });
-  if (reason === 'short_supplies') return say(refusal.what === 'drinks' ? 'short_drinks' : 'short_meals', { needs, n, days: SORTIE_LARDER_KEEP_DAYS });
+  if (reason === 'short_supplies') return say(refusal.what === 'drinks' ? 'short_drinks' : 'short_meals', { needs, n });
   if (reason === 'too_few') {
     const only = refusal.ids?.[0];
     if (order.way === 'scout') return say('no_scout');
@@ -54,6 +54,12 @@ export function refusalText(ctx: SortieWords, order: SortieOrder, refusal: Sorti
   }
   return say(reason === 'not_known' || reason === 'winter_closed' || reason === 'no_way_in' ? reason : 'not_found');
 }
+
+/** For how few days food and drink are left to those at home, a line for each of the two that is short; none for a hall with enough. */
+export const larderLines = (strings: Strings, check: SortieCheck): readonly string[] => (['meals', 'drinks'] as const).flatMap((what) => {
+  const { left } = check.supplies[what];
+  return left >= SORTIE_LARDER_KEEP_DAYS ? [] : [strings.get(`ui.send_sortie.left.${what}${left === 0 ? '.none' : ''}`, { days: left })];
+});
 
 /** The dwarves down at which a party of `n` turns for home; null for never. */
 export function turnBackAt(turn: TurnBack, n: number): number | null {
