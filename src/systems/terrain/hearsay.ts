@@ -7,14 +7,8 @@ import { TileFlag } from '@core/map3d';
 import type { HiddenPlace } from '@core/system';
 import type { TileIndex } from '@core/types';
 import { isRock, type TerrainCore } from './api';
+import { HEARSAY_FAR, HEARSAY_VEIN_ENOUGH, HEARSAY_VEIN_TILES } from './constants';
 import type { VaultState } from './state';
-
-/** A vein of fewer tiles is not worth a mark. */
-export const HEARSAY_VEIN_TILES = 6;
-/** The tiles past which more of a vein make a mark no better. */
-export const HEARSAY_VEIN_ENOUGH = 24;
-/** Tiles from the hearth at which a vein is worth half of one beside it. */
-export const HEARSAY_FAR = 24;
 
 /** The middle of a vault's roof. */
 function roofOf(core: TerrainCore, v: VaultState): TileIndex {

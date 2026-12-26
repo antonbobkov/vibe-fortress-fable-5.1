@@ -160,9 +160,9 @@ describe('T-424 saved keymaps', () => {
 
   it('loads the names one version saved under, context and default key', () => {
     const keys = fresh();
-    keys.loadOverrides([{ binding: 'map/<', spec: key(';') }, { binding: 'units_panel/i', spec: key('h') }]);
+    keys.loadOverrides([{ binding: 'map/<', spec: key(';') }, { binding: 'units_panel/i', spec: key('q') }]);
     expect(keys.resolve('map', press(';'))?.id).toBe('z_down');
-    expect(keys.resolve('units_panel', press('h'))?.id).toBe('idle_filter');
+    expect(keys.resolve('units_panel', press('q'))?.id).toBe('idle_filter');
     expect(keys.overrides().map((o) => o.binding).sort()).toEqual(['map/z_down', 'units_panel/idle_filter']);
   });
 
