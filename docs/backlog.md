@@ -14,13 +14,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1642 | [An aim for the weeks when a new hall has none](work/T-1642-an-aim-for-the-first-winter.md) | [play-test 42](../reports/audits/2026-12-25-playtest-42.md) | — | open |
 | T-1644 | [The hall's own raids: a party sent to a far place, a fight on a small map, loot, a tale](work/T-1644-dwarf-raids.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
 | T-1647 | [Mock-ups of the far map, the panel, the send screen and the tale viewer](work/T-1647-raids-mockups.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
-| T-1681 | [The caged, arms and stolen goods cannot be named on the send screen](work/T-1681-name-the-caged-and-the-goods.md) | [play-test 46](../reports/audits/2026-12-25-playtest-46.md) | — | open |
-| T-1682 | [What was stolen from us comes home without anybody fetching it](work/T-1682-own-things-lie-in-the-camp.md) | [play-test 46](../reports/audits/2026-12-25-playtest-46.md) | — | open |
-| T-1683 | [A won camp is left full, with our dead in it](work/T-1683-winners-bring-their-dead-home.md) | [play-test 46](../reports/audits/2026-12-25-playtest-46.md) | — | open |
-| T-1684 | [Only the first one asked for can be paid for](work/T-1684-pay-for-either-captive.md) | [play-test 46](../reports/audits/2026-12-25-playtest-46.md) | — | open |
-| T-1685 | [The send screen says five things that are not so](work/T-1685-send-screen-says-what-is-so.md) | [play-test 46](../reports/audits/2026-12-25-playtest-46.md) | — | open |
-| T-1686 | [Small lines around the raids](work/T-1686-small-lines-46.md) | [play-test 46](../reports/audits/2026-12-25-playtest-46.md) | — | open |
-| T-1687 | [A quiet region where a goblin raid is owed](work/T-1687-an-owed-raid-in-a-quiet-region.md) | [play-test 46](../reports/audits/2026-12-25-playtest-46.md) | — | open |
 | T-1694 | ["About 230 ☼", and the mounds bring 340](work/T-1694-worth-of-the-middle-raid.md) | [raids measured](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
 | T-1695 | [A forest fire is told as "The fire has burned out"](work/T-1695-a-fire-that-spreads-is-told.md) | [play-test 48](../reports/audits/2026-12-25-playtest-48.md) | — | open |
 | T-1696 | ["Active sends the squads", and they stay in the barracks](work/T-1696-squads-that-do-not-see-the-fight.md) | [play-test 48](../reports/audits/2026-12-25-playtest-48.md) | — | open |

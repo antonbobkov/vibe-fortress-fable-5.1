@@ -10,6 +10,7 @@
  * Going back is going there from the beginning: a whole fight takes a third of a second or so, a film less.
  */
 
+import type { PocketOurs } from '@core/pocket';
 import { seasonOf } from '@core/calendar';
 import { C } from '@core/components';
 import type { GameEvent } from '@core/events';
@@ -18,7 +19,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import type { TilePoint } from '@render/map-view';
-import type { FilmedEnd, TaleFight } from '@systems/sorties';
+import { endOfFilm, type FilmedEnd, type TaleFight } from '@systems/sorties';
 import { AnnouncementLog, type LogLine } from '@ui/announcements';
 import type { TaleShow, TaleShowState } from '@ui/sorties/tale-show';
 import type { Strings } from '@ui/strings';
@@ -47,6 +48,7 @@ export class TaleFightShow implements TaleShow {
   state: TaleShowState = 'asking';
   result: FilmedEnd | null = null;
   readonly people: readonly EntityId[];
+  readonly ours: readonly PocketOurs[];
   private pocket!: FightStage;
   private reel: FilmReel | null = null;
   private readonly place: TalePlace;
@@ -61,6 +63,7 @@ export class TaleFightShow implements TaleShow {
 
   constructor(private readonly fight: TaleFight, private readonly options: TaleFightOptions) {
     const { party } = fight.input;
+    this.ours = fight.input.ours ?? [];
     this.people = [...party.squads.flatMap((s) => s.members), ...party.hands];
     this.reel = this.readFilm();
     const land = { season: seasonOf(fight.input.startTick), ...(options.biome === undefined ? {} : { biome: options.biome }) };
@@ -73,7 +76,7 @@ export class TaleFightShow implements TaleShow {
     }
     this.runner = options.runner ?? new FightRunner({ seats: 1 });
     this.asked = this.runner.ask(fight.input);
-    this.asked.result.then((result) => this.known(result), () => this.known(null));
+    this.asked.result.then((result) => this.known(result === null ? null : endOfFilm(result)), () => this.known(null));
   }
 
   /** The film, where there is one that this version can show to its end. */

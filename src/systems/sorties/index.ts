@@ -7,7 +7,7 @@
  * a world without one (a test fixture, a scenario) has none.
  */
 
-import { yearOf } from '@core/calendar';
+import { seasonOf, yearOf } from '@core/calendar';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import type { CommandType } from '@core/command-types';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
@@ -51,7 +51,7 @@ export { lostAt } from './held';
 export type { LostThing } from './grudge-things';
 export { lostKey, type GrudgeEnd, type GrudgeLine, type GrudgeNews, type GrudgeView, type LostDwarf } from './grudge';
 export { goodAnswers } from './lacks';
-export { cagesFor } from './loot';
+export { cagesFor, comesOnARope } from './loot';
 export { SETTLEMENT } from './steading';
 export { drawHolds, goodWorth, type HeldGood, type SortOfGood } from './holds';
 export { builtKinds, drawnPlaces, placeKey, placesInReach, settledBy, type Place, type PlaceInReach } from './places';
@@ -61,7 +61,7 @@ export type { PlaceView, SortiesReader } from './reader';
 export { endOfFilm, packed, unpacked, type PackedInput } from './record';
 export { carries, drinksFor, mealsFor, tripDays } from './rules';
 export type { CancelWhy, HeardPlace, HeldDwarf, Knowing, PlaceSource, Sortie, SortiesStateV1 } from './state';
-export { heaped, takingWords, writeTale, type TaleFacts, type TaleLine } from './tale';
+export { heaped, oursWords, takingWords, writeTale, type TaleFacts, type TaleLine } from './tale';
 export { grudgeKinds, placeHolds, placeKind, placeKinds, type GrudgeKind, type HoldRow, type HoldWhat, type PlaceKindRow } from './tables';
 
 export interface SortiesOptions {
@@ -74,6 +74,18 @@ function holderWords(holders: readonly Holders[]): PlaceView['holder'] {
   const most = holders.reduce<Holders | undefined>((best, h) => (best === undefined || h.n > best.n ? h : best), undefined);
   const count = holders.reduce((sum, h) => sum + h.n, 0);
   return most === undefined ? undefined : { species: most.species, size: count === 1 ? 'one' : sizeBandOf(count) };
+}
+
+/** Who a goblin camp's wand is of. */
+const HEXER = 'gloam_hexer';
+/** Where a good is that somebody of the place has on him or is. */
+const WORN: readonly HeldGood['on'][] = ['holder', 'captain', 'beast'];
+
+/** When somebody may hold a place again that the hall has emptied. */
+function backIn(until: Tick, now: Tick): NonNullable<PlaceView['empty']> {
+  if (until - now > EMPTY_FOR_GOOD * TICKS_PER_YEAR / 2) return {};
+  const same = yearOf(until) === yearOf(now);
+  return { season: seasonOf(until), ...(same ? {} : { year: yearOf(until) }), ...(same && seasonOf(until) === seasonOf(now) ? { now: true as const } : {}) };
 }
 
 export class SortiesSystem extends BaseSystem<SortiesStateV1> {
@@ -531,11 +543,15 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const fewer = this.fewer(place, tick);
     const story = this.storyOf(place);
     const people = told ? peopleOf(place, this.map) : undefined;
-    const ours = this.book.lostAt(placeKey(place)).map(({ thing: { item: _item, corpse: _corpse, ...thing } }) => thing);
     const worth = (g: HeldGood): number => (place.said !== undefined && goodAnswers(place.said, g, registry) ? Infinity : goodWorth(g, registry) * g.count);
-    // With nobody there, there are no beasts to cut up.
-    const goods = place.goods.filter((g) => (g.what !== 'products' && g.what !== 'trophy') || (place.emptyUntil ?? 0) <= tick).sort((a, b) => (worth(a) === worth(b) ? 0 : worth(b) - worth(a)));
+    // With nobody there, nobody has anything on him, and there are no beasts to cut up. A wand is told of where a hexer has been seen.
+    const until = place.emptyUntil ?? 0;
+    const empty = until > tick;
+    const hexer = place.known === 'scouted' && this.holdersOf(place, place.scouted ?? tick).some((h) => h.species === HEXER);
+    const goods = place.goods.filter((g) => !(empty && (WORN.includes(g.on) || g.what === 'products' || g.what === 'trophy')) && (g.what !== 'wand' || hexer)).sort((a, b) => (worth(a) === worth(b) ? 0 : worth(b) - worth(a)));
     const carried = place.known === 'scouted' && holders.length > 0 && goods.some(onCaptain) ? artifactAway(this.artifacts()) : undefined;
+    // What a captain has on him does not lie there with the rest.
+    const ours = this.lostAt(placeKey(place)).filter(({ thing }) => carried === undefined || thing.kind !== 'artifact' || thing.name !== carried.design.name).map(({ thing: { item: _item, corpse: _corpse, ...thing } }) => thing);
     return {
       key: placeKey(place),
       kind: place.kind,
@@ -556,6 +572,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       ...(fresh ? { holders } : {}),
       ...(place.ended === undefined ? {} : { ended: place.ended }),
       ...(this.isHere(place) ? { here: true as const } : {}),
+      ...(!told || !empty ? {} : { empty: backIn(until, tick) }),
       ...(place.wary === true && holders.length > 0 ? { wary: true as const } : {}),
       ...(fewer === 0 || holders.length === 0 ? {} : { fewer }),
       ...(days === undefined ? {} : { scoutedDays: days }),
@@ -604,9 +621,14 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       marchNeeds: (id) => this.road.marks(this.live(), id),
       waits: (id) => this.ctxRef !== null && this.road.atPlace(this.live(), id, this.ctxRef),
       grudges: () => this.book.read((artifact) => this.isAway(artifact)),
-      lostAt: (key) => this.book.lostAt(key),
+      lostAt: (key) => this.lostAt(key),
       smallLosses: () => this.book.uncounted(),
     };
+  }
+
+  /** What of the hall's lies in a place now; not an artifact that a captain has out with him. */
+  private lostAt(key: string): ReturnType<GrudgeBook['lostAt']> {
+    return this.book.lostAt(key).filter(({ thing }) => thing.kind !== 'artifact' || this.isAway(thing.name ?? ''));
   }
 
   private artifacts(): readonly ArtifactRecord[] {

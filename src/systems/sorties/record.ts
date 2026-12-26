@@ -76,6 +76,6 @@ export function unpacked(pack: PackedInput): PocketInput {
 
 /** What is kept of a fight's end beside its film: the marks on the screen's bar and the words under it. */
 export function endOfFilm(result: PocketResult): FilmedEnd {
-  const { outcome, ticks, going, moments, takings, dead, digest } = result;
-  return structuredClone({ outcome, ticks, ...(going === undefined ? {} : { going }), moments, takings, dead, digest });
+  const { outcome, ticks, going, moments, takings, dead, digest, taken } = result;
+  return structuredClone({ outcome, ticks, ...(going === undefined ? {} : { going }), moments, takings, dead, digest, ...(taken.length === 0 ? {} : { caged: taken.map((t) => t.id) }) });
 }

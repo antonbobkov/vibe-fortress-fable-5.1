@@ -51,18 +51,20 @@ describe('T-1646 places of a region', () => {
     }
   });
 
-  it('gives two halls of one world the same places, but for the first cave of each, whichever asks first', () => {
+  it('gives two halls of one world the same places, but for the first cave and the lairs of each, whichever asks first', () => {
+    // A lair is of a beast that may come to that hall (18 § Great beasts), and may share its region with another place.
+    const shows = (map: ReturnType<typeof world>, id: number): ReturnType<typeof placesInReach> => placesInReach(map, id, registry).filter((p) => p.kind !== 'beast_lair');
     const a = world('t1646-two');
     const b = world('t1646-two');
     const [one, two] = halls(a, 7).flatMap((id) => {
-      const shared = placesInReach(a, id, registry);
-      const other = Array.from(travelCosts(a, id, 4).keys()).find((n) => n !== id && placesInReach(a, n, registry).some((p) => p.first !== true && shared.some((q) => q.first !== true && q.region === p.region)));
+      const shared = shows(a, id);
+      const other = Array.from(travelCosts(a, id, 4).keys()).find((n) => n !== id && shows(a, n).some((p) => p.first !== true && shared.some((q) => q.first !== true && q.region === p.region)));
       return other === undefined ? [] : [[id, other] as const];
     })[0] ?? [0, 0];
     const drawn = new Set(drawnPlaces(b, registry).map((p) => p.region));
-    const second = new Map(placesInReach(b, two, registry).filter((p) => p.first !== true).map((p) => [p.region, p]));
-    placesInReach(b, one, registry);
-    const both = placesInReach(a, one, registry).filter((p) => p.first !== true && second.has(p.region) && drawn.has(p.region));
+    const second = new Map(shows(b, two).filter((p) => p.first !== true).map((p) => [p.region, p]));
+    shows(b, one);
+    const both = shows(a, one).filter((p) => p.first !== true && second.has(p.region) && drawn.has(p.region));
     expect(both.length).toBeGreaterThan(0);
     for (const p of both) expect({ ...second.get(p.region), travel: 0 }).toEqual({ ...p, travel: 0 });
     expect(drawnPlaces(a, registry)).toEqual(drawnPlaces(b, registry));
@@ -121,13 +123,16 @@ describe('T-1646 what the hall knows', () => {
   const home = halls(map, 1).find((id) => placesInReach(map, id, registry).length >= 2) as number;
 
   it('hears enough of its first place to go there, then rumours, then more of them, and shows only what it has been told', () => {
-    const { game, talk, reader } = hall(map, home);
-    const near = placesInReach(map, home, registry);
+    const { game, system, talk, reader } = hall(map, home);
+    // With the caves and the camps: which of many places is told of first is not the matter here.
+    system.wave = 2;
+    const near = placesInReach(map, home, registry, 2);
     talk('hillfolk');
     expect(reader().seen()).toMatchObject([{ known: 'known', days: near[0]?.travel, civ: 'hillfolk' }]);
     talk('hillfolk');
     const rumour = reader().seen().find((p) => p.known === 'rumoured');
-    expect(rumour).toMatchObject({ kind: 'beast_cave', days: near[1]?.travel, civ: 'hillfolk' });
+    expect(near.map((p) => p.kind)).toContain('bandit_camp');
+    expect(rumour).toMatchObject({ kind: near[1]?.kind, days: near[1]?.travel, civ: 'hillfolk' });
     expect(rumour?.name ?? rumour?.holder ?? rumour?.goods).toBeUndefined();
     // Each talk tells of the next place, and when all are heard of, more of the nearest.
     for (const _ of near) talk('wildwood');
@@ -142,6 +147,7 @@ describe('T-1646 what the hall knows', () => {
     expect(placeHeldBy(strings, registry, known as never)).not.toBe('');
     // Saved, and the same when loaded.
     const loaded = hall(map, home);
+    loaded.system.wave = 2;
     loaded.system.deserialize(structuredClone(game.world.scheduler.byId('27')?.serialize()) as never, { world: loaded.game.world, registry, register: { announcement: () => undefined, panel: () => undefined } } as never);
     expect(loaded.reader().seen()).toEqual(reader().seen());
   });

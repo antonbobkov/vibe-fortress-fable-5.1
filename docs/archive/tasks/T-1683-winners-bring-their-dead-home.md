@@ -1,6 +1,8 @@
 # T-1683 — A won camp is left full, with our dead in it
 
-**Source:** [play-test 46](../../reports/audits/2026-12-25-playtest-46.md), finding 4 · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 46](../../../reports/audits/2026-12-25-playtest-46.md), finding 4 · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

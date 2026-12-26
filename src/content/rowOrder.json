@@ -4146,5 +4146,9 @@
   {
     "table": "thoughts",
     "id": "traveller_died"
+  },
+  {
+    "table": "thoughts",
+    "id": "one_short_on_the_road"
   }
 ]
