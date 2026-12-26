@@ -60,8 +60,16 @@ export function turnBackAt(turn: TurnBack, n: number): number | null {
   return turn === 'never' ? null : turn === 'first' ? 1 : Math.max(1, Math.ceil(n / (turn === 'third' ? 3 : 2)));
 }
 
-/** Half the trials or more turned for home at the order: a party told to stay longer wins some of those, and is lost in others. */
-export const turnsEarly = (r: Reckoning): boolean => r.enough && r.turnedBack * 2 >= r.run;
+/**
+ * Where half the trials or more turned for home, why they did: at the order, and a party told to stay longer wins some of
+ * those and is lost in others; as thieves who were seen, where they do not stay to fight; told never to turn, by the clock. '' for fewer.
+ */
+export function turnedText(ctx: SortieWords, r: Reckoning, order: Pick<SortieOrder, 'place' | 'way' | 'turnBack'>): string {
+  if (!r.enough || r.turnedBack * 2 < r.run) return '';
+  const kind = ctx.readers.of<SortiesReader>('27').seenPlace(order.place)?.kind;
+  const runs = order.way === 'sneak' && kind !== undefined && ['mounds', 'lair'].includes(placeKind(ctx.registry, kind).ground);
+  return ctx.strings.get(`ui.send_sortie.turns_${runs ? 'seen' : order.turnBack === 'never' ? 'late' : 'early'}`, { n: r.turnedBack, of: r.run });
+}
 
 /** How far the trials have come: what the lamps' heading says. */
 export function trialsText(strings: Strings, r: Reckoning, way: SortieOrder['way']): string {

@@ -9,7 +9,7 @@ import type { Rect } from '@render/cellbuffer';
 import { normalizeKey, type KeyPress } from '@platform/input';
 import { TICKS_PER_HOUR } from '@core/constants';
 import type { EntityId } from '@core/types';
-import { lostAt, RANSOM_PLACES, type CallIn, type HeldDwarf, type PlaceView, type SortiesReader, type SortieView } from '@systems/sorties';
+import { lostAt, RANSOM_PLACES, RUNNER_MIN_ROAD, type CallIn, type HeldDwarf, type PlaceView, type SortiesReader, type SortieView } from '@systems/sorties';
 import { acceleratorOf } from '../keymap';
 import { placeBare, placeEmpty, placeGoods, placeHeldBy, placeRoadShort, placeSprite, placeStanding, placeTooFar, takingsText, takingsWorth } from '../place-lines';
 import { priceOf, type Price } from '../sorties/price';
@@ -326,7 +326,7 @@ function drawAway(s: Surface, col: number, row: number, cols: number, sortie: So
     const { hurt, dead, taken } = sortie.runner;
     say(strings.get(`ui.sorties.runner.${sortie.runner.outcome ?? (sortie.order.way === 'sneak' ? 'slipped_out' : 'won')}`, { hurt: hurt.length, dead: dead.length }), dead.length > 0 ? t.alert : t.good);
     if (taken !== undefined) say(strings.get('ui.sorties.runner_taken', { names: namesOf(ctx, taken) }), t.bad);
-  } else if (sortie.state === 'away' && sortie.overdue !== true && (due === undefined || now <= due)) say(strings.get(sortie.order.way === 'scout' ? 'ui.sorties.no_calling_scouts' : 'ui.sorties.no_calling'), t.dim);
+  } else if (sortie.state === 'away' && sortie.overdue !== true && (due === undefined || now <= due)) say(strings.get(`ui.sorties.no_calling${sortie.order.way === 'scout' ? '_scouts' : (placeOf(ctx, sortie.order.place)?.days ?? 0) < RUNNER_MIN_ROAD ? '' : '_runner'}`), t.dim);
   return row;
 }
 
