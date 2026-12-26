@@ -75,6 +75,17 @@ describe('T-M2-11 save: the id-field table', () => {
     const ids = referencedIds({ Item: [[1, { type: 'log', material: 'pine' }]], Zone: [[2, { type: 'stockpile' }]], Brain: [[3, { activity: 'x' }]] });
     expect(ids).toEqual(['log', 'pine', 'stockpile']);
   });
+
+  it('collects them from nested records and lists, and copies and changes nothing for it', () => {
+    let read = 0;
+    // A field no path names: a copy of the item would read it.
+    const item = { type: 'sword', material: 'iron', enchant: { id: 'keen' }, seasoned: ['salt', 'dill'], art: { traits: ['old', 'loud'], kind: null }, get history(): string { read += 1; return ''; } };
+    const before = Object.keys(item);
+    expect(referencedIds({ Item: [[1, item], [2, { type: 'log', enchant: null, seasoned: null, art: 3 }]] })).toEqual(['dill', 'iron', 'keen', 'log', 'loud', 'old', 'salt', 'sword']);
+    expect(read).toBe(0);
+    expect(Object.keys(item)).toEqual(before);
+    expect(item.seasoned).toEqual(['salt', 'dill']);
+  });
 });
 
 describe('T-M2-11 save: sections and the container', () => {
