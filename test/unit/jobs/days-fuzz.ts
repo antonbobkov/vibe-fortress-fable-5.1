@@ -251,6 +251,8 @@ export function playDays(options: DaysOptions): DaysRun {
   const died = new Set<EntityId>();
   const met = new Set<EntityId>();
   const dropped = new Map<string, number>();
+  /** How the last haul of each thing was called off. */
+  const called = new Map<EntityId, string>();
   /** How often each job has been taken up: many times over days, and still not done, is work that never gets done. */
   const taken = new Map<number, number>();
   const hear = (game: HeadlessGame): void => {
@@ -258,6 +260,16 @@ export function playDays(options: DaysOptions): DaysRun {
     const unclaim = b.unclaim.bind(b);
     const claim = b.claim.bind(b);
     b.claim = (who: EntityId, job: Job) => { const got = claim(who, job); if (got) taken.set(job.id, (taken.get(job.id) ?? 0) + 1); return got; };
+    const cancel = b.cancel.bind(b);
+    b.cancel = (id: number, reason: string, ...rest: never[]) => {
+      const job = b.jobs.get(id);
+      if (job !== undefined && b.typeId(job) === 'haul_to_stockpile') {
+        const to = Number(job.data['container'] ?? 0);
+        const [it, box] = [ents().get(job.target.ref, C.Item), ents().get(to, C.Item)];
+        called.set(job.target.ref, `${w.tick} ${nameOf(job.target.ref)} at ${items().tileOf(job.target.ref)} flags ${it?.flags} by ${it?.reservedBy} was ${job.state} ${JSON.stringify(job.data)}${box === undefined ? '' : ` box ${nameOf(to)} at ${items().tileOf(to)} flags ${box.flags} by ${box.reservedBy} in ${box.carriedBy}`} ${new Error().stack?.split('\n').slice(2, 5).map((l) => l.trim().split(' ')[1]).join(' < ')}`);
+      }
+      return (cancel as (...a: unknown[]) => boolean)(id, reason, ...rest);
+    };
     b.unclaim = (job: Job, reason: string, ...rest: never[]) => { const key = `${b.typeId(job)} ${job.key} (${reason})`; dropped.set(key, (dropped.get(key) ?? 0) + 1); (unclaim as (...a: unknown[]) => void)(job, reason, ...rest); };
     game.world.onEvents((events: readonly GameEvent[]) => {
       for (const e of events) {
@@ -347,7 +359,7 @@ export function playDays(options: DaysOptions): DaysRun {
   const look = (): void => {
     const b = board();
     for (const f of faultsOf(w.game, died, met)) fault(f);
-    for (const [key, n] of dropped) { if (n > 24) fault(`work dropped ${n} times in a day: ${key}`); else if (n > 8) wait(`dropped ${key.replace(/ .*\(/, ' (')}`, n * TICKS_PER_DAY, key); }
+    for (const [key, n] of dropped) { if (n > 24) fault(`work dropped ${n} times in a day: ${key} [${called.get(Number(key.split(' ')[1])) ?? ''}]`); else if (n > 8) wait(`dropped ${key.replace(/ .*\(/, ' (')}`, n * TICKS_PER_DAY, key); }
     dropped.clear();
     for (const job of b.jobs.values()) {
       const age = lasting(`job ${job.id} ${job.state} ${job.blockedReason}`, true);
