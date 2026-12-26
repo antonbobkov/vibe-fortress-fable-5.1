@@ -225,7 +225,7 @@ const POCKET_NEED_MOST = 36;
 export class Pocket {
   readonly game: HeadlessGame;
   readonly input: PocketInput;
-  private readonly ground: Ground;
+  readonly ground: Ground;
   private readonly people: readonly EntityId[];
   private readonly animals: readonly EntityId[];
   private readonly conduct: PartyConduct;

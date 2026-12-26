@@ -400,14 +400,14 @@ Every line that can be changed takes the cursor: `↑` `↓` within a column, `�
 
 ## A tale
 
-`tale`, over the fortress from Our raids. The simulation stands still while it is open and goes on at its old speed after. The fight of a raid that is over, fought again in the ordinary map view in either mode, in a brass frame that says so ("It has happened: Our raid on Cinder Hole, 14 Summer, Year 4"), with the tale beside it.
+`tale`, over the fortress from Our raids. The simulation stands still while it is open and goes on at its old speed after. The fight of a raid that is over, shown again from its film in the ordinary map view in either mode, in a brass frame that says so ("It has happened: Our raid on Cinder Hole, 14 Summer, Year 4"), with the tale beside it.
 
 - **The picture.** The map view on the fight's own small map, with a camera, a zoom and a turn of its own. The tale leads it: to the one the moment is about and what he fights, between moments to the middle of the fight, and at the end after those who leave. The place is dressed (27 § The tale, *The place*), and the last picture is the party on its way home with what it carries. The arrows take the view, `f` follows one of them, and `f` again gives it back to the tale. The line that is happening stands under the picture; lines that come close on one another wait their turn.
 - **The panel.** The place, the day, how it ended. The tale, the line of now marked, those to come dim; a click on a line goes to it. Then who is there and how each is ("fighting, left arm hurt", "carried by Brynja", "bound and dragged off", "on the way home"), a click follows him; how many of the holders are left; what was taken. `Tab` shows the fight's log in their place, without the advice the hall's log gives. `k` or a click on the map shows Look's view of one of them, a thing or a tile, without its line on care.
 - **The track** at the foot, with a mark for each moment; a click goes there.
 - **The pace.** "As it is told", as it opens: quick over the road in, near life while blows fall, slow at the first who falls and at the last blow. A whole fight takes half a minute to a minute. `1` to `4` are half, one, two and four times life, `.` a quarter of a second.
-- **Going back** is fighting it again from the beginning, up to 0.4 s.
-- **When it cannot be shown**, the tale stands in the frame to be read, with one line of why: the rules of fighting have changed, it is older than the last twelve, or nobody was there.
+- **Going back** is playing it again from the beginning, up to 0.1 s; up to 0.4 s for a tale without a film, which is fought again.
+- **When it cannot be shown**, the tale stands in the frame to be read, with one line of why: it has no film and the rules of fighting have changed since, it is older than the last twelve, or nobody was there.
 
 `p` keeps the fight of a tale, or lets it go; `[` and `]` turn to the raid before and after. The keys are § A tale of `ui-keymap-and-screens.md`. The fight is `src/app/tale-fight.ts`, its picture `src/app/tale-map.ts` over the dressed place of `src/app/tale-place.ts` and `src/app/tale-readers.ts`, all behind `src/ui/sorties/tale-show.ts`; the words are `src/ui/sorties/tale-words.ts`, the drawing `src/ui/screens/tale.ts`.
 

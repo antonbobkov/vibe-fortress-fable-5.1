@@ -652,6 +652,24 @@ export class EntityStore {
     this.free.push(...free);
   }
 
+  /** Make the slot of `id` that very entity, bare of components: for a store that is told what there is (a film), and makes nothing itself. */
+  place(id: EntityId, kind: EntityKind): void {
+    const index = entityIndex(id);
+    while (this.generations.length <= index) {
+      this.generations.push(1);
+      this.aliveFlags.push(false);
+      this.kindOf.push(0);
+    }
+    if (this.aliveFlags[index] === true) this.destroy(this.idOfIndex(index));
+    const [k, freed] = [entityKindIndex(kind), this.free.indexOf(index)];
+    if (freed >= 0) this.free.splice(freed, 1);
+    this.generations[index] = entityGeneration(id);
+    this.aliveFlags[index] = true;
+    this.kindOf[index] = k;
+    (this.byKind[k] as SortedIndexList).add(index);
+    this.liveCount += 1;
+  }
+
   /** Reset to an empty store. */
   clear(): void {
     for (let c = 0; c < this.stores.length; c += 1) {

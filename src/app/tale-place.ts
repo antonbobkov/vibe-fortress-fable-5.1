@@ -77,10 +77,11 @@ const WINTER = 3;
 const FUNGI = ['glowcap_patch', 'dimcap_patch', 'pale_bell_patch', 'sporecloth_patch', 'sweetroot_patch'] as const;
 
 /**
- * `biome`: the land the place lies in, when the hall still knows; `season`: of the fight. The small map is the record's own.
+ * `biome`: the land the place lies in, when the hall still knows; `season`: of the fight; `made`: the ground they fought on, as
+ * it was when the fight began, from its film.
  */
-export function talePlace(input: PocketInput, registry: Registry, land: { readonly biome?: string; readonly season: number }): TalePlace {
-  const ground: AnyGround = buildGround(input.ground, registry);
+export function talePlace(input: PocketInput, registry: Registry, land: { readonly biome?: string; readonly season: number }, made: Ground = buildGround(input.ground, registry)): TalePlace {
+  const ground: AnyGround = made;
   const { seed } = input.ground;
   const salt = seedFor(seed, 'places.dress');
   const rng = new RngStream(salt);

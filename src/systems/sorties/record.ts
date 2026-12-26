@@ -6,8 +6,9 @@
  */
 
 import type { EntityKind } from '@core/entities';
-import type { CrossingRow, PocketInput } from '@core/pocket';
+import type { CrossingRow, PocketInput, PocketResult } from '@core/pocket';
 import type { EntityId } from '@core/types';
+import type { FilmedEnd } from './order';
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -68,4 +69,10 @@ export function unpacked(pack: PackedInput): PocketInput {
   }));
   const { party, ...rest } = pack.rest;
   return structuredClone({ ...rest, party: { ...party, rows } });
+}
+
+/** What is kept of a fight's end beside its film: the marks on the screen's bar and the words under it. */
+export function endOfFilm(result: PocketResult): FilmedEnd {
+  const { outcome, ticks, going, moments, takings, dead, digest } = result;
+  return structuredClone({ outcome, ticks, ...(going === undefined ? {} : { going }), moments, takings, dead, digest });
 }

@@ -308,7 +308,7 @@ function restoreEntities(game: HeadlessGame, state: EntityStoreState): void {
  * `save-format.md` § Load procedure step 6: a row added since the save has no slot in the
  * positional arrays of a component. It gets one, zero: no skill, and the labor off.
  */
-function grownToTables(type: ComponentType<unknown>, value: unknown, registry: Registry): unknown {
+export function grownToTables(type: ComponentType<unknown>, value: unknown, registry: Registry): unknown {
   if (type === C.Skills) {
     const skills = value as Skills;
     const slots = registry.table('skills').size + 1;

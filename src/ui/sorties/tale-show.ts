@@ -7,12 +7,13 @@
  */
 
 import { C } from '@core/components';
-import type { PocketMoment, PocketResult } from '@core/pocket';
+import type { PocketMoment } from '@core/pocket';
 import type { ReaderSet } from '@core/readers';
 import type { EntityId } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { MapMark } from '@render/map-marks';
 import type { MapView, TilePoint } from '@render/map-view';
+import type { FilmedEnd } from '@systems/sorties';
 import type { LogLine } from '../announcements';
 import type { Surface } from '../surface';
 
@@ -20,8 +21,8 @@ import type { Surface } from '../surface';
 export type Tone = 'text' | 'dim' | 'alert' | 'bad';
 
 /**
- * `asking`: the whole fight is being fought again, to see that it still comes out as it did; `changed`: it does not,
- * or cannot be fought at all: the rules of fighting are not what they were.
+ * `asking`: the whole fight is being fought again, to see that it still comes out as it did, for a tale that has no film of
+ * it; `changed`: it does not, or cannot be fought at all: the rules of fighting are not what they were.
  */
 export type TaleShowState = 'asking' | 'ready' | 'changed';
 
@@ -31,7 +32,7 @@ export interface TaleShow {
   readonly readers: ReaderSet;
   readonly tick: number;
   /** The whole fight's end; null while it is asked. */
-  readonly result: PocketResult | null;
+  readonly result: FilmedEnd | null;
   readonly people: readonly EntityId[];
   /** One's name, dead or alive; '' for one the fight does not know. */
   nameOf(id: EntityId): string;
@@ -41,9 +42,9 @@ export interface TaleShow {
   readonly log: readonly LogLine[];
   /** Where one was last seen on the small map; null for one never there. */
   lastSeen(id: EntityId): TilePoint | null;
-  /** Fight on for so many ticks, to the end at most. */
+  /** Go on for so many ticks, to the end at most. */
   play(ticks: number): void;
-  /** Be at a tick: forward by fighting on, back by fighting from the beginning. */
+  /** Be at a tick: forward from here, back from the beginning. */
   seek(tick: number): void;
   close(): void;
 }
@@ -79,7 +80,7 @@ const APART = 12;
 export const LEAD_TICKS = 30;
 
 /** What `next moment` goes to, in order: every moment that matters, those of one breath as one; the coming in first and the leaving last. */
-export function stopsOf(result: PocketResult): readonly PocketMoment[] {
+export function stopsOf(result: FilmedEnd): readonly PocketMoment[] {
   const out: PocketMoment[] = [];
   for (const m of result.moments) {
     const last = out[out.length - 1];
@@ -93,16 +94,16 @@ export function stopsOf(result: PocketResult): readonly PocketMoment[] {
 }
 
 /** Where a fight that is watched ends: on the party as it goes, not on the ground it has left (27 § The tale, *The end*). */
-export const endOf = (result: PocketResult): number => result.going ?? result.ticks;
+export const endOf = (result: FilmedEnd): number => result.going ?? result.ticks;
 
 /** The tick the picture stands at for a stop: a little before it. */
-export const stopTick = (m: PocketMoment, result: PocketResult): number => (m.kind === 'in' ? 0 : m.kind === 'away' ? endOf(result) : Math.max(0, m.at - LEAD_TICKS));
+export const stopTick = (m: PocketMoment, result: FilmedEnd): number => (m.kind === 'in' ? 0 : m.kind === 'away' ? endOf(result) : Math.max(0, m.at - LEAD_TICKS));
 
 /**
  * The pace of a fight that is told: how many times the hall's own at speed 1. A tale hurries along the road in and
  * the gathering up, goes at the fight's pace while blows fall, and slows down for the first who falls and the last blow.
  */
-export function toldPace(result: PocketResult, tick: number): number {
+export function toldPace(result: FilmedEnd, tick: number): number {
   const { moments } = result;
   let pace = 5;
   const from = moments.find((m) => m.kind === 'first_blood' || m.kind === 'woke' || m.kind === 'alarm' || m.kind === 'rose')?.at;
@@ -118,7 +119,7 @@ export function toldPace(result: PocketResult, tick: number): number {
 }
 
 /** Whom the picture is on because of what is about to happen, or has just happened; null: nobody in particular. */
-export function momentOf(result: PocketResult, tick: number): EntityId | null {
+export function momentOf(result: FilmedEnd, tick: number): EntityId | null {
   let best: { id: EntityId; w: number; far: number } | null = null;
   for (const m of result.moments) {
     const w = weight(m, result.moments);

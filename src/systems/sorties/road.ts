@@ -292,6 +292,8 @@ export class Road {
     this.fight.run.runTo(since * POCKET_TICKS_PER_HALL_TICK);
     if (since < SEAL_TICKS) return;
     s.result = this.fight.run.seal();
+    const film = this.fight.run.filmed?.();
+    if (film !== undefined) s.film = film;
     this.fight = null;
   }
 

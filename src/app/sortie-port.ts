@@ -6,12 +6,12 @@
 
 import type { SortiePort } from '@systems/sorties';
 import type { HeadlessGame } from './headless';
-import { Pocket } from './pocket';
+import { FilmedFight } from './pocket-film';
 import { sortieRecord } from './sortie-record';
 
 export function sortiePort(hall: HeadlessGame): SortiePort {
   return {
     record: ({ order, startTick, visit, members }) => sortieRecord(hall, order, startTick, visit, members),
-    open: (input) => new Pocket(input, hall.registry),
+    open: (input) => new FilmedFight(input, hall.registry),
   };
 }

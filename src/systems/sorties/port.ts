@@ -4,6 +4,7 @@
  * alone) finds every place empty.
  */
 
+import type { Film } from '@core/film';
 import type { PocketInput, PocketResult } from '@core/pocket';
 import type { EntityId, Tick } from '@core/types';
 import type { SortieOrder } from './order';
@@ -26,6 +27,8 @@ export interface Fight {
   runTo(tick: number): boolean;
   /** The whole of it, and its end. */
   seal(): PocketResult;
+  /** What there was to see of it, once it is over (§ The tale, *The film*). Absent: nobody filmed it. */
+  filmed?(): Film;
 }
 
 export interface SortiePort {
