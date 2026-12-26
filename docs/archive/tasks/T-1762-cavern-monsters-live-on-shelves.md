@@ -1,6 +1,8 @@
 # T-1762 — What lives in the caverns lives on shelves, and can never come
 
-**Source:** [play-test 53](../../reports/audits/2026-12-26-playtest-53.md), finding 2 · **Kind:** fault, balance · **Severity:** high: the danger that the game warns of does not exist · **Size:** M, with a measured run · **Needs:** T-1746's squads that gather would help · **Status:** done
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 53](../../../reports/audits/2026-12-26-playtest-53.md), finding 2 · **Kind:** fault, balance · **Severity:** high: the danger that the game warns of does not exist · **Size:** M, with a measured run · **Needs:** T-1746's squads that gather would help · **Status:** done
 
 ## What was seen
 
@@ -10,7 +12,7 @@
 - I dug to four cave crawlers that had walked to and fro on one ledge for a year. Eleven soldiers stood right under them for three days, some with crossbows, and **nobody shot**. The panel: "The Cold Bolts cannot reach the cave crawler: no way leads there."
 - When I built them a ramp they were a real threat: a cat, the builder and two soldiers dead for two crawlers.
 
-![Crossbows under the crawlers](../../reports/audits/2026-12-26-playtest-53/5-crossbows-under-the-crawlers.webp)
+![Crossbows under the crawlers](../../../reports/audits/2026-12-26-playtest-53/5-crossbows-under-the-crawlers.webp)
 
 ## Cause
 

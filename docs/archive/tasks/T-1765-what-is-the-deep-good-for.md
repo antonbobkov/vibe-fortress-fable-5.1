@@ -1,6 +1,8 @@
 # T-1765 — Nothing says what the deep is good for
 
-**Source:** [play-test 53](../../reports/audits/2026-12-26-playtest-53.md), finding 5 · **Kind:** words · **Severity:** medium: a new player would seal the best place on the map · **Size:** S to M · **Needs:** nothing · **Status:** done
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 53](../../../reports/audits/2026-12-26-playtest-53.md), finding 5 · **Kind:** words · **Severity:** medium: a new player would seal the best place on the map · **Size:** S to M · **Needs:** nothing · **Status:** done
 
 ## What was seen
 

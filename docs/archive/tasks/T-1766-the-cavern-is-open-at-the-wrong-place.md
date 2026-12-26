@@ -1,6 +1,8 @@
 # T-1766 — "Cavern 1 is open" is said of a hole in the roof, and stays after it is shut
 
-**Source:** [play-test 53](../../reports/audits/2026-12-26-playtest-53.md), finding 6 · **Kind:** fault · **Severity:** medium · **Size:** S · **Needs:** nothing; near T-1760, item 7 · **Status:** done
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 53](../../../reports/audits/2026-12-26-playtest-53.md), finding 6 · **Kind:** fault · **Severity:** medium · **Size:** S · **Needs:** nothing; near T-1760, item 7 · **Status:** done
 
 ## What was seen
 
