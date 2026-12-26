@@ -221,7 +221,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   /** § Strength: the people of a hold are back when its years are over, and have brought things of their own. */
   private comeBack(ctx: TickContext): void {
     if (this.map === null) return;
-    for (const place of this.heard.values()) {
+    // In the order they were heard of, which is the map's own.
+    for (const place of Array.from(this.heard.values())) {
       if (place.taken === undefined || place.emptyUntil === undefined || place.emptyUntil > ctx.tick) continue;
       delete place.emptyUntil;
       place.goods = [...place.goods, ...drawHolds(this.map, place, this.registry, place.taken)];

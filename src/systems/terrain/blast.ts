@@ -271,6 +271,11 @@ export function woundHeavily(ctx: Pick<TickContext, 'emit'> & { readonly world: 
   });
 }
 
+/** Tell of a blast that is not `applyBlast`'s: the keg at a hold's gate (27 § The fight, The hold), which opens the gate and nothing else. */
+export function tellBlast(ctx: Pick<TickContext, 'emit'>, tile: TileIndex, tiles: readonly TileIndex[], cause: 'charge' | 'rune', byId: EntityId): void {
+  ctx.emit({ type: 'Blasted', tile, tiles: tiles.slice(), kegs: 1, cause, byId });
+}
+
 /** Knocked down: a light blunt wound to one part and `BLAST_KNOCK_TICKS` on the ground. */
 export function knockDown(ctx: Pick<TickContext, 'emit' | 'tick'> & { readonly world: Pick<TickContext['world'], 'entities'> }, rng: RngStream, id: EntityId): void {
   const body = ctx.world.entities.get(id, C.Body);

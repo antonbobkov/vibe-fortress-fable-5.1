@@ -16,7 +16,7 @@ import {
 } from '@systems/sorties/fight';
 import type { HoldWays } from '@systems/sorties/ground-hold';
 import { BLAST_KNOCK_RADIUS, BLAST_WOUND_PERCENT } from '@systems/terrain/constants';
-import { knockDown, woundHeavily } from '@systems/terrain/blast';
+import { knockDown, tellBlast, woundHeavily } from '@systems/terrain/blast';
 import type { GarrisonConduct } from './pocket-garrison';
 import type { PartyHost } from './pocket-party';
 import type { RngStream } from '@core/rng';
@@ -155,7 +155,7 @@ export class HoldConduct {
     const { terrain } = game.world.services;
     for (const t of this.ways.gate.over) terrain.setKind(t, TileKind.Open, 0);
     for (const id of above) game.movement.fall(id, ctx);
-    game.world.emit({ type: 'Blasted', tile: middle, tiles: [...this.ways.gate.tiles], kegs: 1, cause: this.means === 'burst_rune' ? 'rune' : 'charge', byId: by });
+    tellBlast(ctx, middle, this.ways.gate.tiles, this.means === 'burst_rune' ? 'rune' : 'charge', by);
     const ours = new Set(this.host.people);
     this.through(by, new Set([...under.filter((id) => !ours.has(id)), ...above]).size);
     for (const id of this.archers) if (entities.alive(id)) this.idle.delete(id);
