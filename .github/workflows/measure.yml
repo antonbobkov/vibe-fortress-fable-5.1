@@ -541,7 +541,7 @@ jobs:
         env:
           PERF_FILE: ${{ inputs.file }}
           PERF_ENV: ${{ matrix.case }}
-        run: mkdir -p out && env $PERF_ENV npx vitest run -c vitest.perf.config.ts "$PERF_FILE" 2>&1 | tee out/case.log; exit ${PIPESTATUS[0]}
+        run: mkdir -p out && env $PERF_ENV bash "$PERF_FILE" 2>&1 | tee out/case.log; exit ${PIPESTATUS[0]}
         shell: bash
       - if: always()
         uses: actions/upload-artifact@v4
