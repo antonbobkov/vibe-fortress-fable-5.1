@@ -12,12 +12,15 @@ import { nearPrey } from './muster';
 import type { TargetManager } from './targets';
 import { walksTo } from './threats';
 
-/** Where the members who go to a comrade walk; a member who waits for those behind him has his own tile. */
-export type ToComrade = ReadonlyMap<EntityId, TileIndex>;
+/** Whom a member would go to, and whether they are too few to go (for the squad's status line). */
+export interface Aid { readonly who: EntityId; readonly few: boolean }
+
+/** Where the members who go to a comrade walk (a member who waits for those behind him has his own tile), and whom for, also for those who are too few. */
+export interface ToComrade { readonly tiles: ReadonlyMap<EntityId, TileIndex>; readonly aid: ReadonlyMap<EntityId, Aid> }
 
 interface Fight { readonly victim: EntityId; readonly tile: TileIndex; readonly foes: number }
 
-const NOBODY: ToComrade = new Map();
+export const NOBODY: ToComrade = { tiles: new Map(), aid: new Map() };
 
 /** Whether a creature can fight: on the map, on its feet, in no cage. */
 function up(entities: EntityStore, id: EntityId): boolean {
@@ -77,15 +80,18 @@ export function stepToComrades(ctx: TickContext, ready: readonly EntityId[], tar
     }
     if (best !== null) goers.set(best, [...(goers.get(best) ?? []), { id, at, far: least }]);
   }
-  const out = new Map<EntityId, TileIndex>();
+  const tiles = new Map<EntityId, TileIndex>();
+  const aid = new Map<EntityId, Aid>();
   for (const [f, going] of goers) {
     const there = entities.with(C.Soldier).filter((id) => entities.get(id, C.Soldier)?.onDuty === true && !going.some((g) => g.id === id) &&
       up(entities, id) && targets.targetOf(id) !== 0 && nearPrey(entities, id, f.victim)).length;
     const enough = (n: number): boolean => f.foes <= (n + there) * COMRADE_ODDS_PERCENT;
-    if (!enough(going.length)) continue;
-    for (const g of going) out.set(g.id, enough(going.filter((o) => o.far <= g.far + COMRADE_LEASH_TILES).length) ? f.tile : g.at);
+    const few = !enough(going.length);
+    for (const g of going) aid.set(g.id, { who: f.victim, few });
+    if (few) continue;
+    for (const g of going) tiles.set(g.id, enough(going.filter((o) => o.far <= g.far + COMRADE_LEASH_TILES).length) ? f.tile : g.at);
   }
-  return out;
+  return { tiles, aid };
 }
 
 /** Whether a squad's members go to a comrade: active, on `pursue`, with no kill or follow order, and not under the Hearth alert, which keeps people in. */

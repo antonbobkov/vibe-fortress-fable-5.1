@@ -20,7 +20,7 @@ import { shotAtSquads, stepCover, type Posted } from './cover';
 import { isCreatureHostile, isGuest } from './factions';
 import { attackersOfTheHall, stepRescue } from './rescue';
 import { gathersFor, nearPrey, stepMuster } from './muster';
-import { goesToComrades, stepToComrades } from './to-comrade';
+import { goesToComrades, stepToComrades, type ToComrade } from './to-comrade';
 import { carriesHome, standsBy, stepStandBy } from './stand-by';
 import { medicsCalled } from './ward-call';
 import { liesUnderFire } from '@systems/health/wounds';
@@ -573,7 +573,7 @@ export function stepSquads(
   patrolIndices: Map<EntityId, number>,
   holdPosts: Map<EntityId, TileIndex> = new Map(),
   breakerInShot: (m: EntityId, tile: TileIndex) => EntityId = () => 0,
-): void {
+): ToComrade {
   const entities = ctx.world.entities;
   const map = ctx.world.map;
 
@@ -770,7 +770,7 @@ export function stepSquads(
       }
 
       let destTile: TileIndex | null = null;
-      const comrade = comrades.get(m);
+      const comrade = comrades.tiles.get(m);
       if (comrade !== undefined) {
         destTile = comrade;
         if (comrade === tileM) ctx.world.services.movement?.stopWalking(m);
@@ -796,4 +796,5 @@ export function stepSquads(
       }
     }
   }
+  return comrades;
 }

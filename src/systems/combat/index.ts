@@ -33,6 +33,7 @@ import {
 import { isCreatureHostile, isFactionHostile } from './factions';
 import { bloodBelowPercent, getSkill, outOfPerception, resolveMelee, targetLost, weaponOf } from './melee';
 import { advanceProjectiles, blocksProjectile, bresenhamRay, findAmmoForShooter, fireRanged, lineOfSightRanged, shotCooldownTicks } from './ranged';
+import { NOBODY, type ToComrade } from './to-comrade';
 import { makeCombatReader, type CombatReader } from './reader';
 import {
   createSquad,
@@ -142,6 +143,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
   private readonly patrolIndices = new Map<EntityId, number>();
   /** This tick's posts of `hold` soldiers that hold a target (§ Squads); rebuilt by every squad step, not saved. */
   private readonly holdPosts = new Map<EntityId, TileIndex>();
+  /** § Squads, to a comrade: who went for whom at the last tick. Derived; not saved. */
+  private comrades: ToComrade = NOBODY;
   /**
    * § Training: the tick from which each member may start its next session. Saved (T-1448): the
    * entries still to come, which are all that a later tick can tell from an absent one.
@@ -210,6 +213,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       (id) => this.shotHeldFor(id),
       (hunterId, quarryId) => this.onHuntLine(hunterId, quarryId),
       (tile) => this.brokenDoors.has(tile),
+      (id) => this.comrades.aid.get(id) ?? null,
     );
 
     // Registrations
@@ -665,7 +669,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
 
     // Step squads: updates duty, order execution, perception scans, and positioning
     const breakers = this.breakersAtWork(ctx);
-    stepSquads(
+    this.comrades = stepSquads(
       ctx,
       this.alertState,
       this.targets,

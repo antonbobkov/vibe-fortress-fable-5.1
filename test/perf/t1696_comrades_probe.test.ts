@@ -31,12 +31,12 @@ vi.mock('@systems/combat/to-comrade', async (original) => {
   const real = await original<typeof import('@systems/combat/to-comrade')>();
   return { ...real, stepToComrades: (...a: Parameters<typeof real.stepToComrades>): ReturnType<typeof real.stepToComrades> => {
     const out = real.stepToComrades(...a);
-    if (out.size > 0) {
+    if (out.tiles.size > 0) {
       if (a[0].tick - trips.last > 50) trips.trips += 1;
       trips.last = a[0].tick;
       trips.ticks += 1;
     }
-    return ARM === 'off' ? new Map() : out;
+    return ARM === 'off' ? real.NOBODY : out;
   } };
 });
 
