@@ -545,6 +545,12 @@ export class AnnouncementLog {
       out['face'] = typeof e['tile'] === 'number' && e['tile'] >= 0 ? faceWords(this.strings, this.registry, readers, e['tile'], kind, String(e['material'] ?? ''))
         : this.strings.get(`ui.breaker.face_${kind}_unplaced`);
     }
+    // 11 § Job steps, *Turned back*: the place, and the hostile where one drove them off.
+    if (event.type === 'JobTurnedBack' && typeof e['tile'] === 'number' && e['tile'] >= 0) {
+      const by = readers.entities.get(Number(e['hostileId'] ?? 0), C.Creature);
+      const kind = by === undefined ? undefined : this.registry.table<NamedRow>('creatures').byIndex(by.species)?.name;
+      Object.assign(out, readers.map.unpack(e['tile']), { creature: withArticle(this.strings, kind ?? this.strings.get('ui.creature.unknown')) });
+    }
     // 18 § Siege breakers, the powder crew (T-826): its face by its side of the hearth and its material.
     if (POWDER_EVENTS.includes(event.type)) {
       const kind = e['kind'] === 'wall' || e['kind'] === 'rock' || e['kind'] === 'bridge' ? e['kind'] : 'door';
@@ -674,7 +680,7 @@ export class AnnouncementLog {
     }
     // 18 § Player-facing behavior: a breach names its place ("Cavern 2 is open at (2,14,z13)."), as
     // does a vein seen and not dug (03 § Discovery: "Deepsilver has been seen at (20,21,z4)."), and the revenant's skull, his rising and his axe.
-    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened' || event.type === 'GroveLit' || event.type === 'VeinFound' || event.type === 'WaterStruck' || REVENANT_PLACED.has(event.type)) && typeof e['tile'] === 'number' && e['tile'] >= 0) {
+    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened' || event.type === 'CavernHallSeen' || event.type === 'GroveLit' || event.type === 'VeinFound' || event.type === 'WaterStruck' || event.type === 'MagmaLoose' || REVENANT_PLACED.has(event.type)) && typeof e['tile'] === 'number' && e['tile'] >= 0) {
       const at = readers.map.unpack(e['tile']);
       out['x'] = at.x;
       out['y'] = at.y;
@@ -1962,7 +1968,7 @@ export class AnnouncementLog {
   /**
    * 04 § Player-facing behavior: a new mist area with no discovered tile has no line; the mist "fills
    * the hall" when one of its discovered tiles is in a zone (a room), else "fills the cavern". It
-   * centres on its first discovered tile.
+   * centres on its first discovered tile. Each is said once a day.
    */
   private announceMist(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
     const map = readers.map;
@@ -1973,6 +1979,8 @@ export class AnnouncementLog {
     const buildings = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
     const inHall = buildings !== null && seen.some((t) => buildings.zoneAt(t) !== 0);
     const key = inHall ? spec.stringKey : 'announce.mist_produced.cavern';
+    // Once a day: a plate at the hall's door would tell it at every step.
+    if (this.lines.some((said) => said.key === key && dayIndexOf(said.tick) === dayIndexOf(tick))) return null;
     const line = this.append(spec.severity, this.strings.get(key), tick, first, spec.category, key);
     return { line, severity: spec.severity, focus: first };
   }

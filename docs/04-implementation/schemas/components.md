@@ -78,6 +78,7 @@ interface Brain { behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | '
                   behaviorUntil: Tick /* idle wait or cornered civilian combat deadline */; targetTile: TileIndex; activity: string; lastMistTick: Tick;
                   lastOutdoorThoughtHour: number; daysUnderground: number;
                   fireFlight?: Tick /* last tick in danger from fire or fleeing it; absent before the first flight and in older saves */;
+                  viewSeen?: Tick /* last tick a view over a cavern moved it (10 § Needs); absent before the first and in older saves */;
                   fledFrom?: EntityId; fledTick?: Tick /* the hostile the civilian last ran or hid from, and when (10 § Behavior selection, step 1); absent before the first flight and in older saves */;
                   watchSince?: Tick /* 10 § Behavior selection step 5: the tick the soldier's watch at its post began; absent off a watch and in older saves */;
                   watchLeft?: boolean /* left its post for a need since watchSince: its return begins a new watch; absent: no */;

@@ -39,7 +39,7 @@ import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, 
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
-import { type BatchReach, besideDeepWater, boxLevels, boxTiles, type DesignatePlan, DesignateTool, drawDesignatePanel, fortressReach, letsWaterIn, priorityWithWord, rampTopped, rectTiles, stairOverAir, type TilePoint } from '../panels/designate';
+import { type BatchReach, besideDeepWater, besideMagma, boxLevels, boxTiles, type DesignatePlan, DesignateTool, drawDesignatePanel, fortressReach, letsMagmaOut, letsWaterIn, priorityWithWord, rampTopped, rectTiles, stairOverAir, type TilePoint } from '../panels/designate';
 import { ideaOf } from '../inspiration';
 import { midwinterOf } from '../panels/units-midwinter';
 import { travellerAsked } from '../panels/units-traveller';
@@ -734,6 +734,7 @@ export class FortressScreen implements Screen {
           this.ui.breaches = breaches.sort((a, b) => a[0] - b[0]);
           this.markTile(event['tile']);
         }
+        if (event.type === 'CavernHallSeen' && typeof event['tile'] === 'number') this.markTile(event['tile']);
         this.greatMoment(event, done);
         if (event.type === 'AnimalSpawned' && done.severity === 'alert') {
           const row = this.host.registry.table<{ id: string; name: string; plural?: string }>('creatures').byId(species);
@@ -3733,32 +3734,45 @@ export class FortressScreen implements Screen {
     return true;
   }
 
-  /** 24 § Input model, Beside deep water: the line with how many of the batch let deep water in; null when none does. */
+  /** 24 § Input model, Beside deep water, Beside magma: the line with how many of the batch let deep water in or magma out; null when none does. */
   private withWater(text: string, commands: readonly Command[]): string | null {
-    const n = letsWaterIn(this.host.readers.map, commands);
-    return n === 0 ? null : this.strings.get('ui.status.beside_water', { text: text.replace(/\.$/, ''), n });
+    const map = this.host.readers.map;
+    let out = text;
+    for (const [key, n] of [['ui.status.beside_water', letsWaterIn(map, commands)], ['ui.status.beside_magma', letsMagmaOut(map, commands)]] as const) {
+      if (n > 0) out = this.strings.get(key, { text: out.replace(/\.$/, ''), n });
+    }
+    return out === text ? null : out;
   }
 
   /** The line of a box still being drawn, with what it would let in: planned only where deep water lies beside a tile of it. */
   private boxBesideWater(text: string, a: TilePoint, b: TilePoint): string {
     const map = this.host.readers.map;
-    if (this.tool.clearing || !boxTiles(map, a, b).some((t) => besideDeepWater(map, t, this.tool.kind === 'channel'))) return text;
+    const { kind } = this.tool;
+    // The stairs tool's box may dig any stair of its column.
+    const digs = kind === 'stairs' ? 'stairs_updown' : kind;
+    if (this.tool.clearing || !boxTiles(map, a, b).some((t) => besideDeepWater(map, t, kind === 'channel') || besideMagma(map, t, digs))) return text;
     return this.withWater(text, this.tool.plan({ map, precondition: (i, k) => this.host.precondition(i, k) }, a, b).commands) ?? text;
   }
 
   /** 24 § Input model: a box that skipped tiles says how many, with the reasons counted per tile kind. */
   private skippedText(plan: DesignatePlan): string {
+    const tool = this.boxName(plan);
     const reasons = plan.skipped.map((r) => this.strings.get('ui.status.skip_reason', { n: r.n, reason: this.strings.get(r.reason) })).join(', ');
     const skipped = plan.skipped.reduce((sum, r) => sum + r.n, 0);
     const again = plan.reprioritized ?? 0;
     return again > 0
-      ? this.strings.get('ui.status.designated_skipped_again', { tool: this.tool.name(this.strings), n: plan.designated, again, skipped, reasons })
-      : this.strings.get('ui.status.designated_skipped', { tool: this.tool.name(this.strings), n: plan.designated, skipped, reasons });
+      ? this.strings.get('ui.status.designated_skipped_again', { tool, n: plan.designated, again, skipped, reasons })
+      : this.strings.get('ui.status.designated_skipped', { tool, n: plan.designated, skipped, reasons });
+  }
+
+  /** The tool's name over a finished box: a dig box of ramps levels them. */
+  private boxName(plan: DesignatePlan): string {
+    return plan.levels === undefined ? this.tool.name(this.strings) : this.strings.get('ui.tool.designate.dig.level');
   }
 
   /** 24 § Input model: a box's count, and how many designated tiles it gave the tool's priority ("4 re-prioritized"). */
   private designatedText(plan: DesignatePlan): string {
-    const tool = this.tool.name(this.strings);
+    const tool = this.boxName(plan);
     const again = plan.reprioritized ?? 0;
     return again > 0 ? this.strings.get('ui.status.designated_again', { tool, n: plan.designated, again }) : this.strings.get('ui.status.designated', { tool, n: plan.designated });
   }

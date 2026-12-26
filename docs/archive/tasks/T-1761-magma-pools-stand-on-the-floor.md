@@ -1,6 +1,8 @@
 # T-1761 — A mark on a mushroom lets the magma out
 
-**Source:** [play-test 53](../../reports/audits/2026-12-26-playtest-53.md), finding 1 · **Kind:** fault · **Severity:** high: it killed a dwarf, and later cut the hall's main stair, each time for an order that was no mistake · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 53](../../../reports/audits/2026-12-26-playtest-53.md), finding 1 · **Kind:** fault · **Severity:** high: it killed a dwarf, and later cut the hall's main stair, each time for an order that was no mistake · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -29,3 +31,11 @@
 ## Done when
 
 On a new map no order beside a pool moves it, unless the dig opens its side. On `A10-c3-in-wi` the marks alone move nothing. A test marks a tree beside a resting pool. A flood of magma in a corridor is told.
+
+## Decision
+
+- **New maps.** Pools are sunk as the lakes are: a walled bed one level under the cavern's floor. A floor whose bed is not walled stays floor, so a pool loses a tile here and there at its rim. The third cavern's floor is mostly the roof of the Sea of Fire, where there is no rock for a bed: there the pool is a hole on the Sea itself. Beside a volcano it is not, since the pipe stands higher and would well up; that cavern has only the pools of its ledges. The two pools of the Glasslands are laid where a whole one fits.
+- **What wakes a fluid.** Only a tile that lets it move: one it can enter now, one whose bottom is gone, one that closed on it, a floodgate, bridge or hatch that changes state or is taken down. Not a mark, moss, mud, a smoothed wall or a floor laid. The mark woke water too, but lakes and rivers lie level, so nothing was seen of it. One flood hung on the old way: a shut floodgate taken down woke its water only by the mark for the work. It now does so itself.
+- **Old saves.** A pool on the floor rests until its own neighbour is opened. Felling the tree beside it lets it out, and the status row says so before: "Chop: 10 designated · 2 beside magma: it will run out."
+- **The alert.** At most three lines for an outbreak: that it runs out, its first corridor, its first stair.
+- **On the saves:** on `A10-c3-in-wi` 131 trees beside the pools marked, 800 ticks: no magma moved. `A10b-marked` loaded: no magma moves.

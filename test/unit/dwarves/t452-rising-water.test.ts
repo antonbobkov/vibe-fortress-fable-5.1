@@ -85,7 +85,11 @@ describe('T-452 a dwarf leaves rising water', () => {
     }
     expect(talking, 'in a talk').toBe(true);
     rise(w, 7);
-    for (const id of [a, b]) expectWalkedOut(w, id);
+    // The front still moves about them: whoever it has just caught at wading depth takes the next step out (T-1761 moved the front's draws).
+    for (const id of [a, b]) {
+      w.until(() => w.map.fluidLevelAt(tileOf(w, id)) < FLUID_WADE_LEVEL, TICKS_PER_LEVEL);
+      expectWalkedOut(w, id);
+    }
   });
 
   it('with a job, it leaves and the job goes back on the board', () => {

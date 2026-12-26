@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { roundTrip } from '@app/game-save';
 import type { HeadlessGame } from '@app/headless';
+import { C } from '@core/components';
 import type { GameEvent } from '@core/events';
 import type { FluidsStateV1 } from '@systems/fluids/state';
 import { TestWorld } from '../../scenarios/test-world';
@@ -36,6 +37,9 @@ function pendingChunks(seed: string): { w: TestWorld; pending: number[] } {
   for (let x = 28; x < 40; x += 1) for (let y = 28; y < 36; y += 1) w.discover(w.index(x, y, Z));
   const miner = w.spawnDwarf({ at: w.index(31, 31, Z), skills: { mining: 5 } });
   w.setLabor(miner, 'mining');
+  const pick = w.spawnItem('pick', 'iron', w.index(31, 31, Z));
+  w.game.world.services.items!.attachToCarrier(pick, miner);
+  w.game.world.entities.add(miner, C.Worker, { ...w.game.world.entities.get(miner, C.Worker)!, toolId: pick });
   expect(w.game.world.applyCommand({ type: 'Designate', tiles: [w.index(36, 31, Z), w.index(37, 31, Z)], kind: 'dig', priority: 3 }).ok).toBe(true);
   w.step(10);
   w.until(() => w.fluids.sim.pendingTouchedChunks().length > 0, 6000);
@@ -52,7 +56,8 @@ describe('T-1449 04 chunks waiting for the next FluidsChanged across a load', ()
     const b = roundTrip(w.game).game;
     const a = eventsOf(w.game, 20);
     const loaded = eventsOf(b, 20);
-    expect(a[0]).toContain(`FluidsChanged ${JSON.stringify(pending)}`);
+    // 04 runs every second tick.
+    expect(a.slice(0, 2).find((line) => line.includes('FluidsChanged'))).toContain(JSON.stringify(pending));
     expect(loaded).toEqual(a);
     expect(b.hash()).toBe(w.hash());
     expect(fluidsOf(b).serialize().touched).toBeUndefined();
@@ -62,7 +67,7 @@ describe('T-1449 04 chunks waiting for the next FluidsChanged across a load', ()
     const { w, pending } = pendingChunks('t1449-saved');
     expect(fluidsOf(w.game).serialize().touched).toEqual(pending);
     expect([...pending].sort((x, y) => x - y)).toEqual(pending);
-    w.step(1);
+    w.step(2);
     expect(fluidsOf(w.game).serialize().touched).toBeUndefined();
   });
 

@@ -76,7 +76,7 @@ generateLocal(spec: LocalMapSpec, map: Map3D, registry, progress): void
     lakes: salt = st.nextU32(); candidates = the lowest-noise 18% of floor tiles (noise3(salt, x, y, z, [10], [100])), ties by position, count rounded down
       sunk = candidates f whose bed b = f - z1 is Wall, whose b's four cardinal neighbours are Wall, and with no magma in b - z1 (all judged before any is sunk)
       for f in sunk: kind(f) = Open, material 0, no Grass; kind(b) = Floor (its stone), water level 7  // at rest: one level deep, walled on its level
-    magma pools (tier >= 2): for each dry floor tile: if st.chance(2): circle radius st.int(2,4) of magma level 7 (no source) at floor level over the dry floors only (tile becomes Open with magma; floor below stays)
+    magma pools (tier >= 2): for each dry floor tile: if st.chance(2): circle radius st.int(2,4) of the dry floors at its level; all discs' floors together, judged on the rock before any is sunk: f with bed b = f - z1 of open Sea of Fire: kind(f) = Open, unless spec.volcano; f with b and b's four cardinal neighbours Wall and b - z1 Wall or magma: kind(f) = Open, material 0, no Grass; kind(b) = Floor (its stone), magma level 7, no source; else f stays
     if 'deep_well' and tier == 1: lake fraction 60% instead of 18%
   // 4b. bat roosts (03, after stage 6): their own stream; nothing is written to the map
   st = stream(S, 'terrain.roosts'); permille = ROOST_PERMILLE * (2 if 'fungal_depths' else 1)

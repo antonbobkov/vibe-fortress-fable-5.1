@@ -50,6 +50,12 @@ export interface ItemSource {
   countOf?(itemId: EntityId): number;
   /** A free tool of the kind (`tag: pick`, `axe`, …) near `from`, of that material when one is given (03's wardstone: a deepsilver pick), or 0. */
   findTool(tool: Tool, from: TileIndex, material?: number): EntityId;
+  /** The nearest item the filter takes that lies under water too deep to stand in, which no other search finds, or 0. */
+  sunkItem?(filter: ItemFilter, from: TileIndex): EntityId;
+  /** {@link sunkItem} for a tool of the kind. */
+  sunkTool?(tool: Tool, from: TileIndex, material?: number): EntityId;
+  /** The free picks and axes under water, as a key: a search for a tool kept over ticks holds only while it stands. */
+  sunkTools?(): string;
   /** 13's count of item placements (an item placed, lifted, contained, made or gone): no item has moved while it stands (T-1434). */
   placeNotices?(): number;
   /** The worker already carries the tool in the weapon slot; for `ranged`, a launcher and its own ammunition. */

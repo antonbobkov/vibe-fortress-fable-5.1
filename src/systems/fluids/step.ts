@@ -22,6 +22,7 @@ import {
   FLUID_TYPE_BIT,
   TileFlag,
   TileKind,
+  isFluidKind,
   isSolidBottomed,
   type Map3D,
 } from '@core/map3d';
@@ -77,31 +78,9 @@ function band(f: number): number {
   return l < FLUID_DEEP_LEVEL ? 0 : 2;
 }
 
-/** The tile kinds fluid may enter (`04` § Concepts, "Passable for fluid"). */
 /** A fluid byte that holds magma (`hasMagma`). */
 function holdsMagma(f: number): boolean {
   return (f & FLUID_LEVEL_MASK) > 0 && (f & FLUID_TYPE_BIT) !== 0;
-}
-
-function fluidKind(kind: TileKind): boolean {
-  switch (kind) {
-    case TileKind.Open:
-    case TileKind.Floor:
-    case TileKind.Ramp:
-    case TileKind.StairsUp:
-    case TileKind.StairsDown:
-    case TileKind.StairsUpDown:
-    case TileKind.Sapling:
-    case TileKind.Shrub:
-    case TileKind.Fortification:
-      return true;
-    case TileKind.Wall:
-    case TileKind.Tree:
-    case TileKind.Boulder:
-      return false;
-    default:
-      return false;
-  }
 }
 
 /** {@link FluidSim.bfsHead}'s answer when the step's search budget ran out. */
@@ -153,6 +132,8 @@ export class FluidSim {
   private readonly wakeRoot: number[] = [];
   private readonly wakeTop: number[] = [];
   private readonly wakeFound: number[] = [];
+  /** The floors magma has come onto, dry before, since 04 last took them (`04` § Magma where dwarves walk). */
+  readonly magmaOnto: TileIndex[] = [];
   /** Tiles a move filled during the step; their bodies are woken when the step ends. */
   private readonly filled: TileIndex[] = [];
   /** `04` § Mist: `mistTiles`, tile → the tick its mist expires. */
@@ -281,7 +262,7 @@ export class FluidSim {
   passable(i: TileIndex, magma: boolean): boolean {
     if (i < 0) return false;
     const map = this.map;
-    if (!fluidKind(map.kindAt(i))) return false;
+    if (!isFluidKind(map.kindAt(i))) return false;
     const f = (map.fluid[i] ?? 0) as number;
     if ((f & FLUID_FROZEN_BIT) !== 0) return false;
     if ((f & FLUID_LEVEL_MASK) > 0 && ((f & FLUID_TYPE_BIT) !== 0) !== magma) return false;
@@ -340,12 +321,22 @@ export class FluidSim {
   }
 
   /**
-   * A change that may have opened a way for fluid (`TilesChanged`, a floodgate or bridge changing
-   * state): each tile is touched, and the bodies each one joins are woken (`04` § Step algorithm,
-   * waking a body).
+   * A change that may have opened a way for fluid (the `opened` tiles of a `TilesChanged`, a floodgate or
+   * bridge changing state): each tile, its four sides and the tile over it become active, for their fluid may
+   * go through it now, and the bodies each one joins are woken (`04` § Step algorithm, waking a body). The
+   * fluid under it could only rise through it, which is the waking's to find: a pool under a floor taken up sleeps on.
    */
   opened(tiles: readonly TileIndex[]): void {
-    for (let k = 0; k < tiles.length; k += 1) this.touch(tiles[k] as TileIndex);
+    const map = this.map;
+    for (let k = 0; k < tiles.length; k += 1) {
+      const t = tiles[k] as TileIndex;
+      const below = map.below(t);
+      const ns = map.neighbors6(t);
+      for (const n of [t, ...ns]) if (n !== below && this.movable(n)) this.activate(n);
+      if (this.isActive[t] === 1) this.idle[t] = 0;
+      this.touchedChunks.add(map.chunkOf(t));
+      this.stepTouched.push(t);
+    }
     this.wakeJoined(tiles, false);
     this.wakeJoined(tiles, true);
   }
@@ -498,6 +489,7 @@ export class FluidSim {
   /** `n` units into `b` by a move; a tile they fill is remembered for the step's wake. */
   private give(b: TileIndex, n: number, magma: boolean): void {
     const before = this.level(b);
+    if (magma && before === 0 && isSolidBottomed(this.map.kindAt(b))) this.magmaOnto.push(b);
     this.setLevel(b, before + n, magma);
     if (before < FLUID_MAX_LEVEL && before + n >= FLUID_MAX_LEVEL) this.filled.push(b);
   }
@@ -743,7 +735,7 @@ export class FluidSim {
     const f = this.map.fluid[y] as number;
     if ((f & FLUID_LEVEL_MASK) !== FLUID_MAX_LEVEL || ((f & FLUID_TYPE_BIT) !== 0) !== magma || (f & FLUID_FROZEN_BIT) !== 0) return;
     // `passable`'s remaining tests (its fluid and frozen tests are met above).
-    if (!fluidKind(this.map.kindAt(y)) || this.host.blocksFluidAt(y)) return;
+    if (!isFluidKind(this.map.kindAt(y)) || this.host.blocksFluidAt(y)) return;
     this.seen[y] = stamp;
     queue.push(y);
   }

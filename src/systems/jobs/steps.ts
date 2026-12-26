@@ -56,7 +56,8 @@ function pendingWork(job: Job): boolean {
  */
 function deliveryTile(board: JobBoard, job: Job, workerId: EntityId): TileIndex {
   const d = job.data['deliveryTile'];
-  if (typeof d === 'number') return d;
+  // Under water nobody stops to put a thing down: it goes to the stand tile, as for a site that cannot be stood on.
+  if (typeof d === 'number' && !(job.workTile === 'adjacent' && board.sunk(d))) return d;
   if (typeof job.workTile === 'number') return job.workTile;
   if (job.workTile === 'adjacent') return chooseStand(board, job, workerId);
   return board.anchorTile(job);
@@ -145,7 +146,13 @@ export function stepWorker(board: JobBoard, workerId: EntityId, ctx: TickContext
       }
       const carrying = board.workerOf(workerId).carrying;
       if (carrying === 0) {
-        const at = board.fetchTile(board.items.tileOf(target), workerId);
+        const lies = board.items.tileOf(target);
+        // The water has risen over it since it was reserved: he turns round here, and does not wade to it first.
+        if (board.sunk(lies)) {
+          board.turnBack(workerId, 'water');
+          return;
+        }
+        const at = board.fetchTile(lies, workerId);
         if (at === board.workerTile(workerId)) {
           if (target === toolId) {
             dropHeldToolBeforeEquip(board, ctx, workerId);
@@ -185,7 +192,8 @@ export function stepWorker(board: JobBoard, workerId: EntityId, ctx: TickContext
     case 'travelling': {
       const stand = chooseStand(board, job, workerId);
       if (stand < 0) {
-        unclaimNoStand(board, job);
+        if (board.sunkStand(job) >= 0) board.turnBack(workerId, 'water');
+        else unclaimNoStand(board, job);
         return;
       }
       if (board.workerTile(workerId) === stand) {
