@@ -300,13 +300,14 @@ export function lookOf(ctx: LayerContext, tile: LayerTile, b: SceneBuilding): Bu
     const { w, h } = footprintOf(ctx.registry, b);
     const p = pieceOf(b.dx, b.dy, w, h, b.orientation, ctx.turn);
     const def = s.def as SpriteDef;
+    // 14 § The pyre: bodies are laid on it with no event, so it is always drawn in the moving pass.
     const moving = built && info.work;
     let anim = def.frames[p.anim] !== undefined ? p.anim : 'idle';
     let animated = false;
-    if (moving && def.frames[`${anim}/work`] !== undefined && ctx.scene.working(b.entity)) {
+    if (moving && def.frames[`${anim}/work`] !== undefined && (b.typeId === 'pyre' ? b.state === 'burning' : ctx.scene.working(b.entity))) {
       anim = `${anim}/work`;
       animated = true;
-    }
+    } else if (built && b.state !== null && def.frames[`${anim}/${b.state}`] !== undefined) anim = `${anim}/${b.state}`;
     return { key, anim, facing: p.facing, moving, animated };
   }
   const anim = b.locked ? 'locked' : (b.state ?? 'idle');

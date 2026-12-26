@@ -15,6 +15,8 @@ import { HOME_DAY_WORTH, LAIR_HOME_DAYS, LAIR_MUSTER_TICKS, placeKind, SORTIE_HO
 import { HOME_TRAITS } from '@systems/sorties/fight';
 import type { ThreatsReader } from '@systems/threats/reader';
 import type { TradeReader } from '@systems/trade';
+import { standingOf } from '../barrows';
+import { BARROW_REP, CARAVAN_BAN_REP } from '@systems/trade/constants';
 import { listText, speciesPlural } from '../messages';
 import { goodName, placeGoodText, takingsWorth } from '../place-lines';
 import type { Strings } from '../strings';
@@ -237,7 +239,7 @@ export function answerLines(ctx: SortieWords, order: Pick<SortieOrder, 'place' |
     else if (civ === 'gloam' && place.kind === 'goblin_hold') out.push(strings.get('ui.send_sortie.answer.hold'));
     else if (civ === 'gloam') out.push(strings.get(`ui.send_sortie.answer.${threats === null || (threats.schedulePreview()['raid'] ?? null) !== null ? 'gloam' : struckGoblins(ctx) ? 'gloam_quiet' : 'gloam_first'}`));
     else if (civ === 'hillfolk' && place.kind === 'bandit_camp') out.push(strings.get('ui.send_sortie.answer.hillfolk'));
-    else if (civ === 'hillfolk' && place.kind === 'barrow_field') out.push(strings.get('ui.send_sortie.answer.barrow'));
+    else if (civ === 'hillfolk' && place.kind === 'barrow_field') out.push(strings.get('ui.send_sortie.answer.barrow', { cost: -BARROW_REP, now: standingOf(readers), limit: CARAVAN_BAN_REP }));
   }
   if (place.carries !== undefined) out.push(strings.get('ui.sorties.captain_has_ours', { name: place.carries }));
   if (place.people !== undefined && place.empty === undefined) {

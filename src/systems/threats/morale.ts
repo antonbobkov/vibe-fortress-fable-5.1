@@ -10,6 +10,7 @@
  */
 
 import { C, type Hostile, type Party } from '@core/components';
+import { TICKS_PER_DAY } from '@core/constants';
 import type { EntityId, Tick } from '@core/types';
 import type { TickContext } from '@core/system';
 import { itemEffect, wieldedItem } from '@systems/items/item-effects';
@@ -29,6 +30,8 @@ import {
   MORALE_TRAP_PARTY,
   NERVE_BELOW_FLEE_BLOOD,
   NERVE_SPREAD,
+  PYRE_FEAR,
+  PYRE_FEAR_DAYS,
 } from './constants';
 
 export type MoraleWord = 'steady' | 'shaken' | 'wavering' | 'breaking';
@@ -58,6 +61,18 @@ function setMorale(P: Party, value: number): void {
 export function shake(P: Party, amount: number): void {
   if (!hasMorale(P) || P.state === 'retreat' || P.state === 'gone') return;
   setMorale(P, moraleOf(P) + amount);
+}
+
+/**
+ * 14 § The pyre: goblins whose way came past a great pyre lit within `PYRE_FEAR_DAYS` have seen what became of the
+ * last ones: the party's morale starts `PYRE_FEAR` lower, and the hall is told, but not of an ambush.
+ */
+export function sawThePyre(partyId: EntityId, P: Party, ctx: TickContext): void {
+  if (P.civ !== 'gloam' || !hasMorale(P) || !ctx.readers.has('14')) return;
+  const lit = ctx.readers.of<{ lastGreatPyre?(): number }>('14').lastGreatPyre?.() ?? -1;
+  if (lit < 0 || ctx.tick - lit > PYRE_FEAR_DAYS * TICKS_PER_DAY) return;
+  shake(P, -PYRE_FEAR);
+  if (P.purpose !== 'ambush') ctx.emit({ type: 'PyreFeared', partyId, kind: P.purpose });
 }
 
 /**

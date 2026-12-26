@@ -33,6 +33,7 @@ export type OnRule =
   | 'bridge'
   | 'outdoor_soil_floor'
   | 'roofed_soil_floor'
+  | 'outdoor_floor'
   | 'never';
 
 const ON_RULES: Readonly<Record<string, OnRule>> = Object.freeze({
@@ -55,6 +56,8 @@ const ON_RULES: Readonly<Record<string, OnRule>> = Object.freeze({
   beehive: 'outdoor_soil_floor',
   // 14 § The nitre bed: a soil floor, or a muddy one, under a roof.
   nitre_bed: 'roofed_soil_floor',
+  // 14 § The pyre: under the open sky.
+  pyre: 'outdoor_floor',
 });
 
 export function onRuleOf(id: string): OnRule {
@@ -111,6 +114,8 @@ export function onRuleHolds(map: Map3D, rule: OnRule, i: TileIndex, soil?: (mate
   const raw = map.kindAt(i);
   const kind = isClearablePlant(raw) || (trees && raw === TileKind.Tree) ? TileKind.Floor : raw;
   switch (rule) {
+    case 'outdoor_floor':
+      return kind === TileKind.Floor && map.hasFlag(i, TileFlag.Outdoor);
     case 'floor':
       return kind === TileKind.Floor;
     case 'bridge':

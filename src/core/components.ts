@@ -72,6 +72,8 @@ export interface Creature {
   cagedIn?: EntityId;
   /** Its species' `bodiless` word (`creatures.md` § Column key): it has no `Body`. Absent: it has one. */
   bodiless?: true;
+  /** One of a caravan whose people froze in this land before: it wears furs, and the cold does not wound it (20 § Movement step 4). Absent: no. */
+  furs?: true;
 }
 
 export interface Wound {
@@ -411,6 +413,12 @@ export interface Building {
   dryDays?: [EntityId, number][];
   /** A candle stand's days burned of its burning candle (`14` § Candle stands and lanterns); absent: none. */
   burnDays?: number;
+  /**
+   * A pyre that burns or has burned (`14` § The pyre): on fire until `until`, the bodies of that fire, the
+   * tick a great one was last lit, the dwarves who have come to watch since `seenSince`, and the dwarf who has set the
+   * match for the next one; absent: never lit, and no match set.
+   */
+  pyre?: { burning?: true; until: Tick; bodies: number; great?: Tick; seenSince?: Tick; seen?: EntityId[]; match?: EntityId };
   /**
    * Its number among the buildings of its type ("Kitchen #2", `14` § Names and numbers), given when
    * it is placed and never changed; absent only in an older save, which 14 numbers at load.
@@ -889,6 +897,10 @@ export interface Hostile {
    * own time to leave the map runs. Absent: no.
    */
   leftBehind?: Tick;
+  /** 18 § Party AI, Left behind: the hours it has lain senseless in a cold that wounds since its party left it; absent: none. */
+  frostHours?: number;
+  /** 18 § Stealth, the hum: an artifact has hummed of this one; absent: no. */
+  hummed?: true;
   /** Stable exit and progress clock for the current retreat; absent in older saves. */
   retreat?: { stateSince: Tick; goalTile: TileIndex; bestDistance: number; progressSince: Tick };
   /** 18 § Siege breakers, the rockgnaw (T-825): the tick it slipped its chain; it is nobody's now (`partyId` 0). Absent: chained, or not a rockgnaw. */
@@ -1003,6 +1015,8 @@ export interface Wild {
   cross?: { from: TileIndex; to: TileIndex; days: number };
   /** 08 § Habits, `keeps`: units eaten; absent: none. */
   eaten?: number;
+  /** 08 § Habits, *What is said of a beast*: the last tick the log spoke of it, that season, the alerts it has had in it, and the tick of the last that named a dwarf in danger; absent: none yet. */
+  warned?: { at: Tick; season: number; alerts: number; danger?: Tick };
 }
 
 export interface Projectile {

@@ -62,7 +62,7 @@ function assemble(id: string, facing: number, working: boolean): Raster {
 
 describe('T-946 art: the multi-tile workshops', () => {
   it('draws every multi-tile building of the content, at its footprint', () => {
-    expect(multiTile.length).toBe(28);
+    expect(multiTile.length).toBe(29);
     expect(Object.keys(WORKSHOP_FOOTPRINTS).sort()).toEqual(multiTile.map((r) => r.id).sort());
     for (const row of multiTile) expect(WORKSHOP_FOOTPRINTS[row.id]).toEqual({ w: row.footprint.w, h: row.footprint.h });
   });
@@ -73,7 +73,7 @@ describe('T-946 art: the multi-tile workshops', () => {
       expect(s.coverage, row.id).toBe('own');
       expect(s.tint).toBe('material');
     }
-    expect(atlas.coverage().building.own).toBe(28);
+    expect(atlas.coverage().building.own).toBe(29);
   });
 
   it('defines one piece per footprint tile in two drawn facings, each frame 34 x 72 with the tile top centre at (17, 58)', () => {
@@ -84,7 +84,7 @@ describe('T-946 art: the multi-tile workshops', () => {
       expect(def.size).toEqual({ w: 34, h: 72 });
       expect(def.anchor).toEqual({ x: 17, y: 58 });
       expect(def.facings).toBe(2);
-      const pieces = Object.keys(def.frames).filter((a) => !a.endsWith('/work'));
+      const pieces = Object.keys(def.frames).filter((a) => !a.includes('/'));
       expect(pieces.length).toBe(row.footprint.w * row.footprint.h);
       for (let u = 0; u < row.footprint.w; u += 1) for (let v = 0; v < row.footprint.h; v += 1) expect(def.frames[pieceAnim(u, v)]).toBe(1);
       for (const [anim, n] of Object.entries(def.frames)) if (anim.endsWith('/work')) expect(n).toBe(WORK_FRAMES);

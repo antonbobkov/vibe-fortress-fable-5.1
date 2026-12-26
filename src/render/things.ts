@@ -147,6 +147,7 @@ export class ThingLayers {
       trap: c('trap_gray'),
       lever: c('lever_gray'),
       hearth: c('hearth_orange'),
+      wood: c('brown'),
       black: c('black'),
       well: c('well_blue'),
       magma: c('magma_2'),
@@ -187,6 +188,7 @@ export class ThingLayers {
       case 'pattern':
         glyph = patternCell(this.patterns.get(row.pattern ?? '') ?? [], b.orientation, b.dx, b.dy);
         if (b.magma) fg = col['magma'] as Rgb;
+        if (b.state !== null && !planned && !ruined) return this.pyreCell(cell, b, glyph, fg);
         break;
       case 'door':
         glyph = b.state === 'open' ? '/' : '+';
@@ -222,6 +224,18 @@ export class ThingLayers {
     if (planned) fg = col['dim'] as Rgb;
     else if (ruined) fg = this.palette.dim(fg, 1);
     return { glyph: this.glyphOf(glyph), fg, bg: cell.bg };
+  }
+
+  /** A pyre with something on it (14 § The pyre): its stones at the corners, and in the middle the dead on their wood, the fire, or the ash. */
+  private pyreCell(cell: Cell, b: SceneBuilding, stone: string, fg: Rgb): Cell {
+    const col = this.colors;
+    const middle = b.dx === 1 && b.dy === 1;
+    const corner = b.dx !== 1 && b.dy !== 1;
+    const bg = b.state === 'burning' ? (this.pulse === 1 ? parseHex(HEARTH_PULSE_HEX) : (col['black'] as Rgb)) : cell.bg;
+    if (corner) return { glyph: this.glyphOf(stone), fg, bg };
+    if (b.state === 'burning') return { glyph: this.glyphOf('▲'), fg: col[middle ? 'half' : 'hearth'] as Rgb, bg };
+    if (b.state === 'burnt') return { glyph: this.glyphOf(middle ? '%' : '░'), fg: col[middle ? 'bone' : 'gray'] as Rgb, bg };
+    return { glyph: this.glyphOf(middle ? '%' : '≡'), fg: col[middle ? 'corpse' : 'wood'] as Rgb, bg };
   }
 
   // ---------- step 5 ----------

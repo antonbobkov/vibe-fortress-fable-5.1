@@ -12,7 +12,7 @@ import { keepTombOrders } from './tomb-orders';
 import type { WorkshopsStateV1 } from './state';
 import { bringWorkshops, fortressDwarves } from './bring';
 
-export { qualityForRoll, rollQuality } from './quality';
+export { meanQuality, qualityForRoll, rollQuality } from './quality';
 export { civilianProfession, isWeaponSkill, militaryTitle } from './professions';
 export { mealName } from './meals';
 export { brewByMaterial, CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, leaveNamed, MATERIAL_KEPT, recipeInputFilter, outputFilter, resolveMaterial, resolveOutputMaterial, WorkshopOperator, type RecipeRow } from './operate';

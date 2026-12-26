@@ -101,6 +101,17 @@ export interface RoomDiagnostics {
   readonly smoothGain: number;
 }
 
+/** What a larger zone would bring a room ({@link RoomStore.growth}). */
+export interface RoomGrowth {
+  /** The tiles it can grow by before `ROOM_SIZE_CAP` stops counting them. */
+  readonly tiles: number;
+  /** What zoning the open floor around it adds to the score, walls, furniture and enclosure with it; 0 when there is none to zone. */
+  readonly gain: number;
+}
+
+/** The floor {@link RoomStore.growth} looks over at most: more is no room but the hall's passages. */
+const GROWTH_TILES_MAX = 80;
+
 export class RoomStore {
   readonly host: RoomHost;
   /** `BuildingsState.dirtyRooms`: zone ids whose room waits for a recompute, ascending. */
@@ -268,6 +279,36 @@ export class RoomStore {
     if (typeId === 'tomb' && this.tagged(within, 'coffin').length === 0) missing.push('coffin');
     if (typeId === 'sanctum' && this.tagged(within, 'rune_circle').length === 0) missing.push('rune_circle');
     return { openBorder, missing, ...surface };
+  }
+
+  /**
+   * § Rooms and quality, the way up: what the room gains if its zone takes in the open floor that lies round it. The
+   * floor is followed from the zone's edge over indoor, discovered floor that no zone holds, up to walls and doors: all
+   * of it when it ends within `GROWTH_TILES_MAX`, else as much as `ROOM_SIZE_CAP` counts, the nearest first.
+   */
+  growth(tiles: readonly TileIndex[], typeId: string): RoomGrowth {
+    const room = ROOM_SIZE_CAP - tiles.length;
+    if (room <= 0) return { tiles: 0, gain: 0 };
+    const seen = new Set(tiles);
+    const out: TileIndex[] = [...tiles];
+    const free = (t: TileIndex): boolean => {
+      if (this.map.kindAt(t) !== TileKind.Floor || !this.map.hasFlag(t, TileFlag.Discovered) || this.map.hasFlag(t, TileFlag.Outdoor) || this.host.zones.zoneAt.has(t)) return false;
+      const b = this.host.buildings.get(this.map.buildingAtTile(t));
+      const tags = b === undefined ? [] : this.host.buildings.row(b.type).tags;
+      return !tags.includes('door') && !tags.includes('hatch');
+    };
+    for (let at = 0; at < out.length && out.length - tiles.length <= GROWTH_TILES_MAX; at += 1) {
+      for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]] as const) {
+        const n = this.map.offset(out[at] as TileIndex, dx, dy, 0);
+        if (n < 0 || seen.has(n)) continue;
+        seen.add(n);
+        if (free(n)) out.push(n);
+      }
+    }
+    const found = out.length - tiles.length;
+    if (found === 0) return { tiles: room, gain: 0 };
+    const grown = found > GROWTH_TILES_MAX ? out.slice(0, ROOM_SIZE_CAP) : out;
+    return { tiles: Math.min(room, found), gain: Math.max(0, this.score(grown, typeId).score - this.score(tiles, typeId).score) };
   }
 
   /**
@@ -568,12 +609,14 @@ export class RoomStore {
   /**
    * Daily auto-assignment: "every unowned bedroom is given to a dwarf without one, titled dwarves
    * first (Thane, then Warden, Broker, Chief Medic), then by lowest mood"; ties by id. Bedrooms go
-   * in zone id order; only a bedroom with a bed counts.
+   * by their beds, the fewest first (one dwarf has all of them), then in zone id order; only a bedroom with a bed counts.
    */
   autoAssign(): void {
     const e = this.host.entities;
     const free = this.roomZones().filter((z) => this.host.zones.typeIdOf(z) === 'bedroom' && this.room(z)?.ownerId === 0 && this.room(z)?.requirementsMet === true);
     if (free.length === 0) return;
+    const beds = new Map(free.map((z) => [z, this.bedsIn(z)] as const));
+    free.sort((a, b) => (beds.get(a) as number) - (beds.get(b) as number) || a - b);
     const owners = new Set<EntityId>(this.roomZones().map((z) => this.room(z)?.ownerId ?? 0));
     const rank = (id: EntityId): number => {
       const t = TITLE_ORDER.indexOf(e.get(id, C.Title)?.title ?? 'none');

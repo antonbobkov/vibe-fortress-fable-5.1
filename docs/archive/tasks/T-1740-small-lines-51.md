@@ -1,6 +1,8 @@
 # T-1740 — Small lines from play-test 51
 
-**Source:** [play-test 51](../../reports/audits/2026-12-26-playtest-51.md), finding 8 · **Kind:** faults and wishes, small · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 51](../../../reports/audits/2026-12-26-playtest-51.md), finding 8 · **Kind:** faults and wishes, small · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 1. **The Thane has three wishes.** Twelve in three years: deepfire five times, the hearth hall four times, fine meals three times. The first two of a kind please. Do not ask for the same thing again within two years while there is anything else.
 2. **"The Hillfolk mind each mound that is opened"** stands on the send screen without a number. It cost 60: six mounds at once, from −3 to −63, and below −49 their caravans stop. Say so: "10 for each mound; under −49 their caravans stay away".
@@ -15,3 +17,15 @@
 ## Done when
 
 Each is mended or struck from this list with a reason.
+
+## Decision
+
+1. Mended. What the Thane wished for within two years, met or missed, comes last. The wishes of an older save are not known, so there it begins with the next.
+2. Mended: "The Hillfolk mind each mound that is opened: 10 standing for each (-3 now), and at -50 their caravans stop."
+3. Mended. Three letters or more find a recipe by the material it makes its thing of.
+4. Mended: "Hakon Pinepick has dug into deep water at (41,30,z9), and it is running in." An alert, once a day, only under a roof: a ditch led to a brook is meant.
+5. Mended. A stone goes into the piece of the most worth that is free and that the order allows. Whoever wants a certain one still names its material and type.
+6. Mended in the alert: it names the coffin that stands in the way, (73,61,z32) in this hall, and says so once in a season. The burial stays in Jobs as blocked while the two are the only free coffins, for that is what it is.
+7. Mended for all dwarves: the room with the fewest beds goes first.
+8. Left to T-1742, which has the bodies in the yard.
+9. Mended: "Frosteye … is ours, bought at the depot. No one takes it up unasked: tell somebody to bear it, [s] [2]."

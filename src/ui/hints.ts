@@ -118,6 +118,8 @@ export interface HintFacts {
   walkFood?: boolean;
   /** `hint_quality`: the first item of fine quality or better was made (shown on its `ItemCrafted`). */
   qualityMade?: boolean;
+  /** 14 § The pyre: `PYRE_HINT_BODIES` bodies that could be raised lie in the open, and no pyre stands. */
+  deadInTheOpen?: boolean;
   /** 12 § Studies: Build › Workshops was shown while some workshop is not known (the screen shows it at once). */
   studyList?: boolean;
   /** 12 § Studies: the fortress's first `StudyCompleted` (shown on its event). */
@@ -198,6 +200,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_herbs_eaten': return f.herbsEaten === true;
     case 'hint_cellar': return f.cellarFailing === true;
     case 'hint_pallet': return f.palletMaterials === true;
+    case 'hint_pyre': return f.deadInTheOpen === true;
     case 'hint_rack': return f.rackBuilt === true;
     case 'hint_powder_fire': return f.powderNearFire === true;
     case 'hint_hive': return f.hiveShort === true;
@@ -258,6 +261,8 @@ const CARAVAN_HINT_DAY = 26;
 
 /** The day of winter from which `hint_anvil` may show. */
 const ANVIL_HINT_DAY = 20;
+/** `hint_pyre`: the bodies in the open that raise it. */
+const PYRE_HINT_BODIES = 10;
 
 export class HintEngine {
   readonly registered: HintRow[] = [];
@@ -461,8 +466,8 @@ export class HintEngine {
     if ((event.type === 'TunnelHeard' || event.type === 'TunnelClose') && fields['digger'] === 'rockgnaw') this.markId('hint_rockgnaw');
     // 03 § Fluids: a forge over magma is news once magma has been seen (T-1643).
     if (event.type === 'TilesDiscovered' && Array.isArray(fields['tiles']) && (fields['tiles'] as unknown[]).some((tile) => typeof tile === 'number' && magmaAt(readers, tile))) this.markId('hint_magma');
-    // 03 stage 7: deepsilver lies within two tiles of magma, at z6 and below; the third cavern is the way there.
-    if (event.type === 'CavernBreached' && fields['cavern'] === 3) this.markId('hint_deep_cavern');
+    // 03 stage 7: deepsilver lies within two tiles of magma, at z6 and below; the third cavern is the way there. A map of a poor region has none.
+    if (event.type === 'CavernBreached' && fields['cavern'] === 3 && (!readers.has('03') || readers.of<{ hasDeepsilver(): boolean }>('03').hasDeepsilver())) this.markId('hint_deep_cavern');
     // 03 § Discovery: the walling advice waits until something can walk in.
     if ((event.type === 'CavernBreached' && fields['open'] !== false) || event.type === 'CavernOpened') this.markId('hint_breach');
     // 25 § Player-facing behavior: the first glowcap patch seen says what it gives.
@@ -599,6 +604,13 @@ export class HintEngine {
       const corpse = readers.entities.get(id, C.Corpse);
       return corpse !== undefined && species.byIndex(corpse.species)?.flags?.['butcherable'] === true && items.rotStage(id) <= BUTCHER_ROT_LIMIT;
     });
+  }
+
+  /** `hint_pyre`: enough dead foes in the open that a pyre is worth its wood, and none stands or is asked for. */
+  private deadInTheOpen(readers: ReaderSet): boolean {
+    if (this.ui.hintsShown.includes('hint_pyre') || !readers.has('13') || !readers.has('14')) return false;
+    if (readers.of<BuildingsReader>('14').byType('pyre').length > 0) return false;
+    return readers.of<ItemsReader>('13').bodiesInTheOpen() >= PYRE_HINT_BODIES;
   }
 
   /** `hint_anvil` (T-1662): in the last week of winter and the first days of spring, before the one caravan that brings an anvil. */
@@ -754,6 +766,7 @@ export class HintEngine {
       }),
       palletMaterials: this.pending('hint_pallet'),
       rackBuilt: this.pending('hint_rack'),
+      deadInTheOpen: this.deadInTheOpen(readers),
       powderNearFire: !this.ui.hintsShown.includes('hint_powder_fire') && anyPowderPileNearFire(readers),
       spiderRanch: this.pending('hint_spider_ranch'),
       anvilWanted: this.anvilWanted(readers), tutorial: this.tutorial(),

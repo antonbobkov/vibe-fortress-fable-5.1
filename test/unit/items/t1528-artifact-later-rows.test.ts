@@ -153,7 +153,7 @@ describe('T-1528 the bearer\'s side', () => {
     }
   });
 
-  it('hidden_alert: a singing blade hums once a day while something hides, and not for a monster in its lair', () => {
+  it('hidden_alert: a singing blade hums once for each foe that hides, at most once a day, and not for a monster in its lair', () => {
     const w = arena('t1528-hum');
     const dwarf = fighter(w);
     const foe = w.spawnCreature('gloam_snatcher', w.index(60, 60, Z), 'hostile:gloam');
@@ -180,6 +180,9 @@ describe('T-1528 the bearer\'s side', () => {
     expect(w.events('ArtifactHums')[0]).toMatchObject({ itemId: blade, dwarfId: dwarf, name: 'Relic axe singing' });
     expect(hour()).toBe(0);
     ent.get(blade, C.Item)!.art!.humDay = -1;
+    // The next day it has nothing to say of the same foe; another is news.
+    expect(hour()).toBe(0);
+    hide(true);
     expect(hour()).toBe(1);
   });
 

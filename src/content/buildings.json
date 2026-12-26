@@ -1435,6 +1435,43 @@
     "glyph": "_"
   },
   {
+    "id": "pyre",
+    "name": "pyre",
+    "category": "special",
+    "footprint": {
+      "w": 3,
+      "h": 3,
+      "rotatable": false
+    },
+    "on": "an outdoor floor",
+    "inputs": [
+      {
+        "match": "raw_stone|stone_block",
+        "count": 4
+      }
+    ],
+    "labor": "construction",
+    "buildTicks": 100,
+    "tags": [
+      "pyre"
+    ],
+    "roomValue": 0,
+    "passable": false,
+    "blocksFluid": false,
+    "value": 2,
+    "wants": [
+      {
+        "match": "corpse|skeleton",
+        "count": 40
+      },
+      {
+        "match": "log|peat_brick|dung_cake",
+        "count": 5
+      }
+    ],
+    "pattern": "pyre"
+  },
+  {
     "id": "ramp",
     "name": "ramp",
     "category": "construction",

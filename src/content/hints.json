@@ -136,7 +136,7 @@
   },
   {
     "id": "hint_deep_cavern",
-    "trigger": "first cavern 3 breach",
+    "trigger": "first cavern 3 breach on a map with deepsilver",
     "text": "The third cavern lies open. Deepsilver lies within two tiles of magma, at the bottom of the world: the Sea of Fire's rim and the magma pools of the deep caverns."
   },
   {
@@ -238,6 +238,11 @@
     "id": "hint_rack",
     "trigger": "first drying_rack built",
     "text": "A rack dries what it holds. Outdoors it dries twice as fast in clear weather, and not at all in rain."
+  },
+  {
+    "id": "hint_pyre",
+    "trigger": "10 bodies that a bone-caller could raise lie in the open, and no pyre stands",
+    "text": "The dead in the yard draw beasts and bone-callers. A pyre [b > Special] burns foes and beasts at dusk; what they wear is taken off first. Or give them a covered stockpile [z] that takes Corpses."
   },
   {
     "id": "hint_hive",

@@ -701,9 +701,28 @@ export class WorkshopOperator {
         delete filter.types;
         filter.type = target;
       }
+      if (input.count === 1) return this.bestToSet(filter);
     }
 
     if (input.sameMaterial === true && oneMaterial) return this.oneMaterialOf(filter, input.count);
+    return filter;
+  }
+
+  /**
+   * 25 § Runeforge, Settings: a stone and its vials go into the best free piece the order allows, the one of the most
+   * worth, the first of equals by number, and not into the nearest. The filter as it is when none is free.
+   */
+  private bestToSet(filter: ItemFilter): ItemFilter {
+    const types = filter.type !== undefined ? [filter.type] : filter.types ?? [];
+    const pieces = this.items.ofTypes(types).map((id) => ({ id, worth: this.items.value(id) })).sort((a, b) => b.worth - a.worth || a.id - b.id);
+    for (const { id } of pieces) {
+      const it = this.items.get(id);
+      if (it === undefined || (filter.materialId !== undefined && it.material !== filter.materialId) || filter.materialIds?.includes(it.material) === false) continue;
+      const choice: ItemFilter = { ...filter, type: it.type, materialId: it.material, minQuality: Math.max(filter.minQuality ?? 0, it.quality) };
+      delete choice.types;
+      delete choice.materialIds;
+      if (this.items.countAvailable(choice) > 0) return choice;
+    }
     return filter;
   }
 

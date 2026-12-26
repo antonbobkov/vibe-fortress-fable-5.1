@@ -4188,6 +4188,26 @@
     "id": "hart_is_dead"
   },
   {
+    "table": "buildings",
+    "id": "pyre"
+  },
+  {
+    "table": "jobTypes",
+    "id": "light_pyre"
+  },
+  {
+    "table": "thoughts",
+    "id": "watched_pyre"
+  },
+  {
+    "table": "hints",
+    "id": "hint_pyre"
+  },
+  {
+    "table": "patterns",
+    "id": "pyre"
+  },
+  {
     "table": "hints",
     "id": "hint_siege"
   }

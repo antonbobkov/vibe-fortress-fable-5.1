@@ -835,7 +835,8 @@ export function handleHourlyTemperature(
     const temp = materialsReader.temperatureAt(tile);
     const isHot = temp > HEAT_INJURY_C;
     // `creatures.md` § Cold tolerance: an animal of the cold biomes freezes only below its own `coldC`.
-    const isCold = temp < (species.byIndex(entities.get(id, C.Creature)?.species ?? 0)?.coldC ?? COLD_INJURY_C);
+    // 20 § Movement step 4: a trader in furs does not freeze at all.
+    const isCold = entities.get(id, C.Creature)?.furs !== true && temp < (species.byIndex(entities.get(id, C.Creature)?.species ?? 0)?.coldC ?? COLD_INJURY_C);
     if (!isHot && !isCold) continue;
     if (isCold && keepsWarm(ctx, id)) continue;
 

@@ -1,6 +1,8 @@
 # T-1737 — The humming mace hums over a thief who lies senseless in the snow
 
-**Source:** [play-test 51](../../reports/audits/2026-12-26-playtest-51.md), finding 6 · **Kind:** fault, wallpaper · **Severity:** low, but it spoils the best item of the game · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 51](../../../reports/audits/2026-12-26-playtest-51.md), finding 6 · **Kind:** fault, wallpaper · **Severity:** low, but it spoils the best item of the game · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -23,3 +25,9 @@ Save `c21-wi28y8-horde157`: two thieves lie at (31,43,z32) and (24,46,z32), unco
 ## Done when
 
 In save `c21` the mace is silent, and it hums for the next thief who comes.
+
+## Decision
+
+- One that lies senseless, or sits in a cage, hides from nobody: the hum leaves it out, a sentry animal does not call at it, and a senseless beast's eyes do not show.
+- The hum is once for each foe, and still at most once a day for each artifact.
+- Those a party left behind die of it after ten days (240 hours) senseless in a cold that wounds, and one line tells of all who went together: "Two thieves lie dead under the snow, to the west. Nobody came back for them." What they came for is not said: their party is gone by then, and so is what it knew.

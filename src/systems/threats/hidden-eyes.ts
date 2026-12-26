@@ -38,7 +38,7 @@ export function hiddenEyes(entities: EntityStore, map: Pick<Map3D, 'index' | 'un
   const hidden: { id: EntityId; x: number; y: number; z: number }[] = [];
   for (const id of entities.with(C.Hostile)) {
     const h = entities.get(id, C.Hostile);
-    if (h?.stealthed !== true || h.spotted || !great.has(entities.get(id, C.Creature)?.species ?? -1) || !entities.alive(id)) continue;
+    if (h?.stealthed !== true || h.spotted || !great.has(entities.get(id, C.Creature)?.species ?? -1) || !entities.alive(id) || entities.get(id, C.Body)?.conscious === false) continue;
     const p = entities.get(id, C.Position);
     if (p !== undefined && (entities.get(id, C.Motion)?.pathId ?? 0) === 0) hidden.push({ id, x: p.x, y: p.y, z: p.z });
   }

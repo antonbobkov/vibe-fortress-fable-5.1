@@ -1,6 +1,8 @@
 # T-1739 — One vein of deepsilver, and no way to tell where
 
-**Source:** [play-test 51](../../reports/audits/2026-12-26-playtest-51.md), finding 2 · **Kind:** an aim that leads nowhere · **Severity:** medium · **Size:** S to M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 51](../../../reports/audits/2026-12-26-playtest-51.md), finding 2 · **Kind:** an aim that leads nowhere · **Severity:** medium · **Size:** S to M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -25,3 +27,9 @@ The hint is true, and it is of no help.
 ## Done when
 
 A player who opens the third cavern on a map with a vein has a direction to dig in.
+
+## Decision
+
+- The first of the two. The first word out of the third cavern ends with the pale metal where the map has a vein: "something pale and blue low in the rock", its side of the hearth, and "a long way" or "some way" (30 tiles). Not the level, and no tile.
+- A hall that had that word before this rule is told once by its best miner, at the next hour. In save `c12-au25y7`: "A long way to the south-west, as one stands at the hearth. Nobody asked."
+- The vein stays where it was generated, and a map without one shows neither the line nor the hint.

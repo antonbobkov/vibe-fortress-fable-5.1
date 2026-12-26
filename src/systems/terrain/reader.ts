@@ -9,6 +9,7 @@ import type { EntityId, Priority, TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
 import { POWDER_KEG_ITEM, type IntendedDrop, type TerrainCore } from './api';
 import type { BlastDirection } from '@core/system';
+import { hasDeepsilver } from './hearsay';
 import { vaultCarving, type VaultArtClass } from './generate/vault-artifacts';
 import type { MaterialClass } from './rules/transitions';
 import type { BarrowState, DesignationEntry, Engraving, MereState } from './state';
@@ -54,6 +55,8 @@ export interface TerrainReader {
   materialClassAt(i: TileIndex): MaterialClass;
   spec(): LocalMapSpec | null;
   isForbidden(i: TileIndex): boolean;
+  /** The map has deepsilver in its rock, seen or not: what the third cavern's hint speaks of. */
+  hasDeepsilver(): boolean;
   /** The standing trees of the second cavern's lanternwood grove, ascending (`03` § The lanternwood grove). */
   lanternGrove(): TileIndex[];
   /** The tile is one of a `starfall` map's crater tiles (`03` § State `craterTiles`). */
@@ -174,6 +177,7 @@ export function makeReader(
     materialClassAt,
     spec,
     isForbidden: (i) => core.isForbidden(i),
+    hasDeepsilver: () => hasDeepsilver(core),
     lanternGrove: () => core.standingGrove(),
     isCrater: (i) => core.isCrater(i),
     boneyardAt: (i) => core.boneyardAt(i),

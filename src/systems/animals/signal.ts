@@ -16,7 +16,7 @@ import type { Map3D } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { DueParty } from '@systems/threats/reader';
-import { tileOf, type BrainHost } from './brain';
+import { senseless, tileOf, type BrainHost } from './brain';
 import { SENTRY_LOOK_TICKS, SENTRY_QUIET_TICKS } from './constants';
 import type { Habit } from './habits';
 
@@ -73,7 +73,7 @@ export class Signals {
     const targets: { id: EntityId; at: TileIndex; cause: 'hidden' | 'dangerous' }[] = [];
     for (const id of host.entities.with(C.Hostile)) {
       const h = host.entities.get(id, C.Hostile);
-      if (h?.stealthed === true && !h.spotted && host.entities.alive(id)) targets.push({ id, at: tileOf(host, id), cause: 'hidden' });
+      if (h?.stealthed === true && !h.spotted && host.entities.alive(id) && !senseless(host, id)) targets.push({ id, at: tileOf(host, id), cause: 'hidden' });
     }
     for (const id of host.entities.with(C.Wild)) {
       const c = host.entities.get(id, C.Creature);

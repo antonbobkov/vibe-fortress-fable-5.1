@@ -151,6 +151,8 @@ export interface TerrainStateV1 {
   groveSeen?: [EntityId, Tick][];
   /** `03` § Discovery: the caverns a dwarf has given its word on, ascending. Absent while none. */
   brinks?: number[];
+  /** `03` § Discovery: the word on the pale metal has been given, with the third cavern's or after it (or there was none to give). Absent in older saves and while it has not. */
+  paleWord?: boolean;
   /** The `LocalMapSpec` of the map, for the legend and regeneration in tests (`03` § State). */
   spec: LocalMapSpec | null;
   /** `EntitiesMoved` batches handled but not yet ticked (discovery runs next tick; D-082). */

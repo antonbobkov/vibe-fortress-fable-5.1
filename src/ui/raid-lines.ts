@@ -118,7 +118,8 @@ export function bonecallerLines(strings: Strings, readers: ReaderSet, party: Par
     const left = spell === undefined ? 0 : Math.floor((magic.rune(m)?.current ?? 0) / (spell.cost * 1000));
     return strings.get('ui.threats.bonecaller', { left, risen: magic.risenOf(m).length });
   });
-  return [...lines, strings.get('ui.threats.bonecaller_bodies', { n: readers.of<ItemsReader>('13').bodiesInTheOpen() })];
+  const n = readers.of<ItemsReader>('13').bodiesInTheOpen();
+  return [...lines, strings.get(n === 0 ? 'ui.threats.bonecaller_bodies' : 'ui.threats.bonecaller_bodies.burn', { n })];
 }
 
 /** An artifact on a creature: its item, "Mirebrow, an iron mace", and every sentence of what it does. */
