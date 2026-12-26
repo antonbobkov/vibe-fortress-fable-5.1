@@ -66,18 +66,26 @@ export function unseenText(strings: Strings, r: Reckoning): string {
   return r.lost > 0 || r.mayLoseOneIn < 2 ? '' : strings.get('ui.send_sortie.unseen', { n: r.mayLoseOneIn });
 }
 
+/** The goods it names before it says "and other things": the holds of a people have two dozen kinds in them. */
+const LIKELY_NAMED = 10;
+
 /** What came home in most trials: "12 brimstone and 3 ember newts", without the counts where the trials only guess at the place; '' for nothing yet. */
 export function takingsText(ctx: SortieWords, r: Reckoning): string {
   const items = ctx.registry.table<{ id: string; name: string; plural?: string; category?: string }>('items');
   const beasts = ctx.registry.table<{ id: string; name: string; plural?: string }>('creatures');
   const materials = ctx.registry.table<{ id: string; name: string }>('materials');
-  return listText(ctx.strings, r.takings.map(({ good, material, count }) => {
+  const long = r.takings.length > LIKELY_NAMED;
+  const worth = (t: Reckoning['takings'][number]): number => takingsWorth(ctx.registry, [t]);
+  const named = long ? [...r.takings].sort((a, b) => worth(b) - worth(a)).slice(0, LIKELY_NAMED - 1) : r.takings;
+  const words = named.map(({ good, material, count, art }) => {
+    if (art !== undefined) return art.design.name;
     const beast = beasts.byId(good);
     const item = items.byId(good);
     const n = r.about ? 2 : count;
-    const words = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good : goodName(ctx.strings, ctx.registry, good, materials.byId(material ?? '')?.name ?? '', material ?? '', item, n);
-    return r.about ? words : `${count} ${words}`;
-  }), 'and');
+    const said = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good : goodName(ctx.strings, ctx.registry, good, materials.byId(material ?? '')?.name ?? '', material ?? '', item, n);
+    return r.about ? said : `${count} ${said}`;
+  });
+  return listText(ctx.strings, long ? [...words, ctx.strings.get('ui.sorties.other_things')] : words, 'and');
 }
 
 /** The skills a fighter lives by; of the weapons only his best counts. */

@@ -18,7 +18,9 @@ import type { HeldGood } from '@systems/sorties/holds';
 import { captainThing } from '@systems/sorties/old-things';
 import { placeKind } from '@systems/sorties/tables';
 import { writeTale } from '@systems/sorties/tale';
+import { takingsText } from '@ui/sorties/send-words';
 import { fromAbove, whereOf } from '@ui/sorties/tale-show';
+import { Strings } from '@ui/strings';
 import { sortieParty, type SortieSending } from '../../scenarios/sortie-caves';
 import { HOLD_GOODS, sortieOnHold } from '../../scenarios/sortie-holds';
 import { registry } from '../ui/ui-fixture';
@@ -123,6 +125,15 @@ describe('T-1658: the fight for a hold', () => {
     expect(result.moments.some((m) => m.kind === 'gate')).toBe(false);
   }, LONG);
 
+  it('has more in it than the send screen can name', () => {
+    const goods = ['bar', 'rope', 'bag', 'cloth', 'log', 'mace', 'spear', 'pick', 'ring', 'amulet', 'figurine'];
+    const takings = goods.map((good) => ({ what: 'item', good, material: 'iron', count: 2 }));
+    const said = (n: number): string => takingsText({ registry, strings: new Strings(registry) } as never, { takings: takings.slice(0, n), about: false } as never);
+    expect(said(10)).not.toContain('other things');
+    expect(said(11)).toMatch(/ and other things$/);
+    expect(said(11).split(', ')).toHaveLength(9);
+  });
+
   it('looks down from the walk while anybody is up there', () => {
     const input = sortieOnHold(party(), { strength: 22 }, 1);
     const pocket = new Pocket(input);
@@ -186,6 +197,7 @@ describe('T-1658: a raid on a hold, from the hall', () => {
     place.goods = [own!];
     place.known = 'scouted';
     expect(h.reader().seenPlace(h.camp('goblin_hold'))!.carries).toBe('Mirebrow');
+    expect(h.reader().seenPlace(h.camp('goblin_hold'))!.goods!.find((g) => g.what === 'artifact')!.art!.design.name).toBe('Mirebrow');
     // The party meets him with ours, and the place's own list keeps what is its own.
     const [carried] = withOurs(place.goods, [mirebrow()]);
     expect(carried!.art!.design.name).toBe('Mirebrow');

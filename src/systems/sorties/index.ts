@@ -29,7 +29,7 @@ import { GrudgeBook, type GrudgeNews } from './grudge';
 import { caveBeast, placeHolders, placeStrength, type Holders } from './holders';
 import { Captivity, lostAt } from './held';
 import { drawHolds, goodWorth, type HeldGood } from './holds';
-import { artifactAway, onCaptain } from './hold';
+import { artifactAway, onCaptain, withOurs } from './hold';
 import { goodAnswers, hallLacks } from './lacks';
 import { RESTLESS } from './fight';
 import { HOME_CAVE, LAIR, OLD_HALL, placeKey, placesInReach, settledBy, type PlaceInReach } from './places';
@@ -516,7 +516,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       from: place.from,
       ...(place.civ === undefined ? {} : { civ: place.civ }),
       ...(place.said === undefined ? {} : { said: place.said }),
-      ...(told ? { name: place.name, goods: place.known === 'scouted' ? goods : goods.slice(0, PLACE_KNOWN_GOODS) } : {}),
+      ...(told ? { name: place.name, goods: carried !== undefined ? withOurs(goods, this.artifacts()) : place.known === 'scouted' ? goods : goods.slice(0, PLACE_KNOWN_GOODS) } : {}),
       ...(holder === undefined ? {} : { holder }),
       ...(told && story !== undefined ? { story: [story.lived, ...(story.fell === undefined ? [] : [story.fell])] } : {}),
       ...(fresh ? { holders } : {}),
