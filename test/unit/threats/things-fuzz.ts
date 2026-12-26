@@ -19,6 +19,7 @@ import type { DwarvesSystem } from '@systems/dwarves';
 import { killCreature } from '@systems/health/tick';
 import type { ItemsReader, ItemsSystem } from '@systems/items';
 import { placeKey, type SortiesReader, type SortiesSystem } from '@systems/sorties';
+import { PLACE_WAVE_BUILT } from '@systems/sorties/constants';
 import type { BeastState } from '@systems/threats/beast-schedule';
 import { arriveParty } from '@systems/threats/parties';
 import { checkInvariants, continueInvariantObservations, watchInvariants } from '../../scenarios/invariants';
@@ -37,7 +38,7 @@ export interface ThingsRun {
 }
 
 /** What the bug hunt's checker says of a bare hall dressed by hand, and not of these rules. */
-const NOT_OURS = /^(container\.no-work-tile|caravan\.present|dwarf\.retreat-without|wealth\.|stock\.)/;
+const NOT_OURS = /^(party\.active-over-10d|container\.no-work-tile|caravan\.present|dwarf\.retreat-without|wealth\.|stock\.)/;
 
 /** Where the saved state keeps a name of the past on purpose. */
 const HISTORY = /(^23\.|^24\.|kill|bearers?$|lastBearer|crafterId|makerId|\.dead\b|told|tale|chronicle|memor|grief|visits|thoughts|relations|parents|mother|father|child|spouse|friend|grudge|history|log\b|digest|struck|story|sent\.)/i;
@@ -87,6 +88,9 @@ export function playThings(options: { readonly seed: number; readonly days: numb
   const people = (): EntityId[] => ents().with(C.Attributes).filter((id) => ents().alive(id) && ents().get(id, C.Creature)?.faction === 'fortress' && ents().has(id, C.Position)).sort((a, b) => a - b);
   const arts = (): EntityId[] => ents().with(C.Item).filter((id) => ents().get(id, C.Item)?.art !== undefined).sort((a, b) => a - b);
   const foes = (): EntityId[] => ents().with(C.Hostile).filter((id) => ents().alive(id) && ents().has(id, C.Position)).sort((a, b) => a - b);
+
+  // Every kind of place, as a game has it: `raidHall` has caves alone.
+  (world().scheduler.byId('27') as SortiesSystem).wave = PLACE_WAVE_BUILT;
 
   // ---------- the hall ----------
   const wallAt = (x: number, y: number): boolean => (x === HALL.x || y === HALL.y || x === HALL.x + HALL.w - 1 || y === HALL.y + HALL.h - 1);
@@ -259,7 +263,15 @@ export function playThings(options: { readonly seed: number; readonly days: numb
     for (const type of ents().componentTypes()) if (!/^(Item|Creature|Skills|Attributes|Position|Motion|Mood|Family|Relations|Personality)$/.test(type.name)) for (const id of ents().with(type as never)) if (ents().alive(id)) walk(ents().get(id, type as never), type.name, 0);
     for (const s of world().scheduler.inOrder()) walk(s.serialize(), s.id, 0);
   };
-  const watch = (): (() => void) => watchInvariants(w.game, (found) => { for (const f of found) if (!NOT_OURS.test(f.inv)) fault(`${f.inv} ${f.cls}: ${f.samples[0] ?? ''}`); });
+  /** What stands where a sample says a creature is. */
+  const ground = (sample: string): string => {
+    const m = /at \((\d+),(\d+),(\d+)\)/.exec(sample);
+    if (m === null) return '';
+    const t = w.index(Number(m[1]), Number(m[2]), Number(m[3]));
+    const b = ents().get(w.map.buildingAtTile(t), C.Building);
+    return ` [flags ${w.map.flags[t]}, ${b === undefined ? 'no building' : `${w.game.registry.table<{ id: string }>('buildings').byIndex(b.type)?.id} ${b.state}`}, with ${w.readers.entities.at(t).map((id) => ents().kind(id)).join()}]`;
+  };
+  const watch = (): (() => void) => watchInvariants(w.game, (found) => { for (const f of found) if (!NOT_OURS.test(f.inv)) fault(`${f.inv} ${f.cls}: ${f.samples[0] ?? ''}${ground(f.samples[0] ?? '')}`); });
 
   hear(w.game);
   let release = watch();

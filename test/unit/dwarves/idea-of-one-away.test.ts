@@ -27,6 +27,7 @@ describe('the idea of a master who is away', () => {
     expect(w.game.world.applyCommand({ type: 'AnswerInspiration', inspirationId: idea.id, answer: 'yes' }).ok).toBe(true);
     // A bench made ready for him the day he left waits for him no longer than that day.
     const bench = w.build('forge', w.index(38, 58, 32), 'granite');
+    w.step(1);
     const board = w.game.world.services.jobs as JobBoard;
     board.create(`inspire:${idea.id}`, { type: 'inspired_work', target: { kind: 'building', ref: bench }, workTile: w.index(38, 58, 32), priority: 3, inputs: [], data: { assignedWorker: master, inspirationId: idea.id } });
     Object.assign(idea, { state: 'working', jobBench: bench });
