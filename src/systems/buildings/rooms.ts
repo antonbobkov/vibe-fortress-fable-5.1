@@ -71,6 +71,8 @@ export interface RoomHost {
   mood(dwarfId: EntityId): number;
   /** The value multiplier (thousandths) of a bar, for metal floors ("metal blocks value(bar)/5"). */
   barMult(): number;
+  /** 04's `inFall`: a running fall or its spray fills the tile. */
+  inFall?(i: TileIndex): boolean;
   /** 10's saved walking or sleeping bed hold. */
   sleepingBedHolder?(bedId: EntityId): EntityId;
 }
@@ -262,6 +264,7 @@ export class RoomStore {
       if (kind === TileKind.Wall || kind === TileKind.Fortification) return false;
       const b = this.host.buildings.get(this.map.buildingAtTile(tile));
       const tags = b === undefined ? [] : this.host.buildings.row(b.type).tags;
+      if (this.host.inFall?.(tile) === true) return false;
       return b?.state !== 'built' || !(tags.includes('door') || tags.includes('hatch'));
     });
     const surface = { plainSmoothed: 0, engraved: 0, engraveMax: 0, rough: 0, smoothGain: 0 };
@@ -391,7 +394,7 @@ export class RoomStore {
         else if (map.hasFlag(b, TileFlag.Smoothed)) wallScore += 2;
         continue;
       }
-      if (kind === TileKind.Fortification) continue;
+      if (kind === TileKind.Fortification || this.host.inFall?.(b) === true) continue;
       const bid = map.buildingAtTile(b);
       const tags = bid === 0 ? [] : this.host.buildings.row((this.host.buildings.get(bid) as Building).type).tags;
       if (!(tags.includes('door') || tags.includes('hatch')) || this.host.buildings.get(bid)?.state !== 'built') enclosed = false;

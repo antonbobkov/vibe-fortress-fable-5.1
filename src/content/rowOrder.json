@@ -4210,5 +4210,53 @@
   {
     "table": "hints",
     "id": "hint_siege"
+  },
+  {
+    "table": "thoughts",
+    "id": "ate_by_the_sea"
+  },
+  {
+    "table": "thoughts",
+    "id": "sat_by_the_sea"
+  },
+  {
+    "table": "thoughts",
+    "id": "stood_by_the_sea"
+  },
+  {
+    "table": "thoughts",
+    "id": "ate_by_the_river"
+  },
+  {
+    "table": "thoughts",
+    "id": "sat_by_the_river"
+  },
+  {
+    "table": "thoughts",
+    "id": "stood_by_the_river"
+  },
+  {
+    "table": "thoughts",
+    "id": "ate_by_dark_water"
+  },
+  {
+    "table": "thoughts",
+    "id": "sat_by_dark_water"
+  },
+  {
+    "table": "thoughts",
+    "id": "stood_by_dark_water"
+  },
+  {
+    "table": "thoughts",
+    "id": "stared_by_the_sea"
+  },
+  {
+    "table": "thoughts",
+    "id": "stared_by_the_river"
+  },
+  {
+    "table": "thoughts",
+    "id": "stared_by_dark_water"
   }
 ]

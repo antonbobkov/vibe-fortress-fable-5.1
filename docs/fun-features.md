@@ -435,6 +435,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The Wildwood fetch their own | Play-test 51: a Wildwood caravan froze in the yard in autumn, and their kin came and carried it home. Once it is moving, by the third autumn one shakes one's head | Caravans, frost (T-1744) | Keep; how often with [T-1744](archive/tasks/T-1744-the-wildwood-freeze-every-autumn.md) |
 | A day alone at the lock | Play-test 52: with both doors locked the siege's picklock works by himself for a day while the Threats panel counts: "72% picked." | 18 § Siege breakers, the picklock | Keep |
 | One went out | Play-test 52: "Revna went out, and they went home." Forty goblins had walked over six traps, and one dwarf has the credit | 18 § Who drove them off | Keep; who has the credit with [T-1745](archive/tasks/T-1745-six-traps-and-an-open-door.md) |
+| A waterfall for supper | Play-test 54: a lever opens the cistern over the dining hall, and the sea comes down beside the tables until it is spent. The hall looks up: "The sea came down the wall while I ate. I salted nothing." | 10 § Needs, *A fall in the hall* | Keep |
 | Gone when a goblin falls | Play-test 52: an archer who fell in a siege walked as a ghost in the middle of it, and left when a goblin was struck down. Nobody had to know his wish | 10 § The lingering, Its wish | The `my_killer` row |
 
 ## Declined

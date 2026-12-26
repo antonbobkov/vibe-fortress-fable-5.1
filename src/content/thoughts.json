@@ -92,6 +92,51 @@
     "announce": false
   },
   {
+    "id": "ate_by_dark_water",
+    "name": "ate by dark water",
+    "text": "Ate beside water that never saw the sun. It was good company.",
+    "value": 5,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "FallWatched",
+      "target": ": cavern water, at a meal"
+    },
+    "announce": false
+  },
+  {
+    "id": "ate_by_the_river",
+    "name": "ate by the river",
+    "text": "The river came in at supper and talked the whole time.",
+    "value": 5,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "FallWatched",
+      "target": ": river water, at a meal"
+    },
+    "announce": false
+  },
+  {
+    "id": "ate_by_the_sea",
+    "name": "ate by the sea",
+    "text": "The sea came down the wall while I ate. I salted nothing.",
+    "value": 5,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "FallWatched",
+      "target": ": sea water, at a meal"
+    },
+    "announce": false
+  },
+  {
     "id": "ate_easy_meal",
     "name": "ate easy meal",
     "text": "Had a decent meal.",
@@ -2058,6 +2103,51 @@
     "announce": false
   },
   {
+    "id": "sat_by_dark_water",
+    "name": "sat by dark water",
+    "text": "Sat by the dark water falling. It has come a long way down, and so have I.",
+    "value": 5,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "FallWatched",
+      "target": ": cavern water, on a seat"
+    },
+    "announce": false
+  },
+  {
+    "id": "sat_by_the_river",
+    "name": "sat by the river",
+    "text": "Sat by the falling water until I forgot what I was cross about.",
+    "value": 5,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "FallWatched",
+      "target": ": river water, on a seat"
+    },
+    "announce": false
+  },
+  {
+    "id": "sat_by_the_sea",
+    "name": "sat by the sea",
+    "text": "Sat down beside the sea. Indoors. Nobody at home will believe it.",
+    "value": 5,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "FallWatched",
+      "target": ": sea water, on a seat"
+    },
+    "announce": false
+  },
+  {
     "id": "sat_in_fine_room",
     "name": "sat in fine room",
     "text": "Sat in a fine room.",
@@ -2718,6 +2808,96 @@
     "group": "fear",
     "trigger": {
       "condition": "passing a statue with a user_thought of this row, as often as it is admired; {artifact} is its name"
+    },
+    "announce": false
+  },
+  {
+    "id": "stared_by_dark_water",
+    "name": "stared by dark water",
+    "text": "Something in the dark water looked at me on its way past.",
+    "value": 5,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "FallWatched",
+      "target": ": cavern water, idle, every other one"
+    },
+    "announce": false
+  },
+  {
+    "id": "stared_by_the_river",
+    "name": "stared by the river",
+    "text": "Nobody told me the river was coming. I have put my boots up.",
+    "value": 5,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "FallWatched",
+      "target": ": river water, idle, every other one"
+    },
+    "announce": false
+  },
+  {
+    "id": "stared_by_the_sea",
+    "name": "stared by the sea",
+    "text": "The sea is in the hall. I went back and looked again.",
+    "value": 5,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "FallWatched",
+      "target": ": sea water, idle, every other one"
+    },
+    "announce": false
+  },
+  {
+    "id": "stood_by_dark_water",
+    "name": "stood by dark water",
+    "text": "The deep water comes down through our hall now. It sounds pleased.",
+    "value": 5,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "FallWatched",
+      "target": ": cavern water, idle"
+    },
+    "announce": false
+  },
+  {
+    "id": "stood_by_the_river",
+    "name": "stood by the river",
+    "text": "There is a river in the hall. Somebody meant that.",
+    "value": 5,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "FallWatched",
+      "target": ": river water, idle"
+    },
+    "announce": false
+  },
+  {
+    "id": "stood_by_the_sea",
+    "name": "stood by the sea",
+    "text": "Somebody let the sea in on purpose. It was worth it.",
+    "value": 5,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "FallWatched",
+      "target": ": sea water, idle"
     },
     "announce": false
   },

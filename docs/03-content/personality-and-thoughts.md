@@ -149,6 +149,18 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `admired_statue` | "Admired a fine statue." | +3 | 24 | linear | 2 | comfort | passing a statue of fine quality or better, once per statue per season |
 | `saw_masterwork` | "Saw a masterwork." | +4 | 48 | linear | 3 | craft | `SawMasterwork` |
 | `felt_mist` | "Felt the mist of a waterfall." | +5 | 24 | linear | 1 | comfort | `DwarfFeltMist` |
+| `ate_by_the_sea` | "The sea came down the wall while I ate. I salted nothing." | +5 | 24 | linear | 1 | comfort | `FallWatched`: sea water, at a meal |
+| `sat_by_the_sea` | "Sat down beside the sea. Indoors. Nobody at home will believe it." | +5 | 24 | linear | 1 | comfort | `FallWatched`: sea water, on a seat |
+| `stood_by_the_sea` | "Somebody let the sea in on purpose. It was worth it." | +5 | 24 | linear | 1 | comfort | `FallWatched`: sea water, idle |
+| `stared_by_the_sea` | "The sea is in the hall. I went back and looked again." | +5 | 24 | linear | 1 | comfort | `FallWatched`: sea water, idle, every other one |
+| `ate_by_the_river` | "The river came in at supper and talked the whole time." | +5 | 24 | linear | 1 | comfort | `FallWatched`: river water, at a meal |
+| `sat_by_the_river` | "Sat by the falling water until I forgot what I was cross about." | +5 | 24 | linear | 1 | comfort | `FallWatched`: river water, on a seat |
+| `stood_by_the_river` | "There is a river in the hall. Somebody meant that." | +5 | 24 | linear | 1 | comfort | `FallWatched`: river water, idle |
+| `stared_by_the_river` | "Nobody told me the river was coming. I have put my boots up." | +5 | 24 | linear | 1 | comfort | `FallWatched`: river water, idle, every other one |
+| `ate_by_dark_water` | "Ate beside water that never saw the sun. It was good company." | +5 | 24 | linear | 1 | comfort | `FallWatched`: cavern water, at a meal |
+| `sat_by_dark_water` | "Sat by the dark water falling. It has come a long way down, and so have I." | +5 | 24 | linear | 1 | comfort | `FallWatched`: cavern water, on a seat |
+| `stood_by_dark_water` | "The deep water comes down through our hall now. It sounds pleased." | +5 | 24 | linear | 1 | comfort | `FallWatched`: cavern water, idle |
+| `stared_by_dark_water` | "Something in the dark water looked at me on its way past." | +5 | 24 | linear | 1 | comfort | `FallWatched`: cavern water, idle, every other one |
 | `warm_spring` | "Warmed my feet in a spring." | +3 | 24 | linear | 1 | comfort | `DwarfNearSpring` |
 | `watched_pyre` | "Watched the pyre burn. It was warm, and smelled better than it should have." | +3 | 48 | linear | 1 | comfort | `PyreWatched` the dwarf |
 | `warded` | "Felt the ward settle on me." | +1 | 12 | linear | 1 | comfort | `Warded` |

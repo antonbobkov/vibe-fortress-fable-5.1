@@ -75,6 +75,8 @@ This is how the player casts obsidian walls and how a water trap kills a magma l
 
 When rule 1 moves units into a tile `B` that has a solid bottom (a `floor`, `ramp` or stairs), or into a tile whose own below tile is not passable, and the tile two above `T` (`T.z + 1`) also contains falling water (level > 0, kind `open`), then the fall is at least two levels tall: emit mist on the 3×3 around `B` at `B.z` and `B.z + 1`. Mist is stored in `mistTiles: Map<TileIndex, expiresTick>` with expiry `MIST_DURATION_TICKS` after the last emission. `fluids.isMisty(i)` compares expiry against `mistNow`, the tick of 04’s last step. A new area means that none of those tiles is still misty before the emission; emit one `MistProduced { tiles }` naming the area only in that case. Drop expired entries after each step and save `mistNow`. 10 Dwarves checks it when a dwarf enters a tile and emits `DwarfFeltMist`; 15 turns that into a thought with a per-dwarf cooldown.
 
+*A fall in a room.* A tile lies in a running fall (`fluids.inFall(i)`) while it is misty, or while nothing but `open` tiles parts it from a misty tile below: the foot of the fall with its spray, and the shaft it comes down. A fall runs in a room while such a tile, not a wall, is among the room's tiles or their 8-neighbours on the level: in the room, or in a niche that opens on it. Those who are there see it (10 § Needs, joy), and it closes the border it comes down in (14 § Rooms and quality). Its water is told by its source: the water is followed from the fall through at most `FALL_TRACE_TILES` tiles; a source on an edge the sea runs along is the `sea`, another the `river`. When no source is reached (a cistern whose gate is shut), it is `cavern` water at or below `CAVERN_1_Z_MAX`, else that of the nearest source.
+
 ### Mud
 
 When a step ends with water at level ≥ 1 on a tile whose kind is `floor` and whose material class is soil or stone, set `mud` through `terrain.setFlag`. A soil that `drains` (sand) is no exception: rain leaves it no mud (06), standing water does. Mud persists until a construction is placed on the tile (14 clears it) or the tile is dug. Mud is what lets farm plots be placed on rock.
@@ -120,6 +122,7 @@ When a step ends with water at level ≥ 1 on a tile whose kind is `floor` and w
 
 - `fluids.levelAt(i)`, `fluids.typeAt(i)` (`none | water | magma`), `fluids.isSource(i)`, `fluids.isFrozen(i)`
 - `fluids.isMisty(i)`; `fluids.mistyTiles()` — every tile `isMisty` holds for
+- `fluids.inFall(i)` — the tile lies in a running fall or its spray (§ Mist, *A fall in a room*)
 - `fluids.waterBelow(i, maxDepth)`
 - `fluids.isMagmaAdjacent(i, radius)` — for magma workshops (12)
 - `fluids.activeCount()` — debug
@@ -145,7 +148,7 @@ Overlay `fluid levels` (digits 1–7 on fluid tiles); inspector section `tile �
 
 - Water renders as `≈` in four blue shades by level band (1–2, 3–4, 5–6, 7), water deep enough to drown in (from `FLUID_DEEP_LEVEL`) in the deep shades only (23 § Compositor), magma in four orange-red shades. Falling fluid (an `open` tile with fluid) uses `≈` too; mist tiles get a pale cyan background tint.
 - The fluid overlay shows level digits. Sources are marked in the look cursor ("river source").
-- Announcements: `ObsidianFormed` as a note, none for a tile the player has not discovered (the obsidian is found with its cavern), and a day's others one line that counts them and centres on the first ("Obsidian has formed: 12 tiles near (40,45,z17)."); a creature drowning or burning as an alert naming the creature; `MistProduced` once per mist area as a note, none when no tile of the area is discovered, which "fills the hall" when a discovered tile of it lies in a zone and "fills the cavern" otherwise.
+- Announcements: `ObsidianFormed` as a note, none for a tile the player has not discovered (the obsidian is found with its cavern), and a day's others one line that counts them and centres on the first ("Obsidian has formed: 12 tiles near (40,45,z17)."); a creature drowning or burning as an alert naming the creature; `MistProduced` once per mist area as a note, none when no tile of the area is discovered, which "fills the hall" when a discovered tile of it lies in a zone and "fills the cavern" otherwise, each at most once a day (a plate at the hall's door that works the gate is trodden all day).
 - Design implications the hints mention: channels carry water downhill; a floodgate holds a channel; water rises to the level of its source; magma stays at the sea's level. Water rises however it arrived: a cistern fed through a level tunnel from a shaft that the brook keeps full fills, and so does a well's open column over it, up to one level below the brook's water, so a floodgate left open floods the hall the column opens into, whenever it is opened: however long the cistern has stood full and still, opening the gate wakes the water under the column.
 
 ## Tuning constants
@@ -163,6 +166,7 @@ Overlay `fluid levels` (digits 1–7 on fluid tiles); inspector section `tile �
 | `ICE_WALL_LEVEL` | 4 | Water level at or above which freezing makes a wall (*unmeasured*) |
 | `FREEZE_C` / `THAW_C` | −1 / 2 | Hysteresis so tiles do not flicker (*unmeasured*) |
 | `MIST_DURATION_TICKS` | 100 | *unmeasured* |
+| `FALL_TRACE_TILES` | 4096 | Tiles of water a fall is followed through to its source (*unmeasured*) |
 | `MAGMA_C` | 1200 | Temperature used for melting items (*unmeasured*) |
 
 ## Extension points

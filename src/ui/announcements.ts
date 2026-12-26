@@ -1955,7 +1955,7 @@ export class AnnouncementLog {
   /**
    * 04 § Player-facing behavior: a new mist area with no discovered tile has no line; the mist "fills
    * the hall" when one of its discovered tiles is in a zone (a room), else "fills the cavern". It
-   * centres on its first discovered tile.
+   * centres on its first discovered tile. Each is said once a day.
    */
   private announceMist(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
     const map = readers.map;
@@ -1966,6 +1966,8 @@ export class AnnouncementLog {
     const buildings = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
     const inHall = buildings !== null && seen.some((t) => buildings.zoneAt(t) !== 0);
     const key = inHall ? spec.stringKey : 'announce.mist_produced.cavern';
+    // Once a day: a plate at the hall's door would tell it at every step.
+    if (this.lines.some((said) => said.key === key && dayIndexOf(said.tick) === dayIndexOf(tick))) return null;
     const line = this.append(spec.severity, this.strings.get(key), tick, first, spec.category, key);
     return { line, severity: spec.severity, focus: first };
   }

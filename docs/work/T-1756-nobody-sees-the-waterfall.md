@@ -28,3 +28,10 @@ A cistern over the dining hall, a gate, a lever: the sea falls two storeys besid
 ## Done when
 
 On this save most of those in the hall speak of it, once, and the hall counts as enclosed.
+
+## Decision
+
+- As proposed. "In a niche that opens on it" is read by the mist and the shaft above it, not by the water in a tile, which comes in gusts.
+- Four lines for each water (sea, river, cavern): at a meal, on a seat, and two for those who stand about. The sea or the river is told by the source the water comes from.
+- The hall counts as enclosed while the water falls and until the end of that day. So a Fine hall is Grand on the day of the lever, and a Thane's wish for a Grand hall can be met by pulling it. That is a trade-off to keep, not a standing bonus.
+- "Fills the hall" and "fills the cavern" are each said once a day.

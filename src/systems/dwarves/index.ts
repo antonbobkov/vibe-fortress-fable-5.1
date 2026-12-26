@@ -20,6 +20,8 @@ import type { JobsReader } from '@systems/jobs';
 import { makeReader, type DwarvesReader } from './reader';
 import { dwarfSpeed, heavyCarry, jobXp } from './rules/skills';
 import { grantXp } from './skills';
+import { fallIn, fallWater, type FallWater } from '@systems/fluids/falls';
+import type { FluidsReader } from '@systems/fluids/reader';
 import { movementEffects, type MoveFacts } from './movement-effects';
 import type { DwarvesStateV1, ThreatMemory, TitleName } from './state';
 import { TileFlag } from '@core/map3d';
@@ -29,7 +31,7 @@ import type { ItemsReader } from '@systems/items';
 import { borneArtEffects } from '@systems/items/item-effects';
 import type { BuildingsReader } from '@systems/buildings';
 import { CRITICAL, NEED_NAMES, advanceNeeds, crossed, firstCritical, pastHoldMark, raiseNeed, type NeedName } from './needs';
-import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, EMBERS_PACE_PERCENT, GIVE_UP_TICKS, GRUDGE_DAYS, MIST_JOY, WARM_SPRING_JOY, SLEEP_NEED_MIN, STARVE_DAYS, TALK_FADE_DAYS, THREAT_RADIUS, TIPSY_SLOW_PERCENT, WISH_AGAIN_TICKS, WISH_DAY, WISH_REMIND_DAYS } from './constants';
+import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, EMBERS_PACE_PERCENT, FALL_LOOK_TICKS, GIVE_UP_TICKS, GRUDGE_DAYS, MIST_JOY, MIST_THOUGHT_COOLDOWN, WARM_SPRING_JOY, SLEEP_NEED_MIN, STARVE_DAYS, TALK_FADE_DAYS, THREAT_RADIUS, TIPSY_SLOW_PERCENT, WISH_AGAIN_TICKS, WISH_DAY, WISH_REMIND_DAYS } from './constants';
 import { fadeGrudges, fadeTies } from './ties';
 import { Activities, hallStand, wagonStand, drinkingWater } from './activities';
 import { watchPyre } from './pyre-watch';
@@ -755,8 +757,46 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       }
       tickDwarf(this.host as BrainHost, ctx, id);
     }
+    if (ctx.tick % FALL_LOOK_TICKS === 0) this.watchFalls(ctx, dwarves);
     this.recount(dwarves);
     ctx.world.fortress.populationCached = this.populationCached;
+  }
+
+  /**
+   * `10` § Needs, joy: a fall that runs in a dining or hearth hall, or in a niche that opens on it, is seen by those who
+   * eat, sit or stand idle there, as the mist is felt by one who steps into it, and once with it in a cooldown.
+   */
+  private watchFalls(ctx: TickContext, dwarves: readonly EntityId[]): void {
+    const { readers } = ctx;
+    if (!readers.has('04') || !readers.has('14')) return;
+    const fluids = readers.of<FluidsReader>('04');
+    if (fluids.mistyTiles().length === 0) return;
+    const map = ctx.world.map;
+    const entities = ctx.world.entities;
+    const b14 = readers.of<BuildingsReader>('14');
+    const falls = new Map<EntityId, TileIndex>();
+    for (const zone of [...b14.zonesOfType('dining_hall'), ...b14.zonesOfType('hearth_hall')]) {
+      const at = fallIn(map, b14.zone(zone)?.tiles ?? [], (t) => fluids.inFall(t));
+      if (at >= 0) falls.set(zone, at);
+    }
+    if (falls.size === 0) return;
+    const waters = new Map<TileIndex, FallWater>();
+    for (const id of dwarves) {
+      const brain = entities.get(id, C.Brain);
+      const pos = entities.get(id, C.Position);
+      if (brain === undefined || pos === undefined || (brain.lastMistTick !== 0 && ctx.tick - brain.lastMistTick < MIST_THOUGHT_COOLDOWN)) continue;
+      const at = b14.zonesAt(map.index(pos.x, pos.y, pos.z)).map((zone) => falls.get(zone) ?? -1).find((t) => t >= 0);
+      const ease = at === undefined ? null : this.activities.atEase(ctx, id);
+      if (at === undefined || ease === null) continue;
+      // Of those who stand about, every other one has a line of its own (15).
+      const doing = ease === 'stood' && id % 2 !== 0 ? 'stared' : ease;
+      const water = waters.get(at) ?? fallWater(map, at);
+      waters.set(at, water);
+      ctx.emit({ type: 'FallWatched', id, water, doing });
+      entities.add(id, C.Brain, { ...brain, lastMistTick: ctx.tick });
+      const needs = entities.get(id, C.Needs);
+      if (needs !== undefined) entities.add(id, C.Needs, { ...needs, joy: Math.max(0, needs.joy - MIST_JOY) });
+    }
   }
 
   /** Those at home and those away with a raid (27): years, ties and grudges pass for all of them. */

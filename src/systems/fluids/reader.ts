@@ -4,6 +4,7 @@
 
 import { TileKind } from '@core/map3d';
 import type { TileIndex } from '@core/types';
+import { inFall } from './falls';
 import type { FluidSim } from './step';
 
 export type FluidTypeName = 'none' | 'water' | 'magma';
@@ -14,6 +15,8 @@ export interface FluidsReader {
   isSource(i: TileIndex): boolean;
   isFrozen(i: TileIndex): boolean;
   isMisty(i: TileIndex): boolean;
+  /** § Mist, *A fall in a room*: the tile lies in a running fall or its spray. */
+  inFall(i: TileIndex): boolean;
   /**
    * The first tile in the column below `i`, within `maxDepth` levels, with liquid water (level ≥ 1,
    * not frozen); -1 when there is none. The column is followed through `open` tiles only (D-094).
@@ -42,6 +45,7 @@ export function makeReader(sim: FluidSim, misty: (i: TileIndex) => boolean, mist
     isSource: (i) => sim.isSource(i),
     isFrozen: (i) => sim.isFrozen(i),
     isMisty: (i) => misty(i),
+    inFall: (i) => inFall(map, misty, i),
     waterBelow: (i, maxDepth) => {
       let cur = i;
       for (let d = 1; d <= maxDepth; d += 1) {
