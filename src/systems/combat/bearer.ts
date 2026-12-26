@@ -17,7 +17,7 @@ import type { ItemsReader } from '@systems/items';
 import { HAUL_PRIORITY } from '@systems/jobs/constants';
 import { itemEffect } from '@systems/items/item-effects';
 import { isChannelRow } from '@systems/magic/cast';
-import { claimItemForSoldier, notHeld, reequipSoldier, type ArmorDefRow, type ItemDefRow, type WeaponDefRow } from './equipment';
+import { claimItemForSoldier, inFoesArms, notHeld, reequipSoldier, type ArmorDefRow, type ItemDefRow, type WeaponDefRow } from './equipment';
 import { getSkill } from './melee';
 
 /** Why a dwarf may not bear an artifact, as `SetBearer` refuses it. */
@@ -113,8 +113,8 @@ export function putsDown(v: BearerView, itemId: EntityId, dwarfId: EntityId): En
 
 /** Whether the artifact is the fortress's to give: no trader's, not at the depot, not a foe's, not forbidden, and seen. */
 function ours(v: BearerView, itemId: EntityId, item: Item): boolean {
-  if ((item.flags & (ItemFlag.Merchant | ItemFlag.AtDepot | ItemFlag.Foreign | ItemFlag.Forbidden)) !== 0) return false;
-  if (item.carriedBy !== 0) return v.world.entities.get(item.carriedBy, C.Creature)?.faction === 'fortress';
+  if ((item.flags & (ItemFlag.Merchant | ItemFlag.AtDepot | ItemFlag.Foreign | ItemFlag.Forbidden)) !== 0 || inFoesArms(v.world.entities, item)) return false;
+  if (item.carriedBy !== 0) return true;
   const tile = v.readers.has('13') ? v.readers.of<ItemsReader>('13').tileOf(itemId) : -1;
   return tile >= 0 && v.world.map.hasFlag(tile, TileFlag.Discovered);
 }

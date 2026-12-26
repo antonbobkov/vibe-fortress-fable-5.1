@@ -164,6 +164,13 @@ describe('T-1488 habits', () => {
     toHour(w, 0);
     const mug = w.events('HabitDone')[0]!;
     expect(mug).toMatchObject({ habit: 'moves_a_mug', tile: w.index(33, 30, Z) });
+    // The table has let go of it, and wants one again.
+    expect(w.game.world.entities.get(table, C.Building)!.held).toEqual([]);
+    expect(w.readers.of<BuildingsReader>('14').wants(table)[0]).toMatchObject({ held: 0 });
+    // Nor does a table hold one that lies about, in a save whose table was never told.
+    const taken = mug['itemId'] as EntityId;
+    w.game.world.entities.add(table, C.Building, { ...w.game.world.entities.get(table, C.Building)!, held: [taken] });
+    expect(w.readers.of<BuildingsReader>('14').held(table)).toEqual([]);
 
     const r = lingering('t1488-restless', 'restless', (world, dead) => {
       world.build('mason', world.index(20, 20, Z), GRANITE);

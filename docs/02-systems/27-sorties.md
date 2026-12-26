@@ -193,6 +193,8 @@ They set out when all are there. They walk to the edge of the map that faces the
 
 The hall does not know whether the player's pauses are on: the last row is the rule for all, and the log says it with the question.
 
+**Who is taken out of his squad** before they have left (`SetSquadMembers`, `DisbandSquad`) stays at home (`stayed`), and the others go without him. Are fewer than `SORTIE_MIN_FIGHTERS` left, the raid is called off (`too_few`).
+
 Until they have left the order can be called off (`CancelSortie`). It is called off by itself when nobody answers (`too_few`), when a hostile party comes or is warned of (`threat`), when the stock has fallen short (`short_supplies`), when the ropes for a hold are gone (`no_way_in`), or when no edge can be walked to (`no_way`).
 
 ### The road
@@ -231,7 +233,7 @@ They step on at the edge they left by and walk to the depot. The **count at the 
 
 - The living have the wounds, the skills, the kit and the spent bolts the fight left them. A wound does not bleed on the road. With a medic coming home too, each open one is bandaged; else it is rolled for infection as at home, once for each day of the way back and at most `ROAD_INFECTION_ROLLS` times. The send screen says so when none of the hands can bind one ("No medic goes along. Their wounds stay open on the way home, and may fester."). Whoever dies of it at home has nobody's name to it: who last struck him here is forgotten as he comes back.
 - **The dead** whom the living or the animals carried are laid down at the depot in what they wore, and the hall buries them. The others, and the living who were left to beasts, are dead to the hall and there is no body. Whom a people keeps is held (§ The taken).
-- **Things.** What one brings that another set out with, and what an animal carries, is laid at the depot and is nobody's. What was left there is gone from the hall, and what of it is worth a line lies there for another raid (§ The grudge book). An artifact is told as lost (`left_abroad`).
+- **Things.** What one brings that another set out with, and what an animal carries, is laid at the depot and is nobody's. What was left there is gone from the hall, and what of it is worth a line lies there for another raid (§ The grudge book). An artifact is told as lost (`left_abroad`). An artifact among the takings that the hall has already (its captain lost it at the gate meanwhile) is not laid twice: the same name, kind and material. Another that only bears the same name is.
 - **The place.** With none of its holders standing, nobody holds it for its kind's years, and what was dug open there or set off is so from then on: after a lost raid too, from the day the hall knows of it. What came there while the party was on its way home (a ransom paid, a new store) is there still.
 - Mourning begins at the count, not at the runner's word.
 
@@ -318,7 +320,7 @@ A loss with a place on it is a line in the grudge book, and striking the line br
 |---|---|
 | `theft` | a thief got off the map with a thing or an animal. Always, unless it was a small thing |
 | `goblin_loot`, `bandit_loot` | the party got off with a thing worth a line, or with things worth `GRUDGE_LEAST_WORTH` ☼ together |
-| `artifact` | an artifact was carried off, by any of them |
+| `artifact` | an artifact was carried off, by any of them, in the hand or in the bin it lay in |
 | `kin_killed` | a dwarf was killed by one of the party who got away. One who died here, or sits in a cage here, has answered for it, and so has a death by a trap, a fall or a fire |
 | `kit_left`, `body_left` | a raid of our own left things there, by the measure of `goblin_loot`; or its dead, with their kit |
 

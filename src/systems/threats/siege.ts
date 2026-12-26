@@ -253,22 +253,27 @@ function leaderOver(P: Party, ctx: TickContext): void {
   }
 }
 
+/** A ladder that was up and was pushed down: its wall still stands, open above, and whoever came over it can go back so. */
+function cameOver(plan: BreachPlan, ctx: TickContext): boolean {
+  return (plan.ladder === 'down' || plan.ladder === 'broken' || plan.ladder === 'dropped') && (plan.over === true || (plan.pushes ?? 0) > 0) && ladderHolds(plan, ctx);
+}
+
 /**
  * 18 § Siege breakers, ladders: a raider and a raised ladder. A humanoid walker on the ladder's foot
- * side climbs it while its party's goal is shut away or its leader is over; going home, one on the far
- * side climbs back. One at a time: it stands on the foot (or the landing) `LADDER_CLIMB_TICKS`, then
+ * side climbs it while its party's goal is shut away or its leader is over; going home or running, one
+ * on the far side climbs back, and over the bare wall where the ladder has been pushed down behind it. One at a time: it stands on the foot (or the landing) `LADDER_CLIMB_TICKS`, then
  * comes down on the other side. The first over says so (`LadderClimbed`). True when this was its think.
  */
 export function ladderClimb(m: EntityId, H: Hostile, P: Party, pos: TileIndex, ctx: TickContext): boolean {
   if (P.breach === undefined) return false;
-  const ladders = laddersOf(P).filter((p) => p.ladder === 'up');
+  const back = P.state === 'retreat' || H.behaviorState === 'flee';
+  const ladders = laddersOf(P).filter((p) => p.ladder === 'up' || (back && cameOver(p, ctx)));
   if (ladders.length === 0 || !climbs(m, ctx)) return false;
   const pathing = ctx.readers.pathing;
   const entities = ctx.world.entities;
   const mine = pathing.labelOf(pos, 'walker');
   const leaderAt = positionOf(P.leaderId, ctx);
   const leaderLabel = leaderAt >= 0 ? pathing.labelOf(leaderAt, 'walker') : 0;
-  const back = P.state === 'retreat';
   for (const plan of ladders) {
     const foot = plan.stands[0];
     const landing = plan.landing ?? -1;
@@ -289,7 +294,9 @@ export function ladderClimb(m: EntityId, H: Hostile, P: Party, pos: TileIndex, c
       delete plan.climbSince;
       ctx.world.services.movement?.stopWalking(m);
       ctx.world.services.movement?.teleport(m, to);
-      if (!back) {
+      // Outside again, it looks for its way off the map from here.
+      if (back) delete H.retreat;
+      else {
         if (plan.over !== true) {
           plan.over = true;
           ctx.emit({ type: 'LadderClimbed', partyId: H.partyId, id: m, tile: plan.tile, landing, material: materialOf(plan.targetId, ctx) });

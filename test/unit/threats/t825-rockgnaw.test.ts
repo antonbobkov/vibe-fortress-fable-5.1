@@ -173,9 +173,14 @@ describe('T-825 the rockgnaw', () => {
     const log = new AnnouncementLog(strings, w.game.registry);
     log.register(w.game.world.registrations.announcements);
     expect(log.announce(loose!, w.readers, w.tick)?.line.text).toBe("The rockgnaw's driver is down: the beast has slipped its chain and turned on the goblins!");
+    // It had taken a cup in the hall: that does not go into the rock with it.
+    const cup = w.spawnItem('mug', 'granite', w.index(3, 3, FLAT_TEST_SURFACE_Z));
+    w.game.world.services.items!.attachToCarrier(cup, gnaw);
     w.until((tw) => tw.events('RockgnawGone').length > 0, ROCKGNAW_LOOSE_TICKS + 100);
     expect(w.events('RockgnawGone').length).toBe(1);
     expect(entities.alive(gnaw)).toBe(false);
+    expect(entities.get(cup, C.Item)).toMatchObject({ carriedBy: 0 });
+    expect(entities.has(cup, C.Position)).toBe(true);
   });
 
   it('loose, passes by a lingerer beside it for the nearest creature with a body', () => {

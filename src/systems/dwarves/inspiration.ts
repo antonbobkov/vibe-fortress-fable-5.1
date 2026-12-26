@@ -470,7 +470,9 @@ export class Inspirations {
   private clocks(ctx: TickContext): void {
     for (const [id, until] of [...this.rest]) if (until <= ctx.tick) this.rest.delete(id);
     if (this.all.length === 0) return;
-    const living = new Set(this.dwarves.list());
+    // One who is away with a raid, or held far off (27), is still the maker.
+    const away = new Set(this.dwarves.away());
+    const living = new Set([...this.dwarves.list(), ...away]);
     for (const i of this.all.slice()) {
       if (!living.has(i.dwarfId)) { this.gone(i.dwarfId, ctx); continue; }
       if (i.state === 'offered') {
@@ -484,7 +486,9 @@ export class Inspirations {
       const until = i.holdUntil ?? ctx.tick;
       if (ctx.tick >= until) this.lapse(i, 'unmade', ctx);
       else {
-        if (job !== undefined) this.dropHopeless(job);
+        // Nor does a bench wait for a maker who is off the map.
+        if (job !== undefined && away.has(i.dwarfId)) ctx.jobs.cancel(job.id, 'worker_gone');
+        else if (job !== undefined) this.dropHopeless(job);
         if (daysLeft(until, ctx.tick) === INSPIRE_WAIT_HOLD_DAYS && this.jobOf(i) === undefined) this.waiting(i, INSPIRE_WAIT_HOLD_DAYS, ctx);
       }
     }

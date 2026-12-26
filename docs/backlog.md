@@ -23,5 +23,13 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1742 | [An ice bear has smelled a body: sixteen times, and three dead](work/T-1742-the-bear-that-comes-for-the-dead.md) | [play-test 51](../reports/audits/2026-12-26-playtest-51.md) | — | open |
 | T-1743 | [The material of a new order goes round and never reaches the last ones](work/T-1743-the-material-goes-round-and-round.md) | [play-test 51](../reports/audits/2026-12-26-playtest-51.md) | — | open |
 | T-1744 | [The Wildwood caravan freezes in our yard every autumn](work/T-1744-the-wildwood-freeze-every-autumn.md) | [play-test 51](../reports/audits/2026-12-26-playtest-51.md) | — | open |
+| T-1745 | [Six traps and an open door still send a siege of forty home](work/T-1745-six-traps-and-an-open-door.md) | [play-test 52](../reports/audits/2026-12-26-playtest-52.md) | — | open |
+| T-1746 | [Nothing says how a siege is met](work/T-1746-how-a-siege-is-met.md) | [play-test 52](../reports/audits/2026-12-26-playtest-52.md) | — | open |
+| T-1747 | [An unfinished slit is a hole, and the alert sends its builder away](work/T-1747-an-unfinished-slit-is-a-hole.md) | [play-test 52](../reports/audits/2026-12-26-playtest-52.md) | — | open |
+| T-1748 | [The surest gate is the hardest thing to build](work/T-1748-the-drawbridge-by-hand.md) | [play-test 52](../reports/audits/2026-12-26-playtest-52.md) | — | open |
+| T-1749 | [A day behind the door](work/T-1749-a-day-behind-the-door.md) | [play-test 52](../reports/audits/2026-12-26-playtest-52.md) | — | open |
+| T-1750 | [A beast the hall was warned of does not come, and nobody says so](work/T-1750-a-beast-warned-of-never-comes.md) | [things and monsters reviewed](../reports/audits/2026-12-26-things-and-monsters-review.md) | — | open |
+| T-1751 | [Raiders who are locked in stand still for two days and vanish with the loot](work/T-1751-raiders-locked-in-vanish-with-the-loot.md) | [things and monsters reviewed](../reports/audits/2026-12-26-things-and-monsters-review.md) | — | open |
+| T-1752 | [A save goes on naming raiders and animals that left the map](work/T-1752-saves-name-those-who-left.md) | [things and monsters reviewed](../reports/audits/2026-12-26-things-and-monsters-review.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

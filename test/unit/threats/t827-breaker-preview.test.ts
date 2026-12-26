@@ -79,7 +79,7 @@ describe('T-827 a step of renown moves the breakers to the next peril\'s calenda
       entities, fortress, emit: () => {},
       // T-1569: the great beasts roll on a stream of their own.
       rngFor: () => new RngStream(1569),
-      map: { w: 48, h: 48, columnSurfaceZ: () => 32, index: (x: number, y: number, z: number) => (z * 48 + y) * 48 + x, kindAt: () => 1, fluidLevelAt: () => 0 },
+      map: { w: 48, h: 48, columnSurfaceZ: () => 32, index: (x: number, y: number, z: number) => (z * 48 + y) * 48 + x, kindAt: () => 1, fluidLevelAt: () => 0, buildingAtTile: () => 0, hasFlag: () => false },
       services: { spawn: { creature: () => entities.create('creature'), item: () => entities.create('item') } },
     } as unknown as World;
     sys.init({ rng: new RngStream(42), registry, world, register: { panel: () => {}, announcement: () => {} } } as unknown as InitContext);

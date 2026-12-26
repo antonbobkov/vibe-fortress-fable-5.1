@@ -95,7 +95,7 @@ class Probe {
       const worker = entities.get(id, C.Worker);
       const sig = `${p.x},${p.y},${p.z}|${brain.behavior}|${brain.activity}|${worker?.jobId ?? 0}`;
       if (this.still.get(id)?.sig !== sig) this.still.set(id, { sig, since: tick });
-      if (brain.behavior === 'flee') {
+      if (brain.behavior === 'flee' && entities.get(id, C.Body)?.conscious !== false) {
         if (!this.fleeSince.has(id)) this.fleeSince.set(id, tick);
       } else this.fleeSince.delete(id);
     }
@@ -602,7 +602,9 @@ class Probe {
       });
       // One of the lingering dead has no tile from sunrise to sunset (10 § The lingering).
       // One who is off the map with a raid of the hall's has none (27 § Being away).
-      if (!p && !cr.cagedIn && !heldByThief && !ent.has(id, C.Lingering) && !ent.has(id, C.Away))
+      // A great beast of the night has none from sunrise to dusk (18 § Great beasts, By night).
+      const beastAway = !p && ent.get(ent.get(id, C.Hostile)?.partyId ?? 0, C.Party)?.beast?.under !== undefined;
+      if (!p && !cr.cagedIn && !heldByThief && !beastAway && !ent.has(id, C.Lingering) && !ent.has(id, C.Away))
         this.hit(
           tick,
           'creature.no-position',
@@ -631,7 +633,8 @@ class Probe {
             `d${id}@${prev.since}`,
           );
         }
-        if (brain.behavior === 'flee') {
+        // One who falls senseless as he runs does not run on.
+        if (brain.behavior === 'flee' && ent.get(id, C.Body)?.conscious !== false) {
           if (!this.fleeSince.has(id)) this.fleeSince.set(id, tick);
         } else this.fleeSince.delete(id);
         // T-528: the alert a script lowered since the last step is one the dwarf has not stepped under yet.
@@ -811,7 +814,8 @@ class Probe {
           this.hit(tick, 'party.retreat-over-2d', cls, info, `p${id}`);
         if (pt.state === 'gone' && tick - rec.stateSince > 2 * TICKS_PER_DAY)
           this.hit(tick, 'party.gone-not-removed-2d', cls, info, `p${id}`);
-        if (pt.state !== 'gone' && tick - rec.first > 10 * TICKS_PER_DAY)
+        // 18 § Siege breakers, The loiter clock: breaker work holds a loiter's clock, and going home keeps what it held.
+        if (pt.state !== 'gone' && tick - rec.first > 10 * TICKS_PER_DAY + (pt.loiterHold?.ticks ?? 0))
           this.hit(tick, 'party.active-over-10d', cls, info, `p${id}`);
         if (pt.state === 'approach' && tick - pt.stateSince > 3 * TICKS_PER_DAY)
           this.hit(tick, 'party.approach-over-3d', cls, info, `p${id}`);
