@@ -161,7 +161,13 @@ export interface Trial {
 }
 
 /** `one` puts all the melee soldiers in one squad, larger than the game allows (`SQUAD_MAX_SIZE`): for comparison only. */
-export interface TrialOptions { readonly one?: boolean }
+export interface TrialOptions {
+  readonly one?: boolean;
+  /** T-1727: so many traps in the gatehouse's corridor (at most `TRAP_AT`), and a party that has heard of the gateway. */
+  readonly traps?: number; readonly wary?: boolean;
+}
+/** From the gate out, so that every way to it crosses one. */
+const TRAP_AT = [[47, 39], [46, 38], [47, 38], [48, 38], [47, 37], [46, 37], [48, 37], [46, 36], [47, 36], [48, 36], [46, 39], [48, 39]] as const;
 
 export function armyTrial(threatName: string, armyName: string, seed: number, post = POST, stance = STANCE, options: TrialOptions = {}): Trial {
   const threat = THREAT[threatName];
@@ -193,6 +199,10 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
     w.game.world.applyCommand({ type: 'SetDoorMode', buildingId: door, mode: 'locked' });
   }
   for (let k = 0; k < 10; k++) w.spawnItem('bar', 'iron', w.index(42 + k, 34, Z), 1, 1);
+  TRAP_AT.slice(0, options.traps ?? 0).forEach(([x, y], k) => {
+    const weapon = k % 5 === 2 || k % 5 === 4;
+    w.build(weapon ? 'weapon_trap' : 'stone_fall_trap', w.index(x, y, Z), weapon ? 'iron' : 'granite');
+  });
 
   // The army.
   const soldiers: EntityId[] = [];
@@ -254,6 +264,7 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
     civ: 'gloam', purpose: threat.kind, members: [], leaderId: 0, state: 'approach', goalTile: 0, goalEntity: 0,
     arrivedTick: w.tick, stateSince: w.tick, loot: [], edge: 'n', size: threat.size, morale: MORALE_START[threat.kind] ?? 100,
     ...(threat.breakers.length > 0 ? { breakers: threat.breakers.slice() } : {}),
+    ...(options.wary === true ? { wary: true } : {}),
   });
   const planned = calculatePartyComposition(threat.kind, threat.size, RENOWN, threat.schedulePeril, false, threat.year, threat.breakers);
   const tiles = findEdgeTiles(w.map, 'n', planned.length);
