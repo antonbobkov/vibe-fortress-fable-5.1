@@ -115,6 +115,12 @@ function fallenThere(slain: PocketResult['slain'], tick: Tick): Fallen[] {
   return [...rows(slain.filter((r) => r.species !== RESTLESS), tick + FALLEN_DAYS * TICKS_PER_DAY), ...rows(slain.filter((r) => r.species === RESTLESS), tick + EMPTY_FOR_GOOD * TICKS_PER_YEAR)];
 }
 
+/** What a fight left of a place's goods, and what came to them since the party went: `went` as it lay then, `now` as the hall has it written. */
+function sinceThen(went: readonly HeldGood[] | undefined, now: readonly HeldGood[], left: readonly HeldGood[]): readonly HeldGood[] {
+  const old = went ?? [];
+  return [...left.map((g, k) => { const more = (now[k]?.count ?? 0) - (old[k]?.count ?? 0); return more > 0 ? { ...g, count: g.count + more } : g; }), ...now.slice(old.length)];
+}
+
 export class Road {
   private readonly host: RoadHost;
   /** The fight under way: worked out again from its record after a load, so it is in no save. */
@@ -587,9 +593,7 @@ export class Road {
     const days = Math.floor((ctx.tick - (s.left as Tick)) / TICKS_PER_DAY);
     home.forEach((a, k) => { for (const b of home.slice(k + 1)) for (let day = 0; day < days; day += 1) talkedTogether(ctx.world.entities, a, b); });
 
-    // Nobody holds it for its kind's years, or ever again.
-    if (result?.marks !== undefined) place.marks = result.marks;
-    if (result !== undefined && result.holders.came > 0 && result.holders.standing === 0 && (result.holders.waiting ?? 0) === 0) place.emptyUntil = ctx.tick + (placeKind(ctx.registry, place.kind).strength.emptyYears ?? EMPTY_FOR_GOOD) * TICKS_PER_YEAR;
+    this.asLeft(place, result, ctx);
     if (outcome === 'looked') this.host.scouted(place, ctx);
     else {
       place.known = 'scouted';
@@ -610,7 +614,7 @@ export class Road {
     if (called === undefined) this.callTo(s, depot, [...walking, ...beasts], ctx);
     ctx.emit({ type: 'SortieReturned', sortieId: s.id, place: s.order.place, outcome, home, dead: fallen, taken, beasts, sent: peopleOf(s).length, takings, sought: soughtOf(s, takings), left, ours: ours.length, ...(outcome === 'dead_lie' ? { lie: stillThere(result as PocketResult) } : {}) });
     this.host.captivity.take(s, result?.taken ?? [], went, ctx);
-    this.host.captivity.freed(result?.freed ?? [], ctx);
+    this.host.captivity.freed(result?.freed ?? [], gate, ctx);
     this.host.captivity.strangers(s.order.place, result?.freed ?? [], gate, ctx);
     this.sacked(s, result, went, takings, ctx);
     if (won || ours.length > 0) this.host.book.settle(s.order.place, { things: ours, won, at: depot }, ctx);
@@ -624,6 +628,12 @@ export class Road {
     return this.host.book.lostAt(s.order.place).filter((t) => t.since < (s.left as Tick)).map(({ key }) => ({ key }));
   }
 
+  /** What the fight did to the ground stays, and where nobody stood any more nobody holds it for its kind's years, or ever again: whoever is left to tell of it. */
+  private asLeft(place: HeardPlace, result: PocketResult | undefined, ctx: TickContext): void {
+    if (result?.marks !== undefined) place.marks = result.marks;
+    if (result !== undefined && result.holders.came > 0 && result.holders.standing === 0 && (result.holders.waiting ?? 0) === 0) place.emptyUntil = ctx.tick + (placeKind(ctx.registry, place.kind).strength.emptyYears ?? EMPTY_FOR_GOOD) * TICKS_PER_YEAR;
+  }
+
   private cagesOf(s: Sortie, ctx: TickContext): EntityId[] {
     return (s.cages ?? []).filter((id) => ctx.world.entities.alive(id));
   }
@@ -634,7 +644,7 @@ export class Road {
     if (input === undefined || result === undefined) return [];
     layNew(ctx, result.back, input.party.firstSlot, depot);
     const place = this.host.place(s.order.place);
-    place.goods = theirs(place.goods, result.remains as readonly HeldGood[]).filter((g) => g.count > 0);
+    place.goods = sinceThen(input.goods as readonly HeldGood[] | undefined, place.goods, theirs(place.goods, result.remains as readonly HeldGood[])).filter((g) => g.count > 0);
     // A raid that left before cages went along takes what cage it finds here.
     const caged = result.takings.reduce((sum, t) => (t.what === 'animal' && !comesOnARope(ctx.registry, t.good) ? sum + t.count : sum), 0);
     // 18 § What a grave wants back: what lay with one of the dead who was not laid to rest there.
@@ -656,6 +666,7 @@ export class Road {
     this.leaveThere([...fallen, ...s.beasts.filter((id) => id !== s.stray)], gate, ctx);
     const taken = takenOf(s.result);
     const { result, input: went } = s;
+    this.asLeft(this.host.place(s.order.place), result, ctx);
     s.told = { outcome: 'lost', tick: ctx.tick, home: [], dead: fallen, beasts: s.stray === undefined ? [] : [s.stray], ...(taken.length === 0 ? {} : { taken }) };
     this.host.tell(s, ctx);
     s.state = 'lost';

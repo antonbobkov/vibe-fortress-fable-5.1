@@ -83,6 +83,8 @@ export interface GrudgeHost {
   nearest(kinds: readonly string[], tick: Tick): string | undefined;
   /** Where a great beast of a species has its lair, in reach: its key. */
   lair(species: string): string | undefined;
+  /** A raid of ours that is not home yet went there while the thing, by its {@link lostKey}, lay there: whether it brings it is known when it is. */
+  sought(key: string): boolean;
   /** The hall knows the place from now on. */
   learn(place: string, ctx: TickContext): void;
 }
@@ -333,7 +335,8 @@ export class GrudgeBook {
       const thing = line.things?.find((t) => t.kind === 'artifact' && t.name === name && t.home === undefined);
       if (thing === undefined) continue;
       this.cameHome(thing, ctx.tick);
-      if (line.kind !== 'artifact') continue;
+      // Of a line about more than it the rest may lie there still, or be home already.
+      if (!(line.things ?? []).every((t) => t.home !== undefined)) continue;
       line.closed = { how: 'home', tick: ctx.tick };
       this.strike([line], [thing], line.place, ctx);
     }
@@ -342,7 +345,7 @@ export class GrudgeBook {
   /** A day is over: what bandits had long enough is sold. */
   day(ctx: TickContext): void {
     for (const line of this.open()) {
-      if (line.until === undefined || line.until > ctx.tick) continue;
+      if (line.until === undefined || line.until > ctx.tick || line.things?.some((_thing, k) => this.host.sought(lostKey(line, k))) === true) continue;
       for (const thing of line.things ?? []) {
         if (thing.home !== undefined) continue;
         delete thing.item;

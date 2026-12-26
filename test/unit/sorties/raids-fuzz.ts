@@ -62,12 +62,12 @@ function byChance(result: PocketResult, input: PocketInput): PocketResult {
   if (roll(100) < 45) return result;
   const people = input.party.rows.filter((r) => r.components['Attributes'] !== undefined).map((r) => r.id);
   const beasts = input.party.rows.filter((r) => r.kind !== 'item' && r.components['Attributes'] === undefined).map((r) => r.id);
-  const luck = [15, 40, 100][roll(3)] as number;
+  const luck = [20, 50, 100][roll(3)] as number;
   const keep = PEOPLE.has(input.ground.kind);
   const [home, bodies, dead, left, taken]: EntityId[][] = [[], [], [], [], []] as never;
   for (const id of people) {
     if (roll(100) >= luck) home!.push(id);
-    else (roll(3) === 0 && keep ? taken! : roll(2) === 0 ? dead! : roll(2) === 0 ? bodies! : left!).push(id);
+    else (roll(2) === 0 && keep ? taken! : roll(2) === 0 ? dead! : roll(2) === 0 ? bodies! : left!).push(id);
   }
   if (home!.length === 0) { dead!.push(...bodies!); bodies!.length = 0; }
   const strays = beasts.filter(() => home!.length === 0 || roll(4) === 0);
@@ -155,7 +155,7 @@ export function playRaids(options: { readonly seed: number; readonly days: numbe
   const beside = options.beside ?? 9;
   const roll = dice(`raids/${seed}`);
   const kinds = [['goblin_hold', 'settlement'], ['bandit_camp', 'goblin_camp'], ['old_hall', 'barrow_field'], ['beast_lair', 'goblin_camp'], ['settlement', 'bandit_camp']][roll(5)] as string[];
-  const h: RaidHall = raidHall({ squad: (['iron5-skilled', 'steel', 'copper', 'iron5'] as const)[roll(4)]!, home: 10, near: kinds, peril: [2, 3, 4][roll(3)]!, startTick: roll(3) * TICKS_PER_YEAR + roll(60) * TICKS_PER_DAY });
+  const h: RaidHall = raidHall({ squad: (['iron5-skilled', 'steel', 'copper', 'iron5'] as const)[roll(4)]!, home: 10, near: kinds, peril: [2, 3, 4][roll(3)]!, startTick: roll(3) * TICKS_PER_YEAR + roll(30) * TICKS_PER_DAY });
   const { w } = h;
   const faults: string[] = [];
   const counts: Record<string, number> = {};
@@ -203,20 +203,24 @@ export function playRaids(options: { readonly seed: number; readonly days: numbe
     if (reader().choices().beasts.length < 2 && roll(4) === 0) w.spawnTame('mule', w.index(50, 52, Z));
   };
 
-  const send = (): void => {
-    const place = pick(reader().seen().filter((p) => p.known !== 'rumoured'));
-    if (place === undefined) return;
+  /** An order; true when it is given. Those of a people first, who keep whom they take. */
+  const send = (): boolean => {
+    const known = reader().seen().filter((p) => p.known !== 'rumoured');
+    const theirs = known.filter((p) => ['bandit_camp', 'goblin_camp', 'goblin_hold', 'settlement'].includes(p.kind));
+    const place = pick(theirs.length > 0 && roll(3) > 0 ? theirs : known);
+    if (place === undefined) return false;
     const now = reader().choices();
     const scout = roll(8) === 0;
     const order = {
       place: place.key, way: scout ? 'scout' : SORTIE_WAYS[roll(2)]!, turnBack: pick(TURN_BACKS)!, first: roll(2) === 0 ? ['captive'] : [],
-      squads: scout ? [] : now.squads.filter((s) => s.goes.length > 0).map((s) => s.id).slice(0, 1 + roll(2)), members: scout ? some(now.scouts, 1) : [],
+      squads: scout ? [] : [...now.squads].sort((a, b) => b.goes.length - a.goes.length).map((s) => s.id).slice(0, 1 + roll(2)), members: scout ? now.scouts.slice(0, 1) : [],
       hands: scout ? [] : some(now.hands.map((x) => x.id), 2), beasts: scout ? [] : some(now.beasts.map((b) => b.id), 2), confirmed: [] as string[],
     };
     order.confirmed = reader().check(order as never).confirmations.map((c) => c.id);
     const said = command({ type: 'SendSortie', ...order });
     count(`send.${said}`);
     if (said === 'ok') count(`to.${place.kind}`);
+    return said === 'ok';
   };
 
   const rob = (): void => {
@@ -241,7 +245,7 @@ export function playRaids(options: { readonly seed: number; readonly days: numbe
 
   const orders = (): void => {
     const live = reader().current();
-    if (live === undefined) { if (roll(3) > 0) send(); } else if (live.state === 'mustering' || live.state === 'leaving') {
+    if (live === undefined) { for (let k = 0; k < 4 && !send(); k += 1); } else if (live.state === 'mustering' || live.state === 'leaving') {
       if (roll(25) === 0) command({ type: 'CancelSortie', sortieId: live.id });
       else if (live.muster?.asks !== undefined && roll(2) === 0) command({ type: 'AnswerMuster', sortieId: live.id, answer: roll(3) === 0 ? 'wait' : 'go', without: live.muster.missing.map((m) => m.id) });
     } else if (live.state === 'waiting' && roll(2) === 0) count(`call_in.${command({ type: 'CallInSortie', sortieId: live.id })}`);
