@@ -253,6 +253,36 @@
     "announce": false
   },
   {
+    "id": "ate_over_the_deep",
+    "name": "ate over the deep",
+    "text": "Ate my supper with a whole country under the edge of the table. Dropped a crust and never heard it land.",
+    "value": 3,
+    "hours": 48,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "ViewWatched",
+      "target": ": at a meal"
+    },
+    "announce": false
+  },
+  {
+    "id": "ate_over_the_grove",
+    "name": "ate over the grove",
+    "text": "I ate my supper over the shining wood.",
+    "value": 6,
+    "hours": 96,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "ViewWatched",
+      "target": ": at a meal, the grove in sight"
+    },
+    "announce": false
+  },
+  {
     "id": "ate_raw_food",
     "name": "ate raw food",
     "text": "Ate something raw.",
@@ -1444,6 +1474,36 @@
     "group": "need",
     "trigger": {
       "condition": "hunger ≥ 50"
+    },
+    "announce": false
+  },
+  {
+    "id": "idled_over_the_deep",
+    "name": "idled over the deep",
+    "text": "They left the wall off, and on purpose. I looked down until my ale was warm.",
+    "value": 3,
+    "hours": 48,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "ViewWatched",
+      "target": ": idle"
+    },
+    "announce": false
+  },
+  {
+    "id": "idled_over_the_grove",
+    "name": "idled over the grove",
+    "text": "The trees shine under our hall. Nobody had to light them, and nobody had better fell them.",
+    "value": 6,
+    "hours": 96,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "ViewWatched",
+      "target": ": idle, the grove in sight"
     },
     "announce": false
   },

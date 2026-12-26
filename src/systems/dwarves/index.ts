@@ -22,6 +22,7 @@ import { dwarfSpeed, heavyCarry, jobXp } from './rules/skills';
 import { grantXp } from './skills';
 import { fallIn, fallWater, type FallWater } from '@systems/fluids/falls';
 import type { FluidsReader } from '@systems/fluids/reader';
+import type { TerrainReader } from '@systems/terrain/reader';
 import { movementEffects, type MoveFacts } from './movement-effects';
 import type { DwarvesStateV1, ThreatMemory, TitleName } from './state';
 import { TileFlag } from '@core/map3d';
@@ -31,7 +32,7 @@ import type { ItemsReader } from '@systems/items';
 import { borneArtEffects } from '@systems/items/item-effects';
 import type { BuildingsReader } from '@systems/buildings';
 import { CRITICAL, NEED_NAMES, advanceNeeds, crossed, firstCritical, pastHoldMark, raiseNeed, type NeedName } from './needs';
-import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, EMBERS_PACE_PERCENT, FALL_LOOK_TICKS, GIVE_UP_TICKS, GRUDGE_DAYS, MIST_JOY, MIST_THOUGHT_COOLDOWN, WARM_SPRING_JOY, SLEEP_NEED_MIN, STARVE_DAYS, TALK_FADE_DAYS, THREAT_RADIUS, TIPSY_SLOW_PERCENT, WISH_AGAIN_TICKS, WISH_DAY, WISH_REMIND_DAYS } from './constants';
+import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, EMBERS_PACE_PERCENT, FALL_LOOK_TICKS, GIVE_UP_TICKS, GRUDGE_DAYS, MIST_JOY, MIST_THOUGHT_COOLDOWN, WARM_SPRING_JOY, SLEEP_NEED_MIN, STARVE_DAYS, TALK_FADE_DAYS, THREAT_RADIUS, TIPSY_SLOW_PERCENT, VIEW_AGAIN_DAYS, WISH_AGAIN_TICKS, WISH_DAY, WISH_REMIND_DAYS } from './constants';
 import { fadeGrudges, fadeTies } from './ties';
 import { Activities, hallStand, wagonStand, drinkingWater } from './activities';
 import { watchPyre } from './pyre-watch';
@@ -757,7 +758,10 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       }
       tickDwarf(this.host as BrainHost, ctx, id);
     }
-    if (ctx.tick % FALL_LOOK_TICKS === 0) this.watchFalls(ctx, dwarves);
+    if (ctx.tick % FALL_LOOK_TICKS === 0) {
+      this.watchFalls(ctx, dwarves);
+      this.watchView(ctx, dwarves);
+    }
     this.recount(dwarves);
     ctx.world.fortress.populationCached = this.populationCached;
   }
@@ -796,6 +800,42 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       entities.add(id, C.Brain, { ...brain, lastMistTick: ctx.tick });
       const needs = entities.get(id, C.Needs);
       if (needs !== undefined) entities.add(id, C.Needs, { ...needs, joy: Math.max(0, needs.joy - MIST_JOY) });
+    }
+  }
+
+  /**
+   * `10` § Needs, joy: a dining or hearth hall that stands open to a cavern, or looks into it through slits or glass
+   * (03 § The view over a cavern), gives those who eat or idle there a thought, once a season each.
+   */
+  private watchView(ctx: TickContext, dwarves: readonly EntityId[]): void {
+    const { readers } = ctx;
+    if (!readers.has('03') || !readers.has('14')) return;
+    const terrain = readers.of<TerrainReader>('03');
+    if (![1, 2, 3].some((cavern) => terrain.cavernBreached(cavern))) return;
+    const map = ctx.world.map;
+    const entities = ctx.world.entities;
+    const b14 = readers.of<BuildingsReader>('14');
+    const halls = new Set([...b14.zonesOfType('dining_hall'), ...b14.zonesOfType('hearth_hall')]);
+    // What each hall looks out on, worked out when somebody is there to see it.
+    const views = new Map<EntityId, 'none' | 'deep' | 'grove'>();
+    for (const id of dwarves) {
+      const brain = entities.get(id, C.Brain);
+      const pos = entities.get(id, C.Position);
+      if (brain === undefined || pos === undefined || (brain.viewSeen !== undefined && ctx.tick - brain.viewSeen < VIEW_AGAIN_DAYS * TICKS_PER_DAY)) continue;
+      const hall = b14.zonesAt(map.index(pos.x, pos.y, pos.z)).find((zone) => halls.has(zone));
+      const ease = hall === undefined ? null : this.activities.atEase(ctx, id);
+      if (hall === undefined || ease === null) continue;
+      let view = views.get(hall);
+      if (view === undefined) {
+        const tiles = b14.zone(hall)?.tiles ?? [];
+        const inside = new Set(tiles);
+        const out = new Set(tiles.flatMap((t) => map.neighbors8(t)).filter((t) => !inside.has(t)).map((t) => terrain.outlook(t)).filter((t) => t >= 0));
+        view = out.size === 0 ? 'none' : Array.from(out).some((t) => terrain.groveInSight(t)) ? 'grove' : 'deep';
+        views.set(hall, view);
+      }
+      if (view === 'none') continue;
+      ctx.emit({ type: 'ViewWatched', id, doing: ease === 'ate' ? 'ate' : 'idled', grove: view === 'grove' });
+      entities.add(id, C.Brain, { ...brain, viewSeen: ctx.tick });
     }
   }
 

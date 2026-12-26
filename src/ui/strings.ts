@@ -1984,6 +1984,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.zone.raise.dig': 'dig it wider: {n|more tile|more tiles} would count (about +{score})',
   'ui.zone.raise.furniture': 'statues and fine furniture',
   'ui.zone.enclosed': 'Enclosed',
+  'ui.zone.enclosed_view': 'Enclosed, with a view over the cavern',
   'ui.zone.open': 'Not enclosed: {n|open border tile|open border tiles}',
   'ui.zone.types_action': 'zones menu',
   'ui.zone.needs.bed': 'Needs a bed',

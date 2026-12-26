@@ -115,6 +115,8 @@ export const ECSTATIC_SOCIAL_BONUS = 10;
 export const MIST_JOY = 30;
 /** `10` § Needs, joy: how often it is looked who sees a fall in the hall (*unmeasured*). */
 export const FALL_LOOK_TICKS = 10;
+/** `10` § Needs, joy: days before a view over a cavern moves the same dwarf again: a season (*unmeasured*). */
+export const VIEW_AGAIN_DAYS = 28;
 /** `10` § Needs, joy: relief of a step beside a warm spring from outside its reach (`DwarfNearSpring`) (T-1403). */
 export const WARM_SPRING_JOY = 30;
 /** `10` § Needs, joy: relief of a fine meal (T-1404). */

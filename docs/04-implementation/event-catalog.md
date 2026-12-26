@@ -95,6 +95,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `HearthVisited` | `id` | 10 | 15 |
 | `DwarfFeltMist` / `DwarfNearSpring` | `id` | 10 | 15 |
 | `FallWatched` | `id, water, doing` | 10 | 15 |
+| `ViewWatched` | `id, doing, grove` | 10 | 15 |
 | `CraterEntered` | `id, first` | 10 (a dwarf steps into a `starfall` crater tile from outside it; `first` for the fortress's first) | 15, ui |
 | `RibsEntered` | `id, boneyard` | 10 (the first fortress dwarf to stand in a boneyard's ribs, once a boneyard; `boneyard` its index in 03's `boneyards`) | 03 (marks `boneyardsEntered`), 15, ui |
 | `Lingered` | `id, dwarfId, name, tile, body, wish, diedTick` | 10 (a dead dwarf lingers, at a sunset; `body` is `present` or `lost`, `tile` where a present body lies, else -1) | ui |

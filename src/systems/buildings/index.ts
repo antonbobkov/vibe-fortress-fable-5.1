@@ -232,6 +232,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       engravingQuality: (i) =>
         readers.has('03') ? (readers.of<{ engravingAt(i: number): { quality: number } | null }>('03').engravingAt(i)?.quality ?? 0) : 0,
       inFall: (i) => readers.has('04') && readers.of<{ inFall(i: TileIndex): boolean }>('04').inFall(i),
+      isBalcony: (i) => readers.has('03') && readers.of<{ isBalcony(i: TileIndex): boolean }>('03').isBalcony(i),
       mood: (id) => readers.has('15') ? readers.of<{ mood(id: EntityId): number }>('15').mood(id) : MOOD_BASELINE,
       barMult: () => barMult,
       sleepingBedHolder: (id) => readers.has('10') ? readers.of<{ bedHolder(id: EntityId): EntityId }>('10').bedHolder(id) : 0,

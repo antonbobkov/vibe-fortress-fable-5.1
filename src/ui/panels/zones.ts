@@ -1113,7 +1113,7 @@ function drawRoomSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
   const mult = ENCLOSED_PERCENT / 100;
   const parts = { tiles: Math.floor(p.tiles), walls: Math.floor(p.walls), furniture: Math.floor(p.furniture), size: p.size, mult };
   row += wrapLabel(s, col, row, strings.get(score.enclosed ? 'ui.zone.room_parts_enclosed' : 'ui.zone.room_parts', parts), { width, indent: 2, fg: s.theme.dim });
-  row += wrapLabel(s, col, row, strings.get(score.enclosed ? 'ui.zone.enclosed' : 'ui.zone.open', { n: diagnostics.openBorder.length }), { width, indent: 2, fg: score.enclosed ? s.theme.good : s.theme.bad });
+  row += wrapLabel(s, col, row, strings.get(!score.enclosed ? 'ui.zone.open' : diagnostics.view > 0 ? 'ui.zone.enclosed_view' : 'ui.zone.enclosed', { n: diagnostics.openBorder.length }), { width, indent: 2, fg: score.enclosed ? s.theme.good : s.theme.bad });
   // 25 § The sanctum: a sanctum with no glowcap says what it lacks in place of "Requirements met" (`sanctumLines`).
   if (diagnostics.missing.length === 0 && !(zone.type === 'sanctum' && sanctumGlowcap(ctx) === 0)) label(s, col, row++, strings.get('ui.zone.requirements_met'), { width, fg: s.theme.good });
   else for (const missing of diagnostics.missing) row += wrapLabel(s, col, row, strings.get(`ui.zone.needs.${missing}`), { width, indent: 2, fg: s.theme.bad });

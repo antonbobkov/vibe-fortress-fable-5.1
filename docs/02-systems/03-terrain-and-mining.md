@@ -210,6 +210,12 @@ The second cavern has one thing that the first never does: a stand of trees that
 - **To fetch or to keep.** Felled as any tree, it gives 1 or 2 logs, and none ever grows again. What is built of the wood lights the room as a lantern does, for good (14 § Candle stands and lanterns), and it is the dearest wood there is. When the last tree of it is gone: `GroveDark { tile, how, seen }`, "The last lanternwood is felled, and the second cavern is dark. It will not grow back.", and every dwarf who had stood by it thinks `grove_went_dark`. `how` is `felled` or `blast`: a blast (§ Blasting) that takes the last tree leaves no log, is told as itself ("The last lanternwood went up with the blast, ..."), and those dwarves think `grove_was_lost` instead. (Fire takes none: cave flora does not burn, 05 § Fire.)
 - **What lives there.** One pale hart (08 § The pale hart).
 
+### The view over a cavern
+
+- **A cavern's air** is an open tile in a cavern's band with `VIEW_OPEN` open tiles in the five by five about it, itself among them: a shaft dug at that depth is none.
+- **A balcony.** At the edge of a floor, such a tile with no ramp right under it is a drop and not a way in: `isBalcony`. A room that ends there is closed on that side (14 § Rooms and quality). Where the cavern's own floor runs level with the room's, or a ramp comes up to it, the side is open until a wall, slits or a door close it.
+- **Seen from a room.** A room looks out on the cavern where a tile on its border is a cavern's air, or a slit or a wall of glass with such air at one of its four sides (`outlook`). The grove is in sight of it when a straight line from that air to one of its standing trees, on the same level or under it and within `VIEW_SIGHT` tiles, meets no rock and passes down only through open air (`groveInSight`). What it does to those in the hall: 10 § Needs, *A hall with a view*. A grove felled is seen from nowhere.
+
 ### Support and collapse
 
 - A `constructed` `wall`, `floor`, `ramp`, `stairs_*` or `fortification` is *supported* if any of its six face-adjacent tiles is `wall`, `floor`, `ramp`, `stairs_*`, `fortification` or `tree` (natural or constructed). The tile below counting as support means a floor built on rock is supported by the rock.
@@ -294,6 +300,7 @@ The soil drop's stream `03.soil_drop` and the blast's `03.blast` are saved in th
 - `terrain.isForbidden(i)` — the tile's traffic mode is `forbidden`
 - `terrain.isCrater(i)` — the tile is one of the `starfall` crater's (`craterTiles`)
 - `terrain.lanternGrove()` — the standing trees of the lanternwood grove, ascending (§ The lanternwood grove)
+- `terrain.isBalcony(tile)`, `terrain.outlook(tile)`, `terrain.groveInSight(tile)` — a cavern's air over a drop; the cavern's air seen past a border tile, or −1; whether the grove is seen from there (§ The view over a cavern)
 - `terrain.boneyardAt(i)` — the boneyard whose ribs hold the tile (its index in `boneyards`), or -1
 - `terrain.boneyardEntered(b)` — a fortress dwarf has stood in boneyard `b`'s ribs (`boneyardsEntered`)
 - `terrain.hasDeepsilver()` — the map has deepsilver in its rock, seen or not (the hint of the third cavern)
@@ -469,6 +476,7 @@ Job producer `terrain` (designation jobs); overlay `designations`; inspector sec
 | `GROVE_TREES` / `GROVE_TREES_MIN` | 12 / 3 | The most trees of the lanternwood grove, and the fewest that make one (*unmeasured*) |
 | `GROVE_REACH` / `GROVE_FAR` | 5 / 18 | How far from its middle its trees stand; how far from the breach it is, where it can be (*unmeasured*) |
 | `GROVE_SEEN` / `GROVE_AGAIN_DAYS` | 8 / 28 | How near a dwarf sees it; days before it moves the same dwarf again (*unmeasured*) |
+| `VIEW_OPEN` / `VIEW_SIGHT` | 8 / 24 | Open tiles about a tile that make it a cavern's air; how far a tree of the grove is seen from there (*unmeasured*) |
 | `BRINK_OPEN` / `BRINK_WILD` | 5 / 3 | Open neighbours of a cavern's own floor; how near it something grows or lies wet |
 
 Hardness per material and layer templates are content.

@@ -1073,3 +1073,7 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | stared_by_the_sea |
 | thoughts | stared_by_the_river |
 | thoughts | stared_by_dark_water |
+| thoughts | ate_over_the_deep |
+| thoughts | idled_over_the_deep |
+| thoughts | ate_over_the_grove |
+| thoughts | idled_over_the_grove |

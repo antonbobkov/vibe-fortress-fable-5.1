@@ -21,6 +21,8 @@ function fixture(def: ThoughtDef): GameEvent | null {
     severity: 'serious', outcome: 'repelled', tombTier: 'none', hostile: true, faction: 'fortress',
     partnerId: 2, targetTile: 100, itemId: 10, species: registry.table('creatures').index('dwarf') };
   const id = def.id;
+  const view = /^(ate|idled)_over_the_(deep|grove)$/u.exec(id);
+  if (view !== null) Object.assign(e, { doing: view[1], grove: view[2] === 'grove' });
   const fall = /^(ate|sat|stood|stared)_by_(the_sea|the_river|dark_water)$/u.exec(id);
   if (fall !== null) Object.assign(e, { doing: fall[1], water: { the_sea: 'sea', the_river: 'river', dark_water: 'cavern' }[fall[2] as string] });
   if (id === 'ate_fine_meal') e.mealType = 'fine_meal';

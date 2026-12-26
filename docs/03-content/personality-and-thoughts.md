@@ -161,6 +161,10 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `sat_by_dark_water` | "Sat by the dark water falling. It has come a long way down, and so have I." | +5 | 24 | linear | 1 | comfort | `FallWatched`: cavern water, on a seat |
 | `stood_by_dark_water` | "The deep water comes down through our hall now. It sounds pleased." | +5 | 24 | linear | 1 | comfort | `FallWatched`: cavern water, idle |
 | `stared_by_dark_water` | "Something in the dark water looked at me on its way past." | +5 | 24 | linear | 1 | comfort | `FallWatched`: cavern water, idle, every other one |
+| `ate_over_the_deep` | "Ate my supper with a whole country under the edge of the table. Dropped a crust and never heard it land." | +3 | 48 | linear | 1 | comfort | `ViewWatched`: at a meal |
+| `idled_over_the_deep` | "They left the wall off, and on purpose. I looked down until my ale was warm." | +3 | 48 | linear | 1 | comfort | `ViewWatched`: idle |
+| `ate_over_the_grove` | "I ate my supper over the shining wood." | +6 | 96 | linear | 1 | comfort | `ViewWatched`: at a meal, the grove in sight |
+| `idled_over_the_grove` | "The trees shine under our hall. Nobody had to light them, and nobody had better fell them." | +6 | 96 | linear | 1 | comfort | `ViewWatched`: idle, the grove in sight |
 | `warm_spring` | "Warmed my feet in a spring." | +3 | 24 | linear | 1 | comfort | `DwarfNearSpring` |
 | `watched_pyre` | "Watched the pyre burn. It was warm, and smelled better than it should have." | +3 | 48 | linear | 1 | comfort | `PyreWatched` the dwarf |
 | `warded` | "Felt the ward settle on me." | +1 | 12 | linear | 1 | comfort | `Warded` |

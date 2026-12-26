@@ -101,6 +101,8 @@ export const EVENT_TYPES = [
   'HearthVisited',
   'DwarfFeltMist',
   'DwarfNearSpring',
+  'FallWatched',
+  'ViewWatched',
   'CraterEntered',
   'RibsEntered',
   'Lingered',
@@ -126,6 +128,7 @@ export const EVENT_TYPES = [
   'FightGivenUp',
   'TitleAssigned',
   'DwarfBecameAdult',
+  'JobTurnedBack',
   'JobCreated',
   'JobClaimed',
   'JobStarted',
@@ -399,8 +402,6 @@ export const EVENT_TYPES = [
   'CaptainAnswered',
   'CaravanHeld',
   'CaravanTurnedBack',
-  'JobTurnedBack',
-  'FallWatched',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -504,6 +505,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   HearthVisited: "id",
   DwarfFeltMist: "id",
   FallWatched: "id, water, doing",
+  ViewWatched: "id, doing, grove",
   DwarfNearSpring: "id",
   CraterEntered: "id, first",
   RibsEntered: "id, boneyard",

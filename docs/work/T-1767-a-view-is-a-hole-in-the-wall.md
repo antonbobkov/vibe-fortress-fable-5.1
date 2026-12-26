@@ -27,3 +27,11 @@ Nobody who ate there had a word for it.
 ## Done when
 
 That room, with a fence or slits along its open side, counts as enclosed, and its guests speak of it.
+
+## Decision
+
+- An open tile of a cavern on a room's border closes it when there is a drop under it: a level or more, and no ramp. Level with the cavern's ground the side stays open, as a way in.
+- There is no fence in the game to build in a hall. Slits, walls of glass and doors close a side already, and the thought comes through slits and glass too.
+- Four thoughts, once a season for each dwarf, in dining and hearth halls: at a meal and idle, for the deep (+3, two days) and for the grove in sight (+6, four days). "In sight" is a straight line to a standing tree at or under the hall's level, within 24 tiles. A felled grove is seen from nowhere, so the stronger thoughts end with it; a thought already had runs its days.
+- No points for the room itself; the panel says "Enclosed, with a view over the cavern".
+- In the save the hall's seven open tiles come down to one, the doorway at (44,45,z12) that has no door in it. A door there closes it. The grove there has three trees left, behind rock and out of sight, so its guests have the plainer lines.
