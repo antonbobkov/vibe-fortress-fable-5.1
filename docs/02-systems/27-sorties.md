@@ -59,6 +59,8 @@ Measured over 24 worlds and 6,268 halls (every fifth region of ten small, ten st
 
 Who the points are is § Who holds them of the content. The plain numbers come first, then the shares of what they left, then the rest; an `on top` row is besides. Gear is of the tier of the place's region, its peril up to 3 ([18](18-threats-monsters-and-raids.md) § Hostile gear).
 
+**A hold that was taken** is empty for its years, and then its people are back, each time `back` in a hundred stronger, up to `back at most`, whatever the row's own most. They never sleep again, and what they bring with them is drawn anew.
+
 ### Beasts of a cave
 
 One species holds a cave, drawn once on `hash(S, 'places.holders', region id)` by weight:
@@ -132,7 +134,10 @@ A party that comes home from a place has seen it as scouts do. Once none of its 
 | `threat_near` | a hostile party is on the map or warned of, or ravens gather for one that is coming ([08](08-animals-and-domestication.md)). A thief, and an ambush not yet sprung, are not told |
 | `winter_closed` | a day of the trip falls in winter, unless the hall lies at peril `SORTIE_WINTER_PERIL` or more and the place not in mountain or alpine land |
 | `short_supplies` | the food or drink for the trip is more than the hall has beyond `SORTIE_LARDER_KEEP_DAYS` days for those who stay |
+| `no_way_in` | a sneak on a hold whose people are at home, and fewer than two ropes (`HOLD_ROPES`) in the stock |
 | `unconfirmed` | an artifact goes with its bearer and the second yes, `artifact:<item id>`, is not given |
+
+**For a wall.** A raid on a hold takes something along for it, and the screen says what: for a storm a powder keg, or else a burst rune, or else nothing but the axes they carry; for a sneak two ropes. Nothing is chosen: they take the best the stock has on the day they set out. The keg and the rune are used up, and the ropes stay there. Scouts take nothing, and neither does a party to a hold that stands empty, for its gate is open.
 
 A squad goes whole but for its children, its hurt, the caged, and those on a day off or at work on an idea. A **hand** is a grown dwarf of no squad who goes along and fights only what comes at it: a medic, a miner or a handler by its best skill, or a pair of arms. **Scouts** are one or two grown dwarves, who go, look and come home, and fight nobody.
 
@@ -142,7 +147,7 @@ The party is called to the depot, or to the wagon where there is none. Work, dri
 
 They walk to the edge of the map that faces the place, or another when that is sea or cannot be walked to, and step off together. Who has not come after `MARCH_DAYS` stays home. The food and drink are taken from the hall's stock as they step off. For each live animal the place holds the party counts on one empty cage of the stock.
 
-Until then the order can be called off (`CancelSortie`). It is called off by itself when fewer than `SORTIE_MIN_FIGHTERS` fighters come (`too_few`), when a hostile party comes or is warned of (`threat`), when the stock has fallen short (`short_supplies`), or when no edge can be walked to (`no_way`).
+Until then the order can be called off (`CancelSortie`). It is called off by itself when fewer than `SORTIE_MIN_FIGHTERS` fighters come (`too_few`), when a hostile party comes or is warned of (`threat`), when the stock has fallen short (`short_supplies`), when the ropes for a hold are gone (`no_way_in`), or when no edge can be walked to (`no_way`).
 
 ### The road
 
@@ -216,6 +221,7 @@ A fight with a people is told of once, when the hall is (`PlaceSacked`), whateve
 
 - **The camp.** One that has seen the party and still stands is **wary** from then on, until it is emptied: nobody sleeps, the watch is doubled, and the send screen says so. The trial fights know it.
 - **The goblins** send a raid of their own for a camp struck and left standing, and none for two seasons after one that is taken ([18](18-threats-monsters-and-raids.md) § The answer). A sneak nobody saw has no answer.
+- **The goblins of a hold** do as those of a camp do. The first hold a hall takes is talked of like a treasure vault: renown rises by `RENOWN_HOLD_TAKEN`, for good, once ([18](18-threats-monsters-and-raids.md) § Renown).
 - **The Hillfolk** mind it a little: their bandits are Hillfolk gone bad, and each one killed abroad costs as much standing as one killed at home ([20](20-trade-and-caravans.md) § Reputation).
 
 - **The Hillfolk, for their graves.** Each mound opened costs `BARROW_REP`, as one on the hall's own land does ([20](20-trade-and-caravans.md) § Reputation).
@@ -281,6 +287,24 @@ A raid is fought on a small map by the rules of [16](16-combat.md), [17](17-heal
 
 **The camp.** Bandits and goblins camp alike: open ground, and on it a ring of stakes, 20 × 16, with two gaps and no gate, one gap three tiles wide and one of a single tile, one in the south and one in a side. Inside are a fire in the middle, a tent with the hoard, a pen in a corner, a cage, and four to six tents of hide to sleep in, open to the fire. Stakes and the backs of tents stop sight. The place's seed says which hand it lies to, which gap is the wide one and where the tents stand (`src/systems/sorties/ground-camp.ts`). A storm makes for the wide gap and fights the first holder it sees on the way; a sneak comes by the narrow one.
 
+**The hold.** A wall of stone without and logs within, 30 × 26 and two thick, with a walk on top behind battlements, and one gate of ironwood, in the south or in a side. Inside: a yard with a fire, a roofed hall with a cellar under it, three huts, a pen for the trollkin, cages, stairs of earth up to the walk, and a small door in the north. The place's seed says which hand it lies to (`src/systems/sorties/ground-hold.ts`). Nobody comes in until the wall is opened or gone over:
+
+- **A keg, or a burst rune.** The party waits out of bowshot. The quickest runs to the gate with it, sets it (`KEG_SET_TICKS`), lights it (`KEG_FUSE_TICKS`) and runs. If he falls, the nearest takes it on. The gate and the walk over it go up, and who stands there with them. Then the party runs in.
+- **Axes.** Three hew at the gate, `HEW_GATE` ticks of one, a miner as `DIG_MINER` of them, with the archers over their heads.
+- **Ropes.** By night, on the side away from the gate. They lie in the grass until whoever goes round on the wall is `ROPE_CLEAR_TILES` off, for `ROPE_WAIT_TICKS` at most, and are up in `ROPE_TICKS`. They leave by the way they came, or by the gate once the hold is theirs.
+
+Of a hold's people:
+
+- **Arms.** The best goes out with the raids. Who stays at home has arms `HOLD_ARMS_BELOW` grade below a raider's; its captains have not.
+- **By day** every archer is on the walk, two stand at the gate and the rest are in the yard and the hall. **By night** two archers go round on the walk, two watch the gate, two stand before the hall (`HOLD_DOOR_WATCH`), and the rest sleep. A hold that is wary is up at all hours. The trollkin are always in their pen.
+- **The alarm.** One captain and most of those with blades take their stand behind the gate, well back from it: they have heard of kegs. The second captain keeps the hall, with one in `HOLD_HALL_GUARD` of the blades. After `PEN_TICKS` somebody lets the trollkin out. Nobody goes farther than `HOLD_LEASH` from his post.
+- **The walk.** An archer on it shoots at whoever he can see within `WALK_SHOT_TILES`, and goes along it when he sees nobody for `WALK_IDLE_TICKS`. Nobody below can shoot back up at him. The squad with the fewer blades goes up after them, and its crossbows stay there and shoot down into the yard. An archer with a dwarf within `WALK_NEAR_TILES` on the walk fights as any other.
+- **The small door** opens when the first of them runs.
+
+A hold is given more time than other places: the party turns at `HOLD_TURN_TICKS`, loads until `HOLD_TAKE_UNTIL`, and the fight ends at `HOLD_MAX_TICKS`. `HOLD_TICKS_PER_HALL_TICK` of its ticks are worked out in one of the hall's.
+
+**What a captain carries.** One hold in four has a thing with a name, and one of its captains has it in his hand or on him, as a captain who comes to the hall may ([18](18-threats-monsters-and-raids.md) § Artifacts in captains' hands). When goblins have one of the hall's own, it is that one, the longest away first, and a hall that has scouted the place knows it. It comes home when he falls and the party can take it, and its line in the grudge book is struck. If he keeps it, it is where it was before: away.
+
 **The old hall.** A gate in a hillside, a passage, and behind it a hall with its hearth cold, four rooms, two of them shut by fallen stone, and a stair down to the vault, before which the roof has come in. Six places in it have old traps, falling stones or blades. The dead lie in the hall and the rooms. The party looks to its feet, digs, and looks again.
 
 - **Traps.** One in four is still armed (`OLD_TRAP_ARMED`), as the place's seed has it. Every `TRAP_LOOK_TICKS` each dwarf looks at those within `TRAP_LOOK_TILES`, and sees one with the chance `TRAP_SEEN + TRAP_SEEN_LEVEL × level` in a thousand, the level his better of mining and mechanics, twice that in a sneak. One seen is taken apart by the next to pass. One not seen goes off as the hall's own do ([19](19-defense-and-traps.md)), once. What went off or was taken apart is so on the next visit.
@@ -344,11 +368,11 @@ Then everybody living goes home together, on somebody's back if he must. No need
 
 Nobody bleeds to death on the road: who comes away has his bleeding stopped, and his wounds bound if a medic came away too.
 
-**Moments.** The fight writes down what a tale needs, with its tick (of the old places besides: a trap sprung or seen, a way dug open, the dead risen or laid down by the sun, a run): they go in, the first holder wakes and by whom, all are up, a sneak is seen, first blood, who falls and who dies by whom, each holder killed, a watch asleep, the alarm, who is bound by a people and who is let out, a people breaking, the ground held, who is bound and who taken up, turning back, the three best goods taken, and how many came away.
+**Moments.** The fight writes down what a tale needs, with its tick (of the old places besides: a trap sprung or seen, a way dug open, the dead risen or laid down by the sun, a run; of a hold: a keg taken on, the gate down and by what, the first over the wall, the trollkin let out, the walk cleared, the first by the small door): they go in, the first holder wakes and by whom, all are up, a sneak is seen, first blood, who falls and who dies by whom, each holder killed, a watch asleep, the alarm, who is bound by a people and who is let out, a people breaking, the ground held, who is bound and who taken up, turning back, the three best goods taken, and how many came away.
 
 ### The tale
 
-When the party is home, or when word comes that it is not, the hall tells of it: a tale of six to ten short lines, written once, saved as text and kept for good. Scouts have none, and a place found empty has a short one.
+When the party is home, or when word comes that it is not, the hall tells of it: a tale of six to ten short lines, at most `TALE_LINES_HOLD` of a hold, written once, saved as text and kept for good. Scouts have none, and a place found empty has a short one.
 
 - **What it is made from.** The fight's moments, its sealed end and what the hall knows of the road; never from how the fight looked. So it says nothing that did not happen. It names who fell and to what, who carried whom, who made an end of the last, what woke the first of them, who was left and why.
 - **Which lines.** The road, the going in, each who fell, the end, and how many came home are always told. Of the rest the weightiest, while there is room for `TALE_LINES_MOST`; the lesser ones only up to `TALE_LINES_FILL`. Many who fell are told in one line. The lines stand in the order of the fight; one who bled to death is told of where he went down.
@@ -366,6 +390,7 @@ The tale's screen ([`menus-and-world.md`](../04-implementation/ui-screens/menus-
 - *Round a cave:* its hill goes on beyond the small map, with the trees, shrubs, pond and snow of the land, and a trodden way up to the mouth.
 - *In a cave:* moss, fungi, rubble, a pool; where the holders sleep a nest for each, old bones and somebody who came before; webs where crawlers live.
 - *At a camp:* the fire and logs to sit on, beds in the tents, chests, the cage, a torch at each gap. It stands in a clearing, with the stumps of what its stakes were cut from; the wood begins beyond the small map.
+- *In a hold* (`tale-hold-place.ts`): the fire, a long table and beds in the hall and the huts, barrels and racks along the walls, chests in the cellar, bones and straw in the pen, torches on the wall. While anybody is up on the walk the picture is seen from over it, and when the gate goes it is on the gate.
 - *In an old hall:* a statue on either side of the gate, a cold hearth, what the rooms were furnished with, webs, fallen stone, chests in the vault; the dead where they fell, or the nests of what moved in.
 - *On a barrow field:* each mound has a stone by it and a coffin inside; mist between them, and old arms rusting in the grass. Nothing taller than a shrub grows there.
 - *In a lair:* a bed as wide as the beast, the heap behind it, a floor of bones and one who came for it before. A hoard drake lies on bars of gold and has scorched the floor. A lair under the sky has crags two levels high round it.
@@ -497,6 +522,23 @@ The region's peril is the goblins' metal, and weighs as much as their number: at
 | bandits, nobody along | 225 | 224 | 225 | |
 
 A goblin captain who falls instead of running, in one fight of five, adds some 120 ☼ of kit. Four trained in leather who go in by stealth bring some 150 ☼ from goblins and 170 ☼ from bandits. Whoever is in the cage, and what lies there of the hall's own, comes on top.
+
+**The odds at a hold, measured.** 20 fights a cell at peril 3, at strengths 22, 28 and 34, with a medic, a miner and two to four mules, turning back at a third or at half. In each cell: won of twenty, or for a sneak won or slipped out unseen; dead; bound and taken; and what a party that won or slipped out brought, in ☼. A captain's artifact comes on top.
+
+| trained, one in four with a crossbow | 25 in it, at a third | 25, at half | 32, at a third | 32, at half | 40, at a third | 40, at half |
+|---|---|---|---|---|---|---|
+| One squad in iron, a keg | 0 · 1.1 · 1.3 | 2 · 1.5 · 1.9 · 2,600 | 0 · 1.4 · 0.9 | 0 · 1.6 · 2.1 | 0 · 1.6 · 0.8 | 0 · 1.9 · 1.8 |
+| One squad in iron, ropes | 4 · 0.6 · 1.8 · 2,900 | 4 · 0.9 · 2.4 · 2,900 | 0 · 1.0 · 3.0 | 0 · 1.3 · 3.5 | 2 · 1.0 · 3.0 · 3,000 | 2 · 1.1 · 3.4 · 3,000 |
+| Two in iron, axes | 0 · 1.9 · 2.2 | 7 · 2.5 · 2.8 · 4,100 | 0 · 2.0 · 2.5 | 2 · 2.6 · 3.9 · 2,400 | 0 · 2.2 · 2.4 | 0 · 2.8 · 3.5 |
+| Two in iron, a keg | 15 · 2.5 · 0.5 · 4,500 | 19 · 2.9 · 0.2 · 4,300 | 4 · 1.9 · 1.9 · 4,100 | 11 · 2.5 · 1.7 · 4,200 | 2 · 2.2 · 1.7 · 4,600 | 3 · 2.8 · 3.0 · 4,400 |
+| Two in iron, ropes | 13 · 2.2 · 1.1 · 3,400 | 17 · 2.7 · 1.2 · 3,000 | 7 · 2.4 · 2.6 · 3,400 | 11 · 2.9 · 2.4 · 2,700 | 0 · 2.0 · 3.9 | 2 · 2.8 · 4.2 · 1,900 |
+| Two in steel, axes | 13 · 1.9 · 0.8 · 4,700 | 18 · 2.5 · 0.3 · 4,600 | 1 · 1.6 · 2.2 · 4,800 | 9 · 2.8 · 2.0 · 4,300 | 0 · 1.8 · 2.6 | 4 · 2.6 · 3.0 · 4,300 |
+| Two in steel, a keg | 17 · 1.4 · 0.5 · 4,900 | 20 · 1.6 · 0.0 · 4,800 | 16 · 1.6 · 0.7 · 4,700 | 18 · 1.8 · 0.5 · 4,600 | 10 · 1.6 · 1.1 · 4,600 | 17 · 2.5 · 0.8 · 4,000 |
+| Two in steel, ropes | 19 · 1.9 · 0.2 · 3,900 | 19 · 2.0 · 0.3 · 3,800 | 15 · 1.8 · 1.0 · 3,300 | 15 · 2.5 · 1.2 · 3,600 | 5 · 1.1 · 2.8 · 3,500 | 10 · 1.9 · 3.4 · 2,800 |
+| 4 in leather, ropes, nobody along | 11 · 0.4 · 0.7 · 2,600 | — | 10 · 0.4 · 1.2 · 2,600 | — | 12 · 0.3 · 1.1 · 2,600 | — |
+| 6 in leather, ropes, nobody along | 12 · 0.4 · 0.7 · 2,900 | — | 8 · 1.1 · 1.9 · 2,800 | — | 11 · 0.5 · 1.4 · 2,900 | — |
+
+A keg is worth the most to those who are strong enough to use the way it opens, and the axes do it for them half as often. Ropes do nearly as well and bring less, for all of it goes over a wall by night. One squad has no business there except to steal. Four in leather come away with rings and gems about every second time; a time that goes wrong costs them one or two, most of them bound and taken. When to turn back matters more here than anywhere: two squads can lose a third in the gate before the goblins break. A fight takes 1 to 1.5 s of a common machine, the longest 3 s (design: under 4).
 
 **The odds at an old hall, a barrow field and a lair, measured.** 12 fights a cell (24 for blind stalkers and for 4 or 5 mounds, 16 for a lair), otherwise as above, nobody along. In each cell of a storm: won of twelve, dead, ☼ brought home. In each of a sneak the unseen in a hundred stand in place of the won.
 
@@ -655,6 +697,7 @@ interface HeardPlace {
   scouted?: Tick;                // when scouts, or a party that fought there, last looked it over
   visits?: number;               // how often a party went there to fight; absent: never
   emptyUntil?: Tick;             // nobody holds it before this: the hall has won there
+  taken?: number;                // a hold: how often the hall has taken it; absent: never
 }
 ```
 
@@ -669,7 +712,7 @@ The `interface:check` script compares this section with the code.
 - `sorties.seen()` — what the hall may be told of every place it has heard of, the nearest first: the state, the days and the way, and by the state the name, the holders and the goods; `sorties.seenPlace(key)` — the same of one. A panel reads these and nothing else.
 - `sorties.places()` — the places heard of as they truly are, the nearest first, for the fight, the loot and the estimate; `sorties.place(key)` — one of them
 - `sorties.choices()` — what may be sent now: the squads with who of them can go and why the rest cannot, the hands, the scouts, the animals that carry
-- `sorties.check(order)` — what is said of an order before it is given: every reason it would be refused with its numbers, what it owes a second yes for, who goes, the days, the supplies counted, the room, the kit's worth. `SendSortie` asks the same and refuses with the first
+- `sorties.check(order)` — what is said of an order before it is given: every reason it would be refused with its numbers, what it owes a second yes for, who goes, the days, the supplies counted, what goes along for a hold's wall, the room, the kit's worth. `SendSortie` asks the same and refuses with the first
 - `sorties.current()` — the raid that is not over, as the hall knows it; `sorties.sent()` — every one, the oldest first; `sorties.awayAt(id)` — where one who is off the map is, and until when
 - `sorties.marchTile(id)` — where one of a raid that is on the map is called to, or -1; 10 and 08 walk it there
 - `sorties.lacks()` — the rare goods the hall has none of, `RARE_GOODS` ids (§ What the hall lacks)
@@ -801,7 +844,20 @@ Those of the fight are in `src/systems/sorties/fight.ts`.
 | `GARRISON_LEASH` | 12 | tiles | |
 | `SEIZE_TICKS`, `FREE_TICKS`, `LEAD_TICKS`, `STRIP_TICKS` | 20, 40, 30, 30 | ticks | |
 | `POCKET_NEED_MOST` | 36 | | below the lowest at which a dwarf stops for one (10 § Needs) |
-| `CAPTIVE_DWARF_PERMILLE` | 250, 500 | ‰ | at a bandit camp, at a goblin camp |
+| `CAPTIVE_DWARF_PERMILLE` | 250, 500, 500 | ‰ | at a bandit camp, a goblin camp, a hold |
+| `HOLD_ROPES` | 2 | | for a sneak |
+| `KEG_SET_TICKS`, `KEG_FUSE_TICKS` | 30, 40 | ticks | |
+| `HEW_GATE` | 700 | ticks of one with an axe | |
+| `ROPE_TICKS`, `ROPE_CLEAR_TILES`, `ROPE_WAIT_TICKS` | 60, 11, 900 | ticks, tiles, ticks | |
+| `HOLD_GATE_WATCH`, `HOLD_DOOR_WATCH`, `HOLD_WALK_WATCH` | 2, 2, 2 | | at the gate; by night before the hall, and round on the wall. Without the two at the hall four in leather slipped out 18 times of 20 |
+| `HOLD_ARMS_BELOW` | 1 | grade | at 0 two squads in steel with a keg won one storm of eight |
+| `HOLD_HALL_GUARD` | 3 | | one blade in so many keeps the hall |
+| `HOLD_LEASH` | 8 | tiles | farther, and they run out under their own archers |
+| `PEN_TICKS` | 60 | ticks | |
+| `WALK_LOOK_TICKS`, `WALK_SHOT_TILES`, `WALK_IDLE_TICKS`, `WALK_NEAR_TILES` | 10, 14, 40, 4 | ticks, tiles, ticks, tiles | |
+| `HOLD_TURN_TICKS`, `HOLD_MAX_TICKS`, `HOLD_TICKS_PER_HALL_TICK` | 2,800, 3,600, 3 | ticks | `src/core/pocket.ts` |
+| `HOLD_TAKE_UNTIL` | 3,200 | tick of the fight | |
+| `TALE_LINES_HOLD` | 12 | lines | |
 | `DIG_VAULT`, `DIG_ROOM`, `DIG_MOUND` | 900, 200, 240 | ticks of one digger | |
 | `DIG_MINER`, `DIGGERS_MOST`, `DIG_SOFT_PERCENT` | 4, 3, 50 | diggers, diggers, % | |
 | `OLD_TRAP_ARMED` | 250 | ‰ | at 500 falling stones killed one in 15 of a hundred raids |
@@ -824,6 +880,8 @@ Those of the fight are in `src/systems/sorties/fight.ts`.
 `test/unit/sorties/t1649-cave-fight.test.ts`: a cave is the same ground every time and all of it can be reached, a sneak nobody hears strikes no blow, one that is heard meets them all, turning back saves lives, the takings and what is left add up. `test/unit/sorties/t1655-camp-fight.test.ts`: the same of a camp, who stands where at which hour, a sneak nobody makes out frees the captive, the alarm wakes the rest, a people keeps whom it fells and does not leave its ground, a won camp gives up its captives, arms, stolen goods and beasts. `test/unit/t1645-pocket.test.ts`: a fight is the same however it is worked out, and leaves no trace in the hall.
 
 `test/unit/sorties/t1655-taken.test.ts`, on a hall with the camps of wave 2 switched on: one taken is held over a save, asked for, paid for and home; one is freed by a second raid; one walks in and one is lost; a stranger stays or goes; goblins answer a camp struck and are quiet for one taken; the marks and the winter of the answer.
+
+`test/unit/sorties/t1658-holds.test.ts`: a hold's yard is shut until its gate is open, and then all of it can be come to; its people by day, by night and wary; how strong they come back; a storm with a keg, one with axes, a sneak with ropes; the picture from over the walk; the refusal, the keg gone from the stock, renown once, the hold filled again; the hall's own artifact in the captain's hand and home.
 
 `test/unit/sorties/t1656-grudge-book.test.ts`, on a hall that is robbed with the camps of wave 2 switched on: a thief's mug lies in the camp over a save and comes home the very mug to its owner; the dead are answered for by a camp that falls and by nothing less; bandits sell; an artifact comes back with a captain; small things are counted; without the camps nothing is written; our own dead in a cave are, and their bones come home.
 

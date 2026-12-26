@@ -4102,5 +4102,9 @@
   {
     "table": "itemQuirks",
     "id": "staring"
+  },
+  {
+    "table": "milestones",
+    "id": "m_hold"
   }
 ]

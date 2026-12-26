@@ -86,7 +86,7 @@ export const RANSOM_GOODS: readonly (readonly [string, string])[] = [
   ['drink', 'ale'], ['cheese', 'cheese'], ['cloth', 'wool_cloth'], ['cloth', 'flax_cloth'], ['leather_piece', 'leather'], ['bar', 'copper'], ['bar', 'iron'], ['bar', 'silver'], ['bar', 'gold'],
 ];
 /** What one is made to do at each kind of place. */
-export const CAPTIVE_LEARNS: Readonly<Record<string, string>> = { bandit_camp: 'cooking', goblin_camp: 'weaponsmithing' };
+export const CAPTIVE_LEARNS: Readonly<Record<string, string>> = { bandit_camp: 'cooking', goblin_camp: 'weaponsmithing', goblin_hold: 'weaponsmithing' };
 /** The needs he comes home with. */
 export const CAPTIVE_NEEDS = { hunger: 70, thirst: 55, rest: 65, social: 60, comfort: 60 } as const;
 /** The chance in a thousand that a freed dwarf of another hall asks to stay. */

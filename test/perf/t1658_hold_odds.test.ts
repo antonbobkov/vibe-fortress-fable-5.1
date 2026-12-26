@@ -7,11 +7,15 @@
  * `T1658_N` fights each (12) from `T1658_FROM` (0); lists by commas: `T1658_SIZES` (12), `T1658_SHOTS` of them with crossbows (0), `T1658_SKILLS` (trained),
  * `T1658_ARMOUR` (iron,steel), `T1658_MEANS` (powder_keg,axes,ropes; ropes is a sneak), `T1658_STRENGTHS` (28), `T1658_PERILS` (3), `T1658_WARY` (0), `T1658_HANDS` (medic,miner),
  * `T1658_MULES` (2), and `T1658_TURN`, the order to turn back in thousandths of the party (333; 0 never, 1 at the first).
+ *
+ * With `T1658_HONEST=1` instead: is the send screen honest about a hold? `T1658_N` fights of four orders on the seeds of real raids, and as many on
+ * the seeds of trials, on the ground of one place each; one row an order with the counts of both.
  */
 import { describe, it } from 'vitest';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { Pocket } from '@app/pocket';
+import { fightSeed, trialEnd, trialSeed } from '@core/reckoning';
 import type { PocketMeans, PocketTaking, PocketWork } from '@core/pocket';
 import { qualityPermille } from '@systems/items/value';
 import { goodWorth } from '@systems/sorties';
@@ -23,7 +27,7 @@ const OUT = process.env['T1658_OUT'] ?? '.vite/t1658.jsonl';
 const [N, FROM] = [Number(process.env['T1658_N'] ?? 12), Number(process.env['T1658_FROM'] ?? 0)];
 
 describe.runIf(process.env['T1658'] === '1')('T-1658 the odds of a raid on a goblin hold', () => {
-  it('measures', () => {
+  it.runIf(process.env['T1658_HONEST'] !== '1')('measures', () => {
     mkdirSync(dirname(OUT), { recursive: true });
     writeFileSync(OUT, '');
     for (const size of list('SIZES', '12').map(Number)) for (const shots of list('SHOTS', '0').map(Number)) for (const skill of list('SKILLS', 'trained') as ('green' | 'trained')[]) for (const armour of list('ARMOUR', 'iron,steel') as SortieArmour[]) {
@@ -44,5 +48,25 @@ describe.runIf(process.env['T1658'] === '1')('T-1658 the odds of a raid on a gob
         }
       }
     }
+  }, 3 * 3600 * 1000);
+
+  it.runIf(process.env['T1658_HONEST'] === '1')('is honest', () => {
+    mkdirSync(dirname(OUT), { recursive: true });
+    writeFileSync(OUT, '');
+    const orders = [
+      { size: 12, armour: 'steel', shots: 3, hands: ['medic', 'miner'], means: 'powder_keg', turn: 5 }, { size: 12, armour: 'steel', shots: 3, hands: ['medic', 'miner'], means: 'ropes', turn: 5 },
+      { size: 12, armour: 'iron', shots: 3, hands: ['medic', 'miner'], means: 'powder_keg', turn: 7 }, { size: 4, armour: 'leather', shots: 0, hands: [], means: 'ropes', turn: 2 },
+    ] as const;
+    orders.forEach(({ size, armour, shots, hands, means, turn }, o) => {
+      const sending = sortieParty({ size, shots, skill: 'trained', armour, hands: [...hands], mules: 2 });
+      const base = sortieOnHold(sending, { strength: 28 }, 1000 + o, { way: means === 'ropes' ? 'sneak' : 'storm', means, turnBack: turn });
+      const count = (seedOf: (n: number) => string): object => {
+        const ends = Array.from({ length: N }, (_, n) => trialEnd(new Pocket({ ...base, seed: seedOf(n) }).seal()));
+        const of = (outcome: string): number => ends.filter((e) => e.outcome === outcome).length;
+        return { won: of('won') + of('slipped_out'), back: of('turned_back'), lost: of('lost'), down: ends.reduce((sum, e) => sum + e.down, 0) / N, gone: ends.reduce((sum, e) => sum + e.gone, 0) / N };
+      };
+      const place = `goblin_hold:${o}`;
+      appendFileSync(OUT, `${JSON.stringify({ honest: `${size} ${armour} ${means}`, n: N, real: count((n) => fightSeed(`w${n}`, place, 1)), trial: count((n) => trialSeed(`w${Math.floor(n / 48)}`, place, 1, (n % 48) + 1)) })}\n`);
+    });
   }, 3 * 3600 * 1000);
 });
