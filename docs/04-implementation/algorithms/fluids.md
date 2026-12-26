@@ -53,6 +53,7 @@ fall(T): B = below(T); if solidBottomed(T) or not passable(B, type) or buildings
 spread(T): given = 0; for k in 0..3: N = neighbor(T, (k + rot) & 3); if not passable(N, type): continue
            if level(N) < level(T) - 1: move(T, N, 1); given += 1
            else if level(N) == level(T) - 1 and level(N) >= 1 and eq[T] < FLUID_EQUALIZE_BUDGET and rng.chance(SPREAD_EQUALIZE_PERMILLE): move(T, N, 1); eq[T] += 1; given += 1
+           else if level(T) == 1 and level(N) == 0 and kind(N) == open and fall(N) would move: move(T, N, 1); given += 1
            if given == SPREAD_MAX_PER_STEP: break
            return given > 0
 pressure(T): A = above(T)

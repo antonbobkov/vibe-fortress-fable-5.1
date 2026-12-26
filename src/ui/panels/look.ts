@@ -9,7 +9,7 @@
 import { glyphOfCreature, isBloodless } from '@core/species-flags';
 import type { ThreatsReader } from '@systems/threats';
 import { C, ItemFlag, type Risen, type Summoned } from '@core/components';
-import { FLUID_MAX_LEVEL, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { FLUID_DEEP_LEVEL, FLUID_MAX_LEVEL, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
@@ -235,6 +235,41 @@ export function fluidText(readers: ReaderSet, strings: Strings, i: TileIndex): s
   if (level === 0) return '';
   const key = fluids.isFrozen(i) ? 'ui.look.fluid_ice' : fluids.typeAt(i) === 'magma' ? 'ui.look.fluid_magma' : 'ui.look.fluid_water';
   return strings.get(key, { level, max: FLUID_MAX_LEVEL });
+}
+
+/** The most water tiles a look at a film follows back to where it came from: more than water runs along a level. */
+const STOPPED_SEARCH_TILES = 200;
+/** The deepest a thin end of a run stands. */
+const STOPPED_LEVEL = 2;
+
+/**
+ * 04 § Player-facing behavior: whether the water on a tile is the thin end of a run along its level: shallow
+ * and at rest, joined on its level to deep water, with a dry way on somewhere along it.
+ */
+export function waterStopped(readers: ReaderSet, i: TileIndex): boolean {
+  if (!has(readers, '04') || !discovered(readers, i)) return false;
+  const fluids = readers.of<FluidsReader>('04');
+  const map = readers.map;
+  const water = (t: TileIndex): boolean => fluids.typeAt(t) === 'water' && !fluids.isFrozen(t);
+  if (!water(i) || fluids.levelAt(i) > STOPPED_LEVEL || fluids.isActive(i)) return false;
+  const seen = new Set<TileIndex>([i]);
+  const queue = [i];
+  let deep = false;
+  let dry = false;
+  for (let k = 0; k < queue.length && k < STOPPED_SEARCH_TILES && !(deep && dry); k += 1) {
+    const { x, y, z } = map.unpack(queue[k] as TileIndex);
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
+      if (!map.inBounds(x + dx, y + dy, z)) continue;
+      const n = map.index(x + dx, y + dy, z);
+      if (seen.has(n) || !discovered(readers, n)) continue;
+      seen.add(n);
+      if (water(n)) {
+        if (fluids.levelAt(n) >= FLUID_DEEP_LEVEL) deep = true;
+        queue.push(n);
+      } else if (map.kindAt(n) === TileKind.Floor) dry = true;
+    }
+  }
+  return deep && dry;
 }
 
 /**
@@ -777,6 +812,7 @@ function tileLines(readers: ReaderSet, registry: Registry, strings: Strings, i: 
   if (up !== '') out.push(capitalize(up));
   const fluid = fluidText(readers, strings, i);
   if (fluid !== '') out.push(capitalize(fluid));
+  if (waterStopped(readers, i)) out.push(strings.get('ui.look.water_stopped'));
   if (has(readers, '03')) {
     const terrain = readers.of<TerrainReaderLike>('03');
     const info = terrain.inspect(i);

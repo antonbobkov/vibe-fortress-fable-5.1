@@ -3624,6 +3624,8 @@ export class FortressScreen implements Screen {
     const laid = commands.find((c) => c.type === 'Designate' && c['kind'] === 'blast');
     const powder = laid === undefined ? '' : this.powderNotice(this.chargePowder(), (laid['tiles'] as readonly TileIndex[])[0]);
     if (powder !== '') this.notice(powder, true);
+    // 24 § Hints: the first dig that lets water in says how far it runs.
+    if (letsWaterIn(map, commands) > 0) this.hints.show('hint_water', this.host.readers.calendar.tick, this.hintsOn);
     this.tool.rememberBox(map, this.tool.name(this.strings), a, b, commands);
     for (const c of commands) this.host.submit(c);
     this.tool.remember(commands);

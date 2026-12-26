@@ -111,6 +111,8 @@ export interface HintFacts {
   panelLetterShadowed?: boolean;
   /** Work was ordered while the fortress had not run since it was entered (the screen shows it at once). */
   pausedOrder?: boolean;
+  /** A dig was marked that lets deep water in (the screen shows it at once). */
+  waterLetIn?: boolean;
   /** 21 § Population cap: the living dwarves of the fortress have reached its cap. */
   populationCapped?: boolean;
   /** Shown on 10's sleep (`walkBeds`) or meal and drink (`walkFood`) events when the latest walks run long (`onEvents`), never by the hourly facts. */
@@ -210,6 +212,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_breach': return f.cavernBreached === true;
     case 'hint_panel_letters': return f.panelLetterShadowed === true;
     case 'hint_paused': return f.pausedOrder === true;
+    case 'hint_water': return f.waterLetIn === true;
     case 'hint_cap': return f.populationCapped === true;
     case 'hint_quality': return f.qualityMade === true;
     case 'hint_walk_beds': return f.walkBeds === true;
@@ -777,6 +780,7 @@ export class HintEngine {
       cavernBreached: this.pending('hint_breach'),
       panelLetterShadowed: this.pending('hint_panel_letters'),
       pausedOrder: this.pending('hint_paused'),
+      waterLetIn: this.pending('hint_water'),
       butcherUnknown: this.butcherUnknown(readers),
       populationCapped: readers.has('10') && readers.has('21') &&
         readers.of<{ population(): number }>('10').population() >= readers.of<{ cap(): number }>('21').cap(),
