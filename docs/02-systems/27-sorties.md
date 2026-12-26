@@ -193,6 +193,8 @@ They set out when all are there. They walk to the edge of the map that faces the
 
 The hall does not know whether the player's pauses are on: the last row is the rule for all, and the log says it with the question.
 
+**Who is taken out of his squad** before they have left (`SetSquadMembers`, `DisbandSquad`) stays at home (`stayed`), and the others go without him. Are fewer than `SORTIE_MIN_FIGHTERS` left, the raid is called off (`too_few`).
+
 Until they have left the order can be called off (`CancelSortie`). It is called off by itself when nobody answers (`too_few`), when a hostile party comes or is warned of (`threat`), when the stock has fallen short (`short_supplies`), when the ropes for a hold are gone (`no_way_in`), or when no edge can be walked to (`no_way`).
 
 ### The road
