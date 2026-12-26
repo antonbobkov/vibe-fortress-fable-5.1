@@ -20,8 +20,8 @@ const SLOW_MS = 15_000;
 /** A game that did not come is asked for again after so long, ms. */
 const AGAIN_MS = 5000;
 
-/** The art is drawn for so long at a time, ms: what is left of a frame is the menu's. */
-const ART_SLICE_MS = 8;
+/** The art is drawn for so long at a time, ms: a key on the menu waits no longer than that. */
+const ART_SLICE_MS = 16;
 /** The same once the player has chosen and waits for it. */
 const ART_HURRY_MS = 50;
 
