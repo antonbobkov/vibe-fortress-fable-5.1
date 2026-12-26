@@ -98,16 +98,16 @@ test('T-439 tutorial: every step played through by keyboard and mouse', async ({
   await startTutorial(page);
   await page.keyboard.press('t');
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __deepholm: TutorialHook }).__deepholm.tutorial())).toEqual({ step: 'view', index: 0, total: 12 });
-  await expect.poll(() => textOf(page)).toContain('Tutorial · step 1 of 12');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __deepholm: TutorialHook }).__deepholm.tutorial())).toEqual({ step: 'view', index: 0, total: 15 });
+  await expect.poll(() => textOf(page)).toContain('Tutorial · step 1 of 15');
   await page.screenshot({ path: 'reports/screenshots/t439-tutorial-1-view.png' });
 
-  // 1. Move the view and change the level.
+  // 1. Move the view, and go a level down and up again.
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('<');
+  await page.keyboard.press('>');
   await expect.poll(() => step(page)).toBe('look');
-  await page.keyboard.press('Home');
 
   // 2. Look at a tile by a click, then move the look cursor onto a dwarf.
   const target = await page.evaluate(() => {
@@ -134,7 +134,7 @@ test('T-439 tutorial: every step played through by keyboard and mouse', async ({
   await expect.poll(() => step(page)).toBe('speed');
 
   // 3. T-755: time is taught third, from where the look leaves the player. Run, faster, and pause again.
-  await expect.poll(() => textOf(page)).toContain('Tutorial · step 3 of 12');
+  await expect.poll(() => textOf(page)).toContain('Tutorial · step 3 of 15');
   await page.keyboard.press('Space');
   await page.keyboard.press('+');
   await page.keyboard.press('Space');
@@ -142,7 +142,7 @@ test('T-439 tutorial: every step played through by keyboard and mouse', async ({
 
   // 4. T-755: a dig box on a rock face of the surface level, no level change: Enter twice on a wall.
   await page.keyboard.press('d');
-  await expect.poll(() => textOf(page)).toContain('Tutorial · step 4 of 12');
+  await expect.poll(() => textOf(page)).toContain('Tutorial · step 4 of 15');
   await page.screenshot({ path: 'reports/screenshots/t439-tutorial-2-dig.png' });
   const rock = await patchNear(page, 2, 1, 'wall');
   await cursorTo(page, rock.x, rock.y);
@@ -234,7 +234,7 @@ test('T-439 tutorial: every step played through by keyboard and mouse', async ({
 
   // 8. T-1228: the craftsdwarf's study: Orders straight from Build, Shift+N, "craftsdwarf" typed,
   // Enter on the study under "To work out": a global order, made at the mason's workshop.
-  await expect.poll(() => textOf(page)).toContain('Tutorial · step 8 of 12');
+  await expect.poll(() => textOf(page)).toContain('Tutorial · step 8 of 15');
   await page.keyboard.press('o');
   expect(await panelNow()).toBe('orders');
   await page.keyboard.press('Shift+N');
@@ -283,7 +283,11 @@ test('T-439 tutorial: every step played through by keyboard and mouse', async ({
   // 12. A quick save.
   await page.keyboard.press('F5');
   await page.evaluate(() => (window as unknown as { __deepholm: TutorialHook }).__deepholm.settled());
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __deepholm: TutorialHook }).__deepholm.tutorial())).toEqual({ step: null, index: 12, total: 12 });
+  await expect.poll(() => step(page)).toBe('trees');
+
+  // 13 to 15 take days of the game (test/unit/ui/t1697-tutorial-to-the-hearth.test.ts plays them): skipped here.
+  for (let k = 0; k < 3; k += 1) await page.keyboard.press('F1');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __deepholm: TutorialHook }).__deepholm.tutorial())).toEqual({ step: null, index: 15, total: 15 });
   await expect.poll(() => textOf(page)).toContain('Tutorial · done');
   await page.screenshot({ path: 'reports/screenshots/t439-tutorial-3-done.png' });
   await page.keyboard.press('F1');
@@ -310,7 +314,7 @@ test('T-439 tutorial: offered on the first New world, skipped and ended by the b
   await page.keyboard.press('F1');
   await expect.poll(() => step(page)).toBe('speed');
   // A click on the box away from its buttons does nothing, and opens no look panel under it.
-  const title = await textCell(page, 'Tutorial · step 3 of 12', 2);
+  const title = await textCell(page, 'Tutorial · step 3 of 15', 2);
   await page.mouse.click(title.x, title.y);
   expect(await step(page)).toBe('speed');
   expect(await page.evaluate(() => (window as unknown as { __deepholm: TutorialHook }).__deepholm.readers.ui.panel)).toBeNull();

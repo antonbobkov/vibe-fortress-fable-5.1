@@ -47,7 +47,9 @@ describe('T-280 no text in the last column without a mark', () => {
     }
     expect(empty).toEqual([]);
     // Whole words that end exactly in the last column (each was read in the drawn panel; a cut word would end in »).
+    // The calendar's days to come stand against the right edge, each row whole (T-1700).
     expect(bad).toEqual([
+      ...Array.from({ length: 6 }, () => 'calendar: ...days'),
       'help: ...then', 'help: ...could', 'help: ...Mood', 'units: ...later', 'labors: ...labors', 'military: ...spears',
     ]);
   });

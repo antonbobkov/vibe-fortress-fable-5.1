@@ -3,7 +3,7 @@
     "id": "view",
     "check": "view_moved",
     "highlight": "z",
-    "text": "Welcome to your hall. Move the view with ←→ ↑↓ (or drag with the middle button), and change the level with [<] and [>] (or the wheel). Do both: the z field below shows the level."
+    "text": "Welcome to your hall. Move the view with ←→ ↑↓ (or drag with the middle button). Then go one level down with [<] and up again with [>] (or the wheel); the z field below shows the level. The plain {undug} is the inside of the hill, not dug yet."
   },
   {
     "id": "look",
@@ -21,37 +21,37 @@
     "id": "dig",
     "check": "dig_designated",
     "highlight": "designate",
-    "text": "Open Designate with [d]: Dig is chosen. Click one corner of a box on a hillside or rock face, then the opposite corner (or Enter twice). Dwarves dig into rock from the side; the marked tiles blink while the work waits for a miner. They start once time runs: [Space]."
+    "text": "Open Designate with [d]: Dig is chosen. Click one corner of a box in the {undug}, right beside open ground, then the opposite corner (or Enter twice): five by five is a good first room. Dwarves dig in from the side. They start once time runs: [Space]."
   },
   {
     "id": "stairs",
     "check": "stairs_designated",
     "highlight": "designate",
-    "text": "Stairs lead down. In Designate, [w] chooses stairs: click a floor tile twice for a down stair and the stair beneath it. Change the level between the two clicks and the box makes a whole shaft."
+    "text": "Under the soil is rock, and workshops want its stone. In Designate, [w] chooses stairs: press Enter in a corner of your first room, go four levels down with [<], and press Enter again. That is a whole shaft."
   },
   {
     "id": "stockpile",
     "check": "stockpile_made",
     "highlight": "zones",
-    "text": "Hauled goods need a place. Open Zones with [z], choose a stockpile with [s], and drag a rectangle over open floor. A new stockpile takes nothing: choose its Preset with [p] (Everything will do)."
+    "text": "Hauled goods need a place. Go back up with [>], open Zones with [z], choose a stockpile with [s], and drag a rectangle over open floor. A new stockpile takes nothing: choose its Preset with [p] (Everything will do)."
   },
   {
     "id": "workshop",
     "check": "workshop_placed",
     "highlight": "build",
-    "text": "Close Zones with Esc (twice from a zone's settings), then open Build with [b] and [w] for the workshops. A new hall knows four of them: choose the mason's workshop with ↑↓ and Enter, then click a free spot, or Enter at the cursor. Dwarves build it once time runs."
+    "text": "Close Zones with Esc (twice from a zone's settings), then open Build with [b] and [w] for the workshops. Choose the mason's workshop with ↑↓ and Enter, then click a free spot, or Enter at the cursor. It wants 2 stone: dig a room at the foot of the shaft too. Three tiles of rock in ten give one."
   },
   {
     "id": "study",
     "check": "study_ordered",
     "highlight": "orders",
-    "text": "The hall works out its other workshops at the ones it knows. Open Orders with [o]; [n] adds an order. Type craftsdwarf, and Enter orders the craftsdwarf's workshop listed under To work out. Crafters then make trials of stone at the mason's workshop until the hall knows it."
+    "text": "A hall works out its other workshops at the ones it knows, by trials. Open Orders with [o]; [n] adds an order. Type craftsdwarf, and Enter orders the craftsdwarf's workshop, listed under To work out. What it makes sells to caravans."
   },
   {
     "id": "order",
     "check": "order_queued",
     "highlight": "orders",
-    "text": "Workshops make what is ordered. In Orders, [n] adds another order: type part of a recipe's name, such as blocks, and press Enter. An order waits for a workshop that can make it."
+    "text": "Workshops make what is ordered. In Orders, [n] adds another order: type blocks, or part of any name. The hearth will want 3 and a stone gives 2, so make the quantity 2 with [+]; then press Enter. An order waits for a workshop that can make it."
   },
   {
     "id": "farm",
@@ -70,5 +70,23 @@
     "check": "saved",
     "highlight": "menu",
     "text": "Save your fortress: [F5] makes a quick save, and Esc opens the game menu, which has Save. Saves are kept in this browser."
+  },
+  {
+    "id": "trees",
+    "check": "trees_felled",
+    "highlight": "designate",
+    "text": "Wood is next. In Designate ([d]), [t] chooses Chop trees: drag a box over the nearest wood. Fell until the bar at the top reads Wood 12, with time running."
+  },
+  {
+    "id": "beds",
+    "check": "beds_stand",
+    "highlight": "build",
+    "text": "Nobody likes to sleep on the ground. The wagon brought 3 beds: in Build ([b]), [f] lists the furniture; set them in your first room. Then draw a bedroom over one with [z] and [b]: the Thane takes it. Beds with no bedroom are for anyone."
+  },
+  {
+    "id": "hearth",
+    "check": "hearth_lit",
+    "highlight": "build",
+    "text": "Now the heart of the hall. In Build ([b]), [s] lists the hearth: set it in the middle of a room, with space to sit around it. It takes 3 blocks and a log."
   }
 ]

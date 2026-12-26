@@ -29,7 +29,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { StudyRow, WorkshopsReader } from '@systems/workshops';
 import { MAGMA_POWER_LEVEL } from '@systems/workshops/constants';
 import { MINING_STONE_DROP_PERMILLE } from '@systems/terrain/constants';
-import { CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, leaveNamed, qualityForRoll, recipeInputFilter, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
+import { brewByMaterial, CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, leaveNamed, qualityForRoll, recipeInputFilter, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
 import type { ItemFilter } from '@systems/items/search';
 import { keptDressings } from '@systems/health/supplies';
 import type { ItemsReader, RotOutlook } from '@systems/items';
@@ -705,6 +705,17 @@ export function whimToPlace(registry: Registry, whimId: string, strings: Strings
     else if (all && !whimInPlace(whimId, id, readers)) return '';
   }
   return listText(strings, parts, 'and');
+}
+
+/** The first item {@link whimToPlace} names, with the material the wish asks for (0: any), for the Units list's `[p]`; null for none. */
+export function whimPlaceItem(registry: Registry, whimId: string, readers: ReaderSet): { readonly item: string; readonly material: number } | null {
+  const row = whimRow(registry, whimId);
+  if (row === undefined || row.kind !== 'room' || row.bedding !== undefined || !readers.has('13')) return null;
+  const items = registry.table('items');
+  const material = row.material === undefined ? 0 : registry.table('materials').index(row.material);
+  const item = [row.item, row.also].find((id) => id !== undefined && items.has(id) && !whimInPlace(whimId, id, readers) &&
+    readers.of<ItemsReader>('13').countAvailable({ type: items.index(id), ...(row.quality === undefined ? {} : { minQuality: row.quality }), ...(material === 0 ? {} : { materialId: material }) }) > 0);
+  return item === undefined ? null : { item, material };
 }
 
 /** Not in stock (available), as the judgement counts it. */
@@ -1600,6 +1611,16 @@ export function lackItemName(env: MessageEnv, lack: Pick<InputLack, 'item' | 'pr
   return env.strings.get('ui.block.property_item', { property: propertyWord(env.strings, lack.property), item: lack.item });
 }
 
+/** The plants in stock that do not brew, the most first, two at most, and some that do: "Turnip and cabbage do not brew; barley, dimcap and berries do." */
+function brewsText(env: MessageEnv): string {
+  const brews = brewByMaterial(env.registry);
+  const materials = env.registry.table<NamedRow>('materials');
+  const stock = [...env.readers.of<ItemsReader>('13').availableByMaterial({ types: [env.registry.table('items').index('plant_food')] })]
+    .map(([index, n]) => ({ row: materials.byIndex(index), n })).filter((m) => m.row !== undefined && !brews.has(m.row.id))
+    .sort((a, b) => b.n - a.n || (a.row?.id ?? '').localeCompare(b.row?.id ?? '')).slice(0, 2);
+  return env.strings.get('ui.block.brews', { plants: capitalize(listText(env.strings, stock.map((m) => (m.row?.name ?? '').toLowerCase()), 'and')), n: stock.length });
+}
+
 /** A recipe input's material property as a word: "brewable", "magma-safe". */
 export function propertyWord(s: Strings, property: string): string {
   const key = `ui.material_property.${property}`;
@@ -1823,6 +1844,8 @@ export function workshopBlockText(env: MessageEnv, reason: string | null, recipe
     if (lack?.flux === true) return s.get('ui.block.advice', { text, advice: s.get('ui.advice.flux', { stones: fluxNames(env) }) });
     // Where it comes from, as a blocked job's line says it (jobBlockText): stone says where the rock is.
     const source = sourceOf(env, waiting.match.split('|'));
+    // A still among plants that do not brew says which do.
+    if (lack?.property === 'brewable' && other > 0) return s.get('ui.block.advice', { text, advice: brewsText(env) });
     if (source.advice !== '') return s.get('ui.block.advice', { text, advice: source.advice });
     return source.where === '' ? text : s.get('ui.block.order_at', { text, where: source.where });
   }

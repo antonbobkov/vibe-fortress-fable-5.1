@@ -44,6 +44,7 @@ import { clickHit, type CellPointer, type CellWheel, type Screen } from '../scre
 import { Strings } from '../strings';
 import type { KeyContext } from '../keymap';
 import type { Surface } from '../surface';
+import type { Rgb } from '@render/palette';
 import { button, clampList, cutText, drawTooltip, label, Marks, separator } from '../widgets';
 
 export interface LaborManagerHost {
@@ -615,9 +616,30 @@ export class LaborManagerScreen implements Screen {
       }
     });
     if (this.notice !== null) label(s, 1, foot + 1 + lines.length, this.notice, { fg: t.alert, width: s.cols - 2, keys: false });
+    else this.drawLegend(s, foot + 1 + lines.length);
 
     if (this.templateMenu !== null) this.drawTemplates(s);
     else drawTooltip(s, this.pointer);
+  }
+
+  /** The last row while nothing is told there: what a cell's colour means, each beside a cell of its own. */
+  private drawLegend(s: Surface, row: number): void {
+    const t = s.theme;
+    const entries: readonly (readonly [string, Rgb, string])[] = [
+      ['■', t.dim, this.strings.get('ui.labor_manager.legend.none')],
+      ['■', t.text, this.strings.get('ui.labor_manager.legend.skill', { from: 1 })],
+      ['■', t.value, this.strings.get('ui.labor_manager.legend.more', { from: LABOR_SKILL_VALUE_LEVEL })],
+      ['■', t.good, this.strings.get('ui.labor_manager.legend.more', { from: LABOR_SKILL_GOOD_LEVEL })],
+      ['∙', t.dim, this.strings.get('ui.labor_manager.off')],
+    ];
+    let col = 1;
+    for (const [glyph, tint, text] of entries) {
+      if (col + 2 + text.length > s.cols - 1) return;
+      s.put(col, row, s.glyphs.index(glyph), tint, t.black);
+      if (graphics(s)) s.mark({ kind: 'toggle', rect: { col, row, cols: 1, rows: 1 }, on: glyph === '■', look: 'lamp' });
+      label(s, col + 2, row, text, { fg: t.dim, keys: false });
+      col += text.length + 5;
+    }
   }
 
   private drawTemplates(s: Surface): void {

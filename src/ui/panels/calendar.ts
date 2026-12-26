@@ -5,13 +5,21 @@
  * hours") and `glyphs-and-colors.md` § Status bar glyphs. docs/04-implementation/ui-screens/fortress-screen.md § Status bar.
  */
 
+import { DAYS_PER_SEASON } from '@core/constants';
 import type { ReaderSet } from '@core/readers';
 import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
+import { FEAST_DAY } from '@systems/dwarves/constants';
+import type { DwarvesReader } from '@systems/dwarves';
+import type { PlantsReader } from '@systems/plants';
+import type { TradeReader } from '@systems/trade';
+import { CARAVAN_DAY_MAX, CARAVAN_DAY_MIN } from '@systems/trade/constants';
 import type { Strings } from '../strings';
 import type { Surface, Theme } from '../surface';
 import { label } from '../widgets';
+import { buildings, type PanelContext } from './context';
 import { cellIcon } from './gfx';
+import { plotRipening } from './zones';
 
 interface WeatherLike {
   state(): string;
@@ -69,7 +77,74 @@ export function seasonName(strings: Strings, season: string): string {
   return strings.has(`ui.season.${season}`) ? strings.get(`ui.season.${season}`) : season;
 }
 
-export function drawCalendarPanel(s: Surface, rect: Rect, readers: ReaderSet, strings: Strings): void {
+const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
+
+/** One thing that is to come: what, when in words, and the days to it (its first day, of a span). */
+export interface ComingRow { readonly days: number; readonly text: string; readonly when: string }
+
+/**
+ * What a player may know is to come (`panels.md` § Calendar), the soonest first: the seasons' turns
+ * up to winter, each people's next caravan as the span of days it keeps to, the midwinter feast, and
+ * what ripens in the farm plots. The day a caravan was drawn is not told.
+ */
+export function comingRows(ctx: PanelContext): ComingRow[] {
+  const { readers, strings } = ctx;
+  const cal = readers.calendar;
+  const today = (cal.year * 4 + cal.season) * DAYS_PER_SEASON + cal.dayOfSeason;
+  const until = (year: number, season: number, day: number): number => (year * 4 + season) * DAYS_PER_SEASON + day - today;
+  const inDays = (days: number): string => strings.get(days <= 0 ? 'ui.calendar.today' : days === 1 ? 'ui.calendar.tomorrow' : 'ui.calendar.in_days', { n: days });
+  const rows: ComingRow[] = [];
+  const add = (days: number, text: string, when = inDays(days)): void => { rows.push({ days, text, when }); };
+
+  const next = cal.season === 3 ? 0 : cal.season + 1;
+  const turn = DAYS_PER_SEASON + 1 - cal.dayOfSeason;
+  if (next !== 3) add(turn, strings.get('ui.calendar.begins', { season: seasonName(strings, SEASONS[next] as string) }));
+  if (cal.season !== 3) add(until(cal.year, 3, 1), strings.get('ui.calendar.winter'));
+
+  if (readers.has('20')) {
+    const trade = readers.of<TradeReader>('20');
+    const here = trade.activeCaravan();
+    for (const [id, season] of Object.entries(trade.schedule())) {
+      const civ = id as Parameters<TradeReader['dueYear']>[0];
+      const text = strings.get('ui.calendar.caravan', { civ: strings.get(`ui.civ.name.${civ}`) });
+      if (here?.civ === civ) { add(0, text, strings.get('ui.calendar.here')); continue; }
+      const year = Math.max(trade.dueYear(civ), trade.awayUntil(civ));
+      if (year === Infinity) continue;
+      const at = SEASONS.indexOf(season as (typeof SEASONS)[number]);
+      const from = until(year, at, CARAVAN_DAY_MIN);
+      if (from > 0) add(from, text, strings.get('ui.calendar.in_span', { from, to: until(year, at, CARAVAN_DAY_MAX) }));
+      else add(0, text, strings.get('ui.calendar.any_day'));
+    }
+  }
+
+  // 10 § The midwinter feast: its evening once it is called, else the day it is held on. One declined is not to come.
+  if (readers.has('10')) {
+    const feast = readers.of<DwarvesReader>('10').midwinter?.() ?? null;
+    if (feast !== null && feast.state !== 'declined') add(feast.days, strings.get('ui.calendar.feast'));
+    else if (feast === null && until(cal.year, 3, FEAST_DAY) > 0) add(until(cal.year, 3, FEAST_DAY), strings.get('ui.calendar.feast'));
+  }
+
+  // 07 § Growth: each kind of crop once, on the day of its first plot.
+  const zones = buildings(ctx);
+  if (readers.has('07') && zones !== null) {
+    const plants = readers.of<PlantsReader>('07');
+    const ripe = new Map<string, { n: number; days: number }>();
+    const crops = plants.crops();
+    for (const zoneId of plants.plots()) {
+      const zone = zones.zone(zoneId);
+      if (zone === undefined) continue;
+      const plot = plotRipening(ctx, plants, zone, crops.filter((id) => plants.cropInfo(id)?.plotZoneId === zoneId));
+      if (plot === null || plot.days === null) continue;
+      const seen = ripe.get(plot.name);
+      ripe.set(plot.name, { n: (seen?.n ?? 0) + plot.n, days: Math.min(seen?.days ?? Infinity, plot.days) });
+    }
+    for (const [name, { n, days }] of ripe) add(days, strings.get('ui.calendar.ripe', { n, name }));
+  }
+  return rows.sort((a, b) => a.days - b.days);
+}
+
+export function drawCalendarPanel(s: Surface, rect: Rect, ctx: PanelContext): void {
+  const { readers, strings } = ctx;
   const cal = readers.calendar;
   const season = seasonName(strings, cal.seasonName);
   const lines = [strings.get('ui.calendar.season', { season, year: cal.year }), strings.get('ui.calendar.day', { day: cal.dayOfSeason, hour: cal.hour })];
@@ -85,4 +160,15 @@ export function drawCalendarPanel(s: Surface, rect: Rect, readers: ReaderSet, st
   // Graphics mode: the weather's picture before its line, as the status bar shows it.
   if (w !== null && lines.length > 3 && rect.rows > 3) cellIcon(s, rect.col, rect.row + 3, `icon:status/weather/${w.state() === 'clear' && !w.isDaylight() ? 'night' : w.state()}`);
   if (rect.rows > 0) cellIcon(s, rect.col, rect.row, 'icon:panel/calendar');
+  // What is known to come, the soonest first, its days at the right edge.
+  const top = rect.row + lines.length + 1;
+  const width = rect.cols - 2;
+  const coming = comingRows(ctx);
+  if (coming.length === 0 || top + 1 >= rect.row + rect.rows) return;
+  label(s, rect.col + 1, top, strings.get('ui.calendar.coming'), { fg: s.theme.key, width });
+  coming.slice(0, rect.row + rect.rows - top - 1).forEach((row, k) => {
+    const when = Array.from(row.when).length;
+    label(s, rect.col + 1, top + 1 + k, row.text, { width: Math.max(1, width - when - 1) });
+    label(s, rect.col + 1 + width - when, top + 1 + k, row.when, { fg: s.theme.dim, width: when });
+  });
 }

@@ -96,7 +96,7 @@ A dwarf at home makes some `HOME_DAY_WORTH` ☼ a day, and a caravan brings abou
 
 ### What the hall lacks
 
-`RARE_GOODS` are the goods worth a walk: `sorties.lacks()` gives those of which the hall has nothing in stock, what its own rock does not bear first, and then in the order of the list. A metal is had in its ores too, any flux stone is flux, and salt is had in halite. The traders have ears for it (§ What the hall knows), the panel names the first five in its line "We lack", and the send screen sets a mark at the good.
+`RARE_GOODS` are the goods worth a walk: `sorties.lacks()` gives those of which the hall has nothing in stock, what its own rock does not bear first, and then in the order of the list. A metal is had in its ores too, any flux stone is flux, and salt is had in halite. The traders have ears for it (§ What the hall knows), the panel names the first of them in its line "We lack", after iron, copper and cloth while the hall has none of those, five in all, and the send screen sets a mark at the good.
 
 ### What the hall knows
 

@@ -334,6 +334,8 @@ export class Game {
   private tradeScreen: TradeSessionScreen | null = null;
   /** The running tutorial (`ui-screens/menus-and-world.md` § Tutorial); presentation only, never saved. */
   private tutorial: Tutorial | null = null;
+  /** The tutorial's fortress is being made: it opens without the hint the tutorial gives. */
+  private tutorialStarts = false;
   /** The wall-clock time of the tutorial's last check, and whether a key or click has come since. */
   private tutorialCheckedAt = -Infinity;
   private tutorialInput = false;
@@ -386,6 +388,7 @@ export class Game {
     this.randomSeed = options.randomSeed ?? defaultRandomSeed;
     this.createCanvas = options.createCanvas;
     this.fortress = new FortressScreen(this.fortressHost(), this.keymap, this.strings);
+    this.fortress.hints.tutorial = () => this.tutorialStarts || this.tutorial !== null;
     this.fortress.settings.reducedMotion = this.userSettings.reducedMotion || this.forceReducedMotion;
     this.music = new Music(this.registry, options.musicRandom ?? Math.random);
     this.sounds = new Sounds(this.registry, options.musicRandom ?? Math.random);
@@ -1932,7 +1935,12 @@ export class Game {
     } finally {
       this.busy = null;
     }
-    await this.embarkRegion(world, regionId);
+    this.tutorialStarts = true;
+    try {
+      await this.embarkRegion(world, regionId);
+    } finally {
+      this.tutorialStarts = false;
+    }
     this.tutorial = new Tutorial(this.registry.derived<readonly TutorialStep[]>('tutorial'), this.strings, this.keymap);
     this.tutorialInput = true;
     this.render();
@@ -2294,6 +2302,7 @@ export class Game {
         commandTick: () => this.host.step(1),
         back: () => this.popScreen(),
         hide: () => { this.tradeHidden = true; },
+        moveGoods: () => { this.tradeHidden = true; this.popScreen(); this.fortress.moveGoodsTo(this.host.readers.of<TradeReader>('20').session()?.depotId ?? 0); },
         confirm: (id, params, answer) => this.confirm(id, params, answer),
         strings: this.strings,
       });
@@ -2406,6 +2415,7 @@ export class Game {
     const surface = new Surface(cells, this.glyphs, this.theme, this.palette);
     surface.mode = this.display;
     surface.mapCursor = this.compositor.cursorAt;
+    this.fortress.leftTaken = this.tutorial?.boxRect?.cols ?? 0;
     this.fortress.draw(surface);
     // The panel took other rows than the frame laid it out for (it opened, changed or grew): the frame is composed again for them, once or twice.
     if (this.mapPainter !== null && laidOut < 2 && this.fortress.sidebarOver() !== over) return this.fortressFrame(live, laidOut + 1);

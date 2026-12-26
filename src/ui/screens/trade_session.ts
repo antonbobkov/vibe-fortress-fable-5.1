@@ -19,7 +19,7 @@ import type { Surface } from '../surface';
 import { listText, materialItemName, ownName, qualityWord, reputationFigure, speciesPlural, withArticle, zoneName } from '../messages';
 import { hospitalWantsItem } from '../hospital';
 import { nextSowings, seedShortfalls, seedsIn, type SeedShortfall } from '../farm-seeds';
-import { captionButtons, clampList, drawnCols, keyCells, label, type ListState } from '../widgets';
+import { captionButtons, clampList, drawnCols, keyCells, label, wrapLabel, type ListState } from '../widgets';
 import { drawIcon, itemIcon } from '../panels/building';
 import { artifactsAmong, artifactWords } from '../panels/look-bearer';
 import { cellPortrait, graphics, rowMark } from '../panels/gfx';
@@ -38,6 +38,8 @@ export interface TradeSessionHost {
   back(): void;
   /** Hide the open session until the player asks for it again (`Esc`); the session stays open. */
   hide?(): void;
+  /** `[m]`: hide the session and open the list of goods to send to its depot. */
+  moveGoods?(): void;
   /** Ask a confirmation of the `confirmations` table; the answer is the player's. Absent, an offer goes unasked. */
   confirm?(id: string, params: Readonly<Record<string, string | number>>, answer: (yes: boolean) => void): void;
 }
@@ -329,6 +331,9 @@ export class TradeSessionScreen implements Screen {
     this.host.back();
   }
 
+  /** `[m]`: the goods to send to the depot; the session waits hidden. */
+  private moveGoods(): void { this.host.moveGoods?.(); }
+
   /** `[x]` done trading: the session ends for this visit and the trader goes back to work. */
   private done(): void {
     this.host.submit({ type: 'TradeCancel' });
@@ -362,6 +367,7 @@ export class TradeSessionScreen implements Screen {
     if (k.toLowerCase() === 'a') { this.allOrNone(); return true; }
     if (k === 'Enter') { this.offer(false); return true; }
     if (k.toLowerCase() === 'g') { this.offer(true); return true; }
+    if (k.toLowerCase() === 'm') { this.moveGoods(); return true; }
     return false;
   }
 
@@ -437,6 +443,11 @@ export class TradeSessionScreen implements Screen {
       if (side === 'fortress' && hauls > 0) {
         const below = 4 + Math.min(shown, rows.length - state.scroll) * 2;
         label(surface, col, below, this.strings.get('ui.trade.more_on_way', { n: hauls }), { fg: t.dim, width });
+      } else if (side === 'fortress' && rows.length === 0) {
+        // 20 § The session: nothing of ours is there; what to do, and how long there is for it.
+        const days = trade.activeCaravan()?.daysRemaining ?? 0;
+        const taken = wrapLabel(surface, col, 4, this.strings.get(days > 1 ? 'ui.trade.nothing_here' : 'ui.trade.nothing_here_last', { days }), { fg: t.dim, width, relabel: ['trade_session', 'panel'] });
+        surface.hit({ col, row: 4, cols: width, rows: taken }, () => this.moveGoods());
       }
       for (let i = state.scroll; i < Math.min(rows.length, state.scroll + shown); i += 1) {
         const row = rows[i] as GoodsRow;

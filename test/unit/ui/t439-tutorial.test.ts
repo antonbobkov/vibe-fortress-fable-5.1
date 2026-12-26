@@ -28,6 +28,7 @@ function facts(over: Partial<{
   camX: number; camY: number; z: number; canPan: boolean; lookTile: number | null; lookDwarf: boolean;
   speed: 0 | 1 | 2 | 4; saves: number; dig: number; stairs: number; down: number; stockpiles: number; sown: number;
   workshops: number; orders: number; studyOrders: number; labors: string;
+  logs: number; chop: number; beds: { stand: number; placed: number }; hearth: ReturnType<TutorialFacts['hearth']>;
 }> = {}): TutorialFacts {
   return {
     camX: over.camX ?? 10, camY: over.camY ?? 10, z: over.z ?? 30, canPan: over.canPan ?? true,
@@ -41,6 +42,10 @@ function facts(over: Partial<{
     orders: () => over.orders ?? 0,
     studyOrders: () => over.studyOrders ?? 0,
     labors: () => over.labors ?? 'a',
+    logs: () => over.logs ?? 5,
+    chopDesignations: () => over.chop ?? 0,
+    beds: () => over.beds ?? { stand: 0, placed: 0 },
+    hearth: () => over.hearth ?? null,
   };
 }
 
@@ -72,9 +77,9 @@ async function settle(g: Game): Promise<void> {
 }
 
 describe('T-439 tutorial: the content table', () => {
-  it('lists the twelve steps of the work file in order, each with a known check, a highlight and its string', () => {
+  it('lists the fifteen steps in order, each with a known check, a highlight and its string', () => {
     // T-755: speed is third, so time is known from the first job on.
-    expect(steps.map((s) => s.id)).toEqual(['view', 'look', 'speed', 'dig', 'stairs', 'stockpile', 'workshop', 'study', 'order', 'farm', 'labors', 'save']);
+    expect(steps.map((s) => s.id)).toEqual(['view', 'look', 'speed', 'dig', 'stairs', 'stockpile', 'workshop', 'study', 'order', 'farm', 'labors', 'save', 'trees', 'beds', 'hearth']);
     expect(steps.map((s) => s.check)).toEqual([...TUTORIAL_CHECKS]);
     const panels = new Set([...uiPanels(strings).map((p) => p.id), ...FORTRESS_PANEL_KEYS.map((p) => p.id)]);
     for (const step of steps) {
@@ -85,11 +90,11 @@ describe('T-439 tutorial: the content table', () => {
 });
 
 describe('T-439 tutorial: the step checks', () => {
-  it('view_moved: the camera moved and the level changed, each at some time in the step', () => {
-    expect(run('view_moved', [facts(), facts({ camX: 11 }), facts({ camX: 10 }), facts({ z: 29 })])).toEqual([false, false, false, true]);
-    expect(run('view_moved', [facts(), facts({ z: 31 }), facts({ camY: 3, z: 31 })])).toEqual([false, false, true]);
+  it('view_moved: the camera moved, and the level changed and came back (T-1697)', () => {
+    expect(run('view_moved', [facts(), facts({ camX: 11 }), facts({ camX: 10 }), facts({ z: 29 }), facts()])).toEqual([false, false, false, false, true]);
+    expect(run('view_moved', [facts(), facts({ z: 31 }), facts(), facts({ camY: 3 })])).toEqual([false, false, false, true]);
     // A map that fits the view whole cannot move: the level alone does it.
-    expect(run('view_moved', [facts({ canPan: false }), facts({ canPan: false, z: 28 })])).toEqual([false, true]);
+    expect(run('view_moved', [facts({ canPan: false }), facts({ canPan: false, z: 28 }), facts({ canPan: false })])).toEqual([false, false, true]);
   });
 
   it('looked: the look panel on a tile with no dwarf, and on one with a dwarf', () => {
@@ -171,14 +176,15 @@ describe('T-439 tutorial: the box', () => {
     const s = surface(80, 40);
     t.draw(s, map, none);
     const lines = s.lines();
-    expect(lines[0]).toContain('Tutorial · step 1 of 12');
+    expect(lines[0]).toContain('Tutorial · step 1 of 15');
     expect(lines.join('\n')).toContain('Welcome to your hall.');
     expect(lines.join('\n')).toContain('[F1] skip step  [Shift+F1] end tutorial');
     expect(t.boxRect).toMatchObject({ col: 0, row: 0, cols: TUTORIAL_BOX_COLS });
     expect(Array.from(lines[0] ?? '')[0]).toBe('┌');
 
     expect(t.update(facts())).toBe(0);
-    expect(t.update(facts({ camX: 12, z: 29 }))).toBe(1);
+    expect(t.update(facts({ camX: 12, z: 29 }))).toBe(0);
+    expect(t.update(facts({ camX: 12 }))).toBe(1);
     expect(t.step?.id).toBe('look');
     // A step whose check already holds goes by at once: here dig to farm all hold, labors waits for its start.
     t.index = 3;
@@ -201,7 +207,7 @@ describe('T-439 tutorial: the box', () => {
     expect(s.lines()[37]?.slice(50, 54)).toBe('z 31');
     expect(s.cells.get(50, 37).bg).toEqual(s.theme.key);
     expect(s.cells.get(50, 37).fg).toEqual(s.theme.black);
-    t.index = 12;
+    t.index = steps.length;
     expect(t.highlight((n) => landmarks.get(n) ?? null)).toBeNull();
   });
 
@@ -292,9 +298,9 @@ describe('T-439 tutorial: the app', () => {
     for (let k = 0; k < 200 && g.screen !== 'fortress'; k += 1) await new Promise((resolve) => setTimeout(resolve, 10));
     expect(g.screen).toBe('fortress');
     expect(g.host.speed()).toBe(0);
-    expect(g.tutorialState()).toEqual({ step: 'view', index: 0, total: 12 });
+    expect(g.tutorialState()).toEqual({ step: 'view', index: 0, total: 15 });
     g.render();
-    expect(g.textRows().join('\n')).toContain('Tutorial · step 1 of 12');
+    expect(g.textRows().join('\n')).toContain('Tutorial · step 1 of 15');
     // The z field is highlighted: drawn on the key colour.
     const z = g.fortress.landmarks.get('z');
     expect(z).toBeDefined();
@@ -303,6 +309,8 @@ describe('T-439 tutorial: the app', () => {
     // Step 1 by the keys: pan, then a level down.
     g.handleKey(press('→'));
     g.handleKey(press('<'));
+    expect(g.tutorialState()?.step).toBe('view');
+    g.handleKey(press('>'));
     expect(g.tutorialState()?.step).toBe('look');
     g.handleKey(press('F1'));
     expect(g.tutorialState()?.step).toBe('speed');

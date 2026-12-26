@@ -9,6 +9,8 @@ export interface TradeReader {
    */
   activeCaravan(): { civ: Civ; state: string; daysRemaining: number; depotId?: EntityId; tradeAsked?: boolean; merchantsDown?: true; edge?: Edge } | null;
   schedule(): Readonly<Record<string, string>>;
+  /** The year in which that people's next caravan is due, in the season {@link schedule} names. */
+  dueYear(civ: Civ): number;
   isBanned(civ: Civ): boolean;
   /** The year a people that stays away comes again: 0 while they come, Infinity while the standing is too low for them to come at all. */
   awayUntil(civ: Civ): number;

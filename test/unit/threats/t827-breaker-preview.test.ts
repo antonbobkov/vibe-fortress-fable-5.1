@@ -138,7 +138,8 @@ describe('T-827 the Threats panel\'s Breakers row', () => {
     const at = lines.findIndex((l) => l.startsWith('Breakers:'));
     expect(at).toBeGreaterThan(lines.findIndex((l) => l.startsWith('Sieges')));
     const row = lines.slice(at, lines.findIndex((l, i) => i > at && l.startsWith('Ambushes'))).join(' ');
-    expect(row).toBe('Breakers: picklocks (renown 10) from Spring, Y2; rams (renown 10) and ladders (renown 10) from Autumn, Y2; '
-      + 'sappers (renown 20) and catapults (renown 30) from Spring, Y3; powder crews (renown 25) from Autumn, Y3; rockgnaws (renown 30) from Spring, Y4.');
+    expect(row).toBe('Breakers: picklocks (renown 10) from Spring, Y2; rams (renown 10) and ladders (renown 10) from Autumn, Y2.');
+    // The later ones are named from the year before they can come (T-1704).
+    expect(breakersPreviewText(strings, w.readers.of<ThreatsReader>('18'))).toContain('rockgnaws (renown 30) from Spring, Y4.');
   });
 });

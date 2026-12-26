@@ -4154,5 +4154,13 @@
   {
     "table": "confirmations",
     "id": "c_call_in"
+  },
+  {
+    "table": "hints",
+    "id": "hint_born"
+  },
+  {
+    "table": "hints",
+    "id": "hint_carving"
   }
 ]

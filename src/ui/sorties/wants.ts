@@ -1,6 +1,7 @@
 /**
  * What the hall lacks and a far place may hold (27 § What the hall lacks; `ui-screens/panels.md` §
- * Our raids): what its open ideas are short of (10 § Inspiration), then the rare goods it has none of, then
+ * Our raids): what its open ideas are short of (10 § Inspiration), then iron, copper and cloth while it
+ * has none, then the rare goods it has none of, then
  * what its site lacks (02 § What a site has and lacks). A place is judged by what the hall has been told of it alone.
  */
 
@@ -58,13 +59,23 @@ export function hallWants(ctx: WantsContext): readonly Want[] {
   }
   const stock = readers.has('13') ? readers.of<ItemsReader>('13') : null;
   const had = stock === null ? [] : Array.from(stock.availableByMaterial({}).keys(), (index) => materials.byIndex(index)).filter((m): m is MaterialLike => m !== undefined);
+  // What a hall cannot do without comes before what is rare: iron, copper and cloth, while it has none.
+  const basics: Want[] = [];
+  for (const id of ['iron', 'copper']) {
+    if (stock !== null && !had.some((m) => m.id === id)) basics.push({ word: (materials.byId(id)?.name ?? id).toLowerCase(), why: '', covers: (good) => good.material === id });
+  }
+  if (stock !== null && items.byId('cloth') !== undefined && stock.countAvailable({ types: [registry.table('items').index('cloth')] }) === 0) {
+    basics.push({ word: (items.byId('cloth')?.name ?? '').toLowerCase(), why: '', covers: (good) => good.good === 'cloth' });
+  }
+  out.push(...basics);
+  const room = LACKS_NAMED - basics.length;
   // 27 § What the hall lacks: what the traders have ears for too.
   const rare = readers.has('27') ? readers.of<SortiesReader>('27').lacks() : [];
-  for (const lack of rare.slice(0, LACKS_NAMED)) out.push({ word: rareWord(strings, registry, lack), why: '', covers: (good) => goodAnswers(lack, good, registry) });
-  let named = Math.min(rare.length, LACKS_NAMED);
+  for (const lack of rare.slice(0, room)) out.push({ word: rareWord(strings, registry, lack), why: '', covers: (good) => goodAnswers(lack, good, registry) });
+  let named = Math.min(rare.length, room);
   for (const lack of ctx.siteLacks?.() ?? []) {
     const isIt = (m: MaterialLike | undefined): boolean => m !== undefined && goodCovers(lack, m as never) > 0;
-    if (!materials.ids().some((id) => isIt(materials.byId(id))) || had.some(isIt) || rare.includes(lack) || named >= LACKS_NAMED) continue;
+    if (!materials.ids().some((id) => isIt(materials.byId(id))) || had.some(isIt) || rare.includes(lack) || named >= room) continue;
     named += 1;
     out.push({ word: strings.has(`ui.site.good.${lack}`) ? strings.get(`ui.site.good.${lack}`) : (materials.byId(lack)?.name ?? lack.replace(/_/g, ' ')).toLowerCase(), why: '', covers: (good) => isIt(materials.byId(good.material ?? '')) });
   }

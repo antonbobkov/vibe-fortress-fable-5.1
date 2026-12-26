@@ -73,7 +73,7 @@ describe('T-1598 a fine table and chair in the dining hall', () => {
       const id = w.spawnItem('chair', material, w.index(12, 12, Z));
       w.game.world.entities.add(id, C.Item, { ...w.game.world.entities.get(id, C.Item)!, quality });
     }
-    expect(line(w)).toMatch(/0 of 1 in place, not yet\. Not counted: a fine yew table at \(41,11,z25\), outside the dining hall and the hearth's room\. Take it apart to place it there\. In stock to place: a fine ash chair\. Build \[b\]\.$/);
+    expect(line(w)).toMatch(/0 of 1 in place, not yet\. Not counted: a fine yew table at \(41,11,z25\), outside the dining hall and the hearth's room\. Take it apart to place it there\. In stock to place: a fine ash chair\. \[p\] places it\.$/);
     const tool = new BuildTool();
     tool.choose('f');
     tool.list.selected = tool.rows(context(w)).findIndex((r) => r.id === 'chair');

@@ -110,7 +110,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `SawMasterwork` | `id, itemId` | 10 | 15 |
 | `NeedCritical` | `id, need` | 10 | 11 |
 | `Starving` | `id, need` | 10 | 17, ui |
-| `Starvation` | `id[, need]` | 10 | 17 |
+| `Starvation` | `id[, need, at]` | 08, 10 | 17 |
 | `SkillLevelUp` | `id, skill, level` | 10 | 12, 15 |
 | `LegendaryReached` | `id, skill` | 10 | 15, 24 (milestone), ui |
 | `DwarfIdle` | `id` | 10 | ui (none) |

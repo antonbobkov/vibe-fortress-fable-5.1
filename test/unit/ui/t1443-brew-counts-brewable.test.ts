@@ -23,7 +23,7 @@ describe('T-1443 the brew order counts brewable plants', () => {
     const workshops = w.readers.of<WorkshopsReader>('12');
     const recipe = workshops.recipe('brew') as RecipeRow;
     const order = workshops.allOrders().find((o) => o.workshopId === still)?.order;
-    expect(workshopBlockText(env, 'waiting for plant_food', recipe, order)).toContain('Waiting for brewable plant (0 available; 98 plants not brewable)');
+    expect(workshopBlockText(env, 'waiting for plant_food', recipe, order)).toContain('Waiting for brewable plant (0 available; 98 plants not brewable) — Turnip does not brew; barley, dimcap and berries do.');
     const log = new AnnouncementLog(strings, w.game.registry);
     log.register(w.game.world.registrations.announcements);
     // 98 food against a season's 49: the brew takes none of it, so nothing to warn of.
