@@ -4,13 +4,18 @@ import { describe, expect, it } from 'vitest';
 import '@app/graphics-kit';
 import { reckon, type Reckoning, type TrialEnd } from '@core/reckoning';
 import type { ReaderSet } from '@core/readers';
+import type { PocketMoment, PocketResult } from '@core/pocket';
 import type { HeldDwarf, LostThing, SortieOrder, SortiesReader } from '@systems/sorties';
 import { SendSortieScreen } from '@ui/screens/send_sortie';
+import { endOf } from '@ui/sorties/tale-show';
+import { TaleScreen, type TaleHost } from '@ui/screens/tale';
+import { writeTale, type TaleFacts } from '@systems/sorties/tale';
 import { larderLines, turnedText } from '@ui/sorties/send-words';
 import { Strings } from '@ui/strings';
-import { press, surface } from '../ui/ui-fixture';
+import { press, registry, surface } from '../ui/ui-fixture';
 import { campHall, type CampHall, type CampKind } from './camp-hall';
 import { raidHall } from './raid-hall';
+import { fightOf, WON } from './tale-hall';
 
 const LONG = 300_000;
 
@@ -117,4 +122,48 @@ describe('T-1723 supplies', () => {
     const poor = raidHall({ larder: 4 });
     expect(poor.reader().check(poor.order()).refusals.map((r) => r.reason)).toEqual(['short_supplies', 'short_supplies']);
   }, LONG);
+});
+
+describe('T-1725 the end of a rescue', () => {
+  const { input, result } = fightOf(WON);
+  const who = result.home[0] as number;
+  const by = result.home[1] as number;
+  const moments = [
+    ...result.moments.filter((m) => !['held', 'took', 'away'].includes(m.kind)).map((m) => ({ ...m, at: Math.min(m.at, 90) })),
+    { at: 100, kind: 'taken', who, by: 9001 }, { at: 200, kind: 'freed', who }, { at: 200, kind: 'held' },
+    { at: 300, kind: 'freed', by, who: 9002, what: 'dwarf' }, { at: 310, kind: 'freed', by, what: 'human' }, { at: 900, kind: 'took' },
+  ] as PocketMoment[];
+  const rescue: PocketResult = { ...result, ticks: 1000, going: 950, moments, freed: [{ who: 9002, species: 'dwarf' }, { species: 'human' }, { species: 'human' }] as never };
+  const facts: TaleFacts = { place: 'Cinder Pit', days: 3, way: 'ne', left: 0, went: 6, beasts: [], lost: false, nth: 0, seed: 'hall', name: () => 'Skarde Marbleborn' };
+  const lines = writeTale(input, rescue, facts, registry);
+
+  it('tells of those dragged off and let go, and of all who came out of the cage, as it happens', () => {
+    expect(lines.find((l) => l.beat === 'loose.one')).toMatchObject({ at: 200 });
+    const out = lines.find((l) => l.beat === 'out.both');
+    expect(out?.at).toBe(300);
+    expect(out?.text).toMatch(/Skarde Marbleborn.*two humans/);
+  });
+
+  it('ends at the open cage with its line, and a caption goes after five seconds of watching', () => {
+    expect(endOf(rescue)).toBeGreaterThan(310);
+    expect(endOf(rescue)).toBeLessThan(400);
+    const show = { state: 'ready', result: rescue, tick: 0, cage: null, play(n: number) { this.tick += n; }, seek(at: number) { this.tick = at; } };
+    const host = { readers: { of: () => ({ sent: () => [{ id: 1, tale: { lines } }] }) }, show, picture: null } as unknown as TaleHost;
+    const screen = new TaleScreen(host, 1);
+    const at = screen as unknown as { line: number; lineFor: number };
+    let ms = 0;
+    const watch = (seconds: number): void => { for (let k = 0; k < seconds * 20; k += 1) screen.advance(ms += 50); };
+    screen.pace = 1;
+    screen.seek(100);
+    screen.advance(ms);
+    screen.paused = true;
+    watch(9);
+    expect(at.lineFor).toBeLessThan(100);
+    screen.paused = false;
+    watch(4.9);
+    expect(at.lineFor).toBeLessThan(5000);
+    screen.seek(195);
+    watch(30);
+    expect(lines[at.line]?.beat).toBe('out.both');
+  });
 });

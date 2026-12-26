@@ -16,7 +16,7 @@ import { normalizeKey, type KeyPress } from '@platform/input';
 import type { Rect } from '@render/cellbuffer';
 import type { MapMark } from '@render/map-marks';
 import type { TilePoint } from '@render/map-view';
-import { TALES_PINNED_MOST, type SortiesReader, type SortieView } from '@systems/sorties';
+import { TALES_PINNED_MOST, type FilmedEnd, type SortiesReader, type SortieView, type TaleLine } from '@systems/sorties';
 import { lineText } from '../announcements';
 import { markPortrait } from '../graphical/portraits';
 import type { KeyContext } from '../keymap';
@@ -28,8 +28,8 @@ import { colorOf } from '../panels/log';
 import { graphics, rowMark } from '../panels/gfx';
 import { placeSprite } from '../place-lines';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
-import { endOf, foeOf, fromAbove, middleOf, momentOf, stopsOf, stopTick, toldPace, whereOf, type TalePicture, type TaleShow, type Tone } from '../sorties/tale-show';
-import { doingText, foesText, lineAt, taleDate, taleHead, tookText, whyNot } from '../sorties/tale-words';
+import { atCage, endOf, foeOf, fromAbove, middleOf, momentOf, rescueOf, stopsOf, stopTick, toldPace, whereOf, type TalePicture, type TaleShow, type Tone } from '../sorties/tale-show';
+import { cageLine, doingText, foesText, lineAt, taleDate, taleHead, tookText, whyNot } from '../sorties/tale-words';
 import { placeOf, sortieTitle, toldText, type SortieWords } from '../sorties/words';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
@@ -44,9 +44,11 @@ const FRAME_MS_MOST = 100;
 const FRAME_TICKS_MOST = 20;
 /** How fast the picture goes to where it is wanted: two thirds of the way in so many ms. */
 const GLIDE_MS = 450;
-/** How long a line of the tale stands under the picture, and how long at the least when more is to be told. */
-const CAPTION_MS = 6000;
+/** How long a line of the tale stands under the picture while it is watched, and how long at the least when more is to be told. */
+const CAPTION_MS = 5000;
 const CAPTION_MS_LEAST = 2400;
+/** A line whose moment is so many ticks past is not put under the picture any more: what it says is so no longer. */
+const CAPTION_TICKS = 100;
 /** `step`: a quarter of a second of the fight. */
 const STEP_TICKS = 5;
 /** `back` within so many ticks of a stop goes to the stop before it. */
@@ -93,9 +95,11 @@ export class TaleScreen implements Screen {
   private owed = 0;
   /** The next frame's picture stands where it is wanted at once: the first, and after a jump. */
   private jump = true;
+  /** The fight was gone to a place of, and the line of there is still to be found. */
+  private landed = false;
   private line = -1;
-  /** When `line` began to be told. */
-  private lineSince = 0;
+  /** How long `line` has been told, in ms of watching. */
+  private lineFor = 0;
   private notice = '';
   private last: Surface | null = null;
   private map: Rect = { col: 0, row: 0, cols: 1, rows: 1 };
@@ -129,22 +133,46 @@ export class TaleScreen implements Screen {
     this.lastMs = nowMs;
     const { show } = this;
     if (show !== null && show.result !== null && !this.paused && !this.over) {
-      this.owed += (ms / 1000) * SIM_TICKS_PER_SECOND * (this.pace === 'told' ? toldPace(show.result, show.tick) : this.pace);
+      this.owed += (ms / 1000) * SIM_TICKS_PER_SECOND * (this.pace === 'told' ? this.toldPace(show.result, show.tick) : this.pace);
       const ticks = Math.min(FRAME_TICKS_MOST, Math.floor(this.owed));
       this.owed = Math.min(this.owed - ticks, 1);
       show.play(Math.min(ticks, endOf(show.result) - show.tick));
     }
-    const lines = this.sortie()?.tale?.lines ?? [];
-    const line = show === null ? -1 : this.over ? lines.length - 1 : lineAt(lines, show.tick);
-    // What happened at once is told one line after the other; a jump is where it is.
-    if (this.jump && show !== null && show.tick > 0) this.tell(line, nowMs);
-    else if (line > this.line && !this.paused && (this.line < 0 || nowMs - this.lineSince >= CAPTION_MS_LEAST)) this.tell(this.line + 1, nowMs);
+    if (!this.paused) this.lineFor += ms;
+    if (show !== null) this.told(show);
+    this.landed = false;
     this.lead(ms);
   }
 
-  private tell(line: number, nowMs: number): void {
+  private get lines(): readonly TaleLine[] {
+    return this.sortie()?.tale?.lines ?? [];
+  }
+
+  /** The words go with the picture: what happened at once is told one line after the other, and what is long past is passed over. A jump is where it is. */
+  private told(show: TaleShow): void {
+    const { lines, over } = this;
+    const { result } = show;
+    // A rescue ends on the cage, whatever else the tale has to tell.
+    const cage = over && result !== null && rescueOf(result) !== null ? cageLine(lines) : -1;
+    const line = cage >= 0 ? cage : over ? lines.length - 1 : lineAt(lines, show.tick);
+    const past = (k: number): boolean => (lines[k]?.at ?? -1) >= 0 && show.tick - (lines[k]?.at ?? 0) > CAPTION_TICKS;
+    if (this.landed && show.tick > 0) this.tell(line, !over && past(line));
+    else if ((cage >= 0 ? line !== this.line : line > this.line) && !this.paused && (this.line < 0 || this.lineFor >= CAPTION_MS_LEAST)) {
+      let next = cage >= 0 ? cage : this.line + 1;
+      while (next < line && past(next)) next += 1;
+      this.tell(next, !over && past(next));
+    }
+  }
+
+  private tell(line: number, past: boolean): void {
     this.line = line;
-    this.lineSince = nowMs;
+    this.lineFor = past ? CAPTION_MS + 1 : 0;
+  }
+
+  /** While the road is still being told nothing hurries: they are not to be in the middle of it before a word was said. */
+  private toldPace(result: FilmedEnd, tick: number): number {
+    const waiting = this.lines[this.line + 1];
+    return waiting !== undefined && waiting.at < 0 ? Math.min(1, toldPace(result, tick)) : toldPace(result, tick);
   }
 
   /** The picture goes to whom it follows, or where the tale has it. */
@@ -165,6 +193,7 @@ export class TaleScreen implements Screen {
   private wanted(show: TaleShow): TilePoint | null {
     const where = show.result === null ? null : whereOf(show.result, show.tick);
     if (where !== null) return show.readers.map.unpack(where);
+    if (show.result !== null && show.cage !== null && atCage(show.result, show.tick)) return show.cage;
     const id = show.result === null ? null : momentOf(show.result, show.tick);
     if (id === null) return middleOf(show);
     const p = this.placeOf(show, id);
@@ -181,6 +210,7 @@ export class TaleScreen implements Screen {
     this.owed = 0;
     this.line = -1;
     this.jump = true;
+    this.landed = true;
   }
 
   private stops(): readonly number[] {
@@ -484,7 +514,7 @@ export class TaleScreen implements Screen {
   private drawCaption(s: Surface, sortie: SortieView): void {
     const asking = this.host.show?.state === 'asking';
     const line = sortie.tale?.lines[this.line];
-    if (!asking && (line === undefined || (!this.paused && !this.over && (this.lastMs ?? 0) - this.lineSince > CAPTION_MS))) return;
+    if (!asking && (line === undefined || (!this.over && this.lineFor > CAPTION_MS))) return;
     const r = this.map;
     const text = asking ? this.host.strings.get('ui.tale.asking') : line?.text ?? '';
     const rows = wrapHang(text, Math.min(76, r.cols - 8), 0);
@@ -555,7 +585,7 @@ export class TaleScreen implements Screen {
       const rect = { col: col - 1, row: to, cols: cols + 2, rows: n };
       if (now) rowMark(s, rect, true);
       s.put(col, to, s.glyphs.index(now ? '►' : '·'), now ? t.key : t.dim, t.black);
-      wrapLabel(s, col + 2, to, line.text, { fg: now ? t.key : k > this.line ? t.dim : t.text, width: cols - 2, keys: false });
+      wrapLabel(s, col + 2, to, line.text, { fg: now ? t.key : k > this.line && !this.over ? t.dim : t.text, width: cols - 2, keys: false });
       if (this.show !== null) s.hit(rect, () => this.seek(Math.max(0, line.at - 30)));
       to += n;
     });

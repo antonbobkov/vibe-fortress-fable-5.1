@@ -79,7 +79,12 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `taken.one` | A people keeps one of the party in its cage. |
 | `taken.many` | the same, of more |
 | `out.ours` | One or more of the hall's, held there since an earlier raid, are let out and come home. |
+| `out.both` | the same, and others who are not of the hall with them |
+| `out.house` | One or more of the hall's are fetched out of a settlement's sleeping house. |
 | `out.stranger` | Somebody who is not of the hall is let out. |
+| `out.strangers` | the same, of more |
+| `loose.one` | A people bound one of the party and dragged him off, and lost him again with the fight. |
+| `loose.many` | the same, of more |
 | `bodies` | The dead who came home. |
 | `unburied` | The dead who did not. |
 | `unhurt` | Nobody of the party has a wound. |
@@ -329,6 +334,16 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `out.ours` | They found {list} in the cage, thin and alive. |
 | `out.stranger` | There was {stranger} in the cage. They opened it. |
 | `out.stranger` | Out of the cage came {stranger}. |
+| `out.both` | The cage was opened, and {list} came out, and {strangers} with them. |
+| `out.both` | They found {list} in the cage, thin and alive, and {strangers} besides. |
+| `out.house` | They fetched {list} out of the sleeping house. |
+| `out.house` | {list} came out of the sleeping house, and home with them. |
+| `out.strangers` | They opened the cage. Out of it came {strangers}. |
+| `out.strangers` | Shut in the cage were {strangers}. They opened it. |
+| `loose.one` | The {foes} bound {list} and dragged {him} off. They did not get to keep {him}. |
+| `loose.one` | {list} was bound and dragged off. Then nobody was left to hold the rope. |
+| `loose.many` | The {foes} bound {list} and dragged them off. They did not get to keep them. |
+| `loose.many` | {list} were bound and dragged off. Then nobody was left to hold the ropes. |
 | `bodies` | They carried {list} home to be buried. |
 | `bodies` | They brought {list} home, to lie among us. |
 | `unburied` | Nobody could bring {list} home. |

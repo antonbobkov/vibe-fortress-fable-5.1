@@ -456,11 +456,15 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
   // A people keeps alive whom it can: those are named whether anybody came home or not.
   const caught = fates.filter((f) => f.end === 'taken').map((f) => f.id);
   if (caught.length > 0) tell(last, `${people === undefined ? 'taken' : 'kept'}.${caught.length === 1 ? 'one' : 'many'}`, MUST, () => ({ list: names(caught), foes, him: w.word(`him.${party.sex(caught[0] as EntityId)}`) }));
+  // One whom they had bound, and who is home all the same.
+  const loose = [...new Set(moments.filter((m) => m.kind === 'freed' && m.by === undefined && party.has(m.who) && ends.get(m.who)?.end === 'home').map((m) => m.who as EntityId))];
+  if (loose.length > 0) tell(moments.find((m) => m.kind === 'freed' && m.by === undefined)?.at ?? last, `loose.${loose.length === 1 ? 'one' : 'many'}`, 96, () => ({ foes, him: w.word(`him.${party.sex(loose[0] as EntityId)}`), list: names(loose) }));
   const out = result.freed ?? [];
-  const ours = out.flatMap((c) => (c.who === undefined ? [] : [c.who]));
-  if (ours.length > 0) tell(last, 'out.ours', MUST, () => ({ list: w.list(ours.map((id) => facts.name?.(id) ?? '').filter((n) => n !== '')) }));
-  const stranger = out.find((c) => c.who === undefined);
-  if (stranger !== undefined) tell(last, 'out.stranger', 72, () => ({ stranger: w.a(w.beast(stranger.species, 1)) }));
+  const opened = moments.find((m) => m.kind === 'freed' && m.by !== undefined)?.at ?? last;
+  const ours = out.flatMap((c) => (c.who === undefined ? [] : [facts.name?.(c.who) ?? ''])).filter((n) => n !== '');
+  const strangers = out.filter((c) => c.who === undefined).map((c) => c.species);
+  if (ours.length > 0) tell(opened, people !== undefined ? 'out.house' : strangers.length > 0 ? 'out.both' : 'out.ours', MUST, () => ({ list: w.list(ours), strangers: w.beasts(strangers) }));
+  else if (strangers.length > 0) tell(opened, strangers.length === 1 ? 'out.stranger' : 'out.strangers', 95, () => ({ stranger: w.beasts(strangers), strangers: w.beasts(strangers) }));
   if (!facts.lost) {
     for (const why of ['beset', 'no_arms', 'time'] as const) {
       const ids = fates.filter((f) => f.end === 'left' && f.why === why).map((f) => f.id);
@@ -476,7 +480,7 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
     const own = (result.ours ?? []).flatMap(({ key, count }) => (input.ours ?? []).filter((o) => o.key === key).map((o) => w.ours(o, count)));
     if (own.length > 0) tell(first('took')?.at ?? last, 'took.ours', MUST, () => ({ goods: w.list(own.length > 5 ? [...own.slice(0, 4), w.word('more_ours')] : own) }));
     if (taken.length > 0) tell(first('took')?.at ?? last, 'took.some', MUST, () => ({ goods: w.list(taken.map((t) => w.good(t))) }));
-    else if (own.length === 0) tell(last, 'took.none', 60);
+    else if (own.length === 0 && out.length === 0) tell(last, 'took.none', 60);
     const rest = result.outcome === 'won' ? leftBehind(input, result, registry) : [];
     if (rest.length > 0) tell(last, 'rest', 58, () => ({ goods: w.list(rest.map((g) => ('key' in g ? w.ours(g, g.count) : g.good === undefined ? w.word(g.what) : w.good({ ...g, good: g.good })))) }));
     if (people !== undefined && taken.length > 0) {

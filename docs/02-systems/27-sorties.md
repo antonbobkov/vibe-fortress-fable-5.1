@@ -496,11 +496,15 @@ A tale from before there were films has only its record, and is fought again fro
 - *On a barrow field:* each mound has a stone by it and a coffin inside; mist between them, and old arms rusting in the grass. Nothing taller than a shrub grows there.
 - *In a settlement:* the well, straw in the pens, beds, a store full of goods, torches or lanterns by both ways in; the folk who do not fight round their fire behind the barred door, with a dog or a cat; hens in the yard, who take no side.
 - *In a lair:* a bed as wide as the beast, the heap behind it, a floor of bones and one who came for it before. A hoard drake lies on bars of gold and has scorched the floor. A lair under the sky has crags two levels high round it.
-- *The light* is the hour's in a mild land. The party sets torches in the ground along its way as it goes, and in the dark two of it carry one; a party that sneaks shows no light until it is heard.
+- *The light* is the hour's in a mild land. The party sets torches in the ground along its way as it goes, and in the dark two of it carry one; a party that sneaks shows no light until it is heard. Dusk and dawn take three hours in a tale (`TWILIGHT_HOURS`), since an hour of a film is over in two seconds.
 
 The fight reads none of it and comes to the same digest. Nothing that stands is put where anybody of a fight walks.
 
 **The end.** A tale ends on the party as it goes home, not on the empty ground it leaves: the fight's result says at which tick most of them are out in the open and on their way (`going`), and the picture holds there, with the loads and whoever is carried. A fight nobody came away from ends with its last tick.
+
+**The end of a rescue.** When the ground is won and captives are let out after that, the tale ends there: the picture goes to the open cage, at half the pace, and holds a breath after the last of them is out, with the line that says who they are under it. What was taken and who came home stands in the panel. A sneak that opens the cage and has to leave after it shows the cage as it opens, and goes on.
+
+**Bound, and let go.** One of the party who was bound and dragged off, and is home all the same because no holder was left, has a line at the tick he is free (`loose`). All who come out of a cage are told in one line: ours by name, others by what they are.
 
 **Its sounds.** The fight is heard as a fight in view at home is ([26](26-audio.md) § Moments).
 
