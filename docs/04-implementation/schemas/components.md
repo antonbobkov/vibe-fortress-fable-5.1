@@ -56,7 +56,8 @@ interface Motion { pathId: number; stepIndex: number; progress: Fixed; speed: Fi
                    movementClass: MovementClass /* SoA Uint8 code, decoded on get */; repathCount: number; waitUntil: Tick }
 interface Creature { species: Idx<SpeciesDef>; name: string; sex: 0|1; ageTicks: number;
                      faction: Faction; sizeClass: number /* species.size */; bodyPlan: Idx<BodyPlanDef>;
-                     bodiless?: true /* its species' word (creatures.md § Column key): it has no Body; absent: it has one */ }
+                     bodiless?: true /* its species' word (creatures.md § Column key): it has no Body; absent: it has one */;
+                     furs?: true /* a trader in furs, whom the cold does not wound (20 § Movement step 4); absent: no */ }
 interface Wound { type: WoundType; severity: Severity; bleed: Fixed; pain: number; healRemaining: number;
                   bandaged: boolean; sutured: boolean; splinted: boolean; cleaned: boolean; dressed: boolean;
                   infected: boolean; infectedSince: Tick; createdTick: Tick;

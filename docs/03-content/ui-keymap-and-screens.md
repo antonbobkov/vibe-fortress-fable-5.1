@@ -758,6 +758,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | Key | Text |
 |---|---|
 | `announce.caravan_arrived` | "A caravan has arrived from the {civ}." |
+| `announce.caravan_arrived_furs` | "The {civ} are back, in furs this time." |
 | `announce.caravan_departed` | "The {civ} caravan has departed." |
 | `announce.caravan_lost` | "The {civ} caravan has been lost." |
 | `announce.caravan_waiting` | "The {civ} caravan waits at the edge for a trade depot: it leaves in {days\|day\|days}." |

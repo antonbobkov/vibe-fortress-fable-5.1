@@ -72,6 +72,8 @@ export interface Creature {
   cagedIn?: EntityId;
   /** Its species' `bodiless` word (`creatures.md` § Column key): it has no `Body`. Absent: it has one. */
   bodiless?: true;
+  /** One of a caravan whose people froze in this land before: it wears furs, and the cold does not wound it (20 § Movement step 4). Absent: no. */
+  furs?: true;
 }
 
 export interface Wound {
