@@ -112,7 +112,7 @@ describe('T-1738 the call', () => {
   function called(seed: string) {
     const h = hall(seed, 200, 'call');
     h.w.until(() => h.w.events('ThreatWarning').length > 0, 2 * TICKS_PER_DAY);
-    expect(h.said('ThreatWarning')).toMatch(/^\w+ \w+ is coming to call out Dwarf 0, who killed his brother here\. He has practised for it, and carries the best they have\. A band/);
+    expect(h.said('ThreatWarning')).toMatch(/^\w+ \w+ is coming to call out Dwarf 0, who killed his brother here\. He has practised\. A band/);
     h.w.until(() => h.w.events('CaptainCalls').length > 0, 4 * TICKS_PER_DAY);
     const captain = h.party().captainIds![0]!;
     return { ...h, captain, how: () => h.w.events('CaptainAnswered').map((e) => e['how']) };

@@ -5307,8 +5307,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 18 § What an old hall is worth (T-1738).
   'announce.aim.road': 'It is not the hall they want: they mean to lie on the {civ} road until the caravan comes. ',
   'announce.aim.road_easy': 'Nobody went out to them last time, so they mean to lie on a road again, the {civ} road, until the caravan comes. ',
-  'announce.aim.brother': '{captain} is coming to call out {name}, who killed his brother here. He has practised for it, and carries the best they have. ',
-  'announce.aim.kin': '{captain} is coming to call out {name}, who has killed more of his kin than anyone here. He has practised for it, and carries the best they have. ',
+  'announce.aim.brother': '{captain} is coming to call out {name}, who killed his brother here. He has practised. ',
+  'announce.aim.kin': '{captain} is coming to call out {name}, who has killed more of his kin than anyone here. He has practised. ',
   'announce.raid_arrived.road': 'The goblins have come from the {edge} and make for the road.',
   'announce.raid_arrived.call': 'The goblins have come from the {edge}, and they come to talk.',
   'announce.captain_calls': '{captain} stands before the hall and calls out {name}, alone. If {name} comes, his goblins keep out of it and go home after. He waits a day. If one of ours strikes, or nobody comes, they come in. [t] [s] sends {name} out.',
