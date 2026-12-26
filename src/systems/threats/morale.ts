@@ -24,6 +24,7 @@ import {
   MORALE_START,
   MORALE_TRAP,
   MORALE_TRAP_HEARD,
+  MORALE_TRAP_PARTY,
   NERVE_BELOW_FLEE_BLOOD,
   NERVE_SPREAD,
 } from './constants';
@@ -73,11 +74,15 @@ export function countCasualty(P: Party, H: Hostile, kind: Casualty, tick: Tick, 
   shake(P, -((weight - counted) * 10) / size);
 }
 
-/** A trap that does not miss. One of the hall's own (`ownTrap`, 0 for any other) shakes a party that has heard of the gateway more, once a trap. */
+/**
+ * A trap that does not miss. One of the hall's own (`ownTrap`, 0 for any other) shakes a party that has heard of the gateway more,
+ * once a trap. A party of more than `MORALE_TRAP_PARTY` feels it the less the larger it is: a siege is not sent home by five stones (T-1727).
+ */
 export function shakeByTrap(P: Party, ownTrap: EntityId = 0): void {
   const heard = P.wary === true && ownTrap !== 0 && P.trapsMet?.includes(ownTrap) !== true;
   if (heard) (P.trapsMet ??= []).push(ownTrap);
-  shake(P, -(heard ? MORALE_TRAP_HEARD : MORALE_TRAP));
+  const share = Math.min(1, MORALE_TRAP_PARTY / Math.max(1, P.members.length));
+  shake(P, -Math.max(1, (heard ? MORALE_TRAP_HEARD : MORALE_TRAP) * share));
 }
 export function shakeByOwnFire(P: Party): void { shake(P, -MORALE_OWN_FIRE); }
 export function steadyByLoot(P: Party): void { shake(P, MORALE_LOOT); }

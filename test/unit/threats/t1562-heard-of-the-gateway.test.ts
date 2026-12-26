@@ -6,14 +6,14 @@
 import { describe, expect, it } from 'vitest';
 import { roundTrip } from '@app/game-save';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
-import { C } from '@core/components';
+import { C, type Party } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { GameSystem, TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import { killCreature } from '@systems/health/tick';
-import { ARRIVAL_TICKS, MORALE_TRAP, MORALE_TRAP_HEARD } from '@systems/threats/constants';
-import { moraleOf, shakeByTrap } from '@systems/threats/morale';
+import { ARRIVAL_TICKS, MORALE_BREAK, MORALE_TRAP, MORALE_TRAP_HEARD } from '@systems/threats/constants';
+import { moraleBroken, moraleOf, shakeByTrap } from '@systems/threats/morale';
 import { arriveParty } from '@systems/threats/parties';
 import type { ThreatScheduleEntry } from '@systems/threats/schedule';
 import type { PendingArrivalState, PendingSpawnState, ThreatsStateV1 } from '@systems/threats/state';
@@ -94,6 +94,23 @@ describe('T-1562 heard of the gateway', () => {
     expect(start - moraleOf(wary)).toBe(MORALE_TRAP_HEARD + 2 * MORALE_TRAP);
   });
 
+  it('T-1727: five traps break a raid of 12 or 17 that has heard; a siege of 40 is shaken, and by the smallest trap at least by 1', () => {
+    /** Five traps of the hall, each taking three of them. */
+    const after = (purpose: string, size: number): Party => {
+      const P = { purpose, state: 'approach', wary: true, members: Array.from({ length: size }, (_, i) => i + 1) } as unknown as Party;
+      for (let k = 0; k < 15; k += 1) shakeByTrap(P, 101 + (k % 5));
+      return P;
+    };
+    expect([12, 17].map((n) => moraleBroken(after('raid', n), false))).toEqual([true, true]);
+    expect(moraleOf(after('raid', 12))).toBe(moraleOf(after('raid', 25)));
+    const siege = after('siege', 40);
+    expect(moraleBroken(siege, false)).toBe(false);
+    expect(moraleOf(siege)).toBeGreaterThan(MORALE_BREAK + 20);
+    const host = { purpose: 'siege', state: 'approach', members: Array.from({ length: 200 }, (_, i) => i + 1) } as unknown as Party;
+    shakeByTrap(host, 7);
+    expect(moraleOf(host)).toBe(99);
+  });
+
   it('the trap itself tells the party so', () => {
     const { w, trap } = hall('t1562-tells');
     const party = w.game.world.entities.get(raid(w, true), C.Party)!;
@@ -107,6 +124,23 @@ describe('T-1562 heard of the gateway', () => {
     w.step(ARRIVAL_TICKS + 10);
     expect(party.captainIds).not.toContain(party.leaderId);
     expect(roleOf(w, party.leaderId)).toBe('warriors');
+  });
+
+  it('a trollkin does not go ahead: it takes no stair, and the siege would wait behind it at the edge (T-1727)', () => {
+    const { w } = hall('t1727-ahead');
+    const ent = w.game.world.entities;
+    const party = ent.get(raid(w, true, 'siege'), C.Party)!;
+    w.step(ARRIVAL_TICKS + 10);
+    const first = party.leaderId;
+    ent.get(first, C.Motion)!.movementClass = 'large';
+    // The one who goes ahead falls: the next is again one who walks as a dwarf does, though a large one stands before him in the list.
+    const large = party.members.find((m) => m !== first && roleOf(w, m) === 'warriors')!;
+    ent.get(large, C.Motion)!.movementClass = 'large';
+    killCreature(ctxOf(w), first, 'crushed');
+    w.step(60);
+    expect(party.leaderId).not.toBe(large);
+    expect(ent.get(party.leaderId, C.Motion)!.movementClass).toBe('walker');
+    expect(party.captainIds).not.toContain(party.leaderId);
   });
 
   it('a captain a trap of the hall killed is heard of: the next warning says so, and it is saved', () => {

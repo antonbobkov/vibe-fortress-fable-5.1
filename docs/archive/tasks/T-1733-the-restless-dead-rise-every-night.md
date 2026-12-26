@@ -1,6 +1,8 @@
 # T-1733 — "The restless dead rise", every night of every autumn
 
-**Source:** [play-test 50](../../reports/audits/2026-12-26-playtest-50.md), finding 7 · **Kind:** fault of rhythm · **Severity:** low to medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 50](../../../reports/audits/2026-12-26-playtest-50.md), finding 7 · **Kind:** fault of rhythm · **Severity:** low to medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -21,3 +23,10 @@ The first night is lovely: "The first night of autumn, and Frode Silverbrow does
 ## Done when
 
 An autumn on an old battlefield in which nobody goes near has at most three lines of them.
+
+## Decision
+
+- The first night of an autumn: "Five restless dead are up on the old battlefield, to the north. They go no farther than 7 tiles from where they rose, and fall at dawn. So it will be every night until winter." The last sentence is new: the other nights are silent, and the player should know that they come.
+- After that one alert a night at most, as one of them takes a dwarf within its reach for its quarry (`RestlessNear`): "A restless dead has Vera Runeshield in reach, at (30,6,z32)."
+- Dust: a line only for one that traded a blow with one of ours in the last six hours.
+- The events are the same as before, and no draw or state of the simulation changed. The other dead who rise (the drowned) keep their lines.

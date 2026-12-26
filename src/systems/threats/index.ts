@@ -220,6 +220,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     'ThreatWarning',
     'RaidArrived',
     'RestlessRose',
+    'RestlessNear',
     'RevenantRose',
     'MistGathering',
     'SpellCast',
@@ -464,6 +465,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       severity: 'alert',
       stringKey: 'announce.restless_rose',
     });
+    ctx.register.announcement('RestlessNear', { severity: 'alert', stringKey: 'announce.restless_near' });
     // 18 § The revenant.
     ctx.register.announcement('RevenantKnown', { severity: 'alert', stringKey: 'announce.revenant.known' });
     ctx.register.announcement('RevenantStirs', { severity: 'alert', stringKey: 'announce.revenant.stirs' });
@@ -1000,7 +1002,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           const P = H.partyId !== 0 ? ctx.world.entities.get(H.partyId, C.Party) : undefined;
           if (P?.purpose === 'ambush') {
             // 19 marks the trap victim spotted before delivering this event.
-            springAmbush(H.partyId, P, ctx);
+            springAmbush(H.partyId, P, ctx, cId);
           } else if (H.stealthed) {
             H.stealthed = false;
             H.spotted = true;

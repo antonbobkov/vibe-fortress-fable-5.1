@@ -15,6 +15,8 @@ import type { TickContext } from '@core/system';
 import type { Edge, EntityId, MovementClass, TileIndex } from '@core/types';
 import { killCreature } from '@systems/health/tick';
 import { BATTLEFIELD_BAND_MAX, BATTLEFIELD_BAND_MIN } from '@systems/terrain/constants';
+import { withinLeash } from './ai';
+import { RESTLESS_LEASH } from './constants';
 import { withWayToWagon } from './way';
 
 /** One row of the `risings` table. */
@@ -158,7 +160,11 @@ export function raise(host: RisingHost, row: RisingRow, night: RisingNight = {})
   if (row.party && risen.length > 0) formParty(host, risen);
 
   // The first kind of dead is the event's own; every other names its row.
-  ctx.emit({ type: 'RestlessRose', count: night.apart === true ? risen.length : count, ...(row.id === 'restless_dead' ? {} : { rising: row.id }) });
+  const stood = risen[0] === undefined ? undefined : ctx.world.entities.get(risen[0], C.Position);
+  ctx.emit({
+    type: 'RestlessRose', count: night.apart === true ? risen.length : count,
+    ...(stood === undefined ? {} : { tile: ctx.world.map.index(stood.x, stood.y, stood.z) }), ...(row.id === RESTLESS ? {} : { rising: row.id }),
+  });
   return risen;
 }
 
@@ -182,6 +188,11 @@ function standUp(host: RisingHost, row: RisingRow, tile: TileIndex): EntityId {
   if (weaponPercent > 0 && rng.chance(weaponPercent * 10)) giveRustedWeapon(ctx, id, tile);
   const target = nearestDwarf(ctx, tile);
   if (target !== 0) ctx.world.services.combat?.setTarget(id, target);
+  const p = row.id === RESTLESS && target !== 0 ? ctx.world.entities.get(target, C.Position) : undefined;
+  if (p !== undefined) {
+    const at = ctx.world.map.index(p.x, p.y, p.z);
+    if (withinLeash({ tile, reach: RESTLESS_LEASH }, at, ctx)) ctx.emit({ type: 'RestlessNear', id, targetId: target, tile: at });
+  }
   return id;
 }
 
