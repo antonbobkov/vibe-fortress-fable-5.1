@@ -595,7 +595,7 @@ export function raidArrival(event: Readonly<Record<string, unknown>>): boolean {
 /**
  * 18 § Registrations: what a raid's or an ambush's danger line adds while the alert is Calm, with
  * the player's keys: "The alert is Calm: [m] [3] sends the civilians to shelter.", and, while no
- * squad with members is Active, "…; Active [v] sends the squads.", or with no such squad at all
+ * squad with members is Active, "…; Active [v] sends the squads at those they see …", or with no such squad at all
  * "…; [m] [+] makes a squad.". Null under Watch or Hearth, when every squad stands to already.
  */
 export function calmTail(strings: Strings, readers: ReaderSet): string | null {

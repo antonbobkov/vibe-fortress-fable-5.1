@@ -54,8 +54,9 @@ describe('T-1445 before the first harvest the miasma note does not say the hall 
     }
   });
 
-  it('after a harvest the note says the hall grows more than it eats', () => {
+  it('after a harvest, while something grows, the note says the hall grows more than it eats', () => {
     const { w, f, ui } = setup('t1445-farmed');
+    w.plantCrop(w.index(30, 30, Z), 'turnip');
     w.game.world.emit({ type: 'CropHarvested', tile: w.index(5, 5, Z), species: 'turnip', count: 1, farmerId: 0 });
     w.step(7 * TICKS_PER_DAY + TICKS_PER_HOUR);
     expect(ui.cropHarvested).toBe(true);

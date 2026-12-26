@@ -102,7 +102,7 @@ export function pocketSystems(): GameSystem[] {
     new RestingJobs(),
     new ItemsSystem(),
     new BuildingsSystem(),
-    new CombatSystem(),
+    new CombatSystem({ toComrades: false }),
     new HealthSystem(),
     new ThreatsSystem(),
     new DefenseSystem(),

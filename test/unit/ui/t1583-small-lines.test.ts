@@ -1,11 +1,10 @@
 /** T-1583: small lines of play-test 37 that misled. */
 import { describe, expect, it } from 'vitest';
 import { C } from '@core/components';
-import { TICKS_PER_DAY } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import type { EntityId } from '@core/types';
 import { spawnHostileMember } from '@systems/threats/parties';
-import { AnnouncementLog, focusOf } from '@ui/announcements';
+import { focusOf } from '@ui/announcements';
 import { habitParams } from '@ui/habits';
 import { materialItemName } from '@ui/messages';
 import { animalFields } from '@ui/panels/look-animal';
@@ -66,20 +65,6 @@ describe('T-1583 small lines', () => {
     const w = world('t1583-nest');
     const taken = { type: 'HabitActed', species: 'magpie', act: 'nest', tile: 5, nest: 9 } as unknown as GameEvent;
     expect(focusOf(taken, w.readers)).toBe(9);
-  });
-
-  it('miasma from rot out of sight names the place it has come to, once a day', () => {
-    const w = world('t1583-miasma');
-    const log = new AnnouncementLog(strings, registry);
-    log.register(w.game.world.registrations.announcements);
-    const tiles = [w.index(20, 20, Z)];
-    w.zone('stockpile', tiles);
-    const say = (tick: number): string | undefined => log.announce({ type: 'MiasmaSpread', tiles } as GameEvent, w.readers, tick)?.line.text;
-    expect(say(100)).toMatch(/^Miasma has come to Stockpile #1/);
-    expect(say(150)).toBeUndefined();
-    expect(log.lines).toHaveLength(1);
-    expect(log.lines[0]?.count).toBe(1);
-    expect(say(100 + TICKS_PER_DAY)).toMatch(/^Miasma has come to Stockpile #1/);
   });
 
   it('a supply list longer than its window has a scroll bar, and a press on its foot shows the last line', () => {

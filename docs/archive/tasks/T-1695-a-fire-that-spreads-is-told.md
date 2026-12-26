@@ -1,12 +1,14 @@
 # T-1695 — A forest fire is told as "The fire has burned out"
 
-**Source:** [play-test 48](../../reports/audits/2026-12-25-playtest-48.md), finding 1 · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 48](../../../reports/audits/2026-12-25-playtest-48.md), finding 1 · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
 Spring 5, Year 2, the tutorial's own map. Lightning lit the wood beside the hall. The fire burned for three days, up to the wagon and the workshops. It wounded three dwarves, took all the cloth and nearly half the wood, stopped the barley and left the forest ash.
 
-The log had one grey line of it, "Lightning set a fire near Bedroom #1.", and then "The fire has burned out.", 215 times. No alert, nothing under Threats, no red frame. I found out from the wood count. ([picture](../../reports/audits/2026-12-25-playtest-48/1-the-fire-has-burned-out.webp))
+The log had one grey line of it, "Lightning set a fire near Bedroom #1.", and then "The fire has burned out.", 215 times. No alert, nothing under Threats, no red frame. I found out from the wood count. ([picture](../../../reports/audits/2026-12-25-playtest-48/1-the-fire-has-burned-out.webp))
 
 The other way round, 61 of the first year's 222 lines were storms and lightning that harmed nothing. On Spring 23 they were 12 of 13. So the player has learnt to skip the one line that mattered.
 

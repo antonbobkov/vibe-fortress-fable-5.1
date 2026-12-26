@@ -10,6 +10,7 @@
 import type { LogLine, VerminTaken } from './announcements';
 import { LOG_SAVED_LINES } from './constants';
 import type { DrinkTold, FoodTold } from './drink-low';
+import type { FireTold } from './fire-watch';
 
 export interface UiState {
   camX: number;
@@ -56,6 +57,8 @@ export interface UiState {
   drinkTold: DrinkTold | null;
   /** 24 § Announcements and the log, Food a standing order eats: what its line told last, or null (saved when told). */
   foodTold: FoodTold | null;
+  /** 05 § Player-facing behavior: the fires that burn; null before the first is looked at (saved while one burns). */
+  fires: FireTold[] | null;
   /** Each breached cavern and its breach tile, `[cavern, tile]`, from `CavernBreached` (the threats panel says where). */
   breaches: [number, number][];
   cursor: { x: number; y: number } | null;
@@ -92,13 +95,14 @@ export interface SavedUiState {
   readonly verminTaken?: readonly VerminTaken[];
   readonly drinkTold?: { readonly level: number; readonly tick: number };
   readonly foodTold?: { readonly food: number; readonly tick: number };
+  readonly fires?: readonly FireTold[];
   readonly breaches?: readonly [number, number][];
-  readonly logTail: readonly { tick: number; severity: string; text: string; count?: number; focus?: number; category?: string; subject?: number; key?: string; days?: number; named?: number[] }[];
+  readonly logTail: readonly { tick: number; severity: string; text: string; count?: number; focus?: number; category?: string; subject?: number; key?: string; days?: number; last?: number; named?: number[] }[];
 }
 
 export function defaultUiState(z: number): UiState {
   return { camX: 0, camY: 0, z, zoom: 1, panel: null, sidebar: true, overlays: ['designations', 'zones'],
-    hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, wealthStood: 0, hallShut: null, hallHole: null, onceTold: [], waterFroze: false, cropHarvested: false, verminTaken: [], drinkTold: null, foodTold: null, breaches: [], cursor: null, mark: null };
+    hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, wealthStood: 0, hallShut: null, hallHole: null, onceTold: [], waterFroze: false, cropHarvested: false, verminTaken: [], drinkTold: null, foodTold: null, fires: null, breaches: [], cursor: null, mark: null };
 }
 
 /**
@@ -117,6 +121,10 @@ export function resetFortressState(ui: UiState): void {
   for (const [key, value] of Object.entries(fresh)) {
     if (!VIEW_FIELDS.has(key as keyof UiState)) target[key] = value;
   }
+}
+
+function copyFire(f: FireTold): FireTold {
+  return { ...f, live: [...f.live], trees: [...f.trees], took: f.took.map(([id, n]): [string, number] => [id, n]), burned: [...f.burned] };
 }
 
 /** The saved form: the state's persistent fields and the last `LOG_SAVED_LINES` log lines. */
@@ -147,6 +155,7 @@ export function toSaved(ui: UiState, log: readonly LogLine[]): SavedUiState {
     ...(ui.verminTaken.length === 0 ? {} : { verminTaken: ui.verminTaken.map((t) => ({ ...t, by: [...t.by] })) }),
     ...(ui.drinkTold === null ? {} : { drinkTold: { level: ui.drinkTold.level, tick: ui.drinkTold.tick } }),
     ...(ui.foodTold === null ? {} : { foodTold: { food: ui.foodTold.food, tick: ui.foodTold.tick } }),
+    ...(ui.fires === null || ui.fires.length === 0 ? {} : { fires: ui.fires.map(copyFire) }),
     ...(ui.breaches.length === 0 ? {} : { breaches: ui.breaches.map(([cavern, tile]): [number, number] => [cavern, tile]) }),
     logTail: tail.map((l) => ({ tick: l.tick, severity: l.severity, text: l.text,
       ...(l.count > 1 ? { count: l.count } : {}),
@@ -155,6 +164,7 @@ export function toSaved(ui: UiState, log: readonly LogLine[]): SavedUiState {
       ...(l.subject === undefined ? {} : { subject: l.subject }),
       ...(l.key === undefined ? {} : { key: l.key }),
       ...(l.days === undefined || l.days <= 1 ? {} : { days: l.days }),
+      ...(l.last === undefined ? {} : { last: l.last }),
       ...(l.named === undefined || l.named.length === 0 ? {} : { named: [...l.named] }) })),
   };
 }
@@ -189,6 +199,7 @@ export function fromSaved(ui: UiState, saved: SavedUiState): LogLine[] {
   ui.drinkTold = told !== undefined && (told.level === 0 || told.level === 1 || told.level === 2) && Number.isInteger(told.tick) ? { level: told.level, tick: told.tick } : null;
   const food = saved.foodTold;
   ui.foodTold = food !== undefined && Number.isInteger(food.food) && Number.isInteger(food.tick) ? { food: food.food, tick: food.tick } : null;
+  ui.fires = Array.isArray(saved.fires) ? saved.fires.map(copyFire) : null;
   ui.breaches = (saved.breaches ?? []).map(([cavern, tile]) => [cavern, tile]);
   ui.cursor = null;
   ui.mark = null;
@@ -204,6 +215,7 @@ export function fromSaved(ui: UiState, saved: SavedUiState): LogLine[] {
     ...(typeof l.key === 'string' && l.key !== '' ? { key: l.key } : {}),
     // T-741: a standing alert's days in a row; an older save's lines have none (one day).
     ...(typeof l.days === 'number' && Number.isInteger(l.days) && l.days > 1 ? { days: l.days } : {}),
+    ...(typeof l.last === 'number' ? { last: l.last } : {}),
     // The creatures a line names (the immigrants'); an older save's lines have none.
     ...(Array.isArray(l.named) && l.named.length > 0 ? { named: l.named.filter((id): id is number => typeof id === 'number') } : {}),
   }));

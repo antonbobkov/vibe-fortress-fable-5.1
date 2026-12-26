@@ -33,7 +33,7 @@ const same = (a: Scene, b: Scene): boolean => a.k === b.k && a.t === b.t && a.wh
 
 /** Moments that a hall would sooner carve than another: what it survived and whom it lost. */
 const GREAT: ReadonlySet<string> = new Set([
-  'raid_shut', 'raid_fled', 'raid_wiped', 'raid_looted', 'siege', 'death', 'death_by', 'cavern', 'feast', 'feast_dry', 'beast', 'beast_slain', 'embers', 'captain',
+  'raid_shut', 'raid_fled', 'raid_wiped', 'raid_looted', 'siege', 'death', 'death_by', 'cavern', 'feast', 'feast_dry', 'beast', 'beast_slain', 'embers', 'captain', 'pet_stand',
 ]);
 
 /** A small spread of the like-ranked, the same for the same tile, moment and hall. */

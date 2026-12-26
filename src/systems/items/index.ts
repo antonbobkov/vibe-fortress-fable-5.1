@@ -328,7 +328,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     // `13` § Registrations: the stocks panel and the `StockpileFull` note.
     ctx.register.panel({ id: 'stocks', title: 'Stocks', hotkey: 's' });
     ctx.register.announcement('StockpileFull', { severity: 'note', stringKey: 'announce.stockpile_full' });
-    ctx.register.announcement('MiasmaSpread', { severity: 'alert', stringKey: 'announce.miasma' });
+    ctx.register.announcement('MiasmaSpread', { severity: 'alert', stringKey: 'announce.miasma_from' });
     // § Artifacts: how one came or went is its line's key; `made` has 10's line.
     const artifactLine = (event: 'ArtifactGained' | 'ArtifactLost', severity: 'note' | 'alert', values: readonly string[]): void =>
       ctx.register.announcement(event, { severity, stringKey: event === 'ArtifactGained' ? 'announce.artifact.gained' : 'announce.artifact.lost', keyField: 'how', oneOf: { field: 'how', values } });

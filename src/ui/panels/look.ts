@@ -59,6 +59,7 @@ import { HOSTILE_FIELDS, hostileFields } from './look-hostile';
 import { attributeRows, CreatureGraphics, equipmentSpans, identityLine, isDwarf, kitSkills, likesText, needCells, needCellWidth, personalityText, PORTRAIT_ROWS, productivityText, relationsSpans, skillBar, titleNames, wearingSpans } from './look-dwarf';
 import { drawSpanRow, spansText, stringSpans, wrapSpans, type LinkSink, type LookTarget, type Span } from './look-links';
 import { ideaColours, lookIdeaRows } from './units-ideas';
+import { deadRows } from './look-dead';
 import { LINGERER_FIELDS, lingererRows } from './look-lingerer';
 import { fightersBeyondFront } from './look-front';
 import { STRIKERS_PER_TILE } from '@systems/combat/constants';
@@ -625,6 +626,12 @@ function itemRow(readers: ReaderSet, registry: Registry, strings: Strings, id: E
   const rec = it.get(id);
   const def = rec === undefined ? undefined : it.def(rec.type);
   const name = itemName(readers, registry, strings, id).replace(/^\d+ /, '') + (def?.quality === true && rec !== undefined ? ` (${qualityWord(strings, rec.quality)})` : '');
+  // 24 § Inspection: a dead dwarf's body is no goods: what its burial waits for, and whether it has left.
+  const dead = deadRows({ readers, registry, strings }, id);
+  if (dead !== null) {
+    return { target: opens ? { kind: 'item', id } : null, glyph: inner ? '' : firstGlyph(registry.table<{ id: string; glyph?: string }>('items').byIndex(rec?.type ?? -1)?.glyph), name, fact: '', inner,
+      notes: dead.slice(1, 3).map((r) => ({ text: r.text, tone: r.tone === 'alert' ? 'alert' as const : 'text' as const })) };
+  }
   const notes: { text: string; tone: 'text' | 'dim' | 'alert' }[] = [];
   const flags = flagWords(strings, rec?.flags ?? 0);
   if (flags.length > 0) notes.push({ text: flags.join(', '), tone: 'dim' });
@@ -1339,7 +1346,10 @@ export function drawItemView(
   // An artifact's own rows take the place of the summary (13 § Artifacts), and how it is held is said only where "Borne by" and the place do not.
   const rec = it.get(id);
   const art = artifactRows(readers, strings, id, { quality: capitalize(qualityWord(strings, rec?.quality ?? 1)), enchant: enchantLine(readers, strings, id), creature: (who) => creatureLink(readers, registry, who) });
-  if (art === null) pinned(itemSummary(readers, strings, id));
+  // A dead dwarf's body is no goods: who it was takes the place of what a thing is.
+  const dead = deadRows({ readers, registry, strings }, id);
+  if (dead !== null) for (const r of dead) for (const part of wrapHang(r.text, width, 0)) pinned(part, r.tone === 'alert' ? t.alert : r.tone === 'value' ? t.value : t.text);
+  else if (art === null) pinned(itemSummary(readers, strings, id));
   else for (const group of art) {
     for (const r of group) row = drawArtifactRow(s, rect.col + 1, row, width, bottom, r, sink);
     rule();
@@ -1381,16 +1391,16 @@ export function drawItemView(
   }
   const fields = (pen: Pen): void => itemFields(s, pen, readers, registry, strings, id);
   // An artifact often has nothing left to say under its place: the foot's rule stands there alone then.
-  let says = art === null || picker !== undefined;
+  let says = (art === null && dead === null) || picker !== undefined;
   const found = (): void => { says = true; };
-  if (!says) fields({ cols: width, put: found, line: found, wrapped: found, spans: found });
+  if (!says && dead === null) fields({ cols: width, put: found, line: found, wrapped: found, spans: found });
   if (says) rule();
   const feet = footRows(bottom - row, foot?.action === undefined ? 0 : 1);
   if (feet > 0) drawLookFoot(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, strings, foot, false);
   const region = { col: rect.col, row, cols: rect.cols, rows: bottom - feet - row };
   // A choice the view's own key opened (an artifact's bearer) takes the fields' place while it is open.
   if (picker !== undefined) picker(region);
-  else scrolled(s, region, view, `item:${id}`, fields, sink);
+  else scrolled(s, region, view, `item:${id}`, dead === null ? fields : () => {}, sink);
 }
 
 /** Draw one row of an artifact's part of the item view, wrapped before what stands at its right; returns the row under it. */

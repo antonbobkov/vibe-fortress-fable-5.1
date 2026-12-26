@@ -53,7 +53,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `TileFrozen` / `TileThawed` | `tile` | 04 | 09, 23 |
 | `MistProduced` | `tiles[]` | 04 | ui |
 | `TemperatureTick` | — | 05 | 04, 13 |
-| `FireStarted` / `FireSpread` / `FireOut` | `tile` / `tiles[]` / `tiles[], set?` | 05 | 13, 14, 23, ui |
+| `FireStarted` / `FireSpread` / `FireOut` | `tile` / `tiles[], set?` / `tiles[], set?` | 05 | 13, 14, 23, ui |
 | `BurnDamage` | `id, amount` | 05 | 17 |
 | `ItemMelted` | `id` | 05 | 13 |
 | `TileIgnited` | `tile, dwarfId, set?` | 03 (an `ignite` job done: the firebrand spent), 18 (`set`: a raider's torch, a hoard drake's breath on a building or a field), 16 (`set`: a breath that ignites) | 05 (queues the ignition), 15 |
@@ -134,7 +134,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `StudyCompleted` | `studyId, workshopId, dwarfId, opens, workshopType` | 12 (a study reached its size; `opens` `workshop` or `recipes`, `workshopType` the workshop it opens, else the one it was done at) | 15, 24 (legend), ui |
 | `WorkshopBrought` | `workshopType, dwarfId, skill` | 12 (a dwarf of the fortress has a bringing craft at `CRAFT_KNOWN_LEVEL`) | 24 (legend), ui |
 | `ItemCreated` | `id, itemType, material, count` | 13 | 11, 12, 16, 17 |
-| `ItemDestroyed` | `id, itemType, reason, crafterId` | 13 | 10 (what took a dead dwarf's body), 11, 12, 15, 18 (the revenant's skull, a bog body) |
+| `ItemDestroyed` | `id, itemType, reason, crafterId, count` | 13 | 10 (what took a dead dwarf's body), 11, 12, 15, 18 (the revenant's skull, a bog body), ui |
 | `ItemMerged` | `id, into, count` | 13 (`items.merge`: stack `id` joined stack `into` and is gone, with no `ItemDestroyed`) | 11, ui |
 | `ArtifactGained` | `itemId, name, how[, byId]` | 13 (`how`: vault, bought, taken, made, regained, found; `byId` the dwarf who took it up) | 15, 24 (legend), ui |
 | `ArtifactLost` | `name, how, itemType, material[, civ, makerId, bearerId]` | 13 (one that was the hall's; `how`: stolen, looted, carried_off, sold, gifted, destroyed, left_abroad) | 15, 24 (legend), ui |
@@ -206,7 +206,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CaptainArtifactWarned` | `kind, edge, name, itemType, material, lines[], returned` | 18 (with a `ThreatWarning` whose captain carries an artifact; `lines`: every sentence of its traits and its quirk; `returned`: it was the hall's) | 24 (hint), ui |
 | `CaptainArtifactLeft` | `name` | 18 (a captain leaves the map with the artifact it carries, not with one it looted) | ui |
 | `RaidArrived` | `partyId, kind, size, edge` | 18 | 15, 16, 20, 21, 25, ui |
-| `RaidEnded` | `partyId, outcome` | 18 | 15, 21, 24 (milestone), ui |
+| `RaidEnded` | `partyId, outcome[, by, byWhat, byId, byName, bySex, byCount, byFell]` | 18 (`by`…: who of the hall did it alone, § Party AI, Who drove them off) | 15, 21, 24 (milestone), ui |
 | `BeastArrived` | `partyId, id, species, edge, tile[, name]` | 18 § Great beasts (`name`: the dwarf a black hound comes for) | ui |
 | `BeastSeen` | `partyId, id, species` | 18 § Great beasts (`id` a dwarf who sees the beast for the first time this visit) | 15 |
 | `BeastEngaged` | `partyId, id, species, by` | 18 § Great beasts (the fortress's first blow landed; `by` who struck, 0 for a trap) | ui |

@@ -1208,10 +1208,11 @@ export class ItemCore implements ItemsApi {
     }
     this.detach(itemId);
     const last = this.item(itemId);
+    const count = last.count;
     if (last.art !== undefined) this.artifactDestroyed(itemId, last, reason);
     this.account(itemId, last, -1);
     this.entities.destroy(itemId);
-    this.host.emit({ type: 'ItemDestroyed', id: itemId, itemType: this.host.facts.row(last.type).id, reason, crafterId: last.crafterId, quality: last.quality });
+    this.host.emit({ type: 'ItemDestroyed', id: itemId, itemType: this.host.facts.row(last.type).id, reason, crafterId: last.crafterId, quality: last.quality, count });
     this.notify(itemId, 'destroyed');
     this.host.destroyed?.(itemId);
   }

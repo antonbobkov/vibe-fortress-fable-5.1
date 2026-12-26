@@ -11,6 +11,7 @@ import { isCreatureHostile } from './factions';
 import { armorReduction } from './melee';
 import type { TargetManager } from './targets';
 import { drillsOnly } from './ward-call';
+import type { Aid } from './to-comrade';
 import type { BearerRefusal } from './bearer';
 import type { BearerWorth } from './bearer-worth';
 import { armorSpeedModifier } from './equipment';
@@ -37,6 +38,8 @@ export interface CombatReader extends BearerRules {
   isHostile(a: EntityId, b: EntityId): boolean;
   factionOf(id: EntityId): string;
   targetOf(id: EntityId): EntityId;
+  /** § Squads, to a comrade: whom a squad member goes to, or would if they were not too few; null for nobody. */
+  aidOf(id: EntityId): Aid | null;
   /** Last melee/ranged attack opportunity, from the saved engagement map. */
   lastEngagementTick(id: EntityId): number | undefined;
   squads(): readonly SquadWithId[];
@@ -81,9 +84,11 @@ export function makeCombatReader(
   shotHeldFor: (id: EntityId) => EntityId = () => 0,
   onHuntLine: (hunterId: EntityId, quarryId: EntityId) => EntityId = () => 0,
   brokenDoorAt: (tile: TileIndex) => boolean = () => false,
+  aidOf: (id: EntityId) => Aid | null = () => null,
 ): CombatReader {
   return {
     ...bearer,
+    aidOf,
     isHostile: (a: EntityId, b: EntityId): boolean => {
       return isCreatureHostile(entities, a, b, (id) => targets.targetOf(id));
     },

@@ -1,12 +1,14 @@
 # T-1703 — "corpse of Runa Marblecloak · Refuse · 2 ☼"
 
-**Source:** [play-test 48](../../reports/audits/2026-12-25-playtest-48.md), finding 9 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 48](../../../reports/audits/2026-12-25-playtest-48.md), finding 9 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
 "Runa Marblecloak has not left, unburied at (43,51,z27). A coffin gives rest; Look says what else would." I went to look, at two in the afternoon. The card said: Refuse. 2 ☼. Material: skull. Owner: no one. Flags: none.
 
-The ghost's own card says what she wants, but it is there only from sunset to sunrise. By day the body is all that Look can find, and it knows nothing. ([picture](../../reports/audits/2026-12-25-playtest-48/5-refuse-two-coins.webp))
+The ghost's own card says what she wants, but it is there only from sunset to sunrise. By day the body is all that Look can find, and it knows nothing. ([picture](../../../reports/audits/2026-12-25-playtest-48/5-refuse-two-coins.webp))
 
 ## How to reproduce
 

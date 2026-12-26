@@ -49,8 +49,20 @@ export const FIGHT_QUIET_TICKS = 1200;
 /** A `FireStarted` within this many ticks of a `LightningStrike` on its tile is that strike's fire (two materials ticks). */
 export const LIGHTNING_FIRE_TICKS = 20;
 
-/** The lightning note names the zone or building nearest the fire within this many tiles; farther, it names none. */
+/** A fire's line names the zone or building nearest it within this many tiles; farther, it burns out in the wilds. */
 export const LIGHTNING_PLACE_RADIUS = 30;
+/** 05 § Player-facing behavior, a fire that spreads: the tiles a fire has taken when it is told (*unmeasured*). */
+export const FIRE_TOLD_TILES = 10;
+/** It is the forest that burns, not the grass, once this many trees have caught. */
+export const FIRE_FOREST_TREES = 3;
+/** A fire that starts within this many tiles of a burning one is part of it. */
+export const FIRE_JOIN_TILES = 3;
+/** A fire's line says which way it goes once its burning tiles lie this far from its first, on the average. */
+export const FIRE_HEADING_TILES = 3;
+/** A fire's last line names this many kinds of goods it took, the most first, and counts the rest. */
+export const FIRE_TOOK_KINDS = 3;
+/** It names at most this many of those it burned; more are counted. */
+export const FIRE_BURNED_NAMES = 4;
 
 /** The immigrants line names each newcomer, with their best skill, in a wave of at most this many; a larger wave is counted. */
 export const LOG_IMMIGRANT_NAMES = 4;
@@ -100,7 +112,7 @@ export const TOMB_NAMES = 5;
 export const HERD_WINTER_NOTE_DAYS = 20;
 
 /** 13 § Rot, the alert before food rots: with a surplus (a season's eating left after the rot) it is a note, at most once in this many days. */
-export const ROT_SURPLUS_NOTE_DAYS = 7;
+export const ROT_SURPLUS_NOTE_DAYS = 28;
 /** 08 § Hives: days a hive stands empty for want of flowers before the log says why. */
 export const HIVE_EMPTY_DAYS = 10;
 
@@ -108,8 +120,7 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.rot_soon': [],
   'announce.workshop_no_container': ['container'],
   'announce.workshop_blocked': [],
-  'announce.miasma': [],
-  'announce.miasma_from': ['place'],
+  'announce.miasma_from': [],
   'announce.animal_starving': ['animal'],
   'announce.animal_starving.pasture': ['animal', 'pasture'],
   'announce.animal_starving.spare': ['animal'],
@@ -138,6 +149,22 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.no_hospital': [],
   'announce.wounded_wait': [],
 });
+
+/** 24 § Announcements and the log: a standing alert is told on its first day and on this one, in the days it has come; from then on it stands in Jobs. */
+export const LOG_STANDING_AGAIN_DAY = 3;
+
+/** The standing alerts of a life in danger: told every day. */
+export const LOG_DAILY_ALERTS: readonly string[] = Object.freeze([
+  'announce.animal_starving', 'announce.animal_starving.pasture', 'announce.animal_starving.spare', 'announce.animal_starving.shut',
+  'announce.animal_starving.shut_waits', 'announce.animal_starving.pasture_spare', 'announce.starving_shut_in', 'announce.thirsting_shut_in',
+]);
+
+/** The standing alerts of rot come and go with every heap: days without one end its run only when they are more than this. */
+export const LOG_ROT_GAP_DAYS = 7;
+export const LOG_ROT_ALERTS: readonly string[] = Object.freeze(['announce.rot_soon', 'announce.miasma_from']);
+
+/** The Jobs panel's "Waits for you" list shows this many of them; the rest are counted. */
+export const WANTS_SHOWN = 4;
 
 /**
  * The seasonal notes (24 § Announcements and the log): notes of a condition that, once told, stands
@@ -639,5 +666,3 @@ export const PLACED_WAIT_DAYS = 5;
 /** The same: the kinds of thing the line names at most, the most of a kind first (*unmeasured*). */
 export const PLACED_WAIT_KINDS = 3;
 export const HERD_NEWS_SIZE = 20;
-/** The places a day's miasma line names before it counts the rest. */
-export const LOG_MIASMA_PLACES = 4;
