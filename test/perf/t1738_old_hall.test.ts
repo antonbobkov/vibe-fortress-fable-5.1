@@ -9,7 +9,7 @@
  */
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { loadGame } from '@app/game-save';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
@@ -25,6 +25,13 @@ const N = Number(process.env['T1738_N'] ?? 2);
 const DAYS = Number(process.env['T1738_DAYS'] ?? 14);
 
 type Order = { type: 'SquadOrder'; squadId: number; order: Record<string, unknown> };
+/** Of kind `raid` is the plain raid, which comes for the hearth: what the two others are set beside. */
+let plain = false;
+vi.mock('@systems/threats/aims', async (original) => {
+  const real = await original<typeof import('@systems/threats/aims')>();
+  return { ...real, chooseAim: ((...args) => (plain ? null : real.chooseAim(...args))) as typeof real.chooseAim };
+});
+
 type Threats = { aims: Record<string, unknown>; rng: RngStream; schedule: Map<string, ThreatScheduleEntry>; pendingArrivals: unknown[]; renownVal: number };
 
 const PEOPLES = ['hillfolk', 'wildwood', 'mountainhome'];
@@ -39,6 +46,7 @@ async function play(save: string, kind: string, answer: string, n: number): Prom
   threats.pendingArrivals.length = 0;
   // An aim is asked for by name; the road's caravan is due six days on.
   const aimed = kind === 'road' || kind === 'call';
+  plain = kind === 'raid';
   if (aimed) threats.aims['next'] = kind;
   const trade = world.scheduler.byId('20') as unknown as { scheduleState: Record<string, { nextArrivalTick: number }>; active: unknown };
   const people = PEOPLES[n % PEOPLES.length] as string;

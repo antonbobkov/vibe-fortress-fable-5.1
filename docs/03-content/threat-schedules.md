@@ -117,6 +117,39 @@ Fractions of `size` by role; the remainder after rounding goes to warriors. A ca
 | siege | 70% | 30% | 1 (+1 per 20 members) | per table | 2 | 1 |
 | bandits | 100% (`hillfolk_bandit`) | 0 | 0 | 0 | 0 | 0 |
 
+## What is meant to happen to an old hall
+
+From renown 120 a hall of peril 2 reads the rows of peril 4, and every party is as large as it will ever be: a raid of 24 and its specialists, a siege of 40. That is meant. In a gate passage more goblins hardly tell, and 66 is as many as a map should carry. So past renown 150 (`OLD_HALL_RENOWN`) the schedule does not send more: it sends some raids for something else ([18 § What an old hall is worth](../02-systems/18-threats-monsters-and-raids.md)).
+
+**What the gate costs** such a hall, measured on five saves of play-test 51 (renown 191 to 275, 90 to 105 dwarves, five squads; run 51968692473, a hundred games, in 88 of which the party came):
+
+| Party | Order | Games | Dwarves dead, a game | The worst | Goblins dead, a game | Goods lost |
+|---|---|---|---|---|---|---|
+| raid, 24 | none (Calm) | 22 | 0.3 | 2 | 15 | none |
+| raid, 24 | Hearth alert | 22 | 0.1 | 1 | 13 | none |
+| siege, 40 | none (Calm) | 22 | 2.4 | 7 | 33 | none |
+| siege, 40 | Hearth alert | 22 | 1.8 | 4 | 35 | none |
+
+The sieges were measured before T-1745, which has a siege stand up to traps; the raid at Calm was measured again after it, and is the same (16 games, 0.3 dead, 15 goblins). A siege is still felt. A raid is not, order or no order, and a raid is what comes most often: that is why the two purposes below are a raid's.
+
+**What the two purposes cost**, on four of the same saves, the same raid of 24:
+
+| Purpose | What the hall does | Games | How it ends | Dwarves dead, a game | Goblins dead, a game |
+|---|---|---|---|---|---|
+| the road | nothing | 12 | the caravan turned back in 11 | 0 | 0 |
+| the road | one squad goes out | 12 | driven off in 12, and thanked | 0.1 | 12 |
+| the road | every squad goes out | 12 | driven off in 12, and thanked | 0.1 | 15 |
+| the call | the dwarf goes out as he stands | 32 | he won 14, was beaten and spared in 18 | 0.03 | the captain, if he won |
+| the call | he is given the weapon he knows, and goes out (two of the halls) | 16 | the captain fell in 16 | 0.1 | the captain |
+| the call | refused | 14 | a raid at the gate, beaten | 0.9, the worst 4 | 16 |
+| the call | everybody falls on them | 16 | beaten | 0.6, the worst 2 | 17 |
+
+Refusing and falling on them were measured after T-1745 (run 51985512095); the roads and the duels before it (runs 51970153049, 51980970207, 51983750851), and neither is fought among the hall's traps.
+
+- **The road** asks whether the player goes out at all. The price of staying in is that people's trade for a year. Five squads in steel pay little for going, and one squad is enough; what a hall with weak squads pays is not measured. While they are out the gate has nobody.
+- **The call** asks for one dwarf. It is the cheapest way out in lives, and brings the least: no iron to gather, and often a legend in a hospital bed. The weapon he holds decides most of it: in two of the halls he had a warhammer he had never learnt, and won none of sixteen; with the sword he knew, the captain fell in all sixteen. Refused, the captain and his hammer come in with the rest, and cost three times what a raid does. A passage of traps can take the captain before he has said a word.
+- **How often.** One or two raids come in a year, and about two in three have a purpose (`AIM_PERMILLE`), if a caravan is due or there is somebody to call: one a year, more or less. Ambushes, sieges, thieves and great beasts come as ever.
+
 ## Siege breakers
 
 Specialists that open, break or dig through what the fortress hides behind ([18](../02-systems/18-threats-monsters-and-raids.md) § Siege breakers; [design](../../reports/designs/2026-11-28-siege-breakers.html)). Each role is a row, so any one can be turned off alone. A role joins a party of a kind it comes with when the party is warned of (or arrives, for a party with no warning) on or after the first season its peril's column names, and the fortress's renown is at least the row's floor. The column read is the schedule peril (the region's, stepped by renown, [18](../02-systems/18-threats-monsters-and-raids.md) § Schedule peril), as trollkin and hexers read it. `serene_vale` never sees breakers. A role that comes with a raid comes with every raid; one that comes with a late raid comes with a raid only while the schedule brings no sieges, as the late raid that stands in for the siege that has not come.
