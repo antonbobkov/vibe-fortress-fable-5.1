@@ -78,6 +78,11 @@ export interface Screen {
   pointerMove?(p: CellPointer): void;
   pointerUp?(p: CellPointer): void;
   wheel?(w: CellWheel): void;
+  /**
+   * Work is going on behind the screen that wants the processor, and nothing on it moves by itself: it is drawn again
+   * `CALM_FRAME_MS` after the last time, and at once when something was pressed or has come in.
+   */
+  calm?(): boolean;
 }
 
 /** Click the widget under a pointer-down, from the regions the last frame recorded. */

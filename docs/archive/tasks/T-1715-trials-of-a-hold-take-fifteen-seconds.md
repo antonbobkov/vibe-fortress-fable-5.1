@@ -1,5 +1,7 @@
 # T-1715 — The trials for a goblin hold take fifteen seconds to stand
 
+**Closed:** 2026-12-26.
+
 **Source:** speed audit of 2026-12-26 · **Severity:** medium: it is the raid whose odds matter most · **Size:** M (what is tried, and how it is shown) · **Needs:** nothing · **Status:** open
 
 ## What was seen
@@ -26,3 +28,21 @@ One of these, or both:
 ## Done when
 
 A hold shows its first figures within four seconds on the same machine.
+
+## What was done
+
+On four virtual cores (Actions run 51933572566, medians of four passes, seconds from the key; this machine's hold took 8.2 s to the twelfth trial, the audit's 9.3):
+
+| Place | First figures, before | First figures, now | Twelfth trial, now | All, before | All, now |
+|---|---|---|---|---|---|
+| lair | 1.7 (12 trials) | 0.6 (6 trials) | 0.9 | 3.7 | 2.4 |
+| steading | 3.2 | 1.3 | 2.0 | 7.8 | 5.7 |
+| goblin hold | 8.2 | 3.2 | 5.3 | 13.8 | 9.2 |
+
+- Figures show after six trials, everywhere, and say how rough they are ("Only 6 tries of the storm: a rough idea", "about 2", "none so far"). At twelve the words firm up, each in its place.
+- The threads are started, and have read the game in, when the raids are looked at, and are kept for a minute.
+- The first order is tried at once; only a change waits for the next key.
+- While trials run and nothing is pressed the window is drawn four times a second, and a portrait is drawn once and copied: drawing took the processor from the fights.
+- A fight asks for its lines of fire many at a time (6% of a fight). 390 fights of ten kinds were compared before and after, result and film: all the same.
+
+**A trial is not ended early.** After the last foe is down a won fight still has 20 to 45% of its ticks, and in them it is settled who bleeds to death, who is freed and what is carried out. A fight that turned back has no such end.

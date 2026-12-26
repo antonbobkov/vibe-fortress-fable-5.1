@@ -1,9 +1,11 @@
 /**
  * T-992: glyph mode loads no art (`01-architecture/graphical-mode.md` § Loading). The modules the
- * entry point reaches through static imports (the ones a launch evaluates before its first frame)
- * include no art module under `render/sprites/art/`, not the graphical map painter, its renderer or
- * its layers, and not the graphical interface painter: those come with `app/graphics-kit.ts`, which
- * only a dynamic import reaches. Type-only imports are erased and do not count.
+ * entry point and the game reach through static imports include no art module under
+ * `render/sprites/art/`, and not the graphical map painter, its renderer or its layers: those come with
+ * `app/graphics-kit.ts`, which only a dynamic import reaches. Type-only imports are erased and do not count.
+ *
+ * T-1714: the entry point's own are the front's alone (`01-architecture/architecture-overview.md` § The parts of
+ * the page): not the game, the content, the simulation or a screen of the fortress.
  */
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -66,7 +68,15 @@ function reachable(entry: string): Set<string> {
 }
 
 describe('T-992 glyph mode loads no art', () => {
-  const reached = reachable(join(ROOT, 'src/app/main.ts'));
+  const front = reachable(join(ROOT, 'src/app/main.ts'));
+  const reached = new Set([...front, ...reachable(join(ROOT, 'src/app/game.ts'))]);
+
+  it('T-1714: the front reaches the menu and the intro, and nothing of what comes behind them', () => {
+    for (const f of ['src/app/front.ts', 'src/ui/screens/main_menu.ts', 'src/ui/screens/intro_deep.ts', 'src/ui/graphical/painter.ts', 'src/app/parts.ts']) expect(front.has(f), f).toBe(true);
+    // A system's constants may be read; they import nothing.
+    const behind = [...front].filter((f) => f === 'src/app/game.ts' || f === 'src/content/loader.ts' || (f.startsWith('src/systems/') && !f.endsWith('/constants.ts')) || f.startsWith('src/ui/panels/') || f === 'src/ui/messages.ts');
+    expect(behind).toEqual([]);
+  });
 
   it('the walk reaches the glyph path', () => {
     for (const f of ['src/app/game.ts', 'src/render/compositor.ts', 'src/ui/screens/fortress.ts', 'src/ui/graphical/portraits.ts', 'src/app/graphics-slot.ts']) {
@@ -74,12 +84,12 @@ describe('T-992 glyph mode loads no art', () => {
     }
   });
 
-  it('no art module, no graphical painter is reached by a static import', () => {
+  it('no art module, no map painter is reached by a static import', () => {
     const graphics = [...reached].filter(
       (f) =>
         f.startsWith('src/render/sprites/art/') ||
         f.startsWith('src/render/iso/layers/') ||
-        ['src/render/iso/painter.ts', 'src/render/iso/renderer.ts', 'src/render/iso/map-view-iso.ts', 'src/ui/graphical/painter.ts', 'src/app/graphics-kit.ts'].includes(f),
+        ['src/render/iso/painter.ts', 'src/render/iso/renderer.ts', 'src/render/iso/map-view-iso.ts', 'src/app/graphics-kit.ts'].includes(f),
     );
     expect(graphics).toEqual([]);
   });

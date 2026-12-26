@@ -181,6 +181,51 @@ function drawLayers(def: SpriteDef, facing: number, anim: string, frame: number,
   return { layers: { tinted: flip(r) as Raster, accent: flip(shown(r.layer('accent'))), glow: flip(shown(r.layer('glow'))) }, sided };
 }
 
+type DrawnLayers = ReturnType<typeof drawLayers>;
+
+/** What {@link drawAhead} has drawn and no atlas has taken yet, by sprite and then by {@link aheadKey}. */
+const ahead = new WeakMap<SpriteDef, Map<string, DrawnLayers>>();
+const aheadKey = (facing: number, anim: string, frame: number, mirrored: boolean): string => `${facing}|${anim}|${frame}|${mirrored ? 1 : 0}`;
+
+/** {@link drawLayers}, or what was drawn ahead for it, taken out. A drawing is the same whenever it is made: it reads nothing but its arguments. */
+function layersOf(def: SpriteDef, facing: number, anim: string, frame: number, origin: Point, mirrored: boolean): DrawnLayers {
+  const drawn = ahead.get(def);
+  const key = aheadKey(facing, anim, frame, mirrored);
+  const hit = drawn?.get(key);
+  if (hit === undefined) return drawLayers(def, facing, anim, frame, origin, mirrored);
+  drawn?.delete(key);
+  return hit;
+}
+
+/** Every drawn frame of the sprites, in the order an atlas lists them. */
+function* framesOf(sprites: SpriteRegistry): Generator<{ readonly def: SpriteDef; readonly facing: number; readonly anim: string; readonly frame: number; readonly origin: Point }> {
+  for (const def of sprites.all()) {
+    const origin = tileOrigin(def.anchor, STEEP_TILE_BASIS);
+    for (const facing of drawnFacings(def.facings)) {
+      for (const anim of Object.keys(def.frames).sort()) {
+        for (let frame = 0; frame < (def.frames[anim] as number); frame += 1) yield { def, facing, anim, frame, origin };
+      }
+    }
+  }
+}
+
+/**
+ * Draw the frames of the next atlas before it is built, one at each step: nearly all of a build's time. The launch
+ * takes the steps between the frames of the main menu, so that the page never stops for the second or two it all takes.
+ */
+export function* drawAhead(sprites: SpriteRegistry = SPRITES): Generator<void> {
+  for (const { def, facing, anim, frame, origin } of framesOf(sprites)) {
+    let drawn = ahead.get(def);
+    if (drawn === undefined) ahead.set(def, (drawn = new Map()));
+    const plain = drawLayers(def, facing, anim, frame, origin, false);
+    drawn.set(aheadKey(facing, anim, frame, false), plain);
+    yield;
+    if (!plain.sided || def.facings === 1) continue;
+    drawn.set(aheadKey(facing, anim, frame, true), drawLayers(def, facing, anim, frame, origin, true));
+    yield;
+  }
+}
+
 export interface AtlasBuildOptions {
   /** The glyph set's design masks (the browser atlas's `glyphMasks()`, or `fontGlyphMasks` in Node). */
   readonly masks: readonly GlyphMask[];
@@ -301,19 +346,12 @@ export class SpriteAtlas {
       return drawn.length - 1;
     };
     const addLayers = (key: string, l: FrameLayers, anchor: Point): readonly [number, number, number] => [add(key, l.tinted, anchor), add(key, l.accent, anchor), add(key, l.glow, anchor)];
-    for (const def of sprites.all()) {
-      const origin = tileOrigin(def.anchor, STEEP_TILE_BASIS);
+    for (const { def, facing, anim, frame, origin } of framesOf(sprites)) {
+      const plain = layersOf(def, facing, anim, frame, origin, false);
+      const at = addLayers(def.key, plain.layers, def.anchor);
       const mirrorAnchor = { x: def.size.w - def.anchor.x, y: def.anchor.y };
-      for (const facing of drawnFacings(def.facings)) {
-        for (const anim of Object.keys(def.frames).sort()) {
-          for (let frame = 0; frame < (def.frames[anim] as number); frame += 1) {
-            const plain = drawLayers(def, facing, anim, frame, origin, false);
-            const at = addLayers(def.key, plain.layers, def.anchor);
-            const mirror = !plain.sided ? 'flip' : def.facings === 1 ? 'same' : addLayers(def.key, drawLayers(def, facing, anim, frame, origin, true).layers, mirrorAnchor);
-            frames.push({ lookup: lookupKey(def.key, facing, anim, frame), plain: at, mirror });
-          }
-        }
-      }
+      const mirror = !plain.sided ? 'flip' : def.facings === 1 ? 'same' : addLayers(def.key, layersOf(def, facing, anim, frame, origin, true).layers, mirrorAnchor);
+      frames.push({ lookup: lookupKey(def.key, facing, anim, frame), plain: at, mirror });
     }
     const glyphs = new Set<number>([this.question]);
     for (const key of this.keys.all()) glyphs.add(this.glyphIndex(this.keys.row(key)?.glyph ?? '?'));

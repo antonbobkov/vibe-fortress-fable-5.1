@@ -14,8 +14,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1642 | [An aim for the weeks when a new hall has none](work/T-1642-an-aim-for-the-first-winter.md) | [play-test 42](../reports/audits/2026-12-25-playtest-42.md) | — | open |
 | T-1647 | [Mock-ups of the far map, the panel, the send screen and the tale viewer](work/T-1647-raids-mockups.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
 | T-1713 | [Six masters of arms lose nobody to a drake, and one dwarf in two raids on a goblin hold](work/T-1713-masters-feel-no-hold.md) | [raids measured](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
-| T-1714 | [The first load of the page has grown by half in four days](work/T-1714-first-load-half-again-as-big.md) | [speed](../reports/audits/2026-12-26-speed.md) | — | open |
-| T-1715 | [The trials for a goblin hold take fifteen seconds to stand](work/T-1715-trials-of-a-hold-take-fifteen-seconds.md) | [speed](../reports/audits/2026-12-26-speed.md) | — | open |
 | T-1716 | [Soldiers go on a break and to bed while raiders are on the map](work/T-1716-on-a-break-while-raiders-stand-outside.md) | [play-test 49](../reports/audits/2026-12-26-playtest-49.md) | — | open |
 | T-1719 | [A lever one step from the hearth is never pulled at the Hearth alert, and nothing says why](work/T-1719-a-lever-nobody-pulls.md) | [play-test 49](../reports/audits/2026-12-26-playtest-49.md) | — | open |
 | T-1720 | ["22 jobs lie nearer the 37 miners", while all three picks are with the soldiers and on a raid](work/T-1720-the-picks-went-with-the-soldiers.md) | [play-test 49](../reports/audits/2026-12-26-playtest-49.md) | — | open |

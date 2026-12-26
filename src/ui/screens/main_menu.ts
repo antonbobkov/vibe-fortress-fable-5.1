@@ -17,7 +17,7 @@ import { clickHit, type CellPointer, type Screen } from '../screen';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { Rect } from '@render/cellbuffer';
-import { drawnCols, label, menu, moveSelection, visibleItems, type MenuItem } from '../widgets';
+import { drawnCols, label, menu, moveSelection, visibleItems, wrapHang, type MenuItem } from '../widgets';
 
 export interface MainMenuHost {
   /** The newest save's summary (`Emberhall · Year 2`), or `null` when there is no save. */
@@ -28,7 +28,14 @@ export interface MainMenuHost {
   available(entry: string): boolean;
   /** Open an entry: one of those, or `tutorial` or `playground`, which are always offered. */
   open(entry: string): void;
+  /** A line under the menu: the rest of the game is on its way, or a part of it did not come. */
+  notice?(): { readonly text: string; readonly bad: boolean } | null;
+  /** Whether to offer to load the page again (`open('reload')`). */
+  reloads?(): boolean;
 }
+
+/** The widest a line under the menu runs, in cells. */
+const NOTICE_COLS = 64;
 
 export class MainMenuScreen implements Screen {
   readonly id = 'main_menu' as const;
@@ -60,6 +67,7 @@ export class MainMenuScreen implements Screen {
         ? { id: 'continue', key: 'c', label: s.get('ui.menu.continue'), hidden: true }
         : { id: 'continue', key: 'c', label: s.get('ui.menu.continue'), detail: `(${save})` };
     return [
+      ...(this.host.reloads?.() === true ? [{ id: 'reload', key: 'r', label: s.get('ui.menu.reload') }] : []),
       { id: 'new_world', key: 'n', label: s.get('ui.menu.new_world') },
       // `ui-screens/menus-and-world.md` § Tutorial: the host starts it through `open('tutorial')`.
       { id: 'tutorial', key: 't', label: s.get('ui.menu.tutorial') },
@@ -88,6 +96,14 @@ export class MainMenuScreen implements Screen {
     label(surface, Math.floor((cols - Array.from(title).length) / 2), top, title, { fg: surface.theme.key });
     label(surface, Math.floor((cols - Array.from(subtitle).length) / 2), top + 1, subtitle, { fg: surface.theme.dim });
     menu(surface, at, top + 3, items, this.selected, (id) => this.choose(id));
+    const notice = this.host.notice?.() ?? null;
+    if (notice === null) return;
+    const width = Math.min(NOTICE_COLS, cols - 4);
+    let row = top + 3 + visibleItems(items).length + 3;
+    for (const line of wrapHang(notice.text, width, 0)) {
+      label(surface, Math.floor((cols - drawnCols(surface, line)) / 2), row, line, { fg: notice.bad ? surface.theme.alert : surface.theme.text });
+      row += 1;
+    }
   }
 
   choose(id: string): void {
