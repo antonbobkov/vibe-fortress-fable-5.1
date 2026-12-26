@@ -91,3 +91,5 @@ Pauses are 33 before and 33 after, hints 21 and 21: at most five of each a seaso
 `test/perf/log_reads.test.ts` plays a save on and feeds every event to the real log. Its player shuts the doors while raiders are there (nine days at most), puts all squads on Active, locks the door the log names, keeps drink, meals and coffins on order, says yes to every question, and in one hall raids every twelve days. It is a poor captain: four halls died out, so the battles here are worse than most. It does not lower an alert that a save began with. Actions runs: before 52013715949, after 52013749222 (first round) and 52015425563 (all); 12-20 build 52010833188, which ended red on a reporter's time-out with both halls' files whole.
 
 Stills of the siege hall's log, the same moment: `out/t-log-reads-shots/log-siege-before.png` and `log-siege-after.png`.
+
+The "after" still was taken after the first round of mends: the lines of the weeping and the quarrels, and a day's line moving up when it is news, came later.
