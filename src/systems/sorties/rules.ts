@@ -179,7 +179,7 @@ function winterCloses(hall: SortieHall, place: HeardPlace, days: number): boolea
   return false;
 }
 
-const distinct = (ids: readonly EntityId[]): EntityId[] => [...new Set(ids)].sort((a, b) => a - b);
+export const distinct = (ids: readonly EntityId[]): EntityId[] => [...new Set(ids)].sort((a, b) => a - b);
 
 /** All that is said of an order before it is given: its refusals in the order `SendSortie` checks them, and its counts. */
 export function checkOrder(hall: SortieHall, order: SortieOrder): SortieCheck {
@@ -198,7 +198,7 @@ export function checkOrder(hall: SortieHall, order: SortieOrder): SortieCheck {
   const people = distinct([...goes, ...hands]);
   const beasts = distinct(order.beasts);
 
-  const known = (order.squads.every((id) => entities.has(id, C.Squad)) && hands.every((id) => staysHome(hall, id) === null && !goes.includes(id))
+  const known = (order.squads.every((id) => entities.has(id, C.Squad)) && hands.every((id) => staysHome(hall, id) === null && (entities.get(id, C.Soldier)?.squadId ?? 0) === 0)
     && beasts.every((id) => carries(hall, id) > 0) && (!scouting || stays.length === 0));
   if (place === undefined || !known) refusals.push({ reason: 'not_found' });
   if (!wellFormed(order)) refusals.push({ reason: 'bad_setting' });
