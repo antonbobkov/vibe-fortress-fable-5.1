@@ -118,7 +118,7 @@ describe('T-1714 a part of the page', () => {
     const gone = (url: string): Error => new TypeError(`Failed to fetch dynamically imported module: ${url}`);
     const from = (url: string): Promise<unknown> => { asked.push(url); return asked.length < 2 ? Promise.reject(gone(url)) : Promise.resolve('here'); };
     expect(await loadPart(() => Promise.reject(gone('https://x.test/assets/game-abc.js')), at, from)).toBe('here');
-    expect(asked.map((url) => url.replace(/\d+$/, ''))).toEqual(Array(2).fill('https://x.test/assets/game-abc.js?again='));
+    expect(asked.map((url) => url.replace(/\d+$/, ''))).toEqual(Array(2).fill('https://x.test/assets/game-abc.js?'));
     expect(new Set(asked).size).toBe(2);
   });
 

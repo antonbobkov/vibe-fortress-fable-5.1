@@ -59,7 +59,7 @@ let names = 0;
  */
 export function anotherName(message: string): string | null {
   const url = /https?:\/\/[^\s?"“”]+\.js/.exec(message)?.[0];
-  return url === undefined ? null : `${url}?again=${(names += 1)}`;
+  return url === undefined ? null : `${url}?${(names += 1)}`;
 }
 
 /**
