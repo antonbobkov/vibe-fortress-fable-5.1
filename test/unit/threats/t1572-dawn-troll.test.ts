@@ -10,6 +10,8 @@ import type { TestWorld } from '../../scenarios/test-world';
 const EVENING = 18 * TICKS_PER_HOUR;
 const buildingsOf = (w: TestWorld, id: string) => w.game.world.entities.with(C.Building).filter((b) => w.game.registry.table<{ id: string }>('buildings').byIndex(w.game.world.entities.get(b, C.Building)!.type)?.id === id);
 
+const positionOf = (w: TestWorld, id: EntityId): number => { const p = w.game.world.entities.get(id, C.Position)!; return w.index(p.x, p.y, p.z); };
+
 describe('the dawn troll (18 § Great beasts, By night)', () => {
   it('let be: breaks three things a night, sleeps the days under a heap nobody shifts, and is gone the third morning', () => {
     const { w, door, dwarves } = beastHall({ seed: 't1572-troll', dwarves: 4, startTick: EVENING });
@@ -62,12 +64,23 @@ describe('the dawn troll (18 § Great beasts, By night)', () => {
     const beast = beastComes(w, 'dawn_troll');
     w.step(5 * TICKS_PER_HOUR);
     const body = w.game.world.entities.get(beast.id, C.Body)!;
+    // Somebody stands beside it hand to hand, on its own tile, and a log lies there.
+    const under = positionOf(w, beast.id);
+    const stander = w.spawnTame('dog', under);
+    const log = w.spawnItem('log', 'oak', under);
     const down = () => { w.game.world.entities.add(beast.id, C.Body, { ...w.game.world.entities.get(beast.id, C.Body) ?? body, conscious: false }); };
-    w.until(() => { if (w.game.world.entities.alive(beast.id)) down(); return w.events('BeastLeft').length > 0; }, TICKS_PER_DAY);
+    const hold = () => { if (w.game.world.entities.alive(beast.id)) w.game.world.services.movement!.teleport(stander, positionOf(w, beast.id)); };
+    w.until(() => { if (w.game.world.entities.alive(beast.id)) down(); hold(); return w.events('BeastLeft').length > 0; }, TICKS_PER_DAY);
     expect(w.events('BeastLeft')[0]).toMatchObject({ outcome: 'dawn' });
     const statue = buildingsOf(w, 'troll_statue')[0] as EntityId;
     expect(w.game.world.entities.get(statue, C.Building)).toMatchObject({ state: 'built' });
     expect(w.game.world.entities.get(statue, C.Building)?.settings['inputs']).toHaveLength(4);
     expect(w.game.world.entities.alive(beast.id)).toBe(false);
+    const stone = w.game.world.entities.get(statue, C.Building)!.origin;
+    expect(stone).toBe(under);
+    for (const id of [stander, log]) {
+      expect(positionOf(w, id)).not.toBe(stone);
+      expect(w.readers.pathing.passable(positionOf(w, id), 'walker')).toBe(true);
+    }
   }, 120_000);
 });

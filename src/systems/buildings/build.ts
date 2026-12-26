@@ -1760,7 +1760,11 @@ export class BuildingStore {
     map.markChunkDirty(at, true, true);
     this.host.emit({ type: 'BuildingPlaced', id, buildingType, tiles: [at] });
     this.onFootprintChanged([at]);
-    this.host.emit({ type: 'BuildingCompleted', id, buildingType, value: this.valueOf(this.get(id) as Building) });
+    // Nobody and nothing is shut in it: a dwarf may have stood hand to hand with the troll as the sun came up.
+    const left = this.get(id) as Building;
+    this.stepOffBlockedTiles(left);
+    for (const [item, to] of this.sealedItemMoves(left, []) ?? []) this.host.services.items?.dropAt(item, to);
+    this.host.emit({ type: 'BuildingCompleted', id, buildingType, value: this.valueOf(left) });
     return id;
   }
 
