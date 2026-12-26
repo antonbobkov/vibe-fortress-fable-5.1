@@ -72,7 +72,7 @@ Numbers in Markdown tables are written in the unit named in the column header. T
 
 ## Loading
 
-`content/loader.ts` runs at startup, before `World` is constructed:
+`content/loader.ts` runs at startup, before `World` is constructed (the main menu is up before it, from the few tables of `content/first.ts`, which the loader checks when it comes):
 
 1. Parse every JSON table.
 2. Validate each row against its schema (`schema.ts`, hand-written validators matching the type definitions). A failure reports table, row id, field and expected type, and stops the game with a visible error.

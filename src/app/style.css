@@ -21,3 +21,11 @@ body {
   height: 100%;
   image-rendering: pixelated;
 }
+
+/* The menu while the game is on its way (`front.ts`): over the game's own canvas, and gone when that is drawn. */
+#front {
+  position: fixed;
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+}

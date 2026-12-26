@@ -19,5 +19,6 @@ export default defineConfig({
   build: { target: 'es2022', outDir: 'dist', sourcemap: true, assetsInlineLimit: 0 },
   // Agent worktrees live under .claude/; watching them reloads the page on every agent build and
   // can crash the watcher on a file a test holds open (EBUSY).
-  server: { port: 5173, watch: { ignored: ['**/.claude/**', '**/dist/**', '**/coverage/**'] } },
+  // `warmup`: the game is imported once the menu is up, so a new server is asked for its modules late.
+  server: { port: 5173, warmup: { clientFiles: ['./src/app/game.ts', './src/app/graphics-kit.ts'] }, watch: { ignored: ['**/.claude/**', '**/dist/**', '**/coverage/**'] } },
 });

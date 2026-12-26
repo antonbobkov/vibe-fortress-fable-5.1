@@ -312,6 +312,18 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.menu.intro': 'Intro',
   'ui.menu.tutorial': 'Tutorial',
   'ui.menu.playground': 'Playground',
+  'ui.menu.reload': 'Load the page again',
+  // The parts of the page (`01-architecture/architecture-overview.md`): the menu is up before the game has come.
+  'ui.part.coming': '{entry}: one moment, the rest of the game is still on its way.',
+  'ui.part.starting': 'One moment, the game is on its way...',
+  'ui.part.game.slow': 'The rest of the game is taking long to come. It is still being fetched; loading the page again may be quicker.',
+  'ui.part.game.offline': 'The rest of the game has not come: there seems to be no connection. It is tried again every few seconds.',
+  'ui.part.game.newer': 'A newer release of the game came out while this page was open. Load the page again to play it. Your saves are kept.',
+  'ui.part.game.broken': 'The rest of the game has not come, and the site does not say why. It is tried again every few seconds; loading the page again may help.',
+  'ui.part.graphics.offline': 'The graphics have not come: there seems to be no connection. The game is drawn in glyphs; the display key tries again.',
+  'ui.part.graphics.newer': 'The graphics have not come: a newer release of the game is out. The game is drawn in glyphs until the page is loaded again.',
+  'ui.part.graphics.broken': 'The graphics have not come. The game is drawn in glyphs; the display key tries again, and loading the page again may help.',
+  'ui.part.save_first': 'Save before you load the page again.',
   // The playground (24 § Playground): its menu, its status line and what it does not do.
   'ui.playground.title': 'Playground',
   'ui.playground.subtitle': 'build and dig at once, for free, with no creatures',

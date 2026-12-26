@@ -9,6 +9,7 @@
 import type { IsoMapPainter } from '@render/iso/painter';
 import type { IsoMapView } from '@render/iso/map-view-iso';
 import type { GraphicalUiPainter } from '@ui/graphical/painter';
+import { loadPart } from './parts';
 
 /** The graphics mode's map painter, map view and interface painter. */
 export interface GraphicsKit {
@@ -31,5 +32,5 @@ export function installGraphics(next: GraphicsKit): void {
 
 /** Load the graphics kit (and with it every art module) once; resolves with it. */
 export async function loadGraphics(): Promise<GraphicsKit> {
-  return kit ?? (await import('./graphics-kit')).GRAPHICS_KIT;
+  return kit ?? (await loadPart(() => import('./graphics-kit'))).GRAPHICS_KIT;
 }

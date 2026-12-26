@@ -40,6 +40,8 @@ import type { AtlasStats, SpriteAtlas } from '@render/sprites/atlas';
 import type { IsoMapView } from '@render/iso/map-view-iso';
 import type { GraphicalUiPainter } from '@ui/graphical/painter';
 import { graphicsKit, loadGraphics, type GraphicsKit } from '@app/graphics-slot';
+import { PartError, type Trouble } from '@app/parts';
+import type { Front } from '@app/front';
 import { FIGHT_REST_MS, FightRunner } from '@app/fight-runner';
 import { SortieTrials } from '@app/sortie-record';
 import { TaleFightShow } from '@app/tale-fight';
@@ -55,6 +57,7 @@ import {
   manualSaveId,
   slugify,
   newestManualId,
+  newestPlayable,
   errorWords,
   readSaveHeader,
   rollAutosaves,
@@ -92,7 +95,7 @@ import { composeRuin } from '@app/ruins';
 import { surveyRoosts } from '@systems/terrain/generate/roost-survey';
 import { ruinsOf, withRuin } from '@systems/terrain/generate/ruins';
 import type { LegendReader } from '@systems/legend';
-import { SettingsStore } from '@app/settings-store';
+import { launchDisplay, SettingsStore } from '@app/settings-store';
 import { LoadoutStore } from '@app/loadout-store';
 import { Music, NO_PLACE, type MusicPlace, type MusicScene } from '@ui/music';
 import { Sounds, type SoundView } from '@ui/sounds';
@@ -104,7 +107,7 @@ import type { CombatReader } from '@systems/combat';
 import type { ThreatsReader } from '@systems/threats';
 import { DEFAULT_USER_SETTINGS, type UserSettings } from '@ui/settings';
 import type { TradeReader } from '@systems/trade';
-import { createStorage, StorageQuotaError } from '@platform/storage';
+import { createStorage, StorageQuotaError, type StorageAdapter } from '@platform/storage';
 import type { Command } from '@core/commands';
 import { EventListeners, type EventListener, type Unsubscribe } from '@core/events';
 import type { Registry } from '@core/registry';
@@ -267,6 +270,8 @@ export class Game {
   private mapPainter: IsoMapPainter | null = null;
   /** The graphics kit's load, under way or done (`graphics-slot.ts`); null until graphics mode is first wanted. */
   private graphicsLoad: Promise<void> | null = null;
+  /** Graphics mode's code did not come: why, and the words for it on the main menu. */
+  private graphicsTrouble: { readonly why: Trouble; readonly text: string } | null = null;
   /** The map of each mode as the fortress screen sees it (graphical-mode.md § `MapView`); the graphics one only in graphics mode. */
   private readonly glyphView: GlyphMapView = new GlyphMapView({
     cam: this.ui,
@@ -844,6 +849,7 @@ export class Game {
   private loadGraphicsKit(): Promise<void> {
     this.graphicsLoad ??= loadGraphics().then(
       () => {
+        this.graphicsTrouble = null;
         if (this.userSettings.display !== 'graphics' || this.display === 'graphics') return;
         this.switchDisplay('graphics');
         // The display key's notice shows while the code loads; the switch, however long it took, puts it up again.
@@ -854,7 +860,11 @@ export class Game {
         // Nothing loaded: glyphs stay, and the next switch tries again.
         this.graphicsLoad = null;
         this.userSettings.display = 'glyphs';
-        this.note('danger', this.strings.get('ui.display.failed', { reason: error instanceof Error ? error.message : String(error) }));
+        const why = error instanceof PartError ? error.trouble : 'broken';
+        const text = this.strings.get(`ui.part.graphics.${why}`);
+        this.graphicsTrouble = { why, text };
+        this.note('danger', why === 'offline' ? text : `${text} ${this.strings.get('ui.part.save_first')}`);
+        this.render();
       },
     );
     return this.graphicsLoad;
@@ -1856,10 +1866,20 @@ export class Game {
   // ---------- the screens outside the fortress (T-M1-12) ----------
 
   /** The first screen of a normal start (24 § Screens outside the fortress). */
-  async showMainMenu(): Promise<void> {
+  async showMainMenu(selected?: string): Promise<void> {
     this.newest = await this.newestSaveSummary();
-    this.resetTo(this.mainMenu());
+    const menu = this.mainMenu();
+    if (selected !== undefined) menu.selected = selected;
+    this.resetTo(menu);
     this.render();
+  }
+
+  /** Go on from the front (`front.ts`), at its menu: its keys and where the pointer is, then what was chosen there. */
+  goOnFrom(front: Pick<Front, 'keys' | 'pointerAt' | 'chosen'>): void {
+    if (front.pointerAt !== null) this.pointerMove(front.pointerAt);
+    for (const key of front.keys) this.handleKey(key);
+    const top = this.top();
+    if (front.chosen !== null && top instanceof MainMenuScreen) top.choose(front.chosen);
   }
 
   /**
@@ -1912,7 +1932,11 @@ export class Game {
             if (entry === 'intro') this.openIntro();
             if (entry === 'tutorial') void this.startTutorial();
             if (entry === 'playground') this.openPlayground();
+            if (entry === 'reload') (globalThis as { location?: { reload(): void } }).location?.reload();
         },
+        notice: () => (this.graphicsTrouble === null ? null : { text: this.graphicsTrouble.text, bad: true }),
+        // At the menu nothing is lost by it. Without a line the page would be gone, so then the display key is the way on.
+        reloads: () => this.graphicsTrouble !== null && this.graphicsTrouble.why !== 'offline',
       },
       this.keymap,
       this.strings,
@@ -3008,6 +3032,10 @@ export interface BootOptions {
   readonly canvasId?: string;
   readonly seed?: string;
   readonly scheduler?: FrameScheduler;
+  /** The page's storage, where it is open already. */
+  readonly storage?: StorageAdapter;
+  /** The front whose menu is up (`launch.ts`): the game opens on the menu as it stands there. Without it, on the intro or the menu. */
+  readonly front?: Pick<Front, 'menu' | 'touched'>;
 }
 
 /**
@@ -3022,7 +3050,7 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
   if (element === null) throw new Error('boot: no canvas element');
   const canvas = element as unknown as CanvasLike;
   const dpr = window.devicePixelRatio > 0 ? window.devicePixelRatio : 1;
-  const storage = createStorage();
+  const storage = options.storage ?? createStorage();
   const testBuild = import.meta.env.MODE === 'test';
   const query = testBuild ? new URLSearchParams(window.location.search) : null;
   const game = new Game({
@@ -3044,13 +3072,10 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     // 12 § Studies: a test build may turn studies on or off for its new games (`?studies=on`, `=off`).
     ...(query?.get('studies') === 'on' ? { studies: true } : query?.get('studies') === 'off' ? { studies: false } : {}),
   });
-  // A new player starts in graphics mode, a stored display is kept. A test build starts in glyph
-  // mode whatever the store says; `?display=graphics` starts it in graphics mode, and
-  // `?display=settings` as a release build starts. The choice is not saved until a setting changes.
-  const display = query?.get('display') ?? null;
-  await game.loadSettings(!testBuild || display === 'settings' ? undefined : display === 'graphics' ? 'graphics' : 'glyphs');
-  // A launch in graphics mode loads its code before the first frame (glyph mode never loads it):
-  // the page stays black until it has come. If it cannot load or start, the launch draws glyphs.
+  // A new player starts in graphics mode, a stored display is kept. The choice is not saved until a setting changes.
+  await game.loadSettings(launchDisplay(query));
+  // A launch in graphics mode loads its code before its first frame (glyph mode never loads it): the front stands
+  // over it until it has come. If it cannot load or start, the launch draws glyphs.
   await game.displayReady();
   await game.loadouts.load();
   // 24 § Music, § Sound effects: audio waits for the first key press or click, and a test build makes none.
@@ -3060,7 +3085,7 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
       return (settings.music && settings.musicVolume > 0) || (settings.sounds && settings.soundVolume > 0) || (settings.ambience && settings.ambienceVolume > 0);
     };
     const gate = new AudioGate(wanted, browserAudioContext, MUSIC_REVERB_S, MUSIC_SUSPEND_DELAY_S);
-    gate.attach(window as unknown as EventTargetLike);
+    gate.attach(window as unknown as EventTargetLike, options.front?.touched === true);
     game.attachAudio(() => gate.output());
   }
   const start = query?.get('start') ?? null;
@@ -3069,6 +3094,7 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
   if (playground !== null && start === null) await game.startPlayground(playground);
   else if (start === 'flat-test') await game.start({ seed: options.seed ?? 'deepholm', ...(query?.get('embark') === 'default' ? { embark: 'default' as const } : {}) });
   // The intro plays at launch as its setting says; a test build skips it unless `?intro=on`.
+  else if (options.front !== undefined) await game.showMainMenu(options.front.menu.selected);
   else if ((!testBuild || query?.get('intro') === 'on') && game.introAtLaunch()) game.openIntro();
   else await game.showMainMenu();
 
@@ -3164,29 +3190,4 @@ export function finalEndOf(header: SaveHeader): SaveEnd {
 /** The end a final save's header records for an end reason. */
 function endOf(reason: EndReason): SaveEnd {
   return reason.kind === 'all_dead' ? 'fell' : reason.kind;
-}
-
-/**
- * Whether save `a` was written after save `b` (24 § Main menu, Continue): by the time each was
- * written; a save whose time is not known (a record older than the time's keeping) counts as written
- * before any whose time is. Between two of the same time, or neither known, the later game tick, then
- * the larger id.
- */
-export function writtenAfter(a: { readonly id: string; readonly header: SaveHeader; readonly writtenAt?: number },
-  b: { readonly id: string; readonly header: SaveHeader; readonly writtenAt?: number }): boolean {
-  const at = a.writtenAt ?? -1;
-  const bt = b.writtenAt ?? -1;
-  if (at !== bt) return at > bt;
-  if (a.header.calendar.tick !== b.header.calendar.tick) return a.header.calendar.tick > b.header.calendar.tick;
-  return a.id > b.id;
-}
-
-/** The save `Continue` loads: the one written last that is not a final save, or null when there is none. */
-export function newestPlayable<T extends { readonly id: string; readonly header: SaveHeader; readonly writtenAt?: number }>(saves: readonly T[]): T | null {
-  let newest: T | null = null;
-  for (const save of saves) {
-    if (save.header.kind === 'final') continue;
-    if (newest === null || writtenAfter(save, newest)) newest = save;
-  }
-  return newest;
 }

@@ -536,3 +536,28 @@ export async function newestManualId(saves: SaveManager): Promise<string | null>
   manual.sort((a, b) => Number(b.id.slice(7)) - Number(a.id.slice(7)));
   return (manual[0] as { id: string }).id;
 }
+
+/**
+ * Whether save `a` was written after save `b` (24 § Main menu, Continue): by the time each was
+ * written; a save whose time is not known (a record older than the time's keeping) counts as written
+ * before any whose time is. Between two of the same time, or neither known, the later game tick, then
+ * the larger id.
+ */
+export function writtenAfter(a: { readonly id: string; readonly header: SaveHeader; readonly writtenAt?: number },
+  b: { readonly id: string; readonly header: SaveHeader; readonly writtenAt?: number }): boolean {
+  const at = a.writtenAt ?? -1;
+  const bt = b.writtenAt ?? -1;
+  if (at !== bt) return at > bt;
+  if (a.header.calendar.tick !== b.header.calendar.tick) return a.header.calendar.tick > b.header.calendar.tick;
+  return a.id > b.id;
+}
+
+/** The save `Continue` loads: the one written last that is not a final save, or null when there is none. */
+export function newestPlayable<T extends { readonly id: string; readonly header: SaveHeader; readonly writtenAt?: number }>(saves: readonly T[]): T | null {
+  let newest: T | null = null;
+  for (const save of saves) {
+    if (save.header.kind === 'final') continue;
+    if (newest === null || writtenAfter(save, newest)) newest = save;
+  }
+  return newest;
+}
