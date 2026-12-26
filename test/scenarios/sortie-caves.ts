@@ -1,6 +1,6 @@
 /**
  * T-1649: parties of the hall's own raids and the beast caves they go to, for the fight's tests and its table of odds.
- * One in four or so of a party shoots; the rest have an axe and a shield. `green` is Novice (2), `trained` Skilled (8), `veteran` 10.
+ * One in four or so of a party shoots; the rest have an axe and a shield. `green` is Novice (2), `trained` Skilled (8), `good` 5, `veteran` 10.
  */
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { partyOf } from '@app/pocket';
@@ -16,7 +16,7 @@ export type SortieArmour = 'leather' | 'iron' | 'steel';
 
 export interface SortieParty {
   readonly size: number;
-  readonly skill: 'green' | 'trained' | 'veteran';
+  readonly skill: 'green' | 'good' | 'trained' | 'veteran';
   readonly armour: SortieArmour;
   /** How many of them shoot; a quarter if not said. */
   readonly shots?: number;
@@ -39,7 +39,7 @@ export interface SortieSending {
 export function sortieParty(p: SortieParty, seed = 't1649-hall'): SortieSending {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
   const z = FLAT_TEST_SURFACE_Z;
-  const level = { green: 2, trained: 8, veteran: 10 }[p.skill];
+  const level = { green: 2, good: 5, trained: 8, veteran: 10 }[p.skill];
   const { weapon, shield, kit } = ARMOUR[p.armour];
   const shots = p.shots ?? Math.round(p.size / 4);
   const station = w.index(46, 40, z);
