@@ -577,6 +577,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       forbiddenTiles: core.forbidden.slice(),
       cavernBreached: [core.cavernBreached[0], core.cavernBreached[1], core.cavernBreached[2]],
       ...(core.cavernWatch.length > 0 ? { cavernWatch: core.cavernWatch.map((w): [number, TileIndex, TileIndex] => [w[0], w[1], w[2]]) } : {}),
+      ...(core.cavernBreached.some((b) => b) ? { cavernsWhole: true as const } : {}),
       layerStack: this.layerStack.map((l) => ({ ...l })),
       rng: (this.rng as RngStream).state(),
       bigDigCounter: this.bigDigCounter,
@@ -665,6 +666,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     for (const tile of core.designated.slice()) {
       if (SEEN_DESIGNATIONS.includes(core.host.map.designationAt(tile)) && !core.host.map.hasFlag(tile, TileFlag.Discovered)) core.clearDesignation(tile);
     }
+    // § Discovery: an older build saw a cavern without its lakes, and none of its halls but the first.
+    if (state.cavernsWhole !== true) core.finishCaverns();
     this.rng?.setState(state.rng);
   }
 

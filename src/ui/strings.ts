@@ -3914,6 +3914,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 24 § Inspection: the fluid on a tile, of 04's FLUID_MAX_LEVEL; frozen water keeps its level.
   'ui.look.fluid_water': 'water {level}/{max}',
   'ui.look.fluid_magma': 'magma {level}/{max}',
+  'ui.look.lake_below': 'a cavern lake, {deep} deep, {down|level|levels} down',
+  'ui.look.magma_below': 'magma, {deep} deep, {down|level|levels} down',
   'ui.look.fluid_ice': 'ice {level}/{max}',
   'ui.look.smoothed': 'smoothed',
   'ui.look.engraved': 'engraved',

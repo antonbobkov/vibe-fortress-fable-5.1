@@ -689,11 +689,14 @@ export class TerrainCore implements TerrainApi {
     return this.cavernBreached[cavern - 1] === true && !this.cavernWatch.some(([c]) => c === cavern);
   }
 
-  /** "the entire connected open region of the cavern reachable from the breach tile within the cavern band (flood fill bounded to the band), plus one tile of rock around it". */
-  discoverCavern(start: TileIndex, cavern: number): number {
+  /**
+   * "the entire connected open region of the cavern reachable from the breach tile within the cavern band (flood fill bounded to the band), plus one tile of rock around it";
+   * and under it the air of the lakes and pools sunk in its floor, down to their beds (T-1763). Returns the band's tiles of it, which `seen` takes too.
+   */
+  discoverCavern(start: TileIndex, cavern: number, seen: Set<number> = new Set()): number {
     const map = this.map;
     const band = CAVERN_BANDS[cavern] as readonly [number, number];
-    const seen = new Set<number>([start]);
+    seen.add(start);
     const queue: number[] = [start];
     const region: number[] = [];
     while (queue.length > 0) {
@@ -710,9 +713,29 @@ export class TerrainCore implements TerrainApi {
         queue.push(n);
       }
     }
+    const found = region.length;
+    for (let k = 0; k < found; k += 1) {
+      const t = region[k] as TileIndex;
+      if (map.zOf(t) !== band[0] || map.kindAt(t) !== TileKind.Open) continue;
+      for (let d = map.below(t); d >= 0 && band[0] - map.zOf(d) < CAVERN_GROUND_BELOW && map.kindAt(d) === TileKind.Open && map.fluidLevelAt(d) === 0; d = map.below(d)) region.push(d);
+    }
     region.sort((a, b) => a - b);
     for (const t of region) this.discoverAround(t);
-    return region.length;
+    return found;
+  }
+
+  /** § Discovery, on the load of an older save: every hall seen in part of a cavern breached before is seen whole, with its lakes. */
+  finishCaverns(): void {
+    const { map } = this;
+    const level = map.w * map.h;
+    for (let cavern = 1; cavern <= 3; cavern += 1) {
+      if (this.cavernBreached[cavern - 1] !== true) continue;
+      const [low, high] = CAVERN_BANDS[cavern] as readonly [number, number];
+      const halls = new Set<number>();
+      const starts: TileIndex[] = [];
+      for (let i = low * level; i < (high + 1) * level; i += 1) if (map.hasFlag(i, TileFlag.Discovered) && !isRock(map.kindAt(i))) starts.push(i);
+      for (const i of starts) if (!halls.has(i)) this.discoverCavern(i, cavern, halls);
+    }
   }
 
   // ---------- veins ----------
