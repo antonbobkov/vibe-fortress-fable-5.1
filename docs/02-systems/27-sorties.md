@@ -341,7 +341,7 @@ A fight is a second world, and only `src/app` puts systems together. The system 
 
 While the player makes up an order, the fight it would come to is fought beforehand on other seeds, and the send screen counts how those trials ended. A trial is the rule of the real fight, from the same record: the party as it stands, the orders as set, the place as the hall knows it. Only its seed is its own: the real fight's is `<world seed>|sortie.fight|<place>|<visit>`, a trial's `<world seed>|sortie.trial|<place>|<visit>|<k>`. So the reckoning is as true as the rules are, and it never tells how this fight will go.
 
-- **How many.** After `TRIAL_FIGHTS` the odds are worth reading, and until then the screen says that it is trying. The trials go on to `TRIAL_FIGHTS_MOST` while the screen stays on the order: twelve cannot tell a safe raid from one that is lost one time in fifteen. At a hold, where one fight has some fifty in it, they stop at `TRIAL_FIGHTS_HOLD`.
+- **How many.** After `TRIAL_FIGHTS_ROUGH` the screen gives a rough idea, and calls it one ("Only 6 tries of the storm: a rough idea"): the counts with "about" and "or more", what may come home without a count and its worth to the nearest hundred, no word on whether the trade is a good one, and what a clean count cannot show as always. After `TRIAL_FIGHTS` the odds are worth reading. Before either it says that it is trying, and nothing more. Every line has its place from the start and is filled where it stands. The trials go on to `TRIAL_FIGHTS_MOST` while the screen stays on the order: twelve cannot tell a safe raid from one that is lost one time in fifteen. At a hold, where one fight has some fifty in it, they stop at `TRIAL_FIGHTS_HOLD`.
 - **What it knows.** Of a place that scouts have just looked over, who holds it and all its goods. Of any other, only what the hall was told: each trial draws who holds it from all that a place of that kind may be and that fits the words ("a band of wolves"), each grain as likely as another, and only the goods the hall has heard of lie there. The screen then says "about", and names what may come home without a count.
 - **What it says.** How many were won (a sneak that slipped out with a load, and a place found empty, count as won), turned back and lost. How many were struck down, the usual count and the most in any trial. What came home in at least half of them. And whatever the trials say, the worst case: how many dwarves and animals go, what they wear and carry is worth, and how many grown dwarves stay.
 - **What it cannot tell, it says too.** With no trial lost: "No try lost them all. A chance under one in 16 may not show." A greater chance than that would have shown a loss 19 times in 20 (`lossAtMost`; one in 4 after twelve trials). A clean count is never shown without it, and never as a certainty; nor does it say that one in 16 *is* lost, which of a safe raid is as untrue.
@@ -352,7 +352,9 @@ While the player makes up an order, the fight it would come to is fought beforeh
 
 **Is it honest?** Measured with real fights on the seeds of real raids beside the trials of the screen (`test/perf/t1652_honesty.test.ts`, `test/perf/t1654_worth_honesty.test.ts`). Over 100 orders on every kind of place, the share won after 48 trials is always within two in twelve of the truth, a loss shown one time in five is one in five, and "a chance under one in so many" holds on 99.6% of screens. The worth was measured as the sum of the goods that came home in half of the trials: within a quarter of what the middle raid brings for 43 orders of 48, and too little where it was off, as among the mounds. Since T-1694 it is the middle haul: for the three of the hardest orders that bring anything at all as a rule (a sneak on mounds by six and by seven, one on a hoard drake) it shows 408, 485 and 2,296 ☼, and the middle raid that brought something brought the same (48 raids each; the 48 orders have not been measured again). One raid in eleven brought less than half of the worth shown, most of them because they turned back.
 
-It is the screen's alone: in no save and no command, and it draws on no stream of the hall. An order must stand still for `TRIAL_PAUSE_MS` before its trials start; another order drops them, and one looked at before is as it was left until the screen closes. The trials run on threads of their own ([architecture](../01-architecture/architecture-overview.md) § Extension points).
+It is the screen's alone: in no save and no command, and it draws on no stream of the hall. The order the screen opens with is tried at once; any other must stand still for `TRIAL_PAUSE_MS` before its trials start; another order drops them, and one looked at before is as it was left until the screen closes. The trials run on threads of their own ([architecture](../01-architecture/architecture-overview.md) § Extension points). Those are made ready when the panel of the raids is opened, with a fight each that nobody hears, since a thread's first fight takes the longest; they go when no fight has been asked for in `FIGHT_REST_MS`. While trials are to come the screen is drawn four times a second (`CALM_FRAME_MS`, [24](24-ui-and-input.md)) instead of sixty, and at once when a key is pressed or a trial ends: drawing had taken a whole core from them.
+
+A trial is not ended before the fight is over, even with every holder down: who bleeds, who is found in the cage and what is carried out are settled in the 20 to 45% of a won storm on a hold that follow (T-1715).
 
 ### The fight
 
@@ -1022,13 +1024,15 @@ Those of the reckoning are the app's and the core's (`src/core/reckoning.ts`, `s
 
 | Constant | Value | Unit | Note |
 |---|---|---|---|
+| `TRIAL_FIGHTS_ROUGH` | 6 | fights | a rough idea is given from here on |
 | `TRIAL_FIGHTS` | 12 | fights | the odds are shown from here on |
 | `TRIAL_FIGHTS_MOST` | 48 | fights | |
 | `TRIAL_FIGHTS_HOLD` | 24 | fights | the same, at a hold |
 | `ODDS_ASKED_ONE_IN` | 3 | one trial in | |
-| `TRIAL_PAUSE_MS` | 250 | ms | |
+| `TRIAL_PAUSE_MS` | 250 | ms | not for the order the screen opens with |
 | `FIGHT_SEATS_MAX` | 2 | threads | a third gains nothing on four cores |
 | `FIGHT_FRAME_MS` | 8 | ms a frame | where there are no threads |
+| `FIGHT_REST_MS` | 60000 | ms | the threads are let go after so long without a fight |
 
 Those of the fight are in `src/systems/sorties/fight.ts`.
 

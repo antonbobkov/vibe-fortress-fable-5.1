@@ -628,6 +628,7 @@ This entire document.
 | `TUTORIAL_BOX_COLS` | 44 | Width of the tutorial's box, cells (*unmeasured*) |
 | `TUTORIAL_LOGS` | 12 | Logs in stock that end the tutorial's step on felling trees: the hearth, a carpenter's workshop, a door and some to spare (*unmeasured*) |
 | `TUTORIAL_CHECK_MS` | 250 | Longest time between two checks of the tutorial's step while no key or click comes, ms (*unmeasured*) |
+| `CALM_FRAME_MS` | 250 | Between two frames of a screen on which nothing moves while work behind it wants the processor (the trials of a raid), ms (*unmeasured*) |
 | `INTRO_STAGE_COLS` | 64 | Width of the intro's stage, cells |
 | `INTRO_STAGE_ROWS` | 16 | Height of the intro's stage, cells |
 | `INTRO_FRAME_MS` | 250 | How long an intro cue shows each frame when its row gives no step, ms (*unmeasured*) |

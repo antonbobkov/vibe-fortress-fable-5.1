@@ -382,8 +382,13 @@ export const LITERAL_ALLOWED = new Map([
   // the browser shows when the font or the boot fails, in English.
   ['src/app/main.ts', [
     '${}px ${}', 'Bundled font did not load',
-    '<pre style="color:#FF5555;font:14px monospace;padding:16px">Deepholm failed to start: ${}</pre>',
+    '<div style="color:#FF5555;font:14px monospace;padding:16px"><pre></pre><button type="button">Load the page again</button></div>',
+    'Deepholm failed to start: ${}',
   ]],
+  // The launch: a page without the canvas, a Settings value, and why a part of the page did not come, which the
+  // player reads as `ui.part.*`.
+  ['src/app/launch.ts', ['no canvas element', 'first time']],
+  ['src/app/parts.ts', ['PartError', 'a part of the game did not come (${}): ${}', 'script[type="module"][src]']],
   // The screenshot script's and the simulation host's programming faults, thrown to their callers.
   ['src/app/screenshot.ts', ['screenshot: bad scale ${}', 'screenshot: the game drew no screen', 'screenshot: graphics mode needs the registry and the font', 'screenshot: unknown key "${}"', 'screenshot: the tile ${},${} is not on the map']],
   ['src/app/raster-canvas.ts', ['raster canvas: fillStyle ${} is not #rrggbb', 'raster canvas: drawImage needs a raster canvas']],

@@ -140,6 +140,7 @@ export class GraphicalUiPainter {
     const sunk = pointer !== null && pointer.down && hot !== null && hot.kind === 'button' ? hot.rect : null;
     const scene: MarkScene = {
       pen: this.pen,
+      createCanvas: this.createCanvas,
       theme,
       cell,
       unit: guiUnit(cell),

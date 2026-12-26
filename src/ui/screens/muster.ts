@@ -46,6 +46,7 @@ export function musterAsked(readers: ReaderSet): SortieView | undefined {
 export class MusterScreen implements Screen {
   readonly id = 'muster' as const;
   private last: Surface | null = null;
+  private trying = false;
 
   constructor(private readonly host: MusterHost) {}
 
@@ -66,6 +67,11 @@ export class MusterScreen implements Screen {
       else this.host.submit({ type: 'AnswerMuster', sortieId: sortie.id, answer: what, without: what === 'go' ? sortie.muster.missing.map((m) => m.id) : [] });
     }
     this.host.back(true);
+  }
+
+  /** As the send screen: its trials want the processor. */
+  calm(): boolean {
+    return this.trying;
   }
 
   key(press: KeyPress): boolean {
@@ -96,6 +102,7 @@ export class MusterScreen implements Screen {
     const enough = this.enough(sortie);
     const order = orderOfHere(sortie, here);
     const r = order.way === 'scout' || !enough ? null : this.host.reckoner?.look(order) ?? null;
+    this.trying = r !== null && r.run < r.of;
     const title = sortieTitle(this.host, sortie.order);
     const head = strings.get('ui.muster.missing', { names: capitalize(calledNames(this.host, missing.map((m) => m.id))), n: missing.length });
     const rows = missing.slice(0, ROWS_MOST);

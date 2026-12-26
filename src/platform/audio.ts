@@ -455,9 +455,11 @@ export class AudioGate {
 
   /**
    * Listen for the first gesture on `target`. While music or sound is wanted, every gesture also
-   * resumes a context the browser suspended or interrupted; while neither is, it stays suspended.
+   * resumes a context the browser suspended or interrupted; while neither is, it stays suspended. `gestured`: the
+   * first has come already, before the gate was made.
    */
-  attach(target: EventTargetLike): void {
+  attach(target: EventTargetLike, gestured = false): void {
+    this.gestured = gestured;
     const gesture = (): void => {
       this.gestured = true;
       if (!this.wanted()) return;

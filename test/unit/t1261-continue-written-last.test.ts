@@ -7,7 +7,8 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '@content/loader';
 import { formatDate } from '@core/calendar';
-import { newestPlayable, listingOf } from '@app/game';
+import { listingOf } from '@app/game';
+import { newestPlayable } from '@app/save-manager';
 import { SaveManager, jsonSection, writeSave, type SaveHeader } from '@app/save-manager';
 import { MemoryStorage } from '@platform/storage';
 import { Keymap, type KeymapRow } from '@ui/keymap';

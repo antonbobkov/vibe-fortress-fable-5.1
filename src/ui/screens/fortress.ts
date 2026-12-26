@@ -1,4 +1,3 @@
-import type { SortieOrder } from '@systems/sorties';
 import { onRuleOf, type BuildingsReader } from '@systems/buildings';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { TerrainReader } from '@systems/terrain';
@@ -19,7 +18,6 @@ import type { Command } from '@core/commands';
 import type { GameEvent } from '@core/events';
 import { Designation, TileFlag, TileKind } from '@core/map3d';
 import type { MapReader, ReaderSet } from '@core/readers';
-import type { Reckoner } from '@core/reckoning';
 import type { Registry } from '@core/registry';
 import type { EventType } from '@core/event-types';
 import type { AnnouncementSpec, PanelSpec } from '@core/system';
@@ -234,8 +232,8 @@ export interface FortressHost {
   changeZ(dz: number): void;
   /** Graphics mode frames the map (23 § Graphical mode › Camera) unless `exact`. */
   centerOn(x: number, y: number, z: number, exact?: boolean): void;
-  /** The trial fights behind a send screen (27 § The reckoning): one for each screen that opens, closed with it. */
-  reckoner?(): Reckoner<SortieOrder>;
+  /** The raids panel is open: make the threads of the trial fights ready (27 § The reckoning). */
+  readyTrials?(): void;
   /** `Home`: centre on the hearth, or the wagon. */
   home(): void;
   /** `Ctrl` + wheel / `Ctrl+↑↓`: one zoom level in (+1) or out (−1), keeping the ground under the pointer's canvas px `at` in graphics mode. */
@@ -2595,6 +2593,7 @@ export class FortressScreen implements Screen {
     if (id === 'units' && (id !== this.ui.panel || !this.ui.sidebar)) this.units.resetIdeas();
     // Help opens on the Start tab the first time in a fortress.
     if (id === 'help' && !this.ui.hintsShown.includes(HELP_START)) { this.help.setTab(2); this.ui.hintsShown.push(HELP_START); this.ui.hintsShown.sort(); }
+    if (id === 'sorties') this.host.readyTrials?.();
     this.ui.panel = id;
     this.ui.sidebar = true;
   }

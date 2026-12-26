@@ -20,7 +20,7 @@ test('deep-intro', async ({ page }) => {
   await page.clock.pauseAt(start + 10);
   await page.goto('/?intro=on');
   await page.waitForSelector('canvas#screen');
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __deepholm?: unknown }).__deepholm !== undefined)).toBe(true);
+  await page.waitForFunction(() => (window as unknown as { __deepholm?: unknown }).__deepholm !== undefined);
   await expect.poll(() => screenOf(page)).toBe('intro');
 
   let at = 0;

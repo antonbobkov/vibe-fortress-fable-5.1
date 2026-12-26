@@ -3,13 +3,15 @@
  * (`02-systems/27-sorties.md` § The reckoning).
  *
  * The fight the party will have is fought over and over on other seeds and the ends are counted: the
- * first {@link TRIAL_FIGHTS} are there in seconds, and they go on to {@link TRIAL_FIGHTS_MOST} while the player
+ * first {@link TRIAL_FIGHTS_ROUGH} give a rough idea in seconds, {@link TRIAL_FIGHTS} the odds, and they go on to {@link TRIAL_FIGHTS_MOST} while the player
  * reads, since twelve cannot tell a safe raid from one that is lost one time in fifteen. These are the shapes a screen draws and the plain arithmetic between them; the fights
  * themselves are run by `src/app/trial-runner.ts`. Nothing of it is state: it is in no save and no command.
  */
 
 import type { PocketInput, PocketOutcome, PocketResult, PocketTaking } from './pocket';
 
+/** After so many trials something can be said, in rough words: half of them agreeing by chance is still likely. */
+export const TRIAL_FIGHTS_ROUGH = 6;
 /** After so many trials the odds are worth reading. */
 export const TRIAL_FIGHTS = 12;
 /** So many are run if the screen stays on the order. */
@@ -59,8 +61,10 @@ export interface Reckoning {
   /** Trials run so far, and how many there will be ({@link TRIAL_FIGHTS_MOST}). */
   readonly run: number;
   readonly of: number;
-  /** Enough have run for the odds to be read: until then say that they are being tried. */
+  /** Enough have run for the odds to be read. */
   readonly enough: boolean;
+  /** Not enough, but some: say what they came to as roughly as so few allow. With neither, say that they are being tried and nothing more. */
+  readonly rough: boolean;
   /** How each trial ended, in the order of their seeds; null for one that is not done. A lamp each. */
   readonly ends: readonly (PocketOutcome | null)[];
   /** All that is neither of the next two: the place was taken, or the party slipped out with a load. */
@@ -164,11 +168,13 @@ export function reckon(trials: readonly (TrialEnd | null)[], about: boolean, wor
   }
   const back = new Map<string, number[]>();
   for (const { key, count: n } of done.flatMap((t) => t.ours ?? [])) back.set(key, [...(back.get(key) ?? []), n]);
+  const enough = done.length >= Math.min(TRIAL_FIGHTS, trials.length);
   const takings = [...counts.values()].filter(({ n }) => n.length * 2 >= done.length).map(({ of, n }) => ({ ...of, count: spread(n).usual }));
   return {
     run: done.length,
     of: trials.length,
-    enough: done.length >= Math.min(TRIAL_FIGHTS, trials.length),
+    enough,
+    rough: !enough && done.length >= TRIAL_FIGHTS_ROUGH,
     ends: trials.map((t) => t?.outcome ?? null),
     won: done.length - turnedBack - lost,
     turnedBack,

@@ -338,6 +338,8 @@ export const TUTORIAL_BOX_COLS = 44;
 export const TUTORIAL_LOGS = 12;
 /** Longest time between two checks of the tutorial's step while no key or click comes, ms. */
 export const TUTORIAL_CHECK_MS = 250;
+/** Between two frames of a screen on which nothing moves while work behind it wants the processor (the trials of a raid), ms. */
+export const CALM_FRAME_MS = 250;
 
 /** 24 § Tuning constants: the intro's stage, in cells (`intro.md` § Stage). */
 export const INTRO_STAGE_COLS = 64;

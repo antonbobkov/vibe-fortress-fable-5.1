@@ -30,7 +30,7 @@ import { placeBare, placeEmpty, placeGoods, placeGoodText, placeHeldBy, placeSpr
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
 import { HAND_ROLES, SortieDraft, wearsMetal } from '../sorties/draft';
 import { answerLines, bestGo, larderLines, noHealerText, offerNote, offerText, peopleWords, raidsMeanwhile, refusalText, tradeText, truceLine, turnBackAt, worstText } from '../sorties/send-words';
-import { drawTrials } from '../sorties/trials-view';
+import { drawTrials, trialsRows } from '../sorties/trials-view';
 import { thingsText } from '../sorties/grudge-words';
 import { closeText, killersText, lastPickText } from '../sorties/owed-words';
 import { hallWants, type Want } from '../sorties/wants';
@@ -89,6 +89,8 @@ export class SendSortieScreen implements Screen {
   private cursor = '';
   private pointer: { col: number; row: number } | null = null;
   private last: Surface | null = null;
+  /** At the last drawing trials were still to come. */
+  private trying = false;
   /** Where each column is, when even the whole screen is too low for it. */
   private readonly views = [scrollView(), scrollView(), scrollView()] as const;
   private areas: readonly Rect[] = [];
@@ -166,6 +168,11 @@ export class SendSortieScreen implements Screen {
   }
 
   // ---------- input ----------
+
+  /** The trials are being fought: drawing sixty times a second takes from them the core they need. */
+  calm(): boolean {
+    return this.trying;
+  }
 
   key(press: KeyPress): boolean {
     if (press.ctrl || press.alt || press.meta) return false;
@@ -258,7 +265,7 @@ export class SendSortieScreen implements Screen {
     const pages = [
       page((on, area) => (scouting ? this.drawScouts(on, area, choice) : this.drawWho(on, area, choice, check, order))),
       page((on, area) => (scouting ? this.drawLooking(on, area, check) : this.drawWhat(on, area, check, order))),
-      page((on, area) => this.drawHow(on, area, choice, check, order)),
+      page((on, area) => this.drawHow(on, { ...area, rows: s.rows - 2 - HEAD_ROWS - FOOT_ROWS - footRows - 1 }, choice, check, order)),
     ] as const;
     this.tall = Math.max(this.tall, ...pages.map((p, k) => p.lines + (k === 2 ? footRows + 1 : 0)));
     box.rows = Math.min(s.rows - 2, Math.max(rows, this.tall + HEAD_ROWS + FOOT_ROWS));
@@ -592,8 +599,28 @@ export class SendSortieScreen implements Screen {
     const truce = scouting ? null : truceLine(this.host, order.place, check.due);
     if (truce !== null) { say(truce.text, truce.bought ? t.good : t.dim); row += 1; }
     const r = this.reckoning(order, check);
-    if (r !== null) row = drawTrials(s, { col, row, cols }, r, this.host, order, tradeText(this.host, r, check, order, this.wants)) + 1;
-    else if (scouting) {
+    this.trying = r !== null && r.run < r.of;
+    // What stands under the trials is gathered first: they keep their rows from the first, as many as a whole screen has for them.
+    const under: { text: string; fg: Rgb }[] = [];
+    const add = (text: string, fg: Rgb): void => { if (text !== '') under.push({ text, fg }); };
+    if (r?.about === true) add(strings.get('ui.send_sortie.about'), t.alert);
+    const loud = order.way === 'sneak' ? check.goes.filter((id) => wearsMetal(readers, registry, id)).length : 0;
+    if (loud > 0) add(strings.get('ui.send_sortie.loud_line', { n: loud }), t.alert);
+    const { due } = check;
+    if (!scouting) for (const line of answerLines(this.host, order)) add(line, t.alert);
+    add(raidsMeanwhile(this.host, due), t.alert);
+    add(noHealerText(this.host, [...check.goes, ...order.members, ...order.hands]), t.bad);
+    if (!scouting) {
+      const guards = choice.squads.reduce((n, q) => (order.squads.includes(q.id) ? n : n + q.goes.length), 0);
+      add(guards === 0 ? strings.get('ui.send_sortie.no_guards') : strings.get('ui.send_sortie.guards_left', { n: guards }), guards === 0 ? t.bad : guards < check.goes.length ? t.alert : t.text);
+      if (guards > 0 && bestGo(this.host, choice, check.goes)) add(strings.get('ui.send_sortie.best_go'), t.bad);
+    }
+    const tallOf = (said: readonly { text: string }[]): number => said.reduce((n, line) => n + wrapHang(line.text, cols, 0).length, 0);
+    const risks = !scouting && check.goes.length > 0 && this.sorties().seenPlace(order.place)?.empty === undefined;
+    if (r !== null) {
+      const free = area.row + area.rows - (risks ? this.worstRows(s, cols, order, check) : 0) - tallOf(under) - 2;
+      row = Math.max(Math.min(row + trialsRows(r), free), drawTrials(s, { col, row, cols }, r, this.host, order, tradeText(this.host, r, check, order, this.wants))) + 1;
+    } else if (scouting) {
       say(strings.get('ui.send_sortie.scouts_safe'), t.good);
       row += 1;
     } else {
@@ -603,20 +630,9 @@ export class SendSortieScreen implements Screen {
       else say(strings.get('ui.send_sortie.nobody_to_fight'), t.good);
       row += 1;
     }
-    if (r?.about === true) say(strings.get('ui.send_sortie.about'), t.alert);
-    const loud = order.way === 'sneak' ? check.goes.filter((id) => wearsMetal(readers, registry, id)).length : 0;
-    if (loud > 0) say(strings.get('ui.send_sortie.loud_line', { n: loud }), t.alert);
-    const { due } = check;
-    if (!scouting) for (const line of answerLines(this.host, order)) say(line, t.alert);
-    say(raidsMeanwhile(this.host, due), t.alert);
-    say(noHealerText(this.host, [...check.goes, ...order.members, ...order.hands]), t.bad);
-    if (!scouting) {
-      const guards = choice.squads.reduce((n, q) => (order.squads.includes(q.id) ? n : n + q.goes.length), 0);
-      say(guards === 0 ? strings.get('ui.send_sortie.no_guards') : strings.get('ui.send_sortie.guards_left', { n: guards }), guards === 0 ? t.bad : guards < check.goes.length ? t.alert : t.text);
-      if (guards > 0 && bestGo(this.host, choice, check.goes)) say(strings.get('ui.send_sortie.best_go'), t.bad);
-    }
+    for (const line of under) say(line.text, line.fg);
     row += 1;
-    if (!scouting && check.goes.length > 0 && this.sorties().seenPlace(order.place)?.empty === undefined) row = this.drawWorst(s, col, row, cols, order, check);
+    if (risks) row = this.drawWorst(s, col, row, cols, order, check);
     return row;
   }
 
@@ -647,12 +663,20 @@ export class SendSortieScreen implements Screen {
     label(s, col, row + 1, strings.get('ui.send_sortie.key.move'), { fg: s.theme.dim, width: cols });
   }
 
+  private worstLines(s: Surface, cols: number, order: SortieOrder, check: SortieCheck): readonly string[] {
+    return wrapHang(worstText(this.host, order, check), cols - (graphics(s) ? 2 : 4), 0);
+  }
+
+  private worstRows(s: Surface, cols: number, order: SortieOrder, check: SortieCheck): number {
+    return this.worstLines(s, cols, order, check).length + 3;
+  }
+
   /** The red box: what is gone if nobody comes home. */
   private drawWorst(s: Surface, col: number, row: number, cols: number, order: SortieOrder, check: SortieCheck): number {
     const { strings } = this.host;
     const t = s.theme;
     const pad = graphics(s) ? 1 : 2;
-    const lines = wrapHang(worstText(this.host, order, check), cols - 2 * pad, 0);
+    const lines = this.worstLines(s, cols, order, check);
     const box = { col: col - 1, row, cols: cols + 2, rows: lines.length + 3 };
     if (graphics(s)) s.mark({ kind: 'card', rect: box, tone: 'danger' });
     else frame(s, { col, row, cols, rows: lines.length + 3 }, t.bad);

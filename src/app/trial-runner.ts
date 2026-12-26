@@ -10,7 +10,7 @@ import type { PocketInput } from '@core/pocket';
 import { reckon, trialEnd, TRIAL_FIGHTS_MOST, type Reckoner, type Reckoning, type TrialEnd, type TrialPatch, type WorstCase } from '@core/reckoning';
 import { FightRunner, type FightAsked } from './fight-runner';
 
-/** An order must stand still this long before its trials start, so that stepping through choices starts none. */
+/** An order must stand still this long before its trials start, so that stepping through choices starts none. The one the screen opens with does not wait. */
 export const TRIAL_PAUSE_MS = 250;
 
 /** Where an order's trials come from. */
@@ -32,6 +32,8 @@ export interface TrialRunnerOptions {
   readonly trials?: number;
   /** Runs a function after a wait; gives back what calls it off. */
   readonly wait?: (run: () => void, ms: number) => () => void;
+  /** The threads are not this screen's own: leave them for the next one. */
+  readonly shared?: boolean;
 }
 
 interface Kept<Order> {
@@ -68,10 +70,11 @@ export class TrialRunner<Order> implements Reckoner<Order> {
       this.kept.set(key, kept);
     }
     if (key !== this.shown) {
+      const pause = this.shown === null ? 0 : TRIAL_PAUSE_MS;
       this.stop();
       this.shown = key;
       const at = kept;
-      if (at.view.run < at.view.of) this.callOff = (this.options.wait ?? aWait)(() => this.start(at), TRIAL_PAUSE_MS);
+      if (at.view.run < at.view.of) this.callOff = (this.options.wait ?? aWait)(() => this.start(at), pause);
     }
     return kept.view;
   }
@@ -84,7 +87,7 @@ export class TrialRunner<Order> implements Reckoner<Order> {
   close(): void {
     this.stop();
     this.kept.clear();
-    this.fights.close();
+    if (this.options.shared !== true) this.fights.close();
   }
 
   private stop(): void {
