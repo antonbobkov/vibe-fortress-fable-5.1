@@ -523,7 +523,7 @@ The fight reads none of it and comes to the same digest. Nothing that stands is 
 
 **Its sounds.** The fight is heard as a fight in view at home is ([26](26-audio.md) § Moments).
 
-**The odds, measured.** Fights won of twelve, and dwarves dead or left behind in a raid. A raid that slips out with a load has won, as on the send screen. 48 fights a cell over caves of wolves, crawlers, bears and wargs, turning back at a third, one in four of the party with a crossbow, no hands along. Green is Novice, trained Skilled.
+**The odds, measured.** Fights won of twelve, and dwarves dead or left behind in a raid. A raid that slips out with a load has won, as on the send screen. 48 fights a cell over caves of wolves, crawlers, bears and wargs, turning back at a third, one in four of the party with a crossbow, no hands along. Green is Novice, good is level 5, trained Skilled.
 
 | a storm, by the cave's strength | 1 | 3 | 5 | 7 | 9 |
 |---|---|---|---|---|---|
@@ -545,7 +545,7 @@ The fight reads none of it and comes to the same digest. Nothing that stands is 
 | 12 good, iron | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 | 12 · 0.1 | 12 · 0.2 |
 | 12 trained, leather | 12 · 0.0 | 12 · 0.0 | 12 · 0.0 | 12 · 0.1 | 12 · 0.3 |
 
-Four or more in steel, and twelve trained in iron, lose 0.1 or less at any strength.
+In steel four or more win nearly every time. The roof takes one of them now and then: 0.4 at most, for twelve who are new to it in a cave of 9.
 
 | a sneak: unseen in a hundred, won, and lost | 1 | 3 | 5 | 7 | 9 |
 |---|---|---|---|---|---|
@@ -563,6 +563,22 @@ Four or more in steel, and twelve trained in iron, lose 0.1 or less at any stren
 | 7 trained, iron | 58 · 12 · 0.0 | 48 · 12 · 0.0 | 31 · 12 · 0.0 | 21 · 12 · 0.0 | 23 · 12 · 0.0 |
 | 12 good, leather | 90 · 12 · 0.0 | 81 · 12 · 0.0 | 69 · 12 · 0.1 | 40 · 12 · 0.2 | 54 · 12 · 0.4 |
 | 12 good, iron | 60 · 12 · 0.0 | 46 · 12 · 0.0 | 31 · 12 · 0.0 | 19 · 12 · 0.0 | 21 · 12 · 0.0 |
+
+**A squad that is merely good, measured.** Seven at level 5 in iron, nobody along if not said, 72 to 144 fights a cell. In a hundred raids: somebody down or dead, and of these somebody dead or left there. "With help" is a miner in a cave and an old hall, a healer among the mounds.
+
+| | by storm | by storm, with help | by stealth | in leather, by storm |
+|---|---|---|---|---|
+| beast cave of 1 to 3 | 0 · 0 | | 0 · 0 | 1 · 0 |
+| beast cave of 5 to 9 | 24 · 10 | 13 · 9 | 7 · 3 | 72 · 66 |
+| barrow field | 36 · 9 | 10 · 5 | 2 · 2, and 5 of 12 come home with nothing | 85 · 62 |
+| old hall | 22 · 21 | 9 · 8 | 17 · 16 | 67 · 56 |
+| bandit camp | 15 · 9 | | 58 · 37 | 77 · 63 |
+| goblin camp | 82 · 63 | | 83 · 66 | 95 · 89 |
+| lair of a great beast | 94 · 82, and 5 of 12 lost | | 40 · 27, and 9 of 12 come home with nothing | |
+| steading, grove | 100 · 98, and 2 to 6 of 12 won | | 87 · 84 | |
+| goblin hold | one squad does not win | | | |
+
+What does the harm in the first three is what the place has for them (§ The fight), not who holds it. Before there was such a thing nobody in iron was hurt in a cave of wolves, and one raid in seven or eight had somebody down in the other caves, among the mounds and in the old halls.
 
 The order to turn back, for green dwarves in leather against crawlers (24 fights a cell; won of twelve, and dead or left):
 
@@ -717,7 +733,7 @@ A keg is worth the most to those who are strong enough to use the way it opens, 
 
 The send screen tells the truth about a hold. Of 96 fights on the seeds of real raids and 96 on those of trials, on the ground of one hold each at strength 28, won or slipped out: two squads in steel with a keg 56 and 59, with ropes 82 and 83, two in iron with a keg 90 and 88, four in leather 57 and 54. Seven either way would be chance. The rows are not to be held against each other: the iron squads turned back at half and the steel ones at five down, and one hold's ground is not another's.
 
-**The odds at an old hall, a barrow field and a lair, measured.** 12 fights a cell (24 for blind stalkers and for 4 or 5 mounds; at a stormed lair 48, and won of 48), otherwise as above, nobody along. In each cell of a storm: won of twelve, dead, ☼ brought home. A sneak has the unseen in a hundred before that; at a lair it has them in place of the won.
+**The odds at an old hall, a barrow field and a lair, measured.** 24 fights a cell (48 for three blind stalkers and for 4 or 5 mounds, 12 for six stalkers; at a lair 12, stormed 48, and won of 48), otherwise as above, nobody along. In each cell of a storm: won of twelve, dead, ☼ brought home. A sneak has the unseen in a hundred before that; at a lair it has them in place of the won.
 
 | old hall, stormed; barrow field, stormed | 3 blind stalkers | 6 blind stalkers | 8 dead | 12 dead | 3 mounds | 4 or 5 mounds | 6 mounds |
 |---|---|---|---|---|---|---|---|
@@ -767,9 +783,9 @@ The send screen tells the truth about a hold. Of 96 fights on the seeds of real 
 | 12 trained, leather | 19 · 12 · 0.2 · 490 | 8 · 12 · 0.6 · 420 | 0 · 12 · 0.1 · 580 | 0 · 12 · 0.6 · 760 | 96 · 12 · 0.0 · 410 | 88 · 10 · 0.0 · 610 | 83 · 10 · 0.0 · 780 |
 | 12 trained, iron | 2 · 12 · 0.1 · 490 | 0 · 12 · 0.2 · 430 | 0 · 12 · 0.0 · 580 | 0 · 12 · 0.3 · 770 | 62 · 8 · 0.0 · 310 | 65 · 8 · 0.0 · 480 | 12 · 2 · 0.0 · 480 |
 
-The dead of a hall are up after dark, so a sneak on them is always seen; four green in leather still win nine or ten of twelve so, and seven all but one. By storm the dead rise while they are at work: against eight the four win one and the seven ten, against twelve none and two. In steel a sneak goes as in iron. A sneak among the mounds costs next to nobody his life there; what it costs comes to the hall afterwards: each mound is `BARROW_REP` with the Hillfolk, so that five of them stop their caravans, and the dead come for what is gone.
+The dead of a hall are up after dark, so a sneak on them is always seen; four green in leather still win eight to eleven of twelve so, and seven all. By storm the dead rise while they are at work: against eight the four win none and the seven nine, against twelve none and one. In steel a sneak goes as in iron. A sneak among the mounds costs next to nobody his life there; what it costs comes to the hall afterwards: each mound is `BARROW_REP` with the Hillfolk, so that five of them stop their caravans, and the dead come for what is gone.
 
-**What an old place pays for.** An old hall asks for iron, not for skill. In iron hardly anybody is lost, for 310 to 610 ☼. In leather, green dwarves win where three stalkers live, and lose one to three of their own where six do or where the dead walk. The mounds pay 420 to 670 ☼ and are paid for at home.
+**What an old place pays for.** An old hall asks for iron, not for skill, and for a miner. In iron or steel one raid in five loses somebody to its falling stones, for 400 to 770 ☼, and with a miner one in twelve. In leather, green dwarves win where three stalkers live, and lose one to three of their own where six do or where the dead walk. The mounds ask for enough hands, or a healer. Four in iron win three to eight of twelve by storm, and eleven or twelve with a healer along, who has something hot for them. They pay 410 to 650 ☼ and are paid for at home.
 
 | lair, stormed | hill giant | hoard drake | iron boar | roc | old root | rime wyrm | dawn troll | two black hounds |
 |---|---|---|---|---|---|---|---|---|
@@ -811,8 +827,8 @@ With a medic, a miner and a mule along, seven trained in iron, 24 fights a cell;
 
 | | 3 blind stalkers | 8 dead | 12 dead | 3 mounds | 4 or 5 mounds | 6 mounds | iron boar | hill giant | dawn troll | hoard drake | two black hounds |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| storm | 0.1 · 480 | 0.1 · 570 | 0.2 · 750 | 0.0 · 410 | 0.0 · 570 | 0.0 · 610 | 0.6 · 650 | 1.1 · 440 | 1.4 · 710 | 1.7 · 1470 | 1.0 · 1230 |
-| stealth | 0.1 · 480 | 0.0 · 570 | 0.1 · 750 | 0.0 · 300 | 0.0 · 380 | 0.0 · 300 | 0.5 · 200 | 0.0 · 240 | 0.0 · 260 | 0.6 · 1310 | 0.7 · 130 |
+| storm | 0.1 · 490 | 0.0 · 590 | 0.1 · 770 | 0.0 · 410 | 0.0 · 580 | 0.0 · 610 | 0.6 · 650 | 1.1 · 440 | 1.4 · 710 | 1.7 · 1470 | 1.0 · 1230 |
+| stealth | 0.0 · 490 | 0.0 · 580 | 0.0 · 770 | 0.0 · 300 | 0.0 · 380 | 0.0 · 300 | 0.5 · 200 | 0.0 · 240 | 0.0 · 260 | 0.6 · 1310 | 0.7 · 130 |
 
 At home a great beast is a match for seven in iron: they win about two times of three against the drake, the troll, the giant, the roc and old root, and lose one or two. In steel they win nearly always, and one stays there every second time. Whoever is new to arms has no business in a lair by day but in steel. By stealth nothing of that matters, and so there is a choice.
 
