@@ -491,6 +491,6 @@ Creature behavior is split by owner: dwarves are driven by 10 (which defers to 1
 - The hall knows nothing until it is told; a panel shows only what it has been told.
 - A player reads "raid" for both sides, and every text says whose.
 
-**Reads.** 01, 10, 11, 13, 14, 15, 16, 18, 20, 22. **Emits.** `PlaceLearned`, `SortieMustering`, `SortieCancelled`, `SortieLeft`, `SortieRunner`, `SortieWaiting`, `SortieReturned`, `SortieOverdue`, `SortieLost`, `StrayCameHome`.
+**Reads.** 01, 10, 11, 13, 14, 15, 16, 18, 20, 22. **Emits.** `PlaceLearned`, `SortieMustering`, `SortieShort`, `SortieCancelled`, `SortieLeft`, `SortieRunner`, `SortieWaiting`, `SortieReturned`, `SortieOverdue`, `SortieLost`, `StrayCameHome`.
 
 **Player touchpoints.** The panel Our raids; the log's lines of traders' talk.

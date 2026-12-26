@@ -48,12 +48,16 @@ export const HOME_DAY_WORTH = 5;
 export const CARRY_DWARF = 10;
 export const BEAST_CARRIES: Readonly<Record<string, number>> = { mule: 30, camel: 40, yak: 25, horse: 20, reindeer: 15 };
 
-/** § The muster. They leave with those who have come after so many days, and are off the map in one more. */
+/** § The muster. All are to be at the depot after so many days, and at the edge of the map in one more. */
 export const MUSTER_DAYS = 2;
 export const MARCH_DAYS = 1;
 /** One is there within so many tiles of its place; looked at every so many ticks. */
 export const MUSTER_REACH = 2;
 export const MUSTER_LOOK_TICKS = 10;
+/** Who is called eats, drinks and sleeps before setting out, from these marks on; and a want met on the way to the edge, from its own mark. */
+export const MUSTER_NEEDS = { thirst: 40, hunger: 40, rest: 30 } as const;
+/** Somebody is missing when the time is up: so many days more the others wait, for the player's word or on it. */
+export const MUSTER_WAIT_DAYS = 1;
 /** § The fight, sealed. So many ticks after they left its end is written. */
 export const SEAL_TICKS = 1200;
 /** § Coming home. The runner is so many days ahead, where the walk home is at least this long. */

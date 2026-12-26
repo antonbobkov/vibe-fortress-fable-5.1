@@ -99,7 +99,8 @@ export function sortieRecord(hall: HeadlessGame, order: SortieOrder, arrive: Tic
 export class SortieTrials implements TrialSource<SortieOrder> {
   private guessed: { readonly key: string; readonly guesses: ReturnType<SortiesReader['guesses']> } | null = null;
 
-  constructor(private readonly hall: HeadlessGame) {}
+  /** `goes`: the fighters who have come to the muster, where the order is given and somebody is missing (§ The muster). */
+  constructor(private readonly hall: HeadlessGame, private readonly goes?: readonly EntityId[]) {}
 
   /** The hall stands still behind the screen; its tick is here for a caller that lets it run. */
   key(order: SortieOrder): string {
@@ -110,7 +111,7 @@ export class SortieTrials implements TrialSource<SortieOrder> {
   record(order: SortieOrder): PocketInput | null {
     const view = sorties(this.hall).seenPlace(order.place);
     if (view === undefined || view.known === 'rumoured') return null;
-    const record = sortieRecord(this.hall, order, this.hall.tick + view.days * TICKS_PER_DAY, visitOf(this.hall, order.place));
+    const record = sortieRecord(this.hall, order, this.hall.tick + view.days * TICKS_PER_DAY, visitOf(this.hall, order.place), this.goes);
     if (record === null || record.party.squads.every((s) => s.members.length === 0)) return null;
     // Only the goods and the captives the hall has heard of; who holds the place is each trial's own.
     const goods = view.goods ?? [];
@@ -136,7 +137,8 @@ export class SortieTrials implements TrialSource<SortieOrder> {
   }
 
   worst(order: SortieOrder): WorstCase {
-    const { goes, home, kitWorth } = sorties(this.hall).check(order);
+    const { goes: all, home, kitWorth } = sorties(this.hall).check(order);
+    const goes = this.goes ?? all;
     return { dwarves: goes.length + order.hands.length, beasts: order.beasts.length, marks: kitWorth, stay: home };
   }
 }

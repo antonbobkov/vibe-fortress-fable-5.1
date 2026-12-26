@@ -74,7 +74,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   readonly id = '27';
   readonly order = 27;
   override readonly subscribes: readonly EventType[] = ['CaravanAtDepot', 'CreatureDied', 'RaidEnded', 'ArtifactGained', 'DayPassed'];
-  override readonly ownsCommands: readonly CommandType[] = ['SendSortie', 'CancelSortie', 'PayRansom', 'KeepTale'];
+  override readonly ownsCommands: readonly CommandType[] = ['SendSortie', 'CancelSortie', 'PayRansom', 'KeepTale', 'AnswerMuster'];
 
   private readonly map: WorldMap | null;
   private readonly hall: number;
@@ -162,6 +162,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       ctx.register.announcement(type, { severity, category: 'abroad', stringKey: `announce.sortie.${stringKey}`, ...more });
     line('SortieMustering', 'note', 'mustering', { oneOf: { field: 'way', values: ['storm', 'sneak'] } });
     line('SortieCancelled', 'note', 'cancelled', { keyField: 'why' });
+    line('SortieShort', 'alert', 'short');
     line('SortieLeft', 'note', 'left', { keyField: 'way' });
     line('SortieRunner', 'alert', 'runner', { keyField: 'outcome' });
     line('SortieWaiting', 'note', 'waiting');
@@ -233,6 +234,12 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       const why = this.captivity.pay(Number(cmd['dwarfId']), ctx);
       return why === null ? OK : reject(why);
     }
+    if (cmd.type === 'AnswerMuster') {
+      const sortie = this.sorties.find((s) => s.id === cmd['sortieId']);
+      const without = Array.isArray(cmd['without']) ? cmd['without'].map(Number) : [];
+      const why = sortie === undefined ? 'not_found' : this.road.answer(sortie, cmd['answer'], without, ctx);
+      return why === null ? OK : reject(why);
+    }
     if (cmd.type === 'KeepTale') return this.keepTale(cmd['sortieId'], cmd['on'], ctx);
     return reject('not_found');
   }
@@ -299,9 +306,11 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   }
 
   private sortieView(sortie: Sortie): SortieView {
-    const { id, order, state, members, hands, beasts, supplies, ordered, left, due, overdue, runner, told, tale } = sortie;
+    const { id, order, state, members, hands, beasts, supplies, ordered, left, due, overdue, runner, told, tale, stayed } = sortie;
+    const muster = this.ctxRef === null ? undefined : this.road.atMuster(sortie, { world: this.ctxRef.world, readers: this.ctxRef.readers, registry: this.registry, tick: this.now() });
     return {
       id, order, state, members: [...members], hands: [...hands], beasts: [...beasts], supplies: { ...supplies }, ordered,
+      ...(muster === undefined ? {} : { muster }), ...(stayed === undefined ? {} : { stayed: [...stayed] }),
       ...(left === undefined ? {} : { left }), ...(due === undefined ? {} : { due }), ...(overdue === undefined ? {} : { overdue }),
       ...(runner === undefined ? {} : { runner: structuredClone(runner) }), ...(told === undefined ? {} : { told: structuredClone(told) }),
       ...(tale === undefined ? {} : { tale: { lines: tale.map((l) => ({ ...l })), ...(sortie.fought === undefined ? {} : { fought: sortie.fought }), watch: sortie.fight !== undefined, pinned: sortie.pinned === true } }),
@@ -493,6 +502,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       held: () => this.captivity.list().map((h) => ({ ...h })),
       lacks: () => this.lacks(),
       marchTile: (id) => this.road.marchTile(this.live(), id),
+      marchNeeds: (id) => this.road.marks(this.live(), id),
+      waits: (id) => this.ctxRef !== null && this.road.atPlace(this.live(), id, this.ctxRef),
       grudges: () => this.book.read((artifact) => this.isAway(artifact)),
       lostAt: (key) => this.book.lostAt(key),
       smallLosses: () => this.book.uncounted(),

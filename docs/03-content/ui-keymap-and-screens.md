@@ -17,6 +17,7 @@
 | `labor_manager` | Every dwarf's labors, the labor priorities, profession templates | fortress (labors panel › `Enter`; units panel with marked dwarves) | fortress |
 | `far_map` | The land about the hall and the far places it has heard of, close up | fortress (Our raids › `w`) | send_sortie, fortress |
 | `send_sortie` | A party for a far place: who goes, what they do, how it may go | fortress (Our raids › `Enter`, `s`), far_map | back |
+| `muster` | Somebody has not come to the muster: go, wait or call it off | fortress (by itself, or Our raids › `a`) | fortress |
 | `tale` | The tale of a raid, and its fight to watch again | fortress (Our raids › `t`, a click on one that is over) | fortress |
 | `legend` | A finished fortress's record | fortress end, main_menu › Legends | main_menu |
 | `settings` | Keys, palette, auto-pause, hints, autosave, master volume and mute, music, sounds, ambience | main_menu, fortress menu | back |
@@ -482,6 +483,7 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 | `g` | the grudge book, and back |
 | `t` | the tale of the last of our raids |
 | `p` | pay the price asked for one of ours, the one asked for longest |
+| `a` | a word to a party that waits for somebody |
 
 ### Labor manager
 
@@ -535,6 +537,16 @@ Over the fortress; `ui-screens/menus-and-world.md` § Sending a raid.
 | `+` `-` | more or fewer |
 | `s` | scouts, or fighters |
 | `Enter` | send them |
+
+### Somebody is missing
+
+Over the fortress; `ui-screens/menus-and-world.md` § Somebody is missing.
+
+| Key | Action |
+|---|---|
+| `y` | go without them |
+| `w` | wait one more day |
+| `n` | call it off |
 
 ### A tale
 

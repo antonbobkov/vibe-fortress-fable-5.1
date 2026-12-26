@@ -85,6 +85,7 @@ Every command, its fields, its owning system, its validation and the events its 
 | `CancelSortie` | `sortieId` | 27 | the raid exists (`not_found`) and none of it has stepped off the map (`precondition_failed`) | `SortieCancelled` |
 | `PayRansom` | `dwarfId` | 27 | a price is asked for him and not paid yet (`not_found`); the stock has all of it (`precondition_failed`) | `RansomPaid` |
 | `KeepTale` | `sortieId, on` | 27 | the raid has a tale (`not_found`); `on` is true or false (`bad_setting`); to keep it, its fight is not forgotten yet (`precondition_failed`) and fewer than `TALES_PINNED_MOST` are kept (`tale_limit`) | `TaleKept` |
+| `AnswerMuster` | `sortieId, answer, without[]` | 27 | the raid exists (`not_found`); `answer` is `go` or `wait` (`bad_setting`); the player is asked (`precondition_failed`); for `go`, everybody missing is in `without` (`precondition_failed`) and enough have come (`too_few`) (27 § The muster) | — |
 
 App-level (not simulation commands, not logged): `Save`, `Load`, `RetireFortress`, `SetSpeed`, `SetSetting`, and the embark-session commands of 02 (`SetSkill`, `RerollDwarf`, `RenameDwarf`, `SetSupply`, `ApplyPreset`, `SetFortressName`, `ConfirmEmbark`, and testing mode's `SetEmbarkMode`, `AddDwarf`, `RemoveDwarf`, `SetSkillAll`, `AddItem`, `SetItemCount`), which run before the world exists.
 

@@ -398,6 +398,12 @@ The window is 47 rows, 54 for a place whose people have something to say back.
 
 Every line that can be changed takes the cursor: `↑` `↓` within a column, `←` `→` `Tab` across, `Space` changes it, `+` `-` step a count or a name; a click does what `Space` does. `s` changes between scouts and fighters; a place only rumoured takes scouts alone. `Enter` sends and closes the far map too, so that the party stands in Our raids; `Esc` or a right click goes back with nothing sent. The choices are `src/ui/sorties/draft.ts`, the words `send-words.ts`, the drawing `src/ui/screens/send_sortie.ts`.
 
+## Somebody is missing
+
+`muster`, over the fortress: the question when the time of a muster is up and somebody has not come (27 § The muster). It opens by itself while one of the two auto-pause settings is on, over the fortress or as soon as the page over it is closed, and from Our raids `[a]`. The simulation stands still while it is open.
+
+It names the missing, with a portrait and what keeps each ("asleep", "hurt", "on the way"), says how many stand ready, shows the trial fights of those alone, as the send screen does, and the day on which it is called off with no answer. `y` goes without them (dim with fewer than two fighters), `w` waits a day, `n` calls it off: the game goes on at its old speed. `Esc` puts it off and leaves the game stopped. The screen is `src/ui/screens/muster.ts`, the lamps `src/ui/sorties/trials-view.ts`.
+
 ## A tale
 
 `tale`, over the fortress from Our raids. The simulation stands still while it is open and goes on at its old speed after. The fight of a raid that is over, fought again in the ordinary map view in either mode, in a brass frame that says so ("It has happened: Our raid on Cinder Hole, 14 Summer, Year 4"), with the tale beside it.

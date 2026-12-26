@@ -273,6 +273,8 @@ export interface FortressHost {
   laborManager?(open: { readonly marked?: readonly EntityId[]; readonly focus?: EntityId | undefined }): void;
   /** The send screen over the fortress, for a far place; absent while no party can go. */
   sendSortie?(place: string, scouts: boolean): void;
+  /** Asks whether the party goes without who is missing (27 § The muster); the hall stands still behind the question. */
+  openMuster?(): void;
   /** What the hall's site lacks. */
   siteLacks?(): readonly string[];
   /** The far map over the fortress, on a place; absent without a world map. */
@@ -525,6 +527,7 @@ export class FortressScreen implements Screen {
       }),
       ...(host.laborManager === undefined ? {} : { laborManager: (open) => host.laborManager?.(open) }),
       ...(host.sendSortie === undefined ? {} : { sendSortie: (place, scouts) => host.sendSortie?.(place, scouts) }),
+      ...(host.openMuster === undefined ? {} : { openMuster: () => host.openMuster?.() }),
       ...(host.siteLacks === undefined ? {} : { siteLacks: () => host.siteLacks?.() ?? [] }),
       ...(host.farMap === undefined ? {} : { farMap: (place) => host.farMap?.(place) }),
       ...(host.openTale === undefined ? {} : { openTale: (sortieId) => host.openTale?.(sortieId) }),
@@ -758,6 +761,8 @@ export class FortressScreen implements Screen {
    * for a player in the middle of something ({@link occupied}).
    */
   private greatMoment(event: GameEvent, done: Announced): void {
+    // 27 § The muster: a question to the player. With both pauses off nothing stops: the line says what comes of no answer.
+    if (event.type === 'SortieShort' && (this.settings.autoPauseDanger || this.settings.autoPauseAlert)) this.host.openMuster?.();
     if (event.type !== 'CavernBreached' && event.type !== 'MidwinterFeast') return;
     if (this.settings.autoPauseDanger || this.settings.autoPauseAlert) {
       if (event.type === 'CavernBreached') {

@@ -80,6 +80,10 @@ export interface SortiesReader {
   lacks(): readonly string[];
   /** Where a dwarf or an animal of a raid that is on the map is called to (the muster, the map's edge, home from it), or -1: 10 and 08 walk it there. */
   marchTile(id: EntityId): TileIndex;
+  /** What one who is called sees to before setting out: thirst, hunger and rest from these marks on; null for one who is not called. */
+  marchNeeds(id: EntityId): Readonly<Record<'thirst' | 'hunger' | 'rest', number>> | null;
+  /** Whether one of a raid that gathers is where it is called to: 10 lets a tired one lie down there. */
+  waits(id: EntityId): boolean;
   /** The grudge book, the newest line first, struck lines among them. */
   grudges(): readonly GrudgeView[];
   /** The hall's own things that lie in a place, each with the key {@link SortiesSystem.settleGrudges} knows it by. */

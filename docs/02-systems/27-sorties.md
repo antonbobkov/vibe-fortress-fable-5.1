@@ -128,11 +128,24 @@ A squad goes whole but for its children, its hurt, the caged, and those on a day
 
 ### The muster
 
-The party is called to the depot, or to the wagon where there is none. Work, drill, watch and talk are left for the call; a meal or a sleep begun is finished; one with a foe in sight fights. An animal walks there by itself. They set out when all are there, or after `MUSTER_DAYS` with those who are.
+The party is called to the depot, or to the wagon where there is none. Work, drill, watch and talk are left for the call; a meal or a sleep begun is finished; one with a foe in sight fights. An animal walks there by itself.
 
-They walk to the edge of the map that faces the place, or another when that is sea or cannot be walked to, and step off together. Who has not come after `MARCH_DAYS` stays home. The food and drink are taken from the hall's stock as they step off. For each live animal the place holds the party counts on one empty cage of the stock.
+**Before they set out** each drinks, eats and sleeps, from the marks of `MUSTER_NEEDS` on. Then he goes, and once on his way he stays called: only a critical need, a foe or a wound turns him back, and he comes again when that is over. Who has come waits for the rest; one whose tiredness grows critical meanwhile lies down where he is and has come all the same. One whom such a thing turned back from the walk to the edge sees to his other wants first, too, from their own marks ([10](10-dwarves.md) § Needs).
 
-Until then the order can be called off (`CancelSortie`). It is called off by itself when fewer than `SORTIE_MIN_FIGHTERS` fighters come (`too_few`), when a hostile party comes or is warned of (`threat`), when the stock has fallen short (`short_supplies`), or when no edge can be walked to (`no_way`).
+They set out when all are there. They walk to the edge of the map that faces the place, or another when that is sea or cannot be walked to, and step off together. The food and drink are taken from the hall's stock as they step off. For each live animal the place holds the party counts on one empty cage of the stock.
+
+**When somebody is missing.** The party that was ordered is the party that goes. When `MUSTER_DAYS` (at the edge `MARCH_DAYS`) are over and somebody has not come, or as soon as only those are missing who cannot come (the dead, the hurt, the caged, one on a day off or at work on an idea), nobody leaves: the player is asked (`SortieShort`), with who is missing, what keeps each, and the fight tried again for those who are there.
+
+| Answer | What comes of it |
+|---|---|
+| go (`AnswerMuster`, `go`) | those who are missing are out of it (`stayed`) and the rest go on, as long as `SORTIE_MIN_FIGHTERS` fighters are there. The command names whom the player leaves; is another missing by then, it is refused |
+| wait (`wait`) | `MUSTER_WAIT_DAYS` more, then the same question |
+| call it off (`CancelSortie`) | |
+| none | they wait `MUSTER_WAIT_DAYS`, and leave if all have come. Else it is called off (`too_few`), and the log says who did not come |
+
+The hall does not know whether the player's pauses are on: the last row is the rule for all, and the log says it with the question.
+
+Until they have left the order can be called off (`CancelSortie`). It is called off by itself when nobody answers (`too_few`), when a hostile party comes or is warned of (`threat`), when the stock has fallen short (`short_supplies`), or when no edge can be walked to (`no_way`).
 
 ### The road
 
@@ -508,6 +521,9 @@ interface Sortie {
   members: EntityId[]; hands: EntityId[]; beasts: EntityId[];   // who goes; those who came to the muster, after it
   supplies: { meals: number; drinks: number };
   stands?: [EntityId, TileIndex][];   // while they are called: where each is to stand
+  until?: Tick;                  // when the time of the muster is up, where the player gave them longer
+  asked?: Tick;                  // since when the player is asked to go without who is missing
+  stayed?: EntityId[];           // those of the order whom the player left at home
   gate?: TileIndex;              // the tile of the edge they leave and come home by
   left?: Tick; due?: Tick;
   input?: PocketInput;           // the fight's record, until it is told of; absent for scouts and where nobody held the place
@@ -555,7 +571,7 @@ The `interface:check` script compares this section with the code.
 - `sorties.choices()` — what may be sent now: the squads with who of them can go and why the rest cannot, the hands, the scouts, the animals that carry
 - `sorties.check(order)` — what is said of an order before it is given: every reason it would be refused with its numbers, what it owes a second yes for, who goes, the days, the supplies counted, the room, the kit's worth. `SendSortie` asks the same and refuses with the first
 - `sorties.current()` — the raid that is not over, as the hall knows it; `sorties.sent()` — every one, the oldest first; `sorties.awayAt(id)` — where one who is off the map is, and until when
-- `sorties.marchTile(id)` — where one of a raid that is on the map is called to, or -1; 10 and 08 walk it there
+- `sorties.marchTile(id)` — where one of a raid that is on the map is called to, or -1; 10 and 08 walk it there; `sorties.marchNeeds(id)` — from which marks on one who is called drinks, eats and sleeps before setting out, or null; `sorties.waits(id)` — whether one who is called is there
 - `sorties.lacks()` — the rare goods the hall has none of, `RARE_GOODS` ids (§ What the hall lacks)
 - `sorties.strength(key)` — its strength now; `sorties.holders(key)` — who holds it now, by species
 - `sorties.taleFight(sortieId)` — what the fight of a tale is watched from: its record and the digest it came to
@@ -569,7 +585,7 @@ Besides the reader, `@systems/sorties` exports the plain functions these are mad
 
 ### Commands
 
-`SendSortie { place, way, squads[], members[], hands[], beasts[], first[], turnBack, confirmed[] }`, `CancelSortie { sortieId }`, `PayRansom { dwarfId }`, `KeepTale { sortieId, on }`.
+`SendSortie { place, way, squads[], members[], hands[], beasts[], first[], turnBack, confirmed[] }`, `CancelSortie { sortieId }`, `PayRansom { dwarfId }`, `KeepTale { sortieId, on }`, `AnswerMuster { sortieId, answer, without[] }`.
 
 ### Events consumed
 
@@ -577,16 +593,17 @@ Besides the reader, `@systems/sorties` exports the plain functions these are mad
 
 ### Events emitted
 
-`PlaceLearned { place, kind, known, from, civ?, said? }`, `SortieMustering { sortieId, place, way, members[], hands[], beasts[] }`, `SortieCancelled { sortieId, place, why }`, `SortieLeft { sortieId, place, way, dwarves[], beasts[], dueTick }`, `SortieRunner { sortieId, dwarfId, place, outcome, hurt[], dead[], taken[] }`, `SortieWaiting { sortieId, place, kind }`, `SortieReturned { sortieId, place, outcome, home[], dead[], taken[], beasts[], sent, takings[], sought, left[] }`, `SortieOverdue { sortieId, place, dueTick, dwarves[] }`, `SortieLost { sortieId, place, dead[], taken[] }`, `StrayCameHome { sortieId, place, animalId }`, `TaleKept { sortieId, on }`, `CaptiveHeld { dwarfId, place, ransom }`, `CaptiveReturned { dwarfId, place, how, days, skill? }` (`how`: `bought`, `freed`, `walked`), `CaptiveLost { dwarfId, place }`, `RansomAsked { dwarfId, place, good, material, count }`, `RansomPaid { dwarfId, place, good, material, count, dueTick }`, `StrangerFreed { place, civ, how, dwarfId? }` (`how`: `stays`, `goes`), `PlaceSacked { place, kind, civ, outcome, seen, standing, slain[], loot }`, `GrudgeWritten { place, lines[] }`, `GrudgeStruck { place, lines[], how, owners[], makers[], friends[], dead[] }` (`how`: `struck`; `some`, things are home and no line is struck; `sold`). `CorpseCreated` is told of bones that came home, for their burial. `InfectionStarted` is told of a wound that went bad on the road. One who fell dies by 17's kill, with the cause `abroad`; one of the taken who is given up with the cause `held_abroad`.
+`PlaceLearned { place, kind, known, from, civ?, said? }`, `SortieMustering { sortieId, place, way, members[], hands[], beasts[] }`, `SortieCancelled { sortieId, place, why, missing[] }`, `SortieShort { sortieId, place, here[], missing[], until }`, `SortieLeft { sortieId, place, way, dwarves[], beasts[], dueTick, stayed[] }`, `SortieRunner { sortieId, dwarfId, place, outcome, hurt[], dead[], taken[] }`, `SortieWaiting { sortieId, place, kind }`, `SortieReturned { sortieId, place, outcome, home[], dead[], taken[], beasts[], sent, takings[], sought, left[] }`, `SortieOverdue { sortieId, place, dueTick, dwarves[] }`, `SortieLost { sortieId, place, dead[], taken[] }`, `StrayCameHome { sortieId, place, animalId }`, `TaleKept { sortieId, on }`, `CaptiveHeld { dwarfId, place, ransom }`, `CaptiveReturned { dwarfId, place, how, days, skill? }` (`how`: `bought`, `freed`, `walked`), `CaptiveLost { dwarfId, place }`, `RansomAsked { dwarfId, place, good, material, count }`, `RansomPaid { dwarfId, place, good, material, count, dueTick }`, `StrangerFreed { place, civ, how, dwarfId? }` (`how`: `stays`, `goes`), `PlaceSacked { place, kind, civ, outcome, seen, standing, slain[], loot }`, `GrudgeWritten { place, lines[] }`, `GrudgeStruck { place, lines[], how, owners[], makers[], friends[], dead[] }` (`how`: `struck`; `some`, things are home and no line is struck; `sold`). `CorpseCreated` is told of bones that came home, for their burial. `InfectionStarted` is told of a wound that went bad on the road. One who fell dies by 17's kill, with the cause `abroad`; one of the taken who is given up with the cause `held_abroad`.
 
 ### Registrations
 
-Panel `sorties` ("Our raids", `[r]`); announcement `PlaceLearned` (note, category `abroad`, a line for each state); announcements of the nine events of a raid, category `abroad`: `SortieRunner`, `SortieReturned`, `SortieOverdue` and `SortieLost` are alerts, the rest notes; of the taken and the freed `CaptiveHeld`, `RansomAsked` and `CaptiveReturned` (alerts, the last a line for each `how`), `RansomPaid` and `StrangerFreed` (notes; the last a line for each `how`); `GrudgeWritten` (note) and `GrudgeStruck` (alert, a line for each `how`), category `abroad`.
+Panel `sorties` ("Our raids", `[r]`); announcement `PlaceLearned` (note, category `abroad`, a line for each state); announcements of the ten events of a raid, category `abroad`: `SortieShort`, `SortieRunner`, `SortieReturned`, `SortieOverdue` and `SortieLost` are alerts, the rest notes; of the taken and the freed `CaptiveHeld`, `RansomAsked` and `CaptiveReturned` (alerts, the last a line for each `how`), `RansomPaid` and `StrangerFreed` (notes; the last a line for each `how`); `GrudgeWritten` (note) and `GrudgeStruck` (alert, a line for each `how`), category `abroad`.
 
 ## Player-facing behavior
 
 - **Log.** "The Hillfolk traders speak of a cave, 3 days to the north-west: [r]."; "The Wildwood traders tell of Cinder Hole, a beast cave, 3 days to the north-west, held by a band of wolves: [r]."; "The Mountainhome traders tell of brimstone in Moth Pit, a beast cave, 8 days to the west, held by a few wargs: [r].".
 - **A raid, in the log.** "Our raid on Ash Pit is mustering at the depot."; "Our raid on Ash Pit has left: 6 dwarves and 2 animals. Home by Day 10 of Spring."; "Bergthor Coalvein is at the gate, running ahead of our raid. Ash Pit is taken."; "Our raiding party is home from Ash Pit, and the place is taken: 6 of 6 dwarves and 2 animals. It brings 12 horns, 3 rough amethysts and 3 brimstone, worth 90 ☼.". Each of the dead has a line: "Ketil Ironvein fell on our raid.".
+- **Somebody missing**, in the log: "Halla Wolfstone and Jarl Saltfoot have not come to the muster for our raid on Wind's Rib. The others wait one more day; then it is called off, unless we tell them to go: [r]."; then "Our raid on Wind's Rib has left: 7 of 9 dwarves. Home by Day 17 of Spring. At home: Halla Wolfstone and Jarl Saltfoot.", or "Our raid on Wind's Rib is called off: Halla Wolfstone and Jarl Saltfoot did not come to the muster.". While one of the two auto-pause settings is on, the game stops and asks (§ Somebody is missing of [`ui-screens/menus-and-world.md`](../04-implementation/ui-screens/menus-and-world.md)).
 - **Our raids** (`[r]`; [`ui-screens/panels.md`](../04-implementation/ui-screens/panels.md) § Our raids): who is out and when they are due, the places heard of with what the hall lacks, how the last raids went.
 - **The grudge book**, in the same panel and on a page of its own (`[g]`): "Ash's Knuckle has Mette Hearthfist's steel axe. We have the list." In the log, a party that wrote several lines has its gravest line told, and how many more there are: "The grudge book, [r]: Ash's Knuckle owes us for Njal Boarhand and Gerd Embermantle. We do not take silver for that. And 1 more line."
 - **One of ours held**, in the log: "Ulf Hollowroot is held at Flintholt. They keep prisoners for the price. A message will come."; "A boy has come from Flintholt with a message. They have Ulf Hollowroot, and want 45 ale. It can be paid in Our raids (r)."; "Ulf Hollowroot is home from Flintholt. The bandits have kept their word. The bandits had Ulf cook for them. It has helped.". At a goblin camp: "Goblins sell nobody. Our raid can bring Ulf Hollowroot home, if one goes in time.".
@@ -624,6 +641,8 @@ They are in `src/systems/sorties/constants.ts`.
 | `COME_IN_TICKS` | 600 | ticks | time to be at the depot before the foe |
 | `CARRY_DWARF`, `BEAST_CARRIES` | 10; mule 30, camel 40, yak 25, horse 20, reindeer 15 | weight | |
 | `MUSTER_DAYS`, `MARCH_DAYS` | 2, 1 | days | |
+| `MUSTER_NEEDS` | thirst 40, hunger 40, rest 30 | need | the marks of one who is called, above 10's own, since the road is long |
+| `MUSTER_WAIT_DAYS` | 1 | days | how much longer they wait at the player's word, and for it |
 | `MUSTER_REACH`, `MUSTER_LOOK_TICKS` | 2, 10 | tiles, ticks | how near its place one must be, and how often it is looked at |
 | `SEAL_TICKS` | 1200 | ticks | |
 | `RUNNER_DAYS_AHEAD`, `RUNNER_MIN_ROAD` | 2, 3 | days | |

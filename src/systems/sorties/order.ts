@@ -39,6 +39,20 @@ export interface SortieOrder {
 /** Why somebody of a chosen squad does not go. */
 export type StaysWhy = 'child' | 'hurt' | 'mood' | 'idea' | 'caged' | 'away';
 
+/**
+ * Why one who is called is not there: he cannot go (`StaysWhy`), or is dead; he sleeps, eats or drinks first; has a foe
+ * before him (`foe`), keeps to the shelter while the alarm stands, is on the way, or has his hands full.
+ */
+export type MissingWhy = StaysWhy | 'dead' | 'sleeps' | 'eats' | 'drinks' | 'foe' | 'shelter' | 'walks' | 'busy';
+
+/** Who of a party that is called has come, and who has not. */
+export interface Muster {
+  readonly here: readonly EntityId[];
+  readonly missing: readonly { readonly id: EntityId; readonly why: MissingWhy }[];
+  /** The time is up and somebody is missing: the player is asked, and with no answer it is called off then. */
+  readonly asks?: Tick;
+}
+
 /** One reason the order would be refused, with the numbers its line names. */
 export interface SortieRefusal {
   readonly reason: RejectReason;
@@ -127,6 +141,10 @@ export interface SortieView {
   readonly beasts: readonly EntityId[];
   readonly supplies: { readonly meals: number; readonly drinks: number };
   readonly ordered: Tick;
+  /** While it is on the map and called. */
+  readonly muster?: Muster;
+  /** Those of the order who stayed at home by the player's word; absent: nobody. */
+  readonly stayed?: readonly EntityId[];
   /** When the last of it stepped off the map. */
   readonly left?: Tick;
   /** When it is due home. */
