@@ -12,6 +12,7 @@ import type { EntityId, Tick } from '@core/types';
 import { cagesFor, carries, placeKind, type HeldGood, type Holders, type SortieOrder, type SortiesReader, type TurnBack } from '@systems/sorties';
 import { campFight } from '@systems/sorties/camp';
 import { groundFight, hourOfFight } from '@systems/sorties/fight';
+import { peopleOf, steadingFight } from '@systems/sorties/steading';
 import type { HeadlessGame } from './headless';
 import { partyOf } from './pocket';
 import type { TrialSource } from './trial-runner';
@@ -48,12 +49,15 @@ function groundOf(hall: HeadlessGame, order: SortieOrder, holders: readonly Hold
   const region = hall.worldMap?.regions[place.region];
   const seed = `${hall.worldMap?.seed ?? hall.world.seed}|${order.place}`;
   const way = order.way === 'sneak' ? 'sneak' : 'storm';
+  const kin = reader.held().filter((h) => h.place === order.place && h.due === undefined).map((h) => ({ species: 'dwarf', who: h.id }));
   if (placeKind(registry, place.kind).ground === 'camp') {
     return campFight({
       kind: place.kind, holders, way, goods, seed, peril: region?.peril ?? 1, wary: place.wary === true,
-      kin: reader.held().filter((h) => h.place === order.place && h.due === undefined).map((h) => ({ species: 'dwarf', who: h.id })),
+      kin,
     }, registry);
   }
+  const people = peopleOf(place, hall.worldMap);
+  if (people !== undefined) return steadingFight({ people, holders, way, seed, wary: place.wary === true, kin }, registry);
   return groundFight(place, holders, way, region, seed, registry);
 }
 

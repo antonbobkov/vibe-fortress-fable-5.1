@@ -765,6 +765,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.caravan_leaving_raiders` | "Raiders are at the depot, and the {civ} caravan has no guard to stand up to them: it packs up and leaves." |
 | `announce.caravan_leaving_downed` | "One of the {civ} caravan lies unconscious and does not get up: it turns back with its goods." |
 | `announce.caravan_leaving_stray` | "A merchant of the {civ} caravan has died of a shot gone astray: it packs up its goods and goes home." |
+| `announce.caravan_leaving_robbed` | "The {civ} caravan has heard whom we robbed. Nobody shouts. They are packing." |
 | `announce.caravan_hit_astray` | "{shooter}'s {missile} went astray and hit {whom}." |
 | `announce.caravan_given_up` | "Nobody of the {civ} caravan has woken for days: its own people came and took it home, with its beasts and what goods it had left." |
 | `announce.depot_goods_returned` | "{count\|good\|goods} taken back from {depot}." |
@@ -1121,6 +1122,8 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_grave_good` | "Let the {good} out of its grave? Someone will carry it off to a stockpile. If the barrow at ({x},{y},z{z}) lacks it at sunset, it is robbed again.{cost}{keeper}" | No |
 | `c_sortie_odds` | "In {n} of {of} tries nobody came home. Send them?" | No |
 | `c_sortie_artifact` | "{dwarf} bears {artifact} ({value} ☼). If {dwarf} falls there, it stays there. Let it go along?" | No |
+| `c_sortie_robs` | "{people} will not trade with us for two years, and will not forget. Their regard for us falls from {now} to {after}. Send them?" | No |
+| `c_sortie_robs_deep` | "{people} will not trade with us for two years, and will not forget. Their regard for us falls from {now} to {after}, and while it is so low no caravan of theirs comes at all. Send them?" | No |
 
 ## Settings
 

@@ -5,6 +5,7 @@
 
 import { C } from '@core/components';
 import type { Reckoning, Spread } from '@core/reckoning';
+import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import { HOME_DAY_WORTH, placeKind, SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type PlaceView, type SortieCheck, type SortieChoice, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
 import type { ThreatsReader } from '@systems/threats/reader';
@@ -18,6 +19,9 @@ import type { Want } from './wants';
 const nameOf = (ctx: SortieWords, id: EntityId): string => ctx.readers.entities.get(id, C.Creature)?.name || ctx.strings.get('announce.unknown_dwarf');
 const FIRST_NAME = /^\S+/u;
 const shortName = (ctx: SortieWords, id: EntityId): string => FIRST_NAME.exec(nameOf(ctx, id))?.[0] ?? '';
+
+/** "the Hillfolk", "the Wildwood". */
+export const peopleWords = (registry: Registry, civ: string): string => registry.table<{ id: string; name: string }>('civilizations').byId(civ)?.name ?? civ;
 
 /** Why an order would be refused, one line. */
 export function refusalText(ctx: SortieWords, order: SortieOrder, refusal: SortieRefusal): string {
@@ -125,11 +129,12 @@ export function worstText(ctx: SortieWords, order: SortieOrder, check: SortieChe
 }
 
 /** A line of what may be taken first: "Einar and Ketil, in the cage", "their weapons", "5 rough emeralds". */
-export function offerText(ctx: SortieWords, offer: Offer, counted: boolean): string {
+export function offerText(ctx: SortieWords, offer: Offer, counted: boolean, place?: PlaceView): string {
   const { strings } = ctx;
   if (offer.id !== 'captive') return offer.good === undefined ? '' : placeGoodText(strings, ctx.registry, offer.good, counted);
   if (offer.kin.length === 0) return strings.get('ui.send_sortie.whoever_caged');
   const names = listText(strings, offer.kin.map((id) => shortName(ctx, id)), 'and');
+  if (place?.people !== undefined) return strings.get('ui.send_sortie.kin_housed', { names });
   return strings.get(offer.good === undefined ? 'ui.send_sortie.kin_caged' : 'ui.send_sortie.kin_and_others_caged', { names });
 }
 
@@ -152,8 +157,11 @@ export function answerLines(ctx: SortieWords, order: Pick<SortieOrder, 'place' |
   if (place === undefined || place.known === 'rumoured') return [];
   const out: string[] = [];
   const kin = kinAt(readers, key);
-  const cage = order.way === 'storm' ? 'storm' : order.first.includes('captive') ? 'sneak' : 'passed_by';
-  if (kin.length > 0) out.push(strings.get('ui.send_sortie.held_there', { names: namesOf(ctx, kin), n: kin.length, then: strings.get(`ui.send_sortie.cage.${cage}`, { n: kin.length }) }));
+  if (kin.length > 0) {
+    const cage = order.way === 'storm' ? 'storm' : order.first.includes('captive') ? 'sneak' : 'passed_by';
+    const [held, then] = place.people === undefined ? ['held_there', 'cage'] : ['kept_there', 'house'];
+    out.push(strings.get(`ui.send_sortie.${held}`, { names: namesOf(ctx, kin), n: kin.length, then: strings.get(`ui.send_sortie.${then}.${cage}`, { n: kin.length }) }));
+  }
   if (place.wary === true) out.push(strings.get('ui.send_sortie.wary'));
   const threats = readers.has('18') ? readers.of<ThreatsReader>('18') : null;
   for (const civ of placeKind(registry, place.kind).offends) {
@@ -162,6 +170,7 @@ export function answerLines(ctx: SortieWords, order: Pick<SortieOrder, 'place' |
     else if (civ === 'hillfolk' && place.kind === 'bandit_camp') out.push(strings.get('ui.send_sortie.answer.hillfolk'));
     else if (civ === 'hillfolk' && place.kind === 'barrow_field') out.push(strings.get('ui.send_sortie.answer.barrow'));
   }
+  if (place.people !== undefined) out.push(strings.get('ui.send_sortie.answer.settlement', { people: peopleWords(registry, place.people) }));
   // What the place itself has for them (27 § The old hall, § The lair).
   if (place.kind === 'old_hall') out.push(strings.get('ui.send_sortie.answer.old_hall'));
   if (place.kind === 'old_hall' && place.holder?.species === 'restless_dead') out.push(strings.get('ui.send_sortie.answer.old_dead'));

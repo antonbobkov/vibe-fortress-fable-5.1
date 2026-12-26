@@ -170,7 +170,9 @@ function drawHeld(s: Surface, col: number, row: number, cols: number, held: read
         }
       } else {
         const sells = RANSOM_PLACES.includes(placeOf(ctx, h.place)?.kind ?? '');
-        say(strings.get(sells ? 'ui.sorties.held_no_word' : 'ui.sorties.held_never', { name: nameOf(ctx, h.id) }), t.dim);
+        const guest = placeOf(ctx, h.place)?.people !== undefined;
+        say(strings.get(sells ? 'ui.sorties.held_no_word' : guest ? 'ui.sorties.held_guest' : 'ui.sorties.held_never', { name: nameOf(ctx, h.id), days: daysTo(now, lostAt(h)) }), t.dim);
+        if (guest) continue;
       }
       say(strings.get('ui.sorties.held_until', { days: daysTo(now, lostAt(h)) }), t.dim);
     }

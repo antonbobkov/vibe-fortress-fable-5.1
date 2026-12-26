@@ -394,7 +394,7 @@ The window is 47 rows, 54 for a place whose people have something to say back.
 
 **The red box** says what is gone if none come home: the dwarves, the animals, the worth of the kit, and how many the hall goes on with.
 
-**The last word** is the day they are home, or in its place up to two of the reasons the order would be refused, in plain words, and then `Enter` is dim. The screen asks 27's `check` at every draw, so `SendSortie` never surprises. Two confirmations may follow, both defaulting to No: `c_sortie_odds` when a third of the trials were lost, once for an order, and `c_sortie_artifact` for each artifact that goes along.
+**The last word** is the day they are home, or in its place up to two of the reasons the order would be refused, in plain words, and then `Enter` is dim. The screen asks 27's `check` at every draw, so `SendSortie` never surprises. Three confirmations may follow, all defaulting to No: first, before a settlement is robbed, `c_sortie_robs` with their regard before and after (`c_sortie_robs_deep` when it falls so low that no caravan comes for longer than the two years), `c_sortie_odds` when a third of the trials were lost, once for an order, and `c_sortie_artifact` for each artifact that goes along.
 
 Every line that can be changed takes the cursor: `↑` `↓` within a column, `←` `→` `Tab` across, `Space` changes it, `+` `-` step a count or a name; a click does what `Space` does. `s` changes between scouts and fighters; a place only rumoured takes scouts alone. `Enter` sends and closes the far map too, so that the party stands in Our raids; `Esc` or a right click goes back with nothing sent. The choices are `src/ui/sorties/draft.ts`, the words `send-words.ts`, the drawing `src/ui/screens/send_sortie.ts`.
 

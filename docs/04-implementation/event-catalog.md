@@ -282,7 +282,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CaravanHitAstray` | `civ, partyId, id, shooterId, missile` | 20 | ui (an alert: a missile or spell of the fortress's hit one of the caravan by mistake) |
 | `TradeCompleted` / `TradeRefused` / `GiftGiven` | `civ, givenValue, receivedValue, meals?` (the trade's meals, when some were paid at half: 20 § Meals) / `shortfall` / `civ, value` | 20 | 10 (xp), 18 (renown), ui |
 | `TradeMissed` | `civ, depotId, traderId[, reason]` | 20 | ui (an alert: the stay ended with a trade request waiting; with `reason: merchants_down`, its merchants lay unconscious) |
-| `CaravanLeaving` | `civ, partyId, depotId[, reason]` | 20 | ui (an alert: a caravan nothing was traded with leaves tomorrow; with `reason: waiting`, a caravan still waiting at the edge for a depot gives up tomorrow; with `reason: raiders`, one with no guards packs up before raiders at its depot; with `reason: downed`, one on its way in turns back with its unconscious; with `reason: stray`, one goes home after a merchant died of a shot gone astray; with `reason: merchants_down`, its merchants lie unconscious the day before it leaves) |
+| `CaravanLeaving` | `civ, partyId, depotId[, reason]` | 20 | ui (an alert: a caravan nothing was traded with leaves tomorrow; with `reason: waiting`, a caravan still waiting at the edge for a depot gives up tomorrow; with `reason: raiders`, one with no guards packs up before raiders at its depot; with `reason: downed`, one on its way in turns back with its unconscious; with `reason: stray`, one goes home after a merchant died of a shot gone astray; with `reason: robbed`, one whose people the hall has robbed packs up; with `reason: merchants_down`, its merchants lie unconscious the day before it leaves) |
 | `DepotGoodsReturned` | `depotId, count` | 20 | ui (a note: a caravan's departure took the goods left at a depot back to stock) |
 | `ReputationChanged` | `civ, delta, reason` | 20 | 21 (Mountainhome), ui |
 | `StandingFaded` | `civs[]` | 20 (on day `STANDING_DAY` of spring: the peoples whose standing the turn of the year lowered) | ui (one note for them all) |
@@ -331,13 +331,13 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `SortieOverdue` | `sortieId, place, dueTick, dwarves` | 27 | 15 (their friends), ui |
 | `SortieLost` | `sortieId, place, dead, taken` | 27 (nobody is coming) | ui |
 | `StrayCameHome` | `sortieId, place, animalId` | 27 (an animal of a raid that is lost) | 17, ui |
-| `CaptiveHeld` | `dwarfId, place, ransom` | 27 (the hall hears that a people has one of its own; `ransom`: they will ask a price; § The taken) | 15 (his friends), ui |
-| `CaptiveReturned` | `dwarfId, place, how, days, skill?` | 27 (`how`: `bought`, `freed` or `walked`; `skill`: what he learned there) | 15, ui |
+| `CaptiveHeld` | `dwarfId, place, ransom[, until]` | 27 (the hall hears that a people has one of its own; `ransom`: they will ask a price; `until`: a trading people sends him home then; § The taken) | 15 (his friends), ui |
+| `CaptiveReturned` | `dwarfId, place, how, days, skill?, kept?` | 27 (`how`: `bought`, `freed`, `walked` or `sent`; `skill`: what he learned there; `kept`: the type of the weapon they kept) | 15, ui |
 | `CaptiveLost` | `dwarfId, place` | 27 (given up after a year; his `CreatureDied` follows) | ui |
 | `RansomAsked` | `dwarfId, place, good, material, count` | 27 | ui |
 | `RansomPaid` | `dwarfId, place, good, material, count, dueTick` | 27 (`PayRansom`) | ui |
 | `StrangerFreed` | `place, civ, how, dwarfId?` | 27 (somebody not of the hall is out of a cage; `how`: `stays`, with his id, or `goes`; § The freed) | 20, ui |
-| `PlaceSacked` | `place, kind[, civ][, beast], outcome, seen, standing, slain, loot[, mounds]` | 27 (a fight with a people, or with a great beast in its lair (`beast`), is told of; `mounds`: opened there; `slain`: `{ species, n }` each; `loot`: ☼; § What each people does back) | 18, 20 |
+| `PlaceSacked` | `place, kind[, civ][, beast], outcome, seen, standing, slain, loot[, mounds]` | 27 (a fight with a people, or with a great beast in its lair (`beast`), is told of; `mounds`: opened there; `slain`: `{ species, n }` each; `loot`: ☼; § What each people does back) | 15 (a settlement), 18, 20 |
 | `ReprisalOwed` | `place, notBefore` | 18 (§ The answer) | ui |
 | `GraveRobbed` | `place, graves` | 27 (`graves`: `{ grave, things[] }` for each mound whose own dead was left; 18 § What a grave wants back) | 18, ui |
 | `GraveWalkerCame` | `id, place, tile, goods, nights` | 18 (§ What a grave wants back; `goods`: `{ type, material, quality }` each; `nights`: how often it has come) | ui |

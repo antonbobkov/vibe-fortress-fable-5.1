@@ -4102,5 +4102,33 @@
   {
     "table": "itemQuirks",
     "id": "staring"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_sortie_robs"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_sortie_robs_deep"
+  },
+  {
+    "table": "thoughts",
+    "id": "robbed_neighbours"
+  },
+  {
+    "table": "thoughts",
+    "id": "robbed_them_well"
+  },
+  {
+    "table": "thoughts",
+    "id": "friend_with_the_neighbours"
+  },
+  {
+    "table": "thoughts",
+    "id": "friend_sent_home"
+  },
+  {
+    "table": "thoughts",
+    "id": "home_from_the_neighbours"
   }
 ]

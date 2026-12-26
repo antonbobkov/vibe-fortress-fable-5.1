@@ -54,6 +54,8 @@ describe('T-1653 the road', () => {
       road.slice(1).forEach((id, k) => expect([1, world.size]).toContain(Math.abs(id - (road[k] as number))));
     }
     expect(roadTo(world, costs, -1)).toEqual([]);
+    // With no limit it ends where the land does.
+    expect(travelCosts(world, hall, Infinity).size).toBeGreaterThan(costs.size);
   });
 });
 

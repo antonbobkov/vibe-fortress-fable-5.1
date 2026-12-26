@@ -120,7 +120,9 @@ export interface HeldDwarf {
   ransom?: { readonly good: string; readonly material: string; readonly count: number; readonly asked: Tick };
   /** He is on his way, and when he is at the gate. */
   due?: Tick;
-  how?: 'bought' | 'freed' | 'walked';
+  how?: 'bought' | 'freed' | 'walked' | 'sent';
+  /** What he had in his hand, which they keep; absent: nothing, or nobody wrote it down. */
+  readonly arm?: string;
 }
 
 export interface SortiesStateV1 {

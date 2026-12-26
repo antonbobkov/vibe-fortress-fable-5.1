@@ -190,6 +190,12 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'counted_them_home': return s(event, 'outcome') !== 'looked' && n(event, 'sent') === lengthOf(event, 'home');
     case 'went_for_it': return s(event, 'sought') !== '';
     case 'left_one_there': return lengthOf(event, 'left') > 0;
+    // 27 § The settlement: nobody there has a cage.
+    case 'robbed_neighbours': case 'robbed_them_well': return s(event, 'kind') === 'settlement';
+    case 'friend_in_a_cage': return event['until'] === undefined;
+    case 'friend_with_the_neighbours': return event['until'] !== undefined;
+    case 'home_from_the_cage': case 'friend_out_of_the_cage': return s(event, 'how') !== 'sent';
+    case 'home_from_the_neighbours': case 'friend_sent_home': return s(event, 'how') === 'sent';
     case 'beast_took_mine': return ((event['owners'] as readonly EntityId[] | undefined) ?? []).length > 0;
     // 27 § The grudge book: a line that bandits sold away is no line struck.
     case 'grudge_struck': return s(event, 'how') === 'struck';
@@ -320,7 +326,7 @@ export function thoughtDetail(def: ThoughtDef, event: GameEvent, ctx: TickContex
     const named = (table: string): string | undefined => ctx.registry.table<{ id: string; name: string }>(table).byId(s(event, 'sought'))?.name;
     return named('materials') ?? named('creatures') ?? named('items') ?? s(event, 'sought');
   }
-  if (def.id === 'friend_in_a_cage' || def.id === 'friend_out_of_the_cage') return ctx.world.entities.get(n(event, 'dwarfId'), C.Creature)?.name ?? '';
+  if (event.type === 'CaptiveHeld' || (event.type === 'CaptiveReturned' && !HIS_OWN.includes(def.id))) return ctx.world.entities.get(n(event, 'dwarfId'), C.Creature)?.name ?? '';
   if (def.id === 'kept_the_wake') return s(event, 'wake');
   if (def.id === 'grudge_avenged') return ((event['dead'] as readonly string[] | undefined) ?? []).join(', ').replace(/, ([^,]*)$/u, ' and $1');
   if (def.id === 'made_artifact') return s(event, 'name');
@@ -337,6 +343,12 @@ export function thoughtDetail(def: ThoughtDef, event: GameEvent, ctx: TickContex
   const species = row.id.endsWith('_meat') ? ctx.registry.table<{ id: string; name: string }>('creatures').byId(row.id.slice(0, -'_meat'.length)) : undefined;
   return species?.name ?? row.name;
 }
+
+/** 27 § The taken: what he himself thinks of being home; the others are his friends'. */
+const HIS_OWN: readonly string[] = ['home_from_the_cage', 'home_from_the_neighbours'];
+
+const isGreedy = (ctx: TickContext, id: EntityId): boolean =>
+  (ctx.world.entities.get(id, C.Personality)?.traits ?? []).some((t) => ctx.registry.table<TraitDef>('personality').byIndex(t)?.id === 'greedy');
 
 /** Resolve the event's subject to living dwarf ids; 10's relationship reader supplies friend and pet links. */
 export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext): EntityId[] {
@@ -363,9 +375,11 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
     'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'the_captain_rests', 'saw_wisp', 'held_a_feast', 'thane_pleased', 'midwinter_great', 'midwinter_kept', 'midwinter_poor', 'night_of_names', 'the_mere_is_quiet', 'laid_to_rest',
     'beast_went_away', 'beast_driven_off', 'beast_slain'].includes(def.id)) return all;
   if (def.id === 'grudge_struck') return all;
+  // 27 § The settlement: whoever likes owning fine things has less to say against it.
+  if (def.id === 'robbed_neighbours' || def.id === 'robbed_them_well') return all.filter((id) => isGreedy(ctx, id) === (def.id === 'robbed_them_well'));
   if (grudgeHearers(def.id, event).length > 0) return grudgeHearers(def.id, event).filter((id) => all.includes(id));
   // 27 § The taken: he himself, or those who sat with an empty chair.
-  if (def.id === 'home_from_the_cage') return all.filter((id) => id === n(event, 'dwarfId'));
+  if (HIS_OWN.includes(def.id)) return all.filter((id) => id === n(event, 'dwarfId'));
   if (event.type === 'CaptiveHeld' || event.type === 'CaptiveReturned') return tiedTo([n(event, 'dwarfId')], 'both', ctx, all);
   if (event.type === 'SortieReturned' || event.type === 'SortieLeft' || event.type === 'SortieOverdue') return partyHearers(def, event, ctx, all);
   // 03 § The lanternwood grove: those who have stood by it.
