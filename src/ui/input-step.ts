@@ -11,7 +11,7 @@ import type { ItemsReader } from '@systems/items';
 import type { TerrainReader } from '@systems/terrain/reader';
 import { everBrings, TRADE_CIVS, type TradeReader } from '@systems/trade';
 import { leaveNamed, recipeInputFilter, type RecipeRow, type WorkshopsReader } from '@systems/workshops';
-import { itemName, listText, matchName, materialItemName, studyHostOf, whereMade, withArticle, type MessageEnv } from './messages';
+import { itemName, listText, inputWords, studyHostOf, whereMade, withArticle, type MessageEnv } from './messages';
 
 /** What a step is asked of: the alternatives of the good (item ids), its material where only one will do, and the recipe that lacks it. */
 export interface StepOf { readonly parts: readonly string[]; readonly material?: string; readonly forRecipe?: string }
@@ -121,10 +121,8 @@ function makerNeeds(env: MessageEnv, maker: RecipeRow): string[] {
     items.countAvailable(leaveNamed(items, maker, input, recipeInputFilter(registry, input, NO_ORDER))) < input.count,
   ).map((input) => {
     const one = input.match.split('|');
-    const id = one[0] as string;
-    const row = one.length > 1 ? undefined : itemTable.byId(id);
     const material = input.material === undefined || !materials.has(input.material) ? undefined : materials.byId(input.material)?.name;
-    const item = one.length > 1 ? matchName(registry, input.match, 1, s) : material === undefined || row === undefined ? itemName(registry, s, id) : materialItemName(material, row).toLowerCase();
+    const item = inputWords(env, input, 1).toLowerCase();
     const from = sourceText(env, one, material === undefined ? undefined : input.material);
     return from === null ? item : s.get('ui.orders.pick.from', { item, source: from });
   });

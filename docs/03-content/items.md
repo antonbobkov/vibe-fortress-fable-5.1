@@ -343,7 +343,7 @@ An item is named by its material and its type ("clay load", "oak log"). Where th
 |---|---|---|
 | `soil_load` | load of soil | loads of soil |
 
-So the kiln's study reads "A trial uses 1 load of soil or block", and an input that names its material keeps the material's name ("1 clay load").
+So the kiln's study reads "A trial uses 1 load of soil or block", and an input that names its material is named with it in every line that speaks of it, in Orders, in a workshop's list, in Jobs, in Add order and in the log: "sand load out of reach", "1 clay load", "iron or steel bars". An input of several types whose recipe lists its materials goes by the materials alone ("nitre or brimstone", "flax fiber, sporecloth fiber or wool"), and the units counted beside such a name are those of the named materials.
 
 ## Wagon
 
