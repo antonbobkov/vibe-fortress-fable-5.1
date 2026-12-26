@@ -267,12 +267,24 @@ function freezeMap<K, T>(map: Map<K, T[]>): ReadonlyMap<K, readonly T[]> {
  * field of every problem.
  */
 export function loadContent(options: LoadOptions = {}): Registry {
+  const steps = contentSteps(options);
+  for (;;) {
+    const step = steps.next();
+    if (step.done === true) return step.value;
+  }
+}
+
+/** {@link loadContent} in steps of some milliseconds: a launch rests between them, so that the page goes on answering. */
+function* contentSteps(options: LoadOptions = {}): Generator<void, Registry> {
   const data: Json = { ...deepClone(rawTables()), ...deepClone(options.overrides ?? {}) };
+  yield;
 
   // Steps 2, 3 and the generated rows, which authored rows reference.
   applyGenerated(data);
+  yield;
   const issues = validateAll(data);
   if (issues.length > 0) throw new ContentError(issues);
+  yield;
 
   // Step 4: indices numbered from 1, the rows of `rowOrder` after all the others.
   const appended = new Map<string, string[]>();
@@ -359,6 +371,7 @@ export function loadContent(options: LoadOptions = {}): Registry {
     ['appendedRows', Object.freeze(Object.fromEntries(Array.from(appended, ([name, ids]) => [name, Object.freeze(ids.slice())])))],
   ]);
 
+  yield;
   // Steps 6 and 7: "a stable hash over the sorted JSON", so the row order in the files does not
   // change it. Row-shaped tables are hashed in index order; the rest as they are. `rowOrder` is
   // not hashed: its only effect is that index order, which is already in the hash.
@@ -378,6 +391,14 @@ let cached: Registry | null = null;
 export function contentRegistry(): Registry {
   if (cached === null) cached = loadContent();
   return cached;
+}
+
+/** The singleton loaded ahead, in steps; {@link contentRegistry} answers it from then on. */
+export function* contentAhead(): Generator<void> {
+  if (cached === null) {
+    const registry = yield* contentSteps();
+    cached ??= registry;
+  }
 }
 
 /** Testing helper: drop the singleton so the next call reloads. */

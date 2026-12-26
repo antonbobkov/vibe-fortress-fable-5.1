@@ -7,8 +7,8 @@
 import { IsoMapPainter } from '@render/iso/painter';
 import { IsoMapView } from '@render/iso/map-view-iso';
 import { GraphicalUiPainter } from '@ui/graphical/painter';
-import { drawAhead } from '@render/sprites/atlas';
+import { drawAhead, SpriteAtlas } from '@render/sprites/atlas';
 import { installGraphics, type GraphicsKit } from './graphics-slot';
 
-export const GRAPHICS_KIT: GraphicsKit = { IsoMapPainter, IsoMapView, GraphicalUiPainter, drawAhead };
+export const GRAPHICS_KIT: GraphicsKit = { IsoMapPainter, IsoMapView, GraphicalUiPainter, drawAhead, atlasSteps: SpriteAtlas.steps };
 installGraphics(GRAPHICS_KIT);

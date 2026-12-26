@@ -24,7 +24,7 @@ import {
   browserNow,
   type FrameScheduler,
 } from '@platform/realtime';
-import { contentRegistry } from '@content/loader';
+import { contentAhead, contentRegistry } from '@content/loader';
 import { formatDate, SEASON_NAMES, seasonOf } from '@core/calendar';
 import { CELL_PX_ZOOM_1, FORTRESS_NAME_MAX_CHARS, LOCAL_MAP_Z, WORLD_SIZE_STANDARD, ZOOM_LEVELS } from '@core/constants';
 import { Compositor, type ViewState } from '@render/compositor';
@@ -40,6 +40,7 @@ import type { AtlasStats, SpriteAtlas } from '@render/sprites/atlas';
 import type { IsoMapView } from '@render/iso/map-view-iso';
 import type { GraphicalUiPainter } from '@ui/graphical/painter';
 import { graphicsKit, loadGraphics, type GraphicsKit } from '@app/graphics-slot';
+import { BESIDE, inSlices, type Pace, seen } from '@app/slices';
 import { PartError, type Trouble } from '@app/parts';
 import type { Front } from '@app/front';
 import { FIGHT_REST_MS, FightRunner } from '@app/fight-runner';
@@ -270,6 +271,8 @@ export class Game {
   private mapPainter: IsoMapPainter | null = null;
   /** The graphics kit's load, under way or done (`graphics-slot.ts`); null until graphics mode is first wanted. */
   private graphicsLoad: Promise<void> | null = null;
+  /** The art, drawn once and kept: over a switch to glyphs and back, and a change of the palette. */
+  private sprites: SpriteAtlas | null = null;
   /** Graphics mode's code did not come: why, and the words for it on the main menu. */
   private graphicsTrouble: { readonly why: Trouble; readonly text: string } | null = null;
   /** The map of each mode as the fortress screen sees it (graphical-mode.md § `MapView`); the graphics one only in graphics mode. */
@@ -743,11 +746,27 @@ export class Game {
    * either mode, is kept. `display` starts the launch in that mode whatever the store says (a test
    * build's), and is not saved until a setting changes.
    */
-  async loadSettings(display?: DisplayMode): Promise<void> {
+  async loadSettings(display?: DisplayMode, pace?: Pace): Promise<void> {
     const stored = (await this.settingsStore?.load()) ?? null;
     if (stored !== null) this.keymap.loadOverrides(stored.keymapOverrides);
     const preferences = stored?.preferences ?? { ...this.userSettings, display: DEFAULT_USER_SETTINGS.display };
-    this.applySettings(display === undefined ? preferences : { ...preferences, display });
+    const settings = display === undefined ? preferences : { ...preferences, display };
+    const kit = settings.display === 'graphics' ? graphicsKit() : null;
+    if (kit !== null && pace !== undefined) await this.drawSprites(kit, pace);
+    this.applySettings(settings);
+  }
+
+  /** The art drawn and laid out in slices, before {@link makePainters} wants it at once. One that fails fails again there, where it is said. */
+  private async drawSprites(kit: GraphicsKit, pace: Pace): Promise<void> {
+    const { registry, palette, createCanvas } = this;
+    const masks = this.atlas.glyphMasks();
+    try {
+      this.sprites ??= await inSlices((function* () {
+        const sprites = yield* kit.atlasSteps(registry, palette, createCanvas, { masks });
+        yield* sprites.canvasSteps();
+        return sprites;
+      })(), pace);
+    } catch { /* Said when the painter is made. */ }
   }
 
   private persistSettings(): void {
@@ -780,6 +799,7 @@ export class Game {
     this.theme = themeOf(this.palette);
     // The graphical map keeps what it drew and the colours it drew with: a new painter draws the
     // next frame in the palette as it is now (23 § Palette), keeping the camera, its turn and zoom.
+    if (recolour) this.sprites?.recolour();
     const kit = recolour && this.mapPainter !== null ? graphicsKit() : null;
     if (kit !== null) this.makePainters(kit);
     // The next frame draws in the mode; the camera, the level, the open panel and the tool stay.
@@ -838,9 +858,9 @@ export class Game {
   /** The graphical map's painter and the interface's, over the graphics camera. */
   private makePainters(kit: GraphicsKit): void {
     const camera = (): ReturnType<IsoMapView['camera']> => this.isoView?.camera() ?? null;
-    const mapPainter = new kit.IsoMapPainter({ ctx: this.surface.ctx, palette: this.palette, registry: this.registry, masks: () => this.atlas.glyphMasks(), createCanvas: this.createCanvas, cellPx: () => this.atlas.cellPx, camera });
-    // The art is drawn now, before the first frame in graphics, so a failure leaves glyphs whole.
-    mapPainter.spriteAtlas();
+    const mapPainter = new kit.IsoMapPainter({ ctx: this.surface.ctx, palette: this.palette, registry: this.registry, masks: () => this.atlas.glyphMasks(), createCanvas: this.createCanvas, cellPx: () => this.atlas.cellPx, camera, ...(this.sprites === null ? {} : { atlas: () => this.sprites as SpriteAtlas }) });
+    // Art that was not drawn ahead is drawn now, before the first frame in graphics, so a failure leaves glyphs whole.
+    this.sprites = mapPainter.spriteAtlas();
     this.mapPainter = mapPainter;
     // The interface's icons come from the map painter's sprite atlas, not a second one.
     this.uiPainter = new kit.GraphicalUiPainter(this.surface.ctx, this.palette, this.glyphs, this.createCanvas, (): SpriteAtlas => mapPainter.spriteAtlas());
@@ -849,8 +869,10 @@ export class Game {
   /** Load graphics mode's code once; when it arrives, switch to graphics mode if that is still the setting, and draw. */
   private loadGraphicsKit(): Promise<void> {
     this.graphicsLoad ??= loadGraphics().then(
-      () => {
+      async (kit) => {
         this.graphicsTrouble = null;
+        // The game goes on in glyphs while the art is drawn: a second or two of work.
+        await this.drawSprites(kit, BESIDE);
         if (this.userSettings.display !== 'graphics' || this.display === 'graphics') return;
         this.switchDisplay('graphics');
         // The display key's notice shows while the code loads; the switch, however long it took, puts it up again.
@@ -1604,13 +1626,17 @@ export class Game {
           this.render();
           return;
         }
+        await this.working(this.strings.get('ui.busy.load'));
         try {
-          this.enterLoaded(await this.host.load(blob));
+          const loaded = await this.host.load(blob);
+          this.busy = null;
+          this.enterLoaded(loaded);
           this.lastSaveId = id;
           this.lastSaveTick = this.host.readers.calendar.tick;
           this.lastSaveCommands = 0;
         } catch (error) {
           // `persistence.md` § Failure handling: the save's fault in the player's words (`ui.load.error.*`).
+          this.busy = null;
           const reason = errorWords(this.strings, error);
           const row = this.listing.find((s) => s.id === id);
           if (row) {
@@ -2190,11 +2216,11 @@ export class Game {
     this.render();
   }
 
-  /** Draw a message and yield once, so it is on screen before a long synchronous step. */
+  /** Draw a message and wait until it is on the screen, before a long synchronous step. */
   private async working(message: string): Promise<void> {
     this.busy = message;
     this.render();
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    await seen();
   }
 
   /** Once a frame: the world map, while it is on top, looks closer at the site its cursor rests on. */
@@ -3042,6 +3068,8 @@ export interface BootOptions {
   readonly storage?: StorageAdapter;
   /** The front whose menu is up (`launch.ts`): the game opens on the menu as it stands there. Without it, on the intro or the menu. */
   readonly front?: Pick<Front, 'menu' | 'newestLine' | 'touched'>;
+  /** The game is set up in slices at this pace, under a menu that goes on answering. Without it, at once. */
+  readonly pace?: Pace;
 }
 
 /**
@@ -3059,6 +3087,11 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
   const storage = options.storage ?? createStorage();
   const testBuild = import.meta.env.MODE === 'test';
   const query = testBuild ? new URLSearchParams(window.location.search) : null;
+  const { pace } = options;
+  if (pace !== undefined) {
+    await inSlices(contentAhead(), pace);
+    await pace.rest();
+  }
   const game = new Game({
     canvas,
     seed: options.seed ?? 'deepholm',
@@ -3079,11 +3112,13 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     ...(query?.get('studies') === 'on' ? { studies: true } : query?.get('studies') === 'off' ? { studies: false } : {}),
   });
   // A new player starts in graphics mode, a stored display is kept. The choice is not saved until a setting changes.
-  await game.loadSettings(launchDisplay(query));
+  await pace?.rest();
+  await game.loadSettings(launchDisplay(query), pace);
   // A launch in graphics mode loads its code before its first frame (glyph mode never loads it): the front stands
   // over it until it has come. If it cannot load or start, the launch draws glyphs.
   await game.displayReady();
   await game.loadouts.load();
+  await pace?.rest();
   // 24 § Music, § Sound effects: audio waits for the first key press or click, and a test build makes none.
   if (!testBuild) {
     const wanted = (): boolean => {
