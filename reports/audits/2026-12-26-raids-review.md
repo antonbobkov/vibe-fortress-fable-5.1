@@ -1,6 +1,6 @@
 # The hall's own raids, read as a whole
 
-**Date:** 2026-12-26 · **Branch:** t-review-raids · **Base:** t-leftovers f95eeb69e, later t-batch-next ab2a5c2aa · **Spec:** [27](../../docs/02-systems/27-sorties.md)
+**Date:** 2026-12-26 · **Branch:** t-review-raids · **Base:** t-leftovers f95eeb69e, later t-batch-next 5dde9088a · **Spec:** [27](../../docs/02-systems/27-sorties.md)
 
 About a dozen agents built the raids side by side. This is one reading of all of it, for faults a player can meet, above all where two parts touch; and a script that plays halls with raids by chance and looks at them every day.
 
@@ -19,14 +19,14 @@ Lines are those of the finished branch.
 | # | What the player met | Where | Mended |
 |---|---|---|---|
 | 1 | A soldier on the road was given spare arms and armour from the hall's stock. They vanished from the hall, and on his return his own kit and the new did not agree: things doubled or lost. | `src/systems/combat/equipment.ts:581` | One who is away is passed over. |
-| 2 | The ransom was paid while a raid was on its way to the same place: the goods paid were gone from the hall and from the place too. The same for anything else that came to the place meanwhile. | `src/systems/sorties/road.ts:118`, `:647` | What came since the party left is added to what the fight left. |
+| 2 | The ransom was paid while a raid was on its way to the same place: the goods paid were gone from the hall and from the place too. The same for anything else that came to the place meanwhile. | `src/systems/sorties/road.ts:119`, `:654` | What came since the party left is added to what the fight left. |
 | 3 | A captive whom a raid had gone for, and might have with it on its way home, was given up for dead, ransomed or walked in by himself. | `src/systems/sorties/held.ts:113` | No other end while a raid that went for him is not home. |
-| 4 | A party called in away from the enemy came in at the safe edge, but the captives it had freed stepped on at the old gate, among the enemy. | `src/systems/sorties/held.ts:175`, `road.ts:617` | They come in where the party does. |
-| 5 | A raid that was lost, but had killed the last of the holders, left the place as strong as before, and dug mounds closed again. | `src/systems/sorties/road.ts:631`, `:669` | The place is as the fight left it, whoever is left to tell. |
+| 4 | A party called in away from the enemy came in at the safe edge, but the captives it had freed stepped on at the old gate, among the enemy. | `src/systems/sorties/held.ts:175`, `road.ts:624` | They come in where the party does. |
+| 5 | A raid that was lost, but had killed the last of the holders, left the place as strong as before, and dug mounds closed again. | `src/systems/sorties/road.ts:639`, `:676` | The place is as the fight left it, whoever is left to tell. |
 | 6 | An artifact could be in the hall twice: once dropped at the gate by a captain, once more in the takings. | `src/systems/sorties/loot.ts:52` | One that is on the hall's list, and not away, is not laid again. |
 | 7 | Bandits sold a stolen thing while a raid was carrying it home. And a line of the grudge book about several things stayed open for ever when the last of them to come home was an artifact. | `src/systems/sorties/grudge.ts:338`, `:348` | Bandits wait for the raid; a line closes when all of it is home. |
 | 8 | A dead king whose ring was worn by a soldier on a raid forgot it for good, as if it had been destroyed. | `src/systems/threats/grave-walk.ts:39` | He waits until the ring is home. |
-| 9 | After a muster's question that had waited behind a page (labour manager, far map), the hall stood still when it was answered. | `src/app/game.ts:1442` | The hall has its old speed back. |
+| 9 | After a muster's question that had waited behind a page (labour manager, far map), the hall stood still when it was answered. | `src/app/game.ts:1443` | The hall has its old speed back. |
 | 10 | The list of who is away counted one held captive twice, and named the dead and lost animals as still with a party on its walk home. An order could name one dwarf twice, or a soldier as a helping hand; only a script could give such an order. | `src/ui/sorties/words.ts:59`, `:113`, `src/ui/panels/sorties.ts:279`, `src/systems/sorties/rules.ts:182`, `:201`, `index.ts:330` | Counted once; those who came home; such an order is put right or refused. |
 
 Tests: `test/unit/sorties/raids-review.test.ts` (1 to 8 and 10) and `test/unit/sorties/muster.test.ts` (9).
@@ -48,6 +48,8 @@ A short run of it (one hall, 20 days) is a unit test, and fails without mend 1. 
 
 **On the mended code:** 48 halls of 160 days each (7,680 days, 423 raids sent) gave no fault (GitHub runs 51926033511, 51926035909, 51926038333, 51926040717). Every kind of place was raided. Ransoms came up only three times, and a robbed great beast once, so those rest mostly on the tests written for them.
 
+Those ran before the speed audit's change to how a fight is made up after a load was merged. Twelve of the halls were played again with it, and gave no fault either (run 51933308393).
+
 An earlier run of 32 halls, with mends 1 to 7 in but not 8 to 10, stopped on eight findings. None was a fault of the game:
 
 - six were the script's own: it had captives taken at a place that nobody held;
@@ -55,6 +57,11 @@ An earlier run of 32 halls, with mends 1 to 7 in but not 8 to 10, stopped on eig
 - one was a dwarf who had fallen senseless while he fled, and whom the general checker took for one who flees for ever.
 
 The script was put right for these three. Four of the eight were played again to see what they were; the other four captives gave the same finding, and their halls are clean now.
+
+## Found by others meanwhile
+
+- **A save made during a raid's fight held the game up for some two seconds when it was loaded.** The [speed audit](2026-12-26-speed.md) found and mended it. This review compared saves with their games, and not how long a load takes, so it missed it.
+- [Play-test 49](2026-12-26-playtest-49.md) filed the wordings and small lines of the raids it met, among them goods that robbers carry to a camp the hall has just emptied (T-1722, line 9).
 
 ## Left as it is
 
