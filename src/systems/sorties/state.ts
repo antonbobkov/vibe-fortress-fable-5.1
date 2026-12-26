@@ -1,10 +1,11 @@
 /** System 27's saved state: `04-implementation/schemas/system-state.md` § SortiesState. */
 
+import type { Film } from '@core/film';
 import type { PocketInput, PocketMarks, PocketResult } from '@core/pocket';
 import type { EntityId, Tick, TileIndex } from '@core/types';
 import type { GrudgesState } from './grudge';
 import type { HeldGood } from './holds';
-import type { SortieOrder, SortieState, SortieTold, SortieView } from './order';
+import type { SortieOrder, SortieState, SortieTold, SortieView, TaleFight } from './order';
 import type { PackedInput } from './record';
 import type { TaleLine } from './tale';
 
@@ -92,6 +93,8 @@ export interface Sortie {
   result?: PocketResult;
   /** The hall's empty cages they took along for what is to come home alive; absent: none. */
   cages?: EntityId[];
+  /** The film of the fight, from its seal until the tale is told. */
+  film?: Film;
   runner?: NonNullable<SortieView['runner']>;
   overdue?: true;
   /** The animal that came back alone. */
@@ -102,7 +105,7 @@ export interface Sortie {
   /** When they went in, from the day the tale is told: the record knows it no longer once it is forgotten. */
   fought?: Tick;
   /** From `told` on, in place of `input` and `result`: what the fight can be watched from, for the last `TALES_KEPT` and the pinned; and the digest it must come to. */
-  fight?: { record: PackedInput; digest: string };
+  fight?: { record: PackedInput; digest: string; film?: NonNullable<TaleFight['film']> };
   /** The player keeps this tale's fight. */
   pinned?: true;
 }

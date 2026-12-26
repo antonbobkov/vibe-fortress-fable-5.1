@@ -4,7 +4,8 @@
  */
 
 import type { RejectReason } from '@core/command-types';
-import type { PocketInput, PocketMeans, PocketOutcome, PocketTaking } from '@core/pocket';
+import type { Film } from '@core/film';
+import type { PocketInput, PocketMeans, PocketOutcome, PocketResult, PocketTaking } from '@core/pocket';
 import type { Civ, EntityId, Tick } from '@core/types';
 import type { TaleLine } from './tale';
 
@@ -177,7 +178,12 @@ export interface SortieTale {
 export interface TaleFight {
   readonly input: PocketInput;
   readonly digest: string;
+  /** The fight as it was seen, and its end. Absent: one from before there were films, which has to be fought again. */
+  readonly film?: { readonly film: Film; readonly end: FilmedEnd };
 }
+
+/** What a tale's screen has to know of a fight's end besides its film. */
+export type FilmedEnd = Pick<PocketResult, 'outcome' | 'ticks' | 'going' | 'moments' | 'takings' | 'dead' | 'digest'>;
 
 /** `empty`: nobody held the place; `looked`: scouts. */
 export type SortieOutcome = PocketOutcome | 'looked';

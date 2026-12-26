@@ -36,7 +36,7 @@ import { HOME_CAVE, LAIR, OLD_HALL, placeKey, placesInReach, settledBy, type Pla
 import type { AwayView, SortieOrder, SortieView } from './order';
 import type { SortiePort } from './port';
 import type { PlaceView, SortiesReader } from './reader';
-import { packed, unpacked } from './record';
+import { endOfFilm, packed, unpacked } from './record';
 import { Road } from './road';
 import { checkOrder, choices, orderOf, tripDays, type SortieHall } from './rules';
 import { KNOWINGS, type HeardPlace, type Knowing, type PlaceSource, type Sortie, type SortiesStateV1 } from './state';
@@ -58,7 +58,7 @@ export { builtKinds, drawnPlaces, placeKey, placesInReach, settledBy, type Place
 export * from './order';
 export type { Departure, Fight, SortiePort } from './port';
 export type { PlaceView, SortiesReader } from './reader';
-export { packed, unpacked, type PackedInput } from './record';
+export { endOfFilm, packed, unpacked, type PackedInput } from './record';
 export { carries, drinksFor, mealsFor, tripDays } from './rules';
 export type { CancelWhy, HeardPlace, HeldDwarf, Knowing, PlaceSource, Sortie, SortiesStateV1 } from './state';
 export { heaped, takingWords, writeTale, type TaleFacts, type TaleLine } from './tale';
@@ -334,10 +334,11 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     s.tale = input === undefined || result === undefined ? writeEmptyTale(facts, ctx.registry) : writeTale(input, result, facts, ctx.registry);
     if (input !== undefined && result !== undefined) {
       s.fought = input.startTick;
-      s.fight = { record: packed(input), digest: result.digest };
+      s.fight = { record: packed(input), digest: result.digest, ...(s.film === undefined ? {} : { film: { film: s.film, end: endOfFilm(result) } }) };
     }
     delete s.input;
     delete s.result;
+    delete s.film;
     for (const old of this.sorties.filter((other) => other.fight !== undefined && other.pinned !== true).slice(0, -TALES_KEPT)) delete old.fight;
   }
 
@@ -576,7 +577,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       sent: () => this.sorties.map((s) => this.sortieView(s)),
       taleFight: (id) => {
         const fight = this.sorties.find((s) => s.id === id)?.fight;
-        return fight === undefined ? undefined : { input: unpacked(fight.record), digest: fight.digest };
+        return fight === undefined ? undefined : { input: unpacked(fight.record), digest: fight.digest, ...(fight.film === undefined ? {} : { film: fight.film }) };
       },
       awayAt: (id) => this.awayAt(id),
       held: () => this.captivity.list().map((h) => ({ ...h })),

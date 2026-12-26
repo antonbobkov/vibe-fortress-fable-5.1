@@ -388,6 +388,8 @@ export class Road {
     this.fight.run.runTo(since * pocketClock(s.input.ground.kind).perHallTick);
     if (since < SEAL_TICKS) return;
     s.result = this.fight.run.seal();
+    const film = this.fight.run.filmed?.();
+    if (film !== undefined) s.film = film;
     this.fight = null;
   }
 

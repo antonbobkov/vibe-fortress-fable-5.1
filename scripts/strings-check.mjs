@@ -374,6 +374,8 @@ export const LITERAL_ALLOWED = new Map([
     'pocket: ${} is no squad', 'pocket: a system made an entity before the party came', 'pocket: unknown component ${}',
     'pocket: the fight is not over',
   ]],
+  // A film this version cannot show: its tale is fought again from the record.
+  ['src/app/pocket-film.ts', ['film: the ground is of another size']],
   // The fold keys of the legend's last words (24 § The legend record), never drawn.
   ['src/app/legend.ts', ['text|${}']],
   // Before the game boots there is no strings table: the CSS font spec, and the one failure page

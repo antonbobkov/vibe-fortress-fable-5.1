@@ -1,26 +1,30 @@
 /**
- * The fight of a tale, fought again for the tale's screen (`ui/sorties/tale-show.ts`; `02-systems/27-sorties.md` § The
- * tale). It is a {@link Pocket} of its own, made from the record the tale kept, so nothing that happens in it is of the
- * hall. The whole of it is fought once beside the screen (`fight-runner.ts`) before anything is shown: only a
+ * The fight of a tale, shown again for the tale's screen (`ui/sorties/tale-show.ts`; `02-systems/27-sorties.md` § The
+ * tale). Nothing that happens in it is of the hall. What is shown is the film that was made of it
+ * (`pocket-film.ts`), and nothing is fought.
+ *
+ * A tale from before there were films has only the record of its fight, and is fought again from that on a {@link Pocket}
+ * of its own. The whole of it is fought once beside the screen (`fight-runner.ts`) before anything is shown: only a
  * fight that comes to the digest of the day it was told is the fight of the tale.
  *
- * Going back is fighting again from the beginning: a whole fight takes a third of a second or so.
+ * Going back is going there from the beginning: a whole fight takes a third of a second or so, a film less.
  */
 
-import type { PocketResult } from '@core/pocket';
 import { seasonOf } from '@core/calendar';
 import { C } from '@core/components';
 import type { GameEvent } from '@core/events';
+import { FilmReel } from '@core/film';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import type { TilePoint } from '@render/map-view';
-import type { TaleFight } from '@systems/sorties';
+import type { FilmedEnd, TaleFight } from '@systems/sorties';
 import { AnnouncementLog, type LogLine } from '@ui/announcements';
 import type { TaleShow, TaleShowState } from '@ui/sorties/tale-show';
 import type { Strings } from '@ui/strings';
 import { FightRunner, type FightAsked } from './fight-runner';
 import { Pocket } from './pocket';
+import { FilmStage, type FightStage } from './pocket-film';
 import { LAND, talePlace, type TalePlace, toPlace } from './tale-place';
 import { eventsThere, taleReaders, type TaleLights } from './tale-readers';
 
@@ -41,9 +45,10 @@ export interface TaleFightOptions {
 
 export class TaleFightShow implements TaleShow {
   state: TaleShowState = 'asking';
-  result: PocketResult | null = null;
+  result: FilmedEnd | null = null;
   readonly people: readonly EntityId[];
-  private pocket!: Pocket;
+  private pocket!: FightStage;
+  private reel: FilmReel | null = null;
   private readonly place: TalePlace;
   private dressed!: ReaderSet;
   private lights: TaleLights = { torches: [], bearers: [] };
@@ -51,29 +56,49 @@ export class TaleFightShow implements TaleShow {
   private seen = new Map<EntityId, TilePoint>();
   /** A run to a place further on: its events are not shown as they pass. */
   private skipping = false;
-  private readonly runner: FightRunner;
-  private readonly asked: FightAsked;
+  private runner: FightRunner | null = null;
+  private asked: FightAsked | null = null;
 
   constructor(private readonly fight: TaleFight, private readonly options: TaleFightOptions) {
     const { party } = fight.input;
     this.people = [...party.squads.flatMap((s) => s.members), ...party.hands];
-    this.place = talePlace(fight.input, options.registry, { season: seasonOf(fight.input.startTick), ...(options.biome === undefined ? {} : { biome: options.biome }) });
+    this.reel = this.readFilm();
+    const land = { season: seasonOf(fight.input.startTick), ...(options.biome === undefined ? {} : { biome: options.biome }) };
+    this.place = talePlace(fight.input, options.registry, land, this.reel === null ? undefined : new FilmStage(this.reel, fight.input, options.registry).ground);
     this.begin();
+    if (this.reel !== null) {
+      this.result = fight.film?.end ?? null;
+      this.state = 'ready';
+      return;
+    }
     this.runner = options.runner ?? new FightRunner({ seats: 1 });
     this.asked = this.runner.ask(fight.input);
     this.asked.result.then((result) => this.known(result), () => this.known(null));
   }
 
-  private known(result: PocketResult | null): void {
+  /** The film, where there is one that this version can show to its end. */
+  private readFilm(): FilmReel | null {
+    const film = this.fight.film?.film;
+    if (film === undefined) return null;
+    try {
+      const reel = new FilmReel(film, this.options.registry);
+      new FilmStage(reel, this.fight.input, this.options.registry).runTo(Infinity);
+      return reel;
+    } catch {
+      return null;
+    }
+  }
+
+  private known(result: FilmedEnd | null): void {
     this.result = result;
     this.state = result?.digest === this.fight.digest ? 'ready' : 'changed';
-    this.runner.close();
+    this.runner?.close();
     this.options.changed();
   }
 
   /** The fight's first tick, with nothing of an earlier run left. */
   private begin(): void {
-    const pocket = new Pocket(this.fight.input, this.options.registry);
+    const pocket = this.reel === null ? new Pocket(this.fight.input, this.options.registry) : new FilmStage(this.reel, this.fight.input, this.options.registry);
     const { world } = pocket.game;
     this.pocket = pocket;
     this.lights = { torches: [], bearers: [] };
@@ -175,7 +200,7 @@ export class TaleFightShow implements TaleShow {
   }
 
   close(): void {
-    this.asked.drop();
-    this.runner.close();
+    this.asked?.drop();
+    this.runner?.close();
   }
 }
