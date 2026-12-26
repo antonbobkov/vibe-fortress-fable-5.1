@@ -553,6 +553,32 @@
     "fg": "ironwood_dark"
   },
   {
+    "id": "lanternwood",
+    "name": "lanternwood",
+    "kind": "fungus_tree",
+    "light": "dark",
+    "minC": -100,
+    "maxC": 100,
+    "value": 12,
+    "edible": false,
+    "cookable": false,
+    "logs": [
+      1,
+      2
+    ],
+    "saplingYears": 9,
+    "yieldItem": "log",
+    "yieldMaterial": "lanternwood",
+    "caverns": [
+      {
+        "tier": 2,
+        "weight": 0
+      }
+    ],
+    "glyph": "♠",
+    "fg": "gold_yellow"
+  },
+  {
     "id": "maple",
     "name": "maple",
     "kind": "tree",

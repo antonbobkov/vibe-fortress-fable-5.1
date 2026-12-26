@@ -4030,5 +4030,41 @@
   {
     "table": "thoughts",
     "id": "home_from_the_cage"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_the_dead_carved"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_it_carved"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_myself_carved"
+  },
+  {
+    "table": "thoughts",
+    "id": "walked_with_the_fire"
+  },
+  {
+    "table": "thoughts",
+    "id": "the_fire_came_too"
+  },
+  {
+    "table": "materials",
+    "id": "lanternwood"
+  },
+  {
+    "table": "plants",
+    "id": "lanternwood"
+  },
+  {
+    "table": "thoughts",
+    "id": "saw_the_grove"
+  },
+  {
+    "table": "thoughts",
+    "id": "grove_went_dark"
   }
 ]

@@ -263,7 +263,7 @@ export class RoomStore {
     const missing: RoomDiagnostics['missing'][number][] = [];
     if ((typeId === 'bedroom' || typeId === 'hospital') && this.tagged(within, 'sleep').length === 0) missing.push('bed');
     if (typeId === 'dining_hall' && this.seatsAmong(within).length === 0) missing.push('table_chair');
-    if (typeId === 'hearth_hall' && this.tagged(within, 'hearth').length === 0) missing.push('hearth');
+    if (typeId === 'hearth_hall' && !within.includes(this.host.buildings.hearthId)) missing.push('hearth');
     if (typeId === 'hospital' && !within.some((id) => this.host.buildings.typeIdOf(id) === 'chest')) missing.push('chest');
     if (typeId === 'tomb' && this.tagged(within, 'coffin').length === 0) missing.push('coffin');
     if (typeId === 'sanctum' && this.tagged(within, 'rune_circle').length === 0) missing.push('rune_circle');
@@ -395,7 +395,8 @@ export class RoomStore {
       case 'dining_hall':
         return this.seatsAmong(within).length > 0;
       case 'hearth_hall':
-        return this.tagged(within, 'hearth').length > 0;
+        // 14 § Carry the hearth, § Wrecks: a cold hearth makes no hearth hall.
+        return within.includes(this.host.buildings.hearthId);
       case 'hospital':
         return this.tagged(within, 'sleep').length > 0 && within.some((id) => this.host.buildings.typeIdOf(id) === 'chest');
       case 'barracks':

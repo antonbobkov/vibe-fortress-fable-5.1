@@ -25,6 +25,10 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `DeepsilverMined` | `tile, minerId` | 03 | 18, ui |
 | `CavernBreached` | `cavern, tile, open` | 03 | 08, 18, 24 (milestone), ui |
 | `CavernOpened` | `cavern, tile` | 03 | ui |
+| `CavernWord` | `cavern, dwarfId, tile` | 03 (§ Discovery: the first dwarf on a breached cavern's own floor, once a cavern) | ui |
+| `GroveLit` | `tile, trees, late` | 03 (§ The lanternwood grove: made; `late` in a save older than groves) | ui |
+| `GroveSeen` | `dwarfId, tile, first` | 03 (a dwarf by the grove) | 15, 24, ui |
+| `GroveDark` | `tile, seen` | 03 (its last tree is felled; `seen` the dwarves who had stood by it) | 15, 24, ui |
 | `ConstructionCollapsed` | `tiles[]` | 03 | 14, 13, ui |
 | `TreeFelled` | `tile, species` | 03 | 07, ui (none) |
 | `ChargePacked` | `tile, dwarfId, kegs` | 03 (a `pack_charge` job done: the charge laid, its fuse zone closed) | ui |
@@ -82,7 +86,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `SpatOn` | `id, animalId, first` | 08 (a camel spits on the dwarf `id` who milked or shore it; `first` for the day's first spit) | 15, ui |
 | `Slept` | `id, bedQuality, roomTier, onFloor, outdoors, ownBed, restored, rest, bedding, bedType` | 10 | 15, 24 |
 | `Talked` | `a, b, friends` | 10 | 15 |
-| `Sat` | `id, roomTier` | 10 (with `wake`, the dead's name, when the sit was at a wake) | 15 |
+| `Sat` | `id, roomTier` | 10 (with `wake`, the dead's name, when the sit was at a wake; with `embers` when it was by the new hearth after the walk, 14 § Carry the hearth) | 15 |
 | `WakeHeld` | `dwarfIds, names, came` | 10 (at sunset, the first calm one after a burial in a coffin: the dead the wake is for, in the order of their burials, and how many mourners set out) | ui |
 | `SatWithTheDead` | `id, dwarfId, name, tile` | 10 (a dwarf has sat with a dead friend for an hour: the dwarf, the dead dwarf and its name, the tile the dwarf stands on beside the coffin or slab) | 15 |
 | `NamesRead` | `readerId, count, names[, unread]` | 10 (on the last evening of autumn: the remembered dead's count, the names of the latest three, and those of the lingering dead who stood by unnamed) | 15, ui |
@@ -161,6 +165,9 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ZoneChanged` | `zoneId, zoneType, change, tiles[]` | 14 | 07, 08, 09, 13, 16, 17 |
 | `RoomQualityChanged` | `zoneId, tier` | 14 | 15, 10 (thane), ui |
 | `RoomAssigned` | `zoneId, dwarfId[, beds]` | 14 (`beds`: the room's built beds, when the daily assignment gave it) | 10, ui |
+| `CarvingSeen` | `id, tile, scene, who, own` | 24's journal (03 § Engravings: a dwarf passed a carving that means something to it; `scene`: its kind; `who`: whom it shows, or empty; `own`: itself) | 15 |
+| `EmbersLifted` | `dwarfId, tile, came, walk` | 10 (14 § Carry the hearth: the carrier sets off from the old hearth at `tile`; `came` walk behind; `walk` is `along` or `alone`) | ui |
+| `HearthMoved` | `id, fromId, dwarfId, tile, came, way` | 10 (14 § Carry the hearth: the embers are laid in the cold hearth `id` at `tile`; `way` is `down`, `up` or `over`) | 14, 15, 24 (the hall's moments), ui |
 | `HearthLit` | `id` | 14 | 10, 15, 24 (milestone), ui |
 | `DoorBroken` | `id, tile, material, by` (`ram`, `engine` or `breaker`) | 14 | 18, 24 (hint), ui |
 | `WallBroken` | `id, tile, material[, by]` (`engine` for a catapult's stone; absent for a ram) | 14 | 18, ui |
@@ -272,7 +279,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CaravanAtDepot` | `civ, partyId, depotId` | 20 | ui |
 | `CaravanDeparted` / `CaravanLost` / `CaravanAttacked` | `civ[, …]` | 20 | 18 (departed, `reason: given_up` when its people came for one with nobody awake: the revenant's skull sold; attacked → nothing; reputation in 20), ui |
 | `CaravanHitAstray` | `civ, partyId, id, shooterId, missile` | 20 | ui (an alert: a missile or spell of the fortress's hit one of the caravan by mistake) |
-| `TradeCompleted` / `TradeRefused` / `GiftGiven` | `civ, givenValue, receivedValue` / `shortfall` / `civ, value` | 20 | 10 (xp), 18 (renown), ui |
+| `TradeCompleted` / `TradeRefused` / `GiftGiven` | `civ, givenValue, receivedValue, meals?` (the trade's meals, when some were paid at half: 20 § Meals) / `shortfall` / `civ, value` | 20 | 10 (xp), 18 (renown), ui |
 | `TradeMissed` | `civ, depotId, traderId[, reason]` | 20 | ui (an alert: the stay ended with a trade request waiting; with `reason: merchants_down`, its merchants lay unconscious) |
 | `CaravanLeaving` | `civ, partyId, depotId[, reason]` | 20 | ui (an alert: a caravan nothing was traded with leaves tomorrow; with `reason: waiting`, a caravan still waiting at the edge for a depot gives up tomorrow; with `reason: raiders`, one with no guards packs up before raiders at its depot; with `reason: downed`, one on its way in turns back with its unconscious; with `reason: stray`, one goes home after a merchant died of a shot gone astray; with `reason: merchants_down`, its merchants lie unconscious the day before it leaves) |
 | `DepotGoodsReturned` | `depotId, count` | 20 | ui (a note: a caravan's departure took the goods left at a depot back to stock) |

@@ -350,6 +350,13 @@ describe('T-M1-14 announcements', () => {
       AnimalLostNerve: 'note',
       // T-1646: 27 § What the hall knows (a far place the hall is told of).
       PlaceLearned: 'note',
+      // 14 § Carry the hearth (T-1667); 03 § Discovery, the word at the brink, and § The lanternwood grove (T-1666).
+      EmbersLifted: 'note',
+      HearthMoved: 'alert',
+      CavernWord: 'note',
+      GroveLit: 'note',
+      GroveSeen: 'note',
+      GroveDark: 'note',
       // 27 § The road (T-1648) and § The grudge book (T-1656).
       SortieMustering: 'note',
       SortieCancelled: 'note',

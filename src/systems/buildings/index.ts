@@ -60,6 +60,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     'SulkHappened',
     'DoorBreakAttempt',
     'LockPicked',
+    'HearthMoved',
     'OutdoorWrecked',
     'BeastBuilt',
     'MechanismTriggered',
@@ -340,6 +341,8 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     } else if (event.type === 'BeastBuilt') {
       // 18 § Great beasts, By night: the heap of stones a troll sleeps under, and the statue it is in the sun.
       this.buildings.placeLeft(String(event['buildingType']), event['tile'] as TileIndex, event['inputs'] as readonly string[], Number(event['under']) as EntityId);
+    } else if (event.type === 'HearthMoved') {
+      this.buildings.hearthMoved(event['id'] as EntityId);
     } else if (event.type === 'LockPicked') {
       // 14 § Doors and hatches; 18 § Siege breakers, the picklock (T-823): the lock is open, not
       // broken. The door (or hatch) is set `open`, as by hand, and can be locked again.
@@ -425,7 +428,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     const b = store.get(id);
     if (b === undefined || b.state === 'built') return;
     store.complete(id, [], material, linked);
-    if (store.get(id)?.state !== 'built') return;
+    if (store.get(id)?.state !== 'built' && store.coldHearth() !== id) return;
     const at = store.pending.indexOf(id);
     if (at >= 0) store.pending.splice(at, 1);
   }
@@ -440,6 +443,8 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       stateVersion: 1,
       zoneAt: this.zones.serialize(),
       hearthId: this.buildings.hearthId,
+      ...(this.buildings.nextHearthId === 0 ? {} : { nextHearthId: this.buildings.nextHearthId }),
+      ...(this.buildings.hearthMovedAt === null ? {} : { hearthMovedAt: this.buildings.hearthMovedAt }),
       depots: this.buildings.depots.slice(),
       coffins: this.buildings.coffins.slice(),
       dirtyRooms: this.rooms.dirty.slice(),
@@ -466,6 +471,8 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     this.buildings.numberOlder();
     this.buildings.rebuildCovered();
     this.buildings.hearthId = state.hearthId;
+    this.buildings.nextHearthId = state.nextHearthId ?? 0;
+    this.buildings.hearthMovedAt = state.hearthMovedAt ?? null;
     this.buildings.depots.splice(0, this.buildings.depots.length, ...state.depots);
     this.buildings.coffins.splice(0, this.buildings.coffins.length, ...state.coffins);
     this.rooms.dirty.splice(0, this.rooms.dirty.length, ...state.dirtyRooms);

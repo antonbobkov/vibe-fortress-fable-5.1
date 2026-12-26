@@ -1096,6 +1096,22 @@
     "sharpness": 500
   },
   {
+    "id": "lanternwood",
+    "name": "lanternwood",
+    "class": "wood",
+    "value": 12,
+    "density": 45,
+    "hardness": 50,
+    "color": "gold_yellow",
+    "meltsAtC": 300,
+    "burnable": true,
+    "burnTicks": 500,
+    "sharpness": 400,
+    "tags": [
+      "glows"
+    ]
+  },
+  {
     "id": "lead",
     "name": "lead",
     "class": "metal",

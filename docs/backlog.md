@@ -18,10 +18,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1657 | [Wave 3: old halls, barrow fields, lairs](work/T-1657-raids-old-halls-barrows-lairs.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1655 | blocked (T-1655) |
 | T-1658 | [Wave 4: goblin holds](work/T-1658-raids-goblin-holds.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1655 | blocked (T-1655) |
 | T-1659 | [Wave 5: steadings and groves](work/T-1659-raids-steadings-and-groves.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | T-1655 | blocked (T-1655) |
-| T-1666 | [The second cavern gives no reason to go there](work/T-1666-second-cavern-worth-the-stair.md) | Play-test 44 | — | open |
-| T-1667 | [The hearth can never be moved, and the buttons say it can](work/T-1667-carry-the-hearth.md) | Play-test 44 | — | open |
-| T-1668 | [Forty orders of turnip supper are worth nearly as much as the hall](work/T-1668-fine-meals-outweigh-metal.md) | Play-test 44 | — | open |
-| T-1669 | [An engraving shows nothing](work/T-1669-engravings-tell-the-hall.md) | Play-test 44 | — | open |
 | T-1670 | [A bought cow starves in its crate at the depot](work/T-1670-bought-animal-starves-in-its-crate.md) | Play-test 45 | — | open |
 | T-1671 | [Our farmers want to milk the merchants' cows](work/T-1671-milking-the-merchants-cows.md) | Play-test 45 | — | open |
 | T-1672 | [A ghost asks for a slab that nobody may cut](work/T-1672-slab-for-a-body-out-of-reach.md) | Play-test 45 | — | open |

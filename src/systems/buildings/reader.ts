@@ -170,6 +170,8 @@ export interface BuildingsReader {
     comfortLightAt(i: TileIndex): boolean;
     /** The tile is lit only by stands burning tallow candles: no `lit` flag, hearth, lamp, lantern or beeswax stand (14 § Candle stands and lanterns). */
     tallowSmokeAt(i: TileIndex): boolean;
+    /** The buildings of a wood that shines, which light as lanterns do (14 § Candle stands and lanterns). */
+    glowing(): EntityId[];
     /** A candle stand's candles held, the burning one's material and its days left; undefined for anything else. */
     standCandles(id: EntityId): StandView | undefined;
   /** The living patient or walking/sleeping dwarf holding a built bed, or 0. */
@@ -180,6 +182,10 @@ export interface BuildingsReader {
   diningSeats(): EntityId[];
   /** The hearth, or 0. */
   hearth(): EntityId;
+  /** 14 § Carry the hearth: the new hearth, built and cold, that waits for the embers of the old one; 0 for none. */
+  coldHearth(): EntityId;
+  /** 14 § Carry the hearth: why no hearth may be placed (at `origin`, or anywhere), or null. */
+  hearthRefusal(origin?: TileIndex): string | null;
   /** A building's contribution to wealth when built (`materialValue + valueBonus`). */
   value(id: EntityId): number;
   /** `buildings.wants(id)`: each want of a built building with its count held and on its way (14 § Building wants); [] for none. */
@@ -355,11 +361,14 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
       comfortLightAt: (i) => rooms.hearthLightAt(i) || buildings.lampLight.has(i) || (candles !== null && candles.at(i) !== 0),
       tallowSmokeAt: (i) => candles !== null && candles.at(i) === TALLOW && !buildings.host.map.hasFlag(i, TileFlag.Lit)
         && !rooms.hearthLightAt(i) && !buildings.lampLight.has(i),
+      glowing: () => (candles === null ? [] : buildings.all().filter((id) => candles.glows(buildings.get(id) as Building))),
       standCandles: (id) => candles?.view(id),
     bedHolder: (id) => rooms.bedHolder(id),
     freeBeds: (id) => rooms.freeBeds(id),
     diningSeats: () => rooms.seatsAmong(buildings.all().filter((id) => buildings.get(id)?.state === 'built')),
     hearth: () => buildings.hearthId,
+    coldHearth: () => buildings.coldHearth(),
+    hearthRefusal: (origin) => buildings.hearthRefusal(origin),
     value: (id) => {
       const b = buildings.get(id);
       return b === undefined || b.state !== 'built' ? 0 : buildings.valueOf(b);

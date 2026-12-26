@@ -218,6 +218,8 @@ export interface SceneCreature {
   readonly idea?: SceneIdea;
   /** The thing it carries and the graphical map draws in its hands (a haul, a body, a fallen dwarf on the way to its bed, a raider's loot), or null. */
   readonly carrying: EntityId | null;
+  /** 14 § Carry the hearth: it carries a pan of embers from the old hearth to the new one (absent otherwise). */
+  readonly embers?: true;
   /** A fallen dwarf in the arms of a carrier (17's `carry_patient`): the graphical map draws it there, not on the floor (absent otherwise). */
   readonly held?: true;
 }

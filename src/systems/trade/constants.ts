@@ -128,3 +128,6 @@ export const ARTIFACT_TRADE_YEAR = 3;
 /** `20`: The reputation from which the Mountainhome's old work may also be of `ARTIFACT_TRADE_DEEP_METAL`. */
 export const ARTIFACT_TRADE_DEEP_REP = 20;
 export const ARTIFACT_TRADE_DEEP_METAL = 'deepsilver';
+/** `20` § Meals: the meals a caravan pays in full on one visit, and what it pays for the rest, in percent. */
+export const MEALS_FULL_PRICE = 30;
+export const MEALS_REST_PERCENT = 50;

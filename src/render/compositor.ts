@@ -52,11 +52,11 @@ import {
   GLYPH_TREE,
 } from './glyphs';
 import type { Palette, Rgb } from './palette';
-import { ThingLayers } from './things';
+import { ThingLayers, EMBER_GLOW_HEX } from './things';
 import { SurfaceKind, SurfaceMemo, SurfaceVariety } from './surface';
 import { EnvironmentLayers } from './environment';
 import { DebugOverlayLayers } from './debug-overlays';
-import { blend, brighten } from './palette';
+import { blend, brighten, parseHex } from './palette';
 import { DESIGNATION_PULSE_FACTOR, EYES_BLINK_PERIOD_MS, FIRE_LINE_TINT_ALPHA, FLUID_ANIM_MS, ZONE_TINT_ALPHA } from './constants';
 import { WORLD_CURSOR_COLOR } from './world-map';
 import { SceneLayers, type Mutable } from './scene/scene';
@@ -237,6 +237,7 @@ export class Compositor {
   private readonly inspiredViolet: Rgb;
   private readonly glowHalo: Rgb;
   private readonly glowCore: Rgb;
+  private readonly emberGlow: Rgb = parseHex(EMBER_GLOW_HEX);
   /** A hidden beast's eyes; a nest in its tree, and its colour with something in it and with nothing. */
   private readonly eyesGlyph: number;
   private readonly nestGlyph: number;
@@ -518,6 +519,8 @@ export class Compositor {
     if (glow > 0) cell = { ...cell, bg: glow > 1 ? this.glowCore : this.glowHalo };
     const seen = creature ? (creatures[scene.cycle(creatures.length)] as SceneCreature) : null;
     if (seen !== null) cell = this.creatureCell(cell, seen, creatures.length === 1);
+    // 14 § Carry the hearth: the pan of embers glows under its carrier.
+    if (i === scene.embersAt) cell = { ...cell, bg: this.emberGlow };
     cell = this.projectileOver(cell, i);
     if (!creature) cell = this.env.particleOver(cell, i, x, y);
 

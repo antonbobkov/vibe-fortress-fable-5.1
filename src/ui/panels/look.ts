@@ -20,6 +20,7 @@ import { monsterMarks, type MonsterMarks } from '@render/scene/monsters';
 import { patternCell } from '@render/things';
 import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, listText, materialItemName, ownName, qualitySkills, qualityWord, skillMakesText, speciesPlural, withArticle, wrapHang, zoneName } from '../messages';
 import type { Strings } from '../strings';
+import { carvingAt } from '../carvings';
 import { graveGoodLine, keeperLine, restlessLine } from '../barrows';
 import { creatureName, creatureNameOf } from '../creature-name';
 import { epitaphAt } from '../epitaph';
@@ -251,6 +252,8 @@ export function tileContents(readers: ReaderSet, registry: Registry, strings: St
     const rest = items.length > 1 ? strings.get('ui.status.here_more', { summary: goods, n: items.length - 1 }) : goods;
     return `${rest} · ${verminText(readers, registry, strings, vermin)}${beastText(readers, registry, strings, i, marks)}`;
   }
+  const carving = creatures.length > 0 || nest !== null || !discovered(readers, i) ? '' : carvingAt(readers, registry, strings, i);
+  if (carving !== '' && items.length === 0) return strings.get('ui.look.with_carving', { summary: tileSummary(readers, strings, i), carving });
   const first = creatures.length > 0 ? creatureSummary(readers, registry, strings, creatures[0] as EntityId)
     : nest !== null ? strings.get('ui.look.with_nest', { tile: tileSummary(readers, strings, i), nest: nestText(strings, nest) })
       : (marks?.dam(i) ?? null) !== null ? strings.get('ui.look.with_dam', { tile: tileSummary(readers, strings, i) }) : tileSummary(readers, strings, i);
@@ -745,6 +748,8 @@ function tileLines(readers: ReaderSet, registry: Registry, strings: Strings, i: 
   if (has(readers, '03')) {
     const terrain = readers.of<TerrainReaderLike>('03');
     const info = terrain.inspect(i);
+    // 03 § Engravings: what the carving shows.
+    if (info.discovered && info.engraved) out.push(carvingAt(readers, registry, strings, i));
     // 03 § Sealed vaults: what wardstone is, on any discovered tile of it.
     if (info.discovered && terrain.isWardstone?.(i) === true) out.push(strings.get('ui.look.wardstone', { skill: VAULT_CARVING_SKILL }));
     // 03 § Barrows: what a barrow stone marks, and whether the grave under it is still shut.

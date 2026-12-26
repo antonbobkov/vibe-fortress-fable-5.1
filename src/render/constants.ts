@@ -445,11 +445,14 @@ export const ISO_LIGHT_PARTS = 4;
 export const ISO_GLOOM_STEPS: Readonly<Record<string, number>> = Object.freeze({ overcast: 0.5, rain: 0.5, storm: 1 });
 
 /** A fire's light on the graphical map, by source: how strong at the source (0 … 1) and how far it reaches, in tiles. */
-export const ISO_FIRE_LIGHT: Readonly<Record<'hearth' | 'workshop' | 'candle' | 'burning', { readonly strength: number; readonly reach: number }>> = Object.freeze({
+export const ISO_FIRE_LIGHT: Readonly<Record<'hearth' | 'workshop' | 'candle' | 'burning' | 'embers' | 'glow' | 'grove', { readonly strength: number; readonly reach: number }>> = Object.freeze({
   hearth: { strength: 1, reach: 4.5 },
   workshop: { strength: 0.85, reach: 3.5 },
   candle: { strength: 0.6, reach: 2.5 },
   burning: { strength: 1, reach: 3.5 },
+  embers: { strength: 0.9, reach: 3 },
+  glow: { strength: 0.6, reach: 2.5 },
+  grove: { strength: 0.9, reach: 4.5 },
 });
 
 /** A tile's fire light is kept in parts this fine: each part a key of the tinted frames. */

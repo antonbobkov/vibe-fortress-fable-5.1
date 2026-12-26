@@ -11,7 +11,7 @@ import { POWDER_KEG_ITEM, type IntendedDrop, type TerrainCore } from './api';
 import type { BlastDirection } from '@core/system';
 import { vaultCarving, type VaultArtClass } from './generate/vault-artifacts';
 import type { MaterialClass } from './rules/transitions';
-import type { BarrowState, DesignationEntry, MereState } from './state';
+import type { BarrowState, DesignationEntry, Engraving, MereState } from './state';
 
 /** `03` § Discovery: "the material is shown as 'unknown rock'". */
 export const UNKNOWN_ROCK = 'unknown rock';
@@ -33,7 +33,7 @@ export interface TileInspection {
   readonly smoothed: boolean;
   readonly engraved: boolean;
   readonly designation: { kind: Designation; priority: Priority } | null;
-  readonly engraving: { quality: number; engraverId: EntityId; motif: number } | null;
+  readonly engraving: Engraving | null;
   readonly forbidden: boolean;
   readonly restricted: boolean;
 }
@@ -42,7 +42,7 @@ export interface TerrainReader {
   designationAt(i: TileIndex): { kind: Designation; priority: Priority } | null;
   /** A fresh array in tile order. */
   designations(): DesignationEntry[];
-  engravingAt(i: TileIndex): { quality: number; engraverId: EntityId; motif: number } | null;
+  engravingAt(i: TileIndex): Engraving | null;
   surfaceZ(x: number, y: number): number;
   isSupported(i: TileIndex): boolean;
   /** `n` is 1, 2 or 3. */
@@ -54,6 +54,8 @@ export interface TerrainReader {
   materialClassAt(i: TileIndex): MaterialClass;
   spec(): LocalMapSpec | null;
   isForbidden(i: TileIndex): boolean;
+  /** The standing trees of the second cavern's lanternwood grove, ascending (`03` § The lanternwood grove). */
+  lanternGrove(): TileIndex[];
   /** The tile is one of a `starfall` map's crater tiles (`03` § State `craterTiles`). */
   isCrater(i: TileIndex): boolean;
   /** The boneyard whose ribs hold the tile, or -1 (`03` § State `boneyards`). */
@@ -150,7 +152,7 @@ export function makeReader(
     if (map.hasFlag(i, TileFlag.Constructed)) return 'constructed';
     return facts.classOf(map.materialAt(i));
   };
-  const engravingAt = (i: TileIndex): { quality: number; engraverId: EntityId; motif: number } | null => {
+  const engravingAt = (i: TileIndex): Engraving | null => {
     const e = core.engravings.get(i);
     return e === undefined ? null : { ...e };
   };
@@ -172,6 +174,7 @@ export function makeReader(
     materialClassAt,
     spec,
     isForbidden: (i) => core.isForbidden(i),
+    lanternGrove: () => core.standingGrove(),
     isCrater: (i) => core.isCrater(i),
     boneyardAt: (i) => core.boneyardAt(i),
     boneyardEntered: (b) => core.boneyardsEntered[b] === true,
