@@ -6,12 +6,13 @@
 import { describe, expect, it } from 'vitest';
 import { CAVERN_2_Z_MIN } from '@core/constants';
 import type { GameEvent } from '@core/events';
-import { TileKind } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { BlastSpec, TerrainSystem } from '@systems/terrain';
 import { TestWorld } from '../../scenarios/test-world';
+import { cavernRoom } from './cavern-room';
 
-const Z = CAVERN_2_Z_MIN + 1;
+/** The level of the second cavern's ground. */
+const Z = CAVERN_2_Z_MIN - 1;
 
 function blastAt(seed: string, cavernAt: number | null): TestWorld {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
@@ -19,7 +20,8 @@ function blastAt(seed: string, cavernAt: number | null): TestWorld {
   // A dug room west of the face at (50, 43); the cavern, when there is one, east of the cube.
   w.digRoom(45, 43, Z, 5, 1);
   for (let x = 45; x < 50; x += 1) w.discover(w.index(x, 43, Z));
-  if (cavernAt !== null) for (let x = cavernAt; x < cavernAt + 4; x += 1) for (let y = 41; y < 46; y += 1) w.carve(w.index(x, y, Z), TileKind.Floor);
+  if (cavernAt !== null) cavernRoom(w, 2, cavernAt, cavernAt + 4, 41, 45);
+  w.step(1);
   const ctx = {
     tick: world.calendar.tick, world, registry: world.registry, readers: world.readers, emit: (e: GameEvent) => world.emit(e),
     rng: world.rngFor('03'), jobs: world.services.jobs, spawn: world.services.spawn, terrain: world.services.terrain,
