@@ -7,9 +7,29 @@ import { FLAT_TEST_SURFACE_Z, HeadlessGame } from '@app/headless';
 import { C } from '@core/components';
 import { TileKind } from '@core/map3d';
 import type { GameEvent } from '@core/events';
-import { lineOfSightRanged, advanceProjectiles, fireRanged } from '@systems/combat/ranged';
+import { lineOfSightRanged, linesOfSightFrom, advanceProjectiles, fireRanged } from '@systems/combat/ranged';
 
 describe('T-M6-03 projectiles unit tests', () => {
+  it('T-1746: a slit on the wall of a passage shoots down into it, and not where the passage is roofed beside it', () => {
+    const game = new HeadlessGame({ seed: 't1746-overlook', world: 'flat-test', embark: 'none' });
+    const { map } = game.world;
+    const z = FLAT_TEST_SURFACE_Z;
+    const at = (x: number, level: number): number => map.index(x, 10, level);
+    // The wall at x 11 with a slit on it, the shooter behind the slit; the passage from x 12 on, open above.
+    map.kind[at(11, z)] = TileKind.Wall;
+    map.kind[at(11, z + 1)] = TileKind.Fortification;
+    map.kind[at(10, z)] = TileKind.Wall;
+    map.kind[at(10, z + 1)] = TileKind.Floor;
+    for (const x of [12, 13, 16]) {
+      expect(lineOfSightRanged(map, at(10, z + 1), at(x, z), 14)).toBe(true);
+      // Nobody down there shoots back.
+      expect(lineOfSightRanged(map, at(x, z), at(10, z + 1), 14)).toBe(false);
+    }
+    expect(linesOfSightFrom(map, at(10, z + 1), z, 14)(13, 10)).toBe(true);
+    map.kind[at(12, z + 1)] = TileKind.Floor;
+    expect(lineOfSightRanged(map, at(10, z + 1), at(13, z), 14)).toBe(false);
+  });
+
   it('projectile stops at walls without damaging target behind it', () => {
     const game = new HeadlessGame({ seed: 'proj-wall', world: 'flat-test', embark: 'none' });
     const registry = game.registry;

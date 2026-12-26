@@ -29,3 +29,10 @@
 ## Done when
 
 Each of the two words changes what it says, the ghost shows the hinge, and a raised bridge looks shut from both sides in all four directions.
+
+## Decision
+
+- The two words each turn their own number, as the bridge lies on the map.
+- The hinge edge is a line in the alert colour on the ghost, is named in the panel's rotate row and in the refusal, and only its tiles are red when it is the fault.
+- The note says channel, lever and the second mechanism.
+- The raised picture: it was drawn across the hinge's own way, and the bridge of `p2-slits` hinges on the long side of the passage. It now stands from wall to wall, whichever edge it hinges on; with no walls beside it, as before. The art is unchanged.

@@ -50,3 +50,20 @@ The slit advice is the design's. In play, slits behind a ditch still cost two or
 - The note is read whole at 1920 × 1080 before a fortification is placed.
 - Help answers "a siege comes tomorrow, what do I do?" on one page.
 - Each sentence of it has been checked against the game.
+
+## Decision
+
+Measured before it was written (`t842_army_arena`, four crossbows, 12 tries each, archers dead of 4):
+
+| Slits | siege of 30, green / trained | siege of 40, green / trained |
+|---|---|---|
+| right beside the path | 3.7 / 3.7 | 4.0 / 4.0 |
+| behind a gap of floor | not run | 4.0 / 3.9 |
+| behind a ditch | 0.8 / 0.6 | 2.8 / 1.6 |
+| one level above | 0 / 0 | 0 / 0 |
+
+- "Two tiles of floor between" was in the draft and does not hold: the raiders walk up to the slit. It is out of the note, the hint and the page.
+- **Slits a level above never fired at all.** The wall a slit stands on stopped every shot at what walked below it, though the missile itself flew over. The line of sight now goes the missile's way (16 § Ranged resolution). With that the best advice of the hint is true.
+- Slits alone do not hold a siege of 40 behind any of them; the page says where archers stand, not that they win.
+- The alert gives what happens first and the reasons after. The hint `hint_siege` names no number.
+- The page has six lines, one for the archers.

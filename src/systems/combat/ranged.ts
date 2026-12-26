@@ -252,8 +252,12 @@ export function lineOfSightRanged(
     map.kindAt(tile1AtZFrom) === TileKind.Fortification || hasAdjacentFortification(map, from);
   if (!hasOverlookFort) return false;
 
-  // Along the target's level, intermediate tiles must not block
-  for (let i = 1; i < line.length - 1; i += 1) {
+  // As the missile flies ({@link bresenhamRay}): out over the first tile on the shooter's level, whatever is under it (a slit
+  // stands on the wall of the passage it looks into, T-1746), down through the next, which must be open, and on along the target's.
+  if (line.length > 2 && blocksProjectile(map, tile1AtZFrom, from, to, buildings, throughGlass)) return false;
+  const drop = line[2] ?? step1;
+  if (map.kindAt(map.index(drop.x, drop.y, zFrom)) !== TileKind.Open) return false;
+  for (let i = 2; i < line.length - 1; i += 1) {
     const pt = line[i];
     if (!pt) continue;
     const tileBelow = map.index(pt.x, pt.y, zTo);
@@ -294,6 +298,8 @@ export function linesOfSightFrom(map: Map3D, from: TileIndex, z: number, range: 
     const far = Math.max(dx, dy);
     if (far + 2 * below > range) return false;
     if (far === 0) return below === 0;
+    // From above the way is the missile's own, which goes out on the shooter's level and comes down past the slit.
+    if (below !== 0) return lineOfSightRanged(map, from, map.index(xTo, yTo, z), range, buildings);
     // `bresenham2D`, without its two ends.
     const sx = xFrom < xTo ? 1 : -1;
     const sy = yFrom < yTo ? 1 : -1;

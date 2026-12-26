@@ -103,9 +103,9 @@ describe('T-1665 the small lines', () => {
     expect(under('copper bar')).toContain('scarce here');
   });
 
-  it('Help has a tab for later, with three subjects', () => {
+  it('Help has a tab for later, with four subjects', () => {
     const rows = helpLaterRows(strings);
-    expect(rows.filter((r) => r.heading === true).map((r) => r.text)).toEqual(['Metal', 'Caverns', 'Shutting the hall']);
-    expect(rows).toHaveLength(10);
+    expect(rows.filter((r) => r.heading === true).map((r) => r.text)).toEqual(['Shutting the hall', 'When a siege comes', 'Metal', 'Caverns']);
+    expect(rows).toHaveLength(17);
   });
 });

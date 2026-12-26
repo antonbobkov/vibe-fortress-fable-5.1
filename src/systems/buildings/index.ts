@@ -36,7 +36,7 @@ import type { Job } from '@systems/jobs';
 import { fortressLabels } from '@systems/threats/reach';
 
 export { ZoneStore, settingKey, type ZoneTypeRow } from './zones';
-export { BuildingStore, buildKey, buildTicksOf, deconstructKey, inputsOf, isLamp, LAMP_BUILDING, LAMP_MATERIAL, linksItem, mayBeOfBlocks, type Bedding, type BuildingRow, type WantView } from './build';
+export { BuildingStore, buildKey, buildTicksOf, deconstructKey, inputsOf, isLamp, LAMP_BUILDING, LAMP_MATERIAL, linksItem, mayBeOfBlocks, type Bedding, type BuildGhost, type BuildingRow, type WantView } from './build';
 export { CONSTRUCTION_KIND, onRuleOf, onRuleHolds, type OnRule } from './constructions';
 export { RoomStore, ROOM_TYPES, type RoomScore, type RoomDiagnostics } from './rooms';
 export type { MemorialDead, MemorialSoon, RemainsOrder, SlabCut, SlabTaken, StrangerHeld } from './burial';

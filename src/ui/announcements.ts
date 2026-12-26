@@ -1244,7 +1244,7 @@ export class AnnouncementLog {
     // 03 § Barrows: a barrow's own line tells the standing it cost.
     if (event.type === 'ReputationChanged' && toldByBarrow(fields['reason'])) return null;
     // 18 § Siege breakers, Wrecking (T-1563).
-    if (event.type === 'RaidShutOut' || event.type === 'PartyFreezing' || event.type === 'OutdoorWrecked' || event.type === 'YardLost') {
+    if (event.type === 'RaidShutOut' || event.type === 'PartyFreezing' || event.type === 'OutdoorWrecked' || event.type === 'YardLost' || event.type === 'SiegeTalk') {
       const said = wreckSaid(this.strings, this.registry, readers, event);
       if (said === null) return null;
       const tile = typeof fields['tile'] === 'number' ? fields['tile'] : undefined;

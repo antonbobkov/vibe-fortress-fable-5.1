@@ -1055,3 +1055,4 @@ Every new row of every table goes at the end of this table, including generated 
 | materials | pale_hart_hide |
 | thoughts | saw_the_hart |
 | thoughts | hart_is_dead |
+| hints | hint_siege |

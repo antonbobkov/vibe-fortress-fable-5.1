@@ -20,3 +20,9 @@ The hall does well at it. That is not the fault. It is dull for whoever plays.
 ## Done when
 
 The owner has chosen.
+
+## Decision
+
+The caller's word: idea 4 only, the lines. The sally (idea 1) waits for the owner's pick and is not built.
+
+From two hours after "The goblins find no way in" the raiders and the hearth have a word in turn, every two hours, six at most, five lines of each kind to choose from (18 § Siege breakers, Wrecking, Said through the door). Notes in the log; no thought and no morale comes of them.

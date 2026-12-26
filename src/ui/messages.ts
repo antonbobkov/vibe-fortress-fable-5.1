@@ -25,7 +25,7 @@ import type { Registry } from '@core/registry';
 import { pluralName } from '@core/plural';
 import type { EntityId, TileIndex } from '@core/types';
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, SKILL_MAX_LEVEL, TICKS_PER_DAY } from '@core/constants';
-import type { BuildingsReader } from '@systems/buildings';
+import type { BuildGhost, BuildingsReader } from '@systems/buildings';
 import type { StudyRow, WorkshopsReader } from '@systems/workshops';
 import { MAGMA_POWER_LEVEL } from '@systems/workshops/constants';
 import { MINING_STONE_DROP_PERMILLE } from '@systems/terrain/constants';
@@ -1204,7 +1204,7 @@ function placementRule(env: MessageEnv, command: Command): string | null {
  * the failing tile rule ("needs a floor"), or, when every tile passes, the building's own condition
  * (magma below a magma workshop, a floor at a bridge's hinge).
  */
-export function blockedText(env: MessageEnv, typeId: string, ghost: { reason: string | null; rule: string; bad: readonly TileIndex[] }): string | null {
+export function blockedText(env: MessageEnv, typeId: string, ghost: { reason: string | null; rule: string; bad: readonly TileIndex[]; hinge?: BuildGhost['hinge'] }): string | null {
   const s = env.strings;
   const reason = ghost.reason;
   if (reason === null) return null;
@@ -1212,7 +1212,7 @@ export function blockedText(env: MessageEnv, typeId: string, ghost: { reason: st
     if (ghost.bad.length === 0) {
       const tags = env.registry.table<NamedRow>('buildings').byId(typeId)?.tags ?? [];
       if (tags.includes('magma')) return s.get('ui.build.rule.magma', { level: MAGMA_POWER_LEVEL });
-      if (tags.includes('bridge')) return s.get('ui.build.rule.hinge');
+      if (tags.includes('bridge')) return s.get('ui.build.rule.hinge', { side: s.get(`ui.edge.${ghost.hinge?.side ?? 'w'}`) });
     }
     if (ghost.rule === 'floor_or_open_supported' && ghost.bad.some((t) => env.readers.map.kindAt(t) === TileKind.Ramp)) return s.get('ui.build.rule.on_ramp');
     if (ghost.rule === 'floor_or_open_supported') {

@@ -56,7 +56,7 @@ export interface HintFacts {
   hearthMissing: boolean; hasDiningHall: boolean; bedrooms: number; containersMissing: boolean;
   fuelBlocked: boolean; barrelBlocked: boolean; hunterReady: boolean; farmRejected: boolean; harvested: boolean;
   bareRoomDays: number; threatWarned: boolean; seriousWound: boolean;
-  immigrationSkipped: boolean; raidEnded: boolean; cageTrapBuilt: boolean; ramWarned: boolean; lockPicked: boolean; tunnelBroke?: boolean; rockgnawHeard?: boolean;
+  immigrationSkipped: boolean; raidEnded: boolean; cageTrapBuilt: boolean; ramWarned: boolean; siegeWarned?: boolean; lockPicked: boolean; tunnelBroke?: boolean; rockgnawHeard?: boolean;
   deepsilverFound: boolean; magmaSeen: boolean;
   haulingPressure?: boolean;
   /** The third cavern was breached (the way to deepsilver). */
@@ -180,6 +180,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_fortify': return f.fortificationPlaced === true;
     case 'hint_line_of_fire': return f.shotIntoHall === true;
     case 'hint_troll': return f.ramWarned;
+    case 'hint_siege': return f.siegeWarned === true;
     case 'hint_picklock': return f.lockPicked;
     case 'hint_sapper': return f.tunnelBroke === true;
     case 'hint_rockgnaw': return f.rockgnawHeard === true;
@@ -332,6 +333,8 @@ export class HintEngine {
       if (event.type === 'StudyCompleted') this.show('hint_study_done', readers.calendar.tick);
       // 18 § Siege breakers: what stops a ram, under the first warning that names a ram or trollkin.
       if (event.type === 'ThreatWarning' && withRam(event as Readonly<Record<string, unknown>>)) this.show('hint_troll', readers.calendar.tick);
+      // 19 § Player-facing behavior: where the squads belong, under the first warning of a siege (T-1746).
+      if (event.type === 'ThreatWarning' && event['kind'] === 'siege') this.show('hint_siege', readers.calendar.tick);
       // 12 § Registrations: the first workshop idle for want of a stone, and for want of ore, after its line (T-1642, T-1643).
       if (event.type === 'WorkshopBlocked' && event['reason'] === 'missing_input') {
         if (event['input'] === 'raw_stone' && readers.has('13') && readers.of<ItemsReader>('13').count('raw_stone') === 0) this.show('hint_stone', readers.calendar.tick);
@@ -730,7 +733,7 @@ export class HintEngine {
       threatWarned: this.pending('hint_alert'),
       seriousWound: this.pending('hint_hospital') && zones('hospital').length === 0,
       immigrationSkipped: this.pending('hint_immigration'), raidEnded: this.pending('hint_gate'),
-      cageTrapBuilt: this.pending('hint_cage'), ramWarned: this.pending('hint_troll'), lockPicked: this.pending('hint_picklock'), tunnelBroke: this.pending('hint_sapper'), rockgnawHeard: this.pending('hint_rockgnaw'),
+      cageTrapBuilt: this.pending('hint_cage'), ramWarned: this.pending('hint_troll'), siegeWarned: this.pending('hint_siege'), lockPicked: this.pending('hint_picklock'), tunnelBroke: this.pending('hint_sapper'), rockgnawHeard: this.pending('hint_rockgnaw'),
       deepsilverFound: this.pending('hint_deep'), magmaSeen: this.pending('hint_magma'),
       cavernThreeBreached: this.pending('hint_deep_cavern'),
       glowcapSeeds,

@@ -7,7 +7,7 @@ import { C, type Building, type Room } from '@core/components';
 import { TileFlag } from '@core/map3d';
 import type { MoverOptions } from '@core/pathfinding';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
-import type { Bedding, BuildingRow, BuildingStore, WantView } from './build';
+import type { Bedding, BuildGhost, BuildingRow, BuildingStore, WantView } from './build';
 import type { DryingRow, HolderWantView, RackItemView, RackStore } from './racks';
 import { CANDLE_STAND, TALLOW, type CandleStore, type StandView } from './candles';
 import type { RoomStore, RoomScore, RoomDiagnostics } from './rooms';
@@ -136,7 +136,7 @@ export interface BuildingsReader {
    * `planned` are tiles counted as planned floors (the tiles of a drag placed before this one);
    * `material` is the material `PlaceBuilding` would get (0: none), for the magma-safe check.
    */
-  ghost(typeId: string, origin: TileIndex, orientation: number, width?: number, height?: number, planned?: ReadonlySet<TileIndex>, material?: number): { tiles: TileIndex[]; bad: TileIndex[]; clears: TileIndex[]; fells: TileIndex[]; reason: string | null; rule: string };
+  ghost(typeId: string, origin: TileIndex, orientation: number, width?: number, height?: number, planned?: ReadonlySet<TileIndex>, material?: number): { tiles: TileIndex[]; bad: TileIndex[]; clears: TileIndex[]; fells: TileIndex[]; reason: string | null; rule: string; hinge?: BuildGhost['hinge'] };
   /** Every building type row (for the build menu). */
   types(): readonly BuildingRow[];
   /** The item types an input's `match` names (by id or tag; D-012). */

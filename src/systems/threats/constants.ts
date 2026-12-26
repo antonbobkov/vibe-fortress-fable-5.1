@@ -72,6 +72,10 @@ export const LOITER_DAYS_RAID = 2;
 export const LOITER_DAYS_SIEGE = 5;
 /** § Wrecking (T-1563): a raid or siege that has had no way in for this long gives up looking for one, four hours. */
 export const WRECK_LOOK_TICKS = 200;
+/** 18 § Siege breakers, Wrecking, Said through the door (T-1749): the ticks between two words, the words in all, and how near the hearth a dwarf has to be. */
+export const SIEGE_TALK_TICKS = 100;
+export const SIEGE_TALK_LINES = 6;
+export const SIEGE_TALK_HEARTH_TILES = 8;
 /** § Wrecking: with nothing outside to wreck it goes home after this, a raid and a siege: half a day, a day. */
 export const WRECK_NOTHING_TICKS = { raid: 600, siege: 1200 } as const;
 /** 18 § Party AI, Freezing: with nothing left to break, a party goes home after this long in a cold that wounds: half a day, a siege a day. */

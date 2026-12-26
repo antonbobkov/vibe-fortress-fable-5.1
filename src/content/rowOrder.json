@@ -4186,5 +4186,9 @@
   {
     "table": "thoughts",
     "id": "hart_is_dead"
+  },
+  {
+    "table": "hints",
+    "id": "hint_siege"
   }
 ]

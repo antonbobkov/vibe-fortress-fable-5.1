@@ -87,7 +87,7 @@
   {
     "id": "hint_fortify",
     "trigger": "first fortification placed",
-    "text": "A dwarf beside a fortification shoots through it, and shots in at one beside it hit 1 time in 4. But a raider who stands beside the slit too shoots back at open odds, and on through it into the room behind. Keep a ditch or a gap of floor between the slits and the raiders' path, or fire down from one level above."
+    "text": "A dwarf beside a fortification shoots through it, and shots in at one beside it hit 1 time in 4. But a raider who stands beside the slit too shoots back at open odds, and on through it into the room behind. Keep a ditch between the slits and the raiders' path, or, better, fire down on it from one level above."
   },
   {
     "id": "hint_line_of_fire",
@@ -103,6 +103,11 @@
     "id": "hint_troll",
     "trigger": "first ThreatWarning that names a ram or trollkin (a siege's, or a party's with a ram), with the warning",
     "text": "Trollkin break doors, and a siege's ram breaks built walls too; raised bridges and rock hold. A metal door holds longest."
+  },
+  {
+    "id": "hint_siege",
+    "trigger": "first ThreatWarning of a siege, with the warning",
+    "text": "A siege is more than a squad can meet on open ground. Station the squads inside [m], behind your traps, and bring in what you would miss. [?] Later says more."
   },
   {
     "id": "hint_picklock",
