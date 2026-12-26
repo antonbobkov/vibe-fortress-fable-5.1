@@ -29,7 +29,7 @@ describe.runIf(process.env['T1655'] === '1')('T-1655 the odds of a raid on a cam
   it('measures', () => {
     mkdirSync(dirname(OUT), { recursive: true });
     writeFileSync(OUT, '');
-    for (const size of list('SIZES', '4,7,12').map(Number)) for (const skill of list('SKILLS', 'green,trained') as ('green' | 'trained')[]) for (const armour of list('ARMOUR', 'leather,iron,steel') as SortieArmour[]) {
+    for (const size of list('SIZES', '4,7,12').map(Number)) for (const skill of list('SKILLS', 'green,trained') as ('green' | 'trained' | 'veteran')[]) for (const armour of list('ARMOUR', 'leather,iron,steel') as SortieArmour[]) {
       const sending = sortieParty({ size, skill, armour, hands: list('HANDS', '').filter((h) => h !== '') as PocketWork[], mules: Number(process.env['T1655_MULES'] ?? 0) });
       const { registry } = sending.hall.game;
       const worth = (t: PocketTaking): number => goodWorth(t, registry) * (t.quality === undefined ? 1 : qualityPermille(t.quality, true) / 1000);

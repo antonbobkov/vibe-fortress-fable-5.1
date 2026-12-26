@@ -15,10 +15,10 @@ import type { RegionRecord, WorldMap } from '@systems/worldgen';
 import { CAMP_WATCH } from './fight';
 import type { Holders } from './holders';
 import type { HeldGood } from './holds';
-import { settledBy, type Place } from './places';
+import { SETTLEMENT, settledBy, type Place } from './places';
 import { placeKind } from './tables';
 
-export const SETTLEMENT = 'settlement';
+export { SETTLEMENT };
 
 /** What a store holds of a lot, times what a caravan brings of it: the Wildwood sells dear and light, and puts by more of it. */
 export const STORE_LOT: Readonly<Record<string, number>> = { hillfolk: 3, wildwood: 5 };

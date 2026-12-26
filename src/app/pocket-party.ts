@@ -22,6 +22,7 @@ import type { Ground } from '@systems/sorties/ground-cave';
 import { artWorth } from '@systems/sorties/old-things';
 import { VAULT_GUARDIAN_REACH } from '@systems/threats/constants';
 import type { HeadlessGame } from './headless';
+import { BeastsAtHome } from './pocket-beasts';
 import { GarrisonConduct } from './pocket-garrison';
 import { HoldConduct } from './pocket-hold';
 import { OldGround } from './pocket-old';
@@ -118,6 +119,7 @@ export class PartyConduct {
   private readonly loose = new Set<EntityId>();
   private readonly garrison: GarrisonConduct;
   private readonly old: OldGround;
+  private readonly beasts: BeastsAtHome;
   /** At a hold: its wall, and the ways through it. */
   private readonly hold: HoldConduct | null = null;
   private readonly done = new Set<EntityId>();
@@ -138,6 +140,7 @@ export class PartyConduct {
     this.halls = new Set(host.input.party.rows.filter((r) => r.kind === 'item').map((r) => r.id));
     for (const id of host.holders) this.meet(id);
     this.old = new OldGround(host, this.rng);
+    this.beasts = new BeastsAtHome(host);
     this.old.setTraps();
     this.garrison = new GarrisonConduct(host, this.rng, this.asleep, {
       metal: (id) => this.wearsMetal(id),
@@ -268,6 +271,7 @@ export class PartyConduct {
     this.listen();
     this.garrison.step(this.seen);
     this.hold?.step(this.phase === 'fight');
+    this.beasts.step();
     // One that is up already knows of them as soon as it is near.
     if (!this.seen) {
       const by = this.fighters().find((id) => this.beset(id, HEAR_TILES));

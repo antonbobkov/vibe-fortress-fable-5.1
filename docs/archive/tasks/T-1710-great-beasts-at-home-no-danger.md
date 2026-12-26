@@ -1,5 +1,7 @@
 # T-1710 — A great beast at home is no danger to a good squad, and stealth is never the better way
 
+**Closed:** 2026-12-25, in 6af80adb6.
+
 **Source:** play-test 47 · **Severity:** medium · **Size:** M (tables) · **Needs:** the tuning of camps and old halls (t-raids-tuned) · **Status:** open
 
 ## What was seen
