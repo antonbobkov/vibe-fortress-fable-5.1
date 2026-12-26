@@ -47,7 +47,7 @@ import type { Strings } from './strings';
 import type { Binding } from './keymap';
 import { figure } from './panels/context';
 import { actionText, contextTitle } from './panels/help';
-import { HINT_FOOD_DAYS_PER_ITEM } from './constants';
+import { foodFor } from './larder-days';
 import { bridgeBlocking } from './bridge-landing';
 import { type Barrier, barriersTo } from './no-way';
 
@@ -1799,11 +1799,11 @@ export function foodInStock(env: MessageEnv): number {
 
 /**
  * A season's eating for the fortress, as 24 § Alerts' food lines count it: `DAYS_PER_SEASON` days, a
- * unit for each `HINT_FOOD_DAYS_PER_ITEM` dwarves a day.
+ * unit for each `HINT_FOOD_DAYS_PER_ITEM` dwarves a day, and what a guest takes (`larder-days.ts`).
  */
 export function foodNeed(env: MessageEnv): number {
   const population = env.readers.has('10') ? env.readers.of<{ population(): number }>('10').population() : 0;
-  return Math.ceil((population * DAYS_PER_SEASON) / HINT_FOOD_DAYS_PER_ITEM);
+  return foodFor(env.readers, population, DAYS_PER_SEASON);
 }
 
 /**

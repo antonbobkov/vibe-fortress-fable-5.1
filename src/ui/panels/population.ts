@@ -126,7 +126,7 @@ export function drawPopulationPanel(s: Surface, rect: Rect, ctx: PanelContext): 
   }
   // How many mouths that is, and how long the stores feed them: the player sees it coming.
   const wave = newcomers(ctx);
-  if (wave !== null) row += wrapLabel(s, col, row, strings.get('ui.population.would_come', { n: wave.n, days: wave.days, mouths: wave.mouths }), { width, indent: 2, ...(wave.days < NEWCOMERS_FOOD_DAYS ? { fg: s.theme.alert } : {}) });
+  if (wave !== null) row += wrapLabel(s, col, row, strings.get('ui.population.would_come', { n: wave.n, days: wave.days, mouths: wave.mouths, guest: wave.guest }), { width, indent: 2, ...(wave.days < NEWCOMERS_FOOD_DAYS ? { fg: s.theme.alert } : {}) });
   const last = immigration.lastWave();
   const lastText = last
     ? strings.get('ui.population.last_wave', { count: last.count, season: seasonName(strings, SEASON_NAMES[seasonOf(last.tick)] ?? ''), year: yearOf(last.tick) })
