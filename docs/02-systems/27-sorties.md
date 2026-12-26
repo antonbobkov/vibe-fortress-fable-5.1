@@ -29,7 +29,7 @@ Whether a region holds a place, and which, is a function of the world's seed, th
 
 1. The region's own stream, `hash(S, 'worldgen.places', region id)`, gives one roll of a thousand. Each kind that may lie in the region ([places.md](../03-content/places.md) § Where they lie) takes its `‰` of it in the table's order. A roll past them all: the region holds nothing.
 2. The next draws are the grain and the name's two words.
-3. Every kind takes part in the roll, built or not. A hall finds only the kinds whose `wave` is `PLACE_WAVE_BUILT` or lower. A later wave switched on therefore adds places and moves none.
+3. Every kind takes part in the roll, built or not. A hall finds only the kinds whose `wave` is `PLACE_WAVE_BUILT` or lower. A later wave switched on therefore adds places and moves none. In the game are waves 1 and 2, the beast caves and the camps of bandits and goblins; holds, old halls, barrow fields, lairs and settlements are built and not shown yet.
 4. No place lies in the sea, on a glacier or in a people's home region, and none that a hall hears of lies in its own.
 5. All the places of a world are found at once, the first time one is asked for, since a name looks at the names about it: of two places within twice the reach of each other no two bear one name ([places.md](../03-content/places.md) § Names of places). It takes 3 to 6 ms, once a session.
 
@@ -37,7 +37,7 @@ Whether a region holds a place, and which, is a function of the world's seed, th
 
 Travel cost is that of a region's distance to a people's home: 1 a region, 2 into mountain or alpine, over the four sides, never over the sea ([01](01-world-generation.md) § Travel). A place lies `SORTIE_DAYS_PER_COST` days off for each point.
 
-Measured over 24 worlds and 6,268 halls (every fifth region of ten small, ten standard and four large worlds), by all kinds and at `PLACE_WAVE_BUILT` 1:
+Measured over 24 worlds and 6,268 halls (every fifth region of ten small, ten standard and four large worlds), by all kinds, and for the caves at `PLACE_WAVE_BUILT` 1:
 
 | | small | standard | large |
 |---|---|---|---|
@@ -882,7 +882,7 @@ They are in `src/systems/sorties/constants.ts`.
 
 | Constant | Value | Unit | Note |
 |---|---|---|---|
-| `PLACE_WAVE_BUILT` | 1 | wave | the kinds a hall may find; 1 is beast caves alone |
+| `PLACE_WAVE_BUILT` | 2 | wave | the kinds a hall may find; 1 is beast caves alone, 2 the camps of bandits and goblins as well |
 | `SORTIE_REACH` | 12 | travel cost | some 160 regions on a standard world |
 | `SORTIE_DAYS_PER_COST` | 1 | days | one way |
 | `FIRST_CAVE_TRAVEL` | 3–5 | travel cost | |
