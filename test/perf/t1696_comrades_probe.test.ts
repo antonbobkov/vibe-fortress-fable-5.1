@@ -64,6 +64,8 @@ function play(hall: string): object {
   let fought = 0;
   const dwarf = w.game.registry.table('creatures').index('dwarf');
   const hostiles = new Set<number>();
+  /** Who was in a squad at the last look, some ticks ago: a death takes its dwarf off the roll before it is told. */
+  let enlisted = new Set<number>();
   world.onEvents((events) => {
     for (const id of ent.with(C.Hostile)) hostiles.add(id);
     for (const e of events) {
@@ -75,13 +77,14 @@ function play(hall: string): object {
       const foe = hostiles.has(Number(e['killerId'] ?? 0));
       dwarves.dead += 1;
       if (foe) dwarves.byFoe += 1;
-      if (!ent.has(id, C.Soldier) && !squads().some((s) => ent.get(s, C.Squad)?.members.includes(id))) continue;
+      if (!enlisted.has(id)) continue;
       soldiers.dead += 1;
       if (foe) soldiers.byFoe += 1;
     }
   });
   const state = setupThreeYearsFortress(w);
   const quiet = (): void => {
+    enlisted = new Set(squads().flatMap((s) => ent.get(s, C.Squad)?.members ?? []));
     if (danger && w.tick - fought > TICKS_PER_DAY / 2 && !ent.with(C.Hostile).some((id) => ent.get(id, C.Hostile)?.partyId !== 0 && ent.get(id, C.Hostile)?.stealthed !== true)) danger = false;
     for (const s of squads()) {
       const want = danger ? 'active' : modes.get(s) ?? 'off';
