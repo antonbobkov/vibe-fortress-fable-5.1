@@ -260,6 +260,8 @@ export function playDays(options: DaysOptions): DaysRun {
   /** Of each dwarf asleep on the floor in a calm hall with a bed free: what he had to choose from. */
   const floors = new Map<EntityId, string>();
   /** How the last haul of each thing was called off. */
+  /** What a job laid down for want of something wanted. */
+  const wanting = new Map<string, string>();
   const called = new Map<EntityId, string>();
   /** How often each job has been taken up: many times over days, and still not done, is work that never gets done. */
   const taken = new Map<number, number>();
@@ -300,7 +302,7 @@ export function playDays(options: DaysOptions): DaysRun {
       if (id !== 0) laidDown.set(id, [...(laidDown.get(id) ?? []).slice(-7), `${w.tick % 1_000_000} ${ents().get(who, C.Brain)?.activity} ${new Error().stack?.split('\n').slice(2, 4).map((l) => /at (?:\w+\.)?(\w+)/.exec(l)?.[1] ?? '').join('<')}`]);
       interrupt(who, keep);
     };
-    b.unclaim = (job: Job, reason: string, ...rest: never[]) => { laidDown.set(job.id, [...(laidDown.get(job.id) ?? []).slice(-7), `${w.tick % 1_000_000} ${reason}`]); const key = `${b.typeId(job)} ${job.key} (${reason})`; dropped.set(key, (dropped.get(key) ?? 0) + 1); (unclaim as (...a: unknown[]) => void)(job, reason, ...rest); };
+    b.unclaim = (job: Job, reason: string, ...rest: never[]) => { laidDown.set(job.id, [...(laidDown.get(job.id) ?? []).slice(-7), `${w.tick % 1_000_000} ${reason}`]); const key = `${b.typeId(job)} ${job.key} (${reason})`; dropped.set(key, (dropped.get(key) ?? 0) + 1); if (reason === 'missing_input' && b.typeId(job) !== 'haul_to_stockpile') wanting.set(key, `${JSON.stringify(job.data)} ${JSON.stringify(job.inputs)}`); (unclaim as (...a: unknown[]) => void)(job, reason, ...rest); };
     game.world.onEvents((events: readonly GameEvent[]) => {
       for (const e of events) {
         if (e.type === 'CreatureDied') {
@@ -375,7 +377,7 @@ export function playDays(options: DaysOptions): DaysRun {
       const brain = ents().get(id, C.Brain);
       const needs = ents().get(id, C.Needs);
       if (brain === undefined || needs === undefined) continue;
-      const free = (ents().get(id, C.Worker)?.jobId ?? 0) === 0 && (brain.behavior === 'idle' || brain.behavior === 'social') && brain.activity !== 'Fighting' && alarm === 'calm';
+      const free = !b.isDown(id) && (ents().get(id, C.Worker)?.jobId ?? 0) === 0 && (brain.behavior === 'idle' || brain.behavior === 'social') && brain.activity !== 'Fighting' && alarm === 'calm';
       const work = free ? open.find((job) => (b as unknown as Eligible).eligible(job, id)) : undefined;
       const idle = lasting(`idle ${id}`, work !== undefined);
       if (idle > TICKS_PER_DAY / 2) fault(`dwarf ${id} has stood idle ${(idle / TICKS_PER_DAY).toFixed(1)} days beside ${jobText(work!)} [${where(id)} || ${trail(id)}]`);
@@ -391,7 +393,7 @@ export function playDays(options: DaysOptions): DaysRun {
   const look = (): void => {
     const b = board();
     for (const f of faultsOf(w.game, died, met)) fault(f);
-    for (const [key, n] of dropped) { if (n > 24) fault(`work dropped ${n} times in a day: ${key} [${called.get(Number(key.split(' ')[1])) ?? ''}]`); else if (n > 8) wait(`dropped ${key.replace(/ .*\(/, ' (')}`, n * TICKS_PER_DAY, key); }
+    for (const [key, n] of dropped) { if (n > 24) fault(`work dropped ${n} times in a day: ${key} [${called.get(Number(key.split(' ')[1])) ?? wanting.get(key) ?? ''}]`); else if (n > 8) wait(`dropped ${key.replace(/ .*\(/, ' (')}`, n * TICKS_PER_DAY, key); }
     dropped.clear();
     for (const job of b.jobs.values()) {
       const age = lasting(`job ${job.id} ${job.state} ${job.blockedReason}`, true);
@@ -406,6 +408,10 @@ export function playDays(options: DaysOptions): DaysRun {
     }
     for (const id of ents().with(C.Item)) {
       const item = ents().get(id, C.Item)!;
+      // Loose on a tile that a building shuts: nobody can ever stand there to fetch it.
+      const on = item.containerId === 0 && item.carriedBy === 0 && (item.flags & ItemFlag.Installed) === 0 ? ents().get(w.map.buildingAtTile(items().tileOf(id)), C.Building) : undefined;
+      const shut = on?.state === 'built' && registry.table<{ id: string; passable?: boolean }>('buildings').byIndex(on.type)?.passable === false;
+      if (lasting(`shut ${id}`, shut) > 2 * TICKS_PER_DAY) fault(`${nameOf(id)} lies for days under a ${typeOf(w.map.buildingAtTile(items().tileOf(id)))}, where nobody can stand`);
       const job = b.jobs.get(item.reservedBy);
       const held = lasting(`held ${id} ${item.reservedBy}`, job !== undefined && job.workerId === 0);
       if (held > 1.5 * TICKS_PER_DAY) { wait(`held item for ${b.typeId(job!)} ${job!.state} ${job!.blockedReason ?? ''}`, held, `${nameOf(id)} for ${jobText(job!)}`); if (held > 5 * TICKS_PER_DAY && job!.data['threatSince'] === undefined && !nobody(job!).includes('shelter') && w.tick - job!.claimedTick > 3 * TICKS_PER_DAY) fault(`${nameOf(id)} ${id} kept ${(held / TICKS_PER_DAY).toFixed(1)} days for ${jobText(job!)}, which nobody has taken up (${nobody(job!)}) [${JSON.stringify(job!.data)} ${JSON.stringify(job!.inputs)} at ${items().tileOf(id)}, now ${w.tick}]`); }

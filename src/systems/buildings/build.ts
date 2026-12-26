@@ -519,16 +519,25 @@ export class BuildingStore {
     return feather ? 'feather' : 'soft';
   }
 
-  /** Where a building that nobody can walk over lays down what it held (a pyre, 14 § The pyre); undefined: on its middle tile. */
+  /** Where a pyre lays down what it held (14 § The pyre); undefined for any other building. */
   landingBeside: ((b: Building) => TileIndex | undefined) | undefined;
 
-  /** `ReleaseHeld { buildingId }`: every held item drops on the building's tile, unflagged. */
+  /** Where a building that stands lays down what it held: on its tile, or beside it when nobody can stand there to fetch it. */
+  landing(b: Building): TileIndex {
+    const own = this.landingBeside?.(b);
+    if (own !== undefined) return own;
+    const anchor = this.anchorOf(b);
+    const beside = this.blocksMovementAt(anchor, 'walker', undefined) ? this.stepOffTile(b, anchor) : -1;
+    return beside >= 0 ? beside : anchor;
+  }
+
+  /** `ReleaseHeld { buildingId }`: every held item drops where the building lays things down, unflagged. */
   releaseHeld(cmd: Command): CommandResult {
     const id = cmd['buildingId'];
     const b = typeof id === 'number' ? this.get(id) : undefined;
     if (b === undefined) return reject('not_found');
     if (b.state !== 'built' || this.heldOf(b).length === 0) return reject('precondition_failed');
-    const anchor = this.landingBeside?.(b) ?? this.anchorOf(b);
+    const anchor = this.landing(b);
     for (const it of this.heldOf(b)) this.host.services.items?.uninstall?.(it, anchor);
     const next = { ...this.write(id as EntityId, { held: [] }) };
     // A drying rack's days go with its items (14 § The drying rack), and a stand's burning candle's.

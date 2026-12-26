@@ -344,6 +344,24 @@ describe('T-552 the drying rack', () => {
     expect(b14(w).held(rack)).toEqual([]);
   });
 
+  it('what is dry is carried to the stockpile, and what an older game dried on the rack\'s own tile too', () => {
+    const w = new TestWorld({ seed: 't552-rack-fetched', world: 'flat-test', embark: 'none' });
+    const tiles = room(w, 10, 30, 6, 3);
+    const rack = w.build('drying_rack', tiles[1] as TileIndex, 'oak');
+    const pile = tiles[17] as TileIndex;
+    const zoneId = w.zone('stockpile', [pile, tiles[16] as TileIndex]);
+    expect(w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId, filter: 'everything' })).toEqual({ ok: true });
+    w.spawnDwarf({ at: tiles[8] as TileIndex });
+    const old = w.spawnItem('peat_brick', 'peat', tiles[1] as TileIndex, 1);
+    hold(w, rack, w.spawnItem('soil_load', 'peat', tiles[2] as TileIndex, 1));
+    for (let d = 0; d < 7; d += 1) dryDay(w, { notClear: true, wet: false });
+    expect(units(w, 'peat_brick', 'peat')).toBe(2);
+    const reader = w.readers.of<ItemsReader>('13');
+    const bricks = (): EntityId[] => w.game.world.entities.with(C.Item).filter((it) => w.game.world.entities.get(it, C.Item)?.type === items.index('peat_brick'));
+    expect(bricks()).toContain(old);
+    w.until(() => bricks().every((it) => reader.stockpileAt(reader.tileOf(it)) !== 0), 2000);
+  });
+
   it('the day record follows the weather: one hour of rain makes a wet day', () => {
     const w = new TestWorld({ seed: 't552-rack-weather', world: 'flat-test', embark: 'none' });
     w.build('drying_rack', w.index(10, 10, Z), 'oak');
@@ -378,7 +396,7 @@ describe('T-552 the drying rack', () => {
     expect(units(w, 'salt')).toBe(0);
   });
 
-  it('SetRackDrying: the rows it takes; a held item no row takes drops on its tile; bad rows are refused', () => {
+  it('SetRackDrying: the rows it takes; a held item no row takes drops beside it; bad rows are refused', () => {
     const w = new TestWorld({ seed: 't552-rack-setting', world: 'flat-test', embark: 'none' });
     const tiles = room(w, 10, 30, 4, 3);
     const rack = w.build('drying_rack', tiles[0] as TileIndex, 'oak');
@@ -393,7 +411,8 @@ describe('T-552 the drying rack', () => {
     expect(b14(w).rackDrying(rack)).toEqual(['dry_peat']);
     expect(b14(w).held(rack)).toEqual([peat]);
     expect(((w.readers.of<ItemsReader>('13').get(meat)?.flags ?? 0) & ItemFlag.Installed)).toBe(0);
-    expect(w.readers.of<ItemsReader>('13').tileOf(meat)).toBe(tiles[0]);
+    // Nobody can stand on the rack's own tile: it lies where it can be fetched.
+    expect(w.readers.pathing.passable(w.readers.of<ItemsReader>('13').tileOf(meat), 'walker')).toBe(true);
     expect(b14(w).holderWants(rack).map((want) => want.types)).toEqual([[items.index('soil_load')]]);
     // Every row again is the default: the setting goes.
     expect(w.game.world.applyCommand({ type: 'SetRackDrying', buildingId: rack, rows: ['salt_hide', 'dry_meat', 'dry_fish', 'dry_dung', 'dry_peat'] })).toEqual({ ok: true });

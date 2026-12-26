@@ -1854,10 +1854,14 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       return;
     }
     if (event.type === 'BuildingRemoved') {
-      // A nest box that goes takes its egg's hatching with it.
+      // A nest box that goes takes its egg's hatching with it, and leaves the egg to ordinary hauling.
       const removed = event['id'] as EntityId;
       this.letGo(ctx, removed);
-      for (const egg of Array.from(this.eggs.keys())) if (this.eggs.get(egg)?.box === removed) this.eggs.delete(egg);
+      for (const egg of Array.from(this.eggs.keys())) {
+        if (this.eggs.get(egg)?.box !== removed) continue;
+        this.eggs.delete(egg);
+        if (ctx.world.entities.alive(egg)) ctx.world.services.items?.release(egg);
+      }
       const at = this.nestBoxes.indexOf(removed);
       if (at >= 0) this.nestBoxes.splice(at, 1);
       this.hives.removed(removed, ctx);
