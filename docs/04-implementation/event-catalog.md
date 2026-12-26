@@ -328,6 +328,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `VerminSeen` | `species, count, loose` | 08 (§ Vermin: the first of a season) | ui |
 | `VerminKilled` | `species, by[, gift]` | 08 (§ Vermin; `gift`: the pet's dwarf, on whose bed it lies) | 15 |
 | `BestiaryEntry` | `species, what[, whole]` | 08 (§ Bestiary; `what`: `seen`, `killed`, `caged`, `tamed` or `given`; `whole`: every surface species of the region is now known) | 24 (Legend) |
+| `HartSeen` | `dwarfId, tile, first` | 08 (§ The pale hart: a dwarf's first sight of it; `first`: the hall's) | 15, 24, ui |
+| `HartDied` | `tile, seen` | 08 (§ The pale hart; `seen` the dwarves who had seen it; not emitted when nobody has) | 15, ui |
 | `PlaceLearned` | `place, kind, known, from[, civ][, said]` | 27 (`said`: the good the hall lacks that it was told for, an id of `RARE_GOODS`; `place`: its key, `<kind>:<region>`; `known`: `rumoured`, `known` or `scouted`; `from`: `traders`, with their `civ`, or `scouts`; § What the hall knows) | ui |
 | `SortieMustering` | `sortieId, place, way, members, hands, beasts` | 27 (a raid of the hall's is ordered; `way`: `storm`, `sneak` or `scout`; § The muster) | ui |
 | `SortieCancelled` | `sortieId, place, why, missing` | 27 (`why`: `player`, `too_few`, `threat`, `short_supplies`, `no_way` or `no_way_in`; `missing`: with `too_few`, for whom the others waited in vain) | ui |

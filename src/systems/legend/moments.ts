@@ -15,7 +15,7 @@ import { MOMENTS_KEPT, MOMENTS_PER_KIND, TALLY_KILLS, TALLY_NAMES } from './cons
 export const MOMENT_WHAT = {
   raid_shut: 'civ', raid_fled: 'civ', raid_wiped: 'civ', raid_looted: 'civ', siege: 'civ', thief: 'item',
   death_by: 'species', death: '', pet_died: 'species', kill: 'species', pet_kill: 'species', ratter: 'species', tally: '',
-  cavern: '', vault: 'word', barrow: '', mere: '', bones: '', star: '', bats: '', fossil: '', vein: 'material', grove: '', grove_dark: '',
+  cavern: '', vault: 'word', barrow: '', mere: '', bones: '', star: '', bats: '', fossil: '', vein: 'material', grove: '', grove_dark: '', hart: '',
   feast: '', feast_dry: '', names: '', arrivals: '', caravan: 'civ', caravan_lost: 'civ', thane: '', whim: 'whim', whim_missed: 'whim',
   study: 'building', masterwork: 'item', artifact: 'word', legendary: 'skill', metal: 'material', brew: 'material', meals: '',
   beast: 'species', beast_slain: 'species', pet: 'species', tame: 'species', born: 'species', fish: 'species', hunt: 'species', spit: '',
@@ -36,13 +36,13 @@ export interface HallMoment {
 
 /** The kinds told once in a hall, or once for each `what`: the first of them is the story. */
 const ONCE: ReadonlySet<MomentKind> = new Set<MomentKind>([
-  'ratter', 'cavern', 'vault', 'mere', 'bones', 'star', 'bats', 'fossil', 'vein', 'grove', 'grove_dark', 'caravan', 'study', 'metal', 'brew', 'meals',
+  'ratter', 'cavern', 'vault', 'mere', 'bones', 'star', 'bats', 'fossil', 'vein', 'grove', 'grove_dark', 'hart', 'caravan', 'study', 'metal', 'brew', 'meals',
   'tame', 'born', 'fish', 'hunt', 'spit', 'trap', 'hearth', 'harvest', 'pet_kill',
 ]);
 
 export const MOMENT_EVENTS: readonly EventType[] = [
   'RaidEnded', 'ThiefEscaped', 'CreatureDied', 'KillRecorded', 'VerminKilled', 'CavernBreached', 'CavernOpened', 'VaultOpened', 'BarrowOpened',
-  'MereKnown', 'RibsEntered', 'CraterEntered', 'RoostFound', 'FossilFound', 'VeinFound', 'GroveSeen', 'GroveDark', 'MidwinterFeast', 'NamesRead', 'ImmigrantsArrived',
+  'MereKnown', 'RibsEntered', 'CraterEntered', 'RoostFound', 'FossilFound', 'VeinFound', 'GroveSeen', 'GroveDark', 'HartSeen', 'MidwinterFeast', 'NamesRead', 'ImmigrantsArrived',
   'CaravanArrived', 'CaravanLost', 'TitleAssigned', 'WhimJudged', 'StudyCompleted', 'MasterworkCreated', 'ArtifactMade', 'LegendaryReached',
   'ItemCrafted', 'BeastLeft', 'PetAdopted', 'AnimalTamed', 'AnimalBorn', 'FishCaught', 'HuntKill', 'SpatOn', 'Fell', 'Blasted',
   'TrapTriggered', 'SulkHappened', 'LimbLost', 'HearthLit', 'HearthMoved', 'LaidToRest', 'RevenantFell', 'RevenantRose', 'CropHarvested', 'YearPassed',
@@ -114,6 +114,7 @@ export function momentOf(event: GameEvent, ctx: TickContext, registry: Registry)
     case 'FossilFound': return ours('fossil', num(event, 'dwarfId'));
     case 'GroveSeen': return event['first'] === true ? ours('grove', num(event, 'dwarfId')) : null;
     case 'GroveDark': return of('grove_dark');
+    case 'HartSeen': return event['first'] === true ? ours('hart', num(event, 'dwarfId')) : null;
     case 'VeinFound': return ours('vein', num(event, 'finderId'), { what: str(event, 'material') });
     case 'MidwinterFeast': return num(event, 'came') === 0 ? null : of(str(event, 'short') === 'ale' ? 'feast_dry' : 'feast', { n: num(event, 'came') });
     case 'NamesRead': return ours('names', num(event, 'readerId'), { n: num(event, 'count') });

@@ -27,6 +27,7 @@ Parts with hit weight 0 are never hit. Head and torso destruction kill every pla
 - `fauna`: an animal of the later waves. It arrives on a stream of its own ([08](../02-systems/08-animals-and-domestication.md) § Fauna), so the animals above it keep their days in an old seed.
 - `vermin`: it lives on what the hall leaves about (08 § Vermin): it springs no trap, is not hunted by the hunters, and a wound of its bite is `clean`, never rolled for infection (17).
 - `ratter`: tame, it hunts vermin near it, hungry or not (08 § Vermin).
+- `only`: there is one of it, set down by a rule of its own ([08](../02-systems/08-animals-and-domestication.md) § The pale hart). It never leaves the map, and the hunters let it be until the player puts it on their list.
 - `bloodless`: it neither bleeds, nor feels pain, nor falls unconscious of its wounds, and none of them festers, so only a destroyed head or torso ends it. A stun still holds it ([17](../02-systems/17-health-and-medicine.md) § Bleeding, pain, consciousness).
 - `construct`: a machine, not a body (the goblin catapult). It is `bloodless`; it leaves no corpse (18 drops its wreck), and is never butchered, caged or named.
 - `dawnbound`: at sunrise it goes back to its rest, by 17's death with the cause `dawn` and no killer, and leaves its `bones` ([18](../02-systems/18-threats-monsters-and-raids.md) § Party composition, the dead who rise).
@@ -147,6 +148,7 @@ The fauna cavern cell accepts an optional `initial N` after its weight and cap, 
 | `rust_grub` | rust grub | crawler | 20 | 0.075 | none | neutral | walker | 1 | shell 6 | 20 | — | 5 | 80 | 1–2 | 2 (10, cap 2) | B; fauna | `i` | `hematite_red` | `eats_metal` |
 | `slag_crab` | slag crab | crawler | 35 | 0.12 | carnivore | territorial | walker | 2 | shell 8 | 40 | pinch edge 14 size 4 | 7 | 30 | 1–2 | 3 (15, cap 4) | M B; fauna | `k` | `garnet_red` | — |
 | `cave_cricket` | cave cricket | crawler | 1 | 0.12 | none | timid | small | 0 | 0 | 6 | — | 0 | 95 | 3–8 | 1 (30, cap 10); 2 (20) | B; fauna | `c` | `rot_green` | `falls_silent` |
+| `pale_hart` | pale hart | quadruped | 60 | 0.24 | grazer | timid | walker | 4 | 8 | 200 | kick blunt 8 size 5 | 0 | 80 | 1 | 2 (0, cap 1) | B; only | `d` | `bone_white` | — |
 
 ## Fliers (owned by 08)
 
@@ -346,6 +348,7 @@ What a butchered corpse gives besides meat, hide, bone, fat, skull and shell ([0
 | `aurochs` | `horn` | `horn` | 2 |
 | `musk_ox` | `horn` | `horn` | 2 |
 | `saiga` | `horn` | `horn` | 2 |
+| `pale_hart` | `horn` | `horn` | 2 |
 
 ## Damage taken
 

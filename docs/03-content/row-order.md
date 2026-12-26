@@ -1050,3 +1050,8 @@ Every new row of every table goes at the end of this table, including generated 
 | hints | hint_born |
 | hints | hint_carving |
 | thoughts | grove_was_lost |
+| creatures | pale_hart |
+| materials | pale_hart_meat |
+| materials | pale_hart_hide |
+| thoughts | saw_the_hart |
+| thoughts | hart_is_dead |

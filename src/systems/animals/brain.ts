@@ -633,7 +633,7 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
       break;
     }
     case 'flee': {
-      if (!host.facts.isVermin(species) && edgeWithinPerception(host, id)) {
+      if (!host.facts.isVermin(species) && !host.facts.isOnly(species) && edgeWithinPerception(host, id)) {
         next.state = 'leave';
         walk(host, ctx, id, edgeTile(host, id));
         break;

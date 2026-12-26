@@ -1198,6 +1198,23 @@
     "announce": false
   },
   {
+    "id": "hart_is_dead",
+    "name": "hart is dead",
+    "text": "There was a white hart down there. There was only the one.",
+    "value": {
+      "formula": "−4"
+    },
+    "hours": 96,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "HartDied",
+      "target": ", every dwarf who has seen it"
+    },
+    "announce": false
+  },
+  {
     "id": "harvest_in",
     "name": "harvest in",
     "text": "The harvest is in.",
@@ -2267,6 +2284,21 @@
     "group": "pride",
     "trigger": {
       "event": "GroveSeen",
+      "target": "the dwarf"
+    },
+    "announce": false
+  },
+  {
+    "id": "saw_the_hart",
+    "name": "saw the hart",
+    "text": "A white hart looked at me, in the dark. I stood as still as I could.",
+    "value": 6,
+    "hours": 96,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "HartSeen",
       "target": "the dwarf"
     },
     "announce": false

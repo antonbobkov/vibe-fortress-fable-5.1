@@ -130,6 +130,7 @@ function parseFlags(cell, sid) {
       fauna: words.has('fauna') ? true : undefined,
       vermin: words.has('vermin') ? true : undefined,
       ratter: words.has('ratter') ? true : undefined,
+      only: words.has('only') ? true : undefined,
       noCorpse: /\bno corpse\b/.test(plain(cell)) ? true : undefined,
       ownColor: /\bown colour\b/.test(plain(cell)) ? true : undefined,
     }),

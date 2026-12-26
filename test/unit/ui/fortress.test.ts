@@ -357,6 +357,9 @@ describe('T-M1-14 announcements', () => {
       GroveLit: 'note',
       GroveSeen: 'note',
       GroveDark: 'note',
+      // 08 § The pale hart.
+      HartSeen: 'note',
+      HartDied: 'note',
       // 27 § The road (T-1648) and § The grudge book (T-1656).
       SortieMustering: 'note',
       SortieShort: 'alert',
