@@ -1857,7 +1857,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.beast_up_one': '{name}, 1 level up',
   'ui.look.beast_up': '{name}, {n} levels up',
   'ui.build.note.fortification': 'Stand beside it and shoot through: shots in at you hit 1 time in 4. A raider who stands beside it too shoots back as well as you do, so keep a ditch before it, or build it one level above their path.',
-  'ui.build.note.floodgate': 'Shut, it holds water back, and it is built shut. Link a lever or a pressure plate to it to open it.',
+  'ui.build.note.floodgate_building': 'Shut, it holds water back, and it is built shut. Link a lever or a pressure plate to it to open it.',
   'ui.build.note.lever': 'A dwarf pulls it, and what is linked to it moves. Each link takes one mechanism more.',
   'ui.build.note.pressure_plate': 'It moves what is linked to it when something steps on it, and again when it steps off. Its panel sets by whom, or by what depth of water. Each link takes one mechanism more.',
   'ui.build.note.hatch': 'It lies over a stair down or the top of a ramp. Locked, nobody passes, and nothing falls through.',

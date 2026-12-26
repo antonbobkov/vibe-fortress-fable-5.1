@@ -53,3 +53,12 @@ describe('T-1760 the small lines', () => {
     expect(blockedText({ readers: w.readers, registry: w.game.registry, strings }, 'stairs_down', ghost)).toBe('nothing holds it there: build it from below, up stairs first and the next on them');
   });
 });
+
+describe('T-1754 the notes in Build', () => {
+  it('every row of Mechanisms, and the hatch, has a note under its own id', () => {
+    const rows = world('t1754-notes').game.registry.table<{ id: string; category: string }>('buildings');
+    const mechanisms = rows.ids().filter((id) => rows.byId(id)?.category === 'mechanism');
+    expect(mechanisms).toContain('floodgate_building');
+    for (const id of [...mechanisms, 'hatch']) expect(strings.has(`ui.build.note.${id}`), id).toBe(true);
+  });
+});
