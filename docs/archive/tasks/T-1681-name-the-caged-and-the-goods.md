@@ -1,6 +1,8 @@
 # T-1681 — The caged, arms and stolen goods cannot be named on the send screen
 
-**Source:** [play-test 46](../../reports/audits/2026-12-25-playtest-46.md), finding 2 · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 46](../../../reports/audits/2026-12-25-playtest-46.md), finding 2 · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

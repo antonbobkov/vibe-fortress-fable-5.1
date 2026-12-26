@@ -1,6 +1,8 @@
 # T-1686 — Small lines around the raids
 
-**Source:** [play-test 46](../../reports/audits/2026-12-25-playtest-46.md), finding 12 · **Severity:** low · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 46](../../../reports/audits/2026-12-25-playtest-46.md), finding 12 · **Severity:** low · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen, and what to do
 

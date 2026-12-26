@@ -1,6 +1,8 @@
 # T-1684 — Only the first one asked for can be paid for
 
-**Source:** [play-test 46](../../reports/audits/2026-12-25-playtest-46.md), finding 7 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 46](../../../reports/audits/2026-12-25-playtest-46.md), finding 7 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
