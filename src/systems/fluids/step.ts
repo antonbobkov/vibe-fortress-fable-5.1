@@ -572,10 +572,16 @@ export class FluidSim {
     for (const [m, until] of this.mist) if (until <= this.now) this.mist.delete(m);
   }
 
+  /** Whether fluid that came into the open tile `n` would fall on out of it at once (rule 1's test). */
+  private takesFall(n: TileIndex, magma: boolean): boolean {
+    const b = this.map.below(n);
+    return b >= 0 && !this.host.blocksFallAt(n) && this.passable(b, magma) && this.level(b) < FLUID_MAX_LEVEL;
+  }
+
   /**
    * Rule 2, spread: each cardinal neighbour in the rotating order; one unit to a neighbour two or
-   * more below, one unit with `SPREAD_EQUALIZE_PERMILLE` to a neighbour one below; at most
-   * `SPREAD_MAX_PER_STEP` units.
+   * more below, one unit with `SPREAD_EQUALIZE_PERMILLE` to a neighbour one below; a film of one
+   * over the edge of an open shaft; at most `SPREAD_MAX_PER_STEP` units.
    */
   protected spread(t: TileIndex, magma: boolean): boolean {
     const map = this.map;
@@ -600,6 +606,9 @@ export class FluidSim {
         this.move(t, n, 1, magma);
         this.equalizing = false;
         this.eqCount[t] = ((this.eqCount[t] as number) + 1) & 0xff;
+        given += 1;
+      } else if (l === 1 && ln === 0 && map.kindAt(n) === TileKind.Open && this.takesFall(n, magma)) {
+        this.move(t, n, 1, magma);
         given += 1;
       }
       if (given === SPREAD_MAX_PER_STEP) break;

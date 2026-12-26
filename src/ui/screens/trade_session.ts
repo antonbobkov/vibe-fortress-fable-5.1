@@ -502,7 +502,10 @@ export class TradeSessionScreen implements Screen {
         // 20 § Meals: how many of them they pay in full, before any is marked.
         const fed = side === 'fortress' && this.isMeal(row.id) ? Math.max(0, MEALS_FULL_PRICE - trade.mealsTaken()) : null;
         // 20 § The session: a good of theirs that we asked their people for (T-1665).
-        const asked = side === 'merchant' && requests.some((r) => r.itemType === this.host.registry.table('items').idOf(row.type) &&
+        // An animal is asked for by its species, and comes in a cage.
+        const species = side === 'merchant' ? this.occupantSpecies(row.id) : -1;
+        const beast = species < 0 ? undefined : this.host.registry.table('creatures').idOf(species);
+        const asked = side === 'merchant' && requests.some((r) => (beast !== undefined && r.itemType === beast) || r.itemType === this.host.registry.table('items').idOf(row.type) &&
           (r.material === undefined || r.material === this.host.registry.table('materials').idOf(row.material)));
         const mark = ends ? 'ui.trade.ends_risings' : oil ? 'ui.trade.blasting_oil' : asked ? (row.count === 1 ? 'ui.trade.asked.one' : 'ui.trade.asked.many') : disliked ? 'ui.trade.dislikes_wood' : fed !== null ? (fed > 0 ? 'ui.trade.meals_full' : 'ui.trade.meals_half') : sown ? 'ui.trade.farm_sows' : scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
         const scarceCol = col + words + drawn + 2;

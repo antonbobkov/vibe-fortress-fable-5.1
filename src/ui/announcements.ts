@@ -42,7 +42,7 @@ import { numberWord } from './carvings';
 import { standsInRooms } from './panels/look-artifact';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
 import { droveWords } from './drove-off';
-import { artifactWords, capitalize, enchantedName, finePiece, qualityWord, inputLackOf, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimHowText, whimProgressText, withArticle, zonesByNumber } from './messages';
+import { artifactWords, capitalize, enchantedName, finePiece, qualityWord, inputLackOf, inputNamed, inputWords, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimHowText, whimProgressText, withArticle, zonesByNumber, type NamedInput } from './messages';
 import { markFigure } from './panels/context';
 import { NAMES_LONG, NAMES_READ } from '@systems/dwarves/constants';
 import { moodTierName } from './panels/mood';
@@ -643,7 +643,7 @@ export class AnnouncementLog {
     }
     if ((event.type === 'WorkshopBlocked' || event.type === 'WorkOrderSkipped') && typeof e['workshopId'] === 'number') {
       out['workshop'] = buildingName({ readers, registry: this.registry }, e['workshopId']);
-      out['input'] = typeof e['input'] === 'string' ? matchName(this.registry, e['input'], 1, this.strings) : this.strings.get('ui.workshop.input_unspecified');
+      out['input'] = typeof e['input'] === 'string' ? inputNamed({ readers, registry: this.registry, strings: this.strings }, e['input'], recipesTaking(readers, e['workshopId'], e['input'], e['recipeId'])) : this.strings.get('ui.workshop.input_unspecified');
       // T-1443: an input the recipe takes only of some materials is named with the property, and with
       // the units of the item that do not have it: "no brewable plant (98 plants, none brewable)".
       if (event.type === 'WorkshopBlocked' && e['reason'] === 'missing_input' && typeof e['input'] === 'string') {
@@ -2788,7 +2788,7 @@ export class AnnouncementLog {
       food, need, more: orders.length - 1, planned: Math.min(food, planned),
       recipe: name.charAt(0).toLowerCase() + name.slice(1),
       where: first.workshopId === 0 ? this.strings.get('announce.food_order.any_workshop') : buildingName(env, first.workshopId),
-      input: first.property === undefined ? matchName(this.registry, first.input, 2, this.strings)
+      input: first.property === undefined ? inputWords(env, first.row, 2)
         : this.strings.get('ui.block.property_item', { property: propertyWord(this.strings, first.property), item: matchName(this.registry, first.input, 2, this.strings) }),
     };
     const key = food >= need ? (orders.length === 1 ? 'announce.food_order_plan' : 'announce.food_order_plan_many')
@@ -3359,14 +3359,14 @@ const SUBJECT_KEYS = ['id', 'creatureId', 'itemId', 'dwarfId', 'victimId', 'defe
  * workshop that is not suspended. `input` is the edible input's match; `planned` the food a `once`
  * order will still take (its input's count times what is left of it), 0 for a `maintain` order.
  */
-export function foodOrders(readers: ReaderSet, registry?: Registry): { workshopId: EntityId; recipe: { readonly name: string }; workshop: string; input: string; property?: string; planned: number }[] {
+export function foodOrders(readers: ReaderSet, registry?: Registry): { workshopId: EntityId; recipe: { readonly name: string }; workshop: string; input: string; row: NamedInput; property?: string; planned: number }[] {
   if (!readers.has('12') || !readers.has('13')) return [];
   const workshops = readers.of<WorkshopsReader>('12');
   const items = readers.of<ItemsReader>('13');
   // 12 § Food kept for eating: a `maintain` order takes none of the food kept for eating.
   const kept = workshops.keptFood();
   const food = items.countAvailable({ edible: true });
-  const out: { workshopId: EntityId; recipe: { readonly name: string }; workshop: string; input: string; property?: string; planned: number }[] = [];
+  const out: { workshopId: EntityId; recipe: { readonly name: string }; workshop: string; input: string; row: NamedInput; property?: string; planned: number }[] = [];
   for (const { workshopId, order } of workshops.allOrders()) {
     if (order.mode === 'maintain' ? workshops.orderStock(order) >= order.threshold : order.remaining <= 0) continue;
     if (workshopId !== 0 && readers.entities.get(workshopId, C.Workshop)?.suspended === true) continue;
@@ -3379,7 +3379,7 @@ export function foodOrders(readers: ReaderSet, registry?: Registry): { workshopI
     // an order that can take none of it now takes no food.
     const usable = registry === undefined ? Infinity : items.countAvailable(recipeInputFilter(registry, input, order));
     if (usable < input.count) continue;
-    out.push({ workshopId, recipe, workshop: recipe.workshop, input: input.match, ...(input.materialProperty === undefined ? {} : { property: input.materialProperty }),
+    out.push({ workshopId, recipe, workshop: recipe.workshop, input: input.match, row: input, ...(input.materialProperty === undefined ? {} : { property: input.materialProperty }),
       planned: order.mode === 'once' ? Math.min(input.count * order.remaining, usable) : 0 });
   }
   return out;
@@ -3404,6 +3404,14 @@ function takesFlux(readers: ReaderSet, workshopId: EntityId, input: string, reci
   const orders = workshops.allOrders().filter((o) => o.workshopId === workshopId || o.workshopId === 0);
   const taking = orders.filter((o) => workshops.recipe(o.order.recipe)?.inputs.some((i) => i.match === input) === true);
   return taking.length > 0 && taking.every((o) => flux(o.order.recipe));
+}
+
+/** The recipes a workshop's line about an input speaks of: the one it names, else those of the orders there that take the input. */
+function recipesTaking(readers: ReaderSet, workshopId: EntityId, input: string, recipeId: unknown) {
+  if (!readers.has('12')) return [];
+  const workshops = readers.of<WorkshopsReader>('12');
+  if (typeof recipeId === 'string' || typeof recipeId === 'number') return [workshops.recipe(recipeId)];
+  return workshops.allOrders().filter((o) => o.workshopId === workshopId || o.workshopId === 0).map((o) => workshops.recipe(o.order.recipe)).filter((r) => r?.inputs.some((i) => i.match === input) === true);
 }
 
 /**

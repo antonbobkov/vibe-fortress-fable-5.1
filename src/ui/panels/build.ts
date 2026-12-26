@@ -22,7 +22,7 @@ import type { Registry } from '@core/registry';
 import { workshopHasWork } from '@core/workshop-use';
 import { BUILD_MAGMA_NAMED } from '../constants';
 import { acceleratorLabel } from '../keymap';
-import { alternativesName, blockedText, buildingName, cagedInStock, capitalize, finePiece, itemName, listText, sourceOf, waitingFor, withArticle, wrapHang, wrapText } from '../messages';
+import { alternativesName, unitsFor, blockedText, buildingName, cagedInStock, capitalize, finePiece, itemName, listText, sourceOf, waitingFor, withArticle, wrapHang, wrapText } from '../messages';
 import { onlyTraded } from '../workshop-cost';
 import { fullCages, type FullCage } from '../full-cages';
 import type { Strings } from '../strings';
@@ -1167,7 +1167,7 @@ export function buildStudyLines(ctx: PanelContext, tool: BuildTool, study: Build
     ? s.get('ui.build.study_ordered', { points: study.view.points, size: study.view.size })
     : first === undefined || ctx.playground !== undefined
       ? s.get('ui.build.study_cost', { size: study.view.size, n: study.trials, stuff })
-      : s.get('ui.build.study_cost_stock', { size: study.view.size, n: study.trials, stuff, have: tool.units(ctx, first.match) });
+      : s.get('ui.build.study_cost_stock', { size: study.view.size, n: study.trials, stuff, have: (first.material ?? first.materials) === undefined ? tool.units(ctx, first.match) : unitsFor(ctx.readers, ctx.registry, first) });
   const pad = ' '.repeat(indent);
   const lines = [...wrapHang(name, width, indent), ...wrapHang(`${pad}${s.get('ui.build.study_at', { host })}`, width, indent),
     ...wrapHang(`${pad}${cost}`, width, indent)];

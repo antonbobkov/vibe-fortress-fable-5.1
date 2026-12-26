@@ -78,6 +78,7 @@ const positive: Record<string, Partial<HintFacts>> = {
   hint_breach: { cavernBreached: true },
   hint_panel_letters: { panelLetterShadowed: true },
   hint_paused: { pausedOrder: true },
+  hint_water: { waterLetIn: true },
   hint_cap: { populationCapped: true },
   hint_glowcap_patch: { glowcapPatch: true },
   hint_web: { webSeen: true },

@@ -166,7 +166,7 @@ describe('T-332 panels: orders, add order, workshop, animals, mood, population a
     expect(rows[24]).toBe('1 cat · no pasture');
     expect(rows[26]).toBe('[p] pasture  [S-s] slaughter');
     expect(rows[27]).toBe('[c] cap [a] assign [n] name');
-    expect(rows[28]).toBe('[t] train');
+    expect(rows[28]).toBe('[t] train  [d] to the depot');
     expect(rows[29]).toBe('Breeding cap: 12');
   });
 

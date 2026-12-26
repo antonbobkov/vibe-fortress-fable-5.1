@@ -5,6 +5,7 @@ import type { Command } from '@core/commands';
 import { TileKind } from '@core/map3d';
 import { computeLayout } from '@render/cellbuffer';
 import { precondition, TerrainFacts } from '@systems/terrain';
+import { waterStopped } from '@ui/panels/look';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
 import { defaultUiState } from '@ui/ui-state';
 import { TestWorld } from '../../scenarios/test-world';
@@ -51,5 +52,27 @@ describe('T-1673 a channel by the sea', () => {
     expect(f.statusRow2()).not.toContain('water');
     f.commit(f.tool.anchor, f.tool.end);
     expect(f.statusRow2()).not.toContain('water');
+  });
+
+  it('T-1754: the first such dig brings the hint on how far water runs, once', () => {
+    const { f } = beach('t1754-hint', 7);
+    f.tool.choose('c');
+    f.commit({ x: 24, y: 21, z: Z }, { x: 25, y: 21, z: Z });
+    f.commit({ x: 26, y: 21, z: Z }, { x: 27, y: 21, z: Z });
+    expect(f.log.lines.filter((l) => l.text.includes('Water runs along its own level'))).toHaveLength(1);
+  });
+
+  it('T-1754: Look says of the still, thin end of a run that it goes no farther, and not of a pool', () => {
+    const { w } = beach('t1754-look', 7);
+    const tunnel = Array.from({ length: 30 }, (_, k) => w.index(30 + k, 20, Z - 1));
+    for (const t of tunnel) { w.carve(t, TileKind.Floor); w.discover(t); }
+    w.step(400);
+    const wet = tunnel.filter((t) => w.map.fluidLevelAt(t) > 0);
+    expect(wet.length).toBeLessThan(tunnel.length);
+    expect(waterStopped(w.readers, wet[wet.length - 1] as number)).toBe(true);
+    expect(waterStopped(w.readers, w.index(20, 20, Z - 1))).toBe(false);
+    // With no dry way on, it is a pool like another.
+    for (const t of tunnel.slice(wet.length)) w.carve(t, TileKind.Wall);
+    expect(waterStopped(w.readers, wet[wet.length - 1] as number)).toBe(false);
   });
 });

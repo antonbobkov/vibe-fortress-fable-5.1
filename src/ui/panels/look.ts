@@ -9,7 +9,7 @@
 import { glyphOfCreature, isBloodless } from '@core/species-flags';
 import type { ThreatsReader } from '@systems/threats';
 import { C, ItemFlag, type Risen, type Summoned } from '@core/components';
-import { CAVERN_1_Z_MAX, FLUID_MAX_LEVEL, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { CAVERN_1_Z_MAX, FLUID_DEEP_LEVEL, FLUID_MAX_LEVEL, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
@@ -196,15 +196,29 @@ export type { LookTarget } from './look-links';
 /** Where a click on a tile stops (24 § Inspection, the click ladder): one thing, the tile list, or the bare tile. */
 export type LookRung = LookTarget | { readonly kind: 'list' } | { readonly kind: 'tile' };
 
+/** The buildings one comes to work, not to look at: a click finds them under the goods that lie on them. */
+const WORKED: readonly string[] = ['door', 'hatch', 'lever', 'pressure_plate'];
+
+/** The built door, hatch, lever or plate of a tile the fortress has seen, else 0. */
+function workedAt(readers: ReaderSet, i: TileIndex): EntityId {
+  if (!has(readers, '14') || !discovered(readers, i)) return 0;
+  const b = readers.of<BuildingsReader>('14');
+  const id = b.at(i);
+  const view = id === 0 ? undefined : b.get(id);
+  return view?.state === 'built' && WORKED.includes(view.typeId) ? id : 0;
+}
+
 /**
  * The click ladder of 24 § Inspection: the creature the map shows there (several: the tile list),
- * else the loose item (several: the tile list), else the building, else the zone, else the bare
- * tile. An undiscovered tile is bare: it gives nothing away.
+ * else a door, hatch, lever or plate, else the loose item (several: the tile list), else any other
+ * building, else the zone, else the bare tile. An undiscovered tile is bare: it gives nothing away.
  */
 export function clickRung(readers: ReaderSet, i: TileIndex): LookRung {
   const creatures = creaturesAt(readers, i);
   if (creatures.length > 1) return { kind: 'list' };
   if (creatures.length === 1) return { kind: 'creature', id: creatures[0] as EntityId };
+  const worked = workedAt(readers, i);
+  if (worked !== 0) return { kind: 'building', id: worked };
   const items = looseItemsAt(readers, i);
   if (items.length > 1) return { kind: 'list' };
   if (items.length === 1) return { kind: 'item', id: items[0] as EntityId };
@@ -235,6 +249,41 @@ export function fluidText(readers: ReaderSet, strings: Strings, i: TileIndex): s
   if (level === 0) return lakeBelow(readers, strings, i);
   const key = fluids.isFrozen(i) ? 'ui.look.fluid_ice' : fluids.typeAt(i) === 'magma' ? 'ui.look.fluid_magma' : 'ui.look.fluid_water';
   return strings.get(key, { level, max: FLUID_MAX_LEVEL });
+}
+
+/** The most water tiles a look at a film follows back to where it came from: more than water runs along a level. */
+const STOPPED_SEARCH_TILES = 200;
+/** The deepest a thin end of a run stands. */
+const STOPPED_LEVEL = 2;
+
+/**
+ * 04 § Player-facing behavior: whether the water on a tile is the thin end of a run along its level: shallow
+ * and at rest, joined on its level to deep water, with a dry way on somewhere along it.
+ */
+export function waterStopped(readers: ReaderSet, i: TileIndex): boolean {
+  if (!has(readers, '04') || !discovered(readers, i)) return false;
+  const fluids = readers.of<FluidsReader>('04');
+  const map = readers.map;
+  const water = (t: TileIndex): boolean => fluids.typeAt(t) === 'water' && !fluids.isFrozen(t);
+  if (!water(i) || fluids.levelAt(i) > STOPPED_LEVEL || fluids.isActive(i)) return false;
+  const seen = new Set<TileIndex>([i]);
+  const queue = [i];
+  let deep = false;
+  let dry = false;
+  for (let k = 0; k < queue.length && k < STOPPED_SEARCH_TILES && !(deep && dry); k += 1) {
+    const { x, y, z } = map.unpack(queue[k] as TileIndex);
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
+      if (!map.inBounds(x + dx, y + dy, z)) continue;
+      const n = map.index(x + dx, y + dy, z);
+      if (seen.has(n) || !discovered(readers, n)) continue;
+      seen.add(n);
+      if (water(n)) {
+        if (fluids.levelAt(n) >= FLUID_DEEP_LEVEL) deep = true;
+        queue.push(n);
+      } else if (map.kindAt(n) === TileKind.Floor) dry = true;
+    }
+  }
+  return deep && dry;
 }
 
 /** "a cavern lake, 7 deep, 1 level down": the water or the magma under the air of a cavern's floor, whose lakes and pools lie sunk (03 stage 6), or '' for none. */
@@ -704,7 +753,7 @@ function itemRow(readers: ReaderSet, registry: Registry, strings: Strings, id: E
  * The rows of a tile's list (24 § Inspection), in the click ladder's order: the creatures the map
  * shows (dwarves, animals, the rest) with their activity, the loose items with what each holds
  * indented under it, the building with the goods it holds on this tile under it (each stack opens),
- * the zone; the building and the zone before the items where these would leave them no number. An undiscovered tile has none.
+ * the zone; the building and the zone before the items where these would leave them no number, or the building is a door, hatch, lever or plate. An undiscovered tile has none.
  */
 export function tileListRows(readers: ReaderSet, registry: Registry, strings: Strings, i: TileIndex): TileListRow[] {
   if (!discovered(readers, i)) return [];
@@ -730,8 +779,8 @@ export function tileListRows(readers: ReaderSet, registry: Registry, strings: St
     for (const held of it?.inContainer(id) ?? []) if (it?.get(held) !== undefined) rows.push(itemRow(readers, registry, strings, held, true));
   };
   const loose = looseItemsAt(readers, i);
-  // Under a heap of things the building, a door they lie in say, would stand last and without a number: it comes first.
-  const heaped = rows.length + loose.length >= LOOK_NUMBERED_ROWS;
+  // Under a heap of things the building would stand last and without a number: it comes first, as a door or a lever always does.
+  const heaped = rows.length + loose.length >= LOOK_NUMBERED_ROWS || (loose.length > 0 && workedAt(readers, i) !== 0);
   if (!heaped) for (const id of loose) withContents(id, false);
   if (has(readers, '14')) {
     const b = readers.of<BuildingsReaderLike>('14');
@@ -814,6 +863,7 @@ function tileLines(readers: ReaderSet, registry: Registry, strings: Strings, i: 
   if (up !== '') out.push(capitalize(up));
   const fluid = fluidText(readers, strings, i);
   if (fluid !== '') out.push(capitalize(fluid));
+  if (waterStopped(readers, i)) out.push(strings.get('ui.look.water_stopped'));
   const use = discovered(readers, i) ? useLine(readers, registry, strings, i) : null;
   if (use !== null) out.push(use);
   if (has(readers, '03')) {

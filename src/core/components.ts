@@ -1039,6 +1039,11 @@ export interface Tame {
   /** 08 § Tame behavior (T-482): lying curled in the pets' heap beside the hearth; absent otherwise and in older saves. */
   curled?: boolean;
   /**
+   * 08 § Cages, *Sold*: `true` while it is to be sold to the merchants, `false` from the player's taking it back until it
+   * is out of its cage; absent otherwise and in older saves.
+   */
+  forSale?: boolean;
+  /**
    * The tick of the alert that this animal bleeds with no bandage or cloth to be had (`17` § Player-facing
    * behavior, T-723); a wound that bleeds until bandaged, made after it, raises it again. Absent: none raised.
    */

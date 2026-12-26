@@ -69,7 +69,7 @@ import { CHARGE_POWDER, powderWayText, TRAP_POWDER } from '../powder-warning';
 import { blockedTiles, mayPart, roomShutBy, sealedBy } from '../seal-check';
 import { ShutOutWatch } from '../shut-out';
 import { openHallNews } from '../open-hall';
-import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
+import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, looseItemsAt, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
 import { identityLine, isDwarf } from '../panels/look-dwarf';
 import { lingererTile } from '../panels/look-lingerer';
 import { creatureGone, deathKiller, drawGoneView, itemGone, type GoneState, type LookEnd, type LookFoot } from '../panels/look-gone';
@@ -2899,7 +2899,9 @@ export class FortressScreen implements Screen {
       this.selecting = at;
       return;
     }
-    if (rung.kind === 'building') {
+    // A second click on a door, a lever: the tile list, with what lies on it.
+    const again = rung.kind === 'building' && this.ui.panel === 'building' && this.ui.sidebar && this.building.id === rung.id;
+    if (rung.kind === 'building' && !(again && looseItemsAt(this.host.readers, tile).length > 0)) {
       // 14 § Player-facing behavior: "Clicking a building opens its panel"; a drag from it still selects.
       this.openBuilding(rung.id);
       if (this.ui.panel === 'building') {
@@ -3641,6 +3643,8 @@ export class FortressScreen implements Screen {
     const laid = commands.find((c) => c.type === 'Designate' && c['kind'] === 'blast');
     const powder = laid === undefined ? '' : this.powderNotice(this.chargePowder(), (laid['tiles'] as readonly TileIndex[])[0]);
     if (powder !== '') this.notice(powder, true);
+    // 24 § Hints: the first dig that lets water in says how far it runs.
+    if (letsWaterIn(map, commands) > 0) this.hints.show('hint_water', this.host.readers.calendar.tick, this.hintsOn);
     this.tool.rememberBox(map, this.tool.name(this.strings), a, b, commands);
     for (const c of commands) this.host.submit(c);
     this.tool.remember(commands);
@@ -4521,6 +4525,7 @@ export class FortressScreen implements Screen {
         if (!press.shift && (up || down)) { this.depot.move(up ? -1 : 1, ctx); return true; }
         if (letter === 'm') { this.moveGoods(); return true; }
         if (letter === 'r') { this.depot.remove(ctx); return true; }
+        if (/^[1-9]$/.test(k)) { this.depot.send(ctx, Number(k) - 1); return true; }
         if (letter === 't') { this.openTrade(); return true; }
         return false;
       case 'units': {
@@ -4622,6 +4627,7 @@ export class FortressScreen implements Screen {
           if (letter === 'a') return submit(this.animals.assign(ctx));
           if (letter === 'n') { this.animals.startName(ctx); return true; }
           if (letter === 't') { this.animals.startTrain(ctx); return true; }
+          if (letter === 'd') { this.animals.sell(ctx); return true; }
         } else {
           if (letter === 'h' && this.animals.tab === 1) return submit(this.animals.hunt(ctx));
           // `panels.md` § Animals: `Enter` on a Wild row goes to its animal, on a Bestiary row to the nearest one in sight.
