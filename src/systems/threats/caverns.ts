@@ -435,6 +435,8 @@ function wakeMonster(
  * far off, `SPAWN_MIN_DISTANCE` does. One on a shelf or in a pocket, and a creature of the spawn list, keep their beds.
  */
 export function clearTheBreach(ctx: TickContext, rng: RngStream, tier: number, breach: TileIndex, monsterInfo: Map<EntityId, CavernMonsterInfo>): void {
+  // A breach told without its cavern or its tile names no shore.
+  if (CAVERN_BANDS[tier] === undefined || !(breach >= 0)) return;
   const { map, entities, services } = ctx.world;
   const ground = cavernGround(map, ctx.readers.pathing, tier);
   const off = (t: TileIndex): number => tilesApart(map, t, breach);
