@@ -119,7 +119,7 @@ describe('T-713 a hostile\'s view: party, role, state', () => {
     w.game.world.entities.get(log, C.Item)!.carriedBy = captain;
     w.game.world.entities.get(partyId, C.Party)!.loot = [log];
     const { rows, cuts } = view(f, captain);
-    expect(field(rows, 'Party')).toBe('goblin raid, 4, looting');
+    expect(field(rows, 'Party')).toBe('goblin raid, 4, waiting with loot');
     expect(field(rows, 'Role')).toBe('captain, leads the party');
     expect(rows.some((row) => row.startsWith('Leader '))).toBe(false);
     expect(field(rows, 'State')).toBe('hostile, breaking a door, carrying loot');

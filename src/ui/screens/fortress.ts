@@ -2830,10 +2830,11 @@ export class FortressScreen implements Screen {
   }
 
   /** A zone's inspector in Zones, opened by a click: the map's clicks stay the ladder's (24 § Inspection). */
-  private openZone(zoneId: EntityId): void {
+  private openZone(zoneId: EntityId, clicked: TileIndex | null = null): void {
     this.openPanel('zones');
     this.zones.selectZone(zoneId);
     this.zones.byClick = true;
+    this.zones.clicked = clicked;
   }
 
   /** A zone of the Zones menu's list: its settings, and the map goes to it (T-680). */
@@ -2882,7 +2883,7 @@ export class FortressScreen implements Screen {
     }
     this.selecting = at;
     this.clearNotice();
-    if (rung.kind === 'zone') this.openZone(rung.id);
+    if (rung.kind === 'zone') this.openZone(rung.id, tile);
     else this.look(at);
   }
 

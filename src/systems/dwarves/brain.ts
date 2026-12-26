@@ -46,6 +46,8 @@ export const FIGHTING_ACTIVITY = 'Fighting';
 export const FLEEING_ACTIVITY = 'Fleeing';
 /** The activity text of a civilian waiting where a threat cannot come at it (10 § Behavior selection), which Look names the threat of. */
 export const HIDING_ACTIVITY = 'Hiding';
+/** A civilian's activity under the hearth alert, on the way to its shelter and in it; the panels tell the two apart. */
+export const RETREAT_ACTIVITY = 'Retreating';
 /** Called by 27: to the muster, to the map's edge, or home from it. */
 export const MARCHING_ACTIVITY = 'Marching';
 /** The activity text of a civilian gone under a roof from the cold (10 § Behavior selection, step 7). */
@@ -808,7 +810,7 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
       }
       b.behavior = 'retreat';
       b.targetTile = target;
-      b.activity = 'Retreating';
+      b.activity = RETREAT_ACTIVITY;
       return;
     }
   } else host.watchShelter?.(id, false);

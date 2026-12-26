@@ -372,7 +372,7 @@ function onMap(readers: ReaderSet, m: number): boolean {
 /**
  * What a party is doing, in words: approach "coming", engage "attacking", loiter "waiting" ("shooting" while
  * a member shoots from where it waits, `partyShooting`, or
- * "looting" while a member on the map holds some of its loot), retreat "leaving". A state with no
+ * "waiting with loot" while a member on the map holds some of its loot), retreat "leaving". A state with no
  * word reads as itself.
  */
 export function partyDoingWords(strings: Strings, readers: ReaderSet, party: Party, registry: Registry): string {
@@ -420,7 +420,7 @@ export function memberShown(readers: ReaderSet, m: number): boolean {
 /**
  * The threats panel's line for a party in view, named as the log names it, with the members still
  * on the map ("7 of 10" when some are dead, fled or caged) and what it is doing: "Active: goblin
- * raid, 7 of 10, attacking", "Active: bandit raid, 4, looting". A member the map hides is left out
+ * raid, 7 of 10, attacking", "Active: bandit raid, 4, waiting with loot". A member the map hides is left out
  * of both numbers, as in Look's `Party` row: a thief pair with one spotted reads "thief, 1, coming".
  */
 export function partyActiveText(strings: Strings, registry: Registry, readers: ReaderSet, party: Party): string {
@@ -714,7 +714,10 @@ export function stolenOf(strings: Strings, registry: Registry, fields: Readonly<
   // A dish by its own name, a rotten one too (T-1677).
   const dish = fields['dish'];
   if (typeof dish === 'string' && dish !== '') return { name: dish, plural: dish, n };
-  return { name: materialItemName(material, row, 1), plural: materialItemName(material, row, 2), n };
+  const name = materialItemName(material, row, 1);
+  const plural = materialItemName(material, row, 2);
+  // "bones", "iron boots", "charcoal": what has no singular of its own takes no article.
+  return { name, plural, n, ...(name === plural ? { whole: true } : {}) };
 }
 
 /**
