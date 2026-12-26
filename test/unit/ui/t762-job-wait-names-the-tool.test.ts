@@ -12,7 +12,9 @@ import type { EntityId } from '@core/types';
 import type { JobsReader } from '@systems/jobs';
 import { jobWait } from '@ui/job-wait';
 import type { PanelContext } from '@ui/panels/context';
+import { stepOff } from '@systems/sorties/away';
 import { TestWorld } from '../../scenarios/test-world';
+import { makeSquad } from '../../scenarios/wild-squad-arena';
 import { strings } from './ui-fixture';
 
 function only(w: TestWorld, dwarf: EntityId, on: string[]): void {
@@ -82,6 +84,22 @@ describe('T-762 a job that waits on the only tool names who has it and what they
     w.until(() => named.every((d) => jobs.forWorker(d) !== undefined), 50);
     expect(jobWait(ctxOf(w), openChop()!)).toEqual({ reason: 'tool_short',
       text: 'Nobody takes it yet: all 2 axes are in use (Dis, chopping, and others). The other 3 woodcutting dwarves have none: make or buy another axe.' });
+  }, 60_000);
+
+  it('T-1720: with one holder in a squad that trains and the other on a raid it says who has the axes', () => {
+    const { w, world, named, openChop } = setup(['Dis', 'Ulfar']);
+    w.until(() => openChop() !== undefined, 20);
+    const squadId = makeSquad(w, 'Guard', [named[0]!], false, w.index(12, 10, Z));
+    world.applyCommand({ type: 'SetSquadMode', squadId, mode: 'train' });
+    const soldier = world.entities.get(named[0]!, C.Soldier)!;
+    world.entities.add(named[0]!, C.Soldier, { ...soldier, onDuty: false });
+    stepOff({ world, registry: w.game.registry } as never, named[1]!, 1 as EntityId);
+    expect(jobWait(ctxOf(w), openChop()!)).toEqual({ reason: 'tool_held',
+      text: 'Nobody takes it yet: all 2 axes are with dwarves who cannot use them now (Dis, on duty with a squad, and others). Make another, or wait for one to come back.' });
+    world.applyCommand({ type: 'DisbandSquad', squadId });
+    world.entities.add(named[0]!, C.Worker, { ...world.entities.get(named[0]!, C.Worker)!, toolId: 0 });
+    expect(jobWait(ctxOf(w), openChop()!)?.text).toBe(
+      'Nobody takes it yet: the only axe is with Ulfar, on our raid. Make another, or wait for it to come back.');
   }, 60_000);
 
   it('with a free axe in stock there is no tool line', () => {

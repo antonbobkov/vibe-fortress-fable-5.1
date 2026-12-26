@@ -20,3 +20,9 @@ It was not so. The hall had three picks. Two were carried by dwarves whom I had 
 ## Done when
 
 With all picks in a squad that trains, the line names the picks.
+
+## Built
+
+The line in the Jobs panel (`src/ui/job-wait.ts`): one in a squad that is not Off counts as one who cannot use the tool, whatever he does at that moment, and so does one out on a raid ("Unn Amberdelve, on our raid").
+
+**Left:** the word on the send screen, "takes our only free pick" (branch t-raids-49).

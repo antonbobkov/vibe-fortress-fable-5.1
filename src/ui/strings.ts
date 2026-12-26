@@ -2611,6 +2611,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.job_wait.tool_where.hurt': 'who is hurt',
   'ui.job_wait.tool_where.duty': 'on duty with a squad',
   'ui.job_wait.tool_where.shelter': 'in shelter',
+  'ui.job_wait.tool_where.raid': 'on our raid',
   'ui.job_wait.tool_short.one': 'Nobody takes it yet: the only {tool} is with {name}, {doing}. {others}: make or buy another {tool}.',
   'ui.job_wait.tool_short.many': 'Nobody takes it yet: all {k} {tools} are in use ({name}, {doing}, and others). {others}: make or buy another {tool}.',
   'ui.job_wait.tool_others.one': 'The other {labor} dwarf has none',
