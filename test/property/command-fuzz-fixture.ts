@@ -369,6 +369,7 @@ const OWN: Record<string, string[]> = {
   AssignPasture: ['animalId', 'zoneId'],
   MarkSlaughter: ['animalId'],
   UnmarkSlaughter: ['animalId'],
+  SellAnimal: ['animalId', 'on'],
   TrainAnimal: ['animalId', 'kind'],
   TameCaged: ['cageId'],
   AssignAnimal: ['animalId', 'dwarfId', 'chainId', 'squadId'],
