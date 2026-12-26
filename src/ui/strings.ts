@@ -4995,7 +4995,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.grave.came': 'One of the dead of {place} has come in at ({x},{y},z{z}). It wants {goods}, which lay in its grave. Let it by and it harms nobody.',
   'announce.grave.gone.has': 'The dead one from {place} has what was its own, {goods}, and has gone into the ground with it. It will not come again.',
   'announce.grave.gone.dawn': 'The dead one from {place} went with the night. It has not got what it wants, and will come again.',
-  'announce.grave.gone.dawn_last': 'The dead one from {place} went with the night. It has given up what it came for.',
+  'announce.grave.gone.dawn_last': 'The dead one from {place} went with the night. It will not come again, and what was taken is ours.',
   'announce.grave.gone.slain': '{killer} has laid the dead one from {place} to rest. What was taken is ours.',
   'announce.grave.gone.slain_plain': 'The dead one from {place} is laid to rest. What was taken is ours.',
   'announce.reprisal.quiet.settled': 'Nobody is left at {place} to come here for what was taken.',

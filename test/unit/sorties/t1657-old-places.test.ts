@@ -7,11 +7,13 @@ import { C } from '@core/components';
 import { TileKind } from '@core/map3d';
 import { TICKS_PER_DAY, WORLD_SIZE_STANDARD } from '@core/constants';
 import type { PocketTaking } from '@core/pocket';
+import type { TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import { drawHolds, placesInReach, writeTale } from '@systems/sorties';
 import { hallHolders, hourOfFight, moundHolders } from '@systems/sorties/fight';
 import { oldStory } from '@systems/sorties/old-story';
 import { beastsOf, greatBeastRows } from '@systems/threats/beast-schedule';
+import { gravesHour } from '@systems/threats/grave-walk';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { generate, type RuinRecord } from '@systems/worldgen';
 import { answerLines } from '@ui/sorties/send-words';
@@ -158,6 +160,17 @@ describe('what a grave wants back', () => {
     expect(of(h, 'GraveWalkerGone')).toMatchObject([{ how: 'slain' }]);
     expect(things.every((id) => alive(h, id))).toBe(true);
     expect(threats(h).graves!()).toEqual([]);
+
+    const late = robbed();
+    for (let k = 0; k < 24 * 9 && threats(late).graves!()[0]?.walks === 0; k += 1) late.w.step(50);
+    const [own] = of(late, 'GraveRobbed')[0]!['graves'] as { things: EntityId[] }[];
+    const out: Record<string, unknown>[] = [];
+    const { game } = late.w;
+    const ctx = { world: game.world, readers: late.w.readers, registry: game.registry, tick: game.tick, emit: (e: Record<string, unknown>) => out.push(e) } as unknown as TickContext;
+    const all = [...own!.things];
+    expect(gravesHour(ctx, [{ place: late.camp('barrow_field'), grave: 1, things: all, due: 0, nights: 1, walks: { id: threats(late).graves!()[0]!.walks, since: 0, goal: 0, has: all } }], false, true)).toEqual([]);
+    // The sun rose as it took up the last of them.
+    expect(out).toMatchObject([{ type: 'GraveWalkerGone', how: 'has', left: 0, again: false }]);
 
     const sold = robbed();
     for (const { things: all } of of(sold, 'GraveRobbed')[0]!['graves'] as { things: EntityId[] }[]) for (const id of all) sold.w.game.world.services.items!.destroy(id, 'sold');
