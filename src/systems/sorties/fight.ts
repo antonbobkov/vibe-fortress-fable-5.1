@@ -78,14 +78,14 @@ export const HOME_TRAITS: Readonly<Record<string, HomeTrait>> = {
 };
 /**
  * What a place has for whoever comes there in whatever armour, and what a choice at the send screen does about it (27 § The fight, *What the place has for them*).
- * `roof`: while there is a fight in a cave, stones come down once in `every` ticks on somebody of the party and on whoever is within a tile of him; with a miner along once in `miner` times as many.
+ * `roof`: in a cave stones come down on one of the party, and on whoever is within a tile of him, when the ticks of the fight, counted for each dwarf there who wears metal, come to `noise`; with a miner along to `miner` times that.
  * `cold`: the dead of a mound chill whoever stands next to them, as a great beast does at home; with a medic along by so many hundredths.
  * `traps`: so many in a thousand of an old hall's traps are armed; with a miner along each looks so many times as well.
  */
 export const GROUND_PERILS = {
-  roof: { every: 90, damage: 20, reels: 10, miner: 4 },
+  roof: { noise: 600, damage: 20, reels: 10, miner: 2 },
   cold: { trait: { shape: 'round', reach: 1, every: 40, damage: 16, type: 'frost', through: 100, slows: 30 } as HomeTrait, medic: 50 },
-  traps: { armed: 500, miner: 3 },
+  traps: { armed: 500, miner: 2 },
 };
 /** How far a storm and a fight are heard. */
 export const UPROAR_TILES = 12;

@@ -23,7 +23,7 @@ export class BeastsAtHome {
   /** The next tick each may do it, once it has seen one of them. */
   private readonly next = new Map<EntityId, number>();
 
-  /** Ticks of fighting in a cave. */
+  /** Since the last stones fell: ticks of fighting under the roof, for each of the party in metal. */
   private noise = 0;
   /** The kinds that have done it once. */
   private readonly told = new Set<string>();
@@ -50,15 +50,15 @@ export class BeastsAtHome {
     }
   }
 
-  /** The noise of a fight brings stones down from a cave's roof, on friend and foe. */
-  roof(fighting: boolean): void {
-    if (!fighting || this.host.input.ground.kind !== 'cave') return;
+  /** Metal rings in a cave: a fight in it brings stones down from the roof, on friend and foe. */
+  roof(metal: (id: EntityId) => boolean): void {
+    if (this.host.input.ground.kind !== 'cave') return;
     const { map } = this.host.game;
     const under = (id: EntityId): boolean => map.zOf(this.at(id)) !== TOP;
-    this.noise += 1;
-    if (this.noise % (GROUND_PERILS.roof.every * (this.along('miner') ? GROUND_PERILS.roof.miner : 1)) !== 0) return;
     const some = this.host.onFeet().filter(under);
-    if (some.length === 0) return;
+    this.noise += some.filter(metal).length;
+    if (this.noise < GROUND_PERILS.roof.noise * (this.along('miner') ? GROUND_PERILS.roof.miner : 1)) return;
+    this.noise = 0;
     const mark = this.at(this.rng.pick(some));
     const near = (id: EntityId): boolean => map.zOf(this.at(id)) === map.zOf(mark) && Math.max(Math.abs(map.xOf(this.at(id)) - map.xOf(mark)), Math.abs(map.yOf(this.at(id)) - map.yOf(mark))) <= 1;
     const hit = [...some, ...this.host.standing()].filter(near);
@@ -98,7 +98,7 @@ export class BeastsAtHome {
     return near.filter(({ dx, dy }) => dx * mark.dx + dy * mark.dy > 0 && Math.abs(dx * mark.dy - dy * mark.dx) <= long).map((n) => n.who);
   }
 
-  private feel(who: EntityId, by: EntityId, trait: HomeTrait): void {
+  private feel(who: EntityId, by: EntityId, trait: Omit<HomeTrait, 'every'>): void {
     const { world, registry, tick } = this.host.game;
     const { entities } = world;
     const { damage, type = 'blunt', through = type === 'blunt' ? 25 : 0, breath, reels, slows, scares } = trait;

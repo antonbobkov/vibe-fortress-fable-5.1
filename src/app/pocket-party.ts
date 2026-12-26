@@ -272,7 +272,7 @@ export class PartyConduct {
     this.garrison.step(this.seen);
     this.hold?.step(this.phase === 'fight');
     this.beasts.step();
-    this.beasts.roof(this.phase === 'fight');
+    if (this.phase === 'fight') this.beasts.roof((id) => this.wearsMetal(id));
     // One that is up already knows of them as soon as it is near.
     if (!this.seen) {
       const by = this.fighters().find((id) => this.beset(id, HEAR_TILES));
