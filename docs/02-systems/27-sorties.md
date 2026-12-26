@@ -214,7 +214,7 @@ One who steps off keeps its entity and with it what it is to others. What a syst
 | `dwarves.list()`, `adults()`, the labors and units panels, idle hands | not there |
 | Title | kept, and no vacancy is told. Its duties lapse: another trades as broker would, any medic heads the hospital, a Warden drills nobody, the Thane reads no names |
 | Bed, bedroom, tomb, what it owns at home | kept. No new room is given it |
-| Squad | keeps its members, name, orders and station; who is home stands them. `DisbandSquad` and `SetSquadMembers` are refused (`on_sortie`) |
+| Squad | keeps its members, name, orders and station; who is home stands them. No arms or armour of the hall's stock are given to one who is away. `DisbandSquad` and `SetSquadMembers` are refused (`on_sortie`) |
 | An artifact it bears | goes along. `SetBearer` of it is refused (`on_sortie`) |
 | Work, workshops, trade | takes no job; a job upon it (an animal to shear) is called off as it leaves |
 | Needs, mood, healing, drill, runes | stand still, as they were when it left |
@@ -231,7 +231,7 @@ They step on at the edge they left by and walk to the depot. The **count at the 
 - The living have the wounds, the skills, the kit and the spent bolts the fight left them. A wound does not bleed on the road. With a medic coming home too, each open one is bandaged; else it is rolled for infection as at home, once for each day of the way back and at most `ROAD_INFECTION_ROLLS` times.
 - **The dead** whom the living or the animals carried are laid down at the depot in what they wore, and the hall buries them. The others, and the living who were left to beasts, are dead to the hall and there is no body. Whom a people keeps is held (§ The taken).
 - **Things.** What one brings that another set out with, and what an animal carries, is laid at the depot and is nobody's. What was left there is gone from the hall, and what of it is worth a line lies there for another raid (§ The grudge book). An artifact is told as lost (`left_abroad`).
-- **The place.** With none of its holders standing, nobody holds it for its kind's years.
+- **The place.** With none of its holders standing, nobody holds it for its kind's years, and what was dug open there or set off is so from then on: after a lost raid too, from the day the hall knows of it. What came there while the party was on its way home (a ransom paid, a new store) is there still.
 - Mourning begins at the count, not at the runner's word.
 
 A thing of the hall's is therefore always one of four: with its bearer, at the depot, used up, or left with one who fell or is held.
@@ -248,12 +248,14 @@ While he is held he is away as one on the road is (§ Being away): his bed, his 
 
 | How it ends | When |
 |---|---|
-| **Our raid** lets him out | whenever a party wins the place, or a sneak whose order names `captive` first, or finds him there, opens the cage. He comes in with it |
+| **Our raid** lets him out | whenever a party wins the place, or a sneak whose order names `captive` first, or finds him there, opens the cage. He comes in with it, where it does |
 | **Bought back** | bandits only (`RANSOM_PLACES`). `RANSOM_ASK_DAYS` days after the hall heard of him a boy brings the price; it stands until he is given up. Goblins sell nobody |
 | **Walks in** | on the first day of each season one in ten (`CAPTIVE_WALKS_PERMILLE`), when he has been there `CAPTIVE_WALKS_AFTER` days. He will not say how |
 | **The cage stands open** | the place has fallen, and he was not brought: he is home after the days of the way |
 | **Lost** | after `CAPTIVE_DAYS`, a year. He dies to the hall (`held_abroad`), without a body, and it can carve him a slab |
 | **Sent home** | a settlement sends him on foot after `SETTLEMENT_HOLD_DAYS`, whoever robbed it: unharmed, fed, and without his arms, which they keep. No other end awaits him there but the first and the fourth |
+
+While a raid that set out when he was there is not home, no other end comes to him: whether it brings him is known when it is told of.
 
 **The price.** `CAPTIVE_RANSOM_MIN` ☼ and `CAPTIVE_RANSOM_LEVEL` for each level of his best skill, `CAPTIVE_RANSOM_MAX` at most, in one of `RANSOM_GOODS`: drawn from those the stock can pay whole, and where it can pay none, the one it is nearest to. What is asked for another of the held counts as gone from the stock, so that a second price is in another good where the hall has any. `PayRansom` takes the goods from the stock, the nearest to the edge first. They lie in the bandits' hoard from then on, for the next who come there. He is home after the days there and back.
 
@@ -325,7 +327,7 @@ A loss with a place on it is a line in the grudge book, and striking the line br
 
 **The things.** What lies there is the very thing: an item as a save would write it, with its quality, wear, name, maker and owner; the animal itself, off the map as the hall's own are on a raid (§ Being away); a body with whose it is. An artifact stays with 13, which knows it as away.
 
-**When it leaves again.** Goblins keep what they have until somebody comes for it. Bandits sell on after the line's `years`, and the line is closed as `sold`: nobody has a thought of it. An artifact is never sold. A captain may bring one back in his hand ([13](13-items-and-storage.md)); while he is about, the line says so, and when the hall has it again the line is struck wherever that was.
+**When it leaves again.** Goblins keep what they have until somebody comes for it. Bandits sell on after the line's `years`, and the line is closed as `sold`: nobody has a thought of it. They sell nothing while a raid that set out when it lay there is not home. An artifact is never sold. A captain may bring one back in his hand ([13](13-items-and-storage.md)); while he is about, the line says so, and when the hall has it again the line is struck wherever that was; a line that is about more than it, when the rest is home too.
 
 **Striking a line.** `SortiesSystem.settleGrudges(place, { things, won, at })` is the one way. It lays the things named down on `at`, or `all` of them, and strikes each line whose things are all home; a `kin_killed` is struck when `won`, that is, when those who hold the place have fallen. A line some of whose things are home stays open for the rest, and of a thing that came home in part the rest lies there still. A raid brings home what it carried out (§ The fight, *Loads*), whether it won or stole it, and nothing else: the record of the fight has what lies there (`PocketInput.ours`), and its end what was brought away (`PocketResult.ours`). What was lost after the party left is not in it. Those killed are answered for by a raid that found holders there and left none standing.
 

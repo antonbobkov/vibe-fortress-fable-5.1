@@ -18,7 +18,7 @@ import { thingsText } from '../sorties/grudge-words';
 import { placeMark, placeRow } from '../sorties/place-rows';
 import { calledName, dwarvesOf, missingWhy, musterPlace } from '../sorties/muster-words';
 import { hallWants, wantMet, wantsLine } from '../sorties/wants';
-import { daysTo, nameOf, namesOf, orderText, partyText, placeOf, placeWords, sortieDate, sortieTitle, toldText } from '../sorties/words';
+import { daysTo, nameOf, namesOf, orderText, partyText, placeOf, placeWords, sortieDate, sortieTitle, stillWith, toldText } from '../sorties/words';
 import type { Surface } from '../surface';
 import { bar, captionButtons, label, scrolledBody, scrollKey, scrollView, separator, wrapLabel, type CaptionRun, type ScrollView } from '../widgets';
 import { markPortrait } from '../graphical/portraits';
@@ -276,11 +276,12 @@ function drawAway(s: Surface, col: number, row: number, cols: number, sortie: So
     if (text !== '') row += wrapLabel(s, col + indent, row, text, { fg, width: cols - indent, keys: false });
   };
   say(sortieTitle(ctx, sortie.order), t.key, at);
-  say(partyText(ctx, sortie), t.text, at);
+  const party = stillWith(sortie);
+  say(partyText(ctx, { ...sortie, ...party }), t.text, at);
   say(orderText(strings, sortie.order), t.dim, at);
   if (big) {
     row = Math.max(row, top + PORTRAIT_CELLS + 1);
-    const people = [...sortie.members, ...sortie.hands];
+    const people = [...party.members, ...party.hands];
     const across = Math.max(1, Math.floor((cols + 1) / PORTRAIT_STEP));
     people.forEach((id, k) => markPortrait(s, ctx, { col: col + (k % across) * PORTRAIT_STEP, row: row + Math.floor(k / across) * PORTRAIT_CELLS, cols: PORTRAIT_CELLS, rows: PORTRAIT_CELLS }, id));
     row += Math.ceil(people.length / across) * PORTRAIT_CELLS;

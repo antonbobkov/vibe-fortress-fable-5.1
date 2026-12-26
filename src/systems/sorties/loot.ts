@@ -49,7 +49,8 @@ export function layTakings(ctx: TickContext, takings: readonly PocketTaking[], c
         count += 1;
       }
     } else if (taking.art !== undefined) {
-      // A thing with a name is itself, wherever it lay.
+      // A thing with a name is itself, wherever it lay; there is one of it, and it may have come to the hall, or to its gate, before them.
+      if (ctx.readers.of<ItemsReader>('13').artifacts().some((r) => r.name === taking.art?.design.name && r.away === undefined)) continue;
       const { design, quality, road, from, fromTick, stone } = taking.art;
       if ((ctx.world.services.items?.layArtifact?.(design, quality as Item['quality'], at, { road, fromTick, how: 'found', ...(from === undefined ? {} : { from }), ...(stone === undefined ? {} : { stone }) }) ?? 0) !== 0) count = 1;
     } else {

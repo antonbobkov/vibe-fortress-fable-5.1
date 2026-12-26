@@ -38,7 +38,7 @@ import type { SortiePort } from './port';
 import type { PlaceView, SortiesReader } from './reader';
 import { endOfFilm, packed, unpacked } from './record';
 import { Road } from './road';
-import { checkOrder, choices, orderOf, tripDays, type SortieHall } from './rules';
+import { checkOrder, choices, distinct, orderOf, tripDays, type SortieHall } from './rules';
 import { KNOWINGS, type HeardPlace, type Knowing, type PlaceSource, type Sortie, type SortiesStateV1 } from './state';
 import { placeKind } from './tables';
 import { oldStory, type OldStory } from './old-story';
@@ -120,6 +120,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       const lair = this.lairOf(species);
       return lair === undefined ? undefined : placeKey(lair);
     },
+    sought: (key) => this.live()?.input?.ours?.some((o) => o.key === key) === true,
     learn: (key, ctx) => {
       const place = this.heard.get(key) ?? this.inReach().find((p) => placeKey(p) === key);
       if (place !== undefined) this.learn(place, 'known', 'loss', ctx);
@@ -137,6 +138,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       book: this.book,
       place: (key) => this.heard.get(key) as HeardPlace,
       get rng() { return own().rngRef as RngStream; },
+      sought: (id) => this.live()?.input?.captives?.some((c) => c.who === id) === true,
       gateFrom: (place, gate, ctx) => this.road.arrival({ order: { place }, ...(gate === undefined ? {} : { gate }) }, ctx),
       spend: (good, material, count, from, ctx) => this.road.load({ type: ctx.registry.table('items').index(good), materialId: ctx.registry.table('materials').index(material) }, count, from, ctx),
     });
@@ -325,8 +327,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const refusal = check.refusals[0];
     if (refusal !== undefined) return reject(refusal.reason);
     const sortie: Sortie = {
-      id: this.sorties.length + 1, order, state: 'mustering', ordered: ctx.tick, since: ctx.tick, members: [...check.goes], hands: [...order.hands].sort((a, b) => a - b),
-      beasts: [...order.beasts].sort((a, b) => a - b), supplies: { meals: check.supplies.meals.needs, drinks: check.supplies.drinks.needs },
+      id: this.sorties.length + 1, order, state: 'mustering', ordered: ctx.tick, since: ctx.tick, members: [...check.goes], hands: distinct(order.hands),
+      beasts: distinct(order.beasts), supplies: { meals: check.supplies.meals.needs, drinks: check.supplies.drinks.needs },
     };
     this.sorties.push(sortie);
     this.road.muster(sortie, ctx);
