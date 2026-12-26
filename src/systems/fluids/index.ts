@@ -17,6 +17,7 @@ import { killCreature } from '@systems/health/tick';
 import { makeReader, type FluidsReader } from './reader';
 import { FluidSim } from './step';
 import { Freezer } from './freeze';
+import { tellOutbreaks, type Outbreak } from './outbreak';
 import type { MaterialsReader } from '@systems/materials/reader';
 import type { MovementClass } from '@core/types';
 import type { FluidsStateV1 } from './state';
@@ -46,6 +47,10 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
   private freezerRef: Freezer | null = null;
   private readerRef: FluidsReader | null = null;
   private rng: RngStream | null = null;
+  /** The building types a fluid waits behind: floodgates, bridges and hatches. */
+  private readonly gates = new Set<number>();
+  /** The magma that has lately run out where dwarves walk, by where it began. */
+  private readonly outbreaks: Outbreak[] = [];
 
   constructor(options: FluidsOptions = {}) {
     super();
@@ -71,6 +76,10 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
     for (let m = 1; m <= materials.size; m += 1) {
       const cls = materials.byIndex(m)?.class;
       mudClass[m] = cls === 'soil' || cls === 'stone';
+    }
+    if (ctx.registry.hasTable('buildings')) {
+      const rows = ctx.registry.table<{ id: string; tags?: readonly string[] }>('buildings');
+      for (const id of rows.ids()) if (rows.byId(id)?.tags?.some((t) => t === 'blocks_fluid' || t === 'hatch') === true) this.gates.add(rows.index(id));
     }
     const readers = ctx.readers;
     let buildings: BuildingsReader | null | undefined;
@@ -117,6 +126,8 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
     ctx.register.inspector('tile', { id: 'fluid', order: 10 });
     // `04` § Player-facing behavior: "`ObsidianFormed` as a note".
     ctx.register.announcement('ObsidianFormed', { severity: 'note', stringKey: 'announce.obsidian_formed' });
+    // § Magma where dwarves walk: once for each outbreak, then its first corridor and its first stair.
+    ctx.register.announcement('MagmaLoose', { severity: 'alert', stringKey: 'announce.magma_loose', keyField: 'way' });
     // `04` § Player-facing behavior: "`MistProduced` once per mist area as a note" (T-M7-10).
     ctx.register.announcement('MistProduced', { severity: 'note', stringKey: 'announce.mist_produced' });
   }
@@ -125,6 +136,7 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
     const sim = this.sim;
     this.freezer.run({ terrain: ctx.terrain, emit: (e) => ctx.emit(e), kill: (id, cause) => killCreature(ctx, id, cause) });
     sim.run(ctx.tick);
+    if (sim.magmaOnto.length > 0 || this.outbreaks.length > 0) tellOutbreaks(this.outbreaks, sim.magmaOnto.splice(0), ctx);
     const chunks = sim.takeTouchedChunks();
     if (chunks.length > 0) ctx.emit({ type: 'FluidsChanged', chunks });
   }
@@ -137,8 +149,9 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
     const sim = this.sim;
     if (event.type === 'TilesChanged') {
       const tiles = event['tiles'] as readonly TileIndex[];
-      this.freezer.tilesChanged(tiles);
-      sim.opened(tiles);
+      // Only a change that lets a fluid move wakes it: not a mark, moss or mud. Ice dug out leaves its tile open too.
+      const dug = this.freezer.tilesChanged(tiles);
+      sim.opened([...((event['opened'] as readonly TileIndex[] | undefined) ?? []), ...dug]);
     } else if (event.type === 'HabitActed') {
       if (event['act'] === 'dam') sim.builtOver(ctx.world.map.below(event['tile'] as TileIndex));
     } else if (event.type === 'TemperatureTick') {
@@ -147,8 +160,8 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
       this.freezer.pending = true;
     } else if (event.type === 'BuildingStateChanged') {
       const b = ctx.readers.entities.get(event['id'] as number, C.Building);
-      // A floodgate opened or a bridge lowered wakes the bodies it joins; shut, it only touches.
-      if (b !== undefined) sim.opened(b.footprint);
+      // A floodgate opened, a bridge lowered or a hatch unlocked wakes the bodies it joins; shut, it only touches. No other building stops a fluid.
+      if (b !== undefined && this.gates.has(b.type)) sim.opened(b.footprint);
     } else if (event.type === 'EntitiesMoved') {
       // `tick-order.md`: 04 consumes `EntitiesMoved`; a creature that fell or was pushed into deep
       // water or magma is checked where it landed (`04` § Creatures and items in fluid).
@@ -211,6 +224,7 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
       freezePending: this.freezer.pending,
       ...(equalizeCounts.length > 0 ? { equalizeCounts } : {}),
       ...(touched.length > 0 ? { touched } : {}),
+      ...(this.outbreaks.length > 0 ? { outbreaks: this.outbreaks.map((o) => ({ tile: o.tile, last: o.last, told: o.told.slice() })) } : {}),
     };
   }
 
@@ -268,6 +282,8 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
     sim.now = state.mistNow ?? 0;
     // T-1449: the chunks touched after 04's last tick, for its next `FluidsChanged`; none in an older save.
     sim.restoreTouchedChunks(state.touched ?? []);
+    this.outbreaks.length = 0;
+    for (const o of state.outbreaks ?? []) this.outbreaks.push({ tile: o.tile, last: o.last, told: o.told.slice() });
     this.rng?.setState(state.rng);
   }
 }

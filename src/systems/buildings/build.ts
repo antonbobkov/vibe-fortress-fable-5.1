@@ -144,6 +144,8 @@ export interface BuildGhost {
   readonly reason: string | null;
   /** The failing rule; `chop_first` when a grown tree stands on a failing tile. */
   readonly rule: OnRule | 'chop_first';
+  /** A bridge's: the edge it hinges on, and the tiles along it, one of which must be floor. Absent for any other type. */
+  readonly hinge?: { readonly side: 'w' | 'n' | 'e' | 's'; readonly tiles: readonly TileIndex[] };
 }
 
 export interface BuildHost {
@@ -579,9 +581,15 @@ export class BuildingStore {
   /** The chosen hinge edge must rest on floor; the other bridge tiles may span open space. */
   private bridgeHinge(tiles: readonly TileIndex[], orientation: number): boolean {
     const map = this.map;
+    return this.hingeTiles(tiles, orientation).some((tile) => map.kindAt(tile) === TileKind.Floor || isClearablePlant(map.kindAt(tile)));
+  }
+
+  /** The tiles along a bridge's hinge edge: its west, north, east or south one, by its orientation. */
+  private hingeTiles(tiles: readonly TileIndex[], orientation: number): TileIndex[] {
+    const map = this.map;
     const coord = (tile: TileIndex): number => orientation % 2 === 0 ? map.xOf(tile) : map.yOf(tile);
     const edge = orientation === 0 || orientation === 1 ? Math.min(...tiles.map(coord)) : Math.max(...tiles.map(coord));
-    return tiles.some((tile) => coord(tile) === edge && (map.kindAt(tile) === TileKind.Floor || isClearablePlant(map.kindAt(tile))));
+    return tiles.filter((tile) => coord(tile) === edge);
   }
 
   /** The tile a building's jobs anchor to: the centre of its footprint. */
@@ -877,7 +885,8 @@ export class BuildingStore {
     if (reason === null && material !== undefined && !this.magmaSafe(tiles, material)) reason = 'not_magma_safe';
     const clears = tiles.filter((t) => isClearablePlant(map.kindAt(t)));
     const fells = trees ? tiles.filter((t) => map.kindAt(t) === TileKind.Tree) : [];
-    return { tiles, bad, clears, fells, reason, rule: !trees && bad.some((t) => treeRefuses(map, rule, t)) ? 'chop_first' : rule };
+    const hinge = row.tags.includes('bridge') ? { hinge: { side: (['w', 'n', 'e', 's'] as const)[orientation] ?? 'w', tiles: this.hingeTiles(tiles, orientation) } } : {};
+    return { tiles, bad, clears, fells, reason, rule: !trees && bad.some((t) => treeRefuses(map, rule, t)) ? 'chop_first' : rule, ...hinge };
   }
 
   /** `PlaceBuilding { buildingType, origin, orientation, materialChoice, priority }`; the new id through `placed`. */
@@ -1141,6 +1150,8 @@ export class BuildingStore {
       this.covered.delete(t);
       this.map.setBuildingAt(t, under !== undefined && under !== id && this.get(under)?.state === 'built' ? under : 0);
     }
+    // 04: a floodgate, a raised bridge or a locked hatch taken down lets what it kept back go on.
+    if (b.state === 'built' && row.tags.some((t) => t === 'blocks_fluid' || t === 'hatch')) this.host.services.terrain.openedWay?.(b.footprint);
     this.unmarkFelling(b);
     const value = b.state === 'built' ? this.valueOf(b) : 0;
     // A linked furniture item returns to the ground (14 § Placement); a building's own container

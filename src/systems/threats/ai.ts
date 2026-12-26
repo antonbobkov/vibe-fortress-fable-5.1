@@ -39,6 +39,8 @@ import {
   RISEN_FOLLOW_TILES,
   RISEN_LOOK_TICKS,
   RISEN_WAYS,
+  ROAD_DAYS,
+  ROAD_REACH,
   AMBUSH_ON_TILES,
   SPOT_RADIUS,
   SPOT_RADIUS_DOG,
@@ -53,8 +55,10 @@ import { countFrost, hadEnoughFrost, tellFrost } from './frost';
 import { reviewBands, sparesHerd, withoutHerd, wreckParty, wreckStep } from './wreck';
 import { engineerThink, engineThink, ENGINE_ROLE, ladderClimb, ladderThink } from './siege';
 import { beforeShutDoor } from './way';
+import { aimGoal, callMemberThink, callPartyThink, holdsTruce, roadLeash } from './aims';
 import { droveOff } from './deeds';
 import { beastGone, beastPartyThink, beastThink } from './beasts';
+import { hasWayOut, isShutIn, shutBetween, shutInStep, shutInThink, wordKept } from './shut-in';
 
 export interface FortressTarget {
   id: EntityId;
@@ -98,8 +102,8 @@ export function fortressTargets(ctx: TickContext): FortressTarget[] {
 }
 
 /** 18 § Party AI, Loiter (T-1419): the days a party loiters before it withdraws: a siege 5, any other 2. */
-export function loiterDays(purpose: string): number {
-  return purpose === 'siege' ? LOITER_DAYS_SIEGE : LOITER_DAYS_RAID;
+export function loiterDays(purpose: string, aim?: Party['aim']): number {
+  return aim?.kind === 'road' ? ROAD_DAYS : purpose === 'siege' ? LOITER_DAYS_SIEGE : LOITER_DAYS_RAID;
 }
 
 export function positionOf(id: EntityId, ctx: TickContext): TileIndex {
@@ -646,6 +650,22 @@ function leaveBehind(m: EntityId, H: Hostile, P: Party, ctx: TickContext): void 
 }
 
 /**
+ * § Party AI, Retreat: its time to leave is over and it never came to the edge: it is gone. From a place with no way out
+ * nothing of the hall's goes with it: what it had taken lies where it stood.
+ */
+function vanish(m: EntityId, partyId: EntityId, P: Party, ctx: TickContext): void {
+  const pos = positionOf(m, ctx);
+  if (pos >= 0 && !hasWayOut(m, ctx)) {
+    dropLoot(m, P, pos, ctx);
+    releaseStolenAnimals(m, pos, P, ctx);
+    if (P.beast !== undefined && ctx.readers.has('13')) {
+      for (const id of ctx.readers.of<ItemsReader>('13').carriedItems(m).slice()) ctx.world.services.items?.dropAt(id, pos);
+    }
+  }
+  despawnMember(m, partyId, P, ctx);
+}
+
+/**
  * 18 § Party AI, Left behind: awake again, it makes for the edge alone, and is given as long as its party
  * was. While it lies, or sits in a cage, that time has not begun.
  */
@@ -669,7 +689,7 @@ function nearestEdge(pos: TileIndex, map: Map3D): Edge {
 }
 
 /** What of the party's loot the member holds falls on `pos`, and is loot no more. */
-function dropLoot(m: EntityId, P: Party, pos: TileIndex, ctx: TickContext): void {
+export function dropLoot(m: EntityId, P: Party, pos: TileIndex, ctx: TickContext): void {
   for (const lootId of P.loot.slice()) {
     if (ctx.world.entities.get(lootId, C.Item)?.carriedBy !== m) continue;
     ctx.world.services.items?.dropAt(lootId, pos);
@@ -772,6 +792,15 @@ export function chooseGoal(P: Party, ctx: TickContext): void {
   const map = ctx.world.map;
   const leaderPos = positionOf(P.leaderId, ctx);
   if (leaderPos < 0) return;
+
+  // § What an old hall is worth: the road, or the ground before the gate.
+  const aimed = aimGoal(P, leaderPos, ctx.readers);
+  if (aimed >= 0) {
+    P.goalTile = aimed;
+    P.goalEntity = 0;
+    P.goalUnreachable = false;
+    return;
+  }
 
   const itemsReader = ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13') : null;
   const buildingsReader = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null;
@@ -1041,6 +1070,7 @@ function endParty(partyId: EntityId, P: Party, ctx: TickContext): void {
   if (P.purpose === 'beast') return beastGone(partyId, P, ctx);
   const outcome = finalPartyOutcome(P, ctx.world.entities);
   P.outcome = outcome;
+  wordKept(partyId, P, ctx);
   // The dead who rise are no raid: they came with no `RaidArrived`, and their deaths or the sunrise tell their end.
   if (P.purpose !== 'restless') ctx.emit({ type: 'RaidEnded', partyId, outcome, ...(outcome === 'repelled' || outcome === 'wiped' ? droveOff(P, ctx.world.entities) : {}) });
 }
@@ -1054,6 +1084,8 @@ export function checkPartyCasualties(partyId: EntityId, P: Party, ctx: TickConte
     endParty(partyId, P, ctx);
     return;
   }
+  // § What an old hall is worth: whatever becomes of its captain, a party that has called somebody out settles that first.
+  if (holdsTruce(P)) return;
   if (P.state === 'retreat' || P.purpose === 'beast' || mindlessParty(P, ctx)) return;
   const alive = P.members.filter((m) => {
     if (!inParty(entities, m)) return false;
@@ -1108,13 +1140,16 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
   if (P.purpose === 'beast') return beastPartyThink(partyId, P, ctx, targets);
   if (P.state !== 'approach') delete P.goalIdleSince;
   if (P.state !== 'engage') delete P.blowSince;
+  // § Shut in: whom the hall's own works keep from the way home has no such end.
+  const kept = P.state === 'retreat' && shutInThink(partyId, P, ctx);
+  if (entities.get(partyId, C.Party)?.state === 'gone') return;
   if (P.state === 'retreat' && ctx.tick - P.stateSince >= RETREAT_GIVE_UP_DAYS * TICKS_PER_DAY) {
-    const remaining = P.members.filter((m) => inParty(entities, m));
+    const remaining = P.members.filter((m) => inParty(entities, m) && !(kept && isShutIn(P, m)));
     if (remaining.length > 0) {
       for (const m of remaining) {
         const H = entities.get(m, C.Hostile);
         if (H !== undefined && senseless(entities, m)) leaveBehind(m, H, P, ctx);
-        else despawnMember(m, partyId, P, ctx);
+        else vanish(m, partyId, P, ctx);
       }
       return;
     }
@@ -1139,6 +1174,10 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
       P.leaderId = firstAlive;
     }
   }
+
+  if (P.state !== 'retreat' && callPartyThink(partyId, P, ctx)) return;
+  const leash = roadLeash(P, ROAD_REACH);
+  if (leash !== undefined) targets = (targets ?? fortressTargets(ctx)).filter((t) => withinLeash(leash, t.tile, ctx));
 
   // § Heard of the gateway (T-1562): a warrior goes ahead of the captains, else whoever else there is.
   if (P.wary === true && P.captainIds?.includes(P.leaderId) === true) {
@@ -1271,10 +1310,10 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
       // 18 § Party AI, Loiter: a loiter at a goal it can reach goes on with its first loiter's clock (T-861).
       loiterAtGoal(P);
       // 18 § Siege breakers, Wrecking (T-1563): no way in: it wrecks what stands outside, and goes home when it has had its fill or finds nothing.
-      const done = wreckParty(partyId, P, alive, ctx) || freezesForNothing(P, alive, ctx);
+      const done = shutBetween(P, alive, ctx) || wreckParty(partyId, P, alive, ctx) || freezesForNothing(P, alive, ctx);
       tellFrost(partyId, P, ctx);
       // 18 § Siege breakers: breaker work that makes progress holds the clock, up to BREAKER_HOLD_DAYS.
-      if (done || ctx.tick - P.stateSince >= loiterDays(P.purpose) * TICKS_PER_DAY + loiterHeld(P)) {
+      if (done || ctx.tick - P.stateSince >= loiterDays(P.purpose, P.aim) * TICKS_PER_DAY + loiterHeld(P)) {
         P.state = 'retreat';
         P.stateSince = ctx.tick;
         P.outcome = P.loot.length > 0 ? 'looted' : 'withdrew';
@@ -1456,9 +1495,9 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   const down = senseless(entities, m);
   // A great beast is its whole party: its time to go home begins when it can walk.
   if (down && P?.purpose === 'beast' && P.state === 'retreat') P.stateSince = ctx.tick;
-  if (P?.state === 'retreat' && ctx.tick - P.stateSince >= RETREAT_GIVE_UP_DAYS * TICKS_PER_DAY && inParty(entities, m)) {
+  if (P?.state === 'retreat' && ctx.tick - P.stateSince >= RETREAT_GIVE_UP_DAYS * TICKS_PER_DAY && inParty(entities, m) && !isShutIn(P, m)) {
     if (down) leaveBehind(m, H, P, ctx);
-    else despawnMember(m, H.partyId, P, ctx);
+    else vanish(m, H.partyId, P, ctx);
     return;
   }
   if (down) return;
@@ -1487,7 +1526,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   if (H.behaviorState === 'wreck' && P?.state !== 'loiter') H.behaviorState = P?.state ?? 'approach';
 
   // 2. Retreating
-  if (P && P.state === 'retreat') {
+  const atBay = P !== undefined && P.state === 'retreat' && isShutIn(P, m);
+  if (P && P.state === 'retreat' && !atBay) {
     // One over a wall by a ladder goes home the way it came (18 § Siege breakers, ladders).
     if (ladderClimb(m, H, P, pos, ctx)) return;
     // The last bands of a party that has turned home for the frost finish what they are at (§ Party AI, Freezing).
@@ -1495,6 +1535,9 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
     retreatMember(m, H, P, pos, ctx);
     return;
   }
+
+  // 2b. § What an old hall is worth: a party that has called somebody out stands and waits.
+  if (P !== undefined && callMemberThink(m, H, P, pos, ctx, () => loiterSpot(m, P, pos, ctx))) return;
 
   // 3. Losing its nerve (18 § Morale, Nerve): below its nerve the raider runs on its own, for good.
   const mindless = P !== undefined && mindlessParty(P, ctx);
@@ -1504,7 +1547,7 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   }
 
   // 3b. Fleeing on low blood, or with its nerve lost: never a mindless creature (18 § Party AI).
-  if (!stands && body && body.maxBlood > 0) {
+  if (!stands && !atBay && body && body.maxBlood > 0) {
     const creature = entities.get(m, C.Creature);
     if (creature && creature.faction !== 'deep') {
       const spTable = ctx.registry.table<{ id: string; temper: string; fleeBloodPercent: number | null }>('creatures');
@@ -1542,11 +1585,11 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   if (P !== undefined && P.state !== 'retreat' && powderStepBack(m, P, pos, ctx)) return;
 
   // 4. Combat targeting (except stealthed thieves)
-  if (!H.stealthed) {
+  if (!H.stealthed && !(atBay && H.quiet === true)) {
     const isLoitering = P?.state === 'loiter';
     const isArcher = shootsFromRange(H.role);
     const allowUnreachable = isLoitering && isArcher;
-    const leash = H.rose === undefined ? H.post : { tile: H.rose, reach: RESTLESS_LEASH };
+    const leash = H.rose === undefined ? H.post ?? (atBay ? undefined : roadLeash(P, ROAD_REACH)) : { tile: H.rose, reach: RESTLESS_LEASH };
     if (leash !== undefined) letGo(m, pos, leash, ctx);
     const near = leash === undefined ? targets : (targets ?? fortressTargets(ctx)).filter((t) => withinLeash(leash, t.tile, ctx));
     const found = findCombatTarget(m, pos, H.role, ctx, near, !allowUnreachable);
@@ -1577,6 +1620,9 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   if (H.behaviorState === 'attack' && ctx.world.services.combat?.targetOf(m) === 0) {
     H.behaviorState = P?.state ?? 'approach';
   }
+
+  // 4b. Shut in (§ Party AI, Shut in): it works at the way out, or stands at bay before it.
+  if (atBay) return shutInStep(m, H, P as Party, pos, ctx);
 
   // 5. Break blocking doors; loot only in loiter. The ram crew works its face on purpose, the
   // picklock its lock, the sapper and the rockgnaw their tunnels, the driver goads its beast, and

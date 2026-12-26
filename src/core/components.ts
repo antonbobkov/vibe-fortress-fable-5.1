@@ -24,6 +24,7 @@ import {
 } from './entities';
 import type {
   Alert,
+  Civ,
   DamageType,
   EntityId,
   Fixed,
@@ -173,6 +174,8 @@ export interface Brain {
   daysUnderground: number;
   /** The last tick this dwarf was in danger from fire or running from it (10 § Behavior selection); absent before its first flight and in older saves. */
   fireFlight?: Tick;
+  /** The last tick a view over a cavern moved this dwarf (10 § Needs); absent before the first and in older saves. */
+  viewSeen?: Tick;
   /** The hostile this civilian last ran or hid from, and when (10 § Behavior selection, step 1); absent before its first flight and in older saves. */
   fledFrom?: EntityId;
   fledTick?: Tick;
@@ -248,6 +251,8 @@ export interface Soldier {
   targetId: EntityId;
   cooldownUntil: Tick;
   lastShiftTick: Tick;
+  /** `16` § Squads, a duel: the foe he is sent out to alone, whatever his squad does; absent: none. */
+  duel?: EntityId;
 }
 
 export interface Patient {
@@ -563,7 +568,27 @@ export interface Squad {
 /** One of the hall that hurt a party: a dwarf, a beast by its species or a trap by its kind. */
 export interface HallDeed { readonly id: EntityId; readonly kind: 'dwarf' | 'beast' | 'trap'; readonly what: string; readonly name: string; readonly sex?: 0 | 1 }
 
+/**
+ * 18 § What an old hall is worth: what a goblin raid comes for in place of the hearth. `road`: it lies on a people's road
+ * (`tile` its camp). `call`: its captain stands at `tile` and calls out one dwarf, and nobody strikes till that is settled.
+ */
+export type PartyAim =
+  | { kind: 'road'; tile: TileIndex; people: Civ }
+  | {
+    kind: 'call'; tile: TileIndex; dwarfId: EntityId; name: string; captain: string;
+    /** The dwarf killed his brother; absent: many of his kin. */
+    brother?: true;
+    /** The tick his patience ends; absent: he has not begun to call. */
+    until?: Tick;
+    /** They have crossed arms. */
+    met?: true;
+    /** How it was settled; absent: it is not, and the truce holds. */
+    end?: 'won' | 'lost' | 'spared' | 'refused' | 'broken';
+  };
+
 export interface Party {
+  /** 18 § What an old hall is worth; absent: the raid comes for the hearth. */
+  aim?: PartyAim;
   civ: string;
   purpose: 'thief' | 'bandits' | 'ambush' | 'raid' | 'siege' | 'restless' | 'caravan' | 'beast';
   members: EntityId[];
@@ -636,6 +661,52 @@ export interface Party {
   wreck?: WreckState;
   /** 18 § Party AI, Freezing (T-1632): the ticks the party has stood in a cold that wounds. Absent: none. */
   frost?: { ticks: number; /** It stood in it at its last think. */ now?: true; /** It has been told of. */ told?: true };
+  /** 18 § Party AI, Shut in (T-1751): it has turned home and the hall's own works keep it. Absent: it never was. */
+  shutIn?: ShutInState;
+}
+
+/** 18 § Party AI, Shut in: a door, hatch, raised bridge, floodgate or wall of the hall's between a party and the way home. */
+export interface ShutInFace {
+  id: EntityId;
+  kind: 'door' | 'hatch' | 'bridge' | 'gate' | 'wall';
+  tile: TileIndex;
+  /** Where they stand at it, square to it first. */
+  stands: TileIndex[];
+}
+
+/** 18 § Party AI, Shut in. */
+export interface ShutInState {
+  /** The tick it was first shut in, put on by the days it was fed: the days without food count from here. */
+  since: Tick;
+  /** The members shut in now, in the party's order; empty: none is. */
+  who: EntityId[];
+  /** The tick the way out was last looked for. */
+  lookedTick: Tick;
+  /** What they stand at; absent: nothing of the hall's shuts them in. */
+  face?: ShutInFace;
+  /** Where the chief of them stands. */
+  at?: TileIndex;
+  /** Who of them works at it, and since when; `done`: a picklock's ticks. Absent: nobody can open it. */
+  work?: { id: EntityId; role: 'breaker' | 'picklock' | 'ram'; done: number; since: Tick };
+  /** Works they have given up on; absent: none. */
+  given?: EntityId[];
+  /** The work whose breaking has been told; absent: none. */
+  told?: EntityId;
+  /** They are at bay, and it has been told. */
+  cornered?: true;
+  /** The days gone by; absent: none. */
+  day?: number;
+  /** Days they ate of the hall's food (each puts `since` on by a day); absent: none. */
+  fed?: number;
+  /** Their offer: made and `open`, or the hall's answer. Absent: not made. */
+  offer?: 'open' | 'yes' | 'no';
+  /** The tick of the hall's first yes, and, while its word holds, the same tick; absent: never, or not now. */
+  word?: Tick;
+  truce?: Tick;
+  /** They have laid down what they took and their arms. */
+  paid?: true;
+  /** The tick of their last rush at the door; absent: none yet. */
+  rush?: Tick;
 }
 
 /** 18 § Great beasts: one kind of thing a beast has taken, and how many. */
@@ -785,6 +856,8 @@ export interface WreckState {
   /** The first tile of each thing no band could come at. */
   skipped: TileIndex[];
   lost: { buildings: [string, number][]; crops: number; goods: number; animals: number; fences: number };
+  /** 18 § Wrecking, Said through the door (T-1749): the turns a siege and the hall have had to speak; absent: none. */
+  talk?: number;
   /** What was lost has been told (`YardLost`). */
   told?: true;
 }

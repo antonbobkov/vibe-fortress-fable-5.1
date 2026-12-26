@@ -9,6 +9,8 @@ export interface TradeReader {
    */
   activeCaravan(): { civ: Civ; state: string; daysRemaining: number; depotId?: EntityId; tradeAsked?: boolean; merchantsDown?: true; edge?: Edge } | null;
   schedule(): Readonly<Record<string, string>>;
+  /** The next caravan to come, its day and its edge, as 18's goblins learn of it; null with none. Never told to the player. */
+  nextDue(): { readonly civ: Civ; readonly tick: number; readonly edge: Edge } | null;
   /** The year in which that people's next caravan is due, in the season {@link schedule} names. */
   dueYear(civ: Civ): number;
   isBanned(civ: Civ): boolean;

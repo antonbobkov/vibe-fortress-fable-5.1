@@ -71,6 +71,10 @@ export interface RoomHost {
   mood(dwarfId: EntityId): number;
   /** The value multiplier (thousandths) of a bar, for metal floors ("metal blocks value(bar)/5"). */
   barMult(): number;
+  /** 04's `inFall`: a running fall or its spray fills the tile. */
+  inFall?(i: TileIndex): boolean;
+  /** 03's `isBalcony`: a cavern's air over a drop, no way in. */
+  isBalcony?(i: TileIndex): boolean;
   /** 10's saved walking or sleeping bed hold. */
   sleepingBedHolder?(bedId: EntityId): EntityId;
 }
@@ -88,6 +92,8 @@ export interface RoomScore {
 /** Read-only facts for the room inspector; never stored in a Room component. */
 export interface RoomDiagnostics {
   readonly openBorder: readonly TileIndex[];
+  /** Border tiles that are a cavern's air over a drop: they close the room, and one sees out of it. */
+  readonly view: number;
   readonly missing: readonly ('bed' | 'table_chair' | 'hearth' | 'chest' | 'coffin' | 'rune_circle')[];
   /** Smoothed, unengraved floor tiles inside and wall tiles on the border that a dwarf can get at: engraving's room. */
   readonly plainSmoothed: number;
@@ -257,11 +263,17 @@ export class RoomStore {
       const n = this.map.offset(t, dx, dy, 0);
       if (n >= 0 && !inside.has(n)) border.add(n);
     }
+    let view = 0;
     const openBorder = Array.from(border).sort((a, b) => a - b).filter((tile) => {
       const kind = this.map.kindAt(tile);
       if (kind === TileKind.Wall || kind === TileKind.Fortification) return false;
       const b = this.host.buildings.get(this.map.buildingAtTile(tile));
       const tags = b === undefined ? [] : this.host.buildings.row(b.type).tags;
+      if (this.host.inFall?.(tile) === true) return false;
+      if (this.host.isBalcony?.(tile) === true) {
+        view += 1;
+        return false;
+      }
       return b?.state !== 'built' || !(tags.includes('door') || tags.includes('hatch'));
     });
     const surface = { plainSmoothed: 0, engraved: 0, engraveMax: 0, rough: 0, smoothGain: 0 };
@@ -278,7 +290,7 @@ export class RoomStore {
     if (typeId === 'hospital' && !within.some((id) => this.host.buildings.typeIdOf(id) === 'chest')) missing.push('chest');
     if (typeId === 'tomb' && this.tagged(within, 'coffin').length === 0) missing.push('coffin');
     if (typeId === 'sanctum' && this.tagged(within, 'rune_circle').length === 0) missing.push('rune_circle');
-    return { openBorder, missing, ...surface };
+    return { openBorder, view, missing, ...surface };
   }
 
   /**
@@ -391,7 +403,7 @@ export class RoomStore {
         else if (map.hasFlag(b, TileFlag.Smoothed)) wallScore += 2;
         continue;
       }
-      if (kind === TileKind.Fortification) continue;
+      if (kind === TileKind.Fortification || this.host.inFall?.(b) === true || this.host.isBalcony?.(b) === true) continue;
       const bid = map.buildingAtTile(b);
       const tags = bid === 0 ? [] : this.host.buildings.row((this.host.buildings.get(bid) as Building).type).tags;
       if (!(tags.includes('door') || tags.includes('hatch')) || this.host.buildings.get(bid)?.state !== 'built') enclosed = false;

@@ -22,6 +22,7 @@ import type { ItemsReader } from '@systems/items/reader';
 import type { MagicReader } from '@systems/magic';
 import type { Said } from './announcements';
 import { artifactWords, capitalize, isProperName, listText, materialItemName, speciesPlural, withArticle } from './messages';
+import { bayDoing } from './bay-lines';
 import type { Strings } from './strings';
 
 interface NamedRow {
@@ -189,10 +190,10 @@ export function withWords(strings: Strings, kind: string, breakers: readonly str
  * door (granite)", "east wall (oak)". The side is the hearth's compass point toward the face (the
  * map's centre with no hearth); `kind` is `door`, `wall`, `hatch` (the picklock's, T-823),
  * `rock` (thin rock a powder charge is packed against, T-826) or `bridge` (a raised drawbridge's
- * span, T-870).
+ * span, T-870) or `gate` (a floodgate, § Party AI, Shut in).
  */
 export function faceWords(strings: Strings, registry: Registry, readers: ReaderSet, tile: number, kind: string, material: string): string {
-  const what = strings.get(kind === 'wall' ? 'ui.breaker.face_wall' : kind === 'hatch' ? 'ui.breaker.face_hatch' : kind === 'rock' ? 'ui.breaker.face_rock' : kind === 'bridge' ? 'ui.breaker.face_bridge' : 'ui.breaker.face_door', { side: sideWords(strings, readers, tile) });
+  const what = strings.get(kind === 'wall' ? 'ui.breaker.face_wall' : kind === 'hatch' ? 'ui.breaker.face_hatch' : kind === 'rock' ? 'ui.breaker.face_rock' : kind === 'bridge' ? 'ui.breaker.face_bridge' : kind === 'gate' ? 'ui.breaker.face_gate' : 'ui.breaker.face_door', { side: sideWords(strings, readers, tile) });
   const name = registry.hasTable('materials') ? registry.table<NamedRow>('materials').byId(material)?.name : undefined;
   return name === undefined ? what : strings.get('ui.breaker.face_of', { face: what, material: name.toLowerCase() });
 }
@@ -388,6 +389,9 @@ export function partyDoingWords(strings: Strings, readers: ReaderSet, party: Par
     const own = `ui.threats.doing.beast.${beast.behaviorState}`;
     if (strings.has(own)) return strings.get(own);
   }
+  // 18 § Party AI, Shut in: at bay, breaking out, or going by our word.
+  const bay = bayDoing(strings, party);
+  if (bay !== null) return bay;
   if (party.state === 'loiter' && partyShooting(readers, registry, party)) return strings.get('ui.threats.doing.shooting');
   if (party.state === 'loiter') {
     const holding = party.loot.some((id) => {
@@ -524,7 +528,7 @@ export function bannerPartyText(strings: Strings, registry: Registry, readers: R
 }
 
 /** "14 goods", "a stolen item". */
-function goodsWords(strings: Strings, n: number): string {
+export function goodsWords(strings: Strings, n: number): string {
   return n === 1 ? strings.get('announce.goods_one') : strings.get('announce.goods', { n });
 }
 

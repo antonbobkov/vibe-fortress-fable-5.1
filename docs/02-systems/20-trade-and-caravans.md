@@ -100,6 +100,8 @@ A request finds the list's entry of its item whose material pool holds the mater
 
 Never in any list or request: deepsilver below reputation 75 (`DEEPSILVER_SALE_REP`), star steel, anything aged or vintage (a list names no age), silk cloth (they buy it), giant skulls, wyrmscale and hollow ichor (`NEVER_SOLD_ITEMS`, `NEVER_SOLD_MATERIALS`). A goods entry whose material pool is a class (`metal` crafts) never draws a never-sold material from it, so no caravan brings star steel. `SetRequests` naming one is refused with `not_traded`, and the requests editor refuses it with "The {civ} do not trade in that."; a request for deepsilver made at reputation 75 that has fallen below it is not brought.
 
+**The road held (18 § What an old hall is worth).** While goblins are on the map to lie on a people's road, that people's caravan stops a day short of the valley: `CaravanHeld { civ, edge, days }`, once. It looks again each day and comes on the first day the road is clear. After `ROAD_WAIT_DAYS` it turns back, `CaravanTurnedBack { civ, edge }`, and comes at its usual time the year after; nobody thinks the worse of the hall for it.
+
 ### Reputation effects
 
 | Reputation | Effect |
@@ -126,13 +128,15 @@ What the hall does at far places is heard of ([27](27-sorties.md) § What each p
 
 **A settlement robbed.** A steading of the Hillfolk or a grove of the Wildwood that the hall has robbed ([27](27-sorties.md) § The settlement) costs `SETTLEMENT_REP` with that people, reason `settlement_robbed`, and their next `CARAVAN_BAN_YEARS` visits: the ban runs from their next visit, not from the day, so that two caravans do not come, whatever the season. A longer ban stands. One of their caravans that is here has heard of it: waiting at the edge it goes home, and anywhere else it packs up and leaves as at the end of its stay, an open session closed and what it sold and bought kept (`CaravanLeaving` with `reason: robbed`: "The Hillfolk have heard what we did, and are packing up. Nobody shouts.").
 
+A people whose road the hall clears of goblins, driven off or destroyed, before their caravan has turned back gives `REP_ROAD_CLEARED`, reason `road_cleared`.
+
 Old root is the Wildwood's kin (18 § Great beasts): killing it costs `OLD_ROOT_REP` with them, and driving it off or paying it in logs nothing.
 
 Reputation drifts toward 0 each year: a favour (above 0) by `REP_DRIFT_FAVOUR_PER_YEAR` (1), a grudge (below 0) by `REP_DRIFT_GRUDGE_PER_YEAR` (3), so one trade over 100 ☼ a year with a people keeps its standing rising and an insult fades within a few years. The drift comes in silence with the turn of the year; on day `STANDING_DAY` of spring one note names the peoples whose favour faded (`StandingFaded`: "Our standing with the Hillfolk and the Mountainhome has faded a little: a year has gone by."). Reputation is kept with its fraction and shown as a whole number (rounded) everywhere a player reads it: the Civilizations panel, its log, the trade title.
 
 ## State
 
-- `schedule: Record<Civ, { nextArrivalTick, banUntilYear }>`, `activeCaravan: partyId | 0` (one at a time; if two would overlap, the second waits a day at the edge), `reputation` in `fortress`, `requests: Record<Civ, Request[]>`, `depotItems: Set<EntityId>` (fortress items at the depot), `merchantItems: Set<EntityId>`, `session: { depotId, traderId, merchantId, give, take, woodOffered, woodWarning, starSteelAsked? } | null` (`starSteelAsked` omitted while false), `lastBrought: Record<Civ, itemType[]>`.
+- `schedule: Record<Civ, { nextArrivalTick, banUntilYear, heldSince? }>` (`heldSince`: the day it stopped short of the valley, § Movement, *The road held*; absent: it has not), `activeCaravan: partyId | 0` (one at a time; if two would overlap, the second waits a day at the edge), `reputation` in `fortress`, `requests: Record<Civ, Request[]>`, `depotItems: Set<EntityId>` (fortress items at the depot), `merchantItems: Set<EntityId>`, `session: { depotId, traderId, merchantId, give, take, woodOffered, woodWarning, starSteelAsked? } | null` (`starSteelAsked` omitted while false), `lastBrought: Record<Civ, itemType[]>`.
 - Rng stream.
 
 ## Interfaces
@@ -140,6 +144,7 @@ Reputation drifts toward 0 each year: a favour (above 0) by `REP_DRIFT_FAVOUR_PE
 ### Reader
 
 - `trade.awayUntil(civ)` — the year a people that stays away comes again: 0 while it comes, Infinity while its standing is too low for it to come at all. The depot's line names it: "No caravan is at the depot. Caravans come: Hillfolk in summer. The Wildwood stay away until Year 6.", or "… stay away while our standing with them is this low."
+- `trade.nextDue()` — the next caravan to come, `{ civ, tick, edge }`, of a people that comes at all, or null. For 18 alone (§ What an old hall is worth): no line tells the player the day
 - `trade.activeCaravan()` (civ, state, days remaining of its stay at the depot or, while it waits at the edge, of its wait, with that edge, depot, whether a trade is asked for and remembered, `merchantsDown` when every merchant at the depot lies unconscious), `trade.schedule()` ("Hillfolk: summer", never the day), `trade.dueYear(civ)` (the year its next caravan is due), `trade.isBanned(civ)`
 - `trade.reputation(civ)`, `trade.marginPercent(civ)`, `trade.valuation(civ, itemId)`, `trade.price(civ, itemId)` (with the scarcity price), `trade.isScarce(itemId)` (a merchant good priced at the scarcity price), `trade.isMeal(itemId)` and `trade.mealsTaken()` (a cooked meal, and the meals the caravan here has taken this visit: § Meals), `trade.dislikes(civ, itemId)` (a good that people take offence at when offered: wood, or a wand, to the Wildwood), `trade.refuses(itemId)` (a good no merchant takes: an ill-omened artifact), `trade.affordable()` (the fortress's trade of the last year, at least `REQUEST_AFFORD_MIN`: a request dearer than it comes once)
 - `trade.depotItems()`, `trade.merchantItems()` (the merchants' goods, a packed good's container but not what it holds; old work first), `trade.requests(civ)`, `trade.lastBrought(civ)`
@@ -160,7 +165,7 @@ Reputation drifts toward 0 each year: a favour (above 0) by `REP_DRIFT_FAVOUR_PE
 
 ### Events emitted
 
-`CaravanArrived`, `CaravanOilLost { civ, partyId }` (§ Party, blasting oil), `TraderArtifactShown { itemId, civ, name, itemType, material, price, last }` (§ Party, Old work), `RequestMisread { civ, partyId, itemType, material, count, say }` (§ Requests), `CaravanWaiting { civ, partyId, edge, reason, days, depotId?, tile?, depotSide? }`, `CaravanAtDepot { civ, partyId, depotId }`, `CaravanDeparted`, `CaravanLost`, `TradeCompleted { civ, givenValue, receivedValue }`, `TradeRefused`, `TradeMissed { civ, depotId, traderId, reason? }`, `CaravanLeaving { civ, partyId, depotId, reason? }` (`reason: waiting` for a caravan still waiting at the edge, § Movement step 2; `reason: downed` for one that turns back with its unconscious, step 3; `reason: raiders` for one that packs up before raiders, `reason: stray` for one that goes home after a merchant died of a shot gone astray, step 5; `reason: robbed` for one whose people the hall has robbed, § Reputation effects), `CaravanHitAstray { civ, partyId, id, shooterId, missile }` (`missile`: `bolt`, `arrow` or another ammunition's item type, or `spell`), `DepotGoodsReturned { depotId, count }`, `GiftGiven`, `ReputationChanged { civ, delta, reason }`, `StandingFaded { civs }`, `CaravanAttacked { civ }`.
+`CaravanArrived`, `CaravanHeld { civ, edge, days }` and `CaravanTurnedBack { civ, edge }` (§ Movement, the road held), `CaravanOilLost { civ, partyId }` (§ Party, blasting oil), `TraderArtifactShown { itemId, civ, name, itemType, material, price, last }` (§ Party, Old work), `RequestMisread { civ, partyId, itemType, material, count, say }` (§ Requests), `CaravanWaiting { civ, partyId, edge, reason, days, depotId?, tile?, depotSide? }`, `CaravanAtDepot { civ, partyId, depotId }`, `CaravanDeparted`, `CaravanLost`, `TradeCompleted { civ, givenValue, receivedValue }`, `TradeRefused`, `TradeMissed { civ, depotId, traderId, reason? }`, `CaravanLeaving { civ, partyId, depotId, reason? }` (`reason: waiting` for a caravan still waiting at the edge, § Movement step 2; `reason: downed` for one that turns back with its unconscious, step 3; `reason: raiders` for one that packs up before raiders, `reason: stray` for one that goes home after a merchant died of a shot gone astray, step 5; `reason: robbed` for one whose people the hall has robbed, § Reputation effects), `CaravanHitAstray { civ, partyId, id, shooterId, missile }` (`missile`: `bolt`, `arrow` or another ammunition's item type, or `spell`), `DepotGoodsReturned { depotId, count }`, `GiftGiven`, `ReputationChanged { civ, delta, reason }`, `StandingFaded { civs }`, `CaravanAttacked { civ }`.
 
 ### Registrations
 
@@ -195,6 +200,8 @@ Job producer `trade` (`haul_to_depot`, `trade`); panel `civilizations` (reputati
 | `REQUEST_MISREAD_LINES` | 5 | The wordings that tell it |
 | `REQUEST_STREAM` | `20.requests` | The stream of a request's number and of the misreading |
 | `DEPOT_WAIT_DAYS` | 3 | *unmeasured* |
+| `ROAD_WAIT_DAYS` | 4 | Days a caravan waits short of the valley for its road |
+| `REP_ROAD_CLEARED` | 10 | Reputation for clearing it |
 | `CARAVAN_GAP_SEARCH_TILES` | 40000 | Tiles the search for where a caravan's way breaks visits at most (*unmeasured*) |
 | `CARAVAN_STAY_DAYS` | 5 | *unmeasured* |
 | `RAIDING` | raid, siege, bandits, beast | The party kinds whose warning or presence stops a stay's clock (§ Movement step 4) |

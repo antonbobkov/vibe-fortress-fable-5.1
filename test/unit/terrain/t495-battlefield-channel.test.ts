@@ -59,7 +59,7 @@ describe('T-495 an old channel on an old battlefield', () => {
     const wealths = rawTables()['wealthMultipliers'] as { sealedVaults: number }[];
     const noVaults = loadContent({ overrides: { wealthMultipliers: wealths.map((r) => ({ ...r, sealedVaults: 0 })) } });
     const plain = generateLocalMap({ ...FLAT_TEST_SPEC, seed: 'traits', traits: ['old_battlefield', 'gemsprings', 'sunken_halls'] }, noVaults).map;
-    expect(new StateHasher().array(plain.kind).array(plain.material).array(plain.fluid).array(plain.flags).digest()).toBe('c99da9d7d251f123');
+    expect(new StateHasher().array(plain.kind).array(plain.material).array(plain.fluid).array(plain.flags).digest()).toBe('7d1aba9da2e0562d'); // T-1761: magma pools sunk (c99da9d7d251f123 before).
     expect(result.spawns.filter((s) => s.type === 'wand')).toHaveLength(1);
     // T-1486: one of the skulls bears a name; without it they are the ones measured.
     const arms = result.spawns.filter((s) => !CHANNELS.includes(s.type)).map(({ name: _name, ...rest }) => rest);
@@ -68,7 +68,8 @@ describe('T-495 an old channel on an old battlefield', () => {
     // T-829: stage 8b's brimstone, on its own stream, changed the rock beside the magma (2d4839cf6e636e1f before it);
     // T-831: stage 10a's vaults their own tiles (4a672c9a1eb6e37c before them).
     // T-1456: the cavern lakes sunk one level at rest (c99da9d7d251f123 and d1d56662513dd58e before them).
-    expect(tiles).toBe('112d8c0f04d8e335');
+    // T-1761: the magma pools sunk as they are (112d8c0f04d8e335 before them).
+    expect(tiles).toBe('9b364415d567483f');
   });
 
   it('no other map holds a channel', () => {

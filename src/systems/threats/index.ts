@@ -6,6 +6,7 @@ import { seasonOf, yearOf } from '@core/calendar';
 import { C, type BeastTook } from '@core/components';
 import type { CommandType } from '@core/command-types';
 import type { EventType } from '@core/event-types';
+import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
 import {
@@ -33,10 +34,12 @@ import {
   THREATS_CADENCE,
   THREATS_PHASE,
   WARNING_DAYS,
+  CALL_GEAR_TIER,
   PARTY_HISTORY_DAYS,
   RENOWN_PORTABLE_CAP,
   RENOWN_TRADE_DAYS,
   RENOWN_HOLD_TAKEN,
+  RENOWN_WORD_KEPT,
   RENOWN_TREASURE_VAULT,
   POWDER_WITH_ROCKGNAW_YEAR,
   ENGINE_MIN_SIZE,
@@ -53,6 +56,7 @@ import { OpenHallView } from './open-hall';
 import { animalFelled, lineBroken, watchWrecks } from './wreck';
 import { humOfTheHidden } from './hum';
 import { leftInFrost } from './frost';
+import { answerOffer, offerStands, truceStruck } from './shut-in';
 import { countCasualty, killPercent, sawThePyre, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
 import { hiddenEyes } from './hidden-eyes';
 import { makeThreatsReader, sizeBandOf, type DueParty, type ThreatsReader } from './reader';
@@ -81,6 +85,7 @@ import {
   stepThreatParties,
   strikeBackAtTrader,
 } from './ai';
+import { AIM_STREAM, breakTruce, chooseAim, isOldHall, type AimHall, type AimPlan, type AimState } from './aims';
 import { answerTo, quietUntil, takenOfLate, winterShuts } from './answer';
 import type {
   OwedRaid,
@@ -186,7 +191,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   override readonly cadence: number = 1;
   override readonly phase: number = 0;
 
-  override readonly ownsCommands: readonly CommandType[] = [];
+  override readonly ownsCommands: readonly CommandType[] = ['AnswerRaiders'];
   override readonly subscribes: readonly EventType[] = [
     'DayPassed',
     'HourPassed',
@@ -234,6 +239,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // 18 § The answer: a raid of the hall's on a far place.
     'PlaceSacked',
     'GraveRobbed',
+    // 18 § Party AI, Shut in: raiders let go by the hall's word came home.
+    'RaidersShutIn',
+    // 18 § What an old hall is worth: how the road went.
+    'RaidEnded',
   ];
 
   private releaseDestroyObserver: (() => void) | null = null;
@@ -263,6 +272,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   /** When the hall took a camp of the goblins', within the last year. */
   private taken: Tick[] = [];
   private pendingSpawns: PendingSpawnState[] = [];
+  /** 18 § What an old hall is worth. */
+  private aims: AimState = {};
   private readerRef: ThreatsReader | null = null;
 
   private entities!: EntityStore;
@@ -321,6 +332,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.taken = [];
     this.mist = null;
     this.beasts = null;
+    this.aims = {};
 
     this.deepState.pressure = ctx.world.fortress?.deepPressure ?? 0;
     this.deepState.level = ctx.world.fortress?.deepLevel ?? 0;
@@ -367,6 +379,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       severity: 'alert',
       stringKey: 'announce.threat_warning',
     });
+    // 18 § What an old hall is worth.
+    ctx.register.announcement('CaptainCalls', { severity: 'danger', stringKey: 'announce.captain_calls' });
+    ctx.register.announcement('CaptainAnswered', { severity: 'alert', stringKey: 'announce.captain_answered', keyField: 'how' });
     // 18 § The answer.
     ctx.register.announcement('ReprisalOwed', { severity: 'alert', stringKey: 'announce.reprisal.owed' });
     ctx.register.announcement('GoblinsQuiet', { severity: 'note', stringKey: 'announce.reprisal.quiet', keyField: 'how' });
@@ -434,6 +449,12 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     ctx.register.announcement('PartyFreezing', { severity: 'alert', stringKey: 'announce.party_freezing' });
     ctx.register.announcement('OutdoorWrecked', { severity: 'note', stringKey: 'announce.wrecked', keyField: 'how', oneOf: { field: 'how', values: ['alight', 'broken', 'trampled', 'torn_down'] } });
     ctx.register.announcement('YardLost', { severity: 'alert', stringKey: 'announce.yard_lost' });
+    // 18 § Party AI, Shut in: raiders on their way home behind a shut gate.
+    ctx.register.announcement('RaidersShutIn', { severity: 'alert', stringKey: 'announce.shut_in', keyField: 'what', oneOf: { field: 'what', values: ['work', 'cornered', 'waited', 'broken'] } });
+    ctx.register.announcement('RaidersShutIn', { severity: 'danger', stringKey: 'announce.shut_in', keyField: 'what', oneOf: { field: 'what', values: ['rush'] } });
+    ctx.register.announcement('RaidersShutIn', { severity: 'note', stringKey: 'announce.shut_in', keyField: 'what', oneOf: { field: 'what', values: ['fed', 'paid', 'starved', 'kept'] } });
+    ctx.register.announcement('RaidersOffer', { severity: 'alert', stringKey: 'announce.raiders_offer' });
+    ctx.register.announcement('SiegeTalk', { severity: 'note', stringKey: 'announce.siege_talk' });
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs." (a flight on blood is not announced).
     ctx.register.announcement('HostileFled', {
       severity: 'note',
@@ -563,11 +584,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   }
 
   /** 18 § Artifacts in captains' hands: what the first captain of a party warned of today will carry; null for nothing. */
-  private captainArtFor(kind: string, year: number, ctx: TickContext): CaptainArt | null {
+  private captainArtFor(kind: string, year: number, ctx: TickContext, sure = false): CaptainArt | null {
     if (ctx.world.services.items?.layArtifact === undefined) return null;
     const pending = this.pendingArrivals.flatMap((a) => (a.captainArt === undefined ? [] : [a.captainArt]));
     return rollCaptainArt(ctx.registry, {
-      kind, schedulePeril: this.peril + this.renownStep, year, tier: calculateGearTier(this.peril, kind, true), records: artifactRecords(ctx), pending,
+      kind, schedulePeril: this.peril + this.renownStep, year, tier: sure ? CALL_GEAR_TIER : calculateGearTier(this.peril, kind, true), records: artifactRecords(ctx), pending, ...(sure ? { sure: true as const } : {}),
     }, () => ctx.world.rngFor(ARTIFACT_STREAMS.captain));
   }
 
@@ -656,6 +677,31 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     ctx.emit({ type: 'GoblinsQuiet', place, until, how: 'lull' });
   }
 
+  /** 18 § What an old hall is worth: what the choice of an aim reads of the hall. */
+  private aimHall(): AimHall {
+    return { peril: this.peril, renown: this.renownVal, edges: this.spec?.civEdges ?? {} };
+  }
+
+  /** The same: what its warning says of it, and that is all that is ever said of the road's paying. */
+  private warnedAim({ aim, easy }: AimPlan): Record<string, unknown> {
+    delete this.aims.easy;
+    return aim.kind === 'road' ? { aim: 'road', people: aim.people, tile: aim.tile, ...(easy === true ? { easy } : {}) }
+      : { aim: 'call', dwarfId: aim.dwarfId, name: aim.name, captain: aim.captain, ...(aim.brother === true ? { brother: true } : {}) };
+  }
+
+  /** The same: the dwarf who killed a captain of theirs is remembered by an old hall's goblins. */
+  private slewCaptain(by: EntityId, ctx: TickContext): void {
+    if (!isOldHall(this.aimHall()) || !ctx.world.entities.has(by, C.Attributes) || ctx.world.entities.get(by, C.Creature)?.faction !== 'fortress') return;
+    this.aims.slayers = [...(this.aims.slayers ?? []).filter((id) => id !== by), by];
+  }
+
+  /** The same: a road that nobody came out to is held again. */
+  private raidOver(event: GameEvent, ctx: TickContext): void {
+    if (ctx.world.entities.get(event['partyId'] as EntityId, C.Party)?.aim?.kind !== 'road' || (event['outcome'] !== 'withdrew' && event['outcome'] !== 'looted')) return;
+    this.aims.next = 'road';
+    this.aims.easy = true;
+  }
+
   /** 18 § The answer: the first raid owed is warned of when its day has come and nobody else is about. */
   private owedDay(ctx: TickContext): void {
     if (this.lull !== undefined && ctx.tick >= this.lull.until) this.lull = undefined;
@@ -701,6 +747,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         a.breakers ?? this.breakersFor(a.kind, ctx.tick, a.size),
         a.captainArt === undefined ? undefined : captainArtifact(a.captainArt, artifactRecords(ctx), ctx.tick),
         a.bonecaller === true,
+        a.aim,
       );
       this.pendingSpawns.push(...pendingSpawns);
       const entry = a.cause === undefined ? this.schedule.get(a.kind) : undefined;
@@ -783,16 +830,24 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           if (arrivalSeason === 3) continue;
         }
 
+        // 18 § What an old hall is worth: a raid may have something of its own to come for, and wait for its day.
+        const chosen = kind === 'raid' ? chooseAim(ctx, this.aimHall(), this.aims, () => ctx.world.rngFor(AIM_STREAM)) : null;
+        if (chosen !== null && 'until' in chosen) {
+          entry.nextTick = chosen.until;
+          continue;
+        }
+
         const civ = kind === 'bandits' ? 'hillfolk' : 'gloam';
-        const edge = (this.spec?.civEdges?.[civ as 'gloam' | 'hillfolk'] ?? 'n') as Edge;
+        const edge = chosen?.edge ?? (this.spec?.civEdges?.[civ as 'gloam' | 'hillfolk'] ?? 'n') as Edge;
         const size = calculatePartySize(entry.base, entry.perRenown, entry.max, this.renownVal);
 
         if (entry.warningDays > 0) {
           // 18 § Siege breakers: the roles that come are fixed when the warning names them.
-          const breakers = this.breakersFor(kind, ctx.tick, size);
+          const breakers = chosen?.aim.kind === 'road' ? [] : this.breakersFor(kind, ctx.tick, size);
+          const lead = chosen === null ? leadTicks : chosen.days * TICKS_PER_DAY;
           // 18 § Arrival and warning: the band counts every member that comes, those on top of
           // `size` (captains, trollkin, hexers, breakers) too.
-          const year = yearOf(ctx.tick + leadTicks + 1);
+          const year = yearOf(ctx.tick + lead + 1);
           // 25 § Hexers, Who comes: the peril brings a bone-caller, or the bodies that lie in the open today do.
           const schedulePeril = this.peril + this.renownStep;
           const bodies = ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').bodiesInTheOpen() : 0;
@@ -812,15 +867,16 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             breakers,
             ...caller,
             ...wary,
+            ...(chosen === null ? {} : this.warnedAim(chosen)),
           });
           if (caller.bonecaller === true) {
             const drawn = bonecallerCount(kind, schedulePeril, year) === 0 ? { drawn: true as const } : {};
             ctx.emit({ type: 'BonecallerWarned', kind, edge, bodies, ...drawn });
           }
-          const art = this.captainArtFor(kind, year, ctx);
+          const art = this.captainArtFor(kind, year, ctx, chosen?.aim.kind === 'call');
           if (art !== null) ctx.emit({ type: 'CaptainArtifactWarned', kind, edge, ...captainArtSeen(ctx.registry, art, artifactRecords(ctx)) });
 
-          entry.pendingSpawnTick = ctx.tick + leadTicks + 1;
+          entry.pendingSpawnTick = ctx.tick + lead + 1;
           this.pendingArrivals.push({
             kind,
             civ,
@@ -829,11 +885,13 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             edge,
             warningEmitted: true,
             members,
-            ...(breakers.length > 0 ? { breakers } : {}),
+            ...(breakers.length > 0 || chosen !== null ? { breakers } : {}),
             ...caller,
             ...wary,
             ...(art === null ? {} : { captainArt: art }),
+            ...(chosen === null ? {} : { aim: chosen.aim }),
           });
+          if (chosen !== null) this.aims.last = chosen.aim.kind;
 
           // Roll next interval
           const intervalDays = this.rng.int(entry.intervalMin, entry.intervalMax);
@@ -861,6 +919,12 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       this.processArrivalsAndSpawns(ctx);
       dailyCavernRespawn(ctx, this.rng, this.traits, this.monsterInfo, this.webs);
       spinSpiderWebs(ctx, this.monsterInfo, this.webs);
+    } else if (event.type === 'RaidersShutIn') {
+      if (event['what'] !== 'kept') return;
+      this.renownEarned += RENOWN_WORD_KEPT;
+      this.renownVal = renownTotal(this.renownParts, this.renownEarned);
+    } else if (event.type === 'RaidEnded') {
+      this.raidOver(event, ctx);
     } else if (event.type === 'GraveRobbed') {
       this.graves.push(...graveRobbed(ctx, event));
     } else if (event.type === 'PlaceSacked') {
@@ -971,6 +1035,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         if (P) {
           if (P.purpose === BEAST_KIND && event.type === 'CreatureDied') dropSack(P, event['tile'] as TileIndex, ctx, () => ctx.world.rngFor(BEAST_STREAM));
           if (event.type === 'CreatureDied' && P.captainIds?.includes(cId) === true && this.ownTrap(Number(event['killerId'] ?? 0), ctx)) this.heardOfTraps.add(P.civ);
+          if (event.type === 'CreatureDied' && P.captainIds?.includes(cId) === true && P.civ === 'gloam') this.slewCaptain(Number(event['killerId'] ?? 0), ctx);
           if (event.type === 'CreatureDied') releaseStolenAnimals(cId, event['tile'] as TileIndex, P, ctx);
           if (event.type === 'CreatureDied' && event['mistake'] === undefined) {
             const killer = Number(event['killerId'] ?? 0) as EntityId;
@@ -1040,6 +1105,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       rouseKeeper(ctx, event['attackerId'] as EntityId, event['defenderId'] as EntityId);
       engageBeast(ctx, event['defenderId'] as EntityId, event['attackerId'] as EntityId);
       strikeBackAtTrader(ctx, event['defenderId'] as EntityId, event['attackerId'] as EntityId);
+      truceStruck(ctx, event['defenderId'] as EntityId, event['attackerId'] as EntityId);
+      // 18 § What an old hall is worth: a blow at one of a party that holds its hand, hit or miss; one gone astray is none.
+      const party = ctx.world.entities.get(event['defenderId'] as EntityId, C.Hostile)?.partyId ?? 0;
+      if (party !== 0 && event['aimedAt'] === undefined) breakTruce(party, ctx.world.entities.get(party, C.Party), event['attackerId'] as EntityId, event['defenderId'] as EntityId, ctx);
       // 18 § Morale: a hit from one of its own (a careless archer's arrow) shakes the party.
       if (event['outcome'] !== 'hit') return;
       beastDived(ctx, event['attackerId'] as EntityId);
@@ -1087,6 +1156,18 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         }
       }
     }
+  }
+
+  /** 18 § Party AI, Shut in: the hall's answer to raiders who offer to pay their way out. */
+  override applyCommand(cmd: Command, ctx: TickContext): CommandResult {
+    if (cmd.type !== 'AnswerRaiders') return reject('not_found');
+    const answer = cmd['answer'];
+    if (answer !== 'yes' && answer !== 'no') return reject('bad_setting');
+    const partyId = cmd['partyId'];
+    const P = typeof partyId === 'number' && ctx.world.entities.alive(partyId) ? ctx.world.entities.get(partyId, C.Party) : undefined;
+    if (P === undefined || !offerStands(P, ctx.tick)) return reject('not_found');
+    answerOffer(P, answer === 'yes', ctx);
+    return OK;
   }
 
   override tick(ctx: TickContext): void {
@@ -1174,6 +1255,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       ...(this.graves.length === 0 ? {} : { graves: structuredClone(this.graves) }),
       ...(this.mist !== null ? { mist: copyMist(this.mist) } : {}),
       ...(this.beasts !== null ? { beasts: structuredClone(this.beasts) } : {}),
+      ...(Object.keys(this.aims).length === 0 ? {} : { aims: structuredClone(this.aims) }),
       rng: this.rng.state(),
     };
   }
@@ -1194,6 +1276,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.skullSold = false;
     this.mist = state.mist === undefined ? null : copyMist(state.mist);
     this.beasts = state.beasts === undefined ? null : structuredClone(state.beasts);
+    this.aims = structuredClone(state.aims ?? {});
     this.deepState.pressure = ctx.world.fortress?.deepPressure ?? 0;
     this.deepState.level = ctx.world.fortress?.deepLevel ?? 0;
 

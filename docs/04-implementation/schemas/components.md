@@ -78,6 +78,7 @@ interface Brain { behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | '
                   behaviorUntil: Tick /* idle wait or cornered civilian combat deadline */; targetTile: TileIndex; activity: string; lastMistTick: Tick;
                   lastOutdoorThoughtHour: number; daysUnderground: number;
                   fireFlight?: Tick /* last tick in danger from fire or fleeing it; absent before the first flight and in older saves */;
+                  viewSeen?: Tick /* last tick a view over a cavern moved it (10 § Needs); absent before the first and in older saves */;
                   fledFrom?: EntityId; fledTick?: Tick /* the hostile the civilian last ran or hid from, and when (10 § Behavior selection, step 1); absent before the first flight and in older saves */;
                   watchSince?: Tick /* 10 § Behavior selection step 5: the tick the soldier's watch at its post began; absent off a watch and in older saves */;
                   watchLeft?: boolean /* left its post for a need since watchSince: its return begins a new watch; absent: no */;
@@ -92,7 +93,7 @@ interface Mood { value: number; tier: MoodTier; thoughts: ActiveThought[]; sulkC
 interface Equipment { weapon: EntityId; shield: EntityId; armor: Record<'head'|'body'|'arms'|'legs'|'feet', EntityId>;
                       clothing: Record<'body'|'legs'|'feet'|'over', EntityId>; quiver: EntityId }
 interface Soldier { squadId: EntityId; onDuty: boolean; stance: 'hold' | 'pursue'; targetId: EntityId;
-                    cooldownUntil: Tick; lastShiftTick: Tick }
+                    cooldownUntil: Tick; lastShiftTick: Tick; duel?: EntityId /* 16 § Squads, a duel: the captain he is sent out to alone; absent: none */ }
 interface Patient { hospitalZoneId: EntityId; bedId: EntityId; needs: string[] /* job kinds */; admittedTick: Tick;
                     washed?: true /* washed with soap this admission (17); absent: not */;
                     noDressingAlerted?: Tick /* the tick of its `NoDressing` alert (17); absent: none raised */;
@@ -162,11 +163,13 @@ interface Squad { name: string; leaderId: EntityId; members: EntityId[]; mode: '
                   coverTold?: EntityId /* the party, or lone foe, the log last told of that for; absent: none */;
                   muster?: { targetId: EntityId; since: Tick; closed?: true } /* a kill order's squad waiting for its last members within sight of the creature (16 § Squads), closed once it has gone in; absent: nobody is there yet */;
                   standBy?: { memberId: EntityId; since: Tick; bearerId?: EntityId; over?: true } /* the member who lies hurt outdoors and whom the squad stands by, who of it carries him home, and `over` once it stands by no more (16 § Squads); absent: nobody lies out */ }
+type PartyAim = { kind: 'road'; tile: TileIndex; people: Civ }
+              | { kind: 'call'; tile: TileIndex; dwarfId: EntityId; name: string; captain: string; brother?: true; until?: Tick /* absent: he has not begun to call */; met?: true; end?: 'won'|'lost'|'spared'|'refused'|'broken' /* absent: the truce holds */ };
 type SquadOrder = { kind: 'kill'; targetId: EntityId } | { kind: 'station'; tile: TileIndex }
                 | { kind: 'patrol'; tiles: TileIndex[] } | { kind: 'follow'; dwarfId: EntityId };
 interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush'|'raid'|'siege'|'restless'|'caravan'|'beast';
                   members: EntityId[]; leaderId: EntityId; state: string; goalTile: TileIndex; goalEntity: EntityId;
-                  arrivedTick: Tick; stateSince: Tick; loot: EntityId[]; edge: Edge; size: number; outcome?: string; despawnedCount?: number; escapedLootCount?: number; captainIds?: EntityId[]; wary?: true /* 18 § Party AI, Heard of the gateway: somebody else goes ahead of its captains; absent: no */; trapsMet?: EntityId[] /* 18 § Morale: the hall's traps that have shaken a wary party, once each; absent: none */; deeds?: { id: EntityId; kind: 'dwarf'|'beast'|'trap'; what: string; name: string; sex?: 0|1 }[] /* 18 § Party AI, Who drove them off: who of the hall has hurt it, once each; absent: nobody */;
+                  arrivedTick: Tick; stateSince: Tick; loot: EntityId[]; edge: Edge; size: number; outcome?: string; despawnedCount?: number; escapedLootCount?: number; captainIds?: EntityId[]; aim?: PartyAim /* 18 § What an old hall is worth; absent: the hearth */; wary?: true /* 18 § Party AI, Heard of the gateway: somebody else goes ahead of its captains; absent: no */; trapsMet?: EntityId[] /* 18 § Morale: the hall's traps that have shaken a wary party, once each; absent: none */; deeds?: { id: EntityId; kind: 'dwarf'|'beast'|'trap'; what: string; name: string; sex?: 0|1 }[] /* 18 § Party AI, Who drove them off: who of the hall has hurt it, once each; absent: nobody */;
                   morale?: number /* 18 § Morale, 0 to 100; absent: the purpose's starting morale */; captainLost?: boolean /* the last captain's loss has been taken from morale (once); absent: not yet */;
                   animalCarriers?: Record<EntityId, EntityId>; goalUnreachable?: boolean; walkUnreachable?: boolean; goalIdleSince?: Tick; ambushSprung?: boolean; blowSince?: Tick; foughtSince?: Tick; stalled?: boolean;
                   breakers?: string[]; breach?: Record<string, BreachPlan> /* 18 § Siege breakers: the roles it came with and each role's plan; absent: none */;
@@ -176,7 +179,12 @@ interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush
                   beast?: BeastVisit /* 18 § Great beasts: the visit; absent: every other purpose */;
                   breached?: true /* 18 § Siege breakers, Wrecking: a door, a lock or a wall of the hall gave while it was here; absent: no */;
                   wreck?: WreckState /* 18 § Siege breakers, Wrecking; absent: it has not looked in vain for a way in */;
-                  frost?: { ticks: number; now?: true; told?: true } /* 18 § Party AI, Freezing: ticks stood in a cold that wounds, whether it stands in it now, whether it is told; absent: none */ }
+                  frost?: { ticks: number; now?: true; told?: true } /* 18 § Party AI, Freezing: ticks stood in a cold that wounds, whether it stands in it now, whether it is told; absent: none */;
+                  shutIn?: ShutInState /* 18 § Party AI, Shut in; absent: it never was */ }
+interface ShutInFace { id: EntityId; kind: 'door'|'hatch'|'bridge'|'gate'|'wall'; tile: TileIndex; stands: TileIndex[] /* square to it first */ }
+interface ShutInState { since: Tick /* put on by each day it was fed */; who: EntityId[] /* shut in now; empty: none */; lookedTick: Tick; face?: ShutInFace; at?: TileIndex /* where the chief of them stands */;
+                        work?: { id: EntityId; role: 'breaker'|'picklock'|'ram'; done: number /* a picklock's ticks */; since: Tick }; given?: EntityId[] /* works given up */; told?: EntityId /* the work told of */; cornered?: true;
+                        day?: number; fed?: number; offer?: 'open'|'yes'|'no' /* absent: not made */; word?: Tick /* of the first yes */; truce?: Tick /* the same, while the word holds */; paid?: true; rush?: Tick }
 interface BeastTook { what: string /* food, drink, hoard, crops or animal */; id: string; material?: string; count: number; worth?: number /* the lot, in marks; absent: counted in units */ }
 interface BeastBurn { what: 'building'|'crops'; id: EntityId; typeId: string; number: number; tiles: TileIndex[]; stand: TileIndex; since?: Tick }
 interface BeastVisit { species: string; stayUntil: Tick; engaged?: Tick /* absent: let be */; quarrel?: { ground: TileIndex; last: Tick } /* let be, whom it went for on its ground: where it stood as it began, the last tick it held to it */; calmUntil?: Tick /* let be, a blow of its own went home: it minds nobody until then */; took: BeastTook[]; day?: BeastTook[] /* since its last note */;
@@ -189,7 +197,7 @@ interface WreckState { idleSince?: Tick /* no way in the making since then */; s
                        bands: { crew: EntityId[]; kind: WreckKind; id: EntityId; tiles: TileIndex[]; stands: TileIndex[]; torch: boolean; done: number; since: Tick }[];
                        fires: { since: Tick; tiles: TileIndex[]; id: EntityId; typeId: string; number: number; goods: [EntityId, number][] }[];
                        skipped: TileIndex[] /* things no band could come at, by first tile, an animal as its id negated */;
-                       lost: { buildings: [string, number][]; crops: number; goods: number; animals: number; fences: number }; told?: true /* YardLost has gone out */ }
+                       lost: { buildings: [string, number][]; crops: number; goods: number; animals: number; fences: number }; told?: true /* YardLost has gone out */; talk?: number /* turns to speak through the door had */ }
 // BreachPlan (18 § Siege breakers): one breaker role's face (its target and tile, the tiles its crew stands on, its kind: door, wall, hatch, tunnel, rock or bridge), when it was planned and whether it was worked, and each role's own progress (a picklock's, a digger's route, the rockgnaw's, a powder crew's charge, a ladder's crew, state, landing, climber and pushes under `ladder`, `ladder:1`, …, and the catapult's crew, firing tile and stones); its fields are in src/core/components.ts, each optional one absent meaning none
                   done?: number; heard?: boolean; wrong?: boolean; route?: TileIndex[]; step?: number }   // 18 § Siege breakers: one breaker role's face, its stands and its work; route and step a digger's tunnel
 interface Hostile { partyId: EntityId; role: string; behaviorState: string; stealthed: boolean; spotted: boolean;
@@ -202,7 +210,7 @@ interface Hostile { partyId: EntityId; role: string; behaviorState: string; stea
                     frostHours?: number /* hours one left behind has lain senseless in a cold that wounds (18 § Party AI, Left behind); absent: none */;
                     hummed?: true /* an artifact has hummed of it (18 § Stealth, the hum); absent: no */;
                     leftFaceId?: EntityId /* the face a dropped ram's crew leave and never strike again (18 § Siege breakers, T-852); absent: none */;
-                    quiet?: true /* a great beast let be: it minds nobody and nobody minds it unasked (18 § Great beasts); absent: no */;
+                    quiet?: true /* a great beast let be, or a raider who has the hall's word (18 § Party AI, Shut in): it minds nobody and nobody minds it unasked (18 § Great beasts); absent: no */;
                     outdoors?: true /* a great beast nobody has struck walks only under the open sky (18 § Great beasts); absent: anywhere */;
                     rose?: TileIndex /* a restless dead's: the tile it stood up on (18 § Party composition, The dead who rise); absent: every other hostile, and in older saves */ }
 interface Tame { pastureId: EntityId; condition: number; trained: 'none'|'war'|'hunting'; assignedTo: EntityId;

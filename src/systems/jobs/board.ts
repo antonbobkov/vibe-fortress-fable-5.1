@@ -13,6 +13,7 @@ import { mayMind } from '@core/keeper';
 import type { JobProducer, JobsApi, MovementApi, ReaderSetLike, TickContext, WorldLike } from '@core/system';
 import type { Registry } from '@core/registry';
 import type { EntityId, Priority, TileIndex } from '@core/types';
+import { underWater } from '@core/wading';
 import { hostileReaches, walksTo } from '@systems/combat/threats';
 import { ADULT_AGE_YEARS, THREAT_RADIUS } from '@systems/dwarves/constants';
 import { burnsNear } from '@systems/dwarves/fire';
@@ -34,6 +35,10 @@ import {
   RESERVE_KEEP_TICKS,
   STANDING_ORDERS,
   STAND_POCKET_TILES,
+  TURN_BACK_FORGET_TICKS,
+  TURN_BACK_TIMES,
+  TURN_BACK_WAIT_MAX_TICKS,
+  TURN_BACK_WAIT_TICKS,
 } from './constants';
 import { nearestTo } from './lever-way';
 import { NO_ITEMS, type ItemSource, type JobSink, type JobSpec } from './producers';
@@ -398,7 +403,7 @@ export class JobBoard implements JobsApi, JobSink {
   standTiles(job: Job): TileIndex[] {
     const map = this.world.map;
     const wt = job.workTile;
-    if (typeof wt === 'number') return this.enterable(wt) ? [wt] : [];
+    if (typeof wt === 'number') return this.standable(job, wt) ? [wt] : [];
     if (isLifted(job)) {
       const bed = this.carryBed(job);
       return this.enterable(bed) ? [bed] : [];
@@ -407,16 +412,16 @@ export class JobBoard implements JobsApi, JobSink {
     if (!map.validIndex(target)) return [];
     const out: TileIndex[] = [];
     if (wt === 'at') {
-      if (this.enterable(target)) out.push(target);
+      if (this.standable(job, target)) out.push(target);
     } else {
       for (const n of map.neighbors8(target)) {
-        if (this.readers.pathing.passable(n, 'walker', FORTRESS_WALKER)) out.push(n);
+        if (this.standable(job, n)) out.push(n);
       }
     }
     // A producer may add stand tiles its rules allow (03: the stairs above or below a stairwell tile).
     const producer = this.producers.find((p) => p.id === job.producer);
     for (const extra of producer?.extraStandTiles?.(job) ?? []) {
-      if (!out.includes(extra) && this.readers.pathing.passable(extra, 'walker', FORTRESS_WALKER)) out.push(extra);
+      if (!out.includes(extra) && this.standable(job, extra)) out.push(extra);
     }
     return out.sort((a, b) => a - b);
   }
@@ -524,6 +529,48 @@ export class JobBoard implements JobsApi, JobSink {
    */
   private enterable(t: TileIndex): boolean {
     return this.world.map.validIndex(t) && this.readers.pathing.passable(t, 'walker', FORTRESS_WALKER);
+  }
+
+  /** Whether a tile lies under water too deep to stop in (`underWater`): no stand tile, and nothing on it is fetched. */
+  sunk(t: TileIndex): boolean {
+    return this.world.map.validIndex(t) && underWater(this.world.map, t);
+  }
+
+  /**
+   * A tile a worker may stand on for the job: one a fortress walker may enter, and not under water, where
+   * nobody stops (10 § Behavior selection). A fallen dwarf is taken up out of it without a stop.
+   */
+  private standable(job: Job, t: TileIndex): boolean {
+    return this.enterable(t) && (!this.sunk(t) || this.typeId(job) === CARRY_PATIENT);
+  }
+
+  /** The first tile, in index order, that the job could be done from were it not under water, and that a worker with its labor walks to; -1 for none. */
+  sunkStand(job: Job): TileIndex {
+    const seats = this.laborSeats(this.jobLabor(job));
+    const target = this.anchorTile(job);
+    if (seats === null || !this.world.map.validIndex(target) || this.typeId(job) === CARRY_PATIENT) return -1;
+    const at = typeof job.workTile === 'number' ? [job.workTile] : job.workTile === 'at' ? [target] : this.world.map.neighbors8(target);
+    const extra = this.producers.find((p) => p.id === job.producer)?.extraStandTiles?.(job) ?? [];
+    return [...at, ...extra].filter((t) => this.sunk(t) && this.seated(seats, t)).sort((a, b) => a - b)[0] ?? -1;
+  }
+
+  /**
+   * `jobs.underWater(id)` (§ Blocking and retry): where the water lies that keeps everybody from a job, when that is
+   * what does: on the tool or the input it waits for, or on every tile it could be done from. Reads only.
+   */
+  underWater(job: Job): { readonly tile: TileIndex; readonly what: 'stand' | 'input' | 'tool'; readonly item: EntityId } | null {
+    const reason = job.blockedReason;
+    if (reason === 'missing_input' || reason === 'no_tool') {
+      const from = this.retryOrigin(job);
+      if (from < 0) return null;
+      const input = reason === 'no_tool' ? undefined : job.inputs[this.unfoundInput(job)];
+      const item = reason === 'no_tool' ? (job.tool === null ? 0 : this.items.sunkTool?.(job.tool, from, jobToolMaterial(job)) ?? 0)
+        : input === undefined ? 0 : this.items.sunkItem?.({ ...input.filter, excludeIds: [...(input.filter.excludeIds ?? []), ...input.reserved, ...input.delivered] }, from) ?? 0;
+      return item === 0 ? null : { tile: this.items.tileOf(item), what: reason === 'no_tool' ? 'tool' : 'input', item };
+    }
+    if ((job.state !== 'open' && reason !== 'unreachable') || this.reachedStand(job, this.standTiles(job)) !== undefined) return null;
+    const tile = this.sunkStand(job);
+    return tile < 0 ? null : { tile, what: 'stand', item: 0 };
   }
 
   /**
@@ -641,22 +688,22 @@ export class JobBoard implements JobsApi, JobSink {
     const bed = this.carryBed(job);
     if (bed >= 0 && !(this.joined(from, label, bed) && this.enterable(bed))) return false;
     const wt = job.workTile;
-    if (typeof wt === 'number') return this.joined(from, label, wt) && this.enterable(wt);
+    if (typeof wt === 'number') return this.joined(from, label, wt) && this.standable(job, wt);
     const target = this.anchorTile(job);
     const map = this.world.map;
     if (!map.validIndex(target)) return false;
     if (wt === 'at') {
-      if (this.joined(from, label, target) && this.enterable(target)) return true;
+      if (this.joined(from, label, target) && this.standable(job, target)) return true;
     } else {
       for (const n of map.neighbors8(target)) {
-        if (this.readers.pathing.passable(n, 'walker', FORTRESS_WALKER) && this.joined(from, label, n)) {
+        if (this.standable(job, n) && this.joined(from, label, n)) {
           return true;
         }
       }
     }
     const producer = this.producers.find((p) => p.id === job.producer);
     for (const extra of producer?.extraStandTiles?.(job) ?? []) {
-      if (this.readers.pathing.passable(extra, 'walker', FORTRESS_WALKER) && this.joined(from, label, extra)) {
+      if (this.standable(job, extra) && this.joined(from, label, extra)) {
         return true;
       }
     }
@@ -851,7 +898,7 @@ export class JobBoard implements JobsApi, JobSink {
     const type = this.registry.table<JobTypeRow>('jobTypes').byId(jobType);
     const seats = type === undefined || tiles.length === 0 ? null : this.laborSeats(this.laborOf(type.labor));
     if (seats === null) return [];
-    return tiles.filter((tile) => this.world.map.neighbors8(tile).some((n) => this.enterable(n) && this.seated(seats, n)));
+    return tiles.filter((tile) => this.world.map.neighbors8(tile).some((n) => this.enterable(n) && !this.sunk(n) && this.seated(seats, n)));
   }
 
   private noteBlocked(id: number, reason: string): void {
@@ -969,7 +1016,7 @@ export class JobBoard implements JobsApi, JobSink {
         job.retryTick = this.now + BLOCKED_RETRY_TICKS;
         continue;
       }
-      if (reason === 'no_worker' || reason === 'unreachable') {
+      if (reason === 'no_worker' || reason === 'unreachable' || reason === 'turned_back') {
         const still = this.openProblem(job);
         if (still !== null) {
           job.blockedReason = still;
@@ -1328,6 +1375,66 @@ export class JobBoard implements JobsApi, JobSink {
     // 11 § Job steps, interruptions: a dressing job (17's `releaseOnInterrupt`) lets its undelivered inputs go at once,
     // for any free carer to take: a bleeding wound cannot wait `RESERVE_KEEP_TICKS` for the same one.
     if (job.data['releaseOnInterrupt'] === true) this.releaseReservations(job, true);
+  }
+
+  /**
+   * `11` § Job steps, *Turned back*: a danger of the place drove the worker off its job. The job is given back as by any
+   * interruption, without what lies under water, and the flights are counted ({@link countTurn}).
+   */
+  turnBack(workerId: EntityId, danger: TurnDanger): void {
+    const jobId = this.workerOf(workerId).jobId;
+    const job = jobId === 0 ? undefined : this.jobs.get(jobId);
+    const at = this.workerTile(workerId);
+    this.interrupt(workerId, true);
+    if (job === undefined || job.state !== 'open') return;
+    this.releaseSunk(job);
+    this.countTurn(job, danger, at);
+  }
+
+  /**
+   * One more flight off a job. From the `TURN_BACK_TIMES`-th, nobody is sent for a while, twice as long each time, so
+   * that no job is taken and given back without end, whatever drives them off; and the player is told, once a day for
+   * each danger. Care of a patient, a lever and a job that calls its worker are never held.
+   */
+  private countTurn(job: Job, danger: TurnDanger, tile: TileIndex): void {
+    if (job.producer === 'health' || this.typeId(job) === 'pull_lever' || job.data['summon'] === true) return;
+    const last = job.data['turnTick'];
+    const times = typeof last !== 'number' || this.now - last >= TURN_BACK_FORGET_TICKS ? 1 : Number(job.data['turns'] ?? 0) + 1;
+    job.data['turns'] = times;
+    job.data['turnTick'] = this.now;
+    job.data['turnFrom'] = danger;
+    job.data['turnTile'] = tile;
+    if (times < TURN_BACK_TIMES) return;
+    this.releaseReservations(job, true);
+    this.block(job, 'turned_back');
+    job.retryTick = this.now + Math.min(TURN_BACK_WAIT_MAX_TICKS, TURN_BACK_WAIT_TICKS * 2 ** (times - TURN_BACK_TIMES));
+    const told = this.turnsTold.get(danger);
+    // Of a party on the map the player knows: its flights fill the log already.
+    if (danger === 'foe' && (this.world.entities.get(Number(job.data['threatHostile'] ?? 0), C.Hostile)?.partyId ?? 0) !== 0) return;
+    if (times !== TURN_BACK_TIMES || (told !== undefined && this.now - told < TICKS_PER_DAY)) return;
+    this.turnsTold.set(danger, this.now);
+    this.emit({ type: 'JobTurnedBack', jobId: job.id, jobType: this.typeId(job), danger, times, tile, target: job.target.ref, ...(danger === 'foe' ? { hostileId: Number(job.data['threatHostile'] ?? 0) } : {}) });
+  }
+
+  /** The tick of the last `JobTurnedBack` of each danger; saved. */
+  private readonly turnsTold = new Map<string, number>();
+
+  /** Let go the inputs, tool and ammunition a job holds for it that the water has covered, so the next claim looks for others. */
+  private releaseSunk(job: Job): void {
+    const drowned = (id: EntityId): boolean => this.sunk(this.items.tileOf(id));
+    for (const input of job.inputs) {
+      input.reserved = input.reserved.filter((id) => {
+        if (input.delivered.includes(id) || !drowned(id)) return true;
+        this.releaseItem(id, job.id);
+        return false;
+      });
+    }
+    for (const key of ['toolToFetch', 'ammoToFetch']) {
+      const id = job.data[key];
+      if (typeof id !== 'number' || id === 0 || !drowned(id)) continue;
+      this.releaseItem(id, job.id);
+      delete job.data[key];
+    }
   }
 
   /**
@@ -1834,6 +1941,7 @@ export class JobBoard implements JobsApi, JobSink {
   threatInterrupt(workerId: EntityId, hostileId: EntityId): void {
     const jobId = this.workerOf(workerId).jobId;
     const job = jobId === 0 ? undefined : this.jobs.get(jobId);
+    const at = this.workerTile(workerId);
     this.interrupt(workerId, true);
     if (job === undefined || job.state !== 'open') return;
     const since = job.data['threatSince'];
@@ -1845,6 +1953,7 @@ export class JobBoard implements JobsApi, JobSink {
     if (pos !== undefined) job.data['threatTile'] = this.world.map.index(pos.x, pos.y, pos.z);
     this.releaseThreatened(job);
     if (this.threatHolds(job)) this.holdThreatened(job);
+    else this.countTurn(job, 'foe', at);
   }
 
   /** Blocks an open job `threatened`. As an unclaim: undelivered inputs go back to the fortress while the job waits; site inputs stay. */
@@ -2045,7 +2154,7 @@ export class JobBoard implements JobsApi, JobSink {
     return this.readers.has('10') ? this.readers.of<{ avoidedThreatTile?(id: EntityId): TileIndex }>('10').avoidedThreatTile?.(workerId) ?? -1 : -1;
   }
 
-  private freeToolCache = { tick: -1, found: new Map<string, boolean>(), byRegion: new Map<string, boolean>() };
+  private freeToolCache = { tick: -1, sunk: '', found: new Map<string, boolean>(), byRegion: new Map<string, boolean>() };
 
   /**
    * `no_tool` is "no free pick, axe or ranged weapon" (11 § Blocking and retry): while no free tool
@@ -2067,6 +2176,7 @@ export class JobBoard implements JobsApi, JobSink {
       cache.tick = this.now;
       cache.found.clear();
       cache.byRegion.clear();
+      cache.sunk = this.items.sunkTools?.() ?? '';
     }
     const key = `${workerId}:${String(tool)}:${material ?? ''}`;
     let free = cache.found.get(key);
@@ -2082,7 +2192,7 @@ export class JobBoard implements JobsApi, JobSink {
         const e = this.world.entities;
         const pathing = this.readers.pathing;
         const moved = this.items.placeNotices === undefined ? `p${e.revision(C.Position)}` : `n${this.items.placeNotices()}|${e.revision(C.Building)}`;
-        const region = `${e.revision(C.Item)}|${e.revision(C.Container)}|${moved}|${pathing.connectivityRevision()}|${pathing.labelOf(from, 'walker')}:${String(tool)}:${material ?? ''}`;
+        const region = `${cache.sunk}|${e.revision(C.Item)}|${e.revision(C.Container)}|${moved}|${pathing.connectivityRevision()}|${pathing.labelOf(from, 'walker')}:${String(tool)}:${material ?? ''}`;
         free = cache.byRegion.get(region);
         if (free === undefined) {
           free = this.items.findTool(tool, from, material) !== 0;
@@ -2159,6 +2269,7 @@ export class JobBoard implements JobsApi, JobSink {
     this.setWorker(workerId, { jobId: job.id, phase: 0 });
     const from = this.workerTile(workerId);
     this.revalidateDelivered(job);
+    this.releaseSunk(job);
     const sheltered = this.sheltersWork(workerId, job);
     const origin = sheltered ? from : this.inputOrigin(job, workerId);
     const inside = sheltered ? this.shelterInside(workerId) : null;
@@ -2449,6 +2560,7 @@ export class JobBoard implements JobsApi, JobSink {
       standingOrders: { ...this.standingOrders },
       assignQueue: this.assignQueue.slice(),
       blockedRetryCursor: this.blockedRetryCursor,
+      ...(this.turnsTold.size > 0 ? { turnsTold: Array.from(this.turnsTold.entries()).sort((a, b) => (a[0] < b[0] ? -1 : 1)) } : {}),
       ...(this.toolAway.size > 0 ? { toolAway: Array.from(this.toolAway.entries()).sort((a, b) => a[0] - b[0]) } : {}),
     };
   }
@@ -2485,10 +2597,15 @@ export class JobBoard implements JobsApi, JobSink {
     this.assignQueue.length = 0;
     this.assignQueue.push(...state.assignQueue);
     this.blockedRetryCursor = state.blockedRetryCursor;
+    this.turnsTold.clear();
+    for (const [danger, at] of state.turnsTold ?? []) this.turnsTold.set(danger, at);
     this.toolAway.clear();
     for (const [id, since] of state.toolAway ?? []) this.toolAway.set(id, since);
   }
 }
+
+/** What drives workers off a job (`11` § Job steps, *Turned back*). */
+export type TurnDanger = 'water' | 'fire' | 'foe';
 
 /** The job type of 17's carry of a fallen dwarf to its bed. */
 export const CARRY_PATIENT = 'carry_patient';

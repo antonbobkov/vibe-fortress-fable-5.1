@@ -1017,6 +1017,8 @@ export function onWatch(ctx: TickContext, id: EntityId, alert?: string): boolean
   const squad = combat.squadOf(id);
   // T-1603: standing by the squad's wounded holds a soldier as an order does.
   if (standsBySince(ctx, id) >= 0) return true;
+  // 16 § Squads, a duel: so does a captain who has called him out.
+  if (ctx.world.entities.get(id, C.Soldier)?.duel !== undefined) return true;
   if ((alert ?? combat.alert()) === 'calm') {
     const order = squad?.orders[0];
     return order?.kind === 'kill' && squad?.stance !== 'hold' && canGoTo(ctx, id, order.targetId);
@@ -1183,7 +1185,11 @@ function fleeFire(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): bo
   if (!fleeing) {
     host.activities.cancel(ctx, id);
     host.setCombatTarget(id, 0);
-    if (host.hasJobs && jobIdOf(ctx, id) !== 0) ctx.jobs.interrupt(id, true);
+    if (host.hasJobs && jobIdOf(ctx, id) !== 0) {
+      // 11 § Job steps, *Turned back*: it is counted, so that nobody is sent to the same place without end.
+      if (ctx.jobs.turnBack === undefined) ctx.jobs.interrupt(id, true);
+      else ctx.jobs.turnBack(id, fromWater ? 'water' : 'fire');
+    }
   }
   movement.stopWalking(id);
   b.behavior = 'flee';

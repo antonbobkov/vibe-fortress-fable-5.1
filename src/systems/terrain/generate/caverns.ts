@@ -72,24 +72,71 @@ export function lowestFraction(values: readonly number[], fraction: Fixed): numb
   return order.slice(0, Math.floor((values.length * fraction) / FIXED_SCALE));
 }
 
-/** A disc of magma (level 7, no source) over the `Floor` tiles at one level (`03` stage 6). */
-export function magmaPool(g: LocalGen, center: TileIndex, radius: number): void {
+/** The dry `Floor` tiles of a disc at one level: what a magma pool rolled at `center` would take (`03` stage 6). */
+export function poolFloors(g: LocalGen, center: TileIndex, radius: number): TileIndex[] {
   const map = g.map;
   const cx = map.xOf(center);
   const cy = map.yOf(center);
   const z = map.zOf(center);
-  const magma = Map3D.packFluid(FLUID_MAX_LEVEL, FluidType.Magma);
+  const out: TileIndex[] = [];
   for (let y = cy - radius; y <= cy + radius; y += 1) {
     for (let x = cx - radius; x <= cx + radius; x += 1) {
       if (!map.inBounds(x, y, z) || (x - cx) * (x - cx) + (y - cy) * (y - cy) > radius * radius) continue;
       const i = map.index(x, y, z);
-      // A pool does not take a lake's bed, so no magma meets the lake's water.
-      if (map.kindAt(i) !== TileKind.Floor || map.fluidLevelAt(i) > 0) continue;
-      map.kind[i] = TileKind.Open;
-      map.flags[i] = (map.flags[i] as number) & ~TileFlag.Grass;
-      map.fluid[i] = magma;
+      if (map.kindAt(i) === TileKind.Floor && map.fluidLevelAt(i) === 0) out.push(i);
     }
   }
+  return out;
+}
+
+/** Whether the tile holds magma. */
+function isMagma(map: Map3D, i: TileIndex): boolean {
+  return i >= 0 && map.fluidLevelAt(i) > 0 && map.fluidTypeAt(i) === FluidType.Magma;
+}
+
+/**
+ * Magma pools (`03` stage 6), sunk as the lakes are (T-1761): of the floors the discs took, each whose bed (the tile
+ * under it) has rock at its four sides and rock or the Sea of Fire under it becomes `open` over a bed of full magma,
+ * no source. Magma so has no floor beside it on its level, and lies still whatever is felled or built by it. A floor of
+ * the third cavern right over the Sea of Fire is the Sea's own roof: it only opens, and the pool is the Sea. Not on a
+ * map with a volcano, whose pipe stands higher than that floor and would well up through it. Every other floor stays.
+ */
+export function sinkPools(g: LocalGen, floors: readonly TileIndex[]): void {
+  const map = g.map;
+  const magma = Map3D.packFluid(FLUID_MAX_LEVEL, FluidType.Magma);
+  // Judged on the rock as it stands, before any is sunk, as the lakes are.
+  const sunk = Array.from(new Set(floors)).sort((a, b) => a - b).filter((f) => sinks(g, f));
+  for (const f of sunk) {
+    openFloor(map, f);
+    const bed = map.below(f);
+    if (map.kindAt(bed) !== TileKind.Wall) continue;
+    map.kind[bed] = TileKind.Floor;
+    map.fluid[bed] = magma;
+  }
+}
+
+/** Whether a cavern floor may become a pool's (`sinkPools`). */
+export function sinks(g: LocalGen, f: TileIndex): boolean {
+  const map = g.map;
+  const bed = map.below(f);
+  if (bed < 0) return false;
+  if (map.kindAt(bed) === TileKind.Open && isMagma(map, bed)) return !g.spec.volcano;
+  const under = map.below(bed);
+  return walledBed(map, bed) && under >= 0 && (map.kindAt(under) === TileKind.Wall || isMagma(map, under));
+}
+
+/** Whether a tile is rock with rock at its four sides: a fluid laid in it has nowhere to go. */
+function walledBed(map: Map3D, bed: TileIndex): boolean {
+  if (map.kindAt(bed) !== TileKind.Wall) return false;
+  const { x, y, z } = map.unpack(bed);
+  return CARDINAL.every(([dx, dy]) => map.inBounds(x + dx, y + dy, z) && map.kindAt(map.index(x + dx, y + dy, z)) === TileKind.Wall);
+}
+
+/** A cavern floor taken away for the bed under it. */
+function openFloor(map: Map3D, f: TileIndex): void {
+  map.kind[f] = TileKind.Open;
+  map.material[f] = 0;
+  map.flags[f] = (map.flags[f] as number) & ~TileFlag.Grass;
 }
 
 /**
@@ -108,27 +155,15 @@ export function sinkLakes(g: LocalGen, floors: readonly TileIndex[], tier: numbe
   // Decide every candidate on the rock as carved, before any is sunk: a bed's neighbour is a wall
   // now, and stays a wall or becomes another bed.
   const sunk = candidates.filter((f) => {
-    const z = map.zOf(f);
-    if (z < 1) return false;
-    const bed = map.index(map.xOf(f), map.yOf(f), z - 1);
-    if (map.kindAt(bed) !== TileKind.Wall) return false;
+    const bed = map.below(f);
     // Not over the Sea of Fire: water touching magma turns it to obsidian (04 § Water and magma contact).
-    const under = map.below(bed);
-    if (under >= 0 && map.fluidLevelAt(under) > 0 && map.fluidTypeAt(under) === FluidType.Magma) return false;
-    const x = map.xOf(bed);
-    const y = map.yOf(bed);
-    for (const [dx, dy] of CARDINAL) {
-      if (!map.inBounds(x + dx, y + dy, z - 1) || map.kindAt(map.index(x + dx, y + dy, z - 1)) !== TileKind.Wall) return false;
-    }
-    return true;
+    return bed >= 0 && walledBed(map, bed) && !isMagma(map, map.below(bed));
   });
   const water = Map3D.packFluid(FLUID_MAX_LEVEL, FluidType.Water);
   const beds: TileIndex[] = [];
   for (const f of sunk) {
-    map.kind[f] = TileKind.Open;
-    map.material[f] = 0;
-    map.flags[f] = (map.flags[f] as number) & ~TileFlag.Grass;
-    const bed = map.index(map.xOf(f), map.yOf(f), map.zOf(f) - 1);
+    openFloor(map, f);
+    const bed = map.below(f);
     map.kind[bed] = TileKind.Floor;
     map.fluid[bed] = water;
     beds.push(bed);
@@ -189,10 +224,12 @@ function* carveTier(g: LocalGen, tier: number, st: RngStream): Generator<null> {
 
   // Magma pools in caverns two and three.
   if (tier >= 2) {
+    const pools = new Set<TileIndex>();
     for (const f of floors) {
-      if (map.kindAt(f) !== TileKind.Floor || map.fluidLevelAt(f) > 0) continue;
-      if (st.chance(MAGMA_POOL_PERMILLE)) magmaPool(g, f, st.int(MAGMA_POOL_RADIUS_MIN, MAGMA_POOL_RADIUS_MAX));
+      if (map.kindAt(f) !== TileKind.Floor || map.fluidLevelAt(f) > 0 || pools.has(f)) continue;
+      if (st.chance(MAGMA_POOL_PERMILLE)) for (const t of poolFloors(g, f, st.int(MAGMA_POOL_RADIUS_MIN, MAGMA_POOL_RADIUS_MAX))) pools.add(t);
     }
+    sinkPools(g, [...pools]);
   }
   g.cavernFloors[tier] = floors.filter((i) => map.kindAt(i) === TileKind.Floor);
 }

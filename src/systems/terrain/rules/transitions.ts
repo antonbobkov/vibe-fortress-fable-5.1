@@ -218,6 +218,11 @@ export function naturalWall(map: Map3D, i: TileIndex): boolean {
   return map.kindAt(i) === TileKind.Wall && !constructed(map, i);
 }
 
+/** `03` § Tile transitions: a ramp a `dig` levels: natural, with no building on it. */
+export function levelsRamp(map: Map3D, i: TileIndex): boolean {
+  return map.validIndex(i) && map.kindAt(i) === TileKind.Ramp && !constructed(map, i) && map.buildingAtTile(i) === 0;
+}
+
 /** A stair designation (up, down or up/down). */
 export function isStairDesignation(kind: Designation): boolean {
   return kind === Designation.StairsUp || kind === Designation.StairsDown || kind === Designation.StairsUpDown;
@@ -246,7 +251,7 @@ export function precondition(map: Map3D, i: TileIndex, kind: Designation, facts:
   const k = map.kindAt(i);
   switch (kind) {
     case Designation.Dig:
-      return (k === TileKind.Wall || k === TileKind.Boulder) && !constructed(map, i);
+      return ((k === TileKind.Wall || k === TileKind.Boulder) && !constructed(map, i)) || levelsRamp(map, i);
     case Designation.Channel:
       // Opens the tile, so never one that holds a building.
       return (
@@ -394,8 +399,8 @@ export function transition(
   };
   switch (kind) {
     case Designation.Dig:
-      // "`floor` with the same material; the tile above is unchanged".
-      addDrop(digDrop(map, i, facts, rolls));
+      // "`floor` with the same material; the tile above is unchanged"; a ramp levelled drops nothing.
+      if (k !== TileKind.Ramp) addDrop(digDrop(map, i, facts, rolls));
       changes.push({ tile: i, kind: TileKind.Floor, material });
       break;
     case Designation.Channel: {

@@ -13,10 +13,10 @@ import type { TradeReader } from '@systems/trade';
 import type { TerrainReader, VaultSeen } from '@systems/terrain';
 import { cavernAt } from '@systems/terrain/api';
 import type { Surface } from '../surface';
-import { bar, label, scrolledBody, scrollKey, scrollView, separator, wrapHang, wrapLabel, type ScrollView } from '../widgets';
+import { bar, button, label, scrolledBody, scrollKey, scrollView, separator, wrapHang, wrapLabel, type ScrollView } from '../widgets';
 import type { Strings } from '../strings';
 import { seasonName } from './calendar';
-import type { PanelContext } from './context';
+import { accel, type PanelContext } from './context';
 import type { KeyPress } from '@platform/input';
 import type { EntityId } from '@core/types';
 import { dayIndexOf } from '@core/calendar';
@@ -29,7 +29,9 @@ import { placeWords } from '../sorties/words';
 import { standsInRooms } from './look-artifact';
 import { dayWords } from './look-lingerer';
 import { bonecallerLines, breakerLines, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
+import { aimComing, aimHere, callToAnswer } from '../aim-lines';
 import { frostLines, wreckLines } from '../wreck-lines';
+import { bayView, type BayView } from '../bay-lines';
 import { openHallSaid } from '../open-hall';
 import { freeForStranger } from '../seal-check';
 import { moraleOf } from '@systems/threats/morale';
@@ -219,9 +221,37 @@ export class ThreatsPanel {
    */
   readonly view: ScrollView = scrollView();
 
-  key(_ctx: PanelContext, press: KeyPress): boolean {
+  key(ctx: PanelContext, press: KeyPress): boolean {
+    // 18 § Party AI, Shut in: the answer to raiders who offer to pay their way out.
+    const letter = accel(ctx, press);
+    if (letter === 'y' || letter === 'x') {
+      const asks = offersOf(ctx).find((o) => o.bay.answers.includes(letter === 'y' ? 'yes' : 'no'));
+      if (asks !== undefined) {
+        ctx.submit({ type: 'AnswerRaiders', partyId: asks.partyId, answer: letter === 'y' ? 'yes' : 'no' });
+        return true;
+      }
+    }
+    if (letter === 's' && sendOut(ctx)) return true;
     return scrollKey(this.view, press);
   }
+}
+
+/** The parties shut in whose offer the hall can answer now. */
+export function offersOf(ctx: Pick<PanelContext, 'readers' | 'registry' | 'strings'>): { readonly partyId: EntityId; readonly bay: BayView }[] {
+  const threats = ctx.readers.has('18') ? ctx.readers.of<ThreatsReader>('18') : null;
+  return (threats === null ? [] : visibleThreatParties(threats)).flatMap((partyId) => {
+    const party = threats?.party(partyId);
+    const bay = party === undefined ? null : bayView(ctx.strings, ctx.registry, ctx.readers, party);
+    return bay === null || bay.answers.length === 0 ? [] : [{ partyId, bay }];
+  });
+}
+
+/** `[s]`: the dwarf a captain has called goes out to him alone, or is called back (16 § Squads, a duel); false with nobody called. */
+function sendOut(ctx: PanelContext): boolean {
+  const press = callToAnswer(ctx.strings, ctx.registry, ctx.readers);
+  if (press === null) return false;
+  ctx.submit({ type: 'SquadOrder', squadId: press.squadId, order: { kind: 'duel', dwarfId: press.dwarfId, targetId: press.targetId } });
+  return true;
 }
 
 /** A party is known once at least one of its members can be seen. */
@@ -321,6 +351,20 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
         }
         // 18 § Great beasts: what it does, what answers it, and when it goes if nobody fights it.
         for (const line of beastHereLines(ctx.strings, ctx.registry, ctx.readers, p, ctx.readers.calendar.tick)) beastLine(line);
+        // 18 § What an old hall is worth: what it is there for, and whom the hall can send out to it.
+        const aimed = aimHere(ctx.strings, ctx.registry, ctx.readers, p);
+        if (aimed !== null) {
+          for (const part of wrapHang(aimed.text, width, 2)) {
+            if (row >= rect.row + rect.rows) break;
+            label(s, col, row, part, { fg: t.alert, width, keys: false });
+            s.hit({ col, row, cols: width, rows: 1 }, () => ctx.focusOn(aimed.tile));
+            row += 1;
+          }
+          if (aimed.press !== undefined && row < rect.row + rect.rows) {
+            button(s, col, row, 's', aimed.press.caption, () => sendOut(ctx));
+            row += 1;
+          }
+        }
         // What the party is made of, by species, under its Active line (`panels.md` § Threats).
         const makeup = partyMakeupText(ctx.strings, ctx.registry, ctx.readers, p);
         if (makeup !== '') {
@@ -350,6 +394,22 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
             label(s, col, row, part, { fg: t.bad, width, keys: false });
             row += 1;
           }
+        }
+        // 18 § Party AI, Shut in: what they stand at, what they offer, and the hall's answer; a click goes there.
+        const bay = bayView(ctx.strings, ctx.registry, ctx.readers, p);
+        for (const line of bay?.lines ?? []) {
+          for (const part of wrapHang(line, width, 2)) {
+            if (row >= rect.row + rect.rows) break;
+            label(s, col, row, part, { fg: t.alert, width, keys: false });
+            s.hit({ col, row, cols: width, rows: 1 }, () => ctx.focusOn((bay as BayView).tile));
+            row += 1;
+          }
+        }
+        for (const answer of bay?.answers ?? []) {
+          if (row >= rect.row + rect.rows) break;
+          const back = answer === 'no' && p.shutIn?.truce !== undefined;
+          button(s, col, row, answer === 'yes' ? 'y' : 'x', ctx.strings.get(`ui.shut_in.answer.${back ? 'back' : answer}`), () => ctx.submit({ type: 'AnswerRaiders', partyId: pId, answer }));
+          row += 1;
         }
         // 25 § Hexers, The bone-caller: what it can still raise, and the bodies it could find.
         for (const line of bonecallerLines(ctx.strings, ctx.readers, p)) {
@@ -394,9 +454,12 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
 
   // The parties a warning announced, until they come.
   for (const coming of threats?.coming() ?? []) {
-    for (const part of wrapHang(comingText(ctx.strings, ctx.registry, coming, ctx.readers.calendar.tick, coming.cause === undefined ? '' : placeWords(ctx, coming.cause)), width, 2)) {
+    const { aim } = coming;
+    for (const part of wrapHang(aimComing(ctx.strings, ctx.registry, ctx.readers, aim, comingText(ctx.strings, ctx.registry, coming, ctx.readers.calendar.tick, coming.cause === undefined ? '' : placeWords(ctx, coming.cause))), width, 2)) {
       if (row >= rect.row + rect.rows) break;
       label(s, col, row, part, { fg: t.alert, width, keys: false });
+      // A click shows the piece of road, or the ground before the gate.
+      if (aim !== undefined) s.hit({ col, row, cols: width, rows: 1 }, () => ctx.focusOn(aim.tile));
       row += 1;
     }
     const art = comingArtifact(ctx.strings, ctx.registry, coming);

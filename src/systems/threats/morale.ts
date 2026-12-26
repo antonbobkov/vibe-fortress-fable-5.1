@@ -24,6 +24,8 @@ import {
   MORALE_OWN_FIRE,
   MORALE_START,
   MORALE_TRAP,
+  MORALE_TRAP_FLOOR,
+  MORALE_TRAP_FOE,
   MORALE_TRAP_HEARD,
   MORALE_TRAP_PARTY,
   NERVE_BELOW_FLEE_BLOOD,
@@ -91,13 +93,26 @@ export function countCasualty(P: Party, H: Hostile, kind: Casualty, tick: Tick, 
 
 /**
  * A trap that does not miss. One of the hall's own (`ownTrap`, 0 for any other) shakes a party that has heard of the gateway more,
- * once a trap. A party of more than `MORALE_TRAP_PARTY` feels it the less the larger it is: a siege is not sent home by five stones (T-1727).
+ * once a trap. A party of more than `MORALE_TRAP_PARTY` feels it the less the larger it is, and no trap takes it below `MORALE_TRAP_FLOOR`: a siege
+ * is shaken by a passage of traps and not sent home by it (T-1727, T-1745).
  */
 export function shakeByTrap(P: Party, ownTrap: EntityId = 0): void {
   const heard = P.wary === true && ownTrap !== 0 && P.trapsMet?.includes(ownTrap) !== true;
   if (heard) (P.trapsMet ??= []).push(ownTrap);
   const share = Math.min(1, MORALE_TRAP_PARTY / Math.max(1, P.members.length));
-  shake(P, -Math.max(1, (heard ? MORALE_TRAP_HEARD : MORALE_TRAP) * share));
+  const shock = Math.max(1, (heard ? MORALE_TRAP_HEARD : MORALE_TRAP) * share);
+  shake(P, -(share < 1 ? Math.max(0, Math.min(shock, moraleOf(P) - MORALE_TRAP_FLOOR)) : shock));
+}
+
+/**
+ * One of the hall, a dwarf or a beast, has drawn blood from the party for the first time (`deeds`). A party of more than
+ * `MORALE_TRAP_PARTY` that came to him through the hall's traps loses a morale for each trap that has hurt it, `MORALE_TRAP_FOE` at
+ * most: the traps shake a siege, and whoever stands behind them breaks it (T-1745).
+ */
+export function shakeByFoeBehindTraps(P: Party): void {
+  if (P.members.length <= MORALE_TRAP_PARTY) return;
+  const traps = (P.deeds ?? []).filter((d) => d.kind === 'trap').length;
+  if (traps > 0) shake(P, -Math.min(MORALE_TRAP_FOE, traps));
 }
 export function shakeByOwnFire(P: Party): void { shake(P, -MORALE_OWN_FIRE); }
 export function steadyByLoot(P: Party): void { shake(P, MORALE_LOOT); }
@@ -113,9 +128,9 @@ export function fightMoved(P: Party, tick: Tick): void {
   if (P.foughtSince !== undefined) P.foughtSince = tick;
 }
 
-/** The captains are gone: one large drop, once (`captainLost` is saved). */
+/** The captains are gone: one large drop, once (`captainLost` is saved). Who lies on a road for a caravan knows what for without him (18 § What an old hall is worth). */
 export function countCaptainLoss(P: Party, lost: boolean): void {
-  if (!lost || P.captainLost === true) return;
+  if (!lost || P.captainLost === true || P.aim?.kind === 'road') return;
   P.captainLost = true;
   shake(P, -MORALE_CAPTAIN_LOST);
 }
@@ -124,7 +139,7 @@ export function countCaptainLoss(P: Party, lost: boolean): void {
 export function moraleBroken(P: Party, leaderless: boolean): boolean {
   if (!hasMorale(P)) return false;
   const m = moraleOf(P);
-  return m <= MORALE_BREAK || (leaderless && P.state !== 'engage' && m < MORALE_BREAK_LEADERLESS);
+  return m <= MORALE_BREAK || (leaderless && P.state !== 'engage' && P.aim?.kind !== 'road' && m < MORALE_BREAK_LEADERLESS);
 }
 
 /**

@@ -128,8 +128,10 @@ describe('T-173 hostile parties leave empty goals and bound a stalled retreat', 
     expect(w.game.world.entities.alive(member)).toBe(false);
     expect(party.state).toBe('gone');
     expect(w.events('RaidEnded').filter((e) => e['partyId'] === partyId)).toHaveLength(1);
-    expect(w.events('ThiefEscaped').filter((e) => e['itemId'] === loot)).toHaveLength(1);
-    expect(party.outcome).toBe('looted');
+    // T-1751: from a place with no way out the loot does not go with it.
+    expect(w.events('ThiefEscaped')).toHaveLength(0);
+    expect(w.game.world.entities.has(loot, C.Position)).toBe(true);
+    expect(party.outcome).toBe('repelled');
   });
   it('spotting a retreating thief does not restart its two-day deadline', () => {
     const { w, party, partyId, member, ctx } = setup('thief');

@@ -25,6 +25,7 @@
 import { C, ItemFlag, type Item } from '@core/components';
 import type { EntityReader, PathingReader, SpatialReader } from '@core/readers';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
+import { underWater } from '@core/wading';
 import type { ItemCore } from './api';
 import { FIND_RADII } from './constants';
 import { UNRESERVABLE } from './counts';
@@ -76,6 +77,8 @@ export interface SearchOptions {
   readonly anywhere?: boolean;
   /** Reject candidate locations, including container tiles, without changing search order. */
   readonly allowedTile?: (tile: TileIndex) => boolean;
+  /** Only what lies under water too deep to stand in (`underWater`), which every other search of a walker passes by. */
+  readonly sunk?: boolean;
   /** `findItems`: one item of each tile, the first in its order (a search for places to go to). */
   readonly onePerTile?: boolean;
 }
@@ -242,6 +245,10 @@ export class ItemSearch {
     if (pathing !== null && (fromLabel === 0 || !this.reached(pathing, it, t, cls, fromLabel))) return -1;
     if (!matches(core, id, it, filter)) return -1;
     if (opts.allowedTile !== undefined && !opts.allowedTile(t)) return -1;
+    // § Searching: nobody stops in water of `FLUID_WADE_LEVEL` or more to take a thing up.
+    const sunk = cls === 'walker' && underWater(core.host.map, t);
+    if (opts.sunk === true) return sunk ? t : -1;
+    if (sunk) return -1;
     // Connected by label is not standable: an item on a tile no dwarf may enter (a forbidden tile) is out of reach.
     if (pathing !== null && pathing.labelOf(t, cls) !== 0 && !pathing.passable(t, cls, FORTRESS_MOVER)) return -1;
     return t;

@@ -15,14 +15,16 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1647 | [Mock-ups of the far map, the panel, the send screen and the tale viewer](work/T-1647-raids-mockups.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
 | T-1730 | [Things that look alike on the ASCII map](work/T-1730-things-that-look-alike-in-ascii.md) | [play-test 50](../reports/audits/2026-12-26-playtest-50.md) | — | open |
 | T-1734 | [The restless dead arm the hall in steel](work/T-1734-swords-of-the-restless-dead.md) | [play-test 50](../reports/audits/2026-12-26-playtest-50.md) | — | open |
-| T-1738 | [Every goblin party is at its largest since Year 6](work/T-1738-every-party-at-its-largest-since-year-six.md) | [play-test 51](../reports/audits/2026-12-26-playtest-51.md) | — | open |
-| T-1745 | [Six traps and an open door still send a siege of forty home](work/T-1745-six-traps-and-an-open-door.md) | [play-test 52](../reports/audits/2026-12-26-playtest-52.md) | — | open |
-| T-1746 | [Nothing says how a siege is met](work/T-1746-how-a-siege-is-met.md) | [play-test 52](../reports/audits/2026-12-26-playtest-52.md) | — | open |
-| T-1747 | [An unfinished slit is a hole, and the alert sends its builder away](work/T-1747-an-unfinished-slit-is-a-hole.md) | [play-test 52](../reports/audits/2026-12-26-playtest-52.md) | — | open |
-| T-1748 | [The surest gate is the hardest thing to build](work/T-1748-the-drawbridge-by-hand.md) | [play-test 52](../reports/audits/2026-12-26-playtest-52.md) | — | open |
 | T-1749 | [A day behind the door](work/T-1749-a-day-behind-the-door.md) | [play-test 52](../reports/audits/2026-12-26-playtest-52.md) | — | open |
-| T-1750 | [A beast the hall was warned of does not come, and nobody says so](work/T-1750-a-beast-warned-of-never-comes.md) | [things and monsters reviewed](../reports/audits/2026-12-26-things-and-monsters-review.md) | — | open |
-| T-1751 | [Raiders who are locked in stand still for two days and vanish with the loot](work/T-1751-raiders-locked-in-vanish-with-the-loot.md) | [things and monsters reviewed](../reports/audits/2026-12-26-things-and-monsters-review.md) | — | open |
 | T-1752 | [A save goes on naming raiders and animals that left the map](work/T-1752-saves-name-those-who-left.md) | [things and monsters reviewed](../reports/audits/2026-12-26-things-and-monsters-review.md) | — | open |
+| T-1754 | [One level decides how far water runs, and nothing says so](work/T-1754-one-level-decides-how-far-water-runs.md) | [play-test 54](../reports/audits/2026-12-26-playtest-54.md) | — | open |
+| T-1755 | ["Load of soil out of reach", with fifty loads of clay in the yard](work/T-1755-a-load-of-soil-that-must-be-sand.md) | [play-test 54](../reports/audits/2026-12-26-playtest-54.md) | — | open |
+| T-1759 | [The hall may raise beasts and never sell one](work/T-1759-the-herd-that-cannot-be-sold.md) | [play-test 54](../reports/audits/2026-12-26-playtest-54.md) | — | open |
+| T-1760 | [Small lines from play-test 54](work/T-1760-small-lines-54.md) | [play-test 54](../reports/audits/2026-12-26-playtest-54.md) | — | open |
+| T-1762 | [What lives in the caverns lives on shelves, and can never come](work/T-1762-cavern-monsters-live-on-shelves.md) | [play-test 53](../reports/audits/2026-12-26-playtest-53.md) | — | open |
+| T-1765 | [Nothing says what the deep is good for](work/T-1765-what-is-the-deep-good-for.md) | [play-test 53](../reports/audits/2026-12-26-playtest-53.md) | — | open |
+| T-1766 | ["Cavern 1 is open" is said of a hole in the roof, and stays after it is shut](work/T-1766-the-cavern-is-open-at-the-wrong-place.md) | [play-test 53](../reports/audits/2026-12-26-playtest-53.md) | — | open |
+| T-1768 | [Small lines from play-test 53](work/T-1768-small-lines-53.md) | [play-test 53](../reports/audits/2026-12-26-playtest-53.md) | — | open |
+| T-1769 | [Raiders shut in: what was not tried](work/T-1769-shut-in-what-was-not-tried.md) | [T-1751](archive/tasks/T-1751-raiders-locked-in-vanish-with-the-loot.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

@@ -370,6 +370,23 @@ describe('T-939 the buildings layer', () => {
     expect(r.ops.at(-1)).toMatchObject({ kind: 'diamond', fill: false, color: palette.color('red') });
   });
 
+  it('T-1748: a raised bridge stands from wall to wall, whichever edge it hinges on', () => {
+    const at = 5 + 5 * W + Z * W * H;
+    const across = (turn: Turn, orientation: 0 | 1 | 2 | 3, walls: readonly (readonly [number, number])[]): number => {
+      const b = building('drawbridge', { role: 'bridge', state: 'raised', orientation });
+      const r = rig({ buildings: new Map([[at, b]]) }, turn, 0, walls);
+      return lookOf(r.ctx, r.tile(5, 5), b).facing % 2;
+    };
+    for (const turn of TURNS) {
+      // A passage from west to east, walled north and south; then one from north to south.
+      for (const o of [0, 1, 2, 3] as const) {
+        expect(across(turn, o, [[5, 4], [5, 6]])).toBe(quarterTurn(0, turn) % 2);
+        expect(across(turn, o, [[4, 5], [6, 5]])).toBe(quarterTurn(1, turn) % 2);
+        expect(across(turn, o, [])).toBe(quarterTurn(o, turn) % 2);
+      }
+    }
+  });
+
   it('a cage holding a creature is drawn in three passes: its back, the creature, its front', () => {
     const at = 5 + 5 * W + Z * W * H;
     const wolf = registry.table('creatures').index('wolf');

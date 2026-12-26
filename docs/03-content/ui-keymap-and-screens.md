@@ -488,6 +488,14 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 | `a` | a word to a party that waits for somebody |
 | `o` | order what that price is short of |
 
+### Threats panel
+
+These keys act only while a captain who has called a dwarf out waits for him ([18 § What an old hall is worth](../02-systems/18-threats-monsters-and-raids.md)); at any other time `s` opens Stocks.
+
+| Key | Action |
+|---|---|
+| `[s]` | send the dwarf out alone, or call him back |
+
 ### Labor manager
 
 Opened with `Enter` in the labors panel, or from the units panel with dwarves marked.
@@ -638,6 +646,15 @@ The page of the traveller snowed in, in the units panel, and its answer (`ui-scr
 |---|---|
 | `y` | let them in |
 | `x` | turn them away, or send them on |
+
+### Raiders shut in
+
+The offer of raiders shut in on their way home, in the Threats panel (18 § Party AI, Shut in; `ui-screens/panels.md` § Threats). These are keys of the panel only while such an offer stands.
+
+| Key | Action |
+|---|---|
+| `y` | let the raiders shut in go home |
+| `x` | let them starve, or take our word back |
 
 ### Main menu
 
@@ -993,10 +1010,11 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_hospital` | first serious wound to a dwarf of the fortress with no hospital | "A hospital zone needs a bed, a chest, cloth and thread. Brightleaf treats infection." |
 | `hint_immigration` | first `ImmigrationSkipped` for spirit | "Immigrants come at the turn of the season when hall spirit is 55 or more. Good rooms, meals and drink raise it." |
 | `hint_gate` | first raid ended | "A drawbridge over a channel is the surest gate. Build a lever inside [b], click it, press [i] and click the bridge; [y] pulls it." |
-| `hint_fortify` | first fortification placed | "A dwarf beside a fortification shoots through it, and shots in at one beside it hit 1 time in 4. But a raider who stands beside the slit too shoots back at open odds, and on through it into the room behind. Keep a ditch or a gap of floor between the slits and the raiders' path, or fire down from one level above." |
+| `hint_fortify` | first fortification placed | "A dwarf beside a fortification shoots through it, and shots in at one beside it hit 1 time in 4. But a raider who stands beside the slit too shoots back at open odds, and on through it into the room behind. Keep a ditch between the slits and the raiders' path, or, better, fire down on it from one level above." |
 | `hint_line_of_fire` | the first hit from beyond arm's reach by a hostile that attacks from range on a dwarf of the fortress indoors and not on duty | "Raiders are shooting into the halls. The tiles they can shoot into show red on the map, and dwarves keep out of them while they can. A raider beside a fortification shoots through it: wall off the way from the slits into the hall, or set the slits back behind a ditch." |
 | `hint_cage` | first cage trap built | "Cage traps catch anything smaller than a wyrm. Place a full cage with [b] [f] Cage: there the beast can be tamed, with a kennel, kept or let go. Or sell it as it is." |
 | `hint_troll` | first `ThreatWarning` that names a ram or trollkin (a siege's, or a party's with a ram), with the warning | "Trollkin break doors, and a siege's ram breaks built walls too; raised bridges and rock hold. A metal door holds longest." |
+| `hint_siege` | first `ThreatWarning` of a siege, with the warning | "A siege is more than a squad can meet on open ground. Station the squads inside [m], behind your traps, and bring in what you would miss. [?] Later says more." |
 | `hint_picklock` | first `LockPicked` | "A picked lock is open, not broken: lock the door again. No picklock opens a metal door, and a war dog by the gate scares it off." |
 | `hint_sapper` | first `TunnelBroke` | "A sapper digs through soil, never rock or anything built: put the gate in rock, dig the moat down to rock, or line the soil with built walls. A tunnel that is heard shows on the map; post a squad at its mouth, and wall it up after." |
 | `hint_rockgnaw` | first `TunnelHeard` by a rockgnaw | "A rockgnaw gnaws through rock, but never through anything built. Its driver walks behind it: kill the driver and the beast turns on the goblins. Post a squad and an archer at the tunnel's mouth on the map, and keep a second line locked inside." |

@@ -13,10 +13,10 @@ import {
   VOLCANO_EDGE_DISTANCE,
   VOLCANO_OBSIDIAN_RADIUS,
 } from '../constants';
-import { magmaPool } from './caverns';
+import { poolFloors, sinkPools, sinks } from './caverns';
 import { hasTrait, materialIndex, stageStream, type LocalGen } from './common';
 import { soilDepthOf } from './layers';
-import type { Edge } from '@core/types';
+import type { Edge, TileIndex } from '@core/types';
 import { SEA_RIM } from './sea';
 
 /** Pipe radius 1–2, or 3 on `glasslands`. */
@@ -28,6 +28,13 @@ export const PIPE_RING = 2;
 /** A column's distance to the nearest tile of the map edge `edge` (Chebyshev, which is the axis distance). */
 export function edgeDistance(w: number, h: number, edge: Edge, x: number, y: number): number {
   return edge === 'n' ? y : edge === 's' ? h - 1 - y : edge === 'w' ? x : w - 1 - x;
+}
+
+/** The tiles of a pool of radius `r`. */
+function poolSize(r: number): number {
+  let n = 0;
+  for (let y = -r; y <= r; y += 1) for (let x = -r; x <= r; x += 1) if (x * x + y * y <= r * r) n += 1;
+  return n;
 }
 
 export function stageVolcano(g: LocalGen): void {
@@ -92,9 +99,15 @@ export function stageVolcano(g: LocalGen): void {
 
   // glasslands: "two more shallow magma pools at cavern one depth".
   if (glass) {
-    const floors = g.cavernFloors[1] ?? [];
+    // Where a whole small pool sinks, so that the two are there; on a map with no such place, on any floor.
+    const all = g.cavernFloors[1] ?? [];
+    const whole = poolSize(MAGMA_POOL_RADIUS_MIN);
+    const roomy = all.filter((f) => poolFloors(g, f, MAGMA_POOL_RADIUS_MIN).filter((t) => sinks(g, t)).length === whole);
+    const floors = roomy.length > 0 ? roomy : all;
+    const pools: TileIndex[] = [];
     for (let k = 0; k < GLASSLANDS_POOLS && floors.length > 0; k += 1) {
-      magmaPool(g, st.pick(floors), st.int(MAGMA_POOL_RADIUS_MIN, MAGMA_POOL_RADIUS_MAX));
+      pools.push(...poolFloors(g, st.pick(floors), st.int(MAGMA_POOL_RADIUS_MIN, MAGMA_POOL_RADIUS_MAX)));
     }
+    sinkPools(g, pools);
   }
 }

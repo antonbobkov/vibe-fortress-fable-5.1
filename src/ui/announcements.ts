@@ -56,8 +56,10 @@ import { habitParams } from './habits';
 import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
 import { BEAST_PURPOSE, beastGoneText, beastName, beastTookText } from './beast-lines';
+import { aimWarned } from './aim-lines';
 import { bringing, calmTail, civAdjective, civWords, faceWords, beastTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { wreckSaid } from './wreck-lines';
+import { baySaid } from './bay-lines';
 import { openHallSaid, type HallSays } from './open-hall';
 import { canBuildText } from './workshop-cost';
 import { newcomersHungry, wealthFell } from './wealth-mark';
@@ -132,6 +134,8 @@ export interface LogLine {
   feast?: true;
   /** The line is the knock of a traveller, by their id: while they are here it opens their page (21 § The traveller snowed in). Saved with the line. */
   traveller?: EntityId;
+  /** The line is the offer of raiders shut in, by their party: while it stands it opens the Threats panel (18 § Party AI, Shut in). Saved with the line. */
+  raiders?: EntityId;
 }
 
 /** A line's words and the string key they were filled from (T-725). */
@@ -497,7 +501,7 @@ export class AnnouncementLog {
       out['why'] = e['reason'] === 'merchants_down' ? this.strings.get('ui.trade.wait.late_merchants') : tradeWaitFor({ readers, registry: this.registry, strings: this.strings }, 0, Number(e['traderId'] ?? 0), -1, true, Number(e['depotId'] ?? 0));
     }
     const edge = e['edge'];
-    if ((event.type === 'CaravanWaiting' || event.type === 'RaidArrived' || event.type === 'BeastArrived') && typeof edge === 'string' && this.strings.has(`ui.edge.${edge}`)) out['edge'] = this.strings.get(`ui.edge.${edge}`);
+    if ((event.type === 'CaravanWaiting' || event.type === 'CaravanHeld' || event.type === 'CaravanTurnedBack' || event.type === 'RaidArrived' || event.type === 'BeastArrived') && typeof edge === 'string' && this.strings.has(`ui.edge.${edge}`)) out['edge'] = this.strings.get(`ui.edge.${edge}`);
     // 18 § Arrival and warning: a warning names the edge as a place ("the eastern edge").
     if (event.type === 'ThreatWarning' && typeof edge === 'string' && this.strings.has(`ui.edge.side.${edge}`)) out['edge'] = this.strings.get(`ui.edge.side.${edge}`);
     // 16 § Squads, giving ground: the squad's name, and the foe's kind ("the hill giant").
@@ -521,7 +525,8 @@ export class AnnouncementLog {
       if (typeof e['sizeBand'] === 'string') out['band'] = sizeWords(this.strings, e['sizeBand']);
       out['when'] = warningWhen(this.strings, readers, e);
       // 18 § The answer: whom it comes for.
-      out['cause'] = typeof e['cause'] === 'string' ? this.strings.get(`announce.reprisal.${causeOf(readers, e['cause'])}`, { place: placeWords({ readers, registry: this.registry, strings: this.strings }, e['cause']) }) : '';
+      // § What an old hall is worth: what else it comes for.
+      out['cause'] = e['aim'] !== undefined ? aimWarned(this.strings, this.registry, e) : typeof e['cause'] === 'string' ? this.strings.get(`announce.reprisal.${causeOf(readers, e['cause'])}`, { place: placeWords({ readers, registry: this.registry, strings: this.strings }, e['cause']) }) : '';
       // 18 § Party AI, Heard of the gateway (T-1562): somebody else goes ahead of their captain.
       out['heard'] = e['wary'] === true ? this.strings.get('announce.threat_warning.heard') : '';
       // 18 § Siege breakers: ", with trollkin and a ram".
@@ -539,6 +544,12 @@ export class AnnouncementLog {
       const kind = e['kind'] === 'hatch' ? 'hatch' : 'door';
       out['face'] = typeof e['tile'] === 'number' && e['tile'] >= 0 ? faceWords(this.strings, this.registry, readers, e['tile'], kind, String(e['material'] ?? ''))
         : this.strings.get(`ui.breaker.face_${kind}_unplaced`);
+    }
+    // 11 § Job steps, *Turned back*: the place, and the hostile where one drove them off.
+    if (event.type === 'JobTurnedBack' && typeof e['tile'] === 'number' && e['tile'] >= 0) {
+      const by = readers.entities.get(Number(e['hostileId'] ?? 0), C.Creature);
+      const kind = by === undefined ? undefined : this.registry.table<NamedRow>('creatures').byIndex(by.species)?.name;
+      Object.assign(out, readers.map.unpack(e['tile']), { creature: withArticle(this.strings, kind ?? this.strings.get('ui.creature.unknown')) });
     }
     // 18 § Siege breakers, the powder crew (T-826): its face by its side of the hearth and its material.
     if (POWDER_EVENTS.includes(event.type)) {
@@ -669,7 +680,7 @@ export class AnnouncementLog {
     }
     // 18 § Player-facing behavior: a breach names its place ("Cavern 2 is open at (2,14,z13)."), as
     // does a vein seen and not dug (03 § Discovery: "Deepsilver has been seen at (20,21,z4)."), and the revenant's skull, his rising and his axe.
-    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened' || event.type === 'GroveLit' || event.type === 'VeinFound' || event.type === 'WaterStruck' || REVENANT_PLACED.has(event.type)) && typeof e['tile'] === 'number' && e['tile'] >= 0) {
+    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened' || event.type === 'CavernHallSeen' || event.type === 'GroveLit' || event.type === 'VeinFound' || event.type === 'WaterStruck' || event.type === 'MagmaLoose' || REVENANT_PLACED.has(event.type)) && typeof e['tile'] === 'number' && e['tile'] >= 0) {
       const at = readers.map.unpack(e['tile']);
       out['x'] = at.x;
       out['y'] = at.y;
@@ -1151,6 +1162,7 @@ export class AnnouncementLog {
     if (typeof idea === 'number' && event.type !== 'ArtifactMade') line.idea = idea;
     if (event.type === 'MidwinterOffered') line.feast = true;
     if (event.type === 'TravellerOffered') line.traveller = event['id'] as EntityId;
+    if (event.type === 'RaidersOffer') line.raiders = event['partyId'] as EntityId;
     return line.focus === done.focus ? done : { ...done, focus: line.focus };
   }
 
@@ -1257,11 +1269,16 @@ export class AnnouncementLog {
     // 03 § Barrows: a barrow's own line tells the standing it cost.
     if (event.type === 'ReputationChanged' && toldByBarrow(fields['reason'])) return null;
     // 18 § Siege breakers, Wrecking (T-1563).
-    if (event.type === 'RaidShutOut' || event.type === 'PartyFreezing' || event.type === 'OutdoorWrecked' || event.type === 'YardLost') {
+    if (event.type === 'RaidShutOut' || event.type === 'PartyFreezing' || event.type === 'OutdoorWrecked' || event.type === 'YardLost' || event.type === 'SiegeTalk') {
       const said = wreckSaid(this.strings, this.registry, readers, event);
       if (said === null) return null;
       const tile = typeof fields['tile'] === 'number' ? fields['tile'] : undefined;
       return this.done(this.append(spec.severity, said.text, tick, tile, spec.category, said.key));
+    }
+    // 18 § Party AI, Shut in (T-1751).
+    if (event.type === 'RaidersShutIn' || event.type === 'RaidersOffer') {
+      const said = baySaid(this.strings, this.registry, readers, event);
+      return this.done(this.append(spec.severity, said.text, tick, Number(fields['tile']) >= 0 ? Number(fields['tile']) : undefined, spec.category, said.key));
     }
     // 03 § Blasting, a stair broken: a stair with another way round it is no news.
     if (event.type === 'StairsBlown' && !stairsCut(readers, fields)) return null;
@@ -1309,6 +1326,8 @@ export class AnnouncementLog {
     if (event.type === 'CreatureDied' && isRisenDwarf(this.registry, { name: String(fields['name'] ?? ''), species: Number(fields['species'] ?? -1) })) return null;
     // 18 § Party AI, Left behind: `LeftToFrost` tells of those the frost took.
     if (event.type === 'CreatureDied' && fields['cause'] === 'cold') return null;
+    // 18 § Party AI, Shut in: raiders dead of hunger are told in one line (`RaidersShutIn`).
+    if (event.type === 'CreatureDied' && fields['cause'] === 'starvation' && String(fields['faction']).startsWith('hostile:')) return null;
     // 18 § Great beasts: the statue is told by the end of its visit, and dust is none of it.
     if (event.type === 'CreatureDied' && fields['cause'] === 'dawn' && String(fields['faction']) === `hostile:${BEAST_PURPOSE}`) return null;
     if (event.type === 'BeastFed' && ((fields['took'] as readonly BeastTook[] | undefined) ?? []).every((t) => t.what === 'animal')) return null;
@@ -1344,10 +1363,14 @@ export class AnnouncementLog {
       // 18 § Great beasts: each kind's warning is its own.
       if (fields['kind'] === 'beast') key = `announce.beast.${String(fields['species'])}.warned`;
     }
+    // § What an old hall is worth: it makes for the road, or comes to speak first.
+    if (event.type === 'RaidArrived' && typeof fields['aim'] === 'string') key = `announce.raid_arrived.${fields['aim']}`;
     // 19 § Player-facing behavior: a catch that still wears an artifact says so; a cage trap says when no empty cage is left.
     const kept = event.type === 'CreatureCaged' ? cageArtifacts(this.strings, this.registry, readers, Number(fields['cageItemId'])) : [];
     if (kept.length > 0) key = 'announce.creature_caged.artifact';
+    else if (event.type === 'CreatureCaged' && fields['yielded'] === true) key = 'announce.creature_caged.yielded';
     if (event.type === 'TrapSpent' && noCageFor(this.registry, readers, Number(fields['trapId']))) key = 'announce.trap_spent.no_cage';
+    if (event.type === 'BeastCalledOff' && fields['why'] === 'no_way') key = 'announce.beast.no_way';
     if (event.type === 'BeastArrived') key = `announce.beast.${String(fields['species'])}.arrived`;
     if (event.type === 'BeastEngaged') {
       const own = `announce.beast.${String(fields['species'])}.engaged`;
@@ -1945,7 +1968,7 @@ export class AnnouncementLog {
   /**
    * 04 § Player-facing behavior: a new mist area with no discovered tile has no line; the mist "fills
    * the hall" when one of its discovered tiles is in a zone (a room), else "fills the cavern". It
-   * centres on its first discovered tile.
+   * centres on its first discovered tile. Each is said once a day.
    */
   private announceMist(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
     const map = readers.map;
@@ -1956,6 +1979,8 @@ export class AnnouncementLog {
     const buildings = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
     const inHall = buildings !== null && seen.some((t) => buildings.zoneAt(t) !== 0);
     const key = inHall ? spec.stringKey : 'announce.mist_produced.cavern';
+    // Once a day: a plate at the hall's door would tell it at every step.
+    if (this.lines.some((said) => said.key === key && dayIndexOf(said.tick) === dayIndexOf(tick))) return null;
     const line = this.append(spec.severity, this.strings.get(key), tick, first, spec.category, key);
     return { line, severity: spec.severity, focus: first };
   }

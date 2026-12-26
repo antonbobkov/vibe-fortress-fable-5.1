@@ -72,6 +72,28 @@ export const LOITER_DAYS_RAID = 2;
 export const LOITER_DAYS_SIEGE = 5;
 /** § Wrecking (T-1563): a raid or siege that has had no way in for this long gives up looking for one, four hours. */
 export const WRECK_LOOK_TICKS = 200;
+/** 18 § Party AI, Shut in (T-1751, unmeasured): how often a party shut in looks for its way out again, and how long one stands between two gates before it knows. */
+export const SHUT_IN_LOOK_TICKS = 200;
+/** The same: days shut in without food until they offer to pay their way out, grow weak, rush the door, and die of it. */
+export const SHUT_IN_OFFER_DAYS = 2;
+export const SHUT_IN_WEAK_DAYS = 3;
+export const SHUT_IN_RUSH_DAYS = 5;
+export const SHUT_IN_END_DAYS = 7;
+/** The same: days they live on the hall's food, if they are shut in with it. */
+export const SHUT_IN_FED_DAYS = 3;
+/** The same: slower blows and slower steps, percent, for each day of weakness. */
+export const SHUT_IN_NUMB = 40;
+export const SHUT_IN_SLOW = 15;
+/** The same: days of work at one door, wall or lock before they give it up. */
+export const SHUT_IN_WORK_DAYS = 5;
+/** The same: ticks the raiders wait on a yes for the way to open. */
+export const SHUT_IN_TRUCE_TICKS = 1200;
+/** 18 § Renown: raiders let go by the hall's word speak well of it at home, for good. */
+export const RENOWN_WORD_KEPT = 3;
+/** 18 § Siege breakers, Wrecking, Said through the door (T-1749): the ticks between two words, the words in all, and how near the hearth a dwarf has to be. */
+export const SIEGE_TALK_TICKS = 100;
+export const SIEGE_TALK_LINES = 6;
+export const SIEGE_TALK_HEARTH_TILES = 8;
 /** § Wrecking: with nothing outside to wreck it goes home after this, a raid and a siege: half a day, a day. */
 export const WRECK_NOTHING_TICKS = { raid: 600, siege: 1200 } as const;
 /** 18 § Party AI, Freezing: with nothing left to break, a party goes home after this long in a cold that wounds: half a day, a siege a day. */
@@ -109,6 +131,10 @@ export const MORALE_TRAP = 3;
 export const MORALE_TRAP_HEARD = 11;
 /** 18 § Morale: up to so many members a trap costs a party its whole shock; a larger party's shrinks by its size, never below 1. */
 export const MORALE_TRAP_PARTY = 25;
+/** 18 § Morale: a trap takes the morale of a party larger than that no lower than this (T-1745). */
+export const MORALE_TRAP_FLOOR = 60;
+/** 18 § Morale: what each of the hall who first draws blood costs a party larger than that, a point for each trap that has hurt it, at most this (T-1745). */
+export const MORALE_TRAP_FOE = 5;
 /** Morale a hit from one of its own costs (a careless archer's arrow). */
 export const MORALE_OWN_FIRE = 2;
 /** Morale a fortress creature killed or downed by a member gives. */
@@ -346,3 +372,23 @@ export const GRAVE_DAYS: readonly [number, number] = [3, 7];
 export const GRAVE_NIGHTS = 3;
 /** § Great beasts, A lair robbed: days until it comes for its own. */
 export const ROBBED_BEAST_DAYS: readonly [number, number] = [6, 14];
+
+/** § What an old hall is worth. The renown from which a goblin raid may come for something of its own, and the chance that it does. */
+export const OLD_HALL_RENOWN = 150;
+export const AIM_PERMILLE = 650;
+/** The road: the caravan it waits for is due within so many days; it is warned of so many ahead; it camps so many tiles down the road, for so many days, and goes so far after anybody. */
+export const ROAD_LOOK_DAYS = 21;
+export const ROAD_WARNING_DAYS = 3;
+export const ROAD_TILES = 14;
+export const ROAD_DAYS = 6;
+export const ROAD_REACH = 24;
+/** The call: days of warning, tiles before the way in, the captain's patience, the time a duel begun is given, and how far he goes from his place. */
+export const CALL_WARNING_DAYS = 2;
+export const CALL_TILES = 12;
+export const CALL_DAYS = 1;
+export const CALL_DUEL_DAYS = 0.5;
+export const CALL_REACH = 14;
+/** The kit and the skill of a captain who calls somebody out: the best his people have. */
+export const CALL_GEAR_TIER = 4;
+/** What he brings for a dwarf in plate: it bruises through (16 § Melee resolution). */
+export const CALL_WEAPON = 'warhammer';

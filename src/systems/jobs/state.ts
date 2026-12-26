@@ -86,6 +86,7 @@ export interface Job {
    * Producer data, plus 11's own: `effort` (work done, in skill-scaled hundredths of a tick
    * times percent; D-055), `standTile` (the chosen work tile), `toolToFetch`, `ammoToFetch` (the ammunition a ranged job still fetches),
    * `lifted` (a `carry_patient` job's worker has the patient in its arms),
+   * `turns`, `turnTick`, `turnFrom`, `turnTile` (the flights off the job, § Job steps, *Turned back*),
    * `unreachableItem` (the item a failed fetch walk was bound for, passed by in the next input search).
    */
   data: Record<string, unknown>;
@@ -106,6 +107,8 @@ export interface JobsStateV1 {
    * the first tick it was seen so, ascending holder id; omitted when none, absent in older saves means none.
    */
   toolAway?: [EntityId, Tick][];
+  /** § Job steps, *Turned back*: the tick the player was last told of each danger; omitted when none. */
+  turnsTold?: [string, Tick][];
   /** 11 has ticked once: its producers and 13's items are connected (D-082). */
   ticked?: boolean;
 }

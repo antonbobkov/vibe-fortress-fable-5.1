@@ -62,7 +62,7 @@ Every command, its fields, its owning system, its validation and the events its 
 | `DisbandSquad` | `squadId` | 16 | exists; none of it is away with a raid (`on_sortie`) | — |
 | `SetSquadMembers` | `squadId, members[]` | 16 | adults; at most `SQUAD_MAX_SIZE`; not in another squad; none of it is away with a raid (`on_sortie`) | — |
 | `SetSquadLeader` / `SetSquadMode` / `SetSquadEquipment` / `SetSquadStation` / `SetSquadPatrol` | `squadId, …` | 16 | — | — |
-| `SquadOrder` | `squadId, order` | 16 | target exists; tiles walkable | `SquadOrderIssued` |
+| `SquadOrder` | `squadId, order` | 16 | target exists; tiles walkable; `duel { dwarfId, targetId }`: the captain has called that member (16 § Squads), `targetId` 0 calls him back | `SquadOrderIssued` |
 | `SetAlert` | `level` | 16 | — | `AlertChanged` |
 | `SetHospitalSupplies` | `zoneId, wants` | 17 | hospital zone; wants is a supply-kind record with integer counts 0 to HOSPITAL_SUPPLY_MAX (`bad_setting` otherwise) | — |
 | `SetTrapMode` | `trapId, mode` | 19 | trap exists; `mode` is `enemies` or `all` (`bad_setting`; `anyone` is a ruin's old trap's and cannot be set) | — |
@@ -88,6 +88,7 @@ Every command, its fields, its owning system, its validation and the events its 
 | `AnswerMuster` | `sortieId, answer, without[]` | 27 | the raid exists (`not_found`); `answer` is `go` or `wait` (`bad_setting`); the player is asked (`precondition_failed`); for `go`, everybody missing is in `without` (`precondition_failed`) and enough have come (`too_few`) (27 § The muster) | — |
 | `CallInSortie` | `sortieId` | 27 | the raid exists (`not_found`); it waits in the hills, and there is an edge to step on at (`precondition_failed`) (27 § The road, *Calling them in*) | `SortieReturned` |
 | `AnswerTraveller` | `answer` | 21 | `answer` is `yes` or `no` (`bad_setting`); a traveller stands at the door or sits by the hearth (`no_traveller`) | `TravellerLetIn`, `TravellerLeft` |
+| `AnswerRaiders` | `partyId, answer` | 18 | `answer` is `yes` or `no` (`bad_setting`); the party's offer stands (`not_found`): made, somebody of it still shut in, no last rush begun, and no yes older than `SHUT_IN_TRUCE_TICKS` | — |
 
 App-level (not simulation commands, not logged): `Save`, `Load`, `RetireFortress`, `SetSpeed`, `SetSetting`, and the embark-session commands of 02 (`SetSkill`, `RerollDwarf`, `RenameDwarf`, `SetSupply`, `ApplyPreset`, `SetFortressName`, `ConfirmEmbark`, and testing mode's `SetEmbarkMode`, `AddDwarf`, `RemoveDwarf`, `SetSkillAll`, `AddItem`, `SetItemCount`), which run before the world exists.
 

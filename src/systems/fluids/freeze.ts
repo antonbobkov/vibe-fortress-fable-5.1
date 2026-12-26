@@ -79,10 +79,11 @@ export class Freezer {
    * `TilesChanged`: a changed tile's column may have changed `outdoor` (03 recomputes whole
    * columns); a frozen tile that is no longer the ice it froze into was dug ("the water is gone"),
    * so its water and its record go. Frozen water is not water to 22 (D-099), so only the redraw
-   * is marked.
+   * is marked. Returns the tiles whose ice was dug, for the water beside them.
    */
-  tilesChanged(tiles: readonly TileIndex[]): void {
+  tilesChanged(tiles: readonly TileIndex[]): TileIndex[] {
     const map = this.map;
+    const dug: TileIndex[] = [];
     const columns = new Set<number>();
     for (const t of tiles) {
       const was = this.original.get(t);
@@ -91,12 +92,14 @@ export class Freezer {
         this.sim.eqCount[t] = 0;
         map.markChunkDirty(t, true, false);
         this.original.delete(t);
+        dug.push(t);
       }
       columns.add(t % (map.w * map.h));
     }
     for (const c of Array.from(columns).sort((a, b) => a - b)) {
       for (let z = 0; z < map.d; z += 1) this.note(c + z * map.w * map.h);
     }
+    return dug;
   }
 
   /** The freeze and thaw pass of a `TemperatureTick` (`algorithms/fluids.md`). */

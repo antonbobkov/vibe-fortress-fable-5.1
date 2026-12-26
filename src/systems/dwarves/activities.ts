@@ -29,6 +29,8 @@ interface ActivityTargets {
   wells: EntityId[];
   dining: SeatTarget[];
   comfort: SeatTarget[];
+  /** The tiles of built seats. Membership only; never iterated. */
+  seats: Set<TileIndex>;
 }
 const targetCache = new WeakMap<EntityStore, ActivityTargets>();
 
@@ -47,7 +49,7 @@ function activityTargets(ctx: TickContext): ActivityTargets {
   const value = { revision, hall, hallSet: new Set(hall),
     social: [...hall, ...(b?.zonesOfType('meeting_area') ?? []).flatMap((id) => b?.zone(id)?.tiles ?? [])],
     wells: b?.wells() ?? [],
-    dining: targets(b?.diningSeats() ?? []), comfort: targets(b?.byTag('sit') ?? []) };
+    dining: targets(b?.diningSeats() ?? []), comfort: targets(b?.byTag('sit') ?? []), seats: new Set(targets(b?.byTag('sit') ?? []).map((s) => s.tile)) };
   targetCache.set(entities, value);
   return value;
 }
@@ -746,6 +748,18 @@ export class Activities {
     const p = this.plans.get(id);
     if (p !== undefined && p.need === 'rest' && p.phase === 'use') return false;
     return (ctx.world.services.movement?.walkTarget(id) ?? -1) < 0;
+  }
+
+  /**
+   * § Needs, joy: what a dwarf who sees a fall in its hall is doing: at its meal, on a seat, or there with nothing to
+   * do; null for one who sleeps, walks or works.
+   */
+  atEase(ctx: TickContext, id: EntityId): 'ate' | 'sat' | 'stood' | null {
+    const brain = ctx.world.entities.get(id, C.Brain);
+    if (brain === undefined || !['idle', 'need', 'social'].includes(brain.behavior) || !this.canTalk(ctx, id)) return null;
+    const p = this.plans.get(id);
+    if (p?.need === 'hunger') return p.phase === 'use' ? 'ate' : null;
+    return activityTargets(ctx).seats.has(tile(ctx, id)) ? 'sat' : 'stood';
   }
 
   /** A social errand finds its own partner; a stay for a talk in passing has no partner of its own. */

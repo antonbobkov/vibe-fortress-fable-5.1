@@ -42,6 +42,20 @@ function followsSquad(entities: EntityStore, id: EntityId): boolean {
   return behavior !== 'need' && behavior !== 'flee' && behavior !== 'retreat' && behavior !== 'patient' && behavior !== 'march';
 }
 
+/** § Squads, a duel: whether a raid's captain stands before the gate and has called this dwarf out (18 § What an old hall is worth). */
+function called(entities: EntityStore, id: EntityId, captain: EntityId): boolean {
+  const party = entities.get(entities.get(captain, C.Hostile)?.partyId ?? 0, C.Party);
+  return entities.alive(captain) && party?.captainIds?.[0] === captain && party.aim?.kind === 'call' && party.aim.end === undefined && party.aim.dwarfId === id;
+}
+
+/** The same: it is over, or called off: he is his squad's again. */
+function endDuel(entities: EntityStore, id: EntityId, squad: Squad): void {
+  const soldier = entities.get(id, C.Soldier);
+  if (soldier?.duel === undefined) return;
+  const { duel: _duel, ...rest } = soldier;
+  entities.add(id, C.Soldier, { ...rest, stance: squad.stance ?? 'pursue', targetId: 0 });
+}
+
 /**
  * Whether a squad's members are on duty (16 § Squads): in `train` or `active` mode, under a `watchful`
  * or `hearth` alert, or while a kill order stands in its queue (an `off` squad goes out for the kill
@@ -91,7 +105,7 @@ export function updateSquadDuty(entities: EntityStore, alert: Alert, registry?: 
     for (const memberId of squad.members) {
       const soldier = entities.get(memberId, C.Soldier);
       if (soldier !== undefined) {
-        const stays = (hurt && carriesHome(readers, squad, memberId)) || called?.has(memberId) === true ? false
+        const stays = soldier.duel !== undefined ? true : (hurt && carriesHome(readers, squad, memberId)) || called?.has(memberId) === true ? false
           : soldier.onDuty && squad.standBy !== undefined && (readers === undefined || standsBy(readers, squad, memberId)) ? true : null;
         const onDuty = stays ?? memberOnDuty(entities, registry, squad, alert, memberId, readers, soldier.onDuty);
         if (soldier.onDuty !== onDuty) {
@@ -348,11 +362,20 @@ export function squadOrder(
   const squad = entities.get(squadId, C.Squad);
   if (squad === undefined) return reject('not_found');
 
-  const order = cmd['order'] as SquadOrder | { kind: 'cancel' };
+  const order = cmd['order'] as SquadOrder | { kind: 'cancel' } | { kind: 'duel'; dwarfId: EntityId; targetId: EntityId };
   if (typeof order !== 'object' || order === null) return reject('bad_setting');
 
   if (order.kind === 'cancel') {
     squad.orders = [];
+    for (const m of squad.members) endDuel(entities, m, squad);
+    emit({ type: 'SquadOrderIssued', squadId, order });
+    return OK;
+  }
+  if (order.kind === 'duel') {
+    const soldier = entities.get(order.dwarfId, C.Soldier);
+    if (order.targetId === 0) { endDuel(entities, order.dwarfId, squad); return OK; }
+    if (soldier === undefined || !squad.members.includes(order.dwarfId) || !called(entities, order.dwarfId, order.targetId)) return reject('not_found');
+    entities.add(order.dwarfId, C.Soldier, { ...soldier, duel: order.targetId, onDuty: true, stance: 'pursue', targetId: 0 });
     emit({ type: 'SquadOrderIssued', squadId, order });
     return OK;
   }
@@ -653,6 +676,8 @@ export function stepSquads(
 
     for (const m of squad.members) {
       const soldier = entities.get(m, C.Soldier);
+      // § Squads, a duel: one that is over is over for him in his bed too.
+      if (soldier?.duel !== undefined && !called(entities, m, soldier.duel)) { endDuel(entities, m, squad); continue; }
       if (!soldier || !soldier.onDuty) continue;
 
       const posM = entities.get(m, C.Position);
@@ -662,6 +687,16 @@ export function stepSquads(
       // A soldier serving a need, fleeing, retreating or in hospital is not the squad's to move
       // or to give a target, a kill target included; the squad resumes control on its return to duty.
       if (!followsSquad(entities, m)) continue;
+
+      // § Squads, a duel: he goes to the one who called him, and to nobody else.
+      if (soldier.duel !== undefined) {
+        const posD = entities.get(soldier.duel, C.Position);
+        if (posD === undefined) endDuel(entities, m, squad);
+        else if (nearPrey(entities, m, soldier.duel)) {
+          if (targets.targetOf(m) !== soldier.duel) targets.setTarget(m, soldier.duel);
+        } else ctx.world.services.movement?.walkTo(m, map.index(posD.x, posD.y, posD.z), 'combat', ctx);
+        continue;
+      }
 
       const stands = wounded !== 0 && standsBy(ctx.readers, squad, m);
 

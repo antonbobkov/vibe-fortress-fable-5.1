@@ -212,6 +212,14 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     // 03 § Engravings: a carving of itself, of one of the dead, or of what it lived through.
     case 'saw_myself_carved': return event['own'] === true;
     case 'saw_the_dead_carved': return event['own'] !== true && ['death', 'death_by'].includes(s(event, 'scene'));
+    // 10 § Needs, joy: a hall with a view over a cavern, and whether the grove is in it.
+    case 'ate_over_the_deep': case 'idled_over_the_deep': case 'ate_over_the_grove': case 'idled_over_the_grove':
+      return def.id === `${s(event, 'doing')}_over_the_${event['grove'] === true ? 'grove' : 'deep'}`;
+    // 10 § Needs, joy: a fall in the hall, by its water and by what the dwarf was doing.
+    case 'ate_by_the_sea': case 'sat_by_the_sea': case 'stood_by_the_sea': case 'ate_by_the_river': case 'sat_by_the_river': case 'stood_by_the_river':
+    case 'ate_by_dark_water': case 'sat_by_dark_water': case 'stood_by_dark_water':
+    case 'stared_by_the_sea': case 'stared_by_the_river': case 'stared_by_dark_water':
+      return def.id === `${s(event, 'doing')}_by_${({ sea: 'the_sea', river: 'the_river' } as Record<string, string>)[s(event, 'water')] ?? 'dark_water'}`;
     case 'saw_it_carved': return event['own'] !== true && !['death', 'death_by'].includes(s(event, 'scene'));
     // 16 § Ranged resolution, A missile gone astray: one of ours hit, and one killed.
     case 'shot_one_of_ours': return event['aimedAt'] !== undefined && s(event, 'outcome') === 'hit' && n(event, 'amount') > 0;

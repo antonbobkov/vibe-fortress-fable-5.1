@@ -7,7 +7,7 @@ import type { BeastOutlook } from './beast-schedule';
 import type { MistSeen } from './mist';
 import type { HallWay, OpenHall } from './open-hall';
 import { SEASON_NAMES } from '@core/calendar';
-import { C, type Party } from '@core/components';
+import { C, type Party, type PartyAim } from '@core/components';
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import type { EntityStore } from '@core/entities';
 import type { EntityId, Tick, TileIndex } from '@core/types';
@@ -32,6 +32,8 @@ export interface ComingParty {
   readonly artifact?: CaptainArtSeen;
   /** 18 § The answer: the far place it comes for; absent: none. */
   readonly cause?: string;
+  /** 18 § What an old hall is worth: what it comes for in place of the hearth, as its warning said; absent: the hearth. */
+  readonly aim?: PartyAim;
 }
 
 /** 18 § The answer: what the goblins owe the hall, and until when they keep away. */
@@ -250,7 +252,7 @@ export function makeThreatsReader(
         return {
           kind: a.kind, civ: a.civ, sizeBand: sizeBandOf(a.members ?? a.size), edge: a.edge, arrivalTick: a.arrivalTick,
           ...(a.breakers !== undefined && a.breakers.length > 0 ? { breakers: a.breakers } : {}), ...(a.bonecaller === true ? { bonecaller: true as const } : {}),
-          ...(artifact === null ? {} : { artifact }), ...(a.cause === undefined ? {} : { cause: a.cause }),
+          ...(artifact === null ? {} : { artifact }), ...(a.cause === undefined ? {} : { cause: a.cause }), ...(a.aim === undefined ? {} : { aim: a.aim }),
         };
       })
       .sort((a, b) => a.arrivalTick - b.arrivalTick),

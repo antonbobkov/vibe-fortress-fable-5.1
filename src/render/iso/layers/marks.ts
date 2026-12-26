@@ -217,6 +217,14 @@ function tiles(ctx: LayerContext, list: readonly TileIndex[], style: MapTileStyl
   }
 }
 
+/** The hinge a bridge's ghost turns on: a line three px thick along that side of the tile. */
+function hingeLine(ctx: LayerContext, s: Spot, side: 'w' | 'n' | 'e' | 's', color: Rgb): void {
+  const [x0, y0, x1, y1] = side === 'w' ? [0, 0, 0, 1] : side === 'e' ? [1, 0, 1, 1] : side === 'n' ? [0, 0, 1, 0] : [0, 1, 1, 1];
+  const a = ctx.projection.project(s.x + x0, s.y + y0, s.plane);
+  const b = ctx.projection.project(s.x + x1, s.y + y1, s.plane);
+  for (const d of [-1, 0, 1]) ctx.push({ kind: 'line', x0: Math.round(a.sx), y0: Math.round(a.sy) + d, x1: Math.round(b.sx), y1: Math.round(b.sy) + d, color, alpha: 1, dash: 0 });
+}
+
 /** A building ghost: each footprint tile's picture at 60%, tinted by its validity, where the tile lies. */
 function ghost(ctx: LayerContext, mark: Extract<MapMark, { kind: 'ghost' }>, c: Colors): void {
   if (mark.tiles.length === 0) return;
@@ -249,6 +257,7 @@ function ghost(ctx: LayerContext, mark: Extract<MapMark, { kind: 'ghost' }>, c: 
     const frame = ctx.atlas.frame(sprite, anim, 0, facing);
     ctx.push({ kind: 'sprite', frame, x: s.sx, y: s.sy, tint: color, alpha: GHOST_ALPHA });
     if (g.fells) cross(ctx, s, c.red);
+    if (g.hinge !== undefined) hingeLine(ctx, s, g.hinge, c.alert);
   }
 }
 

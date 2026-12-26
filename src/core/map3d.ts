@@ -112,6 +112,38 @@ export function isSolidBottomed(kind: TileKind): boolean {
   }
 }
 
+/** `04` § Concepts, "Passable for fluid": the tile kinds a fluid may enter. */
+export function isFluidKind(kind: TileKind): boolean {
+  switch (kind) {
+    case TileKind.Open:
+    case TileKind.Floor:
+    case TileKind.Ramp:
+    case TileKind.StairsUp:
+    case TileKind.StairsDown:
+    case TileKind.StairsUpDown:
+    case TileKind.Sapling:
+    case TileKind.Shrub:
+    case TileKind.Fortification:
+      return true;
+    case TileKind.Wall:
+    case TileKind.Tree:
+    case TileKind.Boulder:
+      return false;
+    default:
+      return false;
+  }
+}
+
+/**
+ * `04` § Step algorithm: whether a tile that turns from one kind into another may set a fluid at rest moving:
+ * a fluid may enter it now, or leave it downward now, or it closed on the fluid it held (`wet`). A mark on
+ * it, moss, mud, another material or a wall set in the way does none of that.
+ */
+export function letsFluidMove(before: TileKind, after: TileKind, wet: boolean): boolean {
+  if (isFluidKind(after) !== isFluidKind(before)) return isFluidKind(after) || wet;
+  return isSolidBottomed(before) && !isSolidBottomed(after);
+}
+
 /** `data-model.md` § Chunks. */
 export interface ChunkRecord {
   /** The compositor may cache the chunk's cells until this is set. */

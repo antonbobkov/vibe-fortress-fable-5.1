@@ -37,7 +37,7 @@ import type { Job, JobsReader } from '@systems/jobs';
 import { fortressLabels } from '@systems/threats/reach';
 
 export { ZoneStore, settingKey, type ZoneTypeRow } from './zones';
-export { BuildingStore, buildKey, buildTicksOf, deconstructKey, inputsOf, isLamp, LAMP_BUILDING, LAMP_MATERIAL, linksItem, mayBeOfBlocks, type Bedding, type BuildingRow, type WantView } from './build';
+export { BuildingStore, buildKey, buildTicksOf, deconstructKey, inputsOf, isLamp, LAMP_BUILDING, LAMP_MATERIAL, linksItem, mayBeOfBlocks, type Bedding, type BuildGhost, type BuildingRow, type WantView } from './build';
 export { CONSTRUCTION_KIND, onRuleOf, onRuleHolds, type OnRule } from './constructions';
 export { RoomStore, ROOM_TYPES, type RoomScore, type RoomDiagnostics, type RoomGrowth } from './rooms';
 export type { MemorialDead, MemorialSoon, RemainsOrder, SlabCut, SlabTaken, StrangerHeld } from './burial';
@@ -68,6 +68,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     'OutdoorWrecked',
     'BeastBuilt',
     'MechanismTriggered',
+    'MistProduced',
     'CorpseCreated',
     'ItemCrafted',
     'CreatureDied',
@@ -233,6 +234,8 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       itemQuality: (id) => items()?.get(id)?.quality ?? 0,
       engravingQuality: (i) =>
         readers.has('03') ? (readers.of<{ engravingAt(i: number): { quality: number } | null }>('03').engravingAt(i)?.quality ?? 0) : 0,
+      inFall: (i) => readers.has('04') && readers.of<{ inFall(i: TileIndex): boolean }>('04').inFall(i),
+      isBalcony: (i) => readers.has('03') && readers.of<{ isBalcony(i: TileIndex): boolean }>('03').isBalcony(i),
       mood: (id) => readers.has('15') ? readers.of<{ mood(id: EntityId): number }>('15').mood(id) : MOOD_BASELINE,
       barMult: () => barMult,
       sleepingBedHolder: (id) => readers.has('10') ? readers.of<{ bedHolder(id: EntityId): EntityId }>('10').bedHolder(id) : 0,
@@ -306,6 +309,9 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       this.buildings.onTilesChanged(tiles);
       this.buildings.refreshLampLight();
       rooms.markTiles(tiles);
+    } else if (event.type === 'MistProduced') {
+      // § Rooms and quality: a fall that begins to run closes the border it comes down in.
+      rooms.markTiles(event['tiles'] as readonly TileIndex[]);
     } else if (event.type === 'AlertChanged') {
       this.buildings.onAlertChanged();
     } else if (event.type === 'Blasted') {

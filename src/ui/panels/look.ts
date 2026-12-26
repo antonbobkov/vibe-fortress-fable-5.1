@@ -9,7 +9,7 @@
 import { glyphOfCreature, isBloodless } from '@core/species-flags';
 import type { ThreatsReader } from '@systems/threats';
 import { C, ItemFlag, type Risen, type Summoned } from '@core/components';
-import { FLUID_MAX_LEVEL, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { CAVERN_1_Z_MAX, FLUID_MAX_LEVEL, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
@@ -232,10 +232,29 @@ export function fluidText(readers: ReaderSet, strings: Strings, i: TileIndex): s
   if (has(readers, '03') && !readers.of<TerrainReaderLike>('03').inspect(i).discovered) return '';
   const fluids = readers.of<FluidsReader>('04');
   const level = fluids.levelAt(i);
-  if (level === 0) return '';
+  if (level === 0) return lakeBelow(readers, strings, i);
   const key = fluids.isFrozen(i) ? 'ui.look.fluid_ice' : fluids.typeAt(i) === 'magma' ? 'ui.look.fluid_magma' : 'ui.look.fluid_water';
   return strings.get(key, { level, max: FLUID_MAX_LEVEL });
 }
+
+/** "a cavern lake, 7 deep, 1 level down": the water or the magma under the air of a cavern's floor, whose lakes and pools lie sunk (03 stage 6), or '' for none. */
+function lakeBelow(readers: ReaderSet, strings: Strings, i: TileIndex): string {
+  const { map } = readers;
+  const fluids = readers.of<FluidsReader>('04');
+  const { x, y, z } = map.unpack(i);
+  if (z > CAVERN_1_Z_MAX || map.kindAt(i) !== TileKind.Open) return '';
+  for (let down = 1; down <= CAVERN_LAKE_LOOK && down <= z; down += 1) {
+    const t = map.index(x, y, z - down);
+    if (!discovered(readers, t)) return '';
+    const deep = fluids.levelAt(t);
+    if (deep > 0) return strings.get(fluids.typeAt(t) === 'magma' ? 'ui.look.magma_below' : 'ui.look.lake_below', { deep, down });
+    if (map.kindAt(t) !== TileKind.Open) return '';
+  }
+  return '';
+}
+
+/** How far down a cavern's air is looked through for its lake. */
+const CAVERN_LAKE_LOOK = 6;
 
 /**
  * "Weapon trap #1, armed", "Door #2, locked", "Hearth #1", "Bed #3, being built": the building on a tile
@@ -1554,14 +1573,14 @@ export function vialsLine(readers: ReaderSet, strings: Strings, id: EntityId): s
 
 /**
  * The creature's timed effects (25 § Effects): "Under: ward 5 (340 ticks), slowed 50% (120
- * ticks)." Null with none.
+ * ticks)." Null with none. What hunger does to raiders shut in is told as hunger (18 § Party AI, Shut in).
  */
 export function effectsLine(readers: ReaderSet, strings: Strings, id: EntityId): string | null {
   if (!has(readers, '25')) return null;
   const effects = readers.of<MagicReader>('25').effects(id);
   if (effects.length === 0) return null;
   const tick = readers.calendar.tick;
-  const parts = effects.map((e) => strings.get(`ui.look.effect.${e.kind}`, { value: e.value, ticks: e.until - tick }));
+  const parts = effects.map((e) => strings.get(`ui.look.effect.${e.kind}${e.kind === 'numb' && readers.entities.get(e.sourceId, C.Party) !== undefined ? '.hunger' : ''}`, { value: e.value, ticks: e.until - tick }));
   return strings.get('ui.look.effects', { list: parts.join(', ') });
 }
 
