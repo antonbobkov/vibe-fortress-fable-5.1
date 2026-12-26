@@ -121,7 +121,8 @@ export function steadingGround(ground: { readonly seed: string; readonly people?
     for (const [u, v] of [[6, 2], [15, 4], [24, 2], [3, 8], [3, 15], [9, 15], [27, 8], [27, 14], [21, 14], [21, 7], [9, 7]] as const) put(at(u, v), TileKind.Tree, wood);
     for (const { u, v, foot } of stairs) {
       for (const dv of [-1, 0]) {
-        put(at(foot, v + dv), TileKind.Tree, wood);
+        // The high side of the ramp: a wall of logs under the boards.
+        put(at(foot, v + dv), TileKind.Wall, wood);
         put(at(u, v + dv), TileKind.Ramp, wood);
       }
     }

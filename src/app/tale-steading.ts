@@ -48,6 +48,14 @@ export function dressSteading(kit: PlaceKit): { readonly torches: readonly TileI
     if (free(beside)) put(beside, { key: 'item:bucket', color: 'oak_brown', dx: -6 });
   }
 
+  // The ways up are of logs, and nothing grows on them.
+  for (let y = kit.box.y; y < kit.box.y + kit.box.h; y += 1) {
+    for (let x = kit.box.x; x < kit.box.x + kit.box.w; x += 1) {
+      const i = at(x, y, top);
+      if (map.kindAt(i) === TileKind.Ramp) map.flags[i] = (map.flagsAt(i) & ~TileFlag.Outdoor) | TileFlag.Constructed;
+    }
+  }
+
   // Those who do not fight: about their fire, the small ones furthest from the door.
   const folk = spots('folk');
   const [first, last] = [folk[0], folk.at(-1)];

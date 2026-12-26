@@ -1301,6 +1301,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.tale.who': 'Who is there',
   'ui.tale.beasts': 'Against them',
   'ui.tale.beasts_left': '{n} of {of} {beasts} left',
+  'ui.tale.guards_left': '{n} of {of} guards left',
   'ui.tale.took': 'What they took',
   'ui.tale.took_nothing': 'nothing yet',
   'ui.tale.took_none': 'nothing',
