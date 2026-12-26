@@ -353,9 +353,10 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       return own?.species ?? ctx.registry.table<{ id: string }>('creatures').byIndex(ctx.world.entities.get(id, C.Creature)?.species ?? -1)?.id ?? '';
     };
     const story = this.storyOf(place);
+    const owed = this.book.unavenged(s.order.place).map((d) => d.name).filter((n) => n !== '');
     const facts: TaleFacts = {
       ...(story === undefined ? {} : { story }), place: place.name, days: tripDays(place.travel).out, way: wayTo(this.map?.size ?? 1, this.hall, place.region), left: s.left ?? ctx.tick, went: s.members.length + s.hands.length,
-      beasts: s.beasts.map(species), lost: s.told?.outcome === 'lost', ...(s.called === true ? { called: true } : {}), nth: this.sorties.filter((other) => other.tale !== undefined).length, seed: ctx.world.seed,
+      beasts: s.beasts.map(species), lost: s.told?.outcome === 'lost', ...(s.called === true ? { called: true } : {}), ...(owed.length === 0 ? {} : { owed }), nth: this.sorties.filter((other) => other.tale !== undefined).length, seed: ctx.world.seed,
       name: (id) => ctx.world.entities.get(id, C.Creature)?.name ?? '',
     };
     s.tale = input === undefined || result === undefined ? writeEmptyTale(facts, ctx.registry) : writeTale(input, result, facts, ctx.registry);

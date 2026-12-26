@@ -21,6 +21,7 @@ import type { Strings } from '../strings';
 import { beastsText, namesOf, sortieDate, sortieTitle, speciesOf, type SortieWords } from './words';
 import { kinAt, wornByThem, type Offer } from './draft';
 import { thingsText } from './grudge-words';
+import { forSomebody } from './owed-words';
 import type { Want } from './wants';
 
 const nameOf = (ctx: SortieWords, id: EntityId): string => ctx.readers.entities.get(id, C.Creature)?.name || ctx.strings.get('announce.unknown_dwarf');
@@ -155,7 +156,8 @@ export function tradeText(ctx: SortieWords, r: Reckoning, check: SortieCheck, or
   const worth = middleHaul(r, (haul) => takingsWorth(registry, haul.takings) + oursHome(ctx, haul.ours ?? [], order.place).reduce((sum, t) => sum + t.worth, 0));
   const home = (check.goes.length + order.hands.length) * check.days.total * HOME_DAY_WORTH;
   const brought = r.hauls.length;
-  const poor = worth < home || brought * 2 < r.run;
+  // Nobody weighs the dead, or one in a cage, against what he would have made at home.
+  const poor = !forSomebody(ctx.readers, order.place) && (worth < home || brought * 2 < r.run);
   const want = wants.find((w) => r.takings.some((t) => w.covers(t)));
   const verdict = !poor ? '' : ` ${want === undefined ? strings.get('ui.send_sortie.poor_trade') : strings.get('ui.send_sortie.poor_but_wanted', { want: want.word })}`;
   const said = brought === 0 ? strings.get('ui.send_sortie.worth_none', { home: round(home) }) : strings.get('ui.send_sortie.worth', { worth: round(worth), n: brought, of: r.run, home: round(home) });

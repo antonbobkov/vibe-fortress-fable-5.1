@@ -32,6 +32,7 @@ import { HAND_ROLES, SortieDraft, wearsMetal } from '../sorties/draft';
 import { answerLines, bestGo, larderLines, noHealerText, offerNote, offerText, peopleWords, raidsMeanwhile, refusalText, tradeText, truceLine, turnBackAt, worstText } from '../sorties/send-words';
 import { drawTrials } from '../sorties/trials-view';
 import { thingsText } from '../sorties/grudge-words';
+import { closeText, killersText, lastPickText } from '../sorties/owed-words';
 import { hallWants, type Want } from '../sorties/wants';
 import { sortieDate, sortieTitle } from '../sorties/words';
 import type { Strings } from '../strings';
@@ -359,13 +360,19 @@ export class SendSortieScreen implements Screen {
         const loud = order.way === 'sneak' && wearsMetal(readers, registry, id) ? strings.get('ui.send_sortie.loud') : '';
         const at = big ? col + 4 + (each > 1 ? 3 : 2) : col + 4;
         if (big) markPortrait(s, this.host, { col: col + 4, row, cols: Math.min(2, each), rows: Math.min(2, each) }, id);
-        const room = col + cols - at - (loud === '' ? 0 : loud.length + 1);
+        // Who was close to those it is for, where the names leave room for it.
+        const close = closeText(this.host, id, draft.place.key);
+        const marks = [{ text: close, fg: t.good }, { text: loud, fg: t.alert }].filter((m) => m.text !== '');
+        const wide = (some: readonly { readonly text: string }[]): number => some.reduce((n, m) => n + m.text.length + 1, 0);
+        const shown = col + cols - at - wide(marks) >= this.who(id).length ? marks : marks.filter((m) => m.text === loud);
+        const room = col + cols - at - wide(shown);
         if (each === 1) label(s, at, row, this.kit(id, room, `${this.who(id)}, `), { width: room, keys: false });
         else {
           label(s, at, row, this.who(id), { width: room, keys: false });
           label(s, at, row + 1, this.kit(id, col + cols - at), { fg: t.dim, width: col + cols - at, keys: false });
         }
-        if (loud !== '') label(s, col + cols - loud.length, row, loud, { fg: t.alert, keys: false });
+        let x = at + room;
+        for (const m of shown) x += 1 + label(s, x + 1, row, m.text, { fg: m.fg, keys: false });
         row += each;
       }
       for (const { id, why } of squad.stays) {
@@ -383,6 +390,10 @@ export class SendSortieScreen implements Screen {
       const hint = strings.get(`ui.send_sortie.hand_hint.${role}`);
       this.stepper(s, { id: `hand:${role}`, column: 0, col, row, cols }, strings.get(`ui.send_sortie.hand.${role}`), id === null ? none : this.who(id), id === null ? hint : '', free ? (by) => draft.stepHand(choice, role, by) : null, id ?? 0);
       row += 1;
+      if (id === null) continue;
+      // Under the name, which has the row to itself.
+      const pick = role === 'miner' ? lastPickText(this.host, id, order) : '';
+      for (const [text, fg] of [[closeText(this.host, id, draft.place.key), t.good], [pick, t.alert]] as const) if (text !== '') row += wrapLabel(s, col + 9, row, text, { fg, width: cols - 9, keys: false });
     }
     if (kinds.length === 0) {
       label(s, col, row, strings.get('ui.send_sortie.no_beasts'), { fg: t.dim, width: cols, keys: false });
@@ -479,6 +490,8 @@ export class SendSortieScreen implements Screen {
     const offers = draft.offers().slice(0, GOODS_SHOWN);
     heading('ui.send_sortie.take_first');
     const { ours } = draft.place;
+    const killers = killersText(this.host, draft.place);
+    if (killers !== '') row += wrapLabel(s, col + 2, row, killers, { fg: t.alert, width: cols - 2, keys: false });
     if (ours !== undefined) row += wrapLabel(s, col + 2, row, strings.get('ui.send_sortie.ours_before_all', { things: thingsText(strings, this.host.registry, ours, 0, true).text }), { fg: t.good, width: cols - 2, keys: false });
     for (const offer of offers) {
       const { id, good } = offer;

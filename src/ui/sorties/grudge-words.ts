@@ -68,7 +68,7 @@ export function thingsText(strings: Strings, registry: Registry, things: readonl
 }
 
 /** The dead of a line by name, "and 3 more" after the first few. */
-function deadText(strings: Strings, some: readonly LostDwarf[]): string {
+export function deadText(strings: Strings, some: readonly LostDwarf[]): string {
   const dead = some.map((d) => d.name);
   const shown = dead.slice(0, dead.length === DEAD_NAMED + 1 ? DEAD_NAMED + 1 : DEAD_NAMED);
   return listText(strings, dead.length > shown.length ? [...shown, strings.get('ui.grudge.more_dead', { n: dead.length - shown.length })] : shown, 'and');

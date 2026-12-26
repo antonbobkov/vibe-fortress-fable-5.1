@@ -10,8 +10,11 @@ import { SendSortieScreen } from '@ui/screens/send_sortie';
 import { endOf } from '@ui/sorties/tale-show';
 import { TaleScreen, type TaleHost } from '@ui/screens/tale';
 import { writeTale, type TaleFacts } from '@systems/sorties/tale';
+import { lastPickText } from '@ui/sorties/owed-words';
 import { larderLines, turnedText } from '@ui/sorties/send-words';
 import { Strings } from '@ui/strings';
+import { FLAT_TEST_SURFACE_Z } from '@app/headless';
+import { equip } from '../../scenarios/wild-squad-arena';
 import { press, registry, surface } from '../ui/ui-fixture';
 import { campHall, type CampHall, type CampKind } from './camp-hall';
 import { raidHall } from './raid-hall';
@@ -166,4 +169,44 @@ describe('T-1725 the end of a rescue', () => {
     watch(30);
     expect(lines[at.line]?.beat).toBe('out.both');
   });
+});
+
+describe('T-1726 who the raid is for', () => {
+  it('names the dead on the send screen and in the tale, marks their friends, and weighs no goods against them', () => {
+    const h = campHall({ peril: 2 });
+    const key = h.camp('goblin_camp');
+    const screenText = (): string => {
+      const screen = new SendSortieScreen({ ...h.words(), submit: () => undefined, back: () => undefined, sent: () => undefined, confirm: () => undefined, reckoner: { look: () => trials(48, h), onChange: () => () => {}, close: () => {} } }, key);
+      screen.draft.hands.miner = h.home[1] as number;
+      const s = surface(137, 77);
+      screen.draw(s);
+      return s.lines().join('\n').replace(/[│ \n]+/g, ' ');
+    };
+    expect(screenText()).toContain('A poor trade for the days');
+    const { book } = h.system() as unknown as { book: { heldThere: unknown; line(kind: string, place: string, tick: number, things: [], more: number, dead: readonly object[]): void } };
+    book.line('kin_killed', key, h.w.game.tick, [], 0, [{ id: 99_001, name: 'Dain Pinehammer', friends: [h.fighters[0]] }, { id: 99_002, name: 'Wilrun Hollowroot', friends: [h.home[1]] }]);
+    const said = screenText();
+    expect(said).toMatch(/Those who killed Dain Pinehammer and/);
+    expect(said).toContain("Dain's friend");
+    expect(said).toContain("Wilrun's friend");
+    expect(said).not.toContain('A poor trade');
+    h.ends({ outcome: 'won' });
+    h.raid('goblin_camp');
+    expect(h.reader().sent().at(-1)?.tale?.lines.find((l) => l.beat === 'owed.paid')?.text).toContain('Dain Pinehammer and Wilrun Hollowroot');
+    expect(h.reader().grudges().at(-1)?.closed?.how).toBe('avenged');
+  }, LONG);
+});
+
+describe('T-1720 the last pick', () => {
+  it('is said beside the miner who takes it, and not while another lies free', () => {
+    const { w, home, order } = raidHall();
+    const miner = home[1] as number;
+    const words = { readers: w.readers, registry: w.game.registry, strings: new Strings(w.game.registry) };
+    const said = (): string => lastPickText(words, miner, order({ hands: [miner] }));
+    expect(said()).toBe('');
+    equip(w, miner, w.index(41, 50, FLAT_TEST_SURFACE_Z), { weapon: ['pick', 'iron'] });
+    expect(said()).toBe('takes our only free pick');
+    w.spawnItem('pick', 'iron', w.index(41, 58, FLAT_TEST_SURFACE_Z), 1, 1);
+    expect(said()).toBe('');
+  }, LONG);
 });

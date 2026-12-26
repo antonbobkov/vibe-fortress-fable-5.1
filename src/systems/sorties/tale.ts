@@ -46,6 +46,8 @@ export interface TaleFacts {
   readonly called?: true;
   /** The name of one of the hall's who did not go along: he sat in their cage. */
   readonly name?: (id: EntityId) => string;
+  /** The names of our dead whom the place had not answered for when they set out. */
+  readonly owed?: readonly string[];
   /** Tales told in the hall before this one. */
   readonly nth: number;
   /** The hall's own seed: two halls do not begin with the same words. */
@@ -60,6 +62,8 @@ export const TALE_LINES_FILL = 8;
 /** A beat of this weight is told whenever there is room; a lighter one only to fill. */
 const WORTH_TELLING = 45;
 const MUST = 100;
+/** So many of the dead a raid is for are named, and the rest counted. */
+const OWED_NAMED = 4;
 /** Goods left behind are named from so many marks on. */
 const REST_WORTH_TELLING = 60;
 
@@ -115,6 +119,11 @@ class Words {
   /** "a", "a and b", "a, b and c". */
   list(parts: readonly string[]): string {
     return parts.length < 2 ? parts[0] ?? '' : this.word('and', { rest: parts.slice(0, -1).join(', '), last: parts[parts.length - 1] as string });
+  }
+
+  /** The dead by name, and how many more after the first few. */
+  dead(names: readonly string[]): string {
+    return this.list(names.length > OWED_NAMED + 1 ? [...names.slice(0, OWED_NAMED), this.word('more_dead', { n: this.number(names.length - OWED_NAMED) })] : names);
   }
 
   a(noun: string): string {
@@ -259,6 +268,7 @@ export function writeEmptyTale(facts: TaleFacts, registry: Registry): TaleLine[]
     road(w, facts),
     ...(facts.beasts.length > 0 ? [along(w, facts)] : []),
     { at: 0, beat: 'empty', say: () => ({}) },
+    ...((facts.owed ?? []).length > 0 ? [{ at: 0, beat: 'owed.empty', say: () => ({ list: w.dead(facts.owed ?? []) }) }] : []),
     { at: 0, beat: 'home.all', say: () => ({ n: w.number(facts.went) }) },
     ...(facts.called === true ? [{ at: 0, beat: 'home.called', say: () => ({}) }] : []),
   ].map(({ at, beat, say }) => ({ at, beat, text: w.line(beat, say()) }));
@@ -430,6 +440,12 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
     // The last to fall is the last blow only where nobody bled to death after it.
     if (blow !== undefined && party.has(blow.by) && held.at - blow.at <= 1) tell(blow.at, came === 1 ? 'last.one' : 'last.many', MUST, () => ({ who: party.name(blow.by as EntityId), foe: w.beast(kind, 1, true) }));
     else tell(held.at, 'held', MUST, () => ({ foe: w.beast(main, 1, true) }));
+  }
+  // Whom it was for. Those who held the place fell, or they did not.
+  const { owed = [] } = facts;
+  if (owed.length > 0 && came > 0) {
+    const paid = result.outcome === 'won';
+    tell(paid ? held?.at ?? end : last, !paid ? 'owed.still' : came === 1 ? 'owed.one' : 'owed.paid', MUST, () => ({ list: w.dead(owed), n: w.number(came) }));
   }
   const bound = all('bound').filter((m) => party.has(m.who) && party.has(m.by) && m.who !== m.by);
   if (bound.length > 0) {

@@ -255,6 +255,11 @@ export class GrudgeBook {
     return this.open().filter((l) => l.place === place).flatMap((l) => (l.things ?? []).map((thing, k) => ({ key: lostKey(l, k), thing, since: l.tick })).filter(({ thing }) => thing.home === undefined));
   }
 
+  /** The dead of the lines that are open against the place: not those it holds. */
+  unavenged(place: string): readonly LostDwarf[] {
+    return this.open().filter((l) => l.place === place && l.kind !== 'kin_held').flatMap((l) => l.dead ?? []);
+  }
+
   /** A line of the book is open against the place. */
   owes(place: string): boolean {
     return this.open().some((l) => l.place === place);
