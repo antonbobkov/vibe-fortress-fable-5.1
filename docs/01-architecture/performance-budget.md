@@ -80,6 +80,8 @@ In graphics mode (23 § Graphical mode), on the reference fortress at a 1920 × 
 
 What the browser fetches before the main menu is up, zipped: `FIRST_LOAD_KB` in `scripts/build-check.mjs`, where the number stands and nowhere else; a build a tenth over it fails. The target is 900 KB in graphics mode (T-1714). The game and the art, some 1,400 KB, come behind the menu.
 
+From the menu's first picture until the game is ready no task holds the page for 100 ms on a GitHub runner, so that a key on the menu is answered at once ([architecture-overview.md](architecture-overview.md) § The parts of the page).
+
 ## Generation budgets
 
 - World generation, standard size: ≤ 2 s, done in stages with a progress callback so the preview can animate.

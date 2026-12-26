@@ -273,6 +273,8 @@ export class Game {
   private graphicsLoad: Promise<void> | null = null;
   /** The art, drawn once and kept: over a switch to glyphs and back, and a change of the palette. */
   private sprites: SpriteAtlas | null = null;
+  /** It is being drawn, in slices: a switch to graphics waits for it. */
+  private spritesComing = false;
   /** Graphics mode's code did not come: why, and the words for it on the main menu. */
   private graphicsTrouble: { readonly why: Trouble; readonly text: string } | null = null;
   /** The map of each mode as the fortress screen sees it (graphical-mode.md § `MapView`); the graphics one only in graphics mode. */
@@ -760,13 +762,14 @@ export class Game {
   private async drawSprites(kit: GraphicsKit, pace: Pace): Promise<void> {
     const { registry, palette, createCanvas } = this;
     const masks = this.atlas.glyphMasks();
+    this.spritesComing = true;
     try {
       this.sprites ??= await inSlices((function* () {
         const sprites = yield* kit.atlasSteps(registry, palette, createCanvas, { masks });
         yield* sprites.canvasSteps();
         return sprites;
       })(), pace);
-    } catch { /* Said when the painter is made. */ }
+    } catch { /* Said when the painter is made. */ } finally { this.spritesComing = false; }
   }
 
   private persistSettings(): void {
@@ -814,7 +817,7 @@ export class Game {
    */
   private switchDisplay(mode: DisplayMode): void {
     const kit = mode === 'graphics' ? graphicsKit() : null;
-    if (mode === 'graphics' && kit === null) {
+    if (mode === 'graphics' && (kit === null || this.spritesComing)) {
       void this.loadGraphicsKit();
       return;
     }

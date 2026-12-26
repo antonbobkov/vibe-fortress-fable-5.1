@@ -1,7 +1,7 @@
 /**
  * The table of measured frame sizes (`01-architecture/graphical-mode.md` § The sprite atlas) is what the figures
  * measure: each is measured again here. A new or changed figure: `DEEPHOLM_GOLDEN_UPDATE=measured npx vitest run
- * test/unit/render/sprites/t1736-measured.test.ts` writes the table.
+ * test/unit/render/sprites/measured.test.ts` writes the table.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
