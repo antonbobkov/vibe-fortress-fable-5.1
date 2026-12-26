@@ -110,7 +110,7 @@ describe('T-1427 a fact is never cut at the sidebar\'s width', () => {
       expect(goods.filter(cut)).toEqual([]);
       g.fortress.openPanel('animals');
       g.fortress.animals.tab = 1;
-      const wild = side(g).filter((l) => / (yes|no) /.test(l));
+      const wild = side(g).filter((l) => / (yes|no|bow\?) /.test(l) && !/hall has|crossbow/.test(l));
       expect(wild.length).toBeGreaterThan(0);
       expect(wild.every((l) => /[×x]\d+ /.test(l))).toBe(true);
     });
