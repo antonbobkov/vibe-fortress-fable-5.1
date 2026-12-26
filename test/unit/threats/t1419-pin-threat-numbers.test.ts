@@ -82,8 +82,8 @@ const KINDS: readonly [string, string, number][] = [
 describe('T-1419 18 § Tuning constants', () => {
   it('every number row of 18 § Tuning constants is the constant in threats/constants.ts', () => {
     const rows = tuningConstants('02-systems/18-threats-monsters-and-raids.md');
-    // T-1576: `OPEN_HALL_TICKS`. T-1486: `REVENANT_SHIFT` and `REVENANT_SEARCH`. T-1490: the barrow keeper's reach by night and day, its truce's ring and its balk. T-1492: `MIST_DAYS_MIN` and `MIST_DAYS_MAX`. T-1495: `RESTLESS_LEASH` and `SHUT_DOOR_SEARCH`. T-1519: the artifacts' renown cap, the captain's and the siege's chance, their peril and year, and the return's. T-1569: the great beasts' six and `FIRST_ROLL_DAYS`. T-1571: the seven of a beast that flies and the charger's ground. T-1563: the six of wrecking that are one number. T-1573: how near a hidden beast shows its eyes. T-1562: `MORALE_TRAP_HEARD`. T-NEW: the two of the dead that draw a bone-caller.
-    expect(rows.length).toBe(164);
+    // T-1576: `OPEN_HALL_TICKS`. T-1486: `REVENANT_SHIFT` and `REVENANT_SEARCH`. T-1490: the barrow keeper's reach by night and day, its truce's ring and its balk. T-1492: `MIST_DAYS_MIN` and `MIST_DAYS_MAX`. T-1495: `RESTLESS_LEASH` and `SHUT_DOOR_SEARCH`. T-1519: the artifacts' renown cap, the captain's and the siege's chance, their peril and year, and the return's. T-1569: the great beasts' six and `FIRST_ROLL_DAYS`. T-1571: the seven of a beast that flies and the charger's ground. T-1563: the six of wrecking that are one number. T-1573: how near a hidden beast shows its eyes. T-1562: `MORALE_TRAP_HEARD`. T-NEW: the two of the dead that draw a bone-caller. T-1691: `REPRISAL_WARNING_DAYS`, on a row of its own since `LULL_DAYS` is a pair.
+    expect(rows.length).toBe(165);
     expect([K.REVENANT_SHIFT, K.REVENANT_SEARCH]).toEqual([5, 3000]);
     const values: Record<string, number> = { ...(K as unknown as Record<string, number>), CANDLE_SPOT_BONUS };
     for (const row of rows) expect([row.name, values[row.name]]).toEqual([row.name, row.value]);
@@ -101,6 +101,7 @@ describe('T-1419 18 § Tuning constants', () => {
     expect([K.RESTLESS_PER_NIGHT_MIN, K.RESTLESS_PER_NIGHT_MAX]).toEqual(cell('`RESTLESS_PER_NIGHT`').split('–').map(Number));
     expect([K.ENGINE_RANGE, K.ENGINE_MIN_RANGE]).toEqual(cell('`ENGINE_RANGE`, `ENGINE_MIN_RANGE`').split(',').map(Number));
     expect([K.ENGINE_TAKEN_LOGS, K.ENGINE_WRECK_LOGS]).toEqual(cell('`ENGINE_TAKEN_LOGS`, `ENGINE_WRECK_LOGS`').split(',').map(Number));
+    expect([...K.LULL_DAYS]).toEqual(cell('`LULL_DAYS`').split(',').map(Number));
     const slashed = (name: string): number[] => cell(name).split('/').map(Number);
     expect([K.WRECK_NOTHING_TICKS.raid, K.WRECK_NOTHING_TICKS.siege]).toEqual(slashed('`WRECK_NOTHING_TICKS`'));
     expect([K.WRECK_SHARE_PERCENT.raid, K.WRECK_SHARE_PERCENT.siege]).toEqual(slashed('`WRECK_SHARE_PERCENT`'));
