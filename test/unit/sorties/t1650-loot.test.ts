@@ -49,11 +49,10 @@ describe('T-1650 the takings', () => {
     // What the beasts themselves gave is no part of what lay there.
     expect(takings.some((t) => ['skull', 'raw_hide'].includes(t.good))).toBe(true);
     // How much they could carry hangs on who was hurt, so the line is held to what they took.
-    const brimstone = takings.find((g) => g.material === 'brimstone')!.count;
     const said = h.lines.find((l) => l.includes('It brings '));
     expect(said).toMatch(/It brings .* ☼\./);
     expect(said).toContain('5 silver bars, ');
-    expect(said).toContain(`${brimstone} brimstone`);
+    for (const { count } of takings.filter((g) => g.material === 'brimstone')) expect(said).toContain(`${count} brimstone`);
     expect(said).toContain('rough emerald');
     expect(h.w.events('SortieReturned')[0]!['takings']).toEqual(takings);
     // They lie at the depot and may be hauled.

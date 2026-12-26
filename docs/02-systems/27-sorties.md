@@ -383,7 +383,7 @@ A hold is given more time than other places: the party turns at `HOLD_TURN_TICKS
 
 **The old hall.** A gate in a hillside, a passage, and behind it a hall with its hearth cold, four rooms, two of them shut by fallen stone, and a stair down to the vault, before which the roof has come in. Six places in it have old traps, falling stones or blades. The dead lie in the hall and the rooms. The party looks to its feet, digs, and looks again.
 
-- **Traps.** One in four is still armed (`OLD_TRAP_ARMED`), as the place's seed has it. Every `TRAP_LOOK_TICKS` each dwarf looks at those within `TRAP_LOOK_TILES`, and sees one with the chance `TRAP_SEEN + TRAP_SEEN_LEVEL × level` in a thousand, the level his better of mining and mechanics, twice that in a sneak. One seen is taken apart by the next to pass. One not seen goes off as the hall's own do ([19](19-defense-and-traps.md)), once. What went off or was taken apart is so on the next visit.
+- **Traps.** One in two is still armed (`GROUND_PERILS.traps`), as the place's seed has it. Every `TRAP_LOOK_TICKS`, with a miner along `miner` times as often, each dwarf looks at those within `TRAP_LOOK_TILES`, and sees one with the chance `TRAP_SEEN + TRAP_SEEN_LEVEL × level` in a thousand, the level his better of mining and mechanics, twice that in a sneak. One seen is taken apart by the next to pass. One not seen goes off as the hall's own do ([19](19-defense-and-traps.md)), once. What went off or was taken apart is so on the next visit.
 - **What is shut.** A fall is a number of ticks of digging, `DIG_VAULT` before the vault and `DIG_ROOM` at a room. As many as `DIGGERS_MOST` dig at one, and a miner digs as `DIG_MINER` of them; a place at the vault is kept for him. A sneak digs softly, at `DIG_SOFT_PERCENT` of that. What was dug stays open.
 - **Who is there.** Half of them have blind stalkers, which came up out of the deep and sleep by day. The others have their own dead. These lie as bones until dusk, so that a storm, which goes in at sunrise, has the day; at dusk they are all up. A sneak goes in after dark, and they are up already. At sunrise whichever stand lie down again: the place is not taken then, nor where they never rose (`dead_lie`: "7 of its dead lie there still."), and the log, the panel and the tale's count name the same number of them, who are there the next time. When all have been struck down nobody is there for good.
 - **The story.** Each has one: who dug it, how long it stood, how it fell, and what the last page of its book says. It is drawn on `hash(S, 'places.story', region id, name)` from [tales.md](../03-content/tales.md), and how it fell goes by who is there. The hall reads it with the place once that is known, and the last page when the vault is open. One of the player's own has its true name and year, and a page.
@@ -408,6 +408,16 @@ The send screen says when it leaves, that it is home a day after, how far the la
 | rime wyrm, its frost | line | 7 | 60 | 40 frost | a shield halves it, slowed 40 |
 | dawn troll, its roar and the stones of the roof | round | 8 | 120 | 10 blunt | all of it through any armour, the green run 60 |
 | black hounds, their howl | round | 8 | 120 | — | the green run 60 |
+
+**What the place has for them.** Three kinds of place have something of their own that iron does not stop, and something the player can do about it on the send screen (`GROUND_PERILS`). It takes a blow's way past the armour as a great beast's does, and dodging does not help.
+
+| Place | What it does | What helps |
+|---|---|---|
+| beast cave, stormed | metal rings: when the ticks of the fight, one for each dwarf in metal below ground, come to `noise`, stones fall on one of the party and on whoever is within a tile of him, foe or friend; whoever is hit reels | a miner along (it takes `miner` times the noise); leather; going by stealth |
+| barrow field, stormed | the dead one is so cold that every so many ticks all who stand next to him are hurt by it, and slowed | a healer along (once in `medic` times as many ticks); going by stealth |
+| old hall | half its old traps are armed | a miner along, or going by stealth: they look oftener, or better |
+
+What helps has its price: the miner and the healer are away from home and may die, leather is worse against everything else, and a sneak brings less. The send screen says each before they go, and the tale tells of the first time.
 
 **The steading.** A yard of 30 × 24 on open ground, with a fence round it, a gate for wagons in the south and a wicket in one side. The Hillfolk have a longhouse with no way in, a store house, a barn to sleep in, pens in a corner and a well. The Wildwood's fence is a ring of living trees. Their houses stand on boards on the level above, with a rail along the rim, and two ramps of logs lead up to them. The place's seed says which hand it lies to and where gate and wicket are (`src/systems/sorties/ground-steading.ts`). By day the guards are about the yard, two of them at the gate; a storm comes by the gate. By night all but the watch sleep in the barn, or up in the house of beds, and a sneak comes by the wicket. At the alarm the Wildwood's come down: from the boards nobody can shoot at what is under them. They are a people at home, as below, with the morale of 80; they keep whom they fell.
 
@@ -1065,7 +1075,9 @@ Those of the fight are in `src/systems/sorties/fight.ts`.
 | `TALE_LINES_HOLD` | 12 | lines | |
 | `DIG_VAULT`, `DIG_ROOM`, `DIG_MOUND` | 900, 200, 240 | ticks of one digger | |
 | `DIG_MINER`, `DIGGERS_MOST`, `DIG_SOFT_PERCENT` | 4, 3, 50 | diggers, diggers, % | |
-| `OLD_TRAP_ARMED` | 250 | ‰ | at 500 falling stones killed one in 15 of a hundred raids |
+| `GROUND_PERILS.roof` | noise 600, damage 16, reels 10, miner 2 | | T-1724; at 20 damage a quarter more of them died |
+| `GROUND_PERILS.cold` | every 40, damage 4, slows 10, medic 3 | | at 10 damage two raids of three by seven of level 5 failed; at every 60 it was not felt |
+| `GROUND_PERILS.traps` | armed 500 ‰, miner 5 | | at 250 iron made an old hall safe; at 700 a quarter of the raids lost somebody |
 | `TRAP_LOOK_TICKS`, `TRAP_LOOK_TILES`, `TRAP_SEEN`, `TRAP_SEEN_LEVEL` | 10, 2, 120, 20 | ticks, tiles, ‰, ‰ a level | |
 | `MOUND_FIT_PERCENT`, `MOUND_UNTIL` | 50, 1300 | %, tick of the fight | |
 | `LAIR_EARS` | 3 | times | |

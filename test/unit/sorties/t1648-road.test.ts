@@ -251,7 +251,8 @@ describe('T-1648 a raid of the hall\'s own', () => {
     warn(h, null);
     const animals = h.w.readers.of<{ heralded(now: number): boolean }>('08') as { heralded(now: number): boolean };
     animals.heralded = () => true;
-    expect(h.reader().check(h.order()).refusals).toMatchObject([{ reason: 'threat_near', kind: 'omen' }]);
+    // Beside whoever is hurt from the cave.
+    expect(h.reader().check(h.order()).refusals).toContainEqual(expect.objectContaining({ reason: 'threat_near', kind: 'omen' }));
   }, LONG);
 
   it('gives nobody who is away anything of the stock at home, dead or alive', () => {
