@@ -7,7 +7,7 @@ import { TileFlag, TileKind } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
-import { hasAdjacentFortification, lineOfSightRanged } from '@systems/combat/ranged';
+import { hasAdjacentFortification, linesOfSightFrom } from '@systems/combat/ranged';
 import { hasShotToHand, rangeOf } from '@systems/combat/threats';
 import { shunnedRadius } from '@systems/threats/beast-ground';
 import { RESCUE_MAX_SHOOTERS } from './constants';
@@ -82,6 +82,7 @@ export function fireLineTiles(ctx: TickContext): FireLine {
     const levels = hasAdjacentFortification(map, from) && pos.z > 0 ? [pos.z, pos.z - 1] : [pos.z];
     for (const z of levels) {
       const reach = z === pos.z ? range : range - 2;
+      const sees = linesOfSightFrom(map, from, z, range, buildings);
       for (let y = Math.max(0, pos.y - reach); y <= Math.min(map.h - 1, pos.y + reach); y += 1) {
         for (let x = Math.max(0, pos.x - reach); x <= Math.min(map.w - 1, pos.x + reach); x += 1) {
           const tile = map.index(x, y, z);
@@ -89,7 +90,7 @@ export function fireLineTiles(ctx: TickContext): FireLine {
           if (seen > RESCUE_MAX_SHOOTERS) continue;
           const kind = map.kindAt(tile);
           if (kind === TileKind.Wall || kind === TileKind.Open || !readers.pathing.passable(tile, 'walker')) continue;
-          if (lineOfSightRanged(map, from, tile, range, buildings, false)) out.set(tile, seen + shooters);
+          if (sees(x, y)) out.set(tile, seen + shooters);
         }
       }
     }

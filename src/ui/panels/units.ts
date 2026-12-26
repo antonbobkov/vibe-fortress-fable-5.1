@@ -32,7 +32,7 @@ import type { EntityId, MoodTier } from '@core/types';
 import type { KeyPress } from '@platform/input';
 import type { Rect } from '@render/cellbuffer';
 import type { CombatReader, SquadWithId } from '@systems/combat';
-import { CARRIED_ACTIVITY, DWARF_NAME_MAX, INSPIRED_JOB, NO_JOB, UNCONSCIOUS_ACTIVITY, type InspirationView } from '@systems/dwarves';
+import { CARRIED_ACTIVITY, DWARF_NAME_MAX, INSPIRED_JOB, NO_JOB, RETREAT_ACTIVITY, UNCONSCIOUS_ACTIVITY, type InspirationView } from '@systems/dwarves';
 import type { HealthReader } from '@systems/health';
 import type { JobsReader } from '@systems/jobs';
 import type { MoraleReader } from '@systems/morale';
@@ -288,6 +288,12 @@ export function activityLabel(ctx: Pick<PanelContext, 'readers' | 'registry' | '
   if (raw === NO_JOB) return idleLabel(ctx, id);
   // 10 § Player-facing behavior: the sleep errand reads "Going to bed" until the dwarf lies asleep.
   if (raw === SLEEP_ACTIVITY && !liesAsleep(ctx.readers.entities, ctx.readers.map, id)) return ctx.strings.get('ui.units.need.to_bed');
+  // 10 § Player-facing behavior: a civilian under the hearth alert, on its way to its shelter and in it.
+  if (raw === RETREAT_ACTIVITY) {
+    const at = ctx.readers.entities.get(id, C.Position);
+    const there = at !== undefined && ctx.readers.entities.get(id, C.Brain)?.targetTile === ctx.readers.map.index(at.x, at.y, at.z);
+    return ctx.strings.get(there ? 'ui.units.shelter.in' : 'ui.units.shelter.going');
+  }
   if (NEED_ACTIVITIES.has(raw)) return ctx.strings.get(`ui.units.need.${raw}`);
   // 10 § Inspiration: the work goes by what it makes, "Making Stormfell".
   const type = ctx.registry.table<{ id: string; name: string }>('jobTypes').byId(INSPIRED_JOB)?.name;

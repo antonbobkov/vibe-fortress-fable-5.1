@@ -57,7 +57,7 @@ src/
                (each: index.ts  state.ts  reader.ts  events.ts  commands.ts  rules/  tick.ts)
   render/      atlas.ts  palette.ts  compositor.ts  renderer.ts  overlays/
   ui/          screens/  panels/  widgets/  keymap.ts  mouse.ts  music.ts  sounds.ts  viewmodel/  strings/
-  app/         main.ts  game.ts  save-manager.ts  worldgen-flow.ts  headless.ts  pocket.ts  pocket-party.ts  pocket-garrison.ts  sim-host.ts  playground.ts
+  app/         main.ts  launch.ts  front.ts  parts.ts  game.ts  save-manager.ts  worldgen-flow.ts  headless.ts  pocket.ts  pocket-party.ts  pocket-garrison.ts  sim-host.ts  playground.ts
 ```
 
 ## The system contract
@@ -160,6 +160,23 @@ The fixed order and each system's cadence are in [`../02-systems/README.md`](../
 - **UI.** A screen stack (main menu, world gen, world map, embark, fortress, legend) and, within the fortress screen, a panel registry. Panels are keyboard-first, mouse-equal, and drawn as text into the same cell grid with a small immediate-mode widget set (list, table, menu, toggle, number field, text field, button, tabs).
 - **Input.** Raw key and mouse events pass through the keymap into UI actions. The keymap is a data table. Mouse and keyboard produce the same actions.
 
+## The parts of the page
+
+The page comes in parts, so that a player sees the main menu before the game has been fetched:
+
+| Part | What is in it | When |
+|---|---|---|
+| The first load | `app/main.ts`, `app/launch.ts`, `app/front.ts` and what they import: the main menu, the intros, the interface's painter, the words, and of the content only the palette, the glyphs, the keys, the intros and the content's strings (`content/first.ts`); the font | at once |
+| The game (`app/game.ts`) | the simulation, the content, every other screen and panel | as soon as the menu is drawn |
+| Graphics mode's art (`app/graphics-kit.ts`) | [graphical-mode.md](graphical-mode.md) § Loading | beside the game when the launch is in graphics mode, else on the first switch |
+| The thread of the trial fights (`app/fight-worker.ts`) | § Extension points | when the panel of the raids is opened |
+
+- **The front** (`app/front.ts`) draws the intro and the menu on a canvas of its own over the game's, with the screens, the atlas and the painter the game draws them with, so nothing changes to the eye when the game takes over. The art is drawn a few milliseconds at a time between the front's frames (`drawAhead`, `render/sprites/atlas.ts`), so the menu goes on answering through the second or two that takes; the rest of the game is set up after that, when no intro plays, since it holds the page's thread for part of a second. When its first frame is drawn the front goes, and the game does what was chosen on the front's menu (`Game.goOnFrom`). A launch that opens something of the game's at once (`?playground`, a test build's `?start=`) shows a line instead of the menu.
+- **The first load is kept small**: `scripts/build-check.mjs` fails a build whose first load is a tenth over `FIRST_LOAD_KB`, and a unit test that the front reaches neither the game nor a system. What `front.ts` imports may import no system (its `constants.ts` apart), no panel and no `content/loader.ts`.
+- **A part that does not come** is every part's same case (`app/parts.ts`, `loadPart`). It is asked for again twice, and then its `PartError` says which of three troubles it is, by asking the site for the page as it is now: no answer is `offline`; a page that names another script is `newer`, since a release replaces every file and the old ones are gone; else it is `broken`. The front goes on trying for the game every five seconds and when the line comes back, but for `newer`, and offers to load the page again. Without the art the game is drawn in glyphs, says so on the menu or in the log, and tries again on the next switch. Without the threads' file the trials are fought on the page's own thread. When it is the first script itself that is gone, `index.html` says so and offers the same.
+
+There is no service worker: a page that is open and has its parts plays on without a line, and one opened without a line does not come.
+
 ## Persistence
 
 - A save is: header (version, seed, fortress name, date) + registry manifest (content ids and content hash, so loading with changed content is detected) + `Map3D` arrays (compressed) + entity tables + each system's `serialize()` output + the last season's command log.
@@ -185,7 +202,7 @@ The numeric budget per system is in [performance-budget.md](performance-budget.m
 - **New UI panel**: register with the panel registry and a hotkey.
 - **Worker migration**: `SimulationHost` (start, stop, step, submitCommand, snapshot) is implemented in-process first. A worker implementation is a drop-in.
 - **Small map** in `app/pocket.ts`, with the party's conduct on it in `app/pocket-party.ts` and that of a people who hold the place in `app/pocket-garrison.ts`: a second, small headless game built from a plain record (`core/pocket.ts`) and run beside the hall's, for a fight away from home. It holds, reads and writes nothing of the hall's world, and is a pure function of its record.
-- **Fights on other threads** in `app/fight-runner.ts`: a pocket's record goes to a web worker (`app/fight-worker.ts`, a file of its own in the build, fetched when the first fight is asked for) and its result comes back. Where a page can have no worker or its file does not load, the same work is done in slices on the game's own thread (`app/fight-bench.ts`), with the same result. The send screen's trials use it ([27](../02-systems/27-sorties.md) § The reckoning). It cannot fight the hall's real fight, whose end a tick must have when it is due.
+- **Fights on other threads** in `app/fight-runner.ts`: a pocket's record goes to a web worker (`app/fight-worker.ts`, a file of its own in the build, fetched when the panel of the raids is opened) and its result comes back. Where a page can have no worker or its file does not load, the same work is done in slices on the game's own thread (`app/fight-bench.ts`), with the same result. The send screen's trials use it ([27](../02-systems/27-sorties.md) § The reckoning). It cannot fight the hall's real fight, whose end a tick must have when it is due.
 
 ## Testing strategy
 

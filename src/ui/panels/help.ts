@@ -13,7 +13,7 @@
 
 import { Designation } from '@core/map3d';
 import type { Registry } from '@core/registry';
-import type { Rect } from '@render/cellbuffer';
+import type { Cell, Rect } from '@render/cellbuffer';
 import {
   GLYPH_BARROW_STONE,
   GLYPH_BOULDER,
@@ -34,6 +34,7 @@ import {
   GLYPH_STAIRS_UP,
   GLYPH_STAIRS_UPDOWN,
 } from '@render/glyphs';
+import { LEGEND_MARKS, LEGEND_OVERLAYS, type LegendSample } from '@render/legend-marks';
 import { brighten, type Rgb } from '@render/palette';
 import { DESIGNATION_PULSE_FACTOR } from '@render/constants';
 import { CUT_COLOR, CUT_TINT, mix } from '@render/sprites/raster';
@@ -66,7 +67,15 @@ export interface HelpRow {
   readonly sprite?: string;
   /** A graphics legend row's pictures of the map: each over one character of its text. */
   readonly pictures?: readonly LegendPicture[];
+  /** A glyph legend row's cells of the map, drawn over the first characters of its text ({@link LEGEND_CELLS}). */
+  readonly cells?: readonly Cell[];
 }
+
+/** The cells a **Colours and marks** or overlay row of the glyph Legend keeps for its samples, before two blanks and its words. */
+const LEGEND_CELLS = 3;
+
+/** Draws a legend row's samples as the map draws them: the compositor's `legendCells`. */
+export type LegendCells = (samples: readonly LegendSample[]) => readonly Cell[];
 
 /**
  * A picture of the graphical map on a Legend row (graphics mode): its sprite (and animation) from the
@@ -324,11 +333,20 @@ export function contextTitle(context: string, strings: Strings): string {
   return strings.has(key) ? strings.get(key) : context;
 }
 
-/** The six legend categories of § Help, generated from the content tables. */
 /** The Legend tab's lines on a designation's blink. */
-const DESIGNATION_BLINK_KEYS: readonly string[] = ['ui.help.legend.designation_queued', 'ui.help.legend.designation_assigned', 'ui.help.legend.designation_steady'];
+const DESIGNATION_BLINKS: readonly string[] = ['designation_queued', 'designation_assigned', 'designation_steady'];
 
-export function helpGlyphRows(registry: Registry, charOf: (glyph: number) => string, strings: Strings): HelpRow[] {
+/** A legend row whose sign is cells of the map. */
+function cellRow(category: string, cells: readonly Cell[], text: string): HelpRow {
+  return { category, text: `${' '.repeat(LEGEND_CELLS)}  ${text}`, cells };
+}
+
+/**
+ * The rows of the glyph Legend. With `cells` (the glyph map's own) it opens with **Colours and marks**,
+ * and the overlays stand in their colours; without, the overlay rows have a plain `∙` (the graphics
+ * Legend puts its pictures there).
+ */
+export function helpGlyphRows(registry: Registry, charOf: (glyph: number) => string, strings: Strings, cells?: LegendCells): HelpRow[] {
   const out: HelpRow[] = [];
   const title = (category: string): string => strings.get(`ui.help.legend.heading.${category}`);
   const heading = (text: string): void => { out.push({ category: text, text, heading: true }); };
@@ -348,6 +366,11 @@ export function helpGlyphRows(registry: Registry, charOf: (glyph: number) => str
     }
   };
 
+  if (cells !== undefined) {
+    const marks = title('marks');
+    heading(marks);
+    for (const mark of LEGEND_MARKS) out.push(cellRow(marks, cells(mark.cells), strings.get(`ui.help.legend.mark.${mark.id}`)));
+  }
   const terrain = title('terrain');
   heading(terrain);
   for (const row of TERRAIN_LEGEND) {
@@ -362,9 +385,15 @@ export function helpGlyphRows(registry: Registry, charOf: (glyph: number) => str
   fromTable(title('buildings'), 'buildings', 'building');
   const overlays = title('overlays');
   heading(overlays);
-  for (const row of OVERLAY_ROWS) out.push({ category: overlays, text: `∙  ${overlayLabel(strings, row)}` });
+  const overlay = (name: string, text: string): void => {
+    out.push(cells === undefined ? { category: overlays, text: `∙  ${text}` } : cellRow(overlays, cells(LEGEND_OVERLAYS[name] ?? []), text));
+  };
+  for (const row of OVERLAY_ROWS) {
+    const said = `ui.help.legend.overlay.${row.name}`;
+    overlay(row.name, cells !== undefined && strings.has(said) ? strings.get(said) : overlayLabel(strings, row));
+  }
   // 23 § Animation: what a designation's blink says.
-  for (const key of DESIGNATION_BLINK_KEYS) out.push({ category: overlays, text: `∙  ${strings.get(key)}` });
+  for (const name of DESIGNATION_BLINKS) overlay(name, strings.get(`ui.help.legend.${name}`));
   return out;
 }
 
@@ -621,6 +650,8 @@ export interface HelpLine {
   readonly sprite?: string;
   /** The first line of a graphics legend row: the map's pictures over its glyphs. */
   readonly pictures?: readonly LegendPicture[];
+  /** The first line of a glyph legend row: the map's cells over its first characters. */
+  readonly cells?: readonly Cell[];
   /** Every line of a panel key's row: the key a click on the line presses. */
   readonly press?: KeySpec;
 }
@@ -661,7 +692,7 @@ export function helpLines(rows: readonly HelpRow[], width: number, strings?: Str
     // A row with pictures (graphics mode) hangs its later lines under its words; one with a map
     // picture two cells square takes two lines at least.
     const big = row.pictures?.some(bigPicture) === true;
-    const indent = (row.keys !== undefined || row.pictures !== undefined) && gap > 0 ? gap + 2 : /^\d\. /.test(row.text) ? 3 : 2;
+    const indent = row.cells !== undefined ? LEGEND_CELLS + 2 : (row.keys !== undefined || row.pictures !== undefined) && gap > 0 ? gap + 2 : /^\d\. /.test(row.text) ? 3 : 2;
     const wrapped = wrapHang(row.text, width, indent);
     // A row with a map picture ends with a blank line under its words, its picture's second line
     // when its words take one, so its last line never touches the next row's first.
@@ -679,6 +710,7 @@ export function helpLines(rows: readonly HelpRow[], width: number, strings?: Str
         ...(caps === undefined ? {} : { caps }),
         ...(k === 0 && row.sprite !== undefined ? { sprite: row.sprite } : {}),
         ...(k === 0 && row.pictures !== undefined ? { pictures: row.pictures } : {}),
+        ...(k === 0 && row.cells !== undefined ? { cells: row.cells } : {}),
         ...(row.press === undefined ? {} : { press: row.press }),
       });
     });
@@ -692,10 +724,9 @@ export class HelpPanel {
   scroll = 0;
   /** The lines the last draw showed at once; a page is this less one. */
   visible = 10;
-  private legend: HelpRow[] | null = null;
   private pictureLegend: HelpRow[] | null = null;
 
-  constructor(private readonly registry: Registry, private readonly keymap: Keymap, readonly strings: Strings) {}
+  constructor(private readonly registry: Registry, private readonly keymap: Keymap, readonly strings: Strings, private readonly legendCells?: LegendCells) {}
 
   /** The tab's rows; the Legend's are the map's pictures in graphics mode. */
   rows(charOf: (glyph: number) => string, graphics = false): HelpRow[] {
@@ -707,8 +738,8 @@ export class HelpPanel {
       this.pictureLegend ??= helpPictureRows(this.registry, charOf, this.strings);
       return this.pictureLegend;
     }
-    this.legend ??= helpGlyphRows(this.registry, charOf, this.strings);
-    return this.legend;
+    // The map's marks are drawn as they are now: Reduced motion changes two of them.
+    return helpGlyphRows(this.registry, charOf, this.strings, this.legendCells);
   }
 
   setTab(tab: HelpTab): void {
@@ -780,6 +811,7 @@ export function drawHelpPanel(surface: Surface, rect: Rect, panel: HelpPanel, pr
     if (line.sprite !== undefined) surface.mark({ kind: 'icon', rect: { col: rect.col + 1, row, cols: 1, rows: 1 }, sprite: line.sprite });
     // A `[k]` key a line names whole is a key cap in graphics mode (Start's steps, Keys' rows and notes).
     label(surface, rect.col + 1, row, line.text, { fg, width, keys: false, caps: true });
+    line.cells?.forEach((cell, at) => surface.cells.setCell(rect.col + 1 + at, row, cell));
     if (press !== undefined && line.press !== undefined) {
       const spec = line.press;
       const cells = { col: rect.col + 1, row, cols: width, rows: 1 };

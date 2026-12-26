@@ -19,7 +19,7 @@ import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
 import type { ItemsReader } from '@systems/items';
 import { CARAVAN_BAN_REP } from '@systems/trade/constants';
-import { cagesFor, comesOnARope, SORTIE_MAX_FIRST, type SortieCheck, type SortieChoice, type SortieOrder, type SortiesReader, type StaysWhy, type TurnBack } from '@systems/sorties';
+import { cagesFor, comesOnARope, SORTIE_LARDER_KEEP_DAYS, SORTIE_MAX_FIRST, type SortieCheck, type SortieChoice, type SortieOrder, type SortiesReader, type StaysWhy, type TurnBack } from '@systems/sorties';
 import { markPortrait } from '../graphical/portraits';
 import type { KeyContext } from '../keymap';
 import { capitalize, listText, reputationFigure, speciesPlural } from '../messages';
@@ -27,16 +27,17 @@ import { professionOf } from '../panels/units';
 import { gearName, heldWeapon } from '../panels/gear';
 import { graphics, rowMark } from '../panels/gfx';
 import { placeBare, placeEmpty, placeGoods, placeGoodText, placeHeldBy, placeSprite, placeStanding } from '../place-lines';
-import { clickHit, type CellPointer, type Screen } from '../screen';
+import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
 import { HAND_ROLES, SortieDraft, wearsMetal } from '../sorties/draft';
-import { answerLines, bestGo, noHealerText, offerNote, offerText, peopleWords, raidsMeanwhile, refusalText, tradeText, truceLine, turnBackAt, worstText } from '../sorties/send-words';
-import { drawTrials } from '../sorties/trials-view';
+import { answerLines, bestGo, larderLines, noHealerText, offerNote, offerText, peopleWords, raidsMeanwhile, refusalText, tradeText, truceLine, turnBackAt, worstText } from '../sorties/send-words';
+import { drawTrials, trialsRows } from '../sorties/trials-view';
 import { thingsText } from '../sorties/grudge-words';
+import { closeText, killersText, lastPickText } from '../sorties/owed-words';
 import { hallWants, type Want } from '../sorties/wants';
 import { sortieDate, sortieTitle } from '../sorties/words';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { button, captionButtons, cutText, drawTooltip, label, separator, wrapHang, wrapLabel } from '../widgets';
+import { button, captionButtons, cutText, drawTooltip, label, layScrolled, scrolledPage, scrollKey, scrolls, scrollView, separator, wrapHang, wrapLabel, type ScrolledPage, type ScrollView } from '../widgets';
 
 export interface SendSortieHost {
   readonly readers: ReaderSet;
@@ -63,7 +64,7 @@ interface Stop {
   step?(by: number): void;
 }
 
-/** The window: cells kept free at the screen's sides in graphics mode, and its most rows. */
+/** The window: cells kept free at the screen's sides in graphics mode, and its rows, more where a column has more to say. */
 const SIDE_CELLS = 5;
 const WINDOW_ROWS = 47;
 /** Its rows for a place that has something to say back (18 § The answer). */
@@ -74,6 +75,8 @@ const SCOUTS_ROWS = 31;
 const GUTTER = 3;
 /** The rows of the head over the columns, the window's edge in them. */
 const HEAD_ROWS = 6;
+/** The rows under the columns: the edge, and one free over it. */
+const FOOT_ROWS = 3;
 /** Goods listed to choose from. */
 const GOODS_SHOWN = 8;
 const TURNS: readonly TurnBack[] = ['first', 'third', 'half', 'never'];
@@ -86,6 +89,15 @@ export class SendSortieScreen implements Screen {
   private cursor = '';
   private pointer: { col: number; row: number } | null = null;
   private last: Surface | null = null;
+  /** At the last drawing trials were still to come. */
+  private trying = false;
+  /** Where each column is, when even the whole screen is too low for it. */
+  private readonly views = [scrollView(), scrollView(), scrollView()] as const;
+  private areas: readonly Rect[] = [];
+  /** The rows the columns have asked for so far: the window grows as the trials speak, and does not shrink again. */
+  private tall = 0;
+  /** The cursor was moved: its line is brought into view. */
+  private follow = false;
 
   constructor(private readonly host: SendSortieHost, placeKey: string, scouting = false) {
     const reader = this.sorties();
@@ -157,6 +169,11 @@ export class SendSortieScreen implements Screen {
 
   // ---------- input ----------
 
+  /** The trials are being fought: drawing sixty times a second takes from them the core they need. */
+  calm(): boolean {
+    return this.trying;
+  }
+
   key(press: KeyPress): boolean {
     if (press.ctrl || press.alt || press.meta) return false;
     const key = normalizeKey(press.key);
@@ -170,13 +187,14 @@ export class SendSortieScreen implements Screen {
     else if (key === ' ' || key === 'Space') stop?.act();
     else if (key === '+' || key === '=') (stop?.step ?? stop?.act)?.call(stop, 1);
     else if (key === '-') stop?.step?.(-1);
-    else return false;
+    else return this.views.map((view) => scrollKey(view, press)).includes(true);
     return true;
   }
 
   private toggleScouting(): void {
     if (this.draft.place.known !== 'rumoured' || this.draft.way !== 'scout') this.draft.toggleScouting();
     this.cursor = '';
+    this.tall = 0;
   }
 
   private walk(by: number): void {
@@ -184,6 +202,7 @@ export class SendSortieScreen implements Screen {
     const column = this.stops.filter((s) => s.column === (now?.column ?? 0));
     const at = now === undefined ? -1 : column.indexOf(now);
     this.cursor = column[Math.max(0, Math.min(column.length - 1, at + by))]?.id ?? this.cursor;
+    this.follow = true;
   }
 
   /** To the stop of the next column nearest the cursor's row. */
@@ -194,6 +213,12 @@ export class SendSortieScreen implements Screen {
     const row = now?.rect.row ?? 0;
     const near = this.stops.filter((s) => s.column === to).sort((a, b) => Math.abs(a.rect.row - row) - Math.abs(b.rect.row - row))[0];
     if (near !== undefined) this.cursor = near.id;
+    this.follow = true;
+  }
+
+  wheel(w: CellWheel): void {
+    const column = this.areas.findIndex((r) => w.col >= r.col && w.col < r.col + r.cols);
+    for (const view of column < 0 ? this.views : [this.views[column] as ScrollView]) if (scrolls(view)) view.scroll = Math.max(0, Math.min(view.lines - view.visible, view.scroll + (w.dy > 0 ? 3 : -3)));
   }
 
   pointerDown(p: CellPointer): void {
@@ -229,7 +254,21 @@ export class SendSortieScreen implements Screen {
     const order = this.draft.order(choice);
     const check = this.sorties().check(order);
     const side = graphics(s) ? SIDE_CELLS : 1;
-    const box = { col: side, row: 0, cols: s.cols - 2 * side, rows: Math.min(s.rows - 2, order.way === 'scout' ? SCOUTS_ROWS : answerLines(this.host, order).length > 0 ? ANSWER_ROWS : WINDOW_ROWS) };
+    const scouting = order.way === 'scout';
+    const rows = Math.min(s.rows - 2, scouting ? SCOUTS_ROWS : answerLines(this.host, order).length > 0 ? ANSWER_ROWS : WINDOW_ROWS);
+    const box = { col: side, row: 0, cols: s.cols - 2 * side, rows };
+    const width = Math.floor((box.cols - 4 - 2 * GUTTER) / 3);
+    // Each column is drawn whole, with the cell on either side that marks take, and then the window made as high as the longest of them.
+    const page = (draw: (on: Surface, area: Rect) => number): ScrolledPage => scrolledPage(s, width + 2, (on) => draw(on, { col: 1, row: 0, cols: width, rows: rows - HEAD_ROWS - FOOT_ROWS }));
+    const foot = this.footLines(s, check, order);
+    const footRows = foot.reduce((n, line) => n + wrapHang(line.text, width, 0).length, 0) + 3;
+    const pages = [
+      page((on, area) => (scouting ? this.drawScouts(on, area, choice) : this.drawWho(on, area, choice, check, order))),
+      page((on, area) => (scouting ? this.drawLooking(on, area, check) : this.drawWhat(on, area, check, order))),
+      page((on, area) => this.drawHow(on, { ...area, rows: s.rows - 2 - HEAD_ROWS - FOOT_ROWS - footRows - 1 }, choice, check, order)),
+    ] as const;
+    this.tall = Math.max(this.tall, ...pages.map((p, k) => p.lines + (k === 2 ? footRows + 1 : 0)));
+    box.rows = Math.min(s.rows - 2, Math.max(rows, this.tall + HEAD_ROWS + FOOT_ROWS));
     box.row = Math.floor((s.rows - box.rows) / 2);
     const title = sortieTitle(this.host, order);
     if (graphics(s)) {
@@ -238,17 +277,20 @@ export class SendSortieScreen implements Screen {
     } else frame(s, box);
     label(s, box.col + 1, box.row, title, { fg: t.key, keys: false });
     this.drawHead(s, box, check, order);
-    const width = Math.floor((box.cols - 4 - 2 * GUTTER) / 3);
     const top = box.row + HEAD_ROWS;
-    const area = (k: number): Rect => ({ col: box.col + 2 + k * (width + GUTTER), row: top + 2, cols: width, rows: box.rows - HEAD_ROWS - 3 });
-    const scouting = order.way === 'scout';
-    (['who', 'what', 'how'] as const).forEach((id, k) => separator(s, area(k).col, top, width, strings.get(`ui.send_sortie.head.${id}`)));
-    if (scouting) this.drawScouts(s, area(0), choice);
-    else this.drawWho(s, area(0), choice, check, order);
-    if (scouting) this.drawLooking(s, area(1), check);
-    else this.drawWhat(s, area(1), check, order);
-    this.drawHow(s, area(2), choice, check, order);
+    const high = box.rows - HEAD_ROWS - FOOT_ROWS;
+    this.areas = pages.map((_, k) => ({ col: box.col + 1 + k * (width + GUTTER), row: top + 2, cols: width + 2, rows: k === 2 ? high - footRows - 1 : high }));
+    (['who', 'what', 'how'] as const).forEach((id, k) => separator(s, (this.areas[k] as Rect).col + 1, top, width, strings.get(`ui.send_sortie.head.${id}`)));
     if (this.stops.every((stop) => stop.id !== this.cursor)) this.cursor = this.stops[0]?.id ?? '';
+    const at = this.stops.find((stop) => stop.id === this.cursor);
+    pages.forEach((p, k) => {
+      const area = this.areas[k] as Rect;
+      const view = this.views[k] as ScrollView;
+      if (this.follow && at?.column === k) view.scroll = Math.min(at.rect.row, Math.max(view.scroll, at.rect.row + 1 - area.rows));
+      layScrolled(s, area, view, p);
+    });
+    this.follow = false;
+    this.drawFoot(s, { col: (this.areas[2] as Rect).col + 1, row: top + 2 + high - footRows, cols: width, rows: footRows }, foot, check, scouting);
     drawTooltip(s, this.pointer);
   }
 
@@ -297,7 +339,7 @@ export class SendSortieScreen implements Screen {
 
   // Column 1: who goes.
 
-  private drawWho(s: Surface, area: Rect, choice: SortieChoice, check: SortieCheck, order: SortieOrder): void {
+  private drawWho(s: Surface, area: Rect, choice: SortieChoice, check: SortieCheck, order: SortieOrder): number {
     const { strings, readers, registry } = this.host;
     const { draft } = this;
     const t = s.theme;
@@ -325,13 +367,19 @@ export class SendSortieScreen implements Screen {
         const loud = order.way === 'sneak' && wearsMetal(readers, registry, id) ? strings.get('ui.send_sortie.loud') : '';
         const at = big ? col + 4 + (each > 1 ? 3 : 2) : col + 4;
         if (big) markPortrait(s, this.host, { col: col + 4, row, cols: Math.min(2, each), rows: Math.min(2, each) }, id);
-        const room = col + cols - at - (loud === '' ? 0 : loud.length + 1);
+        // Who was close to those it is for, where the names leave room for it.
+        const close = closeText(this.host, id, draft.place.key);
+        const marks = [{ text: close, fg: t.good }, { text: loud, fg: t.alert }].filter((m) => m.text !== '');
+        const wide = (some: readonly { readonly text: string }[]): number => some.reduce((n, m) => n + m.text.length + 1, 0);
+        const shown = col + cols - at - wide(marks) >= this.who(id).length ? marks : marks.filter((m) => m.text === loud);
+        const room = col + cols - at - wide(shown);
         if (each === 1) label(s, at, row, this.kit(id, room, `${this.who(id)}, `), { width: room, keys: false });
         else {
           label(s, at, row, this.who(id), { width: room, keys: false });
           label(s, at, row + 1, this.kit(id, col + cols - at), { fg: t.dim, width: col + cols - at, keys: false });
         }
-        if (loud !== '') label(s, col + cols - loud.length, row, loud, { fg: t.alert, keys: false });
+        let x = at + room;
+        for (const m of shown) x += 1 + label(s, x + 1, row, m.text, { fg: m.fg, keys: false });
         row += each;
       }
       for (const { id, why } of squad.stays) {
@@ -349,6 +397,10 @@ export class SendSortieScreen implements Screen {
       const hint = strings.get(`ui.send_sortie.hand_hint.${role}`);
       this.stepper(s, { id: `hand:${role}`, column: 0, col, row, cols }, strings.get(`ui.send_sortie.hand.${role}`), id === null ? none : this.who(id), id === null ? hint : '', free ? (by) => draft.stepHand(choice, role, by) : null, id ?? 0);
       row += 1;
+      if (id === null) continue;
+      // Under the name, which has the row to itself.
+      const pick = role === 'miner' ? lastPickText(this.host, id, order) : '';
+      for (const [text, fg] of [[closeText(this.host, id, draft.place.key), t.good], [pick, t.alert]] as const) if (text !== '') row += wrapLabel(s, col + 9, row, text, { fg, width: cols - 9, keys: false });
     }
     if (kinds.length === 0) {
       label(s, col, row, strings.get('ui.send_sortie.no_beasts'), { fg: t.dim, width: cols, keys: false });
@@ -360,7 +412,7 @@ export class SendSortieScreen implements Screen {
         strings.get('ui.send_sortie.carries', { n: kind.carries }), (by) => draft.stepBeast(choice, kind.species, by), 0);
       row += 1;
     }
-    wrapLabel(s, col, row + 1, strings.get('ui.send_sortie.go_and_stay', { n: check.goes.length + order.hands.length, home: check.home }), { fg: t.value, width: cols, keys: false });
+    return row + 1 + wrapLabel(s, col, row + 1, strings.get('ui.send_sortie.go_and_stay', { n: check.goes.length + order.hands.length, home: check.home }), { fg: t.value, width: cols, keys: false });
   }
 
   private staysText(id: EntityId, why: StaysWhy): string {
@@ -391,7 +443,7 @@ export class SendSortieScreen implements Screen {
   }
 
   /** The one or two who scout. */
-  private drawScouts(s: Surface, area: Rect, choice: SortieChoice): void {
+  private drawScouts(s: Surface, area: Rect, choice: SortieChoice): number {
     const { strings, readers, registry } = this.host;
     const { draft } = this;
     const t = s.theme;
@@ -410,7 +462,7 @@ export class SendSortieScreen implements Screen {
       row += 3;
     });
     const n = this.order().members.length;
-    wrapLabel(s, col, row + 1, strings.get('ui.send_sortie.go_and_stay', { n, home: choice.adults - n }), { fg: t.value, width: cols, keys: false });
+    return row + 1 + wrapLabel(s, col, row + 1, strings.get('ui.send_sortie.go_and_stay', { n, home: choice.adults - n }), { fg: t.value, width: cols, keys: false });
   }
 
   private profession(id: EntityId): string {
@@ -419,7 +471,7 @@ export class SendSortieScreen implements Screen {
 
   // Column 2: what they do.
 
-  private drawWhat(s: Surface, area: Rect, check: SortieCheck, order: SortieOrder): void {
+  private drawWhat(s: Surface, area: Rect, check: SortieCheck, order: SortieOrder): number {
     const { strings } = this.host;
     const { draft } = this;
     const t = s.theme;
@@ -445,6 +497,8 @@ export class SendSortieScreen implements Screen {
     const offers = draft.offers().slice(0, GOODS_SHOWN);
     heading('ui.send_sortie.take_first');
     const { ours } = draft.place;
+    const killers = killersText(this.host, draft.place);
+    if (killers !== '') row += wrapLabel(s, col + 2, row, killers, { fg: t.alert, width: cols - 2, keys: false });
     if (ours !== undefined) row += wrapLabel(s, col + 2, row, strings.get('ui.send_sortie.ours_before_all', { things: thingsText(strings, this.host.registry, ours, 0, true).text }), { fg: t.good, width: cols - 2, keys: false });
     for (const offer of offers) {
       const { id, good } = offer;
@@ -489,20 +543,20 @@ export class SendSortieScreen implements Screen {
       const goods = listText(strings, inRock.map((g) => placeGoodText(strings, this.host.registry, g, this.draft.place.known === 'scouted')), 'and');
       row += wrapLabel(s, col + 2, row, strings.get(order.way === 'sneak' ? 'ui.send_sortie.no_digging' : 'ui.send_sortie.no_miner', { goods }), { fg: wanted ? t.alert : t.dim, width: cols - 2, keys: false });
     }
-    wrapLabel(s, col, row + 1, strings.get('ui.send_sortie.no_calling_back'), { fg: t.dim, width: cols, keys: false });
+    return row + 1 + wrapLabel(s, col, row + 1, strings.get('ui.send_sortie.no_calling_back'), { fg: t.dim, width: cols, keys: false });
   }
 
-  /** Food and drink for the road, each with what the hall can spare. */
+  /** Food and drink for the road, each with what the hall has. */
   private drawSupplies(s: Surface, col: number, row: number, cols: number, check: SortieCheck): number {
     const { strings } = this.host;
     const t = s.theme;
     label(s, col, row, strings.get('ui.send_sortie.carry'), { fg: t.value, width: cols, keys: false });
     row += 1;
     for (const what of ['meals', 'drinks'] as const) {
-      const { needs, spare } = check.supplies[what];
+      const { needs, has, left } = check.supplies[what];
       label(s, col + 2, row, strings.get(`ui.send_sortie.${what}`), { keys: false });
-      const text = strings.get('ui.send_sortie.needs_spare', { n: needs, spare });
-      label(s, col + cols - text.length, row, text, { fg: needs > spare ? t.alert : t.good, keys: false });
+      const text = strings.get('ui.send_sortie.of', { n: needs, of: has });
+      label(s, col + cols - text.length, row, text, { fg: needs > has || left < SORTIE_LARDER_KEEP_DAYS ? t.alert : t.good, keys: false });
       row += 1;
     }
     if (check.means !== undefined) row += wrapLabel(s, col + 2, row, strings.get(`ui.send_sortie.means.${check.means}`), { fg: check.means === 'axes' ? t.alert : t.good, width: cols - 2, keys: false });
@@ -520,19 +574,19 @@ export class SendSortieScreen implements Screen {
   }
 
   /** Scouts: what they do and what they bring back. */
-  private drawLooking(s: Surface, area: Rect, check: SortieCheck): void {
+  private drawLooking(s: Surface, area: Rect, check: SortieCheck): number {
     const { strings } = this.host;
     const t = s.theme;
     const { col, cols } = area;
     let { row } = area;
     for (const key of ['looks', 'tells'] as const) row += wrapLabel(s, col, row, strings.get(`ui.send_sortie.scouts_${key}`), { width: cols, keys: false }) + 1;
     row = this.drawSupplies(s, col, row, cols, check);
-    wrapLabel(s, col, row + 1, strings.get('ui.send_sortie.no_calling_back_scouts'), { fg: t.dim, width: cols, keys: false });
+    return row + 1 + wrapLabel(s, col, row + 1, strings.get('ui.send_sortie.no_calling_back_scouts'), { fg: t.dim, width: cols, keys: false });
   }
 
   // Column 3: how it may go.
 
-  private drawHow(s: Surface, area: Rect, choice: SortieChoice, check: SortieCheck, order: SortieOrder): void {
+  private drawHow(s: Surface, area: Rect, choice: SortieChoice, check: SortieCheck, order: SortieOrder): number {
     const { strings, readers, registry } = this.host;
     const t = s.theme;
     const { col, cols } = area;
@@ -545,8 +599,28 @@ export class SendSortieScreen implements Screen {
     const truce = scouting ? null : truceLine(this.host, order.place, check.due);
     if (truce !== null) { say(truce.text, truce.bought ? t.good : t.dim); row += 1; }
     const r = this.reckoning(order, check);
-    if (r !== null) row = drawTrials(s, { col, row, cols }, r, this.host, order, tradeText(this.host, r, check, order, this.wants)) + 1;
-    else if (scouting) {
+    this.trying = r !== null && r.run < r.of;
+    // What stands under the trials is gathered first: they keep their rows from the first, as many as a whole screen has for them.
+    const under: { text: string; fg: Rgb }[] = [];
+    const add = (text: string, fg: Rgb): void => { if (text !== '') under.push({ text, fg }); };
+    if (r?.about === true) add(strings.get('ui.send_sortie.about'), t.alert);
+    const loud = order.way === 'sneak' ? check.goes.filter((id) => wearsMetal(readers, registry, id)).length : 0;
+    if (loud > 0) add(strings.get('ui.send_sortie.loud_line', { n: loud }), t.alert);
+    const { due } = check;
+    if (!scouting) for (const line of answerLines(this.host, order)) add(line, t.alert);
+    add(raidsMeanwhile(this.host, due), t.alert);
+    add(noHealerText(this.host, [...check.goes, ...order.members, ...order.hands]), t.bad);
+    if (!scouting) {
+      const guards = choice.squads.reduce((n, q) => (order.squads.includes(q.id) ? n : n + q.goes.length), 0);
+      add(guards === 0 ? strings.get('ui.send_sortie.no_guards') : strings.get('ui.send_sortie.guards_left', { n: guards }), guards === 0 ? t.bad : guards < check.goes.length ? t.alert : t.text);
+      if (guards > 0 && bestGo(this.host, choice, check.goes)) add(strings.get('ui.send_sortie.best_go'), t.bad);
+    }
+    const tallOf = (said: readonly { text: string }[]): number => said.reduce((n, line) => n + wrapHang(line.text, cols, 0).length, 0);
+    const risks = !scouting && check.goes.length > 0 && this.sorties().seenPlace(order.place)?.empty === undefined;
+    if (r !== null) {
+      const free = area.row + area.rows - (risks ? this.worstRows(s, cols, order, check) : 0) - tallOf(under) - 2;
+      row = Math.max(Math.min(row + trialsRows(r), free), drawTrials(s, { col, row, cols }, r, this.host, order, tradeText(this.host, r, check, order, this.wants))) + 1;
+    } else if (scouting) {
       say(strings.get('ui.send_sortie.scouts_safe'), t.good);
       row += 1;
     } else {
@@ -556,35 +630,45 @@ export class SendSortieScreen implements Screen {
       else say(strings.get('ui.send_sortie.nobody_to_fight'), t.good);
       row += 1;
     }
-    if (r?.about === true) say(strings.get('ui.send_sortie.about'), t.alert);
-    const loud = order.way === 'sneak' ? check.goes.filter((id) => wearsMetal(readers, registry, id)).length : 0;
-    if (loud > 0) say(strings.get('ui.send_sortie.loud_line', { n: loud }), t.alert);
-    const { due } = check;
-    if (!scouting) for (const line of answerLines(this.host, order)) say(line, t.alert);
-    say(raidsMeanwhile(this.host, due), t.alert);
-    say(noHealerText(this.host, [...check.goes, ...order.members, ...order.hands]), t.bad);
-    if (!scouting) {
-      const guards = choice.squads.reduce((n, q) => (order.squads.includes(q.id) ? n : n + q.goes.length), 0);
-      say(guards === 0 ? strings.get('ui.send_sortie.no_guards') : strings.get('ui.send_sortie.guards_left', { n: guards }), guards === 0 ? t.bad : guards < check.goes.length ? t.alert : t.text);
-      if (guards > 0 && bestGo(this.host, choice, check.goes)) say(strings.get('ui.send_sortie.best_go'), t.bad);
-    }
+    for (const line of under) say(line.text, line.fg);
     row += 1;
-    if (!scouting && check.goes.length > 0 && this.sorties().seenPlace(order.place)?.empty === undefined) row = this.drawWorst(s, col, row, cols, order, check);
-    // The last word at the column's foot, where the eye ends: why not, or when they are home.
-    const refusals = check.refusals.filter((refusal) => refusal.reason !== 'unconfirmed');
-    const lines = refusals.length > 0
-      ? refusals.slice(0, 2).map((refusal) => ({ text: refusalText(this.host, order, refusal), fg: t.alert }))
-      : [{ text: strings.get('ui.send_sortie.home_by', { date: sortieDate(strings, due) }), fg: t.value }];
-    const tall = lines.reduce((n, line) => n + wrapHang(line.text, cols, 0).length, 0);
-    row = Math.max(row + 1, area.row + area.rows - tall - 3);
-    for (const line of lines) say(line.text, line.fg);
+    if (risks) row = this.drawWorst(s, col, row, cols, order, check);
+    return row;
+  }
+
+  /** The last word at the column's foot, where the eye ends: why not, or how little is left to eat here and when they are home. */
+  private footLines(s: Surface, check: SortieCheck, order: SortieOrder): readonly { readonly text: string; readonly fg: Rgb }[] {
+    const { strings } = this.host;
+    const refusals = this.refusals(check);
+    return refusals.length > 0
+      ? refusals.slice(0, 2).map((refusal) => ({ text: refusalText(this.host, order, refusal), fg: s.theme.alert }))
+      : [...larderLines(strings, check).map((text) => ({ text, fg: s.theme.alert })), { text: strings.get('ui.send_sortie.home_by', { date: sortieDate(strings, check.due) }), fg: s.theme.value }];
+  }
+
+  private refusals(check: SortieCheck): SortieCheck['refusals'] {
+    return check.refusals.filter((refusal) => refusal.reason !== 'unconfirmed');
+  }
+
+  /** The last word and the keys, which stay in view whatever the column over them has to say. */
+  private drawFoot(s: Surface, { col, row: top, cols }: Rect, lines: ReturnType<SendSortieScreen['footLines']>, check: SortieCheck, scouting: boolean): void {
+    const { strings } = this.host;
+    let row = top;
+    for (const line of lines) row += wrapLabel(s, col, row, line.text, { fg: line.fg, width: cols, keys: false });
     const send = strings.get(scouting ? 'ui.send_sortie.key.send_scouts' : 'ui.send_sortie.key.send');
-    const n = button(s, col, row, 'Enter', send, () => this.send(), { enabled: refusals.length === 0 });
+    const n = button(s, col, row, 'Enter', send, () => this.send(), { enabled: this.refusals(check).length === 0 });
     button(s, col + n + 2, row, 'Esc', strings.get('ui.send_sortie.key.back'), () => this.host.back());
     row += 1;
     const other = this.draft.place.known === 'rumoured' && scouting ? '' : strings.get(scouting ? 'ui.send_sortie.key.raid' : 'ui.send_sortie.key.scouts');
     if (other !== '') captionButtons(s, col, row, other, [() => this.toggleScouting()], { width: cols });
-    label(s, col, row + 1, strings.get('ui.send_sortie.key.move'), { fg: t.dim, width: cols });
+    label(s, col, row + 1, strings.get('ui.send_sortie.key.move'), { fg: s.theme.dim, width: cols });
+  }
+
+  private worstLines(s: Surface, cols: number, order: SortieOrder, check: SortieCheck): readonly string[] {
+    return wrapHang(worstText(this.host, order, check), cols - (graphics(s) ? 2 : 4), 0);
+  }
+
+  private worstRows(s: Surface, cols: number, order: SortieOrder, check: SortieCheck): number {
+    return this.worstLines(s, cols, order, check).length + 3;
   }
 
   /** The red box: what is gone if nobody comes home. */
@@ -592,7 +676,7 @@ export class SendSortieScreen implements Screen {
     const { strings } = this.host;
     const t = s.theme;
     const pad = graphics(s) ? 1 : 2;
-    const lines = wrapHang(worstText(this.host, order, check), cols - 2 * pad, 0);
+    const lines = this.worstLines(s, cols, order, check);
     const box = { col: col - 1, row, cols: cols + 2, rows: lines.length + 3 };
     if (graphics(s)) s.mark({ kind: 'card', rect: box, tone: 'danger' });
     else frame(s, { col, row, cols, rows: lines.length + 3 }, t.bad);

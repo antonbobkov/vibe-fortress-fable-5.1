@@ -15,7 +15,7 @@ import type { KeyContext } from '../keymap';
 import { capitalize } from '../messages';
 import { graphics } from '../panels/gfx';
 import { clickHit, type CellPointer, type Screen } from '../screen';
-import { calledName, calledNames, dwarvesOf, missingWhy, orderOfHere } from '../sorties/muster-words';
+import { calledName, calledNames, dwarvesOf, missingWhy, musterPlace, orderOfHere } from '../sorties/muster-words';
 import { drawTrials } from '../sorties/trials-view';
 import { sortieDate, sortieTitle } from '../sorties/words';
 import type { Strings } from '../strings';
@@ -46,6 +46,7 @@ export function musterAsked(readers: ReaderSet): SortieView | undefined {
 export class MusterScreen implements Screen {
   readonly id = 'muster' as const;
   private last: Surface | null = null;
+  private trying = false;
 
   constructor(private readonly host: MusterHost) {}
 
@@ -66,6 +67,11 @@ export class MusterScreen implements Screen {
       else this.host.submit({ type: 'AnswerMuster', sortieId: sortie.id, answer: what, without: what === 'go' ? sortie.muster.missing.map((m) => m.id) : [] });
     }
     this.host.back(true);
+  }
+
+  /** As the send screen: its trials want the processor. */
+  calm(): boolean {
+    return this.trying;
   }
 
   key(press: KeyPress): boolean {
@@ -96,13 +102,14 @@ export class MusterScreen implements Screen {
     const enough = this.enough(sortie);
     const order = orderOfHere(sortie, here);
     const r = order.way === 'scout' || !enough ? null : this.host.reckoner?.look(order) ?? null;
+    this.trying = r !== null && r.run < r.of;
     const title = sortieTitle(this.host, sortie.order);
     const head = strings.get('ui.muster.missing', { names: capitalize(calledNames(this.host, missing.map((m) => m.id))), n: missing.length });
     const rows = missing.slice(0, ROWS_MOST);
     const each = big ? 2 : 1;
     const went = dwarvesOf(sortie, here).length;
     const of = sortie.members.length + sortie.hands.length;
-    const wait = strings.get(sortie.state === 'mustering' ? 'ui.muster.at_depot' : 'ui.muster.at_edge', { n: went, of });
+    const wait = strings.get(sortie.state === 'mustering' ? 'ui.muster.at_depot' : 'ui.muster.at_edge', { n: went, of, where: musterPlace(this.host) });
     const off = strings.get('ui.muster.no_word', { date: sortieDate(strings, asks) });
     // The trials take what they need; they are drawn last but one, so the box is measured with room for all they may say.
     const trials = r === null ? 0 : 13;

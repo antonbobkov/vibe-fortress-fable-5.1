@@ -21,7 +21,7 @@
     "id": "dig",
     "check": "dig_designated",
     "highlight": "designate",
-    "text": "Open Designate with [d]: Dig is chosen. Click one corner of a box in the {undug}, right beside open ground, then the opposite corner (or Enter twice): five by five is a good first room. Dwarves dig in from the side. They start once time runs: [Space]."
+    "text": "Open Designate with [d]: Dig is chosen. Click one corner of a box in the {face}, right beside open ground, then the opposite corner (or Enter twice): five by five is a good first room. Dwarves dig in from the side. They start once time runs: [Space]."
   },
   {
     "id": "stairs",

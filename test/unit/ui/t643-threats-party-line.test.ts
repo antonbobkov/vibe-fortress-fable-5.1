@@ -1,7 +1,7 @@
 /**
  * T-643: the Threats panel's party line in words. A party in view is named as the log names it,
  * with the members still on the map ("7 of 10" when some are gone) and what it is doing:
- * approach "coming", engage "attacking", loiter "waiting" or "looting" while a member holds loot,
+ * approach "coming", engage "attacking", loiter "waiting" or "waiting with loot" while a member holds loot,
  * retreat "leaving".
  */
 import { describe, expect, it } from 'vitest';
@@ -68,13 +68,13 @@ describe('T-643 the Threats panel names a party and says what it is doing', () =
     expect(activeLine(f)).toBe('Active: goblin raid, 10, leaving');
   });
 
-  it('a loitering party with loot in a member\'s hands is looting; loot no member holds is not', () => {
+  it('a loitering party with loot in a member\'s hands waits with loot; loot no member holds is not', () => {
     const f = setup('t643-loot', 'bandits', 4, 'loiter');
     const log = f.w.spawnItem('log', 'oak', f.w.index(30, 30, z));
     party(f).loot = [log];
     expect(activeLine(f)).toBe('Active: bandit raid, 4, waiting');
     f.w.game.world.entities.get(log, C.Item)!.carriedBy = f.members[1]!;
-    expect(activeLine(f)).toBe('Active: bandit raid, 4, looting');
+    expect(activeLine(f)).toBe('Active: bandit raid, 4, waiting with loot');
     // The carrier is gone from the map: nobody in the party holds it now.
     f.w.game.world.entities.destroy(f.members[1]!);
     expect(activeLine(f)).toBe('Active: bandit raid, 3 of 4, waiting');

@@ -50,7 +50,7 @@ Content is authored as JSON files in `src/content/` with a TypeScript schema (`s
 
 ## Build output
 
-A static site: `index.html`, one JavaScript bundle (the music's notes included), one CSS file for the canvas container (in its own bundled stylesheet), the font. Deployable to any static host. No server component.
+A static site: `index.html`, the JavaScript in a few parts ([architecture-overview.md](architecture-overview.md) § The parts of the page; the music's notes included), one CSS file for the canvas container (in its own bundled stylesheet), the font. Deployable to any static host. No server component.
 
 ## Performance targets
 

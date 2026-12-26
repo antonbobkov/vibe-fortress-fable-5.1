@@ -60,14 +60,14 @@ import { canBuildText } from './workshop-cost';
 import { newcomersHungry, wealthFell } from './wealth-mark';
 import type { ImmigrationReader } from '@systems/immigration/reader';
 import { carverText, firstMetal } from './first-metal';
-import { brinkWords, feastTile, wonderKey } from './great-moments';
+import { brinkWords, feastTile, groveFrom, wonderKey } from './great-moments';
 import { placedWait } from './placed-wait';
 import { infectionCare, orderWaitingFor, pileFull, rotPiles } from './small-lines';
 import type { SortiesReader } from '@systems/sorties';
 import type { OpenHall } from '@systems/threats';
 import type { PocketTaking } from '@core/pocket';
 import { placeCalled, placeGoodText, placeHeldBy, placeRoad, placeTitle, rareWord, takingsText, takingsWorth } from './place-lines';
-import { calledNames } from './sorties/muster-words';
+import { calledNames, musterPlace } from './sorties/muster-words';
 import { placeWords } from './sorties/words';
 import { grudgeSubject, struckText, thingsText, writtenText } from './sorties/grudge-words';
 import { ShutInWatch, shutAway } from './shut-in';
@@ -577,7 +577,7 @@ export class AnnouncementLog {
       out['lacks'] = feast === null ? '' : midwinterLacks(this.strings, feast);
     }
     // 03 § Registrations (T-1637): what there is to see in a cavern as it is seen for the first time.
-    if (event.type === 'CavernBreached') out['wonder'] = this.strings.get(wonderKey(readers, e['cavern']) ?? 'announce.cavern_breached_unplaced');
+    if (event.type === 'CavernBreached') out['wonder'] = this.strings.get(wonderKey(readers, e['cavern']) ?? 'announce.cavern_breached_unplaced', { where: groveFrom(readers, this.strings, Number(e['tile'])) });
     // 03 § Discovery, the word at the brink.
     if (event.type === 'CavernWord') out['things'] = brinkWords(readers, this.registry, this.strings, Number(e['cavern']), Number(e['tile']));
     // 03 § Discovery, the word at the brink.
@@ -928,6 +928,11 @@ export class AnnouncementLog {
     };
   }
 
+  /** Whether those of an order go only to look. */
+  private isScouting(readers: ReaderSet, sortieId: unknown): boolean {
+    return readers.has('27') && readers.of<SortiesReader>('27').sent().find((s) => s.id === sortieId)?.order.way === 'scout';
+  }
+
   /** 27 § Coming home: the place by what the hall calls it, who went or fell by name, and the day they are looked for. */
   private sortieParams(e: Record<string, unknown>, readers: ReaderSet): Record<string, string | number> {
     const out: Record<string, string | number> = {};
@@ -938,6 +943,11 @@ export class AnnouncementLog {
     const told = (key: 'hurt' | 'dead' | 'taken'): string => (ids(key).length === 0 ? '' : this.strings.get(`announce.sortie.${key}`, { names: names(ids(key)) }));
     out['n'] = ids('dwarves').length;
     const words = { readers, registry: this.registry, strings: this.strings };
+    if (e['type'] === 'SortieMustering') out['where'] = musterPlace(words);
+    if (e['type'] === 'SortieCancelled' || e['type'] === 'SortieShort') {
+      out['raid'] = this.strings.get(`announce.sortie.${this.isScouting(readers, e['sortieId']) ? 'scouting' : 'raid'}`, { place: out['place'] });
+      out['raidBig'] = capitalize(out['raid']);
+    }
     if (e['type'] === 'SortieLeft') {
       const stayed = ids('stayed');
       const dwarves = stayed.filter((id) => readers.entities.has(id, C.Attributes)).length;
@@ -1365,6 +1375,8 @@ export class AnnouncementLog {
       key = `announce.attack_astray.${fields['outcome'] === 'hit' && fields['amount'] === 0 ? 'harmless' : fields['outcome']}`;
     }
     if (killTold) this.killsTold.add(creatureId);
+    if (event.type === 'SortieCancelled' && fields['why'] === 'threat' && this.isScouting(readers, fields['sortieId'])) key = 'announce.sortie.cancelled.threat_scouts';
+    if (event.type === 'SortieShort' && Array.isArray(fields['here']) && fields['here'].length === 0) key = 'announce.sortie.short_alone';
     if (event.type === 'SortieLeft' && key === 'announce.sortie.left.scout' && Number(params['n']) > 1) key = 'announce.sortie.left.scouts';
     if (event.type === 'PlaceLearned' && fields['known'] === 'scouted' && params['holders'] === '') key = 'announce.place_learned.scouted_empty';
     if (event.type === 'PlaceLearned' && fields['known'] === 'known' && typeof fields['said'] === 'string') key = 'announce.place_learned.known_for';

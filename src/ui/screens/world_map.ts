@@ -268,10 +268,33 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     };
   }
 
-  /** The number of sites the filter keeps: the regions it keeps where a fortress can embark (no ocean). */
-  matchCount(): number {
+  /** The sites the filter keeps, by id: the regions it keeps where a fortress can embark (no ocean). */
+  private sites(): readonly RegionRecord[] {
     const m = this.matches();
-    return this.world.regions.filter((r) => this.embarkable(r) && (m === undefined || m(r.id))).length;
+    return this.world.regions.filter((r) => this.embarkable(r) && (m === undefined || m(r.id)));
+  }
+
+  /** The number of sites the filter keeps. */
+  matchCount(): number {
+    return this.sites().length;
+  }
+
+  /** `[n]`: the cursor on the next site the filter keeps, row by row over the map, and round again; nothing with no filter set. */
+  nextMatch(): void {
+    if (this.matches() === undefined) return;
+    const sites = this.sites();
+    const next = sites.find((r) => r.id > this.regionId) ?? sites[0];
+    if (next !== undefined) this.focus(next.id);
+  }
+
+  /** The `[n]` button and, with the cursor on a site the filter keeps, which of them it is ("3 of 15"); nothing with no filter set. */
+  private matchButton(surface: Surface, col: number, row: number): void {
+    if (this.matches() === undefined) return;
+    const sites = this.sites();
+    if (sites.length === 0) return;
+    const end = col + button(surface, col, row, 'n', this.strings.get('ui.worldmap.next_match'), () => this.nextMatch()) + 2;
+    const at = sites.findIndex((r) => r.id === this.regionId);
+    if (at >= 0) label(surface, end, row, this.strings.get('ui.worldmap.match_of', { k: at + 1, n: sites.length }), { fg: surface.theme.value });
   }
 
   moveCursor(dx: number, dy: number): void {
@@ -642,7 +665,8 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     }
     let c = panel.col + 1;
     c += button(surface, c, row, 'f', s.get('ui.worldmap.filter'), () => this.toggle('filter')) + 2;
-    button(surface, c, row, '?', s.get('ui.worldmap.legend'), () => this.toggle('legend'));
+    c += button(surface, c, row, '?', s.get('ui.worldmap.legend'), () => this.toggle('legend')) + 2;
+    this.matchButton(surface, c, row);
     row += 1;
     if (this.site() === null) label(surface, panel.col + 1, row, s.get('ui.worldmap.no_embark_move'), { fg: t.dim, width: panel.cols - 2 });
     else button(surface, panel.col + 1, row, 'Enter', s.get('ui.worldmap.embark'), () => this.embark());
@@ -700,7 +724,9 @@ export class WorldMapScreen implements Screen, ScreenPictures {
   private drawFilter(surface: Surface, panel: { col: number; row: number; cols: number; rows: number }): void {
     const s = this.strings;
     label(surface, panel.col + 1, panel.row, s.get('ui.worldmap.filter_title'), { fg: surface.theme.key });
-    label(surface, panel.col + 1, panel.row + 1, s.get('ui.worldmap.filter_matches', { n: this.matchCount() }), { fg: surface.theme.value });
+    const matches = s.get('ui.worldmap.filter_matches', { n: this.matchCount() });
+    label(surface, panel.col + 1, panel.row + 1, matches, { fg: surface.theme.value });
+    this.matchButton(surface, panel.col + 1 + matches.length + 2, panel.row + 1);
     const rows = this.filterRows();
     const height = Math.max(1, panel.rows - 5);
     list(
@@ -714,6 +740,11 @@ export class WorldMapScreen implements Screen, ScreenPictures {
       },
     );
     this.rangeHits(surface, panel.col + 1, panel.row + 2, height, rows);
+    // Each land's sign as the map draws it, as in the legend.
+    for (let r = 0; r < height; r += 1) {
+      const biome = this.biomes[this.filterList.scroll + r];
+      if (biome !== undefined && surface.inside(panel.col + 5, panel.row + 2 + r)) surface.cells.setCell(panel.col + 5, panel.row + 2 + r, this.compositor.biomeCell(biome.id));
+    }
     if (surface.mode === 'graphics') this.markFilter(surface, panel.col + 1, panel.row + 2, height, rows.length);
     separator(surface, panel.col + 1, panel.row + 2 + height, panel.cols - 2);
     label(surface, panel.col + 1, panel.row + 3 + height, s.get('ui.worldmap.filter_help'));
@@ -861,6 +892,9 @@ export class WorldMapScreen implements Screen, ScreenPictures {
         return true;
       case 'legend':
         this.toggle('legend');
+        return true;
+      case 'next_match':
+        this.nextMatch();
         return true;
       case 'embark':
         this.embark();

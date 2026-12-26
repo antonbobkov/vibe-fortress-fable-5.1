@@ -23,22 +23,26 @@ import { ISO_GLOOM_STEPS, ISO_LIGHT_PARTS } from '../constants';
 /** The weather reader's part the light reads (06 § Interfaces). */
 interface DaylightReader {
   daylightHours(): readonly [number, number];
+  /** The hours dusk and dawn take, for a picture whose hours pass quicker than the hall's (a tale's film); 1 without it. */
+  twilightHours?(): number;
 }
 
 /**
  * How far into dusk the frame is, 0 (the day's light) to 1 (the night's): the share of the last
- * hour before sunset gone, or of the first hour after sunrise still to go. 0 at night, by full day,
+ * hour before sunset gone, or of the first hour after sunrise still to go (hours, where the reader says so). 0 at night, by full day,
  * without 06 and with Reduced motion.
  */
 export function twilight(readers: ReaderSet, daylight: boolean, reducedMotion: boolean): number {
   if (!daylight || reducedMotion || !readers.has('06')) return 0;
-  const [rise, set] = readers.of<DaylightReader>('06').daylightHours();
+  const weather = readers.of<DaylightReader>('06');
+  const [rise, set] = weather.daylightHours();
+  const span = weather.twilightHours?.() ?? 1;
   const cal = readers.calendar;
   const into = (cal.tick % TICKS_PER_HOUR) / TICKS_PER_HOUR;
-  if (cal.hour === set - 1) return into;
+  if (cal.hour >= set - span && cal.hour < set) return (cal.hour - (set - span) + into) / span;
   // 06 sets the daylight at its weather tick: an hour past sunset still flagged day is dusk itself.
   if (cal.hour === set) return 1;
-  if (cal.hour === rise) return 1 - into;
+  if (cal.hour >= rise && cal.hour < rise + span) return 1 - (cal.hour - rise + into) / span;
   return 0;
 }
 

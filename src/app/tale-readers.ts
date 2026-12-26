@@ -51,6 +51,12 @@ interface Tiled {
 
 const over = <T extends object>(base: T, own: object): T => Object.create(base, Object.fromEntries(Object.entries(own).map(([k, value]) => [k, { value, enumerable: true }]))) as T;
 
+/**
+ * Dusk and dawn take so many hours in a tale. One is over in two seconds of a film, and the ground is darkened piece by
+ * piece over some frames: neighbouring pieces stood several shades apart, with a hard edge between them.
+ */
+const TWILIGHT_HOURS = 3;
+
 export function taleReaders(live: ReaderSet, place: TalePlace, lights: () => TaleLights, loads: TaleLoads): ReaderSet {
   const { map: land } = place;
   const real = live.map;
@@ -111,7 +117,7 @@ export function taleReaders(live: ReaderSet, place: TalePlace, lights: () => Tal
 
   const own = new Map<string, unknown>([
     ['03', { spec: () => ({ biome: place.biome }), charges: () => NOBODY, designationWork: () => null }],
-    ['06', { state: () => 'clear', daylightHours: () => [rise, set] }],
+    ['06', { state: () => 'clear', daylightHours: () => [rise, set], twilightHours: () => TWILIGHT_HOURS }],
     [DRESS_ID, dressReader(place, lights)],
   ]);
   if (live.has('05')) {

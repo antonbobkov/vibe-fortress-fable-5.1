@@ -263,6 +263,53 @@ export function lineOfSightRanged(
   return true;
 }
 
+const [UNREAD, CLEAR, SHUT, SLIT] = [0, 1, 2, 3];
+let sightRead = new Uint8Array(0);
+
+/**
+ * {@link lineOfSightRanged} from one tile to many on one level, all at one moment (the line of fire, 19): each tile
+ * on the way is read once however many lines cross it, and no line is written out. `z`: the shooter's own level, or
+ * the one below it past a fortification that it stands beside; the answer is for a walker's tile within `range` of the shooter.
+ */
+export function linesOfSightFrom(map: Map3D, from: TileIndex, z: number, range: number, buildings?: BuildingsReader): (x: number, y: number) => boolean {
+  const [xFrom, yFrom, below] = [map.xOf(from), map.yOf(from), map.zOf(from) - z];
+  // A shooter up in the air sees down by the sky's rule.
+  if (below !== 0 && map.kindAt(from) === TileKind.Open) return (x, y) => lineOfSightRanged(map, from, map.index(x, y, z), range, buildings);
+  const across = 2 * range + 1;
+  if (sightRead.length < across * across) sightRead = new Uint8Array(across * across);
+  else sightRead.fill(0, 0, across * across);
+  const read = sightRead;
+  const readAt = (x: number, y: number): number => {
+    const at = (y - yFrom + range) * across + x - xFrom + range;
+    const known = read[at] as number;
+    if (known !== UNREAD) return known;
+    const tile = map.index(x, y, z);
+    const kind = map.kindAt(tile);
+    const shut = kind === TileKind.Wall || kind === TileKind.Tree || kind === TileKind.Boulder || buildings?.blocksSightAt(tile) === true;
+    return (read[at] = shut ? SHUT : kind === TileKind.Fortification ? SLIT : CLEAR);
+  };
+  return (xTo, yTo) => {
+    const dx = Math.abs(xTo - xFrom);
+    const dy = Math.abs(yTo - yFrom);
+    const far = Math.max(dx, dy);
+    if (far + 2 * below > range) return false;
+    if (far === 0) return below === 0;
+    // `bresenham2D`, without its two ends.
+    const sx = xFrom < xTo ? 1 : -1;
+    const sy = yFrom < yTo ? 1 : -1;
+    let [x, y, err] = [xFrom, yFrom, dx - dy];
+    for (let step = 1; step < far; step += 1) {
+      const e2 = 2 * err;
+      if (e2 >= -dy) { err -= dy; x += sx; }
+      if (e2 <= dx) { err += dx; y += sy; }
+      const is = readAt(x, y);
+      // A slit lets the shots of whoever stands beside it through, and those at him.
+      if (is === SHUT || (is === SLIT && step > 1 && step < far - 1)) return false;
+    }
+    return true;
+  };
+}
+
 /**
  * Builds the sequence of tiles a projectile travels along from `from` towards `to`
  * up to Chebyshev distance `maxRange`. Does not include `from`.

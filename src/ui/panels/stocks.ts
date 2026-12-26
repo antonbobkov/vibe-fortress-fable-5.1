@@ -62,6 +62,12 @@ export function unusableReason(rec: { flags: number; carriedBy: EntityId; occupa
   return null;
 }
 
+/** Whether a hostile at large holds it: a raider's own gear, and what it has just taken, are not in stock. A caged one's are. */
+function foeHolds(ctx: PanelContext, carrier: EntityId): boolean {
+  if (carrier === 0 || !ctx.readers.entities.has(carrier, C.Hostile)) return false;
+  return (ctx.readers.entities.get(carrier, C.Creature)?.cagedIn ?? 0) === 0;
+}
+
 /** What never goes to the depot: a merchant's, a dwarf's own, installed, forbidden, or there already. */
 const NOT_FOR_DEPOT = ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden | ItemFlag.AtDepot;
 
@@ -153,7 +159,7 @@ export class StocksPanel {
     if (it !== null) {
       for (const id of ctx.readers.entities.with(C.Item)) {
         const rec = it.get(id as EntityId);
-        if (rec === undefined || (rec.flags & ItemFlag.Merchant) !== 0) continue;
+        if (rec === undefined || (rec.flags & ItemFlag.Merchant) !== 0 || foeHolds(ctx, rec.carriedBy)) continue;
         let ids = itemIds.get(rec.type);
         if (ids === undefined) { ids = []; itemIds.set(rec.type, ids); }
         ids.push(id as EntityId);

@@ -1,6 +1,8 @@
 # T-1729 — In ASCII the Legend does not say what the colours mean
 
-**Source:** [play-test 50](../../reports/audits/2026-12-26-playtest-50.md), finding 3 · **Kind:** fault · **Severity:** medium · **Size:** S to M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 50](../../../reports/audits/2026-12-26-playtest-50.md), finding 3 · **Kind:** fault · **Severity:** medium · **Size:** S to M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

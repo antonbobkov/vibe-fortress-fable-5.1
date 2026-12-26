@@ -1751,6 +1751,11 @@
   },
   {
     "context": "world_map",
+    "key": "n",
+    "action": "next region the filter keeps"
+  },
+  {
+    "context": "world_map",
     "key": "Enter",
     "action": "embark on the region"
   },

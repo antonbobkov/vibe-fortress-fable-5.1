@@ -666,6 +666,7 @@ The page of the traveller snowed in, in the units panel, and its answer (`ui-scr
 |---|---|
 | arrows | move the cursor (`Shift`: 8) |
 | `f` | filter panel |
+| `n` | next region the filter keeps |
 | `Enter` | embark on the region |
 | `?` | biome legend |
 | `+` `=` `-` | adjust the selected filter |
@@ -1056,14 +1057,14 @@ With none of them the hint is `ui.starving_hint.none`. Reach comes first: while 
 
 ## Tutorial
 
-The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world.md` § Tutorial). `Check` names one of the fixed checks of that section; `Highlight` is a fortress panel id, or `z`, `speed` or `menu`, a field of status row 1. The text is the string `tutorial.<id>`; each `[k]` key in it, and each key word, is shown as its binding has it now. `{undug}` is what undug rock looks like: grey in graphics mode, black in glyph mode.
+The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world.md` § Tutorial). `Check` names one of the fixed checks of that section; `Highlight` is a fortress panel id, or `z`, `speed` or `menu`, a field of status row 1. The text is the string `tutorial.<id>`; each `[k]` key in it, and each key word, is shown as its binding has it now. `{undug}` is what the inside of the hill looks like: grey in graphics mode, black in glyph mode. `{face}` is the rock beside open ground, which can be reached: grey in graphics mode, hatched rock in glyph mode, whatever its colour.
 
 | id | Check | Highlight | Text |
 |---|---|---|---|
 | `view` | `view_moved` | `z` | "Welcome to your hall. Move the view with ←→ ↑↓ (or drag with the middle button). Then go one level down with [<] and up again with [>] (or the wheel); the z field below shows the level. The plain {undug} is the inside of the hill, not dug yet." |
 | `look` | `looked` | `look` | "Look at things with [k], or a click on the map. The look panel lists all that is on the tile, and a click on a dwarf opens its view; the status row names what is under the pointer. Look at a tile, then at one of your dwarves." |
 | `speed` | `paused_and_sped` | `speed` | "Time stands still while the game is paused. [Space] pauses and resumes, and [+] and [-] change the speed. Run the fortress at 2× or 4×, then pause it again." |
-| `dig` | `dig_designated` | `designate` | "Open Designate with [d]: Dig is chosen. Click one corner of a box in the {undug}, right beside open ground, then the opposite corner (or Enter twice): five by five is a good first room. Dwarves dig in from the side. They start once time runs: [Space]." |
+| `dig` | `dig_designated` | `designate` | "Open Designate with [d]: Dig is chosen. Click one corner of a box in the {face}, right beside open ground, then the opposite corner (or Enter twice): five by five is a good first room. Dwarves dig in from the side. They start once time runs: [Space]." |
 | `stairs` | `stairs_designated` | `designate` | "Under the soil is rock, and workshops want its stone. In Designate, [w] chooses stairs: press Enter in a corner of your first room, go four levels down with [<], and press Enter again. That is a whole shaft." |
 | `stockpile` | `stockpile_made` | `zones` | "Hauled goods need a place. Go back up with [>], open Zones with [z], choose a stockpile with [s], and drag a rectangle over open floor. A new stockpile takes nothing: choose its Preset with [p] (Everything will do)." |
 | `workshop` | `workshop_placed` | `build` | "Close Zones with Esc (twice from a zone's settings), then open Build with [b] and [w] for the workshops. Choose the mason's workshop with ↑↓ and Enter, then click a free spot, or Enter at the cursor. It wants 2 stone: dig a room at the foot of the shaft too. Three tiles of rock in ten give one." |

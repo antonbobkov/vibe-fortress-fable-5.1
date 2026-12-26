@@ -413,6 +413,8 @@ export function materialItemName(material: string, type: { readonly name: string
   if (type.category === 'refuse/rotten' && material !== '') return `${type.name.split(' ')[0]} ${material}`;
   if (material === '' || (type.category !== undefined && NAMED_BY_TYPE.includes(type.category))) return typeName;
   if (namedByMaterial(type.category)) return material;
+  // "troll's heartstone" of troll heartstone.
+  if (type.name.replace("'s ", ' ') === material) return typeName;
   const m = material.split(' ');
   const t = type.name.split(' ');
   // items.md § Food: an item of a cured or salted form names itself so: "cured boar meat", "cured trout", "salted boar hide".

@@ -71,6 +71,16 @@ function wayTo(readers: ReaderSet, from: TileIndex, to: TileIndex): string {
   return [ns, ew].filter((w) => w !== '').join('_');
 }
 
+/** Where the grove shines from the breach it was seen from: "Far off to the south, 3 levels down,". */
+export function groveFrom(readers: ReaderSet, strings: Strings, breach: TileIndex): string {
+  const grove = groveOf(readers);
+  const middle = grove[grove.length >> 1];
+  if (middle === undefined) return '';
+  const way = strings.get(`ui.brink.way.${wayTo(readers, breach, middle)}`);
+  const n = readers.map.unpack(breach).z - readers.map.unpack(middle).z;
+  return strings.get(n > 0 ? 'ui.brink.far_below' : 'ui.brink.far', { way, n });
+}
+
 /**
  * 03 § Discovery, the word at the brink: what the first dwarf on a cavern's floor says of it, from what the
  * player can see of it already, up to `BRINK_THINGS`: the grove that shines and the way to it, a lake (or fire),

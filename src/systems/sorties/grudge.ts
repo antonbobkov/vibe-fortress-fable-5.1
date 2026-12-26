@@ -128,12 +128,13 @@ export class GrudgeBook {
     if (note !== undefined) this.noteItem(itemId, note, ctx);
   }
 
-  private noteItem(id: EntityId, note: GrudgeNote, ctx: TickContext): void {
+  /** `inside`: it was in another thing, which counts for all that is small in it, as in 18's count of a party's loot. */
+  private noteItem(id: EntityId, note: GrudgeNote, ctx: TickContext, inside = false): void {
     const { entities } = ctx.world;
     const thing = thingOf(ctx, id);
-    if (thing === 'small') note.more += entities.get(id, C.Item)?.count ?? 0;
+    if (thing === 'small') note.more += inside ? 0 : entities.get(id, C.Item)?.count ?? 0;
     else if (thing !== null) note.things.push(thing);
-    for (const inside of entities.get(id, C.Container)?.contents ?? []) if (entities.get(inside, C.Item)?.art === undefined) this.noteItem(inside, note, ctx);
+    for (const one of entities.get(id, C.Container)?.contents ?? []) if (entities.get(one, C.Item)?.art === undefined) this.noteItem(one, note, ctx, true);
   }
 
   /** 18, as a thief leads an animal off the map. True: the book has it, and it is not to be destroyed. */
@@ -255,6 +256,11 @@ export class GrudgeBook {
   /** The things that lie in a place now, with the keys {@link settle} knows them by and when they were lost. */
   lostAt(place: string): { readonly key: string; readonly thing: LostThing; readonly since: Tick }[] {
     return this.open().filter((l) => l.place === place).flatMap((l) => (l.things ?? []).map((thing, k) => ({ key: lostKey(l, k), thing, since: l.tick })).filter(({ thing }) => thing.home === undefined));
+  }
+
+  /** The dead of the lines that are open against the place: not those it holds. */
+  unavenged(place: string): readonly LostDwarf[] {
+    return this.open().filter((l) => l.place === place && l.kind !== 'kin_held').flatMap((l) => l.dead ?? []);
   }
 
   /** A line of the book is open against the place. */

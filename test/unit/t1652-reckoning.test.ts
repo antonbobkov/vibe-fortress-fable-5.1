@@ -65,6 +65,19 @@ describe('T-1652 the trial fights', () => {
     runner.close();
   });
 
+  it('T-1715: has its threads ready before a fight is asked for, and lets them go after a while', async () => {
+    const threads: Stand[] = [];
+    const runner = new FightRunner({ seats: 2, restMs: 20, thread: () => { const t = new Stand(); threads.push(t); return t; } });
+    runner.ready({ input: record, patch: { seed: seeds(9) } });
+    runner.ready({ input: record, patch: { seed: seeds(9) } });
+    expect(threads.map((t) => t.heard.map((o) => o.type))).toEqual([['ready', 'record', 'fight'], ['ready', 'record', 'fight']]);
+    // The first real fight does not wait for the practice.
+    expect((await runner.ask(record, { seed: seeds(1) }).result).digest).toBe(alone({ ...record, seed: seeds(1) }));
+    expect(threads).toHaveLength(2);
+    expect(threads.every((t) => t.heard.some((o) => o.type === 'drop'))).toBe(true);
+    await until(() => threads.every((t) => t.stopped));
+  });
+
   it('drops the trials of an order that changed, after a pause starts the new one\'s, and keeps the old', async () => {
     const waits: { run: () => void; ms: number; off: boolean }[] = [];
     const records = { n: 0 };
@@ -74,9 +87,10 @@ describe('T-1652 the trial fights', () => {
     expect(runner.look('third')).toMatchObject({ run: 0, of: 3, ends: [null, null, null], enough: false, worst: WORST });
     runner.look('third');
     expect(waits).toHaveLength(1);
-    expect(waits[0]).toMatchObject({ ms: TRIAL_PAUSE_MS, off: false });
+    expect(waits[0]).toMatchObject({ ms: 0, off: false });
     runner.look('never');
     expect(waits[0]?.off).toBe(true);
+    expect(waits[1]?.ms).toBe(TRIAL_PAUSE_MS);
     expect(records.n).toBe(0);
     waits[1]?.run();
     await until(() => runner.look('never').run === 1);
