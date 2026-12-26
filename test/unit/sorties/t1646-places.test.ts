@@ -51,18 +51,19 @@ describe('T-1646 places of a region', () => {
     }
   });
 
-  it('gives two halls of one world the same places, whichever asks first', () => {
+  it('gives two halls of one world the same places, but for the first cave of each, whichever asks first', () => {
     const a = world('t1646-two');
     const b = world('t1646-two');
     const [one, two] = halls(a, 7).flatMap((id) => {
       const shared = placesInReach(a, id, registry);
-      const other = Array.from(travelCosts(a, id, 4).keys()).find((n) => n !== id && placesInReach(a, n, registry).some((p) => shared.some((q) => q.region === p.region)));
+      const other = Array.from(travelCosts(a, id, 4).keys()).find((n) => n !== id && placesInReach(a, n, registry).some((p) => p.first !== true && shared.some((q) => q.first !== true && q.region === p.region)));
       return other === undefined ? [] : [[id, other] as const];
     })[0] ?? [0, 0];
     const drawn = new Set(drawnPlaces(b, registry).map((p) => p.region));
-    const second = new Map(placesInReach(b, two, registry).map((p) => [p.region, p]));
+    const second = new Map(placesInReach(b, two, registry).filter((p) => p.first !== true).map((p) => [p.region, p]));
     placesInReach(b, one, registry);
-    const both = placesInReach(a, one, registry).filter((p) => second.has(p.region) && drawn.has(p.region));
+    const both = placesInReach(a, one, registry).filter((p) => p.first !== true && second.has(p.region) && drawn.has(p.region));
+    expect(both.length).toBeGreaterThan(0);
     for (const p of both) expect({ ...second.get(p.region), travel: 0 }).toEqual({ ...p, travel: 0 });
     expect(drawnPlaces(a, registry)).toEqual(drawnPlaces(b, registry));
   });

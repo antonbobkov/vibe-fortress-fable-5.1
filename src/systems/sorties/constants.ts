@@ -6,6 +6,9 @@ export const PLACE_WAVE_BUILT = 1;
 export const SORTIE_REACH = 12;
 /** Days on the road for each point of travel cost, one way. */
 export const SORTIE_DAYS_PER_COST = 1;
+/** § The first cave: it lies so far off, in land travel cost, and its grain is one of the first so many: a little less holds it and lies in it. */
+export const FIRST_CAVE_TRAVEL: readonly [number, number] = [3, 5];
+export const FIRST_CAVE_GRAINS = 500;
 /** A scouts' report tells the count for this many days. */
 export const SCOUT_FRESH_DAYS = 28;
 /** No great beast has its lair nearer to a hall than this. */

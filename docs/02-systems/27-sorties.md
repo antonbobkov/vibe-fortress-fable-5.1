@@ -33,7 +33,7 @@ Whether a region holds a place, and which, is a function of the world's seed, th
 4. No place lies in the sea, on a glacier or in a people's home region, and none that a hall hears of lies in its own.
 5. All the places of a world are found at once, the first time one is asked for, since a name looks at the names about it: of two places within twice the reach of each other no two bear one name ([places.md](../03-content/places.md) § Names of places). It takes 3 to 6 ms, once a session.
 
-**The nearest cave.** Where no beast cave lies in reach, the nearest region that could hold one and holds nothing holds one, the lowest id on a tie; where none in reach could, the nearest region that holds nothing. It is drawn on `hash(S, 'worldgen.places.near', region id)`. It is this hall's: another hall on that world, with a cave of its own nearer, may not find it. Only a hall with no other land about it, alone on its island, has none.
+**The first cave.** The first raid of a green hall is on a cave, so one lies near it: the nearest beast cave no more than `FIRST_CAVE_TRAVEL`'s second number off. Where there is none, the nearest region between its two numbers that could hold one and holds nothing holds one, the lowest id on a tie, or the nearest there that holds nothing. Where the land has no room for it so near, it is the nearest cave in reach, and where there is none at all, one is put in the nearest region that could hold one, or that holds nothing. A cave put there is drawn on `hash(S, 'worldgen.places.near', region id)`. Its grain is taken modulo `FIRST_CAVE_GRAINS`, so a little less than in another cave holds it and lies in it, and no spider lives there. It is the first place the hall is told of. All that is this hall's: another hall on that world may find the same cave as the world drew it, or not find it. Only a hall with no other land about it, alone on its island, has none.
 
 Travel cost is that of a region's distance to a people's home: 1 a region, 2 into mountain or alpine, over the four sides, never over the sea ([01](01-world-generation.md) § Travel). A place lies `SORTIE_DAYS_PER_COST` days off for each point.
 
@@ -106,7 +106,7 @@ A hall knows nothing of a place until it is told, and what it knows only grows.
 | `known` | more talk | its name and kind, who holds it and about how many (18's few, band, horde; one alone is one), and the `PLACE_KNOWN_GOODS` dearest of its goods |
 | `scouted` | the hall's scouts | the count of its holders on the day they looked, and all its goods with their counts |
 
-**Traders' talk.** When a caravan reaches a depot, its people, if their standing is `PLACE_TALK_MIN_STANDING` or more, tell of one place. First the nearest that holds something the hall lacks, the most wanted lack first, if no place it knows of has that already: such a place is `known` at once, told by that good (`said`). Then the nearest place in reach that the hall has not heard of, a rumour; the first place a hall ever hears of is known at once, so that it can go there. When there is none left they tell more of the nearest rumour, which is then known. A people says nothing of its own settlements, and speaks of lairs last. One piece of news a caravan, and no draw.
+**Traders' talk.** When a caravan reaches a depot, its people, if their standing is `PLACE_TALK_MIN_STANDING` or more, tell of one place. The first is the first cave, `known` at once, so that the hall can go there. Then the nearest that holds something the hall lacks, the most wanted lack first, if no place it knows of has that already: such a place is `known` at once, told by that good (`said`). Then the nearest place in reach that the hall has not heard of, a rumour, but known at once where the hall has heard of no place yet. When there is none left they tell more of the nearest rumour, which is then known. A people says nothing of its own settlements, and speaks of lairs last. One piece of news a caravan, and no draw.
 
 **Tracks.** A great beast that has been at the hall and is gone, alive or dead, leaves a way to follow: its lair is `known` that day (`from: 'tracks'`). One slain at the gate leaves its lair open, with nobody in it and everything on the heap.
 
@@ -720,6 +720,8 @@ They are in `src/systems/sorties/constants.ts`.
 | `PLACE_WAVE_BUILT` | 1 | wave | the kinds a hall may find; 1 is beast caves alone |
 | `SORTIE_REACH` | 12 | travel cost | some 160 regions on a standard world |
 | `SORTIE_DAYS_PER_COST` | 1 | days | one way |
+| `FIRST_CAVE_TRAVEL` | 3–5 | travel cost | |
+| `FIRST_CAVE_GRAINS` | 500 | grains | three or four hold it in the first years, where another cave has three to six |
 | `SCOUT_FRESH_DAYS` | 28 | days | a season |
 | `PLACE_TALK_MIN_STANDING` | 0 | standing | |
 | `PLACE_KNOWN_GOODS` | 3 | goods | |

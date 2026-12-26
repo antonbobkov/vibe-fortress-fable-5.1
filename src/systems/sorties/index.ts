@@ -362,6 +362,13 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     // Of a great beast's lair they talk last, when they have nothing else to say.
     fresh.sort((a, b) => Number(a.kind === LAIR) - Number(b.kind === LAIR));
     const news = [...fresh, ...rumours].sort((a, b) => a.travel - b.travel).map((place) => ({ place, goods: lying(place) }));
+    // § The first cave: the first raid a hall can make, before anything farther off, whatever lies there.
+    const first = fresh.find((p) => p.first === true);
+    if (first !== undefined) {
+      const said = this.lacks().find((lack) => lying(first).some((g) => goodAnswers(lack, g, this.registry)));
+      this.learn(first, 'known', 'traders', ctx, civ, said);
+      return;
+    }
     for (const lack of this.lacks()) {
       if (this.answered(lack)) continue;
       const has = news.find(({ goods }) => goods.some((g) => goodAnswers(lack, g, this.registry)));
