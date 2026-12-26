@@ -1,0 +1,95 @@
+/**
+ * 16 § Squads, to a comrade: an active squad on `pursue` that sees no foe sets out for one of the hall who is fought
+ * near by. Nobody goes when they would be plainly outnumbered, and the first of them wait for the others until they are enough.
+ */
+import { C, type Squad } from '@core/components';
+import type { EntityStore } from '@core/entities';
+import type { TickContext } from '@core/system';
+import type { Alert, EntityId, TileIndex } from '@core/types';
+import { COMRADE_FOE_SIZE, COMRADE_LEASH_TILES, COMRADE_ODDS_PERCENT, COMRADE_TILES } from './constants';
+import { isCreatureHostile, isGuest } from './factions';
+import { nearPrey } from './muster';
+import type { TargetManager } from './targets';
+import { walksTo } from './threats';
+
+/** Where the members who go to a comrade walk; a member who waits for those behind him has his own tile. */
+export type ToComrade = ReadonlyMap<EntityId, TileIndex>;
+
+interface Fight { readonly victim: EntityId; readonly tile: TileIndex; readonly foes: number }
+
+const NOBODY: ToComrade = new Map();
+
+/** Whether a creature can fight: on the map, on its feet, in no cage. */
+function up(entities: EntityStore, id: EntityId): boolean {
+  return entities.alive(id) && entities.has(id, C.Position) && entities.get(id, C.Body)?.conscious !== false && (entities.get(id, C.Creature)?.cagedIn ?? 0) === 0;
+}
+
+/**
+ * The dwarves of the hall somebody goes for within sight of him, by id, and the strength about him: every foe on its feet
+ * within sight of him that has shown itself, one of `COMRADE_FOE_SIZE` counting one and a larger one more.
+ */
+function fightsNow(ctx: TickContext, targets: Pick<TargetManager, 'targets' | 'targetOf'>): Fight[] {
+  const entities = ctx.world.entities as EntityStore;
+  const species = ctx.registry.table<{ id: string; size: number }>('creatures');
+  const victims = new Map<EntityId, EntityId>();
+  for (const [foe, victim] of targets.targets) {
+    if (victim === 0 || victims.has(victim) || !up(entities, foe) || !entities.has(victim, C.Brain) || !entities.has(victim, C.Position)) continue;
+    if (entities.get(victim, C.Creature)?.faction !== 'fortress' || entities.get(foe, C.Creature)?.faction === 'fortress' || isGuest(entities, foe)) continue;
+    if (nearPrey(entities, foe, victim) && isCreatureHostile(entities, victim, foe, (e) => targets.targetOf(e))) victims.set(victim, foe);
+  }
+  if (victims.size === 0) return [];
+  const about = [...new Set([...entities.with(C.Hostile), ...victims.values()])].filter((id) => up(entities, id) && entities.get(id, C.Hostile)?.stealthed !== true);
+  return [...victims.keys()].sort((a, b) => a - b).map((victim) => {
+    const p = entities.get(victim, C.Position)!;
+    let foes = 0;
+    for (const id of about) {
+      if (nearPrey(entities, id, victim) && isCreatureHostile(entities, victim, id, (e) => targets.targetOf(e))) {
+        foes += Math.max(100, Math.floor(((species.byIndex(entities.get(id, C.Creature)?.species ?? 0)?.size ?? 0) * 100) / COMRADE_FOE_SIZE));
+      }
+    }
+    return { victim, tile: ctx.world.map.index(p.x, p.y, p.z), foes };
+  });
+}
+
+/**
+ * One tick, for all squads together. `ready` are the members with no foe of their own who may go ({@link goesToComrades}).
+ * Each takes the nearest fight within `COMRADE_TILES` of him (the larger horizontal offset plus twice the levels) that he can
+ * walk to. They go when the foes are not more than `COMRADE_ODDS_PERCENT` of them and the hall's soldiers at the fight, he too if he is one;
+ * and one who is ahead stands still while those not `COMRADE_LEASH_TILES` farther off than he are too few by that count.
+ */
+export function stepToComrades(ctx: TickContext, ready: readonly EntityId[], targets: TargetManager): ToComrade {
+  if (ready.length === 0) return NOBODY;
+  const fights = fightsNow(ctx, targets);
+  if (fights.length === 0) return NOBODY;
+  const entities = ctx.world.entities as EntityStore;
+  const { map } = ctx.world;
+  const goers = new Map<Fight, { id: EntityId; at: TileIndex; far: number }[]>();
+  for (const id of ready) {
+    const p = entities.get(id, C.Position)!;
+    const at = map.index(p.x, p.y, p.z);
+    let best: Fight | null = null;
+    let least = COMRADE_TILES + 1;
+    for (const f of fights) {
+      const far = Math.max(Math.abs(map.xOf(f.tile) - p.x), Math.abs(map.yOf(f.tile) - p.y)) + 2 * Math.abs(map.zOf(f.tile) - p.z);
+      if (f.victim === id || far >= least || !walksTo(ctx.readers, entities, id, at, f.tile)) continue;
+      best = f;
+      least = far;
+    }
+    if (best !== null) goers.set(best, [...(goers.get(best) ?? []), { id, at, far: least }]);
+  }
+  const out = new Map<EntityId, TileIndex>();
+  for (const [f, going] of goers) {
+    const there = entities.with(C.Soldier).filter((id) => entities.get(id, C.Soldier)?.onDuty === true && !going.some((g) => g.id === id) &&
+      up(entities, id) && targets.targetOf(id) !== 0 && nearPrey(entities, id, f.victim)).length;
+    const enough = (n: number): boolean => f.foes <= (n + there) * COMRADE_ODDS_PERCENT;
+    if (!enough(going.length)) continue;
+    for (const g of going) out.set(g.id, enough(going.filter((o) => o.far <= g.far + COMRADE_LEASH_TILES).length) ? f.tile : g.at);
+  }
+  return out;
+}
+
+/** Whether a squad's members go to a comrade: active, on `pursue`, with no kill or follow order, and not under the Hearth alert, which keeps people in. */
+export function goesToComrades(squad: Squad, alert: Alert): boolean {
+  if (alert === 'hearth' || squad.stance === 'hold' || (alert !== 'watchful' && squad.mode !== 'active')) return false;
+  return !squad.orders.some((o) => o.kind === 'kill' || o.kind === 'follow');
+}

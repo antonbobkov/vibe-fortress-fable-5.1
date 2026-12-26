@@ -20,6 +20,7 @@ import { shotAtSquads, stepCover, type Posted } from './cover';
 import { isCreatureHostile, isGuest } from './factions';
 import { attackersOfTheHall, stepRescue } from './rescue';
 import { gathersFor, nearPrey, stepMuster } from './muster';
+import { goesToComrades, stepToComrades } from './to-comrade';
 import { carriesHome, standsBy, stepStandBy } from './stand-by';
 import { medicsCalled } from './ward-call';
 import { liesUnderFire } from '@systems/health/wounds';
@@ -584,6 +585,13 @@ export function stepSquads(
   holdPosts.clear();
   const shotAt = shotAtSquads(ctx, targets);
   const attackers = attackersOfTheHall(ctx, targets);
+  // § Squads, to a comrade: who of the squads without a foe in sight goes to one of the hall who is fought.
+  const comrades = stepToComrades(ctx, entities.with(C.Squad).flatMap((squadId) => {
+    const squad = entities.get(squadId, C.Squad);
+    if (squad === undefined || !goesToComrades(squad, alert)) return [];
+    return squad.members.filter((m) => entities.alive(m) && entities.has(m, C.Position) && entities.get(m, C.Soldier)?.onDuty === true && followsSquad(entities, m) &&
+      entities.get(m, C.Body)?.conscious !== false && targets.targetOf(m) === 0 && goesToKill(entities, ctx.registry, m, ctx.readers));
+  }), targets);
 
   for (const squadId of entities.with(C.Squad)) {
     const squad = entities.get(squadId, C.Squad);
@@ -762,7 +770,11 @@ export function stepSquads(
       }
 
       let destTile: TileIndex | null = null;
-      if (currentOrder?.kind === 'patrol') {
+      const comrade = comrades.get(m);
+      if (comrade !== undefined) {
+        destTile = comrade;
+        if (comrade === tileM) ctx.world.services.movement?.stopWalking(m);
+      } else if (currentOrder?.kind === 'patrol') {
         destTile = advancePatrol(m, currentOrder.tiles, tileM, patrolIndices);
       } else if (currentOrder?.kind === 'follow') {
         const followPos = entities.get(currentOrder.dwarfId, C.Position);
