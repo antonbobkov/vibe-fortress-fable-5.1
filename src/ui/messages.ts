@@ -146,6 +146,17 @@ export function keepCounts(text: string): string {
 }
 
 /** "carpenter's workshop" → "Carpenter's workshop". */
+/**
+ * What frees one of these soldiers for work, as an order in small letters (16 § Squads): every squad is on duty
+ * while the alert stands, whatever its mode; at Calm its mode keeps it there, or the kill it was sent on.
+ */
+export function freesSoldier(env: MessageEnv, ids: readonly EntityId[]): string {
+  const combat = env.readers.of<CombatReader>('16');
+  const off = ids.some((id) => combat.squadOf(id)?.mode === 'off');
+  const how = combat.alert() !== 'calm' ? (off ? 'calm' : 'calm_off') : ids.some((id) => (combat.squadOf(id)?.mode ?? 'off') !== 'off') ? 'off' : 'kill';
+  return env.strings.get(`ui.frees_soldier.${how}.${ids.length === 1 ? 'one' : 'many'}`);
+}
+
 export function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
@@ -1956,7 +1967,7 @@ export function tradeWaitFor(env: MessageEnv, workerId: EntityId, assigned: Enti
       return s.get(`ui.trade.wait.${key}`, { who: who(broker) });
     }
     const squad = combat?.onDuty(broker) === true ? combat.squadOf(broker) : undefined;
-    if (squad !== undefined) return s.get(others ? 'ui.trade.wait.on_duty_stand_in' : 'ui.trade.wait.on_duty_nobody', { who: who(broker), squad: squad.name });
+    if (squad !== undefined) return s.get(others ? 'ui.trade.wait.on_duty_stand_in' : 'ui.trade.wait.on_duty_nobody', { who: who(broker), squad: squad.name, free: others ? capitalize(freesSoldier(env, [broker])) : freesSoldier(env, [broker]) });
     if (!env.readers.of<JobsReader>('11').laborEnabled(broker, 'trading')) return s.get(others ? 'ui.trade.wait.labor_off_stand_in' : 'ui.trade.wait.labor_off_nobody', { who: who(broker) });
   }
   if (!others) return s.get('ui.trade.wait.nobody');
