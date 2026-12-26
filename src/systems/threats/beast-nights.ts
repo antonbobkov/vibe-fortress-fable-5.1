@@ -93,7 +93,8 @@ export function turnIn(b: Beast): boolean {
   P.goalEntity = 0;
   H.breakingDoorId = 0;
   const { entities, services } = ctx.world;
-  const last = ctx.tick >= visit.stayUntil;
+  // Its last morning, though the sun comes up earlier than on the day it came: the season may have turned.
+  const last = ctx.tick >= visit.stayUntil - TICKS_PER_DAY / 2;
   services.movement?.stopWalking(id);
   services.combat?.clearTarget(id);
   if (stone) ctx.emit({ type: 'BeastBuilt', id, buildingType: 'troll_boulders', tile: pos, inputs: Array.from({ length: BEAST_BED_STONES }, () => 'raw_stone'), under: last ? 0 : id });

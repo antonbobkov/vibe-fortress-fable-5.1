@@ -1,7 +1,7 @@
 /** T-1572: 18 § Great beasts, By night: the dawn troll, its heap of stones, and the sun. */
 import { describe, expect, it } from 'vitest';
 import { C } from '@core/components';
-import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { EntityId } from '@core/types';
 import { beastComes, beastHall, YARD, Z } from '../../scenarios/beast-arena';
 import type { TestWorld } from '../../scenarios/test-world';
@@ -31,6 +31,17 @@ describe('the dawn troll (18 § Great beasts, By night)', () => {
     expect(w.game.world.entities.get(door, C.Building)).toMatchObject({ state: 'built' });
     expect(w.events('AttackResolved')).toHaveLength(0);
     expect(dwarves.every((id) => w.game.world.entities.alive(id))).toBe(true);
+  }, 120_000);
+
+  it('goes on its last morning when the season has turned, and the sun with it', () => {
+    // It comes two evenings before the spring, when the sun is up earlier.
+    const { w } = beastHall({ seed: 't1572-troll-spring', startTick: (DAYS_PER_YEAR - 2) * TICKS_PER_DAY + EVENING });
+    beastComes(w, 'dawn_troll');
+    const { entities } = w.game.world;
+    const until = entities.get(entities.with(C.Party).find((id) => entities.get(id, C.Party)?.beast !== undefined)!, C.Party)!.beast!.stayUntil;
+    w.until(() => w.events('BeastLeft').length > 0, 8 * TICKS_PER_DAY);
+    expect(w.events('BeastLeft')[0]).toMatchObject({ outcome: 'left' });
+    expect(w.tick).toBeLessThan(until + TICKS_PER_DAY / 4);
   }, 120_000);
 
   it('built over all about, it never comes up again, and is gone when its days are over', () => {
