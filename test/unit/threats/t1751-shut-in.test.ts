@@ -13,6 +13,7 @@ import { LOCK_PICK_TICKS } from '@systems/buildings/constants';
 import { RENOWN_WORD_KEPT, SHUT_IN_END_DAYS, SHUT_IN_OFFER_DAYS, SHUT_IN_RUSH_DAYS, SHUT_IN_TRUCE_TICKS, SHUT_IN_WEAK_DAYS } from '@systems/threats/constants';
 import { spawnHostileMember } from '@systems/threats/parties';
 import { baySaid, bayView } from '@ui/bay-lines';
+import { effectsLine } from '@ui/panels/look';
 import { TestWorld } from '../../scenarios/test-world';
 import { strings } from '../ui/ui-fixture';
 
@@ -206,6 +207,12 @@ describe('T-1751 shut in on the way home', () => {
     expect(h.w.events('RaidersShutIn')).toHaveLength(0);
     expect(h.w.events('RaidersOffer')).toHaveLength(0);
     expect(h.members.every((m) => (h.w.game.world.entities.get(m, C.Hostile) as Hostile).quiet === true)).toBe(true);
+  });
+
+  it('a starving raider is weak with hunger in his panel, not numb with cold', () => {
+    const h = hall('t1751-hunger', RAID);
+    days(h, SHUT_IN_WEAK_DAYS + 0.1);
+    expect(effectsLine(h.w.readers, strings, h.members[1] as EntityId)).toMatch(/weak with hunger .*slowed 15%/);
   });
 
   it('every word of it is said in whole sentences, and the panel offers the answers that stand', () => {
