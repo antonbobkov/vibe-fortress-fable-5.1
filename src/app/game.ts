@@ -40,7 +40,7 @@ import type { AtlasStats, SpriteAtlas } from '@render/sprites/atlas';
 import type { IsoMapView } from '@render/iso/map-view-iso';
 import type { GraphicalUiPainter } from '@ui/graphical/painter';
 import { graphicsKit, loadGraphics, type GraphicsKit } from '@app/graphics-slot';
-import { FightRunner } from '@app/fight-runner';
+import { FIGHT_REST_MS, FightRunner } from '@app/fight-runner';
 import { SortieTrials } from '@app/sortie-record';
 import { TaleFightShow } from '@app/tale-fight';
 import { TaleMap } from '@app/tale-map';
@@ -110,7 +110,7 @@ import { EventListeners, type EventListener, type Unsubscribe } from '@core/even
 import type { Registry } from '@core/registry';
 import { localMapSpec, type EmbarkHistory } from '@systems/embark';
 import { siteSignature } from '@systems/embark/signatures';
-import type { SortiesReader, TaleFight } from '@systems/sorties';
+import type { SortieOrder, SortiesReader, TaleFight } from '@systems/sorties';
 import { generate, worldGeneratedEvent, worldReader, type WorldMap, type WorldgenReader, type WorldgenStage } from '@systems/worldgen';
 import { Keymap, type KeymapRow } from '@ui/keymap';
 import { Strings } from '@ui/strings';
@@ -423,7 +423,7 @@ export class Game {
       },
       home: () => this.home(),
       zoom: (delta, at) => this.zoomBy(delta, at),
-      reckoner: () => new TrialRunner(new SortieTrials(this.host.headless)),
+      readyTrials: () => this.readyTrials(),
       mapView: () => this.mapView,
       cellPx: () => this.atlas.cellPx,
       // A cell's CSS px over Interface size 1's: the device px a cell, over the device px a CSS px.
@@ -1397,6 +1397,22 @@ export class Game {
     this.render();
   }
 
+  /** The threads of every screen's trial fights: made ready with the raids panel, gone when nobody has asked for a while. */
+  private readonly trialFights = new FightRunner({ restMs: FIGHT_REST_MS });
+
+  /** The raids panel is open and a raid could be sent: a send screen may follow. */
+  private readyTrials(): void {
+    if (this.host.viewOnly || !this.host.readers.has('27')) return;
+    const sorties = this.host.readers.of<SortiesReader>('27');
+    const place = sorties.seen().find((p) => p.empty === undefined && p.known !== 'rumoured');
+    const squad = sorties.choices().squads.find((q) => q.goes.length > 0);
+    if (sorties.current() !== undefined || place === undefined || squad === undefined) return;
+    const trials = new SortieTrials(this.host.headless);
+    const order: SortieOrder = { place: place.key, way: 'storm', squads: [squad.id], members: [], hands: [], beasts: [], first: [], turnBack: 'third', confirmed: [] };
+    const input = trials.record(order);
+    this.trialFights.ready(input === null ? null : { input, patch: trials.patch(order, 1) });
+  }
+
   /**
    * The send screen for a far place, over the fortress or the far map (`ui-screens/menus-and-world.md` §
    * Sending a raid). The hall stands still behind it: the trial fights are of the party as it is now.
@@ -1406,7 +1422,7 @@ export class Game {
     if (!this.host.readers.has('27') || this.host.readers.of<SortiesReader>('27').seenPlace(place) === undefined) return;
     const speed = this.host.speed();
     this.host.setSpeed(0);
-    const reckoner = new TrialRunner(new SortieTrials(this.host.headless));
+    const reckoner = new TrialRunner(new SortieTrials(this.host.headless), this.trialFights, { shared: true });
     const unhook = reckoner.onChange(() => this.render());
     const close = (): void => {
       if (this.top() !== screen) return;
@@ -1456,7 +1472,7 @@ export class Game {
       return;
     }
     const { here } = sortie.muster;
-    const reckoner = new TrialRunner(new SortieTrials(this.host.headless, sortie.members.filter((id) => here.includes(id))));
+    const reckoner = new TrialRunner(new SortieTrials(this.host.headless, sortie.members.filter((id) => here.includes(id))), this.trialFights, { shared: true });
     const unhook = reckoner.onChange(() => this.render());
     const screen: MusterScreen = new MusterScreen({
       readers: this.host.readers,

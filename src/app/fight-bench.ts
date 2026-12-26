@@ -11,6 +11,8 @@ import { Pocket } from './pocket';
 
 /** A record is sent once and named after that: twelve trials of one order are one record and twelve patches. */
 export type FightOrder =
+  /** A fight may be asked for soon: make ready what every fight needs. */
+  | { readonly type: 'ready' }
   | { readonly type: 'record'; readonly record: number; readonly input: PocketInput }
   | { readonly type: 'forget'; readonly record: number }
   | { readonly type: 'fight'; readonly job: number; readonly record: number; readonly patch: TrialPatch | null }
@@ -38,6 +40,7 @@ export class FightBench {
 
   take(order: FightOrder): void {
     switch (order.type) {
+      case 'ready': contentRegistry(); break;
       case 'record': this.records.set(order.record, order.input); break;
       case 'forget': this.records.delete(order.record); break;
       case 'fight': this.queue.push(order); this.wait(); break;

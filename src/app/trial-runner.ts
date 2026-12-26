@@ -32,6 +32,8 @@ export interface TrialRunnerOptions {
   readonly trials?: number;
   /** Runs a function after a wait; gives back what calls it off. */
   readonly wait?: (run: () => void, ms: number) => () => void;
+  /** The threads are not this screen's own: leave them for the next one. */
+  readonly shared?: boolean;
 }
 
 interface Kept<Order> {
@@ -84,7 +86,7 @@ export class TrialRunner<Order> implements Reckoner<Order> {
   close(): void {
     this.stop();
     this.kept.clear();
-    this.fights.close();
+    if (this.options.shared !== true) this.fights.close();
   }
 
   private stop(): void {

@@ -17,6 +17,8 @@ import { FightBench, type FightAnswer, type FightOrder } from './fight-bench';
 export const FIGHT_SEATS_MAX = 2;
 /** What a frame of the game gives to a fight where there are no other threads. */
 export const FIGHT_FRAME_MS = 8;
+/** Threads that are kept for the next asking go when nobody has asked for so long. */
+export const FIGHT_REST_MS = 60_000;
 
 /** What the runner uses of a web worker. */
 export interface FightThread {
@@ -33,6 +35,8 @@ export interface FightRunnerOptions {
   /** For the game's own thread: runs a function at the next frame. */
   readonly nextFrame?: (run: () => void) => void;
   readonly now?: () => number;
+  /** Stop the threads when nothing has been asked of them for so many ms; absent: only `close` does. */
+  readonly restMs?: number;
 }
 
 /** A fight that was asked for. */
@@ -49,6 +53,7 @@ interface Job {
   readonly patch: TrialPatch | null;
   readonly done: (result: PocketResult) => void;
   readonly failed: (why: Error) => void;
+  readonly practice?: true;
 }
 
 interface Seat {
@@ -77,6 +82,7 @@ export class FightRunner {
   private readonly most: number;
   private threads = true;
   private lastId = 0;
+  private resting: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly options: FightRunnerOptions = {}) {
     this.most = options.seats ?? seatsHere();
@@ -89,6 +95,7 @@ export class FightRunner {
 
   /** The fight of a record, or of a record with a patch of its own. Asked first, fought first. */
   ask(input: PocketInput, patch: TrialPatch | null = null): FightAsked {
+    for (const { job } of [...this.seats]) if (job?.practice === true) this.drop(job);
     const id = (this.lastId += 1);
     let job: Job | null = null;
     const result = new Promise<PocketResult>((done, failed) => {
@@ -99,8 +106,42 @@ export class FightRunner {
     return { result, drop: () => { if (job !== null) this.drop(job); } };
   }
 
+  /**
+   * Fights may be asked for soon: the threads fetch their file and read the content meanwhile, and fight one of `practice`
+   * each, whose end nobody hears. A thread's first fight takes twice as long as its third, and the first figures of the
+   * send screen wait for it. The first real asking drops them. Where the threads have failed they are tried once more:
+   * the line may have been gone for a moment.
+   */
+  ready(practice: { readonly input: PocketInput; readonly patch: TrialPatch } | null = null): void {
+    if (this.queue.length > 0 || this.seats.some((s) => s.job !== null)) return;
+    if (!this.threads) {
+      this.close();
+      this.threads = true;
+    }
+    while (this.threads && this.seats.length < this.most) {
+      const seat = this.sit();
+      if (!this.threads) break;
+      seat.post({ type: 'ready' });
+      if (practice === null) continue;
+      const job: Job = { id: (this.lastId += 1), ...practice, done: () => {}, failed: () => {}, practice: true };
+      this.give(seat, job);
+    }
+    this.rest();
+  }
+
+  /** The threads go in a while, unless a fight is asked for before. */
+  private rest(): void {
+    if (this.resting !== null) clearTimeout(this.resting);
+    this.resting = null;
+    const { restMs } = this.options;
+    if (restMs === undefined || this.seats.length === 0 || this.queue.length > 0 || this.seats.some((s) => s.job !== null)) return;
+    this.resting = setTimeout(() => this.close(), restMs);
+  }
+
   /** Stop every thread and forget every fight. The next one asked for starts again. */
   close(): void {
+    if (this.resting !== null) clearTimeout(this.resting);
+    this.resting = null;
     this.queue.length = 0;
     for (const seat of this.seats.splice(0)) seat.stop();
   }
@@ -117,18 +158,26 @@ export class FightRunner {
 
   /** Give the waiting fights to the free seats, and take on seats while there are more fights than those. */
   private fill(): void {
+    this.deal();
+    this.rest();
+  }
+
+  private deal(): void {
     while (this.queue.length > 0) {
       const seat = this.seats.find((s) => s.job === null) ?? (this.seats.length < (this.threads ? this.most : 1) ? this.sit() : undefined);
       if (seat === undefined) return;
-      const job = this.queue.shift() as Job;
-      if (seat.record?.input !== job.input) {
-        if (seat.record !== null) seat.post({ type: 'forget', record: seat.record.id });
-        seat.record = { id: job.id, input: job.input };
-        seat.post({ type: 'record', record: job.id, input: job.input });
-      }
-      seat.job = job;
-      seat.post({ type: 'fight', job: job.id, record: (seat.record as { id: number }).id, patch: job.patch });
+      this.give(seat, this.queue.shift() as Job);
     }
+  }
+
+  private give(seat: Seat, job: Job): void {
+    if (seat.record?.input !== job.input) {
+      if (seat.record !== null) seat.post({ type: 'forget', record: seat.record.id });
+      seat.record = { id: job.id, input: job.input };
+      seat.post({ type: 'record', record: job.id, input: job.input });
+    }
+    seat.job = job;
+    seat.post({ type: 'fight', job: job.id, record: (seat.record as { id: number }).id, patch: job.patch });
   }
 
   private sit(): Seat {
@@ -158,7 +207,7 @@ export class FightRunner {
   private withoutThreads(): void {
     if (!this.threads) return;
     this.threads = false;
-    const undone = this.seats.flatMap((s) => (s.job === null ? [] : [s.job]));
+    const undone = this.seats.flatMap((s) => (s.job === null || s.job.practice === true ? [] : [s.job]));
     for (const seat of this.seats.splice(0)) seat.stop();
     this.queue.unshift(...undone.sort((a, b) => a.id - b.id));
     this.fill();
