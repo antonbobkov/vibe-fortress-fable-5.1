@@ -150,6 +150,7 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `saw_masterwork` | "Saw a masterwork." | +4 | 48 | linear | 3 | craft | `SawMasterwork` |
 | `felt_mist` | "Felt the mist of a waterfall." | +5 | 24 | linear | 1 | comfort | `DwarfFeltMist` |
 | `warm_spring` | "Warmed my feet in a spring." | +3 | 24 | linear | 1 | comfort | `DwarfNearSpring` |
+| `watched_pyre` | "Watched the pyre burn. It was warm, and smelled better than it should have." | +3 | 48 | linear | 1 | comfort | `PyreWatched` the dwarf |
 | `warded` | "Felt the ward settle on me." | +1 | 12 | linear | 1 | comfort | `Warded` |
 | `saw_wisp` | "Saw a light that was not a lamp." | +2 | 24 | linear | 1 | comfort | `WispAppeared` within 8 tiles and line of sight, once a day (everyone) |
 | `lab_stink` | "The laboratory stinks." | −1 | 12 | halflife | 1 | comfort | passing within 3 tiles of a laboratory that spoiled a batch today |

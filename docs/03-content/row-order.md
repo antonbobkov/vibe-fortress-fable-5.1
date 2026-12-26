@@ -1055,3 +1055,8 @@ Every new row of every table goes at the end of this table, including generated 
 | materials | pale_hart_hide |
 | thoughts | saw_the_hart |
 | thoughts | hart_is_dead |
+| buildings | pyre |
+| jobTypes | light_pyre |
+| thoughts | watched_pyre |
+| hints | hint_pyre |
+| patterns | pyre |

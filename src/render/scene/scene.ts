@@ -218,6 +218,8 @@ export function jobTargetTile(readers: ReaderSet, job: { target: { kind: string;
 const NO_CREATURES: readonly SceneCreature[] = Object.freeze([]);
 const NO_OVERLAYS: readonly SceneOverlay[] = Object.freeze([]);
 const NO_RANKED: readonly { id: EntityId; rank: CreatureRank }[] = Object.freeze([]);
+/** 14 § The pyre: how many tiles from its middle a pyre on fire keeps the night off the glyph map. */
+const PYRE_GLOW = 6;
 /** Step 9's records, by `night * 2 + fog`: shared, so the hot path allocates none. */
 const LIGHTING: readonly SceneLighting[] = [0, 1, 2].flatMap((night) => [0, 1].map((fog) => Object.freeze({ night, fog })));
 
@@ -308,6 +310,8 @@ export class SceneLayers {
   private readonly mounds = new Set<TileIndex>();
   /** 03 § The black mere: its middle, its level, and each column its water (1) or its bank (2); null on a map without one. */
   private mere: MereColumns | null = null;
+  /** The tiles a burning pyre lights this night, or null. */
+  private pyreLit: Set<TileIndex> | null = null;
   /** 18 § Mist nights: what lies on the mere this frame. */
   private mereMist: SceneMist | null = null;
   private readonly stations = new Set<TileIndex>();
@@ -399,6 +403,7 @@ export class SceneLayers {
     this.hearthMiddle = undefined;
     this.dangerTiles = null;
     this.hearthGlance = undefined;
+    this.indexPyres(readers);
     this.fluidSet = undefined;
     this.indexProjectiles(readers);
     this.indexGlow(readers);
@@ -657,6 +662,11 @@ export class SceneLayers {
     } else if (b.state === 'built' && row.tags.includes('memorial')) {
       // 15 § Grief: a slab made for a dead dwarf bears the name once placed.
       if ((readers.entities.get(b.itemId, C.Item)?.memorialDwarfId ?? 0) !== 0) state = 'occupied';
+    }
+    if (b.state === 'built' && row.tags.includes('pyre')) {
+      // 14 § The pyre: what lies on it, or its fire.
+      const look = reader.pyre(id)?.look ?? 'empty';
+      if (look !== 'empty') state = look;
     }
     const occupant = role === 'cage' ? reader.cageOccupant(id) : 0;
     const map = readers.map;
@@ -1122,6 +1132,7 @@ export class SceneLayers {
         const fire = this.hearthNear(readers, at);
         return fire === null ? null : { pose: 'warm', face: fire };
       }
+      case 'pyre': return { pose: 'warm', face: this.fireNear(readers, at) };
       case 'social': return { pose: 'chat', face: this.talkPartner(readers, id, at) };
       default: return null;
     }
@@ -1175,6 +1186,15 @@ export class SceneLayers {
     }
     this.dangerTiles = found;
     return found;
+  }
+
+  /** The middle of the pyre on fire nearest to `at` (14 § The pyre), or null. */
+  private fireNear(readers: ReaderSet, at: TileIndex): TileIndex | null {
+    if (!readers.has('14')) return null;
+    const map = readers.map;
+    const a = map.unpack(at);
+    const far = (t: TileIndex): number => { const m = map.unpack(t); return Math.max(Math.abs(m.x - a.x), Math.abs(m.y - a.y)); };
+    return readers.of<BuildingsReader>('14').pyresBurning().map((id) => this.middleOf(readers, id)).filter((t): t is TileIndex => t !== null).sort((x, y) => far(x) - far(y))[0] ?? null;
   }
 
   /** The built hearth's middle when it is on `at`'s level within `ISO_HEARTH_REACH` of it, else null. */
@@ -1375,11 +1395,26 @@ export class SceneLayers {
 
   // ---------- step 9 and the bloom ----------
 
-  /** Step 9: outdoor tiles at night dim one step (two under a storm); fog dims the surface one more. */
+  /** 14 § The pyre: the tiles round each that burns that its light keeps the night off, by night only; null for none. */
+  private indexPyres(readers: ReaderSet): void {
+    this.pyreLit = null;
+    if (this.isDay || !readers.has('14')) return;
+    for (const id of readers.of<BuildingsReader>('14').pyresBurning()) {
+      const mid = this.middleOf(readers, id);
+      if (mid === null) continue;
+      const { x, y, z } = readers.map.unpack(mid);
+      const lit = (this.pyreLit ??= new Set<TileIndex>());
+      for (let dy = -PYRE_GLOW; dy <= PYRE_GLOW; dy += 1) for (let dx = -PYRE_GLOW; dx <= PYRE_GLOW; dx += 1) {
+        if (dx * dx + dy * dy <= (PYRE_GLOW + 0.5) ** 2 && readers.map.inBounds(x + dx, y + dy, z)) lit.add(readers.map.index(x + dx, y + dy, z));
+      }
+    }
+  }
+
+  /** Step 9: outdoor tiles at night dim one step (two under a storm), but not by a pyre on fire; fog dims the surface one more. */
   lighting(i: TileIndex): SceneLighting {
     const readers = this.frameReaders;
     if (readers === null || !readers.map.isOutdoor(i)) return LIGHTING[0] as SceneLighting;
-    const night = this.isDay ? 0 : this.weatherState === 'storm' ? 2 : 1;
+    const night = this.isDay || this.pyreLit?.has(i) === true ? 0 : this.weatherState === 'storm' ? 2 : 1;
     const fog = this.weatherState === 'fog' ? 1 : 0;
     return LIGHTING[night * 2 + fog] as SceneLighting;
   }

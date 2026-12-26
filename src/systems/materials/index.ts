@@ -15,7 +15,6 @@ import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
 import { MAGMA_C, THAW_C } from '@systems/fluids/constants';
-import { HEARTH_WARMTH_C } from '@systems/buildings/constants';
 import { floorUnderConstruction } from '@systems/terrain/rules/transitions';
 import { Fire } from './fire';
 import { ICE_CONSTRUCTION_DAYS, MATERIALS_CADENCE, MATERIALS_PHASE, SMOKE_RADIUS, SMOKE_TICKS, UNDERGROUND_BASE_C } from './constants';
@@ -68,7 +67,8 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
   private rng: RngStream | null = null;
   private readerRef: MaterialsReader | null = null;
   private weather: () => WeatherLike | null = () => null;
-  private hearthLightAt: (i: TileIndex) => boolean = () => false;
+  /** 14's `warmthAt`: what a hearth, or a pyre on fire, adds to a tile's degrees. */
+  private warmthAt: (i: TileIndex) => number = () => 0;
 
   // Property arrays (`05` § Material properties), rebuilt from the registry; not saved.
   hardnessOf = new Int32Array(0);
@@ -183,7 +183,7 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
     }
     const readers = ctx.readers;
     this.weather = () => (readers.has(WEATHER_ID) ? readers.of<WeatherLike>(WEATHER_ID) : null);
-    this.hearthLightAt = (i) => readers.has('14') && readers.of<{ hearthLightAt(tile: TileIndex): boolean }>('14').hearthLightAt(i);
+    this.warmthAt = (i) => (readers.has('14') ? readers.of<{ warmthAt(tile: TileIndex): number }>('14').warmthAt(i) : 0);
     this.warmSprings.length = 0;
     for (const s of [...(this.options.warmSprings ?? [])].sort((a, b) => a - b)) this.warmSprings.push(s);
     this.springSet = new Set(this.warmSprings);
@@ -226,7 +226,7 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
   temperatureAt(i: TileIndex): number {
     const forced = this.forced.get(i);
     if (forced !== undefined) return forced;
-    return temperatureOf(this.map, i, this.surfaceTempC()) + (this.hearthLightAt(i) ? HEARTH_WARMTH_C : 0);
+    return temperatureOf(this.map, i, this.surfaceTempC()) + this.warmthAt(i);
   }
 
   /**
@@ -240,7 +240,7 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
     if (forced !== undefined) return [forced, forced];
     const now = this.surfaceTempC();
     const [low, high] = this.weather()?.seasonDayTempsC?.(season) ?? [now, now];
-    const hearth = this.hearthLightAt(i) ? HEARTH_WARMTH_C : 0;
+    const hearth = this.warmthAt(i);
     return [temperatureOf(this.map, i, low) + hearth, temperatureOf(this.map, i, high) + hearth];
   }
 
@@ -292,7 +292,7 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
     const forced = this.forced.get(i);
     if (forced !== undefined) return forced;
     const sources: OverrideSources = { isBurning: (j) => this.burning.has(j), isWarmSpring: (j) => this.springSet.has(j), isIce: null, ...this.cold };
-    return baseTemperature(this.map, i, this.surfaceTempC()) + overrideAt(this.map, i, sources) * 5 + (this.hearthLightAt(i) ? HEARTH_WARMTH_C : 0);
+    return baseTemperature(this.map, i, this.surfaceTempC()) + overrideAt(this.map, i, sources) * 5 + this.warmthAt(i);
   }
 
   /**

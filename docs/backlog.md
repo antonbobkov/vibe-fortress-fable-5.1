@@ -20,7 +20,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1739 | [One vein of deepsilver, and no way to tell where](work/T-1739-one-vein-that-nobody-can-find.md) | [play-test 51](../reports/audits/2026-12-26-playtest-51.md) | — | open |
 | T-1740 | [Small lines from play-test 51](work/T-1740-small-lines-51.md) | [play-test 51](../reports/audits/2026-12-26-playtest-51.md) | — | open |
 | T-1741 | ["Raises it: engrave 93 tiles (+up to 375)" gave 21](work/T-1741-the-advice-promises-masterworks.md) | [play-test 51](../reports/audits/2026-12-26-playtest-51.md) | — | open |
-| T-1742 | [An ice bear has smelled a body: sixteen times, and three dead](work/T-1742-the-bear-that-comes-for-the-dead.md) | [play-test 51](../reports/audits/2026-12-26-playtest-51.md) | — | open |
 | T-1743 | [The material of a new order goes round and never reaches the last ones](work/T-1743-the-material-goes-round-and-round.md) | [play-test 51](../reports/audits/2026-12-26-playtest-51.md) | — | open |
 | T-1744 | [The Wildwood caravan freezes in our yard every autumn](work/T-1744-the-wildwood-freeze-every-autumn.md) | [play-test 51](../reports/audits/2026-12-26-playtest-51.md) | — | open |
 | T-1745 | [Six traps and an open door still send a siege of forty home](work/T-1745-six-traps-and-an-open-door.md) | [play-test 52](../reports/audits/2026-12-26-playtest-52.md) | — | open |

@@ -49,6 +49,8 @@ export interface ActivityPlan {
   feast?: true;
   /** 10 § Mourning: a visit to this dead dwarf's coffin or slab. Absent on every other plan. */
   visit?: EntityId;
+  /** 10 § Social, comfort, joy, At the pyre: the pyre it stands by. Absent on every other plan. */
+  fire?: EntityId;
   /**
    * 10 § Eating and drinking, § Sleeping: the tiles walked on the errand's way, before its `use`
    * phase, and the tile last counted from. Absent on a plan of an older save (counted from its next step).

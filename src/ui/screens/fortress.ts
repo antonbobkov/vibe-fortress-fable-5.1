@@ -2030,7 +2030,9 @@ export class FortressScreen implements Screen {
       // 14 § Placement: the placement shows what the builder will clear.
       const clears = ghost === null ? '' : this.clearsText(ghost.clears, ghost.fells.length);
       const powder = ghost === null ? '' : this.powderWay(this.trapPowder(), ghost.tiles[0]);
-      const tool = [name, ghost === null ? '' : this.wouldSeal(ghost.tiles), clears, powder].filter((part) => part !== '').join(' · ');
+      // 14 § The pyre: the player is told before a fire is built beside what burns.
+      const catches = ghost !== null && row?.id === 'pyre' && this.host.readers.of<import('@systems/buildings').BuildingsReader>('14').pyreCatches(ghost.tiles) ? s.get('ui.build.pyre_catches') : '';
+      const tool = [name, ghost === null ? '' : this.wouldSeal(ghost.tiles), clears, powder, catches].filter((part) => part !== '').join(' · ');
       if (stock !== '') return s.get('ui.status.build_stock', { tool, stock });
       return s.get(this.build.multi(this.ctx) ? 'ui.status.build_many' : 'ui.status.build', { tool });
     }

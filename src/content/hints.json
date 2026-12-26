@@ -235,6 +235,11 @@
     "text": "A rack dries what it holds. Outdoors it dries twice as fast in clear weather, and not at all in rain."
   },
   {
+    "id": "hint_pyre",
+    "trigger": "10 bodies that a bone-caller could raise lie in the open, and no pyre stands",
+    "text": "The dead in the yard draw beasts and bone-callers. A pyre [b > Special] burns foes and beasts at dusk; what they wear is taken off first. Or give them a covered stockpile [z] that takes Corpses."
+  },
+  {
     "id": "hint_hive",
     "trigger": "a built hive with too few flowers in reach",
     "text": "Bees need flowers: three within six tiles of the hive. Look for a meadow."

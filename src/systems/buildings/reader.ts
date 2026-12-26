@@ -9,6 +9,8 @@ import type { MoverOptions } from '@core/pathfinding';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import type { Bedding, BuildingRow, BuildingStore, WantView } from './build';
 import type { DryingRow, HolderWantView, RackItemView, RackStore } from './racks';
+import { HEARTH_WARMTH_C } from './constants';
+import type { PyreStore, PyreView } from './pyre';
 import { CANDLE_STAND, TALLOW, type CandleStore, type StandView } from './candles';
 import type { RoomStore, RoomScore, RoomDiagnostics } from './rooms';
 import type { ZoneStore } from './zones';
@@ -176,6 +178,16 @@ export interface BuildingsReader {
     comfortLightAt(i: TileIndex): boolean;
     /** The tile is lit only by stands burning tallow candles: no `lit` flag, hearth, lamp, lantern or beeswax stand (14 § Candle stands and lanterns). */
     tallowSmokeAt(i: TileIndex): boolean;
+    /** 14 § The pyre: the degrees that a hearth's square, or a pyre on fire nearby, adds to a tile (05 reads it). */
+    warmthAt(i: TileIndex): number;
+    /** A built pyre: what lies on it, whether it burns, and who has watched; undefined for anything else. */
+    pyre(id: EntityId): PyreView | undefined;
+    /** The pyres on fire, ascending. */
+    pyresBurning(): readonly EntityId[];
+    /** The tick a great pyre was last lit, or -1. */
+    lastGreatPyre(): number;
+    /** Whether a pyre on these tiles would set fire to a tree or a wooden wall beside it. */
+    pyreCatches(footprint: readonly TileIndex[]): boolean;
     /** The buildings of a wood that shines, which light as lanterns do (14 § Candle stands and lanterns). */
     glowing(): EntityId[];
     /** A candle stand's candles held, the burning one's material and its days left; undefined for anything else. */
@@ -237,7 +249,8 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
   breaking: ((id: EntityId) => { done: number; need: number } | null) | null = null,
   remembered: RememberedStore | null = null,
   /** The state a mechanism's last signal still on its way will give it. */
-  signal: (id: EntityId) => boolean | undefined = () => undefined): BuildingsReader {
+  signal: (id: EntityId) => boolean | undefined = () => undefined,
+  pyres: PyreStore | null = null): BuildingsReader {
   let wantsCache: { revision: number; ids: EntityId[] } | null = null;
   const view = (id: EntityId): ZoneView | undefined => {
     const z = zones.zone(id);
@@ -367,9 +380,14 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
         }
         return false;
       },
-      comfortLightAt: (i) => rooms.hearthLightAt(i) || buildings.lampLight.has(i) || (candles !== null && candles.at(i) !== 0),
+      comfortLightAt: (i) => rooms.hearthLightAt(i) || buildings.lampLight.has(i) || (candles !== null && candles.at(i) !== 0) || (pyres?.lightsAt(i) ?? false),
       tallowSmokeAt: (i) => candles !== null && candles.at(i) === TALLOW && !buildings.host.map.hasFlag(i, TileFlag.Lit)
         && !rooms.hearthLightAt(i) && !buildings.lampLight.has(i),
+      warmthAt: (i) => (rooms.hearthLightAt(i) ? HEARTH_WARMTH_C : pyres?.warmthAt(i) ?? 0),
+      pyre: (id) => pyres?.view(id),
+      pyresBurning: () => pyres?.burning() ?? [],
+      lastGreatPyre: () => pyres?.lastGreat() ?? -1,
+      pyreCatches: (footprint) => pyres?.catches(footprint) ?? false,
       glowing: () => (candles === null ? [] : buildings.all().filter((id) => candles.glows(buildings.get(id) as Building))),
       standCandles: (id) => candles?.view(id),
     bedHolder: (id) => rooms.bedHolder(id),
@@ -407,6 +425,7 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
       const b = buildings.get(id);
       if (b === undefined || b.state !== 'built') return [];
       if (racks !== null && racks.isRack(b)) return racks.wants(id);
+      if (pyres?.isPyre(b) === true) return pyres.wants(id);
       // A want counts units: a stack of candles brought to a stand is that many candles (a bed's bedding is one).
       return (buildings.row(b.type).wants ?? []).map((w) => {
         const types = buildings.typesOf(w.match);

@@ -77,6 +77,8 @@ export interface BrainHost {
   /** The display name of the dwarf's current job, or ''. */
   jobName(id: EntityId): string;
   activities: Activities;
+  /** Step 8: sets out to watch a pyre that burns (§ Social, comfort, joy, At the pyre); whether it did. */
+  watchPyre?(ctx: TickContext, id: EntityId, b: Brain, safeTarget: ((tile: TileIndex) => boolean) | undefined): boolean;
   /** § Mourning: sets out to sit with a dead friend it has not sat with yet; whether it did. */
   visitGrave?(ctx: TickContext, id: EntityId, b: Brain, safeTarget: ((tile: TileIndex) => boolean) | undefined): boolean;
   /** § The lingering: sets out for the lingerer whose wish waits for this dwarf; whether it did. */
@@ -415,7 +417,7 @@ function leisureOrIdle(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
   const n = ctx.world.entities.get(id, C.Needs);
   if (n !== undefined && !workOpen) {
     if (host.activities.linger(ctx, id, b)) return;
-    if (host.visitGrave?.(ctx, id, b, safeTarget) === true) return;
+    if (host.visitGrave?.(ctx, id, b, safeTarget) === true || host.watchPyre?.(ctx, id, b, safeTarget) === true) return;
     for (const want of ranked(n, false)) {
       if (LEISURE.includes(want) && host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), safeTarget)) return;
     }

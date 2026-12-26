@@ -52,7 +52,7 @@ import { ENGINE_ROLE, engineSmashed, watchLadders } from './siege';
 import { OpenHallView } from './open-hall';
 import { animalFelled, lineBroken, watchWrecks } from './wreck';
 import { humOfTheHidden } from './hum';
-import { countCasualty, killPercent, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
+import { countCasualty, killPercent, sawThePyre, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
 import { hiddenEyes } from './hidden-eyes';
 import { makeThreatsReader, sizeBandOf, type DueParty, type ThreatsReader } from './reader';
 import {
@@ -377,11 +377,13 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // 25 § Hexers, The bone-caller: said under the warning, with the bodies it could raise.
     ctx.register.announcement('ArtifactHums', { severity: 'note', stringKey: 'announce.artifact.hums' });
     ctx.register.announcement('BonecallerWarned', { severity: 'alert', stringKey: 'announce.threat.bonecaller_drawn', oneOf: { field: 'drawn', values: [true] } });
+    ctx.register.announcement('BonecallerWarned', { severity: 'alert', stringKey: 'announce.threat.bonecaller.none', oneOf: { field: 'bodies', values: [0] } });
     ctx.register.announcement('BonecallerWarned', { severity: 'alert', stringKey: 'announce.threat.bonecaller' });
     // 18 § Artifacts in captains' hands: said under the warning, with what it does, or that it was ours.
     ctx.register.announcement('CaptainArtifactWarned', { severity: 'alert', stringKey: 'announce.captain_artifact', oneOf: { field: 'returned', values: [false] } });
     ctx.register.announcement('CaptainArtifactWarned', { severity: 'alert', stringKey: 'announce.captain_artifact.returned', oneOf: { field: 'returned', values: [true] } });
     ctx.register.announcement('CaptainArtifactLeft', { severity: 'note', stringKey: 'announce.captain_artifact.left' });
+    ctx.register.announcement('PyreFeared', { severity: 'note', stringKey: 'announce.pyre_feared' });
     // A raid, a siege or bandits say who came and from where; a thief comes unseen and is
     // announced when spotted (`ThiefSpotted`), an ambush when sprung.
     ctx.register.announcement('RaidArrived', {
@@ -706,6 +708,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       const pComp = ctx.world.entities.get(partyId, C.Party);
       if (pComp) {
         if (a.wary === true) pComp.wary = true;
+        sawThePyre(partyId, pComp, ctx);
         chooseGoal(pComp, ctx);
       }
     }

@@ -27,12 +27,13 @@ import { ZoneStore } from './zones';
 import { RoomStore } from './rooms';
 import { RackStore } from './racks';
 import { CandleStore } from './candles';
+import { PYRE_KEY, PyreStore } from './pyre';
 import { TombKeeper } from './tombs';
 import { RememberedStore } from './remembered';
 import { MOOD_BASELINE } from '@core/constants';
 import { breakTicksOf } from './breaking';
 import { LINK_DELAY_TICKS, RAM_STRIKES } from './constants';
-import type { Job } from '@systems/jobs';
+import type { Job, JobsReader } from '@systems/jobs';
 import { fortressLabels } from '@systems/threats/reach';
 
 export { ZoneStore, settingKey, type ZoneTypeRow } from './zones';
@@ -42,6 +43,7 @@ export { RoomStore, ROOM_TYPES, type RoomScore, type RoomDiagnostics } from './r
 export type { MemorialDead, MemorialSoon, RemainsOrder, SlabCut, SlabTaken, StrangerHeld } from './burial';
 export type { BuildingsReader, ZoneView, BuildingView } from './reader';
 export { RackStore, RACK_TAG, type DryingRow, type HolderWantView, type RackItemView } from './racks';
+export { PYRE_TAG, type PyreLook, type PyreView } from './pyre';
 export { CandleStore, CANDLE_STAND, LANTERN, type StandView } from './candles';
 export type { DeathFacts, Remembered } from './remembered';
 export { COFFINS_READY_SETTING, TombKeeper, type TombShortfall } from './tombs';
@@ -75,6 +77,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     'WeatherChanged',
     'Buried',
     'BuildingRemoved',
+    'PyreWatched',
   ];
   override readonly ownsCommands: readonly CommandType[] = [
     'CreateZone',
@@ -109,6 +112,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
   private rememberedRef: RememberedStore | null = null;
   private racksRef: RackStore | null = null;
   private candlesRef: CandleStore | null = null;
+  private pyresRef: PyreStore | null = null;
   private tombsRef: TombKeeper | null = null;
   readonly brokenFurniture: EntityId[] = [];
   readonly doorBreakProgress = new Map<EntityId, number>();
@@ -203,6 +207,10 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     ctx.register.announcement('Buried', { severity: 'note', stringKey: 'announce.buried' });
     ctx.register.announcement('SlabNamed', { severity: 'note', stringKey: 'announce.slab_named', oneOf: { field: 'where', values: ['stock'] } });
     ctx.register.announcement('RemainsBuried', { severity: 'note', stringKey: 'announce.remains_buried', keyField: 'kind', oneOf: { field: 'kind', values: ['skull', 'bog_body'] } });
+    // § The pyre: a great one is an alert, the rest a note.
+    ctx.register.announcement('PyreLit', { severity: 'alert', stringKey: 'announce.pyre_lit.great', oneOf: { field: 'great', values: [true] } });
+    ctx.register.announcement('PyreLit', { severity: 'note', stringKey: 'announce.pyre_lit', oneOf: { field: 'great', values: [false] } });
+    ctx.register.announcement('PyreBurnt', { severity: 'note', stringKey: 'announce.pyre_burnt' });
     // § Room behaviors, Bedroom (T-1643): a room of several beds that the daily assignment gives to one dwarf.
     ctx.register.announcement('RoomAssigned', { severity: 'note', stringKey: 'announce.bedroom_taken', atLeast: { field: 'beds', value: 2 } });
     ctx.register.announcement('RoomQualityChanged', { severity: 'alert', stringKey: 'announce.room_quality', atLeast: { field: 'tier', value: 4 } });
@@ -232,6 +240,16 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     const racks = this.racksRef;
     this.candlesRef = new CandleStore(store);
     this.candlesRef.ordersNeed = (types) => (readers.has('12') ? readers.of<{ ordersNeed(types: readonly number[]): number }>('12').ordersNeed(types) : 0);
+    const pyres = new PyreStore(store, {
+      weather: () => (readers.has('06') ? readers.of<{ state(): string; daylightHours(): readonly [number, number] }>('06') : null),
+      items: () => (readers.has('13') ? readers.of<{ rotStage(id: EntityId): number }>('13') : null),
+      ordersNeed: this.candlesRef.ordersNeed,
+      jobs: () => (readers.has('11') ? readers.of<JobsReader>('11') : null),
+      burnable: (tile) => readers.has('05') && readers.of<{ burnableTile(i: TileIndex): boolean }>('05').burnableTile(tile),
+      passable: (tile) => readers.pathing.passable(tile, 'walker'),
+    });
+    this.pyresRef = pyres;
+    store.landingBeside = (b) => (pyres.isPyre(b) ? pyres.landing(b) : undefined);
     this.tombsRef = new TombKeeper(this.zones, store, (filter) =>
       readers.has('13') ? readers.of<{ countAvailable(f: Record<string, unknown>): number }>('13').countAvailable(filter) : 0);
     const buildProducer = store.producer();
@@ -247,9 +265,10 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       .allOrders().flatMap(({ order }) => (order.memorialDwarfId === undefined ? [] : [order.memorialDwarfId])));
     store.slabsToLeave = (material) => burial.slabsToLeave(material);
     ctx.register.jobProducer({ ...buildProducer,
-      produce: (tick, sink) => { buildProducer.produce(tick, sink); burial.produce(tick); },
+      produce: (tick, sink) => { buildProducer.produce(tick, sink); burial.produce(tick); pyres.produce(tick); },
       onComplete: (job, tick) => {
         if ((job as Job).key.startsWith('bury:') || (job as Job).key.startsWith(CUT_KEY)) burial.complete(job as Job, tick);
+        else if ((job as Job).key.startsWith(PYRE_KEY)) pyres.complete(job as Job);
         else buildProducer.onComplete?.(job, tick);
       },
     });
@@ -269,13 +288,14 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       const need = b === undefined || b.state !== 'built' ? 0 : breakTicksOf(b, true, ctx.registry) * RAM_STRIKES;
       return need === 0 ? null : { done: this.doorBreakProgress.get(id) ?? 0, need };
     }, this.rememberedRef, (id) => this.pendingToggles.reduce<{ on: boolean; atTick: number } | undefined>(
-      (last, next) => next.id === id && next.atTick >= (last?.atTick ?? 0) ? next : last, undefined)?.on);
+      (last, next) => next.id === id && next.atTick >= (last?.atTick ?? 0) ? next : last, undefined)?.on, pyres);
   }
 
   override handle(event: GameEvent, _ctx: TickContext): void {
     const rooms = this.rooms;
     this.burial.handle(event, _ctx);
     this.remembered.handle(event, _ctx);
+    this.pyresRef?.handle(event);
     if (event.type === 'CreatureDied') {
       rooms.ownerDied(event['id'] as EntityId);
     } else if (event.type === 'TilesChanged') {
@@ -386,6 +406,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     this.buildings.tickAlertDoors();
     this.buildings.tickLockedDoors();
     this.rooms.recompute();
+    this.pyresRef?.tick(_ctx);
   }
 
   override applyCommand(cmd: Command, _ctx: TickContext): CommandResult {

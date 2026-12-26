@@ -866,7 +866,9 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.animal_habit.body_eaten` | "{a_species_cap} has eaten the body of {name}." |
 | `announce.animal_habit.pilfer` | "{animals_cap} have been in {place}." |
 | `announce.animal_habit.dam` | "{animals_cap} have dammed the brook by {near}. Anyone can walk across on the dam until a tile of it is removed." |
-| `announce.animal_habit.smell` | "{a_species_cap} has smelled {smell}, and is coming." |
+| `announce.animal_habit.smell` | "{a_species_cap} has smelled {smell}, and is coming. It takes a dwarf on the way as gladly: [m] [S-k] sets a squad on it." |
+| `announce.animal_habit.smell_again` | "{a_species_cap} has smelled {smell} again." |
+| `announce.animal_habit.danger` | "{a_species_cap} is close to {dwarf}, who is outdoors. [m] [S-k] sets a squad on it, [m] [3] calls everyone in." |
 | `announce.herd_moved.run` | "The {animals} are running, {from} to {to}." |
 | `announce.herd_moved.ring` | "The {animals} have made their ring." |
 | `announce.herd_passage.due` | "Dust in the {from}: the {animals} are coming, tomorrow." |
@@ -1018,6 +1020,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_cellar` | a stockpile with the cellar setting on is not a working cellar (hourly) | "A cellar must be dark and between 2 and 14 °C. Oak barrels age in a year, other wood in two." |
 | `hint_pallet` | first `Slept` on the floor with a pallet's materials (wool, fiber, straw, reeds, or cloth beyond what is kept for wounds) in stock | "A pallet needs no workshop: build one from cloth or straw and nobody sleeps on the floor." |
 | `hint_rack` | first `drying_rack` built | "A rack dries what it holds. Outdoors it dries twice as fast in clear weather, and not at all in rain." |
+| `hint_pyre` | 10 bodies that a bone-caller could raise lie in the open, and no `pyre` stands | "The dead in the yard draw beasts and bone-callers. A pyre [b > Special] burns foes and beasts at dusk; what they wear is taken off first. Or give them a covered stockpile [z] that takes Corpses." |
 | `hint_hive` | a built hive with too few flowers in reach | "Bees need flowers: three within six tiles of the hive. Look for a meadow." |
 | `hint_skylight` | first glass floor built over open space | "A glass floor is a skylight: crops below grow in every season, as warm as the rock around them." |
 | `hint_spider_ranch` | first caged spider placed in a cage building | "The spider does not need feeding. Nobody has asked it." |

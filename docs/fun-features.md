@@ -421,6 +421,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | They sang until it was over | Those who do not fight bar their door, and the tale says what they did behind it. "The song was about us." | 27 § A tale | `folk.*` and `shame` in `docs/03-content/tales.md` |
 | "You did say fourteen?" | One caravan in twenty misreads what it was asked for and brings a herd for the one cow, or a cellar of honey; the trader says so at the depot, one time that he thought it was for a feast (T-1675) | 20 § Requests, Misread | `REQUEST_MISREAD_PERMILLE` to 0 |
 | A statue of somebody | A master mason is inspired too: a chair, a table or a statue with a name, and the statue is of one of the hall's dead, whom all who pass it stop for. Now and then its eyes follow you, and a goblin captain who stole the chair has it carried along (T-1676) | 10 § Inspiration; 13 § Artifacts, Furniture | `masonry` out of `MAKING_SKILLS` |
+| A light on the hill | The dead of a siege go on a pyre that is lit at dusk. Idle dwarves come out to stand round it in the warm, and the goblins who come next have seen the smoke and march quieter for it. Build it against a tree and it takes the tree too; the build tool said so (T-1742) | 14 § The pyre; 10 § Social, comfort, joy; 18 § Morale | `PYRE_FEAR` to 0; `PYRE_WATCHERS` to 0 |
 
 ## Declined
 
