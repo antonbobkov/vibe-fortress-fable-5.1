@@ -12,6 +12,7 @@ import { gravesHour, type GraveDebt } from '@systems/threats/grave-walk';
 import { awayRoll, partyText, stillWith } from '@ui/sorties/words';
 import { campHall, type CampHall, type CampKind } from './camp-hall';
 import { goblinsAt } from './raid-hall';
+import { playRaids } from './raids-fuzz';
 import { robbedHall } from './robbed-hall';
 
 const LONG = 300_000;
@@ -203,5 +204,14 @@ describe('an order', () => {
     const squads = h.w.game.world.entities.with(C.Squad);
     expect(h.w.game.world.applyCommand({ type: 'SetSquadMembers', squadId: squads.at(-1)!, members: [one] } as never)).toEqual({ ok: true });
     expect(h.send({ place: h.camp('goblin_camp'), hands: [one] })).toBe('not_found');
+  }, LONG);
+});
+
+describe('raids by chance', () => {
+  // Many seeds and longer: test/perf/t_review_raids_probe.test.ts.
+  it('leave each dwarf and each thing in one place on every day, and a save that is the game', () => {
+    const run = playRaids({ seed: 1, days: 20 });
+    expect(run.faults).toEqual([]);
+    expect(run.counts['send.ok']).toBeGreaterThan(0);
   }, LONG);
 });

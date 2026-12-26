@@ -8,6 +8,7 @@
 
 import { FLAT_TEST_SURFACE_Z as Z, type HeadlessGame } from '@app/headless';
 import { roundTrip } from '@app/game-save';
+import { SortieTrials } from '@app/sortie-record';
 import { C } from '@core/components';
 import { hash64 } from '@core/noise';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
@@ -17,8 +18,7 @@ import type { TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import type { ItemsReader } from '@systems/items/reader';
 import { placeKey, type SortiesReader, type SortiesSystem } from '@systems/sorties';
-import { RANSOM_GOODS } from '@systems/sorties/constants';
-import { PLACE_WAVE_BUILT } from '@systems/sorties/constants';
+import { PLACE_WAVE_BUILT, RANSOM_GOODS } from '@systems/sorties/constants';
 import { SORTIE_WAYS, TURN_BACKS } from '@systems/sorties/order';
 import { spawnHostileMember } from '@systems/threats/parties';
 import { checkInvariants } from '../../scenarios/invariants';
@@ -217,6 +217,13 @@ export function playRaids(options: { readonly seed: number; readonly days: numbe
       hands: scout ? [] : some(now.hands.map((x) => x.id), 2), beasts: scout ? [] : some(now.beasts.map((b) => b.id), 2), confirmed: [] as string[],
     };
     order.confirmed = reader().check(order as never).confirmations.map((c) => c.id);
+    // The send screen reads the hall and has its fight tried; neither is of the hall.
+    const before = w.game.hash();
+    const trials = new SortieTrials(w.game);
+    trials.key(order as never);
+    if (!scout) trials.record(order as never);
+    trials.worst(order as never);
+    if (w.game.hash() !== before) fault('the send screen has changed the hall');
     const said = command({ type: 'SendSortie', ...order });
     count(`send.${said}`);
     if (said === 'ok') count(`to.${place.kind}`);
@@ -257,11 +264,8 @@ export function playRaids(options: { readonly seed: number; readonly days: numbe
 
   let seen = 0;
   for (let day = 0; day < days && faults.length < 30; day += 1) {
-    const watch = (options as { watch?: (w: unknown, at: string) => void }).watch;
-    watch?.(w, 'day');
     keep();
     orders();
-    watch?.(w, 'ordered');
     w.step(1);
     const save = roundTrip(w.game, { worldMap: h.world }).game;
     arrange(save);
@@ -275,8 +279,8 @@ export function playRaids(options: { readonly seed: number; readonly days: numbe
       count('beside');
       if (save.hash() !== w.game.hash()) fault(`a save of a raid ${state} plays on another way`);
       if (roll(2) === 0) w.replaceGame(save);
-    } else for (let n = TICKS_PER_DAY / 2 + roll(TICKS_PER_DAY); n > 0; n -= 1) { w.step(1); watch?.(w, 'step'); }
-    for (const f of faultsOf(w.game, died, met)) { if ((options as { debug?: boolean }).debug && faults.length === 0) { console.log(f, JSON.stringify(reader().sent().map((s) => ({ ...s, tale: undefined, fight: undefined, order: s.order }))), h.lines.slice(-25).join('\n'), JSON.stringify(w.allEvents().filter((e) => e.type === 'CreatureDied').slice(-12)), JSON.stringify(reader().held())); } fault(f); }
+    } else w.step(TICKS_PER_DAY / 2 + roll(TICKS_PER_DAY));
+    for (const f of faultsOf(w.game, died, met)) fault(f);
     for (const line of h.lines.slice(seen)) if (/[{}]|undefined|NaN/.test(line)) fault(`line "${line}"`);
     seen = h.lines.length;
   }
