@@ -298,7 +298,8 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `went_for_it` | "We went for {item}. We have it." | +5 | 336 | linear | 1 | pride | `SortieReturned` with a good that the order named first: each who came home; `{item}` is the good |
 | `left_one_there` | "We left {name} there." | −6 | 336 | halflife | 1 | loss | `SortieReturned` with one whose body was not brought, or whom a people kept: each who came home; `{name}` is their names |
 | `counted_them_home` | "They are back. I counted them twice." | +3 | 72 | linear | 1 | none | `SortieReturned` of a party with nobody missing: everyone who stayed |
-| `one_short_at_the_gate` | "They came in at the gate, and I went on counting. My friend was not with them." | −5 | 336 | halflife | 1 | loss | `SortieReturned`: the friends of each of the dead |
+| `one_short_at_the_gate` | "They came in at the gate, and I went on counting. My friend was not with them." | −5 | 336 | halflife | 1 | loss | `SortieReturned`: the friends of each of the dead who stayed at home |
+| `one_short_on_the_road` | "We walked home one short. I kept looking round." | −5 | 336 | halflife | 1 | loss | `SortieReturned`: the friends of each of the dead who were on the raid themselves |
 | `cold_side_of_the_bed` | "The other side of the bed is cold." | −2 | 168 | halflife | 1 | none | `SortieLeft`: the spouse of one who went |
 | `empty_chair` | "There is an empty chair at supper. I know whose." | −2 | 120 | halflife | 1 | none | `SortieLeft`: the friends of those who went, who stayed |
 | `they_are_late` | "They should have been back by now." | −3 | 120 | halflife | 1 | none | `SortieOverdue`: the friends and the spouses of those who went |

@@ -435,7 +435,8 @@ function partyHearers(def: ThoughtDef, event: GameEvent, ctx: TickContext, all: 
   const tied = (to: readonly EntityId[], how: Tie): EntityId[] => tiedTo(to, how, ctx, all);
   switch (def.id) {
     case 'counted_them_home': return all.filter((id) => !home.includes(id));
-    case 'one_short_at_the_gate': return tied(ids('dead'), 'friends');
+    case 'one_short_at_the_gate': return tied(ids('dead'), 'friends').filter((id) => !home.includes(id));
+    case 'one_short_on_the_road': return tied(ids('dead'), 'friends').filter((id) => home.includes(id));
     case 'cold_side_of_the_bed': return tied(ids('dwarves'), 'spouse');
     case 'empty_chair': return tied(ids('dwarves'), 'friends');
     case 'they_are_late': return tied(ids('dwarves'), 'both');

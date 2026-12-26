@@ -8,13 +8,16 @@ import { C } from '@core/components';
 import type { Reckoning, Spread } from '@core/reckoning';
 import type { Registry } from '@core/registry';
 import type { EntityId, Tick } from '@core/types';
-import { HOME_DAY_WORTH, placeKind, SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type PlaceView, type SortieCheck, type SortieChoice, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
+import type { DwarvesReader } from '@systems/dwarves/reader';
+import type { HealthReader } from '@systems/health/reader';
+import { HOME_DAY_WORTH, placeKind, SORTIE_HOME_FLOOR, SORTIE_LARDER_KEEP_DAYS, type LostThing, type PlaceView, type SortieCheck, type SortieChoice, type SortieOrder, type SortieRefusal, type SortiesReader, type TurnBack } from '@systems/sorties';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { listText, speciesPlural } from '../messages';
 import { goodName, placeGoodText, takingsWorth } from '../place-lines';
 import type { Strings } from '../strings';
 import { beastsText, namesOf, sortieDate, sortieTitle, speciesOf, type SortieWords } from './words';
 import { kinAt, wornByThem, type Offer } from './draft';
+import { thingsText } from './grudge-words';
 import type { Want } from './wants';
 
 const nameOf = (ctx: SortieWords, id: EntityId): string => ctx.readers.entities.get(id, C.Creature)?.name || ctx.strings.get('announce.unknown_dwarf');
@@ -55,10 +58,10 @@ export function turnBackAt(turn: TurnBack, n: number): number | null {
 export const turnsEarly = (r: Reckoning): boolean => r.enough && r.turnedBack * 2 >= r.run;
 
 /** How far the trials have come: what the lamps' heading says. */
-export function trialsText(strings: Strings, r: Reckoning): string {
+export function trialsText(strings: Strings, r: Reckoning, way: SortieOrder['way']): string {
   if (r.run === 0) return strings.get('ui.send_sortie.trying');
   if (!r.enough) return strings.get('ui.send_sortie.trying_n', { n: r.run });
-  return strings.get(r.run < r.of ? 'ui.send_sortie.tried_more' : 'ui.send_sortie.tried', { n: r.run });
+  return strings.get(`ui.send_sortie.${r.run < r.of ? 'tried_more' : 'tried'}.${way === 'sneak' ? 'sneak' : 'storm'}`, { n: r.run });
 }
 
 /** "none, 3 at worst", "2 each time". */
@@ -72,11 +75,18 @@ export function unseenText(strings: Strings, r: Reckoning): string {
   return r.lost > 0 || r.mayLoseOneIn < 2 ? '' : strings.get('ui.send_sortie.unseen', { n: r.mayLoseOneIn });
 }
 
+/** What of the hall's own came home in most trials. */
+const oursHome = (ctx: SortieWords, r: Reckoning, place: string): LostThing[] => {
+  if (r.ours.length === 0) return [];
+  const there = ctx.readers.of<SortiesReader>('27').lostAt(place);
+  return r.ours.flatMap(({ key, count }) => there.filter((t) => t.key === key).map(({ thing }) => ({ ...thing, count, worth: (thing.worth * count) / thing.count })));
+};
+
 /** The goods it names before it says "and other things": the holds of a people have two dozen kinds in them. */
 const LIKELY_NAMED = 10;
 
-/** What came home in most trials: "12 brimstone and 3 ember newts", without the counts where the trials only guess at the place; '' for nothing yet. */
-export function takingsText(ctx: SortieWords, r: Reckoning): string {
+/** What came home in most trials: "our 5 iron bars, 12 brimstone and 3 ember newts", without the counts where the trials only guess at the place; '' for nothing yet. */
+export function takingsText(ctx: SortieWords, r: Reckoning, place: string): string {
   const items = ctx.registry.table<{ id: string; name: string; plural?: string; category?: string }>('items');
   const beasts = ctx.registry.table<{ id: string; name: string; plural?: string }>('creatures');
   const materials = ctx.registry.table<{ id: string; name: string }>('materials');
@@ -91,6 +101,8 @@ export function takingsText(ctx: SortieWords, r: Reckoning): string {
     const said = beast !== undefined ? (n === 1 ? beast.name : speciesPlural(beast)) : item === undefined ? good : goodName(ctx.strings, ctx.registry, good, materials.byId(material ?? '')?.name ?? '', material ?? '', item, n);
     return r.about ? said : `${count} ${said}`;
   });
+  const ours = oursHome(ctx, r, place);
+  if (ours.length > 0) words.unshift(thingsText(ctx.strings, ctx.registry, ours, 0, true).text);
   return listText(ctx.strings, long ? [...words, ctx.strings.get('ui.sorties.other_things')] : words, 'and');
 }
 
@@ -120,7 +132,7 @@ export function tradeText(ctx: SortieWords, r: Reckoning, check: SortieCheck, or
   if (!r.enough) return { text: '', poor: false };
   const { strings, registry } = ctx;
   const round = (n: number): string => (Math.round(n / 10) * 10).toLocaleString('en-US');
-  const worth = takingsWorth(registry, r.takings);
+  const worth = takingsWorth(registry, r.takings) + oursHome(ctx, r, order.place).reduce((sum, t) => sum + t.worth, 0);
   const home = (check.goes.length + order.hands.length) * check.days.total * HOME_DAY_WORTH;
   const poor = worth < home;
   const want = wants.find((w) => r.takings.some((t) => w.covers(t)));
@@ -157,6 +169,15 @@ export function offerNote(ctx: SortieWords, place: PlaceView, way: SortieOrder['
   return strings.get(place.known === 'scouted' ? 'ui.send_sortie.take_nothing_left' : 'ui.send_sortie.take_nothing_known');
 }
 
+/** Whether a raid of the hall's own has been to a goblin camp before, and is told of. */
+const struckGoblins = (ctx: SortieWords): boolean => {
+  const sorties = ctx.readers.of<SortiesReader>('27');
+  return sorties.sent().some((s) => {
+    const place = s.told === undefined || s.order.way === 'scout' ? undefined : sorties.seenPlace(s.order.place);
+    return place !== undefined && placeKind(ctx.registry, place.kind).offends.includes('gloam');
+  });
+};
+
 /** What the people of the place do about it, said before the order is given: a line for each thing. */
 export function answerLines(ctx: SortieWords, order: Pick<SortieOrder, 'place' | 'way' | 'first'>): readonly string[] {
   const { place: key } = order;
@@ -171,13 +192,18 @@ export function answerLines(ctx: SortieWords, order: Pick<SortieOrder, 'place' |
     const [held, then] = place.people === undefined ? ['held_there', 'cage'] : ['kept_there', 'house'];
     out.push(strings.get(`ui.send_sortie.${held}`, { names: namesOf(ctx, kin), n: kin.length, then: strings.get(`ui.send_sortie.${then}.${cage}`, { n: kin.length }) }));
   }
+  // Whoever steals goes for something.
+  if (order.way === 'sneak' && kin.length === 0 && place.ours === undefined && (place.goods ?? []).every((g) => wornByThem(g) || g.what === 'products')) {
+    out.push(strings.get(place.known === 'scouted' ? 'ui.send_sortie.sneak_for_nothing' : 'ui.send_sortie.sneak_for_unknown'));
+  }
   if (place.wary === true) out.push(strings.get('ui.send_sortie.wary'));
   if (place.fewer !== undefined) out.push(strings.get('ui.send_sortie.fewer', { n: place.fewer }));
   const threats = readers.has('18') ? readers.of<ThreatsReader>('18') : null;
-  for (const civ of placeKind(registry, place.kind).offends) {
+  // Those who are gone do nothing about it.
+  for (const civ of place.empty === undefined ? placeKind(registry, place.kind).offends : []) {
     if (civ === 'gloam' && threats?.answer().owed.some((o) => o.place === key) === true) out.push(strings.get('ui.send_sortie.answer.owed'));
     else if (civ === 'gloam' && place.kind === 'goblin_hold') out.push(strings.get('ui.send_sortie.answer.hold'));
-    else if (civ === 'gloam') out.push(strings.get(threats !== null && (threats.schedulePreview()['raid'] ?? null) === null ? 'ui.send_sortie.answer.gloam_quiet' : 'ui.send_sortie.answer.gloam'));
+    else if (civ === 'gloam') out.push(strings.get(`ui.send_sortie.answer.${threats === null || (threats.schedulePreview()['raid'] ?? null) !== null ? 'gloam' : struckGoblins(ctx) ? 'gloam_quiet' : 'gloam_first'}`));
     else if (civ === 'hillfolk' && place.kind === 'bandit_camp') out.push(strings.get('ui.send_sortie.answer.hillfolk'));
     else if (civ === 'hillfolk' && place.kind === 'barrow_field') out.push(strings.get('ui.send_sortie.answer.barrow'));
   }
@@ -189,6 +215,18 @@ export function answerLines(ctx: SortieWords, order: Pick<SortieOrder, 'place' |
   if (place.here === true) out.push(strings.get('ui.send_sortie.answer.lair_out'));
   if (place.kind === 'beast_lair' && place.holder !== undefined) out.push(strings.get('ui.send_sortie.answer.lair'));
   return out;
+}
+
+/** That the last who have learned to heal go along (any hand may try, and an unskilled one often fails), and how many wounded they leave; '' while one stays, or where the hall has none. */
+export function noHealerText(ctx: SortieWords, going: readonly EntityId[]): string {
+  const { readers, strings } = ctx;
+  if (!readers.has('17') || !readers.has('10')) return '';
+  const dwarves = readers.of<DwarvesReader>('10');
+  const healers = dwarves.list().filter((id) => dwarves.skill(id, 'medicine') > 0);
+  if (healers.length === 0 || healers.some((id) => !going.includes(id))) return '';
+  const health = readers.of<HealthReader>('17');
+  const n = dwarves.list().filter((id) => !going.includes(id) && health.isPatient(id)).length;
+  return n === 0 ? strings.get('ui.send_sortie.no_healer') : strings.get('ui.send_sortie.no_healer_wounded', { n });
 }
 
 /** What taking a goblin camp buys, for a party home at `due`: `bought` false where the goblins are used to it. Null for any other place, and where no goblin raid comes by the schedule. */

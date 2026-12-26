@@ -8,7 +8,7 @@ import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { EntityId } from '@core/types';
 import { bodyPartNames } from '@systems/health';
-import { heaped, TALES_KEPT, takingWords, type SortieView, type TaleLine } from '@systems/sorties';
+import { heaped, oursWords, TALES_KEPT, takingWords, type SortieView, type TaleLine } from '@systems/sorties';
 import { capitalize, speciesPlural } from '../messages';
 import { doingOf, endOf, type TaleShow, type Tone } from './tale-show';
 import { sortieDate, sortieTitle, type SortieWords } from './words';
@@ -49,7 +49,7 @@ export function doingText(ctx: SortieWords, show: TaleShow, id: EntityId): { rea
   const body = show.readers.entities.get(id, C.Body);
   const say = (key: string): string => strings.get(`ui.tale.doing.${key}`, { who: by === undefined ? '' : short(show.nameOf(by)), his: strings.get(show.readers.entities.get(id, C.Creature)?.sex === 1 ? 'ui.tale.her' : 'ui.tale.his') });
   if (doing === 'dead' || doing === 'carried') return { text: say(doing), tone: doing === 'dead' ? 'bad' : 'alert' };
-  if (doing === 'taken') return { text: say(doing), tone: 'bad' };
+  if (doing === 'taken' || doing === 'caged') return { text: say(doing), tone: 'bad' };
   if (doing === 'down') return { text: say(body?.parts.some((p) => p.wounds.some((w) => w.bleed > 0 && !w.bandaged)) === true ? 'bleeding' : 'down'), tone: 'bad' };
   const names = bodyPartNames(show.readers.entities, registry, id);
   const hurt = (body?.parts ?? []).flatMap((p, k) => (p.wounds.length > 0 ? [names[k] ?? ''] : []));
@@ -70,10 +70,14 @@ export function foesText(ctx: SortieWords, show: TaleShow): readonly string[] {
 /** What they have taken: all of it once the fight is over, before that whether anything has been. */
 export function tookText(ctx: SortieWords, show: TaleShow): readonly string[] {
   const { result, tick } = show;
+  const ours = (result?.moments ?? []).filter((m) => m.kind === 'took' && m.at <= tick).flatMap((m) => {
+    const own = show.ours[m.ours ?? -1];
+    return own === undefined ? [] : [capitalize(oursWords(ctx.registry, own, m.n ?? 1))];
+  });
   if (result === null || tick < endOf(result)) {
     const named = (result?.moments ?? []).filter((m) => m.kind === 'took' && m.at <= tick && m.what !== undefined);
-    if (named.length === 0) return [ctx.strings.get('ui.tale.took_nothing')];
-    return named.map((m) => capitalize(takingWords(ctx.registry, { what: 'item', good: m.what as string, count: m.n ?? 1, ...(m.material === undefined ? {} : { material: m.material }) })));
+    if (named.length + ours.length === 0) return [ctx.strings.get('ui.tale.took_nothing')];
+    return [...ours, ...named.map((m) => capitalize(takingWords(ctx.registry, { what: 'item', good: m.what as string, count: m.n ?? 1, ...(m.material === undefined ? {} : { material: m.material }) })))];
   }
-  return result.takings.length === 0 ? [ctx.strings.get('ui.tale.took_none')] : heaped(result.takings).map((t) => capitalize(takingWords(ctx.registry, t)));
+  return result.takings.length + ours.length === 0 ? [ctx.strings.get('ui.tale.took_none')] : [...ours, ...heaped(result.takings).map((t) => capitalize(takingWords(ctx.registry, t)))];
 }

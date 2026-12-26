@@ -393,7 +393,7 @@ function namedByMaterial(category: string | undefined): boolean {
  * An item as the lists name it: the material, then the item type's name ("oak log", "3 iron bars"). A word is
  * never said twice: a material that ends with the type's name ("wool cloth" for cloth) is the whole name; a type
  * whose name starts or ends with the material's ("easy meal" of meal, "leather boots" of leather) is named by the
- * type alone. Raw food and drink are named by the material alone, with no plural ("10 boar meat", "20 turnip",
+ * type alone; one whose last word is the material's too takes its first word before it ("raw wolverine hide"). Raw food and drink are named by the material alone, with no plural ("10 boar meat", "20 turnip",
  * "20 ale"), as the stocks panel names their stacks.
  */
 export function materialItemName(material: string, type: { readonly name: string; readonly plural?: string | undefined; readonly category?: string | undefined }, n = 1): string {
@@ -406,6 +406,8 @@ export function materialItemName(material: string, type: { readonly name: string
   const t = type.name.split(' ');
   // items.md § Food: an item of a cured or salted form names itself so: "cured boar meat", "cured trout", "salted boar hide".
   if (t.length > 1 && CURED_WORDS.includes(t[0] as string)) return `${t[0]} ${material}`;
+  // A type of two words whose last is the material's too: "raw wolverine hide".
+  if (m.length > 1 && t.length > 1 && m[m.length - 1] === t[t.length - 1] && t.slice(0, -1).every((word) => !m.includes(word))) return [...t.slice(0, -1), ...m.slice(0, -1), typeName.split(' ').pop()].join(' ');
   const ends = (long: readonly string[], short: readonly string[]): boolean => long.length >= short.length && long.slice(long.length - short.length).join(' ') === short.join(' ');
   if (m.length > t.length && ends(m, t)) return material;
   if (ends(t, m)) return typeName;

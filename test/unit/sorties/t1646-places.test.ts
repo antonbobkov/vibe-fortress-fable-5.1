@@ -127,7 +127,9 @@ describe('T-1646 what the hall knows', () => {
     expect(reader().seen()).toMatchObject([{ known: 'known', days: near[0]?.travel, civ: 'hillfolk' }]);
     talk('hillfolk');
     const rumour = reader().seen().find((p) => p.known === 'rumoured');
-    expect(rumour).toMatchObject({ kind: 'beast_cave', days: near[1]?.travel, civ: 'hillfolk' });
+    // The camps are in the game beside the caves.
+    expect(near.map((p) => p.kind)).toContain('bandit_camp');
+    expect(rumour).toMatchObject({ kind: near[1]?.kind, days: near[1]?.travel, civ: 'hillfolk' });
     expect(rumour?.name ?? rumour?.holder ?? rumour?.goods).toBeUndefined();
     // Each talk tells of the next place, and when all are heard of, more of the nearest.
     for (const _ of near) talk('wildwood');
