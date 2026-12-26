@@ -191,7 +191,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     line('SortieRunner', 'alert', 'runner', { keyField: 'outcome' });
     line('SortieWaiting', 'note', 'waiting');
     // What the scouts saw is `PlaceLearned`'s to tell.
-    line('SortieReturned', 'alert', 'home', { keyField: 'outcome', oneOf: { field: 'outcome', values: ['won', 'slipped_out', 'turned_back', 'empty'] } });
+    line('SortieReturned', 'alert', 'home', { keyField: 'outcome', oneOf: { field: 'outcome', values: ['won', 'dead_lie', 'slipped_out', 'turned_back', 'empty'] } });
     line('SortieOverdue', 'alert', 'overdue');
     line('SortieLost', 'alert', 'lost');
     line('StrayCameHome', 'note', 'stray');

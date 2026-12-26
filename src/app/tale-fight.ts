@@ -176,13 +176,19 @@ export class TaleFightShow implements TaleShow {
   foes(): readonly { readonly species: string; readonly of: number; readonly left: number; readonly guards?: true }[] {
     const { entities } = this.pocket.game.world;
     const rows = new Map<string, { species: string; of: number; left: number }>();
+    // Whom the sunrise laid down is not gone: of that kind those are missing whom somebody struck down.
+    const past = (this.result?.moments ?? []).filter((m) => m.at <= this.pocket.ticks);
+    const laid = past.find((m) => m.kind === 'laid')?.what;
     this.pocket.foes.forEach((id) => {
       const species = this.pocket.holderOf(id)?.species ?? '';
       const row = rows.get(species) ?? { species, of: 0, left: 0 };
       row.of += 1;
-      if (entities.alive(id) && entities.has(id, C.Position)) row.left += 1;
+      // One who lies senseless holds nothing any more: the tale has none of him standing.
+      if (entities.alive(id) && entities.has(id, C.Position) && entities.get(id, C.Body)?.conscious !== false) row.left += 1;
       rows.set(species, row);
     });
+    const lain = laid === undefined ? undefined : rows.get(laid);
+    if (lain !== undefined) lain.left = lain.of - past.filter((m) => m.kind === 'holder_died' && m.what === laid).length;
     return [...rows.values()].map((row) => (this.fight.input.ground.kind === 'steading' ? { ...row, guards: true as const } : row));
   }
 

@@ -236,7 +236,7 @@ A captive who is not the hall's (`captive` among the goods) comes home with the 
 A fight with a people is told of once, when the hall is (`PlaceSacked`), whatever came of it. So is one with a great beast in its lair, with the `beast` in place of the people. Other beasts do nothing.
 
 - **The camp.** One that has seen the party and still stands is **wary** from then on, until it is emptied: nobody sleeps, the watch is doubled, and the send screen says so. The trial fights know it.
-- **The dead.** Those a raid killed where others still stand are missing there for `FALLEN_DAYS`, by their kinds, and at least one is always left: a captain who fell leads nobody the next time. The panel, the trial fights and the next fight have the same holders, and the send screen says how many fewer they are. The dead of a barrow field do not come back at all (§ The barrow field). Winning wipes it out with the place.
+- **The dead.** Those a raid killed where others still stand are missing there for `FALLEN_DAYS`, by their kinds, and at least one is always left: a captain who fell leads nobody the next time. The panel, the trial fights and the next fight have the same holders, and the send screen says how many fewer they are. The restless dead of an old hall who were struck down stay down for good, and so do the dead of a barrow field (§ The barrow field). Winning wipes it out with the place.
 - **The goblins** send a raid of their own for a camp struck and left standing, and none for a time after one that is taken, two seasons the first time in a year and less after it ([18](18-threats-monsters-and-raids.md) § The answer). A sneak nobody saw has no answer.
 - **The goblins of a hold** do as those of a camp do. The first hold a hall takes is talked of like a treasure vault: renown rises by `RENOWN_HOLD_TAKEN`, for good, once ([18](18-threats-monsters-and-raids.md) § Renown).
 - **The Hillfolk** mind it a little: their bandits are Hillfolk gone bad, and each one killed abroad costs as much standing as one killed at home ([20](20-trade-and-caravans.md) § Reputation).
@@ -307,7 +307,7 @@ A fight is a second world, and only `src/app` puts systems together. The system 
 
 While the player makes up an order, the fight it would come to is fought beforehand on other seeds, and the send screen counts how those trials ended. A trial is the rule of the real fight, from the same record: the party as it stands, the orders as set, the place as the hall knows it. Only its seed is its own: the real fight's is `<world seed>|sortie.fight|<place>|<visit>`, a trial's `<world seed>|sortie.trial|<place>|<visit>|<k>`. So the reckoning is as true as the rules are, and it never tells how this fight will go.
 
-- **How many.** After `TRIAL_FIGHTS` the odds are worth reading, and until then the screen says that it is trying. The trials go on to `TRIAL_FIGHTS_MOST` while the screen stays on the order: twelve cannot tell a safe raid from one that is lost one time in fifteen.
+- **How many.** After `TRIAL_FIGHTS` the odds are worth reading, and until then the screen says that it is trying. The trials go on to `TRIAL_FIGHTS_MOST` while the screen stays on the order: twelve cannot tell a safe raid from one that is lost one time in fifteen. At a hold, where one fight has some fifty in it, they stop at `TRIAL_FIGHTS_HOLD`.
 - **What it knows.** Of a place that scouts have just looked over, who holds it and all its goods. Of any other, only what the hall was told: each trial draws who holds it from all that a place of that kind may be and that fits the words ("a band of wolves"), each grain as likely as another, and only the goods the hall has heard of lie there. The screen then says "about", and names what may come home without a count.
 - **What it says.** How many were won (a sneak that slipped out with a load, and a place found empty, count as won), turned back and lost. How many were struck down, the usual count and the most in any trial. What came home in at least half of them. And whatever the trials say, the worst case: how many dwarves and animals go, what they wear and carry is worth, and how many grown dwarves stay.
 - **What it cannot tell, it says too.** With no trial lost: "No try lost them all. A chance under one in 16 may not show." A greater chance than that would have shown a loss 19 times in 20 (`lossAtMost`; one in 4 after twelve trials). A clean count is never shown without it, and never as a certainty; nor does it say that one in 16 *is* lost, which of a safe raid is as untrue.
@@ -352,7 +352,7 @@ A hold is given more time than other places: the party turns at `HOLD_TURN_TICKS
 
 - **Traps.** One in four is still armed (`OLD_TRAP_ARMED`), as the place's seed has it. Every `TRAP_LOOK_TICKS` each dwarf looks at those within `TRAP_LOOK_TILES`, and sees one with the chance `TRAP_SEEN + TRAP_SEEN_LEVEL × level` in a thousand, the level his better of mining and mechanics, twice that in a sneak. One seen is taken apart by the next to pass. One not seen goes off as the hall's own do ([19](19-defense-and-traps.md)), once. What went off or was taken apart is so on the next visit.
 - **What is shut.** A fall is a number of ticks of digging, `DIG_VAULT` before the vault and `DIG_ROOM` at a room. As many as `DIGGERS_MOST` dig at one, and a miner digs as `DIG_MINER` of them; a place at the vault is kept for him. A sneak digs softly, at `DIG_SOFT_PERCENT` of that. What was dug stays open.
-- **Who is there.** Half of them have blind stalkers, which came up out of the deep and sleep by day. The others have their own dead. These lie as bones until dusk, so that a storm, which goes in at sunrise, has the day; at dusk they are all up. A sneak goes in after dark, and they are up already. At sunrise whichever stand lie down again.
+- **Who is there.** Half of them have blind stalkers, which came up out of the deep and sleep by day. The others have their own dead. These lie as bones until dusk, so that a storm, which goes in at sunrise, has the day; at dusk they are all up. A sneak goes in after dark, and they are up already. At sunrise whichever stand lie down again: the place is not taken then, nor where they never rose (`dead_lie`: "7 of its dead lie there still."), and the log, the panel and the tale's count name the same number of them, who are there the next time. When all have been struck down nobody is there for good.
 - **The story.** Each has one: who dug it, how long it stood, how it fell, and what the last page of its book says. It is drawn on `hash(S, 'places.story', region id, name)` from [tales.md](../03-content/tales.md), and how it fell goes by who is there. The hall reads it with the place once that is known, and the last page when the vault is open. One of the player's own has its true name and year, and a page.
 
 **The barrow field.** Grass, and three to six mounds in two rows, each a chamber of stone with one of the dead in it and what lies with him. The party opens one after another from its south side (`DIG_MOUND`). By day, whoever lies in it gets up as it is opened, and the fight is with one at a time. None is opened after the tick `MOUND_UNTIL`, nor while fewer than `MOUND_FIT_PERCENT` of the fighters are unhurt. A sneak digs softly by night, and he sleeps on unless he hears it; found out, the party runs with what it holds. A mound opened is open for good, and one whose own dead was not slain has him up on the next visit.
@@ -796,7 +796,7 @@ interface Sortie {
   result?: PocketResult;         // its end, SEAL_TICKS after they left, until it is told of
   film?: Film;                   // the film of the fight, from the seal until it is told of
   cages?: EntityId[];            // empty cages of the hall's that went along
-  runner?: { tick: Tick; id: EntityId; outcome?: 'won' | 'slipped_out'; hurt: EntityId[]; dead: EntityId[] };
+  runner?: { tick: Tick; id: EntityId; outcome?: 'won' | 'slipped_out' | 'dead_lie'; hurt: EntityId[]; dead: EntityId[] };
   overdue?: true; stray?: EntityId;
   called?: true;                 // the player called them in from the hills
   out?: true; came?: Tick;       // a lair whose beast was out as they left, until they come there; and when they came
@@ -962,6 +962,7 @@ Those of the reckoning are the app's and the core's (`src/core/reckoning.ts`, `s
 |---|---|---|---|
 | `TRIAL_FIGHTS` | 12 | fights | the odds are shown from here on |
 | `TRIAL_FIGHTS_MOST` | 48 | fights | |
+| `TRIAL_FIGHTS_HOLD` | 24 | fights | the same, at a hold |
 | `ODDS_ASKED_ONE_IN` | 3 | one trial in | |
 | `TRIAL_PAUSE_MS` | 250 | ms | |
 | `FIGHT_SEATS_MAX` | 2 | threads | a third gains nothing on four cores |

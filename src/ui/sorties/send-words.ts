@@ -34,7 +34,10 @@ export function refusalText(ctx: SortieWords, order: SortieOrder, refusal: Sorti
   const { strings } = ctx;
   const { reason, n = 0, needs = 0 } = refusal;
   const say = (key: string, params: Record<string, string | number> = {}): string => strings.get(`ui.send_sortie.no.${key}`, params);
-  if (reason === 'one_out') return say('one_out', { party: sortieTitle(ctx, ctx.readers.of<SortiesReader>('27').current()?.order ?? { place: refusal.place ?? '', way: 'storm' }) });
+  if (reason === 'one_out') {
+    const out = ctx.readers.of<SortiesReader>('27').current();
+    return say(out?.state === 'returning' ? 'unpacking' : 'one_out', { party: sortieTitle(ctx, out?.order ?? { place: refusal.place ?? '', way: 'storm' }) });
+  }
   if (reason === 'out_of_reach') return say('out_of_reach', { days: n });
   if (reason === 'home_floor') return say('home_floor', { floor: SORTIE_HOME_FLOOR, n });
   if (reason === 'short_supplies') return say(refusal.what === 'drinks' ? 'short_drinks' : 'short_meals', { needs, n, days: SORTIE_LARDER_KEEP_DAYS });

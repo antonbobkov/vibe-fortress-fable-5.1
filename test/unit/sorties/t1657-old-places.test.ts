@@ -101,6 +101,22 @@ describe('who is up, and when', () => {
     expect(tale.some((l) => /restless dead (held|were)/.test(l))).toBe(true);
   }, LONG);
 
+  it('the restless dead whom the sunrise laid down are there the next time, those struck down are not, and the log says how many', () => {
+    const h = campHall({ kinds: ['old_hall'] });
+    const place = h.system().reader().place(h.camp('old_hall')) as { beast?: string };
+    place.beast = 'restless_dead';
+    const count = (): number => h.reader().holders(h.camp('old_hall')).reduce((n, r) => n + r.n, 0);
+    const before = count();
+    expect(before).toBeGreaterThan(2);
+    h.ends({ outcome: 'won', standing: before - 2, slain: [{ species: 'restless_dead', n: 2 }], laid: true });
+    h.raid('old_hall', { way: 'sneak' });
+    expect(h.events.filter((e) => e.type === 'SortieReturned')).toMatchObject([{ outcome: 'dead_lie', lie: before - 2 }]);
+    expect(h.lines.some((l) => new RegExp(`${String(before - 2)} of its dead lies? there still\\.`).test(l))).toBe(true);
+    expect(count()).toBe(before - 2);
+    h.pass(60);
+    expect(count()).toBe(before - 2);
+  }, LONG);
+
   it('a great beast in its lair does not run, and a sneak that wakes it does', () => {
     const sending = sortieParty({ size: 7, skill: 'trained', armour: 'iron' });
     const storms = [0, 1, 2].map((n) => new Pocket(sortieOnOld(sending, { kind: 'beast_lair', grain: 0, beast: 'iron_boar' }, n)).seal());

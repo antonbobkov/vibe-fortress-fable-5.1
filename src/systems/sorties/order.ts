@@ -156,7 +156,7 @@ export interface SortieView {
   /** `due` is past by `OVERDUE_DAYS`. */
   readonly overdue?: true;
   /** What the runner said: whether the place is taken or they were in and out again (absent from an older save), and who of the party is hurt or dead. */
-  readonly runner?: { readonly tick: Tick; readonly id: EntityId; readonly outcome?: 'won' | 'slipped_out'; readonly hurt: readonly EntityId[]; readonly dead: readonly EntityId[]; /** Absent: nobody. */ readonly taken?: readonly EntityId[] };
+  readonly runner?: { readonly tick: Tick; readonly id: EntityId; readonly outcome?: 'won' | 'slipped_out' | 'dead_lie'; readonly hurt: readonly EntityId[]; readonly dead: readonly EntityId[]; /** Absent: nobody. */ readonly taken?: readonly EntityId[] };
   /** How it went, once the hall has been told. */
   readonly told?: SortieTold;
   /** The tale of it, from the same day on; none of scouts. */
@@ -204,7 +204,7 @@ export interface TaleFight {
 export type FilmedEnd = Pick<PocketResult, 'outcome' | 'ticks' | 'going' | 'moments' | 'takings' | 'dead' | 'digest'> & { /** Those whom the people of the place keep; absent: nobody, or a film from before it was kept. */ readonly caged?: readonly EntityId[] };
 
 /** `empty`: nobody held the place; `looked`: scouts. */
-export type SortieOutcome = PocketOutcome | 'looked';
+export type SortieOutcome = PocketOutcome | 'looked' | 'dead_lie';
 
 export interface SortieTold {
   readonly outcome: SortieOutcome;

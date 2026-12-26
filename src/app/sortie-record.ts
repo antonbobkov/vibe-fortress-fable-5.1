@@ -6,7 +6,7 @@
 import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { PocketHolder, PocketInput, PocketWork } from '@core/pocket';
-import { fightSeed, trialSeed, type WorstCase } from '@core/reckoning';
+import { fightSeed, TRIAL_FIGHTS_HOLD, TRIAL_FIGHTS_MOST, trialSeed, type WorstCase } from '@core/reckoning';
 import { RngStream, seedFor } from '@core/rng';
 import type { EntityId, Tick } from '@core/types';
 import { cagesFor, carries, LAIR_MUSTER_TICKS, placeKind, type HeldGood, type Holders, type SortieOrder, type SortiesReader, type TurnBack } from '@systems/sorties';
@@ -164,6 +164,11 @@ export class SortieTrials implements TrialSource<SortieOrder> {
 
   about(order: SortieOrder): boolean {
     return sorties(this.hall).seenPlace(order.place)?.holders === undefined;
+  }
+
+  most(order: SortieOrder): number {
+    const kind = sorties(this.hall).seenPlace(order.place)?.kind;
+    return kind !== undefined && placeKind(this.hall.registry, kind).ground === 'hold' ? TRIAL_FIGHTS_HOLD : TRIAL_FIGHTS_MOST;
   }
 
   worst(order: SortieOrder): WorstCase {
