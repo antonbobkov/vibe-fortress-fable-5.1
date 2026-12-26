@@ -26,3 +26,7 @@ Go by the pocket and not by the cavern. A dug tile that meets undiscovered open 
 ## Done when
 
 On a save before the breach the eastern hall is seen when it is opened. A test with two pockets.
+
+## Decision
+
+As proposed: "The second cavern goes on here: a hall we had not seen, by (63,48,z12).", an alert, for a hall of 40 tiles or more; a smaller nook is seen without a line. The word of the scout stays once for each cavern: it is read from all that is seen of the cavern, so of the second hall it would mostly say the same again.

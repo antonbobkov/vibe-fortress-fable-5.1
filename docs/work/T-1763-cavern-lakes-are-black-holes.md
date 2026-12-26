@@ -25,3 +25,7 @@ Reveal every bed under air that the breach reveals. Do the same once on load for
 ## Done when
 
 On that save, loaded, the lakes are blue in graphics. A test: after a breach no water lies undiscovered under discovered air of that cavern.
+
+## Decision
+
+As proposed, and pools of magma as well. On the load of an older save each hall of a breached cavern of which a tile was seen is seen whole, with its lakes, once. On `W01-hollow` 677 tiles of water are seen under seen air and none is hidden. Look: "Open space · a cavern lake, 7 deep, 1 level down".
