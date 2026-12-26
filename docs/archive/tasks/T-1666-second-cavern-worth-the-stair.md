@@ -1,6 +1,8 @@
 # T-1666 — The second cavern gives no reason to go there
 
-**Source:** [play-test 44](../../reports/audits/2026-12-25-playtest-44.md), finding 4 · **Severity:** to decide · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 44](../../../reports/audits/2026-12-25-playtest-44.md), finding 4 · **Severity:** to decide · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

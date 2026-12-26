@@ -89,6 +89,8 @@ export interface HolderWant {
   readonly units?: boolean;
   /** The stuffing its items must have (the bed a wish waits for); absent: any. */
   readonly stuffing?: number;
+  /** Units of its types that work orders still need, which it leaves in stock (a stand's candles); absent: none. */
+  readonly leave?: number;
 }
 
 export function haulKey(itemId: EntityId): string {
@@ -1101,11 +1103,14 @@ export class Hauling {
         let short = want.count - have - onWay;
         if (short <= 0) continue;
         // A want of one stuffing looks past the pieces of others.
+        // T-1677: a stand leaves the candles that an order still needs.
+        let spare = want.leave === undefined ? Infinity : this.unspoken(want.types, coming) - want.leave;
         const look = want.stuffing === undefined ? short + 4 : want.types.reduce((n, t) => n + core.counts.available(t), 0);
         for (const it of this.host.nearestOf?.(want.types, spec.tile, look, want.materials) ?? []) {
           if (short <= 0 || made >= budget) break;
           if (want.stuffing !== undefined && (!this.answersWant(want, it) || !this.freeFromHolder(it, id, coming))) continue;
-          if (this.hasJob(it)) continue;
+          if (this.hasJob(it) || (core.get(it)?.count ?? 1) > spare) continue;
+          spare -= core.get(it)?.count ?? 1;
           this.host.jobs().create(haulKey(it), {
             type: 'haul_to_stockpile',
             priority: HAUL_PRIORITY,
@@ -1123,6 +1128,16 @@ export class Hauling {
       }
     }
     return made;
+  }
+
+  /** The available units of the types that are not on their way to a building. */
+  private unspoken(types: readonly number[], coming: ReadonlyMap<EntityId, readonly EntityId[]>): number {
+    let n = types.reduce((sum, t) => sum + this.core.counts.available(t), 0);
+    for (const [, ids] of Array.from(coming).sort(([a], [b]) => a - b)) for (const id of ids) {
+      const it = this.core.get(id);
+      if (it !== undefined && types.includes(it.type) && (it.flags & ItemFlag.Reserved) === 0 && it.carriedBy === 0) n -= it.count;
+    }
+    return n;
   }
 
   /** The item answers the want: one of its types, of one of its materials and of its stuffing when it names them. */

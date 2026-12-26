@@ -40,7 +40,7 @@ import { sulkOf } from '../../scene/sulk';
 import { CreatureRank, type SceneCreature, type SceneNeed, type SceneNeedPose, type SceneSeat, type SceneWork, type SceneWorkVerb } from '../../scene/types';
 import { appearanceOf, dwarfColors } from '../../sprites/appearance';
 import { CROWN_KEY, CROWN_RISE } from '../../sprites/art/crown';
-import { CARRY_BODY_KEYS, CARRY_BUNDLE_KEY, CARRY_CARCASS_KEY, CARRY_PLACE, carryKeyOf, type CarryPlace } from '../../sprites/art/carried';
+import { CARRY_BODY_KEYS, CARRY_BUNDLE_KEY, CARRY_CARCASS_KEY, CARRY_EMBERS_KEY, CARRY_PLACE, carryKeyOf, type CarryPlace } from '../../sprites/art/carried';
 import { CHIPS_FRAMES, CHIPS_KEY } from '../../sprites/art/chips';
 import { chiselBite, dwarfLayers, HUMANOID_FRAMES, workBite } from '../../sprites/art/creatures-humanoid';
 import { spellKey, WARD_SHELL_KEY } from '../../sprites/art/effects';
@@ -935,8 +935,12 @@ interface CarriedRowLike {
   readonly category: string;
 }
 
+/** 14 § Carry the hearth: a pan of embers, no thing of 13's. */
+const EMBERS_CARRIED: CarriedMemo = { item: 0, layers: [{ key: CARRY_EMBERS_KEY, tint: null, body: false }], place: 'hands' };
+
 /** What a creature carries, as pictures to draw at its hands or on its shoulder (23 › Creatures); null for nothing. */
 function carriedPicture(ctx: LayerContext, st: LayerState, c: SceneCreature): CarriedMemo | null {
+  if (c.embers === true) return EMBERS_CARRIED;
   const item = c.carrying;
   if (item === null) return null;
   const kept = st.carried.get(c.entity);
@@ -1006,7 +1010,7 @@ function drawCarried(ctx: LayerContext, tile: LayerTile, carried: CarriedMemo, l
   }
   const cx = x + dir * (shoulder ? CARRY_SHOULDER_SIDE : low ? CARRY_FLOOR_SIDE : behind ? 0 : CARRY_HANDS_SIDE);
   const cy = y - (low ? CARRY_FLOOR_UP : Math.round(h * (shoulder ? CARRY_SHOULDER_UP : CARRY_HANDS_UP)));
-  for (const layer of carried.layers) blit(ctx, tile, layer.key, cx, cy, 'idle', 0, facing, layer.tint, 1, clip, gold);
+  for (const layer of carried.layers) blit(ctx, tile, layer.key, cx, cy, 'idle', layer.key === CARRY_EMBERS_KEY ? ctx.animMs : 0, facing, layer.tint, 1, clip, gold);
 }
 
 /** Where a carried thing is held: its share of the carrier's height up from the feet, and px to the side it faces. */

@@ -17,3 +17,11 @@ export const LEGEND_LINGERED = 5;
 export const LEGEND_ARTIFACTS = 12;
 /** The record names the latest this many visits of great beasts (18 § Great beasts). */
 export const LEGEND_BEASTS = 12;
+/** § The hall's moments: the journal keeps this many moments, and at most `MOMENTS_PER_KIND` of one kind. */
+export const MOMENTS_KEPT = 120;
+export const MOMENTS_PER_KIND = 12;
+/** A dwarf with this many kills in the journal is a scene of its own; the `TALLY_NAMES` longest tallies are. */
+export const TALLY_KILLS = 5;
+export const TALLY_NAMES = 3;
+/** 03 § Engravings: the days between two thoughts a dwarf has about carvings. */
+export const CARVING_THOUGHT_DAYS = 14;

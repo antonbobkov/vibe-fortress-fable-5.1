@@ -16,6 +16,14 @@ export const REQUEST_SHARE = 30;
 /** Marks a unit that a good worth nothing counts for in a caravan's draw and requests (20 § Party). */
 export const CARAVAN_GOOD_VALUE_MIN = 1;
 export const REQUEST_MAX = 8;
+/** § Requests: what a request brings, at most: this many of a thing that comes singly, or lots of one that comes in lots. */
+export const REQUEST_LOTS_MAX = 3;
+/** § Requests: a trader misreads an order this often (permille, once a caravan) and brings it until the request share is spent (*unmeasured*). */
+export const REQUEST_MISREAD_PERMILLE = 50;
+/** § Requests: how many ways the traders have of saying so. */
+export const REQUEST_MISREAD_LINES = 5;
+/** § Requests: the stream of how many come and of the misreading, asked for only by a caravan with a request. */
+export const REQUEST_STREAM = '20.requests';
 export const DEPOT_WAIT_DAYS = 3;
 /** Tiles the search for where a caravan's way to the depot breaks visits at most (20 § Movement step 6). */
 export const CARAVAN_GAP_SEARCH_TILES = 40000;
@@ -130,3 +138,6 @@ export const ARTIFACT_TRADE_YEAR = 3;
 /** `20`: The reputation from which the Mountainhome's old work may also be of `ARTIFACT_TRADE_DEEP_METAL`. */
 export const ARTIFACT_TRADE_DEEP_REP = 20;
 export const ARTIFACT_TRADE_DEEP_METAL = 'deepsilver';
+/** `20` § Meals: the meals a caravan pays in full on one visit, and what it pays for the rest, in percent. */
+export const MEALS_FULL_PRICE = 30;
+export const MEALS_REST_PERCENT = 50;

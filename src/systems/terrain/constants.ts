@@ -19,6 +19,13 @@ export const CHANNEL_BASE_TICKS = 80;
 export const STEP_OFF_LOOK = 200;
 export const SMOOTH_BASE_TICKS = 120;
 export const ENGRAVE_BASE_TICKS = 300;
+/** § Engravings: every so many-th engraving shows a small thing of any hall. */
+export const CARVING_SMALL_EVERY = 4;
+/** § Engravings: how often one moment of the hall is carved, and the engravings of a hall for each time more. */
+export const CARVING_MOMENT_TIMES = 3;
+export const CARVING_MORE_PER = 150;
+/** § Engravings: the tiles about a carving in which its moment is not carved again. */
+export const CARVING_NEAR = 6;
 export const CHOP_BASE_TICKS = 90;
 export const GATHER_BASE_TICKS = 40;
 /** Per skill level; level 20 works at 100/(100+160) of base time. */
@@ -319,3 +326,15 @@ export const ARTIFACT_VAULT_MID_Z = 10;
 export const ARTIFACT_VAULT_DEEP_Z = 8;
 /** `03`: The budget of the king's tomb's relic. */
 export const ARTIFACT_RELIC_BUDGET = 6;
+/** `03` § The lanternwood grove: the most trees it has, and the fewest that make one (*unmeasured*). */
+export const GROVE_TREES = 12;
+export const GROVE_TREES_MIN = 3;
+/** `03` § The lanternwood grove: how far from its middle its trees stand, and how far from the breach it is where it can be. */
+export const GROVE_REACH = 5;
+export const GROVE_FAR = 18;
+/** `03` § The lanternwood grove: a dwarf this near a standing tree of it, on its level or one beside, has seen it; and how often it moves the same dwarf, in days. */
+export const GROVE_SEEN = 8;
+export const GROVE_AGAIN_DAYS = 28;
+/** `03` § Discovery, the word at the brink: a cavern's own floor has this many open neighbours of eight, and something growing or wet within so many tiles. */
+export const BRINK_OPEN = 5;
+export const BRINK_WILD = 3;

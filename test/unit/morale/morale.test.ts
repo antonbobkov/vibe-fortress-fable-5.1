@@ -61,6 +61,9 @@ function fixture(def: ThoughtDef): GameEvent | null {
   if (id === 'held_a_feast') e.recipeId = 'cook_feast';
   if (id.startsWith('midwinter_')) e.grade = { midwinter_great: 'great', midwinter_kept: 'fair', midwinter_poor: 'poor' }[id];
   if (id === 'thane_pleased') e.met = true;
+  if (id === 'saw_myself_carved') e.own = true;
+  if (id === 'saw_the_dead_carved') { e.scene = 'death'; e.who = 'Orm Ashbrow'; }
+  if (id === 'walked_with_the_fire') e.embers = true;
   if (id === 'kept_the_wake') e.wake = 'Orm Ashbrow';
   if (id === 'they_raised_my_friend' || id === 'friend_is_still') e.dwarfId = 1;
   if (id === 'the_mere_is_quiet') e.buried = 5;

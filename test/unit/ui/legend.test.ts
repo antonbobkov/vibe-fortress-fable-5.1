@@ -25,7 +25,7 @@ describe('T-M7-06 milestone registry and fortress legend', () => {
     const dwarf = { faction: 'fortress', name: 'Solveig Deephand' };
     const entities = { get: (id: number, component: { name: string }) => component.name === 'Item' && id === 7 ? item : component.name === 'Creature' && id === 9 ? dwarf : undefined };
     const ctx = { tick: 42, registry, world: { fortress: { milestones, populationCached: 50 }, entities, map: { zOf: () => 25 } },
-      readers: { of: () => ({ population: () => 50 }) } } as unknown as TickContext;
+      readers: { has: () => false, of: () => ({ population: () => 50 }) } } as unknown as TickContext;
     const fixtures: readonly [string, GameEvent][] = [
       ['m_hearth', { type: 'HearthLit', id: 1 }],
       ['m_metal', { type: 'ItemCrafted', itemId: 7 }],

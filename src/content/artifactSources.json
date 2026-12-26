@@ -420,5 +420,37 @@
       "pewter",
       "bismuth"
     ]
+  },
+  {
+    "id": "inspired_masonry",
+    "road": "inspired",
+    "budget": 1,
+    "roll": 2,
+    "quality": [],
+    "types": [
+      "statue",
+      "statue",
+      "table",
+      "chair"
+    ],
+    "materials": [
+      "granite",
+      "granite",
+      "marble",
+      "marble",
+      "diorite",
+      "gabbro",
+      "basalt",
+      "rhyolite",
+      "andesite",
+      "slate",
+      "gneiss",
+      "schist",
+      "quartzite",
+      "phyllite",
+      "limestone",
+      "dolomite",
+      "sandstone"
+    ]
   }
 ]

@@ -1,6 +1,8 @@
 # T-1667 — The hearth can never be moved, and the buttons say it can
 
-**Source:** [play-test 44](../../reports/audits/2026-12-25-playtest-44.md), finding 6 · **Severity:** to decide · **Size:** S for the buttons, M for the move · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-25.
+
+**Source:** [play-test 44](../../../reports/audits/2026-12-25-playtest-44.md), finding 6 · **Severity:** to decide · **Size:** S for the buttons, M for the move · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

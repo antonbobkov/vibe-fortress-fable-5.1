@@ -7,6 +7,7 @@
 import { speciesHas } from '@core/species-flags';
 import { C, type Hostile, type Party } from '@core/components';
 import { effectValue } from '@core/effects';
+import { mealName } from '@systems/workshops/meals';
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { Edge, EntityId, Tick, TileIndex } from '@core/types';
 import type { TickContext } from '@core/system';
@@ -564,6 +565,7 @@ export function despawnMember(m: EntityId, partyId: EntityId, P: Party, ctx: Tic
     if (it && it.carriedBy === m) {
       const ownerId = it.ownerId;
       const corpse = entities.get(lootId, C.Corpse);
+      const dish = mealName(entities, ctx.registry, lootId);
       // What was taken, by content id, for the line that names it: the item is gone when it is read.
       ctx.emit({
         type: 'ThiefEscaped',
@@ -574,6 +576,7 @@ export function despawnMember(m: EntityId, partyId: EntityId, P: Party, ctx: Tic
         itemType: ctx.registry.table<{ id: string }>('items').byIndex(it.type)?.id ?? '',
         material: ctx.registry.table<{ id: string }>('materials').byIndex(it.material)?.id ?? '',
         count: it.count,
+        ...(dish === null ? {} : { dish }),
         // A body is named after whose it is: its material is a stand-in (13 § Corpses).
         ...(corpse === undefined ? {} : {
           whose: corpse.dwarfName || (ctx.registry.table<{ id: string; name: string }>('creatures').byIndex(corpse.species)?.name ?? ''),

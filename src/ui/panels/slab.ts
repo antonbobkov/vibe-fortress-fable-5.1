@@ -3,6 +3,7 @@
  * A slab's name): the dead a slab can name, what a slab's own page says, and `NameSlab` from its page or
  * from the view of one that lies in stock. Presentation only.
  */
+import { dayOfSeasonOf, SEASON_NAMES, seasonOf } from '@core/calendar';
 import { C } from '@core/components';
 import type { Command } from '@core/commands';
 import type { EntityId } from '@core/types';
@@ -42,6 +43,12 @@ export function slabChoiceText(ctx: SlabContext, dead: Pick<MemorialDead, 'id' |
 function nobodyText(ctx: SlabContext): string {
   const taken = buildings(ctx as PanelContext)?.memorialDead() ?? [];
   const first = taken[0];
+  // 14 § Burial: a body out of reach can be named once it has lain long enough.
+  const soon = buildings(ctx as PanelContext)?.memorialSoon()[0];
+  if (soon !== undefined) {
+    const date = ctx.strings.get('ui.log.date', { season: ctx.strings.get(`ui.season.${SEASON_NAMES[seasonOf(soon.from)] ?? 'spring'}`), day: dayOfSeasonOf(soon.from) });
+    return ctx.strings.get('ui.slab.soon', { name: soon.name, date });
+  }
   return first === undefined ? ctx.strings.get('ui.slab.nobody') : ctx.strings.get('ui.slab.all_taken', { name: first.name });
 }
 
@@ -62,7 +69,7 @@ export function slabState(ctx: SlabContext, itemId: EntityId, standing: boolean)
   const named = ctx.readers.entities.get(itemId, C.Item)?.memorialDwarfId ?? 0;
   if (named !== 0) {
     const name = reader.deadName(named) || s.get('ui.slab.someone');
-    const kind = reader.memorialEligible(named) ? (standing ? 'rests' : 'waits') : reader.walks(named) ? 'walks' : standing ? 'rests' : 'spare';
+    const kind = reader.memorialWanted(named) ? (standing ? 'rests' : 'waits') : reader.walks(named) ? 'walks' : standing ? 'rests' : 'spare';
     return { text: s.get(`ui.slab.named.${kind}`, { name }), alert: false, action: null };
   }
   const cut = reader.slabCut(itemId);

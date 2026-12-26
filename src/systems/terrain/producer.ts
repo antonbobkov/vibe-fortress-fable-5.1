@@ -39,7 +39,9 @@ import {
   STEP_OFF_LOOK,
 } from './constants';
 import { clearPlantTransition, cutsWardstone, iceDesignationHolds, precondition, transition, type DropSpec, type TransitionRolls } from './rules/transitions';
+import { chooseScene, type Carved, type Scene } from './rules/carving';
 import { rollQuality } from './rules/engrave';
+import type { Engraving } from './state';
 import { GIANT_BONE } from './generate/boneyards';
 
 /** `03` § Digging as a job: the job type of each designation. */
@@ -434,7 +436,7 @@ export class TerrainProducer implements JobProducer {
       const skills = core.host.entities.get(worker, C.Skills);
       const level = skills === undefined ? 0 : ((skills.level[this.skillIndex(ctx, 'engraving')] ?? 0) as number);
       const quality = rollQuality(level, this.rng);
-      core.engravings.set(tile, { quality, engraverId: worker, motif: 0 });
+      core.engravings.set(tile, { quality, engraverId: worker, ...this.carve(tile, worker, ctx) });
       // An engraving rolls masterwork as an item does, and is told as one: the tile, no item.
       if (quality === 5) ctx.emit({ type: 'MasterworkCreated', itemId: 0, crafterId: worker, tile });
     }
@@ -481,6 +483,21 @@ export class TerrainProducer implements JobProducer {
       const at = isSolidBottomed(map.kindAt(c.tile)) ? c.tile : core.landingTile(c.tile);
       core.drop('giant_skull', GIANT_BONE, 1, at, JOB_TYPE_OF[kind] ?? 'terrain');
     }
+  }
+
+  /** `03` § Engravings: what the engraving on `tile` shows, with its carver's name. */
+  private carve(tile: TileIndex, worker: EntityId, ctx: TickContext): Pick<Engraving, 'motif' | 'scene' | 'by'> {
+    const by = ctx.world.entities.get(worker, C.Creature)?.name ?? '';
+    const moments = ctx.readers.has('24') ? ctx.readers.of<{ moments?(): readonly Scene[] }>('24').moments?.() ?? [] : [];
+    const carved: Carved[] = [];
+    for (const [at, e] of this.core.engravings) if (e.scene !== undefined) carved.push({ tile: at, scene: e.scene, motif: e.motif });
+    const { map } = this;
+    const apart = (a: TileIndex, b: TileIndex): number => {
+      const p = map.unpack(a);
+      const q = map.unpack(b);
+      return p.z === q.z ? Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) : Infinity;
+    };
+    return { ...chooseScene(tile, ctx.tick, by, moments, carved, apart), by };
   }
 
   /**

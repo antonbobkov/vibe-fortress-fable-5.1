@@ -1,5 +1,5 @@
 /** Caravan cargo from the authored `caravanGoods` table. */
-import { BLASTING_OIL_ITEM, OIL_CARAVAN_PERMILLE, OIL_FROM_YEAR, OIL_WAGON_LOST_PERMILLE, CARAVAN_BUNDLE_UNITS, CARAVAN_GOOD_VALUE_MIN, CARAVAN_VALUE_BASE, CARAVAN_VALUE_PER_RENOWN, CARAVAN_VALUE_PER_REP, DEEPSILVER_SALE_REP, NEVER_SOLD_ITEMS, NEVER_SOLD_MATERIALS, RARE_GOODS_REP, REQUEST_SHARE } from './constants';
+import { BLASTING_OIL_ITEM, OIL_CARAVAN_PERMILLE, OIL_FROM_YEAR, OIL_WAGON_LOST_PERMILLE, CARAVAN_BUNDLE_UNITS, CARAVAN_GOOD_VALUE_MIN, CARAVAN_VALUE_BASE, CARAVAN_VALUE_PER_RENOWN, CARAVAN_VALUE_PER_REP, DEEPSILVER_SALE_REP, NEVER_SOLD_ITEMS, NEVER_SOLD_MATERIALS, RARE_GOODS_REP, REQUEST_LOTS_MAX, REQUEST_MISREAD_PERMILLE, REQUEST_SHARE } from './constants';
 import type { TradeRequest } from './state';
 import type { Civ } from '@core/types';
 import type { Registry } from '@core/registry';
@@ -29,7 +29,7 @@ export interface GoodsEntry {
   biomes?: string[];
 }
 interface CivGoods { civ: Civ; entries: GoodsEntry[] }
-interface ItemRow { id: string; mult: number; quality: boolean; tags?: string[] }
+interface ItemRow { id: string; mult: number; quality: boolean; stack?: number; tags?: string[] }
 interface MaterialRow { id: string; class: string; value: number }
 interface SpeciesRow { id: string; value: number }
 
@@ -41,6 +41,8 @@ export interface PlannedGood {
   extra?: true;
   /** Units to a container, when the entry names its own (a sundries entry). */
   units?: number;
+  /** § Requests: brought by a trader who misread the order. */
+  misread?: true;
 }
 
 /**
@@ -111,7 +113,7 @@ function resolveMaterial(registry: Registry, key: string, reputation: number, rn
 }
 
 /** One lot of an entry, as a caravan of the people brings it; null when the tables hold nothing of the kind. */
-export function drawGood(registry: Registry, entry: GoodsEntry, reputation: number, rng: RngStream, requested?: TradeRequest): PlannedGood | null {
+export function drawGood(registry: Registry, entry: GoodsEntry, reputation: number, rng: RngStream, requested?: TradeRequest, exactly?: number): PlannedGood | null {
   const keys = Array.isArray(entry.item) ? entry.item : [entry.item];
   const packaged = entry.container !== undefined || keys.includes('drink') || keys.includes('seed') || keys.includes('flour');
   const units = (id: string): number => entry.units ?? CARAVAN_BUNDLE_UNITS[id] ?? 1;
@@ -124,7 +126,7 @@ export function drawGood(registry: Registry, entry: GoodsEntry, reputation: numb
     const pine = registry.table<MaterialRow>('materials').byId('pine');
     const kind = species.byId(key);
     if (!cage || !pine || !kind) return null;
-    const count = rng.int(entry.count[0], entry.count[1]) * units(key);
+    const count = (exactly ?? rng.int(entry.count[0], entry.count[1])) * units(key);
     return {
       type: registry.table('items').index('cage'), material: registry.table('materials').index('pine'),
       species: species.index(key), count,
@@ -142,7 +144,7 @@ export function drawGood(registry: Registry, entry: GoodsEntry, reputation: numb
   const row = registry.table<ItemRow>('items').byIndex(type);
   const mat = materials.byIndex(material);
   if (!row || !mat) return null;
-  const count = rng.int(entry.count[0], entry.count[1]) * units(key);
+  const count = (exactly ?? rng.int(entry.count[0], entry.count[1])) * units(key);
   let value = itemValue(mat.value, row.mult, 1, row.quality, count);
   const containerKey = entry.container ?? (packaged ? keys[1] : undefined);
   const container = containerKey ? registry.table('items').index(containerKey) : undefined;
@@ -181,7 +183,7 @@ export function requestEstimate(registry: Registry, civ: Civ, reputation: number
   const entry = requestedEntry(eligibleGoodsEntries(registry, civ, reputation, site), { ...request, priority: 1 });
   if (entry === undefined) return null;
   const units = entry.units ?? CARAVAN_BUNDLE_UNITS[request.itemType] ?? 1;
-  const count = entry.count[0] * units;
+  const count = (comesSingly(registry, entry, request.itemType) ? 1 : entry.count[0]) * units;
   const species = registry.table<SpeciesRow>('creatures').byId(request.itemType);
   const types = registry.table<ItemRow>('items');
   const materials = registry.table<MaterialRow>('materials');
@@ -201,6 +203,15 @@ export function requestEstimate(registry: Registry, civ: Civ, reputation: number
   if (pool.length === 0) return null;
   const value = pool.reduce((sum, mat) => sum + itemValue(mat.value, row.mult, 1, row.quality, count), 0) / pool.length;
   return { count, price: Math.round(merchantPrice(value)) };
+}
+
+/** § Requests: whether a thing asked for comes one by one (an animal, or an item that does not stack and is in no bundle), not in lots. */
+function comesSingly(registry: Registry, entry: GoodsEntry, itemType: string): boolean {
+  if (entry.materials.length === 0 && registry.table<SpeciesRow>('creatures').has(itemType)) return true;
+  if ((entry.units ?? CARAVAN_BUNDLE_UNITS[itemType] ?? 1) !== 1 || entry.container !== undefined) return false;
+  const types = registry.table<ItemRow>('items');
+  const row = types.byId(itemType) ?? types.byId(types.ids().find((id) => types.byId(id)?.tags?.includes(itemType)) ?? '');
+  return (row?.stack ?? 1) === 1;
 }
 
 /** The entry's goods: one item key or several. */
@@ -251,33 +262,51 @@ export function extraPermille(entry: GoodsEntry, requests: readonly TradeRequest
 }
 
 /**
- * Requests spend their separate share first; ordinary weighted draws spend the remainder. Each
+ * Requests spend their separate share first: each brings one to `REQUEST_LOTS_MAX` of what it asks, but the one a trader
+ * misread, which comes last and until the share is spent. Ordinary weighted draws spend the remainder, what the requests
+ * left of their share too. `asked` is the stream of how many and of the misreading, taken only by a caravan with a request. Each
  * `extra` entry then rolls once on `extraRng` (raised when a request names it) and adds one good past
  * the budget, so the budget and the ordinary draws are what they would be without it.
  */
 export function generateGoods(registry: Registry, civ: Civ, renown: number, reputation: number, requests: readonly TradeRequest[], rng: RngStream, extraRng: RngStream, site: GoodsSite = {},
-  afford = Number.POSITIVE_INFINITY): PlannedGood[] {
+  afford = Number.POSITIVE_INFINITY, asked: () => RngStream = () => rng): PlannedGood[] {
   const entries = eligibleGoodsEntries(registry, civ, reputation, site);
   const result: PlannedGood[] = [];
   const budget = caravanBudget(renown, reputation);
   let requestRemaining = Math.floor(budget * REQUEST_SHARE / 100);
-  const priorities = [...requests].sort((a, b) => b.priority - a.priority);
-  for (const request of priorities) {
+  const wanted = [...requests].sort((a, b) => b.priority - a.priority).flatMap((request) => {
     // A never-sold good is refused when it is asked for; one asked for earlier is not brought.
-    if (neverSold(request.itemType, request.material, reputation)) continue;
+    if (neverSold(request.itemType, request.material, reputation)) return [];
     // A request that names an extra good is honoured by the extra's roll, not from the share.
     const entry = requestedEntry(entries, request);
-    if (!entry || entry.extra !== undefined) continue;
-    let attempts = 0;
-    while (requestRemaining > 0 && attempts < 20) {
-      attempts += 1;
-      const good = drawGood(registry, entry, reputation, rng, request);
-      if (!good || good.value <= 0 || good.value > requestRemaining * 1.2) break;
-      result.push(good);
-      requestRemaining -= good.value;
-      // § Requests: a good dearer than the fortress's last year of trade comes once, not until the share is spent.
-      if (merchantPrice(good.value) > afford) break;
+    return entry === undefined || entry.extra !== undefined ? [] : [{ request, entry }];
+  });
+  const bring = (entry: GoodsEntry, request: TradeRequest, exactly?: number): PlannedGood | null => {
+    const good = drawGood(registry, entry, reputation, rng, request, exactly);
+    if (!good || good.value <= 0 || good.value > requestRemaining * 1.2) return null;
+    result.push(good);
+    requestRemaining -= good.value;
+    return good;
+  };
+  const orders = wanted.length === 0 ? null : asked();
+  const wrong = orders?.chance(REQUEST_MISREAD_PERMILLE) === true ? orders.pick(wanted) : null;
+  for (const want of wanted) {
+    if (want === wrong) continue;
+    const many = (orders as RngStream).int(1, REQUEST_LOTS_MAX);
+    if (comesSingly(registry, want.entry, want.request.itemType)) {
+      // § Requests: one dearer than the fortress's last year of trade comes once; as many as the share still pays for.
+      const first = bring(want.entry, want.request, 1);
+      if (first !== null && merchantPrice(first.value) <= afford) for (let n = 1; n < many; n += 1) if (bring(want.entry, want.request, 1) === null) break;
+    } else for (let n = 0; n < many; n += 1) {
+      const lot = bring(want.entry, want.request);
+      if (lot === null || merchantPrice(lot.value) > afford) break;
     }
+  }
+  if (wrong !== null) for (let n = 0; n < 20 && requestRemaining > 0; n += 1) {
+    const good = bring(wrong.entry, wrong.request);
+    if (good === null) break;
+    good.misread = true;
+    if (merchantPrice(good.value) > afford) break;
   }
 
   let remaining = budget - result.reduce((sum, good) => sum + good.value, 0);
@@ -300,6 +329,19 @@ export function generateGoods(registry: Registry, civ: Civ, renown: number, repu
     if (good) result.push({ ...good, extra: true });
   }
   return result;
+}
+
+/** § Requests: what a trader misread and how much of it he brings; null when nobody did, or no more came than a request may bring. */
+export function misreadOrder(registry: Registry, civ: Civ, reputation: number, goods: readonly PlannedGood[], site: GoodsSite = {}): { itemType: string; material: string; count: number } | null {
+  const wrong = goods.filter((g) => g.misread === true);
+  const first = wrong[0];
+  if (first === undefined) return null;
+  const itemType = first.species !== undefined ? registry.table('creatures').idOf(first.species) : registry.table('items').idOf(first.type);
+  const material = first.species !== undefined ? '' : registry.table('materials').idOf(first.material);
+  const count = wrong.reduce((sum, g) => sum + g.count, 0);
+  const entry = requestedEntry(eligibleGoodsEntries(registry, civ, reputation, site), { itemType, ...(material === '' ? {} : { material }), priority: 1 });
+  const lots = entry !== undefined && comesSingly(registry, entry, itemType) ? count / (entry.units ?? CARAVAN_BUNDLE_UNITS[itemType] ?? 1) : wrong.length;
+  return lots > REQUEST_LOTS_MAX ? { itemType, material, count } : null;
 }
 
 /**
