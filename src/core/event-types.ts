@@ -503,7 +503,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   SawMasterwork: "id, itemId",
   NeedCritical: "id, need",
   Starving: "id, need",
-  Starvation: "id[, need]",
+  Starvation: "id[, need, at]",
   SkillLevelUp: "id, skill, level",
   LegendaryReached: "id, skill",
   DwarfIdle: "id",

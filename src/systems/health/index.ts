@@ -339,7 +339,7 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
       if (!ctx.world.entities.alive(id)) return;
       if (!ctx.world.entities.has(id, C.Needs)) {
         // Animal starvation -> death
-        killCreature(ctx, id, 'starvation');
+        killCreature(ctx, id, 'starvation', 0, typeof event['at'] === 'number' ? { at: event['at'] } : {});
         return;
       }
       // Dwarf starvation: 8% of torso hp daily as wasting

@@ -75,6 +75,8 @@ export const CONDITION_PER_HOUR = 2;
 export const CONDITION_PER_GRASS = 25;
 /** Days at condition 100 before a grazer dies. */
 export const ANIMAL_STARVE_DAYS = 10;
+/** Days before its death that a grazer starving in a crate or cage is told of again (*unmeasured*). */
+export const SHUT_IN_WARN_DAYS = 3;
 /** Per species. */
 export const BREEDING_CAP_DEFAULT = 12;
 export const BREED_RADIUS = 10;

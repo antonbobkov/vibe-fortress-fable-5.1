@@ -39,12 +39,12 @@ function say(w: TestWorld, event: GameEvent): string {
 }
 
 describe('T-1584 the first winter wish', () => {
-  it('is drawn from the rows within reach; any other season from all but a winter\'s own', () => {
+  it('is drawn from the rows within reach; any other season from all', () => {
     const { w, thane } = hall('t1584-draw', WINTER - TICKS_PER_DAY);
     // The hall is Fine: Grand is 172 points off.
     const first = draw(w, thane, { winter: true, first: true });
     expect(first).toEqual(['whim_smooth_hall']);
-    expect(draw(w, thane, { winter: false, first: true })).toEqual(['whim_hall_tier']);
+    expect(draw(w, thane, { winter: false, first: true })).toEqual(['whim_hall_tier', 'whim_smooth_hall']);
     expect(draw(w, thane, { winter: true, first: false })).toEqual(['whim_hall_tier', 'whim_smooth_hall']);
     // A statue in stock is a wish to be met by placing it, and last season's miss makes way for another.
     w.spawnItem('statue', 'granite', w.index(12, 12, Z));

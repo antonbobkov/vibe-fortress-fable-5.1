@@ -4146,5 +4146,13 @@
   {
     "table": "thoughts",
     "id": "traveller_died"
+  },
+  {
+    "table": "hints",
+    "id": "hint_born"
+  },
+  {
+    "table": "hints",
+    "id": "hint_carving"
   }
 ]

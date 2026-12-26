@@ -171,7 +171,7 @@
   },
   {
     "id": "hint_no_path",
-    "trigger": "a job remains blocked unreachable for a whole day from first hourly observation, but for a designation other designations lead to (11)",
+    "trigger": "a job remains blocked unreachable for a whole day from first hourly observation, but for a designation other designations lead to (11) and a hunt, whose animal moves by itself",
     "text": "Jobs are blocked: no path. Check for doors, water and undug rock."
   },
   {
@@ -343,6 +343,16 @@
     "id": "hint_named_captain",
     "trigger": "the first CaptainArtifactWarned (18 § Artifacts in captains' hands), after its line",
     "text": "Their captain carries a named piece. What it does is in the log and under Threats. A cage trap does not care how hard it hits."
+  },
+  {
+    "id": "hint_born",
+    "trigger": "the fortress's first AnimalBorn (08 § Breeding), counting the young of its kind born that tick",
+    "text": "The hall's first young: {young}. Animals with a mate breed by themselves. [n] lists them."
+  },
+  {
+    "id": "hint_carving",
+    "trigger": "the first engraving finished (JobCompleted of an engrave job)",
+    "text": "A carving shows something that happened here: [k] on it reads it."
   },
   {
     "id": "hint_stone",

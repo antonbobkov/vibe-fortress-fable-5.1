@@ -319,6 +319,9 @@ export function groundBelow(map: MapReader, tile: TileIndex): number | null {
   return null;
 }
 
+/** What stands on soil and keeps a farm plot off it until it is felled. */
+const TREE_KINDS: ReadonlySet<TileKind> = new Set([TileKind.Tree, TileKind.Sapling]);
+
 /** The powder an order takes from stock, and how many units of it. */
 interface PowderOrder { readonly filter: ItemFilter; readonly count: number }
 
@@ -1693,8 +1696,16 @@ export class FortressScreen implements Screen {
     markStatusRow1(surface, rect, readers, this.strings, this.ui.z, speed, { ...this.viewColumns(), z: this.ui.z }, loadShedding, viewOnly);
     // A message too long for row 2 wraps onto row 3, the hover line giving way while it shows.
     let wrapped = false;
-    if (rect.rows > 1) {
-      const text2 = this.statusRow2(rect.cols - 1);
+    const text2 = rect.rows > 1 ? this.statusRow2(rect.cols - 1) : '';
+    // What the pointer is on may take both rows while row 2 has nothing but the panels' keys to show (a carving's line).
+    const under = this.hover !== null && rect.rows > 2 && this.playground === null && text2 === this.keymap.relabel(statusPanelStrip(this.strings, rect.cols - 1), this.labelContexts()) ? this.hoverLine() : '';
+    const spread = under.length + 1 > rect.cols && rect.cols > 2 ? wrapHang(under, rect.cols - 1, 0) : [];
+    if (spread.length === 2) {
+      wrapped = true;
+      surface.tooltip({ col: rect.col, row: rect.row + 1, cols: rect.cols, rows: 2 }, under);
+      spread.forEach((line, k) => labelRow(surface, rect.col, rect.row + 1 + k, rect.cols, ` ${line}`, { fg: t.text, relabel: false }));
+      markHoverPicture(surface, rect.col, rect.row + 1, readers, this.host.registry, this.hoverTile());
+    } else if (rect.rows > 1) {
       const full = ` ${text2}`;
       const chars = Array.from(full);
       // A notice that warns (a pasture that cannot feed its grazers) is drawn in the alert colour.
@@ -3243,7 +3254,7 @@ export class FortressScreen implements Screen {
   /** What a finished zone drag left out of the rectangle, by reason (a trimmed zone says so). */
   private zoneOutcome(type: string, a: TilePoint, b: TilePoint, made: number, except: EntityId = 0): { type: string; made: number; left: number; another: number; reasons: string } {
     const buildings = this.host.readers.has('14') ? this.host.readers.of<import('@systems/buildings').BuildingsReader>('14') : null;
-    const counts = { another: 0, other: 0, light: 0 };
+    const counts = { another: 0, other: 0, light: 0, trees: 0, shrubs: 0 };
     // 14 § Zones: a farm plot keeps one light, so a tile that qualifies in the other light is left out too.
     const light = this.zones.plotLight(this.ctx, type, a, b, except);
     for (const i of rectTiles(this.host.readers.map, a, b)) {
@@ -3253,13 +3264,17 @@ export class FortressScreen implements Screen {
       }
       const holder = buildings?.zoneAt(i) ?? 0;
       if (holder !== 0 && holder !== except) counts.another += 1;
+      else if (type === 'farm_plot' && TREE_KINDS.has(this.host.readers.map.kindAt(i))) counts.trees += 1;
+      else if (type === 'farm_plot' && this.host.readers.map.kindAt(i) === TileKind.Shrub) counts.shrubs += 1;
       else counts.other += 1;
     }
     const s = this.strings;
     const other = type === 'farm_plot' ? 'soil' : type === 'fishing' ? 'water' : 'walkable';
     const parts = [counts.another > 0 ? s.get('ui.zone.left.another', { n: counts.another }) : '', counts.other > 0 ? s.get(`ui.zone.left.${other}`, { n: counts.other }) : '',
+      counts.trees > 0 ? s.get('ui.zone.left.trees', { n: counts.trees }) : '',
+      counts.shrubs > 0 ? s.get('ui.zone.left.shrubs', { n: counts.shrubs }) : '',
       counts.light > 0 ? s.get(`ui.zone.left.${light === true ? 'dark' : 'lit'}`, { n: counts.light }) : ''].filter((t) => t !== '');
-    return { type, made, left: counts.another + counts.other + counts.light, another: counts.another, reasons: parts.join(', ') };
+    return { type, made, left: counts.another + counts.other + counts.light + counts.trees + counts.shrubs, another: counts.another, reasons: parts.join(', ') };
   }
 
   /** The zone a drag just asked for, and the zones of its type before it: its message and selection wait for the zone to exist. */

@@ -340,7 +340,7 @@ What the Thane may wish for in a season ([10](../02-systems/10-dwarves.md) § Th
 | `whim_engraved_room` | engraved | every smoothed tile of the Thane's `bedroom` engraved | 1 | first | "an engraved bedroom" |
 | `whim_fine_furniture` | room | `table` and `chair` of fine quality in a `dining_hall` | 1 | — | "a fine table and chair in the dining hall" |
 | `whim_superior` | stock | any item of superior quality | 1 | — | "something superior, of anyone's make" |
-| `whim_smooth_hall` | smoothed | the natural stone of the `hearth_hall`, floors and walls | 1 | only | "a smooth hearth hall" |
+| `whim_smooth_hall` | smoothed | the natural stone of the `hearth_hall`, floors and walls | 1 | first | "a smooth hearth hall" |
 | `whim_smooth_room` | smoothed | the natural stone of the Thane's `bedroom`, floors and walls | 1 | last | "a smooth bedroom" |
 
 ## Habits

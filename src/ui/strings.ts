@@ -1550,6 +1550,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.zone.left.another': '{n} belong to another zone',
   'ui.zone.left.walkable': '{n} not walkable',
   'ui.zone.left.soil': '{n} not soil',
+  'ui.zone.left.trees': '{n} under trees',
+  'ui.zone.left.shrubs': '{n} under shrubs',
   'ui.zone.left.water': '{n} not beside deep water',
   'ui.zone.left.lit': '{n} lit, the plot is dark',
   'ui.zone.left.dark': '{n} dark, the plot is lit',
@@ -3195,6 +3197,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // A container its output goes into: a barrel that holds drink is no barrel for the next brew.
   'ui.block.waiting_for_container': 'Waiting for an {item} ({n}, all in use)',
   'ui.block.waiting_for_property': 'Waiting for {item} ({n} available; {other} {others} not {property})',
+  // Which plants brew, for a still among plants that do not (the first ones in stock, and three that do).
+  'ui.block.brews': '{plants} {n|!does|!do} not brew; barley, dimcap and berries do.',
   'ui.block.property_item': '{property} {item}',
   'ui.workshop.input_property_none': '{item} ({other} {others}, none {property})',
   'ui.material_property.brewable': 'brewable',
@@ -3249,6 +3253,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.labor_manager.cell_child': '{labor} · priority {priority}',
   'ui.labor_manager.on': 'on',
   'ui.labor_manager.off': 'off',
+  'ui.labor_manager.legend.none': 'on, without skill',
+  'ui.labor_manager.legend.skill': 'on, skill {from} or more',
   'ui.labor_manager.no_dwarves': 'There are no dwarves to give labors to.',
   'ui.labor_manager.marked': '{n} of {total} marked',
   'ui.labor_manager.dwarf': 'Dwarf',

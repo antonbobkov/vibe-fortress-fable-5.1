@@ -56,10 +56,11 @@ function shortSchedule(strings: Strings, value: SchedulePreview | null | undefin
  * The schedule preview's breakers row (18 § Siege breakers): each role that can come at the schedule
  * peril, from when, roles of the same date together, soonest first: "Breakers: picklocks from Spring,
  * Y2; rams from Autumn, Y2; sappers and powder crews from Spring, Y5." A role whose renown floor the
- * fortress has not reached says so: "sappers (renown 20)". Null where no breaker comes.
+ * fortress has not reached says so: "sappers (renown 20)". Null where no breaker comes. With `year`,
+ * the present one, a role is left out until the year before it can come.
  */
-export function breakersPreviewText(strings: Strings, threats: ThreatsReader | null): string | null {
-  const preview = threats?.breakerPreview() ?? [];
+export function breakersPreviewText(strings: Strings, threats: ThreatsReader | null, year = Infinity): string | null {
+  const preview = (threats?.breakerPreview() ?? []).filter((b) => b.year <= year + 1);
   if (preview.length === 0) return null;
   const renown = threats?.renown() ?? 0;
   const groups: { when: string; roles: string[] }[] = [];
@@ -457,7 +458,7 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
     row += 1;
   }
   // 18 § Siege breakers: when each breaker can first come, wrapped under itself.
-  const breakers = breakersPreviewText(ctx.strings, threats);
+  const breakers = breakersPreviewText(ctx.strings, threats, ctx.readers.calendar.year);
   if (breakers !== null) {
     for (const part of wrapHang(breakers, width, 2)) {
       if (row >= rect.row + rect.rows) break;

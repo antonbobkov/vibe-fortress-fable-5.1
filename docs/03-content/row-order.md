@@ -1045,3 +1045,5 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | traveller_tale |
 | thoughts | traveller_same_tale |
 | thoughts | traveller_died |
+| hints | hint_born |
+| hints | hint_carving |

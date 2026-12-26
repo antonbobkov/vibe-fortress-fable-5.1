@@ -22,7 +22,7 @@ import type { WorkshopsReader } from '@systems/workshops';
 import type { UiState } from './ui-state';
 import type { AnnouncementLog } from './announcements';
 import { HINT_CHECK_HOURS, HINT_FOOD_DAYS, HINT_FOOD_DAYS_PER_ITEM, QUALITY_HINT_TIER, THANE_HINT_DWARVES, WALK_HINT_ERRANDS, WALK_HINT_TILES } from './constants';
-import { itemName, studyHostOf, withArticle } from './messages';
+import { itemName, speciesPlural, studyHostOf, withArticle } from './messages';
 import { raidArrival, withRam } from './raid-lines';
 import { DESIGNATION_IDS, fortressReach } from './panels/designate';
 import { foodAtHand } from './food-at-hand';
@@ -132,6 +132,8 @@ export interface HintFacts {
   butcherUnknown?: boolean;
   /** 13 § Artifacts: the fortress's first `ArtifactGained` (shown on its event). */
   artifactGained?: boolean;
+  youngBorn?: boolean;
+  carvingMade?: boolean;
   /** 18 § Artifacts in captains' hands: the first warning of a captain with an artifact (shown on its event). */
   captainNamed?: boolean;
   /** 12: a workshop first stood idle for want of a stone, with none in the fortress (`onEvents`), never by the hourly facts. */
@@ -215,6 +217,8 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_brought': return f.workshopBrought === true;
     case 'hint_butcher_unknown': return f.butcherUnknown === true;
     case 'hint_artifact': return f.artifactGained === true;
+    case 'hint_born': return f.youngBorn === true;
+    case 'hint_carving': return f.carvingMade === true;
     case 'hint_named_captain': return f.captainNamed === true;
     case 'hint_stone': return f.stoneMissing === true;
     case 'hint_ore': return f.oreMissing === true;
@@ -338,6 +342,9 @@ export class HintEngine {
       // 10 § Inspiration: the first idea, and the first yes.
       if (event.type === 'InspirationOffered') this.show('hint_inspiration', readers.calendar.tick);
       if (event.type === 'InspirationAnswered' && event['answer'] === 'yes') this.show('hint_inspiration_yes', readers.calendar.tick);
+      // 08 § Breeding: the hall's first young; 03 § Engravings: its first carving can be read.
+      if (event.type === 'AnimalBorn' && !this.ui.hintsShown.includes('hint_born')) this.show('hint_born', readers.calendar.tick, true, this.bornText(events));
+      if (event.type === 'JobCompleted' && event['jobType'] === 'engrave') this.show('hint_carving', readers.calendar.tick);
       if (event.type === 'ArtifactGained') this.show('hint_artifact', readers.calendar.tick);
       if (event.type === 'DayPassed' && readers.has('11')) {
         const jobs = readers.of<JobsReader>('11');
@@ -388,6 +395,16 @@ export class HintEngine {
     if (!vacant) { this.ui.hintPending = this.ui.hintPending.filter((pending) => pending !== id); return; }
     if (this.pending(id)) this.show(id, readers.calendar.tick);
     else this.markId(id);
+  }
+
+  /** `hint_born`'s words: the young of the first kind born, counted ("The hall's first litter: 3 dogs. …"). */
+  private bornText(events: readonly GameEvent[]): string {
+    const born = events.filter((event) => event.type === 'AnimalBorn');
+    const species = String(born[0]?.['species'] ?? '');
+    const row = this.registry.table<{ id: string; name: string; plural?: string }>('creatures').byId(species);
+    const n = born.filter((event) => event['species'] === species).length;
+    const young = n === 1 ? withArticle(this.log.strings, row?.name ?? species) : `${n} ${speciesPlural(row)}`;
+    return this.log.strings.get('hint.hint_born', { young });
   }
 
   /** The crafter of an `ItemCrafted` is Legendary in its recipe's skill. */
@@ -658,7 +675,7 @@ export class HintEngine {
   private noPath(readers: ReaderSet): boolean {
     this.clocked = true;
     const since = new Map(this.ui.hintUnreachableSince);
-    const jobs = readers.has('11') ? readers.of<JobsReader>('11').list().filter(j => j.state === 'blocked' && j.blockedReason === 'unreachable') : [];
+    const jobs = readers.has('11') ? readers.of<JobsReader>('11').list().filter(j => j.state === 'blocked' && j.blockedReason === 'unreachable' && readers.of<JobsReader>('11').typeOf(j.id) !== 'hunt') : [];
     const waits = this.waitsForDigs(readers, jobs);
     this.ui.hintUnreachableSince = jobs.filter(j => !waits.has(j.id))
       .map((j): [number, number] => [j.id, since.get(j.id) ?? readers.calendar.tick]).sort((a, b) => a[0] - b[0]);
