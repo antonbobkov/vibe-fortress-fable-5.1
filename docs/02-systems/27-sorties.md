@@ -611,28 +611,28 @@ With a medic, a miner and a mule along, seven trained in iron, 24 fights a cell;
 
 The takings of a lair are with stolen goods worth 400 to 800 ☼ in it, and without what its beast took from the hall.
 
-**The odds at a steading and a grove, measured.** 48 fights a cell, over places of 8, 10, 12 and 15 guards in equal parts; trained dwarves, one in four with a crossbow, with a medic, a handler and two mules, who turn back at a third. In each cell: won of twelve, dead, taken, ☼ brought home.
+**The odds at a steading and a grove, measured** with the rules of the front (16: four to a tile, and who stands behind goes round). 48 fights a cell, over places of 8, 10, 12 and 15 guards in equal parts; trained dwarves, one in four with a crossbow, with a medic, a handler and two mules, who turn back at a third. In each cell: won of twelve, dead, taken, ☼ brought home.
 
 | | steading, stormed | steading, by stealth | grove, stormed | grove, by stealth |
 |---|---|---|---|---|
-| 7 in iron | 8.5 · 1.2 · 0.3 · 1,450 | 6.8 · 1.5 · 0.7 · 970 | 9.0 · 2.0 · 0.1 · 600 | 10.0 · 1.3 · 0.1 · 780 |
-| 7 in steel | 9.8 · 1.2 · 0.2 · 1,770 | 8.5 · 1.3 · 0.2 · 1,410 | 9.5 · 1.9 · 0.1 · 590 | 10.0 · 1.2 · 0.0 · 820 |
-| 14 in iron | 11.8 · 1.2 · 0.0 · 2,940 | 11.5 · 1.8 · 0.2 · 2,590 | 11.5 · 2.0 · 0.0 · 1,160 | 11.8 · 1.5 · 0.0 · 1,270 |
+| 7 in iron | 6.0 · 1.8 · 0.4 · 940 | 7.0 · 1.8 · 0.6 · 860 | 8.8 · 2.1 · 0.1 · 560 | 10.0 · 1.2 · 0.1 · 810 |
+| 7 in steel | 7.8 · 1.8 · 0.3 · 1,100 | 8.0 · 1.8 · 0.5 · 1,170 | 9.5 · 1.8 · 0.1 · 620 | 10.8 · 1.2 · 0.0 · 850 |
+| 14 in iron | 11.5 · 1.5 · 0.1 · 2,710 | 12.0 · 2.3 · 0.0 · 2,490 | 12.0 · 2.0 · 0.0 · 1,220 | 11.8 · 1.3 · 0.0 · 1,310 |
 
 No party was lost. By the guards who are there, stormed, won of twelve (12 fights a cell):
 
 | | 8 | 10 | 12 | 15 |
 |---|---|---|---|---|
-| steading, 7 in iron | 11 | 10 | 11 | 2 |
-| steading, 7 in steel | 12 | 12 | 12 | 3 |
-| steading, 14 in iron | 12 | 12 | 12 | 11 |
-| grove, 7 in iron | 12 | 12 | 9 | 3 |
-| grove, 7 in steel | 12 | 12 | 9 | 5 |
-| grove, 14 in iron | 12 | 12 | 12 | 10 |
+| steading, 7 in iron | 10 | 9 | 5 | 0 |
+| steading, 7 in steel | 11 | 10 | 10 | 0 |
+| steading, 14 in iron | 12 | 12 | 12 | 10 |
+| grove, 7 in iron | 12 | 11 | 10 | 2 |
+| grove, 7 in steel | 12 | 12 | 10 | 4 |
+| grove, 14 in iron | 12 | 12 | 12 | 12 |
 
-One squad is enough for a small place and not for a full one, so it pays to send scouts. A sneak is seldom quiet: about one in twelve of seven dwarves, and hardly any of fourteen, come away unheard. To a storm the bows cost more lives than the spears do, and steel is of little help against them. A grove brings home less, for its goods are light in worth for their weight.
+One squad is enough for a small place and not for a full one, so it pays to send scouts. A sneak is seldom quiet: about one in twelve of seven dwarves, and hardly any of fourteen, come away unheard. Steel is of little help against the bows. A grove brings home less, for its goods are light in worth for their weight.
 
-What the send screen shows for the same parties, before scouts, is near this: over the twelve cells it is off by one win in twelve, 0.2 dead and 95 ☼ on average, now above and now below, and no cell by more than 48 fights may be off by chance. It draws the guards from all that such a place may have, so for one of 15 it is too hopeful, for seven who storm it by 4 to 8 wins in twelve. It says itself that the odds may be far off.
+What the send screen shows for the same parties, before scouts, is near this: over the twelve cells it is off by one win in twelve, 0.2 dead and 80 ☼ on average, more often below than above, and no cell by more than 48 fights may be off by chance. It draws the guards from all that such a place may have, so for one of 15 it is too hopeful, for seven who storm it by 4 to 8 wins in twelve. It says itself that the odds may be far off.
 
 ## State
 

@@ -32,7 +32,7 @@ All of it is built. `PLACE_WAVE_BUILT` is still 1: no hall hears of these places
 - Guards at home fight better than on the road, and the Wildwood shoots iron there: with their caravans' wooden arrows no dwarf in iron was hurt.
 - The Wildwood's guards fight in the yard. On the boards they could not shoot at those below, and nothing came of it.
 - The Wildwood's pens have horses, reindeer and dogs, no bears or lynxes.
-- Two squads win 11 or 12 in twelve, where the design guessed 8. It stays so: the price of a steading is not in the fight.
+- Two squads win nearly always, 11.5 to 12 in twelve, where the design guessed 8. It stays so: the price of a steading is not in the fight.
 - The greedy have a thought of their own, +2.
 
 ## Still open
