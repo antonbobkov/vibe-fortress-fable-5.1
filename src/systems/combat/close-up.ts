@@ -40,10 +40,9 @@ export function foesBeside(ctx: TickContext, m: EntityId, tile: TileIndex, targe
   return out.sort((a, b) => a.id - b.id);
 }
 
-/** Whether a soldier strikes or shoots the foe it holds from where it stands. */
-function strikesHeld(ctx: TickContext, m: EntityId, tile: TileIndex, targets: TargetManager): boolean {
-  const held = targets.targetOf(m);
-  const at = held === 0 ? -1 : tileOf(ctx, held);
+/** Whether a soldier on `tile` strikes or shoots a creature from there; not one that is nowhere on the map, nor 0. */
+export function strikesFromHere(ctx: TickContext, m: EntityId, tile: TileIndex, foe: EntityId): boolean {
+  const at = foe === 0 ? -1 : tileOf(ctx, foe);
   if (at < 0) return false;
   if (beside(ctx, tile, at)) return true;
   const entities = ctx.world.entities as EntityStore;
@@ -55,7 +54,7 @@ function strikesHeld(ctx: TickContext, m: EntityId, tile: TileIndex, targets: Ta
 
 /** A soldier on `hold` who cannot strike the foe it holds lets go of him for one at arm's length. */
 export function strikeWhoIsBeside(ctx: TickContext, m: EntityId, tile: TileIndex, targets: TargetManager): void {
-  if (strikesHeld(ctx, m, tile, targets)) return;
+  if (strikesFromHere(ctx, m, tile, targets.targetOf(m))) return;
   const foe = foesBeside(ctx, m, tile, targets)[0];
   if (foe !== undefined) targets.setTarget(m, foe.id);
 }
@@ -113,7 +112,7 @@ export function stepCloseUp(ctx: TickContext, members: readonly Posted[], target
   const squad = new Set(members.map((m) => m.id));
   for (const f of about) for (const t of [f.tile, ...ctx.world.map.neighbors8(f.tile)]) {
     if (crowd.has(t)) continue;
-    crowd.set(t, ctx.readers.spatial.at(t).filter((id) => !squad.has(id) && entities.get(id, C.Soldier)?.onDuty === true && strikesHeld(ctx, id, t, targets)).length);
+    crowd.set(t, ctx.readers.spatial.at(t).filter((id) => !squad.has(id) && entities.get(id, C.Soldier)?.onDuty === true && strikesFromHere(ctx, id, t, targets.targetOf(id))).length);
   }
   const stand = (tile: TileIndex): void => { crowd.set(tile, (crowd.get(tile) ?? 0) + 1); };
   const free: Posted[] = [];
@@ -121,7 +120,7 @@ export function stepCloseUp(ctx: TickContext, members: readonly Posted[], target
     if (!m.up) continue;
     const tile = tileOf(ctx, m.id);
     if (rangeOf(entities, ctx.registry, m.id) !== undefined) continue;
-    if (strikesHeld(ctx, m.id, tile, targets) && inFront(ctx.readers, m.id, tile, (e) => targets.targetOf(e))) stand(tile);
+    if (strikesFromHere(ctx, m.id, tile, targets.targetOf(m.id)) && inFront(ctx.readers, m.id, tile, (e) => targets.targetOf(e))) stand(tile);
     else free.push(m);
   }
   for (const m of free) {
