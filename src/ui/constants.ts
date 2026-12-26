@@ -49,8 +49,20 @@ export const FIGHT_QUIET_TICKS = 1200;
 /** A `FireStarted` within this many ticks of a `LightningStrike` on its tile is that strike's fire (two materials ticks). */
 export const LIGHTNING_FIRE_TICKS = 20;
 
-/** The lightning note names the zone or building nearest the fire within this many tiles; farther, it names none. */
+/** A fire's line names the zone or building nearest it within this many tiles; farther, it burns out in the wilds. */
 export const LIGHTNING_PLACE_RADIUS = 30;
+/** 05 § Player-facing behavior, a fire that spreads: the tiles a fire has taken when it is told (*unmeasured*). */
+export const FIRE_TOLD_TILES = 10;
+/** It is the forest that burns, not the grass, once this many trees have caught. */
+export const FIRE_FOREST_TREES = 3;
+/** A fire that starts within this many tiles of a burning one is part of it. */
+export const FIRE_JOIN_TILES = 3;
+/** A fire's line says which way it goes once its burning tiles lie this far from its first, on the average. */
+export const FIRE_HEADING_TILES = 3;
+/** A fire's last line names this many kinds of goods it took, the most first, and counts the rest. */
+export const FIRE_TOOK_KINDS = 3;
+/** It names at most this many of those it burned; more are counted. */
+export const FIRE_BURNED_NAMES = 4;
 
 /** The immigrants line names each newcomer, with their best skill, in a wave of at most this many; a larger wave is counted. */
 export const LOG_IMMIGRANT_NAMES = 4;

@@ -506,8 +506,14 @@ This entire document.
 | `LOG_DEDUP_TICKS` | 100 | *unmeasured* |
 | `LOG_ENGAGEMENT_TICKS` | 300 | The fortress's engagement line stays open while its blows come within this many ticks of each other (six hours); a blow after a longer quiet opens a new one (*unmeasured*) |
 | `FIGHT_QUIET_TICKS` | 1200 | A fight ends after this many ticks (a day) with no blow of it; its first death pauses and its later ones do not (§ Announcements and the log, Deaths in a fight) (*unmeasured*) |
-| `LIGHTNING_FIRE_TICKS` | 20 | A `FireStarted` within this many ticks (two materials ticks) of a `LightningStrike` on its tile is that strike's fire, told by the lightning note (05 § Player-facing behavior) |
-| `LIGHTNING_PLACE_RADIUS` | 30 | The lightning note names the zone or building nearest the fire within this many tiles; farther, "out in the wilds" (*unmeasured*) |
+| `LIGHTNING_FIRE_TICKS` | 20 | A `FireStarted` within this many ticks (two materials ticks) of a `LightningStrike` on its tile is that strike's fire, which has no line until it spreads (05 § Player-facing behavior) |
+| `LIGHTNING_PLACE_RADIUS` | 30 | A fire's line names the zone or building nearest it within this many tiles; farther, "out in the wilds" (*unmeasured*) |
+| `FIRE_TOLD_TILES` | 10 | The tiles a fire has taken when it is told (05 § Player-facing behavior; *unmeasured*) |
+| `FIRE_FOREST_TREES` | 3 | The trees that have caught when it is the forest that burns, not the grass |
+| `FIRE_JOIN_TILES` | 3 | A fire that starts this near a burning one is part of it |
+| `FIRE_HEADING_TILES` | 3 | How far its burning tiles lie from its first, on the average, before its line says which way it goes |
+| `FIRE_TOOK_KINDS` | 3 | The kinds of goods a fire's last line names; the rest are counted |
+| `FIRE_BURNED_NAMES` | 4 | The dwarves it names at most; more are counted |
 | `LEGEND_EPITAPHS` | 10 | The epitaphs of the legend record's *Remembered* list (§ The legend record) |
 | `LEGEND_LINGERED` | 5 | The lingerers laid to rest that the legend record names (§ The legend record) |
 | `LEGEND_BEASTS` | 12 | The visits of great beasts that the legend record names (§ The legend record) |

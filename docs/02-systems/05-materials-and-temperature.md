@@ -135,18 +135,21 @@ None.
 
 ### Events emitted
 
-`TemperatureTick { }` (each materials tick; 04 processes freeze and thaw on it), `FireStarted { tile }`, `FireSpread { tiles[] }`, `FireOut { tiles[] }`, `BurnDamage { id, amount }`, `ItemMelted { id }`, `IceMelted { tiles[] }` (§ Ice constructions).
+`TemperatureTick { }` (each materials tick; 04 processes freeze and thaw on it), `FireStarted { tile }`, `FireSpread { tiles[], set? }`, `FireOut { tiles[], set? }` (`set`: § A set fire), `BurnDamage { id, amount }`, `ItemMelted { id }`, `IceMelted { tiles[] }` (§ Ice constructions).
 
 ### Registrations
 
-Overlay `temperature` (a color ramp per tile, computed lazily for visible tiles only); inspector section `tile › temperature`; announcements for `FireStarted` (alert, "A fire has started."; a fire a `LightningStrike` started is told by the lightning note instead, § Player-facing behavior), `FireOut` (note) and `IceMelted` (note, `announce.ice_melted`).
+Overlay `temperature` (a color ramp per tile, computed lazily for visible tiles only); inspector section `tile › temperature`; announcements for `FireStarted` (alert, "A fire has started."; a fire a `LightningStrike` started is told once it spreads, § Player-facing behavior), `FireOut` (note, once a fire) and `IceMelted` (note, `announce.ice_melted`).
 
 ## Player-facing behavior
 
 - Fire renders as `^` or `‼` in yellow-red alternating each half second on burning tiles; ash as a dark gray floor.
 - The temperature overlay uses blue to red; the look cursor shows "−4 °C, freezing" in words.
-- Announcements: first fire of a burn event as an alert that centers the view; fire out as a note.
-- Lightning's fire is a note, not the alert: a `FireStarted` on a tile a `LightningStrike` named within `LIGHTNING_FIRE_TICKS` (24) before it is that strike's fire, and its line names the zone or building nearest the burning tile, its focus that tile, so the log's go-to jumps there: "Lightning set a fire near Pasture #1." (`announce.lightning_fire`). The place is the nearest tile with a zone (a stockpile by its name, "Stockpile #2 (Food)") or a building ("Carpenter's workshop #1"), searched in squares of growing size around the fire out to `LIGHTNING_PLACE_RADIUS` (24) tiles, on its level and the levels above and below; with none so near, "Lightning set a fire out in the wilds." (`announce.lightning_fire_wilds`). A strike lights its one tile, so each strike has one note, and the fire's spread adds none; identical notes on one day merge with a count as any line does, the merged line going to the newer fire. It does not flash or pause. A strike that lights nothing has no line; a fire out of sight burns as any fire does.
+- **A fire is told as one fire, not tile by tile.** A fire is the burning tiles that touch, from its first to its last; two that meet are one, and a fire that starts within `FIRE_JOIN_TILES` of a burning tile is part of that one. What raiders set fire to is no such fire: their own lines tell it (18 § Siege breakers, Wrecking).
+  - **How it starts.** A `FireStarted` is an alert ("A fire has started."), unless lightning lit it: a strike's fire (a `FireStarted` within `LIGHTNING_FIRE_TICKS` of a `LightningStrike` on its tile) has no line while it is small, and a strike that lights nothing has none. A storm that harms nothing makes the storm's own line and no other.
+  - **When it spreads.** At `FIRE_TOLD_TILES` tiles an alert says so, and the view goes there unless the player is in the middle of something: "The forest is burning near Bedroom #1: 40 tiles, and it goes east." (`announce.wildfire.forest`; `.grass` while fewer than `FIRE_FOREST_TREES` trees have caught). It names the zone or building nearest its first tile within `LIGHTNING_PLACE_RADIUS`, else "out in the wilds", and the side it goes to once its burning tiles lie `FIRE_HEADING_TILES` from its first on the average. The count and the side keep up with the fire where the line stands, with no flash and no pause. A fire that was told as it started keeps its one line, which takes these words.
+  - **When it reaches the hall.** The first time it burns on or beside a building, a stockpile or a farm plot, one alert more: "The fire has reached Stockpile #1 (Food)." For a fire nobody was told of yet: "A fire burns at Mason's workshop #1."
+  - **When it is out.** One note, when no tile of it burns, with what it took: the trees, the `FIRE_TOOK_KINDS` kinds of goods it took the most of, the rest counted, and the dwarves of the hall it burned: "The fire has burned out. It took 31 trees and 26 logs, and burned Asa, Magnar and Vidar." One that nobody was told of has this line only when it took goods or burned somebody, and says where it was. The fires that burn are saved with the interface (`UiState.fires`).
 
 ## Tuning constants
 

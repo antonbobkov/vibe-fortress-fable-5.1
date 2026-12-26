@@ -23,7 +23,7 @@ import { HIVE_FLOWERS_MIN, HIVE_FLOWER_RADIUS } from '@systems/animals/constants
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
-import { HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MIASMA_PLACES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS, LIGHTNING_PLACE_RADIUS } from './constants';
+import { HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MIASMA_PLACES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { artifactFrom } from './panels/look-artifact';
 import { dayWords, deadNames, grantedWords, lingererTile, seekParams } from './panels/look-lingerer';
@@ -38,7 +38,7 @@ import { noDressingToBeHad } from './hospital';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { REVENANT_SPECIES } from '@systems/threats/revenant';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
-import { artifactWords, capitalize, enchantedName, finePiece, qualityWord, inputLackOf, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, nearestPlace, speciesPlural, stackName, tradeWaitFor, whimHowText, whimProgressText, withArticle, zonesByNumber } from './messages';
+import { artifactWords, capitalize, enchantedName, finePiece, qualityWord, inputLackOf, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimHowText, whimProgressText, withArticle, zonesByNumber } from './messages';
 import { markFigure } from './panels/context';
 import { NAMES_LONG, NAMES_READ } from '@systems/dwarves/constants';
 import { moodTierName } from './panels/mood';
@@ -71,6 +71,8 @@ import { placeWords } from './sorties/words';
 import { grudgeSubject, struckText, thingsText, writtenText } from './sorties/grudge-words';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
+import { fireNear, fireSays, firesFound, newFire, type FireTold } from './fire-watch';
+import type { MaterialsReader } from '@systems/materials';
 import { drinkWords, type DrinkStock, type FoodTold } from './drink-low';
 import type { ShutOut } from './shut-out';
 import { huntAmmo } from './hunt-ammo';
@@ -256,6 +258,9 @@ export interface VerminTaken {
   n: number;
 }
 
+/** 05 § Player-facing behavior: the lines that keep up with a fire while it burns. */
+const FIRE_BURNS: ReadonlySet<string> = new Set(['announce.fire_started', 'announce.wildfire.forest', 'announce.wildfire.grass']);
+
 export class AnnouncementLog {
   /** The fortress's engagement line while its blows keep coming (presentation state, not saved). */
   private engagement: Engagement | null = null;
@@ -296,7 +301,7 @@ export class AnnouncementLog {
   private readonly monsterLines = new Map<number, { line: LogLine; counts: Map<number, number> }>();
   /** The fortress dwarves whose death lines came within the day, by id (`rememberDeath`; not saved). */
   private readonly deaths = new Map<number, DeathRecord>();
-  /** The tiles lightning struck lately and the tick of each, until their fire starts (`announceLightningFire`; not saved). */
+  /** The tiles lightning struck lately and the tick of each, until their fire starts (`announceFire`; not saved). */
   private readonly strikes = new Map<TileIndex, number>();
   /** 08 § Player-facing behavior: the dangerous animals told as driven off, each once while the game is open. */
   private readonly drivenOff = new Set<EntityId>();
@@ -313,7 +318,7 @@ export class AnnouncementLog {
     /** The game's strings, which every line is worded from. */
     readonly strings: Strings,
     private readonly registry: Registry,
-    private readonly history: { miasmaAdvised?: boolean; waterFroze?: boolean; cropHarvested?: boolean; verminTaken?: VerminTaken[] } = {},
+    private readonly history: { miasmaAdvised?: boolean; waterFroze?: boolean; cropHarvested?: boolean; verminTaken?: VerminTaken[]; fires?: FireTold[] | null } = {},
   ) {}
 
   /** Load the rows systems registered (`register.announcement`). */
@@ -1143,12 +1148,9 @@ export class AnnouncementLog {
     // 06 § Registrations: the spring line says the river runs again only after outdoor water froze or thawed.
     if (event.type === 'TileFrozen' || event.type === 'TileThawed') { this.history.waterFroze = true; return null; }
     if (event.type === 'CreatureFled') return this.announceDrivenOff(Number(fields['id']) as EntityId, Number(fields['from'] ?? 0) as EntityId, readers, tick);
-    // 05 § Fire: a strike makes no line; the fire it starts, if it starts one, has the lightning note.
+    // 05 § Player-facing behavior: a strike makes no line; nor does the fire it starts, until it spreads.
     if (event.type === 'LightningStrike' && typeof fields['tile'] === 'number') { this.strikes.set(fields['tile'], tick); return null; }
-    if (event.type === 'FireStarted' && typeof fields['tile'] === 'number') {
-      const lightning = this.announceLightningFire(fields['tile'], readers, tick);
-      if (lightning !== null) return lightning;
-    }
+    if (['FireStarted', 'FireSpread', 'FireOut', 'BurnDamage'].includes(event.type) || (event.type === 'ItemDestroyed' && fields['reason'] === 'burned')) return this.announceFire(event, readers, tick);
     if (event.type === 'HourPassed') {
       this.announceFilled(readers, tick);
       const heat = this.announceHeat(readers, tick);
@@ -1190,8 +1192,6 @@ export class AnnouncementLog {
     }
     // 03 § Blasting, a stair broken: a stair with another way round it is no news.
     if (event.type === 'StairsBlown' && !stairsCut(readers, fields)) return null;
-    // 05 § Fire, A set fire: what the raiders burned is told by its own line.
-    if (event.type === 'FireOut' && fields['set'] === true) return null;
     if (event.type === 'CropDied') return this.announceFrost(fields, readers, tick, spec);
     if (event.type === 'ObsidianFormed') return this.announceObsidian(fields, readers, tick, spec);
     if (event.type === 'MistProduced') return this.announceMist(fields, readers, tick, spec);
@@ -1526,22 +1526,44 @@ export class AnnouncementLog {
   }
 
   /**
-   * 05 § Fire, the lightning note: a `FireStarted` on a tile lightning struck within
-   * `LIGHTNING_FIRE_TICKS` is that strike's fire, and its line is a note that names the zone or
-   * building nearest it, its focus the burning tile: "Lightning set a fire near Pasture #1.", or with
-   * none within `LIGHTNING_PLACE_RADIUS` "Lightning set a fire out in the wilds.". A strike's fire is
-   * its one tile, so a strike has one note; the fire's spread makes none. A note merged into the
-   * day's identical line takes the newer fire's tile. Null for any other fire.
+   * 05 § Player-facing behavior, a fire that spreads ({@link fireSays}): a fire has one alert when it has grown,
+   * whose words keep up with it where it stands, one more when it first reaches something of the hall's, and one
+   * note when it is out. A `FireStarted` on a tile lightning struck within `LIGHTNING_FIRE_TICKS` makes no line,
+   * nor one beside a fire that burns; any other keeps its own alert, which takes the words of the fire it grows to.
+   * What raiders set fire to (`set`) is told by its own line.
    */
-  private announceLightningFire(tile: TileIndex, readers: ReaderSet, tick: number): Announced | null {
-    for (const [struck, at] of this.strikes) if (tick - at > LIGHTNING_FIRE_TICKS) this.strikes.delete(struck);
-    if (!this.strikes.delete(tile)) return null;
-    const place = nearestPlace({ readers, registry: this.registry, strings: this.strings }, tile, LIGHTNING_PLACE_RADIUS);
-    const said = place === null ? this.say('announce.lightning_fire_wilds') : this.say('announce.lightning_fire', { place });
-    const line = this.append('note', said.text, tick, tile, undefined, said.key);
-    // A second strike's note merged into the day's line goes to the newer fire.
-    line.focus = tile;
-    return this.done(line);
+  private announceFire(event: GameEvent, readers: ReaderSet, tick: number): Announced | null {
+    const fields = event as unknown as Record<string, unknown>;
+    if (fields['set'] === true || !readers.has('05')) return null;
+    const materials = readers.of<MaterialsReader>('05');
+    const named = new Set(Array.isArray(fields['tiles']) ? fields['tiles'] as TileIndex[] : [fields['tile'] as TileIndex]);
+    const fires = this.history.fires ??= firesFound(readers, materials.burningTiles().filter((t) => !named.has(t) && materials.burnableTile(t)));
+    if (event.type === 'FireStarted') {
+      const tile = fields['tile'];
+      if (typeof tile !== 'number') return null;
+      for (const [struck, at] of this.strikes) if (tick - at > LIGHTNING_FIRE_TICKS) this.strikes.delete(struck);
+      const lightning = this.strikes.delete(tile);
+      if (fireNear(readers, fires, tile) !== undefined) return this.announceFire({ type: 'FireSpread', tiles: [tile] } as unknown as GameEvent, readers, tick);
+      const fire = newFire(readers, tile);
+      fires.push(fire);
+      if (lightning) return null;
+      fire.told = true;
+      const line = this.append('alert', this.strings.get('announce.fire_started'), tick, tile, undefined, 'announce.fire_started');
+      // A second fire's alert merged into the day's line goes to the newer fire.
+      line.focus = tile;
+      return this.done(line);
+    }
+    let shown: Announced | null = null;
+    for (const said of fireSays({ readers, registry: this.registry, strings: this.strings }, fires, event)) {
+      if (said.what === 'grows') {
+        const line = [...this.lines].reverse().find((l) => l.focus === said.focus && FIRE_BURNS.has(l.key ?? ''));
+        if (line !== undefined) { line.text = said.text; line.key = said.key; line.count = 1; }
+        continue;
+      }
+      const line = this.append(said.what === 'out' ? 'note' : 'alert', said.text, tick, said.focus, undefined, said.key);
+      if (shown === null || said.what === 'burning') shown = this.done(line);
+    }
+    return shown;
   }
 
   /**

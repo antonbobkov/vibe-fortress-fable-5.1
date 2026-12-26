@@ -765,6 +765,8 @@ export class FortressScreen implements Screen {
    */
   private greatMoment(event: GameEvent, done: Announced): void {
     // 27 § The muster: a question to the player. With both pauses off nothing stops: the line says what comes of no answer.
+    // 05 § Player-facing behavior: a fire that spreads takes the view there, once.
+    if (event.type === 'FireSpread' && done.severity === 'alert' && done.focus !== undefined && !this.occupied()) this.focusLine(done.focus);
     if (event.type === 'SortieShort' && (this.settings.autoPauseDanger || this.settings.autoPauseAlert)) this.host.openMuster?.();
     if (event.type !== 'CavernBreached' && event.type !== 'MidwinterFeast') return;
     if (this.settings.autoPauseDanger || this.settings.autoPauseAlert) {
