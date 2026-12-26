@@ -1,10 +1,11 @@
 /** What a great beast does on its own ground and nowhere else: `02-systems/27-sorties.md` § The fight, *At home*. */
 
 import { C } from '@core/components';
+import type { GameEvent } from '@core/events';
 import { RngStream, seedFor } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
-import { afterToughness, armorReduction, getAttribute, throughEnchantedArmor, weightedPickPart, type BodyPlanRow } from '@systems/combat/melee';
-import { addEffect } from '@systems/magic/cast';
+import { blowPast } from '@systems/combat/melee';
+import { addEffect, putToFlight } from '@systems/magic/cast';
 import { skillLevel } from '@systems/magic/rune';
 import { HOME_TRAITS, type HomeTrait } from '@systems/sorties/fight';
 import type { PartyHost } from './pocket-party';
@@ -19,8 +20,8 @@ export class BeastsAtHome {
   /** The next tick each may do it, once it has seen one of them. */
   private readonly next = new Map<EntityId, number>();
 
-  /** Those that have done it once. */
-  private readonly told = new Set<EntityId>();
+  /** The kinds that have done it once. */
+  private readonly told = new Set<string>();
 
   constructor(private readonly host: PartyHost) {
     this.rng = new RngStream(seedFor(host.input.seed, 'at_home'));
@@ -37,8 +38,9 @@ export class BeastsAtHome {
       const hit = this.reached(id, trait);
       if (hit.length === 0) continue;
       this.next.set(id, this.host.ticks + trait.every);
-      if (!this.told.has(id)) this.host.note('at_home', { by: id, what: holder?.species ?? '', n: hit.length });
-      this.told.add(id);
+      const what = holder?.species ?? '';
+      if (!this.told.has(what)) this.host.note('at_home', { by: id, what, n: hit.length });
+      this.told.add(what);
       for (const who of hit) this.feel(who, id, trait);
     }
   }
@@ -68,20 +70,11 @@ export class BeastsAtHome {
     const { world, registry, tick } = this.host.game;
     const { entities } = world;
     const { damage, type = 'blunt', through = type === 'blunt' ? 25 : 0, breath, reels, slows, scares } = trait;
-    if (damage !== undefined) {
-      const species = registry.table<{ id: string; plan: string }>('creatures').byIndex(entities.get(who, C.Creature)?.species ?? 0);
-      const plan = registry.table<BodyPlanRow>('bodyPlans').byId(species?.plan ?? '');
-      const part = plan === undefined ? 'torso' : weightedPickPart(this.rng, plan, entities.get(who, C.Body), false);
-      const raw = breath === true && (entities.get(who, C.Equipment)?.shield ?? 0) !== 0 ? damage / 2 : damage;
-      const past = Math.max((raw * through) / 100, raw - armorReduction(entities, registry, who, part, type, tick));
-      const amount = afterToughness(throughEnchantedArmor(entities, registry, who, part, type, past), getAttribute(entities, who, 'tou'));
-      if (amount > 0) world.emit({ type: 'DamageDealt', defenderId: who, part, damageType: type, amount, attackerId: by, weaponId: 0 });
-    }
+    const ctx = { world, registry, tick, emit: (e: GameEvent) => { world.emit(e); } };
+    if (damage !== undefined) blowPast(ctx, this.rng, who, by, { damage: breath === true && (entities.get(who, C.Equipment)?.shield ?? 0) !== 0 ? damage / 2 : damage, type, through });
     const soldier = entities.get(who, C.Soldier);
     if (reels !== undefined && soldier !== undefined) soldier.cooldownUntil = Math.max(soldier.cooldownUntil, tick + reels);
     if (slows !== undefined) addEffect(entities, who, { kind: 'slow', value: SLOWED, until: tick + slows, sourceId: by }, registry);
-    if (scares !== undefined && ARMS.every((skill) => skillLevel(entities, registry, who, skill) <= scares.level)) {
-      if (addEffect(entities, who, { kind: 'flee', value: 1, until: tick + scares.ticks, sourceId: by }, registry)) world.emit({ type: 'PutToFlight', id: who, sourceId: by });
-    }
+    if (scares !== undefined && ARMS.every((skill) => skillLevel(entities, registry, who, skill) <= scares.level)) putToFlight(ctx, who, by, scares.ticks);
   }
 }

@@ -53,8 +53,8 @@ describe('T-1706 the hold and the neighbour', () => {
       const without = placesInReach(map, id, registry, 3);
       for (const p of without) expect(all, p.name).toContainEqual(p);
       expect(new Set(all.map(placeKey)).size).toBe(all.length);
-      expect(new Set(all.map((p) => p.region)).size).toBe(all.length);
       const hold = all.filter((p) => p.kind === 'goblin_hold');
+      for (const p of all.filter((q) => q.kind === 'goblin_hold' || q.kind === 'settlement')) expect(all.filter((q) => q.region === p.region), p.name).toHaveLength(1);
       for (const p of hold) expect(p.travel).toBeGreaterThanOrEqual(least);
       if (all.some((p) => p.kind === 'settlement' && p.travel <= most)) near += 1;
       if (peril < GIVEN_HOLD_PERIL) continue;

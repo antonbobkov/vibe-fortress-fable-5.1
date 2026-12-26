@@ -19,9 +19,14 @@ function fight(sending: typeof trained, beast: string, n: number, way: PocketWay
   const input = sortieOnOld(sending, { kind: 'beast_lair', grain: 0, beast }, n, { way });
   const pocket = new Pocket(input);
   const events: GameEvent[] = [];
-  pocket.game.world.onEvents((some) => { events.push(...some); });
+  /** How many of them were burnt in one tick. */
+  const breaths: number[] = [];
+  pocket.game.world.onEvents((some) => {
+    events.push(...some);
+    breaths.push(some.filter((e) => e.type === 'DamageDealt' && e['damageType'] === 'burn').length);
+  });
   const result = pocket.seal();
-  return { input, result, events, own: result.moments.filter((m) => m.kind === 'at_home') };
+  return { input, result, events, breaths, own: result.moments.filter((m) => m.kind === 'at_home') };
 }
 
 describe('T-1710 a great beast at home', () => {
@@ -40,9 +45,9 @@ describe('T-1710 a great beast at home', () => {
 
   it('breathes down a whole line of them, the same each time it is worked out', () => {
     const hits = [0, 1, 2, 3].map((n) => {
-      const { result, own } = fight(trained, 'hoard_drake', n);
+      const { result, breaths } = fight(trained, 'hoard_drake', n);
       expect(fight(trained, 'hoard_drake', n).result.digest).toBe(result.digest);
-      return own[0]?.n ?? 0;
+      return Math.max(0, ...breaths);
     });
     expect(Math.max(...hits)).toBeGreaterThan(1);
   }, LONG);

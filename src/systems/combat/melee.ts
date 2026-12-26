@@ -117,7 +117,7 @@ interface SpeciesRow {
   readonly attacks: readonly AttackDef[];
 }
 
-export interface BodyPlanRow {
+interface BodyPlanRow {
   readonly id: string;
   readonly parts: Record<BodySlot, { hit: number; hpFactor: number }>;
 }
@@ -896,4 +896,18 @@ export function resolveMelee(
   }
 
   return { outcome: 'hit', damage, part, damageType: atkType };
+}
+
+/** A blow nobody parries or dodges, on some part of him: a great beast's at home (27 § The fight, *At home*). `through`: so much of a hundred of it comes past any armour. */
+export function blowPast(
+  { world: { entities }, registry, tick, emit }: { readonly world: { readonly entities: EntityStore }; readonly registry: Registry; readonly tick: number; readonly emit: TickContext['emit'] },
+  rng: RngStream, defenderId: EntityId, attackerId: EntityId, { damage, type, through }: { readonly damage: number; readonly type: DamageType | string; readonly through: number },
+): void {
+  const species = registry.table<{ id: string; plan: string }>('creatures').byIndex(entities.get(defenderId, C.Creature)?.species ?? 0);
+  const plan = registry.table<BodyPlanRow>('bodyPlans').byId(species?.plan ?? '');
+  const part = plan === undefined ? 'torso' : weightedPickPart(rng, plan, entities.get(defenderId, C.Body), false);
+  const past = Math.max((damage * through) / 100, damage - armorReduction(entities, registry, defenderId, part, type, tick));
+  const amount = afterToughness(throughEnchantedArmor(entities, registry, defenderId, part, type, past), getAttribute(entities, defenderId, 'tou'));
+  // 25 § Effects: under `fire_immune` a burn does nothing.
+  if (amount > 0 && !immuneToBurn(entities, defenderId, type, tick)) emit({ type: 'DamageDealt', defenderId, part, damageType: type, amount, attackerId, weaponId: 0 });
 }
