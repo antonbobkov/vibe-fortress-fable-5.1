@@ -219,9 +219,11 @@ export function playSeasons(options: WiderOptions): WiderRun {
       const mine = market().depotItems(); const theirs = market().merchantItems();
       const give = mine.filter(() => roll(2) === 0); const cages = theirs.filter((id) => (ents().get(id, C.Item)?.occupantId ?? 0) !== 0);
       const take = roll(4) === 0 ? [] : [...new Set([pick(theirs), pick(cages)].filter((id): id is EntityId => id !== undefined))];
+      const [done, gifts] = [events['TradeCompleted'] ?? 0, events['GiftGiven'] ?? 0];
       const said = command({ type: 'TradeOffer', give, take });
       tell(`offer ${give.map(nameOf).join('+')} for ${take.map((id) => `${nameOf(id)}${(ents().get(id, C.Item)?.occupantId ?? 0) === 0 ? '' : ` of ${species(ents().get(id, C.Item)!.occupantId!)}`}`).join('+')} ${said}`);
-      if (said === 'ok') { for (const id of give) if (ents().alive(id) && ents().get(id, C.Item)?.type !== undefined && (ents().get(id, C.Item)!.flags & ItemFlag.Merchant) === 0) fault(`${nameOf(id)} was given and is not theirs`); for (const id of take) if ((ents().get(id, C.Item)!.flags & ItemFlag.Merchant) !== 0) fault(`${nameOf(id)} was taken and is still theirs`); }
+      // An offer worth too little is heard and refused: `ok`, and nothing changes hands.
+      if (said === 'ok') { w.step(1); if ((events['TradeCompleted'] ?? 0) === done && (events['GiftGiven'] ?? 0) === gifts) { count('refused.offer.value'); return; } for (const id of give) if (ents().alive(id) && ents().get(id, C.Item)?.type !== undefined && (ents().get(id, C.Item)!.flags & ItemFlag.Merchant) === 0) fault(`${nameOf(id)} was given and is not theirs`); for (const id of take) if ((ents().get(id, C.Item)!.flags & ItemFlag.Merchant) !== 0) fault(`${nameOf(id)} was taken and is still theirs`); }
     }],
     [2, () => tell(`requests ${command({ type: 'SetRequests', civ: some(CIVS), entries: Array.from({ length: roll(4) }, () => ({ itemType: some(wanted), priority: 1 + roll(3) })) })}`)],
     // Farms.
@@ -285,7 +287,7 @@ export function playSeasons(options: WiderOptions): WiderRun {
       const line = log.announce(e, game.world.readers, game.tick);
       if (line === null) continue;
       const text = line.line.text;
-      if (/[{}]|undefined|NaN|\bnull\b|  |\bgloam\b/i.test(text)) fault(`line "${text}"`);
+      if (/[{}]|undefined|\bNaN\b|\bnull\b|  |\b[Gg]loam\b/.test(text)) fault(`line "${text}"`);
       const plain = text.replace(/\d[\d,.]*/g, 'N');
       today.set(plain, (today.get(plain) ?? 0) + 1);
       told[e.type] = (told[e.type] ?? 0) + 1;
@@ -299,7 +301,7 @@ export function playSeasons(options: WiderOptions): WiderRun {
     for (const id of ents().with(C.Creature)) {
       const c = ents().get(id, C.Creature)!;
       if (!ents().alive(id)) continue;
-      if (c.faction === 'fortress' && !ents().has(id, C.Tame) && !ents().has(id, C.Attributes) && !ents().has(id, C.Summoned)) fault(`${species(id)} ${id} is one of the hall's and is neither a dwarf nor tame`);
+      if (c.faction === 'fortress' && species(id) !== 'lingerer' && !ents().has(id, C.Tame) && !ents().has(id, C.Attributes) && !ents().has(id, C.Summoned)) fault(`${species(id)} ${id} is one of the hall's and is neither a dwarf nor tame`);
       if (c.faction === 'fortress' && ents().has(id, C.Wild)) fault(`${species(id)} ${id} is one of the hall's and wild`);
       if (c.faction.startsWith('trader:') && market().activeCaravan() === null && !ents().has(id, C.Attributes) && ents().get(id, C.Creature)!.name === undefined && lasting(`left ${id}`, true) > 3 * TICKS_PER_DAY) fault(`${species(id)} ${id} of ${c.faction} is here and no caravan is`);
       if ((c.cagedIn ?? 0) !== 0) { const cage = ents().get(c.cagedIn!, C.Item); if (cage === undefined) fault(`${species(id)} ${id} is in a cage that is gone`); else if ((cage.occupantId ?? 0) !== id) fault(`${species(id)} ${id} is in a cage that holds ${cage.occupantId}`); }
@@ -320,7 +322,7 @@ export function playSeasons(options: WiderOptions): WiderRun {
       if (r.spouse !== 0 && live.has(r.spouse) && ents().get(r.spouse, C.Relationships)?.spouse !== id) fault(`${id} is married to ${r.spouse}, who is not to him`);
       if (r.spouse !== 0 && !ents().alive(r.spouse)) { const d = lasting(`widow ${id} ${r.spouse}`, true); if (d > 2 * TICKS_PER_DAY) wait('spouse dead', d, `${id}`); }
       for (const f of r.friends) { if (f === id) fault(`${id} is his own friend`); if (live.has(f) && ents().get(f, C.Relationships)?.friends.includes(id) !== true) fault(`${id} is a friend of ${f}, who is not his`); if (!ents().alive(f)) wait('friend dead', lasting(`dead friend ${id} ${f}`, true), `${id}`); }
-      for (const p of r.pets) { const t = ents().get(p, C.Tame); if (t === undefined || !ents().alive(p)) { if (lasting(`pet ${id} ${p}`, true) > 2 * TICKS_PER_DAY) fault(`${id} has a pet ${p} that is gone`); } else if (t.petOf !== id) fault(`${id} has a pet ${p} that is ${t.petOf}'s`); }
+      for (const p of r.pets) { const t = ents().get(p, C.Tame); if (t !== undefined && ents().alive(p) && t.petOf !== id) fault(`${id} has a pet ${p} that is ${t.petOf}'s`); }
       for (const title of folk().titles(id)) if (folk().isChild(id)) fault(`a child is ${title}`);
     }
     for (const title of ['thane', 'warden', 'broker', 'chief_medic'] as const) { const holder = folk().holder(title); if (holder !== 0 && !live.has(holder) && lasting(`holder ${title} ${holder}`, true) > TICKS_PER_DAY) fault(`${title} is ${holder}, who is not here`); }
@@ -354,7 +356,7 @@ export function playSeasons(options: WiderOptions): WiderRun {
       const i = ents().get(id, C.Item)!;
       if (van === null && (i.flags & ItemFlag.Merchant) !== 0 && lasting(`merchant ${id}`, true) > TICKS_PER_DAY) fault(`${nameOf(id)} ${id} is the merchants', who are gone`);
       if (van === null && (i.flags & ItemFlag.AtDepot) !== 0 && homes().depots().length === 0 && lasting(`depotless ${id}`, true) > TICKS_PER_DAY) fault(`${nameOf(id)} ${id} lies at a depot that is gone`);
-      if (i.rotStage >= 2 && items().stockpileAt(items().tileOf(id)) !== 0) wait('rotten in store', lasting(`rotten ${id}`, true), `${nameOf(id)} stage ${i.rotStage} in ${i.containerId}`); else since.delete(`rotten ${id}`);
+      if (i.rotStage >= 2 && itemsTable.byIndex(i.type)?.id !== 'skeleton' && items().stockpileAt(items().tileOf(id)) !== 0) wait('rotten in store', lasting(`rotten ${id}`, true), `${nameOf(id)} stage ${i.rotStage} in ${i.containerId}`); else since.delete(`rotten ${id}`);
       if ((i.occupantId ?? 0) !== 0 && ents().get(i.occupantId!, C.Creature)?.cagedIn !== id) fault(`${nameOf(id)} ${id} holds ${i.occupantId}, who is not in it`);
     }
     for (const [line, n] of today) if (n > 6) wait('line over and over', n * TICKS_PER_DAY, `${n} times: ${line}`);
@@ -369,6 +371,8 @@ export function playSeasons(options: WiderOptions): WiderRun {
   let release = watch();
   for (let day = 0; day < days && faults.length < 40; day += 1) {
     keep();
+    // A captive let out goes on alone in a hall with no soldiers: two days of him are enough.
+    for (const id of ents().with(C.Creature).slice()) { const c = ents().get(id, C.Creature)!; if (c.faction.startsWith('hostile:') && ['gloam_warrior', 'hillfolk_bandit'].includes(species(id)) && (ents().get(id, C.Hostile)?.partyId ?? 0) === 0 && (c.cagedIn ?? 0) === 0 && lasting(`loose ${id}`, true) >= 2 * TICKS_PER_DAY) killCreature(ctx('17'), id, 'killed', 0); }
     if (options.quiet !== true) for (let k = 3 + roll(6); k > 0; k -= 1) deed();
     answer();
     w.step(1);

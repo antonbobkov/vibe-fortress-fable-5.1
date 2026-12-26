@@ -376,7 +376,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CaptainCalls` | `partyId, id, dwarfId, name, captain, until, tile` | 18 (a raid's captain stands before the hall and calls a dwarf out; § What an old hall is worth) | ui |
 | `CaptainAnswered` | `partyId, how, dwarfId, name, captain, tile` | 18 (`how`: `won`, `lost`, `spared`, `refused`, `broken`) | ui |
 | `CaravanHeld` | `civ, edge, days` | 20 (goblins lie on its road; § Movement, the road held) | ui |
-| `CaravanTurnedBack` | `civ, edge` | 20 | ui |
+| `CaravanTurnedBack` | `civ, edge` | 20 (nobody cleared its road; with `reason: passes`, the passes were shut at temper 4 and it never set out) | ui |
+| `BanditsHandedOver` | `civ, count` | 20 (the Hillfolk's caravan takes the hall's caged bandits home; § Reputation effects) | ui |
 
 For a need errand's `ItemReleased`, `jobId` carries the eating or drinking dwarf's id; for a job reservation it carries the job id.
 

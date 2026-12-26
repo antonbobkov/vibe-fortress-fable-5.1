@@ -59,6 +59,8 @@ export interface ActiveCaravan {
   astray?: Record<number, EntityId>;
   /** § Old work: the artifact it brought to sell, until the fortress buys it; `last` the second time (omitted when none). */
   oldWork?: { itemId: EntityId; last?: true };
+  /** § Reputation effects: the cages with the hall's caught Hillfolk bandits, which it takes home and does not sell (omitted when none). */
+  outlaws?: EntityId[];
 }
 
 export interface TradeStateV1 {

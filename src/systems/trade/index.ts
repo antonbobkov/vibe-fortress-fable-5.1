@@ -132,7 +132,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       // § Party, Old work: the artifact it has to sell heads the list.
       merchantItems: () => {
         const work = this.active?.oldWork?.itemId ?? 0;
-        const goods = this.active?.goods.filter((id) => ((ctx.world.entities.get(id, C.Item)?.flags ?? 0) & ItemFlag.Merchant) !== 0 && !this.packed(ctx, id)) ?? [];
+        const goods = this.active?.goods.filter((id) => ((ctx.world.entities.get(id, C.Item)?.flags ?? 0) & ItemFlag.Merchant) !== 0 && !this.packed(ctx, id) && this.active?.outlaws?.includes(id) !== true) ?? [];
         return goods.includes(work) ? [work, ...goods.filter((id) => id !== work)] : goods;
       },
       requests: (civ) => (this.requestsState[civ] ?? []).map((r) => ({ ...r })),
@@ -186,7 +186,9 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       workCentiTicks: (job) => (job as Job).key.startsWith('trade:') ? 100 : undefined,
     });
     ctx.register.announcement('CaravanHeld', { severity: 'alert', stringKey: 'announce.caravan_held' });
+    ctx.register.announcement('CaravanTurnedBack', { severity: 'alert', stringKey: 'announce.caravan_passes_shut', oneOf: { field: 'reason', values: ['passes'] } });
     ctx.register.announcement('CaravanTurnedBack', { severity: 'alert', stringKey: 'announce.caravan_turned_back' });
+    ctx.register.announcement('BanditsHandedOver', { severity: 'note', stringKey: 'announce.bandits_handed_over' });
     ctx.register.announcement('CaravanArrived', { severity: 'alert', stringKey: 'announce.caravan_arrived_furs', oneOf: { field: 'furs', values: [true] } });
     ctx.register.announcement('CaravanArrived', { severity: 'alert', stringKey: 'announce.caravan_arrived' });
     ctx.register.announcement('CaravanWaiting', { severity: 'alert', stringKey: 'announce.caravan_unreachable', oneOf: { field: 'reason', values: ['unreachable'] } });
@@ -337,7 +339,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
 
   /** § Reputation effects: what the caravan's goods cost now, old work apart: one costly piece must not make every other trade small. */
   private priceOnOffer(ctx: InitContext, a: ActiveCaravan): number {
-    return a.goods.reduce((sum, id) => id === a.oldWork?.itemId || this.packed(ctx, id) || ((ctx.world.entities.get(id, C.Item)?.flags ?? 0) & ItemFlag.Merchant) === 0
+    return a.goods.reduce((sum, id) => id === a.oldWork?.itemId || a.outlaws?.includes(id) === true || this.packed(ctx, id) || ((ctx.world.entities.get(id, C.Item)?.flags ?? 0) & ItemFlag.Merchant) === 0
       ? sum : sum + this.price(ctx, a.civ, id), 0);
   }
 
@@ -551,6 +553,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       if (!item || item.containerId !== a.depotId || (item.flags & ItemFlag.Merchant) !== (merchant ? ItemFlag.Merchant : 0)) return -1;
       if (!merchant && (item.flags & ItemFlag.AtDepot) === 0) return -1;
       if ((item.flags & (ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned)) !== 0) return -1;
+      // § Reputation effects: the outlaws they take home are not for sale.
+      if (merchant && a.outlaws?.includes(line.itemId) === true) return -1;
       const count = line.count || item.count;
       if (count > item.count) return -1;
       return this.parts(ctx, line.itemId).reduce((sum, part) => sum +
@@ -614,7 +618,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       if (!toMerchant && a.oldWork?.itemId === id) delete a.oldWork;
       const beast = items.get(id)?.occupantId ?? 0;
       const occupant = ctx.world.entities.get(beast, C.Creature);
-      if (occupant) ctx.world.entities.add(beast, C.Creature, { ...occupant, faction: toMerchant ? `trader:${a.civ}` : 'fortress' });
+      if (occupant) ctx.world.entities.add(beast, C.Creature, { ...occupant, faction: toMerchant ? `trader:${a.civ}` : this.ownFaction(ctx, beast) });
       // 08 § Cages, Sold: its mark is the old owner's.
       const tame = ctx.world.entities.get(beast, C.Tame);
       if (tame?.forSale !== undefined) ctx.world.entities.add(beast, C.Tame, unmarkSale(tame));
@@ -944,18 +948,36 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     if (civ === 'hillfolk' && this.active) {
       const bandit = ctx.registry.table('creatures').index('hillfolk_bandit');
       let carrier = 0;
+      const taken: EntityId[] = [];
+      let led = 0;
       for (const id of this.active.animals) if (ctx.world.entities.alive(id)) { carrier = id; break; }
       // The caged bandits: among the items that hold a creature, in entity order.
       if (carrier) for (const id of ctx.readers.of<ItemsReader>('13').occupiedCages()) {
         const item = ctx.world.entities.get(id, C.Item);
         const creature = ctx.world.entities.get(item?.occupantId ?? 0, C.Creature);
         if (!item || !creature || creature.species !== bandit || !ctx.world.entities.alive(item.occupantId ?? 0) || (item.flags & ItemFlag.Merchant) !== 0) continue;
+        if ((item.flags & ItemFlag.Installed) !== 0) {
+          // One in a cage the hall has built is led out of it, and the cage stands, empty.
+          const beast = item.occupantId as EntityId;
+          for (const at of ctx.world.entities.with(C.Building)) {
+            const built = ctx.world.entities.get(at, C.Building);
+            if (built?.settings['occupantId'] === beast) ctx.world.entities.add(at, C.Building, { ...built, settings: { ...built.settings, occupantId: 0 } });
+          }
+          ctx.world.services.items?.setOccupant?.(id, 0);
+          this.sellOccupant(ctx, beast, civ);
+          led += 1;
+          this.reputation(ctx, civ, REP_BANDIT_CAGED, 'bandit_caged');
+          continue;
+        }
         if (!ctx.world.services.items?.putIn(id, carrier)) continue;
         ctx.world.services.items?.setFlag(id, ItemFlag.AtDepot, false);
         ctx.world.services.items?.setFlag(id, ItemFlag.Merchant, true);
         this.active.goods.push(id);
+        taken.push(id);
         this.reputation(ctx, civ, REP_BANDIT_CAGED, 'bandit_caged');
       }
+      if (taken.length > 0) this.active.outlaws = taken;
+      if (taken.length + led > 0) ctx.emit({ type: 'BanditsHandedOver', civ, count: taken.length + led });
     }
     this.lastBroughtState[civ] = goods.map((good) => good.species === undefined
       ? ctx.registry.table('items').idOf(good.type) : ctx.registry.table('creatures').idOf(good.species));
@@ -1197,7 +1219,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
         ctx.world.services.items?.setFlag(id, ItemFlag.Merchant, false);
         if (it.occupantId) {
           const creature = ctx.world.entities.get(it.occupantId, C.Creature);
-          if (creature) ctx.world.entities.add(it.occupantId, C.Creature, { ...creature, faction: 'fortress' });
+          if (creature) ctx.world.entities.add(it.occupantId, C.Creature, { ...creature, faction: this.ownFaction(ctx, it.occupantId) });
         }
         continue;
       }
@@ -1220,6 +1242,24 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     this.sessionState = null;
     this.returnDepotGoods(ctx);
     this.freeLooseGoods(ctx);
+    this.freeStrays(ctx);
+  }
+
+  /** § Movement step 4: what a caravan that is gone leaves on the map (a dead guard's arms, arrows shot) is nobody's but the hall's. */
+  private freeStrays(ctx: TickContext): void {
+    const items = ctx.readers.of<ItemsReader>('13');
+    for (const id of ctx.world.entities.with(C.Item)) {
+      const item = ctx.world.entities.get(id, C.Item);
+      if (item === undefined || (item.flags & ItemFlag.Merchant) === 0) continue;
+      ctx.world.services.items?.setFlag(id, ItemFlag.Merchant, false);
+      if (item.containerId === 0 && item.carriedBy === 0 && items.tileOf(id) >= 0) ctx.world.services.items?.dropAt(id, items.tileOf(id));
+    }
+  }
+
+  /** § Party: whose a caged creature is that comes from the merchants to the hall: a tame beast is the hall's, any other its own kind's still. */
+  private ownFaction(ctx: TickContext, id: EntityId): string {
+    if (ctx.world.entities.has(id, C.Tame)) return 'fortress';
+    return ctx.registry.table<{ id: string; factionDefault?: string }>('creatures').byIndex(ctx.world.entities.get(id, C.Creature)?.species ?? 0)?.factionDefault ?? 'wild';
   }
 
   /** 19 § Caged creatures: what a creature sold in its cage wears goes with it; an artifact among it is `sold`. */
@@ -1335,7 +1375,11 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
         if (this.active) { entry.nextArrivalTick += TICKS_PER_DAY; continue; }
         if (this.roadHeld(ctx, civ, entry)) continue;
         entry.nextArrivalTick = arrivalTick(civ, year + 1, this.rng);
-        if (skipCaravan(ctx.world.fortress.reputation[civ] ?? 0, year, entry.banUntilYear, this.spec?.temper ?? 0, this.rng)) continue;
+        if (skipCaravan(ctx.world.fortress.reputation[civ] ?? 0, year, entry.banUntilYear, this.spec?.temper ?? 0, this.rng)) {
+          // One that would have come: the passes stopped it, and the hall is told not to wait.
+          if (!this.banned(civ, ctx.world.fortress.reputation[civ] ?? 0, year)) ctx.emit({ type: 'CaravanTurnedBack', civ, edge: this.spec?.civEdges[civ] ?? 'n', reason: 'passes' });
+          continue;
+        }
         this.arrive(ctx, civ);
       }
     } else if (event.type === 'YearPassed') {

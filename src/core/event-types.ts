@@ -406,6 +406,7 @@ export const EVENT_TYPES = [
   'CaptainAnswered',
   'CaravanHeld',
   'CaravanTurnedBack',
+  'BanditsHandedOver',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -814,6 +815,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   CaptainAnswered: "partyId, how, dwarfId, name, captain, tile",
   CaravanHeld: "civ, edge, days",
   CaravanTurnedBack: "civ, edge",
+  BanditsHandedOver: "civ, count",
 });
 
 const EVENT_TYPE_SET: ReadonlySet<string> = new Set<string>(EVENT_TYPES);

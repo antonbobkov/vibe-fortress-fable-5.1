@@ -28,7 +28,7 @@ function animals(readers: ReaderSet, registry: Registry, strings: Strings): stri
     const tame = readers.entities.get(id, C.Tame);
     const creature = readers.entities.get(id, C.Creature);
     if (tame === undefined || creature === undefined || !readers.entities.alive(id)) continue;
-    // 08 § Slaughter: a war or hunting animal, or one assigned to a dwarf, cannot be marked; a marked one is on its way.
+    // 08 § Slaughter: one assigned cannot be marked, a marked one is on its way, and nobody is told to eat a trained one first.
     if (tame.slaughter || tame.assignedTo !== 0 || tame.trained !== 'none') continue;
     const row = species.byIndex(creature.species);
     if (row?.flags?.['butcherable'] !== true || (row.meatValue ?? 0) <= 0) continue;

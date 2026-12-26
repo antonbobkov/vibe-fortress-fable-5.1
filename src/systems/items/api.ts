@@ -42,6 +42,8 @@ export interface ItemHost {
   holderTile?(id: EntityId): TileIndex;
   /** An item was destroyed: 11 lets it go from every job at once (`jobs.itemDestroyed`), in whatever phase of the tick. */
   destroyed?(id: EntityId): void;
+  /** A cage was destroyed where it lay or stood, with a creature in it: the creature is let out on that tile. */
+  letOut?(creature: EntityId, tile: TileIndex): void;
   /** A thing not made yet has the name: a master's idea (10 § Inspiration). */
   thoughtOf?(name: string): boolean;
 }
@@ -1220,6 +1222,7 @@ export class ItemCore implements ItemsApi {
         this.notify(inner, 'placed');
       }
     }
+    const at = (it.occupantId ?? 0) === 0 ? -1 : this.tileOf(itemId);
     this.detach(itemId);
     const last = this.item(itemId);
     const count = last.count;
@@ -1229,6 +1232,7 @@ export class ItemCore implements ItemsApi {
     this.host.emit({ type: 'ItemDestroyed', id: itemId, itemType: this.host.facts.row(last.type).id, reason, crafterId: last.crafterId, quality: last.quality, count });
     this.notify(itemId, 'destroyed');
     this.host.destroyed?.(itemId);
+    if (at >= 0) this.host.letOut?.(it.occupantId as EntityId, at);
   }
 
   /**

@@ -802,7 +802,7 @@
     "group": "comfort",
     "trigger": {
       "event": "DrankAlcohol",
-      "target": "wine, bellwine"
+      "target": "wine, bellwine, mead"
     },
     "announce": false
   },

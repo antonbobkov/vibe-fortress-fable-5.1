@@ -1,4 +1,5 @@
 import { UNBURIED_DAYS } from '@systems/morale/constants';
+import { unmarkSale } from '@systems/trade/depot-goods';
 import { RENOWN_PORTABLE_CAP } from '@systems/threats/constants';
 /**
  * 13 Items & storage: the system. `02-systems/13-items-and-storage.md`, `04-implementation/
@@ -167,6 +168,14 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       // The wagon holds the embark supplies in its own container (D-074).
       holderTile: (id) => (ctx.readers.has('14') ? ctx.readers.of<{ holderTile(id: number): TileIndex }>('14').holderTile(id) : -1),
       destroyed: (id) => world.services.jobs.itemDestroyed?.(id),
+      letOut: (creature, tile) => {
+        const c = world.entities.get(creature, C.Creature);
+        if (c === undefined || !world.entities.alive(creature)) return;
+        world.entities.add(creature, C.Creature, { ...c, cagedIn: 0 });
+        const tame = world.entities.get(creature, C.Tame);
+        if (tame?.forSale === false) world.entities.add(creature, C.Tame, unmarkSale(tame));
+        world.services.movement?.teleport(creature, tile);
+      },
       thoughtOf: (name) => ctx.readers.has('10') && ctx.readers.of<{ hasIdeaNamed?(name: string): boolean }>('10').hasIdeaNamed?.(name) === true,
     });
     this.coreRef = core;
