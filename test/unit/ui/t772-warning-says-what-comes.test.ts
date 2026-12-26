@@ -69,14 +69,14 @@ describe('T-772 the raid warning names the kind and the band', () => {
   it('a siege of horde size names its band and its trollkin', () => {
     const w = world('t772-siege');
     expect(announcer(w).announce(warning('siege', 'horde'), w.readers, w.tick)?.line.text)
-      .toBe('A goblin siege, a horde, has been seen at the northern edge, with trollkin. They will come tomorrow.');
+      .toBe('A goblin siege, a horde, has been seen at the northern edge. They will come tomorrow, with trollkin.');
   });
 
   it('a warning whose party comes the same day (fog halved the lead) says "today", as the Coming line does', () => {
     const w = world('t772-fog');
     const readers = withComing(w.readers, [{ kind: 'siege', civ: 'gloam', sizeBand: 'band', edge: 'n', arrivalTick: w.tick }]);
     expect(announcer(w).announce(warning('siege', 'band'), readers, w.tick)?.line.text)
-      .toBe('A goblin siege, a band, has been seen at the northern edge, with trollkin. They will come today.');
+      .toBe('A goblin siege, a band, has been seen at the northern edge. They will come today, with trollkin.');
   });
 });
 

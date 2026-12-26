@@ -125,7 +125,7 @@ None.
 
 ### Registrations
 
-Announcements: `WeatherChanged` to `storm`, `snow`, `heatwave`, `cold_snap` as notes ("A storm rolls in from the west."); `SeasonChanged` as a note with the season line ("Summer, Year 2."); the spring line adds "The river runs again." ("Spring, Year 2. The river runs again.") only when outdoor water froze or thawed (04's `TileFrozen`, `TileThawed`) since the last spring line, so a site with no surface water, or water that never froze, says only "Spring, Year 2." (presentation state, saved in the UI section); inspector section `tile › weather` for outdoor tiles.
+Announcements: `WeatherChanged` to `storm`, `snow`, `heatwave`, `cold_snap` as notes ("A storm rolls in from the west."; snow and a storm once a season, 24 § Announcements and the log); `SeasonChanged` as a note with the season line ("Summer, Year 2."); the spring line adds "The river runs again." ("Spring, Year 2. The river runs again.") only when outdoor water froze or thawed (04's `TileFrozen`, `TileThawed`) since the last spring line, so a site with no surface water, or water that never froze, says only "Spring, Year 2." (presentation state, saved in the UI section); inspector section `tile › weather` for outdoor tiles.
 
 ## Player-facing behavior
 
