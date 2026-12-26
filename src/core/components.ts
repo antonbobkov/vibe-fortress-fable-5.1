@@ -785,6 +785,8 @@ export interface WreckState {
   /** The first tile of each thing no band could come at. */
   skipped: TileIndex[];
   lost: { buildings: [string, number][]; crops: number; goods: number; animals: number; fences: number };
+  /** 18 § Wrecking, Said through the door (T-1749): the turns a siege and the hall have had to speak; absent: none. */
+  talk?: number;
   /** What was lost has been told (`YardLost`). */
   told?: true;
 }

@@ -15,7 +15,7 @@ import type { Command } from '@core/commands';
 import { PRIORITY_DEFAULT } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
-import { buildTicksOf, inputsOf, LAMP_BUILDING, LAMP_MATERIAL, linksItem, mayBeOfBlocks, onRuleOf, type BuildingRow } from '@systems/buildings';
+import { buildTicksOf, inputsOf, LAMP_BUILDING, LAMP_MATERIAL, linksItem, mayBeOfBlocks, onRuleOf, type BuildGhost, type BuildingRow } from '@systems/buildings';
 import type { StudyRow, StudyView, WorkshopsReader } from '@systems/workshops';
 import { keptDressings } from '@systems/health/supplies';
 import type { Registry } from '@core/registry';
@@ -154,8 +154,8 @@ export const OF_BLOCKS = -1;
 
 /** The rows a magma workshop's line under its material wraps over at most. */
 const MAGMA_NOTE_ROWS = 2;
-/** The rows a building's own note may take under its material (`ui.build.note.<id>`: the fortification's cover rule). */
-const BUILD_NOTE_ROWS = 3;
+/** The rows a building's own note may take under its material (`ui.build.note.<id>`: the fortification's cover rule), so that it is read whole. */
+const BUILD_NOTE_ROWS = 8;
 
 /** Whether a material choice is magma-safe (05: it melts above magma's heat); "any" and "blocks" name no material, so are not. */
 export function magmaSafeChoice(registry: Registry, material: number): boolean {
@@ -423,11 +423,17 @@ export class BuildTool {
     if (row?.footprint.rotatable === true) this.orientation = (this.orientation + 1) % 4;
   }
 
-  /** The drawbridge's variable dimensions, each bounded by its content row. */
-  cycleSize(ctx: PanelContext, side: 'width' | 'height'): void {
+  /** The drawbridge's variable dimensions as it lies on the map, each bounded by its content row: a bridge turned by [r] keeps its shape and swaps them. */
+  cycleSize(ctx: PanelContext, across: 'width' | 'height'): void {
     const max = this.current(ctx)?.footprint.variable?.max;
     if (max === undefined) return;
+    const side = this.orientation % 2 === 0 ? across : across === 'width' ? 'height' : 'width';
     this[side] = this[side] >= max ? 1 : this[side] + 1;
+  }
+
+  /** The size a variable type takes on the map, west to east and north to south, as it is turned now. */
+  sizeOnMap(): { readonly width: number; readonly height: number } {
+    return this.orientation % 2 === 0 ? { width: this.width, height: this.height } : { width: this.height, height: this.width };
   }
 
   /** `x`: the next material with available items (after "any"). */
@@ -749,7 +755,7 @@ export class BuildTool {
   }
 
   /** The ghost at a point: the footprint, the failing tiles and the reason. */
-  ghost(ctx: PanelContext, p: TilePoint): { tiles: TileIndex[]; bad: TileIndex[]; clears: TileIndex[]; fells: TileIndex[]; reason: string | null; rule: string } | null {
+  ghost(ctx: PanelContext, p: TilePoint): { tiles: TileIndex[]; bad: TileIndex[]; clears: TileIndex[]; fells: TileIndex[]; reason: string | null; rule: string; hinge?: BuildGhost['hinge'] } | null {
     if (this.placementContains(ctx, p)) return null;
     const row = this.current(ctx);
     const b = buildings(ctx);
@@ -976,7 +982,14 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
   const rows = tool.rows(ctx);
   const studies = tool.studies(ctx);
   const study = tool.currentStudy(ctx);
-  const height = Math.max(1, rect.rows - (row - rect.row) - (tool.current(ctx)?.footprint.variable === undefined ? 4 : 5));
+  // A building whose use has a rule the player must know says it, dim, under its material (`panels.md` § Build), whole: the list
+  // gives up the rows it takes.
+  // 14 § Carry the hearth: a second hearth is where the fire of the first will be carried.
+  const chosen = tool.current(ctx);
+  const second = chosen?.tags.includes('hearth') === true && tool.refusal(ctx, chosen) === null && (buildings(ctx)?.hearth() ?? 0) !== 0;
+  const noteKey = chosen === undefined ? '' : second ? 'ui.build.note_second_hearth' : `ui.build.note.${chosen.id}`;
+  const note = noteKey !== '' && strings.has(noteKey) ? wrapText(strings.get(noteKey), rect.cols - 2, BUILD_NOTE_ROWS) : [];
+  const height = Math.max(1, rect.rows - (row - rect.row) - (chosen?.footprint.variable === undefined ? 4 : 5) - note.length);
   // A row whose inputs do not fit beside its name wraps them under it, as the Workshop panel's recipes do.
   // Graphics mode: each row two lines at least, its name and under it its inputs, two cells in past its picture.
   const listCol = rect.col + (gfx ? BUILD_PICTURE : 1);
@@ -1095,25 +1108,24 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
     }
   }
   const current = tool.current(ctx);
-  // A building whose use has a rule the player must know says it, dim, under its material (`panels.md` § Build).
-  // 14 § Carry the hearth: a second hearth is where the fire of the first will be carried.
-  const second = current?.tags.includes('hearth') === true && tool.refusal(ctx, current) === null && (buildings(ctx)?.hearth() ?? 0) !== 0;
-  const noteKey = current === undefined ? '' : second ? 'ui.build.note_second_hearth' : `ui.build.note.${current.id}`;
-  if (noteKey !== '' && strings.has(noteKey)) {
-    for (const line of wrapText(strings.get(noteKey), rect.cols - 2, BUILD_NOTE_ROWS)) {
-      label(s, rect.col + 1, row, line, { fg: t.dim, width: rect.cols - 2 });
-      row += 1;
-    }
+  for (const line of note) {
+    label(s, rect.col + 1, row, line, { fg: t.dim, width: rect.cols - 2 });
+    row += 1;
   }
   if (current?.footprint.variable !== undefined) {
-    label(s, rect.col + 1, row, strings.get('ui.build.size', { width: tool.width, height: tool.height }), { width: rect.cols - 2 });
-    s.hit({ col: rect.col + 1, row, cols: 12, rows: 1 }, () => tool.cycleSize(ctx, 'width'));
-    s.hit({ col: rect.col + 13, row, cols: rect.cols - 14, rows: 1 }, () => tool.cycleSize(ctx, 'height'));
+    const size = tool.sizeOnMap();
+    // Each number with its own word turns that one: "Size: 2 [width] × 1 [height]".
+    const wide = strings.get('ui.build.size.width', { n: size.width });
+    label(s, rect.col + 1, row, wide, { width: rect.cols - 2 });
+    label(s, rect.col + 1 + wide.length, row, strings.get('ui.build.size.height', { n: size.height }), { width: rect.cols - 2 - wide.length });
+    s.hit({ col: rect.col + 1, row, cols: wide.length, rows: 1 }, () => tool.cycleSize(ctx, 'width'));
+    s.hit({ col: rect.col + 1 + wide.length, row, cols: rect.cols - 2 - wide.length, rows: 1 }, () => tool.cycleSize(ctx, 'height'));
     row += 1;
   }
   // A workshop that may be built of blocks shows how it is built where a rotatable type shows `[r] rotate` (24).
   const builtOf = tool.builtOfText(ctx);
-  const rotate = builtOf ?? (current?.footprint.rotatable === true ? strings.get('ui.build.rotate', { n: tool.orientation }) : strings.get('ui.build.no_rotate'));
+  const rotate = builtOf ?? (current?.footprint.rotatable === true ? current.tags.includes('bridge')
+    ? strings.get('ui.build.rotate_bridge', { side: strings.get(`ui.edge.${'wnes'[tool.orientation] ?? 'w'}`) }) : strings.get('ui.build.rotate', { n: tool.orientation }) : strings.get('ui.build.no_rotate'));
   label(s, rect.col + 1, row, rotate, { fg: builtOf !== null || current?.footprint.rotatable === true ? t.text : t.dim, width: rect.cols - 2 });
   row += 1;
   // D-U6: what the stock cannot supply takes the help rows, with the order as a button.

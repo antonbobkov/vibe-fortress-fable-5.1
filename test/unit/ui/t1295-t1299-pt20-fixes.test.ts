@@ -94,6 +94,19 @@ describe('T-1295 a fortification says its rule', () => {
     expect(log.lines.length).toBe(count);
     expect(strings.get('ui.build.note.fortification')).toContain('1 time in 4');
   });
+
+  it('T-1746: the first warning of a siege says where the squads belong, once, and a raid\'s does not', () => {
+    const w = new TestWorld({ seed: 't1746-hint', embark: 'none' });
+    const log = new AnnouncementLog(strings, w.game.registry, defaultUiState(0));
+    const ui = defaultUiState(0);
+    const hints = new HintEngine(w.game.registry, ui, log);
+    const warn = (kind: string): void => hints.onEvents([{ type: 'ThreatWarning', kind, civ: 'gloam', sizeBand: 'horde', edge: 'east', breakers: [] } as unknown as GameEvent], w.readers);
+    warn('raid');
+    expect(ui.hintsShown).not.toContain('hint_siege');
+    warn('siege');
+    warn('siege');
+    expect(log.lines.filter((l) => l.text.includes('more than a squad can meet on open ground'))).toHaveLength(1);
+  });
 });
 
 describe('T-1296 the raid-gone line while a known raid is due', () => {

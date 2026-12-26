@@ -258,6 +258,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `LeftToFrost` | `count, tile, thieves, snow` | 18 (those a party left behind senseless die of the frost) | ui |
 | `OutdoorWrecked` | `partyId, id, tile, tiles[], how, what, buildingId, buildingType, number, zoneId` | 18 (raiders set a thing outside alight, broke it, trod it down, or it has burnt down; a great beast set it alight) | 07 (trampled crops), 14 (a building broken or burned), ui |
 | `YardLost` | `partyId, buildings[], crops, goods, animals, fences` | 18 (what a party wrecked outside, once it has gone and its fires are out) | ui |
+| `SiegeTalk` | `partyId, id, tile, how, line, count` | 18 (a word said on either side of the door while a siege is shut out: `how` `shout` or `hearth`, `line` 1 to 5, `count` the raiders left) | ui |
 | `RestlessRose` | `count[, tile, rising]` | 18 | ui (`tile`, where the first stood up; `rising`, the risings row's id; absent for `restless_dead`) |
 | `RestlessNear` | `id, targetId, tile` | 18 (a restless dead takes a dwarf within its reach for its quarry) | ui (once a night) |
 | `RevenantKnown` | `name, tile, itemId` | 18 (the first tick of a fortress on an old battlefield; `itemId` his skull, `tile` where it lies) | ui |

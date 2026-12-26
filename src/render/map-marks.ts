@@ -28,6 +28,8 @@ export interface GhostTile {
   readonly tile: TileIndex;
   readonly ok: boolean;
   readonly fells: boolean;
+  /** A bridge's hinge runs along this side of the tile. */
+  readonly hinge?: 'w' | 'n' | 'e' | 's';
 }
 
 export type MapMark =

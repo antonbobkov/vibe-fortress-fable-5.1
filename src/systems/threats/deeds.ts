@@ -6,17 +6,21 @@ import { C, type HallDeed, type Party } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import type { TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
+import { shakeByFoeBehindTraps } from './morale';
 
-function note(P: Party, deed: HallDeed): void {
-  if (P.deeds?.some((d) => d.id === deed.id) !== true) (P.deeds ??= []).push(deed);
+/** Whether it is the first of this one. */
+function note(P: Party, deed: HallDeed): boolean {
+  if (P.deeds?.some((d) => d.id === deed.id) === true) return false;
+  (P.deeds ??= []).push(deed);
+  return true;
 }
 
-/** A blow of one of the hall that hurt a member of the party, once each. */
+/** A blow of one of the hall that hurt a member of the party, once each; behind the hall's traps it shakes a large party (18 § Morale). */
 export function noteBlow(P: Party, by: EntityId, ctx: TickContext): void {
   const creature = ctx.world.entities.get(by, C.Creature);
   if (creature?.faction !== 'fortress') return;
   const species = ctx.registry.table<{ id: string }>('creatures').byIndex(creature.species)?.id ?? '';
-  note(P, { id: by, kind: species === 'dwarf' ? 'dwarf' : 'beast', what: species, name: creature.name, ...(species === 'dwarf' ? { sex: creature.sex } : {}) });
+  if (note(P, { id: by, kind: species === 'dwarf' ? 'dwarf' : 'beast', what: species, name: creature.name, ...(species === 'dwarf' ? { sex: creature.sex } : {}) })) shakeByFoeBehindTraps(P);
 }
 
 /** One of the hall's traps that hurt or caught a member of the party, once each. */

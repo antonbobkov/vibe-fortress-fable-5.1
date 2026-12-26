@@ -189,7 +189,7 @@ interface WreckState { idleSince?: Tick /* no way in the making since then */; s
                        bands: { crew: EntityId[]; kind: WreckKind; id: EntityId; tiles: TileIndex[]; stands: TileIndex[]; torch: boolean; done: number; since: Tick }[];
                        fires: { since: Tick; tiles: TileIndex[]; id: EntityId; typeId: string; number: number; goods: [EntityId, number][] }[];
                        skipped: TileIndex[] /* things no band could come at, by first tile, an animal as its id negated */;
-                       lost: { buildings: [string, number][]; crops: number; goods: number; animals: number; fences: number }; told?: true /* YardLost has gone out */ }
+                       lost: { buildings: [string, number][]; crops: number; goods: number; animals: number; fences: number }; told?: true /* YardLost has gone out */; talk?: number /* turns to speak through the door had */ }
 // BreachPlan (18 § Siege breakers): one breaker role's face (its target and tile, the tiles its crew stands on, its kind: door, wall, hatch, tunnel, rock or bridge), when it was planned and whether it was worked, and each role's own progress (a picklock's, a digger's route, the rockgnaw's, a powder crew's charge, a ladder's crew, state, landing, climber and pushes under `ladder`, `ladder:1`, …, and the catapult's crew, firing tile and stones); its fields are in src/core/components.ts, each optional one absent meaning none
                   done?: number; heard?: boolean; wrong?: boolean; route?: TileIndex[]; step?: number }   // 18 § Siege breakers: one breaker role's face, its stands and its work; route and step a digger's tunnel
 interface Hostile { partyId: EntityId; role: string; behaviorState: string; stealthed: boolean; spotted: boolean;

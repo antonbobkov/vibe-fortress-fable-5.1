@@ -89,13 +89,14 @@ function paintMark(view: MarkCellsView, mark: MapMark): void {
       const t = surface.theme;
       const okGlyph = surface.glyphs.index('▒');
       const badGlyph = surface.glyphs.index('x');
+      const hingeGlyph = surface.glyphs.index('█');
       const fellGlyph = surface.glyphs.index('♣');
       for (const g of mark.tiles) {
         // A ghost's footprint is drawn where it lies in the view, whatever its tiles' level.
         const at = cellOf(view, g.tile, false);
         if (at === null) continue;
         // 14 § Placement: a tree the placement fells first shows as a tree on the ghost.
-        surface.put(at.col, at.row, !g.ok ? badGlyph : g.fells ? fellGlyph : okGlyph, t.black, g.ok ? t.ghostOk : t.ghostBad);
+        surface.put(at.col, at.row, !g.ok ? badGlyph : g.fells ? fellGlyph : g.hinge !== undefined ? hingeGlyph : okGlyph, t.black, g.ok ? t.ghostOk : t.ghostBad);
       }
       return;
     }

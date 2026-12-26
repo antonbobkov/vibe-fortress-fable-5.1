@@ -71,6 +71,8 @@ const POST = process.env['T842_POST'] ?? 'mouth';
 const STANCE = process.env['T842_STANCE'] ?? 'pursue';
 const TRACE = process.env['T842_TRACE'] === '1';
 const BOLTS = Number(process.env['T842_BOLTS'] ?? 0);
+/** T-1746: the marksdwarves in their own clothes. */
+const BARE = process.env['T842_BARE'] === '1';
 const Z = FLAT_TEST_SURFACE_Z;
 
 /** The fortress: 80 dwarves (people 16) and the goods and trade of a settled fortress, renown 60 (18 § Renown). */
@@ -130,6 +132,7 @@ function army(name: string): Army {
     case 'steel12+marks': return { melee: 12, level: lvl ?? 10, metal: 'steel', weapon: 'axe', skill: 'axe', full: true, shield: true, marks: 4 };
     case 'iron12+marks': return { melee: 12, level: lvl ?? 10, metal: 'iron', weapon: 'axe', skill: 'axe', full: true, shield: true, marks: 4 };
     case 'steel10+6marks': return { melee: 10, level: lvl ?? 10, metal: 'steel', weapon: 'axe', skill: 'axe', full: true, shield: true, marks: 6 };
+    case 'marks4': return { melee: 0, level: lvl ?? 10, metal: 'iron', weapon: 'axe', skill: 'axe', full: true, shield: true, marks: 4 };
     case 'steel8+marks': return { melee: 8, level: lvl ?? 10, metal: 'steel', weapon: 'axe', skill: 'axe', full: true, shield: true, marks: 4 };
     default: throw new Error(`t842: unknown army ${name}`);
   }
@@ -140,13 +143,18 @@ const X0 = 38, X1 = 56, Y0 = 36, Y1 = 54;
 const GATE = { x: 47, y: 40 };
 /**
  * `gallery` (the default): the slits stand back across a ditch one tile wide from the corridor, so
- * no raider can stand beside them; `slits`: the corridor's own side walls are the slits.
+ * no raider can stand beside them; `floor` (T-1746): the same with a floor in place of the ditch; `slits`: the corridor's own side walls are the slits; `above` (T-1746): the slits stand one
+ * level up, on the corridor's side walls, each side's archers in a room of their own that only the slits look out of.
  */
 const GATEHOUSE = process.env['T842_GATEHOUSE'] ?? 'gallery';
-const GALLERY = GATEHOUSE === 'gallery';
+const GALLERY = GATEHOUSE === 'gallery' || GATEHOUSE === 'floor';
 const SX = GALLERY ? [44, 50] : [45, 49];
+const ABOVE = GATEHOUSE === 'above';
 const SLITS = [37, 38, 39].flatMap((y) => SX.map((x) => [x, y] as const));
 const MARK_POSTS = [[SX[0]! - 1, 37], [SX[0]! - 1, 39], [SX[1]! + 1, 37], [SX[1]! + 1, 39], [SX[0]! - 1, 38], [SX[1]! + 1, 38]] as const;
+
+/** The level the marksdwarves stand on. */
+const MARK_Z = ABOVE ? Z + 1 : Z;
 
 export interface Trial {
   threat: string; army: string; post: string; gatehouse: string; seed: number; outcome: string; ticks: number;
@@ -210,9 +218,21 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
       if (ring && !(y === Y0 && x >= 46 && x <= 48)) wall(x, y);
     }
   }
+  const slits = [...slit];
+  if (ABOVE) slit.clear();
   for (let y = 37; y <= 40; y++) { wall(SX[0]!, y); wall(SX[1]!, y); }
+  if (ABOVE) {
+    // The room behind the slits: its floor lies on rock at the corridor's level.
+    for (const side of [-1, 1]) for (let y = 36; y <= 40; y++) for (let k = 0; k <= 2; k++) {
+      const x = (side < 0 ? SX[0]! : SX[1]!) + side * k;
+      wall(x, y);
+      const up = w.index(x, y, Z + 1);
+      w.carve(up, slits.includes(`${x},${y}`) ? TileKind.Fortification : k === 1 && y > 36 && y < 40 ? TileKind.Floor : TileKind.Wall);
+    }
+  }
   for (let x = SX[0]! + 1; x < SX[1]!; x++) if (x !== GATE.x) wall(x, 40);
-  if (GALLERY) {
+  if (GATEHOUSE === 'floor') for (let y = 37; y <= 39; y++) for (const x of [45, 49]) w.carve(w.index(x, y, Z), TileKind.Floor);
+  if (GATEHOUSE === 'gallery') {
     for (let y = 37; y <= 39; y++) for (const x of [45, 49]) w.carve(w.index(x, y, Z), TileKind.Open);
   }
   const open = post === 'inside' || post === 'doorway';
@@ -246,7 +266,7 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
   }
   for (let k = 0; k < spec.marks; k++) {
     const [x, y] = MARK_POSTS[k]!;
-    marks.push(w.spawnDwarf({ at: w.index(x, y, Z), skills: { crossbow: L, dodge: L, armor_use: L } }));
+    marks.push(w.spawnDwarf({ at: w.index(x, y, MARK_Z), skills: { crossbow: L, dodge: L, armor_use: L } }));
   }
   for (let k = 0; k < CIVILIANS; k++) civilians.push(w.spawnDwarf({ at: w.index(41 + k, 51, Z) }));
   for (let s = 0; s * 6 < soldiers.length; s++) makeSquad(w, `Guard ${s + 1}`, soldiers.slice(s * 6, s * 6 + 6), false, station);
@@ -257,7 +277,7 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
     for (const id of soldiers) ent.add(id, C.Soldier, { ...ent.get(id, C.Soldier)!, squadId: first! });
   }
   if (BOLTS > 0 && marks.length > 0) makeSquad(w, 'Bolts', marks, true, w.index(47, 39, Z));
-  else marks.forEach((id, k) => { const [x, y] = MARK_POSTS[k]!; makeSquad(w, `Bolts ${k + 1}`, [id], true, w.index(x, y, Z)); });
+  else marks.forEach((id, k) => { const [x, y] = MARK_POSTS[k]!; makeSquad(w, `Bolts ${k + 1}`, [id], true, w.index(x, y, MARK_Z)); });
   if (stance === 'hold') for (const squadId of [...ent.with(C.Squad)]) w.game.world.applyCommand({ type: 'SetSquadStance', squadId, stance: 'hold' });
   w.step(1);
   const kitOf = (one?: Soldier): Kit => {
@@ -273,7 +293,7 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
     const p = ent.get(id, C.Position)!;
     const tile = w.index(p.x, p.y, p.z);
     const m = spec.metal;
-    equip(w, id, tile, { weapon: ['crossbow', m], head: ['helm', m], body: ['mail_shirt', m], legs: ['greaves', m] });
+    equip(w, id, tile, { weapon: ['crossbow', m], ...(BARE ? {} : { head: ['helm', m], body: ['mail_shirt', m], legs: ['greaves', m] }) });
     if (BOLTS > 0) continue;
     const quiver = w.spawnItem('bolt', m, tile, 40, 1);
     w.items.attachToCarrier(quiver, id);
