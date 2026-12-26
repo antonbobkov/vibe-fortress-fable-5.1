@@ -32,6 +32,7 @@ import { CRITICAL, NEED_NAMES, advanceNeeds, crossed, firstCritical, pastHoldMar
 import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, EMBERS_PACE_PERCENT, GIVE_UP_TICKS, GRUDGE_DAYS, MIST_JOY, WARM_SPRING_JOY, SLEEP_NEED_MIN, STARVE_DAYS, TALK_FADE_DAYS, THREAT_RADIUS, TIPSY_SLOW_PERCENT, WISH_DAY, WISH_REMIND_DAYS } from './constants';
 import { fadeGrudges, fadeTies } from './ties';
 import { Activities, hallStand, wagonStand, drinkingWater } from './activities';
+import { watchPyre } from './pyre-watch';
 import { Mourning } from './mourning';
 import { bitingCold, wagonOutOfCold } from './shelter';
 import { wentAstray } from '@systems/combat/factions';
@@ -605,6 +606,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       },
       activities: this.activities,
       visitGrave: (tick, id, b, safeTarget) => this.lingerers.visit(tick, id, b, safeTarget, this.activities) || this.mourning.visit(tick, id, b, safeTarget),
+      watchPyre: (tick, id, b, safeTarget) => watchPyre(tick, id, b, safeTarget, this.activities),
       sitWithLingerer: (tick, id, b, safeTarget) => this.lingerers.callFor(tick, id) !== undefined && !hasHostileInSight(tick, id) && this.lingerers.visit(tick, id, b, safeTarget, this.activities),
       dayOff: (id) => ctx.readers.has('15') && ctx.readers.of<{ dayOff(id: EntityId): boolean }>('15').dayOff(id),
       takeInterrupt: (id) => this.takeInterrupt(id),

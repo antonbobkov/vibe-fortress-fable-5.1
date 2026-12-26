@@ -658,6 +658,11 @@ export class SceneLayers {
       // 15 § Grief: a slab made for a dead dwarf bears the name once placed.
       if ((readers.entities.get(b.itemId, C.Item)?.memorialDwarfId ?? 0) !== 0) state = 'occupied';
     }
+    if (b.state === 'built' && row.tags.includes('pyre')) {
+      // 14 § The pyre: what lies on it, or its fire.
+      const look = reader.pyre(id)?.look ?? 'empty';
+      if (look !== 'empty') state = look;
+    }
     const occupant = role === 'cage' ? reader.cageOccupant(id) : 0;
     const map = readers.map;
     let x0 = Infinity;
@@ -1122,6 +1127,7 @@ export class SceneLayers {
         const fire = this.hearthNear(readers, at);
         return fire === null ? null : { pose: 'warm', face: fire };
       }
+      case 'pyre': return { pose: 'warm', face: this.fireNear(readers, at) };
       case 'social': return { pose: 'chat', face: this.talkPartner(readers, id, at) };
       default: return null;
     }
@@ -1175,6 +1181,15 @@ export class SceneLayers {
     }
     this.dangerTiles = found;
     return found;
+  }
+
+  /** The middle of the pyre on fire nearest to `at` (14 § The pyre), or null. */
+  private fireNear(readers: ReaderSet, at: TileIndex): TileIndex | null {
+    if (!readers.has('14')) return null;
+    const map = readers.map;
+    const a = map.unpack(at);
+    const far = (t: TileIndex): number => { const m = map.unpack(t); return Math.max(Math.abs(m.x - a.x), Math.abs(m.y - a.y)); };
+    return readers.of<BuildingsReader>('14').pyresBurning().map((id) => this.middleOf(readers, id)).filter((t): t is TileIndex => t !== null).sort((x, y) => far(x) - far(y))[0] ?? null;
   }
 
   /** The built hearth's middle when it is on `at`'s level within `ISO_HEARTH_REACH` of it, else null. */

@@ -91,6 +91,8 @@ export interface HolderWant {
   readonly stuffing?: number;
   /** Units of its types that work orders still need, which it leaves in stock (a stand's candles); absent: none. */
   readonly leave?: number;
+  /** The items of its types it takes, where it does not take them all (a pyre's bodies); absent: all. */
+  readonly accepts?: (itemId: EntityId) => boolean;
 }
 
 export function haulKey(itemId: EntityId): string {
@@ -1102,13 +1104,14 @@ export class Hauling {
         const onWay = sum(coming.get(id) ?? []);
         let short = want.count - have - onWay;
         if (short <= 0) continue;
-        // A want of one stuffing looks past the pieces of others.
+        // A want of one stuffing, or a pyre's of some bodies, looks past the pieces it does not take.
         // T-1677: a stand leaves the candles that an order still needs.
         let spare = want.leave === undefined ? Infinity : this.unspoken(want.types, coming) - want.leave;
-        const look = want.stuffing === undefined ? short + 4 : want.types.reduce((n, t) => n + core.counts.available(t), 0);
+        const picky = want.stuffing !== undefined || want.accepts !== undefined;
+        const look = !picky ? short + 4 : want.types.reduce((n, t) => n + core.counts.available(t), 0);
         for (const it of this.host.nearestOf?.(want.types, spec.tile, look, want.materials) ?? []) {
           if (short <= 0 || made >= budget) break;
-          if (want.stuffing !== undefined && (!this.answersWant(want, it) || !this.freeFromHolder(it, id, coming))) continue;
+          if (picky && (!this.answersWant(want, it) || !this.freeFromHolder(it, id, coming))) continue;
           if (this.hasJob(it) || (core.get(it)?.count ?? 1) > spare) continue;
           spare -= core.get(it)?.count ?? 1;
           this.host.jobs().create(haulKey(it), {
@@ -1144,7 +1147,7 @@ export class Hauling {
   private answersWant(want: HolderWant, it: EntityId): boolean {
     const item = this.core.get(it);
     return item !== undefined && want.types.includes(item.type) && (want.materials === undefined || want.materials.includes(item.material)) &&
-      (want.stuffing === undefined || item.stuffing === want.stuffing);
+      (want.stuffing === undefined || item.stuffing === want.stuffing) && (want.accepts === undefined || want.accepts(it));
   }
 
   /** What a building wants now: the bed a wish waits for wants pieces of the wish's stuffing. */
@@ -1541,15 +1544,7 @@ export class Hauling {
     const core = this.core;
     const id = job.target.ref;
     if (job.key.startsWith('strip:')) {
-      const corpse = core.host.entities.get<Corpse>(id, C.Corpse);
-      const tile = core.tileOf(id);
-      if (corpse !== undefined && tile >= 0) {
-        for (const worn of corpse.wornItems) {
-          core.recoverLoot(worn);
-          core.dropAt(worn, tile);
-        }
-        core.host.entities.add<Corpse>(id, C.Corpse, { ...corpse, wornItems: [] });
-      }
+      this.strip(id);
       return;
     }
     if (!core.isItem(id)) return;
@@ -1559,6 +1554,19 @@ export class Hauling {
     } finally {
       this.completing = 0;
     }
+  }
+
+  /** What a body wears is laid on the tile it lies on. */
+  private strip(id: EntityId): void {
+    const core = this.core;
+    const corpse = core.host.entities.get<Corpse>(id, C.Corpse);
+    const tile = core.tileOf(id);
+    if (corpse === undefined || corpse.wornItems.length === 0 || tile < 0) return;
+    for (const worn of corpse.wornItems) {
+      core.recoverLoot(worn);
+      core.dropAt(worn, tile);
+    }
+    core.host.entities.add<Corpse>(id, C.Corpse, { ...corpse, wornItems: [] });
   }
 
   private deliver(job: { readonly key: string; readonly data: Readonly<Record<string, unknown>> }, id: EntityId): void {
@@ -1616,6 +1624,8 @@ export class Hauling {
       this.examine(id);
       return;
     }
+    // 14 § The pyre: what a body still wears is taken off it where it was brought, and burns with nobody.
+    this.strip(id);
     core.install(id);
     const out = want.stuffing === undefined ? [] : held.filter((it) => want.types.includes(core.get(it)?.type ?? -1));
     entities.add(holder, C.Building, { ...b, held: [...held.filter((it) => !out.includes(it)), id] });

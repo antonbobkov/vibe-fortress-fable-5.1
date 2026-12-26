@@ -39,6 +39,10 @@ export interface HolderWantView {
   readonly materials?: readonly number[];
   readonly pool?: number;
   readonly units?: boolean;
+  /** The items of its types it takes, where it does not take them all (a pyre's bodies); absent: all. */
+  readonly accepts?: (itemId: EntityId) => boolean;
+  /** Units of its types left in stock for work orders; absent: none. */
+  readonly leave?: number;
 }
 
 /** One held item of a rack with its drying days (the panel's line). */

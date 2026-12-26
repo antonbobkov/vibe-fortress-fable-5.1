@@ -84,3 +84,21 @@ export const CANDLE_DAYS_WAX = 14;
 export const CANDLE_SPOT_BONUS = 2;
 /** 14 § Candle stands and lanterns: per mille an hour, `smoky_hall` for a dwarf lit only by tallow (10's draw). */
 export const TALLOW_SMOKE_PERMILLE = 20;
+
+/** 14 § The pyre: one unit of wood for so many bodies, on top of the one that starts it. */
+export const PYRE_BODIES_PER_FUEL = 10;
+/** 14 § The pyre: the ticks a fire burns: ten hours, from dusk till about dawn. */
+export const PYRE_BURN_TICKS = 500;
+/** 14 § The pyre: the hours from dusk in which it is lit, and in the first of them it waits for bodies on their way. */
+export const PYRE_LIGHT_HOURS = 4;
+export const PYRE_WAIT_HOURS = 2;
+/** 14 § The pyre: the bodies whose ash makes one bone ash. */
+export const PYRE_ASH_BODIES = 4;
+/** 14 § The pyre: the bodies of a great one, which is seen from the hills. */
+export const PYRE_GREAT = 20;
+/** 14 § The pyre: the degrees a burning one adds within so many tiles, and how far its comfort light reaches. */
+export const PYRE_WARMTH_C = 15;
+export const PYRE_WARM_RADIUS = 3;
+export const PYRE_LIGHT_RADIUS = 5;
+/** 14 § The pyre: the days in which a dwarf comes to watch once. */
+export const PYRE_WATCH_DAYS = 14;

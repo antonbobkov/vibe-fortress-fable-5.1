@@ -127,6 +127,7 @@ interface Building { type: Idx<BuildingDef>; material: Idx<MaterialDef>; state: 
                      held?: EntityId[] /* the items a building with wants holds, each Installed (14 § Building wants); absent: none */;
                      dryDays?: [EntityId, number][] /* a drying rack's held items and the drying days each has gained (14 § The drying rack); absent: none */,
                      burnDays?: number /* a candle stand's days burned of its burning candle (14 § Candle stands and lanterns); absent: none */,
+                     pyre?: { burning?: true; until: Tick; bodies: number; great?: Tick; seenSince?: Tick; seen?: EntityId[] } /* a pyre's fire (14 § The pyre): on fire until then, its bodies, when a great one was last lit, who has watched since when; absent: never lit */,
                      number?: number /* its number among the buildings of its type, fixed at placing (14 § Names and numbers); absent: an older save, numbered at load */ }
 interface WorkOrder { serial?: number /* stable global identity */; recipe: Idx<RecipeDef> /* a study order: minus its Idx<StudyDef> (12 § Studies) */; remaining: number; mode: 'once'|'maintain'; threshold: number;
                       priority: Priority; materialFilter: Idx<MaterialDef> | string | null;

@@ -92,6 +92,9 @@ export const WRECK_GIVE_UP_TICKS = 600;
 export const RETREAT_LOSS_PERCENT = 50;
 /** 18 § Morale: a party's morale on arrival, by purpose; a purpose not named has none. */
 export const MORALE_START: Readonly<Partial<Record<string, number>>> = { siege: 100, raid: 90, ambush: 75, bandits: 60 };
+/** 14 § The pyre: how long goblins remember a great pyre's light, and what it takes from a party's morale as it arrives. */
+export const PYRE_FEAR_DAYS = 14;
+export const PYRE_FEAR = 10;
 /** A party breaks when its morale falls to this. */
 export const MORALE_BREAK = 20;
 /** A party that has lost every captain it arrived with breaks below this once it is out of a fight. */

@@ -331,6 +331,10 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BestiaryEntry` | `species, what[, whole]` | 08 (§ Bestiary; `what`: `seen`, `killed`, `caged`, `tamed` or `given`; `whole`: every surface species of the region is now known) | 24 (Legend) |
 | `HartSeen` | `dwarfId, tile, first` | 08 (§ The pale hart: a dwarf's first sight of it; `first`: the hall's) | 15, 24, ui |
 | `HartDied` | `tile, seen` | 08 (§ The pale hart; `seen` the dwarves who had seen it; not emitted when nobody has) | 15, ui |
+| `PyreLit` | `id, tile, bodies, foes, great, byId` | 14 (§ The pyre; `bodies` laid on it, `foes` of them of hostile peoples and creatures; `great`: `PYRE_GREAT` or more) | ui |
+| `PyreBurnt` | `id, tile, bodies, ash` | 14 (§ The pyre; `ash`: the bone ash left at `tile`) | ui |
+| `PyreWatched` | `id, buildingId, tile` | 10 (§ Social, comfort, joy, At the pyre) | 14, 15 |
+| `PyreFeared` | `partyId, kind` | 18 (§ Morale; a goblin party that has seen a great pyre arrives; `kind`: its purpose) | ui |
 | `PlaceLearned` | `place, kind, known, from[, civ][, said]` | 27 (`said`: the good the hall lacks that it was told for, an id of `RARE_GOODS`; `place`: its key, `<kind>:<region>`; `known`: `rumoured`, `known` or `scouted`; `from`: `traders`, with their `civ`, or `scouts`; § What the hall knows) | ui |
 | `SortieMustering` | `sortieId, place, way, members, hands, beasts` | 27 (a raid of the hall's is ordered; `way`: `storm`, `sneak` or `scout`; § The muster) | ui |
 | `SortieCancelled` | `sortieId, place, why, missing` | 27 (`why`: `player`, `too_few`, `threat`, `short_supplies`, `no_way` or `no_way_in`; `missing`: with `too_few`, for whom the others waited in vain) | ui |

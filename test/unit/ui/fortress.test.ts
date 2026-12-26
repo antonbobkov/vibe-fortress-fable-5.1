@@ -360,6 +360,10 @@ describe('T-M1-14 announcements', () => {
       // 08 § The pale hart.
       HartSeen: 'note',
       HartDied: 'note',
+      // 14 § The pyre (T-1742).
+      PyreLit: 'note',
+      PyreBurnt: 'note',
+      PyreFeared: 'note',
       // 27 § The road (T-1648) and § The grudge book (T-1656).
       SortieMustering: 'note',
       SortieShort: 'alert',

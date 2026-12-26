@@ -719,6 +719,13 @@ export class Activities {
     b.targetTile = target;
   }
 
+  /** § Social, comfort, joy, At the pyre: sets out to stand at `target`, in the ring round the fire. */
+  startWatch(id: EntityId, b: Brain, pyreId: EntityId, target: TileIndex): void {
+    this.plans.set(id, plan('joy', target, { fire: pyreId }));
+    b.behavior = 'need'; b.activity = 'pyre';
+    b.targetTile = target;
+  }
+
   /** The nearest free chair on a hall tile, else a hall stand; -1 for none. */
   private hallSeat(ctx: TickContext, id: EntityId, allowTarget?: (tile: TileIndex) => boolean): TileIndex {
     const from = tile(ctx, id);
@@ -1290,7 +1297,9 @@ export class Activities {
         }
       }
     } else if (p.need === 'joy') {
-      change('joy', 30); ctx.emit({ type: 'HearthVisited', id });
+      change('joy', 30);
+      if (p.fire === undefined) ctx.emit({ type: 'HearthVisited', id });
+      else ctx.emit({ type: 'PyreWatched', id, buildingId: p.fire, tile: at });
     }
     this.plans.delete(id);
     // A talk in passing that began over the meal, the drink or the seat is finished before leaving.

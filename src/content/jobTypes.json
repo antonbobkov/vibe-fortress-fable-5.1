@@ -469,6 +469,19 @@
     "interruptible": false
   },
   {
+    "id": "light_pyre",
+    "name": "Light the pyre",
+    "labor": "hauling",
+    "skill": null,
+    "target": "building",
+    "workTile": "adjacent",
+    "baseTicks": 40,
+    "tool": null,
+    "xp": 0,
+    "producer": "buildings",
+    "interruptible": true
+  },
+  {
     "id": "link_mechanism",
     "name": "Link mechanism",
     "labor": "mechanics",
