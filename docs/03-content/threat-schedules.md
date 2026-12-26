@@ -155,7 +155,7 @@ The powder crew (T-826): a `gloam_blaster` and a porter (a `gloam_warrior` of ro
 
 ## Hostile gear by tier
 
-`tier = min(peril, 3)` for warriors and archers; sieges `+1`; captains `+1`, 4 at most; tier 0 exists only for restless dead and bandits.
+`tier = min(peril, 3)` for warriors and archers; sieges `+1`; captains `+1`, 4 at most; tier 0 exists only for restless dead and bandits. A captain who calls a dwarf out ([18 § What an old hall is worth](../02-systems/18-threats-monsters-and-raids.md)) is of tier 4 anywhere.
 
 | Tier | Metal | Warrior kit | Archer kit | Captain extra | Hexer kit | Dread hexer kit | Picklock kit | Bone-caller kit |
 |---|---|---|---|---|---|---|---|---|

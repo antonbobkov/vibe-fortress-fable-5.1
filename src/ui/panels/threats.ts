@@ -29,7 +29,7 @@ import { placeWords } from '../sorties/words';
 import { standsInRooms } from './look-artifact';
 import { dayWords } from './look-lingerer';
 import { bonecallerLines, breakerLines, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
-import { aimComing, aimHere } from '../aim-lines';
+import { aimComing, aimHere, callToAnswer } from '../aim-lines';
 import { button } from '../widgets/button';
 import { frostLines, wreckLines } from '../wreck-lines';
 import { openHallSaid } from '../open-hall';
@@ -229,15 +229,10 @@ export class ThreatsPanel {
 
 /** `[s]`: the dwarf a captain has called goes out to him alone, or is called back (16 § Squads, a duel); false with nobody called. */
 function sendOut(ctx: PanelContext): boolean {
-  const threats = ctx.readers.has('18') ? ctx.readers.of<ThreatsReader>('18') : null;
-  for (const id of threats?.activeParties() ?? []) {
-    const p = threats?.party(id);
-    const press = p === undefined ? undefined : aimHere(ctx.strings, ctx.registry, ctx.readers, p)?.press;
-    if (press === undefined) continue;
-    ctx.submit({ type: 'SquadOrder', squadId: press.squadId, order: { kind: 'duel', dwarfId: press.dwarfId, targetId: press.targetId } });
-    return true;
-  }
-  return false;
+  const press = callToAnswer(ctx.strings, ctx.registry, ctx.readers);
+  if (press === null) return false;
+  ctx.submit({ type: 'SquadOrder', squadId: press.squadId, order: { kind: 'duel', dwarfId: press.dwarfId, targetId: press.targetId } });
+  return true;
 }
 
 /** A party is known once at least one of its members can be seen. */

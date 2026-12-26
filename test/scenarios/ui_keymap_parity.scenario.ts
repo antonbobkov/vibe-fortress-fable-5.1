@@ -63,6 +63,7 @@ const CONTEXT_OF: Readonly<Record<string, string>> = {
   'Help panel': 'help_panel',
   'Debug panel': 'debug_panel',
   'Our raids panel': 'sorties_panel',
+  'Threats panel': 'threats_panel',
   'Far places': 'far_map',
   'Sending a party': 'send_sortie',
   'Somebody is missing': 'muster',

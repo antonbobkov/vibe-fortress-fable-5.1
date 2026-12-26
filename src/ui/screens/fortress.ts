@@ -59,6 +59,7 @@ import { drawMoodPanel, moodTierName, MoodPanel } from '../panels/mood';
 import { changePopulationCap, drawPopulationPanel, POPULATION_CAP_STEP } from '../panels/population';
 import { drawMilitaryPanel, MilitaryPanel } from '../panels/military';
 import { drawSortiesPanel, SortiesPanel } from '../panels/sorties';
+import { callToAnswer } from '../aim-lines';
 import { drawThreatsPanel, ThreatsPanel } from '../panels/threats';
 import { CivilizationsPanel, drawCivilizationsPanel } from '../panels/civilizations';
 import { DepotPanel, depotGaps, drawDepotPanel } from '../panels/depot';
@@ -591,7 +592,9 @@ export class FortressScreen implements Screen {
       // An idea's page stands in the place of the Units table, whose keys wait (10 § Inspiration).
       : panel === 'units' && this.units.openedIdea(this.host) !== undefined ? 'inspiration'
       : panel === 'units' && this.units.openedFeast(this.host) !== null ? 'midwinter'
-      : panel === 'units' && this.units.openedTraveller(this.host) !== null ? 'traveller' : panel === null ? undefined : PANEL_CONTEXTS[panel];
+      : panel === 'units' && this.units.openedTraveller(this.host) !== null ? 'traveller'
+      // Threats has a key only while a captain waits for a dwarf who can be sent (18 § What an old hall is worth); else `s` is Stocks.
+      : panel === 'threats' && callToAnswer(this.strings, this.host.registry, this.host.readers) === null ? undefined : panel === null ? undefined : PANEL_CONTEXTS[panel];
     if (own !== undefined) out.push(own);
     if (this.selection !== null) out.push('selection');
     if (panel !== null) out.push('panel');

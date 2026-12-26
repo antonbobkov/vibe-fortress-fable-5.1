@@ -9,6 +9,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
 import { ROAD_DAYS } from '@systems/threats/constants';
+import type { ThreatsReader } from '@systems/threats/reader';
 import { civWords } from './raid-lines';
 import type { Strings } from './strings';
 
@@ -44,7 +45,7 @@ export function aimHere(strings: Strings, registry: Registry, readers: ReaderSet
     return { tile: aim.tile, text: strings.get('ui.threats.road_here', { civ: civWords(registry, aim.people), days }) };
   }
   if (aim.end !== undefined) return null;
-  const params = { name: aim.name, captain: aim.captain };
+  const params = { name: aim.name, first: aim.name.split(' ')[0] ?? aim.name, captain: aim.captain };
   if (aim.until === undefined) return { tile: aim.tile, text: strings.get('ui.threats.call_comes', params) };
   const text = strings.get(aim.met === true ? 'ui.threats.call_met' : 'ui.threats.call_here', { ...params, hours: Math.max(1, Math.ceil((aim.until - now) / TICKS_PER_HOUR)) });
   const soldier = readers.entities.get(aim.dwarfId, C.Soldier);
@@ -55,4 +56,15 @@ export function aimHere(strings: Strings, registry: Registry, readers: ReaderSet
     tile: aim.tile, text,
     press: { caption: strings.get(sent ? 'ui.threats.call_back' : 'ui.threats.call_send', params), squadId: soldier.squadId, dwarfId: aim.dwarfId, targetId: sent ? 0 : party.captainIds?.[0] ?? 0 },
   };
+}
+
+/** The order the Threats panel's key gives while a captain waits for a dwarf who can be sent, or called back; null otherwise. */
+export function callToAnswer(strings: Strings, registry: Registry, readers: ReaderSet): NonNullable<AimHere['press']> | null {
+  const threats = readers.has('18') ? readers.of<ThreatsReader>('18') : null;
+  for (const id of threats?.activeParties() ?? []) {
+    const p = threats?.party(id);
+    const press = p === undefined ? undefined : aimHere(strings, registry, readers, p)?.press;
+    if (press !== undefined) return press;
+  }
+  return null;
 }

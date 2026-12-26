@@ -156,6 +156,7 @@ const KEY_CONTEXTS = [
   ['Help panel', 'help_panel'],
   ['Debug panel', 'debug_panel'],
   ['Our raids panel', 'sorties_panel'],
+  ['Threats panel', 'threats_panel'],
   ['Labor manager', 'labor_manager'],
   ['Profession templates', 'labor_templates'],
   ['Far places', 'far_map'],

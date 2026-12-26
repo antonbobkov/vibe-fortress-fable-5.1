@@ -33,6 +33,7 @@ import {
   THREATS_CADENCE,
   THREATS_PHASE,
   WARNING_DAYS,
+  CALL_GEAR_TIER,
   PARTY_HISTORY_DAYS,
   RENOWN_PORTABLE_CAP,
   RENOWN_TRADE_DAYS,
@@ -572,7 +573,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     if (ctx.world.services.items?.layArtifact === undefined) return null;
     const pending = this.pendingArrivals.flatMap((a) => (a.captainArt === undefined ? [] : [a.captainArt]));
     return rollCaptainArt(ctx.registry, {
-      kind, schedulePeril: this.peril + this.renownStep, year, tier: calculateGearTier(this.peril, kind, true), records: artifactRecords(ctx), pending, ...(sure ? { sure: true as const } : {}),
+      kind, schedulePeril: this.peril + this.renownStep, year, tier: sure ? CALL_GEAR_TIER : calculateGearTier(this.peril, kind, true), records: artifactRecords(ctx), pending, ...(sure ? { sure: true as const } : {}),
     }, () => ctx.world.rngFor(ARTIFACT_STREAMS.captain));
   }
 

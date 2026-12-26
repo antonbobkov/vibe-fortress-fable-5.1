@@ -488,6 +488,14 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 | `a` | a word to a party that waits for somebody |
 | `o` | order what that price is short of |
 
+### Threats panel
+
+These keys act only while a captain who has called a dwarf out waits for him ([18 § What an old hall is worth](../02-systems/18-threats-monsters-and-raids.md)); at any other time `s` opens Stocks.
+
+| Key | Action |
+|---|---|
+| `[s]` | send the dwarf out alone, or call him back |
+
 ### Labor manager
 
 Opened with `Enter` in the labors panel, or from the units panel with dwarves marked.

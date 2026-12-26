@@ -16,8 +16,12 @@ import { ROAD_REACH } from '@systems/threats/constants';
 import type { ThreatScheduleEntry } from '@systems/threats/schedule';
 import { AnnouncementLog } from '@ui/announcements';
 import { aimHere } from '@ui/aim-lines';
+import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
+import { defaultUiState } from '@ui/ui-state';
+import { computeLayout } from '@render/cellbuffer';
+import type { Command } from '@core/commands';
 import { TestWorld } from '../../scenarios/test-world';
-import { strings } from '../ui/ui-fixture';
+import { keymap, press as key, strings } from '../ui/ui-fixture';
 
 interface Threats { peril: number; renownVal: number; renownEarned: number; aims: AimState; schedule: Map<string, ThreatScheduleEntry> }
 const threats = (w: TestWorld): Threats => w.game.world.scheduler.byId('18') as unknown as Threats;
@@ -108,7 +112,7 @@ describe('T-1738 the call', () => {
   function called(seed: string) {
     const h = hall(seed, 200, 'call');
     h.w.until(() => h.w.events('ThreatWarning').length > 0, 2 * TICKS_PER_DAY);
-    expect(h.said('ThreatWarning')).toMatch(/^\w+ \w+ is coming to call out Dwarf 0, who killed his brother here\. A band/);
+    expect(h.said('ThreatWarning')).toMatch(/^\w+ \w+ is coming to call out Dwarf 0, who killed his brother here\. He has practised for it, and carries the best they have\. A band/);
     h.w.until(() => h.w.events('CaptainCalls').length > 0, 4 * TICKS_PER_DAY);
     const captain = h.party().captainIds![0]!;
     return { ...h, captain, how: () => h.w.events('CaptainAnswered').map((e) => e['how']) };
@@ -145,6 +149,26 @@ describe('T-1738 the call', () => {
     h.w.until(() => h.w.events('RaidEnded').length > 0, 3 * TICKS_PER_DAY);
     expect(h.w.events('RaidEnded')[0]!['outcome']).toBe('withdrew');
     expect(h.w.events('CreatureDied').filter((e) => e['faction'] === 'fortress')).toHaveLength(0);
+  });
+
+  it('`s` on the Threats panel sends him out while the captain waits, and is Stocks at any other time', () => {
+    const h = called('t1738-key');
+    const sent: Command[] = [];
+    const press = (): string | null => {
+      const ui = { ...defaultUiState(Z), panel: 'threats', sidebar: true };
+      const host = {
+        readers: h.w.readers, registry: h.w.game.registry, ui, submit: (cmd: Command) => { sent.push(cmd); }, speed: () => 0, setSpeed: () => {}, pan: () => {}, changeZ: () => {}, centerOn: () => {},
+        home: () => {}, zoom: () => {}, layout: () => computeLayout(120, 60, true), precondition: () => false, registeredPanels: () => h.w.game.world.registrations.panels,
+        announcements: () => h.w.game.world.registrations.announcements, now: () => 0,
+      } as unknown as FortressHost;
+      new FortressScreen(host, keymap, strings).key(key('s'));
+      return ui.panel;
+    };
+    expect(press()).toBe('threats');
+    expect(sent).toEqual([{ type: 'SquadOrder', squadId: h.squadId, order: { kind: 'duel', dwarfId: h.dwarves[0], targetId: h.captain } }]);
+    h.w.until(() => h.how().length > 0, 2 * TICKS_PER_DAY);
+    expect(press()).toBe('stocks');
+    expect(sent).toHaveLength(1);
   });
 
   it('a blow of anybody else ends the truce', () => {
