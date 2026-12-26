@@ -7,6 +7,7 @@
 
 import type { EntityKind } from '@core/entities';
 import type { CrossingRow, PocketInput } from '@core/pocket';
+import { canonicalJson } from '@core/registry';
 import type { EntityId } from '@core/types';
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -24,7 +25,7 @@ export interface PackedInput {
   readonly rows: readonly (readonly [EntityId, EntityKind, readonly (readonly [number, Differs])[]])[];
 }
 
-const said = (value: unknown): string => JSON.stringify(value);
+const said = canonicalJson;
 
 function usualOf(all: readonly Fields[]): Usual {
   const fields = [...new Set(all.flatMap((c) => Object.keys(c)))].sort();
@@ -43,17 +44,19 @@ function usualOf(all: readonly Fields[]): Usual {
 
 export function packed(input: PocketInput): PackedInput {
   const { party: { rows, ...party }, ...rest } = input;
-  const names = [...new Set(rows.flatMap((r) => Object.keys(r.components)))];
+  // By name: after a load the components of a party stand in another order, and the record must be the same.
+  const names = [...new Set(rows.flatMap((r) => Object.keys(r.components)))].sort();
   const usual = names.map((name) => usualOf(rows.flatMap((r) => (name in r.components ? [r.components[name] as Fields] : []))));
   return structuredClone({
     rest: { ...rest, party }, names, usual,
-    rows: rows.map(({ id, kind, components }) => [id, kind, Object.entries(components).map(([name, component]) => {
-      const k = names.indexOf(name);
+    rows: rows.map(({ id, kind, components }) => [id, kind, names.flatMap((name, k) => {
+      const component = components[name];
+      if (component === undefined) return [];
       const differs = (usual[k] as Usual).flatMap(([field, ...common], n) => {
         const value = (component as Fields)[field];
         return field in (component as Fields) && (common.length === 0 || said(value) !== said(common[0])) ? [[n, value] as const] : [];
       });
-      return [k, differs] as const;
+      return [[k, differs] as const];
     })] as const),
   });
 }
