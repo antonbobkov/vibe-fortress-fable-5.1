@@ -70,7 +70,7 @@ describe('T-M1-09 dwarves: skills and experience', () => {
     const levels = events.filter((e) => e.type === 'SkillLevelUp').map((e) => e['level']);
     expect(levels).toEqual(Array.from({ length: SKILL_MAX_LEVEL }, (_, k) => k + 1));
     for (const l of [5, 10, 15, 20]) expect(levels).toContain(l);
-    expect(events.filter((e) => e.type === 'LegendaryReached')).toEqual([{ type: 'LegendaryReached', id, skill: 'mining' }]);
+    expect(events.filter((e) => e.type === 'LegendaryReached')).toEqual([{ type: 'LegendaryReached', id, skill: 'mining', first: true }]);
     const after = entities.get(id, C.Attributes) as { str: number; end: number };
     // mining → Strength and Endurance, ATTRIBUTE_DRIFT per level-up, capped at ATTRIBUTE_MAX.
     expect(after.str).toBe(Math.min(100, before.str + 20));

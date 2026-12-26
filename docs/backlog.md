@@ -14,11 +14,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1642 | [An aim for the weeks when a new hall has none](work/T-1642-an-aim-for-the-first-winter.md) | [play-test 42](../reports/audits/2026-12-25-playtest-42.md) | — | open |
 | T-1647 | [Mock-ups of the far map, the panel, the send screen and the tale viewer](work/T-1647-raids-mockups.md) | [dwarf raids](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
 | T-1713 | [Six masters of arms lose nobody to a drake, and one dwarf in two raids on a goblin hold](work/T-1713-masters-feel-no-hold.md) | [raids measured](../reports/designs/2026-12-24-dwarf-raids-detailed.html) | — | open |
-| T-1716 | [Soldiers go on a break and to bed while raiders are on the map](work/T-1716-on-a-break-while-raiders-stand-outside.md) | [play-test 49](../reports/audits/2026-12-26-playtest-49.md) | — | open |
-| T-1719 | [A lever one step from the hearth is never pulled at the Hearth alert, and nothing says why](work/T-1719-a-lever-nobody-pulls.md) | [play-test 49](../reports/audits/2026-12-26-playtest-49.md) | — | open |
-| T-1720 | ["22 jobs lie nearer the 37 miners", while all three picks are with the soldiers and on a raid](work/T-1720-the-picks-went-with-the-soldiers.md) | [play-test 49](../reports/audits/2026-12-26-playtest-49.md) | — | open |
-| T-1721 | ["I have mastered my craft", two lines every few days](work/T-1721-masters-by-the-dozen.md) | [play-test 49](../reports/audits/2026-12-26-playtest-49.md) | — | open |
-| T-1722 | [Small lines from play-test 49](work/T-1722-small-lines-49.md) | [play-test 49](../reports/audits/2026-12-26-playtest-49.md) | — | open |
 | T-1724 | [In iron nobody is hurt, in leather nobody comes home](work/T-1724-iron-decides-every-raid.md) | [play-test 49](../reports/audits/2026-12-26-playtest-49.md) | — | open |
 | T-1730 | [Things that look alike on the ASCII map](work/T-1730-things-that-look-alike-in-ascii.md) | [play-test 50](../reports/audits/2026-12-26-playtest-50.md) | — | open |
 | T-1734 | [The restless dead arm the hall in steel](work/T-1734-swords-of-the-restless-dead.md) | [play-test 50](../reports/audits/2026-12-26-playtest-50.md) | — | open |

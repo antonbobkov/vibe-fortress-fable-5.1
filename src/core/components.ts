@@ -182,6 +182,11 @@ export interface Brain {
   /** Whether the soldier has left its post for a need since `watchSince`: on its return a new watch begins. Absent: no. */
   watchLeft?: boolean;
   /**
+   * What a raid in view asks of this soldier of an active squad, as it last heard (16 § Squads, *Up for a raid*): to be up, or to
+   * rest by turns. Absent: no raid, not such a soldier, and older saves.
+   */
+  raid?: 'up' | 'turns';
+  /**
    * The tick this civilian's stretch in shelter under a `hearth` alert began (10 § Behavior selection step 2,
    * `WATCH_HOURS`, T-1178); absent out of shelter and in older saves.
    */

@@ -31,6 +31,7 @@ import { dayWords } from './look-lingerer';
 import { bonecallerLines, breakerLines, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
 import { frostLines, wreckLines } from '../wreck-lines';
 import { openHallSaid } from '../open-hall';
+import { freeForStranger } from '../seal-check';
 import { moraleOf } from '@systems/threats/morale';
 import { markPortrait } from '../graphical/portraits';
 import { creatureNameOf } from '../creature-name';
@@ -201,7 +202,8 @@ export function mistLines(ctx: Pick<PanelContext, 'strings' | 'readers'>, threat
     ];
   }
   const key = mist.state === 'quiet' ? 'ui.threats.mere_quiet' : bodies === 0 ? 'ui.threats.mere' : 'ui.threats.mere_bodies';
-  return [{ text: ctx.strings.get(key, params), indent: 0, alert: false }];
+  return [{ text: ctx.strings.get(key, params), indent: 0, alert: false },
+    ...(key === 'ui.threats.mere_bodies' && !freeForStranger(ctx.readers) ? [{ text: ctx.strings.get('ui.threats.mere_no_coffin'), indent: 2, alert: false }] : [])];
 }
 
 /** The tile of a creature, for a click that centres on it. */

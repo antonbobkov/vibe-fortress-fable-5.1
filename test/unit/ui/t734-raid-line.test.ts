@@ -22,7 +22,7 @@ import { keymap, strings, surface } from './ui-fixture';
 const z = FLAT_TEST_SURFACE_Z;
 const RAID = 'A goblin raid has come from the north!';
 const ALERT_TAIL = 'The alert is Calm: [m] [3] sends the civilians to shelter.';
-const SQUADS_TAIL = 'The alert is Calm: [m] [3] sends the civilians to shelter; Active [v] sends the squads at those they see, and to ours who are fought near by.';
+const SQUADS_TAIL = 'The alert is Calm: [m] [3] sends the civilians to shelter; Active [v] fetches the squads from their beds and sends them at those they see, and to ours who are fought near by.';
 const NO_SQUAD_TAIL = 'The alert is Calm: [m] [3] sends the civilians to shelter; [m] [+] makes a squad.';
 const HINT = '☼ Click a door and choose Lock on alert.';
 

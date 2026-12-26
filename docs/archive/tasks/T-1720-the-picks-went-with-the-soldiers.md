@@ -1,6 +1,8 @@
 # T-1720 — "22 jobs lie nearer the 37 miners", while all three picks are with the soldiers and on a raid
 
-**Source:** [play-test 49](../../reports/audits/2026-12-26-playtest-49.md), finding 8 · **Kind:** fault · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 49](../../../reports/audits/2026-12-26-playtest-49.md), finding 8 · **Kind:** fault · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -20,3 +22,9 @@ It was not so. The hall had three picks. Two were carried by dwarves whom I had 
 ## Done when
 
 With all picks in a squad that trains, the line names the picks.
+
+## Built
+
+The line in the Jobs panel (`src/ui/job-wait.ts`): one in a squad that is not Off counts as one who cannot use the tool, whatever he does at that moment, and so does one out on a raid ("Unn Amberdelve, on our raid").
+
+**Left:** the word on the send screen, "takes our only free pick" (branch t-raids-49).

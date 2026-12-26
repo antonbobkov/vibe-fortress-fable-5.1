@@ -33,7 +33,7 @@ import { capitalize, freesSoldier, jobBlockText, jobThreatText, nothingToStandOn
 import { activityLabel } from './panels/units';
 
 /** Why an open job waits, most decisive first. */
-export type JobWaitReason = 'no_labor' | 'party' | 'on_duty' | 'hurt' | 'sheltering' | 'away' | 'fled' | 'tool_held' | 'tool_short' | 'ahead' | 'nearer' | 'busy' | 'unreachable' | 'needs' | 'kept_by_threat' | 'not_taken';
+export type JobWaitReason = 'no_labor' | 'party' | 'on_duty' | 'hurt' | 'sheltering' | 'lever' | 'away' | 'fled' | 'tool_held' | 'tool_short' | 'ahead' | 'nearer' | 'busy' | 'unreachable' | 'needs' | 'kept_by_threat' | 'not_taken';
 
 export interface JobWait {
   readonly reason: JobWaitReason;
@@ -155,6 +155,13 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
   // 17 § Patients and hospitals, *A party by the patient*: nobody sets out for it, sheltering or not.
   const foes = job.producer === 'health' && job.target.kind === 'entity' ? jobs.partyByPatient(job.target.ref) : 0;
   if (foes > 0) return { reason: 'party', text: s.get('ui.job_wait.party', { n: foes }) };
+  // 11 § Assignment, a lever under the Hearth alert: somebody of the shelter goes out to it, or it says why nobody does.
+  const lever = jobs.leverWay(job.id);
+  if (lever === 'shut') {
+    const why = noWayText(env, job, workers);
+    return { reason: 'unreachable', text: why === null ? s.get('ui.job_wait.unreachable', { labor }) : s.get('ui.job_wait.unreachable_why', { labor, why }) };
+  }
+  if (lever !== null) return { reason: 'lever', text: s.get(`ui.job_wait.lever.${lever}`) };
   let duty = 0; let hurt = 0; let sheltering = 0;
   const available: EntityId[] = [];
   for (const id of workers) {
@@ -272,19 +279,31 @@ export function holdsTool(env: Pick<MessageEnv, 'readers'>, items: ItemsReader, 
   return false;
 }
 
+/** Those out on a raid who took a tool of that category with them: they have no labors while they are away. */
+function awayWith(env: MessageEnv, items: ItemsReader, category: string): EntityId[] {
+  const away = env.readers.has('10') ? env.readers.of<DwarvesReader>('10').away() : [];
+  return away.filter((id) => items.carriedItems(id).some((itemId) => { const item = items.get(itemId); return item !== undefined && items.categoryOf(item.type) === category; }));
+}
+
+/** Whether a dwarf is in a squad that drills or stands ready: it takes no job, whatever it does at this moment. */
+function drafted(env: MessageEnv, id: EntityId): boolean {
+  return env.readers.has('16') && (env.readers.of<CombatReader>('16').squadOf(id)?.mode ?? 'off') !== 'off';
+}
+
 /**
  * T-661: a job that needs a tool waits on it when none of the dwarves who could take it holds one, none
- * is free in stock, and a dwarf with its labor who cannot use it now (in the hospital, hurt, on duty, in
- * shelter) holds one: "the only axe is with Urist, in the hospital". 11 puts such a tool down for the
+ * is free in stock, and a dwarf with its labor who cannot use it now (in the hospital, hurt, on duty, in a
+ * squad that drills, in shelter), or one out on a raid, holds one: "the only axe is with Urist, in the hospital". 11 puts such a tool down for the
  * fortress after a while (§ Assignment), except a soldier's only weapon.
  */
 function toolHeld(env: MessageEnv, job: Job, workers: readonly EntityId[], available: readonly EntityId[]): JobWait | null {
   const category = job.tool === null ? undefined : TOOL_CATEGORY[job.tool];
   if (category === undefined || job.tool === null || !env.readers.has('13')) return null;
   const items = env.readers.of<ItemsReader>('13');
-  if (available.some((id) => holdsTool(env, items, id, category))) return null;
+  const able = available.filter((id) => !drafted(env, id));
+  if (able.some((id) => holdsTool(env, items, id, category))) return null;
   if (items.countAvailable({ category }) > 0) return null;
-  const holders = workers.filter((id) => !available.includes(id) && holdsTool(env, items, id, category));
+  const holders = [...workers.filter((id) => !able.includes(id) && holdsTool(env, items, id, category)), ...awayWith(env, items, category)];
   const first = holders[0];
   if (first === undefined) return null;
   const s = env.strings;
@@ -298,12 +317,12 @@ function toolHeld(env: MessageEnv, job: Job, workers: readonly EntityId[], avail
   return { reason: 'tool_held', text: s.get(`ui.job_wait.tool_held.${holders.length === 1 ? 'one' : 'many'}`, params) };
 }
 
-/** Where a dwarf who cannot use its tool now is, in words: on duty, in the hospital, hurt, or in shelter. */
+/** Where a dwarf who cannot use its tool now is, in words: out on a raid, on duty, in the hospital, hurt, or in shelter. */
 function whereAway(env: MessageEnv, id: EntityId): string {
   const combat = env.readers.has('16') ? env.readers.of<CombatReader>('16') : null;
   const health = env.readers.has('17') ? env.readers.of<HealthReader>('17') : null;
   const patient = env.readers.entities.get(id, C.Patient);
-  const where = combat?.onDuty(id) === true ? 'duty'
+  const where = env.readers.entities.has(id, C.Away) ? 'raid' : combat?.onDuty(id) === true || drafted(env, id) ? 'duty'
     : patient !== undefined && patient.hospitalZoneId !== 0 ? 'hospital'
       : patient !== undefined || (health !== null && !health.isConscious(id)) ? 'hurt' : 'shelter';
   return env.strings.get(`ui.job_wait.tool_where.${where}`);
@@ -335,17 +354,17 @@ function toolShort(env: MessageEnv, job: Job, workers: readonly EntityId[], avai
   const items = env.readers.of<ItemsReader>('13');
   const jobs = env.readers.of<JobsReader>('11');
   const dwarves = env.readers.has('10') ? env.readers.of<DwarvesReader>('10') : null;
-  const holders = workers.filter((id) => holdsTool(env, items, id, category));
+  const holders = [...workers.filter((id) => holdsTool(env, items, id, category)), ...awayWith(env, items, category)];
   const first = holders[0];
   if (first === undefined) return null;
   const atNeed = (id: EntityId): boolean => { const b = dwarves?.behavior(id) ?? ''; return b === 'need' || b === 'social'; };
-  if (holders.some((id) => available.includes(id) && jobs.forWorker(id) === undefined && !atNeed(id))) return null;
+  if (holders.some((id) => available.includes(id) && !drafted(env, id) && jobs.forWorker(id) === undefined && !atNeed(id))) return null;
   const others = available.filter((id) => !holders.includes(id));
   if (others.length === 0 || !others.every((id) => jobs.leavesForTool(job.id, id))) return null;
   const s = env.strings;
   const laborId = jobLabor(env, job);
   const labor = (env.registry.table<{ id: string; name: string }>('labors').byId(laborId)?.name ?? laborId).toLowerCase();
-  const n = workers.length - holders.length;
+  const n = workers.filter((id) => !holders.includes(id)).length;
   const params = {
     name: env.readers.entities.get(first, C.Creature)?.name ?? '',
     doing: holderDoing(env, job, first, available),

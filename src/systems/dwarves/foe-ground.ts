@@ -47,7 +47,7 @@ export function foeGroundOf(view: GroundView): Set<TileIndex> | null {
 const groundMemo = new WeakMap<EntityStore, { readonly key: string; readonly ground: Set<TileIndex> | null }>();
 
 /** {@link foeGroundOf}, kept for the tick while nobody moves and no way changes. Derived; not saved. */
-function keptGround(view: GroundView): Set<TileIndex> | null {
+export function keptGround(view: GroundView): Set<TileIndex> | null {
   const e = view.world.entities;
   const key = `${view.readers.calendar.tick}|${e.revision(C.Position)}|${view.readers.pathing.connectivityRevision()}`;
   const kept = groundMemo.get(e);

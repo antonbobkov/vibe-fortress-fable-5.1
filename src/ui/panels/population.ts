@@ -55,20 +55,20 @@ export function changePopulationCap(ctx: PanelContext, delta: number): void {
  * Whether the evaluation to come can bring a wave (21 § Eligibility), the first reason in words; one
  * of Year 1's guaranteed waves says the cousins are coming.
  */
-export function eligibilityText(reasons: readonly string[], strings: Strings, guaranteed = false, population = KIN_POPULATION): string {
+export function eligibilityText(reasons: readonly string[], strings: Strings, guaranteed = false, population = KIN_POPULATION, min = IMMIGRATION_SPIRIT_MIN): string {
   const reason = reasons[0];
   // 21 § Evaluation: a hall below a founding party calls its kin whatever its spirit (play-test 32).
   if (!reason && !guaranteed && population < KIN_POPULATION) return strings.get('ui.population.eligible_kin', { n: KIN_POPULATION });
   if (!reason) return strings.get(guaranteed ? 'ui.population.eligible_guaranteed' : 'ui.population.eligible_yes');
   if (reason === 'cap') return strings.get('ui.population.paused_cap');
-  const words = strings.has(`ui.population.reason.${reason}`) ? strings.get(`ui.population.reason.${reason}`, { min: IMMIGRATION_SPIRIT_MIN }) : reason;
+  const words = strings.has(`ui.population.reason.${reason}`) ? strings.get(`ui.population.reason.${reason}`, { min }) : reason;
   return strings.get('ui.population.eligible_no', { reason: words });
 }
 
 /** The last skip's reason in words (`ui.population.skip.<code>`); an unknown code as it is. */
 export function skipWords(reason: string, strings: Strings): string {
   const key = `ui.population.skip.${reason}`;
-  return strings.has(key) ? strings.get(key, { min: IMMIGRATION_SPIRIT_MIN }) : reason;
+  return strings.has(key) ? strings.get(key) : reason;
 }
 
 export function drawPopulationPanel(s: Surface, rect: Rect, ctx: PanelContext): void {
@@ -108,7 +108,7 @@ export function drawPopulationPanel(s: Surface, rect: Rect, ctx: PanelContext): 
     row += wrapLabel(s, col, row, strings.get('ui.population.waiting', { n: waiting.count, foes }), { width, indent: 2 });
   }
   const eligibility = immigration.eligibility();
-  row += wrapLabel(s, col, row, eligibilityText(eligibility.reasons, strings, eligibility.guaranteed, ids.length), { width, indent: 2 });
+  row += wrapLabel(s, col, row, eligibilityText(eligibility.reasons, strings, eligibility.guaranteed, ids.length, immigration.spiritAsked()), { width, indent: 2 });
   // The dead that linger are part of a low spirit (10 § The lingering, T-1619).
   const dead = eligibility.reasons.includes('spirit') ? deadNames(ctx.readers, strings) : '';
   if (dead !== '') row += wrapLabel(s, col, row, strings.get('ui.population.dead_walk', { names: dead }), { width, indent: 2 });
@@ -118,7 +118,7 @@ export function drawPopulationPanel(s: Surface, rect: Rect, ctx: PanelContext): 
     row += wrapLabel(s, col, row, strings.get('ui.population.wealth_bar', { need: markFigure(bar.need), wealth: markFigure(bar.wealth) }), { width, indent: 2 });
   }
   // Why they ask less: a great feast, or the rooms that are spoken of.
-  if (bar.need === 0 && !eligibility.guaranteed && immigration.feastWord()) row += wrapLabel(s, col, row, strings.get('ui.population.word_feast'), { width, indent: 2 });
+  if (bar.need === 0 && !eligibility.guaranteed && immigration.feastWord()) row += wrapLabel(s, col, row, strings.get('ui.population.word_feast', { min: immigration.spiritAsked() }), { width, indent: 2 });
   else if (!eligibility.guaranteed && immigration.wavesSoFar() > 0) for (const room of immigration.heardOf()) {
     const owner = ctx.readers.of<BuildingsReader>('14').ownerOf(room.zoneId);
     const words = { tier: strings.get(`ui.room_tier.${room.tier}`), room: strings.get(`ui.zone.type.${room.type}`).toLowerCase(), less: markFigure(room.less) };
