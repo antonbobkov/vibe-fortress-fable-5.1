@@ -46,7 +46,15 @@ The specs [27](../../docs/02-systems/27-sorties.md) and [18](../../docs/02-syste
 
 A short run of it (one hall, 20 days) is a unit test, and fails without mend 1. The long one is `test/perf/t_review_raids_probe.test.ts`.
 
-PROBE_RESULTS
+**On the mended code:** 48 halls of 160 days each (7,680 days, 423 raids sent) gave no fault (GitHub runs 51926033511, 51926035909, 51926038333, 51926040717). Every kind of place was raided. Ransoms came up only three times, and a robbed great beast once, so those rest mostly on the tests written for them.
+
+An earlier run of 32 halls, with mends 1 to 7 in but not 8 to 10, stopped on eight findings. None was a fault of the game:
+
+- six were the script's own: it had captives taken at a place that nobody held;
+- one was a runner who had died at home (below);
+- one was a dwarf who had fallen senseless while he fled, and whom the general checker took for one who flees for ever.
+
+The script was put right for these three. Four of the eight were played again to see what they were; the other four captives gave the same finding, and their halls are clean now.
 
 ## Left as it is
 
