@@ -220,12 +220,12 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     }
   }
 
-  /** § What the hall knows, tracks: a great beast that was here has left a way that can be followed, alive or dead. A lair whose beast lies dead stands open. */
+  /** § What the hall knows, tracks: a great beast that was here has left a way that can be followed, alive or dead. A lair whose beast lies dead stands open, and so does that of one the sun caught. */
   private tracks(species: string, event: GameEvent, ctx: TickContext): void {
     const lair = this.lairOf(species);
     if (lair !== undefined) {
       const key = placeKey(lair);
-      const slain = event['outcome'] === 'slain';
+      const slain = event['outcome'] === 'slain' || event['outcome'] === 'dawn';
       this.learn(this.heard.get(key) ?? lair, 'known', 'tracks', ctx);
       const heard = this.heard.get(key) as HeardPlace;
       if (slain) {

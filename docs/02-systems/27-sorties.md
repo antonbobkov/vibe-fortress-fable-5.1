@@ -142,7 +142,7 @@ Measured over 2,121 halls of ten standard worlds with every kind built, by the r
 | steading or grove | 97, 100, 100 | 30, 65, 76, 98 |
 | goblin hold | — | 25, 60, 68, 96 |
 
-**Tracks.** A great beast that has been at the hall and is gone, alive or dead, leaves a way to follow: its lair is `known` that day (`from: 'tracks'`). One slain at the gate leaves its lair open, with nobody in it and everything on the heap.
+**Tracks.** A great beast that has been at the hall and is gone, alive or dead, leaves a way to follow: its lair is `known` that day (`from: 'tracks'`). One slain at the hall, or turned to stone there by the sun, leaves its lair open, with nobody in it and everything on the heap.
 
 **A scouts' report** gives the count for `SCOUT_FRESH_DAYS`. After that the place still counts as scouted, its goods as they saw them, but of its holders only about how many. A second look makes it fresh again.
 
