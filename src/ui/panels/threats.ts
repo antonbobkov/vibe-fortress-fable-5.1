@@ -13,7 +13,7 @@ import type { TradeReader } from '@systems/trade';
 import type { TerrainReader, VaultSeen } from '@systems/terrain';
 import { cavernAt } from '@systems/terrain/api';
 import type { Surface } from '../surface';
-import { bar, label, scrolledBody, scrollKey, scrollView, separator, wrapHang, wrapLabel, type ScrollView } from '../widgets';
+import { bar, button, label, scrolledBody, scrollKey, scrollView, separator, wrapHang, wrapLabel, type ScrollView } from '../widgets';
 import type { Strings } from '../strings';
 import { seasonName } from './calendar';
 import type { PanelContext } from './context';
@@ -30,6 +30,7 @@ import { standsInRooms } from './look-artifact';
 import { dayWords } from './look-lingerer';
 import { bonecallerLines, breakerLines, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
 import { frostLines, wreckLines } from '../wreck-lines';
+import { bayView, type BayView } from '../bay-lines';
 import { openHallSaid } from '../open-hall';
 import { freeForStranger } from '../seal-check';
 import { moraleOf } from '@systems/threats/morale';
@@ -219,9 +220,27 @@ export class ThreatsPanel {
    */
   readonly view: ScrollView = scrollView();
 
-  key(_ctx: PanelContext, press: KeyPress): boolean {
+  key(ctx: PanelContext, press: KeyPress): boolean {
+    // 18 § Party AI, Shut in: the answer to raiders who offer to pay their way out.
+    if (press.key === 'y' || press.key === 'x') {
+      const asks = offersOf(ctx).find((o) => o.bay.answers.includes(press.key === 'y' ? 'yes' : 'no'));
+      if (asks !== undefined) {
+        ctx.submit({ type: 'AnswerRaiders', partyId: asks.partyId, answer: press.key === 'y' ? 'yes' : 'no' });
+        return true;
+      }
+    }
     return scrollKey(this.view, press);
   }
+}
+
+/** The parties shut in whose offer the hall can answer now. */
+export function offersOf(ctx: Pick<PanelContext, 'readers' | 'registry' | 'strings'>): { readonly partyId: EntityId; readonly bay: BayView }[] {
+  const threats = ctx.readers.has('18') ? ctx.readers.of<ThreatsReader>('18') : null;
+  return (threats === null ? [] : visibleThreatParties(threats)).flatMap((partyId) => {
+    const party = threats?.party(partyId);
+    const bay = party === undefined ? null : bayView(ctx.strings, ctx.registry, ctx.readers, party);
+    return bay === null || bay.answers.length === 0 ? [] : [{ partyId, bay }];
+  });
 }
 
 /** A party is known once at least one of its members can be seen. */
@@ -350,6 +369,22 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
             label(s, col, row, part, { fg: t.bad, width, keys: false });
             row += 1;
           }
+        }
+        // 18 § Party AI, Shut in: what they stand at, what they offer, and the hall's answer; a click goes there.
+        const bay = bayView(ctx.strings, ctx.registry, ctx.readers, p);
+        for (const line of bay?.lines ?? []) {
+          for (const part of wrapHang(line, width, 2)) {
+            if (row >= rect.row + rect.rows) break;
+            label(s, col, row, part, { fg: t.alert, width, keys: false });
+            s.hit({ col, row, cols: width, rows: 1 }, () => ctx.focusOn((bay as BayView).tile));
+            row += 1;
+          }
+        }
+        for (const answer of bay?.answers ?? []) {
+          if (row >= rect.row + rect.rows) break;
+          const back = answer === 'no' && p.shutIn?.truce !== undefined;
+          button(s, col, row, answer === 'yes' ? 'y' : 'x', ctx.strings.get(`ui.shut_in.answer.${back ? 'back' : answer}`), () => ctx.submit({ type: 'AnswerRaiders', partyId: pId, answer }));
+          row += 1;
         }
         // 25 § Hexers, The bone-caller: what it can still raise, and the bodies it could find.
         for (const line of bonecallerLines(ctx.strings, ctx.readers, p)) {

@@ -1685,6 +1685,16 @@
     "action": "turn them away, or send them on"
   },
   {
+    "context": "raiders_offer",
+    "key": "y",
+    "action": "let the raiders shut in go home"
+  },
+  {
+    "context": "raiders_offer",
+    "key": "x",
+    "action": "let them starve, or take our word back"
+  },
+  {
     "context": "main_menu",
     "key": "n",
     "action": "New world"

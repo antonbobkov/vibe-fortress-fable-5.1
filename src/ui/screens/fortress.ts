@@ -43,6 +43,7 @@ import { type BatchReach, besideDeepWater, boxLevels, boxTiles, type DesignatePl
 import { ideaOf } from '../inspiration';
 import { midwinterOf } from '../panels/units-midwinter';
 import { travellerAsked } from '../panels/units-traveller';
+import { bayView } from '../bay-lines';
 import { BuildTool, drawBuildPanel } from '../panels/build';
 import { BuildingPanel, drawBuildingLines, drawBuildingPanel } from '../panels/building';
 import { buildings, confirmThen, type PanelContext, type PlaygroundView } from '../panels/context';
@@ -59,7 +60,7 @@ import { drawMoodPanel, moodTierName, MoodPanel } from '../panels/mood';
 import { changePopulationCap, drawPopulationPanel, POPULATION_CAP_STEP } from '../panels/population';
 import { drawMilitaryPanel, MilitaryPanel } from '../panels/military';
 import { drawSortiesPanel, SortiesPanel } from '../panels/sorties';
-import { drawThreatsPanel, ThreatsPanel } from '../panels/threats';
+import { drawThreatsPanel, offersOf, ThreatsPanel } from '../panels/threats';
 import { CivilizationsPanel, drawCivilizationsPanel } from '../panels/civilizations';
 import { DepotPanel, depotGaps, drawDepotPanel } from '../panels/depot';
 import { C, ItemFlag } from '@core/components';
@@ -591,7 +592,8 @@ export class FortressScreen implements Screen {
       // An idea's page stands in the place of the Units table, whose keys wait (10 § Inspiration).
       : panel === 'units' && this.units.openedIdea(this.host) !== undefined ? 'inspiration'
       : panel === 'units' && this.units.openedFeast(this.host) !== null ? 'midwinter'
-      : panel === 'units' && this.units.openedTraveller(this.host) !== null ? 'traveller' : panel === null ? undefined : PANEL_CONTEXTS[panel];
+      : panel === 'units' && this.units.openedTraveller(this.host) !== null ? 'traveller'
+      : panel === 'threats' && offersOf({ readers: this.host.readers, registry: this.host.registry, strings: this.strings }).length > 0 ? 'raiders_offer' : panel === null ? undefined : PANEL_CONTEXTS[panel];
     if (own !== undefined) out.push(own);
     if (this.selection !== null) out.push('selection');
     if (panel !== null) out.push('panel');
@@ -789,9 +791,9 @@ export class FortressScreen implements Screen {
     // 05 § Player-facing behavior: a fire that spreads takes the view there, once.
     if (event.type === 'FireSpread' && done.severity === 'alert' && done.focus !== undefined && !this.occupied()) this.focusLine(done.focus);
     if (event.type === 'SortieShort' && (this.settings.autoPauseDanger || this.settings.autoPauseAlert)) this.host.openMuster?.();
-    if (event.type !== 'CavernBreached' && event.type !== 'MidwinterFeast' && event.type !== 'TravellerOffered') return;
+    if (event.type !== 'CavernBreached' && event.type !== 'MidwinterFeast' && event.type !== 'TravellerOffered' && event.type !== 'RaidersOffer') return;
     if (this.settings.autoPauseDanger || this.settings.autoPauseAlert) {
-      // 21 § The traveller snowed in: a question that only the player can answer, and a life hangs on it.
+      // 21 § The traveller snowed in; 18 § Party AI, Shut in: a question that only the player can answer, and a life hangs on it.
       if (event.type !== 'MidwinterFeast') {
         this.pinned = done.line;
         this.host.setSpeed(0);
@@ -1099,6 +1101,13 @@ export class FortressScreen implements Screen {
     return line.traveller !== undefined && travellerAsked(this.host.readers)?.id === line.traveller;
   }
 
+  /** Whether a log line is the offer of raiders shut in, and it stands (18 § Party AI, Shut in). */
+  private raidersLine(line: LogLine): boolean {
+    const readers = this.host.readers;
+    const party = line.raiders === undefined ? undefined : readers.entities.get(line.raiders, C.Party);
+    return party !== undefined && (bayView(this.strings, this.host.registry, readers, party)?.answers.length ?? 0) > 0;
+  }
+
   /** Whether a log line is about an idea a dwarf still has. */
   private ideaLine(line: LogLine): boolean {
     return line.idea !== undefined && ideaOf(this.host.readers, line.idea) !== undefined;
@@ -1113,6 +1122,10 @@ export class FortressScreen implements Screen {
     if (this.travellerLine(line)) {
       this.openPanel('units');
       this.units.openTraveller();
+      return true;
+    }
+    if (this.raidersLine(line)) {
+      this.openPanel('threats');
       return true;
     }
     if (!this.ideaLine(line)) return false;
@@ -1480,7 +1493,7 @@ export class FortressScreen implements Screen {
       // A click centres on the entry's place; a click on the chosen entry goes there (T-679).
       if (again) this.goToLine(line);
       else if (line.focus !== undefined) this.focusLine(line.focus);
-    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null, idea: (line) => this.ideaLine(line), feast: (line) => this.feastLine(line), traveller: (line) => this.travellerLine(line) }, ctx,
+    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null, idea: (line) => this.ideaLine(line), feast: (line) => this.feastLine(line), traveller: (line) => this.travellerLine(line), raiders: (line) => this.raidersLine(line) }, ctx,
     (filter) => ctx.ownKey?.(String(filter + 1)));
     if (panel.id !== 'help') this.drawShiftNote(surface, body);
     // A cut panel that drew past the cap's rows cannot lay itself out in them.

@@ -636,6 +636,52 @@ export interface Party {
   wreck?: WreckState;
   /** 18 § Party AI, Freezing (T-1632): the ticks the party has stood in a cold that wounds. Absent: none. */
   frost?: { ticks: number; /** It stood in it at its last think. */ now?: true; /** It has been told of. */ told?: true };
+  /** 18 § Party AI, Shut in (T-1751): it has turned home and the hall's own works keep it. Absent: it never was. */
+  shutIn?: ShutInState;
+}
+
+/** 18 § Party AI, Shut in: a door, hatch, raised bridge, floodgate or wall of the hall's between a party and the way home. */
+export interface ShutInFace {
+  id: EntityId;
+  kind: 'door' | 'hatch' | 'bridge' | 'gate' | 'wall';
+  tile: TileIndex;
+  /** Where they stand at it, square to it first. */
+  stands: TileIndex[];
+}
+
+/** 18 § Party AI, Shut in. */
+export interface ShutInState {
+  /** The tick it was first shut in, put on by the days it was fed: the days without food count from here. */
+  since: Tick;
+  /** The members shut in now, in the party's order; empty: none is. */
+  who: EntityId[];
+  /** The tick the way out was last looked for. */
+  lookedTick: Tick;
+  /** What they stand at; absent: nothing of the hall's shuts them in. */
+  face?: ShutInFace;
+  /** Where the chief of them stands. */
+  at?: TileIndex;
+  /** Who of them works at it, and since when; `done`: a picklock's ticks. Absent: nobody can open it. */
+  work?: { id: EntityId; role: 'breaker' | 'picklock' | 'ram'; done: number; since: Tick };
+  /** Works they have given up on; absent: none. */
+  given?: EntityId[];
+  /** The work whose breaking has been told; absent: none. */
+  told?: EntityId;
+  /** They are at bay, and it has been told. */
+  cornered?: true;
+  /** The days gone by; absent: none. */
+  day?: number;
+  /** Days they ate of the hall's food (each puts `since` on by a day); absent: none. */
+  fed?: number;
+  /** Their offer: made and `open`, or the hall's answer. Absent: not made. */
+  offer?: 'open' | 'yes' | 'no';
+  /** The tick of the hall's first yes, and, while its word holds, the same tick; absent: never, or not now. */
+  word?: Tick;
+  truce?: Tick;
+  /** They have laid down what they took and their arms. */
+  paid?: true;
+  /** The tick of their last rush at the door; absent: none yet. */
+  rush?: Tick;
 }
 
 /** 18 § Great beasts: one kind of thing a beast has taken, and how many. */

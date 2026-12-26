@@ -259,6 +259,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `OutdoorWrecked` | `partyId, id, tile, tiles[], how, what, buildingId, buildingType, number, zoneId` | 18 (raiders set a thing outside alight, broke it, trod it down, or it has burnt down; a great beast set it alight) | 07 (trampled crops), 14 (a building broken or burned), ui |
 | `YardLost` | `partyId, buildings[], crops, goods, animals, fences` | 18 (what a party wrecked outside, once it has gone and its fires are out) | ui |
 | `SiegeTalk` | `partyId, id, tile, how, line, count` | 18 (a word said on either side of the door while a siege is shut out: `how` `shout` or `hearth`, `line` 1 to 5, `count` the raiders left) | ui |
+| `RaidersShutIn` | `partyId, what, purpose, count, tile, kind, buildingId, material, by, loot, arms` | 18 (§ Party AI, Shut in: `what` `work` (`by` a `breaker`, `picklock` or `ram`), `cornered` (`loot` in hand), `fed` (`loot` meals eaten), `paid` (`loot` and `arms` laid down), `waited`, `broken`, `rush`, `starved` or `kept`; `kind` `door`, `hatch`, `bridge`, `gate` or `wall`) | 18 (`kept`: renown), ui |
+| `RaidersOffer` | `partyId, id, tile, purpose, count, loot, kind, buildingId, material` | 18 (§ Party AI, Shut in: `id` speaks for those shut in; answered by `AnswerRaiders`) | ui |
 | `RestlessRose` | `count[, tile, rising]` | 18 | ui (`tile`, where the first stood up; `rising`, the risings row's id; absent for `restless_dead`) |
 | `RestlessNear` | `id, targetId, tile` | 18 (a restless dead takes a dwarf within its reach for its quarry) | ui (once a night) |
 | `RevenantKnown` | `name, tile, itemId` | 18 (the first tick of a fortress on an old battlefield; `itemId` his skull, `tile` where it lies) | ui |
@@ -274,7 +276,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `PerilRose` | `peril` | 18 | ui |
 | `WebSpun` | `tiles[]` | 18 | 03 (flag), 23 |
 | `TrapTriggered` / `TrapSpent` / `TrapJammed` / `TrapRearmed` | `trapId[, creatureId, kind, outcome]` | 19 | 08 (cage), 18 (spotting, morale), ui |
-| `CreatureCaged` | `creatureId, cageItemId` | 19 | 08, 13, 18, ui |
+| `CreatureCaged` | `creatureId, cageItemId, yielded` | 19 | 08, 13, 18, ui |
 | `MechanismTriggered` | `sourceId, on` | 19 | 14 |
 | `LeverIdle` | `leverId, linked, tile` | 19 (a lever pulled that moved nothing; `linked` whether it is linked to anything) | ui |
 | `CaravanArrived` | `civ[, …]` | 20 | 15, ui |

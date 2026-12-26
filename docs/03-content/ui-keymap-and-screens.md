@@ -639,6 +639,15 @@ The page of the traveller snowed in, in the units panel, and its answer (`ui-scr
 | `y` | let them in |
 | `x` | turn them away, or send them on |
 
+### Raiders shut in
+
+The offer of raiders shut in on their way home, in the Threats panel (18 § Party AI, Shut in; `ui-screens/panels.md` § Threats). These are keys of the panel only while such an offer stands.
+
+| Key | Action |
+|---|---|
+| `y` | let the raiders shut in go home |
+| `x` | let them starve, or take our word back |
+
 ### Main menu
 
 | Key | Action |
