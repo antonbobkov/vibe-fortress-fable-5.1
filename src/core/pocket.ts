@@ -203,6 +203,8 @@ export interface PocketMoment {
     | 'keg_up' | 'gate' | 'over' | 'walk' | 'pen' | 'postern';
   readonly who?: EntityId;
   readonly by?: EntityId;
+  /** The tile, of a moment that is the place's more than anybody's: the gate as it goes up. */
+  readonly where?: TileIndex;
   /** A good's item or creature id, or the species of the holder in it. */
   readonly what?: string;
   readonly material?: string;

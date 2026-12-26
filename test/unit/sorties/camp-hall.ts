@@ -14,7 +14,7 @@ import type { SortieWords } from '@ui/sorties/words';
 import { Strings } from '@ui/strings';
 import { raidHall, type RaidHall } from './raid-hall';
 
-export type CampKind = 'bandit_camp' | 'goblin_camp' | 'old_hall' | 'barrow_field' | 'beast_lair';
+export type CampKind = 'bandit_camp' | 'goblin_camp' | 'old_hall' | 'barrow_field' | 'beast_lair' | 'goblin_hold';
 
 export interface CampHall extends RaidHall {
   camp(kind: CampKind): string;
@@ -69,7 +69,7 @@ function sealedAs(end: CampEnd, result: PocketResult, input: PocketInput): Pocke
 
 export function campHall(options: Parameters<typeof raidHall>[0] & { readonly kinds?: readonly CampKind[] } = {}): CampHall {
   const kinds = options.kinds ?? ['bandit_camp', 'goblin_camp'];
-  const wave = options.kinds === undefined ? 2 : 3;
+  const wave = options.kinds === undefined ? 2 : kinds.includes('goblin_hold') ? 4 : 3;
   const h = raidHall({ near: [...kinds].reverse(), ...options });
   const { w } = h;
   const events: GameEvent[] = [];

@@ -179,7 +179,7 @@ export class HoldConduct {
 
   private through(who: EntityId, n: number): void {
     this.shut = false;
-    this.host.note('gate', { who, what: this.means, n });
+    this.host.note('gate', { who, what: this.means, n, where: this.ways.gate.tiles[1] as TileIndex });
     this.party.opened();
   }
 
@@ -257,10 +257,11 @@ export class HoldConduct {
     const { host } = this;
     const blades = host.holders.filter((id) => { const h = host.holderOf(id); return h?.kind === 'raider' && h.role === 'warriors' && h.at !== 'gap' && !this.beasts.includes(id) && this.up(id); });
     const { map, pathing } = host.game;
+    const his = host.ground.posts[1] as TileIndex;
     const seats: TileIndex[] = [];
-    for (let dy = -2; dy <= 2; dy += 1) for (let dx = -4; dx <= 4; dx += 1) {
-      const t = map.offset(host.ground.goal, dx, dy, 0);
-      if (t >= 0 && pathing.graph.passable(t, 'walker') && host.game.world.readers.pathing.lineOfSight(t, host.ground.goal)) seats.push(t);
+    for (let dy = -3; dy <= 3; dy += 1) for (let dx = -6; dx <= 6; dx += 1) {
+      const t = map.offset(his, dx, dy, 0);
+      if (t >= 0 && pathing.graph.passable(t, 'walker') && host.game.world.readers.pathing.lineOfSight(t, his) && ((map.flags[t] as number) & TileFlag.Outdoor) === 0) seats.push(t);
     }
     blades.filter((_, k) => k % HOLD_HALL_GUARD === HOLD_HALL_GUARD - 1).forEach((id, k) => { if (seats.length > 0) this.post(id, seats[(k * 3) % seats.length] as TileIndex); });
   }

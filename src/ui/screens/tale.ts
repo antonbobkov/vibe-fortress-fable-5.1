@@ -28,7 +28,7 @@ import { colorOf } from '../panels/log';
 import { graphics, rowMark } from '../panels/gfx';
 import { placeSprite } from '../place-lines';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
-import { endOf, foeOf, middleOf, momentOf, stopsOf, stopTick, toldPace, type TalePicture, type TaleShow, type Tone } from '../sorties/tale-show';
+import { endOf, foeOf, fromAbove, middleOf, momentOf, stopsOf, stopTick, toldPace, whereOf, type TalePicture, type TaleShow, type Tone } from '../sorties/tale-show';
 import { doingText, foesText, lineAt, taleDate, taleHead, tookText, whyNot } from '../sorties/tale-words';
 import { placeOf, sortieTitle, toldText, type SortieWords } from '../sorties/words';
 import type { Strings } from '../strings';
@@ -153,7 +153,7 @@ export class TaleScreen implements Screen {
     if (show === null || picture === null || show.state === 'changed') return;
     const to = this.following !== null ? this.placeOf(show, this.following) : this.free ? null : this.wanted(show);
     if (to === null) return;
-    picture.glide(to, this.jump || this.host.reducedMotion() ? 1 : 1 - Math.exp(-ms / GLIDE_MS));
+    picture.glide(this.following === null ? fromAbove(show, to) : to, this.jump || this.host.reducedMotion() ? 1 : 1 - Math.exp(-ms / GLIDE_MS));
     this.jump = false;
   }
 
@@ -163,6 +163,8 @@ export class TaleScreen implements Screen {
   }
 
   private wanted(show: TaleShow): TilePoint | null {
+    const where = show.result === null ? null : whereOf(show.result, show.tick);
+    if (where !== null) return show.readers.map.unpack(where);
     const id = show.result === null ? null : momentOf(show.result, show.tick);
     if (id === null) return middleOf(show);
     const p = this.placeOf(show, id);
