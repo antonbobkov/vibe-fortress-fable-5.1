@@ -118,7 +118,7 @@ function fallenThere(slain: PocketResult['slain'], tick: Tick): Fallen[] {
 export class Road {
   private readonly host: RoadHost;
   /** The fight under way: worked out again from its record after a load, so it is in no save. */
-  private fight: { readonly of: number; readonly run: Fight } | null = null;
+  private fight: { readonly of: number; readonly run: Fight; ran: number } | null = null;
   /** § The grudge book: what the raid that is being settled leaves behind. */
   private left: { readonly things: LostThing[]; readonly dead: LostDwarf[] } = { things: [], dead: [] };
 
@@ -410,13 +410,20 @@ export class Road {
     }
   }
 
-  /** The fight is worked out in the day after they left, a little each tick, and sealed at its end: nothing reads it before the hall is told. */
+  /**
+   * The fight is worked out in the day after they left, a little each tick, and sealed at its end: nothing reads it before
+   * the hall is told. After a load it begins again, and what it is behind is spread over what is left of the day: it is
+   * seconds of work, which made up in the first tick would hold the game up as long.
+   */
   private fightOn(s: Sortie, ctx: TickContext): void {
     if (s.out === true) this.comeToTheLair(s, ctx);
     if (s.out === true || s.input === undefined || s.result !== undefined || this.host.port === null) return;
-    if (this.fight?.of !== s.id) this.fight = { of: s.id, run: this.host.port.open(s.input) };
+    if (this.fight?.of !== s.id) this.fight = { of: s.id, run: this.host.port.open(s.input), ran: 0 };
     const since = ctx.tick - (s.came ?? s.left as Tick);
-    this.fight.run.runTo(since * pocketClock(s.input.ground.kind).perHallTick);
+    const whole = SEAL_TICKS * pocketClock(s.input.ground.kind).perHallTick;
+    // Never behind, this is `perHallTick` at every tick.
+    if (since > 0) this.fight.ran += Math.ceil((whole - this.fight.ran) / Math.max(1, SEAL_TICKS + 1 - since));
+    this.fight.run.runTo(this.fight.ran);
     if (since < SEAL_TICKS) return;
     s.result = this.fight.run.seal();
     const film = this.fight.run.filmed?.();

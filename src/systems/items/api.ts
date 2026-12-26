@@ -599,14 +599,14 @@ export class ItemCore implements ItemsApi {
   }
 
   /**
-   * How many items (of any holder, merchants' and foreign ones too) carry the melt mark: a search that
-   * requires the mark finds nothing while it is zero. Derived from the items; rebuilt after load.
+   * The items (of any holder, merchants' and foreign ones too) that carry the melt mark: a search that
+   * requires the mark looks at no other. Derived from the items; rebuilt after load.
    */
-  meltMarked = 0;
+  readonly meltMarked = new Set<EntityId>();
 
-  /** Whether no item can carry every flag in `required` (only the melt mark is tracked). */
-  lacksFlagged(required: number): boolean {
-    return (required & ItemFlag.Melt) !== 0 && this.meltMarked === 0;
+  /** The only items that can carry every flag in `required`, in no order; undefined where it may be any (only the melt mark is tracked). */
+  flagged(required: number): ReadonlySet<EntityId> | undefined {
+    return (required & ItemFlag.Melt) !== 0 ? this.meltMarked : undefined;
   }
 
   /** The items holding a creature (an occupied cage), of any holder. Derived from the items; rebuilt after load. */
@@ -626,7 +626,10 @@ export class ItemCore implements ItemsApi {
   }
 
   private account(id: EntityId, it: Item, sign: 1 | -1): void {
-    if ((it.flags & ItemFlag.Melt) !== 0) this.meltMarked += sign;
+    if ((it.flags & ItemFlag.Melt) !== 0) {
+      if (sign > 0) this.meltMarked.add(id);
+      else this.meltMarked.delete(id);
+    }
     if (it.name !== undefined) {
       if (sign > 0) this.named.add(id);
       else this.named.delete(id);
@@ -1414,13 +1417,13 @@ export class ItemCore implements ItemsApi {
     let wealth = 0;
     this.counts.clear();
     this.availableUnits.clear();
-    this.meltMarked = 0;
+    this.meltMarked.clear();
     this.occupied.clear();
     this.named.clear();
     this.portableKind.fill(PORTABLE_NONE);
     for (const id of this.entities.with(C.Item)) {
       const item = this.item(id);
-      if ((item.flags & ItemFlag.Melt) !== 0) this.meltMarked += 1;
+      if ((item.flags & ItemFlag.Melt) !== 0) this.meltMarked.add(id);
       if ((item.occupantId ?? 0) !== 0) this.occupied.add(id);
       if (item.name !== undefined) this.named.add(id);
       if ((item.flags & UNRESERVABLE) === 0 && item.carriedBy === 0) this.availableUnits.addReservable(item.type, item.material, item.count, (item.occupantId ?? 0) === 0, 1);
