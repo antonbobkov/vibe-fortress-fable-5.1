@@ -602,7 +602,9 @@ class Probe {
       });
       // One of the lingering dead has no tile from sunrise to sunset (10 § The lingering).
       // One who is off the map with a raid of the hall's has none (27 § Being away).
-      if (!p && !cr.cagedIn && !heldByThief && !ent.has(id, C.Lingering) && !ent.has(id, C.Away))
+      // A great beast of the night has none from sunrise to dusk (18 § Great beasts, By night).
+      const beastAway = !p && ent.get(ent.get(id, C.Hostile)?.partyId ?? 0, C.Party)?.beast?.under !== undefined;
+      if (!p && !cr.cagedIn && !heldByThief && !beastAway && !ent.has(id, C.Lingering) && !ent.has(id, C.Away))
         this.hit(
           tick,
           'creature.no-position',

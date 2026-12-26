@@ -9,7 +9,7 @@
 import { FLAT_TEST_SURFACE_Z as Z, type HeadlessGame } from '@app/headless';
 import { roundTrip } from '@app/game-save';
 import { SortieTrials } from '@app/sortie-record';
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import { hash64 } from '@core/noise';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import type { GameEvent } from '@core/events';
@@ -138,6 +138,8 @@ export function faultsOf(game: HeadlessGame, died: ReadonlySet<EntityId>, met: S
     if (r.away === undefined && !arts.has(r.itemId)) out.push(`${r.name} is on the list and nowhere`);
     arts.delete(r.itemId);
   }
+  // One sold is off the list at once, and lies among the merchants' goods until they go.
+  for (const id of arts) if ((entities.get(id, C.Item)!.flags & ItemFlag.Merchant) !== 0) arts.delete(id);
   if (arts.size > 0) out.push(`artifacts ${[...arts].join()} are on no list`);
   for (const s of reader.sent()) {
     // The runner is home before the others, and may be dead by the time they are.
