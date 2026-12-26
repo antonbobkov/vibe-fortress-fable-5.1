@@ -87,6 +87,22 @@ describe('T-1522 the order', () => {
     expect(f.w.events('BearerSet').some((e) => e['fell'] !== undefined), 'nothing the player ordered is told as a fall').toBe(false);
   });
 
+  it('neither the order nor a squad takes a thing out of the bin a thief runs off with', () => {
+    const f = hall('t1522-thief');
+    const bin = f.plain('bin', 'oak');
+    const sword = f.lay(PLAIN_SWORD);
+    expect(f.core.putIn(sword, bin)).toBe(true);
+    const thief = f.w.spawnCreature('gloam_snatcher', f.w.index(60, 60, Z), 'hostile:gloam');
+    f.core.attachToCarrier(bin, thief);
+    const asa = f.dwarf();
+    expect(f.refused(sword, asa)).toBe('not_ours');
+    f.squad([asa]);
+    f.w.step(2);
+    expect([f.eq(asa).weapon, f.item(sword).containerId]).toEqual([0, bin]);
+    f.core.dropAt(bin, f.w.index(30, 30, Z));
+    expect(f.refused(sword, asa)).toBeUndefined();
+  });
+
   it('refuses with a reason: not an artifact, not ours, no fit dwarf, no hands, no rune, Jealous, Proud', () => {
     const f = hall('t1522-refuse');
     const [asa, child] = [f.dwarf(), f.dwarf({ ageYears: 6 })];

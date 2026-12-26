@@ -101,7 +101,8 @@ export function sortieRecord(hall: HeadlessGame, order: SortieOrder, arrive: Tic
     seed: fightSeed(seed, order.place, visit),
     ...groundOf(hall, order, holders, goods, arrive),
     startTick: startOf(hall, order, holders, arrive),
-    party: partyOf(hall, order.squads, order.hands, (id) => goes.includes(id), {
+    // A squad that was disbanded since the order has nobody in it.
+    party: partyOf(hall, order.squads.filter((id) => hall.world.entities.has(id, C.Squad)), order.hands, (id) => goes.includes(id), {
       works: worksOf(hall, order.hands),
       beasts: order.beasts.map((id) => ({ id, carries: carries({ entities: hall.world.entities, registry: hall.registry, tick: hall.tick }, id) })),
     }),

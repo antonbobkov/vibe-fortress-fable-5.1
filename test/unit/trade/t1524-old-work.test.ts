@@ -163,6 +163,38 @@ describe('T-1524 at the depot', () => {
     expect(w.readers.of<ItemsReader>('13').artifacts().map((r) => [r.name, r.away?.how])).toEqual([['Deephand', 'sold'], ['Bluntnose', 'gifted']]);
   });
 
+  it('one in a bin is told as given or sold when the bin is, and is the hall\'s again when the bin is bought back', () => {
+    const { w, depot } = world();
+    arrive(w, null);
+    const bin = ours(w, w.spawnItem('bin', 'oak', { containerId: depot }));
+    const pick = w.items.layArtifact!({ ...PICK.design, name: 'Bluntnose' }, 2, w.index(30, 30, Z), { road: 'vault', how: 'vault' });
+    expect(w.items.putIn(pick, bin)).toBe(true);
+    expect(offer(w, [bin], [])).toEqual({ ok: true });
+    expect(w.events('ArtifactLost')).toMatchObject([{ name: 'Bluntnose', how: 'gifted' }]);
+    expect(offer(w, [bars(w, depot)], [bin])).toEqual({ ok: true });
+    expect(w.events('ArtifactGained').at(-1)).toMatchObject({ itemId: pick, how: 'regained' });
+    expect(offer(w, [bin], [trade(w).reader().merchantItems()[0]!])).toEqual({ ok: true });
+    expect(w.events('ArtifactLost').at(-1)).toMatchObject({ name: 'Bluntnose', how: 'sold' });
+    depart(w);
+    expect(w.events('ArtifactLost').length).toBe(2);
+  });
+
+  it('one sold to a caravan that is lost lies there as nobody\'s, on the list, until a dwarf has it again', () => {
+    const { w, depot } = world();
+    arrive(w, null);
+    const pick = ours(w, w.items.layArtifact!({ ...PICK.design, name: 'Bluntnose' }, 2, { containerId: depot }, { road: 'vault', how: 'vault' }));
+    expect(offer(w, [pick], [trade(w).reader().merchantItems()[0]!])).toEqual({ ok: true });
+    trade(w).active!.lost = true;
+    depart(w);
+    const list = () => w.readers.of<ItemsReader>('13').artifacts();
+    expect(list()).toEqual([{ name: 'Bluntnose', itemId: pick, had: true }]);
+    w.replaceGame(roundTrip(w.game).game);
+    expect(list()).toEqual([{ name: 'Bluntnose', itemId: pick, had: true }]);
+    w.items.attachToCarrier(pick, w.spawnDwarf({ at: w.index(44, 12, Z) }));
+    w.step(1);
+    expect(w.events('ArtifactGained').at(-1)).toMatchObject({ itemId: pick, how: 'regained' });
+  });
+
   it('of a lost caravan it stays at the depot as the hall\'s to find, and its people hold nothing', () => {
     const { w } = world();
     const id = arrive(w, PICK)!;

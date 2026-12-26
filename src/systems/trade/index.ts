@@ -599,12 +599,12 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
         ctx.world.services.items?.setFlag(inner, ItemFlag.Merchant, toMerchant);
         if (toMerchant && !a.goods.includes(inner)) a.goods.push(inner);
       }
-      // § Old work: an artifact leaves the hall's list, or comes into it.
-      if (toMerchant) ctx.world.services.items?.loseArtifact?.(id, take.length === 0 ? 'gifted' : 'sold', a.civ);
-      else {
-        ctx.world.services.items?.gainArtifact?.(id, 'bought');
-        if (a.oldWork?.itemId === id) delete a.oldWork;
+      // § Old work: an artifact, one in a bin too, leaves the hall's list, or comes into it.
+      for (const part of this.parts(ctx, id)) {
+        if (toMerchant) ctx.world.services.items?.loseArtifact?.(part, take.length === 0 ? 'gifted' : 'sold', a.civ);
+        else ctx.world.services.items?.gainArtifact?.(part, 'bought');
       }
+      if (!toMerchant && a.oldWork?.itemId === id) delete a.oldWork;
       const occupant = ctx.world.entities.get(items.get(id)?.occupantId ?? 0, C.Creature);
       if (occupant) ctx.world.entities.add(items.get(id)?.occupantId ?? 0, C.Creature, { ...occupant, faction: toMerchant ? `trader:${a.civ}` : 'fortress' });
     };

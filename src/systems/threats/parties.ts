@@ -9,7 +9,7 @@ import { yearOf } from '@core/calendar';
 import { C, ItemFlag, type PartyAim, type Rune } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import type { GameEvent } from '@core/events';
-import { TileKind, type Map3D } from '@core/map3d';
+import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { ItemsApi } from '@core/system';
@@ -35,6 +35,7 @@ export interface ThreatWorldLike {
   };
   emit(event: GameEvent): void;
   map: Map3D;
+  readers?: { pathing?: { passable(tile: TileIndex, cls: 'walker'): boolean } };
 }
 
 /** 18 § Siege breakers: the trollkin who carry a ram. */
@@ -318,6 +319,26 @@ export function findEdgeTiles(
   return result;
 }
 
+/**
+ * Where one bound for `tile` of the edge comes in: the tile, or, with something built on it that nobody can stand in
+ * (a troll's stones, a wall), the nearest ground on its level that he can (the lowest index on a tie).
+ */
+export function arrivalGround(world: ThreatWorldLike, tile: TileIndex): TileIndex {
+  const { map } = world;
+  const pathing = world.readers?.pathing;
+  const built = (map.buildingAtTile(tile) !== 0 || map.kindAt(tile) === TileKind.Wall) && !map.hasFlag(tile, TileFlag.Burning);
+  if (pathing === undefined || !built || pathing.passable(tile, 'walker')) return tile;
+  const { x, y, z } = map.unpack(tile);
+  for (let r = 1; r <= ARRIVAL_SPREAD * 2; r += 1) {
+    for (let dy = -r; dy <= r; dy += 1) {
+      for (let dx = -r; dx <= r; dx += Math.abs(dy) === r ? 1 : 2 * r) {
+        if (map.inBounds(x + dx, y + dy, z) && pathing.passable(map.index(x + dx, y + dy, z), 'walker')) return map.index(x + dx, y + dy, z);
+      }
+    }
+  }
+  return tile;
+}
+
 /** The porter's powder kegs (`powder_keg` of `blasting_powder`), carried as its kit is: foreign, owned by it. */
 function carryKegs(world: ThreatWorldLike, registry: Registry, carrier: EntityId, tile: TileIndex, count: number): void {
   const type = registry.table<{ id: string }>('items').index(POWDER_KEG_ITEM);
@@ -482,7 +503,7 @@ export function arriveParty(
     const gearTier = calculateGearTier(peril, kind, p.isCaptain);
 
     if (delay === 0) {
-      spawnHostileMember(world, registry, rng, partyId, p.species, p.role, tile, gearTier, p.isCaptain, i === carrier ? artifact : undefined);
+      spawnHostileMember(world, registry, rng, partyId, p.species, p.role, arrivalGround(world, tile), gearTier, p.isCaptain, i === carrier ? artifact : undefined);
     } else {
       pendingSpawns.push({
         partyId,

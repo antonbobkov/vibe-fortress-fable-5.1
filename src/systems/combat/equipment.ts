@@ -178,8 +178,13 @@ export function isAvailableItem(entities: EntityStore, itemId: EntityId): boolea
   if ((item.flags & ItemFlag.Installed) !== 0) return false;
   if ((item.flags & ItemFlag.Reserved) !== 0 && item.reservedBy !== 0) return false;
   if ((item.flags & ItemFlag.Owned) !== 0 && item.ownerId !== 0) return false;
-  if (item.carriedBy !== 0) return false;
-  return true;
+  return item.carriedBy === 0 && !inFoesArms(entities, item);
+}
+
+/** Whether somebody who is not of the fortress has it, in his hands or in a bin he makes off with. */
+export function inFoesArms(entities: Pick<EntityStore, 'get'>, item: Pick<Item, 'carriedBy' | 'containerId'>): boolean {
+  const carrier = item.carriedBy !== 0 ? item.carriedBy : item.containerId === 0 ? 0 : entities.get(item.containerId, C.Item)?.carriedBy ?? 0;
+  return carrier !== 0 && entities.get(carrier, C.Creature)?.faction !== 'fortress';
 }
 
 /**
