@@ -9,7 +9,7 @@ import type { ItemsReader } from '@systems/items/reader';
 import type { ItemFilter } from '@systems/items/search';
 import { calculateGearTier } from '@systems/threats/gear';
 import { campCaptives, type CampFightOf } from './camp';
-import { HOLD_GATE_WATCH, HOLD_ROPES, HOLD_WALK_WATCH } from './fight';
+import { HOLD_ARMS_BELOW, HOLD_GATE_WATCH, HOLD_ROPES, HOLD_WALK_WATCH } from './fight';
 import type { Holders } from './holders';
 import { placeKind } from './tables';
 
@@ -31,7 +31,7 @@ export function holdHolders(holders: readonly Holders[], way: PocketWay, { peril
     if (species === 'trollkin') at = 'pen';
     else if (role === 'archers' && walk > 0) { at = 'walk'; walk -= 1; }
     else if (role === 'warriors' && gate > 0) { at = 'gap'; gate -= 1; }
-    return { kind: 'raider', species, role, captain, gearTier: calculateGearTier(Math.max(1, peril), 'raid', captain), at };
+    return { kind: 'raider', species, role, captain, gearTier: calculateGearTier(Math.max(1, peril), 'raid', captain) - (captain ? 0 : HOLD_ARMS_BELOW), at };
   }));
 }
 

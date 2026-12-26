@@ -26,6 +26,8 @@ export const HOLD_GOODS: NonNullable<PocketInput['goods']> = [
   { what: 'item', good: 'powder_keg', material: 'oak', count: 3, on: 'cellar' },
   { what: 'item', good: 'cut_gem', material: 'ruby', count: 5, on: 'cellar' },
   { what: 'captive', count: 1, on: 'cages' },
+  { what: 'item', good: 'ring', material: 'gold', count: 7, on: 'cellar' },
+  { what: 'stolen', count: 1000, on: 'cellar' },
 ];
 
 export function sortieOnHold(sending: SortieSending, hold: SortieHold, n: number, order: Partial<Pick<PocketInput, 'way' | 'first' | 'turnBack' | 'means'>> = {}): PocketInput {

@@ -68,7 +68,7 @@ The holders of a place of strength `s`, its rows in order. `number`: a plain num
 | `goblin_camp` | `gloam_warrior` | rest | — | — | — | — | — |
 | `goblin_camp` | `gloam_hexer` | 1 | yes | 12 | 2 | — | — |
 | `goblin_hold` | `gloam_captain` | 2 | — | — | — | — | — |
-| `goblin_hold` | `gloam_archer` | 1 in 4 | — | — | — | — | — |
+| `goblin_hold` | `gloam_archer` | 1 in 3 | — | — | — | — | — |
 | `goblin_hold` | `gloam_warrior` | rest | — | — | — | — | — |
 | `goblin_hold` | `trollkin` | each 8 | yes | — | — | — | — |
 | `goblin_hold` | `gloam_hexer` | 1 | yes | — | — | — | — |
@@ -169,6 +169,8 @@ One row a good. `what` is an `item` or an `animal` (alive), whose `good` and `ma
 | `beast_lair` | item | `bar` | `gold` | 3–6 | 600 | heap | beast hoard_drake |
 | `settlement` | caravan | — | — | 6–10 | 1000 | store | — |
 | `settlement` | animal | `cow`, `sheep`, `goat`, `pig` | — | 2–6 | 1000 | pens | — |
+| `goblin_hold` | item | `ring`, `amulet`, `figurine` | `gold` | 5–10 | 850 | cellar | — |
+| `goblin_hold` | stolen | — | — | 800–1500 | 900 | cellar | — |
 
 No place holds more than two bars of deepsilver, and none holds star steel or hollow ichor.
 
