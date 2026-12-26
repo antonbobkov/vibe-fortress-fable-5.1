@@ -255,6 +255,10 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'midwinter_great': return s(event, 'grade') === 'great' && event['again'] !== true;
     case 'midwinter_kept': return s(event, 'grade') === 'fair' || event['again'] === true;
     case 'midwinter_poor': return s(event, 'grade') === 'poor';
+    // 21 § The traveller snowed in.
+    case 'traveller_tale': return s(event, 'pay') === 'tale';
+    case 'traveller_same_tale': return s(event, 'flaw') === 'same_tale';
+    case 'traveller_died': return event['guest'] === true;
     case 'thane_grumbled': return event['met'] === false;
     // 10 § Inspiration: an idea nobody answered or the hall never fed, and one refused.
     case 'inspiration_faded': return s(event, 'why') !== 'maker_gone';
@@ -372,7 +376,7 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
   const dead = n(event, 'id') || n(event, 'dwarfId');
   if (def.id === 'dwarf_died' || def.id === 'child_died') return all.filter((id) => id !== dead);
   if (['hearth_lit', 'the_fire_came_too', 'new_hearth_hall_tier', 'raid_arrived', 'raid_repelled', 'caravan_arrived',
-    'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'the_captain_rests', 'saw_wisp', 'held_a_feast', 'thane_pleased', 'midwinter_great', 'midwinter_kept', 'midwinter_poor', 'night_of_names', 'the_mere_is_quiet', 'laid_to_rest',
+    'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'the_captain_rests', 'saw_wisp', 'held_a_feast', 'thane_pleased', 'midwinter_great', 'midwinter_kept', 'midwinter_poor', 'traveller_tale', 'traveller_same_tale', 'traveller_died', 'night_of_names', 'the_mere_is_quiet', 'laid_to_rest',
     'beast_went_away', 'beast_driven_off', 'beast_slain'].includes(def.id)) return all;
   if (def.id === 'grudge_struck') return all;
   // 27 § The settlement: whoever likes owning fine things has less to say against it.

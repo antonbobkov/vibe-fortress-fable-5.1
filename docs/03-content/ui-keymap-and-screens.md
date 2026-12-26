@@ -254,6 +254,7 @@ An action applies to every marked dwarf when the cursor's row is marked, otherwi
 | `1` `2` | dwarves / all creatures tab |
 | `[v]` | the cursor to the ideas of the inspired, and back |
 | `[f]` | the midwinter feast, while it is offered |
+| `[h]` | the traveller at the door or by the hearth |
 | `[g]` | all creatures: show one kind / all |
 
 ### Labors panel
@@ -626,6 +627,15 @@ The page of the midwinter feast in the units panel, and its answer (`ui-screens/
 | `y` | call the feast |
 | `x` | let it go, or call it off |
 
+### Traveller
+
+The page of the traveller snowed in, in the units panel, and its answer (`ui-screens/panels.md` § Units, The traveller). While it is open its keys come in place of the units panel's; `Esc` or `Backspace` goes back.
+
+| Key | Action |
+|---|---|
+| `y` | let them in |
+| `x` | turn them away, or send them on |
+
 ### Main menu
 
 | Key | Action |
@@ -805,6 +815,20 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.midwinter.great_again` | "The midwinter feast: {ale} drinks, {meals} good meals, and a seat for everyone. As good as last winter's, they say, and no better." |
 | `announce.midwinter.fair` | "The midwinter feast: {ale} drinks and {meals} good meals. A good evening. {short}" |
 | `announce.midwinter.poor` | "The midwinter feast: {ale} drinks and {meals} good meals. {short} It was a short evening." |
+| `announce.traveller.offered` | "A stranger stands at the door in the snow: {name}, {who}. Shall they come in?" |
+| `announce.traveller.let_in` | "{name} is let in, and shakes off the snow." |
+| `announce.traveller.left.refused` | "{name} is turned away, and goes on into the snow." |
+| `announce.traveller.left.unanswered` | "Nobody has answered the door. {name} goes on into the snow." |
+| `announce.traveller.left.sent` | "{name} is sent on, in the middle of winter." |
+| `announce.traveller.left.hungry` | "Three evenings with nothing on the table. {name} thanks the hall, and goes on into the snow." |
+| `announce.traveller.flaw.thirsty` | "It has been noticed that {name} drinks for two." |
+| `announce.traveller.flaw.same_tale` | "{name} has told the tale of the goose again. That is every evening so far." |
+| `announce.traveller.tale` | "The road is open. For {ate\|meal\|meals} and {drank\|drink\|drinks} {name} pays with a tale, and goes home. {tale}" |
+| `announce.traveller.mark` | "The road is open. For {ate\|meal\|meals} and {drank\|drink\|drinks} {name} pays with a mark on the map, and goes home. {mark}" |
+| `announce.traveller.died.guest` | "{name}, who came in out of the snow, is dead. The hall had got used to them." |
+| `announce.traveller.died.gone` | "{name} got no further than this valley." |
+| `announce.traveller.word.home` | "Word from the road: {name} got home.{told}" |
+| `announce.traveller.word.snow` | "The snow is off the road, and {name} was under it.{told}" |
 | `announce.inspiration.offered` | "{dwarf} is inspired: {name}, {thing}." |
 | `announce.inspiration.waiting.offered` | "{dwarf} still waits for an answer about {name}: {n\|day\|days}." |
 | `announce.inspiration.waiting.held` | "{dwarf}'s {name} will fade in {n\|day\|days}. It still wants {missing}." |

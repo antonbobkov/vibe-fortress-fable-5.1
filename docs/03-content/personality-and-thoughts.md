@@ -163,6 +163,9 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `midwinter_great` | "A midwinter feast to remember." | +6 | 504 | linear | 1 | social | `MidwinterFeast` great, and none the winter before (everyone) |
 | `midwinter_kept` | "We kept midwinter together." | +3 | 168 | linear | 1 | social | `MidwinterFeast` fair, or great again (everyone) |
 | `midwinter_poor` | "A midwinter feast, and not enough of it." | −4 | 120 | linear | 1 | comfort | `MidwinterFeast` poor (everyone) |
+| `traveller_tale` | "A tale from the road, and a true one." | +4 | 336 | linear | 1 | social | `TravellerPaid` with a tale (everyone) |
+| `traveller_same_tale` | "The tale of the goose again." | −1 | 72 | linear | 1 | comfort | `TravellerFlaw` of the same tale (everyone) |
+| `traveller_died` | "The guest by our hearth is dead." | −3 | 96 | linear | 1 | social | `TravellerDied` of a guest (everyone) |
 | `thane_grumbled` | "Nobody listens to the Thane." | −1 | 72 | linear | 1 | none | `WhimJudged` missed (the Thane) |
 
 ### Work and skill

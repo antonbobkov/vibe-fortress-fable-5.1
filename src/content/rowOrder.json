@@ -4134,5 +4134,17 @@
   {
     "table": "milestones",
     "id": "m_hold"
+  },
+  {
+    "table": "thoughts",
+    "id": "traveller_tale"
+  },
+  {
+    "table": "thoughts",
+    "id": "traveller_same_tale"
+  },
+  {
+    "table": "thoughts",
+    "id": "traveller_died"
   }
 ]

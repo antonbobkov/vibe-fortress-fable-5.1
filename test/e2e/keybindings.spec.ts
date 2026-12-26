@@ -70,7 +70,7 @@ async function rebind(page: Page, context: string, action: string, key: string):
   await expect.poll(() => textOf(page)).toContain('[Enter] rebind');
 }
 
-/** `<` (Map: z-level down) and `i` (Units panel: idle only), and their new keys `;` and `h`. */
+/** `<` (Map: z-level down) and `i` (Units panel: idle only), and their new keys `;` and `q`. */
 async function useBoth(page: Page, rebound: boolean): Promise<void> {
   const z = await zOf(page);
   await page.keyboard.press(rebound ? '<' : ';');
@@ -82,11 +82,11 @@ async function useBoth(page: Page, rebound: boolean): Promise<void> {
 
   await page.keyboard.press('u');
   await expect.poll(() => panelOf(page)).toBe('units');
-  await page.keyboard.press(rebound ? 'i' : 'h');
+  await page.keyboard.press(rebound ? 'i' : 'q');
   expect(await textOf(page)).not.toMatch(/Units · idle/);
-  await page.keyboard.press(rebound ? 'h' : 'i');
+  await page.keyboard.press(rebound ? 'q' : 'i');
   await expect.poll(() => textOf(page)).toMatch(/Units · idle/);
-  await page.keyboard.press(rebound ? 'h' : 'i');
+  await page.keyboard.press(rebound ? 'q' : 'i');
   await expect.poll(() => textOf(page)).not.toMatch(/Units · idle/);
   await page.keyboard.press('u');
   await expect.poll(() => panelOf(page)).toBeNull();
@@ -101,8 +101,8 @@ test('T-424 keybindings: rebind a map key and a panel key, use them, reload, res
   await openKeybindings(page);
   await rebind(page, 'Map', 'z-level down', ';');
   expect(await textOf(page)).toMatch(/z-level down +; {2}\(default <\)/);
-  await rebind(page, 'Units panel', 'show only idle dwarves / all', 'h');
-  expect(await textOf(page)).toMatch(/show only idle dwarves \/ all +\[h\] {2}\(default \[i\]\)/);
+  await rebind(page, 'Units panel', 'show only idle dwarves / all', 'q');
+  expect(await textOf(page)).toMatch(/show only idle dwarves \/ all +\[q\] {2}\(default \[i\]\)/);
   await page.evaluate(() => (window as unknown as { __deepholm: KeysHook }).__deepholm.settled());
   await closeKeybindings(page);
   await useBoth(page, true);

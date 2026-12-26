@@ -1293,6 +1293,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
       animals: arr(nonEmptyStr, 1),
       dishes: obj({ easy: arr(str, 1), fine: arr(str, 1), lavish: arr(str, 1) }),
       squads: arr(nonEmptyStr, 1),
+      travellers: obj({ hillfolk: arr(nonEmptyStr, 1), wildwood: arr(nonEmptyStr, 1) }),
       gloamPrefix: arr(str),
     }),
   },

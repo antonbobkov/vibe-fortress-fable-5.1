@@ -1,6 +1,7 @@
 import type { RngState } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
 import type { DwarfRecord } from '@systems/dwarves/rules/make-dwarf';
+import type { TravellerState } from './traveller';
 
 export interface PlannedImmigrant {
   record: DwarfRecord;
@@ -38,5 +39,7 @@ export interface ImmigrationStateV1 {
   lastSkipWealth?: { wealth: number; need: number };
   pending: PendingWave | null;
   raidOngoing: boolean;
+  /** § The traveller snowed in: the last who came; missing before the first and in older saves. */
+  traveller?: TravellerState;
   rng: RngState;
 }

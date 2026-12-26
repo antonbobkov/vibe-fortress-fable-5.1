@@ -636,6 +636,11 @@
   },
   {
     "context": "units_panel",
+    "key": "[h]",
+    "action": "the traveller at the door or by the hearth"
+  },
+  {
+    "context": "units_panel",
     "key": "[g]",
     "action": "all creatures: show one kind / all"
   },
@@ -1653,6 +1658,16 @@
     "context": "midwinter",
     "key": "x",
     "action": "let it go, or call it off"
+  },
+  {
+    "context": "traveller",
+    "key": "y",
+    "action": "let them in"
+  },
+  {
+    "context": "traveller",
+    "key": "x",
+    "action": "turn them away, or send them on"
   },
   {
     "context": "main_menu",

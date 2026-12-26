@@ -27,18 +27,20 @@ import { AMMO_FETCH } from '@systems/foraging/constants';
 import { ARRIVAL_INTERVAL_TICKS, FEAST_WORD_PERMILLE, FEAST_WORD_SIZE, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, ROOM_WORD, ROOM_WORD_HALLS, TOOL_STOCK_MIN, WAVE_MAX, WAVE_WAIT_DAYS, WAVE_WAITS_FOR, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
 import type { HeardRoom, ImmigrationReader, WealthBar } from './reader';
 import type { ImmigrationStateV1, PendingWave, PlannedImmigrant } from './state';
+import { Traveller } from './traveller';
 import { coverage, guaranteedSize, planWave, seasonRoll, waveSize } from './waves';
 
 export * from './constants';
 export * from './waves';
 export type { ImmigrationReader } from './reader';
 export type { ImmigrationStateV1 } from './state';
+export type { TravellerView } from './traveller';
 
 export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
   readonly id = '21';
   readonly order = 21;
-  override readonly ownsCommands = ['SetPopulationCap'] as const;
-  override readonly subscribes: readonly EventType[] = ['SeasonChanged', 'DayPassed', 'RaidArrived', 'AmbushSprung', 'RaidEnded'];
+  override readonly ownsCommands = ['SetPopulationCap', 'AnswerTraveller'] as const;
+  override readonly subscribes: readonly EventType[] = ['SeasonChanged', 'DayPassed', 'RaidArrived', 'AmbushSprung', 'RaidEnded', 'HourPassed', 'CreatureDied'];
   private rng!: RngStream;
   private wavesSoFarState = 0;
   private guaranteedDone: [boolean, boolean] = [false, false];
@@ -52,8 +54,13 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
   private pending: PendingWave | null = null;
   private raidOngoing = false;
   private readerRef!: ImmigrationReader;
+  /** § The traveller snowed in. */
+  readonly traveller: Traveller;
 
-  constructor(private readonly spec: LocalMapSpec | null = null) { super(); }
+  constructor(private readonly spec: LocalMapSpec | null = null) {
+    super();
+    this.traveller = new Traveller(spec, (ctx) => this.danger(ctx) !== null);
+  }
 
   override init(ctx: InitContext): void {
     this.rng = ctx.rng;
@@ -88,11 +95,20 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
         return this.sizeOf(ctx, next.season, ctx.readers.of<DwarvesReader>('10').feastWord(next.season, next.year));
       },
       lastSkipWealth: () => this.lastSkipWealthState && { ...this.lastSkipWealthState },
+      traveller: () => this.traveller.view(ctx),
     };
     ctx.register.announcement('ImmigrantsArrived', { severity: 'alert', stringKey: 'announce.immigrants_arrived' });
     ctx.register.announcement('ImmigrationSkipped', { severity: 'note', stringKey: 'announce.immigration_skipped' });
     ctx.register.announcement('ImmigrantsWaiting', { severity: 'alert', stringKey: 'announce.immigrants_waiting_bandits', oneOf: { field: 'kind', values: ['bandits'] } });
     ctx.register.announcement('ImmigrantsWaiting', { severity: 'alert', stringKey: 'announce.immigrants_waiting' });
+    // § The traveller snowed in: the knock is an alert, the rest are notes; one who stays is told as the arrival they are.
+    ctx.register.announcement('TravellerOffered', { severity: 'alert', stringKey: 'announce.traveller.offered' });
+    ctx.register.announcement('TravellerLetIn', { severity: 'note', stringKey: 'announce.traveller.let_in' });
+    for (const reason of ['refused', 'unanswered', 'sent', 'hungry']) ctx.register.announcement('TravellerLeft', { severity: 'note', stringKey: `announce.traveller.left.${reason}`, oneOf: { field: 'reason', values: [reason] } });
+    for (const flaw of ['thirsty', 'same_tale']) ctx.register.announcement('TravellerFlaw', { severity: 'note', stringKey: `announce.traveller.flaw.${flaw}`, oneOf: { field: 'flaw', values: [flaw] } });
+    for (const pay of ['tale', 'mark']) ctx.register.announcement('TravellerPaid', { severity: 'alert', stringKey: `announce.traveller.${pay}`, oneOf: { field: 'pay', values: [pay] } });
+    for (const guest of [true, false]) ctx.register.announcement('TravellerDied', { severity: 'note', stringKey: `announce.traveller.died.${guest ? 'guest' : 'gone'}`, oneOf: { field: 'guest', values: [guest] } });
+    for (const fate of ['home', 'snow']) ctx.register.announcement('TravellerWord', { severity: 'note', stringKey: `announce.traveller.word.${fate}`, oneOf: { field: 'fate', values: [fate] } });
   }
 
   override reader(): ImmigrationReader { return this.readerRef; }
@@ -373,11 +389,15 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
   }
 
   override tick(ctx: TickContext): void {
+    this.traveller.tick(ctx);
     if (this.pending === null || ctx.tick < this.pending.nextSpawnTick) return;
     this.comeOn(ctx, this.pending);
   }
 
   override handle(event: GameEvent, ctx: TickContext): void {
+    if (event.type === 'HourPassed') { this.traveller.hour(ctx, event['hour'] as number); return; }
+    if (event.type === 'CreatureDied') { this.traveller.died(ctx, event['id'] as EntityId); return; }
+    if (event.type === 'DayPassed') this.traveller.day(ctx);
     if (event.type === 'RaidArrived' || event.type === 'AmbushSprung') this.raidOngoing = true;
     else if (event.type === 'RaidEnded') this.raidOngoing = this.battle(ctx) !== null;
     else if (event.type === 'SeasonChanged') this.evaluate(ctx, event['season'] as number, event['year'] as number);
@@ -385,6 +405,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
   }
 
   override applyCommand(cmd: Command, ctx: TickContext): CommandResult {
+    if (cmd.type === 'AnswerTraveller') return this.traveller.answer(cmd, ctx);
     if (cmd.type !== 'SetPopulationCap') return reject('not_found');
     const n = cmd['n'];
     if (!Number.isInteger(n)) return reject('bad_setting');
@@ -398,7 +419,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       lastWave: this.lastWaveState && { ...this.lastWaveState }, deferredUntilTick: this.deferredUntilTick,
       deferredSeason: this.deferredSeason, deferredYear: this.deferredYear, lastSkipReason: this.lastSkip,
       ...(this.lastSkipWealthState === null ? {} : { lastSkipWealth: { ...this.lastSkipWealthState } }),
-      pending: this.pending && structuredClone(this.pending), raidOngoing: this.raidOngoing, rng: this.rng.state() };
+      pending: this.pending && structuredClone(this.pending), raidOngoing: this.raidOngoing, ...this.traveller.serialize(), rng: this.rng.state() };
   }
 
   deserialize(state: ImmigrationStateV1, ctx: InitContext): void {
@@ -413,6 +434,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     this.lastSkipWealthState = state.lastSkipWealth ? { ...state.lastSkipWealth } : null;
     this.pending = state.pending && structuredClone(state.pending);
     this.raidOngoing = state.raidOngoing ?? false;
+    this.traveller.restore(state.traveller);
     this.rng.setState(state.rng);
   }
 }

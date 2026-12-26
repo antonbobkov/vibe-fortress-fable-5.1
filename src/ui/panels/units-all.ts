@@ -15,6 +15,7 @@ import type { ThreatsReader } from '@systems/threats';
 import { creatureName, hasOwnName } from '../creature-name';
 import type { Strings } from '../strings';
 import type { PanelContext } from './context';
+import { travellerOf } from './units-traveller';
 import { creatureShown } from './look';
 import { isDown, unitsActivity } from './units';
 
@@ -157,7 +158,7 @@ export function creatureFact(ctx: PanelContext, row: CreatureRow): string {
   let fact = '';
   if (row.kind === 'dwarf') fact = unitsActivity(ctx, id);
   else if (row.kind === 'tame') fact = strings.get((e.get(id, C.Tame)?.petOf ?? 0) !== 0 ? 'ui.units.fact.pet' : 'ui.units.fact.tame');
-  else if (row.kind === 'visitor') fact = strings.get(e.has(id, C.Merchant) ? 'ui.units.fact.merchant' : 'ui.units.fact.caravan');
+  else if (row.kind === 'visitor') fact = travellerOf(readers)?.id === id ? strings.get('ui.units.fact.guest') : strings.get(e.has(id, C.Merchant) ? 'ui.units.fact.merchant' : 'ui.units.fact.caravan');
   else if (row.kind === 'wild' || row.kind === 'hostile') {
     const state = row.kind === 'wild' ? stateWords(strings, e.get(id, C.Wild)?.state ?? '') : hostileStateWords(readers, strings, id);
     fact = state === ''

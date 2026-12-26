@@ -2991,6 +2991,55 @@
     "announce": false
   },
   {
+    "id": "traveller_died",
+    "name": "traveller died",
+    "text": "The guest by our hearth is dead.",
+    "value": {
+      "formula": "−3"
+    },
+    "hours": 96,
+    "decay": "linear",
+    "cap": 1,
+    "group": "social",
+    "trigger": {
+      "event": "TravellerDied",
+      "target": "of a guest (everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "traveller_same_tale",
+    "name": "traveller same tale",
+    "text": "The tale of the goose again.",
+    "value": {
+      "formula": "−1"
+    },
+    "hours": 72,
+    "decay": "linear",
+    "cap": 1,
+    "group": "comfort",
+    "trigger": {
+      "event": "TravellerFlaw",
+      "target": "of the same tale (everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "traveller_tale",
+    "name": "traveller tale",
+    "text": "A tale from the road, and a true one.",
+    "value": 4,
+    "hours": 336,
+    "decay": "linear",
+    "cap": 1,
+    "group": "social",
+    "trigger": {
+      "event": "TravellerPaid",
+      "target": "with a tale (everyone)"
+    },
+    "announce": false
+  },
+  {
     "id": "unburied_dead",
     "name": "unburied dead",
     "text": "The dead lie unburied.",

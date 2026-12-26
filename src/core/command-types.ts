@@ -101,6 +101,7 @@ export const COMMAND_TYPES = [
   'PayRansom',
   'KeepTale',
   'AnswerMuster',
+  'AnswerTraveller',
 ] as const;
 
 export type CommandType = (typeof COMMAND_TYPES)[number];
@@ -228,6 +229,7 @@ export const COMMAND_OWNERS: Readonly<Record<CommandType, string>> = Object.free
   PayRansom: '27',
   KeepTale: '27',
   AnswerMuster: '27',
+  AnswerTraveller: '21',
 });
 
 /** The documented field list of each command. */
@@ -329,6 +331,7 @@ export const COMMAND_FIELDS: Readonly<Record<CommandType, string>> = Object.free
   PayRansom: "dwarfId",
   KeepTale: "sortieId, on",
   AnswerMuster: "sortieId, answer, without[]",
+  AnswerTraveller: "answer",
 });
 
 /** The fixed rejection reasons of command-catalog.md § Rejection reasons. */
@@ -394,6 +397,7 @@ export const REJECT_REASONS = [
   'borne',
   'no_inspiration',
   'no_feast',
+  'no_traveller',
   'already_held',
   'already_deferred',
   'out_of_reach',
