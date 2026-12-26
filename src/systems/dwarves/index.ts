@@ -635,7 +635,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     ctx.register.announcement('TitleAssigned', { severity: 'note', stringKey: 'announce.title_assigned', atLeast: { field: 'dwarfId', value: 1 } });
     ctx.register.announcement('TitleAssigned', { severity: 'note', stringKey: 'announce.title_vacated', atLeast: { field: 'previousId', value: 1 } });
     ctx.register.announcement('DwarfBecameAdult', { severity: 'note', stringKey: 'announce.came_of_age' });
-    ctx.register.announcement('LegendaryReached', { severity: 'note', stringKey: 'announce.legendary' });
+    ctx.register.announcement('LegendaryReached', { severity: 'note', stringKey: 'announce.legendary', oneOf: { field: 'first', values: [true] } });
     // `10` § Movement: the first dwarf in a `starfall` crater makes a note, once a fortress.
     ctx.register.announcement('CraterEntered', { severity: 'note', stringKey: 'announce.crater_entered', oneOf: { field: 'first', values: [true] } });
     // `10` § Movement: the first dwarf in each boneyard's ribs makes a note.

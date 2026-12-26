@@ -4987,7 +4987,11 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 10 § Registrations: starving, title assigned, came of age, legendary.
   'announce.starving': '{dwarf} is starving.',
   'announce.came_of_age': '{dwarf} has come of age.',
-  'announce.legendary': '{dwarf} is a legendary {skill}.',
+  'announce.legendary': '{dwarf} is a legendary {who}: "I have mastered my craft."',
+  'announce.legendary.arms': '{dwarf} is as good {who} as a hall can have.',
+  'announce.legendary.shield': 'Nobody holds a shield better than {dwarf}.',
+  'announce.legendary.dodge': '{dwarf} is as hard to hit as a dwarf can be.',
+  'announce.legendary.armor_use': '{dwarf} wears armor as well as a dwarf can.',
   // 17 Health announcements
   'announce.patient_admitted': '{dwarf} is wounded and needs care.',
   'announce.unknown_dwarf': 'a dwarf',

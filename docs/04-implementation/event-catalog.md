@@ -112,7 +112,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `Starving` | `id, need` | 10 | 17, ui |
 | `Starvation` | `id[, need, at]` | 08, 10 | 17 |
 | `SkillLevelUp` | `id, skill, level` | 10 | 12, 15 |
-| `LegendaryReached` | `id, skill` | 10 | 15, 24 (milestone), ui |
+| `LegendaryReached` | `id, skill, first` | 10 | 15, 24 (milestone), ui |
 | `DwarfIdle` | `id` | 10 | ui (none) |
 | `FightGivenUp` | `id, hostileId` | 10 | ui (a note of the Combat tab, 16 § Combat log); a civilian gave up a fight it could not win (10 § Behavior selection) |
 | `TitleAssigned` | `dwarfId, title, previousId` | 10 | 16, 20, ui |

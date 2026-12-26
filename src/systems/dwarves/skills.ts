@@ -27,7 +27,8 @@ const XP_CAP = 0xffff;
 
 /**
  * Add `amount` xp to a dwarf's skill; raise the level through every threshold crossed, emitting
- * `SkillLevelUp { id, skill, level }` for each and `LegendaryReached { id, skill }` at 20.
+ * `SkillLevelUp { id, skill, level }` for each and `LegendaryReached { id, skill, first }` at 20,
+ * `first` when no other skill of the dwarf is there yet.
  * Returns the levels gained.
  */
 export function grantXp(
@@ -59,7 +60,7 @@ export function grantXp(
     if (drifted !== undefined) {
       for (const a of row.attributes) drifted[a] = Math.min(ATTRIBUTE_MAX, drifted[a] + ATTRIBUTE_DRIFT);
     }
-    if (l === SKILL_MAX_LEVEL) emit({ type: 'LegendaryReached', id, skill: skillId });
+    if (l === SKILL_MAX_LEVEL) emit({ type: 'LegendaryReached', id, skill: skillId, first: !level.some((other, k) => k !== s && other >= SKILL_MAX_LEVEL) });
   }
   if (drifted !== undefined) entities.add(id, C.Attributes, drifted);
   return after - before;

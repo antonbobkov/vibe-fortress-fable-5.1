@@ -591,6 +591,12 @@ export class AnnouncementLog {
     if (typeof skill === 'string' && this.registry.hasTable('skills')) {
       out['skill'] = this.registry.table<NamedRow>('skills').byId(skill)?.name ?? skill;
     }
+    // 10 § Skills: a master is named by what they do, not by the skill.
+    if (event.type === 'LegendaryReached' && typeof skill === 'string') {
+      const row = this.registry.table<{ id: string; name: string; profession: string | null; military: string | null }>('skills').byId(skill);
+      out['who'] = (row?.military ?? row?.profession ?? row?.name ?? skill).toLowerCase();
+      if ((row?.military ?? null) !== null) out['who'] = withArticle(this.strings, String(out['who']));
+    }
     if (event.type === 'FortressShutOut' && Array.isArray(e['doors'])) {
       out['doors'] = (e['doors'] as number[]).map((door) => buildingName({ readers, registry: this.registry }, door)).join(', ');
     }
@@ -1280,6 +1286,11 @@ export class AnnouncementLog {
     }
     // §4.5: "drop the clause when 0" children came.
     if (event.type === 'ImmigrantsArrived' && fields['children'] === 0) key = 'announce.immigrants_arrived_adults';
+    if (event.type === 'LegendaryReached') {
+      const skill = this.registry.table<{ id: string; military: string | null }>('skills').byId(String(fields['skill']));
+      if (this.strings.has(`announce.legendary.${String(fields['skill'])}`)) key = `announce.legendary.${String(fields['skill'])}`;
+      else if ((skill?.military ?? null) !== null) key = 'announce.legendary.arms';
+    }
     if (event.type === 'MidwinterFeast' && fields['again'] === true) key = 'announce.midwinter.great_again';
     // 18 § Arrival and warning: a raid's warning by its size band, a siege's by its kind.
     if (event.type === 'ThreatWarning') {

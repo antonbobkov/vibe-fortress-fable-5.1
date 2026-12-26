@@ -18,3 +18,7 @@ In Year 5 it was 47 lines of about 700. In spring, one line in eleven. In a quie
 ## Done when
 
 A year of three squads in training gives at most one such line for each dwarf.
+
+## Built
+
+10 § Skills. `LegendaryReached` says whether it is the dwarf's first (`first`), and only a first one is told, in one line that holds the thought's words too: "Dis Copperbeard is a legendary miner: 'I have mastered my craft.'" A master of arms: "Oddny Coldborn is as good an axedwarf as a hall can have.", "Nobody holds a shield better than Oddny Coldborn." Not "the best in the hall": two can be at the top. The thought and its mood come for each skill as before.
