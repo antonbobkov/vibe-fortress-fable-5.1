@@ -16,6 +16,9 @@ import { BEAST_ABOUT_TILES, BODY_TILES, DEATH_PLACE_TILES, DEATH_WAIT_DAYS, NEAR
 /** What the player said of a body: it is left till the beast has gone, or fetched all the same; `wait` takes either back. */
 export type FetchDeadHow = 'leave' | 'now' | 'wait';
 
+/** Those who come with a raid or a siege, or to rob, are no beasts: the alert, their party and 18's rules say who goes out to them. */
+const PEOPLES: readonly string[] = ['hostile:gloam', 'hostile:hillfolk'];
+
 /** Saved (`system-state.md` `JobsState`), in the order of the deaths. */
 export interface DeathPlace {
   /** The dwarf who fell there. */
@@ -58,13 +61,13 @@ export class DeathPlaces {
     return this.view.world.calendar.tick;
   }
 
-  /** A dwarf of the hall has died: when a beast or a foe did it, the place is kept in mind. Whether it is. */
+  /** A dwarf of the hall has died: when a beast did it, the place is kept in mind. Whether it is. */
   note(event: GameEvent): boolean {
     const { entities } = this.view.world;
     const [id, tile, by] = [Number(event['id']), Number(event['tile'] ?? -1), Number(event['killerId'] ?? 0)];
     const beast = by === 0 ? undefined : entities.get(by, C.Creature);
     if (event['faction'] !== 'fortress' || Number(event['petOf'] ?? 0) !== 0 || !this.ours(event) || beast === undefined || !this.view.world.map.validIndex(tile)) return false;
-    if (beast.faction !== 'wild' && beast.faction !== 'deep' && !beast.faction.startsWith('hostile')) return false;
+    if (beast.faction !== 'wild' && beast.faction !== 'deep' && (!beast.faction.startsWith('hostile') || PEOPLES.includes(beast.faction))) return false;
     if (this.list.some((p) => p.id === id)) return false;
     this.list.push({
       id, name: String(event['name'] ?? ''), tile, since: this.now, by, species: beast.species, faction: beast.faction,

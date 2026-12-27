@@ -148,6 +148,20 @@ describe('T-1824 where one of us fell', () => {
     expect(h.bury()?.blockedReason ?? null).not.toBe('death_place');
   });
 
+  it('a raider who kills one leaves no such place: the alert is there for them', () => {
+    const w = new TestWorld({ seed: 't1824-raider', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const z = w.game.world.map.columnSurfaceZ(48, 48);
+    const [bandit, wolf] = [w.spawnCreature('hillfolk_bandit', w.index(20, 20, z), 'hostile:hillfolk'), w.spawnCreature('wolf', w.index(60, 60, z), 'wild')];
+    const dead = [[bandit, w.index(21, 20, z)], [wolf, w.index(61, 60, z)]].map(([by, at]) => {
+      const id = w.spawnDwarf({ at: at as number });
+      w.game.world.emit({ type: 'DamageDealt', defenderId: id, attackerId: by as number, part: 'torso', damageType: 'edge', amount: 400 });
+      return id;
+    });
+    w.until(() => dead.every((id) => !w.game.world.entities.alive(id)), 200);
+    w.step(2);
+    expect(w.readers.of<JobsReader>('11').deathPlaces().map((p) => p.id)).toEqual([dead[1]]);
+  });
+
   it('is kept in a save, and a hall with no such place saves none', () => {
     const h = lake('save');
     h.say('leave');

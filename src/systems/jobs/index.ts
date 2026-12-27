@@ -55,6 +55,8 @@ const COMMAND_HANDLERS: Partial<Record<CommandType, (board: JobBoard, cmd: Comma
 };
 
 export class JobsSystem extends BaseSystem<JobsStateV1> {
+  /** § Blocking and retry, *Where one of us fell*: whether this hall fetches its dead; not so in a fight abroad (27). */
+  protected readonly mindsTheDead: boolean = true;
   readonly id = JOBS_ID;
   readonly order = 11;
   override readonly subscribes: readonly EventType[] = [
@@ -196,7 +198,7 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
     } else if (type === 'CreatureDied') {
       board.workerDied(event['id'] as EntityId);
       // § Blocking and retry, *Where one of us fell*: nobody else goes there now, nor goes on there.
-      if (board.deaths.note(event)) board.setAsideKeptOut();
+      if (this.mindsTheDead && board.deaths.note(event)) board.setAsideKeptOut();
       // 09 § Hunting: a quarry that died is a kill; one gone without a death (it left the map) is not.
       for (const id of board.ids) {
         const job = board.jobs.get(id) as Job;

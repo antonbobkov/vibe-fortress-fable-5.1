@@ -90,6 +90,7 @@ const NO_FAUNA = { biome: 'ocean', traits: [] } as const;
  * work for them (above all a dressing for each of the wounded) was a quarter of a long fight's cost.
  */
 class RestingJobs extends JobsSystem {
+  protected override readonly mindsTheDead = false;
   override tick(): void {}
 }
 

@@ -766,7 +766,8 @@ export class MilitaryPanel {
   /** `[u]`: every member takes the squad's kind of weapon, a master of another too, or each master keeps to his own (16 § Equipment). */
   toggleOneKind(ctx: PanelContext): Command | null {
     const squad = this.selectedSquad(ctx);
-    if (!squad) return null;
+    // With any weapon there is no one kind to keep to.
+    if (!squad || squad.equipment.weaponClass === 'any') return null;
     return { type: 'SetSquadEquipment', squadId: squad.id, equipment: { ...squad.equipment, oneKind: squad.equipment.oneKind !== true } as SquadWithId['equipment'] };
   }
 
@@ -1400,12 +1401,14 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
   });
   row += 1;
   // 16 § Equipment, his own weapon: the choice, and under it who keeps to another kind.
-  label(s, col, row, ctx.strings.get('ui.military.one_kind', { mark: squad.equipment.oneKind === true ? '■' : '□' }), { width });
-  s.hit({ col: col + 2, row, cols: width - 2, rows: 1 }, () => {
-    const cmd = panel.toggleOneKind(ctx);
-    if (cmd) ctx.submit(cmd);
-  });
-  row += 1;
+  if (squad.equipment.weaponClass !== 'any') {
+    label(s, col, row, ctx.strings.get('ui.military.one_kind', { mark: squad.equipment.oneKind === true ? '■' : '□' }), { width });
+    s.hit({ col: col + 2, row, cols: width - 2, rows: 1 }, () => {
+      const cmd = panel.toggleOneKind(ctx);
+      if (cmd) ctx.submit(cmd);
+    });
+    row += 1;
+  }
   for (const part of ownKindLines(ctx, squad).flatMap((line) => wrapHang(line, width, 4))) {
     label(s, col, row, part, { fg: t.dim, width, keys: false });
     row += 1;
