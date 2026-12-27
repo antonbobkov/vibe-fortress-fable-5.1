@@ -205,6 +205,14 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | Everyone they went for | Play-test 58: the rescuers free both friends and bring everybody home, to a hall in which nobody is left | 27 § The taken; 18 | Keep: nobody wrote it |
 | Waiting by the bed | Play-test 58: a ghost stands by the bed of a friend who sits in a goblin cage, and waits | 10 § The lingering | Keep |
 | Nothing at all | Play-test 58: the Thane drinks the hall dry and in the morning "says nothing at all, which means a great deal" | 28 § The Thane next door | Keep |
+| Nobody asked | Play-test 59: "In the third cavern there was something pale and blue low in the rock. Nobody asked." Most of a year later the same Snorri cuts the first deepsilver, and in spring meets three hollow crawlers alone down there and kills two | 03 § Discovery; 18 § The Deep | Keep |
+| The ghost in the cellar | Play-test 59: "11 more mugs are unaccounted for. Egil Veinfell looks no fuller." | 10 § The lingering, *Habits* | Keep |
+| A watch nobody asked for | Play-test 59: Rannveig has kept watch all week, and is dead | 10 § The lingering, *Habits* | Keep |
+| Four goblin corpses, taken | Play-test 59: bandits slip past five squads and get away with four dead goblins. The hall was glad to be rid of them | 18 (bandits) | Keep |
+| The guardian and the one who knocked | Play-test 59: what lies in a tomb leaves its king and goes after whoever opened the door | 03 § Sealed vaults | Keep |
+| The size of it, corrected upward | At the harvest fire a deed out of the hall's own past is told larger than it was, and the one who did it corrects it, upward (T-1813) | 10 § The harvest evening | Keep |
+| A place left at the fire | Where somebody was buried of late, a place is left for them at the harvest evening. "Nobody says whose idea it was" (T-1813) | 10 § The harvest evening | Keep |
+| Asleep with the harvest | Somebody falls asleep by the fire with both arms round the berries; a pumpkin is weighed by sitting on it (T-1813) | 10 § The harvest evening | Keep |
 
 ## Candidates, not yet planned
 
@@ -471,6 +479,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Its fill of us | A crawler that nobody answers wounds three or four, has had its fill of us and goes home, and lets the hall be for a season (T-1782). Then it is hungry again | 18 § Cavern monsters, *It has its fill* | `CAVE_FILL`, `CAVE_ENOUGH_DAYS` |
 | The price of a plank | Somebody at the water's edge says what shines over there and how few floors would reach it, and Threats says what lives there. Lay the last one, and "Now it can walk to us, too" (T-1785) | 03 § Discovery, *The far shore* | `FAR_SHORE_MOST` |
 | A green crust on the rock | A miner reads the rock at every cut: "There is rust in the cracks", an ore of iron, somewhere to the east, 3 levels down (T-1795). The hall that had dug 250 tiles for nothing in play-test 57 went after such a word and cut its copper out of the wall of the second cavern. Not every word leads to a quiet place | 03 § Discovery, *Ore signs* | `ORE_SIGN_REACH` |
+| The mothers talk | The second goblin mother knows how we answered the first: "The last one has told her to ask politely." The Thanes next door talk as well, and a maker is looked at twice after one who left in the night | 24 § Announcements and the log, *More than one voice* | Keep |
 | The first one in | The wall gives, the clock stops, and the whole chamber lies there: the crown on the coffin, the gold, and what wakes beside it. It glints, and none of it is ours until somebody has walked in: "Dagny Coldfist is the first to stand in the king's tomb since the old folk shut it" (T-1809) | 03 § Sealed vaults, *Nobody's yet* | `vaults[].unentered` |
 | Nobody goes down there | A beast is about below, and the hall may be told to stay out until it is gone: ten put down their axes and come up the long way round, and the mushroom wood waits. Whoever has the thing between him and the stair sits still in the dark (T-1810) | 18 § Cavern monsters, *Keep out* | the `h` key; `threats.keptOut` |
 

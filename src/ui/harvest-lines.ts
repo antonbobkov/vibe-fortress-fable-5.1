@@ -10,9 +10,11 @@ import { sceneWords } from './carvings';
 import { capitalize, listText } from './messages';
 import type { Strings } from './strings';
 
-interface Env { readonly readers: ReaderSet; readonly registry: Registry; readonly strings: Strings }
+/** `voice`: the wording of a part that has several (`voices.ts`); absent, its own. */
+interface Env { readonly readers: ReaderSet; readonly registry: Registry; readonly strings: Strings; voice?(key: string, params?: Readonly<Record<string, string | number>>): string }
 type Fields = Readonly<Record<string, unknown>>;
 
+const voiced = (env: Env, key: string, params: Readonly<Record<string, string | number>> = {}): string => env.voice?.(key, params) ?? env.strings.get(key, params);
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
 
 /** Crops by their material, as many: "turnips", "rye". */
@@ -52,7 +54,7 @@ export function harvestParams(env: Env, e: Fields): Record<string, string | numb
       const table = [...list(e['kinds']).map((kind) => `crop:${kind}`), ...list(e['extras'])];
       return {
         where: strings.get(`ui.harvest.where.${String(e['indoors'] ?? '') || 'out'}`), table: table.length === 0 ? strings.get('ui.harvest.no_table') : plain(table),
-        best: Number(e['best'] ?? 0) === 0 ? '' : strings.get('ui.harvest.best', { name: name(e['best']) }),
+        best: Number(e['best'] ?? 0) === 0 ? '' : voiced(env, 'ui.harvest.best', { name: name(e['best']) }),
       };
     }
     case 'HarvestLine': {
@@ -79,5 +81,5 @@ function tale(env: Env, e: Fields, by: string): string {
     k, t: 0, ...(typeof e['who'] === 'string' ? { who: e['who'] } : {}), ...(typeof e['n'] === 'number' ? { n: e['n'] } : {}), ...(typeof e['what'] === 'string' ? { what: e['what'] } : {}),
   };
   const text = strings.get(`ui.harvest.tale.${k}`, sceneWords(registry, strings, scene, by));
-  return e['again'] === true ? `${text} ${strings.get('ui.harvest.tale_again')}` : text;
+  return e['again'] === true ? `${text} ${voiced(env, 'ui.harvest.tale_again')}` : text;
 }
