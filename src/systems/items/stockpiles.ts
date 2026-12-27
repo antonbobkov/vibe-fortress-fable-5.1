@@ -317,6 +317,8 @@ export class StockpileStore {
   readonly incomingContainers = new CountedMap<EntityId, EntityId>();
   /** Counts the terrain and building changes on stockpile tiles, which can take a slot away or give one back (derived). */
   groundChanges = 0;
+  /** Whether hauling could fetch the stockpile a free container of a class with room for so much now (`Hauling.canFetch`); null: it cannot tell. */
+  canFetch: ((spId: EntityId, cls: ContainerNeeded['needContainer'], needs: number) => boolean) | null = null;
 
   constructor(host: StockpileHost) {
     this.host = host;
@@ -432,7 +434,7 @@ export class StockpileStore {
   }
 
   /**
-   * The barrels a stockpile wants by default (13 § Stockpiles): one a tile while its filter selects only
+   * The most barrels a stockpile may have by default (13 § Stockpiles): one a tile while its filter selects only
    * food and drink, else none. Wants equal to it follow it when the filter or the tiles change.
    */
   defaultBarrels(filter: StockpileFilter, tiles: number): number {
@@ -865,13 +867,27 @@ export class StockpileStore {
    * chests (`findSlot`).
    */
   /**
-   * A wait for a wanted barrel that none is on its way to fill (13 § Stockpiles, Barrels by default): the tick asks for
-   * the wanted containers before it looks at the goods, so there is no free barrel to bring, or no empty tile to set
-   * one on. Goods that may lie loose do not wait for it (a Food stockpile that wants a barrel a tile, in a fortress
-   * with no barrel yet). A wanted bag or bin, which only the player sets, is waited for as before.
+   * A wait for a wanted barrel that none is on its way to fill and none can be fetched for (13 § Stockpiles, Barrels by
+   * default): there is no free barrel to bring with room for the item, or no empty tile to set one on. Goods that may
+   * lie loose do not wait for it (a Food stockpile in a fortress with no barrel yet). A wanted bag or bin, which only
+   * the player sets, is waited for as before.
    */
-  waitsInVain(slot: Slot | ContainerNeeded, scan: ContainerScan): boolean {
+  waitsInVain(spId: EntityId, itemId: EntityId, slot: Slot | ContainerNeeded, scan: ContainerScan): boolean {
+    return this.noneComing(slot, scan) && this.canFetch?.(spId, 'barrel', this.core.needs(itemId, 'barrel')) !== true;
+  }
+
+  /** The item waits for a barrel, and none is on its way to the stockpile. */
+  noneComing(slot: Slot | ContainerNeeded, scan: ContainerScan): boolean {
     return 'needContainer' in slot && slot.needContainer === 'barrel' && scan.present === scan.lying;
+  }
+
+  /**
+   * 13 § Stockpiles, One empty container: the containers of a class that stand empty on a stockpile's tiles, with
+   * nothing on its way into them, in tile order. One that a job has reserved (a brew's barrel) stands there until it
+   * is taken.
+   */
+  emptiesIn(spId: EntityId, cls: string): EntityId[] {
+    return this.containersIn(spId, cls).filter((c) => this.core.container(c)?.contents.length === 0 && (this.reservations.promisedTo(c)?.size ?? 0) === 0);
   }
 
   mayLieLoose(itemId: EntityId): boolean {
@@ -918,7 +934,7 @@ export class StockpileStore {
         memo?.containers.set(cls, scan);
       }
       const slot = this.slotInContainerScan(spId, itemId, cls, scan);
-      if ((slot !== null && !this.waitsInVain(slot, scan)) || this.isHospital(spId) || !this.mayLieLoose(itemId)) return slot;
+      if ((slot !== null && !this.waitsInVain(spId, itemId, slot, scan)) || this.isHospital(spId) || !this.mayLieLoose(itemId)) return slot;
       const wait = this.wagonWait(itemId, cls);
       if (wait !== null) return wait;
     }
