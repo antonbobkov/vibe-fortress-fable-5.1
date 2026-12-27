@@ -399,6 +399,7 @@ with a tale or a mark on your map.
 [Esc] Back
 ```
 
+- The title at the door, why they were on the road, what is said of us there, a flaw and `They have no money.` have other wordings, by the line of their knock (24 § Announcements and the log, *More than one voice*): `A heap of snow at the door` for whom the log took for one.
 - What they may pay with is what one of their people may: `their own two hands, and stay` only of the Mountainhome. Which it will be is not said.
 - Of the second and later ones a dim line tells what is said of this hall on the road, if the last one had anything to say.
 - For a guest the title is `The guest by the hearth`, the counts go on, a flaw has a line once it is noticed, and `[x] Send them on` is the one answer.
@@ -407,7 +408,7 @@ with a tale or a mark on your map.
 
 ### Guests
 
-Somebody else at the door, in the hall or on the way ([28](../../02-systems/28-guests.md)) has a line of the same kind, and a page behind `[h]`, a click on it, or the line of their coming in the log. With a traveller there too `[h]` opens theirs first, and `[h]` on it the guest's.
+Somebody else at the door, in the hall or on the way ([28](../../02-systems/28-guests.md)) has a line of the same kind, and a page behind `[h]`, a click on it, or the line of their coming in the log. With a traveller there too `[h]` opens theirs first, and `[h]` on it the guest's. What they want and what they leave is said in the wording that goes with the line of their coming (24 § Announcements and the log, *More than one voice*); these are the first ones.
 
 ```
 Somebody at the door

@@ -47,6 +47,8 @@ export interface PanelContext {
   worldStamp?(): string;
   /** Since when each job has had no way to it, by job id (24 § Hints, `hint_no_path`); null before the first check. Absent outside the fortress screen. */
   noPathClock?(): ReadonlyMap<number, number> | null;
+  /** Which wording of a line was told last, by the line's key (24 § Announcements and the log, More than one voice). Absent outside the fortress screen. */
+  lastSaid?(line: string): string | undefined;
   /** An interactive pick prompt replaces an earlier status notice. */
   clearNotice?(): void;
   /** The letters the open panel's accelerators keep on `Shift` (`[S-d]` dump, D-253), by their default keys. None when absent. */

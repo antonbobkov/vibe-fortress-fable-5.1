@@ -12,7 +12,7 @@ import type { EntityId } from '@core/types';
 import { AnnouncementLog } from '@ui/announcements';
 import { defaultUiState, fromSaved, toSaved } from '@ui/ui-state';
 import { fill } from '@ui/strings';
-import { freshVoices, otherWordings, readVoices, Voices } from '@ui/voices';
+import { freshVoices, otherWordings, pageWords, readVoices, Voices } from '@ui/voices';
 import { VOICES } from '@ui/voices-lines';
 import { TestWorld } from '../../scenarios/test-world';
 import { strings } from './ui-fixture';
@@ -101,6 +101,28 @@ describe('the legend', () => {
     const line = (template: string, name: string, tick: number) => ({ tick, severity: 'alert' as const, text: fill(template, { name, who: 'a miner' }), count: 1, key });
     const [first, second] = [strings.get(key), otherWordings(key)[0] as string];
     expect(lastWords([line(first, 'Orm Ashbrow', 0), line(second, 'Orm Ashbrow', 9), line(second, 'Liv Ironvein', 9)], strings)).toHaveLength(2);
+  });
+});
+
+describe('the pages of who comes to the door', () => {
+  const pages = [['mother', 'ui.guest.wants.mother'], ['kin', 'ui.guest.wants.kin'], ['maker', 'ui.guest.wants.maker'], ['thane', 'ui.guest.wants.thane']] as const;
+
+  it('what a guest wants has as many wordings as the line of their coming, each with its own', () => {
+    for (const [kind, page] of pages) {
+      const line = `announce.guest.came.${kind}`;
+      const tails = (key: string): string[] => Object.keys(VOICES).filter((row) => row === key || row.startsWith(`${key}@`)).map((row) => `${row.slice(key.length)}:${VOICES[row]?.length}`).sort();
+      expect(tails(page), kind).toEqual(tails(line));
+      const told = [undefined, ...Object.keys(VOICES).flatMap((row) => (row === line ? VOICES[row]!.map((_, i) => String(i + 1)) : row.startsWith(`${line}@`) ? VOICES[row]!.map((_, i) => `${row.slice(line.length + 1)}${i}`) : []))];
+      const seen = told.map((said) => pageWords(strings, page, said, { dead: 'Grak', item: 'our maul' }));
+      expect(new Set(seen).size, kind).toBe(told.length);
+      expect(seen[0]).toBe(strings.get(page, { dead: 'Grak', item: 'our maul' }));
+    }
+  });
+
+  it('a row with no wording for the moment has one that always holds; what may go wrong is said to everybody', () => {
+    expect(pageWords(strings, 'ui.guest.takes.mother', 'took1')).toBe(strings.get('ui.guest.takes.mother'));
+    expect(pageWords(strings, 'ui.traveller.title.door', '2')).toBe('A heap of snow at the door');
+    expect(pageWords(strings, 'ui.guest.leaves.mother', 'sent1')).toBe(VOICES['ui.guest.leaves.mother']![0]);
   });
 });
 
