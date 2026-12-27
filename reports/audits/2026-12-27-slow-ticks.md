@@ -31,7 +31,7 @@ Differences of a millisecond or two are noise.
 
 ## How it was shown to be the same game
 
-The world hash of every tick, base against new: all eleven saves, 1,300 ticks each (2,800 for `c02`, `c16` and `c18`, over the caravan's leaving), and again 1,200 ticks each saved and loaded at tick 600. All 22 runs are identical. One line changed after that for lint (`Array.from` in 15's init); `c02` over 2,800 ticks and `c16` with the reload were run again with it, identical. No golden changed. What the kit pass remembers has its list of what can change it at `KitShelf`; `test/unit/combat/slow-ticks.test.ts` fails when the tool memo is not let go (tried).
+The world hash of every tick, base against new: all eleven saves, 1,300 ticks each (2,800 for `c02`, `c16` and `c18`, over the caravan's leaving), and again 1,200 ticks each saved and loaded at tick 600. All 22 runs are identical. One line changed after that for lint (`Array.from` in 15's init); `c02` over 2,800 ticks and `c16` with the reload were run again with it, identical. After the merge of `t-corners-2` (no blow past a closed corner) the merged tree was compared with that newer `t-batch-next`: `B2-pursue-half`, the archers' save, 300 ticks plain and saved and loaded at 150, and `c16` 300 ticks, all identical; the times above are from before that merge. No golden changed. What the kit pass remembers has its list of what can change it at `KitShelf`; `test/unit/combat/slow-ticks.test.ts` fails when the tool memo is not let go (tried).
 
 ## What is still uneven
 
