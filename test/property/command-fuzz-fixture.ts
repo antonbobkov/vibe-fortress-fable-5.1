@@ -16,12 +16,13 @@ import type { DwarvesSystem } from '@systems/dwarves';
 import type { ImmigrationSystem } from '@systems/immigration';
 import type { ItemsReader, ItemsSystem } from '@systems/items';
 import type { TerrainSystem } from '@systems/terrain';
+import type { ThreatsReader } from '@systems/threats';
 import type { TradeReader } from '@systems/trade';
 import type { SortiesReader, SortiesStateV1 } from '@systems/sorties';
 import { TestWorld } from '../scenarios/test-world';
 import { raidHall, shortRaid, waitingRaid } from '../unit/sorties/raid-hall';
 import { fightOf, taleHall, TURNED, WON } from '../unit/sorties/tale-hall';
-import { hallOverCavern } from '../unit/threats/hall-over-cavern';
+import { hallOverCavern, TOP } from '../unit/threats/hall-over-cavern';
 import { prepareBusyFortress } from '../scenarios/core_save_roundtrip.scenario';
 
 const N = 40;
@@ -121,7 +122,9 @@ function askedWorld(): HeadlessGame {
 /** A hall with a beast about in its first cavern (T-1810). */
 function beastBelow(): HeadlessGame {
   const { w, beast } = hallOverCavern();
+  w.spawnDwarf({ at: w.index(8, 12, TOP) });
   beast(20);
+  w.step(1);
   return w.game;
 }
 
@@ -276,7 +279,7 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
     case 'AnswerRaiders':
       return { type, partyId: e.with(C.Party)[0], answer: 'yes' };
     case 'KeepOutOfCavern':
-      return { type, cavern: 1, on: true };
+      return { type, cavern: 1, on: !game.world.readers.of<ThreatsReader>('18').keptOutOf().includes(1) };
     case 'AnswerInspiration':
       return { type, inspirationId: 1, answer: 'yes' };
     case 'SetTrapMode':

@@ -299,7 +299,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
   /** `03` § Discovery, the far shore: the first dwarf to stand on one that was named. */
   private watchFarShore(id: EntityId, to: TileIndex, ctx: TickContext): void {
     const core = this.core;
-    for (const [k, f] of core.farShores.entries()) {
+    for (let k = 0; k < core.farShores.length; k += 1) {
+      const f = core.farShores[k] as (typeof core.farShores)[number];
       if (f.reached !== false || !onFarShore(core.host.map, f, to) || !ctx.world.entities.has(id, C.Worker)) continue;
       core.farShores[k] = { ...f, reached: true };
       ctx.emit({ type: 'FarShoreReached', cavern: f.cavern, dwarfId: id, tile: to, shore: f.shore });
@@ -357,7 +358,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     if (view === null) return;
     let hall = 0;
     // An older save does not say whether anybody has been over there: where no walk leads yet, nobody has.
-    for (const [k, f] of core.farShores.entries()) {
+    for (let k = 0; k < core.farShores.length; k += 1) {
+      const f = core.farShores[k] as (typeof core.farShores)[number];
       if (f.reached !== undefined) continue;
       hall ||= hallLabel(view);
       core.farShores[k] = { ...f, reached: pathing.labelOf(f.shore, 'walker') === hall };
