@@ -8,18 +8,18 @@
  * again, which must be the same world, and is played by keys and clicks by chance (`test/unit/ui/screens-fuzz.ts`). Reads the folder,
  * writes `out/old-saves.jsonl` only.
  */
-import { appendFileSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import '@app/graphics-kit';
 import { gameSections, loadGame, roundTrip } from '@app/game-save';
 import { Game } from '@app/game';
+import { nullCanvasFactory } from '@app/screenshot';
 import { readJsonSection, readSave, SaveManager } from '@app/save-manager';
 import { SettingsStore } from '@app/settings-store';
 import { TICKS_PER_DAY } from '@core/constants';
 import { loadContent } from '@content/loader';
 import { MemoryStorage } from '@platform/storage';
-import { MockCanvas, mockCanvasFactory } from '../unit/render/canvas-mock';
 import { playScreens } from '../unit/ui/screens-fuzz';
 
 const env = process.env;
@@ -28,7 +28,10 @@ const [part, parts] = (env['OLD_PART'] ?? '0/1').split('/').map(Number) as [numb
 const days = Number(env['OLD_DAYS'] ?? 2);
 const steps = Number(env['OLD_STEPS'] ?? 200);
 const registry = loadContent();
-const files = folder === undefined ? [] : readdirSync(folder, { recursive: true }).map(String).filter((f) => f.endsWith('.deepholm')).sort().filter((_, k) => k % parts === part);
+const outFile = env['OLD_OUT'] ?? 'out/old-saves.jsonl';
+/** The saves an earlier run wrote of: a run cut short goes on where it was. */
+const done = new Set(existsSync(outFile) ? readFileSync(outFile, 'utf8').split('\n').filter((l) => l !== '').map((l) => (JSON.parse(l) as { file: string }).file) : []);
+const files = folder === undefined ? [] : readdirSync(folder, { recursive: true }).map(String).filter((f) => f.endsWith('.deepholm')).sort().filter((f, k) => k % parts === part && !done.has(f));
 
 /** What `was` holds and `now` does not: each path once, rows of a list by their number. */
 function lost(was: unknown, now: unknown, path: string, out: Map<string, string>): void {
@@ -61,7 +64,7 @@ describe.skipIf(files.length === 0)('old saves on this code', () => {
       }
       out['lost'] = [...gone.values()].slice(0, 60);
       const storage = new MemoryStorage();
-      const game = new Game({ canvas: new MockCanvas(), seed: 'old', registry, createCanvas: mockCanvasFactory(), devicePixelRatio: 1, width: 1920, height: 1080, reducedMotion: true, systemReducedMotion: () => true, settingsStore: new SettingsStore(storage), saves: new SaveManager(storage), randomSeed: () => 'old' });
+      const game = new Game({ canvas: nullCanvasFactory(1, 1), seed: 'old', registry, createCanvas: nullCanvasFactory, devicePixelRatio: 1, width: 1920, height: 1080, reducedMotion: true, systemReducedMotion: () => true, settingsStore: new SettingsStore(storage), saves: new SaveManager(storage), randomSeed: () => 'old' });
       game.enterLoaded(await game.host.load(blob));
       game.render();
       const told: string[][] = [];
@@ -86,7 +89,7 @@ describe.skipIf(files.length === 0)('old saves on this code', () => {
       out['threw'] = `${(error as Error).message} ${((error as Error).stack ?? '').split('\n').slice(1, 6).join(' ')}`;
     }
     mkdirSync('out', { recursive: true });
-    appendFileSync(env['OLD_OUT'] ?? 'out/old-saves.jsonl', `${JSON.stringify({ faults: [], keys: {}, unshown: {}, refused: {}, cuts: {}, clipped: {}, twice: {}, slow: {}, counts: {}, ...out })}\n`);
+    appendFileSync(outFile, `${JSON.stringify({ faults: [], keys: {}, unshown: {}, refused: {}, cuts: {}, clipped: {}, twice: {}, slow: {}, counts: {}, ...out })}\n`);
     expect(out['threw']).toBeUndefined();
   });
 });

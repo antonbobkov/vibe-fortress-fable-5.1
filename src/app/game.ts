@@ -2210,6 +2210,8 @@ export class Game {
     this.tradeScreen = null;
     this.fortress.resetSession();
     this.fortress.resetHints();
+    // The panel that stood open in the last hall is not the new one's.
+    this.fortress.openPanel(null);
     this.sidebarWas = null;
     this.sidebarCamera = null;
     this.resetTo(FORTRESS);

@@ -1402,7 +1402,7 @@ export function hospitalPatientLines(ctx: PanelContext, zone: ZoneView): string[
   return ordered.map((id) => {
     const p = entities.get(id, C.Patient);
     const name = entities.get(id, C.Creature)?.name ?? s.get('ui.zone.hospital.a_patient');
-    const needs = p !== undefined && p.needs.length > 0 ? p.needs.join(', ') : s.get('ui.zone.hospital.resting');
+    const needs = p !== undefined && p.needs.length > 0 ? p.needs.map((need) => (s.has(`ui.look.care.job.${need}`) ? s.get(`ui.look.care.job.${need}`) : need.replaceAll('_', ' '))).join(', ') : s.get('ui.zone.hospital.resting');
     if (here(id)) return s.get('ui.zone.hospital.patient', { name, needs });
     const pos = entities.get(id, C.Position);
     const coords = pos === undefined ? { x: 0, y: 0, z: 0 } : { x: pos.x, y: pos.y, z: pos.z };

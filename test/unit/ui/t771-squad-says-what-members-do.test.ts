@@ -132,14 +132,14 @@ describe('T-771 the squad says what its members are doing', () => {
     expect(squadStatus(ctx, squad())).toEqual({ text: 'Off duty: at work.', alert: false });
   });
 
-  it("six members' names wrap onto two rows instead of being cut", () => {
+  it("six members' names wrap onto three rows, each name whole, instead of being cut", () => {
     const { ctx } = squadOf(6, 'train', 't771-six', SHORT_NAMES);
     const lines = rows(draw(ctx));
     const members = wrapped(lines, 'Members');
-    expect(members.rows).toBe(2);
+    expect(members.rows).toBe(3);
     expect(lines[members.row + 1]).toMatch(/^ {2}\S/);
     expect(members.text).toBe(`Members ${SHORT_NAMES.map((name) => `${name.split(' ')[0] as string} ${name.split(' ')[1]?.charAt(0) as string}.`).join(', ')}`);
     expect(lines.join('\n')).not.toContain('»');
-    expect(lines[members.row + 2]?.trim()).toBe('[a] add  [r] remove');
+    expect(lines[members.row + 3]?.trim()).toBe('[a] add  [r] remove');
   });
 });

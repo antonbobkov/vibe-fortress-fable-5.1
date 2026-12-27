@@ -8,7 +8,7 @@
 
 import { C } from '@core/components';
 import type { Command } from '@core/commands';
-import { PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, TICKS_PER_DAY } from '@core/constants';
+import { DAYS_PER_YEAR, PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, TICKS_PER_DAY } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { DwarvesReader } from '@systems/dwarves';
@@ -461,7 +461,7 @@ export function batchDetail(ctx: PanelContext, panel: JobsPanel, row: JobRow): s
   return ctx.strings.get('ui.jobs.batch_detail', { n: row.jobs.length, box, z });
 }
 
-/** Who holds the job, why it is blocked, or how long it has been open when that is more than a day ("open 41 days"). */
+/** Who holds the job, why it is blocked, or how long it has been open when that is more than a day ("open 41 days", "open 2 years"). */
 function whoText(ctx: PanelContext, row: JobRow, placed: Placed | undefined): string {
   const j = row.jobs[0] as JobLike;
   if (j.workerId !== 0) return ctx.readers.entities.get(j.workerId, C.Creature)?.name ?? '';
@@ -472,6 +472,11 @@ function whoText(ctx: PanelContext, row: JobRow, placed: Placed | undefined): st
     const age = ctx.readers.calendar.tick - since;
     if (age > TICKS_PER_DAY) {
       const days = Math.floor(age / TICKS_PER_DAY);
+      // A count of three digits does not fit the column: it is told in years.
+      if (days >= 100) {
+        const years = Math.round(days / DAYS_PER_YEAR);
+        return ctx.strings.get(`ui.jobs.open_years.${years === 1 ? 'one' : 'many'}`, { n: years });
+      }
       return ctx.strings.get(`ui.jobs.open_days.${days === 1 ? 'one' : 'many'}`, { n: days });
     }
   }

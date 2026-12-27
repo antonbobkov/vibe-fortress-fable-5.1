@@ -8,7 +8,7 @@ import { eligibleGoodsEntries, everBrings, neverSold, REQUEST_MAX, requestEstima
 import type { Registry } from '@core/registry';
 import { itemName, reputationFigure, tradeWait, wrapHang } from '../messages';
 import { regardNext } from '../regard';
-import { DEPOT_WARNING_ROWS } from '../constants';
+import { CIV_BROUGHT_ROWS, DEPOT_WARNING_ROWS } from '../constants';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { noGrassText } from '../pasture';
@@ -286,7 +286,7 @@ export function drawCivilizationsPanel(s: Surface, rect: Rect, panel: Civilizati
     const rep = trade.reputation(civ);
     const here = active?.civ === civ ? ctx.strings.get('ui.civ.here') : '';
     const banned = trade.isBanned(civ) ? ctx.strings.get('ui.civ.banned') : '';
-    const line = ctx.strings.get('ui.civ.row', { name: civName(ctx, civ), rep: reputationFigure(rep), when: trade.schedule()[civ] ?? '' });
+    const line = ctx.strings.get('ui.civ.row', { name: civName(ctx, civ), rep: reputationFigure(rep), when: here === '' ? trade.schedule()[civ] ?? '' : '' }).trimEnd();
     label(s, col, row, `${index === panel.selected ? '▶' : ' '} ${line}${here}${banned}`, { fg: index === panel.selected ? s.theme.key : s.theme.text, width });
     // Graphics mode: the civilization's people as a picture in the blank after the mark, the chosen row on brass.
     if (graphics(s)) {
@@ -319,8 +319,8 @@ export function drawCivilizationsPanel(s: Surface, rect: Rect, panel: Civilizati
   row += wrapLabel(s, col, row, regardNext(ctx.strings, civ, trade.reputation(civ)), { fg: s.theme.dim, width, indent: 2, maxRows: 4 });
   // What they pay more for than others do (`caravan-goods.md` § Preferences), and what they will not have.
   row += wrapLabel(s, col, row, ctx.strings.get(`ui.civ.pays.${civ}`), { fg: s.theme.dim, width, indent: 2, maxRows: 3 });
-  // The goods are facts: they wrap under the line, two cells in, at most three rows (24 § Input model).
-  row += wrapLabel(s, col, row, ctx.strings.get('ui.civ.last_brought', { goods: lastBroughtText(ctx.registry, ctx.strings, trade.lastBrought(civ)) || ctx.strings.get('ui.civ.nothing') }), { width, indent: 2, maxRows: 3 });
+  // The goods are facts: they wrap under the line, two cells in (24 § Input model).
+  row += wrapLabel(s, col, row, ctx.strings.get('ui.civ.last_brought', { goods: lastBroughtText(ctx.registry, ctx.strings, trade.lastBrought(civ)) || ctx.strings.get('ui.civ.nothing') }), { width, indent: 2, maxRows: CIV_BROUGHT_ROWS });
   const requestsWidth = label(s, col, row++, ctx.strings.get('ui.civ.requests'), { fg: s.theme.key, width });
   s.hit({ col, row: row - 1, cols: requestsWidth, rows: 1 }, () => panel.openEditor());
   // One row per item and material, its priority as a word at the right ("seed: dimcap      high").

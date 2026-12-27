@@ -8,7 +8,7 @@ import { brokerOnWay, buildingName, caravanUnreachable, civName, materialItemNam
 import { DEPOT_OFFER_DAYS, DEPOT_WARNING_ROWS } from '../constants';
 import { depotOffers, type DepotOffer } from '../depot-offers';
 import type { Surface } from '../surface';
-import { clampList, cutText, label, type ListState } from '../widgets';
+import { clampList, CursorHold, cutText, label, type ListState } from '../widgets';
 import { drawIcon, itemIcon } from './building';
 import { buildings, marks, type PanelContext } from './context';
 
@@ -28,6 +28,8 @@ const DEPOT_GOODS_ROWS = 6;
 export class DepotPanel {
   depotId: EntityId = 0;
   readonly list: ListState = { selected: 0, scroll: 0 };
+  /** The cursor stays on its goods as others are brought or taken. */
+  private readonly hold = new CursorHold<string>();
 
   select(ctx: PanelContext, id: EntityId): void {
     if (buildings(ctx)?.depots().includes(id)) this.depotId = id;
@@ -65,6 +67,7 @@ export class DepotPanel {
       if (group === undefined) groups.set(key, { ids: [id], type: item.type, material: item.material, quality: item.quality, count: item.count, value });
       else { group.ids.push(id); group.count += item.count; group.value += value; }
     }
+    this.hold.follow(this.list, [...groups.keys()]);
     return [...groups.values()];
   }
 

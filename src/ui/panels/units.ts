@@ -36,10 +36,10 @@ import { CARRIED_ACTIVITY, DWARF_NAME_MAX, INSPIRED_JOB, NO_JOB, RETREAT_ACTIVIT
 import type { HealthReader } from '@systems/health';
 import type { JobsReader } from '@systems/jobs';
 import type { MoraleReader } from '@systems/morale';
-import { TITLE_IDS, UI_COMPACT_SPACING, UNITS_ACTIVITY_MIN_COLS } from '../constants';
+import { TITLE_IDS, UI_COMPACT_SPACING, UNITS_ACTIVITY_MIN_COLS, UNITS_ACTIVITY_WHOLE_COLS } from '../constants';
 import type { Surface } from '../surface';
 import { awayRoll } from '../sorties/words';
-import { captionButtons, clampList, label, Marks, separator, table, tabs, tabsWidth, type ListState } from '../widgets';
+import { captionButtons, clampList, CursorHold, label, Marks, separator, table, tabs, tabsWidth, type ListState } from '../widgets';
 import { whimBeddingText, whimElsewhere, whimHalfText, whimKind, whimMaker, whimNearestText, whimProgressText, whimSkillText, whimToMake, whimToPlace, whimWhereMade, wrapText, zoneName } from '../messages';
 import { chiefMedicJoins } from '../wounded-wait';
 import { roomRaiseLines } from './zones';
@@ -396,6 +396,8 @@ export function moodGlyph(tier: MoodTier): { glyph: string; color: 'text' | 'ale
 
 export class UnitsPanel {
   readonly list: ListState = { selected: 0, scroll: 0 };
+  /** The cursor stays on its dwarf or creature as others come, die, fall idle or are shut in. */
+  private readonly hold = new CursorHold<EntityId>();
   filter = '';
   /** `/` focuses the filter; letters then type into it until `Enter` or `Esc`. */
   editing = false;
@@ -422,15 +424,17 @@ export class UnitsPanel {
   creatureRows(ctx: PanelContext, filtered = true): CreatureRow[] {
     const f = filtered ? this.filter.toLowerCase() : '';
     const shown = allCreatures(ctx.readers, ctx.registry).filter((r) => (this.kind === null || r.kind === this.kind) && (f === '' || r.name.toLowerCase().includes(f)));
-    if (!this.woundedFirst) return shown;
-    const hurt = shown.filter((r) => isWounded(ctx.readers, r.id));
-    return hurt.length === 0 ? shown : [...hurt, ...shown.filter((r) => !isWounded(ctx.readers, r.id))];
+    const hurt = this.woundedFirst ? shown.filter((r) => isWounded(ctx.readers, r.id)) : [];
+    const rows = hurt.length === 0 ? shown : [...hurt, ...shown.filter((r) => !isWounded(ctx.readers, r.id))];
+    if (filtered && this.tab === 1) this.hold.follow(this.list, rows.map((r) => r.id));
+    return rows;
   }
 
   /** `1` `2`: the Dwarves or the All tab, the cursor on its first row. */
   setTab(tab: 0 | 1): void {
     if (this.tab === tab) return;
     this.tab = tab;
+    this.hold.release();
     this.list.selected = 0;
     this.list.scroll = 0;
   }
@@ -441,6 +445,7 @@ export class UnitsPanel {
     const present = CREATURE_KINDS.filter((k) => (counts.get(k) ?? 0) > 0);
     const at = this.kind === null ? -1 : present.indexOf(this.kind);
     this.kind = present[at + 1] ?? null;
+    this.hold.release();
     this.list.selected = 0;
     this.list.scroll = 0;
   }
@@ -448,12 +453,19 @@ export class UnitsPanel {
   /** A click on a kind in the All tab's summary: show only it, or all again when it is shown. */
   chooseKind(kind: CreatureKind): void {
     this.kind = this.kind === kind ? null : kind;
+    this.hold.release();
     this.list.selected = 0;
     this.list.scroll = 0;
   }
 
   rows(ctx: PanelContext): EntityId[] {
     if (this.tab === 1) return this.creatureRows(ctx).map((r) => r.id);
+    const rows = this.dwarfRows(ctx);
+    this.hold.follow(this.list, rows);
+    return rows;
+  }
+
+  private dwarfRows(ctx: PanelContext): EntityId[] {
     const f = this.filter.toLowerCase();
     const all = dwarvesOf(ctx).filter((id) => (f === '' || nameOf(ctx, id).toLowerCase().includes(f)) && (!this.idleOnly || isIdle(ctx, id)));
     // A dwarf shut in comes first, in list order, whatever the order below.
@@ -515,6 +527,7 @@ export class UnitsPanel {
   /** `Shift+W`: the wounded dwarves first, or the list order again. */
   toggleWounded(): void {
     this.woundedFirst = !this.woundedFirst;
+    this.hold.release();
     this.list.selected = 0;
     this.list.scroll = 0;
   }
@@ -863,6 +876,7 @@ export class UnitsPanel {
     }
     if (accel(ctx, press) === 'i') {
       this.idleOnly = !this.idleOnly;
+      this.hold.release();
       this.list.selected = 0;
       this.list.scroll = 0;
       return true;
@@ -1150,7 +1164,7 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     else panel.openIdea(at.id);
   }, open: (id) => panel.openIdea(id) }, rect.cols - 2, rect.rows);
   whimRows.forEach((text, k) => {
-    label(s, rect.col + 1, rect.row + 1 + k, text, { fg: whim?.met === true ? t.value : t.dim, width: rect.cols - 2, keys: text.includes('[p]') });
+    label(s, rect.col + 1, rect.row + 1 + k, text, { fg: whim?.met === true ? t.value : t.dim, width: rect.cols - 2, keys: text.includes('[p]'), caps: true });
     // A click on "[p] places it." does what the key does.
     if (text.includes('[p]')) s.hit({ col: rect.col + 1, row: rect.row + 1 + k, cols: rect.cols - 2, rows: 1 }, () => ctx.placeWish?.());
   });
@@ -1174,7 +1188,7 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   const height = Math.max(2, rect.rows - 2 - ACTION_ROWS - top - under);
   const area = { col: rect.col + 1, row: rect.row + 1 + top, cols: rect.cols - 2, rows: height };
   // The name column widens to the longest name shown (with its title mark), as far as the activity
-  // keeps `UNITS_ACTIVITY_MIN_COLS`; a name that still does not fit is shortened, told apart from the others.
+  // keeps `UNITS_ACTIVITY_MIN_COLS` (one more while a dwarf lies Unconscious); a name that still does not fit is shortened, told apart from the others.
   // In graphics mode a portrait comes before the name and an icon before the activity, each with a blank.
   const gfx = s.mode === 'graphics';
   const lead = gfx ? UNITS_PORTRAIT_COLS : 0;
@@ -1186,23 +1200,30 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   const markCols = (id: EntityId): number => (holders.has(id) ? 2 : 0) + (inspired.has(id) ? 2 : 0);
   const longest = rows.reduce((most, id, k) => Math.max(most, Array.from(names[k] as string).length + markCols(id)), 0);
   // The activity is a fact: it keeps `UNITS_ACTIVITY_MIN_COLS` after its icon, and the names give up the icon's cells.
-  const nameCols = Math.max(NAME_COLS + lead, Math.min(longest + 2 + lead, listCols - MOOD_COLS - UNITS_ACTIVITY_MIN_COLS - iconLead));
+  const activities = rows.map((id) => {
+    // 10 § Tipsy: "Tipsy" beside the activity.
+    const activity = unitsActivity(ctx, id);
+    return dwarves?.isTipsy?.(id) === true ? strings.get('ui.units.tipsy', { activity }) : activity;
+  });
+  const wholeCols = Math.max(UNITS_ACTIVITY_MIN_COLS, Math.min(UNITS_ACTIVITY_WHOLE_COLS, activities.reduce((most, text) => Math.max(most, Array.from(text).length), 0)));
+  const nameCols = Math.max(NAME_COLS + lead, Math.min(longest + 2 + lead, listCols - MOOD_COLS - wholeCols - iconLead));
+  // "Unconscious on the stairs": where it lies is left to its view when the row has no room for it, never the word cut.
+  const activityCols = listCols - nameCols - MOOD_COLS - iconLead;
+  const down = strings.get('ui.units.down');
+  const fits = (text: string): string => (Array.from(text).length > activityCols && text.startsWith(down) ? down : text);
   table(
     s,
     area,
     [
       { title: strings.get('ui.units.name'), width: nameCols },
       { title: '', width: MOOD_COLS },
-      { title: strings.get('ui.units.activity'), width: UNITS_ACTIVITY_MIN_COLS, mark: true },
+      { title: strings.get('ui.units.activity'), width: wholeCols, mark: true },
     ],
     rows.map((id, k) => {
-      // 10 § Tipsy: "Tipsy" beside the activity.
-      const activity = unitsActivity(ctx, id);
-      const tipsy = dwarves?.isTipsy?.(id) === true ? strings.get('ui.units.tipsy', { activity }) : activity;
       const name = fitName(names[k] as string, nameCols - 2 - lead - markCols(id), names);
       const portrait = gfx ? `${creatureGlyph(ctx.readers, ctx.registry, id)} ` : '';
       const icon = gfx ? `${ACTIVITY_ICON_GLYPH} ` : '';
-      return [`${panel.marks.has(id) ? '•' : k === panel.list.selected ? '▶' : ' '}${portrait}${name}${holders.has(id) ? ` ${TITLE_MARK}` : ''}${inspired.has(id) ? ` ${INSPIRED_MARK}` : ''}`, '', `${icon}${tipsy}`];
+      return [`${panel.marks.has(id) ? '•' : k === panel.list.selected ? '▶' : ' '}${portrait}${name}${holders.has(id) ? ` ${TITLE_MARK}` : ''}${inspired.has(id) ? ` ${INSPIRED_MARK}` : ''}`, '', `${icon}${fits(activities[k] as string)}`];
     }),
     panel.list,
     (index) => panel.clickRow(ctx, index),
@@ -1233,7 +1254,6 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   // the whole name, the profession and the titles.
   const iconCol = area.col + nameCols + MOOD_COLS;
   const activityCol = iconCol + iconLead;
-  const activityCols = listCols - nameCols - MOOD_COLS - iconLead;
   for (let r = 0; r < height - 1 && panel.list.scroll + r < rows.length; r += 1) {
     const index = panel.list.scroll + r;
     const id = rows[index] as EntityId;
@@ -1257,7 +1277,7 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     if (isDown(ctx, id) && index !== panel.list.selected) {
       const words = activityLabel(ctx, id);
       const shown = dwarves?.isTipsy?.(id) === true ? strings.get('ui.units.tipsy', { activity: words }) : words;
-      label(s, activityCol, cells.row, shown, { fg: t.alert, width: activityCols, keys: false });
+      label(s, activityCol, cells.row, fits(shown), { fg: t.alert, width: activityCols, keys: false });
     }
   }
   const row = rect.row + 1 + top + height + under;

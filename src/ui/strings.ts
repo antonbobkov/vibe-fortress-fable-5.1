@@ -2703,6 +2703,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.jobs.batch_count': '{n} jobs. [Enter] list them.',
   'ui.jobs.open_days.one': 'open 1 day',
   'ui.jobs.open_days.many': 'open {n} days',
+  'ui.jobs.open_years.one': 'open 1 year',
+  'ui.jobs.open_years.many': 'open {n} years',
   // Why nobody has taken an open job (`panels.md` § Jobs; `src/ui/job-wait.ts`).
   'ui.job_wait.who.one': '{name}, the only dwarf with the {labor} labor,',
   'ui.job_wait.who.for': '{name}, whom it is for,',

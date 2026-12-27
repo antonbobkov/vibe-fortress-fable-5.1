@@ -51,6 +51,7 @@ import { foodFor } from './larder-days';
 import { bridgeBlocking } from './bridge-landing';
 import { type Barrier, barriersTo } from './no-way';
 import { BUILD_MAGMA_NAMED } from './constants';
+import { unheld, wordsOf, wrapHang } from './widgets/label';
 
 /** Parts in a line: "a, b and c" (`ui.list.and`) or "a, b or c" (`ui.list.or`); one part alone, '' for none. */
 export function listText(strings: Strings, parts: readonly string[], conjunction: 'and' | 'or'): string {
@@ -129,17 +130,17 @@ export function bindingReset(strings: Strings, binding: Binding, key: string): s
 export function wrapText(text: string, width: number, maxLines: number): string[] {
   const lines: string[] = [];
   let line = '';
-  for (const word of text.split(' ')) {
+  for (const word of wordsOf(text)) {
     if (line !== '' && Array.from(line).length + 1 + Array.from(word).length > width && lines.length < maxLines - 1) {
       lines.push(line);
       line = word;
     } else line = line === '' ? word : `${line} ${word}`;
   }
   if (line !== '') lines.push(line);
-  return lines;
+  return lines.map(unheld);
 }
 
-export { wrapHang } from './widgets/label';
+export { wrapHang };
 
 /** A line as it wraps: a count in brackets stays with the word before it ("plant (0)", "stocked (12)"). */
 export function keepCounts(text: string): string {
@@ -1769,7 +1770,12 @@ export function inputWords(env: MessageEnv | { readonly registry: Registry; read
 /** The input a reason or an event names by its match, in the words of the recipes that take it; the plain name when they differ, or none does. */
 export function inputNamed(env: MessageEnv, match: string, recipes: readonly (WorkshopRecipe | undefined)[]): string {
   const plain = matchName(env.registry, match, 1, env.strings);
-  const names = new Set(recipes.flatMap((recipe) => (recipe?.inputs ?? []).filter((input) => input.match === match).map((input) => inputWords(env, input, 1, plain))));
+  const names = new Set(recipes.flatMap((recipe) => {
+    const inputs = (recipe?.inputs ?? []).filter((input) => input.match === match);
+    // Of two inputs of one item (bronze's copper bar and tin bar) the short one is meant.
+    const short = inputs.length > 1 ? inputs.filter((input) => unitsFor(env.readers, env.registry, input) < input.count) : [];
+    return (short.length > 0 ? short : inputs).map((input) => inputWords(env, input, 1, plain));
+  }));
   return names.size === 1 ? [...names][0] as string : plain;
 }
 
@@ -1781,8 +1787,13 @@ export function unitsFor(readers: ReaderSet, registry: Registry, input: NamedInp
 
 export function inputLack(env: MessageEnv, recipe: WorkshopRecipe, reason: string | null, order?: WorkOrder): InputLack | null {
   const waiting = reason === null ? null : /^waiting for (.+)$/.exec(reason);
-  const input = waiting === null ? undefined : recipe.inputs.find((i) => i.match === waiting[1]);
-  return input === undefined ? null : inputLackOf(env, recipe, input, order);
+  if (waiting === null) return null;
+  // Two inputs of one item (bronze's copper bar and tin bar): the one that is short, not the first.
+  for (const input of recipe.inputs) {
+    const lack = input.match === waiting[1] ? inputLackOf(env, recipe, input, order) : null;
+    if (lack !== null) return lack;
+  }
+  return null;
 }
 
 /** {@link inputLack} of one input of the recipe (T-1443: the idle note's, by the input it names). */

@@ -3815,15 +3815,30 @@ export class FortressScreen implements Screen {
   private cancel(menu = true): void {
     // The Esc chain of 24 § Input model, innermost first: a modal editor, then a rectangle in
     // progress, then the selection, then the tool, then the panel, then the game menu.
-    if (this.orders.materialOpen) { this.orders.materialOpen = false; return; }
-    if (this.orders.picker.open) { this.orders.closePicker(this.ctx); return; }
-    if (this.orders.workerPick.open) { this.orders.workerPick.open = false; return; }
-    if (this.animals.capEditor !== null) { this.animals.capEditor = null; return; }
-    if (this.animals.name.focused) { this.animals.name.focused = false; return; }
-    if (this.animals.trainChoice !== null) { this.animals.trainChoice = null; return; }
-    if (this.animals.pastureChoice.animalId !== 0) { this.animals.pastureChoice.close(); return; }
+    // Only what the open panel shows is a step: one left open in a panel that is not on the screen is none.
+    const shows = (id: string): boolean => this.ui.panel === id && this.ui.sidebar;
+    const picking = this.military.settingStation || this.military.settingPatrol || this.military.settingKill || this.military.settingFollow;
+    // A panel hidden with `Tab` closes whole, and with nothing of it on the map the same press goes on to the game menu.
+    if (this.ui.panel !== null && !this.ui.sidebar && !this.toolActive && !this.erasing && !picking && this.selection === null) {
+      const marked = this.ui.cursor !== null;
+      this.openPanel(null);
+      this.ui.cursor = null;
+      this.ui.mark = null;
+      if (marked) return;
+    }
+    if (shows('orders')) {
+      if (this.orders.materialOpen) { this.orders.materialOpen = false; return; }
+      if (this.orders.picker.open) { this.orders.closePicker(this.ctx); return; }
+      if (this.orders.workerPick.open) { this.orders.workerPick.open = false; return; }
+    }
+    if (shows('animals')) {
+      if (this.animals.capEditor !== null) { this.animals.capEditor = null; return; }
+      if (this.animals.name.focused) { this.animals.name.focused = false; return; }
+      if (this.animals.trainChoice !== null) { this.animals.trainChoice = null; return; }
+      if (this.animals.pastureChoice.animalId !== 0) { this.animals.pastureChoice.close(); return; }
+    }
     // The Civilizations requests editor closes alone; the panel stays open.
-    if (this.ui.panel === 'civilizations' && this.ui.sidebar && this.civilizations.choosingRequest) { this.civilizations.closeEditor(); return; }
+    if (shows('civilizations') && this.civilizations.choosingRequest) { this.civilizations.closeEditor(); return; }
     // The erase tool: its box first, then the tool.
     if (this.erasing) {
       if (this.eraseFrom !== null || this.selection !== null) { this.eraseFrom = null; this.selection = null; } else this.disarmErase();
@@ -3832,18 +3847,22 @@ export class FortressScreen implements Screen {
     if (this.ui.panel === 'look' && this.lookAt.kind === 'creature' && this.lookPasture.showing(this.host.readers, this.lookAt.id)) { this.lookPasture.close(); return; }
     if (this.ui.panel === 'look' && this.lookAt.kind === 'item' && this.lookBearer.showing(this.host.readers, this.lookAt.id)) { this.lookBearer.close(); return; }
     if (this.ui.panel === 'look' && this.lookAt.kind === 'item' && this.lookSlabName.showing(this.ctx, this.lookAt.id)) { this.lookSlabName.close(); return; }
-    if (this.military.settingStation || this.military.settingPatrol || this.military.settingKill || this.military.settingFollow || this.military.memberChoice) { this.military.cancel(); return; }
-    if (this.zones.farmMenus.some((m) => m.open)) { for (const m of this.zones.farmMenus) m.open = false; return; }
-    if (this.zones.cancelEditor()) return;
-    if (this.units.editing) {
-      this.units.editing = false;
-      return;
+    if (picking || (shows('military') && this.military.memberChoice)) { this.military.cancel(); return; }
+    if (shows('zones')) {
+      if (this.zones.farmMenus.some((m) => m.open)) { for (const m of this.zones.farmMenus) m.open = false; return; }
+      if (this.zones.cancelEditor()) return;
     }
-    if (this.units.choice !== null) { this.units.choice = null; return; }
-    if (this.ui.panel === 'units' && this.ui.sidebar && this.units.leaveIdeas()) return;
+    if (shows('units')) {
+      if (this.units.editing) {
+        this.units.editing = false;
+        return;
+      }
+      if (this.units.choice !== null) { this.units.choice = null; return; }
+      if (this.units.leaveIdeas()) return;
+    }
     // The Mood list back from one thought's holders to every dwarf.
-    if (this.ui.panel === 'mood' && this.mood.showAll(this.ctx)) return;
-    if (this.ui.panel === 'building' && this.building.cancel()) return;
+    if (shows('mood') && this.mood.showAll(this.ctx)) return;
+    if (shows('building') && this.building.cancel()) return;
     if (this.zones.anchor !== null) {
       this.zones.anchor = null;
       this.zones.end = null;
@@ -3962,7 +3981,7 @@ export class FortressScreen implements Screen {
         return true;
       }
     }
-    if (this.ui.panel === 'stocks' && this.stocks.depotSelection && (press.key === 'Esc' || press.key === 'Escape')) {
+    if (this.ui.panel === 'stocks' && this.ui.sidebar && this.stocks.depotSelection && (press.key === 'Esc' || press.key === 'Escape')) {
       this.stocks.cancelDepot();
       this.openPanel('depot');
       return true;
@@ -3971,7 +3990,7 @@ export class FortressScreen implements Screen {
     // replaced, and a default key moved away reads as nothing (`null`), so it reaches only the
     // global, panel-letter and map keys below.
     const own = this.keymap.translate(this.keyContexts(), press);
-    if (own !== null && this.ui.panel === 'stocks' && this.stocks.depotSelection && (own.key === 'Space' || own.key === ' ')) {
+    if (own !== null && this.ui.panel === 'stocks' && this.ui.sidebar && this.stocks.depotSelection && (own.key === 'Space' || own.key === ' ')) {
       this.stocks.toggleDepot(this.ctx);
       return true;
     }
@@ -3995,7 +4014,7 @@ export class FortressScreen implements Screen {
       }
     }
     // The order picker is a text field too: letters are its type-ahead filter, digits its quantity.
-    if (this.ui.panel === 'orders' && this.orders.picker.open && !this.orders.materialOpen && this.orders.key(this.ctx, press)) return true;
+    if (this.ui.panel === 'orders' && this.ui.sidebar && this.orders.picker.open && !this.orders.materialOpen && this.orders.key(this.ctx, press)) return true;
     // An open list whose letters jump (a stockpile's Preset list) takes every letter before the panel
     // letters, `Shift` or not; `Esc`, `Enter` and the arrows reach it as before (24 § Input model).
     if (this.ui.sidebar && this.ui.panel === 'zones' && /^[a-zA-Z]$/.test(press.key) && !press.ctrl && !press.alt && !press.meta &&
@@ -4027,7 +4046,7 @@ export class FortressScreen implements Screen {
   private keyOwn(press: KeyPress, own: KeyPress | null): boolean {
     if (own !== null && (own.key === ' ' || own.key === 'Space') && !own.ctrl && !own.alt && !own.meta && this.markKey()) return true;
     // The material list is modal: it takes every key it uses and leaves the rest (`Space`, `F5`) to the screen.
-    if (own !== null && this.ui.panel === 'orders' && this.orders.materialOpen && this.orders.key(this.ctx, own)) return true;
+    if (own !== null && this.ui.panel === 'orders' && this.ui.sidebar && this.orders.materialOpen && this.orders.key(this.ctx, own)) return true;
     if (own !== null && !own.ctrl && !own.alt && !own.meta) {
       // U-07: settings widgets take Space, Tab and +/- before the global pause/speed/sidebar keys.
       if (this.ui.panel === 'zones' && this.ui.sidebar && ['Space', ' ', 'Tab', '+', '=', '-'].includes(own.key) && this.zones.editorKey(this.ctx, own)) return true;
@@ -4040,8 +4059,8 @@ export class FortressScreen implements Screen {
       // `+`/`-` change the selected order's count before they are the game-speed keys (Q2); the
       // military, civilizations and population panels keep their own `+` (and `-`).
       if (this.ui.panel === 'orders' && this.ui.sidebar && countStep(own) !== 0 && this.orders.selectedRow(this.ctx) !== undefined) return this.orders.key(this.ctx, own);
-      if ((this.ui.panel === 'military' || this.ui.panel === 'civilizations') && own.key === '+') return this.panelKey(this.ui.panel, own);
-      if (this.ui.panel === 'population' && (own.key === '+' || own.key === '-')) return this.panelKey(this.ui.panel, own);
+      if ((this.ui.panel === 'military' || this.ui.panel === 'civilizations') && this.ui.sidebar && own.key === '+') return this.panelKey(this.ui.panel, own);
+      if (this.ui.panel === 'population' && this.ui.sidebar && (own.key === '+' || own.key === '-')) return this.panelKey(this.ui.panel, own);
       // The Designate tool's `Priority [-] n [+]`: the keys step its priority before they are the game-speed keys.
       if (this.tool.active && (own.key === '+' || own.key === '=' || own.key === '-')) {
         this.tool.setPriority(this.tool.priority + (own.key === '-' ? -1 : 1));
@@ -4273,7 +4292,7 @@ export class FortressScreen implements Screen {
       if (letter !== '' && this.tool.choose(letter)) return true;
     }
     if (panel === 'look' && this.ui.sidebar && !this.toolActive && !own.ctrl && !own.alt && !own.meta && this.lookKey(own)) return true;
-    if (panel === 'log' && /^[1-3]$/.test(own.key) && !own.ctrl && !this.tool.active) {
+    if (panel === 'log' && this.ui.sidebar && /^[1-3]$/.test(own.key) && !own.ctrl && !this.tool.active) {
       const n = Number(own.key) - 1;
       if (this.logFilter !== n) {
         this.logFilter = n as LogFilter;

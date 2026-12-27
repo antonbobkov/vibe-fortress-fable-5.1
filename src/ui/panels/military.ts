@@ -24,7 +24,7 @@ import { drillsOnly } from '@systems/combat/ward-call';
 import { type CombatReader, type KitKept, kitKept, type SquadWithId } from '@systems/combat';
 import { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { captionButtons, clampList, keyCells, label, Marks, scrolledBody, scrollKey, scrolls, scrollView, separator, table, type ListState, type ScrollView } from '../widgets';
+import { captionButtons, clampList, HOLD, keyCells, label, Marks, scrolledBody, scrollKey, scrolls, scrollView, separator, table, type ListState, type ScrollView } from '../widgets';
 import { accel, confirmThen, type PanelContext } from './context';
 import type { ItemsReader } from '@systems/items';
 import type { ThreatsReader } from '@systems/threats';
@@ -1285,7 +1285,7 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
   const memberNames = squad.members.map((mid) => {
     const c = ctx.readers.entities.get(mid, C.Creature);
     const mark = channelMark(ctx, mid);
-    return c ? `${withPortrait(s, ctx, mid, shortDwarfName(c.name))}${mark === '' ? '' : ` ${mark}`}` : '?';
+    return c ? `${withPortrait(s, ctx, mid, shortDwarfName(c.name))}${mark === '' ? '' : ` ${mark}`}`.replaceAll(' ', HOLD) : '?';
   });
   const membersStr = memberNames.length > 0 ? memberNames.join(', ') : ctx.strings.get('ui.military.none');
   // The members wrap under the caption, so every name is read.

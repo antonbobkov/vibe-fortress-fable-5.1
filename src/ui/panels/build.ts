@@ -14,6 +14,7 @@ import { C, ItemFlag, type Item } from '@core/components';
 import type { Command } from '@core/commands';
 import { PRIORITY_DEFAULT } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
+import type { Rgb } from '@render/palette';
 import type { Rect } from '@render/cellbuffer';
 import { buildTicksOf, inputsOf, LAMP_BUILDING, LAMP_MATERIAL, linksItem, mayBeOfBlocks, onRuleOf, type BuildGhost, type BuildingRow } from '@systems/buildings';
 import type { StudyRow, StudyView, WorkshopsReader } from '@systems/workshops';
@@ -989,7 +990,21 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
   const second = chosen?.tags.includes('hearth') === true && tool.refusal(ctx, chosen) === null && (buildings(ctx)?.hearth() ?? 0) !== 0;
   const noteKey = chosen === undefined ? '' : second ? 'ui.build.note_second_hearth' : `ui.build.note.${chosen.id}`;
   const note = noteKey !== '' && strings.has(noteKey) ? wrapText(strings.get(noteKey), rect.cols - 2, BUILD_NOTE_ROWS) : [];
-  const height = Math.max(1, rect.rows - (row - rect.row) - (chosen?.footprint.variable === undefined ? 4 : 5) - note.length);
+  // What is said under the material, line by line: the list gives up its rows for these too.
+  const mats = tool.materials(ctx);
+  const choice = mats[tool.materialIndex] ?? mats[0];
+  const under: { readonly text: string; readonly fg: Rgb; readonly in: number; readonly press?: () => void }[] = [];
+  if (study === undefined || tool.active) {
+    // 19 § Caged creatures: it keeps what it wears, an artifact too.
+    for (const artifact of choice?.caged?.artifacts ?? []) for (const text of wrapText(strings.get('ui.building.cage_artifact', { artifact }), rect.cols - 2, 2)) under.push({ text, fg: t.value, in: 0 });
+    // The materials alone do not say which piece is the fine one (T-1598).
+    if (choice?.best !== undefined) for (const text of wrapText(strings.get('ui.build.best', { thing: finePiece(ctx.registry, choice.best, strings) }), rect.cols - 2, 2)) under.push({ text, fg: t.dim, in: 0 });
+    // A magma workshop says whether the material is magma-safe, and which in stock are.
+    const magma = tool.magmaNote(ctx);
+    // It wraps, its later rows under its first: "not magma-safe: [x] for slate," / "limestone or brick".
+    if (magma !== null) for (const text of wrapText(magma.text, rect.cols - 4, MAGMA_NOTE_ROWS)) under.push({ text, fg: magma.safe ? t.value : t.alert, in: 2, press: () => tool.cycleMaterial(ctx) });
+  }
+  const height = Math.max(1, rect.rows - (row - rect.row) - (chosen?.footprint.variable === undefined ? 4 : 5) - note.length - under.length);
   // A row whose inputs do not fit beside its name wraps them under it, as the Workshop panel's recipes do.
   // Graphics mode: each row two lines at least, its name and under it its inputs, two cells in past its picture.
   const listCol = rect.col + (gfx ? BUILD_PICTURE : 1);
@@ -1072,8 +1087,6 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
     drawStudyHelp(s, { col: rect.col + 1, row, cols: rect.cols - 2, rows: rect.rows - (row - rect.row) }, tool, study, ctx);
     return;
   }
-  const mats = tool.materials(ctx);
-  const choice = mats[tool.materialIndex] ?? mats[0];
   const matName = choice?.piece !== undefined ? choice.piece.name ?? ''
     : choice === undefined || choice.material === 0 ? strings.get('ui.build.any')
     : choice.material === OF_BLOCKS ? strings.get('ui.build.blocks') : ctx.registry.table<{ id: string; name: string }>('materials').byIndex(choice.material)?.name ?? '';
@@ -1083,29 +1096,10 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
   label(s, rect.col + 1, row, materialLine, { width: rect.cols - 2 });
   s.hit({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, () => tool.cycleMaterial(ctx));
   row += 1;
-  // 19 § Caged creatures: it keeps what it wears, an artifact too.
-  for (const artifact of choice?.caged?.artifacts ?? []) {
-    for (const line of wrapText(strings.get('ui.building.cage_artifact', { artifact }), rect.cols - 2, 2)) {
-      label(s, rect.col + 1, row, line, { fg: t.value, width: rect.cols - 2 });
-      row += 1;
-    }
-  }
-  // The materials alone do not say which piece is the fine one (T-1598).
-  if (choice?.best !== undefined) {
-    for (const line of wrapText(strings.get('ui.build.best', { thing: finePiece(ctx.registry, choice.best, strings) }), rect.cols - 2, 2)) {
-      label(s, rect.col + 1, row, line, { fg: t.dim, width: rect.cols - 2 });
-      row += 1;
-    }
-  }
-  // A magma workshop says whether the material is magma-safe, and which in stock are.
-  const magma = tool.magmaNote(ctx);
-  if (magma !== null) {
-    // It wraps, its later rows under its first: "not magma-safe: [x] for slate," / "limestone or brick".
-    for (const line of wrapText(magma.text, rect.cols - 4, MAGMA_NOTE_ROWS)) {
-      label(s, rect.col + 3, row, line, { fg: magma.safe ? t.value : t.alert, width: rect.cols - 4 });
-      s.hit({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, () => tool.cycleMaterial(ctx));
-      row += 1;
-    }
+  for (const line of under) {
+    label(s, rect.col + 1 + line.in, row, line.text, { fg: line.fg, width: rect.cols - 2 - line.in });
+    if (line.press !== undefined) s.hit({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, line.press);
+    row += 1;
   }
   const current = tool.current(ctx);
   for (const line of note) {

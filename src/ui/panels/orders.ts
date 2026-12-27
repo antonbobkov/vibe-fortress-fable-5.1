@@ -35,7 +35,7 @@ import { alternativesName, inputWords, unitsFor, buildingName, capitalize, cloth
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
-import { asWritten, captionButtons, label, list, numberField, separator, textField, type ListState } from '../widgets';
+import { asWritten, captionButtons, CursorHold, label, list, numberField, separator, textField, type ListState } from '../widgets';
 import { shortDwarfName } from './military';
 import { buildingIcon, creatureIcon, drawIcon, itemIcon, matchIcon, type IconCell } from './building';
 import { accel, buildings, confirmThen, figure, whileWorldStands, type PanelContext } from './context';
@@ -48,6 +48,17 @@ import { sortByWords } from '../words-order';
 import type { DwarvesReader } from '@systems/dwarves';
 import { makerName, workedIdea } from '../inspiration';
 import type { CombatReader } from '@systems/combat';
+
+/** What tells the orders of a list from one another when others come and go: where, what and how, and which of the like. */
+function orderKeys(entries: readonly OrderEntry[]): string[] {
+  const seen = new Map<string, number>();
+  return entries.map(({ workshopId, order }) => {
+    const key = [workshopId, order.recipe, order.mode, order.materialFilter ?? '', order.targetType ?? '', order.memorialDwarfId ?? '', order.forZoneId ?? ''].join(':');
+    const nth = seen.get(key) ?? 0;
+    seen.set(key, nth + 1);
+    return `${key}#${nth}`;
+  });
+}
 
 export interface OrderEntry { workshopId: EntityId; index: number; order: WorkOrder }
 
@@ -266,6 +277,10 @@ function unknownText(ctx: PanelContext, row: { readonly unknown: RecipeRow; read
 
 export class OrdersPanel {
   readonly list: ListState = { selected: 0, scroll: 0 };
+  /** The cursor stays on its order as others are done, made or moved. */
+  private readonly hold = new CursorHold<unknown>();
+  /** An order `Shift+↑↓` moved, whose new place the queue shows from the next tick on. */
+  private moved: { readonly key: string; readonly until: number } | null = null;
   readonly picker = new OrderPicker();
   private readonly workshopLists = new Map<EntityId, ListState>();
 
@@ -331,7 +346,12 @@ export class OrdersPanel {
   /** The list's rows: the live orders, then the finished ones. */
   rows(ctx: PanelContext): OrderRow[] {
     const done = this.finished.filter((f) => this.workshopId === 0 || f.workshopId === this.workshopId);
-    return [...this.entries(ctx).map((entry): OrderRow => ({ kind: 'live', entry })), ...done.map((d): OrderRow => ({ kind: 'done', done: d }))];
+    const entries = this.entries(ctx);
+    const keys = orderKeys(entries);
+    if (this.moved !== null && (keys[this.list.selected] === this.moved.key || ctx.readers.calendar.tick > this.moved.until)) this.moved = null;
+    if (this.moved !== null) this.hold.release();
+    else this.hold.follow(this.list, [...keys, ...done]);
+    return [...entries.map((entry): OrderRow => ({ kind: 'live', entry })), ...done.map((d): OrderRow => ({ kind: 'done', done: d }))];
   }
   selectedRow(ctx: PanelContext): OrderRow | undefined { return this.rows(ctx)[this.list.selected]; }
 
@@ -1133,6 +1153,7 @@ export class OrdersPanel {
     const count = entry.workshopId === 0 ? this.reader(ctx)?.globalOrders().length ?? 0 : this.reader(ctx)?.ordersOf(entry.workshopId).length ?? 0;
     const to = entry.index + delta;
     if (to < 0 || to >= count) { ctx.notice?.(ctx.strings.get(delta < 0 ? 'ui.orders.first' : 'ui.orders.last')); return null; }
+    this.moved = { key: orderKeys(this.entries(ctx))[this.list.selected] ?? '', until: ctx.readers.calendar.tick + 1 };
     this.list.selected += delta;
     const cmd: Command = { type: 'ReorderWorkOrder', workshopId: entry.workshopId, from: entry.index, to };
     ctx.submit(cmd);
@@ -1276,12 +1297,14 @@ export class OrdersPanel {
     if (ws === undefined) return;
     if (action === 'new') {
       this.workshopId = id;
+      this.hold.release();
       this.list.selected = 0;
       this.openPicker(ctx, recipeId === undefined ? { workshopId: id } : { workshopId: id, recipeId });
       this.picker.fromWorkshop = true;
       ctx.openPanel('orders');
     } else if (action === 'orders') {
       this.workshopId = id;
+      this.hold.release();
       this.list.selected = 0;
       // The order its rows light (T-1169) is the one the list selects.
       this.selectAdded = this.added?.workshopId === id;
@@ -1291,6 +1314,7 @@ export class OrdersPanel {
     } else if (action === 'material') {
       if (ws.orders.length === 0) { ctx.notice?.(ctx.strings.get('ui.orders.none_here')); return; }
       this.workshopId = id;
+      this.hold.release();
       this.list.selected = 0;
       this.selectAdded = false;
       this.picker.open = false;

@@ -69,6 +69,8 @@ export interface ScreensRun {
   readonly clipped: Record<string, string>;
   /** Keys that a place shows with two captions at once. */
   readonly twice: Record<string, number>;
+  /** Graphics mode: keys written in brackets where the others are drawn as caps. */
+  readonly uncapped: Record<string, string>;
   /** The slowest drawing of each place, ms. */
   readonly slow: Record<string, number>;
 }
@@ -151,6 +153,7 @@ async function play(options: ScreensOptions): Promise<ScreensRun> {
   const slow: Record<string, number> = {};
   const clipped: Record<string, string> = {};
   const twice: Record<string, number> = {};
+  const uncapped: Record<string, string> = {};
   const count = (what: string, n = 1): void => { counts[what] = (counts[what] ?? 0) + n; };
   const story: string[] = [];
   const told = new Set<string>();
@@ -181,10 +184,12 @@ async function play(options: ScreensOptions): Promise<ScreensRun> {
     hashedAt = shadowOf.tick;
     if (shadow.hash() !== shadowOf.hash()) { fault('save', 'the game saved and loaded is another world'); shadow = null; }
   };
+  let named = 0;
   let submitted: Command[] = [];
   const submit = game.host.submit.bind(game.host);
   game.host.submit = (command: Command): boolean => {
     submitted.push(command);
+    if (/^(?:CreateSquad|Rename|NameAnimal)/.test(command.type)) named = 3;
     count(`command.${command.type}`);
     const live = game.host.headless === shadowOf && !game.host.viewOnly && game.host.playground === null;
     const sealed = game.host.world.events.isSealed;
@@ -276,6 +281,8 @@ async function play(options: ScreensOptions): Promise<ScreensRun> {
     return `${ui.sidebar ? '' : 'hidden '}${ui.panel}${sub}`;
   }
   const surface = (): Surface => game.uiSurface as Surface;
+  /** The grid at the usual interface scale: a larger scale leaves less than the game is laid out for. */
+  const usual = game.viewCols;
   /** The cells the player reads as text: the panel, or the whole of a screen that is not the hall. */
   const area = (): Rect => {
     if (game.screen !== 'fortress') return { col: 0, row: 0, cols: game.viewCols, rows: game.viewRows };
@@ -311,7 +318,8 @@ async function play(options: ScreensOptions): Promise<ScreensRun> {
         const text = Array.from(lines[row] ?? '').slice(rect.col, rect.col + rect.cols).join('');
         // The seed of a world and a save's name are the player's own words.
         if (BAD_TEXT.test(text) && !(game.screen !== 'fortress' && /seed|deep-|manual-|auto-|snapshot|final-/i.test(text)) && !/^debug/.test(place)) fault('text', `${name}: "${text.trim()}"`);
-        if (text.includes('»')) {
+        if (/\[[^\s[\]]{1,6} >(?![^\]]*\])/.test(text)) fault('text', `${name}: a path broken in two: "${text.trim()}"`);
+        if (text.includes('»') && game.viewCols >= usual) {
           const shape = `${name} | ${plain(text.replace(/[A-Z][a-z]+/g, 'A'))}`;
           if (cuts[shape] === undefined && Object.keys(cuts).length < 3000) cuts[shape] = text.trim();
         }
@@ -319,14 +327,17 @@ async function play(options: ScreensOptions): Promise<ScreensRun> {
     };
     read(a, place);
     if (game.screen === 'fortress') { read(b, 'status'); read(game.compositor.layout.log, 'strip'); }
-    // At the largest scales the grid is far under what the game is laid out for (1920 x 1080 only).
-    for (const [at, text] of strays.edge) if (game.viewCols >= 120) fault('edge', `${at}: "${text}"`);
-    for (const [at, text] of strays.panel) fault('panel', `${at}: "${text}"`);
+    // At a larger scale the grid is under what the game is laid out for (1920 x 1080 only).
+    for (const [at, text] of strays.edge) if (game.viewCols >= usual) fault('edge', `${at}: "${text}"`);
+    for (const [at, text] of strays.panel) if (game.viewCols >= usual) fault('panel', `${at}: "${text}"`);
     for (const [at] of strays.glyphs) fault('glyph', at);
     strays.edge.clear(); strays.panel.clear(); strays.glyphs.clear();
     const seen = new Map<string, string>();
+    const drawn = game.display === 'graphics' ? surface().marks.filter((m) => m.kind !== 'panel' && m.kind !== 'row' && m.kind !== 'frame' && m.rect.rows === 1) : null;
+    const held = (t: Token): boolean => drawn === null || drawn.some((m) => m.rect.row === t.row && m.rect.col <= t.col && m.rect.col + m.rect.cols > t.col + 1);
     for (const t of tokensIn(lines, a)) {
       const id = `${place} | [${t.key}] ${plain(t.caption)}`;
+      if (!held(t)) uncapped[id] = Array.from(lines[t.row] ?? '').slice(a.col).join('').trim();
       (keys[id] ??= { seen: 0, pressed: 0, acted: 0 }).seen += 1;
       const other = seen.get(t.key);
       if (other !== undefined && other !== '' && t.caption !== '' && other !== plain(t.caption) && game.screen === 'fortress' && !place.startsWith('help') && !place.startsWith('log')) { const at = `${place}: [${t.key}] is "${other}" and "${plain(t.caption)}"`; twice[at] = (twice[at] ?? 0) + 1; }
@@ -404,6 +415,7 @@ async function play(options: ScreensOptions): Promise<ScreensRun> {
     if (!game.host.started || game.host.viewOnly || game.screen !== 'fortress') return;
     const row = selectedRow();
     const place = where();
+    const wasThere = surface().lines();
     await safely(`time ${ticks}`, () => {
       const speed = game.host.speed();
       if (speed === 0) game.host.setSpeed(1);
@@ -417,6 +429,10 @@ async function play(options: ScreensOptions): Promise<ScreensRun> {
     const name = (text: string): string => /[A-Z][a-z]+(?: [A-Z][a-z]+)+/.exec(text)?.[0] ?? '';
     const was = name(row);
     if (now === null || was === '' || name(now) === was) return;
+    // A squad made or a name given just before is the player's own act.
+    if (named > 0) { named -= 1; return; }
+    // A row that is new (the squad just made) takes the cursor by the player's own act.
+    if (!wasThere.some((l) => l.includes(name(now)))) return;
     const a = area();
     if (surface().lines().some((l) => Array.from(l).slice(a.col, a.col + a.cols).join('').includes(was))) fault('slid', `${place}: the cursor went from "${row.trim()}" to "${now.trim()}" by itself`);
   };
@@ -428,7 +444,9 @@ async function play(options: ScreensOptions): Promise<ScreensRun> {
       if ((game.screen as string) === 'game_menu') { await safely('key Esc', () => { game.handleKey(press('Esc')); }); if (game.screen === 'fortress') return; }
       if (game.screen === 'fortress' && game.ui.panel === null && !game.fortress.toolActive && game.fortress.selection === null) return;
       trail.push(where());
+      const before = fingerprint();
       await safely('key Esc', () => { game.handleKey(press('Esc')); });
+      if (fingerprint() === before) fault('still', `Esc in ${where()} changes nothing`);
     }
     fault('esc', `nine Esc from ${from} do not lead to the map: ${trail.join(' > ')}`);
     game.fortress.openPanel(null);
@@ -542,7 +560,7 @@ async function play(options: ScreensOptions): Promise<ScreensRun> {
     Surface.prototype.put = protoPut;
     Surface.prototype.text = protoText;
   }
-  return { faults, counts, keys, unshown, refused, cuts, clipped, twice, slow };
+  return { faults, counts, keys, unshown, refused, cuts, clipped, twice, uncapped, slow };
 }
 
 /** Which parts of two worlds differ, for a fault's words. */

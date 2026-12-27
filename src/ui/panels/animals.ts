@@ -11,7 +11,7 @@ import type { TradeReader } from '@systems/trade';
 import type { ForagingReader } from '@systems/foraging';
 import type { JobsReader } from '@systems/jobs';
 import type { Surface } from '../surface';
-import { asWritten, button, captionButtons, label, normalizeName, numberField, separator, table, textField, wrapLabel, type ListState, type TextFieldState } from '../widgets';
+import { asWritten, button, captionButtons, CursorHold, label, normalizeName, numberField, separator, table, textField, wrapLabel, type ListState, type TextFieldState } from '../widgets';
 import { buildings, confirmThen, ownKeyRun, type PanelContext } from './context';
 import { dwarvesOf, isDown } from './units';
 import { acceleratorLabel } from '../keymap';
@@ -109,6 +109,9 @@ function named(name: string, species: { readonly id: string; readonly name: stri
 
 export class AnimalsPanel {
   readonly list: ListState = { selected: 0, scroll: 0 };
+  /** The cursor stays on its animals, or its wild species, as others come, go or grow hungry. */
+  private readonly hold = new CursorHold<EntityId>();
+  private heldTab = 0;
   /** Tame, Wild and the Bestiary. */
   tab: 0 | 1 | 2 = 0;
   readonly bestiary = new BestiaryTab();
@@ -133,6 +136,7 @@ export class AnimalsPanel {
   groups(ctx: PanelContext): EntityId[][] {
     const r = this.reader(ctx);
     if (r === null || this.tab === 2) return [];
+    if (this.heldTab !== this.tab) { this.heldTab = this.tab; this.hold.release(); }
     if (this.tab === 1) {
       // A row a species, in the order first seen, for the one of them most to be feared: one attacking the
       // fortress, else one hunting it, else the first.
@@ -144,6 +148,7 @@ export class AnimalsPanel {
         const row = rows.get(species);
         if (row === undefined || fear > row.fear) rows.set(species, { id, fear });
       }
+      this.hold.follow(this.list, [...rows.keys()] as EntityId[]);
       return Array.from(rows.values(), (row) => [row.id]);
     }
     const b = buildings(ctx);
@@ -175,7 +180,9 @@ export class AnimalsPanel {
     if (this.follow !== 0) {
       const at = out.findIndex((ids) => ids.includes(this.follow));
       if (at >= 0) { this.list.selected = at; this.followAt = at; } else this.follow = 0;
+      this.hold.release();
     }
+    this.hold.follow(this.list, out.map((ids) => ids[0] as EntityId), (id) => out.findIndex((ids) => ids.includes(id)));
     return out;
   }
   /** Each row's first animal: the one the row's actions name. */

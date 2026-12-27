@@ -329,7 +329,7 @@ Strings: `ui.settings.title`, `ui.settings.title_keybindings`, `ui.settings.row.
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-Inside a group the save written last stands first (as `Continue` picks, 24 § Screens outside the fortress), then the later game date. A row ends with when the save was written, in the player's time zone, where the store knows it: `· saved 2026-12-16 14:32:05`, so saves of the same day, or of the same tick, can be told apart. A save stored before the time was kept has no such ending (a quick save's id still gives its time) and stands after those that have one.
+Inside a group the save written last stands first (as `Continue` picks, 24 § Screens outside the fortress), then the later game date. With more saves than rows the list shows the part that holds the chosen one, and a group's name comes into view with its first save. A row ends with when the save was written, in the player's time zone, where the store knows it: `· saved 2026-12-16 14:32:05`, so saves of the same day, or of the same tick, can be told apart. A save stored before the time was kept has no such ending (a quick save's id still gives its time) and stands after those that have one.
 
 A Finished row is an ended fortress's final save. It says how the fortress ended and that it is a view-only record, not its date and counts: "{fortress} · fell in Year {n} (view only)" (`ui.load.end.fell`), "retired in Year {n}" and "abandoned in Year {n}" (`ui.load.end.retired`, `ui.load.end.abandoned`). The end is the save header's `end` (`save-format.md` § Header JSON); a final save written before the header kept it reads "fell" when no dwarf was living and "retired" otherwise.
 
